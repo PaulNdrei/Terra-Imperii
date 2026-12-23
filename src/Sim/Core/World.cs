@@ -20,6 +20,7 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
     public const int TicksPerSecond = 10;
 
     private readonly SortedDictionary<string, SortedDictionary<int, object>> _components = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, long> _revisions = new(StringComparer.Ordinal);
     private int _nextId = 1;
 
     public SimRandom Random { get; } = new(seed);
@@ -30,9 +31,12 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
 
     public void Destroy(Entity entity)
     {
-        foreach (var store in _components.Values)
+        foreach (var (type, store) in _components)
         {
-            store.Remove(entity.Id);
+            if (store.Remove(entity.Id))
+            {
+                Changed(type);
+            }
         }
     }
 
@@ -44,7 +48,17 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
             _components[typeof(T).FullName!] = store = [];
         }
         store[entity.Id] = component;
+        Changed(typeof(T).FullName!);
     }
+
+    /// <summary>
+    /// Rises each time a component of the type is set or destroyed. A screen reads the list again only then.
+    /// It is not part of the state, so it is not part of the hash.
+    /// </summary>
+    public long Revision<T>()
+        where T : class => _revisions.GetValueOrDefault(typeof(T).FullName!);
+
+    private void Changed(string type) => _revisions[type] = _revisions.GetValueOrDefault(type) + 1;
 
     public bool TryGet<T>(Entity entity, out T component)
         where T : class

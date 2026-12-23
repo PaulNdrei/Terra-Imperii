@@ -25,6 +25,7 @@ internal sealed class Person
     public Person(PersonView view, PeopleModels models)
     {
         (_models, _from, _to, _shownTurn) = (models, view, view, view.Turn);
+        Place = Plain(view.Place);
         var random = (uint)view.Id * 2654435761u;
         Chance = (random >> 8) / (float)(1 << 24);
         _rate = 0.93f + (0.14f * ((random >> 5) & 255) / 255);
@@ -74,6 +75,7 @@ internal sealed class Person
         {
             _from = view;
             _shownTurn = view.Turn;
+            Place = Plain(view.Place);
         }
         if (_from.Move != view.Move || view.Progress < _from.Progress || _from.Progress is null)
         {
@@ -85,6 +87,7 @@ internal sealed class Person
     public void Advance(float share, float step, float tickSeconds, double now)
     {
         var (from, to) = (Plain(_from.Place), Plain(_to.Place));
+        var before = Place;
         Place = Vector3.Lerp(from, to, share);
         var (east, south) = (to.X - from.X, to.Z - from.Z);
         var way = MathF.Sqrt((east * east) + (south * south));
@@ -105,8 +108,9 @@ internal sealed class Person
         }
         else if (_clip.Stride > 0)
         {
-            // The feet follow the ground, so they never slide.
-            _moment += way / tickSeconds * step / (_clip.Stride * Scale);
+            // The feet follow the way that the body really made, so they never slide, and they stop when a tick is late.
+            var made = new Vector2(Place.X - before.X, Place.Z - before.Z).Length();
+            _moment += made / (_clip.Stride * Scale);
             _moment -= MathF.Floor(_moment);
         }
         else

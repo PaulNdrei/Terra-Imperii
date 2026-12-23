@@ -31,6 +31,7 @@ public sealed partial class Crowd : Node3D
     private ImageTexture? _texture;
     private double _now;
     private double _passed;
+    private double _step;
     private long _tick;
 
     /// <summary>The seconds of play between two ticks of the rules.</summary>
@@ -62,7 +63,10 @@ public sealed partial class Crowd : Node3D
     public void Show(IReadOnlyList<PersonView> people)
     {
         _tick++;
-        _passed = 0;
+
+        // The part of the frame after the tick counts for the next one, or people would walk in jerks. It is never longer
+        // than a frame. It is below zero when the frame of this tick is not counted yet.
+        _passed = _tick == 1 ? 0 : Math.Clamp(_passed - TickSeconds, -_step, _step) * 0.95;
         foreach (var view in people)
         {
             if (_byId.TryGetValue(view.Id, out var person))
@@ -109,6 +113,7 @@ public sealed partial class Crowd : Node3D
         var step = (float)delta * Speed;
         _now += step;
         _passed += step;
+        _step = step;
         var share = Math.Clamp((float)_passed / TickSeconds, 0, 1);
         MakeRoom();
         var sight = new Sight(camera, GetViewport());

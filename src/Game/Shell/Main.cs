@@ -19,14 +19,14 @@ namespace Terra.Game.Shell;
 /// <summary>
 /// The first scene. It builds the world, the camera and the screen parts. `--seed=2` chooses another land, and
 /// `--view=x,z,zoom,turn,tilt` another first view. `--look=` is the same, but x and z begin at the first village.
-/// `--people=1000` adds people with no rules.
+/// `--people=1000` adds people with no rules, and `--neighbor=0` leaves out the second city.
 /// </summary>
 public sealed partial class Main : Node3D
 {
     private const ulong FirstSeed = 12;
 
     private readonly SimWorld _world = NewGame.Create(
-        Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstSeed, []);
+        Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstSeed, [], Arguments.Value("neighbor") != "0");
 
     public override void _Ready()
     {

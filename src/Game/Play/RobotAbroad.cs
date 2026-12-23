@@ -1,0 +1,58 @@
+using System.Globalization;
+using Godot;
+using Terra.Play.Diplomacy;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Terrain;
+using SimLand = Terra.Sim.Terrain.Land;
+
+namespace Terra.Game.Play;
+
+/// <summary>What the robot does and asks about the other city.</summary>
+internal sealed partial class Robot
+{
+    // `messenger:Greet` (somebody waits with it), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
+    // `deals:1`, `trades:2` and `relation:1` (the page is open).
+    private bool? Neighbor(string[] parts, int number)
+    {
+        var world = play.World;
+        if (play.Neighbor is not { } city)
+        {
+            return parts[0] == "relation" ? number == 0 : null;
+        }
+        var trust = Relations.Of(world, city, Ownership.FirstCity).Trust;
+        return parts[0] switch
+        {
+            "messenger" => MessengerWords.Waiting(world) is { } person && world.Get<Journey>(new(person)).Purpose == Enum.Parse<Purpose>(parts[1]),
+            "trust" => number < 0 ? trust <= number : trust >= number,
+            "wrongs" => Grievances.Total(world, city, Ownership.FirstCity) >= number,
+            "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
+            "trades" => world.All<Agreement>().Sum(item => item.Component.Done) >= number,
+            "relation" => play.IsRelationOpen == (number != 0),
+            _ => null,
+        };
+    }
+
+    // `messenger`, `theirs:0,20` in metres from the middle of their city, or `their-place:Hut:0,20` in cells: the nearest
+    // place there where the building fits.
+    private Vector2 Abroad(string[] parts)
+    {
+        var world = play.World;
+        if (parts[0] == "messenger")
+        {
+            var at = world.Get<Sim.Core.Position>(new(MessengerWords.Waiting(world) ?? throw new InvalidOperationException("No messenger waits.")));
+            return new(at.X / 1000f, at.Z / 1000f);
+        }
+        var middle = Ownership.Middle(world, play.Neighbor ?? throw new InvalidOperationException("No neighbor."));
+        var wish = Pair(parts[^1]);
+        if (parts[0] == "theirs")
+        {
+            return new Vector2(middle.X / 1000f, middle.Z / 1000f) + wish;
+        }
+        var (start, there) = (Cell.Of(world.All<SimLand>()[0].Component.Start), Cell.Of(middle));
+        var draft = Demo.Near(world, Enum.Parse<BuildingType>(parts[1]), there.C - start.C + (int)wish.X, there.R - start.R + (int)wish.Y, 0)
+            ?? throw new InvalidOperationException("Nothing fits.");
+        return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
+    }
+}

@@ -30,7 +30,7 @@ internal sealed partial class BuildingView : Node3D
     private float _glow;
     private bool _isFirst = true;
 
-    public BuildingView(LandView land, Paints paints, Building building)
+    public BuildingView(LandView land, Paints paints, Building building, bool isForeign = false)
     {
         (_paints, Building) = (paints, building);
         Model = BuildingModel.Of(building.Type);
@@ -53,6 +53,10 @@ internal sealed partial class BuildingView : Node3D
         foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _stage])
         {
             part.Transform = Model.Fit;
+        }
+        if (isForeign)
+        {
+            AddChild(new MeshInstance3D { Mesh = Pennant.At(Model.Ground, Model.Height), MaterialOverride = paints.Solid });
         }
         _interior.CastShadow = _stakes.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }

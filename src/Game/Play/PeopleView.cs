@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
 using Terra.Game.People;
+using Terra.Play.Cities;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
@@ -150,7 +151,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         if (body.Look is null || body.Age != Terra.Sim.Citizens.Body.Age(citizen, world.Now))
         {
             body.Age = Terra.Sim.Citizens.Body.Age(citizen, world.Now);
-            body.Look = RomanLooks.Of(person.Id, citizen.Sex == Sex.Male, body.Age);
+            body.Look = RomanLooks.Of(person.Id, citizen.Sex == Sex.Male, body.Age, world.IsForeign(person.Id));
         }
         var hands = world.Get<Hands>(person);
 

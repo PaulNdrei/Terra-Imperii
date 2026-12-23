@@ -61,7 +61,15 @@ public static class RomanLooks
     private static readonly Color[] Dresses = Colors("E9DCC0", "E0D0AE", "C96A52", "B95540", "D9A24A", "E2B95F", "8CA594", "749698", "7A93A3", "937A90", "B98E95", "9DAA6E", "D8C39C");
     private static readonly Color[] Trims = Colors("B0503A", "8F4133", "EAD9B4", "5E7F8C", "7A8A55", "C99A45", "7D4A5E", "F0E4CA");
 
-    public static Look Of(int id, bool male, int age)
+    // A neighbor wears the same clothes in blue, green and white. The colors of our people stay warm.
+    private static readonly Color[] ForeignCloth = Colors("2F5F96", "3C74AE", "4F8CC4", "2C7A86", "3F9490", "6FA3C8", "E3E7E8", "D3DDE2");
+    private static readonly Color[] ForeignTrims = Colors("F2EAD6", "1F3F6B", "C9DCE8", "245A66");
+
+    /// <param name="id">The number of the person.</param>
+    /// <param name="male">Man or woman.</param>
+    /// <param name="age">In years.</param>
+    /// <param name="isForeign">The person belongs to a neighbor.</param>
+    public static Look Of(int id, bool male, int age, bool isForeign = false)
     {
         var random = new Dice(id);
         var figure = age switch
@@ -74,11 +82,17 @@ public static class RomanLooks
 
         // Dark skin goes with dark hair in most people.
         var hair = age >= Old ? random.Pick(Greys) : skin.Luminance < 0.42f ? Hairs[random.Below(2)] : random.Pick(Hairs);
-        var cloth = Vary(random.Pick(male ? Tunics : Dresses), ref random);
-        var trim = Vary(random.Pick(Trims), ref random);
+        var cloth = Vary(random.Pick(isForeign ? ForeignCloth : male ? Tunics : Dresses), ref random);
+        var trim = Vary(random.Pick(isForeign ? ForeignTrims : Trims), ref random);
         if (Mathf.Abs(trim.Luminance - cloth.Luminance) < 0.08f)
         {
-            trim = cloth.Luminance > 0.5f ? Trims[1] : Trims[2];
+            trim = (isForeign, cloth.Luminance > 0.5f) switch
+            {
+                (true, true) => ForeignTrims[1],
+                (true, false) => ForeignTrims[0],
+                (_, true) => Trims[1],
+                _ => Trims[2],
+            };
         }
         var tall = figure switch
         {
@@ -88,7 +102,13 @@ public static class RomanLooks
             Figure.Woman => 1.61f,
             _ => 1.55f,
         };
-        return new Look(figure, WearOf(figure, ref random), Vary(skin, ref random, 0.03f), hair, cloth, trim, tall * random.Between(0.955f, 1.045f), random.Between(0.93f, 1.10f));
+        var wear = WearOf(figure, ref random);
+        if (isForeign && wear.HasFlag(Wear.Veil))
+        {
+            // A dark veil looks like blue hair.
+            trim = ForeignTrims[0];
+        }
+        return new Look(figure, wear, Vary(skin, ref random, 0.03f), hair, cloth, trim, tall * random.Between(0.955f, 1.045f), random.Between(0.93f, 1.10f));
     }
 
     private static Wear WearOf(Figure figure, ref Dice random)

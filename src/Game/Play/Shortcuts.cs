@@ -54,6 +54,9 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
                 play.ToggleMenu();
                 play.Use('B');
                 return true;
+            case Key.N:
+                play.ToggleRelation();
+                return true;
             case Key.H:
                 play.GoHome();
                 return true;
@@ -116,6 +119,11 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
     {
         if (controls.Cancel())
         {
+            return;
+        }
+        if (play.IsRelationOpen)
+        {
+            play.IsRelationOpen = false;
             return;
         }
         if (play.Mode != Mode.Normal)

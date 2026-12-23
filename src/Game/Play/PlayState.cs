@@ -3,6 +3,8 @@ using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Play.Build;
+using Terra.Play.Cities;
+using Terra.Play.Diplomacy;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Time;
@@ -85,6 +87,44 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
 
     /// <summary>The player wants to be this person.</summary>
     public event Action<int>? Led;
+
+    /// <summary>The other city of the map, or null.</summary>
+    public int? Neighbor { get; } = RelationWords.Neighbor(world);
+
+    /// <summary>The page about the neighbor is on the screen.</summary>
+    public bool IsRelationOpen { get; set; }
+
+    public void ToggleRelation() => IsRelationOpen = !IsRelationOpen && Neighbor is not null;
+
+    /// <summary>Goes to the messenger who waits. The panel of the selection shows the words and the answers.</summary>
+    public void Talk()
+    {
+        if (MessengerWords.Waiting(world) is { } person)
+        {
+            IsRelationOpen = false;
+            Selection.Set([person]);
+            GoTo([person]);
+        }
+    }
+
+    /// <summary>Tells the messenger the answer. The own city of the messenger hears it only later.</summary>
+    public void Reply(int person, Terra.Sim.Diplomacy.Choice choice)
+    {
+        Give([MessengerWords.Answer(person, choice)]);
+        Say(texts["said.answer"]);
+        Selection.Click(0, false);
+    }
+
+    /// <summary>Moves the camera to the other city.</summary>
+    public void VisitNeighbor()
+    {
+        if (Neighbor is { } city)
+        {
+            LookAt(Terra.Sim.Cities.Ownership.Middle(world, city));
+        }
+    }
+
+    public void LookAt(Position at) => camera.GoTo(new(at.X / 1000f, at.Z / 1000f));
 
     /// <summary>The words of a serious problem, or null. They stay on the screen.</summary>
     public string? Problem { get; private set; }
@@ -329,7 +369,7 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
         }
     }
 
-    private Entity? Home => world.All<Building>().Where(item => item.Component.Type == BuildingType.Store)
+    private Entity? Home => world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Store)
         .Select(item => (Entity?)item.Entity).FirstOrDefault();
 
     /// <summary>Does a button of the panel of the selection.</summary>

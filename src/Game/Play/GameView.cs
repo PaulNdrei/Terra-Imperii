@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Audio;
+using Terra.Game.Borders;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Game.Farms;
@@ -11,6 +12,7 @@ using Terra.Game.Life;
 using Terra.Game.Moments;
 using Terra.Game.People;
 using Terra.Game.Shell;
+using Terra.Play.Cities;
 using Terra.Play.Orders;
 using Terra.Play.Time;
 using Terra.Play.Words;
@@ -109,6 +111,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         _play.Turned += turn => placer.Turn = turn;
         AddChild(marks);
         AddChild(new StoneGuide(_play, land));
+        AddChild(new BorderView(_play, land));
         var pointer = new Pointer(world, land, _city, _people);
         var controls = new Controls(_play, pointer, placer, marks);
         AddChild(controls);
@@ -134,7 +137,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
-            _direct.Start(world.All<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
+            _direct.Start(world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
         }
         _firstPose = camera.Pose;
         _firstTarget = camera.Target;

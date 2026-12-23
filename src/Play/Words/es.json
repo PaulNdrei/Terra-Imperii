@@ -690,5 +690,6 @@
   "sent.gift": "Alguien prepara el regalo",
   "messenger.patience": "Puedes seguir jugando. Si nadie responde, se va ofendido.",
   "of": "{0}, de {1}",
-  "foreign.building": "Es de {0}. Solo puedes mirar."
+  "foreign.building": "Es de {0}. Solo puedes mirar.",
+  "said.answer": "El mensajero lleva tu respuesta a casa"
 }

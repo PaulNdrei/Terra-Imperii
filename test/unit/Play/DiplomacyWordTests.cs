@@ -40,9 +40,10 @@ public sealed class DiplomacyWordTests
         var person = MessengerWords.Waiting(town.World)!.Value;
         Assert.StartsWith("We come from Veii", MessengerWords.Says(town.World, English, person), StringComparison.Ordinal);
         Assert.Equal(("Lives in Veii", "Waits for an answer"), (PersonWords.Job(town.World, English, person), PersonWords.Doing(town.World, English, person)));
+        Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Target == person && notice.Text == "A messenger from Veii waits for your answer at the store");
         var answers = MessengerWords.Answers(town.World, English, person);
         Assert.Equal([Choice.Welcome, Choice.GiveGift, Choice.SendAway], answers.Select(answer => answer.Choice));
-        Assert.Equal(new Effect("Trust +8", true), Assert.Single(answers[0].Effects));
+        Assert.Equal(new Effect("Trust +8", true, true), Assert.Single(answers[0].Effects));
         Assert.False(answers[2].Effects[0].IsGood);
         Assert.All(answers, answer => Assert.Null(answer.Obstacle));
         town.Order(MessengerWords.Answer(person, Choice.Welcome));

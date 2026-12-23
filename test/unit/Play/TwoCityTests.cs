@@ -1,4 +1,5 @@
 using Terra.Play.Build;
+using Terra.Play.Cities;
 using Terra.Play.Goods;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
@@ -7,6 +8,8 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
@@ -44,6 +47,38 @@ public sealed class TwoCityTests
         hints.CameraMoved();
         hints.Watch(town.World);
         Assert.Equal(1, hints.Current);
+    }
+
+    [Fact]
+    public void The_days_of_food_and_wood_are_only_ours()
+    {
+        var (town, city, ours, theirs) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 60)]);
+        var before = CityState.Of(town.World);
+        Assert.True(before.FoodDays > 0);
+        town.World.Set(theirs, new Stock(Amounts.Of((Good.Bread, 5), (Good.Wood, 200))));
+        town.Settler(90, 60).For(town, city);
+        Assert.Equal(before, CityState.Of(town.World));
+        town.World.Set(ours, Stock.Empty);
+        Assert.True(CityState.Of(town.World).FoodDays < before.FoodDays);
+    }
+
+    [Fact]
+    public void A_notice_about_people_goes_to_one_of_ours_and_a_foreign_site_brings_no_help()
+    {
+        var (town, city, _, _) = Neighbors.Two([], []);
+        var guest = town.World.Ours<Needs>()[0].Entity;
+        guest.For(town, city);
+        town.World.Set(guest, Needs.Fresh with { Food = 0, Health = 1 });
+        var own = town.World.Ours<Needs>()[0].Entity;
+        town.World.Set(own, Needs.Fresh with { Food = 0 });
+        town.Site(BuildingType.Hut, 80, 60).For(town, city);
+        foreach (var (kind, count) in (ReadOnlySpan<(NoticeKind, int)>)[(NoticeKind.LittleFood, 1), (NoticeKind.NoHome, 1)])
+        {
+            town.World.Set(town.World.Create(), new Terra.Sim.Notices.Notice(kind, Severity.Danger, SmallTown.At(9, 9), 0, count, 0, 0));
+        }
+        var notices = CityWords.AllNotices(town.World, English).ToDictionary(notice => notice.Key);
+        Assert.Equal((own.Id, own.Id), (notices["notice.LittleFood"].Target, notices["notice.NoHome"].Target));
+        Assert.Equal(BuildingType.Hut, notices["notice.NoHome"].Build);
     }
 
     [Fact]

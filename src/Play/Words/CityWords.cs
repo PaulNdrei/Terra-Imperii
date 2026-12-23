@@ -61,9 +61,16 @@ public static class CityWords
             .DistinctBy(notice => notice.Text).OrderByDescending(notice => notice.Severity),
     ];
 
-    // The rules tell when a messenger waits. This is the calm word before that.
-    private static IEnumerable<Notice> Visitors(World world, Texts texts) => MessengerWords.Coming(world)
-        .Select(person => new Notice(texts["notice.messenger-comes", world.CityName(person)], person, Key: "notice.messenger-comes"));
+    // The rules look for a messenger only from time to time. So the calm word before that comes from here, and the first
+    // seconds at the store too.
+    private static IEnumerable<Notice> Visitors(World world, Texts texts)
+    {
+        var coming = MessengerWords.Coming(world)
+            .Select(person => new Notice(texts["notice.messenger-comes", world.CityName(person)], person, Key: "notice.messenger-comes"));
+        return MessengerWords.Waiting(world) is { } waiting && RuleNotices.Find(world, NoticeKind.MessengerWaits) is null
+            ? coming.Append(new(texts["notice.messenger-waits", world.CityName(waiting)], waiting, Key: "notice.MessengerWaits"))
+            : coming;
+    }
 
     // What a building waits for. Nobody suffers from it.
     private static List<Notice> Remarks(World world, Texts texts)

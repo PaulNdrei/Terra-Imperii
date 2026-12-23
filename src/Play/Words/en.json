@@ -690,5 +690,6 @@
   "sent.gift": "Somebody prepares the present",
   "messenger.patience": "You can go on playing. If nobody answers, they leave offended.",
   "of": "{0}, from {1}",
-  "foreign.building": "It belongs to {0}. You can only look."
+  "foreign.building": "It belongs to {0}. You can only look.",
+  "said.answer": "The messenger takes your answer home"
 }

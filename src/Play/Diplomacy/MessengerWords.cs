@@ -11,8 +11,9 @@ namespace Terra.Play.Diplomacy;
 
 /// <summary>One thing that an answer changes, such as the trust.</summary>
 /// <param name="Text">The words, such as "Trust +8".</param>
-/// <param name="IsGood">It is good for the player.</param>
-public sealed record Effect(string Text, bool IsGood);
+/// <param name="IsGood">Good or bad for the player, or null when it is neither.</param>
+/// <param name="IsMore">The number goes up.</param>
+public sealed record Effect(string Text, bool? IsGood, bool IsMore);
 
 /// <summary>One possible answer to a messenger.</summary>
 /// <param name="Choice">The answer.</param>
@@ -93,21 +94,21 @@ public static class MessengerWords
     internal static IReadOnlyList<Effect> Effects(Texts texts, Forecast forecast)
     {
         List<Effect> effects = [];
-        void Add(string key, int change, bool isGood)
+        void Add(string key, int change, bool? isGood)
         {
             if (change != 0)
             {
-                effects.Add(new($"{texts[key]} {(change > 0 ? "+" : "−")}{Math.Abs(change)}", isGood));
+                effects.Add(new($"{texts[key]} {(change > 0 ? "+" : "−")}{Math.Abs(change)}", isGood, change > 0));
             }
         }
         Add("relation.Trust", forecast.Trust, forecast.Trust > 0);
         Add("relation.Grievances", forecast.Grievances, forecast.Grievances < 0);
 
-        // Fear keeps them away from a warning, so it is not bad for the player. But it is no friendship.
-        Add("relation.Fear", forecast.Fear, forecast.Fear < 0);
+        // Fear keeps them away from a warning, but it is no friendship.
+        Add("relation.Fear", forecast.Fear, null);
         if (forecast.ClosesDoors || forecast.OpensDoors)
         {
-            effects.Add(new(texts[forecast.OpensDoors ? "effect.opens" : "effect.closes"], forecast.OpensDoors));
+            effects.Add(new(texts[forecast.OpensDoors ? "effect.opens" : "effect.closes"], forecast.OpensDoors, forecast.OpensDoors));
         }
         return effects;
     }

@@ -54,6 +54,9 @@ internal sealed class Person
     /// <summary>The level of detail, or -1 when nobody sees this person.</summary>
     public int Level { get; set; } = -1;
 
+    /// <summary>The height in the picture, or 0 when nobody sees this person.</summary>
+    public float Pixels { get; set; }
+
     /// <summary>The number of the last tick with this person.</summary>
     public long Seen { get; set; }
 

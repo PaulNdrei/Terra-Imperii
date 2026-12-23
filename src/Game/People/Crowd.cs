@@ -30,6 +30,7 @@ public sealed partial class Crowd : Node3D
     private Image? _image;
     private ImageTexture? _texture;
     private double _now;
+    private readonly NearShadows _filter = new();
     private double _passed;
     private double _step;
     private long _tick;
@@ -103,6 +104,7 @@ public sealed partial class Crowd : Node3D
     {
         if (_people.Count == 0)
         {
+            _filter.Stop();
             Fill(); // The last person of the picture before must go away too.
             return;
         }
@@ -136,8 +138,11 @@ public sealed partial class Crowd : Node3D
         });
         _image!.SetData(Width, _rows.Length / floats, false, Image.Format.Rgbaf, MemoryMarshal.AsBytes(_rows.AsSpan()));
         _texture!.Update(_image);
+        _filter.Follow(_people.Max(person => person.Pixels));
         Fill();
     }
+
+    public override void _ExitTree() => _filter.Stop();
 
     private static ShaderMaterial Material(string name)
     {
@@ -150,11 +155,12 @@ public sealed partial class Crowd : Node3D
     private static int LevelOf(Person person, Sight sight)
     {
         var middle = person.Place + new Vector3(0, 0.9f, 0);
+        person.Pixels = 0;
         if (!sight.Sees(middle, Reach))
         {
             return -1;
         }
-        var tall = sight.PixelsOf(middle, person.View.Look.Height);
+        var tall = person.Pixels = sight.PixelsOf(middle, person.View.Look.Height);
         for (var level = 0; level < FarLevel; level++)
         {
             // A person near the border keeps the level, so that it does not change at each step of the camera.

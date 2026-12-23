@@ -25,15 +25,19 @@ A cloud session runs on Linux. Use this as the setup script of the environment:
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y --no-install-recommends unzip zip xvfb mesa-vulkan-drivers clang zlib1g-dev
+sudo apt-get install -y --no-install-recommends unzip zip xvfb mesa-vulkan-drivers clang zlib1g-dev ffmpeg python3-numpy
 command -v bun || curl -fsSL https://bun.sh/install | bash
 export PATH="$HOME/.bun/bin:$PATH"
-bun install && bun run setup
+bun install && bun run setup dotnet godot
 ```
 
-- **Pictures:** the machine has no graphics card. Run `xvfb-run bun run capture`. The processor draws the picture, so it is slow.
+The cloud keeps the result only when the script needs less than about 5 minutes. So it leaves out Blender and the export templates. Run `bun run setup blender` or `bun run setup templates` in the session when the task needs them.
+
+- **Network:** add `builds.dotnet.microsoft.com` and `download.blender.org` to the allowed domains of the environment. `github.com` and `api.nuget.org` are in the default list.
+- **GitHub:** `gh pr` and `gh issue` fail, because they use GraphQL. Use `gh api` with REST, or the GitHub tools of the session.
+- **Auto-merge:** it needs GraphQL too. When you cannot turn it on, say in the pull request that it is ready. A session on the computer of the person merges it.
+- **Pictures:** the machine has no graphics card. Run `xvfb-run -s "-screen 0 1920x1080x24" bun run capture`. The processor draws the picture, so it is slow.
 - **Speed:** never measure FPS on a cloud machine. The number says nothing about the player's computer.
-- **Network:** the environment must allow `github.com`, `builds.dotnet.microsoft.com`, `api.nuget.org` and `download.blender.org`.
 
 ## Windows
 

@@ -1,6 +1,6 @@
 # The look
 
-Read this before you make or change something that a player sees. The person dreams of a world that is a joy to look at: warm, alive, and drawn with care. They find small faults at once.
+Read this before you make or change something that a player sees. The person dreams of a world that is a joy to look at: warm, alive, and drawn with care.
 
 ## Compare with these pictures
 

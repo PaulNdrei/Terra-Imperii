@@ -21,12 +21,12 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 ## From a click to the picture
 
-1. `Game/Play/Pointer` finds the thing under the mouse. `PlayState` has one method for each thing that a player can do.
-2. `PlayState` makes an **order**, which is only data (`Sim/Orders/Order.cs`), and gives it to the world. The screen never changes the world in another way.
+1. `Game/Play/Controls` gets the mouse, and `Pointer` finds the thing under it. A left click only selects. `Shortcuts` gets the keys. Both call `PlayState`, which has one method for each thing that a player can do.
+2. A command becomes an **order**, which is only data (`Sim/Orders/Order.cs`). `Play/Orders` chooses the order that fits, such as "chop this tree". The screen never changes the world in another way.
 3. In the next tick, `OrderCheck` accepts or refuses it. A refusal has a reason, and the player reads that reason.
 4. The world runs ten ticks in a second. Its **systems** run one after another and change **components** of entities.
-5. `GameClock` keeps the last two ticks. The views (`CityView`, `PeopleView`, `GoodsView`) draw a moment between both, so movement is smooth. A view looks at `world.Revision<T>()` and works only after a change.
-6. The panels read the world through `Play/Words`, which makes the texts.
+5. `GameClock` keeps the last two ticks. The views (`CityView`, `PeopleView`, `GoodsView`) draw a moment between both, so movement is smooth. People move in each picture. The other views look at `world.Revision<T>()` and work only after a change.
+6. The panels read the world, and `Play/Words` makes their texts.
 
 `Sim/Village.cs` holds the first village. `Game/Play/Demo.cs` makes the cities of the pictures.
 
@@ -35,11 +35,12 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 No test finds a forgotten place that has a star (\*). To see all places, search for `Good.Bread`.
 
 1. `Sim/Goods/Good.cs`: the name, its row, and the number of goods \*.
-2. Food only: `Sim/Living/Needs.cs`, `Sim/Living/NeedPlan.cs`, `Sim/Homes/Pantry.cs`, `Sim/Homes/HomeSystem.cs`, `Sim/Moods/MoodSystem.cs` and `Play/Direct/BodyWork.cs` \*.
+2. A good that homes keep: `Sim/Homes/Pantry.cs` and `Sim/Homes/HomeSystem.cs` \*. Food also: `Sim/Living/Needs.cs`, `Sim/Living/NeedPlan.cs`, `Sim/Moods/MoodSystem.cs` and `Play/Direct/BodyWork.cs` \*.
 3. `Sim/Saves/SaveSteps.cs`: a new format. Read `src/Sim/AGENTS.md`.
 4. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`. For food, also `HomeWords.cs` and `Game/Interface/HomePanel.cs` \*.
 5. `Game/Goods`: `GoodMeshes.cs` (the form), `Stacks.cs` (the pile) and `StockPlaces.cs` (its place in a building) \*.
-6. `Game/Play/PeopleView.cs`: how a person carries it \*.
+6. `Game/Play/PeopleView.cs`: how a person carries it \*. `Game/Interface/IconStudio.cs`: its picture in the panels \*.
+7. A good that grows in a field: the code of the harvest knows only grain today. Search for `Good.Grain` in `Sim/Work` and `Sim/Actions`.
 
 ## Add a building
 

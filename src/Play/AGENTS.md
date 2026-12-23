@@ -5,4 +5,4 @@
 - **How the game speaks:** short, plain and kind, as a person who helps. Spanish says "tú". Say what happens, why, and what the player can do: "25 people have no home. Build a hut". No numbers with no meaning, no words of programmers, no jokes about the suffering of people.
 - **A name of a thing is the same everywhere:** in the menu, the panel and the notice.
 - **A refusal always has its reason** (`refusal.*`), and a command that is not possible says why.
-- A new key of the keyboard goes in `Selections/Commands.cs`. It follows Age of Empires 4, and the button shows it.
+- **A key of the keyboard** follows Age of Empires 4, and its button shows it. The keys of a selected thing are in `Selections/Commands.cs`, those of the building menu in `Build/BuildMenu.cs`, and all others in `src/Game/Play/Shortcuts.cs`.

@@ -40,13 +40,13 @@ internal sealed class Clip(string name, float seconds, bool loops, float stride,
 /// <summary>The bones of the one skeleton. The names and the order are those of the file.</summary>
 internal static class Bones
 {
-    public const int Count = 25;
+    public const int Count = 29;
 
     /// <summary>The tool and the load are after these, and no skin follows them.</summary>
-    public const int Skinned = 23;
+    public const int Skinned = 27;
 
-    public const int Tool = 23;
-    public const int Load = 24;
+    public const int Tool = 27;
+    public const int Load = 28;
     public const int Hips = 0;
     public const int Spine = 1;
     public const int Head = 4;
@@ -55,7 +55,12 @@ internal static class Bones
     /// <summary>The left upper arm. The lower arm is the next one.</summary>
     public const int LeftArm = 6;
 
-    public const int RightArm = 15;
+    public const int RightArm = 17;
+
+    /// <summary>The fingers, their tips and the thumb come after each other.</summary>
+    public const int LeftFingers = 9;
+
+    public const int RightFingers = 20;
 
     public static readonly int[] Movable = [Hips, Tool, Load];
 }
@@ -82,6 +87,19 @@ internal sealed class Pose
         for (var i = 0; i < Places.Length; i++)
         {
             Places[i] = Vector3.Lerp(clip.Places[a + i], clip.Places[b + i], share);
+        }
+    }
+
+    /// <summary>Closes a hand around a thing, as the right hand of `clip` does.</summary>
+    public void Close(Clip clip, bool right, bool left)
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            var turn = clip.Turns[Bones.RightFingers + i];
+            Turns[Bones.RightFingers + i] = right ? turn : Turns[Bones.RightFingers + i];
+
+            // The left hand is the mirror of the right one.
+            Turns[Bones.LeftFingers + i] = left ? new Quaternion(turn.X, -turn.Y, -turn.Z, turn.W) : Turns[Bones.LeftFingers + i];
         }
     }
 

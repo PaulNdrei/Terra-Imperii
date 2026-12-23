@@ -22,9 +22,9 @@ DRESS = ANKLE - 0.005
 
 FACES = {
     "Man": Face(brow=0.009, nose=1.05, lips=(0.86, 0.62, 0.56)),
-    "Woman": Face(jaw=0.88, eyes=1.16, brow=0.004, nose=0.80, lips=(0.93, 0.56, 0.51)),
-    "Boy": Face(size=1.27, jaw=0.94, eyes=1.22, brow=0.005, nose=0.68),
-    "Girl": Face(size=1.30, jaw=0.90, eyes=1.32, brow=0.003, nose=0.60, lips=(0.94, 0.62, 0.57)),
+    "Woman": Face(jaw=0.88, eyes=1.16, lid=0.80, brow=0.004, nose=0.80, lips=(0.93, 0.56, 0.51)),
+    "Boy": Face(lid=0.88, size=1.27, jaw=0.94, eyes=1.22, brow=0.005, nose=0.68),
+    "Girl": Face(size=1.30, jaw=0.90, eyes=1.32, lid=0.80, brow=0.003, nose=0.60, lips=(0.94, 0.62, 0.57)),
     "OldMan": Face(jaw=0.95, eyes=0.92, brow=0.012, nose=1.25, old=True),
     "OldWoman": Face(jaw=0.92, eyes=0.98, brow=0.005, nose=1.0, lips=(0.88, 0.60, 0.56), old=True),
 }

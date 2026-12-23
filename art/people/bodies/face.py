@@ -6,7 +6,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-from kit.mesh import FIXED, HAIR, SKIN, rgb
+from kit.mesh import EYE, HAIR, SKIN, rgb
 from kit.weights import fixed
 
 HEAD = fixed("Head")
@@ -64,6 +64,9 @@ def _eye(skin, face, on, sign):
         far = (dx / 0.024) ** 2 + (dy / 0.020) ** 2
         return middle + np.array((dx * sign * e, -(0.0046 - 0.0042 * far) - out + dx * e * lean, dy * e)) * face.size
 
+    # The upper lid lies lower on a calm face.
+    upper = [(dx, dy * face.lid if dy > 0.001 else dy) for dx, dy in upper]
+
     def edge(points, wide, high, out, lift=0.0):
         return [ball(dx * wide, dy * high + lift, out) for dx, dy in points]
 
@@ -78,13 +81,9 @@ def _eye(skin, face, on, sign):
     shine = [ball(look[0] + x + math.cos(a) * 0.0031, look[1] + 0.0046 + math.sin(a) * 0.0034, 0.0019) for a in (math.tau * i / 6 for i in range(6))]
     _fan(skin, sum(shine) / 6, shine[::-1], (2.5, 2.5, 2.5), sign)
 
-    def lid(border, rows, colors):
-        rings = []
-        for wide, high, out, lift in rows:
-            rings.append(edge(border, wide, high, out, lift))
-        skin.loft(rings, HEAD, SKIN, lambda row, _: colors[row], closed=False, flip=sign > 0)
+    def skin_near(points, wide, high):
+        return [on((EYE_X + dx * wide * e) * sign, EYE_HEIGHT + dy * high * e, -0.0004) for dx, dy in points]
 
-    skin_near = lambda points, wide, high: [on((EYE_X + dx * wide * e) * sign, EYE_HEIGHT + dy * high * e, -0.0004) for dx, dy in points]
     top = [skin_near(upper, 1.22, 1.75), edge(upper, 1.10, 1.22 - droop * 60, 0.0036, -droop), edge(upper, 1.04, 0.98, 0.0040, -droop), edge(upper, 1.0, 0.84, 0.0014, -droop)]
     shades = [(0.95, 0.88, 0.86), (0.90, 0.80, 0.77), LASH]
     skin.loft(top, HEAD, SKIN, lambda row, _: shades[row], closed=False, flip=sign > 0)
@@ -96,7 +95,7 @@ def _eye(skin, face, on, sign):
 def _fan(skin, center, ring, color, sign):
     """A soft round face. The ring goes with the clock for the eye at +x."""
     ring = ring if sign < 0 else ring[::-1]
-    skin.loft([ring, [center] * len(ring)], HEAD, FIXED, color)
+    skin.loft([ring, [center] * len(ring)], HEAD, EYE, color)
 
 
 def _brow(skin, face, on, sign):

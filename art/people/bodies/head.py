@@ -27,6 +27,7 @@ class Face:
     lips: tuple = (0.80, 0.52, 0.47)
     old: bool = False
     chin: float = 1.0
+    lid: float = 0.94  # how open the eyes are
     iris: tuple = rgb("6B4428")
 
 
@@ -121,7 +122,9 @@ def _near_head(skin, face):
             ring.append(place(face, (x, y - bump(face, x, height) * max(c, 0) ** 0.5, height)))
         rings.append(ring)
     first = len(skin.faces)
-    skin.loft(rings, HEAD, SKIN, (1.0, 1.0, 1.0), start=True, end=True)
+    # The top is round, because an old man has no hair there.
+    rings.append([place(face, (0, ROWS[-1][3], 0.276))] * len(NEAR_SIDES))
+    skin.loft(rings, HEAD, SKIN, (1.0, 1.0, 1.0), start=True)
     add_face(skin, face, Drape(skin, first, face))
     for sign in (1, -1):
         _ear(skin, face, sign)

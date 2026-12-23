@@ -36,21 +36,21 @@ def add_arms(skin, wide=1.0, start=SHOULDER + 0.055, bracelet=None):
         (WRIST - 0.055, 0.031, 0.029, 1),
         (WRIST + 0.004, 0.028, 0.023, 3),
     ]
-    sides = skin.by_level(8, 6, 4, 3)
+    sides = skin.by_level(9, 6, 4, 3)
     for side in "LR":
         rings = [round_x(sides, x, ARM_Y, ARM_Z, ry * wide, rz * wide) for x, ry, rz in skin.rows(rows)]
         skin.loft(mirror(rings, side), arm(side), SKIN, flip=side == "R", end=skin.level > 1)
         if skin.level < 3:
-            _hand(skin, side, 1.0 + (wide - 1) * 0.6)
+            _hand(skin, side, 1.0 + (wide - 1) * 0.6, mirror(rings, side)[-1])
         if bracelet and skin.level == 0:
             cuff = [round_x(8, x, ARM_Y, ARM_Z, ry * wide, rz * wide) for x, ry, rz in ((WRIST - 0.052, 0.036, 0.034), (WRIST - 0.022, 0.034, 0.031))]
             skin.loft(mirror(cuff, side), arm(side), FIXED, bracelet, flip=side == "R", flat=True)
 
 
-def _hand(skin, side, wide):
+def _hand(skin, side, wide, wrist):
     """A palm, the fingers as one piece that bends, and a thumb."""
     if skin.level == 0:
-        add_hand(skin, side, wide)
+        add_hand(skin, side, wide, wrist)
         return
     knuckle = REST[INDEX["FingersL"]][0]
     y, z = ARM_Y, ARM_Z - 0.003
@@ -63,7 +63,8 @@ def _hand(skin, side, wide):
 
     def weigh(p, _):
         t = min(max((abs(p[0]) - knuckle + 0.012) / 0.024, 0), 1)
-        return {hand: 1 - t, "Fingers" + side: t}
+        tip = abs(p[0]) > knuckle + 0.05
+        return {hand: 1 - t, ("Tips" if tip else "Fingers") + side: t}
 
     # The fingers are already a little bent, so the closed hand goes around a handle.
     rows = skin.rows([
@@ -72,7 +73,7 @@ def _hand(skin, side, wide):
         (knuckle - 0.010, 0.045, 0.020, 0.002, 1),
         (knuckle + 0.012, 0.045, 0.018, -0.002, 0),
         (knuckle + 0.045, 0.041, 0.016, -0.010, 0),
-        (knuckle + 0.078, 0.031, 0.013, -0.024, 1),
+        (knuckle + 0.068, 0.031, 0.013, -0.024, 1),
     ])  # fmt: skip
     rings = [round_x(sides, x, y, z + dz, ry * wide, rz * wide) for x, ry, rz, dz in rows]
 

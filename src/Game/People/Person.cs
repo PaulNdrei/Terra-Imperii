@@ -181,6 +181,11 @@ internal sealed class Person
             Grip = float.Lerp(_gripBefore, Grip, share);
             Fights = float.Lerp(_fightBefore, Fights, share);
         }
+        if (_clip.Name is "Walk" or "Run" or "Idle" or "IdleFold")
+        {
+            // These animations are for empty hands. The others close the hand themselves.
+            Pose.Close(_models.Clip("WalkTool"), _to.Tool != Tool.None, _to.Left != LeftHand.None);
+        }
         var across = OnShoulder && !IsOnShoulder ? 1f : 0f;
         Across += (across - Across) * Math.Min(1, _blend * 0.5f);
     }

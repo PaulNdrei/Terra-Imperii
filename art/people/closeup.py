@@ -1,55 +1,49 @@
-"""`preview.py hands`: the hands from very near, open and around a tool, a rope and a jar."""
+"""The pictures of `preview.py hands` and `preview.py face`: a hand and a head from very near."""
 
 import bpy
 import numpy as np
-from mathutils import Vector
-
 from kit.pose import Pose
-from kit.skeleton import REST, INDEX
+from kit.skeleton import INDEX, REST
+from mathutils import Vector
+from preview import CAPTURES, LOOKS, choose, draw_person, make, render, scene, standing
 from sheets import draw_thing
-from preview import draw_person, make, render, scene
 
-AXES = {"palm": ((0.35, -0.75, -0.75), (0, 0, 1)), "back": ((0.3, -0.75, 0.8), (0, 0, 1)), "side": ((0.0, -1, 0.05), (0, 0, 1))}
+VIEWS = {"back": (-0.3, -0.75, 0.8), "palm": (-0.35, -0.75, -0.75)}  # from the hand to the camera
+HANDS = [(0, None), (30, None), (95, "Axe"), (95, "Rope")]  # how far it is closed, and around what
 
 
 def show_hands(words, option):
+    """The right hand from above and from below: open, at rest, around a handle and around a rope."""
+    choose(option.get("looks", "rome"))  # this module has its own copy of `preview`
     who = option.get("who", "Man")
     skin = make(who, 0)
-    hand = REST[INDEX["HandR"]] + (-0.08, 0, 0)
-    cells = [(c, t, v) for v in ("back", "palm") for c, t in ((0, None), (30, None), (95, "Axe"), (95, "Rope"))]
-    size = 480
-    files = []
-    from preview import CAPTURES
-
-    scene(0.30, 0.30, size)
+    scene(0.30, 0.30, 480)
     camera = bpy.context.scene.camera
-    for i, (curl, thing, view) in enumerate(cells):
-        for old in [o for o in bpy.data.objects if o.name.startswith("Drawn")]:
-            bpy.data.objects.remove(old)
-        pose = Pose()
-        pose.curl("R", curl)
-        pose.curl("L", curl)
-        draw_person(who, (0, 0, 0), 0, pose, skin=skin)
-        if thing:
-            draw_thing(thing, pose, (0, 0, 0), 0, 1)
-        way, _ = AXES[view]
-        way = Vector((-way[0], way[1], way[2]))
-        camera.location = Vector(hand) + way.normalized() * 5
-        camera.rotation_euler = way.to_track_quat("Z", "Y").to_euler()
-        camera.data.clip_start = 0.1
-        files.append(CAPTURES / f"hand{i}.png")
-        render(f"hand{i}.png")
-    joined(files, 4, option.get("file", "hands.png"))
+    camera.data.clip_start = 0.1
+    files = []
+    for view in VIEWS.values():
+        for curl, thing in HANDS:
+            for old in [o for o in bpy.data.objects if o.name.startswith("Drawn")]:
+                bpy.data.objects.remove(old)
+            pose = Pose()
+            pose.curl("R", curl)
+            draw_person(who, (0, 0, 0), 0, pose, skin=skin)
+            if thing:
+                draw_thing(thing, pose, (0, 0, 0), 0, 1)
+            way = Vector(view)
+            camera.location = Vector(REST[INDEX["HandR"]] + (-0.08, 0, 0)) + way.normalized() * 5
+            camera.rotation_euler = way.to_track_quat("Z", "Y").to_euler()
+            files.append(CAPTURES / f"hand{len(files)}.png")
+            render(files[-1].name)
+    _join(files, len(HANDS), option.get("file", "hands.png"))
 
 
-def joined(files, columns, name):
-    from preview import CAPTURES
-
+def _join(files, columns, name):
     images = []
     for file in files:
         image = bpy.data.images.load(str(file))
-        w, h = image.size
-        images.append(np.array(image.pixels[:]).reshape(h, w, 4))
+        wide, high = image.size
+        images.append(np.array(image.pixels[:]).reshape(high, wide, 4))
         file.unlink()
     rows = [np.concatenate(images[i : i + columns], 1) for i in range(0, len(images), columns)]
     whole = np.concatenate(rows[::-1], 0)
@@ -60,16 +54,14 @@ def joined(files, columns, name):
 
 
 def show_face(words, option):
-    """One head, from the front, half from the side and from the side."""
+    """Each named head from the front, half from the side, and from the side."""
+    choose(option.get("looks", "rome"))
     names = words or ["Man"]
-    from preview import LOOKS, standing
-
-    pose = standing()
-
-    scene(0.36 * 3, 0.36 * len(names), 1500, up=2)
+    pose, wide = standing(), 0.36
+    scene(wide * 3, wide * len(names), 1500, up=2)
     for r, name in enumerate(names):
         size, skin = LOOKS[name][5], make(name, 0)
         middle = (REST[INDEX["Head"]][2] + 0.13) * size
         for i, turn in enumerate((0, 38, 90)):
-            draw_person(name, (0.18 + 0.36 * i, -r * 2.0, 0.36 * (len(names) - 1 - r) + 0.18 - middle), turn, pose, skin=skin, options=None)
+            draw_person(name, (wide * (i + 0.5), -r * 2.0, wide * (len(names) - r - 0.5) - middle), turn, pose, skin=skin)
     render(option.get("file", "face.png"))

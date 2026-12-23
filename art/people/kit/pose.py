@@ -126,9 +126,9 @@ class Pose:
 
     def curl(self, side, degrees):
         sign = 1 if side == "L" else -1
-        fingers = times(self["Hand" + side], around((0, sign, 0), degrees * 0.68))
+        fingers = times(self["Hand" + side], around((0, sign, 0), degrees * 0.62))
         self["Fingers" + side] = fingers
-        self["Tips" + side] = times(fingers, around((0, sign, 0), degrees))
+        self["Tips" + side] = times(fingers, around((0, sign, 0), degrees * 0.92))
         # The thumb closes from the other side, next to the first finger. 95 degrees is a hand around a handle.
         w, x, y, z = between(NONE, CLOSED, min(degrees / 95, 1.1))
         self["Thumb" + side] = times(self["Hand" + side], (w, x, y * sign, z * sign))

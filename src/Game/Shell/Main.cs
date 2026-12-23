@@ -3,6 +3,7 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Camera;
 using Terra.Game.Land;
+using Terra.Game.Play;
 using Terra.Game.Updates;
 using Terra.Game.World;
 using Terra.Sim.Terrain;
@@ -14,7 +15,7 @@ namespace Terra.Game.Shell;
 
 /// <summary>
 /// The first scene. It builds the world, the camera and the screen parts. `--seed=2` chooses another land, and
-/// `--view=x,z,zoom,turn,tilt` another first view.
+/// `--view=x,z,zoom,turn,tilt` another first view. `--look=` is the same, but x and z begin at the first village.
 /// </summary>
 public sealed partial class Main : Node3D
 {
@@ -35,10 +36,15 @@ public sealed partial class Main : Node3D
         }
         AddChild(new Picture());
         AddChild(new DayLight());
+        Demo.Prepare(_world);
         var land = new LandView(_world);
         AddChild(land);
         var start = _world.All<SimLand>()[0].Component.Start;
-        AddChild(new StrategyCamera(land, Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
+        var look = Arguments.Value("look") is { } text ? CameraView.Parse(text) : (CameraView?)null;
+        var camera = new StrategyCamera(land, look is { } near ? near with { X = near.X + (start.X / 1000f), Z = near.Z + (start.Z / 1000f) }
+            : Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f));
+        AddChild(camera);
+        AddChild(new GameView(_world, land, camera));
         if (Arguments.Value("remove-trees") is { } count)
         {
             _ = RemoveTrees(int.Parse(count, CultureInfo.InvariantCulture));

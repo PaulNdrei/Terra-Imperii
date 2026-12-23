@@ -31,6 +31,9 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     /// <summary>The camera never goes nearer to the ground than this.</summary>
     private const float EyeHeight = 1.6f;
 
+    /// <summary>False while the letters mean something else, such as the buildings of a menu. The arrows always work.</summary>
+    public bool HasLetters { get; set; } = true;
+
     private readonly Camera3D _camera = new() { Fov = 42, Near = 0.2f, Far = 9000 };
     private Vector2 _focus = new(start.X, start.Z);
     private float _zoom = start.Zoom;
@@ -71,9 +74,10 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     {
         var step = (float)delta;
         static float Axis(Key more, Key less) => (Input.IsPhysicalKeyPressed(more) ? 1 : 0) - (Input.IsPhysicalKeyPressed(less) ? 1 : 0);
-        var side = Mathf.Clamp(Axis(Key.D, Key.A) + Axis(Key.Right, Key.Left), -1, 1);
-        var back = Mathf.Clamp(Axis(Key.S, Key.W) + Axis(Key.Down, Key.Up), -1, 1);
-        _turn += Axis(Key.E, Key.Q) * 1.8f * step;
+        var letters = HasLetters ? 1 : 0;
+        var side = Mathf.Clamp((letters * Axis(Key.D, Key.A)) + Axis(Key.Right, Key.Left), -1, 1);
+        var back = Mathf.Clamp((letters * Axis(Key.S, Key.W)) + Axis(Key.Down, Key.Up), -1, 1);
+        _turn += letters * Axis(Key.E, Key.Q) * 1.8f * step;
         var move = new Vector3(side, 0, back).Rotated(Vector3.Up, _turn) * _zoom * 0.9f * step;
         _focus = (_focus + new Vector2(move.X, move.Z)).Clamp(Vector2.Zero, Vector2.One * land.MapSize);
         var blend = 1 - Mathf.Exp(-Snap * step);

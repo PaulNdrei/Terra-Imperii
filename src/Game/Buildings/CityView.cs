@@ -1,0 +1,91 @@
+using Godot;
+using Terra.Game.Audio;
+using Terra.Game.Land;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using SimWorld = Terra.Sim.Core.World;
+
+namespace Terra.Game.Buildings;
+
+/// <summary>Draws every building of the world except the roads, and opens the roofs near the camera.</summary>
+internal sealed partial class CityView(SimWorld world, LandView land, Paints paints) : Node3D
+{
+    // The roof goes away when the eye is this near. It comes back a little later, so that it never blinks.
+    private const float OpenFrom = 27;
+    private const float CloseFrom = 32;
+
+    private readonly Dictionary<int, BuildingView> _views = [];
+    private (long, long, long) _seen = (-1, -1, -1);
+    private bool _isFirst = true;
+
+    /// <summary>A building needs its ground free of flowers and grass. The land can listen to it.</summary>
+    public event Action<Vector2[]>? Covered;
+
+    public IReadOnlyDictionary<int, BuildingView> Views => _views;
+
+    /// <summary>The things below the pointer and in the selection, which get light and an open roof.</summary>
+    public int Hovered { get; set; }
+
+    public Func<int, bool> IsSelected { get; set; } = _ => false;
+
+    /// <summary>Reads the world again after a tick.</summary>
+    public void Follow()
+    {
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<WorkDone>());
+        if (now == _seen)
+        {
+            return;
+        }
+        _seen = now;
+        foreach (var gone in _views.Keys.Where(id => !world.Has<Building>(new(id))).ToList())
+        {
+            _views[gone].QueueFree();
+            _views.Remove(gone);
+        }
+        foreach (var (entity, building) in world.All<Building>())
+        {
+            if (building.Kind.Open)
+            {
+                continue;
+            }
+            if (!_views.TryGetValue(entity.Id, out var view))
+            {
+                _views[entity.Id] = view = new(land, paints, building);
+                AddChild(view);
+                Covered?.Invoke(Outline(view));
+                if (!_isFirst)
+                {
+                    Sounds.PlayAt(Sound.BuildingPlaced, view.Position);
+                }
+            }
+            var wasReady = view.IsReady;
+            view.Show(Construction.Progress(world, entity));
+            if (view.IsReady && !wasReady && !_isFirst)
+            {
+                Sounds.PlayAt(Sound.BuildingReady, view.Position);
+            }
+        }
+        _isFirst = false;
+    }
+
+    public override void _Process(double delta)
+    {
+        var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? Vector3.Zero;
+        foreach (var (id, view) in _views)
+        {
+            var apart = eye.DistanceTo(view.Position + (Vector3.Up * 2));
+            view.IsOpen = IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom);
+            view.IsHovered = id == Hovered;
+        }
+    }
+
+    private static Vector2[] Outline(BuildingView view)
+    {
+        var ground = view.Model.Ground;
+        return
+        [
+            .. ((Vector2[])[ground.Position, new(ground.End.X, ground.Position.Y), ground.End, new(ground.Position.X, ground.End.Y)])
+                .Select(corner => view.Transform * new Vector3(corner.X, 0, corner.Y)).Select(place => new Vector2(place.X, place.Z)),
+        ];
+    }
+}

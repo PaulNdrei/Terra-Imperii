@@ -1,0 +1,96 @@
+using Godot;
+using Terra.Game.Buildings;
+using Terra.Game.Land;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using SimWorld = Terra.Sim.Core.World;
+
+namespace Terra.Game.Goods;
+
+/// <summary>Draws all goods on the ground and in the buildings. One draw call for each good.</summary>
+internal sealed partial class GoodsView : Node3D
+{
+    private const float Range = 240;
+    private const int Values = 12;
+
+    private readonly SimWorld _world;
+    private readonly LandView _land;
+    private readonly CityView _city;
+    private readonly Dictionary<Good, MultiMesh> _many = [];
+    private readonly Dictionary<Good, List<float>> _values = [];
+    private (long, long, long) _seen = (-1, -1, -1);
+
+    public GoodsView(SimWorld world, LandView land, CityView city, Paints paints)
+    {
+        (_world, _land, _city) = (world, land, city);
+        foreach (var good in GoodKinds.All)
+        {
+            _values[good] = [];
+            _many[good] = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodMeshes.Of(good) };
+            AddChild(new MultiMeshInstance3D { Multimesh = _many[good], MaterialOverride = paints.Solid });
+        }
+    }
+
+    public void Follow()
+    {
+        var now = (_world.Revision<Pile>(), _world.Revision<Stock>(), _world.Revision<Building>());
+        if (now == _seen)
+        {
+            return;
+        }
+        _seen = now;
+        foreach (var values in _values.Values)
+        {
+            values.Clear();
+        }
+        foreach (var (entity, pile) in _world.All<Pile>())
+        {
+            var at = _world.Get<Position>(entity);
+            var place = new Vector3(at.X / 1000f, 0, at.Z / 1000f);
+            var turn = new Transform3D(new Basis(Vector3.Up, SoftNoise.Hash(entity.Id, 0, 340) * Mathf.Tau), place);
+            Put(pile.Good, pile.Amount, entity.Id, turn, 0, true);
+        }
+        foreach (var (entity, stock) in _world.All<Stock>())
+        {
+            if (_city.Views.TryGetValue(entity.Id, out var view))
+            {
+                foreach (var good in GoodKinds.All.Where(good => stock.Held[good] > 0))
+                {
+                    var shelf = StockPlaces.Of(view, good, _world.Has<Site>(entity));
+                    Put(good, Math.Min(stock.Held[good], shelf.Most), entity.Id, view.Transform * shelf.Place, shelf.Wide, shelf.OnGround);
+                }
+            }
+        }
+        foreach (var (good, values) in _values)
+        {
+            _many[good].InstanceCount = values.Count / Values;
+            if (values.Count > 0)
+            {
+                _many[good].Buffer = values.ToArray();
+            }
+        }
+    }
+
+    public override void _Process(double delta) =>
+        Visible = GetViewport().GetCamera3D() is { } eye && eye.GlobalPosition.Y - _land.HeightAt(eye.GlobalPosition.X, eye.GlobalPosition.Z) < Range;
+
+    private void Put(Good good, int amount, int seed, Transform3D at, int wide, bool onGround)
+    {
+        foreach (var unit in Stacks.Of(good, amount, seed, wide))
+        {
+            var place = at * unit;
+            if (onGround)
+            {
+                place.Origin.Y += _land.HeightAt(place.Origin.X, place.Origin.Z) + 0.02f - at.Origin.Y;
+            }
+            var (basis, origin) = (place.Basis, place.Origin);
+            _values[good].AddRange(
+            [
+                basis.X.X, basis.Y.X, basis.Z.X, origin.X,
+                basis.X.Y, basis.Y.Y, basis.Z.Y, origin.Y,
+                basis.X.Z, basis.Y.Z, basis.Z.Z, origin.Z,
+            ]);
+        }
+    }
+}

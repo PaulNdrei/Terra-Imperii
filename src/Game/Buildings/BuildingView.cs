@@ -1,0 +1,143 @@
+using Godot;
+using Terra.Game.Farms;
+using Terra.Game.Land;
+using Terra.Sim.Buildings;
+
+namespace Terra.Game.Buildings;
+
+/// <summary>One building on the screen, from the first stakes to the ready house.</summary>
+internal sealed partial class BuildingView : Node3D
+{
+    private const float FadeSeconds = 0.35f;
+
+    // Farther than this, nobody can see a pot on a shelf.
+    private const float InteriorRange = 95;
+    private const float SmallRange = 260;
+
+    // On flat ground, a house needs no base: the feet of its walls go into the earth.
+    private const float LeastBase = 0.3f;
+
+    private readonly Paints _paints;
+    private readonly MeshInstance3D _body = new();
+    private readonly MeshInstance3D _roof = new();
+    private readonly MeshInstance3D _interior = new() { VisibilityRangeEnd = InteriorRange };
+    private readonly MeshInstance3D _stage = new();
+    private readonly MeshInstance3D _stakes = new() { VisibilityRangeEnd = SmallRange };
+    private readonly MeshInstance3D _base = new();
+    private int _stageShown = -1;
+    private float _roofShown = 1;
+    private float _rise = 1;
+    private float _glow;
+    private bool _isFirst = true;
+
+    public BuildingView(LandView land, Paints paints, Building building)
+    {
+        (_paints, Building) = (paints, building);
+        Model = BuildingModel.Of(building.Type);
+        var middle = building.Middle;
+        var turned = new Transform3D(new Basis(Vector3.Up, BuildingModel.Angle(building.Turn)), new(middle.X / 1000f, 0, middle.Z / 1000f));
+        Transform = turned with { Origin = turned.Origin + (Vector3.Up * Masonry.Floor(land, turned, Model.Ground)) };
+        var walls = Model.Ground.Grow(-0.35f);
+        if (Masonry.Drop(land, Transform, walls) > LeastBase)
+        {
+            _base.Mesh = Masonry.Base(land, Transform, walls, Model.Marker("Door").Origin);
+        }
+        AddChild(Yard(land, paints, building));
+        _stakes.Mesh = Stakes.Around(Model.Ground);
+        (_body.Mesh, _roof.Mesh, _interior.Mesh) = (Model.Part("Body"), Model.Part("Roof"), Model.Part("Interior"));
+        foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _stage, _stakes, _base])
+        {
+            part.MaterialOverride = paints.Solid;
+            AddChild(part);
+        }
+        foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _stage])
+        {
+            part.Transform = Model.Fit;
+        }
+        _interior.CastShadow = _stakes.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+    }
+
+    public Building Building { get; }
+
+    public BuildingModel Model { get; }
+
+    /// <summary>True shows the inside.</summary>
+    public bool IsOpen { get; set; }
+
+    public bool IsHovered { get; set; }
+
+    public bool IsReady => _stageShown == 4;
+
+    /// <summary>Shows the building at a part of its work, from 0 to 1000.</summary>
+    public void Show(int progress)
+    {
+        var stage = progress switch
+        {
+            <= 0 => 0,
+            < 340 => 1,
+            < 700 => 2,
+            < 1000 => 3,
+            _ => 4,
+        };
+        if (stage == _stageShown)
+        {
+            return;
+        }
+
+        // A new part grows out of the ground. A building that was there at the start of the game does not.
+        _rise = _stageShown < 0 ? 1 : 0;
+        _stageShown = stage;
+        _stakes.Visible = stage == 0;
+        _stage.Visible = stage is 1 or 2 or 3;
+        _stage.Mesh = _stage.Visible ? Model.Part($"Stage{stage}") : null;
+        _body.Visible = _roof.Visible = stage == 4;
+        SetRoof(_roofShown);
+    }
+
+    public override void _Process(double delta)
+    {
+        var step = (float)delta / FadeSeconds;
+        if (_rise < 1)
+        {
+            _rise = Mathf.Min(1, _rise + (step * 0.6f));
+            var grown = 1 - Mathf.Pow(1 - _rise, 3);
+            var shape = Model.Fit.ScaledLocal(new Vector3(1, Mathf.Lerp(0.72f, 1, grown), 1));
+            _stage.Transform = _body.Transform = _roof.Transform = _interior.Transform = shape;
+        }
+        var roof = IsOpen && IsReady ? 0f : 1f;
+        if (_roofShown != roof)
+        {
+            SetRoof(_isFirst ? roof : Mathf.MoveToward(_roofShown, roof, step));
+        }
+        _isFirst = false;
+        var glow = IsHovered ? 1f : 0f;
+        if (_glow != glow)
+        {
+            _glow = Mathf.MoveToward(_glow, glow, step * 2.5f);
+            foreach (var part in (MeshInstance3D[])[_body, _roof, _stage, _stakes, _base])
+            {
+                part.SetInstanceShaderParameter("glow", _glow);
+            }
+        }
+    }
+
+    // The feet of the people keep the ground around a house bare.
+    private static MeshInstance3D Yard(LandView land, Paints paints, Building building) => new()
+    {
+        Mesh = Patch.Over(land, [.. building.Cells()], 3, 1.12f, 0.045f),
+        MaterialOverride = paints.Yard,
+        CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        TopLevel = true,
+    };
+
+    private void SetRoof(float shown)
+    {
+        _roofShown = shown;
+        _roof.Visible = IsReady && shown > 0;
+        _roof.MaterialOverride = shown < 1 ? _paints.Fading : _paints.Solid;
+        _roof.SetInstanceShaderParameter("shown", shown);
+
+        // Below a closed roof, only the windows and the door show a little of the inside.
+        _interior.Visible = IsReady;
+    }
+}

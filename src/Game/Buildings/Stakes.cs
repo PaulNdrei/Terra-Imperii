@@ -10,7 +10,9 @@ internal static class Stakes
     private static readonly Color Wood = new("b98a55");
     private static readonly Color Rope = new("efe3c2");
 
-    public static ArrayMesh Around(Rect2 ground)
+    public static ArrayMesh Around(Rect2 ground) => Draw(ground).Build();
+
+    public static Sculpt Draw(Rect2 ground)
     {
         var sculpt = new Sculpt();
         var inner = ground.Grow(-0.25f);
@@ -29,6 +31,6 @@ internal static class Stakes
                 sculpt.Tube(middle, new(b.X, knot, b.Y), 0.018f, 0.018f, 3, Rope, Rope);
             }
         }
-        return sculpt.Build();
+        return sculpt;
     }
 }

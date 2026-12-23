@@ -19,7 +19,8 @@ internal static class CanalMesh
     /// <param name="shape">All canals.</param>
     /// <param name="cells">The cells to cover, also the ones beside the ditch.</param>
     /// <param name="ground">The height of the ground at a place.</param>
-    public static (ArrayMesh Banks, ArrayMesh Water) Make(ChannelShape shape, IEnumerable<Cell> cells, Func<float, float, float> ground)
+    /// <param name="roads">The cells of the roads. No bank stands on them.</param>
+    public static (ArrayMesh Banks, ArrayMesh Water) Make(ChannelShape shape, IEnumerable<Cell> cells, Func<float, float, float> ground, HashSet<Cell> roads)
     {
         var (banks, water) = (new Sheet(), new Sheet());
         Span<int> bank = stackalloc int[4];
@@ -43,6 +44,10 @@ internal static class CanalMesh
                     nearest = Math.Min(nearest, point.Side);
                     isWet &= point.HasWater;
                     var height = (float)ChannelShape.HeightOf(point, high);
+                    if (IsOn(roads, corners[corner]))
+                    {
+                        height = Math.Min(height, high - 0.04f);
+                    }
                     bank[corner] = banks.Point(corners[corner], new(x, height, z), new((float)point.Side, height - (float)point.Level));
                     wave[corner] = water.Point(corners[corner], new(x, (float)point.Level, z), new((float)point.FlowX, (float)point.FlowZ));
                 }
@@ -60,13 +65,23 @@ internal static class CanalMesh
         return (banks.Build(), water.Build());
     }
 
+    // Also a corner on the border of a road.
+    private static bool IsOn(HashSet<Cell> roads, (int Column, int Row) corner)
+    {
+        static int At(int step) => Mathf.FloorToInt(step / (float)Steps);
+        var (column, row) = corner;
+        return roads.Count > 0
+            && (roads.Contains(new(At(column), At(row))) || roads.Contains(new(At(column - 1), At(row)))
+                || roads.Contains(new(At(column), At(row - 1))) || roads.Contains(new(At(column - 1), At(row - 1))));
+    }
+
     /// <summary>A short ditch for the picture of a button.</summary>
     public static Node3D Photo(ShaderMaterial[] materials)
     {
         Cell[] cells = [.. Enumerable.Range(-1, 3).Select(r => new Cell(0, r))];
         var shape = new ChannelShape(null, cells.ToDictionary(cell => cell, _ => new Channel(-Bank, true)));
         var around = cells.SelectMany(cell => new[] { cell with { C = -1 }, cell, cell with { C = 1 } });
-        var (banks, water) = Make(shape, around, (_, _) => 0);
+        var (banks, water) = Make(shape, around, (_, _) => 0, []);
         var node = new Node3D();
         node.AddChild(new MeshInstance3D { Mesh = banks, MaterialOverride = materials[0] });
         node.AddChild(new MeshInstance3D { Mesh = water, MaterialOverride = materials[1] });

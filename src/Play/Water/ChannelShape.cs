@@ -79,6 +79,8 @@ public sealed class ChannelShape
 
     public Ways WaysOf(Cell cell) => _parts.TryGetValue(cell, out var part) ? part.Ways : Ways.None;
 
+    public double LevelOf(Cell cell) => _parts.TryGetValue(cell, out var part) ? part.Level : 0;
+
     /// <summary>The nearest part of the ditch, or null when none is near.</summary>
     public ChannelPoint? At(double x, double z)
     {

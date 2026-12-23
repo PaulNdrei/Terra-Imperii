@@ -21,6 +21,7 @@ Every change, small or not, gets an issue, its own branch, a failing test first 
 - **Opus decides, Sonnet writes.** Use Opus for research, design, visual work and reviews of risky code. Give Sonnet a piece when you know exactly what the result must be.
 - **Work in parallel only on pieces that touch different files.** When the pieces need each other, do them in order.
 - **Give each parallel writer its own copy of the repository.** Use a fresh clone in a temporary folder. Remove it after the merge.
+- **When you cannot start sub-agents,** do each review yourself as a separate step: read only the issue and the diff, as if another agent wrote it.
 - **A sub-agent has the permissions of its session.** It cannot ask the person. Give it no step that needs an approval.
 - **Watch the plan usage** before each new agent, when the harness shows it. At 90%, start no new agent, finish and push the open work, and continue after the reset. Never use paid extra usage.
 
@@ -32,24 +33,36 @@ Every change, small or not, gets an issue, its own branch, a failing test first 
 
 Add the `auto-developing` label to the issue, and assign the person. Do the same for the PR when you open it.
 
+## Join the work of others
+
+Many agents work at the same time. Your change is ready only when it works together with theirs.
+
+- **Merge `origin/main` into your branch often:** before the first push, before the review and when the PR has a conflict. Never rebase, and never force a push.
+- **Before you solve a conflict, learn what the other side wanted.** Find its commit with `git log origin/main -- <file>`, and read its issue and PR. The result must do what both changes wanted.
+- **Never take one side of a whole file,** and never delete a feature, a test or a sentence only to make a conflict or a red check go away. When the two wishes cannot both be true, `docs/product.md` decides. When it does not, keep what `main` does, and write the open point in the PR.
+- **Do not solve these files by hand.** Make them again from the joined sources: models, sounds, `site/media.json` and lock files. A step of the saves gets the next free number.
+- **Look for what git cannot see.** A merge with no conflict can still break: two features use the same key, two panels the same place, or a new list lacks the other new entry. Run the whole `bun run check` again, and try your feature and the one that you joined.
+- **After a large conflict,** a sub-agent compares the result with both sides and looks for lost work.
+- **Never lower the quality to merge:** no skipped test, no higher limit, no smaller feature. When you cannot finish well, leave the PR as a draft and write what is missing.
+
 ## Steps
 
 0. **Create the issue branch.** Name it `<issue-number>-<short-name>`, such as `42-fix-login`. Create it from the default branch, and switch to it. When the session may push only to one named branch, use that branch.
 1. **Understand the motivation.** Read `docs/product.md` and `AGENTS.md`. Find why the change is wanted and where it fits.
 2. **Write a plan** in `docs/plans/<name>.md`. List each gap: a missing fact or an open decision. Push the plan as the first commit of a draft PR.
 3. **Fill the gaps.** For each gap, start 2 sub-agents: 1 mid-tier and 1 top-tier. Each looks for an obvious answer: a rule in `AGENTS.md`, a decision in `docs/product.md`, a pattern in the code, or how the reference games of the product brief solve it. Write the decisions in the plan.
-4. **Stop and ask the person** when a gap that changes what they get has no clear answer. Write the answer in the plan.
+4. **Stop and ask the person** when a gap that changes what they get has no clear answer. Write the answer in the plan. When nobody can answer, such as in a cloud session, choose the most likely wish of the person, make it easy to change, and name it in the PR as a decision of an agent.
 5. **Implement** with red-green TDD. Make one commit for each feature or module. Follow the `write-commit` skill. Run `bun run check` before each push. Run `bun run build` and `bun run smoke-install` when the export, the install or the updates changed.
 6. **Review the work.** Start 3 sub-agents (2 mid-tier, 1 top-tier). Give them the diff and the issue, not your conclusions. Each looks for real errors, or for a clear mismatch with the issue, `docs/product.md`, the architecture or the rules. One of them judges the change as a player would meet it, and for a visual change it also does the motion check of step 9. Fix each finding that is valid.
    - **Physical sense:** the reviewer of a visual change also looks for things that float, sink into something or cross.
 7. **Review again.** Start 2 new sub-agents (1 mid-tier, 1 top-tier). Give them the findings that you rejected, with your reasons. They raise a rejected finding again only with new evidence. Fix each finding that is valid.
-8. **Prepare the PR.** Delete the plan file, if you wrote one. Write what changed, why, and the effects, with `Closes #N`. Add the `waiting-for-human-check` label. Mark the PR as ready for review.
+8. **Prepare the PR.** Delete the plan file, if you wrote one. Write what changed, why, and the effects, with `Closes #N`. Add the `waiting-for-human-check` label. It only means that the person has not looked at it yet, so nothing waits for it. Mark the PR as ready for review.
    - **Keep the web page true.** The page in `site/` is the showcase of the game. In the same PR, update it in two cases: the change is a large feature that a player would want to know about, or it changes something that the page shows (a text, a picture, the trailer). Give a large feature its own picture or short video, in English and Spanish. Delete `data-soon` when the feature is ready. Check the README too. After a change of the look of the game, and when the change is merged, run `bun run showcase` in a new copy of `main`, open `captures/showcase/sheet.jpg`, look at each picture, and run `bun run showcase --publish`. For a new feature, run `bun run showcase <name>` and `bun run site-media --upload` in its PR. Small changes stay out: say "no change of the page" in the PR.
 9. **Show a visual change.** When the game looks different, run `bun run capture <file.png>` on `main` and on the issue branch. Open both pictures and judge them: the result must look better, not only different. Save the new picture for the person: `bun run save-progress <file> <what it shows>`. Do the same with each new video, song or model picture. Push them to a branch `<issue-branch>-captures` made from `main`, open a PR from it and close that PR at once. Link each picture by its commit in a "Before and after" table in the PR description. When nothing looks different, say so in the description.
    - **Check the motion too.** A single picture does not show a flicker or a jump. Run `bun run motion <trip>` with the trips that fit the change, and open the strips that it writes. Fix what the change caused, and create an issue for the rest.
    - **Look at a moving thing in 10 pictures in a row:** an animation, a fade or water. The trips cannot judge these, because their world stands still.
-10. **Turn on auto-merge** with a merge commit. Run `gh pr merge <n> --auto --merge`. Update a branch that is behind `main` once before that. Never bypass the merge ruleset.
-11. **Watch the PR until it merges or closes.** Do not end your work while the PR is open and has a problem that you can fix.
+10. **Turn on auto-merge** with a merge commit. Run `gh pr merge <n> --auto --merge`. Update a branch that is behind `main` once before that. Never bypass the merge ruleset. A cloud session may not be able to do this: read "Cloud machine" in `docs/setup.md`.
+11. **Watch the PR until it merges or closes.** Do not end your work while the PR is open and has a problem that you can fix. A conflict or a red check is your problem. Follow "Join the work of others", and repeat until the PR merges.
     - **A red check:** find the cause in the log and fix it. Treat a flaky test as a bug. Run a job again only when it stopped before its steps ran.
     - **A merge conflict:** merge the default branch into the PR branch, resolve, push.
     - **A review comment:** fix it and push. Ask the person first when the comment changes the scope.

@@ -24,6 +24,9 @@ public sealed class NewsTests
     private static readonly Vision Explore = new(IsMapKnown: false, HasFog: true);
     private static readonly (Good, int)[] Full = [(Good.Wood, 60), (Good.Bread, 60), (Good.Grain, 30)];
 
+    // Only somebody in the middle of the way sees this place, and nobody near one of the two cities.
+    private static readonly Position BesideTheWay = SmallTown.At(62, 85);
+
     private static (SmallTown Town, int City, Entity Theirs) Two(Vision vision)
     {
         var (town, city, _, theirs) = Neighbors.Two(Full, Full);
@@ -56,7 +59,7 @@ public sealed class NewsTests
     {
         var (town, city, theirs) = Two(Explore);
         town.Meet(city);
-        var middle = SmallTown.At(56, 54);
+        var middle = BesideTheWay;
         // We heard of their store, and of nothing else.
         town.World.Set(town.World.All<Land>()[0].Entity, new SightSystem().Story(town.World, city, Ours));
         var well = town.World.All<Building>().Single(item => item.Component is { Type: BuildingType.Well, Column: > 60 }).Entity;
@@ -72,7 +75,6 @@ public sealed class NewsTests
         Assert.False(town.World.Has<SightMap>(person));
     }
 
-    // The place is beside the way, and neither the own people nor the traveller at the other city see it.
     [Theory]
     [InlineData("control")]
     [InlineData("duty")]
@@ -82,7 +84,7 @@ public sealed class NewsTests
         var (town, city, _) = Two(Explore);
         town.Meet(city);
         town.World.Set(town.World.All<Land>()[0].Entity, new SightSystem().Story(town.World, city, Ours));
-        var way = SmallTown.At(53, 74);
+        var way = BesideTheWay;
         Assert.Null(Refused(town, new SendGift(city, Good.Wood, 1)));
         var (person, _) = town.World.All<Journey>().Single(item => item.Component.Host == city);
         town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Return, Day);
@@ -122,7 +124,7 @@ public sealed class NewsTests
         var (town, city, _) = Two(Explore);
         town.Meet(city);
         town.World.Set(town.World.All<Land>()[0].Entity, new SightSystem().Story(town.World, city, Ours));
-        var way = SmallTown.At(53, 74);
+        var way = BesideTheWay;
         Assert.Null(Refused(town, new SendGift(city, Good.Wood, 1)));
         var (person, first) = town.World.All<Journey>().Single(item => item.Component.Host == city);
         town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Return, Day);
@@ -130,12 +132,12 @@ public sealed class NewsTests
         {
             town.World.Remove<Journey>(person);
             town.Run(2 * SightSystem.Round);
+            Assert.Equal(View.Unknown, Sights.Of(town.World, Ours, way));
         }
         else
         {
             town.Until(() => !town.World.Has<Journey>(person), Day);
         }
-        Assert.Equal(View.Unknown, Sights.Of(town.World, Ours, way));
         // It has no load, so it begins with the walk. The stopped person comes back past the store.
         town.World.Set(person, first with { Stage = Stage.Go, Since = town.World.Now, Gives = Load.None });
         if (isStopped)

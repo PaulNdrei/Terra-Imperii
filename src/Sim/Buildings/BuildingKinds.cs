@@ -131,7 +131,7 @@ public static class BuildingKinds
         new(4, 4, Amounts.Of((Good.Wood, 12), (Good.Stone, 6)), 100_000, 2_000)
         {
             Jobs = 1,
-            Recipe = new(Deed.Teach, Amounts.Of((Good.Bread, 4), (Good.Wood, 1)), Good.None, 0, 240_000),
+            Recipe = new(Deed.Teach, Amounts.Of((Good.Bread, 3), (Good.Wood, 1)), Good.None, 0, 240_000),
         },
     ];
 

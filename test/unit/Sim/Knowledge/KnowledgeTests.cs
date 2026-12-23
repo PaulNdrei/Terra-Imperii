@@ -107,7 +107,7 @@ public sealed class KnowledgeTests
         town.Order(new Study(Piece.Bricks));
         var (bread, wood) = (town.Total(Good.Bread), town.Total(Good.Wood));
         town.Until(() => Progress(town, Piece.Mortar) > 0, Day / 2);
-        Assert.Equal((4, 1), (bread - town.Total(Good.Bread), wood - town.Total(Good.Wood)));
+        Assert.Equal((3, 1), (bread - town.Total(Good.Bread), wood - town.Total(Good.Wood)));
         Assert.Equal(0, Progress(town, Piece.SeedRows)); // The wish needs mortar first, and nothing else.
         Teach(town, Piece.Mortar);
         town.Until(() => KnowledgeRules.Knows(town.World, Piece.Bricks), 5 * Day);

@@ -37,7 +37,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal(["Wedges for stone"], far.Needs);
         Assert.True(far.IsWish);
         Assert.Equal("Now we can build: Temple", far.Gives);
-        Assert.Equal("School: 28 lessons, with 28 logs and 112 loaves.", far.Ways[0]);
+        Assert.Equal("School: 18 lessons, with 18 logs and 54 loaves.", far.Ways[0]);
         Assert.Equal(3, far.Ways.Count);
         Assert.Equal(20, KnowledgeWords.Page(_town.World, English).Count);
         Assert.Empty(KnowledgeWords.Page(new SmallTown().World, English));
@@ -57,7 +57,7 @@ public sealed class KnowledgeWordTests
     {
         _town.Run(1);
         Assert.Equal(
-            "The city does not know this yet: Fired bricks. First: Lime mortar. School: 16 lessons, with 16 logs and 64 loaves. Practice: Building. Each worker of the city helps. Trade: 6 days with a neighbor who knows it.",
+            "The city does not know this yet: Fired bricks. First: Lime mortar. School: 12 lessons, with 12 logs and 36 loaves. Practice: Building. Each worker of the city helps. Trade: 6 days with a neighbor who knows it.",
             KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse));
         Assert.Null(KnowledgeWords.Missing(_town.World, English, BuildingType.Hut));
         Assert.Null(KnowledgeWords.Missing(new SmallTown().World, English, BuildingType.BrickHouse));
@@ -103,7 +103,7 @@ public sealed class KnowledgeWordTests
             }
             Assert.All(all, text => Assert.DoesNotMatch(@"[a-z]\.[A-Z]|\{|^$", text));
         }
-        Assert.Equal("4 loaves and 1 log → 1 lesson".Length, BuildingWords.Recipe(_town.World, English, BuildingType.School)!.Length);
+        Assert.Equal("1 log and 3 loaves → 1 lesson", BuildingWords.Recipe(_town.World, English, BuildingType.School));
     }
 
     [Fact]

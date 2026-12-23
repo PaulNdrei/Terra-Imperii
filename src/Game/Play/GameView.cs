@@ -15,6 +15,8 @@ using Terra.Play.Orders;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim;
+using Terra.Sim.Actions;
+using Terra.Sim.Core;
 using Terra.Sim.Orders;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -39,7 +41,9 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private FinishedRoads _finished = null!;
     private Vector3 _firstPose;
     private Vector2 _firstTarget;
+    private readonly Dictionary<int, Vector3> _underAxe = [];
     private int _lastRefusal;
+    private bool _isBroken;
     private ulong _quietUntil;
 
     /// <summary>The tick of this picture, with its part. The sky moves with it.</summary>
@@ -124,6 +128,11 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
             Follow();
             After();
         }
+        if (_clock.Failure is { } failure && !_isBroken)
+        {
+            _isBroken = true;
+            Report(failure);
+        }
         _people.Show(delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {
@@ -133,10 +142,23 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
 
     public override void _ExitTree() => _clock.Dispose();
 
+    // The rules stopped. The player gets one calm message, and we get a file that says why.
+    private void Report(Exception failure)
+    {
+        const string name = "user://error.txt";
+        GD.PushError($"The rules stopped: {failure}");
+        using (var file = Godot.FileAccess.Open(name, Godot.FileAccess.ModeFlags.Write))
+        {
+            file?.StoreString($"Terra Imperii {Hud.Version}\n{Time.GetDatetimeStringFromSystem(true)} UTC, tick {world.Now}\n{failure}\n");
+        }
+        _play.Break(ProjectSettings.GlobalizePath(name));
+    }
+
     // What the player must know after a tick: an order that the rules refused, and the first log.
     private void After()
     {
         _play.AfterTick();
+        HearTrees();
         foreach (var (entity, refused) in world.All<RefusedOrder>())
         {
             if (entity.Id > _lastRefusal)
@@ -149,6 +171,26 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         {
             _play.Say(_play.Texts["hint.done"]);
             Sounds.Play(Sound.HornGoodNews);
+        }
+    }
+
+    // A tree under an axe that is gone after the tick fell.
+    private void HearTrees()
+    {
+        foreach (var (id, place) in _underAxe)
+        {
+            if (!world.Has<Terra.Sim.Terrain.Tree>(new(id)))
+            {
+                Sounds.PlayAt(Sound.FallingTree, place);
+            }
+        }
+        _underAxe.Clear();
+        foreach (var (_, doing) in world.All<Doing>())
+        {
+            if (doing.Act.Deed == Deed.Chop && world.TryGet<Position>(new(doing.Act.Target), out var at))
+            {
+                _underAxe[doing.Act.Target] = new(at.X / 1000f, land.HeightAt(at.X / 1000f, at.Z / 1000f), at.Z / 1000f);
+            }
         }
     }
 

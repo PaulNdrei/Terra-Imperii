@@ -20,7 +20,7 @@ let failed = false;
 for (const file of readdirSync(folder)) {
   const name = basename(file, ".txt");
   if (wanted !== undefined && wanted !== name) continue;
-  const options = ["--audio-driver", "Dummy", "--windowed", "--resolution", "1600x900"];
+  const options = ["--audio-driver", "Dummy"];
   const game = Bun.spawnSync(
     [programPath("godot"), ...options, "--path", project, "--", `--robot=${join(folder, file)}`],
     { env, timeout: 300_000 },

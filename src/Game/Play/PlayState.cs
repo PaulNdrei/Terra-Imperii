@@ -76,6 +76,14 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     /// <summary>The building at the pointer should have this turn.</summary>
     public event Action<int>? Turned;
 
+    /// <summary>The words of a serious problem, or null. They stay on the screen.</summary>
+    public string? Problem { get; private set; }
+
+    public void Break(string file) => Problem = texts["error.rules", file];
+
+    /// <summary>The player does not want the goals.</summary>
+    public bool HasGoals { get; set; } = true;
+
     public void Say(string text) => Said?.Invoke(text);
 
     public void Use(char key) => KeyUsed?.Invoke(key);
@@ -86,6 +94,18 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
 
         // Only the menu takes the letters away from the camera.
         camera.HasLetters = mode is not (Mode.Menu or Mode.Replacing);
+    }
+
+    // During a pause, the rules do nothing yet. So the answer comes from here, and the same order never waits two times.
+    private void Finish(Command command, IReadOnlyList<int> selected)
+    {
+        var waiting = world.All<PendingOrder>().Select(item => item.Component.Order).ToHashSet();
+        Order[] orders = [.. CommandOrders.Of(world, command, selected).Where(order => !waiting.Contains(order))];
+        Give(orders);
+        if (selected.FirstOrDefault(id => world.Has<Position>(new(id))) is var first and not 0)
+        {
+            Tell(Terra.Play.Orders.Answer.Build, orders.Length > 0 ? $"done.{command}" : "done.already", PlaceOf(first));
+        }
     }
 
     /// <summary>What a type of building would do with the selection.</summary>
@@ -107,11 +127,11 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
         Give(change.Response.Orders);
         foreach (var (building, reason) in change.Refused.DistinctBy(item => item.Reason))
         {
-            Answered?.Invoke(Terra.Play.Orders.Answer.No, Response.KeyOf(reason), PlaceOf(building));
+            Tell(Terra.Play.Orders.Answer.No, Response.KeyOf(reason), PlaceOf(building));
         }
         if (change.Fits.Count > 0)
         {
-            Answered?.Invoke(change.Response.Answer, change.Response.Text, PlaceOf(change.Fits[0]));
+            Tell(change.Response.Answer, change.Response.Text, PlaceOf(change.Fits[0]));
         }
         SetMode(Mode.Normal);
     }
@@ -141,7 +161,7 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
         };
         if (place is { } at)
         {
-            Answered?.Invoke(Terra.Play.Orders.Answer.No, key, at);
+            Tell(Terra.Play.Orders.Answer.No, key, at);
             return;
         }
         Say(texts[key]);
@@ -189,6 +209,15 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     }
 
     /// <summary>Gives orders to the rules. The answer on the ground comes at once, before the rules do it.</summary>
+    // After an error the rules take no orders, so an answer would be false.
+    private void Tell(Answer answer, string text, Vector2 place)
+    {
+        if (Problem is null)
+        {
+            Answered?.Invoke(answer, text, place);
+        }
+    }
+
     public void Give(IReadOnlyList<Order> orders)
     {
         foreach (var order in orders)
@@ -205,7 +234,7 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
             clock.Give(order);
         }
         Hints.Gave(world, response);
-        Answered?.Invoke(response.Answer, response.Text, place);
+        Tell(response.Answer, response.Text, place);
     }
 
     /// <summary>Builds what the pointer holds.</summary>
@@ -213,12 +242,12 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     {
         if (!draft.Fits)
         {
-            Answered?.Invoke(Terra.Play.Orders.Answer.No, Response.KeyOf(draft.Reason), place);
+            Tell(Terra.Play.Orders.Answer.No, Response.KeyOf(draft.Reason), place);
             return;
         }
         Give([draft.Order]);
         Sounds.PlayAt(Sound.BuildingPlaced, new(place.X, 0, place.Y));
-        Answered?.Invoke(Terra.Play.Orders.Answer.Build, "order.placed", place);
+        Tell(Terra.Play.Orders.Answer.Build, "order.placed", place);
     }
 
     public void TogglePause() => clock.IsPaused = !clock.IsPaused;
@@ -299,7 +328,7 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
                 Hold(world.Get<Building>(new(selected[0])).Type);
                 break;
             default:
-                Give(CommandOrders.Of(world, command, selected));
+                Finish(command, selected);
                 break;
         }
     }

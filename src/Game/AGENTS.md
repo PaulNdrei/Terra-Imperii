@@ -13,3 +13,5 @@
 - `Play/PlayState.cs` holds one method for each thing that a player can do. A key and a button call the same method.
 - `Play/PeopleView.cs` gives the crowd a new place for each picture, not for each tick. `GameClock` already smooths the ticks, also the slow ones. So the crowd is never one tick late here, and a sound needs no delay.
 - An event of the mouse goes to the panels first. A new panel must let the mouse through where it is empty (`Style.Quiet`).
+- **Roads use a shader and not `road-paved` or `road-dirt`.** The rules build a road cell by cell (2 m), in any shape and with crossings. The paved model is 4.4 m wide, so it would cover ground where a house can stand, and both models need a smooth curve.
+- An empty Godot window of 2560x1600 already takes about 850 MB on Intel Arc, so compare `MEMORY` of `--measure` with that. `made=` shows the work for the memory cleaning of .NET.

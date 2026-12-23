@@ -129,6 +129,28 @@ public sealed class OrderTests
     }
 
     [Fact]
+    public void A_person_stays_for_some_time_where_the_player_sent_them_and_then_works()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Store, 20, 20);
+        var wood = Piles.Drop(town.World, SmallTown.At(40, 40), Good.Wood, 1);
+        var person = town.Person(30, 30);
+        town.Order(new Perform(person.Id, Act.WalkTo(SmallTown.At(33, 30))));
+        town.Run(ActionSystem.StayTicks - 50);
+        Assert.Equal(SmallTown.At(33, 30), town.World.Get<Position>(person));
+        Assert.True(town.World.Has<Stay>(person));
+        town.Until(() => !town.World.Has<Pile>(wood), 1_000);
+        Assert.False(town.World.Has<Stay>(person));
+
+        // A new order ends the stay at once.
+        town.Order(new Perform(person.Id, Act.WalkTo(SmallTown.At(33, 30))));
+        town.Until(() => town.World.TryGet<Stay>(person, out var stay) && stay.Until > 0, 500);
+        town.Order(new Send(person.Id, new(ErrandKind.Chop, town.Tree(36, 30).Id)));
+        town.Run(1);
+        Assert.False(town.World.Has<Stay>(person));
+    }
+
+    [Fact]
     public void A_body_under_direct_control_takes_no_errand_so_the_tree_stays_free_for_others()
     {
         var town = new SmallTown();

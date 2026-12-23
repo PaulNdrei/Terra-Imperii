@@ -24,9 +24,17 @@ public sealed partial class Capture(string file) : Node
     public override void _Ready()
     {
         // Every capture has the same size, on each screen.
-        DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
+        SetSize();
+    }
+
+    /// <summary>The size of a picture or a test. A borderless window can be as large as the screen.</summary>
+    public static void SetSize()
+    {
         var size = (Arguments.Value("size") ?? "1600x900").Split('x').Select(int.Parse).ToArray();
+        DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
+        DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.Borderless, true);
         DisplayServer.WindowSetSize(new Vector2I(size[0], size[1]));
+        DisplayServer.WindowSetPosition(Vector2I.Zero);
     }
 
     public override void _Process(double delta)

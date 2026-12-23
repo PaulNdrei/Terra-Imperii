@@ -2,6 +2,7 @@ using System.Globalization;
 using Godot;
 using Terra.Game.Interface;
 using Terra.Game.Land;
+using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
@@ -24,6 +25,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
 {
     private readonly Queue<string> _steps = new(File.ReadAllLines(file).Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0));
     private Vector2 _mouse;
+    private string _answer = "";
 
     public Robot()
         : this("", null!, null!, null!, _ => null)
@@ -32,11 +34,16 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
 
     public override void _Ready()
     {
-        play.Answered += (answer, text, _) => GD.Print($"ROBOT   answer {answer}: {text}");
+        play.Answered += (answer, text, _) =>
+        {
+            _answer = text;
+            GD.Print($"ROBOT   answer {answer}: {text}");
+        };
         play.Said += text => GD.Print($"ROBOT   said: {text}");
+        Capture.SetSize();
+
         // The hand of a real person must not disturb the test.
         DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.MousePassthrough, true);
-        _mouse = GetViewport().GetVisibleRect().GetCenter();
         _ = Run();
     }
 
@@ -45,6 +52,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         try
         {
             await Frames(20);
+            _mouse = GetViewport().GetVisibleRect().GetCenter();
             while (_steps.TryDequeue(out var step))
             {
                 GD.Print($"ROBOT {step}");
@@ -143,6 +151,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "selected" => play.Selection.Items.Count == number,
             "some" => play.Selection.Items.Count >= number,
             "active" => play.Selection.Active(world).Count == number,
+            "answer" => _answer == parts[1],
             "mode" => play.Mode == Enum.Parse<Mode>(parts[1]),
             "paused" => play.Clock.IsPaused,
             "speed" => play.Clock.Speed == number && !play.Clock.IsPaused,
@@ -206,6 +215,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity).Where(CanClick).ElementAt(number));
             case "tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(middle)).ElementAt(number);
+            case "waiting":
+                var plan = Waiting.Drafts(world)[0].Building.Middle;
+                return new(plan.X / 1000f, plan.Z / 1000f);
             case "quarry":
                 return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
             case "place":

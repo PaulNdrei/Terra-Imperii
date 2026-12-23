@@ -44,7 +44,7 @@ public static class PersonWords
     {
         var hands = world.Get<Hands>(new(person));
         var load = hands.Load == Good.None ? "" : texts[$"units.{hands.Load}", hands.Amount];
-        var tool = hands.HasTool ? texts[$"tool.{ToolOf(world, person)}"] : "";
+        var tool = hands.HasTool ? texts[$"tool.{ToolOf(world, person)?.ToString() ?? "any"}"] : "";
         return (load, tool) switch
         {
             ("", "") => texts["hands.empty"],
@@ -66,6 +66,10 @@ public static class PersonWords
     public static string Doing(World world, Texts texts, int person)
     {
         var entity = new Entity(person);
+        if (world.TryGet<Stay>(entity, out var stay))
+        {
+            return texts[stay.Until == 0 ? "doing.sent" : "doing.stay"];
+        }
         if (!world.TryGet<Doing>(entity, out var doing))
         {
             return texts["doing.idle"];
@@ -98,13 +102,14 @@ public static class PersonWords
         return texts[isOnTheWay ? $"goes.{work}" : $"does.{work}"];
     }
 
-    // A tool belongs to the workplace that gave it. Else it is the one of the job.
-    public static BuildingType ToolOf(World world, int person) =>
+    // A tool belongs to the workplace that gave it. Else it is the one of the job. A tool from a store is
+    // for no special work.
+    public static BuildingType? ToolOf(World world, int person) =>
         world.TryGet<Building>(new(world.Get<Hands>(new(person)).ToolHome is var home and not 0 ? home
             : world.TryGet<Job>(new(person), out var job) ? job.Workplace : 0), out var building)
             && building.Kind.NeedsTool
                 ? building.Type
-                : BuildingType.WoodCamp;
+                : null;
 
     private static string Haul(World world, Texts texts, int person, Errand errand)
     {

@@ -170,6 +170,12 @@ internal sealed partial class IconStudio : Node
     private Node3D Heap(Good good)
     {
         var node = new Node3D();
+        if (good is Good.Grain or Good.Flour)
+        {
+            // In the world both are a sack. On a small button, the two sacks would look the same.
+            node.AddChild(new MeshInstance3D { Mesh = good == Good.Grain ? GoodMeshes.Ears() : GoodMeshes.OpenSack(), MaterialOverride = _paint });
+            return node;
+        }
         var count = good switch { Good.Wood => 3, Good.Stone => 1, _ => 1 };
         foreach (var place in Stacks.Of(good, count * GoodMeshes.Units(good), 5, good == Good.Wood ? 2 : 1))
         {

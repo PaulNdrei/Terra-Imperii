@@ -49,6 +49,7 @@ public sealed class Hints
         {
             return false;
         }
+        _done[1] |= world.All<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp);
         var wood = world.All<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Good.Wood]);
         var isNew = _woodBefore >= 0 && wood > _woodBefore && _done[1] && HasCamp(world);
         _woodBefore = wood;

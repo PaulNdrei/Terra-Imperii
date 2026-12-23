@@ -56,7 +56,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         var start = _start is { } from ? Cell.Of(Millimetres(from)) : (Cell?)null;
 
         // The check reads every tree, so it runs only after a move or a change of the world.
-        var changes = world.Revision<Building>() + world.Revision<Sim.Terrain.Tree>() + world.Revision<Sim.Goods.Pile>();
+        var changes = world.Revision<Building>() + world.Revision<Sim.Terrain.Tree>() + world.Revision<Sim.Goods.Pile>() + world.Revision<PendingOrder>();
         var now = (play.Type, cell, Turn, start, changes);
         if (now == _seen)
         {
@@ -70,6 +70,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
             (BuildingType.Quarry, _) => play.Stone.Snap(Millimetres(_at), Turn),
             _ => Draft.At(world, play.Type, Millimetres(_at), Turn),
         };
+        Draft = Draft.Among(Waiting.Drafts(world));
         _shown?.QueueFree();
         _shown = Picture(Draft, Draft.Fits ? Marks.Fits : Marks.Refused);
         AddChild(_shown);
@@ -86,13 +87,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         {
             return;
         }
-        var drafts = play.World.All<PendingOrder>().Select(item => item.Component.Order).Select(order => order switch
-        {
-            PlaceBuilding place => new Draft(new(place.Type, place.Column, place.Row, place.Turn), new([]), Refusal.None, []),
-            PlaceFarm farm => new Draft(new(BuildingType.Farm, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),
-            PlaceRoad road => new Draft(new(BuildingType.Road, road.Cells[0].C, road.Cells[0].R, 0), road.Cells, Refusal.None, []),
-            _ => null,
-        }).OfType<Draft>().ToHashSet();
+        var drafts = Waiting.Drafts(play.World);
         foreach (var gone in _waiting.Keys.Where(draft => !drafts.Any(other => other.Order == draft.Order)).ToList())
         {
             _waiting[gone].QueueFree();

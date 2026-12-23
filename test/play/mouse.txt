@@ -1,5 +1,7 @@
 # A complete start of a city with only the mouse.
-expect hint:0
+wheel -4
+wait 1.5
+
 wheel 3
 wheel -3
 wait 1.5

@@ -1,5 +1,5 @@
 # The page of credits: a click on a name opens its web page, and the keyboard reaches the names too.
-# options: --menu=1
+# options: --menu=1 --quality=low
 wait 1
 expect menu
 click menu.credits

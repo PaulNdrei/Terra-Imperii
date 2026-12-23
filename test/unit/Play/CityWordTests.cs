@@ -114,14 +114,26 @@ public sealed class CityWordTests
         Assert.Equal(wood, goals.Current);
         Assert.StartsWith("Before the winter, keep 5 logs: 5 for each home. You have 0. Build a wood camp", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
         var store = town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 2));
-        town.Building(BuildingType.WoodCamp, 30, 50);
+        var camp = town.Site(BuildingType.WoodCamp, 30, 50);
+        Assert.Contains("You have 2. Finish the wood camp", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
+        town.World.Remove<Site>(camp);
         Assert.Contains("You have 2. Give work", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
         Assert.Equal(0.4f, Goals.Share(town.World, wood), 3);
         town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 5))));
         Assert.Equal((wood, 0), (goals.Update(town.World), goals.Current));
 
-        // The wood burns, and the goal does not come back.
+        // The player uses the wood for a site, so the goal comes back. It is good news only once.
         town.World.Set(store, Stock.Empty);
+        Assert.Equal((-1, wood), (goals.Update(town.World), goals.Current));
+        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 5))));
+        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
+
+        // In winter the fires burn it, and the goal stays away.
+        town.World.Set(store, Stock.Empty);
+        while (town.World.Now < 3 * Calendar.TicksPerDay)
+        {
+            town.World.Tick();
+        }
         Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
     }
 

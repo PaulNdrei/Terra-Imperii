@@ -475,6 +475,7 @@
   "goal.Homes.name": "More homes",
   "goal.Winter": "Before the winter, keep {0} logs: {1} for each home. You have {2}. Give work to more woodcutters, and do not use all wood for sites.",
   "goal.Winter.camp": "Before the winter, keep {0} logs: {1} for each home. You have {2}. Build a wood camp (B, then A).",
+  "goal.Winter.site": "Before the winter, keep {0} logs: {1} for each home. You have {2}. Finish the wood camp.",
   "goal.Winter.name": "Wood for the winter",
   "goal.GoodLife": "A good life: build a temple or a market near the homes (B, Tab, then W or E).",
   "goal.GoodLife.name": "A good life",

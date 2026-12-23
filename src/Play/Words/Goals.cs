@@ -41,9 +41,10 @@ public static class Goals
         var goal = Steps[step];
         if (goal.Name == Winter)
         {
-            // A camp that exists only needs people. Without it, the player must build one first.
-            var hasCamp = world.All<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp);
-            return texts[hasCamp ? "goal.Winter" : "goal.Winter.camp", Logs(world), Pantry.LogsPerWinterDay, Pantry.Wood(world)];
+            // A ready camp only needs people. Without it, the player must build one first.
+            var camps = world.All<Building>().Where(item => item.Component.Type == BuildingType.WoodCamp).ToArray();
+            var key = camps.Any(item => !world.Has<Site>(item.Entity)) ? "goal.Winter" : camps.Length > 0 ? "goal.Winter.site" : "goal.Winter.camp";
+            return texts[key, Logs(world), Pantry.LogsPerWinterDay, Pantry.Wood(world)];
         }
         var sites = world.All<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
         if (sites.Length == 0)
@@ -78,6 +79,7 @@ public static class Goals
 public sealed class GoalList
 {
     private readonly HashSet<int> _done = [];
+    private bool _hasSaidWood;
 
     /// <summary>The number of the goal to show, or -1 when all are done.</summary>
     public int Current { get; private set; } = -1;
@@ -94,20 +96,22 @@ public sealed class GoalList
         {
             if (Goals.IsWood(i))
             {
-                if (_done.Contains(i) || !Goals.IsTimeForWood(world))
+                if (!Goals.IsTimeForWood(world))
                 {
                     continue;
                 }
                 if (!Goals.IsDone(world, i))
                 {
-                    // The cold does not wait for a mill.
+                    // The cold does not wait for a mill. The goal comes back when a site takes the wood.
+                    _done.Remove(i);
                     next = i;
                     break;
                 }
 
-                // Who has enough wood hears it once.
-                reached = reached < 0 ? i : reached;
+                // The wood goes up and down, so the good news comes once.
                 _done.Add(i);
+                reached = _hasSaidWood ? (reached == i ? -1 : reached) : reached < 0 ? i : reached;
+                _hasSaidWood = true;
             }
             else if (Goals.IsDone(world, i))
             {

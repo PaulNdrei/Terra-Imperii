@@ -6,7 +6,7 @@
   "north": 38.2,
   "cells": 768,
   "seed": 490,
-  "city": { "name": "Athens, at the foot of the Acropolis", "at": [23.712, 37.982] },
+  "city": { "name": "Athens, at the foot of the Acropolis", "at": [23.722, 37.992] },
   "quarry": { "name": "The marble of Pentelikon", "at": [23.85, 38.045] },
   "stretch": [
     [0, 0.6],
@@ -31,7 +31,7 @@
     ]
   },
   "hills": [
-    { "name": "Acropolis", "at": [23.7265, 37.9672], "radius": 13, "height": 8 },
+    { "name": "Acropolis", "at": [23.726, 37.9715], "radius": 13, "height": 8 },
     { "name": "Lycabettus", "at": [23.7435, 37.9835], "radius": 13, "height": 11 }
   ]
 }

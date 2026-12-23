@@ -11,7 +11,7 @@ The person dreams of large real maps and campaigns by region. Today nobody finds
 
 ## Decisions of an agent
 
-- **The Medjerda ends beside Carthage,** as in its early time. Today it ends farther north. So the village has fresh water near the place of Carthage.
+- **The Medjerda ends beside Carthage,** so that the village has fresh water. Its real mouth was farther north, near Utica.
 - **The Nile is the Canopic branch.** It is dry today, but it was the branch beside Alexandria. The branch of Rosetta is too far for a first village.
 - **One river and no lakes.** So Lake Mareotis is low land.
 - **The first card shows the land of its number.** A player sees the land before the start.

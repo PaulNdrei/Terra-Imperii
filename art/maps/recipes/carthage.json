@@ -17,7 +17,7 @@
     [750, 66]
   ],
   "river": {
-    "name": "Medjerda, with its mouth of the time of Carthage",
+    "name": "Medjerda. Its real mouth was farther north, near Utica. Here it ends beside Carthage, so that the village has water",
     "course": [
       [9.98, 36.82],
       [10.0, 36.92],
@@ -31,6 +31,6 @@
   },
   "hills": [
     { "name": "Byrsa", "at": [10.323, 36.853], "radius": 14, "height": 5 },
-    { "name": "Bou Kornine, higher to stand out", "at": [10.33, 36.65], "radius": 40, "height": 14 }
+    { "name": "Bou Kornine, higher to stand out", "at": [10.335, 36.706], "radius": 40, "height": 14 }
   ]
 }

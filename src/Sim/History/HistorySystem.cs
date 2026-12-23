@@ -51,6 +51,7 @@ public sealed class HistorySystem : ISystem
     public static Sample Now(World world)
     {
         const int city = Ownership.FirstCity;
+        var moods = Moods(world);
         int children = 0, adults = 0, old = 0, workers = 0, free = 0, idle = 0;
         foreach (var (person, citizen) in Ownership.All<Citizen>(world, city))
         {
@@ -68,10 +69,14 @@ public sealed class HistorySystem : ISystem
         var stock = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, Pantry.Count(world, city, good)));
         return new(
             world.Now, children, adults, old, CityLog.Of(world), stock, GoodsLog.Of(world), Pantry.FoodDays(world), Pantry.FuelDays(world),
-            workers, free, idle, Mood.Average(world), new(Reasons(world)));
+            workers, free, idle, moods.Count == 0 ? 0 : moods.Sum(item => item.Component.Value) / moods.Count, new(Reasons(moods)));
     }
 
-    private static IEnumerable<MoodReason> Reasons(World world) =>
-        Ownership.All<Mood>(world, Ownership.FirstCity).SelectMany(item => item.Component.Reasons.Items)
+    /// <summary>The moods of the people of the samples, so without those who leave for ever.</summary>
+    public static IReadOnlyList<(Entity Entity, Mood Component)> Moods(World world) =>
+        [.. Ownership.All<Mood>(world, Ownership.FirstCity).Where(item => !world.Has<Leaving>(item.Entity))];
+
+    private static IEnumerable<MoodReason> Reasons(IReadOnlyList<(Entity Entity, Mood Component)> moods) =>
+        moods.SelectMany(item => item.Component.Reasons.Items)
             .GroupBy(reason => reason.Cause).OrderBy(group => group.Key).Select(group => new MoodReason(group.Key, group.Sum(reason => reason.Value)));
 }

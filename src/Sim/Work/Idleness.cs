@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Families;
 
 namespace Terra.Sim.Work;
 
@@ -16,7 +17,8 @@ public static class Idleness
         IsAdult(world, person) && !world.Has<Errand>(person) && !world.Has<Controlled>(person) && !world.Has<Stay>(person)
         && !world.Has<Journey>(person) && !HasTask(world, person);
 
-    private static bool IsAdult(World world, Entity person) => Body.IsAdult(world.Get<Citizen>(person), world.Now);
+    // Who leaves for ever takes no order any more.
+    private static bool IsAdult(World world, Entity person) => Body.IsAdult(world.Get<Citizen>(person), world.Now) && !world.Has<Leaving>(person);
 
     // A walk by an order has no errand, but the person does what the player asked.
     private static bool HasTask(World world, Entity person) =>

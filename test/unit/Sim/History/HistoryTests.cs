@@ -145,6 +145,19 @@ public sealed class HistoryTests
         Assert.InRange(stream.Length, 1, MostBytes);
     }
 
+    [Fact]
+    public void New_buildings_never_push_a_hunger_out()
+    {
+        var hunger = new Mark(MarkKind.Hunger, 2 * Quarter, 3 * Quarter, default, 90);
+        var marks = Marks.None.With(new(MarkKind.Hunger, 0, 0, default, 5)).With(hunger);
+        for (var i = 4; i < 200; i++)
+        {
+            marks = marks.With(new(MarkKind.Built, i * Quarter, i * Quarter, (BuildingType)(i % 5), 1));
+        }
+        Assert.Equal(Marks.Most, marks.Items.Count);
+        Assert.Contains(hunger, marks.Items);
+    }
+
     // For the save, before it presses the bytes together.
     private const int MostBytes = 32_000;
 

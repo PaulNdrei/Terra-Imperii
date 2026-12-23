@@ -41,7 +41,8 @@ public sealed class Marks(IEnumerable<Mark> items)
 
     /// <summary>
     /// Adds a mark. The same trouble makes the last mark longer, and the same building in the same hours makes its number
-    /// higher. In a full list, the oldest one goes away that is not the first of its kind.
+    /// higher. In a full list, the oldest building goes away that is not the first of its type. A trouble goes only when no
+    /// building can, because the player asks for its reason much later.
     /// </summary>
     public Marks With(Mark next)
     {
@@ -65,7 +66,8 @@ public sealed class Marks(IEnumerable<Mark> items)
         List<Mark> all = [.. _items, next];
         if (all.Count > Most)
         {
-            all.RemoveAt(all.FindIndex(mark => !ReferenceEquals(mark, all.Find(other => IsSame(other, mark)))));
+            var old = all.Where(mark => !ReferenceEquals(mark, all.Find(other => IsSame(other, mark)))).ToArray();
+            all.Remove(old.FirstOrDefault(mark => mark.Kind == MarkKind.Built) ?? old[0]);
         }
         return new(all);
     }

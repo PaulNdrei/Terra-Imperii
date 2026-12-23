@@ -1,16 +1,19 @@
-import re
+import shutil
 import unittest
 
 import numpy as np
 import support
 
-from measure import clicks, spectrum
+from measure import clicks, read, spectrum
 from recipes import RECIPES
 from synth.dsp import RATE, loudest
 
 LOOPS = ("ripe-grain", "millstone", "winter-wind", "hearth", "oven", "murmur", "market", "town")
 SINGLES = ("sickle", "seeds", "dough", "rope", "bucket", "jar-fills", "log-down", "stone-down", "sack-down", "jar-down",
            "basket-down", "tool", "step-paved", "step-wood", "step-snow", "hooves", "falling-wall", "baby")  # fmt: skip
+
+OLDER = ("wind-in-trees", "river", "blackbird", "sparrow", "dove", "sea", "crickets", "owl", "gull", "wings", "splash",
+         "small-splash", "axe", "pick", "hammer", "footstep", "falling-tree")  # fmt: skip
 
 
 def bands(sound: np.ndarray, low: float, high: float) -> float:
@@ -68,11 +71,23 @@ class Town(unittest.TestCase):
         self.assertLess(steps["step-paved"], steps["step-snow"])
 
 
-class Names(unittest.TestCase):
+class Files(unittest.TestCase):
     def test_this_test_knows_each_sound_of_the_town(self):
-        text = (support.MUSIC / "recipes.py").read_text(encoding="utf-8")
-        later = re.findall(r'"([a-z-]+)"', text.split("work.falling_tree, 2")[1])
-        self.assertEqual(sorted(later), sorted(LOOPS + SINGLES))
+        self.assertEqual(sorted(RECIPES), sorted(LOOPS + SINGLES + OLDER))
+
+    @unittest.skipIf(shutil.which("ffmpeg") is None, "no ffmpeg")
+    def test_each_file_is_the_newest_result_of_its_recipe(self):
+        folder = support.MUSIC.parents[1] / "src" / "Game" / "Audio" / "Sounds"
+        for name in LOOPS + SINGLES:
+            made = RECIPES[name]()
+            files = [folder / (f"{name}-{i}.ogg" if len(made) > 1 else f"{name}.ogg") for i in range(1, len(made) + 1)]
+            for sound, file in zip(made, files, strict=True):
+                # ffmpeg takes 3 dB away when it makes two channels of one.
+                saved = read(file) * np.sqrt(2)
+                # The file ends at the end of a block of 1024 steps of time.
+                self.assertAlmostEqual(saved.shape[-1], sound.shape[-1], delta=1024, msg=file.name)
+                louder = 20 * np.log10(loudest(saved) / loudest(sound))
+                self.assertLess(abs(louder), 1, file.name)
 
 
 if __name__ == "__main__":

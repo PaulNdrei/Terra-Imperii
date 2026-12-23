@@ -18,7 +18,15 @@ const vec3 ROCK = vec3(0.69, 0.63, 0.54);
 const vec3 ROCK_DARK = vec3(0.57, 0.50, 0.40);
 const vec3 DRY_EARTH = vec3(0.70, 0.57, 0.36);
 
+// The middle of the piece and the distance where it gets half the corners. With 0, it never does.
+instance uniform vec4 change_at = vec4(0.0);
+
 void vertex() {
+	if (change_at.w > 0.0) {
+		float change = smoothstep(change_at.w * 0.72, change_at.w * 0.98, distance(change_at.xyz, CAMERA_POSITION_WORLD));
+		VERTEX.y = mix(VERTEX.y, CUSTOM0.w, change);
+		NORMAL = normalize(mix(NORMAL, CUSTOM0.xyz, change));
+	}
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	cloud = cloud_light(place.xz);
 }

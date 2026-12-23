@@ -97,6 +97,11 @@ internal sealed partial class IconStudio : Node
 
     private static void Develop(SubViewport room, ImageTexture photo)
     {
+        // With no screen, as in the install test, the card makes no picture.
+        if (DisplayServer.GetName() == "headless")
+        {
+            return;
+        }
         var image = room.GetTexture().GetImage();
         image.Convert(Image.Format.Rgba8);
         image.GenerateMipmaps();

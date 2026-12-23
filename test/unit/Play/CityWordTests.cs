@@ -137,6 +137,22 @@ public sealed class CityWordTests
         Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
     }
 
+    // A loaded game has a new list, and the player already heard the good news.
+    [Fact]
+    public void A_goal_that_was_done_before_the_load_is_no_news()
+    {
+        var town = new SmallTown();
+        town.WaitUntil(Calendar.TicksPerDay);
+        Household(town);
+        var store = town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 9));
+        var goals = new GoalList();
+        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
+        town.World.Set(store, Stock.Empty);
+        goals.Update(town.World);
+        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 9))));
+        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
+    }
+
     [Fact]
     public void In_winter_it_is_too_late_for_the_goal_of_the_wood()
     {

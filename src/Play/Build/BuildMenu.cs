@@ -21,8 +21,10 @@ public static class BuildMenu
     public const string Keys = "QWERASDFZXCV";
     public const int Columns = 4;
 
-    /// <summary>These wait for the page of the knowledge. With it, they get a key.</summary>
-    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School];
+    /// <summary>
+    /// The school waits for the page of the knowledge, and the other two for their models. Then they get a key.
+    /// </summary>
+    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School, BuildingType.Sheepfold, BuildingType.Weaver];
 
     public static IReadOnlyList<MenuPage> Pages { get; } =
     [

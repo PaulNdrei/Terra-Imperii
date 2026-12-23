@@ -30,6 +30,7 @@ public sealed class Puppet
     private Vector2 _rules;
     private Position? _sent;
     private Act? _next;
+    private Vector2? _goal;
     private float _sinceOrder;
     private float _stuck;
 
@@ -56,7 +57,9 @@ public sealed class Puppet
     public Position Exact => new((int)MathF.Round(Place.X * 1000), (int)MathF.Round(Place.Y * 1000));
 
     /// <summary>Does an action as soon as the rules have the body here. A step cancels it.</summary>
-    public void Do(Act act) => _next = act;
+    /// <param name="act">The action.</param>
+    /// <param name="from">The body goes there first, straight and as near as the walls let it.</param>
+    public void Do(Act act, Vector2? from = null) => (_next, _goal) = (act, from);
 
     /// <summary>Moves the body for one picture.</summary>
     /// <param name="way">The direction, at most 1 long, or zero.</param>
@@ -72,8 +75,22 @@ public sealed class Puppet
         List<Act> orders = [];
         if (way.LengthSquared() > 0.0001f && seconds > 0)
         {
-            (_next, IsAhead) = (null, true);
+            (_next, _goal, IsAhead) = (null, null, true);
             Step(way, seconds);
+        }
+        else if (_goal is { } goal && seconds > 0)
+        {
+            way = goal - Place;
+            var rest = way.Length();
+            if (rest > Near)
+            {
+                IsAhead = true;
+                Step(way / rest, seconds, rest);
+            }
+
+            // At the place, or at a wall before it. The rules can also be late, and then the body only waits.
+            _goal = rest <= Near || (Place == before && Vector2.Distance(Place, rules) < SlowFrom) ? null : goal;
+            way = _goal is null ? Vector2.Zero : way;
         }
         else if (IsAhead && Exact == _sent && Vector2.Distance(Place, rules) < Near)
         {
@@ -87,12 +104,12 @@ public sealed class Puppet
         if (IsAhead && _stuck > Patience && Vector2.Distance(Place, rules) > Near)
         {
             // Something that the screen does not know holds the body, such as a new wall.
-            IsAhead = false;
+            (_goal, IsAhead) = (null, false);
         }
         if (!IsAhead)
         {
             Place = Toward(Place, rules, ReturnSpeed * seconds);
-            if (_next is { } act && Vector2.Distance(Place, rules) < Near)
+            if (_next is { } act && _goal is null && Vector2.Distance(Place, rules) < Near)
             {
                 (_next, _sent) = (null, null);
                 orders.Add(act);
@@ -102,14 +119,14 @@ public sealed class Puppet
         return orders;
     }
 
-    private void Step(Vector2 way, float seconds)
+    private void Step(Vector2 way, float seconds, float most = 1)
     {
         var from = Exact;
         var pace = Stride.Pace(_world, _ways, _me, from) / 1000f * World.TicksPerSecond;
         var brake = Math.Clamp((MostAhead - Vector2.Distance(Place, _rules)) / (MostAhead - SlowFrom), 0, 1);
 
         // After a long picture, the step must still be shorter than a cell.
-        var goal = Place + (way * Math.Min(1, pace * brake * seconds));
+        var goal = Place + (way * Math.Min(most, pace * brake * seconds));
         var wish = new Position((int)MathF.Round(goal.X * 1000), (int)MathF.Round(goal.Y * 1000));
         var next = Stride.Slide(_world, _ways, from, wish);
 

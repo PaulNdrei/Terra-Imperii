@@ -41,6 +41,10 @@ public sealed partial class Main : Node3D
 
     public override void _Ready()
     {
+        if (MapPictures.Run(GetTree()))
+        {
+            return;
+        }
         var capture = Arguments.Value("capture");
         var measure = Arguments.Value("measure");
         var hud = new Hud { Visible = !_start.IsTrip };

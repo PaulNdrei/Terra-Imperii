@@ -1,0 +1,20 @@
+# options: --menu=1 --size=1280x720 --quality=low
+# A double click opens the page and chooses nothing. The mouse and the arrows choose a land, and the way down to the
+# buttons and up again does not change it.
+double menu.new
+wait 1
+expect chosen:new
+click menu.place.latium
+expect chosen:latium
+click menu.place.carthage
+key Left
+expect chosen:athens
+key Down
+key Up
+expect chosen:athens
+key Down
+key Enter
+reload
+expect menu:0
+expect place:athens
+expect speed:1

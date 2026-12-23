@@ -65,6 +65,9 @@ internal static class Session
 
     public static Start New(ulong map) => New(NewGame.Create(map, [], HasNeighbor));
 
+    /// <summary>A new city on a real part of the Earth, such as "latium".</summary>
+    public static Start New(string place) => New(NewGame.Create(place, [], HasNeighbor));
+
     private static Start New(SimWorld world) => new(world, new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
 
     /// <summary>The town of the benchmark. It is the same each time.</summary>
@@ -107,7 +110,7 @@ internal static class Session
     // `--map=latium` opens a real place. `--seed=2` and the options of `Demo` make the city of a picture or a test.
     private static Start ForOptions()
     {
-        var start = Arguments.Value("map") is { } map ? New(NewGame.Create(map, [], HasNeighbor)) : New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
+        var start = Arguments.Value("map") is { } map ? New(map) : New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
         Demo.Prepare(start.World);
 
         // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.

@@ -20,9 +20,9 @@ window.spanish = {
   "person.title": "Cada persona es alguien",
   "person.text":
     "Haz clic en cualquiera y síguelo. Cada habitante tiene nombre, edad, cara, cuerpo y un oficio que mejora con la práctica.",
-  "body.title": "Entra en su cuerpo",
+  "body.title": "Vive como uno más",
   "body.text":
-    "Baja del cielo y mira el pueblo con sus ojos. Pasea por tus calles, lleva un tronco al almacén y crúzate con tus vecinos.",
+    "Elige a alguien, baja del cielo y mira el pueblo con sus ojos. Pasea por tus calles, lleva un tronco al almacén y crúzate con tus vecinos.",
   "body.alt":
     "Una persona con un tronco al hombro camina entre dos cabañas, por una calle de piedra que lleva al almacén",
   "family.title": "Una familia junto al fuego",

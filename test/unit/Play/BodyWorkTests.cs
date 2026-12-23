@@ -120,4 +120,15 @@ public sealed class BodyWorkTests
         Assert.Equal(["Food"], NeedWords.Urgent(_town.World, me.Id).Select(need => need.Name));
         Assert.All(NeedWords.Bars(_town.World, me.Id), need => Assert.True(English.Has($"hand.need.{need.Name}")));
     }
+
+    [Fact]
+    public void Warm_clothes_in_the_hands_go_on_the_body()
+    {
+        var me = Me(Needs.Fresh);
+        _town.World.Set(me, new Hands(Good.Clothes, 1, Good.None));
+        var dress = Look(me).Choices.First(choice => choice.Act.Deed == Deed.Dress);
+        _town.Order(new Perform(me.Id, dress.Act));
+        _town.Until(() => _town.World.Has<Garment>(me), 500);
+        Assert.Equal(0, _town.Total(Good.Clothes));
+    }
 }

@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 
 namespace Terra.Sim.Buildings;
 
@@ -20,6 +21,9 @@ public enum BuildingType : byte
     Temple,
     Market,
     School,
+    TrainingGround,
+    Sheepfold,
+    Weaver,
     Canal,
 }
 
@@ -133,6 +137,28 @@ public static class BuildingKinds
         {
             Jobs = 1,
             Recipe = new(Deed.Teach, Amounts.Of((Good.Bread, 3), (Good.Wood, 1)), Good.None, 0, 240_000),
+        },
+        // TrainingGround: a yard with a fence, posts and wooden swords
+        new(7, 6, Amounts.Of((Good.Wood, 14), (Good.Stone, 4)), 70_000, 1_500)
+        {
+            Jobs = 4,
+            Skill = Skill.Fighting,
+        },
+        // Sheepfold: one batch is the wool of one sheep, and only in spring.
+        new(7, 6, Amounts.Of((Good.Wood, 10)), 50_000, 2_500)
+        {
+            Jobs = 1,
+            Skill = Skill.Herding,
+            Recipe = new(Deed.Shear, Amounts.Empty, Good.Wool, Flocks.WoolOfASheep, 12_000),
+            OutputLimit = 40,
+        },
+        // Weaver
+        new(5, 4, Amounts.Of((Good.Wood, 10), (Good.Stone, 4)), 80_000, 2_500)
+        {
+            Jobs = 1,
+            Skill = Skill.Weaving,
+            Recipe = new(Deed.Weave, Amounts.Of((Good.Wool, 1)), Good.Clothes, 1, 20_000),
+            OutputLimit = 12,
         },
         // Canal: one cell. It takes no goods, only the work to dig it.
         new(1, 1, Amounts.Empty, 6_000, 1_000) { Open = true },

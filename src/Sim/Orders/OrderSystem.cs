@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
@@ -70,6 +71,8 @@ public sealed class OrderSystem : ISystem
             Perform perform => Has(perform.Person),
             TakeControl take => Has(take.Person),
             ReleaseControl release => Has(release.Person),
+            StartDuty duty => Has(duty.Person),
+            EndDuty duty => Has(duty.Person),
             _ => true,
         };
 
@@ -84,6 +87,7 @@ public sealed class OrderSystem : ISystem
         Send send => world.Has<Leaving>(new(send.Person)),
         Perform perform => world.Has<Leaving>(new(perform.Person)),
         TakeControl take => world.Has<Leaving>(new(take.Person)),
+        StartDuty duty => world.Has<Leaving>(new(duty.Person)),
         _ => false,
     };
 
@@ -102,6 +106,8 @@ public sealed class OrderSystem : ISystem
         Perform perform => Act(world, new(perform.Person), perform.Act),
         TakeControl take => Control(world, new(take.Person)),
         ReleaseControl release => Release(world, new(release.Person)),
+        StartDuty duty => Duties.Start(world, new(duty.Person), duty),
+        EndDuty duty => Duties.End(world, new(duty.Person)),
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
         SendGift gift => Gift(world, gift, city),
         EndAgreement end => End(world, new(end.Agreement), city),
@@ -280,6 +286,12 @@ public sealed class OrderSystem : ISystem
         {
             world.Remove<Errand>(person);
             world.Remove<Stay>(person);
+            world.Remove<Flight>(person);
+            // A soldier who does one movement by hand keeps the job. A soldier who gets other work does not.
+            if (act.Deed is not (Deed.Strike or Deed.Guard or Deed.Dodge or Deed.Stride))
+            {
+                world.Remove<Duty>(person);
+            }
 
             // A body under direct control stays for as long as the player wants.
             if (act is { Deed: Deed.Walk, Target: 0 } && !world.Has<Controlled>(person))
@@ -319,8 +331,10 @@ public sealed class OrderSystem : ISystem
     }
 
     // The goods stay in the hands. The plan finds a place for them.
-    private static void Stop(World world, Entity person)
+    internal static void Stop(World world, Entity person)
     {
+        world.Remove<Duty>(person);
+        world.Remove<Flight>(person);
         world.Remove<Errand>(person);
         world.Remove<Doing>(person);
         world.Remove<Stay>(person);

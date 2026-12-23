@@ -109,8 +109,8 @@ public static class RelationWords
         const int us = Ownership.FirstCity;
         var relation = Relations.Of(world, city, us);
         var past = RelationDiary.Of(world, city, us);
-        var wrongs = Grievances.Of(world, city, us).Select(item => item.Grievance).OrderByDescending(item => item.Points)
-            .Select(wrong => new Reason(Wrong(world, texts, wrong), wrong.Points, wrong.At)).ToArray();
+        var wrongs = Grievances.Of(world, city, us).OrderByDescending(item => item.Grievance.Points)
+            .Select(item => new Reason(Wrong(world, texts, item.Entity, item.Grievance), item.Grievance.Points, item.Grievance.At)).ToArray();
         IReadOnlyList<Reason> Why(RelationPart part) =>
         [
             .. relation.Reasons.Items.Where(reason => reason.Part == part && reason.Points != 0)
@@ -165,15 +165,19 @@ public static class RelationWords
 
     private static int Step(int value) => value < Some ? 0 : value < Much ? 1 : 2;
 
-    private static string Wrong(World world, Texts texts, Grievance wrong)
+    private static string Wrong(World world, Texts texts, Entity entity, Grievance wrong)
     {
         var zone = texts[$"zone.{wrong.Zone}"];
         if (wrong.Cause == GrievanceCause.Trees)
         {
             return texts["wrong.Trees", zone];
         }
+        if (wrong.Cause == GrievanceCause.Violence)
+        {
+            return texts["wrong.Violence", zone];
+        }
         return world.TryGet<Building>(new(wrong.Place), out var building)
-            ? texts["wrong.Building", texts[$"building.{building.Type}"], zone, texts[$"talks.{wrong.Talks}"]]
+            ? texts["wrong.Building", texts[$"building.{building.Type}"], zone, texts[$"talks.{MessengerWords.Talk(world, entity) ?? $"{wrong.Talks}"}"]]
             : texts["wrong.past", zone];
     }
 }

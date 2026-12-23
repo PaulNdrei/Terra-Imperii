@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
@@ -78,8 +79,15 @@ internal static class OrderFormat
             case Study study:
                 Start(to, 17, (int)study.Piece);
                 break;
+            case StartDuty duty:
+                Start(to, 18, duty.Person, (int)duty.Kind, duty.Target);
+                Cells(to, duty.Route);
+                break;
+            case EndDuty duty:
+                Start(to, 19, duty.Person);
+                break;
             case PlaceCanal canal:
-                Start(to, 18);
+                Start(to, 20);
                 Cells(to, canal.Cells);
                 break;
             default:
@@ -109,7 +117,9 @@ internal static class OrderFormat
             15 => new SendGift(from.Int(), Known<Good>(from), from.Int()),
             16 => new EndAgreement(from.Int()),
             17 => new Study(Known<Piece>(from)),
-            18 => new PlaceCanal(Cells(from)),
+            18 => new StartDuty(from.Int(), Known<DutyKind>(from), from.Int(), Cells(from)),
+            19 => new EndDuty(from.Int()),
+            20 => new PlaceCanal(Cells(from)),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

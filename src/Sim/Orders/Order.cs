@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
@@ -71,6 +72,16 @@ public sealed record EndAgreement(int Agreement) : Order;
 
 /// <summary>The schools of the city work toward this piece. They first teach what it needs.</summary>
 public sealed record Study(Piece Piece) : Order;
+
+/// <summary>Gives a military job. A group gets one order for each person.</summary>
+/// <param name="Person">The person.</param>
+/// <param name="Kind">The kind says if the job has a place or an entity.</param>
+/// <param name="Target">A person or a building, or 0 for a place.</param>
+/// <param name="Route">One point, or 2 to 12 points for a patrol. It is empty for an entity.</param>
+public sealed record StartDuty(int Person, DutyKind Kind, int Target, CellList Route) : Order;
+
+/// <summary>Ends the military job. The person brings the weapons back and works again.</summary>
+public sealed record EndDuty(int Person) : Order;
 
 /// <summary>An order that waits for its tick. It is a component of its own entity.</summary>
 /// <param name="Tick">The tick.</param>

@@ -56,7 +56,8 @@ def make(name, level):
     add_arms(skin, wide, SHOULDER + (shape.sleeve * 0.62 if level == 0 else shape.sleeve - 0.015))
     long = shape.hem < KNEE - 0.1
     if shape.hem > DRESS or level < 2:
-        add_legs(skin, wide, top=KNEE - 0.02 if long else HIPS - 0.06)
+        # From far, the leg has only two rows of points, and the upper one is over the knee.
+        add_legs(skin, wide, top=(KNEE + 0.03 if lean else KNEE - 0.02) if long else HIPS - 0.06)
     if not only_shadow:
         add_feet(skin, 1.0 if name in ("Man", "OldMan") else 0.92)
     if lean and not only_shadow:

@@ -3,9 +3,11 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -32,6 +34,14 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         if (building.Type == BuildingType.WoodCamp)
         {
             return FindTree(person, workplace, building);
+        }
+        if (building.Type == BuildingType.TrainingGround)
+        {
+            return Drills.Wants(world, person) && Drills.HasPlace(world, workplace, person) ? Promise(new(ErrandKind.Train, workplace.Id)) : null;
+        }
+        if (building.Type == BuildingType.Sheepfold && !Storage.CanCraft(world, workplace))
+        {
+            return Flocks.NeedsShepherd(world, workplace) ? Promise(new(ErrandKind.Herd, workplace.Id)) : null;
         }
         if (building.Kind.Recipe != null)
         {

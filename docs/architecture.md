@@ -35,6 +35,23 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 `Sim/History` keeps the past of the first city, as two components of the land. `GoodsLog` counts each good that appears or goes away, at the place where it happens. `HistorySystem` takes a `Sample` in each quarter of a day. All its counts are totals since the start, so a chart takes the difference of two samples. `Play/History` makes the charts and the sentences, and `Game/History` draws them. A new value of the charts is a new field of `Sample`: it needs a new format of the saves.
 
+## Combat
+
+`Sim/Combat` has the rules of a fight, and no screen shows them yet. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
+
+- The orders are `StartDuty` and `EndDuty`. To give a job to a group, send one order for each person. A neighbor uses them too: `OrderSystem.Give(world, order, city: neighbor)`.
+- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. Nothing in the game calls it yet.
+- The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones.
+
+## Water
+
+`Sim/Water` says how much water the ground has. `Climate` is a component of the land: the rain of each season and the dry years. `WaterPlaces` is a table of places that make the ground wet, with the way of filling and the distance. A new place, such as a pond with a pump, is one more row there.
+
+- A canal is one building of one cell, and it lies open like a road. `Canals` finds the height of its water from the river. `CanalRoute` finds the way for a drag of the player and for a mayor. `WaterSystem` keeps the result: the `Channel` of each canal and the water of each `Plot`.
+- The growth stays a rule of the clock. A plot remembers what it grew before its water changed (`Kept`).
+- `Play/Water/ChannelShape` makes soft lines from the cells, with the height of the bed and the water. A test proves that the water has no step.
+- `Game/Water` draws it. The mesh of the land never changes: the shader leaves out the ground of a ditch, and `CanalView` puts the ditch there. `ditch.gdshaderinc` has the same lines as `ChannelShape`, so change both. `WetGround` gives the wetness to the shaders of the ground.
+
 ## Play together
 
 `src/Net` sends only orders, never the world. `GameClock` gets its orders from an `ITurns` (`Sim/Orders`), and it runs a tick only when all orders of the tick are here. `Host` and `Guest` in `Net/Sharing` are the two kinds of `ITurns`. `Game/Net/Together` keeps the connection from one scene to the next one. Each other change of the scene ends it, and so does the start menu.
@@ -46,7 +63,8 @@ Three things are different in a shared city (`GameClock.IsShared`): the speed is
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
 2. `src/Play/Words/en.json` and `es.json`: `place.<name>` and `place.<name>.help`.
 3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and the picture of its card, `src/Play/Maps/Pictures/<name>.jpg`. The page of a new city finds both by the name, so the code of the game does not change.
-4. `bun run capture <file.png> --map=<name>`: look at it.
+4. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.
+5. `bun run capture <file.png> --map=<name>`: look at it.
 
 ## Add a good
 

@@ -47,6 +47,7 @@ class Combat(unittest.TestCase):
                 with self.subTest(clip.name, frame=i):
                     points = line(clip, pose)
                     self.assertGreater(measure.room_to_body(pose, points), 0)
+                    self.assertGreater(measure.room_to_arm(pose, points), 0)
                     self.assertFalse(measure.crosses_shield(pose, points))
                     self.assertLessEqual(measure.body_in_shield(pose), 0)
 
@@ -106,8 +107,11 @@ class Combat(unittest.TestCase):
             self.assertLess(apart(end("Fall", weapon), CLIPS["Lie" + weapon].poses[0]), 0.04)
             self.assertLess(apart(CLIPS["GetUp" + weapon].poses[0], CLIPS["Lie" + weapon].poses[0]), 0.04)
         for weapon in ("", "Spear"):
+            hold = CLIPS["HoldShield" + weapon].poses[0]
             for name in ("RaiseShield", "ShieldHit"):
-                self.assertLess(apart(end(name, weapon), CLIPS["HoldShield" + weapon].poses[0]), 0.02)
+                self.assertLess(apart(end(name, weapon), hold), 0.02)
+            for name in ("LowerShield", "ShieldHit"):
+                self.assertLess(apart(CLIPS[name + weapon].poses[0], hold), 0.02)
         self.assertLess(apart(end("Draw", "Bow"), CLIPS["AimBow"].poses[0]), 0.02)
         self.assertLess(apart(end("Aim", "Bow"), CLIPS["ReleaseBow"].poses[0]), 0.02)
 

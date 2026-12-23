@@ -37,6 +37,7 @@ internal static class ClipReader
             Grip = fights ? (grip[0].GetSingle(), grip[1].GetSingle()) : default,
             Arrow = Share("arrow"),
             String = Share("string"),
+            Lands = Share("lands"),
         };
         var tracks = Enumerable.Range(0, animation.GetTrackCount())
             .Select(track => new Track(track, bones.Find(animation.TrackGetPath(track).GetConcatenatedSubNames()), animation.TrackGetType(track)))

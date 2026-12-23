@@ -57,7 +57,7 @@ internal sealed class Gear
         var hips = person.Pose.Places[0];
 
         // In an attack the shield goes aside. Then the arms can come higher, so that the player sees the blade.
-        var aside = Math.Clamp((person.Joints[Bones.LeftHand].Place.X - hips.X - 0.18f) / 0.2f, 0, 1);
+        var aside = Math.Clamp((person.Joints[Bones.LeftHand].Place.X - hips.X - 0.16f) / 0.12f, 0, 1);
         return new Vector3(-hips.X, 0.11f - (0.17f * raised) + (0.24f * aside), 0.30f - (hips.Z + 0.045f));
     }
 

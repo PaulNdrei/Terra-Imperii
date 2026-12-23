@@ -11,6 +11,7 @@ internal sealed class Person
 
     private const float BlendSeconds = 0.24f;
     private const float StrikeBlendSeconds = 0.07f; // in combat: a slow blend would hide a short blow, and the feet of a dodge would slide
+    private const float Far = 0.966f; // the cosine of half the angle: 30 degrees
     private const float SlowBlendSeconds = 0.7f; // to stand up from a bench or a bed
     private const float TurnSpeed = 11;
     private const float Teleport = 4;
@@ -140,7 +141,9 @@ internal sealed class Person
         if (_to.Progress is { } progress)
         {
             var spot = float.Lerp(_from.Progress ?? progress, progress, share);
+            var last = _moment;
             _moment = _clip.Loops ? spot - MathF.Floor(spot) : Math.Clamp(spot, 0, 1);
+            Steps = last < _clip.Lands && _moment >= _clip.Lands;
         }
         else if (_clip.Stride > 0)
         {
@@ -204,9 +207,22 @@ internal sealed class Person
             return SlowBlendSeconds;
         }
 
-        // A movement that stops in the middle is far from the pose where the person waits.
-        var stops = !_clip.Loops && next.Loops && _moment < 0.9f;
-        return _clip.Fights && next.Fights && !stops ? StrikeBlendSeconds : BlendSeconds;
+        // A blow must be fast from each pose. But nobody goes back to the stance in a moment, for example from a full bow.
+        var isCalm = next.Loops || next.Name.StartsWith("LowerShield", StringComparison.Ordinal);
+        return _clip.Fights && next.Fights && !(isCalm && IsFar(next)) ? StrikeBlendSeconds : BlendSeconds;
+    }
+
+    /// <summary>A bone must turn far from the pose of now to the start of a clip.</summary>
+    private bool IsFar(Clip next)
+    {
+        for (var i = 0; i < Bones.Skinned; i++)
+        {
+            if (MathF.Abs(Quaternion.Dot(Quaternion.Normalize(Pose.Turns[i]), next.Turns[i])) < Far)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static bool IsLow(Clip clip) => clip.Name is "Sit" or "Eat" or "Sleep";

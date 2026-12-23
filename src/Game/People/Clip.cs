@@ -28,6 +28,9 @@ internal sealed class Clip(string name, float seconds, bool loops, float stride,
     /// <summary>From this moment, the right hand has the string of the bow.</summary>
     public float String { get; init; } = 2;
 
+    /// <summary>The moment when a foot lands in a dodge. Above 1: never.</summary>
+    public float Lands { get; init; } = 2;
+
     public Quaternion[] Turns { get; } = new Quaternion[frames * Bones.Count];
 
     /// <summary>Of <see cref="Bones.Movable"/>.</summary>

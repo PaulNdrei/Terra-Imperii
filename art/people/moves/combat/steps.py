@@ -14,6 +14,7 @@ WAYS = {"Front": (0.0, -1.0), "Back": (0.0, 1.0), "Left": (1.0, 0.0), "Right": (
 STEP, STEP_SECONDS = 0.58, 0.9
 # `src/Sim/Combat/AttackTimes.cs` has the same numbers for the rules.
 DODGE, DODGE_MS = 1.2, 600
+LANDS = 0.55  # the part of a dodge when the first foot is on the ground again, for the sound
 
 
 def _smooth(t):
@@ -44,11 +45,12 @@ def step(end, weapon):
             middle = (1 - start - stop) / 2
             _foot(state, name, way, STEP * (made - share - middle), 0.050 * high, 6 * high if name == "left_foot" else 0)
         bounce = wave(t, STEP_SECONDS, 2, 0.05)
-        state["drop"] += 0.010 + 0.010 * bounce
+        state["drop"] += 0.018 + 0.018 * bounce
         state["x"] += way[0] * 0.014 * wave(t, STEP_SECONDS, shift=0.2)
         state["y"] += way[1] * 0.014 * wave(t, STEP_SECONDS, shift=0.2)
-        state["twist"] += 2.0 * wave(t, STEP_SECONDS)
+        state["twist"] += 5.0 * wave(t, STEP_SECONDS)
         state["side"] += -2.0 * way[0]
+        state["bend"] += 2.0 * bounce
         state["loose"] = 0.9
 
     return act("Step" + end, STEP_SECONDS, weapon, change=change, loop=True, stride=STEP, way=way)
@@ -62,7 +64,7 @@ def dodge(end, weapon):
 
     def change(state, t):
         share = t / seconds
-        for name, start, stop in ((first, 0.10, 0.55), (second, 0.26, 0.74)):
+        for name, start, stop in ((first, 0.10, LANDS), (second, 0.26, 0.74)):
             made, high = _swing(share, start, stop)
             _foot(state, name, way, DODGE * (made - share), 0.075 * high, 24 * high * (1 if name == second else 0.2))
         # The hips are late at the start and wait at the end.
@@ -82,7 +84,7 @@ def dodge(end, weapon):
         state["guard"] = (x, y - 0.09 * low / 0.115 - 0.05 * lean, z + 0.05 * lean)
         state["loose"] = 1.0
 
-    return act("Dodge" + end, seconds, weapon, change=change, stride=DODGE, way=way, facts={"milliseconds": DODGE_MS})
+    return act("Dodge" + end, seconds, weapon, change=change, stride=DODGE, way=way, facts={"milliseconds": DODGE_MS, "lands": LANDS})
 
 
 def clips():

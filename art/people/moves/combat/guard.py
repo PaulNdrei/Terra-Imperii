@@ -16,7 +16,7 @@ ARM = {
     SPEAR: {"hand": (-0.32, -0.08, 1.00), "axis": (0.09, -0.98, 0.14)},
 }
 HIGH = 75.0  # the grip of a shield that is up
-HARD = {"drop": 0.150, "y": 0.085, "bend": 8.0, "twist": -18.0, "guard": (0.06, -0.27, 1.08), "front": (0.12, -1, 0.26), "top": (0, 0.26, 1)}
+HARD = {"drop": 0.165, "y": 0.130, "bend": 3.0, "twist": -26.0, "look": -4.0, "guard": (0.06, -0.27, 1.08), "front": (0.12, -1, 0.26), "top": (0, 0.26, 1)}
 
 
 def breathing(seconds, deep=1.0):
@@ -71,6 +71,8 @@ def blocked(weapon):
         SPEAR: ((-0.44, -0.18, 1.14), (-0.42, -0.86, 0.28)),
     }[weapon]
     start = meet | {"edge": (0.9, -0.2, -0.3), "yaw": 0.0, "twist": 6.0, "y": -0.05, "bend": 14.0, "drop": 0.115, "guard": (0.42, -0.04, 0.94), "front": (1.0, -0.14, 0.0), "left_elbow": (0.35, 1.0, 0.25)}
+    if weapon == SPEAR:
+        start["elbow"] = (-1, 0.15, 0)
     foot = READY[weapon]["right_foot"]
     return act(
         "Blocked", 0.7, weapon, start=start,

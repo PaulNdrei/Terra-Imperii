@@ -15,8 +15,9 @@ public enum Attack : byte
 }
 
 /// <summary>
-/// The three times of an attack, in milliseconds. A tick of the rules has 100. The animations of `art/people` have the
-/// same times, and a test compares them, so change both together.
+/// The three times of an attack, in milliseconds. A tick of the rules has 100, so the rules must add up the milliseconds
+/// and not round each time to ticks. The animations of `art/people` have the same times, and a test compares them, so
+/// change both together.
 /// </summary>
 /// <param name="WindUp">The other person sees the attack come, and has this time to answer.</param>
 /// <param name="Hit">The weapon can meet a person in this time. For a bow, the arrow leaves.</param>

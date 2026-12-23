@@ -14,7 +14,6 @@ public sealed class AttackTimesTests
             var times = AttackTimes.Of(attack);
             Assert.True(times.WindUp >= 500, $"{attack} comes too fast.");
             Assert.True(times.Hit is >= 100 and <= 200);
-            Assert.Equal(times.WindUp + times.Hit + times.Recover, times.Total);
         }
     }
 

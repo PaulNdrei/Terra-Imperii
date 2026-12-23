@@ -55,6 +55,14 @@ def room_to_body(pose, points):
     return min(room)
 
 
+def room_to_arm(pose, points):
+    """The same to the skin of the right arm. The hand holds the weapon, so its points do not count."""
+    hand = pose.place("HandR")
+    upper, lower = pose.place("UpperArmR"), pose.place("LowerArmR")
+    room = [_limb(p, upper, lower) - 0.045 for p in points]
+    return min(room + [_limb(p, lower, hand) - 0.036 for p in points if np.linalg.norm(p - hand) > 0.16])
+
+
 def crosses_shield(pose, points):
     """True when a line of points goes through the large shield."""
     place, turn = pose.left_frame()

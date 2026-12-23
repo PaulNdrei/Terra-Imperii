@@ -1,0 +1,251 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Families;
+using Terra.Sim.Living;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Combat;
+
+/// <summary>
+/// The automatic fighter. It only chooses: each blow, shield and dodge is an <see cref="Act"/> with the same rules as for a
+/// player. It runs before the plan, and it stops all other work of a soldier who sees an enemy.
+/// </summary>
+public sealed class FightSystem(Ways ways) : ISystem
+{
+    private const int Sight = 15_000;
+    private const int SlingSight = 26_000;
+
+    /// <summary>A sling throws farther than this, but almost never hits there.</summary>
+    private const int GoodThrow = 16_000;
+
+    /// <summary>A soldier with a place does not go farther away from it.</summary>
+    private const int Leash = 20_000;
+    private const int SelfDefence = 4_000;
+
+    /// <summary>Nearer than this, the feet go straight and need no search for a way.</summary>
+    private const int Straight = 8_000;
+
+    /// <summary>A friend who already fights the same enemy makes this enemy look so much farther.</summary>
+    private const int Crowd = 1_500;
+    private const int Elbow = 1_000;
+    private const int Group = 8_000;
+
+    /// <summary>The ticks from the start of a blow until the other person sees it.</summary>
+    private const int Reaction = 3;
+    private const int GuardTicks = 6;
+
+    /// <summary>A fighter keeps some breath for a dodge.</summary>
+    private const int Reserve = 220;
+
+    /// <summary>Between two blows, a fighter looks for the right moment.</summary>
+    private const int MostPause = 9;
+
+    private sealed record Body(Entity Entity, Position At, int City, bool Fights);
+
+    public void Tick(World world)
+    {
+        foreach (var (person, flight) in world.All<Flight>())
+        {
+            Fear.Step(world, ways, person, flight);
+        }
+        var duties = world.All<Duty>();
+        if (duties.Count == 0)
+        {
+            return;
+        }
+        List<(Entity Person, Duty Duty)> soldiers = [];
+        foreach (var (person, duty) in duties)
+        {
+            if (world.Has<Leaving>(person) || Duties.IsOver(world, person, duty))
+            {
+                Leave(world, person);
+            }
+            else
+            {
+                soldiers.Add((person, duty));
+            }
+        }
+        // In peace, soldiers cost nothing more.
+        if (world.All<War>().Count == 0 && world.All<Aggressor>().Count == 0 && soldiers.All(item => item.Duty.Kind != DutyKind.Attack))
+        {
+            return;
+        }
+        var bodies = Bodies(world);
+        var chosen = new Dictionary<int, int>();
+        foreach (var (person, duty) in soldiers)
+        {
+            if (!Fighting.IsBusy(world, person))
+            {
+                Think(world, person, duty, bodies, chosen);
+            }
+        }
+    }
+
+    /// <summary>Walls protect everybody inside.</summary>
+    internal static bool IsIndoors(World world, Position at)
+    {
+        var cell = Cell.Of(at);
+        foreach (var (_, building) in world.All<Building>())
+        {
+            if (!building.Kind.Open && building.Covers(cell))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void Leave(World world, Entity person)
+    {
+        world.Remove<Duty>(person);
+        if (!Fighting.IsBusy(world, person))
+        {
+            world.Remove<Doing>(person);
+        }
+    }
+
+    // The adults who stand outside. Somebody who runs away is no danger and no target.
+    private static List<Body> Bodies(World world)
+    {
+        List<Body> all = [];
+        foreach (var (person, _) in world.All<Needs>())
+        {
+            var at = world.Get<Position>(person);
+            if (Citizens.Body.IsAdult(world.Get<Citizen>(person), world.Now) && !world.Has<Flight>(person) && !IsIndoors(world, at))
+            {
+                all.Add(new(person, at, Ownership.Of(world, person), world.Has<Duty>(person) || world.Has<Fighter>(person)));
+            }
+        }
+        return all;
+    }
+
+    private void Think(World world, Entity person, Duty duty, List<Body> bodies, Dictionary<int, int> chosen)
+    {
+        if (bodies.Find(body => body.Entity == person) is not { } me)
+        {
+            return;
+        }
+        var weapon = Weapons.Of(world.Get<Hands>(person));
+        if (Choose(world, me, duty, weapon, bodies, chosen) is not { } foe)
+        {
+            return;
+        }
+        chosen[foe.Entity.Id] = chosen.GetValueOrDefault(foe.Entity.Id) + 1;
+        var friends = bodies.Count(body => body.City == me.City && body.Fights && Reach.Near(body.At, me.At, Group));
+        var enemies = bodies.Count(body => body.Fights && Reach.Near(body.At, me.At, Group) && Targets.IsEnemy(world, me.City, body.Entity));
+        if (Fear.IsAfraid(world, person, friends, enemies))
+        {
+            Fear.Run(world, person);
+            return;
+        }
+        world.Remove<Errand>(person);
+        var doing = world.TryGet<Doing>(person, out var now) ? now : null;
+        // A blow that comes is more important than all others.
+        if (Answer(world, me, bodies) || doing is { Act.Deed: Deed.Guard })
+        {
+            return;
+        }
+        var apart = Aim.Apart(me.At, foe.At);
+        if (apart > (weapon.IsThrown ? GoodThrow : weapon.Reach - 150) || !IsFree(world, weapon, me.At, foe.At))
+        {
+            Approach(world, me, foe, weapon, apart, doing, bodies);
+        }
+        else if (Fighting.Breath(world, person) >= weapon.Effort + Reserve && world.Random.Next(MostPause) == 0)
+        {
+            var attack = weapon.Attacks[world.Random.Next(weapon.Attacks.Length)];
+            ActionRules.Start(world, person, Act.Strike(attack, foe.At, foe.Entity));
+        }
+        else if (doing is not { Act.Deed: Deed.Wait } || doing.Until > world.Now + 1)
+        {
+            ActionRules.Start(world, person, Act.Wait(1));
+        }
+    }
+
+    private bool IsFree(World world, Weapon weapon, Position from, Position to) => weapon.IsThrown || Targets.IsClear(world, ways, from, to);
+
+    private Body? Choose(World world, Body me, Duty duty, Weapon weapon, List<Body> bodies, Dictionary<int, int> chosen)
+    {
+        var sight = weapon.IsThrown ? SlingSight : Sight;
+        // A place holds its soldiers, and so does a friend in danger.
+        var post = duty.Kind is DutyKind.Defend or DutyKind.Patrol ? duty.Route[duty.Leg].Center
+            : duty.Kind == DutyKind.Escort && world.TryGet<Position>(new(duty.Target), out var charge) ? charge
+            : me.At;
+        Body? best = null;
+        var least = int.MaxValue;
+        foreach (var body in bodies)
+        {
+            var isTarget = duty.Kind == DutyKind.Attack && body.Entity.Id == duty.Target;
+            var range = isTarget ? sight : duty.Kind is DutyKind.Attack or DutyKind.Follow ? SelfDefence : sight;
+            if (body.City == me.City || !Reach.Near(me.At, body.At, range) || (duty.Kind == DutyKind.Patrol ? false : !Reach.Near(post, body.At, Leash + sight))
+                || (!isTarget && !Targets.IsEnemy(world, me.City, body.Entity)))
+            {
+                continue;
+            }
+            var score = Aim.Apart(me.At, body.At) + (Crowd * chosen.GetValueOrDefault(body.Entity.Id)) - (isTarget ? sight : 0);
+            if (score < least && ways.CanReach(world, Cell.Of(me.At), Cell.Of(body.At)))
+            {
+                (best, least) = (body, score);
+            }
+        }
+        return best;
+    }
+
+    // One chance for each blow. A trained and quick person sees it more often.
+    private static bool Answer(World world, Body me, List<Body> bodies)
+    {
+        foreach (var body in bodies)
+        {
+            if (body.City == me.City || !world.TryGet<Doing>(body.Entity, out var doing) || doing.Act.Deed != Deed.Strike
+                || world.Now - doing.Since != Reaction || Weapons.Of(world.Get<Hands>(body.Entity)) is not { IsThrown: false } weapon
+                || !Reach.Near(me.At, body.At, weapon.Reach + 300) || Aim.From(body.At, doing.Act.Place!).Along(Aim.From(body.At, me.At)) < 700)
+            {
+                continue;
+            }
+            var chance = 15 + (Fighting.Level(world, me.Entity) / 20) + (world.Get<Citizen>(me.Entity).Speed / 5);
+            if (world.Random.Next(100) >= chance)
+            {
+                continue;
+            }
+            if (ActionRules.Start(world, me.Entity, Act.Guard(body.At, GuardTicks)) == Refusal.None)
+            {
+                return true;
+            }
+            // Away from the weapon, and a little to one side.
+            var back = Aim.From(body.At, me.At);
+            var side = world.Random.Next(2) == 0 ? back.Side : back.Side.Back;
+            var to = side.Ahead(back.Ahead(me.At, 5_000), 2_500);
+            if (ActionRules.Start(world, me.Entity, Act.Dodge(to)) == Refusal.None)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void Approach(World world, Body me, Body foe, Weapon weapon, int apart, Doing? doing, List<Body> bodies)
+    {
+        if (apart > Straight || !Targets.IsClear(world, ways, me.At, foe.At))
+        {
+            // The enemy moves, but the way to the old place is good enough for a moment.
+            if (doing is not { Act: { Deed: Deed.Walk, Place: { } goal } } || !Reach.Near(goal, foe.At, Straight / 2))
+            {
+                ActionRules.Start(world, me.Entity, Act.WalkTo(foe.At));
+            }
+            return;
+        }
+        var stand = Aim.From(foe.At, me.At).Ahead(foe.At, Math.Min(weapon.Reach, Straight) - 400);
+        // No two friends stand in one place: the one with the higher number goes around.
+        if (bodies.Any(body => body.City == me.City && body.Entity.Id < me.Entity.Id && Reach.Near(body.At, me.At, Elbow)))
+        {
+            var side = Aim.From(me.At, foe.At).Side;
+            stand = (me.Entity.Id % 2 == 0 ? side : side.Back).Ahead(stand, 3 * Elbow);
+        }
+        ActionRules.Start(world, me.Entity, Act.StrideTo(stand));
+    }
+}

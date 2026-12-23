@@ -54,6 +54,10 @@ internal static class StockPlaces
     private static readonly Form BakeryBread = new(3, 1, 2);
     private static readonly Form WellJars = new(8, 1, 1, Bend: 1.38f);
     private static readonly Form FewTools = new(1, 1, 3);
+    private static readonly Form FewArms = new(1, 1, 4);
+
+    // A shaft rolls away from the top of another one, so they lie side by side.
+    private static readonly Form FewSpears = new(1, 4, 1);
 
     /// <summary>The forms that this file uses for a good. A test proves that each one can stand.</summary>
     public static IEnumerable<Form> Forms(Good good) => good switch
@@ -64,6 +68,8 @@ internal static class StockPlaces
         Good.Bread => [HomeBread, StoreBread, CourtBread, BakeryBread],
         Good.Water => [FourPieces, WellJars],
         Good.Tool => [StoreTools, FewTools],
+        Good.Spear => [FewSpears],
+        Good.Sword or Good.Sling or Good.Shield => [FewArms],
         _ => [],
     };
 
@@ -156,6 +162,10 @@ internal static class StockPlaces
             ("wood-camp", Good.Tool) => (-0.55f, 0.02f, -0.75f, 0, FewTools),
             ("school", Good.Bread) => (-2.7f, 0.14f, 2.3f, 0, StoreBread),
             ("school", Good.Wood) => (1.4f, 0.14f, 2, 0, HomeWood),
+            ("training-ground", Good.Spear) => (-3.1f, 0.1f, -2.95f, 0, FewSpears),
+            ("training-ground", Good.Shield) => (-1.6f, 0.05f, -3, 0, FewArms),
+            ("training-ground", Good.Sword) => (-0.8f, 0.05f, -2.95f, 0, FewArms),
+            ("training-ground", Good.Sling) => (-0.15f, 0.05f, -3, 0, FewArms),
             ("well", Good.Water) => (0, 0.17f, 0, 0, WellJars),
             ("egypt/house", Good.Bread) => (0.12f, 0.08f, -0.23f, 0, HomeBread),
             ("egypt/house", Good.Grain) => (-0.16f, 0.08f, -1.82f, 0, HomeSacks),

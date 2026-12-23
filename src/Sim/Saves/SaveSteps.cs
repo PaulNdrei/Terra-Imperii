@@ -23,6 +23,13 @@ internal static class SaveSteps
 
         // 5: the knowledge of a city, with its school. An old city has none until the rules are on.
         _ => { },
+
+        // 6: combat. Nobody of an old city has practice with weapons, and nobody died in a fight.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Citizens.Skills", "Fighting", _ => 0L);
+            saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
+        },
     ];
 
     /// <summary>The format that this game writes.</summary>

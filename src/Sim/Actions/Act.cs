@@ -14,6 +14,15 @@ public enum Deed : byte
     Stride,
     Take,
     Put,
+
+    // The movements of combat. The place of the act gives the direction.
+    Strike,
+
+    /// <summary>Holds the shield up.</summary>
+    Guard,
+
+    /// <summary>A quick step out of the way.</summary>
+    Dodge,
     Chop,
     Build,
     Sow,
@@ -30,6 +39,9 @@ public enum Deed : byte
     /// <summary>Sits in a lesson.</summary>
     Learn,
 
+    /// <summary>Practices with weapons in a training ground.</summary>
+    Train,
+
     // What the body needs. They come after the work: the order is part of the rules.
     Eat,
     Drink,
@@ -43,8 +55,8 @@ public enum Deed : byte
 /// <param name="Deed">The kind of action.</param>
 /// <param name="Target">The number of an entity, or 0.</param>
 /// <param name="Good">For take and put.</param>
-/// <param name="Amount">For take and put: the units. For wait: the ticks.</param>
-/// <param name="Place">For a walk or a stride to a place.</param>
+/// <param name="Amount">For take and put: the units. For wait and guard: the ticks. For a strike: the <see cref="Combat.Attack"/>.</param>
+/// <param name="Place">For a walk or a stride to a place. For combat: the direction, as a place that the person looks at.</param>
 public sealed record Act(Deed Deed, int Target = 0, Good Good = Good.None, int Amount = 0, Position? Place = null)
 {
     public static Act Wait(int ticks) => new(Deed.Wait, Amount: ticks);
@@ -66,6 +78,17 @@ public sealed record Act(Deed Deed, int Target = 0, Good Good = Good.None, int A
 
     /// <summary>Puts goods on the ground.</summary>
     public static Act Drop(Good good, int amount) => new(Deed.Put, 0, good, amount);
+
+    /// <summary>
+    /// A blow or a shot toward a place. With a target, it hits this person or an enemy. Without one, it hits any stranger.
+    /// </summary>
+    public static Act Strike(Combat.Attack attack, Position toward, Entity target = default) =>
+        new(Deed.Strike, target.Id, Amount: (int)attack, Place: toward);
+
+    /// <summary>Holds the shield toward a place.</summary>
+    public static Act Guard(Position toward, int ticks) => new(Deed.Guard, Amount: ticks, Place: toward);
+
+    public static Act Dodge(Position toward) => new(Deed.Dodge, Place: toward);
 
     /// <summary>Work on a tree, a site, a plot or in a workshop.</summary>
     public static Act Work(Deed deed, Entity on) => new(deed, on.Id);

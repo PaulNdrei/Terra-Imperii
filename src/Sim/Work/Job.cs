@@ -24,6 +24,9 @@ public enum ErrandKind : byte
     /// <summary>Sit in a lesson of a school.</summary>
     Learn,
 
+    /// <summary>Practice with weapons in a training ground.</summary>
+    Train,
+
     // For the body, and not for the work.
 
     /// <summary>Take food at one place and eat it.</summary>

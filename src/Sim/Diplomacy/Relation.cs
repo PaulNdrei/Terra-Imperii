@@ -49,6 +49,13 @@ public enum RelationCause : byte
 
     /// <summary>Trust: their visitors were welcome.</summary>
     Visits,
+
+    // Trust again: we struck or killed their people without a war.
+    Attacked,
+    Killed,
+
+    /// <summary>Fear: they saw us fight.</summary>
+    Threat,
 }
 
 /// <summary>One reason, in tenths of a point, so that it fades slowly.</summary>

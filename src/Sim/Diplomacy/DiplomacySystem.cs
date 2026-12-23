@@ -375,6 +375,11 @@ public sealed class DiplomacySystem : ISystem
             };
             if (warns is { } isWarning)
             {
+                // The next blow closes the doors, so a warning would only repeat the complaint.
+                if (wrong.Cause == GrievanceCause.Violence)
+                {
+                    return (Purpose.ComplainOfViolence, entity.Id, wrong);
+                }
                 return wrong.Cause == GrievanceCause.Trees
                     ? (isWarning ? Purpose.WarnOfTrees : Purpose.ComplainOfTrees, entity.Id, wrong)
                     : (isWarning ? Purpose.Warn : Purpose.Complain, entity.Id, wrong);

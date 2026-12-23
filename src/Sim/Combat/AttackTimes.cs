@@ -1,6 +1,8 @@
 namespace Terra.Sim.Combat;
 
-/// <summary>Each way to attack. The names are those of the animations in `people.glb`.</summary>
+/// <summary>
+/// Each way to attack. The names are those of the animations in `people.glb`. Only the sling has no animation yet.
+/// </summary>
 public enum Attack : byte
 {
     CutRight,
@@ -12,6 +14,7 @@ public enum Attack : byte
     CutDownSpear,
     ThrustSpear,
     DrawBow,
+    Sling,
 }
 
 /// <summary>
@@ -32,6 +35,9 @@ public readonly record struct AttackTimes(int WindUp, int Hit, int Recover)
 
     public const int DodgeMilliseconds = 600;
 
+    /// <summary>A shield is up after this time. The animation needs a little more, but its end changes nothing.</summary>
+    public const int RaiseMilliseconds = 200;
+
     public int Total => WindUp + Hit + Recover;
 
     public static AttackTimes Of(Attack attack) => attack switch
@@ -39,6 +45,7 @@ public readonly record struct AttackTimes(int WindUp, int Hit, int Recover)
         Attack.CutRight or Attack.CutLeft or Attack.CutDown or Attack.Thrust => new(500, 150, 500),
         Attack.CutRightSpear or Attack.CutLeftSpear or Attack.CutDownSpear or Attack.ThrustSpear => new(600, 150, 600),
         Attack.DrawBow => new(1400, 100, 600),
+        Attack.Sling => new(1000, 100, 700),
         _ => throw new ArgumentOutOfRangeException(nameof(attack), attack, "This attack has no times."),
     };
 }

@@ -1,0 +1,192 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Living;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Sim.Tests.Combat;
+
+public sealed class DutyTests
+{
+    private const int Second = World.TicksPerSecond;
+    private readonly Arena _arena = new();
+
+    private World World => _arena.World;
+
+    private bool IsNear(Entity person, Position place, int most = 8_000) => Reach.Near(World.Get<Position>(person), place, most);
+
+    [Fact]
+    public void Defenders_go_to_their_place_and_each_one_has_an_own_spot()
+    {
+        var people = Enumerable.Range(0, 5).Select(i => _arena.Person(20_000 + (i * 1_000), 20_000, weapon: Good.Spear)).ToArray();
+        foreach (var person in people)
+        {
+            _arena.Duty(person, DutyKind.Defend, 0, Arena.Point(30, 30));
+        }
+        _arena.Town.Run(60 * Second);
+        Assert.All(people, person => Assert.True(IsNear(person, SmallTown.At(30, 30))));
+        Assert.True(people.Select(person => Cell.Of(World.Get<Position>(person))).Distinct().Count() >= 4);
+    }
+
+    [Fact]
+    public void A_patrol_walks_its_route_again_and_again()
+    {
+        var person = _arena.Person(20_000, 20_000);
+        _arena.Duty(person, DutyKind.Patrol, 0, new([new(10, 10), new(30, 10)]));
+        for (var i = 0; i < 2; i++)
+        {
+            _arena.Town.Until(() => IsNear(person, SmallTown.At(30, 10)), 60 * Second);
+            _arena.Town.Until(() => IsNear(person, SmallTown.At(10, 10)), 60 * Second);
+        }
+    }
+
+    [Fact]
+    public void An_advance_ends_as_a_defence()
+    {
+        var person = _arena.Person(20_000, 20_000);
+        _arena.Duty(person, DutyKind.Advance, 0, Arena.Point(30, 10));
+        _arena.Town.Until(() => World.Get<Duty>(person).Kind == DutyKind.Defend, 60 * Second);
+        Assert.True(IsNear(person, SmallTown.At(30, 10)));
+    }
+
+    [Theory]
+    [InlineData(DutyKind.Follow)]
+    [InlineData(DutyKind.Escort)]
+    public void A_person_who_follows_stays_near_and_stops_when_the_other_dies(DutyKind kind)
+    {
+        var (person, friend) = (_arena.Person(20_000, 20_000), _arena.Puppet(24_000, 20_000));
+        _arena.Duty(person, kind, friend.Id, new([]));
+        ActionRules.Start(World, friend, Act.WalkTo(SmallTown.At(40, 40)));
+        _arena.Town.Run(80 * Second);
+        Assert.True(IsNear(friend, SmallTown.At(40, 40), 3_000));
+        Assert.True(IsNear(person, World.Get<Position>(friend)));
+        Terra.Sim.Families.Deaths.Die(World, friend, DeathCause.Hunger);
+        _arena.Town.Run(20);
+        Assert.False(World.Has<Duty>(person));
+    }
+
+    [Fact]
+    public void An_escort_fights_the_enemy_of_its_friend_and_a_follower_only_a_near_one()
+    {
+        int Harm(DutyKind kind)
+        {
+            var arena = new Arena();
+            var friend = arena.Puppet(60_000, 60_000);
+            var person = arena.Person(58_000, 60_000, weapon: Good.Spear);
+            var foe = arena.Puppet(68_000, 60_000, arena.Them);
+            arena.Duty(person, kind, friend.Id, new([]));
+            arena.Town.Run(15 * Second);
+            return 1_000 - arena.Health(foe);
+        }
+        Assert.True(Harm(DutyKind.Escort) > 0);
+        Assert.Equal(0, Harm(DutyKind.Follow));
+    }
+
+    [Fact]
+    public void An_attack_ends_when_the_target_is_lost()
+    {
+        var (person, foe) = (_arena.Person(20_000, 20_000), _arena.Puppet(30_000, 20_000, _arena.Them));
+        _arena.Duty(person, DutyKind.Attack, foe.Id, new([]));
+        _arena.Town.Run(20);
+        World.Set(foe, new Position(120_000, 120_000));
+        _arena.Town.Run(10 * Second);
+        Assert.True(World.Has<Duty>(person));
+        World.Set(person, new Position(20_000, 20_000));
+        _arena.Town.Run(15 * Second);
+        Assert.False(World.Has<Duty>(person));
+    }
+
+    [Fact]
+    public void A_soldier_takes_a_weapon_and_a_shield_and_brings_them_back()
+    {
+        var ground = _arena.Ground((Good.Sword, 1), (Good.Shield, 1));
+        var person = _arena.Person(40_000, 40_000);
+        World.Set(person, new Hands(Good.None, 0, Good.Tool));
+        _arena.Duty(person, DutyKind.Defend, 0, Arena.Point(30, 30));
+        _arena.Town.Until(() => World.Get<Hands>(person) is { Weapon: Good.Sword, HasShield: true }, 90 * Second);
+        Assert.Equal((0, 0), (_arena.Town.Stored(ground, Good.Sword), _arena.Town.Stored(ground, Good.Shield)));
+        _arena.Town.Order(new EndDuty(person.Id));
+        _arena.Town.Until(() => _arena.Town.Stored(ground, Good.Sword) == 1 && _arena.Town.Stored(ground, Good.Shield) == 1, 240 * Second);
+        Assert.False(World.Has<Duty>(person));
+    }
+
+    [Fact]
+    public void A_soldier_eats_and_then_goes_back()
+    {
+        _arena.Town.Building(BuildingType.Store, 20, 20, 0, (Good.Bread, 20));
+        var person = _arena.Person(60_000, 60_000);
+        World.Set(person, Needs.Fresh with { Food = 160, Sleep = 1_000, Water = 1_000 });
+        _arena.Duty(person, DutyKind.Defend, 0, Arena.Point(30, 30));
+        _arena.Town.Until(() => World.Get<Needs>(person).Food > 300, 200 * Second);
+        _arena.Town.Until(() => IsNear(person, SmallTown.At(30, 30)), 60 * Second);
+        Assert.True(World.Has<Duty>(person));
+    }
+
+    [Fact]
+    public void Orders_that_break_a_rule_are_refused()
+    {
+        var (person, friend, child) = (_arena.Person(20_000, 20_000), _arena.Person(24_000, 20_000), _arena.Person(26_000, 20_000, age: 8));
+        var foe = _arena.Person(60_000, 60_000, _arena.Them);
+        var hut = _arena.Town.Building(BuildingType.Hut, 40, 40);
+        var puppet = _arena.Puppet(28_000, 20_000);
+        Refusal Try(Order order)
+        {
+            _arena.Town.Order(order);
+            World.Tick();
+            return World.All<RefusedOrder>() is [.., var last] ? last.Component.Reason : Refusal.None;
+        }
+        Assert.Equal(Refusal.WrongPlace, Try(new StartDuty(person.Id, DutyKind.Attack, friend.Id, new([]))));
+        Assert.Equal(Refusal.WrongPlace, Try(new StartDuty(person.Id, DutyKind.Attack, hut.Id, new([]))));
+        Assert.Equal(Refusal.TooYoung, Try(new StartDuty(child.Id, DutyKind.Defend, 0, Arena.Point(3, 3))));
+        Assert.Equal(Refusal.UnderControl, Try(new StartDuty(puppet.Id, DutyKind.Defend, 0, Arena.Point(3, 3))));
+        Assert.Equal(Refusal.NoJobs, Try(new EndDuty(person.Id)));
+        Try(new StartDuty(foe.Id, DutyKind.Defend, 0, Arena.Point(3, 3)));
+        Assert.Empty(World.All<Duty>());
+    }
+
+    [Fact]
+    public void The_job_ends_with_a_new_job_or_with_direct_control()
+    {
+        var store = _arena.Town.Building(BuildingType.WoodCamp, 40, 40);
+        var (one, two) = (_arena.Person(20_000, 20_000), _arena.Person(24_000, 20_000));
+        World.Set(one, new Job(store.Id, true));
+        _arena.Duty(one, DutyKind.Defend, 0, Arena.Point(10, 10));
+        _arena.Duty(two, DutyKind.Defend, 0, Arena.Point(10, 10));
+        Assert.False(World.Has<Job>(one));
+        _arena.Town.Order(new AssignJob(one.Id, store.Id));
+        _arena.Town.Order(new TakeControl(two.Id));
+        World.Tick();
+        Assert.Empty(World.All<Duty>());
+    }
+
+    [Fact]
+    public void People_practice_in_the_training_ground_and_get_better()
+    {
+        var ground = _arena.Ground();
+        var people = Enumerable.Range(0, Drills.Places + 1).Select(i => _arena.Puppet(21_000 + (i * 700), 21_000)).ToArray();
+        var before = Fighting.Level(World, people[0]);
+        Assert.All(people[..Drills.Places], person => Assert.Equal(Refusal.None, _arena.Start(person, new Act(Deed.Train, ground.Id))));
+        Assert.Equal(Refusal.NotReady, _arena.Start(people[^1], new Act(Deed.Train, ground.Id)));
+        _arena.Town.Run(Drills.Ticks + 1);
+        Assert.True(Fighting.Level(World, people[0]) > before);
+        Assert.Equal(1_000, _arena.Health(people[0]));
+    }
+
+    [Fact]
+    public void Workers_of_the_training_ground_practice_until_they_are_good()
+    {
+        var ground = _arena.Ground();
+        var (fresh, old) = (_arena.Person(30_000, 30_000), _arena.Person(32_000, 30_000, practice: 100_000));
+        World.Set(fresh, new Job(ground.Id, true));
+        World.Set(old, new Job(ground.Id, true));
+        _arena.Town.Run(60 * Second);
+        Assert.True(World.Get<Skills>(fresh).Fighting > 0);
+        Assert.Equal(100_000, World.Get<Skills>(old).Fighting);
+    }
+}

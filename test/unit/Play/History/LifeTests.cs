@@ -65,7 +65,7 @@ public sealed class LifeTests
         var food = Pantry.FoodDays(town.World);
         Assert.StartsWith($"The food lasts {CityWords.Days(English, food)} days, ", Sentence(town, LifePage.Food));
         Assert.Contains(" fewer than yesterday", Sentence(town, LifePage.Food));
-        Assert.Matches(@"^\d+ loaves in stores and hands\. In the last day: 0 made, \d+ used$", Sentence(town, LifePage.Food, 1));
+        Assert.Matches(@"^\d+ loaves in the city\. In the last day: 0 made, \d+ used$", Sentence(town, LifePage.Food, 1));
     }
 
     // The reason must be true: a present is no harvest, and a load for a neighbor is no meal.
@@ -92,6 +92,19 @@ public sealed class LifeTests
         }
         Assert.True(grain > 40);
         Assert.EndsWith(why, Sentence(town, LifePage.Food));
+    }
+
+    [Fact]
+    public void One_death_is_not_the_reason_of_a_large_harvest()
+    {
+        var (town, store) = Hamlet(3, 5, (Good.Bread, 80), (Good.Grain, 60));
+        town.Farm(12, 20, 20);
+        town.Run(1_600);
+        var (land, log) = town.World.All<GoodsLog>().Single();
+        town.World.Set(store, new Stock(town.World.Get<Stock>(store).Held.With(Good.Grain, 200)));
+        town.World.Set(land, log with { Made = log.Made.With(Good.Grain, 200) });
+        town.World.Destroy(town.World.All<Citizen>()[^1].Entity);
+        Assert.EndsWith("The city makes more than it eats.", Sentence(town, LifePage.Food));
     }
 
     [Fact]
@@ -164,6 +177,15 @@ public sealed class LifeTests
         town.World.Set(leaver, new Leaving(town.World.Get<Position>(leaver), town.World.Now));
         Assert.Equal(1, CityState.Of(town.World).People);
         Assert.StartsWith("1 person lives here", Look(town, LifePage.People).Charts[0].Sentence);
+        Assert.Single(CityWords.Free(town.World));
+
+        // The misery of the family on the road is not the mood of the people who stay.
+        foreach (var (person, _) in town.World.All<Citizen>())
+        {
+            var value = person == leaver ? -40 : 10;
+            town.World.Set(person, new Mood(value, new([new(value < 0 ? MoodCause.Hungry : MoodCause.Bread, value)])));
+        }
+        Assert.Equal([("+10", "Eats bread: 1 person")], Look(town, LifePage.Mood).Rows.Select(row => (row.Value, row.Text)));
     }
 
     [Fact]
@@ -180,6 +202,7 @@ public sealed class LifeTests
         Assert.Equal("4 people live here", first.Charts[0].Sentence);
         town.Run(2);
         Assert.StartsWith("The charts begin", Look(town, LifePage.People).Beginning);
+        Assert.StartsWith("Since these charts began: ", Sentence(town, LifePage.People, 1, LifeTime.All));
     }
 
     // Both languages, each page and each time, through a year with a new building, a hunger and a winter with no wood.

@@ -24,7 +24,7 @@ internal sealed class Past
         _isWhole = known.Count == 0 || Samples[0].At == known[0].At;
 
         // A city from an old save begins in the middle of its life.
-        IsLate = _isWhole && Samples.Count > 1 && Samples[0].At >= CityHistory.Interval;
+        IsLate = _isWhole && Samples[0].At >= CityHistory.Interval;
     }
 
     /// <summary>The oldest first. There is always one.</summary>
@@ -38,7 +38,7 @@ internal sealed class Past
     public Sample Now => Samples[^1];
 
     /// <summary>The end of the keys of the texts: what a sentence compares with.</summary>
-    public string Before => _isWhole || _time == LifeTime.All ? "Start" : $"{_time}";
+    public string Before => IsLate ? "Charts" : _isWhole || _time == LifeTime.All ? "Start" : $"{_time}";
 
     public IReadOnlyList<Point> Line(Func<Sample, int> value) => [.. Samples.Select(sample => new Point(sample.At, value(sample)))];
 

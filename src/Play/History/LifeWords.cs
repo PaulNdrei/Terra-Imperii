@@ -76,7 +76,7 @@ public static class LifeWords
 
     private static LifeRow[] Reasons(World world, Texts texts, Past past)
     {
-        var people = world.Ours<Mood>();
+        var people = HistorySystem.Moods(world);
         return
         [
             .. past.Now.Reasons.Items.OrderByDescending(reason => Math.Abs(reason.Value)).ThenBy(reason => reason.Value).Take(MostReasons).Select(reason =>

@@ -100,7 +100,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
     {
         if (change >= SmallChange)
         {
-            return IsMost(goods => goods.Got) ? "got" : past.Change(now => now.People) < 0 ? "fewer-people" : "more-food";
+            return IsMost(goods => goods.Got) ? "got" : IsPeople() ? "fewer-people" : "more-food";
         }
         if (change > -SmallChange && _state.Food == Level.Good)
         {
@@ -112,8 +112,12 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
             : Clock.IsWinter(world.Now) ? "winter"
             : IsMost(goods => goods.Given) ? "given"
             : change > -SmallChange ? "little"
-            : past.Change(now => now.People) > 0 ? "more-people"
+            : IsPeople() ? "more-people"
             : "eats-more";
+
+        // With the same food for another number of people, at least a half of the change would be there too.
+        bool IsPeople() => past.Now.People > 0
+            && (long)past.First.FoodDays * (past.First.People - past.Now.People) / past.Now.People * Math.Sign(change) * 2 >= Math.Abs(change);
 
         // The neighbor explains at least a half of the change.
         bool IsMost(Func<GoodsLog, Amounts> of) =>

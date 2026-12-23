@@ -8,6 +8,24 @@ namespace Terra.Game.Play;
 /// <summary>How the robot moves a body that the player leads.</summary>
 internal sealed partial class Robot
 {
+    private readonly List<double> _frames = [];
+    private ulong _lastFrame;
+
+    public override void _Process(double delta)
+    {
+        var now = Time.GetTicksUsec();
+        _frames.Add((now - _lastFrame) / 1000.0);
+        _lastFrame = now;
+    }
+
+    // The slowest pictures since the last time, in milliseconds, with the number of each picture.
+    private void PrintFrames()
+    {
+        var slow = _frames.Select((time, i) => (time, i)).OrderByDescending(item => item.time).Take(6);
+        GD.Print($"FRAMES {_frames.Count}, {_frames.Average():F1} ms each, slowest {string.Join(", ", slow.Select(item => $"{item.time:F0} ms at {item.i}"))}");
+        _frames.Clear();
+    }
+
     // The mouse turns the head of the body that the player leads: X to the right and Y down, in pixels.
     private async Task Turn(Vector2 pixels)
     {

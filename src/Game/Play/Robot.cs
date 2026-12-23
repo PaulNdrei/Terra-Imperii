@@ -94,6 +94,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "hold":
                 await Press(words[1], 2, Number(words[2]));
                 break;
+            case "frames":
+                // Only for a person who looks for a stall. A test must not depend on it.
+                PrintFrames();
+                break;
             case "aim":
                 await Aim(Ground(words[1]));
                 break;

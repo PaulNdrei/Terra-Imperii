@@ -32,14 +32,23 @@ def shutter(u, w=0.55, h=0.55, z=1.05, color=p.RED):
 
 
 def bare(part, a, b, u, z, wide=0.8, rows=5):
-    """The clay fell off here, and the woven branches show."""
+    """The clay fell off here. Thin branches show, and they pass before and behind the stakes in the wall."""
     with part.along(a, b):
+        rng, tall = part.rng, rows * 0.1
+        edge = [(-0.5, 0.2), (-0.3, -0.1), (0.22, -0.06), (0.52, 0.12), (0.46, 0.7), (0.24, 1.08), (-0.16, 0.98), (-0.44, 0.84)]
+        part.face([(u + x * wide, -0.012, z + y * tall) for x, y in edge], p.DARK_EARTH[0])
+        stakes = [u + k * wide * 0.25 for k in (-1, 0, 1)]
+        for x in stakes:
+            part.box(x, -0.02, z + 0.03, 0.05, 0.04, tall * 0.86, p.OAK, bevel=0.0)
         for row in range(rows):
-            w = wide * (1 - 0.28 * abs(row - (rows - 1) / 2) / rows * 2) + part.rng.uniform(-0.06, 0.06)
-            count = max(2, round(w / 0.24))
-            for i in range(count):
-                deep = 0.05 if (i + row) % 2 else 0.028
-                part.box(u - w / 2 + w * (i + 0.5) / count, 0.0, z + row * 0.1, w / count + 0.01, deep * 2, 0.085, p.WITHY, bevel=0.0, bottom=True)
+            low = z + 0.035 + row * 0.092
+            ends = [u - wide * rng.uniform(0.36, 0.44), *stakes, u + wide * rng.uniform(0.36, 0.44)]
+            deep = [-0.018 if (k + row) % 2 else -0.055 for k in range(5)]
+            shade = part.pick(p.WITHY, 0.06)
+            with part.solid():
+                for k in range(4):
+                    x0, x1, y0, y1 = ends[k], ends[k + 1], deep[k], deep[k + 1]
+                    part.face([(x0, y0, low), (x1, y1, low), (x1, y1, low + 0.055), (x0, y0, low + 0.055)], shade)
 
 
 def woven(part, a, b, height, bay=0.62, row=0.17, base=0.05, stake=0.04, over=0.16, thick=0.05):

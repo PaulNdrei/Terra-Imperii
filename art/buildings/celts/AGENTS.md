@@ -9,6 +9,7 @@ Read `../AGENTS.md` first: the parts, the markers and the limits are the same. `
 ## The form
 
 - **Roofs** make the outline: steep straw that comes down almost to a person. `thatch.Roof` knows the planes. Ask its `under` for the height of a post or a beam below the straw. Its forms are `gable`, `hip`, `half` and `gablet`.
+- **Crossed boards** on a ridge belong only to the hall and the holy place. On every house they look like a village of Saxons or Vikings.
 - **Plans** have four sides. Never make a round house.
 - **Walls** are clay on woven branches, between oak posts (`walls.daub`). A poor wall shows the branches in one or two places (`walls.bare`).
 - **Strong colors** belong on doors, shutters, the boards of a gable, shields and cloth. Only the hall of a noble and the holy place have painted walls.

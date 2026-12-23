@@ -29,7 +29,7 @@ def build(m):
     _pans(m.interior)
     _loaves(m.interior)
     m.marker("Door", -1.8, Y0 - 1.6, 0)
-    m.work((KILN[0] - 0.4, KILN[1] - 1.15, F, 180), (3.35, -1.9, 0.02, 90), (0.45, 0.35, F, 90), (KILN[0] + 2.6, KILN[1] - 0.1, F, -90))
+    m.work((KILN[0] - 0.4, KILN[1] - 1.15, F, 180), (3.35, -1.9, 0.02, 90), (0.45, 1.6, F, 90), (KILN[0] + 2.6, KILN[1] - 0.1, F, -90))
     m.marker("Store", 0.7, 2.35, F)
     _site(m.stages, roof)
 

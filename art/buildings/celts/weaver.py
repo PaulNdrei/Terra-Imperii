@@ -8,7 +8,7 @@ from shared import goods, ground, paint, palette as p, thatch, walls
 
 W, Y0, Y1, H, F = 2.55, -2.1, 3.1, 2.12, 0.04
 CORNERS = walls.rectangle(-W, Y0, W, Y1)
-LINE = [(4.35, -3.6), (4.6, -0.6), (4.35, 2.4)]
+LINE = [(1.75, -5.15), (4.6, -4.3), (4.9, -1.3)]  # the first part looks to the street
 
 
 def build(m):
@@ -31,7 +31,7 @@ def build(m):
         roof.rafters(r, step=1.2)
         roof.gable(r, Y0, -1, p.DAUB)
         roof.gable(r, Y1, 1, p.DAUB)
-        roof.boards(r, p.BLUE, ways=(-1,), cross=0.4, wide=0.18, tip=p.YELLOW)
+        roof.boards(r, p.BLUE, ways=(-1,), cross=0.05, wide=0.18)
     with r.placed(0, Y0, 0):
         paint.frieze(r, -1.55, 1.55, H + 0.14, 0.3, y=-0.02, colors=(p.BLUE, p.YELLOW))
     _dyes(b)
@@ -39,7 +39,7 @@ def build(m):
     _loom(m.interior)
     _wool(m.interior)
     m.marker("Door", 0, Y0 - 0.95, 0)
-    m.work((-0.1, 1.15, F, 180), (1.35, -0.55, F, 90), (-2.55, -3.45, 0.02, 0))
+    m.work((-0.1, 1.15, F, 180), (1.6, -0.55, F, -90), (-2.55, -3.45, 0.02, 0))
     m.marker("Store", -1.05, 0.55, F)
     ground.house_site(m, CORNERS, H, roof, turn=90, door=(0, W, 2.1), inner=[(0, Y1 - 0.4)], pit=(0.2, -0.9), trunks=(0.2, 1.0))
     for part in m.stages[1:]:
@@ -57,7 +57,7 @@ def _loom(i):
     for k in (-1, 1):
         x = k * wide / 2
         i.beam((x, y - 0.12, F), (x, y + 0.42, F + high), 0.12, 0.12, p.OAK)
-        i.beam((x, y + 0.42, F + high - 0.05), (x, y + 0.72, F), 0.08, 0.08, p.OAK)
+        i.beam((x, y + 0.42, F + high - 0.05), (x, y + 0.55, F), 0.08, 0.08, p.OAK)
         i.beam((x, y + 0.12, F + 0.95), (x, y - 0.22, F + 1.0), 0.06, 0.06, p.PALE_OAK)
     top = y + 0.38
     i.rod((-wide / 2 - 0.16, top, F + high), (wide / 2 + 0.16, top, F + high), 0.085, p.PALE_OAK, sides=7)
@@ -91,6 +91,10 @@ def _wool(i):
         _hank(i, -2.18, -1.05 + k * 0.4, 1.77, tone)
     goods.hides(i, 0.4, -0.9, F, 1.1, 1.3, turn=20)
     furniture.stool(i, 0.95, 1.35, F)
+    # A staff with wool beside the seat, and a cloak that waits for its last seam.
+    i.rod((2.05, -0.2, F), (2.05, -0.2, F + 1.35), 0.025, p.OAK, sides=5)
+    i.lathe(2.05, -0.2, F + 0.95, [(0.05, 0), (0.13, 0.12), (0.1, 0.34), (0.03, 0.44)], p.WOOL, sides=7)
+    goods.checked(i, 0.45, -0.85, F + 0.066, 0.62, 0.5, 0.09, p.WOAD, p.WELD, across=1, along=2)
 
 
 def _hank(part, x, y, top, tone):
@@ -130,4 +134,4 @@ def _cloth(b):
         with b.along(a, c):
             for u, wide, long, colors in group:
                 goods.hanging(b, u, 0, 2.15, wide, long, colors, nx=5, nz=7)
-    goods.basket(b, 3.6, -3.9, 0.02, 0.6, fill=p.MADDER)
+    goods.basket(b, 3.3, -3.75, 0.02, 0.6, fill=p.MADDER)

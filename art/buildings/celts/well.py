@@ -27,7 +27,7 @@ def build(m):
     roof = _main()
     roof.straw(m.roof, 0.5)
     roof.cap(m.roof, 0.4)
-    roof.boards(m.roof, p.RED, cross=0.3, wide=0.14, tip=p.YELLOW)
+    roof.boards(m.roof, p.RED, cross=0.05, wide=0.14)
     roof.rafters(m.roof, step=0.8)
     m.marker("Door", 0, -2.9, 0, 180)
     m.work((0, -1.5, 0.09, 180), (1.75, 0.35, 0.02, 90))
@@ -47,21 +47,20 @@ def _pavement(b):
     b.box(0, 0, 0, 2.45, 2.45, 0.07, p.GRANITE[3], bevel=0.0)
 
 
-def _shaft(b, rows=4, water=True):
-    """Beams that lie over each other at the corners. Their ends stand out, as in a house of logs."""
+def _shaft(b, rows=3, ready=True):
+    """Beams that lie over each other at the corners, as in a house of logs. A ring of stone closes the top."""
     for row in range(rows):
-        z = 0.22 + row * 0.2
+        z = 0.05 + row * 0.2
         for side in (-1, 1):
             shade = p.PALE_OAK if row % 2 else p.OAK
             b.box(0, side * (S + 0.09), z, 2 * S + 0.62, 0.17, 0.185, shade, bevel=0.0, bottom=True)
             b.box(side * (S + 0.09), 0, z + 0.1, 0.17, 2 * S + 0.62, 0.185, shade, bevel=0.0, bottom=True)
-    # The stones under the wood.
-    for side in (-1, 1):
-        for k in range(4):
-            u = -0.78 + k * 0.52
-            b.box(u, side * 0.95, 0.05, 0.5, 0.36, 0.2, p.GRANITE, bevel=0.03, jitter=0.02)
-            b.box(side * 0.95, u, 0.05, 0.36, 0.5, 0.26, p.GRANITE, bevel=0.03, jitter=0.02)
-    if water:
+    if ready:
+        for side in (-1, 1):
+            for k in range(4):
+                b.box(-0.69 + k * 0.46, side * 0.92, 0.63, 0.45, 0.34, 0.28, p.GRANITE, bevel=0.03, jitter=0.012)
+            for k in range(3):
+                b.box(side * 0.92, -0.49 + k * 0.49, 0.73, 0.34, 0.48, 0.2, p.GRANITE, bevel=0.03, jitter=0.012)
         b.face([(-S, -S, 0.5), (S, -S, 0.5), (S, S, 0.5), (-S, S, 0.5)], p.WATER)
 
 
@@ -108,10 +107,10 @@ def _site(parts, roof):
     one.lathe(0, 0, 0.03, [(0.64, 0), (0.1, 0.012)], p.SOOT, sides=12)
     goods.tool(one, -1.4, 1.2, 0.03, "shovel", tilt=-12, length=1.3)
     ground.timber(one, 1.75, 0.2, 2.2, 3, 88)
-    for part, rows in ((two, 2), (three, 4)):
+    for part, rows in ((two, 2), (three, 3)):
         ground.yard(part, [(-2.6, -2.6), (2.6, -2.6), (2.6, 2.6), (-2.6, 2.6)], 0.03)
         _pavement(part)
-        _shaft(part, rows, water=False)
+        _shaft(part, rows, ready=False)
         part.face([(-S, -S, 0.09), (S, -S, 0.09), (S, S, 0.09), (-S, S, 0.09)], p.SOOT)
     for x, y in POSTS:
         two.rod((x, y, 0), (x, y, H), 0.1, p.OAK, sides=6, end_color=p.PALE_OAK[0])

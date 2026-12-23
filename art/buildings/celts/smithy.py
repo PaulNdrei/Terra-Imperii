@@ -29,15 +29,16 @@ def build(m):
     roof = _main()
     roof.straw(m.roof, 0.62)
     roof.cap(m.roof)
+    _smoke(m.roof, roof)
     roof.rafters(m.roof, step=1.15)
     for x, way in ((-X, -1), (X, 1)):
         roof.gable(m.roof, x, way, p.DAUB)
     _front(b)
     _works(m.interior)
     m.marker("Door", 0, Y0 - 1.0, 0)
-    m.work((-0.25, -0.35, F, 180), (-1.75, 0.05, F, 180), (2.05, 0.45, F, 90))
+    m.work((-1.85, -3.2, 0.02, 0), (-1.75, 0.3, F, 180), (2.05, 0.45, F, 90))
     m.marker("Store", 0.65, 1.65, F)
-    ground.house_site(m, CORNERS, H, roof, door=(0, X, 4.5), inner=POSTS[1:3], pit=(0.4, -0.9), trunks=(-0.4, 0.9))
+    ground.house_site(m, CORNERS, H, roof, door=(0, X, 6.2), inner=POSTS[1:3], pit=(0.4, -0.9), trunks=(-0.4, 0.9))
     furnace = m.stages[2]
     _hearth(furnace, fire=False)
 
@@ -66,44 +67,70 @@ def _three_walls(b, line, holes, foot):
 
 
 def _hearth(i, fire=True):
-    """A table of clay with a wall behind the coal, and a hood for the smoke."""
-    x, y = -1.75, 1.45
-    i.box(x, y, F, 1.75, 1.15, 0.72, p.CLAY, bevel=0.05)
-    for k in (-1, 1):
-        i.box(x + k * 0.72, y + 0.1, F + 0.72, 0.24, 0.85, 0.34, p.CLAY, bevel=0.04)
-    i.box(x, y + 0.45, F + 0.72, 1.7, 0.22, 0.95, p.CLAY, bevel=0.05)
-    i.lathe(x, y + 0.05, F + 0.72, [(0.5, 0), (0.36, 0.1), (0.1, 0.17)], p.CHARCOAL, sides=9, wobble=0.1)
+    """A block of dark clay with a bed of coal, a black wall behind it, and a hood that takes the smoke up."""
+    x, y = -1.75, 1.72
+    i.box(x, y, F, 1.8, 1.15, 0.6, p.DAUB_DARK, bevel=0.05)
+    for dx, dy, w, d in ((0, -0.47, 1.8, 0.2), (-0.8, 0.0, 0.2, 0.75), (0.8, 0.0, 0.2, 0.75)):
+        i.box(x + dx, y + dy, F + 0.6, w, d, 0.12, p.GRANITE, bevel=0.03)
+    i.box(x, y + 0.48, F + 0.6, 1.8, 0.18, 1.0, p.SOOT, bevel=0.0)
+    i.box(x, y - 0.0, F + 0.6, 1.4, 0.74, 0.05, p.CHARCOAL[2], bevel=0.0)
+    # The hood narrows from the wall to the straw.
+    low, high = ([(x - a, y - f, z), (x + a, y - f, z), (x + a, y + 0.57, z), (x - a, y + 0.57, z)] for a, f, z in ((0.95, 0.1, F + 1.6), (0.3, -0.15, 2.72)))
+    i.loft([low, high], p.DAUB_DARK, smooth=False, bottom=True, top=True)
+    i.box(x, y + 0.235, F + 1.5, 1.98, 0.7, 0.12, p.SOOT, bevel=0.0, bottom=True)
     if not fire:
         return
-    for k in range(6):
-        a = k * 1.05
-        i.lump(x + math.cos(a) * 0.17, y + 0.02 + math.sin(a) * 0.15, F + 0.81, (0.15, 0.15, 0.1), p.EMBER, sides=5, small=True)
-    goods.flames(i, x, y + 0.05, F + 0.86, 0.42)
+    for k in range(9):
+        a = k * 2.4
+        d = 0.13 * math.sqrt(k)
+        i.lump(x + math.cos(a) * d * 1.5, y - 0.05 + math.sin(a) * d * 0.8, F + 0.62, (0.24, 0.22, 0.16), p.EMBER if k < 6 else p.CHARCOAL, sides=5, small=True)
+    goods.flames(i, x, y, F + 0.72, 0.4)
     # The hot iron in the coal.
-    i.beam((x + 0.1, y - 0.72, F + 0.93), (x + 0.02, y - 0.12, F + 0.9), 0.05, 0.05, p.IRON)
-    i.beam((x + 0.02, y - 0.14, F + 0.9), (x, y + 0.06, F + 0.9), 0.055, 0.055, p.EMBER)
+    i.beam((x + 0.12, y - 0.95, F + 0.86), (x + 0.03, y - 0.3, F + 0.8), 0.05, 0.05, p.IRON)
+    i.beam((x + 0.03, y - 0.32, F + 0.8), (x, y - 0.1, F + 0.79), 0.055, 0.055, p.EMBER)
+
+
+def _anvil(part, x, y, z):
+    """The anvil stands in a trunk, with hot iron and a hammer on it."""
+    part.rod((x, y, z), (x, y, z + 0.52), 0.32, p.BARK, sides=9, end_color=p.PALE_OAK[1])
+    part.box(x, y, z + 0.52, 0.42, 0.26, 0.24, p.IRON, bevel=0.03, taper=1.12)
+    part.beam((x + 0.2, y, z + 0.69), (x + 0.45, y, z + 0.7), 0.1, 0.1, p.IRON)
+    part.beam((x - 0.3, y - 0.02, z + 0.79), (x + 0.1, y - 0.02, z + 0.79), 0.05, 0.045, p.EMBER)
+    part.beam((x - 0.62, y - 0.05, z + 0.79), (x - 0.3, y - 0.02, z + 0.79), 0.045, 0.045, p.IRON)
+    part.beam((x + 0.05, y - 0.38, z + 0.83), (x + 0.12, y + 0.1, z + 0.83), 0.04, 0.04, p.PALE_OAK)
+    part.box(x + 0.12, y + 0.1, z + 0.77, 0.22, 0.1, 0.11, p.IRON, bevel=0.0, bottom=True)
+
+
+def _smoke(r, roof):
+    """A small raised roof lets the smoke out over the hearth. Soot makes the straw around it dark."""
+    x, z = -1.45, roof.top
+    for face in r.faces:
+        middle = sum(face.points[1:], face.points[0].copy()) / len(face.points)
+        near = max(0.0, 1 - math.hypot((middle.x - x) / 1.9, (middle.z - z) / 1.5))
+        if near:
+            shade = 1 - 0.55 * min(1.0, near * 1.5)
+            face.colors = [tuple(v * shade for v in tone[:3]) + tuple(tone[3:]) for tone in face.colors]
+    r.box(x, roof.cy, z - 0.25, 1.5, 0.5, 0.62, p.SOOT, bevel=0.0)
+    for dx in (-0.75, 0.75):
+        for dy in (-0.42, 0.42):
+            r.rod((x + dx, roof.cy + dy, z - 0.6), (x + dx, roof.cy + dy, z + 0.42), 0.065, p.OAK, sides=5)
+    top = thatch.Roof(x - 0.8, roof.cy - 0.42, x + 0.8, roof.cy + 0.42, z + 0.36, pitch=0.95, eave=0.42, side=0.3, thick=0.17)
+    top.straw(r, 0.6)
+    top.cap(r, 0.35, rods=False)
 
 
 def _works(i):
     _hearth(i)
     # Two bellows of leather blow through the wall of the hearth.
-    for y in (1.15, 1.7):
+    for y in (1.42, 1.97):
         with i.placed(-3.0, y - 0.05, F + 0.62, turn=90):
             i.lathe(0, 0, -0.62, [(0.17, 0), (0.17, 0.5)], p.OAK[0], sides=6)
             i.lathe(0, 0, -0.12, [(0.23, 0), (0.25, 0.04), (0.17, 0.13), (0.25, 0.22), (0.17, 0.31), (0.23, 0.38)], p.LEATHER, sides=8, smooth=False)
-        i.rod((-2.82, y - 0.05, F + 0.62), (-2.55, y - 0.05, F + 0.66), 0.045, p.IRON, sides=5)
-    # The anvil stands in a trunk. The smith works between it and the fire.
-    x, y = -0.25, 0.45
-    i.rod((x, y, F), (x, y, F + 0.52), 0.32, p.BARK, sides=9, end_color=p.PALE_OAK[1])
-    i.box(x, y, F + 0.52, 0.42, 0.26, 0.24, p.IRON, bevel=0.03, taper=1.12)
-    i.beam((x + 0.2, y, F + 0.69), (x + 0.45, y, F + 0.7), 0.1, 0.1, p.IRON)
-    i.beam((x - 0.3, y - 0.02, F + 0.79), (x + 0.1, y - 0.02, F + 0.79), 0.05, 0.045, p.EMBER)
-    i.beam((x - 0.62, y - 0.05, F + 0.79), (x - 0.3, y - 0.02, F + 0.79), 0.045, 0.045, p.IRON)
-    i.beam((x + 0.05, y - 0.38, F + 0.83), (x + 0.12, y + 0.1, F + 0.83), 0.04, 0.04, p.PALE_OAK)
-    i.box(x + 0.12, y + 0.1, F + 0.77, 0.22, 0.1, 0.11, p.IRON, bevel=0.0, bottom=True)
+        i.rod((-2.82, y - 0.05, F + 0.62), (-2.6, y - 0.05, F + 0.66), 0.045, p.IRON, sides=5)
+    _anvil(i, -0.25, 0.45, F)
     # Half of a wine jar holds the water for the hot iron.
-    i.lathe(-0.95, 1.35, F, [(0.12, 0), (0.27, 0.2), (0.33, 0.5), (0.3, 0.66)], p.CLAY[2], sides=9, top=False, bottom=True)
-    i.lathe(-0.95, 1.35, F + 0.55, [(0.31, 0), (0.05, 0.01)], p.WATER, sides=9)
+    i.lathe(-0.4, 1.75, F, [(0.12, 0), (0.27, 0.2), (0.33, 0.5), (0.3, 0.66)], p.CLAY[2], sides=9, top=False, bottom=True)
+    i.lathe(-0.4, 1.75, F + 0.55, [(0.31, 0), (0.05, 0.01)], p.WATER, sides=9)
     # The bench for enamel: bronze horse gear with red glass, and a small oven.
     i.box(2.72, 0.35, F + 0.72, 0.66, 2.0, 0.08, p.PALE_OAK, bevel=0.025, bottom=True)
     for y in (-0.5, 1.2):
@@ -130,6 +157,9 @@ def _front(b):
     for x, y, turn, tilt in ((-3.75, -2.95, 14, -14), (-3.82, -3.27, 14, -14)):
         with b.placed(x, y, 0.0, turn=turn, tilt=tilt):
             _wheel(b, 0.6)
+    # One anvil stands in the light before the house, so that the street sees the work.
+    _anvil(b, -1.85, -4.0, 0.02)
+    goods.wood_pile(b, -1.6, Y1 + 0.42, 0, length=0.5, across=7, rows=3)
     b.lump(3.4, -3.5, 0.0, (1.45, 1.2, 0.62), p.CHARCOAL, sides=9, rough=0.12, vary=0.12)
     goods.basket(b, 2.3, -3.75, 0.02, 0.55, fill=p.CHARCOAL)
     goods.tool(b, 3.0, -2.95, 0.0, "shovel", turn=0, tilt=12, length=1.3)

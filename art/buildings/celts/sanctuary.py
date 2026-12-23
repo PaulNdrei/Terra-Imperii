@@ -6,7 +6,7 @@ from kit import props
 
 from shared import goods, ground, paint, palette as p, thatch, walls
 
-HX, HY = 7.4, 6.6  # half of the space inside the wall: a square with round corners, about 190 square metres
+HX, HY = 7.4, 6.6  # half of the space inside the wall: a square with round corners, about 190 square metres. The real one had 250 and two ditches: a smaller one fits the street of the game
 GATE = 1.75
 PIT = (0.0, 1.9)  # its middle. It is 4 x 3 m
 POSTS = [(x, y) for x in (-2.75, 0.0, 2.75) for y in (PIT[1] - 2.2, PIT[1] + 2.2)]
@@ -70,9 +70,9 @@ def _gate(b, r):
             b.rod((x, y0 - 1.15, z), (x, y0 - 1.15, z + tall), 0.165, tone, sides=7)
         b.beam((x, y0 - 1.4, H + 0.04), (x, y0 + 1.4, H + 0.04), 0.18, 0.18, p.OAK)
         paint.shield(b, x, y0 - 1.36, 0.0, 1.3, p.BLUE if x < 0 else p.RED, p.YELLOW if x < 0 else p.CREAM, tilt=-4)
-        goods.carnyx(b, x * 1.42, y0 - 1.5, 0, 2.6)
-    b.beam((-2.0, y0 - 1.15, H + 0.2), (2.0, y0 - 1.15, H + 0.2), 0.18, 0.2, p.OAK)
-    b.beam((-2.0, y0 + 1.15, H + 0.2), (2.0, y0 + 1.15, H + 0.2), 0.18, 0.2, p.OAK)
+        goods.carnyx(b, x * 1.42, y0 - 1.5, 0, 1.8)
+    b.beam((-1.84, y0 - 1.15, H + 0.2), (1.84, y0 - 1.15, H + 0.2), 0.18, 0.2, p.OAK)
+    b.beam((-1.84, y0 + 1.15, H + 0.2), (1.84, y0 + 1.15, H + 0.2), 0.18, 0.2, p.OAK)
     top = thatch.Roof(-1.35, -1.75, 1.35, 1.75, H + 0.06, pitch=1.1, eave=0.5, side=0.42, thick=0.26)
     with r.placed(0, y0, 0, turn=90):
         top.straw(r, 0.65)
@@ -153,21 +153,23 @@ def _trophy(b, x, y, turn, colors):
 def _offerings(i):
     """Swords that somebody bent, so that no man uses them again, a cauldron, gold and a wheel of the sky."""
     x, y = PIT
-    for k, (dx, dy, turn) in enumerate(((-1.3, -0.5, 20), (-0.95, 0.35, 75), (-0.4, -0.75, -35), (1.35, 0.6, 50), (0.55, 0.85, -10))):
+    for k, (dx, dy, turn) in enumerate(((-1.3, -0.5, 20), (-0.85, 0.35, 75), (-0.35, -0.8, -35), (0.05, 0.05, 50), (0.45, 0.95, -10))):
         with i.placed(x + dx, y + dy, 0.1 + k * 0.006, turn=turn):
-            i.beam((-0.45, 0, 0.0), (0.12, 0, 0.0), 0.08, 0.035, p.IRON)
-            i.beam((0.1, 0, 0.0), (0.42, 0.12, 0.16), 0.08, 0.035, p.IRON)
-            i.beam((-0.6, 0, 0.0), (-0.45, 0, 0.0), 0.05, 0.05, p.BRONZE)
-    for k, (dx, dy, tone, sign) in enumerate(((-1.35, 0.75, p.RED, p.YELLOW), (1.2, -0.65, p.BLUE, p.CREAM))):
+            i.beam((-0.42, 0, 0.0), (0.12, 0, 0.0), 0.12, 0.035, p.IRON)
+            i.beam((0.1, 0, 0.0), (0.4, 0.12, 0.2), 0.115, 0.035, p.IRON)
+            i.beam((-0.45, -0.14, 0.0), (-0.45, 0.14, 0.0), 0.05, 0.06, p.GOLD)
+            i.beam((-0.66, 0, 0.0), (-0.45, 0, 0.0), 0.05, 0.05, p.OAK)
+            i.box(-0.68, 0, -0.03, 0.08, 0.12, 0.08, p.GOLD, bevel=0.0)
+    for k, (dx, dy, tone, sign) in enumerate(((-1.35, 0.75, p.RED, p.YELLOW), (0.3, -0.75, p.BLUE, p.CREAM))):
         with i.placed(x + dx, y + dy, 0.13, turn=30 + k * 100, tilt=-82):
             paint.shield(i, 0, 0, -0.6, 1.2, tone, sign, tilt=0)
-    i.lathe(x + 0.3, y, 0.07, [(0.5, 0), (0.42, 0.14), (0.3, 0.17)], p.GRANITE, sides=8, smooth=False)
-    goods.cauldron(i, x + 0.3, y, 0.2, 0.95, p.GOLD)
+    i.lathe(x + 1.15, y, 0.07, [(0.5, 0), (0.42, 0.14), (0.3, 0.17)], p.GRANITE, sides=8, smooth=False)
+    goods.cauldron(i, x + 1.15, y, 0.2, 0.95, p.GOLD)
     for k in range(5):
         a = k * 1.26
-        i.lathe(x + 0.3 + math.cos(a) * 0.24, y + math.sin(a) * 0.24, 0.77, [(0.09, 0), (0.1, 0.04), (0.05, 0.05)], p.GOLD, sides=7)
+        i.lathe(x + 1.15 + math.cos(a) * 0.24, y + math.sin(a) * 0.24, 0.77, [(0.09, 0), (0.1, 0.04), (0.05, 0.05)], p.GOLD, sides=7)
     goods.amphora(i, x - 0.35, y + 0.95, 0.06, 0.8)
-    goods.carnyx(i, x + 1.65, y + 1.05, 0.06, 1.9)
+    goods.carnyx(i, x + 1.65, y + 1.05, 0.06, 1.8)
 
 
 def _site(parts, roof):

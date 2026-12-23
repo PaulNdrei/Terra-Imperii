@@ -54,7 +54,7 @@ def bed(part, x, y, z, blanket=p.MADDER, stripe=p.WELD, w=0.92, length=1.95, tur
         part.box(0, length / 2 - 0.36, 0.33, w * 0.62, 0.34, 0.14, p.WOOL, bevel=0.05)
         checked(part, 0, -length * 0.13, 0.33, w + 0.02, length * 0.6, 0.1, blanket, stripe)
         if fur:
-            part.lump(0.04, -length * 0.3, 0.41, (w * 1.02, 0.8, 0.13), p.FUR, sides=8, rough=0.16, small=True)
+            part.lump(0.04, -length * 0.3, 0.41, (w * 1.04, 0.8, 0.17), p.WOOL, sides=8, rough=0.16, small=True)
 
 
 def checked(part, x, y, z, w, d, h, color, stripe, across=2, along=3):
@@ -138,11 +138,13 @@ def herbs(part, x, y, top, color=None):
 
 
 def hides(part, x, y, z, w=1.1, d=1.4, turn=0.0):
-    """A fur on the floor."""
+    """A fur on the floor: thick, with a dark edge and a light middle, so that nobody takes it for a shadow."""
     with part.placed(x, y, z, turn=turn):
         shape = [(-0.3, -0.5), (0.3, -0.5), (0.5, -0.32), (0.36, 0.0), (0.5, 0.36), (0.16, 0.42), (0, 0.55), (-0.16, 0.42), (-0.5, 0.36), (-0.36, 0.0), (-0.5, -0.32)]
         with part.solid():
-            part.face([(a * w, b * d, 0.022) for a, b in shape], part.pick(p.FUR))
+            low, high = ([(a * w * k, b * d * k, h) for a, b in shape] for k, h in ((1.0, 0.0), (0.93, 0.05)))
+            part.loft([low, high], tuple(v * 0.62 for v in p.FUR[2]), smooth=False)
+        part.face([(a * w * 0.68, b * d * 0.74, 0.064) for a, b in shape], p.STRAW[0])
 
 
 def chest(part, x, y, z, w=0.85, turn=0.0, color=p.OAK):
@@ -181,13 +183,14 @@ def carnyx(part, x, y, z, tall=2.3, turn=0.0):
         part.rod((0, 0.01, tall - 0.02), (0, -0.14, tall + 0.18), 0.04, p.BRONZE, sides=6, radius_b=0.075)
         # The head: a thick neck, a long snout with a flat end, an open mouth, small ears and one crest.
         part.rod((0, -0.08, tall + 0.16), (0, -0.4, tall + 0.24), 0.1, p.BRONZE, sides=7, radius_b=0.125)
-        part.rod((0, -0.36, tall + 0.27), (0, -0.76, tall + 0.3), 0.1, p.BRONZE, sides=6, radius_b=0.07, end_color=p.GOLD)
+        part.rod((0, -0.36, tall + 0.27), (0, -0.66, tall + 0.26), 0.1, p.BRONZE, sides=6, radius_b=0.095, end_color=p.GOLD)
         part.beam((0, -0.36, tall + 0.15), (0, -0.64, tall + 0.1), 0.12, 0.05, p.BRONZE)
-        part.beam((0, -0.34, tall + 0.19), (0, -0.58, tall + 0.16), 0.08, 0.05, p.RED)
         for side in (-1, 1):
             part.beam((side * 0.09, -0.24, tall + 0.28), (side * 0.15, -0.16, tall + 0.4), 0.08, 0.04, p.BRONZE, up=(0, 1, 0))
             part.box(side * 0.09, -0.43, tall + 0.33, 0.045, 0.06, 0.045, p.RED, bevel=0.0)
-        part.beam((0, -0.46, tall + 0.4), (0, -0.02, tall + 0.24), 0.035, 0.15, p.GOLD)
+            part.beam((side * 0.1, -0.5, tall + 0.14), (side * 0.13, -0.6, tall + 0.36), 0.045, 0.045, p.CREAM, up=(1, 0, 0))
+        # The bristles on the back of the boar.
+        part.beam((0, -0.46, tall + 0.4), (0, -0.02, tall + 0.3), 0.035, 0.2, p.GOLD)
 
 
 def basket(part, x, y, z, size=0.5, fill=p.GRAIN, lumps=0):
@@ -198,6 +201,14 @@ def basket(part, x, y, z, size=0.5, fill=p.GRAIN, lumps=0):
     for i in range(lumps):
         a, d = i * 2.4, 0.26 * s * (i > 0)
         part.lump(x + math.cos(a) * d, y + math.sin(a) * d, z + 0.46 * s, (0.26 * s, 0.26 * s, 0.2 * s), fill, sides=5, small=True)
+
+
+def sheaf(part, x, y, z, size=1.0, turn=0.0):
+    """Corn that stands: a rope holds it in the middle, and the ears spread at the top."""
+    s = size
+    with part.placed(x, y, z, turn=turn, tilt=5):
+        part.lathe(0, 0, 0, [(0.24 * s, 0), (0.13 * s, 0.5 * s), (0.27 * s, 0.86 * s), (0.2 * s, 0.98 * s)], lambda r, i: p.STRAW[(r + i) % 3], sides=9, smooth=False, wobble=0.06)
+        part.lathe(0, 0, 0.44 * s, [(0.15 * s, 0), (0.165 * s, 0.05 * s), (0.15 * s, 0.1 * s)], p.WITHY[2], sides=9, smooth=False, top=False)
 
 
 def straw_heap(part, x, y, z, size=1.0):

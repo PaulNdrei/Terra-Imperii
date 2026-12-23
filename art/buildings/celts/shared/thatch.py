@@ -36,7 +36,8 @@ class Roof:
         if self.form == "hip":
             return self.x - k * t
         if self.form == "half":
-            return self.x - k * max(0.0, t - s)
+            # The low corners draw back to the wall in a curve. Straight ones end in thin blades.
+            return self.x - k * max(0.0, t - s) - 0.45 * max(0.0, 1 - t / 0.4) ** 2
         if self.form == "gablet":
             return self.x - k * min(t, s)
         return self.x
@@ -129,7 +130,7 @@ class Roof:
                 part.face(points if way * side > 0 else points[::-1], tuple(v * 0.8 for v in part.pick(p.STRAW)))
 
     def _under(self, part, upto):
-        marks = sorted({0.0, upto, *([self.share] if self.form in ("half", "gablet") and self.share < upto else [])})
+        marks = sorted({0.0, upto, *([self.share] if self.form in ("half", "gablet") and self.share < upto else []), *([i / self.count for i in range(1, self.count) if i / self.count < 0.4] if self.form == "half" else [])})
         for a, b in zip(marks, marks[1:]):
             rings = [self._ring(t, 0.0 if t else -0.17, 6, 4, self.hipped(a), up=-self.deep + (0.0 if t else 0.17 * self.pitch)) for t in (b, a)]
             if self.hipped(a):
@@ -223,7 +224,7 @@ class Roof:
                         part.face([(-0.36 * k, y, 0.05 - 0.05 * k), (0.36 * k, y, 0.05 - 0.05 * k), (0, y, 0.05 + 0.5 * k)], tone)
 
     def boards(self, part, color, ways=(-1, 1), cross=0.5, wide=0.22, tip=None):
-        """Boards on the edge of a gable. They cross over the ridge, as two horns."""
+        """Boards on the edge of a gable. With a large `cross` they pass over the ridge, as two horns."""
         for way in ways:
             for side in (-1, 1):
                 t0 = self.share if self.form == "gablet" else 0.0

@@ -35,7 +35,7 @@ def build(m):
         roof.rafters(m.roof, step=1.2)
         for x, way in ((Y0, -1), (Y1, 1)):
             roof.gable(m.roof, x, way, p.PALE_OAK[1], thick=0.14, planks=True, hole=way < 0)
-        roof.boards(m.roof, p.OAK, cross=0.42, wide=0.18)
+        roof.boards(m.roof, p.OAK, cross=0.05, wide=0.18)
     _hut(b, m.roof, m.interior)
     _pits(b)
     _grain(m.interior)
@@ -103,7 +103,7 @@ def _hut(b, r, i):
     roof = thatch.Roof(x - w, y - w, x + w, y + w, UP + 1.3, pitch=1.35, eave=0.5, side=0.5, form="hip", thick=0.26)
     roof.straw(r, 0.55)
     r.lathe(x, y, roof.top - 0.34, [(0.46, 0), (0.34, 0.2), (0.12, 0.42), (0.17, 0.58), (0.03, 0.8)], p.STRAW[0], sides=9)
-    i.lump(x, y + 0.1, UP + 0.01, (1.75, 1.6, 0.75), p.GRAIN, sides=10, rough=0.06)
+    i.lump(x, y + 0.1, UP + 0.01, (1.75, 1.6, 0.42), p.GRAIN[0], sides=12, rough=0.02, smooth=True, small=True)
 
 
 def _pits(b):
@@ -121,8 +121,8 @@ def _pits(b):
     goods.sack(b, 0.85, -1.75, 0.02, 0.68)
     goods.tool(b, -4.25, -1.2, 0.0, "rake", turn=90, tilt=12, length=1.4)
     walls.fence(b, [(5.15, 2.9), (5.35, 0.2), (5.0, -2.3)], 0.85, bay=0.9, row=0.21)
-    for y in (0.5, 1.3, 2.1):
-        goods.straw_heap(b, -4.75, y, 0.0, 0.95)
+    for k, y in enumerate((0.2, 0.75, 1.35, 1.9, 2.5)):
+        goods.sheaf(b, -4.65 + 0.12 * (k % 2), y, 0.0, 1.0, turn=k * 70)
 
 
 def _grain(i):
@@ -134,7 +134,7 @@ def _grain(i):
         for y in (-1.2, 0.55, 2.3):
             i.box(x, y, z, 1.1, 0.07, 0.66, p.OAK, bevel=0.0)
         for y, tone in ((-0.32, p.GRAIN[0]), (1.42, p.GRAIN[2] if side < 0 else p.STRAW[1])):
-            i.lump(x, y, z + 0.02, (1.12, 1.66, 0.66), tone, sides=10, rough=0.05)
+            i.lump(x, y, z + 0.02, (1.1, 1.64, 0.56), tone, sides=12, rough=0.02, smooth=True, small=True)
     goods.basket(i, CX - 0.55, 2.62, z, 0.5)
     goods.basket(i, CX + 0.6, 2.65, z, 0.5, fill=p.LEAF)
     goods.pot(i, X0 + 0.55, 2.7, z, 0.55, fill=p.GRAIN[1])
@@ -152,7 +152,12 @@ def _site(parts):
         ground.yard(part, [(X0 - 0.6, Y0 - 0.8), (x + w + 0.6, Y0 - 0.8), (x + w + 0.6, Y1 + 0.6), (X0 - 0.6, Y1 + 0.6)], 0.03)
         _legs(part, places, F, 0.17)
         _legs(part, small, UP, 0.13)
-        _deck(part, X0, Y0, X1, Y1, F)
+    # Half of the boards of the floor lie on their beams.
+    for y in (Y0 + 0.25, (Y0 + Y1) / 2, Y1 - 0.25):
+        two.beam((X0 - 0.15, y, F - 0.12), (X1 + 0.15, y, F - 0.12), 0.18, 0.14, p.OAK)
+    for k in range(6):
+        two.box(X0 + 0.2 + k * 0.42, (Y0 + Y1) / 2, F - 0.05, 0.4, Y1 - Y0 + (0.1 if k % 2 else -0.1), 0.05, p.PALE_OAK, bevel=0.0, bottom=True)
+    _deck(three, X0, Y0, X1, Y1, F)
     ground.clay_pit(two, 2.2, -1.2, 0.55)
     ground.timber(two, 1.5, 1.2, 2.6, 4, 88)
     _deck(three, x - w, y - w, x + w, y + w, UP)

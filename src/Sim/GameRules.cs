@@ -19,7 +19,7 @@ public static class GameRules
         var ways = new Ways();
         return
         [
-            new OrderSystem(), new HireSystem(),
+            new MapSystem(ways), new OrderSystem(), new HireSystem(),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
             new PlanSystem(ways), new ActionSystem(ways), new WaySystem(ways),
         ];

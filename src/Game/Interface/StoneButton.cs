@@ -39,6 +39,17 @@ internal sealed partial class StoneButton : Button
 
     public string Key { get; }
 
+    /// <summary>It is the chosen one of a few buttons.</summary>
+    public bool IsActive
+    {
+        get;
+        set
+        {
+            field = value;
+            AddThemeStyleboxOverride("normal", value ? Box(Style.StoneActive, Style.Terracotta, 3) : Box(Style.Stone, Style.Bronze, 2));
+        }
+    }
+
     private static StyleBoxFlat Box(Color fill, Color border, int width)
     {
         var box = Style.Box(fill, border, 6, width);

@@ -37,6 +37,14 @@ public sealed class CivilizationKindTests
         Assert.Equal(gaps, CivilizationKinds.Gaps(civilization));
     }
 
+    [Theory]
+    [MemberData(nameof(All))]
+    public void The_page_of_a_new_city_has_a_word_for_each_civilization(Civilization civilization)
+    {
+        Assert.NotEmpty(English[$"civilization.{civilization}"]);
+        Assert.NotEmpty(Texts.Load("es")[$"civilization.{civilization}"]);
+    }
+
     [Fact]
     public void A_player_can_choose_only_a_civilization_with_no_gap() =>
         Assert.Equal(Enum.GetValues<Civilization>().Where(civilization => CivilizationKinds.Gaps(civilization).Count == 0), CivilizationKinds.Offered);

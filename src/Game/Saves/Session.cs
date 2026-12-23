@@ -3,6 +3,7 @@ using Godot;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Benchmark;
+using Terra.Play.Civilizations;
 using Terra.Play.Saves;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Saves;
@@ -42,6 +43,13 @@ internal static class Session
     public static bool IsForPlayer { get; } =
         Settings.IsOfPlayer || Arguments.Value("menu") is not null;
 
+    /// <summary>
+    /// The civilizations on the page of a new city. `--civilizations=all` also shows the ones that are not ready, for a
+    /// picture or a robot.
+    /// </summary>
+    public static IReadOnlyList<Civilization> Offered { get; } =
+        Arguments.Value("civilizations") == "all" ? Enum.GetValues<Civilization>() : CivilizationKinds.Offered;
+
     /// <summary>The city that waits while the speed test runs. Null goes back to the start menu.</summary>
     public static Start? Waiting { get; set; }
 
@@ -61,7 +69,10 @@ internal static class Session
         return start ?? (Arguments.Value("benchmark") is not null ? ForTrip() : IsForPlayer ? Menu() : ForOptions());
     }
 
-    public static Start New(ulong map) => New(NewGame.Create(map, []));
+    public static Start New(ulong map, Civilization people = Civilization.Rome) => New(NewGame.Create(map, [], people));
+
+    /// <summary>A new city on a real part of the Earth, such as "latium".</summary>
+    public static Start New(string place, Civilization people = Civilization.Rome) => New(NewGame.Create(place, [], people));
 
     private static Start New(SimWorld world) => new(world, new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
 
@@ -107,9 +118,9 @@ internal static class Session
     private static Start ForOptions()
     {
         var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
-        var start = New(Arguments.Value("map") is { } map
-            ? NewGame.Create(map, [], people)
-            : NewGame.Create(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap, [], people));
+        var start = Arguments.Value("map") is { } map
+            ? New(map, people)
+            : New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap, people);
         Demo.Prepare(start.World);
 
         // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.

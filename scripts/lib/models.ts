@@ -4,12 +4,13 @@ import { basename } from "node:path";
 
 const modelTools = ["build", "preview", "scenery"];
 
-/** The names of the buildings: one script for each, beside the shared tools. */
-export function modelNames(files: readonly string[]): string[] {
+/** The names of the buildings: one script for each, beside the shared tools. `folder` is the set, such as `egypt/`. */
+export function modelNames(files: readonly string[], folder = ""): string[] {
   return files
     .filter((file) => file.endsWith(".py"))
     .map((file) => basename(file, ".py"))
     .filter((name) => !modelTools.includes(name))
+    .map((name) => folder + name)
     .sort();
 }
 

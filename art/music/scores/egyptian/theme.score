@@ -1,0 +1,78 @@
+; The theme of Egypt. One bar is one slow wave of six beats, and the harp never hurries.
+; The tune uses five notes (G A C D E). F and B are only in the middle part, so they feel like news.
+title     The river
+output    Music/egyptian/theme
+mode      g mixolydian
+tempo     71
+seed      501
+tail      7
+
+part harp   harp       pan -0.16 level 1    space 0.34
+part flute  long-flute pan 0.22  level -2   space 0.50
+part twins  clarinet   pan -0.26 level -6   space 0.42
+part drone  clarinet   pan 0.1   level -8   space 0.60
+part hands  hands      pan 0.3   level -4   space 0.45
+part rings  sistrum    pan -0.4  level -5   space 0.50
+
+; The tune: two lines of four bars. Each line rests in its second and fourth bar.
+phrase tune-a
+  d4:3 e4:1 g4:2 | a4:4 r:2 | g4:1 a4:1 c5:2 a4:1 g4:1 | d4:4 r:2
+phrase tune-b
+  e4:1 g4:1 a4:2 c5:2 | d5:4 r:2 | c5:1 a4:1 g4:2 e4:1 d4:1 | g4:4 r:2
+; The wave: up to the ninth and back. `^+3` is the same wave on C.
+phrase wave
+  g2:1 d3:1 g3:1 a3:1 g3:1 d3:1
+phrase low-wave
+  d2:1 a2:1 d3:1 e3:1 d3:1 a2:1
+phrase waves-a
+  wave | low-wave | wave^+3 | wave
+phrase waves-b
+  wave^+3 | wave | wave^+3 | wave
+; The other bank: the chords of F and A.
+phrase bank-a
+  a4:3' g4:1 f4:2 | g4:2 e4:1 d4:1 r:2 | f4:2 g4:1 a4:3 | c5:2 a4:1 g4:1 r:2
+phrase bank-b
+  b4:2 c5:1 d5:3 | e5:3 d5:1 b4:1 a4:1 | g4:3 a4:1 e4:2 | d4:4 r:2
+phrase bank-waves-a
+  wave^-1 | wave^+3 | wave^-1 | wave^+3
+phrase bank-waves-b
+  low-wave | a2:1 e3:1 a3:1 c4:1 a3:1 e3:1 | wave^+3 | wave
+phrase beat
+  pat:3 pat:3
+phrase claps
+  r:3 clap:1 r:1 clap:1
+
+section spring 15
+  harp    p wave r:1.5 mp wave r:1.5
+  hands   pp r:3 pat:4.5 r:3 pat:4.5
+  rings   ppp shake:7.5 shake:7.5
+
+section tune 48 slow 3
+  flute   mp tune-a mf tune-b
+  harp    p waves-a mp waves-b
+  hands   r:24 pp beat*4
+
+section between 12
+  harp    mp g3:1 a3:1 c4:2 d4:2 a3:1 g3:1 d3:2 g2+d3:2
+  hands   p beat claps
+  rings   pp shake:6 shake:6
+
+section bank 48 slow 3
+  twins   mp bank-a mf bank-b
+  drone   pp f3:5 r:1 c3:5 r:1 f3:5 r:1 c3:5 r:1 d3:5 r:1 a3:5 r:1 c3:5 r:1 g3:5 r:1
+  harp    mp bank-waves-a mf bank-waves-b
+  rings   r:12 ppp shake:12 shake:12 shake:12
+silence 2
+
+section together 48 slow 4
+  flute   mf tune-a f tune-b
+  twins   p tune-a~ mp tune-b~
+  harp    mf waves-a waves-b
+  hands   p claps*4 mp claps*3 r:6
+  rings   pp shake:6 shake:6 shake:6 shake:6 p shake:6 shake:6 shake:6 shake:6
+
+; The end rests on G and D. The morning starts on D.
+section sea 18 tempo 0.92 slow 6
+  flute   r:6 p d4:2 e4:1 g4:3 r:6
+  harp    p wave pp wave g2+d3+g3+d4:6/
+  hands   ppp r:3 pat:3 r:12

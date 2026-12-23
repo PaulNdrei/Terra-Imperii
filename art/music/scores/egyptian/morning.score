@@ -1,0 +1,81 @@
+; Morning on the black earth: birds in the reeds, then people with water jars.
+; It starts on D, where the river ends, and it stops on A, where the work starts.
+title     Morning on the black earth
+output    Music/egyptian/morning
+mode      d mixolydian
+tempo     64
+seed      502
+tail      7
+
+part harp   harp       pan -0.18 level 1   space 0.34
+part flute  long-flute pan 0.24  level -1  space 0.52
+part twins  clarinet   pan -0.24 level -5  space 0.45
+part drone  clarinet   pan 0.05  level -8  space 0.65
+part hands  hands      pan 0.32  level -5  space 0.42
+part rings  sistrum    pan -0.4  level -6  space 0.50
+
+phrase tune-a
+  a4:1.5 b4:.5 a4:1 f4:1 | e4:1 d4:2 r:1 | d4:.5 e4:.5 g4:1 a4:1 b4:1 | a4:3 r:1
+phrase tune-b
+  d5:1.5 b4:.5 a4:1 g4:1 | a4:.5 b4:.5 a4:2 r:1 | g4:1 e4:.5 g4:.5 a4:1 e4:1 | d4:3 r:1
+phrase fig
+  d2:1 a2:.5 d3:1.5 a2:1
+phrase figs-a
+  fig | fig | fig^+3 | fig
+phrase figs-b
+  fig^+3 | fig | fig^+6 | fig
+; The half-full bars leave the tune alone.
+phrase thin-a
+  d2:2 a2:2 | d3:4 | g2:2 d3:2 | d2:1 a2:3
+phrase thin-b
+  g2:2 d3:2 | d2:2 a2:2 | c3:2 g3:2 | d2:1 a2:3
+; Two people talk over the water.
+phrase ask
+  e4:1 g4:1 a4:2 | r:4 | c5:1 b4:.5 a4:.5 g4:2 | r:4
+phrase tell
+  r:4 | r:1 e5:.5 d5:.5 c5:.5 a4:.5 e5:1' | r:4 | r:1 d5:.5 e5:.5 d5:.5 b4:.5 g4:1
+phrase agree
+  e4:1 f4:1 g4:1 b4:1 | a4:3 r:1 | g4:.5 a4:.5 g4:.5 e4:.5 f4:1 e4:1 | e4:3 r:1
+phrase talk-figs
+  fig^+4 | fig^+4 | fig^+6 | fig^+3 | fig^+1 | fig^+4 | fig^+4 | fig^+4
+phrase soft-beat
+  r:2 pat:2
+phrase beat
+  pat:1 r:1 clap:1 r:.5 pat:.5
+
+section reeds 21
+  drone   ppp->pp d3:9 r:1 d3:10 r:1
+  flute   r:3 p a5:.5 b5:.5 a5:2 r:3 e5:.5 g5:.5 a5:1 e5:.5 d5:2.5% r:7
+  harp    r:12 pp d2:3 a2:2 mp d3:.5 a3:.5 d4:3
+
+section jars 32 slow 2
+  flute   mp tune-a mf tune-b
+  harp    p thin-a thin-b
+  hands   r:16 pp soft-beat*4
+
+section street 32 slow 2
+  twins   mp tune-a mf tune-b
+  flute   r:7 p a5:.5 b5:.5 r:7 d5:.5 e5:.5 r:7 a5:.5 b5:.5 r:8
+  harp    mp figs-a figs-b
+  hands   p beat*7 r:4
+  rings   r:16 ppp shake:4 shake:4 shake:4 shake:4
+
+section talk 32 slow 2
+  twins   mp ask r:16
+  flute   mp tell mf agree
+  harp    mp talk-figs
+  drone   r:16 pp e3:3.5 r:.5 a3:3.5 r:.5 a3:7
+silence 2
+
+section all 32 slow 3
+  flute   mf tune-a f tune-b
+  twins   mp tune-a~ tune-b~
+  harp    mf figs-a figs-b
+  hands   mp beat*7 r:4
+  rings   pp shake:4 shake:4 shake:4 shake:4 shake:4 shake:4 shake:4 shake:4
+
+; The last chord is A and E: the day is open.
+section road 17 tempo 0.94 slow 5
+  flute   r:1 p d4:.5 e4:.5 g4:1 a4:3 r:3 pp b4:.5 a4:.5 e4:4
+  harp    p fig p d3:2 a2:3 g2:1 d3:1 a2:1 pp a2+e3+a3:5/
+  drone   ppp d3:7 r:1 e3:5

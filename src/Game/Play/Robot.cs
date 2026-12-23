@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Camera;
 using Terra.Game.Interface;
 using Terra.Game.Land;
 using Terra.Game.Shell;
@@ -23,7 +24,7 @@ namespace Terra.Game.Play;
 
 /// <summary>
 /// Plays the game with real mouse and key events, for a test or a picture: `--robot=script.txt`. Each line is one
-/// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `tell`, `shot name.png` or `until ready:WoodCamp 200`.
+/// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `tell`, `view family 9 40 50`, `shot name.png` or `until ready:WoodCamp 200`.
 /// A step that fails closes the game with an error.
 /// </summary>
 internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, DirectControl direct, Func<int, Vector3?> shown) : Node
@@ -105,7 +106,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Press(words[1], 2);
                 break;
             case "hold":
-                await Press(words[1], 2, Number(words[2]));
+                // `hold W 9 V 2`: the key V comes after 2 seconds, and the body goes on.
+                await Hold(words);
                 break;
             case "frames":
                 // Only for a person who looks for a stall. A test must not depend on it.
@@ -125,6 +127,12 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 break;
             case "look":
                 play.Camera.GoTo(Ground(words[1]));
+                await Seconds(0.8f);
+                break;
+            case "view":
+                // `view family 9 40 50`: a thing, then the zoom, the turn and the tilt of `--view=`.
+                var middle = Ground(words[1]);
+                play.Camera.Show(CameraView.Parse(string.Create(CultureInfo.InvariantCulture, $"{middle.X},{middle.Y},{words[2]},{words[3]},{words[4]}")));
                 await Seconds(0.8f);
                 break;
             case "speed":
@@ -154,19 +162,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         }
     }
 
-    private async Task Until(string what, float seconds)
-    {
-        var last = Time.GetTicksMsec() + (seconds * 1000);
-        while (!IsTrue(what))
-        {
-            if (Time.GetTicksMsec() > last)
-            {
-                Check(what);
-            }
-            await Frames(5);
-        }
-    }
-
     // What a script can ask: `selected:3`, `mode:Menu`, `site:WoodCamp`, `ready:WoodCamp`, `stored:Wood:45`, `workers:WoodCamp:2`,
     // `notice:NoHome`, `part:Home` or `part:Home:0`.
     private bool IsTrue(string what)
@@ -184,7 +179,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "leading" => number == 0 ? direct.Person == 0 : direct.Person > 0,
             "first-person" => direct.IsFirstPerson,
             "hands" => world.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
-            "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1],
+            "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
             "busy" => direct.Progress is not null == (number != 0),
             "answer" => _answer == parts[1],
             "box" => GetParent().GetChildren().OfType<Controls>().Single().Box is not null == (number != 0),
@@ -202,6 +197,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
 
             // The first plate shows this problem.
             "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
+
+            // So many people of one family are at home now.
+            "together" => Together().Max(home => home.Count) >= number,
             "born" => CityLog.Of(world).Born >= number,
             "left" => CityLog.Of(world).Left >= number,
             "near" => play.Camera.Target.DistanceTo(Ground(parts[1])) < number,
@@ -262,6 +260,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity).Where(CanClick).ElementAt(number));
             case "free-hands":
                 return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
+            case "deer":
+                return Deer();
+            case "family":
+                return FullHome();
             case "doing":
                 return Of(At(parts[1]).First());
             case "parent":

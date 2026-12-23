@@ -3,6 +3,7 @@
 Axes: x to the right, y to the back, z up. The front of a building looks to -y, which is +Z in Godot.
 """
 
+import itertools
 import math
 import random
 from contextlib import contextmanager
@@ -11,10 +12,11 @@ from mathutils import Matrix, Vector
 
 
 class Face:
-    __slots__ = ("points", "normals", "colors", "inside")
+    __slots__ = ("points", "normals", "colors", "inside", "solid", "loose")
 
-    def __init__(self, points, normals, colors, inside):
+    def __init__(self, points, normals, colors, inside, solid, loose):
         self.points, self.normals, self.colors, self.inside = points, normals, colors, inside
+        self.solid, self.loose = solid, loose  # the piece of the face, and whether `settle` can move it
 
 
 def flat_normal(points):
@@ -26,11 +28,14 @@ def flat_normal(points):
 
 
 class Part:
+    numbers = itertools.count()  # all parts share it, so each piece has its own number
+
     def __init__(self, rng, inside=False):
         self.rng = rng
         self.faces = []
         self.frame = Matrix.Identity(4)
         self.inside = inside
+        self.piece = None  # the number of the piece that is drawn now
         self.windows = []  # the middle, the direction to the outside, the width and the height of each
 
     @property
@@ -61,6 +66,15 @@ class Part:
         self.inside = before
 
     @contextmanager
+    def solid(self):
+        """All faces of the block are one piece. `settle` can move its sides away from other pieces."""
+        before = self.piece
+        if before is None:
+            self.piece = next(Part.numbers)
+        yield self
+        self.piece = before
+
+    @contextmanager
     def seeded(self, seed):
         """Fixed chances inside the block, so that two parts can draw exactly the same thing."""
         before, self.rng = self.rng, random.Random(seed)
@@ -89,7 +103,8 @@ class Part:
         else:
             turn = self.frame.to_3x3()
             normals = [(turn @ n).normalized() for n in normals]
-        self.faces.append(Face(points, normals, corner_colors or [color] * len(points), self.inside))
+        piece = next(Part.numbers) if self.piece is None else self.piece
+        self.faces.append(Face(points, normals, corner_colors or [color] * len(points), self.inside, piece, self.piece is not None))
 
     def loft(self, rings, color, smooth=True, bottom=False, top=True, closed=True, vary=0.03, crease=None):
         """Skin over rings with the same number of points. A ring turns left, seen from its top."""
@@ -112,11 +127,15 @@ class Part:
                     total += flats.get((dr, ds % count if closed else ds), Vector((0, 0, 0)))
             return total if total.length > 1e-6 else flats[own]
 
+        with self.solid():
+            self._skin(rings, quads, normal if smooth else None, color, vary, top, bottom)
+
+    def _skin(self, rings, quads, normal, color, vary, top, bottom):
         for (r, s), quad in quads.items():
-            e = (s + 1) % count
+            e = (s + 1) % len(rings[0])
             shade = color(r, s) if callable(color) else self.pick(color, vary)
             corners = [(r, s), (r, e), (r + 1, e), (r + 1, s)]
-            normals = [normal(i, j, (r, s)) for i, j in corners] if smooth else None
+            normals = [normal(i, j, (r, s)) for i, j in corners] if normal else None
             keep = [i for i in range(4) if (quad[i] - quad[i - 1]).length > 1e-5]
             if len(keep) < 3:
                 continue

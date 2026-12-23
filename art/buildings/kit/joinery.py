@@ -17,14 +17,18 @@ def planks(part, low, high, z, h, y, thick, color, count=4, bars=True, bar_color
             part.box((low + high) / 2, y - thick / 2 - 0.018, z + h * level, (high - low) * 0.92, 0.04, 0.09, bar_color or color, bevel=0.0, bottom=True)
 
 
-def frame(part, o, thick, color, wide=0.13, out=0.06):
-    """Two posts and a lintel around a hole."""
-    top = o.z + o.h
+def frame(part, o, thick, color, wide=0.13, out=0.06, inner=0.035):
+    """Two posts and a lintel around a hole. They stand out of the wall by `out` in front and by `inner` in the room.
+
+    A post that ends in the plane of the wall flickers. The lintel stands out a little more than the posts, so it
+    looks like one beam that lies on them.
+    """
     if o.arch:
         return
     for x in (o.low - wide / 2 + 0.03, o.high + wide / 2 - 0.03):
-        part.box(x, thick / 2 - out / 2, o.z - (0.0 if o.z else 0), wide, thick + out, o.h + 0.01, color, bevel=0.0)
-    part.box(o.u, thick / 2 - out, top - 0.03, o.w + wide * 2.1, thick + out * 1.2, wide * 1.35, color, bevel=0.03, bottom=True)
+        part.box(x, (thick + inner - out) / 2, o.z, wide, thick + out + inner, o.h - 0.02, color, bevel=0.0)
+    front, back = -out * 1.6, thick + inner + 0.015
+    part.box(o.u, (front + back) / 2, o.z + o.h - 0.03, o.w + wide * 2.1, back - front, wide * 1.2, color, bevel=0.025, bottom=True)
 
 
 def voussoirs(part, o, color, count=9, size=0.24, out=0.035):
@@ -43,10 +47,11 @@ def voussoirs(part, o, color, count=9, size=0.24, out=0.035):
         inner, outer = -0.015, tall
         front = [at(a, inner, -out), at(b, inner, -out), at(b, outer, -out), at(a, outer, -out)]
         back = [at(a, inner, 0.05), at(b, inner, 0.05), at(b, outer, 0.05), at(a, outer, 0.05)]
-        part.face(front, shade)
-        for j in range(4):
-            k = (j + 1) % 4
-            part.face([front[k], front[j], back[j], back[k]], shade)
+        with part.solid():
+            part.face(front, shade)
+            for j in range(4):
+                k = (j + 1) % 4
+                part.face([front[k], front[j], back[j], back[k]], shade)
 
 
 def door(part, o, thick, color=None, trim=None, open=88, leaves=1, step=True, stone=False):

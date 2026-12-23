@@ -11,3 +11,5 @@ TestResults/
 *.tmp
 coverage.json
 __pycache__/
+# The videos are in a release. See scripts/lib/site-media.ts.
+/site/media/*.mp4

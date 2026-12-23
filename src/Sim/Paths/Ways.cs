@@ -124,7 +124,8 @@ public sealed class Ways
             }
             world.Remove<Detour>(person);
         }
-        if (Open(world, start, goal) is { } next)
+        // The old map can have no way where the new one has a short one. It must not search the whole land for that.
+        if (Open(world, start, goal, Far + Leg) is { } next)
         {
             return _map.At(next);
         }
@@ -177,9 +178,9 @@ public sealed class Ways
     }
 
     // The next cell on the known way, or null when the way does not exist or a new wall closes it.
-    private int? Open(World world, int start, Cell goal)
+    private int? Open(World world, int start, Cell goal, int most = FlowField.NoWay)
     {
-        var next = Known(world, goal).Next(start);
+        var next = Known(world, goal).Next(start, most);
         return next == start ? (start == _map.Index(goal) ? start : null)
             : _map.IsOpen(start, next) ? next
             : null;

@@ -20,13 +20,17 @@ internal sealed class Blocks
     private readonly Dictionary<int, (int Node, int Cost)[]> _links = [];
     private readonly Dictionary<int, Dictionary<int, int>> _costs = [];
     private readonly Dictionary<int, PriorityQueue<int, int>> _open = [];
-    private Dictionary<int, int>? _regions;
+
+    // One place for each cell, but only the nodes use theirs. A dictionary here took 11 ms after a new building.
+    private readonly int[] _regions;
+    private readonly Stack<int> _next = new();
+    private bool _knowsRegions;
 
     public Blocks(CostMap map)
     {
         _map = map;
         _across = (map.Width + Size - 1) / Size;
-        _nodes = new int[map.Width * map.Height];
+        (_nodes, _regions) = (new int[map.Width * map.Height], new int[map.Width * map.Height]);
         _inBlock = [.. Enumerable.Range(0, _across * ((map.Height + Size - 1) / Size)).Select(_ => new List<int>())];
         for (var block = 0; block < _inBlock.Length; block++)
         {
@@ -37,7 +41,14 @@ internal sealed class Blocks
     public int Node(int cell) => _nodes[cell];
 
     /// <summary>Two cells with the same number have a path between them. A closed cell has the number 0.</summary>
-    public int Region(int cell) => _nodes[cell] == 0 ? 0 : (_regions ??= Regions())[_nodes[cell]];
+    public int Region(int cell)
+    {
+        if (!_knowsRegions)
+        {
+            FindRegions();
+        }
+        return _regions[_nodes[cell]];
+    }
 
     /// <summary>These cells have another cost now.</summary>
     public void Update(List<(int Cell, byte Before)> changed)
@@ -58,7 +69,7 @@ internal sealed class Blocks
             Read(block);
         }
         // Only a cell that opens or closes can part the land, but the names of the nodes can change with each cost.
-        _regions = null;
+        _knowsRegions = false;
     }
 
     /// <summary>About the cost of the way between two nodes, or <see cref="FlowField.NoWay"/>.</summary>
@@ -188,28 +199,32 @@ internal sealed class Blocks
         return _links[node] = [.. sides.Select(side => (side, Math.Max(1, _map.Straight(node, side) * (_map[node] + _map[side]) / 20)))];
     }
 
-    private Dictionary<int, int> Regions()
+    private void FindRegions()
     {
-        var regions = new Dictionary<int, int>();
-        var open = new Stack<int>();
-        foreach (var start in _inBlock.SelectMany(nodes => nodes))
+        _knowsRegions = true;
+        Array.Clear(_regions);
+        foreach (var nodes in _inBlock)
         {
-            if (!regions.TryAdd(start, start))
+            foreach (var start in nodes)
             {
-                continue;
-            }
-            open.Push(start);
-            while (open.TryPop(out var node))
-            {
-                foreach (var (side, _) in Links(node))
+                if (_regions[start] != 0)
                 {
-                    if (regions.TryAdd(side, start))
+                    continue;
+                }
+                _regions[start] = start;
+                _next.Push(start);
+                while (_next.TryPop(out var node))
+                {
+                    foreach (var (side, _) in Links(node))
                     {
-                        open.Push(side);
+                        if (_regions[side] == 0)
+                        {
+                            _regions[side] = start;
+                            _next.Push(side);
+                        }
                     }
                 }
             }
         }
-        return regions;
     }
 }

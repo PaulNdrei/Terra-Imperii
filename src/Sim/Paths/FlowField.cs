@@ -113,10 +113,10 @@ internal sealed partial class FlowField
         }
     }
 
-    /// <summary>The best next cell, or the cell itself at the goal or with no way.</summary>
-    public int Next(int cell)
+    /// <summary>The best next cell, or the cell itself at the goal, with no way or over the limit.</summary>
+    public int Next(int cell, int most = NoWay)
     {
-        var cost = Cost(cell);
+        var cost = Cost(cell, most);
         if (cost is 0 or NoWay)
         {
             return cell;

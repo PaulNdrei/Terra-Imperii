@@ -28,7 +28,7 @@ def build(m):
         ground.floor(b, CORNERS, F, inset=0.05, color=p.DARK_EARTH)
     roof = _main()
     roof.straw(m.roof, 0.62)
-    roof.cap(m.roof)
+    roof.cap(m.roof, gap=(-2.25, -0.65))
     _smoke(m.roof, roof)
     roof.rafters(m.roof, step=1.15)
     for x, way in ((-X, -1), (X, 1)):
@@ -123,7 +123,7 @@ def _works(i):
     _hearth(i)
     # Two bellows of leather blow through the wall of the hearth.
     for y in (1.42, 1.97):
-        with i.placed(-3.0, y - 0.05, F + 0.62, turn=90):
+        with i.placed(-2.9, y - 0.05, F + 0.62, turn=90):
             i.lathe(0, 0, -0.62, [(0.17, 0), (0.17, 0.5)], p.OAK[0], sides=6)
             i.lathe(0, 0, -0.12, [(0.23, 0), (0.25, 0.04), (0.17, 0.13), (0.25, 0.22), (0.17, 0.31), (0.23, 0.38)], p.LEATHER, sides=8, smooth=False)
         i.rod((-2.82, y - 0.05, F + 0.62), (-2.6, y - 0.05, F + 0.66), 0.045, p.IRON, sides=5)
@@ -147,7 +147,7 @@ def _works(i):
     for k in range(5):
         goods.sword(i, -0.35 + k * 0.32, Y1 - 0.35, 0.96, 1.0)
     for k, kind in enumerate(("axe", "hammer")):
-        goods.tool(i, 1.55 + k * 0.4, Y1 - 0.62, F, kind, tilt=8, length=1.35)
+        goods.tool(i, 1.55 + k * 0.4, Y1 - 0.46, F, kind, tilt=8, length=1.35)
     for k in range(4):
         i.beam((1.2 + (k % 2) * 0.09, 1.95 + k * 0.06, F + 0.04 + (k // 2) * 0.07), (2.15 + (k % 2) * 0.06, 1.95 + k * 0.05, F + 0.04 + (k // 2) * 0.07), 0.06, 0.06, p.IRON)
 
@@ -162,10 +162,10 @@ def _front(b):
     goods.wood_pile(b, -1.6, Y1 + 0.42, 0, length=0.5, across=7, rows=3)
     b.lump(3.4, -3.5, 0.0, (1.45, 1.2, 0.62), p.CHARCOAL, sides=9, rough=0.12, vary=0.12)
     goods.basket(b, 2.3, -3.75, 0.02, 0.55, fill=p.CHARCOAL)
-    goods.tool(b, 3.0, -2.95, 0.0, "shovel", turn=0, tilt=12, length=1.3)
+    goods.tool(b, 3.36, -2.91, 0.0, "shovel", turn=0, tilt=12, length=1.3)
     # The sign of the smith: a painted shield on the beam and one that waits for its owner.
-    paint.shield(b, 1.62, Y0 - 0.32, 0.02, 1.25, p.BLUE, p.YELLOW, turn=6, tilt=-14)
-    b.rod((1.6, Y0 - 0.12, 0), (1.62, Y0 - 0.1, 1.2), 0.045, p.OAK, sides=5)
+    paint.shield(b, 1.62, Y0 - 0.42, 0.02, 1.25, p.BLUE, p.YELLOW, turn=6, tilt=-14)
+    b.rod((1.6, Y0 - 0.06, 0), (1.62, Y0 - 0.06, 1.3), 0.045, p.OAK, sides=5)
     goods.barrel(b, 2.65, Y0 - 0.45, 0, 0.9)
     with b.placed(-2.27, Y0 - 0.13, H - 0.4):
         b.box(0, 0.0, -0.33, 0.86, 0.06, 0.72, p.RED, bevel=0.0, bottom=True)

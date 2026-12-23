@@ -141,8 +141,8 @@ class Roof:
 
     # --- what holds it and what closes it --------------------------------------------------------
 
-    def cap(self, part, wide=0.62, rods=True):
-        """A saddle of fresh straw on the ridge, with a wavy edge and hazel rods."""
+    def cap(self, part, wide=0.62, rods=True, gap=None):
+        """A saddle of fresh straw on the ridge, with a wavy edge and hazel rods. No rod goes through gap, from x to x."""
         long = self.length(1.0) + 0.06
         count = max(4, round(long * 2 / 0.5))
         rings = []
@@ -160,10 +160,14 @@ class Roof:
             def at(x, w, side=side):
                 return (x, self.cy + side * w, self.top - self.pitch * w + 0.165)
 
-            part.beam(at(self.cx - long, low), at(self.cx + long, low), 0.045, 0.045, p.WITHY, ends=False)
+            stops = [self.cx - long, *(gap or ()), self.cx + long]
+            for a, b in zip(stops[::2], stops[1::2]):
+                part.beam(at(a, low), at(b, low), 0.045, 0.045, p.WITHY, ends=False)
             pairs = max(2, round(long * 2 / 0.75))
             for i in range(pairs):
                 a, b = (self.cx - long + 2 * long * (i + k) / pairs for k in (0.08, 0.92))
+                if gap and a < gap[1] and b > gap[0]:
+                    continue
                 part.beam(at(a, low), at(b, high), 0.035, 0.035, p.OAK, ends=False)
                 part.beam(at(b, low), at(a, high), 0.035, 0.04, p.OAK, ends=False)
 

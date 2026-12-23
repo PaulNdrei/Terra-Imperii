@@ -96,3 +96,6 @@ def screen(part, points, height, thick=0.22, outside=None, inside=None, every=1.
                 m = thick / 2
                 rings.append([(x, m - w, height - 0.09), (x, m + w, height - 0.09), (x, m + w, height + 0.03), (x, m, height + 0.27), (x, m - w, height + 0.03)])
             part.loft(rings, lambda *_: part.pick(p.THATCH, 0.05), smooth=False, bottom=True)
+    for (a, b), k in ((points[:2], 0.0), (points[-2:], 1.0)):
+        with part.along(a, b):  # an oak board closes each end
+            part.box(math.dist(a, b) * k, thick / 2, 0, 0.16, thick + 0.1, height, p.OAK, bevel=0.0)

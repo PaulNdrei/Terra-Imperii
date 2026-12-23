@@ -36,6 +36,7 @@ CLAY = [rgb(c) for c in ("C48A5E", "B97F55", "CF976B")]
 # Cloth. The people wear the same colors.
 CLOTH = [rgb(c) for c in ("A8483A", "5C7FA0", "D6B04C", "7C8B4F", "8A6A4A", "E9DDC2")]
 MADDER, WOAD, WELD, GREEN, BROWN, WOOL = CLOTH
+HIDE = rgb("D8C6A6")  # the light middle of a fur
 FUR = [rgb(c) for c in ("8B6B4E", "9A7A5A", "7B5D43")]
 
 # Goods

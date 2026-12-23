@@ -143,8 +143,8 @@ def hides(part, x, y, z, w=1.1, d=1.4, turn=0.0):
         shape = [(-0.3, -0.5), (0.3, -0.5), (0.5, -0.32), (0.36, 0.0), (0.5, 0.36), (0.16, 0.42), (0, 0.55), (-0.16, 0.42), (-0.5, 0.36), (-0.36, 0.0), (-0.5, -0.32)]
         with part.solid():
             low, high = ([(a * w * k, b * d * k, h) for a, b in shape] for k, h in ((1.0, 0.0), (0.93, 0.05)))
-            part.loft([low, high], tuple(v * 0.62 for v in p.FUR[2]), smooth=False)
-        part.face([(a * w * 0.68, b * d * 0.74, 0.064) for a, b in shape], p.STRAW[0])
+            part.loft([low, high], p.FUR[2], smooth=False)
+        part.face([(a * w * 0.68, b * d * 0.74, 0.064) for a, b in shape], p.HIDE)
 
 
 def chest(part, x, y, z, w=0.85, turn=0.0, color=p.OAK):
@@ -209,6 +209,13 @@ def sheaf(part, x, y, z, size=1.0, turn=0.0):
     with part.placed(x, y, z, turn=turn, tilt=5):
         part.lathe(0, 0, 0, [(0.24 * s, 0), (0.13 * s, 0.5 * s), (0.27 * s, 0.86 * s), (0.2 * s, 0.98 * s)], lambda r, i: p.STRAW[(r + i) % 3], sides=9, smooth=False, wobble=0.06)
         part.lathe(0, 0, 0.44 * s, [(0.15 * s, 0), (0.165 * s, 0.05 * s), (0.15 * s, 0.1 * s)], p.WITHY[2], sides=9, smooth=False, top=False)
+
+
+def stuck_axe(part, x, y, z):
+    """An axe that somebody left in a block of wood. z is the top of the block."""
+    with part.placed(x, y, z, turn=35, tilt=-38):
+        part.beam((0, 0, 0), (0, 0, 0.75), 0.045, 0.045, p.PALE_OAK, up=(0, 1, 0))
+        part.box(0.05, 0, 0.0, 0.22, 0.05, 0.16, p.IRON, bevel=0.0, bottom=True)
 
 
 def straw_heap(part, x, y, z, size=1.0):

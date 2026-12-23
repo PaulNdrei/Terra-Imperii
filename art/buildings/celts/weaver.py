@@ -87,6 +87,8 @@ def _wool(i):
         for n in range(2 + k % 2):
             goods.checked(i, -2.0, y, F + 0.5 + n * 0.13, 0.46, 0.46, 0.12, tone if n % 2 == 0 else stripe, stripe if n % 2 == 0 else tone, across=1, along=1)
     i.rod((-2.18, -1.3, 1.75), (-2.18, 0.8, 1.75), 0.03, p.OAK, sides=5)
+    for y in (-1.2, 0.72):
+        i.beam((-2.34, y, 1.73), (-2.14, y, 1.73), 0.05, 0.05, p.OAK)
     for k, tone in enumerate((p.WELD, p.MADDER, p.WOOL, p.WOAD, p.GREEN)):
         _hank(i, -2.18, -1.05 + k * 0.4, 1.77, tone)
     goods.hides(i, 0.4, -0.9, F, 1.1, 1.3, turn=20)
@@ -107,7 +109,7 @@ def _dyes(b):
     for x, y, size, fill, fire in ((-2.55, -4.4, 0.92, p.WOAD, True), (-3.7, -3.75, 0.8, p.MADDER, True)):
         for k in range(6):
             a = math.tau * k / 6 + 0.3
-            b.lump(x + math.cos(a) * size * 0.5, y + math.sin(a) * size * 0.5, 0, (0.34, 0.34, 0.27), p.GRANITE, sides=5, small=True)
+            b.lump(x + math.cos(a) * size * 0.37, y + math.sin(a) * size * 0.37, 0, (0.32, 0.32, 0.38), p.GRANITE, sides=5, small=True)
         b.lathe(x, y, 0.02, [(size * 0.44, 0), (0.05, 0.1)], p.CHARCOAL, sides=8)
         if fire:
             goods.flames(b, x, y - 0.1, 0.08, 0.3)

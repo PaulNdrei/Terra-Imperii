@@ -54,9 +54,7 @@ def _yard(b):
     goods.wood_pile(b, -W - 0.42, -1.3, 0, length=0.5, across=6, rows=4, turn=90)
     goods.wood_pile(b, W + 0.42, 1.6, 0, length=0.5, across=5, rows=2, turn=90)
     b.rod((2.35, -4.45, 0), (2.35, -4.45, 0.46), 0.25, p.BARK, sides=8, end_color=p.PALE_OAK[0])
-    with b.placed(2.35, -4.45, 0.4, turn=35, tilt=-38):
-        b.beam((0, 0, 0), (0, 0, 0.75), 0.045, 0.045, p.PALE_OAK, up=(0, 1, 0))
-        b.box(0.05, 0, 0.0, 0.22, 0.05, 0.16, p.IRON, bevel=0.0, bottom=True)
+    goods.stuck_axe(b, 2.35, -4.45, 0.4)
     goods.pot(b, 1.6, -D - 0.42, 0, 0.7, band=p.CREAM)
     walls.fence(b, [(-3.75, -3.2), (-3.95, -4.6), (-3.55, -5.7)], 0.75, bay=0.6, row=0.18)
 
@@ -75,7 +73,7 @@ def _room(i, flame):
     goods.pot(i, 1.75, -2.3, F, 0.6, band=p.CREAM)
     goods.pot(i, 1.2, -2.42, F, 0.4)
     goods.basket(i, -1.8, -2.25, F, 0.5, fill=[p.STRAW[1], p.GRAIN[1]], lumps=4)
-    i.rod((-2.1, -1.55, 1.95), (-0.95, -0.95, 1.95), 0.03, p.OAK, sides=5)
+    i.rod((-2.19, -1.6, 1.95), (-0.95, -0.95, 1.95), 0.03, p.OAK, sides=5)
     for k in range(3):
         t = 0.2 + k * 0.28
         (goods.ham if k % 2 else goods.herbs)(i, -2.1 + 1.15 * t, -1.55 + 0.6 * t, 1.95)

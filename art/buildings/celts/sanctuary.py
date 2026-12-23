@@ -81,7 +81,7 @@ def _gate(b, r):
         top.gable(r, 1.2, 1, p.CREAM, thick=0.12, hole=False)
         top.boards(r, p.RED, cross=0.5, wide=0.22, tip=p.YELLOW)
     with r.placed(0, y0 - 1.2, 0):
-        paint.frieze(r, -1.35, 1.35, H + 0.2, 0.3, y=-0.02, colors=(p.BLUE, p.YELLOW))
+        paint.frieze(r, -1.35, 1.35, H + 0.32, 0.24, y=-0.02, colors=(p.BLUE, p.YELLOW))
         paint.flat(r, paint._circle(0, H + 1.0, 0.42), -0.02, p.BLUE)
         paint.arms(r, 0, H + 1.0, 0.38, y=-0.028, color=p.CREAM)
 
@@ -114,9 +114,9 @@ def _grove(b):
         b.rod((x, y, 2.0), (x + dx, y + dy, z), 0.2, p.BARK, sides=6, radius_b=0.12)
     for dx, dy, z, s in ((-1.1, -0.35, 2.7, 2.3), (1.0, 0.4, 2.9, 2.3), (0.1, -1.0, 2.6, 2.1), (0.05, 0.75, 3.1, 2.1), (0.0, 0.0, 3.7, 2.5)):
         b.lump(x + dx, y + dy, z, (s, s, s * 0.8), p.LEAF, sides=8, rough=0.15, vary=0.06)
-    for tone, a in ((p.MADDER, 0.4), (p.WOOL, 2.5), (p.WOAD, 4.6)):
+    for tone, dx, dy in ((p.MADDER, -0.55, -0.16), (p.WOOL, 0.5, 0.19), (p.WOAD, 0.05, -0.5)):
         # Strips of cloth on the branches: a wish of a visitor.
-        b.box(x + math.cos(a) * 1.25, y + math.sin(a) * 1.25 - 0.1, 2.02, 0.12, 0.03, 0.8, tone, bevel=0.0, bottom=True)
+        b.box(x + dx, y + dy, 1.9, 0.13, 0.03, 0.8, tone, bevel=0.0, bottom=True)
     _idol(b, -2.5, -4.35)
     _trophy(b, 4.95, 0.2, -90, (p.RED, p.BLUE, p.YELLOW))
     _trophy(b, -5.9, -1.2, 90, (p.BLUE, p.CREAM, p.RED))
@@ -145,7 +145,7 @@ def _trophy(b, x, y, turn, colors):
             b.rod((u, 0.18, 0), (u, 0.18, 1.75), 0.08, p.OAK, sides=6, end_color=p.PALE_OAK[0])
         b.rod((-1.35, 0.12, 1.5), (1.35, 0.12, 1.5), 0.055, p.OAK, sides=5)
         for k, tone in enumerate(colors):
-            paint.shield(b, -0.72 + k * 0.72, -0.1, 0.02, 1.3, tone, p.CREAM if tone != p.CREAM else p.RED, tilt=-5)
+            paint.shield(b, -0.72 + k * 0.72, -0.065, 0.3, 1.3, tone, p.CREAM if tone != p.CREAM else p.RED, tilt=-5)
         for u in (-1.02, 1.02):
             goods.spear(b, u, -0.08, 0, 2.35, tilt=5)
 

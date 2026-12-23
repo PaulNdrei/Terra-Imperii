@@ -85,7 +85,7 @@ def _loaves(i):
     x = 1.4
     for y in (-1.15, 0.35, 1.85):
         for dx in (-0.24, 0.24):
-            i.box(x + dx, y, F, 0.08, 0.08, 1.4, p.OAK, bevel=0.0)
+            i.box(x + dx, y, F, 0.08, 0.08, 1.36, p.OAK, bevel=0.0)
     for level in (0.35, 0.85, 1.35):
         i.box(x, 0.35, F + level, 0.6, 3.15, 0.05, p.PALE_OAK, bevel=0.0, bottom=True)
         for k in range(7):
@@ -124,7 +124,7 @@ def _tank(b):
         b.face([(TANK - wide / 2, y0 + n, 0.48), (TANK + wide / 2, y0 + n, 0.48), (TANK + wide / 2, y0 + n + 1, 0.48), (TANK - wide / 2, y0 + n + 1, 0.48)], b.pick(p.BRINE, 0.03))
     for n in range(4):
         y = y0 + 1.1 + n * 2.2
-        b.beam((TANK - 0.62, y, deep + 0.09), (TANK + 0.62, y, deep + 0.09), 0.1, 0.08, p.OAK)
+        b.beam((TANK - 0.62, y, deep + 0.05), (TANK + 0.62, y, deep + 0.05), 0.1, 0.08, p.OAK)
     # A crust of salt on the edge.
     for n in range(9):
         b.lump(TANK + (0.49 if n % 2 else -0.49), y0 + 0.6 + n * 0.95, deep, (0.2, 0.5, 0.06), p.SALT, sides=6, small=True)
@@ -143,8 +143,8 @@ def _outside(b):
             _loaf(b, -0.66 + (k % 4) * 0.44, -0.24 + (k // 4) * 0.48, 0.25, 0.5)
     goods.wood_pile(b, -5.0, -3.0, 0, 1.4, across=6, rows=4, turn=8)
     goods.wood_pile(b, -5.95, 2.0, 0, 0.7, across=8, rows=3, turn=90)
-    goods.tool(b, -3.65, -2.55, 0.0, "axe", turn=10, tilt=-3, length=1.0)
     b.rod((-3.65, -2.75, 0), (-3.65, -2.75, 0.42), 0.26, p.BARK, sides=8, end_color=p.PALE_OAK[0])
+    goods.stuck_axe(b, -3.65, -2.75, 0.36)
 
 
 def _site(parts, roof):

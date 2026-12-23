@@ -99,7 +99,7 @@ def _hut(b, r, i):
     with b.placed(0, 0, UP):
         walls.daub(b, corners, 1.3, [[walls.gap(w, 0.75, 0.95, 0.2)]], [(9, p.DAUB)], [(9, p.DAUB)], thick=0.14, every=2.3)
         b.box(x, y - w - 0.02, 0.12, 1.0, 0.12, 0.09, p.OAK, bevel=0.0, bottom=True)
-    furniture.ladder(b, (x, y - w - 0.95, 0), (x, y - w - 0.04, UP + 0.55), steps=6)
+    furniture.ladder(b, (x, y - w - 0.95, 0), (x, y - w + 0.1, UP + 0.55), steps=6)
     roof = thatch.Roof(x - w, y - w, x + w, y + w, UP + 1.3, pitch=1.35, eave=0.5, side=0.5, form="hip", thick=0.26)
     roof.straw(r, 0.55)
     r.lathe(x, y, roof.top - 0.34, [(0.46, 0), (0.34, 0.2), (0.12, 0.42), (0.17, 0.58), (0.03, 0.8)], p.STRAW[0], sides=9)
@@ -119,7 +119,7 @@ def _pits(b):
     goods.sack(b, 0.75, -2.3, 0.02, 0.7, open_top=p.GRAIN[0])
     goods.sack(b, 1.25, -2.05, 0.02, 0.72)
     goods.sack(b, 0.85, -1.75, 0.02, 0.68)
-    goods.tool(b, -4.25, -1.2, 0.0, "rake", turn=90, tilt=12, length=1.4)
+    goods.tool(b, -4.25, -1.2, 0.0, "rake", turn=-90, tilt=12, length=1.4)
     walls.fence(b, [(5.15, 2.9), (5.35, 0.2), (5.0, -2.3)], 0.85, bay=0.9, row=0.21)
     for k, y in enumerate((0.2, 0.75, 1.35, 1.9, 2.5)):
         goods.sheaf(b, -4.65 + 0.12 * (k % 2), y, 0.0, 1.0, turn=k * 70)

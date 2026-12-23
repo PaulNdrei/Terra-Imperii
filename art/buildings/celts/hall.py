@@ -35,6 +35,7 @@ def build(m):
     walls.daub(b, CORNERS, H, [front, ends, [], ends], paint_out, paint_in, thick=0.28, every=2.2)
     with b.placed(-X, Y0, 0):
         for low, high in ((0.25, 5.4), (7.8, 2 * X - 0.25)):
+            b.box((low + high) / 2, -0.033, 2.1, high - low, 0.066, 0.4, p.OAK, bevel=0.0, bottom=True)
             paint.frieze(b, low, high, 2.12, 0.36, y=-0.075)
     with b.indoors():
         ground.floor(b, CORNERS, F, inset=0.14)
@@ -68,7 +69,7 @@ def _porch(b):
         b.rod((x, Y0 - 1.95, 0), (x, Y0 - 1.95, 2.72), 0.16, p.OAK, sides=8)
         for z, tall, tone in ((0.5, 0.3, p.BLUE), (0.8, 0.1, p.YELLOW), (1.7, 0.3, p.RED), (2.0, 0.1, p.YELLOW)):
             b.rod((x, Y0 - 1.95, z), (x, Y0 - 1.95, z + tall), 0.175, tone, sides=8)
-        paint.shield(b, x * 1.62, Y0 - 0.32, 0.12, 1.3, p.BLUE if x < 0 else p.YELLOW, p.YELLOW if x < 0 else p.RED, tilt=-9)
+        paint.shield(b, x * 1.62, Y0 - 0.32, 0.02, 1.3, p.BLUE if x < 0 else p.YELLOW, p.YELLOW if x < 0 else p.RED, tilt=-12)
         b.beam((x, Y0 - 2.1, 2.72), (x, Y0 - 0.02, 2.72), 0.18, 0.18, p.OAK)
     b.box(0, Y0 - 0.95, 0, 2.3, 1.9, 0.09, p.PALE_OAK, bevel=0.03)
 
@@ -157,8 +158,8 @@ def _gatehouse(b):
         b.beam((x, GATE - 0.88, 2.6), (x, GATE + 0.88, 2.6), 0.17, 0.17, p.OAK)
     for x in (-WAY, WAY):
         b.rod((x, GATE - 0.75, 1.5), (x, GATE - 0.75, 1.8), 0.155, p.RED, sides=7)
-        b.beam((x, GATE - 1.0, 2.6), (x, GATE + 1.0, 2.6), 0.17, 0.17, p.OAK)
-        with b.placed(x, GATE + 0.12, 0.08, turn=90 + 4 * (x > 0)):
+        b.beam((x, GATE - 0.82, 2.6), (x, GATE + 1.0, 2.6), 0.17, 0.17, p.OAK)
+        with b.placed(x * 0.85, GATE + 0.12, 0.08, turn=90 + 4 * (x > 0)):
             for i in range(4):
                 b.box(0.2 + i * 0.29, 0, 0, 0.27, 0.06, 1.75, p.BLUE, bevel=0.0, bottom=True)
             for z in (0.3, 1.35):
@@ -231,7 +232,7 @@ def _feast(i):
     goods.pot(i, 5.15, 3.75, F + 0.42, 0.26, fill=p.GRAIN[0])
     for x, y in ((-2.25, CY + 1.85), (-0.6, CY + 1.9), (1.15, CY - 1.75)):
         i.lump(x, y, F, (0.62, 0.56, 0.24), p.STRAW, sides=8, rough=0.1, small=True)
-    with i.placed(3.85, Y1 - 0.4, 1.15):
+    with i.placed(3.85, Y1 - 0.345, 1.15):
         i.box(0, 0, 0, 0.42, 0.12, 0.34, p.PALE_OAK, bevel=0.05, bottom=True)
         for k in (-1, 1):
             i.beam((k * 0.17, 0, 0.3), (k * 0.24, 0, 0.78), 0.05, 0.06, p.OAK)

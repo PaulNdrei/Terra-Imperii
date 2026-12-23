@@ -32,7 +32,7 @@ internal static class ErrandSteps
         {
             return tool;
         }
-        var isInside = errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Craft)
+        var isInside = errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Craft or ErrandKind.Learn)
             || Reach.Inside(world, world.Get<Position>(person), target);
         return GoTo(world, ways, person, target)
             ?? (isInside ? Act.Work(DeedOf(world, errand), target) : Act.Enter(target));
@@ -121,6 +121,7 @@ internal static class ErrandSteps
         ErrandKind.Sow => Deed.Sow,
         ErrandKind.Harvest => Deed.Harvest,
         ErrandKind.Demolish => Deed.Demolish,
+        ErrandKind.Learn => Deed.Learn,
         _ => world.TryGet<Building>(new(errand.To), out var building) ? building.Kind.Recipe?.Deed ?? Deed.Dig : Deed.Dig,
     };
 }

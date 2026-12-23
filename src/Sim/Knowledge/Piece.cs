@@ -1,0 +1,86 @@
+namespace Terra.Sim.Knowledge;
+
+/// <summary>
+/// One piece of knowledge. The saves keep the name, so it never changes. What a piece needs, costs and gives is in the
+/// table of a civilization, such as <see cref="RomanBook"/>.
+/// </summary>
+public enum Piece : byte
+{
+    None,
+
+    // Earth
+    SeedRows,
+    Sickle,
+    Plough,
+    ThreshingFloor,
+    Calendar,
+
+    // Stone
+    Wedges,
+    Mortar,
+    Bricks,
+    Arch,
+    Crane,
+
+    // Hands
+    AxeHeads,
+    FrameSaw,
+    DomeOven,
+    Millstones,
+    WaterWheel,
+    WellPulley,
+
+    // People
+    Writing,
+    Weights,
+    Accounts,
+    Herbs,
+}
+
+/// <summary>The four families of the knowledge.</summary>
+public enum Realm : byte
+{
+    Earth,
+    Stone,
+    Hands,
+    People,
+}
+
+/// <summary>How a piece came to the city.</summary>
+public enum Way : byte
+{
+    /// <summary>The city knew it before anybody counted: the start of a neighbor, or an old save.</summary>
+    Old,
+    School,
+    Practice,
+    Trade,
+
+    /// <summary>A skilled person had an idea at work.</summary>
+    Idea,
+}
+
+/// <summary>The number of the rules that a piece makes better.</summary>
+public enum Gain : byte
+{
+    None,
+    Sowing,
+    Harvest,
+    Chopping,
+    Digging,
+    Building,
+    Grinding,
+    Water,
+
+    /// <summary>The loaves of one batch.</summary>
+    Bread,
+
+    /// <summary>The units of each good in a store.</summary>
+    Shelves,
+
+    /// <summary>The sacks that a farm keeps.</summary>
+    Barn,
+
+    /// <summary>The age from which people can die of old age.</summary>
+    LongLife,
+    Lessons,
+}

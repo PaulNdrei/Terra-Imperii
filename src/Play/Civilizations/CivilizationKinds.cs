@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Play.Civilizations;
 
@@ -56,7 +57,7 @@ public static class CivilizationKinds
             .. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Road && !kind.Models.ContainsKey(type) && !kind.NeverBuilds.Contains(type)).Select(type => $"model.{type}"),
             .. parts.Where(part => part.Part is null).Select(part => part.Name),
             .. kind.SpecialGoods.Where(good => !Enum.GetNames<Good>().Contains(good)).Select(good => $"good.{good}"),
-            .. kind.SpecialKnowledge.Select(knowledge => $"knowledge.{knowledge}"),
+            .. kind.SpecialKnowledge.Where(piece => !Enum.GetNames<Piece>().Contains(piece)).Select(knowledge => $"knowledge.{knowledge}"),
         ];
     }
 }

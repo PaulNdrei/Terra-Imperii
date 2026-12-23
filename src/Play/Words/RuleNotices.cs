@@ -1,6 +1,7 @@
 using RuleNotice = Terra.Sim.Notices.Notice;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Knowledge;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -8,6 +9,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
@@ -34,6 +36,7 @@ internal static class RuleNotices
     // only from time to time, so the notice stays some seconds after the answer.
     private static bool IsQuiet(World world, RuleNotice notice) =>
         (notice.Kind == NoticeKind.MessengerWaits && MessengerWords.Waiting(world) is null) ||
+        (notice.Kind == NoticeKind.KnowledgeFades && Memory.AtRisk(world).Count == 0) ||
         (notice.Kind == NoticeKind.NoFamilies && !Relations.IsShunned(world, Ownership.FirstCity)) ||
         (notice.Kind == NoticeKind.HomesFull && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews);
 
@@ -67,6 +70,7 @@ internal static class RuleNotices
             NoticeKind.MessengerWaits when notice.Count == 1 => texts["notice.messenger-waits", world.CityName(notice.Place)],
             NoticeKind.DoorsClosed or NoticeKind.NoFamilies when RelationWords.Neighbor(world) is { } city =>
                 $"{texts[notice.Key]}. {RelationWords.WayOut(world, texts, city)}",
+            NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => KnowledgeWords.Say(world, texts, notice),
             _ => texts[notice.Key, notice.Count],
         };
         return new(
@@ -85,6 +89,10 @@ internal static class RuleNotices
         NoticeKind.Freezing => First(world, needs => needs.Warmth, person => world.TryGet<Resident>(person, out var resident) && !Hearth.HasFuel(world, new(resident.Home))),
         NoticeKind.NoHome => world.Ours<Needs>().Where(item => !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity))
             .Select(item => (int?)item.Entity.Id).FirstOrDefault(),
+
+        // The finder can be gone, and a forgotten piece is no thing on the map.
+        NoticeKind.Learned or NoticeKind.NewIdea => world.Has<Citizen>(new(notice.Place)) ? null : 0,
+        NoticeKind.Forgotten => 0,
         _ => null,
     };
 

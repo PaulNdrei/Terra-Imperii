@@ -126,7 +126,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
                     var place = quarry with { Column = c, Row = r };
                     if (apart < nearest && c >= 0 && r >= 0 && c < land.Columns && r < land.Rows
                         && land.GroundAt(c * Land.CellSize, r * Land.CellSize) == Ground.Stone
-                        && IsFree(new(c, r)) && Placement.Check(world, place) == Refusal.None && CanWalkTo(place.Entrance))
+                        && IsFree(new(c, r)) && Placement.Check(world, place, city: city) == Refusal.None && CanWalkTo(place.Entrance))
                     {
                         (best, nearest) = (place, apart);
                     }
@@ -163,7 +163,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
                         // The front looks at the middle.
                         var turn = isSide ? (r < 0 ? 0 : 2) : c < 0 ? 3 : 1;
                         var place = plan with { Column = around.C + c, Row = around.R + r, Turn = turn };
-                        if (HasLane(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place) == Refusal.None
+                        if (HasLane(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city: city) == Refusal.None
                             && CanWalkTo(place.Entrance))
                         {
                             return place;

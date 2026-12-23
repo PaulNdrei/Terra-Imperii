@@ -109,9 +109,16 @@ public sealed class OrderSystem : ISystem
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
         SendGift gift => Gift(world, gift, city),
         EndAgreement end => End(world, new(end.Agreement), city),
+        ChooseEffort choose => Choose(world, city, choose),
         Study study => KnowledgeRules.Choose(world, city, study.Piece),
         _ => throw new NotSupportedException(order.ToString()),
     };
+
+    private static Refusal Choose(World world, int city, ChooseEffort choose)
+    {
+        Efforts.Choose(world, city, choose.Type, choose.Effort);
+        return Refusal.None;
+    }
 
     private static Refusal Gift(World world, SendGift gift, int city)
     {

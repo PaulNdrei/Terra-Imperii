@@ -34,6 +34,7 @@ internal static class OrderCheck
             ? Refusal.None
             : Refusal.Malformed,
         Study study => Known(study.Piece) && study.Piece != Piece.None ? Refusal.None : Refusal.Malformed,
+        ChooseEffort choose => Known(choose.Type) && BuildingKinds.Of(choose.Type).Jobs > 0 && Known(choose.Effort) ? Refusal.None : Refusal.Malformed,
         StartDuty duty => Duties.IsWell(duty) ? Refusal.None : Refusal.Malformed,
         EndDuty or CancelSite or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
         _ => Refusal.Malformed,

@@ -43,6 +43,9 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Citizens.Skills", "Fighting", _ => 0L);
             saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
         },
+
+        // 9: the player can choose more or less of a kind of work. In an old city, each choice is normal.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

@@ -3,18 +3,22 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Work;
 
 /// <summary>
-/// Free adults take the open jobs near them. The workplace with the fewest people goes first, so that none starves.
-/// One adult in four stays free: these people carry and build.
+/// Free adults take the open jobs near them, first where the city needs them most (<see cref="Openings"/>). When nobody
+/// is free, somebody leaves the least useful job for a more useful one. One adult in four stays free: these people carry
+/// and build.
 /// </summary>
-public sealed class HireSystem : ISystem
+public sealed class HireSystem(Ways ways) : ISystem
 {
     private const int Interval = 10;
     private const int FreeShare = 4;
+
+    private readonly Woods _woods = new(ways);
 
     public void Tick(World world)
     {
@@ -35,10 +39,14 @@ public sealed class HireSystem : ISystem
         }
     }
 
-    private static void Hire(World world, int city)
+    /// <summary>The people who work in the building.</summary>
+    public static IReadOnlyList<Entity> Workers(World world, Entity workplace) =>
+        [.. world.All<Job>().Where(item => item.Component.Workplace == workplace.Id).Select(item => item.Entity)];
+
+    private void Hire(World world, int city)
     {
         var adults = 0;
-        List<(Entity Person, Position At)> free = [];
+        List<Entity> free = [];
         foreach (var (person, citizen) in Ownership.All<Citizen>(world, city))
         {
             if (!Body.IsAdult(citizen, world.Now) || world.Has<Families.Leaving>(person))
@@ -48,93 +56,57 @@ public sealed class HireSystem : ISystem
             adults++;
             if (!world.Has<Job>(person) && !world.Has<Controlled>(person) && !world.Has<Duty>(person))
             {
-                free.Add((person, world.Get<Position>(person)));
+                free.Add(person);
             }
+        }
+        var openings = new Openings(world, city, _woods);
+        foreach (var (person, place) in openings.TooMany())
+        {
+            world.Remove<Job>(person);
+            place.Workers.Remove(person);
         }
         var open = free.Count - ((adults + FreeShare - 1) / FreeShare);
-        if (open > 0)
+        if (open <= 0)
         {
-            Fill(world, city, free, open);
+            Move(world, openings);
+            return;
         }
-        else
+        for (; open > 0 && openings.Best() is { } best; open--)
         {
-            Balance(world, city);
+            var person = Nearest(world, free, best);
+            free.Remove(person);
+            Give(world, person, best);
         }
     }
 
-    /// <summary>The people who work in the building.</summary>
-    public static IReadOnlyList<Entity> Workers(World world, Entity workplace) =>
-        [.. world.All<Job>().Where(item => item.Component.Workplace == workplace.Id).Select(item => item.Entity)];
-
-    // With too few people, a workplace with two people more than another one gives one away. Else a new quarry waits
-    // for ever while three people cut wood. A job from the player stays, and also the job of a
-    // person whom the player leads now.
-    private static void Balance(World world, int city)
+    // One person at a time. A job from the player stays, and also the job of a person whom the player leads now.
+    private static void Move(World world, Openings openings)
     {
-        List<Entity> workplaces = [];
-        foreach (var (entity, building) in Ownership.All<Building>(world, city))
-        {
-            if (building.Kind.Jobs > 0 && Storage.IsReady(world, entity))
-            {
-                workplaces.Add(entity);
-            }
-        }
-        if (workplaces.Count == 0)
+        if (openings.Best() is not { } best)
         {
             return;
         }
-        var workers = workplaces.ToDictionary(place => place.Id, _ => new List<Entity>());
-        foreach (var (person, job) in world.All<Job>())
+        foreach (var from in openings.LeastUseful(best))
         {
-            if (workers.TryGetValue(job.Workplace, out var all))
+            Entity[] movers = [.. from.Workers.Where(person => !world.Get<Job>(person).ByOrder && !world.Has<Controlled>(person))];
+            if (movers.Length > 0)
             {
-                all.Add(person);
+                Give(world, Nearest(world, movers, best), best);
+                return;
             }
-        }
-        var least = workplaces
-            .Where(place => workers[place.Id].Count < world.Get<Building>(place).Kind.Jobs)
-            .OrderBy(place => workers[place.Id].Count).ThenBy(place => place.Id).FirstOrDefault();
-        var most = workplaces.OrderByDescending(place => workers[place.Id].Count).ThenBy(place => place.Id).First();
-        if (least == default || workers[most.Id].Count - workers[least.Id].Count < 2)
-        {
-            return;
-        }
-        var mover = workers[most.Id].LastOrDefault(person => !world.Get<Job>(person).ByOrder && !world.Has<Controlled>(person));
-        if (mover != default)
-        {
-            world.Set(mover, new Job(least.Id, false));
         }
     }
 
-    private static void Fill(World world, int city, List<(Entity Person, Position At)> free, int open)
+    private static void Give(World world, Entity person, Workplace place)
     {
-        var workers = new Dictionary<int, int>();
-        foreach (var (_, job) in world.All<Job>())
-        {
-            workers[job.Workplace] = workers.GetValueOrDefault(job.Workplace) + 1;
-        }
-        // The first job of each workplace, then the second one of each, and so on.
-        var openings =
-            from item in Ownership.All<Building>(world, city)
-            where item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)
-            let taken = workers.GetValueOrDefault(item.Entity.Id)
-            from place in Enumerable.Range(taken, Math.Max(0, item.Component.Kind.Jobs - taken))
-            orderby place, item.Entity.Id
-            select item;
-        foreach (var (workplace, building) in openings.Take(open).ToArray())
-        {
-            var middle = building.Middle;
-            var nearest = 0;
-            for (var i = 1; i < free.Count; i++)
-            {
-                if (Apart(free[i].At, middle) < Apart(free[nearest].At, middle))
-                {
-                    nearest = i;
-                }
-            }
-            world.Set(free[nearest].Person, new Job(workplace.Id, false));
-            free.RemoveAt(nearest);
-        }
+        world.Set(person, new Job(place.Entity.Id, false));
+        place.Workers.Add(person);
+    }
+
+    private static Entity Nearest(World world, IReadOnlyList<Entity> people, Workplace place)
+    {
+        var middle = place.Building.Middle;
+        return people.MinBy(person => Apart(world.Get<Position>(person), middle));
     }
 
     private static int Apart(Position a, Position b) =>

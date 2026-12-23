@@ -44,7 +44,11 @@ public sealed record EventMark(MarkKind Kind, long At, long Until, string Text);
 /// <param name="Name">The key is <c>life.chart.</c> and this name.</param>
 /// <param name="Level">The color of the sentence. Good has none.</param>
 /// <param name="Unit">The values are this many times too large: 100 for hundredths of a day.</param>
-public sealed record Chart(string Name, string Title, string Sentence, Level Level, IReadOnlyList<Line> Lines, IReadOnlyList<Bars> Bars, int Unit = 1);
+public sealed record Chart(string Name, string Title, string Sentence, Level Level, IReadOnlyList<Line> Lines, IReadOnlyList<Bars> Bars, int Unit = 1)
+{
+    /// <summary>The mood is no number for the player, so its chart shows faces and its scale stays the same.</summary>
+    public bool IsMood => Name == $"{LifePage.Mood}";
+}
 
 /// <summary>A line that the player can click: a problem, a workplace, or a reason of the mood.</summary>
 /// <param name="Value">A short number before the text, or nothing.</param>

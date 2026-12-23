@@ -4,6 +4,7 @@ using Terra.Game.Play;
 using Terra.Play.History;
 using Terra.Play.Keys;
 using Terra.Play.Words;
+using Terra.Sim.History;
 
 namespace Terra.Game.History;
 
@@ -29,6 +30,8 @@ internal sealed partial class LifePanel : MarblePlate
     private VBoxContainer? _rows;
     private VBoxContainer? _problems;
     private Label? _beginning;
+    private HBoxContainer? _legend;
+    private MarkKind[] _marks = [];
     private (LifePage Page, LifeTime Time)? _built;
     private int[] _selected = [];
     private ulong _looked;
@@ -94,6 +97,7 @@ internal sealed partial class LifePanel : MarblePlate
         }
         _beginning!.Text = sheet.Beginning;
         _beginning.Visible = sheet.Beginning.Length > 0;
+        ShowLegend([.. sheet.Marks.Select(mark => mark.Kind).Distinct().Order()]);
         Fill(_rows, _rowLines, sheet.Rows, "LifeRow", Half - 78);
         Fill(_problems, _problemLines, sheet.Problems, "LifeProblem", Whole - 56);
     }
@@ -105,9 +109,11 @@ internal sealed partial class LifePanel : MarblePlate
         _rowLines.Clear();
         _problemLines.Clear();
         _rows = null;
+        _marks = [];
         var page = Style.Column(8, Head(), Times());
         page.AddChild(_beginning = Style.Paragraph("", Whole, 13, Style.SoftInk));
         page.AddChild(Style.Quiet(new HSeparator()));
+        page.AddChild(_legend = Style.Row(6));
         var grid = Style.Quiet(new GridContainer { Columns = 2 });
         grid.AddThemeConstantOverride("h_separation", (int)Gap);
         grid.AddThemeConstantOverride("v_separation", 8);
@@ -167,6 +173,23 @@ internal sealed partial class LifePanel : MarblePlate
     {
         column.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         return column;
+    }
+
+    // Only the signs that the charts show now.
+    private void ShowLegend(MarkKind[] marks)
+    {
+        _legend!.Visible = marks.Length > 0;
+        if (marks.SequenceEqual(_marks))
+        {
+            return;
+        }
+        _marks = marks;
+        Style.Clear(_legend);
+        foreach (var mark in marks)
+        {
+            _legend.AddChild(new MarkSign(mark));
+            _legend.AddChild(Style.Text($"{Texts[$"life.legend.{mark}"]}   ", 13, Style.SoftInk));
+        }
     }
 
     // The buttons stay while their number is the same.

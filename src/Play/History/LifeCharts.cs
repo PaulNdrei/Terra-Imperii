@@ -36,6 +36,6 @@ internal static class LifeCharts
 
         // What a neighbor brings or takes counts too, because the line of the stock shows it.
         Chart Goods(Good good) => Make($"{good}", words.Stock(good), [Line("stock", 0, now => now.Stock[good])], [
-            Bars("made", true, 1, now => now.Goods.Made[good] + now.Goods.Got[good]), Bars("used", false, 2, now => now.Goods.Used[good] + now.Goods.Given[good])]);
+            Bars(past.Change(now => now.Goods.Got[good]) == 0 ? "made" : "came", true, 1, now => now.Goods.Made[good] + now.Goods.Got[good]), Bars(past.Change(now => now.Goods.Given[good]) == 0 ? "used" : "went", false, 2, now => now.Goods.Used[good] + now.Goods.Given[good])]);
     }
 }

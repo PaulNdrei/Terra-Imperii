@@ -23,9 +23,12 @@ internal readonly struct ChartScale
         }
     }
 
+    // The mood moves on the same faces for ever, so a small change does not look like a large one.
+    private const int UsualMood = 50;
+
     public static ChartScale OfLines(Rect2 plot, Chart chart, long from, long to)
     {
-        var values = chart.Lines.SelectMany(line => line.Points).Select(point => point.Value).Append(0).ToArray();
+        var values = chart.Lines.SelectMany(line => line.Points).Select(point => point.Value).Append(0).Concat(chart.IsMood ? [UsualMood, -UsualMood] : []).ToArray();
         return new(plot, values.Max(), values.Min(), chart.Unit, from, to);
     }
 

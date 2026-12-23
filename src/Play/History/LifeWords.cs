@@ -60,26 +60,27 @@ public static class LifeWords
 
     private static Level LevelOf(Severity severity) => severity switch { Severity.Danger => Level.Bad, Severity.Warning => Level.Low, _ => Level.Good };
 
-    // One line for each type of workplace. A click selects the people, or the empty buildings when nobody works there.
+    // One line for each type of workplace. A click selects the buildings, and their panel shows the people.
     private static LifeRow[] Workplaces(World world, Texts texts) =>
     [
         .. world.Ours<Building>().Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).GroupBy(item => item.Component.Type).OrderBy(group => group.Key).Select(group =>
         {
-            int[] workers = [.. group.SelectMany(item => HireSystem.Workers(world, item.Entity)).Select(worker => worker.Id)];
+            var workers = group.Sum(item => HireSystem.Workers(world, item.Entity).Count);
             var places = group.Sum(item => item.Component.Kind.Jobs);
             return new LifeRow(
                 group.Count() == 1 ? texts[$"building.{group.Key}"] : texts["life.many", texts[$"building.{group.Key}"], group.Count()],
-                $"{workers.Length}/{places}", workers.Length == 0 ? Level.Bad : workers.Length < places ? Level.Low : Level.Good, null,
-                workers.Length > 0 ? workers : [.. group.Select(item => item.Entity.Id)]);
+                $"{workers}/{places}", workers == 0 ? Level.Bad : workers < places ? Level.Low : Level.Good, null,
+                [.. group.Select(item => item.Entity.Id)]);
         }),
     ];
 
+    // The strongest ones, and first the bad ones, because there the player can help.
     private static LifeRow[] Reasons(World world, Texts texts, Past past)
     {
         var people = HistorySystem.Moods(world);
         return
         [
-            .. past.Now.Reasons.Items.OrderByDescending(reason => Math.Abs(reason.Value)).ThenBy(reason => reason.Value).Take(MostReasons).Select(reason =>
+            .. past.Now.Reasons.Items.OrderByDescending(reason => Math.Abs(reason.Value)).ThenBy(reason => reason.Value).Take(MostReasons).OrderBy(reason => reason.Value > 0).Select(reason =>
             {
                 int[] feel = [.. people.Where(item => item.Component.Reasons.Items.Any(own => own.Cause == reason.Cause)).Select(item => item.Entity.Id)];
                 return new LifeRow($"{texts[reason.Key]}: {texts["life.people-count", feel.Length]}", Signed(texts, LifeSentences.Points(past.Now, reason.Cause)), reason.Value < 0 ? Level.Bad : Level.Good, null, feel);

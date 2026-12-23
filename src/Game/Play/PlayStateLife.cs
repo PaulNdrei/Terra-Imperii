@@ -1,4 +1,5 @@
 using Terra.Play.History;
+using Terra.Sim.Core;
 
 namespace Terra.Game.Play;
 
@@ -50,7 +51,20 @@ internal sealed partial class PlayState
         {
             ClosePages();
             Selection.Set(row.Things);
-            GoTo(row.Things);
+
+            // The middle of people who live far from each other can be an empty meadow.
+            GoTo([MiddleOne(row.Things)]);
         }
+    }
+
+    private int MiddleOne(IReadOnlyList<int> things)
+    {
+        var places = things.Where(id => world.Has<Position>(new(id))).Select(id => (Id: id, At: world.Get<Position>(new(id)))).ToArray();
+        if (places.Length == 0)
+        {
+            return things[0];
+        }
+        var (x, z) = (places.Average(item => item.At.X), places.Average(item => item.At.Z));
+        return places.MinBy(item => Math.Abs(item.At.X - x) + Math.Abs(item.At.Z - z)).Id;
     }
 }

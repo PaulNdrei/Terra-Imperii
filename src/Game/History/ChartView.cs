@@ -25,7 +25,10 @@ internal sealed partial class ChartView : Control
     private const float LineShare = 0.58f;
     private const int Letters = 13;
 
+    private const float Face = 20;
+
     private readonly Texts? _texts;
+    private readonly List<Glyph> _faces = [];
     private Chart? _chart;
     private LifeSheet? _sheet;
     private float _over = -1;
@@ -38,7 +41,7 @@ internal sealed partial class ChartView : Control
     {
         _texts = texts;
         CustomMinimumSize = new(wide, high);
-        TipLayer.For(this, Tip);
+        TipLayer.For(this, Tip, true);
         MouseExited += () => Point(-1);
     }
 
@@ -52,6 +55,15 @@ internal sealed partial class ChartView : Control
     public void Show(Chart chart, LifeSheet sheet)
     {
         (_chart, _sheet) = (chart, sheet);
+        if (chart.IsMood && _faces.Count == 0)
+        {
+            foreach (var level in (Level[])[Level.Good, Level.Low, Level.Bad])
+            {
+                var face = Style.Quiet(new Glyph(Style.FaceOf(level), Face, Style.Of(level)));
+                _faces.Add(face);
+                AddChild(face);
+            }
+        }
         QueueRedraw();
     }
 
@@ -81,6 +93,10 @@ internal sealed partial class ChartView : Control
         {
             scale = ChartScale.OfLines(LinePlot, _chart, _sheet.From, _sheet.To);
             DrawGround(scale, LinePlot);
+            foreach (var (face, value) in _faces.Zip((int[])[scale.High, 0, scale.Low]))
+            {
+                face.Position = new((Left - Face) / 2, Mathf.Clamp(scale.Y(value) - (Face / 2), LinePlot.Position.Y, LinePlot.End.Y - Face));
+            }
             foreach (var line in _chart.Lines.Reverse())
             {
                 DrawPoints(scale, line);
@@ -126,7 +142,7 @@ internal sealed partial class ChartView : Control
         return new(CityWords.Date(_texts!, at), string.Join('\n', lines), string.Join('\n', marks));
     }
 
-    private string Number(int value) => _chart!.Unit == 1 ? $"{value}".Replace('-', '−') : CityWords.Days(_texts!, value);
+    private string Number(int value) => _chart!.IsMood ? MoodWords.Name(_texts!, value) : _chart.Unit == 1 ? $"{value}".Replace('-', '−') : CityWords.Days(_texts!, value);
 
     private void DrawGround(ChartScale scale, Rect2 plot)
     {
@@ -139,9 +155,9 @@ internal sealed partial class ChartView : Control
 
             // The words stay inside the plot, because another one begins below it.
             var isCrowded = isZero && scale.Low < 0 && plot.End.Y - y < 2 * EdgeLetters;
-            if ((value == scale.High || value == scale.Low || isZero) && !isCrowded)
+            if (!_chart!.IsMood && (value == scale.High || value == scale.Low || isZero) && !isCrowded)
             {
-                Write($"{Math.Abs(value) / _chart!.Unit * (value < 0 && plot == LinePlot ? -1 : 1)}".Replace('-', '−'), new(0, value == scale.High ? y + EdgeLetters : value == scale.Low ? y : y + 4), HorizontalAlignment.Right, Left - 5);
+                Write($"{Math.Abs(value) / _chart.Unit * (value < 0 && plot == LinePlot ? -1 : 1)}".Replace('-', '−'), new(0, value == scale.High ? y + EdgeLetters : value == scale.Low ? y : y + 4), HorizontalAlignment.Right, Left - 5);
             }
         }
     }
@@ -277,8 +293,8 @@ internal sealed partial class ChartView : Control
             var y = Legend + (MarkHigh / 2);
             if (mark.Kind != MarkKind.Built)
             {
-                DrawRect(new Rect2(from, Plot.Position.Y, Mathf.Max(2, to - from), Plot.Size.Y), new Color(mark.Kind == MarkKind.Hunger ? Style.Bad : Style.Neighbor, 0.13f));
-                Sign(mark.Kind, new((from + to) / 2, y));
+                DrawRect(new Rect2(from, Plot.Position.Y, Mathf.Max(2, to - from), Plot.Size.Y), new Color(MarkSign.ColorOf(mark.Kind), 0.13f));
+                MarkSign.DrawOn(this, mark.Kind, new((from + to) / 2, y));
                 continue;
             }
             DrawLine(new(from, Plot.Position.Y), new(from, Plot.End.Y), new Color(Style.SoftInk, 0.3f), 1);
@@ -286,33 +302,9 @@ internal sealed partial class ChartView : Control
             // In a long time, many houses share one place. The tip names all of them.
             if (from - free >= 11)
             {
-                Sign(mark.Kind, new(from, y));
+                MarkSign.DrawOn(this, mark.Kind, new(from, y));
                 free = from;
             }
-        }
-    }
-
-    private void Sign(MarkKind kind, Vector2 at)
-    {
-        switch (kind)
-        {
-            case MarkKind.Built:
-                DrawColoredPolygon([at + new Vector2(-5.5f, 0), at + new Vector2(0, -5), at + new Vector2(5.5f, 0)], Style.SoftInk);
-                DrawRect(new Rect2(at + new Vector2(-3.8f, 0.5f), new(7.6f, 5)), Style.SoftInk);
-                break;
-            case MarkKind.Hunger:
-                // An empty bowl.
-                DrawArc(at + new Vector2(0, -2), 5.5f, 0, Mathf.Pi, 14, Style.Bad, 2, true);
-                DrawLine(at + new Vector2(-6.5f, -2), at + new Vector2(6.5f, -2), Style.Bad, 2, true);
-                break;
-            default:
-                // A flake of snow.
-                for (var i = 0; i < 3; i++)
-                {
-                    var way = Vector2.FromAngle(i * Mathf.Pi / 3) * 6;
-                    DrawLine(at - way, at + way, Style.Neighbor, 1.8f, true);
-                }
-                break;
         }
     }
 

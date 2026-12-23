@@ -26,7 +26,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
     public (string Text, Level Level) People()
     {
         var change = past.Change(now => now.People);
-        return (Join(texts["life.people", past.Now.People], Compared("life.more", change, Math.Abs(change))), _state.Homes == Level.Bad ? Level.Bad : Level.Good);
+        return (Join(texts["life.people", past.Now.People], Compared("life.more", change, Math.Abs(change))), Level.Good);
     }
 
     public (string Text, Level Level) Moves()

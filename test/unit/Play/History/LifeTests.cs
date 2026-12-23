@@ -120,7 +120,7 @@ public sealed class LifeTests
     }
 
     [Fact]
-    public void The_work_page_says_who_works_where_and_a_click_selects_them()
+    public void The_work_page_says_who_works_where_and_a_click_selects_the_place()
     {
         var town = new SmallTown();
         var camp = town.Building(BuildingType.WoodCamp, 10, 10);
@@ -131,8 +131,7 @@ public sealed class LifeTests
         }
         town.Run(30);
         var rows = Look(town, LifePage.Work).Rows;
-        var workers = town.World.All<Sim.Work.Job>().Where(job => job.Component.Workplace == camp.Id).Select(job => job.Entity.Id);
-        Assert.Equal(workers, rows.Single(row => row.Text == "Wood camp").Things);
+        Assert.Equal([camp.Id], rows.Single(row => row.Text == "Wood camp").Things);
         town.World.Remove<Sim.Work.Job>(town.World.All<Sim.Work.Job>().Single(job => job.Component.Workplace == mill.Id).Entity);
         var empty = Look(town, LifePage.Work);
         Assert.Equal(("0/1", Level.Bad), empty.Rows.Where(row => row.Text == "Mill").Select(row => (row.Value, row.Level)).Single());
@@ -160,7 +159,7 @@ public sealed class LifeTests
         new HistorySystem().Tick(town.World);
         town.Run(1);
         Feel(new MoodReason(MoodCause.Homeless, -15));
-        Assert.EndsWith("10 points worse than at the start. Fewer people now: Eats bread", Look(town, LifePage.Mood).Charts[0].Sentence);
+        Assert.EndsWith("10 points worse than at the start. Fewer people feel this now: Eats bread", Look(town, LifePage.Mood).Charts[0].Sentence);
         Feel(new MoodReason(MoodCause.Hungry, -35), new MoodReason(MoodCause.Homeless, -15));
         town.World.Set(new(people[1]), new Mood(-15, new([new(MoodCause.Homeless, -15)])));
         var page = Look(town, LifePage.Mood);

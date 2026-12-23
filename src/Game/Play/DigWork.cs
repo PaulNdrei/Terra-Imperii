@@ -3,7 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using SimWorld = Terra.Sim.Core.World;
 
-namespace Terra.Game.Water;
+namespace Terra.Game.Play;
 
 /// <summary>People dig a canal with a pick. In the rules it is the work of a site, as for a house.</summary>
 internal static class DigWork

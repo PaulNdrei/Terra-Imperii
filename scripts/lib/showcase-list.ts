@@ -144,6 +144,13 @@ export const showcase: readonly Item[] = [
     languages: ["en", "es"],
   },
   {
+    ...picture,
+    name: "canal",
+    // The village of a dry land. Its canal goes from the river to the field, and only the ground near the water is green.
+    options: ["--map=alexandria", "--time=9.5", "--season=0.3"],
+    steps: ["view ground:34,4 92 -62 34", "wait 2"],
+  },
+  {
     ...loop,
     name: "neighbor",
     // The first messenger of the neighbor comes to the door of our store. A click opens the page with the answers, and she

@@ -51,6 +51,11 @@ window.spanish = {
     "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía.",
   "places.alt":
     "La página de una ciudad nueva, con seis tarjetas. Cada una muestra una tierra desde arriba: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles.",
+  "canal.title": "Lleva el río hasta tu campo",
+  "canal.text":
+    "Cada tierra tiene su propia lluvia, y algunos años son secos. Arrastra una línea desde el río hasta tu campo, y tu gente cava el canal. La tierra seca se vuelve verde a su lado.",
+  "canal.alt":
+    "Un canal de agua azul va de un río ancho a un campo arado. El suelo cerca del agua es verde, y detrás de las chozas es seco y pálido.",
   "visitor.title": "Alguien llama a la puerta",
   "visitor.text":
     "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",

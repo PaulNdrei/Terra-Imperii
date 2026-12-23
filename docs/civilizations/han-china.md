@@ -49,7 +49,7 @@ City walls: rammed (beaten) earth. Luoyang's ruins reach 7 m [21] or 10 m [3].
 
 ## 5. People
 
-**Clothes and hair.** Poor: hemp. Rich: silk [4].
+**Clothes and hair.** Poor: hemp. Rich: silk. Some wore wool [4].
 
 - **Men:** low cap, tunic, under-garment to the knee, open-toed shoes (clay farmer-soldier) [7]. All ranks: cloth cap (_ze_) [14]. Topknot: our choice.
 - **Women:** court ladies: large bun, hairpins, ear pendants [14]. **Uncertain:** common women. Our choice: low bun, crossed collar, long skirt.

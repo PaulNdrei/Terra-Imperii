@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Audio;
 using Terra.Game.Camera;
 using Terra.Game.Land;
 using Terra.Game.People;
@@ -25,13 +26,32 @@ public sealed partial class Main : Node3D
 
     public override void _Ready()
     {
+        var capture = Arguments.Value("capture");
+        var measure = Arguments.Value("measure");
+        var hud = new Hud();
+        AddChild(hud);
+        if (capture is null && measure is null)
+        {
+            // Before the world, because a thing of the world can sound from its first moment.
+            AddChild(new GameAudio("roman", hud.Say));
+        }
         AddChild(new Picture());
         AddChild(new DayLight());
         var land = new LandView(_world);
         AddChild(land);
         var start = _world.All<SimLand>()[0].Component.Start;
-        AddChild(new StrategyCamera(land, Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
-        AddChild(new Hud());
+        var flight = Arguments.Value("fly") is { } fly ? Flight.Parse(fly) : null;
+        var camera = new StrategyCamera(
+            land,
+            flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
+        AddChild(camera);
+        if (Arguments.Value("clear-plants") is { } place)
+        {
+            // `--clear-plants=x,z,width,depth` shows the ground that a building will have.
+            var parts = place.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+            var (x, z, width, depth) = (parts[0], parts[1], parts[2], parts[3]);
+            land.ClearPlants(new(x, z), new(x + width, z), new(x + width, z + depth), new(x, z + depth));
+        }
         if (Arguments.Value("people") is { } people)
         {
             var center = new Vector2(start.X / 1000f, start.Z / 1000f);
@@ -41,14 +61,19 @@ public sealed partial class Main : Node3D
         {
             _ = RemoveTrees(int.Parse(count, CultureInfo.InvariantCulture));
         }
-        if (Arguments.Value("capture") is { } file)
+        if (capture is { } file)
         {
             AddChild(new Capture(file));
             return;
         }
-        if (Arguments.Value("measure") is { } seconds)
+        if (measure is { } seconds)
         {
             AddChild(new Measure(double.Parse(seconds, CultureInfo.InvariantCulture)));
+            return;
+        }
+        if (flight is not null)
+        {
+            AddChild(new Flight(camera, flight, double.Parse(Arguments.Value("seconds") ?? "20", CultureInfo.InvariantCulture)));
             return;
         }
         AddChild(new UpdateChecker());

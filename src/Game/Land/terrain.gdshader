@@ -15,7 +15,8 @@ const vec3 WET = vec3(0.68, 0.56, 0.37);
 const vec3 BED = vec3(0.47, 0.50, 0.36);
 const vec3 EARTH = vec3(0.62, 0.48, 0.31);
 const vec3 ROCK = vec3(0.69, 0.63, 0.54);
-const vec3 ROCK_DARK = vec3(0.49, 0.44, 0.40);
+const vec3 ROCK_DARK = vec3(0.57, 0.50, 0.40);
+const vec3 DRY_EARTH = vec3(0.70, 0.57, 0.36);
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -40,7 +41,9 @@ void fragment() {
 	vec4 shape = texture(shape_map, map_place(place.xz));
 	vec2 past = abs(map_place(place.xz) - 0.5);
 	float known = 1.0 - smoothstep(0.46, 0.495, max(past.x, past.y));
-	ground = mix(vec4(1.0 - smoothstep(1.2, 2.4, place.y), 0.0, smoothstep(0.38, 0.68, wide.g + brush * 0.1) * 0.45, wide.b), ground, known);
+	ground = mix(vec4(1.0 - smoothstep(1.2, 2.4, place.y), 0.0, 1.0, wide.b), ground, known);
+	vec3 wood_here = texture(wood_map, map_place(bent)).rgb;
+	float forest = mix(smoothstep(0.38, 0.68, wide.g + brush * 0.1) * 0.45, wood_at(wood_here), known);
 	float dry_depth = mix(-4.0, shape.r, known);
 
 	vec3 normal = normalize(NORMAL);
@@ -50,13 +53,14 @@ void fragment() {
 	float green = ground.a * 0.75 + (wide.r - 0.5) * 1.25 + 0.10 + brush * 0.28;
 	vec3 color = mix(DRY, MEADOW, smoothstep(0.12, 0.42, green));
 	color = mix(color, LUSH, smoothstep(0.44, 0.80, green));
-	color = mix(color, WOOD, smoothstep(0.12, 0.75, ground.b + brush * 0.25) * 0.85);
+	color = mix(color, WOOD, smoothstep(0.12, 0.75, forest + brush * 0.25) * 0.85);
 	color = mix(color, EARTH, smoothstep(0.66, 0.80, middle.g * 0.75 + small.b * 0.35) * 0.3);
 
 	float bare = smoothstep(0.075, 0.15, steep + brush * 0.05) * (1.0 - 0.6 * smoothstep(700.0, 1800.0, far));
-	float stone = max(smoothstep(0.35, 0.6, ground.g + brush * 0.3), bare);
+	float stone = smoothstep(0.35, 0.6, ground.g + brush * 0.3);
+	color = mix(color, DRY_EARTH * (0.92 + small.r * 0.16), bare * (0.45 + 0.4 * middle.g));
 	float layer = sin((place.y + middle.r * 6.0 + wide.b * 9.0 + small.g * 0.9) * 2.4);
-	vec3 rock = mix(ROCK, ROCK_DARK, smoothstep(0.0, 0.8, layer) * (0.05 + middle.g * 0.32) * (1.0 - smoothstep(120.0, 380.0, far)) + smoothstep(0.015, 0.11, steep) * 0.55);
+	vec3 rock = mix(ROCK, ROCK_DARK, smoothstep(0.0, 0.8, layer) * (0.05 + middle.g * 0.32) * (1.0 - smoothstep(120.0, 380.0, far)) + smoothstep(0.015, 0.11, steep) * 0.25);
 	rock *= 0.92 + small.r * 0.18;
 	rock = mix(rock, MEADOW * 0.92, smoothstep(0.60, 0.70, middle.b + small.r * 0.2 - steep * 1.6) * 0.5);
 	color = mix(color, rock, stone);
@@ -65,7 +69,7 @@ void fragment() {
 	color = mix(color, SAND * (0.95 + small.r * 0.1), beach * (1.0 - bare * 0.6));
 
 	// The bank is earth and then wet sand. Under the water, the color goes to the color of the bed.
-	float bank = smoothstep(-0.9, -0.1, dry_depth + brush * 0.5);
+	float bank = 1.0 - smoothstep(1.2, 4.2, ground.b * 16.0 + brush * 2.0);
 	color = mix(color, mix(EARTH, SAND, max(beach, 0.35)), bank * 0.75);
 	color = mix(color, mix(BED, WET, beach), smoothstep(-0.16, 0.05, dry_depth + brush * 0.08));
 	color = mix(color, vec3(0.16, 0.42, 0.42), smoothstep(0.2, 5.0, dry_depth) * 0.9);
@@ -79,7 +83,7 @@ void fragment() {
 
 	ALBEDO = painted(color);
 	ROUGHNESS = 1.0;
-	AO = mix(1.0, 0.62, smoothstep(0.2, 0.9, ground.b));
+	AO = mix(1.0, 0.62, smoothstep(0.2, 0.9, forest));
 	AO_LIGHT_AFFECT = 0.25;
 }
 

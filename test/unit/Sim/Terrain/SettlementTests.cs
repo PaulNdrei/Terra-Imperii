@@ -9,7 +9,7 @@ public sealed class SettlementTests
 {
     private static (int C, int R) Cell(Position at) => (at.X / Land.CellSize, at.Z / Land.CellSize);
 
-    private static bool[,] Walkable(Land land)
+    internal static bool[,] Walkable(Land land)
     {
         var reached = new bool[land.Columns, land.Rows];
         var open = new Stack<(int C, int R)>([Cell(land.Start)]);
@@ -99,6 +99,32 @@ public sealed class SettlementTests
             var at = world.Get<Position>(entity);
             Assert.Equal(Ground.Stone, Lands.Of(1).GroundAt(at.X, at.Z));
         }
+    }
+
+    [Fact]
+    public void Steep_ground_is_less_fertile_than_flat_ground()
+    {
+        var land = Lands.Of(1);
+        var grass = Lands.Corners(land)
+            .Where(at => at.C > 0 && at.R > 0 && at.C < land.Columns && at.R < land.Rows)
+            .Where(at => land.GroundAt(at.C * Land.CellSize, at.R * Land.CellSize) == Ground.Grass)
+            .Select(at =>
+            {
+                var (x, z) = (at.C * Land.CellSize, at.R * Land.CellSize);
+                var slope = double.Hypot(
+                    land.CornerHeight(at.C + 1, at.R) - land.CornerHeight(at.C - 1, at.R),
+                    land.CornerHeight(at.C, at.R + 1) - land.CornerHeight(at.C, at.R - 1)) * 100 / (2 * Land.CellSize);
+                // What the fresh water alone would give.
+                var wet = Math.Max(0, 100 - (land.FreshWaterDistance(x, z) / 3000));
+                return (Slope: slope, Wet: wet, Fertility: land.FertilityAt(x, z));
+            })
+            .ToArray();
+        var flat = grass.Where(at => at.Slope < 1).ToArray();
+        var steep = grass.Where(at => at.Slope >= 20 && at.Wet > 40).ToArray();
+        Assert.NotEmpty(flat);
+        Assert.NotEmpty(steep);
+        Assert.All(flat, at => Assert.InRange(at.Wet - at.Fertility, 0, 2));
+        Assert.All(steep, at => Assert.InRange(at.Wet - at.Fertility, 40, 100));
     }
 
     [Fact]

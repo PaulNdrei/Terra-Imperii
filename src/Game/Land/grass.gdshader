@@ -12,6 +12,8 @@ void vertex() {
 	vec3 corner = MODEL_MATRIX[3].xyz;
 	vec2 root = corner.xz + UV;
 	vec4 ground = textureLod(ground_map, map_place(root), 0.0);
+	vec3 wood = textureLod(wood_map, map_place(root), 0.0).rgb;
+	float forest = wood_at(wood);
 	vec4 shape = textureLod(shape_map, map_place(root), 0.0);
 	float any = fract(COLOR.a * 7.31 + texture(noise_map, root / 3.7).r * 5.0);
 	vec4 wide = mix(textureLod(noise_map, root / 210.0, 0.0), textureLod(noise_map, root.yx / 830.0 + 0.4, 0.0), 0.45);
@@ -19,7 +21,8 @@ void vertex() {
 
 	// No grass on sand, stone or wet ground, and only little of it under the trees.
 	float grows = (1.0 - smoothstep(0.25, 0.5, ground.r)) * (1.0 - smoothstep(0.2, 0.45, ground.g));
-	grows *= (1.0 - smoothstep(-0.9, -0.4, shape.r)) * (1.0 - 0.6 * smoothstep(0.3, 0.9, ground.b));
+	grows *= (1.0 - smoothstep(-0.9, -0.4, shape.r)) * (1.0 - 0.6 * smoothstep(0.3, 0.9, forest));
+	grows *= 1.0 - smoothstep(0.2, 0.5, wood.b);
 	grows *= smoothstep(0.32, 0.52, patches + any * 0.18);
 	float far = distance(vec3(root.x, shape.g, root.y), CAMERA_POSITION_WORLD);
 	float size = step(0.15, grows) * mix(0.55, 1.35, any) * (0.5 + 0.5 * grows) * (1.0 - smoothstep(reach * 0.55, reach, far));
@@ -33,7 +36,7 @@ void vertex() {
 	float green = ground.a * 0.75 + (wide.r - 0.5) * 1.25 + 0.10;
 	vec3 base = mix(vec3(0.74, 0.68, 0.36), vec3(0.54, 0.64, 0.26), smoothstep(0.12, 0.42, green));
 	base = mix(base, vec3(0.38, 0.55, 0.20), smoothstep(0.42, 0.82, green));
-	base = mix(base, vec3(0.33, 0.42, 0.18), smoothstep(0.2, 0.8, ground.b) * 0.8);
+	base = mix(base, vec3(0.33, 0.42, 0.18), smoothstep(0.2, 0.8, forest) * 0.8);
 	tint = base * mix(0.86, 1.18, COLOR.r) * (0.94 + any * 0.14);
 	cloud = cloud_light(root);
 }

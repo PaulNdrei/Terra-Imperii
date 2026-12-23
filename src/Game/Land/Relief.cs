@@ -22,12 +22,14 @@ internal sealed class Relief
     private readonly float[] _height;
     private readonly float[] _depth;
     private readonly float[] _toWater;
+    private readonly Vector2 _horizon;
 
     public Relief(SimLand land)
     {
         _land = land;
         Size = land.Columns + (2 * Border);
         _toWater = DistanceToWater(land);
+        _horizon = HorizonOf(land);
         _height = new float[Size * Size];
         _depth = new float[Size * Size];
         Parallel.For(0, Size, row =>
@@ -76,6 +78,14 @@ internal sealed class Relief
 
     public float DepthAt(float x, float z) => Depth(Mathf.RoundToInt(x / Cell), Mathf.RoundToInt(z / Cell));
 
+    /// <summary>The value of the nearest corner, from a list with one value for each corner of the known area.</summary>
+    public float Sample(float[] values, float x, float z)
+    {
+        var column = Math.Clamp(Mathf.RoundToInt(x / Cell) + Border, 0, Size - 1);
+        var row = Math.Clamp(Mathf.RoundToInt(z / Cell) + Border, 0, Size - 1);
+        return values[(row * Size) + column];
+    }
+
     /// <summary>The distance in metres to the nearest water of the map.</summary>
     public float WaterDistance(int column, int row) =>
         _toWater[(Math.Clamp(row, 0, _land.Rows) * (_land.Columns + 1)) + Math.Clamp(column, 0, _land.Columns)];
@@ -102,17 +112,28 @@ internal sealed class Relief
         var away = Mathf.Sqrt((outEast * outEast) + (outSouth * outSouth));
         var inland = Mathf.SmoothStep(18, 170, near) * Mathf.SmoothStep(10, 300, away);
         var tall = 26 + (Mathf.SmoothStep(500, 2600, away) * 210);
-        var hills = Mathf.Pow(SoftNoise.Rough(x / 460, z / 460, 40), 1.7f) * tall * inland;
+        var hills = Mathf.Pow(SoftNoise.Rough((x / 460) + _horizon.X, (z / 460) + _horizon.Y, 40), 1.7f) * tall * inland;
         var added = hills + (column < 0 ? Island(x, z) : 0);
         return (height + added, depth - added);
     }
 
     // Rocky islands far out in the sea give the horizon a shape.
-    private static float Island(float x, float z)
+    private float Island(float x, float z)
     {
-        var place = Mathf.SmoothStep(0.52f, 0.86f, SoftNoise.Smooth((x / 900) + 0.3f, (z / 900) + 0.55f, 60));
+        var place = Mathf.SmoothStep(0.52f, 0.86f, SoftNoise.Smooth((x / 900) + _horizon.X, (z / 900) + _horizon.Y, 60));
         var far = Mathf.SmoothStep(-900, -1500, x) * (1 - Mathf.SmoothStep(-3300, -3900, x));
-        return place * far * (60 + (SoftNoise.Rough(x / 230, z / 230, 61) * 190));
+        return place * far * (60 + (SoftNoise.Rough((x / 230) + _horizon.X, (z / 230) + _horizon.Y, 61) * 190));
+    }
+
+    // Each land has its own mountains. The text of a land is different for each seed.
+    private static Vector2 HorizonOf(SimLand land)
+    {
+        var hash = 2166136261u;
+        foreach (var letter in land.ToString())
+        {
+            hash = unchecked((hash ^ letter) * 16777619u);
+        }
+        return new((hash & 0xFFFF) / 97f, (hash >> 16) / 97f);
     }
 
     private static float Bend(float along, int layer) => (SoftNoise.Smooth(along / 210, 0.5f, layer) - 0.5f) * 75;

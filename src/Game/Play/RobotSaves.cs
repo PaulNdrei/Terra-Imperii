@@ -68,7 +68,7 @@ internal sealed partial class Robot
     {
         "waits" => Waiting.Drafts(play.World).Count >= number,
         "skipped" => Session.Folder.HidesNewer == (number > 0),
-        "quality" => Picture.Choice.Quality.ToString() == key,
+        "quality" => Picture.Choice.Shown.ToString() == key,
         "limit" => Engine.MaxFps == number,
         "trip" => Of<TripRun>().Any() == (number > 0),
         "trip-end" => Of<TripRun>().Any(trip => trip.IsEnding),

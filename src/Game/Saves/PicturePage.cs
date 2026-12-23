@@ -15,11 +15,11 @@ internal abstract partial class MenuLayer
         var now = Picture.Choice;
         Page(
             Texts["menu.picture"],
-            Group("picture.quality", $"quality.{now.Quality}.help", [.. Enum.GetValues<Quality>().Select(quality => Pick($"quality.{quality}", now with { Quality = quality, IsChosen = true }, now.Quality == quality))]),
-            Group("picture.screen", "picture.screen.help", Pick("screen.window", now with { IsFullScreen = false }, !now.IsFullScreen), Pick("screen.full", now with { IsFullScreen = true }, now.IsFullScreen)),
-            Group("picture.limit", "picture.limit.help", [.. PictureChoice.Limits.Select(limit => Pick($"limit.{limit}", now with { Limit = limit }, now.Limit == limit))]),
+            Group("picture.quality", Helps(now.Shown), [.. Enum.GetValues<Quality>().Select(quality => Pick($"quality.{quality}", now.Choose(quality), now.Shown == quality))]),
+            Group("picture.screen", Help("picture.screen.help"), Pick("screen.window", now with { IsFullScreen = false }, !now.IsFullScreen), Pick("screen.full", now with { IsFullScreen = true }, now.IsFullScreen)),
+            Group("picture.limit", Help("picture.limit.help"), [.. PictureChoice.Limits.Select(limit => Pick($"limit.{limit}", now with { Limit = limit }, now.Limit == limit))]),
             Choice("menu.benchmark", () => Leave(Session.ForTrip)),
-            Style.Paragraph(Texts["menu.benchmark.help"], ChoiceWidth, 14, Style.SoftInk),
+            Help("menu.benchmark.help"),
             Choice("menu.back", () => Go(ShowOptions)));
     }
 
@@ -35,7 +35,23 @@ internal abstract partial class MenuLayer
         _middle.FindChildren("*", owned: false).OfType<StoneButton>().LastOrDefault(button => button.Key == key)?.CallDeferred(Control.MethodName.GrabFocus);
     }
 
-    private static VBoxContainer Group(string title, string help, params StoneButton[] choices)
+    private static Label Help(string key) => Style.Paragraph(Texts[key], ChoiceWidth, 14, Style.SoftInk);
+
+    // All helps are in the same place and only one is visible, so the page never changes its height under the mouse.
+    private static MarginContainer Helps(Quality shown)
+    {
+        var place = Style.Quiet(new MarginContainer());
+        foreach (var quality in Enum.GetValues<Quality>())
+        {
+            var help = Help($"quality.{quality}.help");
+            help.SelfModulate = quality == shown ? Colors.White : Colors.Transparent;
+            help.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+            place.AddChild(help);
+        }
+        return place;
+    }
+
+    private static VBoxContainer Group(string title, Control help, params StoneButton[] choices)
     {
         var row = Style.Row(8);
         foreach (var choice in choices)
@@ -44,6 +60,6 @@ internal abstract partial class MenuLayer
             choice.SizeFlagsStretchRatio = 1;
             row.AddChild(choice);
         }
-        return Style.Column(4, Style.Text(Texts[title], 17), row, Style.Paragraph(Texts[help], ChoiceWidth, 14, Style.SoftInk));
+        return Style.Column(4, Style.Text(Texts[title], 17), row, help);
     }
 }

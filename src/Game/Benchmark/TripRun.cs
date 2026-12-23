@@ -175,7 +175,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
         {
             Computer = $"{RenderingServer.GetVideoAdapterName()}, {OS.GetProcessorName().Trim()}",
             Size = string.Create(CultureInfo.InvariantCulture, $"{size.X}x{size.Y}, scale {GetViewport().Scaling3DScale:F2}"),
-            Quality = Picture.Choice.Quality,
+            Quality = Picture.Choice.Shown,
         };
         if (_isAlone)
         {

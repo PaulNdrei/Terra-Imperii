@@ -25,14 +25,14 @@ public sealed partial class Picture(Action<string, Quality> say) : Node
     public static PictureChoice Choice { get; private set; } = Start();
 
     /// <summary>What the quality means now. The parts of the world read it in each frame, so a change shows at once.</summary>
-    public static PictureDetails Details { get; private set; } = PictureDetails.Of(Choice.Quality);
+    public static PictureDetails Details { get; private set; } = PictureDetails.Of(Choice.Shown);
 
     /// <summary>Shows the choice at once, and keeps it for the next start.</summary>
     public static void Change(PictureChoice choice)
     {
         var isOtherScreen = choice.IsFullScreen != Choice.IsFullScreen;
-        (Choice, Details) = (choice, PictureDetails.Of(choice.Quality));
-        choice.Write((key, value) => Settings.Set(Section, key, value));
+        (Choice, Details) = (choice, PictureDetails.Of(choice.Shown));
+        Keep(choice);
         _current?.Apply();
         if (isOtherScreen)
         {
@@ -72,7 +72,7 @@ public sealed partial class Picture(Action<string, Quality> say) : Node
         }
         if (_watch.Add(seconds, Choice) is { } lower)
         {
-            Change(Choice with { Quality = lower });
+            Change(Choice.Lower(lower));
             say("picture.lowered", lower);
         }
     }
@@ -83,9 +83,16 @@ public sealed partial class Picture(Action<string, Quality> say) : Node
         _current = _current == this ? null : _current;
     }
 
+    private static void Keep(PictureChoice choice) => choice.Write((key, value) => Settings.Set(Section, key, value));
+
     private static PictureChoice Start()
     {
         var choice = PictureChoice.Read(key => Settings.Text(Section, key));
+        if (choice.LoweredBefore is not null)
+        {
+            // This start is not slow until now, so the file must say so.
+            Keep(choice);
+        }
         return PictureChoice.QualityOf(Arguments.Value("quality")) is { } quality ? choice with { Quality = quality } : choice;
     }
 

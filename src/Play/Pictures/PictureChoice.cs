@@ -11,12 +11,21 @@ public enum Quality
 }
 
 /// <summary>What the player chose on the page of the picture. The settings file keeps it.</summary>
-/// <param name="Quality">How rich the picture is.</param>
+/// <param name="Quality">The quality of the next start.</param>
 /// <param name="IsFullScreen">The game covers the whole screen, with no frame and no bar.</param>
 /// <param name="Limit">The most pictures in a second. 0 is no limit.</param>
 /// <param name="IsChosen">The player chose the quality. If not, the game can lower it on a slow computer.</param>
 public sealed record PictureChoice(Quality Quality = Quality.High, bool IsFullScreen = false, int Limit = 0, bool IsChosen = false)
 {
+    /// <summary>The lower quality that the game took by itself. It ends when the game closes.</summary>
+    public Quality? Lowered { get; init; }
+
+    /// <summary>The same, from the start before this one. Null when that start was fast enough.</summary>
+    public Quality? LoweredBefore { get; init; }
+
+    /// <summary>The quality of this moment.</summary>
+    public Quality Shown => Lowered ?? Quality;
+
     /// <summary>A lower number keeps a laptop cool and saves its battery.</summary>
     public static IReadOnlyList<int> Limits { get; } = [30, 60, 0];
 
@@ -32,13 +41,29 @@ public sealed record PictureChoice(Quality Quality = Quality.High, bool IsFullSc
         QualityOf(value("quality")) ?? Quality.High,
         value("full_screen") == "on",
         int.TryParse(value("limit"), NumberStyles.None, CultureInfo.InvariantCulture, out var limit) && Limits.Contains(limit) ? limit : 0,
-        value("quality_chosen") == "on");
+        value("quality_chosen") == "on")
+    {
+        LoweredBefore = QualityOf(value("lowered")),
+    };
+
+    public PictureChoice Choose(Quality quality) => this with { Quality = quality, IsChosen = true, Lowered = null, LoweredBefore = null };
+
+    /// <summary>
+    /// The game is too slow. Another program can be the reason, so the lower quality stays for the next start only when the
+    /// start before this one needed it too.
+    /// </summary>
+    public PictureChoice Lower(Quality to)
+    {
+        var both = LoweredBefore is { } before ? (Quality)Math.Min((int)before, (int)to) : Quality.High;
+        return this with { Lowered = to, Quality = (Quality)Math.Max((int)Quality, (int)both) };
+    }
 
     public void Write(Action<string, string> set)
     {
         set("quality", Quality.ToString());
         set("full_screen", IsFullScreen ? "on" : "off");
         set("quality_chosen", IsChosen ? "on" : "off");
+        set("lowered", Lowered?.ToString() ?? "");
         set("limit", Limit.ToString(CultureInfo.InvariantCulture));
     }
 

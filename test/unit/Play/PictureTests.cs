@@ -87,7 +87,9 @@ public sealed class PictureTests
 
     [Theory]
     [InlineData(20, Quality.High, Quality.Medium)]
-    [InlineData(29, Quality.Medium, Quality.Low)]
+    [InlineData(26, Quality.Medium, Quality.Low)]
+    [InlineData(29.97, Quality.High, null)]
+    [InlineData(28, Quality.High, null)]
     [InlineData(12, Quality.Low, null)]
     [InlineData(33, Quality.High, null)]
     public void The_game_lowers_the_quality_by_itself_when_it_is_slow(double fps, Quality quality, Quality? lower) =>
@@ -99,6 +101,47 @@ public sealed class PictureTests
 
     [Fact]
     public void A_limit_of_30_is_not_a_slow_computer() => Assert.Null(Watch(29.5, 60, new(Limit: 30)));
+
+    private static PictureChoice Restart(PictureChoice choice)
+    {
+        Dictionary<string, string> file = [];
+        choice.Write((key, value) => file[key] = value);
+        return PictureChoice.Read(key => file.GetValueOrDefault(key, ""));
+    }
+
+    [Fact]
+    public void One_slow_start_lowers_the_quality_only_until_the_game_closes()
+    {
+        var slow = new PictureChoice().Lower(Quality.Medium);
+        Assert.Equal(Quality.Medium, slow.Shown);
+
+        // Another choice of the player must not save the lower quality.
+        var next = Restart(slow with { Limit = 60 });
+        Assert.Equal((Quality.High, 60), (next.Shown, next.Limit));
+
+        // A good start between two slow ones begins the count again.
+        var later = Restart(Restart(next).Lower(Quality.Medium));
+        Assert.Equal(Quality.High, later.Shown);
+    }
+
+    [Fact]
+    public void Two_slow_starts_one_after_another_keep_the_quality_that_both_needed()
+    {
+        var second = Restart(new PictureChoice().Lower(Quality.Medium)).Lower(Quality.Medium);
+        Assert.Equal(Quality.Medium, Restart(second).Shown);
+
+        // Only the second start needed the lowest one.
+        Assert.Equal(Quality.Medium, Restart(second.Lower(Quality.Low)).Shown);
+        Assert.Equal(Quality.Low, Restart(Restart(second.Lower(Quality.Low)).Lower(Quality.Low)).Shown);
+    }
+
+    [Fact]
+    public void The_choice_of_the_player_wins_over_a_slow_start()
+    {
+        var choice = new PictureChoice().Lower(Quality.Low).Choose(Quality.High);
+        Assert.Equal((Quality.High, true), (choice.Shown, choice.IsChosen));
+        Assert.Equal(choice, Restart(choice));
+    }
 
     [Fact]
     public void A_short_slow_time_is_no_reason_to_change()

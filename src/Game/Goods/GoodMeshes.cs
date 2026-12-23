@@ -47,7 +47,8 @@ internal static class GoodMeshes
                 Jar(sculpt);
                 break;
             default:
-                Tools.Axe(sculpt, new Transform3D(new Basis(Vector3.Back, Mathf.Pi / 2), new(0.4f, 0.05f, 0)));
+                // It lies flat, so that the next one can lie on it.
+                Tools.Axe(sculpt, new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2) * new Basis(Vector3.Back, Mathf.Pi / 2), new(0.33f, 0.028f, -0.12f)));
                 break;
         }
         return sculpt;

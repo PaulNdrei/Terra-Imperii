@@ -37,13 +37,28 @@ internal sealed class BuildingModel
         scene.Free();
         var kind = BuildingKinds.Of(type);
         var body = _parts["Body"].GetAabb();
+        var whole = body.Merge(_parts["Roof"].GetAabb());
         var (width, depth) = (kind.Width * SimLand.CellSize / 1000f, kind.Depth * SimLand.CellSize / 1000f);
-        var size = Mathf.Clamp(Mathf.Min(width / body.Size.X, depth / body.Size.Z), Smallest, Largest);
-        var middle = body.GetCenter();
+        // The roof counts too, else it goes into the roof of a neighbor.
+        var size = Mathf.Clamp(Mathf.Min(width / whole.Size.X, depth / whole.Size.Z), Smallest, Largest);
+        var middle = whole.GetCenter();
+        var aside = 0f;
+        switch (type)
+        {
+            case BuildingType.Store:
+                // Wood stands at its right side and stone at its left side, so the walls leave a strip free there.
+                (size, aside) = (0.85f, -0.33f + (middle.X * 0.85f));
+                break;
+            case BuildingType.Hut:
+                // The wood for the fire stands at the left.
+                aside = (width / 2) - ((whole.End.X - middle.X) * size);
+                break;
+        }
 
-        // The middle of the body goes to the middle of the site.
-        Fit = new(Basis.FromScale(Vector3.One * size), new Vector3(-middle.X, 0, -middle.Z) * size);
-        Ground = new Rect2(-body.Size.X * size / 2, -body.Size.Z * size / 2, body.Size.X * size, body.Size.Z * size);
+        // The middle of the model goes to the middle of the site.
+        Fit = new(Basis.FromScale(Vector3.One * size), (new Vector3(-middle.X, 0, -middle.Z) * size) + new Vector3(aside, 0, 0));
+        var below = Fit * body;
+        Ground = new Rect2(below.Position.X, below.Position.Z, below.Size.X, below.Size.Z);
         var roof = Fit * _parts["Roof"].GetAabb();
         Height = roof.End.Y;
         Room = new Rect2(roof.Position.X, roof.Position.Z, roof.Size.X, roof.Size.Z).Grow(-Eave);

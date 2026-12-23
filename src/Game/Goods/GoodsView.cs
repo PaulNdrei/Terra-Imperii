@@ -20,6 +20,8 @@ internal sealed partial class GoodsView : Node3D
     private readonly Dictionary<Good, MultiMesh> _many = [];
     private readonly Dictionary<Good, List<float>> _values = [];
     private readonly List<(Transform3D ToStack, Aabb Room)> _stacks = [];
+    private readonly MultiMesh _manyPosts = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Stacks.OnePost() };
+    private readonly List<float> _posts = [];
     private (long, long, long) _seen = (-1, -1, -1);
 
     public GoodsView(SimWorld world, LandView land, CityView city, Paints paints)
@@ -31,6 +33,7 @@ internal sealed partial class GoodsView : Node3D
             _many[good] = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodMeshes.Of(good) };
             AddChild(new MultiMeshInstance3D { Multimesh = _many[good], MaterialOverride = paints.Solid });
         }
+        AddChild(new MultiMeshInstance3D { Multimesh = _manyPosts, MaterialOverride = paints.Solid });
     }
 
     public void Follow()
@@ -45,13 +48,14 @@ internal sealed partial class GoodsView : Node3D
         {
             values.Clear();
         }
+        _posts.Clear();
         _stacks.Clear();
         foreach (var (entity, pile) in _world.All<Pile>())
         {
             var at = _world.Get<Position>(entity);
             var place = new Vector3(at.X / 1000f, 0, at.Z / 1000f);
             var turn = new Transform3D(new Basis(Vector3.Up, SoftNoise.Hash(entity.Id, 0, 340) * Mathf.Tau), place);
-            Put(pile.Good, pile.Amount, entity.Id, turn, 0, true);
+            Put(pile.Good, pile.Amount, entity.Id, turn, Stacks.Loose(pile.Good), true);
         }
         foreach (var (entity, stock) in _world.All<Stock>())
         {
@@ -62,20 +66,17 @@ internal sealed partial class GoodsView : Node3D
                     var shelf = StockPlaces.Of(view, good, _world.Has<Site>(entity));
                     if (shelf.OnGround)
                     {
-                        Remember(good, Math.Min(stock.Held[good], shelf.Most), entity.Id, view.Transform * shelf.Place, shelf.Wide);
+                        Remember(good, Math.Min(stock.Held[good], shelf.Most(good)), entity.Id, view.Transform * shelf.Place, shelf.Form);
                     }
-                    Put(good, Math.Min(stock.Held[good], shelf.Most), entity.Id, view.Transform * shelf.Place, shelf.Wide, shelf.OnGround);
+                    Put(good, Math.Min(stock.Held[good], shelf.Most(good)), entity.Id, view.Transform * shelf.Place, shelf.Form, shelf.OnGround);
                 }
             }
         }
         foreach (var (good, values) in _values)
         {
-            _many[good].InstanceCount = values.Count / Values;
-            if (values.Count > 0)
-            {
-                _many[good].Buffer = values.ToArray();
-            }
+            Show(_many[good], values);
         }
+        Show(_manyPosts, _posts);
     }
 
     public override void _Process(double delta) =>
@@ -92,34 +93,55 @@ internal sealed partial class GoodsView : Node3D
         return _stacks.Any(stack => stack.Room.HasPoint(stack.ToStack * camera) && !stack.Room.HasPoint(stack.ToStack * feet));
     }
 
-    private void Remember(Good good, int amount, int seed, Transform3D at, int wide)
+    private void Remember(Good good, int amount, int seed, Transform3D at, Form form)
     {
         // The size of the largest unit, and a little air for the edge of the picture. The place of a unit is its foot.
         var size = good == Good.Wood ? new Vector3(2.4f, 0.5f, 0.8f) : new Vector3(1.3f, 0.7f, 1.3f);
         var foot = new Vector3(size.X / 2, 0, size.Z / 2);
-        var units = Stacks.Of(good, amount, seed, wide).Select(unit => new Aabb((unit.Origin with { Y = Mathf.Max(0, unit.Origin.Y - 0.2f) }) - foot, size)).ToArray();
+        var units = Stacks.Of(good, amount, seed, form).Select(unit => new Aabb((unit.Place.Origin with { Y = Mathf.Max(0, unit.Place.Origin.Y - 0.2f) }) - foot, size)).ToArray();
         if (units.Length > 0)
         {
             _stacks.Add(((at with { Origin = at.Origin with { Y = 0 } }).AffineInverse(), units.Aggregate((one, other) => one.Merge(other))));
         }
     }
 
-    private void Put(Good good, int amount, int seed, Transform3D at, int wide, bool onGround)
+    private void Put(Good good, int amount, int seed, Transform3D at, Form form, bool onGround)
     {
-        foreach (var unit in Stacks.Of(good, amount, seed, wide))
+        var (half, known) = (Stacks.Half(good, form), new Dictionary<int, Transform3D>());
+        Transform3D Under(int block) =>
+            !onGround ? at
+            : known.TryGetValue(block, out var foot) ? foot
+            : known[block] = Footing.Under(at, Stacks.Middle(good, form, block), half, _land.HeightAt);
+        foreach (var unit in Stacks.Of(good, amount, seed, form))
         {
-            var place = at * unit;
-            if (onGround)
+            Add(_values[good], Under(unit.Block) * unit.Place);
+        }
+        if (good == Good.Wood)
+        {
+            foreach (var (post, block) in Stacks.Posts(amount, form))
             {
-                place.Origin.Y += _land.HeightAt(place.Origin.X, place.Origin.Z) + 0.02f - at.Origin.Y;
+                Add(_posts, Under(block) * new Transform3D(Basis.FromScale(new(1, post.Y, 1)), post with { Y = 0 }));
             }
-            var (basis, origin) = (place.Basis, place.Origin);
-            _values[good].AddRange(
-            [
-                basis.X.X, basis.Y.X, basis.Z.X, origin.X,
-                basis.X.Y, basis.Y.Y, basis.Z.Y, origin.Y,
-                basis.X.Z, basis.Y.Z, basis.Z.Z, origin.Z,
-            ]);
+        }
+    }
+
+    private static void Add(List<float> values, Transform3D place)
+    {
+        var (basis, origin) = (place.Basis, place.Origin);
+        values.AddRange(
+        [
+            basis.X.X, basis.Y.X, basis.Z.X, origin.X,
+            basis.X.Y, basis.Y.Y, basis.Z.Y, origin.Y,
+            basis.X.Z, basis.Y.Z, basis.Z.Z, origin.Z,
+        ]);
+    }
+
+    private static void Show(MultiMesh many, List<float> values)
+    {
+        many.InstanceCount = values.Count / Values;
+        if (values.Count > 0)
+        {
+            many.Buffer = values.ToArray();
         }
     }
 }

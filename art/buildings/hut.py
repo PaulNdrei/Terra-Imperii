@@ -125,7 +125,7 @@ def _yard(b):
     with b.placed(-2.1, -3.0, 0.42, turn=30, tilt=-38):
         b.beam((0, 0, 0), (0, 0, 0.75), 0.045, 0.045, c.PALE_WOOD, up=(0, 1, 0))
         b.box(0.05, 0, 0.0, 0.22, 0.05, 0.16, c.IRON, bevel=0.0, bottom=True)
-    props.log_pile(b, -3.05, 0.1, 0, length=1.1, across=4, rows=3, radius=0.1)
+    # The left side stays free: the game puts the wood for the fire there.
     # Fish and herbs dry on a rack.
     for y in (-1.1, 0.7):
         b.rod((3.15, y, 0), (3.15, y, 1.45), 0.045, c.WOOD, sides=5)

@@ -1,5 +1,6 @@
 // Runs a program on a desktop of Windows that nobody sees, so its windows never cover the work of the person and never
 // take the keyboard. The graphics card still draws everything. Use: OutOfSight.exe <program> [arguments]
+// The program gives way to the programs of the person. Only a measure of the speed gets the normal share of the computer.
 // The program ends when this one ends. TERRA_SHOW=1 shows the windows as usual.
 // `bun run setup` builds it with the compiler of .NET Framework, which knows only C# 5.
 using System;
@@ -11,6 +12,7 @@ using System.Text;
 static class OutOfSight
 {
     const string DesktopName = "TerraAgents";
+    const uint Suspended = 0x4, NormalPriority = 0x20, BelowNormalPriority = 0x4000;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct StartupInfo
@@ -66,8 +68,10 @@ static class OutOfSight
         var job = CreateJobObjectW(IntPtr.Zero, null);
         var limits = new JobLimits { Flags = 0x2000 };
         SetInformationJobObject(job, 9, ref limits, Marshal.SizeOf(typeof(JobLimits)));
+        bool isMeasure = Array.Exists(words, word => word.StartsWith("--measure=") || word.StartsWith("--benchmark="));
+        uint flags = Suspended | (isMeasure ? NormalPriority : BelowNormalPriority);
         ProcessInfo made;
-        if (!CreateProcessW(null, new StringBuilder(line), IntPtr.Zero, IntPtr.Zero, true, 4, IntPtr.Zero, null, ref start, out made))
+        if (!CreateProcessW(null, new StringBuilder(line), IntPtr.Zero, IntPtr.Zero, true, flags, IntPtr.Zero, null, ref start, out made))
         {
             Console.Error.WriteLine("ERROR: cannot start: " + line + " (" + Marshal.GetLastWin32Error() + ")");
             return 4;

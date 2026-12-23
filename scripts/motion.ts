@@ -4,7 +4,9 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
-import { outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
+import { giveWay, outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
+
+giveWay();
 
 const trips = [
   "wheel-town",

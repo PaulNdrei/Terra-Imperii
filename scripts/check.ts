@@ -1,7 +1,9 @@
 // `bun run check [fast]`: every check, at the same time where they do not touch the same files.
 // `fast` leaves out the tests.
 import { pythonWithNumpy } from "./lib/python.ts";
-import { programPath, toolEnvironment } from "./lib/tools.ts";
+import { giveWay, programPath, toolEnvironment } from "./lib/tools.ts";
+
+giveWay();
 
 const fast = process.argv.includes("fast");
 const env = toolEnvironment();

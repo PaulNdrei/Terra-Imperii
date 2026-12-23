@@ -59,7 +59,7 @@ Talud-tablero: sloping wall below a framed panel [3].
 - **Children, old people:** **Uncertain:** plain adult clothes.
 - **Feet:** bare by our choice; monuments show sandals only sometimes [22].
 
-**Uncertain:** [22] pictures are mostly AD 600-800 [23].
+**Uncertain:** [22] is from 1931. We judge that most of its pictures are later than 500.
 
 **Skin tones** (our choice, the region's brown range): `#8D5A3B`, `#9E6845`, `#AF7850`, `#BD885F`, `#CB9A72`.
 

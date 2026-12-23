@@ -48,7 +48,7 @@ public sealed class BirthTests
             var child = town.World.All<Needs>()[^1].Entity;
             Assert.Equal((mother.Id, father.Id), (Family.Of(town.World, child).Mother, Family.Of(town.World, child).Father));
             Assert.Equal(town.HomeOf(mother), town.HomeOf(child));
-            Assert.InRange(Body.Age(town.World.Get<Citizen>(child), town.World.Now), 0, 5);
+            Assert.InRange(Body.Age(town.World.Get<Citizen>(child), town.World.Now), 0, 9);
         }
     }
 }

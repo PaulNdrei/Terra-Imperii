@@ -58,7 +58,7 @@ public static class Village
     /// <summary>Makes a person of this age. The other values come from the random numbers.</summary>
     internal static Entity AddPerson(World world, SimRandom random, Sex sex, int age, Position place)
     {
-        var born = world.Now - ((long)age * Calendar.TicksPerYear) - random.Next(Calendar.TicksPerYear);
+        var born = Body.BornFor(age, world.Now) - random.Next(Body.YearAt(age));
         // Two throws make a normal body common and an extreme one rare.
         int Value(int middle) => middle - 20 + random.Next(21) + random.Next(21);
         var person = world.Create();

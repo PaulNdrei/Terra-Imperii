@@ -21,7 +21,29 @@ public static class Body
 {
     public const int AdultAge = 14;
 
-    public static int Age(Citizen citizen, long now) => (int)((now - citizen.Born) / Calendar.TicksPerYear);
+    /// <summary>
+    /// A child grows this many times faster than the calendar. Else a player waits nine hours for each new adult.
+    /// </summary>
+    private const int ChildPace = 3;
+
+    /// <summary>The ticks from the birth to the first day as an adult: about three hours at normal speed.</summary>
+    public const int Adulthood = AdultAge * Calendar.TicksPerYear / ChildPace;
+
+    /// <summary>The age in years of the body. After childhood, it follows the calendar.</summary>
+    public static int Age(Citizen citizen, long now)
+    {
+        var lived = now - citizen.Born;
+        return lived < Adulthood
+            ? (int)(lived * ChildPace / Calendar.TicksPerYear)
+            : AdultAge + (int)((lived - Adulthood) / Calendar.TicksPerYear);
+    }
+
+    /// <summary>The tick of the birth of a person who has a birthday now.</summary>
+    public static long BornFor(int age, long now) =>
+        now - (Math.Min(age, AdultAge) * (long)Calendar.TicksPerYear / ChildPace) - (Math.Max(0, age - AdultAge) * (long)Calendar.TicksPerYear);
+
+    /// <summary>The ticks of one year of the body at this age.</summary>
+    public static int YearAt(int age) => age < AdultAge ? Calendar.TicksPerYear / ChildPace : Calendar.TicksPerYear;
 
     public static bool IsAdult(Citizen citizen, long now) => Age(citizen, now) >= AdultAge;
 

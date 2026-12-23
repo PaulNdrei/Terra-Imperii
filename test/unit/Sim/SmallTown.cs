@@ -68,7 +68,7 @@ internal sealed class SmallTown
     {
         var person = World.Create();
         World.Set(person, At(c, r));
-        World.Set(person, new Citizen(Sex.Female, World.Now - ((long)age * Calendar.TicksPerYear), strength, 50, 50));
+        World.Set(person, new Citizen(Sex.Female, Body.BornFor(age, World.Now), strength, 50, 50));
         World.Set(person, Hands.Empty);
         World.Set(person, Skills.None);
         return person;

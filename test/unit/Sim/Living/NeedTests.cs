@@ -191,6 +191,7 @@ public sealed class NeedTests
         var (town, _) = Hamlet(1, 2, (Good.Bread, 80));
         var (woman, man) = (town.World.All<Needs>()[0].Entity, town.World.All<Needs>()[1].Entity);
         town.World.Set(woman, town.World.Get<Citizen>(woman) with { Fitness = 15 });
+        town.World.Set(man, town.World.Get<Citizen>(man) with { Fitness = 80 });
         town.WaitUntil((3 * Day) + Clock.NightStart);
         Assert.Equal(0, CityLog.Of(town.World).DiedOfCold);
         town.WaitUntil(4 * Day);

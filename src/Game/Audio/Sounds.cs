@@ -1,0 +1,96 @@
+using Godot;
+
+namespace Terra.Game.Audio;
+
+/// <summary>
+/// Plays the sounds. Any code can call it: `Sounds.Play(Sound.HornWarning)` for the whole screen, or
+/// `Sounds.PlayAt(Sound.Axe, place)` for a place in the world. It stays silent during a capture.
+/// </summary>
+public sealed partial class Sounds : Node
+{
+    // More voices at the same time are only noise, and they cost time.
+    private const int MostVoices = 32;
+    private static Sounds? _current;
+    private readonly Dictionary<Sound, AudioStream[]> _loaded = [];
+    private readonly Dictionary<Sound, int> _last = [];
+
+    public override void _EnterTree() => _current = this;
+
+    public override void _ExitTree() => _current = null;
+
+    public static void Play(Sound sound)
+    {
+        if (_current is not { } sounds || sounds.GetChildCount() >= MostVoices)
+        {
+            return;
+        }
+        var player = new AudioStreamPlayer { Stream = sounds.Pick(sound), Bus = sound.Bus, Autoplay = true };
+        player.Finished += player.QueueFree;
+        sounds.AddChild(player);
+    }
+
+    public static void PlayAt(Sound sound, Vector3 place)
+    {
+        if (_current is not { } sounds || sounds.GetChildCount() >= MostVoices)
+        {
+            return;
+        }
+        var player = sounds.Voice(sound);
+        player.Position = place;
+        // No two blows of an axe are equal.
+        player.PitchScale = (float)GD.RandRange(0.95, 1.05);
+        player.Finished += player.QueueFree;
+        sounds.AddChild(player);
+    }
+
+    /// <summary>Lets a thing sound until it leaves the world, such as a river. The sound moves with it.</summary>
+    public static void Attach(Sound sound, Node3D thing)
+    {
+        if (_current is { } sounds)
+        {
+            thing.AddChild(sounds.Voice(sound));
+        }
+    }
+
+    private AudioStreamPlayer3D Voice(Sound sound) => new()
+    {
+        Stream = Pick(sound),
+        Bus = sound.Bus,
+        Autoplay = true,
+        UnitSize = sound.Reach / 8,
+        MaxDistance = sound.Reach,
+    };
+
+    /// <summary>A variation that is not the one before.</summary>
+    private AudioStream Pick(Sound sound)
+    {
+        if (!_loaded.TryGetValue(sound, out var streams))
+        {
+            _loaded[sound] = streams = Load(sound);
+        }
+        var index = streams.Length == 1 ? 0 : GD.RandRange(0, streams.Length - 2);
+        if (streams.Length > 1 && _last.TryGetValue(sound, out var last) && index >= last)
+        {
+            index++;
+        }
+        _last[sound] = index;
+        return streams[index];
+    }
+
+    private static AudioStream[] Load(Sound sound)
+    {
+        var name = $"res://Audio/Sounds/{sound.Name}";
+        if (ResourceLoader.Exists($"{name}.ogg"))
+        {
+            var only = GD.Load<AudioStreamOggVorbis>($"{name}.ogg");
+            only.Loop = sound.Loop;
+            return [only];
+        }
+        var found = new List<AudioStream>();
+        while (ResourceLoader.Exists($"{name}-{found.Count + 1}.ogg"))
+        {
+            found.Add(GD.Load<AudioStream>($"{name}-{found.Count + 1}.ogg"));
+        }
+        return found.Count > 0 ? [.. found] : throw new InvalidOperationException($"No file for the sound {sound.Name}.");
+    }
+}

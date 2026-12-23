@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Audio;
 using Terra.Game.Camera;
 using Terra.Game.Updates;
 using Terra.Game.World;
@@ -19,6 +20,7 @@ public sealed partial class Main : Node3D
             AddChild(new Capture(file));
             return;
         }
+        AddChild(new GameAudio("roman"));
         AddChild(new UpdateChecker());
     }
 }

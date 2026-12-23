@@ -1,6 +1,7 @@
 using Terra.Play.Cities;
 using Terra.Play.Civilizations;
 using Terra.Play.Diplomacy;
+using Terra.Play.Fights;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -49,7 +50,8 @@ public static class PersonWords
     {
         var hands = world.Get<Hands>(new(person));
         var load = hands.Load == Good.None ? "" : texts[$"units.{hands.Load}", hands.Amount];
-        var tool = hands.HasShield ? texts["units.Shield", 1] : hands.HasTool ? texts[$"tool.{ToolOf(world, person)?.ToString() ?? "any"}"] : "";
+        var tool = hands.HasShield ? texts["units.Shield", 1]
+            : hands.HasTool ? texts[$"tool.{ToolOf(world, person)?.ToString() ?? "any"}"] : "";
         return (load, tool) switch
         {
             ("", "") => texts["hands.empty"],
@@ -78,6 +80,10 @@ public static class PersonWords
         if (world.TryGet<Journey>(entity, out var journey))
         {
             return MessengerWords.Doing(texts, journey);
+        }
+        if (FightWords.Doing(world, texts, person) is { } fight)
+        {
+            return fight;
         }
         if (world.TryGet<Stay>(entity, out var stay))
         {

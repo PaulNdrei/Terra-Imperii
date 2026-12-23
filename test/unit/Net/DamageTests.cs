@@ -158,7 +158,7 @@ public sealed class DamageTests
         CellList Cells() => new(Enumerable.Range(0, random.Next(6)).Select(_ => new Cell(Number(), Number())));
         for (var i = 0; i < 3_000; i++)
         {
-            guest.Clock!.Give(random.Next(13) switch
+            guest.Clock!.Give(random.Next(14) switch
             {
                 0 => new PlaceBuilding(Kind<BuildingType>(), Number(), Number(), random.Next(5)),
                 1 => new PlaceFarm(Number(), Number(), random.Next(5), Cells()),

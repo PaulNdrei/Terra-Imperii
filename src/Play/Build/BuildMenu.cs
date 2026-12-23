@@ -22,7 +22,7 @@ public static class BuildMenu
     public const int Columns = 4;
 
     /// <summary>These wait for their page or their controls. With them, they get a key.</summary>
-    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School, BuildingType.TrainingGround];
+    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School];
 
     public static IReadOnlyList<MenuPage> Pages { get; } =
     [
@@ -44,6 +44,7 @@ public static class BuildMenu
             ('Q', BuildingType.BrickHouse),
             ('W', BuildingType.Temple),
             ('E', BuildingType.Market),
+            ('A', BuildingType.TrainingGround),
         ]),
     ];
 

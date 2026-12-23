@@ -42,6 +42,7 @@ public static class KeyActions
     public static readonly KeyAction WalkLeft = Own("WalkLeft", KeyGroup.Body, KeyTime.Body, "A");
     public static readonly KeyAction WalkRight = Own("WalkRight", KeyGroup.Body, KeyTime.Body, "D");
     public static readonly KeyAction Work = Own("Work", KeyGroup.Body, KeyTime.Body, "E");
+    public static readonly KeyAction Dodge = Own("Dodge", KeyGroup.Body, KeyTime.Body, "Q");
     public static readonly KeyAction ChangeView = Own("ChangeView", KeyGroup.Body, KeyTime.Body, "V");
 
     private static readonly Dictionary<Command, KeyAction> OfCommands = Enum.GetValues<Command>().ToDictionary(command => command, Make);
@@ -60,7 +61,7 @@ public static class KeyActions
             Build, Rotate, GoToStone,
             .. OfBuildings.Values, NextPage,
             Pause, Faster, Slower, Save, Music,
-            WalkAhead, WalkBack, WalkLeft, WalkRight, Work, ChangeView,
+            WalkAhead, WalkBack, WalkLeft, WalkRight, Work, Dodge, ChangeView,
         ]).OrderBy(action => action.Group),
     ];
 
@@ -84,7 +85,8 @@ public static class KeyActions
     {
         var (group, at) = command switch
         {
-            Command.GiveWork or Command.TakeControl or Command.LeaveJob or Command.PutDown => (KeyGroup.People, KeyTime.People),
+            Command.GiveWork or Command.TakeControl or Command.LeaveJob or Command.PutDown
+                or Command.Attack or Command.Hold => (KeyGroup.People, KeyTime.People),
             Command.Center => (KeyGroup.People, KeyTime.City),
             Command.CancelSite => (KeyGroup.Building, KeyTime.Site),
             Command.KeepBuilding => (KeyGroup.Building, KeyTime.Demolition),

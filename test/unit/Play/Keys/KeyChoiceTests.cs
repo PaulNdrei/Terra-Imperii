@@ -22,9 +22,9 @@ public sealed class KeyChoiceTests
     [Fact]
     public void A_free_key_changes_only_its_action()
     {
-        var choice = KeyChoice.Default.With(Center, "G");
-        Assert.Equal(("G", "H"), (choice[Center], choice[KeyActions.Home]));
-        Assert.Equal((Center, null), (choice.At("G", KeyTime.People), choice.At("F", KeyTime.People)));
+        var choice = KeyChoice.Default.With(Center, "J");
+        Assert.Equal(("J", "H"), (choice[Center], choice[KeyActions.Home]));
+        Assert.Equal((Center, null), (choice.At("J", KeyTime.People), choice.At("F", KeyTime.People)));
         Assert.Equal(KeyActions.GoToStone, choice.At("F", KeyTime.Placing));
         Assert.True(choice.With(Center, "F").IsDefault);
     }
@@ -97,9 +97,9 @@ public sealed class KeyChoiceTests
     [Fact]
     public void A_file_with_a_collision_loses_only_the_keys_that_collide()
     {
-        Dictionary<string, string> file = new() { ["Center"] = "H", ["Pause"] = "G", ["Unknown"] = "J" };
+        Dictionary<string, string> file = new() { ["Center"] = "H", ["Pause"] = "J", ["Unknown"] = "K" };
         var choice = KeyChoice.Read(name => file.GetValueOrDefault(name, ""));
-        Assert.Equal(("F", "H", "G"), (choice[Center], choice[KeyActions.Home], choice[KeyActions.Pause]));
+        Assert.Equal(("F", "H", "J"), (choice[Center], choice[KeyActions.Home], choice[KeyActions.Pause]));
 
         // All keys are the same key: nothing stays, and nothing waits for ever.
         AssertNoneCollide(KeyChoice.Read(_ => "G"));

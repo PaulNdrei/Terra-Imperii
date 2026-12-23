@@ -46,6 +46,10 @@ public sealed class SmartClick(World world)
                 return Response.No("order.no-way");
             }
         }
+        if (FightClick.At(world, adults, target, place) is { } fight)
+        {
+            return fight;
+        }
         adults = [.. adults.OrderBy(id => Apart(PlaceOf(id), place.Center)).ThenBy(id => id)];
         var isWork = kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile
             || (kind.Thing == Thing.Building && BuildingKinds.Of(kind.Type).Jobs > 0);
@@ -68,6 +72,16 @@ public sealed class SmartClick(World world)
             Thing.Stone => Response.No("order.stone-needs-quarry"),
             _ => Go(people, ground, place),
         };
+    }
+
+    /// <summary>What the click after the button "Attack" does. It is null when no person is selected.</summary>
+    public Response? Attack(IReadOnlyList<int> selected, int target, Position ground)
+    {
+        int[] adults = [.. selected.Where(id => Kind.Of(world, id) is { Thing: Thing.Adult, IsForeign: false })];
+        target = Kind.Owner(world, target);
+        var kind = Kind.Of(world, target);
+        return selected.Count == 0 ? null
+            : FightClick.Chosen(world, adults, target, kind.IsBuilt && !BuildingKinds.Of(kind.Type).Open ? Reach.Goal(world, new(target)) : Cell.Of(ground));
     }
 
     // A site on trees needs an empty ground first, so all its people cut.

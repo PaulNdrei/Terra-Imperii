@@ -33,6 +33,10 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
         title.AddThemeColorOverride("font_outline_color", new Color(Style.Ink, 0.75f));
         title.AddThemeConstantOverride("outline_size", 14);
         Root.AddChild(title);
+        var version = new WordStrip(13) { Text = Hud.NameWithVersion };
+        Root.AddChild(version);
+        version.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 14);
+        Root.MoveChild(version, 0);
         Go(ShowFirst);
         Say(Together.TakeLastWords());
     }

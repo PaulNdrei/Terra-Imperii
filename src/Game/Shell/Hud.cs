@@ -1,31 +1,38 @@
 using Godot;
+using Terra.Game.Interface;
 
 namespace Terra.Game.Shell;
 
-/// <summary>The screen parts over the world: the name with the version, and short messages.</summary>
+/// <summary>The screen parts over the world: short messages.</summary>
 public sealed partial class Hud : CanvasLayer
 {
     private const float MessageSeconds = 5;
-    private const float MessagePlace = -48;
-    private readonly Label _message = Text("", MessagePlace + 4, 16);
+    private const float Edge = 18;
+    private readonly WordStrip _message = new(16);
     private Tween? _fade;
 
     public static string Version => ProjectSettings.GetSetting("application/config/version").AsString();
+
+    /// <summary>The name with the version, for the two menus. A player looks there for it before a report or a shared game.</summary>
+    public static string NameWithVersion => $"Terra Imperii {Version}";
 
     public override void _Ready()
     {
         // The mute keys work during a pause, so their message must also appear and go away then.
         ProcessMode = ProcessModeEnum.Always;
         Visible &= Arguments.HasPanels;
-        AddChild(Text($"Terra Imperii {Version}", -22, 12));
         AddChild(_message);
     }
 
     /// <summary>The height of the panels that lie in the way of a message, or 0.</summary>
     public static float Below { get; set; }
 
-    public override void _Process(double delta) =>
-        (_message.OffsetTop, _message.OffsetBottom) = (MessagePlace - Below, MessagePlace - Below + 22);
+    // At the bottom, in the middle. The panels of the play have the other places.
+    public override void _Process(double delta)
+    {
+        var screen = _message.GetViewportRect().Size;
+        _message.Position = new((screen.X - _message.Size.X) / 2, screen.Y - _message.Size.Y - Edge - Below);
+    }
 
     /// <summary>Shows a short text for some seconds. A new text replaces the old one.</summary>
     public void Say(string text)
@@ -36,17 +43,5 @@ public sealed partial class Hud : CanvasLayer
         _fade = CreateTween();
         _fade.TweenInterval(MessageSeconds);
         _fade.TweenProperty(_message, "modulate:a", 0f, 1f);
-    }
-
-    // At the bottom, in the middle. The panels of the play have the other places.
-    private static Label Text(string text, float place, int size)
-    {
-        var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
-        label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
-        (label.OffsetTop, label.OffsetBottom) = (place - 4, place + 18);
-        label.AddThemeFontSizeOverride("font_size", size);
-        label.AddThemeColorOverride("font_outline_color", new Color(0.13f, 0.08f, 0.05f));
-        label.AddThemeConstantOverride("outline_size", 6);
-        return label;
     }
 }

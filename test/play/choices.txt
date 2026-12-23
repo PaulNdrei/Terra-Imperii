@@ -1,0 +1,73 @@
+# The player changes keys, the sound and the letters. They work at once, and after a restart too.
+# options: --size=1600x900
+key Esc
+click menu.options
+click menu.keys
+click keys.group.Building
+click keys.Build
+key J
+expect key-of:Build=J
+
+# Esc leaves all as it was.
+click keys.Rotate
+key Esc
+expect menu
+expect key-of:Rotate=R
+
+# A key with another use: the player can say no, and can swap.
+click keys.group.Camera
+click keys.Home
+key J
+click keys.keep
+expect key-of:Home=H
+click keys.Home
+key J
+click keys.swap
+expect key-of:Home=J
+expect key-of:Build=H
+key Esc
+
+# Esc always goes to the first page of the menu.
+click menu.options
+click menu.sounds
+click sounds.Music
+expect loud:50
+click menu.back
+click menu.letters
+click letters.VeryLarge
+expect letters:VeryLarge
+key Esc
+key Esc
+expect menu:0
+
+# The old key does the other work now, and the new one opens the menu. The button shows it.
+expect mode:Normal
+key J
+expect mode:Normal
+key H
+expect mode:Menu
+key H
+expect mode:Normal
+click button:H
+expect mode:Menu
+restart
+expect key-of:Build=H
+expect letters:VeryLarge
+expect loud:50
+key J
+expect mode:Normal
+key H
+expect mode:Menu
+key Esc
+
+# One button brings all keys back.
+key Esc
+click menu.options
+click menu.keys
+click keys.all-back
+expect key-of:Build=B
+key Esc
+key Esc
+expect menu:0
+key B
+expect mode:Menu

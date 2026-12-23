@@ -113,22 +113,20 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
     // What works with each selection and in each menu. The camera, the sound and the saves read their own keys.
     private bool UseAlways(KeyAction? action)
     {
-        Action? act = action switch
+        foreach (var (known, act) in (ReadOnlySpan<(KeyAction, Action)>)
+        [
+            (KeyActions.Pause, play.TogglePause), (KeyActions.Home, play.GoHome), (KeyActions.NextIdle, play.NextIdle),
+            (KeyActions.Faster, () => play.ChangeSpeed(1)), (KeyActions.Slower, () => play.ChangeSpeed(-1)), (KeyActions.Build, play.ToggleMenu),
+        ])
         {
-            _ when action == KeyActions.Pause => play.TogglePause,
-            _ when action == KeyActions.Home => play.GoHome,
-            _ when action == KeyActions.NextIdle => play.NextIdle,
-            _ when action == KeyActions.Faster => () => play.ChangeSpeed(1),
-            _ when action == KeyActions.Slower => () => play.ChangeSpeed(-1),
-            _ when action == KeyActions.Build => () =>
+            if (known == action)
             {
-                play.ToggleMenu();
-                play.Use(KeyActions.Build);
-            },
-            _ => null,
-        };
-        act?.Invoke();
-        return act is not null;
+                act();
+                play.Use(known);
+                return true;
+            }
+        }
+        return false;
     }
 
     // Esc goes one step back each time: the drag, then the mode, the selection, and then the menu opens.

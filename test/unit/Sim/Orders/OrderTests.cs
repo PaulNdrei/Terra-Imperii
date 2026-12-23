@@ -150,6 +150,27 @@ public sealed class OrderTests
         Assert.False(town.World.Has<Stay>(person));
     }
 
+    // In a shared city, another player could give these orders and break off the work of the body.
+    [Fact]
+    public void Nobody_changes_the_job_of_a_body_under_direct_control()
+    {
+        var town = new SmallTown();
+        var camp = town.Building(BuildingType.WoodCamp, 28, 20);
+        town.Building(BuildingType.Well, 20, 20);
+        var me = town.Person(21, 22);
+        town.Run(15);
+        town.Order(new TakeControl(me.Id));
+        town.Run(1);
+        var job = town.World.Get<Job>(me);
+        foreach (var order in (Order[])[new AssignJob(me.Id, camp.Id), new LeaveJob(me.Id), new AssignJob(town.Person(23, 22).Id, job.Workplace)])
+        {
+            town.Order(order);
+            town.Run(1);
+            Assert.NotEqual(Refusal.None, town.World.All<RefusedOrder>()[^1].Component.Reason);
+            Assert.Equal(job, town.World.Get<Job>(me));
+        }
+    }
+
     [Fact]
     public void A_body_under_direct_control_takes_no_errand_so_the_tree_stays_free_for_others()
     {

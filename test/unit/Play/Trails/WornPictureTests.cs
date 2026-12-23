@@ -49,7 +49,7 @@ public sealed class WornPictureTests
         }
         var town = WornPicture.Paint(new([new WornPatch(0, values)]), Size);
         Assert.True(At(town, 8, 8) > 2 * At(town, 8, 4), $"{At(town, 8, 8)} and {At(town, 8, 4)}");
-        Assert.InRange(At(town, 8, 4), 20, 90);
+        Assert.InRange(At(town, 8, 4), 20, 110);
     }
 
     [Fact]

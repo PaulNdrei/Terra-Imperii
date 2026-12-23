@@ -11,8 +11,8 @@ public static class WornPicture
 
     // Many paths cross in the middle of a town. A cell with more feet than the ground around it gets stronger, so the
     // player still sees the ways there. Both numbers are tenths.
-    private const int Own = 6;
-    private const int More = 15;
+    private const int Own = 4;
+    private const int More = 18;
     private const int Reach = 3;
 
     /// <param name="ground">The wear of the rules.</param>
@@ -30,6 +30,9 @@ public static class WornPicture
                 {
                     continue;
                 }
+
+                // The first feet show the most. So the way of a few people to a well is already a line in the grass.
+                var wear = (int)Math.Sqrt((double)patch.Wear[i] * WornGround.Most);
                 var (column, row) = (corner.C + (i % WornPatch.Side), corner.R + (i / WornPatch.Side));
                 for (var beside = 0; beside < 9; beside++)
                 {
@@ -37,7 +40,7 @@ public static class WornPicture
                     var (c, r) = (column + east, row + south);
                     if (c > 0 && r > 0 && c < size - 1 && r < size - 1)
                     {
-                        sums[(r * size) + c] += patch.Wear[i] * (Middle >> (Math.Abs(east) + Math.Abs(south)));
+                        sums[(r * size) + c] += wear * (Middle >> (Math.Abs(east) + Math.Abs(south)));
                     }
                 }
             }

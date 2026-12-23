@@ -1,8 +1,10 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.History;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -12,7 +14,7 @@ namespace Terra.Sim.Trails;
 /// The feet of the people wear the grass, and the grass grows back. It looks at the walkers once in a second, which is
 /// about the time that a cell takes, and the patches heal in turns.
 /// </summary>
-public sealed class TrailSystem : ISystem
+public sealed class TrailSystem(Ways ways) : ISystem
 {
     private const int Look = World.TicksPerSecond;
     private const int Moment = 7;
@@ -34,6 +36,7 @@ public sealed class TrailSystem : ISystem
             return;
         }
         var patches = WornGround.Of(world).Patches;
+        var old = patches.ToDictionary(patch => patch.Number, patch => patch.Wear);
         var turn = world.Now / Look % Turns;
         var changed = patches.Where(patch => patch.Number % Turns == turn).ToDictionary(patch => patch.Number, Healed);
         foreach (var (person, doing) in world.All<Doing>())
@@ -42,13 +45,11 @@ public sealed class TrailSystem : ISystem
             {
                 continue;
             }
-            var cell = Cell.Of(world.Get<Position>(person));
+            var cell = Trodden(world, old, Cell.Of(world.Get<Position>(person)), doing.Act);
             var number = WornPatch.NumberOf(cell);
             if (!changed.TryGetValue(number, out var wear))
             {
-                changed[number] = wear = Array.Find(patches, patch => patch.Number == number) is { } old
-                    ? [.. old.Wear]
-                    : new int[WornPatch.Side * WornPatch.Side];
+                changed[number] = wear = old.TryGetValue(number, out var before) ? [.. before] : new int[WornPatch.Side * WornPatch.Side];
             }
             ref var worn = ref wear[WornPatch.PlaceOf(cell)];
             worn = Math.Min(WornGround.Most, worn + Step);
@@ -63,6 +64,38 @@ public sealed class TrailSystem : ISystem
             ]));
         }
     }
+
+    // The feet go to the worn ground beside them. The search for a way knows many equal ways over an open meadow, so
+    // without this the people wear a wide field a little, and nobody sees a path. Only the two sides of the way count:
+    // the worn ground ahead would take the steps of the ground before it, and the path would become a row of dots.
+    private Cell Trodden(World world, Dictionary<int, int[]> old, Cell at, Act act)
+    {
+        var target = new Entity(act.Target);
+        if (act.Target != 0 && !world.Has<Position>(target) && !world.Has<Building>(target))
+        {
+            return at;
+        }
+        var goal = act.Target == 0 ? Cell.Of(act.Place!) : Reach.Goal(world, target);
+        var (east, south) = Heading(goal.C - at.C, goal.R - at.R);
+        var (best, most) = (at, WearOf(old, at));
+        foreach (var side in (ReadOnlySpan<Cell>)[new(Math.Max(0, at.C - south), Math.Max(0, at.R + east)), new(Math.Max(0, at.C + south), Math.Max(0, at.R - east))])
+        {
+            // The ground under a new house is still worn, but nobody walks there.
+            if (WearOf(old, side) is var wear && wear > most && ways.Cost(world, side) > 0)
+            {
+                (best, most) = (side, wear);
+            }
+        }
+        return best;
+    }
+
+    // The nearest of the eight directions.
+    private static (int East, int South) Heading(int east, int south) => (
+        Math.Abs(east) * 2 > Math.Abs(south) ? Math.Sign(east) : 0,
+        Math.Abs(south) * 2 > Math.Abs(east) ? Math.Sign(south) : 0);
+
+    private static int WearOf(Dictionary<int, int[]> old, Cell cell) =>
+        old.TryGetValue(WornPatch.NumberOf(cell), out var wear) ? wear[WornPatch.PlaceOf(cell)] : 0;
 
     // A stroll goes to any place near the home, and each time to another one. With them, the whole village becomes bare
     // and no path is clear.

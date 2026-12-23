@@ -48,6 +48,30 @@ public sealed class TrailTests
     }
 
     [Fact]
+    public void People_who_walk_side_by_side_make_one_path()
+    {
+        var town = Walked(4);
+        var before = Wear(town);
+        town.Do(town.Puppet(10, 21), Act.WalkTo(SmallTown.At(30, 21)));
+        var worn = WornGround.Of(town.World);
+        Assert.Equal(0, Enumerable.Range(12, 16).Sum(column => worn.At(new(column, 21))));
+        Assert.True(Enumerable.Range(12, 16).Sum(column => worn.At(new(column, 20))) > 0 && before > 0);
+    }
+
+    [Fact]
+    public void Nobody_wears_the_ground_under_a_new_house()
+    {
+        var town = Walked(4);
+        var store = town.World.Get<Building>(town.Building(BuildingType.Store, 18, 16));
+        var under = store.Cells().Where(cell => WornGround.Of(town.World).At(cell) > 0).ToList();
+        Assert.NotEmpty(under);
+        var before = under.Sum(cell => WornGround.Of(town.World).At(cell));
+        var beside = store.Cells().Max(cell => cell.R) + 1;
+        town.Do(town.Puppet(12, beside), Act.WalkTo(SmallTown.At(28, beside)));
+        Assert.True(under.Sum(cell => WornGround.Of(town.World).At(cell)) <= before);
+    }
+
+    [Fact]
     public void Somebody_who_stands_still_wears_nothing()
     {
         var town = new SmallTown();
@@ -110,7 +134,7 @@ public sealed class TrailTests
     // All cells that a clear path joins with the door of a building.
     private static HashSet<Cell> Trodden(SmallTown town, Entity from)
     {
-        const int seen = 100;
+        const int seen = 80;
         var worn = WornGround.Of(town.World);
         var start = town.World.Get<Building>(from).Entrance;
         var (found, next) = (new HashSet<Cell> { start }, new Queue<Cell>([start]));

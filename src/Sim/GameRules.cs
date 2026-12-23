@@ -33,7 +33,7 @@ public static class GameRules
             new OrderSystem(), new HireSystem(),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
             new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways),
-            new AchievementSystem(), new HistorySystem(), new TrailSystem(),
+            new AchievementSystem(), new HistorySystem(), new TrailSystem(ways),
             new WaySystem(ways),
         ];
     }

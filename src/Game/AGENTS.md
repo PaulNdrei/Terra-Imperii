@@ -10,6 +10,8 @@
 - **Light and seasons:** `DayLight` gives the time to all shaders as `global uniform` values. A new shader of the world includes `World/air.gdshaderinc`. It sets `FOG = air_at(...)`, which has the haze and the mist, and it adds `lamp_light(...)` for the lamps at night, or `lamp_on(...)` on a wall, a roof or a person. No lamp is a real light. `World/seasons.gdshaderinc` has `snow(...)` and `autumn()`.
 - **Late materials:** a material that first shows in the middle of a game stops the picture for a moment. Show it once in the first frames (`DayLight.WarmFrames`).
 - **Pictures of the light:** `--time=19.5` and `--season=0.6` stop the clock. `--life=now` brings the animals near and soon. `--moment=416,8,392` shows a moment at a place.
+- **Each game is a new scene.** `Session.Go` changes from one city to another one. So a `static` field must not keep a thing of the city.
+- With any option except `--language` and `--saves`, the game skips the start menu and saves nothing by itself. `--menu=1` shows the menu, `--saves=folder` uses other saves, and `--save-every=5` saves each 5 seconds.
 - `Play/PlayState.cs` holds one method for each thing that a player can do. A key and a button call the same method.
 - `Play/PeopleView.cs` gives the crowd a new place for each picture, not for each tick. `GameClock` already smooths the ticks, also the slow ones. So the crowd is never one tick late here, and a sound needs no delay.
 - **A body that the player leads is before the rules.** `Terra.Play.Direct.Puppet` moves it on the screen at once and sends a `Stride` to the same place. Both use `Stride.Slide`, so a new kind of wall belongs there.

@@ -30,7 +30,7 @@ public sealed class Ways
     private long _cleanedAt;
 
     // The changes of the map since the start of this cache. A field remembers how many of them it knows.
-    private readonly List<(long Tick, List<(int Cell, byte Before)> Cells)> _changes = [];
+    private readonly List<(long Tick, List<OldCost> Cells)> _changes = [];
     private int _told;
 
     /// <summary>The cost of a cell. Flat grass costs 10, and a cost of 20 makes a walker twice as slow.</summary>
@@ -186,7 +186,8 @@ public sealed class Ways
         }
     }
 
-    private void Refresh(World world)
+    /// <summary>Reads the changes of the map since the last time.</summary>
+    internal void Refresh(World world)
     {
         var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), world.Revision<Felling>());
         if (_world == world && _seen == now)
@@ -217,7 +218,7 @@ public sealed class Ways
         }
     }
 
-    private void Add(long tick, List<(int Cell, byte Before)> cells)
+    private void Add(long tick, List<OldCost> cells)
     {
         _changes.Add((tick, cells));
         foreach (var (cell, before) in cells)

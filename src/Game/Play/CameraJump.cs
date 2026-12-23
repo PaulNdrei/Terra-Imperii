@@ -9,7 +9,7 @@ public sealed partial class StrategyCamera
     public Vector2 Target => _focus;
 
     /// <summary>The turn, the tilt and the distance, to see that the player moved the camera.</summary>
-    public Vector3 Pose => View;
+    public Vector3 Pose => Angles;
 
     /// <summary>Goes to a place, softly. It keeps the angle and the distance.</summary>
     public void GoTo(Vector2 place) => _focus = place.Clamp(Vector2.Zero, Vector2.One * land.MapSize);
@@ -21,7 +21,7 @@ public sealed partial class StrategyCamera
     public void Jump(Vector2 place)
     {
         GoTo(place);
-        (_shownFocus, _shownView) = (Focus, View);
+        (_shownFocus, _shownView) = (Focus, Angles);
         Place();
     }
 

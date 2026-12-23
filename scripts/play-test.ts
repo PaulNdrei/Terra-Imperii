@@ -1,6 +1,6 @@
 // `bun run play-test [name]`: a robot plays the game with real mouse and key events. Each file in `test/play` is one
 // game. It needs a screen, so it is not a part of `bun run check`.
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
 import { outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
@@ -22,8 +22,14 @@ for (const file of readdirSync(folder)) {
   const name = basename(file, ".txt");
   if (wanted !== undefined && wanted !== name) continue;
   const options = ["--audio-driver", "Dummy"];
+  // A script can need options of the game: `# options: --save-every=600`.
+  const own =
+    /^# options: (.+)$/m
+      .exec(readFileSync(join(folder, file), "utf8"))?.[1]
+      ?.trim()
+      .split(" ") ?? [];
   const game = Bun.spawnSync(
-    [...godot, ...options, "--path", project, "--", `--robot=${join(folder, file)}`],
+    [...godot, ...options, "--path", project, "--", `--robot=${join(folder, file)}`, ...own],
     { env, timeout: 300_000 },
   );
   const output = game.stdout.toString() + game.stderr.toString();

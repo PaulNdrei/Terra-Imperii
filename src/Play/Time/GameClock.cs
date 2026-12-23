@@ -73,6 +73,13 @@ public sealed class GameClock : IDisposable
     /// <summary>Other computers play in the same city, so nobody stops the time or changes its speed.</summary>
     public bool IsShared => _turns is not null;
 
+    /// <summary>The connection to the other computers, or null.</summary>
+    public ITurns? Turns => _turns;
+
+    /// <summary>The orders that the player gave and that <see cref="Shown"/> did not run yet: in a pause, or over a network.</summary>
+    public IReadOnlyList<Order> Waiting =>
+        [.. Shown.All<PendingOrder>().Select(item => item.Component.Order), .. _turns?.OnTheWay(Shown.Now) ?? []];
+
     public bool IsPaused
     {
         get => _paused;

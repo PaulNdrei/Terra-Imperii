@@ -14,6 +14,9 @@ public interface ITurns
     /// <summary>An order of the player of this computer. It comes back in the orders of a later tick.</summary>
     void Give(Order order);
 
+    /// <summary>The orders of this player that a world at this tick does not have yet. The screen shows them at once.</summary>
+    IReadOnlyList<Order> OnTheWay(long shown);
+
     /// <summary>All orders of the next tick, or null when the clock must wait for another computer.</summary>
     IReadOnlyList<Order>? Take(World rules);
 

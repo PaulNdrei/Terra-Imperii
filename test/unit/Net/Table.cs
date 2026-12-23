@@ -63,6 +63,8 @@ internal sealed class Computer(Party party) : ITurns, IDisposable
 
     public void Give(Order order) => party.Give(order);
 
+    public IReadOnlyList<Order> OnTheWay(long shown) => party.OnTheWay(shown);
+
     public IReadOnlyList<Order>? Take(World rules) => party.Take(rules);
 
     public void Ran(World rules)

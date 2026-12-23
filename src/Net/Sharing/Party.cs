@@ -37,6 +37,7 @@ public abstract class Party : ITurns, IDisposable
     private readonly Queue<Order> _ownInOrder = [];
     private readonly HashSet<Order> _own = [];
     private readonly Queue<News> _news = [];
+    private readonly List<(Order Order, long? Tick)> _onTheWay = [];
     private readonly Dictionary<int, int> _leaders = [];
     private Thread? _thread;
     private volatile bool _isClosed;
@@ -157,7 +158,21 @@ public abstract class Party : ITurns, IDisposable
                     _own.Remove(_ownInOrder.Dequeue());
                 }
             }
+            if (PersonOf(order) is null)
+            {
+                _onTheWay.Add((order, null));
+            }
             Pass(order);
+        }
+    }
+
+    public IReadOnlyList<Order> OnTheWay(long shown)
+    {
+        lock (Gate)
+        {
+            // The world of the screen is a little behind. It has an order only after the tick of the order.
+            _onTheWay.RemoveAll(item => item.Tick < shown);
+            return [.. _onTheWay.Select(item => item.Order)];
         }
     }
 
@@ -173,6 +188,10 @@ public abstract class Party : ITurns, IDisposable
             _waitsSince = null;
             foreach (var (player, order) in turn.Orders)
             {
+                if (player == Me && _onTheWay.FindIndex(item => item.Tick is null && item.Order == order) is >= 0 and var at)
+                {
+                    _onTheWay[at] = (order, turn.Tick);
+                }
                 switch (order)
                 {
                     case TakeControl take:

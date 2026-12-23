@@ -42,6 +42,14 @@ public sealed class PartyTests
     }
 
     [Fact]
+    public void Each_end_and_each_news_has_words()
+    {
+        var texts = Play.Words.Texts.Load("en");
+        Assert.All(Enum.GetValues<Reason>(), reason => Assert.True(texts.Has($"together.end.{reason}")));
+        Assert.All(Enum.GetValues<NewsKind>(), kind => Assert.True(texts.Has($"together.{kind}")));
+    }
+
+    [Fact]
     public void Another_version_hears_which_one_the_host_has()
     {
         using var table = new Table();

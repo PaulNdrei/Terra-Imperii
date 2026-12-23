@@ -6,14 +6,16 @@ using Terra.Sim.Terrain;
 namespace Terra.Play.Build;
 
 /// <summary>
-/// The orders that wait for the end of a pause. The rules do not know their buildings yet, so a new plan must also
+/// The orders that wait for the end of a pause, or for the other computers of a shared city. The rules do not know their buildings yet, so a new plan must also
 /// look at these.
 /// </summary>
 public static class Waiting
 {
-    public static IReadOnlyList<Draft> Drafts(World world) =>
+    public static IReadOnlyList<Draft> Drafts(World world) => Drafts(world.All<PendingOrder>().Select(item => item.Component.Order));
+
+    public static IReadOnlyList<Draft> Drafts(IEnumerable<Order> orders) =>
     [
-        .. world.All<PendingOrder>().Select(item => item.Component.Order).Select(order => order switch
+        .. orders.Select(order => order switch
         {
             PlaceBuilding place => new Draft(new(place.Type, place.Column, place.Row, place.Turn), new([]), Refusal.None, []),
             PlaceFarm farm => new Draft(new(BuildingType.Farm, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),

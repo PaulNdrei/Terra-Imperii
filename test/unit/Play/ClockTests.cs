@@ -164,6 +164,8 @@ public sealed class ClockTests
 
         public void Give(Order order) => Given.Add(order);
 
+        public IReadOnlyList<Order> OnTheWay(long shown) => Given;
+
         public IReadOnlyList<Order>? Take(World rules) => Turns.TryDequeue(out var orders) ? orders : null;
 
         public void Ran(World rules) => Ticks = rules.Now;
@@ -179,7 +181,7 @@ public sealed class ClockTests
         using var clock = new GameClock(town.World, GameRules.Systems(), false, 0, others);
         clock.Give(new PlaceBuilding(BuildingType.Hut, 20, 20, 0));
         clock.Update(3);
-        Assert.Single(others.Given);
+        Assert.Equal(others.Given, clock.Waiting);
         Assert.Equal(0, others.Ticks);
 
         // The wait does not count, so three seconds do not come back at once.

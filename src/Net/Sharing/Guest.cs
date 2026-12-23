@@ -49,6 +49,9 @@ public sealed class Guest : Party
         }
     }
 
+    /// <summary>The worlds were different, and the city of the host is on its way.</summary>
+    public bool IsRepairing => _start is { IsAgain: true } && !_isPlaying;
+
     /// <summary>The two worlds after a difference, once.</summary>
     public Difference? TakeDifference()
     {

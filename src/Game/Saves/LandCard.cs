@@ -48,8 +48,14 @@ internal sealed partial class LandCard : PanelContainer
         _button.FocusEntered += () => Chosen?.Invoke();
         _button.GuiInput += input =>
         {
-            // The first click of a double click on "New game" opens this page. The second one must not start a city.
-            var isTwice = input is InputEventMouseButton { DoubleClick: true, ButtonIndex: MouseButton.Left } && _wasPressed;
+            var isTwice = input is InputEventMouseButton { DoubleClick: true, ButtonIndex: MouseButton.Left };
+            if (isTwice && !_wasPressed)
+            {
+                // The first click of a double click on "New game" opened this page. The second one chooses nothing.
+                _button.AcceptEvent();
+                Strayed?.Invoke();
+                return;
+            }
             _wasPressed |= input is InputEventMouseButton { Pressed: true, DoubleClick: false, ButtonIndex: MouseButton.Left };
             if (input.IsActionPressed("ui_accept") || isTwice)
             {
@@ -103,11 +109,15 @@ internal sealed partial class LandCard : PanelContainer
     /// <summary>An arrow goes to the card before (-1) or after (1).</summary>
     public event Action<int>? Moved;
 
+    /// <summary>A click was meant for another page.</summary>
+    public event Action? Strayed;
+
     public string Place { get; }
 
     /// <summary>The keyboard comes back only to the chosen card, so a way through the page never changes the choice.</summary>
     public bool IsChosen
     {
+        get => _frame.Visible;
         set => (_frame.Visible, _button.FocusMode) = (value, value ? FocusModeEnum.All : FocusModeEnum.Click);
     }
 

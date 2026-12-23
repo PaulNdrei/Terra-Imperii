@@ -1,16 +1,17 @@
 # options: --menu=1 --size=1280x720 --quality=low
-# A player looks at the lands with the mouse, goes one card back with the keys, and starts there. The way down to the
-# buttons and up again does not change the choice.
-expect menu
+# A double click opens the page and chooses nothing. The mouse and the arrows choose a land, and the way down to the
+# buttons and up again does not change it.
 double menu.new
-expect menu
 wait 1
-wait 2
+expect chosen:new
 click menu.place.latium
+expect chosen:latium
 click menu.place.carthage
 key Left
+expect chosen:athens
 key Down
 key Up
+expect chosen:athens
 key Down
 key Enter
 reload

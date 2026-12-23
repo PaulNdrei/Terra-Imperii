@@ -44,6 +44,7 @@ internal abstract partial class MenuLayer
         foreach (var (at, card) in cards.Index())
         {
             card.Chosen += () => Choose(card);
+            card.Strayed += land.Hold;
             card.Moved += step => cards[Math.Clamp(at + step, 0, cards.Count - 1)].Hold();
         }
         Choose(land);

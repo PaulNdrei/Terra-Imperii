@@ -4,6 +4,7 @@ using Terra.Game.Land;
 using Terra.Game.People;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Fights;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Play.Work;
@@ -23,7 +24,7 @@ namespace Terra.Game.Play;
 /// Turns the people of the rules into the people of the picture: the place between two ticks, the side to look at, and the motion.
 /// A worker in a building goes to a work place of the model, because the rules only know that the person is inside.
 /// </summary>
-internal sealed class PeopleView(GameClock clock, LandView land, CityView city, Crowd crowd)
+internal sealed class PeopleView(GameClock clock, LandView land, CityView city, Crowd crowd, FightView fights)
 {
     private const float TurnSpeed = 9;
     private const float ShiftSpeed = 3.2f;
@@ -74,7 +75,9 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             {
                 _bodies[person.Id] = body = new() { Direction = person.Id * 2.4f };
             }
-            _figures.Add(Draw(person, citizen, body, step, speed));
+            var figure = Draw(person, citizen, body, step, speed);
+            _figures.Add(figure);
+            fights.Remember(person, figure);
         }
         // The clock already moves the people smoothly between two ticks, also when a tick is slow. So the crowd gets the
         // place of this picture, and a "tick" of the crowd is one picture.
@@ -82,7 +85,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         crowd.TickSeconds = Mathf.Max(0.0001f, step * speed);
         crowd.AtEyes = Led is { IsAtEyes: true } led ? led.Person : 0;
         crowd.IsNear = IsNear;
-        crowd.Show(_figures);
+        crowd.Show(fights.WithTheDead(_figures, crowd.GetViewport().GetCamera3D()));
         if (_bodies.Count > _figures.Count)
         {
             foreach (var gone in _bodies.Keys.Where(id => !world.Has<Citizen>(new(id))).ToList())
@@ -118,10 +121,15 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             // The way of this picture, in the same form as the way between two ticks.
             (now, before, place, pace) = (own.Place, own.Place - own.Speed, own.Place, own.Speed.Length());
         }
+        var pose = fights.Pose(person, place, led?.Speed ?? ((now - before) * Terra.Sim.Core.World.TicksPerSecond));
+        if (pose is { } fight && doing?.Act.Deed != Deed.Train)
+        {
+            return Fight(person, citizen, body, fight, place, led?.Speed ?? (now - before), step * Math.Max(1, speed), led);
+        }
         var deed = doing?.Act.Deed ?? Deed.Wait;
         var home = pace > 0.05f || deed is not (Deed.Eat or Deed.Sleep or Deed.Wait) ? null : HomeAround(person, deed, now);
         var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, _atHome[person.Id].Seat);
-        var motion = pace > 0.05f ? Move.Walk : seat is null ? MotionOf(deed) : deed == Deed.Eat ? Move.Eat : Move.Sit;
+        var motion = pace > 0.05f ? Move.Walk : seat is null ? Held.MotionOf(deed) : deed == Deed.Eat ? Move.Eat : Move.Sit;
 
         if (motion != Move.Hammer)
         {
@@ -190,23 +198,52 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var turned = Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
         Advance(person, body, motion, motion == Move.Walk ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
 
-        if (body.Look is null || body.Age != Terra.Sim.Citizens.Body.Age(citizen, world.Now))
-        {
-            body.Age = Terra.Sim.Citizens.Body.Age(citizen, world.Now);
-            body.Look = Looks.Of(world, person.Id, citizen.Sex == Sex.Male, body.Age);
-        }
+        var clothes = LookOf(person, citizen, body);
         var hands = world.Get<Hands>(person);
 
         // A drink has no jar, and the bread of a meal is in the right hand. A log goes from the arms into the fire.
         var load = deed is Deed.Eat or Deed.Drink ? Load.None
             : deed == Deed.Kindle ? Load.Log
-            : LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
+            : Held.LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
         float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
-            person.Id, new(place.X, body.High.Value, place.Y), body.Direction, body.Look,
-            motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : ToolOf(person, hands, motion), motion == Move.Sow ? Load.Basket : load);
+            person.Id, new(place.X, body.High.Value, place.Y), body.Direction, clothes,
+            motion == Move.Ready ? Held.MotionOf(pose!.Value.Move) : motion, motion == Move.Ready ? pose!.Value.Progress : progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Held.ToolOf(world, person, hands, motion), motion == Move.Sow ? Load.Basket : load, Held.LeftOf(world, person, hands));
+    }
+
+    // Everything of a fight comes from the rules, so the body keeps nothing of its work.
+    private PersonView Fight(Entity person, Citizen citizen, Body body, FightPose pose, Vector2 place, Vector2 way, float step, LedBody? led)
+    {
+        _strokes.Leave(person.Id);
+        (body.Motion, body.Progress) = (Move.Ready, 0);
+        var face = pose.Face is { } front ? new Vector2(front.X, front.Y) : way;
+        if (led is { Direction: { } side })
+        {
+            face = new(Mathf.Sin(side), Mathf.Cos(side));
+        }
+        body.Shift = body.Shift.MoveToward(face.Normalized() * pose.Lean, ShiftSpeed * step);
+        var high = Mathf.Max(land.HeightAt(place.X, place.Y), Under(place) ?? float.MinValue);
+        body.High = body.High is { } last ? Mathf.MoveToward(last, high, 4 * step) : high;
+        if (face.LengthSquared() > 0.0001f)
+        {
+            body.Direction = Mathf.LerpAngle(body.Direction, Mathf.Atan2(face.X, face.Y), 1 - Mathf.Exp(-TurnSpeed * step));
+        }
+        var (world, motion, hands) = (clock.Shown, Held.MotionOf(pose.Move), clock.Shown.Get<Hands>(person));
+        return new(
+            person.Id, new(place.X + body.Shift.X, body.High.Value, place.Y + body.Shift.Y), body.Direction, LookOf(person, citizen, body), motion, pose.Progress,
+            Held.ToolOf(world, person, hands, motion), motion == Move.Run ? Held.LoadOf(hands.Load) : Load.None, Held.LeftOf(world, person, hands), pose.Slip);
+    }
+
+    private Look LookOf(Entity person, Citizen citizen, Body body)
+    {
+        var age = Terra.Sim.Citizens.Body.Age(citizen, clock.Shown.Now);
+        if (body.Look is null || body.Age != age)
+        {
+            (body.Age, body.Look) = (age, Looks.Of(clock.Shown, person.Id, citizen.Sex == Sex.Male, age));
+        }
+        return body.Look;
     }
 
     private void Advance(Entity person, Body body, Move motion, float pace, float step, float? turned, Vector3 place, bool isAtEyes)
@@ -324,55 +361,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     // The number of a worker between the others of the same place. A person with no job there comes after them.
     private int NumberOf(Entity person, Entity place) =>
         clock.Shown.All<Job>().Where(item => item.Component.Workplace == place.Id).TakeWhile(item => item.Entity != person).Count();
-
-    private Tool ToolOf(Entity person, Hands hands, Move motion)
-    {
-        if (motion == Move.Hammer)
-        {
-            return Tool.Hammer;
-        }
-        var home = hands.HasTool ? PersonWords.ToolOf(clock.Shown, person.Id) : null;
-        if (home is null && (!hands.HasTool || motion is Move.Chop or Move.DigStone or Move.Harvest))
-        {
-            // A tool from a store is what the work needs.
-            return motion switch { Move.Chop => Tool.Axe, Move.DigStone => Tool.Pick, Move.Harvest => Tool.Sickle, _ => Tool.None };
-        }
-        return home switch
-        {
-            BuildingType.Quarry => Tool.Pick,
-            BuildingType.Farm => motion == Move.Harvest ? Tool.Sickle : motion == Move.Sow ? Tool.None : Tool.Hoe,
-            BuildingType.WoodCamp => Tool.Axe,
-            _ => Tool.Hammer,
-        };
-    }
-
-    internal static Move MotionOf(Deed deed) => deed switch
-    {
-        Deed.Chop => Move.Chop,
-        Deed.Build or Deed.Demolish => Move.Hammer,
-        Deed.Sow => Move.Sow,
-        Deed.Harvest => Move.Harvest,
-        Deed.Dig => Move.DigStone,
-        Deed.Grind => Move.Grind,
-        Deed.Bake => Move.Knead,
-        Deed.DrawWater => Move.DrawWater,
-        Deed.Teach => Move.Talk,
-        Deed.Learn => Move.Sit,
-        Deed.Take or Deed.Drink => Move.Take,
-        Deed.Put or Deed.Kindle => Move.Put,
-        Deed.Sleep => Move.Sleep,
-        _ => Move.Idle,
-    };
-
-    private static Load LoadOf(Good good) => good switch
-    {
-        Good.Wood => Load.Log,
-        Good.Stone => Load.Block,
-        Good.Grain or Good.Flour => Load.Sack,
-        Good.Water => Load.Amphora,
-        Good.Bread => Load.BreadBasket,
-        _ => Load.None,
-    };
 
     private static Vector2 Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);
 

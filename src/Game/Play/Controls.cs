@@ -88,7 +88,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
         }
         _isOverWorld = _hasMouse && IsWorldAtMouse();
         Look();
-        var isAiming = _isOverWorld && Box is null && play.Mode is Mode.Normal or Mode.GivingWork && _isOverWorld;
+        var isAiming = _isOverWorld && Box is null && play.Mode is Mode.Normal or Mode.GivingWork or Mode.Attacking;
         marks.Hover = isAiming && !IsRoad(Aim.Target) ? Aim.Target : 0;
         play.City.Hovered = marks.Hover;
         if (_isOverWorld)
@@ -98,7 +98,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
         Push((float)delta);
         Input.SetDefaultCursorShape(play.Mode switch
         {
-            Mode.GivingWork => Input.CursorShape.PointingHand,
+            Mode.GivingWork or Mode.Attacking => Input.CursorShape.PointingHand,
             Mode.Placing => Input.CursorShape.Cross,
             _ => Input.CursorShape.Arrow,
         });
@@ -142,7 +142,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
             case Mode.Placing:
                 Build(isShift);
                 break;
-            case Mode.GivingWork:
+            case Mode.GivingWork or Mode.Attacking:
                 GiveWork();
                 break;
             default:
@@ -192,9 +192,11 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
     // The same answer for a right click and for the button "Give work".
     private void GiveWork()
     {
-        play.SetMode(play.Mode == Mode.GivingWork ? Mode.Normal : play.Mode);
+        var isAttack = play.Mode == Mode.Attacking;
+        play.SetMode(play.Mode is Mode.GivingWork or Mode.Attacking ? Mode.Normal : play.Mode);
         var ground = new Position((int)(Aim.Ground.X * 1000), (int)(Aim.Ground.Z * 1000));
-        if (play.SmartClick.At(play.Selection.Active(play.World), Aim.Target, ground) is { } response)
+        var active = play.Selection.Active(play.World);
+        if ((isAttack ? play.SmartClick.Attack(active, Aim.Target, ground) : play.SmartClick.At(active, Aim.Target, ground)) is { } response)
         {
             play.Answer(response, Ground);
         }

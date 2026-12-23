@@ -81,9 +81,10 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         {
             crowd.UseClouds(clouds);
         }
-        _people = new PeopleView(_clock, land, _city, crowd);
+        _people = new PeopleView(_clock, land, _city, crowd, new FightView(_clock));
         var chips = new Chips();
         AddChild(chips);
+        AddChild(new Stones(_clock, land));
         var sounds = new PeopleSounds(_clock, land);
         _people.Worked += sounds.Work;
         crowd.Stepped += sounds.Step;
@@ -141,7 +142,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         // The box of the mouse belongs to the city. Without this, it would wait for the player and follow the mouse.
         _play.Led += _ => controls.Cancel();
         AddChild(new Shortcuts(_play, placer, controls));
-        AddChild(new PlayInterface(_play, controls, placer, _direct, paints, place => land.SurfaceAt(place.X, place.Y)));
+        AddChild(new PlayInterface(_play, controls, placer, _direct, _people, paints, place => land.SurfaceAt(place.X, place.Y)));
         _play.Answered += (answer, _, _) =>
         {
             // One horn is enough when a player tries a few places.

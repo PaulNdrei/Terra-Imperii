@@ -16,6 +16,7 @@ internal sealed partial class PlayInterface : CanvasLayer
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
+    private readonly HealthBars _bars;
     private readonly TopBar _top;
     private readonly SelectionPanel _selection;
     private readonly CommandCard _commands;
@@ -30,10 +31,11 @@ internal sealed partial class PlayInterface : CanvasLayer
     private int _seenSelection = -1;
     private Mode _seenMode;
 
-    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, Paints paints, Func<Vector2, float> height)
+    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, PeopleView people, Paints paints, Func<Vector2, float> height)
     {
         _play = play;
         _studio = new IconStudio(paints);
+        _bars = new HealthBars(play, people);
         _top = new TopBar(play, _studio);
         _selection = new SelectionPanel(play, _studio);
         _commands = new CommandCard(play, _studio);
@@ -45,7 +47,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     }
 
     public PlayInterface()
-        : this(null!, null!, null!, null!, null!, _ => 0)
+        : this(null!, null!, null!, null!, null!, null!, _ => 0)
     {
     }
 
@@ -53,7 +55,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         Visible = Arguments.HasPanels;
         AddChild(_studio);
-        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life, new TipLayer()])
+        foreach (var part in (Control[])[_bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _life, new TipLayer()])
         {
             AddChild(part);
         }

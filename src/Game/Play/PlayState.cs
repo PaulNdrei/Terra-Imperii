@@ -34,6 +34,9 @@ internal enum Mode
     /// <summary>The pointer looks for a work for the selected people.</summary>
     GivingWork,
 
+    /// <summary>The next click says whom to attack, or which place to take.</summary>
+    Attacking,
+
     /// <summary>The menu chooses the new type of the selected buildings.</summary>
     Replacing,
 
@@ -165,7 +168,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public void AfterTick()
     {
         Selection.DropGone(world);
-        var needs = Mode switch { Mode.Replacing => Command.Replace, Mode.GivingWork => Command.GiveWork, _ => (Command?)null };
+        var needs = Mode switch { Mode.Replacing => Command.Replace, Mode.GivingWork => Command.GiveWork, Mode.Attacking => Command.Attack, _ => (Command?)null };
         if (needs is { } command && !Commands.Shared(world, Selection.Active(world)).Contains(command))
         {
             SetMode(Mode.Normal);
@@ -347,6 +350,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         {
             case Command.GiveWork:
                 SetMode(Mode.GivingWork);
+                break;
+            case Command.Attack:
+                SetMode(Mode.Attacking);
                 break;
             case Command.Replace:
                 Page = 0;

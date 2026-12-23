@@ -104,6 +104,11 @@ internal sealed partial class RelationPage : MarblePlate
         var page = Style.Column(9, head, Style.Paragraph(summary, NameWide + 170 + ReasonWide, 17));
         var known = RelationWords.Character(World, Texts, city);
         page.AddChild(Style.Paragraph(known.Count == 0 ? Texts["page.character.unknown"] : string.Join(". ", known), NameWide + 170 + ReasonWide, 13, Style.SoftInk));
+        if (RelationWords.Peace(World, Texts, city) is { } peace)
+        {
+            var give = Words("peace.title", Sign.Trust, () => _play.Give([peace.Order]), "GiveInButton");
+            page.AddChild(Style.Row(12, give, Style.Paragraph(peace.Result, NameWide + ReasonWide, 14, Style.Care)));
+        }
         if (MessengerWords.Waiting(World) is not null)
         {
             page.AddChild(Style.Row(0, Words("page.messenger", Sign.Person, _play.Talk, "TalkButton")));

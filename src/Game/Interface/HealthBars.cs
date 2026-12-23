@@ -1,0 +1,68 @@
+using Godot;
+using Terra.Game.Play;
+using Terra.Game.People;
+using Terra.Play.Cities;
+using Terra.Play.Fights;
+using Terra.Sim.Combat;
+
+namespace Terra.Game.Interface;
+
+/// <summary>A small bar over each hurt person, as long as there is a fight. So the player sees who needs help.</summary>
+internal sealed partial class HealthBars(PlayState play, PeopleView people) : Control
+{
+    private const float Wide = 34;
+    private const float High = 5;
+    private const float Farthest = 130;
+    private const float Whole = 0.97f;
+
+    private readonly List<(Rect2 Box, float Share, bool IsForeign)> _bars = [];
+
+    public HealthBars()
+        : this(null!, null!)
+    {
+    }
+
+    public override void _Ready()
+    {
+        Style.Quiet(this);
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+    }
+
+    public override void _Process(double delta)
+    {
+        var had = _bars.Count > 0;
+        _bars.Clear();
+        if (Foes.AreThere(play.World) && GetViewport().GetCamera3D() is { } camera)
+        {
+            foreach (var figure in people.Figures)
+            {
+                Add(camera, figure);
+            }
+        }
+        if (had || _bars.Count > 0)
+        {
+            QueueRedraw();
+        }
+    }
+
+    public override void _Draw()
+    {
+        foreach (var (box, share, isForeign) in _bars)
+        {
+            DrawRect(box.Grow(1), new Color(Style.Ink, 0.7f));
+            DrawRect(box with { Size = new(box.Size.X * share, box.Size.Y) }, isForeign ? new Color("d9503c") : share < 0.5f ? new Color("e8b23a") : Marks.Fits);
+        }
+    }
+
+    private void Add(Camera3D camera, PersonView figure)
+    {
+        var head = figure.Place + new Vector3(0, figure.Look.Height + 0.35f, 0);
+        var share = FightWords.Health(play.World, figure.Id) / 1000f;
+        if (share > Whole || !play.World.Has<Wound>(new(figure.Id)) || camera.IsPositionBehind(head) || camera.GlobalPosition.DistanceTo(head) > Farthest)
+        {
+            return;
+        }
+        var at = camera.UnprojectPosition(head);
+        _bars.Add((new(at.X - (Wide / 2), at.Y - High, Wide, High), Mathf.Clamp(share, 0.04f, 1), play.World.IsForeign(figure.Id)));
+    }
+}

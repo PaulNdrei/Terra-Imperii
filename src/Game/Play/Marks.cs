@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Play.Fights;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
@@ -23,6 +24,8 @@ internal sealed partial class Marks : Node3D
     public static readonly Color Risky = new("f0a92e");
     public static readonly Color Refused = new("e2593a");
     private static readonly Color Helper = new(0.72f, 0.88f, 1f, 0.6f);
+
+    private static readonly Color Foe = new(0.95f, 0.25f, 0.16f, 0.95f);
 
     private const float Lift = 0.13f;
     private const float AnswerSeconds = 0.9f;
@@ -67,11 +70,18 @@ internal sealed partial class Marks : Node3D
         }
         var active = _play.Selection.Active(world).ToHashSet();
         var workplaces = active.Where(id => Kind.Of(world, id).Thing == Thing.Building).ToHashSet();
+        var isWar = Foes.AreThere(world);
+        var targets = isWar ? active.Select(id => Foes.TargetOf(world, id)).ToHashSet() : [];
         var eye = GetViewport().GetCamera3D().GlobalPosition;
         foreach (var figure in _people.Figures)
         {
             var radius = Mathf.Max(0.55f, eye.DistanceTo(figure.Place) * 0.0085f);
-            if (_play.Selection.Has(figure.Id))
+            if (isWar && Foes.IsFoe(world, figure.Id))
+            {
+                // The rule of the ring is the same as for our people. A bright one is the target of the selection.
+                Ring(figure.Place, radius * (targets.Contains(figure.Id) ? 1.25f : 1), targets.Contains(figure.Id) || figure.Id == Hover ? Foe : Foe with { A = 0.45f });
+            }
+            else if (_play.Selection.Has(figure.Id))
             {
                 Ring(figure.Place, radius, active.Contains(figure.Id) ? Selected : Selected with { A = 0.35f });
             }
@@ -123,7 +133,7 @@ internal sealed partial class Marks : Node3D
     // A ring that closes around the place and goes away.
     private void Close(Answer answer, string text, Vector2 place)
     {
-        var color = answer switch { Answer.No => Refused, Answer.Go => Fits, _ => new Color("ffd36b") };
+        var color = answer switch { Answer.No => Refused, Answer.Go => Fits, Answer.Fight => Refused, _ => new Color("ffd36b") };
         var at = new Vector3(place.X, 0, place.Y);
         var size = Mathf.Max(1.5f, GetViewport().GetCamera3D().GlobalPosition.DistanceTo(at with { Y = _land.HeightAt(at.X, at.Z) }) * 0.022f);
         var ring = new MeshInstance3D { Mesh = _rings.Mesh, MaterialOverride = _ring, Transform = OnGround(at, size) };

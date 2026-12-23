@@ -139,6 +139,7 @@ public enum Load : byte
 /// <param name="Tool">In the right hand.</param>
 /// <param name="Load">In the arms or on the shoulder.</param>
 /// <param name="Left">In the left hand.</param>
+/// <param name="Slip">The metres that the tool goes back through the hand, along its shaft.</param>
 public readonly record struct PersonView(
     int Id,
     Vector3 Place,
@@ -148,7 +149,8 @@ public readonly record struct PersonView(
     float? Progress = null,
     Tool Tool = Tool.None,
     Load Load = Load.None,
-    LeftHand Left = LeftHand.None)
+    LeftHand Left = LeftHand.None,
+    float Slip = 0)
 {
     /// <summary>The hands work at one place before the body.</summary>
     public bool IsAtWork => Move is Move.Chop or Move.DigStone or Move.Hammer or Move.Hoe or Move.Sow

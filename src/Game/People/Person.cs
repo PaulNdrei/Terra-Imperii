@@ -11,6 +11,7 @@ internal sealed class Person
 
     private const float BlendSeconds = 0.24f;
     private const float StrikeBlendSeconds = 0.07f; // in combat: a slow blend would hide a short blow, and the feet of a dodge would slide
+    private const float Again = 0.35f; // a blow that meets a body goes back a little in each picture, and a new one jumps to its start
     private const float Far = 0.966f; // the cosine of half the angle: 30 degrees
     private const float SlowBlendSeconds = 0.7f; // to stand up from a bench or a bed
     private const float TurnSpeed = 11;
@@ -105,7 +106,7 @@ internal sealed class Person
         {
             (Bits, ArmorBits) = (_models.Bits(view.Look), _models.ArmorBits(view.Look));
         }
-        _startsAgain |= view.Move == _to.Move && view.Progress < _to.Progress && _clip.Fights && !_clip.Loops;
+        _startsAgain |= view.Move == _to.Move && view.Progress < _to.Progress - Again && _clip.Fights && !_clip.Loops;
         _from = _to;
         _to = view;
         if ((view.Place - _from.Place).LengthSquared() > Teleport * Teleport)

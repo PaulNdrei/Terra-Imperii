@@ -1,0 +1,35 @@
+# options: --raid=5 --neighbors=20 --citizens=16 --quality=low --size=1280x720
+# Soldiers of the neighbor come after an old quarrel. The player calls five people, holds the store and attacks by orders.
+wait 1.5
+speed 20
+until raid:Gather 60
+speed 1
+expect notice:SoldiersGather
+recruit 5
+expect selected:5
+key G
+until soldiers:5 5
+speed 5
+until armed:4 60
+key V
+expect mode:Attacking
+click Store
+until raid:March 200
+speed 5
+until foes:3 120
+speed 1
+army
+look Store
+until clear 90
+key Space
+attack 10
+key Space
+until hurt:1 60
+expect target:1
+speed 5
+until raid:0 400
+speed 1
+wait 2
+army
+key X
+expect soldiers:0

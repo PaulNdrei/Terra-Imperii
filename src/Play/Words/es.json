@@ -1407,5 +1407,7 @@
   "hand.breath": "Aliento",
   "hand.health": "Salud",
   "hand.mouse": "Botón izquierdo",
-  "keys.Dodge": "Esquivar en una lucha"
+  "keys.Dodge": "Esquivar en una lucha",
+  "attack.pick": "Haz clic en un enemigo o en un lugar que defender",
+  "peace.title.help": "El ataque termina enseguida y nadie más sale herido."
 }

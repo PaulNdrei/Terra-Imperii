@@ -91,6 +91,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         }
         _lead = new(play.Clock, play.Texts, person);
         play.SetMode(Mode.Leading);
+        BeginFight(person);
         _camera.IsFirstPerson = isFirstPerson;
         _camera.Enter();
         (_wanted, _rest, _sinceLook, _isLong, Progress) = ("", 0, 1, false, null);
@@ -126,6 +127,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         if (what == (int)NotificationApplicationFocusOut)
         {
             _hand.Release();
+            _wantsShield = false;
         }
         else if (what == (int)NotificationApplicationFocusIn && _lead is not null)
         {
@@ -149,7 +151,13 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
                 _camera.Look(pixels);
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
-                Act();
+                if (!Strike())
+                {
+                    Act();
+                }
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right } shield:
+                Shield(shield.Pressed);
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
                 Choose(wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1);
@@ -179,7 +187,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         }
         var seconds = play.Clock.IsPaused ? 0 : (float)delta;
         _rest -= seconds;
-        var way = play.Clock.IsPaused ? Vector2.Zero : Way();
+        KeepFight(puppet, seconds);
+        var way = play.Clock.IsPaused || Stands ? Vector2.Zero : Wish();
         var rules = people.PlaceOf(new(puppet.Person));
         foreach (var act in puppet.Update(new(way.X, way.Y), seconds, new(rules.X, rules.Y)))
         {
@@ -258,6 +267,10 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         {
             Act();
         }
+        else if (action == KeyActions.Dodge)
+        {
+            Dodge();
+        }
         else if (action == KeyActions.ChangeView)
         {
             _camera.IsFirstPerson = !_camera.IsFirstPerson;
@@ -325,7 +338,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         }
     }
 
-    private Vector2 Way()
+    private Vector2 Wish()
     {
         var side = Mathf.Clamp(Keyboard.Axis(KeyActions.WalkRight, KeyActions.WalkLeft) + Keyboard.Arrows.X, -1, 1);
         var ahead = Mathf.Clamp(Keyboard.Axis(KeyActions.WalkAhead, KeyActions.WalkBack) - Keyboard.Arrows.Y, -1, 1);

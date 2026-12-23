@@ -15,6 +15,25 @@ internal readonly record struct Blow(int Person, Move Motion, Vector3 Edge, floa
 /// <summary>The rhythm of a work, for the arm and for the sound. In each animation, the hit is at the end of the stroke.</summary>
 internal static class Swing
 {
+    /// <summary>The motion of each deed.</summary>
+    public static Move MotionOf(Deed deed) => deed switch
+    {
+        Deed.Chop => Move.Chop,
+        Deed.Build or Deed.Demolish => Move.Hammer,
+        Deed.Sow => Move.Sow,
+        Deed.Harvest => Move.Harvest,
+        Deed.Dig => Move.DigStone,
+        Deed.Grind => Move.Grind,
+        Deed.Bake => Move.Knead,
+        Deed.DrawWater => Move.DrawWater,
+        Deed.Teach => Move.Talk,
+        Deed.Learn => Move.Sit,
+        Deed.Take or Deed.Drink => Move.Take,
+        Deed.Put or Deed.Kindle => Move.Put,
+        Deed.Sleep => Move.Sleep,
+        _ => Move.Idle,
+    };
+
     /// <summary>The seconds of one stroke, or 0 for a motion with no hit.</summary>
     public static float Seconds(Move motion) => motion switch
     {

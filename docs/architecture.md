@@ -84,7 +84,7 @@ The rules ask for a work, such as "a store", and never for a Roman store. So the
 
 To see all places, search for `BuildingType.Bakery`.
 
-1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `PeopleView.MotionOf` \*. A new skill needs a step with work in the saves.
+1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Swing.MotionOf` \*. A new skill needs a step with work in the saves.
 2. `Sim/Saves/SaveSteps.cs`: a new format.
 3. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. The other civilizations then have a gap: add it to the list in `CivilizationKindTests`.
 4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.

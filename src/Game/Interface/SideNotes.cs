@@ -8,7 +8,7 @@ using Notice = Terra.Play.Words.Notice;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The first hints and the next goal on the left, and the calm warnings on the right.</summary>
+/// <summary>The first hints, the next goal and then the wishes on the left, and the calm warnings on the right.</summary>
 internal sealed partial class SideNotes : Control
 {
     private const float HintWidth = 270;
@@ -17,6 +17,8 @@ internal sealed partial class SideNotes : Control
 
     private readonly PlayState _play;
     private readonly MarblePlate _hint = new(false, 12, 8);
+    private readonly WishPlate _wishes;
+    private readonly SlotButton _open;
     private readonly VBoxContainer _notices = Style.Column(6);
     private readonly Label _said = Style.Text("", 17, Style.Marble, true);
     private string? _shownHint;
@@ -31,12 +33,21 @@ internal sealed partial class SideNotes : Control
     private HashSet<string> _dangers = [];
     private Tween? _fade;
 
-    public SideNotes(PlayState play)
+    public SideNotes(PlayState play, IconStudio studio)
     {
         _play = play;
+        _wishes = new(play, studio) { Position = new(14, Top) };
+        _open = new(30, "", () => play.HasGoals = true, sign: Sign.Wish)
+        {
+            Name = "WishOpen",
+            Position = new(14, Top),
+            Tip = () => new(Texts["wish.open"], Texts["wish.open.help"]),
+        };
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_hint);
+        AddChild(_wishes);
+        AddChild(_open);
         AddChild(_notices);
         _more.HorizontalAlignment = HorizontalAlignment.Right;
         _more.AddThemeColorOverride("font_outline_color", new Color(Style.Ink, 0.85f));
@@ -51,7 +62,7 @@ internal sealed partial class SideNotes : Control
     }
 
     public SideNotes()
-        : this(null!)
+        : this(null!, null!)
     {
     }
 
@@ -68,7 +79,12 @@ internal sealed partial class SideNotes : Control
         ShowNotices();
         _notices.Visible = _play.Mode != Mode.Leading;
         // The pages of the neighbor and of the city take the left side.
-        _hint.Visible = _play.Mode != Mode.Leading && !_play.IsPageOpen && _shownHint?.Length > 0;
+        var hasRoom = _play.Mode != Mode.Leading && !_play.IsPageOpen;
+        _hint.Visible = hasRoom && _shownHint?.Length > 0;
+        _wishes.Refresh(_play.Hints.Key is null && _play.HasGoals && _goals.Current < 0, hasRoom);
+
+        // A closed plate leaves a small button, so the choice is not for ever.
+        _open.Visible = hasRoom && _play.Hints.Key is null && !_play.HasGoals;
         if (_play.Problem is { } problem)
         {
             _fade?.Kill();
@@ -127,7 +143,8 @@ internal sealed partial class SideNotes : Control
         Style.Clear(_hint);
         var skip = new SlotButton(20, "", step.Title == "hint.title" ? _play.Hints.Skip : () => _play.HasGoals = false, sign: Sign.Close)
         {
-            Tip = () => new(Texts["hint.skip"]),
+            Name = step.Title == "hint.title" ? "HintSkip" : "GoalClose",
+            Tip = () => new(Texts[step.Title == "hint.title" ? "hint.skip" : "wish.close"]),
         };
         var title = Style.Text(Texts[step.Title], 16, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;

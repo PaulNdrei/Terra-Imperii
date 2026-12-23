@@ -1,0 +1,167 @@
+using Godot;
+using Terra.Game.Achievements;
+using Terra.Game.Play;
+using Terra.Play.Wishes;
+using Terra.Play.Words;
+
+namespace Terra.Game.Interface;
+
+/// <summary>
+/// What comes after the goals: up to three wishes, the one that the player follows, or the thanks of the people. It makes
+/// its parts again only for another wish, so a bar that grows does not blink.
+/// </summary>
+internal sealed partial class WishPlate : MarblePlate
+{
+    private const float Wide = 270;
+    private const float Picture = 44;
+    private const double ThanksStay = 14;
+
+    private readonly PlayState _play;
+    private readonly IconStudio _studio;
+    private readonly List<(string Key, Label Words, SeasonBar Bar)> _lines = [];
+    private PeopleWish? _granted;
+    private string _thanks = "";
+    private double _thanksLeft;
+    private string? _shown;
+
+    public WishPlate(PlayState play, IconStudio studio)
+        : base(false, 12, 8)
+    {
+        (_play, _studio) = (play, studio);
+        Visible = false;
+    }
+
+    public WishPlate()
+        : this(null!, null!)
+    {
+    }
+
+    private Texts Texts => _play.Texts;
+
+    public override void _Process(double delta) => _thanksLeft -= Visible ? delta : 0;
+
+    /// <summary>Looks at the world again. It is the time of the wishes when the hints and the goals are over.</summary>
+    /// <param name="isTime">The plate has something to say.</param>
+    /// <param name="hasRoom">No page takes the left side of the screen.</param>
+    public void Refresh(bool isTime, bool hasRoom)
+    {
+        if (isTime && _play.Wishes.Update(_play.World, Texts) is { } granted)
+        {
+            // The words stay as they are, also when the person walks away.
+            (_granted, _thanks, _thanksLeft) = (granted, WishWords.Thanks(_play.World, Texts, granted), ThanksStay);
+            _play.Grant(granted);
+        }
+        Visible = isTime && hasRoom;
+        if (!Visible)
+        {
+            _shown = isTime ? _shown : null;
+            return;
+        }
+        var followed = _play.Wishes.Followed;
+        var offers = _play.Wishes.Offers;
+        var isThanks = _granted is not null && _thanksLeft > 0;
+        var now = isThanks ? $"thanks {_thanks}" : followed is not null ? $"follow {followed.Key}" : $"offer {string.Join(' ', offers.Select(wish => wish.Key))}";
+        if (now != _shown)
+        {
+            _shown = now;
+            Style.Clear(this);
+            _lines.Clear();
+            AddChild(isThanks ? Thanks(_granted!) : followed is not null ? Following(followed) : List(offers));
+            Modulate = new Color(1, 1, 1, 0);
+            CreateTween().TweenProperty(this, "modulate:a", 1f, 0.35f);
+        }
+        foreach (var (key, words, bar) in _lines)
+        {
+            if ((followed?.Key == key ? followed : offers.FirstOrDefault(offer => offer.Key == key)) is { } wish)
+            {
+                words.Text = followed is null ? WishWords.Line(Texts, wish) : WishWords.Words(_play.World, Texts, wish);
+                bar.Share = wish.Share(_play.World);
+            }
+        }
+        ResetSize();
+    }
+
+    private VBoxContainer List(IReadOnlyList<Wish> offers)
+    {
+        var all = Style.Column(6, Head("wish.title"));
+        for (var i = 0; i < offers.Count; i++)
+        {
+            all.AddChild(Offer(offers[i], i));
+        }
+        if (offers.Count == 0)
+        {
+            all.AddChild(Style.Paragraph(Texts["wish.none"], Wide, 15));
+        }
+        return all;
+    }
+
+    private WordButton Offer(Wish wish, int number)
+    {
+        const float width = Wide - Picture - 32;
+        var words = Style.Paragraph("", width, 13, Style.SoftInk);
+        var bar = new SeasonBar { Share = wish.Share(_play.World) };
+        _lines.Add((wish.Key, words, bar));
+        var text = Style.Quiet(Style.Column(2, Style.Paragraph(WishWords.Title(Texts, wish), width, 15), words, bar));
+        return TipLayer.For(
+            new WordButton(Style.Quiet(Style.Row(9, PictureOf(wish), text)), () => Follow(wish)) { Name = $"Wish{number}" },
+            () => new(WishWords.Title(Texts, wish), WishWords.Words(_play.World, Texts, wish)));
+    }
+
+    private VBoxContainer Following(Wish wish)
+    {
+        var words = Style.Paragraph("", Wide, 15);
+        var bar = new SeasonBar { Share = wish.Share(_play.World) };
+        _lines.Add((wish.Key, words, bar));
+        var name = Style.Paragraph(WishWords.Title(Texts, wish), Wide - Picture - 10, 17);
+        name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        var buttons = Style.Row(8);
+        if (wish is PeopleWish people)
+        {
+            buttons.AddChild(Button("wish.show", "WishShow", () => _play.Show(people)));
+        }
+        buttons.AddChild(Button("wish.others", "WishOthers", () => _play.Wishes.Leave()));
+        return Style.Column(7, Head("wish.followed"), Style.Row(10, PictureOf(wish), name), words, bar, buttons);
+    }
+
+    private VBoxContainer Thanks(PeopleWish wish)
+    {
+        var words = Style.Paragraph(_thanks, Wide - Picture - 10, 15);
+        words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        var show = TipLayer.For(new WordButton(Style.Text(Texts["wish.show"], 14), () => _play.ShowGift(wish)) { Name = "WishGift" }, () => new(Texts["wish.show"]));
+        return Style.Column(7, Head("wish.thanks"), Style.Row(10, PictureOf(wish), words), Style.Row(8, show));
+    }
+
+    private HBoxContainer Head(string title)
+    {
+        var name = Style.Text(Texts[title], 16, Style.TerracottaDark, true);
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var close = new SlotButton(20, "", () => _play.HasGoals = false, sign: Sign.Close) { Name = "WishClose", Tip = () => new(Texts["wish.close"]) };
+        return Style.Row(8, TipLayer.For(name, () => new(Texts["wish.title"], Texts["wish.title.help"])), close);
+    }
+
+    private WordButton Button(string key, string name, Action press) =>
+        TipLayer.For(new WordButton(Style.Text(Texts[key], 14), press) { Name = name }, () => new(Texts[key], Texts[$"{key}.help"]));
+
+    private Control PictureOf(Wish wish) => wish is PeopleWish people
+        ? new TextureRect
+        {
+            Texture = _studio.Of(people.Build),
+            CustomMinimumSize = new(Picture, Picture),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            TextureFilter = TextureFilterEnum.LinearWithMipmaps,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            MouseFilter = MouseFilterEnum.Ignore,
+        }
+        : new Medal(Picture, true);
+
+    private void Follow(Wish wish)
+    {
+        _play.Wishes.Follow(wish);
+        if (wish is PeopleWish people)
+        {
+            // The player sees at once who asks, and where.
+            _play.GoTo([.. people.Homes]);
+        }
+    }
+}

@@ -57,8 +57,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     /// </summary>
     public event Action<Entity, Move, double, double, Vector3>? Worked;
 
+    public Feast Feast { get; } = new();
+
     public void Show(double delta)
     {
+        Feast.Pass(clock.IsPaused ? 0 : delta);
         var world = clock.Shown;
         var step = (float)delta;
         var speed = clock.IsPaused ? 0 : clock.Speed;
@@ -121,8 +124,10 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var deed = doing?.Act.Deed ?? Deed.Wait;
         var home = pace > 0.05f || deed is not (Deed.Eat or Deed.Sleep or Deed.Wait) ? null : HomeAround(person, deed, now);
         var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, _atHome[person.Id].Seat);
-        var motion = pace > 0.05f ? Move.Walk : seat is null ? MotionOf(deed) : deed == Deed.Eat ? Move.Eat : Move.Sit;
+        var motion = pace > 0.05f ? Move.Walk : seat is null ? Swing.MotionOf(deed) : deed == Deed.Eat ? Move.Eat : Move.Sit;
 
+        var feast = led is null && home is null && motion is not (Move.Walk or Move.Sleep) ? Feast.From(now) : null;
+        motion = feast is null ? motion : Move.Cheer;
         if (motion != Move.Hammer)
         {
             _strokes.Leave(person.Id);
@@ -164,6 +169,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             face = Metres(target) - place;
         }
 
+        face = feast ?? face;
         if (motion == Move.Idle && MessengerWords.IsWaiting(world, person.Id) && DoorAt(now) is { } door)
         {
             // The messenger looks from the door to the people, and not at the wall.
@@ -345,24 +351,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             _ => Tool.Hammer,
         };
     }
-
-    internal static Move MotionOf(Deed deed) => deed switch
-    {
-        Deed.Chop => Move.Chop,
-        Deed.Build or Deed.Demolish => Move.Hammer,
-        Deed.Sow => Move.Sow,
-        Deed.Harvest => Move.Harvest,
-        Deed.Dig => Move.DigStone,
-        Deed.Grind => Move.Grind,
-        Deed.Bake => Move.Knead,
-        Deed.DrawWater => Move.DrawWater,
-        Deed.Teach => Move.Talk,
-        Deed.Learn => Move.Sit,
-        Deed.Take or Deed.Drink => Move.Take,
-        Deed.Put or Deed.Kindle => Move.Put,
-        Deed.Sleep => Move.Sleep,
-        _ => Move.Idle,
-    };
 
     private static Load LoadOf(Good good) => good switch
     {

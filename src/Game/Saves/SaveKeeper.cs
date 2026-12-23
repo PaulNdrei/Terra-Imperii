@@ -7,6 +7,7 @@ using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Play.Keys;
 using Terra.Play.Saves;
+using Terra.Play.Wishes;
 using Terra.Sim.Citizens;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
@@ -47,6 +48,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     {
         play.Hints.State = start.Header.Hints;
         play.HasGoals = !start.Header.Hints.EndsWith('-');
+        play.Wishes = new(start.Header.Wish);
         if (play.Clock.IsPaused)
         {
             play.PausedWords = "saves.paused";
@@ -169,6 +171,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         View = play.Camera.View.ToString(),
         Hints = play.Hints.State + (play.HasGoals ? "" : "-"),
         Wins = rewards.Wins,
+        Wish = play.Wishes.State,
         Speed = HeldSpeed ?? (play.Clock.IsPaused ? 0 : play.Clock.Speed),
     };
 

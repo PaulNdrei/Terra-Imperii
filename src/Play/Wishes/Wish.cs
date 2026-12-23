@@ -56,6 +56,10 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
         .Where(item => item.Component.Type == Build && world.Has<Site>(item.Entity) && PeopleWishes.CanHelp(world, item.Component, Homes))
         .OrderByDescending(item => Built(world, item.Entity)).Select(item => (Entity?)item.Entity).FirstOrDefault();
 
+    /// <summary>The newest ready building that helps these homes, or null.</summary>
+    public Building? Gift(World world) => world.Ours<Building>()
+        .LastOrDefault(item => item.Component.Type == Build && Storage.IsReady(world, item.Entity) && PeopleWishes.CanHelp(world, item.Component, Homes)).Component;
+
     /// <summary>The building can stand there now, or it already grows.</summary>
     public bool IsPossible(World world) => Site(world) is not null || Placement.Check(world, Place) == Refusal.None;
 

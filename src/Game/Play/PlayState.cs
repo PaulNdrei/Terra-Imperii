@@ -6,6 +6,7 @@ using Terra.Net.Sharing;
 using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Keys;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Time;
@@ -84,7 +85,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public event Action<string>? Said;
 
     /// <summary>The key of a button was pressed.</summary>
-    public event Action<char>? KeyUsed;
+    public event Action<KeyAction>? KeyUsed;
 
     /// <summary>The building at the pointer should have this turn.</summary>
     public event Action<int>? Turned;
@@ -92,8 +93,8 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>The player wants to be this person.</summary>
     public event Action<int>? Led;
 
-    /// <summary>What the screen says while the time stops.</summary>
-    public string PausedWords { get; set; } = texts["paused"];
+    /// <summary>The key of the text that the screen shows while the time stops.</summary>
+    public string PausedWords { get; set; } = "paused";
 
     /// <summary>Esc with nothing to go back from.</summary>
     public event Action? MenuAsked;
@@ -110,7 +111,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     public void Say(string text) => Said?.Invoke(text);
 
-    public void Use(char key) => KeyUsed?.Invoke(key);
+    public void Use(KeyAction action) => KeyUsed?.Invoke(action);
 
     public void SetMode(Mode mode)
     {

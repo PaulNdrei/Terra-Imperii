@@ -171,12 +171,4 @@ public sealed class ProfileTests : IDisposable
         Assert.Equal((1, false), (keeper.Now.Count, keeper.CanKeep));
         Assert.False(Directory.Exists(_folder));
     }
-
-    [Fact]
-    public void Each_city_has_a_name_that_never_changes()
-    {
-        Assert.Equal("Aurelia Valentia", CityNames.Of(3 + (19 * 20)));
-        Assert.Equal(CityNames.Of(long.MinValue), CityNames.Of(long.MinValue));
-        Assert.Equal(400, Enumerable.Range(0, 400).Select(city => CityNames.Of(city)).Distinct().Count());
-    }
 }

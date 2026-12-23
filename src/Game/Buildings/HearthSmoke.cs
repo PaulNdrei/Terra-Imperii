@@ -1,5 +1,4 @@
 using Godot;
-using Terra.Sim.Buildings;
 using Terra.Sim.Homes;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -60,8 +59,5 @@ internal sealed partial class HearthSmoke : MultiMeshInstance3D
         }
     }
 
-    // The smoke of a hut goes through the straw at the top. A brick house has its fire at one side of the kitchen.
-    private static Vector3 Top(BuildingView view) => view.Building.Type == BuildingType.BrickHouse
-        ? view.Transform * (view.Model.Fit * new Vector3(-2.35f, 3.5f, -1.7f))
-        : view.Transform * new Vector3(0, view.Model.Height - 0.15f, 0);
+    private static Vector3 Top(BuildingView view) => view.Transform * HomePlaces.Smoke(view.Model);
 }

@@ -184,7 +184,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     {
         var place = number % 10;
         var weapon = Drill.IsForBow(move) ? 2 : Arguments.Value("arms") == "spear" ? 1 : Drill.IsForHand(move) ? place / 3 % 2 : place / 3 % 3;
-        var look = RomanLooks.Of(number, number % 4 != 3, 20 + (number * 7 % 30));
+        var look = Looks.Of(Shell.CityLook.Kind.Clothes!.Value, number, number % 4 != 3, 20 + (number * 7 % 30));
         look = look with { Wear = look.Wear | (weapon == 2 ? Wear.Leather | Wear.Quiver : number % 3 == 1 ? Wear.Leather | Wear.Helmet : Wear.Mail | Wear.Helmet) };
         return new Walker
         {
@@ -207,7 +207,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         }
         var age = _random.RandiRange(0, 9) switch { 0 or 1 => _random.RandiRange(4, 13), 2 => _random.RandiRange(56, 80), _ => _random.RandiRange(15, 54) };
         var (tool, load) = HeldFor(move, number);
-        var look = RomanLooks.Of(number, number % 2 == 0, age);
+        var look = Looks.Of(Shell.CityLook.Kind.Clothes!.Value, number, number % 2 == 0, age);
         if (move is Move.Hoe or Move.Harvest or Move.Sow && number % 3 != 0)
         {
             look = look with { Wear = look.Wear | Wear.Hat };

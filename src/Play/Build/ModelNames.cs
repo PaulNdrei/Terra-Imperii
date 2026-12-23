@@ -1,23 +1,17 @@
+using Terra.Play.Civilizations;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 
 namespace Terra.Play.Build;
 
-/// <summary>The model file of each building. Another civilization will have another list.</summary>
+/// <summary>The model file of each building. The definition of each civilization has its own list.</summary>
 public static class ModelNames
 {
-    public static string Of(BuildingType type) => type switch
-    {
-        BuildingType.Hut => "hut",
-        BuildingType.Store => "store",
-        BuildingType.WoodCamp => "wood-camp",
-        BuildingType.Quarry => "quarry",
-        BuildingType.Farm => "farm-house",
-        BuildingType.Mill => "mill",
-        BuildingType.Bakery => "bakery",
-        BuildingType.Well => "well",
-        BuildingType.BrickHouse => "brick-house",
-        BuildingType.Temple => "temple",
-        BuildingType.Market => "market-stalls",
-        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "It has no model."),
-    };
+    private static readonly IReadOnlyDictionary<BuildingType, string>[] Known =
+        [.. Enum.GetValues<Civilization>().Select(civilization => CivilizationKinds.Filled(civilization).Models)];
+
+    /// <summary>The model of the civilization, or the Roman one while it has none.</summary>
+    public static string Of(BuildingType type, Civilization builders) => Known[(int)builders].TryGetValue(type, out var name)
+        ? name
+        : throw new ArgumentOutOfRangeException(nameof(type), type, "It has no model.");
 }

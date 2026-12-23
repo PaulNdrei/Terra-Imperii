@@ -13,7 +13,8 @@ namespace Terra.Game.Net;
 internal sealed partial class TogetherView(PlayState play, Party party, SaveKeeper keeper) : CanvasLayer
 {
     // Below the plate of a new achievement, because both can come at the same time.
-    private const float Top = 256;
+    private const float UnderBar = 196;
+    private const float LeastTop = 256;
 
     private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 12, 6));
     private readonly Label _words = Style.Text("", 19, Style.TerracottaDark, true);
@@ -94,7 +95,7 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
         }
         _words.Text = words;
         _plate.ResetSize();
-        _plate.Position = new((_plate.GetViewportRect().Size.X - _plate.Size.X) / 2, Top);
+        _plate.Position = new((_plate.GetViewportRect().Size.X - _plate.Size.X) / 2, Mathf.Max(LeastTop, TopBar.End + UnderBar));
     }
 }
 

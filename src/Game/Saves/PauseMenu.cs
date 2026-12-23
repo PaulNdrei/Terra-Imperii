@@ -99,7 +99,9 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         if (Visible && _deaf > 0 && @event is (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
         {
             GetViewport().SetInputAsHandled();
+            return;
         }
+        base._Input(@event);
     }
 
     public override void _Process(double delta) => _deaf -= delta;

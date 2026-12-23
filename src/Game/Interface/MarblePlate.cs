@@ -1,5 +1,7 @@
 using Godot;
 using Terra.Game.Land;
+using Terra.Game.Shell;
+using Terra.Play.Civilizations;
 
 namespace Terra.Game.Interface;
 
@@ -39,7 +41,7 @@ internal partial class MarblePlate : PanelContainer
         Bevel(size);
         if (_hasBand && size.X > 40)
         {
-            Meander(size.X);
+            Pattern(size.X);
         }
     }
 
@@ -88,6 +90,18 @@ internal partial class MarblePlate : PanelContainer
 
     private void Outline(Rect2 at, Color color, float width) =>
         DrawPolyline([at.Position, new(at.End.X, at.Position.Y), at.End, new(at.Position.X, at.End.Y), at.Position], color, width, true);
+
+    private void Pattern(float width)
+    {
+        switch (CityLook.Kind.Frame)
+        {
+            case Frame.Meander:
+                Meander(width);
+                break;
+            default:
+                throw new NotSupportedException($"{CityLook.Kind.Frame} has no drawing.");
+        }
+    }
 
     private void Meander(float width)
     {

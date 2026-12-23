@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Audio;
+using Terra.Game.Shell;
 
 namespace Terra.Game.Moments;
 
@@ -16,6 +17,6 @@ public sealed record Moment(float Shake, float Reach, float Seconds, Color Color
     public static readonly Moment TreeFalls = new(0.2f, 0, 0.8f, Gold, Sound.FallingTree);
     public static readonly Moment RoadReady = new(0, 14, 1.4f, Gold, Sound.BuildingReady);
     public static readonly Moment Achievement = new(0.4f, 60, 2.8f, Gold, Sound.Achievement, IsForAll: true);
-    public static readonly Moment GoodNews = new(0, 30, 2, Gold, Sound.HornGoodNews, IsForAll: true);
-    public static readonly Moment Warning = new(0.45f, 34, 1.6f, new("ff6a4a"), Sound.HornWarning, IsForAll: true);
+    public static Moment GoodNews => new(0, 30, 2, Gold, CityLook.GoodNews, IsForAll: true);
+    public static Moment Warning => new(0.45f, 34, 1.6f, new("ff6a4a"), CityLook.Warning, IsForAll: true);
 }

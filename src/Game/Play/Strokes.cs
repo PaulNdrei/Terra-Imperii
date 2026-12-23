@@ -4,7 +4,6 @@ using Terra.Game.Land;
 using Terra.Game.People;
 using Terra.Play.Work;
 using Terra.Sim.Actions;
-using Terra.Sim.Buildings;
 
 namespace Terra.Game.Play;
 
@@ -27,7 +26,7 @@ internal sealed class Strokes(LandView land, Crowd crowd)
 
     // The places on the walls of a building where a tool can hit, with the front to the wall. A number is the same place
     // for both views, and a place with nothing to hit is null.
-    private readonly Dictionary<(BuildingType, Move, bool), Transform3D?[]> _walls = [];
+    private readonly Dictionary<(string Model, Move, bool), Transform3D?[]> _walls = [];
 
     // The place that each builder has now, so that two of them never stand in each other.
     private readonly Dictionary<int, (int Site, int Place)> _builders = [];
@@ -57,11 +56,11 @@ internal sealed class Strokes(LandView land, Crowd crowd)
     /// <param name="isAtEyes">The camera is at the eyes.</param>
     public Transform3D At(BuildingView view, Move motion, int worker, int site, float height, bool isAtEyes)
     {
-        var type = view.Building.Type;
-        if (!_walls.TryGetValue((type, motion, isAtEyes), out var walls))
+        var model = view.Model.Name;
+        if (!_walls.TryGetValue((model, motion, isAtEyes), out var walls))
         {
             var high = crowd.Hit(motion, UsualHeight, isAtEyes).Edge.Y;
-            _walls[(type, motion, isAtEyes)] = walls = motion == Move.Hammer ? Walls(view.Model, high) : Rocks(view.Model, high);
+            _walls[(model, motion, isAtEyes)] = walls = motion == Move.Hammer ? Walls(view.Model, high) : Rocks(view.Model, high);
         }
 
         var wall = walls[motion == Move.Hammer ? PlaceOf(worker, site, walls) : worker % walls.Length]!.Value;

@@ -149,7 +149,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
             if (answer == Answer.No && now > _quietUntil)
             {
                 _quietUntil = now + 8_000;
-                Sounds.Play(Sound.HornWarning);
+                Sounds.Play(CityLook.Warning);
             }
         };
         AddChild(_menu = new PauseMenu(_play, keeper));
@@ -157,7 +157,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         {
             AddChild(new TogetherView(_play, party, keeper));
         }
-        AddChild(_rewards = new RewardView(_play, rewards, _menu, CityNames.Of(start.Header.City), place => land.SurfaceAt(place.X, place.Y)));
+        AddChild(_rewards = new RewardView(_play, rewards, _menu, CityLook.Kind.Cities!.Of(start.Header.City), place => land.SurfaceAt(place.X, place.Y)));
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
@@ -235,7 +235,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         if (_play.Hints.Watch(world))
         {
             _play.Say(_play.Texts["hint.done"]);
-            Sounds.Play(Sound.HornGoodNews);
+            Sounds.Play(CityLook.GoodNews);
         }
     }
 

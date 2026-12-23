@@ -1,3 +1,4 @@
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
 
@@ -10,7 +11,10 @@ namespace Terra.Sim.Buildings;
 /// <param name="Turn">The side of the front: 0 south, 1 west, 2 north, 3 east.</param>
 public sealed record Building(BuildingType Type, int Column, int Row, int Turn)
 {
-    public BuildingKind Kind => BuildingKinds.Of(Type);
+    /// <summary>The people who built it. It keeps their look and their size. <see cref="Culture.Plan"/> sets it.</summary>
+    public Civilization Builders { get; init; }
+
+    public BuildingKind Kind => BuildingKinds.Of(Type, Builders);
 
     public int Columns => Turn % 2 == 0 ? Kind.Width : Kind.Depth;
 
@@ -39,6 +43,12 @@ public sealed record Building(BuildingType Type, int Column, int Row, int Turn)
 
     public bool Covers(Cell cell) =>
         cell.C >= Column && cell.R >= Row && cell.C < Column + Columns && cell.R < Row + Rows;
+
+    // The text of the state hash. It names the builders only when they are not Roman, so a Roman city has the same hash as
+    // before the other civilizations.
+    public override string ToString() =>
+        $"Building {{ Type = {Type}, Column = {Column}, Row = {Row}, Turn = {Turn}, Kind = {Kind}, Columns = {Columns}, Rows = {Rows}, "
+        + $"Entrance = {Entrance}, Door = {Door}, Middle = {Middle}{(Builders == Civilization.Rome ? "" : $", Builders = {Builders}")} }}";
 
     public IEnumerable<Cell> Cells()
     {

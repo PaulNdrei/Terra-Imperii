@@ -1,0 +1,61 @@
+using Terra.Sim.Buildings;
+
+namespace Terra.Play.Civilizations;
+
+internal static class Rome
+{
+    public static readonly CivilizationKind Kind = new(
+        new Dictionary<BuildingType, string>
+        {
+            [BuildingType.Hut] = "hut",
+            [BuildingType.Store] = "store",
+            [BuildingType.WoodCamp] = "wood-camp",
+            [BuildingType.Quarry] = "quarry",
+            [BuildingType.Farm] = "farm-house",
+            [BuildingType.Mill] = "mill",
+            [BuildingType.Bakery] = "bakery",
+            [BuildingType.Well] = "well",
+            [BuildingType.BrickHouse] = "brick-house",
+            [BuildingType.Temple] = "temple",
+            [BuildingType.Market] = "market-stalls",
+        },
+        new(
+            NameRule.RomanFamily,
+            ["Livia", "Julia", "Claudia", "Aurelia", "Octavia", "Marcia", "Cornelia", "Flavia", "Antonia", "Valeria", "Lucia", "Tullia", "Sabina", "Drusilla", "Fabia", "Servilia"],
+            ["Marcus", "Lucius", "Gaius", "Titus", "Quintus", "Publius", "Aulus", "Decimus", "Servius", "Tiberius", "Gnaeus", "Manius", "Sextus", "Appius", "Cassius", "Varro"])
+        {
+            Families = ["Fabricia", "Sergia", "Horatia", "Cloelia", "Curtia", "Aemilia", "Tarquitia", "Naevia", "Caelia", "Vibia", "Otacilia"],
+        },
+        "roman")
+    {
+        Cities = new(
+            ["Aelia", "Aemilia", "Antonia", "Aurelia", "Caecilia", "Claudia", "Cornelia", "Domitia", "Fabia", "Flavia", "Horatia", "Iulia", "Livia", "Marcia", "Octavia", "Pompeia", "Sempronia", "Tullia", "Ulpia", "Valeria"],
+            ["Alba", "Augusta", "Aurea", "Clara", "Concordia", "Copia", "Felix", "Firma", "Florentia", "Fortuna", "Pacata", "Pia", "Placentia", "Potentia", "Prima", "Salutaris", "Serena", "Silvana", "Tranquilla", "Valentia"]),
+        Clothes = Clothes.Roman,
+
+        // Marble, bronze and terracotta.
+        Palette = new()
+        {
+            Ground = "f4eddf",
+            GroundShade = "e2d6c0",
+            Border = "a9773a",
+            BorderLight = "e0b468",
+            BorderDark = "6b4520",
+            Band = "b4512f",
+            BandLight = "c86440",
+            BandDark = "8a3a20",
+            Ink = "3b271a",
+            SoftInk = "6e5642",
+            Button = "eadfc9",
+            ButtonLight = "fff6e2",
+            ButtonActive = "efc987",
+            ButtonDown = "d9b98a",
+            Field = "fffaf0",
+            Hollow = "d8c9aa",
+            HollowDark = "cbb994",
+            Niche = "d9c7a3",
+        },
+        Frame = Frame.Meander,
+        Horn = Horn.Cornu,
+    };
+}

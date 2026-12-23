@@ -78,7 +78,7 @@ internal sealed partial class NeedLine : Control
     public override void _Draw()
     {
         var bar = new Rect2(High + 6, 5, Size.X - High - 6, 9);
-        DrawStyleBox(Style.Box(new Color("d8c9aa"), Style.Bronze, 4, 1), bar);
+        DrawStyleBox(Style.Box(Style.Hollow, Style.Bronze, 4, 1), bar);
         var full = bar.Grow(-1);
         DrawStyleBox(Style.Box(_color, _color, 3, 0), new Rect2(full.Position, Mathf.Max(5, full.Size.X * _share), full.Size.Y));
     }

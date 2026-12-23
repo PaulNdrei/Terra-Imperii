@@ -20,7 +20,7 @@ public sealed class Lead
     {
         (_clock, _texts, _before) = (clock, texts, (clock.Speed, clock.IsPaused));
         (Puppet, Work) = (new(clock.Shown, person), new(clock.Shown, texts, person));
-        Name = PersonWords.Name(clock.Shown, person);
+        Name = PersonWords.Name(clock.Shown, texts, person);
         (clock.Speed, clock.IsPaused) = (1, false);
         clock.Give(new TakeControl(person));
     }

@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 
 namespace Terra.Sim.Buildings;
@@ -127,5 +128,12 @@ public static class BuildingKinds
         new(5, 4, Amounts.Of((Good.Wood, 14), (Good.Stone, 6)), 80_000, 2_500),
     ];
 
+    // One row for each civilization, so that a question in the middle of a tick makes no new record.
+    private static readonly BuildingKind[][] Fitted =
+        [.. Enum.GetValues<Civilization>().Select(civilization => Kinds.Select((kind, type) => Sites.Fit(kind, (BuildingType)type, civilization)).ToArray())];
+
+    /// <summary>What all civilizations share: the work, the jobs and the cost. Only the size of the site can differ.</summary>
     public static BuildingKind Of(BuildingType type) => Kinds[(int)type];
+
+    public static BuildingKind Of(BuildingType type, Civilization builders) => Fitted[(int)builders][(int)type];
 }

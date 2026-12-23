@@ -6,20 +6,21 @@ Use the `make-change` skill for every change. It takes a request to a published 
 
 ## Map
 
-| Path             | Content                                                                                |
-| ---------------- | -------------------------------------------------------------------------------------- |
-| `src/Sim/`       | The rules of the game, in plain C#. No Godot. One folder for each feature.             |
-| `src/Game/`      | The Godot project: it draws, plays sound and reads input. One folder for each feature. |
-| `src/Play/`      | What the player does and reads, with no Godot: time, selection, orders and texts.      |
-| `src/Updates/`   | The check, download and install of a new version. The game and the launcher use it.    |
-| `src/Launcher/`  | The small program that starts the newest installed version.                            |
-| `art/buildings/` | The scripts that make the models, for Blender.                                         |
-| `art/music/`     | The synthesizer, the scores and the recipes of all music and sounds, in Python.        |
-| `art/people/`    | The Blender scripts of the people, their tools and their animations.                   |
-| `scripts/`       | The build tools and the checks, for Bun.                                               |
-| `install/`       | The install scripts of the player.                                                     |
-| `test/unit/`     | The tests. The folders follow `src` and `scripts`.                                     |
-| `docs/setup.md`  | How to prepare a computer or a cloud machine.                                          |
+| Path             | Content                                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- |
+| `src/Sim/`       | The rules of the game, in plain C#. No Godot. One folder for each feature.                                      |
+| `src/Game/`      | The Godot project: it draws, plays sound and reads input. One folder for each feature.                          |
+| `src/Play/`      | What the player does and reads, with no Godot: time, selection, orders and texts.                               |
+| `src/Updates/`   | The check, download and install of a new version. The game and the launcher use it.                             |
+| `src/Launcher/`  | The small program that starts the newest installed version.                                                     |
+| `art/buildings/` | The scripts that make the models, for Blender.                                                                  |
+| `art/music/`     | The synthesizer, the scores and the recipes of all music and sounds, in Python.                                 |
+| `art/people/`    | The Blender scripts of the people, their tools and their animations.                                            |
+| `scripts/`       | The build tools and the checks, for Bun.                                                                        |
+| `install/`       | The install scripts of the player.                                                                              |
+| `site/`          | The web page of the game, in plain HTML. After a release, remove the marks `data-soon` that are no longer true. |
+| `test/unit/`     | The tests. The folders follow `src` and `scripts`.                                                              |
+| `docs/setup.md`  | How to prepare a computer or a cloud machine.                                                                   |
 
 Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only the line `@AGENTS.md`. Read the one of the folder that you change. Do not load the others.
 

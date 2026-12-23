@@ -30,18 +30,18 @@ def clothes(skin, name, s, wide):
     if name in TRUNK:
         g.bare_chest(skin, s)
         # A kilt with many folds, and the end of the sash before it.
-        g.hang(skin, s, belt - 0.005, hem, out=0.004, deep=0.10, border=None)
+        g.hang(skin, s, belt - 0.005, hem, out=0.004, deep=0.10, border=None, extra=g.hip_rows(skin, s))
         g.sash(skin, s)
         if name != "Boy":
-            g.panel(skin, s, hem + 0.07, belt - 0.02, 0.034, top=belt - 0.005, hem=hem, out=0.014)
+            g.panel(skin, s, hem + 0.07, belt - 0.02, 0.034, top=belt - 0.005, hem=hem, out=0.0065, extra=g.hip_rows(skin, s))
     elif name == "OldWoman":
-        g.hang(skin, s, belt - 0.005, hem, deep=0.05, border=border)
+        g.hang(skin, s, belt - 0.005, hem, deep=0.05, border=border, extra=g.hip_rows(skin, s))
         g.upper(skin, s, edge=TRIM)
         g.sleeves(skin, s, SHOULDER + s.sleeve)
         return SHOULDER + s.sleeve - 0.03
     else:
         top = 1.215
-        g.hang(skin, s, belt - 0.005, hem, deep=0.03, narrow=0.96 if name == "Woman" else 1.0, border=border)
+        g.hang(skin, s, belt - 0.005, hem, deep=0.03, narrow=0.96 if name == "Woman" else 1.0, border=border, extra=g.hip_rows(skin, s))
         g.upper(skin, s, high=top, out=0.003)
         g.upper(skin, s, slot=SKIN, low=top - 0.03)
         if skin.level < 2:

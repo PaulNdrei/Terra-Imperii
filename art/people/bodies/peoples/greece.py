@@ -26,7 +26,7 @@ BORDER = [(0.0, 0.026, TRIM), (0.038, 0.064, "squares")]
 
 def clothes(skin, name, s, wide):
     belt, hem = g.belt_of(s), HEMS[name]
-    g.hang(skin, s, belt - 0.005, hem, flare=0.012, deep=0.13, border=BORDER)
+    g.hang(skin, s, belt - 0.005, hem, flare=0.012, deep=0.13, border=BORDER, extra=g.hip_rows(skin, s))
     g.upper(skin, s, deep=0.045, edge=TRIM)
     if name in ("Woman", "Girl", "OldWoman"):
         g.sash(skin, s, out=0.013, tall=0.044)
@@ -43,7 +43,7 @@ def clothes(skin, name, s, wide):
 def _fold(skin, s):
     """The upper part of a woman's cloth is folded over and hangs down to the hips. Armor has no place for it."""
     belt = g.belt_of(s)
-    g.hang(skin, s, belt - 0.005, belt - 0.175, out=0.012, flare=0.026, deep=0.10, steps=(3, 2, 1, 1), long=s.hem < KNEE - 0.25, border=[(0.0, 0.022, TRIM)])
+    g.hang(skin, s, belt - 0.005, belt - 0.175, out=0.012, flare=0.026, deep=0.10, steps=(3, 2, 1, 1), long=s.hem < KNEE - 0.25, border=[(0.0, 0.022, TRIM)], extra=g.hip_rows(skin, s))
 
 
 def _drape(skin, s):

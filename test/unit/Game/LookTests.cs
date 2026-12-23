@@ -31,7 +31,7 @@ public sealed class LookTests
     [MemberData(nameof(All))]
     public void Some_person_wears_each_part_of_the_models(Clothes clothes)
     {
-        // A Roman wears the hat only for some works. The game adds it then.
+        // No Roman look has the hat. Only the picture of the works adds it.
         var forWork = clothes == Clothes.Roman ? Wear.Hat : Wear.None;
         foreach (var (figure, has) in OptionsOf(clothes))
         {

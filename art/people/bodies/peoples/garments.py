@@ -18,6 +18,11 @@ def belt_of(s):
     return WAIST + s.high_belt
 
 
+def hip_rows(skin, s):
+    """Two more rows near the hips. Without them the cloth comes through armor when a fighter lifts a leg."""
+    return skin.by_level((belt_of(s) - 0.045, belt_of(s) - 0.09), ())
+
+
 def outline(s, z):
     """Half width, half depth and middle of the Roman clothes at a height."""
     belt = belt_of(s)

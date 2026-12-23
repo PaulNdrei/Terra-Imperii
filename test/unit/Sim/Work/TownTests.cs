@@ -203,4 +203,25 @@ public sealed class TownTests
         var well = town.Site(BuildingType.Well, 26, 30);
         town.Until(() => !town.World.Has<Site>(well), 1_500);
     }
+
+    [Fact]
+    public void A_far_site_is_built_although_there_is_always_a_chore_near_the_store()
+    {
+        var town = new SmallTown(200);
+        town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20));
+        for (var i = 0; i < 3; i++)
+        {
+            town.Person(12 + i, 16);
+        }
+        var camp = town.Site(BuildingType.WoodCamp, 180, 180);
+        for (var i = 0; i < 12_000 && town.World.Has<Site>(camp); i++)
+        {
+            if (i % 40 == 0)
+            {
+                Piles.Drop(town.World, SmallTown.At(16 + (i / 40 % 9), 20), i % 80 == 0 ? Good.Stone : Good.Grain, 1);
+            }
+            town.World.Tick();
+        }
+        Assert.False(town.World.Has<Site>(camp));
+    }
 }

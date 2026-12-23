@@ -19,6 +19,7 @@ internal sealed class TaskBoard
     private const int BuildFirst = 900;
     private const int OwnPlace = 400;
     private const int OldestPile = 400;
+    private const int OldestSite = 2_000;
     private const int FullShelf = 300;
     private const int EmptyStore = 300;
     private const int HalfShelf = 40;
@@ -136,7 +137,7 @@ internal sealed class TaskBoard
         if (offer.Kind == ErrandKind.Build)
         {
             offer.IsOpen = _ledger.Claims(offer.To.Id) < Construction.MostBuilders && Construction.CanBuild(_world, offer.To);
-            (offer.Start, offer.Base) = (Reach(offer.To), -BuildFirst);
+            (offer.Start, offer.Base) = (Reach(offer.To), -BuildFirst - Patience(offer.To));
             return;
         }
         // Most offers stay as they were: look for a partner only when the last one is used up.
@@ -174,7 +175,8 @@ internal sealed class TaskBoard
                 (best, offer.From, offer.Start) = (apart, source, start);
             }
         }
-        offer.Base = best - NeedFirst;
+        // The length of the delivery hardly counts: else a far site loses against each small chore, for ever.
+        offer.Base = (best / 10) - NeedFirst - Patience(offer.To);
         return best != int.MaxValue;
     }
 
@@ -205,6 +207,10 @@ internal sealed class TaskBoard
             - (EmptyStore * Math.Max(0, HalfShelf - stored) / HalfShelf);
         return true;
     }
+
+    // An old site calls louder than a new one.
+    private int Patience(Entity into) =>
+        _world.TryGet<Site>(into, out var site) ? (int)Math.Min(OldestSite, (_world.Now - site.Since) / 3) : 0;
 
     // An old pile or a full shelf calls louder, so a far place is never forgotten.
     private int Hurry(Entity from, Good good)

@@ -30,6 +30,9 @@ const sleepers: Record<string, number> = {
   ...{ "egypt/house": 2, "egypt/villa": 3 },
 };
 
+// The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
+const people: Record<string, number> = { school: 9, baths: 13, theater: 44, "training-ground": 12 };
+
 test("each script is a model, but the shared tools are not", () => {
   expect(modelNames(["well.py", "build.py", "kit", "hut.py", "preview.py", "scenery.py"])).toEqual([
     "hut",
@@ -188,6 +191,7 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   const beds = found.filter((marker) => marker.startsWith("Bed"));
   expect(works).toEqual(works.map((_, i) => `Work${i + 1}`));
   expect(works.length).toBeGreaterThan(0);
+  if (name in people) expect(works.length).toBe(people[name]!);
   expect(beds.length).toBe(sleepers[name] ?? 0);
   expect(found.sort()).toEqual([...beds, "Door", "Store", ...works].sort());
   // The front looks to +Z, so people come from there.

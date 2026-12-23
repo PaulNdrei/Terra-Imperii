@@ -1,0 +1,12 @@
+# The panels
+
+Read `docs/look.md` first. The thinking and the texts of a panel are in `src/Play`.
+
+- **Never choose a color, a font or a box here.** Take them from `Style.cs`. The colors of a civilization will change with that file.
+- **`MarblePlate` is the ground of each panel:** marble with a bronze border. Large panels also have the band with the meander. `StoneButton` and `SlotButton` are the buttons. `MenuLayer.Page` (in `Saves`) makes a page of a menu.
+- **Letters:** the title font in 19 or more, texts in 14 or 15 with `Ink`, less important ones with `SoftInk`. Green, amber and red come from `Style.Of(level)`, and only for a state.
+- **Quiet first.** Show what the player needs now. Details go in a tip, which appears under the mouse. A panel never hides the middle of the screen during play.
+- **Each button** has a picture, its key and a tip, and it says why it is not possible.
+- **Let the mouse through** where a panel is empty (`Style.Quiet`). Else the player cannot click the world behind it.
+- **Look at it** at 1280x720 and at a large size, in both languages, because Spanish is longer. For a menu or a selection, write a robot game with `shot name.png` (`Play/Robot.cs` lists the steps), and open the picture.
+- **Nothing here may write a file of the player** in a capture or a robot game. Ask `Session.IsForPlayer`.

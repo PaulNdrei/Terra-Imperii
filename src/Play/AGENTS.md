@@ -1,0 +1,8 @@
+# What the player does and reads
+
+- **No Godot here.** This is why a test can prove a panel, a selection or a text with no screen. Put the thinking of a panel here, and only its drawing in `src/Game`.
+- **All texts of the player are in `Words/en.json` and `Words/es.json`.** Never write one in the code. Both files need the same keys, and `WordTests` compares them. A key begins with its topic, such as `notice.Birth`.
+- **How the game speaks:** short, plain and kind, as a person who helps. Spanish says "tú". Say what happens, why, and what the player can do: "25 people have no home. Build a hut". No numbers with no meaning, no words of programmers, no jokes about the suffering of people.
+- **A name of a thing is the same everywhere:** in the menu, the panel and the notice.
+- **A refusal always has its reason** (`refusal.*`), and a command that is not possible says why.
+- A new key of the keyboard goes in `Selections/Commands.cs`. It follows Age of Empires 4, and the button shows it.

@@ -1,5 +1,8 @@
 using Godot;
 using Terra.Game.Audio;
+using Terra.Game.Land;
+using Terra.Play.Life;
+using Plain = System.Numerics.Vector2;
 
 namespace Terra.Game.Life;
 
@@ -12,6 +15,12 @@ internal sealed partial class Grazers : Node3D
     private const float Farthest = 210;
     private const float GrowSeconds = 1.2f;
 
+    // An animal that runs away hides before it comes farther than this from its home.
+    private const float Range = 65;
+
+    // Only things this near can be in the way of a step.
+    private const float Near = 9;
+
     private readonly Surroundings _around;
     private readonly Creatures _shapes;
     private readonly Animal[] _animals;
@@ -20,6 +29,9 @@ internal sealed partial class Grazers : Node3D
     private float _search;
     private float _shown;
     private float _look;
+    private Round[] _solid = [];
+    private Vector2 _solidFor;
+    private IReadOnlyList<PlantedTree>? _trees;
 
     public Grazers(Surroundings around, Kind kind)
     {
@@ -31,14 +43,15 @@ internal sealed partial class Grazers : Node3D
             _animals[i] = new Animal();
         }
         AddChild(_shapes);
+        around.Herds.Add(this);
     }
 
-    /// <summary>What makes a deer different from a rabbit. Lengths are metres and speeds are metres in a second.</summary>
-    internal sealed record Kind(Mesh Shape, int Count, Vector3 Neck, float Fear, float Walk, float Run, float Steps, float Apart, float Lowest, Sound? Flight = null);
+    /// <summary>What makes a deer different from a rabbit. Lengths are metres and speeds are metres in a second. `Reach` is from the middle to the nose.</summary>
+    internal sealed record Kind(Mesh Shape, int Count, Vector3 Neck, float Fear, float Walk, float Run, float Steps, float Apart, float Lowest, float Reach, Sound? Flight = null);
 
-    public static Kind Deer => new(CreatureMeshes.Deer(), 5, new(0, 0.98f, -0.38f), 20, 0.9f, 9.5f, 4.6f, 4.5f, 1, Sound.Hooves);
+    public static Kind Deer => new(CreatureMeshes.Deer(), 5, new(0, 0.98f, -0.38f), 20, 0.9f, 9.5f, 4.6f, 4.5f, 1, 0.85f, Sound.Hooves);
 
-    public static Kind Rabbits => new(CreatureMeshes.Rabbit(), 6, new(0, 0.2f, -0.1f), 11, 1.1f, 7, 9, 2.2f, 0.4f);
+    public static Kind Rabbits => new(CreatureMeshes.Rabbit(), 6, new(0, 0.2f, -0.1f), 11, 1.1f, 7, 9, 2.2f, 0.4f, 0.25f);
 
     /// <summary>The place where the deer eat now. It is null for rabbits.</summary>
     public Vector2? DeerHome => _kind.Fear >= Deer.Fear ? _home : null;
@@ -83,6 +96,7 @@ internal sealed partial class Grazers : Node3D
                 Run(person);
             }
         }
+        FindSolid(_home.Value);
         for (var i = 0; i < _animals.Length; i++)
         {
             Live(_animals[i], step);
@@ -113,13 +127,60 @@ internal sealed partial class Grazers : Node3D
         {
             GD.Print($"LIFE {_animals.Length} animals at {home}, the player looks at {_around.Focus}");
         }
+        FindSolid(home);
         foreach (var animal in _animals)
         {
-            animal.At = animal.Goal = _around.Around(home, 0.5f, _kind.Apart * 1.4f);
+            // Until it has a place, it takes none from the others.
+            animal.Size = 0;
+        }
+        foreach (var animal in _animals)
+        {
+            var size = _around.Any(1.0f, 1.3f);
+            if (OwnGround.Find(() => ToPlain(_around.Around(home, 0.5f, _kind.Apart * 1.4f)), _kind.Reach * size, Others(animal, home, Range)) is { } place)
+            {
+                (animal.At, animal.Goal, animal.Size) = (ToGodot(place), ToGodot(place), size);
+            }
             animal.Heading = _around.Any(0, Mathf.Tau);
-            (animal.Runs, animal.Size, animal.Wait, animal.Down) = (0, _around.Any(1.0f, 1.3f), _around.Any(0, 6), _kind.Lowest);
+            (animal.Runs, animal.Speed, animal.Wait, animal.Down) = (0, 0, _around.Any(0, 6), _kind.Lowest);
         }
     }
+
+    // The trunks and the rocks around the home. People cut trees, and then the list of the trees is a new one.
+    private void FindSolid(Vector2 home)
+    {
+        if (ReferenceEquals(_trees, _around.Land.Trees) && _solidFor == home)
+        {
+            return;
+        }
+        (_trees, _solidFor) = (_around.Land.Trees, home);
+        _solid = [.. _around.Land.SolidNear(home, Range).Select(thing => new Round(ToPlain(thing.Place), thing.Radius))];
+    }
+
+    // All that this animal cannot walk through, near a place: what stands on the ground, and the animals of each herd.
+    private List<Round> Others(Animal own, Vector2 near, float reach)
+    {
+        var middle = ToPlain(near);
+        List<Round> others = [.. _solid.Where(thing => Plain.DistanceSquared(thing.Middle, middle) < reach * reach)];
+        foreach (var herd in _around.Herds)
+        {
+            if (herd._home is null)
+            {
+                continue;
+            }
+            foreach (var animal in herd._animals)
+            {
+                if (animal != own && animal.Size > 0.01f && animal.At.DistanceSquaredTo(near) < reach * reach)
+                {
+                    others.Add(new(ToPlain(animal.At), herd._kind.Reach * animal.Size));
+                }
+            }
+        }
+        return others;
+    }
+
+    private static Plain ToPlain(Vector2 v) => new(v.X, v.Y);
+
+    private static Vector2 ToGodot(Plain v) => new(v.X, v.Y);
 
     private void Run(Vector2 from)
     {
@@ -156,17 +217,23 @@ internal sealed partial class Grazers : Node3D
                 animal.Eats = _around.Any(10) < 7;
                 if (_around.Any(3) == 0)
                 {
-                    var goal = _around.Around(home, 0.5f, _kind.Apart * 1.8f);
-                    animal.Goal = _around.Land.DepthAt(goal.X, goal.Y) < -1 && !_around.Town.Covers(goal) ? goal : animal.At;
+                    // Not where another one stands, and not where it goes.
+                    var taken = Others(animal, home, _kind.Apart * 3);
+                    taken.AddRange(_animals.Where(other => other != animal).Select(other => new Round(ToPlain(other.Goal), _kind.Reach * other.Size)));
+                    animal.Goal = OwnGround.Find(() => ToPlain(_around.Around(home, 0.5f, _kind.Apart * 1.8f)), _kind.Reach * animal.Size, taken) is { } place
+                        && ToGodot(place) is var goal && _around.Land.DepthAt(goal.X, goal.Y) < -1 && !_around.Town.Covers(goal) ? goal : animal.At;
                 }
             }
         }
         animal.Speed = Mathf.MoveToward(animal.Speed, speed, step * (runs ? 22 : 1.6f));
         if (animal.Speed > 0.02f && to.LengthSquared() > 0.01f)
         {
-            var wanted = Mathf.Atan2(-to.X, -to.Y);
+            var (room, others) = (_kind.Reach * animal.Size, Others(animal, animal.At, Near));
+            var way = ToGodot(OwnGround.Toward(ToPlain(animal.At), ToPlain(animal.Goal), room, others)) - animal.At;
+            var wanted = Mathf.Atan2(-way.X, -way.Y);
             animal.Heading = Mathf.RotateToward(animal.Heading, wanted, step * (runs ? 7 : 1.8f));
-            var next = animal.At + (new Vector2(-Mathf.Sin(animal.Heading), -Mathf.Cos(animal.Heading)) * animal.Speed * step);
+            var wish = animal.At + (new Vector2(-Mathf.Sin(animal.Heading), -Mathf.Cos(animal.Heading)) * animal.Speed * step);
+            var next = ToGodot(OwnGround.Step(ToPlain(animal.At), ToPlain(wish), room, others));
             if (_around.Land.DepthAt(next.X, next.Y) < -0.3f)
             {
                 animal.At = next;

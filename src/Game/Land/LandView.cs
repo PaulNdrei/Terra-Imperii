@@ -100,6 +100,10 @@ public sealed partial class LandView : Node3D
         return false;
     }
 
+    /// <summary>The trunks and the large rocks in a circle, as an animal meets them.</summary>
+    internal IEnumerable<(Vector2 Place, float Radius)> SolidNear(Vector2 place, float reach) =>
+        _trees.Select(tree => tree.TrunkAt(0.5f)).Concat(_outcrops?.Rocks ?? []).Where(thing => thing.Item1.DistanceTo(place) < reach + thing.Item2);
+
     /// <summary>The places with flowers in a circle.</summary>
     internal IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) => _cover?.FlowersNear(place, reach) ?? [];
 

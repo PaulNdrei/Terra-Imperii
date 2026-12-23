@@ -67,9 +67,10 @@ internal static class Lives
     {
         string Mean(Func<Life, double> of, string format = "0") => lives.Length == 0 ? "" : lives.Average(of).ToString(format, CultureInfo.InvariantCulture);
         int Sum(Func<CityLog, int> of) => lives.Sum(life => of(life.Log));
+        var places = lives.Sum(life => life.FarmPlaces);
         Console.WriteLine($"| {player} | {city} | {lives.Sum(life => life.People)} | {Sum(log => log.Arrived)} | {Sum(log => log.Born)} | {Sum(log => log.Left)} | "
             + $"{Sum(log => log.DiedOfHunger)} | {Sum(log => log.DiedOfThirst)} | {Sum(log => log.DiedOfCold)} | {Mean(life => life.MostLogs)} | {Mean(life => life.MeanLogs)} | "
-            + $"{Mean(life => life.OldestPile / (double)Calendar.TicksPerDay, "0.0")} | {Mean(life => life.HungryShare)} | {Mean(life => life.FarmersShare)} |");
+            + $"{Mean(life => life.OldestPile / (double)Calendar.TicksPerDay, "0.0")} | {Mean(life => life.HungryShare)} | {(places == 0 ? "" : $"{lives.Sum(life => life.Farmers) * 100 / places}")} |");
     }
 
     /// <summary>What the program saw of one city.</summary>
@@ -80,8 +81,6 @@ internal static class Lives
         private long _logs;
         private long _all;
         private long _hungry;
-        private long _farmers;
-        private long _places;
 
         public CityLog Log { get; private set; } = new(0, 0, 0, 0, 0, 0, 0);
 
@@ -95,7 +94,10 @@ internal static class Lives
 
         public double HungryShare => _hungry * 100.0 / Math.Max(1, _all);
 
-        public double FarmersShare => _farmers * 100.0 / Math.Max(1, _places);
+        /// <summary>The farmers on the days with little food, and the places on the farms then.</summary>
+        public long Farmers { get; private set; }
+
+        public long FarmPlaces { get; private set; }
 
         public void See(World world)
         {
@@ -127,8 +129,8 @@ internal static class Lives
             {
                 if (building.Type == BuildingType.Farm && Storage.IsReady(world, farm))
                 {
-                    _places += building.Kind.Jobs;
-                    _farmers += HireSystem.Workers(world, farm).Count;
+                    FarmPlaces += building.Kind.Jobs;
+                    Farmers += HireSystem.Workers(world, farm).Count;
                 }
             }
         }

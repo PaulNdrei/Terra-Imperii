@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Play;
 using Terra.Play.Build;
+using Terra.Play.Keys;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Words;
@@ -12,19 +13,22 @@ namespace Terra.Game.Interface;
 internal sealed partial class CommandCard : MarblePlate
 {
     private const float Slot = 66;
+    private const float Gap = 6;
+    private const float Border = 32;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
-    private readonly Dictionary<char, SlotButton> _buttons = [];
+    private readonly Dictionary<KeyAction, SlotButton> _buttons = [];
     private string _shape = "";
+    private KeyChoice? _shownKeys;
 
     public CommandCard(PlayState play, IconStudio studio)
         : base(true, 9, 5)
     {
         (_play, _studio) = (play, studio);
-        play.KeyUsed += key =>
+        play.KeyUsed += action =>
         {
-            if (_buttons.TryGetValue(key, out var button) && IsInstanceValid(button))
+            if (_buttons.TryGetValue(action, out var button) && IsInstanceValid(button))
             {
                 button.Flash();
             }
@@ -36,24 +40,27 @@ internal sealed partial class CommandCard : MarblePlate
     {
     }
 
+    /// <summary>The width beside the panel of the selection. With large letters, the buttons need two rows.</summary>
+    public float Room { get; set; } = float.MaxValue;
+
     private Texts Texts => _play.Texts;
 
     public void Refresh()
     {
         var isMenu = _play.Mode is Mode.Menu or Mode.Placing or Mode.Replacing;
         var commands = isMenu ? [] : Commands.Shared(_play.World, _play.Selection.Active(_play.World));
-        var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{string.Join(',', commands)}";
-        if (shape != _shape)
+        var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{string.Join(',', commands)}|{Columns}";
+        if (shape != _shape || _shownKeys != Texts.Chosen)
         {
-            _shape = shape;
+            (_shape, _shownKeys) = (shape, Texts.Chosen);
             _buttons.Clear();
             Style.Clear(this);
             AddChild(isMenu ? Menu() : Row(commands));
         }
-        foreach (var (key, button) in _buttons)
+        foreach (var (action, button) in _buttons)
         {
-            button.IsActive = (_play.Mode == Mode.Placing && BuildMenu.Pages[_play.Page].Of(key) == _play.Type)
-                || (_play.Mode == Mode.GivingWork && !isMenu && key == Commands.Key(Command.GiveWork));
+            button.IsActive = (_play.Mode == Mode.Placing && action == KeyActions.Of(_play.Type))
+                || (_play.Mode == Mode.GivingWork && !isMenu && action == KeyActions.Of(Command.GiveWork));
         }
         ResetSize();
         var screen = GetViewportRect().Size;
@@ -76,25 +83,25 @@ internal sealed partial class CommandCard : MarblePlate
                 grid.AddChild(new EmptySlot(Slot));
                 continue;
             }
-            var button = new SlotButton(Slot, $"{key}", () => _play.Choose(type), _studio.Of(type)) { Tip = () => TipOf(type, key) };
-            _buttons[key] = button;
+            var button = new SlotButton(Slot, Texts.KeyOf(KeyActions.Of(type)), () => _play.Choose(type), _studio.Of(type)) { Tip = () => TipOf(type) };
+            _buttons[KeyActions.Of(type)] = button;
             grid.AddChild(button);
         }
         grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: "Esc") });
-        var tabs = Style.Row(4, Style.Text("Tab", 12, Style.SoftInk));
+        var tabs = Style.Row(4, Style.Text(Texts.KeyOf(KeyActions.NextPage), 12, Style.SoftInk));
         for (var i = 0; i < BuildMenu.Pages.Count; i++)
         {
             var number = i;
             tabs.AddChild(TipLayer.For(
                 new PageTab(Texts[$"menu.{BuildMenu.Pages[i].Name}"], i == _play.Page, () => _play.Turn(number)) { Name = $"Page{i}" },
-                () => new(Texts["menu.page"], Texts["menu.page.help"], Key: "Tab")));
+                () => new(Texts["menu.page"], Texts["menu.page.help"], Key: Texts.KeyOf(KeyActions.NextPage))));
         }
         var title = Style.Text(Texts[isChange ? "command.replace" : "command.build"], 17, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         return Style.Column(6, Style.Row(8, title, tabs), grid);
     }
 
-    private Tip TipOf(BuildingType type, char key)
+    private Tip TipOf(BuildingType type)
     {
         var copies = 1;
         var fits = "";
@@ -113,24 +120,28 @@ internal sealed partial class CommandCard : MarblePlate
             Texts[$"about.{type}"] + (recipe is null ? "" : $"\n{recipe}"),
             Texts["price", BuildingWords.Price(Texts, BuildingKinds.Of(type).Cost)],
             fits.Length > 0 ? fits : missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
-            $"{key}");
+            Texts.KeyOf(KeyActions.Of(type)));
     }
 
-    private HBoxContainer Row(IReadOnlyList<Command> commands)
+    private int Columns => (int)Mathf.Clamp((Room - Border - 14) / (Slot + Gap), 3, 12);
+
+    private GridContainer Row(IReadOnlyList<Command> commands)
     {
-        var row = Style.Row(6);
+        var row = Style.Quiet(new GridContainer { Columns = Math.Min(Columns, commands.Count + 1) });
+        row.AddThemeConstantOverride("h_separation", (int)Gap);
+        row.AddThemeConstantOverride("v_separation", (int)Gap);
         foreach (var command in commands)
         {
-            var key = Commands.Key(command);
-            var button = new SlotButton(Slot, $"{key}", () => _play.Do(command), sign: Enum.Parse<Sign>($"{command}"))
+            var action = KeyActions.Of(command);
+            var button = new SlotButton(Slot, Texts.KeyOf(action), () => _play.Do(command), sign: Enum.Parse<Sign>($"{command}"))
             {
-                Tip = () => new(Texts[$"command.{command}"], Texts[$"command.{command}.help"], Key: $"{key}"),
+                Tip = () => new(Texts[$"command.{command}"], Texts[$"command.{command}.help"], Key: Texts.KeyOf(action)),
             };
-            _buttons[key] = button;
+            _buttons[action] = button;
             row.AddChild(button);
         }
-        var build = new SlotButton(Slot, "B", _play.ToggleMenu, _studio.Of(BuildingType.Hut)) { Tip = () => new(Texts["command.build"], Texts["command.build.help"], Key: "B") };
-        _buttons['B'] = build;
+        var build = new SlotButton(Slot, Texts.KeyOf(KeyActions.Build), _play.ToggleMenu, _studio.Of(BuildingType.Hut)) { Tip = () => new(Texts["command.build"], Texts["command.build.help"], Key: Texts.KeyOf(KeyActions.Build)) };
+        _buttons[KeyActions.Build] = build;
         row.AddChild(build);
         return row;
     }

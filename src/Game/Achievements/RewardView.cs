@@ -130,7 +130,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         plate.ResetSize();
         plate.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
         plate.GrowHorizontal = Control.GrowDirection.Both;
-        plate.Position = new((plate.GetViewportRect().Size.X - plate.Size.X) / 2, Top);
+        plate.Position = new((plate.GetViewportRect().Size.X - plate.Size.X) / 2, Mathf.Max(Top, TopBar.End + 44));
 
         plate.Modulate = new Color(1, 1, 1, 0);
         medal.Scale = Vector2.One * 0.3f;

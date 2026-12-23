@@ -26,6 +26,18 @@ internal static class Settings
     public static void Set(string section, string key, Variant value)
     {
         Values.SetValue(section, key, value);
+        Save();
+    }
+
+    /// <summary>Many choices, and the disk writes one time.</summary>
+    public static void Set(string section, Action<Action<string, string>> write)
+    {
+        write((key, value) => Values.SetValue(section, key, value));
+        Save();
+    }
+
+    private static void Save()
+    {
         if (File is not null && Values.Save(File) is var error and not Error.Ok)
         {
             GD.PushWarning($"The settings were not saved: {error}");

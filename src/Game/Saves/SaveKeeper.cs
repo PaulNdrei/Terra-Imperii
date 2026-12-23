@@ -5,6 +5,7 @@ using Terra.Game.Shell;
 using Terra.Net.Sharing;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
+using Terra.Play.Keys;
 using Terra.Play.Saves;
 using Terra.Sim.Citizens;
 using Terra.Sim.Orders;
@@ -14,7 +15,7 @@ using Terra.Sim.Work;
 namespace Terra.Game.Saves;
 
 /// <summary>
-/// Saves the city: by itself every five minutes and at the end, and at once with F5. After a save that failed, it tries
+/// Saves the city: by itself every five minutes and at the end, and at once with a key. After a save that failed, it tries
 /// again soon. `--save-every=20` gives other seconds, for a test.
 /// </summary>
 internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards rewards) : Node
@@ -48,7 +49,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         play.HasGoals = !start.Header.Hints.EndsWith('-');
         if (play.Clock.IsPaused)
         {
-            play.PausedWords = play.Texts["saves.paused"];
+            play.PausedWords = "saves.paused";
         }
         if (start.Turns is Guest)
         {
@@ -78,7 +79,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F5 })
+        if (@event is InputEventKey { Pressed: true, Echo: false } key && Keyboard.Is(key, KeyActions.Save))
         {
             Save();
             GetViewport().SetInputAsHandled();

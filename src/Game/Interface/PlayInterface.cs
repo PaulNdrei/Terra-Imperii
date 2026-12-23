@@ -11,7 +11,7 @@ namespace Terra.Game.Interface;
 internal sealed partial class PlayInterface : CanvasLayer
 {
     private const double SecondsBetweenLooks = 0.1;
-    private const float LeastScale = 1;
+    private const float HalfMessage = 220;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -50,20 +50,10 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         Visible = Arguments.HasPanels;
         AddChild(_studio);
-        GetWindow().SizeChanged += Fit;
-        Fit();
         foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, new TipLayer()])
         {
             AddChild(part);
         }
-    }
-
-    // The screen parts shrink with the window. Below this height, the small letters would be too small to read.
-    private void Fit()
-    {
-        var window = GetWindow();
-        var scale = Mathf.Min((float)window.Size.X / window.ContentScaleSize.X, (float)window.Size.Y / window.ContentScaleSize.Y);
-        window.ContentScaleFactor = scale is > 0 and < LeastScale ? LeastScale / scale : 1;
     }
 
     // One soft horn when a messenger arrives. The notice stays, so the player can finish the work first.
@@ -77,8 +67,6 @@ internal sealed partial class PlayInterface : CanvasLayer
         _visitor = now;
     }
 
-    public override void _ExitTree() => GetWindow().SizeChanged -= Fit;
-
     public override void _Process(double delta)
     {
         // A click shows its panel at once. The numbers can wait a little.
@@ -89,16 +77,23 @@ internal sealed partial class PlayInterface : CanvasLayer
         }
         (_sinceLook, _seenSelection, _seenMode) = (0, _play.Selection.Version, _play.Mode);
         _top.Refresh();
-        _top.FitIn(_top.GetViewportRect().Size.X);
+        var width = _top.GetViewportRect().Size.X;
+        _top.FitIn(width);
         _selection.Refresh();
+        _relation.Refresh();
+        _commands.Room = width - (_relation.Visible ? _relation.Position.X + (_relation.Size.X * _relation.Scale.X) : _selection.Visible ? _selection.Position.X + _selection.Size.X : 0);
         _commands.Refresh();
         _notes.Refresh();
-        _relation.Refresh();
         _wasRelationOpen = _play.IsRelationOpen;
         Greet();
 
         // One of the people sees the city, not its panels.
         var isLeading = _play.Mode == Mode.Leading;
         (_selection.Visible, _commands.Visible) = (_selection.Visible && !isLeading && !_play.IsRelationOpen, !isLeading);
+        Hud.Below = Math.Max(
+            _selection.Visible && _selection.Position.X + _selection.Size.X > (width / 2) - HalfMessage ? _selection.Size.Y : 0,
+            _commands.Visible && _commands.Position.X < (width / 2) + HalfMessage ? _commands.Size.Y : 0);
     }
+
+    public override void _ExitTree() => Hud.Below = 0;
 }

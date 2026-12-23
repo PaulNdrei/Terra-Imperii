@@ -42,9 +42,7 @@ internal abstract partial class MenuLayer
     {
         Picture.Change(choice);
         Go(ShowPicture);
-
-        // The page is new, and the keyboard must stay where it was.
-        _middle.FindChildren("*", owned: false).OfType<StoneButton>().LastOrDefault(button => button.Key == key)?.CallDeferred(Control.MethodName.GrabFocus);
+        Stay(key);
     }
 
     private static Label Help(string key) => Style.Paragraph(Texts[key], ChoiceWidth, 14, Style.SoftInk);

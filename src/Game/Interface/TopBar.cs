@@ -4,6 +4,7 @@ using Terra.Game.Play;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
+using Terra.Play.Keys;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim.Citizens;
@@ -12,10 +13,12 @@ using Terra.Sim.Homes;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The bar at the top: the goods, the date with the speed, the people, and the health of the city.</summary>
-internal sealed partial class TopBar : HBoxContainer
+/// <summary>The bar at the top: the goods, the date with the speed, the people, and the health of the city.
+/// With large letters, the last plates go to a second row.</summary>
+internal sealed partial class TopBar : HFlowContainer
 {
     private const float Edge = 6;
+    private const float LeastShare = 0.9f;
     private readonly PlayState _play;
     private readonly Dictionary<Good, Label> _goods = [];
     private readonly Dictionary<Good, int> _before = [];
@@ -42,7 +45,8 @@ internal sealed partial class TopBar : HBoxContainer
     {
         _play = play;
         Style.Quiet(this);
-        AddThemeConstantOverride("separation", 8);
+        AddThemeConstantOverride("h_separation", 8);
+        AddThemeConstantOverride("v_separation", 6);
         Alignment = AlignmentMode.Center;
         AddChild(GoodsPlate(studio));
         AddChild(TimePlate());
@@ -50,6 +54,9 @@ internal sealed partial class TopBar : HBoxContainer
         AddChild(HealthPlate());
         AddChild(_neighborPlate = NeighborPlate());
     }
+
+    /// <summary>Where the free part of the screen begins, in the middle.</summary>
+    public static float End { get; private set; }
 
     private Texts Texts => _play.Texts;
 
@@ -87,19 +94,33 @@ internal sealed partial class TopBar : HBoxContainer
 
     /// <summary>
     /// Puts the bar in the middle. On a narrow screen, the name of the neighbor goes away and the plates come closer. If
-    /// that is not enough, the whole bar gets smaller, so nothing is ever cut.
+    /// that is not enough, the bar gets a little smaller. Large letters must stay large, so then there are two rows.
     /// </summary>
     public void FitIn(float width)
     {
         var room = width - (2 * Edge);
         Narrow(false);
-        if (GetCombinedMinimumSize().X > room)
+        if (OneRow() > room)
         {
             Narrow(true);
         }
-        ResetSize();
-        Scale = Vector2.One * Mathf.Min(1, room / Size.X);
-        Position = new((width - (Size.X * Scale.X)) / 2, 8);
+        var share = Mathf.Min(1, room / OneRow());
+        if (share < LeastShare)
+        {
+            Narrow(false);
+            share = 1;
+        }
+        Scale = Vector2.One * share;
+        (Position, Size) = (new(Edge, 8), new(room / share, 0));
+        End = Position.Y + (Size.Y * share);
+    }
+
+    private float OneRow()
+    {
+        float[] plates = [.. GetChildren().OfType<Control>().Where(plate => plate.Visible).Select(plate => plate.GetCombinedMinimumSize().X)];
+
+        // Half a unit more, because a row that has exactly its room can break.
+        return plates.Sum() + ((plates.Length - 1) * GetThemeConstant("h_separation")) + 0.5f;
     }
 
     private void Narrow(bool isNarrow)
@@ -110,7 +131,7 @@ internal sealed partial class TopBar : HBoxContainer
         }
         _isNarrow = isNarrow;
         _neighborName.Visible = !isNarrow;
-        AddThemeConstantOverride("separation", isNarrow ? 3 : 8);
+        AddThemeConstantOverride("h_separation", isNarrow ? 3 : 8);
     }
 
     private MarblePlate GoodsPlate(IconStudio studio)
@@ -148,7 +169,7 @@ internal sealed partial class TopBar : HBoxContainer
             _speeds.Add(button);
             row.AddChild(button);
         }
-        Add(Sign.Pause, _play.TogglePause, () => new(Texts["speed.pause"], Texts["paused"], Key: Texts["space"]));
+        Add(Sign.Pause, _play.TogglePause, () => new(Texts["speed.pause"], Texts["paused"], Key: Texts.KeyOf(KeyActions.Pause)));
         foreach (var (speed, sign) in GameClock.Speeds.Zip((Sign[])[Sign.Slow, Sign.Middle, Sign.Fast]))
         {
             Add(sign, () => _play.SetSpeed(speed), () => new(Texts[$"speed.{speed}"], Texts["speed.help"]));
@@ -177,8 +198,8 @@ internal sealed partial class TopBar : HBoxContainer
         var idle = new SlotButton(31, "", _play.NextIdle, sign: Sign.Idle)
         {
             Tip = () => CityWords.Idle(_play.World).Count is var count and > 0
-                ? new(Texts["idle", count], Texts["idle.help"], Key: ".")
-                : new(Texts["idle.none"], Key: "."),
+                ? new(Texts["idle", count], Texts["idle.help"], Key: Texts.KeyOf(KeyActions.NextIdle))
+                : new(Texts["idle.none"], Key: Texts.KeyOf(KeyActions.NextIdle)),
         };
         idle.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(Style.Row(4, idle, _idle));
@@ -209,7 +230,7 @@ internal sealed partial class TopBar : HBoxContainer
     }
 
     private Tip NeighborTip() => _play.Neighbor is { } city
-        ? new(RelationWords.Name(_play.World, city), RelationWords.Summary(_play.World, Texts, city), Texts["page.help"], Key: "N")
+        ? new(RelationWords.Name(_play.World, city), RelationWords.Summary(_play.World, Texts, city), Texts["page.help"], Key: Texts.KeyOf(KeyActions.Neighbors))
         : new("");
 
     private void ShowNeighbor()

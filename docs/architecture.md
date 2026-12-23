@@ -22,7 +22,7 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 ## From a click to the picture
 
-1. `Game/Play/Controls` gets the mouse, and `Pointer` finds the thing under it. A left click only selects. `Shortcuts` gets the keys. Both call `PlayState`, which has one method for each thing that a player can do.
+1. `Game/Play/Controls` gets the mouse, and `Pointer` finds the thing under it. A left click only selects. `Shortcuts` gets the keys, and `Play/Keys` says which action each one is. Both call `PlayState`, which has one method for each thing that a player can do.
 2. A command becomes an **order**, which is only data (`Sim/Orders/Order.cs`). `Play/Orders` chooses the order that fits, such as "chop this tree". The screen never changes the world in another way.
 3. In the next tick, `OrderCheck` accepts or refuses it. A refusal has a reason, and the player reads that reason.
 4. The world runs ten ticks in a second. Its **systems** run one after another and change **components** of entities.

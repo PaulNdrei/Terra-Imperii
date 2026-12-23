@@ -4,8 +4,10 @@ using Terra.Game.Camera;
 using Terra.Game.Goods;
 using Terra.Game.Land;
 using Terra.Game.People;
+using Terra.Game.Shell;
 using Terra.Play.Cities;
 using Terra.Play.Direct;
+using Terra.Play.Keys;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -16,8 +18,8 @@ using Terra.Sim.Terrain;
 namespace Terra.Game.Play;
 
 /// <summary>
-/// The player is one of the people. W, A, S and D walk, the mouse looks, E or the left button works, the wheel chooses
-/// another work, V changes the view and Esc leaves. It takes each key first, so the keys of the city do nothing.
+/// The player is one of the people. Keys walk, the mouse looks, a key or the left button works, the wheel chooses
+/// another work, a key changes the view and Esc leaves. It takes each key first, so the keys of the city do nothing.
 /// </summary>
 internal sealed partial class DirectControl(PlayState play, LandView land, PeopleView people, GoodsView goods) : Node
 {
@@ -237,23 +239,32 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
 
     private bool Press(InputEventKey key)
     {
-        switch (key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode)
+        if (key.Keycode == Key.Escape)
         {
-            case Key.Escape:
-                Leave();
-                return true;
-            case Key.E when !key.Echo:
-                Act();
-                return true;
-            case Key.V when !key.Echo:
-                _camera.IsFirstPerson = !_camera.IsFirstPerson;
-                return true;
-            case Key.Space when !key.Echo:
-                play.TogglePause();
-                return true;
-            case Key.M or (>= Key.F1 and <= Key.F35):
-                // The sound and the window have the same keys as always.
-                return false;
+            Leave();
+            return true;
+        }
+        var action = Keyboard.Choice.At(Keyboard.NameOf(key), KeyTime.Body);
+        if (action == KeyActions.Music || action == KeyActions.Save)
+        {
+            // These work always, and others wait for them.
+            return false;
+        }
+        if (key.Echo)
+        {
+            return true;
+        }
+        if (action == KeyActions.Work)
+        {
+            Act();
+        }
+        else if (action == KeyActions.ChangeView)
+        {
+            _camera.IsFirstPerson = !_camera.IsFirstPerson;
+        }
+        else if (action == KeyActions.Pause)
+        {
+            play.TogglePause();
         }
         return true;
     }
@@ -316,64 +327,9 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
 
     private Vector2 Way()
     {
-        static float Axis(Key more, Key less) => (Input.IsPhysicalKeyPressed(more) ? 1 : 0) - (Input.IsPhysicalKeyPressed(less) ? 1 : 0);
-        var side = Mathf.Clamp(Axis(Key.D, Key.A) + Axis(Key.Right, Key.Left), -1, 1);
-        var ahead = Mathf.Clamp(Axis(Key.W, Key.S) + Axis(Key.Up, Key.Down), -1, 1);
+        var side = Mathf.Clamp(Keyboard.Axis(KeyActions.WalkRight, KeyActions.WalkLeft) + Keyboard.Arrows.X, -1, 1);
+        var ahead = Mathf.Clamp(Keyboard.Axis(KeyActions.WalkAhead, KeyActions.WalkBack) - Keyboard.Arrows.Y, -1, 1);
         var front = _camera.Front;
         return ((front * ahead) + (new Vector2(-front.Y, front.X) * side)).LimitLength();
-    }
-
-    // The camera stays over the ground and out of the houses and the trunks.
-    private bool IsFree(Vector3 eyes, Vector3 place) =>
-        place.Y > land.SurfaceAt(place.X, place.Z) + CameraToGround
-        && !land.TreeNear(new(place.X, place.Z), Trunk)
-        && !goods.Hides(eyes, place)
-        && !(_well.View is { } well && Obstacles.WellHides(well, eyes, place))
-        && !HidesBehindRock(eyes, place)
-        && !(BuildingAt(place.X, place.Z) is { } house && house.Id != _well.Id && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
-
-    // The roof of a well would hide a body beside it, so it opens. Who steps up to the well also gets a free view of it.
-    private void LookAtTheWell()
-    {
-        var feet = new Vector2(_feet.X, _feet.Z);
-        Vector2 To(BuildingView view) => new Vector2(view.Position.X, view.Position.Z) - feet;
-        var (id, well) = play.City.Views.Where(item => item.Value is { IsReady: true, Building.Type: BuildingType.Well })
-            .OrderBy(item => To(item.Value).LengthSquared()).FirstOrDefault(item => To(item.Value).Length() < NearWell);
-        var isUp = well?.Building.Covers(new(Mathf.FloorToInt(feet.X / 2), Mathf.FloorToInt(feet.Y / 2))) == true;
-        if (isUp && !_isAtWell)
-        {
-            _camera.Face(To(well!));
-        }
-        (_well, _isAtWell) = ((id, well), isUp);
-    }
-
-    // A quarry has no room, but its rock is higher than a body.
-    private bool HidesBehindRock(Vector3 eyes, Vector3 place)
-    {
-        var cell = new Cell(Mathf.FloorToInt(_feet.X / 2), Mathf.FloorToInt(_feet.Z / 2));
-        if (play.City.Views.Values.FirstOrDefault(view => view.Building.Type == BuildingType.Quarry && view.Building.Covers(cell)) is not { } quarry)
-        {
-            return false;
-        }
-        return Obstacles.Hides(quarry, eyes, place);
-    }
-
-    // A well has no walls, so the camera stays behind the body.
-    private (int Id, BuildingView View)? HouseAt(float x, float z) =>
-        BuildingAt(x, z) is { View.Building.Type: not BuildingType.Well } house ? house : null;
-
-    // The place is between the walls of a house. The yard and a porch before the door are still outside.
-    private (int Id, BuildingView View)? BuildingAt(float x, float z)
-    {
-        var cell = new Cell(Mathf.FloorToInt(x / 2), Mathf.FloorToInt(z / 2));
-        foreach (var (id, view) in play.City.Views)
-        {
-            if (view.IsReady && view.Building.Covers(cell))
-            {
-                var place = view.Transform.AffineInverse() * new Vector3(x, view.Position.Y, z);
-                return view.Model.Room.HasPoint(new(place.X, place.Z)) && place.Z < view.Model.Marker("Door").Origin.Z ? (id, view) : null;
-            }
-        }
-        return null;
     }
 }

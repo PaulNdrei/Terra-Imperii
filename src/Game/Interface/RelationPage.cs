@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Play;
 using Terra.Play.Diplomacy;
+using Terra.Play.Keys;
 using Terra.Play.Words;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
@@ -15,7 +16,7 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class RelationPage : MarblePlate
 {
-    private const float Top = 62;
+    private const float LeastTop = 62;
     private const float Side = 14;
     private const float NameWide = 210;
     private const float ReasonWide = 330;
@@ -77,11 +78,13 @@ internal sealed partial class RelationPage : MarblePlate
         }
         ResetSize();
         var screen = GetViewportRect().Size;
+        var top = Mathf.Max(LeastTop, TopBar.End + 6);
+
         // Many reasons make a long page. On a low screen it gets smaller, so that the gifts are never cut.
-        Scale = Vector2.One * Mathf.Min(1, (screen.Y - Top - 6) / Size.Y);
+        Scale = Vector2.One * Mathf.Min(1, Mathf.Min((screen.X - (2 * Side)) / Size.X, (screen.Y - top - 6) / Size.Y));
         var size = Size * Scale;
         // On the left, because the player still wants to see the middle of the world.
-        Position = new(Side, Mathf.Max(Top, (screen.Y - size.Y) * 0.36f));
+        Position = new(Side, Mathf.Max(top, (screen.Y - size.Y) * 0.36f));
     }
 
     private VBoxContainer Page(int city, string summary, IReadOnlyList<RelationMeter> meters, IReadOnlyList<Deal> deals)
@@ -90,7 +93,7 @@ internal sealed partial class RelationPage : MarblePlate
         var (stance, isClosed) = RelationWords.StanceOf(World, Texts, city);
         var title = Style.Column(0, Style.Text(RelationWords.Name(World, city), 25, Style.TerracottaDark, true), Style.Text(stance, 13, isClosed ? Style.Bad : Style.SoftInk));
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var close = new SlotButton(28, "", _play.ToggleRelation, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: "N") };
+        var close = new SlotButton(28, "", _play.ToggleRelation, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)) };
         close.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         var see = Words("page.city", Sign.Center, () =>
         {

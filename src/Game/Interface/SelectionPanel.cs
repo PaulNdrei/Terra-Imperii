@@ -4,6 +4,7 @@ using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Keys;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -25,7 +26,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly List<Action> _live = [];
-    private (int, string) _shape;
+    private (int, string, KeyChoice?) _shape;
 
     public SelectionPanel(PlayState play, IconStudio studio)
         : base(true, 11, 4)
@@ -54,7 +55,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             _shape = default;
             return;
         }
-        var shape = (_play.Selection.Version, items.Count == 1 ? $"{Kind.Of(World, items[0])}{MessengerWords.IsWaiting(World, items[0])}" : "");
+        var shape = (_play.Selection.Version, items.Count == 1 ? $"{Kind.Of(World, items[0])}{MessengerWords.IsWaiting(World, items[0])}" : "", Texts.Chosen);
         if (shape != _shape)
         {
             _shape = shape;

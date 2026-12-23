@@ -1,25 +1,45 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Terra.Play.Keys;
 using Terra.Sim.Civilizations;
 
 namespace Terra.Play.Words;
 
-/// <summary>All the words of the screen in one language. Each language is one file beside this one.</summary>
-public sealed class Texts
+/// <summary>
+/// All the words of the screen in one language. Each language is one file beside this one. The name of an action, such as
+/// <c>[Build]</c>, becomes the key that the player chose for it.
+/// </summary>
+public sealed partial class Texts
 {
     public static readonly IReadOnlyList<string> Languages = ["es", "en"];
 
     private readonly Dictionary<string, string> _of;
     private readonly string _end;
+    private readonly PlayerKeys _keyboard;
 
-    private Texts(string language, Dictionary<string, string> of, Civilization civilization) =>
-        (Language, _of, _end) = (language, of, $"@{civilization}");
+    private Texts(string language, Dictionary<string, string> of, Civilization civilization, PlayerKeys keyboard) =>
+        (Language, _of, _end, _keyboard) = (language, of, $"@{civilization}", keyboard);
 
     public string Language { get; }
 
     public IEnumerable<string> Keys => _of.Keys;
 
-    public string this[string key] => Find(key) ?? key;
+    /// <summary>The keys that the player chose.</summary>
+    public KeyChoice Chosen
+    {
+        get => _keyboard.Chosen;
+        set => _keyboard.Chosen = value;
+    }
+
+    /// <summary>What the keyboard of the player prints at the place of a key.</summary>
+    public Func<string, string> Printed
+    {
+        get => _keyboard.Printed;
+        set => _keyboard.Printed = value;
+    }
+
+    public string this[string key] => Find(key) is { } text ? WithKeys(text, name => name) : key;
 
     /// <summary>The words with values in the places {0}, {1} and so on. With the value 1, a key with the end `.one` wins.</summary>
     public string this[string key, params object[] values]
@@ -27,18 +47,33 @@ public sealed class Texts
         get
         {
             var one = $"{key}.one";
-            var text = (values is [1, ..] ? Find(one) : null) ?? this[key];
+            var text = (values is [1, ..] ? Find(one) : null) ?? Find(key) ?? key;
+
+            // A keyboard can print { on a key, and it is no place for a value.
+            text = WithKeys(text, name => name.Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal));
             return string.Format(CultureInfo.InvariantCulture, text, values);
         }
     }
 
+    /// <summary>The key of an action, as the player reads it.</summary>
+    public string KeyOf(KeyAction action) => NameOf(Chosen[action]);
+
+    /// <summary>The name of a key, as the player reads it.</summary>
+    public string NameOf(string key) => KeyNames.Shown(this, key, Printed);
+
     /// <summary>
     /// The same words in a city of this civilization. A key can have another text there: `building.Hut@Egypt` wins over
-    /// `building.Hut` in an Egyptian city.
+    /// `building.Hut` in an Egyptian city. Both always show the same keys.
     /// </summary>
-    public Texts In(Civilization civilization) => new(Language, _of, civilization);
+    public Texts In(Civilization civilization) => new(Language, _of, civilization, _keyboard);
 
     public bool Has(string key) => _of.ContainsKey(key);
+
+    [GeneratedRegex(@"\[(\w+)\]")]
+    private static partial Regex Name();
+
+    private string WithKeys(string text, Func<string, string> safe) => !text.Contains('[', StringComparison.Ordinal) ? text
+        : Name().Replace(text, match => KeyActions.Named(match.Groups[1].Value) is { } action ? safe(KeyOf(action)) : match.Value);
 
     /// <summary>The language of a computer, such as "es_ES". Every language that we do not have becomes English.</summary>
     public static string Choose(string locale)
@@ -51,8 +86,16 @@ public sealed class Texts
     {
         using var file = typeof(Texts).Assembly.GetManifestResourceStream($"{language}.json")
             ?? throw new ArgumentException($"There are no texts in {language}.", nameof(language));
-        return new(language, JsonSerializer.Deserialize<Dictionary<string, string>>(file)!, Civilization.Rome);
+        return new(language, JsonSerializer.Deserialize<Dictionary<string, string>>(file)!, Civilization.Rome, new());
     }
 
     private string? Find(string key) => _of.GetValueOrDefault(key + _end) ?? _of.GetValueOrDefault(key);
+
+    // One for all civilizations of a language, so a new key shows at once in each text.
+    private sealed class PlayerKeys
+    {
+        public KeyChoice Chosen { get; set; } = KeyChoice.Default;
+
+        public Func<string, string> Printed { get; set; } = key => key;
+    }
 }

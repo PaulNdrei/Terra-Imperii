@@ -1,9 +1,9 @@
 using System.Globalization;
 using Godot;
-using Terra.Game.Audio;
 using Terra.Game.Interface;
 using Terra.Game.Net;
 using Terra.Game.Shell;
+using Terra.Play.Keys;
 using Terra.Play.Saves;
 using Terra.Play.Words;
 using Terra.Sim.Saves;
@@ -17,6 +17,7 @@ namespace Terra.Game.Saves;
 internal abstract partial class MenuLayer : CanvasLayer
 {
     protected const float PageWidth = 380;
+    private const float PageBorder = 12;
     private const float ListWidth = 720;
     private const float ListHeight = 440;
 
@@ -44,6 +45,8 @@ internal abstract partial class MenuLayer : CanvasLayer
         AddChild(_all);
         _middle.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _all.AddChild(Style.Quiet(_middle));
+        _all.Resized += Fit;
+        _middle.MinimumSizeChanged += Fit;
         _message.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
         (_message.OffsetTop, _message.OffsetBottom) = (-100, -70);
         _message.HorizontalAlignment = HorizontalAlignment.Center;
@@ -52,10 +55,10 @@ internal abstract partial class MenuLayer : CanvasLayer
         _all.AddChild(_message);
     }
 
-    // The keys of the city must not work behind a menu. The sound keys and F5 still do.
+    // The keys of the city must not work behind a menu. The key of the sound and the one that saves still do.
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        if (!Visible || @event is not InputEventKey { Keycode: not (Key.M or Key.F5) } key)
+        if (!Visible || @event is not InputEventKey key || Keyboard.Is(key, KeyActions.Music) || Keyboard.Is(key, KeyActions.Save))
         {
             return;
         }
@@ -72,13 +75,32 @@ internal abstract partial class MenuLayer : CanvasLayer
     protected Control Root => _all;
 
     /// <summary>Keeps the plate below a title.</summary>
-    protected void LeaveTop(float height) => _middle.OffsetTop = height;
+    protected void LeaveTop(float height)
+    {
+        _middle.OffsetTop = height;
+        Fit();
+    }
+
+    // Large letters in a small window can make a page higher than the window. Then the page becomes smaller, because a
+    // button outside of the screen helps nobody.
+    private void Fit()
+    {
+        var room = _all.Size - new Vector2(0, _middle.OffsetTop);
+        var page = _middle.GetCombinedMinimumSize() + new Vector2(PageBorder, PageBorder);
+        var scale = Mathf.Min(1, Mathf.Min(room.X / page.X, room.Y / page.Y));
+        if (scale > 0)
+        {
+            _middle.Scale = Vector2.One * scale;
+            (_middle.OffsetRight, _middle.OffsetBottom) = (room.X * ((1 / scale) - 1), room.Y * ((1 / scale) - 1));
+        }
+    }
 
     protected void Say(string text) => _message.Text = text;
 
     protected void Go(Action page)
     {
         _page = page;
+        _waiting = _asked = null;
         Say("");
         page();
     }
@@ -128,8 +150,28 @@ internal abstract partial class MenuLayer : CanvasLayer
         plate.AddChild(column);
         _middle.AddChild(plate);
 
-        // A keyboard starts at the first button.
-        column.FindChildren("*", owned: false).OfType<StoneButton>().FirstOrDefault(button => !button.Disabled)?.CallDeferred(Control.MethodName.GrabFocus);
+        // A keyboard starts at the first part that it can use.
+        column.FindChildren("*", owned: false).OfType<Control>().FirstOrDefault(part => part is StoneSlider or StoneButton { Disabled: false })?.CallDeferred(Control.MethodName.GrabFocus);
+    }
+
+    /// <summary>The page is new, and the keyboard must stay where it was.</summary>
+    private void Stay(string key) =>
+        _middle.FindChildren("*", owned: false).OfType<Button>().LastOrDefault(button => RobotName(button) == key)?.CallDeferred(Control.MethodName.GrabFocus);
+
+    /// <summary>The name of a part of a menu for a robot, or null.</summary>
+    public static string? RobotName(Node part) => part switch
+    {
+        StoneButton button => button.Key,
+        KeyRow row => row.Key,
+        StoneSlider slider => slider.Key,
+        WebLink link => link.Key,
+        _ => null,
+    };
+
+    private static StoneButton Wide(StoneButton button)
+    {
+        button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        return button;
     }
 
     protected static StoneButton Choice(string key, Action press, int size = 19, bool isMain = false) => new(key, Texts[key], press, size, isMain);
@@ -186,12 +228,6 @@ internal abstract partial class MenuLayer : CanvasLayer
 
     protected void ShowOptions()
     {
-        string Now(bool isOff) => Texts[isOff ? "menu.off" : "menu.on"];
-        void Switch(Action change)
-        {
-            change();
-            Go(ShowOptions);
-        }
         Page(
             Texts["menu.options"],
             new StoneButton("menu.language", Texts["menu.language", Texts["menu.language.name"]], () =>
@@ -207,8 +243,9 @@ internal abstract partial class MenuLayer : CanvasLayer
                 Leave(() => current, false);
             }),
             Choice("menu.picture", () => Go(ShowPicture)),
-            new StoneButton("menu.music", Texts["menu.music", Now(SoundSwitch.IsMusicOff)], () => Switch(SoundSwitch.TurnMusic)),
-            new StoneButton("menu.sound", Texts["menu.sound", Now(SoundSwitch.IsAllOff)], () => Switch(SoundSwitch.TurnAll)),
+            Choice("menu.sounds", () => Go(ShowSound)),
+            Choice("menu.keys", () => Go(() => ShowKeys())),
+            Choice("menu.letters", () => Go(ShowLetters)),
             Choice("menu.back", () => Go(ShowFirst)));
     }
 

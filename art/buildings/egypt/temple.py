@@ -21,7 +21,7 @@ def build(m):
     _front(b)
     _court(m)
     _hall(m)
-    m.marker("Door", 0, -8.9, 0)
+    m.marker("Door", 0, TOWER[2] - 0.75, 0)
     m.work((0, 5.0, F, 180), (0, -3.7, F, 180), (-2.3, 3.2, F, 90))
     m.marker("Store", 2.6, 5.6, F)
     _site(m.stages)
@@ -51,7 +51,7 @@ def _pylon(b):
             for z, tone in ((1.0, e.BLUE), (2.55, e.RED), (5.55, e.BLUE)):
                 inner = lean * z + 0.25
                 b.box(wide / 2, 0.02, z, wide - inner * 2, 0.09, 0.09, tone, bevel=0.0, bottom=True)
-            _figure(b, wide / 2 - side * 0.62, 2.85, 2.45, -side)
+            _figure(b, wide / 2 - side * 0.62, 2.85, 2.1, -side)
             columns.text(b, wide / 2 + side * 0.35, wide / 2 + side * 1.0, 5.45, 0.56, first=1 if side > 0 else 4, down=True, count=4)
             columns.text(b, 0.5, wide - 0.5, 1.3, 0.95, first=2, count=3)
         # A mast with a flag stands in front of each tower.
@@ -185,7 +185,7 @@ def _hall(m):
         long = abs(a[0] - e_[0]) + abs(a[1] - e_[1])
         with b.along(a, e_), b.placed(0, 0, 0, tilt=-2.86):
             for k, look in ((0.3, 1), (0.7, -1)):
-                _figure(b, long * k, 0.86, 1.5 if n == 2 else 1.15, look)
+                _figure(b, long * k, 0.86, 1.5 if n == 2 else 1.05, look)
             columns.text(b, long * 0.42, long * 0.58, 2.6 if n == 2 else 2.0, 0.55, first=n * 2, down=True, count=2)
             if n == 2:
                 columns.text(b, 0.5, long - 0.5, 2.75, 0.55, first=5, count=9)

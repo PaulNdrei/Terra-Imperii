@@ -13,6 +13,8 @@ Read `../AGENTS.md` first: the parts, the markers and the limits are the same. `
 - **Silos:** the dome is the `Roof`, so the open view shows the grain.
 - **Strong colors** belong only on doors, lintels, cornices, columns, signs and cloth, and in a thin line on a painted room. The outside of a wall stays mud or lime. Only a temple shows painted pictures, signs and a line of paint there. Never put red, white and blue beside each other on one flag, because it looks like a modern one.
 - **Signs** (`columns.sign`) are flat paint, 14 mm before the wall. Draw them in a frame that leans like the wall.
+- **`Door`** stands 1 m before the wall or the gate, at the opening. The game hangs a lamp from it, so the lamp floats when the marker is far away.
+- **Size:** the well needs a site of about 7 x 6 m, because the shaduf and its garden belong to it. The Roman well is smaller.
 - **Outline:** `outline.runs` gives the line around a building as functions of the inset. Use it for each thing that follows the walls, such as a parapet or a cornice.
 
 ## A new civilization

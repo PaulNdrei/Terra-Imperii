@@ -40,6 +40,7 @@ FROND = [rgb(c) for c in ("6C9A3E", "5C8A37", "7DAA4A")]
 DRY_FROND = [rgb(c) for c in ("B9A154", "AD9448", "C6AF63")]
 PAPYRUS = [rgb(c) for c in ("6FA24B", "7FB057", "619343")]
 DATES = [rgb(c) for c in ("B5562B", "C46A34")]
+DRIED = [rgb(c) for c in ("7A4530", "8A5236")]  # dates that dried in the sun
 
 # Goods
 CLAY = [rgb(c) for c in ("C77F55", "BC7149", "D28D62")]

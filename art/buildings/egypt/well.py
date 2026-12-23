@@ -10,27 +10,27 @@ PIVOT = (WX + 1.55, WY + 0.35, 2.15)
 
 def build(m):
     b = m.body
-    ground.yard(b, [(-3.6, -2.8), (0, -3.3), (3.3, -2.7), (3.7, 0), (3.3, 2.7), (0, 3.1), (-3.4, 2.7), (-3.7, 0)], 0.03)
+    ground.yard(b, [(-3.5, -2.3), (0, -2.9), (2.9, -2.6), (3.1, 0), (2.9, 2.7), (0, 2.9), (-2.9, 2.5), (-3.5, 0)], 0.03)
     _well(b)
     _shaduf(b)
     _channel(b)
     _rest(m)
-    plants.palm(b, -2.95, 2.0, 0, 4.7, (0.6, -0.2), seed=3)
+    plants.palm(b, -2.4, 1.95, 0, 4.3, (0.4, -0.2), size=0.75, seed=3)
     plants.papyrus(b, 0.75, 2.35, 0.02, 1.35, stalks=6)
-    m.marker("Door", 0, -3.7, 0, 180)
-    m.work((WX, WY - 1.6, 0.03, 180), (1.5, -2.55, 0.03, 180))
+    m.marker("Door", 0, -3.4, 0, 180)
+    m.work((WX, WY - 1.6, 0.03, 180), (1.4, -2.4, 0.03, 180))
     m.marker("Store", -1.4, -2.2, 0.03)
     _site(m.stages)
 
 
 def _well(b, rows=2):
-    """A ring of stone around the dark water."""
+    """A ring of mud brick around the dark water."""
     for row in range(rows):
         count = 10
         for i in range(count):
             a = math.tau * (i + row * 0.5) / count
             with b.placed(WX + math.cos(a) * 1.0, WY + math.sin(a) * 1.0, row * 0.26, turn=math.degrees(a) + 90):
-                b.box(0, 0, 0, 0.64, 0.34, 0.255, e.LIMESTONE, bevel=0.024 if row else 0.0)
+                b.box(0, 0, 0, 0.64, 0.34, 0.255, e.BRICKS, bevel=0.024 if row else 0.0)
     b.lathe(WX, WY, 0.02, [(0.86, 0.45), (0.86, 0.0)], e.SANDSTONE[1], sides=14, top=False)
     b.face([(WX + math.cos(math.tau * i / 14) * 0.88, WY + math.sin(math.tau * i / 14) * 0.88, 0.17) for i in range(14)], e.WATER)
 
@@ -72,15 +72,15 @@ def _bucket(b, x, y, z):
 
 def _channel(b):
     """The water runs from a basin to the garden beds."""
-    x0, x1, y = 0.95, 3.2, -0.95
+    x0, x1, y = 0.95, 2.75, -0.95
     b.box((x0 + x1) / 2, y, 0, x1 - x0, 0.7, 0.1, e.SILT, bevel=0.0)
     for side in (-1, 1):
         b.box((x0 + x1) / 2, y + side * 0.3, 0, x1 - x0, 0.18, 0.28, e.MUD_DARK, bevel=0.05)
     for x in (x0, x1):
         b.box(x, y, 0, 0.18, 0.78, 0.29, e.MUD_DARK, bevel=0.05)
     b.face([(x0, y - 0.25, 0.19), (x1, y - 0.25, 0.19), (x1, y + 0.25, 0.19), (x0, y + 0.25, 0.19)], e.WATER)
-    plants.bed_of_greens(b, 2.75, -1.98, 0.02, 1.0, 1.05, rows=2, kinds=[e.PAPYRUS])
-    plants.bed_of_greens(b, 2.75, 1.75, 0.02, 1.2, 1.5, rows=3, kinds=[e.FROND, [e.RED, e.YELLOW]])
+    plants.bed_of_greens(b, 2.35, -1.95, 0.02, 0.9, 1.0, rows=2, kinds=[e.PAPYRUS])
+    plants.bed_of_greens(b, 2.35, 1.8, 0.02, 1.1, 1.4, rows=3, kinds=[e.FROND, [e.RED, e.YELLOW]])
 
 
 def _rest(m):
@@ -99,13 +99,13 @@ def _rest(m):
 
 def _site(parts):
     one, two, three = parts
-    ground.marked(one, -3.0, -2.4, 3.0, 2.4, bricks=False)
+    ground.marked(one, -2.9, -2.2, 2.7, 2.3, bricks=False)
     ground.drying(one, 2.0, 0.9, 4, 3)
     ground.pit(one, 1.9, -1.3)
     one.lathe(WX, WY, 0.03, [(1.15, 0), (1.05, 0.16), (0.86, 0.16), (0.8, 0.02)], e.SILT, sides=12, smooth=False, top=False)
     one.lathe(WX, WY, 0.035, [(0.84, 0), (0.1, 0.01)], e.SOOT, sides=12)
     for part in (two, three):
-        ground.yard(part, [(-3.5, -2.7), (3.5, -2.7), (3.5, 2.7), (-3.5, 2.7)], 0.03)
+        ground.yard(part, [(-3.4, -2.6), (3.0, -2.6), (3.0, 2.7), (-3.4, 2.7)], 0.03)
     _well(two, 1)
     ground.heaps(two, 2.0, 1.7)
     ground.pit(two, -2.3, -1.3)

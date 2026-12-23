@@ -31,7 +31,7 @@ def build(m):
     _pool(b)
     _roof(m.roof)
     _hall(m.interior)
-    m.marker("Door", -1.0, -4.3, 0)
+    m.marker("Door", -0.1, Y0 - 1.0, 0)
     m.work((-4.0, -2.05, 0.03, 0), (-2.1, 1.35, F, 0), (0.35, -2.1, 0.03, 90), (0.1, 2.5, F, 0))
     m.marker("Store", -4.2, 2.1, F)
     _site(m.stages)

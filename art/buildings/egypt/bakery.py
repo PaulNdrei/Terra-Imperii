@@ -33,7 +33,7 @@ def build(m):
     _brewery(m)
     _roof(m.roof)
     _room(m.interior)
-    m.marker("Door", 0.6, Y0 - 1.5, 0)
+    m.marker("Door", X0 + 4.55, Y0 - 1.0, 0)
     m.work((-3.2, 0.95, F, 0), (3.1, 1.55, 0.03, 180), (2.0, -1.35, 0.03, -90), (-1.12, 1.9, F, 180))
     m.marker("Store", -1.3, 0.4, F)
     _site(m.stages)
@@ -43,7 +43,7 @@ def _front(b):
     ground.yard(b, [(-5.6, Y0 + 0.2), (-5.9, Y0 - 1.0), (-2.0, Y0 - 1.8), (2.5, Y0 - 1.8), (5.4, Y0 - 1.0), (5.2, Y0 + 0.4)])
     # The counter: bread for everybody who passes.
     x = X0 + SHOP
-    b.box(x, Y0 + 0.12, 0.88, 2.35, 0.75, 0.1, e.LIMESTONE, bevel=0.03, bottom=True)
+    b.box(x, Y0 + 0.12, 0.88, 2.35, 0.75, 0.1, e.MUD_PALE, bevel=0.03, bottom=True)
     b.box(x, Y0 + 0.1, 2.08, 2.5, 0.3, 0.16, e.WOOD, bevel=0.02, bottom=True)
     for k in range(5):
         goods.cone_loaf(b, x - 0.85 + k * 0.2, Y0 + 0.0 + (k % 2) * 0.16, 0.98, 0.3)
@@ -53,10 +53,9 @@ def _front(b):
         b.rod((x + side, Y0 - 1.2, 0), (x + side, Y0 - 1.2, 2.05), 0.05, e.PALM_WOOD, sides=6)
         b.beam((x + side, Y0 - 1.3, 2.03), (x + side, Y0 + 0.2, 2.42), 0.07, 0.07, e.PALM_WOOD)
     b.rod((x - 1.4, Y0 - 1.2, 2.06), (x + 1.4, Y0 - 1.2, 2.06), 0.045, e.PALM_WOOD, sides=5)
-    count, wide = 9, 2.9
-    tones = [e.LINEN[0], e.GREEN]
+    count, wide = 7, 2.9
     grid = [[(x - wide / 2 + wide * i / count, Y0 - 1.4 + 1.55 * t, 2.12 + 0.4 * t - 0.09 * math.sin(math.pi * t)) for i in range(count + 1)] for t in (0, 0.5, 1)]
-    shades = [b.pick(tones[i % 2], 0.02) for i in range(count)]
+    shades = [b.pick(e.GREEN if i in (0, count - 1) else e.LINEN[i % 2], 0.02) for i in range(count)]
     with b.solid():
         b.sheet(grid, lambda _r, i: shades[i], thick=0.04)
     goods.basket(b, x - 1.45, Y0 - 0.45, 0.02, 0.55, fill=e.BREAD)

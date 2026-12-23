@@ -22,8 +22,8 @@ def build(m):
     _kitchen(m)
     _roof(m.roof)
     _rooms(m.interior)
-    m.marker("Door", 0, FRONT - 1.4, 0)
-    m.work((4.1, -5.15, 0.03, 180), (-0.2, 4.35, F, 0), (4.4, 2.2, F, 90), (1.85, -5.7, 0.03, 90))
+    m.marker("Door", 0, FRONT - 1.1, 0)
+    m.work((4.65, -4.62, 0.03, 107), (-0.2, 4.35, F, 0), (4.4, 2.2, F, 90), (1.85, -5.7, 0.03, 90))
     m.beds((-5.0, 2.7, F), (-5.0, 6.8, F, 90), (0.0, 7.4, F, -90))
     m.marker("Store", 4.4, 6.0, F)
     _site(m.stages)
@@ -150,7 +150,7 @@ def _roof(r):
     roofs.wind_catcher(r, 4.6, 6.3, z, size=1.25)
     goods.rug(r, 4.6, 2.4, z, 1.7, 1.2, turn=-5, border=e.MAT[1])
     for i in range(10):
-        r.lump(4.05 + (i % 5) * 0.28, 2.2 + (i // 5) * 0.35, z + 0.02, (0.2, 0.2, 0.13), e.DATES, sides=5, small=True)
+        r.lump(4.05 + (i % 5) * 0.28, 2.2 + (i // 5) * 0.35, z + 0.02, (0.25, 0.2, 0.09), e.DRIED, sides=6, smooth=True, small=True)
     goods.basket(r, -4.9, 2.0, z, 0.55)
 
 

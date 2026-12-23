@@ -32,7 +32,7 @@ def build(m):
     _rooms(m.interior, m.flame)
     m.marker("Door", X0 + DOOR, Y0 - 1.1, 0)
     m.work((0.95, 1.5, F, 180), (-2.05, -4.0, 0, 0))
-    m.beds((-2.1, 1.75, F), (-1.0, 1.75 + 0.35, F))
+    m.beds((-2.1, 1.85, F), (-1.05, 1.85, F))
     m.marker("Store", 1.05, 0.05, F)
     _site(m.stages)
 
@@ -64,7 +64,7 @@ def _roof(r):
     # Dates and fish dry in the sun.
     goods.rug(r, -1.7, -1.75, z, 1.5, 1.1, turn=4, border=e.MAT[1])
     for i in range(12):
-        r.lump(-2.2 + (i % 4) * 0.32, -2.05 + (i // 4) * 0.3, z + 0.02, (0.2, 0.2, 0.13), e.DATES, sides=5, small=True)
+        r.lump(-2.2 + (i % 4) * 0.32, -2.05 + (i // 4) * 0.3, z + 0.02, (0.25, 0.2, 0.09), e.DRIED, sides=6, smooth=True, small=True)
     goods.basket(r, -0.35, -2.2, z, 0.45)
     goods.jar(r, 1.2, -2.4, z, 0.65)
     r.rod((0.4, -0.65, z), (0.4, -0.65, z + 1.25), 0.04, e.PALM_WOOD, sides=5)

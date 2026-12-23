@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { linkFolder } from "./lib/link-folder.ts";
+import { buildOutOfSight } from "./lib/out-of-sight.ts";
 import { downloadOf, fileMatches, parseToolNames, programPath, toolFolder, toolsHome } from "./lib/tools.ts";
 
 function run(command: readonly string[]): void {
@@ -19,6 +20,8 @@ function extract(archive: string, folder: string): void {
 }
 
 const home = toolsHome();
+// First, because every command that opens Godot needs it.
+if (process.platform === "win32") buildOutOfSight(home);
 for (const name of parseToolNames(process.argv.slice(2))) {
   const program = programPath(name, home);
   if (existsSync(program)) {

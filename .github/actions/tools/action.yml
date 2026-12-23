@@ -1,0 +1,27 @@
+name: Tools
+description: Installs Bun, the packages and the build tools, with a cache.
+inputs:
+  names:
+    description: The tools of `bun run setup`.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: 1.4.5
+    - uses: actions/cache@v6
+      with:
+        path: ~/.terra-imperii/tools
+        key: tools-${{ runner.os }}-${{ inputs.names }}-${{ hashFiles('scripts/tools.json', 'scripts/setup.ts') }}
+    - uses: actions/cache@v6
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json') }}
+        restore-keys: nuget-${{ runner.os }}-
+    - shell: bash
+      run: bun install --frozen-lockfile
+    - shell: bash
+      env:
+        NAMES: ${{ inputs.names }}
+      run: bun run setup $NAMES

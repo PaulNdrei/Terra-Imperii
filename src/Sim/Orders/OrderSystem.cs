@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
@@ -38,13 +39,25 @@ public sealed class OrderSystem : ISystem
             }
             world.Destroy(entity);
             var form = OrderCheck.Form(pending.Order);
-            var refusal = form == Refusal.None ? Do(world, pending.Order) : form;
+            var refusal = form != Refusal.None ? form
+                : IsForLeaver(world, pending.Order) ? Refusal.LeavesTheCity
+                : Do(world, pending.Order);
             if (refusal != Refusal.None)
             {
                 world.Set(entity, new RefusedOrder(world.Now, pending.Order, refusal));
             }
         }
     }
+
+    // The body goes away at the edge of the map, also from the hands of a player.
+    private static bool IsForLeaver(World world, Order order) => order switch
+    {
+        AssignJob assign => world.Has<Leaving>(new(assign.Person)),
+        Send send => world.Has<Leaving>(new(send.Person)),
+        Perform perform => world.Has<Leaving>(new(perform.Person)),
+        TakeControl take => world.Has<Leaving>(new(take.Person)),
+        _ => false,
+    };
 
     private static Refusal Do(World world, Order order) => order switch
     {

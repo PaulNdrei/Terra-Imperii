@@ -25,6 +25,11 @@ public static class NewGame
     /// <summary>The names of the maps of real places, for <see cref="Create(string, IReadOnlyList{ISystem}, bool, Civilization, Civilization)"/>.</summary>
     public static IReadOnlyList<string> Maps => RealMap.Names;
 
+    /// <summary>
+    /// The name of the real place of a land, or null for a new land. A save does not keep the name, so the shape tells it.
+    /// </summary>
+    public static string? MapOf(Land land) => RealMap.Names.FirstOrDefault(name => RealMap.Load(name).Fits(land));
+
     /// <summary>A world on a real part of the Earth, such as "latium". It is the same one each time.</summary>
     public static World Create(string map, IReadOnlyList<ISystem> systems, bool hasNeighbor = false, Civilization civilization = Civilization.Rome, Civilization neighbor = Civilization.Rome)
     {

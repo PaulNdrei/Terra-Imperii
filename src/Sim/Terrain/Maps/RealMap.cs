@@ -133,6 +133,28 @@ internal sealed class RealMap
         return (int)(height * 10 / (whole * whole));
     }
 
+    /// <summary>
+    /// This land comes from this map. The game makes the bed of the sea itself, and the river and the small shapes change
+    /// some heights, so most places must agree and not all.
+    /// </summary>
+    public bool Fits(Land land)
+    {
+        const int places = 12;
+        const int close = 2_500;
+        if (land.Columns != Columns || land.Rows != Rows)
+        {
+            return false;
+        }
+        var right = 0;
+        for (var i = 0; i < places * places; i++)
+        {
+            var (c, r) = (((i % places) + 1) * Columns / (places + 1), ((i / places) + 1) * Rows / (places + 1));
+            var (own, other) = (HeightAt(c, r), land.CornerHeight(c, r));
+            right += own < 0 ? (other < 0 ? 1 : 0) : other >= 0 && Math.Abs(other - own) < close + (own / 5) ? 1 : 0;
+        }
+        return right > places * places * 9 / 10;
+    }
+
     public Plants PlantsAt(int c, int r) =>
         _plants[_kind[((((r + (Step / 2)) / Step) + 1) * _wide) + ((c + (Step / 2)) / Step) + 1]];
 

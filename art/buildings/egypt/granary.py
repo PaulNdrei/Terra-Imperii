@@ -40,6 +40,8 @@ def build(m):
     m.marker("StockFlour_4x3x2_each5", -2.138, -0.68, 0.03)
     m.marker("StockBread_5x1x3", 3.429, -4.482, 0.03)
     m.marker("StockTool_1x5x16", -4.034, -4.331, 0.03, 90)
+    m.marker("StockWool_2x2x2_each10", 1.916, 2.023, 0.03)
+    m.marker("StockClothes_2x2x2_each10", -1.916, 2.023, 0.03)
     _site(m.stages)
 
 

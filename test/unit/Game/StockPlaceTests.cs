@@ -104,6 +104,14 @@ public sealed class StockPlaceTests
     }
 
     [Fact]
+    public void The_goods_of_a_site_keep_their_distance_to_the_walls_when_the_model_is_smaller()
+    {
+        var markers = new Dictionary<string, Transform3D> { ["Store"] = Transform3D.Identity, ["SiteWood"] = new(Basis.Identity, new(8, 0, 11)) };
+        var small = new StockPlaces(new(markers, new(Basis.FromScale(Vector3.One * 0.5f), Vector3.Zero)), new(-5, -5, 10, 10));
+        Assert.True(small.Of(Good.Wood, true).Place.Origin.IsEqualApprox(new(3, 0, 6)), "It is 2 m left of the corner and 1 m before it.");
+    }
+
+    [Fact]
     public void The_check_sees_a_sack_in_a_wall()
     {
         var box = new Box(new(new Basis(Vector3.Up, 0.5f), new(1, 0.5f, 1)), new(0.3f, 0.5f, 0.2f));

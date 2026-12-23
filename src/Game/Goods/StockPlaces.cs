@@ -41,7 +41,8 @@ internal sealed partial class StockPlaces
         foreach (var (name, place) in places.All.Where(item => IsStock(item.Key)))
         {
             var (good, isSite, form, blocks) = Read(name);
-            _shelves.Add((good, isSite), new(new(place.Basis.Orthonormalized(), place.Origin), form, blocks, place.Origin.Y < LowestFloor));
+            var at = isSite ? BesideWalls(place) : place.Origin;
+            _shelves.Add((good, isSite), new(new(place.Basis.Orthonormalized(), at), form, blocks, at.Y < LowestFloor));
         }
     }
 
@@ -83,6 +84,13 @@ internal sealed partial class StockPlaces
     {
         var x = good == Good.Stone ? Mathf.Max(_ground.End.X - 4.05f, _ground.Position.X + 1.2f) : _ground.End.X - 1.4f;
         return new(At(new(x, 0, _ground.End.Y + 0.3f)), Usual(good, true), 1, true);
+    }
+
+    // A smaller model has the same goods beside it. So the way from the corner of its walls stays the same in metres.
+    private Vector3 BesideWalls(Transform3D place)
+    {
+        var corner = new Vector3(_ground.End.X, 0, _ground.End.Y);
+        return corner + ((place.Origin - corner) / place.Basis.X.Length());
     }
 
     private static Transform3D At(Vector3 place) => new(Basis.Identity, place);

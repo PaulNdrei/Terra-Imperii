@@ -29,6 +29,8 @@ public sealed class NeedSystem : ISystem
     private const int WinterDay = 4;
     private const int WinterDayWithNoFuel = 10;
     private const int WinterNight = 25;
+    private const int WinterDayInClothes = 1;
+    private const int WinterNightInClothes = 10;
     private const int ColdRoom = 25;
     private const int Fire = 25;
     private const int WarmAir = 30;
@@ -75,6 +77,10 @@ public sealed class NeedSystem : ISystem
             return;
         }
         world.Set(person, next);
+        if (world.TryGet<Garment>(person, out var garment) && garment.Until <= world.Now)
+        {
+            world.Remove<Garment>(person);
+        }
         // A long walk ends too, but only once: the new way can be long as well.
         if (doing is { Act.Deed: Deed.Walk } && !world.Has<Controlled>(person) && !world.Has<Leaving>(person)
             && ((NeedPlan.IsColdBedtimeNow(world, person) && !world.Has<Stay>(person)) || (needs.Water >= Needs.Urgent && next.Water < Needs.Urgent) || (needs.Food >= Needs.Urgent && next.Food < Needs.Urgent)))
@@ -100,6 +106,10 @@ public sealed class NeedSystem : ISystem
         if (home != default && Reach.Inside(world, world.Get<Position>(person), home))
         {
             return Hearth.IsLit(world, home) ? Fire : -ColdRoom;
+        }
+        if (Garment.IsWarm(world, person))
+        {
+            return Clock.IsNight(world.Now) ? -WinterNightInClothes : -WinterDayInClothes;
         }
         // A warm meal and dry clothes at home help through the day outside. One late evening must not kill.
         return Clock.IsNight(world.Now) ? -WinterNight

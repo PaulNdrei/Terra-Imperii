@@ -20,6 +20,11 @@ public enum Good : byte
     Sword,
     Sling,
     Shield,
+
+    Wool,
+
+    /// <summary>A warm tunic and a cloak for one person.</summary>
+    Clothes,
 }
 
 /// <summary>What a good is like for the person who carries it.</summary>
@@ -31,7 +36,7 @@ public sealed record GoodKind(int Weight, int Hands, int MostInLoad, bool Stored
 
 public static class GoodKinds
 {
-    public const int Count = 12;
+    public const int Count = 14;
 
     private static readonly GoodKind[] Kinds =
     [
@@ -47,6 +52,8 @@ public static class GoodKinds
         new(1, 1, 1, false), // Sword
         new(1, 1, 1, false), // Sling
         new(6, 1, 1, false), // Shield
+        new(5, 1, 6, true), // Wool: a bundle
+        new(4, 1, 6, true), // Clothes: a folded set
     ];
 
     /// <summary>Each good, without <see cref="Good.None"/>. A loop over it makes no object.</summary>

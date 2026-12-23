@@ -3,5 +3,5 @@
   <!-- The maps of real places. `bun run maps` makes them. -->
   <ItemGroup><EmbeddedResource Include="Terrain/Maps/*.map" LogicalName="%(Filename)%(Extension)" /></ItemGroup>
   <!-- The tests make small lands by hand. -->
-  <ItemGroup><InternalsVisibleTo Include="Terra.Sim.Tests" /><InternalsVisibleTo Include="Terra.Play.Tests" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="Terra.Sim.Tests" /><InternalsVisibleTo Include="Terra.Play.Tests" /><InternalsVisibleTo Include="Terra.Measure" /></ItemGroup>
 </Project>

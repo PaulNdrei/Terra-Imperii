@@ -12,13 +12,13 @@ from score import Event, Score, parse
 LIBRARY = support.MUSIC.parents[1] / "src" / "Game" / "Audio" / "MusicLibrary.cs"
 
 
-def library() -> dict[str, list[Score]]:
+def names() -> dict[str, list[str]]:
     rows = re.findall(r'\["([a-z]+)"\] = \[([^\]]+)\]', LIBRARY.read_text(encoding="utf-8"))
-    return {
-        name: [parse((support.MUSIC / "scores" / name / f"{piece}.score").read_text(encoding="utf-8"))
-               for piece in re.findall(r'"([a-z]+)"', pieces)]
-        for name, pieces in rows
-    }
+    return {name: re.findall(r'"([a-z]+)"', pieces) for name, pieces in rows}
+
+
+def text(civilization: str, piece: str) -> str:
+    return (support.MUSIC / "scores" / civilization / f"{piece}.score").read_text(encoding="utf-8")
 
 
 def tones(score: Score, place: int) -> list[Event]:
@@ -33,11 +33,15 @@ def classes(events: list[Event]) -> set[tuple[int, int]]:
 
 
 class Library(unittest.TestCase):
-    pieces = library()
+    pieces = {name: [parse(text(name, piece)) for piece in row] for name, row in names().items()}
 
     def test_the_four_civilizations_have_four_pieces_each(self):
         self.assertEqual({name: len(row) for name, row in self.pieces.items()},
                          {"roman": 4, "egyptian": 4, "greek": 4, "carthaginian": 4})
+
+    def test_each_score_writes_the_file_that_the_library_plays(self):
+        for name, row in names().items():
+            self.assertEqual([score.output for score in self.pieces[name]], [f"Music/{name}/{piece}" for piece in row])
 
     def test_the_end_of_a_piece_holds_the_first_note_of_the_next_one(self):
         for name, row in self.pieces.items():
@@ -51,18 +55,20 @@ class Library(unittest.TestCase):
 
     def test_no_piece_is_too_short_or_too_long(self):
         for name, row in self.pieces.items():
+            # Rome came before the rule of 2.5 minutes, and its scores must not change.
+            shortest = 135 if name == "roman" else 150
             for piece in row:
                 length = Clock(piece, np.random.default_rng([piece.seed, 7])).times[-1] + piece.tail
-                self.assertGreater(length, 135, f"{name}: {piece.title}")
+                self.assertGreater(length, shortest, f"{name}: {piece.title}")
                 self.assertLess(length, 240, f"{name}: {piece.title}")
 
     def test_each_civilization_opens_with_other_instruments_and_another_mode(self):
         openings, modes = set(), set()
-        for row in self.pieces.values():
+        for name, row in self.pieces.items():
             theme = row[0]
             first = next(section for section in theme.sections if section.events)
             openings.add(frozenset(theme.parts[name].instrument for name in first.events))
-            modes.add((classes(tones(theme, 0)[:1]).pop(), tuple(theme.mode.values())))
+            modes.add(re.search(r"^mode +(.+)$", text(name, names()[name][0]), re.MULTILINE)[1])
         self.assertEqual(len(openings), len(self.pieces))
         self.assertEqual(len(modes), len(self.pieces))
 

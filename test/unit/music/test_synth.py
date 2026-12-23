@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 from support import cents
 
-from perform import perform
+from perform import Clock, perform, play_part
 from score import parse
 from synth import choir, hands, percussion, strings, winds
 from synth.dsp import RATE
@@ -43,6 +43,17 @@ class InTune(unittest.TestCase):
         # Two tones that are not equal swell and fall together. One pipe alone keeps its strength.
         self.assertGreater(swing(tone), 2 * swing(winds.blow(winds.AULOS, [winds.Tone(0, 4, 294, -3)],
                                                              np.random.default_rng(1))))
+
+    def test_the_small_choir_is_in_tune_and_is_not_the_large_one(self):
+        small, large = (played("voices"), played("choir"))
+        self.assertLess(abs(cents(fundamental(small, 440), 440)), 15)
+        self.assertFalse(np.array_equal(small, large))
+
+
+def played(instrument: str) -> np.ndarray:
+    """One note of an instrument, as a score plays it."""
+    score = parse(f"output x\ntempo 60\ntail 1\npart one {instrument}\nsection a 3\n  one a4:3\n")
+    return play_part(score, score.parts["one"], Clock(score, np.random.default_rng(1)), 4 * RATE)
 
 
 def swing(sound: np.ndarray) -> float:

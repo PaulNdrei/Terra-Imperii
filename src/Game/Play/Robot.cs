@@ -209,7 +209,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
             "stored" => world.All<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) >= number,
             "workers" => world.All<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
-            _ => IsSaveTrue(parts[0], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
+            _ => IsSaveTrue(parts, number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
 

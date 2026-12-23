@@ -60,9 +60,13 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
 
     public override void _Process(double delta)
     {
-        // Behind a menu the player sees nothing, so the wait begins again.
-        _sinceReward = menu.Visible ? 0 : _sinceReward + delta;
-        if (!Visible)
+        _sinceReward += delta;
+        if (menu.Visible)
+        {
+            // Behind a menu the player sees nothing, so all news waits, and the time before a win begins again.
+            _sinceReward = 0;
+        }
+        else if (!Visible)
         {
             // A film with no panels shows only the world, so it also has no ring and no shake.
             _waiting.Clear();
@@ -99,8 +103,14 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         // A player who looks from far feels it too.
         Moments.Moments.Shake(Moment.Achievement.Shake, Moment.Achievement.Seconds / 2);
 
-        // The page of the win says it all, so a plate before it would be a second message.
-        if (rewards.NewWins(play.World).Count > 0 && play.Mode != Mode.Leading)
+        // The page of the win speaks for its branch, so a plate for the same thing would be a second message. A player who
+        // leads somebody gets the page only later.
+        if (play.Mode != Mode.Leading)
+        {
+            var wins = rewards.NewWins(play.World);
+            news = [.. news.Where(item => !wins.Contains(AchievementKinds.Of(item).Branch))];
+        }
+        if (news.Count == 0)
         {
             return;
         }

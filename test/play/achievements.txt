@@ -3,11 +3,11 @@
 expect menu:0
 speed 4
 until menu 200
-expect paused
-expect profile:7
 # A key that was meant for the city does not close the page.
 key Space
 expect menu
+expect paused
+expect profile:7
 wait 1.2
 click menu.win.go-on
 expect menu:0
@@ -22,8 +22,10 @@ click menu.achievements
 click menu.achievements.all
 click menu.achievements.export
 file .json
+expect says:achievements.exported
 click menu.achievements.import
 file .json
+expect says:achievements.imported
 expect profile:7
 key Esc
 click menu.save

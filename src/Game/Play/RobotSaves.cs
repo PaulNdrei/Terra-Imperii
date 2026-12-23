@@ -65,7 +65,7 @@ internal sealed partial class Robot
         Directory.Move($"{folder}-away", folder);
     }
 
-    private bool? IsSaveTrue(string what, int number) => what switch
+    private bool? IsSaveTrue(string[] parts, int number) => parts[0] switch
     {
         "waits" => Waiting.Drafts(play.World).Count >= number,
         "skipped" => Session.Folder.HidesNewer == (number > 0),
@@ -76,6 +76,9 @@ internal sealed partial class Robot
         "earned" => play.World.All<Earned>().Count >= number,
         "reward" => Of<RewardView>().Any(view => view.IsShowing) == (number > 0),
         "profile" => PlayerProfile.Keeper.Now.Count >= number,
+
+        // `says:achievements.exported`: these words are on the screen, up to their first value.
+        "says" => play.Texts[parts[1]].Split('{')[0] is var words && Of<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith(words, StringComparison.Ordinal)),
         "same" => (play.World.Now, play.World.StateHash()) == _remembered,
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
         "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),

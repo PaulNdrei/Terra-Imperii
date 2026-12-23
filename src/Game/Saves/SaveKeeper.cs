@@ -24,6 +24,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     private readonly Saver _saver = new(Session.Folder, start.File is { } file ? (start.World.Moment, file) : null);
     private readonly double _every = double.Parse(Arguments.Value("save-every") ?? "300", CultureInfo.InvariantCulture);
     private readonly bool _isByItself = Session.IsForPlayer || Arguments.Value("save-every") is not null;
+    private string _savedWins = start.Header.Wins;
     private double _played = start.Header.Played;
     private double _sinceSave;
     private Task<byte[]>? _picture;
@@ -107,8 +108,9 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     /// <summary>The city of this moment, for a new scene with another language.</summary>
     public Start Now() => new(play.World.Copy([]), Header(), File: _saver.FileOf(play.World));
 
-    // After an error the city may be broken, so it must not replace a good save. A paused city can have new orders.
-    private bool IsSafe => !_isByItself || play.Problem is not null || _saver.IsSafe(play.World);
+    // After an error the city may be broken, so it must not replace a good save. A paused city can have new orders,
+    // and the player can see a win there.
+    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.World) && _savedWins == rewards.Wins);
 
     private void SaveByItself()
     {
@@ -122,6 +124,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     private void Write(SaveKind kind, string? target)
     {
         var picture = _picture ?? Photo(() => SmallPicture.Take(GetViewport()));
+        _savedWins = target is null ? rewards.Wins : _savedWins;
         _saver.Save(kind, play.World, Header(), () => picture.Wait(TimeSpan.FromSeconds(SecondsForPicture)) ? picture.Result : [], target);
     }
 

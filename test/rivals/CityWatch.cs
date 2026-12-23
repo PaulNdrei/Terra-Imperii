@@ -1,0 +1,179 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Families;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
+using Terra.Sim.Living;
+using Terra.Sim.Moods;
+
+namespace Terra.Rivals;
+
+/// <summary>Looks at one city while it plays, and changes nothing.</summary>
+internal sealed class CityWatch(World world, int city, int place)
+{
+    private const int HalfDay = Calendar.TicksPerDay / 2;
+    private static readonly Good[] Goods = [.. Enum.GetValues<Good>().Where(good => good != Good.None)];
+
+    private readonly List<DayNote> _days = [];
+    private readonly List<int[]> _goods = [];
+    private readonly List<string> _events = [];
+    private readonly Dictionary<int, Purpose> _travellers = [];
+    private readonly Dictionary<int, (BuildingType Type, long Since)> _sites = [];
+    private readonly HashSet<int> _slowSites = [];
+    private readonly Dictionary<int, Agreement> _deals = [];
+    private CityLog _log = CityLog.Of(world, city);
+    private bool _isQuiet = true;
+    private int _made;
+    private int _broken;
+    private int _complaints;
+    private int _closed;
+    private int _messages;
+    private int _quiet;
+    private int _givenUp;
+
+    /// <summary>Call it some times in a second, after a tick.</summary>
+    public void Look()
+    {
+        LookAtTravellers();
+        LookAtSites();
+        LookAtDeals();
+        // The start of the game ends no day.
+        if (world.Now == 0)
+        {
+            return;
+        }
+        if (world.Now % HalfDay == 0)
+        {
+            _quiet += _isQuiet ? 1 : 0;
+            _isQuiet = true;
+        }
+        if (world.Now % Calendar.TicksPerDay == 0)
+        {
+            EndDay();
+        }
+    }
+
+    public Story Tell(string mayor, ulong land)
+    {
+        var year = _goods.TakeLast(Calendar.DaysPerYear + 1).ToArray();
+        return new()
+        {
+            Mayor = mayor, Land = land, Place = place, Log = _log, Days = _days,
+            Unused = Goods.Select((_, i) => year.Min(day => day[i])).Sum(),
+            DealsMade = _made, DealsKept = _made - _broken, Complaints = _complaints, ClosedDays = _closed,
+            Messages = _messages, QuietHalfDays = _quiet, GivenUp = _givenUp,
+        };
+    }
+
+    private void LookAtTravellers()
+    {
+        var now = Ownership.All<Journey>(world, city);
+        foreach (var (person, journey) in now)
+        {
+            _isQuiet = false;
+            if (_travellers.TryGetValue(person.Id, out var known) && known == journey.Purpose)
+            {
+                continue;
+            }
+            _travellers[person.Id] = journey.Purpose;
+            if (journey.Choices.Count > 0)
+            {
+                _messages++;
+                _complaints += Journey.IsAboutLand(journey.Purpose) ? 1 : 0;
+                _events.Add($"messenger: {journey.Purpose}");
+            }
+        }
+        foreach (var gone in _travellers.Keys.Except(now.Select(item => item.Entity.Id)).ToArray())
+        {
+            _travellers.Remove(gone);
+        }
+    }
+
+    private void LookAtSites()
+    {
+        foreach (var (site, _) in Ownership.All<Site>(world, city))
+        {
+            var type = world.Get<Building>(site).Type;
+            if (_sites.TryAdd(site.Id, (type, world.Now)))
+            {
+                _isQuiet = false;
+                _events.Add($"begins {type}");
+            }
+        }
+        foreach (var (id, (type, since)) in _sites.ToArray())
+        {
+            var isGone = !world.Has<Building>(new(id));
+            // A site that never gets ready is a plan that nobody follows.
+            if ((isGone || (world.Has<Site>(new(id)) && world.Now - since > Calendar.TicksPerYear)) && _slowSites.Add(id))
+            {
+                _givenUp++;
+                _events.Add($"gives up {type}");
+            }
+            if (!world.Has<Site>(new(id)))
+            {
+                _sites.Remove(id);
+            }
+        }
+    }
+
+    private void LookAtDeals()
+    {
+        foreach (var (entity, deal) in world.All<Agreement>())
+        {
+            if (deal is { IsAgreed: true, Owed: 0 } && (deal.Carrier == city || deal.Partner == city))
+            {
+                if (!_deals.ContainsKey(entity.Id))
+                {
+                    _made++;
+                    _events.Add($"deal: {deal.Brings.Good} for {deal.Takes.Good}");
+                }
+                _deals[entity.Id] = deal;
+            }
+        }
+        foreach (var (id, deal) in _deals.ToArray())
+        {
+            if (world.Has<Agreement>(new(id)))
+            {
+                continue;
+            }
+            _deals.Remove(id);
+            // A deal with no missed visit ended because one side had nothing more to give, and that is nobody's fault.
+            var isBroken = deal.Missed > 0 || Relations.Of(world, deal.Carrier, deal.Partner).Stance == Stance.Closed;
+            _broken += isBroken ? 1 : 0;
+            _events.Add(isBroken ? "a deal breaks" : "a deal ends");
+        }
+    }
+
+    private void EndDay()
+    {
+        var log = CityLog.Of(world, city);
+        Tell("born", log.Born - _log.Born);
+        Tell("came", log.Arrived - _log.Arrived);
+        Tell("left", log.Left - _log.Left);
+        Tell("died of age", log.DiedOfAge - _log.DiedOfAge);
+        Tell("died of hunger", log.DiedOfHunger - _log.DiedOfHunger);
+        Tell("died of thirst", log.DiedOfThirst - _log.DiedOfThirst);
+        Tell("died of cold", log.DiedOfCold - _log.DiedOfCold);
+        Tell("died in combat", log.DiedInCombat - _log.DiedInCombat);
+        _log = log;
+        _closed += Ownership.Cities(world).Any(other => Relations.Of(world, city, other).Stance == Stance.Closed) ? 1 : 0;
+        int[] goods = [.. Goods.Select(good => Pantry.Count(world, city, good))];
+        _goods.Add(goods);
+        _days.Add(new(
+            (int)(world.Now / Calendar.TicksPerDay), Ownership.All<Needs>(world, city).Count, Mood.Average(world, city), Pantry.FoodDays(world, 0, city),
+            Pantry.FuelDays(world, city), KnowledgeRules.Of(world, city)?.Pieces.Items.Count(piece => piece.IsKnown) ?? 0,
+            goods[Array.IndexOf(Goods, Good.Wood)], goods[Array.IndexOf(Goods, Good.Stone)], [.. _events]));
+        _events.Clear();
+
+        void Tell(string what, int count)
+        {
+            if (count > 0)
+            {
+                _events.Add($"{count} {what}");
+            }
+        }
+    }
+}

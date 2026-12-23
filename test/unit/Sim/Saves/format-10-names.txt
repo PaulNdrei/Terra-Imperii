@@ -47,15 +47,18 @@ enum Terra.Sim.Actions.Deed
   Dig
   Dodge
   DrawWater
+  Dress
   Drink
   Eat
   Enter
   Grind
   Guard
   Harvest
+  Herd
   Kindle
   Learn
   Put
+  Shear
   Sleep
   Sow
   Stride
@@ -65,6 +68,7 @@ enum Terra.Sim.Actions.Deed
   Train
   Wait
   Walk
+  Weave
 record Terra.Sim.Actions.Doing
   Act Thing Terra.Sim.Actions.Act
   Since Number
@@ -89,9 +93,11 @@ enum Terra.Sim.Buildings.BuildingType
   Quarry
   Road
   School
+  Sheepfold
   Store
   Temple
   TrainingGround
+  Weaver
   Well
   WoodCamp
 record Terra.Sim.Buildings.Demolition
@@ -125,8 +131,10 @@ record Terra.Sim.Citizens.Skills
   Building Number
   Farming Number
   Fighting Number
+  Herding Number
   Milling Number
   Quarrying Number
+  Weaving Number
   Woodcutting Number
 enum Terra.Sim.Civilizations.Civilization
   Egypt
@@ -424,6 +432,7 @@ record Terra.Sim.Goods.Amounts
   _of Amounts Terra.Sim.Goods.Good
 enum Terra.Sim.Goods.Good
   Bread
+  Clothes
   Flour
   Grain
   None
@@ -435,12 +444,22 @@ enum Terra.Sim.Goods.Good
   Tool
   Water
   Wood
+  Wool
 record Terra.Sim.Goods.Pile
   Amount Number
   Good Name Terra.Sim.Goods.Good
   Since Number
 record Terra.Sim.Goods.Stock
   Held Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Herding.Flock
+  At Thing Terra.Sim.Core.Position
+  Count Number
+  DrankAt Number
+  Fleece Number
+  Shorn Number
+  ShornIn Number
+  Stop Thing Terra.Sim.Core.Position
+  Until Number
 record Terra.Sim.History.CityHistory
   Marks Thing Terra.Sim.History.Marks
   Samples Thing Terra.Sim.History.Samples
@@ -537,6 +556,8 @@ enum Terra.Sim.Knowledge.Way
   Practice
   School
   Trade
+record Terra.Sim.Living.Garment
+  Until Number
 record Terra.Sim.Living.Needs
   Food Number
   Health Number
@@ -593,6 +614,7 @@ enum Terra.Sim.Notices.NoticeKind
   DoorsOpened
   FamilyCame
   FamilyLeft
+  FewClothes
   Forgotten
   Freezing
   GiftCame
@@ -734,10 +756,12 @@ enum Terra.Sim.Work.ErrandKind
   Chop
   Craft
   Demolish
+  Dress
   Drink
   Eat
   Harvest
   Haul
+  Herd
   Learn
   Sleep
   Sow

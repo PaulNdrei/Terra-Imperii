@@ -42,13 +42,13 @@ def _guests():
     """Two guests in each of the four blocks of each row. Each one looks to the middle of the stage."""
     places = []
     for row in range(ROWS):
-        r = INNER + DEEP * row + 0.36
+        r = INNER + DEEP * row - 0.2  # the feet rest before the seat, on the row below
         for block, middle in enumerate((-157, -116, -64, -23)):
             for side in (-1, 1):
                 # The blocks at the way in are shorter in the low rows.
                 a = math.radians(middle + side * (7.5 + row * 0.35) + (-4 if block == 1 else 4 if block == 2 else 0) * (row < 2))
                 x, y = math.cos(a) * r, CY + math.sin(a) * r
-                places.append((x, y, F + STEP * (row + 1), math.degrees(math.atan2(-x, y - SY0 - 0.8))))
+                places.append((x, y, F + STEP * row, math.degrees(math.atan2(-x, y - SY0 - 0.8))))
     return places
 
 
@@ -248,7 +248,7 @@ def _stage(b):
         x = -4.55 + k * 1.3
         b.box(x, SY0 - 0.01, 0.07, 0.8, 0.06, 0.38, (c.YELLOW, c.TEAL)[k % 2], bevel=0.0, bottom=True)
     for x in (-3.25, 3.25):
-        b.box(x, SY0 - 0.32, 0, 1.0, 0.36, 0.31, c.MARBLE, bevel=0.03)
+        b.box(x, SY0 - 0.24, 0, 1.0, 0.36, 0.31, c.MARBLE, bevel=0.03)
     # Things of the play: an altar, a painted tree and a small ship.
     b.lathe(3.6, middle + 0.25, STAGE, [(0.32, 0), (0.24, 0.1), (0.22, 0.6), (0.32, 0.72), (0.3, 0.8)], c.MARBLE[0], sides=9)
     furniture.fire(b, 3.6, middle + 0.25, STAGE + 0.78, 0.3)
@@ -336,7 +336,7 @@ def _interior(i):
     """Behind the stage: masks on the wall, clothes on a rod, and the things of the next play."""
     z, back = STAGE, HOUSE - 0.32
     for k, x in enumerate((-4.7, -4.1, -3.5)):
-        with i.placed(x, back - 0.1, z + 1.5):
+        with i.placed(x, back - 0.05, z + 1.5):
             mask(i, k != 1, (c.YELLOW, c.WHITE, c.ROSE)[k], 0.42)
     furniture.table(i, -4.1, back - 0.35, z, 1.7, 0.55, 0.75)
     for k, tone in enumerate((c.RED, c.TEAL, c.YELLOW)):
@@ -357,7 +357,7 @@ def _interior(i):
                 i.lathe(0, 0, 0.05, [(0.2, 0), (0.2, 0.015)], (c.BLUE, c.LINEN)[k % 2], sides=10, smooth=False)
         i.box(0, 0.06, 0.1, 1.36, 0.05, 0.3, c.TEAL, bevel=0.0)
     for k in range(2):
-        with i.placed(4.75 + k * 0.22, back - 0.12, z, tilt=9):
+        with i.placed(4.75 + k * 0.22, back - 0.12, z, tilt=-9):
             i.box(0, 0, 0, 0.08, 0.04, 0.85, c.PALE_WOOD, bevel=0.0)
             i.box(0, 0, 0.62, 0.26, 0.06, 0.05, c.WOOD, bevel=0.0, bottom=True)
     furniture.stool(i, -3.0, SY1 + 0.75, z)

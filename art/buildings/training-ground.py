@@ -37,7 +37,7 @@ def build(m):
         (2.45, 2.95, 0.03, 166),
         (-0.8, -1.45, 0.03, 90), (0.8, -1.45, 0.03, -90),
         (HORSE[0], HORSE[1] - 0.85, 0.03, 180), (1.9, -4.45, 0.03, 90),
-        (-3.75, 4.12, 0.37, 0), (-2.85, 4.12, 0.37, 0),
+        (-3.75, 3.82, 0.034, 0), (-2.85, 3.82, 0.034, 0),
     )  # fmt: skip
     m.marker("Store", 0.4, 3.2, 0.03)
     _site(m.stages)
@@ -133,6 +133,7 @@ def _post(b, x, y, n):
     if n % 2 == 0:
         # An arm and an old shield, so the fighter learns to look for the free place.
         b.beam((x, y - 0.55, 1.36), (x, y + 0.55, 1.36), 0.09, 0.09, c.DARK_WOOD)
+        b.beam((x, y, 1.05), (x + way * 0.36, y + 0.42 * way, 1.05), 0.06, 0.06, c.DARK_WOOD)
         with b.placed(x + way * 0.3, y + 0.42 * way, 0.62, turn=90 * way):
             shield(b, (c.TEAL, c.BLUE)[n // 2], 0.78)
     b.lathe(x, y, 1.5, [(0.145, 0), (0.17, 0.01), (0.17, 0.16), (0.145, 0.17)], c.RED, sides=8, top=False)
@@ -230,7 +231,7 @@ def _under_the_roof(i):
             with i.placed(-0.75 + k * 0.25, -0.12, 0.38, tilt=-5):
                 _sword(i, 0, -0.08, 0, 0.95)
     for k, tone in enumerate((c.RED, c.TEAL, c.RED, c.YELLOW)):
-        with i.placed(-4.72 + k * 0.78, back - 0.08, 1.02, scale=0.82):
+        with i.placed(-4.72 + k * 0.78, back - 0.04, 1.02, scale=0.82):
             shield(i, tone, 1.0, trim=c.DARK_RED if tone is c.YELLOW else c.YELLOW)
     # The low bench for a rest, and the water.
     i.box(-3.3, 4.12, z + 0.26, 2.2, 0.4, 0.07, c.WOOD, bevel=0.025, bottom=True)
@@ -281,7 +282,7 @@ def _site(parts):
                 two.box(-X + k * X / 2, side * Y, 0, 0.2, 0.2, 1.3, c.DARK_WOOD, bevel=0.03, taper=0.85)
     props.plank_pile(two, -1.0, -1.2, 0.02, rows=4, turn=8)
     props.log_pile(two, 1.8, 0.4, 0.02, length=2.0, across=4, rows=2, radius=0.12, turn=70)
-    furniture.ladder(two, (-1.0, 1.6, 0.02), (-1.0, 2.42, 2.3))
+    furniture.ladder(two, (-0.67, 1.6, 0.02), (-0.67, 2.47, 2.3))
     _fence(three)
     three.box(0, -Y, 2.92, GATE * 2 + 1.1, 0.36, 0.28, c.WOOD, bevel=0.04, bottom=True)
     three.beam((x0 - 0.25, y0, 2.38), (x1 + 0.25, y0, 2.38), 0.18, 0.18, c.DARK_WOOD)

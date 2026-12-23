@@ -43,8 +43,9 @@ def build(m):
     _back_wall(m.interior)
     m.marker("Door", 0, PORCH - 1.4, 0)
     # The teacher stands. The pupils sit on the benches and look to the teacher.
-    pupils = [(x + dx, y, F + SEAT, 180 + turn) for x, y in BENCHES for dx, turn in ((-0.42, 9 if x < 0 else -14), (0.42, 14 if x < 0 else -9))]
-    m.work((0.0, 1.95, F, 0), *pupils)
+    teacher, feet = (0.0, 1.95), 0.3  # the feet of a person who sits are this far before the middle of the seat
+    pupils = [(x + dx, y + feet) for x, y in BENCHES for dx in (-0.42, 0.42)]
+    m.work((*teacher, F, 0), *((x, y, F, math.degrees(math.atan2(teacher[0] - x, y - teacher[1]))) for x, y in pupils))
     m.marker("Store", 2.7, 1.75, F)
     _site(m, corners)
 

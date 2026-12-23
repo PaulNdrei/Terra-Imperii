@@ -7,7 +7,7 @@ from kit import furniture, palette as c, props, roofs, stages, walls
 X, Y, H = 4.1, 4.4, 3.4  # half the width, half the depth, and the height of the walls
 F = 0.14
 PORCH = -5.75
-SEAT = 0.34  # a person climbs a step of 0.35 m at most
+SEAT = 0.34
 RIM, WATER = 0.5, 0.42  # the edge and the water of a pool, over the floor
 OVEN_Y = 2.2
 DOOR = 2.05  # from the left corner
@@ -29,15 +29,15 @@ def build(m):
     _warm(m.interior)
     _hot(m.interior)
     m.marker("Door", -X + DOOR, PORCH - 1.2, 0)
-    water = F + WATER - 0.18  # the guests sit in the pool
+    under = F - 0.1  # the feet of the guests in a pool, so that the water comes to the hips of who sits
     m.work(
         # The people who work here: at the fire, at the clothes, and with the oil.
         (-4.85, 0.35, 0, 180), (-0.75, -1.2, F, -60), (1.32, 2.75, F, -90),
         # The guests: two change, three are in the cold pool, two rest in the warm room, three are in the hot pool.
-        (-2.9, -2.45, F, 90), (-2.9, -1.4, F, 90),
-        (1.25, -3.35, water, 180), (2.35, -3.4, water, 180), (3.2, -2.95, water, -90),
-        (3.0, 3.74, F + SEAT, 0), (1.9, 3.74, F + SEAT, 0),
-        (-3.25, 3.3, water, 60), (-3.3, 2.2, water, 90), (-3.25, 1.15, water, 120),
+        (-2.9, -2.45, F, -90), (-2.9, -1.4, F, -90),
+        (1.25, -3.4, under, 180), (2.25, -3.4, under, 180), (3.1, -2.95, under, -90),
+        (3.0, 3.57, F, 0), (1.9, 3.57, F, 0),
+        (-3.15, 3.2, under, 70), (-3.15, 2.2, under, 90), (-3.15, 1.25, under, 110),
     )  # fmt: skip
     m.marker("Store", -5.0, -0.6, 0)
     _site(m)
@@ -282,7 +282,7 @@ def _cold(i):
         i.beam((-0.4, 0.14, 0.44), (-0.5, 0.2, -0.08), 0.05, 0.05, c.WHITE)
     _seat(i, X - 0.53, -1.15, 1.5, -90)
     _folded(i, X - 0.52, -0.85, F + SEAT)
-    props.potted(i, 0.42, -0.5, F, 0.42, 1.5)
+    props.potted(i, 0.42, -1.85, F, 0.42, 1.5)
 
 
 def _warm(i):
@@ -314,8 +314,8 @@ def _hot(i):
     for dy in (-0.55, 0.45):
         i.rod((-X + 0.28, OVEN_Y + dy, 1.05), (-X + 0.46, OVEN_Y + dy, 1.05), 0.1, c.BRONZE, sides=8)
         i.beam((-X + 0.44, OVEN_Y + dy, 1.0), (-X + 0.56, OVEN_Y + dy, F + WATER - 0.02), 0.06, 0.05, c.WHITE)
-    _seat(i, -1.35, 0.42, 1.6, 180)
-    _folded(i, -1.85, 0.42, F + SEAT)
+    _seat(i, -1.35, 0.31, 1.6, 180)
+    _folded(i, -1.85, 0.31, F + SEAT)
     for k in range(2):
         props.pot(i, -1.9 + k * 0.42, 3.8, F, 0.34, c.BRONZE, fill=c.WATER)
     furniture.lamp(i, -0.45, 2.3, F)
@@ -328,13 +328,17 @@ def _site(m):
     shape = stages.Shape(walls.rectangle(-X, -Y, X, Y), H, 1.6, "none", (0, DOOR))
     stages.brick_site(m, shape, scaffold=((0, 3),))
     two, three = m.stages[1:]
-    for part, tall in ((two, 0.9), (three, 2.55)):
+    for part, tall, high in ((two, 0.9, 0.9), (three, 2.55, H - 0.2)):
         part.box(-X + DOOR, (PORCH - Y) / 2, 0, 3.6, -Y - PORCH + 0.5, F, c.STONE, bevel=0.0)
         for side in (-1.45, 1.45):
             part.lathe(-X + DOOR + side, PORCH, F, [(0.27, 0), (0.27, 0.12), (0.19, 0.15), (0.17, tall)], c.MARBLE, sides=8)
         for a, e in (((0, -Y + 0.3), (0, Y - 0.3)), ((-X + 0.3, 0), (X - 0.3, 0))):
-            part.beam((*a, 0.2 + tall / 2), (*e, 0.2 + tall / 2), 0.2, tall, c.BRICK)
-    # Wood carries the dome and the vault until the lime is hard.
+            part.beam((*a, 0.2 + high / 2), (*e, 0.2 + high / 2), 0.2, high, c.BRICK)
+    # Wood carries the dome and the vault until the lime is hard. It stands on a ring and on a long beam.
+    ring = [(X / 2 + math.cos(k * math.pi / 5) * 1.85, -Y / 2 + math.sin(k * math.pi / 5) * 1.85, H + 0.06) for k in range(11)]
+    for p, q in zip(ring, ring[1:]):
+        three.beam(p, q, 0.16, 0.14, c.WOOD)
+    three.beam((-X + 0.1, 0.12, H + 0.06), (0, 0.12, H + 0.06), 0.34, 0.12, c.WOOD)
     for k in range(5):
         a = k * math.pi / 5
         dx, dy = math.cos(a), math.sin(a)

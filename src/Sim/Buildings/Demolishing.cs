@@ -1,3 +1,4 @@
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -15,9 +16,9 @@ public static class Demolishing
     /// <summary>
     /// The building of the new type in the place of the old one. The entrance stays, so that the roads still fit.
     /// </summary>
-    public static Building Successor(Building old, BuildingType type)
+    public static Building Successor(World world, Building old, BuildingType type)
     {
-        var next = new Building(type, 0, 0, old.Turn);
+        var next = Culture.Plan(world, type, 0, 0, old.Turn);
         return next with { Column = old.Entrance.C - next.Entrance.C, Row = old.Entrance.R - next.Entrance.R };
     }
 
@@ -33,7 +34,7 @@ public static class Demolishing
         {
             return Refusal.WrongPlace;
         }
-        return Placement.Check(world, Successor(building, type), old);
+        return Placement.Check(world, Successor(world, building, type), old);
     }
 
     internal static Refusal Start(World world, Entity entity, Building? next)

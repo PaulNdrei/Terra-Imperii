@@ -11,7 +11,11 @@ namespace Terra.Sim.Saves;
 /// </remarks>
 internal static class SaveSteps
 {
-    public static readonly IReadOnlyList<Action<SavedWorld>> All = [];
+    public static readonly IReadOnlyList<Action<SavedWorld>> All =
+    [
+        // Each building knows who built it. All older cities are Roman.
+        saved => saved.AddField("Terra.Sim.Buildings.Building", "Builders", _ => "Rome"),
+    ];
 
     /// <summary>The format that this game writes.</summary>
     public static int Newest => All.Count + 1;

@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Families;
@@ -72,14 +73,14 @@ public static class Village
 
     private static void AddFarm(World world, Cell at)
     {
-        var farm = Near(world, new(BuildingType.Farm, at.C, at.R, 3));
+        var farm = Near(world, Culture.Plan(world, BuildingType.Farm, at.C, at.R, 3));
         var entity = Construction.Found(world, farm, true);
         Farms.AddField(world, entity, Farms.Suggest(world, farm, FieldCells));
     }
 
     /// <summary>A ready building at the nearest place to the wish where it fits.</summary>
     internal static Entity Put(World world, BuildingType type, Cell at, int turn) =>
-        Construction.Found(world, Near(world, new(type, at.C, at.R, turn)), true);
+        Construction.Found(world, Near(world, Culture.Plan(world, type, at.C, at.R, turn)), true);
 
     // The nearest place where it fits, in growing squares around the wish.
     private static Building Near(World world, Building wish)

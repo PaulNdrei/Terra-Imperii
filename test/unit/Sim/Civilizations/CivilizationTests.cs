@@ -1,0 +1,133 @@
+using System.Runtime.CompilerServices;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Orders;
+using Terra.Sim.Saves;
+using Terra.Sim.Terrain;
+using Xunit;
+
+namespace Terra.Sim.Tests.Civilizations;
+
+public sealed class CivilizationTests
+{
+    private static SmallTown Egyptian()
+    {
+        var town = new SmallTown();
+        Culture.Settle(town.World, Civilization.Egypt);
+        return town;
+    }
+
+    // The two numbers are from the game before the civilizations. Only the component of the city is new.
+    [Fact]
+    public void Rome_plays_as_before_the_civilizations()
+    {
+        var world = NewGame.Create(12, GameRules.Systems());
+        ulong WithoutCulture()
+        {
+            var copy = world.Copy([]);
+            foreach (var (entity, _) in copy.All<Culture>())
+            {
+                copy.Remove<Culture>(entity);
+            }
+            return copy.StateHash();
+        }
+        Assert.Equal(Civilization.Rome, Culture.Of(world));
+        Assert.Single(world.All<Culture>());
+        Assert.Equal(8304301137597899816UL, WithoutCulture());
+        for (var i = 0; i < 1_500; i++)
+        {
+            world.Tick();
+        }
+        Assert.Equal(4964522368111007767UL, WithoutCulture());
+    }
+
+    [Fact]
+    public void A_city_with_no_culture_is_Roman() => Assert.Equal(Civilization.Rome, Culture.Of(new SmallTown(8).World));
+
+    [Fact]
+    public void An_Egyptian_village_has_Egyptian_buildings_that_do_not_touch_and_it_lives()
+    {
+        foreach (var world in new[] { NewGame.Create(12, GameRules.Systems(), Civilization.Egypt), NewGame.Create("latium", GameRules.Systems(), Civilization.Egypt) })
+        {
+            var buildings = world.All<Building>().Select(item => item.Component).ToArray();
+            Assert.Equal(Civilization.Egypt, Culture.Of(world));
+            Assert.All(buildings, building => Assert.Equal(Civilization.Egypt, building.Builders));
+            Assert.Equal(buildings.Sum(building => building.Cells().Count()), buildings.SelectMany(building => building.Cells()).Distinct().Count());
+            for (var i = 0; i < 1_500; i++)
+            {
+                world.Tick();
+            }
+            Assert.True(world.All<Citizen>().Count >= 14);
+        }
+    }
+
+    [Fact]
+    public void Each_order_and_each_exchange_builds_in_the_way_of_the_city()
+    {
+        var town = Egyptian();
+        town.Order(new PlaceBuilding(BuildingType.Well, 10, 10, 0));
+        town.Order(new PlaceFarm(30, 30, 0, Farming.Farms.Suggest(town.World, Culture.Plan(town.World, BuildingType.Farm, 30, 30, 0), 20)));
+        town.Order(new PlaceRoad(new([new(5, 5)])));
+        town.Run(1);
+        Assert.Equal(3, town.World.All<Building>().Count);
+        Assert.All(town.World.All<Building>(), item => Assert.Equal(Civilization.Egypt, item.Component.Builders));
+
+        // A Roman house in an Egyptian city, such as one that the city took over.
+        var foreign = town.Building(BuildingType.Hut, 45, 45);
+        town.Order(new Replace(foreign.Id, BuildingType.BrickHouse));
+        town.Run(1);
+        Assert.Equal(Civilization.Rome, town.World.Get<Building>(foreign).Builders);
+        Assert.Equal(Civilization.Egypt, town.World.Get<Demolition>(foreign).Next!.Builders);
+    }
+
+    [Fact]
+    public void Another_civilization_can_need_a_larger_site_for_the_same_work()
+    {
+        var (roman, egyptian) = (BuildingKinds.Of(BuildingType.Well), BuildingKinds.Of(BuildingType.Well, Civilization.Egypt));
+        Assert.Equal((2, 2), (roman.Width, roman.Depth));
+        Assert.Equal((4, 3), (egyptian.Width, egyptian.Depth));
+        foreach (var type in Enum.GetValues<BuildingType>())
+        {
+            foreach (var civilization in Enum.GetValues<Civilization>())
+            {
+                var (shared, own) = (BuildingKinds.Of(type), BuildingKinds.Of(type, civilization));
+                Assert.Equal(shared, own with { Width = shared.Width, Depth = shared.Depth });
+            }
+        }
+        var town = Egyptian();
+        var well = new Building(BuildingType.Well, 20, 20, 1) { Builders = Civilization.Egypt };
+        Assert.Equal((3, 4), (well.Columns, well.Rows));
+        Construction.Found(town.World, well, true);
+        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, 21, 23, 0)));
+    }
+
+    [Fact]
+    public void The_hash_knows_who_built_a_building()
+    {
+        var building = new Building(BuildingType.Well, 1, 2, 0);
+        Assert.DoesNotContain("Rome", $"{building}");
+        Assert.NotEqual($"{building}", $"{building with { Builders = Civilization.Egypt }}");
+    }
+
+    [Fact]
+    public void A_save_keeps_the_civilization()
+    {
+        var world = NewGame.Create(3, [], Civilization.Egypt);
+        var loaded = SaveFile.Read(SaveFile.Write(world, new SaveHeader { City = 1 }, []), []);
+        Assert.Equal(Civilization.Egypt, Culture.Of(loaded));
+        Assert.Equal(world.StateHash(), loaded.StateHash());
+    }
+
+    [Fact]
+    public void A_city_of_the_first_format_is_Roman()
+    {
+        var file = Path.Combine(Here(), "..", "Saves", "format-1-town.terra");
+        var world = SaveFile.Read(File.ReadAllBytes(file), []);
+        Assert.Equal(Civilization.Rome, Culture.Of(world));
+        Assert.All(world.All<Building>(), item => Assert.Equal(Civilization.Rome, item.Component.Builders));
+    }
+
+    private static string Here([CallerFilePath] string here = "") => Path.GetDirectoryName(here)!;
+}

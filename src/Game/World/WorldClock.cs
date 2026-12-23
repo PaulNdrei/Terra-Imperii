@@ -1,6 +1,8 @@
 using System.Globalization;
 using Godot;
 using Terra.Game.Shell;
+using Terra.Play.Time;
+using Calendar = Terra.Sim.Core.Calendar;
 
 namespace Terra.Game.World;
 
@@ -14,13 +16,13 @@ public readonly record struct WorldTime(float Day, float Year, double Elapsed)
 }
 
 /// <summary>
-/// Gives the time to the light. The rules own the real time. For pictures, `--time=19.5` stops the clock at an hour,
-/// `--season=0.6` stops the year, and `--day-length=20` makes a day of 20 seconds that starts at `--time`.
+/// Gives the time to the light. The rules own the real time, in ticks. For pictures, `--time=19.5` stops the clock at an
+/// hour, `--season=0.6` stops the year, and `--day-length=20` makes a day of 20 seconds that starts at `--time`.
 /// </summary>
-public sealed class WorldClock(Func<WorldTime>? rules)
+/// <param name="ticks">The tick that the screen shows now, with its part. Without it, the clock runs alone.</param>
+public sealed class WorldClock(Func<double>? ticks)
 {
     private const double NormalDay = 600;
-    private const double DaysPerYear = 4;
     private const double FirstDay = 9.0 / 24;
 
     private static readonly double? Hour = Number("time");
@@ -34,14 +36,15 @@ public sealed class WorldClock(Func<WorldTime>? rules)
 
     public WorldTime Now()
     {
-        if (rules is not null && Hour is null && DayLength is null)
+        if (ticks is not null && Hour is null && DayLength is null)
         {
-            var now = rules();
-            return Season is { } fixedYear ? now with { Year = (float)fixedYear } : now;
+            var now = ticks();
+            var part = now % Calendar.TicksPerYear / Calendar.TicksPerYear;
+            return new((float)(DayHour.At(now) / 24), (float)(Season ?? part), now / Calendar.TicksPerDay);
         }
         var moves = Hour is null || DayLength is not null;
         var days = (Hour / 24 ?? FirstDay) + (moves ? _passed / (DayLength ?? NormalDay) : 0);
-        var year = Season ?? Mathf.PosMod(days / DaysPerYear, 1);
+        var year = Season ?? Mathf.PosMod(days / Calendar.DaysPerYear, 1);
         return new((float)Mathf.PosMod(days, 1), (float)year, days);
     }
 

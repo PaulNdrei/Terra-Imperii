@@ -37,6 +37,9 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private int _lastRefusal;
     private ulong _quietUntil;
 
+    /// <summary>The tick of this picture, with its part. The sky moves with it.</summary>
+    public double Ticks => _clock.Before.Now + ((_clock.Shown.Now - _clock.Before.Now) * (double)_clock.Blend);
+
     public override void _Ready()
     {
         var paints = new Paints(land);

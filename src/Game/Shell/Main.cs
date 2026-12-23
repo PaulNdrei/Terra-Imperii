@@ -40,8 +40,8 @@ public sealed partial class Main : Node3D
             AddChild(new GameAudio("roman", key => hud.Say(Language.Texts[key])));
         }
         AddChild(new Picture());
-        // When the rules have a calendar, give it here: new WorldClock(() => new(day, year, days)).
-        var dayLight = new DayLight(new WorldClock(null));
+        GameView? game = null;
+        var dayLight = new DayLight(new WorldClock(() => game?.Ticks ?? _world.Now));
         AddChild(dayLight);
         Demo.Prepare(_world);
         var land = new LandView(_world);
@@ -63,7 +63,7 @@ public sealed partial class Main : Node3D
             look is { } near ? near with { X = near.X + (start.X / 1000f), Z = near.Z + (start.Z / 1000f) }
             : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
-        AddChild(new GameView(_world, land, camera));
+        AddChild(game = new GameView(_world, land, camera));
         if (Arguments.Value("clear-plants") is { } place)
         {
             // `--clear-plants=x,z,width,depth` shows the ground that a building will have.

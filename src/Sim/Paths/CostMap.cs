@@ -58,6 +58,22 @@ internal sealed class CostMap
     /// <summary>In a building, the next cell on the way out: first the door, then the entrance. Else the cell itself.</summary>
     public int Exit(int cell) => _exits.GetValueOrDefault(cell, cell);
 
+    /// <summary>From one cell to a cell beside it. A person on closed ground can always leave it.</summary>
+    public bool IsOpen(int from, int to)
+    {
+        var (exit, entry) = (Exit(from), Exit(to));
+        return (exit != from, entry != to) switch
+        {
+            (false, false) => _cost[to] > 0 || _cost[from] == 0,
+            (true, true) => DoorOf(from) == DoorOf(to),
+            (false, true) => entry == from,
+            (true, false) => exit == to,
+        };
+    }
+
+    // The exit of the door is outside, and the exit of each other cell of the building is the door.
+    private int DoorOf(int cell) => Exit(cell) is var exit && Exit(exit) != exit ? exit : cell;
+
     /// <summary>The cell itself, or the entrance of the building that stands on it.</summary>
     public int Outside(int cell) => Exit(Exit(cell));
 

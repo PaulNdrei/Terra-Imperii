@@ -4,6 +4,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Actions;
 
@@ -40,6 +41,8 @@ public static class ActionRules
                 return act.Target == 0 && act.Place is { } place
                     ? OnTheMap(world, place)
                     : world.Has<Position>(target) ? Refusal.None : Refusal.Gone;
+            case Deed.Stride:
+                return world.Has<Controlled>(person) ? OnTheMap(world, act.Place!) : Refusal.WrongPlace;
             case Deed.Put when act.Target == 0:
                 return Holds(world, person, act);
         }

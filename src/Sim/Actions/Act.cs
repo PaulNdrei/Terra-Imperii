@@ -9,6 +9,9 @@ public enum Deed : byte
     Wait,
     Walk,
     Enter,
+
+    /// <summary>Straight to a place, for a body under direct control.</summary>
+    Stride,
     Take,
     Put,
     Chop,
@@ -27,12 +30,15 @@ public enum Deed : byte
 /// <param name="Target">The number of an entity, or 0.</param>
 /// <param name="Good">For take and put.</param>
 /// <param name="Amount">For take and put: the units. For wait: the ticks.</param>
-/// <param name="Place">For a walk to a place.</param>
+/// <param name="Place">For a walk or a stride to a place.</param>
 public sealed record Act(Deed Deed, int Target = 0, Good Good = Good.None, int Amount = 0, Position? Place = null)
 {
     public static Act Wait(int ticks) => new(Deed.Wait, Amount: ticks);
 
     public static Act WalkTo(Position place) => new(Deed.Walk, Place: place);
+
+    /// <summary>Straight, with no search for a way. Only a body under direct control does it.</summary>
+    public static Act StrideTo(Position place) => new(Deed.Stride, Place: place);
 
     /// <summary>To the entrance of a building, or next to a tree, a pile or a plot.</summary>
     public static Act WalkTo(Entity target) => new(Deed.Walk, target.Id);

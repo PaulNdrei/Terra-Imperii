@@ -78,6 +78,7 @@ internal static class OrderCheck
     {
         Deed.Wait => act.Amount is > 0 and <= Calendar.TicksPerDay,
         Deed.Walk => act.Place == null || act.Target == 0,
+        Deed.Stride => act.Place != null && act.Target == 0,
         Deed.Take or Deed.Put => IsGood(act.Good) && IsAmount(act.Amount),
         _ => true,
     };

@@ -203,9 +203,13 @@ public sealed class OrderSystem : ISystem
 
     private static Refusal Control(World world, Entity person)
     {
-        if (!world.Has<Citizen>(person))
+        if (!world.TryGet<Citizen>(person, out var citizen))
         {
             return Refusal.Gone;
+        }
+        if (!Body.IsAdult(citizen, world.Now))
+        {
+            return Refusal.TooYoung;
         }
         Stop(world, person);
         world.Set(person, new Controlled());

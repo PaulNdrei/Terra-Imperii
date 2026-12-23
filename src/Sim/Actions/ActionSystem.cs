@@ -25,6 +25,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             var goesOn = act.Deed switch
             {
                 Deed.Walk => Walk(world, person, act),
+                Deed.Stride => Stride.Go(world, ways, person, act.Place!),
                 Deed.Enter => Enter(world, person, act),
                 _ when doing.Until > 0 => world.Now < doing.Until || Finish(world, person, act),
                 _ => Labor(world, person, act),

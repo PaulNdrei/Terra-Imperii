@@ -64,6 +64,17 @@ public sealed class PlacementTests
     }
 
     [Fact]
+    public void A_field_grows_along_the_line_that_the_player_draws()
+    {
+        var town = Mixed();
+        var farm = new Building(BuildingType.Farm, 20, 16, 0);
+        var field = Farms.Suggest(town.World, farm, 40, new Cell(35, 21));
+        Assert.Equal(Refusal.None, Farms.Check(town.World, farm, field));
+        Assert.Contains(new Cell(35, 21), field);
+        Assert.All(field, cell => Assert.InRange(cell.R, 18, 24));
+    }
+
+    [Fact]
     public void A_field_that_does_not_fit_gets_a_clear_reason()
     {
         var town = Mixed();

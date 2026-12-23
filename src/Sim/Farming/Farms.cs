@@ -45,9 +45,10 @@ public static class Farms
 
     /// <summary>
     /// A field that follows the land: it grows from the farm, cell after cell, and takes the most fertile one first.
-    /// It gives fewer cells when there is no more room.
+    /// It gives fewer cells when there is no more room. With a goal, it grows along the line to that cell, and it
+    /// prefers cells of the same height, so that its rows stay level on a hill.
     /// </summary>
-    public static CellList Suggest(World world, Building farm, int count)
+    public static CellList Suggest(World world, Building farm, int count, Cell? toward = null)
     {
         var land = Placement.TheLand(world);
         var taken = Taken(world, farm);
@@ -69,8 +70,10 @@ public static class Farms
             }
             taken[cell] = true;
             // Close to the farm counts more than a little fertility, so that the field stays compact.
-            var (dc, dr) = (cell.C - farm.Entrance.C, cell.R - farm.Entrance.R);
-            long score = (dc * dc) + (dr * dr) - land.FertilityAt(cell.Center.X, cell.Center.Z);
+            var score = toward is { } goal
+                ? FromLine(land, farm.Entrance, goal, cell)
+                : Squared(farm.Entrance, cell);
+            score -= land.FertilityAt(cell.Center.X, cell.Center.Z);
             open.Enqueue(cell, (score * 100_000) + order++);
         }
         List<Cell> cells = [];
@@ -87,6 +90,28 @@ public static class Farms
             }
         }
         return new(cells);
+    }
+
+    private static long Squared(Cell a, Cell b)
+    {
+        long dc = a.C - b.C;
+        long dr = a.R - b.R;
+        return (dc * dc) + (dr * dr);
+    }
+
+    // The squared distance to the line between two cells, in tenths of a cell, and the climb from the line.
+    private static long FromLine(Land land, Cell from, Cell to, Cell cell)
+    {
+        const int climbOfOneCell = 60;
+        var length = Squared(from, to);
+        long along = ((cell.C - from.C) * (to.C - from.C)) + ((cell.R - from.R) * (to.R - from.R));
+        var share = length == 0 ? 0 : Math.Clamp(along * 1000 / length, 0, 1000);
+        var dc = (10 * (cell.C - from.C)) - ((to.C - from.C) * share / 100);
+        var dr = (10 * (cell.R - from.R)) - ((to.R - from.R) * share / 100);
+        int Height(Cell at) => land.HeightAt(at.Center.X, at.Center.Z);
+        var line = Height(from) + ((Height(to) - Height(from)) * share / 1000);
+        var climb = Math.Abs(Height(cell) - line) / climbOfOneCell;
+        return ((dc * dc) + (dr * dr) + (climb * climb)) / 2;
     }
 
     internal static void AddField(World world, Entity farm, CellList cells)

@@ -102,8 +102,8 @@ public sealed class MayorSystem(Ways ways) : ISystem
             for (var from = 12; from < Farthest && CanPay(BuildingType.Farm); from += 8)
             {
                 if (Near(BuildingType.Farm, middle, from, Farthest) is { } place
-                    && Farms.Suggest(world, place, FieldCells) is { Count: >= LeastField } field && field.All(IsFree)
-                    && Farms.Check(world, place, field) == Refusal.None)
+                    && Farms.Suggest(world, place, FieldCells, city: city) is { Count: >= LeastField } field && field.All(IsFree)
+                    && Farms.Check(world, place, field, city) == Refusal.None)
                 {
                     return Order(new PlaceFarm(place.Column, place.Row, place.Turn, field));
                 }

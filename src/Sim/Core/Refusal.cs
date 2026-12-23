@@ -51,4 +51,7 @@ public enum Refusal : byte
 
     /// <summary>Nobody in the city knows how to make this building. See <c>Sim.Knowledge</c>.</summary>
     NotKnown,
+
+    /// <summary>The city never saw it, or it is out of sight now. See <c>Sim.Sight</c>.</summary>
+    NotSeen,
 }

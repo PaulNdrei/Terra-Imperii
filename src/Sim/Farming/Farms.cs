@@ -1,5 +1,7 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Farming;
@@ -12,9 +14,9 @@ public static class Farms
     private const int Farthest = 16;
 
     /// <summary>Checks the building of the farm and each cell of its field.</summary>
-    public static Refusal Check(World world, Building farm, CellList cells)
+    public static Refusal Check(World world, Building farm, CellList cells, int city = Ownership.FirstCity)
     {
-        var place = Placement.Check(world, farm);
+        var place = Placement.Check(world, farm, city: city);
         if (place != Refusal.None)
         {
             return place;
@@ -27,7 +29,7 @@ public static class Farms
         var land = Placement.TheLand(world);
         foreach (var cell in cells)
         {
-            var problem = CellProblem(land, farm, taken, cell);
+            var problem = Sights.IsUnknown(world, city, cell) ? Refusal.NotSeen : CellProblem(land, farm, taken, cell);
             if (problem != Refusal.None)
             {
                 return problem;
@@ -48,7 +50,7 @@ public static class Farms
     /// It gives fewer cells when there is no more room. With a goal, it grows along the line to that cell, and it
     /// prefers cells of the same height, so that its rows stay level on a hill.
     /// </summary>
-    public static CellList Suggest(World world, Building farm, int count, Cell? toward = null)
+    public static CellList Suggest(World world, Building farm, int count, Cell? toward = null, int city = Ownership.FirstCity)
     {
         var land = Placement.TheLand(world);
         var taken = Taken(world, farm);
@@ -64,7 +66,7 @@ public static class Farms
         var order = 0;
         void See(Cell cell)
         {
-            if (CellProblem(land, farm, taken, cell) != Refusal.None)
+            if (Sights.IsUnknown(world, city, cell) || CellProblem(land, farm, taken, cell) != Refusal.None)
             {
                 return;
             }

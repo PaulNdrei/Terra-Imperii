@@ -570,6 +570,7 @@
   "refusal.NotOurs": "It belongs to another city",
   "refusal.NobodyCanGo": "Nobody is free and rested enough to go",
   "refusal.NotKnown": "The city does not know how to build this yet",
+  "refusal.NotSeen": "Nobody of the city can see what is there",
   "notice.MessengerWaits": "{0} messengers wait for an answer at the store",
   "notice.MessengerWaits.one": "A messenger waits for an answer at the store",
   "notice.OnForeignLand": "{0} of our buildings stand on the land of a neighbor",

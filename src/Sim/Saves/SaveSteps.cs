@@ -36,6 +36,9 @@ internal static class SaveSteps
                 saved.AddField(Relation, "Topic", _ => "None");
             }
         },
+
+        // 8: what each city sees. An old city has none of it, so it still sees all.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

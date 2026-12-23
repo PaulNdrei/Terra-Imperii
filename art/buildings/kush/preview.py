@@ -107,14 +107,15 @@ def street():
         if (tools.MODELS / "kush" / f"{name}.glb").exists():
             tools.load(f"kush/{name}", x, y, turn)
     land()
-    people([(-2, 1), (-1, 0.2), (6, 1.6), (-9, 0), (12, 1), (19, 0.4), (-21, 1), (23, 1.8), (3.5, 3.0), (-10.8, 1.6), (-20.6, 3.4), (8.5, -0.6), (1.4, 4.2), (27, 0.2), (-26, 0.6)])
+    people([(-2, 1), (-1, 0.2), (6, 1.6), (-9, 0), (10.5, -1.4), (19, 0.4), (-21, 1), (23, 1.8), (3.5, 3.0), (-10.8, 1.6), (-20.6, 3.4), (8.5, -0.6), (1.4, 4.2), (27, 0.2), (-26, 0.6)])
     sun = s.objects["Sun"]
     sun.rotation_euler = (math.radians(55), 0, math.radians(-52))
     sun.data.color, sun.data.energy = (1.0, 0.83, 0.62), 3.5
     tools.camera((-4.5, 1.5, 0), 86, side=-8, up=36, lens=42)
     tools.render("kush/street.png", 1600, 1000)
     bpy.data.objects.remove(s.camera)
-    tools.camera((-3.0, 6.5, 2.4), 25, side=48, up=9, lens=24)
+    # The eyes of a person who walks on the road are 1.7 m above it.
+    tools.camera((-6.0, 5.2, 2.6), 22, side=78, up=-2.35, lens=22)
     tools.render("kush/street-near.png", 1600, 900)
 
 

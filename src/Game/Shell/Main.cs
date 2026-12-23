@@ -1,10 +1,12 @@
 using System.Globalization;
 using Godot;
 using Terra.Game.Audio;
+using Terra.Game.Benchmark;
 using Terra.Game.Camera;
 using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Game.Life;
+using Terra.Game.Motion;
 using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Game.Saves;
@@ -33,9 +35,9 @@ public sealed partial class Main : Node3D
     {
         var capture = Arguments.Value("capture");
         var measure = Arguments.Value("measure");
-        var hud = new Hud();
+        var hud = new Hud { Visible = !_start.IsTrip };
         AddChild(hud);
-        if (capture is null && measure is null)
+        if (capture is null && measure is null && Arguments.Value("motion") is null)
         {
             // Before the world, because a thing of the world can sound from its first moment.
             AddChild(new GameAudio("roman", key => hud.Say(Language.Texts[key])));
@@ -43,13 +45,12 @@ public sealed partial class Main : Node3D
         AddChild(new Picture());
         var dayLight = new DayLight(new WorldClock(() => _game?.Ticks ?? World.Now));
         AddChild(dayLight);
-        Demo.Prepare(World);
         var land = new LandView(World) { Winter = () => dayLight.Winter };
         AddChild(land);
         var start = World.All<SimLand>()[0].Component.Start;
         var lamps = new LampLight(dayLight, land.MapSize);
         AddChild(lamps);
-        var life = new WildLife(land, dayLight);
+        var life = new WildLife(land, dayLight, _start.IsTrip ? 7 : null);
         AddChild(life);
         AddChild(new Soundscape(land, dayLight));
         AddChild(new Moments.Moments());
@@ -61,7 +62,11 @@ public sealed partial class Main : Node3D
             : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : CameraView.Saved(_start.Header.View, land.MapSize) ?? FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
         AddChild(_game = new GameView(_start, land, camera, lamps, life));
-        if (_start.IsMenu)
+        if (_start.IsTrip)
+        {
+            AddChild(new TripRun(camera, _game, new(start.X / 1000f, start.Z / 1000f)));
+        }
+        else if (_start.IsMenu && Arguments.Value("motion") is null)
         {
             AddChild(new StartMenu(camera));
         }
@@ -83,6 +88,12 @@ public sealed partial class Main : Node3D
         if (Arguments.Value("remove-trees") is { } count)
         {
             _ = RemoveTrees(int.Parse(count, CultureInfo.InvariantCulture));
+        }
+        if (Arguments.Value("motion") is { } trip)
+        {
+            MotionCheck.StandStill(this, life);
+            AddChild(new MotionCheck(land, camera, _game, new(start.X / 1000f, start.Z / 1000f), trip, Arguments.Value("motion-folder") ?? "."));
+            return;
         }
         if (capture is { } file)
         {

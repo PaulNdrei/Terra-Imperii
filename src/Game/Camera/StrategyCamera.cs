@@ -112,6 +112,14 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     /// <summary>Goes to a view, softly.</summary>
     public void Show(CameraView view) => (_focus, _zoom, _turn, _tilt) = (new(view.X, view.Z), view.Zoom, view.Turn, view.Tilt);
 
+    /// <summary>Goes to a view with no way to it.</summary>
+    public void ShowAtOnce(CameraView view)
+    {
+        Show(view);
+        (_shownFocus, _shownView) = (Focus, Angles);
+        Place();
+    }
+
     // From far, a flat view only shows the side of the nearest hill.
     private static float LowestTilt(float zoom) => Mathf.Lerp(0.02f, 0.35f, Mathf.Clamp(Mathf.Log(zoom / 4) / Mathf.Log(300f / 4), 0, 1));
 

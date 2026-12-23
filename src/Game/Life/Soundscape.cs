@@ -15,7 +15,7 @@ public sealed partial class Soundscape(LandView land, DayLight day) : Node3D
     private const float Reach = 110;
     private const float Silent = -60;
 
-    private readonly Surroundings _around = new(land, day, false);
+    private readonly Surroundings _around = new(land, day, false, null);
     private readonly List<Voice> _voices = [];
     private float _look;
     private float _song = 2;

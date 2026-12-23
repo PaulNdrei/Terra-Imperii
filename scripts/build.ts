@@ -12,7 +12,9 @@ import {
   withVersion,
 } from "./lib/build-plan.ts";
 import { importAssets } from "./lib/import-assets.ts";
-import { programPath, toolEnvironment } from "./lib/tools.ts";
+import { giveWay, programPath, toolEnvironment } from "./lib/tools.ts";
+
+giveWay();
 
 const { values } = parseArgs({
   options: { version: { type: "string", default: "0.0.0" }, only: { type: "string" } },

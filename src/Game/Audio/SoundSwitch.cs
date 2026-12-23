@@ -11,6 +11,9 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
 {
     private const string Section = "audio";
     private static SoundSwitch? _current;
+
+    // A video always has its sound: the person can work in another window meanwhile.
+    private readonly bool _isMovie = Engine.GetWriteMoviePath().Length > 0;
     private bool _musicOff;
     private bool _allOff;
     private bool _away;
@@ -78,7 +81,7 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
 
     private void Apply()
     {
-        AudioServer.SetBusMute(AudioServer.GetBusIndex(AudioBuses.Music), _musicOff);
-        AudioServer.SetBusMute(AudioServer.GetBusIndex("Master"), _allOff || _away);
+        AudioServer.SetBusMute(AudioServer.GetBusIndex(AudioBuses.Music), _musicOff && !_isMovie);
+        AudioServer.SetBusMute(AudioServer.GetBusIndex("Master"), (_allOff || _away) && !_isMovie);
     }
 }

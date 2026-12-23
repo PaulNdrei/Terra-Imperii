@@ -42,6 +42,12 @@ public static class RelationWords
 
     private static readonly Good[] Presents = [Good.Bread, Good.Grain, Good.Wood, Good.Stone];
 
+    // A place on the map does not answer these. The page does.
+    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.NoFamilies"];
+
+    /// <summary>A click on this notice opens the page of the relation.</summary>
+    public static bool IsOnThePage(Notice notice) => OnThePage.Contains(notice.Key);
+
     /// <summary>The neighbor of the player, or null on a map with no second city.</summary>
     public static int? Neighbor(World world) => world.All<City>().Select(item => (int?)item.Entity.Id).FirstOrDefault();
 

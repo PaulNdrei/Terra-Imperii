@@ -227,6 +227,11 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>A click on a notice: it goes to the place, and starts the building that would help.</summary>
     public async void Help(Notice notice)
     {
+        if (RelationWords.IsOnThePage(notice))
+        {
+            IsRelationOpen = true;
+            return;
+        }
         Selection.Set(world.Has<Position>(new(notice.Target)) ? [notice.Target] : []);
         if (Selection.Items.Count > 0)
         {

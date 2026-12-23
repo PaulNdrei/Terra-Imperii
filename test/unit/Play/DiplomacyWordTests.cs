@@ -91,6 +91,13 @@ public sealed class DiplomacyWordTests
     }
 
     [Fact]
+    public void A_notice_about_the_trade_opens_the_page_and_one_about_a_messenger_goes_to_the_place()
+    {
+        Assert.True(RelationWords.IsOnThePage(new("", 0, Key: "notice.TradeStopped")));
+        Assert.False(RelationWords.IsOnThePage(new("", 0, Key: "notice.MessengerWaits")));
+    }
+
+    [Fact]
     public void Agreements_and_gifts_say_what_goes_and_what_comes()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);

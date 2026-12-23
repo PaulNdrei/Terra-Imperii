@@ -199,7 +199,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 
 ## Performance
 
-- The benchmark is a fixed automatic camera trip inside the game. It also works as a trailer. It measures the frames per second (FPS). [P]
+- The benchmark is a fixed automatic camera trip inside the game. It also works as a trailer. It measures the frames per second (FPS). [P] It goes through a town with a grown neighbor, as in a long game. [P]
 - Target: 30 FPS on the person's laptop (Intel Arc integrated graphics). 15 FPS is the minimum in the heaviest scene. [P]
 - The benchmark is never a merge requirement, because work can run on a cloud machine. [P]
 - The `optimize-game` skill uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]

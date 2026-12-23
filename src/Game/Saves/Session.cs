@@ -87,10 +87,14 @@ internal static class Session
 
     private static Start New(SimWorld world) => new(world, new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
 
-    /// <summary>The town of the benchmark. It is the same each time.</summary>
+    /// <summary>
+    /// The town of the benchmark, and a neighbor that grew as much as in a long game. It is the same each time.
+    /// `--neighbor=0` leaves the neighbor out, to measure what it costs.
+    /// </summary>
     public static Start ForTrip()
     {
-        var world = NewGame.Create(Trip.Map, []);
+        var world = NewGame.Create(Trip.Map, [], Neighbor != "0", neighbor: NeighborOf(Civilization.Rome, Trip.Map));
+        Demo.GrowNeighbor(world, Trip.Neighbors);
         Demo.Prepare(world, "town", Trip.People, Trip.SecondsBefore);
         return new(world, new SaveHeader { Speed = 1 }, true, IsTrip: true);
     }

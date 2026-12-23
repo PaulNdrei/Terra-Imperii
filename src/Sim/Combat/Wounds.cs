@@ -1,0 +1,68 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Combat;
+
+/// <summary>A weapon hurt this person. It heals slower than an illness, until the health is full again.</summary>
+public sealed record Wound(long Since);
+
+/// <summary>From the hit to the last day in bed.</summary>
+internal static class Wounds
+{
+    /// <summary>A blow with more than this stops the other person for a moment.</summary>
+    private const int Heavy = 170;
+    private const int ShakesTicks = 8;
+
+    /// <summary>Takes the health away. The person can die of it.</summary>
+    public static void Hurt(World world, Entity person, int harm)
+    {
+        var needs = world.Get<Needs>(person);
+        if (needs.Health <= harm)
+        {
+            Deaths.Die(world, person, DeathCause.Combat);
+            return;
+        }
+        world.Set(person, needs with { Health = needs.Health - harm });
+        world.Set(person, new Wound(world.Now));
+        if (harm > Heavy)
+        {
+            world.Set(person, new Doing(Act.Wait(ShakesTicks), world.Now, world.Now + ShakesTicks));
+            Fighting.Spend(world, person, 0, ShakesTicks);
+        }
+        // Only a soldier stays. The player decides for a body under direct control.
+        if (!world.Has<Duty>(person) && !world.Has<Controlled>(person))
+        {
+            Fear.Run(world, person);
+        }
+    }
+
+    /// <summary>
+    /// The health that comes back in one turn of <see cref="NeedSystem"/>. Food, rest and a warm home heal a wound in some
+    /// days. A person with no wound heals as usual.
+    /// </summary>
+    public static int Healing(World world, Entity person, Needs needs, bool isAsleep, int usual)
+    {
+        if (!world.Has<Wound>(person))
+        {
+            return usual;
+        }
+        if (needs.Health >= Needs.Full)
+        {
+            world.Remove<Wound>(person);
+            return usual;
+        }
+        if (needs.Food < Needs.Urgent)
+        {
+            return 0;
+        }
+        var home = world.TryGet<Resident>(person, out var resident) ? new Entity(resident.Home) : default;
+        var isWarm = home != default && Reach.Inside(world, world.Get<Position>(person), home)
+            && (!Clock.IsWinter(world.Now) || Hearth.IsLit(world, home));
+        return 1 + (isAsleep ? 1 : 0) + (isWarm ? 2 : 0);
+    }
+}

@@ -5,19 +5,24 @@ namespace Terra.Sim.Citizens;
 /// <summary>The two hands of a person: at most one load, and at most one tool.</summary>
 /// <param name="Load">The good of the load, or None.</param>
 /// <param name="Amount">The units of the load.</param>
-/// <param name="Tool">The tool, or None.</param>
+/// <param name="Tool">The tool or the shield, or None.</param>
 /// <param name="ToolHome">The number of the workplace where the tool belongs, or 0 for a tool from a store.</param>
 public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
 {
     public static Hands Empty { get; } = new(Good.None, 0, Good.None);
 
-    public bool HasTool => Tool != Good.None;
+    public bool HasTool => Tool == Good.Tool;
 
-    public int Free => 2 - (HasTool ? 1 : 0) - GoodKinds.Of(Load).Hands;
+    public bool HasShield => Tool == Good.Shield;
+
+    /// <summary>The weapon that is ready, or None. It is a load of one hand, so its owner can carry nothing else.</summary>
+    public Good Weapon => GoodKinds.IsWeapon(Load) ? Load : Good.None;
+
+    public int Free => 2 - (Tool != Good.None ? 1 : 0) - GoodKinds.Of(Load).Hands;
 
     public int Weight => (GoodKinds.Of(Load).Weight * Amount) + GoodKinds.Of(Tool).Weight;
 
-    public int Holds(Good good) => good == Good.Tool ? (HasTool ? 1 : 0) : good == Load ? Amount : 0;
+    public int Holds(Good good) => IsAside(good) ? (good == Tool ? 1 : 0) : good == Load ? Amount : 0;
 
     /// <summary>
     /// The units of the good that this person can add now. A second load of another good never fits.
@@ -26,9 +31,9 @@ public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
     public int Room(Good good, int mostWeight)
     {
         var kind = GoodKinds.Of(good);
-        if (good == Good.Tool)
+        if (IsAside(good))
         {
-            return !HasTool && Free > 0 ? 1 : 0;
+            return Tool == Good.None && Free > 0 ? 1 : 0;
         }
         if (Load != Good.None && Load != good)
         {
@@ -42,11 +47,14 @@ public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
         return Math.Clamp(lift, 0, kind.MostInLoad - Amount);
     }
 
+    // These have their own place, beside the load.
+    private static bool IsAside(Good good) => good is Good.Tool or Good.Shield;
+
     public Hands With(Good good, int change)
     {
-        if (good == Good.Tool)
+        if (IsAside(good))
         {
-            return this with { Tool = change > 0 ? Good.Tool : Good.None, ToolHome = 0 };
+            return this with { Tool = change > 0 ? good : Good.None, ToolHome = 0 };
         }
         var amount = Amount + change;
         return amount == 0 ? this with { Load = Good.None, Amount = 0 } : this with { Load = good, Amount = amount };

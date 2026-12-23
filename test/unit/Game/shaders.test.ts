@@ -12,7 +12,8 @@ test("every thing of the world stands in the mist", async () => {
     const name = path.replaceAll("\\", "/").replace(".gdshader", "");
     if (name.startsWith(".") || [...outside, ...near].includes(name)) continue;
     let text = await Bun.file(`src/Game/${path}`).text();
-    if (text.includes("foliage.gdshaderinc")) text += await Bun.file("src/Game/Land/foliage.gdshaderinc").text();
+    if (text.includes("foliage.gdshaderinc"))
+      text += await Bun.file("src/Game/Land/foliage.gdshaderinc").text();
     if (!/air_at\(|mist_at\(/.test(text)) clear.push(name);
   }
   expect(clear).toEqual([]);

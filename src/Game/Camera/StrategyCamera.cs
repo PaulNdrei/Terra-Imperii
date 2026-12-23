@@ -1,6 +1,8 @@
 using System.Globalization;
 using Godot;
 using Terra.Game.Land;
+using Terra.Game.Shell;
+using Terra.Play.Keys;
 
 namespace Terra.Game.Camera;
 
@@ -96,11 +98,10 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
             return;
         }
         var step = (float)delta;
-        static float Axis(Key more, Key less) => (Input.IsPhysicalKeyPressed(more) ? 1 : 0) - (Input.IsPhysicalKeyPressed(less) ? 1 : 0);
         var letters = HasLetters ? 1 : 0;
-        var side = Mathf.Clamp((letters * Axis(Key.D, Key.A)) + Axis(Key.Right, Key.Left), -1, 1);
-        var back = Mathf.Clamp((letters * Axis(Key.S, Key.W)) + Axis(Key.Down, Key.Up), -1, 1);
-        _turn += letters * Axis(Key.E, Key.Q) * 1.8f * step;
+        var side = Mathf.Clamp((letters * Keyboard.Axis(KeyActions.CameraRight, KeyActions.CameraLeft)) + Keyboard.Arrows.X, -1, 1);
+        var back = Mathf.Clamp((letters * Keyboard.Axis(KeyActions.CameraBack, KeyActions.CameraAhead)) + Keyboard.Arrows.Y, -1, 1);
+        _turn += letters * Keyboard.Axis(KeyActions.TurnRight, KeyActions.TurnLeft) * 1.8f * step;
         var move = new Vector3(side, 0, back).Rotated(Vector3.Up, _turn) * _zoom * 0.9f * step;
         _focus = (_focus + new Vector2(move.X, move.Z)).Clamp(Vector2.Zero, Vector2.One * land.MapSize);
         var blend = 1 - Mathf.Exp(-Snap * step);

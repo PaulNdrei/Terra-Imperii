@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Play;
 using Terra.Play.Goods;
+using Terra.Play.Keys;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim.Citizens;
@@ -9,8 +10,9 @@ using Terra.Sim.Homes;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The bar at the top: the goods, the date with the speed, the people, and the health of the city.</summary>
-internal sealed partial class TopBar : HBoxContainer
+/// <summary>The bar at the top: the goods, the date with the speed, the people, and the health of the city.
+/// With large letters, the last plates go to a second row.</summary>
+internal sealed partial class TopBar : HFlowContainer
 {
     private readonly PlayState _play;
     private readonly Dictionary<Good, Label> _goods = [];
@@ -33,7 +35,8 @@ internal sealed partial class TopBar : HBoxContainer
     {
         _play = play;
         Style.Quiet(this);
-        AddThemeConstantOverride("separation", 8);
+        AddThemeConstantOverride("h_separation", 8);
+        AddThemeConstantOverride("v_separation", 6);
         Alignment = AlignmentMode.Center;
         AddChild(GoodsPlate(studio));
         AddChild(TimePlate());
@@ -41,7 +44,17 @@ internal sealed partial class TopBar : HBoxContainer
         AddChild(HealthPlate());
     }
 
+    /// <summary>Where the free part of the screen begins, in the middle.</summary>
+    public static float End { get; private set; }
+
     private Texts Texts => _play.Texts;
+
+    /// <summary>Takes the whole width of the screen, and only the height that it needs.</summary>
+    public void Place(float width)
+    {
+        (Position, Size) = (new(8, 8), new(width - 16, 0));
+        End = Position.Y + Size.Y;
+    }
 
     public void Refresh()
     {
@@ -109,7 +122,7 @@ internal sealed partial class TopBar : HBoxContainer
             _speeds.Add(button);
             row.AddChild(button);
         }
-        Add(Sign.Pause, _play.TogglePause, () => new(Texts["speed.pause"], Texts["paused"], Key: Texts["space"]));
+        Add(Sign.Pause, _play.TogglePause, () => new(Texts["speed.pause"], Texts["paused"], Key: Texts.KeyOf(KeyActions.Pause)));
         foreach (var (speed, sign) in GameClock.Speeds.Zip((Sign[])[Sign.Slow, Sign.Middle, Sign.Fast]))
         {
             Add(sign, () => _play.SetSpeed(speed), () => new(Texts[$"speed.{speed}"], Texts["speed.help"]));
@@ -132,8 +145,8 @@ internal sealed partial class TopBar : HBoxContainer
         var idle = new SlotButton(31, "", _play.NextIdle, sign: Sign.Idle)
         {
             Tip = () => CityWords.Idle(_play.World).Count is var count and > 0
-                ? new(Texts["idle", count], Texts["idle.help"], Key: ".")
-                : new(Texts["idle.none"], Key: "."),
+                ? new(Texts["idle", count], Texts["idle.help"], Key: Texts.KeyOf(KeyActions.NextIdle))
+                : new(Texts["idle.none"], Key: Texts.KeyOf(KeyActions.NextIdle)),
         };
         idle.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(Style.Row(4, idle, _idle));

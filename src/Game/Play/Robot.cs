@@ -233,7 +233,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             return Part(text[5..])?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No part of a panel has the name {text[5..]}.");
         }
-        if (text.Split('.')[0] is "menu" or "saves" or "quality" or "screen" or "limit" or "trip")
+        if (text.Split('.')[0] is "menu" or "saves" or "keys" or "letters" or "sounds" or "quality" or "screen" or "limit" or "trip")
         {
             return MenuButton(text);
         }

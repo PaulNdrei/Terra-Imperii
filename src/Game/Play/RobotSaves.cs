@@ -1,9 +1,11 @@
 using Godot;
+using Terra.Game.Audio;
 using Terra.Game.Benchmark;
 using Terra.Game.Interface;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Play.Build;
+using Terra.Play.Keys;
 
 namespace Terra.Game.Play;
 
@@ -68,6 +70,9 @@ internal sealed partial class Robot
     {
         "waits" => Waiting.Drafts(play.World).Count >= number,
         "skipped" => Session.Folder.HidesNewer == (number > 0),
+        "key-of" => play.Texts.KeyOf(KeyActions.Named(key.Split('=')[0])!) == key.Split('=')[1],
+        "letters" => Letters.Choice.ToString() == key,
+        "loud" => SoundSwitch.Loudness.Music == number,
         "quality" => Picture.Choice.Shown.ToString() == key,
         "limit" => Engine.MaxFps == number,
         "trip" => Of<TripRun>().Any() == (number > 0),
@@ -84,6 +89,6 @@ internal sealed partial class Robot
         where T : Node => GetTree().Root.FindChildren("*", owned: false).OfType<T>();
 
     private Vector2 MenuButton(string key) =>
-        GetTree().Root.FindChildren("*", owned: false).OfType<StoneButton>().FirstOrDefault(button => button.Key == key && button.IsVisibleInTree())?.GetGlobalRect().GetCenter()
+        GetTree().Root.FindChildren("*", owned: false).OfType<Control>().LastOrDefault(part => MenuLayer.RobotName(part) == key && part.IsVisibleInTree())?.GetGlobalRect().GetCenter()
         ?? throw new InvalidOperationException($"No menu has {key}.");
 }

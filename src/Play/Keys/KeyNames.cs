@@ -21,8 +21,10 @@ public static class KeyNames
         .. Enumerable.Range(0, 10).Select(number => $"Kp{number}"),
         "Key0", "Space", "Tab", "Enter", "Backspace", "Insert", "Delete", "Home", "End", "Pageup", "Pagedown", "Capslock",
         "KpEnter", "KpMultiply", "KpDivide", "KpPeriod",
-        "Quoteleft", "Bracketleft", "Bracketright", "Backslash", "Semicolon", "Apostrophe", "Comma", "Slash", "Equal", "Section", "Bar", "Less",
+        "Quoteleft", "Bracketleft", "Bracketright", "Backslash", "Semicolon", "Apostrophe", "Comma", "Slash", "Section", "Bar", "Less",
     ];
+
+    public static IReadOnlyCollection<string> All => Free;
 
     /// <summary>The player can give this key to an action. Esc, the arrows, 1 to 9 and Shift always do the same.</summary>
     public static bool IsFree(string key) => Free.Contains(key);

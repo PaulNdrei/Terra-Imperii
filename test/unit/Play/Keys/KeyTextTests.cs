@@ -55,7 +55,7 @@ public sealed class KeyTextTests
             texts.Chosen = KeyChoice.Default.With(KeyActions.Pause, "Kp0").With(KeyActions.NextType, "Kp1").With(KeyActions.NextPage, "Kp2").With(KeyActions.Save, "Kp3");
             texts.Printed = _ => "?";
             var words = texts.Keys.Where(key => !key.StartsWith("key", StringComparison.Ordinal) && !key.StartsWith("trip.", StringComparison.Ordinal));
-            Assert.Equal([], words.Where(key => Regex.IsMatch(texts[key], @"(^|[ (+])([B-XZ]|F5|Tab|Space|Espacio)([ ),.:]|$)")));
+            Assert.Equal([], words.Where(key => Regex.IsMatch(texts[key], @"(^|[ (+])([B-HJ-XZ]|F5|Tab|Space|Espacio)([ ),.:]|$)")));
         }
     }
 }

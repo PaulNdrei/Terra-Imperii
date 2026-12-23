@@ -694,5 +694,17 @@
   "keys.taken.line": "{0}: {1}",
   "keys.swap": "Intercambiar las teclas",
   "keys.keep": "No, dejarlas",
-  "key.arrow": "Una flecha"
+  "menu.sounds": "Sonido",
+  "sounds.All": "Todo",
+  "sounds.Music": "Música",
+  "sounds.Sounds": "Trabajo y trompetas",
+  "sounds.Nature": "Naturaleza",
+  "sounds.value": "{0} %",
+  "sounds.help": "Al soltar, cada uno suena un momento. [Music] apaga la música cuando quieras, y Mayús+[Music] todo.",
+  "menu.letters": "Tamaño de las letras",
+  "letters.Normal": "Normal",
+  "letters.Large": "Grandes",
+  "letters.VeryLarge": "Muy grandes",
+  "letters.help": "Los botones y los paneles también crecen.",
+  "letters.no-room": "En tu ventana no cabe este tamaño. Haz la ventana más grande."
 }

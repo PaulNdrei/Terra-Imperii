@@ -694,5 +694,17 @@
   "keys.taken.line": "{0}: {1}",
   "keys.swap": "Swap the keys",
   "keys.keep": "No, leave them",
-  "key.arrow": "An arrow"
+  "menu.sounds": "Sound",
+  "sounds.All": "Everything",
+  "sounds.Music": "Music",
+  "sounds.Sounds": "Work and horns",
+  "sounds.Nature": "Nature",
+  "sounds.value": "{0} %",
+  "sounds.help": "Each one sounds for a moment when you let go. [Music] turns the music off at any time, and Shift+[Music] everything.",
+  "menu.letters": "Size of the letters",
+  "letters.Normal": "Normal",
+  "letters.Large": "Large",
+  "letters.VeryLarge": "Very large",
+  "letters.help": "The buttons and the panels grow too.",
+  "letters.no-room": "Your window has no room for this size. Make the window larger."
 }

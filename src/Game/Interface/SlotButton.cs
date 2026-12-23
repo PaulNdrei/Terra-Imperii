@@ -9,7 +9,7 @@ internal sealed record Tip(string Title, string Body = "", string Price = "", st
 internal sealed partial class SlotButton : Control
 {
     private readonly Texture2D? _picture;
-    private readonly string _key;
+    private string _key;
     private readonly Action _press;
     private bool _isHovered;
     private bool _isDown;
@@ -37,7 +37,19 @@ internal sealed partial class SlotButton : Control
 
     public Func<Tip>? Tip { get; init; }
 
-    public string KeyName => _key;
+    /// <summary>The words of its key. The player can change the key while the button is there.</summary>
+    public string KeyName
+    {
+        get => _key;
+        set
+        {
+            if (_key != value)
+            {
+                _key = value;
+                QueueRedraw();
+            }
+        }
+    }
 
     /// <summary>The mode of this button is on, such as the chosen speed.</summary>
     public bool IsActive
@@ -93,9 +105,17 @@ internal sealed partial class SlotButton : Control
         }
         if (_key.Length > 0)
         {
-            var width = _key.Length == 1 ? 17 : 10 + (_key.Length * 7);
+            // A long name gets smaller letters, so it never leaves the button.
+            var font = GetThemeDefaultFont();
+            float Wide(int letters) => Mathf.Max(17, font.GetStringSize(_key, HorizontalAlignment.Left, -1, letters).X + 8);
+            var size = 12;
+            while (size > 7 && Wide(size) > Size.X - 4)
+            {
+                size--;
+            }
+            var width = Mathf.Min(Wide(size), Size.X - 4);
             DrawStyleBox(Style.Box(new Color(Style.Ink, 0.86f), Style.BronzeLight, 3, 1), new Rect2(Size.X - width - 2, Size.Y - 19, width, 17));
-            DrawString(GetThemeDefaultFont(), new(Size.X - width - 2, Size.Y - 6), _key, HorizontalAlignment.Center, width, 12, Style.Marble);
+            DrawString(font, new(Size.X - width - 2, Size.Y - 6), _key, HorizontalAlignment.Center, width, size, Style.Marble);
         }
     }
 

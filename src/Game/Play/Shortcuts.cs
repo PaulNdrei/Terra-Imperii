@@ -1,13 +1,15 @@
 using Godot;
+using Terra.Game.Shell;
 using Terra.Play.Build;
+using Terra.Play.Keys;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
 
 namespace Terra.Game.Play;
 
 /// <summary>
-/// The keys of the play. While the menu is open, the letters choose a building. Else W, A, S, D, Q and E move the
-/// camera, and the other letters are the buttons of the selection.
+/// The keys of the play. While the menu is open, the letters choose a building. Else some of them move the camera, and
+/// others are the buttons of the selection. <see cref="KeyActions"/> has them all.
 /// </summary>
 internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls controls) : Node
 {
@@ -25,90 +27,108 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
 
     private bool Use(InputEventKey key)
     {
-        // The place of a key counts, not its letter. So the grid is a grid on each keyboard.
-        var place = key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode;
-        if (place is >= Key.Key1 and <= Key.Key9)
+        var name = Keyboard.NameOf(key);
+        if (name is ['K', 'e', 'y', >= '1' and <= '9' and var digit])
         {
-            Group((int)(place - Key.Key0), key.CtrlPressed || key.MetaPressed, key.ShiftPressed);
+            Group(digit - '0', key.CtrlPressed || key.MetaPressed, key.ShiftPressed);
             return true;
         }
         if (key.CtrlPressed || key.AltPressed || key.MetaPressed)
         {
             return false;
         }
-        switch (place)
+        if (name == nameof(Key.Escape))
         {
-            case Key.Escape:
-                Back();
-                return true;
-            case Key.Tab when play.Mode is Mode.Menu or Mode.Replacing:
-                play.Turn(play.Page + 1);
-                return true;
-            case Key.Tab:
-                play.Selection.NextType(play.World, key.ShiftPressed);
-                return true;
-            case Key.Space:
-                play.TogglePause();
-                return true;
-            case Key.B:
-                play.ToggleMenu();
-                play.Use('B');
-                return true;
-            case Key.H:
-                play.GoHome();
-                return true;
-            case Key.KpAdd:
-                play.ChangeSpeed(1);
-                return true;
-            case Key.KpSubtract:
-                play.ChangeSpeed(-1);
-                return true;
+            Back();
+            return true;
         }
-
-        // These signs have another place on each keyboard, so here the letter counts.
-        switch (key.Keycode)
-        {
-            case Key.Period:
-                play.NextIdle();
-                return true;
-            case Key.Plus or Key.Equal:
-                play.ChangeSpeed(1);
-                return true;
-            case Key.Minus:
-                play.ChangeSpeed(-1);
-                return true;
-        }
-        return place is >= Key.A and <= Key.Z && Letter((char)('A' + (place - Key.A)));
+        return play.Mode is Mode.Menu or Mode.Replacing ? UseMenu(name) : UseCity(name, key.ShiftPressed);
     }
 
-    private bool Letter(char letter)
+    private bool UseMenu(string name)
     {
-        switch (play.Mode)
+        var action = Keyboard.Choice.At(name, KeyActions.OfPage(play.Page));
+        if (action == KeyActions.NextPage)
         {
-            case Mode.Menu or Mode.Replacing:
-                if (BuildMenu.Pages[play.Page].Of(letter) is { } type)
-                {
-                    play.Use(letter);
-                    play.Choose(type);
-                }
+            play.Turn(play.Page + 1);
+            return true;
+        }
+        foreach (var (_, type) in BuildMenu.Pages[play.Page].Entries)
+        {
+            if (KeyActions.Of(type) == action)
+            {
+                play.Use(action);
+                play.Choose(type);
                 return true;
-            case Mode.Placing when letter == 'R':
+            }
+        }
+        return UseAlways(action);
+    }
+
+    private bool UseCity(string name, bool isBack)
+    {
+        if (play.Mode == Mode.Placing)
+        {
+            // The buttons of the selection are away now, so their keys do nothing.
+            var held = Keyboard.Choice.At(name, KeyTime.Placing);
+            if (held == KeyActions.Rotate)
+            {
                 placer.Rotate(1);
                 return true;
-            case Mode.Placing when letter == 'F' && play.Type == BuildingType.Quarry:
-                play.GoToStone();
+            }
+            if (held == KeyActions.GoToStone)
+            {
+                if (play.Type == BuildingType.Quarry)
+                {
+                    play.GoToStone();
+                }
                 return true;
+            }
+            return UseSelection(held, isBack) || UseAlways(held);
         }
         foreach (var command in Commands.Shared(play.World, play.Selection.Active(play.World)))
         {
-            if (Commands.Key(command) == letter)
+            var action = KeyActions.Of(command);
+            if (Keyboard.Choice[action] == name)
             {
-                play.Use(letter);
+                play.Use(action);
                 play.Do(command);
                 return true;
             }
         }
-        return false;
+        var other = Keyboard.Choice.At(name, KeyTime.City);
+        return UseSelection(other, isBack) || UseAlways(other);
+    }
+
+    private bool UseSelection(KeyAction? action, bool isBack)
+    {
+        if (action != KeyActions.NextType)
+        {
+            return false;
+        }
+        play.Selection.NextType(play.World, isBack);
+        return true;
+    }
+
+    // What works with each selection and in each menu. The camera, the sound and the saves read their own keys.
+    private bool UseAlways(KeyAction? action)
+    {
+        Action? act = action switch
+        {
+            _ when action == KeyActions.Pause => play.TogglePause,
+            _ when action == KeyActions.Home => play.GoHome,
+            _ when action == KeyActions.NextIdle => play.NextIdle,
+            _ when action == KeyActions.Faster => () => play.ChangeSpeed(1),
+            _ when action == KeyActions.Slower => () => play.ChangeSpeed(-1),
+            _ when action == KeyActions.Build => () =>
+            {
+                play.ToggleMenu();
+                play.Use(KeyActions.Build);
+            },
+            _ => null,
+        };
+        act?.Invoke();
+        return act is not null;
     }
 
     // Esc goes one step back each time: the drag, then the mode, the selection, and then the menu opens.

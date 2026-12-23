@@ -1,0 +1,76 @@
+using Godot;
+using Terra.Play.Keys;
+
+namespace Terra.Game.Shell;
+
+/// <summary>The keys that the player chose, and what the hands do on the keyboard now.</summary>
+internal static class Keyboard
+{
+    private const string Section = "keys";
+    private static readonly Dictionary<string, Key[]> Places = [];
+
+    public static KeyChoice Choice { get; private set; } = KeyChoice.Read(name => Settings.Text(Section, name));
+
+    /// <summary>The arrows always move, also after a change of the keys. Y is back.</summary>
+    public static Vector2 Arrows => new(
+        (Input.IsPhysicalKeyPressed(Key.Right) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.Left) ? 1 : 0),
+        (Input.IsPhysicalKeyPressed(Key.Down) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.Up) ? 1 : 0));
+
+    /// <summary>The new keys work at once, and stay for the next start.</summary>
+    public static void Change(KeyChoice choice)
+    {
+        Choice = Language.Texts.Chosen = choice;
+        Settings.Set(Section, choice.Write);
+    }
+
+    /// <summary>
+    /// The name of the pressed key. Its place counts, so the grid of the menu is a grid on each keyboard. The three signs
+    /// have another place on each one, so there the sign counts, also on the number pad.
+    /// </summary>
+    public static string NameOf(InputEventKey key)
+    {
+        var place = key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode;
+        return place is >= Key.Key0 and <= Key.Key9 ? place.ToString() : (key.Keycode, place) switch
+        {
+            (Key.Plus or Key.Equal, _) or (_, Key.KpAdd) => KeyNames.Plus,
+            (Key.Minus, _) or (_, Key.KpSubtract) => KeyNames.Minus,
+            (Key.Period, _) => KeyNames.Dot,
+            _ => place.ToString(),
+        };
+    }
+
+    /// <summary>The key does this action. With Ctrl or Alt, it belongs to another program or to a group.</summary>
+    public static bool Is(InputEventKey key, KeyAction action) =>
+        !key.CtrlPressed && !key.AltPressed && !key.MetaPressed && NameOf(key) == Choice[action];
+
+    public static float Axis(KeyAction more, KeyAction less) => (IsHeld(more) ? 1 : 0) - (IsHeld(less) ? 1 : 0);
+
+    /// <summary>What the keyboard of the player prints at this place.</summary>
+    public static string Printed(string name)
+    {
+        if (!Enum.TryParse<Key>(name, out var place))
+        {
+            return name;
+        }
+        var label = DisplayServer.KeyboardGetLabelFromPhysical(place);
+        return OS.GetKeycodeString(label == Key.None ? place : label);
+    }
+
+    private static bool IsHeld(KeyAction action)
+    {
+        var name = Choice[action];
+        if (!Places.TryGetValue(name, out var keys))
+        {
+            Places[name] = keys = name switch
+            {
+                KeyNames.Plus => [Key.Plus, Key.Equal, Key.KpAdd],
+                KeyNames.Minus => [Key.Minus, Key.KpSubtract],
+                KeyNames.Dot => [Key.Period],
+                _ => [Enum.Parse<Key>(name)],
+            };
+        }
+        return name is KeyNames.Plus or KeyNames.Minus or KeyNames.Dot
+            ? keys.Any(key => Input.IsKeyPressed(key))
+            : Input.IsPhysicalKeyPressed(keys[0]);
+    }
+}

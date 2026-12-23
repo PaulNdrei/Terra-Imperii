@@ -16,11 +16,13 @@ public sealed partial class MusicPlayer : Node
     private int _next;
     private string? _loading;
     private Tween? _fade;
+    private static MusicPlayer? _current;
 
     public override void _Ready()
     {
         // The music goes on when the player pauses the game.
         ProcessMode = ProcessModeEnum.Always;
+        _current = this;
         Sounds.AddVoice(_player);
         AddChild(_player);
         AddChild(_pause);
@@ -28,7 +30,21 @@ public sealed partial class MusicPlayer : Node
         _pause.Timeout += StartNext;
     }
 
-    public override void _ExitTree() => TakeLoaded();
+    /// <summary>The player wants to hear how loud the music is. So a silence between two pieces ends now.</summary>
+    public static void Sample()
+    {
+        if (_current is { } music && !music._player.Playing && music._pieces.Count > 0)
+        {
+            music._pause.Stop();
+            music.StartNext();
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        _current = _current == this ? null : _current;
+        TakeLoaded();
+    }
 
     /// <summary>Changes to the music of a civilization. The current piece fades away first.</summary>
     public void Play(string civilization)

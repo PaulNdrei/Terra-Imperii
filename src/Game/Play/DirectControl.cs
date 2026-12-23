@@ -3,7 +3,9 @@ using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Game.Goods;
 using Terra.Game.Land;
+using Terra.Game.Shell;
 using Terra.Play.Direct;
+using Terra.Play.Keys;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -14,8 +16,8 @@ using Terra.Sim.Terrain;
 namespace Terra.Game.Play;
 
 /// <summary>
-/// The player is one of the people. W, A, S and D walk, the mouse looks, E or the left button works, the wheel chooses
-/// another work, V changes the view and Esc leaves. It takes each key first, so the keys of the city do nothing.
+/// The player is one of the people. Keys walk, the mouse looks, a key or the left button works, the wheel chooses
+/// another work, a key changes the view and Esc leaves. It takes each key first, so the keys of the city do nothing.
 /// </summary>
 internal sealed partial class DirectControl(PlayState play, LandView land, PeopleView people, GoodsView goods) : Node
 {
@@ -218,23 +220,32 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
 
     private bool Press(InputEventKey key)
     {
-        switch (key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode)
+        if (key.Keycode == Key.Escape)
         {
-            case Key.Escape:
-                Leave();
-                return true;
-            case Key.E when !key.Echo:
-                Act();
-                return true;
-            case Key.V when !key.Echo:
-                _camera.IsFirstPerson = !_camera.IsFirstPerson;
-                return true;
-            case Key.Space when !key.Echo:
-                play.TogglePause();
-                return true;
-            case Key.M or (>= Key.F1 and <= Key.F35):
-                // The sound and the window have the same keys as always.
-                return false;
+            Leave();
+            return true;
+        }
+        var action = Keyboard.Choice.At(Keyboard.NameOf(key), KeyTime.Body);
+        if (action == KeyActions.Music || action == KeyActions.Save)
+        {
+            // These work always, and others wait for them.
+            return false;
+        }
+        if (key.Echo)
+        {
+            return true;
+        }
+        if (action == KeyActions.Work)
+        {
+            Act();
+        }
+        else if (action == KeyActions.ChangeView)
+        {
+            _camera.IsFirstPerson = !_camera.IsFirstPerson;
+        }
+        else if (action == KeyActions.Pause)
+        {
+            play.TogglePause();
         }
         return true;
     }
@@ -277,9 +288,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
 
     private Vector2 Way()
     {
-        static float Axis(Key more, Key less) => (Input.IsPhysicalKeyPressed(more) ? 1 : 0) - (Input.IsPhysicalKeyPressed(less) ? 1 : 0);
-        var side = Mathf.Clamp(Axis(Key.D, Key.A) + Axis(Key.Right, Key.Left), -1, 1);
-        var ahead = Mathf.Clamp(Axis(Key.W, Key.S) + Axis(Key.Up, Key.Down), -1, 1);
+        var side = Mathf.Clamp(Keyboard.Axis(KeyActions.WalkRight, KeyActions.WalkLeft) + Keyboard.Arrows.X, -1, 1);
+        var ahead = Mathf.Clamp(Keyboard.Axis(KeyActions.WalkAhead, KeyActions.WalkBack) - Keyboard.Arrows.Y, -1, 1);
         var front = _camera.Front;
         return ((front * ahead) + (new Vector2(-front.Y, front.X) * side)).LimitLength();
     }

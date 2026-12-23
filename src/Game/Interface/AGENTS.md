@@ -8,5 +8,6 @@ Read `docs/look.md` first. The thinking and the texts of a panel are in `src/Pla
 - **Quiet first.** Show what the player needs now. Details go in a tip, which appears under the mouse. A panel never hides the middle of the screen during play.
 - **Each button** has a picture, its key and a tip, and it says why it is not possible.
 - **Let the mouse through** where a panel is empty (`Style.Quiet`). Else the player cannot click the world behind it.
+- **Large letters leave little room:** 1066x600 units, in Spanish too. `--letters=VeryLarge` at 1600x900 shows it. The top bar and the buttons of a selection then use two rows.
 - **Look at it** at 1280x720 and at a large size, in both languages, because Spanish is longer. For a menu or a selection, write a robot game with `shot name.png` (`Play/Robot.cs` lists the steps), and open the picture.
 - **Nothing here may write a file of the player** in a capture or a robot game. Ask `Session.IsForPlayer`.

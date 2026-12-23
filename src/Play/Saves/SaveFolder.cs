@@ -1,6 +1,7 @@
 using System.Globalization;
 using Terra.Sim.Core;
 using Terra.Sim.Saves;
+using Terra.Sim.Terrain;
 
 namespace Terra.Play.Saves;
 
@@ -22,23 +23,28 @@ public sealed class SaveFolder(string path)
     public const string Extension = ".terra";
     public const string Unfinished = ".part";
     public const int Turning = 4;
+    private const long LargestFile = 100_000_000;
 
     public string Path => path;
 
     /// <summary>The save for the button "Continue".</summary>
     public SavedGame? Newest => List().FirstOrDefault(save => save.Problem is null);
 
-    /// <summary>Each save, the newest first. Bad files are at the end.</summary>
+    /// <summary>
+    /// Each save, the newest first. Bad files are at the end. The number of the save decides, because the clock of the
+    /// computer can go back.
+    /// </summary>
     public IReadOnlyList<SavedGame> List() => !Directory.Exists(path) ? [] :
     [
         .. Directory.EnumerateFiles(path, $"*{Extension}").Select(Look)
-            .OrderByDescending(save => save.Problem is null).ThenByDescending(save => save.Header?.SavedAt).ThenBy(save => save.Path, StringComparer.Ordinal),
+            .OrderByDescending(save => save.Problem is null).ThenByDescending(save => save.Header?.Number).ThenBy(save => save.Path, StringComparer.Ordinal),
     ];
 
     public SavedGame Write(SaveKind kind, World world, SaveHeader header, byte[] picture)
     {
         Directory.CreateDirectory(path);
-        var target = kind == SaveKind.Auto ? Turn(header.City) : Free(header.SavedAt);
+        header = header with { Number = NextNumber() };
+        var target = kind == SaveKind.Auto ? Turn(header.City, header.Version) : Free(header.SavedAt);
         Put(target, SaveFile.Write(world, header, picture));
         return new(target, kind, header, picture, null);
     }
@@ -48,6 +54,10 @@ public sealed class SaveFolder(string path)
     {
         var bytes = ReadAll(file);
         var world = SaveFile.Read(bytes, systems);
+        if (world.All<Land>() is not [{ Component.IsWhole: true }])
+        {
+            throw new SaveException(SaveProblem.Damaged);
+        }
         using var stream = new MemoryStream(bytes);
         return (SaveFile.ReadHeader(stream).Header, world);
     }
@@ -60,7 +70,8 @@ public sealed class SaveFolder(string path)
         var (header, _) = Open(file, []);
         Directory.CreateDirectory(path);
         var target = Free(header.SavedAt);
-        Put(target, File.ReadAllBytes(file));
+        var number = NextNumber();
+        Put(target, SaveFile.WithHeader(ReadAll(file), old => old with { Number = number }));
         return Look(target);
     }
 
@@ -68,19 +79,28 @@ public sealed class SaveFolder(string path)
     internal static void Put(string target, byte[] bytes)
     {
         var part = target + Unfinished;
-        using (var stream = File.Create(part))
+        try
         {
-            stream.Write(bytes);
-            stream.Flush(true);
+            using (var stream = File.Create(part))
+            {
+                stream.Write(bytes);
+                stream.Flush(true);
+            }
+            File.Move(part, target, true);
         }
-        File.Move(part, target, true);
+        catch (IOException)
+        {
+            // Half a file must not fill the last place of a full disk.
+            File.Delete(part);
+            throw;
+        }
     }
 
     private static byte[] ReadAll(string file)
     {
         try
         {
-            return File.ReadAllBytes(file);
+            return new FileInfo(file).Length <= LargestFile ? File.ReadAllBytes(file) : throw new SaveException(SaveProblem.Damaged);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -103,10 +123,22 @@ public sealed class SaveFolder(string path)
         }
     }
 
-    // The first free file of the city, or its oldest one. A damaged file goes first.
-    private string Turn(long city) => Enumerable.Range(1, Turning)
-        .Select(number => System.IO.Path.Combine(path, string.Create(CultureInfo.InvariantCulture, $"auto-{city:x}-{number}{Extension}")))
-        .MinBy(file => File.Exists(file) ? Look(file).Header?.SavedAt ?? 0 : -1)!;
+    private long NextNumber() => List().Select(save => save.Header?.Number ?? 0).DefaultIfEmpty().Max() + 1;
+
+    // The first free file of the city, or its oldest one. A damaged file goes first. The last save of another version
+    // stays: when an update is bad, the old game can still open it.
+    private string Turn(long city, string version)
+    {
+        var start = string.Create(CultureInfo.InvariantCulture, $"auto-{city:x}-");
+        var files = Directory.EnumerateFiles(path, $"{start}*{Extension}").Select(Look).ToArray();
+        var kept = files.Where(save => save.Header is { } header && header.Version != version)
+            .GroupBy(save => save.Header!.Version).Select(group => group.MaxBy(save => save.Header!.Number)!).ToArray();
+        SavedGame[] turning = [.. files.Except(kept)];
+        return turning.Length >= Turning
+            ? turning.MinBy(save => save.Header?.Number ?? -1)!.Path
+            : Enumerable.Range(1, int.MaxValue).Select(number => System.IO.Path.Combine(path, string.Create(CultureInfo.InvariantCulture, $"{start}{number}{Extension}")))
+                .First(file => !File.Exists(file));
+    }
 
     private string Free(long time)
     {

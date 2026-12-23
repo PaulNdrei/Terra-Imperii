@@ -1,7 +1,9 @@
 using Terra.Play.Saves;
 using Terra.Play.Words;
 using Terra.Sim;
+using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Tests;
 using Xunit;
@@ -53,6 +55,51 @@ public sealed class SaveFolderTests : IDisposable
         Assert.Equal(SaveFolder.Turning, all.Where(save => save.Kind == SaveKind.Auto && save.Header!.City == 1).Count(save => save.Header!.SavedAt >= _time - (2 * SaveFolder.Turning)));
     }
 
+    // The clock of a computer can go back: the winter time, or a travel, or an empty battery.
+    [Fact]
+    public void A_clock_that_goes_back_does_not_hide_the_newest_city()
+    {
+        for (var i = 0; i < SaveFolder.Turning; i++)
+        {
+            Save(SaveKind.Auto);
+        }
+        _time -= 7_200;
+        List<string> written = [];
+        for (var i = 0; i < 8; i++)
+        {
+            var save = Save(SaveKind.Auto);
+            written.Add(save.Path);
+            Assert.Equal(save.Path, _folder.Newest?.Path);
+        }
+        Assert.Equal(SaveFolder.Turning, written.Distinct().Count());
+        Assert.Equal(SaveFolder.Turning, _folder.List().Count);
+        Assert.Equal(Save(SaveKind.Own).Path, _folder.Newest?.Path);
+    }
+
+    [Fact]
+    public void An_update_never_writes_over_the_last_save_of_the_old_version()
+    {
+        SavedGame Auto(string version) => _folder.Write(SaveKind.Auto, _town.World, Next() with { Version = version }, []);
+        List<SavedGame> last = [];
+        foreach (var version in (string[])["1.0.0", "1.1.0", "1.2.0"])
+        {
+            for (var i = 0; i < 9; i++)
+            {
+                var save = Auto(version);
+                last.RemoveAll(other => other.Header!.Version == version);
+                last.Add(save);
+            }
+        }
+
+        // Back to an old version: it goes on from its own save, and the ones of the other versions stay.
+        Auto("1.0.0");
+        var files = _folder.List().Select(save => save.Header!.Version).ToArray();
+        Assert.Contains(last[1].Header!.Number, _folder.List().Select(save => save.Header!.Number));
+        Assert.Contains(last[2].Header!.Number, _folder.List().Select(save => save.Header!.Number));
+        Assert.Contains("1.0.0", files);
+        Assert.InRange(files.Length, SaveFolder.Turning, SaveFolder.Turning + 2);
+    }
+
     [Fact]
     public void A_crash_while_a_save_is_written_leaves_the_old_save()
     {
@@ -83,15 +130,71 @@ public sealed class SaveFolderTests : IDisposable
         Assert.Equal(SaveKind.Own, came.Kind);
         Assert.Equal(_town.World.StateHash(), SaveFolder.Open(came.Path, []).World.StateHash());
 
+        // The player brought it now, so it is the first one. Its old date stays.
+        other.Write(SaveKind.Auto, _town.World, Next(2), []);
+        var again = other.Import(target);
+        Assert.Equal(again.Path, other.List()[0].Path);
+        Assert.Equal(came.Header!.SavedAt, again.Header!.SavedAt);
+        File.Delete(again.Path);
+        File.Delete(other.List()[0].Path);
+
         File.WriteAllText(target, "no save");
         Assert.Equal(SaveProblem.Damaged, Assert.Throws<SaveException>(() => other.Import(target)).Problem);
         Assert.Single(other.List());
     }
 
+    // Such a file opens, but the game cannot show it. In the list, it would stop each start of the game.
+    [Fact]
+    public void A_file_without_a_land_does_not_come_in()
+    {
+        Directory.CreateDirectory(_path);
+        var target = Path.Combine(_path, "empty.terra");
+        File.WriteAllBytes(target, SaveFile.Write(new World(1, []), Next(), []));
+        Assert.Equal(SaveProblem.Damaged, Assert.Throws<SaveException>(() => _folder.Import(target)).Problem);
+        Assert.Empty(_folder.List());
+    }
+
+    [Fact]
+    public void An_order_in_a_pause_is_not_on_the_disk_until_a_save_works()
+    {
+        var world = _town.World;
+        using var saver = new Saver(_folder, null);
+        Assert.False(saver.IsSafe(world));
+        saver.Save(SaveKind.Auto, world, Next(), () => []);
+        saver.Wait();
+        Assert.True(saver.IsSafe(world));
+
+        // The time stands still.
+        OrderSystem.Give(world, new PlaceBuilding(BuildingType.Hut, 5, 5, 0));
+        Assert.False(saver.IsSafe(world));
+
+        // A copy in another place is not the save of this computer.
+        saver.Save(SaveKind.Own, world, Next(), () => [], Path.Combine(_path, "copy.terra"));
+        saver.Wait();
+        Assert.False(saver.IsSafe(world));
+
+        saver.Save(SaveKind.Own, world, Next(), () => []);
+        saver.Wait();
+        Assert.True(saver.IsSafe(world));
+        world.Tick();
+        Assert.False(saver.IsSafe(world));
+    }
+
+    [Fact]
+    public void A_loaded_city_is_safe_until_somebody_deletes_its_file()
+    {
+        var file = Save(SaveKind.Own).Path;
+        var world = SaveFolder.Open(file, []).World;
+        using var saver = new Saver(_folder, (world.Moment, file));
+        Assert.True(saver.IsSafe(world));
+        File.Delete(file);
+        Assert.False(saver.IsSafe(world));
+    }
+
     [Fact]
     public void A_save_has_the_moment_of_the_order_and_not_the_moment_of_the_writing()
     {
-        using var saver = new Saver(_folder);
+        using var saver = new Saver(_folder, null);
         using var gate = new ManualResetEventSlim();
         var hash = _town.World.StateHash();
         saver.Save(SaveKind.Own, _town.World, Next(), () =>
@@ -113,14 +216,16 @@ public sealed class SaveFolderTests : IDisposable
     {
         Directory.CreateDirectory(_path);
         File.WriteAllText(_folder.Path, "a file is where the folder should be");
-        using var saver = new Saver(_folder);
+        using var saver = new Saver(_folder, null);
         saver.Save(SaveKind.Auto, _town.World, Next(), () => []);
         saver.Wait();
         Assert.True(saver.TryTake(out var done) && done.Error is IOException);
+        Assert.False(saver.IsSafe(_town.World));
         File.Delete(_folder.Path);
         saver.Save(SaveKind.Auto, _town.World, Next(), () => []);
         saver.Wait();
         Assert.True(saver.TryTake(out done) && done.Error is null);
+        Assert.True(saver.IsSafe(_town.World));
     }
 
     [Theory]

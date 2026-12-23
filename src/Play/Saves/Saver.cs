@@ -11,8 +11,12 @@ public sealed record SaveResult(SaveKind Kind, string? Target, Exception? Error)
 /// Writes saves beside the picture. The copy of the world takes no time, because both worlds share their lists until one of
 /// them changes. The saves go one after another.
 /// </summary>
-public sealed class Saver(SaveFolder folder) : IDisposable
+/// <param name="folder">Where the saves go.</param>
+/// <param name="last">The moment that a file already has, for a loaded city. A new city has none.</param>
+public sealed class Saver(SaveFolder folder, ((long, int) Moment, string File)? last) : IDisposable
 {
+    private readonly Lock _lock = new();
+    private ((long, int) Moment, string File)? _last = last;
     private readonly ConcurrentQueue<SaveResult> _done = new();
     private Task _work = Task.CompletedTask;
 
@@ -25,7 +29,7 @@ public sealed class Saver(SaveFolder folder) : IDisposable
     /// <param name="target">A file in another place, for an export.</param>
     public void Save(SaveKind kind, World world, SaveHeader header, Func<byte[]> picture, string? target = null)
     {
-        var copy = world.Copy([]);
+        var (copy, moment) = (world.Copy([]), world.Moment);
         _work = _work.ContinueWith(
             _ =>
             {
@@ -33,7 +37,11 @@ public sealed class Saver(SaveFolder folder) : IDisposable
                 {
                     if (target is null)
                     {
-                        folder.Write(kind, copy, header, picture());
+                        var file = folder.Write(kind, copy, header, picture()).Path;
+                        lock (_lock)
+                        {
+                            _last = (moment, file);
+                        }
                     }
                     else
                     {
@@ -50,6 +58,18 @@ public sealed class Saver(SaveFolder folder) : IDisposable
             TaskContinuationOptions.None,
             TaskScheduler.Default);
     }
+
+    /// <summary>The file of this moment of the city, or null when nobody saved it or the file is gone.</summary>
+    public string? FileOf(World world)
+    {
+        lock (_lock)
+        {
+            return _last is { } last && last.Moment == world.Moment && File.Exists(last.File) ? last.File : null;
+        }
+    }
+
+    /// <summary>The player loses nothing when the game closes now.</summary>
+    public bool IsSafe(World world) => FileOf(world) is not null;
 
     /// <summary>Waits until each save is on the disk. The game calls it before it closes.</summary>
     public void Wait() => _work.Wait();

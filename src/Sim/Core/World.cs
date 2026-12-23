@@ -25,6 +25,12 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
 
     public SimRandom Random { get; private set; } = new(seed);
 
+    /// <summary>
+    /// It is another one after each tick and after each order, also in a pause: an order is a new entity. So a save knows
+    /// what is new without a look at the whole state.
+    /// </summary>
+    public (long Tick, int NextId) Moment => (Now, _nextId);
+
     public long Now { get; private set; }
 
     public Entity Create() => new(_nextId++);

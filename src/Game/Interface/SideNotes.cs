@@ -20,8 +20,8 @@ internal sealed partial class SideNotes : Control
     private readonly Label _said = Style.Text("", 17, Style.Marble, true);
     private string? _shownHint;
     private readonly GoalList _goals = new();
-    private Label _words = new();
-    private SeasonBar _progress = new();
+    private Label? _words;
+    private SeasonBar? _progress;
     private readonly List<NoticePlate> _plates = [];
     private readonly Label _more = Style.Text("", 13, Style.Marble);
     private string[] _hidden = [];
@@ -102,7 +102,7 @@ internal sealed partial class SideNotes : Control
     {
         var step = _play.Hints.Key is { } key ? new Step("hint.title", Texts[key], _play.Hints.Current, Hints.Steps.Count, null) : NextGoal();
         var name = step is null ? "" : $"{step.Title}{step.At}";
-        if (step is not null && name == _shownHint)
+        if (step is not null && name == _shownHint && _words is not null && _progress is not null)
         {
             _words.Text = step.Words;
             _progress.Share = step.Share ?? 0;

@@ -20,11 +20,11 @@ window.spanish = {
   "person.title": "Cada persona es alguien",
   "person.text":
     "Haz clic en cualquiera y síguelo. Cada habitante tiene nombre, edad, cara, cuerpo y un oficio que mejora con la práctica.",
-  "body.title": "Entra en su cuerpo",
+  "body.title": "Vive como uno más",
   "body.text":
-    "Baja del cielo y mira el pueblo con sus ojos. Pasea por tus calles, lleva un tronco al almacén y crúzate con tus vecinos.",
+    "Elige a alguien, baja del cielo y mira el pueblo con sus ojos. Pasea por tus calles, lleva un tronco al almacén y crúzate con tus vecinos.",
   "body.alt":
-    "Una mujer con un tronco al hombro camina entre dos cabañas, por una calle de piedra que lleva al almacén",
+    "Una persona con un tronco al hombro camina entre dos cabañas, por una calle de piedra que lleva al almacén",
   "family.title": "Una familia junto al fuego",
   "family.text":
     "La gente vive junta, tiene hijos y se hace mayor. Pasa hambre, sed, sueño y frío, así que una noche de invierno pide fuego y leña suficiente.",
@@ -51,6 +51,11 @@ window.spanish = {
     "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía.",
   "places.alt":
     "La página de una ciudad nueva, con seis tarjetas. Cada una muestra una tierra desde arriba: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles.",
+  "visitor.title": "Alguien llama a la puerta",
+  "visitor.text":
+    "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",
+  "visitor.alt":
+    "Una mujer de azul llega al almacén y espera en la puerta. Se abre una página con sus palabras y tres respuestas: darles la bienvenida, regalar un tronco o echarlos.",
   "achievements.title": "Gana a tu manera",
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",
@@ -81,7 +86,7 @@ window.spanish = {
   "dawn.alt": "Las primeras cabañas entre la niebla de la mañana",
   "dawn.text": "Tu primera mañana: tres cabañas, un almacén y una granja pequeña.",
   "bakery.alt":
-    "Una panadería con el tejado abierto. Una panadera trabaja junto al horno y hay pan en los estantes.",
+    "Una panadería con el tejado abierto. Alguien trabaja junto al horno y hay pan en los estantes.",
   "bakery.text": "El pan necesita harina, agua y una panadera.",
   "people.alt": "Habitantes entre las cabañas, junto a un camino de piedra",
   "people.text": "Un camino nuevo acorta cada paseo.",

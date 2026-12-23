@@ -89,12 +89,13 @@ internal sealed class Person
     /// <summary>1 when a long load lies across the arms, 0 when it is on the shoulder.</summary>
     public float Across { get; private set; }
 
-    /// <summary>Carries each load before the body. At the eyes of a person, a log on the shoulder would hide the world.</summary>
-    public bool InArms { get; set; }
-
     /// <summary>A foot met the ground since the last picture.</summary>
     public bool Steps { get; private set; }
 
+    /// <summary>The load is on the shoulder now, and not on the way to it.</summary>
+    public bool IsOnShoulder => OnShoulder && _clip.Name is ("CarryShoulder" or "HoldShoulder");
+
+    /// <summary>People carry this load on the shoulder.</summary>
     public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora;
 
     /// <summary>The next tick of the rules.</summary>
@@ -180,7 +181,7 @@ internal sealed class Person
             Grip = float.Lerp(_gripBefore, Grip, share);
             Fights = float.Lerp(_fightBefore, Fights, share);
         }
-        var across = OnShoulder && _clip.Name is not ("CarryShoulder" or "HoldShoulder") ? 1f : 0f;
+        var across = OnShoulder && !IsOnShoulder ? 1f : 0f;
         Across += (across - Across) * Math.Min(1, _blend * 0.5f);
     }
 
@@ -241,7 +242,7 @@ internal sealed class Person
         var walks = _to.Move is Move.Walk or Move.Run && _still < 0.15f;
         if (_to.Load != Load.None)
         {
-            return (walks ? "Carry" : "Hold") + (OnShoulder && !InArms ? "Shoulder" : "Arms");
+            return (walks ? "Carry" : "Hold") + (OnShoulder ? "Shoulder" : "Arms");
         }
         var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe or Tool.Spear;
         if (walks)

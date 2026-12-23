@@ -57,13 +57,13 @@ public sealed class HomeSystem(Ways ways) : ISystem
     {
         var home = homes.HomeOf(unit[0]);
         var isTogether = home != 0 && unit.All(person => homes.HomeOf(person) == home);
-        if (isTogether && (hasMoved || homes.Better(unit, home) is not { } better))
-        {
-            return false;
-        }
         if (isTogether)
         {
-            homes.Move(unit, homes.Better(unit, home)!.Value);
+            if (hasMoved || homes.Better(unit, home) is not { } better)
+            {
+                return false;
+            }
+            homes.Move(unit, better);
             return true;
         }
         if (homes.Room(unit) is { } room)
@@ -94,6 +94,8 @@ public sealed class HomeSystem(Ways ways) : ISystem
                 world.Remove<Household>(home);
             }
         }
+        // One look at the buildings of the city for all homes: a look for each home made megabytes of lists.
+        var (temples, markets) = (Services(world, city, BuildingType.Temple), Services(world, city, BuildingType.Market));
         foreach (var (home, building, people) in homes.All())
         {
             if (people == 0)
@@ -108,8 +110,8 @@ public sealed class HomeSystem(Ways ways) : ISystem
                     people,
                     !hasBread,
                     _springs.Metres(world, building.Entrance, city),
-                    IsNear(world, city, building, BuildingType.Temple),
-                    IsNear(world, city, building, BuildingType.Market));
+                    IsNear(building, temples),
+                    IsNear(building, markets));
             if (next != known)
             {
                 world.Set(home, next);
@@ -117,11 +119,24 @@ public sealed class HomeSystem(Ways ways) : ISystem
         }
     }
 
-    private static bool IsNear(World world, int city, Building home, BuildingType type)
+    private static List<Building> Services(World world, int city, BuildingType type)
     {
+        List<Building> open = [];
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
-            if (building.Type == type && Storage.IsReady(world, entity) && Metres(home, building) <= ServiceMetres)
+            if (building.Type == type && Storage.IsReady(world, entity))
+            {
+                open.Add(building);
+            }
+        }
+        return open;
+    }
+
+    private static bool IsNear(Building home, List<Building> services)
+    {
+        foreach (var service in services)
+        {
+            if (Metres(home, service) <= ServiceMetres)
             {
                 return true;
             }
@@ -191,13 +206,23 @@ internal sealed class HomeList
                 work.Add(workplace);
             }
         }
-        var walk = work.Sum(place => HomeSystem.Metres(_world.Get<Building>(new(now)), place));
+        var walk = Walk(_world.Get<Building>(new(now)), work);
         var isFar = walk > FarWork * work.Count;
         return Best(unit, (home, free) => home.Home.Id != now && free >= unit.Count
             && (home.Kind.Comfort > comfort || (home.Kind.Comfort == comfort
                 && ((shares && _people[home.Home.Id] == 0)
                     // Half of the way at most: else two workplaces pull the family back and forth.
-                    || (isFar && work.Sum(place => HomeSystem.Metres(home.Building, place)) * 2 <= walk)))));
+                    || (isFar && Walk(home.Building, work) * 2 <= walk)))));
+    }
+
+    private static int Walk(Building home, List<Building> work)
+    {
+        var metres = 0;
+        foreach (var place in work)
+        {
+            metres += HomeSystem.Metres(home, place);
+        }
+        return metres;
     }
 
     public void Move(IReadOnlyList<Entity> unit, Entity home)
@@ -218,9 +243,11 @@ internal sealed class HomeList
     {
         Entity? best = null;
         var bestScore = int.MinValue;
+        // Each family looks at each home, so it asks once where its people live.
+        int[] now = [.. unit.Select(HomeOf)];
         foreach (var home in _homes)
         {
-            var own = unit.Count(person => HomeOf(person) == home.Home.Id);
+            var own = now.AsSpan().Count(home.Home.Id);
             var free = home.Kind.Beds - _people[home.Home.Id] + own;
             var score = (home.Kind.Comfort * 10) + own;
             if (score > bestScore && fits(home, free))

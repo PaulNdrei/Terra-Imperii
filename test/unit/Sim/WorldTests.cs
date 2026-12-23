@@ -79,6 +79,47 @@ public sealed class WorldTests
     }
 
     [Fact]
+    public void Two_worlds_with_many_entities_change_apart_at_each_end_of_the_list()
+    {
+        const int many = 10_000;
+        var world = new World(1, []);
+        for (var i = 1; i <= many; i++)
+        {
+            world.Set(world.Create(), new Carried(i));
+        }
+        var before = world.StateHash();
+        var copy = world.Copy([]);
+        // The middle becomes empty, and one entity far away comes back.
+        for (var i = 101; i <= many - 100; i++)
+        {
+            copy.Remove<Carried>(new(i));
+        }
+        copy.Set(new(5_000), new Carried(-1));
+        world.Set(new(1), world.Get<Carried>(new(1)) with { });
+        Assert.Equal(before, world.StateHash());
+        Assert.Equal(many, world.All<Carried>().Count);
+        Assert.Equal([.. Enumerable.Range(1, 100), 5_000, .. Enumerable.Range(many - 99, 100)], copy.All<Carried>().Select(item => item.Entity.Id));
+        Assert.Equal(-1, copy.Get<Carried>(new(5_000)).Logs);
+        Assert.False(copy.Has<Carried>(new(-1)) || copy.Has<Carried>(new(int.MaxValue)));
+    }
+
+    [Fact]
+    public void A_change_after_a_copy_does_not_pay_for_the_entities_that_stay()
+    {
+        var world = new World(1, []);
+        for (var i = 0; i < 20_000; i++)
+        {
+            world.Set(world.Create(), new Position(i, 0));
+        }
+        var screen = world.Copy([]);
+        var moved = new Position(1, 1);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        world.Set(new(10_000), moved);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 10_000);
+        Assert.NotEqual(moved, screen.Get<Position>(new(10_000)));
+    }
+
+    [Fact]
     public void An_entity_has_only_the_components_that_it_was_given()
     {
         var world = new World(1, []);

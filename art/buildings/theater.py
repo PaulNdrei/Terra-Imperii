@@ -103,6 +103,12 @@ def _seats(part, rows, plain=False):
                 ]
                 for points, tone in quads:
                     part.face(points, tone)
+    # A wall closes each end of the half circle. Without it, the ground shows under the seats.
+    for side in (-1, 1):
+        for row in range(rows):
+            low = INNER + DEEP * row - 0.05
+            high = low + DEEP + (0.35 if row == ROWS - 1 else 0)
+            part.box(side * (low + high) / 2, CY + 0.07, 0, high - low, 0.2, F + STEP * (row + 1) + 0.07, c.MARBLE, bevel=0.0)
     _stairs(part, rows)
     if not plain:
         _cushions(part)
@@ -160,6 +166,7 @@ def _arcade(b):
         with b.along(a, e):
             # A dark red wall closes each arch, so nobody sees the empty space under the seats.
             b.face([(-0.05, 0.34, 0), (length + 0.05, 0.34, 0), (length + 0.05, 0.34, RING), (-0.05, 0.34, RING)], b.pick(c.RED, 0.03))
+            b.face([(length + 0.05, 0.35, 1.5), (-0.05, 0.35, 1.5), (-0.05, 0.35, RING), (length + 0.05, 0.35, RING)], b.pick(c.CREAM, 0.03))
             for x in (0.0, length) if n == 5 else (0.0,) if side > 0 else (length,):
                 b.box(x, -0.16, 0, 0.42, 0.3, 0.26, c.STONE, bevel=0.0)
                 b.box(x, -0.14, 0.26, 0.3, 0.2, RING - 0.46, c.MARBLE, bevel=0.0)

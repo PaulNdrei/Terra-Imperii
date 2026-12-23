@@ -34,7 +34,7 @@ def build(m):
         # The people who work here: at the fire, at the clothes, and with the oil.
         (-4.85, 0.35, 0, 180), (-0.75, -1.2, F, -60), (1.35, 1.55, F, 90),
         # The guests: two change, three are in the cold pool, two rest in the warm room, three are in the hot pool.
-        (-2.9, -2.85, F, 90), (-2.9, -1.5, F, 90),
+        (-2.9, -2.45, F, 90), (-2.9, -1.4, F, 90),
         (1.25, -3.35, water, 180), (2.35, -3.4, water, 180), (3.3, -2.7, water, 215),
         (3.0, 3.74, F + SEAT, 0), (1.9, 3.74, F + SEAT, 0),
         (-3.25, 3.3, water, 60), (-3.3, 2.2, water, 90), (-3.25, 1.15, water, 120),

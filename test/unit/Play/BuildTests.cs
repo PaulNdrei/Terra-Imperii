@@ -22,7 +22,7 @@ public sealed class BuildTests
         Assert.Equal(BuildMenu.Entries.Count, BuildMenu.Entries.Select(entry => entry.Key).Distinct().Count());
         Assert.All(BuildMenu.Entries, entry => Assert.Contains(entry.Key, BuildMenu.Keys));
         Assert.Equal(BuildingType.Hut, BuildMenu.Of('Q'));
-        Assert.Null(BuildMenu.Of('V'));
+        Assert.Null(BuildMenu.Of('G'));
     }
 
     [Theory]

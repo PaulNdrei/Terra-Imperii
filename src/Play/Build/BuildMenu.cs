@@ -10,7 +10,7 @@ public static class BuildMenu
     public const string Keys = "QWERASDFZXCV";
     public const int Columns = 4;
 
-    /// <summary>First row: home and streets. Second row: material and grain. Third row: bread.</summary>
+    /// <summary>First row: home and streets. Second row: material, grain and the better home. Third row: bread and a good life.</summary>
     public static IReadOnlyList<(char Key, BuildingType Type)> Entries { get; } =
     [
         ('Q', BuildingType.Hut),
@@ -20,8 +20,11 @@ public static class BuildMenu
         ('A', BuildingType.WoodCamp),
         ('S', BuildingType.Quarry),
         ('D', BuildingType.Farm),
+        ('F', BuildingType.BrickHouse),
         ('Z', BuildingType.Mill),
         ('X', BuildingType.Bakery),
+        ('C', BuildingType.Temple),
+        ('V', BuildingType.Market),
     ];
 
     public static BuildingType? Of(char key) =>

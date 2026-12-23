@@ -3,6 +3,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests;
@@ -44,6 +45,24 @@ public sealed class CityWordTests
         Assert.Equal(new Notice("Well: the site waits for stone", site.Id), CityWords.Notices(town.World, English).Single());
         town.Building(BuildingType.Mill, 30, 30);
         Assert.Contains("Mill: nobody works here", CityWords.Notices(town.World, English).Select(notice => notice.Text));
+    }
+
+    [Theory]
+    [InlineData(ErrandKind.Eat, Deed.Take, "Goes to eat")]
+    [InlineData(ErrandKind.Eat, Deed.Eat, "Eats")]
+    [InlineData(ErrandKind.Drink, Deed.Walk, "Goes to drink")]
+    [InlineData(ErrandKind.Sleep, Deed.Enter, "Goes to bed")]
+    [InlineData(ErrandKind.Sleep, Deed.Sleep, "Sleeps")]
+    [InlineData(ErrandKind.Warm, Deed.Kindle, "Gets warm at the fire")]
+    public void The_needs_of_the_body_have_words(ErrandKind kind, Deed deed, string words)
+    {
+        var town = new SmallTown();
+        var (person, place) = (town.Person(20, 20), town.Building(BuildingType.Store, 30, 30));
+        town.World.Set(person, new Errand(kind, 0, place.Id, Good.Bread, 1));
+        town.World.Set(person, new Doing(new(deed, place.Id), 0, 10));
+        Assert.Equal(words, PersonWords.Doing(town.World, English, person.Id));
+        town.World.Set(person, new Leaving(new(0, 0), 0));
+        Assert.Equal("Leaves the city for ever", PersonWords.Doing(town.World, English, person.Id));
     }
 
     [Fact]

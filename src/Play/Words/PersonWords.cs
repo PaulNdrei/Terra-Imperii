@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Work;
 
@@ -66,6 +67,10 @@ public static class PersonWords
     public static string Doing(World world, Texts texts, int person)
     {
         var entity = new Entity(person);
+        if (world.Has<Leaving>(entity))
+        {
+            return texts["doing.leaves"];
+        }
         if (!world.TryGet<Doing>(entity, out var doing))
         {
             return texts["doing.idle"];
@@ -84,6 +89,10 @@ public static class PersonWords
         if (errand.Kind == ErrandKind.Haul)
         {
             return Haul(world, texts, person, errand);
+        }
+        if (errand.Kind >= ErrandKind.Eat)
+        {
+            return texts[isOnTheWay || act.Deed == Deed.Take ? $"goes.{errand.Kind}" : $"does.{errand.Kind}"];
         }
         if (act.Deed == Deed.Take || (isOnTheWay && act.Target != errand.To))
         {

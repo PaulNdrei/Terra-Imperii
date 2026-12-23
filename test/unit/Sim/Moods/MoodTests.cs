@@ -69,6 +69,36 @@ public sealed class MoodTests
             Ask(town, rich));
     }
 
+    // The best home of the city does not comfort a person who starves, dries out, freezes or is very ill.
+    [Theory]
+    [InlineData(0, 900, 1000, 900)]
+    [InlineData(900, 0, 1000, 900)]
+    [InlineData(900, 900, 0, 900)]
+    [InlineData(900, 900, 1000, 290)]
+    public void Nobody_in_danger_has_a_good_mood(int food, int water, int warmth, int health)
+    {
+        var town = new SmallTown(200);
+        town.WaitUntil(3 * Day);
+        town.Building(BuildingType.BrickHouse, 20, 20);
+        town.Building(BuildingType.Temple, 40, 20);
+        town.Building(BuildingType.Market, 20, 40);
+        var (person, _) = town.Couple(24, 28);
+        town.World.Set(person, new Needs(food, water, 900, warmth, health, Good.Bread));
+        Ask(town, person);
+        Assert.InRange(Mood.Of(town.World, person).Value, -200, Mood.VeryLow - 1);
+        Assert.All(Mood.Of(town.World, person).Reasons.Items, reason => Assert.True(reason.Value < 0));
+    }
+
+    [Fact]
+    public void A_person_who_gets_well_feels_the_good_things_again()
+    {
+        var town = new SmallTown();
+        var person = town.Settler(20, 20, needs: new(900, 900, 900, 1000, 600, Good.Bread));
+        Assert.Equal([MoodCause.Bread, MoodCause.Ill, MoodCause.Homeless], Ask(town, person));
+        town.World.Set(person, Needs.Fresh);
+        Assert.DoesNotContain(MoodCause.Ill, Ask(town, person));
+    }
+
     [Fact]
     public void A_poor_hut_far_from_water_is_better_than_no_home()
     {

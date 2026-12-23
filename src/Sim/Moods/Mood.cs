@@ -23,6 +23,7 @@ public enum MoodCause : byte
     Market,
     WithFamily,
     Grief,
+    Ill,
 }
 
 /// <summary>One part of the mood.</summary>

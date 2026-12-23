@@ -21,6 +21,10 @@ public sealed class MoodSystem : ISystem
     public const int Cold = 300;
     public const int Tired = 250;
 
+    // The health falls only when a need is at zero, so a low health means days of trouble.
+    private const int Ill = 700;
+    private const int VeryIll = 400;
+
     // In metres.
     private const int NearWater = 60;
     private const int FarWater = 150;
@@ -51,7 +55,7 @@ public sealed class MoodSystem : ISystem
 
         if (needs.Food < Hungry)
         {
-            Add(MoodCause.Hungry, -35);
+            Add(MoodCause.Hungry, needs.Food == 0 ? -50 : -35);
         }
         else if (needs.LastMeal == Good.Bread)
         {
@@ -67,11 +71,15 @@ public sealed class MoodSystem : ISystem
         }
         if (needs.Warmth < Cold)
         {
-            Add(MoodCause.Cold, -15);
+            Add(MoodCause.Cold, needs.Warmth == 0 ? -40 : -15);
         }
         if (needs.Water < Thirsty)
         {
-            Add(MoodCause.Thirsty, -15);
+            Add(MoodCause.Thirsty, needs.Water == 0 ? -40 : -15);
+        }
+        if (needs.Health < Ill)
+        {
+            Add(MoodCause.Ill, needs.Health < VeryIll ? -25 : -10);
         }
         AddHome(world, person, needs, Add);
         AddWork(world, person, idle, Add);
@@ -86,8 +94,12 @@ public sealed class MoodSystem : ISystem
                 world.Remove<Grief>(person);
             }
         }
-        return reasons;
+        // A temple does not comfort a person who freezes. So only the bad reasons count until the danger is over.
+        return IsInDanger(needs) ? [.. reasons.Where(reason => reason.Value < 0)] : reasons;
     }
+
+    private static bool IsInDanger(Needs needs) =>
+        needs.Food == 0 || needs.Water == 0 || needs.Warmth == 0 || needs.Health < VeryIll;
 
     private static void AddHome(World world, Entity person, Needs needs, Action<MoodCause, int> add)
     {

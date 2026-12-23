@@ -30,7 +30,11 @@ internal sealed partial class IconStudio : Node
         _road = new ShaderMaterial();
     }
 
-    public IconStudio(Paints paints) => _road = paints.Make("res://Buildings/road.gdshader");
+    public IconStudio(Paints paints)
+    {
+        _road = paints.Make("res://Buildings/road.gdshader");
+        _road.SetShaderParameter("is_photo", true);
+    }
 
     public Texture2D Of(BuildingType type) => Photo(type, () => type == BuildingType.Road ? Road() : House(BuildingModel.Of(type)), type == BuildingType.Road ? 0.75f : 0.6f);
 

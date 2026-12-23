@@ -41,7 +41,6 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private FinishedRoads _finished = null!;
     private Vector3 _firstPose;
     private Vector2 _firstTarget;
-    private readonly Dictionary<int, Vector3> _underAxe = [];
     private int _lastRefusal;
     private bool _isBroken;
     private ulong _quietUntil;
@@ -158,7 +157,6 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private void After()
     {
         _play.AfterTick();
-        HearTrees();
         foreach (var (entity, refused) in world.All<RefusedOrder>())
         {
             if (entity.Id > _lastRefusal)
@@ -175,25 +173,6 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     }
 
     // A tree under an axe that is gone after the tick fell.
-    private void HearTrees()
-    {
-        foreach (var (id, place) in _underAxe)
-        {
-            if (!world.Has<Terra.Sim.Terrain.Tree>(new(id)))
-            {
-                Sounds.PlayAt(Sound.FallingTree, place);
-            }
-        }
-        _underAxe.Clear();
-        foreach (var (_, doing) in world.All<Doing>())
-        {
-            if (doing.Act.Deed == Deed.Chop && world.TryGet<Position>(new(doing.Act.Target), out var at))
-            {
-                _underAxe[doing.Act.Target] = new(at.X / 1000f, land.HeightAt(at.X / 1000f, at.Z / 1000f), at.Z / 1000f);
-            }
-        }
-    }
-
     private void Follow()
     {
         _city.Follow();

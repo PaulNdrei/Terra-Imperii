@@ -25,7 +25,7 @@ def palm(part, x, y, z, tall=4.4, lean=(0.5, 0.1), size=1.0, leaves=11, dates=Tr
                 leaf(part, 2.0 + part.rng.uniform(-0.2, 0.3), 0.62, e.FROND, droop=0.95 if low else 1.15)
     for i in range(3 if dates else 0):
         a = i * 2.1 + 0.5
-        part.lump(top[0] + math.cos(a) * 0.3, top[1] + math.sin(a) * 0.3, top[2] - 0.5, (0.26, 0.26, 0.5), e.DATES, sides=6, small=True)
+        part.lump(top[0] + math.cos(a) * 0.2, top[1] + math.sin(a) * 0.2, top[2] - 0.5, (0.26, 0.26, 0.5), e.DATES, sides=6, small=True)
 
 
 def sycamore(part, x, y, z, size=1.0):

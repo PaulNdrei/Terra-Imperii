@@ -130,7 +130,7 @@ def dress(part, o, thick, lean=0.0):
     if o.kind == "door":
         _door(part, o, thick, lean, **o.style)
     elif o.kind == "window":
-        _window(part, o, thick, lean, **o.style)
+        _window(part, o, lean, **o.style)
         middle = part.frame @ Vector((o.u, thick * 0.7, o.z + o.h / 2))
         part.windows.append((middle, part.frame.to_3x3() @ Vector((0, -1, 0)), o.w, o.h))
 
@@ -160,7 +160,7 @@ def _door(part, o, thick, lean, frame=e.LIME, leaf=e.RED, paints=(e.BLUE, e.YELL
         part.box(o.u, -0.2, 0, o.w + 0.5, 0.52, max(0.08, o.z), e.LIMESTONE, bevel=0.035)
 
 
-def _window(part, o, thick, lean, frame=e.LIME, bars=3, color=e.LIMESTONE):
+def _window(part, o, lean, frame=e.LIME, bars=3, color=e.LIMESTONE):
     """A grille of upright bars in a frame of lime."""
     y = lean * (o.z + o.h / 2)
     with part.placed(0, y, 0):

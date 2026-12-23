@@ -12,7 +12,7 @@ def jar(part, x, y, z, size=0.7, color=None, painted=False, stand=True, sides=8)
     s, shade = size, part.pick(color or (e.LINEN[1] if painted else e.CLAY))
     up = 0.07 * s if stand else 0.0
     if stand:
-        part.lathe(x, y, z, [(0.2 * s, 0), (0.17 * s, 0.13 * s)], e.CLAY[1], sides=sides, smooth=False, top=False)
+        part.lathe(x, y, z, [(0.18 * s, 0), (0.125 * s, 0.13 * s)], e.CLAY[1], sides=sides, smooth=False, top=False)
     dark = tuple(v * 0.86 for v in shade)
     rows = [shade, e.BLUE_CLAY if painted else shade, e.RED if painted else shade, e.BLUE_CLAY if painted else dark, shade]
     profile = [(0.08 * s, 0), (0.22 * s, 0.22 * s), (0.26 * s, 0.5 * s), (0.235 * s, 0.64 * s), (0.12 * s, 0.8 * s), (0.15 * s, 0.97 * s)]
@@ -186,6 +186,23 @@ def shelf(part, x, y, z, w=1.3, h=1.3, d=0.32, rows=3, goods=None, turn=0.0):
             count = max(1, int(w / 0.34))
             for i in range(count if goods and (row < rows - 1 or h < 1.5) else 0):
                 goods(part, (i - (count - 1) / 2) * (w - 0.4) / max(1, count - 1), 0, level + 0.05, row * count + i)
+
+
+def hoe(part, x, y, z, turn=0.0, tilt=14.0):
+    """The Egyptian hoe: a handle and a blade of wood, with a rope between them. Its head is on the ground."""
+    with part.placed(x, y, z, turn=turn, tilt=-tilt):
+        part.beam((0, 0, 0.62), (0, 0, 1.4), 0.05, 0.05, e.WOOD, up=(0, 1, 0))
+        part.beam((0, 0, 0.6), (0, -0.05, 1.3), 0.05, 0.05, e.WOOD, up=(0, 1, 0))
+        part.beam((0, 0, 1.38), (0, -0.52, 0.86), 0.13, 0.05, e.PALM_WOOD, up=(0, 1, 1))
+        part.beam((0, -0.02, 1.02), (0, -0.36, 1.02), 0.025, 0.025, e.LINEN, ends=False)
+        part.beam((0, 0, 0), (0, 0, 0.64), 0.05, 0.05, e.WOOD, up=(0, 1, 0))
+
+
+def scoop(part, x, y, z, turn=0.0, tilt=12.0):
+    """A flat shovel of wood for grain. It leans to the back."""
+    with part.placed(x, y, z, turn=turn, tilt=-tilt):
+        part.beam((0, 0, 0.36), (0, 0, 1.35), 0.045, 0.045, e.PALM_WOOD, up=(0, 1, 0))
+        part.box(0, 0, 0, 0.26, 0.05, 0.4, e.WOOD, bevel=0.02, bottom=True)
 
 
 def fan_palm(part, x, y, z, turn=0.0):

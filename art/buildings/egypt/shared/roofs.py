@@ -56,7 +56,7 @@ def shade(part, x0, y0, x1, y1, z, height=2.0, rise=0.12, posts=True, leaves=Tru
         count = max(3, round((x1 - x0) / 0.55))
         for i in range(count):
             x = x0 + (x1 - x0) * (i + 0.5) / count
-            with part.placed(x, y1 + 0.1, part_z + rise + 0.14, turn=180 + part.rng.uniform(-9, 9), tilt=-math.degrees(math.atan2(rise, y1 - y0))):
+            with part.placed(x, y1 + 0.1, part_z + rise + 0.1, turn=180 + part.rng.uniform(-9, 9), tilt=-math.degrees(math.atan2(rise, y1 - y0))):
                 leaf(part, y1 - y0 + 0.35 + part.rng.uniform(-0.1, 0.15), 0.5, e.DRY_FROND if i % 3 else e.FROND, pieces=2)
 
 

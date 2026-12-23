@@ -23,7 +23,7 @@ def build(m):
     _roof(m.roof)
     _rooms(m.interior)
     m.marker("Door", 0, FRONT - 1.4, 0)
-    m.work((4.1, -5.15, 0.03, 180), (-0.2, 4.35, F, 0), (4.4, 2.2, F, 90), (-1.2, -5.9, 0.03, 90))
+    m.work((4.1, -5.15, 0.03, 180), (-0.2, 4.35, F, 0), (4.4, 2.2, F, 90), (1.85, -5.7, 0.03, 90))
     m.beds((-5.0, 2.7, F), (-5.0, 6.8, F, 90), (0.0, 7.4, F, -90))
     m.marker("Store", 4.4, 6.0, F)
     _site(m.stages)
@@ -93,7 +93,7 @@ def _garden(b):
     plants.papyrus(b, px - 1.05, py + 0.65, 0.1, 1.35, stalks=6)
     plants.sycamore(b, -4.55, -6.6, 0, 1.08)
     plants.palm(b, -5.8, -1.7, 0, 4.6, (0.35, -0.3), seed=4)
-    plants.bed_of_greens(b, -3.0, -1.55, 0, 2.6, 1.1, rows=4, kinds=[e.FROND, e.PAPYRUS])
+    plants.bed_of_greens(b, -3.6, -1.55, 0, 2.6, 1.1, rows=4, kinds=[e.FROND, e.PAPYRUS])
     for x in (-1.0, 1.0):
         plants.papyrus(b, x * 1.65, FRONT + 0.95, 0.0, 1.2, stalks=4, spread=0.2)
     # The porch: a step and four painted columns.
@@ -116,7 +116,7 @@ def _kitchen(m):
     for x in (3.1, 6.1):
         for y in (-5.98, -3.42):
             b.rod((x, y, 0), (x, y, 2.2 + (0.12 if y > -4 else 0)), 0.055, e.PALM_WOOD, sides=6)
-    silo.base(b, 5.2, -7.25, 0.85, 1.35, turn=-20, sides=10)
+    silo.base(b, 5.2, -7.25, 0.85, 1.35, turn=-110, sides=10)
     silo.dome(m.roof, 5.2, -7.25, 0.85, 1.35, 0.85, sides=10)
     silo.grain(m.interior, 5.2, -7.25, 0.85, 1.05)
     goods.jar(b, 3.0, -7.9, 0.03, 0.9, painted=True)
@@ -192,13 +192,12 @@ def _site(parts):
     door = [(0, X - 0.75, X + 0.75)]
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, [(-X - 0.4, FRONT - 0.5), (X + 0.4, FRONT - 0.5), (X + 0.4, BACK + 0.4), (-X - 0.4, BACK + 0.4)], 0.03)
-        ground.brick_walls(part, HOUSE, H, share, door, wide=1.9)
+        ground.brick_walls(part, HOUSE, H, share, door, wide=1.9, rest=(0, 10.3))
         ground.brick_walls(part, YARD, 1.9, share, [(0, *GATE), (2, 0.0, 2 * X)], thick=0.34, wide=1.9)
         for x in (-1.8, -0.75, 0.75, 1.8):
             part.lathe(x, PORCH, 0.03, [(0.24, 0), (0.24, 0.12), (0.14, 0.14), (0.13, 1.0 if part is two else 2.4)], e.LIMESTONE, sides=8, smooth=False)
     ground.heaps(two, 0, 4.0)
     ground.heaps(two, -3.4, -4.4)
-    ground.ladder(two, (3.6, 2.4, 0.03), (3.6, 0.75, 1.9))
     ground.beams(three, HOUSE, H)
     ground.stair(three, 2.45, WALL - 0.36, 0, 1.0, H, 13)
     ground.pit(three, 3.6, -5.4)

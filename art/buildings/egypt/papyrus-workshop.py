@@ -5,7 +5,6 @@ from shared.outline import cornice, surface
 
 X0, X1, Y0, Y1 = -5.8, 1.6, -0.6, 4.4
 H, F = 2.75, 0.14
-T = walls.THICK
 HALL = walls.rectangle(X0, Y0, X1, Y1)
 FRESH = [e.rgb("C9CF86"), e.rgb("BFC77A")]  # a sheet that is still wet and green
 OPEN = (3.7, 5.7)  # the middle and the width of the open front
@@ -14,7 +13,7 @@ POOL = (3.95, 1.6, 3.3, 5.0)  # the middle and the size
 
 def build(m):
     b = m.body
-    skirt = [(0.5, e.GREEN), (0.62, e.LIME), (9, e.MUD_PALE)]
+    skirt = [(0.5, e.MUD_DARK), (0.62, e.LIME), (9, e.MUD_PALE)]
     holes = [[walls.gap(OPEN[0], OPEN[1], 2.25, F)], [walls.window(1.5), walls.window(3.5)], [walls.window(u) for u in (1.6, 3.7, 5.8)], [walls.window(1.5), walls.window(3.5)]]
     walls.enclosure(b, HALL, H, holes, skirt, [(0.9, e.MUD_PALE), (0.99, e.GREEN), (9, e.LIME)], step=1.3)
     walls.worn(b, HALL[3], HALL[0], 2.5, 0.9, rows=5, wide=3)
@@ -26,13 +25,14 @@ def build(m):
         columns.papyrus(b, x, Y0 + 0.24, F, 2.27, 0.19, sides=12)
     with b.along(HALL[0], HALL[1]):
         b.box(OPEN[0], 0.21, 2.34, OPEN[1] + 0.3, 0.2, 0.12, e.WOOD, bevel=0.0, bottom=True)
-        columns.text(b, 0.95, 6.45, 2.45, 0.24, first=1, y=0.17)
+        with b.placed(0, 0, 0, tilt=-4.29):
+            columns.text(b, 0.95, 6.45, 2.47, 0.24, first=1)
     _yard(b)
     _pool(b)
     _roof(m.roof)
     _hall(m.interior)
     m.marker("Door", -1.0, -4.3, 0)
-    m.work((-4.0, -2.05, 0.03, 180), (-2.1, 1.35, F, 180), (0.35, -2.1, 0.03, 90), (0.1, 2.5, F, 180))
+    m.work((-4.0, -2.05, 0.03, 0), (-2.1, 1.35, F, 0), (0.35, -2.1, 0.03, 90), (0.1, 2.5, F, 0))
     m.marker("Store", -4.2, 2.1, F)
     _site(m.stages)
 
@@ -66,7 +66,7 @@ def _yard(b):
     for k in range(4):
         b.box(-4.45 + k * 0.17, -2.85, 0.45, 0.1, 0.5, 0.025, e.LINEN[0] if k % 2 else e.PAPYRUS[1], bevel=0.0)
     b.box(-3.55, -2.95, 0.45, 0.3, 0.05, 0.03, e.DARK_STONE, bevel=0.0)
-    _bundle(b, -5.0, -1.45, 0.03, turn=80, length=1.6)
+    _bundle(b, -5.05, -2.1, 0.03, turn=80, length=1.6)
     _bundle(b, -2.35, -3.2, 0.03, turn=16)
     _bundle(b, 0.4, -3.35, 0.03, turn=-12)
     # A pot of water, where the strips become soft.
@@ -142,7 +142,7 @@ def _site(parts):
     door = [(0, OPEN[0] - OPEN[1] / 2, OPEN[0] + OPEN[1] / 2)]
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, [(X0 - 0.4, -4.0), (x + w / 2 + 0.4, -4.0), (x + w / 2 + 0.4, Y1 + 0.4), (X0 - 0.4, Y1 + 0.4)], 0.03)
-        ground.brick_walls(part, HALL, H, share, door)
+        ground.brick_walls(part, HALL, H, share, door, rest=(2, 3.7))
         for side in (-1, 1):
             part.box(x + side * w / 2, y, 0, 0.42, d + 0.42, 0.25, e.WET_BRICKS, bevel=0.0)
             part.box(x, y + side * d / 2, 0, w, 0.4, 0.24, e.WET_BRICKS, bevel=0.0)
@@ -150,6 +150,5 @@ def _site(parts):
             part.lathe(px, Y0 + 0.24, 0.03, [(0.29, 0), (0.29, 0.12), (0.17, 0.14), (0.18, 0.9 if part is two else H - 0.1)], e.LIMESTONE, sides=8, smooth=False)
     three.face([(x - w / 2, y - d / 2, 0.12), (x + w / 2, y - d / 2, 0.12), (x + w / 2, y + d / 2, 0.12), (x - w / 2, y + d / 2, 0.12)], e.WATER)
     ground.heaps(two, -2.5, 2.0)
-    ground.ladder(two, (0.3, 2.2, 0.03), (0.3, 3.9, 1.9))
     three.beam((X0 + 0.3, Y0 + 0.24, H - 0.06), (X1 - 0.3, Y0 + 0.24, H - 0.06), 0.3, 0.16, e.WOOD)
     ground.beams(three, HALL, H, way="y")

@@ -1,5 +1,7 @@
 """A small temple: two high towers with a gate, an open court with columns, and the dark house of the god."""
 
+import math
+
 from shared import columns, goods, ground, palette as e, plants, walls
 from shared.outline import cornice, rim, surface
 
@@ -20,7 +22,7 @@ def build(m):
     _court(m)
     _hall(m)
     m.marker("Door", 0, -8.9, 0)
-    m.work((0, 5.0, F, 180), (0, -1.7, F, 180), (-2.3, 3.2, F, 90))
+    m.work((0, 5.0, F, 180), (0, -3.7, F, 180), (-2.3, 3.2, F, 90))
     m.marker("Store", 2.6, 5.6, F)
     _site(m.stages)
 
@@ -113,7 +115,7 @@ def _front(b):
     for i in range(3):
         b.box(b.rng.uniform(-0.05, 0.05), -7.5 - i * 0.78, 0, 1.7, 0.7, 0.08, e.LIMESTONE, bevel=0.024, jitter=0.03)
     for side in (-1, 1):
-        _sphinx(b, side * 1.75, -8.35, side)
+        _sphinx(b, side * 1.75, -8.35)
         _obelisk(b, side * 3.3, -8.0)
 
 
@@ -127,7 +129,7 @@ def _obelisk(b, x, y, h=3.6):
         columns.text(b, -0.17, 0.17, 2.95, 0.3, first=2, down=True, count=6)
 
 
-def _sphinx(b, x, y, side):
+def _sphinx(b, x, y):
     """A lion with the head of a king. It lies beside the way and looks at the people who come."""
     with b.placed(x, y, 0):
         stone = e.SANDSTONE[2]
@@ -227,9 +229,9 @@ def _god(i):
     goods.offering(i, -1.4, 5.5, F, 0.85)
     goods.offering(i, 1.4, 5.5, F, 0.85)
     # The boat that carries the god through the city.
-    with i.placed(-3.0, 5.6, F, turn=90):
+    with i.placed(-3.0, 5.45, F, turn=90):
         for dx in (-0.45, 0.45):
-            i.box(dx, 0, 0, 0.2, 0.5, 0.45, e.LIME, bevel=0.03)
+            i.box(dx, 0, 0, 0.2, 0.5, 0.55, e.LIME, bevel=0.03)
         hull = [(-1.15, 0.86, 0.05), (-0.75, 0.58, 0.18), (0.0, 0.48, 0.25), (0.75, 0.58, 0.18), (1.15, 0.92, 0.05)]
         i.loft([[(dx, -w, z + 0.18), (dx, 0, z), (dx, w, z + 0.18)] for dx, z, w in hull], e.GOLD, closed=False, top=False, bottom=False, smooth=False)
         i.loft([[(dx, w, z + 0.18), (dx, 0, z + 0.12), (dx, -w, z + 0.18)] for dx, z, w in hull], e.WOOD, closed=False, top=False, smooth=False)
@@ -260,10 +262,12 @@ def _site(parts):
             _tower(part, side, 1.9 if part is two else 5.4, color=e.SANDSTONE[2], crown=False)
             for y in (-3.9, -2.3, -0.7):
                 part.lathe(side * 2.95, y, 0.03, [(0.31, 0), (0.31, 0.12), (0.2, 0.14), (0.18, 0.8 if part is two else COURT - 0.1)], e.LIMESTONE, sides=8, smooth=False)
-        # A ramp of earth: the workers pull the stones up on it.
+    # A ramp of earth: the workers pull the stones up on it.
     for part, tall in ((two, 1.5), (three, 2.6)):
         part.loft([[(-0.8, -8.6, 0.02), (0.8, -8.6, 0.02), (0.8, -5.2, 0.02), (-0.8, -5.2, 0.02)], [(-0.6, -8.4, 0.12), (0.6, -8.4, 0.12), (0.6, -5.3, tall), (-0.6, -5.3, tall)]], e.WET_BRICKS, smooth=False)
-        part.box(0.1, -7.3, 0.12 + (tall - 0.12) * 0.36, 0.6, 0.75, 0.4, e.LIMESTONE, bevel=0.03)
+        slope = (tall - 0.12) / 3.1
+        with part.placed(0.1, -7.3, 0.12 + 1.1 * slope, tilt=math.degrees(math.atan(slope))):
+            part.box(0, 0, -0.01, 0.6, 0.75, 0.4, e.LIMESTONE, bevel=0.03)
     for k in range(3):
         two.box(-1.6 + k * 1.3, 3.4 + (k % 2) * 0.7, 0.03, 0.9, 0.6, 0.5, e.LIMESTONE, bevel=0.04)
     ground.beams(three, HALL, H - 0.38, mats=False)

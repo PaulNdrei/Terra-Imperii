@@ -7,7 +7,7 @@
 - **Names and folders:** a model of Egypt has the name `egypt/<building>`. The script is `art/buildings/egypt/<building>.py`, and the file is `src/Game/Buildings/Models/egypt/<building>.glb`. So one name works in all tools, and no name meets a Roman one.
 - **A builder of its own:** `art/buildings/egypt/build.py`. A change of the Roman `build.py` or of `kit/` makes all Roman models old, and other agents work on them now.
 - **The mark** of an Egyptian file covers its script, `egypt/build.py`, `egypt/shared/` and `kit/`.
-- **The eight:** house, court-house, granary, bakery, well, papyrus-workshop, market, temple.
+- **The eight:** house, villa, granary, bakery, well, papyrus-workshop, market, temple.
 - **The form:** walls that lean, round corners, flat roofs with a life of their own, small high windows with bars, open courts, shade from mats and palm leaves.
 - **The roof:** `Roof` holds the ceiling, the parapet and all things on them. The stair outside belongs to `Body`.
 - **The silos:** their domes are the `Roof`, so the open view shows the grain.

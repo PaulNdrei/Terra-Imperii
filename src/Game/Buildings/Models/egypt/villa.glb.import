@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dvsmw3duwhrt8"
-path="res://.godot/imported/court-house.glb-316db080a162f608e80e338b2af6dbf8.scn"
+uid="uid://bsw0hd4twwgnv"
+path="res://.godot/imported/villa.glb-fe08ed3769ef3f608d53dd54c6a68120.scn"
 
 [deps]
 
-source_file="res://Buildings/Models/egypt/court-house.glb"
-dest_files=["res://.godot/imported/court-house.glb-316db080a162f608e80e338b2af6dbf8.scn"]
+source_file="res://Buildings/Models/egypt/villa.glb"
+dest_files=["res://.godot/imported/villa.glb-fe08ed3769ef3f608d53dd54c6a68120.scn"]
 
 [params]
 

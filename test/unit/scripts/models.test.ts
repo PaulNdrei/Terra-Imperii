@@ -24,10 +24,10 @@ const small = [
 ];
 const withRooms = names.filter((name) => !["well", "egypt/well"].includes(name));
 // The fire of a home can go out, so its flames are a part of their own.
-const withFlame = ["hut", "brick-house", "egypt/house", "egypt/court-house"];
+const withFlame = ["hut", "brick-house", "egypt/house", "egypt/villa"];
 const sleepers: Record<string, number> = {
   ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
-  ...{ "egypt/house": 2, "egypt/court-house": 3 },
+  ...{ "egypt/house": 2, "egypt/villa": 3 },
 };
 
 test("each script is a model, but the shared tools are not", () => {

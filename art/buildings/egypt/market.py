@@ -47,7 +47,7 @@ def _cover(r, w, cloth):
     if cloth is None:
         roofs.mat(r, x0, y0, x1, y1, z0, z1)
         for k in range(5):
-            with r.placed(x0 + (x1 - x0) * (k + 0.5) / 5, y1 + 0.12, z1 + 0.13, turn=180 + r.rng.uniform(-9, 9), tilt=-12.5):
+            with r.placed(x0 + (x1 - x0) * (k + 0.5) / 5, y1 + 0.12, z1 + 0.1, turn=180 + r.rng.uniform(-9, 9), tilt=-12.5):
                 roofs.leaf(r, 2.6 + r.rng.uniform(-0.15, 0.1), 0.52, e.FROND if k % 2 else e.DRY_FROND)
         return
     count = 9

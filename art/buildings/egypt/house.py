@@ -1,6 +1,6 @@
 """The house of a worker, as in Deir el-Medina: a room for guests, a room to live in, and a stair to the flat roof."""
 
-from shared import columns, goods, ground, palette as e, plants, roofs, walls
+from shared import columns, goods, ground, palette as e, roofs, walls
 from shared.outline import surface
 
 X0, X1, Y0, Y1, H = -3.1, 2.1, -3.3, 3.3, 2.65
@@ -26,12 +26,12 @@ def build(m):
     with b.indoors():
         surface(b, CORNERS, F, e.FLOOR, inset=T - 0.02)
         walls.partition(b, (X0 + T - 0.04, -0.75), (X1 - T + 0.04, -0.75), H - 0.01, [walls.gap(3.0, 1.05, 2.05)], [(0.9, e.MUD_PALE), (0.98, e.RED), (9, e.LIME)])
-        columns.palm_column(b, -0.55, 1.05, F, H - F, 0.13)
+        columns.palm_column(b, -0.38, 1.05, F, H - F, 0.13)
     _front(b)
     _roof(m.roof)
     _rooms(m.interior, m.flame)
     m.marker("Door", X0 + DOOR, Y0 - 1.1, 0)
-    m.work((0.95, 1.5, F, 180), (-2.05, -4.05, 0, 0))
+    m.work((0.95, 1.5, F, 180), (-2.05, -4.0, 0, 0))
     m.beds((-2.1, 1.75, F), (-1.0, 1.75 + 0.35, F))
     m.marker("Store", 1.05, 0.05, F)
     _site(m.stages)
@@ -42,7 +42,7 @@ def _front(b):
     # A bench of mud stands in the shade of the wall, and the family sits there in the evening.
     b.box(-1.9, Y0 - 0.2, 0, 1.75, 0.5, 0.42, e.MUD_PALE, bevel=0.06)
     goods.rug(b, -1.9, Y0 - 0.22, 0.42, 1.2, 0.36, border=e.BLUE)
-    goods.quern(b, -2.05, -4.6, 0.02, turn=180)
+    goods.quern(b, -2.05, -4.75, 0.02)
     goods.basket(b, -2.75, -4.35, 0.02, 0.42, fill=e.GRAIN)
     goods.jar(b, 1.25, Y0 - 0.35, 0.0, 0.85, painted=True)
     goods.jar(b, 1.72, Y0 - 0.3, 0.0, 0.7)
@@ -104,9 +104,8 @@ def _site(parts):
     door = [(0, DOOR - 0.6, DOOR + 0.6)]
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, [(X0 - 0.5, Y0 - 0.6), (X1 + 1.2, Y0 - 0.6), (X1 + 1.2, Y1 + 0.5), (X0 - 0.5, Y1 + 0.5)], 0.03)
-        ground.brick_walls(part, CORNERS, H, share, door)
+        ground.brick_walls(part, CORNERS, H, share, door, rest=(3, 2.0))
     ground.stair(two, X1 + 0.42, -2.75, 90, 1.1, 1.2, 5)
     ground.stair(three, X1 + 0.42, -2.75, 90, 1.1, H, 11)
     ground.heaps(two, -0.6, 0.6)
-    ground.ladder(two, (-1.6, -0.9, 0.03), (-1.6, -2.9, 1.9))
     ground.beams(three, CORNERS, H)

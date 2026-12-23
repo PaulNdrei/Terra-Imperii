@@ -28,7 +28,7 @@ VIEWS = ("outside", "open", "back", "near", "inside", "stages", "street")
 # The street: name, x, y, turn. The road goes along x, and the river lies in front.
 STREET = [
     ("temple", 1.5, 16.5, 0),
-    ("court-house", -16.5, 14, 0),
+    ("villa", -16.5, 14, 0),
     ("granary", 17.5, 12, 0),
     ("house", -6.6, -6.5, 180),
     ("bakery", 25, -7.5, 180),

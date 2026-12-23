@@ -34,7 +34,7 @@ def build(m):
     _roof(m.roof)
     _room(m.interior)
     m.marker("Door", 0.6, Y0 - 1.5, 0)
-    m.work((-3.2, 0.95, F, 0), (3.1, 1.55, 0.03, 180), (2.0, -1.15, 0.03, 90), (-1.3, 1.9, F, 180))
+    m.work((-3.2, 0.95, F, 0), (3.1, 1.55, 0.03, 180), (2.0, -1.35, 0.03, -90), (-1.12, 1.9, F, 180))
     m.marker("Store", -1.3, 0.4, F)
     _site(m.stages)
 
@@ -74,7 +74,7 @@ def _ovens(b):
                 a = n * 1.57 + 0.4
                 goods.mold(b, x + math.cos(a) * 0.3 * size, 2.85 + math.sin(a) * 0.3 * size, 0.03 + 0.97 * size, 0.24)
     for i in range(9):
-        goods.mold(b, 5.0 + (i % 3) * 0.24, 1.2 - (i // 3) * 0.25, 0.03, 0.3)
+        goods.mold(b, 4.9 + (i % 3) * 0.24, 1.2 - (i // 3) * 0.25, 0.03, 0.3)
     for i in range(7):
         b.rod((0.35 + (i % 4) * 0.15, 2.3, 0.1 + (i // 4) * 0.14), (0.37 + (i % 4) * 0.15, 3.35, 0.1 + (i // 4) * 0.14), 0.07, e.PALM_WOOD, sides=5, end_color=e.REED[0])
 
@@ -118,7 +118,7 @@ def _roof(r):
 def _room(i):
     # Grain becomes flour on the left, the dough gets its form on the table.
     for y in (0.35, 1.6):
-        goods.quern(i, -4.75, y, F, turn=90)
+        goods.quern(i, -4.85, y, F, turn=-90)
     goods.basket(i, -5.1, -0.55, F, 0.5, fill=e.GRAIN)
     goods.basket(i, -5.05, 2.65, F, 0.5, fill=[e.LINEN[0]])
     goods.table(i, -3.05, 0.05, F, 1.9, 0.8, 0.7)
@@ -126,8 +126,8 @@ def _room(i):
         i.lump(-3.75 + k * 0.34, 0.1 - (k % 2) * 0.18, F + 0.7, (0.25, 0.25, 0.14), e.LINEN[1], sides=7, rough=0.05, smooth=True)
     goods.shelf(i, -2.9, 3.28, F, w=2.3, h=1.7, rows=4, goods=lambda p, x, y, z, n: goods.cone_loaf(p, x, y, z, 0.27) if n % 3 else goods.flat_loaf(p, x, y, z, 0.27))
     # A trough where the bakers tread the dough with their feet.
-    i.lathe(-1.35, 2.85, F, [(0.45, 0), (0.55, 0.42), (0.58, 0.5), (0.48, 0.5)], e.CLAY[2], sides=11, top=False)
-    i.lathe(-1.35, 2.85, F + 0.4, [(0.5, 0), (0.12, 0.08)], e.LINEN[1], sides=11)
+    i.lathe(-1.12, 2.85, F, [(0.45, 0), (0.55, 0.42), (0.58, 0.5), (0.48, 0.5)], e.CLAY[2], sides=11, top=False)
+    i.lathe(-1.12, 2.85, F + 0.4, [(0.54, 0), (0.12, 0.08)], e.LINEN[1], sides=11)
     for k in range(3):
         goods.jar(i, -5.15 + k * 0.5, -2.75, F, 0.75)
     for k in range(6):
@@ -141,10 +141,9 @@ def _site(parts):
     door = [(0, 4.0, 5.1), (1, 1.6, 2.8)]
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, [(X0 - 0.4, Y0 - 0.5), (X1 + 0.4, Y0 - 0.5), (X1 + 0.4, Y1 + 0.4), (X0 - 0.4, Y1 + 0.4)], 0.03)
-        ground.brick_walls(part, ROOM, H, share, door)
+        ground.brick_walls(part, ROOM, H, share, door, rest=(3, 2.6))
         ground.brick_walls(part, YARD, 1.35, share, [(0, *GATE), (3, 0.0, Y1 - Y0 - 0.2)], thick=0.34)
     ground.heaps(two, -3.0, 0.4)
-    ground.ladder(two, (-4.4, -1.4, 0.03), (-4.4, -3.2, 1.9))
     for x, size in ((1.75, 1.05), (3.1, 1.2), (4.55, 1.05)):
         three.lathe(x, 2.85, 0.03, [(0.5 * size, 0), (0.45 * size, 0.5 * size), (0.3 * size, 0.5 * size), (0.32 * size, 0.0)], e.WET_BRICKS, sides=10, smooth=False, top=False)
     ground.beams(three, ROOM, H)

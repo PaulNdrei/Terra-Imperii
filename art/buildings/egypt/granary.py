@@ -30,7 +30,7 @@ def build(m):
     _scribe(m)
     _floor(b)
     m.marker("Door", 0, FRONT - 1.3, 0)
-    m.work((-1.95, 0.05, 0.03, 180), (4.35, -2.5, 0.03, 0), (1.95, 0.05, 0.03, 180), (-2.2, -2.9, 0.03, 90))
+    m.work((-1.95, -0.2, 0.03, 180), (4.35, -2.5, 0.185, 0), (1.95, -0.2, 0.03, 180), (-2.2, -2.9, 0.03, 90))
     m.marker("Store", 1.6, -2.6, 0.03)
     _site(m.stages)
 
@@ -58,8 +58,8 @@ def _walk(b):
     for x, tone in ((-3.2, None), (2.9, e.GRAIN[0]), (3.5, None)):
         props.sack(b, x, y + 0.02, DECK, 0.62, color=e.LINEN, open_top=tone)
     goods.basket(b, 0.1, y, DECK, 0.6, fill=e.GRAIN)
-    # Wooden scoops and a ladder rest on the first silo.
-    ground.ladder(b, (-5.4, -3.85, 0.03), (-5.4, -2.95, 2.1))
+    # A ladder rests on the first silo.
+    ground.ladder(b, (-5.4, -3.95, 0.03), (-5.4, -3.05, 2.1))
 
 
 def _scribe(m):
@@ -72,7 +72,7 @@ def _scribe(m):
     r.box(x, y, 2.36, 3.3, 2.85, 0.14, e.PALM_WOOD, bevel=0.0, bottom=True)
     roofs.mat(r, x - 1.8, y - 1.6, x + 1.8, y + 1.55, 2.54, 2.6)
     for k in range(6):
-        with r.placed(x - 1.5 + k * 0.6, y + 1.65, 2.76, turn=180 + r.rng.uniform(-8, 8)):
+        with r.placed(x - 1.5 + k * 0.6, y + 1.65, 2.68, turn=180 + r.rng.uniform(-8, 8)):
             roofs.leaf(r, 3.4, 0.5, e.DRY_FROND if k % 3 else e.FROND)
     b.box(x + 0.1, y - 0.1, 0, 2.2, 1.8, 0.16, e.LIME, bevel=0.03)
     goods.rug(b, x + 0.1, y - 0.1, 0.16, 1.7, 1.3, border=e.BLUE)
@@ -98,14 +98,16 @@ def _floor(b):
         y = min(s[1] for s in SILOS if s[0] == x) - R
         goods.heap(b, x + 0.05, y - 0.28, 0.03, 0.55, e.GRAIN)
     goods.fan_palm(b, -6.0, 0.15, 0, turn=-90)
-    props.tool(b, -0.75, -0.15, 0.03, "shovel", tilt=10, turn=0, length=1.35)
+    goods.scoop(b, -0.68, 0.32, 0.03, turn=-90)
     goods.jar(b, 5.9, -4.6, 0.03, 0.85, painted=True)
     goods.jar(b, 5.3, -4.75, 0.03, 0.72)
 
 
 def _site(parts):
     one, two, three = parts
-    ground.marked(one, -X, FRONT, X, BACK)
+    ground.marked(one, -X, FRONT, X, BACK, bricks=False)
+    ground.drying(one, 0.6, -2.1, 6, 4)
+    ground.pit(one, 4.0, -2.4)
     for x, y in SILOS:
         one.lathe(x, y, 0.03, [(R, 0), (R, 0.12), (R - 0.25, 0.12), (R - 0.25, 0.0)], e.BRICKS, sides=14, smooth=False, top=False)
     for part, share in ((two, 0.5), (three, 1.0)):
@@ -114,7 +116,7 @@ def _site(parts):
         for x, y in SILOS:
             silo.base(part, x, y, R, H, bricks=True, share=share, door=part is three)
     ground.heaps(two, 2.8, -2.6)
-    ground.ladder(two, (-1.9, -0.6, 0.03), (-1.9, 0.5, 1.7))
+    ground.ladder(two, (-1.95, -0.35, 0.03), (-1.95, 0.95, 1.38))
     ground.stair(three, 0, -0.55, 90, 1.0, DECK, 9)
     three.box(0, 3.6, 0, 11.8, 1.6, DECK - 0.1, e.BRICKS[1], bevel=0.0)
     for x, y in SILOS[:4]:

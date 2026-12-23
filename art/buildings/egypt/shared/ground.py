@@ -2,11 +2,9 @@
 
 import math
 
-from mathutils import Vector
-
 from kit import furniture, props
 
-from . import palette as e
+from . import goods, palette as e
 from .outline import corner
 from .walls import LEAN
 
@@ -16,14 +14,12 @@ def yard(part, points, z=0.02, color=None, soft=2):
     furniture.ground(part, points, z, color=color or e.SAND, soft=soft)
 
 
-def stair(part, x, y, way, width, height, count, rail=0.0):
+def stair(part, x, y, way, width, height, count):
     """A solid stair of mud brick. It starts at (x, y) and goes up along `way`, a direction in degrees."""
     run, rise = 0.29, height / count
     with part.placed(x, y, 0, turn=way):
         for i in range(count):
             part.box(run * (i + 0.5), 0, 0, run + 0.004, width, rise * (i + 1), e.MUD_PALE if i % 2 else e.MUD, bevel=0.0)
-            if rail:
-                part.box(run * (i + 0.5), width / 2 + 0.06, 0, run + 0.004, 0.16, rise * (i + 1) + rail, e.MUD, bevel=0.0)
 
 
 # --- the building site ---------------------------------------------------------------------------------
@@ -56,11 +52,14 @@ def pit(part, x, y, size=0.6):
     """A shallow pit with wet silt and straw, and a hoe."""
     part.lathe(x, y, 0.02, [(size, 0), (size * 0.92, 0.12), (size * 0.75, 0.13), (size * 0.68, 0.05)], e.SILT, sides=10, smooth=False, top=False, wobble=0.05)
     part.lathe(x, y, 0.03, [(size * 0.72, 0.02), (size * 0.2, 0.05)], e.WET_BRICKS[2], sides=10)
-    props.tool(part, x + size * 0.5, y + size * 0.3, 0.05, "hoe", turn=60, tilt=-20, length=1.1)
+    goods.hoe(part, x + size * 0.5, y + size * 0.3, 0.05, turn=60, tilt=20)
 
 
-def brick_walls(part, corners, height, share=1.0, door=(), thick=0.4, wide=1.3, lean=LEAN, base=0.0):
-    """Bricks with no plaster yet. With share under 1 the walls end in steps. door lists (side, from, to)."""
+def brick_walls(part, corners, height, share=1.0, door=(), thick=0.4, wide=1.3, lean=LEAN, rest=None):
+    """Bricks with no plaster yet. With share under 1 the walls end in steps. door lists (side, from, to).
+
+    rest is (side, u): a ladder leans on the inside of the wall there.
+    """
     for n in range(len(corners)):
         a, b = corners[n], corners[(n + 1) % len(corners)]
         length = math.dist(a, b)
@@ -75,6 +74,9 @@ def brick_walls(part, corners, height, share=1.0, door=(), thick=0.4, wide=1.3, 
                 step = (high - low) / count
                 for i in range(count if high - low > 0.15 else 0):
                     tall = height * (share * part.rng.uniform(0.72, 1.12) if share < 1 else 1.0)
+                    if share < 1 and rest and rest[0] == n and low + i * step <= rest[1] <= low + (i + 1) * step:
+                        tall = height * share
+                        _ladder(part, rest[1], thick, tall)
                     rows = max(2, round(tall / 0.48))
                     for row in range(rows):
                         z = tall * row / rows
@@ -82,7 +84,7 @@ def brick_walls(part, corners, height, share=1.0, door=(), thick=0.4, wide=1.3, 
                         left = lean * z if i == 0 and low == 0 else 0.004
                         right = lean * z if i == count - 1 and high == length else 0.004
                         w = step - left - right
-                        part.box(low + i * step + left + w / 2, lean * z + (thick - lean * z) / 2 + (row % 2) * 0.012, base + z, w, thick - lean * z, tall / rows - 0.01, e.BRICKS, bevel=0.0)
+                        part.box(low + i * step + left + w / 2, lean * z + (thick - lean * z) / 2 + (row % 2) * 0.012, z, w, thick - lean * z, tall / rows - 0.01, e.BRICKS, bevel=0.0)
 
 
 def beams(part, corners, height, way="x", mats=True, inset=0.2):
@@ -111,9 +113,11 @@ def heaps(part, x, y, w=2.0):
     props.basket(part, x + w * 0.35, y + 0.1, 0.03, 0.55, fill=e.REED)
 
 
+def _ladder(part, u, y, height):
+    """A ladder in the frame of a wall. It touches the inner edge of the top, and goes on a little over it."""
+    far = 0.9
+    furniture.ladder(part, (u, y + far, 0.03), (u, y + 0.05 - far * 0.35 / height, height + 0.38))
+
+
 def ladder(part, foot, head):
     furniture.ladder(part, foot, head)
-
-
-def up(point, z):
-    return Vector((point[0], point[1], z))

@@ -1,0 +1,306 @@
+using System.Globalization;
+using Godot;
+using Terra.Game.Audio;
+using Terra.Game.Interface;
+using Terra.Game.Shell;
+using Terra.Play.Saves;
+using Terra.Play.Words;
+using Terra.Sim.Saves;
+
+namespace Terra.Game.Saves;
+
+/// <summary>
+/// A menu over the city, as one plate with pages. The start menu and the menu of the play share the list of saves, the
+/// new game and the options.
+/// </summary>
+internal abstract partial class MenuLayer : CanvasLayer
+{
+    protected const float PageWidth = 380;
+    private const float ListWidth = 720;
+    private const float ListHeight = 440;
+
+    private readonly Control _all = new();
+    private readonly CenterContainer _middle = new();
+    private readonly Label _message = Style.Text("", 18, Style.Marble, true);
+    private Action _page = () => { };
+
+    protected static Texts Texts => Language.Texts;
+
+    /// <summary>The first page.</summary>
+    protected abstract void ShowFirst();
+
+    /// <summary>The game of this scene, for a new scene in another language. Null is the start menu.</summary>
+    protected abstract Start? Current();
+
+    /// <summary>Another city comes. The one of this moment can save itself.</summary>
+    protected virtual void BeforeLeaving()
+    {
+    }
+
+    public override void _Ready()
+    {
+        Layer = 20;
+        _all.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _all.MouseFilter = Control.MouseFilterEnum.Stop;
+        AddChild(_all);
+        _middle.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _all.AddChild(Style.Quiet(_middle));
+        _message.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
+        (_message.OffsetTop, _message.OffsetBottom) = (-100, -70);
+        _message.HorizontalAlignment = HorizontalAlignment.Center;
+        _message.AddThemeColorOverride("font_outline_color", new Color(Style.Ink, 0.9f));
+        _message.AddThemeConstantOverride("outline_size", 8);
+        _all.AddChild(_message);
+    }
+
+    // The keys of the city must not work behind a menu. The sound keys and F5 still do.
+    public override void _UnhandledKeyInput(InputEvent @event)
+    {
+        if (!Visible || @event is not InputEventKey { Keycode: not (Key.M or Key.F5) } key)
+        {
+            return;
+        }
+        if (key is { Pressed: true, Echo: false, Keycode: Key.Escape })
+        {
+            Back();
+        }
+        GetViewport().SetInputAsHandled();
+    }
+
+    /// <summary>Esc: one page back.</summary>
+    protected virtual void Back() => Go(ShowFirst);
+
+    protected Control Root => _all;
+
+    /// <summary>Keeps the plate below a title.</summary>
+    protected void LeaveTop(float height) => _middle.OffsetTop = height;
+
+    protected void Say(string text) => _message.Text = text;
+
+    protected void Go(Action page)
+    {
+        _page = page;
+        Say("");
+        page();
+    }
+
+    /// <summary>Shows a column of controls on a plate.</summary>
+    protected void Page(string title, params Control[] parts)
+    {
+        Style.Clear(_middle);
+        var plate = new MarblePlate(true, 22, 5);
+        var column = Style.Column(10);
+        if (title.Length > 0)
+        {
+            var name = Style.Text(title, 28, Style.TerracottaDark, true);
+            name.HorizontalAlignment = HorizontalAlignment.Center;
+            column.AddChild(name);
+        }
+        foreach (var part in parts)
+        {
+            column.AddChild(part);
+        }
+        column.CustomMinimumSize = new(PageWidth, 0);
+        plate.AddChild(column);
+        _middle.AddChild(plate);
+
+        // A keyboard starts at the first button.
+        column.FindChildren("*", owned: false).OfType<StoneButton>().FirstOrDefault(button => !button.Disabled)?.CallDeferred(Control.MethodName.GrabFocus);
+    }
+
+    protected static StoneButton Choice(string key, Action press, int size = 19, bool isMain = false) => new(key, Texts[key], press, size, isMain);
+
+    protected void ShowNew()
+    {
+        var number = new LineEdit { Text = $"{(Session.Folder.Newest is null ? Session.FirstMap : Other())}", MaxLength = 9, Alignment = HorizontalAlignment.Center };
+        number.AddThemeFontSizeOverride("font_size", 24);
+        number.AddThemeColorOverride("font_color", Style.Ink);
+        number.AddThemeColorOverride("caret_color", Style.Ink);
+        number.AddThemeStyleboxOverride("normal", Style.Box(new Color("fffaf0"), Style.Bronze, 5, 2));
+        number.AddThemeStyleboxOverride("focus", Style.Box(new Color(1, 1, 1, 0), Style.Terracotta, 5, 2));
+        number.TextChanged += text =>
+        {
+            var digits = string.Concat(text.Where(char.IsAsciiDigit));
+            if (digits != text)
+            {
+                number.Text = digits;
+                number.CaretColumn = digits.Length;
+            }
+        };
+        void Begin() => Leave(() => Session.New(ulong.TryParse(number.Text, CultureInfo.InvariantCulture, out var map) ? map : Session.FirstMap));
+        number.TextSubmitted += _ => Begin();
+        Page(
+            Texts["menu.new"],
+            Choice("menu.begin", Begin, 26, true),
+            Centered(Style.Text(Texts["menu.map"], 16)),
+            number,
+            Choice("menu.other-map", () => number.Text = $"{Other()}"),
+            Style.Paragraph(Texts["menu.new.help"], PageWidth, 14, Style.SoftInk),
+            Choice("menu.back", () => Go(ShowFirst)));
+    }
+
+    protected void ShowLoad()
+    {
+        var saves = Session.Folder.List();
+        var rows = Style.Column(8);
+        foreach (var save in saves)
+        {
+            rows.AddChild(new SaveRow(save, () => Open(save.Path), () => AskExport(target => Export(save.Path, target)), () => Go(() => AskDelete(save))));
+        }
+        var list = new ScrollContainer
+        {
+            CustomMinimumSize = new(ListWidth, Mathf.Min(ListHeight, saves.Count * (SaveRow.Height + 8))),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        // The bar of the list needs its own place.
+        var inner = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        inner.AddThemeConstantOverride("margin_right", 14);
+        inner.AddChild(rows);
+        list.AddChild(inner);
+        Page(
+            Texts["menu.load"],
+            saves.Count > 0 ? list : Centered(Style.Text(Texts["saves.none"], 16, Style.SoftInk)),
+            Choice("saves.import", AskImport),
+            Choice("menu.back", () => Go(ShowFirst)));
+    }
+
+    private void AskDelete(SavedGame save)
+    {
+        List<Control> parts =
+        [
+            Centered(Style.Text(save.Header is { } header ? $"{SaveWords.When(header)} · {SaveWords.About(Texts, header)}" : Path.GetFileName(save.Path), 17)),
+            Centered(Style.Paragraph(Texts["menu.delete.help"], PageWidth, 14, Style.SoftInk)),
+
+            // The first button has the focus, so Enter by mistake keeps the save.
+            Choice("menu.keep", () => Go(ShowLoad), 22),
+            Choice("menu.delete-now", () =>
+            {
+                var isGone = Session.Delete(save.Path);
+                Go(ShowLoad);
+                Say(isGone ? "" : Texts["saves.delete-failed"]);
+            }, 19, true),
+        ];
+        if (save.Picture.Count > 0)
+        {
+            var picture = SaveRow.Picture(save, new(320, 180));
+            picture.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+            parts.Insert(0, picture);
+        }
+        Page(Texts["menu.delete.ask"], [.. parts]);
+    }
+
+    protected void ShowOptions()
+    {
+        string Now(bool isOff) => Texts[isOff ? "menu.off" : "menu.on"];
+        void Switch(Action change)
+        {
+            change();
+            Go(ShowOptions);
+        }
+        Page(
+            Texts["menu.options"],
+            new StoneButton("menu.language", Texts["menu.language", Texts["menu.language.name"]], () =>
+            {
+                Language.Turn();
+                var current = Current();
+                Leave(() => current, false);
+            }),
+            new StoneButton("menu.music", Texts["menu.music", Now(SoundSwitch.IsMusicOff)], () => Switch(SoundSwitch.TurnMusic)),
+            new StoneButton("menu.sound", Texts["menu.sound", Now(SoundSwitch.IsAllOff)], () => Switch(SoundSwitch.TurnAll)),
+            Choice("menu.back", () => Go(ShowFirst)));
+    }
+
+    protected void Open(string file) => Leave(() => Session.Open(file));
+
+    /// <summary>Shows "Loading", and then the other city. A bad file gives only a message.</summary>
+    protected async void Leave(Func<Start?> next, bool isAnother = true)
+    {
+        _middle.Visible = false;
+        Say(Texts["menu.loading"]);
+
+        // The words need one picture before the work begins.
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        try
+        {
+            var start = next();
+            if (isAnother)
+            {
+                BeforeLeaving();
+            }
+            Session.Go(GetTree(), start);
+        }
+        catch (SaveException error)
+        {
+            GD.PushWarning($"The save did not open: {error}");
+            _middle.Visible = true;
+            _page();
+            Say(SaveWords.Problem(Texts, error.Problem));
+        }
+    }
+
+    /// <summary>The window of the system asks for a place.</summary>
+    protected void AskExport(Action<string> chosen) =>
+        Ask(FileDialog.FileModeEnum.SaveFile, file => chosen(file.EndsWith(SaveFolder.Extension, StringComparison.OrdinalIgnoreCase) ? file : file + SaveFolder.Extension));
+
+    private void AskImport() => Ask(FileDialog.FileModeEnum.OpenFile, file =>
+    {
+        try
+        {
+            Session.Folder.Import(file);
+            Go(ShowLoad);
+        }
+        catch (SaveException error)
+        {
+            Say(SaveWords.Problem(Texts, error.Problem));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"The import failed: {error}");
+            Say(Texts["saves.failed"]);
+        }
+    });
+
+    private void Export(string save, string target)
+    {
+        try
+        {
+            SaveFolder.Export(save, target);
+            Say(Texts["saves.exported"]);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"The export failed: {error}");
+            Say(Texts["saves.export-failed"]);
+        }
+    }
+
+    private void Ask(FileDialog.FileModeEnum mode, Action<string> chosen)
+    {
+        var dialog = new FileDialog
+        {
+            Access = FileDialog.AccessEnum.Filesystem,
+            FileMode = mode,
+            UseNativeDialog = true,
+            Filters = [$"*{SaveFolder.Extension};{Texts["saves.file"]}"],
+            CurrentDir = OS.GetSystemDir(OS.SystemDir.Documents),
+            CurrentFile = mode == FileDialog.FileModeEnum.SaveFile ? $"terra-imperii-{DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}{SaveFolder.Extension}" : "",
+        };
+        dialog.FileSelected += file =>
+        {
+            dialog.QueueFree();
+            chosen(file);
+        };
+        dialog.Canceled += dialog.QueueFree;
+        AddChild(dialog);
+        dialog.PopupCentered(new(900, 600));
+    }
+
+    private static Label Centered(Label label)
+    {
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        return label;
+    }
+
+    private static int Other() => Random.Shared.Next(1, 10_000);
+}

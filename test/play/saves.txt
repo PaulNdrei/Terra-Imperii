@@ -1,0 +1,66 @@
+# Save, change the city, load, and find the old city again. Then the start menu and a new map.
+wheel -4
+wait 1.5
+key Space
+expect paused
+wait 0.5
+remember
+key F5
+until saved 20
+expect same
+key Space
+key B
+key Q
+click place:Hut:4,14
+until site:Hut 10
+key Esc
+expect menu
+expect paused
+click menu.load
+click menu.save-row
+reload
+expect menu:0
+expect paused
+expect same
+key Space
+until speed:1 5
+key Esc
+click menu.options
+click menu.language
+reload
+expect menu:0
+expect speed:1
+key Esc
+click menu.options
+key Esc
+expect menu
+key Esc
+expect menu:0
+expect speed:1
+key Esc
+click menu.to-start
+reload
+expect menu
+click menu.continue
+reload
+expect menu:0
+key Space
+key Esc
+click menu.to-start
+reload
+click menu.new
+click menu.begin
+reload
+expect menu:0
+expect speed:1
+key Esc
+click menu.save
+until saved 9
+expect saves:2
+click menu.load
+click menu.delete-row
+click menu.keep
+expect saves:2
+click menu.delete-row
+click menu.delete-now
+expect saves:1

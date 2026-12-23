@@ -15,6 +15,9 @@ public readonly record struct CameraView(float X, float Z, float Zoom, float Tur
             ? new(parts[0], parts[1], parts[2], Mathf.DegToRad(parts[3]), Mathf.DegToRad(parts[4]))
             : throw new FormatException("A view needs five numbers: x,z,zoom,turn,tilt.");
     }
+
+    public override string ToString() =>
+        string.Create(CultureInfo.InvariantCulture, $"{X:F2},{Z:F2},{Zoom:F2},{Mathf.RadToDeg(Turn):F2},{Mathf.RadToDeg(Tilt):F2}");
 }
 
 /// <summary>
@@ -44,14 +47,17 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     private Vector3 _shownFocus;
     private Vector3 _shownView;
 
-    private Vector3 View => new(_turn, Mathf.Max(_tilt, LowestTilt(_zoom)), Mathf.Log(_zoom));
+    /// <summary>Where the player looks now.</summary>
+    public CameraView View => new(_focus.X, _focus.Y, _zoom, _turn, _tilt);
+
+    private Vector3 Angles => new(_turn, Mathf.Max(_tilt, LowestTilt(_zoom)), Mathf.Log(_zoom));
 
     private Vector3 Focus => new(_focus.X, land.SurfaceAt(_focus.X, _focus.Y) + Mathf.Min(EyeHeight, 20 / _zoom), _focus.Y);
 
     public override void _Ready()
     {
         AddChild(_camera);
-        (_shownFocus, _shownView) = (Focus, View);
+        (_shownFocus, _shownView) = (Focus, Angles);
         Place();
     }
 
@@ -88,7 +94,7 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
         _focus = (_focus + new Vector2(move.X, move.Z)).Clamp(Vector2.Zero, Vector2.One * land.MapSize);
         var blend = 1 - Mathf.Exp(-Snap * step);
         _shownFocus = _shownFocus.Lerp(Focus, blend);
-        _shownView = _shownView.Lerp(View, blend);
+        _shownView = _shownView.Lerp(Angles, blend);
         Place();
     }
 

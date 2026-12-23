@@ -20,6 +20,7 @@ Two computers with the same seed and the same orders must have the same world. L
 - **Choose a well or a store by the real walk (`Closest`),** not by the straight line. A well across the river killed people who walked past the bank.
 - **After a change of a number in `NeedSystem`, play 20 seeds for some years** with a good player and a careless one. Deaths come from long walks and late evenings, and no small test shows them.
 - **Look at a village for some days after a change of the plan.** Passed tests did not show a builder who walked in and out for ever, or a well that waited two days for one stone.
+- **The save reads the fields of each record by itself.** A new component or a new good needs no save code. A new field, or another name, needs a step in `Saves/SaveSteps.cs`. Then run the tests, and commit the two new files of the new format. Never write an old file again.
 - **Kinds are data.** A civilization, a unit, a building and a good are entries in a table.
 - **One folder for each feature.** A feature reads another one only through its public components.
 - When you change a rule on purpose, the fixed hash in `WorldTests` can change. Check the reason before you write the new value.

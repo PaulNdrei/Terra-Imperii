@@ -11,45 +11,56 @@ namespace Terra.Game.Updates;
 public sealed partial class UpdateChecker : Node
 {
     private const double HoursBetweenChecks = 4;
+    private const double HealthySeconds = 45;
 
     // The install test signs its releases with its own key.
     private static string? TestKey => System.Environment.GetEnvironmentVariable("TERRA_UPDATE_TEST_KEY");
 
     private readonly CancellationTokenSource _closing = new();
+    private InstalledVersions? _versions;
+    private double _played;
 
     public override void _Ready()
     {
         // Only an installed copy updates itself. The launcher sets this variable.
         if (System.Environment.GetEnvironmentVariable("TERRA_INSTALL_ROOT") is not { Length: > 0 } root)
         {
+            SetProcess(false);
             return;
         }
-        var versions = new InstalledVersions(root);
-        versions.MarkStarted(Hud.Version);
-        _ = Task.Run(() => CheckForever(root, versions, _closing.Token));
+        _versions = new InstalledVersions(root);
+        _ = Task.Run(() => CheckForever(root, _versions, _closing.Token));
     }
 
-    public override void _ExitTree() => _closing.Cancel();
+    // A crash in the first seconds never reaches this line, so the launcher sees a bad start.
+    public override void _Process(double delta)
+    {
+        _played += delta;
+        if (_played >= HealthySeconds)
+        {
+            _versions?.MarkHealthy(Hud.Version);
+            SetProcess(false);
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        _versions?.MarkHealthy(Hud.Version);
+        _closing.Cancel();
+    }
 
     private async Task CheckForever(string root, InstalledVersions versions, CancellationToken closing)
     {
-        try
+        versions.RemoveOld(Hud.Version);
+        while (!closing.IsCancellationRequested)
         {
-            versions.RemoveOld(Hud.Version);
-            while (true)
+            await CheckOnce(root, closing);
+            if (Arguments.Value("quit-after-update-check") is not null)
             {
-                await CheckOnce(root, closing);
-                if (Arguments.Value("quit-after-update-check") is not null)
-                {
-                    GetTree().CallDeferred(SceneTree.MethodName.Quit);
-                    return;
-                }
-                await Task.Delay(TimeSpan.FromHours(HoursBetweenChecks), closing);
+                GetTree().CallDeferred(SceneTree.MethodName.Quit);
+                return;
             }
-        }
-        catch (OperationCanceledException)
-        {
-            // The game closes.
+            await Task.Delay(TimeSpan.FromHours(HoursBetweenChecks), closing).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 
@@ -60,10 +71,14 @@ public sealed partial class UpdateChecker : Node
             var found = await new ReleaseFeed(root, TestKey ?? ReleaseKey.Public).InstallNewest(Hud.Version, closing);
             GD.Print(found is null ? "UPDATE none" : $"UPDATE installed {found}");
         }
-        catch (Exception error) when (error is not OperationCanceledException)
+        catch (Exception error) when (!closing.IsCancellationRequested)
         {
             // No network, or a bad release. The game works without the update, and tries again later.
             GD.PushWarning($"The update failed: {error.Message}");
+        }
+        catch (OperationCanceledException)
+        {
+            // The game closes. The next start continues the download.
         }
     }
 }

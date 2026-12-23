@@ -12,28 +12,60 @@ public sealed class ReleaseInstaller(string root, string publicKey)
 {
     public void Install(string version, string asset, string checksums, string signature, Stream zip)
     {
-        Verify(version, asset, checksums, signature, zip);
+        VerifySignature(version, checksums, signature);
+        VerifyHash(asset, checksums, zip);
         var target = new InstalledVersions(root).FolderOf(version);
-        var work = $"{target}.tmp";
-        if (Directory.Exists(work))
-        {
-            Directory.Delete(work, recursive: true);
-        }
+        var work = $"{target}.{Guid.NewGuid():N}.tmp";
         Directory.CreateDirectory(work);
         try
         {
             // ExtractToDirectory refuses a file that would land outside the folder.
             ZipFile.ExtractToDirectory(zip, work);
-            Directory.Move(work, target);
+            if (Directory.Exists(target))
+            {
+                var damaged = $"{target}.{Guid.NewGuid():N}.old.tmp";
+                Files.MoveFolder(target, damaged);
+                Files.TryDelete(damaged);
+            }
+            Files.MoveFolder(work, target);
         }
-        catch
+        finally
         {
-            Directory.Delete(work, recursive: true);
-            throw;
+            Files.TryDelete(work);
         }
     }
 
-    private void Verify(string version, string asset, string checksums, string signature, Stream zip)
+    /// <summary>Puts a new launcher in place. The file name can be in use, so the old file moves away first.</summary>
+    public void InstallLauncher(string version, string asset, string program, string checksums, string signature, Stream file)
+    {
+        VerifySignature(version, checksums, signature);
+        VerifyHash(asset, checksums, file);
+        var target = Path.Combine(root, program);
+        var fresh = $"{target}.new.tmp";
+        using (var output = File.Create(fresh))
+        {
+            file.CopyTo(output);
+        }
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(fresh, (UnixFileMode)0b111_101_101);
+        }
+        var old = $"{target}.old.tmp";
+        if (File.Exists(target))
+        {
+            File.Move(target, old, overwrite: true);
+        }
+        File.Move(fresh, target);
+        Files.TryDelete(old);
+    }
+
+    public static bool HasHash(string checksums, string asset, Stream file)
+    {
+        var hash = Convert.ToHexStringLower(SHA256.HashData(file));
+        return checksums.Split('\n').Contains($"{hash}  {asset}");
+    }
+
+    private void VerifySignature(string version, string checksums, string signature)
     {
         using var key = ECDsa.Create();
         key.ImportSubjectPublicKeyInfo(Convert.FromBase64String(publicKey), out _);
@@ -46,18 +78,20 @@ public sealed class ReleaseInstaller(string root, string publicKey)
         {
             throw new InvalidDataException("The signature of the release is wrong.");
         }
-        var lines = checksums.Split('\n');
         // The release name on GitHub is not signed. This line is.
-        if (lines[0] != $"# version {version}")
+        if (checksums.Split('\n')[0] != $"# version {version}")
         {
             throw new InvalidDataException($"The signed files are not version {version}.");
         }
-        zip.Position = 0;
-        var hash = Convert.ToHexStringLower(SHA256.HashData(zip));
-        zip.Position = 0;
-        if (!lines.Contains($"{hash}  {asset}"))
+    }
+
+    private static void VerifyHash(string asset, string checksums, Stream file)
+    {
+        file.Position = 0;
+        if (!HasHash(checksums, asset, file))
         {
             throw new InvalidDataException($"{asset} does not match its signed hash.");
         }
+        file.Position = 0;
     }
 }

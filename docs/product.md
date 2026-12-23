@@ -139,7 +139,10 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 
 ## Updates
 
-- The game looks for a new version when it starts, at a regular interval, and on request. It checks the signature. It installs when the game opens or closes, never during play. [P]
+- The game looks for a new version when it starts, at a regular interval, and on request. It checks the signature. The new version starts the next time that the player opens the game, never during play. [P]
+- The game downloads the new version during play, into its own folder. The running game does not change. [A]
+- After two crashes in a row, the launcher opens the version before. [A]
+- The button for a check on request does not exist yet.
 - The game does not start with Windows. [A, approved by the person]
 - Windows can show a blue SmartScreen warning. The person accepts it. The README explains it. [P]
 

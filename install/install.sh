@@ -17,11 +17,11 @@ for name in "$zip" "$launcher"; do
   grep -qx "$hash  $name" "$work/SHA256SUMS" || { echo "$name is damaged. Try again." >&2; exit 1; }
 done
 target="$root/versions/$version"
-if [ ! -d "$target" ]; then
-  rm -rf "$target.tmp"
-  unzip -q "$work/$zip" -d "$target.tmp"
-  mv "$target.tmp" "$target"
-fi
+# Always a fresh copy, so this command also repairs a damaged game.
+fresh="$target.$$.tmp"
+unzip -q "$work/$zip" -d "$fresh"
+rm -rf "$target"
+mv "$fresh" "$target"
 install -m 755 "$work/$launcher" "$root/TerraImperii"
 if [ -z "${TERRA_NO_SHORTCUT:-}" ]; then
   mkdir -p "$HOME/.local/share/applications"

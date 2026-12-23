@@ -20,10 +20,14 @@ try {
         if ($sums -notcontains "$hash  $name") { throw "$name is damaged. Try again." }
     }
     $target = Join-Path $root "versions\$version"
-    if (-not (Test-Path $target)) {
-        Expand-Archive (Join-Path $work $zip) "$target.tmp" -Force
-        Move-Item "$target.tmp" $target
+    # Always a fresh copy, so this command also repairs a damaged game.
+    $fresh = "$target.$([guid]::NewGuid().ToString('N')).tmp"
+    Expand-Archive (Join-Path $work $zip) $fresh -Force
+    if (Test-Path $target) {
+        try { Remove-Item -Recurse -Force $target }
+        catch { Remove-Item -Recurse -Force $fresh; throw 'Close Terra Imperii, then run this command again.' }
     }
+    Move-Item $fresh $target
     $program = Join-Path $root 'TerraImperii.exe'
     Copy-Item (Join-Path $work $launcher) $program -Force
     if (-not $env:TERRA_NO_SHORTCUT) {

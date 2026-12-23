@@ -37,13 +37,13 @@ public sealed class UpdatesTests : IDisposable
     private static string Sums(string version, byte[] zip) =>
         $"# version {version}\n{Convert.ToHexStringLower(SHA256.HashData(zip))}  {Asset}\n";
 
-    private void Version(string version, bool started = true)
+    private string Version(string version) =>
+        Directory.CreateDirectory(Path.Combine(_root, "versions", version)).FullName;
+
+    private string Starts(int count)
     {
-        var folder = Directory.CreateDirectory(Path.Combine(_root, "versions", version)).FullName;
-        if (started)
-        {
-            File.WriteAllText(Path.Combine(folder, InstalledVersions.StartedFile), "");
-        }
+        var versions = new InstalledVersions(_root);
+        return string.Join(" ", Enumerable.Range(0, count).Select(_ => versions.PickForStart()));
     }
 
     [Theory]
@@ -124,41 +124,47 @@ public sealed class UpdatesTests : IDisposable
         Assert.Throws<FormatException>(() => GameVersion.Parse(text));
 
     [Fact]
-    public void A_started_version_is_trusted_from_then_on()
-    {
-        Version("0.1.0");
-        Version("0.2.0", started: false);
-        var versions = new InstalledVersions(_root);
-        versions.MarkStarted("0.2.0");
-        Assert.Equal("0.2.0 0.2.0 0.2.0", string.Join(" ", versions.PickForStart(), versions.PickForStart(), versions.PickForStart()));
-    }
-
-    [Fact]
     public void Nothing_starts_when_nothing_is_installed() => Assert.Null(new InstalledVersions(_root).PickForStart());
 
     [Fact]
     public void The_newest_version_starts()
     {
         Version("0.9.0");
-        Version("0.10.0", started: false);
-        Assert.Equal("0.10.0", new InstalledVersions(_root).PickForStart());
+        Version("0.10.0");
+        Assert.Equal("0.10.0", Starts(1));
     }
 
     [Fact]
-    public void A_new_version_that_never_starts_gives_way_to_the_old_one_after_two_tries()
+    public void A_version_that_crashes_twice_gives_way_to_the_old_one()
     {
         Version("0.1.0");
-        Version("0.2.0", started: false);
-        var versions = new InstalledVersions(_root);
-        Assert.Equal("0.2.0 0.2.0 0.1.0", string.Join(" ", versions.PickForStart(), versions.PickForStart(), versions.PickForStart()));
+        Version("0.2.0");
+        Assert.Equal("0.2.0 0.2.0 0.1.0", Starts(3));
+    }
+
+    [Fact]
+    public void A_healthy_run_forgives_the_crashes_before_it_but_not_the_ones_after_it()
+    {
+        Version("0.1.0");
+        Version("0.2.0");
+        Starts(2);
+        new InstalledVersions(_root).MarkHealthy("0.2.0");
+        Assert.Equal("0.2.0 0.2.0 0.1.0", Starts(3));
     }
 
     [Fact]
     public void The_only_version_always_gets_another_try()
     {
-        Version("0.1.0", started: false);
-        var versions = new InstalledVersions(_root);
-        Assert.Equal("0.1.0 0.1.0 0.1.0", string.Join(" ", versions.PickForStart(), versions.PickForStart(), versions.PickForStart()));
+        Version("0.1.0");
+        Assert.Equal("0.1.0 0.1.0 0.1.0", Starts(3));
+    }
+
+    [Fact]
+    public void A_version_that_the_launcher_cannot_open_gives_way_at_once()
+    {
+        Version("0.1.0");
+        Version("0.2.0");
+        Assert.Equal("0.1.0", new InstalledVersions(_root).PickForStart(except: ["0.2.0"]));
     }
 
     [Fact]
@@ -173,10 +179,32 @@ public sealed class UpdatesTests : IDisposable
     }
 
     [Fact]
+    public void A_locked_old_version_does_not_stop_the_cleanup()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows locks an open file.");
+        foreach (var version in (string[])["0.1.0", "0.2.0", "0.3.0"])
+        {
+            Version(version);
+        }
+        using var open = File.Create(Path.Combine(_root, "versions", "0.1.0", "game.exe"));
+        new InstalledVersions(_root).RemoveOld("0.3.0");
+    }
+
+    [Fact]
     public void A_folder_that_is_not_a_version_is_ignored()
     {
         Version("0.1.0");
         Version("0.2.0.tmp");
-        Assert.Equal("0.1.0", new InstalledVersions(_root).PickForStart());
+        Assert.Equal("0.1.0", Starts(1));
+    }
+
+    [Fact]
+    public void A_new_install_replaces_a_damaged_version()
+    {
+        File.WriteAllText(Path.Combine(Version("0.2.0"), "game.txt"), "damaged");
+        var zip = Zip();
+        var sums = Sums("0.2.0", zip);
+        new ReleaseInstaller(_root, PublicKey).Install("0.2.0", Asset, sums, Sign(sums), new MemoryStream(zip));
+        Assert.Equal("new game", File.ReadAllText(Path.Combine(_root, "versions", "0.2.0", "game.txt")));
     }
 }

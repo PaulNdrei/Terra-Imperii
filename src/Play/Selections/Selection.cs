@@ -44,7 +44,8 @@ public sealed class Selection
         Set(id == 0 ? [] : [id]);
     }
 
-    /// <summary>A box. People win over buildings, and buildings win over the rest, because the player wants them more.</summary>
+    /// <summary>A box. Adults win over children, people over buildings, and buildings over roads, because the player
+    /// wants them more.</summary>
     public void Box(World world, IEnumerable<int> ids, bool add)
     {
         var ranked = ids.Select(id => (Id: id, Rank: Rank(Kind.Of(world, id)))).Where(item => item.Rank > 0).ToArray();
@@ -140,7 +141,8 @@ public sealed class Selection
 
     private static int Rank(Kind kind) => kind.Thing switch
     {
-        Thing.Adult or Thing.Child => 3,
+        Thing.Adult => 4,
+        Thing.Child => 3,
         Thing.Building or Thing.Site => kind.Type == Sim.Buildings.BuildingType.Road ? 1 : 2,
         _ => 0,
     };

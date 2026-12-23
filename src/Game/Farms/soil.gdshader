@@ -7,8 +7,8 @@ render_mode specular_disabled;
 uniform vec2 across = vec2(0.0, 1.0);
 uniform float row_width = 0.8;
 uniform float rows = 1.0;
-uniform vec4 earth : source_color = vec4(0.52, 0.36, 0.23, 1.0);
-uniform vec4 crumbs : source_color = vec4(0.68, 0.50, 0.33, 1.0);
+uniform vec4 earth : source_color = vec4(0.44, 0.33, 0.22, 1.0);
+uniform vec4 crumbs : source_color = vec4(0.60, 0.46, 0.31, 1.0);
 
 varying vec3 place;
 varying float cloud;

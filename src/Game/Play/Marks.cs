@@ -1,0 +1,203 @@
+using Godot;
+using Terra.Game.Buildings;
+using Terra.Game.Land;
+using Terra.Game.Play.Crowd;
+using Terra.Play.Orders;
+using Terra.Play.Selections;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Work;
+
+namespace Terra.Game.Play;
+
+/// <summary>
+/// The marks on the ground: a soft ring around each selected thing, a weak one below the pointer, and a ring that
+/// closes where the player gave an order.
+/// </summary>
+internal sealed partial class Marks : Node3D
+{
+    public static readonly Color Selected = new(1f, 0.93f, 0.62f, 0.95f);
+    public static readonly Color Hovered = new(1f, 1f, 1f, 0.5f);
+    public static readonly Color Fits = new("9bd35a");
+    public static readonly Color Refused = new("e2593a");
+    private static readonly Color Helper = new(0.72f, 0.88f, 1f, 0.6f);
+
+    private const float Lift = 0.13f;
+    private const float AnswerSeconds = 0.9f;
+
+    private readonly PlayState _play;
+    private readonly LandView _land;
+    private readonly PeopleView _people;
+    private readonly ShaderMaterial _ring = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
+    private readonly ShaderMaterial _band = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
+    private readonly MultiMesh _rings = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = Quad(), InstanceCount = 512 };
+    private readonly Dictionary<int, MeshInstance3D> _outlines = [];
+
+    public Marks(PlayState play, LandView land, PeopleView people)
+    {
+        (_play, _land, _people) = (play, land, people);
+        _band.SetShaderParameter("is_band", true);
+        AddChild(new MultiMeshInstance3D
+        {
+            Multimesh = _rings,
+            MaterialOverride = _ring,
+            CustomAabb = new Aabb(new(-500, -200, -500), new(2500, 900, 2500)),
+        });
+        play.Answered += Close;
+    }
+
+    /// <summary>The thing below the pointer.</summary>
+    public int Hover { get; set; }
+
+    public override void _Process(double delta)
+    {
+        var world = _play.World;
+        var count = 0;
+        void Ring(Vector3 place, float radius, Color color)
+        {
+            if (count < _rings.InstanceCount)
+            {
+                _rings.SetInstanceTransform(count, OnGround(place, radius));
+                _rings.SetInstanceColor(count++, color);
+            }
+        }
+        var active = _play.Selection.Active(world).ToHashSet();
+        var workplaces = active.Where(id => Kind.Of(world, id).Thing == Thing.Building).ToHashSet();
+        var eye = GetViewport().GetCamera3D().GlobalPosition;
+        foreach (var figure in _people.Figures)
+        {
+            var radius = Mathf.Max(0.55f, eye.DistanceTo(figure.Place) * 0.0085f);
+            if (_play.Selection.Has(figure.Id))
+            {
+                Ring(figure.Place, radius, active.Contains(figure.Id) ? Selected : Selected with { A = 0.35f });
+            }
+            else if (figure.Id == Hover)
+            {
+                Ring(figure.Place, radius, Hovered);
+            }
+            else if (workplaces.Count > 0 && world.TryGet<Job>(new(figure.Id), out var job) && workplaces.Contains(job.Workplace))
+            {
+                Ring(figure.Place, radius, Helper);
+            }
+        }
+        foreach (var id in _play.Selection.Items.Append(Hover).Where(id => id != 0).Distinct())
+        {
+            var kind = Kind.Of(world, id);
+            if (kind.Thing is Thing.Tree or Thing.Pile or Thing.Stone || kind is { Thing: Thing.Building or Thing.Site, Type: BuildingType.Road })
+            {
+                var at = world.Get<Position>(new(id));
+                Ring(new(at.X / 1000f, 0, at.Z / 1000f), 1.25f, _play.Selection.Has(id) ? Selected : Hovered);
+            }
+        }
+        _rings.VisibleInstanceCount = count;
+        Outlines(active);
+    }
+
+    private void Outlines(HashSet<int> active)
+    {
+        var wanted = _play.Selection.Items.Append(Hover).Where(_play.City.Views.ContainsKey).ToHashSet();
+        foreach (var gone in _outlines.Keys.Where(id => !wanted.Contains(id)).ToList())
+        {
+            _outlines[gone].QueueFree();
+            _outlines.Remove(gone);
+        }
+        foreach (var id in wanted)
+        {
+            if (!_outlines.TryGetValue(id, out var outline))
+            {
+                outline = new MeshInstance3D { Mesh = Outline(_play.City.Views[id]), MaterialOverride = _band };
+                _outlines[id] = outline;
+                AddChild(outline);
+            }
+            var isSelected = _play.Selection.Has(id);
+            outline.SetInstanceShaderParameter("tint", isSelected ? Selected : Hovered);
+            outline.SetInstanceShaderParameter("strength", !isSelected || active.Contains(id) ? 1f : 0.4f);
+        }
+    }
+
+    // A ring that closes around the place and goes away.
+    private void Close(Answer answer, string text, Vector2 place)
+    {
+        var color = answer switch { Answer.No => Refused, Answer.Go => Fits, _ => new Color("ffd36b") };
+        var at = new Vector3(place.X, 0, place.Y);
+        var size = Mathf.Max(1.5f, GetViewport().GetCamera3D().GlobalPosition.DistanceTo(at with { Y = _land.HeightAt(at.X, at.Z) }) * 0.022f);
+        var ring = new MeshInstance3D { Mesh = _rings.Mesh, MaterialOverride = _ring, Transform = OnGround(at, size) };
+        ring.SetInstanceShaderParameter("tint", color);
+        AddChild(ring);
+        var tween = ring.CreateTween().SetParallel();
+        tween.TweenMethod(Callable.From<float>(part => ring.Transform = OnGround(at, size * part)), 1f, 0.42f, AnswerSeconds)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        tween.TweenMethod(Callable.From<float>(part => ring.SetInstanceShaderParameter("strength", part)), 1.3f, 0f, AnswerSeconds)
+            .SetEase(Tween.EaseType.In);
+        tween.Chain().TweenCallback(Callable.From(ring.QueueFree));
+    }
+
+    // A flat ring that leans as the ground does.
+    private Transform3D OnGround(Vector3 place, float radius)
+    {
+        var high = Mathf.Max(_land.SurfaceAt(place.X, place.Z), place.Y);
+        var (east, south) = (
+            _land.SurfaceAt(place.X + 0.7f, place.Z) - _land.SurfaceAt(place.X - 0.7f, place.Z),
+            _land.SurfaceAt(place.X, place.Z + 0.7f) - _land.SurfaceAt(place.X, place.Z - 0.7f));
+        var up = new Vector3(-east, 1.4f, -south).Normalized();
+        var right = Vector3.Right.Slide(up).Normalized();
+        return new(new Basis(right * radius, up, right.Cross(up) * radius), new(place.X, high + Lift, place.Z));
+    }
+
+    private static ArrayMesh Quad() => Band([new(-1, 0, -1), new(-1, 0, 1)], [new(1, 0, -1), new(1, 0, 1)], [new(-1, -1), new(-1, 1)], [new(1, -1), new(1, 1)]);
+
+    // A band around the site of a building, with round corners. It lies on the land.
+    private ArrayMesh Outline(BuildingView view)
+    {
+        const float wide = 0.17f;
+        const float round = 1.1f;
+        var ground = view.Model.Ground.Grow(0.55f);
+        List<Vector2> path = [];
+        (Vector2 Corner, float From)[] corners =
+        [
+            (new(ground.End.X - round, ground.End.Y - round), 0), (new(ground.Position.X + round, ground.End.Y - round), Mathf.Pi / 2),
+            (new(ground.Position.X + round, ground.Position.Y + round), Mathf.Pi), (new(ground.End.X - round, ground.Position.Y + round), Mathf.Pi * 1.5f),
+        ];
+        for (var corner = 0; corner < 4; corner++)
+        {
+            for (var i = 0; i <= 5; i++)
+            {
+                path.Add(corners[corner].Corner + (Vector2.FromAngle(corners[corner].From + (Mathf.Pi / 10 * i)) * round));
+            }
+            var (from, to) = (path[^1], corners[(corner + 1) % 4].Corner + (Vector2.FromAngle(corners[(corner + 1) % 4].From) * round));
+            var steps = Mathf.CeilToInt(from.DistanceTo(to) / 0.7f);
+            path.AddRange(Enumerable.Range(1, Math.Max(0, steps - 1)).Select(i => from.Lerp(to, (float)i / steps)));
+        }
+        path.Add(path[0]);
+        List<Vector3> inner = [];
+        List<Vector3> outer = [];
+        for (var i = 0; i < path.Count; i++)
+        {
+            var along = (path[(i + 1) % (path.Count - 1)] - path[(i + path.Count - 2) % (path.Count - 1)]).Normalized();
+            foreach (var (side, into) in ((float, List<Vector3>)[])[(-wide, inner), (wide, outer)])
+            {
+                var place = view.Transform * new Vector3(path[i].X + (along.Y * side), 0, path[i].Y - (along.X * side));
+                into.Add(place with { Y = _land.SurfaceAt(place.X, place.Z) + Lift });
+            }
+        }
+        return Band(inner, outer, [.. inner.Select(_ => new Vector2(-1, 0))], [.. outer.Select(_ => new Vector2(1, 0))]);
+    }
+
+    private static ArrayMesh Band(List<Vector3> left, List<Vector3> right, List<Vector2> leftUv, List<Vector2> rightUv)
+    {
+        List<int> faces = [];
+        for (var i = 0; i + 1 < left.Count; i++)
+        {
+            var (a, b, c, d) = (i, i + 1, left.Count + i, left.Count + i + 1);
+            faces.AddRange([a, c, b, b, c, d]);
+        }
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = left.Concat(right).ToArray();
+        arrays[(int)Mesh.ArrayType.TexUV] = leftUv.Concat(rightUv).ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = faces.ToArray();
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+}

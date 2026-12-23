@@ -1,0 +1,147 @@
+using Godot;
+using Terra.Game.Play;
+using Terra.Play.Build;
+using Terra.Play.Orders;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+
+namespace Terra.Game.Interface;
+
+/// <summary>
+/// The words near the pointer: the box of a selection, if a building fits and what it costs, and the short answers
+/// that rise from the ground after an order.
+/// </summary>
+internal sealed partial class PointerWords : Control
+{
+    private const float AnswerSeconds = 1.5f;
+    private const float RefusalSeconds = 3.2f;
+
+    private readonly PlayState _play;
+    private readonly Controls _controls;
+    private readonly Placer _placer;
+    private readonly Func<Vector2, float> _height;
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 8, 6));
+    private readonly Label _title = Style.Text("", 16, Style.TerracottaDark, true);
+    private readonly Label _state = Style.Text("", 14);
+    private readonly Label _price = Style.Text("", 13, Style.SoftInk);
+    private readonly Label _help = Style.Text("", 12, Style.SoftInk);
+    private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
+
+    public PointerWords(PlayState play, Controls controls, Placer placer, Func<Vector2, float> height)
+    {
+        (_play, _controls, _placer, _height) = (play, controls, placer, height);
+        Style.Quiet(this);
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _plate.AddChild(Style.Column(1, _title, _state, _price, _help));
+        AddChild(_plate);
+        play.Answered += Rise;
+    }
+
+    public PointerWords()
+        : this(null!, null!, null!, _ => 0)
+    {
+    }
+
+    private Texts Texts => _play.Texts;
+
+    public override void _Process(double delta)
+    {
+        QueueRedraw();
+        _plate.Visible = _controls.IsOverWorld && Fill();
+        if (_plate.Visible)
+        {
+            _plate.ResetSize();
+            _plate.Position = Style.Inside(_controls.Mouse + new Vector2(26, 24), _plate.Size, Size);
+        }
+        Rising((float)delta);
+    }
+
+    public override void _Draw()
+    {
+        if (_controls.Box is { } box)
+        {
+            DrawRect(box, new Color(Marks.Selected, 0.14f));
+            DrawRect(box.Grow(1), new Color(Style.Ink, 0.5f), false, 1);
+            DrawRect(box, new Color("ffedb0"), false, 1.6f);
+        }
+    }
+
+    private bool Fill()
+    {
+        switch (_play.Mode)
+        {
+            case Mode.GivingWork:
+                (_title.Text, _state.Text, _price.Text, _help.Text) = (Texts["command.GiveWork"], Texts["work.pick"], "", Texts["work.help"]);
+                _state.AddThemeColorOverride("font_color", Style.Ink);
+                break;
+            case Mode.Placing when _placer.Draft is { } draft:
+                Describe(draft);
+                break;
+            default:
+                return false;
+        }
+        _price.Visible = _price.Text.Length > 0;
+        return true;
+    }
+
+    private void Describe(Draft draft)
+    {
+        var type = draft.Building.Type;
+        _title.Text = Texts[$"building.{type}"];
+        _state.Text = !draft.Fits ? Texts[Response.KeyOf(draft.Reason)]
+            : draft.Bad.Count > 0 ? Texts["place.partly", draft.Bad.Count]
+            : Placer.HasDrag(type) && !_placer.IsDragging ? Texts[$"shape.{type}"]
+            : Texts["place.fits"];
+        _state.AddThemeColorOverride("font_color", draft.Fits ? Style.Good : Style.Bad);
+        var cost = BuildingKinds.Of(type).Cost;
+        var all = Terra.Sim.Goods.GoodKinds.All.Aggregate(Terra.Sim.Goods.Amounts.Empty, (sum, good) => sum.With(good, cost[good] * Math.Max(1, draft.Copies)));
+        var missing = BuildMenu.Missing(_play.World, type, Math.Max(1, draft.Copies));
+        _price.Text = missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : Texts["price", BuildingWords.Price(Texts, all)];
+        _price.AddThemeColorOverride("font_color", missing.Total > 0 ? Style.Terracotta : Style.SoftInk);
+        _help.Text = Texts[Placer.HasDrag(type) ? "place.help-drag" : "place.help"];
+    }
+
+    // A small plate that rises from the place of the order.
+    private void Rise(Answer answer, string text, Vector2 place)
+    {
+        var isNo = answer == Answer.No;
+        var plate = Style.Quiet(new PanelContainer());
+        var box = Style.Box(isNo ? new Color("fbe9df") : new Color(Style.Marble, 0.94f), isNo ? Style.Bad : Style.Bronze, 9, 1);
+        box.SetContentMarginAll(4);
+        box.ContentMarginLeft = box.ContentMarginRight = 10;
+        plate.AddThemeStyleboxOverride("panel", box);
+        var sign = answer switch { Answer.No => Sign.Warning, Answer.Go => Sign.Center, Answer.Carry => Sign.PutDown, _ => Sign.Build };
+        plate.AddChild(Style.Row(6, new Glyph(sign, 17, isNo ? Style.Bad : Style.Good), Style.Text(Texts[text], 15, isNo ? Style.Bad : Style.Ink)));
+        AddChild(plate);
+
+        // A new answer replaces an old one, because the player reads only the last one.
+        foreach (var (old, _, _, _) in _answers)
+        {
+            old.QueueFree();
+        }
+        _answers.Clear();
+        _answers.Add((plate, place, 0, isNo ? RefusalSeconds : AnswerSeconds));
+    }
+
+    private void Rising(float step)
+    {
+        var camera = GetViewport().GetCamera3D();
+        for (var i = _answers.Count - 1; i >= 0; i--)
+        {
+            var (plate, place, age, life) = _answers[i];
+            age += step;
+            if (age > life)
+            {
+                plate.QueueFree();
+                _answers.RemoveAt(i);
+                continue;
+            }
+            _answers[i] = (plate, place, age, life);
+            var at = new Vector3(place.X, _height(place) + 0.5f, place.Y);
+            plate.Visible = !camera.IsPositionBehind(at);
+            var pixel = camera.UnprojectPosition(at) - new Vector2(plate.Size.X / 2, 58 + (14 * Mathf.Min(1, age / 0.25f)));
+            plate.Position = Style.Inside(pixel, plate.Size, Size, 60).Round();
+            plate.Modulate = new Color(1, 1, 1, Mathf.Min(Mathf.Min(1, age / 0.12f), (life - age) / 0.4f));
+        }
+    }
+}

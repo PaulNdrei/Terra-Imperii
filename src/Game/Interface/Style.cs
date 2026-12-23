@@ -1,0 +1,95 @@
+using Godot;
+
+namespace Terra.Game.Interface;
+
+/// <summary>The colors, the letters and the boxes of the Roman frame.</summary>
+internal static class Style
+{
+    public static readonly Color Marble = new("f4eddf");
+    public static readonly Color MarbleShade = new("e2d6c0");
+    public static readonly Color Bronze = new("a9773a");
+    public static readonly Color BronzeLight = new("e0b468");
+    public static readonly Color BronzeDark = new("6b4520");
+    public static readonly Color Terracotta = new("b4512f");
+    public static readonly Color TerracottaDark = new("8a3a20");
+    public static readonly Color Ink = new("3b271a");
+    public static readonly Color SoftInk = new("6e5642");
+    public static readonly Color Good = new("5d7a2c");
+    public static readonly Color Bad = new("b03a24");
+
+    private static Font? _title;
+
+    /// <summary>Letters with small feet, as on a Roman stone. Each system has one of them.</summary>
+    public static Font Title => _title ??= new SystemFont
+    {
+        FontNames = ["Palatino Linotype", "Book Antiqua", "Palatino", "URW Palladio L", "P052", "Georgia", "serif"],
+        FontWeight = 600,
+        MultichannelSignedDistanceField = false,
+        SubpixelPositioning = TextServer.SubpixelPositioning.Auto,
+    };
+
+    public static Label Text(string text, int size = 15, Color? color = null, bool isTitle = false)
+    {
+        var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", color ?? Ink);
+        if (isTitle)
+        {
+            label.AddThemeFontOverride("font", Title);
+        }
+        return label;
+    }
+
+    /// <summary>A text that breaks into lines at a width.</summary>
+    public static Label Paragraph(string text, float width, int size = 15, Color? color = null)
+    {
+        var label = Text(text, size, color);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.CustomMinimumSize = new(width, 0);
+        return label;
+    }
+
+    public static StyleBoxFlat Box(Color fill, Color border, float radius = 5, int width = 1)
+    {
+        var box = new StyleBoxFlat { BgColor = fill, BorderColor = border, AntiAliasing = true, CornerDetail = 6 };
+        box.SetCornerRadiusAll((int)radius);
+        box.SetBorderWidthAll(width);
+        return box;
+    }
+
+    /// <summary>Keeps a plate inside the screen. On a very small screen, the top left corner wins.</summary>
+    public static Vector2 Inside(Vector2 place, Vector2 plate, Vector2 screen, float top = 8) =>
+        new(Mathf.Max(8, Mathf.Min(place.X, screen.X - plate.X - 8)), Mathf.Max(top, Mathf.Min(place.Y, screen.Y - plate.Y - 8)));
+
+    public static T Quiet<T>(T control)
+        where T : Control
+    {
+        control.MouseFilter = Control.MouseFilterEnum.Ignore;
+        control.FocusMode = Control.FocusModeEnum.None;
+        return control;
+    }
+
+    public static HBoxContainer Row(int gap = 6, params Control[] parts) => Fill(new HBoxContainer(), gap, parts);
+
+    public static VBoxContainer Column(int gap = 4, params Control[] parts) => Fill(new VBoxContainer(), gap, parts);
+
+    public static void Clear(Node parent)
+    {
+        foreach (var child in parent.GetChildren())
+        {
+            parent.RemoveChild(child);
+            child.QueueFree();
+        }
+    }
+
+    private static T Fill<T>(T box, int gap, Control[] parts)
+        where T : BoxContainer
+    {
+        box.AddThemeConstantOverride("separation", gap);
+        foreach (var part in parts)
+        {
+            box.AddChild(part);
+        }
+        return Quiet(box);
+    }
+}

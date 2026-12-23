@@ -1,0 +1,298 @@
+using System.Globalization;
+using Godot;
+using Terra.Game.Interface;
+using Terra.Game.Land;
+using Terra.Play.Build;
+using Terra.Play.Selections;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+using SimLand = Terra.Sim.Terrain.Land;
+using Tree = Terra.Sim.Terrain.Tree;
+
+namespace Terra.Game.Play;
+
+/// <summary>
+/// Plays the game with real mouse and key events, for a test or a picture: `--robot=script.txt`. Each line is one
+/// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `shot name.png` or `until ready:WoodCamp 200`.
+/// A step that fails closes the game with an error.
+/// </summary>
+internal sealed partial class Robot(string file, PlayState play, LandView land, Func<int, Vector3?> shown) : Node
+{
+    private readonly Queue<string> _steps = new(File.ReadAllLines(file).Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0));
+    private Vector2 _mouse;
+
+    public Robot()
+        : this("", null!, null!, _ => null)
+    {
+    }
+
+    public override void _Ready() => _ = Run();
+
+    private async Task Run()
+    {
+        try
+        {
+            await Frames(20);
+            while (_steps.TryDequeue(out var step))
+            {
+                GD.Print($"ROBOT {step}");
+                await Do(step.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+            }
+            GD.Print("ROBOT done");
+            GetTree().Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PrintErr($"ROBOT failed: {error.Message}");
+            GetTree().Quit(1);
+        }
+    }
+
+    private async Task Do(string[] words)
+    {
+        switch (words[0])
+        {
+            case "wait":
+                await Seconds(Number(words[1]));
+                break;
+            case "move":
+                await Move(Place(words[1]));
+                break;
+            case "click" or "double" or "right" or "shift-click":
+                await Click(words[0], Place(words[1]));
+                break;
+            case "drag" or "shift-drag":
+                await Drag(Place(words[1]), Place(words[2]), words[0] == "shift-drag");
+                break;
+            case "wheel":
+                await Wheel((int)Number(words[1]));
+                break;
+            case "key":
+                await Press(words[1], 2);
+                break;
+            case "hold":
+                await Press(words[1], (int)(Number(words[2]) * 60));
+                break;
+            case "look":
+                play.Camera.GoTo(Ground(words[1]));
+                await Seconds(0.8f);
+                break;
+            case "speed":
+                // Only the robot is so fast. It saves time in a test.
+                play.Clock.Speed = (int)Number(words[1]);
+                break;
+            case "shot":
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                GetViewport().GetTexture().GetImage().SavePng(words[1]);
+                break;
+            case "expect":
+                await Frames(8);
+                Check(words[1]);
+                break;
+            case "until":
+                await Until(words[1], Number(words[2]));
+                break;
+            default:
+                throw new FormatException($"The robot does not know \"{words[0]}\".");
+        }
+    }
+
+    private async Task Until(string what, float seconds)
+    {
+        var last = Time.GetTicksMsec() + (seconds * 1000);
+        while (!IsTrue(what))
+        {
+            if (Time.GetTicksMsec() > last)
+            {
+                Check(what);
+            }
+            await Frames(5);
+        }
+    }
+
+    private void Check(string what)
+    {
+        if (!IsTrue(what))
+        {
+            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}.");
+        }
+    }
+
+    // What a script can ask: `selected:3`, `mode:Menu`, `site:WoodCamp`, `ready:WoodCamp`, `stored:Wood:45`, `workers:WoodCamp:2`.
+    private bool IsTrue(string what)
+    {
+        var parts = what.Split(':');
+        var world = play.World;
+        var number = parts[^1] is var last && int.TryParse(last, CultureInfo.InvariantCulture, out var value) ? value : 1;
+        BuildingType Type() => Enum.Parse<BuildingType>(parts[1]);
+        int Count(Func<Entity, bool> isWanted) => world.All<Building>().Count(item => item.Component.Type == Type() && isWanted(item.Entity));
+        return parts[0] switch
+        {
+            "selected" => play.Selection.Items.Count == number,
+            "some" => play.Selection.Items.Count >= number,
+            "active" => play.Selection.Active(world).Count == number,
+            "mode" => play.Mode == Enum.Parse<Mode>(parts[1]),
+            "paused" => play.Clock.IsPaused,
+            "speed" => play.Clock.Speed == number && !play.Clock.IsPaused,
+            "hint" => play.Hints.Current == number,
+            "site" => Count(world.Has<Site>) >= number,
+            "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
+            "stored" => world.All<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) >= number,
+            "workers" => world.All<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
+            _ => throw new FormatException($"The robot cannot ask \"{what}\"."),
+        };
+    }
+
+    /// <summary>
+    /// A place on the screen: `800,450` in pixels, `button:Q`, or a thing of the world such as `person`, `person:3`,
+    /// `tree`, `Store` or `ground:10,-5` in metres from the first village.
+    /// </summary>
+    private Vector2 Place(string text)
+    {
+        if (char.IsDigit(text[0]))
+        {
+            return Pair(text);
+        }
+        if (text.StartsWith("button:", StringComparison.Ordinal))
+        {
+            var key = text[7..];
+            return GetParent().FindChildren("*", owned: false).OfType<SlotButton>().FirstOrDefault(button => button.KeyName == key && button.IsVisibleInTree())?.GetGlobalRect().GetCenter()
+                ?? throw new InvalidOperationException($"No button has the key {key}.");
+        }
+        var at = Ground(text);
+        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : 1.2f;
+        return GetViewport().GetCamera3D().UnprojectPosition(new(at.X, land.SurfaceAt(at.X, at.Y) + high, at.Y));
+    }
+
+    private Vector2 Ground(string text)
+    {
+        var world = play.World;
+        var start = world.All<SimLand>()[0].Component.Start;
+        var middle = new Vector2(start.X / 1000f, start.Z / 1000f);
+        var parts = text.Split(':');
+        var number = parts.Length > 1 && int.TryParse(parts[1], CultureInfo.InvariantCulture, out var value) ? value : 0;
+        Vector2 Of(Entity entity) => shown(entity.Id) is { } drawn ? new(drawn.X, drawn.Z) : world.Get<Position>(entity) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
+        switch (parts[0])
+        {
+            case "ground":
+                return middle + Pair(parts[1]);
+            case "person":
+                return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).ElementAt(number).Entity);
+            case "tree":
+                return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(middle)).ElementAt(number);
+            case "place":
+                // The nearest place where a building fits, such as `place:WoodCamp:-20,14`.
+                var wish = Pair(parts[2]);
+                var draft = Demo.Near(world, Enum.Parse<BuildingType>(parts[1]), (int)wish.X, (int)wish.Y, 0) ?? throw new InvalidOperationException("Nothing fits.");
+                return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
+            default:
+                var type = Enum.Parse<BuildingType>(parts[0]);
+                return Of(world.All<Building>().Where(item => item.Component.Type == type).ElementAt(number).Entity);
+        }
+    }
+
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
+
+    private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
+
+    private static Vector2 Pair(string text) => text.Split(',') is [var x, var y] ? new(Number(x), Number(y)) : throw new FormatException($"\"{text}\" is not a place.");
+
+    private async Task Move(Vector2 to, bool isDown = false)
+    {
+        var from = _mouse;
+        for (var i = 1; i <= 6; i++)
+        {
+            var next = from.Lerp(to, i / 6f);
+            Send(new InputEventMouseMotion { Relative = next - _mouse, ButtonMask = isDown ? MouseButtonMask.Left : 0 }, next);
+            await Frames(1);
+        }
+    }
+
+    private async Task Click(string kind, Vector2 at)
+    {
+        await Move(at);
+        var button = kind == "right" ? MouseButton.Right : MouseButton.Left;
+        var isShift = kind == "shift-click";
+        void Button(bool pressed, bool isDouble = false) =>
+            Send(new InputEventMouseButton { ButtonIndex = button, Pressed = pressed, DoubleClick = isDouble, ShiftPressed = isShift }, at);
+        Button(true);
+        await Frames(2);
+        Button(false);
+        if (kind == "double")
+        {
+            await Frames(2);
+            Button(true, true);
+            await Frames(2);
+            Button(false);
+        }
+        await Frames(3);
+    }
+
+    private async Task Drag(Vector2 from, Vector2 to, bool isShift)
+    {
+        await Move(from);
+        Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, ShiftPressed = isShift }, from);
+        await Frames(2);
+        await Move(to, true);
+        await Frames(3);
+        Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, ShiftPressed = isShift }, to);
+        await Frames(3);
+    }
+
+    private async Task Wheel(int steps)
+    {
+        for (var i = 0; i < Math.Abs(steps); i++)
+        {
+            Send(new InputEventMouseButton { ButtonIndex = steps > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = true }, _mouse);
+            await Frames(2);
+        }
+        await Seconds(0.5f);
+    }
+
+    private async Task Press(string text, int frames)
+    {
+        var parts = text.Split('+');
+        var key = parts[^1] switch
+        {
+            "." => Key.Period,
+            "Esc" => Key.Escape,
+            var digit when digit.Length == 1 && char.IsDigit(digit[0]) => Key.Key0 + (digit[0] - '0'),
+            var name => Enum.Parse<Key>(name),
+        };
+        InputEventKey Event(bool pressed) => new()
+        {
+            Keycode = key,
+            PhysicalKeycode = key,
+            Pressed = pressed,
+            CtrlPressed = parts.Contains("Ctrl"),
+            ShiftPressed = parts.Contains("Shift"),
+        };
+        Input.ParseInputEvent(Event(true));
+        await Frames(frames);
+        Input.ParseInputEvent(Event(false));
+        await Frames(4);
+    }
+
+    // The system gives pixels of the window, and the game counts in its own units.
+    private void Send(InputEventMouse move, Vector2 at)
+    {
+        _mouse = at;
+        var pixel = GetViewport().GetScreenTransform() * at;
+        (move.Position, move.GlobalPosition) = (pixel, pixel);
+        Input.ParseInputEvent(move);
+    }
+
+    private async Task Frames(int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+    }
+
+    private async Task Seconds(float seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+}

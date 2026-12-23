@@ -35,7 +35,7 @@ public sealed class SelectionTests
         var hut = _town.Building(BuildingType.Hut, 20, 20).Id;
         var tree = _town.Tree(30, 30).Id;
         var person = _town.Person(25, 25).Id;
-        _selection.Box(_town.World, [hut, tree, person], false);
+        _selection.Box(_town.World, [hut, _town.Person(26, 25, 7).Id, tree, person], false);
         Assert.Equal([person], _selection.Items);
         _selection.Box(_town.World, [hut, tree], false);
         Assert.Equal([hut], _selection.Items);

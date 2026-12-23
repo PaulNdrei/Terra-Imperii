@@ -4,10 +4,15 @@ using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Game.Farms;
 using Terra.Game.Goods;
+using Terra.Game.Interface;
 using Terra.Game.Land;
 using Terra.Game.Play.Crowd;
+using Terra.Game.Shell;
+using Terra.Play.Orders;
 using Terra.Play.Time;
+using Terra.Play.Words;
 using Terra.Sim;
+using Terra.Sim.Orders;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
@@ -26,6 +31,11 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private RoadView _roads = null!;
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
+    private PlayState _play = null!;
+    private Vector3 _firstPose;
+    private Vector2 _firstTarget;
+    private int _lastRefusal;
+    private ulong _quietUntil;
 
     public override void _Ready()
     {
@@ -45,8 +55,40 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
             Motion.Dig => Sound.Pick,
             _ => Sound.Hammer,
         }, place);
-        _ = camera;
+        AddPlay(paints);
         Follow();
+    }
+
+    // The control and the panels. A panel comes after the controls, so it gets each click first.
+    private void AddPlay(Paints paints)
+    {
+        var language = Arguments.Value("language") ?? Texts.Choose(OS.GetLocale());
+        _play = new PlayState(world, _clock, _city, camera, Texts.Load(language));
+        _city.IsSelected = _play.Selection.Has;
+        var placer = new Placer(_play, land, paints);
+        var marks = new Marks(_play, land, _people);
+        AddChild(placer);
+        AddChild(marks);
+        var controls = new Controls(_play, new Pointer(world, land, _city, _people), placer, marks);
+        AddChild(controls);
+        AddChild(new Shortcuts(_play, placer, controls));
+        AddChild(new PlayInterface(_play, controls, placer, paints, place => land.SurfaceAt(place.X, place.Y)));
+        _play.Answered += (answer, _, _) =>
+        {
+            // One horn is enough when a player tries a few places.
+            var now = Time.GetTicksMsec();
+            if (answer == Answer.No && now > _quietUntil)
+            {
+                _quietUntil = now + 8_000;
+                Sounds.Play(Sound.HornWarning);
+            }
+        };
+        if (Arguments.Value("robot") is { } script)
+        {
+            AddChild(new Robot(script, _play, land, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
+        }
+        _firstPose = camera.Pose;
+        _firstTarget = camera.Target;
     }
 
     public override void _Process(double delta)
@@ -54,11 +96,35 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         if (_clock.Update(delta))
         {
             Follow();
+            After();
         }
         _people.Show(delta);
+        if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
+        {
+            _play.Hints.CameraMoved();
+        }
     }
 
     public override void _ExitTree() => _clock.Dispose();
+
+    // What the player must know after a tick: an order that the rules refused, and the first log.
+    private void After()
+    {
+        _play.Selection.DropGone(world);
+        foreach (var (entity, refused) in world.All<RefusedOrder>())
+        {
+            if (entity.Id > _lastRefusal)
+            {
+                _lastRefusal = entity.Id;
+                _play.Say(_play.Texts[Response.KeyOf(refused.Reason)]);
+            }
+        }
+        if (_play.Hints.Watch(world))
+        {
+            _play.Say(_play.Texts["hint.done"]);
+            Sounds.Play(Sound.HornGoodNews);
+        }
+    }
 
     private void Follow()
     {

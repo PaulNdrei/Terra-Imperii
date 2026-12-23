@@ -94,6 +94,20 @@ internal sealed partial class BuildingView : Node3D
         SetRoof(_roofShown);
     }
 
+    /// <summary>Shows the ready building as a see-through shape in the color of an answer.</summary>
+    public void BecomeGhost(Color answer)
+    {
+        Show(1000);
+        foreach (var part in GetChildren().OfType<MeshInstance3D>())
+        {
+            part.Visible = part == _body || part == _roof || part == _base;
+            part.MaterialOverride = _paints.Ghost;
+            part.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            part.SetInstanceShaderParameter("answer", answer);
+        }
+        SetProcess(false);
+    }
+
     public override void _Process(double delta)
     {
         var step = (float)delta / FadeSeconds;

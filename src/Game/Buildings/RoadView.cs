@@ -14,7 +14,6 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
 {
     private const int Tile = 24;
     private readonly ShaderMaterial _stone = paints.Make("res://Buildings/road.gdshader");
-    private readonly ShaderMaterial _earth = paints.Make("res://Farms/soil.gdshader");
     private readonly Dictionary<(int, int, bool IsReady), (int Mark, MeshInstance3D Node)> _tiles = [];
     private (long, long) _seen = (-1, -1);
 
@@ -49,7 +48,7 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
             var node = new MeshInstance3D
             {
                 Mesh = Patch.Over(land, cells, 4, key.IsReady ? 1.18f : 1.02f, key.IsReady ? 0.09f : 0.05f, whole: near),
-                MaterialOverride = key.IsReady ? _stone : _earth,
+                MaterialOverride = key.IsReady ? _stone : paints.Yard,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             AddChild(node);

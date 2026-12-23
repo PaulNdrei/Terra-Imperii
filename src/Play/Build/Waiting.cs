@@ -8,14 +8,16 @@ using Terra.Sim.Terrain;
 namespace Terra.Play.Build;
 
 /// <summary>
-/// The orders that wait for the end of a pause. The rules do not know their buildings yet, so a new plan must also
-/// look at these.
+/// The orders that wait for the end of a pause, or for the other computers of a shared city. The rules do not know their
+/// buildings yet, so a new plan must also look at these.
 /// </summary>
 public static class Waiting
 {
-    public static IReadOnlyList<Draft> Drafts(World world) =>
+    public static IReadOnlyList<Draft> Drafts(World world) => Drafts(world, Orders(world));
+
+    public static IReadOnlyList<Draft> Drafts(World world, IEnumerable<Order> orders) =>
     [
-        .. Orders(world).Select(order => order switch
+        .. orders.Select(order => order switch
         {
             PlaceBuilding place => new Draft(Culture.Plan(world, place.Type, place.Column, place.Row, place.Turn), new([]), Refusal.None, []),
             PlaceFarm farm => new Draft(Culture.Plan(world, BuildingType.Farm, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),
@@ -25,8 +27,10 @@ public static class Waiting
     ];
 
     /// <summary>The buildings that the player already wants to demolish.</summary>
-    public static IReadOnlySet<int> Demolitions(World world) =>
-        Orders(world).OfType<Demolish>().Select(order => order.Building).ToHashSet();
+    public static IReadOnlySet<int> Demolitions(World world) => Demolitions(Orders(world));
+
+    public static IReadOnlySet<int> Demolitions(IEnumerable<Order> orders) =>
+        orders.OfType<Demolish>().Select(order => order.Building).ToHashSet();
 
     /// <summary>The same plan, but it does not fit when it needs the ground of a waiting one.</summary>
     public static Draft Among(this Draft draft, IReadOnlyList<Draft> waiting)
@@ -56,7 +60,7 @@ public static class Waiting
     private static IEnumerable<Cell> Ground(Draft draft) =>
         draft.Building.Type == BuildingType.Road ? draft.Cells : draft.Building.Cells().Concat(draft.Cells);
 
-    // The mayor of a neighbor uses the same orders.
-    private static IEnumerable<Order> Orders(World world) => world.All<PendingOrder>()
+    /// <summary>The orders of our city that are in the world. The mayor of a neighbor uses the same orders.</summary>
+    public static IEnumerable<Order> Orders(World world) => world.All<PendingOrder>()
         .Where(item => item.Component.City == Ownership.FirstCity).Select(item => item.Component.Order);
 }

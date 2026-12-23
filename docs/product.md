@@ -175,6 +175,11 @@ A job has a target. The target is a place or another entity. [P]
 
 - Local network first. The design must allow internet play later. [P]
 - The speed is always normal in multiplayer. [P]
+- First step: two to four players care for one city, and all give orders to the same people. A city for each player comes later. [A]
+- The first player who takes a body leads it. Nobody else can move it until it is free. [A]
+- Only the host saves the city. When the host leaves, the city closes for all. [A]
+- When a computer is late, the others wait and read its name. After one minute, the others go on without it. [A]
+- A player has a Roman name first and can change it. The game never sends the name of the computer account. [A]
 
 ## Physics
 

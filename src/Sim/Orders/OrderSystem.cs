@@ -202,6 +202,10 @@ public sealed class OrderSystem : ISystem
         {
             return Refusal.TooYoung;
         }
+        if (world.Has<Controlled>(person))
+        {
+            return Refusal.UnderControl;
+        }
         if (building.Kind.Jobs == 0 || world.Has<Demolition>(workplace))
         {
             return Refusal.NoJobs;
@@ -209,7 +213,7 @@ public sealed class OrderSystem : ISystem
         var others = HireSystem.Workers(world, workplace).Where(worker => worker != person).ToArray();
         if (others.Length >= building.Kind.Jobs)
         {
-            var leaver = others.FirstOrDefault(worker => !world.Get<Job>(worker).ByOrder);
+            var leaver = others.FirstOrDefault(worker => !world.Get<Job>(worker).ByOrder && !world.Has<Controlled>(worker));
             if (leaver == default)
             {
                 return Refusal.NoJobs;
@@ -227,6 +231,10 @@ public sealed class OrderSystem : ISystem
         if (!world.Has<Job>(person))
         {
             return Refusal.NoJobs;
+        }
+        if (world.Has<Controlled>(person))
+        {
+            return Refusal.UnderControl;
         }
         world.Remove<Job>(person);
         Stop(world, person);

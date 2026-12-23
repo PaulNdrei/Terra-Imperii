@@ -35,6 +35,9 @@ public sealed record NameBook(NameRule Rule, IReadOnlyList<string> Women, IReadO
         return $"{first} {(isWoman ? family : family[..^1] + "us")}";
     }
 
+    /// <summary>A first name for a number, of a woman or of a man in turn.</summary>
+    public string Any(int number) => number % 2 == 0 ? Women[number / 2 % Women.Count] : Men[number / 2 % Men.Count];
+
     private string First(int person, bool isWoman)
     {
         var names = isWoman ? Women : Men;

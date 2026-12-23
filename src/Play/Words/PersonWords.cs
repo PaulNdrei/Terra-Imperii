@@ -20,6 +20,9 @@ public static class PersonWords
     public static string Name(World world, Texts texts, int person) => CivilizationKinds.Of(Culture.OfThing(world, new(person))).Names.Of(
         texts, person, world.Get<Citizen>(new(person)).Sex == Sex.Female, Family.Of(world, new(person)).Father);
 
+    /// <summary>A first name for a player who did not choose one yet.</summary>
+    public static string AnyName(int number) => CivilizationKinds.Of(Civilization.Rome).Names.Any(number);
+
     public static string Job(World world, Texts texts, int person)
     {
         var entity = new Entity(person);

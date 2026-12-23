@@ -13,6 +13,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Terra.Game.Tests" />
     <ProjectReference Include="../Sim/Terra.Sim.csproj" />
+    <ProjectReference Include="../Net/Terra.Net.csproj" />
     <ProjectReference Include="../Play/Terra.Play.csproj" />
     <ProjectReference Include="../Updates/Terra.Updates.csproj" />
   </ItemGroup>

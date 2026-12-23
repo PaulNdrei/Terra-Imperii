@@ -119,6 +119,16 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
+    name: "lands",
+    // The page of a new city. The picture of the first card needs a moment.
+    options: ["--menu=1", "--time=16"],
+    steps: ["click menu.new", "wait 2", "click menu.place.athens", "wait 0.5"],
+    width: 1400,
+    quality: 72,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
     name: "autumn",
     options: [...town, "--time=17.6", "--season=0.62", "--look=-20,0,55,110,22"],
     steps: ["wait 3"],

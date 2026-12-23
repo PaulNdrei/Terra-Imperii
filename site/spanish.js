@@ -42,6 +42,11 @@ window.spanish = {
   "land.text":
     "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río.",
   "land.alt": "Unos ciervos comen al borde de un bosque, junto al río",
+  "places.title": "Empieza en la Tierra real",
+  "places.text":
+    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía.",
+  "places.alt":
+    "La página de una ciudad nueva, con seis tarjetas. Cada una muestra una tierra desde arriba: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles.",
   "person.alt":
     "El juego con un habitante elegido. El panel muestra su nombre, su edad, su trabajo, lo que lleva en las manos y su ánimo.",
   "different.title": "Un juego de estrategia que te deja respirar",

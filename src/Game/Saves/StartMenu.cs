@@ -12,6 +12,7 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
 {
     private const float TurnInSecond = 0.012f;
     private const float TitleHeight = 130;
+    private static readonly string[] CreditLines = ["heights", "plants", "changed", "people", "engine"];
     private CameraView _view;
     private Label _title = null!;
 
@@ -79,7 +80,23 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
             ShowAchievements(null);
         }), 22));
         parts.Add(Choice("menu.options", () => Go(ShowOptions), 22));
-        parts.Add(Choice("menu.quit", () => Closing.Quit(GetTree()), 22));
+
+        // Side by side, so that a small screen also has room for a message and for the key of the music.
+        Control[] last = [Choice("menu.credits", () => Go(ShowCredits), 22), Choice("menu.quit", () => Closing.Quit(GetTree()), 22)];
+        foreach (var button in last)
+        {
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        }
+        parts.Add(Style.Row(10, last));
         Page("", [.. parts]);
     }
+
+    // The licenses of the maps ask for this. docs/credits.md says the same.
+    private void ShowCredits() =>
+        Page(
+            Texts["menu.credits"],
+            [
+                .. CreditLines.Select(line => Style.Paragraph(Texts[$"credits.{line}"], PageWidth, 15)),
+                Choice("menu.back", () => Go(ShowFirst)),
+            ]);
 }

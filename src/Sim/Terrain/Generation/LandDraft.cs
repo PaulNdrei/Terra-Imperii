@@ -1,34 +1,60 @@
 using Terra.Sim.Core;
+using Terra.Sim.Terrain.Maps;
 
 namespace Terra.Sim.Terrain.Generation;
 
 /// <summary>The land while the stages make it: one value for each corner.</summary>
 internal sealed class LandDraft
 {
-    public const int Columns = 384;
-    public const int Rows = 384;
-    public const int Width = Columns * Land.CellSize;
-    public const int Depth = Rows * Land.CellSize;
-    public const int Count = (Columns + 1) * (Rows + 1);
+    /// <summary>The cells on each side of a map that comes from a number.</summary>
+    public const int Side = 384;
 
-    public int[] Height { get; } = new int[Count];
+    public LandDraft(RealMap? real = null)
+    {
+        Real = real;
+        (Columns, Rows) = real is null ? (Side, Side) : (real.Columns, real.Rows);
+        Height = new int[Count];
+        Water = [.. Enumerable.Repeat(Land.NoWater, Count)];
+        Ground = [.. Enumerable.Repeat(Terrain.Ground.Grass, Count)];
+        Fresh = new int[Count];
+        Inland = new int[Count];
+        Channel = new bool[Count];
+    }
 
-    public int[] Water { get; } = [.. Enumerable.Repeat(Land.NoWater, Count)];
+    public int Columns { get; }
 
-    public Ground[] Ground { get; } = [.. Enumerable.Repeat(Terrain.Ground.Grass, Count)];
+    public int Rows { get; }
+
+    public int Width => Columns * Land.CellSize;
+
+    public int Depth => Rows * Land.CellSize;
+
+    public int Count => (Columns + 1) * (Rows + 1);
+
+    /// <summary>The settlers look for their place around here.</summary>
+    public Position Middle => Real?.City ?? new(Width / 2, Depth / 2);
+
+    /// <summary>The real place that the land comes from, or nothing for a map from a number.</summary>
+    public RealMap? Real { get; }
+
+    public int[] Height { get; }
+
+    public int[] Water { get; }
+
+    public Ground[] Ground { get; }
 
     /// <summary>The distance to the nearest river.</summary>
-    public int[] Fresh { get; } = new int[Count];
+    public int[] Fresh { get; }
 
     /// <summary>The distance to the shore line, positive on the land side.</summary>
-    public int[] Inland { get; } = new int[Count];
+    public int[] Inland { get; }
 
     /// <summary>The corners in the bed of the river, and under its water or not.</summary>
-    public bool[] Channel { get; } = new bool[Count];
+    public bool[] Channel { get; }
 
-    public static int At(int c, int r) => (r * (Columns + 1)) + c;
+    public int At(int c, int r) => (r * (Columns + 1)) + c;
 
-    public static int Nearest(int x, int z) =>
+    public int Nearest(int x, int z) =>
         At(
             Math.Clamp((x + (Land.CellSize / 2)) / Land.CellSize, 0, Columns),
             Math.Clamp((z + (Land.CellSize / 2)) / Land.CellSize, 0, Rows));

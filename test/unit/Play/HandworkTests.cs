@@ -90,6 +90,10 @@ public sealed class HandworkTests
         Assert.Equal("Put a tool on the ground", hand.Choices[0].Text);
         Assert.True(hand.IsSure);
 
+        Press(me);
+        Assert.StartsWith("Take 2 logs", Look(me).Choices[0].Text, StringComparison.Ordinal);
+        Give(me, Good.None, 0, Good.Tool);
+
         // On empty ground, nobody wants to lose the tool with the wrong key.
         Go(me, new(10, 10));
         Assert.False(Look(me).IsSure);
@@ -145,6 +149,27 @@ public sealed class HandworkTests
         Assert.Equal("Build (0%)", Look(me).Choices[0].Text);
         Press(me, 5_000);
         Assert.False(_town.World.Has<Site>(site));
+    }
+
+    [Fact]
+    public void Without_an_axe_the_tree_says_where_one_is_and_the_store_offers_it_first()
+    {
+        _town.Tree(20, 20);
+        var me = _town.Puppet(20, 20);
+        var work = new Handwork(_town.World, English, me.Id);
+        Hand Look() => work.Look(_town.World.Get<Position>(me)!, South);
+        Assert.Equal("", Look().Tip);
+        var store = _town.Building(BuildingType.Store, 30, 18, 1, (Good.Bread, 60), (Good.Tool, 3));
+        Assert.Equal("There is an axe in the store, 18 m away", Look().Tip);
+        Go(me, _town.World.Get<Building>(store)!.Entrance);
+        Assert.Equal("Take an axe", Look().Choices[0].Text);
+        _town.Do(me, Look().Choices[0].Act);
+        Go(me, new(20, 20));
+        Assert.Equal("Chop the tree", Look().Choices[0].Text);
+        Assert.Equal("", Look().Tip);
+        _town.World.Set(me, Hands.Empty);
+        Go(me, _town.World.Get<Building>(store)!.Entrance);
+        Assert.Equal("Take 12 loaves", Look().Choices[0].Text);
     }
 
     [Fact]

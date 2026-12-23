@@ -19,7 +19,8 @@ public sealed record Choice(Act Act, string Text);
 /// <param name="Choices">The most sensible one is the first.</param>
 /// <param name="Why">Why the thing in front gives no choice, or an empty text.</param>
 /// <param name="IsSure">False when the first choice only lays the tool down. The player must choose it.</param>
-public sealed record Hand(IReadOnlyList<Choice> Choices, string Why, bool IsSure);
+/// <param name="Tip">Where the right tool is, or an empty text.</param>
+public sealed record Hand(IReadOnlyList<Choice> Choices, string Why, bool IsSure, string Tip = "");
 
 /// <summary>
 /// Looks at the things around a body under direct control. The thing in front comes first. The rules say what is
@@ -38,6 +39,10 @@ public sealed class Handwork(World world, Texts texts, int person)
     private readonly List<Choice> _choices = [];
     private string _why = "";
     private bool _isFull;
+    private string _tip = "";
+
+    // The work that lacked its tool. In the store, this tool comes first.
+    private BuildingType? _lacks;
     private Position _at = new(0, 0);
 
     private Hands Hands => world.Get<Hands>(_me);
@@ -46,7 +51,8 @@ public sealed class Handwork(World world, Texts texts, int person)
     /// <param name="front">The side where the player looks. X is east and Y is south.</param>
     public Hand Look(Position at, Vector2 front)
     {
-        (_at, _why, _isFull) = (at, "", false);
+        (_at, _why, _isFull, _tip) = (at, "", false, "");
+        _lacks = Hands.HasTool ? null : _lacks;
         _choices.Clear();
         foreach (var thing in Around(front))
         {
@@ -69,7 +75,7 @@ public sealed class Handwork(World world, Texts texts, int person)
         {
             _choices.Add(new(Act.Drop(Good.Tool, 1), texts["hand.drop", MyTool()]));
         }
-        return new([.. _choices], _why, isSure);
+        return new([.. _choices], _why, isSure, _tip);
     }
 
     /// <summary>How far the work of this moment is, from 0 to 1, or null when the hands rest.</summary>
@@ -99,7 +105,7 @@ public sealed class Handwork(World world, Texts texts, int person)
     private IEnumerable<Entity> Around(Vector2 front)
     {
         List<(float Score, Entity Thing)> near = [];
-        void Add(Entity thing)
+        void Add(Entity thing, float later = 0)
         {
             var place = world.Get<Position>(thing);
             var way = new Vector2(place.X - _at.X, place.Z - _at.Z) / 1000;
@@ -107,16 +113,17 @@ public sealed class Handwork(World world, Texts texts, int person)
             var ahead = apart < 0.01f ? 1 : Vector2.Dot(way / apart, front);
             if (apart < Beside || (apart < Seen && ahead > 0.3f))
             {
-                near.Add((apart * (2 - ahead), thing));
+                near.Add(((apart * (2 - ahead)) + later, thing));
             }
         }
         foreach (var (entity, _) in world.All<Tree>())
         {
             Add(entity);
         }
-        foreach (var (entity, _) in world.All<Pile>())
+        foreach (var (entity, pile) in world.All<Pile>())
         {
-            Add(entity);
+            // Who lays the axe down wants the log, not the axe again.
+            Add(entity, pile.Good == Good.Tool ? Seen : 0);
         }
         foreach (var (entity, _) in world.All<Plot>())
         {
@@ -204,7 +211,8 @@ public sealed class Handwork(World world, Texts texts, int person)
         }
         var wanted = world.All<Building>().Select(item => item.Entity).Where(place => place != thing).ToArray();
         return GoodKinds.All.Where(good => stock.Held[good] > 0 && Storage.Offers(world, thing, good))
-            .OrderByDescending(good => good != Good.Tool && wanted.Any(place => Storage.Wants(world, place, good) && Storage.Room(world, place, good) > 0))
+            .OrderByDescending(good => good == Good.Tool && _lacks is not null)
+            .ThenByDescending(good => good != Good.Tool && wanted.Any(place => Storage.Wants(world, place, good) && Storage.Room(world, place, good) > 0))
             .ThenByDescending(good => stock.Held[good]);
     }
 
@@ -221,7 +229,7 @@ public sealed class Handwork(World world, Texts texts, int person)
     private void Take(Entity from, Good good)
     {
         var act = Act.Take(from, good, All);
-        var words = good == Good.Tool ? texts["tool.any"] : Units(good, Math.Max(1, ActionRules.Units(world, _me, act)));
+        var words = good == Good.Tool ? texts[$"tool.{_lacks?.ToString() ?? "any"}"] : Units(good, Math.Max(1, ActionRules.Units(world, _me, act)));
         Offer(act, texts["hand.take", words]);
     }
 
@@ -265,8 +273,30 @@ public sealed class Handwork(World world, Texts texts, int person)
     {
         var hands = Hands;
         var isRight = hands.HasTool && (hands.ToolHome == 0 || PersonWords.ToolOf(world, person) == home);
-        return isRight ? texts[key] : texts["hand.slow", texts[key], texts[$"tool.{home}"]];
+        if (isRight)
+        {
+            return texts[key];
+        }
+        if (_tip.Length == 0 && !hands.HasTool)
+        {
+            _tip = WhereIs(home);
+            _lacks = home;
+        }
+        return texts["hand.slow", texts[key], texts[$"tool.{home}"]];
     }
+
+    // The nearest place with a tool for this work: its own workplace, or a store.
+    private string WhereIs(BuildingType home)
+    {
+        var place = world.All<Building>()
+            .Where(item => (item.Component.Type == home || Storage.IsStore(world, item.Entity)) && Storage.IsReady(world, item.Entity)
+                && world.TryGet<Stock>(item.Entity, out var stock) && stock.Held[Good.Tool] > 0)
+            .Select(item => (item.Component.Type, Far: Apart(item.Component.Entrance.Center)))
+            .OrderBy(item => item.Far).Take(1).ToArray();
+        return place is [var (type, far)] ? texts["hand.tool-at", texts[$"tool.{home}"], texts[$"in.{type}"], far] : "";
+    }
+
+    private int Apart(Position to) => (int)(new Vector2(to.X - _at.X, to.Z - _at.Z).Length() / 1000);
 
     private string MyTool() => texts[$"tool.{PersonWords.ToolOf(world, person)?.ToString() ?? "any"}"];
 

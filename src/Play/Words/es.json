@@ -347,5 +347,10 @@
   "hand.more": "Rueda: {0}",
   "control.help": "W A S D: caminar · Ratón: mirar · V: primera o tercera persona · Esc: salir",
   "control.gone": "{0} ya no está. Vuelves a ver toda la ciudad.",
-  "control.left": "{0} sigue por su cuenta"
+  "control.left": "{0} sigue por su cuenta",
+  "hand.tool-at": "Hay {0} {1}, a {2} m",
+  "in.Store": "en el almacén",
+  "in.WoodCamp": "en el campamento de leñadores",
+  "in.Quarry": "en la cantera",
+  "in.Farm": "en la granja"
 }

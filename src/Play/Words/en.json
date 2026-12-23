@@ -347,5 +347,10 @@
   "hand.more": "Wheel: {0}",
   "control.help": "W A S D: walk · Mouse: look · V: first or third person · Esc: leave",
   "control.gone": "{0} is not here any more. You see the whole city again.",
-  "control.left": "{0} goes on alone"
+  "control.left": "{0} goes on alone",
+  "hand.tool-at": "There is {0} {1}, {2} m away",
+  "in.Store": "in the store",
+  "in.WoodCamp": "in the wood camp",
+  "in.Quarry": "in the quarry",
+  "in.Farm": "on the farm"
 }

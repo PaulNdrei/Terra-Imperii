@@ -14,9 +14,9 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
     // One light is the sun and then the moon. It changes its place when it gives no light, so nobody sees the change.
     private readonly DirectionalLight3D _light = new()
     {
-        LightAngularDistance = 0.5f,
+        LightAngularDistance = 0,
         ShadowEnabled = true,
-        ShadowBlur = 1.3f,
+        ShadowBlur = 1.7f,
         ShadowNormalBias = 1.5f,
         ShadowOpacity = 0.94f,
         DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,

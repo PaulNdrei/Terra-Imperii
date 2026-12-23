@@ -14,6 +14,9 @@ public static class Stride
     /// <summary>The body stays this far from a wall, in millimetres.</summary>
     public const int Girth = 250;
 
+    // From the middle of a normal tree to the middle of the body.
+    private const int Trunk = 650;
+
     /// <summary>The longest step of a tick at this place, in millimetres.</summary>
     public static int Pace(World world, Ways ways, Entity person, Position at)
     {
@@ -31,7 +34,34 @@ public static class Stride
         var x = Math.Clamp(to.X, Girth, (land.Columns * Land.CellSize) - Girth - 1);
         var z = Math.Clamp(to.Z, Girth, (land.Rows * Land.CellSize) - Girth - 1);
         var side = Along(from.X, x, at => IsFree(world, ways, from, new(at, from.Z)));
-        return new(side, Along(from.Z, z, at => IsFree(world, ways, new(side, from.Z), new(side, at))));
+        var place = new Position(side, Along(from.Z, z, at => IsFree(world, ways, new(side, from.Z), new(side, at))));
+        return AroundTrees(world, ways, from, place);
+    }
+
+    // The body slides around a trunk. Someone who already stands in one can only go out.
+    private static Position AroundTrees(World world, Ways ways, Position from, Position to)
+    {
+        foreach (var (entity, tree) in world.All<Tree>())
+        {
+            var trunk = world.Get<Position>(entity);
+            long dx = to.X - trunk.X;
+            long dz = to.Z - trunk.Z;
+            var wide = Trunk * tree.SizePermille / 1000;
+            if (Math.Abs(dx) >= wide || Math.Abs(dz) >= wide)
+            {
+                continue;
+            }
+            long oldX = from.X - trunk.X;
+            long oldZ = from.Z - trunk.Z;
+            var least = Math.Min(wide, WholeMath.Root((oldX * oldX) + (oldZ * oldZ)));
+            var apart = WholeMath.Root((dx * dx) + (dz * dz));
+            if (apart < least)
+            {
+                var round = apart == 0 ? from : new Position(trunk.X + (int)(dx * least / apart), trunk.Z + (int)(dz * least / apart));
+                return IsFree(world, ways, from, round) ? round : from;
+            }
+        }
+        return to;
     }
 
     /// <summary>One tick of the way. It is false at the end, or at a wall.</summary>

@@ -108,6 +108,27 @@ public sealed class StrideTests
     }
 
     [Fact]
+    public void It_goes_around_a_trunk_and_not_through_it()
+    {
+        var town = new SmallTown();
+        var trunk = town.World.Get<Position>(town.Tree(24, 20))!;
+        var me = town.Puppet(20, 20);
+        var goal = new Position(trunk.X + 4_000, trunk.Z + 60);
+        town.Order(new Perform(me.Id, Act.StrideTo(goal)));
+        for (var i = 0; i < 120; i++)
+        {
+            town.Run(1);
+            Assert.False(Reach.Near(Place(town, me), trunk, 600));
+        }
+        Assert.Equal(goal, Place(town, me));
+
+        // A person who works at the trunk can always leave it.
+        town.World.Set(me, new Position(trunk.X + 10, trunk.Z));
+        Go(town, me, SmallTown.At(28, 20));
+        Assert.Equal(SmallTown.At(28, 20), Place(town, me));
+    }
+
+    [Fact]
     public void It_never_leaves_the_map()
     {
         var town = new SmallTown();

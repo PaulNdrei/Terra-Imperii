@@ -34,6 +34,9 @@ public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Re
     public static readonly Sound JarDown = new("jar-down", Reach: 100);
     public static readonly Sound BasketDown = new("basket-down", Reach: 80);
     public static readonly Sound Tool = new("tool", Reach: 90);
+    public static readonly Sound Swing = new("swing", Reach: 45);
+    public static readonly Sound Blow = new("blow", Reach: 110);
+    public static readonly Sound ShieldBlow = new("shield-blow", Reach: 170);
     public static readonly Sound FallingWall = new("falling-wall", Reach: 250);
 
     public static readonly Sound Millstone = new("millstone", Reach: 120, Loop: true);

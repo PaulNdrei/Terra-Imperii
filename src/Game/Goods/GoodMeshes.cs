@@ -101,6 +101,43 @@ internal static class GoodMeshes
         Disc(sculpt, new(0.01f, 0.62f, 0), Vector3.Up, 0.1f, 7, content, content.Darkened(0.1f));
     }
 
+    /// <summary>Three ripe ears, for the button of the grain.</summary>
+    public static ArrayMesh Ears()
+    {
+        var sculpt = new Sculpt();
+        var (gold, light, stalk) = (new Color("d9962e"), new Color("f6cd6a"), new Color("b98a3a"));
+        foreach (var (lean, tall) in ((float, float)[])[(-0.28f, 0.88f), (0.3f, 0.92f), (0, 1.08f)])
+        {
+            var (foot, top) = (new Vector3(lean * 0.12f, 0, 0), new Vector3(lean * 1.25f, tall, 0));
+            var way = (top - foot).Normalized();
+            var side = way.Cross(Vector3.Back);
+            sculpt.Tube(foot, top, 0.022f, 0.018f, 5, stalk, gold);
+            for (var i = 0; i < 7; i++)
+            {
+                var at = foot.Lerp(top, 0.5f + (i * 0.078f));
+                foreach (var hand in (float[])[-1, 1])
+                {
+                    var seed = at + (side * hand * 0.055f) + (way * 0.03f);
+                    sculpt.Tube(seed - (way * 0.055f), seed + (side * hand * 0.03f) + (way * 0.02f), 0.018f, 0.05f, 6, gold, light);
+                    sculpt.Tube(seed + (side * hand * 0.03f) + (way * 0.02f), seed + (side * hand * 0.045f) + (way * 0.1f), 0.05f, 0.004f, 6, light, gold);
+                }
+            }
+        }
+        return sculpt.Build();
+    }
+
+    /// <summary>An open sack with white flour, for the button of the flour.</summary>
+    public static ArrayMesh OpenSack()
+    {
+        var sculpt = new Sculpt();
+        var cloth = new Color("a97c45");
+        sculpt.Lump(new(0, 0.24f, 0), new(0.31f, 0.3f, 0.27f), 1, 0.05f, 3, (point, normal) =>
+            (cloth.Darkened(0.3f).Lerp(cloth, Mathf.Clamp(point.Y * 2.2f, 0, 1)), normal, 0));
+        sculpt.Tube(new(0, 0.3f, 0), new(0, 0.5f, 0), 0.27f, 0.36f, 14, cloth.Darkened(0.12f), cloth.Lightened(0.12f));
+        sculpt.Lump(new(0, 0.47f, 0), new(0.3f, 0.17f, 0.3f), 2, 0.05f, 3, (_, normal) => (new Color("ffffff"), normal, 0));
+        return sculpt.Build();
+    }
+
     private static void Basket(Sculpt sculpt)
     {
         var (straw, dark) = (new Color("c89a56"), new Color("8f6632"));

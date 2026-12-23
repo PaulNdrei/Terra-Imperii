@@ -35,7 +35,7 @@ public static class CityWords
 
     /// <summary>The adults who do nothing useful at this moment.</summary>
     public static IReadOnlyList<int> Idle(World world) =>
-        [.. Adults(world).Where(id => !world.Has<Errand>(new(id)) && !world.Has<Controlled>(new(id)) && !HasTask(world, new(id)))];
+        [.. Adults(world).Where(id => !world.Has<Errand>(new(id)) && !world.Has<Controlled>(new(id)) && !world.Has<Stay>(new(id)) && !HasTask(world, new(id)))];
 
     /// <summary>What the player should know, the most important first. It is never more than three lines.</summary>
     public static IReadOnlyList<Notice> Notices(World world, Texts texts)

@@ -76,6 +76,14 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     /// <summary>The building at the pointer should have this turn.</summary>
     public event Action<int>? Turned;
 
+    /// <summary>The words of a serious problem, or null. They stay on the screen.</summary>
+    public string? Problem { get; private set; }
+
+    public void Break(string file) => Problem = texts["error.rules", file];
+
+    /// <summary>The player does not want the goals.</summary>
+    public bool HasGoals { get; set; } = true;
+
     public void Say(string text) => Said?.Invoke(text);
 
     public void Use(char key) => KeyUsed?.Invoke(key);
@@ -86,6 +94,18 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
 
         // Only the menu takes the letters away from the camera.
         camera.HasLetters = mode is not (Mode.Menu or Mode.Replacing);
+    }
+
+    // During a pause, the rules do nothing yet. So the answer comes from here, and the same order never waits two times.
+    private void Finish(Command command, IReadOnlyList<int> selected)
+    {
+        var waiting = world.All<PendingOrder>().Select(item => item.Component.Order).ToHashSet();
+        Order[] orders = [.. CommandOrders.Of(world, command, selected).Where(order => !waiting.Contains(order))];
+        Give(orders);
+        if (selected.FirstOrDefault(id => world.Has<Position>(new(id))) is var first and not 0)
+        {
+            Answered?.Invoke(Terra.Play.Orders.Answer.Build, orders.Length > 0 ? $"done.{command}" : "done.already", PlaceOf(first));
+        }
     }
 
     /// <summary>What a type of building would do with the selection.</summary>
@@ -299,7 +319,7 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
                 Hold(world.Get<Building>(new(selected[0])).Type);
                 break;
             default:
-                Give(CommandOrders.Of(world, command, selected));
+                Finish(command, selected);
                 break;
         }
     }

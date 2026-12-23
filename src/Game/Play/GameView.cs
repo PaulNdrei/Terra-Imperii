@@ -35,6 +35,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private Vector3 _firstPose;
     private Vector2 _firstTarget;
     private int _lastRefusal;
+    private bool _isBroken;
     private ulong _quietUntil;
 
     public override void _Ready()
@@ -106,6 +107,11 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
             Follow();
             After();
         }
+        if (_clock.Failure is { } failure && !_isBroken)
+        {
+            _isBroken = true;
+            Report(failure);
+        }
         _people.Show(delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {
@@ -114,6 +120,18 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     }
 
     public override void _ExitTree() => _clock.Dispose();
+
+    // The rules stopped. The player gets one calm message, and we get a file that says why.
+    private void Report(Exception failure)
+    {
+        const string name = "user://error.txt";
+        GD.PushError($"The rules stopped: {failure}");
+        using (var file = Godot.FileAccess.Open(name, Godot.FileAccess.ModeFlags.Write))
+        {
+            file?.StoreString($"Terra Imperii {Hud.Version}\n{Time.GetDatetimeStringFromSystem(true)} UTC, tick {world.Now}\n{failure}\n");
+        }
+        _play.Break(ProjectSettings.GlobalizePath(name));
+    }
 
     // What the player must know after a tick: an order that the rules refused, and the first log.
     private void After()

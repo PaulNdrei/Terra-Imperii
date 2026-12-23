@@ -6,12 +6,12 @@ namespace Terra.Game.Camera;
 /// <summary>Finds the most beautiful side to look at when a game starts, because each land is different.</summary>
 internal static class FirstView
 {
-    private const float Zoom = 105;
+    private const float Zoom = 66;
     private const int Sides = 48;
 
     public static CameraView Of(LandView land, float x, float z)
     {
-        var tilt = Mathf.DegToRad(17.5f);
+        var tilt = Mathf.DegToRad(21);
         var best = Enumerable.Range(0, Sides)
             .Select(side => Mathf.Tau * side / Sides)
             .MaxBy(turn => Beauty(land, new(x, land.HeightAt(x, z), z), turn, tilt));

@@ -29,6 +29,10 @@ internal sealed class ComponentStore<T> : ComponentStore
     private T[] _values = new T[8];
     private (Entity, T)[]? _list;
 
+    // A copy uses the same arrays until one of the two worlds changes them. Most types do not change in a tick.
+    private bool _sharesIds;
+    private bool _sharesValues;
+
     public int Count { get; private set; }
 
     public override string Name => typeof(T).FullName!;
@@ -42,8 +46,10 @@ internal sealed class ComponentStore<T> : ComponentStore
     public void Set(int id, T component)
     {
         var at = Count > 0 && _ids[Count - 1] < id ? ~Count : Array.BinarySearch(_ids, 0, Count, id);
+        OwnValues();
         if (at < 0)
         {
+            OwnIds();
             Insert(~at, id);
             at = ~at;
         }
@@ -58,6 +64,8 @@ internal sealed class ComponentStore<T> : ComponentStore
         {
             return false;
         }
+        OwnValues();
+        OwnIds();
         Count--;
         Array.Copy(_ids, at + 1, _ids, at, Count - at);
         Array.Copy(_values, at + 1, _values, at, Count - at);
@@ -80,14 +88,42 @@ internal sealed class ComponentStore<T> : ComponentStore
         return _list;
     }
 
-    public override ComponentStore Copy() =>
-        new ComponentStore<T> { _ids = [.. _ids], _values = [.. _values], Count = Count, Revision = Revision };
+    public override ComponentStore Copy()
+    {
+        _sharesIds = _sharesValues = true;
+        return new ComponentStore<T>
+        {
+            _ids = _ids,
+            _values = _values,
+            _list = _list,
+            _sharesIds = true,
+            _sharesValues = true,
+            Count = Count,
+            Revision = Revision,
+        };
+    }
 
     public override IEnumerable<(int Id, object Component)> Items()
     {
         for (var i = 0; i < Count; i++)
         {
             yield return (_ids[i], _values[i]);
+        }
+    }
+
+    private void OwnIds()
+    {
+        if (_sharesIds)
+        {
+            (_ids, _sharesIds) = ([.. _ids], false);
+        }
+    }
+
+    private void OwnValues()
+    {
+        if (_sharesValues)
+        {
+            (_values, _sharesValues) = ([.. _values], false);
         }
     }
 

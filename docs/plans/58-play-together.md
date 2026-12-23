@@ -19,12 +19,12 @@ The person wants to share the calm city with somebody in the same house. So it m
 
 ## Gaps and decisions (all by an agent, nobody could answer)
 
-| Gap | Decision |
-| --- | --- |
-| Two players lead one body | The first one wins. The host drops steps of another player for a led body. |
-| A guest leaves while leading | The host gives the body back. |
-| A refused order | Only the player who gave it hears the reason. |
-| Which city to host | The last one, or a new one. An older one: load it first, then host the last one. |
-| The host leaves | The guest goes to the start menu, and a message says why. |
-| The name of a player | A Roman name that the player can change. Never the name of the computer account. |
-| Another language or another game while playing together | Not possible until the player leaves. |
+| Gap                                                     | Decision                                                                         |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Two players lead one body                               | The first one wins. The host drops steps of another player for a led body.       |
+| A guest leaves while leading                            | The host gives the body back.                                                    |
+| A refused order                                         | Only the player who gave it hears the reason.                                    |
+| Which city to host                                      | The last one, or a new one. An older one: load it first, then host the last one. |
+| The host leaves                                         | The guest goes to the start menu, and a message says why.                        |
+| The name of a player                                    | A Roman name that the player can change. Never the name of the computer account. |
+| Another language or another game while playing together | Not possible until the player leaves.                                            |

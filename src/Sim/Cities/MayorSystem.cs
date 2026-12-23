@@ -9,6 +9,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -138,7 +139,8 @@ public sealed class MayorSystem(Ways ways) : ISystem
         private bool Camp()
         {
             var trees = world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity)))
-                .Where(cell => Math.Max(Math.Abs(cell.C - middle.C), Math.Abs(cell.R - middle.R)) < FarForest && IsFree(cell)).ToArray();
+                .Where(cell => Math.Max(Math.Abs(cell.C - middle.C), Math.Abs(cell.R - middle.R)) < FarForest && IsFree(cell)
+                    && !Sights.IsUnknown(world, city, cell)).ToArray();
             var best = trees.Where((_, i) => i % Math.Max(1, trees.Length / Samples) == 0)
                 .Select(cell => (Cell: cell, Score: Math.Max(Math.Abs(cell.C - middle.C), Math.Abs(cell.R - middle.R))
                     - (2 * Math.Min(25, trees.Count(other => Math.Abs(other.C - cell.C) < Grove && Math.Abs(other.R - cell.R) < Grove)))

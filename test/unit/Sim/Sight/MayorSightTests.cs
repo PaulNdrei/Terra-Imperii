@@ -34,6 +34,23 @@ public sealed class MayorSightTests
         }
     }
 
+    // The large forest is better, but only we know it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_mayor_chooses_a_forest_that_the_own_city_knows(bool hasFog)
+    {
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)]);
+        town.Tree(88, 74);
+        for (var i = 0; i < 60; i++)
+        {
+            town.Tree(44 + (i % 10), 50 + (i / 10));
+        }
+        Sights.Begin(town.World, hasFog ? Explore : Vision.Absolute);
+        town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, 500);
+        Assert.Equal(hasFog, town.World.Get<Building>(Find(town, city, BuildingType.WoodCamp)!.Value).Column > 70);
+    }
+
     // The only stone lies where our people live, or near the neighbor and unknown to us.
     [Theory]
     [InlineData(false, 16, true)]

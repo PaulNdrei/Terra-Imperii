@@ -16,10 +16,10 @@ Issue #52. The person decided that the world, the buildings and the units have s
 
 ## Open points, and the choice of an agent
 
-| Point | Choice | Why |
-| --- | --- | --- |
-| Do loops count in the 24 sounds? | Yes. A loop never loses its place. | A river that stops for a hammer is worse than a missing hammer. |
-| Fast play | At speed N, a person plays each Nth hit. | The issue: fewer hits, never faster ones. |
-| Wooden floors | Only the store has boards. Temple and brick house sound as stone. | The models in `art/buildings`. |
-| Rabbits | No sound. | They are too light to hear. |
-| Eat, sleep, wait | In the list of silent deeds. | The murmur and the fire of the home cover them. |
+| Point                            | Choice                                                            | Why                                                             |
+| -------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------- |
+| Do loops count in the 24 sounds? | Yes. A loop never loses its place.                                | A river that stops for a hammer is worse than a missing hammer. |
+| Fast play                        | At speed N, a person plays each Nth hit.                          | The issue: fewer hits, never faster ones.                       |
+| Wooden floors                    | Only the store has boards. Temple and brick house sound as stone. | The models in `art/buildings`.                                  |
+| Rabbits                          | No sound.                                                         | They are too light to hear.                                     |
+| Eat, sleep, wait                 | In the list of silent deeds.                                      | The murmur and the fire of the home cover them.                 |

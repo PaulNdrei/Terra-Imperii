@@ -1,0 +1,75 @@
+; The boat of the night: the sun goes under the earth in a boat, and the oars go slowly. Three beats, very calm.
+; It starts on E, where the work ends, and it goes home to G, where the river starts.
+title     The boat of the night
+output    Music/egyptian/evening
+mode      e aeolian
+tempo     53
+seed      504
+tail      8
+
+part harp   harp       pan -0.16 level 1    space 0.40
+part flute  long-flute pan 0.22  level -2.5 space 0.60
+part twins  clarinet   pan -0.24 level -5   space 0.50
+part drone  clarinet   pan 0.06  level -8   space 0.70
+part hands  hands      pan 0.3   level -5   space 0.55
+part rings  sistrum    pan -0.35 level -8   space 0.60
+
+phrase tune-a
+  b4:2 a4:1 | g4:1 a4:.5 g4:.5 e4:1 | d4:1 e4:1 g4:1 | e4:2 r:1
+phrase tune-b
+  e4:1 g4:1 a4:1 | b4:2 d5:1 | b4:1 a4:1 g4:1 | a4:2 r:1
+phrase tune-c
+  d5:2 b4:1 | a4:1 b4:.5 a4:.5 g4:1 | e4:1 g4:1 d4:1 | e4:2 r:1
+; One stroke of the oars. The third is the splash in the middle.
+phrase oar
+  e2:1 b2:.5 g3:.5 b2:1
+phrase oars-a
+  oar | oar^+5 | oar^+2 | oar
+phrase oars-b
+  oar | oar^+2 | oar | oar^-1
+phrase oars-c
+  oar^+2 | oar^+5 | oar^+2 | oar
+phrase slow-a
+  e2:2 b2:1 | c3:2 g3:1 | g2:2 d3:1 | e2:1 b2:2
+phrase slow-b
+  e2:2 b2:1 | g2:2 d3:1 | e2:2 b2:1 | d2:1 a2:2
+phrase slow-c
+  g2:2 d3:1 | c3:2 g3:1 | g2:2 d3:1 | e2:1 b2:2
+phrase dark-a
+  c5:2 b4:1 | a4:1 b4:1 e4:1 | c5:1 d5:1 c5:.5 a4:.5 | b4:2 r:1
+phrase dark-b
+  a4:2 g4:1 | e4:1 g4:1 a4:1 | b4:1 a4:.5 g4:.5 a4:1 | b4:2 r:1
+phrase still
+  a2:1 e3:.5 a3:.5 e3:1
+phrase dark-oars
+  still | still | still | oar | still | oar^+5 | oar^+2 | oar
+
+section oars 15
+  twins   p e4:2 d4:1 b3:2.5 r:.5 b3:1 d4:1 e4:1 g4:2.5 r:3.5
+  harp    r:3 p oar oar oar^+5 oar
+  drone   r:3 pp e3:5.5 r:.5 c3:2.5 r:.5 e3:2.5 r:.5
+  hands   pp pat:3 pat:3 pat:3 pat:3 pat:3
+  rings   ppp shake:9 shake:6
+
+section alone 36 slow 2
+  flute   mp tune-a mf tune-b mp tune-c
+  harp    p slow-a slow-b slow-c
+  hands   r:12 ppp pat:3 pat:3 pat:3 pat:3 pat:3 pat:3 pat:3 r:3
+silence 1.5
+
+section dark 24 slow 2
+  twins   mp dark-a p dark-b
+  harp    p dark-oars
+  drone   r:6 ppp a3:2.5 r:.5 e3:2.5 r:3.5 c3:2.5 r:.5 d3:2.5 r:.5 e3:3
+
+section stars 36 slow 3
+  flute   mf tune-a tune-b mp tune-c
+  twins   r:12 p tune-b~ tune-c~
+  harp    mp oars-a oars-b oars-c
+  hands   pp pat:3 pat:3 pat:3 pat:3 pat:3 pat:3 pat:3 pat:3 pat:3 pat:3 r:6
+  rings   ppp shake:12 shake:12 shake:12
+
+; The tune of the river comes back, far away.
+section home 21 slow 6
+  flute   p d4:1.5 e4:.5 g4:1 a4:2 r:1 pp g4:.5 a4:.5 b4:1 a4:.5 g4:.5 d4:2 r:7
+  harp    p g2:2 d3:1 d2:2 a2:1 g2:2 d3:1 g2:1 d3:1 g3:4 pp g2+d3+g3+d4:6/

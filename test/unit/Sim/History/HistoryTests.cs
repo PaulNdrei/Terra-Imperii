@@ -67,7 +67,7 @@ public sealed class HistoryTests
             logs += trees.Where(tree => !world.Has<Tree>(tree.Key)).Sum(tree => Timber.Logs(tree.Value));
             eaten += loaves.Where(item => world.TryGet<Hands>(item.Key, out var hands) && !world.Has<Leaving>(item.Key) && hands.Amount < item.Value)
                 .Sum(item => item.Value - world.Get<Hands>(item.Key).Amount);
-            if (tick % Quarter != 0)
+            if (tick % Quarter != 0 || tick == 0)
             {
                 continue;
             }

@@ -18,10 +18,14 @@ public sealed class HistorySystem : ISystem
     private const int Look = 100;
     private const int Turn = 60;
 
+    // After this time, each person had a turn of the mood.
+    private const int FirstLook = MoodSystem.Interval;
+
     public void Tick(World world)
     {
-        // A city of an old save has no history. It begins now.
-        if (world.Now % CityHistory.Interval == 0 || CityHistory.Of(world) is not { Samples.Items.Count: > 0 })
+        // A city of an old save has no history, so it begins now. In a new city, everybody first needs a mood.
+        var isFirst = CityHistory.Of(world) is not { Samples.Items.Count: > 0 };
+        if (isFirst ? world.Now >= FirstLook : world.Now % CityHistory.Interval == 0)
         {
             CityHistory.Add(world, Now(world));
         }

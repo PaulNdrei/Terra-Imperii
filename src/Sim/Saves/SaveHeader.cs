@@ -24,6 +24,9 @@ public sealed record SaveHeader
     public string View { get; init; } = "";
 
     public string Hints { get; init; } = "";
+
+    /// <summary>The speed of the time, or 0 for a pause.</summary>
+    public int Speed { get; init; }
 }
 
 public enum SaveProblem

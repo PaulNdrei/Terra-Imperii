@@ -65,7 +65,7 @@ public sealed class SaveFolder(string path)
     }
 
     // A crash or a power cut can stop the writing at any moment. Only a whole file gets the real name.
-    private static void Put(string target, byte[] bytes)
+    internal static void Put(string target, byte[] bytes)
     {
         var part = target + Unfinished;
         using (var stream = File.Create(part))

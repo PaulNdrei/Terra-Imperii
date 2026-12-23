@@ -1,0 +1,59 @@
+using System.Globalization;
+using Terra.Play.Words;
+using Terra.Sim.Achievements;
+using Terra.Sim.Core;
+
+namespace Terra.Play.Achievements;
+
+/// <summary>One achievement on the page.</summary>
+/// <param name="Name">Such as "The first child".</param>
+/// <param name="Text">What to do for it.</param>
+/// <param name="State">How much of it is there, such as "38 of 50 people", or when it was done.</param>
+/// <param name="Share">From 0 to 1.</param>
+/// <param name="IsDone">It stays done, also when the city becomes smaller.</param>
+public sealed record AchievementLine(string Name, string Text, string State, float Share, bool IsDone);
+
+/// <summary>The achievements in words.</summary>
+public static class AchievementWords
+{
+    public static string Name(Texts texts, Achievement achievement) => texts[$"achievement.{achievement}"];
+
+    public static string Name(Texts texts, Branch branch) => texts[$"branch.{branch}"];
+
+    /// <summary>A branch in this city.</summary>
+    public static IReadOnlyList<AchievementLine> City(World world, Texts texts, Branch branch)
+    {
+        var earned = world.All<Earned>().ToLookup(item => item.Component.Achievement, item => item.Component.At);
+        return [.. AchievementKinds.Of(branch).Select(kind =>
+        {
+            var (name, text) = (Name(texts, kind.Achievement), texts[$"achievement.{kind.Achievement}.help"]);
+            if (earned[kind.Achievement].Select(at => (long?)at).FirstOrDefault() is { } at)
+            {
+                return new AchievementLine(name, text, CityWords.Date(texts, at), 1, true);
+            }
+
+            // The rules look only every 10 seconds, so the count can be full before the achievement comes.
+            var (has, needs) = kind.Look(world);
+            return new(name, text, texts[$"achievement.{kind.Achievement}.progress", Math.Min(has, needs), needs], Math.Clamp(has / (float)needs, 0, 1), false);
+        })];
+    }
+
+    /// <summary>A branch in all games of the player.</summary>
+    public static IReadOnlyList<AchievementLine> All(Profile profile, Texts texts, Branch branch) =>
+    [
+        .. AchievementKinds.Of(branch).Select(kind =>
+        {
+            var first = profile.Of(kind.Achievement);
+            return new AchievementLine(
+                Name(texts, kind.Achievement), texts[$"achievement.{kind.Achievement}.help"],
+                first is null ? texts["achievements.not-yet"] : texts["achievements.first", Day(first.At), first.City], first is null ? 0 : 1, first is not null);
+        }),
+    ];
+
+    /// <summary>The title and the text of the message for one achievement, or for many that came together.</summary>
+    public static (string Title, string Text) Message(Texts texts, IReadOnlyList<Achievement> news) => news is [var only]
+        ? (Name(texts, only), texts[$"achievement.{only}.done"])
+        : (texts["achievements.many", news.Count], string.Join(" · ", news.Select(item => Name(texts, item))));
+
+    private static string Day(long at) => DateTimeOffset.FromUnixTimeSeconds(at).ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+}

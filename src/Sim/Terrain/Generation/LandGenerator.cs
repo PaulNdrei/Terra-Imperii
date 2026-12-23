@@ -17,15 +17,16 @@ internal static class LandGenerator
 
         var land = new Land(LandDraft.Columns, LandDraft.Rows, start, draft.Height, draft.Water, draft.Ground, draft.Fresh);
         world.Set(world.Create(), land);
+        var reach = new Reach(land);
         var number = 0;
-        foreach (var (x, z) in StoneStage.Rocks(draft, noise, quarry))
+        foreach (var (x, z) in StoneStage.Rocks(draft, noise, quarry, reach))
         {
             var entity = world.Create();
             world.Set(entity, new Position(x, z));
             world.Set(entity, new StoneOutcrop(700 + noise.Below(601, 50, number, 0), noise.Below(360, 51, number, 0)));
             number++;
         }
-        foreach (var (at, tree) in ForestStage.Grow(draft, noise, start))
+        foreach (var (at, tree) in ForestStage.Grow(draft, noise, start).Where(item => reach.Beside(item.At.X, item.At.Z)))
         {
             var entity = world.Create();
             world.Set(entity, at);

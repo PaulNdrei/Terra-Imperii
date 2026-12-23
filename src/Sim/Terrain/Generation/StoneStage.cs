@@ -97,19 +97,19 @@ internal static class StoneStage
     }
 
     /// <summary>Places for the rocks, spread over the stone ground.</summary>
-    public static List<(int X, int Z)> Rocks(LandDraft draft, FixedNoise noise, (int X, int Z) site)
+    public static List<(int X, int Z)> Rocks(LandDraft draft, FixedNoise noise, (int X, int Z) site, Reach reach)
     {
         const int spacing = 7_000;
-        const int reach = Radius / spacing;
+        const int rings = Radius / spacing;
         var found = new List<(ulong Order, int X, int Z)>();
-        for (var row = -reach; row <= reach; row++)
+        for (var row = -rings; row <= rings; row++)
         {
-            for (var column = -reach; column <= reach; column++)
+            for (var column = -rings; column <= rings; column++)
             {
                 var x = site.X + (column * spacing) + noise.Below(3_000, 22, column, row) - 1_500;
                 var z = site.Z + (row * spacing) + noise.Below(3_000, 23, column, row) - 1_500;
                 if (x >= 0 && z >= 0 && x <= LandDraft.Width && z <= LandDraft.Depth
-                    && draft.Ground[LandDraft.Nearest(x, z)] == Ground.Stone)
+                    && draft.Ground[LandDraft.Nearest(x, z)] == Ground.Stone && reach.Beside(x, z))
                 {
                     found.Add((noise.Hash(24, column, row), x, z));
                 }

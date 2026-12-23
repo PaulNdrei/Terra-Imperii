@@ -77,10 +77,17 @@ internal sealed partial class BuildingView : Node3D
 
     public bool IsReady => _stageShown == 4;
 
+    /// <summary>How much of it stands, from 0 to 4.</summary>
+    public int Stage => _stageShown;
+
+    /// <summary>People take it down.</summary>
+    public bool IsDown { get; private set; }
+
     /// <summary>Shows the building at a part of its work, from 0 to 1000. A demolition goes the other way.</summary>
     public void Show(int progress, bool isDown = false)
     {
         // The stakes around it show the order before the first tile falls.
+        IsDown = isDown;
         _hasStakes = isDown || _stageShown == 0;
         var stage = progress switch
         {

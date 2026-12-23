@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Hearing;
 
 namespace Terra.Game.Audio;
 
@@ -8,13 +9,15 @@ namespace Terra.Game.Audio;
 /// </summary>
 public sealed partial class Sounds : Node
 {
-    // More voices of the world at the same time are only noise, and they cost time.
-    private const int MostPlaces = 32;
-    private const string Voices = "voices";
+    private const float Silent = -60;
+    private const float SecondsToStop = 0.06f;
+    private const string VoiceGroup = "voices";
     private static Sounds? _current;
     private readonly Dictionary<Sound, AudioStream[]> _loaded = [];
     private readonly Dictionary<Sound, int> _last = [];
-    private int _places;
+    private readonly Voices<AudioStreamPlayer3D> _voices;
+
+    public Sounds() => _voices = new(VoiceLimit.Most, VoiceLimit.MostSmall, voice => FromEar(voice.GlobalPosition));
 
     /// <summary>It is false after <see cref="StopAll"/>, when the game closes.</summary>
     public static bool IsOn => _current is not null;
@@ -42,29 +45,36 @@ public sealed partial class Sounds : Node
         sounds.AddChild(player);
     }
 
-    /// <summary>A sound at a place. It does nothing when the camera is too far to hear it.</summary>
-    public static void PlayAt(Sound sound, Vector3 place)
+    /// <summary>The camera is near enough to hear a sound at this place.</summary>
+    public static bool IsHeard(Sound sound, Vector3 place) => _current?.FromEar(place) < sound.Reach;
+
+    /// <summary>
+    /// A sound at a place, louder or softer by some decibels. It does nothing when the camera is too far to hear it, or when
+    /// too many nearer things sound.
+    /// </summary>
+    public static void PlayAt(Sound sound, Vector3 place, float loud = 0)
     {
-        if (_current is not { } sounds || sounds._places >= MostPlaces || sounds.IsTooFar(sound, place))
+        if (_current is not { } sounds || !IsHeard(sound, place) || !sounds._voices.HasRoom(sounds.FromEar(place), sound.IsSmall, out var loser))
         {
             return;
         }
+        Stop(loser);
         var player = sounds.Voice(sound);
-        player.Position = place;
+        (player.Position, player.VolumeDb) = (place, loud);
         // No two blows of an axe are equal.
         player.PitchScale = (float)GD.RandRange(0.95, 1.05);
-        sounds._places++;
         player.Finished += () =>
         {
-            sounds._places--;
+            sounds._voices.End(player);
             player.QueueFree();
         };
         sounds.AddChild(player);
+        sounds._voices.Begin(player, sound.IsSmall);
     }
 
     /// <summary>
     /// Lets a thing sound until it leaves the world, such as a river. The sound moves with it. The result can change the
-    /// loudness later. It is null when the game is silent.
+    /// loudness later with <see cref="Turn"/>. It is null when the game is silent.
     /// </summary>
     public static AudioStreamPlayer3D? Attach(Sound sound, Node3D thing)
     {
@@ -73,24 +83,61 @@ public sealed partial class Sounds : Node
             return null;
         }
         var voice = sounds.Voice(sound);
+        voice.VolumeDb = Silent;
         thing.AddChild(voice);
         return voice;
     }
 
+    /// <summary>
+    /// Sets the loudness of an attached sound, from 0 to 1. One that nobody hears rests, and takes no place from the others.
+    /// </summary>
+    public static void Turn(AudioStreamPlayer3D voice, float loud)
+    {
+        if (_current is not { } sounds)
+        {
+            return;
+        }
+        var isHeard = loud > 0 && sounds.FromEar(voice.GlobalPosition) < voice.MaxDistance;
+        voice.VolumeDb = Mathf.Max(Mathf.LinearToDb(loud), Silent);
+        if (voice.StreamPaused == isHeard)
+        {
+            voice.StreamPaused = !isHeard;
+        }
+        if (isHeard)
+        {
+            Stop(sounds._voices.Hold(voice));
+        }
+        else
+        {
+            sounds._voices.End(voice);
+        }
+    }
+
     /// <summary>Counts a player as a voice, so that <see cref="StopAll"/> finds it.</summary>
-    public static void AddVoice(Node player) => player.AddToGroup(Voices);
+    public static void AddVoice(Node player) => player.AddToGroup(VoiceGroup);
 
     /// <summary>Ends all sounds and the music, and plays no new one. It is false when the game was silent.</summary>
     public static bool StopAll(SceneTree tree)
     {
         var wasOn = IsOn;
         _current = null;
-        tree.CallGroup(Voices, AudioStreamPlayer.MethodName.Stop);
+        tree.CallGroup(VoiceGroup, AudioStreamPlayer.MethodName.Stop);
         return wasOn;
     }
 
-    private bool IsTooFar(Sound sound, Vector3 place) =>
-        GetViewport().GetCamera3D() is { } camera && camera.GlobalPosition.DistanceSquaredTo(place) > sound.Reach * sound.Reach;
+    private float FromEar(Vector3 place) => GetViewport().GetCamera3D()?.GlobalPosition.DistanceTo(place) ?? 0;
+
+    // It fades for a moment, because a wave that ends at once makes a click.
+    private static void Stop(AudioStreamPlayer3D? voice)
+    {
+        if (voice is null)
+        {
+            return;
+        }
+        var fade = voice.CreateTween();
+        fade.TweenProperty(voice, "volume_db", Silent, SecondsToStop);
+        fade.TweenCallback(Callable.From(voice.QueueFree));
+    }
 
     private AudioStreamPlayer3D Voice(Sound sound)
     {

@@ -42,7 +42,7 @@ float cloud_light(vec2 place) {
 // The light of the lamps on a thing over the ground: a wall, a roof or a person. The picture of the lamps is from
 // above, so a wall takes the light of the ground in front of it. `way` is its direction, and `over` its height.
 vec3 lamp_on(vec3 place, vec3 way, float over) {
-	return lamp_light(place.xz + way.xz * 1.5) * exp(-max(over, 0.0) * 0.32) * mix(1.0, 0.3, clamp(way.y, 0.0, 1.0) * smoothstep(1.2, 2.6, over));
+	return lamp_light(place.xz + way.xz * 1.5) * exp(-max(over, 0.0) * 0.32) * mix(1.0, 0.22, clamp(way.y, 0.0, 1.0) * smoothstep(1.2, 2.6, over));
 }
 
 // The mist lies over the river and flows a little over the land. `shape` is the pixel of shape_map, and `over` the

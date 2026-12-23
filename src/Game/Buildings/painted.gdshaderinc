@@ -22,6 +22,6 @@ vec3 warmed(vec3 color, float facing) {
 
 // Snow on a roof. Below the roof, no snow lies on a floor or a table. `way` is the direction of the surface.
 vec3 snowed(vec3 color, vec3 way) {
-	float any = texture(noise_map, place.xz / 9.0).r * 0.6 + texture(noise_map, place.xz / 2.3).g * 0.4;
-	return mix(color, SNOW, snow(0.62 + way.y * 0.38, place.y, any) * smoothstep(0.45, 0.8, way.y) * smoothstep(1.7, 2.5, over));
+	float any = texture(noise_map, place.xz / 31.0).r * 0.75 + texture(noise_map, place.xz / 7.0).g * 0.25;
+	return mix(color, SNOW, snow(1.0, place.y, any) * smoothstep(0.35, 0.65, way.y) * smoothstep(1.7, 2.5, over) * 0.9);
 }

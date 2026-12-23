@@ -28,6 +28,9 @@ public sealed partial class LandView : Node3D
     /// <summary>The rules cut a tree. It gives the place of its foot.</summary>
     public event Action<Vector3>? TreeFell;
 
+    /// <summary>The strength of the winter now, from 0 to 1. Some trees lose their leaves with it.</summary>
+    public Func<float> Winter { get; init; } = () => 0;
+
     /// <summary>The length of each side of the map, in metres.</summary>
     public float MapSize => _relief.MapSize;
 
@@ -104,7 +107,7 @@ public sealed partial class LandView : Node3D
         var (foliage, stone) = (Material("foliage"), Material("stone"));
         _cover = new GroundCover(_relief, _trees, country, [ground, grass], foliage, stone);
         AddChild(_cover);
-        var forest = new ForestView(_world, _relief, foliage, Material("near_foliage"), country);
+        var forest = new ForestView(_world, _relief, foliage, Material("near_foliage"), country) { Winter = Winter };
         forest.Changed += () =>
         {
             var left = forest.Trees.Select(tree => tree.Id).ToHashSet();

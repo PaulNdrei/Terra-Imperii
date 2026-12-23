@@ -38,7 +38,8 @@ vec4 haze(vec3 place, vec3 eye, float mist) {
 
 vec3 lamp_light(vec2 place) {
 	vec4 lamp = texture(lamp_map, (place - lamp_area.xy) / lamp_area.z);
-	float on = smoothstep(lamp.a - 0.08, lamp.a + 0.04, lamps_on * 1.12 - 0.08);
+	// It grows slower than the flame itself, so the light of two lamps has no edge between them.
+	float on = smoothstep(lamp.a * 0.5, lamp.a * 0.5 + 0.5, lamps_on);
 	float flame = 1.0 + 0.05 * sin(TIME * 9.0 + place.x * 0.3) * sin(TIME * 5.3 + place.y * 0.3);
 	// The picture keeps the square root, so that weak light has enough steps.
 	return lamp.rgb * lamp.rgb * 4.5 * on * flame;

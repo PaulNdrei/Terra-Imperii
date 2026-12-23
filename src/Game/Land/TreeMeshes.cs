@@ -15,7 +15,6 @@ internal static class TreeMeshes
 
     // How a part of a tree that is bare in winter changes. The shader of the plants reads these marks.
     private const float NearCrown = 0.12f;
-    private const float Twig = 0.16f;
     private const float FarCrown = 0.2f;
 
     private static readonly Color Bark = new("6b4a34", 0);
@@ -25,17 +24,17 @@ internal static class TreeMeshes
     public static ArrayMesh Make(TreeShape shape, int detail)
     {
         // Only an oak and an ash lose their leaves in winter. The mark tells the shader.
-        var falls = shape is TreeShape.Oak or TreeShape.Ash;
+        var falls = BareTrees.Is(shape);
         var sculpt = new Sculpt { LeafMark = !falls ? 0 : detail <= 1 ? NearCrown : FarCrown };
         switch (shape)
         {
             case TreeShape.Oak:
-                Trunk(sculpt, detail, 3.4f, 0.42f, Bark, [new(1.5f, 4.6f, 0.5f), new(-1.3f, 4.8f, -0.6f), new(0.1f, 5.0f, -1.4f)]);
+                Stem(sculpt, shape, detail);
                 Crown(sculpt, detail, 11, new("37561f"), new("7aa045"), 0.16f,
                     [(new(0, 5.6f, 0), 2.3f), (new(1.7f, 4.9f, 0.6f), 1.7f), (new(-1.6f, 5.1f, 0.7f), 1.75f), (new(0.3f, 5.0f, -1.8f), 1.65f), (new(-0.3f, 4.7f, 1.9f), 1.45f), (new(0.5f, 7.0f, 0.2f), 1.6f)]);
                 break;
             case TreeShape.Ash:
-                Trunk(sculpt, detail, 3.2f, 0.32f, BarkLight, [new(0.7f, 5.0f, 0.4f), new(-0.6f, 5.6f, -0.3f)]);
+                Stem(sculpt, shape, detail);
                 Crown(sculpt, detail, 23, new("456a2a"), new("93b552"), 0.15f,
                     [(new(0, 4.6f, 0), 1.75f), (new(0.7f, 5.9f, 0.3f), 1.6f), (new(-0.7f, 6.4f, -0.2f), 1.5f), (new(0.1f, 7.7f, 0.1f), 1.3f), (new(-0.4f, 5.0f, 1.0f), 1.25f)]);
                 break;
@@ -57,6 +56,17 @@ internal static class TreeMeshes
                 break;
         }
         return sculpt.Build();
+    }
+
+    /// <summary>The trunk of a tree that is bare in winter. It is the same with and without leaves.</summary>
+    public static void Stem(Sculpt sculpt, TreeShape shape, int detail)
+    {
+        if (shape == TreeShape.Oak)
+        {
+            Trunk(sculpt, detail, 3.4f, 0.42f, Bark, [new(1.5f, 4.6f, 0.5f), new(-1.3f, 4.8f, -0.6f), new(0.1f, 5.0f, -1.4f)]);
+            return;
+        }
+        Trunk(sculpt, detail, 3.2f, 0.32f, BarkLight, [new(0.7f, 5.0f, 0.4f), new(-0.6f, 5.6f, -0.3f)]);
     }
 
     private static void Trunk(Sculpt sculpt, int detail, float height, float radius, Color color, Vector3[] branches)
@@ -114,7 +124,6 @@ internal static class TreeMeshes
         }
         if (detail <= 1)
         {
-            sculpt.LeafMark = sculpt.LeafMark == 0 ? 0 : Twig;
             Leaves(sculpt, seed, shade, light, balls, flat, middle, detail);
         }
     }

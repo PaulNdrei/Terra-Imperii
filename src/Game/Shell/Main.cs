@@ -44,7 +44,7 @@ public sealed partial class Main : Node3D
         var dayLight = new DayLight(new WorldClock(() => game?.Ticks ?? _world.Now));
         AddChild(dayLight);
         Demo.Prepare(_world);
-        var land = new LandView(_world);
+        var land = new LandView(_world) { Winter = () => dayLight.Winter };
         AddChild(land);
         var start = _world.All<SimLand>()[0].Component.Start;
         var lamps = new LampLight(dayLight, land.MapSize);

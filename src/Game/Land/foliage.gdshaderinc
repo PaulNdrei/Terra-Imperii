@@ -29,11 +29,12 @@ void vertex() {
 	bool flower = INSTANCE_CUSTOM.a > 0.5;
 	VERTEX *= flower ? smoothstep(any_of(root) * 0.5, any_of(root) * 0.5 + 0.5, bloom()) : 1.0;
 	float any = any_of(root);
-	float bare = falls * winter() * step(0.1, leaf);
-	// A near tree loses the balls of its crown, and each small leaf becomes a twig that grows up from its middle. A far tree
-	// only gets thinner. TreeMeshes gives the marks.
-	vec2 to_trunk = UV.y < 0.13 ? vec2(1.0) : UV.y > 0.18 ? vec2(0.26) : UV.x < 0.85 ? vec2(0.52, 0.42) : UV.x < 0.95 ? vec2(0.42, 0.34) : vec2(0.05, -0.12);
-	VERTEX = mix(VERTEX, vec3(0.0, 3.3, 0.0), bare * to_trunk.xyx);
+	float is_limb = step(0.14, UV.y) * step(UV.y, 0.18);
+	float bare = falls * winter() * (1.0 - is_limb);
+	bare *= step(0.1, leaf);
+	// The crown of a near tree goes away while its limbs grow. A far tree only gets thinner. TreeMeshes gives the marks.
+	float back = max(bare * (UV.y < 0.13 ? 1.0 : 0.26), is_limb * falls * (1.0 - smoothstep(0.0, 0.8, winter())));
+	VERTEX = mix(VERTEX, vec3(0.0, 3.3, 0.0), back);
 	vec3 gold = mix(vec3(0.86, 0.62, 0.20), vec3(0.78, 0.34, 0.14), smoothstep(0.35, 0.75, any));
 	float light_part = dot(COLOR.rgb, vec3(0.4, 0.5, 0.1));
 	float turning = falls * leaf * smoothstep(any * 0.45, any * 0.45 + 0.5, autumn());

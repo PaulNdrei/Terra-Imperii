@@ -55,6 +55,9 @@ public enum Topic : byte
 
     /// <summary>They want to know how we live.</summary>
     Daily,
+
+    /// <summary>The walk was long. This and the one before are always true, so nobody must say the same words again.</summary>
+    Road,
 }
 
 /// <summary>Why no carrier goes today. The screen says it beside the agreement.</summary>

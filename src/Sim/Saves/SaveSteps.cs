@@ -27,7 +27,17 @@ internal static class SaveSteps
         // 6: the history of the city. An old city has none, so its charts begin when the player opens it.
         _ => { },
 
-        // 7: a people can refuse a building that it never makes.
+        // 7: a neighbor knows what its last visitor said. A save from before the neighbors has no relation.
+        saved =>
+        {
+            const string Relation = "Terra.Sim.Diplomacy.Relation";
+            if (saved.Kinds.Any(kind => kind.Name == Relation))
+            {
+                saved.AddField(Relation, "Topic", _ => "None");
+            }
+        },
+
+        // 8: a people can refuse a building that it never makes.
         _ => { },
     ];
 

@@ -22,6 +22,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
 
     private readonly List<Achievement> _waiting = [];
     private MarblePlate? _plate;
+    private Tween? _life;
     private double _sinceReward;
 
     public RewardView()
@@ -30,7 +31,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
     }
 
     /// <summary>A plate is on the screen. A robot asks it.</summary>
-    public bool IsShowing => _plate is not null;
+    public bool IsShowing => _plate is { Visible: true };
 
     public override void _Ready()
     {
@@ -61,9 +62,24 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
     public override void _Process(double delta)
     {
         _sinceReward += delta;
-        if (menu.Visible)
+        var isReading = menu.Visible || play.IsPageOpen;
+        if (_plate is not null && _plate.Visible == isReading)
         {
-            // Behind a menu the player sees nothing, so all news waits, and the time before a win begins again.
+            // The rest of its time comes after the page.
+            _plate.Visible = !isReading;
+            if (isReading)
+            {
+                _life?.Pause();
+            }
+            else
+            {
+                _life?.Play();
+            }
+        }
+        if (isReading)
+        {
+            // A menu hides the plate, and the plate would hide a page of the city with its close button. So all news waits,
+            // and the time before a win begins again.
             _sinceReward = 0;
         }
         else if (!Visible)
@@ -134,7 +150,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
 
         plate.Modulate = new Color(1, 1, 1, 0);
         medal.Scale = Vector2.One * 0.3f;
-        var tween = plate.CreateTween();
+        var tween = _life = plate.CreateTween();
         tween.TweenProperty(plate, "modulate:a", 1f, 0.35f);
         tween.Parallel().TweenProperty(medal, "scale", Vector2.One, 0.7f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
         tween.TweenInterval(Stays);
@@ -142,7 +158,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         tween.TweenCallback(Callable.From(() =>
         {
             plate.QueueFree();
-            _plate = null;
+            (_plate, _life) = (null, null);
         }));
     }
 }

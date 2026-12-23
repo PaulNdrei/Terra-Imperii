@@ -29,11 +29,17 @@ public static class NewGame
     public static World Create(string map, IReadOnlyList<ISystem> systems, bool hasNeighbor = false, Civilization civilization = Civilization.Rome, Civilization neighbor = Civilization.Rome)
     {
         var place = RealMap.Load(map);
-        var world = new World(place.Seed, systems);
+        return Create(place, place.Seed, systems, hasNeighbor, civilization, neighbor);
+    }
+
+    /// <summary>The same place with other people, another neighbor and other luck. Tests play one map in several ways.</summary>
+    internal static World Create(RealMap place, ulong seed, IReadOnlyList<ISystem> systems, bool hasNeighbor, Civilization civilization = Civilization.Rome, Civilization neighbor = Civilization.Rome)
+    {
+        var world = new World(seed, systems);
         LandGenerator.Fill(world, place);
         Culture.Settle(world, civilization);
-        Village.Settle(world, place.Seed);
-        return hasNeighbor ? WithNeighbor(world, place.Seed, neighbor) : world;
+        Village.Settle(world, seed);
+        return hasNeighbor ? WithNeighbor(world, seed, neighbor) : world;
     }
 
     private static World WithNeighbor(World world, ulong seed, Civilization neighbor)

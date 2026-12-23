@@ -1,3 +1,5 @@
+using Terra.Sim.Core;
+
 namespace Terra.Sim.Terrain.Generation;
 
 /// <summary>Soft random shapes that are the same on every computer (gradient noise).</summary>

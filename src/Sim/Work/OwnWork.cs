@@ -1,0 +1,120 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Work;
+
+/// <summary>Finds the next piece of work for a person in the own workplace.</summary>
+internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees)
+{
+    /// <summary>A woodcutter goes this far from the camp, in the cost of the way: 10 for each cell.</summary>
+    private const int Forest = 500;
+
+    /// <summary>With this many logs on the ground near the camp, the cutters help to carry.</summary>
+    private const int MostLogs = 4;
+    private const int LogsNear = 60_000;
+
+    private readonly Dictionary<int, int> _logs = [];
+
+    public Errand? Find(Entity person, Job job)
+    {
+        var workplace = new Entity(job.Workplace);
+        if (!world.TryGet<Building>(workplace, out var building) || !Storage.IsReady(world, workplace)
+            || !ways.CanReach(world, Cell.Of(world.Get<Position>(person)), building.Entrance))
+        {
+            return null;
+        }
+        if (building.Type == BuildingType.WoodCamp)
+        {
+            return FindTree(person, workplace, building);
+        }
+        if (building.Kind.Recipe != null)
+        {
+            return Storage.CanCraft(world, workplace) ? Promise(new(ErrandKind.Craft, workplace.Id)) : null;
+        }
+        return world.TryGet<Field>(workplace, out var field) ? FindPlot(person, workplace, field) : null;
+    }
+
+    private Errand? FindTree(Entity person, Entity camp, Building building)
+    {
+        if (!_logs.TryGetValue(camp.Id, out var logs))
+        {
+            _logs[camp.Id] = logs = LogsOnTheGround(building.Middle);
+        }
+        if (logs >= MostLogs)
+        {
+            return null;
+        }
+        var here = Cell.Of(world.Get<Position>(person));
+        var door = building.Entrance;
+        var (best, tree) = (int.MaxValue, 0);
+        foreach (var (entity, cell) in trees.Read(world))
+        {
+            var (dc, dr) = (Math.Abs(cell.C - door.C), Math.Abs(cell.R - door.R));
+            var apart = 10 * Math.Max(dc, dr);
+            // The trees near the camp go first, and of those the ones near the person.
+            var side = 5 * Math.Max(Math.Abs(cell.C - here.C), Math.Abs(cell.R - here.R));
+            if (apart > Forest || apart + side >= best || ledger.Claims(entity.Id) > 0)
+            {
+                continue;
+            }
+            var way = ways.Distance(world, cell, door);
+            if (way <= Forest && way + side < best)
+            {
+                (best, tree) = (way + side, entity.Id);
+            }
+        }
+        return tree == 0 ? null : Promise(new(ErrandKind.Chop, tree));
+    }
+
+    private int LogsOnTheGround(Position camp)
+    {
+        var logs = 0;
+        foreach (var (entity, pile) in world.All<Pile>())
+        {
+            if (pile.Good == Good.Wood && Reach.Near(world.Get<Position>(entity), camp, LogsNear))
+            {
+                logs += ledger.Available(entity, Good.Wood);
+            }
+        }
+        return logs;
+    }
+
+    private Errand? FindPlot(Entity person, Entity farm, Field field)
+    {
+        var at = world.Get<Position>(person);
+        var hands = world.Get<Hands>(person);
+        var canReap = ledger.Room(farm, Good.Grain) - hands.Holds(Good.Grain) > 0
+            && hands.Room(Good.Grain, Body.MostWeight(world.Get<Citizen>(person), world.Now)) > 0;
+        var (best, plot, kind) = (long.MaxValue, 0, ErrandKind.Sow);
+        for (var i = 0; i < field.Cells.Count; i++)
+        {
+            var entity = field.Plot(i);
+            var stage = world.Get<Plot>(entity).Stage(world.Now);
+            var reap = stage == PlotStage.Ripe && canReap;
+            if ((!reap && (stage != PlotStage.Bare || hands.Load != Good.None)) || ledger.Claims(entity.Id) > 0)
+            {
+                continue;
+            }
+            var place = field.Cells[i].Center;
+            // Ripe grain goes first, and then the seeds.
+            var score = (reap ? 0L : 1_000_000) + Math.Abs(place.X - at.X) + Math.Abs(place.Z - at.Z);
+            if (score < best)
+            {
+                (best, plot, kind) = (score, entity.Id, reap ? ErrandKind.Harvest : ErrandKind.Sow);
+            }
+        }
+        return plot == 0 ? null : Promise(new(kind, plot));
+    }
+
+    private Errand Promise(Errand errand)
+    {
+        ledger.Add(errand, Hands.Empty);
+        return errand;
+    }
+}

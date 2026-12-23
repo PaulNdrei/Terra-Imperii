@@ -97,4 +97,42 @@ public sealed class WorldTests
         Assert.True(world.Revision<Position>() > again);
         Assert.Equal(0, world.Revision<Carried>());
     }
+
+    [Fact]
+    public void A_removed_component_is_gone_and_the_other_components_stay()
+    {
+        var world = new World(1, []);
+        var entity = world.Create();
+        world.Set(entity, new Position(1, 2));
+        world.Set(entity, new Carried(3));
+        world.Remove<Carried>(entity);
+        Assert.False(world.Has<Carried>(entity));
+        Assert.True(world.Has<Position>(entity));
+    }
+
+    [Fact]
+    public void A_list_keeps_the_number_order_when_an_old_entity_gets_a_component_late()
+    {
+        var world = new World(1, []);
+        var entities = Enumerable.Range(0, 30).Select(_ => world.Create()).ToArray();
+        foreach (var entity in entities.Reverse())
+        {
+            world.Set(entity, new Carried(entity.Id));
+        }
+        Assert.Equal(entities.Select(entity => (entity, new Carried(entity.Id))), world.All<Carried>());
+    }
+
+    [Fact]
+    public void A_copy_goes_on_in_the_same_way_and_does_not_change_the_first_world()
+    {
+        var world = Drifting(3);
+        world.Tick();
+        var copy = world.Copy([new Drift()]);
+        var before = world.StateHash();
+        Assert.Equal(before, copy.StateHash());
+        copy.Tick();
+        Assert.Equal(before, world.StateHash());
+        world.Tick();
+        Assert.Equal(world.StateHash(), copy.StateHash());
+    }
 }

@@ -1,0 +1,93 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Actions;
+
+/// <summary>Who is near what.</summary>
+public static class Reach
+{
+    /// <summary>A person can touch a thing on the ground from this distance, in millimetres.</summary>
+    public const int Arm = 1_500;
+
+    /// <summary>At the entrance of a building or inside it, or close to any other thing.</summary>
+    public static bool At(World world, Position from, Entity target)
+    {
+        if (world.TryGet<Building>(target, out var building))
+        {
+            var cell = Cell.Of(from);
+            return cell == building.Entrance || building.Covers(cell);
+        }
+        return world.TryGet<Position>(target, out var place)
+            && (Near(from, place, Arm) || (Cell.Of(from) is var here && here != Cell.Of(place) && here == Beside(world, place)));
+    }
+
+    public static bool Inside(World world, Position from, Entity target) =>
+        world.TryGet<Building>(target, out var building) && building.Covers(Cell.Of(from));
+
+    public static bool Near(Position a, Position b, int distance)
+    {
+        long dx = a.X - b.X;
+        long dz = a.Z - b.Z;
+        return (dx * dx) + (dz * dz) <= (long)distance * distance;
+    }
+
+    /// <summary>The cell where a walk to the target ends.</summary>
+    public static Cell Goal(World world, Entity target) =>
+        world.TryGet<Building>(target, out var building) ? building.Entrance : Beside(world, world.Get<Position>(target));
+
+    /// <summary>Where goods that fall at this place lie: never in a wall or on ground that nobody can reach.</summary>
+    internal static Position Ground(World world, Position place)
+    {
+        var cell = Cell.Of(place);
+        foreach (var (_, building) in world.All<Building>())
+        {
+            if (!building.Kind.Open && building.Covers(cell))
+            {
+                return building.Entrance.Center;
+            }
+        }
+        var open = Beside(world, place);
+        return open == cell ? place : open.Center;
+    }
+
+    // A tree can stand on ground that is too steep to walk on. The land promises an open cell beside it.
+    private static Cell Beside(World world, Position place)
+    {
+        var land = Placement.TheLand(world);
+        var cell = Cell.Of(place);
+        if (land.StepCost(cell.C, cell.R) > 0)
+        {
+            return cell;
+        }
+        var (best, nearest) = (cell, long.MaxValue);
+        for (var i = 0; i < 9; i++)
+        {
+            var side = new Cell(cell.C + (i % 3) - 1, cell.R + (i / 3) - 1);
+            long dx = side.Center.X - place.X;
+            long dz = side.Center.Z - place.Z;
+            if (land.StepCost(side.C, side.R) > 0 && (dx * dx) + (dz * dz) < nearest)
+            {
+                (best, nearest) = (side, (dx * dx) + (dz * dz));
+            }
+        }
+        return best;
+    }
+
+    /// <summary>Each person has a small own shift, so that a group does not walk in one line.</summary>
+    internal static Position Spot(Cell cell, Entity person)
+    {
+        var center = cell.Center;
+        return new(center.X + (((person.Id * 7) % 9) - 4) * 180, center.Z + (((person.Id * 5) % 9) - 4) * 180);
+    }
+
+    /// <summary>The place of a person inside a building.</summary>
+    internal static Position Spot(Building building, Entity person)
+    {
+        const int wall = 700;
+        var (width, depth) = (building.Columns * Land.CellSize, building.Rows * Land.CellSize);
+        return new(
+            (building.Column * Land.CellSize) + wall + (person.Id * 613 % (width - (2 * wall))),
+            (building.Row * Land.CellSize) + wall + (person.Id * 1_931 % (depth - (2 * wall))));
+    }
+}

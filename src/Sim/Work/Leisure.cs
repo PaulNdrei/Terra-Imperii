@@ -1,0 +1,48 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Work;
+
+/// <summary>A person with nothing to do stands, or walks a little near the closest home. Children do this too.</summary>
+internal static class Leisure
+{
+    private const int Around = 12_000;
+
+    public static void Start(World world, Ways ways, Entity person)
+    {
+        if (world.Random.Next(3) == 0)
+        {
+            var at = world.Get<Position>(person);
+            var center = Home(world, at) ?? at;
+            var place = new Position(
+                center.X + world.Random.Next((2 * Around) + 1) - Around,
+                center.Z + world.Random.Next((2 * Around) + 1) - Around);
+            if (ActionRules.Check(world, person, Act.WalkTo(place)) == Refusal.None
+                && ways.CanReach(world, Cell.Of(at), Cell.Of(place)))
+            {
+                ActionRules.Start(world, person, Act.WalkTo(place));
+                return;
+            }
+        }
+        ActionRules.Start(world, person, Act.Wait(20 + world.Random.Next(40)));
+    }
+
+    private static Position? Home(World world, Position at)
+    {
+        Position? best = null;
+        var nearest = int.MaxValue;
+        foreach (var (_, building) in world.All<Building>())
+        {
+            var home = building.Entrance.Center;
+            var apart = Math.Abs(home.X - at.X) + Math.Abs(home.Z - at.Z);
+            if (building.Type == BuildingType.Hut && apart < nearest)
+            {
+                (best, nearest) = (home, apart);
+            }
+        }
+        return best;
+    }
+}

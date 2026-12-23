@@ -34,22 +34,41 @@ public enum HomeUse : byte
 }
 
 /// <summary>What it is to eat a good.</summary>
-/// <param name="Feeds">The food in one unit. An adult uses up <see cref="Living.Needs.FoodPerDay"/> in a day.</param>
-/// <param name="Cause">The word for it in the reasons of the mood.</param>
-/// <param name="Mood">What it adds to the mood. People eat the food with the best mood first.</param>
-public sealed record Meal(int Feeds, MoodCause Cause, int Mood);
+/// <param name="feeds">The food in one unit. An adult uses up <see cref="Living.Needs.FoodPerDay"/> in a day.</param>
+/// <param name="cause">The word for it in the reasons of the mood.</param>
+/// <param name="mood">What it adds to the mood. People eat the food with the best mood first.</param>
+public sealed class Meal(int feeds, MoodCause cause, int mood)
+{
+    public int Feeds => feeds;
+
+    public MoodCause Cause => cause;
+
+    public int Mood => mood;
+}
 
 /// <summary>A good that grows in the fields.</summary>
-/// <param name="Peoples">The peoples whose farms grow it. With no name, it is for all who have no crop of their own.</param>
-public sealed record Crop(params ImmutableArray<Civilization> Peoples);
+/// <param name="peoples">The peoples whose farms grow it. With no name, it is for all who have no crop of their own.</param>
+public sealed class Crop(params ImmutableArray<Civilization> peoples)
+{
+    public ImmutableArray<Civilization> Peoples => peoples;
+}
 
 /// <summary>What a good is like. All rules read it from here, so a new good is one new row.</summary>
-/// <param name="Weight">The weight of one unit, in kilograms.</param>
-/// <param name="Hands">The hands that a load of it needs.</param>
-/// <param name="MostInLoad">The most units in one load, for a very strong person.</param>
-/// <param name="Stored">A store keeps it. Water stays at the well.</param>
-public sealed record GoodKind(int Weight, int Hands, int MostInLoad, bool Stored)
+/// <remarks>It is a class and not a record, because a record is a part of the saves: each new column would need a step there.</remarks>
+/// <param name="weight">The weight of one unit, in kilograms.</param>
+/// <param name="hands">The hands that a load of it needs.</param>
+/// <param name="mostInLoad">The most units in one load, for a very strong person.</param>
+/// <param name="stored">A store keeps it. Water stays at the well.</param>
+public sealed class GoodKind(int weight, int hands, int mostInLoad, bool stored)
 {
+    public int Weight => weight;
+
+    public int Hands => hands;
+
+    public int MostInLoad => mostInLoad;
+
+    public bool Stored => stored;
+
     /// <summary>What one unit is worth. A full load of each good is worth about the same, so both hands are full on both ways.</summary>
     public int Price { get; init; } = 1;
 

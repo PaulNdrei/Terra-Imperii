@@ -336,6 +336,18 @@ public sealed partial class SaveTests
         }
     }
 
+    // Format 7 had one field for each trade, and format 8 has one list.
+    [Fact]
+    public void A_person_of_an_old_save_keeps_the_practice()
+    {
+        var saved = Opened(Kept("format-7-town", 7, OneOfEach), 7);
+        var practice = saved.Build([]).All<Citizens.Skills>().Select(item => item.Component).ToArray();
+        Assert.Equal(9, practice.Length);
+        Assert.Contains(practice, skills => skills.Practice(Citizens.Skill.Farming) > 0);
+        Assert.Equal(Citizens.Skills.None.After(Citizens.Skill.Baking, 5), Citizens.Skills.None.After(Citizens.Skill.Baking, 2).After(Citizens.Skill.Baking, 3));
+        Assert.NotEqual(Citizens.Skills.None, Citizens.Skills.None.After(Citizens.Skill.Baking, 1));
+    }
+
     // Each format has two files here, and they open for ever: a small town, and one thing of each kind of record. When
     // a test fails after a change of a component, add a step to SaveSteps. The next run then writes the files of the new
     // format, and you commit them. Never write an old file again.

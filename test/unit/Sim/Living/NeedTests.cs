@@ -223,4 +223,37 @@ public sealed class NeedTests
         town.Run(400);
         Assert.True(town.World.All<Farming.Plot>().Count(item => item.Component.IsBare) < 5);
     }
+
+    [Fact]
+    public void A_led_person_sleeps_until_the_body_is_fresh_or_the_player_walks()
+    {
+        var town = new SmallTown();
+        var home = town.Building(BuildingType.Hut, 20, 20);
+        var person = town.Settler(20, 26, needs: Needs.Fresh with { Sleep = 300 });
+        town.World.Set(person, new Controlled());
+        town.World.Set(person, new Resident(home.Id));
+        town.World.Set(person, Reach.Spot(town.World.Get<Building>(home), person));
+        town.Order(new Perform(person.Id, new(Deed.Sleep, home.Id)));
+        town.Run(700);
+        Assert.Equal(Deed.Sleep, town.World.Get<Doing>(person).Act.Deed);
+        Assert.True(town.NeedsOf(person).Sleep > 450);
+        town.Order(new Perform(person.Id, Act.StrideTo(town.World.Get<Position>(person))));
+        town.Run(2);
+        Assert.False(town.World.Has<Doing>(person));
+        town.World.Set(person, Needs.Fresh with { Sleep = 990 });
+        town.Order(new Perform(person.Id, new(Deed.Sleep, home.Id)));
+        town.Run(250);
+        Assert.False(town.World.Has<Doing>(person));
+    }
+
+    [Fact]
+    public void The_check_uses_the_place_where_the_person_will_be()
+    {
+        var town = new SmallTown();
+        var well = town.Building(BuildingType.Well, 40, 40);
+        var person = town.Settler(10, 10);
+        var drink = new Act(Deed.Drink, well.Id);
+        Assert.Equal(Refusal.TooFar, ActionRules.Check(town.World, person, drink));
+        Assert.Equal(Refusal.None, ActionRules.Check(town.World, person, drink, town.World.Get<Building>(well).Entrance.Center));
+    }
 }

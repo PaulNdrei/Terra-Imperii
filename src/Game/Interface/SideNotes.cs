@@ -157,7 +157,10 @@ internal sealed partial class SideNotes : Control
     // A plate changes its words in place, so a number that counts down does not make the others jump.
     private void ShowNotices()
     {
-        var all = CityWords.AllNotices(_play.World, Texts);
+        // In summer, the goal of the wood already says it, with a bar.
+        var hasWoodGoal = _shownHint?.StartsWith("goal.title", StringComparison.Ordinal) == true && _goals.Current >= 0 && Goals.IsWood(_goals.Current);
+        Notice[] all = [.. CityWords.AllNotices(_play.World, Texts)
+            .Where(notice => !(hasWoodGoal && notice.Severity == Severity.Info && notice.Key == "notice.LittleFuel"))];
         var shown = all.Take(CityWords.MostNotices).ToArray();
         while (_plates.Count < shown.Length)
         {

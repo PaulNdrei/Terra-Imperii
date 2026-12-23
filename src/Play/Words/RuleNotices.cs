@@ -34,7 +34,7 @@ internal static class RuleNotices
         world.All<RuleNotice>().Select(item => item.Component).Where(isWanted)
             .OrderBy(notice => notice.Kind).Select(notice => Say(world, texts, notice));
 
-    private static RuleNotice? Find(World world, NoticeKind kind) =>
+    public static RuleNotice? Find(World world, NoticeKind kind) =>
         world.All<RuleNotice>().FirstOrDefault(item => item.Component.Kind == kind).Component;
 
     private static bool IsFresh(World world, RuleNotice notice) =>
@@ -87,6 +87,7 @@ internal static class RuleNotices
         return kind switch
         {
             NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(type => HomeKinds.Of(type) is not null) ? null : BuildingType.Hut,
+            NoticeKind.NoTrees => IsPlanned(type => type == BuildingType.WoodCamp) ? null : BuildingType.WoodCamp,
             NoticeKind.WaterFar => IsPlanned(type => type == BuildingType.Well) ? null : BuildingType.Well,
             _ => null,
         };

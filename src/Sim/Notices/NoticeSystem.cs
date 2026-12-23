@@ -5,12 +5,16 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
+using Terra.Sim.Paths;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Notices;
 
 /// <summary>Looks for problems before they hurt somebody.</summary>
-public sealed class NoticeSystem : ISystem
+public sealed class NoticeSystem(Ways ways) : ISystem
 {
+    private readonly Woods _woods = new(ways);
+
     private const int Interval = 100;
 
     // The food of the city, in hundredths of a day. A notice ends a little later than it starts, so it does not blink.
@@ -62,7 +66,7 @@ public sealed class NoticeSystem : ISystem
         }
     }
 
-    private static List<Notice> Problems(World world, Dictionary<NoticeKind, (Entity, Notice)> known)
+    private List<Notice> Problems(World world, Dictionary<NoticeKind, (Entity, Notice)> known)
     {
         List<Notice> all = [];
         // Nobody can help the people who go away.
@@ -78,6 +82,7 @@ public sealed class NoticeSystem : ISystem
         Water(world, people, Add);
         Cold(world, people, Add);
         Fuel(world, Add);
+        Trees(world, Add);
         Homes(world, people, Add);
         Moods(world, Add);
         return all;
@@ -150,6 +155,19 @@ public sealed class NoticeSystem : ISystem
             _ => Severity.Danger,
         };
         add(NoticeKind.LittleFuel, severity, world.Get<Position>(home), missing, home.Id);
+    }
+
+    // The people of such a camp wait for ever, and the player sees only that the wood does not grow.
+    private void Trees(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var camps = world.All<Building>()
+            .Where(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity)).ToArray();
+        var empty = camps.Where(item => !_woods.HasTree(world, item.Component)).ToArray();
+        if (empty.Length > 0)
+        {
+            var severity = empty.Length == camps.Length ? Severity.Warning : Severity.Info;
+            add(NoticeKind.NoTrees, severity, empty[0].Component.Middle, empty.Length, empty[0].Entity.Id);
+        }
     }
 
     // No family travels in winter.

@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Actions;
 
@@ -112,6 +113,10 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 world.Set(target, world.Get<Plot>(target) with { SownAt = -1 });
                 world.Set(person, hands.With(Good.Grain, 1));
                 break;
+            case Deed.Sleep when world.Has<Controlled>(person) && world.Get<Needs>(person).Sleep < Needs.Full:
+                // The player lies down once and not for each turn. A step ends it.
+                world.Set(person, world.Get<Doing>(person) with { Until = world.Now + NeedRules.Ticks(act) });
+                return true;
             case >= Deed.Eat:
                 NeedRules.Finish(world, person, act);
                 break;

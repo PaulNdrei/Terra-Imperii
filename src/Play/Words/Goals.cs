@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Homes;
+using Terra.Sim.Notices;
 
 namespace Terra.Play.Words;
 
@@ -43,7 +44,8 @@ public static class Goals
         {
             // A ready camp only needs people. Without it, the player must build one first.
             var camps = world.All<Building>().Where(item => item.Component.Type == BuildingType.WoodCamp).ToArray();
-            var key = camps.Any(item => !world.Has<Site>(item.Entity)) ? "goal.Winter" : camps.Length > 0 ? "goal.Winter.site" : "goal.Winter.camp";
+            var hasTrees = RuleNotices.Find(world, NoticeKind.NoTrees) is not { Severity: Severity.Warning };
+            var key = hasTrees && camps.Any(item => !world.Has<Site>(item.Entity)) ? "goal.Winter" : camps.Any(item => world.Has<Site>(item.Entity)) ? "goal.Winter.site" : "goal.Winter.camp";
             return texts[key, Logs(world), Pantry.LogsPerWinterDay, Pantry.Wood(world)];
         }
         var sites = world.All<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();

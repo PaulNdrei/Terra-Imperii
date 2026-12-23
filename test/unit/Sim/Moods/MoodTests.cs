@@ -138,7 +138,7 @@ public sealed class MoodTests
         var (near, far, idle) = (town.Settler(10, 16), town.Settler(11, 16), town.Settler(12, 16));
         town.World.Set(near, new Job(well.Id, true));
         town.World.Set(far, new Job(camp.Id, true));
-        foreach (var person in new[] { near, far, idle })
+        foreach (var person in new[] { near, far })
         {
             town.World.Set(person, new Controlled());
         }
@@ -149,6 +149,17 @@ public sealed class MoodTests
         town.Run(Day);
         Assert.Contains(MoodCause.NoWork, Causes(town, idle));
         Assert.DoesNotContain(MoodCause.NoWork, Causes(town, near));
+    }
+
+    [Fact]
+    public void A_person_whom_the_player_leads_does_not_miss_work()
+    {
+        var town = new SmallTown();
+        var (led, free) = (town.Settler(10, 16), town.Settler(12, 16));
+        town.World.Set(led, new Controlled());
+        town.Run(Day + 200);
+        Assert.DoesNotContain(MoodCause.NoWork, Causes(town, led));
+        Assert.Contains(MoodCause.NoWork, Causes(town, free));
     }
 
     [Theory]

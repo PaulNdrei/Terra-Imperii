@@ -187,4 +187,22 @@ public sealed class NoticeTests
         town.Run(100);
         Assert.Equal(Severity.Danger, Find(town, NoticeKind.Unhappy)!.Severity);
     }
+
+    [Fact]
+    public void A_wood_camp_with_no_tree_near_tells_it_until_another_camp_has_trees()
+    {
+        var town = new SmallTown(200);
+        town.Settler(20, 20);
+        var camp = town.Building(BuildingType.WoodCamp, 20, 30);
+        var tree = town.Tree(40, 30);
+        town.Tree(150, 150);
+        town.Run(60);
+        Assert.Null(Find(town, NoticeKind.NoTrees));
+        town.World.Destroy(tree);
+        town.Run(100);
+        Assert.Equal((Severity.Warning, camp.Id), (Find(town, NoticeKind.NoTrees)!.Severity, Find(town, NoticeKind.NoTrees)!.Place));
+        town.Building(BuildingType.WoodCamp, 140, 150);
+        town.Run(100);
+        Assert.Equal((Severity.Info, 1), (Find(town, NoticeKind.NoTrees)!.Severity, Find(town, NoticeKind.NoTrees)!.Count));
+    }
 }

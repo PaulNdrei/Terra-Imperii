@@ -15,14 +15,14 @@ internal static class NeedRules
     private const int SleepTicks = 200;
     private const int KindleTicks = 30;
 
-    public static Refusal Check(World world, Entity person, Act act)
+    /// <summary>Says if the person can do it from this place.</summary>
+    public static Refusal Check(World world, Entity person, Act act, Position at)
     {
         if (!world.TryGet<Needs>(person, out var needs))
         {
             return Refusal.NotReady;
         }
         var target = new Entity(act.Target);
-        var at = world.Get<Position>(person);
         switch (act.Deed)
         {
             case Deed.Eat:

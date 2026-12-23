@@ -119,18 +119,22 @@ public sealed class FamilyTests
         Assert.Equal(comes, CityLog.Of(town.World).Arrived > 0);
     }
 
-    [Fact]
-    public void Nobody_leaves_with_a_body_that_the_player_controls()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Nobody_leaves_with_a_body_that_the_player_controls(bool isLedOneUnhappy)
     {
         var town = new SmallTown();
         town.WaitUntil(MigrationSystem.Patience);
         var (woman, man) = town.Couple(30, 36);
         town.World.Set(woman, new Controlled());
-        town.World.Set(woman, new Mood(-50, MoodReasons.None, 0));
-        town.World.Set(woman, new Grief(town.World.Now + Day));
         for (var i = 0; i < 20; i++)
         {
-            town.Run(300);
+            // The families decide in the middle of each 300 ticks, before the moods change again.
+            town.WaitUntil(((town.World.Now / 300) * 300) + 449);
+            town.World.Set(isLedOneUnhappy ? woman : man, new Mood(-50, MoodReasons.None, 0));
+            town.World.Set(isLedOneUnhappy ? man : woman, new Mood(20, MoodReasons.None));
+            town.Run(1);
             town.World.Set(woman, Needs.Fresh);
             town.World.Set(man, Needs.Fresh);
             Assert.False(town.World.Has<Leaving>(man));

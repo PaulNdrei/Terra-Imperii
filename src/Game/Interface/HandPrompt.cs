@@ -1,5 +1,7 @@
 using Godot;
 using Terra.Game.Play;
+using Terra.Play.Words;
+using Terra.Sim.Actions;
 
 namespace Terra.Game.Interface;
 
@@ -21,6 +23,8 @@ internal sealed partial class HandPrompt : Control
     private readonly Label _tip = Style.Text("", 15, Style.TerracottaDark);
     private readonly Label _more = Style.Text("", 13, Style.SoftInk);
     private readonly Label _help = Style.Text("", 14, Style.Marble);
+    private readonly HBoxContainer _needs = Style.Row(12);
+    private string _shownNeeds = "";
     private float? _progress;
     private float _sinceStart;
 
@@ -40,7 +44,8 @@ internal sealed partial class HandPrompt : Control
         }
         var row = Style.Row(9, Style.Quiet(_keyBox), _main);
         row.Alignment = BoxContainer.AlignmentMode.Center;
-        _plate.AddChild(Style.Column(2, row, _why, _tip, _more));
+        _plate.AddChild(Style.Column(2, row, _why, _tip, _more, Style.Quiet(_needs)));
+        _needs.Alignment = BoxContainer.AlignmentMode.Center;
         AddChild(Style.Quiet(_plate));
         _help.AddThemeColorOverride("font_outline_color", new Color(Style.Ink, 0.85f));
         _help.AddThemeConstantOverride("outline_size", 6);
@@ -68,11 +73,12 @@ internal sealed partial class HandPrompt : Control
         var pick = _direct.Pick;
         var isBusy = _progress is not null;
         _keyBox.Visible = !isBusy && pick >= 0;
-        Say(_main, isBusy ? texts["hand.busy"] : pick >= 0 ? hand.Choices[pick].Text : hand.Why.Length > 0 ? hand.Why : texts["hand.nothing"]);
+        Say(_main, isBusy ? Busy(texts) : pick >= 0 ? hand.Choices[pick].Text : hand.Why.Length > 0 ? hand.Why : texts["hand.nothing"]);
         Say(_why, isBusy || pick < 0 ? "" : hand.Why);
         Say(_tip, isBusy ? "" : hand.Tip);
         var others = isBusy ? [] : hand.Choices.Where((_, i) => i != pick).Select(choice => choice.Text).Take(3).ToArray();
         Say(_more, others.Length > 0 ? texts["hand.more", string.Join(" · ", others)] : "");
+        ShowNeeds();
         Say(_help, texts["control.help"]);
         _plate.ResetSize();
         _plate.Position = new((Size.X - _plate.Size.X) / 2, Size.Y - _plate.Size.Y - FromBelow);
@@ -94,6 +100,32 @@ internal sealed partial class HandPrompt : Control
             DrawStyleBox(Style.Box(new Color(Style.Ink, 0.6f), Style.BronzeDark, 4), bar);
             DrawStyleBox(Style.Box(Style.BronzeLight, Style.Bronze, 4), bar with { Size = new(Mathf.Max(8, BarWidth * share), 8) });
         }
+    }
+
+    // To sleep is no work, so it has its own words.
+    private string Busy(Texts texts)
+    {
+        var key = _play.World.TryGet<Doing>(new(_direct.Person), out var doing) ? $"hand.busy.{doing.Act.Deed}" : "";
+        return texts[texts.Has(key) ? key : "hand.busy"];
+    }
+
+    // The body only asks. The player decides, so nothing blinks and nothing sounds.
+    private void ShowNeeds()
+    {
+        var needs = NeedWords.Urgent(_play.World, _direct.Person);
+        var shown = string.Join(' ', needs.Select(need => $"{need.Name}{need.Share <= 0}"));
+        if (shown == _shownNeeds)
+        {
+            return;
+        }
+        _shownNeeds = shown;
+        Style.Clear(_needs);
+        foreach (var need in needs)
+        {
+            var color = Style.Of(need.Share <= 0 ? Level.Bad : Level.Low);
+            _needs.AddChild(Style.Row(5, new Glyph(Enum.Parse<Sign>(need.Name), 18, color), Style.Text(_play.Texts[$"hand.need.{need.Name}"], 14, Style.Ink)));
+        }
+        _needs.Visible = needs.Count > 0;
     }
 
     private static void Say(Label label, string text)

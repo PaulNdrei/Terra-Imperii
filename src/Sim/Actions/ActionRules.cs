@@ -50,7 +50,7 @@ public static class ActionRules
             case Deed.Put when act.Target == 0:
                 return Holds(world, person, act);
             case >= Deed.Eat:
-                return NeedRules.Check(world, person, act);
+                return NeedRules.Check(world, person, act, from);
         }
         if (!world.Has<Position>(target))
         {

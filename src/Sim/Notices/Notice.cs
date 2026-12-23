@@ -22,6 +22,11 @@ public enum NoticeKind : byte
     /// <summary>The wood is not enough for the winter. The count is the number of logs that are missing.</summary>
     LittleFuel,
 
+    /// <summary>
+    /// Wood camps with no tree near. It is a warning when no camp has one, else information. The count is their number.
+    /// </summary>
+    NoTrees,
+
     /// <summary>People without a home. The count is their number.</summary>
     NoHome,
 

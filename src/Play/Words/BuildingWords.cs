@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Notices;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -52,6 +53,10 @@ public static class BuildingWords
         }
         if (building.Kind.Recipe is not { } recipe)
         {
+            if (RuleNotices.Find(world, NoticeKind.NoTrees)?.Place == entity.Id)
+            {
+                return texts["state.no-trees"];
+            }
             return texts[$"state.{building.Type}"];
         }
         if (Storage.Room(world, entity, recipe.Out) < recipe.Amount)

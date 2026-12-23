@@ -43,6 +43,10 @@ public static class NeedWords
             Bar("Warmth", needs.Warmth, MoodSystem.Cold),
         ];
 
+    /// <summary>The needs that hurt now, for a body that the player leads.</summary>
+    public static IReadOnlyList<NeedBar> Urgent(World world, int person) =>
+        [.. Bars(world, person).Where(bar => bar.Level == Level.Bad)];
+
     /// <summary>A sentence about the health when it is not good, else an empty text.</summary>
     public static string Health(World world, Texts texts, int person) =>
         world.TryGet<Needs>(new(person), out var needs) && needs.Health < Ill ? texts["need.ill", needs.Health / 10] : "";

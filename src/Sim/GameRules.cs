@@ -20,7 +20,7 @@ public static class GameRules
         return
         [
             new OrderSystem(), new HireSystem(),
-            new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(),
+            new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
             new PlanSystem(ways), new ActionSystem(ways), new WaySystem(ways),
         ];
     }

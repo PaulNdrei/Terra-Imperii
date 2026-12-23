@@ -54,8 +54,9 @@ public sealed class MigrationSystem(Ways ways) : ISystem
     {
         foreach (var unit in FamilyUnits.All(world))
         {
-            var isFedUp = unit.Any(person => Mood.Of(world, person) is { LowSince: >= 0 } mood
-                && world.Now - mood.LowSince >= Patience && !world.Has<Controlled>(person));
+            // Nobody leaves without the body that the player leads, and the rules do not take it away.
+            var isFedUp = !unit.Any(world.Has<Controlled>) && unit.Any(person => Mood.Of(world, person) is { LowSince: >= 0 } mood
+                && world.Now - mood.LowSince >= Patience);
             if (!isFedUp || world.Random.Next(DepartureOdds) != 0 || Gate(world) is not { } gate)
             {
                 continue;

@@ -6,6 +6,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 
 namespace Terra.Play.Direct;
@@ -37,6 +38,7 @@ public sealed class Handwork(World world, Texts texts, int person)
 
     private readonly Entity _me = new(person);
     private readonly List<Choice> _choices = [];
+    private readonly BodyWork _body = new(world, texts, new(person));
     private string _why = "";
     private bool _isFull;
     private string _tip = "";
@@ -54,7 +56,10 @@ public sealed class Handwork(World world, Texts texts, int person)
         (_at, _why, _isFull, _tip) = (at, "", false, "");
         _lacks = Hands.HasTool ? null : _lacks;
         _choices.Clear();
-        foreach (var thing in Around(front))
+        var around = Around(front).ToArray();
+        _body.Look(at, around);
+        _choices.AddRange(_body.Urgent);
+        foreach (var thing in around)
         {
             if (Reach.At(world, at, thing))
             {
@@ -65,6 +70,8 @@ public sealed class Handwork(World world, Texts texts, int person)
                 _why = texts["hand.closer"];
             }
         }
+        _choices.AddRange(_body.Later);
+        _tip = _tip.Length == 0 ? _body.Tip : _tip;
         var hands = Hands;
         var isSure = _choices.Count > 0 || hands.Load != Good.None || _isFull;
         if (hands.Load != Good.None)
@@ -74,6 +81,10 @@ public sealed class Handwork(World world, Texts texts, int person)
         if (hands.HasTool)
         {
             _choices.Add(new(Act.Drop(Good.Tool, 1), texts["hand.drop", MyTool()]));
+        }
+        if (_body.Ground is { } ground)
+        {
+            _choices.Add(ground);
         }
         return new([.. _choices], _why, isSure, _tip);
     }
@@ -86,6 +97,10 @@ public sealed class Handwork(World world, Texts texts, int person)
             return null;
         }
         var target = new Entity(doing.Act.Target);
+        if (BodyWork.Rest(world, _me, doing.Act) is { } rest)
+        {
+            return rest;
+        }
         if (doing.Until > 0)
         {
             return Math.Clamp((float)(world.Now - doing.Since) / (doing.Until - doing.Since), 0, 1);
@@ -210,8 +225,9 @@ public sealed class Handwork(World world, Texts texts, int person)
             return [];
         }
         var wanted = world.All<Building>().Select(item => item.Entity).Where(place => place != thing).ToArray();
-        return GoodKinds.All.Where(good => stock.Held[good] > 0 && Storage.Offers(world, thing, good))
-            .OrderByDescending(good => good == Good.Tool && _lacks is not null)
+        return GoodKinds.All.Where(good => stock.Held[good] > 0 && (Storage.Offers(world, thing, good) || (IsFood(good) && _body.IsMine(thing))))
+            .OrderByDescending(good => _body.IsHungry && IsFood(good))
+            .ThenByDescending(good => good == Good.Tool && _lacks is not null)
             .ThenByDescending(good => good != Good.Tool && wanted.Any(place => Storage.Wants(world, place, good) && Storage.Room(world, place, good) > 0))
             .ThenByDescending(good => stock.Held[good]);
     }
@@ -228,7 +244,8 @@ public sealed class Handwork(World world, Texts texts, int person)
 
     private void Take(Entity from, Good good)
     {
-        var act = Act.Take(from, good, All);
+        // A hungry person takes one meal, not the food of the city.
+        var act = Act.Take(from, good, _body.IsHungry && IsFood(good) ? Math.Max(1, world.Get<Needs>(_me).Appetite(good)) : All);
         var words = good == Good.Tool ? texts[$"tool.{_lacks?.ToString() ?? "any"}"] : Units(good, Math.Max(1, ActionRules.Units(world, _me, act)));
         Offer(act, texts["hand.take", words]);
     }
@@ -295,6 +312,8 @@ public sealed class Handwork(World world, Texts texts, int person)
             .OrderBy(item => item.Far).Take(1).ToArray();
         return place is [var (type, far)] ? texts["hand.tool-at", texts[$"tool.{home}"], texts[$"in.{type}"], far] : "";
     }
+
+    private static bool IsFood(Good good) => Needs.FoodIn(good) > 0;
 
     private int Apart(Position to) => (int)(new Vector2(to.X - _at.X, to.Z - _at.Z).Length() / 1000);
 

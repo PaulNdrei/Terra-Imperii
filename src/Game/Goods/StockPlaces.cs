@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Buildings;
 using Terra.Sim.Buildings;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 
 namespace Terra.Game.Goods;
 
@@ -27,6 +28,11 @@ internal static class StockPlaces
         if (view.Building.Type == BuildingType.Store)
         {
             return Store(ground, good);
+        }
+        if (good == Good.Wood && HomeKinds.Of(view.Building.Type) is not null)
+        {
+            // Behind the house, under the edge of the roof: inside, the logs would lie on the beds.
+            return new(At(0, 0, ground.Position.Y + 0.35f, 0), 5, 30, true);
         }
         var store = view.Model.Marker("Store").Origin;
         return new(At(store.X, store.Y, store.Z, number), 3, 24, false);

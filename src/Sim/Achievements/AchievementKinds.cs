@@ -45,7 +45,7 @@ public static class AchievementKinds
     private static readonly BuildingType[] Bread = [BuildingType.Farm, BuildingType.Mill, BuildingType.Bakery];
     // A lesson and a drill are no crafts. And the menu does not offer these yet, so nobody could reach the goal.
     private static readonly BuildingType[] Workplaces =
-        [.. Enum.GetValues<BuildingType>().Where(type => BuildingKinds.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.TrainingGround or BuildingType.Sheepfold or BuildingType.Weaver))];
+        [.. Enum.GetValues<BuildingType>().Where(type => BuildingKinds.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.TrainingGround))];
 
     public static IReadOnlyList<AchievementKind> All { get; } =
     [

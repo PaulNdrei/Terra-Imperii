@@ -33,20 +33,17 @@ const say = (key) => texts[root.lang][key];
 const living = document.getElementById("living");
 const still = document.getElementById("still");
 const said = document.getElementById("said");
-// Each silent loop of the showcase, with its own button.
-const loops = [...document.querySelectorAll("video[data-loop]")].map((film) => {
+// Each silent loop of the showcase, with its own button. It is a picture until it moves for the first time.
+const loops = [...document.querySelectorAll("img[data-loop]")].map((picture) => {
   const button = document.createElement("button");
   button.type = "button";
-  film.nextElementSibling.append(button);
-  return { film, button, isStopped: false };
+  picture.nextElementSibling.append(button);
+  return { block: picture.parentElement, picture, film: null, button, isStopped: false };
 });
 function nameLoops() {
-  for (const { film, button } of loops) {
-    button.textContent = say(film.paused ? "loop.move" : "loop.stop");
-    button.setAttribute(
-      "aria-label",
-      `${button.textContent}: ${film.nextElementSibling.querySelector("h3").textContent}`,
-    );
+  for (const { block, film, button } of loops) {
+    button.textContent = say(film === null || film.paused ? "loop.move" : "loop.stop");
+    button.setAttribute("aria-label", `${button.textContent}: ${block.querySelector("h3").textContent}`);
   }
 }
 const nameStill = () => (still.textContent = say(living.paused ? "play" : "pause"));
@@ -108,15 +105,34 @@ calm.addEventListener("change", () => calm.matches && living.pause());
 addEventListener("load", () => !calm.matches && !navigator.connection?.saveData && move());
 
 // A loop loads and moves only while the visitor sees most of it. The button of the visitor wins.
-const run = ({ film }) => {
-  if (!film.src) film.src = film.dataset.loop;
-  film.play().catch(nameLoops);
-};
+function run(loop) {
+  if (loop.film === null) {
+    const { picture } = loop;
+    const film = document.createElement("video");
+    Object.assign(film, {
+      muted: true,
+      loop: true,
+      playsInline: true,
+      poster: picture.src,
+      src: picture.dataset.loop,
+    });
+    film.width = picture.width;
+    film.height = picture.height;
+    film.setAttribute("role", "img");
+    film.dataset.label = picture.dataset.alt;
+    film.setAttribute("aria-label", picture.alt);
+    film.addEventListener("play", nameLoops);
+    film.addEventListener("pause", nameLoops);
+    picture.replaceWith(film);
+    loop.film = film;
+  }
+  loop.film.play().catch(nameLoops);
+}
 const watcher = new IntersectionObserver(
   (seen) => {
     for (const { target, isIntersecting } of seen) {
-      const loop = loops.find(({ film }) => film === target);
-      if (!isIntersecting) target.pause();
+      const loop = loops.find(({ block }) => block === target);
+      if (!isIntersecting) loop.film?.pause();
       else if (!loop.isStopped && !calm.matches && !navigator.connection?.saveData) run(loop);
     }
   },
@@ -124,15 +140,13 @@ const watcher = new IntersectionObserver(
 );
 for (const loop of loops) {
   loop.button.addEventListener("click", () => {
-    loop.isStopped = !loop.film.paused;
+    loop.isStopped = loop.film !== null && !loop.film.paused;
     if (loop.isStopped) loop.film.pause();
     else run(loop);
   });
-  loop.film.addEventListener("play", nameLoops);
-  loop.film.addEventListener("pause", nameLoops);
-  watcher.observe(loop.film);
+  watcher.observe(loop.block);
 }
-calm.addEventListener("change", () => calm.matches && loops.forEach(({ film }) => film.pause()));
+calm.addEventListener("change", () => calm.matches && loops.forEach(({ film }) => film?.pause()));
 
 // Two moving pictures at the same time are too many.
 document.getElementById("film").addEventListener("play", () => living.pause());

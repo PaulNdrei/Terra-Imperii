@@ -13,7 +13,7 @@ export interface Made {
 const wide = 1280;
 const fonts = ["C:/Windows/Fonts/arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"];
 
-/** `sheet.jpg`: the pictures are in the left column, old and then new. The videos are in the right one, old over new. */
+/** `sheet.jpg`: a picture has the old one on the left and the new one on the right. A video has the old one above. */
 export function drawSheet(made: readonly Made[], media: string, results: string, work: string): void {
   const font = fonts.find((path) => existsSync(path));
   const rows = made.map(({ file, isNew, note }, i) => {
@@ -41,10 +41,12 @@ export function drawSheet(made: readonly Made[], media: string, results: string,
     ]);
     return { row, isVideo };
   });
-  const columns = [false, true].flatMap((isVideo) => {
-    const paths = rows.filter((item) => item.isVideo === isVideo).map((item) => item.row);
+  const pictures = rows.filter((item) => !item.isVideo).map((item) => item.row);
+  const videos = rows.filter((item) => item.isVideo).map((item) => item.row);
+  const half = Math.ceil(pictures.length / 2);
+  const columns = [pictures.slice(0, half), pictures.slice(half), videos].flatMap((paths, i) => {
     if (paths.length === 0) return [];
-    const column = join(work, `column-${isVideo}.png`);
+    const column = join(work, `column-${i}.png`);
     stack(paths, column);
     return [column];
   });
@@ -55,7 +57,13 @@ export function drawSheet(made: readonly Made[], media: string, results: string,
     // The columns do not have the same height, and only `xstack` accepts that.
     ffmpeg([
       ...columns.flatMap((path) => ["-i", path]),
-      ...["-filter_complex", "xstack=inputs=2:layout=0_0|w0_0:fill=0x222222", "-q:v", "4", sheet],
+      ...[
+        "-filter_complex",
+        `xstack=inputs=${columns.length}:layout=${columns.map((_, i) => `${i * wide}_0`).join("|")}:fill=0x222222`,
+        "-q:v",
+        "4",
+        sheet,
+      ],
     ]);
   }
 }

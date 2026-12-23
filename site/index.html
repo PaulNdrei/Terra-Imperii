@@ -5,12 +5,12 @@
   When a release brings that part, delete the word data-soon from its line. Nothing else changes.
 
   To add a large feature to the showcase:
-  1. Copy one block <article class="feature">. Change its three keys (label or alt, title, text) and write one or two
-     sentences. Write the same keys in spanish.js.
+  1. Copy one block <article class="feature">. Change its three keys (alt, title, text) and write one or two sentences.
+     Write the same keys in spanish.js.
   2. Add an entry to scripts/lib/showcase-list.ts and run `bun run showcase <name>`. It makes the files in media/.
      Run `bun run site-media --upload` before the merge, because a video is not a part of the repository.
-  3. A picture is an <img>. A silent loop is a <video data-loop="media/name.mp4"> with the poster media/name.webp.
-     page.js loads the loop near the screen and gives it a button. The text side changes by itself.
+  3. With data-loop="media/name.mp4", the picture becomes a silent loop near the screen, and it gets a button.
+     Without it, the picture stays a picture. The side of the text changes by itself.
 -->
 <html lang="en">
   <head>
@@ -132,7 +132,7 @@
             loading="lazy"
             decoding="async"
             data-alt="person.alt"
-            alt="The game with one citizen selected. The panel shows the name, the age, the family, the work and what the hands hold."
+            alt="The game with one citizen selected. The panel shows the name, the age, the work, what the hands hold and the mood."
           />
           <div>
             <h3 data-t="person.title">Everybody is somebody</h3>
@@ -143,19 +143,16 @@
           </div>
         </article>
         <article class="feature">
-          <video
+          <img
             data-loop="media/hands.mp4"
-            poster="media/hands.webp"
-            muted
-            loop
-            playsinline
-            preload="none"
+            src="media/hands.webp"
             width="1280"
             height="720"
-            role="img"
-            data-label="hands.label"
-            aria-label="First person view: two hands cut a tree with an axe, and the village lies behind it in the evening sun"
-          ></video>
+            loading="lazy"
+            decoding="async"
+            data-alt="hands.alt"
+            alt="First person view: two hands cut a tree with an axe, and the village lies behind it in the evening sun"
+          />
           <div>
             <h3 data-t="hands.title">Enter their body</h3>
             <p data-t="hands.text">
@@ -165,19 +162,16 @@
           </div>
         </article>
         <article class="feature">
-          <video
+          <img
             data-loop="media/family.mp4"
-            poster="media/family.webp"
-            muted
-            loop
-            playsinline
-            preload="none"
+            src="media/family.webp"
             width="1280"
             height="720"
-            role="img"
-            data-label="family.label"
-            aria-label="A hut with an open roof on a winter night. A family sleeps around the fire, and snow lies outside."
-          ></video>
+            loading="lazy"
+            decoding="async"
+            data-alt="family.alt"
+            alt="A hut with an open roof on a winter night. A family sleeps around the fire, and snow lies outside."
+          />
           <div>
             <h3 data-t="family.title">A family around the fire</h3>
             <p data-t="family.text">
@@ -187,19 +181,16 @@
           </div>
         </article>
         <article class="feature">
-          <video
+          <img
             data-loop="media/carry.mp4"
-            poster="media/carry.webp"
-            muted
-            loop
-            playsinline
-            preload="none"
+            src="media/carry.webp"
             width="1280"
             height="720"
-            role="img"
-            data-label="carry.label"
-            aria-label="People carry logs and stones to a building site and build the walls"
-          ></video>
+            loading="lazy"
+            decoding="async"
+            data-alt="carry.alt"
+            alt="People carry logs and stones to a building site and build the walls"
+          />
           <div>
             <h3 data-t="carry.title">Every stone has a carrier</h3>
             <p data-t="carry.text">
@@ -209,19 +200,16 @@
           </div>
         </article>
         <article class="feature">
-          <video
+          <img
             data-loop="media/day.mp4"
-            poster="media/day.webp"
-            muted
-            loop
-            playsinline
-            preload="none"
+            src="media/day.webp"
             width="1280"
             height="720"
-            role="img"
-            data-label="day.label"
-            aria-label="The same village from sunrise to night. The shadows turn, and the lamps light up."
-          ></video>
+            loading="lazy"
+            decoding="async"
+            data-alt="day.alt"
+            alt="The same village from sunrise to night. The shadows turn, and the lamps light up."
+          />
           <div>
             <h3 data-t="day.title">Days, nights and seasons</h3>
             <p data-t="day.text">
@@ -231,19 +219,16 @@
           </div>
         </article>
         <article class="feature">
-          <video
+          <img
             data-loop="media/land.mp4"
-            poster="media/land.webp"
-            muted
-            loop
-            playsinline
-            preload="none"
+            src="media/land.webp"
             width="1280"
             height="720"
-            role="img"
-            data-label="land.label"
-            aria-label="Deer eat at the edge of a wood beside the river"
-          ></video>
+            loading="lazy"
+            decoding="async"
+            data-alt="land.alt"
+            alt="Deer eat at the edge of a wood beside the river"
+          />
           <div>
             <h3 data-t="land.title">A living land</h3>
             <p data-t="land.text">

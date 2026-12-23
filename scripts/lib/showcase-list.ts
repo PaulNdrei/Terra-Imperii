@@ -84,9 +84,10 @@ export const showcase: readonly Item[] = [
       "expect offer:Chop",
       "key E",
       "until busy 20",
-      "wait 9.7",
+      "wait 10.87",
     ],
-    video: { seconds: 6, rate: 1200, mostKilobytes: 1200 },
+    // Three strokes of the axe, so the end is at the same moment as the start.
+    video: { seconds: 5.7, rate: 1200, mostKilobytes: 1200 },
   },
   {
     ...loop,
@@ -127,14 +128,15 @@ export const showcase: readonly Item[] = [
   {
     ...picture,
     name: "dawn",
-    options: ["--time=6.7", "--citizens=40"],
+    // The mist is strong at sunrise.
+    options: ["--time=6.1", "--look=-10,-10,80,316,20"],
     steps: ["wait 3"],
   },
   {
     ...picture,
     name: "bakery",
-    options: [...town, "--time=16", "--look=12,-31,17,30,48"],
-    steps: ["wait 3"],
+    options: ["--scene=town", "--citizens=100", "--play-for=200", "--time=16.5"],
+    steps: ["speed 4", "until doing:Bake 240", "speed 1", "view doing:Bake 17 20 46", "wait 1"],
   },
   {
     ...picture,

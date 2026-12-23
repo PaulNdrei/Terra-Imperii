@@ -8,13 +8,15 @@
 
 Each person has a name, an age, a body and a trade. Someone carries each log and each stone by hand. People live in families, and they get hungry, cold and tired. You can enter the body of anyone and work with your own hands. The town goes through the day, the night and the seasons, and nobody rushes you.
 
-| ![One citizen is selected, and a panel shows who he is](site/media/citizen-en.webp) | ![A baker works in a bakery with an open roof](site/media/bakery.webp) |
-| :---------------------------------------------------------------------------------: | :--------------------------------------------------------------------: |
-|                                Everybody has a name.                                |                     Come near, and the roof opens.                     |
+| ![One citizen is selected, and a panel shows who he is](site/media/citizen-en.webp) |    ![A baker works in a bakery with an open roof](site/media/bakery.webp)    |
+| :---------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |
+|                                Everybody has a name.                                |                        Come near, and the roof opens.                        |
+|     ![Two hands cut a tree with an axe, in first person](site/media/hands.webp)     | ![A family sleeps around the fire on a winter night](site/media/family.webp) |
+|                        Enter a body and work with its hands.                        |                         A winter night needs a fire.                         |
 
 ![The town in winter, with snow on the roofs](site/media/winter.webp)
 
-The game is young. A first neighbor comes in the next versions. The game updates itself, so they arrive on their own.
+The game is young. A first neighbor comes in the next versions. The game updates itself, so it arrives on its own.
 
 ## Install
 

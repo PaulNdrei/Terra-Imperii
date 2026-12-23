@@ -164,6 +164,17 @@ internal sealed partial class Robot
         .GroupBy(item => item.Component.Home)
         .Select(home => (new Entity(home.Key), home.Count(item => play.World.Get<Building>(new(home.Key)).Covers(Cell.Of(play.World.Get<Position>(item.Entity))))));
 
+    // The middle of the home with the most people inside.
+    private Vector2 FullHome()
+    {
+        var middle = play.World.Get<Building>(Together().MaxBy(item => item.Count).Home).Middle;
+        return new(middle.X / 1000f, middle.Z / 1000f);
+    }
+
+    private Vector2 Deer() =>
+        GetTree().Root.FindChildren("*", owned: false).OfType<Life.Grazers>().Select(group => group.DeerHome).FirstOrDefault(at => at is not null)
+        ?? throw new InvalidOperationException("No deer came.");
+
     private IEnumerable<Entity> Parents() => play.World.All<Citizen>().Select(item => item.Entity)
         .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));
 

@@ -23,6 +23,7 @@ const project = join(root, "src", "Game");
 const results = join(root, "captures", "showcase");
 const mostSeconds = 1800;
 const leastContrast = 8;
+const posterOfTrailer = 41.5; // seconds: the town at dusk
 // Two runs of the same game are almost equal. A new mist changes about 9 of 100 points, so the limit is far below that.
 const leastChange = 0.02;
 
@@ -89,7 +90,7 @@ function make(item: Item): void {
 
   // A loop begins with this picture, so nothing jumps when it starts. The trailer begins dark.
   const { seconds } = item.video!;
-  const at = item.kind === "loop" ? secondsOf(movie) - seconds - 1 / 30 : 3 + seconds / 3;
+  const at = item.kind === "loop" ? secondsOf(movie) - seconds - 1 / 30 : 3 + posterOfTrailer;
   ffmpeg(pictureWords(item, movie, at, first));
   if (item.isShared === true) ffmpeg(shareWords(movie, at, share));
   rmSync(movie);
@@ -111,6 +112,7 @@ for (const item of showcase.filter(({ name }) => names.length === 0 || names.inc
       problems.push(`${file} is missing.`);
       continue;
     }
+    const found = problems.length;
     const kilobytes = Math.round(statSync(now).size / 1000);
     const points = look(now);
     if (contrast(points) < leastContrast) problems.push(`${file} is empty: it has almost one color.`);
@@ -118,7 +120,7 @@ for (const item of showcase.filter(({ name }) => names.length === 0 || names.inc
       problems.push(`${file} has ${kilobytes} KB. The limit is ${mostKilobytes} KB.`);
     const share = existsSync(before) ? change(look(before), points) : 1;
     const note = `${kilobytes} KB, ${(share * 100).toFixed(1)}% changed`;
-    made.push({ file, isNew: share >= leastChange, note });
+    made.push({ file, isNew: share >= leastChange && problems.length === found, note });
     console.log(`${file}: ${note}`);
   }
   console.log(`${item.name}: ${Math.round((performance.now() - started) / 1000)} s`);
@@ -126,8 +128,6 @@ for (const item of showcase.filter(({ name }) => names.length === 0 || names.inc
 
 drawSheet(made, media, results, work);
 rmSync(work, { recursive: true, force: true });
-if (problems.length > 0) fail(`Nothing changed in site/media.\n${problems.join("\n")}\nLook at ${results}`);
-
 const sums = readChecksums(site);
 const news = made.filter(({ isNew }) => isNew).map(({ file }) => file);
 for (const file of news) {
@@ -136,6 +136,8 @@ for (const file of news) {
 }
 writeChecksums(site, sums);
 console.log(news.length === 0 ? "Nothing looks different." : `New in site/media: ${news.join(", ")}.`);
+if (problems.length > 0)
+  fail(`These have a problem, so the page keeps the old ones:\n${problems.join("\n")}`);
 console.log(
   `Open ${join(results, "sheet.jpg")} and look at each picture. Then run: bun run showcase --publish`,
 );

@@ -3,7 +3,6 @@ using Godot;
 using Terra.Game.Camera;
 using Terra.Game.Interface;
 using Terra.Game.Land;
-using Terra.Game.Life;
 using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Selections;
@@ -274,11 +273,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "free-hands":
                 return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
             case "deer":
-                return GetTree().Root.FindChildren("*", owned: false).OfType<Grazers>().Select(group => group.DeerHome).FirstOrDefault(at => at is not null)
-                    ?? throw new InvalidOperationException("No deer came.");
+                return Deer();
             case "family":
-                var home = world.Get<Building>(Together().MaxBy(item => item.Count).Home).Middle;
-                return new(home.X / 1000f, home.Z / 1000f);
+                return FullHome();
             case "doing":
                 return Of(At(parts[1]).First());
             case "parent":

@@ -37,18 +37,16 @@ test("the page loads only its own files, and they exist", () => {
   expect(loaded.filter((file) => !videos.includes(file) && !existsSync(join(site, file)))).toEqual([]);
 });
 
-test("each feature of the showcase has a picture or a light loop, a title and a text", () => {
+test("each feature of the showcase has a lazy picture, a title and a text", () => {
   const features = page.match(/<article class="feature">.*?<\/article>/gs) ?? [];
   expect(features.length).toBeGreaterThan(0);
   for (const feature of features) {
-    const loop = /data-loop="(media\/[^"]+)\.mp4"/.exec(feature)?.[1];
+    expect(feature).toMatch(/<img[^>]*loading="lazy"/);
     expect(feature).toMatch(/<h3 data-t=/);
     expect(feature).toMatch(/<p data-t=/);
-    if (loop === undefined) {
-      expect(feature).toMatch(/<img[^>]*loading="lazy"/);
-    } else {
-      expect(feature).toContain(`poster="${loop}.webp"`);
-    }
+    // The picture is the first moment of its loop.
+    const loop = /data-loop="(media\/[^"]+)\.mp4"/.exec(feature)?.[1];
+    if (loop !== undefined) expect(feature).toContain(`src="${loop}.webp"`);
   }
 });
 

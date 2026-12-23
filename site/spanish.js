@@ -23,27 +23,27 @@ window.spanish = {
   "hands.title": "Entra en su cuerpo",
   "hands.text":
     "Baja del cielo y sé uno de ellos. Recorre tus propios caminos, corta la leña con tus manos y llévala a casa.",
-  "hands.label":
+  "hands.alt":
     "En primera persona: dos manos talan un árbol con un hacha, y detrás se ve la aldea al sol de la tarde",
   "family.title": "Una familia junto al fuego",
   "family.text":
     "La gente vive junta, tiene hijos y se hace mayor. Pasa hambre, sed, sueño y frío, así que una noche de invierno pide fuego y leña suficiente.",
-  "family.label":
+  "family.alt":
     "Una cabaña con el tejado abierto en una noche de invierno. Una familia duerme alrededor del fuego y fuera hay nieve.",
   "carry.title": "Alguien lleva cada piedra",
   "carry.text":
     "Nada aparece por arte de magia. Si un muro necesita diez piedras, alguien camina con diez piedras, y después alguien levanta el muro.",
-  "carry.label": "Varias personas llevan troncos y piedras a una obra y levantan los muros",
+  "carry.alt": "Varias personas llevan troncos y piedras a una obra y levantan los muros",
   "day.title": "Días, noches y estaciones",
   "day.text":
     "La niebla se va, las sombras giran y las lámparas se encienden al anochecer. Cada estación cambia la tierra y el trabajo.",
-  "day.label": "La misma aldea del amanecer a la noche. Las sombras giran y las lámparas se encienden.",
+  "day.alt": "La misma aldea del amanecer a la noche. Las sombras giran y las lámparas se encienden.",
   "land.title": "Una tierra viva",
   "land.text":
     "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río.",
-  "land.label": "Unos ciervos comen al borde de un bosque, junto al río",
+  "land.alt": "Unos ciervos comen al borde de un bosque, junto al río",
   "person.alt":
-    "El juego con un habitante elegido. El panel muestra su nombre, su edad, su familia, su trabajo y lo que lleva en las manos.",
+    "El juego con un habitante elegido. El panel muestra su nombre, su edad, su trabajo, lo que lleva en las manos y su ánimo.",
   "different.title": "Un juego de estrategia que te deja respirar",
   "calm.title": "Calma",
   "calm.text":

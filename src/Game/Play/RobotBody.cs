@@ -97,17 +97,21 @@ internal sealed partial class Robot
 
     private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
 
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "parent" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "parent" or "free-hands" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
 
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
     private static Vector2 Pair(string text) => text.Split(',') is [var x, var y] ? new(Number(x), Number(y)) : throw new FormatException($"\"{text}\" is not a place.");
 
+    // What the led body can do now, so a failed game tells its reason.
+    private string Offers() =>
+        play.Mode != Mode.Leading ? "" : $"The body at {direct.Place} can {string.Join(", ", direct.Hand.Choices.Select(choice => choice.Act))}. \"{direct.Hand.Why}\"";
+
     private void Check(string what)
     {
         if (!IsTrue(what))
         {
-            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}.");
+            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}. {Offers()}");
         }
     }
 

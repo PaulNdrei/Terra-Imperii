@@ -260,6 +260,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "person":
                 // Only the ones whom a click finds: another person or a house can be before them.
                 return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity).Where(CanClick).ElementAt(number));
+            case "free-hands":
+                return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
             case "doing":
                 return Of(At(parts[1]).First());
             case "parent":

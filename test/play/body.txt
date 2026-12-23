@@ -1,10 +1,10 @@
 # The player leads a person home, sleeps in the bed with the same key as the work, and gets up with a step.
-# The pause comes before anybody picks a thing up, so the hands are empty.
+# A person with bread would store it first, so the robot takes one with empty hands. The pause keeps them empty.
 until home:1 20
 key Space
 wheel -4
 wait 1
-click person
+click free-hands
 key T
 expect leading
 wait 1.2

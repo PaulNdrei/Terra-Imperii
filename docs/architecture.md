@@ -48,13 +48,23 @@ No test finds a forgotten place that has a star (\*). To see all places, search 
 6. `Game/Play/PeopleView.cs`: how a person carries it \*. `Game/Interface/IconStudio.cs`: its picture in the panels \*.
 7. A good that grows in a field: the code of the harvest knows only grain today. Search for `Good.Grain` in `Sim/Work` and `Sim/Actions`.
 
+## Add a civilization
+
+The rules ask for a work, such as "a store", and never for a Roman store. So the rules do not change.
+
+- `Sim/Civilizations`: `Culture` is the component of the city, and `Building.Builders` says who built a building. Make each new building with `Culture.Plan`, so that it has the look and the size of the city.
+- `Play/Civilizations`: one definition for each civilization, and the list of its gaps.
+- `Game/Shell/CityLook.cs` gives the definition to the screen when a scene begins.
+
+`docs/civilizations/README.md` has the checklist of all parts.
+
 ## Add a building
 
 To see all places, search for `BuildingType.Bakery`.
 
 1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `PeopleView.MotionOf` \*. A new skill needs a step with work in the saves.
 2. `Sim/Saves/SaveSteps.cs`: a new format.
-3. `Play/Build/BuildMenu.cs` and `ModelNames.cs`.
+3. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. The other civilizations then have a gap: add it to the list in `CivilizationKindTests`.
 4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
-5. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. Add it to `STREET` in `preview.py` \*.
+5. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. A home also needs its places in `Game/Buildings/HomePlaces.cs` \*. Add it to `STREET` in `preview.py` \*.
 6. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.

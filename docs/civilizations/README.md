@@ -1,5 +1,7 @@
 # The ten civilizations after Rome
 
+To make a civilization, use the checklist below. To know its facts, read its handbook.
+
 Read one handbook before you make a building, a person, a name, a piece of music or a rule for that civilization. Each one stands alone, with the same ten parts in the same order.
 
 ## How to read a handbook
@@ -10,6 +12,29 @@ Read one handbook before you make a building, a person, a name, a piece of music
 - **Rome** in the table of buildings names the Roman building that does the same work. **None** means that we know no equal. Some handbooks name the nearest Roman thing below the table. An agent judged this, not a source.
 - **Music:** part 8 is only a start. When `docs/music/` has a note for the civilization, read it too.
 - **To correct a fact,** open its source first. Add a source when you add a fact.
+
+## The checklist of a civilization
+
+This list has each kind of thing that a civilization can define. **When you add a new kind of thing to the game, add its line here,** and decide what each civilization gets. So an old issue learns what is new.
+
+A civilization is one definition in `src/Play/Civilizations/<Name>.cs`, one value in `src/Sim/Civilizations/Civilization.cs`, and its art and texts. An empty part is a **gap**. The screen shows the Roman thing there, and `CivilizationKindTests` lists each gap. A civilization with a gap is not offered to a player. To see it before that, use `--civilization=egypt` in a capture.
+
+| Thing                | Where                                                                                                                               | A gap has a name in the test |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Buildings            | `Models` in the definition. The models come from `art/buildings/<name>/`. A test compares each size with its site                   | Yes                          |
+| Sizes of the sites   | `src/Sim/Civilizations/Sites.cs`, only when a model needs another size. This changes saved cities, so choose it before a player can | No, the shared size stays    |
+| Places inside a home | `src/Game/Buildings/HomePlaces.cs`: beds, seats, pantry, wood and smoke. Look at a family at night and at a meal                    | No. Look at it               |
+| Names of the people  | `Names` in the definition, with the rule for a child                                                                                | A test needs 12 of each      |
+| Names of buildings   | `src/Play/Words/en.json` and `es.json`: a key with the end `@Egypt` wins in an Egyptian city, such as `building.Hut@Egypt`          | No, the shared word stays    |
+| Clothes, hair, skin  | `Clothes` in the definition, and a chooser behind `src/Game/People/Looks.cs`                                                        | Yes                          |
+| Colors of the panels | `Palette` in the definition                                                                                                         | Yes                          |
+| Frame of the panels  | `Frame` in the definition, and its drawing in `src/Game/Interface/MarblePlate.cs`                                                   | Yes                          |
+| Music                | `Music` in the definition: its name in `src/Game/Audio/MusicLibrary.cs`                                                             | Yes                          |
+| Horn                 | `Horn` in the definition, and its two sounds in `src/Game/Shell/CityLook.cs`                                                        | Yes                          |
+| Special goods        | `SpecialGoods` in the definition. The rules get the good by "Add a good" in `docs/architecture.md`                                  | Yes, until the rules have it |
+| Special knowledge    | `SpecialKnowledge` in the definition. The rules have no knowledge yet ([#60](https://github.com/guplem/Terra-Imperii/issues/60))    | Yes, always for now          |
+
+These kinds do not exist in the game yet. Whoever makes one of them moves it into the table: units and weapons, animals and vehicles, achievements, a land to start, and the character of a neighbor.
 
 ## Compare all ten
 

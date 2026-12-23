@@ -112,13 +112,15 @@ def slab(part, cell, low, high, color, gap=0.025, soft=0.05):
 def grass(part, spots, size=0.2):
     """Small tufts at the edge of the road."""
     for x, y in spots:
+        turn = part.rng.uniform(0, math.tau)
         for k in range(3):
-            a, tall = part.rng.uniform(0, math.tau), size * part.rng.uniform(0.7, 1.2)
+            a, tall = turn + k * math.tau / 3 + part.rng.uniform(0, 0.7), size * part.rng.uniform(0.7, 1.2)
             dx, dy = math.cos(a) * 0.05, math.sin(a) * 0.05
             tip = (x + dy * 2 + part.rng.uniform(-0.05, 0.05), y - dx * 2, tall)
             shade = part.pick(c.LEAF, 0.06)
-            part.face([(x - dx, y - dy, 0), (x + dx, y + dy, 0), tip], shade)
-            part.face([(x + dx, y + dy, 0), (x - dx, y - dy, 0), tip], shade)
+            with part.solid():
+                part.face([(x - dx, y - dy, 0), (x + dx, y + dy, 0), tip], shade)
+                part.face([(x + dx, y + dy, 0), (x - dx, y - dy, 0), tip], shade)
 
 
 def pebbles(part, count, wide, length=LENGTH, z=0.03):

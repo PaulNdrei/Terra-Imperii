@@ -43,10 +43,11 @@ def voussoirs(part, o, color, count=9, size=0.24, out=0.035):
         inner, outer = -0.015, tall
         front = [at(a, inner, -out), at(b, inner, -out), at(b, outer, -out), at(a, outer, -out)]
         back = [at(a, inner, 0.05), at(b, inner, 0.05), at(b, outer, 0.05), at(a, outer, 0.05)]
-        part.face(front, shade)
-        for j in range(4):
-            k = (j + 1) % 4
-            part.face([front[k], front[j], back[j], back[k]], shade)
+        with part.solid():
+            part.face(front, shade)
+            for j in range(4):
+                k = (j + 1) % 4
+                part.face([front[k], front[j], back[j], back[k]], shade)
 
 
 def door(part, o, thick, color=None, trim=None, open=88, leaves=1, step=True, stone=False):

@@ -62,15 +62,17 @@ def tiled_slope(part, left, right, up, col=0.46, row=0.62, edges=(), colors=None
             if i < cols and i % join == 0:
                 a, b, low = i * col, min(cols, i + join) * col, v0 + slip
                 dark = tuple(k * 0.86 for k in shade)
-                put([Vector((a, low, 0.055)), Vector((b, low, 0.055)), Vector((b, v1, 0.012)), Vector((a, v1, 0.012))], dark)
-                put([Vector((a, low, -0.01)), Vector((b, low, -0.01)), Vector((b, low, 0.055)), Vector((a, low, 0.055))], dark)
+                with part.solid():
+                    put([Vector((a, low, 0.055)), Vector((b, low, 0.055)), Vector((b, v1, 0.012)), Vector((a, v1, 0.012))], dark)
+                    put([Vector((a, low, -0.01)), Vector((b, low, -0.01)), Vector((b, low, 0.055)), Vector((a, low, 0.055))], dark)
             size, high = col * 0.27, col * 0.27 + 0.05
             x, low = i * col + rng.uniform(-0.012, 0.012), v0 + slip - 0.03
             front = [Vector((x + s * size, low, 0.03 + t * high + lift)) for s, t in arc]
             back = [Vector((x + s * size * 0.84, v1, t * high * 0.78)) for s, t in arc]
-            for j in range(len(arc) - 1):
-                put([front[j], front[j + 1], back[j + 1], back[j]], shade, [lean[j], lean[j + 1], lean[j + 1], lean[j]])
-            put(front[::-1], tuple(k * 0.72 for k in shade))
+            with part.solid():
+                for j in range(len(arc) - 1):
+                    put([front[j], front[j + 1], back[j + 1], back[j]], shade, [lean[j], lean[j + 1], lean[j + 1], lean[j]])
+                put(front[::-1], tuple(k * 0.72 for k in shade))
 
 
 def ridge(part, a, b, size=0.2, step=0.5, colors=None):

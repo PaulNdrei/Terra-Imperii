@@ -32,6 +32,7 @@ interface Gltf {
     count: number;
     bufferView: number;
     componentType: number;
+    type?: string;
     byteOffset?: number;
     min?: Vector;
     max?: Vector;
@@ -76,6 +77,14 @@ function openFile(bytes: Uint8Array): { gltf: Gltf; view: DataView; data: number
 
 /** The corners of all triangles of some objects: nine numbers for each triangle. */
 export function trianglesOf(bytes: Uint8Array, names: readonly string[]): Float32Array {
+  return facesOf(bytes, names).places;
+}
+
+/** The corners of all triangles of some objects, and the colors of these corners from 0 to 1. */
+export function facesOf(
+  bytes: Uint8Array,
+  names: readonly string[],
+): { places: Float32Array; colors: Float32Array } {
   const { gltf, view, data } = openFile(bytes);
   const start = (index: number): number => {
     const accessor = gltf.accessors[index]!;
@@ -85,19 +94,37 @@ export function trianglesOf(bytes: Uint8Array, names: readonly string[]): Float3
     node.mesh !== undefined && names.includes(node.name) ? gltf.meshes[node.mesh]!.primitives : [],
   );
   const total = parts.reduce((sum, part) => sum + gltf.accessors[part.indices]!.count, 0);
-  const result = new Float32Array(total * 3);
+  const [places, colors] = [new Float32Array(total * 3), new Float32Array(total * 3)];
   let at = 0;
   for (const part of parts) {
-    const [places, indices] = [start(part.attributes["POSITION"]!), start(part.indices)];
+    const [points, indices] = [start(part.attributes["POSITION"]!), start(part.indices)];
+    const paint = part.attributes["COLOR_0"];
+    const color = paint === undefined ? undefined : readColor(gltf, view, paint, start(paint));
     const { count, componentType } = gltf.accessors[part.indices]!;
     const wide = componentType === 5125; // four bytes for each index, or two
     for (let i = 0; i < count; i++) {
       const vertex = wide ? view.getUint32(indices + i * 4, true) : view.getUint16(indices + i * 2, true);
-      for (let axis = 0; axis < 3; axis++)
-        result[at++] = view.getFloat32(places + vertex * 12 + axis * 4, true);
+      for (let axis = 0; axis < 3; axis++, at++) {
+        places[at] = view.getFloat32(points + vertex * 12 + axis * 4, true);
+        colors[at] = color?.(vertex, axis) ?? 1;
+      }
     }
   }
-  return result;
+  return { places, colors };
+}
+
+function readColor(
+  gltf: Gltf,
+  view: DataView,
+  index: number,
+  start: number,
+): (vertex: number, axis: number) => number {
+  const { componentType, type } = gltf.accessors[index]!;
+  const count = type === "VEC4" ? 4 : 3;
+  if (componentType === 5126) return (v, axis) => view.getFloat32(start + (v * count + axis) * 4, true);
+  if (componentType === 5123)
+    return (v, axis) => view.getUint16(start + (v * count + axis) * 2, true) / 0xffff;
+  return (v, axis) => view.getUint8(start + v * count + axis) / 0xff;
 }
 
 /** Reads the header of a GLB file. It needs no vertex, because glTF stores the size of each mesh. */

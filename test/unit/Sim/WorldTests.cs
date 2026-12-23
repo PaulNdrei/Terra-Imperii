@@ -1,0 +1,81 @@
+using Terra.Sim.Core;
+using Xunit;
+
+namespace Terra.Sim.Tests;
+
+public sealed class WorldTests
+{
+    private sealed record Carried(int Logs);
+
+    private sealed class Drift : ISystem
+    {
+        public void Tick(World world)
+        {
+            foreach (var (entity, position) in world.All<Position>())
+            {
+                world.Set(entity, position with { X = position.X + world.Random.Next(1000) });
+            }
+        }
+    }
+
+    private static World Drifting(ulong seed)
+    {
+        var world = new World(seed, [new Drift()]);
+        for (var i = 0; i < 20; i++)
+        {
+            world.Set(world.Create(), new Position(i * 1000, 0));
+        }
+        return world;
+    }
+
+    private static ulong HashAfter(ulong seed, int ticks)
+    {
+        var world = Drifting(seed);
+        for (var i = 0; i < ticks; i++)
+        {
+            world.Tick();
+        }
+        return world.StateHash();
+    }
+
+    [Fact]
+    public void The_same_seed_gives_the_same_world() => Assert.Equal(HashAfter(7, 50), HashAfter(7, 50));
+
+    [Fact]
+    public void Another_seed_gives_another_world() => Assert.NotEqual(HashAfter(7, 50), HashAfter(8, 50));
+
+    [Fact]
+    public void The_hash_has_a_fixed_value_on_every_system() => Assert.Equal(8541099586369341456UL, HashAfter(7, 50));
+
+    [Fact]
+    public void An_entity_has_only_the_components_that_it_was_given()
+    {
+        var world = new World(1, []);
+        var entity = world.Create();
+        world.Set(entity, new Position(1, 2));
+        Assert.Equal(new Position(1, 2), world.Get<Position>(entity));
+        Assert.False(world.TryGet<Carried>(entity, out _));
+    }
+
+    [Fact]
+    public void A_destroyed_entity_loses_its_components_and_its_number_is_not_used_again()
+    {
+        var world = new World(1, []);
+        var first = world.Create();
+        world.Set(first, new Position(1, 2));
+        world.Destroy(first);
+        Assert.Empty(world.All<Position>());
+        Assert.NotEqual(first, world.Create());
+    }
+
+    [Fact]
+    public void A_system_can_destroy_an_entity_while_it_reads_the_list()
+    {
+        var world = Drifting(1);
+        foreach (var (entity, _) in world.All<Position>())
+        {
+            world.Destroy(entity);
+        }
+        Assert.Empty(world.All<Position>());
+    }
+}

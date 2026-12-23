@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -72,6 +73,11 @@ public sealed class BadOrderTests
         { "gift of less than nothing", new SendGift(Far, Good.Wood, -3) },
         { "end of no agreement", new EndAgreement(Far) },
         { "end of a store", new EndAgreement(Store) },
+        { "study of an unknown piece", new Study((Piece)200) },
+        { "study of nothing", new Study(Piece.None) },
+        { "study in a city without the rules", new Study(Piece.Bricks) },
+        { "lesson in a store", new Send(Person, new(ErrandKind.Learn, Store)) },
+        { "school in a city without the rules", new PlaceBuilding(BuildingType.School, 20, 20, 0) },
         { "order from another version", new FromTheFuture() },
         { "no order", null! },
     };

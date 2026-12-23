@@ -163,7 +163,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
                         // The front looks at the middle.
                         var turn = isSide ? (r < 0 ? 0 : 2) : c < 0 ? 3 : 1;
                         var place = plan with { Column = around.C + c, Row = around.R + r, Turn = turn };
-                        if (HasLane(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place) == Refusal.None
+                        if (HasLane(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city: city) == Refusal.None
                             && CanWalkTo(place.Entrance))
                         {
                             return place;

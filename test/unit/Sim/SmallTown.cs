@@ -14,9 +14,9 @@ namespace Terra.Sim.Tests;
 // A small flat land that a test fills by hand. It is much faster than a real map.
 internal sealed class SmallTown
 {
-    public SmallTown(int size = 64, Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null)
+    public SmallTown(int size = 64, Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null, bool hasKnowledge = false)
     {
-        World = new World(1, GameRules.Systems());
+        World = new World(1, GameRules.Systems(hasKnowledge));
         var count = (size + 1) * (size + 1);
         var heights = new int[count];
         var water = new int[count];

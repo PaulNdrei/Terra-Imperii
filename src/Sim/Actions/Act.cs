@@ -24,6 +24,12 @@ public enum Deed : byte
     DrawWater,
     Demolish,
 
+    /// <summary>Gives a lesson in a school.</summary>
+    Teach,
+
+    /// <summary>Sits in a lesson.</summary>
+    Learn,
+
     // What the body needs. They come after the work: the order is part of the rules.
     Eat,
     Drink,

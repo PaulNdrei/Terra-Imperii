@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -70,7 +71,9 @@ public sealed class ActionSystem(Ways ways) : ISystem
         var skill = ActionRules.SkillOf(world, doing.Act);
         if (skill != Skill.None)
         {
-            world.Set(person, world.Get<Skills>(person).After(skill, (int)(world.Now - doing.Since)));
+            var ticks = (int)(world.Now - doing.Since);
+            world.Set(person, world.Get<Skills>(person).After(skill, ticks));
+            Discovery.Practice(world, person, skill, ticks);
         }
     }
 
@@ -117,6 +120,10 @@ public sealed class ActionSystem(Ways ways) : ISystem
             case Deed.Harvest:
                 world.Set(target, world.Get<Plot>(target) with { SownAt = -1 });
                 world.Set(person, hands.With(Good.Grain, 1));
+                break;
+            case Deed.Learn:
+                // One lesson, and then the person looks for other work.
+                world.Remove<Errand>(person);
                 break;
             case Deed.Sleep when world.Has<Controlled>(person) && world.Get<Needs>(person).Sleep < Needs.Full:
                 // The player lies down once and not for each turn. A step ends it.
@@ -170,7 +177,12 @@ public sealed class ActionSystem(Ways ways) : ISystem
         }
         world.Remove<WorkDone>(target);
         var recipe = world.Get<Building>(target).Kind.Recipe!;
-        world.Set(target, new Stock(world.Get<Stock>(target).Held.Minus(recipe.In).With(recipe.Out, recipe.Amount)));
+        var made = Gains.Batch(world, Ownership.Of(world, target), recipe);
+        world.Set(target, new Stock(world.Get<Stock>(target).Held.Minus(recipe.In).With(recipe.Out, made)));
+        if (act.Deed == Deed.Teach)
+        {
+            Schools.EndLesson(world, target, person);
+        }
         return false;
     }
 

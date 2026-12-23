@@ -1,0 +1,112 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Notices;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Knowledge;
+
+/// <summary>
+/// A teacher gives lessons, and children and free adults sit there. A lesson is the batch of this workshop. More pupils
+/// make it faster and not cheaper.
+/// </summary>
+public static class Schools
+{
+    /// <summary>The seats of the model, without the one of the teacher.</summary>
+    public const int Seats = 8;
+
+    public const int SchoolAge = 6;
+
+    /// <summary>A pupil sits for this time and then does something else.</summary>
+    internal const int SitTicks = 600;
+
+    // Bread is first for the hungry, and logs for the cold.
+    private const int EnoughFood = 250;
+    private const int ChildRange = 80_000;
+
+    public static IEnumerable<Entity> Ready(World world, int city) => Ownership.All<Building>(world, city)
+        .Where(item => item.Component.Type == BuildingType.School && Storage.IsReady(world, item.Entity)).Select(item => item.Entity);
+
+    /// <summary>What the lessons of the city are about, or null when nothing new is near.</summary>
+    public static PieceKind? Subject(World world, int city)
+    {
+        if (KnowledgeRules.Of(world, city) is not { } known)
+        {
+            return null;
+        }
+        // The first thing that is missing on the way to the wish of the player.
+        for (var wish = known.Study; wish != Piece.None && !known.Knows(wish);)
+        {
+            var kind = PieceKinds.Of(wish);
+            if (KnowledgeRules.IsNear(known, kind))
+            {
+                return kind;
+            }
+            wish = kind.Needs.First(need => !known.Knows(need));
+        }
+        return KnowledgeRules.Near(world, known).OrderByDescending(kind => known.Find(kind.Piece)?.Progress ?? 0)
+            .ThenBy(kind => kind.Lessons).ThenBy(kind => kind.Piece).FirstOrDefault();
+    }
+
+    /// <summary>The people who sit in a lesson now.</summary>
+    public static IReadOnlyList<Entity> Pupils(World world, Entity school) =>
+        [.. world.All<Doing>().Where(item => item.Component.Act.Deed == Deed.Learn && item.Component.Act.Target == school.Id).Select(item => item.Entity)];
+
+    /// <summary>Nobody teaches an empty room.</summary>
+    internal static bool CanTeach(World world, Entity school) =>
+        Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count > 0;
+
+    /// <summary>The school is open, and this person fits in.</summary>
+    public static bool HasSeat(World world, Entity school, Entity person) =>
+        world.TryGet<Building>(school, out var building) && building.Type == BuildingType.School && Storage.IsReady(world, school)
+        && Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count(pupil => pupil != person) < Seats;
+
+    /// <summary>A school asks for goods only when the city can miss them.</summary>
+    internal static bool MayTake(World world, Entity school, Good good)
+    {
+        var city = Ownership.Of(world, school);
+        return good == Good.Wood
+            ? !world.All<Notice>().Any(item => item.Component.Kind == NoticeKind.LittleFuel)
+            : Pantry.FoodDays(world, 0, city) >= EnoughFood;
+    }
+
+    /// <summary>A free seat for a person with nothing else to do, or null.</summary>
+    internal static Errand? Seat(World world, Ways ways, Entity person, Citizen citizen)
+    {
+        var city = Ownership.Of(world, person);
+        if (KnowledgeRules.Of(world, city) == null || Body.Age(citizen, world.Now) < SchoolAge || world.Get<Hands>(person).Load != Good.None)
+        {
+            return null;
+        }
+        var at = world.Get<Position>(person);
+        var isChild = !Body.IsAdult(citizen, world.Now);
+        foreach (var (teacher, job) in world.All<Job>())
+        {
+            var school = new Entity(job.Workplace);
+            if (teacher != person && Ownership.Of(world, school) == city && HasSeat(world, school, person) && Storage.HasGoods(world, school)
+                && world.All<Errand>().Count(item => item.Component.Kind == ErrandKind.Learn && item.Component.To == school.Id) < Seats
+                && (!isChild || Reach.Near(at, world.Get<Position>(school), ChildRange))
+                && ways.CanReach(world, Cell.Of(at), world.Get<Building>(school).Entrance))
+            {
+                return new(ErrandKind.Learn, school.Id);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The lesson is over, and its goods are gone.</summary>
+    internal static void EndLesson(World world, Entity school, Entity teacher)
+    {
+        var city = Ownership.Of(world, school);
+        if (Subject(world, city) is { } kind)
+        {
+            Discovery.Add(world, city, kind, Discovery.Share(kind.Lessons), Way.School, teacher, [teacher.Id, .. Pupils(world, school).Select(pupil => pupil.Id)]);
+        }
+    }
+}

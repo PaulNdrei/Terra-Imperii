@@ -2,6 +2,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
@@ -25,7 +26,7 @@ public sealed class LifeSystem : ISystem
     /// <summary>The city needs food for this time before a child comes, in hundredths of a day.</summary>
     private const int BirthFood = 280;
 
-    private const int OldAge = 54;
+    internal const int OldAge = 54;
     private const int DeathOdds = 4_000;
 
     public void Tick(World world)
@@ -60,7 +61,7 @@ public sealed class LifeSystem : ISystem
 
     private static void GrowOld(World world, Entity person)
     {
-        var over = Body.Age(world.Get<Citizen>(person), world.Now) - OldAge;
+        var over = Body.Age(world.Get<Citizen>(person), world.Now) - Gains.Of(world, person, Gain.LongLife, OldAge);
         if (over > 0 && world.Random.Next(DeathOdds) < over * over)
         {
             Deaths.Die(world, person, DeathCause.OldAge);

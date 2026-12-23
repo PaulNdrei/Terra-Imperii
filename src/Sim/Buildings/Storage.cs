@@ -1,6 +1,9 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Sim.Buildings;
 
@@ -28,11 +31,15 @@ public static class Storage
         }
         if (kind.ShelfLimit > 0)
         {
-            return GoodKinds.Of(good).Stored ? kind.ShelfLimit : 0;
+            return GoodKinds.Of(good).Stored ? Gains.Of(world, entity, Gain.Shelves, kind.ShelfLimit) : 0;
         }
         if (good == Good.Tool)
         {
             return kind.NeedsTool ? kind.Jobs : 0;
+        }
+        if (kind.Gathers != Good.None && kind.Gathers == good)
+        {
+            return Gains.Of(world, entity, Gain.Barn, kind.OutputLimit);
         }
         return IsOutput(kind, good) ? kind.OutputLimit : (kind.Recipe?.In[good] ?? 0) * Batches;
     }
@@ -50,7 +57,8 @@ public static class Storage
         var kind = world.Get<Building>(entity).Kind;
         return world.Has<Site>(entity)
             ? kind.Cost[good] > 0
-            : kind.ShelfLimit == 0 && !IsOutput(kind, good) && Limit(world, entity, good) > 0;
+            : kind.ShelfLimit == 0 && !IsOutput(kind, good) && Limit(world, entity, good) > 0
+                && (kind.Recipe?.Deed != Deed.Teach || Schools.MayTake(world, entity, good));
     }
 
     /// <summary>
@@ -68,11 +76,14 @@ public static class Storage
     /// <summary>The building is open: nobody builds it or takes it down.</summary>
     public static bool IsReady(World world, Entity entity) => !world.Has<Site>(entity) && !world.Has<Demolition>(entity);
 
-    /// <summary>The goods for one batch are here, and the batch has room.</summary>
-    public static bool CanCraft(World world, Entity entity)
+    /// <summary>The goods for one batch are here, and the batch has room. A lesson also needs pupils.</summary>
+    public static bool CanCraft(World world, Entity entity) =>
+        HasGoods(world, entity) && (world.Get<Building>(entity).Kind.Recipe!.Deed != Deed.Teach || Schools.CanTeach(world, entity));
+
+    internal static bool HasGoods(World world, Entity entity)
     {
         var recipe = world.Get<Building>(entity).Kind.Recipe;
-        if (recipe == null || !IsReady(world, entity) || Room(world, entity, recipe.Out) < recipe.Amount)
+        if (recipe == null || !IsReady(world, entity) || Room(world, entity, recipe.Out) < Gains.Batch(world, Ownership.Of(world, entity), recipe))
         {
             return false;
         }

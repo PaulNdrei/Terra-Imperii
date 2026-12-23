@@ -624,5 +624,7 @@
   "limit.0": "Sin límite",
   "picture.limit.help": "Con 30, un portátil gasta menos batería y se calienta menos.",
   "trip.quality": "Calidad: {0}",
-  "trip.try": "Probar con calidad {0}"
+  "trip.try": "Probar con calidad {0}",
+  "menu.benchmark.help": "Un paseo de un minuto por una ciudad. Después dice si el juego va bien.",
+  "trip.esc": "Esc: volver"
 }

@@ -138,6 +138,10 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - Target: 30 FPS on the person's laptop (Intel Arc integrated graphics). 15 FPS is the minimum in the heaviest scene. [P]
 - The benchmark is never a merge requirement, because work can run on a cloud machine. [P]
 - The `optimize-game` skill uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]
+- The speed test is on the page of the picture settings, because there the player wants to know if the game runs well. [P]
+- The page has few settings in plain words: one quality, full screen or window, and a limit of pictures in a second. The high quality is the full picture and the default. [A]
+- The player can start the speed test during a game. The city is saved first, and it comes back at the same moment. [A]
+- A result under 30 FPS offers the next lower quality. [A]
 - CI checks limits that do not depend on the graphics card, such as the triangles and draw calls of a scene. [A]
 
 ## Architecture

@@ -1,4 +1,6 @@
 using Godot;
+using Terra.Game.Shell;
+using Terra.Play.Pictures;
 
 namespace Terra.Game.Land;
 
@@ -17,13 +19,16 @@ internal sealed partial class GrassCarpet : Node3D
     private const float Highest = 45;
 
     private readonly Relief _relief;
+    private readonly ShaderMaterial _material;
     private readonly MeshInstance3D[] _tiles = new MeshInstance3D[Side * Side];
+    private float _share = 1;
+    private float _far = 1;
 
     public GrassCarpet(Relief relief, ShaderMaterial material)
     {
-        _relief = relief;
+        (_relief, _material) = (relief, material);
         material.SetShaderParameter("reach", (Reach * Tile) - 1);
-        var mesh = Patch();
+        var mesh = Patch(1);
         for (var i = 0; i < _tiles.Length; i++)
         {
             _tiles[i] = new MeshInstance3D
@@ -45,6 +50,7 @@ internal sealed partial class GrassCarpet : Node3D
         {
             return;
         }
+        Follow(Picture.Details);
         var (column, row) = (Mathf.FloorToInt(eye.X / Tile), Mathf.FloorToInt(eye.Z / Tile));
         for (var i = 0; i < _tiles.Length; i++)
         {
@@ -52,6 +58,7 @@ internal sealed partial class GrassCarpet : Node3D
             var c = column - Reach + Mathf.PosMod((i % Side) - column, Side);
             var r = row - Reach + Mathf.PosMod((i / Side) - row, Side);
             var (x, z) = (c * Tile, r * Tile);
+            _tiles[i].Visible = Math.Max(Math.Abs(c - column), Math.Abs(r - row)) <= Mathf.CeilToInt(Reach * _far);
             if (_tiles[i].Position.X != x || _tiles[i].Position.Z != z || _tiles[i].Position.Y == 0)
             {
                 _tiles[i].Position = new(x, _relief.HeightAt(x + (Tile / 2), z + (Tile / 2)), z);
@@ -59,15 +66,34 @@ internal sealed partial class GrassCarpet : Node3D
         }
     }
 
+    // The quality of the picture can change at each moment.
+    private void Follow(PictureDetails details)
+    {
+        if (_far != details.PlantReach)
+        {
+            _far = details.PlantReach;
+            _material.SetShaderParameter("reach", (Reach * Tile * _far) - 1);
+        }
+        if (_share != details.Grass)
+        {
+            _share = details.Grass;
+            var mesh = Patch(_share);
+            foreach (var tile in _tiles)
+            {
+                tile.Mesh = mesh;
+            }
+        }
+    }
+
     // The first UV pair is the root of the tuft, and the alpha of the color is a random number for it.
-    private static ArrayMesh Patch()
+    private static ArrayMesh Patch(float share)
     {
         List<Vector3> points = [];
         List<Vector2> roots = [];
         List<Color> colors = [];
-        for (var i = 0; i < Tufts; i++)
+        for (var i = 0; i < Tufts * share; i++)
         {
-            // Steps of the golden ratio in two directions cover a square with no groups and no holes.
+            // Steps of the golden ratio in two directions cover a square with no groups and no holes, also with a part of the tufts.
             var root = new Vector2(Mathf.PosMod(i * 0.754878f, 1), Mathf.PosMod(i * 0.569840f, 1)) * Tile;
             var any = SoftNoise.Hash(i, 0, 220);
             for (var blade = 0; blade < 4; blade++)

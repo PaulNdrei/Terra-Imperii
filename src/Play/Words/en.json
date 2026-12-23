@@ -624,5 +624,7 @@
   "limit.0": "No limit",
   "picture.limit.help": "With 30, a laptop uses less battery and stays cooler.",
   "trip.quality": "Quality: {0}",
-  "trip.try": "Try with {0} quality"
+  "trip.try": "Try with {0} quality",
+  "menu.benchmark.help": "A trip of one minute through a town. Then it says how well the game runs.",
+  "trip.esc": "Esc: go back"
 }

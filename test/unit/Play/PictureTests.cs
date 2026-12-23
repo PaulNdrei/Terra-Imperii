@@ -53,13 +53,12 @@ public sealed class PictureTests
     [Fact]
     public void Each_quality_costs_less_than_the_one_before()
     {
-        var all = Enum.GetValues<Quality>().Select(Details.Of).ToList();
+        var all = Enum.GetValues<Quality>().Select(PictureDetails.Of).ToList();
         foreach (var (more, less) in all.Zip(all.Skip(1)))
         {
             Assert.True(less.Pixels < more.Pixels);
-            Assert.True(less.ShadowMap <= more.ShadowMap && less.ShadowReach <= more.ShadowReach);
+            Assert.True(less.ShadowReach <= more.ShadowReach);
             Assert.True(less.PlantReach < more.PlantReach && less.Grass < more.Grass);
-            Assert.True(less.Smooth <= more.Smooth);
         }
         Assert.Equal((1, 1, 1), (all[0].ShadowReach, all[0].PlantReach, all[0].Grass));
     }

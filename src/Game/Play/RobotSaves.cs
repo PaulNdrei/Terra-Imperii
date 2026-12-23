@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Benchmark;
 using Terra.Game.Interface;
 using Terra.Game.Saves;
+using Terra.Game.Shell;
 using Terra.Play.Build;
 
 namespace Terra.Game.Play;
@@ -63,10 +64,12 @@ internal sealed partial class Robot
         Directory.Move($"{folder}-away", folder);
     }
 
-    private bool? IsSaveTrue(string what, int number) => what switch
+    private bool? IsSaveTrue(string what, string key, int number) => what switch
     {
         "waits" => Waiting.Drafts(play.World).Count >= number,
         "skipped" => Session.Folder.HidesNewer == (number > 0),
+        "quality" => Picture.Choice.Quality.ToString() == key,
+        "limit" => Engine.MaxFps == number,
         "trip" => Of<TripRun>().Any() == (number > 0),
         "trip-end" => Of<TripRun>().Any(trip => trip.IsEnding),
         "result" => Of<ResultPage>().Any() == (number > 0),

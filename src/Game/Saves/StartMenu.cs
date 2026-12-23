@@ -67,7 +67,6 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
             }
         }
         parts.Add(Choice("menu.load", () => Go(ShowLoad), 22));
-        parts.Add(Choice("menu.benchmark", () => Leave(Session.ForTrip), 22));
         parts.Add(Choice("menu.options", () => Go(ShowOptions), 22));
         parts.Add(Choice("menu.quit", () => GetTree().Quit(), 22));
         Page("", [.. parts]);

@@ -53,21 +53,23 @@ public sealed record PictureChoice(Quality Quality = Quality.High, bool IsFullSc
     }
 }
 
-/// <summary>What a quality changes. The high one is the picture that the artists made.</summary>
+/// <summary>
+/// What a quality changes. The high one is the full picture. In a town of 100 people at 2560x1600 on Intel Arc, they gave
+/// 60, 90 and 135 pictures in a second. The pixels cost the most. A smaller shadow map saved nothing and drew false lines on
+/// the walls. With no smooth edges the low one gained only a tenth, and it looked rough.
+/// </summary>
 /// <param name="Pixels">The most pixels of the 3D picture. A larger screen gets a smaller picture that is made larger.</param>
-/// <param name="Smooth">The samples for smooth edges. 1 is none.</param>
-/// <param name="ShadowMap">The size of the picture of the shadows, on each side.</param>
 /// <param name="ShadowReach">The part of the usual distance that has shadows.</param>
 /// <param name="HasSoftCorners">The soft dark in corners and below roofs.</param>
 /// <param name="PlantReach">The part of the usual distance where plants are visible.</param>
 /// <param name="Grass">The part of the short grass near the camera.</param>
-public sealed record Details(int Pixels, int Smooth, int ShadowMap, float ShadowReach, bool HasSoftCorners, float PlantReach, float Grass)
+public sealed record PictureDetails(int Pixels, float ShadowReach, bool HasSoftCorners, float PlantReach, float Grass)
 {
-    private static readonly Details High = new(3_000_000, 2, 4096, 1, true, 1, 1);
-    private static readonly Details Medium = new(2_000_000, 2, 4096, 0.8f, true, 0.8f, 0.6f);
-    private static readonly Details Low = new(1_200_000, 2, 2048, 0.6f, false, 0.6f, 0.3f);
+    private static readonly PictureDetails High = new(3_000_000, 1, true, 1, 1);
+    private static readonly PictureDetails Medium = new(2_000_000, 0.8f, true, 0.8f, 0.6f);
+    private static readonly PictureDetails Low = new(1_200_000, 0.6f, false, 0.6f, 0.3f);
 
-    public static Details Of(Quality quality) => quality switch
+    public static PictureDetails Of(Quality quality) => quality switch
     {
         Quality.Low => Low,
         Quality.Medium => Medium,

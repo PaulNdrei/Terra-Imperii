@@ -48,7 +48,10 @@ public sealed class FriendTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 90)]);
         town.Meet(city);
-        town.Building(BuildingType.Mill, 78, 60);
+        var mill = town.Building(BuildingType.Mill, 78, 60);
+        // They wait for some days after an excuse. In this time they have nothing else to say.
+        town.World.Set(town.World.Create(), new Grievance(
+            city, 0, GrievanceCause.Building, Zone.West, mill.Id, SmallTown.At(78, 60), 20, Talks.Apologized, 0, 1, true));
         for (var i = 0; i < 2 * Day; i += 50)
         {
             town.Run(50);

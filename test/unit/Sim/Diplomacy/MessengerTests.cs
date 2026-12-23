@@ -190,6 +190,8 @@ public sealed class MessengerTests
         var quarry = town.Building(BuildingType.Quarry, 78, 60);
         town.World.Set(town.World.Create(), new Grievance(
             city, 0, GrievanceCause.Building, Zone.West, quarry.Id, SmallTown.At(78, 60), 30, Talks.Refused, -2 * Day, 1, true));
+        // A debt is no trade.
+        town.World.Set(town.World.Create(), new Agreement(city, 0, Load.None, new(Good.Wood, 2), 1, true, 90 * Day, 0, 0, 2));
         town.Answer(Purpose.Warn, Choice.Refuse);
         Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.DoorsClosed);
         Assert.DoesNotContain(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.TradeStopped);

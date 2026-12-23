@@ -22,14 +22,11 @@ internal sealed partial class GoodsView : Node3D
     private readonly Dictionary<Good, MultiMesh> _many = [];
     private readonly Dictionary<Good, List<float>> _values = [];
     private readonly List<(Transform3D ToStack, Aabb Room)> _stacks = [];
-<<<<<<< HEAD
     private readonly MultiMesh _manyPosts = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Stacks.OnePost() };
     private readonly List<float> _posts = [];
-=======
     private readonly Paints _paints;
     private readonly Appearance _near = new(Range);
     private float _shown = 1;
->>>>>>> origin/main
     private (long, long, long) _seen = (-1, -1, -1);
 
     public GoodsView(SimWorld world, LandView land, CityView city, Paints paints)
@@ -41,14 +38,11 @@ internal sealed partial class GoodsView : Node3D
             _many[good] = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodMeshes.Of(good) };
             AddChild(new MultiMeshInstance3D { Multimesh = _many[good], MaterialOverride = paints.Solid });
         }
-<<<<<<< HEAD
         AddChild(new MultiMeshInstance3D { Multimesh = _manyPosts, MaterialOverride = paints.Solid });
-=======
         var one = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodMeshes.Of(Good.Wood), InstanceCount = 1 };
         AddChild(new WarmUp(
             new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fading },
             new MultiMeshInstance3D { Multimesh = one, MaterialOverride = paints.Fading }));
->>>>>>> origin/main
     }
 
     public void Follow()

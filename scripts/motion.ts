@@ -3,6 +3,7 @@
 // It needs a graphics card and about one minute for each trip, so `bun run check` leaves it out.
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { gameOptions } from "./lib/game-options.ts";
 import { importAssets } from "./lib/import-assets.ts";
 import { giveWay, outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
 
@@ -22,7 +23,7 @@ const mostSeconds = 900;
 const root = join(import.meta.dirname, "..");
 const project = join(root, "src", "Game");
 const words = process.argv.slice(2);
-const options = words.filter((word) => word.startsWith("--"));
+const options = gameOptions(words);
 const names = words.filter((word) => !word.startsWith("--"));
 const unknown = names.find((name) => !trips.includes(name));
 if (unknown !== undefined) {

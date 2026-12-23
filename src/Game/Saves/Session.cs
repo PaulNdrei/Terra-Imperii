@@ -134,13 +134,9 @@ internal static class Session
     // `--civilization=egypt` also opens a civilization that is not ready for a player.
     private static Start ForOptions()
     {
-        if (Arguments.Value("save") is { } save)
-        {
-            return Open(save);
-        }
         var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
-        var start = Arguments.Value("map") is { } map
-            ? New(map, people)
+        var start = Arguments.Value("save") is { } save ? Open(save)
+            : Arguments.Value("map") is { } map ? New(map, people)
             : New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap, people);
         Demo.Prepare(start.World);
         start = Arguments.Value("shared") is null ? start : Together.Host(start);

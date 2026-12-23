@@ -12,8 +12,8 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
-using Terra.Sim.Knowledge;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -396,11 +396,3 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         public float Progress { get; set; }
     }
 }
-
-/// <summary>A body that the player leads.</summary>
-/// <param name="Person">The number of the person.</param>
-/// <param name="Place">In metres. Y is south.</param>
-/// <param name="Speed">In metres of a second.</param>
-/// <param name="Direction">The side of the face, or null to look where the body goes.</param>
-/// <param name="IsAtEyes">The camera is at the eyes.</param>
-internal readonly record struct LedBody(int Person, Vector2 Place, Vector2 Speed, float? Direction, bool IsAtEyes);

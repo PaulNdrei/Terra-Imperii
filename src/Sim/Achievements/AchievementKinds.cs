@@ -43,9 +43,9 @@ public static class AchievementKinds
     private const int SmallestCityOfBrick = 15;
 
     private static readonly BuildingType[] Bread = [BuildingType.Farm, BuildingType.Mill, BuildingType.Bakery];
-    // A lesson is no craft. And the menu does not offer a school yet, so nobody could reach the goal.
+    // A lesson is no craft. And the menu does not offer these three yet, so nobody could reach the goal.
     private static readonly BuildingType[] Workplaces =
-        [.. Enum.GetValues<BuildingType>().Where(type => BuildingKinds.Of(type).Jobs > 0 && type != BuildingType.School)];
+        [.. Enum.GetValues<BuildingType>().Where(type => BuildingKinds.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.Sheepfold or BuildingType.Weaver))];
 
     public static IReadOnlyList<AchievementKind> All { get; } =
     [

@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
@@ -177,7 +178,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         }
         world.Remove<WorkDone>(target);
         var recipe = world.Get<Building>(target).Kind.Recipe!;
-        var made = Gains.Batch(world, Ownership.Of(world, target), recipe);
+        var made = act.Deed == Deed.Shear ? Flocks.Shear(world, target) : Gains.Batch(world, Ownership.Of(world, target), recipe);
         world.Set(target, new Stock(world.Get<Stock>(target).Held.Minus(recipe.In).With(recipe.Out, made)));
         if (act.Deed == Deed.Teach)
         {

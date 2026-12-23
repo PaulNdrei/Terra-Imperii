@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 
 namespace Terra.Sim.Buildings;
 
@@ -20,6 +21,8 @@ public enum BuildingType : byte
     Temple,
     Market,
     School,
+    Sheepfold,
+    Weaver,
 }
 
 /// <summary>What the workers of a building make in it.</summary>
@@ -132,6 +135,22 @@ public static class BuildingKinds
         {
             Jobs = 1,
             Recipe = new(Deed.Teach, Amounts.Of((Good.Bread, 3), (Good.Wood, 1)), Good.None, 0, 240_000),
+        },
+        // Sheepfold: one batch is the wool of one sheep, and only in spring.
+        new(7, 6, Amounts.Of((Good.Wood, 10)), 50_000, 2_500)
+        {
+            Jobs = 1,
+            Skill = Skill.Herding,
+            Recipe = new(Deed.Shear, Amounts.Empty, Good.Wool, Flocks.WoolOfASheep, 12_000),
+            OutputLimit = 40,
+        },
+        // Weaver
+        new(5, 4, Amounts.Of((Good.Wood, 10), (Good.Stone, 4)), 80_000, 2_500)
+        {
+            Jobs = 1,
+            Skill = Skill.Weaving,
+            Recipe = new(Deed.Weave, Amounts.Of((Good.Wool, 1)), Good.Clothes, 1, 20_000),
+            OutputLimit = 12,
         },
     ];
 

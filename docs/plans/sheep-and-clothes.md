@@ -22,11 +22,12 @@ Two pull requests, as the issue asks:
 
 60 people need 30 sets in a year.
 
-## Gaps
+## Decisions of agents
 
-| Gap                                       | Decision |
-| ----------------------------------------- | -------- |
-| What do people without warm clothes lose? | open     |
-| Does the neighbor also keep sheep?        | open     |
-| When does the notice about clothes come?  | open     |
-| What happens to a flock with no shepherd? | open     |
+The issue says that people without clothes go home to the fire often, "as today". The code says something else: with wood at home, a person loses 320 of 1,000 points of warmth on a winter day, and goes to the fire only below 300. So nobody goes home by day.
+
+- **Clothes give, and nobody loses.** With warm clothes, a person loses almost no warmth outside and works for longer in the winter evening. Without them, all is as today. A new penalty would burn more logs or slow the first winter, and the issue wants neither.
+- **The neighbor keeps no sheep now.** Its mayor has a fixed list, and it loses nothing without clothes.
+- **The notice** comes in summer as advice and in autumn as a warning, from the second year on.
+- **A flock with no shepherd goes home alone** and waits there. No sheep dies.
+- **A new flock has half of its fleece,** so the first clothes come soon after the first spring work.

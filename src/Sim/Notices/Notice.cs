@@ -87,6 +87,9 @@ public enum NoticeKind : byte
 
     /// <summary>The city forgot something. The place is the number of the piece.</summary>
     Forgotten,
+
+    /// <summary>It lasts like a problem: people will have no warm clothes in the next winter. The count is their number.</summary>
+    FewClothes,
 }
 
 public enum Severity : byte

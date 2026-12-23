@@ -53,6 +53,7 @@ internal static class OrderCheck
             ErrandKind.Chop => world.Has<Tree>(to),
             ErrandKind.Craft => Storage.IsReady(world, to) && world.TryGet<Building>(to, out var building) && building.Kind.Recipe != null,
             ErrandKind.Learn => Schools.HasSeat(world, to, person),
+            ErrandKind.Herd => Storage.IsReady(world, to) && Herding.Flocks.NeedsShepherd(world, to),
             _ => world.Has<Plot>(to),
         };
         if (!fits)

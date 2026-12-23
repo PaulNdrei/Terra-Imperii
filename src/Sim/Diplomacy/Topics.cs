@@ -48,8 +48,8 @@ internal static class Topics
         {
             all.Add(Topic.Border);
         }
-        // The next one after the last visit, and then from the start again. So the turn of each topic comes, also when
-        // another one stops to be true.
+        // The next one after the last visit, and then from the start again. A place in the list would not do: the list
+        // changes between two visits, and the same place can then hold the same topic.
         return all.Order().Cast<Topic?>().FirstOrDefault(topic => topic > relation.Topic) ?? all.Min();
     }
 }

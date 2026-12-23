@@ -1,4 +1,8 @@
-"""Writes `people.glb` and `tools.glb` for the game: `bun run people`."""
+"""Writes the models of the people for the game: `bun run people`.
+
+`people.glb` has the Romans, the armor and all animations, `tools.glb` the things in the hands, and each other people has
+a file with its six bodies. `bun run people egypt` writes only that one.
+"""
 
 import json
 import sys
@@ -15,6 +19,8 @@ sys.dont_write_bytecode = True
 from bodies.armor import LEVELS as ARMOR_LEVELS  # noqa: E402
 from bodies.armor import PIECES, WEARERS, make_armor  # noqa: E402
 from bodies.people import OPTIONS, make  # noqa: E402
+from bodies.peoples import PEOPLES  # noqa: E402
+from bodies.peoples import make as make_of  # noqa: E402
 from bodies.tools import LOADS, TOOLS, make_thing  # noqa: E402
 from bodies.weapons import LEFT, WEAPONS, make_weapon  # noqa: E402
 from kit.clip import FPS, local  # noqa: E402
@@ -139,7 +145,25 @@ def export(file, animations):
     )
 
 
+def write_people(name):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    rig = armature()
+    options = PEOPLES[name].OPTIONS
+    for figure in options:
+        for level in range(LEVELS):
+            add_skin(rig, f"{figure}{level}", make_of(name, figure, level))
+    rig["options"] = json.dumps(options)
+    export(f"{name}.glb", False)
+
+
 started = time.time()
+wanted = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+for name in wanted or PEOPLES:
+    write_people(name)
+if wanted:
+    print(f"DONE in {time.time() - started:.0f} s")
+    sys.exit()
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.render.fps = FPS
 rig = armature()

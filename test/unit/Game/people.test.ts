@@ -5,19 +5,23 @@ import { join } from "node:path";
 const people = join(import.meta.dirname, "..", "..", "..", "src", "Game", "People");
 
 interface Gltf {
+  readonly bytes: Buffer;
   readonly nodes: {
     name: string;
     mesh?: number;
     extras?: { clips?: string; options?: string; armor?: string };
   }[];
-  readonly meshes: { primitives: { indices: number }[] }[];
-  readonly accessors: { count: number }[];
+  readonly meshes: { primitives: { indices: number; attributes: { POSITION: number } }[] }[];
+  readonly accessors: { count: number; bufferView: number; byteOffset?: number; componentType: number }[];
+  readonly bufferViews: { byteOffset?: number; byteStride?: number }[];
   readonly animations?: { name: string }[];
 }
 
 function readGltf(name: string): Gltf {
   const file = readFileSync(join(people, "Models", name));
-  return JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString("utf8")) as Gltf;
+  const end = 20 + file.readUInt32LE(12);
+  const facts = JSON.parse(file.subarray(20, end).toString("utf8")) as Omit<Gltf, "bytes">;
+  return { ...facts, bytes: file.subarray(end + 8) };
 }
 
 function namesOf(file: string, list: string): string[] {
@@ -28,13 +32,22 @@ function namesOf(file: string, list: string): string[] {
 
 const body = readGltf("people.glb");
 const facts = body.nodes.find((node) => node.extras?.clips !== undefined)!.extras!;
-const options = JSON.parse(facts.options!) as Record<string, string[]>;
+const optionsOf = (file: Gltf): Record<string, string[]> =>
+  JSON.parse(file.nodes.find((node) => node.extras?.options !== undefined)!.extras!.options!) as Record<
+    string,
+    string[]
+  >;
 const armor = JSON.parse(facts.armor!) as Record<string, string[]>;
+// The Romans and the other peoples. Each file has the same six figures.
+const peoples = ["people", "egypt", "greece", "carthage"].map((name) => ({
+  name,
+  file: name === "people" ? body : readGltf(`${name}.glb`),
+}));
 
-function trianglesOf(name: string): number {
-  const node = body.nodes.find((one) => one.name === name)!;
-  return body.meshes[node.mesh!]!.primitives.reduce(
-    (sum, part) => sum + body.accessors[part.indices]!.count / 3,
+function trianglesOf(name: string, file = body): number {
+  const node = file.nodes.find((one) => one.name === name)!;
+  return file.meshes[node.mesh!]!.primitives.reduce(
+    (sum, part) => sum + file.accessors[part.indices]!.count / 3,
     0,
   );
 }
@@ -109,17 +122,22 @@ test("each tool and each load has its model", () => {
 });
 
 test("the game knows each figure and each option of the models", () => {
-  expect(Object.keys(options)).toEqual(namesOf("Look.cs", "Figure"));
   const wear = namesOf("Look.cs", "Wear");
-  for (const option of Object.values(options).flat()) expect(wear).toContain(option);
+  for (const { file } of peoples) {
+    const options = optionsOf(file);
+    expect(Object.keys(options)).toEqual(namesOf("Look.cs", "Figure"));
+    for (const option of Object.values(options).flat()) expect(wear).toContain(option);
+  }
   for (const piece of Object.values(armor).flat()) expect(wear).toContain(piece);
 });
 
 // All the options count, because the graphics card reads the hidden ones too.
 test.each([3700, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
   const level = [3700, 1700, 700, 250, 120].indexOf(limit);
-  for (const figure of Object.keys(options)) {
-    expect(trianglesOf(`${figure}${level}`)).toBeLessThan(limit);
+  for (const { file } of peoples) {
+    for (const figure of Object.keys(optionsOf(file))) {
+      expect(trianglesOf(`${figure}${level}`, file)).toBeLessThan(limit);
+    }
   }
 });
 
@@ -127,4 +145,45 @@ test.each([2000, 1050, 420, 200])("level %# of the armor has less than %d triang
   const level = [2000, 1050, 420, 200].indexOf(limit);
   expect(Object.keys(armor)).toEqual(["Man", "Woman", "OldMan", "OldWoman"]);
   for (const figure of Object.keys(armor)) expect(trianglesOf(`${figure}Armor${level}`)).toBeLessThan(limit);
+});
+
+/** The lowest and the highest point of each triangle. */
+function heightsOf(file: Gltf, name: string): [number, number][] {
+  const start = (index: number): number =>
+    (file.bufferViews[file.accessors[index]!.bufferView]!.byteOffset ?? 0) +
+    (file.accessors[index]!.byteOffset ?? 0);
+  const mesh = file.meshes[file.nodes.find((one) => one.name === name)!.mesh!]!;
+  return mesh.primitives.flatMap(({ indices, attributes }) => {
+    const { count, componentType } = file.accessors[indices]!;
+    const step = file.bufferViews[file.accessors[attributes.POSITION]!.bufferView]!.byteStride ?? 12;
+    const heights = Array.from({ length: count }, (_, i) => {
+      const point =
+        componentType === 5125
+          ? file.bytes.readUInt32LE(start(indices) + i * 4)
+          : file.bytes.readUInt16LE(start(indices) + i * 2);
+      return file.bytes.readFloatLE(start(attributes.POSITION) + point * step + 4);
+    });
+    return Array.from({ length: count / 3 }, (_, i): [number, number] => {
+      const corners = heights.slice(i * 3, i * 3 + 3);
+      return [Math.min(...corners), Math.max(...corners)];
+    });
+  });
+}
+
+// From far a figure has few points, so a leg with only one row of them is not there at all. A gap of a hand is too small to see there.
+test("no figure has a large gap between the ground and the head, at each level and in the shadow", () => {
+  const gaps: string[] = [];
+  for (const { name, file } of peoples) {
+    for (const figure of Object.keys(optionsOf(file))) {
+      for (const level of [0, 1, 2, 3, 4]) {
+        let top = 0.12;
+        for (const [low, high] of heightsOf(file, `${figure}${level}`).sort((a, b) => a[0] - b[0])) {
+          if (low > top + 0.08)
+            gaps.push(`${name} ${figure}${level}: ${top.toFixed(2)} to ${low.toFixed(2)}`);
+          top = Math.max(top, high);
+        }
+      }
+    }
+  }
+  expect(gaps).toEqual([]);
 });

@@ -24,8 +24,15 @@ def build(m):
     _rooms(m.interior)
     m.marker("Door", 0, FRONT - 1.1, 0)
     m.work((4.65, -4.62, 0.03, 107), (-0.2, 4.35, F, 0), (4.4, 2.2, F, 90), (1.85, -5.7, 0.03, 90))
-    m.beds((-5.0, 2.7, F), (-5.0, 6.8, F, 90), (0.0, 7.4, F, -90))
+    m.beds((-5.0, 2.7, F + 0.36), (-5.0, 6.8, F + 0.36, 90), (0.0, 7.4, F + 0.36, -90))
     m.marker("Store", 4.4, 6.0, F)
+    m.marker("Seat1", -1.95, 3.1, F, 90)
+    m.marker("Seat2", 1.95, 3.1, F, -90)
+    m.marker("Seat3", -0.2, 4.85, F + 0.2)
+    m.marker("Smoke", 5.6, -4.3, 2.4)  # the people cook in the garden, under a mat
+    m.marker("StockWood_2x1x4_posts", 4.943, -9.324, 0)  # inside the wall of the garden
+    m.marker("StockBread_1x1x2_each12", 4.06, 6.02, F)
+    m.marker("StockGrain_1x1x1_each7", 4.79, 6.02, F)
     _site(m.stages)
 
 

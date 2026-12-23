@@ -32,8 +32,15 @@ def build(m):
     _rooms(m.interior, m.flame)
     m.marker("Door", X0 + DOOR, Y0 - 1.1, 0)
     m.work((0.95, 1.5, F, 180), (-2.05, -4.0, 0, 0))
-    m.beds((-2.1, 1.85, F), (-1.05, 1.85, F))
+    m.beds((-2.1, 1.85, F + 0.36), (-1.05, 1.85, F + 0.36))
     m.marker("Store", 1.05, 0.05, F)
+    m.marker("Mat1", -0.9, -1.95, 0.1, 90)
+    m.marker("Seat1", -1.45, -2.35, F, 135)
+    m.marker("Seat2", 1.25, -1.5, F, -90)
+    m.marker("Smoke", 0.95, 2.1, 3.7)  # over the hood for the wind, which is above the oven
+    m.marker("StockWood_2x1x4_posts", 3.063, -3.976, 0)  # beside the door
+    m.marker("StockBread_1x1x2_each12", 0.12, 0.23, F)
+    m.marker("StockGrain_1x1x1_each7", -0.16, 1.82, F)
     _site(m.stages)
 
 

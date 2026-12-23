@@ -6,26 +6,30 @@ namespace Terra.Game.Tests;
 /// <summary>Reads the triangles of a model file without the engine.</summary>
 internal sealed class Glb
 {
+    private static readonly string Folder = Find();
+
     private readonly byte[] _bytes;
     private readonly JsonElement _root;
     private readonly int _data;
 
     public Glb(string name)
     {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!Directory.Exists(Path.Combine(folder.FullName, "src", "Game", "Buildings", "Models")))
-        {
-            folder = folder.Parent ?? throw new DirectoryNotFoundException("The models are not above the test.");
-        }
-        _bytes = File.ReadAllBytes(Path.Combine(folder.FullName, "src", "Game", "Buildings", "Models", $"{name}.glb"));
+        _bytes = File.ReadAllBytes(Path.Combine(Folder, $"{name}.glb"));
         var length = BitConverter.ToInt32(_bytes, 12);
         _root = JsonDocument.Parse(_bytes.AsMemory(20, length)).RootElement;
         _data = 28 + length;
     }
 
-    /// <summary>The place of a marker, such as "Store".</summary>
-    public Vector3 Marker(string name) =>
-        Nodes(name).Select(node => node.TryGetProperty("translation", out var at) ? new Vector3(at[0].GetSingle(), at[1].GetSingle(), at[2].GetSingle()) : Vector3.Zero).Single();
+    /// <summary>The names of all model files, such as "egypt/house".</summary>
+    public static IEnumerable<string> Names =>
+        Directory.EnumerateFiles(Folder, "*.glb", SearchOption.AllDirectories).Select(file => Path.ChangeExtension(Path.GetRelativePath(Folder, file), null).Replace('\\', '/')).Order();
+
+    /// <summary>The markers with their turns, such as "Store".</summary>
+    public Dictionary<string, Transform3D> Markers => _root.GetProperty("nodes").EnumerateArray().Where(node => !node.TryGetProperty("mesh", out _)).ToDictionary(
+        node => node.GetProperty("name").GetString()!,
+        node => new Transform3D(
+            node.TryGetProperty("rotation", out var turn) ? new Basis(new Quaternion(turn[0].GetSingle(), turn[1].GetSingle(), turn[2].GetSingle(), turn[3].GetSingle())) : Basis.Identity,
+            node.TryGetProperty("translation", out var at) ? new Vector3(at[0].GetSingle(), at[1].GetSingle(), at[2].GetSingle()) : Vector3.Zero));
 
     public Aabb Box(string part) => Triangles(part).SelectMany(triangle => triangle).Aggregate((Aabb?)null, (box, point) => box?.Expand(point) ?? new(point, Vector3.Zero))!.Value;
 
@@ -48,6 +52,17 @@ internal sealed class Glb
                 yield return [Corner(i), Corner(i + 1), Corner(i + 2)];
             }
         }
+    }
+
+    private static string Find()
+    {
+        var models = Path.Combine("src", "Game", "Buildings", "Models");
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(folder.FullName, models)))
+        {
+            folder = folder.Parent ?? throw new DirectoryNotFoundException("The models are not above the test.");
+        }
+        return Path.Combine(folder.FullName, models);
     }
 
     private IEnumerable<JsonElement> Nodes(string name) =>

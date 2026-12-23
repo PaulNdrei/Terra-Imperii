@@ -34,6 +34,12 @@ def build(m):
     stages.brick_site(m, stages.Shape(corners, H, 1.85, door=(0, 6.3)))
     # The oven belongs on the left, where the first camera of the game looks.
     m.mirror()
+    # These stand between the things after the change.
+    m.marker("StockFlour_2x2x1", 3.5, 2.5)
+    m.marker("StockWater_2x2x1", 2.4, 2.5)
+    m.marker("StockBread_3x1x2", 3.85, -1.1, turn=90)
+    m.marker("SiteWood", 2.384, -4.776, 0)  # the scaffold stands at the right
+    m.marker("SiteStone", -0.285, -4.776, 0)
 
 
 def _shop(m):

@@ -28,12 +28,12 @@ public sealed class StockPlaceTests
     [MemberData(nameof(AllBuildings))]
     public void Each_place_has_room_for_all_that_the_building_takes(BuildingType type, Civilization builders)
     {
-        var rooms = Read(type, builders).Rooms;
+        var stock = Read(type, builders).Stock;
         foreach (var isSite in (bool[])[false, true])
         {
             foreach (var (good, most) in Limits(type, isSite))
             {
-                Assert.True(StockPlaces.Of(rooms, good, isSite).Most(good) >= most, $"{most} {good} do not fit. Site: {isSite}.");
+                Assert.True(stock.Of(good, isSite).Most(good) >= most, $"{most} {good} do not fit. Site: {isSite}.");
             }
         }
     }
@@ -42,30 +42,65 @@ public sealed class StockPlaceTests
     [MemberData(nameof(AllBuildings))]
     public void No_good_crosses_the_model_or_another_good(BuildingType type, Civilization builders)
     {
-        var (model, rooms) = Read(type, builders);
-        Check(rooms, false, [.. ((string[])["Body", "Roof", "Interior"]).SelectMany(part => Placed(model, rooms, part))]);
+        var (model, fit, _, stock) = Read(type, builders);
+        Check(type, stock, false, [.. ((string[])["Body", "Roof", "Interior"]).SelectMany(part => Placed(model, fit, part))]);
     }
 
     [Theory]
     [MemberData(nameof(AllBuildings))]
     public void No_good_of_a_site_crosses_the_work_or_the_rope(BuildingType type, Civilization builders)
     {
-        var (model, rooms) = Read(type, builders);
-        var stakes = Stakes.Draw(rooms.Ground);
+        var (model, fit, ground, stock) = Read(type, builders);
+        var stakes = Stakes.Draw(ground);
         var rope = stakes.Faces.Chunk(3).Select(face => face.Select(corner => stakes.Points[corner]).ToArray());
-        Check(rooms, true, [.. ((string[])["Stage1", "Stage2", "Stage3"]).SelectMany(part => Placed(model, rooms, part)), .. rope]);
+        Check(type, stock, true, [.. ((string[])["Stage1", "Stage2", "Stage3"]).SelectMany(part => Placed(model, fit, part)), .. rope]);
     }
 
     [Theory]
     [MemberData(nameof(AllBuildings))]
     public void The_goods_stay_on_the_own_ground(BuildingType type, Civilization builders)
     {
-        var (half, rooms) = (new Vector2(BuildingKinds.Of(type, builders).Width, BuildingKinds.Of(type, builders).Depth), Read(type, builders).Rooms);
-        foreach (var (_, box) in Limits(type, false).SelectMany(item => Boxes(rooms, item.Good, item.Most, false)))
+        var (half, stock) = (new Vector2(BuildingKinds.Of(type, builders).Width, BuildingKinds.Of(type, builders).Depth), Read(type, builders).Stock);
+        foreach (var (_, box) in Limits(type, false).SelectMany(item => Boxes(stock, item.Good, item.Most, false)))
         {
             Assert.InRange(Math.Abs(box.Middle.X), 0, half.X + 0.1f);
             Assert.InRange(Math.Abs(box.Middle.Z), 0, half.Y + 0.1f);
         }
+    }
+
+    [Fact]
+    public void The_name_of_a_marker_says_how_the_goods_stand()
+    {
+        Assert.Equal((Good.Wood, false, new Form(3, 1, 8, true, 1.2f), 4), StockPlaces.Read("StockWood_3x1x8_posts_apart120_blocks4"));
+        Assert.Equal((Good.Grain, false, new Form(6, 3, 2, Units: 3), 1), StockPlaces.Read("StockGrain_6x3x2_each3"));
+        Assert.Equal((Good.Water, false, new Form(8, 1, 1, Bend: 1.38f), 1), StockPlaces.Read("StockWater_8x1x1_bend138"));
+        Assert.Equal((Good.Wood, true, Stacks.Loose(Good.Wood), 1), StockPlaces.Read("SiteWood"));
+    }
+
+    [Theory]
+    [InlineData("StockGold")]
+    [InlineData("StockWood_3x1")]
+    [InlineData("StockWood_3x1x8_post")]
+    public void A_wrong_name_is_an_error(string marker) => Assert.Contains(marker, Assert.Throws<FormatException>(() => StockPlaces.Read(marker)).Message, StringComparison.Ordinal);
+
+    [Fact]
+    public void A_marker_places_a_good_and_only_the_height_of_the_land_is_the_land()
+    {
+        var fit = new Transform3D(Basis.FromScale(Vector3.One * 0.5f), new(1, 0, 0));
+        var quarter = new Basis(Vector3.Up, Mathf.Pi / 2);
+        var stock = new StockPlaces(new(new Dictionary<string, Transform3D>
+        {
+            ["Store"] = new(Basis.Identity, new(0, 0.2f, 4)),
+            ["StockWood_2x1x4_posts"] = new(quarter, new(2, 0, 6)),
+            ["StockBread_1x1x2"] = new(Basis.Identity, new(2, 0.1f, 6)),
+        }, fit), new(-5, -5, 10, 10));
+        var (wood, bread, tool) = (stock.Of(Good.Wood, false), stock.Of(Good.Bread, false), stock.Of(Good.Tool, false));
+        Assert.True(wood.Place.IsEqualApprox(new(quarter, new(2, 0, 3))), "The place moves with the model, but a log keeps its size.");
+        Assert.Equal((true, false), (wood.OnGround, bread.OnGround));
+
+        // A good with no marker lies at the store, and a site has its own place.
+        Assert.True(tool.Place.Origin.IsEqualApprox(new(1, 0.1f, 2)));
+        Assert.True(stock.Of(Good.Wood, true).Place.Origin.Z > 5);
     }
 
     [Fact]
@@ -78,10 +113,10 @@ public sealed class StockPlaceTests
         Assert.False(box.Crosses(new Box(new(Basis.Identity, new(1.7f, 0.5f, 1)), Vector3.One * 0.25f)));
     }
 
-    private static void Check(Rooms rooms, bool isSite, List<Vector3[]> things)
+    private static void Check(BuildingType type, StockPlaces stock, bool isSite, List<Vector3[]> things)
     {
         List<string> found = [];
-        var all = Limits(rooms.Type, isSite).SelectMany(item => Boxes(rooms, item.Good, item.Most, isSite)).ToList();
+        var all = Limits(type, isSite).SelectMany(item => Boxes(stock, item.Good, item.Most, isSite)).ToList();
         foreach (var (good, box) in all)
         {
             var reach = box.Half.Length();
@@ -94,9 +129,9 @@ public sealed class StockPlaceTests
         Assert.True(found.Count == 0, string.Join("\n", found));
     }
 
-    private static IEnumerable<(Good Good, Box Box)> Boxes(Rooms rooms, Good good, int amount, bool isSite)
+    private static IEnumerable<(Good Good, Box Box)> Boxes(StockPlaces stock, Good good, int amount, bool isSite)
     {
-        var shelf = StockPlaces.Of(rooms, good, isSite);
+        var shelf = stock.Of(good, isSite);
         var stack = shelf.OnGround ? shelf.Place.Translated(new(0, Skin, 0)) : shelf.Place;
         foreach (var unit in Stacks.Of(good, amount, 5, shelf.Form))
         {
@@ -119,16 +154,17 @@ public sealed class StockPlaceTests
         }
     }
 
-    private static IEnumerable<Vector3[]> Placed(Glb model, Rooms rooms, string part) =>
-        model.Triangles(part).Select(triangle => triangle.Select(point => rooms.Fit * point).ToArray());
+    private static IEnumerable<Vector3[]> Placed(Glb model, Transform3D fit, string part) =>
+        model.Triangles(part).Select(triangle => triangle.Select(point => fit * point).ToArray());
 
-    private static (Glb Model, Rooms Rooms) Read(BuildingType type, Civilization builders)
+    private static (Glb Model, Transform3D Fit, Rect2 Ground, StockPlaces Stock) Read(BuildingType type, Civilization builders)
     {
         var model = new Glb(ModelNames.Of(type, builders));
-        var (body, roof) = (model.Box("Body"), model.Box("Roof"));
-        var fit = BuildingModel.Fitted(type, builders, body, roof);
-        var ground = fit * body;
-        return (model, new(type, ModelNames.Of(type, builders), fit, new(ground.Position.X, ground.Position.Z, ground.Size.X, ground.Size.Z), fit * model.Marker("Store")));
+        var body = model.Box("Body");
+        var fit = BuildingModel.Fitted(type, builders, body, model.Box("Roof"), model.Markers);
+        var box = fit * body;
+        var ground = new Rect2(box.Position.X, box.Position.Z, box.Size.X, box.Size.Z);
+        return (model, fit, ground, new(new(model.Markers, fit), ground));
     }
 
     // The rules say it, so a new limit in the rules needs a new place here.

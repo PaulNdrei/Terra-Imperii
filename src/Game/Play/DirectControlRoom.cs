@@ -56,7 +56,7 @@ internal sealed partial class DirectControl
             if (view.IsReady && view.Building.Covers(cell))
             {
                 var place = view.Transform.AffineInverse() * new Vector3(x, view.Position.Y, z);
-                return view.Model.Room.HasPoint(new(place.X, place.Z)) && place.Z < view.Model.Marker("Door").Origin.Z ? (id, view) : null;
+                return view.Model.Room.HasPoint(new(place.X, place.Z)) && place.Z < view.Model.Places["Door"].Origin.Z ? (id, view) : null;
             }
         }
         return null;

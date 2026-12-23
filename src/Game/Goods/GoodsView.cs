@@ -72,7 +72,7 @@ internal sealed partial class GoodsView : Node3D
             {
                 foreach (var good in GoodKinds.All.Where(good => stock.Held[good] > 0))
                 {
-                    var shelf = StockPlaces.Of(view.Model.Rooms, good, _world.Has<Site>(entity));
+                    var shelf = view.Model.Stock.Of(good, _world.Has<Site>(entity));
                     if (shelf.OnGround)
                     {
                         Remember(good, Math.Min(stock.Held[good], shelf.Most(good)), entity.Id, view.Transform * shelf.Place, shelf.Form);

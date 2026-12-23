@@ -11,6 +11,9 @@ public sealed class StackTests
     private const float Reach = 2.05f;
     private const float Radius = GoodMeshes.LogRadius;
 
+    private static readonly Lazy<(Good Good, Form Form)[]> AllMarks = new(() =>
+        [.. Glb.Names.SelectMany(name => new Glb(name).Markers.Keys).Where(StockPlaces.IsStock).Distinct().Order().Select(StockPlaces.Read).Select(mark => (mark.Good, mark.Form))]);
+
     /// <summary>Each good with the number of each form that the game uses.</summary>
     public static TheoryData<Good, int> AllForms
     {
@@ -99,7 +102,8 @@ public sealed class StackTests
         }
     }
 
-    private static List<Form> Forms(Good good) => [.. StockPlaces.Forms(good).Append(Stacks.Loose(good)).Distinct()];
+    // The models have them in the names of their markers.
+    private static List<Form> Forms(Good good) => [.. AllMarks.Value.Where(mark => mark.Good == good).Select(mark => mark.Form).Append(Stacks.Loose(good)).Distinct()];
 
     // The middle of the foot. A log turns around its axis, so its own foot can be at the top.
     private static Vector3 Middle(Good good, Unit unit)

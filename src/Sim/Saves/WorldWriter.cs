@@ -5,7 +5,7 @@ namespace Terra.Sim.Saves;
 
 /// <summary>
 /// Writes a world as numbers. The first use of a kind also writes its name and its fields, so the save explains itself: a
-/// newer game can read it without the old code. <see cref="SavedWorld"/> reads it.
+/// newer game can read it without the old code. <see cref="WorldReader"/> reads it.
 /// </summary>
 internal sealed class WorldWriter(Stream stream)
 {
@@ -127,17 +127,26 @@ internal sealed class WorldWriter(Stream stream)
             Number(0);
             return;
         }
-        var names = Enum.GetNames(type);
-        if (Kind(type))
-        {
-            Number(names.Length);
-            foreach (var name in names)
-            {
-                Text(name);
-            }
-        }
-        Number(Array.IndexOf(names, Enum.GetName(type, value) ?? throw new InvalidDataException($"{type.Name} has no name for {value}.")));
+        Names(type);
+        Place(type, value);
     }
+
+    private void Names(Type type)
+    {
+        if (!Kind(type))
+        {
+            return;
+        }
+        var names = Enum.GetNames(type);
+        Number(names.Length);
+        foreach (var name in names)
+        {
+            Text(name);
+        }
+    }
+
+    private void Place(Type type, object value) =>
+        Number(Array.IndexOf(Enum.GetNames(type), Enum.GetName(type, value) ?? throw new InvalidDataException($"{type.Name} has no name for {value}.")));
 
     private void List(Array? list, Type inner)
     {
@@ -164,10 +173,11 @@ internal sealed class WorldWriter(Stream stream)
     private void Amounts(int[] amounts, Type names)
     {
         var values = Enum.GetValues(names).Cast<object>().Where(name => Convert.ToInt32(name, null) < amounts.Length && amounts[Convert.ToInt32(name, null)] != 0).ToArray();
+        Names(names);
         Number(values.Length);
         foreach (var name in values)
         {
-            Text(name.ToString()!);
+            Place(names, name);
             Number(amounts[Convert.ToInt32(name, null)]);
         }
     }

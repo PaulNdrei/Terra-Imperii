@@ -15,7 +15,7 @@ public static class SaveFile
 {
     private const int CheckSize = 32;
     private const int LongestHeader = 100_000;
-    private const int LargestPicture = 5_000_000;
+    private const int LargestPicture = 500_000;
     private static readonly byte[] Mark = "TERRASAV"u8.ToArray();
 
     public static byte[] Write(World world, SaveHeader header, byte[] picture) =>
@@ -28,17 +28,14 @@ public static class SaveFile
         {
             throw new SaveException(SaveProblem.Damaged);
         }
-        var header = JsonSerializer.Deserialize<SaveHeader>(Part(file, LongestHeader))!;
-        return (header, Part(file, LargestPicture));
+        var header = JsonSerializer.Deserialize<SaveHeader>(Part(file, LongestHeader)) ?? throw new InvalidDataException("No header.");
+        return (header.Checked(), Part(file, LargestPicture));
     });
 
     /// <summary>The world of the save, from this format or an older one.</summary>
     public static World Read(byte[] file, IReadOnlyList<ISystem> systems) => Try(() =>
     {
-        if (file.Length < CheckSize || !SHA256.HashData(file.AsSpan(..^CheckSize)).AsSpan().SequenceEqual(file.AsSpan(^CheckSize..)))
-        {
-            throw new SaveException(SaveProblem.Damaged);
-        }
+        Check(file);
         using var stream = new MemoryStream(file);
         var (header, _) = ReadHeader(stream);
         if (IsNewer(header))
@@ -51,6 +48,15 @@ public static class SaveFile
             step(world);
         }
         return world.Build(systems);
+    });
+
+    /// <summary>The same city and picture with another header.</summary>
+    public static byte[] WithHeader(byte[] file, Func<SaveHeader, SaveHeader> change) => Try(() =>
+    {
+        Check(file);
+        using var stream = new MemoryStream(file);
+        var (header, picture) = ReadHeader(stream);
+        return Pack(change(header), picture, Part(stream, file.Length));
     });
 
     /// <summary>Only a newer version of the game can open it.</summary>
@@ -82,7 +88,15 @@ public static class SaveFile
         return file.ToArray();
     }
 
-    private static byte[] Part(Stream file, int most)
+    private static void Check(byte[] file)
+    {
+        if (file.Length < CheckSize || !SHA256.HashData(file.AsSpan(..^CheckSize)).AsSpan().SequenceEqual(file.AsSpan(^CheckSize..)))
+        {
+            throw new SaveException(SaveProblem.Damaged);
+        }
+    }
+
+    internal static byte[] Part(Stream file, int most)
     {
         var length = BinaryPrimitives.ReadInt32LittleEndian(Take(file, 4));
         return length >= 0 && length <= most ? Take(file, length) : throw new SaveException(SaveProblem.Damaged);

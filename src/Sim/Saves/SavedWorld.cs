@@ -1,24 +1,25 @@
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
-using System.Text;
 using Terra.Sim.Core;
 
 namespace Terra.Sim.Saves;
 
-/// <summary>A kind of thing in a save, with the names of its fields when the save was written.</summary>
-internal sealed class SavedKind(string name)
+/// <summary>A record or an enum in a save, with its names from the time when the save was written.</summary>
+internal sealed class SavedKind(string name, bool isEnum)
 {
     public string Name { get; set; } = name;
 
-    /// <summary>The fields of a record, or the names of an enum.</summary>
+    public bool IsEnum => isEnum;
+
+    /// <summary>The fields of a record, or the values of an enum.</summary>
     public List<string> Fields { get; } = [];
 
     public List<(Form Form, Form Inner)> Forms { get; } = [];
 }
 
 /// <summary>
-/// One record of a save, before it becomes a record of the rules. A number is a long, a name of an enum is a text, and a
-/// list is an array.
+/// One record of a save, before it becomes a record of the rules. A number is a long, a value of an enum is a
+/// <see cref="SavedName"/>, and a list is an array.
 /// </summary>
 internal sealed class SavedThing(SavedKind kind)
 {
@@ -26,54 +27,50 @@ internal sealed class SavedThing(SavedKind kind)
 
     public List<object?> Values { get; } = [];
 
-    public object? this[string field] => Values[kind.Fields.IndexOf(field)];
+    public object? this[string field] => Values[SavedWorld.Find(kind, field)];
 }
+
+/// <summary>A value of an enum. It keeps the place in the list, so a step can give the value another name.</summary>
+internal sealed record SavedName(SavedKind Kind, int At)
+{
+    public override string ToString() => Kind.Fields[At];
+}
+
+/// <summary>The numbers of a <see cref="ByNameAttribute"/> field.</summary>
+internal sealed record SavedAmounts(IReadOnlyList<(SavedName Name, long Amount)> Items);
 
 /// <summary>
 /// A save that is open but not yet a world. The steps of <see cref="SaveSteps"/> change it, so they never need the code of
 /// an old version.
 /// </summary>
-internal sealed class SavedWorld
+/// <param name="Now">The tick.</param>
+/// <param name="NextId">The number of the next entity.</param>
+/// <param name="Random">The state of the random numbers.</param>
+internal sealed record SavedWorld(long Now, int NextId, ulong Random)
 {
-    private const int LongestList = 50_000_000;
-    private const int Deepest = 40;
+    private readonly List<string> _unknown = [];
 
-    private readonly Stream _stream;
-    private readonly List<SavedKind> _kinds = [];
-    private readonly Dictionary<SavedKind, List<SavedThing>> _things = [];
-    private readonly List<(List<int> Ids, List<SavedThing> Things)> _stores = [];
-    private readonly long _now;
-    private readonly int _nextId;
-    private readonly ulong _random;
+    public List<SavedKind> Kinds { get; } = [];
 
-    private SavedWorld(Stream stream)
-    {
-        _stream = stream;
-        (_now, _nextId, _random) = (Number(), (int)Number(), unchecked((ulong)Number()));
-        for (var stores = Number(); stores > 0; stores--)
-        {
-            var (ids, things) = (new List<int>(), new List<SavedThing>());
-            for (var count = Number(); count > 0; count--)
-            {
-                ids.Add((int)Number() + (ids.Count > 0 ? ids[^1] : 0));
-                things.Add(Thing(0) ?? throw new InvalidDataException("A component is missing."));
-            }
-            _stores.Add((ids, things));
-        }
-    }
+    public Dictionary<SavedKind, List<SavedThing>> Things { get; } = [];
+
+    public List<(List<int> Ids, List<SavedThing> Things)> Stores { get; } = [];
+
+    /// <summary>The kinds that a step wanted and the save does not have. A test finds a wrong name with it.</summary>
+    public IReadOnlyList<string> Unknown => _unknown;
 
     public static SavedWorld Of(byte[] payload)
     {
         using var packed = new BrotliStream(new MemoryStream(payload), CompressionMode.Decompress);
         using var stream = new BufferedStream(packed, 1 << 16);
-        return new(stream);
+        return new WorldReader(stream).Read();
     }
 
     public void AddField(string kind, string field, Func<SavedThing, object?> value)
     {
-        foreach (var known in Of(kind))
+        foreach (var known in Of(kind, false))
         {
-            foreach (var thing in _things[known])
+            foreach (var thing in Things[known])
             {
                 thing.Values.Add(value(thing));
             }
@@ -81,29 +78,57 @@ internal sealed class SavedWorld
         }
     }
 
-    public void RenameField(string kind, string field, string name)
-    {
-        foreach (var known in Of(kind))
-        {
-            known.Fields[known.Fields.IndexOf(field)] = name;
-        }
-    }
+    public void RenameField(string kind, string field, string name) => Rename(kind, false, field, name);
 
+    /// <summary>Gives a value of an enum another name, in each record and in each list of amounts.</summary>
+    public void RenameValue(string type, string value, string name) => Rename(type, true, value, name);
+
+    /// <summary>Gives a record or an enum another name.</summary>
     public void RenameKind(string kind, string name)
     {
-        foreach (var known in Of(kind))
+        foreach (var known in Of(kind, null))
         {
             known.Name = name;
         }
     }
 
     /// <summary>Takes a component away from each entity.</summary>
-    public void Drop(string kind) => _stores.RemoveAll(store => store.Things[0].Kind.Name == kind);
+    public void Drop(string kind)
+    {
+        foreach (var known in Of(kind, false))
+        {
+            Stores.RemoveAll(store => store.Things[0].Kind == known);
+            Kinds.Remove(known);
+        }
+    }
 
-    public World Build(IReadOnlyList<ISystem> systems) => World.Restore(systems, _now, _nextId, _random, [.. _stores.Select(store =>
+    public World Build(IReadOnlyList<ISystem> systems) => World.Restore(systems, Now, NextId, Random, [.. Stores.Select(store =>
         ComponentStore.Make(DataShape.Find(store.Things[0].Kind.Name), store.Ids, [.. store.Things.Select(thing => Build(thing)!)]))]);
 
-    private SavedKind[] Of(string name) => [.. _kinds.Where(kind => kind.Name == name)];
+    /// <summary>The place of a field or of a value. A wrong name in a step must never be silent.</summary>
+    public static int Find(SavedKind kind, string field) =>
+        kind.Fields.IndexOf(field) is >= 0 and var at ? at : throw new InvalidDataException($"{kind.Name} has no {field}.");
+
+    private void Rename(string kind, bool isEnum, string from, string to)
+    {
+        foreach (var known in Of(kind, isEnum))
+        {
+            known.Fields[Find(known, from)] = to;
+        }
+    }
+
+    // A small city does not have all kinds, so a missing one is not an error.
+    private SavedKind[] Of(string name, bool? isEnum)
+    {
+        SavedKind[] found = [.. Kinds.Where(kind => kind.Name == name)];
+        if (found.Length == 0)
+        {
+            _unknown.Add(name);
+        }
+        return found.All(kind => isEnum is null || kind.IsEnum == isEnum)
+            ? found
+            : throw new InvalidDataException(isEnum == true ? $"{name} is a record. Use {nameof(RenameField)}." : $"{name} is an enum. Use {nameof(RenameValue)}.");
+    }
 
     private static object? Build(SavedThing? thing)
     {
@@ -130,10 +155,10 @@ internal sealed class SavedWorld
         _ when value is null => null,
         Form.Number => ToNumber(inner, (long)value),
         Form.Text => (string)value,
-        Form.Name => Enum.Parse(inner, (string)value),
+        Form.Name => ToName(inner, $"{value}"),
         Form.Thing => Build((SavedThing)value),
         Form.Numbers => (int[])value,
-        Form.Amounts => BuildAmounts(inner, (Dictionary<string, long>)value),
+        Form.Amounts => BuildAmounts(inner, (SavedAmounts)value),
         _ => BuildList(inner, (object?[])value),
     };
 
@@ -148,15 +173,20 @@ internal sealed class SavedWorld
         return list;
     }
 
-    private static int[] BuildAmounts(Type names, Dictionary<string, long> amounts)
+    private static int[] BuildAmounts(Type names, SavedAmounts amounts)
     {
         var made = new int[Enum.GetValues(names).Cast<object>().Max(name => Convert.ToInt32(name, null)) + 1];
-        foreach (var (name, amount) in amounts)
+        foreach (var (name, amount) in amounts.Items)
         {
-            made[Convert.ToInt32(Enum.Parse(names, name), null)] = checked((int)amount);
+            made[Convert.ToInt32(ToName(names, $"{name}"), null)] += checked((int)amount);
         }
         return made;
     }
+
+    // Enum.Parse also takes a number, and then the rules get a value that does not exist.
+    private static object ToName(Type type, string name) => Enum.IsDefined(type, name)
+        ? Enum.Parse(type, name)
+        : throw new InvalidDataException($"{type.Name} has no {name}. A step must rename it.");
 
     private static object ToNumber(Type type, long value) =>
         type == typeof(int) ? checked((int)value)
@@ -164,133 +194,4 @@ internal sealed class SavedWorld
         : type == typeof(bool) ? value != 0
         : type == typeof(ulong) ? unchecked((ulong)value)
         : Convert.ChangeType(value, type, null);
-
-    private long Number()
-    {
-        ulong value = 0;
-        for (var shift = 0; shift < 70; shift += 7)
-        {
-            var part = _stream.ReadByte();
-            if (part < 0)
-            {
-                throw new EndOfStreamException();
-            }
-            value |= (ulong)(part & 127) << shift;
-            if (part < 128)
-            {
-                return (long)(value >> 1) ^ -(long)(value & 1);
-            }
-        }
-        throw new InvalidDataException("A number is too long.");
-    }
-
-    private int Length()
-    {
-        var length = Number();
-        return length is >= -1 and <= LongestList ? (int)length : throw new InvalidDataException("A list is too long.");
-    }
-
-    private string Text()
-    {
-        var bytes = new byte[Length()];
-        _stream.ReadExactly(bytes);
-        return Encoding.UTF8.GetString(bytes);
-    }
-
-    // The kind with this number. A new number comes with the name and the fields.
-    private SavedKind Kind(long number, bool isEnum)
-    {
-        if (number <= _kinds.Count)
-        {
-            return _kinds[(int)number - 1];
-        }
-        var kind = new SavedKind(Text());
-        _kinds.Add(kind);
-        _things.Add(kind, []);
-        for (var fields = Length(); fields > 0; fields--)
-        {
-            kind.Fields.Add(Text());
-            if (!isEnum)
-            {
-                var form = (Form)Number();
-                kind.Forms.Add((form, form == Form.List ? (Form)Number() : form));
-            }
-        }
-        return kind;
-    }
-
-    private SavedThing? Thing(int depth)
-    {
-        if (Number() is not (var number and not 0))
-        {
-            return null;
-        }
-        if (depth > Deepest)
-        {
-            throw new InvalidDataException("The save is too deep.");
-        }
-        var kind = Kind(number, false);
-        var thing = new SavedThing(kind);
-        foreach (var (form, inner) in kind.Forms)
-        {
-            thing.Values.Add(Value(form, inner, depth));
-        }
-        _things[kind].Add(thing);
-        return thing;
-    }
-
-    private object? Value(Form form, Form inner, int depth)
-    {
-        switch (form)
-        {
-            case Form.Number:
-                return Number();
-            case Form.Text:
-                return Number() == 0 ? null : Text();
-            case Form.Name:
-                return Number() is var number and not 0 ? Kind(number, true).Fields[(int)Number()] : null;
-            case Form.Thing:
-                return Thing(depth + 1);
-            case Form.Numbers:
-                return Numbers();
-            case Form.Amounts:
-                var amounts = new Dictionary<string, long>();
-                for (var count = Length(); count > 0; count--)
-                {
-                    amounts.Add(Text(), Number());
-                }
-                return amounts;
-            case Form.List:
-                var length = Length();
-                if (length < 0)
-                {
-                    return null;
-                }
-                List<object?> items = [];
-                for (; length > 0; length--)
-                {
-                    items.Add(Value(inner, inner, depth));
-                }
-                return items.ToArray();
-            default:
-                throw new InvalidDataException("The save has an unknown form.");
-        }
-    }
-
-    private int[]? Numbers()
-    {
-        var length = Length();
-        if (length < 0)
-        {
-            return null;
-        }
-        var numbers = new int[length];
-        var before = 0L;
-        for (var i = 0; i < length; i++)
-        {
-            before += Number();
-            numbers[i] = checked((int)before);
-        }
-        return numbers;
-    }
 }

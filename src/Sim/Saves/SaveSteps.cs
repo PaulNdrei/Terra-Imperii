@@ -2,8 +2,13 @@ namespace Terra.Sim.Saves;
 
 /// <summary>
 /// How an old save becomes a new one. The first step makes format 2 of format 1, and so on. Never change a step that a
-/// release has. A new component or a new good needs no step. A new field, or another name, needs one.
+/// release has.
 /// </summary>
+/// <remarks>
+/// Each new or other name of a record, a field or an enum value needs a new format, so that an old game says "newer" and
+/// not "damaged". A new component or a new good needs only an empty step: <c>_ => { }</c>. A new field or another name
+/// needs a step with work.
+/// </remarks>
 internal static class SaveSteps
 {
     public static readonly IReadOnlyList<Action<SavedWorld>> All = [];

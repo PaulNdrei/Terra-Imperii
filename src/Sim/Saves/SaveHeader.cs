@@ -12,6 +12,11 @@ public sealed record SaveHeader
     /// <summary>The version of the game.</summary>
     public string Version { get; init; } = "";
 
+    /// <summary>
+    /// It goes up with each save of this computer, so it says which one is the newest. The clock of a computer can go back.
+    /// </summary>
+    public long Number { get; init; }
+
     /// <summary>The seconds since 1970, in UTC.</summary>
     public long SavedAt { get; init; }
 
@@ -27,6 +32,26 @@ public sealed record SaveHeader
 
     /// <summary>The speed of the time, or 0 for a pause.</summary>
     public int Speed { get; init; }
+
+    /// <summary>A number after this one is not real: as a time, it is the year 5138.</summary>
+    internal const long Latest = 100_000_000_000;
+
+    /// <summary>
+    /// The header with possible values only. A strange number must not break the list, and the city can still be good.
+    /// </summary>
+    internal SaveHeader Checked() => Format < 1 ? throw new InvalidDataException("The format is wrong.") : this with
+    {
+        Version = Version ?? "",
+        Number = Number is >= 0 and <= Latest ? Number : 0,
+        SavedAt = Math.Clamp(SavedAt, 0, Latest),
+        Played = Math.Clamp(Played, 0, Latest),
+        People = Math.Max(0, People),
+        View = View ?? "",
+        Hints = Hints ?? "",
+        Speed = Math.Clamp(Speed, 0, FastestSpeed),
+    };
+
+    private const int FastestSpeed = 4;
 }
 
 public enum SaveProblem

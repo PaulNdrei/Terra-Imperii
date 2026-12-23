@@ -19,8 +19,12 @@ public sealed partial class SaveTests
     // the same way. Something that the rules need after a load must be a component, not a new line here.
     private static readonly string[] Caches =
     [
-        "ActionSystem.ways", "CostMap.*", "FlowField.*", "PlanSystem._trees", "PlanSystem.ways", "TreeMap._seen", "TreeMap._trees", "TreeMap._world",
-        "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._map", "Ways._seen", "Ways._world",
+        "ActionSystem.ways", "CostMap.*", "FlowField.*", "HomeSystem._springs", "MapSystem.ways", "MigrationSystem.ways",
+        "NoticeSystem._woods", "PlanSystem._springs", "PlanSystem._trees", "PlanSystem.ways",
+        "Springs._banks", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
+        "TreeMap._seen", "TreeMap._trees", "TreeMap._world", "WaySystem.ways",
+        "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._fresh", "Ways._map", "Ways._seen", "Ways._told", "Ways._world",
+        "Woods._trees", "Woods.ways",
     ];
 
     [GeneratedRegex(@"\b(?:All|Get|TryGet|Has|Remove|Set|Revision)<([\w.]+)>\(")]
@@ -71,6 +75,34 @@ public sealed partial class SaveTests
         }
         Assert.Equal(town.World.StateHash(), loaded.StateHash());
         Assert.Contains(loaded.All<Building>(), item => item.Component.Type == BuildingType.Hut);
+    }
+
+    // Hunger, sleep, families, wells and wood camps: each has a cache or a memory that a load can lose.
+    [Fact]
+    public void A_village_that_lives_goes_on_in_the_same_way_after_each_load()
+    {
+        var world = NewGame.Create(12, GameRules.Systems());
+        var start = Cell.Of(world.All<Land>()[0].Component.Start);
+        List<World> loaded = [];
+        for (var tick = 0; tick < 6_000; tick++)
+        {
+            if (tick is 500 or 2_500 or 4_800)
+            {
+                var order = new PlaceBuilding(tick == 500 ? BuildingType.WoodCamp : BuildingType.Hut, start.C - 14 + (tick / 250), start.R + 9, 0);
+                foreach (var each in loaded.Prepend(world))
+                {
+                    OrderSystem.Give(each, order);
+                }
+                if (tick > 500)
+                {
+                    loaded.Add(Again(world));
+                }
+            }
+            world.Tick();
+            loaded.ForEach(other => other.Tick());
+        }
+        Assert.All(loaded, other => Assert.Equal(world.StateHash(), other.StateHash()));
+        Assert.True(world.All<Building>().Count > 6);
     }
 
     [Fact]
@@ -157,6 +189,34 @@ public sealed partial class SaveTests
         Assert.Equal([1, 2, 3], picture);
     }
 
+    // The computer clock and the numbers of a header come from outside. None of them may stop the start menu.
+    [Theory]
+    [InlineData(long.MaxValue, -5)]
+    [InlineData(long.MinValue, int.MaxValue)]
+    public void A_strange_header_still_gives_numbers_that_the_menu_can_show(long number, int small)
+    {
+        var strange = Header with { SavedAt = number, Played = number, Number = number, People = small, Speed = small, Version = null!, View = null!, Hints = null! };
+        var (header, _) = SaveFile.ReadHeader(new MemoryStream(SaveFile.Pack(strange with { Format = 1 }, [], [])));
+        Assert.InRange(header.SavedAt, 0, SaveHeader.Latest);
+        Assert.InRange(DateTimeOffset.FromUnixTimeSeconds(header.SavedAt).Year, 1970, 6000);
+        Assert.InRange(header.Played, 0, SaveHeader.Latest);
+        Assert.InRange(header.Number, 0, SaveHeader.Latest);
+        Assert.InRange(header.People, 0, int.MaxValue);
+        Assert.InRange(header.Speed, 0, 4);
+        Assert.Equal(("", "", ""), (header.Version, header.View, header.Hints));
+        Assert.Throws<SaveException>(() => SaveFile.ReadHeader(new MemoryStream(SaveFile.Pack(strange, [], []))));
+        Assert.Throws<SaveException>(() => SaveFile.ReadHeader(new MemoryStream(SaveFile.Pack(null!, [], []))));
+    }
+
+    [Fact]
+    public void Another_header_leaves_the_city_as_it_is()
+    {
+        var world = new SmallTown(8).World;
+        var file = SaveFile.WithHeader(Written(world), header => header with { Number = 12 });
+        Assert.Equal(12, SaveFile.ReadHeader(new MemoryStream(file)).Header.Number);
+        Assert.Equal(world.StateHash(), SaveFile.Read(file, []).StateHash());
+    }
+
     [Fact]
     public void A_changed_byte_or_a_missing_end_is_damage_and_nothing_else()
     {
@@ -199,8 +259,83 @@ public sealed partial class SaveTests
         Assert.Empty(saved.Build([]).All<Position>());
     }
 
+    [Fact]
+    public void A_step_can_give_a_value_of_an_enum_another_name()
+    {
+        var world = new World(1, []);
+        world.Set(world.Create(), new Building(BuildingType.Mill, 3, 4, 0));
+        world.Set(world.Create(), new Stock(Amounts.Of((Good.Wood, 5), (Good.Stone, 2))));
+        var saved = SavedWorld.Of(SaveFile.Payload(world));
+        saved.RenameValue(typeof(BuildingType).FullName!, "Mill", "Bakery");
+        saved.RenameValue(typeof(Good).FullName!, "Wood", "Tool");
+        var built = saved.Build([]);
+        Assert.Equal(BuildingType.Bakery, built.All<Building>().Single().Component.Type);
+        Assert.Equal(Amounts.Of((Good.Tool, 5), (Good.Stone, 2)), built.All<Stock>().Single().Component.Held);
+        Assert.Empty(saved.Unknown);
+
+        // A name that the rules do not have is an error, and never a wrong building.
+        saved.RenameValue(typeof(BuildingType).FullName!, "Bakery", "Oven");
+        Assert.Throws<InvalidDataException>(() => saved.Build([]));
+    }
+
+    [Fact]
+    public void A_wrong_name_in_a_step_is_never_silent()
+    {
+        var world = new World(1, []);
+        world.Set(world.Create(), new Building(BuildingType.Mill, 3, 4, 0));
+        var saved = SavedWorld.Of(SaveFile.Payload(world));
+        Assert.Throws<InvalidDataException>(() => saved.RenameField(typeof(BuildingType).FullName!, "Mill", "Bakery"));
+        Assert.Throws<InvalidDataException>(() => saved.RenameValue(typeof(Building).FullName!, "Type", "Kind"));
+        Assert.Throws<InvalidDataException>(() => saved.RenameValue(typeof(BuildingType).FullName!, "Mil", "Bakery"));
+        saved.RenameKind("Terra.Sim.Nothing", "Other");
+        Assert.Equal(["Terra.Sim.Nothing"], saved.Unknown);
+    }
+
+    // Each name that a save can have: the records with their fields, and the enums with all their values.
+    private static string[] Names(SavedWorld saved, bool hasForms) =>
+    [
+        .. saved.Kinds.SelectMany(kind => kind.Fields.Select((field, i) => $"{kind.Name}.{field}{(hasForms && !kind.IsEnum ? $" {kind.Forms[i]}" : "")}").Append(kind.Name))
+            .Distinct().Order(StringComparer.Ordinal),
+    ];
+
+    private static SavedWorld Opened(byte[] file, int format)
+    {
+        using var stream = new MemoryStream(file);
+        SaveFile.ReadHeader(stream);
+        var saved = SavedWorld.Of(SaveFile.Part(stream, file.Length));
+        foreach (var step in SaveSteps.All.Skip(format - 1))
+        {
+            step(saved);
+        }
+        return saved;
+    }
+
+    // An old save has any of the names, not only the ones that a test uses. And an old game must see that a new save is
+    // newer. So the names of the rules are exactly the ones of the newest format.
+    [Fact]
+    public void Each_name_of_the_rules_is_in_the_newest_format_and_each_old_name_still_has_a_meaning()
+    {
+        var now = SavedWorld.Of(SaveFile.Payload(OneOfEach()));
+        for (var format = 1; format <= SaveSteps.Newest; format++)
+        {
+            var saved = Opened(Kept($"format-{format}-kinds", format, OneOfEach), format);
+            Assert.Equal([], saved.Unknown);
+            var isNewest = format == SaveSteps.Newest;
+            var names = Names(now, isNewest);
+            Assert.True(!isNewest || Names(saved, true).SequenceEqual(names), $"""
+                The rules have other names than format {format}. Add a step to SaveSteps (an empty one for a new component or a new value), and run the tests again.
+                Only in the save: {string.Join(", ", Names(saved, isNewest).Except(names))}
+                Only in the rules: {string.Join(", ", names.Except(Names(saved, isNewest)))}
+                """);
+
+            // A field can go away without a step. A record or a value of an enum cannot.
+            Assert.Equal([], saved.Kinds.Select(kind => kind.Name).Except(now.Kinds.Select(kind => kind.Name)));
+            Assert.Equal([], saved.Kinds.Where(kind => kind.IsEnum).SelectMany(kind => kind.Fields.Select(value => $"{kind.Name}.{value}")).Except(names));
+        }
+    }
+
     // Each format has two files here, and they open for ever: a small town, and one thing of each kind of record. When
-    // this test fails after a change of a component, add a step to SaveSteps. The next run then writes the files of the new
+    // a test fails after a change of a component, add a step to SaveSteps. The next run then writes the files of the new
     // format, and you commit them. Never write an old file again.
     [Fact]
     public void The_saves_of_all_formats_still_open()

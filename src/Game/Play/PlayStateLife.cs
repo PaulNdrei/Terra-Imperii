@@ -10,7 +10,7 @@ internal sealed partial class PlayState
     public bool IsLifeOpen { get; private set; }
 
     /// <summary>A page takes the left side of the screen.</summary>
-    public bool IsPageOpen => IsLifeOpen || IsRelationOpen;
+    public bool IsPageOpen => IsLifeOpen || IsRelationOpen || IsKnowledgeOpen;
 
     public LifePage LifePage { get; private set; }
 
@@ -29,7 +29,7 @@ internal sealed partial class PlayState
 
     public void OpenLife(LifePage page)
     {
-        IsRelationOpen = false;
+        ClosePages();
         (IsLifeOpen, LifePage) = (true, page);
     }
 
@@ -37,6 +37,7 @@ internal sealed partial class PlayState
     {
         IsRelationOpen = false;
         IsLifeOpen = false;
+        IsKnowledgeOpen = false;
     }
 
     /// <summary>A click on a line of the page: it goes to the place, or selects the people.</summary>
@@ -49,12 +50,18 @@ internal sealed partial class PlayState
         }
         else if (row.Things.Count > 0)
         {
-            ClosePages();
-            Selection.Set(row.Things);
-
-            // The middle of people who live far from each other can be an empty meadow.
-            GoTo([MiddleOne(row.Things)]);
+            Show(row.Things);
         }
+    }
+
+    /// <summary>Closes the page, selects these things and goes there.</summary>
+    public void Show(IReadOnlyList<int> things)
+    {
+        ClosePages();
+        Selection.Set(things);
+
+        // The middle of people who live far from each other can be an empty meadow.
+        GoTo([MiddleOne(things)]);
     }
 
     private int MiddleOne(IReadOnlyList<int> things)

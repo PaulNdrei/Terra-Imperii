@@ -19,7 +19,7 @@ public sealed class BuildTests
     [Fact]
     public void Each_building_is_in_the_menu_with_its_own_key_of_the_grid()
     {
-        Assert.Equal(Enum.GetValues<BuildingType>().Except(BuildMenu.NotYet).Order(), BuildMenu.Pages.SelectMany(page => page.Entries).Select(entry => entry.Type).Order());
+        Assert.Equal(Enum.GetValues<BuildingType>().Order(), BuildMenu.Pages.SelectMany(page => page.Entries).Select(entry => entry.Type).Order());
         Assert.All(BuildMenu.Pages, page =>
         {
             Assert.Equal(page.Entries.Count, page.Entries.Select(entry => entry.Key).Distinct().Count());

@@ -57,12 +57,13 @@ public sealed class KnowledgeWordTests
     public void A_building_that_nobody_knows_says_what_is_missing_and_how_to_get_it()
     {
         _town.Run(1);
-        Assert.Equal(
-            "The city does not know this yet: Fired bricks. First: Lime mortar. School: 12 lessons, with 12 logs and 36 loaves. Practice: Building. It counts after the first step. Trade: 6 days with carriers from a neighbor who knows it. They teach one thing at a time.",
-            KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse));
+        Assert.Equal("The city does not know this yet: Fired bricks. A school can teach it", KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse));
+        Assert.Equal("First: Lime mortar and wedges for stone.", KnowledgeWords.First(English, Card(Piece.Arch)));
+        Assert.Null(KnowledgeWords.First(English, Card(Piece.Mortar)));
         Know(new Learning(Piece.Bricks, Learning.Full / 2, Way.School, -1, null, Holders.None));
-        Assert.Contains("School: 6 lessons, with 6 logs and 18 loaves.", KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse)!);
-        Assert.Contains("Trade: 3 days", KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse)!);
+        Assert.Equal(
+            ["School: 6 lessons, with 6 logs and 18 loaves.", "Practice: Building. It counts after the first step.", "Trade: 3 days with carriers from a neighbor who knows it. They teach one thing at a time."],
+            Card(Piece.Bricks).Ways);
         Assert.Null(KnowledgeWords.Missing(_town.World, English, BuildingType.Hut));
         Assert.Null(KnowledgeWords.Missing(new SmallTown().World, English, BuildingType.BrickHouse));
     }
@@ -111,6 +112,83 @@ public sealed class KnowledgeWordTests
             Assert.All(all, text => Assert.DoesNotMatch(@"[a-z]\.[A-Z]|\{|^$", text));
         }
         Assert.Equal("1 log and 3 loaves → 1 lesson", BuildingWords.Recipe(_town.World, English, BuildingType.School));
+    }
+
+    [Fact]
+    public void The_page_says_who_knows_a_piece_and_warns_before_it_is_lost()
+    {
+        var people = Enumerable.Range(0, 5).Select(i => _town.Settler(30 + i, 30)).ToArray();
+        _town.Run(1);
+        PieceHolders With(int count)
+        {
+            Know(new Learning(Piece.Writing, Learning.Full, Way.Trade, 0, null, new(people.Take(count).Select(person => person.Id))));
+            return Card(Piece.Writing).Who!;
+        }
+        string Name(int number) => PersonWords.Name(_town.World, English, people[number].Id);
+        Assert.Null(Card(Piece.Writing).Who);
+        Assert.Equal((false, $"Known by {Name(0)}, {Name(1)}, {Name(2)} and 2 more"), (With(5).IsInDanger, With(5).Text));
+        Assert.Equal((false, $"Known by {Name(0)} and {Name(1)}"), (With(2).IsInDanger, With(2).Text));
+        Assert.Equal([people[0].Id, people[1].Id], With(2).People);
+        Assert.Equal((true, $"Only {Name(0)} knows this. Build a school, so that the city does not forget it"), (With(1).IsInDanger, With(1).Text));
+        Assert.Equal((true, "Nobody alive knows this. There is still time: a school saves it"), (With(0).IsInDanger, With(0).Text));
+        _town.Building(BuildingType.School, 20, 20);
+        Assert.Equal((false, "Nobody alive knows this, but the school or the building itself keeps it"), (With(0).IsInDanger, With(0).Text));
+        Assert.Equal((false, $"Known by {Name(0)}"), (With(1).IsInDanger, With(1).Text));
+    }
+
+    [Fact]
+    public void The_page_follows_the_school_from_the_first_wish_to_the_last_lesson()
+    {
+        _town.Settler(30, 30);
+        _town.Run(1);
+        KnowledgeSheet Sheet(params Order[] waiting) => KnowledgeSheet.Of(_town.World, English, waiting);
+        Assert.Equal(("The city knows 0 of 20 things.", true), (Sheet().Summary, Sheet().NeedsSchool));
+        Assert.StartsWith("There is no school yet.", Sheet().School);
+
+        // In a pause the rules did not see the order yet, and the page shows the wish at once.
+        Assert.Equal(Piece.Bricks, Sheet(new Study(Piece.Arch), new Study(Piece.Bricks)).Cards.Single(card => card.IsWish).Piece);
+        Assert.DoesNotContain(Sheet().Cards, card => card.IsWish);
+        Assert.Equal(Piece.SeedRows, KnowledgeSheet.First(_town.World));
+        _town.Order(new Study(Piece.Bricks));
+        _town.Run(1);
+        Assert.Equal(Piece.Bricks, KnowledgeSheet.First(_town.World));
+
+        var site = _town.Site(BuildingType.School, 10, 20);
+        Assert.False(Sheet().NeedsSchool);
+        Assert.StartsWith("The school is coming: ", Sheet().School);
+        _town.World.Destroy(site);
+        var school = _town.Building(BuildingType.School, 20, 20);
+        Assert.Equal((Level.Low, "The school teaches: Lime mortar. 10 lessons are left. Nobody works here yet."), (Sheet().Level, Sheet().School));
+        _town.World.Set(_town.Settler(31, 30), new Sim.Work.Job(school.Id, true));
+        Know(new Learning(Piece.Mortar, Learning.Full - 1, Way.School, -1, null, Holders.None));
+        Assert.Equal((Level.Good, "The school teaches: Lime mortar. One lesson is left. The homes need the bread first. Another farm or bakery helps."), (Sheet().Level, Sheet().School));
+        Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null, Holders.None))]);
+        Assert.Equal(("The city knows 20 of 20 things.", "The city knows all that is near. The school keeps it."), (Sheet().Summary, Sheet().School));
+    }
+
+    [Fact]
+    public void A_message_about_knowledge_leads_to_its_piece()
+    {
+        var person = _town.Settler(30, 30);
+        _town.Run(1);
+        Piece? Of(NoticeKind kind) => KnowledgeSheet.Of(_town.World, CityWords.AllNotices(_town.World, English).Single(notice => notice.Key == $"notice.{kind}"));
+        Discovery.Add(_town.World, 0, PieceKinds.Of(Piece.Wedges), Learning.Full, Way.Practice, person, () => [person.Id]);
+        Assert.Equal(Piece.Wedges, Of(NoticeKind.Learned));
+        _town.Run(100);
+        Assert.Equal(Piece.Wedges, Of(NoticeKind.KnowledgeFades));
+        Sim.Notices.News.Report(_town.World, NoticeKind.Forgotten, Sim.Notices.Severity.Warning, new(0, 0), (int)Piece.Herbs);
+        Assert.Equal(Piece.Herbs, Of(NoticeKind.Forgotten));
+        Assert.Null(KnowledgeSheet.Of(_town.World, new("x", 0, null, Sim.Notices.Severity.Info, null, "notice.NoHome")));
+    }
+
+    [Fact]
+    public void The_goal_of_a_good_life_says_first_how_to_learn_it()
+    {
+        var goal = Goals.Steps.ToList().FindIndex(step => step.Name == "GoodLife");
+        _town.Run(1);
+        Assert.Contains("must learn the arch or fair weights", Goals.Words(_town.World, English, goal));
+        KnowledgeRules.Teach(_town.World, [Piece.Weights]);
+        Assert.StartsWith("A good life: build a temple or a market", Goals.Words(_town.World, English, goal));
     }
 
     [Fact]

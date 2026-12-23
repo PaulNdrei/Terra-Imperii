@@ -6,6 +6,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 
@@ -46,6 +47,21 @@ internal sealed partial class Robot
     // `life:Food` (the page of our own city is open there) and `life:0`.
     private bool? Life(string[] parts, int number) =>
         parts[0] != "life" ? null : number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];
+
+    // `knowledge:1` (the page is open), `piece:Bricks` (it shows this one), `wish:Bricks` and `knows:Mortar`.
+    private bool? Knowledge(string[] parts, int number)
+    {
+        Piece Named() => Enum.Parse<Piece>(parts[1]);
+        var known = KnowledgeRules.Of(play.World);
+        return parts[0] switch
+        {
+            "knowledge" => play.IsKnowledgeOpen == (number != 0),
+            "piece" => play.IsKnowledgeOpen && play.Piece == Named(),
+            "wish" => known?.Study == Named(),
+            "knows" => known?.Knows(Named()) == true,
+            _ => null,
+        };
+    }
 
     private Vector2 At(int person) => play.World.Get<Sim.Core.Position>(new(person)) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
 

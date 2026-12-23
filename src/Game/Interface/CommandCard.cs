@@ -7,6 +7,9 @@ using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Game.Interface;
 
@@ -20,6 +23,7 @@ internal sealed partial class CommandCard : MarblePlate
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly Dictionary<KeyAction, SlotButton> _buttons = [];
+    private readonly Dictionary<BuildingType, SlotButton> _types = [];
     private string _shape = "";
     private KeyChoice? _shownKeys;
 
@@ -55,6 +59,7 @@ internal sealed partial class CommandCard : MarblePlate
         {
             (_shape, _shownKeys) = (shape, Texts.Chosen);
             _buttons.Clear();
+            _types.Clear();
             Style.Clear(this);
             AddChild(isMenu ? Menu() : Row(commands));
         }
@@ -62,6 +67,10 @@ internal sealed partial class CommandCard : MarblePlate
         {
             button.IsActive = (_play.Mode == Mode.Placing && action == KeyActions.Of(_play.Type))
                 || (_play.Mode == Mode.GivingWork && !isMenu && action == KeyActions.Of(Command.GiveWork));
+        }
+        foreach (var (type, button) in _types)
+        {
+            button.IsUnknown = KnowledgeRules.Check(_play.World, type, Ownership.FirstCity) == Refusal.NotKnown;
         }
         ResetSize();
         var screen = GetViewportRect().Size;
@@ -86,6 +95,7 @@ internal sealed partial class CommandCard : MarblePlate
             }
             var button = new SlotButton(Slot, Texts.KeyOf(KeyActions.Of(type)), () => _play.Choose(type), _studio.Of(type)) { Tip = () => TipOf(type) };
             _buttons[KeyActions.Of(type)] = button;
+            _types[type] = button;
             grid.AddChild(button);
         }
         grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: "Esc") });
@@ -120,7 +130,7 @@ internal sealed partial class CommandCard : MarblePlate
             Texts[$"building.{type}"],
             Texts[$"about.{type}"] + (recipe is null ? "" : $"\n{recipe}"),
             Texts["price", BuildingWords.Price(Texts, BuildingKinds.Of(type).Cost)],
-            fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, type) is { } unknown ? unknown : missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
+            fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, type) is { } unknown ? $"{unknown}\n{Texts["knowledge.open"]}" : missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
             Texts.KeyOf(KeyActions.Of(type)));
     }
 

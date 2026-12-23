@@ -2,9 +2,11 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.History;
+using Terra.Game.Knowledge;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Diplomacy;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Game.Interface;
 
@@ -24,7 +26,9 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly HandPrompt _hand;
     private readonly RelationPage _relation;
     private readonly LifePanel _life;
+    private readonly KnowledgePanel _knowledge;
     private int _visitor;
+    private int? _known;
     private bool _wasPageOpen;
     private double _sinceLook = 1;
     private int _seenSelection = -1;
@@ -42,6 +46,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _hand = new HandPrompt(play, direct);
         _relation = new RelationPage(play, _studio);
         _life = new LifePanel(play);
+        _knowledge = new KnowledgePanel(play);
     }
 
     public PlayInterface()
@@ -53,7 +58,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         Visible = Arguments.HasPanels;
         AddChild(_studio);
-        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life, new TipLayer()])
+        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life, _knowledge, new TipLayer()])
         {
             AddChild(part);
         }
@@ -68,6 +73,17 @@ internal sealed partial class PlayInterface : CanvasLayer
             Sounds.Play(CityLook.GoodNews);
         }
         _visitor = now;
+    }
+
+    // The same horn when the city learned something. A loaded city does not tell its old news again.
+    private void Celebrate()
+    {
+        var now = KnowledgeRules.Of(_play.World)?.Pieces.Items.Count(item => item.IsKnown);
+        if (now > _known)
+        {
+            Sounds.Play(CityLook.GoodNews);
+        }
+        _known = now;
     }
 
     public override void _Process(double delta)
@@ -85,12 +101,14 @@ internal sealed partial class PlayInterface : CanvasLayer
         _selection.Refresh();
         _relation.Refresh();
         _life.Refresh();
-        MarblePlate? page = _relation.Visible ? _relation : _life.Visible ? _life : null;
+        _knowledge.Refresh();
+        var page = ((MarblePlate[])[_relation, _life, _knowledge]).FirstOrDefault(page => page.Visible);
         _commands.Room = width - (page is not null ? page.Position.X + (page.Size.X * page.Scale.X) : _selection.Visible ? _selection.Position.X + _selection.Size.X : 0);
         _commands.Refresh();
         _notes.Refresh();
         _wasPageOpen = _play.IsPageOpen;
         Greet();
+        Celebrate();
 
         // One of the people sees the city, not its panels.
         var isLeading = _play.Mode == Mode.Leading;

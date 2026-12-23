@@ -51,6 +51,12 @@ internal enum Sign
 
     /// <summary>A line that goes up and down.</summary>
     Chart,
+
+    /// <summary>A scroll that is half open.</summary>
+    Knowledge,
+
+    /// <summary>A star: the player wants it.</summary>
+    Wish,
 }
 
 /// <summary>A small drawing for a button. It is made of lines, so it is sharp at each size.</summary>
@@ -258,6 +264,17 @@ internal sealed partial class Glyph : Control
             case Sign.Chart:
                 Line(2, new(3, 3), new(3, 21), new(22, 21));
                 Line(2.4f, new(6, 16), new(10.5f, 10), new(15, 13.5f), new(21, 5));
+                break;
+            case Sign.Knowledge:
+                Fill(new(5, 5), new(19, 5), new(19, 19), new(5, 19));
+                Line(4.2f, new(2.5f, 4.5f), new(21.5f, 4.5f));
+                Line(4.2f, new(2.5f, 19.5f), new(21.5f, 19.5f));
+                DrawLine(new(8, 9.5f), new(16, 9.5f), Style.Marble, 1.7f, true);
+                DrawLine(new(8, 12.5f), new(16, 12.5f), Style.Marble, 1.7f, true);
+                DrawLine(new(8, 15.5f), new(13, 15.5f), Style.Marble, 1.7f, true);
+                break;
+            case Sign.Wish:
+                Fill([.. Enumerable.Range(0, 10).Select(i => new Vector2(12, 12.8f) + (Vector2.FromAngle((-Mathf.Pi / 2) + (i * Mathf.Pi / 5)) * (i % 2 == 0 ? 10 : 4.4f)))]);
                 break;
             case Sign.Up:
                 Fill(new(12, 5), new(19, 17), new(5, 17));

@@ -1,8 +1,10 @@
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 
 namespace Terra.Play.Words;
@@ -26,7 +28,7 @@ public static class Goals
     [
         new("Well", 1, BuildingType.Well), new("Mill", 1, BuildingType.Mill), new("Bakery", 1, BuildingType.Bakery),
         new("Quarry", 1, BuildingType.Quarry), new("Store", 2, BuildingType.Store),
-        new("Homes", 5, BuildingType.Hut, BuildingType.BrickHouse), new(Winter, 0),
+        new("Homes", 5, BuildingType.Hut, BuildingType.BrickHouse), new(Winter, 0), new("School", 1, BuildingType.School),
         new("GoodLife", 1, BuildingType.Temple, BuildingType.Market),
     ];
 
@@ -57,7 +59,9 @@ public static class Goals
         var sites = world.Ours<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
         if (sites.Length == 0)
         {
-            return texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
+            // Nobody can build it yet, so the goal says how to learn it.
+            var isUnknown = goal.Types.All(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.NotKnown);
+            return texts[isUnknown ? $"goal.{goal.Name}.unknown" : $"goal.{goal.Name}", goal.Count, Ready(world, goal)];
         }
         var (site, building) = sites[0];
         var needs = sites.Any(item => Construction.CanBuild(world, item.Entity)) ? "" : BuildingWords.StillNeeds(world, texts, site);

@@ -34,15 +34,25 @@ public enum Nearness : byte
 /// <param name="Ways">Each way to learn it, with its price.</param>
 /// <param name="Needs">The names of the pieces that come first and are missing.</param>
 /// <param name="Story">Who brought it, or null before that.</param>
+/// <param name="Who">The people of the city who know it now, or null for a piece that nobody found yet.</param>
 /// <param name="IsWish">The player chose it for the school.</param>
 public sealed record PieceCard(
     Piece Piece, Realm Realm, string Name, Nearness Nearness, float Share, string Gives, IReadOnlyList<string> Ways, IReadOnlyList<string> Needs,
-    string? Story, bool IsWish);
+    string? Story, PieceHolders? Who, bool IsWish);
+
+/// <summary>Who keeps a piece.</summary>
+/// <param name="People">The people, for a selection.</param>
+/// <param name="Text">Their names, or what keeps the piece without them.</param>
+/// <param name="IsInDanger">One more death, or only time, takes the piece away.</param>
+public sealed record PieceHolders(IReadOnlyList<int> People, string Text, bool IsInDanger);
 
 /// <summary>Says what the city knows, what is near, and why.</summary>
 public static class KnowledgeWords
 {
-    /// <summary>All pieces that the city can find or already has, or nothing when the feature is off.</summary>
+    /// <summary>More names say nothing more.</summary>
+    private const int MostNames = 3;
+
+    /// <summary>All pieces that the city can find or already has, or nothing before the first tick of a city.</summary>
     public static IReadOnlyList<PieceCard> Page(World world, Texts texts) => KnowledgeRules.Of(world) is not { } known ? [] :
     [
         .. PieceKinds.All.Where(kind => known.Find(kind.Piece) != null || PieceKinds.Book(Culture.Of(world)).Contains(kind))
@@ -51,16 +61,20 @@ public static class KnowledgeWords
 
     public static string Name(Texts texts, Piece piece) => texts[$"piece.{piece}"];
 
-    /// <summary>Why the city cannot make this building and how it can learn it, or null when it knows how.</summary>
+    /// <summary>What comes before the piece, in one sentence, or null when nothing is missing.</summary>
+    public static string? First(Texts texts, PieceCard card) => card.Needs.Count == 0 ? null
+        : texts["knowledge.first", string.Join(texts["and"], card.Needs.Select((name, number) => number == 0 ? name : char.ToLowerInvariant(name[0]) + name[1..]))];
+
+    /// <summary>Why the city cannot make this building and how it gets it, or null when it knows how.</summary>
     public static string? Missing(World world, Texts texts, BuildingType type)
     {
         if (KnowledgeRules.Of(world) is not { } known || PieceKinds.Opener(type) is not { } kind || known.Knows(kind.Piece))
         {
             return null;
         }
-        var card = Card(world, texts, known, kind);
-        var first = card.Needs.Count == 0 ? "" : $" {texts["knowledge.first", string.Join(texts["and"], card.Needs)]}";
-        return $"{texts["knowledge.missing", card.Name]}.{first} {string.Join(" ", card.Ways)}";
+
+        // Each building waits for a piece that a school can teach. The page has all other ways.
+        return $"{texts["knowledge.missing", Name(texts, kind.Piece)]}. {texts["knowledge.by-school"]}";
     }
 
     /// <summary>What the piece gives. A gain counts from what the city has now.</summary>
@@ -118,7 +132,22 @@ public static class KnowledgeWords
             kind.Piece, kind.Realm, Name(texts, kind.Piece), nearness, (state?.Progress ?? 0) / (float)Learning.Full,
             Gives(world, texts, kind), nearness == Nearness.Known ? [] : Ways(world, texts, kind, state?.Progress ?? 0, nearness == Nearness.Near),
             [.. kind.Needs.Where(need => !known.Knows(need)).Select(need => Name(texts, need))],
-            state is { IsKnown: true } ? Story(world, texts, state) : null, known.Study == kind.Piece);
+            state is { IsKnown: true } ? Story(world, texts, state) : null, state is { IsKnown: true } ? Who(world, texts, state) : null, known.Study == kind.Piece);
+    }
+
+    private static PieceHolders Who(World world, Texts texts, Learning piece)
+    {
+        var people = Memory.Living(world, Ownership.FirstCity, piece);
+        var isInDanger = Memory.AtRisk(world).Any(item => item.Piece.Piece == piece.Piece);
+        var names = people.Take(MostNames).Select(person => PersonWords.Name(world, texts, person)).ToArray();
+        var text = people.Count switch
+        {
+            0 => texts[isInDanger ? "knowledge.who.nobody" : "knowledge.who.kept"],
+            1 when isInDanger => texts["knowledge.who.last", names[0]],
+            <= MostNames => texts["knowledge.who", names.Length == 1 ? names[0] : $"{string.Join(", ", names[..^1])}{texts["and"]}{names[^1]}"],
+            _ => texts["knowledge.who.more", string.Join(", ", names), people.Count - MostNames],
+        };
+        return new(people, text, isInDanger);
     }
 
     private static string[] Ways(World world, Texts texts, PieceKind kind, int progress, bool isNear)

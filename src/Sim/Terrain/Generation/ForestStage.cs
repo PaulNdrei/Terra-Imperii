@@ -28,7 +28,7 @@ internal static class ForestStage
                     continue;
                 }
                 var isPine = plants is { } wanted
-                    ? (noise.At(47, x, z, 60_000) * 200 / One) + noise.Below(1000, 48, column, row) < wanted.Pines
+                    ? noise.Below(1000, 48, column, row) < PinesNear(noise, x, z, wanted.Pines)
                     : draft.Height[index] > 18_000;
                 var kind = isPine ? TreeKind.Pine : TreeKind.Broadleaf;
                 var size = 750 + noise.Below(501, 43, column, row);
@@ -36,6 +36,10 @@ internal static class ForestStage
             }
         }
     }
+
+    // Pines like the company of pines. A place with none, or with nothing else, stays so.
+    private static long PinesNear(FixedNoise noise, int x, int z, int share) =>
+        share + ((long)noise.At(47, x, z, 60_000) * share * (1000 - share) / (1000L * One));
 
     // In thousandths.
     private static long Chance(FixedNoise noise, int x, int z, Position start, int wanted)

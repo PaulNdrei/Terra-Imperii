@@ -21,7 +21,7 @@ All places are `[longitude, latitude]`. All lengths and heights of the game are 
 | `lens`                           | Optional. It makes the ground around a place larger, `magnify` times in its middle, up to `radius`.            |
 | `stretch`                        | Pairs of the real height and the height in the game. Between two pairs, it goes in a straight line.            |
 | `river`                          | The course from the source, or from outside the map, into the sea. Between two places it takes the low ground. |
-| `hills`                          | Hills that ETOPO is too coarse to show. Each one is added to the ground.                                       |
+| `hills`                          | Hills that ETOPO is too coarse to show, or a landmark that must stand out. It is added to the ground.          |
 
 - **A map has one river, and it must end in the sea.** The game has no lakes yet.
 - **Keep the ground flat around the city.** Real hills are steep after the stretch, and a field needs a slope below about 20%.

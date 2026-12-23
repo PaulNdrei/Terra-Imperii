@@ -49,6 +49,7 @@
     { "name": "Caelian", "at": [12.495, 41.885], "radius": 22, "height": 6 },
     { "name": "Esquiline", "at": [12.499, 41.895], "radius": 24, "height": 7 },
     { "name": "Viminal", "at": [12.4955, 41.9], "radius": 16, "height": 6 },
-    { "name": "Quirinal", "at": [12.488, 41.901], "radius": 20, "height": 7 }
+    { "name": "Quirinal", "at": [12.488, 41.901], "radius": 20, "height": 7 },
+    { "name": "The Alban hills, higher to stand out", "at": [12.715, 41.755], "radius": 80, "height": 18 }
   ]
 }

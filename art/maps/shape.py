@@ -181,8 +181,12 @@ def soften(line: list[tuple[float, float]], reach: int) -> list[tuple[float, flo
     soft = []
     for i in range(len(line)):
         side = min(reach, i, len(line) - 1 - i)
-        near = line[i - side:i + side + 1]
-        soft.append((sum(x for x, _ in near) / len(near), sum(z for _, z in near) / len(near)))
+        across = down = 0.0
+        # Not sum(): Python 3.12 changed how it rounds.
+        for x, z in line[i - side:i + side + 1]:
+            across += x
+            down += z
+        soft.append((across / (2 * side + 1), down / (2 * side + 1)))
     return soft
 
 

@@ -98,6 +98,16 @@ public sealed class RealMapTests
         WalkingTests.AllCanBeReached(world);
     }
 
+    // The metres from the north-west corner of one place on each side of the river.
+    [Theory]
+    [InlineData("latium", 560, 760, 900, 760)]
+    [InlineData("naples", 1200, 860, 1260, 960)]
+    public void A_walker_can_cross_the_river(string name, int x, int z, int otherX, int otherZ)
+    {
+        var reached = SettlementTests.Walkable(LandOf(name));
+        Assert.True(reached[x / 2, z / 2] && reached[otherX / 2, otherZ / 2]);
+    }
+
     [Fact]
     public void The_plants_of_the_place_decide_the_trees()
     {

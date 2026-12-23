@@ -28,5 +28,5 @@
       [14.45, 40.727]
     ]
   },
-  "hills": []
+  "hills": [{ "name": "Vesuvius, higher to stand out", "at": [14.426, 40.821], "radius": 55, "height": 18 }]
 }

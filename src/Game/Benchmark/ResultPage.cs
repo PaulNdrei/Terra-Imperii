@@ -72,7 +72,7 @@ internal sealed partial class ResultPage(TripResult result, byte[] picture) : Me
             Line(Texts["trip.scale"], 16, Style.TerracottaDark),
             Line(Texts["trip.slowest1", Round(result.Slowest1)], 16, Style.SoftInk),
         ];
-        var shown = SaveRow.Picture(picture, new(400, 225));
+        var shown = SaveRow.Picture(picture, new(336, 189));
         shown.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         parts.Add(shown);
         parts.Add(Line(Texts["trip.moment", Texts[$"trip.{result.Moment.Part}"], Round(result.Moment.Fps)], 16, Style.Ink));

@@ -5,7 +5,7 @@
 - **The large sources are never in git.** The script keeps them in `~/.terra-imperii/sources` and checks the hash of each one. A new tile of ETOPO needs its hash in `sources.py`.
 - **The same recipe gives the same bytes on each computer.** Use only plus, minus, times, divide and the square root. A sine, a power or packed data can differ. Do not pack the file: it is small.
 - **The file has whole numbers only,** because the rules use nothing else. `RealMap.cs` reads it, and `build.py` writes it. Change both together, and raise the number of the format in both.
-- **Look at the result:** `bun run capture <file.png> --map=<name> --view=768,768,900,0,80`. Compare it with `pictures/`: the coast, the river and the large hills must be easy to recognize.
+- **Look at the result:** `bun run capture <file.png> --map=<name> --view=768,768,900,0,80`. The coast, the river and the large hills must be easy to recognize.
 
 ## A recipe
 

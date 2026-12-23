@@ -52,6 +52,10 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
     private bool _isBroken;
     private ulong _quietUntil;
 
+    internal GameClock Clock => _clock;
+
+    internal CityView City => _city;
+
     /// <summary>The tick of this picture, with its part. The sky moves with it.</summary>
     public double Ticks => _clock.Before.Now + ((_clock.Shown.Now - _clock.Before.Now) * (double)_clock.Blend);
 

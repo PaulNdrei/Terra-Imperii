@@ -10,9 +10,12 @@ namespace Terra.Game.Life;
 /// The small life of the world: birds, gulls, fish, dolphins, deer, rabbits, butterflies, fireflies and leaves. It is
 /// only for the eye. No rule of play knows it. `--life=now` makes every event come soon and near, for pictures.
 /// </summary>
-public sealed partial class WildLife(LandView land, DayLight day) : Node3D
+/// <param name="land">The land.</param>
+/// <param name="day">The light.</param>
+/// <param name="start">A fixed start of the chance, so that a benchmark sees the same animals each time.</param>
+public sealed partial class WildLife(LandView land, DayLight day, int? start = null) : Node3D
 {
-    private readonly Surroundings _around = new(land, day, Arguments.Value("life") == "now");
+    private readonly Surroundings _around = new(land, day, Arguments.Value("life") == "now", start);
     private TreeBirds? _birds;
     private Grazers[] _grazers = [];
 

@@ -28,9 +28,9 @@ public sealed partial class Capture(string file) : Node
     }
 
     /// <summary>The size of a picture or a test. A borderless window can be as large as the screen.</summary>
-    public static void SetSize()
+    public static void SetSize(string usual = "1600x900")
     {
-        var size = (Arguments.Value("size") ?? "1600x900").Split('x').Select(int.Parse).ToArray();
+        var size = (Arguments.Value("size") ?? usual).Split('x').Select(int.Parse).ToArray();
         DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
         DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.Borderless, true);
         DisplayServer.WindowSetSize(new Vector2I(size[0], size[1]));

@@ -10,6 +10,15 @@ bun run setup dotnet     # enough for the rules, the scripts and `bun run check`
 
 The tools go in `~/.terra-imperii/tools`, and all copies of the repository share them. Set `TERRA_TOOLS` to use another folder. The script needs no administrator, and it checks the hash of each download. `scripts/tools.json` holds the versions.
 
+## Music
+
+Only `bun run music` needs this. The finished music is in the repository, so the game does not need it.
+
+- **Python 3.10 or newer with numpy:** `python -m pip install -r art/music/requirements.txt`
+- **ffmpeg with libvorbis:** `winget install Gyan.FFmpeg` on Windows, `sudo apt-get install -y ffmpeg` on Linux.
+
+`bun run check` runs the tests of the music when it finds Python with numpy. If not, it says that it skips them.
+
 ## Cloud machine
 
 A cloud session runs on Linux. Use this as the setup script of the environment:

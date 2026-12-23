@@ -6,4 +6,8 @@ const project = join(import.meta.dirname, "..", "src", "Game");
 const run = (command: string[]): number =>
   Bun.spawnSync(command, { stdout: "inherit", stderr: "inherit", env: toolEnvironment() }).exitCode;
 const built = run([programPath("dotnet"), "build", project, "-v", "quiet"]);
-process.exit(built || run([programPath("godot"), "--path", project, ...process.argv.slice(2)]));
+if (built !== 0) process.exit(built);
+// Godot plays only imported music and sounds. A fresh copy of the repository has none.
+const godot = programPath("godot");
+Bun.spawnSync([godot, "--headless", "--path", project, "--import"], { env: toolEnvironment() });
+process.exit(run([godot, "--path", project, ...process.argv.slice(2)]));

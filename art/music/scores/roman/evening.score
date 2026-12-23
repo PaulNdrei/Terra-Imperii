@@ -1,0 +1,87 @@
+; Evening at the river. The lyre is the water, the pipe is the person who looks at it.
+; It starts on E, where the work ends, and it goes home to D, where the morning starts.
+title     Evening at the river
+output    Music/roman/evening
+mode      e phrygian
+tempo     54
+seed      404
+tail      8
+
+part kithara kithara pan -0.2  level -1.5 space 0.34
+part lyre    lyre    pan 0.25  level -2   space 0.40
+part aulos   aulos   pan -0.25 level -3.5 space 0.50
+part flute   flute   pan 0.24  level -4   space 0.60
+part choir   choir   pan 0     level -2.5 space 0.65
+part drum    drum    pan 0.1   level -10  space 0.45
+part bronze  cymbala pan 0.35  level -5   space 0.65
+
+; The tune: 9, 9 and 12 beats. F to E is the sigh of this mode.
+phrase tune-a
+  b4:2/ c5:.5 b4:.5 a4:1 g4:.5 a4:.5 f4:1 e4:3
+phrase tune-b
+  e4:1 g4:.5 a4:.5 b4:2 d5:.5 c5:.5 b4:1 a4:3
+phrase tune-c
+  a4:1 b4:.5 c5:.5 d5:1.5' c5:.5 b4:1 a4:.5 g4:.5 f4:1.5 g4:.5 e4:4
+phrase low-a
+  e2:1 b2:1 a2:1 c3:1 f2:1 a2:1 e2:1 b2:1 e3:1
+phrase low-b
+  e2:1 b2:1 g2:1 d3:1 d3:1 g2:1 a2:1 e3:1 a3:1
+phrase low-c
+  a2:1 e3:1 g2:1 d3:1 e3:1 a2:1 f2:1 a2:1 e2:1 b2:1 e3:1 b3:1
+phrase pad-a
+  e3+b3:2 e3+a3:2 c3+f3+a3:2 e3+b3:3
+phrase pad-b
+  e3+b3:2 d3+g3+b3:4 c3+e3+a3:3
+phrase pad-c
+  c3+e3+a3:2 d3+g3+b3:3 c3+e3+a3:1 c3+f3+a3:2 e3+b3:4
+; Water: 4 beats each.
+phrase wave-e
+  e3:.5 b3:.5 e4:.5 g4:.5 b4:.5 g4:.5 e4:.5 b3:.5
+phrase wave-a
+  a3:.5 c4:.5 e4:.5 a4:.5 c5:.5 a4:.5 e4:.5 c4:.5
+phrase wave-f
+  f3:.5 c4:.5 f4:.5 a4:.5 c5:.5 a4:.5 f4:.5 c4:.5
+phrase wave-g
+  g3:.5 b3:.5 d4:.5 g4:.5 b4:.5 g4:.5 d4:.5 b3:.5
+
+; The same water, bent to the chords of the three lines of the tune.
+phrase water-a
+  e3:.5 b3:.5 e4:.5 g4:.5 | a3:.5 c4:.5 e4:.5 c4:.5 | f3:.5 a3:.5 c4:.5 a3:.5 | e3:.5 b3:.5 e4:.5 g4:.5 b4:1
+phrase water-b
+  e3:.5 b3:.5 e4:.5 b3:.5 | wave-g | a3:.5 c4:.5 e4:.5 a4:.5 c5:1
+phrase water-c
+  a3:.5 c4:.5 e4:.5 a4:.5 | g3:.5 b3:.5 d4:.5 g4:.5 b4:.5 g4:.5 | e4:.5 c4:.5 | f3:.5 c4:.5 f4:.5 a4:.5 | wave-e
+
+section water 18
+  lyre    pp->p wave-e wave-e p wave-a pp wave-f e3:.5 b3:.5 e4:1
+  kithara r:4 p e2:4 a2:4 f2:4 e2:2
+  choir   r:8 ppp->pp e3+a3:4 c3+f3+a3:4 e3+b3:2
+
+section alone 33 slow 3
+  aulos   mp tune-a r:1.5 mf tune-b r:1.5 mp tune-c
+  kithara p low-a r:1.5 low-b r:1.5 low-c
+  choir   pp pad-a r:1.5 pad-b r:1.5 pad-c
+  bronze  r:8 ppp touch:10 touch:12
+
+silence 1.5
+
+section answer 26 slow 3
+  lyre    mp e4:1 b4:1.5 c5:.5 b4:2 r:1 a4:.5 g4:.5 a4:1 e4+c5:3 r:1 d5:1 c5:.5 b4:.5 a4:1 g4:.5 a4:.5 f4:2 e4:.5 d4:.5 e4:5
+  kithara p e2:2 b2:2 e3:2 a2:2 e3:2 a3:2 g2:2 d3:2 f2:2 a2:2 e2:2 b2+e3:4/
+  flute   r:4 pp g5:1 e5:1.5 r:5 e5:1 c5:.5 b4:1.5 r:7 b4:.5 c5:.5 b4:3
+  choir   pp e3+b3:6 c3+e3+a3:6 d3+g3+b3:4 c3+f3+a3:2 e3+a3:1 e3+b3:6
+
+section stars 33 slow 4
+  flute   mp tune-a^+7 r:1.5 r:9 r:1.5 r:12
+  aulos   r:10.5 mf tune-b r:1.5 mf tune-c
+  lyre    p water-a r:1.5 water-b r:1.5 water-c
+  kithara mp low-a r:1.5 low-b r:1.5 low-c
+  choir   p pad-a r:1.5 mp pad-b r:1.5 p pad-c
+  drum    pp dum:4 dum:6.5 dum:4 dum:6.5 dum:4 dum:4 dum:4
+
+; The way home: the main theme, far away, and D at the end.
+section home 21 tempo 0.94 slow 7
+  lyre    r:2 mf d4:1.5 a4:1 b4:.5 a4:3 r:1 g4:.5 f4:.5 e4:1 f4:.5 e4:.5 d4:3 r:1 p d4+a4:5/
+  kithara p a2:2 d2:3 a2:3 r:1 g2:2 c3:2 d2:3 d2+a2+d3:5/
+  choir   ppp e3+a3:2 d3+a3:6 c3+g3:3 d3+a3:9
+  bronze  r:8 ppp touch:7

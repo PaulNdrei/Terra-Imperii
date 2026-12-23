@@ -1,0 +1,17 @@
+title     Horn call: a warning
+output    Sounds/horn-warning
+mode      d phrygian
+tempo     84
+loudness  -17
+seed      12
+tail      2.4
+
+part first  cornu pan -0.15 level 0  space 0.45
+part second cornu pan 0.25  level -4 space 0.55
+part drum   drum  pan 0     level -4 space 0.35
+
+; It leans on E flat, a half step above home, and it falls. It asks for attention without a scream.
+section call 6.5
+  first  f a3:.5! r:.25 a3:.25 bb3:1.25 a3:.75 r:.5 mf eb3:1! d3:1.75
+  second r:3.5 mf bb2:1 a2:1.75
+  drum   mp dum:.75 dum:2.75 dum:1 dum:1.5

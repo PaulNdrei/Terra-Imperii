@@ -5,9 +5,18 @@ varying vec3 place;
 varying float leaf;
 varying float cloud;
 varying vec3 turned;
+varying float mist;
+// The light of a lamp is on the ground, so the top of a tree gets less of it.
+varying float lamp_part;
+// 1 for a tree that loses its leaves in winter.
+varying float falls;
 #ifdef NEAR
 varying float gone;
 #endif
+
+float any_of(vec3 root) {
+	return fract(root.x * 3.7 + root.z * 5.3);
+}
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
@@ -15,6 +24,22 @@ void vertex() {
 	leaf = COLOR.a;
 	// The mark in UV.y is 1 for a petal and 0.5 for the middle of a flower.
 	COLOR.rgb = UV.y > 0.75 ? INSTANCE_CUSTOM.rgb : UV.y > 0.25 ? mix(INSTANCE_CUSTOM.rgb, vec3(1.0, 0.86, 0.45), 0.6) : COLOR.rgb;
+	falls = UV.y > 0.1 && UV.y < 0.24 ? 1.0 : 0.0;
+	// A flower opens in spring and goes away in autumn. No two flowers do it at the same moment.
+	bool flower = INSTANCE_CUSTOM.a > 0.5;
+	VERTEX *= flower ? smoothstep(any_of(root) * 0.5, any_of(root) * 0.5 + 0.5, bloom()) : 1.0;
+	float any = any_of(root);
+	float bare = falls * winter() * step(0.1, leaf);
+	// A near tree loses the balls of its crown, and each small leaf becomes a twig that grows up from its middle. A far tree
+	// only gets thinner. TreeMeshes gives the marks.
+	vec2 to_trunk = UV.y < 0.13 ? vec2(1.0) : UV.y > 0.18 ? vec2(0.26) : UV.x < 0.85 ? vec2(0.86, 0.62) : UV.x < 0.95 ? vec2(0.62, 0.42) : vec2(0.05, -0.12);
+	VERTEX = mix(VERTEX, vec3(0.0, 3.3, 0.0), bare * to_trunk.xyx);
+	vec3 gold = mix(vec3(0.86, 0.62, 0.20), vec3(0.78, 0.34, 0.14), smoothstep(0.35, 0.75, any));
+	float light_part = dot(COLOR.rgb, vec3(0.4, 0.5, 0.1));
+	float turning = falls * leaf * smoothstep(any * 0.45, any * 0.45 + 0.5, autumn());
+	COLOR.rgb = mix(COLOR.rgb, gold * (0.35 + light_part * 1.35), turning);
+	COLOR.rgb = mix(COLOR.rgb, vec3(0.56, 0.48, 0.42) * (0.5 + light_part), bare);
+	COLOR.rgb = mix(COLOR.rgb, vec3(light_part) * vec3(0.96, 1.0, 0.92), leaf * winter() * 0.28 * (1.0 - falls));
 	cloud = cloud_light(root.xz);
 
 	// A slow wave of wind goes over the land, and each leaf also shakes a little.
@@ -24,6 +49,8 @@ void vertex() {
 	push += vec3(sin(TIME * 4.1 + place.x * 2.3 + place.y), 0.0, cos(TIME * 3.7 + place.z * 2.1)) * 0.018 * gust;
 	push *= UV.x * step(0.01, leaf);
 	turned = mat3(MODEL_MATRIX) * NORMAL;
+	lamp_part = 0.85 * exp(-max(place.y - root.y, 0.0) * 0.16);
+	mist = mist_at(vec3(root.x, place.y, root.z), textureLod(shape_map, map_place(root.xz), 0.0), place.y - root.y);
 
 #ifdef NEAR
 	// A tree between the player and the city goes away. At eye level it stays, because then the player is in the wood.
@@ -56,13 +83,22 @@ void fragment() {
 	float dab = smoothstep(0.38, 0.62, dabs) * smoothstep(0.1, 0.4, leaf);
 	vec3 color = COLOR.rgb * mix(0.88, 1.12, dab);
 	color.r += dab * 0.025 * step(0.1, leaf);
-	ALBEDO = painted(clamp(color, 0.0, 1.0));
+	// Snow lies on the top of the leaves.
+	float up = normalize(turned).y;
+	color = mix(color, SNOW, snow(0.62 + up * 0.36, place.y, dabs) * smoothstep(0.0, 0.5, up));
+	vec3 paint = painted(clamp(color, 0.0, 1.0));
+	ALBEDO = seen(paint);
 	ROUGHNESS = 1.0;
+	EMISSION = paint * lamp_light(place.xz) * lamp_part;
+	FOG = haze(place, CAMERA_POSITION_WORLD, mist);
 }
 
 void light() {
-	float sun = soft_light(NORMAL, LIGHT);
-	// Leaves let some light pass, so a tree in front of the sun has a warm border.
-	float through = pow(max(dot(-VIEW, LIGHT), 0.0), 3.0) * 0.5 * smoothstep(0.1, 0.4, leaf);
-	DIFFUSE_LIGHT += (sun + through) * ATTENUATION * cloud * LIGHT_COLOR / PI;
+	// The picture of the lamps already gives the light of the lamps.
+	if (LIGHT_IS_DIRECTIONAL) {
+		float sun = soft_light(NORMAL, LIGHT);
+		// Leaves let some light pass, so a tree in front of the sun has a warm border.
+		float through = pow(max(dot(-VIEW, LIGHT), 0.0), 3.0) * 0.5 * smoothstep(0.1, 0.4, leaf);
+		DIFFUSE_LIGHT += (sun + through) * ATTENUATION * cloud * LIGHT_COLOR / PI;
+	}
 }

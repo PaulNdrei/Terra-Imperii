@@ -2,14 +2,18 @@ using Godot;
 
 namespace Terra.Game.World;
 
-/// <summary>The sun, the sky and the color of the air.</summary>
-public sealed partial class DayLight : Node3D
+/// <summary>
+/// The sun, the moon, the sky and the color of the air. It reads the time in each frame and gives it to every shader,
+/// as `global uniform` values. `World/air.gdshaderinc` explains them.
+/// </summary>
+public sealed partial class DayLight(WorldClock clock) : Node3D
 {
-    private readonly DirectionalLight3D _sun = new()
+    private const float MoonLight = 0.5f;
+    private static readonly Color MoonColor = new("9cb6ff");
+
+    // One light is the sun and then the moon. It changes its place when it gives no light, so nobody sees the change.
+    private readonly DirectionalLight3D _light = new()
     {
-        RotationDegrees = new Vector3(-29, -28, 0),
-        LightColor = new Color(1f, 0.81f, 0.56f),
-        LightEnergy = 2.05f,
         LightAngularDistance = 0.5f,
         ShadowEnabled = true,
         ShadowBlur = 1.3f,
@@ -20,55 +24,141 @@ public sealed partial class DayLight : Node3D
         DirectionalShadowFadeStart = 0.85f,
     };
 
-    private Godot.Environment _air = new();
+    private readonly Godot.Environment _air = new()
+    {
+        BackgroundMode = Godot.Environment.BGMode.Color,
+        AmbientLightSource = Godot.Environment.AmbientSource.Color,
+        ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled,
+        TonemapMode = Godot.Environment.ToneMapper.Filmic,
+        TonemapWhite = 2.2f,
+        SsaoEnabled = true,
+        SsaoRadius = 2.2f,
+        SsaoIntensity = 1.6f,
+        FogEnabled = true,
+        FogMode = Godot.Environment.FogModeEnum.Depth,
+        FogDepthEnd = LastHaze,
+        FogDepthCurve = 0.75f,
+        FogSkyAffect = 0,
+        GlowEnabled = true,
+        GlowIntensity = 0.55f,
+        GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive,
+        GlowHdrThreshold = 1.05f,
+        GlowHdrScale = 1.2f,
+        AdjustmentEnabled = true,
+        AdjustmentContrast = 1.04f,
+    };
+
+    private const float LastHaze = 4600;
+    private readonly ShaderMaterial _sky = new();
+
+    public DayLight()
+        : this(new(null))
+    {
+    }
+
+    /// <summary>The time that the screen shows now.</summary>
+    public WorldTime Now { get; private set; } = clock.Now();
+
+    /// <summary>0 by day and 1 at night. It follows the light, not the clock.</summary>
+    public float Night { get; private set; }
+
+    /// <summary>0 with no snow, and 1 in the middle of the winter.</summary>
+    public float Winter => Seasons.Winter(Now.Year);
 
     public override void _Ready()
     {
-        AddChild(_sun);
+        AddChild(_light);
+        AddChild(new WorldEnvironment { Environment = _air });
         using var noise = new FastNoiseLite { Seed = 5, Frequency = 0.016f, FractalOctaves = 4 };
         var clouds = noise.GetSeamlessImage(256, 256);
         clouds.Convert(Image.Format.Rgba8);
         clouds.GenerateMipmaps();
-        var paint = new ShaderMaterial { Shader = GD.Load<Shader>("res://World/sky.gdshader") };
-        paint.SetShaderParameter("clouds", ImageTexture.CreateFromImage(clouds));
-        _air = new Godot.Environment
+        _sky.Shader = GD.Load<Shader>("res://World/sky.gdshader");
+        _sky.SetShaderParameter("clouds", ImageTexture.CreateFromImage(clouds));
+        AddChild(new MeshInstance3D
         {
-            BackgroundMode = Godot.Environment.BGMode.Sky,
-            Sky = new Sky { SkyMaterial = paint, RadianceSize = Sky.RadianceSizeEnum.Size128 },
-            AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            AmbientLightColor = new Color(0.60f, 0.65f, 0.80f),
-            AmbientLightEnergy = 0.68f,
-            ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
-            TonemapMode = Godot.Environment.ToneMapper.Filmic,
-            TonemapWhite = 2.2f,
-            SsaoEnabled = true,
-            SsaoRadius = 2.2f,
-            SsaoIntensity = 1.6f,
-            FogEnabled = true,
-            FogMode = Godot.Environment.FogModeEnum.Depth,
-            FogDepthBegin = 150,
-            FogDepthEnd = 4600,
-            FogDepthCurve = 0.75f,
-            FogDensity = 1,
-            FogLightColor = new Color(0.86f, 0.80f, 0.70f),
-            FogAerialPerspective = 0.85f,
-            FogSkyAffect = 0,
-            AdjustmentEnabled = true,
-            AdjustmentSaturation = 1.08f,
-            AdjustmentContrast = 1.04f,
-        };
-        AddChild(new WorldEnvironment { Environment = _air });
+            Mesh = WholeScreen(),
+            MaterialOverride = _sky,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            CustomAabb = new Aabb(Vector3.One * -1e5f, Vector3.One * 2e5f),
+        });
+        Show(Now);
     }
 
     public override void _Process(double delta)
     {
+        clock.Advance(delta);
+        Now = clock.Now();
+        Show(Now);
+    }
+
+    private void Show(WorldTime now)
+    {
+        var colors = DayColors.At(now.Hour);
+        var sun = SkyPath.Sun(now.Hour, Winter);
+        var moon = SkyPath.Moon(now.Hour);
+        Night = now.Hour < 12 ? 1 - Mathf.SmoothStep(4.2f, 5.6f, now.Hour) : Mathf.SmoothStep(19.7f, 21.0f, now.Hour);
+        var moonlight = MoonLight * (now.Hour < 12 ? 1 - Mathf.SmoothStep(4.0f, 5.0f, now.Hour) : Mathf.SmoothStep(20.25f, 21.5f, now.Hour));
+        var isSun = moonlight <= 0;
+        var from = SkyPath.Lifted(isSun ? sun : moon, isSun ? 10 : 20);
+        _light.LookAtFromPosition(from, Vector3.Zero, Vector3.Up);
+        _light.LightColor = isSun ? new(colors.Sun, 1) : MoonColor;
+        _light.LightEnergy = isSun ? colors.Sun.A * Mathf.Lerp(1, 0.9f, Winter) : moonlight;
+        _light.LightSpecular = isSun ? 0.7f : 1.6f;
+        _light.ShadowOpacity = isSun ? 0.94f : 0.8f;
+        _air.AmbientLightColor = new(colors.Shade, 1);
+        _air.AmbientLightEnergy = colors.Shade.A;
+        _air.AdjustmentSaturation = colors.Saturation;
+        ShowSky(now, colors, sun, moon);
+        FitToCamera(colors);
+    }
+
+    private void ShowSky(WorldTime now, DayColors colors, Vector3 sun, Vector3 moon)
+    {
+        static Vector3 Three(Color color) => new(color.R, color.G, color.B);
+        static Vector4 Four(Color color) => new(color.R, color.G, color.B, color.A);
+        Give("sky_top", Three(colors.Top));
+        Give("sky_middle", Three(colors.Middle));
+        Give("sky_low", Three(colors.Low));
+        Give("sky_glow", Four(colors.Glow));
+        Give("sun_way", sun);
+        Give("moon_way", moon);
+        Give("night", Night);
+        Give("season", now.Year);
+        Give("cloud_drift", (float)(now.Elapsed % 1000 * 600));
+        _sky.SetShaderParameter("cloud_bright", Three(colors.CloudBright));
+        _sky.SetShaderParameter("cloud_dark", Three(colors.CloudDark));
+        _sky.SetShaderParameter("halo", Four(colors.Halo));
+    }
+
+    private void FitToCamera(DayColors colors)
+    {
         // From far, the shadows must reach far. From near, they must be sharp.
         var eye = GetViewport().GetCamera3D()?.GlobalPosition.Y ?? 0;
-        _sun.DirectionalShadowMaxDistance = Mathf.Clamp(130 + (eye * 2.6f), 150, 1300);
-
-        _sun.DirectionalShadowMode = eye > 220 ? DirectionalLight3D.ShadowMode.Parallel2Splits : DirectionalLight3D.ShadowMode.Parallel4Splits;
+        _light.DirectionalShadowMaxDistance = Mathf.Clamp(130 + (eye * 2.6f), 150, 1300);
+        _light.DirectionalShadowMode = eye > 220 ? DirectionalLight3D.ShadowMode.Parallel2Splits : DirectionalLight3D.ShadowMode.Parallel4Splits;
 
         // From far, the player wants to read the map, so the haze begins behind it.
-        _air.FogDepthBegin = 220 + (eye * 1.5f);
+        var begin = Mathf.Lerp(260, 120, colors.Haze) + (eye * 1.5f);
+        var strength = Mathf.Lerp(0.8f, 1, colors.Haze);
+        Give("haze_reach", new Vector4(begin, LastHaze, strength, colors.Mist * Mathf.Lerp(1, 0.4f, Mathf.Clamp((eye - 150) / 400, 0, 1))));
+
+        // Other materials use the fog of Godot, with one color for all directions.
+        _air.FogDepthBegin = begin;
+        _air.FogDensity = strength;
+        _air.FogLightColor = colors.Low.Lerp(colors.Middle, 0.3f).LinearToSrgb();
+    }
+
+    private static void Give(StringName name, Variant value) => RenderingServer.GlobalShaderParameterSet(name, value);
+
+    // One triangle that is larger than the screen.
+    private static ArrayMesh WholeScreen()
+    {
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = new Vector3[] { new(-1, -1, 0), new(3, -1, 0), new(-1, 3, 0) };
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
     }
 }

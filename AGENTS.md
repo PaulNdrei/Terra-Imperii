@@ -26,7 +26,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run setup`: installs the exact versions of .NET, Godot and Blender. Add names to install only some.
 - `bun run check`: every check and test. `bun run check fast` leaves out the tests.
 - `bun run play`: opens the game. `bun run capture <file.png> [options]`: saves a picture of it.
-- Options of the game: `--seed=2`, `--view=x,z,zoom,turn,tilt` (metres and degrees), `--measure=5` for the speed, and `--fly=view;view` with `--seconds=20` for a camera trip. `play` needs `--` before them.
+- Options of the game: `--seed=2`, `--time=19.5` (hour), `--season=0.6` (0 is spring, 0.75 is winter), `--day-length=20` (seconds), `--village=60` (test buildings with lamps), `--view=x,z,zoom,turn,tilt` (metres and degrees), `--measure=5` for the speed, and `--fly=view;view` with `--seconds=20` for a camera trip. `play` needs `--` before them.
 - `bun run models [name]`: builds the models from `art/`.
 - `bun run music [name]`: builds all music and sounds, or one, from `art/music/`.
 - `bun run build`, then `bun run smoke-install`: export, install, update and start.

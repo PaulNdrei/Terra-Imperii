@@ -13,13 +13,20 @@ internal static class TreeMeshes
     /// <summary>A simple shape a little inside the leaves. It makes the shadow of a near tree, and nobody sees it.</summary>
     public const int Shadow = 4;
 
+    // How a part of a tree that is bare in winter changes. The shader of the plants reads these marks.
+    private const float NearCrown = 0.12f;
+    private const float Twig = 0.16f;
+    private const float FarCrown = 0.2f;
+
     private static readonly Color Bark = new("6b4a34", 0);
     private static readonly Color BarkLight = new("94704f", 0);
     private static readonly Color PineBark = new("84523a", 0);
 
     public static ArrayMesh Make(TreeShape shape, int detail)
     {
-        var sculpt = new Sculpt();
+        // Only an oak and an ash lose their leaves in winter. The mark tells the shader.
+        var falls = shape is TreeShape.Oak or TreeShape.Ash;
+        var sculpt = new Sculpt { LeafMark = !falls ? 0 : detail <= 1 ? NearCrown : FarCrown };
         switch (shape)
         {
             case TreeShape.Oak:
@@ -107,6 +114,7 @@ internal static class TreeMeshes
         }
         if (detail <= 1)
         {
+            sculpt.LeafMark = sculpt.LeafMark == 0 ? 0 : Twig;
             Leaves(sculpt, seed, shade, light, balls, flat, middle, detail);
         }
     }

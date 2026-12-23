@@ -22,7 +22,10 @@ internal sealed class LandTextures
     /// <summary>Red is sand, green is stone, blue is the distance to the water (1 is 16 metres) and alpha is the fertility.</summary>
     public ImageTexture Ground { get; }
 
-    /// <summary>Red is the depth of the water in metres, negative on dry ground. Green is the height of the ground.</summary>
+    /// <summary>
+    /// Red is the depth of the water in metres, negative on dry ground. Green is the height of the ground. Blue is 1 over a
+    /// river and goes to 0 far from it, and the mist uses it.
+    /// </summary>
     public ImageTexture Shape { get; }
 
     /// <summary>Red and green are the direction of the river, blue is the distance to the shore, alpha is 1 in a river.</summary>
@@ -89,15 +92,15 @@ internal sealed class LandTextures
     private (ImageTexture Shape, ImageTexture Flow) PaintWater()
     {
         var size = _relief.Size;
-        var shape = new Half[size * size * 2];
+        var shape = new Half[size * size * 4];
         var wet = new bool[size * size];
         for (var i = 0; i < wet.Length; i++)
         {
             var (column, row) = ((i % size) - Relief.Border, (i / size) - Relief.Border);
             var depth = _relief.Depth(column, row);
             wet[i] = depth > 0;
-            shape[i * 2] = (Half)depth;
-            shape[(i * 2) + 1] = (Half)_relief.Height(column, row);
+            shape[i * 4] = (Half)depth;
+            shape[(i * 4) + 1] = (Half)_relief.Height(column, row);
         }
         var shore = Distances.To(size, size, i => !wet[i]);
 
@@ -120,15 +123,17 @@ internal sealed class LandTextures
         Distances.Blur(east, size, 3);
         Distances.Blur(south, size, 3);
         Distances.Blur(river, size, 1);
+        var toRiver = Distances.To(size, size, i => river[i] > 0.3f);
         for (var i = 0; i < wet.Length; i++)
         {
+            shape[(i * 4) + 2] = (Half)Mathf.Exp(-toRiver[i] / 38);
             var flow = new Vector2(east[i], south[i]).Normalized();
             (east[i], south[i]) = ((flow.X * 0.5f) + 0.5f, (flow.Y * 0.5f) + 0.5f);
             shore[i] = Mathf.Min(shore[i] / 64, 1);
         }
         Distances.Blur(shore, size, 1);
         var bytes = System.Runtime.InteropServices.MemoryMarshal.AsBytes(shape.AsSpan()).ToArray();
-        return (Picture(Image.Format.Rgh, bytes, size), Picture(Image.Format.Rgba8, Bytes(east, south, shore, river), size));
+        return (Picture(Image.Format.Rgbah, bytes, size), Picture(Image.Format.Rgba8, Bytes(east, south, shore, river), size));
     }
 
     private static ImageTexture PaintNoise()

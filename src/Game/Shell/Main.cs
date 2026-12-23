@@ -2,6 +2,7 @@ using System.Globalization;
 using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Camera;
+using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Game.Updates;
 using Terra.Game.World;
@@ -35,10 +36,18 @@ public sealed partial class Main : Node3D
             AddChild(new GameAudio("roman", hud.Say));
         }
         AddChild(new Picture());
-        AddChild(new DayLight());
+        // When the rules have a calendar, give it here: new WorldClock(() => new(day, year, days)).
+        var dayLight = new DayLight(new WorldClock(null));
+        AddChild(dayLight);
         var land = new LandView(_world);
         AddChild(land);
         var start = _world.All<SimLand>()[0].Component.Start;
+        var lamps = new LampLight(dayLight, land.MapSize);
+        AddChild(lamps);
+        if (Arguments.Value("village") is { } houses)
+        {
+            LampShow.Build(this, land, new(start.X / 1000f, start.Z / 1000f), int.Parse(houses, CultureInfo.InvariantCulture), lamps);
+        }
         var flight = Arguments.Value("fly") is { } fly ? Flight.Parse(fly) : null;
         var camera = new StrategyCamera(
             land,

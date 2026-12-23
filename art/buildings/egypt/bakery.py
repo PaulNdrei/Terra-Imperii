@@ -102,7 +102,7 @@ def _vat(b, x, y, s, fill):
 
 
 def _roof(r):
-    roofs.flat_roof(r, ROOM, H, ends=True)
+    roofs.flat_roof(r, ROOM, H)
     z = H + roofs.UP
     goods.rug(r, -4.0, 1.7, z, 2.2, 1.7, turn=3, border=e.MAT[1])
     goods.heap(r, -4.3, 1.8, z + 0.02, 1.1, e.GRAIN)

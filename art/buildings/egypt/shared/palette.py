@@ -21,7 +21,7 @@ SANDSTONE = [rgb(c) for c in ("DDB983", "D5AE77", "E5C492")]
 GRANITE = [rgb(c) for c in ("B9776A", "AD6C60", "C48577")]
 DARK_STONE = [rgb(c) for c in ("6B6663", "77716C", "5F5A58")]
 
-# The paints. Use them on lintels, columns and cloth only.
+# The paints. `../AGENTS.md` says where they belong.
 BLUE = rgb("2F7FB0")
 DEEP_BLUE = rgb("2A5B8C")
 RED = rgb("BF4B30")

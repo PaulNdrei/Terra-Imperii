@@ -9,18 +9,16 @@ from .walls import LEAN
 UP = 0.2  # from the top of the walls to the floor of the roof
 
 
-def flat_roof(part, corners, height, color=e.MUD, parapet=0.42, gaps=(), lean=LEAN, beams="x", inset=None, step=1.2, floor=e.ROOF, ends=True, band=None):
+def flat_roof(part, corners, height, color=e.MUD, parapet=0.42, gaps=(), step=1.2):
     """A ceiling on palm logs, a floor of mud and a parapet. It all belongs to the part that the game hides."""
-    edge = lean * height if inset is None else inset
-    bands = [(height + 0.16, band)] if band else ()
-    rim(part, corners, height, height + UP + parapet, color, inset=edge, gaps=gaps, step=step, bands=bands)
+    edge = LEAN * height
+    rim(part, corners, height, height + UP + parapet, color, inset=edge, gaps=gaps, step=step)
     for side, low, high in gaps:
         _sill(part, corners, side, low, high, height, edge, color)
-    surface(part, corners, height + UP, floor, inset=edge + 0.12)
+    surface(part, corners, height + UP, e.ROOF, inset=edge + 0.12)
     low, high = corner(corners, 0, edge + 0.1), corner(corners, 2, edge + 0.1)
     part.face([(low.x, low.y, height + 0.03), (low.x, high.y, height + 0.03), (high.x, high.y, height + 0.03), (high.x, low.y, height + 0.03)], part.pick(e.REED))
-    if beams:
-        _beams(part, low, high, height, beams, ends)
+    _beams(part, low, high, height)
 
 
 def _sill(part, corners, side, low, high, height, edge, color):
@@ -29,20 +27,18 @@ def _sill(part, corners, side, low, high, height, edge, color):
         part.box((low + high) / 2, edge + 0.16, height, high - low + 0.02, 0.32, UP + 0.007, color, bevel=0.0)
 
 
-def _beams(part, low, high, height, way, ends):
+def _beams(part, low, high, height):
     """Palm logs across the room. Their ends look out of the wall."""
-    along, across = (high.y - low.y, (low.x, high.x)) if way == "x" else (high.x - low.x, (low.y, high.y))
+    along, out = high.y - low.y, 0.32
     count = max(2, round(along / 1.05))
-    out = 0.32 if ends else -0.2
     for i in range(count):
-        v = (low.y if way == "x" else low.x) + along * (i + 0.5) / count + part.rng.uniform(-0.05, 0.05)
-        a, b = across[0] - out - part.rng.uniform(0, 0.08), across[1] + out + part.rng.uniform(0, 0.08)
+        y = low.y + along * (i + 0.5) / count + part.rng.uniform(-0.05, 0.05)
+        a, b = low.x - out - part.rng.uniform(0, 0.08), high.x + out + part.rng.uniform(0, 0.08)
         z = height + 0.085
-        points = ((a, v, z), (b, v, z)) if way == "x" else ((v, a, z), (v, b, z))
-        part.rod(*points, 0.085, e.PALM_WOOD, sides=6, end_color=e.REED[1])
+        part.rod((a, y, z), (b, y, z), 0.085, e.PALM_WOOD, sides=6, end_color=e.REED[1])
 
 
-def shade(part, x0, y0, x1, y1, z, height=2.0, rise=0.12, posts=True, leaves=True, color=e.MAT):
+def shade(part, x0, y0, x1, y1, z, height=2.0, rise=0.12, posts=True):
     """Four poles with a mat of reeds, and palm leaves on it."""
     part_z = z + height
     if posts:
@@ -51,13 +47,12 @@ def shade(part, x0, y0, x1, y1, z, height=2.0, rise=0.12, posts=True, leaves=Tru
                 part.rod((x, y, z - 0.02), (x + part.rng.uniform(-0.03, 0.03), y, top - 0.02), 0.05, e.PALM_WOOD, sides=5)
         for y, top in ((y0 + 0.12, part_z), (y1 - 0.12, part_z + rise)):
             part.rod((x0 - 0.08, y, top - 0.05), (x1 + 0.08, y, top - 0.05), 0.045, e.PALM_WOOD, sides=5)
-    mat(part, x0, y0, x1, y1, part_z, part_z + rise, color)
-    if leaves:
-        count = max(3, round((x1 - x0) / 0.55))
-        for i in range(count):
-            x = x0 + (x1 - x0) * (i + 0.5) / count
-            with part.placed(x, y1 + 0.1, part_z + rise + 0.1, turn=180 + part.rng.uniform(-9, 9), tilt=-math.degrees(math.atan2(rise, y1 - y0))):
-                leaf(part, y1 - y0 + 0.35 + part.rng.uniform(-0.1, 0.15), 0.5, e.DRY_FROND if i % 3 else e.FROND, pieces=2)
+    mat(part, x0, y0, x1, y1, part_z, part_z + rise)
+    count = max(3, round((x1 - x0) / 0.55))
+    for i in range(count):
+        x = x0 + (x1 - x0) * (i + 0.5) / count
+        with part.placed(x, y1 + 0.1, part_z + rise + 0.1, turn=180 + part.rng.uniform(-9, 9), tilt=-math.degrees(math.atan2(rise, y1 - y0))):
+            leaf(part, y1 - y0 + 0.35 + part.rng.uniform(-0.1, 0.15), 0.5, e.DRY_FROND if i % 3 else e.FROND, pieces=2)
 
 
 def mat(part, x0, y0, x1, y1, z0, z1, color=e.MAT, stripe=0.3):

@@ -123,7 +123,7 @@ def _kitchen(m):
 
 
 def _roof(r):
-    roofs.flat_roof(r, HOUSE, H, color=e.MUD_PALE, gaps=[(0, 11.7, 12.75)], step=1.9, floor=e.ROOF)
+    roofs.flat_roof(r, HOUSE, H, color=e.MUD_PALE, gaps=[(0, 11.7, 12.75)], step=1.9)
     z = H + roofs.UP
     # The hall is higher than the rooms around it, and its light comes through small windows under the roof.
     rim(r, HALL, z - 0.05, z + 1.12, e.LIME, thick=0.3, bands=[(z + 0.28, e.MUD_DARK)], step=1.6, wave=0.0, soft=0.02)

@@ -29,11 +29,11 @@ public sealed class TownEarTests
     }
 
     [Fact]
-    public void A_mill_and_an_oven_sound_only_while_somebody_works()
+    public void A_mill_an_oven_and_a_school_sound_only_while_somebody_works()
     {
         foreach (var (type, deed, sound, column) in new[]
         {
-            (BuildingType.Mill, Deed.Grind, TownSound.Mill, 10), (BuildingType.Bakery, Deed.Bake, TownSound.Oven, 30),
+            (BuildingType.Mill, Deed.Grind, TownSound.Mill, 10), (BuildingType.Bakery, Deed.Bake, TownSound.Oven, 30), (BuildingType.School, Deed.Teach, TownSound.School, 45),
         })
         {
             var shop = _town.Building(type, column, 10);

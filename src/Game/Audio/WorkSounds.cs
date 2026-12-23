@@ -24,6 +24,7 @@ public static class WorkSounds
         [TownSound.Hearth] = Sound.Hearth,
         [TownSound.Murmur] = Sound.Murmur,
         [TownSound.Market] = Sound.Market,
+        [TownSound.School] = Sound.School,
         [TownSound.Town] = Sound.Town,
         [TownSound.Grain] = Sound.RipeGrain,
     };

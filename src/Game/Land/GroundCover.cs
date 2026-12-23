@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Sim.Terrain;
 
 namespace Terra.Game.Land;
 
@@ -188,24 +189,27 @@ internal sealed partial class GroundCover : Node3D
         return false;
     }
 
-    // Marks each corner inside the outline. A line to the east crosses the outline an odd number of times from inside.
-    private static void Fill(Relief relief, float[] cleared, Vector2[] outline)
+    /// <summary>The four corners of a cell in metres, for <see cref="LandView.ClearPlants"/>.</summary>
+    public static Vector2[] Outline(Cell cell)
+    {
+        var (x, z) = (cell.C * Relief.Cell, cell.R * Relief.Cell);
+        return [new(x, z), new(x + Relief.Cell, z), new(x + Relief.Cell, z + Relief.Cell), new(x, z + Relief.Cell)];
+    }
+
+    // A plant reads only the nearest corner, and that one can be this far away and on the other side of the outline.
+    private const float ToCorner = Relief.Cell * 0.7072f;
+
+    // Marks each corner that a plant inside the outline can read.
+    internal static void Fill(Relief relief, float[] cleared, Vector2[] outline)
     {
         var (left, right) = (outline.Min(point => point.X), outline.Max(point => point.X));
         var (top, bottom) = (outline.Min(point => point.Y), outline.Max(point => point.Y));
         int Corner(float length) => Math.Clamp(Mathf.RoundToInt(length / Relief.Cell) + Relief.Border, 0, relief.Size - 1);
-        for (var row = Corner(top); row <= Corner(bottom); row++)
+        for (var row = Corner(top - ToCorner); row <= Corner(bottom + ToCorner); row++)
         {
-            for (var column = Corner(left); column <= Corner(right); column++)
+            for (var column = Corner(left - ToCorner); column <= Corner(right + ToCorner); column++)
             {
-                var (x, z) = ((column - Relief.Border) * Relief.Cell, (row - Relief.Border) * Relief.Cell);
-                var inside = false;
-                for (var i = 0; i < outline.Length; i++)
-                {
-                    var (a, b) = (outline[i], outline[(i + 1) % outline.Length]);
-                    inside ^= a.Y > z != b.Y > z && x < a.X + ((b.X - a.X) * (z - a.Y) / (b.Y - a.Y));
-                }
-                if (inside)
+                if (Outcrops.Touches(outline, new((column - Relief.Border) * Relief.Cell, (row - Relief.Border) * Relief.Cell), ToCorner))
                 {
                     cleared[(row * relief.Size) + column] = 1;
                 }

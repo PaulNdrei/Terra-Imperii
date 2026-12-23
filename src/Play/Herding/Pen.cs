@@ -7,9 +7,10 @@ namespace Terra.Play.Herding;
 /// x to the right and y to the back, in metres. A change of the yard there needs the same change here.
 /// </summary>
 /// <param name="ToWorld">From the plan to the land.</param>
+/// <param name="Middle">The middle of the site, where the rules have the flock at home. The plan has its own middle near it.</param>
 /// <param name="Width">The width of the site, in metres of the land.</param>
 /// <param name="Depth">The depth of the site.</param>
-public sealed class Pen(Matrix3x2 ToWorld, float Width, float Depth)
+public sealed class Pen(Matrix3x2 ToWorld, Vector2 Middle, float Width, float Depth)
 {
     /// <summary>A sheep keeps its middle this far from a wall.</summary>
     private const float Half = 0.4f;
@@ -39,7 +40,7 @@ public sealed class Pen(Matrix3x2 ToWorld, float Width, float Depth)
     private readonly Matrix3x2 _toPlan = Matrix3x2.Invert(ToWorld, out var back) ? back : throw new ArgumentException("A yard needs a size.");
     private readonly float _reach = MathF.Max(Width, Depth) / 2;
 
-    public Vector2 Middle { get; } = Vector2.Transform(Vector2.Zero, ToWorld);
+    public Vector2 Middle { get; } = Middle;
 
     public static int Places => Spots.Length;
 
@@ -48,7 +49,7 @@ public sealed class Pen(Matrix3x2 ToWorld, float Width, float Depth)
     /// <summary>The place is on the ground of the sheepfold or in its gate.</summary>
     public bool Covers(Vector2 at)
     {
-        if (Vector2.Distance(at, Middle) > _reach * 1.5f)
+        if (Vector2.Distance(at, this.Middle) > _reach * 1.5f)
         {
             return false;
         }

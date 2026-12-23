@@ -82,7 +82,7 @@ internal sealed partial class FlockView(GameClock clock, LandView land, CityView
     {
         var fit = view.Transform * view.Model.Fit;
         var (x, y) = (fit.Basis.X, -fit.Basis.Z);
-        return new(new Plan(x.X, x.Z, y.X, y.Z, fit.Origin.X, fit.Origin.Z), view.Model.Ground.Size.X, view.Model.Ground.Size.Y);
+        return new(new Plan(x.X, x.Z, y.X, y.Z, fit.Origin.X, fit.Origin.Z), new(view.Position.X, view.Position.Z), view.Model.Ground.Size.X, view.Model.Ground.Size.Y);
     }
 
     private static Flat Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);

@@ -110,7 +110,7 @@ public sealed class Herd
         var fromHome = Vector2.Distance(middle, pen.Middle);
         if (MathF.Abs(fromHome - _fromHome) > 0.05f)
         {
-            (_leaves, _fromHome) = (fromHome > _fromHome, fromHome);
+            (_leaves, _fromHome) = (!isNew && fromHome > _fromHome, fromHome);
         }
 
         // In the morning they go with the first step of the shepherd, and not only when the middle is outside.

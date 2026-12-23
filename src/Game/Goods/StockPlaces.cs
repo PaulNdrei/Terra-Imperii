@@ -165,7 +165,7 @@ internal static class StockPlaces
             ("mill", Good.Flour) => (3.85f, 0.12f, 1.12f, 0, MillFlour),
             ("farm-house", Good.Grain) => (2.95f, 0.06f, -0.3f, Quarter, FarmSacks),
             ("farm-house", Good.Tool) => (2.68f, 0.06f, 2.2f, Quarter, FewTools),
-            ("sheepfold", Good.Wool) => (-4.75f, 0.13f, -2.65f, 0, FoldBundles),
+            ("sheepfold", Good.Wool) => (-5.15f, 0.13f, -2.46f, 0, FoldBundles),
             ("weaver", Good.Wool) => (0.82f, 0.13f, -2.2f, 0, FourPieces),
             ("weaver", Good.Clothes) => (-0.45f, 0.13f, -2.2f, 0, FourPieces),
             ("quarry", Good.Stone) => (0.2f, 0.02f, 3.25f, 0, QuarryStone),

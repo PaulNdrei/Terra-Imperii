@@ -24,7 +24,7 @@ def build(m):
     _yard(b)
     m.marker("Door", 0, -5.9, 0)
     m.work((2.4, 0.75, 0.02, 90))
-    m.marker("Store", -4.6, 2.6)
+    m.marker("Store", -3.7, 3.1, 0.12)
     room = stages.Shape(walls.rectangle(HX0, HY0, HX1, HY1), H, 1.0, "y", door=(0, 2.9))
     stages.brick_site(m, room, scaffold=((0, 0),))
     for part, rows in zip(m.stages, (1, 2, 4)):
@@ -37,7 +37,8 @@ def build(m):
 def _wall(part, rows=4):
     """Field stones with no mortar. Each row is a little narrower, and flat stones cover the top."""
     runs = [((-X, Y0), (GATE[0], Y0)), ((GATE[1], Y0), (X, Y0)), ((X, Y0), (X, Y1)), ((X, Y1), (HX1, Y1)), ((-X, HY0), (-X, Y0))]
-    for a, b in runs:
+    # Two stones at one height would flicker in a corner.
+    for (a, b), up in zip(runs, (0.015, 0.015, 0, 0.015, 0)):
         length = math.dist(a, b)
         with part.along(a, b):
             for row in range(rows):
@@ -52,7 +53,7 @@ def _wall(part, rows=4):
             if rows == 4:
                 count = max(1, round(length / 1.15))
                 for k in range(count):
-                    part.box((k + 0.5) * length / count, 0, 0.94, length / count - 0.03, 0.56, 0.1, c.STONE, bevel=0.028, bottom=True, jitter=0.02)
+                    part.box((k + 0.5) * length / count, 0, 0.94 + up, length / count - 0.03, 0.56, 0.1, c.STONE, bevel=0.028, bottom=True, jitter=0.02)
 
 
 def _gate(b):
@@ -81,10 +82,10 @@ def _room(m):
         roofs.gable_roof(m.roof, -half, -wide, half, wide, H, 1.0, col=0.5, row=0.7, wall=c.WHITE, eave=0.35, side=0.3)
     with b.indoors():
         furniture.boards(b, HX0 + 0.2, HY0 + 0.2, HX1 - 0.2, HY1 - 0.2, 0.12, 0.42)
-    # The bed, a bench and the things of the shepherd. The wool lies at the left.
-    furniture.bed(i, HX1 - 0.85, HY1 - 1.35, 0.12, blanket=c.OCHRE, w=0.9)
-    furniture.rug(i, -4.1, 3.0, 0.12, 1.3, 0.9, color=c.RED, inner=c.LINEN)
-    furniture.shelf(i, -4.7, HY1 - 0.5, 0.12, w=1.2, h=1.5, rows=3, goods=lambda p, x, y, z: props.jar(p, x, y, z, 0.24))
+    # The bed, a bench and the things of the shepherd. The wool lies below the window.
+    furniture.bed(i, HX0 + 0.75, HY1 - 1.3, 0.12, blanket=c.OCHRE, w=0.9)
+    furniture.rug(i, -3.7, 3.3, 0.12, 1.3, 0.9, color=c.RED, inner=c.LINEN)
+    furniture.shelf(i, -3.4, HY1 - 0.5, 0.12, w=1.2, h=1.5, rows=3, goods=lambda p, x, y, z: props.jar(p, x, y, z, 0.24))
     i.rod((HX1 - 0.5, 2.2, 0.12), (HX1 - 0.36, 2.2, 1.85), 0.028, c.PALE_WOOD, sides=5)
     i.lathe(HX1 - 0.36, 2.2, 1.8, [(0.05, 0), (0.09, 0.08), (0.03, 0.16)], c.WOOD[1], sides=6)
 

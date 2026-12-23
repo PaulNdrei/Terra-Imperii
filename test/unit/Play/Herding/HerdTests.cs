@@ -21,7 +21,7 @@ public sealed class HerdTests
     {
         var middle = new Vector2(building.Middle.X, building.Middle.Z) / 1000;
         var turn = Matrix3x2.CreateRotation(building.Turn * MathF.PI / 2);
-        return new(Matrix3x2.CreateScale(1, -1) * turn * Matrix3x2.CreateTranslation(middle), building.Kind.Width * 2, building.Kind.Depth * 2);
+        return new(Matrix3x2.CreateScale(1, -1) * turn * Matrix3x2.CreateTranslation(middle), middle, building.Kind.Width * 2, building.Kind.Depth * 2);
     }
 
     private static Vector2 At(Position place) => new Vector2(place.X, place.Z) / 1000;
@@ -68,7 +68,7 @@ public sealed class HerdTests
     [Fact]
     public void Each_sheep_has_its_own_place_to_rest_and_can_stand_there()
     {
-        var pen = new Pen(Matrix3x2.Identity, 14, 12);
+        var pen = new Pen(Matrix3x2.Identity, default, 14, 12);
         Assert.Equal(Flocks.Sheep, Pen.Places);
         for (var i = 0; i < Pen.Places; i++)
         {
@@ -80,10 +80,22 @@ public sealed class HerdTests
         }
     }
 
+    // The plan of the art script is not exactly in the middle of the site.
+    [Fact]
+    public void A_loaded_city_has_its_sheep_at_their_places_and_they_stay_there()
+    {
+        var (herd, pen) = (new Herd(Pen.Places, 4), new Pen(Matrix3x2.CreateTranslation(0.4f, 0.3f), default, 14, 12));
+        for (var i = 0; i < 50; i++)
+        {
+            herd.Move(Vector2.Zero, pen, new UsedGround(), Step);
+            Assert.All(herd.Sheep.Select((sheep, number) => Vector2.Distance(sheep.At, pen.Spot(number))), far => Assert.True(far < 0.3f));
+        }
+    }
+
     [Fact]
     public void Nobody_moves_in_a_pause()
     {
-        var (herd, pen) = (new Herd(12, 3), new Pen(Matrix3x2.Identity, 14, 12));
+        var (herd, pen) = (new Herd(12, 3), new Pen(Matrix3x2.Identity, default, 14, 12));
         herd.Move(new(40, 40), pen, new UsedGround(), Step);
         var before = herd.Sheep.Select(sheep => (sheep.At, sheep.Ahead)).ToArray();
         herd.Move(new(43, 40), pen, new UsedGround(), 0);
@@ -93,7 +105,7 @@ public sealed class HerdTests
     [Fact]
     public void On_the_grass_the_sheep_stand_apart_and_some_eat()
     {
-        var (herd, pen) = (new Herd(12, 5), new Pen(Matrix3x2.Identity, 14, 12));
+        var (herd, pen) = (new Herd(12, 5), new Pen(Matrix3x2.Identity, default, 14, 12));
         for (var i = 0; i < 600; i++)
         {
             herd.Move(new(40, 40), pen, new UsedGround(), Step);

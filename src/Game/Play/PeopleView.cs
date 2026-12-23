@@ -193,8 +193,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var wants = (Age: Terra.Sim.Citizens.Body.Age(citizen, world.Now), IsWarm: Looks.IsWarm(world, person.Id));
         if (body.Look is null || body.Seen != wants)
         {
-            body.Seen = wants;
-            body.Look = Looks.Of(world, person.Id, citizen.Sex == Sex.Male, wants.Age, wants.IsWarm);
+            (body.Seen, body.Look) = (wants, Looks.Of(world, person.Id, citizen.Sex == Sex.Male, wants.Age, wants.IsWarm));
         }
         var hands = world.Get<Hands>(person);
 

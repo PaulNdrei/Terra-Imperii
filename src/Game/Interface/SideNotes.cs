@@ -19,7 +19,9 @@ internal sealed partial class SideNotes : Control
     private readonly VBoxContainer _notices = Style.Column(6);
     private readonly Label _said = Style.Text("", 17, Style.Marble, true);
     private string? _shownHint;
-    private int _goal = -1;
+    private readonly GoalList _goals = new();
+    private Label _words = new();
+    private SeasonBar _progress = new();
     private readonly List<NoticePlate> _plates = [];
     private readonly Label _more = Style.Text("", 13, Style.Marble);
     private string[] _hidden = [];
@@ -87,31 +89,40 @@ internal sealed partial class SideNotes : Control
         _fade.TweenCallback(Callable.From(() => _said.Text = ""));
     }
 
-    // The hints come first. After them, the same plate shows the next goal.
+    // The hints come first. After them, the same plate shows the next goal. The plate is new only for a new step, so a
+    // number that grows does not make it blink.
     private void ShowHint()
     {
-        var (title, words, at, count, stop) = _play.Hints.Key is { } key
-            ? ("hint.title", Texts[key], _play.Hints.Current, Hints.Steps.Count, (Action)_play.Hints.Skip)
-            : NextGoal();
-        if (words == _shownHint)
+        var step = _play.Hints.Key is { } key ? new Step("hint.title", Texts[key], _play.Hints.Current, Hints.Steps.Count, null) : NextGoal();
+        var name = step is null ? "" : $"{step.Title}{step.At}";
+        if (step is not null && name == _shownHint)
+        {
+            _words.Text = step.Words;
+            _progress.Share = step.Share ?? 0;
+            _hint.ResetSize();
+        }
+        if (name == _shownHint)
         {
             return;
         }
-        var isFirst = _shownHint is null;
-        _shownHint = words;
-        if (words.Length == 0)
+        _shownHint = name;
+        if (step is null)
         {
             var leaves = _hint.CreateTween();
-            leaves.TweenInterval(isFirst ? 0 : 0.01);
             leaves.TweenProperty(_hint, "modulate:a", 0f, 0.5f);
             leaves.TweenCallback(Callable.From(() => _hint.Visible = _shownHint!.Length > 0));
             return;
         }
         Style.Clear(_hint);
-        var skip = new SlotButton(20, "", stop, sign: Sign.Close) { Tip = () => new(Texts["hint.skip"]) };
-        var name = Style.Text(Texts[title], 16, Style.TerracottaDark, true);
-        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _hint.AddChild(Style.Column(7, Style.Row(8, name, new HintDots(at, count), skip), Style.Paragraph(words, HintWidth, 15)));
+        var skip = new SlotButton(20, "", step.Title == "hint.title" ? _play.Hints.Skip : () => _play.HasGoals = false, sign: Sign.Close)
+        {
+            Tip = () => new(Texts["hint.skip"]),
+        };
+        var title = Style.Text(Texts[step.Title], 16, Style.TerracottaDark, true);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _words = Style.Paragraph(step.Words, HintWidth, 15);
+        _progress = new SeasonBar { Share = step.Share ?? 0, Visible = step.Share is not null };
+        _hint.AddChild(Style.Column(7, Style.Row(8, title, new HintDots(step.Done ?? step.At, step.Count), skip), _words, _progress));
         _hint.Visible = true;
         _hint.ResetSize();
         _hint.Position = new(14, Top);
@@ -119,17 +130,27 @@ internal sealed partial class SideNotes : Control
         _hint.CreateTween().TweenProperty(_hint, "modulate:a", 1f, 0.35f);
     }
 
-    private (string Title, string Words, int At, int Count, Action Stop) NextGoal()
+    private Step? NextGoal()
     {
-        var goal = _play.HasGoals ? Goals.Current(_play.World, _goal) : -1;
-        if (_goal >= 0 && goal != _goal && _play.HasGoals && Goals.IsDone(_play.World, _goal))
+        if (!_play.HasGoals)
         {
-            Say(Texts[goal < 0 ? "goal.all" : "goal.done", Goals.Name(Texts, _goal)]);
+            return null;
+        }
+        var reached = _goals.Update(_play.World);
+        if (reached >= 0)
+        {
+            Say(Texts[_goals.Current < 0 ? "goal.all" : "goal.done", Goals.Name(Texts, reached)]);
             Sounds.Play(Sound.HornGoodNews);
         }
-        _goal = goal;
-        return ("goal.title", goal < 0 ? "" : Goals.Words(_play.World, Texts, goal), goal, Goals.Steps.Count, () => _play.HasGoals = false);
+        if (_goals.Current is not (>= 0 and var goal))
+        {
+            return null;
+        }
+        float? share = Goals.IsWood(goal) || Goals.Steps[goal].Count > 1 ? Goals.Share(_play.World, goal) : null;
+        return new("goal.title", Goals.Words(_play.World, Texts, goal), goal, Goals.Steps.Count, share, _goals.Done);
     }
+
+    private sealed record Step(string Title, string Words, int At, int Count, float? Share, int? Done = null);
 
     // A plate changes its words in place, so a number that counts down does not make the others jump.
     private void ShowNotices()

@@ -35,9 +35,10 @@ public static class PersonWords
     public static string Job(World world, Texts texts, int person)
     {
         var entity = new Entity(person);
-        if (!Body.IsAdult(world.Get<Citizen>(entity), world.Now))
+        var citizen = world.Get<Citizen>(entity);
+        if (!Body.IsAdult(citizen, world.Now))
         {
-            return texts["job.child"];
+            return texts[$"job.child.{citizen.Sex}"];
         }
         return world.TryGet<Job>(entity, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace)
             ? texts[$"job.{workplace.Type}"]

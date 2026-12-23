@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
@@ -18,7 +19,12 @@ internal static class RuleNotices
     private const int Kept = Calendar.TicksPerDay;
 
     /// <summary>The problems that go on.</summary>
-    public static IEnumerable<Notice> Problems(World world, Texts texts) => Say(world, texts, notice => notice.Until == 0);
+    public static IEnumerable<Notice> Problems(World world, Texts texts)
+    {
+        // The missing logs are the reason of the cold, so both are one message.
+        var isCold = Find(world, NoticeKind.Freezing) is not null;
+        return Say(world, texts, notice => notice.Until == 0 && !(isCold && notice.Kind == NoticeKind.LittleFuel));
+    }
 
     /// <summary>What happened a short time ago.</summary>
     public static IEnumerable<Notice> News(World world, Texts texts) =>
@@ -27,6 +33,9 @@ internal static class RuleNotices
     private static IEnumerable<Notice> Say(World world, Texts texts, Func<RuleNotice, bool> isWanted) =>
         world.All<RuleNotice>().Select(item => item.Component).Where(isWanted)
             .OrderBy(notice => notice.Kind).Select(notice => Say(world, texts, notice));
+
+    private static RuleNotice? Find(World world, NoticeKind kind) =>
+        world.All<RuleNotice>().FirstOrDefault(item => item.Component.Kind == kind).Component;
 
     private static bool IsFresh(World world, RuleNotice notice) =>
         world.Now < notice.Until - Kept + (notice.Severity == Severity.Info ? GoodNews : SadNews);
@@ -39,6 +48,10 @@ internal static class RuleNotices
             // With hungry people, the days of food are not the news. The food can also be too far away.
             NoticeKind.LittleFood when notice.Count > 0 => texts["notice.Hungry", notice.Count],
             NoticeKind.LittleFood => texts[notice.Key, CityWords.Days(texts, Pantry.FoodDays(world))],
+            NoticeKind.Freezing when Find(world, NoticeKind.LittleFuel) is { } fuel =>
+                texts[notice.Count == 1 ? "notice.Freezing.fuel-one" : "notice.Freezing.fuel", notice.Count, texts["units.Wood", fuel.Count]],
+            NoticeKind.Birth when notice.Count == 1 && Youngest(world) is { } child =>
+                texts[$"notice.Birth.{world.Get<Citizen>(new(child)).Sex}", PersonWords.Name(world, child)],
             _ => texts[notice.Key, notice.Count],
         };
         return new(
@@ -53,11 +66,16 @@ internal static class RuleNotices
             .OrderBy(item => item.Component.LowSince).Select(item => (int?)item.Entity.Id).FirstOrDefault(),
         NoticeKind.LittleFood when notice.Count > 0 => First(world, needs => needs.Food),
         NoticeKind.Thirsty => First(world, needs => needs.Water),
+        NoticeKind.Birth => Youngest(world),
         NoticeKind.Freezing => First(world, needs => needs.Warmth),
         NoticeKind.NoHome => world.All<Needs>().Where(item => !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity))
             .Select(item => (int?)item.Entity.Id).FirstOrDefault(),
         _ => null,
     };
+
+    private static int? Youngest(World world) =>
+        world.All<Citizen>().OrderByDescending(item => item.Component.Born).ThenByDescending(item => item.Entity.Id)
+            .Select(item => (int?)item.Entity.Id).FirstOrDefault();
 
     private static int? First(World world, Func<Needs, int> need) =>
         world.All<Needs>().Where(item => !world.Has<Leaving>(item.Entity) && need(item.Component) == 0)

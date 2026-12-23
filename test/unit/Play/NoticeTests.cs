@@ -1,5 +1,6 @@
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -43,9 +44,12 @@ public sealed class NoticeTests
     [Fact]
     public void Good_news_goes_away_soon_and_a_loss_stays_longer()
     {
+        _town.Person(20, 20);
+        var child = _town.Person(22, 20, 0);
+        World.Set(child, World.Get<Citizen>(child) with { Sex = Sex.Male });
         Tell(NoticeKind.Birth, Severity.Info, 1, Settlers.Day);
         Tell(NoticeKind.FamilyLeft, Severity.Warning, 4, Settlers.Day);
-        Assert.Equal(["4 people left the city", "A child was born"], Lines());
+        Assert.Equal(["4 people left the city", $"A boy was born: {PersonWords.Name(World, child.Id)}"], Lines());
         _town.WaitUntil(1_300);
         Assert.Equal(["4 people left the city"], Lines());
         _town.WaitUntil(3_100);
@@ -64,6 +68,18 @@ public sealed class NoticeTests
         Tell(NoticeKind.LittleFood, Severity.Danger, 1);
         var hungry = CityWords.AllNotices(World, English)[0];
         Assert.Equal(("1 person is starving", person.Id), (hungry.Text, hungry.Target));
+    }
+
+    [Fact]
+    public void The_cold_and_the_missing_wood_are_one_message()
+    {
+        var person = _town.Settler(20, 20, needs: new(900, 900, 900, 0, 500, Good.Bread));
+        Tell(NoticeKind.Freezing, Severity.Danger, 16);
+        Tell(NoticeKind.LittleFuel, Severity.Danger, 3);
+        var notice = Assert.Single(CityWords.AllNotices(World, English));
+        Assert.Equal(("16 people are freezing. The homes still need 3 logs", person.Id), (notice.Text, notice.Target));
+        World.Set(person, new Mood(40, MoodReasons.None));
+        Assert.Equal((40, Level.Bad), (CityState.Of(World).Mood, CityState.Of(World).Face));
     }
 
     [Fact]

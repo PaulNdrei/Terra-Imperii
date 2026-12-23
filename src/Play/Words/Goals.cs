@@ -26,21 +26,10 @@ public static class Goals
         new("GoodLife", 1, BuildingType.Temple, BuildingType.Market),
     ];
 
-    /// <summary>
-    /// The number of the first goal that is not done, or -1 when all are done. A fire burns the wood of a goal, so the
-    /// screen never looks before the last goal that it showed (<paramref name="from"/>).
-    /// </summary>
-    public static int Current(World world, int from = 0)
-    {
-        for (var i = Math.Max(0, from); i < Steps.Count; i++)
-        {
-            if (!IsDone(world, i) && !IsOver(world, i))
-            {
-                return i;
-            }
-        }
-        return -1;
-    }
+    /// <summary>The goal of the wood is the next one from the first summer until the first winter. Then it is too late.</summary>
+    public static bool IsTimeForWood(World world) => world.Now is >= Calendar.TicksPerDay and < 3 * Calendar.TicksPerDay;
+
+    public static bool IsWood(int step) => Steps[step].Name == Winter;
 
     public static bool IsDone(World world, int step) => Steps[step] is var goal && goal.Name == Winter
         ? Pantry.FuelDays(world) >= 100
@@ -52,7 +41,9 @@ public static class Goals
         var goal = Steps[step];
         if (goal.Name == Winter)
         {
-            return texts["goal.Winter", world.All<Household>().Count * Pantry.LogsPerWinterDay, Pantry.Wood(world)];
+            // A camp that exists only needs people. Without it, the player must build one first.
+            var hasCamp = world.All<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp);
+            return texts[hasCamp ? "goal.Winter" : "goal.Winter.camp", Logs(world), Pantry.LogsPerWinterDay, Pantry.Wood(world)];
         }
         var sites = world.All<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
         if (sites.Length == 0)
@@ -69,10 +60,65 @@ public static class Goals
     public static string Name(Texts texts, int step) =>
         Steps[step] is { Count: > 0, Types: [var type] } ? texts[$"building.{type}"] : texts[$"goal.{Steps[step].Name}.name"];
 
-    // Nobody can prepare for a winter that is already here.
-    private static bool IsOver(World world, int step) =>
-        Steps[step].Name == Winter && world.Now >= Calendar.TicksPerYear - Calendar.TicksPerDay;
+    /// <summary>How much of the goal is done, from 0 to 1.</summary>
+    public static float Share(World world, int step) => Math.Min(1, Steps[step] is { Count: > 0 } goal
+        ? Ready(world, goal) / (float)goal.Count
+        : Pantry.Wood(world) / (float)Math.Max(1, Logs(world)));
+
+    private static int Logs(World world) => world.All<Household>().Count * Pantry.LogsPerWinterDay;
 
     private static int Ready(World world, Goal goal) =>
         world.All<Building>().Count(item => goal.Types.Contains(item.Component.Type) && Storage.IsReady(world, item.Entity));
+}
+
+/// <summary>
+/// The goals of one game. It remembers the ones that are done: the winter burns the wood of a goal, and the goal must
+/// not come back.
+/// </summary>
+public sealed class GoalList
+{
+    private readonly HashSet<int> _done = [];
+
+    /// <summary>The number of the goal to show, or -1 when all are done.</summary>
+    public int Current { get; private set; } = -1;
+
+    /// <summary>The number of goals that are done.</summary>
+    public int Done => _done.Count;
+
+    /// <summary>Looks at the world. It gives the goal that the player reached now, or -1.</summary>
+    public int Update(World world)
+    {
+        var reached = Current >= 0 && Goals.IsDone(world, Current) ? Current : -1;
+        var next = -1;
+        for (var i = 0; i < Goals.Steps.Count; i++)
+        {
+            if (Goals.IsWood(i))
+            {
+                if (_done.Contains(i) || !Goals.IsTimeForWood(world))
+                {
+                    continue;
+                }
+                if (!Goals.IsDone(world, i))
+                {
+                    // The cold does not wait for a mill.
+                    next = i;
+                    break;
+                }
+
+                // Who has enough wood hears it once.
+                reached = reached < 0 ? i : reached;
+                _done.Add(i);
+            }
+            else if (Goals.IsDone(world, i))
+            {
+                _done.Add(i);
+            }
+            else if (next < 0 && !_done.Contains(i))
+            {
+                next = i;
+            }
+        }
+        Current = next;
+        return reached;
+    }
 }

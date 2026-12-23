@@ -26,7 +26,7 @@ internal sealed partial class TopBar : HBoxContainer
     private readonly Glyph _foodSign = new(Sign.Food, 22);
     private readonly Glyph _fuelSign = new(Sign.Warmth, 22);
     private readonly Glyph _face = new(Sign.Happy, 25);
-    private CityState _state = new(0, Level.Good, 0, Level.Good, 0, 0, 0, Level.Good);
+    private CityState _state = new(0, Level.Good, 0, Level.Good, 0, Level.Good, 0, 0, Level.Good);
     private Holding[] _count = [];
 
     public TopBar(PlayState play, IconStudio studio)
@@ -64,8 +64,7 @@ internal sealed partial class TopBar : HBoxContainer
         Paint(_people, _state.Homes);
         Show(_food, _foodSign, _state.FoodDays, _state.Food);
         Show(_fuel, _fuelSign, _state.FuelDays, _state.Fuel);
-        var mood = MoodWords.LevelOf(_state.Mood);
-        (_face.Sign, _face.Color) = (Style.FaceOf(mood), Style.Of(mood));
+        (_face.Sign, _face.Color) = (Style.FaceOf(_state.Face), Style.Of(_state.Face));
         _free.Text = $"{CityWords.Free(world).Count}";
         _idle.Text = $"{CityWords.Idle(world).Count}";
         _speeds[0].IsActive = _play.Clock.IsPaused;
@@ -150,7 +149,7 @@ internal sealed partial class TopBar : HBoxContainer
             12,
             TipLayer.For(Style.Row(3, _foodSign, _food), () => new(Texts["top.food", CityWords.Days(Texts, _state.FoodDays)], Texts["top.food.help"])),
             TipLayer.For(Style.Row(3, _fuelSign, _fuel), () => new(Texts["top.fuel", CityWords.Days(Texts, _state.FuelDays)], Texts["top.fuel.help", Pantry.LogsPerWinterDay])),
-            TipLayer.For(Style.Row(0, _face), () => new(Texts["top.mood", MoodWords.Name(Texts, _state.Mood)], Texts["top.mood.help"]))));
+            TipLayer.For(Style.Row(0, _face), () => new(Texts["top.mood", MoodWords.Name(Texts, _state.Mood)], Texts[_state.Face == Level.Bad ? "top.mood.danger" : "top.mood.help"]))));
         return plate;
     }
 

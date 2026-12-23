@@ -16,16 +16,20 @@ namespace Terra.Play.Words;
 /// <param name="Mood">The average mood.</param>
 /// <param name="People">All people.</param>
 /// <param name="Beds">The beds of all ready homes.</param>
-public sealed record CityState(int FoodDays, Level Food, int FuelDays, Level Fuel, int Mood, int People, int Beds, Level Homes)
+/// <param name="Face">Red when somebody is in danger, also when most people are happy.</param>
+public sealed record CityState(int FoodDays, Level Food, int FuelDays, Level Fuel, int Mood, Level Face, int People, int Beds, Level Homes)
 {
     public static CityState Of(World world)
     {
         var beds = world.All<Building>().Where(item => Storage.IsReady(world, item.Entity)).Sum(item => HomeKinds.Of(item.Component.Type)?.Beds ?? 0);
         var people = world.All<Citizen>().Count;
+        var mood = Terra.Sim.Moods.Mood.Average(world);
+        var isDanger = world.All<Terra.Sim.Notices.Notice>().Any(item => item.Component is
+            { Severity: Severity.Danger, Kind: NoticeKind.Thirsty or NoticeKind.Freezing or NoticeKind.Unhappy } or { Kind: NoticeKind.LittleFood, Count: > 0 });
         return new(
             Pantry.FoodDays(world), Worst(NoticeKind.LittleFood),
             Pantry.FuelDays(world), Worst(NoticeKind.Freezing) == Level.Bad ? Level.Bad : Worst(NoticeKind.LittleFuel),
-            Terra.Sim.Moods.Mood.Average(world),
+            mood, isDanger ? Level.Bad : MoodWords.LevelOf(mood),
             people, beds, Worst(NoticeKind.NoHome) != Level.Good ? Level.Bad : people >= beds || Worst(NoticeKind.HomesFull) != Level.Good ? Level.Low : Level.Good);
 
         Level Worst(NoticeKind kind) =>

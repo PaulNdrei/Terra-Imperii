@@ -24,6 +24,15 @@ public sealed class QuarryGroundTests
     }
 
     [Fact]
+    public void The_pointer_finds_the_stone_beside_it()
+    {
+        var town = new SmallTown(ground: (c, r) => c >= 40 && r >= 40 ? Ground.Stone : Ground.Grass);
+        var ground = new QuarryGround(town.World);
+        Assert.True(ground.Snap(SmallTown.At(41, 41), 0).Fits);
+        Assert.Equal(Refusal.NeedsStone, ground.Snap(SmallTown.At(20, 20), 0).Reason);
+    }
+
+    [Fact]
     public async Task A_land_with_no_stone_has_no_place() =>
         Assert.Null(await Nearest(new SmallTown().World, SmallTown.At(20, 20)));
 

@@ -14,6 +14,9 @@ public sealed class QuarryGround
     // The full check is slow, so it looks only at this many near places.
     private const int MostChecks = 400;
 
+    // In millimetres.
+    private const long Magnet = 7_000;
+
     private readonly World _world;
     private readonly Task<IReadOnlyList<Building>>[] _places;
     private Task<Building?>? _look;
@@ -27,6 +30,18 @@ public sealed class QuarryGround
 
     /// <summary>Each place where the land itself allows a quarry. Another building can still be in the way.</summary>
     public IReadOnlyList<Building> Places(int turn) => _places[turn].Result;
+
+    /// <summary>The place near the pointer where the quarry fits. The stone is small, so a hand needs some help.</summary>
+    public Draft Snap(Position spot, int turn)
+    {
+        var draft = Draft.At(_world, BuildingType.Quarry, spot, turn);
+        if (draft.Fits)
+        {
+            return draft;
+        }
+        return Places(turn).Where(place => Apart(place.Middle, spot) < Magnet * Magnet).OrderBy(place => Apart(place.Middle, spot))
+            .Select(place => Draft.At(_world, BuildingType.Quarry, place.Middle, turn)).FirstOrDefault(near => near.Fits) ?? draft;
+    }
 
     /// <summary>The place that the last <see cref="Look"/> found, or null.</summary>
     public Building? Nearest => _look is { IsCompletedSuccessfully: true } ? _look.Result : null;

@@ -20,13 +20,13 @@ namespace Terra.Game.Play;
 /// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `shot name.png` or `until ready:WoodCamp 200`.
 /// A step that fails closes the game with an error.
 /// </summary>
-internal sealed partial class Robot(string file, PlayState play, LandView land, Func<int, Vector3?> shown) : Node
+internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, Func<int, Vector3?> shown) : Node
 {
     private readonly Queue<string> _steps = new(File.ReadAllLines(file).Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0));
     private Vector2 _mouse;
 
     public Robot()
-        : this("", null!, null!, _ => null)
+        : this("", null!, null!, null!, _ => null)
     {
     }
 
@@ -83,7 +83,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Press(words[1], 2);
                 break;
             case "hold":
-                await Press(words[1], (int)(Number(words[2]) * 60));
+                await Press(words[1], 2, Number(words[2]));
                 break;
             case "look":
                 play.Camera.GoTo(Ground(words[1]));
@@ -174,7 +174,19 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         }
         var at = Ground(text);
         var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : 1.2f;
-        return GetViewport().GetCamera3D().UnprojectPosition(new(at.X, land.SurfaceAt(at.X, at.Y) + high, at.Y));
+        var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, land.SurfaceAt(at.X, at.Y) + high, at.Y));
+        return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
+    }
+
+    private bool CanClick(Entity person)
+    {
+        if (shown(person.Id) is not { } feet)
+        {
+            return false;
+        }
+        var camera = GetViewport().GetCamera3D();
+        var pixel = camera.UnprojectPosition(feet with { Y = land.SurfaceAt(feet.X, feet.Z) + 0.9f });
+        return GetViewport().GetVisibleRect().HasPoint(pixel) && pointer.At(camera, pixel).Target == person.Id;
     }
 
     private Vector2 Ground(string text)
@@ -190,7 +202,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "ground":
                 return middle + Pair(parts[1]);
             case "person":
-                return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).ElementAt(number).Entity);
+                // Only the ones whom a click finds: another person or a house can be before them.
+                return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity).Where(CanClick).ElementAt(number));
             case "tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(middle)).ElementAt(number);
             case "quarry":
@@ -264,7 +277,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         await Seconds(0.5f);
     }
 
-    private async Task Press(string text, int frames)
+    private async Task Press(string text, int frames, float seconds = 0)
     {
         var parts = text.Split('+');
         var key = parts[^1] switch
@@ -284,6 +297,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         };
         Input.ParseInputEvent(Event(true));
         await Frames(frames);
+        if (seconds > 0)
+        {
+            await Seconds(seconds);
+        }
         Input.ParseInputEvent(Event(false));
         await Frames(4);
     }

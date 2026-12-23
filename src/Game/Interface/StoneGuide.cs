@@ -58,6 +58,7 @@ internal sealed partial class StoneGuide : Node3D
         if (place is not null)
         {
             var way = new Vector2(place.Middle.X / 1000f, place.Middle.Z / 1000f) - _play.Camera.Target;
+            _arrow.Visible = way.Length() >= 25;
             _words.Text = way.Length() < 25 ? _play.Texts["stone.here"] : _play.Texts["stone.far", Mathf.RoundToInt(way.Length() / 10) * 10];
             var right = GetViewport().GetCamera3D().GlobalBasis.X;
             _arrow.Turn = way.Angle() - new Vector2(right.X, right.Z).Angle();
@@ -69,7 +70,8 @@ internal sealed partial class StoneGuide : Node3D
     private void Tint()
     {
         var paint = new ShaderMaterial { Shader = GD.Load<Shader>("res://Play/area.gdshader") };
-        paint.SetShaderParameter("tint", new Color("ffd36b"));
+        paint.SetShaderParameter("tint", new Color("4f9a1e"));
+        paint.SetShaderParameter("weight", 1.7f);
         Cell[] cells = [.. Enumerable.Range(0, 4).SelectMany(_play.Stone.Places).SelectMany(place => place.Cells()).Distinct()];
         _ground = new MeshInstance3D { Mesh = Patch.Over(_land, cells, 2, 1.12f, 0.2f), MaterialOverride = paint };
         AddChild(_ground);

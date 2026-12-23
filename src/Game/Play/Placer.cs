@@ -26,7 +26,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
     /// <summary>What the pointer holds, or null.</summary>
     public Draft? Draft { get; private set; }
 
-    public int Turn { get; private set; }
+    public int Turn { get; set; }
 
     public bool IsDragging => _start is not null;
 
@@ -67,6 +67,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         {
             (BuildingType.Road, { } first) => Draft.Road(world, Cell.Of(Millimetres(first)), cell),
             (BuildingType.Farm, { } first) when start != cell => Draft.Farm(world, Millimetres(first), Millimetres(_at)),
+            (BuildingType.Quarry, _) => play.Stone.Snap(Millimetres(_at), Turn),
             _ => Draft.At(world, play.Type, Millimetres(_at), Turn),
         };
         _shown?.QueueFree();

@@ -73,9 +73,11 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         var placer = new Placer(_play, land, paints);
         var marks = new Marks(_play, land, _people);
         AddChild(placer);
+        _play.Turned += turn => placer.Turn = turn;
         AddChild(marks);
         AddChild(new StoneGuide(_play, land));
-        var controls = new Controls(_play, new Pointer(world, land, _city, _people), placer, marks);
+        var pointer = new Pointer(world, land, _city, _people);
+        var controls = new Controls(_play, pointer, placer, marks);
         AddChild(controls);
         AddChild(new Shortcuts(_play, placer, controls));
         AddChild(new PlayInterface(_play, controls, placer, paints, place => land.SurfaceAt(place.X, place.Y)));
@@ -91,7 +93,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         };
         if (Arguments.Value("robot") is { } script)
         {
-            AddChild(new Robot(script, _play, land, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
+            AddChild(new Robot(script, _play, land, pointer, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
         }
         _firstPose = camera.Pose;
         _firstTarget = camera.Target;

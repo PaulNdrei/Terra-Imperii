@@ -282,7 +282,7 @@
   "order.on-the-way": "Vamos, ya traen el material",
   "stone.go": "Ir a la piedra más cercana",
   "stone.far": "La piedra más cercana está a {0} m",
-  "stone.here": "Aquí hay piedra: el suelo dorado",
+  "stone.here": "La cantera cabe en el suelo verde",
   "stone.looking": "Buscamos piedra...",
   "stone.none": "No queda sitio para una cantera",
   "notice.needs.Quarry": "{0}: falta {1}. Construye una cantera",

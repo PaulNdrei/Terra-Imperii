@@ -3,6 +3,8 @@ hold W 0.4
 hold D 0.4
 hold S 0.4
 hold A 0.4
+key H
+wait 1.5
 expect hint:1
 key B
 key A

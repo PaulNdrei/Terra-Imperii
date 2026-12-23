@@ -73,6 +73,9 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     /// <summary>The key of a button was pressed.</summary>
     public event Action<char>? KeyUsed;
 
+    /// <summary>The building at the pointer should have this turn.</summary>
+    public event Action<int>? Turned;
+
     public void Say(string text) => Said?.Invoke(text);
 
     public void Use(char key) => KeyUsed?.Invoke(key);
@@ -164,6 +167,7 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
         if (Stone.Nearest is { } place)
         {
             camera.GoTo(new(place.Middle.X / 1000f, place.Middle.Z / 1000f));
+            Turned?.Invoke(place.Turn);
         }
     }
 

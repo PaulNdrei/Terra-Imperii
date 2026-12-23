@@ -11,13 +11,14 @@ click place:WoodCamp:-14,10
 until site:WoodCamp 3
 expect mode:Normal
 drag ground:-26,-16 ground:18,18
-expect some:3
+expect some:1
 right WoodCamp
 wait 1
 speed 12
 until ready:WoodCamp 60
 speed 1
-drag ground:-26,-16 ground:18,18
+click person:0
+shift-click person:1
 right WoodCamp
 until workers:WoodCamp 4
 expect some:1

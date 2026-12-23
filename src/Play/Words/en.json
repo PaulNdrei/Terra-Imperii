@@ -282,7 +282,7 @@
   "order.on-the-way": "Coming, the material is on its way",
   "stone.go": "Go to the nearest stone",
   "stone.far": "The nearest stone is {0} m away",
-  "stone.here": "Here is stone: the golden ground",
+  "stone.here": "A quarry fits on the green ground",
   "stone.looking": "We look for stone...",
   "stone.none": "There is no place left for a quarry",
   "notice.needs.Quarry": "{0}: it needs {1}. Build a quarry",

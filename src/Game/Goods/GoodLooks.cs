@@ -92,6 +92,12 @@ internal static class GoodLooks
 
         // It has its own place in the hands, and it is no load.
         [Good.Tool] = new(GoodMeshes.Tool, new(1.02f, 0.06f, 0.37f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
+
+        // The arms of a soldier. The body holds them, so they are no load either.
+        [Good.Spear] = new(ArmMeshes.Spear, new(2, 0.055f, 0.2f), new(1, 10, 1), Load.None, Sound.Tool) { Turn = 0.03f },
+        [Good.Sword] = new(ArmMeshes.Sword, new(0.76f, 0.055f, 0.24f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
+        [Good.Sling] = new(ArmMeshes.Sling, new(0.42f, 0.045f, 0.28f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
+        [Good.Shield] = new(ArmMeshes.Shield, new(0.74f, 0.085f, 0.74f), new(2, 1, 6), Load.None, Sound.Tool),
     };
 
     private static readonly Dictionary<(Civilization, Good), GoodLook> Own = new()

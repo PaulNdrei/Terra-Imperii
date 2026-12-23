@@ -16,6 +16,12 @@ public enum Good : byte
 
     /// <summary>The screen draws it as the tool of the work: an axe, a pick or a sickle.</summary>
     Tool,
+
+    // The arms. A weapon is the load of one hand, and a shield takes the place of the tool.
+    Spear,
+    Sword,
+    Sling,
+    Shield,
 }
 
 /// <summary>How the homes keep a good.</summary>
@@ -31,6 +37,14 @@ public enum HomeUse : byte
 
     /// <summary>It burns in the fire, so a home fills up in autumn.</summary>
     Winter,
+}
+
+/// <summary>What a soldier does with a good.</summary>
+public enum Arm : byte
+{
+    None,
+    Weapon,
+    Shield,
 }
 
 /// <summary>What it is to eat a good.</summary>
@@ -82,6 +96,8 @@ public sealed class GoodKind(int weight, int hands, int mostInLoad, bool stored)
 
     /// <summary>Null for a good that does not grow in a field.</summary>
     public Crop? Crop { get; init; }
+
+    public Arm Arm { get; init; }
 }
 
 public static class GoodKinds
@@ -110,6 +126,12 @@ public static class GoodKinds
 
         // Tool
         new(4, 1, 1, true) { Price = 15 },
+
+        // Spear, sword, sling and shield: only a training ground keeps the arms.
+        new(2, 1, 1, false) { Arm = Arm.Weapon },
+        new(1, 1, 1, false) { Arm = Arm.Weapon },
+        new(1, 1, 1, false) { Arm = Arm.Weapon },
+        new(6, 1, 1, false) { Arm = Arm.Shield },
     ];
 
     /// <summary>The number of rows, with <see cref="Good.None"/>.</summary>
@@ -143,4 +165,9 @@ public static class GoodKinds
         }
         return shared;
     }
+
+    /// <summary>A weapon or a shield.</summary>
+    public static bool IsArm(Good good) => Of(good).Arm != Arm.None;
+
+    public static bool IsWeapon(Good good) => Of(good).Arm == Arm.Weapon;
 }

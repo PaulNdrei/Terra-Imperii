@@ -21,8 +21,8 @@ public static class BuildMenu
     public const string Keys = "QWERASDFZXCV";
     public const int Columns = 4;
 
-    /// <summary>These wait for the page of the knowledge. With it, they get a key.</summary>
-    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School];
+    /// <summary>These wait for their page or their controls. With them, they get a key.</summary>
+    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School, BuildingType.TrainingGround];
 
     public static IReadOnlyList<MenuPage> Pages { get; } =
     [

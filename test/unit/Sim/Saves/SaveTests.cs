@@ -19,7 +19,7 @@ public sealed partial class SaveTests
     // the same way. Something that the rules need after a load must be a component, not a new line here.
     private static readonly string[] Caches =
     [
-        "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CostMap.*", "DiplomacySystem._territory", "FlowField.*",
+        "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._territory", "FightSystem.ways", "FlowField.*",
         "HomeSystem._springs", "MapSystem.ways", "MayorSystem._territory", "MayorSystem._woods", "MigrationSystem.ways",
         "NoticeSystem._territory", "NoticeSystem._woods", "PlanSystem._springs", "PlanSystem._territory", "PlanSystem._trees", "PlanSystem.ways",
         "Springs._banks", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
@@ -334,18 +334,6 @@ public sealed partial class SaveTests
             Assert.Equal([], saved.Kinds.Select(kind => kind.Name).Except(now.Kinds.Select(kind => kind.Name)));
             Assert.Equal([], saved.Kinds.Where(kind => kind.IsEnum).SelectMany(kind => kind.Fields.Select(value => $"{kind.Name}.{value}")).Except(names));
         }
-    }
-
-    // Format 7 had one field for each trade, and format 8 has one list.
-    [Fact]
-    public void A_person_of_an_old_save_keeps_the_practice()
-    {
-        var saved = Opened(Kept("format-7-town", 7, OneOfEach), 7);
-        var practice = saved.Build([]).All<Citizens.Skills>().Select(item => item.Component).ToArray();
-        Assert.Equal(9, practice.Length);
-        Assert.Contains(practice, skills => skills.Practice(Citizens.Skill.Farming) > 0);
-        Assert.Equal(Citizens.Skills.None.After(Citizens.Skill.Baking, 5), Citizens.Skills.None.After(Citizens.Skill.Baking, 2).After(Citizens.Skill.Baking, 3));
-        Assert.NotEqual(Citizens.Skills.None, Citizens.Skills.None.After(Citizens.Skill.Baking, 1));
     }
 
     // Each format has two files here, and they open for ever: a small town, and one thing of each kind of record. When

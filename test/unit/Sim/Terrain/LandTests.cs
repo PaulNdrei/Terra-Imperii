@@ -14,7 +14,7 @@ public sealed class LandTests
     public void Another_seed_gives_another_land() => Assert.NotEqual(Lands.Of(1).ToString(), Lands.Of(2).ToString());
 
     [Fact]
-    public void The_hash_has_a_fixed_value_on_every_system() => Assert.Equal(5650710357251674339UL, Lands.World(1).StateHash());
+    public void The_hash_has_a_fixed_value_on_every_system() => Assert.Equal(13517345872672464665UL, Lands.World(1).StateHash());
 
     [Fact]
     public void Generation_leaves_the_random_numbers_of_the_world_unchanged() =>

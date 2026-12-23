@@ -6,17 +6,17 @@ namespace Terra.Sim.Diplomacy;
 
 /// <summary>
 /// How the first city makes peace with goods. A person carries a gift to a city with closed doors. It pays for the
-/// trees, and the doors open when nothing is left. So the player can always act today, and waits for no messenger.
+/// trees and for people who got hurt, and the doors open when nothing is left. So the player can always act today, and waits for no messenger.
 /// </summary>
 public static class Amends
 {
     /// <summary>A full load of a good is worth this. See <see cref="Market.Value"/>.</summary>
     private const int FullLoad = 12;
 
-    /// <summary>About how many full loads still pay for the trees. With 0 trees, one gift still opens the doors.</summary>
+    /// <summary>About how many full loads still pay for the wrongs. With none left, one gift still opens the doors.</summary>
     public static int GiftsLeft(World world, int victim, int offender)
     {
-        var points = Trees(world, victim, offender).Sum(item => item.Grievance.Points - Grievances.FewTrees);
+        var points = Debts(world, victim, offender).Sum(item => item.Grievance.Points - Grievances.FewTrees);
         var load = Worth(world, victim, FullLoad);
         return Math.Max(1, (points + load - 1) / load);
     }
@@ -33,7 +33,7 @@ public static class Amends
             return;
         }
         var worth = Worth(world, victim, goods.Amount * Market.Value(goods.Good));
-        foreach (var (entity, wrong) in Trees(world, victim, offender))
+        foreach (var (entity, wrong) in Debts(world, victim, offender))
         {
             var paid = Math.Min(worth, wrong.Points - Grievances.FewTrees);
             var points = wrong.Points - paid;
@@ -49,10 +49,10 @@ public static class Amends
         News.Report(world, NoticeKind.DoorsOpened, Severity.Info, Ownership.Middle(world, victim), 0, 1, offender);
     }
 
-    private static (Entity Entity, Grievance Grievance)[] Trees(World world, int victim, int offender) =>
+    private static (Entity Entity, Grievance Grievance)[] Debts(World world, int victim, int offender) =>
     [
         .. Grievances.Of(world, victim, offender)
-            .Where(item => item.Grievance.Cause == GrievanceCause.Trees && Grievances.IsOpen(world, item.Grievance))
+            .Where(item => item.Grievance.Cause != GrievanceCause.Building && Grievances.IsOpen(world, item.Grievance))
             .OrderByDescending(item => item.Grievance.Points).ThenBy(item => item.Entity.Id),
     ];
 

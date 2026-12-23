@@ -4,6 +4,7 @@ using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -40,6 +41,38 @@ public sealed class HandworkTests
         _town.World.Set(me, new Hands(load, amount, tool, home));
 
     private void Go(Entity me, Cell cell) => _town.World.Set(me, cell.Center);
+
+    [Fact]
+    public void A_person_under_direct_control_can_practice_with_weapons()
+    {
+        _town.Building(BuildingType.TrainingGround, 20, 20);
+        var me = _town.Puppet(22, 22);
+        Assert.Equal("Practice with weapons", Look(me).Choices[0].Text);
+        Press(me);
+        Assert.True(_town.World.Get<Skills>(me).Practice(Skill.Fighting) > 0);
+    }
+
+    [Fact]
+    public void A_person_under_direct_control_takes_the_arms_and_puts_them_back()
+    {
+        var ground = _town.Building(BuildingType.TrainingGround, 20, 20, 0, (Good.Sword, 1), (Good.Shield, 1));
+        var me = _town.Puppet(22, 22);
+        void Pick(Deed deed, Good good)
+        {
+            var hand = Look(me);
+            var act = Assert.Single(hand.Choices, choice => choice.Act.Target == ground.Id && choice.Act.Deed == deed && choice.Act.Good == good).Act;
+            _town.Do(me, act);
+        }
+        Pick(Deed.Take, Good.Sword);
+        Pick(Deed.Take, Good.Shield);
+        Assert.Equal("1 sword and 1 shield", PersonWords.Hands(_town.World, English, me.Id), ignoreCase: true);
+        Assert.Contains(Look(me).Choices, choice => choice.Act == Act.Drop(Good.Shield, 1));
+        Pick(Deed.Put, Good.Shield);
+        Pick(Deed.Put, Good.Sword);
+        Assert.Equal((1, 1), (_town.Stored(ground, Good.Sword), _town.Stored(ground, Good.Shield)));
+        _town.World.Set(me, new Duty(DutyKind.Defend, 0, new([new Cell(20, 20)]), 0, 0, 0));
+        Assert.Equal("Soldier", PersonWords.Job(_town.World, English, me.Id));
+    }
 
     [Fact]
     public void One_key_chops_takes_carries_and_stores()

@@ -48,4 +48,5 @@ public enum DeathCause : byte
     Hunger,
     Thirst,
     Cold,
+    Combat,
 }

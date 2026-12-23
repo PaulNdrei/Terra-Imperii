@@ -34,7 +34,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             var goesOn = act.Deed switch
             {
                 Deed.Walk => Walk(world, person, act),
-                Deed.Stride => Stride.Go(world, ways, person, act.Place!),
+                Deed.Stride => Stride.Go(world, ways, person, act.Place!, world.Has<Controlled>(person)),
                 Deed.Enter => Enter(world, person, act),
                 _ when doing.Until > 0 => world.Now < doing.Until || Finish(world, person, act),
                 _ => Labor(world, person, act),
@@ -129,8 +129,8 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 world.Set(person, hands.With(crop, 1));
                 GoodsLog.Make(world, Ownership.Of(world, person), crop, 1);
                 break;
-            case Deed.Learn:
-                // One lesson, and then the person looks for other work.
+            case Deed.Learn or Deed.Train:
+                // One lesson or one drill, and then the person looks for other work.
                 world.Remove<Errand>(person);
                 break;
             case Deed.Sleep when world.Has<Controlled>(person) && world.Get<Needs>(person).Sleep < Needs.Full:

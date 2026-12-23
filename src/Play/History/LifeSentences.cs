@@ -21,7 +21,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
 
     private readonly CityState _state = CityState.Of(world);
 
-    public static int Deaths(CityLog log) => log.DiedOfAge + log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold;
+    public static int Deaths(CityLog log) => log.DiedOfAge + log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold + log.DiedInCombat;
 
     public (string Text, Level Level) People()
     {
@@ -36,7 +36,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
             (NoticeKind.Birth, past.Change(now => now.Log.Born)), (NoticeKind.FamilyCame, past.Change(now => now.Log.Arrived)),
             (NoticeKind.FamilyLeft, past.Change(now => now.Log.Left)), (NoticeKind.DiedOfAge, past.Change(now => now.Log.DiedOfAge)),
             (NoticeKind.DiedOfHunger, past.Change(now => now.Log.DiedOfHunger)), (NoticeKind.DiedOfThirst, past.Change(now => now.Log.DiedOfThirst)),
-            (NoticeKind.DiedOfCold, past.Change(now => now.Log.DiedOfCold)),
+            (NoticeKind.DiedOfCold, past.Change(now => now.Log.DiedOfCold)), (NoticeKind.DiedInCombat, past.Change(now => now.Log.DiedInCombat)),
         ];
         var happened = all.Where(item => item.Count > 0).ToArray();
         var level = happened.Any(item => item.Kind >= NoticeKind.DiedOfHunger) ? Level.Bad : happened.Any(item => item.Kind == NoticeKind.FamilyLeft) ? Level.Low : Level.Good;

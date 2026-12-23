@@ -37,13 +37,20 @@ internal static class SaveSteps
             }
         },
 
-        // 8: the practice of a person is one list by name, so a new trade needs only an empty step.
+        // 8: combat. Nobody of an old city has practice with weapons, and nobody died in a fight.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Citizens.Skills", "Fighting", _ => 0L);
+            saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
+        },
+
+        // 9: the practice of a person is one list by name, so a new trade needs only an empty step.
         // The row of a good is a table of the rules and never a part of a city, so the saves forget its name.
         saved =>
         {
             saved.GatherFields(
                 "Terra.Sim.Citizens.Skills", "_practice", "Terra.Sim.Citizens.Skill",
-                ["Woodcutting", "Quarrying", "Farming", "Milling", "Baking", "Building"]);
+                ["Woodcutting", "Quarrying", "Farming", "Milling", "Baking", "Building", "Fighting"]);
             saved.Drop("Terra.Sim.Goods.GoodKind");
         },
     ];

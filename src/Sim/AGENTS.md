@@ -9,6 +9,8 @@ Two computers with the same seed and the same orders must have the same world. L
 - **A cache in a system must depend only on components.** A loaded game starts with empty caches and must go on in the same way. `OrderTests` compares both.
 - **Never keep a counter of reservations.** `Ledger` reads the errands again in each tick. An errand that goes away frees its goods, whatever the reason.
 - **Never limit the number of flow fields.** With more goals than the limit, each walker throws away the field of another one, and a tick takes 100 ms. `Ways` drops a field by its age.
+- **A long walk goes from waypoint to waypoint.** One search over the whole map takes 25 ms, and its repair 50 ms. `Blocks` plans the way over parts of the map, and a flow field searches only to the next `Waypoint`. So `Ways.Distance` is exact only up to `Ways.Far`.
+- **Use old search pages again (`Ways`).** Large objects that live for some hundred ticks made each memory cleaning take 30 ms.
 - **A flow field gives an exact cost only for finished cells.** A shortcut that stops earlier makes the way depend on who asked first.
 - **Walkers hear of a new wall or road late, on purpose.** `Ways.Beat` gives each goal its own time, and only a person who meets the wall takes a `Detour` at once. A change that counts at once for everybody repairs every path in one tick (300 ms with 1000 people). `WayNews` keeps the changes in the state for a loaded game, so `WaySystem` stays the last system.
 - **An order can come from another computer.** Give each new order and each new value a check in `OrderCheck`, and a row in `BadOrderTests`.

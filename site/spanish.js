@@ -61,6 +61,11 @@ window.spanish = {
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",
   "achievements.alt":
     "La página de los logros, con las ramas Bienestar, Familias y Oficios. Algunos tienen una medalla y los demás dicen qué falta.",
+  "life.title": "Mira vivir a tu ciudad",
+  "life.text":
+    "Una página cuenta cómo cambian tu gente, su comida, su trabajo y su ánimo. Una frase sobre cada gráfico dice lo que significa, y así ves un problema cuando aún hay tiempo.",
+  "life.alt":
+    "La página sobre la vida de la ciudad, con gráficos de la comida, el pan, el grano y la madera, y una frase sobre cada uno.",
   "person.alt":
     "El juego con un habitante elegido. El panel muestra su nombre, su edad, su trabajo, lo que lleva en las manos y su ánimo.",
   "different.title": "Un juego de estrategia que te deja respirar",

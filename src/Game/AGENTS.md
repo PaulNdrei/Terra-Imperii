@@ -16,6 +16,7 @@
 - `Play/PlayState.cs` holds one method for each thing that a player can do. A key and a button call the same method.
 - `Play/PeopleView.cs` gives the crowd a new place for each picture, not for each tick. `GameClock` already smooths the ticks, also the slow ones. So the crowd is never one tick late here, and a sound needs no delay.
 - **A body that the player leads is before the rules.** `Terra.Play.Direct.Puppet` moves it on the screen at once and sends a `Stride` to the same place. Both use `Stride.Slide`, so a new kind of wall belongs there.
+- **Sounds:** at most 24 play in the world at one time, and the nearest ones win. `Play/Hearing` has the rules, and `Audio/WorkSounds.cs` has the sound of each deed. A sound of a motion needs its moment there, and the length of the motion in `Swing.Cycle`. At a higher speed, play fewer sounds and never faster ones.
 - An event of the mouse goes to the panels first. A new panel must let the mouse through where it is empty (`Style.Quiet`).
 - **Roads use a shader and not `road-paved` or `road-dirt`.** The rules build a road cell by cell (2 m), in any shape and with crossings. The paved model is 4.4 m wide, so it would cover ground where a house can stand, and both models need a smooth curve.
 - The trip of the benchmark is `src/Play/Benchmark/Trip.cs`. Its places fit one town after a fixed time, so look at a new `--movie` after a change of the map, the buildings or the rules. Old numbers are then not comparable.

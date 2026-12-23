@@ -51,4 +51,4 @@ To see all places, search for `BuildingType.Bakery`.
 3. `Play/Build/BuildMenu.cs` and `ModelNames.cs`.
 4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
 5. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. Add it to `STREET` in `preview.py` \*.
-6. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`), its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
+6. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.

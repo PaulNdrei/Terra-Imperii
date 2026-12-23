@@ -105,11 +105,12 @@ public enum Stance : byte
 /// <param name="Unanswered">The offers in a row that nobody answered.</param>
 /// <param name="NextPresent">A warm friend brings the next present after this tick.</param>
 /// <param name="Ignored">The visits in a row that nobody answered.</param>
+/// <param name="Topic">What the last visitor talked about. The next one talks about something else.</param>
 /// <param name="Talks">All answers. The player learns the character of the city from them.</param>
 public sealed record Relation(
     int From, int To, RelationReasons Reasons, Stance Stance = Stance.Open, long Since = 0, long LastMessage = -1, long NextOffer = 0,
     long NextAsk = 0, int Excuses = 0, int Unanswered = 0, int Talks = 0, int Ignored = 0,
-    long NextPresent = 0)
+    long NextPresent = 0, Topic Topic = Topic.None)
 {
     /// <summary>From here on, they help when our food is short.</summary>
     public const int Friend = 30;

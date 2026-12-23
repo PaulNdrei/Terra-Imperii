@@ -100,6 +100,7 @@ public sealed class DiplomacySystem : ISystem
             Relations.Change(world, city, other, known => known with
             {
                 LastMessage = world.Now,
+                Topic = journey.Topic != Topic.None ? journey.Topic : known.Topic,
                 NextPresent = journey.Purpose == Purpose.BringGift ? world.Now + (Calendar.TicksPerYear / 2) : known.NextPresent,
             });
         }

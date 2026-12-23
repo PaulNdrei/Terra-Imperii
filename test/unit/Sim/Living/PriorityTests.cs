@@ -70,6 +70,29 @@ public sealed class PriorityTests
         Assert.False(town.World.TryGet<Errand>(near, out var errand) && errand.Kind == ErrandKind.Drink);
     }
 
+    // The way to the far wood takes the first half of the night. Before, people started it at sunset and froze.
+    [Fact]
+    public void A_long_walk_to_work_ends_when_a_winter_night_comes()
+    {
+        var town = new SmallTown(120);
+        town.WaitUntil(3 * Day);
+        var home = town.Building(BuildingType.Hut, 20, 60, 0, (Good.Wood, 5));
+        town.WaitUntil((3 * Day) + Clock.NightStart - 60);
+        var (worker, sent) = (town.Settler(24, 70, needs: Fine with { Warmth = 600 }), town.Settler(26, 70, needs: Fine));
+        foreach (var person in new[] { worker, sent })
+        {
+            town.World.Set(person, new Resident(home.Id));
+        }
+        town.World.Set(worker, new Errand(ErrandKind.Haul, home.Id, 0, Good.Stone, 1));
+        Assert.Equal(Refusal.None, ActionRules.Start(town.World, worker, Act.WalkTo(SmallTown.At(110, 70))));
+        town.Order(new Perform(sent.Id, Act.WalkTo(SmallTown.At(110, 72))));
+        town.Run(400);
+        Assert.Equal(ErrandKind.Sleep, town.World.Get<Errand>(worker).Kind);
+
+        // The player sent the other one, and knows why.
+        Assert.Equal(Deed.Walk, town.World.Get<Doing>(sent).Act.Deed);
+    }
+
     [Fact]
     public void A_very_tired_person_sleeps_by_day_until_rested()
     {

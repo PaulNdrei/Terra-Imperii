@@ -24,6 +24,9 @@ public sealed class NoticeSystem(Ways ways) : ISystem
 
     private const int FarWater = 150;
 
+    /// <summary>Before these, a new city has more important things to do than to grow.</summary>
+    private static readonly BuildingType[] FirstSteps = [BuildingType.Well, BuildingType.Mill, BuildingType.Bakery];
+
     /// <summary>One bad morning is not worth a message.</summary>
     private const int BadDay = Calendar.TicksPerDay / 2;
 
@@ -121,16 +124,19 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         }
     }
 
-    // The wood of the city can be enough, and still be far from a home.
+    // The wood of the city can be enough, and still be far from a home. With wood at home, the person is only outside.
     private static void Cold(
         World world, (Entity Entity, Needs Needs)[] people, Action<NoticeKind, Severity, Position, int, int> add)
     {
-        var frozen = people.Where(item => item.Needs is { Warmth: 0, Health: < Ill }).ToArray();
+        var frozen = people.Where(item => IsFreezing(item.Needs)
+            && world.TryGet<Resident>(item.Entity, out var resident) && !Hearth.HasFuel(world, new(resident.Home))).ToArray();
         if (frozen.Length > 0)
         {
             add(NoticeKind.Freezing, Severity.Danger, world.Get<Position>(frozen[0].Entity), frozen.Length, 0);
         }
     }
+
+    private static bool IsFreezing(Needs needs) => needs is { Warmth: 0, Health: < Ill };
 
     // From summer on, so the player has 20 minutes to cut wood.
     private static void Fuel(World world, Action<NoticeKind, Severity, Position, int, int> add)
@@ -177,13 +183,17 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         var homeless = people.Where(item => !world.Has<Resident>(item.Entity)).ToArray();
         if (homeless.Length > 0)
         {
-            add(NoticeKind.NoHome, Severity.Warning, world.Get<Position>(homeless[0].Entity), homeless.Length, 0);
+            var isDanger = homeless.Any(item => IsFreezing(item.Needs));
+            add(NoticeKind.NoHome, isDanger ? Severity.Danger : Severity.Warning, world.Get<Position>(homeless[0].Entity), homeless.Length, 0);
         }
-        else if (!Clock.IsWinter(world.Now) && new HomeList(world).LargestRoom < 2 && MigrationSystem.IsGoodPlace(world))
+        else if (!Clock.IsWinter(world.Now) && FirstSteps.All(type => IsReady(world, type)) && new HomeList(world).LargestRoom < 2 && MigrationSystem.IsGoodPlace(world))
         {
             add(NoticeKind.HomesFull, Severity.Info, Placement.TheLand(world).Start, people.Length, 0);
         }
     }
+
+    private static bool IsReady(World world, BuildingType type) =>
+        world.All<Building>().Any(item => item.Component.Type == type && Storage.IsReady(world, item.Entity));
 
     private static void Moods(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {

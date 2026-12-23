@@ -4,6 +4,8 @@ const texts = {
   en: {
     soon: "Coming soon",
     play: "Move the background",
+    "loop.stop": "Stop",
+    "loop.move": "Play",
     copied: "Copied. Now paste it.",
     "not-copied": "The browser did not copy it. The line is selected: press Ctrl+C.",
   },
@@ -31,6 +33,19 @@ const say = (key) => texts[root.lang][key];
 const living = document.getElementById("living");
 const still = document.getElementById("still");
 const said = document.getElementById("said");
+// Each silent loop of the showcase, with its own button. It is a picture until it moves for the first time.
+const loops = [...document.querySelectorAll("img[data-loop]")].map((picture) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  picture.nextElementSibling.append(button);
+  return { block: picture.parentElement, picture, film: null, button, isStopped: false };
+});
+function nameLoops() {
+  for (const { block, film, button } of loops) {
+    button.textContent = say(film === null || film.paused ? "loop.move" : "loop.stop");
+    button.setAttribute("aria-label", `${button.textContent}: ${block.querySelector("h3").textContent}`);
+  }
+}
 const nameStill = () => (still.textContent = say(living.paused ? "play" : "pause"));
 
 // This is not a cookie: it stays in the browser. Some browsers block it, and then the choice lasts for one visit.
@@ -64,6 +79,7 @@ function speak(language) {
   about.content = say("page.about");
   said.textContent = "";
   nameStill();
+  nameLoops();
 }
 
 for (const button of document.querySelectorAll("[data-language]")) {
@@ -87,6 +103,50 @@ living.addEventListener("play", nameStill);
 living.addEventListener("pause", nameStill);
 calm.addEventListener("change", () => calm.matches && living.pause());
 addEventListener("load", () => !calm.matches && !navigator.connection?.saveData && move());
+
+// A loop loads and moves only while the visitor sees most of it. The button of the visitor wins.
+function run(loop) {
+  if (loop.film === null) {
+    const { picture } = loop;
+    const film = document.createElement("video");
+    Object.assign(film, {
+      muted: true,
+      loop: true,
+      playsInline: true,
+      poster: picture.src,
+      src: picture.dataset.loop,
+    });
+    film.width = picture.width;
+    film.height = picture.height;
+    film.setAttribute("role", "img");
+    film.dataset.label = picture.dataset.alt;
+    film.setAttribute("aria-label", picture.alt);
+    film.addEventListener("play", nameLoops);
+    film.addEventListener("pause", nameLoops);
+    picture.replaceWith(film);
+    loop.film = film;
+  }
+  loop.film.play().catch(nameLoops);
+}
+const watcher = new IntersectionObserver(
+  (seen) => {
+    for (const { target, isIntersecting } of seen) {
+      const loop = loops.find(({ block }) => block === target);
+      if (!isIntersecting) loop.film?.pause();
+      else if (!loop.isStopped && !calm.matches && !navigator.connection?.saveData) run(loop);
+    }
+  },
+  { threshold: 0.5 },
+);
+for (const loop of loops) {
+  loop.button.addEventListener("click", () => {
+    loop.isStopped = loop.film !== null && !loop.film.paused;
+    if (loop.isStopped) loop.film.pause();
+    else run(loop);
+  });
+  watcher.observe(loop.block);
+}
+calm.addEventListener("change", () => calm.matches && loops.forEach(({ film }) => film?.pause()));
 
 // Two moving pictures at the same time are too many.
 document.getElementById("film").addEventListener("play", () => living.pause());

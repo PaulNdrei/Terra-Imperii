@@ -42,7 +42,7 @@ public sealed partial class Main : Node3D
             // Before the world, because a thing of the world can sound from its first moment.
             AddChild(new GameAudio("roman", key => hud.Say(Language.Texts[key])));
         }
-        AddChild(new Picture());
+        AddChild(new Picture((key, quality) => hud.Say(Language.Texts[key, Language.Texts[$"quality.{quality}"]])));
         var dayLight = new DayLight(new WorldClock(() => _game?.Ticks ?? World.Now));
         AddChild(dayLight);
         var land = new LandView(World) { Winter = () => dayLight.Winter };

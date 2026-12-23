@@ -8,10 +8,19 @@ namespace Terra.Game.Shell;
 /// the world has a limit of pixels, and FSR makes it as large as the screen. The text and the buttons always use every
 /// pixel. `--quality=low` chooses for a picture, a test or a measure.
 /// </summary>
-public sealed partial class Picture : Node
+/// <param name="say">Tells the player a text, by its key and the name of the quality.</param>
+public sealed partial class Picture(Action<string, Quality> say) : Node
 {
     private const string Section = "picture";
     private static Picture? _current;
+    private static bool _isHeld;
+    private readonly SpeedWatch _watch = new();
+    private ulong _last;
+
+    public Picture()
+        : this((_, _) => { })
+    {
+    }
 
     public static PictureChoice Choice { get; private set; } = Start();
 
@@ -32,7 +41,11 @@ public sealed partial class Picture : Node
     }
 
     /// <summary>A measure needs all pictures that the computer can make.</summary>
-    public static void HoldLimit(bool isHeld) => Engine.MaxFps = isHeld ? 0 : Choice.Limit;
+    public static void HoldLimit(bool isHeld)
+    {
+        _isHeld = isHeld;
+        Engine.MaxFps = isHeld ? 0 : Choice.Limit;
+    }
 
     public override void _Ready()
     {
@@ -42,6 +55,25 @@ public sealed partial class Picture : Node
         if (Choice.IsFullScreen)
         {
             ShowScreen();
+        }
+    }
+
+    // The first start has the high quality. A computer that is too slow for it gets a lower one after some seconds.
+    public override void _Process(double delta)
+    {
+        var now = Time.GetTicksUsec();
+        var seconds = (now - _last) / 1e6;
+        _last = now;
+        if (!Settings.HasFile || _isHeld || !GetWindow().HasFocus())
+        {
+            // The system slows a window down that the player does not use.
+            _watch.Forget();
+            return;
+        }
+        if (_watch.Add(seconds, Choice) is { } lower)
+        {
+            Change(Choice with { Quality = lower });
+            say("picture.lowered", lower);
         }
     }
 

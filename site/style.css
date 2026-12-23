@@ -253,19 +253,47 @@ section {
   box-shadow: none;
 }
 
-.person {
+/* The text of a feature is on the right side, then on the left, and so on. */
+.feature {
   display: grid;
   align-items: center;
-  gap: 2rem clamp(2rem, 5vw, 4.5rem);
-  grid-template-columns: minmax(0, 1.7fr) minmax(17rem, 1fr);
+  margin-top: clamp(2.5rem, 6vw, 5rem);
+  gap: 1.2rem clamp(2rem, 5vw, 4.5rem);
+  grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
 }
 
-.person p {
+.feature:nth-of-type(even) {
+  grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.7fr);
+}
+
+.feature:nth-of-type(even) > :last-child {
+  grid-row: 1;
+}
+
+.feature h3 {
+  font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2.1rem);
+}
+
+.feature p {
+  max-width: 34rem;
+  margin-top: 0.8rem;
+  font-size: 1.125rem;
+}
+
+.feature button {
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--bronze-dark);
+  border-radius: 4px;
   margin-top: 1rem;
-  font-size: 1.1875rem;
+  background: var(--marble);
+  color: var(--ink);
+  cursor: pointer;
+  font: 0.9375rem/1.3 var(--text);
 }
 
-.person img,
+.feature img,
+.feature video,
 .pictures img {
   width: 100%;
   border: 1px solid var(--bronze-dark);
@@ -281,19 +309,13 @@ section {
   margin-top: 2.5rem;
   padding: 0;
   gap: 2.2rem clamp(2rem, 5vw, 4rem);
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   list-style: none;
 }
 
-/* Three that are here today, and below them the ones that come. */
 .different li {
   padding-top: 1rem;
   border-top: 2px solid var(--bronze);
-  grid-column: span 4;
-}
-
-.different li:nth-child(n + 4) {
-  grid-column: span 6;
 }
 
 .different p {
@@ -444,15 +466,15 @@ footer p + p {
 }
 
 @media (max-width: 52rem) {
-  .person,
+  .feature,
+  .feature:nth-of-type(even),
   .pictures,
   .different ul {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .different li,
-  .different li:nth-child(n + 4) {
-    grid-column: 1 / -1;
+  .feature:nth-of-type(even) > :last-child {
+    grid-row: auto;
   }
 
   .pictures figure:first-child img,

@@ -39,6 +39,9 @@ internal sealed partial class Grazers : Node3D
 
     public static Kind Rabbits => new(CreatureMeshes.Rabbit(), 6, new(0, 0.2f, -0.1f), 11, 1.1f, 7, 9, 2.2f, 0.4f);
 
+    /// <summary>The place where the deer eat now. It is null for rabbits.</summary>
+    public Vector2? DeerHome => _kind.Fear >= Deer.Fear ? _home : null;
+
     /// <summary>Something loud happened. The animals near it run away.</summary>
     public void Frighten(Vector3 place, float reach)
     {

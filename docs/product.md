@@ -17,6 +17,24 @@ Terra Imperii is a city builder with the controls of a real-time strategy (RTS) 
 4. **Fluid control.** An Age of Empires 4 player feels at home in the first minute. [P]
 5. **A living, polished world.** Small events, sound, animation and feedback make the world feel alive. [P]
 
+## The games that inspire it
+
+The person loves these games and wants the best of each, not a copy. [P]
+
+| Game                    | What to take                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| **Age of Empires 4**    | The controls, the shortcuts, the civilizations. Not the rush to destroy the rival |
+| **Cities: Skylines**    | The joy of a city that you design, and services that people need                  |
+| **Imperium Civitas II** | The Roman time, happy or unhappy people, schools, citizens with an age            |
+| **0 A.D.**              | Borders around buildings, many civilizations                                      |
+| **Timberborn**          | Work that depends on goods, water and good ways                                   |
+| **Nova Roma, Anno 117** | The Roman mood, the chains of goods                                               |
+| **Transport Fever**     | The joy to see goods travel                                                       |
+| **Factorio**            | Research that uses goods                                                          |
+| **Dark Souls**          | Direct combat where the right moment counts                                       |
+
+When this file has no answer, ask how these games solve it. Then choose the calm way.
+
 ## Control of people
 
 There are three levels. Each automatic action of a citizen must also be possible by hand. [P]
@@ -108,6 +126,7 @@ A job has a target. The target is a place or another entity. [P]
 - The camera goes from the eyes of a citizen to the full map. Detail drops with distance. [P]
 - Things change smoothly with distance. Nothing jumps in or out. [P]
 - Nothing flickers. Two faces never lie in the same plane. [P]
+- Everything makes physical sense. Nothing floats, sinks or goes through another thing. [P]
 - Agents check the game in motion, with many pictures in a row, and not only in single pictures. [P]
 
 - The world has small random events: birds leave a tree, a dolphin jumps. [P]
@@ -139,7 +158,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - The benchmark is never a merge requirement, because work can run on a cloud machine. [P]
 - The `optimize-game` skill uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]
 - The speed test is on the page of the picture settings, because there the player wants to know if the game runs well. [P]
-- The page has few settings in plain words: one quality, full screen or window, and a limit of pictures in a second. The high quality is the full picture and the default. [A]
+- The page has few settings in plain words: one quality, full screen or window, and a limit of pictures in a second. The high quality is the full picture and the default. When a computer stays under 30 FPS for 16 seconds, the game takes the next lower one and says so, until the player chooses one. [A]
 - The player can start the speed test during a game. The city is saved first, and it comes back at the same moment. [A]
 - A result under 30 FPS offers the next lower quality. [A]
 - CI checks limits that do not depend on the graphics card, such as the triangles and draw calls of a scene. [A]

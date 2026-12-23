@@ -15,16 +15,16 @@ internal abstract partial class MenuLayer
         var now = Picture.Choice;
         Page(
             Texts["menu.picture"],
-            Group("picture.quality", $"quality.{now.Quality}.help", [.. Enum.GetValues<Quality>().Select(quality => Pick($"quality.{quality}", now with { Quality = quality }))]),
-            Group("picture.screen", "picture.screen.help", Pick("screen.window", now with { IsFullScreen = false }), Pick("screen.full", now with { IsFullScreen = true })),
-            Group("picture.limit", "picture.limit.help", [.. PictureChoice.Limits.Select(limit => Pick($"limit.{limit}", now with { Limit = limit }))]),
+            Group("picture.quality", $"quality.{now.Quality}.help", [.. Enum.GetValues<Quality>().Select(quality => Pick($"quality.{quality}", now with { Quality = quality, IsChosen = true }, now.Quality == quality))]),
+            Group("picture.screen", "picture.screen.help", Pick("screen.window", now with { IsFullScreen = false }, !now.IsFullScreen), Pick("screen.full", now with { IsFullScreen = true }, now.IsFullScreen)),
+            Group("picture.limit", "picture.limit.help", [.. PictureChoice.Limits.Select(limit => Pick($"limit.{limit}", now with { Limit = limit }, now.Limit == limit))]),
             Choice("menu.benchmark", () => Leave(Session.ForTrip)),
             Style.Paragraph(Texts["menu.benchmark.help"], ChoiceWidth, 14, Style.SoftInk),
             Choice("menu.back", () => Go(ShowOptions)));
     }
 
     // The clay button is the choice of this moment.
-    private StoneButton Pick(string key, PictureChoice choice) => Choice(key, () => Take(key, choice), 17, choice == Picture.Choice);
+    private StoneButton Pick(string key, PictureChoice choice, bool isNow) => Choice(key, () => Take(key, choice), 19, isNow);
 
     private void Take(string key, PictureChoice choice)
     {

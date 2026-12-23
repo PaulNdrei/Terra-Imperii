@@ -79,7 +79,8 @@ def _woven(part, corners, share):
 
 def _posts(b, corners):
     for x, y in corners:
-        b.rod((x * 1.005, y * 1.005, 0), (x * 0.99, y * 0.99, H + 0.02), 0.09, c.DARK_WOOD, sides=6)
+        # The head stands clear of the wall and has its color, so it reads as one beam when the roof is open.
+        b.rod((x * 1.005, y * 1.005, 0), (x * 0.985, y * 0.985, H + 0.045), 0.1, c.DARK_WOOD, sides=6, end_color=c.DARK_WOOD[1])
 
 
 def _timber(b, corners, door):

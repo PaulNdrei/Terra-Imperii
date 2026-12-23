@@ -14,7 +14,8 @@ public enum Quality
 /// <param name="Quality">How rich the picture is.</param>
 /// <param name="IsFullScreen">The game covers the whole screen, with no frame and no bar.</param>
 /// <param name="Limit">The most pictures in a second. 0 is no limit.</param>
-public sealed record PictureChoice(Quality Quality = Quality.High, bool IsFullScreen = false, int Limit = 0)
+/// <param name="IsChosen">The player chose the quality. If not, the game can lower it on a slow computer.</param>
+public sealed record PictureChoice(Quality Quality = Quality.High, bool IsFullScreen = false, int Limit = 0, bool IsChosen = false)
 {
     /// <summary>A lower number keeps a laptop cool and saves its battery.</summary>
     public static IReadOnlyList<int> Limits { get; } = [30, 60, 0];
@@ -30,12 +31,14 @@ public sealed record PictureChoice(Quality Quality = Quality.High, bool IsFullSc
     public static PictureChoice Read(Func<string, string> value) => new(
         QualityOf(value("quality")) ?? Quality.High,
         value("full_screen") == "on",
-        int.TryParse(value("limit"), NumberStyles.None, CultureInfo.InvariantCulture, out var limit) && Limits.Contains(limit) ? limit : 0);
+        int.TryParse(value("limit"), NumberStyles.None, CultureInfo.InvariantCulture, out var limit) && Limits.Contains(limit) ? limit : 0,
+        value("quality_chosen") == "on");
 
     public void Write(Action<string, string> set)
     {
         set("quality", Quality.ToString());
         set("full_screen", IsFullScreen ? "on" : "off");
+        set("quality_chosen", IsChosen ? "on" : "off");
         set("limit", Limit.ToString(CultureInfo.InvariantCulture));
     }
 

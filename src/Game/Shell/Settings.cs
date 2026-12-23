@@ -16,6 +16,9 @@ internal static class Settings
     private static readonly string? File = Arguments.Value("settings") ?? (IsOfPlayer ? "user://settings.cfg" : null);
     private static readonly ConfigFile Values = Load();
 
+    /// <summary>A choice stays for the next start.</summary>
+    public static bool HasFile => File is not null;
+
     public static bool Is(string section, string key) => Values.GetValue(section, key, false).AsBool();
 
     public static string Text(string section, string key) => Values.GetValue(section, key, "").AsString();

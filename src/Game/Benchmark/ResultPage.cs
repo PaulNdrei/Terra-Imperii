@@ -40,7 +40,7 @@ internal sealed partial class ResultPage(TripResult result, byte[] picture) : Me
 
     private void Again(Quality quality)
     {
-        Picture.Change(Picture.Choice with { Quality = quality });
+        Picture.Change(Picture.Choice with { Quality = quality, IsChosen = true });
         LeaveOnce(Session.ForTrip);
     }
 

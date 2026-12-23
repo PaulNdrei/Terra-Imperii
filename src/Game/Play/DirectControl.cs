@@ -3,6 +3,7 @@ using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Game.Goods;
 using Terra.Game.Land;
+using Terra.Game.People;
 using Terra.Play.Direct;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
@@ -21,16 +22,20 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
 {
     // After an action, the answer of the rules needs a moment. The same press must not take the next thing.
     private const float Rest = 0.45f;
+    private const float SecondsToWork = 0.7f;
     private const float SecondsBetweenLooks = 0.1f;
     private const float NearWell = 4.5f;
     private const float HalfBeam = 0.45f;
     private const float CameraToGround = 0.3f;
     private const float Trunk = 0.6f;
+    private const float LongestArm = (Reach.Arm - 60) / 1000f;
 
     private readonly MouseHand _hand = new();
     private BodyCamera _camera = null!;
     private (int Id, BuildingView? View) _well;
     private bool _isAtWell;
+    private bool _isAtWork;
+    private float _toWork;
     private Lead? _lead;
     private string _wanted = "";
     private Vector3 _feet;
@@ -126,7 +131,9 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         switch (@event)
         {
             case InputEventMouseMotion motion:
-                _camera.Look(_hand.Read(motion));
+                var pixels = _hand.Read(motion);
+                _toWork = pixels == Vector2.Zero ? _toWork : 0;
+                _camera.Look(pixels);
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
                 Act();
@@ -186,6 +193,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
                 if (figure.Id == puppet.Person)
                 {
                     (_feet, _tall) = (figure.Place, figure.Look.Height);
+                    LookAtTheWork(figure, (float)delta);
                     break;
                 }
             }
@@ -239,6 +247,18 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         return true;
     }
 
+    // At the start of a work, the eyes turn to it with the body. Then the player looks where the player wants.
+    private void LookAtTheWork(PersonView figure, float seconds)
+    {
+        var isAtWork = _camera.IsFirstPerson && figure.IsAtWork;
+        _toWork = isAtWork && !_isAtWork ? SecondsToWork : _toWork - seconds;
+        if (isAtWork && _toWork > 0)
+        {
+            _camera.Face(new(Mathf.Sin(figure.Turn), Mathf.Cos(figure.Turn)), Swing.Tilt(figure.Move));
+        }
+        _isAtWork = isAtWork;
+    }
+
     private void See(Puppet puppet)
     {
         var front = _camera.Front;
@@ -270,7 +290,15 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         See(puppet);
         if (Pick >= 0)
         {
-            puppet.Do(Hand.Choices[Pick].Act);
+            var act = Hand.Choices[Pick].Act;
+            var stand = people.StandFor(act, Place, _camera.IsFirstPerson);
+            if (stand is { } place && play.World.TryGet<Position>(new(act.Target), out var at))
+            {
+                // The arm of the rules is short. The rest of the way is only for the picture.
+                var target = new Vector2(at.X / 1000f, at.Z / 1000f);
+                stand = target + (place - target).LimitLength(LongestArm);
+            }
+            puppet.Do(act, stand is { } goal ? new(goal.X, goal.Y) : null);
             (_rest, _wanted) = (Rest, "");
         }
     }
@@ -290,6 +318,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         && !land.TreeNear(new(place.X, place.Z), Trunk)
         && !goods.Hides(eyes, place)
         && !HidesBehindWell(place)
+        && !HidesBehindRock(eyes, place)
         && !(BuildingAt(place.X, place.Z) is { } house && house.Id != _well.Id && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
 
     // The roof of a well would hide a body beside it, so it opens. Who steps up to the well also gets a free view of it.
@@ -316,6 +345,19 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         }
         var inside = well.Transform.AffineInverse() * place;
         return Mathf.Abs(inside.Z) < HalfBeam && well.Model.Ground.HasPoint(new(inside.X, inside.Z)) && inside.Y < well.Model.Height;
+    }
+
+    // A quarry has no room, but its rock is higher than a body.
+    private bool HidesBehindRock(Vector3 eyes, Vector3 place)
+    {
+        var cell = new Cell(Mathf.FloorToInt(_feet.X / 2), Mathf.FloorToInt(_feet.Z / 2));
+        if (play.City.Views.Values.FirstOrDefault(view => view.Building.Type == BuildingType.Quarry && view.Building.Covers(cell)) is not { } quarry)
+        {
+            return false;
+        }
+        var site = quarry.Transform.AffineInverse();
+        var (from, to) = (site * eyes, site * place);
+        return quarry.Model.FarTo(from, (to - from).Normalized()) < from.DistanceTo(to) + CameraToGround;
     }
 
     // A well has no walls, so the camera stays behind the body.

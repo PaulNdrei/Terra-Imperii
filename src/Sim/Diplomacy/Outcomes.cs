@@ -55,8 +55,7 @@ internal static class Outcomes
         }
         else
         {
-            var points = Math.Max(1, journey.Gives.Amount * Market.Value(journey.Gives.Good) / 3);
-            Relations.Remember(world, journey.Host, from, RelationPart.Trust, RelationCause.Gift, points, 30);
+            Relations.Thank(world, journey.Host, from, journey.Gives);
         }
     }
 
@@ -74,7 +73,12 @@ internal static class Outcomes
 
         if (journey.Choices.Count > 0 && journey.Answer != Choice.None)
         {
-            Relations.Change(world, city, host, relation => relation with { Talks = relation.Talks + 1 });
+            Relations.Change(world, city, host, relation => relation with { Talks = relation.Talks + 1, Ignored = 0 });
+        }
+        // They came only to talk. Next time they wait longer.
+        else if (journey.Purpose == Purpose.Visit)
+        {
+            Relations.Change(world, city, host, relation => relation with { Ignored = relation.Ignored + 1 });
         }
         // It is not friendly, but nobody is an enemy because of it.
         else if (journey.Choices.Count > 0)
@@ -91,7 +95,17 @@ internal static class Outcomes
                 break;
             case (Purpose.Greet, Choice.GiveGift) when world.Get<Hands>(person).Amount > 0:
                 Trust(RelationCause.Welcome, 8);
-                Trust(RelationCause.Gift, 8);
+                Relations.Thank(world, city, host, journey.Gets);
+                break;
+            case (Purpose.Visit, Choice.Welcome or Choice.GiveGift):
+                Relations.Remember(world, city, host, RelationPart.Trust, RelationCause.Visits, character.Good(4), 25);
+                if (world.Get<Hands>(person).Amount > 0)
+                {
+                    Relations.Thank(world, city, host, journey.Gets);
+                }
+                break;
+            case (Purpose.Visit, Choice.SendAway):
+                Trust(RelationCause.SentAway, -8);
                 break;
             case (Purpose.AskForFood or Purpose.AskForWood, Choice.GiveGift) when world.Get<Hands>(person).Amount > 0:
                 Relations.Change(world, city, host, relation => relation with { NextAsk = world.Now + HelpPause });
@@ -132,10 +146,14 @@ internal static class Outcomes
             if (agreement.Carrier == city && agreement.Partner == host)
             {
                 world.Destroy(entity);
+                if (agreement is { IsAgreed: true, Owed: 0 })
+                {
+                    News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), 0, 1, host);
+                }
             }
         }
         Relations.Change(world, city, host, relation => relation with { Stance = Stance.Closed, Since = world.Now });
-        News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), 0, 1, host);
+        News.Report(world, NoticeKind.DoorsClosed, Severity.Warning, Ownership.Middle(world, city), 0, 1, host);
     }
 
     private static void Land(World world, int city, Entity person, Journey journey, Action<RelationCause, int> trust)
@@ -238,7 +256,7 @@ internal static class Outcomes
             {
                 return;
             }
-            Relations.Remember(world, city, journey.Host, RelationPart.Trust, RelationCause.KeptAgreement, 1);
+            Relations.Remember(world, city, journey.Host, RelationPart.Trust, RelationCause.KeptAgreement, 2, 30);
             Relations.Remember(world, city, journey.Host, RelationPart.Trade, RelationCause.Exchanges, 1);
             return;
         }

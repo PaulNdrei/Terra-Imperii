@@ -20,6 +20,13 @@ namespace Terra.Sim.Diplomacy;
 public sealed class DiplomacySystem : ISystem
 {
     private const int Interval = 200;
+
+    /// <summary>
+    /// The first messenger arrives between the fifth and the tenth minute: after the first hints, and before the player
+    /// thinks that nobody lives there.
+    /// </summary>
+    private const int FirstVisit = 3_200;
+    private const int TicksForEachCell = 11;
     private const int Day = Calendar.TicksPerDay;
 
     /// <summary>A messenger who starts later comes home at night.</summary>
@@ -28,7 +35,6 @@ public sealed class DiplomacySystem : ISystem
     private const int Close = 60;
     private const int PromiseTime = 4 * Day;
     private const int MostAgreements = 3;
-    private const int Friend = 30;
 
     /// <summary>In hundredths of a day. After a bad harvest, a city asks before its people starve.</summary>
     private const int HungryCity = 220;
@@ -71,9 +77,17 @@ public sealed class DiplomacySystem : ISystem
         var isNewDay = Clock.TimeOfDay(world.Now) < Interval;
         LookAtTheLand(world, city, other, isNewDay);
         Feel(world, city, other, isNewDay);
-        // Nobody travels in the snow, or far in the evening.
-        if (Clock.IsWinter(world.Now) || Clock.TimeOfDay(world.Now) > LastStart)
+        var isFirst = Relations.Of(world, city, other).LastMessage < 0;
+        // Nobody travels in the snow, or far in the evening. The first messenger is in no hurry and takes the time.
+        if (Clock.IsWinter(world.Now) || (Clock.TimeOfDay(world.Now) > LastStart && !isFirst))
         {
+            foreach (var (entity, agreement) in world.All<Agreement>())
+            {
+                if (Clock.IsWinter(world.Now) && agreement is { IsAgreed: true, Pause: not Pause.Winter } && agreement.Carrier == city)
+                {
+                    world.Set(entity, agreement with { Pause = Pause.Winter });
+                }
+            }
             return;
         }
         SendCarriers(world, city, other);
@@ -86,7 +100,11 @@ public sealed class DiplomacySystem : ISystem
             {
                 Envoys.Send(world, city, journey);
             }
-            Relations.Change(world, city, other, known => known with { LastMessage = world.Now });
+            Relations.Change(world, city, other, known => known with
+            {
+                LastMessage = world.Now,
+                NextPresent = journey.Purpose == Purpose.BringGift ? world.Now + (Calendar.TicksPerYear / 2) : known.NextPresent,
+            });
         }
     }
 
@@ -212,7 +230,7 @@ public sealed class DiplomacySystem : ISystem
             {
                 continue;
             }
-            var party = Market.Party(world, agreement);
+            var (party, pause) = Market.Party(world, agreement);
             var sent = 0;
             while (sent < party
                 && Envoys.Send(world, city, new(other, Purpose.Trade, entity.Id, Stage.Load, world.Now, agreement.Brings, agreement.Takes)))
@@ -221,7 +239,7 @@ public sealed class DiplomacySystem : ISystem
             }
             if (sent > 0)
             {
-                world.Set(entity, agreement with { Next = world.Now + Day - LastStart, Carriers = sent });
+                world.Set(entity, agreement with { Next = world.Now + Day - LastStart, Carriers = sent, Pause = Pause.None });
             }
             // Hungry people need another trade now.
             else if (world.Now - agreement.Next > Idle || (Market.IsFood(agreement.Takes.Good) && Market.IsHungry(world, other)))
@@ -229,6 +247,15 @@ public sealed class DiplomacySystem : ISystem
                 // They have nothing more to bring. It is nobody's fault.
                 world.Destroy(entity);
                 News.Report(world, NoticeKind.TradeStopped, Severity.Info, Ownership.Middle(world, city), 0, 1, other);
+            }
+            else
+            {
+                pause = party > 0 ? Pause.NobodyCanGo : pause;
+                if (pause != agreement.Pause)
+                {
+                    world.Set(entity, agreement with { Pause = pause });
+                    News.Report(world, NoticeKind.TradeWaits, Severity.Info, Ownership.Middle(world, city), 0, 1, other);
+                }
             }
         }
     }
@@ -239,9 +266,13 @@ public sealed class DiplomacySystem : ISystem
         var character = Character.Of(world, city);
         Journey Say(Purpose purpose, int subject = 0, Load? gets = null, Load? gives = null) =>
             new(other, purpose, subject, gives == null ? Stage.Go : Stage.Load, world.Now, gives ?? Load.None, gets ?? Load.None,
-                Tone: character.Tone(purpose));
+                Tone: character.Tone(purpose), IsClosed: relation.Stance == Stance.Closed && purpose is Purpose.Warn or Purpose.WarnOfTrees);
 
         var isFirst = relation.LastMessage < 0;
+        if (isFirst && world.Now + (Apart(world, city, other) * TicksForEachCell) < FirstVisit + character.Shyness)
+        {
+            return null;
+        }
         // Behind closed doors, there is not much to say. A greedy city comes back sooner, for the payment.
         var isSilent = relation.Stance == Stance.Closed && world.Now - relation.LastMessage < character.Silence;
         if (!isSilent && AboutLand(world, city, other, relation, character) is { } wrong)
@@ -254,10 +285,10 @@ public sealed class DiplomacySystem : ISystem
             var isOver = Grievances.Of(world, city, other).All(item => item.Grievance.Talks == Talks.Settled || !IsOpen(item.Grievance));
             return isOver && world.Now - Math.Max(relation.Since, relation.LastMessage) >= character.Delay(Day) ? Say(Purpose.OfferPeace) : null;
         }
-        // An open city starts with an offer. A careful one looks for some days before it says hello.
+        // An open city starts with an offer.
         if (isFirst && (character.Manner != Trait.Open || Offer() is null))
         {
-            return world.Now >= character.Shyness ? Say(Purpose.Greet, gets: Market.Present(world, other)) : null;
+            return Say(Purpose.Greet, gets: Market.Present(world, other));
         }
         if (relation.Trust > -20 && relation.NextAsk <= world.Now && Help(world, city, other) is { } help)
         {
@@ -266,14 +297,24 @@ public sealed class DiplomacySystem : ISystem
         // A trade feeds more people than a present, so a present comes only when no offer can.
         var offered = Offer();
         var isGrateful = relation.Reasons.Items.Any(reason => reason.Cause == RelationCause.Helped);
-        if ((offered is null || relation.NextOffer > world.Now) && (relation.Trust >= Friend || isGrateful) && Market.IsHungry(world, other) && Pantry.FoodDays(world, 0, city) > 2 * HungryCity
+        if ((offered is null || relation.NextOffer > world.Now) && (relation.Trust >= Relation.Friend || isGrateful) && Market.IsHungry(world, other) && Pantry.FoodDays(world, 0, city) > 2 * HungryCity
             && world.Now - relation.LastMessage >= Day)
         {
             return Say(Purpose.BringGift, gives: new(Good.Bread, Market.Most(Good.Bread)));
         }
+        var isWarm = relation.Trust >= Relation.Warm;
+        if (isWarm && Clock.SeasonOf(world.Now) == Season.Autumn && world.Now - relation.LastMessage >= Day / 2 && relation.NextPresent <= world.Now
+            && Market.Present(world, city, other, Helpers) is { } present)
+        {
+            return Say(Purpose.BringGift, gives: present);
+        }
         if (offered is not { } offer)
         {
-            return null;
+            // Something small, so that the neighbor is alive. Nobody walks each day to people who do not answer.
+            var isQuiet = Grievances.Of(world, city, other).All(item => item.Grievance.Talks == Talks.Settled || !IsOpen(item.Grievance));
+            return isQuiet && relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - LastStart) << Math.Min(relation.Ignored, 3)
+                ? Say(Purpose.Visit, gets: Market.Present(world, other)) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
+                : null;
         }
         var entity = world.Create();
         world.Set(entity, offer);
@@ -292,6 +333,12 @@ public sealed class DiplomacySystem : ISystem
             ? (Purpose.AskForWood, Market.Help(world, other, Good.Wood))
         : null;
 
+    private static int Apart(World world, int city, int other)
+    {
+        var (from, to) = (Cell.Of(Ownership.Middle(world, city)), Cell.Of(Ownership.Middle(world, other)));
+        return Math.Max(Math.Abs(from.C - to.C), Math.Abs(from.R - to.R));
+    }
+
     private static bool IsOpen(Grievance wrong) => wrong.Cause == GrievanceCause.Trees ? wrong.Points >= ManyTrees : wrong.Place != 0;
 
     // A complaint comes first in most cases. A warning comes after bad answers. Trade and fear make the city patient, but
@@ -303,7 +350,7 @@ public sealed class DiplomacySystem : ISystem
             .Where(item => IsOpen(item.Grievance) && item.Grievance.Talks is not (Talks.Promised or Talks.Settled))
             .OrderByDescending(item => item.Grievance.Points).ThenBy(item => item.Entity.Id).ToArray();
         var resolve = Grievances.Total(world, city, other) + (Math.Max(0, -relation.Trust) / 2) + (Math.Max(0, relation.Excuses - 2) * 15)
-            - (relation.Fear / 2) - (relation.Trade * (50 + character.Greed) / 200);
+            - (Math.Max(0, relation.Trust) / 5) - (relation.Fear / 2) - (relation.Trade * (50 + character.Greed) / 200);
         foreach (var (entity, wrong) in worst)
         {
             var waited = world.Now - wrong.Since;
@@ -325,41 +372,5 @@ public sealed class DiplomacySystem : ISystem
             }
         }
         return null;
-    }
-}
-
-/// <summary>Finds the person who goes.</summary>
-internal static class Envoys
-{
-    /// <summary>A healthy, rested adult with free hands goes. It is false when nobody can go now.</summary>
-    public static bool Send(World world, int city, Journey journey)
-    {
-        // A hungry city has only hungry messengers.
-        var food = journey.Purpose == Purpose.AskForFood ? 250 : 500;
-        (Entity Person, bool HasJob)? best = null;
-        foreach (var (person, needs) in Ownership.All<Needs>(world, city))
-        {
-            var citizen = world.Get<Citizen>(person);
-            if (needs.Food < food || needs is not { Water: >= 650, Sleep: >= 450, Health: >= 700 } || !Body.IsAdult(citizen, world.Now)
-                || Body.MostWeight(citizen, world.Now) < 40 || world.Get<Hands>(person) != Hands.Empty || world.Has<Journey>(person)
-                || world.Has<Families.Leaving>(person) || world.Has<Controlled>(person))
-            {
-                continue;
-            }
-            var hasJob = world.Has<Job>(person);
-            if (best is null || (best.Value.HasJob && !hasJob))
-            {
-                best = (person, hasJob);
-            }
-        }
-        if (best is not { } chosen)
-        {
-            return false;
-        }
-        world.Remove<Errand>(chosen.Person);
-        world.Remove<Doing>(chosen.Person);
-        world.Remove<Stay>(chosen.Person);
-        world.Set(chosen.Person, journey);
-        return true;
     }
 }

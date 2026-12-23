@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
@@ -45,8 +46,8 @@ public sealed class TradeTests
         town.World.Set(theirs, new Stock(Amounts.Of((Good.Bread, 80), (Good.Grain, 80))));
         var offer = Market.Offer(town.World, city, 0, 0)!;
         Assert.True(Market.IsFood(offer.Brings.Good));
-        Assert.Equal(5, Market.Party(town.World, offer));
-        Assert.Equal(0, Market.Party(town.World, offer with { Brings = offer.Takes, Takes = offer.Brings }));
+        Assert.Equal(5, Market.Party(town.World, offer).Carriers);
+        Assert.Equal(0, Market.Party(town.World, offer with { Brings = offer.Takes, Takes = offer.Brings }).Carriers);
     }
 
     [Theory]
@@ -95,16 +96,54 @@ public sealed class TradeTests
         Assert.InRange(town.Feels(city).Trust, -8, -1);
     }
 
-    [Fact]
-    public void Without_our_goods_the_carrier_keeps_the_load_and_at_the_third_time_the_agreement_ends()
+    // The goods were there when the carrier left home.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(2, false)]
+    public void Without_our_goods_the_carrier_keeps_the_load_and_at_the_third_time_the_agreement_ends(int missed, bool goesOn)
     {
-        var (town, city, _, theirs) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 80)]);
+        var (town, city, ours, theirs) = Neighbors.Two([(Good.Bread, 60), (Good.Stone, 33)], []);
         var agreement = Agree(town, city, new(Good.Grain, 3), new(Good.Stone, 2));
+        town.World.Set(agreement, town.World.Get<Agreement>(agreement) with { Missed = missed });
         town.World.Set(theirs, new Stock(Amounts.Of((Good.Bread, 80), (Good.Grain, 30))));
-        town.Until(() => town.World.Get<Agreement>(agreement).Missed == 1, Day);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Stage == Stage.Go), Day);
+        town.World.Set(ours, new Stock(Amounts.Of((Good.Bread, 60))));
+        town.Until(() => town.World.All<Journey>().Count == 0, Day);
         Assert.Equal(30, town.Total(Good.Grain));
-        town.Until(() => !town.World.Has<Agreement>(agreement), 3 * Day);
-        Assert.True(town.Feels(city).Points(RelationCause.BrokenAgreement) < 0);
+        Assert.Equal(goesOn, town.World.TryGet<Agreement>(agreement, out var left));
+        Assert.Equal(goesOn ? 1 : 0, left?.Missed ?? 0);
+        Assert.Equal(goesOn, town.Feels(city).Points(RelationCause.BrokenAgreement) > -3);
+    }
+
+    [Fact]
+    public void The_carriers_leave_what_we_need_and_the_agreement_says_why_nobody_comes()
+    {
+        var (town, city, ours, _) = Neighbors.Two([(Good.Bread, 60), (Good.Stone, 35)], [(Good.Bread, 90)]);
+        var agreement = Agree(town, city, new(Good.Bread, 6), new(Good.Stone, 2));
+        town.Until(() => town.World.Get<Agreement>(agreement).Pause == Pause.WeNeedOurs, 3 * Day);
+        Assert.InRange(town.Stored(ours, Good.Stone), 30, 31);
+        Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.TradeWaits);
+        town.Until(() => !town.World.Has<Agreement>(agreement), 9 * Day);
+        Assert.Equal(0, town.Feels(city).Points(RelationCause.BrokenAgreement));
+    }
+
+    [Theory]
+    [InlineData(36, false)]
+    [InlineData(44, true)]
+    public void Nobody_offers_a_trade_that_ends_after_some_days(int stone, bool offers)
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Stone, stone), (Good.Bread, 60)], [(Good.Bread, 200)]);
+        Assert.Equal(offers, Market.Offer(town.World, city, 0, 0) != null);
+    }
+
+    [Fact]
+    public void In_winter_an_agreement_waits_and_says_so()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 90)]);
+        var agreement = Agree(town, city, new(Good.Bread, 6), new(Good.Stone, 2));
+        town.World.Set(agreement, town.World.Get<Agreement>(agreement) with { Next = 3 * Day });
+        town.Run((3 * Day) + 250);
+        Assert.Equal("trade.Winter", town.World.Get<Agreement>(agreement).PauseKey);
     }
 
     [Fact]

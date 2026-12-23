@@ -180,11 +180,16 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         World world, (Entity Entity, Needs Needs)[] people, Action<NoticeKind, Severity, Position, int, int> add)
     {
         var homeless = people.Where(item => !world.Has<Resident>(item.Entity)).ToArray();
+        if (Relations.IsShunned(world, Ownership.FirstCity))
+        {
+            add(NoticeKind.NoFamilies, Severity.Warning, Placement.TheLand(world).Start, people.Length, 0);
+        }
         if (homeless.Length > 0)
         {
             add(NoticeKind.NoHome, Severity.Warning, world.Get<Position>(homeless[0].Entity), homeless.Length, 0);
         }
-        else if (!Clock.IsWinter(world.Now) && new HomeList(world, Ownership.FirstCity).LargestRoom < 2 && MigrationSystem.IsGoodPlace(world, Ownership.FirstCity))
+        else if (!Clock.IsWinter(world.Now) && new HomeList(world, Ownership.FirstCity).LargestRoom < 2 && MigrationSystem.IsGoodPlace(world, Ownership.FirstCity)
+            && !Relations.IsShunned(world, Ownership.FirstCity))
         {
             add(NoticeKind.HomesFull, Severity.Info, Placement.TheLand(world).Start, people.Length, 0);
         }

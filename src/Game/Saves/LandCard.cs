@@ -1,0 +1,159 @@
+using Godot;
+using Terra.Game.Interface;
+using Terra.Game.Shell;
+using Terra.Play.Maps;
+using Terra.Play.Words;
+using Terra.Sim.Terrain;
+
+namespace Terra.Game.Saves;
+
+/// <summary>One land of the page of a new city: its picture from above, its name and the life there.</summary>
+internal sealed partial class LandCard : PanelContainer
+{
+    public const float Width = 176;
+    public const float Height = 292;
+    public const float Gap = 10;
+
+    private const float Edge = 7;
+    private const float PictureSide = Width - (2 * Edge);
+
+    // A player who types a number does not want a land for each digit.
+    private const double Patience = 0.3;
+
+    private readonly StoneButton _button;
+    private readonly TextureRect _picture;
+    private readonly Panel _frame = Style.Quiet(new Panel());
+    private Func<ulong>? _number;
+    private ulong? _shown;
+    private ulong _wanted;
+    private double _waited;
+    private bool _isPainting;
+
+    public LandCard()
+        : this("new", Language.Texts, () => { })
+    {
+    }
+
+    /// <param name="place">The name of the map, or "new".</param>
+    /// <param name="texts">The words of the player.</param>
+    /// <param name="begin">Starts the city here.</param>
+    /// <param name="picture">The land from above, as a JPG.</param>
+    public LandCard(string place, Texts texts, Action begin, byte[]? picture = null)
+    {
+        Place = place;
+        CustomMinimumSize = new(Width, Height);
+        AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
+        _button = new StoneButton($"menu.place.{place}", "", () => { });
+        _button.FocusEntered += () => Chosen?.Invoke();
+        _button.GuiInput += input =>
+        {
+            if (input.IsActionPressed("ui_accept") || input is InputEventMouseButton { DoubleClick: true, ButtonIndex: MouseButton.Left })
+            {
+                _button.AcceptEvent();
+                begin();
+            }
+        };
+        AddChild(_button);
+
+        _picture = Style.Quiet(new TextureRect
+        {
+            CustomMinimumSize = new(PictureSide, PictureSide),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+        });
+        var image = new Image();
+        if (picture is { Length: > 0 } && image.LoadJpgFromBuffer(picture) == Error.Ok)
+        {
+            _picture.Texture = Smooth(image);
+        }
+        var plate = Style.Quiet(new PanelContainer());
+        plate.AddThemeStyleboxOverride("panel", Style.Box(Style.MarbleShade, Style.Bronze, 0, 0));
+        plate.AddChild(_picture);
+        var name = Style.Text(texts[$"place.{place}"], 18, Style.TerracottaDark, true);
+        var about = Style.Paragraph(texts[$"place.{place}.help"], PictureSide, 14);
+        foreach (var label in (Label[])[name, about])
+        {
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+        }
+        var inside = Style.Quiet(new MarginContainer());
+        foreach (var side in (string[])["left", "right", "top", "bottom"])
+        {
+            inside.AddThemeConstantOverride($"margin_{side}", (int)Edge);
+        }
+        inside.AddChild(Style.Column(4, plate, name, about));
+        AddChild(inside);
+        _frame.AddThemeStyleboxOverride("panel", Frame());
+        AddChild(_frame);
+        IsChosen = false;
+    }
+
+    /// <summary>The player chose this card, with the mouse or with the keys.</summary>
+    public event Action? Chosen;
+
+    public string Place { get; }
+
+    public bool IsChosen
+    {
+        set => _frame.Visible = value;
+    }
+
+    /// <summary>Gives the keyboard to this card.</summary>
+    public void Hold() => _button.CallDeferred(Control.MethodName.GrabFocus);
+
+    /// <summary>The picture follows a number, and shows the land that the player gets with it.</summary>
+    public void ShowLand(Func<ulong> number) => (_number, _wanted, _waited) = (number, number(), Patience);
+
+    public override void _Process(double delta)
+    {
+        if (_number is null)
+        {
+            return;
+        }
+        var now = _number();
+        (_wanted, _waited) = now == _wanted ? (now, _waited + delta) : (now, 0);
+
+        // The old land is pale while the new one is not ready.
+        var clear = _shown == now ? 1f : 0.35f;
+        _picture.Modulate = new(1, 1, 1, Mathf.MoveToward(_picture.Modulate.A, clear, (float)delta * 4));
+        if (_shown != now && _waited >= Patience && !_isPainting)
+        {
+            _ = Paint(now);
+        }
+    }
+
+    // The land needs about half a second, so another thread makes it.
+    private async Task Paint(ulong number)
+    {
+        _isPainting = true;
+        try
+        {
+            var pixels = await Task.Run(() => LandPainter.Paint(NewGame.Create(number, []), RealPlaces.PictureSide));
+            if (IsInstanceValid(this) && IsInsideTree())
+            {
+                _picture.Texture = Smooth(ImageOf(pixels));
+                _shown = number;
+            }
+        }
+        finally
+        {
+            _isPainting = false;
+        }
+    }
+
+    public static Image ImageOf(byte[] pixels) =>
+        Image.CreateFromData(RealPlaces.PictureSide, RealPlaces.PictureSide, false, Image.Format.Rgb8, pixels);
+
+    // Without the smaller copies, a coast shows steps on a small screen.
+    private static ImageTexture Smooth(Image image)
+    {
+        image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
+    }
+
+    private static StyleBoxFlat Frame()
+    {
+        var box = Style.Box(Colors.Transparent, Style.Terracotta, 6, 4);
+        box.DrawCenter = false;
+        return box;
+    }
+}

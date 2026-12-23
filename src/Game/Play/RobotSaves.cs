@@ -4,6 +4,8 @@ using Terra.Game.Interface;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Play.Build;
+using Terra.Sim.Terrain;
+using SimLand = Terra.Sim.Terrain.Land;
 
 namespace Terra.Game.Play;
 
@@ -76,9 +78,16 @@ internal sealed partial class Robot
         "saves" => Session.Folder.List().Count == number,
         "same" => (play.World.Now, play.World.StateHash()) == _remembered,
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
+        "place" => NewGame.Maps.FirstOrDefault(IsHere) == (key == "none" ? null : key),
         "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),
         _ => null,
     };
+
+    private bool IsHere(string map)
+    {
+        var (land, real) = (play.World.All<SimLand>()[0].Component, NewGame.Create(map, []).All<SimLand>()[0].Component);
+        return (land.Columns, land.Start) == (real.Columns, real.Start);
+    }
 
     private IEnumerable<T> Of<T>()
         where T : Node => GetTree().Root.FindChildren("*", owned: false).OfType<T>();

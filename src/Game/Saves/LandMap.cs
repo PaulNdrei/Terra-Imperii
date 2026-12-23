@@ -55,6 +55,9 @@ internal sealed partial class LandMap : PanelContainer
     /// <summary>A land is ready.</summary>
     public event Action<GameChoices, Texture2D>? Finished;
 
+    /// <summary>Another land that gets its picture when nothing else waits. Its card in the list shows it.</summary>
+    public Func<GameChoices>? Later { get; init; }
+
     /// <summary>The color of the first city.</summary>
     public Color Mine
     {
@@ -92,6 +95,10 @@ internal sealed partial class LandMap : PanelContainer
         if (painted is null && _waited >= Patience && !_isPainting)
         {
             _ = Paint(wish);
+        }
+        else if (painted is not null && !_isPainting && Later?.Invoke() is { } later && !_painted.ContainsKey(KeyOf(later)))
+        {
+            _ = Paint(later);
         }
     }
 

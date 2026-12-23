@@ -21,7 +21,7 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The two numbers are from the game before the civilizations. Only the culture and the history of the city are new.
+    // The two numbers are from the game before the civilizations. Only the culture, the history and the choices are new.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -36,6 +36,7 @@ public sealed class CivilizationTests
             foreach (var (land, _) in copy.All<Land>())
             {
                 copy.Remove<CityHistory>(land);
+                copy.Remove<GameChoices>(land);
                 copy.Remove<GoodsLog>(land);
             }
             return copy.StateHash();

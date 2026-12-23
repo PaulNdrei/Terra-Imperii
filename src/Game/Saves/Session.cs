@@ -90,12 +90,12 @@ internal static class Session
     // ready for a player. `--neighbor=egypt` chooses the people of the other city, and `--neighbor=0` leaves it out.
     private static GameChoices OfOptions()
     {
-        Civilization? Named(string option) => Enum.TryParse<Civilization>(Arguments.Value(option), true, out var found) ? found : null;
-        var people = Named("civilization") ?? Civilization.Rome;
+        var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
+        Civilization? wished = Enum.TryParse<Civilization>(Arguments.Value("neighbor"), true, out var found) ? found : null;
         var land = Arguments.Value("map") is { } map
             ? GameChoices.At(map)
             : GameChoices.Land(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
-        return land with { People = people, Neighbor = NeighborOf(people, land.Number, Named("neighbor")) };
+        return land with { People = people, Neighbor = NeighborOf(people, land.Number, wished) };
     }
 
     private static Civilization? NeighborOf(Civilization people, ulong number, Civilization? wished = null) =>

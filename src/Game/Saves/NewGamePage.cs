@@ -41,7 +41,7 @@ internal abstract partial class MenuLayer
 
         // The finished pictures of the real places are small, and the large map takes them until its own is ready.
         var pictures = RealPlaces.Names.ToDictionary(name => name, PictureOf);
-        var map = new LandMap(side, Texts, Choices, name => pictures.GetValueOrDefault(name));
+        var map = new LandMap(side, Texts, Choices, name => pictures.GetValueOrDefault(name)) { Later = () => GameChoices.Land(MapOf(number.Text)) };
         List<LandCard> cards = [.. setup.Choices.Single(choice => choice.Part == SetupPart.Map).Options.Select(place => new LandCard(place, Texts, Start) { Picture = pictures.GetValueOrDefault(place) })];
         map.Finished += (land, picture) =>
         {

@@ -18,7 +18,7 @@ TOP = H + roofs.UP
 
 def build(m):
     b = m.body
-    front = [walls.window(1.8), walls.window(4.0), walls.door(X, 1.6, 2.4, F, leaves=2), walls.window(10.4), walls.window(12.6)]
+    front = [walls.window(1.8), walls.window(4.0), walls.door(X, 1.6, 2.4, F, leaves=2, sign=None), walls.window(10.4), walls.window(12.6)]
     side = [walls.window(u) for u in (2.0, 6.0, 9.6, 15.4)]
     walls.enclosure(b, CORNERS, H, [front, side, [walls.window(u) for u in (2.0, 5.6, 8.8, 12.4)], side], step=2.4, foot=1.9, skip=[(0, 5.6, 8.8)])
     for i, us in ((0, (5.0, 9.4)), (1, (3.9, 7.8, 13.0)), (2, (3.8, 7.2, 10.6)), (3, (4.4, 9.6, 13.4))):
@@ -78,7 +78,7 @@ def _street(b):
         b.box(x, Y0 - 0.28, 0, 2.2, 0.45, 0.42, p.LIME, bevel=0.05)
     for x in (-2.35, 2.35):
         ground.planter(b, x, Y0 - 0.55, 0, 0.6, fruit=p.FRUIT)
-    plants.palm(b, -6.0, Y0 - 0.6, 0, 4.4, (-0.3, -0.1), seed=3)
+    plants.palm(b, -6.0, Y0 - 0.95, 0, 4.4, (-0.1, -0.5), seed=3, size=0.72)
 
 
 def _roof(r):
@@ -93,6 +93,8 @@ def _roof(r):
     for x0, y0, x1, y1 in parts:
         roofs.floor(r, x0, y0, x1, y1, TOP, p.ROOF, 2.2)
         r.face([(x0, y0, H + 0.02), (x0, y1, H + 0.02), (x1, y1, H + 0.02), (x1, y0, H + 0.02)], p.CEDAR[0])
+    # The ceiling of the rooms behind the court.
+    r.face([(-X + 0.02, BACK, H + 0.02), (-X + 0.02, Y1 - 0.02, H + 0.02), (X - 0.02, Y1 - 0.02, H + 0.02), (X - 0.02, BACK, H + 0.02)], p.CEDAR[0])
     parapet(r, outer, H, TOP + 0.5, out=0.03)
     parapet(r, hole[::-1], H + 0.01, TOP + 0.32, out=0.04, thick=0.2, cap=p.SANDSTONE[0])
     shut = dict(w=0.7, h=1.0, z=1.0, shutter=p.BLUE, bars=0)
@@ -114,7 +116,7 @@ def _roof(r):
     roofs.canopy(r, 3.7, -7.7, 6.4, -5.3, TOP, 1.8, 0.2)
     goods.rug(r, 5.0, -6.5, TOP, 1.8, 1.3)
     ground.planter(r, -6.4, -7.8, TOP, 0.5, fruit=p.FRUIT)
-    ground.planter(r, -3.6, -7.8, TOP, 0.5)
+    ground.planter(r, 3.65, -2.9, TOP, 0.5)
     # Cloth dries on the left, and a vine makes shade on the right.
     for y in (-3.6, 1.6):
         roofs.pole(r, -5.2, y, TOP, 1.75, 0.045)
@@ -128,7 +130,9 @@ def _roof(r):
         r.rod((x, -3.1, TOP + 1.98), (x, 2.3, TOP + 1.98), 0.045, p.CEDAR, sides=5)
     for k in range(6):
         r.rod((3.7, -2.8 + k * 0.96, TOP + 2.05), (6.6, -2.8 + k * 0.96, TOP + 2.05), 0.035, p.PALE_WOOD, sides=4)
-    props.vine(r, [(4.1, -2.6), (6.2, -1.6), (4.1, -0.4), (6.2, 0.6), (4.3, 1.8)], TOP + 2.0, leaves=8)
+    # The vine climbs a pole from its jar, and then it follows the bars.
+    r.rod((3.72, -2.85, TOP + 0.3), (3.95, -2.8, TOP + 2.0), 0.035, p.DARK_CEDAR, sides=4)
+    props.vine(r, [(4.0, -2.8), (4.0, -0.88), (6.3, -0.88), (6.3, 1.04), (4.0, 1.04)], TOP + 2.0, leaves=8, spread=0.14)
     goods.rug(r, 5.1, -0.3, TOP, 1.5, 2.6, color=p.BLUE, inner=p.PURPLE)
     for k in range(10):
         r.lump(-5.9 + (k % 5) * 0.3, -6.2 + (k // 5) * 0.32, TOP, (0.24, 0.2, 0.09), p.FIG, sides=5, small=True)
@@ -164,7 +168,7 @@ def _rooms(i, flame):
     goods.bowl(i, -0.2, 6.55, F + 0.46, 0.32, fill=p.FRUIT[0])
     goods.pot(i, 0.25, 6.6, F + 0.46, 0.3, color=p.GLASS[0])
     for x in (-2.6, 2.6):
-        goods.burner(i, x, 4.85, F, 1.15)
+        goods.burner(i, x, 4.85, F, 1.15, fire=flame)
     # The store, and the two rooms at the street: the office of the trader, and the guard.
     goods.rack(i, 5.3, 7.9, F, count=5, size=0.95)
     goods.basket(i, 3.6, 7.7, F, 0.6, fill=[p.GRAIN])

@@ -40,7 +40,7 @@ Stone ship sheds: 3rd century BC [4] or early 2nd [5]; timber first [4]. Appian 
 
 ## 4. Knowledge that others lack
 
-1. **The dug harbor.** About 235,000 m³ of earth [4]. Small boats with the head of a horse on the bow, called "horses", sailed from Punic Cádiz to fish [29].
+1. **The dug harbor.** About 235,000 m³ of earth [4]. Fishers of Cádiz, a Phoenician city, had small boats called "horses", with that head on the bow [29]. We use them at Carthage too\*.
 2. **Ships by letters.** Marsala wrecks, 3rd century BC, carry painted assembly letters [21].
 3. **The farming book of Mago:** grain, oil, raisin wine, cattle. Rome had it translated [5].
 4. **A bath in every house** at Kerkouane [1].

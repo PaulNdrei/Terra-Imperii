@@ -32,7 +32,7 @@ def _gate(b, dressed=True):
         walls.enclosure(b, room, HP, holes, step=1.7, foot=1.4)
         with b.indoors():
             ground.red_floor(b, room[0][0] + 0.3, y0 + 0.3, room[1][0] - 0.3, y1 - 0.3, F, chips=0.6)
-        signs.tanit(b, side * 3.5, y0, 1.25, 1.4)
+        signs.tanit(b, side * 3.5, y0, 1.45, 1.1)
         with b.placed(side * 3.5, 0, 0):
             for x in (-0.95, 0.95):
                 b.box(x, y0 + 0.01, 0.34, 0.24, 0.12, 3.2, p.SANDSTONE, bevel=0.0)
@@ -48,9 +48,9 @@ def _gate(b, dressed=True):
         b.lathe(x, y, 0.4, [(0.32, 0), (0.32, 0.12), (0.24, 0.18), (0.2, 4.2), (0.25, 4.34), (0.4, 4.62), (0.46, 4.78), (0.46, 4.9), (0.36, 4.9), (0.3, 4.8)], tone, sides=11, crease={1, 2, 5, 6})
         goods.flames(b, x, y, 5.18, 0.24)
         for level in (1.5, 2.9):
-            b.lathe(x, y, 0.4 + level, [(0.245, 0), (0.262, 0.03), (0.262, 0.17), (0.235, 0.2)], p.BRONZE, sides=11, smooth=False, top=False)
-    plants.palm(b, -4.4, y0 - 1.0, 0, 4.6, (-0.4, -0.3), seed=5)
-    plants.palm(b, 4.5, y0 - 0.9, 0, 4.1, (0.4, -0.3), seed=8)
+            b.lathe(x, y, 0.4 + level, [(0.2, 0), (0.262, 0.02), (0.262, 0.17), (0.2, 0.2)], p.BRONZE, sides=11, smooth=False, top=False)
+    plants.palm(b, -4.4, y0 - 1.7, 0, 4.6, (-0.4, -0.7), seed=5, size=0.85)
+    plants.palm(b, 4.5, y0 - 1.7, 0, 4.1, (0.4, -0.7), seed=8, size=0.85)
 
 
 def _court(b):
@@ -111,7 +111,7 @@ def _roof(r):
     roofs.terrace(r, house, HP, 0.42, size=2.4)
     merlons(r, house, HP + roofs.UP + 0.42, step=1.12, size=0.66, thick=0.22)
     _band(r, X, y0 - 0.03, HP + 0.06)
-    signs.crescent(r, 0, y0 - 0.08, HP + 0.28, 0.32, thick=0.06)
+    signs.crescent(r, 0, y0 - 0.04, HP + 0.28, 0.32, thick=0.06)
     # The room of the god has a hollow edge under its battlements.
     front, back = 2.75, CELL[2][1]
     room = walls.rectangle(-3.2, front - 0.15, 3.2, back + 0.1)
@@ -127,7 +127,7 @@ def _roof(r):
 
 
 def _band(r, half, y, z):
-    """Lotus buds and discs in blue and purple, as on the stones of the city."""
+    """A row of discs in blue and purple."""
     count = round(half * 1.8)
     for k in range(-count, count + 1):
         x = k * (half - 0.25) / count
@@ -137,11 +137,10 @@ def _band(r, half, y, z):
 
 def _holy(i):
     z = BASE + 0.02
-    # We show no figure of a god: a plain dark stone stands for the holy one.
+    # We show no figure of a god: a rough stone with no work on it stands for the holy one.
     i.box(0, 8.35, z, 1.7, 1.1, 0.3, p.SANDSTONE, bevel=0.04)
     i.box(0, 8.4, z + 0.3, 1.15, 0.8, 0.5, p.LIME, bevel=0.03)
-    i.lathe(0, 8.4, z + 0.8, [(0.3, 0), (0.33, 0.25), (0.28, 0.75), (0.16, 1.05), (0.04, 1.14)], p.PITCH, sides=10)
-    i.lathe(0, 8.4, z + 1.05, [(0.335, 0), (0.355, 0.03), (0.35, 0.13), (0.32, 0.16)], p.GOLD, sides=10, smooth=False, top=False)
+    i.lump(0, 8.4, z + 0.76, (0.95, 0.62, 0.7), p.RUBBLE[3], sides=6, rough=0.2)
     roofs.curtain(i, -1.75, -0.95, 8.95, z + 2.9, 2.7, p.PURPLE, trim=p.GOLD, folds=3)
     roofs.curtain(i, 0.95, 1.75, 8.95, z + 2.9, 2.7, p.PURPLE, trim=p.GOLD, folds=3)
     i.rod((-1.85, 8.95, z + 2.88), (1.85, 8.95, z + 2.88), 0.04, p.BRONZE, sides=6)

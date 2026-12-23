@@ -4,7 +4,7 @@ import math
 
 from mathutils import Vector
 
-from . import palette as p, signs
+from . import goods, palette as p, signs
 from .roofs import curtain
 
 # For each station from the bow to the stern: its place, the half width, the height of the rail and of the keel.
@@ -48,18 +48,18 @@ def galley(part, x, y, z, length=13.4, beam=2.5, tilt=0.0, sail=p.PURPLE):
     with part.placed(x, y, z, tilt=tilt):
         spots = hull(part, length, beam, GALLEY)
         front, back = -length / 2, length / 2
-        # The ram: three blades of bronze at the line of the water.
-        part.loft([[(sx * w, front + dy, 0.55 + sz * h) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for dy, w, h in ((0.9, 0.2, 0.3), (-0.1, 0.13, 0.2), (-0.75, 0.05, 0.16))], p.BRONZE, smooth=False)
+        # The ram: one piece of bronze that goes on from the keel, with three blades.
+        part.loft([[(sx * w, front + dy, 0.55 + sz * h) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for dy, w, h in ((1.3, 0.3, 0.42), (0.2, 0.19, 0.27), (-0.55, 0.13, 0.22), (-0.8, 0.09, 0.2))], p.BRONZE, smooth=False)
         for level in (-0.13, 0.0, 0.13):
-            part.box(0, front - 0.5, 0.53 + level, 0.36, 0.55, 0.05, p.GOLD, bevel=0.0, bottom=True)
+            part.box(0, front - 0.62, 0.53 + level, 0.34, 0.44, 0.07, p.BRONZE, bevel=0.0, bottom=True)
         # The post of the bow bends forward, and the stern ends in a fan.
         part.beam((0, front + 0.02, 1.7), (0, front - 0.14, 2.45), 0.13, 0.2, p.PURPLE)
         part.beam((0, front - 0.13, 2.4), (0, front - 0.4, 2.72), 0.12, 0.17, p.GOLD)
-        bend = [(back - 0.1, 2.4), (back + 0.22, 2.95), (back + 0.16, 3.5), (back - 0.25, 3.85)]
+        bend = [(back - 0.1, 2.4), (back + 0.2, 2.8), (back + 0.14, 3.15), (back - 0.25, 3.4)]
         for (y0, z0), (y1, z1) in zip(bend, bend[1:]):
             part.beam((0, y0, z0), (0, y1, z1), 0.13, 0.2, p.PURPLE, up=(1, 0, 0))
         for k in range(4):
-            part.beam((0, back + 0.14 - k * 0.13, 3.45 + k * 0.11), (0, back - 0.45 - k * 0.12, 3.62 + k * 0.17), 0.06, 0.1, p.GOLD if k % 2 else p.BLUE, up=(1, 0, 0))
+            part.beam((0, back + 0.14 - k * 0.13, 3.05 + k * 0.09), (0, back - 0.45 - k * 0.12, 3.15 + k * 0.12), 0.06, 0.1, p.GOLD if k % 2 else p.BLUE, up=(1, 0, 0))
         # Holes for the oars, under a blue line.
         for side in (1, -1):
             for k in range(8):
@@ -73,12 +73,12 @@ def galley(part, x, y, z, length=13.4, beam=2.5, tilt=0.0, sail=p.PURPLE):
             part.rod((0.35, front + 3.6 + k * 0.85, 1.42), (0.35, front + 4.4 + k * 0.85, 1.42), 0.13 + 0.015 * (k % 2), sail, sides=7)
         # A small tent of cloth for the captain.
         w = _width(spots, back - 2.0)
-        for y0, y1 in ((back - 2.5, back - 1.4),):
-            for side in (1, -1):
-                part.box(side * (w - 0.12), y0, 1.6, 0.06, 0.06, 1.05, p.CEDAR, bevel=0.0)
-                part.box(side * (w - 0.3), y1, 1.75, 0.06, 0.06, 0.95, p.CEDAR, bevel=0.0)
-            rows = [[(math.cos(a) * (w - 0.1 - 0.15 * n), yy, 2.6 + math.sin(a) * 0.42) for a in (math.pi * k / 6 for k in range(7))] for n, yy in enumerate((y0, y1))]
-            part.sheet(rows, lambda _r, k: p.PURPLE if k % 2 else p.LINEN[0], thick=0.03)
+        y0, y1 = back - 2.5, back - 1.4
+        for side in (1, -1):
+            part.box(side * (w - 0.12), y0, 1.6, 0.06, 0.06, 1.05, p.CEDAR, bevel=0.0)
+            part.box(side * (w - 0.3), y1, 1.75, 0.06, 0.06, 0.95, p.CEDAR, bevel=0.0)
+        rows = [[(math.cos(a) * (w - 0.1 - 0.15 * n), yy, 2.6 + math.sin(a) * 0.42) for a in (math.pi * k / 6 for k in range(7))] for n, yy in enumerate((y0, y1))]
+        part.sheet(rows, lambda _r, k: p.PURPLE if k % 2 else p.LINEN[0], thick=0.03)
 
 
 def _width(spots, y):
@@ -88,7 +88,7 @@ def _width(spots, y):
     return spots[-1][1]
 
 
-def horse_boat(part, x, y, z, length=4.6, beam=1.6, turn=0.0, cradle=True):
+def horse_boat(part, x, y, z, length=4.6, beam=1.6, turn=0.0, cradle=True, cargo=False):
     """The boat that the Greeks called a horse, because of the head on its bow. It carried fish and jars."""
     up = 0.26 if cradle else 0.0
     with part.placed(x, y, z, turn=turn):
@@ -102,6 +102,8 @@ def horse_boat(part, x, y, z, length=4.6, beam=1.6, turn=0.0, cradle=True):
             _horse(part, front)
             for k in (-0.16, 0.12):
                 part.box(0, k * length, 0.5, beam * 0.88, 0.22, 0.07, p.CEDAR, bevel=0.0, bottom=True)
+            for k in range(6) if cargo else ():
+                goods.jar(part, -0.24 + (k % 2) * 0.48, -0.42 + (k // 2) * 0.36, 0.38, 0.72, tilt=-10, seal=True)
             back = length / 2
             for a, b in (((0, back - 0.08, 0.8), (0, back + 0.12, 1.25)), ((0, back + 0.12, 1.22), (0, back - 0.12, 1.55))):
                 part.beam(a, b, 0.09, 0.16, p.BLUE, up=(1, 0, 0))

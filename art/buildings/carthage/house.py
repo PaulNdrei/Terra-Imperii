@@ -50,7 +50,7 @@ def _street(b):
     b.box(-1.0, Y0 - 0.27, 0, 1.9, 0.44, 0.42, p.LIME, bevel=0.05)
     goods.cloth(b, -1.6, Y0 - 0.27, 0.42, 0.42, 0.32, 2)
     ground.planter(b, 0.65, Y0 - 0.42, 0.01, 0.46)
-    signs.tanit(b, 0.65, Y0, 1.28, 0.8)
+    signs.tanit(b, 0.65, Y0, 1.6, 0.6)
     goods.jar(b, 2.72, Y0 - 0.32, 0, 0.95, tilt=-9)
 
 
@@ -59,7 +59,7 @@ def _roof(r):
     shut = dict(w=0.62, h=0.95, z=0.95, shutter=p.BLUE, bars=0)
     plain = dict(w=0.5, h=0.65, z=1.25)
     walls.upper(r, ONE, H, top - H, [[walls.window(u, **shut) for u in (1.05, 2.9, 4.75)], [walls.window(2.1, **plain)], [], [walls.window(2.1, **plain)]], posts=(0, 1))
-    walls.upper(r, TWO, H, top - H, [[walls.window(0.75, 0.8, 1.9, 0.25, bars=0, shutter=p.BLUE), walls.window(3.9, **plain)], [walls.window(1.8, **plain)], [walls.window(2.9, **plain)], [walls.window(1.8, **plain)]], posts=(2, 3))
+    walls.upper(r, TWO, H, top - H, [[walls.window(0.75, 0.8, 1.9, 0.25, bars=0), walls.window(3.9, **plain)], [walls.window(1.8, **plain)], [walls.window(2.9, **plain)], [walls.window(1.8, **plain)]], posts=(2, 3))
     for block in (ONE, TWO):
         low, high = block[0], block[2]
         r.face([(low[0] + 0.02, low[1] + 0.02, H + 0.02), (low[0] + 0.02, high[1] - 0.02, H + 0.02), (high[0] - 0.02, high[1] - 0.02, H + 0.02), (high[0] - 0.02, low[1] + 0.02, H + 0.02)], p.CEDAR[0])

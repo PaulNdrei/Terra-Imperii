@@ -54,7 +54,7 @@ def tree(part, x, y, z, size=1.0, fruit=p.FRUIT, leaves=p.LEAF, tall=1.25, count
     for k in range(count if fruit else 0):
         cx, cy, cz = crown[1 + k % 3]
         a = k * 2.4
-        part.lump(cx + math.cos(a) * 0.5 * s, cy + math.sin(a) * 0.5 * s, cz + r.uniform(0.2, 0.4) * s, (0.16 * s, 0.16 * s, 0.17 * s), fruit, sides=5, rough=0.05, smooth=True, small=True)
+        part.lump(cx + math.cos(a) * 0.44 * s, cy + math.sin(a) * 0.44 * s, cz + r.uniform(0.2, 0.4) * s, (0.16 * s, 0.16 * s, 0.17 * s), fruit, sides=5, rough=0.05, smooth=True, small=True)
 
 
 def planter(part, x, y, z, size=0.5, fruit=None, leaves=p.LEAF):
@@ -107,7 +107,7 @@ def post_walls(part, corners, height, share=1.0, doors=(), thick=0.34, bay=1.35)
                         part.box(u, thick / 2 + 0.01, 0, 0.3, thick + 0.05, height * (min(1.0, share * 1.5)), p.SANDSTONE, bevel=0.0)
                     if i == count:
                         continue
-                    wide, tall = (high - low - 0.3) / count - 0.3, height * (share * part.rng.uniform(0.7, 1.15) if share < 1 else 0.985)
+                    wide, tall = (high - low - 0.3) / count - 0.3, height * (share * part.rng.uniform(0.7, 1.15) if share < 1 else 1.0)
                     rows = max(2, round(tall / 0.52))
                     for row in range(rows):
                         part.box(u + 0.15 + wide / 2, thick / 2 + (row % 2) * 0.014, tall * row / rows, wide + 0.02, thick - 0.03, tall / rows - 0.012, p.RUBBLE, bevel=0.0)
@@ -118,7 +118,7 @@ def beams(part, x0, y0, x1, y1, z, planks=0.5):
     count = max(2, round((y1 - y0) / 0.95))
     for k in range(count):
         y = y0 + 0.3 + (y1 - y0 - 0.6) * k / (count - 1)
-        part.box((x0 + x1) / 2, y, z, x1 - x0 + 0.24, 0.15, 0.17, p.CEDAR, bevel=0.0, bottom=True)
+        part.box((x0 + x1) / 2, y, z - 0.015, x1 - x0 + 0.24, 0.15, 0.17, p.CEDAR, bevel=0.0, bottom=True)
     count = max(2, round((x1 - x0) / 0.5))
     for k in range(count if planks else 0):
         deep = (y1 - y0) * planks - part.rng.uniform(0, 0.4)

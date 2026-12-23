@@ -73,7 +73,7 @@ def shells(part, x, y, z, size=(1.6, 1.2, 0.6), count=22):
     for dx, dy, k in hills:
         with part.placed(x + dx * wide, y + dy * deep, z):
             rings = [[(math.cos(a) * r * k * wide * part.rng.uniform(0.92, 1.08), math.sin(a) * r * k * deep * part.rng.uniform(0.92, 1.08), h * k * high) for a in (math.tau * n / 9 for n in range(9))] for r, h in ((0.5, 0.0), (0.36, 0.45), (0.16, 0.86), (0.04, 0.96))]
-            part.loft(rings, p.SHELL, smooth=False, vary=0.04)
+            part.loft(rings, p.SHELL_DUST, smooth=False, vary=0.04)
     for k in range(count):
         a, far = k * 2.4, 0.12 + 0.4 * math.sqrt((k + 0.5) / count)
         slope = max(0.0, 0.95 - far * 1.95) * high
@@ -134,7 +134,7 @@ def rope(part, x, y, z, r=0.3, rows=3):
 
 def anchor(part, x, y, z, turn=0.0, size=1.0):
     """A wooden anchor that lies on its arms, with a bar of lead."""
-    with part.placed(x, y, z, turn=turn, scale=size):
+    with part.placed(x, y, z - 0.028 * size, turn=turn, scale=size):
         part.beam((0, -0.75, 0.09), (0, 0.75, 0.09), 0.11, 0.12, p.DARK_CEDAR)
         part.beam((-0.5, 0.6, 0.16), (0.5, 0.6, 0.16), 0.12, 0.16, p.SOOT)
         for side in (-1, 1):
@@ -165,11 +165,10 @@ def flames(part, x, y, z, size):
         part.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
 
 
-def burner(part, x, y, z, h=1.0, fire=True):
-    """A stand of bronze for incense or for light."""
+def burner(part, x, y, z, h=1.0, fire=None):
+    """A stand of bronze for incense or for light. `fire` is the part that holds the fire: a home gives its `Flame`."""
     part.lathe(x, y, z, [(0.2, 0), (0.17, 0.06), (0.05, 0.1), (0.04, h * 0.5), (0.08, h * 0.54), (0.04, h * 0.58), (0.045, h - 0.12), (0.2, h)], p.BRONZE, sides=8, crease={2, 6})
-    if fire:
-        flames(part, x, y, z + h - 0.005, 0.15)
+    flames(fire or part, x, y, z + h - 0.005, 0.15)
 
 
 # --- furniture -----------------------------------------------------------------------------------------

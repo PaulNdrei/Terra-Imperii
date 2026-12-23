@@ -36,7 +36,7 @@ def parapet(part, corners, low, high, color=p.LIME, thick=0.22, out=0.0, cap=Non
 
 
 def merlons(part, corners, z, step=1.0, size=0.6, color=p.LIME, thick=0.2, sides=None):
-    """Battlements in steps, as on the shrines of Phoenicia. They stand on a parapet."""
+    """Battlements in steps. They stand on a parapet."""
     for i in range(len(corners)) if sides is None else sides:
         a, b = corners[i], corners[(i + 1) % len(corners)]
         length = math.dist(a, b)

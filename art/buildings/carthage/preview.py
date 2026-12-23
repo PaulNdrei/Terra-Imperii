@@ -115,7 +115,7 @@ def street():
     sun = s.objects["Sun"]
     sun.rotation_euler = (math.radians(54), 0, math.radians(-46))
     sun.data.color, sun.data.energy = (1.0, 0.84, 0.62), 3.5
-    tools.camera((1.0, -3.5, 0), 88, side=-13, up=37, lens=42)
+    tools.camera((-1.0, -1.0, 0), 98, side=-13, up=37, lens=40)
     tools.render("carthage/street.png", 1600, 1000)
     bpy.data.objects.remove(s.camera)
     tools.camera((1.5, -4.0, 3.2), 24, side=-38, up=7, lens=24)

@@ -25,7 +25,8 @@ def build(m):
     _slip(b)
     _front(b)
     with b.indoors():
-        boats.galley(b, 0, 1.7, 0.62, tilt=2.2)
+        # The keel rests on the sleepers, so the ship leans as much as the slip climbs.
+        boats.galley(b, 0, 1.7, 0.47, tilt=2.57)
     _roof(m.roof)
     _gear(m.interior)
     m.marker("Door", 3.0, WATER - 0.9, 0)
@@ -125,12 +126,13 @@ def _gear(i):
         i.box(3.35 - k * 0.09, -2.4 + k * 0.4, F + 0.262, 0.05, 0.14, 0.01, p.RED, bevel=0.0)
     goods.pot(i, -3.2, 0.9, F, 0.5, color=p.PITCH, fill=p.SOOT)
     goods.pot(i, -3.2, 1.5, F, 0.42, color=p.CLAY, fill=p.PITCH)
+    # The oars lean on the wall between two openings.
     for k in range(5):
-        goods.oar(i, (-3.05 + 0.0, 3.6 + k * 0.24, F + 0.03), (-3.46, 3.6 + k * 0.24, F + 2.75))
+        goods.oar(i, (-3.05, 2.27 + k * 0.24, F + 0.005), (-3.49, 2.27 + k * 0.24, F + 2.75))
     # Props of wood hold the ship upright.
     for side in (-1, 1):
         for y in (-1.6, 1.6, 4.6):
-            i.beam((side * 1.75, y, 0.42), (side * 1.18, y, 1.62), 0.12, 0.12, p.DARK_CEDAR)
+            i.beam((side * 1.98, y, F), (side * 1.18, y, 1.45), 0.12, 0.12, p.DARK_CEDAR)
 
 
 def _site(parts):

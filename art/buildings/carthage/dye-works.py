@@ -15,7 +15,7 @@ def build(m):
     front = [walls.gap(u, 2.0, 2.35, F) for u in (1.75, 4.05, 6.35, 8.65)]
     walls.enclosure(b, HALL, H, [front, [walls.window(2.0)], [walls.window(u) for u in (2.0, 5.2, 8.4)], [walls.window(2.0)]], step=1.7, foot=1.5)
     for u in (2.9, 5.2, 7.5):
-        walls.post(b, HALL[0], HALL[1], u, 2.4)
+        walls.post(b, HALL[0], HALL[1], u, 2.4, wide=0.34)
     for i, u in ((1, 3.0), (2, 3.6), (2, 6.8), (3, 0.9)):
         walls.post(b, HALL[i], HALL[(i + 1) % 4], u, H - 0.35)
     fence(b, [(X - 0.18, YM + 0.05), (X - 0.18, Y0 + 0.2), (1.1, Y0 + 0.2)], 1.05, foot=p.SANDSTONE[1])
@@ -48,7 +48,7 @@ def _yard(m):
     ground.yard(b, [(-1.8, Y0 + 0.2), (-2.0, Y0 - 1.0), (0, Y0 - 1.4), (2.0, Y0 - 1.0), (1.8, Y0 + 0.2)], 0.025, soft=1)
     # The snails arrive in baskets. A worker breaks them on the stone, and the shells go on the heap.
     goods.shells(b, -4.15, -0.75, 0.03, (1.7, 2.1, 0.95), count=26)
-    goods.shells(b, -5.75, -3.4, 0.0, (0.95, 1.7, 0.5), count=12)
+    goods.shells(b, -5.62, -3.4, 0.0, (0.95, 1.7, 0.5), count=12)
     b.box(-1.75, -2.15, 0.03, 0.95, 0.75, 0.42, p.SANDSTONE, bevel=0.05)
     b.lathe(-1.75, -2.15, 0.45, [(0.3, 0), (0.28, 0.02)], p.PURPLES[1], sides=9)
     b.lump(-1.68, -2.05, 0.46, (0.24, 0.2, 0.17), p.RUBBLE[1], sides=6, small=True)
@@ -81,15 +81,16 @@ def _roof(r):
     for k, tone in enumerate((p.PURPLES[2], p.PURPLES[3])):
         roofs.curtain(r, -3.9 + k * 1.4, -2.75 + k * 1.4, 1.7, z + 1.6, 1.2, tone, folds=4)
     goods.rug(r, 2.2, 2.6, z, 2.6, 2.0, turn=-3, color=p.LINEN[1], trim=p.PURPLE, inner=p.LINEN[0])
-    for k in range(6):
-        r.lump(1.5 + (k % 3) * 0.7, 2.2 + (k // 3) * 0.75, z + 0.03, (0.55, 0.5, 0.2), p.PURPLES, sides=7, rough=0.15, small=True)
+    # Hanks of wool dry flat after the vat.
+    for y in (2.25, 3.0):
+        goods.rolls(r, 2.2, y, z + 0.03, [p.PURPLES[0], p.PURPLES[1], p.PURPLES[2], p.PURPLES[3], p.PURPLES[1]], length=0.55, r=0.13)
     goods.jar(r, 4.7, 4.05, z, 0.9, tilt=-8)
     goods.jar(r, 4.25, 4.05, z, 0.95, tilt=-8)
     signs.disc(r, 0, YM - 0.03, TOP + 0.13, 0.24, p.PURPLE, 0.03, sides=12)
 
 
 def _hall(i):
-    # Two lids of wood lie beside their vats, and one vat is closed.
+    # A lid of wood closes one vat, and a stick to stir leans in two others.
     i.lathe(1.15, 3.1, F + 0.84, [(0.72, 0), (0.72, 0.06)], p.CEDAR[2], sides=12, smooth=False, bottom=True)
     i.box(1.15, 3.1, F + 0.9, 0.95, 0.12, 0.07, p.DARK_CEDAR, bevel=0.0)
     i.beam((-3.85, 2.9, F + 0.72), (-3.3, 2.55, F + 1.7), 0.05, 0.05, p.PALE_WOOD)

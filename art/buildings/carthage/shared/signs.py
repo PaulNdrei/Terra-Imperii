@@ -6,7 +6,7 @@ from . import palette as p
 from .line import slab
 
 
-def tanit(part, x, y, z, size=0.6, color=p.PURPLE, thick=0.03, plate=p.SANDSTONE):
+def tanit(part, x, y, z, size=0.6, color=p.CARVED, thick=0.03, plate=p.SANDSTONE):
     """The sign of Tanit on a plate of stone with a small gable: a wide triangle, a bar and a disc.
 
     It is a sign, not a doll, so the disc rests on the bar, and nothing looks like a face or hands.
@@ -57,8 +57,9 @@ def floor_sign(part, x, y, z, size=0.7, color=p.CHIP):
 
 
 def column(part, x, y, z, h=2.6, r=0.16, color=p.LIME, scroll=p.BLUE, sides=9, turn=0.0, band=None):
-    """A slim column under two scrolls that roll to the sides. The Phoenicians used them long before the Ionic ones."""
+    """A slim column under two scrolls that roll to the sides."""
     head = r * 1.7
+    eye = r * 0.36
     shade = part.pick(color, 0.015)
     part.box(x, y, z, r * 2.9, r * 2.9, r * 0.5, p.SANDSTONE, bevel=0.0)
     part.lathe(x, y, z, [(r * 1.3, r * 0.5), (r * 1.3, r * 0.85), (r, r * 1.05), (r * 0.82, h - head - r * 0.5)], lambda *_: shade, sides=sides, top=False)
@@ -66,6 +67,10 @@ def column(part, x, y, z, h=2.6, r=0.16, color=p.LIME, scroll=p.BLUE, sides=9, t
     with part.placed(x, y, z + h - head - r * 0.2, turn=turn):
         for side in (-1, 1):
             part.rod((side * r * 1.05, -r * 0.95, r * 0.95), (side * r * 1.05, r * 0.95, r * 0.95), r * 0.8, color, sides=8, end_color=scroll)
+            # A light eye in the middle, so that the end reads as a scroll and not as a ball.
+            for y, flip in ((-r * 0.98, 1), (r * 0.98, -1)):
+                c, m = side * r * 1.05, r * 0.95
+                part.face([(c - eye, y, m), (c, y, m - eye), (c + eye, y, m), (c, y, m + eye)][::flip], color)
         slab(part, [(-r * 0.5, 0), (r * 0.5, 0), (r * 0.9, r * 1.2), (-r * 0.9, r * 1.2)], -r * 0.9, r * 0.9, shade)
         part.box(0, 0, r * 1.45, r * 3.9, r * 2.3, r * 0.45, color, bevel=0.0, bottom=True)
 

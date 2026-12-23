@@ -1,6 +1,6 @@
 """The warehouse of a trader at the harbor: long jars from the whole sea, a beam that lifts them, and a boat on the quay."""
 
-from shared import boats, goods, ground, palette as p, roofs, signs, walls
+from shared import boats, goods, ground, palette as p, roofs, walls
 from shared.line import merlons
 
 X, Y0, Y1, H = 4.7, -3.1, 6.3, 3.5
@@ -44,7 +44,7 @@ def _quay(b, goods_too=True):
     if not goods_too:
         return
     b.box(2.05, QUAY - 0.2, 0, 1.6, 0.42, F / 2, p.SANDSTONE, bevel=0.03)
-    boats.horse_boat(b, -1.6, -5.85, F, turn=-82)
+    boats.horse_boat(b, -1.6, -5.85, F, turn=-82, cargo=True)
     for x in (-4.3, 4.3):
         b.lathe(x, QUAY + 0.4, F, [(0.18, 0), (0.13, 0.1), (0.13, 0.36), (0.2, 0.42), (0.17, 0.52)], p.SANDSTONE[1], sides=8, smooth=False)
     goods.rack(b, 3.95, Y0 - 0.75, F, count=3, size=1.0, rows=2)
@@ -54,7 +54,10 @@ def _quay(b, goods_too=True):
     goods.rope(b, 3.7, -7.0, F, 0.3)
     goods.jar(b, -4.4, Y0 - 0.38, F, 1.0, tilt=-9)
     goods.jar(b, -3.95, Y0 - 0.38, F, 0.95, tilt=-9)
-    signs.tanit(b, 0.35, Y0, 1.3, 1.0)
+    # Jars wait at the wall between the doors, and cedar from the mountains lies beside the boat.
+    goods.rack(b, 0.35, Y0 - 0.55, F, count=3, size=1.0)
+    for k, (y, z) in enumerate(((0, 0), (0.24, 0), (0.48, 0), (0.12, 0.2), (0.36, 0.2), (0.24, 0.4))):
+        b.rod((-3.7, -7.4 + y, F + 0.11 + z), (-1.4, -7.4 + y, F + 0.11 + z), 0.11, p.CEDAR, sides=7, end_color=p.PALE_WOOD[1])
 
 
 def _roof(r):
@@ -66,7 +69,7 @@ def _roof(r):
     merlons(r, UPPER, H + 2.6 + roofs.UP + 0.3, step=1.02, size=0.56, thick=0.22, sides=(0, 1))
     x, z = -2.15, H + 2.42
     r.beam((x, 1.3, z), (x, -4.1, z), 0.17, 0.2, p.CEDAR)
-    r.beam((x, 0.85, z - 1.0), (x, -1.2, z - 0.06), 0.12, 0.12, p.CEDAR)
+    r.beam((x, 1.3, z - 0.17), (x, -0.9, z - 0.17), 0.13, 0.16, p.DARK_CEDAR)
     r.box(x, -3.85, z - 0.3, 0.12, 0.26, 0.26, p.DARK_CEDAR, bevel=0.0, bottom=True)
     r.beam((x, -3.85, z - 1.15), (x, -3.85, z - 0.25), 0.03, 0.03, p.ROPE, up=(0, 1, 0), ends=False)
     # Two jars hang in a net of rope.
@@ -101,11 +104,15 @@ def _goods(i):
     for side in (-0.35, 0.35):
         i.beam((0.35 + side, -0.6, F + 0.96), (0.35 + side, -0.6, F + 1.26), 0.015, 0.015, p.ROPE, up=(0, 1, 0), ends=False)
         goods.bowl(i, 0.35 + side, -0.6, F + 0.88, 0.24, color=p.BRONZE, fill=p.PURPLE if side > 0 else p.SILVER)
+    # Coils of rope for the ships.
+    for x, y in ((-2.35, -0.6), (-2.3, 0.6), (2.35, 0.7)):
+        goods.rope(i, x, y, F, 0.36, rows=4)
     goods.tusk(i, -1.9, 5.35, F, 1.0, turn=12)
     goods.tusk(i, -1.95, 5.6, F, 0.9, turn=4)
     goods.ingots(i, 1.95, 5.45, F, rows=3)
-    goods.rolls(i, 0.0, 3.6, F, [p.PURPLE, p.PURPLES[1], p.LINEN[0], p.PURPLE], length=1.0, r=0.12)
-    goods.rolls(i, 0.0, 3.6, F + 0.2, [p.LINEN[1], p.PURPLE, p.PURPLES[1]], length=1.0, r=0.12)
+    # A high pile of cloth and rolled sails.
+    for row, tones in enumerate(([p.PURPLE, p.LINEN[0], p.PURPLES[1], p.PURPLE], [p.LINEN[1], p.PURPLE, p.LINEN[0]], [p.PURPLE, p.PURPLES[1]])):
+        goods.rolls(i, 0.0, 3.6, F + row * 0.23, tones, length=1.05, r=0.14)
     goods.basket(i, -0.75, 2.6, F, 0.55, fill=p.FIG)
     goods.basket(i, 0.8, 2.6, F, 0.55, fill=[p.GRAIN])
     for k in range(3):

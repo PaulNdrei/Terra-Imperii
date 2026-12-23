@@ -116,7 +116,7 @@ def _middle(b):
     basin(b, 0.75, -0.9, 0.02, 1.3, 0.75, 0.55, level=0.16)
     signs.column(b, -0.65, -0.9, 0.02, 3.4, 0.2, sides=8)
     signs.crescent(b, -0.65, -0.88, 3.72, 0.3, thick=0.05)
-    b.box(-0.65, -0.88, 3.4, 0.09, 0.09, 0.22, p.BRONZE, bevel=0.0)
+    b.box(-0.65, -0.85, 3.4, 0.06, 0.07, 0.58, p.BRONZE, bevel=0.0)
 
 
 def _site(parts):

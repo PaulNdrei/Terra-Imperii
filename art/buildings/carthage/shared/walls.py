@@ -59,13 +59,13 @@ def corner_posts(part, corners, height, which=(0, 1, 2, 3), base=0.34, rise=0.62
     kit.quoins(part, corners, height, which, color=p.SANDSTONE, size=0.5, out=0.03, rise=rise, base=base, bevel=0.0)
 
 
-def post(part, a, b, u, height, z=0.3):
+def post(part, a, b, u, height, z=0.3, wide=0.72):
     """A post of the wall that the plaster leaves free: long stones that stand and lie in turn."""
     with part.along(a, b, z):
         at, row = 0.0, 0
         while at < height - 0.1:
             tall = min(0.34 if row % 2 else 0.72, height - at)
-            part.box(u, 0.02, at, 0.72 if row % 2 else 0.3, 0.1, tall - 0.012, p.SANDSTONE, bevel=0.0)
+            part.box(u, 0.02, at, wide if row % 2 else 0.3, 0.1, tall - 0.012, p.SANDSTONE, bevel=0.0)
             at, row = at + tall, row + 1
 
 

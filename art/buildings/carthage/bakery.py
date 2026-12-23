@@ -1,6 +1,6 @@
 """The bread yard: tall ovens of clay under a sail, a mill that a person turns, and a counter to the street."""
 
-from shared import goods, ground, palette as p, roofs, signs, walls
+from shared import goods, ground, palette as p, roofs, walls
 from shared.line import basin, fence
 
 X0, XM, X1, Y0, Y1, H = -4.7, 0.2, 4.6, -3.2, 3.6, 2.75
@@ -37,7 +37,7 @@ def _front(b):
     x = X0 + SHOP
     b.box(x, Y0 + 0.1, 0.87, 2.5, 0.8, 0.11, p.SANDSTONE[0], bevel=0.03, bottom=True)
     b.box(x, Y0 + 0.08, 2.14, 2.6, 0.34, 0.16, p.SANDSTONE[1], bevel=0.0, bottom=True)
-    # Flat breads in piles, and small cakes with a pressed picture.
+    # Flat breads in piles, and small round cakes.
     for k, count in enumerate((4, 3, 5)):
         for n in range(count):
             goods.loaf(b, x - 0.85 + k * 0.42 + b.rng.uniform(-0.02, 0.02), Y0 - 0.02, 0.98 + n * 0.052, 0.36)
@@ -48,7 +48,6 @@ def _front(b):
     roofs.sail(b, [(x - 1.35, Y0 - 1.35, 2.1), (x + 1.35, Y0 - 1.35, 2.1), (x + 1.35, Y0 - 0.02, 2.55), (x - 1.35, Y0 - 0.02, 2.55)], sag=0.12)
     goods.basket(b, x - 0.75, Y0 - 0.5, 0.02, 0.6, fill=p.BREAD)
     goods.basket(b, x + 0.35, Y0 - 0.48, 0.02, 0.5, fill=[p.GRAIN])
-    signs.tanit(b, X0 + 3.12, Y0, 1.35, 0.62)
     ground.planter(b, 0.75, Y0 - 0.05, 0, 0.45)
 
 
@@ -58,7 +57,7 @@ def _yard(m):
     for x, y, size in OVENS:
         goods.tannur(b, x, y, 0.03, size, flame=b)
     # The sail gives shade to the bakers. Its poles stay in the open view.
-    roofs.canopy(m.roof, 0.6, 1.0, 4.3, 3.2, 0.03, 2.35, 0.35, poles=b)
+    roofs.canopy(m.roof, 0.6, 1.0, 4.14, 3.2, 0.03, 2.35, 0.35, poles=b)
     # The mill: a round stone turns on another one, on a stand of stone.
     b.lathe(1.2, 0.35, 0.03, [(0.42, 0), (0.4, 0.42), (0.5, 0.45), (0.5, 0.52)], p.SANDSTONE[1], sides=11, smooth=False)
     b.lathe(1.2, 0.35, 0.55, [(0.34, 0), (0.34, 0.12)], p.RUBBLE[1], sides=11, smooth=False)

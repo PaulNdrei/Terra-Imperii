@@ -19,12 +19,17 @@ internal sealed class Pastures(Ways ways)
     private const int Farthest = 26;
     private const int FarWater = 45;
 
+    // The real walk, not the straight line: else the flock walks all day to the other bank of a river.
+    private const int LongestWalk = 2 * Farthest * CostMap.Flat;
+
     /// <summary>The free cells around the middle of the flock.</summary>
     private const int Room = 2;
     private const int StopTicks = 900;
     private const int DrinkTicks = 500;
     private const int Noon = Clock.NightStart * 2 / 5;
-    private const int Pause = 100;
+
+    /// <summary>So long a shepherd waits who finds no grass. A person with nothing to do waits for a shorter time.</summary>
+    internal const int Pause = 100;
 
     private readonly Territory _territory = new();
     private readonly Springs _springs = new(ways);
@@ -93,7 +98,7 @@ internal sealed class Pastures(Ways ways)
                 var cell = new Cell(c, r);
                 if (Math.Max(Math.Abs(c - door.C), Math.Abs(r - door.R)) >= Nearest && IsFree(cell)
                     && IsFree(new(c - Room, r - Room)) && IsFree(new(c + Room, r - Room)) && IsFree(new(c - Room, r + Room)) && IsFree(new(c + Room, r + Room))
-                    && ways.CanReach(world, door, cell))
+                    && ways.Distance(world, cell, door) <= LongestWalk)
                 {
                     good.Add(cell);
                 }

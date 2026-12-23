@@ -186,12 +186,16 @@ public sealed class FlockTests
         town.World.Set(store, new Terra.Sim.Cities.Owner(other.Id));
         Shorn(town, fold);
         var land = new Terra.Sim.Borders.Territory();
+        Assert.Equal(other.Id, land.At(town.World, new(30, 52)));
+        var stops = 0;
         for (var i = 0; i < Clock.NightStart / 10; i++)
         {
             town.Run(10);
             var flock = FlockOf(town, fold);
+            stops += flock.Stop is null ? 0 : 1;
             Assert.NotEqual(other.Id, flock.Stop is { } stop ? land.At(town.World, Cell.Of(stop)) : null);
         }
+        Assert.True(stops > 0);
     }
 
     [Fact]
@@ -203,5 +207,58 @@ public sealed class FlockTests
         town.World.Set(town.Person(42, 38), new Job(weaver.Id, true));
         town.WaitUntil(Day);
         Assert.True(town.Total(Good.Clothes) + town.World.All<Terra.Sim.Living.Garment>().Count >= 4);
+    }
+
+    [Fact]
+    public void A_fold_with_no_free_grass_near_it_says_so()
+    {
+        var (bare, fold, _) = Pasture((_, _) => Ground.Sand);
+        Shorn(bare, fold);
+        bare.Run(300);
+        Assert.True(Flocks.HasNoGrass(bare.World, fold));
+        var (green, other, _) = Pasture();
+        Shorn(green, other);
+        green.Run(300);
+        Assert.False(Flocks.HasNoGrass(green.World, other));
+    }
+
+    [Fact]
+    public void A_led_shepherd_who_comes_home_can_shear()
+    {
+        var (town, fold, shepherd) = Pasture();
+        town.World.Set(shepherd, new Controlled());
+        town.Run(60);
+        town.World.Set(shepherd, SmallTown.At(30, 55));
+        town.Do(shepherd, Act.WalkTo(fold));
+        town.Do(shepherd, new Act(Deed.Enter, fold.Id));
+        Assert.Equal(Refusal.None, ActionRules.Check(town.World, shepherd, new Act(Deed.Shear, fold.Id)));
+    }
+
+    [Fact]
+    public void Grass_behind_a_long_way_around_the_river_is_not_near()
+    {
+        // The only ford is far in the south.
+        var town = new SmallTown(200, (c, r) => c is 39 or 40 && (r is < 180 or > 190) ? Ground.River : Ground.Grass);
+        var fold = town.Building(BuildingType.Sheepfold, 30, 28);
+        town.World.Set(town.Person(32, 38), new Job(fold.Id, true));
+        Shorn(town, fold);
+        for (var day = 0; day < 2; day++)
+        {
+            town.Until(() =>
+            {
+                Assert.True(FlockOf(town, fold).Stop is not { } stop || Cell.Of(stop).C < 40);
+                return town.World.Now >= (day * Day) + Clock.NightStart;
+            }, Day);
+            Assert.True(Flocks.IsHome(town.World, fold));
+        }
+    }
+
+    [Fact]
+    public void In_the_morning_the_sheep_wait_for_the_shepherd_at_home()
+    {
+        var (town, fold, _) = Pasture();
+        Shorn(town, fold);
+        town.WaitUntil(Clock.NightStart);
+        Assert.Null(FlockOf(town, fold).Stop);
     }
 }

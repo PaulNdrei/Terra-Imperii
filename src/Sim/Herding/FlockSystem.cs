@@ -38,11 +38,13 @@ public sealed class FlockSystem(Ways ways) : ISystem
         foreach (var (fold, flock) in world.All<Flock>())
         {
             var at = Move(world, fold, flock);
-            if (at != flock.At)
+            var isDay = Flocks.IsTimeToGraze(world.Now);
+            if (at != flock.At || (!isDay && flock.Stop != null))
             {
-                world.Set(fold, flock with { At = at });
+                // Else the sheep would leave alone in the morning, for the place of yesterday.
+                world.Set(fold, flock with { At = at, Stop = isDay ? flock.Stop : null });
             }
-            else if (world.Now % Interval == 0 && Flocks.IsTimeToGraze(world.Now) && !Flocks.IsHome(world, fold))
+            else if (world.Now % Interval == 0 && isDay && !Flocks.IsHome(world, fold))
             {
                 Graze(world, fold, flock);
             }
@@ -110,6 +112,11 @@ public sealed class FlockSystem(Ways ways) : ISystem
         }
         var leader = world.Get<Position>(person);
         var isLed = world.Has<Controlled>(person);
+        if (isLed && Flocks.CanShear(world, fold))
+        {
+            // Who comes home to shear must find the sheep there.
+            return flock.At;
+        }
         // The door of the own fold is no reason to go out: the shepherd must lead them away from it.
         if (Reach.Near(flock.At, leader, Behind) || Reach.At(world, leader, fold) || (!isLed && flock.Stop == null))
         {

@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Herding;
 
@@ -56,6 +57,11 @@ public static class Flocks
     /// A day and a half without water: the wool grows at half of the pace. In winter the sheep eat snow and hay.
     /// </summary>
     public static bool IsThirsty(World world, Flock flock) => Clock.WarmTicks(world.Now) - Clock.WarmTicks(Math.Max(0, flock.DrankAt)) - Math.Min(0, flock.DrankAt) > Calendar.TicksPerDay * 3 / 2;
+
+    /// <summary>The shepherd waits at home, because no free grass is near.</summary>
+    public static bool HasNoGrass(World world, Entity fold) =>
+        IsTimeToGraze(world.Now) && IsHome(world, fold) && !CanShear(world, fold)
+        && HireSystem.Workers(world, fold).Any(worker => world.TryGet<Doing>(worker, out var doing) && doing.Act == Act.Wait(Pastures.Pause));
 
     internal static bool CanShear(World world, Entity fold) => IsHome(world, fold) && ToShear(world.Get<Flock>(fold), world.Now) > 0;
 

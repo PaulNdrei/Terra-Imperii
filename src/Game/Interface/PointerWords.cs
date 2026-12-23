@@ -21,11 +21,11 @@ internal sealed partial class PointerWords : Control
     private readonly Controls _controls;
     private readonly Placer _placer;
     private readonly Func<Vector2, float> _height;
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 8, 6));
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 12, 6) { Visible = false });
     private readonly Label _title = Style.Text("", 16, Style.TerracottaDark, true);
     private readonly Label _state = Style.Text("", 14);
     private readonly Label _price = Style.Text("", 13, Style.SoftInk);
-    private readonly Label _help = Style.Text("", 12, Style.SoftInk);
+    private readonly Label _help = Style.Text("", 13, Style.SoftInk);
     private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
 
     private Draft? _counted;
@@ -51,8 +51,8 @@ internal sealed partial class PointerWords : Control
     public override void _Process(double delta)
     {
         QueueRedraw();
-        _plate.Visible = _controls.IsOverWorld && Fill();
-        if (_plate.Visible)
+        _plate.IsOpen = _controls.IsOverWorld && Fill();
+        if (_plate.IsOpen)
         {
             _plate.ResetSize();
             _plate.Position = Style.Inside(_controls.Mouse + new Vector2(26, 24), _plate.Size, Size);

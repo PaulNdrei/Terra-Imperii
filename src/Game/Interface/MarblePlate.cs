@@ -12,8 +12,14 @@ namespace Terra.Game.Interface;
 internal partial class MarblePlate : PanelContainer
 {
     private const float Band = 15;
+    private const int RoomForNails = 11;
+    private const float OpenSeconds = 0.16f;
+    private const float CloseSeconds = 0.1f;
     private readonly bool _hasBand;
+    private readonly bool _hasNails;
     private readonly int _seed;
+    private readonly StyleBoxFlat _box;
+    private Tween? _fade;
 
     public MarblePlate()
         : this(false)
@@ -22,8 +28,8 @@ internal partial class MarblePlate : PanelContainer
 
     public MarblePlate(bool hasBand, int margin = 10, int seed = 0)
     {
-        (_hasBand, _seed) = (hasBand, seed);
-        var plate = Style.Box(Style.Marble, Style.BronzeDark, 6, 1);
+        (_hasBand, _hasNails, _seed) = (hasBand, margin >= RoomForNails, seed);
+        var plate = _box = Style.Box(Style.Marble, Style.BronzeDark, 6, 1);
         plate.ShadowColor = new Color(0.12f, 0.07f, 0.03f, 0.35f);
         plate.ShadowSize = 7;
         plate.ShadowOffset = new(0, 2);
@@ -32,6 +38,41 @@ internal partial class MarblePlate : PanelContainer
         AddThemeStyleboxOverride("panel", plate);
         FocusMode = FocusModeEnum.None;
         ClipContents = false;
+    }
+
+    /// <summary>
+    /// Opens or closes the plate with a short fade. A plate that begins closed is not visible, so it asks this and not
+    /// `Visible`: a plate that closes is still on the screen for a moment, but it takes no click.
+    /// </summary>
+    public bool IsOpen
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+            field = value;
+            MouseBehaviorRecursive = value ? MouseBehaviorRecursiveEnum.Inherited : MouseBehaviorRecursiveEnum.Disabled;
+            _fade?.Kill();
+            _fade = CreateTween();
+            if (value)
+            {
+                Modulate = Visible ? Modulate : Colors.Transparent;
+                Visible = true;
+                _fade.TweenProperty(this, "modulate", Colors.White, OpenSeconds);
+                return;
+            }
+            _fade.TweenProperty(this, "modulate", new Color(1, 1, 1, 0), CloseSeconds);
+            _fade.TweenCallback(Callable.From(() => Visible = false));
+        }
+    }
+
+    /// <summary>The room between the frame and what stands at the left and the right end.</summary>
+    public float Sides
+    {
+        set => (_box.ContentMarginLeft, _box.ContentMarginRight) = (value, value);
     }
 
     public override void _Draw()
@@ -69,11 +110,15 @@ internal partial class MarblePlate : PanelContainer
         }
     }
 
-    // Two bronze lines with a small gap, and a nail in each corner.
+    // Two bronze lines with a small gap, and a nail in each corner. A thin plate has no room for nails.
     private void Bevel(Vector2 size)
     {
         DrawLine(new(5, 1.5f), new(size.X - 5, 1.5f), new Color(1, 1, 1, 0.8f), 1);
         Outline(new Rect2(3.5f, 3.5f, size.X - 7, size.Y - 7), Style.Bronze, 1.4f);
+        if (!_hasNails)
+        {
+            return;
+        }
         foreach (var x in (float[])[8, size.X - 8])
         {
             foreach (var y in (float[])[8, size.Y - 8])

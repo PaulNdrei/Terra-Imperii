@@ -4,6 +4,9 @@ Read `docs/look.md` first. The thinking and the texts of a panel are in `src/Pla
 
 - **Never choose a color, a font or a box here.** Take them from `Style.cs`.
 - **`MarblePlate` is the ground of each panel:** marble with a bronze border. Large panels also have the band with the meander. `StoneButton` and `SlotButton` are the buttons. `MenuLayer.Page` (in `Saves`) makes a page of a menu.
+- **Open and close a plate with `IsOpen`,** not with `Visible`. It fades for a moment, and a plate that closes takes no click. Ask `IsOpen` too. A menu has the same property.
+- **Words over the world** (a message, the pause, the keys of a led body) stand on a `WordStrip`. An outline alone is hard to read over grass.
+- **Keep the ends of a plate free:** nails need a margin of 11 or more, and `MarblePlate` leaves them out below that. `Style.Line` is the line between two parts.
 - **Letters:** the title font in 19 or more, texts in 14 or 15 with `Ink`, less important ones with `SoftInk`, and never under 13. Green, amber and red come from `Style.Of(level)`, and only for a state.
 - **Quiet first.** Show what the player needs now. Details go in a tip, which appears under the mouse. A panel never hides the middle of the screen during play.
 - **Each button** has a picture, its key and a tip, and it says why it is not possible.

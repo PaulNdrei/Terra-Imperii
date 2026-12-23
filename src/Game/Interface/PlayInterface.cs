@@ -85,19 +85,16 @@ internal sealed partial class PlayInterface : CanvasLayer
         _selection.Refresh();
         _relation.Refresh();
         _life.Refresh();
-        MarblePlate? page = _relation.Visible ? _relation : _life.Visible ? _life : null;
-        _commands.Room = width - (page is not null ? page.Position.X + (page.Size.X * page.Scale.X) : _selection.Visible ? _selection.Position.X + _selection.Size.X : 0);
+        MarblePlate? page = _relation.IsOpen ? _relation : _life.IsOpen ? _life : null;
+        _commands.Room = width - (page is not null ? page.Position.X + (page.Size.X * page.Scale.X) : _selection.IsOpen ? _selection.Position.X + _selection.Size.X : 0);
         _commands.Refresh();
         _notes.Refresh();
         _wasPageOpen = _play.IsPageOpen;
         Greet();
 
-        // One of the people sees the city, not its panels.
-        var isLeading = _play.Mode == Mode.Leading;
-        (_selection.Visible, _commands.Visible) = (_selection.Visible && !isLeading && !_play.IsPageOpen, !isLeading);
         Hud.Below = Math.Max(
-            _selection.Visible && _selection.Position.X + _selection.Size.X > (width / 2) - HalfMessage ? _selection.Size.Y : 0,
-            _commands.Visible && _commands.Position.X < (width / 2) + HalfMessage ? _commands.Size.Y : 0);
+            _selection.IsOpen && _selection.Position.X + _selection.Size.X > (width / 2) - HalfMessage ? _selection.Size.Y : 0,
+            _commands.IsOpen && _commands.Position.X < (width / 2) + HalfMessage ? _commands.Size.Y : 0);
     }
 
     public override void _ExitTree() => Hud.Below = 0;

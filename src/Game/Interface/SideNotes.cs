@@ -13,12 +13,12 @@ internal sealed partial class SideNotes : Control
 {
     private const float HintWidth = 270;
     private const float NoticeWidth = 262;
-    private const float Top = 62;
+    private const float LeastTop = 62;
 
     private readonly PlayState _play;
     private readonly MarblePlate _hint = new(false, 12, 8);
     private readonly VBoxContainer _notices = Style.Column(6);
-    private readonly Label _said = Style.Text("", 17, Style.Marble, true);
+    private readonly WordStrip _said = new(17, true);
     private string? _shownHint;
     private string _shownPause = "";
     private readonly GoalList _goals = new();
@@ -26,7 +26,7 @@ internal sealed partial class SideNotes : Control
     private Label? _words;
     private SeasonBar? _progress;
     private readonly List<NoticePlate> _plates = [];
-    private readonly Label _more = Style.Text("", 13, Style.Marble);
+    private readonly WordStrip _more = new(13) { SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
     private string[] _hidden = [];
     private HashSet<string> _dangers = [];
     private Tween? _fade;
@@ -38,14 +38,8 @@ internal sealed partial class SideNotes : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_hint);
         AddChild(_notices);
-        _more.HorizontalAlignment = HorizontalAlignment.Right;
-        _more.AddThemeColorOverride("font_outline_color", new Color(Style.Ink, 0.85f));
-        _more.AddThemeConstantOverride("outline_size", 5);
         _notices.AddChild(TipLayer.For(_more, () => new(Texts["notice.more", _hidden.Length], string.Join('\n', _hidden))));
         _hint.Visible = false;
-        _said.AddThemeColorOverride("font_outline_color", new Color(Style.Ink, 0.85f));
-        _said.AddThemeConstantOverride("outline_size", 7);
-        _said.HorizontalAlignment = HorizontalAlignment.Center;
         AddChild(_said);
         play.Said += Say;
     }
@@ -57,6 +51,9 @@ internal sealed partial class SideNotes : Control
 
     private Texts Texts => _play.Texts;
 
+    // With large letters, the bar has two rows.
+    private static float Top => Mathf.Max(LeastTop, TopBar.End + 8);
+
     // A led body stands still in a pause, so the words must not promise orders.
     private string PauseText => Texts[_play.Mode == Mode.Leading ? "paused.leading" : _play.PausedWords];
 
@@ -67,25 +64,30 @@ internal sealed partial class SideNotes : Control
         ShowHint();
         ShowNotices();
         _notices.Visible = _play.Mode != Mode.Leading;
+        _hint.Position = new(14, Top);
         // The pages of the neighbor and of the city take the left side.
-        _hint.Visible = _play.Mode != Mode.Leading && !_play.IsPageOpen && _shownHint?.Length > 0;
+        _hint.IsOpen = _play.Mode != Mode.Leading && !_play.IsPageOpen && _shownHint?.Length > 0;
         if (_play.Problem is { } problem)
         {
             _fade?.Kill();
             (_said.Text, _said.Modulate) = (problem, Colors.White);
         }
-        else if (_play.Clock.IsPaused && (_said.Text.Length == 0 || (IsPauseText && _said.Text != PauseText)))
+        else if (_play.Clock.IsPaused && !_play.IsMenuOpen && (_said.Text.Length == 0 || (IsPauseText && _said.Text != PauseText)))
         {
             _fade?.Kill();
             _said.Modulate = Colors.White;
             _said.Text = _shownPause = PauseText;
         }
-        else if (!_play.Clock.IsPaused && IsPauseText)
+        else if ((!_play.Clock.IsPaused || _play.IsMenuOpen) && IsPauseText)
         {
-            (_said.Text, _play.PausedWords) = ("", "paused");
+            _said.Text = "";
+            if (!_play.Clock.IsPaused)
+            {
+                _play.PausedWords = "paused";
+            }
         }
         _said.ResetSize();
-        _said.Position = new((Size.X - _said.Size.X) / 2, Mathf.Max(Top, TopBar.End + 8) + 4);
+        _said.Position = new((Size.X - _said.Size.X) / 2, Top);
     }
 
     /// <summary>Shows some words in the middle for a moment.</summary>
@@ -119,9 +121,6 @@ internal sealed partial class SideNotes : Control
         _shownHint = name;
         if (step is null)
         {
-            var leaves = _hint.CreateTween();
-            leaves.TweenProperty(_hint, "modulate:a", 0f, 0.5f);
-            leaves.TweenCallback(Callable.From(() => _hint.Visible = _shownHint!.Length > 0));
             return;
         }
         Style.Clear(_hint);
@@ -134,11 +133,12 @@ internal sealed partial class SideNotes : Control
         _words = Style.Paragraph(step.Words, HintWidth, 15);
         _progress = new SeasonBar { Share = step.Share ?? 0, Visible = step.Share is not null };
         _hint.AddChild(Style.Column(7, Style.Row(8, title, new HintDots(step.Done ?? step.At, step.Count), skip), _words, _progress));
-        _hint.Visible = true;
         _hint.ResetSize();
-        _hint.Position = new(14, Top);
-        _hint.Modulate = new Color(1, 1, 1, 0);
-        _hint.CreateTween().TweenProperty(_hint, "modulate:a", 1f, 0.35f);
+
+        // Only the words are new. The plate stays, because a plate that goes and comes back would blink.
+        var words = _hint.GetChild<Control>(0);
+        words.Modulate = Colors.Transparent;
+        words.CreateTween().TweenProperty(words, "modulate", Colors.White, 0.35f);
     }
 
     private Step? NextGoal()
@@ -183,8 +183,7 @@ internal sealed partial class SideNotes : Control
             _plates[i].Show(i < shown.Length ? shown[i] : null);
         }
         _hidden = [.. all.Skip(shown.Length).Select(notice => notice.Text)];
-        _more.Visible = _hidden.Length > 0;
-        _more.Text = Texts["notice.more", _hidden.Length];
+        _more.Text = _hidden.Length > 0 ? Texts["notice.more", _hidden.Length] : "";
         Warn(all.Where(notice => notice.Severity == Severity.Danger).Select(notice => notice.Key).ToHashSet());
         _notices.ResetSize();
         _notices.Position = new(Size.X - _notices.Size.X - 14, Top);

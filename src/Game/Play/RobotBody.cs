@@ -1,6 +1,7 @@
 using System.Globalization;
 using Godot;
 using Terra.Game.Camera;
+using Terra.Game.Interface;
 using Terra.Play.Cities;
 using Terra.Play.Selections;
 using Terra.Play.Words;
@@ -168,7 +169,17 @@ internal sealed partial class Robot
 
     // A part of a panel by its name, such as `Notice0`, `Relative0`, `Home`, `Resident0` or `Page1`.
     private Control? Part(string name) =>
-        GetParent().FindChildren(name, owned: false).OfType<Control>().FirstOrDefault(part => part.IsVisibleInTree());
+        GetParent().FindChildren(name, owned: false).OfType<Control>().FirstOrDefault(part => part.IsVisibleInTree() && !IsClosing(part));
+
+    // It is on the screen for a moment, but the player cannot use it any more.
+    private static bool IsClosing(Node? part)
+    {
+        while (part is not null and not MarblePlate)
+        {
+            part = part.GetParent();
+        }
+        return part is MarblePlate { MouseBehaviorRecursive: Control.MouseBehaviorRecursiveEnum.Disabled };
+    }
 
     // The people who do this now, such as `doing:Drink`.
     private IEnumerable<Entity> At(string deed) =>

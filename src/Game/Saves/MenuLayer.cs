@@ -23,8 +23,9 @@ internal abstract partial class MenuLayer : CanvasLayer
 
     private readonly Control _all = new();
     private readonly CenterContainer _middle = new();
-    private readonly Label _message = Style.Text("", 18, Style.Marble, true);
+    private readonly WordStrip _message = new(18, true);
     private Action _page = () => { };
+    private string? _title;
 
     protected static Texts Texts => Language.Texts;
 
@@ -47,18 +48,17 @@ internal abstract partial class MenuLayer : CanvasLayer
         _all.AddChild(Style.Quiet(_middle));
         _all.Resized += Fit;
         _middle.MinimumSizeChanged += Fit;
-        _message.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
-        (_message.OffsetTop, _message.OffsetBottom) = (-100, -70);
-        _message.HorizontalAlignment = HorizontalAlignment.Center;
-        _message.AddThemeColorOverride("font_outline_color", new Color(Style.Ink, 0.9f));
-        _message.AddThemeConstantOverride("outline_size", 8);
-        _all.AddChild(_message);
+        var place = Style.Quiet(new CenterContainer());
+        place.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
+        (place.OffsetTop, place.OffsetBottom) = (-106, -66);
+        place.AddChild(_message);
+        _all.AddChild(place);
     }
 
     // The keys of the city must not work behind a menu. The key of the sound and the one that saves still do.
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        if (!Visible || @event is not InputEventKey key || Keyboard.Is(key, KeyActions.Music) || Keyboard.Is(key, KeyActions.Save))
+        if (!IsOpen || @event is not InputEventKey key || Keyboard.Is(key, KeyActions.Music) || Keyboard.Is(key, KeyActions.Save))
         {
             return;
         }
@@ -149,6 +149,13 @@ internal abstract partial class MenuLayer : CanvasLayer
         column.CustomMinimumSize = new(PageWidth, 0);
         plate.AddChild(column);
         _middle.AddChild(plate);
+        if (_title is not null && _title != title)
+        {
+            // Another page. The same page with a new choice stays as it is, because it would blink.
+            column.Modulate = Colors.Transparent;
+            column.CreateTween().TweenProperty(column, "modulate", Colors.White, OpenSeconds);
+        }
+        _title = title;
 
         // A keyboard starts at the first part that it can use.
         column.FindChildren("*", owned: false).OfType<Control>().FirstOrDefault(part => part is StoneSlider or StoneButton { Disabled: false })?.CallDeferred(Control.MethodName.GrabFocus);
@@ -349,7 +356,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         dialog.PopupCentered(new(900, 600));
     }
 
-    private static Label Centered(Label label)
+    protected static Label Centered(Label label)
     {
         label.HorizontalAlignment = HorizontalAlignment.Center;
         return label;

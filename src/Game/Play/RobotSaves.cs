@@ -99,7 +99,7 @@ internal sealed partial class Robot
         "place" => NewGame.Maps.FirstOrDefault(IsHere) == (key == "none" ? null : key),
         "civilization" => Culture.Of(play.World).ToString() == key,
         "opened" => WebLink.Last == key,
-        "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),
+        "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.IsOpen) == (number > 0),
         _ => null,
     };
 

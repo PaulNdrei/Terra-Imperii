@@ -62,7 +62,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
     public override void _Process(double delta)
     {
         _sinceReward += delta;
-        var isReading = menu.Visible || play.IsPageOpen;
+        var isReading = menu.IsOpen || play.IsPageOpen;
         if (_plate is not null && _plate.Visible == isReading)
         {
             // The rest of its time comes after the page.

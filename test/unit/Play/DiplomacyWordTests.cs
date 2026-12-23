@@ -191,12 +191,12 @@ public sealed class DiplomacyWordTests
         town.World.Set(person, new Owner(city));
         town.World.Set(town.World.Create(), new Relation(city, 0, RelationReasons.None, Stance.Closed, 0, 0));
         var mill = town.Building(BuildingType.Mill, 78, 60);
-        foreach (var purpose in new[] { Purpose.Warn, Purpose.WarnOfTrees })
+        foreach (var purpose in new[] { Purpose.Warn, Purpose.WarnOfTrees, Purpose.ComplainOfViolence })
         {
             var isMill = purpose == Purpose.Warn;
             var wrong = town.World.Create();
             town.World.Set(wrong, new Grievance(
-                city, 0, isMill ? GrievanceCause.Building : GrievanceCause.Trees, Zone.West, isMill ? mill.Id : 0,
+                city, 0, isMill ? GrievanceCause.Building : purpose == Purpose.WarnOfTrees ? GrievanceCause.Trees : GrievanceCause.Violence, Zone.West, isMill ? mill.Id : 0,
                 town.World.Get<Building>(mill).Middle, 20, Talks.Failed, 0, 2));
             town.World.Set(person, new Journey(0, purpose, wrong.Id, Stage.Wait, town.World.Now, Load.None, new(Good.Wood, 2), IsClosed: true));
             var answers = MessengerWords.Answers(town.World, English, person.Id);

@@ -7,6 +7,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -35,7 +36,7 @@ internal static class OrderCheck
             : Refusal.Malformed,
         Study study => Known(study.Piece) && study.Piece != Piece.None ? Refusal.None : Refusal.Malformed,
         StartDuty duty => Duties.IsWell(duty) ? Refusal.None : Refusal.Malformed,
-        EndDuty or CancelSite or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
+        EndDuty or CancelSite or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl or Follow => Refusal.None,
         _ => Refusal.Malformed,
     };
 
@@ -55,6 +56,7 @@ internal static class OrderCheck
             ErrandKind.Chop => world.Has<Tree>(to),
             ErrandKind.Craft => Storage.IsReady(world, to) && world.TryGet<Building>(to, out var building) && building.Kind.Recipe != null,
             ErrandKind.Train => Drills.HasPlace(world, to, person),
+            ErrandKind.Mourn => world.Has<Grave>(to),
             ErrandKind.Learn => Schools.HasSeat(world, to, person),
             _ => world.Has<Plot>(to),
         };

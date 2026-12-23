@@ -9,6 +9,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 
@@ -88,6 +89,10 @@ internal sealed class Planner
             if (_needs.Choose(person, isBusy ? errand : null) is { } need)
             {
                 _world.Set(person, errand = FirstEmptyHands(person, need));
+            }
+            else if (!isBusy && Graves.Visit(_world, _ways, person) is { } visit)
+            {
+                _world.Set(person, errand = visit);
             }
             else if (!isBusy)
             {

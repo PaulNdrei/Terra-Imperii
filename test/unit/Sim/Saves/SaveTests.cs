@@ -20,6 +20,7 @@ public sealed partial class SaveTests
     private static readonly string[] Caches =
     [
         "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._territory", "FightSystem.ways", "FlowField.*",
+        "GraveSystem._territory", "GraveSystem.ways",
         "HomeSystem._springs", "MapSystem.ways", "MayorSystem._territory", "MayorSystem._woods", "MigrationSystem.ways",
         "NoticeSystem._territory", "NoticeSystem._woods", "PlanSystem._springs", "PlanSystem._territory", "PlanSystem._trees", "PlanSystem.ways",
         "Springs._banks", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",

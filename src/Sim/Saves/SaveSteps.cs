@@ -43,6 +43,10 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Citizens.Skills", "Fighting", _ => 0L);
             saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
         },
+
+        // 9: the story of each life, the graves and the people whom the player follows. Nobody knows what happened to the
+        // people of an old city before, so their stories begin now.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

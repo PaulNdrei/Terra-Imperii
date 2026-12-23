@@ -1,0 +1,125 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Goods;
+using Terra.Sim.Lives;
+using Terra.Sim.Living;
+using Terra.Sim.Notices;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Living;
+using Terra.Sim.Work;
+using Xunit;
+using static Terra.Sim.Tests.Living.Settlers;
+
+namespace Terra.Sim.Tests.Lives;
+
+public sealed class GraveTests
+{
+    private static (Entity Entity, Grave Grave) Only(SmallTown town) => Assert.Single(town.World.All<Grave>());
+
+    [Fact]
+    public void The_family_walks_to_the_grave_and_the_first_one_lays_the_stone_that_stays()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Hut, 30, 30);
+        var (mother, father) = town.Couple(30, 34, age: 44);
+        var daughter = town.Child(32, 34, 20, (mother, father));
+        var stranger = town.Settler(33, 36);
+        town.World.Set(father, new Life(new([new(LifeEvent.Worked, 0, null, null, Skill.Baking, 9, 8)])));
+        town.Order(new Follow(father.Id, true));
+        town.Run(1);
+        Deaths.Die(town.World, father, DeathCause.OldAge);
+        var (entity, grave) = Only(town);
+        Assert.Equal((new Named(father.Id, Sex.Male, 0), 44, true, Civilization.Rome), (grave.Name, grave.Age, grave.WasFollowed, grave.Builders));
+        Assert.Equal(Skill.Baking, Life.Of(town.World, entity).MainWork?.Skill);
+        Assert.Contains(town.World.All<Notice>(), item => item.Component is { Kind: NoticeKind.DiedOfAge } news && news.Place == entity.Id);
+
+        town.Run(20);
+        Assert.False(Only(town).Grave.IsLaid);
+        Assert.Equal([mother.Id, daughter.Id], town.World.All<Farewell>().Select(item => item.Entity.Id));
+        town.Until(() => Only(town).Grave.IsLaid, 1_500);
+        var place = town.World.Get<Position>(entity);
+        var visitor = town.World.All<Doing>().First(item => item.Component.Act.Deed == Deed.Mourn).Entity;
+        Assert.InRange(Apart(town, visitor, place), 1_000, 1_500);
+        town.Until(() => town.World.All<Farewell>().Count == 0, 1_500);
+        Assert.False(town.World.Has<Errand>(stranger));
+
+        // Both stood there at their own place, and the grave is still there after some days.
+        town.Run(2 * Day);
+        Assert.Equal(place, town.World.Get<Position>(entity));
+    }
+
+    private static int Apart(SmallTown town, Entity person, Position place)
+    {
+        var at = town.World.Get<Position>(person);
+        return (int)Math.Sqrt(Math.Pow(at.X - place.X, 2) + Math.Pow(at.Z - place.Z, 2));
+    }
+
+    [Fact]
+    public void A_neighbor_goes_to_the_grave_of_a_person_with_no_family()
+    {
+        var town = new SmallTown();
+        var (dead, far, near) = (town.Settler(30, 34, 80), town.Settler(5, 5), town.Settler(31, 35));
+        Deaths.Die(town.World, dead, DeathCause.OldAge);
+        town.Run(20);
+        Assert.Contains(Assert.Single(town.World.All<Farewell>()).Entity, (Entity[])[far, near]);
+        town.Until(() => Only(town).Grave.IsLaid, 2_000);
+    }
+
+    [Fact]
+    public void The_graves_stand_apart_in_a_yard_outside_the_houses_and_nobody_builds_there()
+    {
+        var town = new SmallTown(96);
+        var hut = town.World.Get<Building>(town.Building(BuildingType.Hut, 48, 48));
+        town.Settler(48, 52);
+        for (var i = 0; i < 14; i++)
+        {
+            Deaths.Die(town.World, town.Settler(50, 52, 70), DeathCause.Cold);
+        }
+        town.Run(30);
+        Cell[] cells = [.. town.World.All<Grave>().Select(item => Cell.Of(town.World.Get<Position>(item.Entity)))];
+        Assert.Equal(14, cells.Distinct().Count());
+        Assert.All(cells, cell => Assert.True(Math.Max(Math.Abs(cell.C - hut.Column), Math.Abs(cell.R - hut.Row)) >= 8));
+        Assert.All(cells, cell => Assert.All(cells, other => Assert.True(cell == other || Math.Max(Math.Abs(cell.C - other.C), Math.Abs(cell.R - other.R)) >= 2)));
+        Assert.Single(town.World.All<Grave>().Select(item => item.Component.Yard).Distinct());
+        Assert.Equal(Refusal.GraveInTheWay, Placement.Check(town.World, new(BuildingType.Hut, cells[0].C - 1, cells[0].R - 1, 0)));
+    }
+
+    [Fact]
+    public void The_stone_stands_there_also_when_nobody_can_come()
+    {
+        var town = new SmallTown();
+        Deaths.Die(town.World, town.Settler(30, 34, 80), DeathCause.OldAge);
+        town.Run(GraveSystem.Patience + 20);
+        Assert.True(Only(town).Grave.IsLaid);
+    }
+
+    [Fact]
+    public void A_land_with_no_room_has_no_grave_and_the_game_goes_on()
+    {
+        var town = new SmallTown(20);
+        Deaths.Die(town.World, town.Settler(10, 10, 80), DeathCause.OldAge);
+        town.Run(20);
+        Assert.Equal(Grave.NoPlace, Only(town).Grave.Laid);
+        town.Run(Day + 20);
+        Assert.Empty(town.World.All<Grave>());
+    }
+
+    [Fact]
+    public void The_player_can_send_a_person_to_a_grave()
+    {
+        var town = new SmallTown();
+        Deaths.Die(town.World, town.Settler(30, 34, 80), DeathCause.OldAge);
+        var friend = town.Settler(31, 35);
+        town.Until(() => Only(town).Grave.IsLaid && town.World.All<Farewell>().Count == 0, 3_000);
+        town.Order(new Send(friend.Id, new(ErrandKind.Mourn, Only(town).Entity.Id)));
+        town.Run(2);
+        Assert.Equal(ErrandKind.Mourn, town.World.Get<Errand>(friend).Kind);
+        town.Until(() => !town.World.TryGet<Errand>(friend, out var errand) || errand.Kind != ErrandKind.Mourn, 1_500);
+        Assert.Empty(town.World.All<RefusedOrder>());
+    }
+}

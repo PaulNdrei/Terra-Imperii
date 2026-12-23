@@ -37,7 +37,7 @@ public sealed class Ways
     private World? _world;
     private CostMap _map = null!;
     private Blocks _blocks = null!;
-    private (long, long, long, long) _seen;
+    private (long, long, long, long, long) _seen;
     private long _cleanedAt;
 
     // The changes of the map since the start of this cache. A field remembers how many of them it knows.
@@ -238,7 +238,7 @@ public sealed class Ways
     /// <summary>Reads the changes of the map since the last time.</summary>
     internal void Refresh(World world)
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), world.Revision<Felling>());
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), world.Revision<Felling>(), world.Revision<Lives.Grave>());
         if (_world == world && _seen == now)
         {
             return;

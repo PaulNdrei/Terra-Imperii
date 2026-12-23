@@ -29,6 +29,7 @@ public sealed class DamageTests
         new TakeControl(8), new ReleaseControl(8),
         new AnswerMessenger(6, Choice.Accept), new SendGift(2, Good.Bread, 7), new EndAgreement(4), new Study(Piece.Arch),
         new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4),
+        new Follow(4, true), new Follow(4, false),
     ];
 
     private static readonly Message[] Messages =

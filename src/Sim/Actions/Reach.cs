@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Actions;
@@ -34,7 +35,9 @@ public static class Reach
 
     /// <summary>The cell where a walk to the target ends.</summary>
     public static Cell Goal(World world, Entity target) =>
-        world.TryGet<Building>(target, out var building) ? building.Entrance : Beside(world, world.Get<Position>(target));
+        world.TryGet<Building>(target, out var building) ? building.Entrance
+        : world.Has<Grave>(target) ? Graveyard.Front(Cell.Of(world.Get<Position>(target)))
+        : Beside(world, world.Get<Position>(target));
 
     /// <summary>Where goods that fall at this place lie: never in a wall or on ground that nobody can reach.</summary>
     internal static Position Ground(World world, Position place)

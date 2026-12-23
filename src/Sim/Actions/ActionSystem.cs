@@ -8,6 +8,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -75,6 +76,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             var ticks = (int)(world.Now - doing.Since);
             world.Set(person, world.Get<Skills>(person).After(skill, ticks));
             Discovery.Practice(world, person, skill, ticks);
+            LifeBook.Worked(world, person, skill, doing.Act);
         }
     }
 
@@ -130,6 +132,9 @@ public sealed class ActionSystem(Ways ways) : ISystem
             case Deed.Learn or Deed.Train:
                 // One lesson or one drill, and then the person looks for other work.
                 world.Remove<Errand>(person);
+                break;
+            case Deed.Mourn:
+                Graves.Leave(world, person, act.Target);
                 break;
             case Deed.Sleep when world.Has<Controlled>(person) && world.Get<Needs>(person).Sleep < Needs.Full:
                 // The player lies down once and not for each turn. A step ends it.

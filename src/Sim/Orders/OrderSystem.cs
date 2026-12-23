@@ -10,6 +10,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -72,6 +73,7 @@ public sealed class OrderSystem : ISystem
             ReleaseControl release => Has(release.Person),
             StartDuty duty => Has(duty.Person),
             EndDuty duty => Has(duty.Person),
+            Follow follow => Has(follow.Person),
             _ => true,
         };
 
@@ -106,12 +108,30 @@ public sealed class OrderSystem : ISystem
         ReleaseControl release => Release(world, new(release.Person)),
         StartDuty duty => Duties.Start(world, new(duty.Person), duty),
         EndDuty duty => Duties.End(world, new(duty.Person)),
+        Follow follow => Mark(world, new(follow.Person), follow.IsOn),
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
         SendGift gift => Gift(world, gift, city),
         EndAgreement end => End(world, new(end.Agreement), city),
         Study study => KnowledgeRules.Choose(world, city, study.Piece),
         _ => throw new NotSupportedException(order.ToString()),
     };
+
+    private static Refusal Mark(World world, Entity person, bool isOn)
+    {
+        if (!world.Has<Citizen>(person))
+        {
+            return Refusal.Gone;
+        }
+        if (isOn)
+        {
+            world.Set(person, new Followed());
+        }
+        else
+        {
+            world.Remove<Followed>(person);
+        }
+        return Refusal.None;
+    }
 
     private static Refusal Gift(World world, SendGift gift, int city)
     {

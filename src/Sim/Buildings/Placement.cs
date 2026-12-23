@@ -3,6 +3,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Buildings;
@@ -76,7 +77,7 @@ public static class Placement
         return land.StepCost(cell.C, cell.R) == 0 ? Refusal.TooSteep : Refusal.None;
     }
 
-    /// <summary>Goods on the ground stop a building. Trees do not: people cut them. Rocks do not: the building hides them.</summary>
+    /// <summary>Goods on the ground and graves stop a building. Trees do not: people cut them. Rocks do not: the building hides them.</summary>
     internal static Refusal Things(World world, Func<Cell, bool> covers)
     {
         foreach (var (entity, _) in world.All<Pile>())
@@ -84,6 +85,13 @@ public static class Placement
             if (covers(Cell.Of(world.Get<Position>(entity))))
             {
                 return Refusal.GoodsInTheWay;
+            }
+        }
+        foreach (var (entity, _) in world.All<Grave>())
+        {
+            if (world.TryGet<Position>(entity, out var at) && covers(Cell.Of(at)))
+            {
+                return Refusal.GraveInTheWay;
             }
         }
         return Refusal.None;

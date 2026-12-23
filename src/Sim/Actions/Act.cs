@@ -42,6 +42,9 @@ public enum Deed : byte
     /// <summary>Practices with weapons in a training ground.</summary>
     Train,
 
+    /// <summary>Stands before a grave.</summary>
+    Mourn,
+
     // What the body needs. They come after the work: the order is part of the rules.
     Eat,
     Drink,

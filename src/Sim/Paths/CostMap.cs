@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Paths;
@@ -137,6 +138,14 @@ internal sealed class CostMap
             {
                 next[Index(cell)] = 0;
                 _exits[Index(cell)] = Index(cell == building.Door ? building.Entrance : building.Door);
+            }
+        }
+        foreach (var (entity, _) in world.All<Grave>())
+        {
+            // Nobody walks through the stone, and people can still leave a building that stood there first.
+            if (world.TryGet<Position>(entity, out var at) && !_exits.ContainsKey(Index(Cell.Of(at))))
+            {
+                next[Index(Cell.Of(at))] = 0;
             }
         }
         List<OldCost> changed = [];

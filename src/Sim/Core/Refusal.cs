@@ -54,4 +54,7 @@ public enum Refusal : byte
 
     /// <summary>The person has too little breath for this movement of combat.</summary>
     OutOfBreath,
+
+    /// <summary>Nobody builds on a grave.</summary>
+    GraveInTheWay,
 }

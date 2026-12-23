@@ -75,6 +75,9 @@ public sealed record StartDuty(int Person, DutyKind Kind, int Target, CellList R
 /// <summary>Ends the military job. The person brings the weapons back and works again.</summary>
 public sealed record EndDuty(int Person) : Order;
 
+/// <summary>Marks a person, so that the player gets news of this life and of the family. Or it takes the mark away.</summary>
+public sealed record Follow(int Person, bool IsOn) : Order;
+
 /// <summary>An order that waits for its tick. It is a component of its own entity.</summary>
 /// <param name="Tick">The tick.</param>
 /// <param name="Order">The order.</param>

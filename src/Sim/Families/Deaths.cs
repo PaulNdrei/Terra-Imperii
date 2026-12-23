@@ -3,12 +3,13 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
 
 namespace Terra.Sim.Families;
 
-/// <summary>The end of a life. The goods stay, and the family is sad.</summary>
+/// <summary>The end of a life. The goods stay, the family is sad, and the person gets a grave.</summary>
 internal static class Deaths
 {
     public static void Die(World world, Entity person, DeathCause cause)
@@ -24,6 +25,8 @@ internal static class Deaths
                 world.Set(other, new Grief(world.Now));
             }
         }
+        LifeBook.Lost(world, person);
+        var grave = Graves.Dig(world, person, cause);
         CityLog.Change(world, Ownership.Of(world, person), log => cause switch
         {
             DeathCause.OldAge => log with { DiedOfAge = log.DiedOfAge + 1 },
@@ -40,7 +43,7 @@ internal static class Deaths
             DeathCause.Combat => NoticeKind.DiedInCombat,
             _ => NoticeKind.DiedOfCold,
         };
-        News.Report(world, kind, cause == DeathCause.OldAge ? Severity.Info : Severity.Danger, at, city: Ownership.Of(world, person));
+        News.Report(world, kind, cause == DeathCause.OldAge ? Severity.Info : Severity.Danger, at, grave.Id, city: Ownership.Of(world, person));
         world.Destroy(person);
     }
 

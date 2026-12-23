@@ -60,6 +60,13 @@ public static class Farms
         {
             taken[Cell.Of(world.Get<Position>(entity))] = true;
         }
+        foreach (var (entity, _) in world.All<Lives.Grave>())
+        {
+            if (world.TryGet<Position>(entity, out var grave))
+            {
+                taken[Cell.Of(grave)] = true;
+            }
+        }
         var open = new PriorityQueue<Cell, long>();
         var order = 0;
         void See(Cell cell)

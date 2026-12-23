@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -27,6 +28,10 @@ internal static class ErrandSteps
         if (!world.Has<Position>(target))
         {
             return null;
+        }
+        if (errand.Kind == ErrandKind.Mourn)
+        {
+            return Graves.Next(world, ways, person, target);
         }
         if (Tool(world, ways, person, errand, hands) is { } tool)
         {
@@ -123,6 +128,7 @@ internal static class ErrandSteps
         ErrandKind.Demolish => Deed.Demolish,
         ErrandKind.Learn => Deed.Learn,
         ErrandKind.Train => Deed.Train,
+        ErrandKind.Mourn => Deed.Mourn,
         _ => world.TryGet<Building>(new(errand.To), out var building) ? building.Kind.Recipe?.Deed ?? Deed.Dig : Deed.Dig,
     };
 }

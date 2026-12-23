@@ -1,0 +1,66 @@
+using Godot;
+using Terra.Game.Interface;
+using Terra.Game.Shell;
+using Terra.Play.Saves;
+using Terra.Play.Words;
+
+namespace Terra.Game.Saves;
+
+/// <summary>One save of the list: the picture, the date, the people, and a button to export it.</summary>
+internal sealed partial class SaveRow : HBoxContainer
+{
+    public const float Height = 92;
+    private const float PictureWidth = 142;
+
+    public SaveRow()
+        : this(new("", SaveKind.Own, null, [], null), () => { }, () => { })
+    {
+    }
+
+    public SaveRow(SavedGame save, Action open, Action export)
+    {
+        var texts = Language.Texts;
+        AddThemeConstantOverride("separation", 8);
+        var row = new StoneButton("menu.save-row", "", open) { Disabled = save.Problem is not null, CustomMinimumSize = new(0, Height), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        AddChild(row);
+        var title = save.Header is { } header ? SaveWords.When(header) : Path.GetFileName(save.Path);
+        var words = Style.Column(3, Style.Text(title, 19, Style.Ink, true));
+        if (save.Header is { } about && save.Problem is null)
+        {
+            words.AddChild(Style.Text(SaveWords.About(texts, about), 15));
+        }
+        if (save.Problem is { } problem)
+        {
+            words.AddChild(Style.Paragraph(SaveWords.Problem(texts, problem), 300, 14, Style.Bad));
+        }
+        else if (save.Kind == SaveKind.Auto)
+        {
+            words.AddChild(Style.Text(texts["saves.auto"], 14, Style.SoftInk));
+        }
+        words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        var inside = Style.Row(14, Picture(save, new(PictureWidth, Height - 12)), words);
+        inside.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        inside.OffsetLeft = 6;
+        row.AddChild(inside);
+        if (save.Problem is null)
+        {
+            var send = new StoneButton("menu.export-row", texts["menu.export"], export, 15) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            AddChild(send);
+        }
+    }
+
+    /// <summary>The small picture of a save, or an empty plate.</summary>
+    public static Control Picture(SavedGame save, Vector2 size)
+    {
+        var image = new Image();
+        var isGood = save.Picture.Count > 0 && image.LoadJpgFromBuffer([.. save.Picture]) == Error.Ok;
+        return Style.Quiet(new TextureRect
+        {
+            Texture = isGood ? ImageTexture.CreateFromImage(image) : null,
+            CustomMinimumSize = size,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        });
+    }
+}

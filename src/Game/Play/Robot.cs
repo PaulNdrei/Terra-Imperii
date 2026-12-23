@@ -2,6 +2,7 @@ using System.Globalization;
 using Godot;
 using Terra.Game.Interface;
 using Terra.Game.Land;
+using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Selections;
@@ -24,7 +25,12 @@ namespace Terra.Game.Play;
 /// </summary>
 internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, DirectControl direct, Func<int, Vector3?> shown) : Node
 {
-    private readonly Queue<string> _steps = new(File.ReadAllLines(file).Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0));
+    // A new game is a new scene with a new robot. It goes on with the steps that are left.
+    private static Queue<string>? _left;
+    private static (long Tick, ulong Hash) _remembered;
+
+    private readonly bool _isNext = _left is not null;
+    private readonly Queue<string> _steps = _left ??= new(File.ReadAllLines(file).Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0));
     private Vector2 _mouse;
     private string _answer = "";
 
@@ -53,6 +59,11 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         try
         {
             await Frames(20);
+            if (_isNext && _steps.TryPeek(out var first) && first == "reload")
+            {
+                // The scene changed before the last robot could wait for it.
+                _steps.Dequeue();
+            }
             _mouse = GetViewport().GetVisibleRect().GetCenter();
             while (_steps.TryDequeue(out var step))
             {
@@ -119,6 +130,13 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
                 GetViewport().GetTexture().GetImage().SavePng(words[1]);
                 break;
+            case "remember":
+                _remembered = (play.World.Now, play.World.StateHash());
+                break;
+            case "reload":
+                // The next game comes. This robot goes away with its scene.
+                await Seconds(60);
+                throw new InvalidOperationException("The other game did not come.");
             case "expect":
                 await Frames(8);
                 Check(words[1]);
@@ -172,6 +190,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "busy" => direct.Progress is not null,
             "answer" => _answer == parts[1],
             "mode" => play.Mode == Enum.Parse<Mode>(parts[1]),
+            "same" => (play.World.Now, play.World.StateHash()) == _remembered,
+            "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
+            "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),
             "paused" => play.Clock.IsPaused,
             "speed" => play.Clock.Speed == number && !play.Clock.IsPaused,
             "hint" => play.Hints.Current == number,
@@ -199,6 +220,11 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             var key = text[7..];
             return GetParent().FindChildren("*", owned: false).OfType<SlotButton>().FirstOrDefault(button => button.KeyName == key && button.IsVisibleInTree())?.GetGlobalRect().GetCenter()
                 ?? throw new InvalidOperationException($"No button has the key {key}.");
+        }
+        if (text.StartsWith("menu.", StringComparison.Ordinal) || text.StartsWith("saves.", StringComparison.Ordinal))
+        {
+            return GetTree().Root.FindChildren("*", owned: false).OfType<StoneButton>().FirstOrDefault(button => button.Key == text && button.IsVisibleInTree())?.GetGlobalRect().GetCenter()
+                ?? throw new InvalidOperationException($"No menu has {text}.");
         }
         var at = Ground(text);
         var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : 1.2f;
@@ -309,7 +335,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     {
         for (var i = 0; i < Math.Abs(steps); i++)
         {
-            Send(new InputEventMouseButton { ButtonIndex = steps > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = true }, _mouse);
+            var button = steps > 0 ? MouseButton.WheelUp : MouseButton.WheelDown;
+            Send(new InputEventMouseButton { ButtonIndex = button, Pressed = true }, _mouse);
+            Send(new InputEventMouseButton { ButtonIndex = button }, _mouse);
             await Frames(2);
         }
         await Seconds(0.5f);
@@ -356,6 +384,11 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     {
         for (var i = 0; i < count; i++)
         {
+            if (!IsInsideTree())
+            {
+                // The scene of this robot is gone. The next robot has the steps.
+                await new TaskCompletionSource().Task;
+            }
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
     }

@@ -83,6 +83,11 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     /// <summary>The player wants to be this person.</summary>
     public event Action<int>? Led;
 
+    /// <summary>Esc with nothing to go back from.</summary>
+    public event Action? MenuAsked;
+
+    public void AskMenu() => MenuAsked?.Invoke();
+
     /// <summary>The words of a serious problem, or null. They stay on the screen.</summary>
     public string? Problem { get; private set; }
 

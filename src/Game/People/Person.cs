@@ -72,6 +72,9 @@ internal sealed class Person
     /// <summary>Carries each load before the body. At the eyes of a person, a log on the shoulder would hide the world.</summary>
     public bool InArms { get; set; }
 
+    /// <summary>A foot met the ground since the last picture.</summary>
+    public bool Steps { get; private set; }
+
     public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora;
 
     /// <summary>The next tick of the rules.</summary>
@@ -113,6 +116,7 @@ internal sealed class Person
             Change(next);
         }
         _blend = Math.Min(1, _blend + (step / _blendSeconds));
+        Steps = false;
         if (_to.Progress is { } progress)
         {
             var spot = float.Lerp(_from.Progress ?? progress, progress, share);
@@ -122,7 +126,11 @@ internal sealed class Person
         {
             // The feet follow the way that the body really made, so they never slide, and they stop when a tick is late.
             var made = new Vector2(Place.X - before.X, Place.Z - before.Z).Length();
+            var last = _moment;
             _moment += made / (_clip.Stride * Scale);
+
+            // The left heel lands at the start of each walk, and the right one in the middle.
+            Steps = MathF.Floor(_moment * 2) > MathF.Floor(last * 2);
             _moment -= MathF.Floor(_moment);
         }
         else

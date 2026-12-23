@@ -15,7 +15,7 @@ internal static class RiverWater
         NeverRise(draft);
         Level(draft);
         // The bed moves with its water, so that the depth and the fords stay as they were.
-        for (var index = 0; index < LandDraft.Count; index++)
+        for (var index = 0; index < draft.Count; index++)
         {
             if (draft.Channel[index] && draft.Ground[index] != Ground.Sea)
             {
@@ -28,14 +28,14 @@ internal static class RiverWater
     // From the sea up through the water: a corner below the one before it, on the way down, comes up to it.
     private static void NeverRise(LandDraft draft)
     {
-        var seen = new bool[LandDraft.Count];
+        var seen = new bool[draft.Count];
         var open = new PriorityQueue<int, long>();
         void Add(int index)
         {
             seen[index] = true;
             open.Enqueue(index, Priority(draft, index));
         }
-        for (var index = 0; index < LandDraft.Count; index++)
+        for (var index = 0; index < draft.Count; index++)
         {
             if (draft.Ground[index] == Ground.Sea)
             {
@@ -45,7 +45,7 @@ internal static class RiverWater
         Span<int> around = stackalloc int[8];
         while (open.TryDequeue(out var index, out _))
         {
-            foreach (var next in around[..Around(index, around)])
+            foreach (var next in around[..Around(draft, index, around)])
             {
                 if (!seen[next] && draft.Ground[next] == Ground.River)
                 {
@@ -60,7 +60,7 @@ internal static class RiverWater
     private static void Level(LandDraft draft)
     {
         var open = new PriorityQueue<int, long>();
-        for (var index = 0; index < LandDraft.Count; index++)
+        for (var index = 0; index < draft.Count; index++)
         {
             if (draft.Water[index] != Land.NoWater)
             {
@@ -74,7 +74,7 @@ internal static class RiverWater
             {
                 continue;
             }
-            foreach (var next in around[..Around(index, around)])
+            foreach (var next in around[..Around(draft, index, around)])
             {
                 if (draft.Water[next] != Land.NoWater && draft.Water[next] > draft.Water[index] + Step)
                 {
@@ -90,14 +90,14 @@ internal static class RiverWater
     {
         bool Wet(int index) => draft.Channel[index] && draft.Height[index] < draft.Water[index];
         Span<int> around = stackalloc int[8];
-        for (var index = 0; index < LandDraft.Count; index++)
+        for (var index = 0; index < draft.Count; index++)
         {
             if (draft.Water[index] == Land.NoWater || draft.Ground[index] == Ground.Sea || Wet(index))
             {
                 continue;
             }
             var water = draft.Water[index];
-            foreach (var next in around[..Around(index, around)])
+            foreach (var next in around[..Around(draft, index, around)])
             {
                 if (Wet(next))
                 {
@@ -112,16 +112,16 @@ internal static class RiverWater
     private static long Priority(LandDraft draft, int index) => ((long)draft.Water[index] << 32) | (uint)index;
 
     // Writes the corners next to one corner, and returns how many there are.
-    private static int Around(int index, Span<int> around)
+    private static int Around(LandDraft draft, int index, Span<int> around)
     {
-        var (c, r) = (index % (LandDraft.Columns + 1), index / (LandDraft.Columns + 1));
+        var (c, r) = (index % (draft.Columns + 1), index / (draft.Columns + 1));
         var count = 0;
         for (var i = 0; i < 9; i++)
         {
             var (column, row) = (c + (i % 3) - 1, r + (i / 3) - 1);
-            if (i != 4 && column >= 0 && row >= 0 && column <= LandDraft.Columns && row <= LandDraft.Rows)
+            if (i != 4 && column >= 0 && row >= 0 && column <= draft.Columns && row <= draft.Rows)
             {
-                around[count++] = LandDraft.At(column, row);
+                around[count++] = draft.At(column, row);
             }
         }
         return count;

@@ -16,13 +16,14 @@ internal sealed class Relief
     public const int Border = 320;
 
     /// <summary>The depth at a corner with no water near it.</summary>
-    private const float Dry = -4f;
+    public const float Dry = -4f;
 
     private readonly SimLand _land;
     private readonly float[] _height;
     private readonly float[] _depth;
     private readonly float[] _toWater;
     private readonly Vector2 _horizon;
+    private readonly Lazy<List<RiverStone>> _stones;
 
     public Relief(SimLand land)
     {
@@ -32,6 +33,7 @@ internal sealed class Relief
         _horizon = HorizonOf(land);
         _height = new float[Size * Size];
         _depth = new float[Size * Size];
+        _stones = new(() => RiverStones.Find(this));
         Parallel.For(0, Size, row =>
         {
             for (var column = 0; column < Size; column++)
@@ -48,6 +50,9 @@ internal sealed class Relief
     public float MapSize => _land.Columns * Cell;
 
     public SimLand Land => _land;
+
+    /// <summary>The stones that stand in the river.</summary>
+    public IReadOnlyList<RiverStone> Stones => _stones.Value;
 
     public float Height(int column, int row) =>
         Known(column, row, out var place) ? _height[place] : Shape(column, row).Height;

@@ -50,6 +50,9 @@ internal static class Undergrowth
             Look(relief, forest, ((across - TilesOutside) * TileSlots) + (i % TileSlots), ((down - TilesOutside) * TileSlots) + (i / TileSlots), found);
         }
         found.RemoveAll(item => IsCleared(relief, cleared, item.Kind, item.Copy));
+        var area = Area(across, down);
+        found.AddRange(relief.Stones.Where(stone => area.HasPoint(new(stone.Place.X, stone.Place.Z)))
+            .Select(stone => (PlantKind.Stone, new Copy(stone.Place, stone.Turn, Vector3.One * stone.Size, Colors.White, default))));
         return found;
     }
 
@@ -131,8 +134,8 @@ internal static class Undergrowth
         if (depth > -0.9f)
         {
             // Reeds stand in groups along the river, not in the salt water.
-            var still = SoftNoise.Smooth(x / 19, z / 19, 210) > 0.42f && height + depth > 0.12f;
-            if (still && depth < 0.45f && chance < 0.75f)
+            var still = SoftNoise.Smooth(x / 17, z / 17, 210) > 0.48f && height + depth > 0.12f;
+            if (still && depth < 0.5f && chance < 0.97f)
             {
                 Put(PlantKind.Reeds, size, Green());
             }

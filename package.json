@@ -17,6 +17,7 @@
     "site-media": "bun scripts/site-media.ts",
     "benchmark": "bun scripts/benchmark.ts",
     "play-test": "bun scripts/play-test.ts",
+    "motion": "bun scripts/motion.ts",
     "build": "bun scripts/build.ts",
     "smoke-install": "bun scripts/smoke-install.ts",
     "models": "bun scripts/models.ts",

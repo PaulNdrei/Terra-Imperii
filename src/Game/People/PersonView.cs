@@ -33,6 +33,9 @@ public enum Move : byte
 
     /// <summary>Falls dead, and stays on the ground.</summary>
     Die,
+
+    /// <summary>Pushes the beam of a mill, at the height of the chest.</summary>
+    Grind,
 }
 
 /// <summary>What the right hand holds.</summary>

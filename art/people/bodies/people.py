@@ -45,22 +45,24 @@ SHADOW = 4  # the level that only makes the shadow
 
 
 def make(name, level):
-    """Level 0 is for near and level 3 for far. The level `SHADOW` has no options."""
-    lean, with_far, level = level >= 3, level == 3, min(level, 3)
+    """Level 0 is for near and level 3 for far. The level `SHADOW` has no options, feet, neck or hair."""
+    lean, only_shadow, level = level >= 3, level == SHADOW, min(level, 3)
     skin = Skin(level)
     face, shape, wide = FACES[name], SHAPES[name], LIMBS[name]
     add_head(skin, face)
-    add_neck(skin, 0.88 if name in ("Woman", "Girl", "Boy") else 1.06)
+    if not only_shadow:
+        add_neck(skin, 0.88 if name in ("Woman", "Girl", "Boy") else 1.06)
     add_tunic(skin, shape)
     add_arms(skin, wide, SHOULDER + (shape.sleeve * 0.62 if level == 0 else shape.sleeve - 0.015))
     long = shape.hem < KNEE - 0.1
-    if not (long and level > 1):
+    if shape.hem > DRESS or level < 2:
         add_legs(skin, wide, top=KNEE - 0.02 if long else HIPS - 0.06)
-    add_feet(skin, 1.0 if name in ("Man", "OldMan") else 0.92)
-    if lean:
+    if not only_shadow:
+        add_feet(skin, 1.0 if name in ("Man", "OldMan") else 0.92)
+    if lean and not only_shadow:
         hair.cropped(skin, face)
     for bit, option in enumerate(OPTIONS[name]):
-        if lean and not (with_far and option in FAR):
+        if lean and (only_shadow or option not in FAR):
             continue
         skin.only(bit)
         _add(skin, option, face, shape)

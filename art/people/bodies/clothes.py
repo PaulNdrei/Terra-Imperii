@@ -32,7 +32,7 @@ def torso_rows(s):
     w, h = s.waist, s.hips
     belt = WAIST + s.high_belt
     return [
-        (belt - 0.012, 0.131 * w, 0.098 * w + s.belly * 0.5, 0.010 - s.belly * 0.5, 2),
+        (belt - 0.012, 0.131 * w, 0.098 * w + s.belly * 0.5, 0.010 - s.belly * 0.5, 3),
         (belt + 0.045, 0.146 * (w + s.chest) / 2, 0.113 * w + s.belly * 0.45, 0.006 - s.belly * 0.4 - s.bust * 0.3, 1),
         (1.120, 0.152 * s.chest, 0.112 * s.chest + s.bust * 0.35, 0.010 - s.bust * 0.45, 3 if s.high_belt == 0 else -1),
         (1.185, 0.160 * s.chest, 0.116 * s.chest + s.bust * 0.7, 0.012 - s.bust * 0.75, 1),
@@ -41,15 +41,12 @@ def torso_rows(s):
         (1.350, 0.115 * s.shoulders, 0.080, 0.022, 0),
         (1.376, 0.074, 0.068, 0.012, 3),
     ], [
-        (HEM_SHARE, 0.205 * h, 0.166 * h, 0.012, 1),
+        (1.0, 0.205 * h, 0.166 * h, 0.012, 3),
         (0.62, 0.196 * h, 0.158 * h, 0.012, 2),
         (0.30, 0.180 * h, 0.142 * h + s.belly * 0.3, 0.012 - s.belly * 0.2, 0),
         (0.12, 0.163 * h, 0.124 * h + s.belly * 0.5, 0.012 - s.belly * 0.45, 1),
-        (0.0, 0.133 * w, 0.100 * w + s.belly * 0.5, 0.010 - s.belly * 0.5, 2),
+        (0.0, 0.133 * w, 0.100 * w + s.belly * 0.5, 0.010 - s.belly * 0.5, 3),
     ]  # fmt: skip
-
-
-HEM_SHARE = 1.0
 
 
 def add_tunic(skin, s, trim=True):
@@ -60,8 +57,6 @@ def add_tunic(skin, s, trim=True):
     folds = skin.level == 0
     rings = []
     rows = [(belt - 0.014 - share * (belt - 0.014 - s.hem), *rest) for share, *rest in lower if rest[-1] >= skin.level]
-    if skin.level == 3:
-        rows = [(s.hem, 0.200 * s.hips * s.flare, 0.160 * s.hips, 0.012, 3)]
     for z, rx, ry, cy, _ in rows:
         share = (belt - z) / (belt - s.hem)
         wide = 1 + (s.flare - 1) * share

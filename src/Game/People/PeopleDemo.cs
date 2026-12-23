@@ -10,7 +10,7 @@ namespace Terra.Game.People;
 public sealed partial class PeopleDemo(LandView land, Vector2 center, int count, bool parade) : Node3D
 {
     private const float Tick = 0.1f;
-    private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die];
+    private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind];
     private readonly Crowd _crowd = new();
     private readonly List<Walker> _people = [];
     private readonly RandomNumberGenerator _random = new() { Seed = 7 };

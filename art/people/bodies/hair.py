@@ -21,11 +21,16 @@ def cap(skin, face, low, high=None, thick=0.016, rows=4, slot=HAIR, span=180, wa
     angles = [360 * i / count if closed else -span + 2 * span * i / (count - 1) for i in range(count)]
     lift = (thick(0) if callable(thick) else thick) + 0.004 * min(skin.level, 2)
 
+    # The hair ends in uneven locks, but not on the forehead, where the face needs a clear line.
+    uneven = (0.004, -0.013, 0.007, -0.006, 0.011) if slot == HAIR and skin.level < 2 else (0,)
+
     def ring(share, out):
         points = []
         for i, angle in enumerate(angles):
             a = (angle + 180) % 360 - 180
             bottom, top = low(a), high(a) if high else TOP
+            if abs(a) > 50:
+                bottom += uneven[i % len(uneven)]
             size = (thick(a) if callable(thick) else thick) + 0.003 * min(skin.level, 2)
             curl = waves * (1 if (i + round(share * rows)) % 2 else -1) if skin.level < 2 else 0
             points.append(spot(face, angle, bottom + (top - bottom) * share, size * out + curl))
@@ -38,7 +43,7 @@ def cap(skin, face, low, high=None, thick=0.016, rows=4, slot=HAIR, span=180, wa
 
     def shade(row, side):
         # Locks: each side of the cap has its own light.
-        light = 0.84 + 0.22 * ((side * 7) % 5) / 4 + 0.03 * (row % 2)
+        light = 0.93 + 0.11 * ((side * 7) % 5) / 4 + 0.02 * (row % 2)
         return (light, light, light)
 
     if high:
@@ -65,8 +70,26 @@ def line(front, side, back):
     return height
 
 
+def locks(skin, face, places):
+    """Loose points of hair. Each is (angle, height, angle of the tip, height of the tip, distance of the tip)."""
+    if skin.level > 0:
+        return
+    for i, (angle, height, tip_angle, tip_height, out) in enumerate(places):
+        a, b = spot(face, angle - 15, height, 0.013), spot(face, angle + 15, height, 0.013)
+        ridge = spot(face, angle, height + 0.006, 0.024)
+        tip = spot(face, tip_angle, tip_height, out)
+        light = 0.95 + 0.05 * (i % 3)
+        skin.patch([ridge, a, tip], HEAD, HAIR, (light,) * 3)
+        skin.patch([b, ridge, tip], HEAD, HAIR, (light * 0.95,) * 3)
+
+
+CROWN = [(15, 0.232, 38, 0.205, 0.029), (85, 0.236, 112, 0.200, 0.028), (150, 0.228, 172, 0.185, 0.027), (215, 0.236, 236, 0.198, 0.029), (290, 0.232, 312, 0.206, 0.029)]
+NECK_LOCKS = [(140, 0.082, 134, 0.040, 0.012), (166, 0.076, 170, 0.034, 0.013), (194, 0.076, 188, 0.036, 0.013), (221, 0.082, 227, 0.041, 0.012)]
+
+
 def cropped(skin, face):
-    cap(skin, face, line(0.205, 0.150, 0.060), thick=0.014, rows=4)
+    cap(skin, face, line(0.205, 0.150, 0.064), thick=0.014, rows=4)
+    locks(skin, face, CROWN + NECK_LOCKS)
     if skin.level == 0:
         # A fringe of small locks on the forehead, as on the Roman statues.
         for i in range(6):
@@ -77,6 +100,7 @@ def cropped(skin, face):
 
 def curly(skin, face):
     cap(skin, face, line(0.198, 0.128, 0.050), thick=0.026, rows=5, waves=0.011)
+    locks(skin, face, [(a, h + 0.004, t, u, out + 0.012) for a, h, t, u, out in CROWN])
 
 
 def rim(skin, face):

@@ -186,7 +186,7 @@ def show_faces(words, option):
         size = LOOKS[name][5]
         skin = make(name, 0)
         for row, turn in ((0.5, float(option.get("side", 20))), (0.0, 90 + float(option.get("side", 20)))):
-            draw_person(name, (0.25 + i * 0.5, 0, row - 1.27 * size), turn, pose, skin=skin)
+            draw_person(name, (0.25 + i * 0.5, 2 * row - 1, row - 1.27 * size), turn, pose, skin=skin)
     render("faces.png")
 
 

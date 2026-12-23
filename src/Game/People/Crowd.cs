@@ -21,7 +21,11 @@ public sealed partial class Crowd : Node3D
     private const float WideFrom = 48; // pixels
     private const float WideTo = 22;
     private const float EyeHeight = 1.58f; // of the model
-    private static readonly Vector3 Arms = new(0, 0.26f, 0.26f);
+    private const float AimSpeed = 4; // from the look of the player to the work, in parts of a second
+    /// <summary>The arms before the eyes are this much farther than in life, in metres.</summary>
+    public const float ArmsAhead = 0.26f;
+
+    private static readonly Vector3 Arms = new(0, 0.26f, ArmsAhead);
     private static readonly Vector3 LoadedArms = new(0, 0.23f, 0.42f);
     private const int FarLevel = PeopleModels.Levels - 1;
 
@@ -47,7 +51,9 @@ public sealed partial class Crowd : Node3D
     private ImageTexture? _texture;
     private double _now;
     private readonly NearShadows _filter = new();
+    private readonly Dictionary<Move, (Vector3 Edge, Vector3 Cut)> _hits = [];
     private double _passed;
+    private float _aim;
     private double _step;
     private long _tick;
 
@@ -98,6 +104,31 @@ public sealed partial class Crowd : Node3D
             InstanceCount = 1,
         };
         AddChild(new WarmUp(new MultiMeshInstance3D { Multimesh = one, MaterialOverride = _changingSkin }));
+    }
+
+    /// <summary>
+    /// The edge of the tool at the hit of a stroke, and the way that it goes, for a body at zero that looks along Z. The
+    /// arms before the eyes are higher and farther, see <see cref="AtEyes"/>.
+    /// </summary>
+    public (Vector3 Edge, Vector3 Cut) Hit(Move move, float height, bool isAtEyes)
+    {
+        if (!_hits.TryGetValue(move, out var hit))
+        {
+            // The head of each tool in art/people/bodies/tools.py.
+            var head = move switch
+            {
+                Move.Chop => new Vector3(0, 0.255f, 0.158f),
+                // The front of the head: the pick breaks a wall of rock, and its lower end is nearer to the body.
+                Move.DigStone => new Vector3(0, 0.340f, 0.100f),
+                _ => new Vector3(0, 0.200f, 0.073f),
+            };
+            var (pose, joints) = (new Pose(), new Joint[Bones.Count]);
+            pose.Read(_models.Clip(move.ToString()), 0);
+            _models.Rig.Solve(pose, joints, new float[Rig.FloatsForBones]);
+            var tool = joints[Bones.Tool];
+            _hits[move] = hit = (tool.Place + Vector3.Transform(head, tool.Turn), Vector3.Transform(Vector3.UnitZ, tool.Turn));
+        }
+        return ((hit.Edge + (isAtEyes ? Arms : Vector3.Zero)) * (height / Person.ModelHeight), hit.Cut);
     }
 
     /// <summary>The people at the newest tick. A person who is not in the list goes away.</summary>
@@ -294,8 +325,13 @@ public sealed partial class Crowd : Node3D
     {
         var camera = GetViewport().GetCamera3D().GlobalTransform;
         var way = -camera.Basis.Z;
-        var turn = Spin.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(way.X, way.Z))
+        var look = Spin.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(way.X, way.Z))
             * Spin.CreateFromAxisAngle(Vector3.UnitX, -MathF.Asin(Math.Clamp(way.Y, -1, 1)));
+
+        // The hands stay at the work before the body, also when the player looks to the side.
+        var isWorking = person.View.IsAtWork;
+        _aim = Math.Clamp(_aim + ((isWorking ? 1 : -1) * (float)_step * AimSpeed), 0, 1);
+        var turn = Spin.Slerp(look, Spin.CreateFromAxisAngle(Vector3.UnitY, person.Turn), _aim * _aim * (3 - (2 * _aim)));
         var hang = person.View.Load == Load.None ? Arms : LoadedArms;
         var eye = new Vector3(camera.Origin.X, camera.Origin.Y, camera.Origin.Z);
         return (eye + Vector3.Transform((hang - new Vector3(0, EyeHeight, 0)) * person.Scale, turn), turn);

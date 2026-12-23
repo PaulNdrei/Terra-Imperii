@@ -19,6 +19,7 @@ internal sealed class BuildingModel
 
     private readonly Dictionary<string, Mesh> _parts = [];
     private readonly Dictionary<string, Transform3D> _markers = [];
+    private Vector3[]? _faces;
 
     private BuildingModel(BuildingType type)
     {
@@ -71,6 +72,33 @@ internal sealed class BuildingModel
 
     /// <summary>All places of the model on its site, with their names.</summary>
     public IEnumerable<KeyValuePair<string, Transform3D>> Markers => _markers.Select(item => KeyValuePair.Create(item.Key, Fit * item.Value));
+
+    /// <summary>How far the walls or the rock are from a place on the site, or null. It looks at each triangle.</summary>
+    /// <param name="from">A place on the site.</param>
+    /// <param name="way">The direction, 1 long.</param>
+    public float? FarTo(Vector3 from, Vector3 way)
+    {
+        _faces ??= [.. _parts["Body"].GetFaces().Select(corner => Fit * corner)];
+        float? nearest = null;
+        for (var i = 0; i < _faces.Length; i += 3)
+        {
+            var (one, two) = (_faces[i + 1] - _faces[i], _faces[i + 2] - _faces[i]);
+            var across = way.Cross(two);
+            var size = one.Dot(across);
+            if (Mathf.Abs(size) < 1e-7f)
+            {
+                continue;
+            }
+            var to = from - _faces[i];
+            var (u, turned) = (to.Dot(across) / size, to.Cross(one));
+            var (v, far) = (way.Dot(turned) / size, two.Dot(turned) / size);
+            if (u >= 0 && v >= 0 && u + v <= 1 && far > 0 && far < (nearest ?? float.MaxValue))
+            {
+                nearest = far;
+            }
+        }
+        return nearest;
+    }
 
     /// <summary>The place of a worker. With more workers than places, two share one.</summary>
     public Transform3D Work(int number)

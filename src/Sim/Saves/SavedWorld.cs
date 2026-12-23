@@ -1,0 +1,197 @@
+using System.IO.Compression;
+using System.Runtime.CompilerServices;
+using Terra.Sim.Core;
+
+namespace Terra.Sim.Saves;
+
+/// <summary>A record or an enum in a save, with its names from the time when the save was written.</summary>
+internal sealed class SavedKind(string name, bool isEnum)
+{
+    public string Name { get; set; } = name;
+
+    public bool IsEnum => isEnum;
+
+    /// <summary>The fields of a record, or the values of an enum.</summary>
+    public List<string> Fields { get; } = [];
+
+    public List<(Form Form, Form Inner)> Forms { get; } = [];
+}
+
+/// <summary>
+/// One record of a save, before it becomes a record of the rules. A number is a long, a value of an enum is a
+/// <see cref="SavedName"/>, and a list is an array.
+/// </summary>
+internal sealed class SavedThing(SavedKind kind)
+{
+    public SavedKind Kind => kind;
+
+    public List<object?> Values { get; } = [];
+
+    public object? this[string field] => Values[SavedWorld.Find(kind, field)];
+}
+
+/// <summary>A value of an enum. It keeps the place in the list, so a step can give the value another name.</summary>
+internal sealed record SavedName(SavedKind Kind, int At)
+{
+    public override string ToString() => Kind.Fields[At];
+}
+
+/// <summary>The numbers of a <see cref="ByNameAttribute"/> field.</summary>
+internal sealed record SavedAmounts(IReadOnlyList<(SavedName Name, long Amount)> Items);
+
+/// <summary>
+/// A save that is open but not yet a world. The steps of <see cref="SaveSteps"/> change it, so they never need the code of
+/// an old version.
+/// </summary>
+/// <param name="Now">The tick.</param>
+/// <param name="NextId">The number of the next entity.</param>
+/// <param name="Random">The state of the random numbers.</param>
+internal sealed record SavedWorld(long Now, int NextId, ulong Random)
+{
+    private readonly List<string> _unknown = [];
+
+    public List<SavedKind> Kinds { get; } = [];
+
+    public Dictionary<SavedKind, List<SavedThing>> Things { get; } = [];
+
+    public List<(List<int> Ids, List<SavedThing> Things)> Stores { get; } = [];
+
+    /// <summary>The kinds that a step wanted and the save does not have. A test finds a wrong name with it.</summary>
+    public IReadOnlyList<string> Unknown => _unknown;
+
+    public static SavedWorld Of(byte[] payload)
+    {
+        using var packed = new BrotliStream(new MemoryStream(payload), CompressionMode.Decompress);
+        using var stream = new BufferedStream(packed, 1 << 16);
+        return new WorldReader(stream).Read();
+    }
+
+    public void AddField(string kind, string field, Func<SavedThing, object?> value)
+    {
+        foreach (var known in Of(kind, false))
+        {
+            foreach (var thing in Things[known])
+            {
+                thing.Values.Add(value(thing));
+            }
+            known.Fields.Add(field);
+        }
+    }
+
+    public void RenameField(string kind, string field, string name) => Rename(kind, false, field, name);
+
+    /// <summary>Gives a value of an enum another name, in each record and in each list of amounts.</summary>
+    public void RenameValue(string type, string value, string name) => Rename(type, true, value, name);
+
+    /// <summary>Gives a record or an enum another name.</summary>
+    public void RenameKind(string kind, string name)
+    {
+        foreach (var known in Of(kind, null))
+        {
+            known.Name = name;
+        }
+    }
+
+    /// <summary>Takes a component away from each entity.</summary>
+    public void Drop(string kind)
+    {
+        foreach (var known in Of(kind, false))
+        {
+            Stores.RemoveAll(store => store.Things[0].Kind == known);
+            Kinds.Remove(known);
+        }
+    }
+
+    public World Build(IReadOnlyList<ISystem> systems) => World.Restore(systems, Now, NextId, Random, [.. Stores.Select(store =>
+        ComponentStore.Make(DataShape.Find(store.Things[0].Kind.Name), store.Ids, [.. store.Things.Select(thing => Build(thing)!)]))]);
+
+    /// <summary>The place of a field or of a value. A wrong name in a step must never be silent.</summary>
+    public static int Find(SavedKind kind, string field) =>
+        kind.Fields.IndexOf(field) is >= 0 and var at ? at : throw new InvalidDataException($"{kind.Name} has no {field}.");
+
+    private void Rename(string kind, bool isEnum, string from, string to)
+    {
+        foreach (var known in Of(kind, isEnum))
+        {
+            known.Fields[Find(known, from)] = to;
+        }
+    }
+
+    // A small city does not have all kinds, so a missing one is not an error.
+    private SavedKind[] Of(string name, bool? isEnum)
+    {
+        SavedKind[] found = [.. Kinds.Where(kind => kind.Name == name)];
+        if (found.Length == 0)
+        {
+            _unknown.Add(name);
+        }
+        return found.All(kind => isEnum is null || kind.IsEnum == isEnum)
+            ? found
+            : throw new InvalidDataException(isEnum == true ? $"{name} is a record. Use {nameof(RenameField)}." : $"{name} is an enum. Use {nameof(RenameValue)}.");
+    }
+
+    private static object? Build(SavedThing? thing)
+    {
+        if (thing is null)
+        {
+            return null;
+        }
+        var type = DataShape.Find(thing.Kind.Name);
+        var made = RuntimeHelpers.GetUninitializedObject(type);
+        foreach (var field in DataShape.Of(type))
+        {
+            var at = thing.Kind.Fields.IndexOf(field.Name);
+            if (at < 0)
+            {
+                throw new InvalidDataException($"{type.Name} has the new field {field.Name}. An old save needs a step that adds it.");
+            }
+            field.Info.SetValue(made, Build(field.Form, field.Inner, thing.Values[at]));
+        }
+        return made;
+    }
+
+    private static object? Build(Form form, Type inner, object? value) => form switch
+    {
+        _ when value is null => null,
+        Form.Number => ToNumber(inner, (long)value),
+        Form.Text => (string)value,
+        Form.Name => ToName(inner, $"{value}"),
+        Form.Thing => Build((SavedThing)value),
+        Form.Numbers => (int[])value,
+        Form.Amounts => BuildAmounts(inner, (SavedAmounts)value),
+        _ => BuildList(inner, (object?[])value),
+    };
+
+    private static Array BuildList(Type inner, object?[] items)
+    {
+        var (form, type) = DataShape.FormOf(inner);
+        var list = Array.CreateInstance(inner, items.Length);
+        for (var i = 0; i < items.Length; i++)
+        {
+            list.SetValue(Build(form, type, items[i]), i);
+        }
+        return list;
+    }
+
+    private static int[] BuildAmounts(Type names, SavedAmounts amounts)
+    {
+        var made = new int[Enum.GetValues(names).Cast<object>().Max(name => Convert.ToInt32(name, null)) + 1];
+        foreach (var (name, amount) in amounts.Items)
+        {
+            made[Convert.ToInt32(ToName(names, $"{name}"), null)] += checked((int)amount);
+        }
+        return made;
+    }
+
+    // Enum.Parse also takes a number, and then the rules get a value that does not exist.
+    private static object ToName(Type type, string name) => Enum.IsDefined(type, name)
+        ? Enum.Parse(type, name)
+        : throw new InvalidDataException($"{type.Name} has no {name}. A step must rename it.");
+
+    private static object ToNumber(Type type, long value) =>
+        type == typeof(int) ? checked((int)value)
+        : type == typeof(long) ? value
+        : type == typeof(bool) ? value != 0
+        : type == typeof(ulong) ? unchecked((ulong)value)
+        : Convert.ChangeType(value, type, null);
+}

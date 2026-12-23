@@ -1,12 +1,14 @@
 using System.Globalization;
 using Godot;
 using Terra.Game.Audio;
+using Terra.Game.Benchmark;
 using Terra.Game.Camera;
 using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Game.Life;
 using Terra.Game.People;
 using Terra.Game.Play;
+using Terra.Game.Saves;
 using Terra.Game.Updates;
 using Terra.Game.World;
 using Terra.Sim.Terrain;
@@ -23,16 +25,16 @@ namespace Terra.Game.Shell;
 /// </summary>
 public sealed partial class Main : Node3D
 {
-    private const ulong FirstSeed = 12;
+    private readonly Start _start = Session.Take();
+    private GameView? _game;
 
-    private readonly SimWorld _world = NewGame.Create(
-        Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstSeed, []);
+    private SimWorld World => _start.World;
 
     public override void _Ready()
     {
         var capture = Arguments.Value("capture");
         var measure = Arguments.Value("measure");
-        var hud = new Hud();
+        var hud = new Hud { Visible = !_start.IsTrip };
         AddChild(hud);
         if (capture is null && measure is null)
         {
@@ -40,16 +42,14 @@ public sealed partial class Main : Node3D
             AddChild(new GameAudio("roman", key => hud.Say(Language.Texts[key])));
         }
         AddChild(new Picture());
-        GameView? game = null;
-        var dayLight = new DayLight(new WorldClock(() => game?.Ticks ?? _world.Now));
+        var dayLight = new DayLight(new WorldClock(() => _game?.Ticks ?? World.Now));
         AddChild(dayLight);
-        Demo.Prepare(_world);
-        var land = new LandView(_world) { Winter = () => dayLight.Winter };
+        var land = new LandView(World) { Winter = () => dayLight.Winter };
         AddChild(land);
-        var start = _world.All<SimLand>()[0].Component.Start;
+        var start = World.All<SimLand>()[0].Component.Start;
         var lamps = new LampLight(dayLight, land.MapSize);
         AddChild(lamps);
-        var life = new WildLife(land, dayLight);
+        var life = new WildLife(land, dayLight, _start.IsTrip ? 7 : null);
         AddChild(life);
         AddChild(new Soundscape(land, dayLight));
         AddChild(new Moments.Moments());
@@ -58,9 +58,20 @@ public sealed partial class Main : Node3D
         var camera = new StrategyCamera(
             land,
             look is { } near ? near with { X = near.X + (start.X / 1000f), Z = near.Z + (start.Z / 1000f) }
-            : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
+            : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : CameraView.Saved(_start.Header.View, land.MapSize) ?? FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
-        AddChild(game = new GameView(_world, land, camera, lamps, life));
+        AddChild(_game = new GameView(_start, land, camera, lamps, life));
+        if (_start.IsTrip)
+        {
+            AddChild(new TripRun(camera, _game, new(start.X / 1000f, start.Z / 1000f)));
+        }
+        else if (_start.IsMenu)
+        {
+            AddChild(new StartMenu(camera));
+        }
+
+        // The city must be on the disk before the window goes away.
+        GetTree().AutoAcceptQuit = false;
         if (Arguments.Value("clear-plants") is { } place)
         {
             // `--clear-plants=x,z,width,depth` shows the ground that a building will have.
@@ -95,22 +106,11 @@ public sealed partial class Main : Node3D
         AddChild(new UpdateChecker());
     }
 
-    // `--remove-trees=200` cuts the nearest trees after the first frame, to test that the screen follows the rules.
-    private async Task RemoveTrees(int count)
+    public override void _Notification(int what)
     {
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        var start = _world.All<SimLand>()[0].Component.Start;
-        long Distance(Terra.Sim.Core.Entity entity)
+        if (what == NotificationWMCloseRequest)
         {
-            var place = _world.Get<Terra.Sim.Core.Position>(entity);
-            long east = place.X - start.X;
-            long south = place.Z - start.Z;
-            return (east * east) + (south * south);
-        }
-        foreach (var (entity, _) in _world.All<Tree>().OrderBy(tree => Distance(tree.Entity)).Take(count).ToList())
-        {
-            _world.Destroy(entity);
+            _game?.Quit();
         }
     }
 
@@ -118,4 +118,23 @@ public sealed partial class Main : Node3D
     // sleep and nothing wakes it. This empty task is the last of that queue. When it is done, the queue is empty.
     public override void _ExitTree() =>
         WorkerThreadPool.WaitForTaskCompletion(WorkerThreadPool.AddTask(Callable.From(() => { })));
+
+    // `--remove-trees=200` cuts the nearest trees after the first frame, to test that the screen follows the rules.
+    private async Task RemoveTrees(int count)
+    {
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        var start = World.All<SimLand>()[0].Component.Start;
+        long Distance(Terra.Sim.Core.Entity entity)
+        {
+            var place = World.Get<Terra.Sim.Core.Position>(entity);
+            long east = place.X - start.X;
+            long south = place.Z - start.Z;
+            return (east * east) + (south * south);
+        }
+        foreach (var (entity, _) in World.All<Tree>().OrderBy(tree => Distance(tree.Entity)).Take(count).ToList())
+        {
+            World.Destroy(entity);
+        }
+    }
 }

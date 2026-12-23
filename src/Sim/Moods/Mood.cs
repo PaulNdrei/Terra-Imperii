@@ -34,11 +34,14 @@ public sealed record MoodReason(MoodCause Cause, int Value)
 }
 
 /// <summary>A list of reasons with a text of its own, so that the state hash sees them.</summary>
-public sealed class MoodReasons(IReadOnlyList<MoodReason> items)
+public sealed class MoodReasons(IEnumerable<MoodReason> items)
 {
+    // An array, because a save can keep it.
+    private readonly MoodReason[] _items = [.. items];
+
     public static MoodReasons None { get; } = new([]);
 
-    public IReadOnlyList<MoodReason> Items { get; } = items;
+    public IReadOnlyList<MoodReason> Items => _items;
 
     public override string ToString() => string.Join(' ', Items.Select(item => $"{item.Cause}:{item.Value}"));
 }

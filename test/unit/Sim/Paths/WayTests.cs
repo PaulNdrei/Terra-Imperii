@@ -69,6 +69,28 @@ public sealed class WayTests
         Assert.Equal(town.World.StateHash(), loaded.StateHash());
     }
 
+    // The order is the first thing of the first tick. The new wall must be news for the empty cache of a loaded game too.
+    [Fact]
+    public void An_order_that_waits_in_a_save_gives_the_same_walk()
+    {
+        var town = new SmallTown();
+        var walker = town.Puppet(20, 30);
+        ActionRules.Start(town.World, walker, Act.WalkTo(SmallTown.At(44, 30)));
+        town.Run(20);
+        for (var r = 22; r < 40; r += 6)
+        {
+            town.Order(new PlaceBuilding(BuildingType.Store, 30, r, 0));
+        }
+        var loaded = town.World.Copy(GameRules.Systems());
+        for (var i = 0; i < 400; i++)
+        {
+            town.World.Tick();
+            loaded.Tick();
+            Assert.Equal(town.World.StateHash(), loaded.StateHash());
+        }
+        Assert.NotEmpty(loaded.All<Site>());
+    }
+
     // The usual ways hear of a change later, but a place that nobody could reach has no usual way.
     // In this row, the beat of each goal comes after the walk.
     [Theory]

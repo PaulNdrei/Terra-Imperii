@@ -91,6 +91,7 @@ public sealed class GoalList
 {
     private readonly HashSet<int> _done = [];
     private bool _hasSaidWood;
+    private bool _hasLooked;
 
     /// <summary>The number of the goal to show, or -1 when all are done.</summary>
     public int Current { get; private set; } = -1;
@@ -103,6 +104,10 @@ public sealed class GoalList
     {
         var reached = Current >= 0 && !Goals.IsWood(Current) && Goals.IsDone(world, Current) ? Current : -1;
         var next = -1;
+
+        // What is done at the first look is old: a loaded game must not give its good news again.
+        var isOld = !_hasLooked;
+        _hasLooked = true;
         for (var i = 0; i < Goals.Steps.Count; i++)
         {
             if (Goals.IsWood(i))
@@ -126,7 +131,7 @@ public sealed class GoalList
 
                 // The wood goes up and down, so the good news comes once.
                 _done.Add(i);
-                reached = _hasSaidWood || reached >= 0 ? reached : i;
+                reached = _hasSaidWood || isOld || reached >= 0 ? reached : i;
                 _hasSaidWood = true;
             }
             else if (Goals.IsDone(world, i))

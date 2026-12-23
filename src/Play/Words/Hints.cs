@@ -19,6 +19,19 @@ public sealed class Hints
     /// <summary>The number of the hint to show, or -1 when the player knows all.</summary>
     public int Current => Array.IndexOf(_done, false);
 
+    /// <summary>A sign for each hint, for a save: 1 is done.</summary>
+    public string State
+    {
+        get => string.Concat(_done.Select(done => done ? '1' : '0'));
+        set
+        {
+            for (var i = 0; i < Math.Min(value.Length, _done.Length); i++)
+            {
+                _done[i] = value[i] == '1';
+            }
+        }
+    }
+
     /// <summary>The words of the hint, or null.</summary>
     public string? Key => Current < 0 ? null : $"hint.{Steps[Current]}";
 

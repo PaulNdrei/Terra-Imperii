@@ -59,6 +59,12 @@ window.spanish = {
   "neighbor.title": "Un vecino con ideas propias",
   "neighbor.text":
     "Otro pueblo vive cerca de ti. Manda mensajeros, ofrece comercio y cuida sus fronteras. Si respondes bien, puede ser tu amigo.",
+  "peoples.title": "Muchos pueblos",
+  "peoples.text":
+    "Del antiguo Egipto a Malí y los aztecas: 3500 años de ciudades, antes de las armas de fuego. Cada pueblo vive, construye y trabaja a su manera.",
+  "war.title": "La guerra es una herramienta",
+  "war.text":
+    "Primero se habla y se comercia. Si eso falla, puede haber guerra, pero nunca es la meta.",
   "saves.title": "Ciudades guardadas",
   "saves.text": "Cierra el juego y vuelve a la misma ciudad.",
   "year.title": "El mismo pueblo, con otra luz",

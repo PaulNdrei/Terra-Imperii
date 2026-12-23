@@ -35,11 +35,13 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     private float _tilt;
     private float _shownTilt;
     private float _distance = Behind;
+    private float _aside = Shoulder;
     private float _flight;
     private float _work;
     private float _kick;
     private bool _isLeaving;
     private float? _goal;
+    private float _goalTilt;
     private Transform3D _from = Transform3D.Identity;
     private float _fromFov;
 
@@ -82,7 +84,9 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     }
 
     /// <summary>Turns softly to a direction on the ground, until the player moves the mouse. Y is south.</summary>
-    public void Face(Vector2 way) => _goal = Mathf.Atan2(-way.X, -way.Y);
+    /// <param name="way">The direction.</param>
+    /// <param name="tilt">How far down to look, in radians, or null for no change.</param>
+    public void Face(Vector2 way, float? tilt = null) => (_goal, _goalTilt) = (Mathf.Atan2(-way.X, -way.Y), tilt ?? _tilt);
 
     /// <summary>A small push of the head, for a blow of the own tool.</summary>
     public void Kick() => _kick = 1;
@@ -122,7 +126,8 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
         if (_goal is { } goal)
         {
             _turn = Mathf.Wrap(Mathf.LerpAngle(_turn, goal, 1 - Mathf.Exp(-FaceSoft * seconds)), -Mathf.Pi, Mathf.Pi);
-            _goal = Mathf.Abs(Mathf.AngleDifference(_turn, goal)) < 0.01f ? null : goal;
+            _tilt = Mathf.Lerp(_tilt, _goalTilt, 1 - Mathf.Exp(-FaceSoft * seconds));
+            _goal = Mathf.Abs(Mathf.AngleDifference(_turn, goal)) < 0.01f && Mathf.Abs(_tilt - _goalTilt) < 0.01f ? null : goal;
         }
         var isOver = isInside && !IsFirstPerson;
         _shownTilt = Mathf.Lerp(_shownTilt, isOver ? Mathf.Max(_tilt, LeastTiltInside) : _tilt, 1 - Mathf.Exp(-22 * seconds));
@@ -130,9 +135,15 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
         _kick = Mathf.Max(0, _kick - (seconds / KickSeconds));
         var basis = Basis.FromEuler(new(-_shownTilt - (_kick * _kick * KickTurn), _turn + (_work * WorkTurn), 0));
         var eyes = feet + (Vector3.Up * tall * 0.93f);
-        var pivot = eyes + (basis.X * (isOver ? 0 : Mathf.Lerp(Shoulder, WorkShoulder, _work)) * Mathf.Min(1, _distance));
+
+        // Beside the body there can be a wall too.
+        var aside = isOver ? 0 : Mathf.Lerp(Shoulder, WorkShoulder, _work);
+        _aside = Mathf.Lerp(_aside, isOver || IsFirstPerson ? aside : Free(eyes, eyes, basis.X, aside), blend);
+        var pivot = eyes + (basis.X * _aside * Mathf.Min(1, _distance));
         var wish = IsFirstPerson ? 0 : isOver ? BehindInside : Mathf.Lerp(Behind, WorkBehind, _work);
-        var free = isOver ? wish : Free(eyes, pivot, basis.Z, wish);
+
+        // From the whole shoulder, not from the pivot: that one moves with the distance, and the camera would swing.
+        var free = isOver ? wish : Free(eyes, eyes + (basis.X * _aside), basis.Z, wish);
 
         // A wall pulls the camera near at once. The way back is slow, so that a post does not make it jump.
         _distance = free < _distance && !IsFirstPerson && !isOver ? Mathf.Lerp(_distance, free, 1 - Mathf.Exp(-30 * seconds)) : Mathf.Lerp(_distance, free, blend);

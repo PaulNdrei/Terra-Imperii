@@ -1,3 +1,4 @@
+using Godot;
 using Terra.Game.People;
 using Terra.Play.Hearing;
 using Terra.Sim.Actions;
@@ -5,7 +6,11 @@ using Terra.Sim.Actions;
 namespace Terra.Game.Play;
 
 /// <summary>One hit of a tool.</summary>
-internal readonly record struct Blow(int Person, Move Motion, float Direction);
+/// <param name="Person">The number of the person.</param>
+/// <param name="Motion">The work.</param>
+/// <param name="Edge">Where the edge of the tool meets the wood or the stone.</param>
+/// <param name="Direction">The side of the front of the person.</param>
+internal readonly record struct Blow(int Person, Move Motion, Vector3 Edge, float Direction);
 
 /// <summary>The rhythm of a work, for the arm and for the sound. In each animation, the hit is at the end of the stroke.</summary>
 internal static class Swing
@@ -38,4 +43,12 @@ internal static class Swing
         motion is Move.Sow or Move.Harvest && doing is { Until: > 0 }
             ? (float)WholeTurns.At(tick - doing.Since, doing.Until - doing.Since, Cycle(motion) * Terra.Sim.Core.World.TicksPerSecond, offset) * Cycle(motion)
             : null;
+
+    /// <summary>How far down the eyes look to see the hands at this work, in radians.</summary>
+    public static float Tilt(Move motion) => motion switch
+    {
+        Move.Harvest or Move.DigStone => 0.72f,
+        Move.Hoe or Move.Sow or Move.Hammer or Move.Knead => 0.45f,
+        _ => 0.3f,
+    };
 }

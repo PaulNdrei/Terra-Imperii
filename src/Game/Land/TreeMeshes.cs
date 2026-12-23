@@ -39,7 +39,7 @@ internal static class TreeMeshes
                     [(new(0, 4.6f, 0), 1.75f), (new(0.7f, 5.9f, 0.3f), 1.6f), (new(-0.7f, 6.4f, -0.2f), 1.5f), (new(0.1f, 7.7f, 0.1f), 1.3f), (new(-0.4f, 5.0f, 1.0f), 1.25f)]);
                 break;
             case TreeShape.Olive:
-                Trunk(sculpt, detail, 1.9f, 0.40f, BarkLight, [new(1.1f, 2.9f, 0.4f), new(-1.0f, 3.0f, -0.4f), new(0.1f, 3.0f, 0.9f)]);
+                Trunk(sculpt, shape, detail, BarkLight, [new(1.1f, 2.9f, 0.4f), new(-1.0f, 3.0f, -0.4f), new(0.1f, 3.0f, 0.9f)]);
                 Crown(sculpt, detail, 37, new("4d6440"), new("a9b880"), 0.2f,
                     [(new(0.2f, 3.9f, 0), 1.5f), (new(1.4f, 3.3f, 0.5f), 1.2f), (new(-1.3f, 3.5f, -0.4f), 1.3f), (new(0.1f, 3.3f, 1.3f), 1.1f), (new(0.2f, 3.4f, -1.3f), 1.05f)]);
                 break;
@@ -47,7 +47,7 @@ internal static class TreeMeshes
                 Fir(sculpt, detail);
                 break;
             case TreeShape.StonePine:
-                Trunk(sculpt, detail, 6.4f, 0.36f, PineBark, [new(1.7f, 7.3f, 0.6f), new(-1.6f, 7.4f, 0.3f), new(0.1f, 7.3f, -1.6f)]);
+                Trunk(sculpt, shape, detail, PineBark, [new(1.7f, 7.3f, 0.6f), new(-1.6f, 7.4f, 0.3f), new(0.1f, 7.3f, -1.6f)]);
                 Crown(sculpt, detail, 53, new("2f5230"), new("6f9a45"), 0.14f,
                     [(new(0, 8.2f, 0), 2.1f), (new(1.9f, 7.8f, 0.7f), 1.7f), (new(-1.8f, 7.9f, 0.5f), 1.75f), (new(0.2f, 7.8f, -1.9f), 1.65f), (new(-0.1f, 7.7f, 1.9f), 1.5f)], 0.62f);
                 break;
@@ -58,22 +58,49 @@ internal static class TreeMeshes
         return sculpt.Build();
     }
 
+    /// <summary>The place of the middle of a trunk and its radius at a height, for a tool that hits it.</summary>
+    public static (Vector2 Aside, float Radius) TrunkAt(TreeShape shape, float at)
+    {
+        var (height, radius) = Wood(shape);
+        if (shape is TreeShape.Fir or TreeShape.Cypress)
+        {
+            return (Vector2.Zero, radius);
+        }
+        var bend = Bend(height, radius);
+        var share = Mathf.Clamp(at / bend.Y, 0, 1);
+        var foot = Mathf.Lerp(1.9f, 1, Mathf.Clamp((at + 0.5f) / 1.05f, 0, 1));
+        return (new Vector2(bend.X, bend.Z) * share, radius * (at < 0.55f ? foot : Mathf.Lerp(1.03f, 0.8f, share)));
+    }
+
+    private static (float Height, float Radius) Wood(TreeShape shape) => shape switch
+    {
+        TreeShape.Oak => (3.4f, 0.42f),
+        TreeShape.Ash => (3.2f, 0.32f),
+        TreeShape.Olive => (1.9f, 0.40f),
+        TreeShape.StonePine => (6.4f, 0.36f),
+        TreeShape.Fir => (2.4f, 0.28f),
+        _ => (1.2f, 0.21f),
+    };
+
+    private static Vector3 Bend(float height, float radius) => new(radius * 0.5f, height * 0.5f, radius * 0.4f);
+
     /// <summary>The trunk of a tree that is bare in winter. It is the same with and without leaves.</summary>
     public static void Stem(Sculpt sculpt, TreeShape shape, int detail)
     {
         if (shape == TreeShape.Oak)
         {
-            Trunk(sculpt, detail, 3.4f, 0.42f, Bark, [new(1.5f, 4.6f, 0.5f), new(-1.3f, 4.8f, -0.6f), new(0.1f, 5.0f, -1.4f)]);
+            Trunk(sculpt, shape, detail, Bark, [new(1.5f, 4.6f, 0.5f), new(-1.3f, 4.8f, -0.6f), new(0.1f, 5.0f, -1.4f)]);
             return;
         }
-        Trunk(sculpt, detail, 3.2f, 0.32f, BarkLight, [new(0.7f, 5.0f, 0.4f), new(-0.6f, 5.6f, -0.3f)]);
+        Trunk(sculpt, shape, detail, BarkLight, [new(0.7f, 5.0f, 0.4f), new(-0.6f, 5.6f, -0.3f)]);
     }
 
-    private static void Trunk(Sculpt sculpt, int detail, float height, float radius, Color color, Vector3[] branches)
+    private static void Trunk(Sculpt sculpt, TreeShape shape, int detail, Color color, Vector3[] branches)
     {
+        var (height, radius) = Wood(shape);
         var dark = color.Darkened(0.25f);
         var sides = detail == 0 ? 8 : detail == 1 ? 6 : detail == 3 ? 3 : 4;
-        var bend = new Vector3(radius * 0.5f, height * 0.5f, radius * 0.4f);
+        var bend = Bend(height, radius);
         if (detail == 3)
         {
             sculpt.Tube(new(0, -0.4f, 0), new(0, height + 0.8f, 0), radius, radius * 0.6f, sides, dark, dark);

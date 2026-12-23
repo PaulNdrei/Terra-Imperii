@@ -9,6 +9,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Buildings;
 using Terra.Sim.Families;
+using Terra.Sim.Farming;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
@@ -206,6 +207,11 @@ internal sealed partial class Robot
     private Entity Person(bool isOther, int number) => play.World.Ours<Citizen>()
         .Where(item => Body.IsAdult(item.Component, play.World.Now)).Select(item => item.Entity)
         .Where(person => CanClick(person) && !(isOther && play.Selection.Has(person.Id))).ElementAt(number);
+
+    // The nearest part of a field that waits for the harvest.
+    private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World.Now) == PlotStage.Ripe)
+        .Select(item => play.World.Get<Position>(item.Entity)).Select(at => new Vector2(at.X / 1000f, at.Z / 1000f))
+        .MinBy(at => at.DistanceTo(direct.Place));
 
     private IEnumerable<Entity> Parents() => play.World.Ours<Citizen>().Select(item => item.Entity)
         .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));

@@ -32,6 +32,14 @@ internal readonly record struct PlantedTree(int Id, float X, float Z, TreeShape 
         TreeShape.StonePine => 9.2f,
         _ => 9.3f,
     };
+
+    /// <summary>The middle and the radius of the trunk at a height over the ground. A trunk is never quite straight.</summary>
+    public (Vector2 Middle, float Radius) TrunkAt(float height)
+    {
+        var (aside, radius) = TreeMeshes.TrunkAt(Shape, height / (Size * Stretch));
+        var way = new Vector3(aside.X, 0, aside.Y).Rotated(Vector3.Up, Turn);
+        return (new Vector2(X, Z) + (new Vector2(way.X, way.Z) * Size), radius * Size);
+    }
 }
 
 /// <summary>The list of the trees to draw: the trees of the rules, and the woods outside the map.</summary>

@@ -17,11 +17,11 @@ GATE = -7.6
 BED = -5.32
 WAY, SIDE = 1.45, 2.35  # x of the inner and of the outer posts of the gatehouse
 TWELVE = [(x, y) for x in (-SIDE, -WAY, WAY, SIDE) for y in (GATE - 0.75, GATE, GATE + 0.75)]
-FENCE = [(-SIDE, GATE), (-6.2, GATE + 0.1), (-8.1, GATE + 1.6), (-8.5, -2.4), (-8.4, 1.6)]
-BANK = [(2.75, GATE - 0.75), (6.6, GATE - 0.6), (9.0, GATE + 1.2), (9.35, -2.4), (9.2, 1.8)]
+FENCE = [(-SIDE, GATE), (-6.2, GATE + 0.1), (-8.1, GATE + 1.6), (-8.5, -2.4), (-6.8, -0.75)]  # it ends at the corner of the hall
+BANK = [(2.75, GATE - 0.75), (6.6, GATE - 0.6), (9.0, GATE + 1.2), (9.35, -2.4), (7.9, -0.3)]
 DITCH = (
-    [(2.75, GATE - 1.1), (6.75, GATE - 0.95), (9.35, GATE + 1.0), (9.75, -2.4), (9.6, 1.8)],
-    [(2.75, GATE - 1.85), (7.0, GATE - 1.7), (9.95, GATE + 0.6), (10.4, -2.4), (10.25, 1.8)],
+    [(2.75, GATE - 1.1), (6.75, GATE - 0.95), (9.35, GATE + 1.0), (9.75, -2.4), (8.35, 0.0)],
+    [(2.75, GATE - 1.85), (7.0, GATE - 1.7), (9.95, GATE + 0.6), (10.4, -2.4), (8.85, 0.35)],
 )
 
 
@@ -51,7 +51,7 @@ def build(m):
     m.work((-4.6, -4.6, 0.02, 90), (3.9, -4.7, 0.02, 0), (1.95, CY - 0.62, F, 90), (-1.9, CY - 1.3, F, 180), (5.25, 0.85, F, 90))
     m.beds((BED, 1.0, F, 90), (BED, 3.1, F, 90), (BED, 5.4, F, 90))
     m.marker("Store", 5.3, 5.5, F)
-    ground.house_site(m, CORNERS, H, _main(), center=(0, 0), door=(0, X, 1.9), inner=GREAT, pit=(4.9, 1.2), trunks=(-1.5, 3.2), row=0.62, upto=0.3)
+    ground.house_site(m, CORNERS, H, _main(), door=(0, X, 1.9), inner=GREAT, pit=(4.9, 1.2), trunks=(-1.5, 3.2), row=0.62, upto=0.3)
     _site(m.stages)
 
 
@@ -104,7 +104,7 @@ def _roof(r):
 
 
 def _court(b):
-    ground.yard(b, [(-1.3, GATE - 1.9), (1.3, GATE - 1.9), (1.7, GATE + 0.4), (6.0, GATE + 0.8), (7.6, -5.0), (7.5, Y0 + 0.4), (-7.5, Y0 + 0.4), (-7.6, -5.0), (-6.0, GATE + 0.8), (-1.7, GATE + 0.4)], 0.02, soft=1)
+    ground.yard(b, [(-1.3, GATE - 1.9), (1.3, GATE - 1.9), (1.7, GATE + 0.4), (6.0, GATE + 0.8), (7.6, -5.0), (6.9, Y0 + 0.4), (-6.9, Y0 + 0.4), (-7.6, -5.0), (-6.0, GATE + 0.8), (-1.7, GATE + 0.4)], 0.02, soft=1)
     for k in (-1, 1):
         line = [(x * k, y) for x, y in FENCE]
         _palisade(b, line)
@@ -115,7 +115,7 @@ def _court(b):
         for q in zip(near, far, far[1:], near[1:]):
             b.face([(x * k, y, 0.012) for x, y in q][::k], b.pick(p.DARK_EARTH, 0.03))
     _gatehouse(b)
-    # The left side: a sword and shield for practice. The right side: wine for the guests of the lord.
+    # The left side: spears, shields and a post for practice. The right side: wine for the guests of the lord.
     for i, (x, y) in enumerate(((-6.9, -4.2), (-6.9, -5.1))):
         paint.shield(b, x, y, 0.02, 1.2, [p.RED, p.BLUE][i], [p.YELLOW, p.CREAM][i], turn=90, tilt=-14)
     b.rod((-7.15, -5.7, 0), (-7.15, -5.7, 1.35), 0.06, p.OAK, sides=5)
@@ -159,7 +159,7 @@ def _gatehouse(b):
     for x in (-WAY, WAY):
         b.rod((x, GATE - 0.75, 1.5), (x, GATE - 0.75, 1.8), 0.155, p.RED, sides=7)
         b.beam((x, GATE - 0.82, 2.6), (x, GATE + 1.0, 2.6), 0.17, 0.17, p.OAK)
-        with b.placed(x * 0.85, GATE + 0.12, 0.08, turn=90 + 4 * (x > 0)):
+        with b.placed(x * 0.87, GATE + 0.12, 0.08, turn=90 + 4 * (x > 0)):
             for i in range(4):
                 b.box(0.2 + i * 0.29, 0, 0, 0.27, 0.06, 1.75, p.BLUE, bevel=0.0, bottom=True)
             for z in (0.3, 1.35):
@@ -199,7 +199,7 @@ def _hall(i, flame):
     goods.pot(i, 0.3, CY - 1.05, F + 0.36, 0.22)
     goods.pot(i, 0.8, CY - 1.05, F + 0.36, 0.26, fill=p.MADDER)
     goods.hides(i, -1.4, CY + 2.05, F, 1.5, 1.1, turn=80)
-    goods.hides(i, 0.95, CY + 2.0, F, 1.4, 1.1, turn=95)
+    goods.hides(i, 1.35, CY + 2.0, F, 1.4, 1.1, turn=95)
     # The family sleeps at the left end, behind a screen of woven branches.
     walls.woven(i, (-4.2, Y0 + 0.4), (-4.2, 1.7), 1.6, bay=0.85, row=0.4)
     walls.woven(i, (-4.2, 3.5), (-4.2, Y1 - 0.4), 1.6, bay=0.85, row=0.4)
@@ -212,7 +212,7 @@ def _hall(i, flame):
     for k in range(2):
         goods.amphora(i, 5.95, 0.5 + k * 0.5, F, 0.9)
     goods.chest(i, 4.6, 0.1, F, 0.95)
-    # Shields and swords hang on the back wall.
+    # Shields hang on the back wall.
     for k, x in enumerate((-2.6, -1.55, 1.55, 2.6)):
         paint.shield(i, x, Y1 - 0.36, 1.0, 1.2, [p.RED, p.BLUE, p.YELLOW, p.RED][k], [p.YELLOW, p.CREAM, p.RED, p.CREAM][k], tilt=0)
     _feast(i)
@@ -250,7 +250,7 @@ def _site(parts):
             part.rod((x, y, 0), (x, y, 2.55), 0.14, p.OAK, sides=6, end_color=p.PALE_OAK[0])
     ground.timber(one, 4.6, -4.4, 3.0, 5, 12)
     # The trunks of the fence come one after the other, and the earth of the ditch grows to a bank.
-    for part, count, high in ((two, 3, 0.22), (three, 4, 0.4)):
+    for part, count, high in ((two, 3, 0.22), (three, 5, 0.4)):
         for k in (-1, 1):
             _palisade(part, [(x * k, y) for x, y in FENCE[:count]], sides=4, every=0.66, r=0.31)
             outer = [(-x * k, y) for x, y in BANK[:count]]

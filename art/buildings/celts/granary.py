@@ -1,4 +1,7 @@
-"""The stores of grain: huts on posts, where no mouse and no water comes in, and pits with a lid of clay."""
+"""The stores of grain: huts on posts, where no mouse and no water comes in, and pits with a lid of clay.
+
+The small hut has the form of the finds: four posts and four square metres. The large one is our choice: a town needs a
+store that a player sees from far."""
 
 import math
 
@@ -40,7 +43,7 @@ def build(m):
     _pits(b)
     _grain(m.interior)
     m.marker("Door", CX, Y0 - 2.6, 0)
-    m.work((CX, 0.35, F + 0.012, 180), (1.55, -3.75, 0.02, 90))
+    m.work((CX, 0.35, F + 0.012, 180), (1.3, -3.75, 0.02, 90))
     m.marker("Store", CX, 1.9, F + 0.012)
     _site(m.stages)
 
@@ -102,7 +105,7 @@ def _hut(b, r, i):
     furniture.ladder(b, (x, y - w - 0.95, 0), (x, y - w + 0.1, UP + 0.55), steps=6)
     roof = thatch.Roof(x - w, y - w, x + w, y + w, UP + 1.3, pitch=1.35, eave=0.5, side=0.5, form="hip", thick=0.26)
     roof.straw(r, 0.55)
-    r.lathe(x, y, roof.top - 0.34, [(0.46, 0), (0.34, 0.2), (0.12, 0.42), (0.17, 0.58), (0.03, 0.8)], p.STRAW[0], sides=9)
+    r.lathe(x, y, roof.top - 0.64, [(0.46, 0), (0.36, 0.3), (0.13, 0.7), (0.17, 0.86), (0.03, 1.06)], p.STRAW[0], sides=9)
     i.lump(x, y + 0.1, UP + 0.01, (1.75, 1.6, 0.42), p.GRAIN[0], sides=12, rough=0.02, smooth=True, small=True)
 
 
@@ -159,7 +162,7 @@ def _site(parts):
         two.box(X0 + 0.2 + k * 0.42, (Y0 + Y1) / 2, F - 0.05, 0.4, Y1 - Y0 + (0.1 if k % 2 else -0.1), 0.05, p.PALE_OAK, bevel=0.0, bottom=True)
     _deck(three, X0, Y0, X1, Y1, F)
     ground.clay_pit(two, 2.2, -1.2, 0.55)
-    ground.timber(two, 1.5, 1.2, 2.6, 4, 88)
+    ground.timber(two, 1.25, 1.2, 1.4, 3, 88)
     _deck(three, x - w, y - w, x + w, y + w, UP)
     with three.placed(0, 0, F):
         for n, (a, c) in enumerate(zip(CORNERS, CORNERS[1:] + CORNERS[:1])):

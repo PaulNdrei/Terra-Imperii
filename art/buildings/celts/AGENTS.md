@@ -12,7 +12,7 @@ Read `../AGENTS.md` first: the parts, the markers and the limits are the same. `
 - **Crossed boards** on a ridge belong only to the hall and the holy place. On every house they look like a village of Saxons or Vikings.
 - **Plans** have four sides. Never make a round house.
 - **Walls** are clay on woven branches, between oak posts (`walls.daub`). A poor wall shows the branches in one or two places (`walls.bare`).
-- **Strong colors** belong on doors, shutters, the boards of a gable, shields and cloth. Only the hall of a noble and the holy place have painted walls.
+- **Strong colors** belong on doors, shutters, the boards of a gable, shields and cloth. Only the hall of a noble and the holy place have painted walls. Another house has at most one painted band under its gable.
 - **Signs** (`paint`) are the compass flower, the row of diamonds and the three arms. They lie 12 mm or more before the wall.
 - **Nothing goes under the ground,** because the game stands on it. A bank of earth (`ground.bank`) shows a sunken floor or a ditch.
 - **The site** (`ground.house_site`) shows holes for posts, then woven walls, then the poles and the first straw. It takes the `Roof` of the ready house.

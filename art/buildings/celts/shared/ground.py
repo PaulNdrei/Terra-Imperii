@@ -23,23 +23,20 @@ def floor(part, corners, z, inset=0.12, color=None):
     furniture.ground(part, line, z, color=color or p.EARTH, soft=0, rings=4)
 
 
-def bank(part, points, height=0.35, wide=0.9, color=None, closed=False):
+def bank(part, points, height=0.35, wide=0.9):
     """Heaped earth with grass along a line. It has a round back and flat ends."""
-    pts = points + points[:1] if closed else points
     rings = []
-    for i, (x, y) in enumerate(pts):
-        before = pts[i - 1] if i else (pts[-2] if closed else pts[0])
-        after = pts[i + 1] if i + 1 < len(pts) else (pts[1] if closed else pts[-1])
+    for i, (x, y) in enumerate(points):
+        before, after = points[max(i - 1, 0)], points[min(i + 1, len(points) - 1)]
         way = math.atan2(after[1] - before[1], after[0] - before[0])
         nx, ny = math.sin(way), -math.cos(way)  # to the right of the line
-        tall = height * (1.0 if closed or 0 < i < len(pts) - 1 else 0.55) * part.rng.uniform(0.9, 1.08)
+        tall = height * (1.0 if 0 < i < len(points) - 1 else 0.55) * part.rng.uniform(0.9, 1.08)
         shape = [(0.5, 0.0), (0.42, 0.45), (0.18, 0.95), (-0.18, 0.95), (-0.42, 0.45), (-0.5, 0.0)]
         rings.append([(x - nx * k * wide, y - ny * k * wide, tall * h - (0.02 if h == 0 else 0)) for k, h in shape])
-    part.loft(rings, color or p.GRASS, closed=False, top=False, vary=0.05)
-    if not closed:
-        shade = part.pick(color or p.GRASS)
-        part.face(rings[0][::-1], shade)
-        part.face(rings[-1], shade)
+    part.loft(rings, p.GRASS, closed=False, top=False, vary=0.05)
+    shade = part.pick(p.GRASS)
+    part.face(rings[0][::-1], shade)
+    part.face(rings[-1], shade)
 
 
 # --- the building site ---------------------------------------------------------------------------------
@@ -66,8 +63,8 @@ def clay_pit(part, x, y, size=0.7):
     props.tool(part, x + size * 0.4, y + 0.1, 0.05, "shovel", turn=30, tilt=16, length=1.25)
 
 
-def house_site(m, corners, height, roof, turn=0.0, center=(0.0, 0.0), door=(0, 1.0, 1.4), inner=(), pit=(0.0, 0.0), trunks=(0.6, 0.8), row=0.21, upto=0.5):
-    """All three steps of a house with four sides. `roof` is the Roof of the ready house, in the frame of turn and center.
+def house_site(m, corners, height, roof, turn=0.0, door=(0, 1.0, 1.4), inner=(), pit=(0.0, 0.0), trunks=(0.6, 0.8), row=0.21, upto=0.5):
+    """All three steps of a house with four sides. `roof` is the Roof of the ready house, in the frame of turn.
 
     door is (side, middle, width). inner lists the free posts of the house.
     """
@@ -100,6 +97,6 @@ def house_site(m, corners, height, roof, turn=0.0, center=(0.0, 0.0), door=(0, 1
     # Beams on the posts, then the poles, and the first straw at the eave.
     for a, b in zip(corners, corners[1:] + corners[:1]):
         three.beam((*a, height + 0.03), (*b, height + 0.03), 0.17, 0.15, p.PALE_OAK)
-    with three.placed(*center, 0, turn=turn):
+    with three.placed(turn=turn):
         roof.rafters(three, step=1.15, color=p.PALE_OAK, battens=4)
         roof.straw(three, cell=0.95, upto=upto)

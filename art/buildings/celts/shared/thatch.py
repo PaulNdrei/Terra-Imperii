@@ -171,7 +171,7 @@ class Roof:
                 part.beam(at(a, low), at(b, high), 0.035, 0.035, p.OAK, ends=False)
                 part.beam(at(b, low), at(a, high), 0.035, 0.04, p.OAK, ends=False)
 
-    def rafters(self, part, step=1.1, color=None, ridge=True, battens=0, reach=0.93, ends=True):
+    def rafters(self, part, step=1.1, color=None, battens=0):
         """Round poles under the straw. The site shows them with battens and without the straw."""
         long = self.length(1.0) if self.form != "gable" else self.x - 0.12
         count = max(2, round(2 * long / step))
@@ -183,16 +183,15 @@ class Roof:
         for i in range(count + 1):
             x = self.cx - long + 2 * long * i / count
             for side in (-1, 1):
-                part.rod(at(x, side * self.run * reach), at(x, side * 0.03), 0.055, color or p.OAK, sides=5)
-        if ends and self.form in ("hip", "gablet"):
+                part.rod(at(x, side * self.run * 0.93), at(x, side * 0.03), 0.055, color or p.OAK, sides=5)
+        if self.form in ("hip", "gablet"):
             for way in (-1, 1):
                 for k in (-0.75, -0.25, 0.25, 0.75):
                     x, y = self.cx + way * (self.x - 0.25), self.cy + k * self.run
                     s = 1.0 if self.form == "hip" else self.share
                     t = max(0.0, min(s, 1 - abs(k) * 0.3))
                     part.rod((x, y, self.low - drop + 0.3), (self.cx + way * self.length(t), self.cy + k * self.run * (1 - t), self.low + (self.top - self.low) * t - drop - 0.03), 0.05, color or p.OAK, sides=5)
-        if ridge:
-            part.rod((self.cx - long - 0.1, self.cy, self.top - drop - 0.06), (self.cx + long + 0.1, self.cy, self.top - drop - 0.06), 0.085, p.OAK, sides=6)
+        part.rod((self.cx - long - 0.1, self.cy, self.top - drop - 0.06), (self.cx + long + 0.1, self.cy, self.top - drop - 0.06), 0.085, p.OAK, sides=6)
         for n in range(battens):
             t = (n + 0.5) / battens
             y, x = self.run * (1 - t), self.length(t) - 0.05

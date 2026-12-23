@@ -1,4 +1,4 @@
-"""The well of a farm: planks of oak between four corner posts, a ring of stone, and a small roof of straw."""
+"""The well of a farm: a shaft of oak beams, a ring of stone, and a small roof of straw on four posts."""
 
 import math
 
@@ -61,7 +61,9 @@ def _shaft(b, rows=3, ready=True):
                 b.box(-0.69 + k * 0.46, side * 0.92, 0.63, 0.45, 0.34, 0.28, p.GRANITE, bevel=0.03, jitter=0.012)
             for k in range(3):
                 b.box(side * 0.92, -0.49 + k * 0.49, 0.73, 0.34, 0.48, 0.2, p.GRANITE, bevel=0.03, jitter=0.012)
-        b.face([(-S, -S, 0.5), (S, -S, 0.5), (S, S, 0.5), (-S, S, 0.5)], p.WATER)
+        # The water lies as low as the model can go, and it is dark. High water looks like a bath.
+        for half, z, light in ((S, 0.1, 0.3), (S * 0.45, 0.112, 0.6)):
+            b.face([(-half, -half, z), (half, -half, z), (half, half, z), (-half, half, z)], tuple(v * light for v in b.pick(p.WATER, 0)))
 
 
 def _frame(b):
@@ -106,7 +108,7 @@ def _site(parts, roof):
     one.lathe(0, 0, 0.02, [(0.95, 0), (0.86, 0.14), (0.68, 0.14), (0.6, 0.02)], p.DARK_EARTH, sides=12, smooth=False, top=False, wobble=0.04)
     one.lathe(0, 0, 0.03, [(0.64, 0), (0.1, 0.012)], p.SOOT, sides=12)
     goods.tool(one, -1.4, 1.2, 0.03, "shovel", tilt=-12, length=1.3)
-    ground.timber(one, 1.75, 0.2, 2.2, 3, 88)
+    ground.timber(one, 2.1, 0.2, 1.4, 3, 88)
     for part, rows in ((two, 2), (three, 3)):
         ground.yard(part, [(-2.6, -2.6), (2.6, -2.6), (2.6, 2.6), (-2.6, 2.6)], 0.03)
         _pavement(part)
@@ -114,6 +116,6 @@ def _site(parts, roof):
         part.face([(-S, -S, 0.09), (S, -S, 0.09), (S, S, 0.09), (-S, S, 0.09)], p.SOOT)
     for x, y in POSTS:
         two.rod((x, y, 0), (x, y, H), 0.1, p.OAK, sides=6, end_color=p.PALE_OAK[0])
-    ground.timber(two, 1.95, 0.0, 2.2, 3, 88)
+    ground.timber(two, 2.15, 0.0, 1.4, 3, 88)
     _frame(three)
     roof.rafters(three, step=0.8, color=p.PALE_OAK, battens=3)

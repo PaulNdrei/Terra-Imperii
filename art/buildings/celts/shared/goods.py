@@ -85,12 +85,12 @@ def hanging(part, x, y, top, w, h, colors=(p.MADDER, p.WELD), nx=5, nz=6, thick=
                 part.face([(a, b + thick, c) for a, b, c in quad][::-1], tuple(v * 0.9 for v in shade))
 
 
-def quern(part, x, y, z, stone=p.GRANITE):
+def quern(part, x, y, z):
     """The turning millstones, on a low block with the flour around them."""
     part.lathe(x, y, z, [(0.4, 0), (0.4, 0.16), (0.36, 0.2)], p.OAK[0], sides=10, smooth=False)
     part.lathe(x, y, z + 0.2, [(0.35, 0), (0.12, 0.015)], p.WOOL, sides=10)
-    part.lathe(x, y, z + 0.2, [(0.27, 0), (0.28, 0.13)], stone[1], sides=10, smooth=False)
-    part.lathe(x, y, z + 0.34, [(0.27, 0), (0.24, 0.14), (0.07, 0.16)], stone[0], sides=10, smooth=False)
+    part.lathe(x, y, z + 0.2, [(0.27, 0), (0.28, 0.13)], p.GRANITE[1], sides=10, smooth=False)
+    part.lathe(x, y, z + 0.34, [(0.27, 0), (0.24, 0.14), (0.07, 0.16)], p.GRANITE[0], sides=10, smooth=False)
     part.box(x + 0.17, y - 0.08, z + 0.46, 0.045, 0.045, 0.24, p.PALE_OAK, bevel=0.0)
 
 
@@ -165,9 +165,9 @@ def spear(part, x, y, z, long=2.3, turn=0.0, tilt=10.0):
         part.lathe(0, 0, long - 0.03, [(0.025, 0), (0.065, 0.11), (0.008, 0.36)], p.IRON, sides=4, smooth=False)
 
 
-def sword(part, x, y, z, long=0.95, turn=0.0, tilt=0.0, roll=0.0):
+def sword(part, x, y, z, long=0.95):
     """A long sword with its point down."""
-    with part.placed(x, y, z, turn=turn, tilt=tilt, roll=roll):
+    with part.placed(x, y, z):
         part.box(0, 0, 0, 0.075, 0.03, long * 0.8, p.IRON, bevel=0.0, bottom=True)
         part.box(0, 0, long * 0.8, 0.17, 0.05, 0.05, p.BRONZE, bevel=0.0, bottom=True)
         part.box(0, 0, long * 0.8 + 0.05, 0.04, 0.04, long * 0.15, p.OAK, bevel=0.0)
@@ -222,8 +222,9 @@ def straw_heap(part, x, y, z, size=1.0):
     part.lump(x, y, z, (size, size * 0.9, size * 0.42), p.STRAW, sides=9, rough=0.14)
 
 
-def wood_pile(part, x, y, z, length=1.1, across=5, rows=3, turn=0.0, radius=0.13):
+def wood_pile(part, x, y, z, length=1.1, across=5, rows=3, turn=0.0):
     """Split wood for the fire, under the straw of the roof."""
+    radius = 0.13
     with part.placed(x, y, z, turn=turn):
         for row in range(rows):
             for i in range(across - (row % 2)):

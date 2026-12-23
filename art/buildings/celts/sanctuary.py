@@ -43,7 +43,7 @@ def build(m):
             paint.rosette(r, 0, H + 0.98, 0.62, y=-0.02, rim=p.YELLOW)
     _offerings(m.interior)
     m.marker("Door", 0, -HY - 2.2, 0)
-    m.work((1.2, -0.15, 0.035, 180), (-2.5, -3.4, 0.035, 0), (4.35, 0.2, 0.035, 90))
+    m.work((1.2, -0.15, 0.035, 180), (-2.5, -5.35, 0.035, 180), (4.35, 0.2, 0.035, 90))
     m.marker("Store", 3.6, PIT[1] + 0.4, 0.035)
     _site(m.stages, roof)
 
@@ -61,7 +61,7 @@ def _ditch(b):
 
 
 def _gate(b, r):
-    """Eight posts, two and two, with a painted front and the horns of the enemy."""
+    """Eight posts, two and two, with a painted front and two horns of war."""
     y0 = -HY
     for x in (-1.75, 1.75):
         for y in (y0 - 1.15, y0 - 0.38, y0 + 0.38, y0 + 1.15):
@@ -106,8 +106,8 @@ def _pit(b):
                 b.face([(x - 1.9 + i * 0.95, y - 1.4 + j * 0.934, 0.06), (x - 0.95 + i * 0.95, y - 1.4 + j * 0.934, 0.06), (x - 0.95 + i * 0.95, y - 1.4 + (j + 1) * 0.934, 0.06), (x - 1.9 + i * 0.95, y - 1.4 + (j + 1) * 0.934, 0.06)], b.pick(p.SOOT, 0.06))
 
 
-def _grove(b):
-    """One old oak, a carved post, and the arms that hang on frames."""
+def _oak(b):
+    """The old tree. It stood here before the builders came, so each step of the site has it."""
     x, y = -5.2, 3.9
     b.lathe(x, y, 0, [(0.62, 0), (0.36, 0.35), (0.3, 1.5), (0.36, 2.2)], p.BARK, sides=8, wobble=0.08, top=False)
     for dx, dy, z in ((-1.0, -0.3, 3.3), (0.9, 0.35, 3.5), (0.1, -0.9, 3.2)):
@@ -117,6 +117,11 @@ def _grove(b):
     for tone, dx, dy in ((p.MADDER, -0.55, -0.16), (p.WOOL, 0.5, 0.19), (p.WOAD, 0.05, -0.5)):
         # Strips of cloth on the branches: a wish of a visitor.
         b.box(x + dx, y + dy, 1.9, 0.13, 0.03, 0.8, tone, bevel=0.0, bottom=True)
+
+
+def _grove(b):
+    """The oak, a carved post, and the arms that hang on frames."""
+    _oak(b)
     _idol(b, -2.5, -4.35)
     _trophy(b, 4.95, 0.2, -90, (p.RED, p.BLUE, p.YELLOW))
     _trophy(b, -5.9, -1.2, 90, (p.BLUE, p.CREAM, p.RED))
@@ -126,7 +131,7 @@ def _grove(b):
 
 def _idol(b, x, y):
     """A post of oak with a calm face, a gold ring at its neck, and gifts at its foot."""
-    with b.placed(x, y, 0.03, turn=180):
+    with b.placed(x, y, 0.03):
         b.lathe(0, 0, 0, [(0.24, 0), (0.22, 1.25), (0.13, 1.4), (0.14, 1.46), (0.2, 1.6), (0.19, 1.85), (0.1, 1.98)], p.PALE_OAK[1], sides=8)
         b.lathe(0, 0, 1.36, [(0.15, 0), (0.2, 0.03), (0.15, 0.07)], p.GOLD, sides=8, top=False)
         for side in (-1, 1):
@@ -151,7 +156,7 @@ def _trophy(b, x, y, turn, colors):
 
 
 def _offerings(i):
-    """Swords that somebody bent, so that no man uses them again, a cauldron, gold and a wheel of the sky."""
+    """Swords that somebody bent, so that no man uses them again, shields, and a cauldron of gold."""
     x, y = PIT
     for k, (dx, dy, turn) in enumerate(((-1.3, -0.5, 20), (-0.85, 0.35, 75), (-0.35, -0.8, -35), (0.05, 0.05, 50), (0.45, 0.95, -10))):
         with i.placed(x + dx, y + dy, 0.1 + k * 0.006, turn=turn):
@@ -160,7 +165,7 @@ def _offerings(i):
             i.beam((-0.45, -0.14, 0.0), (-0.45, 0.14, 0.0), 0.05, 0.06, p.GOLD)
             i.beam((-0.66, 0, 0.0), (-0.45, 0, 0.0), 0.05, 0.05, p.OAK)
             i.box(-0.68, 0, -0.03, 0.08, 0.12, 0.08, p.GOLD, bevel=0.0)
-    for k, (dx, dy, tone, sign) in enumerate(((-1.35, 0.75, p.RED, p.YELLOW), (0.3, -0.75, p.BLUE, p.CREAM))):
+    for k, (dx, dy, tone, sign) in enumerate(((-1.35, 0.75, p.RED, p.YELLOW), (0.62, -0.88, p.BLUE, p.CREAM))):
         with i.placed(x + dx, y + dy, 0.13, turn=30 + k * 100, tilt=-82):
             paint.shield(i, 0, 0, -0.6, 1.2, tone, sign, tilt=0)
     i.lathe(x + 1.15, y, 0.07, [(0.5, 0), (0.42, 0.14), (0.3, 0.17)], p.GRANITE, sides=8, smooth=False)
@@ -174,6 +179,9 @@ def _offerings(i):
 
 def _site(parts, roof):
     one, two, three = parts
+    for part in parts:
+        _oak(part)
+    ground.bank(three, _line(HX + 1.4, HY + 1.4, 3.4, GATE + 0.35), 0.36, 0.95)
     gate = [(x, -HY + dy) for x in (-1.75, 1.75) for dy in (-1.15, -0.38, 0.38, 1.15)]
     ground.marked(one, -HX, -HY, HX, HY, POSTS + gate)
     ground.timber(one, 3.9, -1.5, 3.4, 5, 82)

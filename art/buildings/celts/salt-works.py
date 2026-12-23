@@ -77,7 +77,7 @@ def _pans(i):
         for c in range(3):
             px, py = x - 1.44 + a * 0.48, y - 0.4 + c * 0.4
             i.lathe(px, py, 0.79, [(0.1, 0), (0.19, 0.24)], p.CLAY[(a + c) % 3], sides=7, smooth=False, top=False)
-            i.lathe(px, py, 0.99, [(0.182, 0), (0.05, 0.02 + 0.07 * ((a * 2 + c) % 3 == 0))], p.SALT[0] if (a * 2 + c) % 3 == 0 else p.BRINE, sides=7)
+            i.lathe(px, py, 0.99, [(0.168, 0), (0.05, 0.02 + 0.07 * ((a * 2 + c) % 3 == 0))], p.SALT[0] if (a * 2 + c) % 3 == 0 else p.BRINE, sides=7)
 
 
 def _loaves(i):
@@ -109,8 +109,8 @@ def _loaf(part, x, y, z, size=0.4):
     part.lathe(x, y, z, [(size * 0.43, 0), (size * 0.24, size * 0.9), (size * 0.18, size)], part.pick(p.SALT, 0.02), sides=7)
 
 
-def _tank(b):
-    """Oak planks between short posts. It has no roof, so the brine shows."""
+def _tank(b, ready=True):
+    """Oak planks between short posts. It has no roof, so the brine shows. On the site it is still empty."""
     long, wide, deep = 9.0, 0.9, 0.62
     y0 = -4.4
     for k in (-1, 1):
@@ -120,13 +120,13 @@ def _tank(b):
             b.box(TANK + k * (wide / 2 + 0.14), y0 + 0.25 + n * 1.7, 0, 0.12, 0.13, deep + 0.16, p.OAK, bevel=0.0)
     for y in (y0 + 0.03, y0 + long / 3, y0 + long * 2 / 3, y0 + long - 0.03):
         b.box(TANK, y, 0, wide, 0.09, deep + 0.02, p.OAK, bevel=0.0)
-    for n in range(9):
+    for n in range(9 if ready else 0):
         b.face([(TANK - wide / 2, y0 + n, 0.48), (TANK + wide / 2, y0 + n, 0.48), (TANK + wide / 2, y0 + n + 1, 0.48), (TANK - wide / 2, y0 + n + 1, 0.48)], b.pick(p.BRINE, 0.03))
     for n in range(4):
         y = y0 + 1.1 + n * 2.2
         b.beam((TANK - 0.62, y, deep + 0.05), (TANK + 0.62, y, deep + 0.05), 0.1, 0.08, p.OAK)
     # A crust of salt on the edge.
-    for n in range(9):
+    for n in range(9 if ready else 0):
         b.lump(TANK + (0.49 if n % 2 else -0.49), y0 + 0.6 + n * 0.95, deep, (0.2, 0.5, 0.06), p.SALT, sides=6, small=True)
 
 
@@ -164,7 +164,7 @@ def _site(parts, roof):
                 part.box(TANK + k * 0.59, -4.15 + n * 1.7, 0, 0.12, 0.13, 0.78, p.OAK, bevel=0.0)
     walls.woven(two, (X1, Y1), (X0, Y1), 0.7, bay=0.8, row=0.2)
     ground.clay_pit(two, 0.6, -0.4, 0.7)
-    _tank(three)
+    _tank(three, ready=False)
     walls.woven(three, (X1, Y1), (X0, Y1), 1.45, bay=0.8, row=0.24)
     for c in (Y0, Y1):
         three.beam((X0 - 0.2, c, H + 0.03), (X1 + 0.2, c, H + 0.03), 0.18, 0.18, p.PALE_OAK)

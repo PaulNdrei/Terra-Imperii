@@ -38,7 +38,7 @@ def build(m):
     m.marker("Door", 0, Y0 - 1.0, 0)
     m.work((-1.85, -3.2, 0.02, 0), (-1.75, 0.3, F, 180), (2.05, 0.45, F, 90))
     m.marker("Store", 0.65, 1.65, F)
-    ground.house_site(m, CORNERS, H, roof, door=(0, X, 6.2), inner=POSTS[1:3], pit=(0.4, -0.9), trunks=(-0.4, 0.9))
+    ground.house_site(m, CORNERS, H, roof, door=(0, X, 6.0), inner=POSTS[1:3], pit=(0.4, -0.9), trunks=(-0.4, 0.9))
     furnace = m.stages[2]
     _hearth(furnace, fire=False)
 
@@ -154,20 +154,24 @@ def _works(i):
 
 def _front(b):
     # A wheel with an iron tire, an idea of the Celts that Rome took over.
-    for x, y, turn, tilt in ((-3.75, -2.95, 14, -14), (-3.82, -3.27, 14, -14)):
+    for x, y, turn, tilt in ((-3.75, -2.95, 14, -14), (-3.81, -3.22, 14, -14)):
         with b.placed(x, y, 0.0, turn=turn, tilt=tilt):
             _wheel(b, 0.6)
     # One anvil stands in the light before the house, so that the street sees the work.
     _anvil(b, -1.85, -4.0, 0.02)
     goods.wood_pile(b, -1.6, Y1 + 0.42, 0, length=0.5, across=7, rows=3)
-    b.lump(3.4, -3.5, 0.0, (1.45, 1.2, 0.62), p.CHARCOAL, sides=9, rough=0.12, vary=0.12)
+    b.lump(3.4, -3.5, 0.0, (1.4, 1.15, 0.4), p.CHARCOAL, sides=9, rough=0.12, vary=0.12)
+    for k in range(11):
+        a, d = k * 2.4, 0.19 * math.sqrt(k)
+        b.lump(3.4 + math.cos(a) * d * 1.2, -3.5 + math.sin(a) * d, max(0.0, 0.34 - d * 0.62), (0.27, 0.24, 0.2), p.CHARCOAL, sides=5, vary=0.15, small=True)
     goods.basket(b, 2.3, -3.75, 0.02, 0.55, fill=p.CHARCOAL)
     goods.tool(b, 3.36, -2.91, 0.0, "shovel", turn=0, tilt=12, length=1.3)
-    # The sign of the smith: a painted shield on the beam and one that waits for its owner.
+    # A shield waits for its owner, and the sign of the smith stands before the straw, where the street sees it.
     paint.shield(b, 1.62, Y0 - 0.42, 0.02, 1.25, p.BLUE, p.YELLOW, turn=6, tilt=-14)
     b.rod((1.6, Y0 - 0.06, 0), (1.62, Y0 - 0.06, 1.3), 0.045, p.OAK, sides=5)
     goods.barrel(b, 2.65, Y0 - 0.45, 0, 0.9)
-    with b.placed(-2.27, Y0 - 0.13, H - 0.4):
+    b.rod((-2.75, -3.4, 0), (-2.75, -3.4, 2.1), 0.065, p.OAK, sides=6, end_color=p.PALE_OAK[0])
+    with b.placed(-2.75, -3.48, 1.68):
         b.box(0, 0.0, -0.33, 0.86, 0.06, 0.72, p.RED, bevel=0.0, bottom=True)
         paint.arms(b, 0, 0.03, 0.31, y=-0.045)
 

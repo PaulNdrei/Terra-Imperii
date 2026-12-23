@@ -67,10 +67,10 @@ def _loom(i):
     for z, dy in ((1.0, -0.25), (0.78, -0.05)):
         i.rod((-wide / 2 - 0.1, y + dy + 0.03, F + z), (wide / 2 + 0.1, y + dy + 0.03, F + z), 0.032, p.PALE_OAK, sides=5)
     for row, (dy, shade) in enumerate(((-0.02, p.WOOL), (0.18, p.WELD))):
-        for k in range(14):
-            x = -0.8 + 1.6 * k / 13
+        for k in range(18):
+            x = -0.82 + 1.64 * k / 17
             i.beam((x, y + dy, F + 0.24), (x * 1.0, top - 0.13, F + high - 0.8), 0.028, 0.018, shade, up=(0, 1, 0), ends=False)
-            i.box(x, y + dy, F + 0.07 + (k % 2) * 0.03, 0.095, 0.1, 0.19, p.CLAY[(k + row) % 3], bevel=0.0, taper=0.62, bottom=True)
+            i.box(x, y + dy, F + 0.07 + (k % 2) * 0.03, 0.08, 0.1, 0.19, p.CLAY[(k + row) % 3], bevel=0.0, taper=0.62, bottom=True)
 
 
 def _wool(i):
@@ -84,19 +84,31 @@ def _wool(i):
     for y in (-1.0, 0.3):
         i.box(-2.0, y, F, 0.42, 0.1, 0.42, p.OAK, bevel=0.0)
     for k, (y, tone, stripe) in enumerate(((-0.9, p.WOAD, p.WOOL), (-0.35, p.MADDER, p.WELD), (0.18, p.GREEN, p.WELD))):
-        for n in range(2 + k % 2):
-            goods.checked(i, -2.0, y, F + 0.5 + n * 0.13, 0.46, 0.46, 0.12, tone if n % 2 == 0 else stripe, stripe if n % 2 == 0 else tone, across=1, along=1)
+        _folded(i, -2.0, y, F + 0.5, 3 + k % 2, tone, stripe)
     i.rod((-2.18, -1.3, 1.75), (-2.18, 0.8, 1.75), 0.03, p.OAK, sides=5)
     for y in (-1.2, 0.72):
         i.beam((-2.34, y, 1.73), (-2.14, y, 1.73), 0.05, 0.05, p.OAK)
     for k, tone in enumerate((p.WELD, p.MADDER, p.WOOL, p.WOAD, p.GREEN)):
         _hank(i, -2.18, -1.05 + k * 0.4, 1.77, tone)
-    goods.hides(i, 0.4, -0.9, F, 1.1, 1.3, turn=20)
+    goods.hides(i, 0.75, 0.3, F, 1.0, 1.1, turn=20)
     furniture.stool(i, 0.95, 1.35, F)
     # A staff with wool beside the seat, and a cloak that waits for its last seam.
     i.rod((2.05, -0.2, F), (2.05, -0.2, F + 1.35), 0.025, p.OAK, sides=5)
     i.lathe(2.05, -0.2, F + 0.95, [(0.05, 0), (0.13, 0.12), (0.1, 0.34), (0.03, 0.44)], p.WOOL, sides=7)
-    goods.checked(i, 0.45, -0.85, F + 0.066, 0.62, 0.5, 0.09, p.WOAD, p.WELD, across=1, along=2)
+    _folded(i, 0.78, 0.3, F + 0.066, 2, p.WOAD, p.WOOL)
+
+
+def _folded(part, x, y, z, count, tone, stripe):
+    """Cloaks that lie on each other. Thin flat folds with small checks, else they look like boxes with a ribbon."""
+    for n in range(count):
+        wide, deep = 0.5 - 0.03 * (n % 2), 0.44 - 0.02 * (n % 3)
+        part.box(x, y, z + n * 0.065, wide, deep, 0.055, tone if n % 2 == (count - 1) % 2 else stripe, bevel=0.0)
+    top = z + count * 0.065
+    for a in range(5):
+        for c in range(4):
+            if (a + c) % 2:
+                low = (x - 0.225 + a * 0.09, y - 0.18 + c * 0.09)
+                part.face([(*low, top), (low[0] + 0.09, low[1], top), (low[0] + 0.09, low[1] + 0.09, top), (low[0], low[1] + 0.09, top)], stripe)
 
 
 def _hank(part, x, y, top, tone):
@@ -114,7 +126,7 @@ def _dyes(b):
         if fire:
             goods.flames(b, x, y - 0.1, 0.08, 0.3)
         goods.cauldron(b, x, y, 0.2, size, fill)
-    b.beam((-2.75, -4.55, 0.76), (-2.2, -4.05, 1.35), 0.05, 0.05, p.PALE_OAK)
+    b.beam((-2.75, -4.55, 0.5), (-1.93, -3.86, 1.06), 0.05, 0.05, p.PALE_OAK)
     b.lathe(-1.1, -5.0, 0, [(0.44, 0), (0.5, 0.56)], lambda _r, i: p.PALE_OAK[i % 3], sides=11, smooth=False, top=False)
     b.lathe(-1.1, -5.0, 0.36, [(0.488, 0), (0.505, 0.01), (0.515, 0.08), (0.495, 0.09)], p.WITHY[2], sides=11, smooth=False, top=False)
     b.lathe(-1.1, -5.0, 0.46, [(0.488, 0), (0.1, 0.012)], p.WELD, sides=11)

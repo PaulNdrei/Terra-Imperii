@@ -21,7 +21,7 @@ internal sealed class Blocks
     private readonly Dictionary<int, Dictionary<int, int>> _costs = [];
     private readonly Dictionary<int, PriorityQueue<int, int>> _open = [];
 
-    // Each change of the map ends all searches. New ones for each goal were a sixth of all new memory in a large city.
+    // Each change of the map ends all searches. New ones for each goal were a large part of all new memory in a grown city.
     private readonly Stack<(Dictionary<int, int> Costs, PriorityQueue<int, int> Open)> _spare = new();
 
     // One place for each cell, but only the nodes use theirs. A dictionary here took 11 ms after a new building.

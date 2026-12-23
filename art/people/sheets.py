@@ -1,13 +1,12 @@
 """The contact sheets of `preview.py move`: one row for each animation."""
 
-from bodies.people import make
 from bodies.tools import LOADS, TOOLS, make_thing
 from kit.clip import FPS
 from kit.measure import slide
 from kit.pose import Pose
 from kit.turns import turned
 from moves import all_clips, combat
-from preview import LOOKS, draw, draw_person, floor, render, scene
+from preview import LOOKS, choose, draw, draw_person, floor, make, render, scene
 from soldiers import draw_fighter
 
 HELD = {
@@ -35,6 +34,7 @@ def draw_thing(name, pose, at, turn, size):
 
 def show_moves(words, option):
     """`preview.py move Chop Hoe --side=40 --frames=10 --who=Man --hold=Hoe`."""
+    choose(option.get("looks", "rome"))  # this module has its own copy of `preview`
     count, who, side = int(option.get("frames", 10)), option.get("who", "Man"), float(option.get("side", 40))
     clips = {clip.name: clip for clip in all_clips()}
     names = [w for w in words if w in clips] or list(clips)

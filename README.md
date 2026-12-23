@@ -14,7 +14,7 @@ Each person has a name, an age, a body and a trade. Someone carries each log and
 
 ![The town in winter, with snow on the roofs](site/media/winter.webp)
 
-The game is young. Saved cities and a first neighbor come in the next versions. The game updates itself, so they arrive on their own.
+The game is young. A first neighbor comes in the next versions. The game updates itself, so they arrive on their own.
 
 ## Install
 

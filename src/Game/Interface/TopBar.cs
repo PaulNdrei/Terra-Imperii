@@ -4,6 +4,7 @@ using Terra.Game.Play;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
+using Terra.Play.History;
 using Terra.Play.Keys;
 using Terra.Play.Time;
 using Terra.Play.Words;
@@ -37,6 +38,7 @@ internal sealed partial class TopBar : HFlowContainer
     private readonly Glyph _neighborFace = new(Sign.Calm, 20);
     private MarblePlate? _neighborPlate;
     private SlotButton? _neighbor;
+    private SlotButton? _life;
     private CityState _state = new(0, Level.Good, 0, Level.Good, 0, Level.Good, 0, 0, Level.Good);
     private Holding[] _count = [];
     private bool _isNarrow;
@@ -85,6 +87,7 @@ internal sealed partial class TopBar : HFlowContainer
         _free.Text = $"{CityWords.Free(world).Count}";
         _idle.Text = $"{CityWords.Idle(world).Count}";
         ShowNeighbor();
+        _life!.IsActive = _play.IsLifeOpen;
         _speeds[0].IsActive = _play.Clock.IsPaused;
         for (var i = 0; i < GameClock.Speeds.Count; i++)
         {
@@ -192,8 +195,9 @@ internal sealed partial class TopBar : HFlowContainer
         {
             var world = _play.World;
             var adults = world.Ours<Citizen>().Count(item => Body.IsAdult(item.Component, world.Now));
-            return new(Texts["top.beds", _state.People, _state.Beds], Texts["top.beds.help", adults, _state.People - adults]);
+            return new(Texts["top.beds", _state.People, _state.Beds], Texts["top.beds.help", adults, _state.People - adults], Texts["life.open"]);
         }));
+        Opens(row.GetChild<Control>(0), LifePage.People);
         row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Free, 22, Style.TerracottaDark), _free), () => new(Texts["free"], Texts["free.help"])));
         var idle = new SlotButton(31, "", _play.NextIdle, sign: Sign.Idle)
         {
@@ -211,12 +215,29 @@ internal sealed partial class TopBar : HFlowContainer
     private MarblePlate HealthPlate()
     {
         var plate = new MarblePlate(false, 7, 4);
+        _life = new SlotButton(31, "", _play.ToggleLife, sign: Sign.Chart) { Name = "Life", Tip = () => new(Texts["life.title"], Texts["life.help"], Key: Texts.KeyOf(KeyActions.Life)) };
+        _life.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         plate.AddChild(Style.Row(
-            12,
-            TipLayer.For(Style.Row(3, _foodSign, _food), () => new(Texts["top.food", CityWords.Days(Texts, _state.FoodDays)], Texts["top.food.help"])),
-            TipLayer.For(Style.Row(3, _fuelSign, _fuel), () => new(Texts["top.fuel", CityWords.Days(Texts, _state.FuelDays)], Texts["top.fuel.help", Pantry.LogsPerWinterDay])),
-            TipLayer.For(Style.Row(0, _face), () => new(Texts["top.mood", MoodWords.Name(Texts, _state.Mood)], Texts[_state.Face == Level.Bad ? "top.mood.danger" : "top.mood.help"]))));
+            11,
+            Opens(TipLayer.For(Style.Row(3, _foodSign, _food), () => new(Texts["top.food", CityWords.Days(Texts, _state.FoodDays)], Texts["top.food.help"], Texts["life.open"])), LifePage.Food),
+            Opens(TipLayer.For(Style.Row(3, _fuelSign, _fuel), () => new(Texts["top.fuel", CityWords.Days(Texts, _state.FuelDays)], Texts["top.fuel.help", Pantry.LogsPerWinterDay], Texts["life.open"])), LifePage.Food),
+            Opens(TipLayer.For(Style.Row(0, _face), () => new(Texts["top.mood", MoodWords.Name(Texts, _state.Mood)], Texts[_state.Face == Level.Bad ? "top.mood.danger" : "top.mood.help"], Texts["life.open"])), LifePage.Mood),
+            _life));
         return plate;
+    }
+
+    // The numbers of this moment are the way to their past.
+    private Control Opens(Control sign, LifePage page)
+    {
+        sign.MouseDefaultCursorShape = CursorShape.PointingHand;
+        sign.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
+            {
+                _play.OpenLife(page);
+            }
+        };
+        return sign;
     }
 
     // The sign is the pennant of their houses, so the player knows whom it means.

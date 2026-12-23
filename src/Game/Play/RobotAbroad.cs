@@ -15,10 +15,15 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     // `messenger:Greet` (somebody waits with it), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
-    // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `trades:2` and `relation:1` (the page is open).
+    // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `trades:2` `relation:1` (the page is open), and also
+    // `life:Food` (the page of our own city is open there) and `life:0`.
     private bool? Neighbor(string[] parts, int number)
     {
         var world = play.World;
+        if (parts[0] == "life")
+        {
+            return number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];
+        }
         if (play.Neighbor is not { } city)
         {
             return parts[0] == "relation" ? number == 0 : null;

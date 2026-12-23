@@ -92,6 +92,22 @@ public sealed class GrowthTests
         Assert.True(town.World.All<EmptyBeds>().Single().Component.Since > town.World.Now - Day);
     }
 
+    // The player had some minutes to repair it while the traveller was on the way.
+    [Theory]
+    [InlineData(1, GrowthPart.Food)]
+    [InlineData(80, null)]
+    public void A_traveller_says_what_is_missing_at_the_store_and_not_what_was_missing_before(int bread, GrowthPart? reason)
+    {
+        var (town, _) = Hamlet(4, 2, (Good.Bread, bread), (Good.Wood, 40));
+        town.WaitUntil(2 * Traveller.Stands);
+        var person = town.Person(34, 40);
+        town.World.Set(person, new Owner(person.Id));
+        town.World.Set(person, new Traveller(GrowthPart.Wood, SmallTown.At(1, 1), town.World.Now));
+        town.Until(() => town.World.Get<Traveller>(person).Stood >= 0 || town.World.Get<Traveller>(person).Reason != GrowthPart.Wood, 400);
+        var traveller = town.World.Get<Traveller>(person);
+        Assert.Equal((reason is not null, reason ?? GrowthPart.Wood), (traveller.Speaks(town.World), traveller.Reason));
+    }
+
     [Theory]
     [InlineData(1, 5, false)] // No bed is free
     [InlineData(4, 20, false)] // Nothing is missing

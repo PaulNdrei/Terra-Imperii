@@ -13,7 +13,7 @@ namespace Terra.Sim.Families;
 /// A person who looks for a home, stops at the store, says why this city is not the one, and goes on. Such a person has
 /// no needs and belongs to no city, so nobody counts, commands or hurts them.
 /// </summary>
-/// <param name="Reason">The first condition that was missing when the person came.</param>
+/// <param name="Reason">The first condition that is missing. The person looks again at the store.</param>
 /// <param name="Exit">The place where the person goes away.</param>
 /// <param name="Came">The tick of the first step.</param>
 /// <param name="Stood">The tick when the person reached the store, or -1.</param>
@@ -101,7 +101,12 @@ public sealed class TravellerSystem(Ways ways) : ISystem
             {
                 return walk;
             }
-            world.Set(person, traveller = traveller with { Stood = world.Now });
+
+            // The city had some minutes to change. The words are about what is missing now, and without a reason nobody speaks.
+            var missing = Growth.Families(world).FirstOrDefault(need => !need.IsMet && need.Part != GrowthPart.Beds);
+            world.Set(person, traveller = missing.IsMet
+                ? traveller with { Stood = world.Now - Traveller.Stands }
+                : traveller with { Reason = missing.Part, Stood = world.Now });
         }
         return traveller.Speaks(world) ? Act.Wait(Rest) : Act.WalkTo(traveller.Exit);
     }

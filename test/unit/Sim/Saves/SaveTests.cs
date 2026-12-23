@@ -24,7 +24,7 @@ public sealed partial class SaveTests
         "NoticeSystem._territory", "NoticeSystem._woods", "PlanSystem._springs", "PlanSystem._territory", "PlanSystem._trees", "PlanSystem.ways",
         "Springs._banks", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
         "Territory.*",
-        "TreeMap._seen", "TreeMap._trees", "TreeMap._world", "WaySystem.ways",
+        "TravellerSystem.ways", "TreeMap._seen", "TreeMap._trees", "TreeMap._world", "WaySystem.ways",
         "Ways._blocks", "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._fresh", "Ways._map", "Ways._pages", "Ways._seen", "Ways._spare", "Ways._told", "Ways._world",
         "Woods._trees", "Woods.ways",
     ];

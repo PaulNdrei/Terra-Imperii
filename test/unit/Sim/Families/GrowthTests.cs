@@ -1,0 +1,137 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Families;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Moods;
+using Terra.Sim.Tests.Living;
+using Xunit;
+using static Terra.Sim.Tests.Living.Settlers;
+
+namespace Terra.Sim.Tests.Families;
+
+public sealed class GrowthTests
+{
+    private static GrowthPart[] Missing(IReadOnlyList<GrowthNeed> needs) => [.. needs.Where(need => !need.IsMet).Select(need => need.Part)];
+
+    [Theory]
+    [InlineData(2, 80, 20, 5)]
+    [InlineData(1, 80, 20, 5, GrowthPart.Beds)]
+    [InlineData(2, 5, 20, 5, GrowthPart.Food)]
+    [InlineData(2, 80, 3, 5, GrowthPart.Wood)]
+    [InlineData(2, 80, 20, -5, GrowthPart.Mood)]
+    [InlineData(1, 5, 1, -5, GrowthPart.Beds, GrowthPart.Food, GrowthPart.Wood, GrowthPart.Mood)]
+    public void Each_missing_condition_of_a_new_family_has_a_name(int huts, int bread, int wood, int mood, params GrowthPart[] missing)
+    {
+        var (town, _) = Hamlet(huts, 2, (Good.Bread, bread), (Good.Wood, wood));
+        town.Run(1);
+        foreach (var (person, _) in town.World.All<Needs>())
+        {
+            town.World.Set(person, new Mood(mood, MoodReasons.None));
+        }
+        Assert.Equal([GrowthPart.Beds, GrowthPart.Food, GrowthPart.Wood, GrowthPart.Mood], Growth.Families(town.World).Select(need => need.Part));
+        Assert.Equal(missing, Missing(Growth.Families(town.World)));
+    }
+
+    [Fact]
+    public void A_birth_needs_one_couple_that_has_everything()
+    {
+        var (town, store) = Hamlet(2, 0, (Good.Bread, 80), (Good.Wood, 20));
+        town.Settler(20, 35);
+        Assert.Equal([GrowthPart.Couple], Missing(Growth.Births(town.World)));
+        var full = town.Couple(24, 35);
+        for (var i = 0; i < 3; i++)
+        {
+            town.Child(26 + i, 36, 5 + i, full);
+        }
+        town.Run(1);
+        Assert.Equal((GrowthPart.Beds, full.Woman.Id), Growth.Births(town.World).Where(need => !need.IsMet).Select(need => (need.Part, need.Person)).Single());
+
+        // The couple with a bed is sad, and the happy couple has no bed. So nobody has a child.
+        var (woman, man) = town.Couple(30, 35);
+        town.Run(100);
+        town.World.Set(man, new Mood(-5, MoodReasons.None));
+        town.World.Set(woman, new Mood(5, MoodReasons.None));
+        Assert.Equal((GrowthPart.Mood, woman.Id), Growth.Births(town.World).Where(need => !need.IsMet).Select(need => (need.Part, need.Person)).Single());
+        town.World.Set(man, new Mood(5, MoodReasons.None));
+        Assert.Empty(Missing(Growth.Births(town.World)));
+        town.World.Set(store, Stock.Empty);
+        Assert.Equal([GrowthPart.Food], Missing(Growth.Births(town.World)));
+    }
+
+    // Beds are free, and nobody comes for a season. Then one person comes, says why, and goes on.
+    [Fact]
+    public void A_traveller_comes_after_a_season_with_free_beds_stops_at_the_store_and_goes_away()
+    {
+        var (town, store) = Hamlet(4, 2, (Good.Bread, 80), (Good.Wood, 20));
+        Keep(town, store, Day - 100);
+        Assert.Empty(town.World.All<Traveller>());
+        Keep(town, store, 420);
+        var (person, traveller) = Assert.Single(town.World.All<Traveller>());
+        Assert.Equal((GrowthPart.Wood, false), (traveller.Reason, traveller.Speaks(town.World)));
+        Assert.NotEqual(Ownership.FirstCity, Ownership.Of(town.World, person));
+        Assert.Equal(4, town.People());
+        for (var i = 0; !town.World.Get<Traveller>(person).Speaks(town.World); i++)
+        {
+            Assert.True(i < 2_000);
+            Keep(town, store, 1);
+        }
+        var door = town.World.Get<Building>(store).Entrance.Center;
+        var at = town.World.Get<Position>(person);
+        Assert.InRange(Math.Abs(at.X - door.X) + Math.Abs(at.Z - door.Z), 0, 4_000);
+        Keep(town, store, Traveller.Stands - 10);
+        Assert.True(town.World.Get<Traveller>(person).Speaks(town.World));
+        Keep(town, store, 2_500);
+        Assert.False(town.World.Has<Position>(person));
+
+        // The next one waits for two seasons, so the same words do not come all the time.
+        Assert.Equal(0, CityLog.Of(town.World).Arrived);
+        Assert.True(town.World.All<EmptyBeds>().Single().Component.Since > town.World.Now - Day);
+    }
+
+    [Theory]
+    [InlineData(1, 5, false)] // No bed is free
+    [InlineData(4, 20, false)] // Nothing is missing
+    [InlineData(4, 5, true)] // The neighbor keeps its doors closed
+    public void No_traveller_comes_without_a_reason(int huts, int wood, bool isShunned)
+    {
+        var (town, store) = Hamlet(huts, 2, (Good.Bread, 80), (Good.Wood, wood));
+        if (isShunned)
+        {
+            Shun(town);
+        }
+        for (var i = 0; i < 15; i++)
+        {
+            Keep(town, store, 600, wood);
+            Assert.Empty(town.World.All<Traveller>());
+        }
+    }
+
+    // The store has the same goods again and again, so only the wood is missing.
+    private static void Keep(SmallTown town, Entity store, int ticks, int wood = 5)
+    {
+        for (var i = 0; i < ticks; i++)
+        {
+            if (town.World.Now % 50 == 0)
+            {
+                town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, wood))));
+            }
+            foreach (var (person, _) in town.World.All<Mood>())
+            {
+                town.World.Set(person, new Mood(5, MoodReasons.None));
+            }
+            town.World.Tick();
+        }
+    }
+
+    private static void Shun(SmallTown town)
+    {
+        var city = town.World.Create();
+        town.World.Set(city, new City("Veii", SmallTown.At(5, 5)));
+        town.World.Set(town.Settler(5, 5), new Owner(city.Id));
+        town.World.Set(town.World.Create(), new Relation(city.Id, Ownership.FirstCity, RelationReasons.None, Stance.Closed, 0, 0));
+    }
+}

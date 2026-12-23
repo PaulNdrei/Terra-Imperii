@@ -1,0 +1,108 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Living;
+using Terra.Sim.Paths;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Families;
+
+/// <summary>
+/// A person who looks for a home, stops at the store, says why this city is not the one, and goes on. Such a person has
+/// no needs and belongs to no city, so nobody counts, commands or hurts them.
+/// </summary>
+/// <param name="Reason">The first condition that was missing when the person came.</param>
+/// <param name="Exit">The place where the person goes away.</param>
+/// <param name="Came">The tick of the first step.</param>
+/// <param name="Stood">The tick when the person reached the store, or -1.</param>
+public sealed record Traveller(GrowthPart Reason, Position Exit, long Came, long Stood = -1)
+{
+    /// <summary>Two minutes at the store, so the player has time to look and to click.</summary>
+    public const int Stands = 120 * World.TicksPerSecond;
+
+    /// <summary>The person stands at the store and speaks.</summary>
+    public bool Speaks(World world) => Stood >= 0 && world.Now - Stood < Stands;
+}
+
+/// <summary>Beds are free, and nobody comes. It exists only while that is true.</summary>
+/// <param name="Since">The tick when it began. After a traveller it is one season later, so the same words come less often.</param>
+/// <param name="Arrived">The people who had come to the city at that moment.</param>
+public sealed record EmptyBeds(long Since, int Arrived);
+
+/// <summary>Sends a traveller when beds stay free for a season. Only the first city has a player who listens.</summary>
+public sealed class TravellerSystem(Ways ways) : ISystem
+{
+    private const int Interval = 600;
+    private const int Rest = 50;
+
+    /// <summary>A traveller with a closed way does not stay for ever.</summary>
+    private const int Longest = 3 * Calendar.TicksPerDay;
+
+    public void Tick(World world)
+    {
+        foreach (var (person, traveller) in world.All<Traveller>())
+        {
+            var isAway = traveller.Stood >= 0 && Terrain.Cell.Of(world.Get<Position>(person)) == Terrain.Cell.Of(traveller.Exit);
+            if (isAway || world.Now - traveller.Came > Longest)
+            {
+                world.Destroy(person);
+            }
+        }
+        if (world.Now % Interval == Interval / 2)
+        {
+            Look(world);
+        }
+    }
+
+    private void Look(World world)
+    {
+        const int city = Ownership.FirstCity;
+        var known = world.All<EmptyBeds>();
+        var needs = Growth.Families(world, city);
+        if (!Ownership.HasPeople(world, city) || Relations.IsShunned(world, city) || !needs[0].IsMet)
+        {
+            foreach (var (entity, _) in known)
+            {
+                world.Destroy(entity);
+            }
+            return;
+        }
+        var arrived = CityLog.Of(world, city).Arrived;
+        if (known.Count == 0 || known[0].Component.Arrived != arrived)
+        {
+            world.Set(known.Count == 0 ? world.Create() : known[0].Entity, new EmptyBeds(world.Now, arrived));
+            return;
+        }
+        var missing = needs.FirstOrDefault(need => !need.IsMet);
+
+        // Nobody travels in winter, and nobody begins a walk so late that the store sleeps at the end of it.
+        if (world.Now - known[0].Component.Since < Calendar.TicksPerDay || missing.IsMet || Clock.IsWinter(world.Now)
+            || Clock.TimeOfDay(world.Now) > Calendar.TicksPerDay / 3 || world.All<Traveller>().Count > 0
+            || MigrationSystem.Gate(world, ways, city) is not { } gate)
+        {
+            return;
+        }
+        var person = Village.AddPerson(
+            world, world.Random, world.Random.Next(2) == 0 ? Sex.Female : Sex.Male, 20 + world.Random.Next(25), gate.Center);
+        world.Remove<Needs>(person);
+        world.Set(person, new Owner(person.Id));
+        world.Set(person, new Traveller(missing.Part, gate.Center, world.Now));
+        world.Set(known[0].Entity, new EmptyBeds(world.Now + Calendar.TicksPerDay, arrived));
+    }
+
+    /// <summary>The next action of a traveller.</summary>
+    internal static Act Next(World world, Ways ways, Entity person, Traveller traveller)
+    {
+        if (traveller.Stood < 0)
+        {
+            if (JourneySteps.Center(world, Ownership.FirstCity) is { } place && ErrandSteps.GoTo(world, ways, person, place) is { } walk)
+            {
+                return walk;
+            }
+            world.Set(person, traveller = traveller with { Stood = world.Now });
+        }
+        return traveller.Speaks(world) ? Act.Wait(Rest) : Act.WalkTo(traveller.Exit);
+    }
+}

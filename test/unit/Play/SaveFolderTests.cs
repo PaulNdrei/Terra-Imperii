@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using Terra.Play.Saves;
 using Terra.Play.Words;
 using Terra.Sim;
@@ -120,6 +121,26 @@ public sealed class SaveFolderTests : IDisposable
         var all = _folder.List();
         Assert.Equal([null, SaveProblem.Newer, SaveProblem.Damaged], all.OrderBy(save => save.Problem is null ? 0 : save.Problem == SaveProblem.Newer ? 1 : 2).Select(save => save.Problem));
         Assert.Equal(good.Path, _folder.Newest?.Path);
+    }
+
+    // The header of such a file is good. Only its city has a name that this game does not know.
+    [Fact]
+    public void A_newer_city_does_not_open_and_the_list_then_says_that_it_is_newer()
+    {
+        var good = Save(SaveKind.Own);
+        using var packed = new MemoryStream();
+        using (var stream = new BrotliStream(packed, CompressionLevel.Fastest, true))
+        {
+            // The time, the next entity, the random numbers, and one store with one thing of the kind "Zeppelin".
+            stream.Write([0, 18, 2, 2, 2, 2, 2, 16, .. "Zeppelin"u8, 0]);
+        }
+        var newer = Path.Combine(_folder.Path, $"own-1{SaveFolder.Extension}");
+        File.WriteAllBytes(newer, SaveFile.Pack(Next() with { Format = SaveSteps.Newest, Number = 99 }, [], packed.ToArray()));
+        Assert.Equal(newer, _folder.Newest?.Path);
+        Assert.Equal(good.Path, _folder.OpenNewest([])?.Mark.Path);
+        Assert.Equal(SaveProblem.Newer, _folder.List().Single(save => save.Path == newer).Problem);
+        Assert.Equal(good.Path, _folder.Newest?.Path);
+        Assert.False(_folder.HidesNewer);
     }
 
     [Fact]

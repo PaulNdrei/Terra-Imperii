@@ -162,7 +162,7 @@ internal sealed class WorldReader(Stream stream)
         Form.Numbers => Numbers(),
         Form.Amounts => Amounts(),
         Form.List => List(inner, depth),
-        _ => throw new InvalidDataException("The save has an unknown form."),
+        _ => throw new UnknownNameException("The save has an unknown form."),
     };
 
     private SavedName Name(SavedKind kind)

@@ -5,9 +5,8 @@ namespace Terra.Sim.Saves;
 /// release has.
 /// </summary>
 /// <remarks>
-/// Each new or other name of a record, a field or an enum value needs a new format, so that an old game says "newer" and
-/// not "damaged". A new component or a new good needs only an empty step: <c>_ => { }</c>. A new field or another name
-/// needs a step with work.
+/// Only a change with work needs a step: a new field, or another name of a record, a field or an enum value. A new
+/// component, building or good needs none: an old game does not know the name, so it says "newer" by itself.
 /// </remarks>
 internal static class SaveSteps
 {
@@ -43,6 +42,9 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Citizens.Skills", "Fighting", _ => 0L);
             saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
         },
+
+        // 9: the last empty step. The games before it call each unknown name "damaged", so they need a higher number.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

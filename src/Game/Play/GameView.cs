@@ -13,6 +13,7 @@ using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim;
 using Terra.Sim.Actions;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
 using SimWorld = Terra.Sim.Core.World;
@@ -34,6 +35,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
     private PlayState _play = null!;
+    private DirectControl _direct = null!;
     private Vector3 _firstPose;
     private Vector2 _firstTarget;
     private readonly Dictionary<int, Vector3> _underAxe = [];
@@ -73,7 +75,8 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private void AddPlay(Paints paints)
     {
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
-        _city.IsSelected = _play.Selection.Has;
+        AddChild(_direct = new DirectControl(_play, land, _people));
+        _city.IsSelected = id => _play.Selection.Has(id) || _direct.IsIn(id);
         var placer = new Placer(_play, land, paints);
         var marks = new Marks(_play, land, _people);
         AddChild(placer);
@@ -84,7 +87,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         var controls = new Controls(_play, pointer, placer, marks);
         AddChild(controls);
         AddChild(new Shortcuts(_play, placer, controls));
-        AddChild(new PlayInterface(_play, controls, placer, paints, place => land.SurfaceAt(place.X, place.Y)));
+        AddChild(new PlayInterface(_play, controls, placer, _direct, paints, place => land.SurfaceAt(place.X, place.Y)));
         _play.Answered += (answer, _, _) =>
         {
             // One horn is enough when a player tries a few places.
@@ -97,7 +100,12 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         };
         if (Arguments.Value("robot") is { } script)
         {
-            AddChild(new Robot(script, _play, land, pointer, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
+            AddChild(new Robot(script, _play, land, pointer, _direct, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
+        }
+        if (Arguments.Value("lead") is { } view)
+        {
+            // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
+            _direct.Start(world.All<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
         }
         _firstPose = camera.Pose;
         _firstTarget = camera.Target;
@@ -115,7 +123,9 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
             _isBroken = true;
             Report(failure);
         }
+        _direct.Move(delta);
         _people.Show(delta);
+        _direct.Look(delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {
             _play.Hints.CameraMoved();
@@ -140,6 +150,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private void After()
     {
         _play.AfterTick();
+        _direct.AfterTick();
         HearTrees();
         foreach (var (entity, refused) in world.All<RefusedOrder>())
         {

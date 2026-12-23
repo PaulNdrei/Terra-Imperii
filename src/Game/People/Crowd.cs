@@ -50,6 +50,9 @@ public sealed partial class Crowd : Node3D
     /// <summary>1 is the normal speed, 0 is a pause.</summary>
     public float Speed { get; set; } = 1;
 
+    /// <summary>The number of a person whose body does not show, because the camera is at the eyes. The shadow and the things in the hands stay.</summary>
+    public int Unseen { get; set; }
+
     public override void _Ready()
     {
         foreach (var figure in Enum.GetValues<Figure>())
@@ -217,7 +220,10 @@ public sealed partial class Crowd : Node3D
 
             // Nobody sees the change, because it grows slowly with the distance.
             var wider = Widest * Math.Clamp((WideFrom - person.Pixels) / (WideFrom - WideTo), 0, 1);
-            _bodies[(int)look.Figure, person.Level].Add(person.Place, turn, size, i, person.Bits, wider);
+            if (person.View.Id != Unseen)
+            {
+                _bodies[(int)look.Figure, person.Level].Add(person.Place, turn, size, i, person.Bits, wider);
+            }
             if (person.Level == 0)
             {
                 _nearShadows[(int)look.Figure].Add(person.Place, turn, size, i, person.Bits, -0.012f);

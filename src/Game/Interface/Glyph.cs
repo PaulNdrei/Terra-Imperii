@@ -24,6 +24,7 @@ internal enum Sign
     Demolish,
     KeepBuilding,
     Center,
+    TakeControl,
     Warning,
     Done,
 }
@@ -160,6 +161,11 @@ internal sealed partial class Glyph : Control
                 {
                     Line(2, new Vector2(12, 12) + (way * 6), new Vector2(12, 12) + (way * 10));
                 }
+                break;
+            case Sign.TakeControl:
+                // An eye.
+                Line(2, new(2, 12), new(6, 7.6f), new(12, 5.8f), new(18, 7.6f), new(22, 12), new(18, 16.4f), new(12, 18.2f), new(6, 16.4f), new(2, 12));
+                DrawCircle(new(12, 12), 3.6f, _color, true, -1, true);
                 break;
             case Sign.Warning:
                 DrawCircle(new(12, 12), 9, _color, true, -1, true);

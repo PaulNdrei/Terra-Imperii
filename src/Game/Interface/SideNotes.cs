@@ -46,6 +46,8 @@ internal sealed partial class SideNotes : Control
     {
         ShowHint();
         ShowNotices();
+        _notices.Visible = _play.Mode != Mode.Leading;
+        _hint.Visible = _play.Mode != Mode.Leading && _shownHint?.Length > 0;
         if (_play.Problem is { } problem)
         {
             _fade?.Kill();

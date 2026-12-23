@@ -29,6 +29,9 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     /// <summary>The figures of the last picture, for the pointer and the marks.</summary>
     public IReadOnlyList<PersonView> Figures => _figures;
 
+    /// <summary>The body that the player leads, or null. It is where the player wants it, not where the rules are.</summary>
+    public LedBody? Led { get; set; }
+
     /// <summary>A blow of a tool that the player can hear.</summary>
     public event Action<Move, Vector3>? Struck;
 
@@ -50,6 +53,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         // place of this picture, and a "tick" of the crowd is one picture.
         crowd.Speed = speed;
         crowd.TickSeconds = Mathf.Max(0.0001f, step * speed);
+        crowd.Unseen = Led is { IsUnseen: true } led ? led.Person : 0;
         crowd.Show(_figures);
         if (_bodies.Count > _figures.Count)
         {
@@ -60,6 +64,13 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         }
     }
 
+    /// <summary>Where the rules have a person at this picture, in metres.</summary>
+    public Vector2 PlaceOf(Entity person)
+    {
+        var now = Metres(clock.Shown.Get<Position>(person));
+        return clock.Before.TryGet<Position>(person, out var old) ? Metres(old).Lerp(now, clock.Blend) : now;
+    }
+
     private PersonView Draw(Entity person, Citizen citizen, Body body, float step, int speed)
     {
         var world = clock.Shown;
@@ -68,6 +79,12 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var place = before.Lerp(now, clock.Blend);
         var pace = (now - before).Length() * Terra.Sim.Core.World.TicksPerSecond;
         world.TryGet<Doing>(person, out var doing);
+        var led = Led is { } mine && mine.Person == person.Id ? mine : (LedBody?)null;
+        if (led is { } own)
+        {
+            // The way of this picture, in the same form as the way between two ticks.
+            (now, before, place, pace) = (own.Place, own.Place - own.Speed, own.Place, own.Speed.Length());
+        }
         var deed = doing?.Act.Deed ?? Deed.Wait;
         var motion = pace > 0.05f ? Move.Walk : MotionOf(deed);
 
@@ -89,6 +106,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         else if (doing is { Act.Target: > 0 } && motion != Move.Walk && world.TryGet<Position>(new(doing.Act.Target), out var target))
         {
             face = Metres(target) - place;
+        }
+
+        if (led is { Direction: { } side } && (motion == Move.Walk || face is null))
+        {
+            face = new(Mathf.Sin(side), Mathf.Cos(side));
         }
 
         body.Shift = body.Shift.MoveToward(goal, ShiftSpeed * step * Math.Max(1, speed));
@@ -252,6 +274,14 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         public float Progress { get; set; }
     }
 }
+
+/// <summary>A body that the player leads.</summary>
+/// <param name="Person">The number of the person.</param>
+/// <param name="Place">In metres. Y is south.</param>
+/// <param name="Speed">In metres of a second.</param>
+/// <param name="Direction">The side of the face, or null to look where the body goes.</param>
+/// <param name="IsUnseen">The camera is at the eyes.</param>
+internal readonly record struct LedBody(int Person, Vector2 Place, Vector2 Speed, float? Direction, bool IsUnseen);
 
 /// <summary>The rhythm of a work, for the arm and for the sound. In each animation, the hit is at the end of the stroke.</summary>
 internal static class Swing

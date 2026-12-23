@@ -9,6 +9,7 @@ from mathutils import Matrix, Vector
 
 from . import bake
 from .mesh import Part
+from .settle import settle
 
 
 class Model:
@@ -55,8 +56,10 @@ class Model:
     def finish(self):
         for name, piece in self.pieces.items():
             loop = 0.0 if name == "End" else self.loop
+            settle(piece)
             tree = bake.tree_of([piece], loop)
             bake.paint(piece, tree, tree, ground=-0.4, loop=loop)
+        settle(self.body, self.roof, self.interior, self.flame)
         everything = bake.tree_of([self.body, self.roof, self.interior])
         open_top = bake.tree_of([self.body, self.interior])
         bake.paint(self.body, everything, open_top, dusty=True)
@@ -64,6 +67,7 @@ class Model:
         bake.paint(self.interior, open_top, open_top)
         bake.paint(self.flame, open_top, open_top)
         for stage in self.stages:
+            settle(stage)
             alone = bake.tree_of([stage])
             bake.paint(stage, alone, alone)
 

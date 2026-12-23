@@ -21,9 +21,9 @@ internal static class GoodMeshes
     /// <summary>The units that one mesh stands for.</summary>
     public static int Units(Good good) => good == Good.Bread ? 6 : 1;
 
-    public static ArrayMesh Of(Good good) => Known.TryGetValue(good, out var mesh) ? mesh : Known[good] = Make(good);
+    public static ArrayMesh Of(Good good) => Known.TryGetValue(good, out var mesh) ? mesh : Known[good] = Draw(good).Build();
 
-    private static ArrayMesh Make(Good good)
+    public static Sculpt Draw(Good good)
     {
         var sculpt = new Sculpt();
         switch (good)
@@ -50,7 +50,7 @@ internal static class GoodMeshes
                 Tools.Axe(sculpt, new Transform3D(new Basis(Vector3.Back, Mathf.Pi / 2), new(0.4f, 0.05f, 0)));
                 break;
         }
-        return sculpt.Build();
+        return sculpt;
     }
 
     private static void Log(Sculpt sculpt)
@@ -61,7 +61,7 @@ internal static class GoodMeshes
         foreach (var (end, way) in ((Vector3, Vector3)[])[(from, Vector3.Left), (to, Vector3.Right)])
         {
             Disc(sculpt, end, way, LogRadius * 0.98f, sides, Cut, Cut.Darkened(0.22f));
-            Disc(sculpt, end + (way * 0.004f), way, LogRadius * 0.45f, sides, Cut.Darkened(0.15f), Cut);
+            Disc(sculpt, end + (way * 0.006f), way, LogRadius * 0.45f, sides, Cut.Darkened(0.15f), Cut);
         }
 
         // The stump of a branch makes one log different from the next one, because each copy has another turn.
@@ -97,7 +97,7 @@ internal static class GoodMeshes
         sculpt.Lump(new(0, 0.27f, 0), new(0.24f, 0.31f, 0.2f), 1, 0.06f, 3, (point, normal) =>
             (cloth.Darkened(0.22f).Lerp(cloth, Mathf.Clamp(point.Y * 1.9f, 0, 1)), normal, 0));
         sculpt.Tube(new(0, 0.5f, 0), new(0.01f, 0.64f, 0), 0.07f, 0.12f, 7, cloth.Darkened(0.12f), cloth);
-        sculpt.Tube(new(0, 0.53f, 0), new(0, 0.56f, 0), 0.085f, 0.085f, 7, new Color("8a5a34"), new Color("8a5a34"));
+        sculpt.Tube(new(0, 0.53f, 0), new(0, 0.56f, 0), 0.1f, 0.1f, 7, new Color("8a5a34"), new Color("8a5a34"));
         Disc(sculpt, new(0.01f, 0.62f, 0), Vector3.Up, 0.1f, 7, content, content.Darkened(0.1f));
     }
 

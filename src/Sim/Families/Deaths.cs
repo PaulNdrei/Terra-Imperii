@@ -29,6 +29,7 @@ internal static class Deaths
             DeathCause.OldAge => log with { DiedOfAge = log.DiedOfAge + 1 },
             DeathCause.Hunger => log with { DiedOfHunger = log.DiedOfHunger + 1 },
             DeathCause.Thirst => log with { DiedOfThirst = log.DiedOfThirst + 1 },
+            DeathCause.Combat => log with { DiedInCombat = log.DiedInCombat + 1 },
             _ => log with { DiedOfCold = log.DiedOfCold + 1 },
         });
         var kind = cause switch
@@ -36,6 +37,7 @@ internal static class Deaths
             DeathCause.OldAge => NoticeKind.DiedOfAge,
             DeathCause.Hunger => NoticeKind.DiedOfHunger,
             DeathCause.Thirst => NoticeKind.DiedOfThirst,
+            DeathCause.Combat => NoticeKind.DiedInCombat,
             _ => NoticeKind.DiedOfCold,
         };
         News.Report(world, kind, cause == DeathCause.OldAge ? Severity.Info : Severity.Danger, at, city: Ownership.Of(world, person));
@@ -55,7 +57,7 @@ internal static class Deaths
         {
             Piles.Drop(world, at, hands.Load, hands.Amount, Ownership.Of(world, person));
         }
-        if (hands.HasTool)
+        if (hands.Tool != Good.None)
         {
             Piles.Drop(world, at, hands.Tool, 1, Ownership.Of(world, person));
         }

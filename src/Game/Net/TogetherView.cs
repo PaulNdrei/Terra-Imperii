@@ -5,6 +5,7 @@ using Terra.Game.Saves;
 using Terra.Net.Messages;
 using Terra.Net.Sharing;
 using Terra.Play.Words;
+using Terra.Sim.Saves;
 
 namespace Terra.Game.Net;
 
@@ -28,6 +29,10 @@ internal sealed partial class TogetherView(PlayState play, Party party) : Canvas
         _plate.AddChild(_words);
         _plate.Visible = false;
         AddChild(_plate);
+        if (party.IsHost)
+        {
+            play.Say(play.Texts[Together.Address.Length > 0 ? "together.open" : "together.no-network"]);
+        }
     }
 
     public override void _Process(double delta)
@@ -61,7 +66,17 @@ internal sealed partial class TogetherView(PlayState play, Party party) : Canvas
             {
                 Together.Write(difference);
             }
-            Session.Go(GetTree(), Together.Open(guest, city, play.Camera.View.ToString(), play.Hints.State));
+            Start? next = null;
+            try
+            {
+                next = Together.Open(guest, city, play.Camera.View.ToString(), play.Hints.State);
+            }
+            catch (SaveException error)
+            {
+                GD.PushWarning($"The city of the host did not open: {error}");
+                Together.End(party, Reason.Damaged);
+            }
+            Session.Go(GetTree(), next);
             return;
         }
         Show(party is Guest { IsRepairing: true } ? play.Texts["together.repair", party.Players[0].Name]

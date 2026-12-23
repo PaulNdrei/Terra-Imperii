@@ -36,7 +36,12 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
     protected override void BeforeLeaving(Action leave) => Finish(leave);
 
     /// <summary>The player closes the window. The menu opens only when the city cannot go to the disk.</summary>
-    public void Quit() => Finish(() => GetTree().Quit());
+    public void Quit() => Finish(() =>
+    {
+        // The other players hear why the city closes.
+        Together.KeepOnly(null);
+        GetTree().Quit();
+    });
 
     protected override void Back()
     {
@@ -58,15 +63,17 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         });
         if (Together.IsOn)
         {
-            // The city goes on behind this menu. Another city would leave the other players alone, so it needs the start menu.
+            // Another city would leave the other players alone, so it needs the start menu.
             Page(
                 Texts["menu.title"],
                 [
+                    Style.Paragraph(Texts["together.goes-on"], PageWidth, 15, Style.SoftInk),
                     Choice("menu.go-on", Close, 24, true),
                     .. Together.IsGuest ? (Control[])[] : [Choice("menu.save", keeper.Save), Choice("menu.export", () => AskExport(keeper.Export))],
                     Choice("menu.options", () => To(ShowOptions)),
                     Choice(Together.IsGuest ? "together.leave" : "together.close", () => Leave(() => null)),
                     Style.Paragraph(Texts[Together.IsGuest ? "together.leave.help" : "together.close.help"], PageWidth, 14, Style.SoftInk),
+                    .. Together.IsGuest || Together.Address.Length == 0 ? (Control[])[] : [Style.Paragraph(Texts["together.invite", Together.Address], PageWidth, 14)],
                 ]);
             return;
         }

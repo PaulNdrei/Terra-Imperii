@@ -21,6 +21,7 @@ internal static class Together
 {
     private static Party? _party;
     private static Beacon? _beacon;
+    private static string? _anyName;
     private static string _lastWords = "";
 
     public static bool IsOn => _party is not null;
@@ -40,8 +41,15 @@ internal static class Together
             {
                 return name;
             }
-            Name = PersonWords.AnyName(Random.Shared.Next());
-            return Name;
+            if (_anyName is null)
+            {
+                _anyName = PersonWords.AnyName(Random.Shared.Next());
+                if (Session.IsForPlayer)
+                {
+                    Name = _anyName;
+                }
+            }
+            return _anyName;
         }
         set => Settings.Set("together", "name", value.Trim().Length == 0 ? "" : PlayerNames.Clean(value));
     }
@@ -70,7 +78,7 @@ internal static class Together
         return guest;
     }
 
-    /// <summary>The city of the host, for a new scene.</summary>
+    /// <summary>The city of the host, for a new scene. A bad one throws a <see cref="SaveException"/>.</summary>
     public static Start Open(Guest guest, byte[] city, string view = "", string hints = "") =>
         new(SaveFile.Read(city, []), new SaveHeader { Speed = 1, View = view, Hints = hints }, Turns: guest);
 
@@ -87,12 +95,12 @@ internal static class Together
     }
 
     /// <summary>Why the party is over. The start menu says it once.</summary>
-    public static void End(Party party) => _lastWords = WhyOver(party);
+    public static void End(Party party, Reason? why = null) => _lastWords = WhyOver(party, why);
 
-    public static string WhyOver(Party party)
+    public static string WhyOver(Party party, Reason? why = null)
     {
         // Without a name, the host never let us in.
-        var reason = party.Ended is { } ended && (party.Players.Count > 0 || ended is Reason.Full or Reason.OtherVersion) ? ended : Reason.Damaged;
+        var reason = (why ?? party.Ended) is { } ended && (party.Players.Count > 0 || ended is Reason.Full or Reason.OtherVersion) ? ended : Reason.Damaged;
         return Language.Texts[$"together.end.{reason}", party.Players.Select(player => player.Name).FirstOrDefault(""), party.OtherVersion, Hud.Version];
     }
 

@@ -25,8 +25,10 @@ public static class Waiting
     ];
 
     /// <summary>The buildings that the player already wants to demolish.</summary>
-    public static IReadOnlySet<int> Demolitions(World world) =>
-        world.All<PendingOrder>().Select(item => item.Component.Order).OfType<Demolish>().Select(order => order.Building).ToHashSet();
+    public static IReadOnlySet<int> Demolitions(World world) => Demolitions(world.All<PendingOrder>().Select(item => item.Component.Order));
+
+    public static IReadOnlySet<int> Demolitions(IEnumerable<Order> orders) =>
+        orders.OfType<Demolish>().Select(order => order.Building).ToHashSet();
 
     /// <summary>The same plan, but it does not fit when it needs the ground of a waiting one.</summary>
     public static Draft Among(this Draft draft, IReadOnlyList<Draft> waiting)

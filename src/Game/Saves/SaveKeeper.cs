@@ -1,8 +1,8 @@
 using System.Globalization;
 using Godot;
-using Terra.Game.Net;
 using Terra.Game.Play;
 using Terra.Game.Shell;
+using Terra.Net.Sharing;
 using Terra.Play.Saves;
 using Terra.Sim.Citizens;
 using Terra.Sim.Orders;
@@ -23,7 +23,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
 
     private readonly Saver _saver = new(Session.Folder, start.File is { } file ? (start.World.Moment, file) : null);
     private readonly double _every = double.Parse(Arguments.Value("save-every") ?? "300", CultureInfo.InvariantCulture);
-    private readonly bool _isByItself = !Together.IsGuest && (Session.IsForPlayer || Arguments.Value("save-every") is not null);
+    private readonly bool _isByItself = start.Turns is not Guest && (Session.IsForPlayer || Arguments.Value("save-every") is not null);
     private double _played = start.Header.Played;
     private double _sinceSave;
     private Task<byte[]>? _picture;
@@ -47,7 +47,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
         {
             play.PausedWords = play.Texts["saves.paused"];
         }
-        if (Together.IsGuest)
+        if (start.Turns is Guest)
         {
             // The others still play here, and each one leads the own body.
             return;
@@ -91,7 +91,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
 
     public void Save()
     {
-        if (Together.IsGuest)
+        if (start.Turns is Guest)
         {
             play.Say(play.Texts["together.host-saves", play.Party!.Players[0].Name]);
             return;

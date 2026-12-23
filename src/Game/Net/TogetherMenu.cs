@@ -7,6 +7,7 @@ using Terra.Net.Find;
 using Terra.Net.Messages;
 using Terra.Net.Sharing;
 using Terra.Net.Wire;
+using Terra.Sim.Saves;
 
 namespace Terra.Game.Net;
 
@@ -15,7 +16,12 @@ internal sealed partial class TogetherMenu : MenuLayer
 {
     private const double SecondsBetweenLooks = 0.25;
 
-    private readonly VBoxContainer _rows = Style.Column(6);
+    // More rows than these scroll, so the plate fits on a small screen.
+    private const int MostRows = 3;
+    private const float RowHeight = 44;
+
+    private VBoxContainer _rows = Style.Column(6);
+    private ScrollContainer _list = new();
     private Finder? _finder;
     private IReadOnlyList<FoundGame> _games = [];
     private double _sinceLook;
@@ -62,7 +68,20 @@ internal sealed partial class TogetherMenu : MenuLayer
         if (guest.TakeCity() is { } city)
         {
             _isOpening = true;
-            Leave(() => Together.Open(guest, city));
+            Leave(() =>
+            {
+                try
+                {
+                    return Together.Open(guest, city);
+                }
+                catch (SaveException error)
+                {
+                    GD.PushWarning($"The city of the host did not open: {error}");
+                    Stop();
+                    Go(ShowFirst);
+                    throw new MenuException(Texts["together.end.Damaged"]);
+                }
+            });
         }
     }
 
@@ -70,6 +89,10 @@ internal sealed partial class TogetherMenu : MenuLayer
 
     protected override void Back()
     {
+        if (_isOpening)
+        {
+            return;
+        }
         if (_guest is null && _finder is not null)
         {
             Return();
@@ -83,21 +106,33 @@ internal sealed partial class TogetherMenu : MenuLayer
     {
         _finder ??= new();
         (_games, _sinceLook) = ([], SecondsBetweenLooks);
-        Style.Clear(_rows);
+        _rows = Style.Column(6);
+        _rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _rows.AddChild(Style.Paragraph(Texts["together.searching"], PageWidth, 15, Style.SoftInk));
+        _list = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, CustomMinimumSize = new(PageWidth, RowHeight) };
+        _list.AddChild(_rows);
         var name = Field(Together.Name, PlayerNames.MostLetters);
         name.TextChanged += text => Together.Name = text;
         var address = Field(_address, 60);
         address.PlaceholderText = Texts["together.address"];
         address.TextChanged += text => _address = text;
-        address.TextSubmitted += _ => Join(_address);
+        address.TextSubmitted += _ => Go();
+        void Go()
+        {
+            if (_address.Trim().Length == 0)
+            {
+                address.GrabFocus();
+                return;
+            }
+            Join(_address);
+        }
         address.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         List<Control> parts =
         [
             Style.Row(12, Style.Text(Texts["together.name"], 16), name),
             Heading("together.found"),
-            _rows,
-            Style.Row(8, address, Choice("together.join", () => Join(_address), 16)),
+            _list,
+            Style.Row(8, address, Choice("together.join", Go, 16)),
             Heading("together.host"),
         ];
         name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -141,15 +176,16 @@ internal sealed partial class TogetherMenu : MenuLayer
         }
         _games = games;
         Style.Clear(_rows);
+        _list.CustomMinimumSize = new(PageWidth, RowHeight * Math.Clamp(games.Count, 1, MostRows));
         foreach (var game in games)
         {
             var isOther = game.Version != Hud.Version;
             _rows.AddChild(new StoneButton(
                 "together.join-row",
-                isOther ? Texts["together.row.version", game.Name, game.Version]
+                isOther ? Texts["together.row.version", game.Name, game.Version, Hud.Version]
                 : game.IsFull ? Texts["together.row.full", game.Name]
                 : Texts["together.row", game.Name, game.Players, Terra.Net.Sharing.Host.MostPlayers],
-                () => Join(game.Address), 17, !isOther && !game.IsFull)
+                () => Join(game.Address), isOther ? 14 : 17, !isOther && !game.IsFull)
             { Disabled = isOther || game.IsFull });
         }
         if (games.Count == 0)

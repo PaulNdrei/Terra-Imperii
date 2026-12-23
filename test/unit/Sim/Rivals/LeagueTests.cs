@@ -8,7 +8,10 @@ public sealed class LeagueTests
 {
     private static Story City(string mayor, int place, int people, int hungry = 0) => new()
     {
-        Mayor = mayor, Land = 1, Place = place, Log = new(0, 0, 0, 0, hungry, 0, 0),
+        Mayor = mayor,
+        Land = 1,
+        Place = place,
+        Log = new(0, 0, 0, 0, hungry, 0, 0),
         Days = [new(1, people, 0, 0, 0, 0, 0, 0, [])],
     };
 

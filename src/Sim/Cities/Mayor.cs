@@ -4,9 +4,11 @@ namespace Terra.Sim.Cities;
 /// One version of the intelligence that leads a city: a row of numbers for <see cref="MayorSystem"/>. A row that played in
 /// the league never changes. So a new number gets a value here that keeps the old rows as they were.
 /// </summary>
-/// <param name="Name">The name in the league, such as <c>mayor-1</c>.</param>
-public sealed record Mayor(string Name)
+/// <param name="name">The name in the league, such as <c>mayor-1</c>.</param>
+public sealed class Mayor(string name)
 {
+    public string Name => name;
+
     /// <summary>The ticks between two decisions.</summary>
     public int Interval { get; init; } = 400;
 

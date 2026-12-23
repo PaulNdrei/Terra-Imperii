@@ -42,7 +42,7 @@ public sealed class MayorTests
     [Fact]
     public void Another_row_of_numbers_leads_in_another_way()
     {
-        var careful = Play(_ => Mayors.Now with { Name = "careful", WoodReserve = 1_000 }, 4_000);
+        var careful = Play(_ => new Mayor("careful") { WoodReserve = 1_000 }, 4_000);
         Assert.Equal(1, Camps(careful, Ownership.FirstCity));
         // It keeps all its wood for camps, so nothing else begins.
         Assert.Equal(3, Ownership.All<Building>(careful, Ownership.FirstCity).Count);

@@ -61,10 +61,19 @@ internal sealed class CityWatch(World world, int city, int place)
         var year = _goods.TakeLast(Calendar.DaysPerYear + 1).ToArray();
         return new()
         {
-            Mayor = mayor, Land = land, Place = place, Log = _log, Days = _days,
+            Mayor = mayor,
+            Land = land,
+            Place = place,
+            Log = _log,
+            Days = _days,
             Unused = Goods.Select((_, i) => year.Min(day => day[i])).Sum(),
-            DealsMade = _made, DealsKept = _made - _broken, Complaints = _complaints, ClosedDays = _closed,
-            Messages = _messages, QuietHalfDays = _quiet, GivenUp = _givenUp,
+            DealsMade = _made,
+            DealsKept = _made - _broken,
+            Complaints = _complaints,
+            ClosedDays = _closed,
+            Messages = _messages,
+            QuietHalfDays = _quiet,
+            GivenUp = _givenUp,
         };
     }
 

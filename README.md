@@ -11,7 +11,7 @@ Each person has a name, an age, a body and a trade. Someone carries each log and
 | ![One citizen is selected, and a panel shows who he is](site/media/citizen-en.webp) |    ![A baker works in a bakery with an open roof](site/media/bakery.webp)    |
 | :---------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |
 |                                Everybody has a name.                                |                        Come near, and the roof opens.                        |
-|      ![A woman carries a log along a street of the town](site/media/body.webp)      | ![A family sleeps around the fire on a winter night](site/media/family.webp) |
+|     ![A person carries a log along a street of the town](site/media/body.webp)      | ![A family sleeps around the fire on a winter night](site/media/family.webp) |
 |                       Enter a body and walk your own streets.                       |                         A winter night needs a fire.                         |
 
 ![The town in winter, with snow on the roofs](site/media/winter.webp)

@@ -19,7 +19,7 @@ export interface Item {
   readonly mostKilobytes: number;
   /** For a loop or a trailer. `rate` is in kilobits for each second. */
   readonly video?: { readonly seconds: number; readonly rate: number; readonly mostKilobytes: number };
-  /** One picture for each language, such as `citizen-en.webp`. */
+  /** One file for each language, such as `citizen-en.webp`. Only these show the panels and their words. */
   readonly languages?: readonly string[];
   /** Makes `share.jpg` too, for a link in a chat. */
   readonly isShared?: boolean;
@@ -56,7 +56,7 @@ export const showcase: readonly Item[] = [
     ...picture,
     name: "citizen",
     options: [...town, "--time=16.5", "--look=-8,2,24,40,24"],
-    steps: ["wait 2", "click person:12", "wait 1.5"],
+    steps: ["wait 7", "move carrier:Grain", "click carrier:Grain", "expect some:1", "wait 0.4"],
     width: 1400,
     quality: 66,
     languages: ["en", "es"],
@@ -99,7 +99,8 @@ export const showcase: readonly Item[] = [
     ...loop,
     name: "carry",
     options: ["--scene=village", "--citizens=24", "--play-for=130", "--time=16"],
-    steps: ["until doing:Build 60", "view Mill 14 115 30", "wait 11"],
+    // People bring the last stones, and then the walls rise.
+    steps: ["until doing:Build 60", "view Mill 14 115 30", "wait 35"],
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
   },
   {
@@ -125,6 +126,28 @@ export const showcase: readonly Item[] = [
     steps: ["click menu.new", "wait 2", "click menu.place.athens", "wait 0.5"],
     width: 1400,
     quality: 72,
+    languages: ["en", "es"],
+  },
+  {
+    ...loop,
+    name: "neighbor",
+    // The first messenger of the neighbor comes around our store. A click opens the page with the answers, and she looks
+    // around while she waits. The small window makes the words larger.
+    options: ["--scene=town", "--citizens=60", "--play-for=60", "--time=16.8", "--size=1280x720"],
+    steps: [
+      "speed 40",
+      "until coming:30 200",
+      "speed 1",
+      "view ground:-1,1 17 -50 26",
+      "until messenger:Greet 40",
+      "move messenger",
+      "click messenger",
+      // Else a ring around the store shows that the mouse is on it.
+      "move 700,660",
+      "expect part:AnswerWelcome",
+      "wait 5",
+    ],
+    video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
     languages: ["en", "es"],
   },
   {
@@ -182,10 +205,12 @@ export interface Output {
 /** The files of `site/media` that an entry makes. */
 export function outputs(item: Item): Output[] {
   const { name, mostKilobytes } = item;
-  const pictures = item.languages?.map((language) => `${name}-${language}.webp`) ?? [`${name}.webp`];
+  const names = item.languages?.map((language) => `${name}-${language}`) ?? [name];
   return [
-    ...pictures.map((file) => ({ file, mostKilobytes })),
-    ...(item.video === undefined ? [] : [{ file: `${name}.mp4`, mostKilobytes: item.video.mostKilobytes }]),
+    ...names.map((id) => ({ file: `${id}.webp`, mostKilobytes })),
+    ...names.flatMap((id) =>
+      item.video === undefined ? [] : [{ file: `${id}.mp4`, mostKilobytes: item.video.mostKilobytes }],
+    ),
     ...(item.isShared === true ? [{ file: "share.jpg", mostKilobytes: 250 }] : []),
   ];
 }

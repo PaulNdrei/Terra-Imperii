@@ -1,0 +1,95 @@
+using Terra.Play.Cities;
+using Terra.Play.Words;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Lives;
+using Terra.Sim.Notices;
+using Notice = Terra.Play.Words.Notice;
+
+namespace Terra.Play.Stories;
+
+/// <summary>
+/// Calm news of the people whom the player follows, and of their families. It comes from the lines of the lives, so the
+/// rules keep no list of it.
+/// </summary>
+public static class StoryNews
+{
+    public const string Key = "notice.followed";
+
+    /// <summary>The news lasts for two minutes, as other good news.</summary>
+    private const int Lasts = 120 * World.TicksPerSecond;
+
+    /// <summary>What happened a short time ago. It leaves out what another notice already says.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="texts">The words of the player.</param>
+    /// <param name="others">The other news of the screen.</param>
+    public static IEnumerable<Notice> Of(World world, Texts texts, IReadOnlyList<Notice> others)
+    {
+        var told = others.SelectMany(notice => About(world, notice.Target)).ToHashSet();
+        foreach (var (entity, grave) in world.Ours<Grave>())
+        {
+            if (grave.WasFollowed && IsNew(world, grave.Died) && told.Add(grave.Name.Id))
+            {
+                yield return Make(world, entity.Id, StoryWords.Death(world, texts, entity.Id));
+            }
+        }
+        foreach (var (followed, _) in world.Ours<Followed>())
+        {
+            foreach (var person in FamilyWords.Of(world, followed.Id).Select(relative => relative.Id).Prepend(followed.Id))
+            {
+                foreach (var text in Lines(world, texts, person, person == followed.Id, told))
+                {
+                    yield return Make(world, person, texts["story.news", PersonWords.Name(world, texts, person), text]);
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<string> Lines(World world, Texts texts, int person, bool isFollowed, HashSet<int> told)
+    {
+        if (IsNew(world, world.Get<Citizen>(new(person)).Born + Body.Adulthood) && told.Add(-person))
+        {
+            yield return texts["story.adult"];
+        }
+        foreach (var line in Life.Of(world, new(person)).Lines.Where(line => IsNew(world, line.At)))
+        {
+            // Each of the two parents and of the two partners has the line, and the player reads it once. The death of a
+            // relative is news of the followed person only, else the whole family says it.
+            var isWanted = line.Event switch
+            {
+                LifeEvent.Married or LifeEvent.HadChild => !told.Contains(line.Who!.Id),
+                LifeEvent.LostPartner or LifeEvent.LostParent or LifeEvent.LostChild => isFollowed && !told.Contains(line.Who!.Id),
+                LifeEvent.Worked => line.Days == 1 && Life.Of(world, new(person)).Lines.Count(other => other.Event == LifeEvent.Worked) == 1,
+                _ => false,
+            };
+            if (!isWanted)
+            {
+                continue;
+            }
+            if (line.Event != LifeEvent.Worked)
+            {
+                told.Add(line.Who!.Id);
+                if (line.Event == LifeEvent.Married)
+                {
+                    told.Add(person);
+                }
+            }
+            yield return line.Event == LifeEvent.Worked ? texts[$"story.starts.{line.Skill}"] : StoryWords.Say(world, texts, person, line);
+        }
+    }
+
+    // The people in another notice: a dead person is known by the grave, and a bride by herself and the partner.
+    private static IEnumerable<int> About(World world, int target)
+    {
+        yield return world.TryGet<Grave>(new(target), out var grave) ? grave.Name.Id : target;
+        if (Sim.Families.Family.Of(world, new(target)).Partner is not 0 and var partner)
+        {
+            yield return partner;
+        }
+    }
+
+    private static bool IsNew(World world, long at) => at <= world.Now && world.Now - at < Lasts;
+
+    private static Notice Make(World world, int target, string text) =>
+        new(text, target, null, Severity.Info, world.TryGet<Position>(new(target), out var at) ? at : null, Key);
+}

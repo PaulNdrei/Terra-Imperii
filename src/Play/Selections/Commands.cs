@@ -25,6 +25,9 @@ public enum Command
 
     /// <summary>The player becomes this person.</summary>
     TakeControl,
+
+    /// <summary>Marks the people, so that the player gets news of them. For people with the mark, it takes the mark away.</summary>
+    Follow,
 }
 
 public static class Commands
@@ -38,6 +41,7 @@ public static class Commands
         Command.GiveWork => 'R',
         Command.ShowWorkers => 'R',
         Command.Center => 'F',
+        Command.Follow => 'G',
         Command.TakeControl => 'T',
         Command.LeaveJob or Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
         Command.PutDown or Command.Replace => 'C',
@@ -58,7 +62,8 @@ public static class Commands
 
     private static Command[] Of(Kind kind) => kind.IsForeign ? [Command.Center] : kind.Thing switch
     {
-        Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.LeaveJob, Command.PutDown, Command.Center],
+        Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.LeaveJob, Command.PutDown, Command.Follow, Command.Center],
+        Thing.Child => [Command.Follow, Command.Center],
         Thing.Site => [Command.BuildAnother, Command.CancelSite, Command.Center],
         Thing.Demolition => [Command.KeepBuilding, Command.Center],
         Thing.Building when BuildingKinds.Of(kind.Type).Open => [Command.BuildAnother, Command.Demolish, Command.Center],

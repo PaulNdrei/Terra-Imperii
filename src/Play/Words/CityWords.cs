@@ -1,6 +1,7 @@
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
+using Terra.Play.Stories;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -75,11 +76,16 @@ public static class CityWords
     public static IReadOnlyList<Notice> Notices(World world, Texts texts) => [.. AllNotices(world, texts).Take(MostNotices)];
 
     /// <summary>Everything, the most serious first. Of two equal ones, a problem comes before the news.</summary>
-    public static IReadOnlyList<Notice> AllNotices(World world, Texts texts) =>
-    [
-        .. RuleNotices.Problems(world, texts).Concat(Visitors(world, texts)).Concat(Remarks(world, texts)).Concat(RuleNotices.News(world, texts))
-            .DistinctBy(notice => notice.Text).OrderByDescending(notice => notice.Severity),
-    ];
+    public static IReadOnlyList<Notice> AllNotices(World world, Texts texts)
+    {
+        Notice[] news = [.. RuleNotices.News(world, texts)];
+        return
+        [
+            .. RuleNotices.Problems(world, texts).Concat(Visitors(world, texts)).Concat(Remarks(world, texts))
+                .Concat(news).Concat(StoryNews.Of(world, texts, news))
+                .DistinctBy(notice => notice.Text).OrderByDescending(notice => notice.Severity),
+        ];
+    }
 
     // The rules look for a messenger only from time to time. So the calm word before that comes from here, and the first
     // seconds at the store too.

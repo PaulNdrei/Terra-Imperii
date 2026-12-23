@@ -57,6 +57,7 @@ internal static class Rome
             HollowDark = "cbb994",
             Niche = "d9c7a3",
         },
+        Grave = "grave",
         Frame = Frame.Meander,
         Horn = Horn.Cornu,
     };

@@ -4,6 +4,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 
 namespace Terra.Play.Selections;
@@ -22,6 +23,7 @@ public enum Thing : byte
     Pile,
     Tree,
     Stone,
+    Grave,
 }
 
 /// <summary>
@@ -50,6 +52,7 @@ public readonly record struct Kind(Thing Thing, BuildingType Type = default, boo
             ? new(Thing.Pile, default, world.IsForeign(id))
             : new(world.Has<Tree>(entity) ? Thing.Tree
             : world.Has<StoneOutcrop>(entity) ? Thing.Stone
+            : world.Has<Grave>(entity) && world.Has<Position>(entity) ? Thing.Grave
             : Thing.None);
     }
 

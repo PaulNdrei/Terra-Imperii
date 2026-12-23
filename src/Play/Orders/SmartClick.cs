@@ -5,6 +5,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -48,7 +49,7 @@ public sealed class SmartClick(World world)
         }
         adults = [.. adults.OrderBy(id => Apart(PlaceOf(id), place.Center)).ThenBy(id => id)];
         var isWork = kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile
-            || (kind.Thing == Thing.Building && BuildingKinds.Of(kind.Type).Jobs > 0);
+            || kind.Thing == Thing.Grave || (kind.Thing == Thing.Building && BuildingKinds.Of(kind.Type).Jobs > 0);
         if (isWork && kind.IsForeign)
         {
             return Response.No(Refusal.NotOurs);
@@ -63,6 +64,7 @@ public sealed class SmartClick(World world)
             Thing.Site => Raise(adults, new(target)),
             Thing.Demolition => TakeDown(adults, target),
             Thing.Pile => Tidy(adults, new(target)),
+            Thing.Grave => new(Answer.Go, "order.mourn", [.. adults.Take(Graves.Places).Select(id => new Send(id, new(ErrandKind.Mourn, target)))]),
             Thing.Building when isWork => Employ(adults, new(target)),
             Thing.Building when !kind.IsForeign && Storage.IsStore(world, new(target)) => Deliver(people, new(target)),
             Thing.Stone => Response.No("order.stone-needs-quarry"),

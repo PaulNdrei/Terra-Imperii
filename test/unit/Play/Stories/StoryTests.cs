@@ -1,0 +1,178 @@
+using Terra.Play.Orders;
+using Terra.Play.Selections;
+using Terra.Play.Stories;
+using Terra.Play.Words;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Lives;
+using Terra.Sim.Living;
+using Terra.Sim.Orders;
+using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Play.Tests.Stories;
+
+public sealed class StoryTests
+{
+    private const int Year = Calendar.TicksPerYear;
+    private static readonly Texts English = Texts.Load("en");
+    private static readonly Texts Spanish = Texts.Load("es");
+    private readonly SmallTown _town = new();
+
+    private World World => _town.World;
+
+    // The names of these numbers: 1 is Decimus, and 2 is Fabia.
+    private static readonly Named Man = new(1, Sex.Male, 0);
+    private static readonly Named Woman = new(2, Sex.Female, 0);
+
+    private Entity Person(params LifeLine[] lines)
+    {
+        var person = _town.Settler(20, 20, 30);
+        World.Set(person, new Life(new(lines)));
+        return person;
+    }
+
+    [Fact]
+    public void Each_line_is_a_sentence_in_both_languages()
+    {
+        LifeLine[] lines =
+        [
+            new(LifeEvent.Born, 3 * Settlers.Day, Man, Woman),
+            new(LifeEvent.Worked, 9, null, null, Skill.Baking, 27, 30),
+            new(LifeEvent.Worked, 9, Woman, null, Skill.Building, 3, 30),
+            new(LifeEvent.Worked, 9, null, null, Skill.Farming, 1, 30),
+            new(LifeEvent.Married, 9, Man),
+            new(LifeEvent.HadChild, 9, Woman),
+            new(LifeEvent.LostPartner, 9, Man),
+            new(LifeEvent.LostParent, 9, Woman),
+            new(LifeEvent.Came, 2 * Year),
+        ];
+        var person = Person(lines);
+        Assert.Equal(
+        [
+            "Born in the first winter, daughter of Decimus and Fabia",
+            "Baked bread for 6 years",
+            "Built houses and roads for 3 seasons, and learned it beside Fabia",
+            "Worked in the fields for 1 season",
+            "Married Decimus",
+            "Had a daughter, Fabia",
+            "Lost her husband, Decimus",
+            "Lost her mother, Fabia",
+            "Came to the city in the spring of year 3",
+        ], StoryWords.All(World, English, person.Id));
+        Assert.Equal("Nació en el primer invierno, hija de Decimus y Fabia", StoryWords.All(World, Spanish, person.Id)[0]);
+        Assert.Equal("Construyó casas y caminos durante 3 estaciones, y aprendió junto a Fabia", StoryWords.All(World, Spanish, person.Id)[2]);
+        Assert.Equal("Year 3: Came to the city in the spring of year 3", StoryWords.WithYears(World, English, person.Id)[^1]);
+    }
+
+    [Fact]
+    public void Every_event_skill_and_cause_has_words()
+    {
+        foreach (var texts in (Texts[])[English, Spanish])
+        {
+            foreach (var sex in Enum.GetValues<Sex>())
+            {
+                var lines = Enum.GetValues<LifeEvent>().SelectMany(what => (LifeLine[])[new(what, 0, Man, Woman, Skill.Baking, 1), new(what, 5, Woman, Man, Skill.Baking, 9)])
+                    .Concat(Enum.GetValues<Skill>().Where(skill => skill != Skill.None).Select(skill => new LifeLine(LifeEvent.Worked, 0, null, null, skill, 5)));
+                var person = Person([.. lines]);
+                World.Set(person, World.Get<Citizen>(person) with { Sex = sex });
+                Assert.All(StoryWords.All(World, texts, person.Id), sentence => Assert.DoesNotContain("story.", sentence, StringComparison.Ordinal));
+            }
+            Assert.All(Enum.GetValues<DeathCause>(), cause => Assert.True(texts.Has($"story.death.{cause}")));
+            Assert.All(Enum.GetValues<Skill>().Where(skill => skill != Skill.None), skill => Assert.True(texts.Has($"story.starts.{skill}")));
+        }
+    }
+
+    [Fact]
+    public void The_panel_shows_the_start_the_main_work_and_the_newest_lines()
+    {
+        var person = Person(
+            new(LifeEvent.Came, 0), new(LifeEvent.Worked, 1, null, null, Skill.Building, 1, 0), new(LifeEvent.Worked, 2, null, null, Skill.Milling, 8, 9),
+            new(LifeEvent.HadChild, 3, Man), new(LifeEvent.HadChild, 4, Woman), new(LifeEvent.LostPartner, 5, Man));
+        Assert.Equal(
+            ["One of the first people of the city", "Ground grain for 2 years", "Had a daughter, Fabia", "Lost her husband, Decimus"],
+            StoryWords.InBrief(World, English, person.Id));
+    }
+
+    [Fact]
+    public void A_death_says_the_name_and_what_the_person_did()
+    {
+        var baker = Person(new LifeLine(LifeEvent.Worked, 0, Woman, null, Skill.Baking, 24, 23));
+        var name = PersonWords.Name(World, English, baker.Id);
+        Deaths.Die(World, baker, DeathCause.OldAge);
+        Assert.Equal($"{name} died of old age after 30 years of life. Baked bread for 6 years", Assert.Single(Notices("notice.DiedOfAge")));
+        Assert.Equal(name, StoryWords.NameOn(World, English, World.All<Grave>()[0].Entity.Id));
+        Deaths.Die(World, Person(), DeathCause.OldAge);
+        Assert.EndsWith("died of old age after 30 years of life. In the last day, 1 more died of the same", Assert.Single(Notices("notice.DiedOfAge")), StringComparison.Ordinal);
+    }
+
+    private string[] Notices(string key) => [.. CityWords.AllNotices(World, English).Where(notice => notice.Key == key).Select(notice => notice.Text)];
+
+    [Fact]
+    public void News_comes_only_of_a_marked_person_and_the_family_and_each_thing_once()
+    {
+        _town.WaitUntil(5_000);
+        var (mother, father) = _town.Couple(20, 20, 40);
+        var son = _town.Child(22, 20, 20, (mother, father));
+        World.Set(son, World.Get<Citizen>(son) with { Sex = Sex.Male });
+        var bride = _town.Settler(24, 20, 20);
+        var stranger = _town.Settler(26, 20, 20);
+        LifeBook.Married(World, son, bride);
+        World.Set(son, World.Get<Family>(son) with { Partner = bride.Id });
+        World.Set(bride, new Family(son.Id, 0, 0));
+        World.Set(stranger, new Life(new([new(LifeEvent.Worked, World.Now, null, null, Skill.Baking, 1)])));
+        World.Set(father, World.Get<Life>(son) with { Lines = new([new(LifeEvent.Worked, World.Now, null, null, Skill.Baking, 1)]) });
+        Assert.Empty(Notices(StoryNews.Key));
+        World.Set(mother, new Followed());
+        World.Set(son, new Followed());
+        string Name(Entity person) => PersonWords.Name(World, English, person.Id);
+        var wedding = Named.Of(World, bride.Id)!;
+        Assert.Equal(
+            [$"{Name(father)}. Bakes bread now", $"{Name(son)}. {StoryWords.Say(World, English, son.Id, new(LifeEvent.Married, 0, wedding))}"],
+            Notices(StoryNews.Key));
+        _town.WaitUntil(6_300);
+        Assert.Empty(Notices(StoryNews.Key));
+    }
+
+    [Fact]
+    public void News_says_when_a_marked_child_is_an_adult_and_when_a_marked_person_dies()
+    {
+        var child = _town.Settler(20, 20, 14);
+        World.Set(child, new Followed());
+        Assert.Equal([$"{PersonWords.Name(World, English, child.Id)}. Is an adult now"], Notices(StoryNews.Key));
+        Deaths.Die(World, child, DeathCause.Cold);
+        Assert.Empty(Notices(StoryNews.Key));
+        Assert.Single(Notices("notice.DiedOfCold"));
+
+        // Another death is the news of the city, so the marked one gets a line of its own.
+        Deaths.Die(World, _town.Settler(22, 20, 40), DeathCause.Cold);
+        Assert.EndsWith("died of cold after 14 years of life", Assert.Single(Notices(StoryNews.Key)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_button_marks_all_and_then_takes_all_marks_away()
+    {
+        var (one, other) = (_town.Settler(20, 20), _town.Settler(22, 20, 6));
+        int[] both = [one.Id, other.Id];
+        World.Set(one, new Followed());
+        Assert.Contains(Command.Follow, Commands.Shared(World, both));
+        Assert.Equal([new Follow(one.Id, true), new Follow(other.Id, true)], CommandOrders.Of(World, Command.Follow, both));
+        World.Set(other, new Followed());
+        Assert.Equal([new Follow(one.Id, false), new Follow(other.Id, false)], CommandOrders.Of(World, Command.Follow, both));
+    }
+
+    [Fact]
+    public void A_right_click_on_a_grave_sends_people_there()
+    {
+        var friend = _town.Settler(20, 20);
+        Deaths.Die(World, _town.Settler(22, 20, 80), DeathCause.OldAge);
+        _town.Run(10);
+        var grave = World.All<Grave>()[0].Entity;
+        Assert.Equal(Thing.Grave, Kind.Of(World, grave.Id).Thing);
+        var response = new SmartClick(World).At([friend.Id], grave.Id, World.Get<Position>(grave));
+        Assert.Equal([new Send(friend.Id, new(ErrandKind.Mourn, grave.Id))], response!.Orders);
+    }
+}

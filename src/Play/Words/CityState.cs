@@ -25,7 +25,7 @@ public sealed record CityState(int FoodDays, Level Food, int FuelDays, Level Fue
         var people = world.All<Citizen>().Count;
         var mood = Terra.Sim.Moods.Mood.Average(world);
         var isDanger = world.All<Terra.Sim.Notices.Notice>().Any(item => item.Component is
-            { Severity: Severity.Danger, Kind: NoticeKind.Thirsty or NoticeKind.Freezing or NoticeKind.Unhappy } or { Kind: NoticeKind.LittleFood, Count: > 0 });
+        { Severity: Severity.Danger, Kind: NoticeKind.Thirsty or NoticeKind.Freezing or NoticeKind.Unhappy } or { Kind: NoticeKind.LittleFood, Count: > 0 });
         return new(
             Pantry.FoodDays(world), Worst(NoticeKind.LittleFood),
             Pantry.FuelDays(world), Worst(NoticeKind.Freezing) == Level.Bad ? Level.Bad : Worst(NoticeKind.LittleFuel),

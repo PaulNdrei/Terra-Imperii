@@ -4,10 +4,10 @@ Nobody knows a melody of the pharaohs. This is an honest invention for real inst
 
 ## What archaeology proves
 
-- **Arched harp:** the main string instrument of Egypt, from the Old Kingdom to the Roman time. The fingers plucked it, with no plectrum [1]. The harps of the New Kingdom had a sound box like a ladle or a boat, with a skin on top. Old ones had four or five strings, and one from the New Kingdom has twelve [2].
+- **Arched harp:** the main string instrument of Egypt, from the Old Kingdom to the Roman time. The fingers plucked it, with no plectrum [1]. The harps of the New Kingdom had a sound box like a ladle or a boat, with a skin on top. Old ones had four or five strings, and later ones had more [2].
 - **Long flute:** a wide cane with a few holes near its lower end. It is on a palette from before the first dynasties [1].
 - **Double clarinet:** two canes tied side by side, each with a single reed. It is proved since the 5th Dynasty. The player fingers the same tune on both, and the holes are not equal, so the two tones rub against each other a little [1].
-- **Sistrum and hand claps:** the sistrum is proved from the Old Kingdom to the Roman time. Pictures show how much the beat of the hands led the music. "To clap the beat" was even a job with its own title [1].
+- **Sistrum and hand claps:** the sistrum is proved from the Old Kingdom to the Roman time. Pictures show how much the beat of the hands led the music. One kind of musician, with a title of its own, mainly marked the beat, with claps or percussion [1].
 
 ## What we know of the scales and the rhythm
 

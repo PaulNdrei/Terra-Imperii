@@ -32,7 +32,7 @@ Greece is the one civilization of the three that wrote music down. About 60 piec
 ## Sources
 
 1. Armand D'Angour, _Ancient Greek music: now we finally know what it sounded like_, The Conversation, 2018: <https://theconversation.com/ancient-greek-music-now-we-finally-know-what-it-sounded-like-99895>
-2. University of Oxford, on the music project of Armand D'Angour: <https://www.ox.ac.uk/node/1376548>
+2. University of Oxford, _What does ancient Greek music sound like?_: <https://www.humanities.ox.ac.uk/article/what-does-ancient-greek-music-sound-like>
 3. Stefan Hagel, _Reevaluating the Pompeii auloi_, Journal of Hellenic Studies 128, 2008: <https://www.cambridge.org/core/journals/journal-of-hellenic-studies/article/reevaluating-the-pompeii-auloi/3CACC7DA24BC30B704782A40DA8F8E61>
 4. D. B. Monro, _The Modes of Ancient Greek Music_, 1894, the table of the seven octaves: <https://www.gutenberg.org/ebooks/40288>
 5. _Seikilos epitaph_, Wikipedia: <https://en.wikipedia.org/wiki/Seikilos_epitaph>

@@ -34,10 +34,27 @@ internal static class Strips
         {
             using var part = pictures[i].GetRegion(new(corner, new(side, side)));
             part.Resize(Cell, Cell, side < Cell ? Image.Interpolation.Nearest : Image.Interpolation.Lanczos);
+            if (i == pictures.Count - 1)
+            {
+                Frame(part, patch, corner, (float)Cell / side);
+            }
             var at = new Vector2I(i % InRow * (Cell + Gap), i / InRow * (Cell + Bar + Gap));
             strip.BlitRect(part, new(0, 0, Cell, Cell), at);
             strip.FillRect(new(at + new Vector2I(0, Cell), new(Cell, Bar)), i >= firstAfter ? After : Before);
         }
         return strip;
+    }
+
+    // The last picture shows where to look. The other ones stay clean.
+    private static void Frame(Image part, Patch patch, Vector2I corner, float scale)
+    {
+        const int line = 2;
+        var first = ((new Vector2(patch.Left, patch.Top) - corner) * scale).Max(Vector2.Zero);
+        var last = ((new Vector2(patch.Right, patch.Bottom) - corner) * scale).Min(Vector2.One * Cell);
+        var box = new Rect2I((Vector2I)first, (Vector2I)(last - first));
+        part.FillRect(new(box.Position, new(box.Size.X, line)), After);
+        part.FillRect(new(box.Position, new(line, box.Size.Y)), After);
+        part.FillRect(new(box.Position.X, box.End.Y - line, box.Size.X, line), After);
+        part.FillRect(new(box.End.X - line, box.Position.Y, line, box.Size.Y), After);
     }
 }

@@ -1,0 +1,179 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Actions;
+
+/// <summary>Says if a person can do an action now, and starts it.</summary>
+public static class ActionRules
+{
+    private const int HandlingTicks = 10;
+    private const int SowTicks = 30;
+    private const int HarvestTicks = 40;
+
+    // In percent of the normal work.
+    private const int BareHands = 40;
+
+    /// <summary>Starts the action, or says why it is not possible. It ends the action of this moment.</summary>
+    public static Refusal Start(World world, Entity person, Act act)
+    {
+        var refusal = Check(world, person, act);
+        if (refusal == Refusal.None)
+        {
+            world.Set(person, new Doing(act, world.Now, End(world, person, act)));
+        }
+        return refusal;
+    }
+
+    public static Refusal Check(World world, Entity person, Act act)
+    {
+        var target = new Entity(act.Target);
+        var from = world.Get<Position>(person);
+        switch (act.Deed)
+        {
+            case Deed.Wait:
+                return Refusal.None;
+            case Deed.Walk:
+                return act.Place is { } place
+                    ? OnTheMap(world, place)
+                    : world.Has<Position>(target) ? Refusal.None : Refusal.Gone;
+            case Deed.Put when act.Target == 0:
+                return Holds(world, person, act);
+        }
+        if (!world.Has<Position>(target))
+        {
+            return Refusal.Gone;
+        }
+        if (!Reach.At(world, from, target))
+        {
+            return Refusal.TooFar;
+        }
+        return act.Deed switch
+        {
+            Deed.Enter => world.TryGet<Building>(target, out var building) && !building.Kind.Open
+                ? Refusal.None
+                : Refusal.WrongPlace,
+            Deed.Take => CheckTake(world, person, act, target),
+            Deed.Put => CheckPut(world, person, act, target),
+            Deed.Chop => world.Has<Tree>(target) ? Refusal.None : Refusal.WrongPlace,
+            Deed.Build => !world.Has<Site>(target) || !Reach.Inside(world, from, target)
+                ? Refusal.WrongPlace
+                : Construction.CanBuild(world, target) ? Refusal.None : Refusal.NotReady,
+            Deed.Sow or Deed.Harvest => CheckPlot(world, person, act.Deed, target),
+            _ => CheckCraft(world, from, act.Deed, target),
+        };
+    }
+
+    /// <summary>The work of a person in one tick, with the skill and the tool.</summary>
+    internal static int Work(World world, Entity person, Act act)
+    {
+        var skill = SkillOf(world, act);
+        var work = Body.Work(world.Get<Citizen>(person), world.Get<Skills>(person), skill, world.Now);
+        var needsTool = act.Deed is Deed.Chop or Deed.Dig or Deed.Sow or Deed.Harvest;
+        return Math.Max(1, needsTool && !world.Get<Hands>(person).HasTool ? work * BareHands / 100 : work);
+    }
+
+    internal static Skill SkillOf(World world, Act act) => act.Deed switch
+    {
+        Deed.Chop => Skill.Woodcutting,
+        Deed.Build => Skill.Building,
+        Deed.Sow or Deed.Harvest => Skill.Farming,
+        >= Deed.Dig when world.TryGet<Building>(new(act.Target), out var building) => building.Kind.Skill,
+        _ => Skill.None,
+    };
+
+    /// <summary>The units that a take or a put moves, at most.</summary>
+    internal static int Units(World world, Entity person, Act act)
+    {
+        var target = new Entity(act.Target);
+        var hands = world.Get<Hands>(person);
+        if (act.Deed == Deed.Put)
+        {
+            var held = Math.Min(act.Amount, hands.Holds(act.Good));
+            return act.Target == 0 ? held : Math.Min(held, Storage.Room(world, target, act.Good));
+        }
+        var there = world.TryGet<Pile>(target, out var pile)
+            ? (pile.Good == act.Good ? pile.Amount : 0)
+            : world.TryGet<Stock>(target, out var stock) ? stock.Held[act.Good] : 0;
+        var room = hands.Room(act.Good, Body.MostWeight(world.Get<Citizen>(person), world.Now));
+        return Math.Min(act.Amount, Math.Min(there, room));
+    }
+
+    private static long End(World world, Entity person, Act act)
+    {
+        var ticks = act.Deed switch
+        {
+            Deed.Wait => Math.Max(1, act.Amount),
+            Deed.Take or Deed.Put => HandlingTicks,
+            Deed.Sow => SowTicks * 100 / Work(world, person, act),
+            Deed.Harvest => HarvestTicks * 100 / Work(world, person, act),
+            _ => 0,
+        };
+        return ticks == 0 ? 0 : world.Now + ticks;
+    }
+
+    private static Refusal OnTheMap(World world, Position place)
+    {
+        var land = Placement.TheLand(world);
+        return place.X < 0 || place.Z < 0 || place.X >= land.Columns * Land.CellSize || place.Z >= land.Rows * Land.CellSize
+            ? Refusal.OutsideTheMap
+            : Refusal.None;
+    }
+
+    private static Refusal Holds(World world, Entity person, Act act) =>
+        act.Amount > 0 && world.Get<Hands>(person).Holds(act.Good) > 0 ? Refusal.None : Refusal.HandsEmpty;
+
+    private static Refusal CheckTake(World world, Entity person, Act act, Entity from)
+    {
+        if (act.Good == Good.None || (!world.Has<Pile>(from) && !world.Has<Stock>(from)))
+        {
+            return Refusal.WrongPlace;
+        }
+        if (world.Get<Hands>(person).Room(act.Good, Body.MostWeight(world.Get<Citizen>(person), world.Now)) == 0)
+        {
+            return Refusal.HandsFull;
+        }
+        return Units(world, person, act) > 0 ? Refusal.None : Refusal.NothingThere;
+    }
+
+    private static Refusal CheckPut(World world, Entity person, Act act, Entity into)
+    {
+        if (!world.Has<Stock>(into))
+        {
+            return Refusal.WrongPlace;
+        }
+        var holds = Holds(world, person, act);
+        return holds != Refusal.None ? holds : Units(world, person, act) > 0 ? Refusal.None : Refusal.NoRoom;
+    }
+
+    private static Refusal CheckPlot(World world, Entity person, Deed deed, Entity target)
+    {
+        if (!world.TryGet<Plot>(target, out var plot))
+        {
+            return Refusal.WrongPlace;
+        }
+        if (deed == Deed.Sow)
+        {
+            return plot.IsBare && !world.Has<Site>(new(plot.Farm)) ? Refusal.None : Refusal.NotReady;
+        }
+        if (plot.Stage(world.Now) != PlotStage.Ripe)
+        {
+            return Refusal.NotReady;
+        }
+        return world.Get<Hands>(person).Room(Good.Grain, Body.MostWeight(world.Get<Citizen>(person), world.Now)) > 0
+            ? Refusal.None
+            : Refusal.HandsFull;
+    }
+
+    private static Refusal CheckCraft(World world, Position from, Deed deed, Entity target)
+    {
+        if (!Reach.Inside(world, from, target) || world.Get<Building>(target).Kind.Recipe?.Deed != deed)
+        {
+            return Refusal.WrongPlace;
+        }
+        return Storage.CanCraft(world, target) ? Refusal.None : Refusal.NotReady;
+    }
+}

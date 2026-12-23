@@ -1,0 +1,115 @@
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Buildings;
+
+/// <summary>Says if a building fits in a place. The screen asks before it gives the order, and the order asks again.</summary>
+public static class Placement
+{
+    public static Refusal Check(World world, Building building)
+    {
+        var land = TheLand(world);
+        var kind = building.Kind;
+        foreach (var cell in building.Cells())
+        {
+            var ground = Ground(land, cell);
+            if (ground != Refusal.None)
+            {
+                return ground;
+            }
+            if (kind.OnStone && land.GroundAt(cell.Center.X, cell.Center.Z) != Terrain.Ground.Stone)
+            {
+                return Refusal.NeedsStone;
+            }
+        }
+        var (low, high) = land.HeightRange(
+            building.Column * Land.CellSize,
+            building.Row * Land.CellSize,
+            building.Columns * Land.CellSize,
+            building.Rows * Land.CellSize);
+        if (high - low > kind.MostRise)
+        {
+            return Refusal.TooSteep;
+        }
+        if (land.StepCost(building.Entrance.C, building.Entrance.R) == 0)
+        {
+            return Refusal.NoWayIn;
+        }
+        var others = Others(world, building);
+        return others == Refusal.None ? Things(world, building.Covers) : others;
+    }
+
+    /// <summary>The first problem of one cell with the land itself.</summary>
+    internal static Refusal Ground(Land land, Cell cell)
+    {
+        if (cell.C < 0 || cell.R < 0 || cell.C >= land.Columns || cell.R >= land.Rows)
+        {
+            return Refusal.OutsideTheMap;
+        }
+        for (var i = 0; i < 4; i++)
+        {
+            var (c, r) = (cell.C + (i % 2), cell.R + (i / 2));
+            var water = land.CornerWater(c, r);
+            if (water != Land.NoWater && water > land.CornerHeight(c, r))
+            {
+                return Refusal.Water;
+            }
+        }
+        return land.StepCost(cell.C, cell.R) == 0 ? Refusal.TooSteep : Refusal.None;
+    }
+
+    /// <summary>Trees and goods on the ground stop a building. Rocks do not: the building hides them.</summary>
+    internal static Refusal Things(World world, Func<Cell, bool> covers)
+    {
+        foreach (var (entity, _) in world.All<Tree>())
+        {
+            if (covers(Cell.Of(world.Get<Position>(entity))))
+            {
+                return Refusal.TreesInTheWay;
+            }
+        }
+        foreach (var (entity, _) in world.All<Pile>())
+        {
+            if (covers(Cell.Of(world.Get<Position>(entity))))
+            {
+                return Refusal.GoodsInTheWay;
+            }
+        }
+        return Refusal.None;
+    }
+
+    internal static Land TheLand(World world) => world.All<Land>()[0].Component;
+
+    private static Refusal Others(World world, Building building)
+    {
+        foreach (var (entity, other) in world.All<Building>())
+        {
+            if (Overlap(building, other))
+            {
+                return Refusal.SomethingInTheWay;
+            }
+            if (!other.Kind.Open && !building.Kind.Open)
+            {
+                if (building.Covers(other.Entrance))
+                {
+                    return Refusal.BlocksAnEntrance;
+                }
+                if (other.Covers(building.Entrance))
+                {
+                    return Refusal.NoWayIn;
+                }
+            }
+            if (world.TryGet<Field>(entity, out var field) && field.Cells.Any(building.Covers))
+            {
+                return Refusal.SomethingInTheWay;
+            }
+        }
+        return Refusal.None;
+    }
+
+    private static bool Overlap(Building a, Building b) =>
+        a.Column < b.Column + b.Columns && b.Column < a.Column + a.Columns
+        && a.Row < b.Row + b.Rows && b.Row < a.Row + a.Rows;
+}

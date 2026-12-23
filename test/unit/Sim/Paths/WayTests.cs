@@ -1,0 +1,172 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Orders;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+using Xunit;
+
+namespace Terra.Sim.Tests.Paths;
+
+public sealed class WayTests
+{
+    // A river with one ford at row 50.
+    private static SmallTown WithRiver() =>
+        new(ground: (c, r) => c is >= 30 and <= 33 && r is < 50 or > 54 && c is >= 30 and <= 33 ? Ground.River : Ground.Grass);
+
+    private static List<Cell> Route(SmallTown town, Cell from, Cell to)
+    {
+        var ways = new Ways();
+        List<Cell> route = [from];
+        while (route[^1] != to && route.Count < 500)
+        {
+            route.Add(ways.Next(town.World, route[^1], to));
+        }
+        return route;
+    }
+
+    [Fact]
+    public void A_new_building_in_the_way_changes_the_path_and_nobody_walks_through_it()
+    {
+        var town = new SmallTown();
+        var walker = town.Puppet(20, 30);
+        ActionRules.Start(town.World, walker, Act.WalkTo(SmallTown.At(44, 30)));
+        town.Run(40);
+        var wall = town.Building(BuildingType.Store, 30, 29);
+        var other = town.Building(BuildingType.Store, 30, 32, 2);
+        town.Until(
+            () =>
+            {
+                var cell = Cell.Of(town.World.Get<Position>(walker));
+                Assert.False(town.World.Get<Building>(wall).Covers(cell) || town.World.Get<Building>(other).Covers(cell));
+                return !town.World.Has<Doing>(walker);
+            },
+            2_000);
+        Assert.Equal(SmallTown.At(44, 30), town.World.Get<Position>(walker));
+    }
+
+    [Fact]
+    public void A_path_goes_over_the_ford_and_not_through_deep_water()
+    {
+        var town = WithRiver();
+        var route = Route(town, new(20, 20), new(44, 20));
+        Assert.Equal(new Cell(44, 20), route[^1]);
+        Assert.Contains(route, cell => cell.C == 31 && cell.R is >= 50 and < 54);
+        Assert.All(route, cell => Assert.NotEqual(0, new Ways().Cost(town.World, cell)));
+    }
+
+    [Fact]
+    public void A_road_draws_the_path_and_makes_the_walk_faster()
+    {
+        var town = new SmallTown();
+        var ways = new Ways();
+        var before = ways.Distance(town.World, new(10, 30), new(50, 30));
+        for (var c = 10; c <= 50; c++)
+        {
+            town.Building(BuildingType.Road, c, 32);
+        }
+        Assert.True(ways.Distance(town.World, new(10, 30), new(50, 30)) < before * 8 / 10);
+        Assert.Contains(Route(town, new(10, 30), new(50, 30)), cell => cell == new Cell(30, 32));
+    }
+
+    [Fact]
+    public void A_walk_up_a_slope_takes_longer_than_a_flat_one()
+    {
+        var town = new SmallTown(height: (c, _) => 5_000 + (Math.Max(0, c - 30) * 800));
+        var walker = town.Puppet(10, 30);
+        int WalkTime(int column)
+        {
+            ActionRules.Start(town.World, walker, Act.WalkTo(SmallTown.At(column, 30)));
+            return town.Until(() => !town.World.Has<Doing>(walker), 2_000);
+        }
+        var flat = WalkTime(29);
+        WalkTime(31);
+        Assert.InRange(WalkTime(50), flat * 12 / 10, flat * 2);
+    }
+
+    // A cache that is too small for a crowd made a tick 50 times slower. A clock can fail by chance. Memory cannot.
+    [Fact]
+    public void A_crowd_with_many_goals_does_not_look_for_its_ways_again_in_each_tick()
+    {
+        var town = new SmallTown();
+        for (var i = 0; i < 600; i++)
+        {
+            var walker = town.Puppet(4 + (i % 50), 10 + (i / 50));
+            ActionRules.Start(town.World, walker, Act.WalkTo(SmallTown.At(4 + (i % 50), 16 + (i / 50))));
+        }
+        town.Run(2);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        town.Run(10);
+        Assert.InRange((GC.GetAllocatedBytesForCurrentThread() - before) / 10, 0, 500_000);
+    }
+
+    [Fact]
+    public void A_place_with_no_way_ends_the_walk_and_not_the_game()
+    {
+        var town = new SmallTown(ground: (c, _) => c is >= 30 and <= 33 ? Ground.River : Ground.Grass);
+        var walker = town.Puppet(20, 20);
+        Assert.False(new Ways().CanReach(town.World, new(20, 20), new(44, 20)));
+        town.Do(walker, Act.WalkTo(SmallTown.At(44, 20)), 5);
+        Assert.Equal(new Cell(20, 20), Cell.Of(town.World.Get<Position>(walker)));
+    }
+
+    [Fact]
+    public void The_answer_does_not_depend_on_the_questions_before()
+    {
+        var town = WithRiver();
+        town.Building(BuildingType.Store, 24, 36);
+        var goal = new Cell(44, 44);
+        var old = new Ways();
+        var steps = new Dictionary<Cell, Cell>();
+        for (var r = 40; r >= 4; r -= 3)
+        {
+            for (var c = 40; c >= 4; c -= 3)
+            {
+                steps[new(c, r)] = old.Next(town.World, new(c, r), goal);
+            }
+        }
+        foreach (var (cell, next) in steps)
+        {
+            Assert.Equal(next, new Ways().Next(town.World, cell, goal));
+        }
+    }
+
+    [Fact]
+    public void A_repaired_answer_is_the_same_as_a_new_one_after_each_change_of_the_town()
+    {
+        var town = WithRiver();
+        var old = new Ways();
+        var random = new SimRandom(4);
+        var goals = Enumerable.Range(0, 6).Select(i => new Cell(4 + (i * 11), 4 + (i * 17 % 56))).Where(goal => goal.C is < 28 or > 35).ToArray();
+        List<Entity> built = [];
+        for (var round = 0; round < 30; round++)
+        {
+            if (round % 3 == 2)
+            {
+                town.World.Destroy(built[random.Next(built.Count)]);
+            }
+            else
+            {
+                var type = round % 2 == 0 ? BuildingType.Store : BuildingType.Road;
+                var (c, r) = (random.Next(58), random.Next(58));
+                if (Placement.Check(town.World, new(type, c, r, 0)) == Refusal.None)
+                {
+                    built.Add(town.Building(type, c, r));
+                }
+            }
+            var fresh = new Ways();
+            foreach (var goal in goals)
+            {
+                for (var i = 0; i < 5; i++)
+                {
+                    var from = new Cell(random.Next(64), random.Next(64));
+                    Assert.Equal(fresh.Distance(town.World, from, goal), old.Distance(town.World, from, goal));
+                    if (fresh.CanReach(town.World, from, goal))
+                    {
+                        Assert.Equal(fresh.Next(town.World, from, goal), old.Next(town.World, from, goal));
+                    }
+                }
+            }
+        }
+    }
+}

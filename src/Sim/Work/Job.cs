@@ -1,0 +1,33 @@
+using Terra.Sim.Goods;
+
+namespace Terra.Sim.Work;
+
+/// <summary>The workplace of a person.</summary>
+/// <param name="Workplace">The number of the entity of the building.</param>
+/// <param name="ByOrder">The player chose it, so the automatic plan does not take it away.</param>
+public sealed record Job(int Workplace, bool ByOrder);
+
+/// <summary>The player controls this body directly. The automatic plan does not touch it.</summary>
+public sealed record Controlled;
+
+public enum ErrandKind : byte
+{
+    /// <summary>Take goods at one place and put them in another one.</summary>
+    Haul,
+    Build,
+    Chop,
+    Craft,
+    Sow,
+    Harvest,
+}
+
+/// <summary>
+/// What a person tries to do now, in several actions. It is also the reservation: nobody else plans with the same
+/// goods, room, tree or plot. When the errand goes away, for any reason, the reservation goes with it.
+/// </summary>
+/// <param name="Kind">The kind of errand.</param>
+/// <param name="To">The entity where the work is, or where the goods go.</param>
+/// <param name="From">For a haul: where the goods are, or 0 when they are already in the hands.</param>
+/// <param name="Good">For a haul.</param>
+/// <param name="Amount">For a haul: the units.</param>
+public sealed record Errand(ErrandKind Kind, int To, int From = 0, Good Good = Good.None, int Amount = 0);

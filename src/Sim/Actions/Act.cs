@@ -1,0 +1,57 @@
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+
+namespace Terra.Sim.Actions;
+
+/// <summary>What a body can do. The automatic plan, an order and direct control all use the same list.</summary>
+public enum Deed : byte
+{
+    Wait,
+    Walk,
+    Enter,
+    Take,
+    Put,
+    Chop,
+    Build,
+    Sow,
+    Harvest,
+    Dig,
+    Grind,
+    Bake,
+    DrawWater,
+}
+
+/// <summary>One small action. Use the methods to make one: each deed uses only some of the values.</summary>
+/// <param name="Deed">The kind of action.</param>
+/// <param name="Target">The number of an entity, or 0.</param>
+/// <param name="Good">For take and put.</param>
+/// <param name="Amount">For take and put: the units. For wait: the ticks.</param>
+/// <param name="Place">For a walk to a place.</param>
+public sealed record Act(Deed Deed, int Target = 0, Good Good = Good.None, int Amount = 0, Position? Place = null)
+{
+    public static Act Wait(int ticks) => new(Deed.Wait, Amount: ticks);
+
+    public static Act WalkTo(Position place) => new(Deed.Walk, Place: place);
+
+    /// <summary>To the entrance of a building, or next to a tree, a pile or a plot.</summary>
+    public static Act WalkTo(Entity target) => new(Deed.Walk, target.Id);
+
+    /// <summary>From the entrance to a place inside.</summary>
+    public static Act Enter(Entity building) => new(Deed.Enter, building.Id);
+
+    public static Act Take(Entity from, Good good, int amount) => new(Deed.Take, from.Id, good, amount);
+
+    public static Act Put(Entity into, Good good, int amount) => new(Deed.Put, into.Id, good, amount);
+
+    /// <summary>Puts goods on the ground.</summary>
+    public static Act Drop(Good good, int amount) => new(Deed.Put, 0, good, amount);
+
+    /// <summary>Work on a tree, a site, a plot or in a workshop.</summary>
+    public static Act Work(Deed deed, Entity on) => new(deed, on.Id);
+}
+
+/// <summary>The action of a person at this moment. A person without it is free for the next action.</summary>
+/// <param name="Act">The action.</param>
+/// <param name="Since">The tick of the start.</param>
+/// <param name="Until">The tick of the end, or 0 if the end depends on the way or on the work.</param>
+public sealed record Doing(Act Act, long Since, long Until);

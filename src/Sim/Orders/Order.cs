@@ -1,0 +1,42 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Orders;
+
+/// <summary>What a player asks for. It is only data, so a save, a LAN message or a test can hold it.</summary>
+public abstract record Order;
+
+/// <summary>Every building except a farm and a road. Ask <see cref="Placement"/> first to show why it does not fit.</summary>
+public sealed record PlaceBuilding(BuildingType Type, int Column, int Row, int Turn) : Order;
+
+/// <summary>A farm with the cells of its field. <c>Farms.Suggest</c> gives a good shape.</summary>
+public sealed record PlaceFarm(int Column, int Row, int Turn, CellList Field) : Order;
+
+/// <summary>A road, one site for each cell. It skips the cells that do not fit.</summary>
+public sealed record PlaceRoad(CellList Cells) : Order;
+
+public sealed record CancelSite(int Site) : Order;
+
+/// <summary>Gives a job. When the workplace is full, a person whom the player did not choose leaves.</summary>
+public sealed record AssignJob(int Person, int Workplace) : Order;
+
+public sealed record LeaveJob(int Person) : Order;
+
+/// <summary>Sends a person to one errand, such as this tree or this site. The automatic plan goes on after it.</summary>
+public sealed record Send(int Person, Errand Errand) : Order;
+
+/// <summary>One small action. It is the way to move a body under direct control.</summary>
+public sealed record Perform(int Person, Act Act) : Order;
+
+public sealed record TakeControl(int Person) : Order;
+
+public sealed record ReleaseControl(int Person) : Order;
+
+/// <summary>An order that waits for its tick. It is a component of its own entity.</summary>
+public sealed record PendingOrder(long Tick, Order Order);
+
+/// <summary>An order that the rules did not accept. It stays for a few seconds, so that the screen can say why.</summary>
+public sealed record RefusedOrder(long Tick, Order Order, Refusal Reason);

@@ -1,0 +1,130 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Sim.Tests.Orders;
+
+public sealed class OrderTests
+{
+    private static SmallTown Village()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 40), (Good.Stone, 20), (Good.Tool, 8));
+        town.Farm(20, 34, 20);
+        for (var i = 0; i < 20; i++)
+        {
+            town.Tree(40 + (i % 5), 40 + (i / 5));
+        }
+        for (var i = 0; i < 9; i++)
+        {
+            town.Person(26 + i, 36);
+        }
+        OrderSystem.Give(town.World, new PlaceBuilding(BuildingType.WoodCamp, 34, 40, 0));
+        OrderSystem.Give(town.World, new PlaceRoad(new(Enumerable.Range(32, 6).Select(r => new Cell(31, r)))), 50);
+        OrderSystem.Give(town.World, new PlaceBuilding(BuildingType.Hut, 40, 28, 1), 400);
+        return town;
+    }
+
+    [Fact]
+    public void The_same_orders_give_the_same_world()
+    {
+        var (first, second) = (Village(), Village());
+        for (var i = 0; i < 6; i++)
+        {
+            first.Run(300);
+            second.Run(300);
+            Assert.Equal(first.World.StateHash(), second.World.StateHash());
+        }
+        Assert.Equal(3, first.World.All<Building>().Count(item => item.Component.Type is not (BuildingType.Road or BuildingType.Farm)));
+    }
+
+    [Fact]
+    public void A_loaded_game_goes_on_like_the_first_one_so_no_cache_changes_the_rules()
+    {
+        var town = Village();
+        town.Run(700);
+        var loaded = town.World.Copy(GameRules.Systems());
+        for (var i = 0; i < 1_500; i++)
+        {
+            town.World.Tick();
+            loaded.Tick();
+        }
+        Assert.Equal(town.World.StateHash(), loaded.StateHash());
+    }
+
+    [Fact]
+    public void An_order_waits_for_its_tick()
+    {
+        var town = new SmallTown();
+        OrderSystem.Give(town.World, new PlaceBuilding(BuildingType.Hut, 20, 20, 0), 5);
+        town.Run(5);
+        Assert.Empty(town.World.All<Site>());
+        town.Run(1);
+        Assert.Single(town.World.All<Site>());
+    }
+
+    [Fact]
+    public void A_person_whom_the_player_chose_takes_the_place_of_another_one()
+    {
+        var town = new SmallTown();
+        var well = town.Building(BuildingType.Well, 20, 20);
+        var near = town.Person(21, 22);
+        var far = town.Person(50, 50);
+        town.Run(15);
+        Assert.Equal([near], HireSystem.Workers(town.World, well));
+        town.Order(new AssignJob(far.Id, well.Id));
+        town.Run(15);
+        Assert.Equal([far], HireSystem.Workers(town.World, well));
+        town.Order(new AssignJob(near.Id, well.Id));
+        town.Run(1);
+        Assert.Equal(Refusal.NoJobs, town.World.All<RefusedOrder>().Single().Component.Reason);
+        town.Order(new LeaveJob(far.Id));
+        town.Run(1);
+        Assert.False(town.World.Has<Job>(far));
+    }
+
+    [Theory]
+    [InlineData(8, BuildingType.Well, Refusal.TooYoung)]
+    [InlineData(30, BuildingType.Hut, Refusal.NoJobs)]
+    public void A_job_needs_an_adult_and_a_workplace(int age, BuildingType type, Refusal reason)
+    {
+        var town = new SmallTown();
+        var place = town.Building(type, 20, 20);
+        town.Order(new AssignJob(town.Person(30, 30, age).Id, place.Id));
+        town.Run(1);
+        Assert.Equal(reason, town.World.All<RefusedOrder>().Single().Component.Reason);
+    }
+
+    [Fact]
+    public void A_person_can_be_sent_to_one_tree()
+    {
+        var town = new SmallTown();
+        var tree = town.Tree(40, 40);
+        var person = town.Person(20, 20);
+        town.Order(new Send(person.Id, new(ErrandKind.Chop, tree.Id)));
+        town.Until(() => !town.World.Has<Tree>(tree), 2_000);
+    }
+
+    [Fact]
+    public void A_body_under_direct_control_waits_for_the_player_and_then_goes_back_to_work()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Store, 20, 20);
+        var wood = Piles.Drop(town.World, SmallTown.At(40, 40), Good.Wood, 1);
+        var person = town.Person(30, 30);
+        town.Order(new TakeControl(person.Id));
+        town.Run(300);
+        Assert.Equal(SmallTown.At(30, 30), town.World.Get<Position>(person));
+        Assert.True(town.World.Has<Pile>(wood));
+        town.Order(new Perform(person.Id, Act.WalkTo(SmallTown.At(33, 30))));
+        town.Run(100);
+        Assert.Equal(SmallTown.At(33, 30), town.World.Get<Position>(person));
+        town.Order(new ReleaseControl(person.Id));
+        town.Until(() => !town.World.Has<Pile>(wood), 600);
+    }
+}

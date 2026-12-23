@@ -1,0 +1,99 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Xunit;
+
+namespace Terra.Sim.Tests.Buildings;
+
+public sealed class PlacementTests
+{
+    private static SmallTown Mixed() => new(
+        ground: (c, r) => c < 6 ? Ground.River : r > 50 ? Ground.Stone : r < 8 ? Ground.Sand : Ground.Grass,
+        height: (c, r) => c > 50 ? 5_000 + ((c - 50) * 900) : 5_000);
+
+    [Theory]
+    [InlineData(BuildingType.Hut, 20, 20, Refusal.None)]
+    [InlineData(BuildingType.Hut, 62, 20, Refusal.OutsideTheMap)]
+    [InlineData(BuildingType.Hut, 4, 20, Refusal.Water)]
+    [InlineData(BuildingType.Hut, 54, 20, Refusal.TooSteep)]
+    [InlineData(BuildingType.Quarry, 20, 20, Refusal.NeedsStone)]
+    [InlineData(BuildingType.Quarry, 20, 54, Refusal.None)]
+    [InlineData(BuildingType.Hut, 29, 29, Refusal.SomethingInTheWay)]
+    [InlineData(BuildingType.Hut, 30, 33, Refusal.BlocksAnEntrance)]
+    [InlineData(BuildingType.Hut, 30, 27, Refusal.NoWayIn)]
+    [InlineData(BuildingType.Hut, 39, 39, Refusal.TreesInTheWay)]
+    [InlineData(BuildingType.Hut, 44, 39, Refusal.GoodsInTheWay)]
+    public void A_place_that_does_not_fit_gets_a_clear_reason(BuildingType type, int c, int r, Refusal reason)
+    {
+        var town = Mixed();
+        town.Building(BuildingType.Store, 30, 30);
+        town.Tree(40, 40);
+        Piles.Drop(town.World, SmallTown.At(45, 40), Good.Wood, 1);
+        Assert.Equal(reason, Placement.Check(town.World, new(type, c, r, 0)));
+    }
+
+    [Fact]
+    public void A_refused_order_stays_for_a_moment_with_its_reason_and_changes_nothing()
+    {
+        var town = Mixed();
+        var order = new PlaceBuilding(BuildingType.Hut, 4, 20, 0);
+        town.Order(order);
+        town.Run(1);
+        Assert.Equal(new RefusedOrder(0, order, Refusal.Water), town.World.All<RefusedOrder>().Single().Component);
+        Assert.Empty(town.World.All<Building>());
+        town.Run(60);
+        Assert.Empty(town.World.All<RefusedOrder>());
+    }
+
+    [Fact]
+    public void A_field_follows_the_land_and_has_the_cells_that_were_asked()
+    {
+        var town = Mixed();
+        var farm = new Building(BuildingType.Farm, 10, 12, 0);
+        var field = Farms.Suggest(town.World, farm, 60);
+        Assert.Equal(60, field.Count);
+        Assert.Equal(Refusal.None, Farms.Check(town.World, farm, field));
+        Assert.All(field, cell => Assert.True(cell.C >= 6 && cell.R >= 7));
+        town.Order(new PlaceFarm(10, 12, 0, field));
+        town.Run(1);
+        Assert.Equal(60, town.World.All<Plot>().Count);
+        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, field[30].C, field[30].R, 0)));
+    }
+
+    [Fact]
+    public void A_field_that_does_not_fit_gets_a_clear_reason()
+    {
+        var town = Mixed();
+        var farm = new Building(BuildingType.Farm, 20, 20, 0);
+        Refusal Check(params Cell[] cells) => Farms.Check(town.World, farm, new(cells));
+        Assert.Equal(Refusal.TooLarge, Check());
+        Assert.Equal(Refusal.FieldInParts, Check(new Cell(24, 20), new Cell(27, 20)));
+        Assert.Equal(Refusal.TooFarFromTheFarm, Check(new Cell(45, 20)));
+        Assert.Equal(Refusal.NotFertile, Check(new Cell(20, 6)));
+        Assert.Equal(Refusal.SomethingInTheWay, Check(new Cell(20, 20)));
+    }
+
+    [Fact]
+    public void Crops_grow_faster_on_fertile_ground()
+    {
+        var (good, poor) = (new Plot(1, 90, 0), new Plot(1, 30, 0));
+        Assert.Equal(PlotStage.Ripe, good.Stage(5_100));
+        Assert.True(poor.Growth(5_100) < 400);
+        Assert.Equal(PlotStage.Bare, new Plot(1, 90, -1).Stage(5_100));
+    }
+
+    [Fact]
+    public void A_cancelled_site_leaves_its_goods_on_the_ground()
+    {
+        var town = new SmallTown();
+        var site = town.Site(BuildingType.Mill, 20, 20);
+        town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 3), (Good.Stone, 2))));
+        town.Order(new CancelSite(site.Id));
+        town.Run(1);
+        Assert.Empty(town.World.All<Building>());
+        Assert.Equal((3, 2), (town.Total(Good.Wood), town.Total(Good.Stone)));
+    }
+}

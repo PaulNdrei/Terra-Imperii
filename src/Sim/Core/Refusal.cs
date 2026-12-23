@@ -1,0 +1,34 @@
+namespace Terra.Sim.Core;
+
+/// <summary>Why the rules refuse an order or an action. The screen has one text for each.</summary>
+public enum Refusal : byte
+{
+    None,
+
+    // A place for a building.
+    OutsideTheMap,
+    Water,
+    TooSteep,
+    NeedsStone,
+    NotFertile,
+    SomethingInTheWay,
+    TreesInTheWay,
+    GoodsInTheWay,
+    NoWayIn,
+    BlocksAnEntrance,
+    FieldInParts,
+    TooFarFromTheFarm,
+    TooLarge,
+
+    // An action or an order.
+    Gone,
+    TooFar,
+    HandsFull,
+    HandsEmpty,
+    NothingThere,
+    NoRoom,
+    WrongPlace,
+    NotReady,
+    NoJobs,
+    TooYoung,
+}

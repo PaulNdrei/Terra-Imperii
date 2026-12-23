@@ -181,7 +181,9 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             return;
         }
-        var ready = Pantry.Count(world, Ownership.FirstCity, Good.Clothes) + Pantry.Count(world, Ownership.FirstCity, Good.Wool);
+        // Wool with nobody to weave it keeps nobody warm.
+        var hasWeaver = makers.Any(item => item.Component.Type == BuildingType.Weaver && Storage.IsReady(world, item.Entity));
+        var ready = Pantry.Count(world, Ownership.FirstCity, Good.Clothes) + (hasWeaver ? Pantry.Count(world, Ownership.FirstCity, Good.Wool) : 0);
         var missing = Garment.Missing(world, Ownership.FirstCity) - ready;
         if (missing > 0)
         {

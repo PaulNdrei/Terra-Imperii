@@ -101,11 +101,14 @@ public sealed class PeopleWordTests
         var town = new SmallTown();
         var person = town.Settler(20, 20);
         string Clothes() => NeedWords.Clothes(town.World, English, person.Id);
+        Assert.Equal("", Clothes());
+        town.Building(BuildingType.Weaver, 30, 20);
         Assert.Equal("Has no warm clothes for the winter.", Clothes());
+        Assert.Equal("", NeedWords.Clothes(town.World, English, town.Settler(22, 20, 2).Id));
         town.World.Set(person, new Garment(Garment.Lasts));
-        Assert.Equal("Has warm clothes, so the winter outside is no problem.", Clothes());
+        Assert.Equal("Has warm clothes and feels little cold outside. The home still needs wood.", Clothes());
         town.World.Set(person, new Garment(Calendar.TicksPerYear - 1));
-        Assert.Equal("The warm clothes last for less than a year.", Clothes());
+        Assert.Equal("The warm clothes wear out in less than a year.", Clothes());
     }
 
     [Fact]
@@ -121,7 +124,7 @@ public sealed class PeopleWordTests
         Assert.StartsWith("The sheep rest at home.", State(), StringComparison.Ordinal);
         town.World.Set(fold, flock with { At = SmallTown.At(50, 50) });
         Assert.StartsWith("The sheep are on the grass.", State(), StringComparison.Ordinal);
-        town.World.Set(fold, flock with { DrankAt = -2 * Calendar.TicksPerDay });
+        town.World.Set(fold, flock with { Fleece = 0, DrankAt = -2 * Calendar.TicksPerDay });
         Assert.StartsWith("The sheep find no water", State(), StringComparison.Ordinal);
     }
 

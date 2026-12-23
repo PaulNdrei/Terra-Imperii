@@ -1,3 +1,5 @@
+using Terra.Play.Cities;
+using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
@@ -51,10 +53,20 @@ public static class NeedWords
     public static string Health(World world, Texts texts, int person) =>
         world.TryGet<Needs>(new(person), out var needs) && needs.Health < Ill ? texts["need.ill", needs.Health / 10] : "";
 
-    /// <summary>A sentence about the warm clothes of the person.</summary>
-    public static string Clothes(World world, Texts texts, int person) => texts[
-        !world.TryGet<Garment>(new(person), out var garment) ? "need.Warmth.clothes-none"
-        : garment.Until - world.Now < Calendar.TicksPerYear ? "need.Warmth.clothes-old" : "need.Warmth.clothes"];
+    /// <summary>
+    /// A sentence about the warm clothes of the person. It is empty for a baby, and in a city that cannot make clothes:
+    /// the player could do nothing about it.
+    /// </summary>
+    public static string Clothes(World world, Texts texts, int person)
+    {
+        if (Garment.IsWarm(world, new(person)))
+        {
+            var left = world.Get<Garment>(new(person)).Until - world.Now;
+            return texts[left < Calendar.TicksPerYear ? "need.Warmth.clothes-old" : "need.Warmth.clothes"];
+        }
+        var hasMaker = world.Ours<Building>().Any(item => item.Component.Type is BuildingType.Sheepfold or BuildingType.Weaver);
+        return hasMaker && Garment.Wears(world, new(person)) ? texts["need.Warmth.clothes-none"] : "";
+    }
 
     private static NeedBar Bar(string name, int value, int bad) =>
         new(name, value / (float)Needs.Full, value < bad ? Level.Bad : value < Needs.Low ? Level.Low : Level.Good);

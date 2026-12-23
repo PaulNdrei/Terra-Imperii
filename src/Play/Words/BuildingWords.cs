@@ -56,7 +56,8 @@ public static class BuildingWords
         }
         if (world.TryGet<Flock>(entity, out var flock) && Storage.Room(world, entity, Good.Wool) > 0 && !Storage.CanCraft(world, entity))
         {
-            return Flocks.IsThirsty(world, flock) ? texts["state.sheep-dry"]
+            return flock.Fleece < Flocks.FullFleece && Flocks.HasNoGrass(world, entity) ? texts["state.sheep-no-grass"]
+                : flock.Fleece < Flocks.FullFleece && Flocks.IsThirsty(world, flock) ? texts["state.sheep-dry"]
                 : texts[Flocks.IsHome(world, entity) ? "state.sheep-home" : "state.sheep-out", texts["units.Wool", Flocks.Wool(flock)]];
         }
         if (building.Kind.Recipe is not { } recipe)

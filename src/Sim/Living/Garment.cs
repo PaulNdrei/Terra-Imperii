@@ -24,7 +24,7 @@ public sealed record Garment(long Until)
             && !(world.TryGet<Garment>(item.Entity, out var garment) && garment.Until >= end));
     }
 
-    internal static bool Wears(World world, Entity person) => Body.Age(world.Get<Citizen>(person), world.Now) >= NeedSystem.InfantAge;
+    public static bool Wears(World world, Entity person) => Body.Age(world.Get<Citizen>(person), world.Now) >= NeedSystem.InfantAge;
 
     public static bool IsWarm(World world, Entity person) => world.TryGet<Garment>(person, out var garment) && garment.Until > world.Now;
 }

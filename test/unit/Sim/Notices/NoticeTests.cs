@@ -240,4 +240,69 @@ public sealed class NoticeTests
         town.Run(100);
         Assert.Equal((Severity.Info, 1), (Find(town, NoticeKind.NoTrees)!.Severity, Find(town, NoticeKind.NoTrees)!.Count));
     }
+
+    [Fact]
+    public void The_advice_about_clothes_waits_for_the_second_summer_and_counts_only_what_people_can_wear()
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 40, 40);
+        int? Missing(Severity severity, params (Good, int)[] goods)
+        {
+            town.World.Set(store, new Stock(Amounts.Of(goods)));
+            foreach (var person in town.World.All<Needs>())
+            {
+                town.World.Set(person.Entity, Needs.Fresh);
+            }
+            town.Run(100);
+            var notice = Find(town, NoticeKind.FewClothes);
+            Assert.True(notice == null || notice.Severity == severity);
+            return notice?.Count;
+        }
+        void People()
+        {
+            // Two adults with nothing, one with new clothes, and a baby. Nobody moves.
+            foreach (var (c, age, isWarm) in ((int, int, bool)[])[(20, 25, false), (21, 25, false), (22, 25, true), (23, 1, false)])
+            {
+                var person = town.Settler(c, 26, age);
+                town.World.Set(person, new Controlled());
+                if (isWarm)
+                {
+                    town.World.Set(person, new Garment(town.World.Now + Garment.Lasts));
+                }
+            }
+        }
+
+        // The first autumn: the city has other cares.
+        town.Building(BuildingType.Sheepfold, 50, 20);
+        town.WaitUntil(2 * Day);
+        People();
+        Assert.Null(Missing(Severity.Info));
+        foreach (var (person, _) in town.World.All<Needs>())
+        {
+            town.World.Destroy(person);
+        }
+
+        town.WaitUntil(5 * Day);
+        People();
+        Assert.Equal(2, Missing(Severity.Info));
+        Assert.Equal(1, Missing(Severity.Info, (Good.Clothes, 1)));
+
+        // Wool helps only when somebody can weave it.
+        Assert.Equal(2, Missing(Severity.Info, (Good.Wool, 5)));
+        town.Building(BuildingType.Weaver, 50, 40);
+        Assert.Null(Missing(Severity.Info, (Good.Wool, 5)));
+    }
+
+    [Fact]
+    public void In_autumn_missing_clothes_are_a_warning_but_only_for_a_city_with_sheep()
+    {
+        var town = new SmallTown();
+        town.WaitUntil(6 * Day);
+        town.World.Set(town.Settler(20, 26), new Controlled());
+        town.Run(100);
+        Assert.Null(Find(town, NoticeKind.FewClothes));
+        town.Building(BuildingType.Sheepfold, 50, 20);
+        town.Run(100);
+        Assert.Equal(Severity.Warning, Find(town, NoticeKind.FewClothes)?.Severity);
+    }
 }

@@ -29,11 +29,7 @@ for (const file of readdirSync(folder)) {
       ?.trim()
       .split(" ") ?? [];
   const game = Bun.spawnSync(
-<<<<<<< HEAD
-    [programPath("godot"), ...options, "--path", project, "--", `--robot=${join(folder, file)}`, ...own],
-=======
-    [...godot, ...options, "--path", project, "--", `--robot=${join(folder, file)}`],
->>>>>>> origin/main
+    [...godot, ...options, "--path", project, "--", `--robot=${join(folder, file)}`, ...own],
     { env, timeout: 300_000 },
   );
   const output = game.stdout.toString() + game.stderr.toString();

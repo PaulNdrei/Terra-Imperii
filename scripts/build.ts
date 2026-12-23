@@ -11,6 +11,7 @@ import {
   launcherProgram,
   withVersion,
 } from "./lib/build-plan.ts";
+import { importAssets } from "./lib/import-assets.ts";
 import { programPath, toolEnvironment } from "./lib/tools.ts";
 
 const { values } = parseArgs({
@@ -39,7 +40,7 @@ function exportGame(): void {
   const original = readFileSync(settings, "utf8");
   writeFileSync(settings, withVersion(original, values.version));
   try {
-    run([godot, "--headless", "--path", project, "--import"]);
+    importAssets();
     run([
       godot,
       "--headless",

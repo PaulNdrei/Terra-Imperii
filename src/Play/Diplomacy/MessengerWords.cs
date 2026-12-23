@@ -1,0 +1,128 @@
+using Terra.Play.Cities;
+using Terra.Play.Goods;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Orders;
+
+namespace Terra.Play.Diplomacy;
+
+/// <summary>One thing that an answer changes, such as the trust.</summary>
+/// <param name="Text">The words, such as "Trust +8".</param>
+/// <param name="IsGood">It is good for the player.</param>
+public sealed record Effect(string Text, bool IsGood);
+
+/// <summary>One possible answer to a messenger.</summary>
+/// <param name="Choice">The answer.</param>
+/// <param name="Title">What the player does.</param>
+/// <param name="Result">What comes of it, in one sentence.</param>
+/// <param name="Effects">The numbers behind it.</param>
+/// <param name="Obstacle">Why it is not possible now, or null.</param>
+public sealed record AnswerCard(Choice Choice, string Title, string Result, IReadOnlyList<Effect> Effects, string? Obstacle);
+
+/// <summary>Who comes from another city, what they say, and what the player can answer.</summary>
+public static class MessengerWords
+{
+    /// <summary>Two minutes on foot. An earlier notice would only make the player wait.</summary>
+    private const int Near = 120_000;
+
+    /// <summary>The messenger who waits for the player, or null.</summary>
+    public static int? Waiting(World world) =>
+        world.All<Journey>().Where(item => IsWaiting(item.Component)).Select(item => (int?)item.Entity.Id).FirstOrDefault();
+
+    public static bool IsWaiting(World world, int person) => world.TryGet<Journey>(new(person), out var journey) && IsWaiting(journey);
+
+    /// <summary>The messengers who are near and did not speak yet.</summary>
+    public static IEnumerable<int> Coming(World world)
+    {
+        var middle = Ownership.Middle(world, Ownership.FirstCity);
+        return world.All<Journey>()
+            .Where(item => item.Component is { Host: Ownership.FirstCity, Stage: Stage.Go, Choices.Count: > 0 } && IsNear(world.Get<Position>(item.Entity), middle))
+            .Select(item => item.Entity.Id);
+    }
+
+    /// <summary>The words of the messenger.</summary>
+    public static string Says(World world, Texts texts, int person)
+    {
+        var journey = world.Get<Journey>(new(person));
+        var name = world.CityName(person);
+        return journey.Purpose switch
+        {
+            Purpose.OfferTrade when world.TryGet<Agreement>(new(journey.Subject), out var offer) =>
+                texts[journey.Key, name, Units(texts, offer.Brings), Units(texts, offer.Takes), offer.Carriers],
+            Purpose.Complain or Purpose.Warn when world.TryGet<Building>(new(journey.Subject), out var building) =>
+                texts[journey.Key, name, texts[$"building.{building.Type}"].ToLowerInvariant(), Units(texts, journey.Gets)],
+            Purpose.Complain or Purpose.Warn => texts["message.land-is-free"],
+            _ => texts[journey.Key, name, Units(texts, journey.Gives), Units(texts, journey.Gets)],
+        };
+    }
+
+    /// <summary>What a person does for a journey, such as "Goes home with your answer".</summary>
+    public static string Doing(Texts texts, Journey journey) => texts[journey switch
+    {
+        { Stage: Stage.Wait, Answer: Choice.None } => "journey.waits",
+        { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift } => "journey.home",
+        { Stage: Stage.Wait or Stage.Return or Stage.Collect, Choices.Count: > 0 } => "journey.answer",
+        { Purpose: Purpose.Trade } => "journey.trade",
+        { Purpose: Purpose.BringGift } => "journey.gift",
+        _ => "journey.message",
+    }];
+
+    /// <summary>The answers with their results. It copies the world, so ask only one time for each messenger.</summary>
+    public static IReadOnlyList<AnswerCard> Answers(World world, Texts texts, int person)
+    {
+        var journey = world.Get<Journey>(new(person));
+        return
+        [
+            .. journey.Choices.Select(choice => new AnswerCard(
+                choice,
+                texts[$"choice.{choice}", Units(texts, journey.Gets)],
+                texts[$"result.{journey.Purpose}.{choice}"],
+                Effects(texts, Forecast.Of(world, new(person), choice)),
+                Obstacle(world, texts, journey, choice))),
+        ];
+    }
+
+    /// <summary>The order for an answer.</summary>
+    public static Order Answer(int person, Choice choice) => new AnswerMessenger(person, choice);
+
+    internal static string Units(Texts texts, Load load) => load.Amount == 0 ? "" : texts[$"units.{load.Good}", load.Amount];
+
+    internal static IReadOnlyList<Effect> Effects(Texts texts, Forecast forecast)
+    {
+        List<Effect> effects = [];
+        void Add(string key, int change, bool isGood)
+        {
+            if (change != 0)
+            {
+                effects.Add(new($"{texts[key]} {(change > 0 ? "+" : "−")}{Math.Abs(change)}", isGood));
+            }
+        }
+        Add("relation.Trust", forecast.Trust, forecast.Trust > 0);
+        Add("relation.Grievances", forecast.Grievances, forecast.Grievances < 0);
+
+        // Fear keeps them away from a warning, so it is not bad for the player. But it is no friendship.
+        Add("relation.Fear", forecast.Fear, forecast.Fear < 0);
+        if (forecast.ClosesDoors || forecast.OpensDoors)
+        {
+            effects.Add(new(texts[forecast.OpensDoors ? "effect.opens" : "effect.closes"], forecast.OpensDoors));
+        }
+        return effects;
+    }
+
+    private static bool IsWaiting(Journey journey) => journey is { Host: Ownership.FirstCity, Stage: Stage.Wait, Answer: Choice.None };
+
+    private static string? Obstacle(World world, Texts texts, Journey journey, Choice choice) =>
+        choice is Choice.GiveGift or Choice.Pay && CityGoods.Count(world)[(int)journey.Gets.Good].Stored < journey.Gets.Amount
+            ? texts["choice.not-enough"]
+            : null;
+
+    private static bool IsNear(Position at, Position middle)
+    {
+        long east = at.X - middle.X;
+        long south = at.Z - middle.Z;
+        return (east * east) + (south * south) < (long)Near * Near;
+    }
+}

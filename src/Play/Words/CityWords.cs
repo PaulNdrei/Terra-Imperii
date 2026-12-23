@@ -1,8 +1,11 @@
+using Terra.Play.Cities;
+using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Notices;
@@ -42,7 +45,7 @@ public static class CityWords
 
     /// <summary>The adults who do nothing useful at this moment.</summary>
     public static IReadOnlyList<int> Idle(World world) =>
-        [.. Adults(world).Where(id => !world.Has<Errand>(new(id)) && !world.Has<Controlled>(new(id)) && !world.Has<Stay>(new(id)) && !HasTask(world, new(id)))];
+        [.. Adults(world).Where(id => !world.Has<Errand>(new(id)) && !world.Has<Controlled>(new(id)) && !world.Has<Stay>(new(id)) && !world.Has<Journey>(new(id)) && !HasTask(world, new(id)))];
 
     /// <summary>Hundredths of a day in words, such as "3.4". Above ten days, the part of a day does not matter.</summary>
     public static string Days(Texts texts, int hundredths) =>
@@ -54,16 +57,20 @@ public static class CityWords
     /// <summary>Everything, the most serious first. Of two equal ones, a problem comes before the news.</summary>
     public static IReadOnlyList<Notice> AllNotices(World world, Texts texts) =>
     [
-        .. RuleNotices.Problems(world, texts).Concat(Remarks(world, texts)).Concat(RuleNotices.News(world, texts))
+        .. RuleNotices.Problems(world, texts).Concat(Visitors(world, texts)).Concat(Remarks(world, texts)).Concat(RuleNotices.News(world, texts))
             .DistinctBy(notice => notice.Text).OrderByDescending(notice => notice.Severity),
     ];
+
+    // The rules tell when a messenger waits. This is the calm word before that.
+    private static IEnumerable<Notice> Visitors(World world, Texts texts) => MessengerWords.Coming(world)
+        .Select(person => new Notice(texts["notice.messenger-comes", world.CityName(person)], person, Key: "notice.messenger-comes"));
 
     // What a building waits for. Nobody suffers from it.
     private static List<Notice> Remarks(World world, Texts texts)
     {
         List<Notice> notices = [];
         var free = CityGoods.Free(world);
-        foreach (var (entity, site) in world.All<Site>())
+        foreach (var (entity, site) in world.Ours<Site>())
         {
             var type = world.Get<Building>(entity).Type;
             if (type == BuildingType.Road || world.Now - site.Since < SiteWaits || Construction.CanBuild(world, entity) || !Construction.IsClear(world, entity))
@@ -72,16 +79,16 @@ public static class CityWords
             }
             foreach (var good in GoodKinds.All.Where(good => Storage.Room(world, entity, good) > 0 && free[good] == 0).Take(1))
             {
-                var help = Maker(good) is { } maker && !world.All<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
+                var help = Maker(good) is { } maker && !world.Ours<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
 
                 // The camp needs wood itself, so without a first tree nothing goes on.
                 var isStuck = type == BuildingType.WoodCamp && good == Good.Wood && help is null
-                    && !world.All<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity));
+                    && !world.Ours<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity));
                 notices.Add(new(
                     texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", texts[$"building.{type}"], texts[$"good.{good}"]], entity.Id, help));
             }
         }
-        foreach (var (entity, building) in world.All<Building>())
+        foreach (var (entity, building) in world.Ours<Building>())
         {
             if (building.Kind.Jobs > 0 && Storage.IsReady(world, entity) && HireSystem.Workers(world, entity).Count == 0)
             {
@@ -107,7 +114,7 @@ public static class CityWords
     };
 
     private static IEnumerable<int> Adults(World world) =>
-        world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity.Id);
+        world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity.Id);
 
     // A walk by an order has no errand, but the person does what the player asked.
     private static bool HasTask(World world, Entity person) =>

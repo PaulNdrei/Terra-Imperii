@@ -139,7 +139,8 @@ public sealed class Selection
         }
     }
 
-    private static int Rank(Kind kind) => kind.Thing switch
+    // A box means "my people" or "my buildings", so a guest never disturbs it.
+    private static int Rank(Kind kind) => kind.IsForeign ? 0 : kind.Thing switch
     {
         Thing.Adult => 4,
         Thing.Child => 3,

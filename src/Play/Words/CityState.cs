@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -21,8 +22,8 @@ public sealed record CityState(int FoodDays, Level Food, int FuelDays, Level Fue
 {
     public static CityState Of(World world)
     {
-        var beds = world.All<Building>().Where(item => Storage.IsReady(world, item.Entity)).Sum(item => HomeKinds.Of(item.Component.Type)?.Beds ?? 0);
-        var people = world.All<Citizen>().Count;
+        var beds = world.Ours<Building>().Where(item => Storage.IsReady(world, item.Entity)).Sum(item => HomeKinds.Of(item.Component.Type)?.Beds ?? 0);
+        var people = world.Ours<Citizen>().Count;
         var mood = Terra.Sim.Moods.Mood.Average(world);
         var isDanger = world.All<Terra.Sim.Notices.Notice>().Any(item => item.Component is
         { Severity: Severity.Danger, Kind: NoticeKind.Thirsty or NoticeKind.Freezing or NoticeKind.Unhappy } or { Kind: NoticeKind.LittleFood, Count: > 0 });

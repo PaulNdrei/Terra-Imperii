@@ -1,4 +1,5 @@
 using System.Numerics;
+using Terra.Play.Cities;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
@@ -139,18 +140,18 @@ public sealed class Handwork(World world, Texts texts, int person)
         {
             Add(entity);
         }
-        foreach (var (entity, pile) in world.All<Pile>())
+        foreach (var (entity, pile) in world.Ours<Pile>())
         {
             // Who lays the axe down wants the log, not the axe again.
             Add(entity, pile.Good == Good.Tool ? Seen : 0);
         }
-        foreach (var (entity, _) in world.All<Plot>())
+        foreach (var (entity, _) in world.Ours<Plot>())
         {
             Add(entity);
         }
 
         // At a door or in a house, the house itself is what the player means. A log on the floor is nearer.
-        foreach (var (entity, building) in world.All<Building>())
+        foreach (var (entity, building) in world.Ours<Building>())
         {
             if (Reach.At(world, _at, entity) && (!building.Kind.Open || world.Has<Site>(entity)))
             {
@@ -228,7 +229,7 @@ public sealed class Handwork(World world, Texts texts, int person)
         {
             return [];
         }
-        var wanted = world.All<Building>().Select(item => item.Entity).Where(place => place != thing).ToArray();
+        var wanted = world.Ours<Building>().Select(item => item.Entity).Where(place => place != thing).ToArray();
         return GoodKinds.All.Where(good => stock.Held[good] > 0 && Storage.Offers(world, thing, good))
             .OrderByDescending(good => _body.IsHungry && IsFood(good))
             .ThenByDescending(good => good == Good.Tool && _lacks is not null)
@@ -314,7 +315,7 @@ public sealed class Handwork(World world, Texts texts, int person)
     // The nearest place with a tool for this work: its own workplace, or a store.
     private string WhereIs(BuildingType home)
     {
-        var place = world.All<Building>()
+        var place = world.Ours<Building>()
             .Where(item => (item.Component.Type == home || Storage.IsStore(world, item.Entity)) && Storage.IsReady(world, item.Entity)
                 && world.TryGet<Stock>(item.Entity, out var stock) && stock.Held[Good.Tool] > 0)
             .Select(item => (item.Component.Type, Far: Apart(item.Component.Entrance.Center)))
@@ -327,7 +328,7 @@ public sealed class Handwork(World world, Texts texts, int person)
     // All work of a building starts at its door, but the wall can be nearer.
     private string ToDoor()
     {
-        foreach (var (entity, building) in world.All<Building>())
+        foreach (var (entity, building) in world.Ours<Building>())
         {
             var isUseful = !building.Kind.Open && (building.Kind.Jobs > 0 || Storage.IsStore(world, entity) || !Storage.IsReady(world, entity) || _body.IsMine(entity));
             if (isUseful && building.Cells().Any(cell => Apart(cell) < Seen))

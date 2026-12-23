@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Homes;
@@ -43,12 +44,12 @@ public static class Goals
         if (goal.Name == Winter)
         {
             // A ready camp only needs people. Without it, the player must build one first.
-            var camps = world.All<Building>().Where(item => item.Component.Type == BuildingType.WoodCamp).ToArray();
+            var camps = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.WoodCamp).ToArray();
             var hasTrees = RuleNotices.Find(world, NoticeKind.NoTrees) is not { Severity: Severity.Warning };
             var key = hasTrees && camps.Any(item => !world.Has<Site>(item.Entity)) ? "goal.Winter" : camps.Any(item => world.Has<Site>(item.Entity)) ? "goal.Winter.site" : "goal.Winter.camp";
             return texts[key, Logs(world), Pantry.LogsPerWinterDay, Pantry.Wood(world)];
         }
-        var sites = world.All<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
+        var sites = world.Ours<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
         if (sites.Length == 0)
         {
             return texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
@@ -68,10 +69,10 @@ public static class Goals
         ? Ready(world, goal) / (float)goal.Count
         : Pantry.Wood(world) / (float)Math.Max(1, Logs(world)));
 
-    private static int Logs(World world) => world.All<Household>().Count * Pantry.LogsPerWinterDay;
+    private static int Logs(World world) => world.Ours<Household>().Count * Pantry.LogsPerWinterDay;
 
     private static int Ready(World world, Goal goal) =>
-        world.All<Building>().Count(item => goal.Types.Contains(item.Component.Type) && Storage.IsReady(world, item.Entity));
+        world.Ours<Building>().Count(item => goal.Types.Contains(item.Component.Type) && Storage.IsReady(world, item.Entity));
 }
 
 /// <summary>

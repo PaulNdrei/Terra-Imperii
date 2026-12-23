@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -23,8 +24,11 @@ public enum Thing : byte
     Stone,
 }
 
-/// <summary>A thing with its type of building. Two huts have the same kind, but a hut and a mill do not.</summary>
-public readonly record struct Kind(Thing Thing, BuildingType Type = default)
+/// <summary>
+/// A thing with its type of building. Two huts have the same kind, but a hut and a mill do not. A thing of another
+/// city has another kind too, because the player can only look at it.
+/// </summary>
+public readonly record struct Kind(Thing Thing, BuildingType Type = default, bool IsForeign = false)
 {
     public bool IsPerson => Thing is Thing.Adult or Thing.Child;
 
@@ -36,14 +40,15 @@ public readonly record struct Kind(Thing Thing, BuildingType Type = default)
         var entity = new Entity(id);
         if (world.TryGet<Citizen>(entity, out var citizen))
         {
-            return new(Body.IsAdult(citizen, world.Now) ? Thing.Adult : Thing.Child);
+            return new(Body.IsAdult(citizen, world.Now) ? Thing.Adult : Thing.Child, default, world.IsForeign(id));
         }
         if (world.TryGet<Building>(entity, out var building))
         {
-            return new(world.Has<Site>(entity) ? Thing.Site : world.Has<Demolition>(entity) ? Thing.Demolition : Thing.Building, building.Type);
+            return new(world.Has<Site>(entity) ? Thing.Site : world.Has<Demolition>(entity) ? Thing.Demolition : Thing.Building, building.Type, world.IsForeign(id));
         }
-        return new(world.Has<Pile>(entity) ? Thing.Pile
-            : world.Has<Tree>(entity) ? Thing.Tree
+        return world.Has<Pile>(entity)
+            ? new(Thing.Pile, default, world.IsForeign(id))
+            : new(world.Has<Tree>(entity) ? Thing.Tree
             : world.Has<StoneOutcrop>(entity) ? Thing.Stone
             : Thing.None);
     }

@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Play.Orders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
@@ -49,8 +50,8 @@ public sealed class Hints
         {
             return false;
         }
-        _done[1] |= world.All<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp);
-        var wood = world.All<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Good.Wood]);
+        _done[1] |= world.Ours<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp);
+        var wood = world.Ours<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Good.Wood]);
         var isNew = _woodBefore >= 0 && wood > _woodBefore && _done[1] && HasCamp(world);
         _woodBefore = wood;
         if (isNew)
@@ -62,5 +63,5 @@ public sealed class Hints
     }
 
     private static bool HasCamp(World world) =>
-        world.All<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && !world.Has<Site>(item.Entity));
+        world.Ours<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && !world.Has<Site>(item.Entity));
 }

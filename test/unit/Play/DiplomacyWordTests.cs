@@ -1,0 +1,103 @@
+using Terra.Play.Diplomacy;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Tests;
+using Terra.Sim.Tests.Cities;
+using Xunit;
+
+namespace Terra.Play.Tests;
+
+public sealed class DiplomacyWordTests
+{
+    private const int Day = Calendar.TicksPerDay;
+    private static readonly Texts English = Texts.Load("en");
+    private static readonly (Good, int)[] Full = [(Good.Wood, 60), (Good.Bread, 60), (Good.Grain, 30)];
+    private static readonly (Good, int)[] Fed = [(Good.Bread, 60)];
+
+    [Fact]
+    public void Each_answer_has_a_result_and_each_level_a_meaning()
+    {
+        foreach (var texts in Texts.Languages.Select(Texts.Load))
+        {
+            var keys = Enum.GetValues<Purpose>().SelectMany(purpose => Journey.ChoicesOf(purpose).Select(choice => $"result.{purpose}.{choice}"))
+                .Concat(((string[])["Trust", "Fear", "Trade", "Grievances"]).SelectMany(part => Enumerable.Range(0, 3).Select(step => $"level.{part}.{step}")));
+            Assert.Equal([], keys.Where(key => !texts.Has(key)));
+        }
+    }
+
+    [Fact]
+    public void A_messenger_is_announced_speaks_and_offers_answers_with_their_results()
+    {
+        var (town, _, _, _) = Neighbors.Two(Full, Fed);
+        town.Until(() => MessengerWords.Coming(town.World).Any(), 2 * Day);
+        Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Text == "Somebody from Veii comes to talk to you");
+        Assert.Null(MessengerWords.Waiting(town.World));
+        town.Until(() => MessengerWords.Waiting(town.World) is not null, Day);
+        var person = MessengerWords.Waiting(town.World)!.Value;
+        Assert.StartsWith("We come from Veii", MessengerWords.Says(town.World, English, person), StringComparison.Ordinal);
+        Assert.Equal(("Lives in Veii", "Waits for an answer"), (PersonWords.Job(town.World, English, person), PersonWords.Doing(town.World, English, person)));
+        var answers = MessengerWords.Answers(town.World, English, person);
+        Assert.Equal([Choice.Welcome, Choice.GiveGift, Choice.SendAway], answers.Select(answer => answer.Choice));
+        Assert.Equal(new Effect("Trust +8", true), Assert.Single(answers[0].Effects));
+        Assert.False(answers[2].Effects[0].IsGood);
+        Assert.All(answers, answer => Assert.Null(answer.Obstacle));
+        town.Order(MessengerWords.Answer(person, Choice.Welcome));
+        town.Run(2);
+        Assert.Null(MessengerWords.Waiting(town.World));
+        Assert.Equal("Goes home with the answer", PersonWords.Doing(town.World, English, person));
+    }
+
+    [Fact]
+    public void An_answer_that_needs_goods_says_when_they_are_missing()
+    {
+        var (town, city, ours, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        town.Building(BuildingType.Quarry, 78, 60);
+        town.Answer(Purpose.Complain, Choice.Refuse);
+        town.Until(() => town.Messenger(Purpose.Warn) != 0, 5 * Day);
+        town.World.Set(ours, Stock.Empty);
+        var answers = MessengerWords.Answers(town.World, English, town.Messenger(Purpose.Warn));
+        Assert.NotNull(answers.Single(answer => answer.Choice == Choice.Pay).Obstacle);
+        Assert.Contains(answers.Single(answer => answer.Choice == Choice.Refuse).Effects, effect => effect is { Text: "They close their doors", IsGood: false });
+        Assert.Contains("quarry", MessengerWords.Says(town.World, English, town.Messenger(Purpose.Warn)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_page_shows_each_part_with_its_reasons_and_its_change()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        Assert.Equal((city, "Veii"), (RelationWords.Neighbor(town.World), RelationWords.Name(town.World, city)));
+        Assert.StartsWith("You do not know each other", RelationWords.Summary(town.World, English, city), StringComparison.Ordinal);
+        town.Building(BuildingType.Quarry, 68, 53);
+        town.Answer(Purpose.Greet, Choice.Welcome);
+        var meters = RelationWords.Meters(town.World, English, city).ToDictionary(meter => meter.Name);
+        Assert.Equal((8, 8), (meters["Trust"].Value, meters["Trust"].Change));
+        Assert.Equal("You welcomed their messenger", meters["Trust"].Reasons[0].Text);
+        Assert.Equal(8, meters["Trust"].Past[^1]);
+        Assert.StartsWith("Quarry west of their city", meters["Grievances"].Reasons[0].Text, StringComparison.Ordinal);
+        Assert.NotNull(meters["Grievances"].Reasons[0].At);
+        Assert.Equal(Level.Bad, meters["Grievances"].Level);
+        Assert.Equal(Level.Low, RelationWords.LevelOf(town.World, city));
+    }
+
+    [Fact]
+    public void Agreements_and_gifts_say_what_goes_and_what_comes()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        var agreement = town.World.Create();
+        town.World.Set(agreement, new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 2, true, 90 * Day, 4, 0));
+        var deal = Assert.Single(RelationWords.Deals(town.World, English, city));
+        Assert.Equal((agreement.Id, "Every day they bring 6 loaves and take 2 logs", "4 exchanges done"), (deal.Id, deal.Text, deal.State));
+        var gifts = RelationWords.Gifts(town.World, English, city);
+        Assert.Equal([Good.Bread, Good.Grain, Good.Wood], gifts.Select(gift => gift.Load.Good));
+        Assert.All(gifts, gift => Assert.True(gift.Trust > 0));
+        town.Order(new SendGift(city, gifts[0].Load.Good, gifts[0].Load.Amount));
+        town.Until(() => town.Feels(city).Trust > 0, Day);
+        Assert.Equal(gifts[0].Trust, town.Feels(city).Trust);
+    }
+}

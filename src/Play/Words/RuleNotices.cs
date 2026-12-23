@@ -1,3 +1,5 @@
+using RuleNotice = Terra.Sim.Notices.Notice;
+using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -6,7 +8,6 @@ using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
-using RuleNotice = Terra.Sim.Notices.Notice;
 
 namespace Terra.Play.Words;
 
@@ -52,6 +53,7 @@ internal static class RuleNotices
                 texts[notice.Count == 1 ? "notice.Freezing.fuel-one" : "notice.Freezing.fuel", notice.Count, texts["units.Wood", fuel.Count]],
             NoticeKind.Birth when notice.Count == 1 && Youngest(world) is { } child =>
                 texts[$"notice.Birth.{world.Get<Citizen>(new(child)).Sex}", PersonWords.Name(world, child)],
+            NoticeKind.MessengerWaits when notice.Count == 1 => texts["notice.messenger-waits", world.CityName(notice.Place)],
             _ => texts[notice.Key, notice.Count],
         };
         return new(
@@ -62,23 +64,23 @@ internal static class RuleNotices
     // A person who suffers says more than a place on the ground: the panel shows the reasons.
     private static int? Person(World world, RuleNotice notice) => notice.Kind switch
     {
-        NoticeKind.Unhappy => world.All<Mood>().Where(item => MoodWords.ThinksOfLeaving(world, item.Entity.Id))
+        NoticeKind.Unhappy => world.Ours<Mood>().Where(item => MoodWords.ThinksOfLeaving(world, item.Entity.Id))
             .OrderBy(item => item.Component.LowSince).Select(item => (int?)item.Entity.Id).FirstOrDefault(),
         NoticeKind.LittleFood when notice.Count > 0 => First(world, needs => needs.Food),
         NoticeKind.Thirsty => First(world, needs => needs.Water),
         NoticeKind.Birth => Youngest(world),
         NoticeKind.Freezing => First(world, needs => needs.Warmth),
-        NoticeKind.NoHome => world.All<Needs>().Where(item => !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity))
+        NoticeKind.NoHome => world.Ours<Needs>().Where(item => !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity))
             .Select(item => (int?)item.Entity.Id).FirstOrDefault(),
         _ => null,
     };
 
     private static int? Youngest(World world) =>
-        world.All<Citizen>().OrderByDescending(item => item.Component.Born).ThenByDescending(item => item.Entity.Id)
+        world.Ours<Citizen>().OrderByDescending(item => item.Component.Born).ThenByDescending(item => item.Entity.Id)
             .Select(item => (int?)item.Entity.Id).FirstOrDefault();
 
     private static int? First(World world, Func<Needs, int> need) =>
-        world.All<Needs>().Where(item => !world.Has<Leaving>(item.Entity) && need(item.Component) == 0)
+        world.Ours<Needs>().Where(item => !world.Has<Leaving>(item.Entity) && need(item.Component) == 0)
             .OrderBy(item => item.Component.Health).Select(item => (int?)item.Entity.Id).FirstOrDefault();
 
     // The building that ends the problem, if nobody builds it already.
@@ -93,6 +95,6 @@ internal static class RuleNotices
         };
 
         bool IsPlanned(Func<BuildingType, bool> isWanted) =>
-            world.All<Building>().Any(item => world.Has<Site>(item.Entity) && isWanted(item.Component.Type));
+            world.Ours<Building>().Any(item => world.Has<Site>(item.Entity) && isWanted(item.Component.Type));
     }
 }

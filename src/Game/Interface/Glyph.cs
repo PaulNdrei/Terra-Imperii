@@ -48,6 +48,9 @@ internal enum Sign
     Fear,
     Trade,
     Grievances,
+
+    /// <summary>A line that goes up and down.</summary>
+    Chart,
 }
 
 /// <summary>A small drawing for a button. It is made of lines, so it is sharp at each size.</summary>
@@ -251,6 +254,10 @@ internal sealed partial class Glyph : Control
                 Fill(new(2, 3), new(22, 3), new(22, 16), new(12, 16), new(7, 21.5f), new(7, 16), new(2, 16));
                 DrawLine(new(12, 5.5f), new(12, 10.5f), Style.Marble, 2.4f, true);
                 DrawCircle(new(12, 13.3f), 1.4f, Style.Marble, true, -1, true);
+                break;
+            case Sign.Chart:
+                Line(2, new(3, 3), new(3, 21), new(22, 21));
+                Line(2.4f, new(6, 16), new(10.5f, 10), new(15, 13.5f), new(21, 5));
                 break;
             case Sign.Up:
                 Fill(new(12, 5), new(19, 17), new(5, 17));

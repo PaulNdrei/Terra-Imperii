@@ -62,7 +62,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
     public override void _Process(double delta)
     {
         _sinceReward += delta;
-        var isReading = menu.Visible || play.IsRelationOpen;
+        var isReading = menu.Visible || play.IsPageOpen;
         if (_plate is not null && _plate.Visible == isReading)
         {
             // The rest of its time comes after the page.
@@ -78,8 +78,8 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         }
         if (isReading)
         {
-            // A menu hides the plate, and the plate would hide the page of the neighbor with its close button. So all news
-            // waits, and the time before a win begins again.
+            // A menu hides the plate, and the plate would hide a page of the city with its close button. So all news waits,
+            // and the time before a win begins again.
             _sinceReward = 0;
         }
         else if (!Visible)

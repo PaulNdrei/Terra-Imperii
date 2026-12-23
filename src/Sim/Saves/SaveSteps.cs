@@ -24,7 +24,10 @@ internal static class SaveSteps
         // 5: the knowledge of a city, with its school. An old city has none until the rules are on.
         _ => { },
 
-        // 6: a neighbor knows what its last visitor said. A save from before the neighbors has no relation.
+        // 6: the history of the city. An old city has none, so its charts begin when the player opens it.
+        _ => { },
+
+        // 7: a neighbor knows what its last visitor said. A save from before the neighbors has no relation.
         saved =>
         {
             const string Relation = "Terra.Sim.Diplomacy.Relation";

@@ -1,5 +1,5 @@
 # options: --scene=village --play-for=45 --size=1280x720
-# The plate of an achievement never covers the page of the neighbor. It waits until the page closes.
+# The plate of an achievement never covers the page of the neighbor or of our city. It waits until the page closes.
 key N
 expect relation:1
 speed 4
@@ -15,7 +15,10 @@ expect reward
 key N
 wait 0.5
 expect reward:0
+key L
+expect life:People
 wait 9
+expect reward:0
 key Esc
 wait 0.5
 expect reward

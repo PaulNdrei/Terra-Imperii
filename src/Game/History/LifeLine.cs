@@ -1,0 +1,54 @@
+using Godot;
+using Terra.Game.Interface;
+using Terra.Play.History;
+using Terra.Play.Words;
+
+namespace Terra.Game.History;
+
+/// <summary>
+/// One line of the page that a click follows. It changes its words in place, because a click needs the same button for
+/// the press and for the release, and the numbers of a large city change all the time.
+/// </summary>
+internal sealed class LifeLine
+{
+    private readonly Label? _value;
+    private readonly Glyph? _sign;
+    private readonly Label _text;
+    private LifeRow _row;
+
+    /// <param name="row">What it shows first.</param>
+    /// <param name="width">The least width of the words.</param>
+    /// <param name="isProblem">A problem begins with a sign, and another line with its value.</param>
+    /// <param name="follow">What a click does.</param>
+    /// <param name="help">The second line of the tip.</param>
+    public LifeLine(LifeRow row, float width, bool isProblem, Action<LifeRow> follow, string help)
+    {
+        _row = row;
+        _text = Style.Paragraph("", width, 14);
+        Control first = isProblem ? _sign = new Glyph(Sign.News, 18, Style.Ink) : _value = Style.Text("", 14, Style.Ink);
+        if (_value is not null)
+        {
+            _value.CustomMinimumSize = new(42, 0);
+            _value.HorizontalAlignment = HorizontalAlignment.Right;
+        }
+        Button = TipLayer.For(new WordButton(Style.Row(9, first, _text), () => follow(_row)), () => new(_row.Text, help));
+        Show(row);
+    }
+
+    public WordButton Button { get; }
+
+    public void Show(LifeRow row)
+    {
+        _row = row;
+        _text.Text = row.Text;
+        if (_value is not null)
+        {
+            _value.Text = row.Value;
+            _value.AddThemeColorOverride("font_color", Style.Of(row.Level));
+        }
+        if (_sign is not null)
+        {
+            (_sign.Sign, _sign.Color) = (row.Level switch { Level.Bad => Sign.Danger, Level.Low => Sign.Warning, _ => Sign.News }, Style.Of(row.Level));
+        }
+    }
+}

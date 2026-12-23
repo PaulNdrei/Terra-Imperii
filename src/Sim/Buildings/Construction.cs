@@ -1,6 +1,7 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Buildings;
@@ -82,6 +83,7 @@ public static class Construction
         world.Remove<WorkDone>(site);
         world.Remove<Stock>(site);
         Open(world, site);
+        CityHistory.Built(world, Ownership.Of(world, site), world.Get<Building>(site).Type);
     }
 
     /// <summary>Takes a site away. The goods that came stay on the ground. A demolition stops.</summary>
@@ -103,6 +105,7 @@ public static class Construction
             if (held[good] > 0)
             {
                 Piles.Drop(world, entrance, good, held[good], Ownership.Of(world, site));
+                GoodsLog.Make(world, Ownership.Of(world, site), good, held[good]);
             }
         }
         if (world.TryGet<Farming.Field>(site, out var field))

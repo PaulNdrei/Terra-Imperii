@@ -94,6 +94,26 @@ public sealed class TownEarTests
     }
 
     [Fact]
+    public void People_in_their_beds_and_houses_are_no_crowd_and_a_town_asleep_is_silent()
+    {
+        _town.Building(BuildingType.Market, 20, 20);
+        var home = _town.Building(BuildingType.Hut, 26, 20);
+        AtHome(home);
+        AtHome(home);
+        Assert.Equal(0, Strength(TownSound.Market));
+        Assert.True(Strength(TownSound.Town) > 0);
+        _town.Person(19, 19);
+        _town.Person(20, 19);
+        Assert.True(Strength(TownSound.Market) > 0);
+        foreach (var (person, _) in World.All<Terra.Sim.Citizens.Citizen>().ToList())
+        {
+            World.Set(person, new Doing(Act.Work(Deed.Sleep, home), 0, 100));
+        }
+        Assert.Equal(0, Strength(TownSound.Market));
+        Assert.Equal(0, Strength(TownSound.Town));
+    }
+
+    [Fact]
     public void A_town_sounds_from_the_house_in_the_middle_of_its_people()
     {
         _town.Building(BuildingType.Hut, 50, 50);

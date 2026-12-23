@@ -184,10 +184,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             Struck?.Invoke(new(person.Id, motion, body.Direction), place);
         }
-        if (motion != Move.Walk)
-        {
-            Worked?.Invoke(person, motion, before, body.Progress, place);
-        }
+        Worked?.Invoke(person, motion, before, body.Progress, place);
     }
 
     // The building of an action, when the person is in it. A meal has no target: the person eats where the food was.
@@ -311,7 +308,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         };
     }
 
-    private static Move MotionOf(Deed deed) => deed switch
+    internal static Move MotionOf(Deed deed) => deed switch
     {
         Deed.Chop => Move.Chop,
         Deed.Build or Deed.Demolish => Move.Hammer,

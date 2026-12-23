@@ -1,5 +1,4 @@
 using Terra.Game.Audio;
-using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Play.Hearing;
 using Terra.Sim.Actions;
@@ -12,32 +11,44 @@ public sealed class WorkSoundTests
 {
     public static TheoryData<Deed> AllDeeds => [.. Enum.GetValues<Deed>()];
 
+    // Each way in which the game plays a sound for a deed. The game reads the same lists.
+    private static IEnumerable<Sound> SoundsOf(Deed deed) =>
+    [
+        .. WorkSounds.Strokes(deed).Concat(WorkSounds.Batch(deed)).Select(cue => cue.Sound),
+        .. GoodKinds.All.Select(good => WorkSounds.Touch(deed, good)).OfType<Sound>(),
+        .. TownEar.Of(deed) is { } place ? [WorkSounds.Places[place]] : Array.Empty<Sound>(),
+        .. deed is Deed.Walk or Deed.Enter or Deed.Stride ? Enum.GetValues<Footing>().Select(WorkSounds.Of) : [],
+    ];
+
     /// <summary>A new work without a sound fails here. Give it a sound, or write in the list that it is silent.</summary>
     [Theory]
     [MemberData(nameof(AllDeeds))]
     public void Each_deed_has_a_sound_or_is_silent_on_purpose(Deed deed) =>
-        Assert.NotEqual(WorkSounds.Silent.Contains(deed), WorkSounds.Of(deed).Count > 0);
+        Assert.NotEqual(WorkSounds.Silent.Contains(deed), SoundsOf(deed).Any());
 
-    [Fact]
-    public void Each_good_and_each_ground_has_its_own_sound()
+    [Theory]
+    [MemberData(nameof(AllDeeds))]
+    public void Each_sound_of_a_stroke_falls_in_each_motion(Deed deed)
     {
-        Assert.All(GoodKinds.All, good => Assert.NotNull(WorkSounds.Of(good)));
-        var grounds = Enum.GetValues<Footing>();
-        Assert.Equal(grounds.Length, grounds.Select(WorkSounds.Of).Distinct().Count());
+        foreach (var cue in WorkSounds.Strokes(deed))
+        {
+            // The crowd must show the same moment as the ear, so the motion runs on the clock of the sounds.
+            var length = Swing.Cycle(PeopleView.MotionOf(deed));
+            Assert.True(length > 0);
+            var falls = Enumerable.Range(0, 1000).Count(i => cue.Beat.Falls(0.4 + (i / 100.0), 0.41 + (i / 100.0), length));
+            Assert.Equal(10 * cue.Beat.Times, falls);
+        }
+        Assert.All(WorkSounds.Batch(deed), cue => Assert.True(cue.Beat.Falls(0, 0.99)));
     }
 
-    // The crowd must show the same moment as the ear, so each of these motions runs on the clock of the sounds.
-    [Theory]
-    [InlineData(Deed.Chop, Move.Chop)]
-    [InlineData(Deed.Dig, Move.DigStone)]
-    [InlineData(Deed.Build, Move.Hammer)]
-    [InlineData(Deed.Harvest, Move.Harvest)]
-    [InlineData(Deed.Sow, Move.Sow)]
-    [InlineData(Deed.Bake, Move.Knead)]
-    [InlineData(Deed.DrawWater, Move.DrawWater)]
-    public void The_motion_of_a_stroke_has_a_length(Deed deed, Move motion)
+    [Fact]
+    public void Each_good_each_ground_and_each_place_has_its_sound()
     {
-        Assert.NotEmpty(WorkSounds.Strokes(deed));
-        Assert.True(Swing.Cycle(motion) > 0);
+        Assert.All(GoodKinds.All, good => Assert.NotNull(WorkSounds.Touch(Deed.Put, good)));
+        var grounds = Enum.GetValues<Footing>();
+        Assert.Equal(grounds.Length, grounds.Select(WorkSounds.Of).Distinct().Count());
+
+        // A baby calls now and then, so it is no lasting voice.
+        Assert.Equal(Enum.GetValues<TownSound>().Where(place => place != TownSound.Baby), WorkSounds.Places.Keys.Order());
     }
 }

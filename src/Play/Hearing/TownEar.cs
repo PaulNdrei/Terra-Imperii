@@ -4,6 +4,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Homes;
+using Terra.Sim.Terrain;
 
 namespace Terra.Play.Hearing;
 
@@ -28,7 +29,7 @@ public enum TownSound : byte
     /// <summary>People around the stalls.</summary>
     Market,
 
-    /// <summary>The whole town, for an ear that is far.</summary>
+    /// <summary>The people of the town who are awake, for an ear that is far.</summary>
     Town,
 
     /// <summary>Ripe grain that the wind moves.</summary>
@@ -52,6 +53,14 @@ public static class TownEar
     private const float FullFamily = 4;
     private const float HalfTown = 40;
 
+    /// <summary>The place that sounds while somebody does this work in it, or null.</summary>
+    public static TownSound? Of(Deed deed) => deed switch
+    {
+        Deed.Grind => TownSound.Mill,
+        Deed.Bake => TownSound.Oven,
+        _ => null,
+    };
+
     public static IReadOnlyList<TownPlace> Listen(World world)
     {
         List<TownPlace> places = [];
@@ -69,17 +78,14 @@ public static class TownEar
         return places;
     }
 
+    private static bool IsAwake(World world, Entity person) =>
+        !world.TryGet<Doing>(person, out var doing) || doing.Act.Deed != Deed.Sleep;
+
     private static void AddWork(World world, List<TownPlace> places)
     {
         foreach (var (_, doing) in world.All<Doing>())
         {
-            TownSound? sound = doing.Act.Deed switch
-            {
-                Deed.Grind => TownSound.Mill,
-                Deed.Bake => TownSound.Oven,
-                _ => null,
-            };
-            if (sound is { } found && world.TryGet<Position>(new(doing.Act.Target), out var place))
+            if (Of(doing.Act.Deed) is { } found && world.TryGet<Position>(new(doing.Act.Target), out var place))
             {
                 places.Add(new(found, place, 1));
             }
@@ -107,7 +113,7 @@ public static class TownEar
             {
                 babies.Add(resident.Home);
             }
-            else if (!world.TryGet<Doing>(person, out var doing) || doing.Act.Deed != Deed.Sleep)
+            else if (IsAwake(world, person))
             {
                 awake[resident.Home] = awake.GetValueOrDefault(resident.Home) + 1;
             }
@@ -126,7 +132,7 @@ public static class TownEar
     // At the building in the middle of the people. A house stands still, so the sound does too.
     private static void AddTown(World world, List<TownPlace> places)
     {
-        var people = world.All<Citizen>().Select(item => world.Get<Position>(item.Entity)).ToList();
+        var people = world.All<Citizen>().Where(item => IsAwake(world, item.Entity)).Select(item => world.Get<Position>(item.Entity)).ToList();
         if (people.Count == 0)
         {
             return;
@@ -140,8 +146,10 @@ public static class TownEar
         }
     }
 
+    // Who is in another house is not a part of the crowd.
     private static void AddMarkets(World world, List<TownPlace> places)
     {
+        var houses = world.All<Building>().Select(item => item.Component).Where(building => !building.Kind.Open).ToList();
         foreach (var (entity, building) in world.All<Building>())
         {
             if (building.Type != BuildingType.Market || world.Has<Site>(entity) || world.Has<Demolition>(entity))
@@ -151,7 +159,10 @@ public static class TownEar
             var people = 0;
             foreach (var (person, _) in world.All<Citizen>())
             {
-                people += Reach.Near(world.Get<Position>(person), building.Middle, MarketReach) ? 1 : 0;
+                var at = world.Get<Position>(person);
+                var isGuest = Reach.Near(at, building.Middle, MarketReach) && IsAwake(world, person)
+                    && !houses.Any(house => house != building && house.Covers(Cell.Of(at)));
+                people += isGuest ? 1 : 0;
             }
             if (people > 1)
             {

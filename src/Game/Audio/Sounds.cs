@@ -9,9 +9,6 @@ namespace Terra.Game.Audio;
 /// </summary>
 public sealed partial class Sounds : Node
 {
-    // More voices of the world at the same time are only noise, and they cost time.
-    private const int MostPlaces = 24;
-    private const int MostSmall = 6;
     private const float Silent = -60;
     private const float SecondsToStop = 0.06f;
     private static Sounds? _current;
@@ -19,7 +16,7 @@ public sealed partial class Sounds : Node
     private readonly Dictionary<Sound, int> _last = [];
     private readonly Voices<AudioStreamPlayer3D> _voices;
 
-    public Sounds() => _voices = new(MostPlaces, MostSmall, voice => FromEar(voice.GlobalPosition));
+    public Sounds() => _voices = new(VoiceLimit.Most, VoiceLimit.MostSmall, voice => FromEar(voice.GlobalPosition));
 
     public override void _EnterTree() => _current = this;
 

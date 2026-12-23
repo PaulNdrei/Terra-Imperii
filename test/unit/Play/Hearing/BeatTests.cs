@@ -34,6 +34,9 @@ public sealed class BeatTests
     }
 
     [Fact]
+    public void A_beat_with_no_numbers_falls_once_at_each_hit() => Assert.Equal(5, Moments(new(), 2, 1, 10.5).Count);
+
+    [Fact]
     public void Two_hands_pull_a_rope_two_times_in_one_motion() =>
         Assert.Equal(8, Moments(new(0.1f, 0, 2), 2, 1, 8).Count);
 
@@ -52,7 +55,7 @@ public sealed class BeatTests
     {
         var rhythm = new Rhythm();
         var heard = Moments(new(), 0.84, speed, 30).Where(_ => rhythm.Next(speed)).ToList();
-        Assert.Equal(Moments(new(), 0.84, 1, 30).Count, heard.Count, 1.0);
+        Assert.InRange(heard.Count, 34, 36);
         Assert.All(heard.Zip(heard.Skip(1)), pair => Assert.True(pair.Second - pair.First > 0.8));
     }
 }

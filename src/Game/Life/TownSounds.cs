@@ -19,16 +19,9 @@ internal sealed partial class TownSounds(SimWorld world, LandView land, Surround
     private const float NearTown = 45;
     private const float FarTown = 130;
 
-    private static readonly Dictionary<TownSound, Sound> Kinds = new()
-    {
-        [TownSound.Mill] = Sound.Millstone,
-        [TownSound.Oven] = Sound.Oven,
-        [TownSound.Hearth] = Sound.Hearth,
-        [TownSound.Murmur] = Sound.Murmur,
-        [TownSound.Market] = Sound.Market,
-        [TownSound.Town] = Sound.Town,
-        [TownSound.Grain] = Sound.RipeGrain,
-    };
+    // A voice stays where it is until another place is clearly nearer. Else it would fade out and in between two of them.
+    private const float Clearly = 0.75f;
+    private const float SameTown = 60;
 
     private readonly Dictionary<TownSound, (RovingVoice Voice, float Strength)> _voices = [];
     private long _tick = -1;
@@ -43,7 +36,7 @@ internal sealed partial class TownSounds(SimWorld world, LandView land, Surround
 
     public override void _Ready()
     {
-        foreach (var (kind, sound) in Kinds)
+        foreach (var (kind, sound) in WorkSounds.Places)
         {
             var voice = new RovingVoice(sound, at => land.HeightAt(at.X, at.Y) + OverGround);
             AddChild(voice);
@@ -73,21 +66,34 @@ internal sealed partial class TownSounds(SimWorld world, LandView land, Surround
     private void Listen()
     {
         (_stands, _tick) = (world.Now == _tick, world.Now);
-        var nearest = TownEar.Listen(world)
+        var eye = Surroundings.Flat(around.Eye);
+        var places = TownEar.Listen(world)
             .Select(place => (place.Sound, place.Strength, At: new Vector2(place.Place.X / 1000f, place.Place.Z / 1000f)))
-            .GroupBy(place => place.Sound)
-            .ToDictionary(kind => kind.Key, kind => kind.MinBy(place => place.At.DistanceSquaredTo(Surroundings.Flat(around.Eye))));
-        foreach (var kind in Kinds.Keys)
+            .ToLookup(place => place.Sound);
+        foreach (var kind in WorkSounds.Places.Keys)
         {
             var voice = _voices[kind].Voice;
-            var isThere = nearest.TryGetValue(kind, out var place);
-            voice.Goal = isThere ? place.At : null;
-            _voices[kind] = (voice, isThere ? place.Strength : 0);
+            if (!places[kind].Any())
+            {
+                (voice.Goal, _voices[kind]) = (null, (voice, 0));
+                continue;
+            }
+            var next = places[kind].MinBy(place => place.At.DistanceSquaredTo(eye));
+            if (voice.Goal is { } here)
+            {
+                var old = places[kind].FirstOrDefault(place => place.At == here, next);
+                var stays = kind == TownSound.Town
+                    ? here.DistanceTo(next.At) < SameTown
+                    : next.At.DistanceTo(eye) > old.At.DistanceTo(eye) * Clearly;
+                next = !stays ? next : kind == TownSound.Town ? next with { At = here } : old;
+            }
+            (voice.Goal, _voices[kind]) = (next.At, (voice, next.Strength));
         }
-        if (_baby < 0 && !_stands && nearest.TryGetValue(TownSound.Baby, out var home))
+        if (_baby < 0 && !_stands && places[TownSound.Baby].Any())
         {
             _baby = around.Any(18f, 50f);
-            Sounds.PlayAt(Sound.Baby, around.OnGround(home.At) + (Vector3.Up * OverGround));
+            var home = places[TownSound.Baby].MinBy(place => place.At.DistanceSquaredTo(eye)).At;
+            Sounds.PlayAt(Sound.Baby, around.OnGround(home) + (Vector3.Up * OverGround));
         }
     }
 }

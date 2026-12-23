@@ -4,7 +4,7 @@ namespace Terra.Play.Hearing;
 /// <param name="At">The moment in the motion, from 0 to 1. A tool hits at 0.</param>
 /// <param name="Lead">The seconds from the start of the sound to its strongest moment.</param>
 /// <param name="Times">How often it comes in one motion, at equal distances.</param>
-public readonly record struct Beat(float At = 0, float Lead = 0, int Times = 1)
+public sealed record Beat(float At = 0, float Lead = 0, int Times = 1)
 {
     /// <summary>The motion goes over the moment between two pictures. Both numbers count motions.</summary>
     /// <param name="before">How many motions were done at the picture before.</param>

@@ -5,8 +5,8 @@ namespace Terra.Play.Tests.Hearing;
 
 public sealed class VoicesTests
 {
-    private const int Most = 24;
-    private const int MostSmall = 6;
+    private const int Most = VoiceLimit.Most;
+    private const int MostSmall = VoiceLimit.MostSmall;
 
     private sealed record Noise(float Far, int Ends = 0, bool IsSmall = false);
 
@@ -52,6 +52,7 @@ public sealed class VoicesTests
             }
         }
         Assert.Equal(Most, most);
+        Assert.Equal(24, Most);
     }
 
     [Fact]

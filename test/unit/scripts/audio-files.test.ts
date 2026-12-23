@@ -51,10 +51,12 @@ const levelAt = ({ reach, level }: { reach: number; level: number }, far: number
 test("a full town from far stays below the music", () => {
   // A finished piece has -18 LUFS, and its channel takes 4 dB away.
   const quietMusic = -22;
-  const most = Number(/MostPlaces = (\d+)/.exec(code("Sounds.cs"))![1]);
+  const most = Number(/ Most = (\d+)/.exec(code("../../Play/Hearing/Voices.cs"))![1]);
   // A tree or a wall that falls is an event, and not a part of the carpet.
   const carpet = heard.filter(({ name }) => !name.startsWith("falling-"));
-  expect(carpet.length).toBeGreaterThan(35);
+  // A line that the patterns do not read would vanish from this test.
+  expect(loudness.size).toBe(recipes.match(/^ {4}(single|placed|loop)\(/gm)!.length);
+  expect(heard.length).toBe(loudness.size);
   for (const far of [90, 130, 200]) {
     const levels = carpet.map((sound) => levelAt(sound, far));
     const loops = carpet.flatMap(({ isLoop }, i) => (isLoop ? [levels[i]!] : []));

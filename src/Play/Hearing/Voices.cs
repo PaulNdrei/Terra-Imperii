@@ -1,5 +1,14 @@
 namespace Terra.Play.Hearing;
 
+/// <summary>How many sounds of the world play at the same time.</summary>
+public static class VoiceLimit
+{
+    public const int Most = 24;
+
+    /// <summary>Of the small ones, such as steps.</summary>
+    public const int MostSmall = 6;
+}
+
 /// <summary>
 /// The sounds of the world that play now. There is a limit, because more of them are only noise. The nearest ones win. A
 /// sound that lasts, such as a river, takes a place too, but it never loses it: a river that stops is a fault, and a

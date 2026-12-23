@@ -7,7 +7,6 @@ using Terra.Play.Time;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
-using Terra.Sim.Goods;
 
 namespace Terra.Game.Play;
 
@@ -26,11 +25,10 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
     private const float SoftLift = -6;
     private const float SoftWater = -8;
 
-    // The part of the work at the well: the bucket goes down first, and the jar fills at the end.
-    private static readonly Beat BucketFalls = new(0.06f);
-    private static readonly Beat JarFills = new(0.8f);
-
     private readonly Dictionary<int, Heard> _people = [];
+
+    // The work of a batch belongs to the building, so another person can go on with it.
+    private readonly Dictionary<int, Batch> _batches = [];
 
     /// <summary>A person worked from one picture to the next one.</summary>
     public void Work(Entity person, Move motion, double before, double now, Vector3 place)
@@ -41,9 +39,9 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
             return;
         }
         var heard = Of(person.Id);
-        if (doing.Act.Deed is Deed.Take or Deed.Put or Deed.Drink or Deed.Kindle)
+        if (WorkSounds.Touch(doing.Act.Deed, doing.Act.Good) is { } touch)
         {
-            Touch(doing, heard, place);
+            Touch(touch, doing, heard, place);
             return;
         }
         var length = Swing.Cycle(motion);
@@ -54,9 +52,9 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
                 Sounds.PlayAt(cue.Sound, place);
             }
         }
-        if (doing.Act.Deed == Deed.DrawWater)
+        if (WorkSounds.Batch(doing.Act.Deed) is { Count: > 0 } cues)
         {
-            Draw(new(doing.Act.Target), heard, place);
+            Follow(new(doing.Act.Target), cues, place);
         }
     }
 
@@ -74,44 +72,48 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
     }
 
     // One sound for each load, at the moment when it meets the ground or leaves it.
-    private void Touch(Doing doing, Heard heard, Vector3 place)
+    private void Touch(Sound sound, Doing doing, Heard heard, Vector3 place)
     {
-        var deed = doing.Act.Deed;
+        var isDown = doing.Act.Deed is Deed.Put or Deed.Kindle;
         var share = (clock.Shown.Now - 1 + clock.Blend - doing.Since) / Math.Max(1, doing.Until - doing.Since);
-        if (heard.Touched == doing.Since || share < (deed is Deed.Put or Deed.Kindle ? Down : Up))
+        if (heard.Touched == doing.Since || share < (isDown ? Down : Up))
         {
             return;
         }
         heard.Touched = doing.Since;
-        var sound = deed switch
+
+        // A carrier lifts and puts down in turns. With one rhythm for both, only the lifts would sound at double speed.
+        if (share < TooLate && (isDown ? heard.Drops : heard.Lifts).Next(clock.Speed))
         {
-            Deed.Drink => Sound.SmallSplash,
-            Deed.Kindle => Sound.LogDown,
-            _ => WorkSounds.Of(doing.Act.Good),
-        };
-        if (sound is not null && share < TooLate && heard.Loads.Next(clock.Speed))
-        {
-            Sounds.PlayAt(sound, place, deed switch { Deed.Drink => SoftWater, Deed.Put => 0, _ => SoftLift });
+            Sounds.PlayAt(sound, place, doing.Act.Deed switch { Deed.Drink => SoftWater, Deed.Put => 0, _ => SoftLift });
         }
     }
 
-    private void Draw(Entity well, Heard heard, Vector3 place)
+    private void Follow(Entity building, IReadOnlyList<Cue> cues, Vector3 place)
     {
         var world = clock.Shown;
-        if (!world.TryGet<Building>(well, out var building) || building.Kind.Recipe is not { } recipe)
+        if (!world.TryGet<Building>(building, out var shop) || shop.Kind.Recipe is not { } recipe)
         {
             return;
         }
-        var share = world.TryGet<WorkDone>(well, out var work) ? (double)work.Amount / recipe.Work : 0;
-        var before = share < heard.Drawn ? 0 : heard.Drawn;
-        heard.Drawn = share;
-        foreach (var (beat, sound) in ((Beat, Sound)[])[(BucketFalls, Sound.Bucket), (JarFills, Sound.JarFills)])
+        var share = world.TryGet<WorkDone>(building, out var work) ? (double)work.Amount / recipe.Work : 0;
+        if (!_batches.TryGetValue(building.Id, out var batch))
         {
-            if (beat.Falls(before, share))
+            // The game can start in the middle of a batch.
+            _batches[building.Id] = batch = new() { Share = share };
+        }
+        if (share < batch.Share)
+        {
+            (batch.Share, batch.Number) = (0, batch.Number + 1);
+        }
+        foreach (var cue in cues)
+        {
+            if (cue.Beat.Falls(batch.Share, share) && batch.Number % clock.Speed == 0)
             {
-                Sounds.PlayAt(sound, place);
+                Sounds.PlayAt(cue.Sound, place);
             }
         }
+        batch.Share = share;
     }
 
     private Heard Of(int person) => _people.TryGetValue(person, out var heard) ? heard : _people[person] = new();
@@ -123,12 +125,19 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
 
         public Rhythm Steps { get; } = new();
 
-        public Rhythm Loads { get; } = new();
+        public Rhythm Lifts { get; } = new();
+
+        public Rhythm Drops { get; } = new();
 
         /// <summary>The start of the last load that sounded.</summary>
         public long Touched { get; set; } = -1;
+    }
 
-        /// <summary>The part of the water that was up at the last picture.</summary>
-        public double Drawn { get; set; }
+    /// <summary>The work for one unit of a good, as the last picture had it.</summary>
+    private sealed class Batch
+    {
+        public double Share { get; set; }
+
+        public int Number { get; set; }
     }
 }

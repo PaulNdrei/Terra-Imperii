@@ -5,15 +5,28 @@ using Terra.Sim.Goods;
 namespace Terra.Game.Audio;
 
 /// <summary>A sound that belongs to a moment of a motion.</summary>
-public sealed record Cue(Sound Sound, Beat Beat = default);
+public sealed record Cue(Sound Sound, Beat Beat);
 
-/// <summary>The sound of each thing that a person does. A new <see cref="Deed"/> needs a place here, and a test looks for it.</summary>
+/// <summary>
+/// The sound of each thing that a person does. The game plays only what these lists say. A new <see cref="Deed"/> needs a
+/// place here, and a test looks for it.
+/// </summary>
 public static class WorkSounds
 {
-    private static readonly Sound[] Steps = [Sound.Footstep, Sound.StepPaved, Sound.StepWood, Sound.StepSnow, Sound.SmallSplash];
-
     /// <summary>These have no sound. The fire and the murmur of the home are around a person who eats or sleeps.</summary>
     public static IReadOnlySet<Deed> Silent { get; } = new HashSet<Deed> { Deed.Wait, Deed.Eat, Deed.Sleep };
+
+    /// <summary>The voice of each kind of place in a town.</summary>
+    public static IReadOnlyDictionary<TownSound, Sound> Places { get; } = new Dictionary<TownSound, Sound>
+    {
+        [TownSound.Mill] = Sound.Millstone,
+        [TownSound.Oven] = Sound.Oven,
+        [TownSound.Hearth] = Sound.Hearth,
+        [TownSound.Murmur] = Sound.Murmur,
+        [TownSound.Market] = Sound.Market,
+        [TownSound.Town] = Sound.Town,
+        [TownSound.Grain] = Sound.RipeGrain,
+    };
 
     /// <summary>The sounds of the strokes. They follow the motion of the body.</summary>
     public static IReadOnlyList<Cue> Strokes(Deed deed) => deed switch
@@ -34,29 +47,29 @@ public static class WorkSounds
         _ => [],
     };
 
-    /// <summary>The sound of a good that a person lifts or puts down.</summary>
-    public static Sound? Of(Good good) => good switch
+    /// <summary>The sounds that follow the work for one unit, and not the body: the bucket goes down, and the jar fills.</summary>
+    public static IReadOnlyList<Cue> Batch(Deed deed) => deed switch
     {
-        Good.Wood => Sound.LogDown,
-        Good.Stone => Sound.StoneDown,
-        Good.Grain or Good.Flour => Sound.SackDown,
-        Good.Bread => Sound.BasketDown,
-        Good.Water => Sound.JarDown,
-        Good.Tool => Sound.Tool,
-        _ => null,
+        Deed.DrawWater => [new(Sound.Bucket, new(0.06f)), new(Sound.JarFills, new(0.8f))],
+        _ => [],
     };
 
-    /// <summary>Everything that this work can sound like.</summary>
-    public static IReadOnlyList<Sound> Of(Deed deed) => deed switch
+    /// <summary>The one sound of a short action, when the hands meet the thing. It is null for all other work.</summary>
+    public static Sound? Touch(Deed deed, Good good) => deed switch
     {
-        Deed.Walk or Deed.Enter or Deed.Stride => Steps,
-        Deed.Take or Deed.Put => [.. GoodKinds.All.Select(Of).OfType<Sound>()],
-        Deed.Grind => [Sound.Millstone],
-        Deed.Bake => [Sound.Oven, .. Strokes(deed).Select(cue => cue.Sound)],
-        Deed.DrawWater => [Sound.Bucket, Sound.JarFills, .. Strokes(deed).Select(cue => cue.Sound)],
-        Deed.Drink => [Sound.SmallSplash],
-        Deed.Kindle => [Sound.LogDown],
-        _ => [.. Strokes(deed).Select(cue => cue.Sound)],
+        Deed.Take or Deed.Put => good switch
+        {
+            Good.Wood => Sound.LogDown,
+            Good.Stone => Sound.StoneDown,
+            Good.Grain or Good.Flour => Sound.SackDown,
+            Good.Bread => Sound.BasketDown,
+            Good.Water => Sound.JarDown,
+            Good.Tool => Sound.Tool,
+            _ => null,
+        },
+        Deed.Drink => Sound.SmallSplash,
+        Deed.Kindle => Sound.LogDown,
+        _ => null,
     };
 
     /// <summary>The sound of a step on each ground.</summary>
@@ -65,7 +78,7 @@ public static class WorkSounds
         Footing.Paved => Sound.StepPaved,
         Footing.Wood => Sound.StepWood,
         Footing.Snow => Sound.StepSnow,
-        Footing.Water => Sound.SmallSplash,
+        Footing.Water => Sound.StepWater,
         _ => Sound.Footstep,
     };
 }

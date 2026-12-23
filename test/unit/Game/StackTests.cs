@@ -1,6 +1,5 @@
 using Godot;
 using Terra.Game.Goods;
-using Terra.Sim.Buildings;
 using Terra.Sim.Goods;
 using Xunit;
 
@@ -12,17 +11,17 @@ public sealed class StackTests
     private const float Reach = 2.05f;
     private const float Radius = GoodMeshes.LogRadius;
 
-    /// <summary>Each good with each form that the game uses.</summary>
-    public static TheoryData<Good, int, int, int, bool> AllForms
+    /// <summary>Each good with the number of each form that the game uses.</summary>
+    public static TheoryData<Good, int> AllForms
     {
         get
         {
-            TheoryData<Good, int, int, int, bool> all = [];
+            TheoryData<Good, int> all = [];
             foreach (var good in GoodKinds.All)
             {
-                foreach (var form in StockPlaces.Forms(good).Append(Stacks.Loose(good)).Distinct())
+                for (var number = 0; number < Forms(good).Count; number++)
                 {
-                    all.Add(good, form.Wide, form.Deep, form.Layers, form.HasPosts);
+                    all.Add(good, number);
                 }
             }
             return all;
@@ -31,9 +30,9 @@ public sealed class StackTests
 
     [Theory]
     [MemberData(nameof(AllForms))]
-    public void Each_unit_rests_on_the_ground_or_on_units_below_it(Good good, int wide, int deep, int layers, bool hasPosts)
+    public void Each_unit_rests_on_the_ground_or_on_units_below_it(Good good, int number)
     {
-        var form = new Form(wide, deep, layers, hasPosts);
+        var form = Forms(good)[number];
         for (var amount = 1; amount <= 90; amount++)
         {
             var units = Stacks.Of(good, amount, amount * 7, form).Select(unit => Middle(good, unit)).ToList();
@@ -46,9 +45,9 @@ public sealed class StackTests
 
     [Theory]
     [MemberData(nameof(AllForms))]
-    public void No_unit_goes_into_another_one_or_out_of_reach(Good good, int wide, int deep, int layers, bool hasPosts)
+    public void No_unit_goes_into_another_one_or_out_of_reach(Good good, int number)
     {
-        var units = Stacks.Of(good, 90, 3, new(wide, deep, layers, hasPosts)).Select(unit => Middle(good, unit)).ToList();
+        var units = Stacks.Of(good, 90, 3, Forms(good)[number]).Select(unit => Middle(good, unit)).ToList();
         var body = Body(good);
         for (var i = 0; i < units.Count; i++)
         {
@@ -58,6 +57,7 @@ public sealed class StackTests
                 var apart = (units[i] - other).Abs();
                 var isFree = good == Good.Wood
                     ? apart.X > 1.85f || new Vector2(apart.Y, apart.Z).Length() > Radius * 1.96f
+                    : good == Good.Water ? new Vector2(apart.X, apart.Z).Length() > body.X
                     : apart.X > body.X * 0.93f || apart.Z > body.Z * 0.93f || apart.Y > body.Y * 0.93f;
                 Assert.True(isFree, $"Units at {units[i]} and {other} cross.");
             }
@@ -66,14 +66,16 @@ public sealed class StackTests
 
     [Theory]
     [MemberData(nameof(AllForms))]
-    public void A_new_unit_moves_no_old_one(Good good, int wide, int deep, int layers, bool hasPosts)
+    public void Each_new_unit_changes_the_picture_and_moves_no_old_piece(Good good, int number)
     {
-        var form = new Form(wide, deep, layers, hasPosts);
+        var form = Forms(good)[number];
         var many = Stacks.Of(good, 90, 3, form).ToList();
         for (var amount = 1; amount < 90; amount++)
         {
             var few = Stacks.Of(good, amount, 3, form).ToList();
-            Assert.Equal(many.Take(few.Count), few);
+            Assert.Equal(many.Take(few.Count - 1), few.SkipLast(1));
+            Assert.True(few[^1].Place.Origin.IsEqualApprox(many[few.Count - 1].Place.Origin), "The last piece is at another place.");
+            Assert.NotEqual(few, Stacks.Of(good, amount + 1, 3, form));
         }
     }
 
@@ -97,6 +99,8 @@ public sealed class StackTests
         }
     }
 
+    private static List<Form> Forms(Good good) => [.. StockPlaces.Forms(good).Append(Stacks.Loose(good)).Distinct()];
+
     // The middle of the foot. A log turns around its axis, so its own foot can be at the top.
     private static Vector3 Middle(Good good, Unit unit)
     {
@@ -105,7 +109,7 @@ public sealed class StackTests
     }
 
     // The body of one unit. The neck of a sack does not count, because it goes between the sacks above.
-    private static Vector3 Body(Good good) => good switch
+    internal static Vector3 Body(Good good) => good switch
     {
         Good.Wood => new(GoodMeshes.LogLength, Radius * 2, Radius * 2),
         Good.Stone => new(0.76f, 0.44f, 0.58f),
@@ -122,7 +126,7 @@ public sealed class StackTests
             // It touches a log on each side, or a log and a post.
             var touching = units.Where(other => Math.Abs(other.X - unit.X) < 0.5f && other.Y < unit.Y - 0.1f
                 && new Vector2(other.Y - unit.Y, other.Z - unit.Z).Length() < Radius * 2.1f).ToList();
-            var post = form.Wide * Radius * 1.02f;
+            var post = ((form.Wide - 1) * form.Apart * Radius) + Radius;
             bool Has(int side) => touching.Any(other => (other.Z - unit.Z) * side > 0.05f)
                 || (form.HasPosts && post - (unit.Z * side) < Radius * 1.1f);
             return touching.Count > 0 && Has(-1) && Has(1);

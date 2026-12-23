@@ -167,7 +167,7 @@ internal sealed partial class GroundCover : Node3D
         var side = Undergrowth.Tiles(relief);
         var tiles = Enumerable.Range(0, side * side)
             .AsParallel()
-            .Where(tile => all || IsDifferent(relief, Undergrowth.Area(tile % side, tile / side), before, wood, clearedBefore, cleared))
+            .Where(tile => all || IsDifferent(relief, Undergrowth.Area(tile % side, tile / side).Grow(Undergrowth.BushReach), before, wood, clearedBefore, cleared))
             .Select(tile => (tile, Undergrowth.Find(relief, wood, cleared, tile % side, tile / side)))
             .ToList();
         return new(wood, cleared, picture, tiles);

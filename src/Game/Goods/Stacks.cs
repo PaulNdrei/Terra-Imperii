@@ -9,10 +9,14 @@ namespace Terra.Game.Goods;
 /// <param name="Deep">The units along Z. Logs do not use it.</param>
 /// <param name="Layers">The most layers.</param>
 /// <param name="HasPosts">Posts hold the sides of the logs, so all layers have almost the same width.</param>
-internal readonly record struct Form(int Wide, int Deep, int Layers, bool HasPosts = false);
+/// <param name="Apart">From one log to the next one, in logs. With more room between them, a rack is lower.</param>
+/// <param name="Units">The units that one piece stands for, or 0 for the usual number. A piece that is not full is smaller.</param>
+/// <param name="Bend">Not 0: the pieces stand on a part of a circle with this radius, away from its front.</param>
+internal readonly record struct Form(
+    int Wide, int Deep, int Layers, bool HasPosts = false, float Apart = 1.02f, int Units = 0, float Bend = 0);
 
-/// <summary>One unit of a good in a stack.</summary>
-/// <param name="Place">Its foot, in the space of the stack.</param>
+/// <summary>One piece of a good in a stack.</summary>
+/// <param name="Place">Its foot, in the space of the stack. The size is in it too.</param>
 /// <param name="Block">The block that it belongs to. Each block stands on its own piece of ground.</param>
 internal readonly record struct Unit(Transform3D Place, int Block);
 
@@ -22,10 +26,11 @@ internal readonly record struct Unit(Transform3D Place, int Block);
 /// </summary>
 internal static class Stacks
 {
-    // Two logs that touch, and the height that a log in the gap of two logs adds.
-    private const float Across = GoodMeshes.LogRadius * 2 * 1.02f;
-    private const float Rise = GoodMeshes.LogRadius * 2 * 0.88f;
+    private const float Log = GoodMeshes.LogRadius * 2;
     private const float Post = 0.06f;
+
+    // The smallest piece that is almost empty has more than half of the full size, else nobody sees it.
+    private const float Emptiest = 0.5f;
 
     /// <summary>The form of a pile on the ground.</summary>
     public static Form Loose(Good good) => good switch
@@ -41,7 +46,7 @@ internal static class Stacks
     /// <summary>The room of one unit, with a little air around it. One layer is as high as Y.</summary>
     public static Vector3 Size(Good good) => good switch
     {
-        Good.Wood => new(2.04f, Rise, Across),
+        Good.Wood => new(2.04f, Log, Log),
         Good.Stone => new(0.8f, 0.44f, 0.61f),
         Good.Bread => new(0.68f, 0.43f, 0.68f),
         Good.Tool => new(1.02f, 0.06f, 0.37f),
@@ -53,22 +58,26 @@ internal static class Stacks
     public static IEnumerable<Unit> Of(Good good, int amount, int seed, Form form)
     {
         var slots = Block(good, form).ToArray();
-        var count = Mathf.CeilToInt(amount / (float)GoodMeshes.Units(good));
-        for (var i = 0; i < count; i++)
+        var full = PieceUnits(good, form);
+        for (var i = 0; i * full < amount; i++)
         {
             var (slot, block) = (slots[i % slots.Length], i / slots.Length);
-            yield return new(Loosely(good, i, seed, slot + Middle(good, form, block)), block);
+            var place = Loosely(good, i, seed, slot + Middle(good, form, block));
+            yield return new(place * Part(good, Math.Min(amount - (i * full), full) / (float)full), block);
         }
     }
 
+    /// <summary>The units that one full piece stands for.</summary>
+    public static int PieceUnits(Good good, Form form) => form.Units > 0 ? form.Units : GoodMeshes.Units(good);
+
     /// <summary>The units of one full block.</summary>
-    public static int Most(Good good, Form form) => Block(good, form).Count() * GoodMeshes.Units(good);
+    public static int Most(Good good, Form form) => Block(good, form).Count() * PieceUnits(good, form);
 
     /// <summary>Half of the ground below one block.</summary>
     public static Vector2 Half(Good good, Form form)
     {
         var size = Size(good);
-        return good == Good.Wood ? new(GoodMeshes.LogLength / 2, form.Wide * Across / 2) : new Vector2(form.Wide * size.X, form.Deep * size.Z) / 2;
+        return good == Good.Wood ? new(GoodMeshes.LogLength / 2, Side(form)) : new Vector2(form.Wide * size.X, form.Deep * size.Z) / 2;
     }
 
     /// <summary>The middle of a block in the space of the stack.</summary>
@@ -82,12 +91,12 @@ internal static class Stacks
             yield break;
         }
         var most = Most(Good.Wood, form);
-        var side = (form.Wide * Across / 2) + (Post / 2);
+        var side = Side(form) + (Post / 2) + 0.004f;
         for (var block = 0; block * most < amount; block++)
         {
             for (var i = 0; i < 4; i++)
             {
-                yield return (new((block * Length(Good.Wood, form)) + (i < 2 ? -0.62f : 0.62f), ((form.Layers - 1) * Rise) + 0.36f, i % 2 == 0 ? -side : side), block);
+                yield return (new((block * Length(Good.Wood, form)) + (i < 2 ? -0.62f : 0.62f), ((form.Layers - 1) * Rise(form)) + 0.36f, i % 2 == 0 ? -side : side), block);
             }
         }
     }
@@ -100,10 +109,21 @@ internal static class Stacks
         return sculpt.Build();
     }
 
+    // The height that a log in the gap of two logs adds, with a little air.
+    private static float Rise(Form form) => Log * (Mathf.Sqrt(1 - (form.Apart * form.Apart / 4)) + 0.02f);
+
+    // From the middle of a row of logs to its side.
+    private static float Side(Form form) => ((form.Wide - 1) * form.Apart * Log / 2) + GoodMeshes.LogRadius;
+
+    // A block of stone that is not full is a flat slab. A sack or a basket is smaller.
+    private static Transform3D Part(Good good, float part) => new(
+        Basis.FromScale(good == Good.Stone ? new(1, part, 1) : Vector3.One * Mathf.Lerp(Emptiest, 1, part)), Vector3.Zero);
+
     private static float Length(Good good, Form form) => (good == Good.Wood ? 1 : form.Wide) * Size(good).X;
 
     private static IEnumerable<Vector3> Block(Good good, Form form) => good switch
     {
+        _ when form.Bend > 0 => Arc(form, Size(good).X),
         Good.Wood => Logs(form),
         Good.Grain or Good.Flour => Sacks(form),
         _ => Boxes(form.Wide, form.Deep, form.Layers, Size(good)),
@@ -117,8 +137,17 @@ internal static class Stacks
             var count = form.HasPosts ? form.Wide - (layer % 2) : form.Wide - layer;
             for (var i = 0; i < count; i++)
             {
-                yield return new(0, layer * Rise, (i - ((count - 1) / 2f)) * Across);
+                yield return new(0, layer * Rise(form), (i - ((count - 1) / 2f)) * form.Apart * Log);
             }
+        }
+    }
+
+    private static IEnumerable<Vector3> Arc(Form form, float size)
+    {
+        for (var i = 0; i < form.Wide; i++)
+        {
+            var turn = (i - ((form.Wide - 1) / 2f)) * size / form.Bend;
+            yield return new(Mathf.Sin(turn) * form.Bend, 0, -Mathf.Cos(turn) * form.Bend);
         }
     }
 

@@ -145,10 +145,9 @@ def _room(i, flame):
     furniture.straw_bed(i, 1.55, 0.35, 0.04, blanket=c.TEAL)
     furniture.shelf(i, 0.05, 1.58, 0.04, w=1.5, h=1.3, d=0.3, rows=3, goods=lambda p, x, y, z: props.jar(p, x, y, z, 0.27))
     props.basket(i, 1.05, 1.35, 0.04, 0.42)
-    props.sack(i, -0.95, 1.4, 0.04, 0.55, open_top=c.GRAIN)
+    # The corner beside the shelf and the one beside the door stay free: the game puts the grain and the bread there.
     furniture.stool(i, 1.05, -1.3, 0.04)
     furniture.stool(i, -0.9, -1.35, 0.04)
-    props.dolium(i, -1.55, -1.2, 0.04, 0.72)
     for k in range(4):
         i.lathe(1.35 + k * 0.17, -1.5 + k * 0.14, 1.35, [(0.02, 0), (0.08, 0.1), (0.05, 0.32), (0.02, 0.4)], [c.LEAF[k], c.STRAW[0]], sides=5)
     i.rod((1.2, -1.62, 1.76), (2.0, -0.98, 1.76), 0.025, c.WOOD, sides=5)

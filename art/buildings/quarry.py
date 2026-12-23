@@ -141,9 +141,9 @@ def _blocks(b):
         b.box(0, 0.05, 0.42, 0.86, 1.5, 0.72, c.BLOCK, bevel=0.05)
         b.beam((-0.42, -1.3, 0.3), (0, -2.0, 0.12), 0.035, 0.035, c.LINEN)
         b.beam((0.42, -1.3, 0.3), (0, -2.0, 0.12), 0.035, 0.035, c.LINEN)
-    for x, y, z, turn in ((-0.4, -3.1, 0, 4), (0.75, -3.15, 0, -3), (0.2, -3.1, 0.62, 7), (4.7, 0.5, 0, 80)):
-        with b.placed(x, y, z + 0.02, turn=turn):
-            b.box(0, 0, 0, 1.05, 0.75, 0.61, c.BLOCK, bevel=0.045, jitter=0.012)
+    # The front stays free: the game puts the real blocks there.
+    with b.placed(4.7, 0.5, 0.02, turn=80):
+        b.box(0, 0, 0, 1.05, 0.75, 0.61, c.BLOCK, bevel=0.045, jitter=0.012)
     r = b.rng
     for _ in range(16):
         s = r.uniform(0.14, 0.42)

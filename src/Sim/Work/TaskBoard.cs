@@ -151,7 +151,7 @@ internal sealed class TaskBoard
         if (offer.Kind == ErrandKind.Demolish)
         {
             offer.IsOpen = _ledger.Claims(offer.To.Id) < Construction.MostBuilders;
-            (offer.Start, offer.Base) = (Reach(offer.To), -BuildFirst);
+            (offer.Start, offer.Base) = (Reach(offer.To), -BuildFirst - Patience(offer.To));
             return;
         }
         if (offer.Kind == ErrandKind.Chop)
@@ -229,9 +229,14 @@ internal sealed class TaskBoard
         return true;
     }
 
-    // An old site calls louder than a new one.
-    private int Patience(Entity into) =>
-        _world.TryGet<Site>(into, out var site) ? (int)Math.Min(OldestSite, (_world.Now - site.Since) / 3) : 0;
+    // An old site or an old demolition calls louder than a new one.
+    private int Patience(Entity into)
+    {
+        long since = _world.TryGet<Site>(into, out var site) ? site.Since
+            : _world.TryGet<Demolition>(into, out var demolition) ? demolition.Since
+            : _world.Now;
+        return (int)Math.Min(OldestSite, (_world.Now - since) / 3);
+    }
 
     // An old pile or a full shelf calls louder, so a far place is never forgotten.
     private int Hurry(Entity from, Good good)

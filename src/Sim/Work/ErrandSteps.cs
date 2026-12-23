@@ -71,7 +71,8 @@ internal static class ErrandSteps
             return Act.Drop(hands.Load, hands.Amount);
         }
         var keepsTool = isHaul
-            ? hands.ToolHome == 0 && (errand.Good == Good.Tool || GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good)
+            ? (errand.Good == Good.Tool && hands.ToolHome == errand.From)
+                || (hands.ToolHome == 0 && (errand.Good == Good.Tool || GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))
             : errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish)
                 && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To)));
         if (!hands.HasTool || keepsTool)

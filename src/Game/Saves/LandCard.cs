@@ -28,6 +28,7 @@ internal sealed partial class LandCard : PanelContainer
     private ulong _wanted;
     private double _waited;
     private bool _isPainting;
+    private bool _wasPressed;
 
     public LandCard()
         : this("new", Language.Texts, () => { })
@@ -47,10 +48,18 @@ internal sealed partial class LandCard : PanelContainer
         _button.FocusEntered += () => Chosen?.Invoke();
         _button.GuiInput += input =>
         {
-            if (input.IsActionPressed("ui_accept") || input is InputEventMouseButton { DoubleClick: true, ButtonIndex: MouseButton.Left })
+            // The first click of a double click on "New game" opens this page. The second one must not start a city.
+            var isTwice = input is InputEventMouseButton { DoubleClick: true, ButtonIndex: MouseButton.Left } && _wasPressed;
+            _wasPressed |= input is InputEventMouseButton { Pressed: true, DoubleClick: false, ButtonIndex: MouseButton.Left };
+            if (input.IsActionPressed("ui_accept") || isTwice)
             {
                 _button.AcceptEvent();
                 begin();
+            }
+            else if ((input.IsActionPressed("ui_left", true) ? -1 : input.IsActionPressed("ui_right", true) ? 1 : 0) is var step and not 0)
+            {
+                _button.AcceptEvent();
+                Moved?.Invoke(step);
             }
         };
         AddChild(_button);
@@ -60,6 +69,7 @@ internal sealed partial class LandCard : PanelContainer
             CustomMinimumSize = new(PictureSide, PictureSide),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            TextureFilter = TextureFilterEnum.LinearWithMipmaps,
         });
         var image = new Image();
         if (picture is { Length: > 0 } && image.LoadJpgFromBuffer(picture) == Error.Ok)
@@ -90,11 +100,21 @@ internal sealed partial class LandCard : PanelContainer
     /// <summary>The player chose this card, with the mouse or with the keys.</summary>
     public event Action? Chosen;
 
+    /// <summary>An arrow goes to the card before (-1) or after (1).</summary>
+    public event Action<int>? Moved;
+
     public string Place { get; }
 
+    /// <summary>The keyboard comes back only to the chosen card, so a way through the page never changes the choice.</summary>
     public bool IsChosen
     {
-        set => _frame.Visible = value;
+        set => (_frame.Visible, _button.FocusMode) = (value, value ? FocusModeEnum.All : FocusModeEnum.Click);
+    }
+
+    /// <summary>What the arrow down reaches from here.</summary>
+    public Control Below
+    {
+        set => _button.FocusNeighborBottom = value.GetPath();
     }
 
     /// <summary>Gives the keyboard to this card.</summary>
@@ -133,6 +153,12 @@ internal sealed partial class LandCard : PanelContainer
                 _picture.Texture = Smooth(ImageOf(pixels));
                 _shown = number;
             }
+        }
+        catch (Exception error)
+        {
+            // The card stays without its picture, and the player can still start.
+            GD.PushWarning($"The land {number} was not painted: {error}");
+            _shown = number;
         }
         finally
         {

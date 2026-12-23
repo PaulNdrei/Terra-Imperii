@@ -41,7 +41,11 @@ internal abstract partial class MenuLayer
             cards.ForEach(other => other.IsChosen = other == card);
             (ofNumber.Visible, ofPlace.Visible) = (chosen is null, chosen is not null);
         }
-        cards.ForEach(card => card.Chosen += () => Choose(card));
+        foreach (var (at, card) in cards.Index())
+        {
+            card.Chosen += () => Choose(card);
+            card.Moved += step => cards[Math.Clamp(at + step, 0, cards.Count - 1)].Hold();
+        }
         Choose(land);
 
         // The card asks for the number, because Godot sends no signal when the button writes it.
@@ -63,6 +67,7 @@ internal abstract partial class MenuLayer
         var last = Style.Row(12, back, begin);
         last.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         Page(Texts["menu.new"], row, detail, last);
+        cards.ForEach(card => card.Below = card == land ? number : begin);
 
         // Later than the page, which gives the keyboard to its first button.
         land.Hold();

@@ -1,11 +1,17 @@
 # options: --menu=1 --size=1280x720 --quality=low
-# A player looks at the lands with the mouse, goes one card back with the keys, and starts there with Enter.
+# A player looks at the lands with the mouse, goes one card back with the keys, and starts there. The way down to the
+# buttons and up again does not change the choice.
 expect menu
-click menu.new
+double menu.new
+expect menu
+wait 1
 wait 2
 click menu.place.latium
 click menu.place.carthage
 key Left
+key Down
+key Up
+key Down
 key Enter
 reload
 expect menu:0

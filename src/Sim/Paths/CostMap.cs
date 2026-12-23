@@ -23,9 +23,10 @@ internal sealed class CostMap
     private readonly Dictionary<int, int> _exits = [];
     private int[]? _regions;
 
-    // For each cell, the tick of its road. A field that is older than the road uses the cost of the bare land.
-    private readonly int[] _pavedAt;
-    private readonly List<(int Since, int Cell)> _roads = [];
+    // For each cell, the tick of the last change, and the costs before each change. A field that is older than a change
+    // uses the cost from before it.
+    private readonly long[] _changedAt;
+    private readonly Dictionary<int, List<(long Tick, byte Before)>> _past = [];
 
     public CostMap(Land land)
     {
@@ -40,8 +41,8 @@ internal sealed class CostMap
             }
         }
         _cost = [.. _land];
-        _pavedAt = new int[_land.Length];
-        Array.Fill(_pavedAt, int.MinValue);
+        _changedAt = new long[_land.Length];
+        Array.Fill(_changedAt, long.MinValue);
     }
 
     /// <summary>The cells from west to east, with the ring.</summary>
@@ -61,19 +62,41 @@ internal sealed class CostMap
     /// <summary>The cell itself, or the entrance of the building that stands on it.</summary>
     public int Outside(int cell) => Exit(Exit(cell));
 
-    /// <summary>
-    /// Reads all buildings and fields again. It gives the cells whose cost is different now for every walker. A new
-    /// road is not one of them: see <see cref="PavedBetween"/>.
-    /// </summary>
-    public List<int> Update(World world)
+    /// <summary>The cost for someone who knows only the changes from before the tick.</summary>
+    public int Cost(int cell, long before)
+    {
+        if (_changedAt[cell] < before)
+        {
+            return _cost[cell];
+        }
+        foreach (var (tick, cost) in _past[cell])
+        {
+            if (tick >= before)
+            {
+                return cost;
+            }
+        }
+        return _cost[cell];
+    }
+
+    /// <summary>The map had another cost in this cell until the tick.</summary>
+    public void Remember(int cell, long tick, byte before)
+    {
+        if (!_past.TryGetValue(cell, out var past))
+        {
+            _past[cell] = past = [];
+        }
+        // No field asks for so old a cost.
+        past.RemoveAll(change => change.Tick < tick - Ways.NewsTicks);
+        past.Add((tick, before));
+        _changedAt[cell] = tick;
+    }
+
+    /// <summary>Reads all buildings and fields again. It gives the cells whose cost is different now.</summary>
+    public List<(int Cell, byte Before)> Update(World world)
     {
         byte[] next = [.. _land];
         _exits.Clear();
-        foreach (var (_, cell) in _roads)
-        {
-            _pavedAt[cell] = int.MinValue;
-        }
-        _roads.Clear();
         foreach (var (entity, building) in world.All<Building>())
         {
             if (world.TryGet<Field>(entity, out var field))
@@ -87,11 +110,6 @@ internal sealed class CostMap
             {
                 var road = Index(building.Entrance);
                 next[road] = world.Has<Site>(entity) ? next[road] : (byte)Road;
-                if (world.TryGet<Paved>(entity, out var paved))
-                {
-                    _pavedAt[road] = (int)paved.Since;
-                    _roads.Add(((int)paved.Since, road));
-                }
                 continue;
             }
             if (!Construction.IsClear(world, entity))
@@ -104,7 +122,7 @@ internal sealed class CostMap
                 _exits[Index(cell)] = Index(cell == building.Door ? building.Entrance : building.Door);
             }
         }
-        List<int> changed = [];
+        List<(int, byte)> changed = [];
         for (var i = 0; i < next.Length; i++)
         {
             if (next[i] == _cost[i])
@@ -113,10 +131,7 @@ internal sealed class CostMap
             }
             // Only a cell that opens or closes can part the land.
             _regions = next[i] == 0 || _cost[i] == 0 ? null : _regions;
-            if (_pavedAt[i] == int.MinValue)
-            {
-                changed.Add(i);
-            }
+            changed.Add((i, _cost[i]));
         }
         _cost = next;
         return changed;
@@ -125,11 +140,14 @@ internal sealed class CostMap
     /// <summary>Two cells with the same number have a path between them. A closed cell has the number 0.</summary>
     public int Region(int cell) => (_regions ??= Regions())[cell];
 
-    /// <summary>The next cell in one of 8 directions, or -1. A diagonal step needs both cells beside it open.</summary>
-    public int Neighbor(int cell, int direction)
+    /// <summary>
+    /// The next cell in one of 8 directions, or -1. A diagonal step needs both cells beside it open. The tick says
+    /// which changes the walker knows.
+    /// </summary>
+    public int Neighbor(int cell, int direction, long before)
     {
         var next = cell + _steps[direction];
-        if (_cost[next] == 0)
+        if (Cost(next, before) == 0)
         {
             return -1;
         }
@@ -137,7 +155,7 @@ internal sealed class CostMap
         {
             // The two straight steps that make this diagonal one.
             var down = direction < 6 ? Width : -Width;
-            if (_cost[cell + down] == 0 || _cost[next - down] == 0)
+            if (Cost(cell + down, before) == 0 || Cost(next - down, before) == 0)
             {
                 return -1;
             }
@@ -148,17 +166,24 @@ internal sealed class CostMap
     /// <summary>The cell in one of 8 directions, open or not. The start must not be in the ring.</summary>
     public int Beside(int cell, int direction) => cell + _steps[direction];
 
-    /// <summary>The roads that were finished from the first tick up to the second one, without the second one.</summary>
-    public IEnumerable<int> PavedBetween(long from, long to) =>
-        _roads.Where(road => road.Since >= from && road.Since < to).Select(road => road.Cell);
-
     /// <summary>
-    /// The cost of one step for someone who knows the roads from before the tick. It is the same in both directions.
+    /// The cost of one step for someone who knows the changes from before the tick. It is the same in both directions.
     /// </summary>
-    public int Step(int from, int to, int direction, long knownBefore) =>
-        (Known(from, knownBefore) + Known(to, knownBefore)) * (direction > 3 ? 7 : 5) / 10;
+    public int Step(int from, int to, int direction, long before) =>
+        (Cost(from, before) + Cost(to, before)) * (direction > 3 ? 7 : 5) / 10;
 
-    private int Known(int cell, long knownBefore) => _pavedAt[cell] < knownBefore ? _cost[cell] : _land[cell];
+    /// <summary>Everybody can make this step now. The cells touch each other.</summary>
+    public bool IsOpen(int from, int to)
+    {
+        for (var direction = 0; direction < 8; direction++)
+        {
+            if (from + _steps[direction] == to)
+            {
+                return Neighbor(from, direction, long.MaxValue) == to;
+            }
+        }
+        return false;
+    }
 
     private static byte LandCost(Land land, int c, int r)
     {
@@ -200,7 +225,7 @@ internal sealed class CostMap
                 // The four straight sides are enough: a diagonal step needs them open.
                 for (var direction = 0; direction < 4; direction++)
                 {
-                    var next = Neighbor(cell, direction);
+                    var next = Neighbor(cell, direction, long.MaxValue);
                     if (next >= 0 && regions[next] == 0)
                     {
                         regions[next] = count;

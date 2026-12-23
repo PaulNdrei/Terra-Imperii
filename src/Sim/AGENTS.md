@@ -10,7 +10,7 @@ Two computers with the same seed and the same orders must have the same world. L
 - **Never keep a counter of reservations.** `Ledger` reads the errands again in each tick. An errand that goes away frees its goods, whatever the reason.
 - **Never limit the number of flow fields.** With more goals than the limit, each walker throws away the field of another one, and a tick takes 100 ms. `Ways` drops a field by its age.
 - **A flow field gives an exact cost only for finished cells.** A shortcut that stops earlier makes the way depend on who asked first.
-- **Walkers hear of a new road late, on purpose.** `Ways.Beat` gives each goal its own time. A road that counts at once repairs every path in one tick (60 ms for each cell of it).
+- **Walkers hear of a new wall or road late, on purpose.** `Ways.Beat` gives each goal its own time, and only a person who meets the wall takes a `Detour` at once. A change that counts at once for everybody repairs every path in one tick (300 ms with 1000 people). `WayNews` keeps the changes in the state for a loaded game, so `WaySystem` stays the last system.
 - **An order can come from another computer.** Give each new order and each new value a check in `OrderCheck`, and a row in `BadOrderTests`.
 - **Drop goods with `Reach.Ground`.** A pile in a wall or on a steep cell is lost.
 - **The plan, an order and direct control start the same `Act`.** Put a new rule of the body in `ActionRules`, not in `Planner`.

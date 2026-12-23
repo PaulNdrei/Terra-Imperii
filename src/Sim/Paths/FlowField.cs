@@ -23,22 +23,35 @@ internal sealed partial class FlowField
     private int _count;
     private int _reached;
 
-    public FlowField(CostMap map, int goal)
+    public FlowField(CostMap map, int goal, long before)
     {
-        (_map, _goal) = (map, goal);
+        (_map, _goal, Before) = (map, goal, before);
         _pagesAcross = (map.Width + PageSize - 1) >> PageBits;
         _pages = new int[]?[_pagesAcross * ((map.Height + PageSize - 1) >> PageBits)];
-        Offer(goal, 0);
+        if (map.Cost(goal, before) > 0)
+        {
+            Offer(goal, 0);
+        }
+    }
+
+    private FlowField(FlowField other)
+    {
+        (_map, _goal, _pagesAcross, Before) = (other._map, other._goal, other._pagesAcross, other.Before);
+        (_count, _reached, Updates) = (other._count, other._reached, other.Updates);
+        _pages = [.. other._pages.Select(page => (int[]?)page?.Clone())];
+        _waiting = [.. other._waiting.Select(cells => cells == null ? null : new List<int>(cells))];
     }
 
     /// <summary>The tick of the last use.</summary>
     public long UsedAt { get; set; }
 
-    /// <summary>This field knows the roads that were finished before this tick.</summary>
-    public long RoadsBefore { get; set; }
+    /// <summary>This field knows the changes of the map from before this tick.</summary>
+    public long Before { get; set; }
 
     /// <summary>The number of changes of the map that this field knows.</summary>
     public int Updates { get; set; }
+
+    public FlowField Copy() => new(this);
 
     public int Cost(int cell)
     {
@@ -68,13 +81,13 @@ internal sealed partial class FlowField
         var (best, next) = (int.MaxValue, cell);
         for (var direction = 0; direction < 8; direction++)
         {
-            var side = _map.Neighbor(cell, direction);
+            var side = _map.Neighbor(cell, direction, Before);
             var label = side < 0 ? 0 : Label(side);
             if (label == 0)
             {
                 continue;
             }
-            var total = label - 1 + _map.Step(cell, side, direction, RoadsBefore);
+            var total = label - 1 + _map.Step(cell, side, direction, Before);
             if (total < best)
             {
                 (best, next) = (total, side);
@@ -86,7 +99,7 @@ internal sealed partial class FlowField
     /// <summary>A change of the cell can change this field.</summary>
     public bool Knows(int cell)
     {
-        if (Label(cell) > 0)
+        if (cell == _goal || Label(cell) > 0)
         {
             return true;
         }
@@ -116,10 +129,10 @@ internal sealed partial class FlowField
                 }
                 for (var direction = 0; direction < 8; direction++)
                 {
-                    var next = _map.Neighbor(cell, direction);
+                    var next = _map.Neighbor(cell, direction, Before);
                     if (next >= 0)
                     {
-                        Offer(next, _reached + _map.Step(cell, next, direction, RoadsBefore));
+                        Offer(next, _reached + _map.Step(cell, next, direction, Before));
                     }
                 }
             }

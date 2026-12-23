@@ -182,7 +182,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             var end = act.Target == 0 ? act.Place! : isBuilding || goal != Cell.Of(world.Get<Position>(target)) ? Reach.Spot(goal, person) : world.Get<Position>(target);
             return !Step(world, person, end, cost);
         }
-        var next = ways.Next(world, here, goal);
+        var next = ways.Next(world, person, here, goal);
         Step(world, person, ways.Cost(world, next) == 0 ? next.Center : Reach.Spot(next, person), cost);
         return true;
     }

@@ -21,7 +21,7 @@ public static class GameRules
         [
             new OrderSystem(), new HireSystem(),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(),
-            new PlanSystem(ways), new ActionSystem(ways),
+            new PlanSystem(ways), new ActionSystem(ways), new WaySystem(ways),
         ];
     }
 }

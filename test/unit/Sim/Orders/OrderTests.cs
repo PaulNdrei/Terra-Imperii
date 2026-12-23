@@ -163,6 +163,7 @@ public sealed class OrderTests
             }
             Assert.Equal(town.World.StateHash(), loaded.StateHash());
         }
-        Assert.True(town.World.All<Paved>().Count > 10, $"{town.World.All<Paved>().Count} cells");
+        var roads = town.World.All<Building>().Count(item => item.Component.Kind.Open && !town.World.Has<Site>(item.Entity));
+        Assert.True(roads > 10, $"{roads} cells");
     }
 }

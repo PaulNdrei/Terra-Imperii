@@ -34,11 +34,15 @@ internal sealed partial class FlowField
         }
         foreach (var cell in lost)
         {
+            if (_map.Cost(cell, Before) == 0)
+            {
+                continue;
+            }
             if (cell == _goal)
             {
                 Lower(cell, 0, open);
             }
-            else if (_map[cell] > 0)
+            else
             {
                 Seed(cell, open);
             }
@@ -49,7 +53,7 @@ internal sealed partial class FlowField
             for (var direction = 0; direction < 8; direction++)
             {
                 var side = _map.Beside(cell, direction);
-                if (_map[side] > 0)
+                if (_map.Cost(side, Before) > 0)
                 {
                     Seed(side, open);
                 }
@@ -68,10 +72,10 @@ internal sealed partial class FlowField
             }
             for (var direction = 0; direction < 8; direction++)
             {
-                var next = _map.Neighbor(cell, direction);
+                var next = _map.Neighbor(cell, direction, Before);
                 if (next >= 0)
                 {
-                    Lower(next, cost + _map.Step(cell, next, direction, RoadsBefore), open);
+                    Lower(next, cost + _map.Step(cell, next, direction, Before), open);
                 }
             }
         }
@@ -106,8 +110,8 @@ internal sealed partial class FlowField
         }
         for (var direction = 0; direction < 8; direction++)
         {
-            var side = _map.Neighbor(cell, direction);
-            if (side >= 0 && Label(side) is > 0 and var label && label - 1 + _map.Step(cell, side, direction, RoadsBefore) == cost)
+            var side = _map.Neighbor(cell, direction, Before);
+            if (side >= 0 && Label(side) is > 0 and var label && label - 1 + _map.Step(cell, side, direction, Before) == cost)
             {
                 return true;
             }
@@ -120,10 +124,10 @@ internal sealed partial class FlowField
     {
         for (var direction = 0; direction < 8; direction++)
         {
-            var side = _map.Neighbor(cell, direction);
+            var side = _map.Neighbor(cell, direction, Before);
             if (side >= 0 && Label(side) is > 0 and var label && label - 1 < _reached)
             {
-                Lower(cell, label - 1 + _map.Step(cell, side, direction, RoadsBefore), open);
+                Lower(cell, label - 1 + _map.Step(cell, side, direction, Before), open);
             }
         }
     }

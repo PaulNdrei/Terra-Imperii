@@ -29,7 +29,7 @@ phrase answers
   r:8 | answer-a | r:8 | answer-b
 ; The rope goes tight, and the stone slides.
 phrase slide-a
-  e5:1 d5:.5 c5:.5 d5:1 a4:1 | c5:.5 d5:.5 c5:1 a4:1 r:1 | c5:1 a4:.5 g4:.5 a4:1 e4:1 | g4:3 r:1
+  e5:2 c5:.5 d5:.5 a4:1 | c5:1 a4:.5 g4:.5 f4:1 r:1 | a4:1 c5:.5 a4:.5 g4:1 e4:1 | g4:3 r:1
 phrase slide-b
   d5:1 c5:.5 a4:.5 c5:1 g4:1 | a4:.5 c5:.5 a4:1 g4:1 r:1 | e4:.5 g4:.5 a4:1 g4:.5 e4:.5 d4:1 | e4:3 r:1
 phrase pull
@@ -46,7 +46,7 @@ phrase beat
   pat:1 clap:1 pat:1 clap:.5 pat:.5
 phrase easy
   pat:2 clap:2
-; Noon in the shade: the tune of the river, in A.
+; Noon in the shade: the tune of the river. Its last note turns to A.
 phrase river
   d4:1.5 e4:.5 g4:2 | a4:3 r:1 | g4:.5 a4:.5 c5:1.5 a4:.5 g4:1 | d4:3 r:1
   e4:.5 g4:.5 a4:1 c5:2 | d5:3 r:1 | c5:.5 a4:.5 g4:1 e4:1 g4:1 | a4:3 r:1

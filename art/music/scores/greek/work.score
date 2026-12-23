@@ -43,8 +43,6 @@ phrase pulls-a
   pull | pull | pull^+1 | pull
 phrase pulls-b
   pull | pull | pull^-3 | pull^-3
-phrase pulls-end
-  pull | pull | pull^-3 | pull
 phrase beat
   dum:1.5 tek:1 ka:.5
 phrase easy
@@ -71,8 +69,8 @@ silence 1.5
 
 ; Rest: the song of the long line, slowly, on one string after the other.
 section jug 30 tempo 0.70 slow 3
-  song    p d5:2 b4:1 | c5:1 b4:.5 a4:1.5 | b4:2 g4:1 | a4:3 | r:1.5 g4:.5 a4:.5 b4:.5 | c5:2 a4:1 | b4:1 a4:.5 g4:1.5 | a4:1 g4:.5 f4:1.5 | d4:3 | r:3
-  low     p g2:1.5 d3:1.5 | a2:1.5 e3:1.5 | g2:1.5 d3:1.5 | d2:1.5 a2:1.5 | g2:3 | f2:1.5 c3:1.5 | g2:1.5 d3:1.5 | d2:1.5 a2:1.5 | g2+d3+g3:3/ | r:3
+  song    p a4:1 e4:.5 f4:.5 | g4:1 a4:.5 g4:.5 | f4:1 e4:.5 d4:.5 | e4:1 f4:.5 g4:.5 | f4:1 e4:.5 d4:.5 | e4:2 | r:1.5 g4:.5 a4:.5 b4:.5 | c5:2 a4:1 | b4:1 a4:.5 g4:1.5 | a4:1 g4:.5 f4:1.5 | g4:3 | r:3
+  low     p a2+e3:2 | c3+g3:2 | d3+a3:2 | c3+g3:2 | d2+a2:2 | a2+e3:2 | g2+d3:3 | f2:1.5 c3:1.5 | g2:1.5 d3:1.5 | d2:1.5 a2:1.5 | g2+d3+g3:3/ | r:3
 
 section all-row 48 slow 1.5
   voices  mf row-a row-b f row-a mf row-end

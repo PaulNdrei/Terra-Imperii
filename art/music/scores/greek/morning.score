@@ -56,7 +56,7 @@ section first-ray 20
 
 section steps 45 slow 2
   song    mp tune-a tune-b r:2.5 mf tune-c tune-d r:2.5
-  low     p still-a still-b step^+4 still-c steps-d step
+  low     p still-a still-b step^+4 still-c still-d step
 
 section columns 45 slow 2
   pipe    mp shade-a shade-b r:2.5 mf shade-a shade-b r:2.5
@@ -69,7 +69,7 @@ section people 45 slow 2
   song    r:20 r:1 p e4:.5 a4:1 r:20 r:1 a4:.5 d5:1
 silence 2.5
 
-; One person sits down and thinks of the long line.
+; One person sits down on the steps. The tune becomes low and slow.
 section seat 25 tempo 0.72 slow 3
   song    p f4:1.5 a4:1 | b4:1 a4:.5 g4:1 | f4:1.5 e4:1 | e4:1.5 r:1 | g4:1.5 b4:1 | a4:1 g4:.5 f4:1 | e4:1 f4:.5 g4:1 | a4:2.5' | pp e4:1 f4:.5 e4:1 | e4:2.5
   low     p d2+a2:2.5 | g2:1.5 d3:1 | d2:1.5 a2:1 | a2+e3:2.5 | g2:1.5 d3:1 | d2:1.5 a2:1 | a2:1.5 e3:1 | d2:1.5 a2:1 | a2:2.5 | a2+e3:2.5/
@@ -77,7 +77,7 @@ section seat 25 tempo 0.72 slow 3
 section feast 45 slow 3
   voices  mf tune-a tune-b r:2.5 f tune-c mf tune-d r:2.5
   song    mp tune-a~ tune-b~ r:2.5 mf tune-c~ tune-d~ r:2.5
-  pipe    r:17.5 r:1 mp e5:.5 d5:1 c5:1 b4:.5 a4:1 r:12.5 r:1 e5:.5 f5:1 d5:2.5 r:2.5 r:2.5
+  pipe    r:17.5 r:1 mp e5:.5 d5:1 c5:1 b4:.5 a4:1 r:17.5 r:1 e5:.5 f5:1 d5:2.5
   low     mf steps-a steps-b step^+4 steps-c steps-d step
 
 section noon-near 17.5 tempo 0.9 slow 6

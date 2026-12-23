@@ -1,8 +1,8 @@
 ; The theme of Carthage: a harbor in the morning. The bar has eight half beats in three steps: 3 + 3 + 2.
-; The mode is our Mixolydian on A. The drum and the small cymbals come first, then the lyre.
+; The mode is the natural minor on A. The drum and the small cymbals come first, then the lyre.
 title     The round harbor
 output    Music/carthaginian/theme
-mode      a mixolydian
+mode      a aeolian
 tempo     96
 seed      701
 tail      6

@@ -62,14 +62,18 @@ class Library(unittest.TestCase):
                 self.assertGreater(length, shortest, f"{name}: {piece.title}")
                 self.assertLess(length, 240, f"{name}: {piece.title}")
 
-    def test_each_civilization_opens_with_other_instruments_and_another_mode(self):
-        openings, modes = set(), set()
+    def test_no_piece_opens_with_the_instruments_of_another_civilization(self):
+        openings: dict[frozenset[str], str] = {}
         for name, row in self.pieces.items():
-            theme = row[0]
-            first = next(section for section in theme.sections if section.events)
-            openings.add(frozenset(theme.parts[name].instrument for name in first.events))
-            modes.add(re.search(r"^mode +(.+)$", text(name, names()[name][0]), re.MULTILINE)[1])
-        self.assertEqual(len(openings), len(self.pieces))
+            for piece in row:
+                clock = Clock(piece, np.random.default_rng([piece.seed, 7]))
+                first = next(section for section in piece.sections if section.events)
+                heard = frozenset(piece.parts[part].instrument for part, line in first.events.items()
+                                  if any(clock.at(event.at) < 10 for event in line))
+                self.assertEqual(openings.setdefault(heard, name), name, f"{piece.title}: {sorted(heard)}")
+
+    def test_each_theme_has_another_mode(self):
+        modes = {re.search(r"^mode +[a-g] +(.+)$", text(name, row[0]), re.MULTILINE)[1] for name, row in names().items()}
         self.assertEqual(len(modes), len(self.pieces))
 
 

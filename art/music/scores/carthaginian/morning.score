@@ -1,4 +1,4 @@
-; Sails at first light. The lyre rolls like a small sea, six half beats in a wave, and the tune floats over it.
+; Sails at first light. A pipe calls over the water. Then the lyre rolls like a small sea, six half beats in a wave, and the tune floats over it.
 ; It starts on E, where the theme ends, and it ends on E and B, where the work starts.
 title     Sails at first light
 output    Music/carthaginian/morning
@@ -49,7 +49,10 @@ phrase slow-oar
   dum:3
 
 section mist 15
-  waves   pp->p roll roll roll^-1 roll roll
+  pipe    r:1.5 p b4:1 e5:.5 | b4:2.5 r:.5 | a4:1 f4:.5 d4:1 f4:.5 | e4:2.5 r:3.5
+  drone   mp e3:5.75 r:.25 d3:2.75 r:.25 e3:5.5 r:.5
+  waves   r:9 pp->p roll roll
+  drum    pp slow-oar*5
   bronze  ppp touch:9 touch:6
 
 section first-sail 48 slow 2
@@ -70,7 +73,7 @@ section open-sea 48 slow 2
   pipe    r:12 mp float-b~ mf float-c~ r:12
   waves   p rolls-a mp rolls-b rolls-c p rolls-a
   big     mp keels-a mf keels-b keels-c mp keels-a
-  drone   p drones-a r:24 drones-a
+  drone   p drones-a drones-b drones-c drones-a
   drum    p oar*7 slow-oar oar*7 slow-oar
   bronze  pp touch:12 touch:12 touch:12 touch:12
 

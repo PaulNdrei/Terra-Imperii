@@ -54,8 +54,15 @@ public static class Goals
         {
             return texts["goal.Winter", world.All<Household>().Count * Pantry.LogsPerWinterDay, Pantry.Wood(world)];
         }
-        var site = world.All<Building>().FirstOrDefault(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).Component;
-        return site is null ? texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)] : texts["goal.building", texts[$"building.{site.Type}"]];
+        var sites = world.All<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
+        if (sites.Length == 0)
+        {
+            return texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
+        }
+        var (site, building) = sites[0];
+        var needs = sites.Any(item => Construction.CanBuild(world, item.Entity)) ? "" : BuildingWords.StillNeeds(world, texts, site);
+        var name = texts[$"building.{building.Type}"];
+        return needs.Length > 0 ? texts["notice.site-waits", name, needs] : texts["goal.building", name];
     }
 
     /// <summary>The short name, for the moment when it is done.</summary>

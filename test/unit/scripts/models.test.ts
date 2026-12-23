@@ -54,7 +54,7 @@ test.each(names)("a person can walk to each place of work of %s", (name) => {
   const bytes = readFileSync(join(models, `${name}.glb`));
   const { markers } = readModel(bytes);
   const walk = new Walk(trianglesOf(bytes, ["Body", "Roof", "Interior"]));
-  const places = Object.entries(markers).filter(([place]) => !place.startsWith("Bed"));
+  const places = Object.entries(markers).filter(([place]) => !/^(Bed|Window)/.test(place));
   expect(walk.unreachable(markers["Door"]!, Object.fromEntries(places))).toEqual([]);
 });
 
@@ -149,7 +149,9 @@ function expectParts(model: Model, name: string): void {
 }
 
 function expectMarkers({ markers, pieces }: Model, name: string): void {
-  const found = Object.keys(markers);
+  const windows = Object.keys(markers).filter((marker) => marker.startsWith("Window"));
+  expect(windows).toEqual(windows.map((_, i) => `Window${i + 1}`));
+  const found = Object.keys(markers).filter((marker) => !windows.includes(marker));
   const works = found.filter((marker) => marker.startsWith("Work"));
   const beds = found.filter((marker) => marker.startsWith("Bed"));
   expect(works).toEqual(works.map((_, i) => `Work${i + 1}`));
@@ -159,10 +161,10 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   // The front looks to +Z, so people come from there.
   expect(markers["Door"]![2]).toBeGreaterThan(0);
   const { low, high } = pieces["Body"]!;
-  for (const [x, y, z] of Object.values(markers)) {
+  for (const [marker, [x, y, z]] of Object.entries(markers)) {
     expect(x).toBeWithin(low[0] - 1, high[0] + 1);
     expect(z).toBeWithin(low[2] - 1, high[2] + 2);
-    expect(y).toBeWithin(0, 2);
+    expect(y).toBeWithin(0, marker.startsWith("Window") ? 3 : 2);
   }
 }
 

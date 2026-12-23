@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-from synth import nature, work
+from synth import creatures, nature, work
 from synth.dsp import fade, gain, level, shape_spectrum, high_pass
 from synth.master import limit
 from synth.room import convolve, impulse
@@ -55,6 +55,13 @@ RECIPES: dict[str, Recipe] = dict([
     single("blackbird", nature.blackbird, 4, -2, 0.35),
     single("sparrow", nature.sparrow, 3, -5, 0.25),
     single("dove", nature.dove, 2, -4, 0.35),
+    loop("sea", creatures.sea, -3),
+    loop("crickets", creatures.crickets, -9),
+    single("owl", creatures.owl, 2, -6, 0.5),
+    single("gull", creatures.gull, 3, -6, 0.45),
+    single("wings", creatures.wings, 2, -5, 0.2),
+    single("splash", creatures.splash, 2, -1, 0.2),
+    single("small-splash", lambda rng: creatures.splash(rng, 0.35), 3, -6, 0.15),
     single("axe", work.axe, 5, 3, 0.18),
     single("pick", work.pick, 5, 2, 0.18),
     single("hammer", work.hammer, 5, 2, 0.16),

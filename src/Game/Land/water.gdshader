@@ -30,7 +30,8 @@ vec2 river_waves(vec2 at, vec2 flow) {
 void fragment() {
 	vec2 past = abs(map_place(place.xz) - 0.5);
 	float known = 1.0 - smoothstep(0.47, 0.495, max(past.x, past.y));
-	float depth = mix(12.0, texture(shape_map, map_place(place.xz)).r, known);
+	vec4 shape = texture(shape_map, map_place(place.xz));
+	float depth = mix(12.0, shape.r, known);
 	vec4 flow_here = texture(flow_map, map_place(place.xz));
 	float river = flow_here.a * known;
 	float shore = mix(64.0, flow_here.b * 64.0, known);
@@ -47,7 +48,7 @@ void fragment() {
 	vec3 color = mix(SHALLOW, TURQUOISE, smoothstep(0.1, 2.6, depth + (noise.g - 0.5) * 1.2));
 	color = mix(color, DEEP, open_sea);
 	color = mix(color, RIVER, river * 0.75);
-	color *= 0.96 + 0.10 * smoothstep(0.45, 0.6, noise.r);
+	color *= 0.96 + 0.10 * smoothstep(0.3, 0.75, noise.r);
 
 	// Lines of foam go to the beach, and break into pieces.
 	float line = fract(shore / 7.5 + TIME * 0.11 + (noise.b - 0.5) * 0.9 + wide.g * 2.0);
@@ -63,10 +64,21 @@ void fragment() {
 	float far = length(VERTEX);
 	vec3 up = vec3(waves.x, 1.0, waves.y) * vec3(0.75, 1.0, 0.75);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(up), 0.0)).xyz);
-	ALBEDO = painted(mix(color, FOAM, foam));
+	color = mix(color, vec3(dot(color, vec3(0.3, 0.5, 0.2))), winter() * 0.3);
+	vec3 body = painted(mix(color, FOAM, foam));
 	float clear = 1.0 - exp(-max(depth, 0.0) * mix(0.85, 1.5, river));
 	ALPHA = max(mix(0.42, 0.97, clear), foam) * smoothstep(0.0, 0.05, depth);
 	ROUGHNESS = mix(0.13 + 0.12 * smoothstep(100.0, 900.0, far), 0.9, foam);
 	SPECULAR = mix(0.38, 0.1, foam);
-	METALLIC = 0.0;
+
+	// The water shows the sky. It shows more of it at a flat angle.
+	vec3 way = normalize(place - CAMERA_POSITION_WORLD);
+	vec3 surface = normalize(up * vec3(0.55, 1.0, 0.55));
+	vec3 mirror = reflect(way, surface);
+	mirror.y = abs(mirror.y) + 0.08;
+	float share = (0.03 + 0.72 * pow(1.0 - clamp(dot(-way, surface), 0.0, 1.0), 4.0)) * (1.0 - foam * 0.8);
+	ALBEDO = seen(body) * (1.0 - share);
+	EMISSION = sky_color(normalize(mirror)) * share + body * lamp_light(place.xz);
+	ALPHA = max(ALPHA, share * smoothstep(0.0, 0.05, depth));
+	FOG = haze(place, CAMERA_POSITION_WORLD, mist_at(place, shape * known, 0.0));
 }

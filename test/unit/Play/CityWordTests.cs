@@ -74,7 +74,9 @@ public sealed class CityWordTests
     {
         var town = new SmallTown();
         Assert.Equal(0, Goals.Current(town.World));
-        town.Site(BuildingType.Well, 10, 10);
+        var site = town.Site(BuildingType.Well, 10, 10);
+        Assert.StartsWith("Well: the site waits for", Goals.Words(town.World, English, 0), StringComparison.Ordinal);
+        town.World.Set(site, new Stock(BuildingKinds.Of(BuildingType.Well).Cost));
         Assert.StartsWith("Well: work in progress", Goals.Words(town.World, English, 0), StringComparison.Ordinal);
         for (var i = 0; i < Goals.Steps.Count; i++)
         {

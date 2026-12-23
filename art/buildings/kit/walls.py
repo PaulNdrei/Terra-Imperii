@@ -3,6 +3,8 @@
 import math
 from dataclasses import dataclass, field
 
+from mathutils import Vector
+
 from . import joinery, palette as c
 
 
@@ -106,6 +108,8 @@ def _dress(part, o, thick):
         joinery.door(part, o, thick, **o.style)
     elif o.kind == "window":
         joinery.window(part, o, thick, **o.style)
+        middle = part.frame @ Vector((o.u, thick * 0.75, o.z + o.h / 2))
+        part.windows.append((middle, part.frame.to_3x3() @ Vector((0, -1, 0)), o.w, o.h))
     elif o.kind == "slit":
         joinery.slit(part, o, thick)
 

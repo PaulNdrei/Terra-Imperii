@@ -22,6 +22,7 @@ internal sealed partial class GroundCover : Node3D
     private readonly Material _stone;
     private readonly Dictionary<PlantKind, Mesh> _meshes = Undergrowth.Meshes();
     private readonly Dictionary<int, Node3D> _tiles = [];
+    private readonly Dictionary<int, Vector3[]> _flowers = [];
     private readonly Queue<(int Tile, List<(PlantKind Kind, Copy Copy)> Plants)> _toPlant = [];
     private readonly List<Vector2[]> _newAreas = [];
     private float[] _cleared;
@@ -63,6 +64,12 @@ internal sealed partial class GroundCover : Node3D
 
     /// <summary>Takes the grass, the flowers and the small stones away inside an outline, in metres.</summary>
     public void Clear(Vector2[] outline) => _newAreas.Add(outline);
+
+    /// <summary>The places with flowers in a circle.</summary>
+    public IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) =>
+        _flowers.Values.Where(tile => new Vector2(tile[0].X, tile[0].Z).DistanceTo(place) < reach + Undergrowth.TileReach)
+            .SelectMany(tile => tile)
+            .Where(flower => new Vector2(flower.X, flower.Z).DistanceTo(place) < reach);
 
     public override void _Process(double delta)
     {
@@ -117,6 +124,11 @@ internal sealed partial class GroundCover : Node3D
         if (_tiles.Remove(tile, out var old))
         {
             old.QueueFree();
+        }
+        _flowers.Remove(tile);
+        if (plants.Where(plant => plant.Kind == PlantKind.Flowers).Select(plant => plant.Copy.Place).ToArray() is { Length: > 0 } flowers)
+        {
+            _flowers[tile] = flowers;
         }
         AddChild(_tiles[tile] = Undergrowth.Plant(plants, _meshes, _plants, _stone));
     }

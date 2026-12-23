@@ -117,13 +117,20 @@ public sealed partial class LandView : Node3D
         var country = PlantedTrees.OfCountry(_relief);
         ShaderMaterial Material(string name) => Paint($"res://Land/{name}.gdshader");
         var (ground, grass) = (Material("terrain"), Material("grass"));
+        ShaderMaterial Low(string name)
+        {
+            var material = Material(name);
+            material.SetShaderParameter("is_low", true);
+            return material;
+        }
+        AddChild(new TrailView(_world, _relief.Land.Columns));
         TerrainMesh.Build(this, _relief, ground);
         WaterMesh.Build(this, _relief, Material("water"));
         var (foliage, changing, stone) = (Material("foliage"), Material("changing_foliage"), Material("stone"));
         var watch = new DetailWatch();
         AddChild(watch);
         AddChild(new WarmUp(Scatter.Make(SmallMeshes.Bush(3), changing, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off)));
-        _cover = new GroundCover(_relief, _trees, country, [ground, grass], watch, Undergrowth.Shapes(foliage, changing, stone));
+        _cover = new GroundCover(_relief, _trees, country, [ground, grass], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")));
         AddChild(_cover);
         var forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, country) { Winter = Winter };
         forest.Changed += () =>

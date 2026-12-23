@@ -152,7 +152,7 @@
   "about.Mill": "Makes flour from grain.",
   "about.Bakery": "Bakes bread from flour and water. It needs a well and a mill.",
   "about.Well": "People drink here, and the bakery takes its water.",
-  "about.Road": "People walk faster on a road. Drag to draw it.",
+  "about.Road": "People walk faster on a road. Paths in the grass show where they walk most. Drag to draw it.",
   "about.BrickHouse": "A better home for six people. It makes them happier than a hut.",
   "about.BrickHouse@Egypt": "A villa with a garden, for six people. It makes them happier than a house.",
   "about.Temple": "People who live near it are happier.",

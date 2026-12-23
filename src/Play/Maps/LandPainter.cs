@@ -9,11 +9,8 @@ namespace Terra.Play.Maps;
 /// </summary>
 public static class LandPainter
 {
-    // The colors of terrain.gdshader and water.gdshader, with the light of the day in them.
-    private static readonly Tint Lush = new(116, 160, 62);
-    private static readonly Tint Meadow = new(163, 183, 84);
-    private static readonly Tint Dry = new(210, 189, 108);
-    private static readonly Tint High = new(190, 158, 104);
+    // The light of the day on the colors of the place. The other colors are those of terrain.gdshader and water.gdshader.
+    private const double Day = 1.13;
     private static readonly Tint Rock = new(186, 174, 156);
     private static readonly Tint Sand = new(238, 212, 156);
     private static readonly Tint Leaves = new(78, 116, 46);
@@ -31,12 +28,13 @@ public static class LandPainter
     public static byte[] Paint(World world, int side)
     {
         var land = world.All<Land>()[0].Component;
+        var look = LandCharacter.Of(land);
         var picture = new Tint[side * side];
         for (var row = 0; row < side; row++)
         {
             for (var column = 0; column < side; column++)
             {
-                picture[(row * side) + column] = Blend(land, column, row, side);
+                picture[(row * side) + column] = Blend(land, look, column, row, side);
             }
         }
         Trees(world, land, picture, side);
@@ -51,7 +49,7 @@ public static class LandPainter
     }
 
     // The mean of some points, so that the coast has a soft edge.
-    private static Tint Blend(Land land, int column, int row, int side)
+    private static Tint Blend(Land land, LandCharacter look, int column, int row, int side)
     {
         const int points = 3;
         double red = 0, green = 0, blue = 0;
@@ -59,14 +57,14 @@ public static class LandPainter
         {
             var c = (int)((column + (((i % points) + 0.5) / points)) * land.Columns / side);
             var r = (int)((row + (((i / points) + 0.5) / points)) * land.Rows / side);
-            var paint = At(land, c, r);
+            var paint = At(land, look, c, r);
             (red, green, blue) = (red + paint.Red, green + paint.Green, blue + paint.Blue);
         }
         const double all = points * points;
         return new((byte)(red / all), (byte)(green / all), (byte)(blue / all));
     }
 
-    private static Tint At(Land land, int c, int r)
+    private static Tint At(Land land, LandCharacter look, int c, int r)
     {
         var (x, z) = (c * Land.CellSize, r * Land.CellSize);
         var height = land.CornerHeight(c, r) / 1000.0;
@@ -76,9 +74,9 @@ public static class LandPainter
             return height > -4 ? Tint.Mix(Shallow, Turquoise, -height / 4) : Tint.Mix(Turquoise, Deep, (-height - 4) / 8);
         }
         // Like the green of the game: near fresh water and on flat ground.
-        var green = land.FertilityAt(x, z) / 100.0;
-        var paint = green > 0.5 ? Tint.Mix(Meadow, Lush, (green - 0.5) * 2) : Tint.Mix(Dry, Meadow, green * 2);
-        paint = Tint.Mix(paint, High, (height - 22) / 40);
+        var green = look.Growth(land.FertilityAt(x, z) / 100f);
+        var paint = green > 0.5 ? Tint.Mix(look.Meadow, look.Lush, (green - 0.5) * 2) : Tint.Mix(look.Dry, look.Meadow, green * 2);
+        paint = Tint.Mix(paint, look.Earth, (height - 22) / 40).Lit(Day);
         paint = ground switch
         {
             Ground.Sand => Sand,

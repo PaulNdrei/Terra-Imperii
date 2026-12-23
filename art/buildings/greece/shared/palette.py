@@ -48,7 +48,6 @@ JAR = [rgb(c) for c in ("CB8B62", "D59A72", "BF7C54")]  # the coarse clay of sto
 WET_CLAY = [rgb(c) for c in ("A98768", "9C7B5E", "B49273")]
 OIL = rgb("B9A63C")
 OLIVES = [rgb(c) for c in ("5B4A56", "7F8C48", "4D3F4B", "6E7B3E")]
-WINE = rgb("7B3040")
 BREAD = [rgb(c) for c in ("CB8E4A", "BC7D3B", "D9A05A")]
 GRAIN = [rgb(c) for c in ("E3B850", "D9AC45", "EBC468")]
 FLOUR = rgb("F2E8D2")

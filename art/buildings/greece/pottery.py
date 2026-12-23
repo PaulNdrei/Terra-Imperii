@@ -55,7 +55,7 @@ def _wheel(b):
     b.lathe(x - 0.9, y - 0.3, F, [(0.18, 0), (0.27, 0.22)], g.JAR[1], sides=8, top=False)
     goods.disc(b, x - 0.9, y - 0.3, F + 0.17, 0.24, g.WATER)
     # Boards on the wall carry the pots that dry in the shade.
-    goods.shelf(b, -1.35, ROOM - 0.32, F, w=1.7, h=1.35, rows=3, goods=lambda p, px, py, z, n: goods.vase(p, px, py, z, 0.33, ("jug", "oil", "amphora")[n % 3], wet=True), step=0.45)
+    goods.shelf(b, -1.65, ROOM - 0.32, F, w=1.5, h=1.35, rows=3, goods=lambda p, px, py, z, n: goods.vase(p, px, py, z, 0.33, ("jug", "oil", "amphora")[n % 3], wet=True), step=0.45)
 
 
 def _kiln(b):
@@ -117,8 +117,8 @@ def _rooms(i):
     goods.shelf(i, -0.3, 3.62, F, w=2.4, h=1.75, rows=4, goods=lambda p, x, y, z, n: goods.vase(p, x, y, z, 0.31, ("jug", "oil", "amphora")[n % 3]) if n % 4 else goods.cup(p, x, y, z, 0.26), step=0.5)
     # The store: vases in straw, and the clay in blocks.
     goods.shelf(i, -3.6, 3.62, F, w=2.6, h=1.75, rows=3, goods=lambda p, x, y, z, n: goods.vase(p, x, y, z, 0.42, "amphora" if n % 2 else "jug"), step=0.55)
-    for k in range(5):
-        i.box(-4.65 + (k % 2) * 0.36, 1.5 + (k // 2) * 0.3, F + (0.24 if k == 4 else 0), 0.32, 0.26, 0.22, g.WET_CLAY, bevel=0.03)
+    for x, y, z in ((-4.65, 1.5, 0), (-4.29, 1.5, 0), (-4.65, 1.8, 0), (-4.29, 1.8, 0), (-4.47, 1.65, 0.22)):
+        i.box(x, y, F + z, 0.32, 0.26, 0.22, g.WET_CLAY, bevel=0.03)
     goods.vase(i, -2.25, 1.75, F, 0.85, "krater")
     goods.basket(i, -4.65, 2.9, F, 0.6, fill=g.STRAW)
 

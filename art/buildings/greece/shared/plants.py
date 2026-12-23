@@ -48,16 +48,3 @@ def vine(part, points, seed=3, leaves=14, spread=0.28, foot=None):
             part.lump(p[0] + r.uniform(-spread, spread), p[1] + r.uniform(-spread, spread), p[2] + r.uniform(-0.06, 0.06), (s, s, s * 0.45), g.VINE, sides=5, rough=0.22, vary=0.08, small=True)
             if i % 4 == 1:
                 part.lathe(p[0], p[1], p[2] - 0.3, [(0.02, 0), (0.09, 0.18), (0.05, 0.32)], g.GRAPE, sides=5)
-
-
-def herbs(part, x, y, z, w, d, rows=3):
-    """A bed of leeks and beans in a frame of stones."""
-    part.box(x, y, z, w, d, 0.14, g.EARTH[2], bevel=0.0)
-    for side in (-1, 1):
-        part.box(x + side * w / 2, y, z, 0.13, d + 0.13, 0.19, g.LIMESTONE, bevel=0.0)
-        part.box(x, y + side * d / 2, z, w, 0.13, 0.185, g.LIMESTONE, bevel=0.0)
-    for i in range(max(2, round(w / 0.42))):
-        for j in range(rows):
-            px = x - w / 2 + (i + 0.5) * w / max(2, round(w / 0.42))
-            py = y - d / 2 + (j + 0.5) * d / rows
-            part.lump(px, py, z + 0.12, (0.24, 0.24, 0.26), [g.VINE, g.LAUREL][j % 2], sides=5, rough=0.2, small=True)

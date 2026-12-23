@@ -6,8 +6,8 @@ X, Y0, HALL, Y1 = 5.0, -4.7, 0.2, 4.8  # the street, the front of the hall, and 
 H, LOW, F = 3.0, 1.0, 0.12
 GATE = (-0.9, 1.9)
 RISE = 1.0
-SIZE, SUNK = 1.85, 0.3
-JARS = [(2.75, -3.65), (3.98, -3.65), (3.0, -2.25), (4.05, -2.35), (3.95, -1.0)]
+SIZE, SUNK = 1.65, 0.3
+JARS = [(3.92, -3.62), (2.72, -2.91), (3.92, -2.2), (2.72, -1.49), (3.92, -0.78)]  # as near as their bellies allow
 
 
 def build(m):
@@ -17,7 +17,7 @@ def build(m):
     _roof(m.roof)
     _goods(m.interior)
     m.marker("Door", 0.5, Y0 - 1.1, 0)
-    m.work((1.75, -2.6, 0.04, 90), (0.0, 1.5, F, 180))
+    m.work((1.65, -2.6, 0.04, 90), (0.0, 1.5, F, 180))
     m.marker("Store", 0, 3.0, F)
     _site(m.stages)
     # The jars belong on the left, where the first camera of the game looks.
@@ -50,14 +50,14 @@ def _yard(b):
         b.box(x, Y0 + 0.18, 0, 0.5, 0.56, 2.0, g.LIMESTONE, bevel=0.03)
         b.box(x, Y0 + 0.18, 2.0, 0.64, 0.7, 0.13, g.LIMESTONE, bevel=0.0, bottom=True)
         goods.vase(b, x, Y0 + 0.18, 2.13, 0.5)
-    site.earth(b, [(-1.6, Y0 + 0.2), (-1.8, Y0 - 1.0), (0.5, Y0 - 1.6), (2.8, Y0 - 1.0), (2.6, Y0 + 0.2)])
+    site.earth(b, [(-1.6, Y0 + 0.5), (-1.8, Y0 - 1.0), (0.5, Y0 - 1.6), (2.8, Y0 - 1.0), (2.6, Y0 + 0.5)])
     with b.indoors():
         site.cobbles(b, -X + 0.3, Y0 + 0.2, X - 0.3, HALL - 0.02, 0.04, 0.95)
         for n, (x, y) in enumerate(JARS):
-            b.lathe(x, y, 0.045, [(0.78, 0), (0.72, 0.05)], g.EARTH[1], sides=10, smooth=False)
-            goods.pithos(b, x, y, 0.08, SIZE * (1 - 0.05 * (n % 2)), sunk=SUNK, lid=n not in (1, 2), fill=g.OIL)
+            b.lathe(x, y, 0.045, [(0.68, 0), (0.63, 0.05)], g.EARTH[1], sides=10, smooth=False)
+            goods.pithos(b, x, y, 0.08, SIZE * (1 - 0.04 * (n % 2)), sunk=SUNK, lid=n not in (1, 2), fill=g.OIL)
     # A ladle and a jug wait beside the open jar.
-    goods.vase(b, 1.95, -1.55, 0.04, 0.62, "jug")
+    goods.vase(b, 1.95, -0.6, 0.04, 0.62, "jug")
     # A block of stone with hollows: the city tests here if a measure is honest.
     b.box(-2.9, -0.8, 0, 1.9, 0.75, 0.72, g.LIMESTONE, bevel=0.03)
     for k, r in enumerate((0.26, 0.2, 0.14)):
@@ -111,7 +111,7 @@ def _site(parts):
         for n, (x, y) in enumerate(JARS):
             if part is two:
                 # Pits for the jars, and the first jar on its side.
-                part.lathe(x, y, 0.03, [(0.7, 0), (0.62, 0.12), (0.5, 0.12), (0.46, 0.02)], g.EARTH[2], sides=9, smooth=False)
+                part.lathe(x, y, 0.03, [(0.66, 0), (0.6, 0.12), (0.5, 0.12), (0.46, 0.02)], g.EARTH[2], sides=9, smooth=False)
             else:
                 goods.pithos(part, x, y, 0.03, SIZE, sunk=SUNK, lid=False, bands=False)
     with two.placed(-1.5, -2.6, 0.55, turn=30, tilt=90):

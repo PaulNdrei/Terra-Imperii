@@ -3,12 +3,13 @@
 from shared import columns, goods, palette as g, plants, roofs, site, walls
 
 X0, XM, X1, Y0, Y1 = -5.2, 0.3, 5.3, -3.7, 4.2  # the room lies on the left of XM, and the court on its right
-H, LOW, F = 2.9, 1.35, 0.12
+H, LOW, F = 3.15, 1.35, 0.12
 RISE = 0.98
 SHOP, DOOR = 1.75, 4.3  # along the front
 GATE = (2.0, 3.5)
 OVENS = [(1.95, 2.75, 1.35), (4.0, 2.75, 1.35)]
 SHED = 1.35  # the front of the roof over the ovens
+BEAM = 2.36  # its height there. The roof stays under the eave of the room.
 
 
 def build(m):
@@ -58,7 +59,7 @@ def _front(m):
     goods.basket(b, x - 0.7, Y0 - 0.55, 0.015, 0.7, fill=g.BREAD)
     goods.basket(b, x + 0.25, Y0 - 0.6, 0.015, 0.6, fill=g.BREAD)
     goods.vase(b, X0 + DOOR + 0.95, Y0 - 0.35, 0.015, 0.8)
-    site.earth(b, [(X0 + 0.2, Y0 + 0.1), (X0 - 0.1, Y0 - 1.2), (-1.5, Y0 - 1.8), (2.8, Y0 - 1.6), (4.6, Y0 - 0.9), (4.4, Y0 + 0.1)])
+    site.earth(b, [(X0 + 0.2, Y0 + 0.34), (X0 - 0.1, Y0 - 1.2), (-1.5, Y0 - 1.8), (2.8, Y0 - 1.6), (4.6, Y0 - 0.9), (4.4, Y0 + 0.34)])
 
 
 def _court(b):
@@ -68,8 +69,8 @@ def _court(b):
         goods.dome_oven(b, x, y, 0.05, size)
         b.lathe(x, y, 0.05 + 0.4 + size * 0.68, [(0.12, 0), (0.1, 0.16)], g.SOOT, sides=7, smooth=False)
     for x in (XM + 0.25, 2.95, X1 - 0.3):
-        columns.post(b, x, SHED + 0.02, 0.05, 2.32, 0.14)
-    b.box((XM + X1) / 2, SHED + 0.02, 2.36, X1 - XM - 0.1, 0.16, 0.16, g.WOOD, bevel=0.0, bottom=True)
+        columns.post(b, x, SHED + 0.02, 0.05, BEAM - 0.2, 0.14)
+    b.box((XM + X1) / 2, SHED + 0.02, BEAM - 0.16, X1 - XM - 0.1, 0.16, 0.16, g.WOOD, bevel=0.0, bottom=True)
     for k in range(9):
         y = 0.45 - (k % 5) * 0.2 if k < 5 else 0.35 - (k - 5) * 0.2
         b.rod((4.1, y, 0.13 + (k // 5) * 0.16), (4.95, y + 0.03, 0.13 + (k // 5) * 0.16), 0.09, g.BARK, sides=6, end_color=g.PALE_WOOD)
@@ -86,9 +87,9 @@ def _roof(r):
     with r.placed((X0 + XM) / 2, 0, 0, turn=-90):
         half = (XM - X0) / 2
         roofs.gable(r, -Y1, -half, -Y0, half, H, RISE, eave=0.35, side=0.32, tile=(0.68, 0.98))
-    roofs.leaf(r, (X0 + XM) / 2, Y0 - 0.33, H + RISE + 0.24, 0.44)
-    roofs.pent(r, XM + 0.02, SHED, X1, Y1, 2.35 + 0.17, 0.2, eave=0.3, side=0.0, sides=(False, False, False), tile=(0.7, 1.05), back=0.15)
-    r.box(XM + 2.55, Y1 - 0.18, 2.34, X1 - XM - 0.1, 0.3, 0.64, g.MUD, bevel=0.0, bottom=True)
+    roofs.leaf(r, (X0 + XM) / 2, Y0 - 0.33, H + RISE + 0.24, 0.44, color=g.TILES, back=g.COVERS[0])
+    roofs.pent(r, XM + 0.02, SHED, X1, Y1, BEAM, 0.13, eave=0.3, side=0.0, sides=(False, True, False), tile=(0.7, 1.05), back=0.15)
+    r.box((XM + X1) / 2 + 0.04, Y1 - 0.16, BEAM - 0.02, X1 - XM - 0.1, 0.3, 0.43, g.MUD, bevel=0.0, bottom=True)
 
 
 def _room(i):

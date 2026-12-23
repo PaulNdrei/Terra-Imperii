@@ -106,7 +106,7 @@ def _stall(b, r, w, tone):
 def _pots(b, i, w):
     for k, (x, kind, size) in enumerate(((-0.95, "amphora", 0.62), (-0.5, "jug", 0.42), (-0.05, "krater", 0.5), (0.45, "oil", 0.42), (0.9, "amphora", 0.55))):
         goods.vase(i, x, -0.25 + (k % 2) * 0.12, 0.82, size, kind)
-    goods.vase(b, w / 2 + 0.35, -0.55, 0.02, 0.95, "krater")
+    goods.vase(b, w / 2 + 0.55, -0.55, 0.02, 0.85, "krater")
     goods.vase(i, -w / 2 - 0.35, -0.6, 0.02, 1.0)
 
 
@@ -135,7 +135,8 @@ def _changer(b, i):
     for k in range(4):
         i.box(-3.15 + k * 0.32, 0, F + 0.78, 0.13 + 0.035 * k, 0.13 + 0.035 * k, 0.1 + 0.02 * k, g.LAVA, bevel=0.0)
     goods.vase(i, -1.95, 0.05, F + 0.78, 0.3, "jug")
-    for x in (-7.6, 7.6):
+    # The benches stand between the doors of the rooms.
+    for x in (-5.85, 4.4):
         b.box(x, 1.55, F, 2.6, 0.42, 0.42, g.LIMESTONE[0], bevel=0.0)
 
 

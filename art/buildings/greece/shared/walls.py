@@ -27,11 +27,10 @@ def door(u, w=1.1, h=2.05, z=0.1, leaves=1, color=None, trim=None, step=True, op
     return hole
 
 
-def window(u, w=0.62, h=0.55, z=1.75, shutter=None):
+def window(u, w=0.62, h=0.55, z=1.75):
     """Small and high, because the street must not look into a Greek house."""
     hole = gap(u, w, h, z)
     hole.kind = "greek window"
-    hole.style = dict(shutter=shutter)
     return hole
 
 
@@ -90,10 +89,6 @@ def _dress(part, o, thick):
         part.box(o.u, 0.02, o.z - 0.08, o.w + 0.24, 0.2, 0.09, g.LIMESTONE, bevel=0.0, bottom=True)
         for k in (-1, 1):
             part.box(o.u + k * o.w / 6, thick * 0.4, o.z, 0.05, 0.05, o.h, g.DARK_WOOD, bevel=0.0)
-        if o.style["shutter"]:
-            with part.placed(o.low, -0.035, o.z, turn=16):
-                part.box(-o.w / 2, 0, 0, o.w, 0.045, o.h, o.style["shutter"], bevel=0.0, bottom=True)
-                part.box(-o.w / 2, -0.04, o.h * 0.42, o.w * 0.9, 0.04, 0.08, g.DARK_WOOD, bevel=0.0, bottom=True)
         middle = part.frame @ Vector((o.u, thick * 0.75, o.z + o.h / 2))
         part.windows.append((middle, part.frame.to_3x3() @ Vector((0, -1, 0)), o.w, o.h))
 

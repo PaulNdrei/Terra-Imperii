@@ -59,7 +59,7 @@ def _court(b):
     for x in (0.55, 2.75):
         columns.post(b, x, PORCH, F, H - F - 0.17, 0.17)
     b.box((WING + X) / 2 + 0.05, PORCH, H - 0.17, X - WING - 0.2, 0.18, 0.18, g.WOOD, bevel=0.0, bottom=True)
-    plants.olive(b, 3.55, -3.55, 0.03, 1.12, seed=5)
+    plants.olive(b, 3.2, -2.7, 0.03, 0.95, seed=5)
     plants.vine(b, [(0.4, PORCH - 0.14, H - 0.1), (2.7, PORCH - 0.14, H - 0.12), (4.3, PORCH - 0.14, H - 0.08)], foot=(0.3, PORCH - 0.35), leaves=9, spread=0.1)
     columns.altar(b, -0.45, -2.6, 0.05, 0.5, 0.45, 0.68, fire=False, painted=False)
     goods.jar(b, -1.2, -4.25, 0.05, 0.85)

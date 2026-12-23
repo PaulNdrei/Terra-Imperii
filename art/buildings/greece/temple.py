@@ -97,6 +97,14 @@ def _beams(r):
     r.face([(-OX + 0.5, -OY + 0.5, Z + 0.24), (-OX + 0.5, OY - 0.5, Z + 0.24), (OX - 0.5, OY - 0.5, Z + 0.24), (OX - 0.5, -OY + 0.5, Z + 0.24)], g.WOOD[0])
     for k in range(9):
         r.box(0, ALONG[k], Z + 0.08, OX * 2 - 1.0, 0.24, 0.17, g.WOOD, bevel=0.0, bottom=True)
+    # The walls of the room and the beams on its inner columns go up to that wood.
+    x0, y0, x1, y1 = CELL
+    for x in (x0 + 0.18, x1 - 0.18):
+        r.box(x, (y0 + y1) / 2, Z - 0.03, 0.34, y1 - y0 - 0.02, 0.265, g.MARBLE[0], bevel=0.0)
+    for y in (y0 + 0.18, y1 - 0.18):
+        r.box(0, y, Z - 0.03, x1 - x0 - 0.7, 0.34, 0.265, g.MARBLE[0], bevel=0.0)
+    for x in (-1.5, 1.5):
+        r.box(x, (y0 + y1) / 2, Z - 0.05, 0.26, y1 - y0 - 0.7, 0.14, g.WOOD, bevel=0.0, bottom=True)
 
 
 def _plate(r, x, y, k):

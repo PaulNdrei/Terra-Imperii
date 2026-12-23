@@ -115,11 +115,11 @@ def lines(points, step, margin=0.25):
     return result
 
 
-def upper(part, pitches, a, b, z, thick=0.36, color=g.MUD, inside=None, step=1.8, drop=0.02, join=min, cap=(False, False)):
+def upper(part, pitches, a, b, z, thick=0.36, color=g.MUD, inside=None, step=1.8, drop=0.02, join=min):
     """The wall between the top z of the rooms and the roof, along a line. The roof takes it away, so the rooms stay open.
 
     pitches: one plane, or two. join is min for a gable and max for a valley.
-    cap says which end is free. At a corner the next wall hides the end.
+    It has no face at its ends, because the next wall hides them.
     """
     length = math.dist(a, b)
     way = Vector(((b[0] - a[0]) / length, (b[1] - a[1]) / length))
@@ -145,9 +145,6 @@ def upper(part, pitches, a, b, z, thick=0.36, color=g.MUD, inside=None, step=1.8
                     continue
                 points = [m for n, m in enumerate(points) if n < 2 or m[2] - z > 0.004]
                 part.face(points[::flip], part.pick(tone, 0.02))
-        for u, flip, free in ((0, 1, cap[0]), (length, -1, cap[1])):
-            if free and top(u, 0) - z > 0.02:
-                part.face([(u, thick, z), (u, 0, z), (u, 0, top(u, 0)), (u, thick, max(z + 0.001, top(u, thick)))][::flip], part.pick(color, 0.02))
 
 
 def top_of(pitch, a, way, u):
@@ -174,7 +171,7 @@ def valley(part, a, b, color=None):
     part.beam(a, b, 0.24, 0.06, color or g.COVERS[2])
 
 
-def gable(part, x0, y0, x1, y1, z, rise, eave=0.4, side=0.3, wall=g.MUD, tile=(0.66, 0.95), thick=0.36, colors=None, covers=None, trim=None, tails=1.1, join=2, inside=None):
+def gable(part, x0, y0, x1, y1, z, rise, eave=0.4, side=0.3, wall=g.MUD, tile=(0.66, 0.95), thick=0.36, colors=None, covers=None, trim=None, tails=1.1, join=2):
     """Two low slopes with the ridge along x. The end walls belong to the roof."""
     middle = (y0 + y1) / 2
     pitch = rise / (middle - y0)
@@ -186,27 +183,27 @@ def gable(part, x0, y0, x1, y1, z, rise, eave=0.4, side=0.3, wall=g.MUD, tile=(0
     ridge(part, (a - 0.03, middle, top), (b + 0.03, middle, top), color=covers)
     if wall:
         for p, q in (((x1, y0), (x1, y1)), ((x0, y1), (x0, y0))):
-            upper(part, [front, back], p, q, z, thick, wall, inside)
+            upper(part, [front, back], p, q, z, thick, wall)
     return front, back
 
 
-def pent(part, x0, y0, x1, y1, z, pitch, eave=0.35, side=0.22, sides=(True, True, True), wall=g.MUD, tile=(0.66, 0.95), thick=0.36, tails=1.1, colors=None, back=0.22):
+def pent(part, x0, y0, x1, y1, z, pitch, eave=0.35, side=0.22, sides=(True, True, True), tile=(0.66, 0.95), back=0.22):
     """One slope that falls to the front (-y), with its high edge over the back wall.
 
     sides says which walls the roof closes: left, right and back. Returns the plane and the shape, for the building site.
     """
     plane = Pitch((x0, y0), 90, pitch, z + 0.05)
     shape = [(x0 - side, y0 - eave), (x1 + side, y0 - eave), (x1 + side, y1 + back), (x0 - side, y1 + back)]
-    slope(part, plane, shape, tile, colors, tails=tails)
+    slope(part, plane, shape, tile)
     ridge(part, plane.on(x0 - side, y1 + back, SLAB + 0.06), plane.on(x1 + side, y1 + back, SLAB + 0.06), 0.14, 0.9)
     for wanted, a, b in zip(sides, ((x0, y1), (x1, y0), (x1, y1)), ((x0, y0), (x1, y1), (x0, y1))):
         if wanted:
-            upper(part, plane, a, b, z, thick, wall)
+            upper(part, plane, a, b, z)
     return plane, shape
 
 
 def leaf(part, x, y, z, size=0.3, turn=0.0, color=g.CREAM, back=g.BAND, fine=True):
-    """A painted leaf of clay (antefix) that ends a row of covers on a public building."""
+    """A leaf of clay (antefix) that ends a row of covers. Paint it only on a public building."""
     with part.placed(x, y, z, turn=turn):
         shape = [(-0.42, 0), (0.42, 0), (0.5, 0.4), (0.3, 0.8), (0, 1.0), (-0.3, 0.8), (-0.5, 0.4)] if fine else [(-0.42, 0), (0.42, 0), (0.48, 0.5), (0, 1.0), (-0.48, 0.5)]
         with part.solid():

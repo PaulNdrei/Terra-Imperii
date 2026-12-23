@@ -81,7 +81,7 @@ def _court(b):
         columns.doric(b, x, PORCH, F + 0.06, H - F - 0.26, 0.17, fine=False, stone=g.LIMESTONE[1])
     b.box(0, PORCH, H - 0.2, CX * 2 - 0.2, 0.26, 0.21, g.WOOD, bevel=0.0, bottom=True)
     z = F + 0.012
-    columns.altar(b, 0, -1.7, z, 0.72, 0.56, 0.82)
+    columns.altar(b, 0, -1.7, z, 0.72, 0.56, 0.82, painted=False)
     # The head of the cistern that keeps the rain, with its rope and jar.
     b.lathe(-2.15, -3.4, z, [(0.44, 0), (0.42, 0.55), (0.5, 0.6), (0.48, 0.72), (0.34, 0.72), (0.32, 0.3)], g.LIMESTONE[0], sides=10, smooth=False, top=False)
     b.lathe(-2.15, -3.4, z + 0.42, [(0.33, 0), (0.05, 0.01)], g.WATER, sides=10)
@@ -116,7 +116,7 @@ def _roof(r):
         edge = s * (X + OUT)
         roofs.ridge(r, side.on(edge, Y0 - OUT, up), side.on(edge, BLOCK - 0.02, up), 0.15, 0.95)
         roofs.ridge(r, side.on(s * A2[0], Y0 - OUT, up), side.on(edge, Y0 - OUT, up), 0.13)
-        a, e = ((X, Y0), (X, BLOCK)) if s > 0 else ((-X, BLOCK), (-X, Y0))
+        a, e = ((X, Y0), (X, BLOCK - 0.15)) if s > 0 else ((-X, BLOCK - 0.15), (-X, Y0))
         roofs.upper(r, side, a, e, H, step=2.8)
     roofs.ridge(r, SOUTH.on(-A2[0], Y0 - OUT, up), SOUTH.on(A2[0], Y0 - OUT, up), 0.15, 0.95)
     roofs.upper(r, [SOUTH, EAST], (0, Y0), (X, Y0), H, join=max)
@@ -138,9 +138,9 @@ def _upper(r):
                 _window(r, u, 4.15 if n == 0 else 3.9)
     r.face([(-X + 0.4, BLOCK, H + 0.02), (-X + 0.4, Y1 - 0.4, H + 0.02), (X - 0.4, Y1 - 0.4, H + 0.02), (X - 0.4, BLOCK, H + 0.02)], g.WOOD[2])
     front, back = roofs.gable(r, -X, BLOCK - 0.15, X, Y1, TOP, 0.82, eave=0.42, side=0.3, tile=(0.76, 1.1))
-    # A painted leaf stands on each end of the ridge.
+    # A plain leaf of clay stands on each end of the ridge.
     for s in (-1, 1):
-        roofs.leaf(r, s * (X + 0.31), (BLOCK - 0.15 + Y1) / 2, TOP + 0.82 + 0.27, 0.42, turn=90 * s)
+        roofs.leaf(r, s * (X + 0.31), (BLOCK - 0.15 + Y1) / 2, TOP + 0.82 + 0.27, 0.42, turn=90 * s, color=g.TILES, back=g.COVERS[0])
 
 
 def _window(r, u, z):
@@ -155,13 +155,16 @@ def _window(r, u, z):
 
 
 def _andron(i):
-    """The dining room: red walls, couches along them, and a floor of pebbles with the meander."""
+    """The dining room: red walls, couches on a raised edge along them, and a floor of pebbles with the meander."""
     x0, x1, y0, y1 = -X + 0.36, -CX - 0.12, Y0 + 0.36, FRONT - 0.12
     _paint(i, [((x0, y1), (x0, y0)), ((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (-3.66, y1)), ((-4.9, y1), (x0, y1))], walls.RED_ROOM)
     up = FRONT + 0.12
     _paint(i, [((x0, BLOCK - 0.15), (x0, up)), ((x0, up), (-4.9, up)), ((-3.66, up), (x1, up)), ((x1, up), (x1, -1.6))], walls.YELLOW_ROOM)
     z = F + 0.008
     i.face([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], g.LIMESTONE[2])
+    edge = 0.1
+    for ax, bx, ay, by in ((x0, -6.42, y0, y1), (-6.42, -4.35, y0, -6.86), (-4.35, x1, y0, -5.5)):
+        i.box((ax + bx) / 2, (ay + by) / 2, z, bx - ax, by - ay, edge, g.LIMESTONE[0], bevel=0.0)
     cx, cy, w = -5.35, -5.85, 0.95
     i.face([(cx - w, cy - w, z + 0.007), (cx + w, cy - w, z + 0.007), (cx + w, cy + w, z + 0.007), (cx - w, cy + w, z + 0.007)], g.rgb("2F3A48"))
     for turn in range(4):
@@ -169,8 +172,8 @@ def _andron(i):
             goods.meander(i, -w + 0.08, w - 0.4, 0, -w + 0.08, 0.3)
     i.lathe(cx, cy, z + 0.014, [(0.3, 0), (0.29, 0.002)], g.PURPLE, sides=8)
     for x, y, turn, tone, trim in ((-6.95, -5.45, 0, g.PURPLE, g.YELLOW), (-5.45, -7.38, 90, g.GREEN, g.CREAM), (-3.82, -6.6, 0, g.YELLOW, g.BAND)):
-        goods.couch(i, x, y, z, turn=turn, blanket=tone, stripe=trim)
-    for x, y in ((-6.1, -5.3), (-5.2, -6.55)):
+        goods.couch(i, x, y, z + edge, turn=turn, blanket=tone, stripe=trim)
+    for x, y in ((-6.04, -5.3), (-5.2, -6.55)):
         goods.table(i, x, y, z, 0.7, 0.4, 0.44)
         goods.cup(i, x - 0.15, y, z + 0.44, 0.2)
     # The room before it, where the wine meets the water.
@@ -202,7 +205,7 @@ def _kitchen(i, flame):
     goods.bench(i, 7.05, -1.6, F, 1.9, 0.6, 0.78, turn=90)
     for k in range(2):
         goods.loaf(i, 7.05, -2.2 + k * 0.4, F + 0.78, 0.27)
-    goods.shelf(i, 5.9, 0.42, F, w=1.7, h=1.5, rows=3, goods=lambda p, x, y, z, n: goods.vase(p, x, y, z, 0.27, "jug") if n % 3 == 0 else goods.cup(p, x, y, z, 0.24), step=0.55)
+    goods.shelf(i, 6.4, BLOCK - 0.33, F, w=1.7, h=1.5, rows=3, goods=lambda p, x, y, z, n: goods.vase(p, x, y, z, 0.27, "jug") if n % 3 == 0 else goods.cup(p, x, y, z, 0.24), step=0.55)
     goods.basket(i, 4.0, -3.75, F, 0.55, fill=g.FIGS)
     goods.sack(i, 6.9, -3.6, F, 0.62, fill=g.GRAIN[0])
     # The store, behind the small room at the door.

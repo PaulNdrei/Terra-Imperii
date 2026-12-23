@@ -34,12 +34,11 @@ def ionic(part, x, y, z, h, r, stone=None, sides=8):
     part.box(x, y, top + r * 0.98, r * 2.9, r * 2.2, r * 0.32, shade, bevel=0.0, bottom=True)
 
 
-def post(part, x, y, z, h, size=0.17, color=None, plate=True):
+def post(part, x, y, z, h, size=0.17):
     """A wooden post on a stone foot, with a short beam on top: the column of a house."""
     part.box(x, y, z, size * 1.9, size * 1.9, 0.18, g.LIMESTONE, bevel=0.0)
-    part.box(x, y, z + 0.17, size, size, h - 0.17, color or g.WOOD, bevel=0.025, taper=0.9)
-    if plate:
-        part.box(x, y, z + h - 0.13, size * 3.2, size * 1.2, 0.13, color or g.WOOD, bevel=0.0, bottom=True)
+    part.box(x, y, z + 0.17, size, size, h - 0.17, g.WOOD, bevel=0.025, taper=0.9)
+    part.box(x, y, z + h - 0.13, size * 3.2, size * 1.2, 0.13, g.WOOD, bevel=0.0, bottom=True)
 
 
 def herm(part, x, y, z=0.0, turn=0.0):
@@ -49,7 +48,7 @@ def herm(part, x, y, z=0.0, turn=0.0):
         part.box(0, 0, 0.14, 0.27, 0.24, 1.08, g.MARBLE, bevel=0.0, taper=1.08)
         part.box(0, 0, 0.98, 0.52, 0.12, 0.12, g.MARBLE, bevel=0.0, bottom=True)
         part.lathe(0, 0, 1.22, [(0.09, 0), (0.085, 0.07), (0.13, 0.15), (0.135, 0.27), (0.07, 0.36)], g.MARBLE[0], sides=6)
-        part.lathe(0, 0.01, 1.42, [(0.15, 0), (0.155, 0.06), (0.09, 0.15), (0.02, 0.18)], g.DARK_WOOD[0], sides=6)
+        part.lathe(0, 0.01, 1.46, [(0.15, 0), (0.16, 0.05), (0.115, 0.14), (0.03, 0.19)], g.DARK_WOOD[0], sides=6)
         part.box(0, -0.1, 1.25, 0.15, 0.1, 0.17, g.DARK_WOOD[0], bevel=0.0, bottom=True, taper=1.3)
         # A wreath of laurel hangs on the pillar.
         with part.placed(0, -0.12, 0.72, tilt=90):

@@ -173,16 +173,16 @@ def chest(part, x, y, z, w=0.9, turn=0.0, paint=g.YELLOW):
         part.box(0, 0, 0.43, w + 0.06, 0.54, 0.09, g.WOOD, bevel=0.03, bottom=True)
 
 
-def shelf(part, x, y, z, w=1.4, h=1.4, d=0.34, rows=3, goods=None, turn=0.0, step=0.36, top=True):
+def shelf(part, x, y, z, w=1.4, h=1.4, d=0.34, rows=3, goods=None, step=0.36):
     """Boards against a wall (its back is +y). goods(part, x, y, z, n) puts one thing on it."""
-    with part.placed(x, y, z, turn=turn):
+    with part.placed(x, y, z):
         for sx in (-1, 1):
             part.box(sx * (w / 2 - 0.04), 0, 0, 0.08, d, h, g.WOOD, bevel=0.0)
         count = max(1, int(w / step))
         for row in range(rows):
             level = 0.12 + (h - 0.18) * row / max(1, rows - 1)
             part.box(0, 0, level, w, d, 0.05, g.PALE_WOOD, bevel=0.0, bottom=True)
-            for i in range(count if goods and (top or row < rows - 1) else 0):
+            for i in range(count if goods else 0):
                 goods(part, (i - (count - 1) / 2) * (w - 0.36) / max(1, count - 1), 0, level + 0.05, row * count + i)
 
 
@@ -195,18 +195,16 @@ def rug(part, x, y, z, w, d, turn=0.0, color=g.PURPLE, border=g.WOOL[0], heart=g
                     part.face([(-a, -b, h), (a, -b, h), (a, b, h), (-a, b, h)], part.pick(tone, 0.02))
 
 
-def meander(part, x0, x1, y, z, size=0.2, color=g.CREAM, turn=0.0):
+def meander(part, x0, x1, y, z, size=0.2, color=g.CREAM):
     """The line that hooks over and over, painted on a face that looks to -y. It is the sign of the Greeks."""
     count = max(1, round((x1 - x0) / size))
     s = (x1 - x0) / count
-    w = s * 0.16
     for k in range(count):
         a = x0 + k * s
         for u, v, wide, tall in ((0, 0.84, 0.84, 0.16), (0.68, 0.3, 0.16, 0.54), (0.32, 0.3, 0.36, 0.16), (0, 0, 0.16, 0.84), (0.16, 0, 0.84, 0.16)):
             p, q, low, high = a + u * s, a + (u + wide) * s, z + v * s, z + (v + tall) * s
             with part.solid():
                 part.face([(p, y, low), (q, y, low), (q, y, high), (p, y, high)], color)
-    return w
 
 
 def loom(part, x, y, z, turn=0.0, cloth=g.PURPLE):
@@ -225,14 +223,13 @@ def loom(part, x, y, z, turn=0.0, cloth=g.PURPLE):
             part.box(px, -0.09, 0.2, 0.1, 0.07, 0.15, g.JAR, bevel=0.0, bottom=True, taper=0.7)
 
 
-def quern(part, x, y, z, turn=0.0, table_=True):
+def quern(part, x, y, z, turn=0.0):
     """The mill of Olynthus: a flat stone on a table, and a stone with a hopper that a long bar swings over it.
 
     The miller stands at -y and pushes the bar to the left and to the right.
     """
     with part.placed(x, y, z, turn=turn):
-        if table_:
-            part.box(0, 0.05, 0, 1.15, 0.8, 0.58, g.MUD_PALE, bevel=0.03)
+        part.box(0, 0.05, 0, 1.15, 0.8, 0.58, g.MUD_PALE, bevel=0.03)
         part.box(0, 0.05, 0.58, 1.05, 0.7, 0.1, g.LAVA, bevel=0.024)
         part.box(0.06, 0.05, 0.68, 0.52, 0.5, 0.15, g.LAVA, bevel=0.024)
         part.box(0.06, 0.05, 0.8, 0.3, 0.26, 0.05, g.GRAIN, bevel=0.0)
@@ -242,13 +239,11 @@ def quern(part, x, y, z, turn=0.0, table_=True):
             part.lathe(px, py, 0.675, [(0.11, 0), (0.02, 0.05)], g.FLOUR, sides=6)
 
 
-def dome_oven(part, x, y, z, size=1.2, turn=0.0, brick=True):
+def dome_oven(part, x, y, z, size=1.2):
     """A dome of clay with a mouth at -y. Its fire burns inside, and then the bread takes its place."""
-    s = size
-    with part.placed(x, y, z, turn=turn):
-        if brick:
-            part.lathe(0, 0, 0, [(0.6 * s, 0), (0.6 * s, 0.4)], g.LIMESTONE, sides=12, smooth=False)
-        up = 0.4 if brick else 0.0
+    s, up = size, 0.4
+    with part.placed(x, y, z):
+        part.lathe(0, 0, 0, [(0.6 * s, 0), (0.6 * s, up)], g.LIMESTONE, sides=12, smooth=False)
         part.lathe(0, 0, up, [(0.54 * s, 0), (0.53 * s, 0.24 * s), (0.42 * s, 0.5 * s), (0.22 * s, 0.66 * s), (0.09 * s, 0.7 * s)], lambda *_: part.pick(g.MUD_DARK, 0.03), sides=12)
         part.box(0, -0.47 * s, up - 0.02, 0.52 * s, 0.26 * s, 0.42 * s, g.MUD_DARK, bevel=0.03)
         part.box(0, -0.56 * s, up + 0.01, 0.34 * s, 0.1 * s, 0.3 * s, g.SOOT, bevel=0.0)

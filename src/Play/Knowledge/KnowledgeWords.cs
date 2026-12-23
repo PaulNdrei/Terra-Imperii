@@ -96,13 +96,15 @@ public static class KnowledgeWords
                 return notice.Count == 1
                     ? texts["notice.Learned.story", Name(texts, last.Piece), Story(world, texts, last), gives]
                     : texts[notice.Key, notice.Count, Name(texts, last.Piece)];
-            case NoticeKind.NewIdea when world.Has<Citizen>(new(notice.Place)):
+            case NoticeKind.NewIdea when notice.Count == 1 && world.Has<Citizen>(new(notice.Place)):
                 return texts["notice.NewIdea.name", PersonWords.Name(world, texts, notice.Place)];
             case NoticeKind.Forgotten when notice.Count == 1:
                 return texts["notice.Forgotten.name", Name(texts, (Piece)notice.Place)];
             case NoticeKind.KnowledgeFades when Memory.AtRisk(world) is [var (piece, person), ..]:
-                return person == 0 ? texts["notice.KnowledgeFades.nobody", Name(texts, piece.Piece)]
+                // The most urgent one has its name, so that the player knows what to do.
+                var urgent = person == 0 ? texts["notice.KnowledgeFades.nobody", Name(texts, piece.Piece)]
                     : texts["notice.KnowledgeFades.last", PersonWords.Name(world, texts, person), Name(texts, piece.Piece)];
+                return notice.Count > 1 ? $"{urgent}. {texts[notice.Key, notice.Count - 1]}" : urgent;
             default:
                 return texts[notice.Key, notice.Count, ""];
         }
@@ -114,12 +116,12 @@ public static class KnowledgeWords
         var nearness = state is { IsKnown: true } ? Nearness.Known : KnowledgeRules.IsNear(known, kind) ? Nearness.Near : Nearness.Far;
         return new(
             kind.Piece, kind.Realm, Name(texts, kind.Piece), nearness, (state?.Progress ?? 0) / (float)Learning.Full,
-            Gives(world, texts, kind), nearness == Nearness.Known ? [] : Ways(world, texts, kind, state?.Progress ?? 0),
+            Gives(world, texts, kind), nearness == Nearness.Known ? [] : Ways(world, texts, kind, state?.Progress ?? 0, nearness == Nearness.Near),
             [.. kind.Needs.Where(need => !known.Knows(need)).Select(need => Name(texts, need))],
             state is { IsKnown: true } ? Story(world, texts, state) : null, known.Study == kind.Piece);
     }
 
-    private static string[] Ways(World world, Texts texts, PieceKind kind, int progress)
+    private static string[] Ways(World world, Texts texts, PieceKind kind, int progress, bool isNear)
     {
         List<string> ways = [];
         if (PieceKinds.Book(Culture.Of(world)).Contains(kind))
@@ -132,7 +134,7 @@ public static class KnowledgeWords
         }
         if (kind.Practice > 0)
         {
-            ways.Add(texts["way.Practice", texts[$"skill.{kind.Skill}"]]);
+            ways.Add(texts[isNear ? "way.Practice" : "way.Practice.later", texts[$"skill.{kind.Skill}"]]);
         }
         if (kind.TradeDays > 0)
         {

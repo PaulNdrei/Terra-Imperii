@@ -164,22 +164,24 @@ public sealed class KnowledgeTests
         Assert.False(Schools.HasSeat(town.World, school, town.Settler(31, 32)));
     }
 
-    [Fact]
-    public void Builders_who_build_much_find_the_arch_and_the_temple_opens()
+    [Theory]
+    [InlineData(Piece.Bricks, BuildingType.BrickHouse)]
+    [InlineData(Piece.Arch, BuildingType.Temple)]
+    public void Builders_who_build_much_open_a_building(Piece piece, BuildingType opens)
     {
         var town = New();
         var mason = town.Settler(30, 30);
         town.Run(1);
         Teach(town, Piece.Mortar, Piece.Wedges);
-        var kind = PieceKinds.Of(Piece.Arch);
+        var kind = PieceKinds.Of(piece);
         town.World.Set(mason, Skills.None.After(Skill.Building, 100));
         Discovery.Practice(town.World, mason, Skill.Building, kind.Practice / 2);
-        Assert.InRange(Progress(town, Piece.Arch), (Learning.Full / 2) - 1, Learning.Full / 2);
-        Assert.Equal(Refusal.NotKnown, Place(town, BuildingType.Temple));
+        Assert.InRange(Progress(town, piece), (Learning.Full / 2) - 1, Learning.Full / 2);
+        Assert.Equal(Refusal.NotKnown, Place(town, opens));
         Discovery.Practice(town.World, mason, Skill.Building, kind.Practice);
-        var arch = KnowledgeRules.Of(town.World)!.Find(Piece.Arch)!;
-        Assert.Equal((Way.Practice, mason.Id), (arch.By, arch.Finder!.Person));
-        Assert.Equal(Refusal.None, Place(town, BuildingType.Temple));
+        var found = KnowledgeRules.Of(town.World)!.Find(piece)!;
+        Assert.Equal((Way.Practice, mason.Id), (found.By, found.Finder!.Person));
+        Assert.Equal(Refusal.None, Place(town, opens));
     }
 
     [Fact]

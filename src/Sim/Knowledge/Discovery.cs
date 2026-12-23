@@ -39,7 +39,7 @@ internal static class Discovery
         }
     }
 
-    /// <summary>Carriers exchanged goods. The city hears of the nearest piece that the other one knows, once each day.</summary>
+    /// <summary>Carriers exchanged goods. The city hears of the piece that the player wants, or of the nearest one that the other city knows, once each day.</summary>
     public static void Trade(World world, int city, int partner)
     {
         if (KnowledgeRules.Of(world, city) is not { } known || KnowledgeRules.Of(world, partner) is not { } theirs
@@ -47,8 +47,9 @@ internal static class Discovery
         {
             return;
         }
+        var wish = KnowledgeRules.NextToWish(known);
         var next = PieceKinds.All.Where(kind => kind.TradeDays > 0 && theirs.Knows(kind.Piece) && KnowledgeRules.IsNear(known, kind))
-            .OrderByDescending(kind => known.Find(kind.Piece)?.Progress ?? 0).ThenBy(kind => kind.TradeDays).ThenBy(kind => kind.Piece).FirstOrDefault();
+            .OrderByDescending(kind => kind == wish).ThenByDescending(kind => known.Find(kind.Piece)?.Progress ?? 0).ThenBy(kind => kind.TradeDays).ThenBy(kind => kind.Piece).FirstOrDefault();
         if (next == null)
         {
             return;

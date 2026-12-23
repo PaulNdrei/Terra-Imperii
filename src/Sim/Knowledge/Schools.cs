@@ -40,17 +40,7 @@ public static class Schools
         {
             return null;
         }
-        // The first thing that is missing on the way to the wish of the player.
-        for (var wish = known.Study; wish != Piece.None && !known.Knows(wish);)
-        {
-            var kind = PieceKinds.Of(wish);
-            if (KnowledgeRules.IsNear(known, kind))
-            {
-                return kind;
-            }
-            wish = kind.Needs.First(need => !known.Knows(need));
-        }
-        return KnowledgeRules.Near(world, known).OrderByDescending(kind => known.Find(kind.Piece)?.Progress ?? 0)
+        return KnowledgeRules.NextToWish(known) ?? KnowledgeRules.Near(world, known).OrderByDescending(kind => known.Find(kind.Piece)?.Progress ?? 0)
             .ThenBy(kind => kind.Lessons).ThenBy(kind => kind.Piece).FirstOrDefault();
     }
 

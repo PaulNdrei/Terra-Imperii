@@ -32,24 +32,29 @@ public sealed class KnowledgeTradeTests
         Assert.Equal(Refusal.None, KnowledgeRules.Check(town.World, BuildingType.Market, city));
     }
 
-    [Fact]
-    public void Some_days_of_trade_open_the_market_and_many_carriers_of_one_day_count_once()
+    [Theory]
+    [InlineData(Piece.Weights, BuildingType.Market)]
+    [InlineData(Piece.Bricks, BuildingType.BrickHouse)]
+    public void Some_days_of_trade_open_a_building_and_many_carriers_of_one_day_count_once(Piece piece, BuildingType opens)
     {
         var (town, city) = Partners();
         town.Run(1);
-        for (var day = 1; day <= PieceKinds.Of(Piece.Weights).TradeDays; day++)
+
+        // The wish of the player goes before the shorter ones.
+        KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { Study = piece, Pieces = new([new(Piece.Mortar, Learning.Full, Way.School, 0, null, Holders.None)]) });
+        for (var day = 1; day <= PieceKinds.Of(piece).TradeDays; day++)
         {
-            Assert.Equal(Refusal.NotKnown, KnowledgeRules.Check(town.World, BuildingType.Market, Ownership.FirstCity));
+            Assert.Equal(Refusal.NotKnown, KnowledgeRules.Check(town.World, opens, Ownership.FirstCity));
             KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { TradeAt = town.World.Now - Day });
             for (var carrier = 0; carrier < 7; carrier++)
             {
                 Discovery.Trade(town.World, Ownership.FirstCity, city);
             }
         }
-        var weights = KnowledgeRules.Of(town.World)!.Find(Piece.Weights)!;
-        Assert.Equal((Way.Trade, true), (weights.By, weights.IsKnown));
-        Assert.NotNull(weights.Finder);
-        Assert.Equal(Refusal.None, KnowledgeRules.Check(town.World, BuildingType.Market, Ownership.FirstCity));
+        var found = KnowledgeRules.Of(town.World)!.Find(piece)!;
+        Assert.Equal((Way.Trade, true), (found.By, found.IsKnown));
+        Assert.NotNull(found.Finder);
+        Assert.Equal(Refusal.None, KnowledgeRules.Check(town.World, opens, Ownership.FirstCity));
     }
 
     [Fact]

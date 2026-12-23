@@ -25,6 +25,21 @@ public static class KnowledgeRules
     /// <summary>The city can learn it now: it is new, and all that it needs is known.</summary>
     public static bool IsNear(CityKnowledge known, PieceKind kind) => !known.Knows(kind.Piece) && kind.Needs.All(known.Knows);
 
+    /// <summary>The first thing that is missing on the way to the wish of the player, or null.</summary>
+    internal static PieceKind? NextToWish(CityKnowledge known)
+    {
+        for (var wish = known.Study; wish != Piece.None && !known.Knows(wish);)
+        {
+            var kind = PieceKinds.Of(wish);
+            if (IsNear(known, kind))
+            {
+                return kind;
+            }
+            wish = kind.Needs.First(need => !known.Knows(need));
+        }
+        return null;
+    }
+
     /// <summary>The pieces that the city can find alone and learn now.</summary>
     public static IEnumerable<PieceKind> Near(World world, CityKnowledge known) =>
         PieceKinds.Book(Culture.Of(world, known.City)).Where(kind => IsNear(known, kind));

@@ -58,7 +58,7 @@ public sealed class KnowledgeWordTests
     {
         _town.Run(1);
         Assert.Equal(
-            "The city does not know this yet: Fired bricks. First: Lime mortar. School: 12 lessons, with 12 logs and 36 loaves. Practice: Building. All work of this kind in the city counts. Trade: 6 days with carriers from a neighbor who knows it.",
+            "The city does not know this yet: Fired bricks. First: Lime mortar. School: 12 lessons, with 12 logs and 36 loaves. Practice: Building. It counts after the first step. Trade: 6 days with carriers from a neighbor who knows it. They teach one thing at a time.",
             KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse));
         Know(new Learning(Piece.Bricks, Learning.Full / 2, Way.School, -1, null, Holders.None));
         Assert.Contains("School: 6 lessons, with 6 logs and 18 loaves.", KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse)!);
@@ -82,6 +82,7 @@ public sealed class KnowledgeWordTests
         Assert.StartsWith("The city learned 2 new things. The last one: ", News(NoticeKind.Learned)[0]);
         _town.Run(100);
         Assert.Contains("Nobody alive knows this: The dome oven", News(NoticeKind.KnowledgeFades)[0]);
+        Assert.EndsWith("Also in danger: 1 more", News(NoticeKind.KnowledgeFades)[0]);
     }
 
     [Fact]

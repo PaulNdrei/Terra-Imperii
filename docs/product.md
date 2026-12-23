@@ -101,7 +101,7 @@ A job has a target. The target is a place or another entity. [P]
 - Something new comes about every 10 to 15 minutes to a player who builds a school in the first hour. [A]
 - All ways fill the same bar of a piece: lessons, work, trade and the idea of a skilled person. A school alone is always enough, because an old city has no neighbor. [A]
 - A lesson uses bread and wood. Children and free adults sit in it. More pupils make it faster and not cheaper. A hungry or cold city gives nothing to the school, and it takes back what lies there. A school also never stops the growth of the city. [A]
-- People hold the knowledge, and they pass it to their children and to those who work with them. When the last one dies, the city forgets the piece after a year. A school, or a standing building, keeps it. Half of the way stays. The game warns early, and one line in the code turns this off. [A]
+- People hold the knowledge, and they pass it to their children and to those who work long in the same trade. When the last one dies, the city forgets the piece after a year. A school, or a standing building, keeps it. Half of the way stays. The game warns early, and one line in the code turns this off. [A]
 - A city from an old save knows everything that it already built. A building that stands works and stays, also when its knowledge is gone. [A]
 - Each piece keeps the name of the person who found it, and how. [A]
 

@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.World;
+using Terra.Play.Maps;
 using SimLand = Terra.Sim.Terrain.Land;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -13,6 +14,7 @@ public sealed partial class LandView : Node3D
 
     private readonly SimWorld _world;
     private readonly Relief _relief;
+    private readonly GroundKinds _kinds;
     private readonly LandTextures _textures;
     private List<PlantedTree> _trees;
     private GroundCover? _cover;
@@ -25,7 +27,9 @@ public sealed partial class LandView : Node3D
         _world = world;
         _relief = new Relief(world.All<SimLand>()[0].Component);
         _trees = PlantedTrees.OfWorld(world);
-        _textures = new LandTextures(_relief);
+        var look = LandCharacter.Of(_relief.Land);
+        _kinds = new GroundKinds(_relief, look);
+        _textures = new LandTextures(_relief, _kinds, look);
     }
 
     /// <summary>The rules cut a tree. It gives the place of its foot.</summary>
@@ -123,7 +127,7 @@ public sealed partial class LandView : Node3D
         var watch = new DetailWatch();
         AddChild(watch);
         AddChild(new WarmUp(Scatter.Make(SmallMeshes.Bush(3), changing, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off)));
-        _cover = new GroundCover(_relief, _trees, country, [ground, grass], watch, Undergrowth.Shapes(foliage, changing, stone));
+        _cover = new GroundCover(_relief, _kinds, _trees, country, [ground, grass], watch, Undergrowth.Shapes(foliage, changing, stone));
         AddChild(_cover);
         var forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, country) { Winter = Winter };
         forest.Changed += () =>

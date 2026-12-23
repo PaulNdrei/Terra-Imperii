@@ -50,6 +50,8 @@ void vertex() {
 	COLOR.rgb = mix(COLOR.rgb, gold * (0.35 + light_part * 1.35), turning);
 	COLOR.rgb = mix(COLOR.rgb, vec3(0.56, 0.48, 0.42) * (0.5 + light_part), bare);
 	COLOR.rgb = mix(COLOR.rgb, vec3(light_part) * vec3(0.96, 1.0, 0.92), leaf * winter() * 0.28 * (1.0 - falls));
+	float is_blade = step(0.03, UV.y) * step(UV.y, 0.09);
+	COLOR.rgb = mix(COLOR.rgb, vec3(0.92, 0.78, 0.50) * (0.25 + light_part), is_blade * (summer() * 0.25 + autumn() * 0.55 + winter() * 0.5));
 	cloud = cloud_light(root.xz);
 
 	// A slow wave of wind goes over the land, and each leaf also shakes a little.

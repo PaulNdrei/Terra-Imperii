@@ -15,7 +15,14 @@ internal sealed partial class GroundCover : Node3D
     // A small change of the wood in a tile does not make its plants again.
     private const float SeenChange = 0.12f;
 
+    // The ground beside a building or a road is worn this far, in corners.
+    private const int Worn = 3;
+
+    // Between two houses some grass stays, else a town stands on bare earth.
+    private const float MostWorn = 0.42f;
+
     private readonly Relief _relief;
+    private readonly GroundKinds _kinds;
     private readonly IReadOnlyList<PlantedTree> _country;
     private readonly ShaderMaterial[] _painted;
     private readonly DetailWatch _watch;
@@ -31,22 +38,24 @@ internal sealed partial class GroundCover : Node3D
     private IReadOnlyList<PlantedTree>? _newTrees;
     private Task<Cover>? _work;
     private float _change = 1;
+    private bool _hasCity;
 
     /// <param name="relief">The shape of the land.</param>
+    /// <param name="kinds">The kinds of the ground, which say what grows there.</param>
     /// <param name="trees">The trees of the rules.</param>
     /// <param name="country">The trees outside the map. They never change.</param>
     /// <param name="painted">The materials that show the wood on the ground.</param>
     /// <param name="watch">It gives the camera to the plants.</param>
     /// <param name="shapes">The shapes of the plants: see <see cref="Undergrowth.Shapes"/>.</param>
     public GroundCover(
-        Relief relief, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, ShaderMaterial[] painted, DetailWatch watch, IReadOnlyDictionary<PlantKind, DetailShape[][]> shapes)
+        Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, ShaderMaterial[] painted, DetailWatch watch, IReadOnlyDictionary<PlantKind, DetailShape[][]> shapes)
     {
-        (_relief, _country, _painted, _watch, _shapes, _trees) = (relief, country, painted, watch, shapes, trees);
+        (_relief, _kinds, _country, _painted, _watch, _shapes, _trees) = (relief, kinds, country, painted, watch, shapes, trees);
         _cleared = new float[relief.Size * relief.Size];
         _wood = new float[relief.Size * relief.Size];
-        var first = Find(relief, [.. trees, .. country], _wood, _cleared, [], true);
+        var first = Find(relief, kinds, [.. trees, .. country], _wood, _cleared, [], true);
         _wood = first.Wood;
-        _picture = ImageTexture.CreateFromImage(Image.CreateFromData(relief.Size, relief.Size, false, Image.Format.Rgb8, first.Picture));
+        _picture = ImageTexture.CreateFromImage(Image.CreateFromData(relief.Size, relief.Size, false, Image.Format.Rgba8, first.Picture));
         foreach (var material in painted)
         {
             material.SetShaderParameter("wood_map", _picture);
@@ -95,10 +104,10 @@ internal sealed partial class GroundCover : Node3D
             _trees = _newTrees ?? _trees;
             PlantedTree[] trees = [.. _trees, .. _country];
             Vector2[][] areas = [.. _newAreas];
-            var (relief, wood, cleared) = (_relief, _wood, _cleared);
+            var (relief, kinds, wood, cleared) = (_relief, _kinds, _wood, _cleared);
             _newTrees = null;
             _newAreas.Clear();
-            _work = Task.Run(() => Find(relief, trees, wood, cleared, areas, false));
+            _work = Task.Run(() => Find(relief, kinds, trees, wood, cleared, areas, false));
         }
     }
 
@@ -106,12 +115,14 @@ internal sealed partial class GroundCover : Node3D
 
     private void Show(Cover cover)
     {
-        (_wood, _cleared, _change) = (cover.Wood, cover.Cleared, 0);
+        // The first change is the city that stands there from the start, so it has no soft way.
+        (_wood, _cleared, _change) = (cover.Wood, cover.Cleared, _hasCity ? 0 : 1);
+        _hasCity = true;
         foreach (var material in _painted)
         {
-            material.SetShaderParameter("wood_change", 0f);
+            material.SetShaderParameter("wood_change", _change);
         }
-        _picture.Update(Image.CreateFromData(_relief.Size, _relief.Size, false, Image.Format.Rgb8, cover.Picture));
+        _picture.Update(Image.CreateFromData(_relief.Size, _relief.Size, false, Image.Format.Rgba8, cover.Picture));
         foreach (var tile in cover.Tiles)
         {
             _toPlant.Enqueue(tile);
@@ -133,7 +144,7 @@ internal sealed partial class GroundCover : Node3D
     }
 
     // This runs in a thread. It only reads its input, and it makes new lists.
-    private static Cover Find(Relief relief, IReadOnlyList<PlantedTree> trees, float[] before, float[] clearedBefore, Vector2[][] areas, bool all)
+    private static Cover Find(Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, float[] before, float[] clearedBefore, Vector2[][] areas, bool all)
     {
         var size = relief.Size;
         var wood = new float[size * size];
@@ -153,23 +164,39 @@ internal sealed partial class GroundCover : Node3D
             Fill(relief, cleared, area);
         }
 
-        var picture = new byte[size * size * 3];
+        var (wornBefore, worn) = (Around(clearedBefore, size), Around(cleared, size));
+        var picture = new byte[size * size * 4];
         static byte Byte(float value) => (byte)Mathf.Clamp((value * 255) + 0.5f, 0, 255);
         Parallel.For(0, size, row =>
         {
             for (var i = row * size; i < (row + 1) * size; i++)
             {
-                (picture[i * 3], picture[(i * 3) + 1], picture[(i * 3) + 2]) = (Byte(all ? wood[i] : before[i]), Byte(wood[i]), Byte(cleared[i]));
+                (picture[i * 4], picture[(i * 4) + 1]) = (Byte(all ? wood[i] : before[i]), Byte(wood[i]));
+                (picture[(i * 4) + 2], picture[(i * 4) + 3]) = (Byte(wornBefore[i]), Byte(worn[i]));
             }
         });
 
         var side = Undergrowth.Tiles(relief);
         var tiles = Enumerable.Range(0, side * side)
             .AsParallel()
-            .Where(tile => all || IsDifferent(relief, Undergrowth.Area(tile % side, tile / side).Grow(Undergrowth.BushReach), before, wood, clearedBefore, cleared))
-            .Select(tile => (tile, Undergrowth.Find(relief, wood, cleared, tile % side, tile / side)))
+            .Where(tile => all || IsDifferent(relief, Undergrowth.Area(tile % side, tile / side).Grow(Undergrowth.BushReach + Undergrowth.Outside), before, wood, clearedBefore, cleared))
+            .Select(tile => (tile, Undergrowth.Find(relief, kinds, wood, cleared, tile % side, tile / side)))
             .ToList();
         return new(wood, cleared, picture, tiles);
+    }
+
+    /// <summary>1 on a cleared place, and softly less beside it, where feet and tools wear the grass down.</summary>
+    internal static float[] Around(float[] cleared, int size)
+    {
+        var worn = (float[])cleared.Clone();
+        Distances.Blur(worn, size, Worn);
+
+        // The blur of a small hut is weak, but as many feet walk around it.
+        for (var i = 0; i < worn.Length; i++)
+        {
+            worn[i] = Mathf.Max(Mathf.Min(worn[i] * 1.5f, MostWorn), cleared[i]);
+        }
+        return worn;
     }
 
     private static bool IsDifferent(Relief relief, Rect2 area, float[] woodBefore, float[] wood, float[] clearedBefore, float[] cleared)

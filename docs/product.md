@@ -150,6 +150,10 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 
 - The player can save, export and import each game. [P]
 - Achievements exist inside a game (by branch: power, war, welfare and others) and for the whole profile. Both can be exported. [P]
+- Today there are three branches: welfare, families and crafts. A new branch comes with its part of the game, so the page never shows an empty branch. [A]
+- Each achievement is a count with a goal that stays possible for ever, so a mistake never closes a branch. The page always says what is missing, and no text asks the player to hurry. [A]
+- A complete branch wins the city. The game says it once, and the city goes on. [P for the win, A for the rest]
+- The profile is a file on the computer of the player, with no account and no internet. It keeps the first time and the city of each achievement. It also takes what an opened city already has, so an old save, or the save of a friend, counts too. [A]
 
 ## Performance
 

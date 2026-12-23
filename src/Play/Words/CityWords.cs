@@ -10,7 +10,10 @@ using Terra.Sim.Work;
 namespace Terra.Play.Words;
 
 /// <summary>A calm warning. A click on it goes to the thing.</summary>
-public sealed record Notice(string Text, int Target);
+/// <param name="Text">The words.</param>
+/// <param name="Target">The thing that needs help.</param>
+/// <param name="Build">The building that would help, or null.</param>
+public sealed record Notice(string Text, int Target, BuildingType? Build = null);
 
 /// <summary>The city in numbers and words.</summary>
 public static class CityWords
@@ -48,7 +51,9 @@ public static class CityWords
             }
             foreach (var good in GoodKinds.All.Where(good => Storage.Room(world, entity, good) > 0 && free[good] == 0).Take(1))
             {
-                notices.Add(new(texts["notice.site-waits", texts[$"building.{type}"], texts[$"good.{good}"]], entity.Id));
+                var help = Maker(good) is { } maker && !world.All<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
+                notices.Add(new(
+                    texts[help is null ? "notice.site-waits" : $"notice.needs.{help}", texts[$"building.{type}"], texts[$"good.{good}"]], entity.Id, help));
             }
         }
         foreach (var (entity, building) in world.All<Building>())
@@ -67,6 +72,14 @@ public static class CityWords
         }
         return [.. notices.DistinctBy(notice => notice.Text).Take(MostNotices)];
     }
+
+    // Where the material for a site comes from.
+    private static BuildingType? Maker(Good good) => good switch
+    {
+        Good.Stone => BuildingType.Quarry,
+        Good.Wood => BuildingType.WoodCamp,
+        _ => null,
+    };
 
     private static IEnumerable<int> Adults(World world) =>
         world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity.Id);

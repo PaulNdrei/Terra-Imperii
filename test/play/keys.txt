@@ -59,8 +59,7 @@ click Hut
 key V
 expect mode:Placing
 key Esc
-expect mode:Menu
-key Esc
+expect mode:Normal
 key Esc
 expect selected:0
 speed 20

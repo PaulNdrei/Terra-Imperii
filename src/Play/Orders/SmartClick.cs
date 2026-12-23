@@ -126,8 +126,16 @@ public sealed class SmartClick(World world)
         {
             return new(Answer.Build, "order.build", orders);
         }
-        return Response.No(Construction.CanBuild(world, site) ? "order.enough-builders"
-            : missing.Values.All(units => units <= 0) ? "order.on-the-way" : "order.site-waits");
+        if (!Construction.CanBuild(world, site) && missing.Values.Any(units => units > 0))
+        {
+            return Response.No("order.site-waits");
+        }
+
+        // The site goes on without them. They come anyway, because a right click on a site is never wrong.
+        var door = Reach.Goal(world, site);
+        var go = Go([.. people], door.Center, door);
+        return go.Answer == Answer.No ? go
+            : go with { Answer = Answer.Build, Text = Construction.CanBuild(world, site) ? "order.enough-builders" : "order.on-the-way" };
     }
 
     private Errand? Fetch(int person, Entity site, Dictionary<Good, int> missing)

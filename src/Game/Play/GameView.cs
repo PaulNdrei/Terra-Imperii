@@ -68,13 +68,13 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     // The control and the panels. A panel comes after the controls, so it gets each click first.
     private void AddPlay(Paints paints)
     {
-        var language = Arguments.Value("language") ?? Texts.Choose(OS.GetLocale());
-        _play = new PlayState(world, _clock, _city, camera, Texts.Load(language));
+        _play = new PlayState(world, _clock, _city, camera, Language.Texts);
         _city.IsSelected = _play.Selection.Has;
         var placer = new Placer(_play, land, paints);
         var marks = new Marks(_play, land, _people);
         AddChild(placer);
         AddChild(marks);
+        AddChild(new StoneGuide(_play, land));
         var controls = new Controls(_play, new Pointer(world, land, _city, _people), placer, marks);
         AddChild(controls);
         AddChild(new Shortcuts(_play, placer, controls));

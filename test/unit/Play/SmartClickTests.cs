@@ -110,7 +110,13 @@ public sealed class SmartClickTests
         var site = _town.Site(BuildingType.Hut, 30, 30);
         Assert.Equal("order.site-waits", Click(People(1), site)!.Text);
         _town.World.Set(_town.Person(5, 5), new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 8));
-        Assert.Equal("order.on-the-way", Click(People(1), site)!.Text);
+        var response = Click(People(2), site)!;
+        Assert.Equal((Answer.Build, "order.on-the-way", 2), (response.Answer, response.Text, response.Orders.Count));
+        var hints = new Terra.Play.Words.Hints();
+        hints.CameraMoved();
+        hints.Gave(_town.World, new PlaceBuilding(BuildingType.WoodCamp, 1, 1, 0));
+        hints.Gave(_town.World, response);
+        Assert.Equal(3, hints.Current);
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Play.Build;
 using Terra.Play.Selections;
+using Terra.Sim.Buildings;
 
 namespace Terra.Game.Play;
 
@@ -91,6 +92,9 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
             case Mode.Placing when letter == 'R':
                 placer.Rotate(1);
                 return true;
+            case Mode.Placing when letter == 'F' && play.Type == BuildingType.Quarry:
+                play.GoToStone();
+                return true;
         }
         foreach (var command in Commands.Shared(play.World, play.Selection.Active(play.World)))
         {
@@ -113,7 +117,7 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
         }
         if (play.Mode != Mode.Normal)
         {
-            play.SetMode(play.Mode == Mode.Placing ? Mode.Menu : Mode.Normal);
+            play.SetMode(Mode.Normal);
             return;
         }
         if (play.Selection.Focus is not null)

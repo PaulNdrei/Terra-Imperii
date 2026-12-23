@@ -1,3 +1,4 @@
+using Terra.Play.Orders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -27,6 +28,16 @@ public sealed class Hints
     {
         _done[1] |= order is PlaceBuilding { Type: BuildingType.WoodCamp };
         _done[2] |= order is AssignJob or Send && (_done[1] || HasCamp(world));
+    }
+
+    /// <summary>Counts each answer that sends people to a work, also when the work can start only later.</summary>
+    public void Gave(World world, Response response)
+    {
+        foreach (var order in response.Orders)
+        {
+            Gave(world, order);
+        }
+        _done[2] |= response.Answer is not (Answer.No or Answer.Go) && (_done[1] || HasCamp(world));
     }
 
     public void Skip() => Array.Fill(_done, true);

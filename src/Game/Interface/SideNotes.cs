@@ -106,11 +106,7 @@ internal sealed partial class SideNotes : Control
             Style.Clear(_notices);
             foreach (var notice in notices)
             {
-                _notices.AddChild(new NoticePlate(notice.Text, () =>
-                {
-                    _play.Selection.Set([notice.Target]);
-                    _play.GoTo([notice.Target]);
-                }));
+                _notices.AddChild(new NoticePlate(notice.Text, () => _play.Help(notice)));
             }
         }
         _notices.ResetSize();

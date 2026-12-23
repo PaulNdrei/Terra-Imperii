@@ -1,0 +1,12 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Terra.Game</RootNamespace>
+    <NoWarn>$(NoWarn);CA1001;CA2213</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Sim/Terra.Sim.csproj" />
+    <ProjectReference Include="../Updates/Terra.Updates.csproj" />
+  </ItemGroup>
+</Project>

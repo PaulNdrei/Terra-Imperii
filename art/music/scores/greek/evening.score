@@ -1,0 +1,68 @@
+; Evening under the plane tree. The step is the verse of Sappho: three lines of eleven syllables and one short line.
+; It starts on D, where the work ends, and it ends on D and A, the first note of the theme.
+title     Under the plane tree
+output    Music/greek/evening
+mode      d aeolian
+tempo     66
+seed      604
+tail      8
+
+part low    kithara pan -0.2  level -1.5 space 0.34
+part song   kithara pan 0.2   level 0.5  space 0.40
+part pipe   aulos   pan 0.24  level -4.5 space 0.52
+part second aulos   pan 0.32  level -9.5 space 0.60
+part voices voices  pan -0.05 level -5 space 0.65
+
+; long short long long | long short short long short long long, and two beats of silence.
+phrase verse-a
+  a4:1 g4:.5 a4:1 f4:1 e4:1 f4:.5 g4:.5 a4:1 g4:.5 f4:1 e4:1
+phrase verse-b
+  a4:1 b4:.5 c5:1 a4:1 b4:1 a4:.5 g4:.5 a4:1 f4:.5 g4:1 a4:1
+phrase verse-c
+  d5:1 c5:.5 d5:1 a4:1 b4:1 c5:.5 b4:.5 a4:1 g4:.5 f4:1 e4:1
+phrase verse-end
+  f4:1 g4:.5 f4:.5 e4:1 d4:3
+phrase low-a
+  d2:1 a2:1 f3:1.5 c3:1 g3:1 f2:1 c3:.5 d3:1 a2:1 e3:1 a3:1
+phrase low-b
+  f2:1 c3:1 a3:1.5 g2:1 d3:1 d2:1 a2:.5 c3:1 a2:1 e3:1 a3:1
+phrase low-c
+  d3:1 a3:1 f3:1.5 g2:1 d3:1 f2:1 c3:.5 d3:1 a2:1 e3:1 a3:1
+phrase low-end
+  d3:1 a3:1 a2:1 d2:1 a2:1 d3:1
+phrase thin-a
+  d2+a2:3.5 c3+g3:2 f2+c3:1.5 d3:1 a2+e3:3
+phrase thin-b
+  f2+c3:3.5 g2+d3:2 d2+a2:1.5 c3:1 a2+e3:3
+phrase thin-c
+  d3+a3:3.5 g2+d3:2 f2+c3:1.5 d3:1 a2+e3:3
+
+section leaves 11
+  low     p d2+a2+d3:3/ | pp c3+g3:2 | a2+e3:2 | d2:1 a2:1 d3:2
+  song    r:3 pp e4:.5 f4:.5 g4:1 e4:2 r:4
+
+section verse 41 slow 2
+  song    mp verse-a r:2 mf verse-b r:2 verse-c r:2 mp verse-end r:2
+  low     p thin-a thin-b thin-c low-end r:2
+
+section pipe 41 slow 2
+  pipe    mp verse-a r:2 mf verse-b r:2 verse-c r:2 mp verse-end r:2
+  second  pp d3:3.25 r:.25 c3:1.75 r:.25 c3:1.25 r:.25 d3:.75 r:.25 a3:2 r:1 c3:3.25 r:.25 d3:3.25 r:.25 c3:.75 r:.25 a3:2 r:1 d3:3.25 r:.25 d3:1.75 r:.25 c3:1.25 r:.25 d3:.75 r:.25 a3:2 r:1 d3:1.75 r:.25 a3:.75 r:.25 d3:3 r:2
+  low     p low-a low-b low-c low-end r:2
+silence 2
+
+; The friends answer from the other side of the tree.
+section friends 22 slow 2
+  voices  p c5:2 a4:1 b4:1 g4:2 a4:2 r:3 | f4:2 g4:1 a4:1 g4:1 e4:3 r:3
+  low     p f2:1 c3:1 f3:1 | g2:1 d3:2 | d2:1 a2:1 f3:1 d3:2 | b2:1 f3:1 b3:1 | c3:1 g3:1 | a2:1 e3:1 a3:1 e3:1 a2:2
+  song    r:8 pp f4:.5 a4:.5 d5:2 r:8 a4:.5 b4:.5 a4:2
+
+section all 41 slow 4
+  voices  mp verse-a r:2 mf verse-b r:2 verse-c r:2 mp verse-end r:2
+  song    p verse-a~ r:2 mp verse-b~ r:2 verse-c~ r:2 p verse-end~ r:2
+  pipe    r:11 r:9 pp a4:.5 g4:.5 a4:1 r:11 r:8
+  low     mp low-a low-b low-c low-end r:2
+
+section lamp 13 tempo 0.92 slow 6
+  song    p f4:1 g4:.5 f4:.5 e4:1 d4:2 r:2 pp a3+d4+a4:6/
+  low     p d3:1 a3:1 a2:1 d2:2 r:2 pp d2+a2+d3:6/

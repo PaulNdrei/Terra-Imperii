@@ -138,7 +138,17 @@ function expectStages({ pieces }: Model): void {
 function expectParts(model: Model, name: string): void {
   const { pieces } = model;
   const rooms = withRooms.includes(name) ? ["Interior"] : [];
-  expect(Object.keys(pieces).sort()).toEqual(["Body", ...rooms, "Roof", "Stage1", "Stage2", "Stage3"]);
+  // The fire of a home can go out, so its flames are a part of their own.
+  const flame = ["hut", "brick-house"].includes(name) ? ["Flame"] : [];
+  expect(Object.keys(pieces).sort()).toEqual([
+    "Body",
+    ...flame,
+    ...rooms,
+    "Roof",
+    "Stage1",
+    "Stage2",
+    "Stage3",
+  ]);
   expect(pieces["Body"]!.triangles + pieces["Roof"]!.triangles).toBeLessThan(
     small.includes(name) ? 5000 : 12_000,
   );

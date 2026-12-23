@@ -139,24 +139,24 @@ def chest(part, x, y, z, w=0.9, turn=0.0, color=None):
             part.box(sx * w, -0.01, 0.0, 0.07, 0.56, 0.575, c.BRONZE, bevel=0.0)
 
 
-def fire(part, x, y, z, size=0.5):
-    """Burning wood. The game puts its light here."""
+def fire(part, x, y, z, size=0.5, flame=None):
+    """Burning wood. The game hides the flames of a home while its fire is out: they are in the part `flame`."""
     for i in range(4):
         a = i * math.pi / 4 + 0.3
         dx, dy = math.cos(a) * size * 0.5, math.sin(a) * size * 0.5
         part.rod((x - dx, y - dy, z + 0.04), (x + dx, y + dy, z + 0.09), 0.045, c.SOOT, sides=5, end_color=c.EMBER)
     for i, (h, w, shade) in enumerate(((0.75, 0.3, c.EMBER), (0.5, 0.24, c.YELLOW), (0.55, 0.22, c.EMBER))):
         a = i * 2.1
-        part.lathe(x + math.cos(a) * size * 0.14, y + math.sin(a) * size * 0.14, z + 0.06, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
+        (flame or part).lathe(x + math.cos(a) * size * 0.14, y + math.sin(a) * size * 0.14, z + 0.06, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
 
 
-def hearth(part, x, y, z, radius=0.5, stones=9):
+def hearth(part, x, y, z, radius=0.5, stones=9, flame=None):
     """A ring of stones with a fire."""
     for i in range(stones):
         a = math.tau * i / stones
         part.lump(x + math.cos(a) * radius, y + math.sin(a) * radius, z - 0.02, (0.3, 0.3, 0.2), c.STONE, sides=5)
     part.lathe(x, y, z, [(radius * 0.85, 0.01), (radius * 0.3, 0.05)], c.SOOT, sides=9)
-    fire(part, x, y, z + 0.04, radius * 0.9)
+    fire(part, x, y, z + 0.04, radius * 0.9, flame)
 
 
 def column(part, x, y, z, h=3.0, r=0.2, color=None, base=c.DARK_RED, sides=10, leaves=False):

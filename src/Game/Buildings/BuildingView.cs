@@ -21,6 +21,7 @@ internal sealed partial class BuildingView : Node3D
     private readonly MeshInstance3D _body = new();
     private readonly MeshInstance3D _roof = new();
     private readonly MeshInstance3D _interior = new() { VisibilityRangeEnd = InteriorRange };
+    private readonly MeshInstance3D _flame = new() { VisibilityRangeEnd = InteriorRange, Visible = false };
     private readonly MeshInstance3D _stage = new();
     private readonly MeshInstance3D _stakes = new() { VisibilityRangeEnd = SmallRange };
     private readonly MeshInstance3D _base = new();
@@ -45,16 +46,17 @@ internal sealed partial class BuildingView : Node3D
         AddChild(Yard(land, paints, building));
         _stakes.Mesh = Stakes.Around(Model.Ground);
         (_body.Mesh, _roof.Mesh, _interior.Mesh) = (Model.Part("Body"), Model.Part("Roof"), Model.Part("Interior"));
-        foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _stage, _stakes, _base])
+        _flame.Mesh = Model.Part("Flame");
+        foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _flame, _stage, _stakes, _base])
         {
             part.MaterialOverride = paints.Solid;
             AddChild(part);
         }
-        foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _stage])
+        foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _flame, _stage])
         {
             part.Transform = Model.Fit;
         }
-        _interior.CastShadow = _stakes.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        _interior.CastShadow = _flame.CastShadow = _stakes.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
 
     public Building Building { get; }
@@ -65,6 +67,9 @@ internal sealed partial class BuildingView : Node3D
     public bool IsOpen { get; set; }
 
     public bool IsHovered { get; set; }
+
+    /// <summary>The fire of the home burns.</summary>
+    public bool IsLit { get; set; }
 
     public bool IsReady => _stageShown == 4;
 
@@ -120,6 +125,7 @@ internal sealed partial class BuildingView : Node3D
             var shape = Model.Fit.ScaledLocal(new Vector3(1, Mathf.Lerp(0.72f, 1, grown), 1));
             _stage.Transform = _body.Transform = _roof.Transform = _interior.Transform = shape;
         }
+        _flame.Visible = IsLit && IsReady;
         var roof = IsOpen && IsReady ? 0f : 1f;
         if (_roofShown != roof)
         {

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><RootNamespace>Terra.Measure</RootNamespace></PropertyGroup>
+  <!-- The same memory rules as in the game: src/Game/Terra.Game.csproj. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.LOHThreshold" Value="2000000" />
+    <RuntimeHostConfigurationOption Include="System.GC.Concurrent" Value="true" />
+  </ItemGroup>
+  <ItemGroup><ProjectReference Include="../../src/Sim/Terra.Sim.csproj" /></ItemGroup>
+</Project>

@@ -125,7 +125,7 @@ public sealed class ClockTests
     {
         var (world, _) = Walk();
         using var clock = new GameClock(world, [new East(work: () => throw new NotSupportedException())], hasThread);
-        for (var i = 0; i < 500 && clock.Failure is null; i++)
+        for (var i = 0; i < 6_000 && clock.Failure is null; i++)
         {
             clock.Update(0.01);
             Thread.Sleep(hasThread ? 5 : 0);

@@ -13,7 +13,7 @@ internal sealed partial class Outcrops : Node3D
     // The sides of a rock are cut, so it is a little smaller than its size.
     private const float Side = 0.8f;
 
-    private readonly List<(MultiMesh Many, int Number, int Entity, Vector2 Place, float Radius)> _rocks = [];
+    private readonly List<(MultiMesh Many, int Number, int Entity, Copy Copy, float Radius)> _rocks = [];
     private readonly HashSet<int> _gone = [];
 
     public Outcrops(SimWorld world, Relief relief, Material stone)
@@ -47,7 +47,7 @@ internal sealed partial class Outcrops : Node3D
             var drawn = Scatter.Make(SmallMeshes.Rock(21 + i, 2, 9), stone, [.. rocks[i].Select(rock => rock.Copy)], GeometryInstance3D.ShadowCastingSetting.On);
             AddChild(drawn);
             _rocks.AddRange(rocks[i].Select((rock, number) => (
-                drawn.Multimesh, number, rock.Entity, new Vector2(rock.Copy.Place.X, rock.Copy.Place.Z), Mathf.Max(rock.Copy.Size.X, rock.Copy.Size.Z) * Side)));
+                drawn.Multimesh, number, rock.Entity, rock.Copy, Mathf.Max(rock.Copy.Size.X, rock.Copy.Size.Z) * Side)));
         }
     }
 
@@ -59,12 +59,27 @@ internal sealed partial class Outcrops : Node3D
     {
         for (var i = _rocks.Count - 1; i >= 0; i--)
         {
-            var (many, number, entity, place, radius) = _rocks[i];
+            var (many, number, entity, copy, radius) = _rocks[i];
+            var place = new Vector2(copy.Place.X, copy.Place.Z);
             if (Touches(outline, place, radius))
             {
                 many.SetInstanceTransform(number, new(Basis.FromScale(Vector3.Zero), new(place.X, 0, place.Y)));
                 _gone.Add(entity);
                 _rocks.RemoveAt(i);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The rocks around a place, each as a round shape: from a ball with the radius 1 to its place on the land.
+    /// </summary>
+    public IEnumerable<Transform3D> Near(Vector2 place, float reach)
+    {
+        foreach (var (_, _, _, copy, radius) in _rocks)
+        {
+            if (new Vector2(copy.Place.X, copy.Place.Z).DistanceTo(place) < reach + radius)
+            {
+                yield return new(new Basis(Vector3.Up, copy.Turn) * Basis.FromScale(copy.Size * Side), copy.Place);
             }
         }
     }

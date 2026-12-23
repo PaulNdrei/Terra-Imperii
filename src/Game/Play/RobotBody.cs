@@ -22,7 +22,11 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     private readonly List<double> _frames = [];
+    private const double FastestCamera = 10; // metres in a second
     private ulong _lastFrame;
+    private float _distance;
+    private int _watched;
+    private int _jumps;
 
     // The seconds of the game. A video is slower than a real clock, so a limit must not count real seconds.
     private double _passed;
@@ -33,6 +37,49 @@ internal sealed partial class Robot
         var now = Time.GetTicksUsec();
         _frames.Add((now - _lastFrame) / 1000.0);
         _lastFrame = now;
+        Watch(delta);
+    }
+
+    // The steps for a body that the player leads. It is false for another step.
+    private async Task<bool> DoBody(string[] words)
+    {
+        switch (words[0])
+        {
+            case "hold":
+                // `hold W 9 V 2`: the key V comes after 2 seconds, and the body goes on.
+                await Hold(words);
+                return true;
+            case "aim":
+                await Aim(Ground(words[1]));
+                return true;
+            case "turn":
+                await Turn(Pair(words[1]));
+                return true;
+            case "walk":
+                await Walk(words[1], Number(words[2]));
+                return true;
+            case "choose":
+                await Choose(words[1]);
+                return true;
+            case "watch":
+                // From now on, `expect steady` says that the camera behind the body never jumped.
+                _jumps = 0;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // The camera can come nearer or go farther in each picture, but only at a speed that the eye can follow.
+    private void Watch(double delta)
+    {
+        var step = direct.Person == _watched ? Mathf.Abs(direct.CameraDistance - _distance) : 0;
+        (_watched, _distance) = (direct.Person, direct.CameraDistance);
+        if (step > (FastestCamera * delta) + 0.05)
+        {
+            _jumps++;
+            GD.Print($"ROBOT   the camera jumped {step:F2} m, to {_distance:F2} m from the eyes. The body is at {direct.Place}.");
+        }
     }
 
     // The slowest pictures since the last time, in milliseconds, with the number of each picture.
@@ -131,7 +178,7 @@ internal sealed partial class Robot
 
     private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
 
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "doing" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
 
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
@@ -229,7 +276,7 @@ internal sealed partial class Robot
             return false;
         }
         var camera = GetViewport().GetCamera3D();
-        var pixel = camera.UnprojectPosition(feet with { Y = land.SurfaceAt(feet.X, feet.Z) + 0.9f });
+        var pixel = camera.UnprojectPosition(feet + (Vector3.Up * 0.9f));
         return GetViewport().GetVisibleRect().HasPoint(pixel) && pointer.At(camera, pixel).Target == person.Id;
     }
 }

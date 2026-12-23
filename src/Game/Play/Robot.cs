@@ -38,6 +38,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     private Vector2 _mouse;
     private string _answer = "";
 
+    // The feet of the last person, because the floor of a building can be high over the land.
+    private float _floor;
+
     public Robot()
         : this("", null!, null!, null!, null!, _ => null)
     {
@@ -106,25 +109,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "key":
                 await Press(words[1], 2);
                 break;
-            case "hold":
-                // `hold W 9 V 2`: the key V comes after 2 seconds, and the body goes on.
-                await Hold(words);
-                break;
             case "frames":
                 // Only for a person who looks for a stall. A test must not depend on it.
                 PrintFrames();
-                break;
-            case "aim":
-                await Aim(Ground(words[1]));
-                break;
-            case "turn":
-                await Turn(Pair(words[1]));
-                break;
-            case "walk":
-                await Walk(words[1], Number(words[2]));
-                break;
-            case "choose":
-                await Choose(words[1]);
                 break;
             case "look":
                 play.Camera.GoTo(Ground(words[1]));
@@ -155,7 +142,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Until(words[1], Number(words[2]));
                 break;
             default:
-                if (!await DoSave(words))
+                if (!await DoBody(words) && !await DoSave(words))
                 {
                     throw new FormatException($"The robot does not know \"{words[0]}\".");
                 }
@@ -208,6 +195,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
             "stored" => world.Ours<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) >= number,
             "workers" => world.Ours<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
+            "steady" => _jumps == 0,
             _ when (Life(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
@@ -239,7 +227,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         }
         var at = Ground(text);
         var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : 1.2f;
-        var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, land.SurfaceAt(at.X, at.Y) + high, at.Y));
+        var floor = Kinds(text) is Thing.Adult ? _floor : land.SurfaceAt(at.X, at.Y);
+        var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, floor + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
     }
 
@@ -250,7 +239,15 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         var middle = new Vector2(start.X / 1000f, start.Z / 1000f);
         var parts = text.Split(':');
         var number = parts.Length > 1 && int.TryParse(parts[1], CultureInfo.InvariantCulture, out var value) ? value : 0;
-        Vector2 Of(Entity entity) => shown(entity.Id) is { } drawn ? new(drawn.X, drawn.Z) : world.Get<Position>(entity) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
+        Vector2 Of(Entity entity)
+        {
+            if (shown(entity.Id) is { } drawn)
+            {
+                _floor = drawn.Y;
+                return new(drawn.X, drawn.Z);
+            }
+            return world.Get<Position>(entity) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
+        }
         switch (parts[0])
         {
             case "ground":

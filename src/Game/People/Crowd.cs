@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Godot;
 using Terra.Game.World;
+using Terra.Play.Direct;
 using Spin = System.Numerics.Quaternion;
 using Vector3 = System.Numerics.Vector3;
 
@@ -33,12 +34,13 @@ public sealed partial class Crowd : Node3D
     // The sun draws each shadow up to four times, so a simple mesh makes it. Only a near person has a better one.
     private readonly Batch[] _nearShadows = new Batch[Enum.GetValues<Figure>().Length];
     private readonly Batch[] _shadows = new Batch[Enum.GetValues<Figure>().Length];
-    private readonly Batch?[] _tools = new Batch?[Enum.GetValues<Tool>().Length];
-    private readonly Batch?[] _loads = new Batch?[Enum.GetValues<Load>().Length];
-    private readonly Batch?[] _farLoads = new Batch?[Enum.GetValues<Load>().Length];
+    private readonly Things?[] _tools = new Things?[Enum.GetValues<Tool>().Length];
+    private readonly Things?[] _loads = new Things?[Enum.GetValues<Load>().Length];
+    private readonly Things?[] _farLoads = new Things?[Enum.GetValues<Load>().Length];
     private readonly ShaderMaterial _skin = Material("people");
     private readonly ShaderMaterial _changingSkin = Material("changing_people");
     private readonly ShaderMaterial _thing = Material("thing");
+    private readonly ShaderMaterial _fadingThing = Material("fading_thing");
     private Gear? _gear;
     private float[] _rows = [];
     private Image? _image;
@@ -65,6 +67,9 @@ public sealed partial class Crowd : Node3D
     /// <summary>The camera is with one of the people, or on the way.</summary>
     public bool IsNear { get; set; }
 
+    /// <summary>The camera is behind one of the people. Who is too near to it fades, or a head would fill the picture.</summary>
+    public bool IsBehind { get; set; }
+
     /// <summary>A foot of a person, by number, meets the ground at a place.</summary>
     public event Action<int, Godot.Vector3>? Stepped;
 
@@ -82,14 +87,14 @@ public sealed partial class Crowd : Node3D
         }
         foreach (var tool in Enum.GetValues<Tool>().Skip(1))
         {
-            _tools[(int)tool] = new Batch(this, _models.Thing(tool.ToString()), _thing);
+            _tools[(int)tool] = new Things(this, _models.Thing(tool.ToString()), _thing, _fadingThing);
         }
         foreach (var load in Enum.GetValues<Load>().Skip(1))
         {
-            _loads[(int)load] = new Batch(this, _models.Thing(load.ToString()), _thing);
-            _farLoads[(int)load] = new Batch(this, _models.Thing(load.ToString()), _thing, GeometryInstance3D.ShadowCastingSetting.Off);
+            _loads[(int)load] = new Things(this, _models.Thing(load.ToString()), _thing, _fadingThing);
+            _farLoads[(int)load] = new Things(this, _models.Thing(load.ToString()), _thing, _fadingThing, GeometryInstance3D.ShadowCastingSetting.Off);
         }
-        _gear = new Gear(this, _models, _skin, _changingSkin, _thing);
+        _gear = new Gear(this, _models, _skin, _changingSkin, _thing, _fadingThing);
         var one = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
@@ -97,7 +102,9 @@ public sealed partial class Crowd : Node3D
             Mesh = _models.Figure(default, 0),
             InstanceCount = 1,
         };
-        AddChild(new WarmUp(new MultiMeshInstance3D { Multimesh = one, MaterialOverride = _changingSkin }));
+        AddChild(new WarmUp(
+            new MultiMeshInstance3D { Multimesh = one, MaterialOverride = _changingSkin },
+            new MultiMeshInstance3D { Multimesh = one, MaterialOverride = _fadingThing }));
     }
 
     /// <summary>
@@ -164,6 +171,7 @@ public sealed partial class Crowd : Node3D
         _skin.SetShaderParameter("noise_map", noise);
         _changingSkin.SetShaderParameter("noise_map", noise);
         _thing.SetShaderParameter("noise_map", noise);
+        _fadingThing.SetShaderParameter("noise_map", noise);
     }
 
     public override void _Process(double delta)
@@ -186,11 +194,13 @@ public sealed partial class Crowd : Node3D
         MakeRoom();
         var sight = new Sight(camera, GetViewport());
         var floats = Width * 4;
+        var eye = new Vector3(camera.GlobalPosition.X, camera.GlobalPosition.Y, camera.GlobalPosition.Z);
         Parallel.For(0, _people.Count, i =>
         {
             var person = _people[i];
             person.Advance(share, step, TickSeconds, _now);
             person.Level.Follow(LevelOf(person, sight), (float)delta);
+            person.Fade(IsBehind ? CameraArm.Shown(ToBody(person, eye)) : 1, (float)delta);
             if (person.Level.Now < 0)
             {
                 return;
@@ -224,6 +234,13 @@ public sealed partial class Crowd : Node3D
         var clear = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8);
         material.SetShaderParameter("noise_map", ImageTexture.CreateFromImage(clear));
         return material;
+    }
+
+    // From the camera to the line between the feet and the eyes.
+    private static float ToBody(Person person, Vector3 eye)
+    {
+        var tall = person.View.Look.Height * 0.93f;
+        return Vector3.Distance(eye, person.Place with { Y = Math.Clamp(eye.Y, person.Place.Y, person.Place.Y + tall) });
     }
 
     private static int LevelOf(Person person, Sight sight)
@@ -265,7 +282,7 @@ public sealed partial class Crowd : Node3D
 
     private void Fill()
     {
-        var all = _bodies.Cast<Batch?>().Concat(_changing.Cast<Batch?>()).Concat(_nearShadows).Concat(_shadows).Concat(_tools).Concat(_loads).Concat(_farLoads).Concat(_gear!.All).OfType<Batch>().ToList();
+        var all = _bodies.Cast<Batch?>().Concat(_changing.Cast<Batch?>()).Concat(_nearShadows).Concat(_shadows).Concat(_tools.Concat(_loads).Concat(_farLoads).OfType<Things>().SelectMany(things => things.All)).Concat(_gear!.All).OfType<Batch>().ToList();
         all.ForEach(batch => batch.Clear());
         for (var i = 0; i < _people.Count; i++)
         {
@@ -287,6 +304,10 @@ public sealed partial class Crowd : Node3D
             {
                 // With the width of the tool, or the hand would not be at the handle.
                 _bodies[(int)look.Figure, 0].Add(seen, seenTurn, new(person.Scale), _people.Count, person.Bits, 0, 2);
+            }
+            else if (person.Shown < 1)
+            {
+                _changing[(int)look.Figure, person.Level.Now].Add(seen, seenTurn, size, i, person.Bits, wider, kind + Things.MarkOf(person));
             }
             else if (person.Level.Before < 0)
             {
@@ -341,7 +362,7 @@ public sealed partial class Crowd : Node3D
         {
             var joint = person.Joints[Bones.Tool];
             var way = turn * joint.Turn;
-            tools.Add(place + Vector3.Transform(joint.Place * person.Scale, turn), tool == Tool.Bucket ? Hanging(way) : way, size);
+            tools.Add(person, place + Vector3.Transform(joint.Place * person.Scale, turn), tool == Tool.Bucket ? Hanging(way) : way, size);
         }
     }
 
@@ -354,7 +375,7 @@ public sealed partial class Crowd : Node3D
             var joint = person.Joints[Bones.Load];
             var across = view.Load == Load.Amphora ? 0 : person.Across;
             var way = turn * joint.Turn * Spin.CreateFromAxisAngle(Vector3.UnitY, across * MathF.PI / 2);
-            loads.Add(place + Vector3.Transform(joint.Place * person.Scale, turn), way, size);
+            loads.Add(person, place + Vector3.Transform(joint.Place * person.Scale, turn), way, size);
         }
     }
 

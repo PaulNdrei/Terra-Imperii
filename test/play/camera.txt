@@ -1,0 +1,191 @@
+# options: --scene=town --citizens=40 --play-for=200
+# In third person the camera never jumps, not at the rock of a quarry and not at a wall. A player turns 2 radians in a
+# second here, so each round needs about 3 seconds.
+key Space
+view Quarry 12 0 55
+click person
+expect is:Adult
+key T
+expect leading
+wait 1.5
+
+# All around where the person works, at the rock, and at the other end. The rock stops the body.
+watch
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+expect steady
+aim Quarry
+watch
+hold W 2.5
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+expect steady
+hold A 2
+turn 0,-150
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+expect steady
+hold D 3
+turn 0,300
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+expect steady
+key Esc
+expect leading:0
+wait 1.2
+
+# Into a home, out of it backwards, and all around with the wall behind.
+key Space
+view family 24 0 65
+click person
+expect is:Adult
+key T
+expect leading
+wait 1.5
+aim my-home
+watch
+hold W 1.5
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+turn 110,0
+expect steady
+aim my-home
+watch
+hold W 2.5
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+turn -110,0
+hold S 2
+expect steady
+key Esc
+expect leading:0

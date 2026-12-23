@@ -45,8 +45,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     /// <summary>The body that the player leads, or null. It is where the player wants it, not where the rules are.</summary>
     public LedBody? Led { get; set; }
 
-    /// <summary>The camera is with one of the people, or on the way.</summary>
-    public bool IsNear { get; set; }
+    /// <summary>The camera is with one of the people, or on the way. It is behind a body, or at the eyes.</summary>
+    public (bool Near, bool Behind) Camera { get; set; }
 
     /// <summary>A blow of a tool that the player can hear.</summary>
     public event Action<Blow, Vector3>? Struck;
@@ -76,12 +76,13 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             }
             _figures.Add(Draw(person, citizen, body, step, speed));
         }
+
         // The clock already moves the people smoothly between two ticks, also when a tick is slow. So the crowd gets the
         // place of this picture, and a "tick" of the crowd is one picture.
         crowd.Speed = speed;
         crowd.TickSeconds = Mathf.Max(0.0001f, step * speed);
         crowd.AtEyes = Led is { IsAtEyes: true } led ? led.Person : 0;
-        crowd.IsNear = IsNear;
+        (crowd.IsNear, crowd.IsBehind) = Camera;
         crowd.Show(_figures);
         if (_bodies.Count > _figures.Count)
         {

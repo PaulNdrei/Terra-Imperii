@@ -83,7 +83,10 @@ public sealed partial class LandView : Node3D
         (_treesById ??= _trees.ToDictionary(tree => tree.Id)).TryGetValue(id, out var tree) ? tree : null;
 
     /// <summary>A tree stands within this distance of a place.</summary>
-    internal bool TreeNear(Vector2 place, float reach)
+    internal bool TreeNear(Vector2 place, float reach) => TreesNear(place, reach).Any();
+
+    /// <summary>The places of the trees within this distance of a place.</summary>
+    internal IEnumerable<Vector2> TreesNear(Vector2 place, float reach)
     {
         static int At(float length) => Mathf.FloorToInt(length / 8);
         _treesByPlace ??= _trees.Select(tree => new Vector2(tree.X, tree.Z)).ToLookup(tree => (At(tree.X), At(tree.Y)));
@@ -91,14 +94,19 @@ public sealed partial class LandView : Node3D
         {
             for (var column = At(place.X - reach); column <= At(place.X + reach); column++)
             {
-                if (_treesByPlace[(column, row)].Any(tree => tree.DistanceSquaredTo(place) < reach * reach))
+                foreach (var tree in _treesByPlace[(column, row)])
                 {
-                    return true;
+                    if (tree.DistanceSquaredTo(place) < reach * reach)
+                    {
+                        yield return tree;
+                    }
                 }
             }
         }
-        return false;
     }
+
+    /// <summary>The large rocks of the land around a place: see <see cref="Outcrops.Near"/>.</summary>
+    internal IEnumerable<Transform3D> RocksNear(Vector2 place, float reach) => _outcrops?.Near(place, reach) ?? [];
 
     /// <summary>The places with flowers in a circle.</summary>
     internal IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) => _cover?.FlowersNear(place, reach) ?? [];

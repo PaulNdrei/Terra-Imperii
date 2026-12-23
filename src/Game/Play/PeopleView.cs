@@ -110,7 +110,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             face = new(spot.Basis.Z.X, spot.Basis.Z.Z);
             high = Mathf.Max(high, spot.Origin.Y);
         }
-        else if (doing != null && motion != Move.Walk && city.Views.TryGetValue(doing.Act.Target, out var view) && IsInside(view, now))
+        else if (doing != null && motion != Move.Walk && PlaceOf(doing.Act, now) is { } view)
         {
             var spot = view.Transform * Spot(view, person, deed);
             goal = new Vector2(spot.Origin.X, spot.Origin.Z) - place;
@@ -180,6 +180,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         }
     }
 
+    // The building of an action, when the person is in it. A meal has no target: the person eats where the food was.
+    private BuildingView? PlaceOf(Act act, Vector2 at) => act.Deed == Deed.Eat
+        ? city.Views.Values.FirstOrDefault(view => view.IsReady && IsInside(view, at))
+        : city.Views.GetValueOrDefault(act.Target) is { } view && IsInside(view, at) ? view : null;
+
     // The height of the floor, for a person who walks through a building.
     private float? Under(Vector2 at)
     {
@@ -238,6 +243,12 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         if (deed == Deed.Kindle)
         {
             return view.Model.Work(0);
+        }
+        if (deed == Deed.Eat)
+        {
+            // Beside the food, and not all at one point.
+            var aside = (SoftNoise.Hash(person.Id, view.Building.Column, 352) - 0.5f) * 0.8f;
+            return view.Model.Marker("Store") * new Transform3D(Basis.Identity, new(aside, 0, 0.3f));
         }
         if (deed is Deed.Take or Deed.Put or Deed.Wait)
         {

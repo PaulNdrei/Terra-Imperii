@@ -76,7 +76,7 @@ public sealed class NeedSystem : ISystem
         world.Set(person, next);
         // A long walk ends too, but only once: the new way can be long as well.
         if (doing is { Act.Deed: Deed.Walk } && !world.Has<Controlled>(person) && !world.Has<Leaving>(person)
-            && ((needs.Water >= Needs.Urgent && next.Water < Needs.Urgent) || (needs.Food >= Needs.Urgent && next.Food < Needs.Urgent)))
+            && ((NeedPlan.IsColdBedtimeNow(world, person) && !world.Has<Stay>(person)) || (needs.Water >= Needs.Urgent && next.Water < Needs.Urgent) || (needs.Food >= Needs.Urgent && next.Food < Needs.Urgent)))
         {
             world.Remove<Doing>(person);
             world.Remove<Stay>(person);

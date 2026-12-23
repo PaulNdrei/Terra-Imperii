@@ -58,7 +58,13 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
 
     /// <summary>Not everybody goes to bed at the same moment.</summary>
     public static bool IsBedtime(World world, Entity person) =>
-        Clock.IsNight(world.Now) && Clock.TimeOfDay(world.Now) >= Clock.NightStart + (person.Id % 7 * 40);
+        Clock.IsNight(world.Now) && Clock.TimeOfDay(world.Now) >= Bedtime(person);
+
+    /// <summary>It is true once in a winter night. A walk to work ends then, because who starts a long one at sunset freezes.</summary>
+    public static bool IsColdBedtimeNow(World world, Entity person) =>
+        Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) - Bedtime(person) is >= 0 and < NeedSystem.Interval;
+
+    private static int Bedtime(Entity person) => Clock.NightStart + (person.Id % 7 * 40);
 
     /// <summary>A person sleeps until the morning, and longer after a bad night.</summary>
     public static bool StaysInBed(World world, Needs needs) =>

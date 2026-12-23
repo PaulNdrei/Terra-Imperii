@@ -120,6 +120,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "walk":
                 await Walk(words[1], Number(words[2]));
                 break;
+            case "choose":
+                await Choose(words[1]);
+                break;
             case "look":
                 play.Camera.GoTo(Ground(words[1]));
                 await Seconds(0.8f);
@@ -199,6 +202,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
 
             // The first plate shows this problem.
             "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
+            "born" => CityLog.Of(world).Born >= number,
+            "left" => CityLog.Of(world).Left >= number,
             "near" => play.Camera.Target.DistanceTo(Ground(parts[1])) < number,
             "hint" => play.Hints.Current == number,
             "site" => Count(world.Has<Site>) >= number,
@@ -255,6 +260,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "person":
                 // Only the ones whom a click finds: another person or a house can be before them.
                 return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity).Where(CanClick).ElementAt(number));
+            case "free-hands":
+                return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
             case "doing":
                 return Of(At(parts[1]).First());
             case "parent":

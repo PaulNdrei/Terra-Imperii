@@ -1,11 +1,22 @@
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { modelNames, pickModels, readModel, type Model } from "../../../scripts/lib/models.ts";
+import {
+  modelNames,
+  pickModels,
+  readModel,
+  sourcesMark,
+  trianglesOf,
+  type Model,
+} from "../../../scripts/lib/models.ts";
+import { Walk } from "../../../scripts/lib/walk.ts";
 
 const root = join(import.meta.dirname, "..", "..", "..");
 const models = join(root, "src", "Game", "Buildings", "Models");
-const names = modelNames(readdirSync(join(root, "art", "buildings")));
+const art = join(root, "art", "buildings");
+const all = modelNames(readdirSync(art));
+const roads = all.filter((name) => name.startsWith("road-"));
+const names = all.filter((name) => !roads.includes(name));
 const small = ["brick-house", "hut", "market-stalls", "well", "wood-camp"];
 const withRooms = names.filter((name) => name !== "well");
 const sleepers: Record<string, number> = { hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 };
@@ -25,15 +36,104 @@ test("no name builds every model, and an unknown name is an error", () => {
 
 test("each building has its file, and each file has its script", () => {
   const files = readdirSync(models).filter((file) => file.endsWith(".glb"));
-  expect(files.sort()).toEqual(names.map((name) => `${name}.glb`));
+  expect(files.sort()).toEqual(all.map((name) => `${name}.glb`));
 });
 
 test.each(names)("%s fits the game", (name) => {
-  const model = readModel(readFileSync(join(models, `${name}.glb`)));
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  const model = readModel(bytes);
   expectParts(model, name);
   expectMarkers(model, name);
   expectSize(model, name);
+  expectStages(model);
+  // A wrong mark means: run `bun run models` and commit the result.
+  expect(model.sources).toBe(sourcesMark(sourcesOf(name)));
 });
+
+test.each(names)("a person can walk to each place of work of %s", (name) => {
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  const { markers } = readModel(bytes);
+  const walk = new Walk(trianglesOf(bytes, ["Body", "Roof", "Interior"]));
+  const places = Object.entries(markers).filter(([place]) => !place.startsWith("Bed"));
+  expect(walk.unreachable(markers["Door"]!, Object.fromEntries(places))).toEqual([]);
+});
+
+test("a person walks around a wall and up a step, but not through a gap that is too narrow", () => {
+  const wall = (from: number, to: number): number[] => [
+    from,
+    0,
+    0,
+    to,
+    0,
+    0,
+    to,
+    2,
+    0,
+    from,
+    0,
+    0,
+    to,
+    2,
+    0,
+    from,
+    2,
+    0,
+  ];
+  const floor = (y: number): number[] => [-1, y, -2, 1, y, -2, 1, y, -1, -1, y, -2, 1, y, -1, -1, y, -1];
+  const goal = (y: number) => ({ Work1: [0, y, -1.5] as const });
+  const inside = [-2, 0, -2, -2, 0, 2, -2, 2, 2]; // it only makes the ground larger
+  expect(new Walk([...wall(-1, 1), ...inside]).unreachable([0, 0, 1], goal(0))).toEqual([]);
+  expect(new Walk([...wall(-1, 1), ...floor(0.3)]).unreachable([0, 0, 1], goal(0.3))).toEqual([]);
+  expect(new Walk([...wall(-1, 1), ...floor(0.9)]).unreachable([0, 0, 1], goal(0.9))).toEqual(["Work1"]);
+  const long = [...wall(-9, -0.15), ...wall(0.15, 9)];
+  const box = [-9, 0, -9, -9, 0, 9, -9, 2, 9, -9, 0, -9, -9, 2, 9, -9, 2, -9];
+  const other = box.map((v, i) => (i % 3 === 0 ? -v : v));
+  const back = box.map((_, i) => box[i % 3 === 0 ? i + 2 : i % 3 === 2 ? i - 2 : i]!);
+  expect(new Walk([...long, ...box, ...other, ...back]).unreachable([0, 0, 1], goal(0))).toEqual(["Work1"]);
+});
+
+test.each(roads)("the pieces of %s fit after each other in any order", (name) => {
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  const { pieces, sources } = readModel(bytes);
+  expect(sources).toBe(sourcesMark(sourcesOf(name)));
+  expect(Object.keys(pieces).sort()).toEqual(["End", "Far", "Near1", "Near2", "Near3"]);
+  expect(pieces["Far"]!.triangles).toBeLessThan(130);
+  const edges = ["Near1", "Near2", "Near3"].flatMap((piece) => {
+    expect(pieces[piece]!.triangles).toBeLessThan(1200);
+    const values = trianglesOf(bytes, [piece]);
+    return [0, 4].map((end) => {
+      const points = new Set<string>();
+      for (let i = 0; i < values.length; i += 3)
+        if (Math.abs(values[i + 2]! - end) < 1e-4)
+          points.add(`${values[i]!.toFixed(3)} ${values[i + 1]!.toFixed(3)}`);
+      return [...points].sort();
+    });
+  });
+  expect(edges[0]!.length).toBeGreaterThan(5);
+  for (const edge of edges) expect(edge).toEqual(edges[0]!);
+});
+
+function sourcesOf(name: string): Record<string, string> {
+  const files = [
+    `${name}.py`,
+    "build.py",
+    ...readdirSync(join(art, "kit"))
+      .filter((file) => file.endsWith(".py"))
+      .map((file) => `kit/${file}`),
+  ];
+  return Object.fromEntries(files.map((file) => [file, readFileSync(join(art, file), "utf8")]));
+}
+
+/** The site of a building stands where the building will stand, and never higher than it. */
+function expectStages({ pieces }: Model): void {
+  const [body, top] = [pieces["Body"]!, Math.max(pieces["Body"]!.high[1], pieces["Roof"]!.high[1])];
+  for (const stage of ["Stage1", "Stage2", "Stage3"]) expect(pieces[stage]!.high[1]).toBeLessThan(top + 0.05);
+  const last = pieces["Stage3"]!;
+  for (const side of [0, 2] as const) {
+    expect(last.high[side] - last.low[side]).toBeGreaterThan((body.high[side] - body.low[side]) * 0.65);
+    expect(Math.abs(last.high[side] + last.low[side] - body.high[side] - body.low[side])).toBeLessThan(4);
+  }
+}
 
 function expectParts(model: Model, name: string): void {
   const { pieces } = model;

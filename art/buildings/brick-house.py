@@ -21,12 +21,14 @@ def build(m):
     roofs.gable_roof(m.roof, X0, Y0, X1, Y1, H, RISE, col=0.6, row=0.8, eave=0.42, side=0.36, join=2)
     _porch(m)
     _yard(b)
+    with b.indoors():
+        furniture.boards(b, X0 + 0.2, Y0 + 0.2, X1 - 0.2, Y1 - 0.2, 0.12, 0.4)
     _rooms(m.interior)
     m.marker("Door", X0 + 1.75, Y0 - 1.0, 0)
-    m.work((-1.95, 0.75, 0.12, 180), (-2.2, -0.75, 0.12, 0), (2.0, Y0 - 0.75, 0, 0))
+    m.work((-2.6, 1.27, 0.12, 180), (-1.3, -1.4, 0.12, 180), (2.0, Y0 - 1.15, 0, 0))
     m.beds((1.35, 1.45, 0.12), (3.0, 1.45, 0.12))
-    m.marker("Store", -0.45, 1.9)
-    stages.site(m, X0, Y0, X1, Y1, H)
+    m.marker("Store", -0.6, 1.5)
+    stages.brick_site(m, stages.Shape(corners, H, RISE, door=(0, 1.75)))
 
 
 def _porch(m):
@@ -49,7 +51,6 @@ def _yard(b):
 
 
 def _rooms(i):
-    furniture.boards(i, X0 + 0.2, Y0 + 0.2, X1 - 0.2, Y1 - 0.2, 0.12, 0.4)
     walls.partition(i, (0.35, Y0 + 0.28), (0.35, Y1 - 0.28), H, [walls.gap(1.2, 0.95, 2.05, 0.12)], [(0.8, c.RED), (9, c.CREAM)])
     # The kitchen: a stone cooking block with a fire on it.
     i.box(-2.35, 2.05, 0.12, 1.9, 0.75, 0.78, c.BRICK[1], bevel=0.04)

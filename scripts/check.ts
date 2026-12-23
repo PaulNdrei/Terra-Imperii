@@ -1,5 +1,6 @@
 // `bun run check [fast]`: every check, at the same time where they do not touch the same files.
 // `fast` leaves out the tests.
+import { pythonWithNumpy } from "./lib/python.ts";
 import { programPath, toolEnvironment } from "./lib/tools.ts";
 
 const fast = process.argv.includes("fast");
@@ -27,6 +28,13 @@ const test = (area: string): string[] => [
   ...coverage,
   `/p:Include=[Terra.${area}]*`,
 ];
+const python = fast ? undefined : pythonWithNumpy();
+const needsMusicTests = process.env["CI"] !== undefined && process.platform === "linux";
+if (!fast && python === undefined) {
+  // CI installs numpy on Linux. A silent skip there would hide a broken synthesizer.
+  console.log(`${needsMusicTests ? "FAIL" : "skip"} music tests: no Python with numpy (docs/setup.md)`);
+  if (needsMusicTests) process.exit(1);
+}
 const first = await Promise.all([
   run("build", [dotnet, "build", "Terra.Game.sln", "-v", "quiet"]),
   run("types", ["bunx", "tsc"]),
@@ -34,6 +42,9 @@ const first = await Promise.all([
   run("repository rules", ["bun", "scripts/check-repo.ts"]),
   run("commit titles", ["bun", "scripts/check-commits.ts"]),
   run("script tests", ["bun", "test"]),
+  ...(python === undefined
+    ? []
+    : [run("music tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/music"])]),
 ]);
 const second = first[0]
   ? await Promise.all([

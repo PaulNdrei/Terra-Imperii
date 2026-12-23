@@ -29,13 +29,17 @@ def build(m):
             b.box(0.0, 0, H - 0.3, 0.52, 0.52, 0.16, c.STONE, bevel=0.03, bottom=True)
     roofs.round_roof(m.roof, CX, CY, H, R, 2.35, eave=0.62, col=0.52, row=0.68, turn=22.5)
     _granary(m)
-    _stones(m.interior)
+    with b.indoors():
+        _stones(b)
+        furniture.boards(b, X0 + 0.2, Y0 + 0.2, X1 - 0.2, Y1 - 0.2, 0.12, 0.42, c.PALE_WOOD)
+    _tools(m.interior)
     _grain(m.interior)
     _yard(b)
     m.marker("Door", CX, CY - R - 0.9, 0)
     m.work((CX, CY - 2.0, 0.08, 90), (CX, CY + 2.1, 0.08, -90), (3.0, 0.4, 0.12, 180))
-    m.marker("Store", 3.9, 1.6)
-    stages.site(m, -5.0, -4.2, X1, Y1, H)
+    m.marker("Store", 3.45, 1.4)
+    house = stages.Shape(walls.rectangle(X0, Y0, X1, Y1), H + 0.35, 1.3, "y", (1, 2.9))
+    stages.brick_site(m, stages.Shape(ring, H, 2.35, "cone", (5, None)), house, scaffold=((0, 5), (1, 0)))
 
 
 def _arch_stones(b, o):
@@ -81,6 +85,9 @@ def _stones(i):
         a, e = math.tau * k / 18, math.tau * (k + 1) / 18
         p = [(x + math.cos(t) * r, y + math.sin(t) * r, 0.092) for t, r in ((a, 1.5), (a, 2.2), (e, 2.2), (e, 1.5))]
         i.face(p, i.pick(c.EARTH[2], 0.03))
+
+
+def _tools(i):
     props.sack(i, CX - 2.6, CY - 0.6, 0.08, 0.7)
     props.sack(i, CX - 2.55, CY + 0.15, 0.08, 0.65, open_top=c.WHITE)
     props.basket(i, CX + 1.2, CY - 2.45, 0.08, 0.6, fill=c.STRAW)
@@ -89,7 +96,6 @@ def _stones(i):
 
 
 def _grain(i):
-    furniture.boards(i, X0 + 0.2, Y0 + 0.2, X1 - 0.2, Y1 - 0.2, 0.12, 0.42, c.PALE_WOOD)
     # A wooden bin with loose grain.
     x, y = 2.45, 2.65
     for dx, dy, w, d in ((0, -0.65, 2.1, 0.08), (-1.0, 0, 0.08, 1.3), (1.0, 0, 0.08, 1.3)):

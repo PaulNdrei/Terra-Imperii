@@ -12,6 +12,7 @@ CELL = (-3.0, -1.2, 3.0, 4.9)
 def build(m):
     b = m.body
     _base(b)
+    _fires(b)
     corners = walls.rectangle(*CELL)
     plaster = [(0.85, c.RED), (0.95, c.YELLOW), (9, c.WHITE)]
     gate = walls.Opening(3.0, 1.7, 2.9, 0.02, "door", False, dict(leaves=2, open=82, step=False, trim=c.MARBLE, color=c.DARK_WOOD))
@@ -33,11 +34,38 @@ def build(m):
             furniture.column(b, x, FRONT + 3.75 - 0.5, 0, height, 0.27, base=c.RED, sides=12, leaves=True)
     _roof(m)
     _altar(b)
+    with b.indoors():
+        x0, y0, x1, y1 = CELL
+        furniture.paving(b, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, BASE + 0.02, 0.6, check=(c.MOSAIC[:1], [c.ROSE]), border=[c.DARK_RED])
     _cell(m.interior)
     m.marker("Door", 0, FRONT - 2.6, 0)
-    m.work((0, 1.35, BASE + 0.02, 180), (0, FRONT - 1.75, 0, 0), (-1.95, 0.4, BASE + 0.02, 180))
-    m.marker("Store", 2.2, 3.9, BASE + 0.02)
-    stages.site(m, -W, FRONT + 1, W, BACK, 4.2)
+    m.work((0, 1.35, BASE + 0.02, 180), (0, FRONT - 1.75, 0, 0), (-1.45, 0.6, BASE + 0.02, 180))
+    m.marker("Store", 2.3, 3.0, BASE + 0.02)
+    _site(m.stages)
+
+
+def _site(parts):
+    """First the ditch, then the high base with the feet of the columns, then columns, walls and wood."""
+    one, two, three = parts
+    stages.marked(one, -W, FRONT, W, BACK)
+    stages.first_stones(one, stages.Shape(walls.rectangle(-W, FRONT + 1.2, W, BACK), 1, 1))
+    height = TOP - BASE - 0.55
+    for part, tall in ((two, 0.75), (three, height)):
+        _base(part)
+        for x, y in [(x, FRONT + 1.85) for x in (-3.05, -1.05, 1.05, 3.05)] + [(-3.05, FRONT + 3.25), (3.05, FRONT + 3.25)]:
+            part.lathe(x, y, BASE, [(0.38, 0), (0.38, 0.16), (0.28, 0.24), (0.27, tall * 0.5), (0.24, tall - 0.3), (0.36, tall)] if tall > 1 else [(0.38, 0), (0.38, 0.16), (0.28, 0.24), (0.28, tall)], c.MARBLE, sides=10)
+    with two.placed(0, 0, BASE):
+        stages.goods(two, *CELL)
+    for x, y in ((-1.9, -2.4), (0.2, -2.3), (1.9, -2.5)):
+        two.lathe(x, y, BASE, [(0.3, 0), (0.3, 0.55)], c.MARBLE, sides=10, smooth=False)
+    stages.boards(two, (W, FRONT + 1.2), (W, BACK), 2.0)
+    cell = stages.Shape(walls.rectangle(*CELL), height, 1.7, "none", (0, None))
+    with three.placed(0, 0, BASE):
+        stages.walls(three, cell, 1.0)
+    for x in (-3.05, 3.05):
+        three.beam((x, FRONT + 1.5, TOP - 0.42), (x, BACK - 0.4, TOP - 0.42), 0.5, 0.26, c.MARBLE)
+    three.beam((-3.3, FRONT + 1.85, TOP - 0.42), (3.3, FRONT + 1.85, TOP - 0.41), 0.5, 0.26, c.MARBLE)
+    stages.frame(three, stages.Shape(walls.rectangle(-3.35, FRONT + 1.5, 3.35, BACK - 0.4), TOP - 0.2, 1.85, "y"))
 
 
 def _base(b):
@@ -62,6 +90,10 @@ def _base(b):
     for x in (-3.05, 3.05):
         b.box(x, FRONT + 0.1, 0, 1.15, 2.3, BASE - 0.25, c.STONE, bevel=0.0)
         b.box(x, FRONT + 0.1, BASE - 0.25, 1.32, 2.45, 0.2, c.MARBLE, bevel=0.05, bottom=True)
+
+
+def _fires(b):
+    for x in (-3.05, 3.05):
         b.lathe(x, FRONT - 0.45, BASE - 0.05, [(0.24, 0), (0.1, 0.1), (0.08, 0.5), (0.36, 0.72), (0.4, 0.8), (0.33, 0.8), (0.2, 0.72)], c.BRONZE, sides=10, crease={4, 5})
         furniture.fire(b, x, FRONT - 0.45, BASE + 0.62, 0.42)
         props.cypress(b, x * 1.42, FRONT + 0.4, 0, 3.6, 0.9)
@@ -118,9 +150,7 @@ def _altar(b):
 
 
 def _cell(i):
-    x0, y0, x1, y1 = CELL
     z = BASE + 0.02
-    furniture.paving(i, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, z, 0.6, check=(c.MOSAIC[:1], [c.ROSE]), border=[c.DARK_RED])
     furniture.rug(i, 0, 1.4, z, 1.3, 3.2)
     # The god: a painted statue with a bronze spear, on a high base.
     i.box(0, 3.75, z, 1.9, 1.35, 0.25, c.STONE, bevel=0.04)

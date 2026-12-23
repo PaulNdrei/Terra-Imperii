@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Audio;
 using Terra.Game.Camera;
 using Terra.Game.Land;
 using Terra.Game.Updates;
@@ -24,18 +25,25 @@ public sealed partial class Main : Node3D
 
     public override void _Ready()
     {
+        var capture = Arguments.Value("capture");
+        var hud = new Hud();
+        AddChild(hud);
+        if (capture is null)
+        {
+            // Before the world, because a thing of the world can sound from its first moment.
+            AddChild(new GameAudio("roman", hud.Say));
+        }
         AddChild(new Picture());
         AddChild(new DayLight());
         var land = new LandView(_world);
         AddChild(land);
         var start = _world.All<SimLand>()[0].Component.Start;
         AddChild(new StrategyCamera(land, Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
-        AddChild(new Hud());
         if (Arguments.Value("remove-trees") is { } count)
         {
             _ = RemoveTrees(int.Parse(count, CultureInfo.InvariantCulture));
         }
-        if (Arguments.Value("capture") is { } file)
+        if (capture is { } file)
         {
             AddChild(new Capture(file));
             return;

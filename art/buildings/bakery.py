@@ -25,11 +25,15 @@ def build(m):
     _shop(m)
     _oven(m)
     _yard(b)
+    with b.indoors():
+        furniture.paving(b, X0 + 0.2, Y0 + 0.2, X1 - 0.2, Y1 - 0.2, 0.12, 0.62, colors=[c.STONE[0], c.STONE[1], c.OCHRE])
     _room(m.interior)
     m.marker("Door", X0 + 6.3, Y0 - 1.0, 0)
     m.work((2.25, 0.55, 0.12, 90), (-0.6, 0.95, 0.12, 0), (-2.1, Y0 + 0.75, 0.12, 0))
-    m.marker("Store", -3.6, 1.9)
-    stages.site(m, X0, Y0, X1, Y1, H)
+    m.marker("Store", -2.9, 1.6)
+    stages.brick_site(m, stages.Shape(corners, H, 1.85, door=(0, 6.3)))
+    # The oven belongs on the left, where the first camera of the game looks.
+    m.mirror()
 
 
 def _shop(m):
@@ -88,7 +92,6 @@ def _yard(b):
 
 
 def _room(i):
-    furniture.paving(i, X0 + 0.2, Y0 + 0.2, X1 - 0.2, Y1 - 0.2, 0.12, 0.62, colors=[c.STONE[0], c.STONE[1], c.OCHRE])
     # The mouth of the oven.
     y = OVEN[1]
     i.box(X1 - 0.42, y, 0.12, 0.36, 1.9, 0.76, c.BRICK[1], bevel=0.03)

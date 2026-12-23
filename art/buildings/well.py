@@ -7,22 +7,54 @@ from kit import furniture, palette as c, props, roofs, stages
 
 def build(m):
     b = m.body
+    _steps(b)
+    _ring(b)
+    _posts(b)
+    _winch(b)
+    roofs.gable_roof(m.roof, -1.15, -0.75, 1.15, 0.75, 2.5, 0.72, eave=0.32, side=0.32, col=0.38, row=0.42, wall=None)
+    _around(b)
+    m.marker("Door", 0, -2.6, 0, 180)
+    m.work((0, -1.2, 0.35, 180), (2.35, -1.0, 0, 180))
+    m.marker("Store", -2.35, -0.6, 0)
+    _site(m.stages)
+
+
+def _site(parts):
+    """First the hole and the round step, then the stone ring, then the wood."""
+    one, two, three = parts
+    stages.marked(one, -1.9, -1.9, 1.9, 1.9, pile=False)
+    one.lathe(0, 0, 0.02, [(1.0, 0), (0.92, 0.12), (0.7, 0.12), (0.62, 0.02)], c.EARTH[0], sides=12, smooth=False, top=False)
+    one.lathe(0, 0, 0.02, [(0.66, 0), (0.1, 0.012)], c.SOOT, sides=12)
+    for i in range(12):
+        a = math.tau * i / 12
+        if i % 4:
+            with one.placed(math.cos(a) * 1.7, math.sin(a) * 1.7, 0, turn=math.degrees(a) + 90):
+                one.box(0, 0, 0, 0.8, 0.4, 0.17, c.STONE, bevel=0.03)
+    props.tool(one, -1.2, 0.9, 0.05, "shovel", tilt=-14, length=1.3)
+    for part in (two, three):
+        _steps(part)
+        _ring(part)
+    for i, (x, y, z) in enumerate(((-1.5, -1.6, 0), (-1.0, -1.75, 0), (-1.25, -1.65, 0.28), (1.9, -1.4, 0))):
+        two.box(x, y, z + 0.15 * (i != 3), 0.45, 0.4, 0.27, c.STONE, bevel=0.03, jitter=0.02)
+    for a in (0.5, 2.6, 4.7):
+        two.rod((math.cos(a) * 1.15, math.sin(a) * 1.15, 0.3), (0, 0, 2.7), 0.055, c.PALE_WOOD, sides=6)
+    two.beam((0, 0, 1.0), (0, 0, 2.6), 0.03, 0.03, c.LINEN, up=(0, 1, 0), ends=False)
+    _posts(three)
+    stages.trusses(three, -1.15, -0.75, 1.15, 0.75, 2.5, 0.72, step=1.2, post=False)
+
+
+def _steps(b):
     b.lathe(0, 0, 0, [(1.95, 0), (1.95, 0.12), (1.88, 0.17)], c.STONE[0], sides=12, smooth=False)
     b.lathe(0, 0, 0.17, [(1.45, 0), (1.45, 0.13), (1.39, 0.18)], c.STONE[1], sides=12, smooth=False)
-    _ring(b)
+
+
+def _posts(b):
     for x in (-1.12, 1.12):
         furniture.post(b, x, 0, 0.17, 2.35, 0.19, color=c.WOOD, stone=True)
         b.beam((x, -0.62, 2.42), (x, 0.62, 2.42), 0.14, 0.15, c.WOOD, bevel=0.03)
         for side in (-1, 1):
             b.beam((x, 0, 1.92), (x, side * 0.5, 2.38), 0.1, 0.1, c.WOOD)
     b.beam((-1.35, 0, 2.55), (1.35, 0, 2.55), 0.14, 0.15, c.WOOD, bevel=0.03)
-    _winch(b)
-    roofs.gable_roof(m.roof, -1.15, -0.75, 1.15, 0.75, 2.5, 0.72, eave=0.32, side=0.32, col=0.38, row=0.42, wall=None)
-    _around(b)
-    m.marker("Door", 0, -2.6, 0, 180)
-    m.work((0, -1.2, 0.35, 180), (2.0, -0.6, 0, 90))
-    m.marker("Store", -1.65, -1.75, 0)
-    stages.site(m, -1.5, -1.5, 1.5, 1.5, 1.4, rise=0.9)
 
 
 def _ring(b):

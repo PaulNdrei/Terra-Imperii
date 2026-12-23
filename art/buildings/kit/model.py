@@ -21,6 +21,12 @@ class Model:
         self.interior = Part(self.rng, inside=True)
         self.stages = [Part(self.rng) for _ in range(3)]
         self.markers = {}
+        self.pieces = {}  # a road has these in place of the parts of a building
+        self.loop = 0.0
+
+    def piece(self, name):
+        self.pieces[name] = Part(self.rng)
+        return self.pieces[name]
 
     def marker(self, name, x, y, z=0.12, turn=0.0):
         """A place for a person or for goods. With turn 0 the person looks to the front (-y)."""
@@ -34,7 +40,20 @@ class Model:
         for i, place in enumerate(places, 1):
             self.marker(f"Bed{i}", *place)
 
+    def mirror(self):
+        """Changes left and right of everything that is drawn so far."""
+        for part in [self.body, self.roof, self.interior, *self.stages]:
+            for face in part.faces:
+                face.points = [Vector((-p.x, p.y, p.z)) for p in reversed(face.points)]
+                face.normals = [Vector((-n.x, n.y, n.z)) for n in reversed(face.normals)]
+                face.colors = face.colors[::-1]
+        self.markers = {name: (-x, y, z, -turn) for name, (x, y, z, turn) in self.markers.items()}
+
     def finish(self):
+        for name, piece in self.pieces.items():
+            loop = 0.0 if name == "End" else self.loop
+            tree = bake.tree_of([piece], loop)
+            bake.paint(piece, tree, tree, ground=-0.4, loop=loop)
         everything = bake.tree_of([self.body, self.roof, self.interior])
         open_top = bake.tree_of([self.body, self.interior])
         bake.paint(self.body, everything, open_top, dusty=True)
@@ -47,7 +66,7 @@ class Model:
     def parts(self):
         named = {"Body": self.body, "Roof": self.roof, "Interior": self.interior}
         named |= {f"Stage{i}": stage for i, stage in enumerate(self.stages, 1)}
-        return {name: part for name, part in named.items() if part.faces}
+        return self.pieces or {name: part for name, part in named.items() if part.faces}
 
 
 def painted_material():
@@ -95,8 +114,9 @@ def add_object(name, part, material):
     bpy.context.scene.collection.objects.link(thing)
 
 
-def export(model, file):
+def export(model, file, sources=""):
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene["sources"] = sources
     material = painted_material()
     for name, part in model.parts().items():
         add_object(name, part, material)
@@ -111,5 +131,6 @@ def export(model, file):
         export_vertex_color="ACTIVE",
         export_all_vertex_colors=False,
         export_texcoords=False,
+        export_extras=True,
         export_animations=False,
     )

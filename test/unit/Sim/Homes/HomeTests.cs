@@ -71,7 +71,6 @@ public sealed class HomeTests
         var (town, _) = Hamlet(1, 2, (Good.Bread, 60), (Good.Grain, 20), (Good.Wood, 20));
         var home = town.World.All<Building>().Single(item => item.Component.Type == BuildingType.Hut).Entity;
         town.Until(() => town.Stored(home, Good.Bread) >= 12, 1_500);
-        Assert.Equal(0, town.Stored(home, Good.Grain));
         Assert.Equal(0, town.Stored(home, Good.Wood));
         // Nobody walks through the village for a few loaves.
         town.World.Set(home, new Stock(Amounts.Of((Good.Bread, 10))));
@@ -80,6 +79,8 @@ public sealed class HomeTests
             town.Run(1);
             Assert.DoesNotContain(town.World.All<Errand>(), item => item.Component is { Kind: ErrandKind.Haul, From: > 0 } errand && errand.To == home.Id);
         }
+        // There is bread in the city, so nobody wants grain at home.
+        Assert.Equal(Amounts.Of((Good.Bread, 10)), town.World.Get<Stock>(home).Held);
         var person = town.World.All<Needs>()[0].Entity;
         town.World.Set(person, town.NeedsOf(person) with { Food = 200 });
         town.Until(() => town.NeedsOf(person).Food > 600, 1_200);
@@ -119,19 +120,22 @@ public sealed class HomeTests
     {
         var town = new SmallTown();
         var store = town.Building(BuildingType.Store, 30, 30);
-        var old = town.Building(BuildingType.Hut, 20, 20, 0, (Good.Bread, 9), (Good.Wood, 3));
+        var old = town.Building(BuildingType.Hut, 20, 20, 0, (Good.Bread, 3), (Good.Wood, 3));
         var (woman, _) = town.Couple(24, 28);
         town.Settler(26, 28);
         town.Run(1);
         Assert.Equal(old.Id, town.HomeOf(woman));
         var next = town.Building(BuildingType.Hut, 40, 20);
         town.Order(new Demolish(old.Id));
-        town.Run(101);
+        Assert.True(Storage.Wants(town.World, old, Good.Bread));
+        town.Run(1);
+        Assert.False(Storage.Wants(town.World, old, Good.Bread));
+        town.Run(100);
         Assert.Equal(next.Id, town.HomeOf(woman));
         Assert.False(town.World.Has<Household>(old));
         town.Until(() => !town.World.Has<Building>(old), 3_000);
         // Half of the wood of the walls comes back.
-        Assert.Equal((9, 3 + 4), (town.Total(Good.Bread), town.Total(Good.Wood)));
-        town.Until(() => town.Stored(store, Good.Bread) + town.Stored(next, Good.Bread) == 9, 3_000);
+        Assert.Equal((3, 3 + 4), (town.Total(Good.Bread), town.Total(Good.Wood)));
+        town.Until(() => town.Stored(store, Good.Bread) + town.Stored(next, Good.Bread) == 3, 3_000);
     }
 }

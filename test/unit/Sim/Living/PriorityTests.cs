@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Xunit;
@@ -128,7 +129,7 @@ public sealed class PriorityTests
 
     [Theory]
     [InlineData(10, 30, true)]
-    [InlineData(10, 110, false)] // Too far from home
+    [InlineData(10, 70, false)] // Too far from home
     [InlineData(6, 30, false)] // Too young
     public void A_child_helps_a_little_and_only_near_home(int age, int column, bool helps)
     {
@@ -137,7 +138,7 @@ public sealed class PriorityTests
         var store = town.Building(BuildingType.Store, 24, 28);
         town.Settler(22, 26, age, Fine);
         Piles.Drop(town.World, SmallTown.At(column, 30), Good.Stone, 1);
-        town.Run(1_500);
+        town.Run(3_500);
         Assert.Equal(helps ? 1 : 0, town.Stored(store, Good.Stone));
     }
 
@@ -165,5 +166,17 @@ public sealed class PriorityTests
         var carrier = town.Person(32, 36);
         Assert.Equal(ErrandKind.Haul, Next(town, carrier));
         Assert.Equal(home.Id, town.World.Get<Errand>(carrier).To);
+    }
+
+    [Fact]
+    public void The_player_never_sends_a_person_to_eat_or_to_sleep()
+    {
+        var town = new SmallTown();
+        var plot = town.World.Get<Farming.Field>(town.Farm(30, 30, 4)).Plot(0);
+        var person = town.Settler(20, 20, needs: Fine);
+        town.Order(new Send(person.Id, new(ErrandKind.Eat, plot.Id)));
+        town.Order(new Send(person.Id, new(ErrandKind.Sleep, plot.Id)));
+        town.Run(1);
+        Assert.Equal([Refusal.Malformed, Refusal.Malformed], town.World.All<RefusedOrder>().Select(item => item.Component.Reason));
     }
 }

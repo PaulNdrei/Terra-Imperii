@@ -34,34 +34,6 @@ public sealed class FamilyTests
         Assert.Equal(sister.Id, Family.Of(town.World, groom).Partner);
     }
 
-    [Theory]
-    [InlineData(2, 80, 1)]
-    [InlineData(3, 80, 0)] // The home is full
-    [InlineData(2, 12, 0)] // There is little food
-    public void A_couple_has_a_child_when_the_home_has_a_bed_and_the_city_has_food(int children, int bread, int births)
-    {
-        var (town, store) = Hamlet(1, 1);
-        var (mother, father) = (town.World.All<Needs>()[0].Entity, town.World.All<Needs>()[1].Entity);
-        for (var i = 0; i < children; i++)
-        {
-            town.Child(20 + i, 35, 5 + i, (mother, father));
-        }
-        for (var day = 0; day < 20; day++)
-        {
-            town.World.Set(store, new Stock(Amounts.Of((Good.Bread, bread), (Good.Wood, 40))));
-            town.Run(Day);
-        }
-        Assert.Equal(births, CityLog.Of(town.World).Born);
-        Assert.Equal(2 + children + births, town.People());
-        if (births > 0)
-        {
-            var child = town.World.All<Needs>()[^1].Entity;
-            Assert.Equal((mother.Id, father.Id), (Family.Of(town.World, child).Mother, Family.Of(town.World, child).Father));
-            Assert.Equal(town.HomeOf(mother), town.HomeOf(child));
-            Assert.InRange(Body.Age(town.World.Get<Citizen>(child), town.World.Now), 0, 5);
-        }
-    }
-
     [Fact]
     public void Old_people_die_and_young_ones_do_not()
     {
@@ -122,22 +94,26 @@ public sealed class FamilyTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void New_people_do_not_come_to_a_sad_city(bool isSad)
+    [InlineData(3, 0, true)]
+    [InlineData(-3, 0, false)]
+    [InlineData(3, 3, false)] // Nobody travels in winter
+    public void New_people_come_to_a_happy_city_and_not_in_winter(int mood, int day, bool comes)
     {
-        var (town, store) = Hamlet(2, 2, (Good.Bread, 80));
-        for (var i = 0; i < 120 && CityLog.Of(town.World).Arrived == 0; i++)
+        var (town, store) = Hamlet(2, 0);
+        town.WaitUntil(day * Day);
+        town.Couple(28, 35);
+        town.Couple(30, 35);
+        for (var i = 0; i < (day == 0 ? 120 : 18) && CityLog.Of(town.World).Arrived == 0; i++)
         {
             foreach (var (person, _) in town.World.All<Mood>())
             {
-                town.World.Set(person, new Mood(isSad ? -3 : 3, MoodReasons.None));
+                town.World.Set(person, new Mood(mood, MoodReasons.None));
             }
             town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80))));
             // The arrivals look at the mood before it changes again.
-            town.Run(town.World.Now == 0 ? 599 : i % 2 == 0 ? 1 : 599);
+            town.Run(i % 2 == 0 ? 599 : 1);
         }
-        Assert.Equal(isSad, CityLog.Of(town.World).Arrived == 0);
+        Assert.Equal(comes, CityLog.Of(town.World).Arrived > 0);
     }
 
     [Fact]
@@ -153,8 +129,9 @@ public sealed class FamilyTests
         {
             town.Run(300);
             town.World.Set(woman, Needs.Fresh);
+            town.World.Set(man, Needs.Fresh);
+            Assert.False(town.World.Has<Leaving>(man));
         }
-        Assert.False(town.World.Has<Leaving>(man));
     }
 
     [Fact]

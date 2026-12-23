@@ -117,19 +117,15 @@ public sealed class NeedTests
     public void Nobody_takes_the_tool_to_bed()
     {
         var town = new SmallTown();
-        var camp = town.Building(BuildingType.WoodCamp, 30, 30, 0, (Good.Tool, 1));
+        var camp = town.Building(BuildingType.WoodCamp, 30, 30);
         town.Building(BuildingType.Hut, 40, 30);
-        var tree = town.Tree(24, 24);
-        var person = town.Settler(28, 34);
-        town.World.Set(person, new Job(camp.Id, true));
-        town.WaitUntil(Clock.NightStart - 50);
-        town.World.Set(camp, Stock.Empty);
+        town.WaitUntil(Clock.NightStart + 300);
+        var person = town.Settler(28, 38);
         town.World.Set(person, new Hands(Good.None, 0, Good.Tool, camp.Id));
-        town.World.Set(person, new Errand(ErrandKind.Chop, tree.Id));
-        town.WaitUntil(Day * 11 / 12);
-        Assert.Equal(Deed.Sleep, town.World.Get<Doing>(person).Act.Deed);
+        town.World.Set(person, new Job(camp.Id, true));
+        town.Until(() => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Sleep, 900);
         Assert.Equal(Hands.Empty, town.World.Get<Hands>(person));
-        Assert.Equal(1, town.Total(Good.Tool));
+        Assert.Equal(1, town.Stored(camp, Good.Tool));
     }
 
     [Fact]

@@ -72,7 +72,7 @@ internal sealed partial class SelectionPanel
             var bar = new NeedLine(sign);
             NeedBar Now() => NeedWords.Bars(World, id).FirstOrDefault(need => need.Name == first.Name) ?? first;
             _live.Add(() => bar.Set(Now().Share, Now().Level));
-            grid.AddChild(TipLayer.For(bar, () => new($"{Texts[first.Title]}: {Now().Share * 100:F0} %", Texts[Now().Help])));
+            grid.AddChild(TipLayer.For(bar, () => new($"{Texts[first.Title]}: {Now().Share * 100:F0} %", sign == Sign.Warmth ? $"{Texts[Now().Help]} {NeedWords.Clothes(World, Texts, id)}".TrimEnd() : Texts[Now().Help])));
         }
         return grid;
     }

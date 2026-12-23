@@ -44,13 +44,20 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
         },
 
-        // 9: the practice of a person is one list by name, so a new trade needs only an empty step.
+        // 9: sheep, wool and warm clothes. Nobody has practice in these two trades yet.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Citizens.Skills", "Herding", _ => 0L);
+            saved.AddField("Terra.Sim.Citizens.Skills", "Weaving", _ => 0L);
+        },
+
+        // 10: the practice of a person is one list by name, so a new trade needs only an empty step.
         // The row of a good is a table of the rules and never a part of a city, so the saves forget its name.
         saved =>
         {
             saved.GatherFields(
                 "Terra.Sim.Citizens.Skills", "_practice", "Terra.Sim.Citizens.Skill",
-                ["Woodcutting", "Quarrying", "Farming", "Milling", "Baking", "Building", "Fighting"]);
+                ["Woodcutting", "Quarrying", "Farming", "Milling", "Baking", "Building", "Fighting", "Herding", "Weaving"]);
             saved.Drop("Terra.Sim.Goods.GoodKind");
         },
     ];

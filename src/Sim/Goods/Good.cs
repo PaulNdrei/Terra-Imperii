@@ -22,6 +22,11 @@ public enum Good : byte
     Sword,
     Sling,
     Shield,
+
+    Wool,
+
+    /// <summary>A warm tunic and a cloak for one person.</summary>
+    Clothes,
 }
 
 /// <summary>How the homes keep a good.</summary>
@@ -98,6 +103,9 @@ public sealed class GoodKind(int weight, int hands, int mostInLoad, bool stored)
     public Crop? Crop { get; init; }
 
     public Arm Arm { get; init; }
+
+    /// <summary>People take it from a store and put it on.</summary>
+    public bool IsWorn { get; init; }
 }
 
 public static class GoodKinds
@@ -132,6 +140,12 @@ public static class GoodKinds
         new(1, 1, 1, false) { Arm = Arm.Weapon },
         new(1, 1, 1, false) { Arm = Arm.Weapon },
         new(6, 1, 1, false) { Arm = Arm.Shield },
+
+        // Wool: a bundle
+        new(5, 1, 6, true),
+
+        // Clothes: a folded set
+        new(4, 1, 6, true) { IsWorn = true },
     ];
 
     /// <summary>The number of rows, with <see cref="Good.None"/>.</summary>

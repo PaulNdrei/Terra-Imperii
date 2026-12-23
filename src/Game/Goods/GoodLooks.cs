@@ -59,6 +59,9 @@ internal sealed class GoodLook(Action<Sculpt> draw, Vector3 size, Form loose, Lo
     /// <summary>How far the camera of the photo looks down.</summary>
     public float Tilt { get; init; } = 0.55f;
 
+    /// <summary>The bar at the top shows it only after the city has some.</summary>
+    public bool IsLate { get; init; }
+
     public ArrayMesh Mesh => _mesh ??= Built(draw);
 
     public static ArrayMesh Built(Action<Sculpt> draw)
@@ -76,6 +79,7 @@ internal sealed class GoodLook(Action<Sculpt> draw, Vector3 size, Form loose, Lo
 internal static class GoodLooks
 {
     private const float Log = GoodMeshes.LogRadius * 2;
+    private static readonly Vector3 Soft = new(0.52f, 0.47f, 0.46f);
     private static readonly Color Linen = new("dcc79b");
     private static readonly Color White = new("efe9da");
 
@@ -98,6 +102,10 @@ internal static class GoodLooks
         [Good.Sword] = new(ArmMeshes.Sword, new(0.76f, 0.055f, 0.24f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
         [Good.Sling] = new(ArmMeshes.Sling, new(0.42f, 0.045f, 0.28f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
         [Good.Shield] = new(ArmMeshes.Shield, new(0.74f, 0.085f, 0.74f), new(2, 1, 6), Load.None, Sound.Tool),
+
+        // A village knows nothing of wool, and the bar at the top has little room.
+        [Good.Wool] = new(GoodMeshes.Bundle, Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Turn = 0.12f, IsLate = true },
+        [Good.Clothes] = new(GoodMeshes.Folded, Soft, new(3, 2, 2), Load.Basket, Sound.SackDown) { Units = 5, Turn = 0.05f, IsLate = true },
     };
 
     private static readonly Dictionary<(Civilization, Good), GoodLook> Own = new()
@@ -115,7 +123,7 @@ internal static class GoodLooks
     /// <summary>A sack of any crop or meal.</summary>
     /// <param name="content">The color of what the open neck shows.</param>
     private static GoodLook Sack(Color cloth, Color content, Action<Sculpt> photo) =>
-        new(sculpt => GoodMeshes.Sack(sculpt, cloth, content), new(0.52f, 0.47f, 0.46f), new(3, 2, 2), Load.Sack, Sound.SackDown) { Heap = Heap.Sacks, Photo = photo };
+        new(sculpt => GoodMeshes.Sack(sculpt, cloth, content), Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Heap = Heap.Sacks, Photo = photo };
 
     /// <summary>A basket with six units of a food.</summary>
     private static GoodLook Basket(Action<Sculpt> content) =>

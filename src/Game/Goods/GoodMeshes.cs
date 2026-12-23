@@ -55,6 +55,35 @@ internal static class GoodMeshes
         }
     }
 
+    // The fleeces are rolled, and two ropes hold them.
+    public static void Bundle(Sculpt sculpt)
+    {
+        var (light, dark, rope) = (new Color("f4ead6"), new Color("cdbd9f"), new Color("8a5a34"));
+        sculpt.Lump(new(0, 0.225f, 0), new(0.235f, 0.225f, 0.195f), 2, 0.13f, 7, (point, normal) =>
+            (dark.Lerp(light, Mathf.Clamp(point.Y * 2.6f, 0, 1)), normal, 0));
+        foreach (var side in (float[])[-0.09f, 0.09f])
+        {
+            const int sides = 10;
+            for (var i = 0; i < sides; i++)
+            {
+                Vector3 At(int step) => new(side, 0.225f + (Mathf.Sin(Mathf.Tau * step / sides) * 0.222f), Mathf.Cos(Mathf.Tau * step / sides) * 0.193f);
+                sculpt.Tube(At(i), At(i + 1), 0.013f, 0.013f, 4, rope, rope);
+            }
+        }
+    }
+
+    // Tunics and cloaks in the colors of wool, each one folded.
+    public static void Folded(Sculpt sculpt)
+    {
+        Color[] cloth = [new("a9674a"), new("e0d0ae"), new("7a93a3"), new("8e7358"), new("b95540")];
+        for (var i = 0; i < cloth.Length; i++)
+        {
+            var (foot, half) = (i * 0.088f, new Vector2(0.21f - (i % 2 * 0.012f), 0.17f - (i % 3 * 0.01f)));
+            Buildings.Masonry.BoxOf(sculpt, new(-half.X, foot, -half.Y), new(half.X, foot + 0.05f, half.Y), cloth[i].Darkened(0.12f));
+            Buildings.Masonry.BoxOf(sculpt, new(-half.X + 0.008f, foot + 0.05f, -half.Y + 0.01f), new(half.X - 0.008f, foot + 0.086f, half.Y - 0.004f), cloth[i]);
+        }
+    }
+
     public static void Sack(Sculpt sculpt, Color cloth, Color content)
     {
         sculpt.Lump(new(0, 0.27f, 0), new(0.24f, 0.31f, 0.2f), 1, 0.06f, 3, (point, normal) =>

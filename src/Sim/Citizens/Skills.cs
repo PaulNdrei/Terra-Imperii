@@ -12,6 +12,8 @@ public enum Skill : byte
     Baking,
     Building,
     Fighting,
+    Herding,
+    Weaving,
 }
 
 /// <summary>The practice of a person in each kind of work, in ticks of work. A new trade is only a new <see cref="Skill"/>.</summary>
@@ -53,6 +55,8 @@ public sealed record Skills
 
     public override int GetHashCode() => _practice.Aggregate(17, (all, ticks) => (all * 31) + ticks);
 
-    // The text of the state hash. It is the same as before the list, so each old city keeps its hash.
-    public override string ToString() => $"Skills {{ {string.Join(", ", Trades.Select(skill => $"{skill} = {Practice(skill)}"))} }}";
+    // The text of the state hash. It names a trade after the first seven only when this person knows it, so a city without
+    // the new work keeps its hash.
+    public override string ToString() =>
+        $"Skills {{ {string.Join(", ", Trades.Where(skill => skill <= Skill.Fighting || Practice(skill) > 0).Select(skill => $"{skill} = {Practice(skill)}"))} }}";
 }

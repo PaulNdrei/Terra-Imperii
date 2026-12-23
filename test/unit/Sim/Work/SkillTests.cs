@@ -15,12 +15,14 @@ public sealed class SkillTests
         Assert.NotEqual(Skills.None, once);
         Assert.Same(once, once.After(Skill.None, 9));
         Assert.Equal("Skills { Woodcutting = 0, Quarrying = 0, Farming = 0, Milling = 0, Baking = 5, Building = 0, Fighting = 0 }", $"{once}");
+        Assert.EndsWith("Fighting = 0, Weaving = 7 }", $"{once.After(Skill.Weaving, 7)}");
     }
 
-    // Until format 8, each trade had its own field.
+    // Until format 9, each trade had its own field.
     [Theory]
     [InlineData(7)]
     [InlineData(8)]
+    [InlineData(9)]
     public void A_person_of_an_old_save_keeps_the_practice(int format)
     {
         var people = SaveFile.Read(File.ReadAllBytes(Path.Combine(Here(), $"../Saves/format-{format}-town.terra")), []).All<Skills>();

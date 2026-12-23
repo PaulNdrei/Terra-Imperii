@@ -15,7 +15,7 @@ public sealed record Cue(Sound Sound, Beat Beat);
 public static class WorkSounds
 {
     /// <summary>These have no sound. The fire and the murmur of the home are around a person who eats or sleeps. The sounds of combat come with its screen.</summary>
-    public static IReadOnlySet<Deed> Silent { get; } = new HashSet<Deed> { Deed.Wait, Deed.Learn, Deed.Eat, Deed.Sleep, Deed.Strike, Deed.Guard, Deed.Dodge, Deed.Train };
+    public static IReadOnlySet<Deed> Silent { get; } = new HashSet<Deed> { Deed.Wait, Deed.Learn, Deed.Eat, Deed.Sleep, Deed.Strike, Deed.Guard, Deed.Dodge, Deed.Train, Deed.Herd, Deed.Dress, Deed.Shear, Deed.Weave };
 
     /// <summary>The voice of each kind of place in a town.</summary>
     public static IReadOnlyDictionary<TownSound, Sound> Places { get; } = new Dictionary<TownSound, Sound>

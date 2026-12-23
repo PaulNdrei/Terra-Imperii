@@ -1,0 +1,199 @@
+"""Renders the GLB files as pictures in captures/: `bun run blender -b -P art/buildings/preview.py -- hut open`.
+
+Words after `--`: names of buildings, and the views `outside`, `open`, `back`, `near`, `inside`, `stages` or `street`.
+"""
+
+import math
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.dont_write_bytecode = True
+ROOT = Path(__file__).resolve().parents[2]
+MODELS = ROOT / "src" / "Game" / "Buildings" / "Models"
+from kit.model import painted_material  # noqa: E402
+
+VIEWS = ("outside", "open", "back", "near", "inside", "stages", "street")
+# The street: name, x, y, turn. All fronts look to the road.
+STREET = [
+    ("domus", -14, 13.5, 0),
+    ("temple", 0.5, 12.5, 0),
+    ("bakery", 12.5, 7, 0),
+    ("brick-house", 23, 7, 0),
+    ("hut", -28, 7, 10),
+    ("market-stalls", -6.5, -7.5, 180),
+    ("well", 4.6, -6.0, 20),
+    ("mill", 14, -8.5, 180),
+    ("store", 27, -10, 180),
+    ("farm-house", -21, -10.5, 180),
+    ("wood-camp", -7, -20, 170),
+    ("quarry", 7, -21, 180),
+]
+TREES = [
+    (-23.5, 12, "tree", 1.3), (-25, 17, "tree", 1.6), (-31, 13, "tree", 1.4), (-5, 21, "cypress", 1.2), (-3.9, 16.5, "cypress", 1.0),
+    (5.8, 16, "cypress", 1.1), (7, 20, "tree", 1.5), (13, 15.5, "tree", 1.3), (18, 13, "tree", 1.5), (18.2, 5.4, "cypress", 0.8),
+    (28.5, 12, "tree", 1.5), (30, 5, "tree", 1.2), (0.3, -8.5, "tree", 1.1), (7.9, -7.5, "cypress", 0.8), (20.7, -7, "cypress", 1.0), (-13, -9, "tree", 1.1),
+    (-14, 26, "tree", 1.6), (-8, 27, "tree", 1.4), (3, 25, "tree", 1.7), (22, 17, "tree", 1.6), (33, -4, "tree", 1.4), (-31, -3.5, "tree", 1.3), (24, 24, "tree", 1.7), (12, 24, "tree", 1.5),
+    (-19, 24, "cypress", 1.3), (-32, 23, "tree", 1.8), (-29, -16, "tree", 1.5), (16, 5, "bush", 0.8), (-21.8, 5.6, "bush", 1.0), (9.2, 4, "bush", 0.8),
+]
+
+
+def road(x, y):
+    """How far a point is from the main street, or from the square before the temple."""
+    square = max(abs(x - 0.5) - 1.8, abs(y - 3) - 1.0, 0) + 1.2
+    return min(abs(y - 0.6 - math.sin(x * 0.12) * 0.5), square)
+
+
+
+def material(name, color):
+    made = bpy.data.materials.new(name)
+    shader = made.node_tree.nodes["Principled BSDF"]
+    shader.inputs["Base Color"].default_value = (*(v**2.2 for v in color), 1)
+    shader.inputs["Roughness"].default_value = 1.0
+    return made
+
+
+def scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    s = bpy.context.scene
+    s.render.engine = "BLENDER_EEVEE"
+    s.eevee.taa_render_samples = 48
+    s.eevee.use_raytracing = True
+    s.eevee.fast_gi_distance = 0
+    s.view_settings.view_transform = "Standard"
+    s.view_settings.exposure = 0.0
+    world = bpy.data.worlds.new("Sky")
+    s.world = world
+    back = world.node_tree.nodes["Background"]
+    back.inputs[0].default_value = (0.66, 0.72, 0.84, 1)
+    back.inputs[1].default_value = 0.8
+    sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
+    sun.data.energy, sun.data.angle, sun.data.color = 3.1, math.radians(3), (1.0, 0.87, 0.70)
+    sun.rotation_euler = (math.radians(50), 0, math.radians(-42))
+    s.collection.objects.link(sun)
+    plane = bpy.data.meshes.new("Ground")
+    n = 300
+    plane.from_pydata([(-n, -n, 0), (n, -n, 0), (n, n, 0), (-n, n, 0)], [], [(0, 1, 2, 3)])
+    plane.materials.append(material("Ground", (0.55, 0.64, 0.32)))
+    s.collection.objects.link(bpy.data.objects.new("Ground", plane))
+    return s
+
+
+def load(name, x=0.0, y=0.0, turn=0.0, hide=("Stage",)):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(MODELS / f"{name}.glb"))
+    new = [o for o in bpy.data.objects if o not in before]
+    material = painted_material()
+    for o in new:
+        if o.type == "MESH":
+            o.data.materials[0] = material
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    for o in new:
+        if o.parent is None:
+            o.parent = root
+        if o.name.startswith(tuple(hide)):
+            bpy.data.objects.remove(o)
+    root.location, root.rotation_euler = (x, y, 0), (0, 0, math.radians(turn))
+    bpy.context.view_layer.update()
+    return [o for o in new if _alive(o) and o.type == "MESH"]
+
+
+def _alive(o):
+    try:
+        return bool(o.name)
+    except ReferenceError:
+        return False
+
+
+def person(x, y, z=0.0, tunic=(0.75, 0.25, 0.18)):
+    """A figure of 1.7 m for the scale."""
+    for shape, size, place, color in (
+        ("cone", (0.24, 0.18, 0.95), (0, 0, 0.93), tunic),
+        ("ball", (0.115, 0.12, 0.14), (0, 0, 1.56), (0.80, 0.56, 0.40)),
+        ("cone", (0.13, 0.1, 0.5), (0, 0, 0.25), (0.78, 0.54, 0.38)),
+    ):
+        if shape == "cone":
+            bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=1, radius2=0.62, depth=1, location=(x, y, z + place[2]))
+        else:
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=1, location=(x, y, z + place[2]))
+        o = bpy.context.object
+        o.scale = size
+        o.data.materials.append(material("Person", color))
+
+
+def camera(target, distance, side=-35.0, up=30.0, lens=50.0, shift=0.0):
+    s = bpy.context.scene
+    eye = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+    eye.data.lens, eye.data.clip_end = lens, 1000
+    a, b = math.radians(side), math.radians(up)
+    offset = Vector((math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b), math.sin(b))) * distance
+    eye.location = Vector(target) + offset
+    eye.rotation_euler = (-offset).to_track_quat("-Z", "Y").to_euler()
+    s.collection.objects.link(eye)
+    s.camera = eye
+
+
+def render(file, width=1100, height=825):
+    s = bpy.context.scene
+    s.render.resolution_x, s.render.resolution_y = width, height
+    s.render.filepath = str(ROOT / "captures" / file)
+    bpy.ops.render.render(write_still=True)
+
+
+def bounds(objects):
+    points = [o.matrix_world @ Vector(corner) for o in objects for corner in o.bound_box]
+    low = Vector(min(p[i] for p in points) for i in range(3))
+    high = Vector(max(p[i] for p in points) for i in range(3))
+    return low, high
+
+
+def one(name, view):
+    scene()
+    hide = {"open": ("Stage", "Roof"), "inside": ("Stage", "Roof"), "stages": ("Body", "Roof", "Interior")}.get(view, ("Stage",))
+    objects = load(name, hide=hide)
+    low, high = bounds(objects)
+    size = (high - low).length
+    if view == "stages":
+        for o in objects:
+            o.location.x += (int(o.name[5]) - 2) * (high.x - low.x + 2)
+        size *= 2.1
+    person(high.x * 0.55, low.y - 0.5)
+    middle = (low + high) / 2
+    if view == "near":
+        camera((middle.x, low.y + 1.5, 1.7), 10.5, 24, 7, lens=32)
+        return render(f"{name}-{view}.png", 1400, 900)
+    if view == "inside":
+        camera((middle.x, middle.y, 0.6), size * 0.95, 22, 58, lens=42)
+        return render(f"{name}-{view}.png", 1400, 1000)
+    side, up = {"back": (145, 30), "open": (-28, 52)}.get(view, (-35, 27))
+    camera((middle.x, middle.y, middle.z * 0.8), size * (1.62 if view != "open" else 1.5), side, up)
+    return render(f"{name}-{view}.png")
+
+
+def street():
+    import scenery
+
+    s = scene()
+    s.collection.objects["Ground"].location.z = -0.05
+    for name, x, y, turn in STREET:
+        if (MODELS / f"{name}.glb").exists():
+            load(name, x, y, turn)
+    scenery.dress(TREES, road)
+    for i, (x, y) in enumerate([(-2, 3), (-1, 2.4), (6, 4), (-9, 2), (12, 3), (19, 2.2), (-20, 3), (23, 4), (3.5, -2), (-15, -2.5), (-10, 4.6), (8.5, 1)]):
+        person(x, y, tunic=[(0.75, 0.25, 0.18), (0.9, 0.85, 0.7), (0.25, 0.45, 0.5), (0.85, 0.62, 0.3)][i % 4])
+    camera((0, 2.5, 0), 58, side=-20, up=33, lens=45)
+    render("street.png", 1600, 1000)
+
+
+words = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+views = [w for w in words if w in VIEWS] or ["outside", "open"]
+for item in [w for w in words if w not in VIEWS]:
+    for view in views:
+        if view != "street":
+            one(item, view)
+if "street" in views:
+    street()

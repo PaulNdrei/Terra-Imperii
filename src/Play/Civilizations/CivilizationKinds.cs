@@ -54,7 +54,7 @@ public static class CivilizationKinds
             [("music", kind.Music), ("cities", kind.Cities), ("clothes", kind.Clothes), ("palette", kind.Palette), ("frame", kind.Frame), ("horn", kind.Horn)];
         return
         [
-            .. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Road && !kind.Models.ContainsKey(type) && !kind.NeverBuilds.Contains(type)).Select(type => $"model.{type}"),
+            .. Enum.GetValues<BuildingType>().Where(type => !BuildingKinds.Of(type).Open && !kind.Models.ContainsKey(type) && !kind.NeverBuilds.Contains(type)).Select(type => $"model.{type}"),
             .. parts.Where(part => part.Part is null).Select(part => part.Name),
             .. kind.SpecialGoods.Where(good => !Enum.GetNames<Good>().Contains(good)).Select(good => $"good.{good}"),
             .. kind.SpecialKnowledge.Where(piece => !Enum.GetNames<Piece>().Contains(piece)).Select(knowledge => $"knowledge.{knowledge}"),

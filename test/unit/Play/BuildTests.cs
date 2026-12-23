@@ -167,7 +167,7 @@ public sealed class BuildTests
         {
             root = Path.GetDirectoryName(root)!;
         }
-        foreach (var (type, civilization) in Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Road)
+        foreach (var (type, civilization) in Enum.GetValues<BuildingType>().Where(type => !BuildingKinds.Of(type).Open)
             .SelectMany(type => Enum.GetValues<Civilization>().Select(civilization => (type, civilization))))
         {
             var file = File.ReadAllBytes(Path.Combine(root, "src", "Game", "Buildings", "Models", $"{ModelNames.Of(type, civilization)}.glb"));

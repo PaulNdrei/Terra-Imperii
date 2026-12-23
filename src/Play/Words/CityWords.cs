@@ -100,7 +100,7 @@ public static class CityWords
         foreach (var (entity, site) in world.Ours<Site>())
         {
             var type = world.Get<Building>(entity).Type;
-            if (type == BuildingType.Road || world.Now - site.Since < SiteWaits || Construction.CanBuild(world, entity) || !Construction.IsClear(world, entity))
+            if (BuildingKinds.Of(type).Open || world.Now - site.Since < SiteWaits || Construction.CanBuild(world, entity) || !Construction.IsClear(world, entity))
             {
                 continue;
             }

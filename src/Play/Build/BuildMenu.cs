@@ -26,7 +26,7 @@ public static class BuildMenu
 
     public static IReadOnlyList<MenuPage> Pages { get; } =
     [
-        // First row: home and streets. Second row: material and grain. Third row: bread.
+        // First row: home and streets. Second row: material, grain and its water. Third row: bread.
         new("Village",
         [
             ('Q', BuildingType.Hut),
@@ -36,6 +36,7 @@ public static class BuildMenu
             ('A', BuildingType.WoodCamp),
             ('S', BuildingType.Quarry),
             ('D', BuildingType.Farm),
+            ('F', BuildingType.Canal),
             ('Z', BuildingType.Mill),
             ('X', BuildingType.Bakery),
         ]),

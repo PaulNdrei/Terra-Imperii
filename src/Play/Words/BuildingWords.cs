@@ -5,6 +5,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -33,6 +34,10 @@ public static class BuildingWords
         if (Storage.IsStore(world, entity))
         {
             return texts[IsFull(world, entity) ? "state.store-full" : "state.Store"];
+        }
+        if (world.TryGet<Channel>(entity, out var channel) && !channel.HasWater)
+        {
+            return texts["state.canal-dry"];
         }
         if (building.Kind.Jobs == 0)
         {
@@ -89,6 +94,9 @@ public static class BuildingWords
     /// <summary>A price in words, such as "12 logs and 4 stones".</summary>
     public static string Price(Texts texts, Amounts cost) =>
         string.Join(texts["and"], GoodKinds.All.Where(good => cost[good] > 0).Select(good => texts[$"units.{good}", cost[good]]));
+
+    /// <summary>The same as a sentence. A canal takes only work.</summary>
+    public static string Costs(Texts texts, Amounts cost) => cost.Total == 0 ? texts["price.work"] : texts["price", Price(texts, cost)];
 
     /// <summary>What a workshop makes from what, or null when it makes nothing.</summary>
     public static string? Recipe(World world, Texts texts, BuildingType type)

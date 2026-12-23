@@ -21,7 +21,7 @@ public sealed class StockPlaceTests
     private const float Uneven = 0.05f;
 
     // Each model once: a civilization with a gap builds the Roman one.
-    public static TheoryData<BuildingType, Civilization> AllBuildings => [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Road)
+    public static TheoryData<BuildingType, Civilization> AllBuildings => [.. Enum.GetValues<BuildingType>().Where(type => !BuildingKinds.Of(type).Open)
         .SelectMany(type => Enum.GetValues<Civilization>().DistinctBy(builders => ModelNames.Of(type, builders)).Select(builders => (type, builders)))];
 
     [Theory]

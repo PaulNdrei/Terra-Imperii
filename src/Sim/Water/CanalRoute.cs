@@ -41,8 +41,12 @@ public static class CanalRoute
             return null;
         }
         var goal = ground.Source(from) is null ? from : to;
+        // From bank to bank, or a click on the river.
+        goal = ground.Source(goal)?.Cell ?? goal;
         var box = Box.Around(source.Cell, goal, Detour);
-        return ground.Search([source], cell => cell == goal, box, cell => Apart(source.Cell, goal, cell) * OffLine,
+        // A canal to a field ends beside it.
+        Func<Cell, bool> isGoal = ground.FieldAt(goal) is { } field ? cell => Canals.Around(cell).Any(field.Has) : cell => cell == goal;
+        return ground.Search([source], isGoal, box, cell => Apart(source.Cell, goal, cell) * OffLine,
             cell => (Math.Abs(goal.C - cell.C) + Math.Abs(goal.R - cell.R)) * Step);
     }
 
@@ -90,6 +94,7 @@ public static class CanalRoute
         private readonly CellMarks _trees = new([]);
         private readonly CellMarks _roads = new([]);
         private readonly CellMarks _canals;
+        private readonly List<CellMarks> _fields = [];
         private readonly Dictionary<Cell, int> _levels;
 
         public Ground(World world)
@@ -112,6 +117,7 @@ public static class CanalRoute
                 if (world.TryGet<Field>(entity, out var field))
                 {
                     _taken.Add(field.Cells);
+                    _fields.Add(new(field.Cells));
                 }
             }
             _taken.Add(world.All<Pile>().Select(item => Cell.Of(world.Get<Position>(item.Entity))));
@@ -137,6 +143,8 @@ public static class CanalRoute
             }
             return null;
         }
+
+        public CellMarks? FieldAt(Cell cell) => _fields.FirstOrDefault(field => field.Has(cell));
 
         public CellList? ToField(Field field)
         {

@@ -103,7 +103,7 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
 internal sealed partial class PlayerSigns : HBoxContainer
 {
     // The width of the bar without the names, with the plate of the neighbor. On a small screen, the names of four players must share what is left.
-    private const float RestOfBar = 1_210;
+    private const float RestOfBar = 1_282;
     private const float LongestName = 120;
     private const float ShortestName = 26;
     private const float WidthOfSign = 30;

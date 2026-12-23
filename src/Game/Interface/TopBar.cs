@@ -21,6 +21,8 @@ internal sealed partial class TopBar : HFlowContainer
 {
     private const float Edge = 6;
     private const float LeastShare = 0.9f;
+    private const float WideSides = 13;
+    private const float NarrowSides = 9;
     private readonly PlayState _play;
     private readonly Dictionary<Good, Label> _goods = [];
     private readonly Dictionary<Good, int> _before = [];
@@ -56,6 +58,16 @@ internal sealed partial class TopBar : HFlowContainer
         AddChild(PeoplePlate());
         AddChild(HealthPlate());
         AddChild(_neighborPlate = NeighborPlate());
+        PlaceEnds();
+    }
+
+    // The first and the last thing of a plate must not touch its frame.
+    private void PlaceEnds()
+    {
+        foreach (var plate in GetChildren().OfType<MarblePlate>())
+        {
+            plate.Sides = _isNarrow ? NarrowSides : WideSides;
+        }
     }
 
     /// <summary>Where the free part of the screen begins, in the middle.</summary>
@@ -136,6 +148,7 @@ internal sealed partial class TopBar : HFlowContainer
         _isNarrow = isNarrow;
         _neighborName.Visible = !isNarrow;
         AddThemeConstantOverride("h_separation", isNarrow ? 3 : 8);
+        PlaceEnds();
     }
 
     private MarblePlate GoodsPlate(IconStudio studio)
@@ -165,7 +178,9 @@ internal sealed partial class TopBar : HFlowContainer
         var plate = new MarblePlate(false, 5, 2);
         _date.CustomMinimumSize = new(142, 0);
         _date.HorizontalAlignment = HorizontalAlignment.Center;
-        var row = Style.Row(4, Style.Column(1, _date, _season));
+        var date = Style.Column(3, _date, _season);
+        date.Alignment = BoxContainer.AlignmentMode.Center;
+        var row = Style.Row(4, date);
         row.AddChild(new Control { CustomMinimumSize = new(3, 0), MouseFilter = MouseFilterEnum.Ignore });
         void Add(Sign sign, Action press, Func<Tip> tip)
         {

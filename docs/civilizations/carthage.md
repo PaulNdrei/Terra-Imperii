@@ -22,6 +22,7 @@
 | War harbor (_cothon_) | Warships                | Round basin, island, admiral's house, 220 sheds with two Ionic columns each [6]; 60 m\*                                                                             | `sandstone`, `cedar` ramps                                           | Navalia        |
 | Trade harbor          | Goods                   | 150x400 m, stone quay [4]; mouth 20 m wide, iron chains [6]                                                                                                         | `sandstone`                                                          | Port           |
 | Purple works          | Dye                     | Roofed, 6x8 m\*; crushing stone, warm covered vats, shell heap [12]                                                                                                 | `mudbrick`, `purple` cloth                                           | Dye works      |
+| Market                | Goods                   | A forum lies beside the round harbor, and three streets climb from it [20]. A porch with stalls\*, 10x8 m\*                                                         | `lime`, `sandstone`, `purple` cloth                                  | Market stalls  |
 | Fish saltery          | Salted fish             | At Punic Cádiz: sloping paved floor, fermenting room, jar store [13]; 8x12 m\*                                                                                      | `lime`, `mudbrick` jars                                              | Garum workshop |
 | Country estate        | Farm                    | Stately house, full barns, sluices, vines [9]; 20x25 m\*                                                                                                            | `lime`, `cedar`                                                      | Farm           |
 | Elephant stalls       | War elephants           | Vault with food stores, inside the 15 m high city wall, horses above [7]; 12x30 m\*, wide arches\*. **Uncertain:** one late text                                    | `sandstone`                                                          | **None**       |
@@ -39,12 +40,12 @@ Stone ship sheds: 3rd century BC [4] or early 2nd [5]; timber first [4]. Appian 
 
 ## 4. Knowledge that others lack
 
-1. **The dug harbor.** About 235,000 m³ of earth [4].
+1. **The dug harbor.** About 235,000 m³ of earth [4]. Small boats with the head of a horse on the bow, called "horses", sailed from Punic Cádiz to fish [29].
 2. **Ships by letters.** Marsala wrecks, 3rd century BC, carry painted assembly letters [21].
 3. **The farming book of Mago:** grain, oil, raisin wine, cattle. Rome had it translated [5].
 4. **A bath in every house** at Kerkouane [1].
 
-**Learned from others:** the god Milqart from Tyre, the winged sun from Egypt, friezes [2] and rich dress [8] from Greece.
+**Learned from others:** the god Milqart from Tyre, whose temple there had one pillar of gold and one of green stone [30], the winged sun from Egypt, friezes [2] and rich dress [8] from Greece.
 
 ## 5. People
 
@@ -125,7 +126,7 @@ Attested: bronze cymbals, undated [23]; women with drums or cymbals on late ston
 17. [Tophet, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0009177). Part 9.
 18. [Tunisia, Wikipedia](https://en.wikipedia.org/wiki/Geography_of_Tunisia). Part 1.
 19. [Opus Africanum, Livius](https://livius.org/articles/objects/opus-africanum). Part 2.
-20. [Appian 128](https://www.livius.org/sources/content/appian/appian-the-punic-wars/appian-the-punic-wars-26/). Part 2.
+20. [Appian 127-129](https://www.livius.org/sources/content/appian/appian-the-punic-wars/appian-the-punic-wars-26/). Part 2.
 21. [Marsala ships, Wikipedia](https://en.wikipedia.org/wiki/Marsala_Punic_shipwreck). Part 4.
 22. [Plautus, Poenulus](https://bingweb.binghamton.edu/~jstarks/poen5sample.html). Part 5.
 23. [Cymbals, Louvre](https://collections.louvre.fr/en/ark:/53355/cl010242286). Part 8.
@@ -134,3 +135,5 @@ Attested: bronze cymbals, undated [23]; women with drums or cymbals on late ston
 26. [Music and sound, Saguntum](https://ojs.uv.es/index.php/saguntum/article/download/1071/574). Part 8.
 27. [Punic religion, Wikipedia](https://en.wikipedia.org/wiki/Punic_religion). Part 8.
 28. [Juvenal 12, note 12](https://www.tertullian.org/fathers/juvenal_satires_12.htm). Part 2.
+29. [Strabo on Eudoxos, Harland](https://www.philipharland.com/Blog/2024/08/indians-ethiopians-and-iberians-poseidonios-and-strabo-on-eudoxos-of-kyzikos-expeditions-first-centuries-bce-and-ce/). Part 4.
+30. [Herodotus 2.44](https://classics.mit.edu/Herodotus/history.2.ii.html). Part 4.

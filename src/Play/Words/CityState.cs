@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
@@ -27,7 +28,7 @@ public sealed record CityState(int FoodDays, Level Food, int FuelDays, Level Fue
 
         // Who leaves for ever has no bed here any more, also on the way out.
         var people = world.Ours<Citizen>().Count(item => !world.Has<Leaving>(item.Entity));
-        var mood = Terra.Sim.Moods.Mood.Average(world);
+        var mood = HistorySystem.AverageMood(world);
         var isDanger = world.All<Terra.Sim.Notices.Notice>().Any(item => item.Component is
         { Severity: Severity.Danger, Kind: NoticeKind.Thirsty or NoticeKind.Freezing or NoticeKind.Unhappy } or { Kind: NoticeKind.LittleFood, Count: > 0 });
         return new(

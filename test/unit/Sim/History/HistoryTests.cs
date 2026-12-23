@@ -9,6 +9,7 @@ using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
@@ -143,6 +144,21 @@ public sealed class HistoryTests
         using var stream = new MemoryStream();
         new WorldWriter(stream).Write(world);
         Assert.InRange(stream.Length, 1, MostBytes);
+    }
+
+    [Fact]
+    public void People_who_freeze_with_no_home_make_a_hard_winter_too()
+    {
+        var town = new SmallTown();
+        Entity[] people = [town.Settler(20, 20), town.Settler(21, 20), town.Settler(22, 20)];
+        town.Run(60);
+        foreach (var person in people[1..])
+        {
+            town.World.Set(person, town.World.Get<Needs>(person) with { Warmth = 0, Health = 1 });
+        }
+        town.World.Set(town.World.Create(), new Notice(NoticeKind.NoHome, Severity.Danger, SmallTown.At(20, 20), 0, 3, 0, 0));
+        new HistorySystem().Tick(town.World);
+        Assert.Equal((MarkKind.HardWinter, 2), Of(town).Marks.Items.Select(mark => (mark.Kind, mark.Count)).Single());
     }
 
     [Fact]

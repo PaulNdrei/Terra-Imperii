@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Work;
@@ -33,15 +34,18 @@ public sealed class HistorySystem : ISystem
         {
             foreach (var (_, notice) in world.All<Notice>())
             {
-                MarkKind? kind = notice switch
+                (MarkKind Kind, int Count)? trouble = notice switch
                 {
-                    { Kind: NoticeKind.LittleFood, Count: > 0 } => MarkKind.Hunger,
-                    { Kind: NoticeKind.Freezing } => MarkKind.HardWinter,
+                    { Kind: NoticeKind.LittleFood, Count: > 0 } => (MarkKind.Hunger, notice.Count),
+                    { Kind: NoticeKind.Freezing } => (MarkKind.HardWinter, notice.Count),
+
+                    // This notice counts all people with no home, and only some of them freeze.
+                    { Kind: NoticeKind.NoHome, Severity: Severity.Danger } => (MarkKind.HardWinter, FreezingOutside(world)),
                     _ => null,
                 };
-                if (kind is { } trouble)
+                if (trouble is { Count: > 0 } happened)
                 {
-                    CityHistory.Add(world, new Mark(trouble, world.Now, world.Now, default, notice.Count));
+                    CityHistory.Add(world, new Mark(happened.Kind, world.Now, world.Now, default, happened.Count));
                 }
             }
         }
@@ -51,7 +55,6 @@ public sealed class HistorySystem : ISystem
     public static Sample Now(World world)
     {
         const int city = Ownership.FirstCity;
-        var moods = Moods(world);
         int children = 0, adults = 0, old = 0, workers = 0, free = 0, idle = 0;
         foreach (var (person, citizen) in Ownership.All<Citizen>(world, city))
         {
@@ -69,14 +72,20 @@ public sealed class HistorySystem : ISystem
         var stock = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, Pantry.Count(world, city, good)));
         return new(
             world.Now, children, adults, old, CityLog.Of(world), stock, GoodsLog.Of(world), Pantry.FoodDays(world), Pantry.FuelDays(world),
-            workers, free, idle, moods.Count == 0 ? 0 : moods.Sum(item => item.Component.Value) / moods.Count, new(Reasons(moods)));
+            workers, free, idle, AverageMood(world), new(Reasons(world)));
     }
 
     /// <summary>The moods of the people of the samples, so without those who leave for ever.</summary>
     public static IReadOnlyList<(Entity Entity, Mood Component)> Moods(World world) =>
         [.. Ownership.All<Mood>(world, Ownership.FirstCity).Where(item => !world.Has<Leaving>(item.Entity))];
 
-    private static IEnumerable<MoodReason> Reasons(IReadOnlyList<(Entity Entity, Mood Component)> moods) =>
-        moods.SelectMany(item => item.Component.Reasons.Items)
+    /// <summary>The mood of the city. The bar at the top shows the same one.</summary>
+    public static int AverageMood(World world) => Moods(world) is { Count: > 0 } moods ? moods.Sum(item => item.Component.Value) / moods.Count : 0;
+
+    private static int FreezingOutside(World world) => Ownership.All<Needs>(world, Ownership.FirstCity)
+        .Count(item => NoticeSystem.IsFreezing(item.Component) && !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity));
+
+    private static IEnumerable<MoodReason> Reasons(World world) =>
+        Moods(world).SelectMany(item => item.Component.Reasons.Items)
             .GroupBy(reason => reason.Cause).OrderBy(group => group.Key).Select(group => new MoodReason(group.Key, group.Sum(reason => reason.Value)));
 }

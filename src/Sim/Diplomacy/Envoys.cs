@@ -9,13 +9,29 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Diplomacy;
 
 /// <summary>Finds the person who goes.</summary>
-internal static class Envoys
+public static class Envoys
 {
+    /// <summary>Somebody can carry goods to another city now. At night, most people are tired.</summary>
+    public static bool CanGo(World world, int city) => Find(world, city, Purpose.BringGift) != null;
+
     /// <summary>A healthy, rested adult with free hands goes. It is false when nobody can go now.</summary>
-    public static bool Send(World world, int city, Journey journey)
+    internal static bool Send(World world, int city, Journey journey)
+    {
+        if (Find(world, city, journey.Purpose) is not { } person)
+        {
+            return false;
+        }
+        world.Remove<Errand>(person);
+        world.Remove<Doing>(person);
+        world.Remove<Stay>(person);
+        world.Set(person, journey);
+        return true;
+    }
+
+    private static Entity? Find(World world, int city, Purpose purpose)
     {
         // A hungry city has only hungry messengers.
-        var food = journey.Purpose == Purpose.AskForFood ? 250 : 500;
+        var food = purpose == Purpose.AskForFood ? 250 : 500;
         (Entity Person, bool HasJob)? best = null;
         foreach (var (person, needs) in Ownership.All<Needs>(world, city))
         {
@@ -32,14 +48,6 @@ internal static class Envoys
                 best = (person, hasJob);
             }
         }
-        if (best is not { } chosen)
-        {
-            return false;
-        }
-        world.Remove<Errand>(chosen.Person);
-        world.Remove<Doing>(chosen.Person);
-        world.Remove<Stay>(chosen.Person);
-        world.Set(chosen.Person, journey);
-        return true;
+        return best?.Person;
     }
 }

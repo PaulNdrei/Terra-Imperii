@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Notices;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -33,6 +34,11 @@ internal static class JourneySteps
                 world.Remove<Journey>(person);
                 break;
             }
+            if (IsForNothing(world, journey))
+            {
+                GiveUp(world, person, journey);
+                continue;
+            }
             var act = journey.Stage switch
             {
                 Stage.Load => Load(world, ways, person, journey),
@@ -50,6 +56,27 @@ internal static class JourneySteps
         return null;
     }
 
+    // The land became free while the messenger stood there, or while the payment went home.
+    private static bool IsForNothing(World world, Journey journey) =>
+        (journey is { Stage: Stage.Wait, Answer: Choice.None } || (journey.Answer == Choice.Pay && journey.Stage is Stage.Wait or Stage.Collect or Stage.Return))
+        && Grievances.IsSolved(world, journey);
+
+    // The messenger brings a payment back to our store, and goes home with good news. Accept is no answer to a complaint:
+    // here it says that the matter is over.
+    private static void GiveUp(World world, Entity person, Journey journey)
+    {
+        var back = journey.Answer == Choice.Pay ? world.Get<Hands>(person).Holds(journey.Gets.Good) : 0;
+        News.Report(world, NoticeKind.MatterSolved, Severity.Info, world.Get<Position>(person), person.Id, 1, journey.Host);
+        Turn(world, person, journey with
+        {
+            Stage = back > 0 ? Stage.Deliver : Stage.Return,
+            Gives = back > 0 ? new(journey.Gets.Good, back) : Terra.Sim.Diplomacy.Load.None,
+            Gets = Terra.Sim.Diplomacy.Load.None,
+            Loads = 1,
+            Answer = Choice.Accept,
+        });
+    }
+
     /// <summary>A visitor touches only the goods of the agreement or of the answer.</summary>
     public static bool MayTouch(World world, Entity person, Act act, int owner) =>
         world.TryGet<Journey>(person, out var journey) && journey.Host == owner && journey.Stage switch
@@ -58,6 +85,10 @@ internal static class JourneySteps
             Stage.Collect => act.Deed == Deed.Take && act.Good == journey.Gets.Good && act.Amount <= journey.Gets.Amount,
             _ => false,
         };
+
+    /// <summary>What a visitor puts on the ground is for the host. All other people drop the goods of their own city.</summary>
+    public static int OwnerOfDrop(World world, Entity person) =>
+        world.TryGet<Journey>(person, out var journey) && journey.Stage == Stage.Deliver ? journey.Host : Ownership.Of(world, person);
 
     /// <summary>The first store of the city that fits, or null.</summary>
     public static Entity? Store(World world, int city, Func<Entity, bool> fits)
@@ -138,7 +169,8 @@ internal static class JourneySteps
     private static Act? Deliver(World world, Ways ways, Entity person, Journey journey)
     {
         var isOwed = journey.Gives.Amount == 0;
-        if (isOwed && InStores(world, journey.Host, journey.Gets.Good) < journey.Gets.Amount)
+        var isGone = journey.Purpose == Purpose.Trade && isOwed && !world.Has<Agreement>(new(journey.Subject));
+        if (isGone || (isOwed && InStores(world, journey.Host, journey.Gets.Good) < journey.Gets.Amount))
         {
             return Turn(world, person, journey with { Stage = Stage.Return, Answer = Choice.Refuse });
         }
@@ -146,6 +178,12 @@ internal static class JourneySteps
         {
             Outcomes.Delivered(world, Ownership.Of(world, person), journey);
             return Turn(world, person, journey with { Stage = journey.Gets.Amount > 0 ? Stage.Collect : Stage.Return, Answer = Choice.Accept });
+        }
+        // A gift has no price, so a full store cannot refuse it. It lies beside the store, and the people there bring it in.
+        if (journey.Gets.Amount == 0 && Store(world, journey.Host, store => Storage.Room(world, store, journey.Gives.Good) >= journey.Gives.Amount) == null
+            && Center(world, journey.Host) is { } place)
+        {
+            return ErrandSteps.GoTo(world, ways, person, place) ?? Act.Put(default, journey.Gives.Good, journey.Gives.Amount);
         }
         // Nobody gives goods away when the other side has nothing for the exchange.
         var isFair = journey.Gets.Amount == 0 || InStores(world, journey.Host, journey.Gets.Good) >= journey.Gets.Amount;

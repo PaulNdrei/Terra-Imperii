@@ -15,7 +15,7 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     // `messenger:Greet` (somebody waits with it), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
-    // `deals:1`, `trades:2` and `relation:1` (the page is open).
+    // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `trades:2` and `relation:1` (the page is open).
     private bool? Neighbor(string[] parts, int number)
     {
         var world = play.World;
@@ -29,6 +29,8 @@ internal sealed partial class Robot
             "messenger" => MessengerWords.Waiting(world) is { } person && world.Get<Journey>(new(person)).Purpose == Enum.Parse<Purpose>(parts[1]),
             "trust" => number < 0 ? trust <= number : trust >= number,
             "wrongs" => Grievances.Total(world, city, Ownership.FirstCity) is var wrongs && (number == 0 ? wrongs == 0 : wrongs >= number),
+            "gift" => RelationWords.GiftObstacle(world, play.Texts) is null,
+            "closed" => Relations.Of(world, city, Ownership.FirstCity).Stance == Stance.Closed == (number != 0),
             "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
             "trades" => world.All<Agreement>().Sum(item => item.Component.Done) >= number,
             // The selected person is so many metres from the middle of their city.

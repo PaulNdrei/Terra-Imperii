@@ -212,13 +212,14 @@ public sealed class NoticeSystem(Ways ways) : ISystem
             var (person, journey) = waiting[0];
             var severity = journey.Purpose switch
             {
-                Purpose.Warn => Severity.Danger,
-                Purpose.Complain => Severity.Warning,
+                // After these, silence closes the doors.
+                Purpose.Warn or Purpose.WarnOfTrees => Severity.Danger,
+                Purpose.Complain or Purpose.ComplainOfTrees => Severity.Warning,
                 _ => Severity.Info,
             };
             add(NoticeKind.MessengerWaits, severity, world.Get<Position>(person), waiting.Length, person.Id);
         }
-        var guests = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => _territory.Host(world, item.Entity) != null).ToArray();
+        var guests = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => _territory.Host(world, item.Entity) is { } host && Ownership.HasPeople(world, host)).ToArray();
         if (guests.Length > 0)
         {
             add(NoticeKind.OnForeignLand, Severity.Warning, guests[0].Component.Middle, guests.Length, guests[0].Entity.Id);

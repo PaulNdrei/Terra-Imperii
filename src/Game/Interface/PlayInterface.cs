@@ -99,6 +99,6 @@ internal sealed partial class PlayInterface : CanvasLayer
 
         // One of the people sees the city, not its panels.
         var isLeading = _play.Mode == Mode.Leading;
-        (_selection.Visible, _commands.Visible) = (_selection.Visible && !isLeading, !isLeading);
+        (_selection.Visible, _commands.Visible) = (_selection.Visible && !isLeading && !_play.IsRelationOpen, !isLeading);
     }
 }

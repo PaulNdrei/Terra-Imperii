@@ -56,7 +56,7 @@ internal sealed partial class SelectionPanel
             }
             list.AddChild(new WordButton(Style.Row(12, result, effects), () => _play.Reply(id, answer.Choice), answer.Obstacle is not null) { Name = $"Answer{answer.Choice}" });
         }
-        list.AddChild(Style.Text(Texts["messenger.patience"], 12, Style.SoftInk));
+        list.AddChild(Style.Text(Texts["messenger.patience"], 13, Style.SoftInk));
         return list;
     }
 }

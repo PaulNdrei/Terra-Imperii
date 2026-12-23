@@ -88,9 +88,10 @@ public sealed class FriendTests
     }
 
     [Theory]
-    [InlineData(Stance.Open)]
-    [InlineData(Stance.Closed)]
-    public void No_family_moves_to_a_city_whose_neighbor_closed_its_doors(Stance stance)
+    [InlineData(Stance.Open, true, true)]
+    [InlineData(Stance.Closed, true, false)]
+    [InlineData(Stance.Closed, false, true)]
+    public void No_family_moves_to_a_city_whose_neighbor_closed_its_doors_while_somebody_lives_there(Stance stance, bool isAlive, bool comes)
     {
         var town = new SmallTown();
         var store = town.Building(BuildingType.Store, 30, 30);
@@ -98,12 +99,18 @@ public sealed class FriendTests
         town.Building(BuildingType.Hut, 30, 40, 2);
         town.Building(BuildingType.Hut, 36, 40, 2);
         town.Couple(30, 37);
-        town.World.Set(town.World.Create(), new Relation(99, 0, RelationReasons.None, stance));
+        var city = town.City(58, 58);
+        town.World.Set(town.World.Create(), new Relation(city, 0, RelationReasons.None, stance));
+        var guest = isAlive ? town.Settler(58, 58).For(town, city) : (Entity?)null;
         for (var i = 0; i < 20 && CityLog.Of(town.World).Arrived == 0; i++)
         {
             town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, 40))));
+            if (guest is { } person)
+            {
+                town.World.Set(person, Needs.Fresh);
+            }
             town.Run(600);
         }
-        Assert.Equal(stance == Stance.Open, CityLog.Of(town.World).Arrived > 0);
+        Assert.Equal(comes, CityLog.Of(town.World).Arrived > 0);
     }
 }

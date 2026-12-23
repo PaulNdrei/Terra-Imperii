@@ -45,6 +45,9 @@ internal static class Market
     private const int MostLoads = 12;
     private const int MostHelp = 4;
 
+    /// <summary>A city of usual greed takes a full load for a hundredth of this, in points of a grievance.</summary>
+    internal const int PointsForLoad = 800;
+
     private static readonly Good[] Goods = [Good.Wood, Good.Stone, Good.Grain, Good.Bread];
 
     /// <summary>What one unit is worth. A full load of each good is worth about the same, so both hands are full on both ways.</summary>
@@ -157,7 +160,7 @@ internal static class Market
     public static (Load Load, int Loads) Price(World world, int city, int payer, Grievance wrong)
     {
         var place = world.TryGet<Building>(new(wrong.Place), out var building) ? Grievances.Weight(building.Type) : 0;
-        var loads = Math.Clamp((wrong.Points + place) * (50 + Character.Of(world, city).Greed) / 800, 1, MostLoads);
+        var loads = Math.Clamp((wrong.Points + place) * (50 + Character.Of(world, city).Greed) / PointsForLoad, 1, MostLoads);
         var good = Goods.OrderByDescending(item => JourneySteps.InStores(world, payer, item) >= loads * Most(item))
             .ThenBy(item => Share(world, city, item)).ThenBy(item => item).First();
         return (new(good, Most(good)), loads);

@@ -103,7 +103,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 var put = ActionRules.Units(world, person, act);
                 if (act.Target == 0)
                 {
-                    Piles.Drop(world, Reach.Ground(world, world.Get<Position>(person)), act.Good, put, Ownership.Of(world, person));
+                    Piles.Drop(world, Reach.Ground(world, world.Get<Position>(person)), act.Good, put, JourneySteps.OwnerOfDrop(world, person));
                 }
                 else
                 {

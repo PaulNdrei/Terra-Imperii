@@ -39,7 +39,7 @@ public static class MessengerWords
     /// Somebody carries our answer home. The city hears it only then, so the relation does not change before.
     /// </summary>
     public static bool IsAnswerOnTheWay(World world) =>
-        world.All<Journey>().Any(item => item.Component is { Host: Ownership.FirstCity, Answer: not Choice.None, Choices.Count: > 0 });
+        world.All<Journey>().Any(item => item.Component is { Host: Ownership.FirstCity, Answer: not Choice.None } && item.Component.Choices.Contains(item.Component.Answer));
 
     /// <summary>The messengers who are near and did not speak yet.</summary>
     public static IEnumerable<int> Coming(World world)
@@ -59,9 +59,9 @@ public static class MessengerWords
         {
             Purpose.OfferTrade when world.TryGet<Agreement>(new(journey.Subject), out var offer) =>
                 texts[journey.Key, name, Units(texts, offer.Brings), Units(texts, offer.Takes)],
-            Purpose.Complain or Purpose.Warn when world.TryGet<Building>(new(journey.Subject), out var building) =>
+            _ when Grievances.IsSolved(world, journey) => texts["message.solved"],
+            Purpose.Complain or Purpose.Warn when Building(world, journey) is { } building =>
                 texts[journey.Key, name, texts[$"building.{building.Type}"].ToLowerInvariant(), Units(texts, journey.Price)],
-            Purpose.Complain or Purpose.Warn => texts["message.land-is-free"],
             _ => texts[journey.Key, name, Units(texts, journey.Gives), Units(texts, journey.Price)],
         };
     }
@@ -81,7 +81,8 @@ public static class MessengerWords
     public static IReadOnlyList<AnswerCard> Answers(World world, Texts texts, int person)
     {
         var journey = world.Get<Journey>(new(person));
-        return
+        // The messenger sees it too, and leaves in some seconds.
+        return Grievances.IsSolved(world, journey) ? [] :
         [
             .. journey.Choices.Select(choice => new AnswerCard(
                 choice,
@@ -118,6 +119,9 @@ public static class MessengerWords
         }
         return effects;
     }
+
+    private static Building? Building(World world, Journey journey) =>
+        world.TryGet<Grievance>(new(journey.Subject), out var wrong) && Grievances.BuildingOf(world, wrong) is { } building ? world.Get<Building>(building) : null;
 
     private static bool IsWaiting(Journey journey) => journey is { Host: Ownership.FirstCity, Stage: Stage.Wait, Answer: Choice.None };
 

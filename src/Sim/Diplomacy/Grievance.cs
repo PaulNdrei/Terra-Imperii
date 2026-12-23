@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Diplomacy;
 
@@ -65,8 +66,43 @@ public static class Grievances
     private const int Center = 30_000;
     private const int MostTrees = 40;
 
+    /// <summary>Up to so many points, the trees are nothing. The city speaks only about more.</summary>
+    internal const int FewTrees = 9;
+
     public static IReadOnlyList<(Entity Entity, Grievance Grievance)> Of(World world, int victim, int offender) =>
         [.. world.All<Grievance>().Where(item => item.Component.Victim == victim && item.Component.Offender == offender)];
+
+    /// <summary>The building that is the wrong now, also when it replaced the first one, or null when the land is free.</summary>
+    public static Entity? BuildingOf(World world, Grievance wrong)
+    {
+        if (wrong.Place == 0)
+        {
+            return null;
+        }
+        foreach (var (entity, building) in Ownership.All<Building>(world, wrong.Offender))
+        {
+            if (entity.Id == wrong.Place || (!building.Kind.Open && building.Covers(Cell.Of(wrong.At))))
+            {
+                return entity;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The city still wants something for it. This is true at this moment, and does not wait for the next look at the land.</summary>
+    public static bool IsOpen(World world, Grievance wrong) => wrong.Talks != Talks.Settled
+        && (wrong.Cause == GrievanceCause.Trees ? wrong.Points > FewTrees : BuildingOf(world, wrong) != null);
+
+    /// <summary>
+    /// Nothing is left of what the messenger came for: the land is free, or somebody paid already. A messenger with
+    /// another purpose never has a solved matter.
+    /// </summary>
+    public static bool IsSolved(World world, Journey journey) => Journey.IsAboutLand(journey.Purpose)
+        && !(world.TryGet<Grievance>(new(journey.Subject), out var wrong) && IsStanding(world, wrong));
+
+    // Old anger about trees fades while the messenger walks. That does not end the matter in the middle of the talk.
+    private static bool IsStanding(World world, Grievance wrong) =>
+        wrong.Talks != Talks.Settled && (wrong.Cause == GrievanceCause.Trees || BuildingOf(world, wrong) != null);
 
     /// <summary>From 0 to 100, for the whole land or for one zone.</summary>
     public static int Total(World world, int victim, int offender, Zone? zone = null) =>

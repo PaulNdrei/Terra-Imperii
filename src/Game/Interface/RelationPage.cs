@@ -16,6 +16,7 @@ namespace Terra.Game.Interface;
 internal sealed partial class RelationPage : MarblePlate
 {
     private const float Top = 62;
+    private const float Side = 14;
     private const float NameWide = 210;
     private const float ReasonWide = 330;
     private const float SideWide = 350;
@@ -28,6 +29,7 @@ internal sealed partial class RelationPage : MarblePlate
     private string _shape = "";
     private long _giftsAt = Never;
     private IReadOnlyList<GiftOffer> _gifts = [];
+    private string? _obstacle;
 
     public RelationPage(PlayState play, IconStudio studio)
         : base(true, 14, 7)
@@ -60,13 +62,13 @@ internal sealed partial class RelationPage : MarblePlate
         }
         if (World.Now - _giftsAt > TicksBetweenGifts || World.Now < _giftsAt)
         {
-            (_giftsAt, _gifts) = (World.Now, RelationWords.Gifts(World, Texts, city));
+            (_giftsAt, _gifts, _obstacle) = (World.Now, RelationWords.Gifts(World, Texts, city), RelationWords.GiftObstacle(World, Texts));
         }
         var meters = RelationWords.Meters(World, Texts, city);
         var deals = RelationWords.Deals(World, Texts, city);
         var summary = RelationWords.Summary(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
-            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Concat(RelationWords.Character(World, Texts, city)));
+            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append(_obstacle).Concat(RelationWords.Character(World, Texts, city)));
         if (shape != _shape)
         {
             _shape = shape;
@@ -78,18 +80,19 @@ internal sealed partial class RelationPage : MarblePlate
         // Many reasons make a long page. On a low screen it gets smaller, so that the gifts are never cut.
         Scale = Vector2.One * Mathf.Min(1, (screen.Y - Top - 6) / Size.Y);
         var size = Size * Scale;
-        Position = new((screen.X - size.X) / 2, Mathf.Max(Top, (screen.Y - size.Y) * 0.36f));
+        // On the left, because the player still wants to see the middle of the world.
+        Position = new(Side, Mathf.Max(Top, (screen.Y - size.Y) * 0.36f));
     }
 
     private VBoxContainer Page(int city, string summary, IReadOnlyList<RelationMeter> meters, IReadOnlyList<Deal> deals)
     {
         var level = RelationWords.LevelOf(World, city);
-        var isClosed = Relations.Of(World, city, Ownership.FirstCity).Stance == Stance.Closed;
-        var title = Style.Column(0, Style.Text(RelationWords.Name(World, city), 25, Style.TerracottaDark, true), Style.Text(Texts[isClosed ? "stance.Closed" : "stance.Open"], 13, isClosed ? Style.Bad : Style.SoftInk));
+        var (stance, isClosed) = RelationWords.StanceOf(World, Texts, city);
+        var title = Style.Column(0, Style.Text(RelationWords.Name(World, city), 25, Style.TerracottaDark, true), Style.Text(stance, 13, isClosed ? Style.Bad : Style.SoftInk));
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var close = new SlotButton(28, "", _play.ToggleRelation, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: "N") };
         close.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        var see = Words(Texts["page.city"], () =>
+        var see = Words("page.city", Sign.Center, () =>
         {
             _play.IsRelationOpen = false;
             _play.VisitNeighbor();
@@ -100,7 +103,7 @@ internal sealed partial class RelationPage : MarblePlate
         page.AddChild(Style.Paragraph(known.Count == 0 ? Texts["page.character.unknown"] : string.Join(". ", known), NameWide + 170 + ReasonWide, 13, Style.SoftInk));
         if (MessengerWords.Waiting(World) is not null)
         {
-            page.AddChild(Style.Row(0, Words(Texts["page.messenger"], _play.Talk, "TalkButton")));
+            page.AddChild(Style.Row(0, Words("page.messenger", Sign.Person, _play.Talk, "TalkButton")));
         }
         foreach (var (meter, sign) in meters.Zip((Sign[])[Sign.Trust, Sign.Fear, Sign.Trade, Sign.Grievances]))
         {
@@ -121,7 +124,7 @@ internal sealed partial class RelationPage : MarblePlate
         // More trust is good and more anger is bad. More fear is only a fact.
         var isGood = meter.Name == "Grievances" ? meter.Change < 0 : meter.Change > 0;
         var trend = meter.Change == 0 ? Texts["trend.same"] : Texts[meter.Change > 0 ? "trend.up" : "trend.down", Math.Abs(meter.Change)];
-        var bar = Style.Column(2, new RelationBar(meter, color), Style.Text(trend, 12, meter.Change == 0 || meter.Name == "Fear" ? Style.SoftInk : isGood ? Style.Good : Style.Bad));
+        var bar = Style.Column(2, new RelationBar(meter, color), Style.Text(trend, 13, meter.Change == 0 || meter.Name == "Fear" ? Style.SoftInk : isGood ? Style.Good : Style.Bad));
         var reasons = Style.Column(1);
         reasons.CustomMinimumSize = new(ReasonWide, 58);
         reasons.Alignment = BoxContainer.AlignmentMode.Center;
@@ -136,7 +139,7 @@ internal sealed partial class RelationPage : MarblePlate
         else if (meter.Reasons.Count > MostReasons)
         {
             var rest = string.Join('\n', meter.Reasons.Skip(MostReasons).Select(reason => $"{Signed(reason.Points)}  {reason.Text}"));
-            reasons.AddChild(TipLayer.For(Style.Text(Texts["page.more", meter.Reasons.Count - MostReasons], 12, Style.SoftInk), () => new(Texts[$"relation.{meter.Name}"], rest)));
+            reasons.AddChild(TipLayer.For(Style.Text(Texts["page.more", meter.Reasons.Count - MostReasons], 13, Style.SoftInk), () => new(Texts[$"relation.{meter.Name}"], rest)));
         }
         return Style.Row(10, new Glyph(sign, 26, color), name, bar, reasons);
     }
@@ -172,8 +175,8 @@ internal sealed partial class RelationPage : MarblePlate
         list.CustomMinimumSize = new(SideWide, 0);
         foreach (var (deal, number) in deals.Select((deal, number) => (deal, number)))
         {
-            var words = Style.Column(0, Style.Paragraph(deal.Text, SideWide - 100, 14), Style.Paragraph(deal.State, SideWide - 100, 12, deal.IsWaiting ? Style.Care : Style.SoftInk));
-            var end = Words(Texts["deal.end"], () => _play.Give([new EndAgreement(deal.Id)]), $"EndDeal{number}");
+            var words = Style.Column(0, Style.Paragraph(deal.Text, SideWide - 100, 14), Style.Paragraph(deal.State, SideWide - 100, 13, deal.IsWaiting ? Style.Care : Style.SoftInk));
+            var end = Words("deal.end", Sign.Close, () => _play.Give([new EndAgreement(deal.Id)]), $"EndDeal{number}");
             list.AddChild(deal.CanEnd ? Style.Row(8, words, end) : words);
         }
         if (deals.Count == 0)
@@ -190,14 +193,14 @@ internal sealed partial class RelationPage : MarblePlate
         {
             row.AddChild(TipLayer.For(
                 new WordButton(
-                    Style.Row(5, TopBar.Picture(_studio.Of(gift.Load.Good), 28), Style.Column(-2, Style.Text($"{gift.Load.Amount}", 15), Style.Text(Signed(gift.Trust), 12, Style.Good))),
-                    () => Send(city, gift.Load))
+                    Style.Row(5, TopBar.Picture(_studio.Of(gift.Load.Good), 28), Style.Column(-2, Style.Text($"{gift.Load.Amount}", 15), Style.Text(Signed(gift.Trust), 13, Style.Good))),
+                    () => Send(city, gift.Load), _obstacle is not null)
                 { Name = $"Gift{gift.Load.Good}" },
-                () => new(Texts["page.gift", gift.Text], Texts["page.gifts.help"], $"{Texts["relation.Trust"]} {Signed(gift.Trust)}")));
+                () => new(Texts["page.gift", gift.Text], _obstacle ?? Texts["page.gifts.help"], gift.Effects)));
         }
         return Style.Column(
             5, Style.Text(Texts["page.gifts"], 17, Style.Ink, true), row,
-            Style.Text(Texts[_gifts.Count == 0 ? "page.gifts.none" : "page.gifts.help"], 12, Style.SoftInk));
+            Style.Paragraph(_gifts.Count == 0 ? Texts["page.gifts.none"] : _obstacle ?? Texts["page.gifts.help"], SideWide, 13, _obstacle is null ? Style.SoftInk : Style.Care));
     }
 
     private void Send(int city, Load load)
@@ -206,9 +209,10 @@ internal sealed partial class RelationPage : MarblePlate
         _play.Say(Texts["sent.gift"]);
     }
 
-    private static WordButton Words(string text, Action press, string name = "")
+    private WordButton Words(string key, Sign sign, Action press, string name = "")
     {
-        var button = new WordButton(Style.Text(text, 14), press) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var button = new WordButton(Style.Row(6, new Glyph(sign, 17), Style.Text(Texts[key], 14)), press) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        TipLayer.For(button, () => new(Texts[key], Texts[$"{key}.help"]));
         if (name.Length > 0)
         {
             button.Name = name;

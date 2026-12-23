@@ -67,6 +67,12 @@ public enum NoticeKind : byte
     /// <summary>A neighbor closed its doors to us.</summary>
     DoorsClosed,
 
+    /// <summary>A gift opened the doors of a neighbor again.</summary>
+    DoorsOpened,
+
+    /// <summary>A messenger came about our building or our trees, and the matter is over. The place is the number of that person.</summary>
+    MatterSolved,
+
     /// <summary>It lasts as long as a neighbor keeps its doors closed: no family wants to live here.</summary>
     NoFamilies,
 }

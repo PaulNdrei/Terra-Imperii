@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Cities;
@@ -47,6 +48,9 @@ public static class Ownership
         }
         return own;
     }
+
+    /// <summary>Somebody lives there. A city with only empty houses thinks nothing and does nothing.</summary>
+    public static bool HasPeople(World world, int city) => All<Needs>(world, city).Count > 0;
 
     public static Position Middle(World world, int city) =>
         city == FirstCity ? Placement.TheLand(world).Start : world.Get<City>(new(city)).Middle;

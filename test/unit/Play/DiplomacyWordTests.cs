@@ -2,9 +2,11 @@ using Terra.Play.Diplomacy;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
@@ -125,7 +127,9 @@ public sealed class DiplomacyWordTests
         town.Answer(Purpose.Greet, Choice.Welcome);
         Assert.Single(RelationWords.Character(town.World, English, city));
         var person = town.World.All<Journey>().Select(item => item.Entity.Id).DefaultIfEmpty(town.World.Create().Id).First();
-        town.World.Set(new(person), new Journey(0, Purpose.ComplainOfTrees, 0, Stage.Wait, town.World.Now, Load.None, new(Good.Wood, 2), Tone: Trait.Hot, Loads: 4));
+        var trees = town.World.Create();
+        town.World.Set(trees, new Grievance(city, 0, GrievanceCause.Trees, Zone.West, 0, SmallTown.At(70, 60), 20, Talks.None, 0));
+        town.World.Set(new(person), new Journey(0, Purpose.ComplainOfTrees, trees.Id, Stage.Wait, town.World.Now, Load.None, new(Good.Wood, 2), Tone: Trait.Hot, Loads: 4));
         town.World.Set(new(person), new Owner(city));
         Assert.Contains("Pay 8 logs", MessengerWords.Says(town.World, English, person), StringComparison.Ordinal);
         town.World.Set(ours, new Stock(Amounts.Of((Good.Wood, 7))));
@@ -156,12 +160,79 @@ public sealed class DiplomacyWordTests
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         var person = town.World.Create();
         town.World.Set(person, new Owner(city));
+        town.World.Set(town.World.Create(), new Relation(city, 0, RelationReasons.None, Stance.Closed, 0, 0));
+        var mill = town.Building(BuildingType.Mill, 78, 60);
         foreach (var purpose in new[] { Purpose.Warn, Purpose.WarnOfTrees })
         {
-            town.World.Set(person, new Journey(0, purpose, 0, Stage.Wait, town.World.Now, Load.None, new(Good.Wood, 2), IsClosed: true));
-            var words = MessengerWords.Answers(town.World, English, person.Id).SelectMany(answer => answer.Effects).Select(effect => effect.Text);
-            Assert.DoesNotContain("They close their doors", words);
-            Assert.DoesNotContain(words, word => word.StartsWith("result.", StringComparison.Ordinal));
+            var isMill = purpose == Purpose.Warn;
+            var wrong = town.World.Create();
+            town.World.Set(wrong, new Grievance(
+                city, 0, isMill ? GrievanceCause.Building : GrievanceCause.Trees, Zone.West, isMill ? mill.Id : 0,
+                town.World.Get<Building>(mill).Middle, 20, Talks.Failed, 0, 2));
+            town.World.Set(person, new Journey(0, purpose, wrong.Id, Stage.Wait, town.World.Now, Load.None, new(Good.Wood, 2), IsClosed: true));
+            var answers = MessengerWords.Answers(town.World, English, person.Id);
+            Assert.NotEmpty(answers);
+            Assert.DoesNotContain("They close their doors", answers.SelectMany(answer => answer.Effects).Select(effect => effect.Text));
+            Assert.DoesNotContain(answers, answer => answer.Result.StartsWith("result.", StringComparison.Ordinal));
         }
+    }
+
+    [Fact]
+    public void Closed_doors_always_say_what_opens_them()
+    {
+        var (town, city, _, theirs) = Neighbors.Two(Full, Fed);
+        town.World.Set(town.World.Create(), new Relation(city, 0, RelationReasons.None, Stance.Closed, 0, 0));
+        string Summary() => RelationWords.Summary(town.World, English, city);
+        Assert.EndsWith("One present opens the doors.", Summary(), StringComparison.Ordinal);
+        town.World.Set(town.World.Create(), new Grievance(city, 0, GrievanceCause.Trees, Zone.West, 0, SmallTown.At(70, 60), 24, Talks.Failed, 0, 2));
+        Assert.EndsWith("About 2 presents pay for everything and open the doors.", Summary(), StringComparison.Ordinal);
+        Assert.Contains("Grievances −", RelationWords.Gifts(town.World, English, city)[0].Effects, StringComparison.Ordinal);
+        town.Run(60);
+        Assert.Contains(CityWords.AllNotices(town.World, English), notice =>
+            notice.Key == "notice.NoFamilies" && notice.Text.EndsWith(RelationWords.WayOut(town.World, English, city), StringComparison.Ordinal));
+
+        var mill = town.Building(BuildingType.Mill, 78, 60);
+        town.World.Set(town.World.Create(), new Grievance(
+            city, 0, GrievanceCause.Building, Zone.West, mill.Id, town.World.Get<Building>(mill).Middle, 20, Talks.Failed, 0, 2, true));
+        Assert.Contains("Take our buildings off their land", Summary(), StringComparison.Ordinal);
+
+        // Nobody lives there any more, so nothing is closed and nothing can open.
+        foreach (var (person, _) in Ownership.All<Citizen>(town.World, city))
+        {
+            town.World.Destroy(person);
+        }
+        Assert.Equal("Nobody lives in Veii any more.", Summary());
+        Assert.Empty(RelationWords.Gifts(town.World, English, city));
+        Assert.Equal(("The houses are empty", false), RelationWords.StanceOf(town.World, English, city));
+        Assert.True(town.World.Has<Building>(theirs));
+    }
+
+    [Fact]
+    public void A_messenger_whose_matter_is_solved_says_thank_you_and_asks_for_nothing()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        var mill = town.Building(BuildingType.Mill, 78, 60);
+        town.Until(() => town.Messenger(Purpose.Complain) != 0, 2 * Day);
+        var person = town.Messenger(Purpose.Complain);
+        Assert.Contains("mill", MessengerWords.Says(town.World, English, person), StringComparison.Ordinal);
+        town.World.Destroy(mill);
+        Assert.Equal(English["message.solved"], MessengerWords.Says(town.World, English, person));
+        Assert.Empty(MessengerWords.Answers(town.World, English, person));
+        town.Run(120);
+        Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Key == "notice.MatterSolved");
+        Assert.False(MessengerWords.IsAnswerOnTheWay(town.World));
+    }
+
+    [Fact]
+    public void The_page_says_when_nobody_can_carry_a_gift()
+    {
+        var (town, _, _, _) = Neighbors.Two(Full, Fed);
+        Assert.Null(RelationWords.GiftObstacle(town.World, English));
+        foreach (var (person, needs) in Ownership.All<Needs>(town.World, Ownership.FirstCity))
+        {
+            town.World.Set(person, needs with { Sleep = 200 });
+        }
+        Assert.StartsWith("Nobody is free and rested now", RelationWords.GiftObstacle(town.World, English), StringComparison.Ordinal);
     }
 }

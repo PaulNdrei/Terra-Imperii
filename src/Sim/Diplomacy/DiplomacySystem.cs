@@ -41,9 +41,6 @@ public sealed class DiplomacySystem : ISystem
     private const int ColdCity = 150;
     private const int Helpers = 3;
 
-    /// <summary>A few trees are nothing. From this number of points, the city speaks about them.</summary>
-    private const int ManyTrees = 10;
-
     /// <summary>A hot city with such a bad opinion does not lose time with a complaint.</summary>
     private const int VeryHot = 75;
     private const int BadOpinion = -15;
@@ -168,10 +165,12 @@ public sealed class DiplomacySystem : ISystem
                 Relations.Remember(world, wrong.Victim, wrong.Offender, RelationPart.Trust, RelationCause.LandReturned, 12);
                 Relations.Reconcile(world, wrong.Victim, wrong.Offender);
                 world.Set(entity, wrong with { Place = 0 });
+                Forgive(world, entity);
             }
             else
             {
                 world.Destroy(entity);
+                Forgive(world, entity);
             }
         }
         else if (isNewDay)
@@ -184,6 +183,18 @@ public sealed class DiplomacySystem : ISystem
             else
             {
                 world.Destroy(entity);
+            }
+        }
+    }
+
+    // The payment was for the building. Nobody fetches the rest of it when the building is gone.
+    private static void Forgive(World world, Entity wrong)
+    {
+        foreach (var (debt, agreement) in world.All<Agreement>())
+        {
+            if (agreement.Owed > 0 && agreement.Reason == wrong.Id)
+            {
+                world.Destroy(debt);
             }
         }
     }
@@ -282,7 +293,7 @@ public sealed class DiplomacySystem : ISystem
         }
         if (relation.Stance == Stance.Closed)
         {
-            var isOver = Grievances.Of(world, city, other).All(item => item.Grievance.Talks == Talks.Settled || !IsOpen(item.Grievance));
+            var isOver = Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
             return isOver && world.Now - Math.Max(relation.Since, relation.LastMessage) >= character.Delay(Day) ? Say(Purpose.OfferPeace) : null;
         }
         // An open city starts with an offer.
@@ -311,7 +322,7 @@ public sealed class DiplomacySystem : ISystem
         if (offered is not { } offer)
         {
             // Something small, so that the neighbor is alive. Nobody walks each day to people who do not answer.
-            var isQuiet = Grievances.Of(world, city, other).All(item => item.Grievance.Talks == Talks.Settled || !IsOpen(item.Grievance));
+            var isQuiet = Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
             return isQuiet && relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - LastStart) << Math.Min(relation.Ignored, 3)
                 ? Say(Purpose.Visit, gets: Market.Present(world, other)) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
                 : null;
@@ -339,15 +350,13 @@ public sealed class DiplomacySystem : ISystem
         return Math.Max(Math.Abs(from.C - to.C), Math.Abs(from.R - to.R));
     }
 
-    private static bool IsOpen(Grievance wrong) => wrong.Cause == GrievanceCause.Trees ? wrong.Points >= ManyTrees : wrong.Place != 0;
-
     // A complaint comes first in most cases. A warning comes after bad answers. Trade and fear make the city patient, but
     // each visit and each empty excuse takes some of that patience away.
     private static (Purpose Purpose, int Subject, Grievance Grievance)? AboutLand(
         World world, int city, int other, Relation relation, Character character)
     {
         var worst = Grievances.Of(world, city, other)
-            .Where(item => IsOpen(item.Grievance) && item.Grievance.Talks is not (Talks.Promised or Talks.Settled))
+            .Where(item => Grievances.IsOpen(world, item.Grievance) && item.Grievance.Talks != Talks.Promised)
             .OrderByDescending(item => item.Grievance.Points).ThenBy(item => item.Entity.Id).ToArray();
         var resolve = Grievances.Total(world, city, other) + (Math.Max(0, -relation.Trust) / 2) + (Math.Max(0, relation.Excuses - 2) * 15)
             - (Math.Max(0, relation.Trust) / 5) - (relation.Fear / 2) - (relation.Trade * (50 + character.Greed) / 200);
@@ -368,7 +377,7 @@ public sealed class DiplomacySystem : ISystem
             {
                 return wrong.Cause == GrievanceCause.Trees
                     ? (isWarning ? Purpose.WarnOfTrees : Purpose.ComplainOfTrees, entity.Id, wrong)
-                    : (isWarning ? Purpose.Warn : Purpose.Complain, wrong.Place, wrong);
+                    : (isWarning ? Purpose.Warn : Purpose.Complain, entity.Id, wrong);
             }
         }
         return null;

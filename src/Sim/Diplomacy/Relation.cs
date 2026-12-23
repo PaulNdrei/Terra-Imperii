@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 
 namespace Terra.Sim.Diplomacy;
@@ -159,9 +160,12 @@ public static class Relations
         Remember(world, from, to, RelationPart.Trust, RelationCause.Gift, points, Most);
     }
 
-    /// <summary>A neighbor closed its doors to the city. Travellers hear of it on the road.</summary>
-    public static bool IsShunned(World world, int city) =>
-        world.All<Relation>().Any(item => item.Component.To == city && item.Component.Stance == Stance.Closed);
+    /// <summary>
+    /// A neighbor closed its doors to the city. Travellers hear of it on the road. When nobody lives in that neighbor any
+    /// more, nobody tells it, and nobody could ever open the doors.
+    /// </summary>
+    public static bool IsShunned(World world, int city) => world.All<Relation>().Any(item =>
+        item.Component.To == city && item.Component.Stance == Stance.Closed && Ownership.HasPeople(world, item.Component.From));
 
     /// <summary>An honest act: the bad words lose half of their weight, and an excuse can help again.</summary>
     internal static void Reconcile(World world, int from, int to) =>

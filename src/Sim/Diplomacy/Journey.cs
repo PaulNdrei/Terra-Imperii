@@ -110,7 +110,7 @@ public sealed record Load(Good Good, int Amount)
 /// <summary>A person on the way for the own city. It is a component of that person, who does nothing else.</summary>
 /// <param name="Host">The city that the person visits.</param>
 /// <param name="Purpose">Why.</param>
-/// <param name="Subject">The building of a complaint, the grievance about trees or the agreement of a trade, or 0.</param>
+/// <param name="Subject">The grievance of a complaint or a warning, the agreement of a trade, or 0.</param>
 /// <param name="Stage">How far the person is.</param>
 /// <param name="Since">The tick when the stage began.</param>
 /// <param name="Gives">The goods for the other city.</param>
@@ -153,6 +153,9 @@ public sealed record Journey(
         Purpose.AskForFood or Purpose.AskForWood => [Choice.GiveGift, Choice.Refuse],
         _ => [],
     };
+
+    internal static bool IsAboutLand(Purpose purpose) =>
+        purpose is Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees;
 
     /// <summary>With this answer, the person takes the goods home.</summary>
     internal static bool TakesGoods(Choice answer) => answer is Choice.GiveGift or Choice.Pay;

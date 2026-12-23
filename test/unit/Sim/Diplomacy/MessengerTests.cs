@@ -65,7 +65,7 @@ public sealed class MessengerTests
         town.Meet(city);
         var quarry = town.Building(BuildingType.Quarry, 68, 53);
         town.Until(() => town.Messenger(Purpose.Complain) != 0, 2 * Day);
-        Assert.Equal(quarry.Id, town.Visitor()!.Subject);
+        Assert.Equal(quarry.Id, town.World.Get<Grievance>(new(town.Visitor()!.Subject)).Place);
         Assert.True(Grievances.Total(town.World, city, Ownership.FirstCity, Zone.West) >= 30);
         Assert.Equal(0, Grievances.Total(town.World, city, Ownership.FirstCity, Zone.East));
         Assert.Equal(Stance.Open, town.Feels(city).Stance);

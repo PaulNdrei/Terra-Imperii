@@ -2,8 +2,10 @@ using RuleNotice = Terra.Sim.Notices.Notice;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -32,11 +34,13 @@ internal static class RuleNotices
     // only from time to time, so the notice stays some seconds after the answer.
     private static bool IsQuiet(World world, RuleNotice notice) =>
         (notice.Kind == NoticeKind.MessengerWaits && MessengerWords.Waiting(world) is null) ||
+        (notice.Kind == NoticeKind.NoFamilies && !Relations.IsShunned(world, Ownership.FirstCity)) ||
         (notice.Kind == NoticeKind.HomesFull && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews);
 
     /// <summary>What happened a short time ago.</summary>
     public static IEnumerable<Notice> News(World world, Texts texts) =>
-        Say(world, texts, notice => notice.Until > 0 && IsFresh(world, notice));
+        Say(world, texts, notice => notice.Until > 0 && IsFresh(world, notice)
+            && (notice.Kind != NoticeKind.DoorsClosed || Relations.IsShunned(world, Ownership.FirstCity)));
 
     private static IEnumerable<Notice> Say(World world, Texts texts, Func<RuleNotice, bool> isWanted) =>
         world.All<RuleNotice>().Select(item => item.Component).Where(isWanted)
@@ -61,6 +65,8 @@ internal static class RuleNotices
             NoticeKind.Birth when notice.Count == 1 && Youngest(world) is { } child =>
                 texts[$"notice.Birth.{world.Get<Citizen>(new(child)).Sex}", PersonWords.Name(world, child)],
             NoticeKind.MessengerWaits when notice.Count == 1 => texts["notice.messenger-waits", world.CityName(notice.Place)],
+            NoticeKind.DoorsClosed or NoticeKind.NoFamilies when RelationWords.Neighbor(world) is { } city =>
+                $"{texts[notice.Key]}. {RelationWords.WayOut(world, texts, city)}",
             _ => texts[notice.Key, notice.Count],
         };
         return new(

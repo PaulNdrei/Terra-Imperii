@@ -34,9 +34,9 @@ internal static class Outcomes
         {
             return Refusal.NothingThere;
         }
-        if (choice == Choice.TakeAway)
+        if (choice == Choice.TakeAway && world.TryGet<Grievance>(new(journey.Subject), out var wrong) && Grievances.BuildingOf(world, wrong) is { } building)
         {
-            Demolishing.Clear(world, new(journey.Subject));
+            Demolishing.Clear(world, building);
         }
         world.Set(messenger, journey with { Answer = choice });
         return Refusal.None;
@@ -56,6 +56,7 @@ internal static class Outcomes
         else
         {
             Relations.Thank(world, journey.Host, from, journey.Gives);
+            Amends.Give(world, journey.Host, from, journey.Gives);
         }
     }
 
@@ -120,7 +121,7 @@ internal static class Outcomes
                     Trust(RelationCause.RefusedHelp, -10);
                 }
                 break;
-            case (Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees, _):
+            case var (purpose, _) when Journey.IsAboutLand(purpose):
                 Land(world, city, person, journey, Trust);
                 break;
             case (Purpose.OfferTrade, _):
@@ -158,11 +159,10 @@ internal static class Outcomes
 
     private static void Land(World world, int city, Entity person, Journey journey, Action<RelationCause, int> trust)
     {
-        var (entity, wrong) = Grievances.Of(world, city, journey.Host)
-            .FirstOrDefault(item => item.Grievance.Place == journey.Subject || item.Entity.Id == journey.Subject);
-        if (wrong == null)
+        var entity = new Entity(journey.Subject);
+        if (!world.TryGet<Grievance>(entity, out var wrong) || Grievances.IsSolved(world, journey))
         {
-            return; // The building is already gone.
+            return; // The building is already gone, so no answer matters.
         }
         var isWarning = journey.Purpose is Purpose.Warn or Purpose.WarnOfTrees;
         var excuses = Relations.Of(world, city, journey.Host).Excuses + 1;

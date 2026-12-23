@@ -15,6 +15,9 @@ public enum BuildingType : byte
     Bakery,
     Well,
     Road,
+    BrickHouse,
+    Temple,
+    Market,
 }
 
 /// <summary>What the workers of a building make in it.</summary>
@@ -116,6 +119,12 @@ public static class BuildingKinds
         },
         // Road: one cell
         new(1, 1, Amounts.Of((Good.Stone, 1)), 3_000, 2_000) { Open = true },
+        // BrickHouse
+        new(5, 4, Amounts.Of((Good.Wood, 8), (Good.Stone, 12)), 120_000, 2_000),
+        // Temple
+        new(5, 6, Amounts.Of((Good.Wood, 8), (Good.Stone, 30)), 240_000, 2_500),
+        // Market
+        new(5, 4, Amounts.Of((Good.Wood, 14), (Good.Stone, 6)), 80_000, 2_500),
     ];
 
     public static BuildingKind Of(BuildingType type) => Kinds[(int)type];

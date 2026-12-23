@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -176,7 +177,7 @@ internal sealed class TaskBoard
             }
         }
         // The length of the delivery hardly counts: else a far site loses against each small chore, for ever.
-        offer.Base = (best / 10) - NeedFirst - Patience(offer.To);
+        offer.Base = (best / 10) - NeedFirst - Patience(offer.To) - Pantry.Hurry(_world, offer.To, offer.Good);
         return best != int.MaxValue;
     }
 

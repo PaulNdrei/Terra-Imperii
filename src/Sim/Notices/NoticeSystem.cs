@@ -1,0 +1,172 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Moods;
+
+namespace Terra.Sim.Notices;
+
+/// <summary>Looks for problems before they hurt somebody.</summary>
+public sealed class NoticeSystem : ISystem
+{
+    private const int Interval = 100;
+
+    // The food of the city, in hundredths of a day. A notice ends a little later than it starts, so it does not blink.
+    private const int LittleFood = 250;
+    private const int VeryLittleFood = 140;
+    private const int Relief = 40;
+
+    private const int FarWater = 150;
+
+    /// <summary>One bad morning is not worth a message.</summary>
+    private const int BadDay = Calendar.TicksPerDay / 2;
+
+    // One late meal is not a problem of the city. It is one when the health falls.
+    private const int Ill = 950;
+
+    /// <summary>The logs that a home burns in one winter, with some to spare.</summary>
+    private const int LogsPerHome = 5;
+
+    public void Tick(World world)
+    {
+        if (world.Now % Interval != Interval / 2)
+        {
+            return;
+        }
+        var known = new Dictionary<NoticeKind, (Entity Entity, Notice Notice)>();
+        foreach (var (entity, notice) in world.All<Notice>())
+        {
+            if (notice.Until > 0)
+            {
+                if (notice.Until <= world.Now)
+                {
+                    world.Destroy(entity);
+                }
+                continue;
+            }
+            known[notice.Kind] = (entity, notice);
+        }
+        foreach (var next in Problems(world, known))
+        {
+            if (known.Remove(next.Kind, out var old))
+            {
+                world.Set(old.Entity, next with { Since = old.Notice.Since });
+            }
+            else
+            {
+                world.Set(world.Create(), next);
+            }
+        }
+        foreach (var (entity, _) in known.Values)
+        {
+            world.Destroy(entity);
+        }
+    }
+
+    private static List<Notice> Problems(World world, Dictionary<NoticeKind, (Entity, Notice)> known)
+    {
+        List<Notice> all = [];
+        var people = world.All<Needs>();
+        if (people.Count == 0)
+        {
+            return all;
+        }
+        void Add(NoticeKind kind, Severity severity, Position at, int count, int place = 0) =>
+            all.Add(new(kind, severity, at, place, count, world.Now, 0));
+
+        Food(world, people, known.ContainsKey(NoticeKind.LittleFood), Add);
+        Water(world, people, Add);
+        Fuel(world, Add);
+        Homes(world, people, Add);
+        Moods(world, Add);
+        return all;
+    }
+
+    private static void Food(
+        World world, IReadOnlyList<(Entity Entity, Needs Needs)> people, bool isKnown, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var days = Pantry.FoodDays(world);
+        var hungry = people.Where(item => item.Needs is { Food: 0, Health: < Ill }).ToArray();
+        if (days >= LittleFood + (isKnown ? Relief : 0) && hungry.Length == 0)
+        {
+            return;
+        }
+        var store = world.All<Building>().FirstOrDefault(item => Storage.IsStore(world, item.Entity));
+        var at = hungry.Length > 0 ? world.Get<Position>(hungry[0].Entity)
+            : store.Component?.Middle ?? Placement.TheLand(world).Start;
+        var isDanger = days < VeryLittleFood || hungry.Length > 0;
+        add(NoticeKind.LittleFood, isDanger ? Severity.Danger : Severity.Warning, at, hungry.Length, store.Entity.Id);
+    }
+
+    private static void Water(
+        World world, IReadOnlyList<(Entity Entity, Needs Needs)> people, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var far = world.All<Household>().Where(item => item.Component.WaterMetres > FarWater).ToArray();
+        var thirsty = people.Where(item => item.Needs is { Water: 0, Health: < Ill }).ToArray();
+        if (thirsty.Length > 0)
+        {
+            add(NoticeKind.WaterFar, Severity.Danger, world.Get<Position>(thirsty[0].Entity), far.Length, 0);
+        }
+        else if (far.Length > 0)
+        {
+            var home = far[0].Entity;
+            var isDry = far[0].Component.WaterMetres == int.MaxValue;
+            add(NoticeKind.WaterFar, isDry ? Severity.Danger : Severity.Warning, world.Get<Position>(home), far.Length, home.Id);
+        }
+    }
+
+    // From summer on, so the player has 20 minutes to cut wood.
+    private static void Fuel(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var season = Clock.SeasonOf(world.Now);
+        var homes = world.All<Household>();
+        if (season == Season.Spring || homes.Count == 0)
+        {
+            return;
+        }
+        var left = season == Season.Winter ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
+        var missing = (homes.Count * LogsPerHome * left / Calendar.TicksPerDay) - Pantry.Wood(world);
+        if (missing <= 0)
+        {
+            return;
+        }
+        var home = homes.OrderBy(item => world.Get<Stock>(item.Entity).Held[Good.Wood]).ThenBy(item => item.Entity.Id).First().Entity;
+        var severity = season switch
+        {
+            Season.Summer => Severity.Info,
+            Season.Autumn => Severity.Warning,
+            _ => Severity.Danger,
+        };
+        add(NoticeKind.LittleFuel, severity, world.Get<Position>(home), missing, home.Id);
+    }
+
+    private static void Homes(
+        World world, IReadOnlyList<(Entity Entity, Needs Needs)> people, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var homeless = people.Where(item => !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity)).ToArray();
+        if (homeless.Length > 0)
+        {
+            add(NoticeKind.NoHome, Severity.Warning, world.Get<Position>(homeless[0].Entity), homeless.Length, 0);
+        }
+        else if (new HomeList(world).LargestRoom < 2 && Pantry.FoodDays(world, 2) >= MigrationSystem.ArrivalFood
+            && Mood.Average(world) >= 0)
+        {
+            add(NoticeKind.HomesFull, Severity.Info, Placement.TheLand(world).Start, people.Count, 0);
+        }
+    }
+
+    private static void Moods(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var unhappy = world.All<Mood>().Where(item =>
+            item.Component.LowSince >= 0 && world.Now - item.Component.LowSince >= BadDay).ToArray();
+        if (unhappy.Length == 0)
+        {
+            return;
+        }
+        var first = unhappy.OrderBy(item => item.Component.LowSince).ThenBy(item => item.Entity.Id).First();
+        var isUrgent = world.Now - first.Component.LowSince >= MigrationSystem.Patience * 3 / 4;
+        add(NoticeKind.Unhappy, isUrgent ? Severity.Danger : Severity.Warning, world.Get<Position>(first.Entity), unhappy.Length, 0);
+    }
+}

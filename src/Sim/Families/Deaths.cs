@@ -1,0 +1,71 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Living;
+using Terra.Sim.Notices;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Families;
+
+/// <summary>The end of a life. The goods stay, and the family is sad.</summary>
+internal static class Deaths
+{
+    public static void Die(World world, Entity person, DeathCause cause)
+    {
+        var at = world.Get<Position>(person);
+        DropAll(world, person, at);
+        var own = Family.Of(world, person);
+        foreach (var (other, family) in world.All<Family>())
+        {
+            var isNear = family.Partner == person.Id || own.Mother == other.Id || own.Father == other.Id;
+            if (other != person && (isNear || Family.AreKin(world, person, other)))
+            {
+                world.Set(other, new Grief(world.Now));
+            }
+        }
+        CityLog.Change(world, log => cause switch
+        {
+            DeathCause.OldAge => log with { DiedOfAge = log.DiedOfAge + 1 },
+            DeathCause.Hunger => log with { DiedOfHunger = log.DiedOfHunger + 1 },
+            DeathCause.Thirst => log with { DiedOfThirst = log.DiedOfThirst + 1 },
+            _ => log with { DiedOfCold = log.DiedOfCold + 1 },
+        });
+        var kind = cause switch
+        {
+            DeathCause.OldAge => NoticeKind.DiedOfAge,
+            DeathCause.Hunger => NoticeKind.DiedOfHunger,
+            DeathCause.Thirst => NoticeKind.DiedOfThirst,
+            _ => NoticeKind.DiedOfCold,
+        };
+        News.Report(world, kind, cause == DeathCause.OldAge ? Severity.Info : Severity.Danger, at);
+        world.Destroy(person);
+    }
+
+    /// <summary>Puts everything from the hands on the ground, outside, where a carrier can take it.</summary>
+    public static void DropAll(World world, Entity person, Position at)
+    {
+        var hands = world.Get<Hands>(person);
+        if (hands == Hands.Empty)
+        {
+            return;
+        }
+        foreach (var (_, building) in world.All<Building>())
+        {
+            if (building.Covers(Cell.Of(at)))
+            {
+                at = building.Entrance.Center;
+                break;
+            }
+        }
+        if (hands.Amount > 0)
+        {
+            Piles.Drop(world, at, hands.Load, hands.Amount);
+        }
+        if (hands.HasTool)
+        {
+            Piles.Drop(world, at, hands.Tool, 1);
+        }
+        world.Set(person, Hands.Empty);
+    }
+}

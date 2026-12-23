@@ -2,6 +2,9 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
 using Terra.Sim.Paths;
 
 namespace Terra.Sim.Work;
@@ -10,6 +13,7 @@ namespace Terra.Sim.Work;
 public sealed class PlanSystem(Ways ways) : ISystem
 {
     private readonly TreeMap _trees = new();
+    private readonly Springs _springs = new(ways);
 
     public void Tick(World world)
     {
@@ -18,7 +22,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
         {
             if (!world.Has<Doing>(person) && !world.Has<Controlled>(person))
             {
-                planner ??= new(world, ways, _trees);
+                planner ??= new(world, ways, _trees, _springs);
                 planner.Next(person, citizen);
             }
         }
@@ -28,15 +32,21 @@ public sealed class PlanSystem(Ways ways) : ISystem
 /// <summary>The plan of one tick.</summary>
 internal sealed class Planner
 {
+    private const int HelperAge = 8;
+    private const int ChildRange = 80_000;
+
     private readonly World _world;
     private readonly Ways _ways;
     private readonly Ledger _ledger;
     private readonly OwnWork _own;
+    private readonly Springs _springs;
+    private readonly NeedPlan _needs;
     private TaskBoard? _board;
 
-    public Planner(World world, Ways ways, TreeMap trees)
+    public Planner(World world, Ways ways, TreeMap trees, Springs springs)
     {
-        (_world, _ways, _ledger) = (world, ways, new(world));
+        (_world, _ways, _ledger, _springs) = (world, ways, new(world), springs);
+        _needs = new(world, ways, _ledger, springs);
         _own = new(world, ways, _ledger, trees);
     }
 
@@ -44,18 +54,28 @@ internal sealed class Planner
 
     public void Next(Entity person, Citizen citizen)
     {
+        if (_world.TryGet<Leaving>(person, out var leaving)
+            && ActionRules.Start(_world, person, Act.WalkTo(leaving.Exit)) == Refusal.None)
+        {
+            return;
+        }
         // An errand can end at once, for example when another person was faster. Then the person looks again.
         for (var i = 0; i < 4; i++)
         {
-            if (!_world.TryGet<Errand>(person, out var errand))
+            var isBusy = _world.TryGet<Errand>(person, out var errand);
+            if (_needs.Choose(person, isBusy ? errand : null) is { } need)
             {
-                if (!Body.IsAdult(citizen, _world.Now) || Choose(person) is not { } chosen)
+                _world.Set(person, errand = FirstEmptyHands(person, need));
+            }
+            else if (!isBusy)
+            {
+                if (!Helps(citizen) || Choose(person) is not { } chosen || !IsAllowed(person, citizen, chosen))
                 {
                     break;
                 }
                 _world.Set(person, errand = chosen);
             }
-            if (ErrandSteps.Next(_world, _ways, person, errand) is { } act
+            if (Step(person, errand) is { } act
                 && ActionRules.Start(_world, person, act) == Refusal.None)
             {
                 return;
@@ -63,6 +83,39 @@ internal sealed class Planner
             _world.Remove<Errand>(person);
         }
         Leisure.Start(_world, _ways, person);
+    }
+
+    private Act? Step(Entity person, Errand errand) => errand.Kind >= ErrandKind.Eat
+        ? NeedSteps.Next(_world, _ways, _springs, person, errand)
+        : ErrandSteps.Next(_world, _ways, person, errand);
+
+    // A child of this age helps now and then. The others play.
+    private bool Helps(Citizen citizen) => Body.IsAdult(citizen, _world.Now)
+        || (Body.Age(citizen, _world.Now) >= HelperAge && _world.Random.Next(3) == 0);
+
+    // A child walks slowly, so it helps only near home.
+    private bool IsAllowed(Entity person, Citizen citizen, Errand errand)
+    {
+        if (Body.IsAdult(citizen, _world.Now) || errand.To == 0)
+        {
+            return true;
+        }
+        var at = _world.Get<Position>(_world.TryGet<Resident>(person, out var home) ? new(home.Home) : person);
+        return Reach.Near(at, _world.Get<Position>(new(errand.To)), ChildRange)
+            && (errand.From == 0 || Reach.Near(at, _world.Get<Position>(new(errand.From)), ChildRange));
+    }
+
+    // Nobody goes to bed with an axe. A basket and a cup need a free hand too.
+    private Errand FirstEmptyHands(Entity person, Errand need)
+    {
+        var hands = _world.Get<Hands>(person);
+        var job = _world.TryGet<Job>(person, out var own) ? own : null;
+        var here = Terrain.Cell.Of(_world.Get<Position>(person));
+        var isInTheWay = hands.Load != Goods.Good.None && need.Kind != ErrandKind.Drink
+            && !(need.Kind == ErrandKind.Eat && need.Good == hands.Load);
+        return isInTheWay ? Bring(hands.Load, hands, here, job)
+            : hands.HasTool && need.Kind is (ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm) ? Bring(Goods.Good.Tool, hands, here, job)
+            : need;
     }
 
     private Errand? Choose(Entity person)
@@ -74,7 +127,7 @@ internal sealed class Planner
         if (hands.Load != Goods.Good.None)
         {
             // A farmer fills the hands before the way back.
-            return own?.Kind == ErrandKind.Harvest ? own : Bring(hands.Load, hands, here, job);
+            return own?.Kind == ErrandKind.Harvest ? own : Bring(hands.Load, hands, here, job, Pantry.OwnHome(_world, person, hands.Load));
         }
         if (own != null)
         {
@@ -84,14 +137,14 @@ internal sealed class Planner
     }
 
     // The goods in the hands go to the own workplace, to a place that needs them, to a store, or to the ground.
-    private Errand Bring(Goods.Good good, Hands hands, Terrain.Cell here, Job? job)
+    private Errand Bring(Goods.Good good, Hands hands, Terrain.Cell here, Job? job, Entity? home = null)
     {
         var into = job != null && _world.TryGet<Building>(new(job.Workplace), out var building)
             && (good == Goods.Good.Tool || building.Kind.Gathers == good)
             && Storage.Room(_world, new(job.Workplace), good) > 0
             && _ways.CanReach(_world, here, building.Entrance)
                 ? new Entity(job.Workplace)
-                : Board.PlaceFor(good, here) ?? default;
+                : home ?? Board.PlaceFor(good, here) ?? default;
         var errand = new Errand(ErrandKind.Haul, into.Id, 0, good, hands.Holds(good));
         _ledger.Add(errand, hands);
         return errand;

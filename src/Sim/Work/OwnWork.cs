@@ -91,13 +91,14 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         var hands = world.Get<Hands>(person);
         var canReap = ledger.Room(farm, Good.Grain) - hands.Holds(Good.Grain) > 0
             && hands.Room(Good.Grain, Body.MostWeight(world.Get<Citizen>(person), world.Now)) > 0;
+        var isWinter = Clock.IsWinter(world.Now);
         var (best, plot, kind) = (long.MaxValue, 0, ErrandKind.Sow);
         for (var i = 0; i < field.Cells.Count; i++)
         {
             var entity = field.Plot(i);
             var stage = world.Get<Plot>(entity).Stage(world.Now);
             var reap = stage == PlotStage.Ripe && canReap;
-            if ((!reap && (stage != PlotStage.Bare || hands.Load != Good.None)) || ledger.Claims(entity.Id) > 0)
+            if ((!reap && (stage != PlotStage.Bare || isWinter || hands.Load != Good.None)) || ledger.Claims(entity.Id) > 0)
             {
                 continue;
             }

@@ -1,0 +1,69 @@
+using Terra.Sim.Core;
+
+namespace Terra.Sim.Moods;
+
+/// <summary>Why a person is happy or not. The screen has one text for each: <see cref="MoodReason.Key"/>.</summary>
+public enum MoodCause : byte
+{
+    Hungry,
+    Porridge,
+    Bread,
+    Thirsty,
+    WaterFar,
+    WaterNear,
+    Homeless,
+    GoodHome,
+    Cold,
+    WarmHome,
+    Tired,
+    NoWork,
+    LongWalk,
+    WorkNear,
+    Temple,
+    Market,
+    WithFamily,
+    Grief,
+}
+
+/// <summary>One part of the mood.</summary>
+public sealed record MoodReason(MoodCause Cause, int Value)
+{
+    /// <summary>The key of the text, such as <c>mood.Hungry</c>.</summary>
+    public string Key => $"mood.{Cause}";
+}
+
+/// <summary>A list of reasons with a text of its own, so that the state hash sees them.</summary>
+public sealed class MoodReasons(IReadOnlyList<MoodReason> items)
+{
+    public static MoodReasons None { get; } = new([]);
+
+    public IReadOnlyList<MoodReason> Items { get; } = items;
+
+    public override string ToString() => string.Join(' ', Items.Select(item => $"{item.Cause}:{item.Value}"));
+}
+
+/// <summary>How a person feels. The value is the sum of the reasons: about -100 to 100, and 0 is neither good nor bad.</summary>
+/// <param name="Value">The sum.</param>
+/// <param name="Reasons">All of it, so the player can always ask why.</param>
+/// <param name="LowSince">The tick when the person became very unhappy, or -1.</param>
+/// <param name="IdleSince">The tick when the person had nothing to do, or -1.</param>
+public sealed record Mood(int Value, MoodReasons Reasons, long LowSince = -1, long IdleSince = -1)
+{
+    /// <summary>A person below this value goes away after some time.</summary>
+    public const int VeryLow = -15;
+
+    public static Mood Neutral { get; } = new(0, MoodReasons.None);
+
+    public static Mood Of(World world, Entity person) => world.TryGet<Mood>(person, out var mood) ? mood : Neutral;
+
+    /// <summary>The mood of the city.</summary>
+    public static int Average(World world)
+    {
+        var all = world.All<Mood>();
+        return all.Count == 0 ? 0 : all.Sum(item => item.Component.Value) / all.Count;
+    }
+
+    /// <summary>The speed of the work, in percent. Only an unhappy person is slower.</summary>
+    internal static int Pace(World world, Entity person) =>
+        world.TryGet<Mood>(person, out var mood) ? 100 + Math.Clamp(mood.Value / 2, -50, 0) : 100;
+}

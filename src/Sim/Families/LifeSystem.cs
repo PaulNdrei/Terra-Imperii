@@ -1,0 +1,121 @@
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Moods;
+using Terra.Sim.Notices;
+
+namespace Terra.Sim.Families;
+
+/// <summary>People marry, have children and die of old age.</summary>
+public sealed class LifeSystem : ISystem
+{
+    private const int BirthInterval = 600;
+    private const int WeddingInterval = 500;
+    private const int WeddingAge = 16;
+    private const int LastWeddingAge = 45;
+    private const int MostAgeApart = 12;
+    private const int LastBirthAge = 42;
+    private const int BirthPause = Calendar.TicksPerYear;
+
+    // One chance in this many, at each turn. A year has 40 turns.
+    private const int BirthOdds = 60;
+
+    /// <summary>The city needs food for this time before a child comes, in hundredths of a day.</summary>
+    private const int BirthFood = 280;
+
+    private const int OldAge = 54;
+    private const int DeathOdds = 4_000;
+
+    public void Tick(World world)
+    {
+        if (world.Now % WeddingInterval == 0)
+        {
+            Marry(world);
+        }
+        var hasFood = (bool?)null;
+        foreach (var (person, _) in world.All<Needs>())
+        {
+            var turn = world.Now + (person.Id * 37L);
+            if (turn % Calendar.TicksPerDay == 0)
+            {
+                GrowOld(world, person);
+            }
+            else if (turn % BirthInterval == 0 && CanBear(world, person)
+                && (hasFood ??= Pantry.FoodDays(world) >= BirthFood) && world.Random.Next(BirthOdds) == 0)
+            {
+                Bear(world, person);
+            }
+        }
+    }
+
+    private static void GrowOld(World world, Entity person)
+    {
+        var over = Body.Age(world.Get<Citizen>(person), world.Now) - OldAge;
+        if (over > 0 && world.Random.Next(DeathOdds) < over * over)
+        {
+            Deaths.Die(world, person, DeathCause.OldAge);
+        }
+    }
+
+    private static bool CanBear(World world, Entity person)
+    {
+        var citizen = world.Get<Citizen>(person);
+        var family = Family.Of(world, person);
+        return citizen.Sex == Sex.Female && family.Partner != 0
+            && Body.Age(citizen, world.Now) is >= WeddingAge and <= LastBirthAge
+            && (family.LastBirth == long.MinValue || world.Now - family.LastBirth >= BirthPause)
+            && world.TryGet<Resident>(person, out var home)
+            && world.TryGet<Resident>(new(family.Partner), out var other) && other == home
+            && world.TryGet<Household>(new(home.Home), out var household)
+            && household.People < HomeKinds.Of(world.Get<Buildings.Building>(new(home.Home)).Type)!.Beds
+            && Mood.Of(world, person).Value >= 0 && Mood.Of(world, new(family.Partner)).Value >= 0;
+    }
+
+    private static void Bear(World world, Entity mother)
+    {
+        var family = Family.Of(world, mother);
+        var home = world.Get<Resident>(mother);
+        // At the age of 0, with a birthday of now.
+        var child = Village.AddPerson(
+            world, world.Random, world.Random.Next(2) == 0 ? Sex.Female : Sex.Male, 0, world.Get<Position>(mother));
+        world.Set(child, world.Get<Citizen>(child) with { Born = world.Now });
+        world.Set(child, new Family(0, mother.Id, family.Partner));
+        world.Set(child, home);
+        world.Set(mother, family with { LastBirth = world.Now });
+        var household = world.Get<Household>(new(home.Home));
+        world.Set(new(home.Home), household with { People = household.People + 1 });
+        CityLog.Change(world, log => log with { Born = log.Born + 1 });
+        News.Report(world, NoticeKind.Birth, Severity.Info, world.Get<Position>(mother), home.Home);
+    }
+
+    // At most one wedding at a time. The widows and widowers can marry again.
+    private static void Marry(World world)
+    {
+        List<(Entity Person, int Age)> women = [];
+        List<(Entity Person, int Age)> men = [];
+        foreach (var (person, _) in world.All<Needs>())
+        {
+            var citizen = world.Get<Citizen>(person);
+            var age = Body.Age(citizen, world.Now);
+            var partner = Family.Of(world, person).Partner;
+            if (age is >= WeddingAge and <= LastWeddingAge && !world.Has<Leaving>(person)
+                && (partner == 0 || !world.Has<Citizen>(new(partner))))
+            {
+                (citizen.Sex == Sex.Female ? women : men).Add((person, age));
+            }
+        }
+        foreach (var (woman, age) in women)
+        {
+            foreach (var (man, his) in men)
+            {
+                if (Math.Abs(his - age) <= MostAgeApart && !Family.AreKin(world, woman, man))
+                {
+                    world.Set(woman, Family.Of(world, woman) with { Partner = man.Id });
+                    world.Set(man, Family.Of(world, man) with { Partner = woman.Id });
+                    return;
+                }
+            }
+        }
+    }
+}

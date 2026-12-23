@@ -3,6 +3,8 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
+using Terra.Sim.Moods;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Actions;
@@ -42,6 +44,8 @@ public static class ActionRules
                     : world.Has<Position>(target) ? Refusal.None : Refusal.Gone;
             case Deed.Put when act.Target == 0:
                 return Holds(world, person, act);
+            case >= Deed.Eat:
+                return NeedRules.Check(world, person, act);
         }
         if (!world.Has<Position>(target))
         {
@@ -71,7 +75,8 @@ public static class ActionRules
     internal static int Work(World world, Entity person, Act act)
     {
         var skill = SkillOf(world, act);
-        var work = Body.Work(world.Get<Citizen>(person), world.Get<Skills>(person), skill, world.Now);
+        var work = Body.Work(world.Get<Citizen>(person), world.Get<Skills>(person), skill, world.Now)
+            * Mood.Pace(world, person) / 100;
         var needsTool = act.Deed is Deed.Chop or Deed.Dig or Deed.Sow or Deed.Harvest;
         return Math.Max(1, needsTool && !world.Get<Hands>(person).HasTool ? work * BareHands / 100 : work);
     }
@@ -81,7 +86,7 @@ public static class ActionRules
         Deed.Chop => Skill.Woodcutting,
         Deed.Build => Skill.Building,
         Deed.Sow or Deed.Harvest => Skill.Farming,
-        >= Deed.Dig when world.TryGet<Building>(new(act.Target), out var building) => building.Kind.Skill,
+        >= Deed.Dig and < Deed.Eat when world.TryGet<Building>(new(act.Target), out var building) => building.Kind.Skill,
         _ => Skill.None,
     };
 
@@ -110,6 +115,7 @@ public static class ActionRules
             Deed.Take or Deed.Put => HandlingTicks,
             Deed.Sow => SowTicks * 100 / Work(world, person, act),
             Deed.Harvest => HarvestTicks * 100 / Work(world, person, act),
+            >= Deed.Eat => NeedRules.Ticks(act),
             _ => 0,
         };
         return ticks == 0 ? 0 : world.Now + ticks;
@@ -157,7 +163,7 @@ public static class ActionRules
         }
         if (deed == Deed.Sow)
         {
-            return plot.IsBare && !world.Has<Site>(new(plot.Farm)) ? Refusal.None : Refusal.NotReady;
+            return plot.IsBare && !world.Has<Site>(new(plot.Farm)) && !Clock.IsWinter(world.Now) ? Refusal.None : Refusal.NotReady;
         }
         if (plot.Stage(world.Now) != PlotStage.Ripe)
         {

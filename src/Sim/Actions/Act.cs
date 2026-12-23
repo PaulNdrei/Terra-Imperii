@@ -19,6 +19,14 @@ public enum Deed : byte
     Grind,
     Bake,
     DrawWater,
+
+    // What the body needs. They come after the work: the order is part of the rules.
+    Eat,
+    Drink,
+    Sleep,
+
+    /// <summary>Puts a log into the fire at home.</summary>
+    Kindle,
 }
 
 /// <summary>One small action. Use the methods to make one: each deed uses only some of the values.</summary>

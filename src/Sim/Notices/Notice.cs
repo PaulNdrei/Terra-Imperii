@@ -1,0 +1,83 @@
+using Terra.Sim.Core;
+
+namespace Terra.Sim.Notices;
+
+/// <summary>What the player should know. There is at most one notice of each kind.</summary>
+public enum NoticeKind : byte
+{
+    // These last as long as the problem.
+
+    /// <summary>The food of the city does not last long. The count is the number of hungry people.</summary>
+    LittleFood,
+
+    /// <summary>Homes far from water. The count is the number of these homes.</summary>
+    WaterFar,
+
+    /// <summary>The wood is not enough for the winter. The count is the number of logs that are missing.</summary>
+    LittleFuel,
+
+    /// <summary>People without a home. The count is their number.</summary>
+    NoHome,
+
+    /// <summary>Very unhappy people. They work slowly and go away later. The count is their number.</summary>
+    Unhappy,
+
+    /// <summary>A family would come, but no home is free.</summary>
+    HomesFull,
+
+    // These are news. They stay for one day, and the count is the number of people.
+    Birth,
+    FamilyCame,
+    FamilyLeft,
+    DiedOfAge,
+    DiedOfHunger,
+    DiedOfThirst,
+    DiedOfCold,
+}
+
+public enum Severity : byte
+{
+    /// <summary>Good news, or advice.</summary>
+    Info,
+
+    /// <summary>There is still much time.</summary>
+    Warning,
+
+    /// <summary>People suffer now, or soon.</summary>
+    Danger,
+}
+
+/// <summary>One message for the player. It is a component of its own entity, and the entity goes away with the cause.</summary>
+/// <param name="Kind">The kind.</param>
+/// <param name="Severity">It can rise and fall while the cause goes on.</param>
+/// <param name="At">A place on the map for the camera.</param>
+/// <param name="Place">The number of the building, or 0.</param>
+/// <param name="Count">How many people, homes or units. The kind says which.</param>
+/// <param name="Since">The tick of the start.</param>
+/// <param name="Until">For news: the tick of the end. Else 0.</param>
+public sealed record Notice(NoticeKind Kind, Severity Severity, Position At, int Place, int Count, long Since, long Until)
+{
+    /// <summary>The key of the text, such as <c>notice.LittleFood</c>.</summary>
+    public string Key => $"notice.{Kind}";
+}
+
+/// <summary>Things that happen once.</summary>
+internal static class News
+{
+    private const int Lasts = Calendar.TicksPerDay;
+
+    /// <summary>Tells it. The same news again makes the count higher.</summary>
+    public static void Report(World world, NoticeKind kind, Severity severity, Position at, int place = 0, int count = 1)
+    {
+        var until = world.Now + Lasts;
+        foreach (var (entity, notice) in world.All<Notice>())
+        {
+            if (notice.Kind == kind)
+            {
+                world.Set(entity, notice with { At = at, Place = place, Count = notice.Count + count, Until = until });
+                return;
+            }
+        }
+        world.Set(world.Create(), new Notice(kind, severity, at, place, count, world.Now, until));
+    }
+}

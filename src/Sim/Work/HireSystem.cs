@@ -31,7 +31,7 @@ public sealed class HireSystem : ISystem
         List<(Entity Person, Position At)> free = [];
         foreach (var (person, citizen) in world.All<Citizen>())
         {
-            if (!Body.IsAdult(citizen, world.Now))
+            if (!Body.IsAdult(citizen, world.Now) || world.Has<Families.Leaving>(person))
             {
                 continue;
             }

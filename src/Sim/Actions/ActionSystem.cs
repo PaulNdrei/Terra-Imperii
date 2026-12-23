@@ -3,6 +3,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -28,10 +29,16 @@ public sealed class ActionSystem(Ways ways) : ISystem
             };
             if (!goesOn)
             {
-                world.Remove<Doing>(person);
-                Practice(world, person, doing);
+                Stop(world, person, doing);
             }
         }
+    }
+
+    /// <summary>Ends the action. The person keeps the practice.</summary>
+    internal static void Stop(World world, Entity person, Doing doing)
+    {
+        world.Remove<Doing>(person);
+        Practice(world, person, doing);
     }
 
     private static void Practice(World world, Entity person, Doing doing)
@@ -84,6 +91,9 @@ public sealed class ActionSystem(Ways ways) : ISystem
             case Deed.Harvest:
                 world.Set(target, world.Get<Plot>(target) with { SownAt = -1 });
                 world.Set(person, hands.With(Good.Grain, 1));
+                break;
+            case >= Deed.Eat:
+                NeedRules.Finish(world, person, act);
                 break;
         }
         return false;

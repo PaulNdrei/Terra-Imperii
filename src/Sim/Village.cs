@@ -2,7 +2,9 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim;
@@ -12,11 +14,12 @@ public static class Village
 {
     private const int Adults = 10;
     private const int Children = 4;
+    private const int Couples = 2;
     private const int FieldCells = 40;
     private const int Farthest = 20;
 
     private static readonly Amounts Supplies = Amounts.Of(
-        (Good.Wood, 40), (Good.Stone, 26), (Good.Grain, 12), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
+        (Good.Wood, 40), (Good.Stone, 26), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
 
     internal static void Settle(World world, ulong seed)
     {
@@ -32,11 +35,23 @@ public static class Village
         Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 5), 2);
         AddFarm(world, new(middle.C + 7, middle.R - 1));
 
+        List<Entity> people = [];
         for (var i = 0; i < Adults + Children; i++)
         {
             var place = new Cell(middle.C - 3 + (i % 5), middle.R + 1 + (i / 5)).Center;
-            var age = i < Adults ? 17 + random.Next(26) : 3 + random.Next(9);
-            AddPerson(world, random, i % 2 == 0 ? Sex.Female : Sex.Male, age, place);
+            // The two mothers come first. They are old enough for their children.
+            var age = i < 2 * Couples ? 28 + random.Next(10) : i < Adults ? 17 + random.Next(26) : 3 + random.Next(9);
+            people.Add(AddPerson(world, random, i % 2 == 0 ? Sex.Female : Sex.Male, age, place));
+        }
+        for (var i = 0; i < Couples; i++)
+        {
+            var (mother, father) = (people[2 * i], people[(2 * i) + 1]);
+            world.Set(mother, new Family(father.Id, 0, 0));
+            world.Set(father, new Family(mother.Id, 0, 0));
+            for (var child = Adults + i; child < people.Count; child += Couples)
+            {
+                world.Set(people[child], new Family(0, mother.Id, father.Id));
+            }
         }
     }
 
@@ -51,6 +66,7 @@ public static class Village
         world.Set(person, new Citizen(sex, born, Value(sex == Sex.Male ? 56 : 46), Value(50), Value(sex == Sex.Male ? 48 : 53)));
         world.Set(person, Hands.Empty);
         world.Set(person, Skills.None);
+        world.Set(person, Needs.Fresh with { Food = 600 + random.Next(400), Water = 600 + random.Next(400) });
         return person;
     }
 

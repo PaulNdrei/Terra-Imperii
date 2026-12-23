@@ -39,9 +39,9 @@ public sealed record Plot(int Farm, int Fertility, long SownAt)
 
     public bool IsBare => SownAt < 0;
 
-    /// <summary>From 0 to 1000. It is a rule of the clock, so a growing field costs nothing.</summary>
+    /// <summary>From 0 to 1000. Nothing grows in winter. It is a rule of the clock, so a growing field costs nothing.</summary>
     public int Growth(long now) =>
-        IsBare ? 0 : (int)Math.Min(1000, (now - SownAt) * 10 * Fertility / BestGrowth);
+        IsBare ? 0 : (int)Math.Min(1000, (Clock.WarmTicks(now) - Clock.WarmTicks(SownAt)) * 10 * Fertility / BestGrowth);
 
     public PlotStage Stage(long now) => IsBare ? PlotStage.Bare : Growth(now) switch
     {

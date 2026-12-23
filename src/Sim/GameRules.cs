@@ -1,5 +1,10 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Moods;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Work;
@@ -12,6 +17,11 @@ public static class GameRules
     public static IReadOnlyList<ISystem> Systems()
     {
         var ways = new Ways();
-        return [new OrderSystem(), new HireSystem(), new PlanSystem(ways), new ActionSystem(ways)];
+        return
+        [
+            new OrderSystem(), new HireSystem(),
+            new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(),
+            new PlanSystem(ways), new ActionSystem(ways),
+        ];
     }
 }

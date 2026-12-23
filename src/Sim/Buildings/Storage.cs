@@ -1,5 +1,6 @@
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 
 namespace Terra.Sim.Buildings;
 
@@ -16,6 +17,10 @@ public static class Storage
         if (world.Has<Site>(entity))
         {
             return kind.Cost[good];
+        }
+        if (world.TryGet<Household>(entity, out var household))
+        {
+            return Pantry.Limit(household, good, world.Now);
         }
         if (kind.ShelfLimit > 0)
         {
@@ -34,6 +39,10 @@ public static class Storage
     /// <summary>The building asks for the good, because its work needs it. A store asks for nothing.</summary>
     public static bool Wants(World world, Entity entity, Good good)
     {
+        if (world.TryGet<Household>(entity, out var household))
+        {
+            return Pantry.Wants(household, good, world.Get<Stock>(entity).Held[good], world.Now);
+        }
         var kind = world.Get<Building>(entity).Kind;
         return world.Has<Site>(entity)
             ? kind.Cost[good] > 0

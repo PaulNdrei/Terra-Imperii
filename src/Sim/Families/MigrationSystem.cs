@@ -1,0 +1,140 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Moods;
+using Terra.Sim.Notices;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Families;
+
+/// <summary>New families come to a good city, and unhappy families go away. They walk over the edge of the map.</summary>
+public sealed class MigrationSystem(Ways ways) : ISystem
+{
+    private const int ArrivalInterval = 600;
+    private const int DepartureInterval = 300;
+    private const int DepartureOdds = 3;
+
+    /// <summary>Newcomers want food for the whole city for this time, in hundredths of a day.</summary>
+    public const int ArrivalFood = 350;
+
+    /// <summary>A family goes away when an adult is very unhappy for this time.</summary>
+    public const int Patience = Calendar.TicksPerDay * 3 / 2;
+
+    public void Tick(World world)
+    {
+        foreach (var (person, leaving) in world.All<Leaving>())
+        {
+            if (Cell.Of(world.Get<Position>(person)) == Cell.Of(leaving.Exit) || world.Now - leaving.Since > Calendar.TicksPerDay)
+            {
+                Deaths.DropAll(world, person, world.Get<Position>(person));
+                world.Destroy(person);
+            }
+        }
+        if (world.Now % DepartureInterval == DepartureInterval / 2)
+        {
+            Leave(world);
+        }
+        if (world.Now > 0 && world.Now % ArrivalInterval == 0 && !Clock.IsWinter(world.Now))
+        {
+            Arrive(world);
+        }
+    }
+
+    // One family at a time, so that the others get more food, and the player has time.
+    private void Leave(World world)
+    {
+        foreach (var unit in FamilyUnits.All(world))
+        {
+            var isFedUp = unit.Any(person => Mood.Of(world, person) is { LowSince: >= 0 } mood
+                && world.Now - mood.LowSince >= Patience && !world.Has<Controlled>(person));
+            if (!isFedUp || world.Random.Next(DepartureOdds) != 0 || Gate(world) is not { } gate)
+            {
+                continue;
+            }
+            foreach (var person in unit)
+            {
+                world.Remove<Job>(person);
+                world.Remove<Resident>(person);
+                world.Remove<Errand>(person);
+                world.Set(person, new Leaving(gate.Center, world.Now));
+            }
+            CityLog.Change(world, log => log with { Left = log.Left + unit.Count });
+            News.Report(world, NoticeKind.FamilyLeft, Severity.Warning, world.Get<Position>(unit[0]), 0, unit.Count);
+            return;
+        }
+    }
+
+    private void Arrive(World world)
+    {
+        var needs = world.All<Needs>();
+        if (needs.Count == 0)
+        {
+            return;
+        }
+        // The size of the family is known only when somebody comes, so a small home gets a small family.
+        var beds = new HomeList(world).LargestRoom;
+        var mood = Mood.Average(world);
+        if (beds < 2 || mood < 0 || world.Random.Next(100) >= 25 + mood)
+        {
+            return;
+        }
+        var children = Math.Min(beds - 2, world.Random.Next(3));
+        if (Pantry.FoodDays(world, 2 + children) < ArrivalFood || Gate(world) is not { } gate)
+        {
+            return;
+        }
+        var home = new HomeList(world).All().First(item =>
+            HomeKinds.Of(item.Building.Type)!.Beds - item.People >= 2 + children);
+        var age = 20 + world.Random.Next(12);
+        var mother = Add(world, Sex.Female, age, gate, home.Home);
+        var father = Add(world, Sex.Male, age + world.Random.Next(6), gate, home.Home);
+        world.Set(mother, new Family(father.Id, 0, 0));
+        world.Set(father, new Family(mother.Id, 0, 0));
+        for (var i = 0; i < children; i++)
+        {
+            var child = Add(world, world.Random.Next(2) == 0 ? Sex.Female : Sex.Male, 2 + world.Random.Next(age - 18), gate, home.Home);
+            world.Set(child, new Family(0, mother.Id, father.Id));
+        }
+        CityLog.Change(world, log => log with { Arrived = log.Arrived + 2 + children });
+        News.Report(world, NoticeKind.FamilyCame, Severity.Info, home.Building.Entrance.Center, home.Home.Id, 2 + children);
+    }
+
+    private static Entity Add(World world, Sex sex, int age, Cell gate, Entity home)
+    {
+        var person = Village.AddPerson(world, world.Random, sex, age, gate.Center);
+        world.Set(person, new Resident(home.Id));
+        return person;
+    }
+
+    // The nearest place at the edge of the map with a way to the city.
+    private Cell? Gate(World world)
+    {
+        var land = Placement.TheLand(world);
+        var start = Cell.Of(land.Start);
+        Cell? best = null;
+        var nearest = int.MaxValue;
+        void See(Cell cell)
+        {
+            var apart = Math.Abs(cell.C - start.C) + Math.Abs(cell.R - start.R);
+            if (apart < nearest && land.StepCost(cell.C, cell.R) > 0 && ways.CanReach(world, start, cell))
+            {
+                (best, nearest) = (cell, apart);
+            }
+        }
+        for (var c = 0; c < land.Columns; c++)
+        {
+            See(new(c, 0));
+            See(new(c, land.Rows - 1));
+        }
+        for (var r = 0; r < land.Rows; r++)
+        {
+            See(new(0, r));
+            See(new(land.Columns - 1, r));
+        }
+        return best;
+    }
+}

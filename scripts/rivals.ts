@@ -33,4 +33,5 @@ const run = Bun.spawnSync([dotnet, program, `--file=${join(project, "league.json
   stdout: "inherit",
   stderr: "inherit",
 });
-process.exit(run.exitCode);
+// A crash of .NET ends with a signal and no number. That must not look like a success.
+process.exit(run.exitCode ?? 1);

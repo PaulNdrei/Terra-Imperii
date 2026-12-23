@@ -10,6 +10,8 @@ internal sealed class Person
     public const float ModelHeight = 1.70f;
 
     private const float BlendSeconds = 0.24f;
+    private const float StrikeBlendSeconds = 0.07f; // in combat: a slow blend would hide a short blow, and the feet of a dodge would slide
+    private const float Far = 0.966f; // the cosine of half the angle: 30 degrees
     private const float SlowBlendSeconds = 0.7f; // to stand up from a bench or a bed
     private const float TurnSpeed = 11;
     private const float Teleport = 4;
@@ -21,6 +23,9 @@ internal sealed class Person
     private PersonView _from;
     private PersonView _to;
     private Clip _clip;
+    private float _gripBefore;
+    private float _fightBefore;
+    private bool _startsAgain;
     private float _moment;
     private float _blend = 1;
     private float _blendSeconds = BlendSeconds;
@@ -34,9 +39,9 @@ internal sealed class Person
         var random = (uint)view.Id * 2654435761u;
         Chance = (random >> 8) / (float)(1 << 24);
         _rate = 0.93f + (0.14f * ((random >> 5) & 255) / 255);
-        _clip = models.Clip(ClipName());
+        _clip = NextClip();
         _moment = _clip.Loops ? Chance : 0;
-        Bits = models.Bits(view.Look);
+        (Bits, ArmorBits) = (models.Bits(view.Look), models.ArmorBits(view.Look));
     }
 
     public PersonView View => _to;
@@ -49,6 +54,19 @@ internal sealed class Person
     public float Chance { get; }
 
     public int Bits { get; private set; }
+
+    /// <summary>The pieces of armor, or 0.</summary>
+    public int ArmorBits { get; private set; }
+
+    /// <summary>The degrees that a shield turns in the hand. A walker lets it hang.</summary>
+    public float Grip { get; private set; }
+
+    /// <summary>From 0 to 1: how much of the pose is one of combat. It changes slowly, so that nothing jumps.</summary>
+    public float Fights { get; private set; }
+
+    public bool HasArrow => _moment >= _clip.Arrow;
+
+    public bool HasString => _moment >= _clip.String;
 
     public float Scale => _to.Look.Height / ModelHeight;
 
@@ -85,8 +103,9 @@ internal sealed class Person
     {
         if (view.Look != _to.Look)
         {
-            Bits = _models.Bits(view.Look);
+            (Bits, ArmorBits) = (_models.Bits(view.Look), _models.ArmorBits(view.Look));
         }
+        _startsAgain |= view.Move == _to.Move && view.Progress < _to.Progress && _clip.Fights && !_clip.Loops;
         _from = _to;
         _to = view;
         if ((view.Place - _from.Place).LengthSquared() > Teleport * Teleport)
@@ -113,8 +132,8 @@ internal sealed class Person
         var wanted = _from.Turn + (Wrap(_to.Turn - _from.Turn) * share);
         _shownTurn += Wrap(wanted - _shownTurn) * (1 - MathF.Exp(-TurnSpeed * step));
 
-        var next = _models.Clip(ClipName(now));
-        if (next != _clip)
+        var next = NextClip(now);
+        if (next != _clip || _startsAgain)
         {
             Change(next);
         }
@@ -123,7 +142,9 @@ internal sealed class Person
         if (_to.Progress is { } progress)
         {
             var spot = float.Lerp(_from.Progress ?? progress, progress, share);
+            var last = _moment;
             _moment = _clip.Loops ? spot - MathF.Floor(spot) : Math.Clamp(spot, 0, 1);
+            Steps = last < _clip.Lands && _moment >= _clip.Lands;
         }
         else if (_clip.Stride > 0)
         {
@@ -134,7 +155,7 @@ internal sealed class Person
 
             // The left heel lands at the start of each walk, and the right one in the middle.
             Steps = MathF.Floor(_moment * 2) > MathF.Floor(last * 2);
-            _moment -= MathF.Floor(_moment);
+            _moment = _clip.Loops ? _moment - MathF.Floor(_moment) : Math.Min(_moment, 1);
         }
         else
         {
@@ -147,6 +168,8 @@ internal sealed class Person
     public void Shape()
     {
         Pose.Read(_clip, _moment);
+        Grip = float.Lerp(_clip.Grip.From, _clip.Grip.To, _moment);
+        Fights = _clip.Fights ? 1 : 0;
         if (_to.Look.Figure is Figure.OldMan or Figure.OldWoman && _clip.Name is "Idle" or "Walk" or "Talk" or "IdleFold")
         {
             Stoop();
@@ -155,6 +178,8 @@ internal sealed class Person
         {
             var share = _blend * _blend * (3 - (2 * _blend));
             Pose.Blend(_before, 1 - share);
+            Grip = float.Lerp(_gripBefore, Grip, share);
+            Fights = float.Lerp(_fightBefore, Fights, share);
         }
         var across = OnShoulder && !IsOnShoulder ? 1f : 0f;
         Across += (across - Across) * Math.Min(1, _blend * 0.5f);
@@ -167,12 +192,38 @@ internal sealed class Person
             _before.Turns[i] = Pose.Turns[i];
         }
         Pose.Places.CopyTo(_before.Places, 0);
+        (_gripBefore, _fightBefore, _startsAgain) = (Grip, Fights, false);
+        _blendSeconds = BlendTo(next);
 
         // From one walk to another, the legs go on at the same moment.
-        _moment = _clip.Stride > 0 && next.Stride > 0 ? _moment : next.Loops && next.Stride == 0 && _to.Progress is null ? Chance : 0;
-        _blendSeconds = IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Name != "Eat" && _clip.Name != "Eat") ? SlowBlendSeconds : BlendSeconds;
+        _moment = _clip.Stride > 0 && next.Stride > 0 && next.Loops && _clip.Loops ? _moment : next.Loops && next.Stride == 0 && _to.Progress is null ? Chance : 0;
         _clip = next;
         _blend = Level.Now < 0 ? 1 : 0;
+    }
+
+    private float BlendTo(Clip next)
+    {
+        if (IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Name != "Eat" && _clip.Name != "Eat"))
+        {
+            return SlowBlendSeconds;
+        }
+
+        // A blow must be fast from each pose. But nobody goes back to the stance in a moment, for example from a full bow.
+        var isCalm = next.Loops || next.Name.StartsWith("LowerShield", StringComparison.Ordinal);
+        return _clip.Fights && next.Fights && !(isCalm && IsFar(next)) ? StrikeBlendSeconds : BlendSeconds;
+    }
+
+    /// <summary>A bone must turn far from the pose of now to the start of a clip.</summary>
+    private bool IsFar(Clip next)
+    {
+        for (var i = 0; i < Bones.Skinned; i++)
+        {
+            if (MathF.Abs(Quaternion.Dot(Quaternion.Normalize(Pose.Turns[i]), next.Turns[i])) < Far)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static bool IsLow(Clip clip) => clip.Name is "Sit" or "Eat" or "Sleep";
@@ -183,18 +234,17 @@ internal sealed class Person
         Pose.Turns[Bones.Head] = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -0.12f) * Pose.Turns[Bones.Head];
     }
 
-    private string ClipName(double now = 0)
+    private Clip NextClip(double now = 0) =>
+        _to.Move is Move.Walk or Move.Run or Move.Idle or Move.IdleFold ? _models.Clip(ClipName(now)) : _models.Clip(_to.Move, _to.Tool, _to.Left);
+
+    private string ClipName(double now)
     {
         var walks = _to.Move is Move.Walk or Move.Run && _still < 0.15f;
-        if (_to.Move is not (Move.Walk or Move.Run or Move.Idle or Move.IdleFold))
-        {
-            return _to.Move.ToString();
-        }
         if (_to.Load != Load.None)
         {
             return (walks ? "Carry" : "Hold") + (OnShoulder ? "Shoulder" : "Arms");
         }
-        var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe;
+        var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe or Tool.Spear;
         if (walks)
         {
             return _to.Move == Move.Run ? "Run" : longTool ? "WalkTool" : "Walk";
@@ -202,6 +252,11 @@ internal sealed class Person
         if (longTool)
         {
             return "IdleTool";
+        }
+
+        if (_to.Left != LeftHand.None)
+        {
+            return "Idle";
         }
 
         // A person who waits folds the arms now and then.

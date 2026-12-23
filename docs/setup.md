@@ -19,6 +19,13 @@ Only `bun run music` needs this. The finished music is in the repository, so the
 
 `bun run check` runs the tests of the music when it finds Python with numpy. If not, it says that it skips them.
 
+## Maps of the real Earth
+
+Only `bun run maps` needs this. The finished maps are in the repository.
+
+- **Python 3.10 or newer with numpy,** as for the music. `bun run check` runs the tests of the maps with it too.
+- **Network:** `www.ngdc.noaa.gov` and `storage.googleapis.com`. The large files go in `~/.terra-imperii/sources`. Set `TERRA_SOURCES` to use another folder.
+
 ## Cloud machine
 
 A cloud session runs on Linux. Use this as the setup script of the environment:

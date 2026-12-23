@@ -1,0 +1,48 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Terrain;
+
+namespace Terra.Play.Hearing;
+
+/// <summary>What is under a foot.</summary>
+public enum Footing : byte
+{
+    Earth,
+    Paved,
+    Wood,
+    Snow,
+    Water,
+}
+
+public static class Footings
+{
+    // A thin layer of snow makes no sound.
+    private const float LeastSnow = 0.5f;
+    private const float LeastWater = 0.05f;
+
+    /// <summary>The ground of a step.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="at">The place of the foot.</param>
+    /// <param name="snow">From 0 to 1. Many feet clean the roads, and a roof keeps the floors dry.</param>
+    /// <param name="water">The depth of the water there, in metres.</param>
+    public static Footing Of(World world, Position at, float snow, float water)
+    {
+        var cell = Cell.Of(at);
+        foreach (var (entity, building) in world.All<Building>())
+        {
+            if (building.Covers(cell) && !world.Has<Site>(entity) && !world.Has<Demolition>(entity))
+            {
+                return Floor(building.Type);
+            }
+        }
+        return water > LeastWater ? Footing.Water : snow > LeastSnow ? Footing.Snow : Footing.Earth;
+    }
+
+    // As the models show it: the store has boards, and the rich houses have tiles.
+    private static Footing Floor(BuildingType type) => type switch
+    {
+        BuildingType.Store => Footing.Wood,
+        BuildingType.Road or BuildingType.BrickHouse or BuildingType.Temple => Footing.Paved,
+        _ => Footing.Earth,
+    };
+}

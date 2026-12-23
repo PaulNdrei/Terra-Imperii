@@ -46,3 +46,5 @@ Coding agents develop this game. [AGENTS.md](AGENTS.md) explains how, and [docs/
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md): you can play, change and share the game, but not for commercial purposes. [Credits](docs/credits.md).
+
+The maps of real places use the heights of ETOPO 2022 (NOAA) and the plants of [RESOLVE Ecoregions 2017](https://ecoregions.appspot.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). We changed both for the game.

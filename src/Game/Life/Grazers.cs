@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Audio;
 
 namespace Terra.Game.Life;
 
@@ -33,9 +34,9 @@ internal sealed partial class Grazers : Node3D
     }
 
     /// <summary>What makes a deer different from a rabbit. Lengths are metres and speeds are metres in a second.</summary>
-    internal sealed record Kind(Mesh Shape, int Count, Vector3 Neck, float Fear, float Walk, float Run, float Steps, float Apart, float Lowest);
+    internal sealed record Kind(Mesh Shape, int Count, Vector3 Neck, float Fear, float Walk, float Run, float Steps, float Apart, float Lowest, Sound? Flight = null);
 
-    public static Kind Deer => new(CreatureMeshes.Deer(), 5, new(0, 0.98f, -0.38f), 20, 0.9f, 9.5f, 4.6f, 4.5f, 1);
+    public static Kind Deer => new(CreatureMeshes.Deer(), 5, new(0, 0.98f, -0.38f), 20, 0.9f, 9.5f, 4.6f, 4.5f, 1, Sound.Hooves);
 
     public static Kind Rabbits => new(CreatureMeshes.Rabbit(), 6, new(0, 0.2f, -0.1f), 11, 1.1f, 7, 9, 2.2f, 0.4f);
 
@@ -122,6 +123,11 @@ internal sealed partial class Grazers : Node3D
 
     private void Run(Vector2 from)
     {
+        // Rabbits are too light to hear. A herd that already runs does not start again.
+        if (_kind.Flight is { } flight && _home is { } home && _animals.All(animal => animal.Runs <= 0))
+        {
+            Sounds.PlayAt(flight, _around.OnGround(home));
+        }
         foreach (var animal in _animals)
         {
             animal.Runs = _around.Any(3.2f, 4.4f);

@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Interface;
 using Terra.Game.Net;
 using Terra.Game.Play;
+using Terra.Game.Shell;
 
 namespace Terra.Game.Saves;
 
@@ -40,7 +41,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
     {
         // The other players hear why the city closes.
         Together.KeepOnly(null);
-        GetTree().Quit();
+        Closing.Quit(GetTree());
     });
 
     protected override void Back()

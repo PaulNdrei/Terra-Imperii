@@ -108,6 +108,7 @@ A job has a target. The target is a place or another entity. [P]
 - Civilizations are data, not separate code. They differ in units, buildings, knowledge, look, music and interface frame. [P]
 - Order: Rome first. Then a wide set from the Mediterranean, the rest of Africa, Asia with India, and the Americas. [P]
 - Candidates: Egypt, Greece, Carthage, Kush, Aksum, Persia, Han China, Maurya India, the Celts, the Maya. [A]
+- One handbook for each candidate holds the facts and the sources. `docs/civilizations/README.md` compares all ten and proposes the order. [A]
 
 ## Maps
 
@@ -162,6 +163,10 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - Target: 30 FPS on the person's laptop (Intel Arc integrated graphics). 15 FPS is the minimum in the heaviest scene. [P]
 - The benchmark is never a merge requirement, because work can run on a cloud machine. [P]
 - The `optimize-game` skill uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]
+- The speed test is on the page of the picture settings, because there the player wants to know if the game runs well. [P]
+- The page has few settings in plain words: one quality, full screen or window, and a limit of pictures in a second. The high quality is the full picture and the default. When a computer stays under 27 FPS for 16 seconds, the game takes the next lower one until it closes, and says so. After two such starts in a row, the lower one stays. A choice of the player always wins. [A]
+- The player can start the speed test during a game. The city is saved first, and it comes back at the same moment. [A]
+- A result under 30 FPS offers the next lower quality. [A]
 - CI checks limits that do not depend on the graphics card, such as the triangles and draw calls of a scene. [A]
 
 ## Architecture

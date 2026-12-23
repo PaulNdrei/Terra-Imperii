@@ -74,12 +74,12 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Do(step.Split(' ', StringSplitOptions.RemoveEmptyEntries));
             }
             GD.Print("ROBOT done");
-            GetTree().Quit();
+            Closing.Quit(GetTree());
         }
         catch (Exception error)
         {
             GD.PrintErr($"ROBOT failed: {error.Message}");
-            GetTree().Quit(1);
+            Closing.Quit(GetTree(), 1);
         }
     }
 
@@ -209,7 +209,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
             "stored" => world.All<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) >= number,
             "workers" => world.All<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
-            _ => IsSaveTrue(parts[0], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
+            _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
 
@@ -233,7 +233,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             return Part(text[5..])?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No part of a panel has the name {text[5..]}.");
         }
-        if (text.StartsWith("menu.", StringComparison.Ordinal) || text.StartsWith("together.", StringComparison.Ordinal) || text.StartsWith("saves.", StringComparison.Ordinal))
+        if (text.Split('.')[0] is "menu" or "together" or "saves" or "quality" or "screen" or "limit" or "trip")
         {
             return MenuButton(text);
         }

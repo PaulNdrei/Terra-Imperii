@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Camera;
 using Terra.Game.Interface;
 using Terra.Game.Net;
+using Terra.Game.Shell;
 using Terra.Play.Saves;
 using Terra.Play.Words;
 
@@ -70,9 +71,8 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
         }
         parts.Add(Choice("menu.together", () => Lend(new TogetherMenu()), 22));
         parts.Add(Choice("menu.load", () => Go(ShowLoad), 22));
-        parts.Add(Choice("menu.benchmark", () => Leave(Session.ForTrip), 22));
         parts.Add(Choice("menu.options", () => Go(ShowOptions), 22));
-        parts.Add(Choice("menu.quit", () => GetTree().Quit(), 22));
+        parts.Add(Choice("menu.quit", () => Closing.Quit(GetTree()), 22));
         Page("", [.. parts]);
     }
 }

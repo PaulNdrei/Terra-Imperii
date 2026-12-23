@@ -235,6 +235,7 @@ internal abstract partial class MenuLayer : CanvasLayer
                 var current = Current();
                 Leave(() => current, false);
             }),
+            Choice("menu.picture", () => Go(ShowPicture)),
             new StoneButton("menu.music", Texts["menu.music", Now(SoundSwitch.IsMusicOff)], () => Switch(SoundSwitch.TurnMusic)),
             new StoneButton("menu.sound", Texts["menu.sound", Now(SoundSwitch.IsAllOff)], () => Switch(SoundSwitch.TurnAll)),
             Choice("menu.back", () => Go(ShowFirst)));
@@ -254,7 +255,15 @@ internal abstract partial class MenuLayer : CanvasLayer
         try
         {
             var start = next();
-            void Change() => Session.Go(GetTree(), start);
+            void Change()
+            {
+                if (start is { IsTrip: true } && Current() is { } city)
+                {
+                    // The city is on the disk now. After the test, it goes on at this moment.
+                    Session.Waiting = city;
+                }
+                Session.Go(GetTree(), start);
+            }
             if (isAnother)
             {
                 BeforeLeaving(Change);

@@ -45,6 +45,7 @@ public sealed partial class Capture(string file) : Node
             return;
         }
         SetProcess(false);
+        GD.Print(string.Create(CultureInfo.InvariantCulture, $"PICTURE seconds={Time.GetTicksMsec() / 1000.0:F2}"));
         var error = GetViewport().GetTexture().GetImage().SavePng(file);
         var triangles = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame);
         var calls = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame);

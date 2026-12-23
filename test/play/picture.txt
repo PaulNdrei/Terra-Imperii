@@ -1,0 +1,48 @@
+# The picture settings: a choice works at once, and the speed test gives the same city back.
+# options: --save-every=600
+wheel -4
+wait 1
+key Space
+expect paused
+expect quality:High
+expect limit:0
+key Esc
+click menu.options
+click menu.picture
+click quality.Low
+expect quality:Low
+click limit.30
+expect limit:30
+click screen.full
+click screen.window
+remember
+# The test has no limit, and it measures the quality of the player.
+click menu.benchmark
+reload
+expect trip
+wait 4
+expect limit:0
+expect quality:Low
+expect saves:1
+key Esc
+reload
+expect trip:0
+expect menu:0
+expect same
+expect paused
+expect limit:30
+expect quality:Low
+# The other way back: the page of the result.
+key Esc
+click menu.options
+click menu.picture
+click quality.Medium
+click menu.benchmark
+reload
+until result 100
+expect quality:Medium
+key Esc
+reload
+expect result:0
+expect same
+expect limit:30

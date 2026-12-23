@@ -61,11 +61,11 @@ public static class CityWords
     public static float SeasonShare(long now) => now % Calendar.TicksPerDay / (float)Calendar.TicksPerDay;
 
     /// <summary>The adults with no workplace. They carry and build.</summary>
-    public static IReadOnlyList<int> Free(World world) => [.. Adults(world).Where(id => !world.Has<Job>(new(id)))];
+    public static IReadOnlyList<int> Free(World world) => [.. Everybody(world).Where(id => Idleness.IsFree(world, new(id)))];
 
     /// <summary>The adults who do nothing useful at this moment.</summary>
     public static IReadOnlyList<int> Idle(World world) =>
-        [.. Adults(world).Where(id => !world.Has<Errand>(new(id)) && !world.Has<Controlled>(new(id)) && !world.Has<Stay>(new(id)) && !world.Has<Journey>(new(id)) && !HasTask(world, new(id)))];
+        [.. Everybody(world).Where(id => Idleness.IsIdle(world, new(id)))];
 
     /// <summary>Hundredths of a day in words, such as "3.4". Above ten days, the part of a day does not matter.</summary>
     public static string Days(Texts texts, int hundredths) =>
@@ -140,10 +140,5 @@ public static class CityWords
         _ => null,
     };
 
-    private static IEnumerable<int> Adults(World world) =>
-        world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity.Id);
-
-    // A walk by an order has no errand, but the person does what the player asked.
-    private static bool HasTask(World world, Entity person) =>
-        world.TryGet<Doing>(person, out var doing) && doing.Act.Deed is not (Deed.Wait or Deed.Walk);
+    private static IEnumerable<int> Everybody(World world) => world.Ours<Citizen>().Select(item => item.Entity.Id);
 }

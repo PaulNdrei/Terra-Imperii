@@ -32,8 +32,10 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
 {
     private readonly SimWorld world = start.World;
 
-    // A video has a fixed time for each picture, so the rules must wait for the pictures.
-    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.IsMenu ? 1 : start.Header.Speed);
+    // A video has a fixed time for each picture, so the rules must wait for the pictures. In the check of the motion, they
+    // must not start at all before the pause.
+    private readonly GameClock _clock = new(
+        start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0 && Arguments.Value("motion") is null, start.IsMenu ? 1 : start.Header.Speed);
 
     private CityView _city = null!;
     private FarmsView _farms = null!;

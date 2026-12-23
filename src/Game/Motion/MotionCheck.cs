@@ -95,6 +95,9 @@ internal sealed partial class MotionCheck : Node3D
     {
         var view = shot.View;
         _game.CloseRoofs(shot.IsClosed);
+
+        // While the camera holds, a fade must wait too. If not, it would jump for the pictures of the way.
+        Engine.TimeScale = shot.Look == Look.Hold ? 0 : 1;
         if (view.Zoom > 0)
         {
             _city.Set(view);
@@ -180,13 +183,22 @@ internal sealed partial class MotionCheck : Node3D
         var now = _camera.GlobalTransform;
         _camera.GlobalTransform = eye;
         var (thing, place) = _game.WhatIsAt(_camera, new(patch.Worst.X, patch.Worst.Y));
+        var isTooNear = kind == "jump" && _camera.Fov == Trips.EyeLens && Around(patch).Any(pixel =>
+            eye.Origin.DistanceTo(_game.WhatIsAt(_camera, pixel).Place) < Trips.NearestAtEyes);
         _camera.GlobalTransform = now;
-        if (kind == "jump" && _camera.Fov == Trips.EyeLens && eye.Origin.DistanceTo(place) < Trips.NearestAtEyes)
+        if (isTooNear)
         {
             return;
         }
 
         _findings.Add(new(kind, isEverywhere ? "whole-picture" : thing, place, eye.Origin.DistanceTo(place), number, patch), strip);
+    }
+
+    // The place of the change and both sides of it, because the edge of a near trunk can be the cause.
+    private static IEnumerable<Vector2> Around(Patch patch)
+    {
+        const int aside = 3 * JumpFinder.Tile;
+        return new[] { 0, -aside, aside }.Select(x => new Vector2(patch.Worst.X + x, patch.Worst.Y));
     }
 
     private void Forget(int count)

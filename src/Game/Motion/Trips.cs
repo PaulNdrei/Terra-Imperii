@@ -79,18 +79,18 @@ internal sealed class Trips(LandView land, Vector2 village, IReadOnlyList<(Build
         return Journey(steps, 40, i => new(first + (i * step), village.Y, zoom, 0.35f, Mathf.DegToRad(tilt)));
     }
 
-    // Twelve sides of a building, from near with an open roof, from near with a closed roof, and from the middle.
+    // Eight sides of a building, from near with an open roof, from near with a closed roof, and from the middle.
     private static IEnumerable<Shot> Turn(Vector2 at, bool isFirst)
     {
-        // A roof needs eleven pictures to open.
-        const int sides = 12;
-        const int wait = 13;
+        const int sides = 8;
         foreach (var (zoom, closed) in new[] { (17f, false), (17f, true), (50f, true) })
         {
             for (var side = 0; side < sides; side++)
             {
-                CameraView view = new(at.X, at.Y, zoom, Mathf.Tau * side / sides, side % 2 == 0 ? 0.3f : 0.62f);
-                for (var i = 0; i < (isFirst && side == 0 ? FirstWait : wait); i++)
+                // A roof needs eleven pictures to open or to close.
+                var wait = isFirst && side == 0 ? FirstWait : side == 0 || !closed ? 13 : 2;
+                CameraView view = new(at.X, at.Y, zoom, (Mathf.Tau * side / sides) + 0.25f, side % 2 == 0 ? 0.3f : 0.62f);
+                for (var i = 0; i < wait; i++)
                 {
                     yield return new(Look.Wait, view, 0, closed);
                 }

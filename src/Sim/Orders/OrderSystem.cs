@@ -223,6 +223,9 @@ public sealed class OrderSystem : ISystem
             return Refusal.Gone;
         }
         world.Remove<Controlled>(person);
+
+        // Without an errand, nobody would know that this person still works on the tree.
+        Stop(world, person);
         return Refusal.None;
     }
 

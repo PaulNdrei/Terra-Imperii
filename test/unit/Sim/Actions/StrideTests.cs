@@ -217,6 +217,50 @@ public sealed class StrideTests
     }
 
     [Fact]
+    public void The_end_of_control_ends_the_action_of_the_player()
+    {
+        var town = new SmallTown();
+        Act[] acts = [Act.StrideTo(SmallTown.At(60, 20)), Act.Wait(6_000)];
+        foreach (var act in acts)
+        {
+            var me = town.Puppet(20, 20);
+            town.Order(new Perform(me.Id, act));
+            town.Run(5);
+            Assert.Equal(act, town.World.Get<Doing>(me)!.Act);
+            town.Order(new ReleaseControl(me.Id));
+            town.Run(1);
+            Assert.False(town.World.TryGet<Doing>(me, out var doing) && doing.Act == act);
+        }
+    }
+
+    [Fact]
+    public void After_control_a_half_cut_tree_gets_one_cutter_and_gives_its_logs_once()
+    {
+        var town = new SmallTown();
+        var camp = town.Building(BuildingType.WoodCamp, 20, 20);
+        var tree = town.Tree(24, 28);
+        town.Tree(28, 28);
+        var logs = Timber.Logs(town.World.Get<Tree>(tree)!) * 2;
+        var me = town.Puppet(24, 28);
+        var other = town.Person(20, 26);
+        town.World.Set(me, new Job(camp.Id, true));
+        town.Order(new Perform(me.Id, Act.Work(Deed.Chop, tree)));
+        town.Run(50);
+        town.Order(new ReleaseControl(me.Id));
+        town.World.Set(other, new Job(camp.Id, true));
+        for (var i = 0; i < 3_000; i++)
+        {
+            town.Run(1);
+            var claims = town.World.All<Errand>().Where(item => item.Component.Kind == ErrandKind.Chop).Select(item => item.Component.To).ToArray();
+            Assert.Equal(claims.Distinct().Count(), claims.Length);
+            var cutters = town.World.All<Doing>().Where(item => item.Component.Act.Deed == Deed.Chop).ToArray();
+            Assert.All(cutters, item => Assert.True(town.World.Has<Errand>(item.Entity)));
+        }
+        Assert.Empty(town.World.All<Tree>());
+        Assert.Equal(logs, town.Total(Good.Wood));
+    }
+
+    [Fact]
     public void A_child_is_not_a_body_for_the_player()
     {
         var town = new SmallTown();

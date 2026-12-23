@@ -54,7 +54,7 @@ public static class BuildingWords
         {
             return Farm(world, texts, field);
         }
-        if (world.TryGet<Flock>(entity, out var flock) && Storage.Room(world, entity, Good.Wool) > 0 && !Storage.CanCraft(world, entity))
+        if (world.TryGet<Flock>(entity, out var flock) && Storage.Room(world, entity, Good.Wool) >= Flocks.WoolOfASheep && !Storage.CanCraft(world, entity))
         {
             return flock.Fleece < Flocks.FullFleece && Flocks.HasNoGrass(world, entity) ? texts["state.sheep-no-grass"]
                 : flock.Fleece < Flocks.FullFleece && Flocks.IsThirsty(world, flock) ? texts["state.sheep-dry"]

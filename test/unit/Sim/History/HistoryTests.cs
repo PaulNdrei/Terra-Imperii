@@ -174,7 +174,7 @@ public sealed class HistoryTests
         Assert.Contains(hunger, marks.Items);
     }
 
-    // For the save, before it presses the bytes together. Each sample counts each good, so ten goods need this much.
+    // For the save, before it presses the bytes together. Each sample counts each good, so nine goods need this much.
     private const int MostBytes = 36_000;
 
     private static Amounts Many { get; } = Amounts.Of([.. GoodKinds.All.Select(good => (good, 900_000))]);

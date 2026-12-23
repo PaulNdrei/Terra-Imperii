@@ -256,9 +256,14 @@ public sealed class FlockTests
     [Fact]
     public void In_the_morning_the_sheep_wait_for_the_shepherd_at_home()
     {
-        var (town, fold, _) = Pasture();
+        var (town, fold, shepherd) = Pasture();
         Shorn(town, fold);
         town.WaitUntil(Clock.NightStart);
         Assert.Null(FlockOf(town, fold).Stop);
+
+        // The shepherd is beside the fold in the morning, but has not come for them yet.
+        town.World.Remove<Job>(shepherd);
+        town.WaitUntil(Day + 300);
+        Assert.True(Flocks.IsHome(town.World, fold));
     }
 }

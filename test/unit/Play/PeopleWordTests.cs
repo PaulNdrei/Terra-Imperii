@@ -7,6 +7,7 @@ using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
+using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
@@ -126,6 +127,22 @@ public sealed class PeopleWordTests
         Assert.StartsWith("The sheep are on the grass.", State(), StringComparison.Ordinal);
         town.World.Set(fold, flock with { Fleece = 0, DrankAt = -2 * Calendar.TicksPerDay });
         Assert.StartsWith("The sheep find no water", State(), StringComparison.Ordinal);
+
+        // A sheep gives three bundles, so two free places are not enough.
+        town.World.Set(fold, new Stock(Amounts.Of((Good.Wool, 38))));
+        Assert.Equal(English["state.output-full", English["good.Wool"]], State());
+    }
+
+    [Fact]
+    public void A_sheepfold_on_sand_says_that_it_needs_grass()
+    {
+        var town = new SmallTown(ground: (_, _) => Ground.Sand);
+        var fold = town.Building(BuildingType.Sheepfold, 20, 20);
+        town.World.Set(town.Person(22, 30), new Job(fold.Id, true));
+        town.Run(1);
+        town.World.Set(fold, town.World.Get<Flock>(fold)! with { ShornIn = 0, Shorn = Flocks.Sheep });
+        town.Run(300);
+        Assert.Equal(English["state.sheep-no-grass"], BuildingWords.State(town.World, English, fold.Id));
     }
 
     [Theory]

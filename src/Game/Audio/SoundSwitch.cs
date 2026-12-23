@@ -58,13 +58,13 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
         GetViewport().SetInputAsHandled();
     }
 
-    /// <summary>Changes the loudness of a channel at once. A louder channel that is off comes back.</summary>
+    /// <summary>Changes the loudness of a channel at once. Who makes one louder wants to hear it, so the sound comes back.</summary>
     public static void Change(SoundChoice choice)
     {
         var before = Loudness;
         Loudness = choice;
         AudioBuses.SetLoudness(choice);
-        if (_current is { _allOff: true } all && choice.All > before.All)
+        if (_current is { _allOff: true } all && (choice.All > before.All || choice.Music > before.Music || choice.Sounds > before.Sounds || choice.Nature > before.Nature))
         {
             all.Turn(true);
         }

@@ -751,7 +751,7 @@
   "key.End": "Fin",
   "key.Pageup": "RePág",
   "key.Pagedown": "AvPág",
-  "key.Capslock": "Bloq",
+  "key.Capslock": "Bloq Mayús",
   "key.KpEnter": "Num Intro",
   "key.KpMultiply": "Num *",
   "key.KpDivide": "Num /",
@@ -787,7 +787,7 @@
   "keys.group.Building": "Edificios",
   "keys.group.Menu": "Menú Construir",
   "keys.group.Time": "Tiempo y juego",
-  "keys.group.Body": "En un cuerpo",
+  "keys.group.Body": "Como persona",
   "keys.help": "Haz clic en una acción y pulsa su tecla nueva.",
   "keys.fixed": "Siempre iguales: Esc, las flechas, el ratón y del 1 al 9 para los grupos.",
   "keys.press": "Pulsa una tecla",
@@ -814,5 +814,9 @@
   "letters.Large": "Grandes",
   "letters.VeryLarge": "Muy grandes",
   "letters.help": "Los botones y los paneles también crecen.",
-  "letters.no-room": "En tu ventana no cabe este tamaño. Haz la ventana más grande."
+  "letters.no-room": "El tamaño más grande necesita una ventana o una pantalla mayor.",
+  "key.Left": "La flecha izquierda",
+  "key.Right": "La flecha derecha",
+  "key.Up": "La flecha arriba",
+  "key.Down": "La flecha abajo"
 }

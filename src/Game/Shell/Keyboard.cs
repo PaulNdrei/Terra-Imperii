@@ -25,12 +25,12 @@ internal static class Keyboard
 
     /// <summary>
     /// The name of the pressed key. Its place counts, so the grid of the menu is a grid on each keyboard. The three signs
-    /// have another place on each one, so there the sign counts, also on the number pad.
+    /// have another place on each one, so there the sign counts, also on the number pad. The place of a letter stays a letter.
     /// </summary>
     public static string NameOf(InputEventKey key)
     {
         var place = key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode;
-        return place is >= Key.Key0 and <= Key.Key9 ? place.ToString() : (key.Keycode, place) switch
+        return place is (>= Key.Key0 and <= Key.Key9) or (>= Key.A and <= Key.Z) ? place.ToString() : (key.Keycode, place) switch
         {
             (Key.Plus or Key.Equal, _) or (_, Key.KpAdd) => KeyNames.Plus,
             (Key.Minus, _) or (_, Key.KpSubtract) => KeyNames.Minus,
@@ -53,7 +53,10 @@ internal static class Keyboard
             return name;
         }
         var label = DisplayServer.KeyboardGetLabelFromPhysical(place);
-        return OS.GetKeycodeString(label == Key.None ? place : label);
+        var shown = label == Key.None ? place : label;
+
+        // Godot calls a sign by its English name, such as Comma. The player looks for the sign.
+        return shown is > Key.Space and < Key.Special ? char.ConvertFromUtf32((int)shown).ToUpperInvariant() : OS.GetKeycodeString(shown);
     }
 
     private static bool IsHeld(KeyAction action)

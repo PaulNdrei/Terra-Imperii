@@ -79,6 +79,15 @@ internal abstract partial class MenuLayer
             }
         };
         wait.Timeout += Finish;
+
+        // The page can go before the timer ends.
+        slider.TreeExiting += () =>
+        {
+            if (!wait.IsStopped())
+            {
+                SoundSwitch.Keep();
+            }
+        };
         return Style.Row(10, label, slider, value);
     }
 

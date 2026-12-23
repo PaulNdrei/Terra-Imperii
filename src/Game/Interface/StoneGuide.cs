@@ -15,6 +15,9 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class StoneGuide : Node3D
 {
+    // The words of a pause come first.
+    private const float UnderWords = 32;
+
     private readonly PlayState _play;
     private readonly LandView _land;
     private readonly MarblePlate _plate = new(false, 10, 6);
@@ -67,7 +70,7 @@ internal sealed partial class StoneGuide : Node3D
             _arrow.Turn = way.Angle() - new Vector2(right.X, right.Z).Angle();
         }
         _plate.ResetSize();
-        _plate.Position = new((_plate.GetViewportRect().Size.X - _plate.Size.X) / 2, Mathf.Max(62, TopBar.End + 8));
+        _plate.Position = new((_plate.GetViewportRect().Size.X - _plate.Size.X) / 2, Mathf.Max(62, TopBar.End + 8) + UnderWords);
     }
 
     private void Tint()

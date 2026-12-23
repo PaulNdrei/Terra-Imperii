@@ -32,8 +32,9 @@ public static class LetterSizes
     /// <summary>All panels have their room in a window of this size.</summary>
     public static bool Fits(LetterSize size, int width, int height)
     {
+        // A part of a unit more or less changes nothing, and the division is not exact.
         var usual = Usual(width, height);
-        return size == LetterSize.Normal || (width / usual / ScaleOf(size) >= LeastWidth && height / usual / ScaleOf(size) >= LeastHeight);
+        return size == LetterSize.Normal || (width / usual / ScaleOf(size) > LeastWidth - 1 && height / usual / ScaleOf(size) > LeastHeight - 1);
     }
 
     /// <summary>The size of the player, or the largest one that this window has room for.</summary>

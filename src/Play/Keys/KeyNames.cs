@@ -22,6 +22,9 @@ public static class KeyNames
         "Key0", "Space", "Tab", "Enter", "Backspace", "Insert", "Delete", "Home", "End", "Pageup", "Pagedown", "Capslock",
         "KpEnter", "KpMultiply", "KpDivide", "KpPeriod",
         "Quoteleft", "Bracketleft", "Bracketright", "Backslash", "Semicolon", "Apostrophe", "Comma", "Slash", "Section", "Bar", "Less",
+
+        // On some keyboards, these places print another sign.
+        "Minus", "Equal", "Period",
     ];
 
     public static IReadOnlyCollection<string> All => Free;

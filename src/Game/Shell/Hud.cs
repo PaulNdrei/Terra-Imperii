@@ -6,7 +6,8 @@ namespace Terra.Game.Shell;
 public sealed partial class Hud : CanvasLayer
 {
     private const float MessageSeconds = 5;
-    private readonly Label _message = Text("", -44, 16);
+    private const float MessagePlace = -48;
+    private readonly Label _message = Text("", MessagePlace + 4, 16);
     private Tween? _fade;
 
     public static string Version => ProjectSettings.GetSetting("application/config/version").AsString();
@@ -19,6 +20,12 @@ public sealed partial class Hud : CanvasLayer
         AddChild(Text($"Terra Imperii {Version}", -22, 12));
         AddChild(_message);
     }
+
+    /// <summary>The height of the panels that lie in the way of a message, or 0.</summary>
+    public static float Below { get; set; }
+
+    public override void _Process(double delta) =>
+        (_message.OffsetTop, _message.OffsetBottom) = (MessagePlace - Below, MessagePlace - Below + 22);
 
     /// <summary>Shows a short text for some seconds. A new text replaces the old one.</summary>
     public void Say(string text)

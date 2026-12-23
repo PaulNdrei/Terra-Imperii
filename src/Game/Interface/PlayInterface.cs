@@ -9,6 +9,7 @@ namespace Terra.Game.Interface;
 internal sealed partial class PlayInterface : CanvasLayer
 {
     private const double SecondsBetweenLooks = 0.1;
+    private const float HalfMessage = 220;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -69,5 +70,10 @@ internal sealed partial class PlayInterface : CanvasLayer
         // One of the people sees the city, not its panels.
         var isLeading = _play.Mode == Mode.Leading;
         (_selection.Visible, _commands.Visible) = (_selection.Visible && !isLeading, !isLeading);
+        Hud.Below = Math.Max(
+            _selection.Visible && _selection.Position.X + _selection.Size.X > (width / 2) - HalfMessage ? _selection.Size.Y : 0,
+            _commands.Visible && _commands.Position.X < (width / 2) + HalfMessage ? _commands.Size.Y : 0);
     }
+
+    public override void _ExitTree() => Hud.Below = 0;
 }

@@ -18,6 +18,9 @@ internal abstract partial class MenuLayer
     /// <summary>The action that waits for its key.</summary>
     private KeyAction? _waiting;
 
+    /// <summary>The action of the question about a swap.</summary>
+    private KeyAction? _asked;
+
     protected void ShowKeys(KeyAction? waiting = null)
     {
         _waiting = waiting;
@@ -49,6 +52,12 @@ internal abstract partial class MenuLayer
     // Before the buttons and the city, because Enter, Tab and Space must also be possible.
     public override void _Input(InputEvent @event)
     {
+        if (_asked is { } asked && Visible && @event is InputEventKey { Pressed: true, Keycode: Key.Escape })
+        {
+            GetViewport().SetInputAsHandled();
+            LeaveKeys(asked);
+            return;
+        }
         if (_waiting is not { } action || !Visible || @event is not InputEventKey key)
         {
             return;
@@ -66,12 +75,11 @@ internal abstract partial class MenuLayer
         var name = Keyboard.NameOf(key);
         if (!KeyNames.IsFree(name))
         {
-            Say(IsFixed(name) ? Texts["keys.not-free", Keyboard.Printed(name)] : Texts["keys.not-known"]);
+            Say(IsFixed(name) ? Texts["keys.not-free", Texts.NameOf(name)] : Texts["keys.not-known"]);
             return;
         }
         if (Keyboard.Choice.Swap(action, name) is { Go.Count: > 0 } swap)
         {
-            _waiting = null;
             Go(() => AskSwap(action, name, swap));
             return;
         }
@@ -82,6 +90,7 @@ internal abstract partial class MenuLayer
 
     private void AskSwap(KeyAction action, string name, KeySwap swap)
     {
+        _asked = action;
         string Names(IEnumerable<KeyAction> actions) => string.Join(", ", actions.Select(item => Texts[item.Words]));
         Label Line(string text, Color? color = null) => Style.Paragraph(text, ChoiceWidth, 16, color);
         var (key, old) = (Texts.NameOf(name), Texts.KeyOf(action));

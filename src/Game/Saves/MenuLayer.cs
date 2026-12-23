@@ -99,7 +99,7 @@ internal abstract partial class MenuLayer : CanvasLayer
     protected void Go(Action page)
     {
         _page = page;
-        _waiting = null;
+        _waiting = _asked = null;
         Say("");
         page();
     }
@@ -131,8 +131,8 @@ internal abstract partial class MenuLayer : CanvasLayer
         plate.AddChild(column);
         _middle.AddChild(plate);
 
-        // A keyboard starts at the first button.
-        column.FindChildren("*", owned: false).OfType<StoneButton>().FirstOrDefault(button => !button.Disabled)?.CallDeferred(Control.MethodName.GrabFocus);
+        // A keyboard starts at the first part that it can use.
+        column.FindChildren("*", owned: false).OfType<Control>().FirstOrDefault(part => part is StoneSlider or StoneButton { Disabled: false })?.CallDeferred(Control.MethodName.GrabFocus);
     }
 
     /// <summary>The page is new, and the keyboard must stay where it was.</summary>

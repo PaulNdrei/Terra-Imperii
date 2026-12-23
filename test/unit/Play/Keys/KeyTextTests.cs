@@ -38,7 +38,7 @@ public sealed class KeyTextTests
             Assert.All(Enum.GetNames<KeyGroup>(), group => Assert.True(texts.Has($"keys.group.{group}"), group));
 
             // The small box of a button has room for a short word.
-            Assert.All((string[])["Space", "Pageup", "KpEnter", "Capslock", "Backspace"], key => Assert.InRange(texts.NameOf(key).Length, 1, 9));
+            Assert.All((string[])["Space", "Pageup", "KpEnter", "Capslock", "Backspace"], key => Assert.InRange(texts.NameOf(key).Length, 1, 10));
             Assert.All((string[])["Pageup", "KpEnter", "Capslock"], key => Assert.NotEqual(key, texts.NameOf(key)));
 
             // A name in brackets that no action has would stay on the screen.

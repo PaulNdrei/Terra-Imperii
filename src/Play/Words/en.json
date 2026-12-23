@@ -787,7 +787,7 @@
   "keys.group.Building": "Buildings",
   "keys.group.Menu": "Building menu",
   "keys.group.Time": "Time and game",
-  "keys.group.Body": "In a body",
+  "keys.group.Body": "As a person",
   "keys.help": "Click an action and press its new key.",
   "keys.fixed": "Always the same: Esc, the arrows, the mouse, and 1 to 9 for the groups.",
   "keys.press": "Press a key",
@@ -814,5 +814,9 @@
   "letters.Large": "Large",
   "letters.VeryLarge": "Very large",
   "letters.help": "The buttons and the panels grow too.",
-  "letters.no-room": "Your window has no room for this size. Make the window larger."
+  "letters.no-room": "The largest size needs a larger window or screen.",
+  "key.Left": "The left arrow",
+  "key.Right": "The right arrow",
+  "key.Up": "The up arrow",
+  "key.Down": "The down arrow"
 }

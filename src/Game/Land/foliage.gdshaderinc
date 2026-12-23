@@ -28,7 +28,7 @@ void vertex() {
 #ifdef NEAR
 	// A tree between the player and the city goes away. At eye level it stays, because then the player is in the wood.
 	vec3 eye = CAMERA_POSITION_WORLD - root;
-	gone = smoothstep(2.0, 3.2, eye.y) * (1.0 - smoothstep(9.0, 15.0, length(eye - vec3(0.0, 5.0, 0.0))));
+	gone = smoothstep(2.8, 3.6, eye.y) * (1.0 - smoothstep(9.0, 15.0, length(eye - vec3(0.0, 5.0, 0.0))));
 	VERTEX *= gone > 0.98 ? 0.0 : 1.0;
 #endif
 	VERTEX += (push * mat3(MODEL_MATRIX)) / dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz);

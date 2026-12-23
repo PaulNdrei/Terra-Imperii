@@ -22,16 +22,16 @@ internal static class RiverCarver
     public static void Run(LandDraft draft, List<(int X, int Z)> line)
     {
         var samples = Samples(draft, line);
-        var nearest = new int[LandDraft.Count];
-        var distance = new long[LandDraft.Count];
+        var nearest = new int[draft.Count];
+        var distance = new long[draft.Count];
         Array.Fill(distance, long.MaxValue);
         for (var i = 0; i < line.Count; i++)
         {
             var (x, z) = line[i];
             // The reach is the same for each cut, so that no edge shows where one place of the line takes over.
-            Stamp(distance, nearest, i, x, z, samples[i].Width + BankReach + (3 * DeepestCut));
+            Stamp(draft, distance, nearest, i, x, z, samples[i].Width + BankReach + (3 * DeepestCut));
         }
-        for (var index = 0; index < LandDraft.Count; index++)
+        for (var index = 0; index < draft.Count; index++)
         {
             if (distance[index] != long.MaxValue)
             {
@@ -50,7 +50,7 @@ internal static class RiverCarver
             long x = line[i].X - line[i - 1].X;
             long z = line[i].Z - line[i - 1].Z;
             along[i] = along[i - 1] + WholeMath.Root((x * x) + (z * z));
-            if (draft.Inland[LandDraft.Nearest(line[i].X, line[i].Z)] > 0)
+            if (draft.Inland[draft.Nearest(line[i].X, line[i].Z)] > 0)
             {
                 inland = along[i];
             }
@@ -59,7 +59,7 @@ internal static class RiverCarver
         var level = int.MaxValue;
         for (var i = 0; i < line.Count; i++)
         {
-            var ground = draft.Height[LandDraft.Nearest(line[i].X, line[i].Z)];
+            var ground = draft.Height[draft.Nearest(line[i].X, line[i].Z)];
             level = Math.Max(0, Math.Min(level, ground - 1_000));
             levels[i] = level;
         }
@@ -79,12 +79,12 @@ internal static class RiverCarver
     }
 
     // Each corner keeps the nearest place of the line.
-    private static void Stamp(long[] distance, int[] nearest, int sample, int x, int z, int reach)
+    private static void Stamp(LandDraft draft, long[] distance, int[] nearest, int sample, int x, int z, int reach)
     {
         var west = Math.Max(0, (x - reach) / Land.CellSize);
-        var east = Math.Min(LandDraft.Columns, (x + reach) / Land.CellSize);
+        var east = Math.Min(draft.Columns, (x + reach) / Land.CellSize);
         var north = Math.Max(0, (z - reach) / Land.CellSize);
-        var south = Math.Min(LandDraft.Rows, (z + reach) / Land.CellSize);
+        var south = Math.Min(draft.Rows, (z + reach) / Land.CellSize);
         for (var r = north; r <= south; r++)
         {
             long down = (r * Land.CellSize) - z;
@@ -92,7 +92,7 @@ internal static class RiverCarver
             {
                 long across = (c * Land.CellSize) - x;
                 var squared = (across * across) + (down * down);
-                var index = LandDraft.At(c, r);
+                var index = draft.At(c, r);
                 if (squared <= (long)reach * reach && squared < distance[index])
                 {
                     distance[index] = squared;

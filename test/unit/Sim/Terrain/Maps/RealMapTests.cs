@@ -1,0 +1,119 @@
+using System.Collections.Concurrent;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Terrain;
+using Terra.Sim.Terrain.Maps;
+using Xunit;
+
+namespace Terra.Sim.Tests.Terrain.Maps;
+
+public sealed class RealMapTests
+{
+    private static readonly ConcurrentDictionary<string, Lazy<World>> Worlds = new();
+
+    public static TheoryData<string> Names => [.. NewGame.Maps];
+
+    // No test changes this world.
+    private static World WorldOf(string name) => Worlds.GetOrAdd(name, key => new(() => NewGame.Create(key, []))).Value;
+
+    private static Land LandOf(string name) => WorldOf(name).All<Land>().Single().Component;
+
+    [Fact]
+    public void The_game_has_latium_and_the_bay_of_naples() => Assert.Equal(["latium", "naples"], NewGame.Maps);
+
+    [Fact]
+    public void An_unknown_name_says_which_maps_there_are() =>
+        Assert.Contains("latium, naples", Assert.Throws<ArgumentException>(() => NewGame.Create("atlantis", [])).Message);
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void The_same_name_gives_the_same_world(string name) =>
+        Assert.Equal(WorldOf(name).StateHash(), NewGame.Create(name, []).StateHash());
+
+    // Places in metres from the north-west corner. Rome is in the middle, and one metre is about 65 real ones.
+    [Fact]
+    public void Latium_has_its_sea_its_plain_and_its_mountains_in_the_right_places()
+    {
+        var land = LandOf("latium");
+        Ground At(int x, int z) => land.GroundAt(x * 1000, z * 1000);
+        int High(int x, int z) => land.HeightRange((x - 60) * 1000, (z - 60) * 1000, 120_000, 120_000).High;
+        Assert.Equal(Ground.Sea, At(150, 1300));
+        Assert.Equal(Ground.Sea, At(100, 700));
+        Assert.NotEqual(Ground.Sea, At(100, 300));
+        Assert.NotEqual(Ground.Sea, At(1400, 1450));
+        Assert.True(High(1070, 1010) > 30_000, "the Alban hills");
+        Assert.True(High(1270, 500) > 40_000, "the mountains behind Tibur");
+        Assert.InRange(High(900, 700), 0, 15_000);
+    }
+
+    [Fact]
+    public void Rome_has_seven_hills_beside_the_tiber()
+    {
+        var land = LandOf("latium");
+        // The tops, in cells. Between two of them there is always lower ground.
+        var tops = Lands.Corners(land)
+            .Where(at => Math.Abs(at.C - 400) < 60 && Math.Abs(at.R - 380) < 60)
+            .Where(at => Enumerable.Range(0, 17 * 17).All(i =>
+                (land.CornerHeight(at.C + (i % 17) - 8, at.R + (i / 17) - 8), -i) .CompareTo((land.CornerHeight(at.C, at.R), -144)) <= 0))
+            .Where(at => land.CornerHeight(at.C, at.R) - land.HeightRange((at.C - 14) * 2000, (at.R - 14) * 2000, 56_000, 56_000).Low > 4_000)
+            .ToArray();
+        Assert.True(tops.Length == 7, string.Join(' ', tops));
+    }
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void The_river_goes_down_to_the_sea(string name)
+    {
+        var land = LandOf(name);
+        Assert.True(RiverTests.NeverRises(land).Length > 500);
+        RiverTests.BanksHold(land);
+        RiverTests.WaterHasNoStep(land);
+        RiverTests.WaterIsGiven(land);
+    }
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void The_village_stands_near_its_city_with_a_field_water_wood_and_stone(string name)
+    {
+        var (world, land, map) = (WorldOf(name), LandOf(name), RealMap.Load(name));
+        long Away(Position at)
+        {
+            long across = at.X - land.Start.X;
+            long down = at.Z - land.Start.Z;
+            return WholeMath.Root((across * across) + (down * down));
+        }
+        Assert.InRange(Away(map.City), 0, 100_000);
+        Assert.InRange(land.FreshWaterDistance(land.Start.X, land.Start.Z), 30_000, 120_000);
+        var (low, high) = land.HeightRange(land.Start.X - 20_000, land.Start.Z - 20_000, 40_000, 40_000);
+        Assert.InRange(high - low, 0, 4_000);
+        Assert.Equal(40, world.All<Field>().Single().Component.Cells.Count);
+        Assert.Equal(16, world.All<StoneOutcrop>().Count);
+        Assert.All(world.All<StoneOutcrop>(), rock => Assert.InRange(Away(world.Get<Position>(rock.Entity)), 0, 450_000));
+        Assert.True(world.All<Tree>().Count(tree => Away(world.Get<Position>(tree.Entity)) < 200_000) > 200);
+        WalkingTests.AllCanBeReached(world);
+    }
+
+    [Fact]
+    public void The_plants_of_the_place_decide_the_trees()
+    {
+        // The hills of Latium have mostly broadleaf trees, and its Mediterranean coast has some pines.
+        var trees = WorldOf("latium").All<Tree>();
+        var pines = trees.Count(tree => tree.Component.Kind == TreeKind.Pine);
+        Assert.InRange(pines * 100 / trees.Count, 15, 50);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    [InlineData(60)]
+    [InlineData(5_000)]
+    [InlineData(-1)]
+    public void A_file_that_is_not_whole_is_refused(int length)
+    {
+        using var file = typeof(RealMap).Assembly.GetManifestResourceStream("naples.map")!;
+        var bytes = new byte[file.Length];
+        file.ReadExactly(bytes);
+        Assert.Throws<InvalidDataException>(() => RealMap.Read(length < 0 ? [.. bytes, 0] : bytes[..length]));
+    }
+}

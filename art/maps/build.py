@@ -1,0 +1,74 @@
+"""Builds the maps of the real Earth. `bun run maps [name]` starts it.
+
+Each recipe in `recipes/` becomes one file in `src/Sim/Terrain/Maps`. AGENTS.md explains the recipe and the file.
+"""
+
+import json
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+
+import earth
+import shape
+from plants import BIOMES
+
+HERE = Path(__file__).parent
+TARGET = HERE.parents[1] / "src" / "Sim" / "Terrain" / "Maps"
+FORMAT = 1
+
+
+def whole(value: float) -> int:
+    """The nearest whole number."""
+    return int(np.floor(value + 0.5))
+
+
+def make(recipe: dict, area: earth.Window, height: np.ndarray, biomes: np.ndarray) -> bytes:
+    """The bytes of the file. All numbers are whole and little-endian, and the lengths are millimetres."""
+    frame = shape.Frame(recipe)
+    columns, rows = area.place(*frame.earth(*shape.grid(frame)))
+    game = shape.stretched(height, shape.open_sea(height), recipe["stretch"])
+    land = shape.raise_hills(shape.at_points(game, columns, rows), frame, recipe["hills"])
+    river = shape.river(height, area, frame, recipe["river"]["course"])
+    kinds = sorted(set(biomes.flat))
+    nearest = biomes[np.clip(np.floor(rows + 0.5).astype(int), 0, area.rows - 1),
+                     np.clip(np.floor(columns + 0.5).astype(int), 0, area.columns - 1)]
+    places = [*frame.game(*recipe["city"]["at"]), *frame.game(*recipe["quarry"]["at"])]
+    return b"".join([
+        struct.pack("<4s4iQ4i", b"TMAP", FORMAT, recipe["cells"], recipe["cells"], shape.STEP, recipe["seed"],
+                    *(whole(float(value) * 1000) for value in places)),
+        struct.pack("<i", len(kinds)),
+        *(struct.pack("<2i", *BIOMES[int(kind)]) for kind in kinds),
+        # Centimetres are fine enough, and they fit in two bytes.
+        np.floor(land * 100 + 0.5).astype("<i2").tobytes(),
+        np.searchsorted(kinds, nearest).astype(np.uint8).tobytes(),
+        struct.pack("<i", len(river)),
+        *(struct.pack("<2i", whole(x * 1000), whole(z * 1000)) for x, z in river),
+    ])
+
+
+def read(name: str) -> dict:
+    return json.loads((HERE / "recipes" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def build(name: str) -> bytes:
+    recipe = read(name)
+    # The river can begin a little outside, and the low way needs room around it.
+    area = earth.window(recipe["west"], recipe["east"], recipe["south"], recipe["north"], 24)
+    return make(recipe, area, earth.heights(area), earth.biomes(area))
+
+
+def main(wanted: list[str]) -> None:
+    names = sorted(file.stem for file in (HERE / "recipes").glob("*.json"))
+    if unknown := set(wanted) - set(names):
+        raise SystemExit(f"Unknown: {', '.join(sorted(unknown))}. There are: {', '.join(names)}.")
+    for name in wanted or names:
+        data = build(name)
+        TARGET.mkdir(parents=True, exist_ok=True)
+        (TARGET / f"{name}.map").write_bytes(data)
+        print(f"{name}: {len(data) / 1024:.0f} KB")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

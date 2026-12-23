@@ -1,0 +1,54 @@
+{
+  "about": "Latium with the coast, the Tiber and the place of Rome. About 100 km become 1.5 km.",
+  "west": 11.88,
+  "east": 13.09,
+  "south": 41.44,
+  "north": 42.34,
+  "cells": 768,
+  "seed": 753,
+  "city": { "name": "Campus Martius", "at": [12.474, 41.898] },
+  "quarry": { "name": "Tibur, the travertine of Rome", "at": [12.71, 41.95] },
+  "lens": { "at": [12.485, 41.892], "radius": 400, "magnify": 10 },
+  "stretch": [
+    [0, 0.6],
+    [20, 2],
+    [60, 5],
+    [150, 10],
+    [400, 22],
+    [950, 46],
+    [1900, 72]
+  ],
+  "river": {
+    "name": "Tiber",
+    "course": [
+      [12.5, 42.36],
+      [12.565, 42.275],
+      [12.6, 42.21],
+      [12.625, 42.15],
+      [12.5, 41.975],
+      [12.498, 41.95],
+      [12.485, 41.941],
+      [12.469, 41.935],
+      [12.4745, 41.917],
+      [12.4655, 41.9035],
+      [12.469, 41.897],
+      [12.4775, 41.8905],
+      [12.4735, 41.879],
+      [12.462, 41.866],
+      [12.455, 41.835],
+      [12.42, 41.8],
+      [12.285, 41.762],
+      [12.232, 41.741],
+      [12.2, 41.735]
+    ]
+  },
+  "hills": [
+    { "name": "Capitoline", "at": [12.4833, 41.8933], "radius": 16, "height": 7 },
+    { "name": "Palatine", "at": [12.4872, 41.8886], "radius": 20, "height": 7 },
+    { "name": "Aventine", "at": [12.48, 41.883], "radius": 22, "height": 7 },
+    { "name": "Caelian", "at": [12.495, 41.885], "radius": 22, "height": 6 },
+    { "name": "Esquiline", "at": [12.499, 41.895], "radius": 24, "height": 7 },
+    { "name": "Viminal", "at": [12.4955, 41.9], "radius": 16, "height": 6 },
+    { "name": "Quirinal", "at": [12.488, 41.901], "radius": 20, "height": 7 }
+  ]
+}

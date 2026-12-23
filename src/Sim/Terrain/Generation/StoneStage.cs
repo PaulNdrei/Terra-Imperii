@@ -23,7 +23,7 @@ internal static class StoneStage
 
     public static (int X, int Z) Run(LandDraft draft, FixedNoise noise)
     {
-        var (x, z) = Site(draft);
+        var (x, z) = draft.Real is { Quarry: var known } ? (known.X, known.Z) : Site(draft);
         Raise(draft, noise, x, z);
         return (x, z);
     }
@@ -35,12 +35,12 @@ internal static class StoneStage
         {
             var best = long.MinValue;
             (int X, int Z) site = default;
-            for (var row = 4; row < (LandDraft.Rows / cells) - 4; row++)
+            for (var row = 4; row < (draft.Rows / cells) - 4; row++)
             {
-                for (var column = 4; column < (LandDraft.Columns / cells) - 4; column++)
+                for (var column = 4; column < (draft.Columns / cells) - 4; column++)
                 {
                     var (c, r) = ((column * cells) + (cells / 2), (row * cells) + (cells / 2));
-                    var height = draft.Height[LandDraft.At(c, r)];
+                    var height = draft.Height[draft.At(c, r)];
                     var slope = 0;
                     for (var i = 0; i < 9; i++)
                     {
@@ -48,13 +48,13 @@ internal static class StoneStage
                     }
                     slope /= 9;
                     if (height < limit.Low || height > limit.High || slope < limit.Flat || slope > limit.Steep
-                        || draft.Fresh[LandDraft.At(c, r)] < limit.River)
+                        || draft.Fresh[draft.At(c, r)] < limit.River)
                     {
                         continue;
                     }
-                    // The settlers begin near the middle of the map: a site a short walk from it is the best.
-                    long across = (c * Land.CellSize) - (LandDraft.Width / 2);
-                    long down = (r * Land.CellSize) - (LandDraft.Depth / 2);
+                    // The settlers begin near the middle: a site a short walk from it is the best.
+                    long across = (c * Land.CellSize) - draft.Middle.X;
+                    long down = (r * Land.CellSize) - draft.Middle.Z;
                     var away = WholeMath.Root((across * across) + (down * down));
                     long score = 10_000 - (Math.Abs(slope - 22) * 200) - (Math.Abs(height - 18_000) / 20) - (Math.Abs(away - 220_000) / 60);
                     if (score > best)
@@ -68,19 +68,19 @@ internal static class StoneStage
                 return site;
             }
         }
-        return (LandDraft.Width * 3 / 4, LandDraft.Depth / 4);
+        return (draft.Width * 3 / 4, draft.Depth / 4);
     }
 
     private static void Raise(LandDraft draft, FixedNoise noise, int x, int z)
     {
-        for (var r = 0; r <= LandDraft.Rows; r++)
+        for (var r = 0; r <= draft.Rows; r++)
         {
-            for (var c = 0; c <= LandDraft.Columns; c++)
+            for (var c = 0; c <= draft.Columns; c++)
             {
                 var (atX, atZ) = (c * Land.CellSize, r * Land.CellSize);
                 long across = atX - x;
                 long down = atZ - z;
-                var index = LandDraft.At(c, r);
+                var index = draft.At(c, r);
                 var distance = WholeMath.Root((across * across) + (down * down));
                 var edge = Radius + (12_000L * noise.At(20, atX, atZ, 28_000) / One);
                 if (distance >= edge || draft.Ground[index] != Ground.Grass || draft.Height[index] <= 0)
@@ -110,8 +110,8 @@ internal static class StoneStage
             {
                 var x = site.X + (column * spacing) + noise.Below(3_000, 22, column, row) - 1_500;
                 var z = site.Z + (row * spacing) + noise.Below(3_000, 23, column, row) - 1_500;
-                if (x >= 0 && z >= 0 && x <= LandDraft.Width && z <= LandDraft.Depth
-                    && draft.Ground[LandDraft.Nearest(x, z)] == Ground.Stone && reach.Beside(x, z))
+                if (x >= 0 && z >= 0 && x <= draft.Width && z <= draft.Depth
+                    && draft.Ground[draft.Nearest(x, z)] == Ground.Stone && reach.Beside(x, z))
                 {
                     found.Add((noise.Hash(24, column, row), x, z));
                 }

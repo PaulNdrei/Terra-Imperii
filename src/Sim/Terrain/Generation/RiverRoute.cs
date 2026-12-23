@@ -7,8 +7,8 @@ internal static class RiverRoute
 {
     private const int One = WholeMath.One;
     private const int Step = 8_000;
-    private const int Columns = (LandDraft.Width / Step) + 1;
-    private const int Rows = (LandDraft.Depth / Step) + 1;
+    private const int Columns = (LandDraft.Side * Land.CellSize / Step) + 1;
+    private const int Rows = (LandDraft.Side * Land.CellSize / Step) + 1;
 
     /// <summary>Places along the river, about one metre apart, from the source to the mouth.</summary>
     public static List<(int X, int Z)> Find(LandDraft draft, FixedNoise noise)
@@ -25,7 +25,7 @@ internal static class RiverRoute
             var share = Math.Min(One, Math.Min(index, line.Count - 1 - index) * One / 60);
             var x = at.X + (int)((long)Push(noise, 11, at) * share / One);
             var z = at.Z + (int)((long)Push(noise, 12, at) * share / One);
-            return (Math.Clamp(x, 0, LandDraft.Width), Math.Clamp(z, 0, LandDraft.Depth));
+            return (Math.Clamp(x, 0, draft.Width), Math.Clamp(z, 0, draft.Depth));
         })];
         // The mouth goes on into the sea, so that no bar of sand closes it.
         var mouth = bent[^1];
@@ -52,7 +52,7 @@ internal static class RiverRoute
         while (open.TryDequeue(out node, out var priority))
         {
             var (c, r) = (node % Columns, node / Columns);
-            if (draft.Height[LandDraft.Nearest(c * Step, r * Step)] < 0)
+            if (draft.Height[draft.Nearest(c * Step, r * Step)] < 0)
             {
                 break;
             }
@@ -90,7 +90,7 @@ internal static class RiverRoute
     private static long Weight(LandDraft draft, FixedNoise noise, int c, int r)
     {
         var (x, z) = (c * Step, r * Step);
-        long high = 1000 + Math.Max(0, draft.Height[LandDraft.Nearest(x, z)]);
+        long high = 1000 + Math.Max(0, draft.Height[draft.Nearest(x, z)]);
         long turn = Math.Max(200, 1000 + (1600L * noise.At(9, x, z, 96_000) / One));
         // The river stays away from the north and south edges.
         var edge = r < 10 || r >= Rows - 10 ? 6 : 1;

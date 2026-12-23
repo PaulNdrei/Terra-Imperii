@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.terra binary
+*.map binary
 *.png binary
 *.webp binary
 *.jpg binary

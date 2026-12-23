@@ -15,6 +15,13 @@ public sealed class RiverTests
     public void The_river_comes_from_the_east_edge_and_never_rises_on_its_way_to_the_sea(ulong seed)
     {
         var land = Lands.Of(seed);
+        var river = NeverRises(land);
+        Assert.Contains(river, at => at.C == land.Columns);
+    }
+
+    /// <summary>Each corner of the river has a way down to the sea. It gives these corners.</summary>
+    internal static (int C, int R)[] NeverRises(Land land)
+    {
         var reached = new bool[land.Columns + 1, land.Rows + 1];
         var open = new Stack<(int C, int R)>(Lands.Corners(land).Where(at => Lands.IsSea(land, at.C, at.R)));
         // Walk upstream from the sea: the water level can only stay or rise.
@@ -30,15 +37,17 @@ public sealed class RiverTests
             }
         }
         var river = Lands.Corners(land).Where(at => Lands.IsRiver(land, at.C, at.R)).ToArray();
-        Assert.Contains(river, at => at.C == land.Columns && reached[at.C, at.R]);
         Assert.DoesNotContain(river, at => !reached[at.C, at.R]);
+        return river;
     }
 
     [Theory]
     [MemberData(nameof(Seeds))]
-    public void The_banks_of_the_river_are_not_below_the_water(ulong seed)
+    public void The_banks_of_the_river_are_not_below_the_water(ulong seed) =>
+        BanksHold(Lands.Of(seed));
+
+    internal static void BanksHold(Land land)
     {
-        var land = Lands.Of(seed);
         var low =
             from at in Lands.Corners(land)
             where Lands.IsRiver(land, at.C, at.R)
@@ -51,9 +60,11 @@ public sealed class RiverTests
 
     [Theory]
     [MemberData(nameof(Seeds))]
-    public void The_water_has_no_step_from_one_corner_to_the_next(ulong seed)
+    public void The_water_has_no_step_from_one_corner_to_the_next(ulong seed) =>
+        WaterHasNoStep(Lands.Of(seed));
+
+    internal static void WaterHasNoStep(Land land)
     {
-        var land = Lands.Of(seed);
         var steps =
             from at in Lands.Corners(land)
             where land.CornerWater(at.C, at.R) != Land.NoWater
@@ -126,9 +137,11 @@ public sealed class RiverTests
 
     [Theory]
     [MemberData(nameof(Seeds))]
-    public void Water_is_given_for_each_corner_next_to_water(ulong seed)
+    public void Water_is_given_for_each_corner_next_to_water(ulong seed) =>
+        WaterIsGiven(Lands.Of(seed));
+
+    internal static void WaterIsGiven(Land land)
     {
-        var land = Lands.Of(seed);
         var missing =
             from at in Lands.Corners(land)
             where Lands.IsRiver(land, at.C, at.R) || Lands.IsSea(land, at.C, at.R)

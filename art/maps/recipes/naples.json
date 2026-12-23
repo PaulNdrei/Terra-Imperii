@@ -1,0 +1,32 @@
+{
+  "about": "The Bay of Naples with Vesuvius, Ischia, Capri and the peninsula of Sorrento. The city begins near Pompeii.",
+  "west": 13.84,
+  "east": 14.7,
+  "south": 40.48,
+  "north": 41.13,
+  "cells": 768,
+  "seed": 79,
+  "city": { "name": "Pompeii", "at": [14.49, 40.752] },
+  "quarry": { "name": "The lava of Vesuvius", "at": [14.455, 40.785] },
+  "stretch": [
+    [0, 0.6],
+    [20, 2],
+    [60, 5],
+    [150, 10],
+    [400, 24],
+    [1300, 62],
+    [1900, 72]
+  ],
+  "river": {
+    "name": "Sarno",
+    "course": [
+      [14.61, 40.815],
+      [14.57, 40.785],
+      [14.53, 40.757],
+      [14.5, 40.742],
+      [14.468, 40.73],
+      [14.45, 40.727]
+    ]
+  },
+  "hills": []
+}

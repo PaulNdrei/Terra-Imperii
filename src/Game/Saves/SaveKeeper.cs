@@ -2,6 +2,7 @@ using System.Globalization;
 using Godot;
 using Terra.Game.Play;
 using Terra.Game.Shell;
+using Terra.Play.Achievements;
 using Terra.Play.Saves;
 using Terra.Sim.Citizens;
 using Terra.Sim.Orders;
@@ -14,7 +15,7 @@ namespace Terra.Game.Saves;
 /// Saves the city: by itself every five minutes and at the end, and at once with F5. After a save that failed, it tries
 /// again soon. `--save-every=20` gives other seconds, for a test.
 /// </summary>
-internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
+internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards rewards) : Node
 {
     private const double SecondsForPicture = 2;
     private const double SecondsToTryAgain = 60;
@@ -28,7 +29,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
     private Task<byte[]>? _picture;
 
     public SaveKeeper()
-        : this(null!, null!)
+        : this(null!, null!, null!)
     {
     }
 
@@ -147,6 +148,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
         People = play.World.All<Citizen>().Count,
         View = play.Camera.View.ToString(),
         Hints = play.Hints.State + (play.HasGoals ? "" : "-"),
+        Wins = rewards.Wins,
         Speed = HeldSpeed ?? (play.Clock.IsPaused ? 0 : play.Clock.Speed),
     };
 

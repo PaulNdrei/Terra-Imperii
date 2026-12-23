@@ -1,0 +1,132 @@
+using Godot;
+using Terra.Game.Interface;
+using Terra.Game.Moments;
+using Terra.Game.Play;
+using Terra.Game.Saves;
+using Terra.Game.Shell;
+using Terra.Play.Achievements;
+using Terra.Sim.Achievements;
+
+namespace Terra.Game.Achievements;
+
+/// <summary>
+/// Makes an achievement feel like a reward: the ring of light, the sound, a small shake, and a plate with a medal. The
+/// plate never stops the game. A win opens one page of the menu, when the hands of the player are free.
+/// </summary>
+internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseMenu menu, string city, Func<Vector2, float> height) : CanvasLayer
+{
+    private const float Top = 104;
+    private const float Width = 330;
+    private const double Stays = 7;
+    private const double BeforeWin = 2.5;
+
+    private readonly List<Achievement> _waiting = [];
+    private MarblePlate? _plate;
+    private double _sinceReward;
+
+    public RewardView()
+        : this(null!, null!, null!, "", _ => 0)
+    {
+    }
+
+    /// <summary>A plate is on the screen. A robot asks it.</summary>
+    public bool IsShowing => _plate is not null;
+
+    public override void _Ready()
+    {
+        Layer = 2;
+        Visible = Arguments.HasPanels;
+
+        // What the disk refused the last time comes to the profile now. The first time of each achievement stays.
+        Remember([.. Rewards.Of(play.World)]);
+    }
+
+    public override void _ExitTree()
+    {
+        PlayerProfile.Keeper.Finish();
+        if (PlayerProfile.Keeper.Problem is { } problem)
+        {
+            GD.PushWarning($"The profile was not saved: {problem.Message}");
+        }
+    }
+
+    /// <summary>Looks at the world after a tick.</summary>
+    public void Follow()
+    {
+        var news = rewards.Look(play.World);
+        Remember(news);
+        _waiting.AddRange(news);
+    }
+
+    public override void _Process(double delta)
+    {
+        _sinceReward += delta;
+        if (_waiting.Count > 0 && _plate is null)
+        {
+            _sinceReward = 0;
+            Celebrate([.. _waiting]);
+            _waiting.Clear();
+        }
+        else if (_plate is null && Visible && rewards.Win(play.World) is { } branch && _sinceReward >= BeforeWin && IsFree && menu.ShowWin(branch, city))
+        {
+            rewards.Saw(branch);
+        }
+    }
+
+    // The player holds nothing, draws nothing and leads nobody.
+    private bool IsFree => play.Mode == Mode.Normal && Input.GetMouseButtonMask() == 0 && play.Problem is null;
+
+    private void Remember(IReadOnlyList<Achievement> news)
+    {
+        if (news.Count > 0)
+        {
+            PlayerProfile.Keeper.Give(Profile.Of(news, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), city));
+        }
+    }
+
+    private void Celebrate(IReadOnlyList<Achievement> news)
+    {
+        var eye = GetViewport().GetCamera3D().GlobalPosition;
+        var at = play.Mode == Mode.Leading ? new(eye.X, eye.Z) : play.Camera.Target;
+        Moments.Moments.Show(Moment.Achievement, new(at.X, height(at), at.Y));
+
+        // A player who looks from far feels it too.
+        Moments.Moments.Shake(Moment.Achievement.Shake, Moment.Achievement.Seconds / 2);
+
+        // The page of the win says it all, so a plate before it would be a second message.
+        if (rewards.Win(play.World) is not null && play.Mode != Mode.Leading)
+        {
+            return;
+        }
+        var texts = play.Texts;
+        var (title, text) = AchievementWords.Message(texts, news);
+        var medal = new Medal(76, true);
+        var words = Style.Column(
+            3,
+            Style.Text(texts["achievements.reward"], 14, Style.SoftInk),
+            Style.Text(title, 24, Style.TerracottaDark, true),
+            Style.Paragraph(text, Width, 15),
+            Style.Text(texts["achievements.where"], 13, Style.SoftInk));
+        words.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        var plate = _plate = Style.Quiet(new MarblePlate(true, 14, 7));
+        plate.AddChild(Style.Row(16, medal, words));
+        AddChild(plate);
+        plate.ResetSize();
+        plate.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        plate.GrowHorizontal = Control.GrowDirection.Both;
+        plate.Position = new((plate.GetViewportRect().Size.X - plate.Size.X) / 2, Top);
+
+        plate.Modulate = new Color(1, 1, 1, 0);
+        medal.Scale = Vector2.One * 0.3f;
+        var tween = plate.CreateTween();
+        tween.TweenProperty(plate, "modulate:a", 1f, 0.35f);
+        tween.Parallel().TweenProperty(medal, "scale", Vector2.One, 0.7f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        tween.TweenInterval(Stays);
+        tween.TweenProperty(plate, "modulate:a", 0f, 0.6f);
+        tween.TweenCallback(Callable.From(() =>
+        {
+            plate.QueueFree();
+            _plate = null;
+        }));
+    }
+}

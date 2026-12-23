@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Interface;
 using Terra.Game.Play;
+using Terra.Sim.Achievements;
 
 namespace Terra.Game.Saves;
 
@@ -61,6 +62,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
             Choice("menu.save", keeper.Save),
             Choice("menu.load", () => To(ShowLoad)),
             Choice("menu.export", () => AskExport(keeper.Export)),
+            Choice("menu.achievements", () => To(() => ShowAchievements(play.World))),
             Choice("menu.options", () => To(ShowOptions)),
             Choice("menu.to-start", () => Leave(() => null)),
             Choice("menu.save-quit", Quit));
@@ -68,7 +70,25 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
 
     private bool _isFirst = true;
 
-    private void Open()
+    /// <summary>Stops the time and shows a win. It is false when the menu is already open.</summary>
+    public bool ShowWin(Branch branch, string city)
+    {
+        if (Visible)
+        {
+            return false;
+        }
+        _isFirst = true;
+        Open(() => WinPage(branch, city, Close, () => Go(() =>
+        {
+            _isFirst = false;
+            ShowAchievements(play.World);
+        })));
+        return true;
+    }
+
+    private void Open() => Open(ShowFirst);
+
+    private void Open(Action page)
     {
         if (Visible)
         {
@@ -79,7 +99,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         play.Clock.IsPaused = true;
         play.Camera.SetProcess(false);
         Visible = true;
-        Go(ShowFirst);
+        Go(page);
     }
 
     private void Close()

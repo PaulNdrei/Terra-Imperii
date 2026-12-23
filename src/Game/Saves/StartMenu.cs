@@ -10,7 +10,9 @@ namespace Terra.Game.Saves;
 internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
 {
     private const float TurnInSecond = 0.012f;
+    private const float TitleHeight = 130;
     private CameraView _view;
+    private Label _title = null!;
 
     public StartMenu()
         : this(null!)
@@ -22,14 +24,13 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
         base._Ready();
         var view = camera.View;
         _view = view with { Zoom = Mathf.Clamp(view.Zoom, 45, 110), Tilt = Mathf.Clamp(view.Tilt, 0.28f, 0.6f) };
-        var title = Style.Text("Terra Imperii", 74, Style.Marble, true);
+        var title = _title = Style.Text("Terra Imperii", 74, Style.Marble, true);
         title.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
         title.OffsetTop = 46;
         title.HorizontalAlignment = HorizontalAlignment.Center;
         title.AddThemeColorOverride("font_outline_color", new Color(Style.Ink, 0.75f));
         title.AddThemeConstantOverride("outline_size", 14);
         Root.AddChild(title);
-        LeaveTop(130);
         Go(ShowFirst);
     }
 
@@ -44,6 +45,8 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
 
     protected override void ShowFirst()
     {
+        _title.Visible = true;
+        LeaveTop(TitleHeight);
         List<Control> parts = [];
         if (Session.Folder.Newest is { Header: { } header } save)
         {
@@ -67,9 +70,22 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
             }
         }
         parts.Add(Choice("menu.load", () => Go(ShowLoad), 22));
+        parts.Add(Choice("menu.achievements", () => Go(() =>
+        {
+            // The page needs the whole height of a small screen.
+            _title.Visible = false;
+            LeaveTop(0);
+            ShowAchievements(null);
+        }), 22));
         parts.Add(Choice("menu.benchmark", () => Leave(Session.ForTrip), 22));
-        parts.Add(Choice("menu.options", () => Go(ShowOptions), 22));
-        parts.Add(Choice("menu.quit", () => GetTree().Quit(), 22));
+
+        // Side by side, so that a small screen also has room for a message and for the key of the music.
+        Control[] last = [Choice("menu.options", () => Go(ShowOptions), 22), Choice("menu.quit", () => GetTree().Quit(), 22)];
+        foreach (var button in last)
+        {
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        }
+        parts.Add(Style.Row(10, last));
         Page("", [.. parts]);
     }
 }

@@ -303,7 +303,7 @@
   "done.LeaveJob": "Free now",
   "done.PutDown": "It stays here",
   "done.already": "This order is already given",
-  "error.rules": "The game had an error and the time stopped. We saved it in {0}",
+  "error.rules": "The game had an error and the time stopped.\nWe saved it in\n{0}",
   "goal.title": "Next goal",
   "goal.building": "{0}: work in progress. Your people finish it step by step.",
   "goal.done": "{0}: goal reached!",

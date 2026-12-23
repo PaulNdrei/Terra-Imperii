@@ -30,6 +30,7 @@ internal sealed partial class SideNotes : Control
         _hint.Visible = false;
         _said.AddThemeColorOverride("font_outline_color", new Color(Style.Ink, 0.85f));
         _said.AddThemeConstantOverride("outline_size", 7);
+        _said.HorizontalAlignment = HorizontalAlignment.Center;
         AddChild(_said);
         play.Said += Say;
     }

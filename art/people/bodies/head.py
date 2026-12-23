@@ -127,6 +127,28 @@ def _eye(skin, face, sign, near):
     skin.patch([_front(face, x + dx, 0.170 + dy, 0.006) for dx, dy in ends], HEAD, HAIR, (0.86, 0.84, 0.84))
 
 
+def close_eyes(skin, face):
+    """Eyelids over the whole eyes, with the lashes on their lower edge. Only a person who sleeps has them."""
+    if skin.level > 1:
+        return
+    e = face.eyes
+    for sign in (1, -1):
+        x = 0.041 * sign
+        # The face is round, so the lid is a low cone. A flat one would sink into the eye.
+        sides = skin.by_level(8, 5)
+        rim = [_front(face, x + math.cos(math.tau * i / sides) * 0.0215 * e, 0.1375 + math.sin(math.tau * i / sides) * 0.0195 * e, 0.0075) for i in range(sides)]
+        for p, q in zip(rim, rim[1:] + rim[:1]):
+            skin.patch([_front(face, x, 0.1375, 0.0105), p, q], HEAD, SKIN, (0.96, 0.90, 0.87))
+        steps = skin.by_level(4, 2)
+        edge = []
+        for i in range(steps + 1):
+            t = i / steps * 2 - 1
+            low, thick = 0.1290 + 0.0075 * t * t, 0.0042 * (1 - 0.55 * t * t)
+            edge.append([_front(face, x + t * 0.0205 * e, 0.137 + (low + dz - 0.137) * e, 0.0115) for dz in (0, thick)])
+        for (a, b), (d, f) in zip(edge, edge[1:]):
+            skin.patch([a, d, f, b], HEAD, FIXED, INK)
+
+
 def _nose(skin, face):
     n = face.nose
     top, tip = _front(face, 0, 0.142, 0.001), _front(face, 0, 0.090, 0.028 * n)

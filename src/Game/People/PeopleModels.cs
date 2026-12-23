@@ -88,6 +88,9 @@ internal sealed class PeopleModels
         return BitsOf(wear, _options[look.Figure]);
     }
 
+    /// <summary>The bit of the closed eyes.</summary>
+    public int Lids(Figure figure) => BitsOf(Wear.Lids, _options[figure]);
+
     /// <summary>The same for the armor, or 0 when a person has none.</summary>
     public int ArmorBits(Look look) => _pieces.TryGetValue(look.Figure, out var pieces) ? BitsOf(look.Wear, pieces) : 0;
 

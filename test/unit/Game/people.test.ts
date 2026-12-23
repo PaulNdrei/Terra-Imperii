@@ -112,6 +112,10 @@ test("the game knows each figure and each option of the models", () => {
   for (const piece of Object.values(armor).flat()) expect(wear).toContain(piece);
 });
 
+test("each figure can close its eyes", () => {
+  for (const list of Object.values(options)) expect(list.filter((name) => name === "Lids")).toEqual(["Lids"]);
+});
+
 // All the options count, because the graphics card reads the hidden ones too.
 test.each([3700, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
   const level = [3700, 1700, 700, 250, 120].indexOf(limit);

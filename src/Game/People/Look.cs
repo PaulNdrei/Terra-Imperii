@@ -39,6 +39,9 @@ public enum Wear
     Leather = 1 << 17,
     Mail = 1 << 18,
     Quiver = 1 << 19,
+
+    // Closed eyes. No look has them: the crowd adds them to a person who sleeps.
+    Lids = 1 << 20,
 }
 
 /// <summary>How a person looks. It is data, so another civilization can use other colors and clothes.</summary>

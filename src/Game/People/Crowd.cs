@@ -282,7 +282,7 @@ public sealed partial class Crowd : Node3D
             // Nobody sees the change, because it grows slowly with the distance.
             var wider = Widest * Math.Clamp((WideFrom - person.Pixels) / (WideFrom - WideTo), 0, 1);
             var (seen, seenTurn) = isAtEyes ? _own : (person.Place, turn);
-            var kind = person.Sleeps ? 1 : 0;
+            var bits = person.Bits | (person.Sleeps ? _models.Lids(look.Figure) : 0);
             if (isAtEyes)
             {
                 // With the width of the tool, or the hand would not be at the handle.
@@ -290,14 +290,14 @@ public sealed partial class Crowd : Node3D
             }
             else if (person.Level.Before < 0)
             {
-                _bodies[(int)look.Figure, person.Level.Now].Add(seen, seenTurn, size, i, person.Bits, wider, kind);
+                _bodies[(int)look.Figure, person.Level.Now].Add(seen, seenTurn, size, i, bits, wider);
             }
             else
             {
                 // The shader reads which one comes and which one goes from the part after the point.
                 var part = person.Level.Part * 0.2f;
-                _changing[(int)look.Figure, person.Level.Now].Add(seen, seenTurn, size, i, person.Bits, wider, kind + 0.02f + part);
-                _changing[(int)look.Figure, person.Level.Before].Add(seen, seenTurn, size, i, person.Bits, wider, kind + 0.26f + part);
+                _changing[(int)look.Figure, person.Level.Now].Add(seen, seenTurn, size, i, bits, wider, 0.02f + part);
+                _changing[(int)look.Figure, person.Level.Before].Add(seen, seenTurn, size, i, bits, wider, 0.26f + part);
             }
             if (person.ArmorBits != 0 && !isAtEyes)
             {

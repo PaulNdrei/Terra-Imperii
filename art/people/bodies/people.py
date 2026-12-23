@@ -6,17 +6,17 @@ from kit.weights import ANKLE, HIPS, KNEE, SHOULDER
 
 from . import extras, hair
 from .clothes import Shape, add_tunic
-from .head import Face, add_head, add_neck
+from .head import Face, add_head, add_neck, close_eyes
 from .limbs import add_arms, add_feet, add_legs
 
 # The number of the option is its place in the list. The game reads the same names.
 OPTIONS = {
-    "Man": ["Cropped", "Curly", "Bald", "Beard", "Hat", "Apron", "Cloak"],
-    "Woman": ["Bun", "HighBun", "Braid", "Veil", "Hat", "Apron", "Shawl"],
-    "Boy": ["Cropped", "Curly", "Hat"],
-    "Girl": ["Pigtails", "Bob", "Braid"],
-    "OldMan": ["Bald", "Cropped", "Beard", "LongBeard", "Hat", "Drape"],
-    "OldWoman": ["Bun", "Veil", "Shawl", "Apron"],
+    "Man": ["Cropped", "Curly", "Bald", "Beard", "Hat", "Apron", "Cloak", "Lids"],
+    "Woman": ["Bun", "HighBun", "Braid", "Veil", "Hat", "Apron", "Shawl", "Lids"],
+    "Boy": ["Cropped", "Curly", "Hat", "Lids"],
+    "Girl": ["Pigtails", "Bob", "Braid", "Lids"],
+    "OldMan": ["Bald", "Cropped", "Beard", "LongBeard", "Hat", "Drape", "Lids"],
+    "OldWoman": ["Bun", "Veil", "Shawl", "Apron", "Lids"],
 }
 DRESS = ANKLE - 0.005
 
@@ -83,6 +83,7 @@ def _add(skin, option, face, shape):
         "Bob": hair.bob,
         "Beard": hair.beard,
         "Hat": hair.straw_hat,
+        "Lids": close_eyes,
     }
     if option in on_head:
         on_head[option](skin, face)

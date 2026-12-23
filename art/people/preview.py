@@ -165,7 +165,7 @@ def show_people(words, option):
     names = [n for n in words if n in OPTIONS] or list(OPTIONS)
     rows = []
     for name in names:
-        heads = [o for o in OPTIONS[name] if o not in ("Beard", "LongBeard", "Hat", "Apron", "Cloak", "Shawl", "Drape")]
+        heads = [o for o in OPTIONS[name] if o not in ("Beard", "LongBeard", "Hat", "Apron", "Cloak", "Shawl", "Drape", "Lids")]
         extra = [o for o in OPTIONS[name] if o not in heads]
         rows.append((name, [[h] for h in heads] + [[heads[0], e] for e in extra]))
     wide, high = max(len(r) for _, r in rows) * 0.95, len(rows) * 1.95
@@ -186,7 +186,8 @@ def show_faces(words, option):
         size = LOOKS[name][5]
         skin = make(name, 0)
         for row, turn in ((0.5, float(option.get("side", 20))), (0.0, 90 + float(option.get("side", 20)))):
-            draw_person(name, (0.25 + i * 0.5, 2 * row - 1, row - 1.27 * size), turn, pose, skin=skin)
+            options = LOOKS[name][4] + (["Lids"] if "asleep" in option else [])
+            draw_person(name, (0.25 + i * 0.5, 2 * row - 1, row - 1.27 * size), turn, pose, options=options, skin=skin)
     render("faces.png")
 
 
@@ -204,7 +205,7 @@ def show_levels(words, option):
 
 if __name__ == "__main__":
     words = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
-    option = dict(w[2:].split("=") for w in words if w.startswith("--"))
+    option = dict((w[2:].split("=") + [""])[:2] for w in words if w.startswith("--"))
     words = [w for w in words if not w.startswith("--")]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if words[0] == "move":

@@ -8,30 +8,39 @@ namespace Terra.Game.Audio;
 /// </summary>
 public sealed partial class Sounds : Node
 {
-    // More voices at the same time are only noise, and they cost time.
-    private const int MostVoices = 32;
+    // More voices of the world at the same time are only noise, and they cost time.
+    private const int MostPlaces = 32;
     private static Sounds? _current;
     private readonly Dictionary<Sound, AudioStream[]> _loaded = [];
     private readonly Dictionary<Sound, int> _last = [];
+    private int _places;
 
     public override void _EnterTree() => _current = this;
 
     public override void _ExitTree() => _current = null;
 
+    /// <summary>A sound for the player, such as a horn. It always plays, also during a pause.</summary>
     public static void Play(Sound sound)
     {
-        if (_current is not { } sounds || sounds.GetChildCount() >= MostVoices)
+        if (_current is not { } sounds)
         {
             return;
         }
-        var player = new AudioStreamPlayer { Stream = sounds.Pick(sound), Bus = sound.Bus, Autoplay = true };
+        var player = new AudioStreamPlayer
+        {
+            Stream = sounds.Pick(sound),
+            Bus = sound.Bus,
+            Autoplay = true,
+            ProcessMode = ProcessModeEnum.Always,
+        };
         player.Finished += player.QueueFree;
         sounds.AddChild(player);
     }
 
+    /// <summary>A sound at a place. It does nothing when the camera is too far to hear it.</summary>
     public static void PlayAt(Sound sound, Vector3 place)
     {
-        if (_current is not { } sounds || sounds.GetChildCount() >= MostVoices)
+        if (_current is not { } sounds || sounds._places >= MostPlaces || sounds.IsTooFar(sound, place))
         {
             return;
         }
@@ -39,7 +48,12 @@ public sealed partial class Sounds : Node
         player.Position = place;
         // No two blows of an axe are equal.
         player.PitchScale = (float)GD.RandRange(0.95, 1.05);
-        player.Finished += player.QueueFree;
+        sounds._places++;
+        player.Finished += () =>
+        {
+            sounds._places--;
+            player.QueueFree();
+        };
         sounds.AddChild(player);
     }
 
@@ -51,6 +65,9 @@ public sealed partial class Sounds : Node
             thing.AddChild(sounds.Voice(sound));
         }
     }
+
+    private bool IsTooFar(Sound sound, Vector3 place) =>
+        GetViewport().GetCamera3D() is { } camera && camera.GlobalPosition.DistanceSquaredTo(place) > sound.Reach * sound.Reach;
 
     private AudioStreamPlayer3D Voice(Sound sound) => new()
     {

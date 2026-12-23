@@ -22,7 +22,7 @@ public sealed partial class MusicPlayer : Node
         ProcessMode = ProcessModeEnum.Always;
         AddChild(_player);
         AddChild(_pause);
-        _player.Finished += () => _pause.Start(GD.RandRange(ShortestPause, LongestPause));
+        _player.Finished += RestAfterPiece;
         _pause.Timeout += StartNext;
     }
 
@@ -46,7 +46,7 @@ public sealed partial class MusicPlayer : Node
         _pause.Stop();
         if (!_player.Playing)
         {
-            _pause.Start(1);
+            RestFor(1);
             return;
         }
         _fade = CreateTween();
@@ -54,15 +54,31 @@ public sealed partial class MusicPlayer : Node
         _fade.TweenCallback(Callable.From(() =>
         {
             _player.Stop();
-            _pause.Start(2);
+            RestFor(2);
         }));
+    }
+
+    private void RestAfterPiece() => RestFor(GD.RandRange(ShortestPause, LongestPause));
+
+    /// <summary>Silence. The next piece loads now, on another thread, so its start never stops a frame.</summary>
+    private void RestFor(double seconds)
+    {
+        _ = ResourceLoader.LoadThreadedRequest(_pieces[_next]);
+        _pause.Start(seconds);
     }
 
     private void StartNext()
     {
-        _player.Stream = GD.Load<AudioStream>(_pieces[_next]);
+        var piece = _pieces[_next];
+        _next = (_next + 1) % _pieces.Count;
+        if (ResourceLoader.LoadThreadedGet(piece) is not AudioStream stream)
+        {
+            GD.PushWarning($"The music {piece} does not load. Run `bun run play`, which imports it.");
+            RestAfterPiece();
+            return;
+        }
+        _player.Stream = stream;
         _player.VolumeDb = 0;
         _player.Play();
-        _next = (_next + 1) % _pieces.Count;
     }
 }

@@ -33,8 +33,8 @@ public sealed class Rewards(World start, string wins)
         return [.. Of(world).Where(_known.Add).Order()];
     }
 
-    /// <summary>The first branch with a win that the player did not see yet, or null.</summary>
-    public Branch? Win(World world) => world.All<Won>().Select(item => (Branch?)item.Component.Branch).FirstOrDefault(branch => !_seen.Contains($"{branch}"));
+    /// <summary>The branches with a win that the player did not see yet. An old city can have more than one, and one page says them all.</summary>
+    public IReadOnlyList<Branch> NewWins(World world) => [.. world.All<Won>().Select(item => item.Component.Branch).Where(branch => !_seen.Contains($"{branch}")).Order()];
 
-    public void Saw(Branch branch) => _seen.Add($"{branch}");
+    public void Saw(IEnumerable<Branch> branches) => _seen.UnionWith(branches.Select(branch => $"{branch}"));
 }

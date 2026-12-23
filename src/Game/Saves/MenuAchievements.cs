@@ -18,20 +18,26 @@ internal abstract partial class MenuLayer
     private void ShowAchievements(SimWorld? city, bool isAll, string? answer = null)
     {
         var keeper = PlayerProfile.Keeper;
+        keeper.Refresh();
         List<Control> buttons = [Choice("menu.back", () => Go(ShowFirst))];
         if (city is not null)
         {
             buttons.Add(Choice(isAll ? "menu.achievements.city" : "menu.achievements.all", () => Go(() => ShowAchievements(city, !isAll))));
         }
+
+        void Answer(string file, Func<string, string> work)
+        {
+            // Outside the page, because the menu can show the same page again.
+            var words = Try(() => work(file));
+            Go(() => ShowAchievements(city, true, words));
+        }
+
         if (isAll)
         {
-            void Answer(string file, Func<string, string> work)
-            {
-                // Outside the page, because the menu can show the same page again.
-                var words = Try(() => work(file));
-                Go(() => ShowAchievements(city, true, words));
-            }
             buttons.Add(Choice("menu.achievements.export", () => Ask(FileDialog.FileModeEnum.SaveFile, ProfileFile.Extension, file => Answer(file, Export), "achievements.file", "terra-imperii-achievements")));
+        }
+        if (isAll && keeper.CanKeep)
+        {
             buttons.Add(Choice("menu.achievements.import", () => Ask(FileDialog.FileModeEnum.OpenFile, ProfileFile.Extension, file => Answer(file, Import), "achievements.file")));
         }
 
@@ -59,10 +65,10 @@ internal abstract partial class MenuLayer
     }
 
     /// <summary>The player won. The city goes on, so the first button goes back to it.</summary>
-    protected void WinPage(Branch branch, string city, Action goOn, Action showAll) => Page(
+    protected void WinPage(IReadOnlyList<Branch> branches, string city, Action goOn, Action showAll) => Page(
         Texts["win.title"],
         new Medal(150, true),
-        Centered(Style.Paragraph(Texts["win.text", city, AchievementWords.Name(Texts, branch)], PageWidth, 17)),
+        Centered(Style.Paragraph(AchievementWords.Win(Texts, city, branches), PageWidth, 17)),
         Centered(Style.Paragraph(Texts["win.stay"], PageWidth, 15, Style.SoftInk)),
         Choice("menu.win.go-on", goOn, 24, true),
         Choice("menu.achievements", showAll));

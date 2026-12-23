@@ -5,6 +5,10 @@ speed 4
 until menu 200
 expect paused
 expect profile:7
+# A key that was meant for the city does not close the page.
+key Space
+expect menu
+wait 1.2
 click menu.win.go-on
 expect menu:0
 expect speed:4

@@ -60,16 +60,22 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
 
     public override void _Process(double delta)
     {
-        _sinceReward += delta;
-        if (_waiting.Count > 0 && _plate is null)
+        // Behind a menu the player sees nothing, so the wait begins again.
+        _sinceReward = menu.Visible ? 0 : _sinceReward + delta;
+        if (!Visible)
+        {
+            // A film with no panels shows only the world, so it also has no ring and no shake.
+            _waiting.Clear();
+        }
+        else if (_waiting.Count > 0 && _plate is null)
         {
             _sinceReward = 0;
             Celebrate([.. _waiting]);
             _waiting.Clear();
         }
-        else if (_plate is null && Visible && rewards.Win(play.World) is { } branch && _sinceReward >= BeforeWin && IsFree && menu.ShowWin(branch, city))
+        else if (_plate is null && _sinceReward >= BeforeWin && IsFree && rewards.NewWins(play.World) is { Count: > 0 } branches && menu.ShowWin(branches, city))
         {
-            rewards.Saw(branch);
+            rewards.Saw(branches);
         }
     }
 
@@ -80,7 +86,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
     {
         if (news.Count > 0)
         {
-            PlayerProfile.Keeper.Give(Profile.Of(news, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), city));
+            PlayerProfile.Keeper.Give(Profile.Of(news, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), city, play.World.All<Won>().Select(item => item.Component.Branch)));
         }
     }
 
@@ -94,7 +100,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         Moments.Moments.Shake(Moment.Achievement.Shake, Moment.Achievement.Seconds / 2);
 
         // The page of the win says it all, so a plate before it would be a second message.
-        if (rewards.Win(play.World) is not null && play.Mode != Mode.Leading)
+        if (rewards.NewWins(play.World).Count > 0 && play.Mode != Mode.Leading)
         {
             return;
         }

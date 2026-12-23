@@ -68,17 +68,32 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
             Choice("menu.save-quit", Quit));
     }
 
+    // The page of a win opens by itself. A key or a click that was meant for the city must not close it before the player
+    // reads it.
+    public override void _Input(InputEvent @event)
+    {
+        if (Visible && _deaf > 0 && @event is (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    public override void _Process(double delta) => _deaf -= delta;
+
+    private const double Reflex = 1;
+    private double _deaf;
     private bool _isFirst = true;
 
     /// <summary>Stops the time and shows a win. It is false when the menu is already open.</summary>
-    public bool ShowWin(Branch branch, string city)
+    public bool ShowWin(IReadOnlyList<Branch> branches, string city)
     {
         if (Visible)
         {
             return false;
         }
         _isFirst = true;
-        Open(() => WinPage(branch, city, Close, () => Go(() =>
+        _deaf = Reflex;
+        Open(() => WinPage(branches, city, Close, () => Go(() =>
         {
             _isFirst = false;
             ShowAchievements(play.World);

@@ -36,12 +36,19 @@ public sealed class RewardTests
     {
         _world.Set(_world.Create(), new Won(Branch.Crafts, 5));
         var rewards = new Rewards(_world, "Trade");
-        Assert.Equal(Branch.Crafts, rewards.Win(_world));
-        rewards.Saw(Branch.Crafts);
-        Assert.Null(rewards.Win(_world));
+        _world.Set(_world.Create(), new Won(Branch.Welfare, 5));
+        Assert.Equal([Branch.Welfare, Branch.Crafts], rewards.NewWins(_world));
+        rewards.Saw([Branch.Crafts]);
+        Assert.Equal([Branch.Welfare], rewards.NewWins(_world));
         Assert.Equal("Crafts,Trade", rewards.Wins);
-        Assert.Null(new Rewards(_world, rewards.Wins).Win(_world));
-        Assert.Equal(Branch.Crafts, new Rewards(_world, "").Win(_world));
+        Assert.Equal([Branch.Welfare], new Rewards(_world, rewards.Wins).NewWins(_world));
+    }
+
+    [Fact]
+    public void An_old_city_can_win_with_two_branches_at_once()
+    {
+        Assert.StartsWith("Alba completed the branch Crafts.", AchievementWords.Win(English, "Alba", [Branch.Crafts]), StringComparison.Ordinal);
+        Assert.StartsWith("Alba completed the branches Welfare and Crafts.", AchievementWords.Win(English, "Alba", [Branch.Welfare, Branch.Crafts]), StringComparison.Ordinal);
     }
 
     [Fact]

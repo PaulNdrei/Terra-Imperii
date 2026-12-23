@@ -58,5 +58,9 @@ public static class AchievementWords
         ? (Name(texts, only), texts[$"achievement.{only}.done"])
         : (texts["achievements.many", news.Count], string.Join(" · ", news.Select(item => Name(texts, item))));
 
+    /// <summary>The text of a win with one branch, or with many at once, as in an old city.</summary>
+    public static string Win(Texts texts, string city, IReadOnlyList<Branch> branches) =>
+        texts[branches.Count == 1 ? "win.text" : "win.text.many", city, string.Join(texts["and"], branches.Select(branch => Name(texts, branch)))];
+
     private static string Day(long at) => DateTimeOffset.FromUnixTimeSeconds(at).ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 }

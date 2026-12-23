@@ -55,6 +55,10 @@ public static class BuildMenu
         Entries = [.. Pages[page].Entries.Where(entry => Culture.PeopleOf(world).Builds(entry.Type))],
     };
 
+    /// <summary>This page, or the next one with a building for the people of this city. After the last page comes the first one.</summary>
+    public static int Next(World world, int page) =>
+        Enumerable.Range(page, Pages.Count).Select(number => number % Pages.Count).First(number => PageOf(world, number).Entries.Count > 0);
+
     /// <summary>The units that the city does not have now. The player can build anyway, and the site waits.</summary>
     public static Amounts Missing(World world, BuildingType type, int copies = 1)
     {

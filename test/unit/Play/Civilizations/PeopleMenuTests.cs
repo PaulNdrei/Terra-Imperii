@@ -1,5 +1,6 @@
 using Terra.Play.Achievements;
 using Terra.Play.Build;
+using Terra.Play.History;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Achievements;
@@ -33,6 +34,22 @@ public sealed class PeopleMenuTests
     }
 
     [Fact]
+    public void The_menu_has_no_empty_page()
+    {
+        Assert.Equal((1, 0), (BuildMenu.Next(World, 1), BuildMenu.Next(World, 2)));
+        var other = new SmallTown(8).World;
+        Culture.Settle(other, MaizePeople.GrainEaters);
+        Assert.Equal((0, 0), (BuildMenu.Next(other, 0), BuildMenu.Next(other, 1)));
+    }
+
+    [Fact]
+    public void A_kitchen_with_no_cook_is_a_problem_of_the_food()
+    {
+        Construction.Found(World, Culture.Plan(World, BuildingType.Market, 20, 20, 0), true);
+        Assert.Contains(LifeWords.Problems(World, Texts.Load("en"), LifePage.Food), row => row.Text.StartsWith("Market: nobody works here", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void The_plan_of_a_building_that_the_people_never_build_says_why() =>
         Assert.Equal(Refusal.NotOfThisPeople, Draft.At(World, BuildingType.Mill, SmallTown.At(30, 30), 0).Reason);
 
@@ -51,7 +68,9 @@ public sealed class PeopleMenuTests
     {
         Assert.Equal(["Well", "Market", "Quarry", "Store", "Homes", "Winter"], Goals.Steps(World).Select(goal => goal.Name));
         Assert.Equal(["Well", "Mill", "Bakery", "Quarry", "Store", "Homes", "Winter", "GoodLife"], Goals.Steps(new SmallTown(8).World).Select(goal => goal.Name));
-        Assert.Contains("this too: Market", Goals.Words(World, Texts.Load("en"), 1), StringComparison.Ordinal);
+        var english = Texts.Load("en");
+        Assert.Equal("Your city needs this too: Market (B, Tab, then E).", Goals.Words(World, english, 1));
+        Assert.Equal(("Market", "More homes"), (Goals.Name(World, english, 1), Goals.Name(World, english, 4)));
         Assert.False(Goals.IsDone(World, 1));
         _town.Building(BuildingType.Market, 20, 20);
         Assert.True(Goals.IsDone(World, 1));

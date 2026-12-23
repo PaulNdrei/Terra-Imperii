@@ -48,23 +48,25 @@ public static class Gains
     public static int Shown(Gain gain, int percent, Civilization people)
     {
         BuildingKind Kind(BuildingType type) => BuildingKinds.Of(type, people);
-        // A people can change a workplace so that it makes nothing. Then the shared work is the measure.
-        Recipe Recipe(BuildingType type) => (Kind(type).Recipe ?? BuildingKinds.Shared(type).Recipe)!;
+
+        // Another people can make the good in another place. When nobody makes it, the shared row is the measure.
+        Recipe Making(Good good, BuildingType shared) =>
+            (PeopleKinds.Of(people).Maker(good) is { } maker ? Kind(maker).Recipe : null) ?? BuildingKinds.Shared(shared).Recipe!;
         // The division comes last, so that the text and the rule agree.
         var (number, work) = gain switch
         {
             Gain.Sowing => (Calendar.TicksPerDay, ActionRules.SowTicks),
             Gain.Harvest => (Calendar.TicksPerDay, ActionRules.HarvestTicks),
             Gain.Chopping => (DayOfWork, Timber.Work(new(TreeKind.Broadleaf, 1000, 0))),
-            Gain.Digging => (DayOfWork, Recipe(BuildingType.Quarry).Work),
+            Gain.Digging => (DayOfWork, Making(Good.Stone, BuildingType.Quarry).Work),
             Gain.Building => (DayOfWork, Kind(BuildingType.Hut).Work),
-            Gain.Grinding => (DayOfWork, Recipe(BuildingType.Mill).Work),
-            Gain.Water => (DayOfWork, Recipe(BuildingType.Well).Work),
-            Gain.Bread => (Recipe(BuildingType.Bakery).Amount, 1),
+            Gain.Grinding => (DayOfWork, Making(Good.Flour, BuildingType.Mill).Work),
+            Gain.Water => (DayOfWork, Making(Good.Water, BuildingType.Well).Work),
+            Gain.Bread => (Making(Good.Bread, BuildingType.Bakery).Amount, 1),
             Gain.Shelves => (Kind(BuildingType.Store).ShelfLimit, 1),
             Gain.Barn => (Kind(BuildingType.Farm).OutputLimit, 1),
             Gain.LongLife => (LifeSystem.OldAge, 1),
-            Gain.Lessons => (DayOfWork * Schools.Seats, Recipe(BuildingType.School).Work),
+            Gain.Lessons => (DayOfWork * Schools.Seats, BuildingKinds.Shared(BuildingType.School).Recipe!.Work),
             _ => (0, 1),
         };
         return (int)((long)number * percent / (100L * work));

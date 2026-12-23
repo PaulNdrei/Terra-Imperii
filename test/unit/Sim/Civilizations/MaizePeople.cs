@@ -15,7 +15,25 @@ internal static class MaizePeople
     public static readonly BuildingType[] Lacks =
         [BuildingType.Mill, BuildingType.Bakery, BuildingType.BrickHouse, BuildingType.Temple, BuildingType.School];
 
-    static MaizePeople() => PeopleKinds.Add(Civilization, Kind);
+    /// <summary>They bake nothing and eat the grain, and they pay for a farm with bread. All their buildings are on the first page.</summary>
+    public static readonly Civilization GrainEaters = (Civilization)201;
+
+    static MaizePeople()
+    {
+        PeopleKinds.Add(Civilization, Kind);
+        PeopleKinds.Add(GrainEaters, new(
+            new()
+            {
+                BuildingType.Hut,
+                BuildingType.Store,
+                BuildingType.WoodCamp,
+                BuildingType.Quarry,
+                { BuildingType.Farm, shared => shared with { Cost = shared.Cost.With(Good.Bread, 30) } },
+                BuildingType.Well,
+                BuildingType.Road,
+            },
+            ["Grain Field"]));
+    }
 
     public static PeopleKind Kind { get; } = new(
         new()

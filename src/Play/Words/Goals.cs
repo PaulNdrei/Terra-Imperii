@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
+using Terra.Play.Build;
 using Terra.Play.Cities;
+using Terra.Play.Keys;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
@@ -97,7 +99,7 @@ public static class Goals
         if (sites.Length == 0)
         {
             return goal.IsGeneral
-                ? texts["goal.general", goal.Count, string.Join(", ", goal.Types.Select(type => texts[$"building.{type}"]))]
+                ? General(texts, goal.Types)
                 : texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
         }
         var (site, building) = sites[0];
@@ -107,9 +109,16 @@ public static class Goals
     }
 
     /// <summary>The short name, for the moment when it is done.</summary>
-    public static string Name(World world, Texts texts, int step) => Steps(world)[step] is var goal && goal is { Count: > 0, Types: [var type] }
-        ? texts[$"building.{type}"]
-        : texts[$"goal.{goal.Name}.name"];
+    public static string Name(World world, Texts texts, int step) => Steps(world)[step] is var goal && texts.Has($"goal.{goal.Name}.name")
+        ? texts[$"goal.{goal.Name}.name"]
+        : texts[$"building.{goal.Types[0]}"];
+
+    // Any of these buildings, with the page of the menu and the key of the first one.
+    private static string General(Texts texts, BuildingType[] types)
+    {
+        var isLater = BuildMenu.Pages[0].Entries.All(entry => entry.Type != types[0]);
+        return texts[isLater ? "goal.general.later" : "goal.general", string.Join(", ", types.Select(type => texts[$"building.{type}"])), texts.KeyOf(KeyActions.Of(types[0]))];
+    }
 
     /// <summary>How much of the goal is done, from 0 to 1.</summary>
     public static float Share(World world, int step) => Math.Min(1, Steps(world)[step] is { Count: > 0 } goal

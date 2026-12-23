@@ -69,7 +69,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
                 || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
                 || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
                 || (Has(BuildingType.Farm) < 1 + (people / 18) + (Market.Sells(world, city, Good.Bread, Good.Grain) ? 1 : 0) && Farm())
-                || (_people.Builds(BuildingType.Quarry) && Has(BuildingType.Quarry) == 0 && Quarry())
+                || (Has(BuildingType.Quarry) == 0 && Quarry())
                 || Kitchen(people)
                 || (Has(BuildingType.Store) < 1 + (people / 45) && Build(BuildingType.Store, 8))
                 || (Has(BuildingType.Well) < 1 + (people / 30) && Build(BuildingType.Well, 14))
@@ -100,7 +100,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
         {
             var cost = _people.Of(type).Cost;
             return _people.Builds(type) && Pantry.Wood(world, city) >= cost[Good.Wood] + WoodReserve
-                && Pantry.Count(world, city, Good.Stone) >= cost[Good.Stone];
+                && GoodKinds.All.All(good => good == Good.Wood || cost[good] == 0 || Pantry.Count(world, city, good) >= cost[good]);
         }
 
         private bool Build(BuildingType type, int from) => CanPay(type)

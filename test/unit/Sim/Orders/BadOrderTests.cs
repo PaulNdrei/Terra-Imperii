@@ -92,7 +92,10 @@ public sealed class BadOrderTests
     public void An_order_that_makes_no_sense_is_refused_and_the_game_goes_on(string name, Order order)
     {
         var town = new SmallTown();
-        MaizePeople.Settle(town);
+        if (name.EndsWith("of another people", StringComparison.Ordinal))
+        {
+            MaizePeople.Settle(town);
+        }
         Assert.Equal(Person, town.Person(30, 30).Id);
         Assert.Equal(Store, town.Building(BuildingType.Store, 40, 40).Id);
         town.Order(order);

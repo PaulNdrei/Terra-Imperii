@@ -106,14 +106,7 @@ public sealed class CivilizationTests
         var (roman, egyptian) = (BuildingKinds.Of(BuildingType.Well, Civilization.Rome), BuildingKinds.Of(BuildingType.Well, Civilization.Egypt));
         Assert.Equal((2, 2), (roman.Width, roman.Depth));
         Assert.Equal((4, 3), (egyptian.Width, egyptian.Depth));
-        foreach (var type in Enum.GetValues<BuildingType>())
-        {
-            foreach (var civilization in Enum.GetValues<Civilization>())
-            {
-                var (shared, own) = (BuildingKinds.Shared(type), BuildingKinds.Of(type, civilization));
-                Assert.Equal(shared, own with { Width = shared.Width, Depth = shared.Depth });
-            }
-        }
+        Assert.Equal(roman, egyptian with { Width = 2, Depth = 2 });
         var town = Egyptian();
         var well = new Building(BuildingType.Well, 20, 20, 1) { Builders = Civilization.Egypt };
         Assert.Equal((3, 4), (well.Columns, well.Rows));

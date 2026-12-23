@@ -94,6 +94,10 @@ internal sealed partial class CommandCard : MarblePlate
         for (var i = 0; i < BuildMenu.Pages.Count; i++)
         {
             var number = i;
+            if (BuildMenu.PageOf(_play.World, number).Entries.Count == 0)
+            {
+                continue;
+            }
             tabs.AddChild(TipLayer.For(
                 new PageTab(Texts[$"menu.{BuildMenu.Pages[i].Name}"], i == _play.Page, () => _play.Turn(number)) { Name = $"Page{i}" },
                 () => new(Texts["menu.page"], Texts["menu.page.help"], Key: Texts.KeyOf(KeyActions.NextPage))));

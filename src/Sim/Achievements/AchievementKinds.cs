@@ -4,6 +4,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
+using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
@@ -33,9 +34,12 @@ public sealed class AchievementKind(Achievement achievement, Branch branch, Func
     /// <summary>The buildings that its goal and its text name. It does not exist for a people that lacks one of them.</summary>
     public IReadOnlyList<BuildingType> Names { get; init; } = [];
 
+    /// <summary>The good that it is about, or none. It does not exist for a people that never makes it.</summary>
+    public Good Makes { get; init; }
+
     public Progress Look(World world) => look(world);
 
-    public bool IsFor(PeopleKind people) => Names.All(people.Builds);
+    public bool IsFor(PeopleKind people) => Names.All(people.Builds) && (Makes == Good.None || people.Maker(Makes) is not null);
 }
 
 /// <summary>All achievements. In each branch, the first ones need some minutes, and the last ones some hours.</summary>
@@ -68,7 +72,7 @@ public static class AchievementKinds
         new(Achievement.City, Branch.Families, world => new(People(world), 100)),
 
         new(Achievement.FirstCamp, Branch.Crafts, world => new(IsWorking(world, BuildingType.WoodCamp) ? 1 : 0, 1)) { Names = [BuildingType.WoodCamp] },
-        new(Achievement.OwnBread, Branch.Crafts, world => Working(world, Culture.PeopleOf(world).FoodChain)),
+        new(Achievement.OwnBread, Branch.Crafts, world => Working(world, Culture.PeopleOf(world).FoodChain)) { Makes = Good.Bread },
         new(Achievement.AllCrafts, Branch.Crafts, world => Working(world, Crafts(Culture.PeopleOf(world)))),
         new(Achievement.PavedRoads, Branch.Crafts, world => new(Ready(world, BuildingType.Road), 50)) { Names = [BuildingType.Road] },
         new(Achievement.Master, Branch.Crafts, world => new(BestLevel(world) / 10, MasterLevel / 10)),

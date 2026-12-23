@@ -6,6 +6,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -27,7 +28,7 @@ public sealed class PeopleTests
 
         // The first village, the first hints and the mayor use these. A people without one of them needs a new rule.
         Assert.All(
-            (BuildingType[])[BuildingType.Hut, BuildingType.Store, BuildingType.WoodCamp, BuildingType.Farm, BuildingType.Well, BuildingType.Road],
+            (BuildingType[])[BuildingType.Hut, BuildingType.Store, BuildingType.WoodCamp, BuildingType.Quarry, BuildingType.Farm, BuildingType.Well, BuildingType.Road],
             type => Assert.True(people.Builds(type), $"{type}"));
         Assert.Equal(BuildingType.Farm, people.FoodChain[0]);
         Assert.NotEmpty(people.Towns);
@@ -48,8 +49,11 @@ public sealed class PeopleTests
         Assert.Equal([BuildingType.Farm, BuildingType.Mill, BuildingType.Bakery], PeopleKinds.Of(Civilization.Rome).FoodChain);
         Assert.Equal([BuildingType.Farm, BuildingType.Market], MaizePeople.Kind.FoodChain);
 
-        // People who bake nothing eat the grain.
-        Assert.Equal([BuildingType.Farm], new PeopleKind([BuildingType.Farm, BuildingType.Mill], ["Rome"]).FoodChain);
+        // People who bake nothing eat the grain, and nobody praises their bread.
+        var town = new SmallTown(8);
+        Culture.Settle(town.World, MaizePeople.GrainEaters);
+        Assert.Equal([BuildingType.Farm], Culture.PeopleOf(town.World).FoodChain);
+        Assert.DoesNotContain(AchievementKinds.Of(town.World, Branch.Crafts), kind => kind.Achievement == Achievement.OwnBread);
     }
 
     [Fact]
@@ -84,6 +88,28 @@ public sealed class PeopleTests
         town.Run(1);
         Assert.Empty(town.World.All<Building>());
     }
+
+    // A site that waits for bread would stop all other work of the neighbor.
+    [Theory]
+    [InlineData(29, 0)]
+    [InlineData(60, 1)]
+    public void The_mayor_pays_each_good_of_a_price(int bread, int farms)
+    {
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 9), (Good.Bread, bread)]);
+        Culture.Settle(town.World, MaizePeople.GrainEaters, city);
+        town.Tree(70, 80);
+        var most = 0;
+        for (var i = 0; i < 3_000; i++)
+        {
+            town.World.Tick();
+            most = Math.Max(most, Ownership.All<Building>(town.World, city).Count(item => item.Component.Type == BuildingType.Farm));
+        }
+        Assert.Equal(farms, Math.Min(1, most));
+    }
+
+    [Fact]
+    public void The_knowledge_shows_the_loaves_of_the_place_where_the_people_cook() =>
+        Assert.Equal((5, 6), (Gains.Shown(Gain.Bread, 100, MaizePeople.Civilization), Gains.Shown(Gain.Bread, 120, MaizePeople.Civilization)));
 
     [Fact]
     public void A_neighbor_has_the_name_of_a_town_of_its_people()

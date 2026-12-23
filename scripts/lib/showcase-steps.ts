@@ -54,7 +54,7 @@ export function trailerWords(item: Item, movie: string, to: string): string[] {
   const { rate } = item.video!;
   return [
     ...["-ss", "3", "-i", movie],
-    ...["-af", "afade=t=in:d=1,afade=t=out:st=56:d=2,loudnorm=I=-18:TP=-2", "-ar", "48000"],
+    ...["-af", "afade=t=in:d=1,afade=t=out:st=57:d=2,loudnorm=I=-18:TP=-2", "-ar", "48000"],
     ...["-vf", "scale=1280:-2:flags=lanczos", "-pix_fmt", "yuv420p"],
     ...["-c:v", "libx264", "-preset", "slow", "-crf", "23"],
     ...["-maxrate", `${rate}k`, "-bufsize", `${rate * 2}k`],

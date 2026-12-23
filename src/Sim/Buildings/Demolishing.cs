@@ -35,7 +35,7 @@ public static class Demolishing
         {
             return Refusal.WrongPlace;
         }
-        return Placement.Check(world, Successor(world, building, type, Ownership.Of(world, old)), old);
+        return Placement.Check(world, Successor(world, building, type, Ownership.Of(world, old)), old, Ownership.Of(world, old));
     }
 
     internal static Refusal Start(World world, Entity entity, Building? next)
@@ -115,7 +115,7 @@ public static class Demolishing
         {
             return;
         }
-        var refusal = Placement.Check(world, next);
+        var refusal = Placement.Check(world, next, city: city);
         if (refusal == Refusal.None)
         {
             world.Set(Construction.Found(world, next, false, city), new Borders.Heir(age));

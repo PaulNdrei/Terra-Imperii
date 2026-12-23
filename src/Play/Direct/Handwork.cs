@@ -7,6 +7,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
@@ -209,6 +210,10 @@ public sealed class Handwork(World world, Texts texts, int person)
         {
             var words = kind.NeedsTool ? WithTool($"hand.{recipe.Deed}", building.Type) : texts[$"hand.{recipe.Deed}"];
             Work(thing, recipe.Deed, words, Storage.CanCraft(world, thing));
+            if (building.Type == BuildingType.School)
+            {
+                Work(thing, Deed.Learn, texts["hand.Learn"], Schools.HasSeat(world, thing, new(_me.Id)));
+            }
         }
         if (isReady && hands.HasTool)
         {

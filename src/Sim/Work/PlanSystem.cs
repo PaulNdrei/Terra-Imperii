@@ -7,6 +7,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 
@@ -101,6 +102,12 @@ internal sealed class Planner
                 return;
             }
             _world.Remove<Errand>(person);
+        }
+        if (Schools.Seat(_world, _ways, person, citizen) is { } seat && ErrandSteps.Next(_world, _ways, person, seat) is { } go
+            && ActionRules.Start(_world, person, go) == Refusal.None)
+        {
+            _world.Set(person, seat);
+            return;
         }
         Leisure.Start(_world, _ways, person);
     }

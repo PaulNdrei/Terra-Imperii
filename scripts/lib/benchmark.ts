@@ -21,7 +21,7 @@ export function movieSteps(file: string, large: string, options: string[]) {
         "-ss",
         "3",
         "-af",
-        "afade=t=in:st=3:d=1,afade=t=out:st=59:d=2,loudnorm=I=-18:TP=-2",
+        "afade=t=in:st=3:d=1,afade=t=out:st=60:d=2,loudnorm=I=-18:TP=-2",
         "-ar",
         "48000",
       ],

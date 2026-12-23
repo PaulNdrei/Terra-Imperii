@@ -77,8 +77,11 @@ public static class Reach
     /// <summary>Each person has a small own shift, so that a group does not walk in one line.</summary>
     internal static Position Spot(Cell cell, Entity person)
     {
-        var center = cell.Center;
-        return new(center.X + (((person.Id * 7) % 9) - 4) * 180, center.Z + (((person.Id * 5) % 9) - 4) * 180);
+        // Each walker asks this in each tick, so it makes only one object.
+        const int middle = Land.CellSize / 2;
+        return new(
+            (cell.C * Land.CellSize) + middle + ((((person.Id * 7) % 9) - 4) * 180),
+            (cell.R * Land.CellSize) + middle + ((((person.Id * 5) % 9) - 4) * 180));
     }
 
     /// <summary>The place of a person inside a building.</summary>

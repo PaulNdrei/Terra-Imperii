@@ -39,6 +39,7 @@ public sealed partial class Crowd : Node3D
     private readonly ShaderMaterial _skin = Material("people");
     private readonly ShaderMaterial _changingSkin = Material("changing_people");
     private readonly ShaderMaterial _thing = Material("thing");
+    private Gear? _gear;
     private float[] _rows = [];
     private Image? _image;
     private ImageTexture? _texture;
@@ -88,6 +89,7 @@ public sealed partial class Crowd : Node3D
             _loads[(int)load] = new Batch(this, _models.Thing(load.ToString()), _thing);
             _farLoads[(int)load] = new Batch(this, _models.Thing(load.ToString()), _thing, GeometryInstance3D.ShadowCastingSetting.Off);
         }
+        _gear = new Gear(this, _models, _skin, _changingSkin, _thing);
         var one = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
@@ -263,7 +265,7 @@ public sealed partial class Crowd : Node3D
 
     private void Fill()
     {
-        var all = _bodies.Cast<Batch?>().Concat(_changing.Cast<Batch?>()).Concat(_nearShadows).Concat(_shadows).Concat(_tools).Concat(_loads).Concat(_farLoads).OfType<Batch>().ToList();
+        var all = _bodies.Cast<Batch?>().Concat(_changing.Cast<Batch?>()).Concat(_nearShadows).Concat(_shadows).Concat(_tools).Concat(_loads).Concat(_farLoads).Concat(_gear!.All).OfType<Batch>().ToList();
         all.ForEach(batch => batch.Clear());
         for (var i = 0; i < _people.Count; i++)
         {
@@ -297,6 +299,10 @@ public sealed partial class Crowd : Node3D
                 _changing[(int)look.Figure, person.Level.Now].Add(seen, seenTurn, size, i, person.Bits, wider, kind + 0.02f + part);
                 _changing[(int)look.Figure, person.Level.Before].Add(seen, seenTurn, size, i, person.Bits, wider, kind + 0.26f + part);
             }
+            if (person.ArmorBits != 0 && !isAtEyes)
+            {
+                _gear.AddArmor(person, seen, seenTurn, size, i, wider);
+            }
             if (person.Level.Now == 0)
             {
                 _nearShadows[(int)look.Figure].Add(person.Place, turn, size, i, person.Bits, -0.012f);
@@ -308,6 +314,7 @@ public sealed partial class Crowd : Node3D
             if (person.Pixels > SmallestTool || isAtEyes)
             {
                 AddTool(person, seen, seenTurn);
+                _gear.AddLeft(person, seen, seenTurn, person.Scale * Grown(person, SmallestTool));
             }
             if (person.Pixels > SmallestLoad)
             {
@@ -328,7 +335,7 @@ public sealed partial class Crowd : Node3D
         {
             Move.DrawWater => Tool.Rope,
             Move.Eat => Tool.Bread,
-            _ => Tool.None,
+            _ => person.HasArrow ? Tool.Arrow : Tool.None,
         };
         if (_tools[(int)tool] is { } tools)
         {

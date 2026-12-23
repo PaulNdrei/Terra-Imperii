@@ -1,0 +1,11 @@
+using Godot;
+
+namespace Terra.Game.Play;
+
+/// <summary>A body that the player leads.</summary>
+/// <param name="Person">The number of the person.</param>
+/// <param name="Place">In metres. Y is south.</param>
+/// <param name="Speed">In metres of a second.</param>
+/// <param name="Direction">The side of the face, or null to look where the body goes.</param>
+/// <param name="IsAtEyes">The camera is at the eyes.</param>
+internal readonly record struct LedBody(int Person, Vector2 Place, Vector2 Speed, float? Direction, bool IsAtEyes);

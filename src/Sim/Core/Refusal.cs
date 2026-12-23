@@ -48,4 +48,7 @@ public enum Refusal : byte
 
     /// <summary>No healthy, rested person has free hands.</summary>
     NobodyCanGo,
+
+    /// <summary>Nobody in the city knows how to make this building. See <c>Sim.Knowledge</c>.</summary>
+    NotKnown,
 }

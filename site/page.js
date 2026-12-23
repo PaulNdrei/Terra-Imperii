@@ -66,6 +66,18 @@ function speak(language) {
   for (const picture of document.querySelectorAll("[data-picture]")) {
     picture.src = `media/${picture.dataset.picture}-${language}.webp`;
   }
+  // A loop with words has one film for each language. Its picture is not in the page while the film is there.
+  for (const { picture, film } of loops) {
+    if (picture.dataset.picture === undefined) continue;
+    const start = `media/${picture.dataset.picture}-${language}`;
+    picture.src = `${start}.webp`;
+    picture.dataset.loop = `${start}.mp4`;
+    if (film === null) continue;
+    const isMoving = !film.paused;
+    film.poster = picture.src;
+    film.src = picture.dataset.loop;
+    if (isMoving) film.play().catch(nameLoops);
+  }
   for (const button of document.querySelectorAll("[data-language]")) {
     button.setAttribute("aria-pressed", String(button.dataset.language === language));
   }

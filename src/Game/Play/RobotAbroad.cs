@@ -14,7 +14,7 @@ namespace Terra.Game.Play;
 /// <summary>What the robot does and asks about the other city.</summary>
 internal sealed partial class Robot
 {
-    // `messenger:Greet` (somebody waits with it), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
+    // `messenger:Greet` (somebody waits with it), `coming:30` (a messenger walks, and is so many metres from our store), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
     // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `trades:2` and `relation:1` (the page is open).
     private bool? Neighbor(string[] parts, int number)
     {
@@ -27,6 +27,7 @@ internal sealed partial class Robot
         return parts[0] switch
         {
             "messenger" => MessengerWords.Waiting(world) is { } person && world.Get<Journey>(new(person)).Purpose == Enum.Parse<Purpose>(parts[1]),
+            "coming" => MessengerWords.Coming(world).Any(person => At(person).DistanceTo(Ground("door:Store")) < number),
             "trust" => number < 0 ? trust <= number : trust >= number,
             "wrongs" => Grievances.Total(world, city, Ownership.FirstCity) is var wrongs && (number == 0 ? wrongs == 0 : wrongs >= number),
             "gift" => RelationWords.GiftObstacle(world, play.Texts) is null,
@@ -42,6 +43,8 @@ internal sealed partial class Robot
         };
     }
 
+    private Vector2 At(int person) => play.World.Get<Sim.Core.Position>(new(person)) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
+
     // `their-person`, `their-tree` (the nearest one to their houses), `messenger`, `theirs:0,20` in metres from the middle of their city, or `their-place:Hut:0,20` in cells: the nearest
     // place there where the building fits.
     private Vector2 Abroad(string[] parts)
@@ -49,8 +52,10 @@ internal sealed partial class Robot
         var world = play.World;
         if (parts[0] == "messenger")
         {
-            var at = world.Get<Sim.Core.Position>(new(MessengerWords.Waiting(world) ?? throw new InvalidOperationException("No messenger waits.")));
-            return new(at.X / 1000f, at.Z / 1000f);
+            // Where the screen draws the person: a messenger who waits also walks about.
+            return shown(MessengerWords.Waiting(world) ?? throw new InvalidOperationException("No messenger waits.")) is { } drawn
+                ? new(drawn.X, drawn.Z)
+                : throw new InvalidOperationException("The screen does not show the messenger.");
         }
         if (parts[0] == "their-person")
         {

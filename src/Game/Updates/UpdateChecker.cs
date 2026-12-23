@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Updates;
 
@@ -18,7 +19,9 @@ public sealed partial class UpdateChecker : Node
 
     private readonly CancellationTokenSource _closing = new();
     private InstalledVersions? _versions;
-    private double _played;
+
+    // Each city is a new scene, but the game is the same.
+    private static double _played;
 
     public override void _Ready()
     {
@@ -45,7 +48,11 @@ public sealed partial class UpdateChecker : Node
 
     public override void _ExitTree()
     {
-        _versions?.MarkHealthy(Hud.Version);
+        // When only the city changes, nobody knows yet if this version can show it.
+        if (!Session.IsChanging)
+        {
+            _versions?.MarkHealthy(Hud.Version);
+        }
         _closing.Cancel();
     }
 

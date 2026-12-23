@@ -10,6 +10,7 @@ using Terra.Game.Land;
 using Terra.Game.Life;
 using Terra.Game.Moments;
 using Terra.Game.People;
+using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Play.Orders;
 using Terra.Play.Time;
@@ -27,11 +28,14 @@ namespace Terra.Game.Play;
 /// The living city: it runs the rules beside the picture, and draws the buildings, the fields, the goods and the
 /// people. Add it after the land and the camera.
 /// </summary>
-public sealed partial class GameView(SimWorld world, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
+public sealed partial class GameView(Start start, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
 {
+    private readonly SimWorld world = start.World;
+
     // A video has a fixed time for each picture, so the rules must wait for the pictures. In the check of the motion, they
     // must not start at all before the pause.
-    private readonly GameClock _clock = new(world, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0 && Arguments.Value("motion") is null);
+    private readonly GameClock _clock = new(
+        start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0 && Arguments.Value("motion") is null, start.IsMenu ? 1 : start.Header.Speed);
 
     private CityView _city = null!;
     private FarmsView _farms = null!;
@@ -46,7 +50,8 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private FinishedRoads _finished = null!;
     private Vector3 _firstPose;
     private Vector2 _firstTarget;
-    private int _lastRefusal;
+    private int _lastRefusal = start.World.All<RefusedOrder>().Select(item => item.Entity.Id).DefaultIfEmpty().Max();
+    private PauseMenu? _menu;
     private bool _isBroken;
     private ulong _quietUntil;
 
@@ -105,13 +110,24 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
         _city.IsSelected = _play.Selection.Has;
+        var pointer = _pointer = new Pointer(world, land, _city, _people);
+        if (Arguments.Value("robot") is { } script)
+        {
+            AddChild(new Robot(script, _play, land, pointer, _direct, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
+        }
+        (_firstPose, _firstTarget) = (camera.Pose, camera.Target);
+        if (start.IsMenu)
+        {
+            return;
+        }
+        var keeper = new SaveKeeper(_play, start);
+        AddChild(keeper);
         var placer = new Placer(_play, land, paints);
         var marks = new Marks(_play, land, _people);
         AddChild(placer);
         _play.Turned += turn => placer.Turn = turn;
         AddChild(marks);
         AddChild(new StoneGuide(_play, land));
-        var pointer = _pointer = new Pointer(world, land, _city, _people);
         var controls = new Controls(_play, pointer, placer, marks);
         AddChild(controls);
 
@@ -129,17 +145,12 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
                 Sounds.Play(Sound.HornWarning);
             }
         };
-        if (Arguments.Value("robot") is { } script)
-        {
-            AddChild(new Robot(script, _play, land, pointer, _direct, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
-        }
+        AddChild(_menu = new PauseMenu(_play, keeper));
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
             _direct.Start(world.All<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
         }
-        _firstPose = camera.Pose;
-        _firstTarget = camera.Target;
     }
 
     public override void _Process(double delta)
@@ -165,6 +176,17 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
 
     public override void _ExitTree() => _clock.Dispose();
 
+    /// <summary>The player closes the window, so the city goes to the disk first.</summary>
+    public void Quit()
+    {
+        if (_menu is null)
+        {
+            GetTree().Quit();
+            return;
+        }
+        _menu.Quit();
+    }
+
     // The rules stopped. The player gets one calm message, and we get a file that says why.
     private void Report(Exception failure)
     {
@@ -180,6 +202,10 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     // What the player must know after a tick: an order that the rules refused, and the first log.
     private void After()
     {
+        if (start.IsMenu)
+        {
+            return;
+        }
         _play.AfterTick();
         _direct.AfterTick();
         foreach (var (entity, refused) in world.All<RefusedOrder>())

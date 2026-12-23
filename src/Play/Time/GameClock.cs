@@ -35,8 +35,10 @@ public sealed class GameClock : IDisposable
     /// <param name="shown">The world of the picture. The clock changes it only in <see cref="Update"/>.</param>
     /// <param name="systems">The rules.</param>
     /// <param name="hasThread">False runs the ticks inside <see cref="Update"/>, for a video or a test.</param>
-    public GameClock(World shown, IReadOnlyList<ISystem> systems, bool hasThread = true)
+    /// <param name="speed">The first speed. With 0, the game starts paused, and not one tick runs.</param>
+    public GameClock(World shown, IReadOnlyList<ISystem> systems, bool hasThread = true, int speed = 1)
     {
+        (_speed, _paused) = (Math.Max(1, speed), speed == 0);
         (Shown, Before, _hasThread) = (shown, shown.Copy([]), hasThread);
         _rules = shown.Copy(systems);
         _newest = shown.Now;

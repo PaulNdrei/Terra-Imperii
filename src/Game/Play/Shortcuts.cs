@@ -111,7 +111,7 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
         return false;
     }
 
-    // Esc goes one step back each time: the drag, then the mode, and then the selection.
+    // Esc goes one step back each time: the drag, then the mode, the selection, and then the menu opens.
     private void Back()
     {
         if (controls.Cancel())
@@ -126,6 +126,11 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
         if (play.Selection.Focus is not null)
         {
             play.Selection.Set([.. play.Selection.Items]);
+            return;
+        }
+        if (play.Selection.Items.Count == 0)
+        {
+            play.AskMenu();
             return;
         }
         play.Selection.Click(0, false);

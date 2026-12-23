@@ -45,6 +45,10 @@ public sealed partial record Land
     /// <summary>The place for the first settlers: flat, and near fresh water.</summary>
     public Position Start { get; }
 
+    /// <summary>Each corner has all its values. A save from another place can lack some.</summary>
+    public bool IsWhole => Columns > 0 && Rows > 0 && (Columns + 1L) * (Rows + 1L) is var count
+        && _height?.Length == count && _water?.Length == count && _ground?.Length == count && _fresh?.Length == count;
+
     public int CornerHeight(int c, int r) => _height[Corner(c, r)];
 
     /// <summary>

@@ -19,6 +19,13 @@ internal sealed class Sculpt
     /// <summary>The mark of a leaf with no other mark. The shader of the plants says what each mark means.</summary>
     public float LeafMark { get; set; }
 
+    public IReadOnlyList<Vector3> Points => _points;
+
+    public IReadOnlyList<Color> Colors => _colors;
+
+    /// <summary>Three numbers of points for each face.</summary>
+    public IReadOnlyList<int> Faces => _faces;
+
     public int Add(Vector3 point, Vector3 normal, Color color, float sway = 0, float mark = 0)
     {
         _points.Add(point);

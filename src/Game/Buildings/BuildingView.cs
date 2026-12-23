@@ -151,10 +151,11 @@ internal sealed partial class BuildingView : Node3D
         }
     }
 
-    // The feet of the people keep the ground around a house bare.
+    // The feet of the people keep the ground around a house bare. The floors of the models begin 46 mm over the land, so
+    // this ground stays well below them.
     private static MeshInstance3D Yard(LandView land, Paints paints, Building building) => new()
     {
-        Mesh = Patch.Over(land, [.. building.Cells()], 3, 1.12f, 0.045f),
+        Mesh = Patch.Over(land, [.. building.Cells()], 3, 1.12f, 0.025f),
         MaterialOverride = paints.Yard,
         CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         TopLevel = true,

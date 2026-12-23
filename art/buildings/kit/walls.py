@@ -81,11 +81,13 @@ def _reveal(part, o, thick, color):
     a, b, low, high = o.low, o.high, o.z, o.z + o.h
     shade = part.pick(color, 0.02)
     if o.z > 0:
-        part.face([(a, 0, low), (b, 0, low), (b, thick, low), (a, thick, low)], shade)
+        with part.solid():  # it often meets the floor of the room
+            part.face([(a, 0, low), (b, 0, low), (b, thick, low), (a, thick, low)], shade)
     part.face([(a, 0, low), (a, thick, low), (a, thick, high), (a, 0, high)], shade)
     part.face([(b, thick, low), (b, 0, low), (b, 0, high), (b, thick, high)], shade)
     if not o.arch:
-        part.face([(a, 0, high), (a, thick, high), (b, thick, high), (b, 0, high)], shade)
+        with part.solid():  # two walls can share a door
+            part.face([(a, 0, high), (a, thick, high), (b, thick, high), (b, 0, high)], shade)
         return
     radius, steps = o.w / 2, 8
     rise = min(radius, o.h * 0.5)
@@ -147,7 +149,8 @@ def partition(part, a, b, height, openings, bands, thick=0.18, step=1.3, cut=c.C
         _side(part, 0, 0, length, height, openings, bands, step, True)
         _side(part, thick, 0, length, height, openings, bands, step, False)
         shade = part.pick(cut, 0.03)
-        part.face([(0, 0, height), (length, 0, height), (length, thick, height), (0, thick, height)], shade)
+        with part.solid():  # it meets the top of the outer walls
+            part.face([(0, 0, height), (length, 0, height), (length, thick, height), (0, thick, height)], shade)
         for x, flip in ((0, 1), (length, -1)):
             part.face([(x, thick, 0), (x, 0, 0), (x, 0, height), (x, thick, height)][::flip], part.pick(bands[-1][1]))
         for o in openings:
@@ -188,8 +191,9 @@ def _block(part, low, high, out, tall, color):
     roof = [slope[3], slope[2], (high - cut * 0.4, 0.02, tall), (low + cut * 0.4, 0.02, tall)]
     left = [(low, 0.02, 0), (low, -out, 0), (low, -out, tall - cut), slope[3], roof[3]]
     right = [(high, -out, 0), (high, 0.02, 0), roof[2], slope[2], (high, -out, tall - cut)]
-    for points in (front, slope, roof, left, right):
-        part.face(points, shade)
+    with part.solid():
+        for points in (front, slope, roof, left, right):
+            part.face(points, shade)
 
 
 def bricks(part, a, b, u, z, rows=4, wide=3, out=0.022, color=None):

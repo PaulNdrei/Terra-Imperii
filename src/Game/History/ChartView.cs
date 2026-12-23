@@ -104,7 +104,12 @@ internal sealed partial class ChartView : Control
 
     private IEnumerable<long> Moments => _chart!.Lines.Select(line => line.Points).Concat(_chart.Bars.Select(bars => bars.Steps)).First().Select(point => point.At);
 
-    private long Nearest(ChartScale scale) => Moments.MinBy(at => Math.Abs(at - scale.At(_over)));
+    // A bar stands between two moments, and it belongs to the second one.
+    private long Nearest(ChartScale scale)
+    {
+        var over = scale.At(_over);
+        return _chart!.Bars.Count == 0 ? Moments.MinBy(at => Math.Abs(at - over)) : Moments.Where(at => at >= over).DefaultIfEmpty(Moments.Last()).First();
+    }
 
     private Tip Tip()
     {

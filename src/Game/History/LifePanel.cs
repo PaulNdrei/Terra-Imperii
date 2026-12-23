@@ -24,11 +24,13 @@ internal sealed partial class LifePanel : MarblePlate
 
     private readonly PlayState _play;
     private readonly List<(Label Sentence, ChartView View)> _charts = [];
+    private readonly List<LifeLine> _rowLines = [];
+    private readonly List<LifeLine> _problemLines = [];
     private VBoxContainer? _rows;
     private VBoxContainer? _problems;
     private Label? _beginning;
-    private (LifePage Page, LifeTime Time, int Charts, Texts Texts)? _built;
-    private string? _shape;
+    private (LifePage Page, LifeTime Time)? _built;
+    private int[] _selected = [];
     private ulong _looked;
 
     public LifePanel(PlayState play)
@@ -48,7 +50,11 @@ internal sealed partial class LifePanel : MarblePlate
     /// <summary>Changes the words and the lines in place, so a chart under the mouse stays the same one.</summary>
     public void Refresh()
     {
-        if (_play.Mode == Mode.Leading && _play.IsLifeOpen)
+        // The panel of a new selection has the same place. Without this, a click on a house does nothing.
+        int[] selected = [.. _play.Selection.Items];
+        var isNewSelection = Visible && selected.Except(_selected).Any();
+        _selected = selected;
+        if (_play.IsLifeOpen && (_play.Mode == Mode.Leading || isNewSelection))
         {
             _play.ClosePages();
         }
@@ -77,8 +83,7 @@ internal sealed partial class LifePanel : MarblePlate
     {
         if (isOther)
         {
-            _built = (_play.LifePage, _play.LifeTime, sheet.Charts.Count, Texts);
-            _shape = null;
+            _built = (_play.LifePage, _play.LifeTime);
             Build(sheet);
         }
         foreach (var (chart, (sentence, view)) in sheet.Charts.Zip(_charts))
@@ -89,18 +94,16 @@ internal sealed partial class LifePanel : MarblePlate
         }
         _beginning!.Text = sheet.Beginning;
         _beginning.Visible = sheet.Beginning.Length > 0;
-        var shape = string.Join('|', sheet.Rows.Concat(sheet.Problems).Select(row => $"{row.Value} {row.Text} {row.Level} {string.Join(',', row.Things)} {row.Notice}"));
-        if (shape != _shape)
-        {
-            _shape = shape;
-            FillRows(sheet);
-        }
+        Fill(_rows, _rowLines, sheet.Rows, "LifeRow", Half - 78);
+        Fill(_problems, _problemLines, sheet.Problems, "LifeProblem", Whole - 56);
     }
 
     private void Build(LifeSheet sheet)
     {
         Style.Clear(this);
         _charts.Clear();
+        _rowLines.Clear();
+        _problemLines.Clear();
         _rows = null;
         var page = Style.Column(8, Head(), Times());
         page.AddChild(_beginning = Style.Paragraph("", Whole, 13, Style.SoftInk));
@@ -166,32 +169,29 @@ internal sealed partial class LifePanel : MarblePlate
         return column;
     }
 
-    private void FillRows(LifeSheet sheet)
+    // The buttons stay while their number is the same.
+    private void Fill(VBoxContainer? into, List<LifeLine> lines, IReadOnlyList<LifeRow> rows, string name, float width)
     {
-        if (_rows is not null)
+        if (into is null || (lines.Count == rows.Count && into.GetChildCount() > 0))
         {
-            Style.Clear(_rows);
-        }
-        Style.Clear(_problems!);
-        foreach (var (row, number) in sheet.Rows.Select((row, number) => (row, number)))
-        {
-            var value = Style.Text(row.Value, 14, Style.Of(row.Level));
-            value.CustomMinimumSize = new(42, 0);
-            value.HorizontalAlignment = HorizontalAlignment.Right;
-            _rows?.AddChild(Click(Style.Row(9, value, Style.Paragraph(row.Text, Half - 78, 14)), row, $"LifeRow{number}"));
-        }
-        if (sheet.Problems.Count == 0)
-        {
-            _problems!.AddChild(Style.Row(8, new Glyph(Sign.Done, 18, Style.Good), Style.Text(Texts["life.no-problems"], 14, Style.SoftInk)));
+            foreach (var (line, row) in lines.Zip(rows))
+            {
+                line.Show(row);
+            }
             return;
         }
-        foreach (var (row, number) in sheet.Problems.Select((row, number) => (row, number)))
+        Style.Clear(into);
+        lines.Clear();
+        foreach (var row in rows)
         {
-            var sign = row.Level switch { Level.Bad => Sign.Danger, Level.Low => Sign.Warning, _ => Sign.News };
-            _problems!.AddChild(Click(Style.Row(9, new Glyph(sign, 18, Style.Of(row.Level)), Style.Paragraph(row.Text, Whole - 56, 14)), row, $"LifeProblem{number}"));
+            var line = new LifeLine(row, width, into == _problems, _play.Follow, Texts["life.go"]);
+            line.Button.Name = $"{name}{lines.Count}";
+            lines.Add(line);
+            into.AddChild(line.Button);
+        }
+        if (rows.Count == 0 && into == _problems)
+        {
+            into.AddChild(Style.Row(8, new Glyph(Sign.Done, 18, Style.Good), Style.Text(Texts["life.no-problems"], 14, Style.SoftInk)));
         }
     }
-
-    private WordButton Click(Control inside, LifeRow row, string name) =>
-        TipLayer.For(new WordButton(inside, () => _play.Follow(row)) { Name = name }, () => new(row.Text, Texts["life.go"]));
 }

@@ -9,6 +9,7 @@ using Terra.Play.Keys;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim.Citizens;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 
@@ -194,7 +195,7 @@ internal sealed partial class TopBar : HFlowContainer
         row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Person, 22, Style.TerracottaDark), _people), () =>
         {
             var world = _play.World;
-            var adults = world.Ours<Citizen>().Count(item => Body.IsAdult(item.Component, world.Now));
+            var adults = world.Ours<Citizen>().Count(item => Body.IsAdult(item.Component, world.Now) && !world.Has<Leaving>(item.Entity));
             return new(Texts["top.beds", _state.People, _state.Beds], Texts["top.beds.help", adults, _state.People - adults], Texts["life.open"]);
         }));
         Opens(row.GetChild<Control>(0), LifePage.People);

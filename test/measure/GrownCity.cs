@@ -100,14 +100,15 @@ internal static class GrownCity
 
     private static void AddHomes(World world, SimRandom random, Cell middle, int people)
     {
-        while (Count(world) < people
-            && Add(world, middle, random.Next(3) == 0 ? BuildingType.BrickHouse : BuildingType.Hut) is { } home)
+        while (People(world) < people)
         {
-            AddFamily(world, random, home, Math.Min(PeopleInAHome, people - Count(world)));
+            var home = Add(world, middle, random.Next(3) == 0 ? BuildingType.BrickHouse : BuildingType.Hut);
+            AddFamily(world, random, home, Math.Min(PeopleInAHome, people - People(world)));
         }
     }
 
-    private static int Count(World world) => Ownership.All<Citizen>(world, Ownership.FirstCity).Count;
+    /// <summary>The people of the city, without the neighbor.</summary>
+    public static int People(World world) => Ownership.All<Citizen>(world, Ownership.FirstCity).Count;
 
     private static void AddFamily(World world, SimRandom random, Entity home, int size)
     {
@@ -135,12 +136,10 @@ internal static class GrownCity
         }
     }
 
-    private static Entity? Add(World world, Cell middle, BuildingType type)
+    private static Entity Add(World world, Cell middle, BuildingType type)
     {
-        if (Find(world, middle, type) is not { } place)
-        {
-            return null;
-        }
+        // Better no measure than one of a smaller city.
+        var place = Find(world, middle, type) ?? throw new InvalidOperationException($"The map has no place for a {type}.");
         if (type != BuildingType.Farm)
         {
             return Village.Put(world, type, new(place.Column, place.Row), place.Turn);

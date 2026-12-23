@@ -1,9 +1,8 @@
-// `bun run measure-rules [people ...] [--ticks=3000] [--runs=1]`: the time and the new memory of each system in one tick.
+// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1]`: the time and the new memory of each system in one tick.
 // Compare only runs on the same machine.
 using System.Globalization;
 using Terra.Measure;
 using Terra.Sim;
-using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 
 // The compiler of .NET makes the code faster while it runs, and the people need a moment to begin their work.
@@ -11,12 +10,16 @@ const int WarmUp = 600;
 
 // The ticks between two orders of the player.
 const int OrderPause = 300;
-var ticks = Option("ticks", 3_000);
+
+// With the warm-up, a whole day: in the evening everybody goes home at the same time.
+var ticks = Option("ticks", Terra.Sim.Core.Calendar.TicksPerDay - WarmUp);
 var runs = Option("runs", 1);
 int[] sizes = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ordinal)).Select(word => int.Parse(word, CultureInfo.InvariantCulture))];
 foreach (var size in sizes.Length > 0 ? sizes : [100, 300, 1_000])
 {
-    var results = Enumerable.Range(0, runs).Select(_ => Run(size, ticks)).ToArray();
+    // To build the city takes longer than to run it, so all runs start from one.
+    var city = GrownCity.Create(size);
+    var results = Enumerable.Range(0, runs).Select(_ => Run(city, ticks)).ToArray();
     Print(results);
 }
 
@@ -25,13 +28,14 @@ int Option(string name, int usual) =>
         ? int.Parse(word.AsSpan(name.Length + 3), CultureInfo.InvariantCulture)
         : usual;
 
-static Result Run(int people, int ticks)
+static Result Run(World start, int ticks)
 {
-    var start = GrownCity.Create(people);
     Watch[] systems = [.. GameRules.Systems().Select(Watch.Of)];
     var world = start.Copy(systems);
     // The rules run beside the picture, so each tick ends with a copy for the screen. The next tick pays for it.
-    var copy = new Watch("(copy for screen)", world => GC.KeepAlive(world.Copy([])));
+    // The screen keeps the last two, so their memory lives longer than one tick.
+    var shown = new World[2];
+    var copy = new Watch("(copy for screen)", world => shown[world.Now % shown.Length] = world.Copy([]));
     var whole = new Watch("whole tick", world =>
     {
         world.Tick();
@@ -54,7 +58,8 @@ static Result Run(int people, int ticks)
         }
         whole.Tick(world);
     }
-    return new(people, world.All<Citizen>().Count, world.StateHash(), GC.CollectionCount(0) - cleanings, [whole, .. systems, copy]);
+    GC.KeepAlive(shown);
+    return new(GrownCity.People(start), GrownCity.People(world), world.StateHash(), GC.CollectionCount(0) - cleanings, [whole, .. systems, copy]);
 }
 
 // Each number is the middle one of all runs.

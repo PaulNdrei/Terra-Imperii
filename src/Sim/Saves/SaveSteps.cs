@@ -13,7 +13,9 @@ internal static class SaveSteps
 {
     public static readonly IReadOnlyList<Action<SavedWorld>> All =
     [
-        // 2: a neighbor city. An old city gets none: the player built it where no border was. All its orders are its own.
+        // 2: the achievements of a city.
+        _ => { },
+        // 3: a neighbor city. An old city gets none: the player built it where no border was. All its orders are its own.
         save => save.AddField("Terra.Sim.Orders.PendingOrder", "City", _ => 0L),
     ];
 

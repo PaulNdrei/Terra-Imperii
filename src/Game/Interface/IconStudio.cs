@@ -181,11 +181,11 @@ internal sealed partial class IconStudio : Node
             return node;
         }
         var count = good switch { Good.Wood => 3, Good.Stone => 1, _ => 1 };
-        foreach (var place in Stacks.Of(good, count * GoodMeshes.Units(good), 5, good == Good.Wood ? 2 : 1))
+        foreach (var place in Stacks.Of(good, count * GoodMeshes.Units(good), 5, good == Good.Wood ? new(2, 1, 2) : new(1, 1, 1)))
         {
             // One log would be a thin line, so the picture shows a short one.
             var squeeze = good == Good.Wood ? new Vector3(0.55f, 1, 1) : Vector3.One;
-            node.AddChild(new MeshInstance3D { Mesh = GoodMeshes.Of(good), MaterialOverride = _paint, Transform = place.Scaled(squeeze) });
+            node.AddChild(new MeshInstance3D { Mesh = GoodMeshes.Of(good), MaterialOverride = _paint, Transform = place.Place.Scaled(squeeze) });
         }
         return node;
     }

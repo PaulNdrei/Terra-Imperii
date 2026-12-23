@@ -2,6 +2,7 @@ using System.Globalization;
 using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Sim;
+using Terra.Sim.Achievements;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -18,7 +19,8 @@ namespace Terra.Game.Play;
 /// <summary>
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
-/// many seconds of the game. `--neighbors=60` makes the other city larger.
+/// many seconds of the game. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a
+/// branch but the first one.
 /// </summary>
 internal static class Demo
 {
@@ -31,6 +33,13 @@ internal static class Demo
 
     public static void Prepare(SimWorld world)
     {
+        if (Arguments.Value("almost") is { } branch)
+        {
+            foreach (var kind in AchievementKinds.Of(Enum.Parse<Branch>(branch)).Skip(1))
+            {
+                world.Set(world.Create(), new Earned(kind.Achievement, 0));
+            }
+        }
         static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
         var neighbor = world.All<City>().Select(item => item.Entity.Id).FirstOrDefault();
         if ((int)Number("neighbors") is > 0 and var others && neighbor != 0)

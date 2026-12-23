@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { flickers, leastGap, type Faces } from "../../../scripts/lib/flicker.ts";
-import { facesOf, modelNames, readModel } from "../../../scripts/lib/models.ts";
+import { allModels } from "../../../scripts/lib/model-sets.ts";
+import { facesOf, readModel } from "../../../scripts/lib/models.ts";
 
 const root = join(import.meta.dirname, "..", "..", "..");
 const models = join(root, "src", "Game", "Buildings", "Models");
-const names = modelNames(readdirSync(join(root, "art", "buildings")));
+const names = allModels(join(root, "art", "buildings"));
 const open = (name: string, parts: readonly string[]): Record<string, Faces> => {
   const bytes = readFileSync(join(models, `${name}.glb`));
   return Object.fromEntries(parts.map((part) => [part, facesOf(bytes, [part])]));

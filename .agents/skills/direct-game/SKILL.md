@@ -1,0 +1,32 @@
+---
+name: direct-game
+description: Look at the game as its director, compare it with the decisions of the person, and create the issues that are missing. Use for the regular review of the direction, or when the person asks "is the game still what I want?". Run it on a computer with a graphics card.
+---
+
+# Direct the game
+
+Many agents build parts of the game. You look at the whole. The question is always the same: is this still the game that `docs/product.md` describes, and is it a pleasure to play?
+
+## Each round
+
+1. **See what is new** since the last round: merged PRs, releases, open PRs, free and blocked issues.
+   - A PR that stands still or has a conflict: find out why. When its session is gone, finish it.
+   - A new release: a real installed copy must update and open.
+   - Nothing new: stop here. A round with no news costs almost nothing.
+2. **Look at one part in depth.** Take the one that nobody looked at for the longest time, or the one that changed most:
+   - **Play:** is it fun, calm and clear? Does the player always have something to wish for, and know why something does not work?
+   - **Look:** pictures and ten in a row. Nothing jumps, floats or crosses.
+   - **Civilizations:** does each one play in its own way? It must miss some buildings, technologies and weapons of the others, and have its own.
+   - **Architecture:** is a new civilization, good or building only data? Can two systems become one? Is there an exception that nobody needs?
+   - **Speed:** the benchmark on the computer of the person.
+   - **Page:** does it show the game of today?
+3. **Compare with the decisions.** A `[P]` in `docs/product.md` is a wish of the person. When the game went another way, the game is wrong. When a wish is not clear, ask the person.
+4. **Create issues** with the `create-issue` skill. Few and deep is better than many and small. Look first if an issue says it already. Mark each real block in GitHub. Give a new system only when no old one can carry the wish.
+5. **Do here what the cloud cannot do:** speed, films, motion with a graphics card. Give each piece to a sub-agent.
+6. **Tell the person** what changed for a player, what you found, and the one thing that needs them, if there is one.
+
+## Limits
+
+- Prove each fault with a picture, a number or a line of code. An opinion about fun says what the player sees and feels.
+- Leave the free issues to the cloud, so that nobody does the same work twice.
+- Keep some free issues ready for the cloud, about ten. When there are many more, look deeper in place of writing more.

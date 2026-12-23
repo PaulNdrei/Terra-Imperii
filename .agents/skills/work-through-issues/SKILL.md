@@ -1,0 +1,34 @@
+---
+name: work-through-issues
+description: Take one free issue after another and bring each to a merged PR, each in its own sub-agent. Use when the person says "work through the issues", "do the next issue and then another one", or starts a cloud session with no other task.
+---
+
+# Work through the issues
+
+You coordinate. Sub-agents do the work, so that nothing of one issue stays in your context for the next one. Do not read code, diffs or long logs yourself.
+
+## The loop
+
+1. **Take an issue:** `bun run next-issue`. Note its number. Take one issue at a time.
+2. **Start from the newest `main`.** When the session may push only to one named branch, use that branch again: `git fetch origin && git checkout -B <branch> origin/main`. Do this only when its last PR merged.
+3. **Start one new sub-agent for the issue** (Opus). Tell it only this: the number, "the issue is already taken for you", the branch, and "follow the skill `make-change` until the PR merges, and push after each finished step". Do not repeat the text of the issue.
+   - **Start it in the foreground, and wait for it.** A sub-agent in the background can lose the shell and the file tools, and a cloud machine goes to sleep when its session is idle.
+4. **Let another sub-agent review,** when the first one could not start its own. Give it the issue and the PR, not the opinion of the author. Send its findings to the author.
+5. **Check the end yourself** with short commands: the PR merged, the issue is closed, and the label `auto-developing` is gone.
+6. **Go on with step 1.** Keep one line for each issue: number, PR, result.
+
+## Never wait for the person
+
+Nobody watches this session. A question or a request for approval stops everything.
+
+- **Use only what needs no approval:** the shell, files, `git`, and `gh api`. Do not start other sessions, do not change settings, and do not use tools of other services.
+- **When a tool is refused,** do not look for a way around it. Leave that step out, write in the PR what is missing, and continue.
+- **When a decision is open,** decide as step 4 of `make-change` says.
+
+## Stop
+
+- No issue is free.
+- The plan usage is at 90%, or the limit is reached. Push the open work first. After the reset, continue the open issue before you take a new one.
+- Two issues in a row did not reach a merge. Something is wrong that the next issue meets too.
+
+Before you stop, give back each issue that you do not finish: write in a comment what is done and what is left, and run `bun run next-issue <number> --release`. Then tell the person the list of step 6.

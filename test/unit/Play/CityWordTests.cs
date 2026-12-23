@@ -3,9 +3,12 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -48,26 +51,111 @@ public sealed class CityWordTests
         Assert.Contains("Mill: nobody works here", CityWords.Notices(town.World, English).Select(notice => notice.Text));
     }
 
+    [Theory]
+    [InlineData(ErrandKind.Eat, Deed.Take, "Goes to eat")]
+    [InlineData(ErrandKind.Eat, Deed.Eat, "Eats")]
+    [InlineData(ErrandKind.Drink, Deed.Walk, "Goes to drink")]
+    [InlineData(ErrandKind.Sleep, Deed.Enter, "Goes to bed")]
+    [InlineData(ErrandKind.Sleep, Deed.Sleep, "Sleeps")]
+    [InlineData(ErrandKind.Warm, Deed.Kindle, "Gets warm at the fire")]
+    public void The_needs_of_the_body_have_words(ErrandKind kind, Deed deed, string words)
+    {
+        var town = new SmallTown();
+        var (person, place) = (town.Person(20, 20), town.Building(BuildingType.Store, 30, 30));
+        town.World.Set(person, new Errand(kind, 0, place.Id, Good.Bread, 1));
+        town.World.Set(person, new Doing(new(deed, place.Id), 0, 10));
+        Assert.Equal(words, PersonWords.Doing(town.World, English, person.Id));
+        town.World.Set(person, new Leaving(new(0, 0), 0));
+        Assert.Equal("Leaves the city for ever", PersonWords.Doing(town.World, English, person.Id));
+    }
+
     [Fact]
     public void Each_goal_comes_after_the_last_one_and_has_words()
     {
         var town = new SmallTown();
-        Assert.Equal(0, Goals.Current(town.World));
+        var goals = new GoalList();
         var site = town.Site(BuildingType.Well, 10, 10);
         Assert.StartsWith("Well: the site waits for", Goals.Words(town.World, English, 0), StringComparison.Ordinal);
         town.World.Set(site, new Stock(BuildingKinds.Of(BuildingType.Well).Cost));
         Assert.StartsWith("Well: work in progress", Goals.Words(town.World, English, 0), StringComparison.Ordinal);
+        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
         for (var i = 0; i < Goals.Steps.Count; i++)
         {
-            Assert.Equal(i, Goals.Current(town.World));
-            Assert.True(English.Has($"goal.{Goals.Steps[i].Type}"));
-            for (var copy = 0; copy < Goals.Steps[i].Count; copy++)
+            var goal = Goals.Steps[i];
+            Assert.True(English.Has($"goal.{goal.Name}"));
+            Assert.DoesNotContain("goal.", Goals.Name(English, i), StringComparison.Ordinal);
+            if (goal.Count == 0)
             {
-                town.Building(Goals.Steps[i].Type, 5 + (i * 9), 20 + (copy * 12));
+                continue;
             }
+            Assert.Equal(i, goals.Current);
+            for (var copy = 0; copy < goal.Count; copy++)
+            {
+                town.Building(goal.Types[^1], 5 + (i * 7), 20 + (copy * 8));
+            }
+            Assert.Equal(1, Goals.Share(town.World, i));
+            Assert.Equal(i, goals.Update(town.World));
         }
-        Assert.Equal(-1, Goals.Current(town.World));
+        Assert.Equal((-1, Goals.Steps.Count - 1), (goals.Current, goals.Done));
     }
+
+    [Fact]
+    public void From_the_first_summer_the_wood_for_the_winter_comes_before_the_other_goals()
+    {
+        var town = new SmallTown();
+        var goals = new GoalList();
+        var wood = Enumerable.Range(0, Goals.Steps.Count).Single(Goals.IsWood);
+        Household(town);
+        goals.Update(town.World);
+        Assert.Equal(0, goals.Current);
+        town.WaitUntil(Calendar.TicksPerDay);
+        Household(town);
+        goals.Update(town.World);
+        Assert.Equal(wood, goals.Current);
+        Assert.StartsWith("Before the winter, keep 5 logs: 5 for each home. You have 0 that no site needs. Build a wood camp", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
+        var store = town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 2));
+        var camp = town.Site(BuildingType.WoodCamp, 30, 50);
+        Assert.Contains("You have 0 that no site needs. Finish the wood camp", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
+        town.World.Remove<Site>(camp);
+        Assert.Contains("You have 2 that no site needs. Give work", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
+        Assert.Equal(0.4f, Goals.Share(town.World, wood), 3);
+
+        // With enough wood, the next goal comes. But a site can take the wood again, so it is no good news yet.
+        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 5))));
+        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
+        var site = town.Site(BuildingType.Hut, 12, 40);
+        Assert.Equal((-1, wood), (goals.Update(town.World), goals.Current));
+        town.World.Destroy(site);
+        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
+
+        // The end of the autumn decides, and it is good news only once.
+        town.WaitUntil((3 * Calendar.TicksPerDay) - 300);
+        Household(town);
+        Assert.Equal((wood, 0), (goals.Update(town.World), goals.Current));
+        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
+
+        // In winter the fires burn it, and the goal stays away.
+        town.World.Set(store, Stock.Empty);
+        while (town.World.Now < 3 * Calendar.TicksPerDay)
+        {
+            town.World.Tick();
+        }
+        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
+    }
+
+    [Fact]
+    public void In_winter_it_is_too_late_for_the_goal_of_the_wood()
+    {
+        var town = new SmallTown();
+        town.WaitUntil(3 * Calendar.TicksPerDay);
+        Household(town);
+        var goals = new GoalList();
+        goals.Update(town.World);
+        Assert.Equal(0, goals.Current);
+    }
+
+    private static void Household(SmallTown town) =>
+        town.World.Set(town.World.All<Building>().FirstOrDefault(item => item.Component.Type == BuildingType.Hut).Entity is { Id: > 0 } hut ? hut : town.Building(BuildingType.Hut, 56, 8), new Household(2, false, 10, false, false));
 
     [Fact]
     public void Free_people_have_no_job_and_idle_people_have_no_task()

@@ -7,6 +7,12 @@ render_mode specular_disabled, cull_disabled;
 uniform sampler2D bones : filter_nearest, repeat_disable;
 
 const int BONE_TEXELS = 69;
+const int HEAD = 4;
+
+// The bones of the lower arms. The two bones after each one are the hand and the fingers. The place is the left elbow.
+const int LEFT_ARM = 7;
+const int RIGHT_ARM = 16;
+const vec3 ELBOW = vec3(0.41, 1.307, -0.054);
 
 varying flat vec3 tint;
 varying float cloud;
@@ -17,19 +23,34 @@ void vertex() {
 	int slot = int(UV.x + 0.5);
 	int option = int(UV.y + 0.5);
 	tint = slot == 0 ? vec3(1.0) : texelFetch(bones, ivec2(BONE_TEXELS + slot - 1, row), 0).rgb;
+	if (INSTANCE_CUSTOM.w > 0.5 && INSTANCE_CUSTOM.w < 1.5 && slot == 0 && option == 0 && int(CUSTOM0.x) == HEAD && abs(COLOR.r - COLOR.b) < 0.3) {
+		// The eyes are the only parts of the head with no slot. They get the color of the eyelid when a person sleeps.
+		tint = texelFetch(bones, ivec2(BONE_TEXELS, row), 0).rgb;
+		COLOR.rgb = vec3(0.80, 0.66, 0.61);
+	}
 	cloud = cloud_light(MODEL_MATRIX[3].xz);
 	if (option > 0 && ((int(INSTANCE_CUSTOM.y + 0.5) >> (option - 1)) & 1) == 0) {
 		// This person does not have the part, so all its corners go to one point.
 		VERTEX = vec3(0.0, 0.5, 0.0);
 	} else {
+		vec4 weights = CUSTOM0;
+		if (INSTANCE_CUSTOM.w > 1.5) {
+			// The camera is at the eyes, so only the lower arms show. All the rest goes into the two elbows.
+			int bone = int(CUSTOM0[0]);
+			if (!((bone >= LEFT_ARM && bone < LEFT_ARM + 3) || (bone >= RIGHT_ARM && bone < RIGHT_ARM + 3))) {
+				bool is_left = VERTEX.x > 0.0;
+				VERTEX = is_left ? ELBOW : ELBOW * vec3(-1.0, 1.0, 1.0);
+				weights = vec4(float(is_left ? LEFT_ARM : RIGHT_ARM) + 0.999, 0.0, 0.0, 0.0);
+			}
+		}
 		vec4 x = vec4(0.0);
 		vec4 y = vec4(0.0);
 		vec4 z = vec4(0.0);
 		float total = 0.0;
 		for (int i = 0; i < 4; i++) {
-			float weight = fract(CUSTOM0[i]);
+			float weight = fract(weights[i]);
 			if (weight > 0.0) {
-				int texel = int(CUSTOM0[i]) * 3;
+				int texel = int(weights[i]) * 3;
 				x += texelFetch(bones, ivec2(texel, row), 0) * weight;
 				y += texelFetch(bones, ivec2(texel + 1, row), 0) * weight;
 				z += texelFetch(bones, ivec2(texel + 2, row), 0) * weight;

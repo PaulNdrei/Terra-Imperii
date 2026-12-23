@@ -59,11 +59,17 @@ internal sealed class Person
     /// <summary>The height in the picture, or 0 when nobody sees this person.</summary>
     public float Pixels { get; set; }
 
+    /// <summary>The eyes are closed: the person lies in bed.</summary>
+    public bool Sleeps => _clip.Name == "Sleep" && _blend > 0.6f;
+
     /// <summary>The number of the last tick with this person.</summary>
     public long Seen { get; set; }
 
     /// <summary>1 when a long load lies across the arms, 0 when it is on the shoulder.</summary>
     public float Across { get; private set; }
+
+    /// <summary>Carries each load before the body. At the eyes of a person, a log on the shoulder would hide the world.</summary>
+    public bool InArms { get; set; }
 
     public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora;
 
@@ -174,7 +180,7 @@ internal sealed class Person
         }
         if (_to.Load != Load.None)
         {
-            return (walks ? "Carry" : "Hold") + (OnShoulder ? "Shoulder" : "Arms");
+            return (walks ? "Carry" : "Hold") + (OnShoulder && !InArms ? "Shoulder" : "Arms");
         }
         var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe;
         if (walks)

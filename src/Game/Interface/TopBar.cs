@@ -5,10 +5,11 @@ using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim.Citizens;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The bar at the top: the goods, the date with the speed, and the people.</summary>
+/// <summary>The bar at the top: the goods, the date with the speed, the people, and the health of the city.</summary>
 internal sealed partial class TopBar : HBoxContainer
 {
     private readonly PlayState _play;
@@ -20,6 +21,12 @@ internal sealed partial class TopBar : HBoxContainer
     private readonly Label _free = Style.Text("", 16);
     private readonly Label _idle = Style.Text("", 16);
     private readonly List<SlotButton> _speeds = [];
+    private readonly Label _food = Style.Text("", 16);
+    private readonly Label _fuel = Style.Text("", 16);
+    private readonly Glyph _foodSign = new(Sign.Food, 22);
+    private readonly Glyph _fuelSign = new(Sign.Warmth, 22);
+    private readonly Glyph _face = new(Sign.Happy, 25);
+    private CityState _state = new(0, Level.Good, 0, Level.Good, 0, Level.Good, 0, 0, Level.Good);
     private Holding[] _count = [];
 
     public TopBar(PlayState play, IconStudio studio)
@@ -31,6 +38,7 @@ internal sealed partial class TopBar : HBoxContainer
         AddChild(GoodsPlate(studio));
         AddChild(TimePlate());
         AddChild(PeoplePlate());
+        AddChild(HealthPlate());
     }
 
     private Texts Texts => _play.Texts;
@@ -51,7 +59,12 @@ internal sealed partial class TopBar : HBoxContainer
         }
         _date.Text = CityWords.Date(Texts, world.Now);
         _season.Share = CityWords.SeasonShare(world.Now);
-        _people.Text = $"{world.All<Citizen>().Count}";
+        _state = CityState.Of(world);
+        _people.Text = $"{_state.People}/{_state.Beds}";
+        Paint(_people, _state.Homes);
+        Show(_food, _foodSign, _state.FoodDays, _state.Food);
+        Show(_fuel, _fuelSign, _state.FuelDays, _state.Fuel);
+        (_face.Sign, _face.Color) = (Style.FaceOf(_state.Face), Style.Of(_state.Face));
         _free.Text = $"{CityWords.Free(world).Count}";
         _idle.Text = $"{CityWords.Idle(world).Count}";
         _speeds[0].IsActive = _play.Clock.IsPaused;
@@ -64,7 +77,7 @@ internal sealed partial class TopBar : HBoxContainer
     private MarblePlate GoodsPlate(IconStudio studio)
     {
         var plate = new MarblePlate(false, 7, 1);
-        var row = Style.Row(13);
+        var row = Style.Row(9);
         foreach (var good in GoodKinds.All)
         {
             var amount = Style.Text("0", 16);
@@ -113,7 +126,7 @@ internal sealed partial class TopBar : HBoxContainer
         {
             var world = _play.World;
             var adults = world.All<Citizen>().Count(item => Body.IsAdult(item.Component, world.Now));
-            return new(Texts["people"], Texts["people.help", adults, world.All<Citizen>().Count - adults]);
+            return new(Texts["top.beds", _state.People, _state.Beds], Texts["top.beds.help", adults, _state.People - adults]);
         }));
         row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Free, 22, Style.TerracottaDark), _free), () => new(Texts["free"], Texts["free.help"])));
         var idle = new SlotButton(31, "", _play.NextIdle, sign: Sign.Idle)
@@ -127,6 +140,29 @@ internal sealed partial class TopBar : HBoxContainer
         plate.AddChild(row);
         return plate;
     }
+
+    // Three signs that tell the state of the city by their color.
+    private MarblePlate HealthPlate()
+    {
+        var plate = new MarblePlate(false, 7, 4);
+        plate.AddChild(Style.Row(
+            12,
+            TipLayer.For(Style.Row(3, _foodSign, _food), () => new(Texts["top.food", CityWords.Days(Texts, _state.FoodDays)], Texts["top.food.help"])),
+            TipLayer.For(Style.Row(3, _fuelSign, _fuel), () => new(Texts["top.fuel", CityWords.Days(Texts, _state.FuelDays)], Texts["top.fuel.help", Pantry.LogsPerWinterDay])),
+            TipLayer.For(Style.Row(0, _face), () => new(Texts["top.mood", MoodWords.Name(Texts, _state.Mood)], Texts[_state.Face == Level.Bad ? "top.mood.danger" : "top.mood.help"]))));
+        return plate;
+    }
+
+    private void Show(Label label, Glyph sign, int days, Level level)
+    {
+        label.Text = Texts["top.days", CityWords.Days(Texts, days)];
+        Paint(label, level);
+        sign.Color = Style.Of(level);
+    }
+
+    // Only a problem has a color. Else the numbers would shout all the time.
+    private static void Paint(Label label, Level level) =>
+        label.AddThemeColorOverride("font_color", level == Level.Good ? Style.Ink : Style.Of(level));
 
     /// <summary>A picture that keeps its shape at a small size.</summary>
     public static TextureRect Picture(Texture2D texture, float size) => Style.Quiet(new TextureRect

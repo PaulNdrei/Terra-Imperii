@@ -72,13 +72,15 @@ internal static class OrderCheck
     }
 
     private static bool IsErrand(Errand errand) =>
-        Known(errand.Kind) && (errand.Kind != ErrandKind.Haul || (IsGood(errand.Good) && IsAmount(errand.Amount)));
+        // Nobody sends a person to eat or to sleep: people decide that alone.
+        Known(errand.Kind) && errand.Kind < ErrandKind.Eat && (errand.Kind != ErrandKind.Haul || (IsGood(errand.Good) && IsAmount(errand.Amount)));
 
     private static bool IsAct(Act act) => Known(act.Deed) && act.Deed switch
     {
         Deed.Wait => act.Amount is > 0 and <= Calendar.TicksPerDay,
         Deed.Walk => act.Place == null || act.Target == 0,
-        Deed.Take or Deed.Put => IsGood(act.Good) && IsAmount(act.Amount),
+        Deed.Stride => act.Place != null && act.Target == 0,
+        Deed.Take or Deed.Put or Deed.Eat => IsGood(act.Good) && IsAmount(act.Amount),
         _ => true,
     };
 

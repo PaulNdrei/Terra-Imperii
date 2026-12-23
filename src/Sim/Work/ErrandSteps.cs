@@ -101,7 +101,7 @@ internal static class ErrandSteps
     }
 
     // A walk, or null when the person is already there. A walk with no way ends the errand.
-    private static Act? GoTo(World world, Ways ways, Entity person, Entity target)
+    internal static Act? GoTo(World world, Ways ways, Entity person, Entity target)
     {
         var at = world.Get<Position>(person);
         if (Reach.At(world, at, target))

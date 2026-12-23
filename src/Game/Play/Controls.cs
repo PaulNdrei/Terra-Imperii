@@ -81,6 +81,11 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
 
     public override void _Process(double delta)
     {
+        if (play.Mode == Mode.Leading)
+        {
+            marks.Hover = play.City.Hovered = 0;
+            return;
+        }
         _isOverWorld = _hasMouse && IsWorldAtMouse();
         Look();
         var isAiming = _isOverWorld && Box is null && play.Mode is Mode.Normal or Mode.GivingWork && _isOverWorld;

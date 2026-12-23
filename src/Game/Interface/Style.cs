@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Words;
 
 namespace Terra.Game.Interface;
 
@@ -15,6 +16,7 @@ internal static class Style
     public static readonly Color Ink = new("3b271a");
     public static readonly Color SoftInk = new("6e5642");
     public static readonly Color Good = new("5d7a2c");
+    public static readonly Color Care = new("c07f16");
     public static readonly Color Bad = new("b03a24");
 
     private static Font? _title;
@@ -39,6 +41,12 @@ internal static class Style
         }
         return label;
     }
+
+    /// <summary>Green, amber or red.</summary>
+    public static Color Of(Level level) => level switch { Level.Bad => Bad, Level.Low => Care, _ => Good };
+
+    /// <summary>A face for a mood.</summary>
+    public static Sign FaceOf(Level level) => level switch { Level.Bad => Sign.Sad, Level.Low => Sign.Calm, _ => Sign.Happy };
 
     /// <summary>A text that breaks into lines at a width.</summary>
     public static Label Paragraph(string text, float width, int size = 15, Color? color = null)

@@ -12,6 +12,9 @@ namespace Terra.Sim.Tests.Actions;
 // A body under direct control: only the small actions, with no plan.
 public sealed class ActionTests
 {
+    // At normal speed.
+    private const int Hour = 3_600 * World.TicksPerSecond;
+
     [Fact]
     public void A_player_can_chop_a_tree_carry_the_log_and_store_it_by_hand()
     {
@@ -126,12 +129,22 @@ public sealed class ActionTests
     [Fact]
     public void A_body_has_its_best_years_in_the_middle_of_life()
     {
-        Citizen Aged(int age) => new(Sex.Male, -(long)age * Calendar.TicksPerYear, 50, 50, 50);
+        Citizen Aged(int age) => new(Sex.Male, Body.BornFor(age, 0), 50, 50, 50);
         Assert.False(Body.IsAdult(Aged(13), 0));
         Assert.True(Body.IsAdult(Aged(14), 0));
         Assert.True(Body.MostWeight(Aged(6), 0) < Body.MostWeight(Aged(70), 0));
         Assert.True(Body.MostWeight(Aged(70), 0) < Body.MostWeight(Aged(30), 0));
         Assert.True(Body.Pace(Aged(70), Hands.Empty, 0) < Body.Pace(Aged(30), Hands.Empty, 0));
+    }
+
+    [Fact]
+    public void A_child_grows_three_times_faster_than_the_calendar_and_an_adult_does_not()
+    {
+        var (child, adult) = (new Citizen(Sex.Male, 0, 50, 50, 50), Body.Adulthood);
+        Assert.InRange(adult, 3 * Hour, 13 * Hour / 4);
+        Assert.Equal((6, 13, 14), (Body.Age(child, 2 * Calendar.TicksPerYear), Body.Age(child, adult - 1), Body.Age(child, adult)));
+        Assert.Equal((14, 15), (Body.Age(child, adult + Calendar.TicksPerYear - 1), Body.Age(child, adult + Calendar.TicksPerYear)));
+        Assert.All((int[])[0, 7, 13, 14, 60], age => Assert.Equal(age, Body.Age(child with { Born = Body.BornFor(age, 500) }, 500)));
     }
 
     [Fact]

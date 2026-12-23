@@ -24,8 +24,23 @@ internal enum Sign
     Demolish,
     KeepBuilding,
     Center,
+    TakeControl,
     Warning,
     Done,
+
+    /// <summary>A danger. Its shape differs from a warning too, for a player who does not see the red.</summary>
+    Danger,
+    News,
+    Food,
+    Water,
+    Sleep,
+    Warmth,
+    Bed,
+    Happy,
+    Calm,
+    Sad,
+    Up,
+    Down,
 }
 
 /// <summary>A small drawing for a button. It is made of lines, so it is sharp at each size.</summary>
@@ -161,10 +176,56 @@ internal sealed partial class Glyph : Control
                     Line(2, new Vector2(12, 12) + (way * 6), new Vector2(12, 12) + (way * 10));
                 }
                 break;
+            case Sign.TakeControl:
+                // An eye.
+                Line(2, new(2, 12), new(6, 7.6f), new(12, 5.8f), new(18, 7.6f), new(22, 12), new(18, 16.4f), new(12, 18.2f), new(6, 16.4f), new(2, 12));
+                DrawCircle(new(12, 12), 3.6f, _color, true, -1, true);
+                break;
             case Sign.Warning:
                 DrawCircle(new(12, 12), 9, _color, true, -1, true);
                 DrawLine(new(12, 6.5f), new(12, 13.5f), Style.Marble, 2.6f, true);
                 DrawCircle(new(12, 17), 1.6f, Style.Marble, true, -1, true);
+                break;
+            case Sign.Danger:
+                Fill(new(12, 2), new(23, 21.5f), new(1, 21.5f));
+                DrawLine(new(12, 8.5f), new(12, 14.5f), new Color("5f1a0f"), 2.6f, true);
+                DrawCircle(new(12, 18), 1.6f, new Color("5f1a0f"), true, -1, true);
+                break;
+            case Sign.News:
+                DrawArc(new(12, 12), 8.5f, 0, Mathf.Tau, 32, _color, 2, true);
+                DrawCircle(new(12, 7.5f), 1.5f, _color, true, -1, true);
+                DrawLine(new(12, 11), new(12, 17), _color, 2.4f, true);
+                break;
+            case Sign.Food:
+                // A bowl with steam.
+                Fill(new(2.5f, 12), new(21.5f, 12), new(19.5f, 17), new(15.5f, 20.5f), new(8.5f, 20.5f), new(4.5f, 17));
+                Line(1.8f, new(8.5f, 9), new(7.5f, 6.5f), new(9, 4));
+                Line(1.8f, new(14, 9), new(13, 6.5f), new(14.5f, 4));
+                break;
+            case Sign.Water:
+                Drop(12, 2, 13.8f, 6.6f);
+                break;
+            case Sign.Sleep:
+                Moon();
+                break;
+            case Sign.Warmth:
+                Fill(new(12.5f, 1.5f), new(16, 7), new(17.5f, 6), new(20, 12.5f), new(18.5f, 18.5f), new(14, 22), new(10, 22), new(5.5f, 18.5f), new(4, 13), new(6.5f, 8), new(8.5f, 10.5f));
+                DrawCircle(new(12, 17), 3.1f, Style.Marble, true, -1, true);
+                break;
+            case Sign.Bed:
+                Line(2.4f, new(2.5f, 5), new(2.5f, 20));
+                Line(2.4f, new(21.5f, 13), new(21.5f, 20));
+                Fill(new(2.5f, 12.5f), new(21.5f, 12.5f), new(21.5f, 17), new(2.5f, 17));
+                DrawCircle(new(6.8f, 9.2f), 2.4f, _color, true, -1, true);
+                break;
+            case Sign.Happy or Sign.Calm or Sign.Sad:
+                Face();
+                break;
+            case Sign.Up:
+                Fill(new(12, 5), new(19, 17), new(5, 17));
+                break;
+            case Sign.Down:
+                Fill(new(12, 19), new(5, 7), new(19, 7));
                 break;
             case Sign.Done:
                 Line(3, new(5, 12.5f), new(10, 17.5f), new(19.5f, 6.5f));
@@ -186,6 +247,45 @@ internal sealed partial class Glyph : Control
 
     private void Body(float x, float down = 0) =>
         Fill(new(x - 5.6f, 20.5f), new(x - 4.8f, 14 + down), new(x - 2.2f, 12 + down), new(x + 2.2f, 12 + down), new(x + 4.8f, 14 + down), new(x + 5.6f, 20.5f));
+
+    private void Drop(float x, float top, float middle, float half)
+    {
+        DrawCircle(new(x, middle), half, _color, true, -1, true);
+        Fill(new(x, top), new(x + (half * 0.92f), middle - (half * 0.4f)), new(x - (half * 0.92f), middle - (half * 0.4f)));
+    }
+
+    private void Moon()
+    {
+        List<Vector2> edge = [];
+        for (var i = 0; i <= 14; i++)
+        {
+            edge.Add(new Vector2(11.5f, 12.5f) + (Vector2.FromAngle(Mathf.Lerp(-1.2f, 2.77f, i / 14f)) * 9));
+        }
+        for (var i = 14; i >= 0; i--)
+        {
+            edge.Add(new Vector2(8.2f, 8.8f) + (Vector2.FromAngle(Mathf.Lerp(-0.62f, 2.19f, i / 14f)) * 7.3f));
+        }
+        Fill([.. edge]);
+    }
+
+    private void Face()
+    {
+        DrawCircle(new(12, 12), 10, _color, true, -1, true);
+        DrawCircle(new(8.4f, 9.6f), 1.5f, Style.Marble, true, -1, true);
+        DrawCircle(new(15.6f, 9.6f), 1.5f, Style.Marble, true, -1, true);
+        if (_sign == Sign.Calm)
+        {
+            DrawLine(new(8, 15.6f), new(16, 15.6f), Style.Marble, 2, true);
+        }
+        else if (_sign == Sign.Happy)
+        {
+            DrawArc(new(12, 12.4f), 5, 0.45f, Mathf.Pi - 0.45f, 16, Style.Marble, 2, true);
+        }
+        else
+        {
+            DrawArc(new(12, 19), 4.6f, Mathf.Pi + 0.5f, Mathf.Tau - 0.5f, 16, Style.Marble, 2, true);
+        }
+    }
 
     private void Hammer()
     {

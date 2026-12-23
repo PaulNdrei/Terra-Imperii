@@ -31,7 +31,7 @@ public sealed class HireSystem : ISystem
         List<(Entity Person, Position At)> free = [];
         foreach (var (person, citizen) in world.All<Citizen>())
         {
-            if (!Body.IsAdult(citizen, world.Now))
+            if (!Body.IsAdult(citizen, world.Now) || world.Has<Families.Leaving>(person))
             {
                 continue;
             }
@@ -57,7 +57,8 @@ public sealed class HireSystem : ISystem
         [.. world.All<Job>().Where(item => item.Component.Workplace == workplace.Id).Select(item => item.Entity)];
 
     // With too few people, a workplace with two people more than another one gives one away. Else a new quarry waits
-    // for ever while three people cut wood. A job from the player stays.
+    // for ever while three people cut wood. A job from the player stays, and also the job of a
+    // person whom the player leads now.
     private static void Balance(World world)
     {
         List<Entity> workplaces = [];
@@ -88,7 +89,7 @@ public sealed class HireSystem : ISystem
         {
             return;
         }
-        var mover = workers[most.Id].LastOrDefault(person => !world.Get<Job>(person).ByOrder);
+        var mover = workers[most.Id].LastOrDefault(person => !world.Get<Job>(person).ByOrder && !world.Has<Controlled>(person));
         if (mover != default)
         {
             world.Set(mover, new Job(least.Id, false));

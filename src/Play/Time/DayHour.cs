@@ -8,8 +8,8 @@ namespace Terra.Play.Time;
 /// </summary>
 public static class DayHour
 {
-    /// <summary>The part of the day when the night starts. The rules send the people to bed at the same moment.</summary>
-    public const double NightStart = 2.0 / 3;
+    /// <summary>The part of the day when the night starts. The rules own it, so the people go to bed at the dusk of the sky.</summary>
+    public const double NightStart = (double)Clock.NightStart / Calendar.TicksPerDay;
 
     /// <summary>The hour of the first tick: the sun is up and the light is gold.</summary>
     public const double Morning = 7;

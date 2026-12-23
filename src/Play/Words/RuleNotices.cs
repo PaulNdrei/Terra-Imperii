@@ -1,0 +1,102 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Moods;
+using Terra.Sim.Notices;
+using RuleNotice = Terra.Sim.Notices.Notice;
+
+namespace Terra.Play.Words;
+
+/// <summary>Turns the notices of the rules into words, with the thing or the person that shows the problem best.</summary>
+internal static class RuleNotices
+{
+    // The rules keep news for a day. On the screen, good news is short, and a loss stays a little longer.
+    private const int GoodNews = 120 * World.TicksPerSecond;
+    private const int SadNews = 300 * World.TicksPerSecond;
+    private const int Kept = Calendar.TicksPerDay;
+
+    /// <summary>The problems that go on.</summary>
+    public static IEnumerable<Notice> Problems(World world, Texts texts)
+    {
+        // The missing logs are the reason of the cold, so both are one message.
+        var isCold = Find(world, NoticeKind.Freezing) is not null;
+        return Say(world, texts, notice => notice.Until == 0 && !(isCold && notice.Kind == NoticeKind.LittleFuel) && !IsQuiet(world, notice));
+    }
+
+    // Good advice shows for a short time of each day. The player can want a small city.
+    private static bool IsQuiet(World world, RuleNotice notice) =>
+        notice.Kind == NoticeKind.HomesFull && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews;
+
+    /// <summary>What happened a short time ago.</summary>
+    public static IEnumerable<Notice> News(World world, Texts texts) =>
+        Say(world, texts, notice => notice.Until > 0 && IsFresh(world, notice));
+
+    private static IEnumerable<Notice> Say(World world, Texts texts, Func<RuleNotice, bool> isWanted) =>
+        world.All<RuleNotice>().Select(item => item.Component).Where(isWanted)
+            .OrderBy(notice => notice.Kind).Select(notice => Say(world, texts, notice));
+
+    public static RuleNotice? Find(World world, NoticeKind kind) =>
+        world.All<RuleNotice>().FirstOrDefault(item => item.Component.Kind == kind).Component;
+
+    private static bool IsFresh(World world, RuleNotice notice) =>
+        world.Now < notice.Until - Kept + (notice.Severity == Severity.Info ? GoodNews : SadNews);
+
+    private static Notice Say(World world, Texts texts, RuleNotice notice)
+    {
+        var help = Help(world, notice.Kind);
+        var text = notice.Kind switch
+        {
+            // With hungry people, the days of food are not the news. The food can also be too far away.
+            NoticeKind.LittleFood when notice.Count > 0 => texts["notice.Hungry", notice.Count],
+            NoticeKind.LittleFood => texts[notice.Key, CityWords.Days(texts, Pantry.FoodDays(world))],
+            NoticeKind.Freezing when Find(world, NoticeKind.LittleFuel) is { } fuel =>
+                texts[notice.Count == 1 ? "notice.Freezing.fuel-one" : "notice.Freezing.fuel", notice.Count, texts["units.Wood", fuel.Count]],
+            NoticeKind.Birth when notice.Count == 1 && Youngest(world) is { } child =>
+                texts[$"notice.Birth.{world.Get<Citizen>(new(child)).Sex}", PersonWords.Name(world, child)],
+            _ => texts[notice.Key, notice.Count],
+        };
+        return new(
+            help is null ? text : $"{text}. {texts[$"notice.help.{help}"]}",
+            Person(world, notice) ?? notice.Place, help, notice.Severity, notice.At, notice.Key);
+    }
+
+    // A person who suffers says more than a place on the ground: the panel shows the reasons.
+    private static int? Person(World world, RuleNotice notice) => notice.Kind switch
+    {
+        NoticeKind.Unhappy => world.All<Mood>().Where(item => MoodWords.ThinksOfLeaving(world, item.Entity.Id))
+            .OrderBy(item => item.Component.LowSince).Select(item => (int?)item.Entity.Id).FirstOrDefault(),
+        NoticeKind.LittleFood when notice.Count > 0 => First(world, needs => needs.Food),
+        NoticeKind.Thirsty => First(world, needs => needs.Water),
+        NoticeKind.Birth => Youngest(world),
+        NoticeKind.Freezing => First(world, needs => needs.Warmth, person => world.TryGet<Resident>(person, out var resident) && !Hearth.HasFuel(world, new(resident.Home))),
+        NoticeKind.NoHome => world.All<Needs>().Where(item => !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity))
+            .Select(item => (int?)item.Entity.Id).FirstOrDefault(),
+        _ => null,
+    };
+
+    private static int? Youngest(World world) =>
+        world.All<Citizen>().OrderByDescending(item => item.Component.Born).ThenByDescending(item => item.Entity.Id)
+            .Select(item => (int?)item.Entity.Id).FirstOrDefault();
+
+    private static int? First(World world, Func<Needs, int> need, Func<Entity, bool>? isWanted = null) =>
+        world.All<Needs>().Where(item => !world.Has<Leaving>(item.Entity) && need(item.Component) == 0 && isWanted?.Invoke(item.Entity) != false)
+            .OrderBy(item => item.Component.Health).Select(item => (int?)item.Entity.Id).FirstOrDefault();
+
+    // The building that ends the problem, if nobody builds it already.
+    private static BuildingType? Help(World world, NoticeKind kind)
+    {
+        return kind switch
+        {
+            NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(type => HomeKinds.Of(type) is not null) ? null : BuildingType.Hut,
+            NoticeKind.NoTrees => IsPlanned(type => type == BuildingType.WoodCamp) ? null : BuildingType.WoodCamp,
+            NoticeKind.WaterFar => IsPlanned(type => type == BuildingType.Well) ? null : BuildingType.Well,
+            _ => null,
+        };
+
+        bool IsPlanned(Func<BuildingType, bool> isWanted) =>
+            world.All<Building>().Any(item => world.Has<Site>(item.Entity) && isWanted(item.Component.Type));
+    }
+}

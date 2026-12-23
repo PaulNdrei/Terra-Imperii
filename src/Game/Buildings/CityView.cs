@@ -3,6 +3,7 @@ using Terra.Game.Land;
 using Terra.Game.Moments;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Homes;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Buildings;
@@ -27,6 +28,12 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     public int Hovered { get; set; }
 
     public Func<int, bool> IsSelected { get; set; } = _ => false;
+
+    /// <summary>
+    /// While the player is one of the people, only this building opens, or none with 0. With null, the camera and the
+    /// selection open them.
+    /// </summary>
+    public int? OnlyOpen { get; set; }
 
     /// <summary>Reads the world again after a tick.</summary>
     public void Follow()
@@ -75,8 +82,9 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
         foreach (var (id, view) in _views)
         {
             var apart = eye.DistanceTo(view.Position + (Vector3.Up * 2));
-            view.IsOpen = IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom);
+            view.IsOpen = OnlyOpen is { } only ? id == only : IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom);
             view.IsHovered = id == Hovered;
+            view.IsLit = Hearth.IsLit(world, new(id));
         }
     }
 

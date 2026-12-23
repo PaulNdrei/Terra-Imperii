@@ -17,11 +17,12 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly CommandCard _commands;
     private readonly SideNotes _notes;
     private readonly PointerWords _words;
+    private readonly HandPrompt _hand;
     private double _sinceLook = 1;
     private int _seenSelection = -1;
     private Mode _seenMode;
 
-    public PlayInterface(PlayState play, Controls controls, Placer placer, Paints paints, Func<Vector2, float> height)
+    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, Paints paints, Func<Vector2, float> height)
     {
         _play = play;
         _studio = new IconStudio(paints);
@@ -30,10 +31,11 @@ internal sealed partial class PlayInterface : CanvasLayer
         _commands = new CommandCard(play, _studio);
         _notes = new SideNotes(play);
         _words = new PointerWords(play, controls, placer, height);
+        _hand = new HandPrompt(play, direct);
     }
 
     public PlayInterface()
-        : this(null!, null!, null!, null!, _ => 0)
+        : this(null!, null!, null!, null!, null!, _ => 0)
     {
     }
 
@@ -42,7 +44,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         AddChild(_studio);
         GetWindow().SizeChanged += Fit;
         Fit();
-        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, new TipLayer()])
+        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, _hand, new TipLayer()])
         {
             AddChild(part);
         }
@@ -73,5 +75,9 @@ internal sealed partial class PlayInterface : CanvasLayer
         _selection.Refresh();
         _commands.Refresh();
         _notes.Refresh();
+
+        // One of the people sees the city, not its panels.
+        var isLeading = _play.Mode == Mode.Leading;
+        (_selection.Visible, _commands.Visible) = (_selection.Visible && !isLeading, !isLeading);
     }
 }

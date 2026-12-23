@@ -42,7 +42,7 @@ internal sealed partial class CommandCard : MarblePlate
     {
         var isMenu = _play.Mode is Mode.Menu or Mode.Placing or Mode.Replacing;
         var commands = isMenu ? [] : Commands.Shared(_play.World, _play.Selection.Active(_play.World));
-        var shape = $"{isMenu}|{_play.Mode == Mode.Replacing}|{string.Join(',', commands)}";
+        var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{string.Join(',', commands)}";
         if (shape != _shape)
         {
             _shape = shape;
@@ -52,7 +52,7 @@ internal sealed partial class CommandCard : MarblePlate
         }
         foreach (var (key, button) in _buttons)
         {
-            button.IsActive = (_play.Mode == Mode.Placing && BuildMenu.Of(key) == _play.Type)
+            button.IsActive = (_play.Mode == Mode.Placing && BuildMenu.Pages[_play.Page].Of(key) == _play.Type)
                 || (_play.Mode == Mode.GivingWork && !isMenu && key == Commands.Key(Command.GiveWork));
         }
         ResetSize();
@@ -63,25 +63,35 @@ internal sealed partial class CommandCard : MarblePlate
     private VBoxContainer Menu()
     {
         var isChange = _play.Mode == Mode.Replacing;
+        var page = BuildMenu.Pages[_play.Page];
         var grid = Style.Quiet(new GridContainer { Columns = BuildMenu.Columns });
         grid.AddThemeConstantOverride("h_separation", 6);
         grid.AddThemeConstantOverride("v_separation", 6);
-        foreach (var key in BuildMenu.Keys.Take(BuildMenu.Entries.Max(entry => BuildMenu.Keys.IndexOf(entry.Key)) + 1))
+
+        // Each page has the same size, so the buttons stay in their place. The last corner closes the menu.
+        foreach (var key in BuildMenu.Keys[..^1])
         {
-            if (BuildMenu.Of(key) is not { } type || (isChange && !Replacing.CanBecome(type)))
+            if (page.Of(key) is not { } type || (isChange && !Replacing.CanBecome(type)))
             {
-                grid.AddChild(Style.Quiet(new Control { CustomMinimumSize = new(Slot, Slot) }));
+                grid.AddChild(new EmptySlot(Slot));
                 continue;
             }
             var button = new SlotButton(Slot, $"{key}", () => _play.Choose(type), _studio.Of(type)) { Tip = () => TipOf(type, key) };
             _buttons[key] = button;
             grid.AddChild(button);
         }
-
-        // The last corner of the grid closes the menu.
-        grid.AddChild(Style.Quiet(new Control { CustomMinimumSize = new(Slot, Slot) }));
         grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: "Esc") });
-        return Style.Column(6, Style.Text(Texts[isChange ? "command.replace" : "command.build"], 17, Style.TerracottaDark, true), grid);
+        var tabs = Style.Row(4, Style.Text("Tab", 12, Style.SoftInk));
+        for (var i = 0; i < BuildMenu.Pages.Count; i++)
+        {
+            var number = i;
+            tabs.AddChild(TipLayer.For(
+                new PageTab(Texts[$"menu.{BuildMenu.Pages[i].Name}"], i == _play.Page, () => _play.Turn(number)) { Name = $"Page{i}" },
+                () => new(Texts["menu.page"], Texts["menu.page.help"], Key: "Tab")));
+        }
+        var title = Style.Text(Texts[isChange ? "command.replace" : "command.build"], 17, Style.TerracottaDark, true);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        return Style.Column(6, Style.Row(8, title, tabs), grid);
     }
 
     private Tip TipOf(BuildingType type, char key)
@@ -123,5 +133,57 @@ internal sealed partial class CommandCard : MarblePlate
         _buttons['B'] = build;
         row.AddChild(build);
         return row;
+    }
+}
+
+/// <summary>A place of the grid for a building that comes later.</summary>
+internal sealed partial class EmptySlot : Control
+{
+    public EmptySlot()
+        : this(48)
+    {
+    }
+
+    public EmptySlot(float size)
+    {
+        CustomMinimumSize = new(size, size);
+        MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    public override void _Draw() =>
+        DrawStyleBox(Style.Box(new Color(Style.MarbleShade, 0.45f), new Color(Style.Bronze, 0.3f), 5, 1), new Rect2(Vector2.One, Size - (Vector2.One * 2)));
+}
+
+/// <summary>The name of a page of the menu. The open page has the color of clay.</summary>
+internal sealed partial class PageTab : PanelContainer
+{
+    private readonly Action _press;
+
+    public PageTab()
+        : this("", false, () => { })
+    {
+    }
+
+    public PageTab(string text, bool isOpen, Action press)
+    {
+        _press = press;
+        var box = Style.Box(isOpen ? Style.Terracotta : Style.MarbleShade, isOpen ? Style.TerracottaDark : Style.Bronze, 4, 1);
+        box.SetContentMarginAll(2);
+        box.ContentMarginLeft = box.ContentMarginRight = 9;
+        AddThemeStyleboxOverride("panel", box);
+        MouseDefaultCursorShape = CursorShape.PointingHand;
+        AddChild(Style.Text(text, 14, isOpen ? Style.Marble : Style.SoftInk));
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
+        {
+            _press();
+        }
+        if (@event is InputEventMouseButton)
+        {
+            AcceptEvent();
+        }
     }
 }

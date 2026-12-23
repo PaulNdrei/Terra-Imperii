@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Notices;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -23,6 +24,10 @@ public static class BuildingWords
             var share = Demolishing.Progress(world, entity) / 10;
             return demolition.Next is { } next ? texts["state.replace", texts[$"building.{next.Type}"], share] : texts["state.demolition", share];
         }
+        if (HomeWords.IsHome(world, id) && HomeWords.People(world, id).Count == 0)
+        {
+            return texts["state.home-empty"];
+        }
         if (Storage.IsStore(world, entity))
         {
             return texts[IsFull(world, entity) ? "state.store-full" : "state.Store"];
@@ -31,16 +36,27 @@ public static class BuildingWords
         {
             return texts[$"state.{building.Type}"];
         }
-        if (HireSystem.Workers(world, entity).Count == 0)
+        return HireSystem.Workers(world, entity).Count == 0 ? texts["state.no-workers"] : Waits(world, texts, entity);
+    }
+
+    /// <summary>What a site or a workplace waits for, for a person who wants to work there.</summary>
+    public static string Waits(World world, Texts texts, Entity entity)
+    {
+        if (world.Has<Site>(entity))
         {
-            return texts["state.no-workers"];
+            return Site(world, texts, entity);
         }
+        var building = world.Get<Building>(entity);
         if (world.TryGet<Field>(entity, out var field))
         {
             return Farm(world, texts, field);
         }
         if (building.Kind.Recipe is not { } recipe)
         {
+            if (RuleNotices.Find(world, NoticeKind.NoTrees)?.Place == entity.Id)
+            {
+                return texts["state.no-trees"];
+            }
             return texts[$"state.{building.Type}"];
         }
         if (Storage.Room(world, entity, recipe.Out) < recipe.Amount)

@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Work;
 
@@ -24,16 +25,20 @@ public static class PersonWords
     {
         var isWoman = world.Get<Citizen>(new(person)).Sex == Sex.Female;
         var names = isWoman ? Women : Men;
-        var family = Families[person % Families.Length];
+
+        // A child has the name of the father, and a Roman wife keeps the name of her own family.
+        var father = Family.Of(world, new(person)).Father;
+        var family = Families[(father == 0 ? person : father) % Families.Length];
         return $"{names[person * 7 % names.Length]} {(isWoman ? family : family[..^1] + "us")}";
     }
 
     public static string Job(World world, Texts texts, int person)
     {
         var entity = new Entity(person);
-        if (!Body.IsAdult(world.Get<Citizen>(entity), world.Now))
+        var citizen = world.Get<Citizen>(entity);
+        if (!Body.IsAdult(citizen, world.Now))
         {
-            return texts["job.child"];
+            return texts[$"job.child.{citizen.Sex}"];
         }
         return world.TryGet<Job>(entity, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace)
             ? texts[$"job.{workplace.Type}"]
@@ -66,6 +71,10 @@ public static class PersonWords
     public static string Doing(World world, Texts texts, int person)
     {
         var entity = new Entity(person);
+        if (world.Has<Leaving>(entity))
+        {
+            return texts["doing.leaves"];
+        }
         if (world.TryGet<Stay>(entity, out var stay))
         {
             return texts[stay.Until == 0 ? "doing.sent" : "doing.stay"];
@@ -88,6 +97,10 @@ public static class PersonWords
         if (errand.Kind == ErrandKind.Haul)
         {
             return Haul(world, texts, person, errand);
+        }
+        if (errand.Kind >= ErrandKind.Eat)
+        {
+            return texts[isOnTheWay || act.Deed == Deed.Take ? $"goes.{errand.Kind}" : $"does.{errand.Kind}"];
         }
         if (act.Deed == Deed.Take || (isOnTheWay && act.Target != errand.To))
         {

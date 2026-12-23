@@ -1,0 +1,88 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+
+namespace Terra.Sim.Living;
+
+/// <summary>The rules of the actions that serve the body: eat, drink, sleep and light the fire at home.</summary>
+internal static class NeedRules
+{
+    private const int EatTicks = 60;
+    private const int DrinkTicks = 40;
+    private const int SleepTicks = 200;
+    private const int KindleTicks = 30;
+
+    /// <summary>Says if the person can do it from this place.</summary>
+    public static Refusal Check(World world, Entity person, Act act, Position at)
+    {
+        if (!world.TryGet<Needs>(person, out var needs))
+        {
+            return Refusal.NotReady;
+        }
+        var target = new Entity(act.Target);
+        switch (act.Deed)
+        {
+            case Deed.Eat:
+                return world.Get<Hands>(person).Holds(act.Good) == 0
+                    ? Refusal.HandsEmpty
+                    : needs.Appetite(act.Good) > 0 && act.Amount > 0 ? Refusal.None : Refusal.NotReady;
+            case Deed.Drink when act.Target == 0:
+                return Springs.IsWater(world, at) ? Refusal.None : Refusal.NothingThere;
+            case Deed.Sleep when act.Target == 0:
+                return Refusal.None;
+        }
+        if (!world.TryGet<Building>(target, out var building))
+        {
+            return Refusal.Gone;
+        }
+        if (!Storage.IsReady(world, target))
+        {
+            return Refusal.NotReady;
+        }
+        if (act.Deed == Deed.Drink)
+        {
+            return building.Type != BuildingType.Well
+                ? Refusal.WrongPlace
+                : Reach.At(world, at, target) ? Refusal.None : Refusal.TooFar;
+        }
+        if (HomeKinds.Of(building.Type) == null || !Reach.Inside(world, at, target))
+        {
+            return Refusal.WrongPlace;
+        }
+        return act.Deed == Deed.Kindle && world.Get<Stock>(target).Held[Good.Wood] == 0
+            ? Refusal.NothingThere
+            : Refusal.None;
+    }
+
+    public static int Ticks(Act act) => act.Deed switch
+    {
+        Deed.Eat => EatTicks,
+        Deed.Drink => DrinkTicks,
+        Deed.Sleep => SleepTicks,
+        _ => KindleTicks,
+    };
+
+    public static void Finish(World world, Entity person, Act act)
+    {
+        var needs = world.Get<Needs>(person);
+        switch (act.Deed)
+        {
+            case Deed.Eat:
+                var hands = world.Get<Hands>(person);
+                var eaten = Math.Min(Math.Min(act.Amount, hands.Holds(act.Good)), needs.Appetite(act.Good));
+                world.Set(person, hands.With(act.Good, -eaten));
+                world.Set(person, needs with { Food = needs.Food + (eaten * Needs.FoodIn(act.Good)), LastMeal = act.Good });
+                break;
+            case Deed.Drink:
+                world.Set(person, needs with { Water = Needs.Full });
+                break;
+            case Deed.Kindle:
+                Storage.Change(world, new(act.Target), Good.Wood, -1);
+                world.Set(new(act.Target), new Hearth(world.Now + Hearth.LogTicks));
+                break;
+        }
+    }
+}

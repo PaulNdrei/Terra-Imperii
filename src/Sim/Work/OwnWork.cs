@@ -12,9 +12,6 @@ namespace Terra.Sim.Work;
 /// <summary>Finds the next piece of work for a person in the own workplace.</summary>
 internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees)
 {
-    /// <summary>A woodcutter goes this far from the camp, in the cost of the way: 10 for each cell.</summary>
-    private const int Forest = 500;
-
     /// <summary>With this many logs on the ground near the camp, the cutters help to carry.</summary>
     private const int MostLogs = 4;
     private const int LogsNear = 60_000;
@@ -56,15 +53,19 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         foreach (var (entity, cell) in trees.Read(world))
         {
             var (dc, dr) = (Math.Abs(cell.C - door.C), Math.Abs(cell.R - door.R));
+            if (!Woods.MayReach(cell, door))
+            {
+                continue;
+            }
             var apart = 10 * Math.Max(dc, dr);
             // The trees near the camp go first, and of those the ones near the person.
             var side = 5 * Math.Max(Math.Abs(cell.C - here.C), Math.Abs(cell.R - here.R));
-            if (apart > Forest || apart + side >= best || ledger.Claims(entity.Id) > 0)
+            if (apart + side >= best || ledger.Claims(entity.Id) > 0)
             {
                 continue;
             }
             var way = ways.Distance(world, cell, door);
-            if (way <= Forest && way + side < best)
+            if (way <= Woods.Farthest && way + side < best)
             {
                 (best, tree) = (way + side, entity.Id);
             }
@@ -91,13 +92,14 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         var hands = world.Get<Hands>(person);
         var canReap = ledger.Room(farm, Good.Grain) - hands.Holds(Good.Grain) > 0
             && hands.Room(Good.Grain, Body.MostWeight(world.Get<Citizen>(person), world.Now)) > 0;
+        var isWinter = Clock.IsWinter(world.Now);
         var (best, plot, kind) = (long.MaxValue, 0, ErrandKind.Sow);
         for (var i = 0; i < field.Cells.Count; i++)
         {
             var entity = field.Plot(i);
             var stage = world.Get<Plot>(entity).Stage(world.Now);
             var reap = stage == PlotStage.Ripe && canReap;
-            if ((!reap && (stage != PlotStage.Bare || hands.Load != Good.None)) || ledger.Claims(entity.Id) > 0)
+            if ((!reap && (stage != PlotStage.Bare || isWinter || hands.Load != Good.None)) || ledger.Claims(entity.Id) > 0)
             {
                 continue;
             }

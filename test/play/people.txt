@@ -1,0 +1,47 @@
+# The panel of a person, of the family and of the home, then a notice, and the second page of the menu.
+wheel -4
+wait 1.5
+until home:1 20
+until parent 90
+click parent
+expect is:Adult
+expect part:Home
+expect part:Relative0
+click part:Relative0
+expect selected:1
+expect part:Home
+click part:Home
+expect is:Building
+expect part:Resident0
+click part:Resident0
+expect part:Home
+
+# People with no home are a warning. A click goes to one of them and holds a hut.
+key Esc
+click Hut
+key X
+speed 12
+until notice:NoHome 90
+speed 1
+hold W 1
+click part:Notice0
+expect mode:Placing
+expect part:Home:0
+wait 1.5
+expect near:selected:6
+key Esc
+key Esc
+
+# The buildings of a city are on the second page.
+key B
+expect page:0
+key Tab
+expect page:1
+key W
+expect mode:Placing
+key Esc
+click button:B
+click part:Page1
+click button:E
+expect mode:Placing
+key Esc

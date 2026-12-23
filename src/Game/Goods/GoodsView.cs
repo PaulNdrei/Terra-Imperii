@@ -19,6 +19,7 @@ internal sealed partial class GoodsView : Node3D
     private readonly CityView _city;
     private readonly Dictionary<Good, MultiMesh> _many = [];
     private readonly Dictionary<Good, List<float>> _values = [];
+    private readonly List<(Transform3D ToStack, Aabb Room)> _stacks = [];
     private (long, long, long) _seen = (-1, -1, -1);
 
     public GoodsView(SimWorld world, LandView land, CityView city, Paints paints)
@@ -44,6 +45,7 @@ internal sealed partial class GoodsView : Node3D
         {
             values.Clear();
         }
+        _stacks.Clear();
         foreach (var (entity, pile) in _world.All<Pile>())
         {
             var at = _world.Get<Position>(entity);
@@ -58,6 +60,10 @@ internal sealed partial class GoodsView : Node3D
                 foreach (var good in GoodKinds.All.Where(good => stock.Held[good] > 0))
                 {
                     var shelf = StockPlaces.Of(view, good, _world.Has<Site>(entity));
+                    if (shelf.OnGround)
+                    {
+                        Remember(good, Math.Min(stock.Held[good], shelf.Most), entity.Id, view.Transform * shelf.Place, shelf.Wide);
+                    }
                     Put(good, Math.Min(stock.Held[good], shelf.Most), entity.Id, view.Transform * shelf.Place, shelf.Wide, shelf.OnGround);
                 }
             }
@@ -74,6 +80,29 @@ internal sealed partial class GoodsView : Node3D
 
     public override void _Process(double delta) =>
         Visible = GetViewport().GetCamera3D() is { } eye && eye.GlobalPosition.Y - _land.HeightAt(eye.GlobalPosition.X, eye.GlobalPosition.Z) < Range;
+
+    /// <summary>
+    /// The goods beside a building are between the eyes and a camera at this place. Nothing stops a body that walks
+    /// into a stack, so that stack does not count: else the camera would end in the head.
+    /// </summary>
+    public bool Hides(Vector3 eyes, Vector3 place)
+    {
+        Vector3 Over(Vector3 at, float high) => at with { Y = high - _land.HeightAt(at.X, at.Z) };
+        var (feet, camera) = (Over(eyes, _land.HeightAt(eyes.X, eyes.Z) + 0.1f), Over(place, place.Y));
+        return _stacks.Any(stack => stack.Room.HasPoint(stack.ToStack * camera) && !stack.Room.HasPoint(stack.ToStack * feet));
+    }
+
+    private void Remember(Good good, int amount, int seed, Transform3D at, int wide)
+    {
+        // The size of the largest unit, and a little air for the edge of the picture. The place of a unit is its foot.
+        var size = good == Good.Wood ? new Vector3(2.4f, 0.5f, 0.8f) : new Vector3(1.3f, 0.7f, 1.3f);
+        var foot = new Vector3(size.X / 2, 0, size.Z / 2);
+        var units = Stacks.Of(good, amount, seed, wide).Select(unit => new Aabb((unit.Origin with { Y = Mathf.Max(0, unit.Origin.Y - 0.2f) }) - foot, size)).ToArray();
+        if (units.Length > 0)
+        {
+            _stacks.Add(((at with { Origin = at.Origin with { Y = 0 } }).AffineInverse(), units.Aggregate((one, other) => one.Merge(other))));
+        }
+    }
 
     private void Put(Good good, int amount, int seed, Transform3D at, int wide, bool onGround)
     {

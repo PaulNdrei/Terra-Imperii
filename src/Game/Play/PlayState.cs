@@ -7,6 +7,7 @@ using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Time;
 using Terra.Play.Words;
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
@@ -31,6 +32,9 @@ internal enum Mode
 
     /// <summary>The menu chooses the new type of the selected buildings.</summary>
     Replacing,
+
+    /// <summary>The player is one of the people. See <see cref="DirectControl"/>.</summary>
+    Leading,
 }
 
 /// <summary>
@@ -64,6 +68,9 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     /// <summary>The building at the pointer in the mode <see cref="Mode.Placing"/>.</summary>
     public BuildingType Type { get; private set; }
 
+    /// <summary>The open page of the menu of buildings.</summary>
+    public int Page { get; private set; }
+
     /// <summary>A short answer at a place of the world.</summary>
     public event Action<Answer, string, Vector2>? Answered;
 
@@ -75,6 +82,9 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
 
     /// <summary>The building at the pointer should have this turn.</summary>
     public event Action<int>? Turned;
+
+    /// <summary>The player wants to be this person.</summary>
+    public event Action<int>? Led;
 
     /// <summary>The words of a serious problem, or null. They stay on the screen.</summary>
     public string? Problem { get; private set; }
@@ -150,6 +160,11 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     /// <summary>The rules changed their mind after the click, such as for two buildings on one place.</summary>
     public void Refused(RefusedOrder refused)
     {
+        if (refused.Order is Perform perform && (perform.Act.Deed == Deed.Stride || !world.Has<Position>(new(perform.Person))))
+        {
+            // A step of a body that the player just left.
+            return;
+        }
         var key = Response.KeyOf(refused.Reason);
         Vector2? place = refused.Order switch
         {
@@ -169,11 +184,19 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
 
     private Vector2 PlaceOf(int id) => world.Get<Position>(new(id)) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
 
-    public void ToggleMenu() => SetMode(Mode is Mode.Menu or Mode.Replacing ? Mode.Normal : Mode.Menu);
+    public void ToggleMenu()
+    {
+        Page = 0;
+        SetMode(Mode is Mode.Menu or Mode.Replacing ? Mode.Normal : Mode.Menu);
+    }
+
+    /// <summary>Opens a page of the menu. The page after the last one is the first one.</summary>
+    public void Turn(int page) => Page = page % BuildMenu.Pages.Count;
 
     public void Hold(BuildingType type)
     {
         Type = type;
+        Page = Math.Max(0, BuildMenu.Pages.ToList().FindIndex(page => page.Entries.Any(entry => entry.Type == type)));
         SetMode(Mode.Placing);
         if (type == BuildingType.Quarry)
         {
@@ -191,13 +214,20 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
         }
     }
 
-    /// <summary>A click on a warning: it goes to the thing, or starts the building that would help.</summary>
+    /// <summary>A click on a notice: it goes to the place, and starts the building that would help.</summary>
     public async void Help(Notice notice)
     {
+        Selection.Set(world.Has<Position>(new(notice.Target)) ? [notice.Target] : []);
+        if (Selection.Items.Count > 0)
+        {
+            GoTo(Selection.Items);
+        }
+        else if (notice.At is { } at)
+        {
+            camera.GoTo(new(at.X / 1000f, at.Z / 1000f));
+        }
         if (notice.Build is not { } type)
         {
-            Selection.Set([notice.Target]);
-            GoTo([notice.Target]);
             return;
         }
         Hold(type);
@@ -316,6 +346,7 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
                 SetMode(Mode.GivingWork);
                 break;
             case Command.Replace:
+                Page = 0;
                 SetMode(Mode.Replacing);
                 break;
             case Command.Center:
@@ -323,6 +354,9 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
                 break;
             case Command.ShowWorkers:
                 Selection.Set([.. selected.SelectMany(id => HireSystem.Workers(world, new(id))).Select(worker => worker.Id)]);
+                break;
+            case Command.TakeControl:
+                Led?.Invoke(selected[0]);
                 break;
             case Command.BuildAnother:
                 Hold(world.Get<Building>(new(selected[0])).Type);

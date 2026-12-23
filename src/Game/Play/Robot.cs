@@ -5,10 +5,15 @@ using Terra.Game.Land;
 using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Selections;
+using Terra.Play.Words;
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Families;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -18,17 +23,17 @@ namespace Terra.Game.Play;
 
 /// <summary>
 /// Plays the game with real mouse and key events, for a test or a picture: `--robot=script.txt`. Each line is one
-/// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `shot name.png` or `until ready:WoodCamp 200`.
+/// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `tell`, `shot name.png` or `until ready:WoodCamp 200`.
 /// A step that fails closes the game with an error.
 /// </summary>
-internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, Func<int, Vector3?> shown) : Node
+internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, DirectControl direct, Func<int, Vector3?> shown) : Node
 {
     private readonly Queue<string> _steps = new(File.ReadAllLines(file).Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0));
     private Vector2 _mouse;
     private string _answer = "";
 
     public Robot()
-        : this("", null!, null!, null!, _ => null)
+        : this("", null!, null!, null!, null!, _ => null)
     {
     }
 
@@ -82,7 +87,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Click(words[0], Place(words[1]));
                 break;
             case "drag" or "shift-drag":
-                await Drag(Place(words[1]), Place(words[2]), words[0] == "shift-drag");
+                await Drag(Place(words[1]), Place(words[2]), words[0] == "shift-drag", words.ElementAtOrDefault(3));
                 break;
             case "wheel":
                 await Wheel((int)Number(words[1]));
@@ -93,6 +98,22 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "hold":
                 await Press(words[1], 2, Number(words[2]));
                 break;
+            case "frames":
+                // Only for a person who looks for a stall. A test must not depend on it.
+                PrintFrames();
+                break;
+            case "aim":
+                await Aim(Ground(words[1]));
+                break;
+            case "turn":
+                await Turn(Pair(words[1]));
+                break;
+            case "walk":
+                await Walk(words[1], Number(words[2]));
+                break;
+            case "choose":
+                await Choose(words[1]);
+                break;
             case "look":
                 play.Camera.GoTo(Ground(words[1]));
                 await Seconds(0.8f);
@@ -100,6 +121,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "speed":
                 // Only the robot is so fast. It saves time in a test.
                 play.Clock.Speed = (int)Number(words[1]);
+                break;
+            case "tell":
+                Tell();
                 break;
             case "shot":
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
@@ -130,15 +154,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         }
     }
 
-    private void Check(string what)
-    {
-        if (!IsTrue(what))
-        {
-            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}.");
-        }
-    }
-
-    // What a script can ask: `selected:3`, `mode:Menu`, `site:WoodCamp`, `ready:WoodCamp`, `stored:Wood:45`, `workers:WoodCamp:2`.
+    // What a script can ask: `selected:3`, `mode:Menu`, `site:WoodCamp`, `ready:WoodCamp`, `stored:Wood:45`, `workers:WoodCamp:2`,
+    // `notice:NoHome`, `part:Home` or `part:Home:0`.
     private bool IsTrue(string what)
     {
         var parts = what.Split(':');
@@ -151,10 +168,30 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "selected" => play.Selection.Items.Count == number,
             "some" => play.Selection.Items.Count >= number,
             "active" => play.Selection.Active(world).Count == number,
+            "leading" => number == 0 ? direct.Person == 0 : direct.Person > 0,
+            "first-person" => direct.IsFirstPerson,
+            "hands" => world.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
+            "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1],
+            "busy" => direct.Progress is not null == (number != 0),
             "answer" => _answer == parts[1],
+            "box" => GetParent().GetChildren().OfType<Controls>().Single().Box is not null == (number != 0),
             "mode" => play.Mode == Enum.Parse<Mode>(parts[1]),
             "paused" => play.Clock.IsPaused,
             "speed" => play.Clock.Speed == number && !play.Clock.IsPaused,
+            "page" => play.Page == number,
+
+            "is" => play.Selection.Items is [var only] && Kind.Of(world, only).Thing == Enum.Parse<Thing>(parts[1]),
+            "part" => (Part(parts[1]) is not null) == (number != 0),
+            "doing" => At(parts[1]).Any(),
+            "parent" => Parents().Any(),
+            "idle" => CityWords.Idle(world).Count >= number,
+            "home" => world.All<Resident>().Count >= number,
+
+            // The first plate shows this problem.
+            "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
+            "born" => CityLog.Of(world).Born >= number,
+            "left" => CityLog.Of(world).Left >= number,
+            "near" => play.Camera.Target.DistanceTo(Ground(parts[1])) < number,
             "hint" => play.Hints.Current == number,
             "site" => Count(world.Has<Site>) >= number,
             "down" => Count(world.Has<Demolition>) is var down && (number == 0 ? down == 0 : down >= number),
@@ -166,7 +203,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     }
 
     /// <summary>
-    /// A place on the screen: `800,450` in pixels, `button:Q`, or a thing of the world such as `person`, `person:3`,
+    /// A place on the screen: `800,450` in pixels, `button:Q`, `part:Notice0`, or a thing of the world such as `person`, `person:3`,
     /// `tree`, `Store` or `ground:10,-5` in metres from the first village.
     /// </summary>
     private Vector2 Place(string text)
@@ -181,11 +218,26 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             return GetParent().FindChildren("*", owned: false).OfType<SlotButton>().FirstOrDefault(button => button.KeyName == key && button.IsVisibleInTree())?.GetGlobalRect().GetCenter()
                 ?? throw new InvalidOperationException($"No button has the key {key}.");
         }
+        if (text.StartsWith("part:", StringComparison.Ordinal))
+        {
+            return Part(text[5..])?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No part of a panel has the name {text[5..]}.");
+        }
         var at = Ground(text);
         var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : 1.2f;
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, land.SurfaceAt(at.X, at.Y) + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
     }
+
+    // A part of a panel by its name, such as `Notice0`, `Relative0`, `Home`, `Resident0` or `Page1`.
+    private Control? Part(string name) =>
+        GetParent().FindChildren(name, owned: false).OfType<Control>().FirstOrDefault(part => part.IsVisibleInTree());
+
+    // The people who do this now, such as `doing:Drink`.
+    private IEnumerable<Entity> At(string deed) =>
+        play.World.All<Doing>().Where(item => item.Component.Act.Deed == Enum.Parse<Deed>(deed)).Select(item => item.Entity);
+
+    private IEnumerable<Entity> Parents() => play.World.All<Citizen>().Select(item => item.Entity)
+        .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));
 
     private bool CanClick(Entity person)
     {
@@ -213,11 +265,27 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "person":
                 // Only the ones whom a click finds: another person or a house can be before them.
                 return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity).Where(CanClick).ElementAt(number));
+            case "free-hands":
+                return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
+            case "doing":
+                return Of(At(parts[1]).First());
+            case "parent":
+                return Of(Parents().ElementAt(number));
+            case "selected":
+                return Of(new(play.Selection.Items[0]));
             case "tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(middle)).ElementAt(number);
             case "waiting":
                 var plan = Waiting.Drafts(world)[0].Building.Middle;
                 return new(plan.X / 1000f, plan.Z / 1000f);
+            case "pile":
+                return world.All<Pile>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
+            case "my-home":
+                return Door(world.Get<Building>(new(world.Get<Resident>(new(direct.Person)).Home)));
+            case "my-tree":
+                return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
+            case "door":
+                return Door(world.All<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
             case "quarry":
                 return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
             case "place":
@@ -230,12 +298,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(world.All<Building>().Where(item => item.Component.Type == type).ElementAt(number).Entity);
         }
     }
-
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
-
-    private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
-
-    private static Vector2 Pair(string text) => text.Split(',') is [var x, var y] ? new(Number(x), Number(y)) : throw new FormatException($"\"{text}\" is not a place.");
 
     private async Task Move(Vector2 to, bool isDown = false)
     {
@@ -265,17 +327,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             await Frames(2);
             Button(false);
         }
-        await Frames(3);
-    }
-
-    private async Task Drag(Vector2 from, Vector2 to, bool isShift)
-    {
-        await Move(from);
-        Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, ShiftPressed = isShift }, from);
-        await Frames(2);
-        await Move(to, true);
-        await Frames(3);
-        Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, ShiftPressed = isShift }, to);
         await Frames(3);
     }
 

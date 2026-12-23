@@ -11,7 +11,12 @@ internal static class Lands
 
     private static readonly ConcurrentDictionary<ulong, Lazy<World>> Worlds = new();
 
-    public static World World(ulong seed) => Worlds.GetOrAdd(seed, key => new(() => NewGame.Create(key, []))).Value;
+    // Most tests want the first twenty lands. Made at the same time, no test waits for them one after another.
+    private static readonly Lazy<bool> First = new(() => Parallel.For(1, 21, seed => Make((ulong)seed)).IsCompleted);
+
+    public static World World(ulong seed) => First.Value ? Make(seed) : throw new InvalidOperationException();
+
+    private static World Make(ulong seed) => Worlds.GetOrAdd(seed, key => new(() => NewGame.Create(key, []))).Value;
 
     public static Land Of(ulong seed) => World(seed).All<Land>().Single().Component;
 

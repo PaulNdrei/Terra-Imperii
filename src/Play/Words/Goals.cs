@@ -1,48 +1,144 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Notices;
 
 namespace Terra.Play.Words;
 
+/// <summary>One goal: a number of ready buildings, or the wood for the winter.</summary>
+/// <param name="Name">The key of the texts is <c>goal.</c> and this name.</param>
+/// <param name="Count">How many ready buildings of these types.</param>
+/// <param name="Types">Any of them counts. It is empty for the goal of the wood.</param>
+public sealed record Goal(string Name, int Count, params BuildingType[] Types);
+
 /// <summary>
-/// Calm goals after the first hints, from water to bread and stone. They read the world, so a player can do them in
+/// Calm goals after the first hints, from water to a good life. They read the world, so a player can do them in
 /// another order, and a loaded game goes on in the right place. Nothing bad happens without them.
 /// </summary>
 public static class Goals
 {
-    /// <summary>Each goal is a number of ready buildings of one type.</summary>
-    public static readonly IReadOnlyList<(BuildingType Type, int Count)> Steps =
+    private const string Winter = "Winter";
+    private const int LastCall = 60 * World.TicksPerSecond;
+
+    public static readonly IReadOnlyList<Goal> Steps =
     [
-        (BuildingType.Well, 1), (BuildingType.Mill, 1), (BuildingType.Bakery, 1), (BuildingType.Quarry, 1), (BuildingType.Store, 2),
+        new("Well", 1, BuildingType.Well), new("Mill", 1, BuildingType.Mill), new("Bakery", 1, BuildingType.Bakery),
+        new("Quarry", 1, BuildingType.Quarry), new("Store", 2, BuildingType.Store),
+        new("Homes", 5, BuildingType.Hut, BuildingType.BrickHouse), new(Winter, 0),
+        new("GoodLife", 1, BuildingType.Temple, BuildingType.Market),
     ];
 
-    /// <summary>The number of the first goal that is not done, or -1 when all are done.</summary>
-    public static int Current(World world)
-    {
-        for (var i = 0; i < Steps.Count; i++)
-        {
-            if (!IsDone(world, i))
-            {
-                return i;
-            }
-        }
-        return -1;
-    }
+    /// <summary>The goal of the wood is the next one from the first summer until the first winter. Then it is too late.</summary>
+    public static bool IsTimeForWood(World world) => world.Now is >= Calendar.TicksPerDay and < 3 * Calendar.TicksPerDay;
 
-    public static bool IsDone(World world, int step) =>
-        world.All<Building>().Count(item => item.Component.Type == Steps[step].Type && Storage.IsReady(world, item.Entity)) >= Steps[step].Count;
+    /// <summary>The last minute of the autumn. Before it, a new site can still take the wood.</summary>
+    public static bool IsLastCallForWood(World world) => IsTimeForWood(world) && world.Now >= (3 * Calendar.TicksPerDay) - LastCall;
+
+    public static bool IsWood(int step) => Steps[step].Name == Winter;
+
+    public static bool IsDone(World world, int step) => Steps[step] is var goal && goal.Name == Winter
+        ? Spare(world) >= Logs(world)
+        : Ready(world, goal) >= goal.Count;
 
     /// <summary>What the player should do now for this goal: place it, wait for it, or bring people to it.</summary>
     public static string Words(World world, Texts texts, int step)
     {
-        var type = Steps[step].Type;
-        var name = texts[$"building.{type}"];
-        var sites = world.All<Building>().Where(item => item.Component.Type == type && world.Has<Site>(item.Entity)).Select(item => item.Entity).ToArray();
+        var goal = Steps[step];
+        if (goal.Name == Winter)
+        {
+            // A ready camp only needs people. Without it, the player must build one first.
+            var camps = world.All<Building>().Where(item => item.Component.Type == BuildingType.WoodCamp).ToArray();
+            var hasTrees = RuleNotices.Find(world, NoticeKind.NoTrees) is not { Severity: Severity.Warning };
+            var key = hasTrees && camps.Any(item => !world.Has<Site>(item.Entity)) ? "goal.Winter" : camps.Any(item => world.Has<Site>(item.Entity)) ? "goal.Winter.site" : "goal.Winter.camp";
+            return texts[key, Logs(world), Pantry.LogsPerWinterDay, Spare(world)];
+        }
+        var sites = world.All<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
         if (sites.Length == 0)
         {
-            return texts[$"goal.{type}", name];
+            return texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
         }
-        var needs = sites.Any(site => Construction.CanBuild(world, site)) ? "" : BuildingWords.StillNeeds(world, texts, sites[0]);
+        var (site, building) = sites[0];
+        var needs = sites.Any(item => Construction.CanBuild(world, item.Entity)) ? "" : BuildingWords.StillNeeds(world, texts, site);
+        var name = texts[$"building.{building.Type}"];
         return needs.Length > 0 ? texts["notice.site-waits", name, needs] : texts["goal.building", name];
+    }
+
+    /// <summary>The short name, for the moment when it is done.</summary>
+    public static string Name(Texts texts, int step) =>
+        Steps[step] is { Count: > 0, Types: [var type] } ? texts[$"building.{type}"] : texts[$"goal.{Steps[step].Name}.name"];
+
+    /// <summary>How much of the goal is done, from 0 to 1.</summary>
+    public static float Share(World world, int step) => Math.Min(1, Steps[step] is { Count: > 0 } goal
+        ? Ready(world, goal) / (float)goal.Count
+        : Spare(world) / (float)Math.Max(1, Logs(world)));
+
+    private static int Logs(World world) => world.All<Household>().Count * Pantry.LogsPerWinterDay;
+
+    // The wood that stays when each site has what it needs.
+    private static int Spare(World world) =>
+        Math.Max(0, Pantry.Wood(world) - world.All<Site>().Sum(item => Storage.Room(world, item.Entity, Good.Wood)));
+
+    private static int Ready(World world, Goal goal) =>
+        world.All<Building>().Count(item => goal.Types.Contains(item.Component.Type) && Storage.IsReady(world, item.Entity));
+}
+
+/// <summary>
+/// The goals of one game. It remembers the ones that are done: the winter burns the wood of a goal, and the goal must
+/// not come back.
+/// </summary>
+public sealed class GoalList
+{
+    private readonly HashSet<int> _done = [];
+    private bool _hasSaidWood;
+
+    /// <summary>The number of the goal to show, or -1 when all are done.</summary>
+    public int Current { get; private set; } = -1;
+
+    /// <summary>The number of goals that are done.</summary>
+    public int Done => _done.Count;
+
+    /// <summary>Looks at the world. It gives the goal that the player reached now, or -1.</summary>
+    public int Update(World world)
+    {
+        var reached = Current >= 0 && !Goals.IsWood(Current) && Goals.IsDone(world, Current) ? Current : -1;
+        var next = -1;
+        for (var i = 0; i < Goals.Steps.Count; i++)
+        {
+            if (Goals.IsWood(i))
+            {
+                if (!Goals.IsTimeForWood(world))
+                {
+                    continue;
+                }
+                if (!Goals.IsDone(world, i))
+                {
+                    // The cold does not wait for a mill. The goal comes back when a site takes the wood.
+                    _done.Remove(i);
+                    next = i;
+                    break;
+                }
+
+                if (!Goals.IsLastCallForWood(world))
+                {
+                    continue;
+                }
+
+                // The wood goes up and down, so the good news comes once.
+                _done.Add(i);
+                reached = _hasSaidWood || reached >= 0 ? reached : i;
+                _hasSaidWood = true;
+            }
+            else if (Goals.IsDone(world, i))
+            {
+                _done.Add(i);
+            }
+            else if (next < 0 && !_done.Contains(i))
+            {
+                next = i;
+            }
+        }
+        Current = next;
+        return reached;
     }
 }

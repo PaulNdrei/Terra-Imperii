@@ -9,6 +9,9 @@ namespace Terra.Game.Buildings;
 internal sealed class BuildingModel
 {
     // A model can be a little smaller or larger than its site.
+    // The part of a roof before the wall, in metres.
+    private const float Eave = 0.45f;
+
     private const float Smallest = 0.8f;
     private const float Largest = 1.12f;
 
@@ -41,7 +44,9 @@ internal sealed class BuildingModel
         // The middle of the body goes to the middle of the site.
         Fit = new(Basis.FromScale(Vector3.One * size), new Vector3(-middle.X, 0, -middle.Z) * size);
         Ground = new Rect2(-body.Size.X * size / 2, -body.Size.Z * size / 2, body.Size.X * size, body.Size.Z * size);
-        Height = _parts["Roof"].GetAabb().End.Y * size;
+        var roof = Fit * _parts["Roof"].GetAabb();
+        Height = roof.End.Y;
+        Room = new Rect2(roof.Position.X, roof.Position.Z, roof.Size.X, roof.Size.Z).Grow(-Eave);
     }
 
     /// <summary>From the model to its site.</summary>
@@ -51,6 +56,9 @@ internal sealed class BuildingModel
     public Rect2 Ground { get; }
 
     public float Height { get; }
+
+    /// <summary>The ground under the roof, without the edge that hangs over the walls. Y is south.</summary>
+    public Rect2 Room { get; }
 
     public static BuildingModel Of(BuildingType type) =>
         Known.TryGetValue(type, out var model) ? model : Known[type] = new(type);

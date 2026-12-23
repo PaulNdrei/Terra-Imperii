@@ -45,6 +45,74 @@ public sealed class WayTests
         Assert.Equal(SmallTown.At(44, 30), town.World.Get<Position>(walker));
     }
 
+    // The old way still leads through the wall. Without a memory, the walker turns back to it for 20 seconds.
+    [Fact]
+    public void A_walker_goes_around_a_new_wall_at_once_also_in_a_loaded_game()
+    {
+        var town = new SmallTown();
+        var walker = town.Puppet(20, 30);
+        ActionRules.Start(town.World, walker, Act.WalkTo(SmallTown.At(44, 30)));
+        town.Run(1);
+        for (var r = 22; r < 40; r += 6)
+        {
+            town.Building(BuildingType.Store, 24, r);
+        }
+        town.Run(60);
+        Assert.True(town.World.Has<Detour>(walker));
+        var loaded = town.World.Copy(GameRules.Systems());
+        var time = town.Until(() => !town.World.Has<Doing>(walker), 500);
+        for (var i = 0; i < time; i++)
+        {
+            loaded.Tick();
+        }
+        Assert.InRange(time, 200, 270);
+        Assert.Equal(town.World.StateHash(), loaded.StateHash());
+    }
+
+    // The usual ways hear of a change later, but a place that nobody could reach has no usual way.
+    // In this row, the beat of each goal comes after the walk.
+    [Theory]
+    [InlineData(50)] // Behind the store
+    [InlineData(31)] // Where the store was
+    [InlineData(29)] // Its first cell
+    public void A_way_that_opens_is_open_at_once(int column)
+    {
+        var town = new SmallTown(ground: (c, r) => c is >= 30 and <= 33 && r is < 28 or > 34 && c is >= 30 and <= 33 ? Ground.River : Ground.Grass);
+        var gate = town.Building(BuildingType.Store, 29, 28);
+        var walker = town.Puppet(20, 32);
+        var ways = new Ways();
+        Assert.False(ways.CanReach(town.World, new(20, 32), new(column, 32)));
+        town.Run(1);
+        town.World.Destroy(gate);
+        Assert.InRange(ways.Distance(town.World, new(20, 32), new(column, 32)), 10, 400);
+        town.Do(walker, Act.WalkTo(SmallTown.At(column, 32)), (column - 20) * 10);
+        Assert.Equal(new Cell(column, 32), Cell.Of(town.World.Get<Position>(walker)));
+        town.Run(210);
+        Assert.Empty(town.World.All<WayNews>());
+    }
+
+    // A store in one corner says nothing to the people in the other one.
+    [Fact]
+    public void A_new_wall_costs_nothing_for_the_walkers_who_do_not_meet_it()
+    {
+        var town = new SmallTown();
+        for (var i = 0; i < 300; i++)
+        {
+            var walker = town.Puppet(4 + (i % 50), 24 + (i / 50));
+            ActionRules.Start(town.World, walker, Act.WalkTo(SmallTown.At(4 + (i % 50), 50 + (i / 50))));
+        }
+        town.Run(2);
+        long Memory()
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            town.Run(1);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+        var calm = Memory();
+        town.Building(BuildingType.Store, 30, 36);
+        Assert.InRange(Memory() - calm, 0, 400_000);
+    }
+
     [Fact]
     public void A_path_goes_over_the_ford_and_not_through_deep_water()
     {
@@ -65,7 +133,7 @@ public sealed class WayTests
         {
             town.Building(BuildingType.Road, c, 32);
         }
-        Assert.True(ways.Distance(town.World, new(10, 30), new(50, 30)) < before * 8 / 10);
+        Assert.True(new Ways().Distance(town.World, new(10, 30), new(50, 30)) < before * 8 / 10);
         Assert.Contains(Route(town, new(10, 30), new(50, 30)), cell => cell == new Cell(30, 32));
     }
 
@@ -139,6 +207,8 @@ public sealed class WayTests
         var random = new SimRandom(4);
         var goals = Enumerable.Range(0, 6).Select(i => new Cell(4 + (i * 11), 4 + (i * 17 % 56))).Where(goal => goal.C is < 28 or > 35).ToArray();
         List<Entity> built = [];
+        town.Run(1);
+        old.Cost(town.World, goals[0]);
         for (var round = 0; round < 30; round++)
         {
             if (round % 3 == 2)
@@ -152,13 +222,11 @@ public sealed class WayTests
                 if (Placement.Check(town.World, new(type, c, r, 0)) == Refusal.None)
                 {
                     built.Add(town.Building(type, c, r));
-                    if (type == BuildingType.Road)
-                    {
-                        town.World.Set(built[^1], new Paved(town.World.Now));
-                    }
                 }
             }
-            town.Run(35);
+            // It hears of the change in the same tick as the game.
+            old.Cost(town.World, goals[0]);
+            town.Run(90);
             var fresh = new Ways();
             foreach (var goal in goals)
             {

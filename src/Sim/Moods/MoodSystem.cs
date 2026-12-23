@@ -1,0 +1,177 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Moods;
+
+/// <summary>Finds the reasons of each person again. A person has a turn every 10 seconds.</summary>
+public sealed class MoodSystem : ISystem
+{
+    private const int Interval = 100;
+    private const int IdleTime = Calendar.TicksPerDay;
+
+    // Below these values, the need is a reason. They are lower than the values where a person looks for a remedy.
+    public const int Hungry = 200;
+    public const int Thirsty = 200;
+    public const int Cold = 300;
+    public const int Tired = 250;
+
+    // The health falls only when a need is at zero, so a low health means days of trouble.
+    private const int Ill = 700;
+    private const int VeryIll = 400;
+
+    // In metres.
+    private const int NearWater = 60;
+    private const int FarWater = 150;
+    private const int LongWalk = 100;
+
+    public void Tick(World world)
+    {
+        foreach (var (person, needs) in world.All<Needs>())
+        {
+            if ((world.Now + person.Id) % Interval != 0 || world.Has<Leaving>(person))
+            {
+                continue;
+            }
+            var before = Mood.Of(world, person);
+            var idle = IdleSince(world, person, before.IdleSince);
+            var reasons = Reasons(world, person, needs, idle);
+            var value = reasons.Sum(reason => reason.Value);
+            var isLow = value < (before.ThinksOfLeaving ? Mood.Bearable : Mood.VeryLow);
+            var low = !isLow ? -1 : before.LowSince >= 0 ? before.LowSince : world.Now;
+            world.Set(person, new Mood(value, new(reasons), low, idle));
+        }
+    }
+
+    private static List<MoodReason> Reasons(World world, Entity person, Needs needs, long idle)
+    {
+        List<MoodReason> reasons = [];
+        void Add(MoodCause cause, int value) => reasons.Add(new(cause, value));
+
+        if (needs.Food < Hungry)
+        {
+            Add(MoodCause.Hungry, needs.Food == 0 ? -50 : -35);
+        }
+        else if (needs.LastMeal == Good.Bread)
+        {
+            Add(MoodCause.Bread, 10);
+        }
+        else
+        {
+            Add(MoodCause.Porridge, -5);
+        }
+        if (needs.Sleep < Tired)
+        {
+            Add(MoodCause.Tired, -6);
+        }
+        if (needs.Warmth < Cold)
+        {
+            Add(MoodCause.Cold, needs.Warmth == 0 ? -40 : -15);
+        }
+        if (needs.Water < Thirsty)
+        {
+            Add(MoodCause.Thirsty, needs.Water == 0 ? -40 : -15);
+        }
+        if (needs.Health < Ill)
+        {
+            Add(MoodCause.Ill, needs.Health < VeryIll ? -25 : -10);
+        }
+        AddHome(world, person, needs, Add);
+        AddWork(world, person, idle, Add);
+        if (world.TryGet<Grief>(person, out var grief))
+        {
+            if (world.Now - grief.Since < Grief.Lasts)
+            {
+                Add(MoodCause.Grief, -8);
+            }
+            else
+            {
+                world.Remove<Grief>(person);
+            }
+        }
+        // A temple does not comfort a person who freezes. So only the bad reasons count until the danger is over.
+        return IsInDanger(needs) ? [.. reasons.Where(reason => reason.Value < 0)] : reasons;
+    }
+
+    private static bool IsInDanger(Needs needs) =>
+        needs.Food == 0 || needs.Water == 0 || needs.Warmth == 0 || needs.Health < VeryIll;
+
+    private static void AddHome(World world, Entity person, Needs needs, Action<MoodCause, int> add)
+    {
+        if (!world.TryGet<Resident>(person, out var resident)
+            || !world.TryGet<Household>(new(resident.Home), out var household))
+        {
+            add(MoodCause.Homeless, -15);
+            return;
+        }
+        var home = new Entity(resident.Home);
+        var comfort = HomeKinds.Of(world.Get<Building>(home).Type)!.Comfort;
+        if (comfort > 0)
+        {
+            add(MoodCause.GoodHome, comfort);
+        }
+        if (household.WaterMetres <= NearWater)
+        {
+            add(MoodCause.WaterNear, 10);
+        }
+        else if (household.WaterMetres > FarWater && needs.Water >= Thirsty)
+        {
+            add(MoodCause.WaterFar, -8);
+        }
+        if (Clock.IsWinter(world.Now) && needs.Warmth >= Cold && world.Get<Stock>(home).Held[Good.Wood] > 0)
+        {
+            add(MoodCause.WarmHome, 10);
+        }
+        if (household.HasTemple)
+        {
+            add(MoodCause.Temple, 15);
+        }
+        if (household.HasMarket)
+        {
+            add(MoodCause.Market, 10);
+        }
+        if (LivesWithFamily(world, person, resident))
+        {
+            add(MoodCause.WithFamily, 5);
+        }
+    }
+
+    private static bool LivesWithFamily(World world, Entity person, Resident home)
+    {
+        var family = Family.Of(world, person);
+        return IsHere(family.Partner) || IsHere(family.Mother) || IsHere(family.Father);
+
+        bool IsHere(int other) => other != 0 && world.TryGet<Resident>(new(other), out var its) && its == home;
+    }
+
+    private static void AddWork(World world, Entity person, long idle, Action<MoodCause, int> add)
+    {
+        if (world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace))
+        {
+            if (world.TryGet<Resident>(person, out var resident) && world.TryGet<Building>(new(resident.Home), out var home))
+            {
+                var isLong = HomeSystem.Metres(home, workplace) > LongWalk;
+                add(isLong ? MoodCause.LongWalk : MoodCause.WorkNear, isLong ? -6 : 5);
+            }
+        }
+        else if (idle >= 0 && world.Now - idle >= IdleTime)
+        {
+            add(MoodCause.NoWork, -6);
+        }
+    }
+
+    // Nobody works at night, so the night changes nothing. The player gives work to a led person with each key.
+    private static long IdleSince(World world, Entity person, long before)
+    {
+        var hasWork = world.Has<Job>(person) || world.Has<Controlled>(person)
+            || (world.TryGet<Errand>(person, out var errand) && errand.Kind < ErrandKind.Eat);
+        return hasWork || !Body.IsAdult(world.Get<Citizen>(person), world.Now) ? -1
+            : before < 0 && !Clock.IsNight(world.Now) ? world.Now
+            : before;
+    }
+}

@@ -1,0 +1,92 @@
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Living;
+
+namespace Terra.Sim.Families;
+
+/// <summary>The relatives of a person. Each value is the number of an entity, or 0. A dead relative keeps the number.</summary>
+/// <param name="Partner">The husband or the wife.</param>
+/// <param name="Mother">The mother.</param>
+/// <param name="Father">The father.</param>
+/// <param name="LastBirth">For a mother: the tick of the last birth.</param>
+public sealed record Family(int Partner, int Mother, int Father, long LastBirth = long.MinValue)
+{
+    public static Family None { get; } = new(0, 0, 0);
+
+    public static Family Of(World world, Entity person) => world.TryGet<Family>(person, out var family) ? family : None;
+
+    /// <summary>One of them is a parent of the other, or both have the same mother or father.</summary>
+    public static bool AreKin(World world, Entity a, Entity b)
+    {
+        var (first, second) = (Of(world, a), Of(world, b));
+        return first.Mother == b.Id || first.Father == b.Id || second.Mother == a.Id || second.Father == a.Id
+            || (first.Mother != 0 && first.Mother == second.Mother)
+            || (first.Father != 0 && first.Father == second.Father);
+    }
+}
+
+/// <summary>A relative died. The person is sad for two days.</summary>
+public sealed record Grief(long Since)
+{
+    public const int Lasts = 2 * Calendar.TicksPerDay;
+}
+
+/// <summary>The person leaves the city for ever, on foot.</summary>
+public sealed record Leaving(Position Exit, long Since);
+
+/// <summary>What happened to the people of the city since the start. It is the component of one entity.</summary>
+public sealed record CityLog(int Born, int Arrived, int Left, int DiedOfAge, int DiedOfHunger, int DiedOfThirst, int DiedOfCold)
+{
+    public static CityLog Of(World world) => world.All<CityLog>() is [var item, ..] ? item.Component : new(0, 0, 0, 0, 0, 0, 0);
+
+    internal static void Change(World world, Func<CityLog, CityLog> change)
+    {
+        var next = change(Of(world));
+        world.Set(world.All<CityLog>() is [var item, ..] ? item.Entity : world.Create(), next);
+    }
+}
+
+/// <summary>The people who live together: a couple with their children, or a single person.</summary>
+public static class FamilyUnits
+{
+    /// <summary>All families, the oldest first. A grown child stays with the parents until the wedding.</summary>
+    public static IReadOnlyList<IReadOnlyList<Entity>> All(World world)
+    {
+        var heads = new Dictionary<int, int>();
+        var units = new Dictionary<int, List<Entity>>();
+        List<IReadOnlyList<Entity>> all = [];
+        foreach (var (person, _) in world.All<Needs>())
+        {
+            if (world.Has<Leaving>(person))
+            {
+                continue;
+            }
+            var head = Head(world, person.Id, heads);
+            if (!units.TryGetValue(head, out var unit))
+            {
+                units[head] = unit = [];
+                all.Add(unit);
+            }
+            unit.Add(person);
+        }
+        return all;
+    }
+
+    // A parent is always older than the child, so this ends.
+    private static int Head(World world, int person, Dictionary<int, int> known)
+    {
+        if (known.TryGetValue(person, out var head))
+        {
+            return head;
+        }
+        var family = Family.Of(world, new(person));
+        head = Lives(family.Partner) ? Math.Min(person, family.Partner)
+            : Lives(family.Mother) ? Head(world, family.Mother, known)
+            : Lives(family.Father) ? Head(world, family.Father, known)
+            : person;
+        known[person] = head;
+        return head;
+
+        bool Lives(int id) => id != 0 && world.Has<Citizen>(new(id)) && !world.Has<Leaving>(new(id));
+    }
+}

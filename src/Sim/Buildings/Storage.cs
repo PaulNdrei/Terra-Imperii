@@ -1,5 +1,6 @@
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 
 namespace Terra.Sim.Buildings;
 
@@ -21,6 +22,10 @@ public static class Storage
         {
             return 0;
         }
+        if (world.TryGet<Household>(entity, out var household))
+        {
+            return Pantry.Limit(household, good, world.Now);
+        }
         if (kind.ShelfLimit > 0)
         {
             return GoodKinds.Of(good).Stored ? kind.ShelfLimit : 0;
@@ -38,17 +43,23 @@ public static class Storage
     /// <summary>The building asks for the good, because its work needs it. A store asks for nothing.</summary>
     public static bool Wants(World world, Entity entity, Good good)
     {
+        if (world.TryGet<Household>(entity, out var household))
+        {
+            return IsReady(world, entity) && Pantry.Wants(household, good, world.Get<Stock>(entity).Held[good], world.Now);
+        }
         var kind = world.Get<Building>(entity).Kind;
         return world.Has<Site>(entity)
             ? kind.Cost[good] > 0
             : kind.ShelfLimit == 0 && !IsOutput(kind, good) && Limit(world, entity, good) > 0;
     }
 
-    /// <summary>Carriers can take the good away: a finished good of a workplace, or anything in a store.</summary>
+    /// <summary>
+    /// Anybody can take the good away: a finished good of a workplace, or anything in a store or in an empty home.
+    /// </summary>
     public static bool Offers(World world, Entity entity, Good good)
     {
         var kind = world.Get<Building>(entity).Kind;
-        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || IsOutput(kind, good)));
+        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || IsOutput(kind, good) || IsEmptyHome(world, entity)));
     }
 
     public static bool IsStore(World world, Entity entity) =>
@@ -81,4 +92,7 @@ public static class Storage
 
     private static bool IsOutput(BuildingKind kind, Good good) =>
         good != Good.None && (kind.Recipe?.Out == good || kind.Gathers == good);
+
+    private static bool IsEmptyHome(World world, Entity entity) =>
+        HomeKinds.Of(world.Get<Building>(entity).Type) != null && !world.Has<Household>(entity);
 }

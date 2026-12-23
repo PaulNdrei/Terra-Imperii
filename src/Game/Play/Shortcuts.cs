@@ -41,6 +41,9 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
             case Key.Escape:
                 Back();
                 return true;
+            case Key.Tab when play.Mode is Mode.Menu or Mode.Replacing:
+                play.Turn(play.Page + 1);
+                return true;
             case Key.Tab:
                 play.Selection.NextType(play.World, key.ShiftPressed);
                 return true;
@@ -83,7 +86,7 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
         switch (play.Mode)
         {
             case Mode.Menu or Mode.Replacing:
-                if (BuildMenu.Of(letter) is { } type)
+                if (BuildMenu.Pages[play.Page].Of(letter) is { } type)
                 {
                     play.Use(letter);
                     play.Choose(type);

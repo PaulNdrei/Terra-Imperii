@@ -3,8 +3,10 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Actions;
 
@@ -25,17 +27,24 @@ public sealed class ActionSystem(Ways ways) : ISystem
             var goesOn = act.Deed switch
             {
                 Deed.Walk => Walk(world, person, act),
+                Deed.Stride => Stride.Go(world, ways, person, act.Place!),
                 Deed.Enter => Enter(world, person, act),
                 _ when doing.Until > 0 => world.Now < doing.Until || Finish(world, person, act),
                 _ => Labor(world, person, act),
             };
             if (!goesOn)
             {
-                world.Remove<Doing>(person);
-                Practice(world, person, doing);
+                Stop(world, person, doing);
                 Remain(world, person);
             }
         }
+    }
+
+    /// <summary>Ends the action. The person keeps the practice.</summary>
+    internal static void Stop(World world, Entity person, Doing doing)
+    {
+        world.Remove<Doing>(person);
+        Practice(world, person, doing);
     }
 
     private static void Remain(World world, Entity person)
@@ -103,6 +112,13 @@ public sealed class ActionSystem(Ways ways) : ISystem
             case Deed.Harvest:
                 world.Set(target, world.Get<Plot>(target) with { SownAt = -1 });
                 world.Set(person, hands.With(Good.Grain, 1));
+                break;
+            case Deed.Sleep when world.Has<Controlled>(person) && world.Get<Needs>(person).Sleep < Needs.Full:
+                // The player lies down once and not for each turn. A step ends it.
+                world.Set(person, world.Get<Doing>(person) with { Until = world.Now + NeedRules.Ticks(act) });
+                return true;
+            case >= Deed.Eat:
+                NeedRules.Finish(world, person, act);
                 break;
         }
         return false;
@@ -189,7 +205,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             var end = act.Target == 0 ? act.Place! : isBuilding || goal != Cell.Of(world.Get<Position>(target)) ? Reach.Spot(goal, person) : world.Get<Position>(target);
             return !Step(world, person, end, cost);
         }
-        var next = ways.Next(world, here, goal);
+        var next = ways.Next(world, person, here, goal);
         Step(world, person, ways.Cost(world, next) == 0 ? next.Center : Reach.Spot(next, person), cost);
         return true;
     }

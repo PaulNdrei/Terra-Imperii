@@ -1,10 +1,13 @@
 using System.Text.RegularExpressions;
+using Terra.Play.Build;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Moods;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
@@ -15,6 +18,8 @@ namespace Terra.Play.Tests;
 public sealed partial class WordTests
 {
     private static readonly Texts English = Texts.Load("en");
+    private static readonly string[] Bars = ["Food", "Water", "Sleep", "Warmth"];
+    private static readonly string[] Kin = ["Husband", "Wife", "Mother", "Father", "Son", "Daughter", "Brother", "Sister"];
 
     [GeneratedRegex(@"\{\d\}")]
     private static partial Regex Place();
@@ -41,6 +46,12 @@ public sealed partial class WordTests
             .Concat(Enum.GetValues<BuildingType>().SelectMany(type => (string[])[$"building.{type}", $"to.{type}", $"about.{type}", $"state.{type}", $"job.{type}", $"goes.Build.{type}", $"does.Build.{type}"]))
             .Concat(Enum.GetValues<Command>().SelectMany(command => (string[])[$"command.{command}", $"command.{command}.help"]))
             .Concat(Enum.GetValues<Skill>().Where(skill => skill != Skill.None).Select(skill => $"skill.{skill}"))
+            .Concat(Enum.GetValues<NoticeKind>().Select(kind => $"notice.{kind}"))
+            .Concat(Enum.GetValues<MoodCause>().Select(cause => new MoodReason(cause, 0).Key))
+            .Concat(Bars.SelectMany(need => Enum.GetValues<Level>().Select(level => $"need.{need}.{level}").Append($"need.{need}")))
+            .Concat(Kin.Select(kin => $"kin.{kin}"))
+            .Concat(BuildMenu.Pages.Select(page => $"menu.{page.Name}"))
+            .Append("mood.leaving")
             .Concat(CityWords.Seasons.Select(season => $"season.{season}"))
             .Concat(Hints.Steps.Select(step => $"hint.{step}"));
         Assert.Equal([], keys.Where(key => !English.Has(key)));

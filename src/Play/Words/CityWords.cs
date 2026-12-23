@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Notices;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -13,13 +14,39 @@ namespace Terra.Play.Words;
 /// <param name="Text">The words.</param>
 /// <param name="Target">The thing that needs help.</param>
 /// <param name="Build">The building that would help, or null.</param>
-public sealed record Notice(string Text, int Target, BuildingType? Build = null);
+/// <param name="Severity">A danger looks different from a remark.</param>
+/// <param name="At">The place for the camera, or null for the place of the target.</param>
+/// <param name="Key">The same key means the same problem, also when the numbers in the text change.</param>
+public sealed record Notice(
+    string Text, int Target, BuildingType? Build = null, Severity Severity = Severity.Info, Position? At = null, string Key = "");
+
+/// <summary>
+/// The notices of the screen. A remark waits a moment, because many of them solve themselves: a new workplace gets its
+/// people one second after it is ready.
+/// </summary>
+public sealed class NoticeList
+{
+    private const int Patience = 3 * World.TicksPerSecond;
+
+    private Dictionary<string, long> _since = [];
+
+    public IReadOnlyList<Notice> Update(World world, Texts texts)
+    {
+        var all = CityWords.AllNotices(world, texts);
+        _since = all.Where(IsRemark).ToDictionary(notice => notice.Text, notice => _since.GetValueOrDefault(notice.Text, world.Now));
+        return [.. all.Where(notice => !IsRemark(notice) || world.Now - _since[notice.Text] >= Patience)];
+    }
+
+    private static bool IsRemark(Notice notice) => notice.Key.Length == 0;
+}
 
 /// <summary>The city in numbers and words.</summary>
 public static class CityWords
 {
     private const int SiteWaits = 90 * World.TicksPerSecond;
-    private const int MostNotices = 3;
+
+    /// <summary>More lines than this are a wall of text and not a calm message.</summary>
+    public const int MostNotices = 3;
 
     public static readonly IReadOnlyList<string> Seasons = ["spring", "summer", "autumn", "winter"];
 
@@ -37,8 +64,22 @@ public static class CityWords
     public static IReadOnlyList<int> Idle(World world) =>
         [.. Adults(world).Where(id => !world.Has<Errand>(new(id)) && !world.Has<Controlled>(new(id)) && !world.Has<Stay>(new(id)) && !HasTask(world, new(id)))];
 
+    /// <summary>Hundredths of a day in words, such as "3.4". Above ten days, the part of a day does not matter.</summary>
+    public static string Days(Texts texts, int hundredths) =>
+        hundredths >= 1_000 ? $"{hundredths / 100}" : $"{hundredths / 100}{texts["decimal"]}{hundredths / 10 % 10}";
+
     /// <summary>What the player should know, the most important first. It is never more than three lines.</summary>
-    public static IReadOnlyList<Notice> Notices(World world, Texts texts)
+    public static IReadOnlyList<Notice> Notices(World world, Texts texts) => [.. AllNotices(world, texts).Take(MostNotices)];
+
+    /// <summary>Everything, the most serious first. Of two equal ones, a problem comes before the news.</summary>
+    public static IReadOnlyList<Notice> AllNotices(World world, Texts texts) =>
+    [
+        .. RuleNotices.Problems(world, texts).Concat(Remarks(world, texts)).Concat(RuleNotices.News(world, texts))
+            .DistinctBy(notice => notice.Text).OrderByDescending(notice => notice.Severity),
+    ];
+
+    // What a building waits for. Nobody suffers from it.
+    private static List<Notice> Remarks(World world, Texts texts)
     {
         List<Notice> notices = [];
         var free = CityGoods.Free(world);
@@ -52,8 +93,12 @@ public static class CityWords
             foreach (var good in GoodKinds.All.Where(good => Storage.Room(world, entity, good) > 0 && free[good] == 0).Take(1))
             {
                 var help = Maker(good) is { } maker && !world.All<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
+
+                // The camp needs wood itself, so without a first tree nothing goes on.
+                var isStuck = type == BuildingType.WoodCamp && good == Good.Wood && help is null
+                    && !world.All<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity));
                 notices.Add(new(
-                    texts[help is null ? "notice.site-waits" : $"notice.needs.{help}", texts[$"building.{type}"], texts[$"good.{good}"]], entity.Id, help));
+                    texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", texts[$"building.{type}"], texts[$"good.{good}"]], entity.Id, help));
             }
         }
         foreach (var (entity, building) in world.All<Building>())
@@ -70,7 +115,7 @@ public static class CityWords
                 }
             }
         }
-        return [.. notices.DistinctBy(notice => notice.Text).Take(MostNotices)];
+        return notices;
     }
 
     // Where the material for a site comes from.

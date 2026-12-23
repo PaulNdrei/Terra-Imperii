@@ -15,6 +15,9 @@ public static class ModelNames
         BuildingType.Mill => "mill",
         BuildingType.Bakery => "bakery",
         BuildingType.Well => "well",
+        BuildingType.BrickHouse => "brick-house",
+        BuildingType.Temple => "temple",
+        BuildingType.Market => "market-stalls",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "It has no model."),
     };
 }

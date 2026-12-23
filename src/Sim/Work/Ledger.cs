@@ -37,7 +37,7 @@ internal sealed class Ledger
 
     public void Add(Errand errand, Hands hands)
     {
-        if (errand.Kind != ErrandKind.Haul)
+        if (errand.Kind is not (ErrandKind.Haul or ErrandKind.Eat))
         {
             _claims[errand.To] = Claims(errand.To) + 1;
             return;
@@ -54,6 +54,9 @@ internal sealed class Ledger
 
     /// <summary>The number of people who go to work on this thing, or already do.</summary>
     public int Claims(int entity) => _claims.GetValueOrDefault(entity);
+
+    /// <summary>The units on the way to this place.</summary>
+    public int Coming(Entity into, Good good) => _coming.GetValueOrDefault((into.Id, good));
 
     /// <summary>The units that nobody else takes.</summary>
     public int Available(Entity from, Good good)

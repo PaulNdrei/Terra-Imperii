@@ -1,0 +1,85 @@
+using Godot;
+using Terra.Play.Words;
+
+namespace Terra.Game.Interface;
+
+/// <summary>A name with a thin bar below it, for a skill or the progress of a work.</summary>
+internal sealed partial class SkillLine : VBoxContainer
+{
+    private readonly Label _name = Style.Text("", 13, Style.SoftInk);
+    private readonly SeasonBar _bar = new();
+
+    public SkillLine()
+    {
+        AddThemeConstantOverride("separation", 2);
+        Style.Quiet(this);
+        AddChild(_name);
+        AddChild(_bar);
+    }
+
+    public void Set(string name, float? share)
+    {
+        _name.Text = share is { } part ? $"{name}  {part * 100:F0} %" : name;
+        _bar.Visible = share is not null;
+        _bar.Share = share ?? 0;
+    }
+}
+
+/// <summary>An open job.</summary>
+internal sealed partial class EmptyPlace : Control
+{
+    public EmptyPlace()
+    {
+        CustomMinimumSize = new(38, 38);
+        MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    public override void _Draw()
+    {
+        DrawStyleBox(Style.Box(new Color(Style.MarbleShade, 0.6f), new Color(Style.Bronze, 0.5f), 5, 1), new Rect2(Vector2.One, Size - (Vector2.One * 2)));
+        DrawCircle(new(19, 15), 4.5f, new Color(Style.SoftInk, 0.25f), true, -1, true);
+        DrawArc(new(19, 32), 8.5f, Mathf.Pi, Mathf.Tau, 16, new Color(Style.SoftInk, 0.25f), 3, true);
+    }
+}
+
+/// <summary>The sign of a need with its bar. The color says if it is good, low or bad.</summary>
+internal sealed partial class NeedLine : Control
+{
+    private const float Wide = 108;
+    private const float High = 18;
+    private readonly Glyph _sign;
+    private float _share;
+    private Color _color = Style.Good;
+
+    public NeedLine()
+        : this(Sign.Food)
+    {
+    }
+
+    public NeedLine(Sign sign)
+    {
+        CustomMinimumSize = new(Wide, High);
+        _sign = new Glyph(sign, High) { Size = new(High, High) };
+        AddChild(_sign);
+    }
+
+    public void Set(float share, Level level)
+    {
+        var color = Style.Of(level);
+        if (Mathf.Abs(share - _share) < 0.004f && color == _color)
+        {
+            return;
+        }
+        (_share, _color) = (share, color);
+        _sign.Color = level == Level.Good ? Style.SoftInk : color;
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        var bar = new Rect2(High + 6, 5, Size.X - High - 6, 9);
+        DrawStyleBox(Style.Box(new Color("d8c9aa"), Style.Bronze, 4, 1), bar);
+        var full = bar.Grow(-1);
+        DrawStyleBox(Style.Box(_color, _color, 3, 0), new Rect2(full.Position, Mathf.Max(5, full.Size.X * _share), full.Size.Y));
+    }
+}

@@ -80,56 +80,17 @@ internal sealed partial class SelectionPanel : MarblePlate
         _ => Card(_studio.Of(Good.Stone), () => Texts["stone"], () => Texts["stone.gives"]),
     };
 
-    private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, params Control[] more)
+    private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, params Control[] more) =>
+        Card(picture, title, text, Wide, more);
+
+    private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, float width, params Control[] more)
     {
-        var words = Style.Column(3, Live(Style.Text("", 19, Style.TerracottaDark, true), title), Live(Style.Paragraph("", Wide, 15), text));
+        var words = Style.Column(3, Live(Style.Text("", 19, Style.TerracottaDark, true), title), Live(Style.Paragraph("", width, 15), text));
         foreach (var part in more)
         {
             words.AddChild(part);
         }
         return Style.Row(12, Framed(picture, 92), words);
-    }
-
-    private HBoxContainer Person(int id)
-    {
-        var entity = new Entity(id);
-        var citizen = World.Get<Citizen>(entity);
-        var hands = Style.Row(6);
-        var before = "";
-        _live.Add(() =>
-        {
-            var held = World.TryGet<Hands>(entity, out var now) ? now : Hands.Empty;
-            var text = Texts["hands", PersonWords.Hands(World, Texts, id)];
-            if (text == before)
-            {
-                return;
-            }
-            before = text;
-            Style.Clear(hands);
-            if (held.Load != Good.None)
-            {
-                hands.AddChild(TopBar.Picture(_studio.Of(held.Load), 24));
-            }
-            else if (held.HasTool)
-            {
-                hands.AddChild(TopBar.Picture(_studio.Of(Good.Tool), 24));
-            }
-            hands.AddChild(Style.Text(text, 14, Style.SoftInk));
-        });
-        var skill = new SkillLine();
-        _live.Add(() =>
-        {
-            var best = PersonWords.BestSkill(World, id);
-            skill.Set(best is { } known ? Texts[$"skill.{known.Skill}"] : Texts["skill.none"], best?.Level / 1000f);
-        });
-        TipLayer.For(skill, () => new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts["skill.help"]));
-        return Card(
-            Portrait(id),
-            () => $"{PersonWords.Name(World, id)}",
-            () => PersonWords.Doing(World, Texts, id),
-            Live(Style.Text("", 14, Style.SoftInk), () => $"{PersonWords.Job(World, Texts, id)} · {Texts["years", Body.Age(citizen, World.Now)]}"),
-            hands,
-            skill);
     }
 
     private HBoxContainer Building(int id, Kind kind)
@@ -154,7 +115,11 @@ internal sealed partial class SelectionPanel : MarblePlate
                 parts.Add(Workers(entity, jobs));
             }
         }
-        if (kind.Type != BuildingType.Road)
+        if (kind.Thing == Thing.Building && HomeWords.IsHome(World, id))
+        {
+            parts.Add(Home(entity));
+        }
+        else if (kind.Type != BuildingType.Road)
         {
             parts.Add(Stock(entity));
         }
@@ -253,7 +218,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     };
 
     // A small picture that selects its thing.
-    private SlotButton Face(int id, float size)
+    private SlotButton Face(int id, float size, string kin = "")
     {
         var kind = Kind.Of(World, id);
         var picture = kind.IsPerson
@@ -262,7 +227,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         return new SlotButton(size, "", () => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift)), picture)
         {
             Tip = () => Kind.Of(World, id).IsPerson
-                ? new(PersonWords.Name(World, id), PersonWords.Doing(World, Texts, id), PersonWords.Job(World, Texts, id))
+                ? new(PersonWords.Name(World, id), kin.Length > 0 ? kin : PersonWords.Doing(World, Texts, id), PersonWords.Job(World, Texts, id))
                 : new(Texts[$"building.{kind.Type}"], World.Has<Building>(new(id)) ? BuildingWords.State(World, Texts, id) : ""),
         };
     }
@@ -295,44 +260,5 @@ internal sealed partial class SelectionPanel : MarblePlate
         frame.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         frame.AddChild(TopBar.Picture(picture, size));
         return frame;
-    }
-}
-
-/// <summary>A name with a thin bar below it, for a skill or the progress of a work.</summary>
-internal sealed partial class SkillLine : VBoxContainer
-{
-    private readonly Label _name = Style.Text("", 13, Style.SoftInk);
-    private readonly SeasonBar _bar = new();
-
-    public SkillLine()
-    {
-        AddThemeConstantOverride("separation", 2);
-        Style.Quiet(this);
-        AddChild(_name);
-        AddChild(_bar);
-    }
-
-    public void Set(string name, float? share)
-    {
-        _name.Text = share is { } part ? $"{name}  {part * 100:F0} %" : name;
-        _bar.Visible = share is not null;
-        _bar.Share = share ?? 0;
-    }
-}
-
-/// <summary>An open job.</summary>
-internal sealed partial class EmptyPlace : Control
-{
-    public EmptyPlace()
-    {
-        CustomMinimumSize = new(38, 38);
-        MouseFilter = MouseFilterEnum.Ignore;
-    }
-
-    public override void _Draw()
-    {
-        DrawStyleBox(Style.Box(new Color(Style.MarbleShade, 0.6f), new Color(Style.Bronze, 0.5f), 5, 1), new Rect2(Vector2.One, Size - (Vector2.One * 2)));
-        DrawCircle(new(19, 15), 4.5f, new Color(Style.SoftInk, 0.25f), true, -1, true);
-        DrawArc(new(19, 32), 8.5f, Mathf.Pi, Mathf.Tau, 16, new Color(Style.SoftInk, 0.25f), 3, true);
     }
 }

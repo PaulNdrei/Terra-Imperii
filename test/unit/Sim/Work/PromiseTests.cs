@@ -16,13 +16,13 @@ namespace Terra.Sim.Tests.Work;
 public sealed class PromiseTests
 {
     [Fact]
-    public void Children_do_not_work()
+    public void Small_children_do_not_work()
     {
         var town = new SmallTown();
         town.Building(BuildingType.Store, 20, 20);
         town.Building(BuildingType.Well, 26, 20);
         Piles.Drop(town.World, SmallTown.At(24, 26), Good.Bread, 1);
-        var child = town.Person(22, 26, age: 12);
+        var child = town.Person(22, 26, age: 7);
         for (var i = 0; i < 200; i++)
         {
             town.Run(1);

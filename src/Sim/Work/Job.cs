@@ -20,6 +20,20 @@ public enum ErrandKind : byte
     Sow,
     Harvest,
     Demolish,
+
+    // For the body, and not for the work.
+
+    /// <summary>Take food at one place and eat it.</summary>
+    Eat,
+
+    /// <summary>Drink at a well, or at the river when the target is 0.</summary>
+    Drink,
+
+    /// <summary>Sleep at home, or on the ground when the target is 0.</summary>
+    Sleep,
+
+    /// <summary>Sit at the fire at home.</summary>
+    Warm,
 }
 
 /// <summary>
@@ -28,7 +42,7 @@ public enum ErrandKind : byte
 /// </summary>
 /// <param name="Kind">The kind of errand.</param>
 /// <param name="To">The entity where the work is, or where the goods go.</param>
-/// <param name="From">For a haul: where the goods are, or 0 when they are already in the hands.</param>
-/// <param name="Good">For a haul.</param>
-/// <param name="Amount">For a haul: the units.</param>
+/// <param name="From">For a haul or a meal: where the goods are, or 0 when they are already in the hands.</param>
+/// <param name="Good">For a haul or a meal.</param>
+/// <param name="Amount">For a haul or a meal: the units.</param>
 public sealed record Errand(ErrandKind Kind, int To, int From = 0, Good Good = Good.None, int Amount = 0);

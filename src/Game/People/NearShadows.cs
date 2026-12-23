@@ -14,10 +14,13 @@ internal sealed class NearShadows
 
     private bool _fine;
 
-    /// <summary>`tallest` is the height of the nearest person, in pixels.</summary>
-    public void Follow(float tallest)
+    /// <summary>
+    /// `tallest` is the height of the nearest person, in pixels. The change takes 60 ms, so a flight to a person asks for
+    /// it before the camera moves, with `isAsked`.
+    /// </summary>
+    public void Follow(float tallest, bool isAsked)
     {
-        var fine = tallest > (_fine ? Off : On);
+        var fine = isAsked || tallest > (_fine ? Off : On);
         if (fine != _fine)
         {
             _fine = fine;

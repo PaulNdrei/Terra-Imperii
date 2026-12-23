@@ -8,7 +8,7 @@ public sealed class DayHourTests
 {
     [Theory]
     [InlineData(0, DayHour.Morning)]
-    [InlineData(Calendar.TicksPerDay * 2 / 3, DayHour.Dusk)]
+    [InlineData(Clock.NightStart, DayHour.Dusk)]
     [InlineData(Calendar.TicksPerDay * 7, DayHour.Morning)]
     public void The_day_starts_in_the_morning_and_the_night_is_its_last_third(int tick, double hour) =>
         Assert.Equal(hour, DayHour.At(tick), 6);

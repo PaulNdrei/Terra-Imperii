@@ -6,6 +6,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -43,6 +44,7 @@ internal static class Demo
         }
         if (scene == "town")
         {
+            Order(rules, [(BuildingType.BrickHouse, -26, -6, 0), (BuildingType.Temple, 24, 0, 0), (BuildingType.Market, 14, 22, 0)]);
             for (var i = 0; i < 26; i++)
             {
                 var type = (i % 6) switch { 1 => BuildingType.Farm, 3 => BuildingType.Store, 5 => BuildingType.Bakery, _ => BuildingType.Hut };
@@ -129,6 +131,7 @@ internal static class Demo
             world.Set(person, citizen);
             world.Set(person, Hands.Empty);
             world.Set(person, Skills.None);
+            world.Set(person, Needs.Fresh);
         }
     }
 

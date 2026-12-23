@@ -1,0 +1,146 @@
+using System.Globalization;
+using Godot;
+using Terra.Game.Camera;
+using Terra.Play.Selections;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Families;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+
+namespace Terra.Game.Play;
+
+/// <summary>How the robot moves a body that the player leads, and what it tells about the city.</summary>
+internal sealed partial class Robot
+{
+    private readonly List<double> _frames = [];
+    private ulong _lastFrame;
+
+    public override void _Process(double delta)
+    {
+        var now = Time.GetTicksUsec();
+        _frames.Add((now - _lastFrame) / 1000.0);
+        _lastFrame = now;
+    }
+
+    // The slowest pictures since the last time, in milliseconds, with the number of each picture.
+    private void PrintFrames()
+    {
+        var slow = _frames.Select((time, i) => (time, i)).OrderByDescending(item => item.time).Take(6);
+        GD.Print($"FRAMES {_frames.Count}, {_frames.Average():F1} ms each, slowest {string.Join(", ", slow.Select(item => $"{item.time:F0} ms at {item.i}"))}");
+        _frames.Clear();
+    }
+
+    // The mouse turns the head of the body that the player leads: X to the right and Y down, in pixels.
+    private async Task Turn(Vector2 pixels)
+    {
+        const int parts = 4;
+        for (var i = 0; i < parts; i++)
+        {
+            Input.ParseInputEvent(new InputEventMouseMotion { Position = _mouse, GlobalPosition = _mouse, Relative = pixels / parts, ScreenRelative = pixels / parts });
+            await Frames(1);
+        }
+    }
+
+    // Turns to a thing.
+    private async Task Aim(Vector2 to)
+    {
+        for (var i = 0; i < 2; i++)
+        {
+            var way = to - direct.Place;
+            var off = Mathf.Wrap(way.AngleTo(direct.Front), -Mathf.Pi, Mathf.Pi);
+            await Turn(new(-off / BodyCamera.Sensitivity, 0));
+        }
+    }
+
+    // Walks to a thing with the key W, until it is this near. The rules know the way around the houses.
+    private async Task Walk(string to, float near)
+    {
+        var goal = Ground(to);
+        var ways = new Ways();
+        var last = Time.GetTicksMsec() + 60_000;
+        while (direct.Place.DistanceTo(goal) > near && Time.GetTicksMsec() < last)
+        {
+            if (!Input.IsPhysicalKeyPressed(Key.W))
+            {
+                // The engine lets go of all keys when another window comes to the front.
+                Input.ParseInputEvent(new InputEventKey { Keycode = Key.W, PhysicalKeycode = Key.W, Pressed = true });
+            }
+            var here = CellOf(direct.Place);
+            var next = ways.CanReach(play.World, here, CellOf(goal)) ? ways.Next(play.World, here, CellOf(goal)) : here;
+            await Aim(next == here || next == CellOf(goal) ? goal : new(next.Center.X / 1000f, next.Center.Z / 1000f));
+        }
+        Input.ParseInputEvent(new InputEventKey { Keycode = Key.W, PhysicalKeycode = Key.W });
+        await Frames(4);
+        if (direct.Place.DistanceTo(goal) > near)
+        {
+            throw new InvalidOperationException($"The body did not come to \"{to}\". It is at {direct.Place}, and the place is {goal}.");
+        }
+    }
+
+    // Turns the wheel until the key offers this deed, such as `choose Eat`.
+    private async Task Choose(string deed)
+    {
+        for (var i = 0; i < direct.Hand.Choices.Count && !IsTrue($"offer:{deed}"); i++)
+        {
+            Send(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true }, _mouse);
+            Send(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown }, _mouse);
+            await Frames(3);
+        }
+        Check($"offer:{deed}");
+    }
+
+    private static Cell CellOf(Vector2 at) => new((int)(at.X / 2), (int)(at.Y / 2));
+
+    // The notices beside the facts, so a reader can see if they tell the truth.
+    private void Tell()
+    {
+        var world = play.World;
+        var needs = world.All<Needs>().Select(item => item.Component).ToArray();
+        GD.Print($"ROBOT   {CityWords.Date(play.Texts, world.Now)}, tick {world.Now}: {CityState.Of(world)}");
+        GD.Print($"ROBOT   no home {needs.Length - world.All<Resident>().Count}, food 0: {needs.Count(need => need.Food == 0)}, water 0: {needs.Count(need => need.Water == 0)}, warmth 0: {needs.Count(need => need.Warmth == 0)}, wood {Pantry.Wood(world)}, {CityLog.Of(world)}");
+        foreach (var notice in CityWords.AllNotices(world, play.Texts))
+        {
+            GD.Print($"ROBOT   {notice.Severity}: {notice.Text}");
+        }
+    }
+
+    private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
+
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "parent" or "free-hands" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
+
+    private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
+
+    private static Vector2 Pair(string text) => text.Split(',') is [var x, var y] ? new(Number(x), Number(y)) : throw new FormatException($"\"{text}\" is not a place.");
+
+    // What the led body can do now, so a failed game tells its reason.
+    private string Offers() =>
+        play.Mode != Mode.Leading ? "" : $"The body at {direct.Place} can {string.Join(", ", direct.Hand.Choices.Select(choice => choice.Act))}. \"{direct.Hand.Why}\"";
+
+    private void Check(string what)
+    {
+        if (!IsTrue(what))
+        {
+            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}. {Offers()}");
+        }
+    }
+
+    // With a key, the player presses it before the button is free again.
+    private async Task Drag(Vector2 from, Vector2 to, bool isShift, string? key)
+    {
+        await Move(from);
+        Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, ShiftPressed = isShift }, from);
+        await Frames(2);
+        await Move(to, true);
+        await Frames(3);
+        if (key is not null)
+        {
+            await Press(key, 2);
+            await Frames(20);
+        }
+        Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, ShiftPressed = isShift }, to);
+        await Frames(3);
+    }
+}

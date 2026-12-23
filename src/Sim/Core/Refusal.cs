@@ -39,4 +39,7 @@ public enum Refusal : byte
 
     /// <summary>The player controls this body directly.</summary>
     UnderControl,
+
+    /// <summary>The person is on the way out of the city for ever.</summary>
+    LeavesTheCity,
 }

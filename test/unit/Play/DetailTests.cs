@@ -38,6 +38,20 @@ public sealed class DetailTests
     }
 
     [Fact]
+    public void AShorterReachChangesEachDetailNearer()
+    {
+        var group = Line(0);
+        group.Follow(Eye(10), 0);
+        Assert.False(group.Follow(Eye(40), 1));
+
+        Assert.True(group.Follow(Eye(40), 2, 0.5f));
+        Assert.Equal(new Detail(1, 0, 2), group.Shown[0]);
+
+        Assert.True(group.Follow(Eye(40), 3, 0.5f));
+        Assert.False(group.Follow(Eye(27), 4, 0.5f));
+    }
+
+    [Fact]
     public void ACameraThatShakesAtTheLimitChangesNothing()
     {
         var group = Line(0);

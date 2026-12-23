@@ -78,15 +78,8 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
             LeaveTop(0);
             ShowAchievements(null);
         }), 22));
-        parts.Add(Choice("menu.benchmark", () => Leave(Session.ForTrip), 22));
-
-        // Side by side, so that a small screen also has room for a message and for the key of the music.
-        Control[] last = [Choice("menu.options", () => Go(ShowOptions), 22), Choice("menu.quit", () => Closing.Quit(GetTree()), 22)];
-        foreach (var button in last)
-        {
-            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        }
-        parts.Add(Style.Row(10, last));
+        parts.Add(Choice("menu.options", () => Go(ShowOptions), 22));
+        parts.Add(Choice("menu.quit", () => Closing.Quit(GetTree()), 22));
         Page("", [.. parts]);
     }
 }

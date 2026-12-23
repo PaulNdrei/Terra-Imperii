@@ -29,11 +29,17 @@ internal static class Demo
 
     public static void Prepare(SimWorld world)
     {
-        var scene = Arguments.Value("scene");
-        if (Arguments.Value("citizens") is { } people)
-        {
-            AddPeople(world, int.Parse(people, CultureInfo.InvariantCulture));
-        }
+        static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
+        Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"));
+    }
+
+    /// <param name="world">A new game.</param>
+    /// <param name="scene">"village", "town" or null.</param>
+    /// <param name="people">The number of people, or 0 for the normal one.</param>
+    /// <param name="seconds">How long the rules run before the first picture.</param>
+    public static void Prepare(SimWorld world, string? scene, int people, double seconds)
+    {
+        AddPeople(world, people);
         var rules = world.Copy(GameRules.Systems());
         if (scene is "village" or "town")
         {
@@ -51,13 +57,9 @@ internal static class Demo
             }
             Finish(rules);
         }
-        if (Arguments.Value("play-for") is { } seconds)
+        for (var i = 0; i < seconds * SimWorld.TicksPerSecond; i++)
         {
-            var ticks = double.Parse(seconds, CultureInfo.InvariantCulture) * SimWorld.TicksPerSecond;
-            for (var i = 0; i < ticks; i++)
-            {
-                rules.Tick();
-            }
+            rules.Tick();
         }
         world.Become(rules.Copy([]));
     }

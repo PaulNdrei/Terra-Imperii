@@ -110,16 +110,12 @@ def _room(i):
     i.box(0.42, 0.1, 0.94, 0.5, 0.5, 0.015, c.WHITE, bevel=0.0)
     i.rod((0.25, -0.08, 0.99), (0.7, 0.12, 0.99), 0.035, c.WOOD, sides=6)
     furniture.shelf(i, -0.7, 3.0, 0.12, w=2.3, h=2.0, d=0.42, rows=4, goods=lambda p, x, y_, z: props.loaf(p, x, y_, z, 0.3))
-    with i.placed(-3.75, -0.1, 0.12, turn=90):
+    with i.placed(-3.75, 0.8, 0.12, turn=90):
         i.lathe(0, 0, 0, [(0.4, 0), (0.55, 0.5), (0.58, 0.62), (0.5, 0.62), (0.46, 0.5)], c.STONE[0], sides=10, top=False)
         i.lathe(0, 0, 0.42, [(0.48, 0), (0.2, 0.09)], c.LINEN, sides=10)
         i.beam((-0.2, 0, 0.45), (0.25, 0, 1.15), 0.06, 0.06, c.WOOD)
-    props.sack_pile(i, -3.55, 2.65, 0.12, across=3, rows=3, size=0.85)
-    props.sack(i, -2.5, 2.75, 0.12, 0.65, open_top=c.WHITE)
-    props.sack(i, -4.0, 1.75, 0.12, 0.62, open_top=c.GRAIN)
+    # The corner at the back and the wall behind the counter stay free: the game puts the flour, the water and the bread there.
     props.dolium(i, 1.3, 2.75, 0.12, 0.85)
     for k in range(2):
         props.tool(i, 2.55, 2.2 + k * 0.35, 0.12, "shovel", turn=-90, tilt=9, length=1.75)
     furniture.stool(i, 0.6, -1.7, 0.12)
-    props.basket(i, -3.0, -1.75, 0.12, 0.6, fill=c.BREAD)
-    props.basket(i, -1.2, -1.8, 0.12, 0.55, fill=c.BREAD)

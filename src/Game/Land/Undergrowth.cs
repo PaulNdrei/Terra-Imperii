@@ -1,6 +1,5 @@
 using Godot;
 using Terra.Sim.Terrain;
-using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Land;
 
@@ -50,8 +49,32 @@ internal static class Undergrowth
         {
             Look(relief, forest, ((across - TilesOutside) * TileSlots) + (i % TileSlots), ((down - TilesOutside) * TileSlots) + (i / TileSlots), found);
         }
-        found.RemoveAll(item => relief.Sample(cleared, item.Copy.Place.X, item.Copy.Place.Z) > 0.4f);
+        found.RemoveAll(item => IsCleared(relief, cleared, item.Kind, item.Copy));
         return found;
+    }
+
+    /// <summary>The farthest leaf of a bush from its middle, in metres. A cleared place this near can change a tile.</summary>
+    public const float BushReach = 2.6f;
+
+    // A bush is wide. Its middle can be beside a road while its leaves lie on the stones, so its sides count too. The map
+    // of the cleared ground has one value for each two metres, so it can miss the last metre of a road.
+    private static bool IsCleared(Relief relief, float[] cleared, PlantKind kind, Copy copy)
+    {
+        var reach = kind switch
+        {
+            PlantKind.Bush or PlantKind.LowBush => (1.15f * copy.Size.X) + 1,
+            PlantKind.Stone => copy.Size.X + 1,
+            _ => 0,
+        };
+        for (var i = 0; i < (reach > 0 ? 9 : 1); i++)
+        {
+            var side = i == 0 ? Vector2.Zero : Vector2.Right.Rotated(i * Mathf.Tau / 8) * reach;
+            if (relief.Sample(cleared, copy.Place.X + side.X, copy.Place.Z + side.Y) > 0.4f)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>Draws the plants of a tile.</summary>
@@ -87,39 +110,6 @@ internal static class Undergrowth
             [PlantKind.Stone] = Large(SmallMeshes.Rock(5, 1, 7), stone),
             [PlantKind.Pebble] = Small(SmallMeshes.Rock(8, 0, 4), stone),
         };
-    }
-
-    /// <summary>The large rocks of the rules, each with smaller ones at its foot.</summary>
-    public static void BuildOutcrops(Node3D parent, SimWorld world, Relief relief, Material stone)
-    {
-        var rocks = new List<Copy>[3];
-        for (var i = 0; i < rocks.Length; i++)
-        {
-            rocks[i] = [];
-        }
-        foreach (var (entity, outcrop) in world.All<StoneOutcrop>())
-        {
-            var place = world.Get<Terra.Sim.Core.Position>(entity);
-            var (x, z, size) = (place.X / 1000f, place.Z / 1000f, outcrop.SizePermille / 1000f);
-            for (var i = 0; i < 6; i++)
-            {
-                float Any(int layer) => SoftNoise.Hash(entity.Id, i, layer);
-                var (away, turn) = (i == 0 ? 0 : (2.2f + (Any(190) * 2.6f)) * size, Any(191) * Mathf.Tau);
-                var (atX, atZ) = (x + (Mathf.Cos(turn) * away), z + (Mathf.Sin(turn) * away));
-                var scale = size * (i == 0 ? 3.3f : 0.45f + (Any(192) * Any(192) * 1.9f));
-                var shape = new Vector3(scale * (0.9f + (Any(193) * 0.4f)), scale * (0.75f + (Any(194) * 0.5f)), scale);
-                var tint = 0.9f + (Any(195) * 0.16f);
-                rocks[(entity.Id + i) % rocks.Length].Add(new(
-                    new(atX, relief.HeightAt(atX, atZ) + (scale * 0.18f), atZ),
-                    Mathf.DegToRad(outcrop.Turn) + (i * 1.3f),
-                    shape,
-                    new(tint, tint * 0.985f, tint * 0.96f)));
-            }
-        }
-        for (var i = 0; i < rocks.Length; i++)
-        {
-            parent.AddChild(Scatter.Make(SmallMeshes.Rock(21 + i, 2, 9), stone, rocks[i], GeometryInstance3D.ShadowCastingSetting.On));
-        }
     }
 
     private static void Look(Relief relief, float[] forest, int column, int row, List<(PlantKind, Copy)> found)

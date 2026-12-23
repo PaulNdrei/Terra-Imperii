@@ -13,8 +13,10 @@ You coordinate. Sub-agents do the work, so that nothing of one issue stays in yo
 2. **Start from the newest `main`.** When the session may push only to one named branch, use that branch again: `git fetch origin && git checkout -B <branch> origin/main`. Do this only when its last PR merged.
 3. **Start one new sub-agent for the issue** (Opus). Tell it only this: the number, "the issue is already taken for you", the branch, and "follow the skill `make-change` until the PR merges, and push after each finished step". Do not repeat the text of the issue.
    - **Start it in the foreground, and wait for it.** A sub-agent in the background can lose the shell and the file tools, and a cloud machine goes to sleep when its session is idle.
-4. **Let another sub-agent review,** when the first one could not start its own. Give it the issue and the PR, not the opinion of the author. Send its findings to the author.
+4. **No merge without a review by another agent.** The sub-agent starts its own reviewers. Tell it: "when you cannot start one, stop before step 10 of `make-change`, and report". Then start a reviewer yourself with the issue and the PR, and send its findings to the author, who finishes.
 5. **Check the end yourself** with short commands: the PR merged, the issue is closed, and the label `auto-developing` is gone.
+   - **The PR did not merge:** send the sub-agent back once with the exact reason. When that does not help, write in the PR what is missing. Leave the issue taken, because its work is in that PR.
+   - **With only one branch for the session,** an open PR holds that branch. Do not put another issue on it: stop.
 6. **Go on with step 1.** Keep one line for each issue: number, PR, result.
 
 ## Never wait for the person
@@ -28,7 +30,7 @@ Nobody watches this session. A question or a request for approval stops everythi
 ## Stop
 
 - No issue is free.
-- The plan usage is at 90%, or the limit is reached. Push the open work first. After the reset, continue the open issue before you take a new one.
+- The plan usage is at 90%, or the limit is reached. Push the open work first, and keep the issue: do not release it. After the reset, continue it before you take a new one.
 - Two issues in a row did not reach a merge. Something is wrong that the next issue meets too.
 
-Before you stop, give back each issue that you do not finish: write in a comment what is done and what is left, and run `bun run next-issue <number> --release`. Then tell the person the list of step 6.
+When you stop for good, give back only an issue that has no open PR: write in a comment what is done and what is left, and run `bun run next-issue <number> --release`. Then tell the person the list of step 6.

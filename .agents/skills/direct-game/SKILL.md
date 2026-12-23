@@ -10,7 +10,7 @@ Many agents build parts of the game. You look at the whole. The question is alwa
 ## Each round
 
 1. **See what is new** since the last round: merged PRs, releases, open PRs, free and blocked issues.
-   - A PR that stands still or has a conflict: find out why. When its session is gone, finish it.
+   - A PR that stands still or has a conflict: find out why, and tell the person which session to wake. Finish it yourself only when the person says so, or when `bun run next-issue <number>` gives you its issue, after 12 quiet hours.
    - A new release: a real installed copy must update and open.
    - Nothing new: stop here. A round with no news costs almost nothing.
 2. **Look at one part in depth.** Take the one that nobody looked at for the longest time, or the one that changed most:
@@ -22,11 +22,11 @@ Many agents build parts of the game. You look at the whole. The question is alwa
    - **Page:** does it show the game of today?
 3. **Compare with the decisions.** A `[P]` in `docs/product.md` is a wish of the person. When the game went another way, the game is wrong. When a wish is not clear, ask the person.
 4. **Create issues** with the `create-issue` skill. Few and deep is better than many and small. Look first if an issue says it already. Mark each real block in GitHub. Give a new system only when no old one can carry the wish.
-5. **Do here what the cloud cannot do:** speed, films, motion with a graphics card. Give each piece to a sub-agent.
+5. **Do here what the cloud cannot do:** speed, films, motion with a graphics card. Take the issue first with `bun run next-issue <number>`, so that no cloud session begins it. Then give it to a sub-agent.
 6. **Tell the person** what changed for a player, what you found, and the one thing that needs them, if there is one.
 
 ## Limits
 
 - Prove each fault with a picture, a number or a line of code. An opinion about fun says what the player sees and feels.
-- Leave the free issues to the cloud, so that nobody does the same work twice.
+- Leave the other free issues to the cloud.
 - Keep some free issues ready for the cloud, about ten. When there are many more, look deeper in place of writing more.

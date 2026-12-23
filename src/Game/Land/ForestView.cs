@@ -16,35 +16,48 @@ internal sealed partial class ForestView : Node3D
     private static readonly StringName Limbs = "limbs";
 
     // The distances where a tree changes its detail.
-    private static readonly float[] Ranges = [0, 48, 105, 225, 0];
+    private static readonly float[] Limits = [48, 105, 225];
 
-    // Nearer than this detail, a simple shape makes the shadow. The sun draws each shadow up to four times.
-    private const int OwnShadow = 2;
+    // A simple shape makes the shadow, because the sun draws each shadow up to four times. From here it is one ball.
+    private const float ShadowLimit = 240;
 
     private readonly SimWorld _world;
     private readonly Relief _relief;
-    private readonly Material _material;
-    private readonly Material _near;
-    private readonly Mesh[,] _meshes = new Mesh[Enum.GetValues<TreeShape>().Length, TreeMeshes.Shadow + 1];
-    private readonly Mesh[,] _bare = new Mesh[Enum.GetValues<TreeShape>().Length, BareTrees.Details];
+    private readonly DetailWatch _watch;
+    private readonly DetailShape[][][] _details = new DetailShape[Enum.GetValues<TreeShape>().Length][][];
+    private readonly DetailShape[][][] _shadows = new DetailShape[Enum.GetValues<TreeShape>().Length][][];
     private readonly Dictionary<(int, int), (long Mark, Node3D Node)> _tiles = [];
     private long _shown = -1;
     private bool _hasLeaves = true;
     private bool _hasLimbs = true;
 
-    public ForestView(SimWorld world, Relief relief, Material material, Material near, IEnumerable<PlantedTree> country)
+    /// <param name="world">The trees of the rules.</param>
+    /// <param name="relief">The shape of the land.</param>
+    /// <param name="watch">It gives the camera to the trees.</param>
+    /// <param name="material">The look of a tree.</param>
+    /// <param name="near">The same look, for a tree that can hide the city from the camera.</param>
+    /// <param name="changing">The same look, for a tree that changes its detail now.</param>
+    /// <param name="country">The trees outside the map.</param>
+    public ForestView(SimWorld world, Relief relief, DetailWatch watch, Material material, Material near, Material changing, IEnumerable<PlantedTree> country)
     {
-        (_world, _relief, _material, _near) = (world, relief, material, near);
+        (_world, _relief, _watch) = (world, relief, watch);
         foreach (var shape in Enum.GetValues<TreeShape>())
         {
-            for (var detail = 0; detail <= TreeMeshes.Shadow; detail++)
+            var details = new DetailShape[TreeMeshes.Details][];
+            for (var detail = 0; detail < details.Length; detail++)
             {
-                _meshes[(int)shape, detail] = TreeMeshes.Make(shape, detail);
+                var paint = detail == 0 ? near : material;
+                var leaves = new DetailShape(TreeMeshes.Make(shape, detail), paint, changing);
+                details[detail] = BareTrees.Is(shape) && detail < BareTrees.Details
+                    ? [leaves with { Group = Leaves }, new(BareTrees.Make(shape, detail), paint, changing, Group: Limbs)]
+                    : [leaves];
             }
-            for (var detail = 0; BareTrees.Is(shape) && detail < BareTrees.Details; detail++)
-            {
-                _bare[(int)shape, detail] = BareTrees.Make(shape, detail);
-            }
+            _details[(int)shape] = details;
+            _shadows[(int)shape] =
+            [
+                [new(TreeMeshes.Make(shape, TreeMeshes.Shadow), material, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
+                [new(details[^1][0].Mesh, material, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
+            ];
         }
         foreach (var tile in country.GroupBy(tree => (Mathf.FloorToInt(tree.X / (2 * Tile)), Mathf.FloorToInt(tree.Z / (2 * Tile)))))
         {
@@ -123,23 +136,9 @@ internal sealed partial class ForestView : Node3D
         foreach (var group in trees.GroupBy(tree => tree.Shape))
         {
             var copies = group.Select(CopyOf).ToList();
-            for (var detail = 0; detail < TreeMeshes.Details; detail++)
-            {
-                var shadow = detail < OwnShadow ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On;
-                Node3D Copies(Mesh mesh) => Scatter.Make(mesh, detail == 0 ? _near : _material, copies, Ranges[detail], Ranges[detail + 1], shadow, _meshes[(int)group.Key, 0]);
-                var tree = Copies(_meshes[(int)group.Key, detail]);
-                node.AddChild(tree);
-                if (_bare[(int)group.Key, Math.Min(detail, BareTrees.Details - 1)] is { } mesh && detail < BareTrees.Details)
-                {
-                    var bare = Copies(mesh);
-                    tree.AddToGroup(Leaves);
-                    bare.AddToGroup(Limbs);
-                    (tree.Visible, bare.Visible) = (_hasLeaves, _hasLimbs);
-                    node.AddChild(bare);
-                }
-            }
-            node.AddChild(Scatter.Make(
-                _meshes[(int)group.Key, TreeMeshes.Shadow], _material, copies, 0, Ranges[OwnShadow], GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, _meshes[(int)group.Key, 0]));
+            var largest = _details[(int)group.Key][0][0].Mesh;
+            node.AddChild(new DetailCopies(_watch, copies, _details[(int)group.Key], Limits, largest) { IsShown = part => part == Leaves ? _hasLeaves : _hasLimbs });
+            node.AddChild(new DetailCopies(_watch, copies, _shadows[(int)group.Key], [ShadowLimit], largest));
         }
         return node;
     }

@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assetName, hostPlatform, launcherAsset, launcherProgram } from "./lib/build-plan.ts";
+import { leaksOf } from "./lib/capture-log.ts";
 import { checksumsText, signChecksums } from "./lib/release-files.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -80,9 +81,28 @@ const version = (name: string, ...rest: string[]): string => join(installed, "ve
 async function start(): Promise<void> {
   const launcher = Bun.spawn(
     [join(installed, launcherProgram(hostPlatform)), "--headless", "--", "--quit-after-update-check=1"],
-    { env, stdout: "inherit", stderr: "inherit" },
+    { env, stdout: "pipe", stderr: "pipe" },
   );
+  let output = "";
+  // The log shows each line at once, so a game that hangs shows how far it came.
+  const listen = async (stream: ReadableStream<Uint8Array>): Promise<void> => {
+    const decoder = new TextDecoder();
+    for await (const bytes of stream) {
+      const text = decoder.decode(bytes, { stream: true });
+      process.stdout.write(text);
+      output += text;
+    }
+  };
+  // The launcher ends at once, but the output ends only with the game.
+  let limit: Timer | undefined;
+  const tooLate = new Promise<never>((_, fail) => {
+    limit = setTimeout(() => fail(new Error("The game did not close in one minute.")), 60_000);
+  });
+  await Promise.race([Promise.all([listen(launcher.stdout), listen(launcher.stderr)]), tooLate]);
+  clearTimeout(limit);
   if ((await launcher.exited) !== 0) throw new Error("The launcher failed.");
+  const leaks = leaksOf(output);
+  if (leaks !== "") throw new Error(`The game leaves things in the memory: ${leaks}`);
 }
 
 try {

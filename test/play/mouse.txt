@@ -22,7 +22,7 @@ until ready:WoodCamp 60
 speed 1
 key Space
 click person:0
-shift-click person:1
+shift-click other-person
 expect selected:2
 right WoodCamp
 key Space

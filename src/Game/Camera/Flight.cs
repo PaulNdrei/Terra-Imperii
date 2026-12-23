@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Shell;
 
 namespace Terra.Game.Camera;
 
@@ -24,7 +25,7 @@ public sealed partial class Flight(StrategyCamera camera, CameraView[] views, do
         _passed += delta;
         if (_passed > seconds)
         {
-            GetTree().Quit();
+            Closing.Quit(GetTree());
             return;
         }
 

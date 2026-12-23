@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Terra.Play.Pictures;
 
 namespace Terra.Play.Benchmark;
 
@@ -48,10 +49,12 @@ public sealed record TripResult(
 
     public Pace Pace => FrameLog.PaceOf(Fps, Slowest1);
 
-    /// <summary>The computer and the size of the picture. Two results are comparable only when these are equal.</summary>
+    /// <summary>The computer and the size of the picture. Two results are comparable only when these are equal, and the quality too.</summary>
     public string Computer { get; init; } = "";
 
     public string Size { get; init; } = "";
+
+    public Quality Quality { get; init; }
 
     public string ToJson() => JsonSerializer.Serialize(this, Style);
 
@@ -80,6 +83,10 @@ public sealed class FrameLog
         >= 50 when slowest1 >= 30 => Pace.Great,
         _ => Pace.Good,
     };
+
+    /// <summary>The quality to try after a result that is too slow, or null.</summary>
+    public static Quality? LowerFor(double fps, Quality quality) =>
+        PaceOf(fps, fps) is Pace.Tight or Pace.Slow && quality < Quality.Low ? quality + 1 : null;
 
     /// <param name="rules">The seconds of each tick of the rules.</param>
     /// <param name="others">The programs that disturbed the trip.</param>

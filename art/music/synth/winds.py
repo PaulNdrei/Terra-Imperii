@@ -1,11 +1,11 @@
-"""Everything that a person blows: aulos, wood flute, cornu and tuba.
+"""Everything that a person blows: aulos, wood flute, cornu, tuba, and the long flute and double clarinet of Egypt.
 
 One breath is one long tone. The pitch glides from note to note, the tongue makes a small dip, the
 vibrato starts late, and the tone gets brighter when it gets louder. This is what makes a tone sound
 blown and not switched on.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -43,6 +43,7 @@ class Voice:
     breath: float  # Noise of the air, compared with the tone.
     air: tuple[float, float]  # The center of that noise, and its width in octaves.
     scoop: float  # Cents below the note at the start.
+    apart: float = 0.0  # Cents between two pipes that play the same tune. Zero means one pipe.
 
 
 # Two narrow pipes with a double reed, soft as a duduk: odd overtones win.
@@ -55,6 +56,13 @@ CORNU = Voice(tuple(1.0 / (k**0.35) for k in range(1, 26)), ((330, 0.9, 1.0), (7
               0.095, 0.20, 0.045, 7, 4.6, 0.05, 0.018, (700, 1.0), 45)
 TUBA = Voice(tuple(1.0 / (k**0.25) for k in range(1, 24)), ((620, 0.8, 1.1), (1200, 0.5, 1.6)), 2300, 0.45, 0.85,
              0.050, 0.15, 0.030, 8, 5.0, 0.05, 0.018, (1100, 1.0), 45)
+# A wide cane with an open end: more air than the wood flute, and a darker tone.
+LONG_FLUTE = Voice((1, 0.34, 0.20, 0.05, 0.03, 0.01), ((480, 0.6, 0.8),), 1900, 0.6, 1.0,
+                   0.095, 0.16, 0.045, 11, 4.3, 0.18, 0.13, (1000, 1.1), 34)
+# Two canes side by side, each with a single reed. A pipe with a closed end has odd overtones. The holes
+# of the two are never cut exactly alike, so the tones beat against each other.
+CLARINET = Voice((1, 0.06, 0.55, 0.07, 0.30, 0.06, 0.16, 0.04, 0.08, 0.02, 0.04), ((420, 0.9, 1.2), (980, 0.3, 2.0)),
+                 1900, 0.60, 0.92, 0.050, 0.10, 0.030, 5, 4.8, 0.04, 0.030, (1200, 0.9), 20, 11)
 
 
 def _smooth(curve: np.ndarray, length: float) -> np.ndarray:
@@ -65,6 +73,11 @@ def _smooth(curve: np.ndarray, length: float) -> np.ndarray:
 
 def blow(voice: Voice, tones: list[Tone], rng) -> np.ndarray:
     """One breath with one or more notes."""
+    if voice.apart:
+        one = replace(voice, apart=0.0)
+        low, high = (blow(one, [replace(t, freq=t.freq * 2 ** (side * voice.apart / 2400)) for t in tones], rng)
+                     for side in (-1, 1))
+        return level(low + 0.8 * high, max(tone.loud for tone in tones))
     end = tones[-1].at + tones[-1].length
     points = int((end + voice.release) * SLOW) + 2
     time = np.arange(points) / SLOW

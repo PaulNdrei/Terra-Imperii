@@ -1,6 +1,8 @@
 # options: --menu=1
 # The speed test: only a clear key or a click ends it, also in the dark moment before the result.
 expect menu
+click menu.options
+click menu.picture
 click menu.benchmark
 reload
 expect trip
@@ -14,6 +16,8 @@ key Esc
 reload
 expect trip:0
 expect menu
+click menu.options
+click menu.picture
 click menu.benchmark
 reload
 until trip-end 100
@@ -23,6 +27,8 @@ expect trip:0
 expect menu
 wait 3
 expect result:0
+click menu.options
+click menu.picture
 click menu.benchmark
 reload
 until result 100

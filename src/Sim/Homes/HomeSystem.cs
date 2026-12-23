@@ -243,7 +243,7 @@ internal sealed class HomeList
     {
         Entity? best = null;
         var bestScore = int.MinValue;
-        // Each family looks at each home, so this loop makes no objects.
+        // Each family looks at each home, so it asks once where its people live.
         int[] now = [.. unit.Select(HomeOf)];
         foreach (var home in _homes)
         {

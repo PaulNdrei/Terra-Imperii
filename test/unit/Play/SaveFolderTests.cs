@@ -1,0 +1,142 @@
+using Terra.Play.Saves;
+using Terra.Play.Words;
+using Terra.Sim;
+using Terra.Sim.Core;
+using Terra.Sim.Saves;
+using Terra.Sim.Tests;
+using Xunit;
+
+namespace Terra.Play.Tests;
+
+public sealed class SaveFolderTests : IDisposable
+{
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"terra-{Path.GetRandomFileName()}");
+    private readonly SaveFolder _folder;
+    private readonly SmallTown _town = new(16);
+    private long _time = 1_800_000_000;
+
+    public SaveFolderTests() => _folder = new(Path.Combine(_path, "saves"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_path))
+        {
+            Directory.Delete(_path, true);
+        }
+    }
+
+    private SaveHeader Next(long city = 1) => new() { City = city, Version = "1.0.0", SavedAt = _time++, People = 3 };
+
+    private SavedGame Save(SaveKind kind, long city = 1) => _folder.Write(kind, _town.World, Next(city), [7]);
+
+    [Fact]
+    public void An_empty_computer_has_no_saves() => Assert.Empty(_folder.List());
+
+    [Fact]
+    public void The_saves_of_the_clock_turn_and_the_ones_of_the_player_stay()
+    {
+        var other = Save(SaveKind.Auto, 2);
+        for (var i = 0; i < SaveFolder.Turning + 4; i++)
+        {
+            Save(SaveKind.Auto);
+            Save(SaveKind.Own);
+        }
+        var all = _folder.List();
+        Assert.Equal(SaveFolder.Turning + 1, all.Count(save => save.Kind == SaveKind.Auto));
+        Assert.Equal(SaveFolder.Turning + 4, all.Count(save => save.Kind == SaveKind.Own));
+        Assert.Contains(all, save => save.Path == other.Path);
+
+        // The newest is the first, and the turning files are the last ones.
+        Assert.Equal(_time - 1, all[0].Header!.SavedAt);
+        Assert.Equal(all.Select(save => save.Header!.SavedAt).OrderDescending(), all.Select(save => save.Header!.SavedAt));
+        Assert.Equal([7], all[0].Picture);
+        Assert.Equal(SaveFolder.Turning, all.Where(save => save.Kind == SaveKind.Auto && save.Header!.City == 1).Count(save => save.Header!.SavedAt >= _time - (2 * SaveFolder.Turning)));
+    }
+
+    [Fact]
+    public void A_crash_while_a_save_is_written_leaves_the_old_save()
+    {
+        var good = Save(SaveKind.Own);
+        File.WriteAllText($"{good.Path}{SaveFolder.Unfinished}", "half");
+        Assert.Equal(good.Path, Assert.Single(_folder.List()).Path);
+        Assert.Equal(_town.World.StateHash(), SaveFolder.Open(good.Path, []).World.StateHash());
+    }
+
+    [Fact]
+    public void A_bad_file_shows_in_the_list_with_its_problem()
+    {
+        var good = Save(SaveKind.Own);
+        File.WriteAllText(Path.Combine(_folder.Path, $"own-0{SaveFolder.Extension}"), "no save");
+        File.WriteAllBytes(Path.Combine(_folder.Path, $"own-1{SaveFolder.Extension}"), SaveFile.Pack(Next() with { Format = 999 }, [], []));
+        var all = _folder.List();
+        Assert.Equal([null, SaveProblem.Newer, SaveProblem.Damaged], all.OrderBy(save => save.Problem is null ? 0 : save.Problem == SaveProblem.Newer ? 1 : 2).Select(save => save.Problem));
+        Assert.Equal(good.Path, _folder.Newest?.Path);
+    }
+
+    [Fact]
+    public void A_save_goes_to_another_computer_as_one_file()
+    {
+        var target = Path.Combine(_path, "my city.terra");
+        SaveFolder.Export(Save(SaveKind.Auto).Path, target);
+        var other = new SaveFolder(Path.Combine(_path, "other"));
+        var came = other.Import(target);
+        Assert.Equal(SaveKind.Own, came.Kind);
+        Assert.Equal(_town.World.StateHash(), SaveFolder.Open(came.Path, []).World.StateHash());
+
+        File.WriteAllText(target, "no save");
+        Assert.Equal(SaveProblem.Damaged, Assert.Throws<SaveException>(() => other.Import(target)).Problem);
+        Assert.Single(other.List());
+    }
+
+    [Fact]
+    public void A_save_has_the_moment_of_the_order_and_not_the_moment_of_the_writing()
+    {
+        using var saver = new Saver(_folder);
+        using var gate = new ManualResetEventSlim();
+        var hash = _town.World.StateHash();
+        saver.Save(SaveKind.Own, _town.World, Next(), () =>
+        {
+            gate.Wait();
+            return [1];
+        });
+        Assert.True(saver.IsBusy);
+        _town.World.Set(_town.World.Create(), new Position(1, 2));
+        gate.Set();
+        saver.Wait();
+        Assert.False(saver.IsBusy);
+        Assert.True(saver.TryTake(out var done) && done.Error is null && done.Kind == SaveKind.Own);
+        Assert.Equal(hash, SaveFolder.Open(_folder.List().Single().Path, []).World.StateHash());
+    }
+
+    [Fact]
+    public void A_full_disk_gives_an_error_and_the_next_save_can_work()
+    {
+        Directory.CreateDirectory(_path);
+        File.WriteAllText(_folder.Path, "a file is where the folder should be");
+        using var saver = new Saver(_folder);
+        saver.Save(SaveKind.Auto, _town.World, Next(), () => []);
+        saver.Wait();
+        Assert.True(saver.TryTake(out var done) && done.Error is IOException);
+        File.Delete(_folder.Path);
+        saver.Save(SaveKind.Auto, _town.World, Next(), () => []);
+        saver.Wait();
+        Assert.True(saver.TryTake(out done) && done.Error is null);
+    }
+
+    [Theory]
+    [InlineData(30, "1 min")]
+    [InlineData(754, "12 min")]
+    [InlineData(7_500, "2 h 5 min")]
+    public void The_playing_time_is_short(long seconds, string words) => Assert.Equal(words, SaveWords.Played(seconds));
+
+    [Fact]
+    public void The_hints_of_a_loaded_game_do_not_begin_again()
+    {
+        var hints = new Hints();
+        hints.CameraMoved();
+        var loaded = new Hints { State = hints.State };
+        Assert.Equal(1, loaded.Current);
+        loaded.State = "";
+        Assert.Equal(1, loaded.Current);
+    }
+}

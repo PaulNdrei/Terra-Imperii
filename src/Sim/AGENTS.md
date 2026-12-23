@@ -20,7 +20,7 @@ Two computers with the same seed and the same orders must have the same world. L
 - **Choose a well or a store by the real walk (`Closest`),** not by the straight line. A well across the river killed people who walked past the bank.
 - **After a change of a number in `NeedSystem`, play 20 seeds for some years** with a good player and a careless one. Deaths come from long walks and late evenings, and no small test shows them.
 - **Look at a village for some days after a change of the plan.** Passed tests did not show a builder who walked in and out for ever, or a well that waited two days for one stone.
-- **Read the people and the things of a city through `Ownership`,** never from `world.All`. A thing with no `Owner` belongs to the first city, the one of the player.
+- **Read the people and the things of a city through `Ownership`,** never from `world.All`. A thing with no `Owner` belongs to the first city, the one of the player. In `src/Play` and `src/Game`, use `world.Ours<T>()` and `world.IsForeign(id)`.
 - **A neighbor acts on the player only through a `Journey`:** a real person with words or goods. Its mind changes when that person is home (`Outcomes`).
 - **The mayor starts only what the city can pay.** A site that waited for stone stopped all other work once, and the city froze.
 - **Kinds are data.** A civilization, a unit, a building and a good are entries in a table.

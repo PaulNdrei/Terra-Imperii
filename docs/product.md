@@ -95,6 +95,11 @@ A job has a target. The target is a place or another entity. [P]
 - The neighbor asks for food when it is hungry, and brings food to a hungry friend. [A]
 - Nobody takes or works in another city. A guest may drink at a well. [A]
 - The neighbor has a mayor who gives the orders of a player. The town stops growing at about 70 people, because it wants to live well and not to win. [A]
+- The screen counts only our city. A click on a thing of another city shows a panel with no orders. [A]
+- The neighbor wears blue, green and white, and each of its buildings has a blue pennant. [A]
+- The borders are visible while the player holds a building, looks at the relation, or selects a foreign thing. They are faint from far. A building on foreign land is yellow, and the text beside the pointer says that they will complain. [A]
+- A messenger speaks in the panel of the selection, and each answer shows its likely result before the click. The time goes on. [A]
+- The key N opens the page of the relation. Each part shows its value, its meaning, its last days and its reasons. [A]
 
 ## Civilizations
 

@@ -121,4 +121,18 @@ public sealed class DemolitionTests
             town.World.All<RefusedOrder>().Select(item => item.Component.Reason));
         Assert.Empty(town.World.All<Demolition>());
     }
+
+    [Fact]
+    public void An_old_demolition_comes_before_a_new_site_that_is_nearer()
+    {
+        var town = WithPeople(0);
+        var hut = town.Building(BuildingType.Hut, 50, 50);
+        town.Order(new Demolish(hut.Id));
+        town.Run(3_000);
+        var well = town.Site(BuildingType.Well, 12, 12);
+        town.World.Set(well, new Stock(town.World.Get<Building>(well).Kind.Cost));
+        var person = town.Person(10, 15);
+        town.Until(() => town.World.Has<Errand>(person), 50);
+        Assert.Equal(ErrandKind.Demolish, town.World.Get<Errand>(person).Kind);
+    }
 }

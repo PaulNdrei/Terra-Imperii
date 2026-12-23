@@ -42,6 +42,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run site-media`: downloads the videos of the page. They are in the release `web-media`, not in git. `--upload` adds the new ones.
 - `bun run benchmark` takes the fixed camera trip and prints its speed as JSON. `--movie=trip.mp4` saves the trip as a video instead. No merge needs it.
 - `bun run measure-rules [people] [--runs=5]`: the time and the new memory of each system of the rules, with 100, 300 and 1,000 people. It needs only .NET. No merge needs it.
+- `bun run measure-rules --seeds=20 [--years=5] [--all]`: plays 20 cities with a good and a careless player. The table says who died, how much wood lay around and how long. It takes some minutes.
 - `bun run play-test [name]`: a robot plays each game of `test/play/` with real mouse and key events. It needs a screen, so `check` leaves it out. Run it after a change of the controls or the panels.
 - `bun run motion [trip]`: travels with the camera and finds things that flicker or jump.
 - `bun run models [name]`: builds the models from `art/`.

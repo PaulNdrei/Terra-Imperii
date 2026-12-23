@@ -151,7 +151,7 @@ internal static class GrownCity
     }
 
     // The nearest free place in growing squares, with a lane around it. The front looks at the middle.
-    private static Building? Find(World world, Cell middle, BuildingType type)
+    internal static Building? Find(World world, Cell middle, BuildingType type)
     {
         var others = world.All<Building>().Select(item => item.Component).ToArray();
         for (var ring = type == BuildingType.Farm ? 20 : 4; ring < 150; ring++)

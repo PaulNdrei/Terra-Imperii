@@ -1,5 +1,6 @@
 // `bun run measure-rules [people ...] [--ticks=5400] [--runs=1]`: the time and the new memory of each system in one tick.
 // Compare only runs on the same machine.
+// `bun run measure-rules --seeds=20 [--years=4] [--all]` plays 20 cities instead, and prints how their people lived.
 using System.Globalization;
 using Terra.Measure;
 using Terra.Sim;
@@ -14,6 +15,11 @@ const int OrderPause = 300;
 // With the warm-up, a whole day: in the evening everybody goes home at the same time.
 var ticks = Option("ticks", Terra.Sim.Core.Calendar.TicksPerDay - WarmUp);
 var runs = Option("runs", 1);
+if (Option("seeds", 0) is var seeds and > 0)
+{
+    Lives.Print(seeds, Option("years", 4), args.Contains("--all"));
+    return;
+}
 int[] sizes = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ordinal)).Select(word => int.Parse(word, CultureInfo.InvariantCulture))];
 foreach (var size in sizes.Length > 0 ? sizes : [100, 300, 1_000])
 {

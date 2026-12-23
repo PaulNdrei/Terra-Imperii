@@ -1,0 +1,141 @@
+// `bun run showcase [name...]`: makes the pictures and the videos of the web page and the README again, from the game.
+// The list is in scripts/lib/showcase-list.ts. A file that looks the same as before stays as it was.
+//
+// Then open `captures/showcase/sheet.jpg`: it shows each file before and after. Always look at it, because a script cannot
+// see if a person stands in front of the camera. When all is good, run `bun run showcase --publish`.
+// It needs ffmpeg and a graphics card.
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import { importAssets } from "./lib/import-assets.ts";
+import { outputs, showcase, type Item } from "./lib/showcase-list.ts";
+import { change, contrast, ffmpeg, look, secondsOf } from "./lib/showcase-look.ts";
+import { drawSheet, type Made } from "./lib/showcase-sheet.ts";
+import { publish } from "./lib/showcase-publish.ts";
+import { gameWords, loopWords, pictureWords, shareWords, trailerWords } from "./lib/showcase-steps.ts";
+import { checksum, downloadMedia, readChecksums, writeChecksums } from "./lib/site-media.ts";
+import { outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
+
+const root = join(import.meta.dirname, "..");
+const site = join(root, "site");
+const media = join(site, "media");
+const project = join(root, "src", "Game");
+const results = join(root, "captures", "showcase");
+const mostSeconds = 1800;
+const leastContrast = 8;
+// Two runs of the same game are almost equal. A new mist changes about 9 of 100 points, so the limit is far below that.
+const leastChange = 0.02;
+
+const names = process.argv.slice(2);
+if (names.includes("--publish")) {
+  await publish(root, results);
+  process.exit(0);
+}
+const unknown = names.find((name) => !showcase.some((item) => item.name === name));
+if (unknown !== undefined) {
+  fail(`There is no "${unknown}". Choose from: ${showcase.map((item) => item.name).join(", ")}.`);
+}
+for (const program of ["ffmpeg", "ffprobe"]) {
+  if (Bun.which(program) === null)
+    fail(`The showcase needs the program ${program}. Install it, and try again.`);
+}
+
+function fail(why: string): never {
+  console.error(why);
+  process.exit(1);
+}
+
+const env = toolEnvironment();
+const build = Bun.spawnSync([programPath("dotnet"), "build", project, "-v", "quiet"], { env });
+if (build.exitCode !== 0) fail(build.stdout.toString() + build.stderr.toString());
+importAssets();
+const godot = outOfSight(programPath("godot"));
+await downloadMedia(site).catch((error: unknown) =>
+  console.warn(`WARNING: an old video is missing. ${error}`),
+);
+
+const work = mkdtempSync(join(tmpdir(), "terra-showcase-"));
+rmSync(results, { recursive: true, force: true });
+mkdirSync(results, { recursive: true });
+
+function film(item: Item, language?: string): string {
+  const id = language === undefined ? item.name : `${item.name}-${language}`;
+  const [movie, script] = [join(work, `${id}.avi`), join(work, `${id}.txt`)];
+  writeFileSync(script, item.steps.join("\n"));
+  const words = gameWords(item, movie, script, language);
+  const game = Bun.spawnSync([...godot, "--path", project, ...words], { env, timeout: mostSeconds * 1000 });
+  const output = game.stdout.toString() + game.stderr.toString();
+  const isDone = game.exitCode === 0 && (item.kind === "trailer" || output.includes("ROBOT done"));
+  if (!isDone || !existsSync(movie)) throw new Error(`The game failed.\n${output.slice(-2500)}`);
+  return movie;
+}
+
+function make(item: Item): void {
+  const [first, share] = [join(results, `${item.name}.webp`), join(results, "share.jpg")];
+  if (item.kind === "picture") {
+    for (const language of item.languages ?? [undefined]) {
+      const movie = film(item, language);
+      const to = language === undefined ? first : join(results, `${item.name}-${language}.webp`);
+      ffmpeg(pictureWords(item, movie, secondsOf(movie) - 0.1, to));
+      rmSync(movie);
+    }
+    return;
+  }
+  const movie = film(item);
+  const video = join(results, `${item.name}.mp4`);
+  ffmpeg(
+    item.kind === "loop" ? loopWords(item, movie, secondsOf(movie), video) : trailerWords(item, movie, video),
+  );
+
+  // A loop begins with this picture, so nothing jumps when it starts. The trailer begins dark.
+  const { seconds } = item.video!;
+  const at = item.kind === "loop" ? secondsOf(movie) - seconds - 1 / 30 : 3 + seconds / 3;
+  ffmpeg(pictureWords(item, movie, at, first));
+  if (item.isShared === true) ffmpeg(shareWords(movie, at, share));
+  rmSync(movie);
+}
+
+const made: Made[] = [];
+const problems: string[] = [];
+for (const item of showcase.filter(({ name }) => names.length === 0 || names.includes(name))) {
+  const started = performance.now();
+  try {
+    make(item);
+  } catch (error) {
+    problems.push(`${item.name}: ${error instanceof Error ? error.message : error}`);
+    continue;
+  }
+  for (const { file, mostKilobytes } of outputs(item)) {
+    const [now, before] = [join(results, file), join(media, file)];
+    if (!existsSync(now)) {
+      problems.push(`${file} is missing.`);
+      continue;
+    }
+    const kilobytes = Math.round(statSync(now).size / 1000);
+    const points = look(now);
+    if (contrast(points) < leastContrast) problems.push(`${file} is empty: it has almost one color.`);
+    if (kilobytes > mostKilobytes)
+      problems.push(`${file} has ${kilobytes} KB. The limit is ${mostKilobytes} KB.`);
+    const share = existsSync(before) ? change(look(before), points) : 1;
+    const note = `${kilobytes} KB, ${(share * 100).toFixed(1)}% changed`;
+    made.push({ file, isNew: share >= leastChange, note });
+    console.log(`${file}: ${note}`);
+  }
+  console.log(`${item.name}: ${Math.round((performance.now() - started) / 1000)} s`);
+}
+
+drawSheet(made, media, results, work);
+rmSync(work, { recursive: true, force: true });
+if (problems.length > 0) fail(`Nothing changed in site/media.\n${problems.join("\n")}\nLook at ${results}`);
+
+const sums = readChecksums(site);
+const news = made.filter(({ isNew }) => isNew).map(({ file }) => file);
+for (const file of news) {
+  copyFileSync(join(results, file), join(media, file));
+  if (file.endsWith(".mp4")) sums[basename(file)] = checksum(await Bun.file(join(media, file)).bytes());
+}
+writeChecksums(site, sums);
+console.log(news.length === 0 ? "Nothing looks different." : `New in site/media: ${news.join(", ")}.`);
+console.log(
+  `Open ${join(results, "sheet.jpg")} and look at each picture. Then run: bun run showcase --publish`,
+);

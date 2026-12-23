@@ -1,2 +1,0 @@
-view ground:-2,2 40 35 24
-wait 12

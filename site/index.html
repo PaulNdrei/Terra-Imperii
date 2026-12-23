@@ -7,7 +7,8 @@
   To add a large feature to the showcase:
   1. Copy one block <article class="feature">. Change its three keys (label or alt, title, text) and write one or two
      sentences. Write the same keys in spanish.js.
-  2. Add the picture to scripts/site-pictures.ts and run `bun run site-pictures <name>`. It makes the files in media/.
+  2. Add an entry to scripts/lib/showcase-list.ts and run `bun run showcase <name>`. It makes the files in media/.
+     Run `bun run site-media --upload` before the merge, because a video is not a part of the repository.
   3. A picture is an <img>. A silent loop is a <video data-loop="media/name.mp4"> with the poster media/name.webp.
      page.js loads the loop near the screen and gives it a button. The text side changes by itself.
 -->
@@ -131,13 +132,13 @@
             loading="lazy"
             decoding="async"
             data-alt="person.alt"
-            alt="The game with one citizen selected. The panel shows the name Lucius Naevius, 29 years old, what he does and what he has in his hands."
+            alt="The game with one citizen selected. The panel shows the name, the age, the family, the work and what the hands hold."
           />
           <div>
-            <h3 data-t="person.title">Meet Lucius</h3>
+            <h3 data-t="person.title">Everybody is somebody</h3>
             <p data-t="person.text">
-              Click anyone and follow them. Each citizen has a name, an age, a face, a body and a trade that gets
-              better with practice.
+              Click anyone and follow them. Each citizen has a name, an age, a face, a body and a trade that
+              gets better with practice.
             </p>
           </div>
         </article>
@@ -158,7 +159,8 @@
           <div>
             <h3 data-t="hands.title">Enter their body</h3>
             <p data-t="hands.text">
-              Go down from the sky and be one of them. Walk your own roads, cut the wood with your own hands and carry it home.
+              Go down from the sky and be one of them. Walk your own roads, cut the wood with your own hands
+              and carry it home.
             </p>
           </div>
         </article>
@@ -179,7 +181,8 @@
           <div>
             <h3 data-t="family.title">A family around the fire</h3>
             <p data-t="family.text">
-              People live together, have children and grow old. They get hungry, thirsty, tired and cold, so a winter night needs a fire and enough wood.
+              People live together, have children and grow old. They get hungry, thirsty, tired and cold, so a
+              winter night needs a fire and enough wood.
             </p>
           </div>
         </article>
@@ -200,7 +203,8 @@
           <div>
             <h3 data-t="carry.title">Every stone has a carrier</h3>
             <p data-t="carry.text">
-              Nothing appears by magic. If a wall needs ten stones, someone walks with ten stones, and then someone builds the wall.
+              Nothing appears by magic. If a wall needs ten stones, someone walks with ten stones, and then
+              someone builds the wall.
             </p>
           </div>
         </article>
@@ -221,7 +225,8 @@
           <div>
             <h3 data-t="day.title">Days, nights and seasons</h3>
             <p data-t="day.text">
-              The mist goes, the shadows turn, and the lamps light up at dusk. Each season changes the land and the work.
+              The mist goes, the shadows turn, and the lamps light up at dusk. Each season changes the land
+              and the work.
             </p>
           </div>
         </article>

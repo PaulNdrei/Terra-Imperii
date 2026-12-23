@@ -13,6 +13,8 @@
     "play": "bun scripts/play.ts",
     "people": "bun scripts/run-tool.ts blender -b --factory-startup -P art/people/build.py",
     "capture": "bun scripts/capture.ts",
+    "showcase": "bun scripts/showcase.ts",
+    "site-media": "bun scripts/site-media.ts",
     "benchmark": "bun scripts/benchmark.ts",
     "play-test": "bun scripts/play-test.ts",
     "build": "bun scripts/build.ts",

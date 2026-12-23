@@ -17,7 +17,7 @@ window.spanish = {
   "loop.stop": "Parar",
   "loop.move": "Reproducir",
   "showcase.title": "Lo que ya puedes hacer",
-  "person.title": "Esta es Claudia",
+  "person.title": "Cada persona es alguien",
   "person.text":
     "Haz clic en cualquiera y síguelo. Cada habitante tiene nombre, edad, cara, cuerpo y un oficio que mejora con la práctica.",
   "hands.title": "Entra en su cuerpo",
@@ -43,7 +43,7 @@ window.spanish = {
     "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río.",
   "land.label": "Unos ciervos comen al borde de un bosque, junto al río",
   "person.alt":
-    "El juego con una habitante elegida. El panel muestra su nombre, Claudia Vibia, 31 años, lo que hace y lo que lleva en las manos.",
+    "El juego con un habitante elegido. El panel muestra su nombre, su edad, su familia, su trabajo y lo que lleva en las manos.",
   "different.title": "Un juego de estrategia que te deja respirar",
   "calm.title": "Calma",
   "calm.text":

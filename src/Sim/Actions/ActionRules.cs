@@ -9,6 +9,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -59,6 +60,8 @@ public static class ActionRules
                 return Fighting.Check(world, person, act, from);
             case Deed.Put when act.Target == 0:
                 return Holds(world, person, act);
+            case >= Deed.Browse:
+                return PastimeRules.Check(world, person, act, from);
             case >= Deed.Eat:
                 return NeedRules.Check(world, person, act, from);
         }
@@ -155,6 +158,7 @@ public static class ActionRules
             Deed.Learn => Schools.SitTicks,
             Deed.Train => Drills.Ticks,
             Deed.Strike or Deed.Guard or Deed.Dodge => Fighting.Ticks(act),
+            >= Deed.Browse => Math.Max(1, act.Amount),
             >= Deed.Eat => NeedRules.Ticks(act),
             _ => 0,
         };

@@ -46,6 +46,9 @@ public sealed record LeaveJob(int Person) : Order;
 /// <summary>Sends a person to one errand, such as this tree or this site. The automatic plan goes on after it.</summary>
 public sealed record Send(int Person, Errand Errand) : Order;
 
+/// <summary>Sends a free person to a place of pleasure, such as a market or a temple. Work waits until the end of it.</summary>
+public sealed record GoOut(int Person, int Building) : Order;
+
 /// <summary>One small action. It is the way to move a body under direct control.</summary>
 public sealed record Perform(int Person, Act Act) : Order;
 

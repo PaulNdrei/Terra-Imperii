@@ -136,7 +136,8 @@ internal static class GrownCity
         }
     }
 
-    private static Entity Add(World world, Cell middle, BuildingType type)
+    /// <summary>One more building at the nearest free place.</summary>
+    public static Entity Add(World world, Cell middle, BuildingType type)
     {
         // Better no measure than one of a smaller city.
         var place = Find(world, middle, type) ?? throw new InvalidOperationException($"The map has no place for a {type}.");

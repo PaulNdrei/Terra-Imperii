@@ -282,7 +282,7 @@ public sealed class AchievementTests
             OrderSystem.Give(world, Near(world, start, type));
             world.Tick();
         }
-        for (var i = 0; i < 2 * Day && !Earned.Has(world, Achievement.OwnBread); i++)
+        for (var i = 0; i < 2 * Day && !(Earned.Has(world, Achievement.OwnBread) && Earned.Has(world, Achievement.FreshWater)); i++)
         {
             world.Tick();
         }

@@ -24,7 +24,7 @@ public sealed class NeedSystem : ISystem
     private const int ChildHunger = 3;
     private const int Thirst = 8;
     private const int Tiredness = 6;
-    private const int SleepInBed = 18;
+    private const int SleepInBed = 22;
     private const int SleepOnGround = 11;
     private const int WinterDay = 4;
     private const int WinterDayWithNoFuel = 10;

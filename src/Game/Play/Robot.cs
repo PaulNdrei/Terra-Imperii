@@ -10,7 +10,9 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Families;
 using Terra.Sim.Homes;
+using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -20,7 +22,7 @@ namespace Terra.Game.Play;
 
 /// <summary>
 /// Plays the game with real mouse and key events, for a test or a picture: `--robot=script.txt`. Each line is one
-/// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `shot name.png` or `until ready:WoodCamp 200`.
+/// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `tell`, `shot name.png` or `until ready:WoodCamp 200`.
 /// A step that fails closes the game with an error.
 /// </summary>
 internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, Func<int, Vector3?> shown) : Node
@@ -103,6 +105,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 // Only the robot is so fast. It saves time in a test.
                 play.Clock.Speed = (int)Number(words[1]);
                 break;
+            case "tell":
+                Tell();
+                break;
             case "shot":
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
                 GetViewport().GetTexture().GetImage().SavePng(words[1]);
@@ -129,6 +134,19 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 Check(what);
             }
             await Frames(5);
+        }
+    }
+
+    // The notices beside the facts, so a reader can see if they tell the truth.
+    private void Tell()
+    {
+        var world = play.World;
+        var needs = world.All<Needs>().Select(item => item.Component).ToArray();
+        GD.Print($"ROBOT   {CityWords.Date(play.Texts, world.Now)}, tick {world.Now}: {CityState.Of(world)}");
+        GD.Print($"ROBOT   no home {needs.Length - world.All<Resident>().Count}, food 0: {needs.Count(need => need.Food == 0)}, water 0: {needs.Count(need => need.Water == 0)}, warmth 0: {needs.Count(need => need.Warmth == 0)}, wood {Pantry.Wood(world)}, {CityLog.Of(world)}");
+        foreach (var notice in CityWords.AllNotices(world, play.Texts))
+        {
+            GD.Print($"ROBOT   {notice.Severity}: {notice.Text}");
         }
     }
 

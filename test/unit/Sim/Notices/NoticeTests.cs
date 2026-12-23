@@ -106,6 +106,19 @@ public sealed class NoticeTests
         Assert.Null(Find(town, NoticeKind.WaterFar));
     }
 
+    [Fact]
+    public void Freezing_people_have_a_notice_also_when_the_store_is_full_of_wood()
+    {
+        var town = new SmallTown();
+        town.WaitUntil(3 * Day);
+        town.Building(BuildingType.Store, 40, 40, 0, (Good.Wood, 40));
+        town.World.Set(town.Settler(20, 26, needs: Needs.Fresh with { Warmth = 0, Health = 900 }), new Controlled());
+        town.Settler(22, 26);
+        town.Run(51);
+        Assert.Equal((Severity.Danger, 1), (Find(town, NoticeKind.Freezing)!.Severity, Find(town, NoticeKind.Freezing)!.Count));
+        Assert.Null(Find(town, NoticeKind.LittleFuel));
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(4, true)]

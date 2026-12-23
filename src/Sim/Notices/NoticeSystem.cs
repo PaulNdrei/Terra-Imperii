@@ -76,6 +76,7 @@ public sealed class NoticeSystem : ISystem
 
         Food(world, people, known.ContainsKey(NoticeKind.LittleFood), Add);
         Water(world, people, Add);
+        Cold(world, people, Add);
         Fuel(world, Add);
         Homes(world, people, Add);
         Moods(world, Add);
@@ -112,6 +113,17 @@ public sealed class NoticeSystem : ISystem
             var home = far[0].Entity;
             var isDry = far[0].Component.WaterMetres == int.MaxValue;
             add(NoticeKind.WaterFar, isDry ? Severity.Danger : Severity.Warning, world.Get<Position>(home), far.Length, home.Id);
+        }
+    }
+
+    // The wood of the city can be enough, and still be far from a home.
+    private static void Cold(
+        World world, (Entity Entity, Needs Needs)[] people, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var frozen = people.Where(item => item.Needs is { Warmth: 0, Health: < Ill }).ToArray();
+        if (frozen.Length > 0)
+        {
+            add(NoticeKind.Freezing, Severity.Danger, world.Get<Position>(frozen[0].Entity), frozen.Length, 0);
         }
     }
 

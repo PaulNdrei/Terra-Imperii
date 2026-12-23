@@ -24,7 +24,7 @@ public sealed record CityState(int FoodDays, Level Food, int FuelDays, Level Fue
         var people = world.All<Citizen>().Count;
         return new(
             Pantry.FoodDays(world), Worst(NoticeKind.LittleFood),
-            Pantry.FuelDays(world), Worst(NoticeKind.LittleFuel),
+            Pantry.FuelDays(world), Worst(NoticeKind.Freezing) == Level.Bad ? Level.Bad : Worst(NoticeKind.LittleFuel),
             Terra.Sim.Moods.Mood.Average(world),
             people, beds, Worst(NoticeKind.NoHome) != Level.Good ? Level.Bad : people >= beds ? Level.Low : Level.Good);
 

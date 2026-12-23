@@ -89,6 +89,16 @@ public sealed class NoticeTests
     }
 
     [Fact]
+    public void A_camp_that_waits_for_its_own_wood_tells_the_player_to_cut_a_tree()
+    {
+        _town.Site(BuildingType.WoodCamp, 20, 20);
+        _town.Run(1_000);
+        Assert.Equal("Wood camp: it needs wood. Select people and right-click a tree", CityWords.Notices(World, English)[0].Text);
+        _town.Building(BuildingType.WoodCamp, 40, 40);
+        Assert.Equal("Wood camp: the site waits for wood", CityWords.Notices(World, English)[0].Text);
+    }
+
+    [Fact]
     public void The_numbers_at_the_top_have_the_color_of_the_notices()
     {
         var home = _town.Building(BuildingType.Hut, 20, 20);

@@ -73,8 +73,12 @@ public static class CityWords
             foreach (var good in GoodKinds.All.Where(good => Storage.Room(world, entity, good) > 0 && free[good] == 0).Take(1))
             {
                 var help = Maker(good) is { } maker && !world.All<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
+
+                // The camp needs wood itself, so without a first tree nothing goes on.
+                var isStuck = good == Good.Wood && help is null
+                    && !world.All<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity));
                 notices.Add(new(
-                    texts[help is null ? "notice.site-waits" : $"notice.needs.{help}", texts[$"building.{type}"], texts[$"good.{good}"]], entity.Id, help));
+                    texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", texts[$"building.{type}"], texts[$"good.{good}"]], entity.Id, help));
             }
         }
         foreach (var (entity, building) in world.All<Building>())

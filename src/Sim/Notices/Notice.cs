@@ -16,6 +16,9 @@ public enum NoticeKind : byte
     /// <summary>People have had no water for so long that their health falls. The count is their number.</summary>
     Thirsty,
 
+    /// <summary>People have been cold for so long that their health falls. The count is their number.</summary>
+    Freezing,
+
     /// <summary>The wood is not enough for the winter. The count is the number of logs that are missing.</summary>
     LittleFuel,
 

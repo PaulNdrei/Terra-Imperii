@@ -53,6 +53,7 @@ internal static class RuleNotices
             .OrderBy(item => item.Component.LowSince).Select(item => (int?)item.Entity.Id).FirstOrDefault(),
         NoticeKind.LittleFood when notice.Count > 0 => First(world, needs => needs.Food),
         NoticeKind.Thirsty => First(world, needs => needs.Water),
+        NoticeKind.Freezing => First(world, needs => needs.Warmth),
         NoticeKind.NoHome => world.All<Needs>().Where(item => !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity))
             .Select(item => (int?)item.Entity.Id).FirstOrDefault(),
         _ => null,

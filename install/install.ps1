@@ -1,6 +1,13 @@
 # Installs Terra Imperii for this user: irm https://github.com/guplem/Terra-Imperii/releases/latest/download/install.ps1 | iex
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# Plain .NET, because Windows PowerShell loses Get-FileHash and Expand-Archive when PowerShell 7 starts it.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+function Get-Sha256($path) {
+    $file = [IO.File]::OpenRead($path)
+    try { [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($file)).Replace('-', '').ToLower() }
+    finally { $file.Dispose() }
+}
 $from = if ($env:TERRA_RELEASE_URL) { $env:TERRA_RELEASE_URL } else { 'https://github.com/guplem/Terra-Imperii/releases/latest/download' }
 $root = if ($env:TERRA_INSTALL_DIR) { $env:TERRA_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\TerraImperii' }
 $zip = 'terra-imperii-windows-x64.zip'
@@ -16,13 +23,13 @@ try {
     if ($sums[0] -notmatch '^# version (\d+\.\d+\.\d+)$') { throw 'The release has no version.' }
     $version = $Matches[1]
     foreach ($name in $zip, $launcher) {
-        $hash = (Get-FileHash -Algorithm SHA256 (Join-Path $work $name)).Hash.ToLower()
+        $hash = Get-Sha256 (Join-Path $work $name)
         if ($sums -notcontains "$hash  $name") { throw "$name is damaged. Try again." }
     }
     $target = Join-Path $root "versions\$version"
     # Always a fresh copy, so this command also repairs a damaged game.
     $fresh = "$target.$([guid]::NewGuid().ToString('N')).tmp"
-    Expand-Archive (Join-Path $work $zip) $fresh -Force
+    [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $work $zip), $fresh)
     if (Test-Path $target) {
         try { Remove-Item -Recurse -Force $target }
         catch { Remove-Item -Recurse -Force $fresh; throw 'Close Terra Imperii, then run this command again.' }

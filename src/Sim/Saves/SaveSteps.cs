@@ -11,7 +11,11 @@ namespace Terra.Sim.Saves;
 /// </remarks>
 internal static class SaveSteps
 {
-    public static readonly IReadOnlyList<Action<SavedWorld>> All = [];
+    public static readonly IReadOnlyList<Action<SavedWorld>> All =
+    [
+        // 2: a neighbor city. An old city gets none: the player built it where no border was. All its orders are its own.
+        save => save.AddField("Terra.Sim.Orders.PendingOrder", "City", _ => 0L),
+    ];
 
     /// <summary>The format that this game writes.</summary>
     public static int Newest => All.Count + 1;

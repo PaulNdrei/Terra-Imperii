@@ -2,6 +2,7 @@ using System.Globalization;
 using Godot;
 using Terra.Game.Play;
 using Terra.Game.Shell;
+using Terra.Play.Cities;
 using Terra.Play.Saves;
 using Terra.Sim.Citizens;
 using Terra.Sim.Orders;

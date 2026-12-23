@@ -7,9 +7,12 @@ namespace Terra.Sim.Diplomacy;
 public sealed record RelationMark(int Trust, int Fear, int Trade, int Grievances);
 
 /// <summary>A list with a text of its own, so that the state hash sees it.</summary>
-public sealed class RelationMarks(IReadOnlyList<RelationMark> items)
+public sealed class RelationMarks(IEnumerable<RelationMark> items)
 {
-    public IReadOnlyList<RelationMark> Items { get; } = items;
+    // An array, because a save can keep it.
+    private readonly RelationMark[] _items = [.. items];
+
+    public IReadOnlyList<RelationMark> Items => _items;
 
     public override string ToString() => string.Join(' ', Items);
 }

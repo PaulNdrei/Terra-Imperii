@@ -60,11 +60,14 @@ public sealed record RelationReason(RelationPart Part, RelationCause Cause, int 
 }
 
 /// <summary>A list of reasons with a text of its own, so that the state hash sees them.</summary>
-public sealed class RelationReasons(IReadOnlyList<RelationReason> items)
+public sealed class RelationReasons(IEnumerable<RelationReason> items)
 {
+    // An array, because a save can keep it.
+    private readonly RelationReason[] _items = [.. items];
+
     public static RelationReasons None { get; } = new([]);
 
-    public IReadOnlyList<RelationReason> Items { get; } = items;
+    public IReadOnlyList<RelationReason> Items => _items;
 
     public override string ToString() => string.Join(' ', Items.Select(item => $"{item.Cause}:{item.Tenths}"));
 }

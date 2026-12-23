@@ -7,3 +7,5 @@
 - A vertex color needs `VertexColorIsSrgb = true`. Without it, the colors look pale.
 - Godot can end with code 0 after an error. Read its output.
 - `override.cfg` beside the exported program changes the settings. The install test uses it to act as another version.
+- **Light and seasons:** `DayLight` gives the time to all shaders as `global uniform` values. A new shader of the world includes `World/air.gdshaderinc`. It sets `FOG = haze(...)`, and it adds `lamp_light(...)` for the lamps at night. `World/seasons.gdshaderinc` has `snow(...)` and `autumn()`.
+- **Pictures of the light:** `--time=19.5` and `--season=0.6` stop the clock. `--life=now` brings the animals near and soon. `--moment=416,8,392` shows a moment at a place.

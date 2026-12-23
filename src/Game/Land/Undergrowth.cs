@@ -24,6 +24,9 @@ internal static class Undergrowth
     private const float Slot = 3;
     private const int TileSlots = 21;
     private const int TilesOutside = 3;
+    /// <summary>The longest distance between two places of a tile.</summary>
+    public const float TileReach = Slot * TileSlots * 1.42f;
+
     private const float SmallEnd = 130;
     private const float BushEnd = 280;
 

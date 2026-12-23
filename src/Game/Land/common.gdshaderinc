@@ -31,7 +31,7 @@ vec3 painted(vec3 color) {
 
 // At night a person sees less color, and more blue. The light of a lamp shows the true color.
 vec3 seen(vec3 color) {
-	return mix(color, dot(color, vec3(0.30, 0.55, 0.15)) * vec3(0.74, 0.87, 1.24), night * 0.5);
+	return mix(color, dot(color, vec3(0.30, 0.55, 0.15)) * vec3(0.80, 0.90, 1.14), night * 0.5);
 }
 
 float cloud_light(vec2 place) {

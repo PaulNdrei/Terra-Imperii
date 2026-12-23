@@ -18,7 +18,21 @@ internal enum TreeShape
 }
 
 /// <summary>One tree to draw. Lengths are metres and the turn is in radians.</summary>
-internal readonly record struct PlantedTree(int Id, float X, float Z, TreeShape Shape, float Size, float Turn);
+internal readonly record struct PlantedTree(int Id, float X, float Z, TreeShape Shape, float Size, float Turn)
+{
+    /// <summary>Some trees are a little taller than others.</summary>
+    public float Stretch => 0.9f + (SoftNoise.Hash(Mathf.FloorToInt(X * 5), Mathf.FloorToInt(Z * 5), 141) * 0.22f);
+
+    /// <summary>The height where a bird can sit, over the ground.</summary>
+    public float Top => Size * Stretch * Shape switch
+    {
+        TreeShape.Oak => 8.2f,
+        TreeShape.Ash => 8.6f,
+        TreeShape.Olive => 5.0f,
+        TreeShape.StonePine => 9.2f,
+        _ => 9.3f,
+    };
+}
 
 /// <summary>The list of the trees to draw: the trees of the rules, and the woods outside the map.</summary>
 internal static class PlantedTrees

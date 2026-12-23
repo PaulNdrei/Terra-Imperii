@@ -107,11 +107,10 @@ internal sealed partial class ForestView : Node3D
         var group = SoftNoise.Smooth(tree.X / 34, tree.Z / 34, 142);
         var value = 0.84f + (light * 0.2f) + (group * 0.12f);
         var tint = new Color(value * (0.92f + (warm * 0.2f)), value, value * (1.02f - (warm * 0.2f)), 0.5f + (light * 0.5f));
-        var height = 0.9f + (warm * 0.22f);
         return new(
             new(tree.X, _relief.HeightAt(tree.X, tree.Z) - 0.1f, tree.Z),
             tree.Turn,
-            new Vector3(1, height, 1) * tree.Size,
+            new Vector3(1, tree.Stretch, 1) * tree.Size,
             tint);
     }
 }

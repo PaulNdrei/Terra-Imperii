@@ -32,7 +32,7 @@ void vertex() {
 	float bare = falls * winter() * step(0.1, leaf);
 	// A near tree loses the balls of its crown, and each small leaf becomes a twig that grows up from its middle. A far tree
 	// only gets thinner. TreeMeshes gives the marks.
-	vec2 to_trunk = UV.y < 0.13 ? vec2(1.0) : UV.y > 0.18 ? vec2(0.26) : UV.x < 0.85 ? vec2(0.86, 0.62) : UV.x < 0.95 ? vec2(0.62, 0.42) : vec2(0.05, -0.12);
+	vec2 to_trunk = UV.y < 0.13 ? vec2(1.0) : UV.y > 0.18 ? vec2(0.26) : UV.x < 0.85 ? vec2(0.52, 0.42) : UV.x < 0.95 ? vec2(0.42, 0.34) : vec2(0.05, -0.12);
 	VERTEX = mix(VERTEX, vec3(0.0, 3.3, 0.0), bare * to_trunk.xyx);
 	vec3 gold = mix(vec3(0.86, 0.62, 0.20), vec3(0.78, 0.34, 0.14), smoothstep(0.35, 0.75, any));
 	float light_part = dot(COLOR.rgb, vec3(0.4, 0.5, 0.1));

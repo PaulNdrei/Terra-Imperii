@@ -1,0 +1,177 @@
+using Godot;
+
+namespace Terra.Game.Life;
+
+/// <summary>
+/// Deer or rabbits at the edge of a wood. They eat, look around and walk. When the camera comes near, they run away
+/// from it and get small behind the trees.
+/// </summary>
+internal sealed partial class Grazers : Node3D
+{
+    private const float Farthest = 210;
+
+    private readonly Surroundings _around;
+    private readonly Creatures _shapes;
+    private readonly Animal[] _animals;
+    private readonly Kind _kind;
+    private Vector2? _home;
+    private float _search;
+
+    public Grazers(Surroundings around, Kind kind)
+    {
+        (_around, _kind) = (around, kind);
+        _shapes = new Creatures(around.Land, kind.Shape, kind.Count, true, kind.Neck);
+        _animals = new Animal[kind.Count];
+        for (var i = 0; i < kind.Count; i++)
+        {
+            _animals[i] = new Animal();
+        }
+        AddChild(_shapes);
+    }
+
+    /// <summary>What makes a deer different from a rabbit. Lengths are metres and speeds are metres in a second.</summary>
+    internal sealed record Kind(Mesh Shape, int Count, Vector3 Neck, float Fear, float Walk, float Run, float Steps, float Apart, float Lowest);
+
+    public static Kind Deer => new(CreatureMeshes.Deer(), 5, new(0, 0.98f, -0.38f), 20, 0.9f, 9.5f, 4.6f, 4.5f, 1);
+
+    public static Kind Rabbits => new(CreatureMeshes.Rabbit(), 6, new(0, 0.2f, -0.1f), 11, 1.1f, 7, 9, 2.2f, 0.4f);
+
+    /// <summary>Something loud happened. The animals near it run away.</summary>
+    public void Frighten(Vector3 place, float reach)
+    {
+        if (_home is { } home && home.DistanceTo(Surroundings.Flat(place)) < reach)
+        {
+            Run(Surroundings.Flat(place));
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        var step = (float)delta;
+        if (_home is null || (_home.Value.DistanceTo(_around.Focus) > Farthest && _animals.All(animal => animal.Runs <= 0)))
+        {
+            _search -= step;
+            if (_search < 0)
+            {
+                _search = 0.5f;
+                Settle();
+            }
+            return;
+        }
+        var eye = Surroundings.Flat(_around.Eye);
+        if (_around.Eye.Y - _around.Land.HeightAt(eye.X, eye.Y) < _kind.Fear && _animals[0].Runs <= 0 && _animals.Any(animal => animal.At.DistanceTo(eye) < _kind.Fear))
+        {
+            Run(eye);
+        }
+        for (var i = 0; i < _animals.Length; i++)
+        {
+            Live(_animals[i], step);
+            Show(i, _animals[i]);
+        }
+        if (_animals.All(animal => animal.Size <= 0.01f))
+        {
+            (_home, _search) = (null, 25);
+        }
+    }
+
+    // The edge of a wood: trees are near, but no tree is too near, and the ground is dry and flat.
+    private void Settle()
+    {
+        var trees = _around.Land.Trees.Select(tree => new Vector2(tree.X, tree.Z)).Where(tree => tree.DistanceTo(_around.Focus) < 160).ToList();
+        bool IsGood(Vector2 at) =>
+            _around.Land.DepthAt(at.X, at.Y) < -1.5f
+            && Mathf.Abs(_around.Land.HeightAt(at.X + 4, at.Y) - _around.Land.HeightAt(at.X - 4, at.Y)) < 2
+            && trees.All(tree => tree.DistanceTo(at) > _kind.Apart)
+            && trees.Count(tree => tree.DistanceTo(at) < 18) >= 5;
+        _home = _around.Find(_around.Focus, _around.Hurry ? 0 : 35, _around.Hurry ? 14 : 130, 14, IsGood);
+        if (_home is not { } home)
+        {
+            return;
+        }
+        if (_around.Hurry)
+        {
+            GD.Print($"LIFE {_animals.Length} animals at {home}, the player looks at {_around.Focus}");
+        }
+        foreach (var animal in _animals)
+        {
+            animal.At = animal.Goal = _around.Around(home, 0.5f, _kind.Apart * 1.4f);
+            animal.Heading = _around.Any(0, Mathf.Tau);
+            (animal.Runs, animal.Size, animal.Wait, animal.Down) = (0, _around.Any(1.0f, 1.3f), _around.Any(0, 6), _kind.Lowest);
+        }
+    }
+
+    private void Run(Vector2 from)
+    {
+        foreach (var animal in _animals)
+        {
+            animal.Runs = _around.Any(3.2f, 4.4f);
+            var away = (animal.At - from).Normalized().Rotated(_around.Any(-0.35f, 0.35f));
+            animal.Goal = animal.At + (away * 70);
+        }
+    }
+
+    private void Live(Animal animal, float step)
+    {
+        var runs = animal.Runs > 0;
+        if (runs)
+        {
+            animal.Runs -= step;
+            animal.Size = animal.Runs < 0.8f ? Mathf.MoveToward(animal.Size, 0, step * 1.6f) : animal.Size;
+            animal.Runs = animal.Size > 0.01f ? Mathf.Max(animal.Runs, 0.01f) : animal.Runs;
+        }
+        var to = animal.Goal - animal.At;
+        var speed = runs ? _kind.Run : to.Length() > 0.25f ? _kind.Walk : 0;
+        if (speed == 0)
+        {
+            animal.Wait -= step;
+            if (animal.Wait < 0 && _home is { } home)
+            {
+                animal.Wait = _around.Any(4, 14);
+                animal.Eats = _around.Any(10) < 7;
+                if (_around.Any(3) == 0)
+                {
+                    var goal = _around.Around(home, 0.5f, _kind.Apart * 1.8f);
+                    animal.Goal = _around.Land.DepthAt(goal.X, goal.Y) < -1 ? goal : animal.At;
+                }
+            }
+        }
+        animal.Speed = Mathf.MoveToward(animal.Speed, speed, step * (runs ? 22 : 1.6f));
+        if (animal.Speed > 0.02f && to.LengthSquared() > 0.01f)
+        {
+            var wanted = Mathf.Atan2(-to.X, -to.Y);
+            animal.Heading = Mathf.RotateToward(animal.Heading, wanted, step * (runs ? 7 : 1.8f));
+            var next = animal.At + (new Vector2(-Mathf.Sin(animal.Heading), -Mathf.Cos(animal.Heading)) * animal.Speed * step);
+            if (_around.Land.DepthAt(next.X, next.Y) < -0.3f)
+            {
+                animal.At = next;
+            }
+        }
+        animal.Beat += step * _kind.Steps * (0.6f + (animal.Speed * 0.55f));
+        animal.Down = Mathf.MoveToward(animal.Down, animal.Speed < 0.1f && animal.Eats ? _kind.Lowest : 0, step * (runs ? 4 : 0.9f));
+    }
+
+    private void Show(int index, Animal animal)
+    {
+        var share = Mathf.Clamp(animal.Speed / _kind.Walk, 0, 1) * (animal.Runs > 0 ? 1.5f : 0.75f);
+        var place = _around.OnGround(animal.At);
+        var way = new Vector3(-Mathf.Sin(animal.Heading), 0, -Mathf.Cos(animal.Heading));
+        way.Y = (_around.Land.HeightAt(animal.At.X + way.X, animal.At.Y + way.Z) - place.Y) * 0.7f;
+        place.Y += animal.Runs > 0 ? Mathf.Abs(Mathf.Sin(animal.Beat * 0.5f)) * 0.28f * animal.Size : 0;
+        var chew = animal.Down * 0.05f * Mathf.Sin(animal.Beat * 1.3f);
+        _shapes.Set(index, place, way, Mathf.Max(animal.Size, 0.001f), new(animal.Beat, share, animal.Down + chew - 0.02f));
+    }
+
+    private sealed class Animal
+    {
+        public Vector2 At { get; set; }
+        public Vector2 Goal { get; set; }
+        public float Heading { get; set; }
+        public float Speed { get; set; }
+        public float Size { get; set; } = 1;
+        public float Beat { get; set; }
+        public float Down { get; set; }
+        public float Wait { get; set; }
+        public float Runs { get; set; }
+        public bool Eats { get; set; } = true;
+    }
+}

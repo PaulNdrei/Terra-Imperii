@@ -4,6 +4,7 @@ using Terra.Game.Audio;
 using Terra.Game.Camera;
 using Terra.Game.Lamps;
 using Terra.Game.Land;
+using Terra.Game.Life;
 using Terra.Game.Updates;
 using Terra.Game.World;
 using Terra.Sim.Terrain;
@@ -44,6 +45,9 @@ public sealed partial class Main : Node3D
         var start = _world.All<SimLand>()[0].Component.Start;
         var lamps = new LampLight(dayLight, land.MapSize);
         AddChild(lamps);
+        AddChild(new WildLife(land, dayLight));
+        AddChild(new Soundscape(land, dayLight));
+        AddChild(new Moments.Moments());
         if (Arguments.Value("village") is { } houses)
         {
             LampShow.Build(this, land, new(start.X / 1000f, start.Z / 1000f), int.Parse(houses, CultureInfo.InvariantCulture), lamps);

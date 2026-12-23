@@ -40,9 +40,9 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
         FogDepthCurve = 0.75f,
         FogSkyAffect = 0,
         GlowEnabled = true,
-        GlowIntensity = 0.55f,
+        GlowIntensity = 0.4f,
         GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive,
-        GlowHdrThreshold = 1.05f,
+        GlowHdrThreshold = 1.25f,
         GlowHdrScale = 1.2f,
         AdjustmentEnabled = true,
         AdjustmentContrast = 1.04f,
@@ -98,13 +98,13 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
         var sun = SkyPath.Sun(now.Hour, Winter);
         var moon = SkyPath.Moon(now.Hour);
         Night = now.Hour < 12 ? 1 - Mathf.SmoothStep(4.2f, 5.6f, now.Hour) : Mathf.SmoothStep(19.7f, 21.0f, now.Hour);
-        var moonlight = MoonLight * (now.Hour < 12 ? 1 - Mathf.SmoothStep(4.0f, 5.0f, now.Hour) : Mathf.SmoothStep(20.25f, 21.5f, now.Hour));
+        var moonlight = MoonLight * (now.Hour < 12 ? 1 - Mathf.SmoothStep(3.6f, 4.6f, now.Hour) : Mathf.SmoothStep(20.25f, 21.5f, now.Hour));
         var isSun = moonlight <= 0;
         var from = SkyPath.Lifted(isSun ? sun : moon, isSun ? 10 : 20);
         _light.LookAtFromPosition(from, Vector3.Zero, Vector3.Up);
         _light.LightColor = isSun ? new(colors.Sun, 1) : MoonColor;
-        _light.LightEnergy = isSun ? colors.Sun.A * Mathf.Lerp(1, 0.9f, Winter) : moonlight;
-        _light.LightSpecular = isSun ? 0.7f : 1.6f;
+        _light.LightEnergy = isSun ? colors.Sun.A * Mathf.SmoothStep(4.6f, 5.4f, now.Hour) * Mathf.Lerp(1, 0.9f, Winter) : moonlight;
+        _light.LightSpecular = isSun ? Mathf.Lerp(0.55f, 0.25f, Mathf.SmoothStep(0.08f, 0.35f, sun.Y)) : 1.6f;
         _light.ShadowOpacity = isSun ? 0.94f : 0.8f;
         _air.AmbientLightColor = new(colors.Shade, 1);
         _air.AmbientLightEnergy = colors.Shade.A;

@@ -9,7 +9,8 @@ public sealed partial class LandView : Node3D
 {
     private readonly SimWorld _world;
     private readonly Relief _relief;
-    private readonly List<PlantedTree> _trees;
+    private readonly LandTextures _textures;
+    private List<PlantedTree> _trees;
     private GroundCover? _cover;
 
     public LandView(SimWorld world)
@@ -17,6 +18,7 @@ public sealed partial class LandView : Node3D
         _world = world;
         _relief = new Relief(world.All<SimLand>()[0].Component);
         _trees = PlantedTrees.OfWorld(world);
+        _textures = new LandTextures(_relief);
     }
 
     /// <summary>The length of each side of the map, in metres.</summary>
@@ -50,16 +52,30 @@ public sealed partial class LandView : Node3D
     /// </summary>
     public void ClearPlants(params Vector2[] outline) => _cover?.Clear(outline);
 
+    /// <summary>The trees of the rules now. After a change it is a new list.</summary>
+    internal IReadOnlyList<PlantedTree> Trees => _trees;
+
+    /// <summary>The depth of the water, negative on dry ground.</summary>
+    internal float DepthAt(float x, float z) => _relief.DepthAt(x, z);
+
+    /// <summary>A tree stands within this distance of a place.</summary>
+    internal bool TreeNear(Vector2 place, float reach) => _trees.Any(tree => new Vector2(tree.X, tree.Z).DistanceSquaredTo(place) < reach * reach);
+
+    /// <summary>The places with flowers in a circle.</summary>
+    internal IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) => _cover?.FlowersNear(place, reach) ?? [];
+
+    /// <summary>A material that can use `Land/common.gdshaderinc`, because it has the pictures of the land.</summary>
+    internal ShaderMaterial Paint(string shader)
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>(shader) };
+        _textures.Give(material);
+        return material;
+    }
+
     public override void _Ready()
     {
         var country = PlantedTrees.OfCountry(_relief);
-        var textures = new LandTextures(_relief);
-        ShaderMaterial Material(string name)
-        {
-            var material = new ShaderMaterial { Shader = GD.Load<Shader>($"res://Land/{name}.gdshader") };
-            textures.Give(material);
-            return material;
-        }
+        ShaderMaterial Material(string name) => Paint($"res://Land/{name}.gdshader");
         var (ground, grass) = (Material("terrain"), Material("grass"));
         TerrainMesh.Build(this, _relief, ground);
         WaterMesh.Build(this, _relief, Material("water"));
@@ -67,7 +83,11 @@ public sealed partial class LandView : Node3D
         _cover = new GroundCover(_relief, _trees, country, [ground, grass], foliage, stone);
         AddChild(_cover);
         var forest = new ForestView(_world, _relief, foliage, Material("near_foliage"), country);
-        forest.Changed += () => _cover.Follow(forest.Trees);
+        forest.Changed += () =>
+        {
+            _trees = forest.Trees;
+            _cover.Follow(_trees);
+        };
         AddChild(forest);
         Undergrowth.BuildOutcrops(this, _world, _relief, stone);
         AddChild(new GrassCarpet(_relief, grass));

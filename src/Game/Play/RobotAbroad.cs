@@ -1,8 +1,10 @@
 using System.Globalization;
 using Godot;
+using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -29,12 +31,16 @@ internal sealed partial class Robot
             "wrongs" => Grievances.Total(world, city, Ownership.FirstCity) >= number,
             "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
             "trades" => world.All<Agreement>().Sum(item => item.Component.Done) >= number,
+            // The selected person is so many metres from the middle of their city.
+            "beside" => play.Selection.Items is [var only] && world.Get<Sim.Core.Position>(new(only)) is var at
+                && new Vector2(at.X / 1000f, at.Z / 1000f).DistanceTo(Abroad(["theirs", "0,14"])) < number,
+            "foreign" => play.Selection.Items.Count(world.IsForeign) == number,
             "relation" => play.IsRelationOpen == (number != 0),
             _ => null,
         };
     }
 
-    // `messenger`, `theirs:0,20` in metres from the middle of their city, or `their-place:Hut:0,20` in cells: the nearest
+    // `their-person`, `their-tree` (the nearest one to their houses), `messenger`, `theirs:0,20` in metres from the middle of their city, or `their-place:Hut:0,20` in cells: the nearest
     // place there where the building fits.
     private Vector2 Abroad(string[] parts)
     {
@@ -44,7 +50,17 @@ internal sealed partial class Robot
             var at = world.Get<Sim.Core.Position>(new(MessengerWords.Waiting(world) ?? throw new InvalidOperationException("No messenger waits.")));
             return new(at.X / 1000f, at.Z / 1000f);
         }
+        if (parts[0] == "their-person")
+        {
+            var place = world.Get<Sim.Core.Position>(world.All<Citizen>().Select(item => item.Entity).First(person => world.IsForeign(person.Id) && CanClick(person)));
+            return new(place.X / 1000f, place.Z / 1000f);
+        }
         var middle = Ownership.Middle(world, play.Neighbor ?? throw new InvalidOperationException("No neighbor."));
+        if (parts[0] == "their-tree")
+        {
+            return world.All<Sim.Terrain.Tree>().Select(item => world.Get<Sim.Core.Position>(item.Entity)).Select(at => new Vector2(at.X / 1000f, at.Z / 1000f))
+                .MinBy(at => at.DistanceTo(new(middle.X / 1000f, middle.Z / 1000f)));
+        }
         var wish = Pair(parts[^1]);
         if (parts[0] == "theirs")
         {

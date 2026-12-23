@@ -138,4 +138,19 @@ public sealed class TwoCityTests
         Assert.Null(land.Host(town.World, Draft.At(town.World, BuildingType.Hut, SmallTown.At(20, 60), 0)));
         Assert.Null(land.Host(town.World, Draft.Road(town.World, new(78, 60), new(80, 60))));
     }
+
+    [Fact]
+    public void A_group_keeps_only_our_people_and_a_look_at_a_neighbor_takes_no_group_away()
+    {
+        var (town, city, _, _) = Neighbors.Two([], []);
+        var (mine, guest) = (town.Settler(20, 20), town.Settler(22, 20));
+        guest.For(town, city);
+        var selection = new Selection();
+        selection.Set([mine.Id, guest.Id]);
+        Assert.True(selection.SaveGroup(town.World, 1));
+        Assert.Equal([mine.Id], selection.Group(1));
+        selection.Set([guest.Id]);
+        Assert.False(selection.SaveGroup(town.World, 1));
+        Assert.Equal([mine.Id], selection.Group(1));
+    }
 }

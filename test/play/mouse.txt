@@ -18,16 +18,22 @@ right WoodCamp
 wait 1
 speed 12
 until ready:WoodCamp 60
+# People walk, so the time stands still while the robot aims.
 speed 1
+key Space
 click person:0
 shift-click person:1
+expect selected:2
 right WoodCamp
+key Space
 until workers:WoodCamp 4
 expect some:1
 
 # A tree by the button and not by a right click.
+key Space
 click person:0
 expect selected:1
+key Space
 click button:R
 expect mode:GivingWork
 click tree

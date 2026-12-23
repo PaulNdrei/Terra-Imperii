@@ -148,8 +148,10 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
     {
         if (saves)
         {
-            play.Selection.SaveGroup(number);
-            play.Say(play.Texts["group", number]);
+            if (play.Selection.SaveGroup(play.World, number))
+            {
+                play.Say(play.Texts["group", number]);
+            }
             return;
         }
         var before = play.Selection.Items.ToArray();

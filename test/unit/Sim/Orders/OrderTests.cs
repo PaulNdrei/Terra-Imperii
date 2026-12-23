@@ -127,4 +127,16 @@ public sealed class OrderTests
         town.Order(new ReleaseControl(person.Id));
         town.Until(() => !town.World.Has<Pile>(wood), 600);
     }
+
+    [Fact]
+    public void A_body_under_direct_control_takes_no_errand_so_the_tree_stays_free_for_others()
+    {
+        var town = new SmallTown();
+        var tree = town.Tree(30, 30);
+        var me = town.Puppet(20, 20);
+        town.Order(new Send(me.Id, new(ErrandKind.Chop, tree.Id)));
+        town.Run(1);
+        Assert.Equal(Refusal.UnderControl, town.World.All<RefusedOrder>().Single().Component.Reason);
+        Assert.Empty(town.World.All<Errand>());
+    }
 }

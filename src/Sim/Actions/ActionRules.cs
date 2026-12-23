@@ -37,7 +37,7 @@ public static class ActionRules
             case Deed.Wait:
                 return Refusal.None;
             case Deed.Walk:
-                return act.Place is { } place
+                return act.Target == 0 && act.Place is { } place
                     ? OnTheMap(world, place)
                     : world.Has<Position>(target) ? Refusal.None : Refusal.Gone;
             case Deed.Put when act.Target == 0:

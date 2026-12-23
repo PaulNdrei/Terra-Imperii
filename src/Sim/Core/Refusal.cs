@@ -31,4 +31,10 @@ public enum Refusal : byte
     NotReady,
     NoJobs,
     TooYoung,
+
+    /// <summary>The order has a missing part or an unknown value. Only another computer can send one.</summary>
+    Malformed,
+
+    /// <summary>The player controls this body directly.</summary>
+    UnderControl,
 }

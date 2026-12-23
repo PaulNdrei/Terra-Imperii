@@ -1,0 +1,78 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Sim.Tests.Orders;
+
+// In a LAN game, an order comes from another computer. It can say anything.
+public sealed class BadOrderTests
+{
+    private const int Person = 2;
+    private const int Store = 3;
+    private const int Far = 999_999;
+    private static readonly CellList Long = new(Enumerable.Range(0, 5_000).Select(i => new Cell(i % 60, i / 60)));
+
+    public static TheoryData<string, Order> Bad() => new()
+    {
+        { "unknown building", new PlaceBuilding((BuildingType)200, 20, 20, 0) },
+        { "unknown turn", new PlaceBuilding(BuildingType.Hut, 20, 20, 4) },
+        { "negative turn", new PlaceBuilding(BuildingType.Hut, 20, 20, -1) },
+        { "place far outside", new PlaceBuilding(BuildingType.Hut, int.MaxValue, int.MinValue, 0) },
+        { "farm with no list", new PlaceFarm(20, 20, 0, null!) },
+        { "farm with an unknown turn", new PlaceFarm(20, 20, 9, new([new Cell(24, 20)])) },
+        { "farm with a field far outside", new PlaceFarm(20, 20, 0, new([new Cell(int.MaxValue, int.MinValue)])) },
+        { "road with no list", new PlaceRoad(null!) },
+        { "empty road", new PlaceRoad(new([])) },
+        { "endless road", new PlaceRoad(Long) },
+        { "endless field", new PlaceFarm(20, 20, 0, Long) },
+        { "job for nobody", new AssignJob(Far, Store) },
+        { "job for a store", new AssignJob(Store, Store) },
+        { "site that is gone", new CancelSite(Far) },
+        { "errand with no errand", new Send(Person, null!) },
+        { "unknown errand", new Send(Person, new((ErrandKind)77, Store)) },
+        { "haul of an unknown good", new Send(Person, new(ErrandKind.Haul, Store, Store, (Good)200, 1)) },
+        { "haul of too much", new Send(Person, new(ErrandKind.Haul, Store, Store, Good.Wood, int.MaxValue)) },
+        { "haul of less than nothing", new Send(Person, new(ErrandKind.Haul, Store, Store, Good.Wood, -4)) },
+        { "haul from a place that is gone", new Send(Person, new(ErrandKind.Haul, Store, Far, Good.Wood, 1)) },
+        { "craft in a store", new Send(Person, new(ErrandKind.Craft, Store)) },
+        { "chop a store", new Send(Person, new(ErrandKind.Chop, Store)) },
+        { "sow a store", new Send(Person, new(ErrandKind.Sow, Store)) },
+        { "build a ready store", new Send(Person, new(ErrandKind.Build, Store)) },
+        { "action with no action", new Perform(Person, null!) },
+        { "unknown action", new Perform(Person, new((Deed)99)) },
+        { "walk to a place and to nothing", new Perform(Person, new(Deed.Walk, Far, Place: new Position(5_000, 5_000))) },
+        { "walk to nothing", new Perform(Person, new(Deed.Walk)) },
+        { "wait for ever", new Perform(Person, Act.Wait(int.MaxValue)) },
+        { "wait for less than nothing", new Perform(Person, Act.Wait(-5)) },
+        { "drop an unknown good", new Perform(Person, Act.Drop((Good)200, 1)) },
+        { "drop nothing", new Perform(Person, Act.Drop(Good.None, 1)) },
+        { "action of a building", new Perform(Store, Act.Wait(5)) },
+        { "control of a building", new TakeControl(Store) },
+        { "release of a free person", new ReleaseControl(Person) },
+        { "order from another version", new FromTheFuture() },
+        { "no order", null! },
+    };
+
+    private sealed record FromTheFuture : Order;
+
+    [Theory]
+    [MemberData(nameof(Bad))]
+    public void An_order_that_makes_no_sense_is_refused_and_the_game_goes_on(string name, Order order)
+    {
+        var town = new SmallTown();
+        Assert.Equal(Person, town.Person(30, 30).Id);
+        Assert.Equal(Store, town.Building(BuildingType.Store, 40, 40).Id);
+        town.Order(order);
+        town.Run(1);
+        Assert.True(town.World.All<RefusedOrder>().Count == 1, name);
+        Assert.NotEqual(0UL, town.World.StateHash());
+        town.Run(30);
+        Assert.Single(town.World.All<Building>());
+        Assert.False(town.World.Has<Errand>(new(Person)));
+    }
+}

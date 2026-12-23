@@ -112,12 +112,13 @@ internal static class ErrandSteps
             : new Act(Deed.Walk);
     }
 
+    // A place with no recipe gets a deed that the rules refuse there, and this ends the errand.
     private static Deed DeedOf(World world, Errand errand) => errand.Kind switch
     {
         ErrandKind.Build => Deed.Build,
         ErrandKind.Chop => Deed.Chop,
         ErrandKind.Sow => Deed.Sow,
         ErrandKind.Harvest => Deed.Harvest,
-        _ => world.TryGet<Building>(new(errand.To), out var building) ? building.Kind.Recipe?.Deed ?? Deed.Wait : Deed.Wait,
+        _ => world.TryGet<Building>(new(errand.To), out var building) ? building.Kind.Recipe?.Deed ?? Deed.Dig : Deed.Dig,
     };
 }

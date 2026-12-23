@@ -16,7 +16,10 @@ public sealed record PlaceBuilding(BuildingType Type, int Column, int Row, int T
 public sealed record PlaceFarm(int Column, int Row, int Turn, CellList Field) : Order;
 
 /// <summary>A road, one site for each cell. It skips the cells that do not fit.</summary>
-public sealed record PlaceRoad(CellList Cells) : Order;
+public sealed record PlaceRoad(CellList Cells) : Order
+{
+    public const int MostCells = 200;
+}
 
 public sealed record CancelSite(int Site) : Order;
 

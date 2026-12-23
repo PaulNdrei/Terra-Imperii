@@ -37,7 +37,8 @@ public sealed class OrderSystem : ISystem
                 continue;
             }
             world.Destroy(entity);
-            var refusal = Do(world, pending.Order);
+            var form = OrderCheck.Form(pending.Order);
+            var refusal = form == Refusal.None ? Do(world, pending.Order) : form;
             if (refusal != Refusal.None)
             {
                 world.Set(entity, new RefusedOrder(world.Now, pending.Order, refusal));
@@ -147,7 +148,7 @@ public sealed class OrderSystem : ISystem
 
     private static Refusal SendTo(World world, Entity person, Errand errand)
     {
-        if (!world.TryGet<Citizen>(person, out var citizen) || !world.Has<Position>(new(errand.To)))
+        if (!world.TryGet<Citizen>(person, out var citizen))
         {
             return Refusal.Gone;
         }
@@ -155,9 +156,14 @@ public sealed class OrderSystem : ISystem
         {
             return Refusal.TooYoung;
         }
-        if (errand.Kind == ErrandKind.Haul && !world.Has<Stock>(new(errand.To)))
+        if (world.Has<Controlled>(person))
         {
-            return Refusal.WrongPlace;
+            return Refusal.UnderControl;
+        }
+        var refusal = OrderCheck.Errand(world, person, errand);
+        if (refusal != Refusal.None)
+        {
+            return refusal;
         }
         Stop(world, person);
         world.Set(person, errand);

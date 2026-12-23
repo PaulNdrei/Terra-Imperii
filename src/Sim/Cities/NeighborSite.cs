@@ -12,6 +12,13 @@ internal static class NeighborSite
     private const int Margin = 28;
     private const int Side = 9;
 
+    /// <summary>The same scale as the score: 2 metres of slope.</summary>
+    private const int StoneWorth = 2_000;
+    private const int StoneFar = 40;
+
+    /// <summary>For each point of fertility. A city on poor soil starved.</summary>
+    private const int SoilWorth = 60;
+
     // The walk between the cities, in cells of the straight line. A quarter of a day there and back.
     private const int Nearest = 85;
     private const int Wished = 120;
@@ -40,7 +47,12 @@ internal static class NeighborSite
                     continue;
                 }
                 // In millimetres of height: a cell farther away is worth 5 centimetres of slope.
-                var score = rise + (Math.Abs(apart - Wished) * 50) + (water / 100);
+                var score = rise + (Math.Abs(apart - Wished) * 50) + (water / 100) + ((100 - Fertility(land, at)) * SoilWorth);
+                // With its own stone, the city has something to sell for many years.
+                if (score - StoneWorth < bestScore && HasStone(land, reach, c, r))
+                {
+                    score -= StoneWorth;
+                }
                 if (score < bestScore)
                 {
                     (best, bestScore) = (at, score);
@@ -48,6 +60,34 @@ internal static class NeighborSite
             }
         }
         return best;
+    }
+
+    // The mean of the land where the farms will be.
+    private static int Fertility(Land land, Position middle)
+    {
+        var (sum, count) = (0, 0);
+        for (var z = -40_000; z <= 40_000; z += 10_000)
+        {
+            for (var x = -40_000; x <= 40_000; x += 10_000)
+            {
+                sum += land.FertilityAt(middle.X + x, middle.Z + z);
+                count++;
+            }
+        }
+        return sum / count;
+    }
+
+    private static bool HasStone(Land land, Terrain.Generation.Reach reach, int column, int row)
+    {
+        var stones = 0;
+        for (var r = Math.Max(0, row - StoneFar); r <= Math.Min(land.Rows - 1, row + StoneFar); r += Spacing)
+        {
+            for (var c = Math.Max(0, column - StoneFar); c <= Math.Min(land.Columns - 1, column + StoneFar); c += Spacing)
+            {
+                stones += reach.At(c, r) && land.GroundAt(c * Land.CellSize, r * Land.CellSize) == Ground.Stone ? 1 : 0;
+            }
+        }
+        return stones >= 4;
     }
 
     // The difference of height in the square, or null when it is not all grass.

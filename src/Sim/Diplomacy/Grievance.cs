@@ -54,13 +54,16 @@ public enum Talks : byte
 /// <param name="Points">How bad it is, from 1 to 100.</param>
 /// <param name="Talks">What the two cities said about it.</param>
 /// <param name="Since">The tick of the last word about it.</param>
+/// <param name="IsBuilt">The building was ready once. To cancel a new site costs nothing, so it earns nothing.</param>
+/// <param name="Asked">How many times a messenger came about it. The patience goes down each time.</param>
 public sealed record Grievance(
-    int Victim, int Offender, GrievanceCause Cause, Zone Zone, int Place, Position At, int Points, Talks Talks, long Since);
+    int Victim, int Offender, GrievanceCause Cause, Zone Zone, int Place, Position At, int Points, Talks Talks, long Since,
+    int Asked = 0, bool IsBuilt = false);
 
 public static class Grievances
 {
     private const int Center = 30_000;
-    private const int MostTrees = 20;
+    private const int MostTrees = 40;
 
     public static IReadOnlyList<(Entity Entity, Grievance Grievance)> Of(World world, int victim, int offender) =>
         [.. world.All<Grievance>().Where(item => item.Component.Victim == victim && item.Component.Offender == offender)];
@@ -110,8 +113,10 @@ public static class Grievances
         var zone = ZoneOf(world, victim, at);
         var (entity, known) = Of(world, victim, offender)
             .FirstOrDefault(item => item.Grievance.Cause == GrievanceCause.Trees && item.Grievance.Zone == zone);
-        world.Set(
-            known == null ? world.Create() : entity,
-            new Grievance(victim, offender, GrievanceCause.Trees, zone, 0, at, Math.Min(MostTrees, (known?.Points ?? 0) + 2), Talks.None, world.Now));
+        // After a payment, the next tree is a new wrong.
+        var before = known is { Talks: not Talks.Settled }
+            ? known
+            : new Grievance(victim, offender, GrievanceCause.Trees, zone, 0, at, known?.Points ?? 0, Talks.None, world.Now);
+        world.Set(known == null ? world.Create() : entity, before with { At = at, Points = Math.Min(MostTrees, before.Points + 2) });
     }
 }

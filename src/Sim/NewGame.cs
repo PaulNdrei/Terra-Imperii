@@ -1,5 +1,6 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Terrain.Generation;
 
 namespace Terra.Sim.Terrain;
@@ -19,6 +20,7 @@ public static class NewGame
         {
             var city = world.Create();
             world.Set(city, new City(NeighborSite.Name(seed), place));
+            world.Set(city, Character.Create(seed));
             Village.Settle(world, seed, city.Id);
         }
         return world;

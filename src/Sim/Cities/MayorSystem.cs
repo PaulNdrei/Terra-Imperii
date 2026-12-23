@@ -1,6 +1,7 @@
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -61,11 +62,11 @@ public sealed class MayorSystem(Ways ways) : ISystem
             var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Pantry.FuelDays(world, city) < 150;
             var isBusy = _buildings.Any(item => !Storage.IsReady(world, item.Entity));
             // Each step is true when it gave an order. A city without wood dies, so a camp never waits for another site.
-            _ = ((live == 0 || (isCold && live < 1 + (people / 20))) && Camp())
+            _ = ((live == 0 || (isCold && live < 1 + (people / 20)) || (!isBusy && live < 2 && Market.Sells(world, city, Good.Wood))) && Camp())
                 || isBusy
                 || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
                 || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
-                || (Has(BuildingType.Farm) < 1 + (people / 18) && Farm())
+                || (Has(BuildingType.Farm) < 1 + (people / 18) + (Market.Sells(world, city, Good.Bread, Good.Grain) ? 1 : 0) && Farm())
                 || (Has(BuildingType.Quarry) == 0 && Quarry())
                 || (Has(BuildingType.Mill) == 0 && Build(BuildingType.Mill, 6))
                 || (Has(BuildingType.Bakery) < 1 + (people / 45) && Build(BuildingType.Bakery, 6))

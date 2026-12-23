@@ -126,6 +126,11 @@ public sealed class OrderSystem : ISystem
         {
             return Refusal.Gone;
         }
+        // A payment is not a trade: the city gave its word.
+        if (agreement.Owed > 0)
+        {
+            return Refusal.WrongPlace;
+        }
         world.Destroy(entity);
         if (agreement.Carrier != city)
         {

@@ -53,7 +53,9 @@ public sealed partial class WordTests
             .Concat(Kin.Select(kin => $"kin.{kin}"))
             .Concat(BuildMenu.Pages.Select(page => $"menu.{page.Name}"))
             .Append("mood.leaving")
-            .Concat(Enum.GetValues<Purpose>().Select(purpose => $"message.{purpose}"))
+            .Concat(Enum.GetValues<Purpose>().SelectMany(purpose => Journey.TonesOf(purpose).Select(tone =>
+                new Journey(0, purpose, 0, Stage.Wait, 0, Load.None, Load.None, Tone: tone).Key)))
+            .Concat(Enum.GetValues<Trait>().Where(trait => trait != Trait.None).Select(Character.Key))
             .Concat(Enum.GetValues<Choice>().Where(choice => choice != Choice.None).Select(choice => $"choice.{choice}"))
             .Concat(Enum.GetValues<RelationPart>().Select(part => $"relation.{part}")).Append("relation.Grievances")
             .Concat(Enum.GetValues<RelationCause>().Select(cause => new RelationReason(RelationPart.Trust, cause, 0).Key))

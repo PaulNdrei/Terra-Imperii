@@ -19,6 +19,9 @@ internal static class JourneySteps
     private const int LongestStage = Calendar.TicksPerDay;
     private const int Rest = 50;
 
+    /// <summary>With less water than this, a traveller drinks before the way home.</summary>
+    private const int Thirsty = 700;
+
     /// <summary>The traveller says goodbye. In this time, <see cref="LookAhead"/> finds the way.</summary>
     private const int Farewell = 60;
     private const int CellsEachTick = 1_500;
@@ -39,7 +42,7 @@ internal static class JourneySteps
                 Stage.Load => Load(world, ways, person, journey),
                 Stage.Go => Go(world, ways, person, journey),
                 Stage.Wait => Wait(world, ways, springs, person, journey),
-                Stage.Deliver => Deliver(world, ways, person, journey),
+                Stage.Deliver => Drink(world, ways, springs, person, journey) ?? Deliver(world, ways, person, journey),
                 Stage.Collect => Collect(world, ways, person, journey),
                 _ => Return(world, ways, person, journey),
             };
@@ -144,21 +147,31 @@ internal static class JourneySteps
         {
             return Turn(world, person, journey with { Stage = Journey.TakesGoods(journey.Answer) ? Stage.Collect : Stage.Return });
         }
-        // A guest can drink at the well of the city.
+        return Drink(world, ways, springs, person, journey)
+            ?? (Center(world, journey.Host) is { } place ? ErrandSteps.GoTo(world, ways, person, place) : null) ?? Act.Wait(Rest);
+    }
+
+    // A guest can drink at the well of the city. Without this, carriers who went each day died of thirst.
+    private static Act? Drink(World world, Ways ways, Springs springs, Entity person, Journey journey)
+    {
         var at = Cell.Of(world.Get<Position>(person));
-        if (world.TryGet<Needs>(person, out var needs) && needs.Water < Needs.Low
-            && springs.Nearest(world, at, journey.Host) is { } water)
+        if (!world.TryGet<Needs>(person, out var needs) || needs.Water >= Thirsty || springs.Nearest(world, at, journey.Host) is not { } water)
         {
-            return water.Well != default ? ErrandSteps.GoTo(world, ways, person, water.Well) ?? new Act(Deed.Drink, water.Well.Id)
-                : at != water.At ? Act.WalkTo(water.At.Center)
-                : new Act(Deed.Drink);
+            return null;
         }
-        return (Center(world, journey.Host) is { } place ? ErrandSteps.GoTo(world, ways, person, place) : null) ?? Act.Wait(Rest);
+        return water.Well != default ? ErrandSteps.GoTo(world, ways, person, water.Well) ?? new Act(Deed.Drink, water.Well.Id)
+            : at != water.At ? Act.WalkTo(water.At.Center)
+            : new Act(Deed.Drink);
     }
 
     private static Act? Deliver(World world, Ways ways, Entity person, Journey journey)
     {
-        if (world.Get<Hands>(person).Holds(journey.Gives.Good) == 0)
+        var isOwed = journey.Gives.Amount == 0;
+        if (isOwed && InStores(world, journey.Host, journey.Gets.Good) < journey.Gets.Amount)
+        {
+            return Turn(world, person, journey with { Stage = Stage.Return, Answer = Choice.Refuse });
+        }
+        if (isOwed || world.Get<Hands>(person).Holds(journey.Gives.Good) == 0)
         {
             Outcomes.Delivered(world, Ownership.Of(world, person), journey);
             return Turn(world, person, journey with { Stage = journey.Gets.Amount > 0 ? Stage.Collect : Stage.Return, Answer = Choice.Accept });

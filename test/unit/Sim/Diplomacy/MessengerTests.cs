@@ -28,7 +28,7 @@ public sealed class MessengerTests
         Assert.Equal(city, Ownership.Of(town.World, person));
         var (at, door) = (Cell.Of(town.World.Get<Position>(person)), town.World.Get<Building>(ours).Entrance);
         Assert.True(Math.Abs(at.C - door.C) + Math.Abs(at.R - door.R) <= 3);
-        town.Run(60);
+        town.Run(120);
         Assert.Equal(person.Id, town.World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.MessengerWaits).Component.Place);
     }
 
@@ -84,16 +84,120 @@ public sealed class MessengerTests
         Assert.Equal(sign, Math.Sign(town.Feels(city).Trust));
     }
 
+    [Theory]
+    [InlineData(0, RelationCause.Apology, 1, Talks.Apologized)]
+    [InlineData(1, RelationCause.EmptyApology, -1, Talks.Apologized)]
+    [InlineData(2, RelationCause.Insult, -1, Talks.Refused)]
+    public void The_first_excuse_helps_the_second_one_does_not_and_the_third_one_is_an_insult_also_with_good_trade(
+        int before, RelationCause cause, int sign, Talks talks)
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city, new RelationReason(RelationPart.Trade, RelationCause.Exchanges, 400));
+        Relations.Change(town.World, city, 0, relation => relation with { Excuses = before });
+        town.Building(BuildingType.Mill, 78, 60);
+        town.Answer(Purpose.Complain, Choice.Apologize);
+        Assert.Equal(sign, Math.Sign(town.Feels(city).Points(cause)));
+        Assert.Equal((talks, before + 1), (Wrong(town, city).Talks, town.Feels(city).Excuses));
+    }
+
     [Fact]
-    public void The_second_excuse_for_the_same_building_costs_trust()
+    public void An_honest_act_repairs_more_than_words_and_the_old_insults_lose_half()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city, new RelationReason(RelationPart.Trust, RelationCause.Insult, -200));
+        Relations.Change(town.World, city, 0, relation => relation with { Excuses = 3 });
+        town.Building(BuildingType.Hut, 78, 60);
+        town.Answer(Purpose.Complain, Choice.TakeAway);
+        town.Until(() => town.Feels(city).Points(RelationCause.LandReturned) > 5, 2 * Day);
+        Assert.InRange(town.Feels(city).Points(RelationCause.Insult), -10, -5);
+        Assert.Equal(0, town.Feels(city).Excuses);
+    }
+
+    [Fact]
+    public void Good_trade_makes_a_neighbor_patient_but_not_for_ever()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        var mill = town.Building(BuildingType.Mill, 78, 60);
+        bool Warns(int asked)
+        {
+            var copy = town.World.Copy(GameRules.Systems());
+            copy.Set(copy.Create(), new Relation(city, 0, new([new(RelationPart.Trade, RelationCause.Exchanges, 600)]), LastMessage: 0));
+            copy.Set(copy.Create(), new Grievance(
+                city, 0, GrievanceCause.Building, Zone.Center, mill.Id, SmallTown.At(78, 60), 20, Talks.Refused, -2 * Day, asked, true));
+            for (var i = 0; i < Day + 1_800; i++)
+            {
+                copy.Tick();
+            }
+            return copy.All<Journey>().Any(item => item.Component.Purpose == Purpose.Warn);
+        }
+
+        Assert.False(Warns(1));
+        Assert.True(Warns(6));
+    }
+
+    [Fact]
+    public void A_promise_with_a_new_building_in_the_same_place_is_no_promise()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
-        town.Building(BuildingType.Hut, 78, 60);
-        town.Answer(Purpose.Complain, Choice.Apologize);
-        town.Answer(Purpose.Complain, Choice.Apologize, 6 * Day);
-        Assert.True(town.Feels(city).Points(RelationCause.EmptyApology) < 0);
-        Assert.Equal(Talks.Refused, Wrong(town, city).Talks);
+        var hut = town.Building(BuildingType.Hut, 78, 60);
+        town.Until(() => town.Messenger(Purpose.Complain) != 0, 2 * Day);
+        town.Order(new Replace(hut.Id, BuildingType.BrickHouse));
+        town.Run(1);
+        Assert.NotNull(town.World.Get<Demolition>(hut).Next);
+        town.Order(new AnswerMessenger(town.Messenger(Purpose.Complain), Choice.TakeAway));
+        town.Run(1);
+        Assert.Null(town.World.Get<Demolition>(hut).Next);
+    }
+
+    [Fact]
+    public void A_house_that_replaces_a_hut_is_the_same_wrong_and_no_return_of_the_land()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        var hut = town.Building(BuildingType.Hut, 78, 60);
+        town.Run(250);
+        town.Order(new Replace(hut.Id, BuildingType.BrickHouse));
+        town.Until(() => !town.World.Has<Building>(hut), 2 * Day);
+        town.Run(250);
+        Assert.Equal(0, town.Feels(city).Points(RelationCause.LandReturned));
+        Assert.NotEqual((0, hut.Id), (Wrong(town, city).Place, Wrong(town, city).Place));
+    }
+
+    [Fact]
+    public void To_cancel_a_new_site_on_their_land_earns_nothing()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        for (var i = 0; i < 6; i++)
+        {
+            var site = town.Site(BuildingType.Hut, 78, 60);
+            town.Run(250);
+            Assert.Single(Grievances.Of(town.World, city, 0));
+            town.Order(new CancelSite(site.Id));
+            town.Run(250);
+        }
+        Assert.Equal(0, town.Feels(city).Trust);
+        Assert.Empty(Grievances.Of(town.World, city, 0));
+    }
+
+    [Fact]
+    public void Many_trees_bring_a_complaint_and_one_tree_does_not()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        Grievances.CutTree(town.World, city, 0, SmallTown.At(70, 60));
+        Grievances.CutTree(town.World, city, 0, SmallTown.At(70, 60));
+        town.Run(Day + 1_800);
+        Assert.Equal(0, town.Feels(city).LastMessage);
+        for (var i = 0; i < 12; i++)
+        {
+            Grievances.CutTree(town.World, city, 0, SmallTown.At(70, 60));
+        }
+        town.Answer(Purpose.ComplainOfTrees, Choice.Pay);
+        Assert.Equal(Talks.Settled, Wrong(town, city).Talks);
+        Grievances.CutTree(town.World, city, 0, SmallTown.At(70, 60));
+        Assert.Equal(Talks.None, Wrong(town, city).Talks);
     }
 
     [Fact]
@@ -153,7 +257,7 @@ public sealed class MessengerTests
         town.Meet(city, new RelationReason(part, RelationCause.Exchanges, points * 10));
         var mill = town.Building(BuildingType.Mill, 78, 60);
         town.World.Set(town.World.Create(), new Grievance(
-            city, 0, GrievanceCause.Building, Zone.Center, mill.Id, SmallTown.At(78, 60), 20, Talks.Refused, -Day));
+            city, 0, GrievanceCause.Building, Zone.Center, mill.Id, SmallTown.At(78, 60), 20, Talks.Refused, -2 * Day));
         town.Run(2 * Day);
         Assert.Equal(warns, town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.Warn) || town.Feels(city).LastMessage > 0);
     }
@@ -175,21 +279,43 @@ public sealed class MessengerTests
         Assert.Empty(town.World.All<Journey>());
     }
 
-    [Fact]
-    public void The_messenger_carries_the_payment_home_and_the_building_can_stay()
+    [Theory]
+    [InlineData(60, Talks.Settled)]
+    [InlineData(0, Talks.Refused)]
+    public void The_messenger_takes_the_first_load_and_carriers_fetch_the_rest_of_the_payment(int left, Talks talks)
     {
-        var (town, city, ours, theirs) = Neighbors.Two(Full, Fed);
+        var (town, city, ours, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
         town.World.Set(town.World.Create(), new Grievance(
-            city, 0, GrievanceCause.Building, Zone.West, town.Building(BuildingType.Quarry, 78, 60).Id, SmallTown.At(78, 60), 30, Talks.Refused, -Day));
+            city, 0, GrievanceCause.Building, Zone.West, town.Building(BuildingType.Quarry, 78, 60).Id, SmallTown.At(78, 60), 30, Talks.Refused, -2 * Day, 1, true));
+        Relations.Change(town.World, city, 0, relation => relation with { Excuses = 2 });
         town.Until(() => town.Messenger(Purpose.Warn) != 0, 2 * Day);
-        var price = town.Visitor()!.Gets;
-        var before = town.Stored(ours, price.Good);
+        var price = town.Visitor()!;
+        Assert.True(price.Loads > 3);
         town.Answer(Purpose.Warn, Choice.Pay);
-        Assert.Equal(Talks.Settled, Wrong(town, city).Talks);
-        Assert.True(town.Stored(ours, price.Good) <= before - price.Amount);
-        town.Until(() => town.Stored(theirs, price.Good) > 0, Day);
-        Assert.Equal(Stance.Open, town.Feels(city).Stance);
+        Assert.Equal((Talks.Settled, price.Loads - 1), (Wrong(town, city).Talks, Assert.Single(town.World.All<Agreement>()).Component.Owed));
+        var before = town.Stored(ours, price.Price.Good);
+        if (left == 0)
+        {
+            town.World.Set(ours, new Stock(Amounts.Of((Good.Bread, 60))));
+        }
+        Assert.Equal(0, town.Feels(city).Excuses);
+        // The last load. The people of this test have no homes, so they would not live through the winter.
+        var (debt, last) = town.World.All<Agreement>()[0];
+        town.World.Set(debt, last with { Owed = 1, Missed = 2 });
+        town.Until(() => !town.World.Has<Agreement>(debt), 2 * Day);
+        Assert.Equal(talks, Wrong(town, city).Talks);
+        Assert.Equal(left == 0 ? 0 : before - price.Gets.Amount, town.Stored(ours, price.Price.Good));
+    }
+
+    [Fact]
+    public void Behind_closed_doors_the_messengers_come_only_after_a_long_silence()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.World.Set(town.World.Create(), new Relation(city, 0, RelationReasons.None, Stance.Closed, 0, 0));
+        town.Building(BuildingType.Mill, 78, 60);
+        town.Run(2 * Day + 1_800);
+        Assert.Equal(0, town.Feels(city).LastMessage);
     }
 
     [Fact]

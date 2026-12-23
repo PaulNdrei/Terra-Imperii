@@ -48,6 +48,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
             Capture.SetSize("2560x1600");
         }
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        Picture.HoldLimit(true);
         Input.MouseMode = Input.MouseModeEnum.Hidden;
         RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true);
         var layer = new CanvasLayer { Layer = 15 };
@@ -61,6 +62,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
     public override void _ExitTree()
     {
         DisplayServer.WindowSetVsyncMode(_vsync);
+        Picture.HoldLimit(false);
         Input.MouseMode = Input.MouseModeEnum.Visible;
         WorldClock.Shown = null;
         RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), false);
@@ -74,7 +76,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
         }
         GetViewport().SetInputAsHandled();
         _isLeaving = true;
-        Session.Go(GetTree(), null);
+        Session.Go(GetTree(), Session.TakeWaiting());
     }
 
     /// <summary>The player wants to go on: Esc, Enter, Space or a click.</summary>
@@ -173,11 +175,12 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
         {
             Computer = $"{RenderingServer.GetVideoAdapterName()}, {OS.GetProcessorName().Trim()}",
             Size = string.Create(CultureInfo.InvariantCulture, $"{size.X}x{size.Y}, scale {GetViewport().Scaling3DScale:F2}"),
+            Quality = Picture.Choice.Shown,
         };
         if (_isAlone)
         {
             GD.Print($"BENCHMARK {result.ToJson()}");
-            GetTree().Quit();
+            Closing.Quit(GetTree());
             return;
         }
 

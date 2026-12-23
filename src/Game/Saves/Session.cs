@@ -39,8 +39,18 @@ internal static class Session
     /// touches the saves of a real player.
     /// </summary>
     public static bool IsForPlayer { get; } =
-        OS.GetCmdlineUserArgs().All(text => text.StartsWith("--language=", StringComparison.Ordinal) || text.StartsWith("--saves=", StringComparison.Ordinal))
-        || Arguments.Value("menu") is not null;
+        Settings.IsOfPlayer || Arguments.Value("menu") is not null;
+
+    /// <summary>The city that waits while the speed test runs. Null goes back to the start menu.</summary>
+    public static Start? Waiting { get; set; }
+
+    /// <summary>The speed test is over: the city that waits comes back.</summary>
+    public static Start? TakeWaiting()
+    {
+        var city = Waiting;
+        Waiting = null;
+        return city;
+    }
 
     /// <summary>The game of the scene that begins now.</summary>
     public static Start Take()
@@ -81,6 +91,10 @@ internal static class Session
     /// <summary>Changes the scene. Without a game, it goes to the start menu.</summary>
     public static void Go(SceneTree tree, Start? next)
     {
+        if (Closing.HasBegun)
+        {
+            return;
+        }
         _next = next ?? Menu();
         tree.ReloadCurrentScene();
     }

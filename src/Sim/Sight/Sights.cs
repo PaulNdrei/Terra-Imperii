@@ -57,12 +57,21 @@ public static class Sights
     public static long? LastLook(World world, int viewer, Position place) =>
         Vision.Of(world).IsAbsolute ? world.Now : MapOf(world, viewer)?.LastLook(place, world.Now);
 
-    /// <summary>The buildings of others, as they were at the last look. With absolute vision there are none: read the world.</summary>
-    public static IReadOnlyList<KnownBuilding> Remembered(World world, int viewer) => MapOf(world, viewer)?.Buildings ?? [];
+    /// <summary>
+    /// The buildings of others, as they were at the last look. Without fog there are none, because nobody needs a memory:
+    /// read the world, and ask <see cref="Of(World, int, Entity)"/>.
+    /// </summary>
+    public static IReadOnlyList<KnownBuilding> Remembered(World world, int viewer) =>
+        Vision.Of(world).HasFog && MapOf(world, viewer) is { } map ? map.Buildings : [];
 
     /// <summary>The viewer knows where the other city lives.</summary>
-    public static bool Knows(World world, int viewer, int city) =>
-        viewer == city || Vision.Of(world).IsAbsolute || Remembered(world, viewer).Any(item => item.City == city);
+    public static bool Knows(World world, int viewer, int city)
+    {
+        var vision = Vision.Of(world);
+        return viewer == city || vision.IsAbsolute || (vision.HasFog
+            ? Remembered(world, viewer).Any(item => item.City == city)
+            : Ownership.All<Building>(world, city).Any(item => Of(world, viewer, item.Entity) == View.Seen));
+    }
 
     /// <summary>The thing is there, but the city knows nothing about it. So nobody can go to it by order.</summary>
     internal static bool IsHidden(World world, int city, int thing) =>

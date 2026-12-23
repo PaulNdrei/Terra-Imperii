@@ -72,6 +72,47 @@ public sealed class NewsTests
         Assert.False(town.World.Has<SightMap>(person));
     }
 
+    // The place is beside the way, and neither the own people nor the traveller at the other city see it.
+    [Theory]
+    [InlineData("control")]
+    [InlineData("duty")]
+    [InlineData("a day without an end")]
+    public void A_traveller_who_gets_other_work_far_away_tells_about_the_way_only_at_home(string interruption)
+    {
+        var (town, city, _) = Two(Explore);
+        town.Meet(city);
+        town.World.Set(town.World.All<Land>()[0].Entity, new SightSystem().Story(town.World, city, Ours));
+        var way = SmallTown.At(53, 74);
+        Assert.Null(Refused(town, new SendGift(city, Good.Wood, 1)));
+        var (person, _) = town.World.All<Journey>().Single(item => item.Component.Host == city);
+        town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Return, Day);
+        Assert.Equal((View.Unknown, View.Remembered), (Sights.Of(town.World, Ours, way), Sights.Of(town.World, person.Id, way)));
+        var left = town.World.Now;
+        switch (interruption)
+        {
+            case "control":
+                town.Order(new TakeControl(person.Id));
+                break;
+            case "duty":
+                town.Order(new StartDuty(person.Id, DutyKind.Defend, 0, new([Cell.Of(town.World.Get<Position>(person))])));
+                break;
+            default:
+                town.World.Set(person, town.World.Get<Journey>(person) with { Since = left - Day - 1 });
+                town.World.Remove<Doing>(person);
+                break;
+        }
+        town.Run(3 * SightSystem.Round);
+        Assert.False(town.World.Has<Journey>(person));
+        Assert.Equal(View.Unknown, Sights.Of(town.World, Ours, way));
+        // The free person looks for the city again.
+        Assert.Equal(View.Seen, Sights.Of(town.World, Ours, town.World.Get<Position>(person)));
+        town.World.Set(person, SmallTown.At(10, 58));
+        town.Run(SightSystem.Round);
+        Assert.Equal(View.Remembered, Sights.Of(town.World, Ours, way));
+        Assert.InRange(Sights.LastLook(town.World, Ours, way)!.Value, 1, left);
+        Assert.False(town.World.Has<SightMap>(person));
+    }
+
     [Fact]
     public void An_older_story_does_not_replace_what_the_city_saw_later()
     {
@@ -96,33 +137,63 @@ public sealed class NewsTests
         Assert.Equal(Refusal.NotSeen, Refused(town, new PlaceBuilding(BuildingType.Hut, 60, 90, 0)));
         Assert.Equal(Refusal.NotSeen, Refused(town, new PlaceFarm(60, 90, 0, new([new Cell(62, 95)]))));
         Assert.Equal(Refusal.NotSeen, Refused(town, new PlaceRoad(new([new Cell(60, 90)]))));
-        Assert.Equal(Refusal.NotSeen, Refused(town, new SendGift(city, Good.Wood, 1)));
+        Assert.Equal(Refusal.NotMet, Refused(town, new SendGift(city, Good.Wood, 1)));
         Assert.Null(Refused(town, new PlaceBuilding(BuildingType.Hut, 26, 60, 0)));
         Assert.Null(Refused(town, new Perform(person.Id, Act.WalkTo(SmallTown.At(60, 98)))));
         town.Until(() => Sights.Of(town.World, Ours, tree) == View.Seen, 2_000);
         Assert.Null(Refused(town, new Send(person.Id, new(ErrandKind.Chop, tree.Id))));
     }
 
-    [Fact]
-    public void A_soldier_cannot_choose_a_hidden_target_and_loses_one_that_nobody_sees_any_more()
+    // A soldier far in the west, a stranger in the east, and a friend of ours who sees the stranger.
+    private static (SmallTown Town, Entity Soldier, Entity Stranger, Entity Friend, StartDuty Attack) Hunt()
     {
         var town = new SmallTown(110);
         var city = town.City(100, 55);
         var soldier = town.Settler(20, 55);
         var stranger = town.Puppet(100, 55).For(town, city);
-        Sights.Begin(town.World, Explore);
-        var attack = new StartDuty(soldier.Id, DutyKind.Attack, stranger.Id, new([]));
-        Assert.Equal(Refusal.NotSeen, Refused(town, attack));
-        // Our friend sees the stranger, and the soldier is far away.
         var friend = town.Puppet(96, 60);
-        // The old refusal goes away in this time.
-        town.Run(60);
+        Sights.Begin(town.World, Explore);
+        return (town, soldier, stranger, friend, new(soldier.Id, DutyKind.Attack, stranger.Id, new([])));
+    }
+
+    [Fact]
+    public void A_soldier_cannot_choose_a_hidden_target_and_loses_one_that_nobody_sees_any_more()
+    {
+        var (town, soldier, stranger, friend, attack) = Hunt();
         Assert.Null(Refused(town, attack));
-        town.Run(50);
+        town.Run(300);
         Assert.True(town.World.Has<Duty>(soldier));
         town.World.Set(friend, SmallTown.At(10, 100));
         town.World.Set(stranger, SmallTown.At(105, 5));
-        town.Until(() => !town.World.Has<Duty>(soldier), 400);
+        town.Until(() => !town.World.Has<Duty>(soldier), 300);
+        Assert.Equal(Refusal.NotSeen, Refused(town, attack));
+    }
+
+    [Fact]
+    public void A_soldier_does_not_wait_a_day_for_a_target_that_stays_in_a_house()
+    {
+        var (town, soldier, stranger, _, attack) = Hunt();
+        var hut = town.Building(BuildingType.Hut, 100, 50).For(town, Ownership.Of(town.World, stranger));
+        town.World.Set(stranger, town.World.Get<Building>(hut).Middle);
+        Assert.Null(Refused(town, attack));
+        Assert.True(town.World.Has<Duty>(soldier));
+        town.Until(() => !town.World.Has<Duty>(soldier), 300);
+    }
+
+    [Fact]
+    public void A_soldier_who_sleeps_loses_a_target_that_nobody_sees()
+    {
+        var (town, soldier, stranger, friend, attack) = Hunt();
+        var bed = town.Building(BuildingType.Hut, 18, 50);
+        Assert.Null(Refused(town, attack));
+        town.Run(50);
+        town.World.Set(friend, SmallTown.At(10, 100));
+        town.World.Set(stranger, SmallTown.At(105, 5));
+        town.Until(() =>
+        {
+            town.World.Set(soldier, new Errand(ErrandKind.Sleep, bed.Id));
+            return !town.World.Has<Duty>(soldier);
+        }, 300);
     }
 
     [Fact]

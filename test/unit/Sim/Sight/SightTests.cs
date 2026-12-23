@@ -149,10 +149,30 @@ public sealed class SightTests
         Assert.Equal((View.Seen, View.Unknown, View.Unknown), (At(town, 25, 25), At(town, 90, 90), At(town, 20, 90)));
     }
 
+    // Nobody forgets here, so all of the explored land is as it is now.
+    [Fact]
+    public void Without_fog_a_city_knows_what_changes_later_on_explored_land()
+    {
+        var (town, person) = Explorer(new(IsMapKnown: false, HasFog: false));
+        var city = town.City(90, 55);
+        var hut = town.Building(BuildingType.Hut, 14, 58).For(town, city);
+        town.Run(SightSystem.Round);
+        Move(town, person, 100, 55);
+        town.World.Destroy(hut);
+        town.Run(SightSystem.Round);
+        Assert.False(Sights.Knows(town.World, Ours, city));
+        Assert.Empty(Sights.Remembered(town.World, Ours));
+        var store = town.Building(BuildingType.Store, 14, 50).For(town, city);
+        Assert.Equal(View.Seen, Sights.Of(town.World, Ours, store));
+        Assert.True(Sights.Knows(town.World, Ours, city));
+    }
+
     [Fact]
     public void Absolute_vision_changes_nothing_in_the_state_of_a_game()
     {
-        var (plain, chosen) = (NewGame.Create(12, GameRules.Systems(), true), NewGame.Create(12, GameRules.Systems(), true, vision: Vision.Absolute));
+        var without = GameRules.Systems().Where(system => system is not SightSystem).ToArray();
+        Assert.Equal(GameRules.Systems().Count - 1, without.Length);
+        var (plain, chosen) = (NewGame.Create(12, without, true), NewGame.Create(12, GameRules.Systems(), true, vision: Vision.Absolute));
         for (var i = 0; i < 200; i++)
         {
             plain.Tick();

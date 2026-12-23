@@ -1,3 +1,4 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -9,12 +10,15 @@ namespace Terra.Sim.Sight;
 
 /// <summary>
 /// Each city looks around once in a second, and each one in another tick. A person on the way to another city keeps the
-/// news, and the own city hears them when the way is over.
+/// news, and the own city hears them when the person is home again.
 /// </summary>
 public sealed class SightSystem : ISystem
 {
     /// <summary>The ticks between two looks of one viewer.</summary>
     public const int Round = World.TicksPerSecond;
+
+    /// <summary>So near to a building of the own city, a traveller is home.</summary>
+    private const int HomeGround = 32_000;
 
     private readonly Eyes _eyes = new();
 
@@ -41,7 +45,17 @@ public sealed class SightSystem : ISystem
         }
         foreach (var (person, story) in world.All<SightMap>())
         {
-            if (world.Has<Citizen>(person) && !world.Has<Journey>(person))
+            if (!world.Has<Citizen>(person) || world.Has<Journey>(person) || (world.Now + person.Id) % Round != 0)
+            {
+                continue;
+            }
+            if (!IsHome(world, person))
+            {
+                // Other work stopped the traveller far away. From now on the person looks for the city, as all others do,
+                // but the story of the way waits.
+                Change(world, person.Id, map => map.See(new bool[map.Columns * map.Rows], world.Now, []));
+            }
+            else
             {
                 world.Remove<SightMap>(person);
                 Change(world, Ownership.Of(world, person), map => map.Hear(story, world.Now));
@@ -96,6 +110,25 @@ public sealed class SightSystem : ISystem
                 Change(world, city, map => map.Hear(story, world.Now));
             }
         }
+    }
+
+    // Near a ready building of the own city. People with no building have no other home than the place where they are.
+    private static bool IsHome(World world, Entity person)
+    {
+        var (city, at) = (Ownership.Of(world, person), world.Get<Position>(person));
+        var hasHouse = false;
+        foreach (var (entity, building) in world.All<Building>())
+        {
+            if (!building.Kind.Open && !world.Has<Site>(entity) && Ownership.Of(world, entity) == city)
+            {
+                if (Reach.Near(at, building.Middle, HomeGround))
+                {
+                    return true;
+                }
+                hasHouse = true;
+            }
+        }
+        return !hasHouse;
     }
 
     private void Travel(World world, Entity person)

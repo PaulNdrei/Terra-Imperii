@@ -138,6 +138,28 @@ public sealed class DiplomacyWordTests
         Assert.NotNull(pay.Obstacle);
     }
 
+    [Theory]
+    [InlineData(Stage.Go, Choice.None, "talks.None")]
+    [InlineData(Stage.Wait, Choice.None, "talks.waits")]
+    [InlineData(Stage.Wait, Choice.Refuse, "talks.answered")]
+    [InlineData(Stage.Return, Choice.Refuse, "talks.answered")]
+    [InlineData(Stage.Return, Choice.None, "talks.unanswered")]
+    public void A_wrong_says_what_happened_as_soon_as_the_messenger_spoke(Stage stage, Choice answer, string key)
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        var mill = town.Building(BuildingType.Mill, 78, 60);
+        var wrong = town.World.Create();
+        town.World.Set(wrong, new Grievance(
+            city, 0, GrievanceCause.Building, Zone.West, mill.Id, town.World.Get<Building>(mill).Middle, 20, Talks.None, 0));
+        town.World.Set(town.World.Create(), new Journey(0, Purpose.Complain, wrong.Id, stage, 0, Load.None, Load.None, answer));
+
+        // A carrier with the same number as subject has nothing to do with it.
+        town.World.Set(town.World.Create(), new Journey(0, Purpose.Trade, wrong.Id, Stage.Return, 0, Load.None, Load.None));
+        var reason = RelationWords.Meters(town.World, English, city).Single(meter => meter.Name == "Grievances").Reasons[0];
+        Assert.EndsWith(English[key], reason.Text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_trade_that_waits_says_why_and_the_summary_does_not_call_it_a_running_trade()
     {

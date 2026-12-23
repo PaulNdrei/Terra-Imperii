@@ -41,6 +41,20 @@ public static class MessengerWords
     public static bool IsAnswerOnTheWay(World world) =>
         world.All<Journey>().Any(item => item.Component is { Host: Ownership.FirstCity, Answer: not Choice.None } && item.Component.Choices.Contains(item.Component.Answer));
 
+    /// <summary>
+    /// How far the talk about this wrong is, or null when nobody speaks about it now. The city of the messenger hears the
+    /// answer later, but the player was there.
+    /// </summary>
+    internal static string? Talk(World world, Entity wrong) => world.All<Journey>().Select(item => item.Component)
+        .Where(journey => journey.Subject == wrong.Id && journey.Purpose is Purpose.Complain or Purpose.Warn)
+        .Select(journey => journey switch
+        {
+            { Stage: Stage.Load or Stage.Go } => null,
+            { Answer: not Choice.None } => "answered",
+            { Stage: Stage.Wait } => "waits",
+            _ => "unanswered",
+        }).FirstOrDefault();
+
     /// <summary>The messengers who are near and did not speak yet.</summary>
     public static IEnumerable<int> Coming(World world)
     {

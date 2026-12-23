@@ -4,7 +4,7 @@ A calm city builder with the controls of a strategy game, set in the ancient wor
 
 **Look for the wish behind the words.** The person has limited time and describes a change in few words. Find out why they want it, and where else it is true. Make what they hoped for, not only what they said.
 
-Use the `make-change` skill for every change. It takes a request to a published release with no human approval.
+Use the `make-change` skill for every change. `bun run next-issue` gives you the next free issue. It takes a request to a published release with no human approval.
 
 ## Map
 
@@ -18,6 +18,7 @@ Use the `make-change` skill for every change. It takes a request to a published 
 | `src/Launcher/`        | The small program that starts the newest installed version.                            |
 | `art/buildings/`       | The scripts that make the models, for Blender.                                         |
 | `art/music/`           | The synthesizer, the scores and the recipes of all music and sounds, in Python.        |
+| `art/maps/`            | The script and the recipes of the maps from the real Earth, in Python.                 |
 | `art/people/`          | The Blender scripts of the people, their tools and their animations.                   |
 | `scripts/`             | The build tools and the checks, for Bun.                                               |
 | `install/`             | The install scripts of the player.                                                     |
@@ -43,6 +44,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run motion [trip]`: travels with the camera and finds things that flicker or jump.
 - `bun run models [name]`: builds the models from `art/`.
 - `bun run music [name]`: builds all music and sounds, or one, from `art/music/`.
+- `bun run maps [name]`: builds the maps of the real Earth, or one, from `art/maps/`. It downloads 200 MB the first time.
 - `bun run people`: makes the people, their tools and their animations again.
 - `bun run build`, then `bun run smoke-install`: export, install, update and start.
 

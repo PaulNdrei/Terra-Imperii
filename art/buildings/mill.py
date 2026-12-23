@@ -102,10 +102,7 @@ def _grain(i):
         for level in range(3):
             i.box(x + dx, y + dy, 0.12 + level * 0.3, w, d, 0.28, c.WOOD, bevel=0.0)
     i.lump(x, y + 0.02, 0.2, (1.8, 1.12, 1.05), c.GRAIN, sides=10, rough=0.05, smooth=True)
-    props.sack_pile(i, 4.05, 2.7, 0.12, across=2, rows=2, size=0.85)
-    props.sack_pile(i, 2.6, -1.35, 0.12, across=3, rows=2, size=0.85)
-    for k in range(3):
-        props.sack(i, 4.35, -1.6 + k * 0.55, 0.12, 0.62, open_top=(c.WHITE, c.GRAIN, None)[k])
+    # Beside the bin and at the front wall there is free room: the game puts the grain and the flour there.
     furniture.table(i, 1.95, 0.95, 0.12, 1.0, 0.6)
     i.lathe(1.85, 0.95, 0.87, [(0.22, 0), (0.26, 0.1), (0.24, 0.1), (0.2, 0.03)], c.PALE_WOOD[1], sides=10)
     props.dolium(i, 4.4, 1.35, 0.12, 0.75)

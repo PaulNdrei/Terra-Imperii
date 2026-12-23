@@ -46,6 +46,11 @@ window.spanish = {
   "land.text":
     "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río.",
   "land.alt": "Unos ciervos comen al borde de un bosque, junto al río",
+  "achievements.title": "Gana a tu manera",
+  "achievements.text":
+    "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",
+  "achievements.alt":
+    "La página de los logros, con las ramas Bienestar, Familias y Oficios. Algunos tienen una medalla y los demás dicen qué falta.",
   "person.alt":
     "El juego con un habitante elegido. El panel muestra su nombre, su edad, su trabajo, lo que lleva en las manos y su ánimo.",
   "different.title": "Un juego de estrategia que te deja respirar",

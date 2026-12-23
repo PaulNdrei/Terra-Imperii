@@ -10,16 +10,17 @@ using Terra.Sim.Saves;
 namespace Terra.Game.Net;
 
 /// <summary>What a player sees of the others: who comes and goes, and for whom the city waits.</summary>
-internal sealed partial class TogetherView(PlayState play, Party party) : CanvasLayer
+internal sealed partial class TogetherView(PlayState play, Party party, SaveKeeper keeper) : CanvasLayer
 {
-    private const float Top = 104;
+    // Below the plate of a new achievement, because both can come at the same time.
+    private const float Top = 256;
 
     private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 12, 6));
     private readonly Label _words = Style.Text("", 19, Style.TerracottaDark, true);
     private bool _isLeaving;
 
     public TogetherView()
-        : this(null!, null!)
+        : this(null!, null!, null!)
     {
     }
 
@@ -69,7 +70,7 @@ internal sealed partial class TogetherView(PlayState play, Party party) : Canvas
             Start? next = null;
             try
             {
-                next = Together.Open(guest, city, play.Camera.View.ToString(), play.Hints.State + (play.HasGoals ? "" : "-"));
+                next = Together.Open(guest, city, keeper.Header());
             }
             catch (SaveException error)
             {

@@ -3,6 +3,7 @@ using Godot;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Net.Sharing;
+using Terra.Play.Achievements;
 using Terra.Play.Saves;
 using Terra.Sim.Citizens;
 using Terra.Sim.Orders;
@@ -15,7 +16,7 @@ namespace Terra.Game.Saves;
 /// Saves the city: by itself every five minutes and at the end, and at once with F5. After a save that failed, it tries
 /// again soon. `--save-every=20` gives other seconds, for a test.
 /// </summary>
-internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
+internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards rewards) : Node
 {
     private const double SecondsForPicture = 2;
     private const double SecondsToTryAgain = 60;
@@ -24,12 +25,13 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
     private readonly Saver _saver = new(Session.Folder, start.File is { } file ? (start.World.Moment, file) : null);
     private readonly double _every = double.Parse(Arguments.Value("save-every") ?? "300", CultureInfo.InvariantCulture);
     private readonly bool _isByItself = start.Turns is not Guest && (Session.IsForPlayer || Arguments.Value("save-every") is not null);
+    private string _savedWins = start.Header.Wins;
     private double _played = start.Header.Played;
     private double _sinceSave;
     private Task<byte[]>? _picture;
 
     public SaveKeeper()
-        : this(null!, null!)
+        : this(null!, null!, null!)
     {
     }
 
@@ -120,8 +122,9 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
     /// <summary>The city of this moment, for a new scene with another language.</summary>
     public Start Now() => new(play.World.Copy([]), Header(), File: _saver.FileOf(play.World));
 
-    // After an error the city may be broken, so it must not replace a good save. A paused city can have new orders.
-    private bool IsSafe => !_isByItself || play.Problem is not null || _saver.IsSafe(play.World);
+    // After an error the city may be broken, so it must not replace a good save. A paused city can have new orders,
+    // and the player can see a win there.
+    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.World) && _savedWins == rewards.Wins);
 
     private void SaveByItself()
     {
@@ -135,6 +138,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
     private void Write(SaveKind kind, string? target)
     {
         var picture = _picture ?? Photo(() => SmallPicture.Take(GetViewport()));
+        _savedWins = target is null ? rewards.Wins : _savedWins;
         _saver.Save(kind, play.World, Header(), () => picture.Wait(TimeSpan.FromSeconds(SecondsForPicture)) ? picture.Result : [], target);
     }
 
@@ -152,7 +156,8 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
         }
     }
 
-    private SaveHeader Header() => new()
+    /// <summary>What a save of this moment tells about the city and its player.</summary>
+    public SaveHeader Header() => new()
     {
         City = start.Header.City,
         Version = Hud.Version,
@@ -161,6 +166,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
         People = play.World.All<Citizen>().Count,
         View = play.Camera.View.ToString(),
         Hints = play.Hints.State + (play.HasGoals ? "" : "-"),
+        Wins = rewards.Wins,
         Speed = HeldSpeed ?? (play.Clock.IsPaused ? 0 : play.Clock.Speed),
     };
 

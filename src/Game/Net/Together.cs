@@ -62,7 +62,7 @@ internal static class Together
     {
         KeepOnly(null);
         var door = new TcpDoor();
-        var host = new Host(door, Name, Hud.Version);
+        var host = new Host(door, Name, Hud.Version, city: city.Header.City);
         host.Start();
         (_party, _beacon) = (host, new Beacon(host, Hud.Version, door.Port));
         Address = Finder.OwnAddresses().Select(address => door.Port == TcpWire.Port ? address : string.Create(CultureInfo.InvariantCulture, $"{address}:{door.Port}")).FirstOrDefault("");
@@ -79,8 +79,13 @@ internal static class Together
     }
 
     /// <summary>The city of the host, for a new scene. A bad one throws a <see cref="SaveException"/>.</summary>
-    public static Start Open(Guest guest, byte[] city, string view = "", string hints = "") =>
-        new(SaveFile.Read(city, []), new SaveHeader { Speed = 1, View = view, Hints = hints }, Turns: guest);
+    /// <param name="seen">What this player had before a repair: the camera, the hints and the wins.</param>
+    public static Start Open(Guest guest, byte[] city, SaveHeader? seen = null)
+    {
+        var world = SaveFile.Read(city, []);
+        using var file = new MemoryStream(city);
+        return new(world, (seen ?? new()) with { City = SaveFile.ReadHeader(file).Header.City, Speed = 1 }, Turns: guest);
+    }
 
     /// <summary>The next scene has these players. All other connections end.</summary>
     public static void KeepOnly(ITurns? turns)

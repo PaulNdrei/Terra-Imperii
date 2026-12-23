@@ -14,23 +14,25 @@ internal static class StartSite
 
     public static Position Find(LandDraft draft)
     {
+        // A real city has its own place, so there a metre of the way counts ten times more against flat ground.
+        var pull = draft.Real is null ? 150 : 15;
         foreach (var limit in Limits)
         {
             var best = long.MaxValue;
             var site = new Position(0, 0);
-            for (var z = limit.Margin; z <= LandDraft.Depth - limit.Margin; z += Spacing)
+            for (var z = limit.Margin; z <= draft.Depth - limit.Margin; z += Spacing)
             {
-                for (var x = limit.Margin; x <= LandDraft.Width - limit.Margin; x += Spacing)
+                for (var x = limit.Margin; x <= draft.Width - limit.Margin; x += Spacing)
                 {
-                    var river = draft.Fresh[LandDraft.Nearest(x, z)];
+                    var river = draft.Fresh[draft.Nearest(x, z)];
                     if (river < limit.Near || river > limit.Far || Range(draft, x, z) is not { } range)
                     {
                         continue;
                     }
-                    // Flat first. Of two flat places, the one near the middle of the map.
-                    long across = x - (LandDraft.Width / 2);
-                    long down = z - (LandDraft.Depth / 2);
-                    var score = range + (WholeMath.Root((across * across) + (down * down)) / 150);
+                    // Flat first. Of two flat places, the one near the wished middle.
+                    long across = x - draft.Middle.X;
+                    long down = z - draft.Middle.Z;
+                    var score = range + (WholeMath.Root((across * across) + (down * down)) / pull);
                     if (score < best)
                     {
                         (best, site) = (score, new(x, z));
@@ -42,7 +44,7 @@ internal static class StartSite
                 return site;
             }
         }
-        return new(LandDraft.Width / 2, LandDraft.Depth / 2);
+        return draft.Middle;
     }
 
     // The height between the lowest and the highest corner of the square, or nothing if it is not all grass.
@@ -54,7 +56,7 @@ internal static class StartSite
         {
             for (var atX = x - (Side / 2); atX <= x + (Side / 2); atX += Land.CellSize)
             {
-                var index = LandDraft.Nearest(atX, atZ);
+                var index = draft.Nearest(atX, atZ);
                 if (draft.Ground[index] != Ground.Grass)
                 {
                     return null;

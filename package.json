@@ -22,6 +22,8 @@
     "smoke-install": "bun scripts/smoke-install.ts",
     "models": "bun scripts/models.ts",
     "music": "bun scripts/music.ts",
+    "maps": "bun scripts/maps.ts",
+    "next-issue": "bun scripts/next-issue.ts",
     "pr-picture": "bun scripts/pr-picture.ts",
     "save-progress": "bun scripts/save-progress.ts",
     "check": "bun scripts/check.ts",

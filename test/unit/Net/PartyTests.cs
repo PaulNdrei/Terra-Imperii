@@ -35,6 +35,9 @@ public sealed class PartyTests
         Assert.Equal(names, table.Host.Players.Select(player => player.Name));
         Assert.Equal(names, table.Guests[0].Party.Players.Select(player => player.Name));
         Assert.Equal([new(NewsKind.Joined, "Marcus 2"), new(NewsKind.Joined, "Gaius")], All(table.Guests[0].Party));
+
+        // The number gives the city its name, also in the achievements of a guest.
+        Assert.All(table.Guests, guest => Assert.Equal(Table.City, guest.Header!.City));
         var fifth = table.Join("Nero");
         table.Run(1);
         Assert.Equal(Reason.Full, fifth.Ended);

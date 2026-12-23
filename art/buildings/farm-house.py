@@ -155,14 +155,9 @@ def _home(i):
 
 
 def _hay(i):
-    # Loose hay at the back, bales on the left, and a stall for the ox on the right.
+    # Loose hay at the back and a stall for the ox on the right. The game puts the grain and the tools on the left.
     i.lump(3.5, 3.9, 0.05, (2.4, 1.7, 1.5), c.STRAW, sides=11, rough=0.12)
     i.lump(5.1, 4.0, 0.05, (1.8, 1.5, 1.0), c.STRAW, sides=9, rough=0.12)
-    for k, (y, z) in enumerate(((-1.0, 0), (0.0, 0), (1.0, 0), (-0.5, 0.5), (0.5, 0.5))):
-        with i.placed(2.75, y, 0.06 + z, turn=i.rng.uniform(-4, 4)):
-            i.box(0, 0, 0, 0.75, 0.92, 0.49, c.STRAW[k % 3], bevel=0.05, jitter=0.02)
-            for s in (-0.22, 0.22):
-                i.box(0, s, 0, 0.77, 0.05, 0.505, c.WOOD, bevel=0.0)
     for y in (0.0, 2.4):
         i.box(4.75, y, 0.05, 0.13, 0.13, 1.35, c.WOOD, bevel=0.0)
         i.box(5.95, y, 0.05, 0.13, 0.13, 1.35, c.WOOD, bevel=0.0)

@@ -29,6 +29,9 @@ internal sealed class Computer(Party party) : ITurns, IDisposable
 
     public GameClock? Clock { get; private set; }
 
+    /// <summary>What the host tells about its city.</summary>
+    public SaveHeader? Header { get; private set; }
+
     public Dictionary<long, ulong> Hashes { get; } = [];
 
     /// <summary>A computer that hangs for a moment.</summary>
@@ -53,6 +56,8 @@ internal sealed class Computer(Party party) : ITurns, IDisposable
         }
         if (party is Guest guest && guest.TakeCity() is { } city)
         {
+            using var file = new MemoryStream(city);
+            Header = SaveFile.ReadHeader(file).Header;
             Open(SaveFile.Read(city, []));
         }
         Clock?.Update(seconds);
@@ -92,12 +97,13 @@ internal sealed class Computer(Party party) : ITurns, IDisposable
 internal sealed class Table : IDisposable
 {
     public const string Version = "1.2.3";
+    public const long City = 81_726_354;
     private const double Step = 0.05;
 
     public Table(World? world = null)
     {
         Door = new(() => Time.Seconds);
-        Host = new Host(Door, "Livia", Version, Time);
+        Host = new Host(Door, "Livia", Version, Time, City);
         HostComputer = new(Host);
         HostComputer.Open(world ?? NewGame.Create(12, []));
     }

@@ -34,7 +34,9 @@ const python = fast ? undefined : pythonWithNumpy();
 const needsMusicTests = process.env["CI"] !== undefined && process.platform === "linux";
 if (!fast && python === undefined) {
   // CI installs numpy on Linux. A silent skip there would hide a broken synthesizer.
-  console.log(`${needsMusicTests ? "FAIL" : "skip"} music tests: no Python with numpy (docs/setup.md)`);
+  console.log(
+    `${needsMusicTests ? "FAIL" : "skip"} music and map tests: no Python with numpy (docs/setup.md)`,
+  );
   if (needsMusicTests) process.exit(1);
 }
 const first = await Promise.all([
@@ -48,7 +50,10 @@ const first = await Promise.all([
   run("script tests", ["bun", "test", "--timeout", "600000"]),
   ...(python === undefined
     ? []
-    : [run("music tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/music"])]),
+    : [
+        run("music tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/music"]),
+        run("map tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/maps"]),
+      ]),
 ]);
 const second = first[0]
   ? await Promise.all([

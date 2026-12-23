@@ -19,13 +19,20 @@ Only `bun run music` needs this. The finished music is in the repository, so the
 
 `bun run check` runs the tests of the music when it finds Python with numpy. If not, it says that it skips them.
 
+## Maps of the real Earth
+
+Only `bun run maps` needs this. The finished maps are in the repository.
+
+- **Python 3.10 or newer with numpy,** as for the music. `bun run check` runs the tests of the maps with it too.
+- **Network:** `www.ngdc.noaa.gov` and `storage.googleapis.com`. The large files go in `~/.terra-imperii/sources`. Set `TERRA_SOURCES` to use another folder.
+
 ## Cloud machine
 
 A cloud session runs on Linux. Use this as the setup script of the environment:
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y --no-install-recommends unzip zip xvfb mesa-vulkan-drivers clang zlib1g-dev ffmpeg python3-numpy
+sudo apt-get install -y --no-install-recommends unzip zip xvfb mesa-vulkan-drivers libegl1 clang zlib1g-dev ffmpeg python3-numpy
 command -v bun || curl -fsSL https://bun.sh/install | bash
 export PATH="$HOME/.bun/bin:$PATH"
 bun install && bun run setup dotnet godot
@@ -36,7 +43,7 @@ The cloud keeps the result only when the script needs less than about 5 minutes.
 - **Network:** add `builds.dotnet.microsoft.com` and `download.blender.org` to the allowed domains of the environment. `github.com` and `api.nuget.org` are in the default list.
 - **GitHub:** `gh pr` and `gh issue` fail, because they use GraphQL. Use `gh api` with REST, or the GitHub tools of the session.
 - **Auto-merge:** run `gh api -X PUT repos/guplem/Terra-Imperii/pulls/<n>/ccr/auto_merge -f merge_method=merge`. It works only in a cloud session. When it fails, write "ready to merge" in the pull request, and a session on the computer of the person merges it.
-- **Pictures:** the machine has no graphics card. Run `xvfb-run -s "-screen 0 1920x1080x24" bun run capture`. The processor draws the picture, so it is slow.
+- **Pictures:** the machine has no graphics card. Run `xvfb-run -s "-screen 0 1920x1080x24" bun run capture`. The processor draws the picture, so it is slow. The previews of the models in Blender need `libegl1`, and no `xvfb-run`.
 - **Speed:** never measure FPS on a cloud machine. The number says nothing about the player's computer.
 
 ## Windows

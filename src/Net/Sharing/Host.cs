@@ -27,6 +27,7 @@ public sealed class Host : Party
     private const int MostWaitingHashes = 20;
 
     private readonly IDoor _door;
+    private readonly long _city;
     private readonly List<Peer> _peers = [];
     private readonly OrderQueue _orders = new();
     private readonly TurnBook _turns = new();
@@ -37,10 +38,11 @@ public sealed class Host : Party
     private int _ids;
     private long _pumped;
 
-    public Host(IDoor door, string name, string version, TimeProvider? time = null)
+    /// <param name="city">The number of the city in its saves. The guests need it for the name of the city.</param>
+    public Host(IDoor door, string name, string version, TimeProvider? time = null, long city = 1)
         : base(version, time)
     {
-        _door = door;
+        (_door, _city) = (door, city);
         Players = [new(0, PlayerNames.Clean(name))];
         _pumped = Time.GetTimestamp();
     }
@@ -315,7 +317,7 @@ public sealed class Host : Party
             byte[] bytes;
             try
             {
-                bytes = CityFile.Write(snapshot.World, Version);
+                bytes = CityFile.Write(snapshot.World, Version, _city);
             }
             catch (Exception error) when (error is not OutOfMemoryException)
             {

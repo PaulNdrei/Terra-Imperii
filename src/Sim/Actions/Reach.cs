@@ -18,7 +18,8 @@ public static class Reach
             var cell = Cell.Of(from);
             return cell == building.Entrance || building.Covers(cell);
         }
-        return world.TryGet<Position>(target, out var place) && Near(from, place, Arm);
+        return world.TryGet<Position>(target, out var place)
+            && (Near(from, place, Arm) || (Cell.Of(from) is var here && here != Cell.Of(place) && here == Beside(world, place)));
     }
 
     public static bool Inside(World world, Position from, Entity target) =>
@@ -33,7 +34,45 @@ public static class Reach
 
     /// <summary>The cell where a walk to the target ends.</summary>
     public static Cell Goal(World world, Entity target) =>
-        world.TryGet<Building>(target, out var building) ? building.Entrance : Cell.Of(world.Get<Position>(target));
+        world.TryGet<Building>(target, out var building) ? building.Entrance : Beside(world, world.Get<Position>(target));
+
+    /// <summary>Where goods that fall at this place lie: never in a wall or on ground that nobody can reach.</summary>
+    internal static Position Ground(World world, Position place)
+    {
+        var cell = Cell.Of(place);
+        foreach (var (_, building) in world.All<Building>())
+        {
+            if (!building.Kind.Open && building.Covers(cell))
+            {
+                return building.Entrance.Center;
+            }
+        }
+        var open = Beside(world, place);
+        return open == cell ? place : open.Center;
+    }
+
+    // A tree can stand on ground that is too steep to walk on. The land promises an open cell beside it.
+    private static Cell Beside(World world, Position place)
+    {
+        var land = Placement.TheLand(world);
+        var cell = Cell.Of(place);
+        if (land.StepCost(cell.C, cell.R) > 0)
+        {
+            return cell;
+        }
+        var (best, nearest) = (cell, long.MaxValue);
+        for (var i = 0; i < 9; i++)
+        {
+            var side = new Cell(cell.C + (i % 3) - 1, cell.R + (i / 3) - 1);
+            long dx = side.Center.X - place.X;
+            long dz = side.Center.Z - place.Z;
+            if (land.StepCost(side.C, side.R) > 0 && (dx * dx) + (dz * dz) < nearest)
+            {
+                (best, nearest) = (side, (dx * dx) + (dz * dz));
+            }
+        }
+        return best;
+    }
 
     /// <summary>Each person has a small own shift, so that a group does not walk in one line.</summary>
     internal static Position Spot(Cell cell, Entity person)

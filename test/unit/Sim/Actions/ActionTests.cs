@@ -129,4 +129,29 @@ public sealed class ActionTests
         Assert.True(Body.MostWeight(Aged(70), 0) < Body.MostWeight(Aged(30), 0));
         Assert.True(Body.Pace(Aged(70), Hands.Empty, 0) < Body.Pace(Aged(30), Hands.Empty, 0));
     }
+
+    [Fact]
+    public void Goods_dropped_inside_a_building_lie_at_its_entrance_where_carriers_reach_them()
+    {
+        var town = new SmallTown();
+        var hut = town.Building(BuildingType.Hut, 30, 30);
+        var me = town.Puppet(31, 33);
+        town.World.Set(me, new Hands(Good.Bread, 3, Good.None));
+        town.Do(me, Act.Enter(hut));
+        town.Do(me, Act.Drop(Good.Bread, 3));
+        var pile = town.World.All<Pile>().Single().Entity;
+        Assert.Equal(town.World.Get<Building>(hut).Entrance, Cell.Of(town.World.Get<Position>(pile)));
+    }
+
+    [Fact]
+    public void A_tree_on_ground_that_is_too_steep_is_cut_from_the_cell_beside_it_and_its_logs_roll_there()
+    {
+        // The cell 30,30 is a hole with steep sides, so nobody can stand in it.
+        var town = new SmallTown(height: (c, r) => c == 30 && r == 30 ? 1_000 : 5_000);
+        var store = town.Building(BuildingType.Store, 20, 20);
+        var tree = town.Tree(30, 30);
+        var person = town.Person(24, 28);
+        town.Order(new Terra.Sim.Orders.Send(person.Id, new(ErrandKind.Chop, tree.Id)));
+        town.Until(() => town.Stored(store, Good.Wood) == 4, 6_000);
+    }
 }

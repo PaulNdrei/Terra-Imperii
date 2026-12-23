@@ -70,7 +70,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 var put = ActionRules.Units(world, person, act);
                 if (act.Target == 0)
                 {
-                    Piles.Drop(world, world.Get<Position>(person), act.Good, put);
+                    Piles.Drop(world, Reach.Ground(world, world.Get<Position>(person)), act.Good, put);
                 }
                 else
                 {
@@ -116,7 +116,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         {
             var place = world.Get<Position>(target);
             world.Destroy(target);
-            Piles.Drop(world, place, Good.Wood, Timber.Logs(tree));
+            Piles.Drop(world, Reach.Ground(world, place), Good.Wood, Timber.Logs(tree));
             return false;
         }
         world.Remove<WorkDone>(target);
@@ -163,7 +163,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         var cost = Math.Max(CostMap.Flat / 2, ways.Cost(world, here) is 0 ? CostMap.Flat : ways.Cost(world, here));
         if (here == goal)
         {
-            var end = act.Target == 0 ? act.Place! : isBuilding ? Reach.Spot(goal, person) : world.Get<Position>(target);
+            var end = act.Target == 0 ? act.Place! : isBuilding || goal != Cell.Of(world.Get<Position>(target)) ? Reach.Spot(goal, person) : world.Get<Position>(target);
             return !Step(world, person, end, cost);
         }
         var next = ways.Next(world, here, goal);

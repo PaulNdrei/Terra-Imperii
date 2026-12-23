@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Farms;
 using Terra.Game.Land;
 using Terra.Sim.Terrain;
 using Xunit;
@@ -29,6 +30,15 @@ public sealed class PlantTests
         }
         Assert.NotEmpty(OnPlots(relief, bare, plots));
         Assert.Empty(OnPlots(relief, cleared, plots));
+    }
+
+    [Fact]
+    public void The_soil_of_a_field_also_covers_a_hole_between_its_plots()
+    {
+        var field = Enumerable.Range(0, 25).Select(i => new Cell(i % 5, i / 5)).Where(cell => cell != new Cell(2, 2)).ToList();
+        var covered = Patch.Covered(field, FieldView.Spread).ToHashSet();
+        Assert.Contains(new(2, 2), covered);
+        Assert.Equal(25, covered.Count);
     }
 
     // Fields of 5 by 4 cells, with a wide place between them.

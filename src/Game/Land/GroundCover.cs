@@ -27,7 +27,7 @@ internal sealed partial class GroundCover : Node3D
     private readonly List<Vector2[]> _newAreas = [];
     private float[] _cleared;
     private float[] _wood;
-    private readonly ImageTexture _picture;
+    private ImageTexture? _picture;
     private IReadOnlyList<PlantedTree> _trees;
     private IReadOnlyList<PlantedTree>? _newTrees;
     private Task<Cover>? _work;
@@ -45,10 +45,17 @@ internal sealed partial class GroundCover : Node3D
         (_relief, _country, _painted, _watch, _shapes, _trees) = (relief, country, painted, watch, shapes, trees);
         _cleared = new float[relief.Size * relief.Size];
         _wood = new float[relief.Size * relief.Size];
-        var first = Find(relief, [.. trees, .. country], _wood, _cleared, [], true);
-        _wood = first.Wood;
-        _picture = ImageTexture.CreateFromImage(Image.CreateFromData(relief.Size, relief.Size, false, Image.Format.Rgb8, first.Picture));
-        foreach (var material in painted)
+    }
+
+    // The first picture waits for this. The city is there by now, so no flower stands in a field and then goes away.
+    private void Begin()
+    {
+        var size = _relief.Size;
+        var first = Find(_relief, [.. _newTrees ?? _trees, .. _country], _wood, _cleared, [.. _newAreas], true);
+        (_wood, _cleared, _trees, _newTrees) = (first.Wood, first.Cleared, _newTrees ?? _trees, null);
+        _newAreas.Clear();
+        _picture = ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgb8, first.Picture));
+        foreach (var material in _painted)
         {
             material.SetShaderParameter("wood_map", _picture);
             material.SetShaderParameter("wood_change", 1f);
@@ -73,6 +80,10 @@ internal sealed partial class GroundCover : Node3D
 
     public override void _Process(double delta)
     {
+        if (_picture is null)
+        {
+            Begin();
+        }
         if (_toPlant.TryDequeue(out var next))
         {
             Plant(next.Tile, next.Plants);
@@ -112,7 +123,7 @@ internal sealed partial class GroundCover : Node3D
         {
             material.SetShaderParameter("wood_change", 0f);
         }
-        _picture.Update(Image.CreateFromData(_relief.Size, _relief.Size, false, Image.Format.Rgb8, cover.Picture));
+        _picture!.Update(Image.CreateFromData(_relief.Size, _relief.Size, false, Image.Format.Rgb8, cover.Picture));
         foreach (var tile in cover.Tiles)
         {
             _toPlant.Enqueue(tile);

@@ -3,6 +3,7 @@ using Terra.Game.Buildings;
 using Terra.Game.Land;
 using Terra.Game.People;
 using Terra.Play.Cities;
+using Terra.Play.Diplomacy;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Play.Work;
@@ -13,6 +14,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Homes;
+using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
 namespace Terra.Game.Play;
@@ -162,6 +164,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             face = Metres(target) - place;
         }
 
+        if (motion == Move.Idle && MessengerWords.IsWaiting(world, person.Id) && DoorAt(now) is { } door)
+        {
+            // The messenger looks from the door to the people, and not at the wall.
+            face = door;
+        }
         if (led is { Direction: { } side } && (motion == Move.Walk || face is null))
         {
             face = new(Mathf.Sin(side), Mathf.Cos(side));
@@ -234,6 +241,12 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     private BuildingView? PlaceOf(Act act, Vector2 at) => act.Deed == Deed.Eat
         ? city.Views.Values.FirstOrDefault(view => view.IsReady && IsInside(view, at))
         : city.Views.GetValueOrDefault(act.Target) is { } view && IsInside(view, at) ? view : null;
+
+    // The way out of the building whose door is at this place.
+    private Vector2? DoorAt(Vector2 at) =>
+        city.Views.Values.Select(view => view.Building).FirstOrDefault(building => building.Entrance == new Cell((int)(at.X / 2), (int)(at.Y / 2))) is { } home
+            ? new(home.Entrance.Center.X - home.Middle.X, home.Entrance.Center.Z - home.Middle.Z)
+            : null;
 
     // The height of the floor, for a person who walks through a building.
     private float? Under(Vector2 at)

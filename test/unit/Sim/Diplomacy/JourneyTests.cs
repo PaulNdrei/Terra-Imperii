@@ -1,3 +1,4 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -80,6 +81,26 @@ public sealed class JourneyTests
         town.World.Set(carrier, Needs.Fresh with { Water = 400 });
         town.Until(() => town.World.Get<Journey>(carrier).Stage == Stage.Return, 1_500);
         Assert.True(town.NeedsOf(carrier).Water > 700);
+    }
+
+    [Theory]
+    [InlineData(650)]
+    [InlineData(300)]
+    public void A_messenger_who_waits_stays_at_the_store_until_the_time_is_over_and_drinks_before_and_after(int water)
+    {
+        var (town, _, ours, _) = Neighbors.Two(Full, Fed);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Stage == Stage.Go), 2 * Day);
+        var person = town.World.All<Journey>()[0].Entity;
+        town.World.Set(person, Needs.Fresh with { Water = water });
+        town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Wait, Day);
+        for (var i = 0; town.World.Get<Journey>(person).Stage == Stage.Wait; i++)
+        {
+            Assert.True(Reach.At(town.World, town.World.Get<Position>(person), ours), $"The messenger left the store after {i} ticks.");
+            town.Run(1);
+        }
+        town.World.Set(person, town.NeedsOf(person) with { Water = 300 });
+        town.Until(() => town.NeedsOf(person).Water > 900, 1_000);
+        town.Until(() => !town.World.Has<Journey>(person), Day);
     }
 
     [Fact]

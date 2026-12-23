@@ -98,6 +98,13 @@ The rules exist, but no screen offers them yet. [A]
 - One day takes 10 minutes at normal speed. Each season is one day, so a year has four days and takes 40 minutes. [A]
 - People sleep at night. In winter nothing grows, and homes burn wood. [A]
 
+## The forest
+
+- A cut tree falls away from the person, and never on a house when another side is free. The logs come some seconds later, when the tree lies, beside the stump. [A]
+- The stump stays for one year. Then a young tree grows at the same place, when another tree is not farther than 40 m. It is a tree again after three years more. So a cut wood comes back from its edges, and no wood takes the open land of a city. [A]
+- Nothing grows again under a building, a road or a field, or so near to a building that the crown would go through the roof. [A]
+- Without an axe, a person hits the tree with a stone. [A]
+
 ## Economy and logistics
 
 - People, animals, carts and ships move goods from place to place. Nothing teleports. [P]

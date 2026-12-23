@@ -65,7 +65,10 @@ def footstep(rng) -> np.ndarray:
 
 
 def falling_tree(rng) -> np.ndarray:
-    """The trunk creaks faster and faster, breaks, the leaves rush, and the ground answers."""
+    """The trunk creaks faster and faster, breaks, the leaves rush, and the ground answers.
+
+    The picture has the same moments: `src/Play/Falls/TreeFall.cs`.
+    """
     total = np.zeros(seconds(6.5))
     fall = 2.3 + rng.uniform(-0.2, 0.2)
     at = 0.05

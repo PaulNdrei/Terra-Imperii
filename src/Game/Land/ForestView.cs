@@ -133,6 +133,9 @@ internal sealed partial class ForestView : Node3D
     /// <summary>The shapes of one detail: the crown with its trunk, and the limbs of a tree that is bare in winter.</summary>
     public DetailShape[] ShapesOf(TreeShape shape, int detail) => _details[(int)shape][detail];
 
+    /// <summary>The simple shape that makes the shadow of a near tree.</summary>
+    public Mesh ShadowOf(TreeShape shape) => _shadows[(int)shape][0][0].Mesh;
+
     /// <summary>
     /// Trees of one shape: first the ones that the eye sees, then their shadows. They go on with the changes of the older
     /// copies whose place they take.

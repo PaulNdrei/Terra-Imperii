@@ -28,7 +28,7 @@ void fragment() {
 	float s = sin(turn);
 	at = vec2(at.x * c - at.y * s, at.x * s + at.y * c);
 	float body = max(1.0 - length(at), 0.0) + max(0.62 - length(at - vec2(0.32, 0.12)), 0.0) + max(0.55 - length(at + vec2(0.28, 0.22)), 0.0);
-	vec3 day = mix(vec3(0.80, 0.67, 0.45), vec3(0.93, 0.95, 0.98), winter());
+	vec3 day = mix(vec3(0.88, 0.68, 0.38), vec3(0.93, 0.95, 0.98), winter());
 	ALBEDO = mix(day, day * vec3(0.32, 0.36, 0.50), night);
 	ALPHA = smoothstep(0.0, 1.5, body) * power * (1.0 - smoothstep(0.55, 1.0, length(at)));
 }

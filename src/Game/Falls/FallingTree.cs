@@ -45,8 +45,12 @@ internal sealed partial class FallingTree : Node3D
         (_wood, _butt) = (land.Paint("res://Falls/falling_tree.gdshader"), land.Paint("res://Falls/falling_tree.gdshader"));
         _butt.SetShaderParameter("cut", -9);
         var own = copy with { Place = copy.Place - Position };
-        GeometryInstance3D Part(Mesh mesh, Material paint) => Scatter.Make(mesh, paint, [own], GeometryInstance3D.ShadowCastingSetting.On);
+        GeometryInstance3D Part(Mesh mesh, Material paint, GeometryInstance3D.ShadowCastingSetting shadow = GeometryInstance3D.ShadowCastingSetting.Off) =>
+            Scatter.Make(mesh, paint, [own], shadow);
         AddChild(Part(butt, _butt));
+
+        // The same shadow as before the last blow, so it does not jump.
+        AddChild(Part(land.Forest.ShadowOf(tree.Shape), _wood, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly));
         _crown = [Part(shapes[0].Mesh, _wood)];
         _limbs = [.. shapes.Skip(1).Select(shape => Part(shape.Mesh, _wood))];
         foreach (var part in _crown.Concat(_limbs))

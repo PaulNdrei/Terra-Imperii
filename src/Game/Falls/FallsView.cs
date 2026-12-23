@@ -104,11 +104,15 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         if (!shown.IsDown && now >= TreeFall.Lands)
         {
             shown.IsDown = true;
-            var middle = tree.At((tree.Low + tree.High) / 2, Vector3.Zero);
-            Moments.Moments.Show(Moment.TreeLands, middle);
-            if (shown.IsNear && now < TreeFall.Lands + 1)
+
+            // A loaded game can begin when the tree already lies.
+            if (now < TreeFall.Lands + 1)
             {
-                Land(tree);
+                Moments.Moments.Show(Moment.TreeLands, tree.At((tree.Low + tree.High) / 2, Vector3.Zero));
+                if (shown.IsNear)
+                {
+                    Land(tree);
+                }
             }
         }
         if (shown.IsNear && shown.Last < TreeFall.TrunkGoes && now >= TreeFall.TrunkGoes)

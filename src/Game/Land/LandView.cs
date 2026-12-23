@@ -99,6 +99,7 @@ public sealed partial class LandView : Node3D
 
     public override void _Ready()
     {
+        _textures.Share();
         var country = PlantedTrees.OfCountry(_relief);
         ShaderMaterial Material(string name) => Paint($"res://Land/{name}.gdshader");
         var (ground, grass) = (Material("terrain"), Material("grass"));

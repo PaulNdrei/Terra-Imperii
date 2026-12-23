@@ -22,7 +22,7 @@ void vertex() {
 	float size = INSTANCE_CUSTOM.a * mix(0.24, 0.30, flame);
 	float shown = max(size, far * 0.011);
 	float power = mix(0.30, 0.55, flame) * COLOR.a * (size / shown) * (1.0 + smoothstep(200.0, 700.0, far));
-	glow = vec4(COLOR.rgb * power * on * beat * (1.0 - haze(middle, CAMERA_POSITION_WORLD, 0.0).a), length(MODEL_MATRIX[1].xyz) / shown);
+	glow = vec4(COLOR.rgb * power * on * beat * (1.0 - air_at(middle, CAMERA_POSITION_WORLD).a), length(MODEL_MATRIX[1].xyz) / shown);
 	at = VERTEX.xy * 2.0;
 	vec3 view = (VIEW_MATRIX * vec4(middle, 1.0)).xyz;
 	// It is a little nearer to the camera, so that a wall does not cut it.

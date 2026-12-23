@@ -82,7 +82,7 @@ void fragment() {
 	// A person keeps the true colors at night, so that the player finds each one.
 	ALBEDO = painted(clamp(color, 0.0, 1.0));
 	EMISSION = ALBEDO * lamp_on(place, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, 0.5);
-	FOG = haze(place, CAMERA_POSITION_WORLD, 0.0);
+	FOG = air_at(place, CAMERA_POSITION_WORLD);
 	ROUGHNESS = 1.0;
 }
 

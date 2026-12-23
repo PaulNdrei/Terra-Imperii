@@ -12,7 +12,6 @@ uniform vec3 cloud_dark;
 uniform vec4 halo;
 
 global uniform float night;
-global uniform float cloud_drift;
 global uniform vec3 moon_way;
 
 varying vec3 ray;

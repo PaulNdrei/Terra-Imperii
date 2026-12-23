@@ -61,14 +61,17 @@ public sealed class CharacterTests
         Assert.Equal((Purpose.OfferTrade, Trait.Open), (town.World.All<Journey>()[0].Component.Purpose, town.World.All<Journey>()[0].Component.Tone));
     }
 
-    [Fact]
-    public void A_careful_neighbor_watches_for_some_days_before_it_says_hello()
+    // One minute is 600 ticks.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(50)]
+    [InlineData(100)]
+    public void The_first_messenger_arrives_between_minute_five_and_minute_ten(int care)
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Bread, 90)]);
-        town.World.Set(new Entity(city), new Character(50, 50, 100));
-        town.Run((2 * Day) - 10);
-        Assert.Equal(-1, town.Feels(city).LastMessage);
-        town.Until(() => town.World.All<Journey>().Count > 0, Day);
+        town.World.Set(new Entity(city), new Character(50, 50, care));
+        town.Until(() => town.Visitor() != null, Day);
+        Assert.InRange(town.World.Now, 5 * 600, 10 * 600);
     }
 
     [Theory]

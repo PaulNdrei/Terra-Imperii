@@ -133,4 +133,35 @@ public sealed class DiplomacyWordTests
         Assert.Contains("8 logs", pay.Title, StringComparison.Ordinal);
         Assert.NotNull(pay.Obstacle);
     }
+
+    [Fact]
+    public void A_trade_that_waits_says_why_and_the_summary_does_not_call_it_a_running_trade()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        var agreement = town.World.Create();
+        var trade = new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 2, true, 90 * Day, 4, 0);
+        town.World.Set(agreement, trade);
+        var running = RelationWords.Summary(town.World, English, city);
+        town.World.Set(agreement, trade with { Pause = Pause.WeNeedOurs });
+        var deal = Assert.Single(RelationWords.Deals(town.World, English, city));
+        Assert.Equal((English["trade.WeNeedOurs"], true), (deal.State, deal.IsWaiting));
+        Assert.NotEqual(running, RelationWords.Summary(town.World, English, city));
+        Assert.Equal(English["summary.trade-waits"], RelationWords.Summary(town.World, English, city));
+    }
+
+    [Fact]
+    public void Behind_closed_doors_nobody_threatens_to_close_them()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        var person = town.World.Create();
+        town.World.Set(person, new Owner(city));
+        foreach (var purpose in new[] { Purpose.Warn, Purpose.WarnOfTrees })
+        {
+            town.World.Set(person, new Journey(0, purpose, 0, Stage.Wait, town.World.Now, Load.None, new(Good.Wood, 2), IsClosed: true));
+            var words = MessengerWords.Answers(town.World, English, person.Id).SelectMany(answer => answer.Effects).Select(effect => effect.Text);
+            Assert.DoesNotContain("They close their doors", words);
+            Assert.DoesNotContain(words, word => word.StartsWith("result.", StringComparison.Ordinal));
+        }
+    }
 }

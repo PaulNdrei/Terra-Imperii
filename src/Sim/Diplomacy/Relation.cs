@@ -45,6 +45,9 @@ public enum RelationCause : byte
     // Trade.
     Agreements,
     Exchanges,
+
+    /// <summary>Trust: their visitors were welcome.</summary>
+    Visits,
 }
 
 /// <summary>One reason, in tenths of a point, so that it fades slowly.</summary>
@@ -92,11 +95,20 @@ public enum Stance : byte
 /// <param name="NextAsk">The city asks for no help before this tick.</param>
 /// <param name="Excuses">The excuses since the last honest act. Only the first one helps.</param>
 /// <param name="Unanswered">The offers in a row that nobody answered.</param>
+/// <param name="NextPresent">A warm friend brings the next present after this tick.</param>
+/// <param name="Ignored">The visits in a row that nobody answered.</param>
 /// <param name="Talks">All answers. The player learns the character of the city from them.</param>
 public sealed record Relation(
     int From, int To, RelationReasons Reasons, Stance Stance = Stance.Open, long Since = 0, long LastMessage = -1, long NextOffer = 0,
-    long NextAsk = 0, int Excuses = 0, int Unanswered = 0, int Talks = 0)
+    long NextAsk = 0, int Excuses = 0, int Unanswered = 0, int Talks = 0, int Ignored = 0,
+    long NextPresent = 0)
 {
+    /// <summary>From here on, they help when our food is short.</summary>
+    public const int Friend = 30;
+
+    /// <summary>From here on, they also bring a present each autumn and wood in the cold. No single act is enough for it.</summary>
+    public const int Warm = 40;
+
     public int Trust => Of(RelationPart.Trust, -100);
 
     public int Fear => Of(RelationPart.Fear, 0);
@@ -117,6 +129,9 @@ public static class Relations
     /// <summary>A city remembers for a year who helped it and who did not.</summary>
     private const int SlowFading = 48;
 
+    /// <summary>Good habits fade slower than one kind word, so a friendly player has a warm friend after two or three years.</summary>
+    private const int HabitFading = 32;
+
     public static Relation Of(World world, int from, int to) => Find(world, from, to)?.Relation ?? new(from, to, RelationReasons.None);
 
     internal static void Change(World world, int from, int to, Func<Relation, Relation> change)
@@ -132,6 +147,21 @@ public static class Relations
             var before = relation.Reasons.Items.FirstOrDefault(reason => reason.Cause == cause && reason.Part == part)?.Tenths ?? 0;
             return With(relation, new(part, cause, Math.Clamp(before + (points * 10), -most * 10, most * 10)));
         });
+
+    /// <summary>
+    /// A present counts by its value, and each next one counts less. So presents alone make no friend.
+    /// </summary>
+    internal static void Thank(World world, int from, int to, Load goods)
+    {
+        const int Most = 30;
+        var before = Math.Clamp(Of(world, from, to).Reasons.Items.Where(reason => reason.Cause == RelationCause.Gift).Sum(reason => reason.Points), 0, Most);
+        var points = Math.Min(8, goods.Amount * Market.Value(goods.Good) / 3) * (Most - before) / Most;
+        Remember(world, from, to, RelationPart.Trust, RelationCause.Gift, points, Most);
+    }
+
+    /// <summary>A neighbor closed its doors to the city. Travellers hear of it on the road.</summary>
+    public static bool IsShunned(World world, int city) =>
+        world.All<Relation>().Any(item => item.Component.To == city && item.Component.Stance == Stance.Closed);
 
     /// <summary>An honest act: the bad words lose half of their weight, and an excuse can help again.</summary>
     internal static void Reconcile(World world, int from, int to) =>
@@ -164,7 +194,12 @@ public static class Relations
 
     private static int Step(RelationReason reason)
     {
-        var fading = reason.Cause is RelationCause.Helped or RelationCause.RefusedHelp ? SlowFading : Fading;
+        var fading = reason.Cause switch
+        {
+            RelationCause.Helped or RelationCause.RefusedHelp => SlowFading,
+            RelationCause.Visits or RelationCause.KeptAgreement => HabitFading,
+            _ => Fading,
+        };
         return Math.Sign(reason.Tenths) * Math.Max(1, Math.Abs(reason.Tenths) / fading);
     }
 

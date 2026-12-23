@@ -70,10 +70,11 @@ public sealed class NeighborSaveTests
     [Fact]
     public void A_trade_goes_on_while_its_carrier_has_goods_in_the_hands()
     {
-        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        // Each city trades only what it does not need itself.
+        var (town, city, _, _) = Neighbors.Two([(Good.Stone, 40), (Good.Bread, 60)], [(Good.Bread, 90)]);
         town.Meet(city);
         var deal = town.World.Create();
-        town.World.Set(deal, new Agreement(city, Ownership.FirstCity, new(Good.Bread, 2), new(Good.Wood, 1), 2, true, town.World.Now, 0, 0));
+        town.World.Set(deal, new Agreement(city, Ownership.FirstCity, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, town.World.Now, 0, 0));
         town.Until(() => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.Trade && town.World.Get<Hands>(item.Entity).Amount > 0), 3 * Day);
         var before = town.World.Get<Agreement>(deal).Done;
         var loaded = Same(town.World, 2 * Day);

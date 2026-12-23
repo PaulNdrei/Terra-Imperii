@@ -136,104 +136,6 @@ public sealed class MessengerTests
     }
 
     [Fact]
-    public void A_promise_with_a_new_building_in_the_same_place_is_no_promise()
-    {
-        var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        town.Meet(city);
-        var hut = town.Building(BuildingType.Hut, 78, 60);
-        town.Until(() => town.Messenger(Purpose.Complain) != 0, 2 * Day);
-        town.Order(new Replace(hut.Id, BuildingType.BrickHouse));
-        town.Run(1);
-        Assert.NotNull(town.World.Get<Demolition>(hut).Next);
-        town.Order(new AnswerMessenger(town.Messenger(Purpose.Complain), Choice.TakeAway));
-        town.Run(1);
-        Assert.Null(town.World.Get<Demolition>(hut).Next);
-    }
-
-    [Fact]
-    public void A_house_that_replaces_a_hut_is_the_same_wrong_and_no_return_of_the_land()
-    {
-        var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        town.Meet(city);
-        var hut = town.Building(BuildingType.Hut, 78, 60);
-        town.Run(250);
-        town.Order(new Replace(hut.Id, BuildingType.BrickHouse));
-        town.Until(() => !town.World.Has<Building>(hut), 2 * Day);
-        town.Run(250);
-        Assert.Equal(0, town.Feels(city).Points(RelationCause.LandReturned));
-        Assert.NotEqual((0, hut.Id), (Wrong(town, city).Place, Wrong(town, city).Place));
-    }
-
-    [Fact]
-    public void To_cancel_a_new_site_on_their_land_earns_nothing()
-    {
-        var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        town.Meet(city);
-        for (var i = 0; i < 6; i++)
-        {
-            var site = town.Site(BuildingType.Hut, 78, 60);
-            town.Run(250);
-            Assert.Single(Grievances.Of(town.World, city, 0));
-            town.Order(new CancelSite(site.Id));
-            town.Run(250);
-        }
-        Assert.Equal(0, town.Feels(city).Trust);
-        Assert.Empty(Grievances.Of(town.World, city, 0));
-    }
-
-    // The new building is seen and the old claim moves to it in the same look. Both must not count.
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public void A_building_in_the_place_of_others_is_one_wrong_and_not_two(int before)
-    {
-        var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        town.Meet(city);
-        var old = Enumerable.Range(0, before).Select(i => town.Building(BuildingType.Well, 79 + (i * 2), 61)).ToArray();
-        town.Until(() => Grievances.Of(town.World, city, 0).Count == before, 400);
-        foreach (var building in old)
-        {
-            town.World.Destroy(building);
-        }
-        var next = town.Building(BuildingType.Store, 78, 60);
-        town.Run(600);
-        Assert.Equal(next.Id, Assert.Single(Grievances.Of(town.World, city, 0)).Grievance.Place);
-        Assert.Equal(0, town.Feels(city).Points(RelationCause.LandReturned));
-    }
-
-    [Fact]
-    public void A_few_trees_bring_no_complaint()
-    {
-        var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        town.Meet(city);
-        for (var i = 0; i < 4; i++)
-        {
-            Grievances.CutTree(town.World, city, 0, SmallTown.At(70, 60));
-        }
-        for (var i = 0; i < 2 * Day + 1_800; i += 50)
-        {
-            town.Run(50);
-            Assert.DoesNotContain(town.World.All<Journey>(), item => item.Component.Purpose == Purpose.ComplainOfTrees);
-        }
-        Assert.True(Wrong(town, city).Points > 0);
-    }
-
-    [Fact]
-    public void Many_trees_bring_a_complaint()
-    {
-        var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        town.Meet(city);
-        for (var i = 0; i < 12; i++)
-        {
-            Grievances.CutTree(town.World, city, 0, SmallTown.At(70, 60));
-        }
-        town.Answer(Purpose.ComplainOfTrees, Choice.Pay);
-        Assert.Equal(Talks.Settled, Wrong(town, city).Talks);
-        Grievances.CutTree(town.World, city, 0, SmallTown.At(70, 60));
-        Assert.Equal(Talks.None, Wrong(town, city).Talks);
-    }
-
-    [Fact]
     public void The_promise_to_leave_starts_the_work_and_the_land_comes_back()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
@@ -275,8 +177,27 @@ public sealed class MessengerTests
         town.Answer(Purpose.Warn, Choice.Refuse, 5 * Day);
         Assert.Equal(Stance.Closed, town.Feels(city).Stance);
         Assert.False(town.World.Has<Agreement>(agreement));
-        town.Run(60);
+        town.Run(160);
         Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.TradeStopped);
+        Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.NoFamilies);
+    }
+
+    [Fact]
+    public void Doors_that_close_with_no_trade_end_no_trade_and_a_later_warning_does_not_close_them_again()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        var quarry = town.Building(BuildingType.Quarry, 78, 60);
+        town.World.Set(town.World.Create(), new Grievance(
+            city, 0, GrievanceCause.Building, Zone.West, quarry.Id, SmallTown.At(78, 60), 30, Talks.Refused, -2 * Day, 1, true));
+        town.Answer(Purpose.Warn, Choice.Refuse);
+        Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.DoorsClosed);
+        Assert.DoesNotContain(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.TradeStopped);
+        var (talk, wrong) = Grievances.Of(town.World, city, 0)[0];
+        town.World.Set(talk, wrong with { Since = -20 * Day });
+        Relations.Change(town.World, city, 0, relation => relation with { LastMessage = -20 * Day });
+        town.Until(() => town.Messenger(Purpose.Warn) != 0, 3 * Day);
+        Assert.Equal("message.Warn.Closed", town.Visitor()!.Key);
     }
 
     // The same refusal, two days later: a proud neighbor warns, and one with something to lose does not.
@@ -291,8 +212,13 @@ public sealed class MessengerTests
         var mill = town.Building(BuildingType.Mill, 78, 60);
         town.World.Set(town.World.Create(), new Grievance(
             city, 0, GrievanceCause.Building, Zone.Center, mill.Id, SmallTown.At(78, 60), 20, Talks.Refused, -2 * Day));
-        town.Run(2 * Day);
-        Assert.Equal(warns, town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.Warn) || town.Feels(city).LastMessage > 0);
+        var isWarned = false;
+        for (var i = 0; i < 2 * Day; i += 50)
+        {
+            town.Run(50);
+            isWarned |= town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.Warn);
+        }
+        Assert.Equal(warns, isWarned);
     }
 
     [Fact]

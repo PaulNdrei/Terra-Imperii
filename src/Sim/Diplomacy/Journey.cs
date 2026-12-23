@@ -23,6 +23,54 @@ public enum Purpose : byte
     // With goods only.
     Trade,
     BringGift,
+
+    // With words again.
+
+    /// <summary>Nothing is wrong. The messenger tells something and looks around.</summary>
+    Visit,
+}
+
+/// <summary>What a visitor talks about. Each one is true when the messenger leaves.</summary>
+public enum Topic : byte
+{
+    None,
+
+    /// <summary>The visitor's city had a good harvest.</summary>
+    Harvest,
+
+    /// <summary>A child was born there.</summary>
+    Newborn,
+
+    /// <summary>More people live there than before.</summary>
+    Growth,
+
+    /// <summary>Our wood is not enough for the winter.</summary>
+    Winter,
+
+    /// <summary>We build close to their land, and nothing is wrong yet.</summary>
+    Border,
+
+    /// <summary>They trust us.</summary>
+    Friends,
+
+    /// <summary>They want to know how we live.</summary>
+    Daily,
+}
+
+/// <summary>Why no carrier goes today. The screen says it beside the agreement.</summary>
+public enum Pause : byte
+{
+    None,
+    Winter,
+
+    /// <summary>The carriers' city needs its goods for itself.</summary>
+    TheyNeedTheirs,
+
+    /// <summary>The other city needs its goods for itself, or has none.</summary>
+    WeNeedOurs,
+
+    /// <summary>No healthy, rested person has time.</summary>
+    NobodyCanGo,
 }
 
 /// <summary>What the other city can answer. Each purpose allows two or three of them.</summary>
@@ -70,12 +118,14 @@ public sealed record Load(Good Good, int Amount)
 /// <param name="Answer">The person knows it. The own city hears it when the person is home.</param>
 /// <param name="Loads">The loads of goods in full. The person takes the first one, and carriers come for the others.</param>
 /// <param name="Tone">How the person says it. It comes from the character of the city.</param>
+/// <param name="Topic">What a visitor talks about.</param>
+/// <param name="IsClosed">The doors are closed already, so the messenger cannot threaten with that.</param>
 public sealed record Journey(
     int Host, Purpose Purpose, int Subject, Stage Stage, long Since, Load Gives, Load Gets, Choice Answer = Choice.None,
-    Trait Tone = Trait.None, int Loads = 1)
+    Trait Tone = Trait.None, int Loads = 1, Topic Topic = Topic.None, bool IsClosed = false)
 {
     /// <summary>The key of the words that the person says, such as <c>message.Complain.Hot</c>.</summary>
-    public string Key => Tone == Trait.None ? $"message.{Purpose}" : $"message.{Purpose}.{Tone}";
+    public string Key => $"message.{Purpose}" + (IsClosed ? ".Closed" : Topic != Topic.None ? $".{Topic}" : Tone != Trait.None ? $".{Tone}" : "");
 
     /// <summary>All the goods that the city asks for. The screen shows these.</summary>
     public Load Price => Gets with { Amount = Gets.Amount * Loads };
@@ -94,7 +144,7 @@ public sealed record Journey(
 
     public static IReadOnlyList<Choice> ChoicesOf(Purpose purpose) => purpose switch
     {
-        Purpose.Greet => [Choice.Welcome, Choice.GiveGift, Choice.SendAway],
+        Purpose.Greet or Purpose.Visit => [Choice.Welcome, Choice.GiveGift, Choice.SendAway],
         Purpose.Complain => [Choice.TakeAway, Choice.Apologize, Choice.Refuse],
         Purpose.Warn => [Choice.TakeAway, Choice.Pay, Choice.Refuse],
         Purpose.ComplainOfTrees => [Choice.Pay, Choice.Apologize, Choice.Refuse],
@@ -122,7 +172,12 @@ public sealed record Journey(
 /// <param name="Done">The number of good exchanges.</param>
 /// <param name="Owed">The loads that the partner still owes for a payment or a gift, or 0 for a trade.</param>
 /// <param name="Reason">The grievance that the payment settles, or 0.</param>
+/// <param name="Pause">Why nobody goes today.</param>
 /// <param name="Missed">The visits in a row for which the partner had no goods or no room.</param>
 public sealed record Agreement(
     int Carrier, int Partner, Load Brings, Load Takes, int Carriers, bool IsAgreed, long Next, int Done, int Missed,
-    int Owed = 0, int Reason = 0);
+    int Owed = 0, int Reason = 0, Pause Pause = Pause.None)
+{
+    /// <summary>The key of the reason, such as <c>trade.Winter</c>.</summary>
+    public string PauseKey => $"trade.{Pause}";
+}

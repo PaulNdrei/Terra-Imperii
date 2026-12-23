@@ -172,7 +172,7 @@ internal sealed partial class RelationPage : MarblePlate
         list.CustomMinimumSize = new(SideWide, 0);
         foreach (var (deal, number) in deals.Select((deal, number) => (deal, number)))
         {
-            var words = Style.Column(0, Style.Paragraph(deal.Text, SideWide - 100, 14), Style.Text(deal.State, 12, Style.SoftInk));
+            var words = Style.Column(0, Style.Paragraph(deal.Text, SideWide - 100, 14), Style.Paragraph(deal.State, SideWide - 100, 12, deal.IsWaiting ? Style.Care : Style.SoftInk));
             var end = Words(Texts["deal.end"], () => _play.Give([new EndAgreement(deal.Id)]), $"EndDeal{number}");
             list.AddChild(deal.CanEnd ? Style.Row(8, words, end) : words);
         }

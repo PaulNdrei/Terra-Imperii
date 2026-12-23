@@ -24,7 +24,8 @@ public sealed record RelationMeter(
     string Name, int Value, int Least, string Word, Level Level, int Change, IReadOnlyList<int> Past, IReadOnlyList<Reason> Reasons);
 
 /// <summary>A trade that goes on, or a payment in some trips.</summary>
-public sealed record Deal(int Id, Load Brings, Load Takes, string Text, string State, bool CanEnd);
+/// <param name="IsWaiting">No carrier comes today. The state says why.</param>
+public sealed record Deal(int Id, Load Brings, Load Takes, string Text, string State, bool CanEnd, bool IsWaiting = false);
 
 /// <summary>A gift that one person can carry.</summary>
 public sealed record GiftOffer(Load Load, string Text, int Trust);
@@ -66,7 +67,8 @@ public static class RelationWords
             : open > 0 ? texts["summary.land", open, name]
             : relation.Trust >= Friend ? texts["summary.friend", name]
             : relation.Trust <= Doubt ? texts["summary.doubt", name]
-            : Deals(world, texts, city).Count > 0 ? texts["summary.trade", name]
+            : Deals(world, texts, city).Where(deal => deal.CanEnd).ToArray() is { Length: > 0 } deals
+                ? texts[deals.All(deal => deal.IsWaiting) ? "summary.trade-waits" : "summary.trade", name]
             : texts["summary.calm", name];
     }
 
@@ -107,7 +109,7 @@ public static class RelationWords
                 relation.Trust <= Doubt ? Level.Bad : relation.Trust < Friend ? Level.Low : Level.Good, mark => mark.Trust, Why(RelationPart.Trust)),
             Meter("Fear", relation.Fear, 0, Step(relation.Fear), Level.Low, mark => mark.Fear, Why(RelationPart.Fear)),
             Meter("Trade", relation.Trade, 0, Step(relation.Trade), relation.Trade >= Some ? Level.Good : Level.Low, mark => mark.Trade, Why(RelationPart.Trade)),
-            Meter("Grievances", grievances, 0, Step(grievances),
+            Meter("Grievances", grievances, 0, relation.Stance == Stance.Closed && grievances >= Much ? 3 : Step(grievances),
                 grievances >= Much ? Level.Bad : grievances >= Some ? Level.Low : Level.Good, mark => mark.Grievances, wrongs),
         ];
     }
@@ -131,7 +133,10 @@ public static class RelationWords
         : new(
             id, deal.Brings, deal.Takes,
             texts["deal", MessengerWords.Units(texts, deal.Brings), MessengerWords.Units(texts, deal.Takes)],
-            deal.Missed > 0 ? texts["deal.missed", deal.Missed] : texts["deal.done", deal.Done], true);
+            deal.Pause != Pause.None ? texts[deal.PauseKey]
+                : deal.Missed > 0 ? texts["deal.missed", deal.Missed]
+                : texts["deal.done", deal.Done],
+            true, deal.Pause != Pause.None);
 
     private static int Step(int value) => value < Some ? 0 : value < Much ? 1 : 2;
 

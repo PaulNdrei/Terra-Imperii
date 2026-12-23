@@ -89,13 +89,17 @@ A job has a target. The target is a place or another entity. [P]
 - Each reason of the relation has its own value. A memory loses half of its value in about 11 days. A fact, such as "your city is larger", lasts as long as it is true. [A]
 - The neighbor learns an answer only when its messenger is home again. If nobody answers in half a day, the messenger goes home, and that costs a little trust. [A]
 - The steps are complaint, warning, closed doors. A neighbor that fears the city, or earns from the trade, keeps to complaints. Fear does not make trust. [A]
-- Closed doors are the threat of today: no trade, no gifts and no help. When the land is free or paid, the neighbor offers peace. [A]
+- Closed doors are the threat of today: no trade, no gifts and no help. No new family comes to a city whose neighbor keeps its doors closed, because travellers hear of it. We chose this and not a neighbor that takes our buildings down: the game stays calm, and the player can end it at any time. When the land is free or paid, the neighbor offers peace. [A]
 - The first excuse helps, the second one is only words, and the third one is an insult. Good trade makes the neighbor patient, but each visit takes some of that patience away. [A]
 - An honest act (the land is free again, or a payment) repairs more than words, and old insults lose half of their weight. A broken promise costs the most. [A]
 - A payment follows the size of the wrong and the value of the place. The messenger takes the first load, and carriers come for the rest. [A]
 - Each neighbor has a character from the seed: patient or hot, greedy or proud, open or careful. It changes the delays, the prices, the trust and the words. The player learns one trait after the first talk and the others later. [A]
-- A trade goes on each day, except in winter. A larger city sends more carriers, up to 7, with full hands on both ways. They take at most half of what our stores show. Without goods on our side they keep their load, and after three such days the trade ends. [A]
-- The neighbor offers what we lack for what it can use. When our people are hungry, it sends up to 16 carriers with food, and it takes no food from us. [A]
+- A trade goes on each day, except in winter. A larger city sends more carriers, up to 7, with full hands on both ways. They leave in each store what its city needs for itself. When nobody comes, the agreement says why. After four days without a trip, it ends with no blame. [A]
+- The neighbor offers only a trade that both cities can keep up for some days. [A]
+- The neighbor offers what we lack for what it can use. When our people are hungry, it sends up to 16 carriers with food, and it takes no food from us. Only then do the carriers also take a part of the wood and stone that we need. [A]
+- The first messenger arrives between minute 5 and minute 10. After that, somebody comes in each season except winter. If nothing is wrong, it is a visitor with true news of the other city or with advice. People who never answer get fewer visits, and no blame. [A]
+- Trust grows from visits, kept trades, help and presents. A present counts by its value, and the next one counts less. No single act is enough for a warm friend. [A]
+- A friend helps when our food is short. A warm friend also has more patience, gives better prices and brings a present each autumn. [A]
 - An open neighbor comes first with an offer. Without an answer, the offers come less and less often. Hungry people who can pay get the offer of a food trade before a present. [A]
 - Sometimes a neighbor has a bad harvest, or a storm takes its wood. It asks for help, and it remembers for years who helped and who refused. A city with empty stores has a good excuse. The player's own city has no such bad luck yet. [A]
 - Nobody takes or works in another city. A guest may drink at a well. [A]
@@ -148,6 +152,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 ## Saves and achievements
 
 - The player can save, export and import each game. [P]
+- A city from before the neighbor stays without one. The player built it with no borders in mind, and a new neighbor could stand on its fields. A new game has a neighbor. [A]
 - Achievements exist inside a game (by branch: power, war, welfare and others) and for the whole profile. Both can be exported. [P]
 
 ## Performance

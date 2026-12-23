@@ -82,7 +82,8 @@ public sealed class MigrationSystem(Ways ways) : ISystem
 
     private void Arrive(World world, int city)
     {
-        if (Ownership.All<Needs>(world, city).Count == 0)
+        // Nobody moves to a city whose neighbors do not talk to it.
+        if (Ownership.All<Needs>(world, city).Count == 0 || Relations.IsShunned(world, city))
         {
             return;
         }

@@ -24,9 +24,18 @@ internal static class Market
     /// <summary>For people in need, a city also goes down to this.</summary>
     private const int FoodToHelp = 300;
 
+    /// <summary>The same in percent of what the city wants to have.</summary>
+    private const int HelpReserve = FoodToHelp * 100 / FoodToSell;
+
     /// <summary>In percent of what the city wants to have. More than the most changes no decision.</summary>
     private const int Enough = 110;
     private const int MostShare = 300;
+
+    /// <summary>With less than these loads on each side, a trade would end after some days.</summary>
+    private const int LeastLoads = 6;
+
+    /// <summary>Hungry people pay with things that they can miss for some time. In percent of what they want.</summary>
+    private const int HungryReserve = 40;
 
     /// <summary>With so much, a city can pay two different trades with the same good.</summary>
     private const int Plenty = 200;
@@ -66,8 +75,8 @@ internal static class Market
                 var own = give.Own - want.Own;
                 var help = own + want.Other - give.Other + (CanFeed(give.Good) ? MostShare : 0);
                 if ((give.Own >= Enough || CanFeed(give.Good)) && want.Other >= Enough && (own >= -LeastHelp || CanFeed(give.Good)) && help > best.Help
-                    && JourneySteps.InStores(world, city, give.Good) >= 3 * Most(give.Good)
-                    && JourneySteps.InStores(world, partner, want.Good) >= 4 * Most(want.Good)
+                    && Spare(world, city, give.Good, CanFeed(give.Good) ? HelpReserve : 100) >= LeastLoads * Most(give.Good)
+                    && Spare(world, partner, want.Good, CanFeed(give.Good) ? HungryReserve : 100) >= LeastLoads * Most(want.Good)
                     && open.All(deal => deal.Brings.Good != want.Good && deal.Takes.Good != give.Good
                         && (deal.Takes.Good != want.Good || (deal.Brings.Good != give.Good && want.Other >= Plenty))))
                 {
@@ -91,35 +100,46 @@ internal static class Market
             brings = Most(best.Give);
         }
         var offer = new Agreement(city, partner, new(best.Give, Math.Max(1, brings)), new(best.Want, takes), 1, false, world.Now, 0, 0);
-        return offer with { Carriers = Math.Max(1, Party(world, offer)) };
+        return offer with { Carriers = Math.Max(1, Party(world, offer).Carriers) };
     }
 
     /// <summary>
-    /// The carriers who can go today. They take only half of what the other city shows, and nobody takes food from
-    /// hungry people. One carrier goes also to an empty store, to ask for the goods of the agreement.
+    /// The carriers who can go today, or the reason why nobody goes. They leave in each store what its city needs for
+    /// itself. Only hungry people give more than that, for food.
     /// </summary>
-    public static int Party(World world, Agreement deal)
+    public static (int Carriers, Pause Pause) Party(World world, Agreement deal)
     {
         var (city, partner) = (deal.Carrier, deal.Partner);
         var people = Ownership.All<Needs>(world, city).Count;
-        var theirs = Math.Max(1, JourneySteps.InStores(world, partner, deal.Takes.Good) / deal.Takes.Amount / 2);
         var usual = Math.Clamp(people / 10, 2, 7);
         if (deal.Owed > 0)
         {
-            return Math.Min(Math.Min(deal.Owed, theirs), usual);
+            var owed = Math.Max(1, JourneySteps.InStores(world, partner, deal.Takes.Good) / deal.Takes.Amount / 2);
+            return (Math.Min(Math.Min(deal.Owed, owed), usual), Pause.None);
         }
         var isHungry = IsHungry(world, partner);
-        if (isHungry && IsFood(deal.Takes.Good))
-        {
-            return 0;
-        }
         var isUrgent = isHungry && IsFood(deal.Brings.Good) && Pantry.FoodDays(world, 0, city) >= FoodToHelp;
-        if (!isUrgent && Share(world, city, deal.Brings.Good) < 100)
-        {
-            return 0;
-        }
-        var own = JourneySteps.InStores(world, city, deal.Brings.Good) / deal.Brings.Amount;
-        return Math.Min(Math.Min(own, theirs), isUrgent ? Math.Clamp(people / 4, 3, 16) : usual);
+        var own = Spare(world, city, deal.Brings.Good, isUrgent ? HelpReserve : 100) / deal.Brings.Amount;
+        var theirs = isHungry && IsFood(deal.Takes.Good) ? 0
+            : Spare(world, partner, deal.Takes.Good, isUrgent ? HungryReserve : 100) / deal.Takes.Amount;
+        return own == 0 ? (0, Pause.TheyNeedTheirs)
+            : theirs == 0 ? (0, Pause.WeNeedOurs)
+            : (Math.Min(Math.Min(own, theirs), isUrgent ? Math.Clamp(people / 4, 3, 16) : usual), Pause.None);
+    }
+
+    /// <summary>What lies in the stores and is over this part of what the city wants to have.</summary>
+    private static int Spare(World world, int city, Good good, int percent)
+    {
+        var share = Level(world, city, good);
+        return share <= percent ? 0 : (int)(JourneySteps.InStores(world, city, good) * (long)(share - percent) / share);
+    }
+
+    /// <summary>What a warm friend brings each autumn: the good that we lack most, out of those that it can spare.</summary>
+    public static Load? Present(World world, int giver, int friend, int loads)
+    {
+        var good = Goods.Where(item => Spare(world, giver, item, 100) >= loads * Most(item)).OrderBy(item => Share(world, friend, item))
+            .ThenBy(item => item).FirstOrDefault(Good.None);
+        return good == Good.None ? null : new(good, Most(good));
     }
 
     public static bool IsHungry(World world, int city) => Pantry.FoodDays(world, 0, city) < LittleFood;
@@ -161,10 +181,12 @@ internal static class Market
     public static int Most(Good good) => Hands.Empty.Room(good, 45);
 
     // What the city has, in percent of what it wants to have.
-    private static int Share(World world, int city, Good good) => Math.Min(MostShare, good switch
+    private static int Share(World world, int city, Good good) => Math.Min(MostShare, Level(world, city, good));
+
+    private static int Level(World world, int city, Good good) => good switch
     {
         Good.Bread or Good.Grain => Pantry.FoodDays(world, 0, city) * 100 / FoodToSell,
         Good.Wood => Pantry.FuelDays(world, city) * 100 / FuelToSell,
         _ => Pantry.Count(world, city, good) * 100 / StoneToSell,
-    });
+    };
 }

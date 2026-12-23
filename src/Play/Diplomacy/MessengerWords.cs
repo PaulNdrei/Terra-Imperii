@@ -86,7 +86,7 @@ public static class MessengerWords
             .. journey.Choices.Select(choice => new AnswerCard(
                 choice,
                 texts[$"choice.{choice}", Units(texts, journey.Price)],
-                texts[$"result.{journey.Purpose}.{choice}"],
+                texts[$"result.{journey.Purpose}.{choice}" + (journey.IsClosed ? ".Closed" : "")],
                 Effects(texts, Forecast.Of(world, new(person), choice)),
                 Obstacle(world, texts, journey, choice))),
         ];

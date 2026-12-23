@@ -60,6 +60,15 @@ public enum NoticeKind : byte
 
     /// <summary>A neighbor ended the trade.</summary>
     TradeStopped,
+
+    /// <summary>No carriers go today. The agreement says why.</summary>
+    TradeWaits,
+
+    /// <summary>A neighbor closed its doors to us.</summary>
+    DoorsClosed,
+
+    /// <summary>It lasts as long as a neighbor keeps its doors closed: no family wants to live here.</summary>
+    NoFamilies,
 }
 
 public enum Severity : byte

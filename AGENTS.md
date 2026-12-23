@@ -44,6 +44,7 @@ Use `bun run dotnet`, `bun run godot` and `bun run blender`. They run our own ve
 - **Test first.** Write a test that fails, then the code that passes it. Test behavior, and keep each test fast. Do not test the same thing twice.
 - **Put a rule of play in `src/Sim`,** never in `src/Game`. Then a test can prove it with no screen.
 - **Everything that we make has its source here:** the scripts of the models, the scores of the music and the synthesizer. Commit the source and the result together.
+- **Never open a window in front of the person.** `capture`, `play-test` and `bun run godot` hide theirs, so never run `play` and never set `TERRA_SHOW`. Start an installed game as `<tools>/out-of-sight/OutOfSight.exe <install>/versions/<version>/TerraImperiiGame.exe`, not by its launcher: the game ends with the launcher.
 - **Look at each visual change.** Take a capture and open it. A passed test does not show if a scene looks good.
 - **Name the origin of each decision** in the issue: the person or an agent.
 - **Free material only:** CC0, or a license that allows a paid game. Add the credit to `docs/credits.md`.

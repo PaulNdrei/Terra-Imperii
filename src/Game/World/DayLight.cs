@@ -151,6 +151,10 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
         _light.DirectionalShadowMode = eye < (isFour ? HighestSplit : HighestSplit * 0.94f)
             ? DirectionalLight3D.ShadowMode.Parallel4Splits
             : DirectionalLight3D.ShadowMode.Orthogonal;
+
+        // One picture is about twice as deep, and the space that stops false shadows grows with the depth. With the same
+        // value, the shadows of small things such as a cart go away.
+        _light.ShadowBias = _light.DirectionalShadowMode == DirectionalLight3D.ShadowMode.Orthogonal ? 0.04f : 0.1f;
         var high = Mathf.SmoothStep(HighestSplit * 0.68f, HighestSplit * 0.94f, eye);
         _light.DirectionalShadowSplit1 = Mathf.Lerp(0.1f, 0.5f, high);
         _light.DirectionalShadowSplit2 = Mathf.Lerp(0.2f, 0.97f, high);

@@ -90,6 +90,16 @@ internal sealed class BodyWork(World world, Texts texts, Entity me)
         {
             Inside(home, Deed.Sleep, at, needs.Sleep);
         }
+
+        // One meal of the food that the family keeps here, and better bread than grain.
+        foreach (var good in (ReadOnlySpan<Good>)[Good.Bread, Good.Grain])
+        {
+            var meal = ActionRules.Units(world, me, Act.Take(home, good, needs.Appetite(good)));
+            if (meal > 0 && Offer(Act.Take(home, good, meal), texts["hand.take", texts[$"units.{good}", meal]], at, needs.Food))
+            {
+                return;
+            }
+        }
     }
 
     // At the door, the key leads in.

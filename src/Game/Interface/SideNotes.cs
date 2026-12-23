@@ -54,6 +54,11 @@ internal sealed partial class SideNotes : Control
 
     private Texts Texts => _play.Texts;
 
+    // A led body stands still in a pause, so the words must not promise orders.
+    private string PauseText => Texts[_play.Mode == Mode.Leading ? "paused.leading" : "paused"];
+
+    private bool IsPauseText => _said.Text == Texts["paused"] || _said.Text == Texts["paused.leading"];
+
     public void Refresh()
     {
         ShowHint();
@@ -65,13 +70,13 @@ internal sealed partial class SideNotes : Control
             _fade?.Kill();
             (_said.Text, _said.Modulate) = (problem, Colors.White);
         }
-        else if (_play.Clock.IsPaused && _said.Text.Length == 0)
+        else if (_play.Clock.IsPaused && (_said.Text.Length == 0 || (IsPauseText && _said.Text != PauseText)))
         {
             _fade?.Kill();
             _said.Modulate = Colors.White;
-            _said.Text = Texts["paused"];
+            _said.Text = PauseText;
         }
-        else if (!_play.Clock.IsPaused && _said.Text == Texts["paused"])
+        else if (!_play.Clock.IsPaused && IsPauseText)
         {
             _said.Text = "";
         }

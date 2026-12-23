@@ -1,6 +1,9 @@
+using System.Globalization;
 using Godot;
 using Terra.Game.Camera;
+using Terra.Play.Selections;
 using Terra.Play.Words;
+using Terra.Sim.Buildings;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -91,4 +94,12 @@ internal sealed partial class Robot
             GD.Print($"ROBOT   {notice.Severity}: {notice.Text}");
         }
     }
+
+    private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
+
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "parent" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
+
+    private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
+
+    private static Vector2 Pair(string text) => text.Split(',') is [var x, var y] ? new(Number(x), Number(y)) : throw new FormatException($"\"{text}\" is not a place.");
 }

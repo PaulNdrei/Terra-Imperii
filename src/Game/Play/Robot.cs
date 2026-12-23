@@ -177,7 +177,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "first-person" => direct.IsFirstPerson,
             "hands" => world.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
             "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1],
-            "busy" => direct.Progress is not null,
+            "busy" => direct.Progress is not null == (number != 0),
             "answer" => _answer == parts[1],
             "mode" => play.Mode == Enum.Parse<Mode>(parts[1]),
             "paused" => play.Clock.IsPaused,
@@ -280,11 +280,12 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return new(plan.X / 1000f, plan.Z / 1000f);
             case "pile":
                 return world.All<Pile>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
+            case "my-home":
+                return Door(world.Get<Building>(new(world.Get<Resident>(new(direct.Person)).Home)));
             case "my-tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
             case "door":
-                var door = world.All<Building>().First(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).Component.Entrance.Center;
-                return new(door.X / 1000f, door.Z / 1000f);
+                return Door(world.All<Building>().First(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).Component);
             case "quarry":
                 return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
             case "place":
@@ -297,12 +298,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(world.All<Building>().Where(item => item.Component.Type == type).ElementAt(number).Entity);
         }
     }
-
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "parent" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
-
-    private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
-
-    private static Vector2 Pair(string text) => text.Split(',') is [var x, var y] ? new(Number(x), Number(y)) : throw new FormatException($"\"{text}\" is not a place.");
 
     private async Task Move(Vector2 to, bool isDown = false)
     {

@@ -101,7 +101,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private void AddPlay(Paints paints)
     {
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
-        AddChild(_direct = new DirectControl(_play, land, _people));
+        AddChild(_direct = new DirectControl(_play, land, _people, _goods));
         _city.IsSelected = _play.Selection.Has;
         var placer = new Placer(_play, land, paints);
         var marks = new Marks(_play, land, _people);
@@ -112,6 +112,9 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         var pointer = new Pointer(world, land, _city, _people);
         var controls = new Controls(_play, pointer, placer, marks);
         AddChild(controls);
+
+        // The box of the mouse belongs to the city. Without this, it would wait for the player and follow the mouse.
+        _play.Led += _ => controls.Cancel();
         AddChild(new Shortcuts(_play, placer, controls));
         AddChild(new PlayInterface(_play, controls, placer, _direct, paints, place => land.SurfaceAt(place.X, place.Y)));
         _play.Answered += (answer, _, _) =>

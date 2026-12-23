@@ -70,6 +70,10 @@ public sealed class Handwork(World world, Texts texts, int person)
                 _why = texts["hand.closer"];
             }
         }
+        if (_why.Length == 0 && _choices.Count == 0)
+        {
+            _why = ToDoor();
+        }
         _choices.AddRange(_body.Later);
         _tip = _tip.Length == 0 ? _body.Tip : _tip;
         var hands = Hands;
@@ -225,7 +229,7 @@ public sealed class Handwork(World world, Texts texts, int person)
             return [];
         }
         var wanted = world.All<Building>().Select(item => item.Entity).Where(place => place != thing).ToArray();
-        return GoodKinds.All.Where(good => stock.Held[good] > 0 && (Storage.Offers(world, thing, good) || (IsFood(good) && _body.IsMine(thing))))
+        return GoodKinds.All.Where(good => stock.Held[good] > 0 && Storage.Offers(world, thing, good))
             .OrderByDescending(good => _body.IsHungry && IsFood(good))
             .ThenByDescending(good => good == Good.Tool && _lacks is not null)
             .ThenByDescending(good => good != Good.Tool && wanted.Any(place => Storage.Wants(world, place, good) && Storage.Room(world, place, good) > 0))
@@ -239,7 +243,10 @@ public sealed class Handwork(World world, Texts texts, int person)
         var why = fits > 0 ? null : Storage.Limit(world, thing, hands.Load) > 0
             ? texts["hand.no-room", texts[$"building.{building.Type}"], load]
             : texts["hand.no-use", texts[$"building.{building.Type}"], load];
-        Offer(Act.Put(thing, hands.Load, All), texts["hand.put", Units(hands.Load, fits), texts[$"to.{building.Type}"]], why);
+        var words = Storage.IsStore(world, thing)
+            ? texts["hand.store", Units(hands.Load, fits)]
+            : texts["hand.put", Units(hands.Load, fits), texts[$"to.{building.Type}"]];
+        Offer(Act.Put(thing, hands.Load, All), words, why);
     }
 
     private void Take(Entity from, Good good)
@@ -263,7 +270,9 @@ public sealed class Handwork(World world, Texts texts, int person)
         }
         else
         {
-            Offer(Act.Enter(thing), texts["hand.enter", words]);
+            // A well has no room and no roof.
+            var isWell = world.Get<Building>(thing).Type == BuildingType.Well;
+            Offer(Act.Enter(thing), isWell ? texts["hand.to-well"] : texts["hand.enter", words]);
         }
     }
 
@@ -314,6 +323,28 @@ public sealed class Handwork(World world, Texts texts, int person)
     }
 
     private static bool IsFood(Good good) => Needs.FoodIn(good) > 0;
+
+    // All work of a building starts at its door, but the wall can be nearer.
+    private string ToDoor()
+    {
+        foreach (var (entity, building) in world.All<Building>())
+        {
+            var isUseful = !building.Kind.Open && (building.Kind.Jobs > 0 || Storage.IsStore(world, entity) || !Storage.IsReady(world, entity) || _body.IsMine(entity));
+            if (isUseful && building.Cells().Any(cell => Apart(cell) < Seen))
+            {
+                return texts[building.Type == BuildingType.Well ? "hand.closer" : "hand.to-door"];
+            }
+        }
+        return "";
+    }
+
+    // From the body to the edge of the cell, in metres.
+    private float Apart(Cell cell)
+    {
+        const int half = Land.CellSize / 2;
+        var (x, z) = (Math.Max(0, Math.Abs(cell.Center.X - _at.X) - half), Math.Max(0, Math.Abs(cell.Center.Z - _at.Z) - half));
+        return new Vector2(x, z).Length() / 1000;
+    }
 
     private int Apart(Position to) => (int)(new Vector2(to.X - _at.X, to.Z - _at.Z).Length() / 1000);
 

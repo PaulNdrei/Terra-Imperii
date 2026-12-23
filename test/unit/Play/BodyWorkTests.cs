@@ -91,6 +91,19 @@ public sealed class BodyWorkTests
         Assert.Equal("There is no wood at home. Bring a log", Look(me).Tip);
     }
 
+    [Theory]
+    [InlineData(600, "Go in: Sleep", "Take 2 loaves")]
+    [InlineData(300, "Take 4 loaves", "Go in: Sleep")]
+    public void The_bread_at_home_comes_first_only_for_a_hungry_person(int food, string first, string second)
+    {
+        var home = _town.Building(BuildingType.Hut, 20, 20, 0, (Good.Bread, 12));
+        _town.World.Set(home, new Household(2, false, 10, false, false));
+        var me = Me(Needs.Fresh with { Food = food, Sleep = 800 });
+        _town.World.Set(me, new Resident(home.Id));
+        _town.World.Set(me, _town.World.Get<Building>(home)!.Entrance.Center);
+        Assert.Equal([first, second], Words(Look(me)));
+    }
+
     [Fact]
     public void Nobody_lies_down_on_the_ground_by_accident()
     {

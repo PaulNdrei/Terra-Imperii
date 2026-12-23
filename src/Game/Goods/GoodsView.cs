@@ -19,6 +19,7 @@ internal sealed partial class GoodsView : Node3D
     private readonly CityView _city;
     private readonly Dictionary<Good, MultiMesh> _many = [];
     private readonly Dictionary<Good, List<float>> _values = [];
+    private readonly List<(Transform3D ToStack, Aabb Room)> _stacks = [];
     private (long, long, long) _seen = (-1, -1, -1);
 
     public GoodsView(SimWorld world, LandView land, CityView city, Paints paints)
@@ -44,6 +45,7 @@ internal sealed partial class GoodsView : Node3D
         {
             values.Clear();
         }
+        _stacks.Clear();
         foreach (var (entity, pile) in _world.All<Pile>())
         {
             var at = _world.Get<Position>(entity);
@@ -58,6 +60,10 @@ internal sealed partial class GoodsView : Node3D
                 foreach (var good in GoodKinds.All.Where(good => stock.Held[good] > 0))
                 {
                     var shelf = StockPlaces.Of(view, good, _world.Has<Site>(entity));
+                    if (shelf.OnGround)
+                    {
+                        Remember(good, Math.Min(stock.Held[good], shelf.Most), entity.Id, view.Transform * shelf.Place, shelf.Wide);
+                    }
                     Put(good, Math.Min(stock.Held[good], shelf.Most), entity.Id, view.Transform * shelf.Place, shelf.Wide, shelf.OnGround);
                 }
             }
@@ -74,6 +80,24 @@ internal sealed partial class GoodsView : Node3D
 
     public override void _Process(double delta) =>
         Visible = GetViewport().GetCamera3D() is { } eye && eye.GlobalPosition.Y - _land.HeightAt(eye.GlobalPosition.X, eye.GlobalPosition.Z) < Range;
+
+    /// <summary>The place is in the goods beside a building, so a camera must not go there.</summary>
+    public bool IsInStack(Vector3 place) => _stacks.Any(stack =>
+    {
+        var over = place with { Y = place.Y - _land.HeightAt(place.X, place.Z) };
+        return stack.Room.HasPoint(stack.ToStack * over);
+    });
+
+    private void Remember(Good good, int amount, int seed, Transform3D at, int wide)
+    {
+        // The half of the largest unit, and a little air for the edge of the picture.
+        var half = good == Good.Wood ? new Vector3(1.2f, 0.4f, 0.4f) : new Vector3(0.65f, 0.7f, 0.65f);
+        var units = Stacks.Of(good, amount, seed, wide).Select(unit => new Aabb(unit.Origin - half, half * 2)).ToArray();
+        if (units.Length > 0)
+        {
+            _stacks.Add(((at with { Origin = at.Origin with { Y = 0 } }).AffineInverse(), units.Aggregate((one, other) => one.Merge(other))));
+        }
+    }
 
     private void Put(Good good, int amount, int seed, Transform3D at, int wide, bool onGround)
     {

@@ -1,9 +1,11 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
+using Terra.Game.Goods;
 using Terra.Game.Land;
 using Terra.Play.Direct;
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
@@ -15,7 +17,7 @@ namespace Terra.Game.Play;
 /// The player is one of the people. W, A, S and D walk, the mouse looks, E or the left button works, the wheel chooses
 /// another work, V changes the view and Esc leaves. It takes each key first, so the keys of the city do nothing.
 /// </summary>
-internal sealed partial class DirectControl(PlayState play, LandView land, PeopleView people) : Node
+internal sealed partial class DirectControl(PlayState play, LandView land, PeopleView people, GoodsView goods) : Node
 {
     // After an action, the answer of the rules needs a moment. The same press must not take the next thing.
     private const float Rest = 0.45f;
@@ -34,7 +36,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private float _sinceLook;
 
     public DirectControl()
-        : this(null!, null!, null!)
+        : this(null!, null!, null!, null!)
     {
     }
 
@@ -281,10 +283,15 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private bool IsFree(Vector3 eyes, Vector3 place) =>
         place.Y > land.SurfaceAt(place.X, place.Z) + CameraToGround
         && !land.TreeNear(new(place.X, place.Z), Trunk)
-        && !(HouseAt(place.X, place.Z) is { } house && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
+        && !goods.IsInStack(place)
+        && !(BuildingAt(place.X, place.Z) is { } house && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
+
+    // A well has no walls. Its roof stays, and the camera stays behind the body.
+    private (int Id, BuildingView View)? HouseAt(float x, float z) =>
+        BuildingAt(x, z) is { View.Building.Type: not BuildingType.Well } house ? house : null;
 
     // The place is between the walls of a house. A porch before the door is still outside.
-    private (int Id, BuildingView View)? HouseAt(float x, float z)
+    private (int Id, BuildingView View)? BuildingAt(float x, float z)
     {
         var cell = new Cell(Mathf.FloorToInt(x / 2), Mathf.FloorToInt(z / 2));
         foreach (var (id, view) in play.City.Views)

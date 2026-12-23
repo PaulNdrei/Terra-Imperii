@@ -52,9 +52,34 @@ public sealed class HandworkTests
         Assert.Equal("Take 2 logs", Look(me).Choices[0].Text);
         Press(me);
         Go(me, _town.World.Get<Building>(store)!.Entrance);
-        Assert.Equal("Bring 2 logs to the store", Look(me).Choices[0].Text);
+        Assert.Equal("Put 2 logs in the store", Look(me).Choices[0].Text);
         Press(me);
         Assert.Equal(2, _town.Stored(store, Good.Wood));
+    }
+
+    [Theory]
+    [InlineData(BuildingType.Store, "Go to the door")]
+    [InlineData(BuildingType.Well, "Come a little closer")]
+    [InlineData(BuildingType.Temple, "")]
+    public void Beside_a_useful_building_the_words_lead_to_its_door(BuildingType type, string words)
+    {
+        var building = _town.World.Get<Building>(_town.Building(type, 30, 30))!;
+        var west = building.Cells().OrderBy(cell => cell.C).ThenBy(cell => cell.R).First();
+        var me = _town.Puppet(west.C - 1, west.R);
+        Assert.Equal(words, Look(me).Why);
+        Go(me, new(west.C - 4, west.R));
+        Assert.Equal("", Look(me).Why);
+    }
+
+    [Fact]
+    public void A_well_is_no_house_so_nobody_goes_in()
+    {
+        var well = _town.Building(BuildingType.Well, 30, 30);
+        var me = _town.Puppet(10, 10);
+        Go(me, _town.World.Get<Building>(well)!.Entrance);
+        Assert.Equal(("Step up to the well", Deed.Enter), (Look(me).Choices[0].Text, Look(me).Choices[0].Act.Deed));
+        Press(me);
+        Assert.Equal("Draw water", Look(me).Choices[0].Text);
     }
 
     [Fact]

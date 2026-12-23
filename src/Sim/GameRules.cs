@@ -13,6 +13,7 @@ using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
+using Terra.Sim.Trails;
 using Terra.Sim.Work;
 
 namespace Terra.Sim;
@@ -32,7 +33,7 @@ public static class GameRules
             new OrderSystem(), new HireSystem(),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
             new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways),
-            new AchievementSystem(), new HistorySystem(),
+            new AchievementSystem(), new HistorySystem(), new TrailSystem(),
             new WaySystem(ways),
         ];
     }

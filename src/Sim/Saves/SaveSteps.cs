@@ -43,6 +43,9 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Citizens.Skills", "Fighting", _ => 0L);
             saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
         },
+
+        // 9: the feet of the people wear the grass. In an old city, the paths begin when the player opens it.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

@@ -3,6 +3,14 @@ namespace Terra.Sim.Core;
 /// <summary>All components of one type, in the order of the entity numbers.</summary>
 internal abstract class ComponentStore
 {
+    /// <summary>A part has this many places, as a power of 2.</summary>
+    protected const int Bits = 6;
+    protected const int Size = 1 << Bits;
+    protected const int Mask = Size - 1;
+
+    // Both objects of a part: 8 bytes for each place, and what .NET adds.
+    private const int PartBytes = (8 * Size) + 90;
+
     private static int s_kinds;
 
     public long Revision { get; protected set; }
@@ -24,6 +32,15 @@ internal abstract class ComponentStore
         return store;
     }
 
+    /// <summary>
+    /// The memory of the store for one more entity, after the entity with the number before. A file from another person can
+    /// put each entity alone in a part.
+    /// </summary>
+    public static long BytesFor(int before, int id) =>
+        (before == 0 || before >> Bits != id >> Bits ? PartBytes : 0)
+        + (before == 0 || before >> (2 * Bits) != id >> (2 * Bits) ? PartBytes : 0)
+        + (((id >> (2 * Bits)) - (before >> (2 * Bits))) * 2 * 8);
+
     /// <summary>A small number for each component type of this program. It is not part of any state.</summary>
     protected static int NewKind() => Interlocked.Increment(ref s_kinds) - 1;
 
@@ -44,10 +61,6 @@ internal sealed class ComponentStore<T> : ComponentStore
     where T : class
 {
     public static readonly int Kind = NewKind();
-
-    private const int Bits = 6;
-    private const int Size = 1 << Bits;
-    private const int Mask = Size - 1;
 
     private Branch?[] _root = [];
     private (Entity, T)[]? _list;
@@ -173,7 +186,7 @@ internal sealed class ComponentStore<T> : ComponentStore
         var at = id >> (2 * Bits);
         if (at >= _root.Length)
         {
-            Array.Resize(ref _root, at + 1);
+            Array.Resize(ref _root, Math.Max(at + 1, _root.Length * 2));
             _ownsRoot = true;
         }
         else if (!_ownsRoot)

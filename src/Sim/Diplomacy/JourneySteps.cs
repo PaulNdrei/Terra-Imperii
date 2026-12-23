@@ -42,11 +42,11 @@ internal static class JourneySteps
             var act = journey.Stage switch
             {
                 Stage.Load => Load(world, ways, person, journey),
-                Stage.Go => Go(world, ways, person, journey),
-                Stage.Wait => Wait(world, ways, springs, person, journey),
+                Stage.Go => Go(world, ways, springs, person, journey),
+                Stage.Wait => Wait(world, ways, person, journey),
                 Stage.Deliver => Drink(world, ways, springs, person, journey) ?? Deliver(world, ways, person, journey),
                 Stage.Collect => Collect(world, ways, person, journey),
-                _ => Return(world, ways, person, journey),
+                _ => Return(world, ways, springs, person, journey),
             };
             if (act != null)
             {
@@ -132,32 +132,40 @@ internal static class JourneySteps
             : null;
     }
 
-    private static Act? Go(World world, Ways ways, Entity person, Journey journey)
+    private static Act? Go(World world, Ways ways, Springs springs, Entity person, Journey journey)
     {
         if (Center(world, journey.Host) is not { } place)
         {
             return Turn(world, person, journey with { Stage = Stage.Return });
         }
         var hasWords = Journey.ChoicesOf(journey.Purpose).Count > 0;
-        return ErrandSteps.GoTo(world, ways, person, place)
+        var walk = ErrandSteps.GoTo(world, ways, person, place);
+
+        // The messenger drinks before the talk, because nobody leaves in the middle of it. With a closed way, there is no
+        // reason to go to the water of the others.
+        return (hasWords && walk is not { Target: 0 } ? Drink(world, ways, springs, person, journey) : null)
+            ?? walk
             ?? Turn(world, person, journey with { Stage = hasWords ? Stage.Wait : Stage.Deliver });
     }
 
-    private static Act? Wait(World world, Ways ways, Springs springs, Entity person, Journey journey)
+    // The messenger stays at the door all the time. The water of the last drink is enough for it, and the player who
+    // comes to answer finds the messenger there.
+    private static Act? Wait(World world, Ways ways, Entity person, Journey journey)
     {
         if (journey.Answer != Choice.None || world.Now - journey.Since > Patience)
         {
             return Turn(world, person, journey with { Stage = Journey.TakesGoods(journey.Answer) ? Stage.Collect : Stage.Return });
         }
-        return Drink(world, ways, springs, person, journey)
-            ?? (Center(world, journey.Host) is { } place ? ErrandSteps.GoTo(world, ways, person, place) : null) ?? Act.Wait(Rest);
+        return (Center(world, journey.Host) is { } place ? ErrandSteps.GoTo(world, ways, person, place) : null) ?? Act.Wait(Rest);
     }
 
-    // A guest can drink at the well of the city. Without this, carriers who went each day died of thirst.
-    private static Act? Drink(World world, Ways ways, Springs springs, Entity person, Journey journey)
+    // A guest can drink at the well of the city, if the walk costs no more than `most`. Without this, carriers who went
+    // each day died of thirst.
+    private static Act? Drink(World world, Ways ways, Springs springs, Entity person, Journey journey, int most = int.MaxValue)
     {
         var at = Cell.Of(world.Get<Position>(person));
-        if (!world.TryGet<Needs>(person, out var needs) || needs.Water >= Thirsty || springs.Nearest(world, at, journey.Host) is not { } water)
+        if (!world.TryGet<Needs>(person, out var needs) || needs.Water >= Thirsty || springs.Nearest(world, at, journey.Host) is not { } water
+            || water.Cost > most)
         {
             return null;
         }
@@ -196,12 +204,14 @@ internal static class JourneySteps
         Take(world, ways, person, journey.Host, journey.Gets) ?? Turn(world, person, journey with { Stage = Stage.Return });
 
     // The city hears the answer only now. The usual work puts the goods away.
-    private static Act? Return(World world, Ways ways, Entity person, Journey journey)
+    private static Act? Return(World world, Ways ways, Springs springs, Entity person, Journey journey)
     {
         var city = Ownership.Of(world, person);
         if (Center(world, city) is { } home && ErrandSteps.GoTo(world, ways, person, home) is { } walk)
         {
-            return walk;
+            // Not from the middle of the way: the own water is nearer then.
+            var toHome = walk.Target == 0 ? 0 : ways.Distance(world, Cell.Of(world.Get<Position>(person)), Reach.Goal(world, home));
+            return Drink(world, ways, springs, person, journey, toHome) ?? walk;
         }
         world.Remove<Journey>(person);
         Outcomes.Home(world, city, person, journey);

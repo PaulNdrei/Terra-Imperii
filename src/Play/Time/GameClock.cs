@@ -58,6 +58,9 @@ public sealed class GameClock : IDisposable
     public float Blend =>
         Shown.Now == Before.Now ? 1 : (float)Math.Clamp((_shownAt - Before.Now) / (Shown.Now - Before.Now), 0, 1);
 
+    /// <summary>The error that stopped the rules, or null. The picture stays as it was.</summary>
+    public Exception? Failure => _failure;
+
     public bool IsPaused
     {
         get => _paused;
@@ -88,9 +91,9 @@ public sealed class GameClock : IDisposable
     /// <summary>Moves the picture forward. It is true when the picture has a new state.</summary>
     public bool Update(double seconds)
     {
-        if (_failure is { } failure)
+        if (_failure is not null)
         {
-            throw new InvalidOperationException("The rules stopped.", failure);
+            return false;
         }
         if (!_hasThread)
         {
@@ -134,11 +137,18 @@ public sealed class GameClock : IDisposable
 
     private void RunHere(double seconds)
     {
-        TakeOrders();
-        _waiting += _paused ? 0 : seconds * World.TicksPerSecond * _speed;
-        for (; _waiting >= 1; _waiting--)
+        try
         {
-            Tick();
+            TakeOrders();
+            _waiting += _paused ? 0 : seconds * World.TicksPerSecond * _speed;
+            for (; _waiting >= 1; _waiting--)
+            {
+                Tick();
+            }
+        }
+        catch (Exception error)
+        {
+            _failure = error;
         }
     }
 

@@ -124,6 +124,23 @@ public sealed class BuildTests
         Assert.False(Replacing.CanBecome(BuildingType.Farm));
     }
 
+    [Fact]
+    public void A_plan_does_not_fit_where_another_one_waits_for_the_end_of_the_pause()
+    {
+        Draft At(BuildingType type, int c, int r) => Draft.At(_town.World, type, SmallTown.At(c, r), 0).Among(Waiting.Drafts(_town.World));
+        _town.Order(At(BuildingType.Hut, 20, 20).Order);
+        Assert.Equal(Refusal.SomethingInTheWay, At(BuildingType.Hut, 21, 20).Reason);
+        Assert.Equal(Refusal.BlocksAnEntrance, At(BuildingType.Hut, 20, 23).Reason);
+        Assert.True(At(BuildingType.Hut, 30, 20).Fits);
+        var road = Draft.Road(_town.World, new(15, 20), new(26, 20)).Among(Waiting.Drafts(_town.World));
+        Assert.Equal((true, 3), (road.Fits, road.Bad.Count));
+        _town.Order(road.Order);
+        _town.Order(new Demolish(7));
+        Assert.Equal([7], Waiting.Demolitions(_town.World));
+        Assert.Equal(2, Waiting.Drafts(_town.World).Count);
+        Assert.Equal(Refusal.SomethingInTheWay, At(BuildingType.Hut, 26, 20).Reason);
+    }
+
     // The rules know only the cells of a site, and the picture only the model. This test keeps them together.
     [Fact]
     public void Each_model_fits_on_its_site_nearly_in_real_size()

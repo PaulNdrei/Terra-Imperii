@@ -118,18 +118,20 @@ public sealed class ClockTests
         Assert.Single(clock.Shown.All<Site>());
     }
 
-    [Fact]
-    public void An_error_in_the_rules_reaches_the_program()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_error_in_the_rules_stops_the_time_and_not_the_program(bool hasThread)
     {
         var (world, _) = Walk();
-        using var clock = new GameClock(world, [new East(work: () => throw new NotSupportedException())]);
-        Assert.Throws<InvalidOperationException>(() =>
+        using var clock = new GameClock(world, [new East(work: () => throw new NotSupportedException())], hasThread);
+        for (var i = 0; i < 6_000 && clock.Failure is null; i++)
         {
-            for (var i = 0; i < 500; i++)
-            {
-                clock.Update(0.01);
-                Thread.Sleep(5);
-            }
-        });
+            clock.Update(0.01);
+            Thread.Sleep(hasThread ? 5 : 0);
+        }
+        Assert.IsType<NotSupportedException>(clock.Failure);
+        Assert.False(clock.Update(1));
+        Assert.Equal(0, clock.Shown.Now);
     }
 }

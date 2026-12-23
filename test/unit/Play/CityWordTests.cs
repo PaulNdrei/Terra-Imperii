@@ -49,6 +49,27 @@ public sealed class CityWordTests
     }
 
     [Fact]
+    public void Each_goal_comes_after_the_last_one_and_has_words()
+    {
+        var town = new SmallTown();
+        Assert.Equal(0, Goals.Current(town.World));
+        var site = town.Site(BuildingType.Well, 10, 10);
+        Assert.StartsWith("Well: the site waits for", Goals.Words(town.World, English, 0), StringComparison.Ordinal);
+        town.World.Set(site, new Stock(BuildingKinds.Of(BuildingType.Well).Cost));
+        Assert.StartsWith("Well: work in progress", Goals.Words(town.World, English, 0), StringComparison.Ordinal);
+        for (var i = 0; i < Goals.Steps.Count; i++)
+        {
+            Assert.Equal(i, Goals.Current(town.World));
+            Assert.True(English.Has($"goal.{Goals.Steps[i].Type}"));
+            for (var copy = 0; copy < Goals.Steps[i].Count; copy++)
+            {
+                town.Building(Goals.Steps[i].Type, 5 + (i * 9), 20 + (copy * 12));
+            }
+        }
+        Assert.Equal(-1, Goals.Current(town.World));
+    }
+
+    [Fact]
     public void Free_people_have_no_job_and_idle_people_have_no_task()
     {
         var town = new SmallTown();

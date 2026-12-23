@@ -62,6 +62,23 @@ public sealed class WorldTests
     }
 
     [Fact]
+    public void A_copy_and_its_source_change_apart()
+    {
+        var world = new World(1, []);
+        var (first, second) = (world.Create(), world.Create());
+        world.Set(first, new Position(1, 1));
+        world.Set(second, new Position(2, 2));
+        var copy = world.Copy([]);
+        var other = world.Copy([]);
+        world.Set(first, new Position(9, 9));
+        copy.Destroy(first);
+        copy.Set(copy.Create(), new Position(3, 3));
+        Assert.Equal([new(9, 9), new(2, 2)], world.All<Position>().Select(item => item.Component));
+        Assert.Equal([new(2, 2), new(3, 3)], copy.All<Position>().Select(item => item.Component));
+        Assert.Equal([new(1, 1), new(2, 2)], other.All<Position>().Select(item => item.Component));
+    }
+
+    [Fact]
     public void An_entity_has_only_the_components_that_it_was_given()
     {
         var world = new World(1, []);

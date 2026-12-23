@@ -132,10 +132,11 @@ public sealed class SmartClick(World world)
         }
 
         // The site goes on without them. They come anyway, because a right click on a site is never wrong.
-        var door = Reach.Goal(world, site);
-        var go = Go([.. people], door.Center, door);
-        return go.Answer == Answer.No ? go
-            : go with { Answer = Answer.Build, Text = Construction.CanBuild(world, site) ? "order.enough-builders" : "order.on-the-way" };
+        // They go to the site and not to a place, so they do not stay there with empty hands.
+        return new(
+            Answer.Build,
+            Construction.CanBuild(world, site) ? "order.enough-builders" : "order.on-the-way",
+            [.. people.Select(id => new Perform(id, Act.WalkTo(site)))]);
     }
 
     private Errand? Fetch(int person, Entity site, Dictionary<Good, int> missing)

@@ -94,7 +94,8 @@ internal sealed partial class Marks : Node3D
 
     private void Outlines(HashSet<int> active)
     {
-        var wanted = _play.Selection.Items.Append(Hover).Where(_play.City.Views.ContainsKey).ToHashSet();
+        var doomed = Terra.Play.Build.Waiting.Demolitions(_play.World);
+        var wanted = _play.Selection.Items.Append(Hover).Concat(doomed).Where(_play.City.Views.ContainsKey).ToHashSet();
         foreach (var gone in _outlines.Keys.Where(id => !wanted.Contains(id)).ToList())
         {
             _outlines[gone].QueueFree();
@@ -109,7 +110,7 @@ internal sealed partial class Marks : Node3D
                 AddChild(outline);
             }
             var isSelected = _play.Selection.Has(id);
-            outline.SetInstanceShaderParameter("tint", isSelected ? Selected : Hovered);
+            outline.SetInstanceShaderParameter("tint", doomed.Contains(id) ? Refused : isSelected ? Selected : Hovered);
             outline.SetInstanceShaderParameter("strength", !isSelected || active.Contains(id) ? 1f : 0.4f);
         }
     }

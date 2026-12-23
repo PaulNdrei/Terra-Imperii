@@ -14,6 +14,10 @@ public sealed partial class Measure(double seconds) : Node
     private readonly List<double> _frames = [];
     private double _passed;
     private ulong _last;
+    private long _made;
+    private TimeSpan _pauses;
+    private double _longest;
+    private int _full;
 
     public Measure()
         : this(8)
@@ -29,6 +33,19 @@ public sealed partial class Measure(double seconds) : Node
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
     }
 
+    // On a computer with no own memory for graphics, the pictures are in the same memory as all other things.
+    private void PrintMemory()
+    {
+        static double Millions(double bytes) => bytes / (1024 * 1024);
+        var pauses = GC.GetTotalPauseDuration() - _pauses;
+        GD.Print(string.Create(
+            CultureInfo.InvariantCulture,
+            $"MEMORY all={Millions(System.Environment.WorkingSet):F0} MB godot={Millions(OS.GetStaticMemoryUsage()):F0} net={Millions(GC.GetTotalMemory(false)):F0}/{Millions(GC.GetGCMemoryInfo().TotalCommittedBytes):F0} textures={Millions(RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TextureMemUsed)):F0} meshes={Millions(RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.BufferMemUsed)):F0}"));
+        GD.Print(string.Create(
+            CultureInfo.InvariantCulture,
+            $"CLEANING made={Millions(GC.GetTotalAllocatedBytes() - _made) / seconds:F1} MB/s pauses={pauses.TotalMilliseconds / seconds:F1} ms/s longest={_longest:F0} ms full={GC.CollectionCount(2) - _full}"));
+    }
+
     public override void _Process(double delta)
     {
         var now = Time.GetTicksUsec();
@@ -39,7 +56,15 @@ public sealed partial class Measure(double seconds) : Node
         {
             return;
         }
+        if (_frames.Count == 0)
+        {
+            (_made, _pauses, _full) = (GC.GetTotalAllocatedBytes(), GC.GetTotalPauseDuration(), GC.CollectionCount(2));
+        }
         _frames.Add(frame);
+        foreach (var pause in GC.GetGCMemoryInfo(GCKind.Any).PauseDurations)
+        {
+            _longest = Math.Max(_longest, pause.TotalMilliseconds);
+        }
         if (_passed < SecondsToWait + seconds)
         {
             return;
@@ -53,6 +78,7 @@ public sealed partial class Measure(double seconds) : Node
         GD.Print(string.Create(
             CultureInfo.InvariantCulture,
             $"MEASURE fps={1 / _frames.Average():F1} slowest1%={1 / slow:F1} size={size.X}x{size.Y} scale={GetViewport().Scaling3DScale:F2} triangles={triangles} drawCalls={calls}"));
+        PrintMemory();
         GetTree().Quit();
     }
 }

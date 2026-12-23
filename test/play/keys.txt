@@ -1,4 +1,6 @@
 # The same start with the keys. The mouse only points.
+wheel -4
+wait 1.5
 hold W 0.4
 hold D 0.4
 hold S 0.4

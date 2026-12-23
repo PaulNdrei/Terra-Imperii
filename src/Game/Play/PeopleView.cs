@@ -202,7 +202,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             BuildingType.Quarry => Tool.Pick,
             BuildingType.Farm => motion == Move.Harvest ? Tool.Sickle : motion == Move.Sow ? Tool.None : Tool.Hoe,
-            _ => Tool.Axe,
+            BuildingType.WoodCamp => Tool.Axe,
+            _ => Tool.Hammer,
         };
     }
 

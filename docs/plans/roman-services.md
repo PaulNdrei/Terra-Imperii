@@ -6,12 +6,12 @@ The rules of knowledge (#60) need a school. The rules of combat (#59) need a pla
 
 A cell of the game is 2 m wide. A model may be 0.8 to 1.12 times its size to fit.
 
-| Model             | Cells | Form                                                                                |
-| ----------------- | ----- | ----------------------------------------------------------------------------------- |
-| `school`          | 4 x 4 | One room, open to the street under a porch. A teacher's chair and eight pupils.     |
-| `baths`           | 5 x 6 | Changing room, cold, warm and hot room in the order of a visit. Furnace at the back. |
+| Model             | Cells | Form                                                                                   |
+| ----------------- | ----- | -------------------------------------------------------------------------------------- |
+| `school`          | 4 x 4 | One room, open to the street under a porch. A teacher's chair and eight pupils.        |
+| `baths`           | 5 x 6 | Changing room, cold, warm and hot room in the order of a visit. Furnace at the back.   |
 | `theater`         | 8 x 7 | The seats rise in a half circle around the orchestra. A low stage with a painted wall. |
-| `training-ground` | 7 x 6 | A yard with a fence, posts to hit, a weapon rack and a small roof with water.       |
+| `training-ground` | 7 x 6 | A yard with a fence, posts to hit, a weapon rack and a small roof with water.          |
 
 ## Gaps and their answers
 

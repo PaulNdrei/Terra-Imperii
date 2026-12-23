@@ -145,6 +145,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         StoneButton button => button.Key,
         KeyRow row => row.Key,
         StoneSlider slider => slider.Key,
+        WebLink link => link.Key,
         _ => null,
     };
 

@@ -1,0 +1,39 @@
+using System.Runtime.CompilerServices;
+using Terra.Play.Words;
+using Xunit;
+
+namespace Terra.Play.Tests;
+
+public sealed class CreditTests
+{
+    private static readonly Texts English = Texts.Load("en");
+
+    private static IEnumerable<CreditLink> Links =>
+        Credits.All.SelectMany(credit => credit.License is { } license ? credit.Names.Append(license) : credit.Names);
+
+    [Fact]
+    public void Each_credit_says_what_it_is_for()
+    {
+        var keys = Credits.All.Select(credit => $"credits.for.{credit.Id}")
+            .Concat(Credits.Groups.Select(group => $"credits.{group.Id}"))
+            .Concat(Credits.Groups.Where(group => group.HasNote).Select(group => $"credits.{group.Id}.note"));
+        Assert.Equal([], keys.Where(key => !English.Has(key)));
+    }
+
+    [Fact]
+    public void The_person_who_designs_the_game_comes_first() => Assert.Equal("Guillem Poy", Credits.All.First().Names[0].Name);
+
+    // The game gives the address to the system, so it must be a web page and nothing else.
+    [Fact]
+    public void Each_link_is_a_safe_web_page() =>
+        Assert.All(Links, link => Assert.True(Uri.TryCreate(link.Address, UriKind.Absolute, out var page) && page.Scheme == Uri.UriSchemeHttps, link.Address));
+
+    [Fact]
+    public void The_document_of_the_credits_has_the_same_links()
+    {
+        var document = File.ReadAllText(Path.Combine(Here(), "..", "..", "..", "docs", "credits.md"));
+        Assert.Equal([], Links.Select(link => $"[{link.Name}]({link.Address})").Where(link => !document.Contains(link, StringComparison.Ordinal)));
+    }
+
+    private static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
+}

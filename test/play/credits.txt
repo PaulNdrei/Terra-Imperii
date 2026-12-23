@@ -1,0 +1,24 @@
+# The page of credits: a click on a name opens its web page, and the keyboard reaches the names too.
+# options: --menu=1 --quality=low
+wait 1
+expect menu
+click menu.credits
+wait 0.3
+click credits.author
+expect opened:credits.author
+click credits.heights
+expect opened:credits.heights
+click credits.plants.license
+expect opened:credits.plants.license
+click menu.back
+click menu.credits
+wait 0.2
+key Up
+key Enter
+expect opened:credits.sounds
+click menu.back
+click menu.options
+click menu.language
+reload
+click menu.credits
+wait 0.3

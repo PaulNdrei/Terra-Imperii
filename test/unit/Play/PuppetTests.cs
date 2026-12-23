@@ -72,6 +72,35 @@ public sealed class PuppetTests
     }
 
     [Fact]
+    public void An_action_can_need_a_place_and_the_body_goes_there_first()
+    {
+        var me = _town.Puppet(20, 20);
+        var puppet = new Puppet(_town.World, me.Id);
+        var goal = puppet.Place + new Vector2(0.9f, -0.7f);
+        puppet.Do(new Act(Deed.Wait, 0, Good.None, 5), goal);
+        Walk(puppet, me, Vector2.Zero, 0.2f);
+        Assert.True(puppet.IsWaiting);
+        Walk(puppet, me, Vector2.Zero, 2);
+        Assert.False(puppet.IsWaiting);
+        Assert.InRange(Vector2.Distance(goal, Rules(me)), 0, 0.03f);
+    }
+
+    [Fact]
+    public void Late_rules_do_not_make_a_step_after_the_action()
+    {
+        var me = _town.Puppet(20, 20);
+        var puppet = new Puppet(_town.World, me.Id);
+        var (start, work) = (puppet.Place, new Act(Deed.Wait, 0, Good.None, 5));
+        puppet.Do(work, start + new Vector2(1.2f, 0));
+
+        // The rules stand still for two seconds, and then the body comes back to them.
+        var orders = Enumerable.Range(0, 120).SelectMany(_ => puppet.Update(Vector2.Zero, Picture, start)).ToList();
+        Assert.Equal(work, orders[^1]);
+        Assert.Single(orders, work);
+        Assert.Equal(start, puppet.Place);
+    }
+
+    [Fact]
     public void An_action_waits_for_the_rules_and_a_step_cancels_it()
     {
         var tree = _town.Tree(21, 20);

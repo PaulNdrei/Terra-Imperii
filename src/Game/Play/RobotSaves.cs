@@ -89,6 +89,7 @@ internal sealed partial class Robot
         "says" => play.Texts[key].Split('{')[0] is var words && Of<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith(words, StringComparison.Ordinal)),
         "same" => (play.World.Now, play.World.StateHash()) == _remembered,
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
+        "opened" => WebLink.Last == key,
         "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),
         _ => null,
     };

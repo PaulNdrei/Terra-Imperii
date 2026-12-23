@@ -1,4 +1,5 @@
 using System.Numerics;
+using Terra.Play.Work;
 
 namespace Terra.Game.People;
 
@@ -46,5 +47,13 @@ internal sealed class Rig
             ReadOnlySpan<float> rows = [x.X, y.X, z.X, move.X, x.Y, y.Y, z.Y, move.Y, x.Z, y.Z, z.Z, move.Z];
             rows.CopyTo(floats[(i * 12)..]);
         }
+    }
+
+    /// <summary>Writes an upper arm that comes from another shoulder to the same elbow.</summary>
+    public void Reach(int arm, Vector3 shoulder, ReadOnlySpan<Joint> joints, Span<float> floats)
+    {
+        var move = OwnArm.Upper(_rests[arm], _rests[arm + 1], Quaternion.Normalize(joints[arm + 1].Turn), shoulder, joints[arm + 1].Place);
+        ReadOnlySpan<float> rows = [move.M11, move.M21, move.M31, move.M41, move.M12, move.M22, move.M32, move.M42, move.M13, move.M23, move.M33, move.M43];
+        rows.CopyTo(floats[(arm * 12)..]);
     }
 }

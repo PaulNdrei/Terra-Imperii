@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { allModels, buildScript, sourceFiles } from "../../../scripts/lib/model-sets.ts";
 import {
   modelNames,
   pickModels,
@@ -14,18 +15,44 @@ import { Walk } from "../../../scripts/lib/walk.ts";
 const root = join(import.meta.dirname, "..", "..", "..");
 const models = join(root, "src", "Game", "Buildings", "Models");
 const art = join(root, "art", "buildings");
-const all = modelNames(readdirSync(art));
+const all = allModels(art);
 const roads = all.filter((name) => name.startsWith("road-"));
 const names = all.filter((name) => !roads.includes(name));
-const small = ["brick-house", "hut", "market-stalls", "well", "wood-camp"];
-const withRooms = names.filter((name) => name !== "well");
-const sleepers: Record<string, number> = { hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 };
+const small = [
+  ...["brick-house", "hut", "market-stalls", "well", "wood-camp"],
+  ...["egypt/house", "egypt/market", "egypt/well"],
+];
+const withRooms = names.filter((name) => !["well", "egypt/well"].includes(name));
+// The fire of a home can go out, so its flames are a part of their own.
+const withFlame = ["hut", "brick-house", "egypt/house", "egypt/villa"];
+const sleepers: Record<string, number> = {
+  ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
+  ...{ "egypt/house": 2, "egypt/villa": 3 },
+};
 
 test("each script is a model, but the shared tools are not", () => {
   expect(modelNames(["well.py", "build.py", "kit", "hut.py", "preview.py", "scenery.py"])).toEqual([
     "hut",
     "well",
   ]);
+});
+
+test("a civilization has a folder, and its name is a part of the name of each model", () => {
+  expect(modelNames(["well.py", "build.py", "shared"], "egypt/")).toEqual(["egypt/well"]);
+  expect(all).toContain("well");
+  expect(all).toContain("egypt/well");
+  expect(buildScript("well")).toBe("build.py");
+  expect(buildScript("egypt/well")).toBe("egypt/build.py");
+});
+
+test("the mark of a model covers the tools of its own set and the kit, and nothing of another set", () => {
+  const roman = sourceFiles(art, "well");
+  const egyptian = sourceFiles(art, "egypt/well");
+  expect(roman).toContain("kit/mesh.py");
+  expect(roman.filter((file) => file.startsWith("egypt/"))).toEqual([]);
+  expect(egyptian).toEqual(expect.arrayContaining(["egypt/well.py", "egypt/build.py", "kit/mesh.py"]));
+  expect(egyptian).toContain("egypt/shared/palette.py");
+  expect(egyptian).not.toContain("build.py");
 });
 
 test("no name builds every model, and an unknown name is an error", () => {
@@ -35,8 +62,9 @@ test("no name builds every model, and an unknown name is an error", () => {
 });
 
 test("each building has its file, and each file has its script", () => {
-  const files = readdirSync(models).filter((file) => file.endsWith(".glb"));
-  expect(files.sort()).toEqual(all.map((name) => `${name}.glb`));
+  const files = readdirSync(models, { recursive: true, encoding: "utf8" });
+  const found = files.filter((file) => file.endsWith(".glb")).map((file) => file.replaceAll("\\", "/"));
+  expect(found.sort()).toEqual(all.map((name) => `${name}.glb`).sort());
 });
 
 test.each(names)("%s fits the game", (name) => {
@@ -114,14 +142,9 @@ test.each(roads)("the pieces of %s fit after each other in any order", (name) =>
 });
 
 function sourcesOf(name: string): Record<string, string> {
-  const files = [
-    `${name}.py`,
-    "build.py",
-    ...readdirSync(join(art, "kit"))
-      .filter((file) => file.endsWith(".py"))
-      .map((file) => `kit/${file}`),
-  ];
-  return Object.fromEntries(files.map((file) => [file, readFileSync(join(art, file), "utf8")]));
+  return Object.fromEntries(
+    sourceFiles(art, name).map((file) => [file, readFileSync(join(art, file), "utf8")]),
+  );
 }
 
 /** The site of a building stands where the building will stand, and never higher than it. */
@@ -138,8 +161,7 @@ function expectStages({ pieces }: Model): void {
 function expectParts(model: Model, name: string): void {
   const { pieces } = model;
   const rooms = withRooms.includes(name) ? ["Interior"] : [];
-  // The fire of a home can go out, so its flames are a part of their own.
-  const flame = ["hut", "brick-house"].includes(name) ? ["Flame"] : [];
+  const flame = withFlame.includes(name) ? ["Flame"] : [];
   expect(Object.keys(pieces).sort()).toEqual([
     "Body",
     ...flame,

@@ -35,6 +35,7 @@ internal static class Keyboard
             (Key.Plus or Key.Equal, _) or (_, Key.KpAdd) => KeyNames.Plus,
             (Key.Minus, _) or (_, Key.KpSubtract) => KeyNames.Minus,
             (Key.Period, _) => KeyNames.Dot,
+            (_, Key.Period) when IsDotOnLetter => KeyNames.Dot,
             _ => place.ToString(),
         };
     }
@@ -48,7 +49,7 @@ internal static class Keyboard
     /// <summary>What the keyboard of the player prints at this place.</summary>
     public static string Printed(string name)
     {
-        if (!Enum.TryParse<Key>(name, out var place))
+        if (!Enum.TryParse<Key>(name == KeyNames.Dot && IsDotOnLetter ? nameof(Key.Period) : name, out var place))
         {
             return name;
         }
@@ -59,9 +60,30 @@ internal static class Keyboard
         return shown is > Key.Space and < Key.Special ? char.ConvertFromUtf32((int)shown).ToUpperInvariant() : OS.GetKeycodeString(shown);
     }
 
+    // Dvorak and some others print the dot on the place of a letter, which has its own work. There, the usual place of the
+    // dot does what the dot does, and the screen shows what is printed there.
+    private static bool IsDotOnLetter
+    {
+        get
+        {
+            for (var place = Key.A; place <= Key.Z; place++)
+            {
+                if (DisplayServer.KeyboardGetLabelFromPhysical(place) == Key.Period)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
     private static bool IsHeld(KeyAction action)
     {
         var name = Choice[action];
+        if (name == KeyNames.Dot && IsDotOnLetter)
+        {
+            return Input.IsPhysicalKeyPressed(Key.Period);
+        }
         if (!Places.TryGetValue(name, out var keys))
         {
             Places[name] = keys = name switch

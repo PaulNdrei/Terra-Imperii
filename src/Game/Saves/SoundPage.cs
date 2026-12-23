@@ -80,10 +80,10 @@ internal abstract partial class MenuLayer
         };
         wait.Timeout += Finish;
 
-        // The page can go before the timer ends.
+        // The page can go before the timer ends, or with the knob still in the hand.
         slider.TreeExiting += () =>
         {
-            if (!wait.IsStopped())
+            if (isHeld || !wait.IsStopped())
             {
                 SoundSwitch.Keep();
             }

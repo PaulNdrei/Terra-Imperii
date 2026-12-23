@@ -59,6 +59,14 @@ public sealed class PeopleTests
         Assert.DoesNotContain(AchievementKinds.Of(town.World, Branch.Crafts), kind => kind.Achievement == Achievement.OwnBread);
     }
 
+    // The top bar and the first stores show only these.
+    [Fact]
+    public void A_people_uses_only_what_it_can_make_or_spend()
+    {
+        Assert.All(GoodKinds.All.Where(good => !GoodKinds.IsArm(good)), good => Assert.True(PeopleKinds.Of(Civilization.Rome).Uses(good), $"{good}"));
+        Assert.Equal([Good.Flour, Good.Wool, Good.Clothes], GoodKinds.All.Where(good => !GoodKinds.IsArm(good) && !MaizePeople.Kind.Uses(good)));
+    }
+
     [Fact]
     public void A_people_never_builds_what_is_not_in_its_list()
     {

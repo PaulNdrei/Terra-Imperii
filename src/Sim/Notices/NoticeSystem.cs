@@ -88,6 +88,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Water(world, people, Add);
         Cold(world, people, Add);
         Fuel(world, Add);
+        Clothes(world, Add);
         Trees(world, Add);
         Homes(world, people, Add);
         Moods(world, Add);
@@ -166,6 +167,26 @@ public sealed class NoticeSystem(Ways ways) : ISystem
             _ => Severity.Danger,
         };
         add(NoticeKind.LittleFuel, severity, world.Get<Position>(home), missing, home.Id);
+    }
+
+    // Advice in summer, and a warning in autumn. The first year has other cares, and in winter it is too late.
+    private static void Clothes(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var makers = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => item.Component.Type is BuildingType.Sheepfold or BuildingType.Weaver).ToArray();
+        var season = Clock.SeasonOf(world.Now);
+        // The menu does not offer the two buildings yet, so a city with none of them must not hear of clothes.
+        if (world.Now < Calendar.TicksPerYear || season is Season.Spring or Season.Winter || makers.Length == 0)
+        {
+            return;
+        }
+        // Wool with nobody to weave it keeps nobody warm.
+        var hasWeaver = makers.Any(item => item.Component.Type == BuildingType.Weaver && Storage.IsReady(world, item.Entity));
+        var ready = Pantry.Count(world, Ownership.FirstCity, Good.Clothes) + (hasWeaver ? Pantry.Count(world, Ownership.FirstCity, Good.Wool) : 0);
+        var missing = Garment.Missing(world, Ownership.FirstCity) - ready;
+        if (missing > 0)
+        {
+            add(NoticeKind.FewClothes, season == Season.Summer ? Severity.Info : Severity.Warning, makers[0].Component.Middle, missing, makers[0].Entity.Id);
+        }
     }
 
     // The people of such a camp wait for ever, and the player sees only that the wood does not grow.

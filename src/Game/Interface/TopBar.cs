@@ -25,6 +25,7 @@ internal sealed partial class TopBar : HFlowContainer
     private readonly PlayState _play;
     private readonly Dictionary<Good, Label> _goods = [];
     private readonly Dictionary<Good, int> _before = [];
+    private readonly Dictionary<Good, Control> _late = [];
     private readonly Label _date = Style.Text("", 16, Style.Ink, true);
     private readonly SeasonBar _season = new();
     private readonly Label _people = Style.Text("", 16);
@@ -77,6 +78,9 @@ internal sealed partial class TopBar : HFlowContainer
                 Blink(label, now > before);
             }
             _before[good] = now;
+
+            // They stay when the last one is gone, so that the bar does not jump.
+            _late.GetValueOrDefault(good)?.SetVisible(_late[good].Visible || now > 0);
         }
         _date.Text = CityWords.Date(Texts, world.Now);
         _season.Share = CityWords.SeasonShare(world.Now);
@@ -149,7 +153,14 @@ internal sealed partial class TopBar : HFlowContainer
             var amount = Style.Text("0", 16);
             amount.CustomMinimumSize = new(24, 0);
             _goods[good] = amount;
-            row.AddChild(TipLayer.For(Style.Row(3, Picture(studio.Of(good), 27), amount), () => GoodTip(good)));
+            var part = TipLayer.For(Style.Row(3, Picture(studio.Of(good), 27), amount), () => GoodTip(good));
+            if (good is Good.Wool or Good.Clothes)
+            {
+                // A village knows nothing of wool, and the bar has little room.
+                part.Visible = false;
+                _late[good] = part;
+            }
+            row.AddChild(part);
         }
         plate.AddChild(row);
         return plate;

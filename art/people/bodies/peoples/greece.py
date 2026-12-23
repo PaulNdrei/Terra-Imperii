@@ -1,0 +1,61 @@
+"""The people of Greece: pinned cloth in deep folds, patterned borders and bare arms."""
+
+from kit.mesh import TRIM, rgb
+from kit.weights import KNEE, SHOULDER
+
+from .. import extras, hair
+from ..limbs import add_feet
+from ..people import DRESS
+from . import garments as g
+from . import heads
+
+OPTIONS = {
+    "Man": ["Curly", "Cropped", "Beard", "Hat", "Drape", "Cloak"],
+    "Woman": ["HairCloth", "HighBun", "Bun", "Drape"],
+    "Boy": ["Curly", "Cropped"],
+    "Girl": ["Braid", "Bun", "HairCloth"],
+    "OldMan": ["Curly", "Bald", "Beard", "LongBeard", "Drape", "Hat"],
+    "OldWoman": ["HairCloth", "Bun", "Drape"],
+}
+FAR = ("Hat", "Drape", "Cloak")
+HEMS = {"Man": KNEE + 0.045, "Boy": KNEE + 0.06, "OldMan": KNEE - 0.27, "Woman": DRESS, "Girl": KNEE - 0.10, "OldWoman": DRESS}
+SHOE = rgb("5B3A28")
+# A line at the edge and a row of squares over it.
+BORDER = [(0.0, 0.026, TRIM), (0.038, 0.064, "squares")]
+
+
+def clothes(skin, name, s, wide):
+    belt, hem = g.belt_of(s), HEMS[name]
+    g.hang(skin, s, belt - 0.005, hem, flare=0.012, deep=0.13, border=BORDER)
+    g.upper(skin, s, deep=0.045, edge=TRIM)
+    if name in ("Woman", "Girl", "OldWoman"):
+        # The upper part of the cloth is folded over and hangs down to the hips.
+        g.hang(skin, s, belt - 0.005, belt - 0.175, out=0.012, flare=0.026, deep=0.10, steps=(3, 2, 1, 1), long=name != "Girl", border=[(0.0, 0.022, TRIM)])
+        g.sash(skin, s, out=0.013, tall=0.044)
+    else:
+        # The cloth hangs a little over the belt.
+        g.sash(skin, s, out=0.004)
+        if skin.level < 2:
+            g.hang(skin, s, belt + 0.075, belt + 0.004, out=0.005, flare=0.012, deep=0.05, steps=(2, 1))
+    g.pins(skin, s)
+    g.bare_shoulders(skin, s, wide)
+    return SHOULDER + 0.055
+
+
+def _drape(skin, s):
+    # A woman wears it over the fold at her hips. Only a young man has bare knees below it.
+    g.himation(skin, s, over=0.022 if s.high_belt else 0.0, long=s.hem < KNEE)
+
+
+def feet(skin, wide):
+    add_feet(skin, wide, shoe=SHOE)
+
+
+def option(skin, name, face, s):
+    on_head = {"Curly": hair.curly, "Cropped": hair.cropped, "Bald": hair.rim, "Bun": hair.bun, "HighBun": hair.high_bun, "Braid": hair.braid, "Beard": hair.beard, "HairCloth": heads.hair_cloth, "Hat": heads.sun_hat}
+    if name in on_head:
+        on_head[name](skin, face)
+    elif name == "LongBeard":
+        hair.beard(skin, face, long=0.075)
+    else:
+        {"Drape": _drape, "Cloak": extras.cloak}[name](skin, s)

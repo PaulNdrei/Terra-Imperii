@@ -2,6 +2,7 @@
 
 `people` shows all of them, `faces` their heads, `levels` the levels of detail, `armor` the soldiers,
 `armor-levels` their levels, `weapons` what they hold, and `move` a row of frames of each named animation. `--side=40` turns the people, and `--who=Woman` chooses the person.
+`--looks=egypt` shows another people, and `groups` shows all the peoples together.
 """
 
 import math
@@ -15,7 +16,8 @@ from mathutils import Vector
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
-from bodies.people import OPTIONS, make  # noqa: E402
+from bodies import people as rome  # noqa: E402
+from bodies import peoples  # noqa: E402
 from kit.mesh import CLOTH, HAIR, SKIN, TRIM, rgb  # noqa: E402
 from kit.pose import Pose  # noqa: E402
 from kit.skeleton import INDEX, REST  # noqa: E402
@@ -31,6 +33,47 @@ LOOKS = {
     "OldMan": ("D49C78", "D8D2C6", "D9CBAE", "8C4A55", ["Bald", "Beard", "Drape"], 0.97),
     "OldWoman": ("DBA682", "BDB6AB", "6388A3", "D9CBAE", ["Bun", "Shawl"], 0.92),
 }
+ROMANS = dict(LOOKS)
+OTHER_LOOKS = {
+    "egypt": {
+        "Man": ("9C6B45", "1E1815", "F1E9D6", "3F7FB0", ["Wig", "Collar"], 1.0),
+        "Woman": ("B58458", "1E1815", "F1E9D6", "B94A3E", ["LongWig", "Collar"], 0.95),
+        "Boy": ("7F5337", "1E1815", "EFE6D0", "B94A3E", ["SideLock"], 0.72),
+        "Girl": ("B58458", "241B16", "EFE6D0", "3E9C98", ["SideLock"], 0.68),
+        "OldMan": ("9C6B45", "D8D2C6", "E9DDC2", "B94A3E", ["Bald", "Tunic", "Collar"], 0.97),
+        "OldWoman": ("7F5337", "BDB6AB", "EFE6D0", "3F7FB0", ["LongWig", "Shawl"], 0.92),
+    },
+    "greece": {
+        "Man": ("CF9B72", "3E2A1E", "EDE2CB", "7B4A6B", ["Curly", "Beard"], 1.0),
+        "Woman": ("E2B48C", "5A3420", "E2B04A", "7B4A6B", ["HairCloth"], 0.95),
+        "Boy": ("CF9B72", "6A4526", "8C9A4F", "EDE2CB", ["Curly"], 0.72),
+        "Girl": ("F0CFAE", "7C5634", "D98E73", "EDE2CB", ["Braid"], 0.68),
+        "OldMan": ("CF9B72", "D8D2C6", "EDE2CB", "B4483A", ["Bald", "LongBeard", "Drape"], 0.97),
+        "OldWoman": ("E2B48C", "BDB6AB", "8E8A82", "EDE2CB", ["HairCloth", "Drape"], 0.92),
+    },
+    "carthage": {
+        "Man": ("B57F52", "2A1E18", "4F7F9B", "7B3F63", ["Cropped", "Beard", "Hat", "Earrings"], 1.0),
+        "Woman": ("CF9A6C", "2A1E18", "A9573F", "EFE3C8", ["Veil", "Earrings", "Necklace"], 0.95),
+        "Boy": ("94623D", "2A1E18", "C9A36A", "A9573F", ["Cropped", "Cap"], 0.72),
+        "Girl": ("CF9A6C", "3E2A1E", "EFE3C8", "7B3F63", ["Braid", "Earrings"], 0.68),
+        "OldMan": ("B57F52", "D8D2C6", "EFE3C8", "7B3F63", ["Bald", "LongBeard", "Cap"], 0.97),
+        "OldWoman": ("94623D", "BDB6AB", "7B3F63", "EFE3C8", ["Veil", "Earrings"], 0.92),
+    },
+}
+OPTIONS = dict(rome.OPTIONS)
+_people = "rome"
+
+
+def choose(people):
+    """All the next persons are of this people."""
+    global _people
+    _people = people
+    OPTIONS.update(rome.OPTIONS if people == "rome" else peoples.PEOPLES[people].OPTIONS)
+    LOOKS.update(OTHER_LOOKS.get(people, ROMANS))
+
+
+def make(name, level):
+    return rome.make(name, level) if _people == "rome" else peoples.make(_people, name, level)
 
 
 def posed(skin, pose):
@@ -165,7 +208,7 @@ def show_people(words, option):
     names = [n for n in words if n in OPTIONS] or list(OPTIONS)
     rows = []
     for name in names:
-        heads = [o for o in OPTIONS[name] if o not in ("Beard", "LongBeard", "Hat", "Apron", "Cloak", "Shawl", "Drape")]
+        heads = [o for o in OPTIONS[name] if o not in ("Beard", "LongBeard", "Hat", "Apron", "Cloak", "Shawl", "Drape", "Collar", "Tunic", "Cap", "Earrings", "Necklace")]
         extra = [o for o in OPTIONS[name] if o not in heads]
         rows.append((name, [[h] for h in heads] + [[heads[0], e] for e in extra]))
     wide, high = max(len(r) for _, r in rows) * 0.95, len(rows) * 1.95
@@ -175,7 +218,7 @@ def show_people(words, option):
         for i, options in enumerate(sets):
             z = (len(rows) - 1 - r) * 1.95 + 0.08
             draw_person(name, (0.47 + i * 0.95, 0, z), float(option.get("side", 25)), pose, options=options, skin=skin)
-    render("people.png")
+    render(option.get("file", "people.png"))
 
 
 def show_faces(words, option):
@@ -187,7 +230,7 @@ def show_faces(words, option):
         skin = make(name, 0)
         for row, turn in ((0.5, float(option.get("side", 20))), (0.0, 90 + float(option.get("side", 20)))):
             draw_person(name, (0.25 + i * 0.5, 2 * row - 1, row - 1.27 * size), turn, pose, skin=skin)
-    render("faces.png")
+    render(option.get("file", "faces.png"))
 
 
 def show_levels(words, option):
@@ -199,7 +242,19 @@ def show_levels(words, option):
             shown = sum(len(f[0]) - 2 for f in skin.faces if f[3] == 0)
             print(f"LEVEL {name} {level}: {shown} of {skin.triangles} triangles")
             draw_person(name, (0.4 + i * 0.8, 0, (3 - level) * 1.85 + 0.05), 25, pose, skin=skin)
-    render("levels.png")
+    render(option.get("file", "levels.png"))
+
+
+def show_groups(words, option):
+    """All the figures of each people, in one row for each."""
+    names = words or ["rome", *peoples.PEOPLES]
+    scene(len(OPTIONS) * 0.95, len(names) * 1.95, 1500)
+    pose = standing()
+    for r, people in enumerate(names):
+        choose(people)
+        for i, name in enumerate(OPTIONS):
+            draw_person(name, (0.47 + i * 0.95, 0, (len(names) - 1 - r) * 1.95 + 0.08), float(option.get("side", 25)), pose, level=int(option.get("level", 0)))
+    render(option.get("file", "groups.png"))
 
 
 if __name__ == "__main__":
@@ -207,6 +262,7 @@ if __name__ == "__main__":
     option = dict(w[2:].split("=") for w in words if w.startswith("--"))
     words = [w for w in words if not w.startswith("--")]
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    choose(option.get("looks", "rome"))
     if words[0] == "move":
         from sheets import show_moves
 
@@ -214,4 +270,4 @@ if __name__ == "__main__":
     else:
         import soldiers
 
-        {"people": show_people, "faces": show_faces, "levels": show_levels, "armor": soldiers.show_armor, "weapons": soldiers.show_weapons, "armor-levels": soldiers.show_levels}[words[0]](words[1:], option)
+        {"people": show_people, "faces": show_faces, "levels": show_levels, "groups": show_groups, "armor": soldiers.show_armor, "weapons": soldiers.show_weapons, "armor-levels": soldiers.show_levels}[words[0]](words[1:], option)

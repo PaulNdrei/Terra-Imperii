@@ -12,8 +12,10 @@ test("every thing of the world stands in the mist", async () => {
     const name = path.replaceAll("\\", "/").replace(".gdshader", "");
     if (name.startsWith(".") || [...outside, ...near].includes(name)) continue;
     let text = await Bun.file(`src/Game/${path}`).text();
-    if (text.includes("foliage.gdshaderinc"))
-      text += await Bun.file("src/Game/Land/foliage.gdshaderinc").text();
+    // Two shaders of one look share their body in one of these files.
+    for (const body of ["Land/foliage.gdshaderinc", "People/people.gdshaderinc"]) {
+      if (text.includes(`"${body.split("/")[1]}"`)) text += await Bun.file(`src/Game/${body}`).text();
+    }
     if (!/air_at\(|mist_at\(/.test(text)) clear.push(name);
   }
   expect(clear).toEqual([]);

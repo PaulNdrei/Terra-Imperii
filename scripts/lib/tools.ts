@@ -2,7 +2,7 @@
 // `scripts/run-tool.ts` runs them. All copies of the repository share one tools folder.
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync } from "node:fs";
-import { homedir } from "node:os";
+import { constants, homedir, setPriority } from "node:os";
 import { join } from "node:path";
 import tools from "../tools.json" with { type: "json" };
 
@@ -70,6 +70,11 @@ export async function fileMatches(file: string, expected: Hashes): Promise<boole
   const hash = createHash(algorithm);
   for await (const chunk of createReadStream(file)) hash.update(chunk as Buffer);
   return hash.digest("hex") === wanted;
+}
+
+// The person uses this computer while an agent works. This program, and each program that it starts, gives way to them.
+export function giveWay(): void {
+  setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
 }
 
 // Godot starts `dotnet` by itself, so it must find our copy first.

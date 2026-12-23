@@ -6,6 +6,7 @@ using Terra.Game.Camera;
 using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Game.Life;
+using Terra.Game.Motion;
 using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Game.Saves;
@@ -36,7 +37,7 @@ public sealed partial class Main : Node3D
         var measure = Arguments.Value("measure");
         var hud = new Hud { Visible = !_start.IsTrip };
         AddChild(hud);
-        if (capture is null && measure is null)
+        if (capture is null && measure is null && Arguments.Value("motion") is null)
         {
             // Before the world, because a thing of the world can sound from its first moment.
             AddChild(new GameAudio("roman", key => hud.Say(Language.Texts[key])));
@@ -65,7 +66,7 @@ public sealed partial class Main : Node3D
         {
             AddChild(new TripRun(camera, _game, new(start.X / 1000f, start.Z / 1000f)));
         }
-        else if (_start.IsMenu)
+        else if (_start.IsMenu && Arguments.Value("motion") is null)
         {
             AddChild(new StartMenu(camera));
         }
@@ -87,6 +88,12 @@ public sealed partial class Main : Node3D
         if (Arguments.Value("remove-trees") is { } count)
         {
             _ = RemoveTrees(int.Parse(count, CultureInfo.InvariantCulture));
+        }
+        if (Arguments.Value("motion") is { } trip)
+        {
+            MotionCheck.StandStill(this, life);
+            AddChild(new MotionCheck(land, camera, _game, new(start.X / 1000f, start.Z / 1000f), trip, Arguments.Value("motion-folder") ?? "."));
+            return;
         }
         if (capture is { } file)
         {

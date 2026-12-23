@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Farms;
 using Terra.Game.Land;
+using Terra.Play.Details;
 using Terra.Sim.Buildings;
 
 namespace Terra.Game.Buildings;
@@ -20,11 +21,14 @@ internal sealed partial class BuildingView : Node3D
     private readonly Paints _paints;
     private readonly MeshInstance3D _body = new();
     private readonly MeshInstance3D _roof = new();
-    private readonly MeshInstance3D _interior = new() { VisibilityRangeEnd = InteriorRange };
-    private readonly MeshInstance3D _flame = new() { VisibilityRangeEnd = InteriorRange, Visible = false };
+    private readonly MeshInstance3D _interior = new();
+    private readonly MeshInstance3D _flame = new() { Visible = false };
     private readonly MeshInstance3D _stage = new();
-    private readonly MeshInstance3D _stakes = new() { VisibilityRangeEnd = SmallRange };
+    private readonly MeshInstance3D _stakes = new();
     private readonly MeshInstance3D _base = new();
+    private readonly Appearance _inside = new(InteriorRange);
+    private readonly Appearance _small = new(SmallRange);
+    private bool _hasStakes = true;
     private int _stageShown = -1;
     private float _roofShown = 1;
     private float _rise = 1;
@@ -77,7 +81,7 @@ internal sealed partial class BuildingView : Node3D
     public void Show(int progress, bool isDown = false)
     {
         // The stakes around it show the order before the first tile falls.
-        _stakes.Visible = isDown || _stageShown == 0;
+        _hasStakes = isDown || _stageShown == 0;
         var stage = progress switch
         {
             <= 0 => 0,
@@ -94,7 +98,7 @@ internal sealed partial class BuildingView : Node3D
         // A new part grows out of the ground. A building that was there at the start of the game does not.
         _rise = _stageShown < 0 || isDown ? 1 : 0;
         _stageShown = stage;
-        _stakes.Visible = isDown || stage == 0;
+        _hasStakes = isDown || stage == 0;
         _stage.Visible = stage is 1 or 2 or 3;
         _stage.Mesh = _stage.Visible ? Model.Part($"Stage{stage}") : null;
         _body.Visible = _roof.Visible = stage == 4;
@@ -125,7 +129,11 @@ internal sealed partial class BuildingView : Node3D
             var shape = Model.Fit.ScaledLocal(new Vector3(1, Mathf.Lerp(0.72f, 1, grown), 1));
             _stage.Transform = _body.Transform = _roof.Transform = _interior.Transform = shape;
         }
-        _flame.Visible = IsLit && IsReady;
+        var far = GetViewport().GetCamera3D() is { } camera ? camera.GlobalPosition.DistanceTo(GlobalPosition) : 0;
+        var inside = _inside.Follow(far, (float)delta);
+        SetPart(_interior, IsReady, inside);
+        SetPart(_flame, IsLit && IsReady, inside);
+        SetPart(_stakes, _hasStakes, _small.Follow(far, (float)delta));
         var roof = IsOpen && IsReady ? 0f : 1f;
         if (_roofShown != roof)
         {
@@ -155,11 +163,17 @@ internal sealed partial class BuildingView : Node3D
     private void SetRoof(float shown)
     {
         _roofShown = shown;
-        _roof.Visible = IsReady && shown > 0;
-        _roof.MaterialOverride = shown < 1 ? _paints.Fading : _paints.Solid;
-        _roof.SetInstanceShaderParameter("shown", shown);
+        SetPart(_roof, IsReady, shown);
+    }
 
-        // Below a closed roof, only the windows and the door show a little of the inside.
-        _interior.Visible = IsReady;
+    private void SetPart(MeshInstance3D part, bool isThere, float shown)
+    {
+        part.Visible = isThere && shown > 0;
+        var paint = shown < 1 ? _paints.Fading : _paints.Solid;
+        if (part.Visible && (shown < 1 || part.MaterialOverride != paint))
+        {
+            part.MaterialOverride = paint;
+            part.SetInstanceShaderParameter("shown", shown);
+        }
     }
 }

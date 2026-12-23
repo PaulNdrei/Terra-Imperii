@@ -18,7 +18,7 @@ internal static class HomePlaces
     public static Transform3D Bed(BuildingModel model, BuildingType type, int number)
     {
         var (high, floor) = type == BuildingType.BrickHouse
-            ? (0.36f, (Transform3D[])[At(2.15f, 0.14f, 0.15f, Mathf.Pi / 2), At(2.15f, 0.14f, 0.8f, Mathf.Pi / 2)])
+            ? (0.47f, (Transform3D[])[At(2.15f, 0.14f, 0.15f, Mathf.Pi / 2), At(2.15f, 0.14f, 0.8f, Mathf.Pi / 2)])
             : (0.14f, [At(0, 0.05f, 0.85f, Mathf.Pi / 2)]);
         var bed = number / InOneBed;
         if (bed >= 2)

@@ -108,7 +108,7 @@ def _beams(r):
 
 
 def _plate(r, x, y, k):
-    """A small carved figure on a plate of the front: a runner, a horse, a shield."""
+    """A small carved figure on a plate of the front: a person who fights, or a shield."""
     with r.placed(x, y, 0):
         if k % 3 == 1:
             with r.placed(0, 0, 0.23, tilt=90):
@@ -204,8 +204,8 @@ def _god(i):
         i.box(0, 0.05, 2.04, 0.06, 0.4, 0.2, g.BAND, bevel=0.0, taper=1.3, bottom=True)
         i.beam((-0.3, 0, 1.48), (-0.58, -0.18, 1.22), 0.12, 0.12, g.SKIN[0])
         i.beam((-0.58, -0.18, 1.22), (-0.6, -0.24, 1.62), 0.1, 0.1, g.SKIN[0])
-        i.rod((-0.6, -0.27, 0), (-0.6, -0.27, 2.3), 0.028, g.WOOD, sides=5)
-        i.lathe(-0.6, -0.27, 2.3, [(0.06, 0), (0.01, 0.26)], g.GOLD, sides=4)
+        i.rod((-0.6, -0.27, 0), (-0.6, -0.27, 2.2), 0.028, g.WOOD, sides=5)
+        i.lathe(-0.6, -0.27, 2.2, [(0.06, 0), (0.01, 0.26)], g.GOLD, sides=4)
         i.beam((0.3, 0, 1.48), (0.44, -0.3, 1.16), 0.12, 0.12, g.SKIN[0])
         i.lathe(0.45, -0.36, 1.2, [(0.06, 0), (0.1, 0.1), (0.1, 0.22), (0.05, 0.27)], g.WOOD[1], sides=6)
         goods.shield(i, 0.58, 0.05, 0.42, size=0.86, turn=24, tilt=-6, color=g.GOLD, sign=g.BAND)
@@ -213,7 +213,7 @@ def _god(i):
         goods.lamp(i, s * 0.95, 2.55, z, 1.3)
         for y in (-1.8, 0.2):
             columns.ionic(i, s * 1.5, y, z, TALL - 0.06, 0.15)
-        goods.shield(i, s * 1.83, -0.8, z + 2.0, turn=-90 * s, tilt=0, size=0.8, color=g.BLUE if s < 0 else g.PURPLE)
+        goods.shield(i, s * 1.885, -0.8, z + 2.0, turn=-90 * s, tilt=0, size=0.8, color=g.BLUE if s < 0 else g.PURPLE)
     goods.table(i, 0, 2.35, z, 1.2, 0.5, 0.72, color=g.MARBLE)
     goods.vase(i, -0.35, 2.35, z + 0.72, 0.4, "oil")
     goods.vase(i, 0.3, 2.35, z + 0.72, 0.3, "krater")
@@ -241,18 +241,21 @@ def _site(parts):
                 part.lathe(x, y, BASE, [(R, 0), (R * 0.97, 0.75 * (1 + n * 7 % 3))], g.MARBLE, sides=7, smooth=False)
     # A crane of two poles lifts the next drum.
     for s in (-1, 1):
-        two.rod((s * 0.9, -D + 0.6, BASE), (0.05 * s, -D + 0.9, 5.1), 0.09, g.PALE_WOOD, sides=6)
+        two.rod((s * 1.0, -D + 0.84, BASE), (0.05 * s, -D + 0.86, 5.1), 0.09, g.PALE_WOOD, sides=6)
     two.rod((0, -D + 0.85, 4.95), (0, -D + 0.85, 2.5), 0.025, g.WOOL, sides=4)
     two.lathe(0, -D + 0.85, 1.85, [(R, 0), (R, 0.66)], g.MARBLE[0], sides=8, smooth=False, bottom=True)
     for s in (-1, 1):
         three.box(s * AX, 0, Z - 0.004, 0.6, AY * 2 + 0.6, BEAM, g.MARBLE, bevel=0.0, bottom=True)
         three.box(0, s * AY, Z - 0.004, AX * 2 - 0.6, 0.6, BEAM, g.MARBLE, bevel=0.0, bottom=True)
     with three.placed(0, 0, 0, turn=90):
-        half, up = OX, EAVE - 0.55
+        half, up = OX, Z + BEAM + 0.2
+        # The rafters stand on a beam at each side, and meet on one in the middle.
+        for y, low in ((-half + 0.3, Z + BEAM - 0.01), (half - 0.3, Z + BEAM - 0.01), (0, up + RISE - 0.24)):
+            three.box(0, y, low, OY * 2 - 0.2, 0.2, 0.2, g.WOOD, bevel=0.0, bottom=True)
         for s in (-1, 1):
-            pitch = roofs.Pitch((0, -s * half), 90 * s, RISE / half, up + 0.2)
+            pitch = roofs.Pitch((0, -s * half), 90 * s, RISE / half, up)
             shape = [(-OY, -s * half), (OY, -s * half), (OY, 0), (-OY, 0)]
             site.rafters(three, pitch, shape[::s], 1.5)
         for k in range(9):
             three.box(ALONG[k], 0, Z + BEAM - 0.01, 0.2, half * 2, 0.2, g.WOOD, bevel=0.0, bottom=True)
-            three.box(ALONG[k], 0, Z + BEAM + 0.18, 0.16, 0.16, RISE - 0.1, g.WOOD, bevel=0.0)
+            three.box(ALONG[k], 0, Z + BEAM + 0.18, 0.16, 0.16, RISE - 0.2, g.WOOD, bevel=0.0)

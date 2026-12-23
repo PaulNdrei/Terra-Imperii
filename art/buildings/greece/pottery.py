@@ -91,9 +91,9 @@ def _yard(b):
         for k in range(6):
             goods.vase(b, -4.5 + k * 0.56, y, 0.38, (0.52, 0.42)[n], ("amphora", "krater")[n] if k % 2 else ("jug", "amphora")[n], wet=k > 1 - n or n == 0)
     # The finished vases stand at the street, where the buyers come.
-    b.box(-0.9, Y0 + 0.55, 0, 1.1, 0.7, 0.36, g.LIMESTONE, bevel=0.03)
-    goods.vase(b, -1.15, Y0 + 0.55, 0.36, 0.85)
-    goods.vase(b, -0.62, Y0 + 0.6, 0.36, 0.6, "jug")
+    b.box(-0.78, Y0 + 0.55, 0, 1.1, 0.7, 0.36, g.LIMESTONE, bevel=0.03)
+    goods.vase(b, -1.03, Y0 + 0.55, 0.36, 0.85)
+    goods.vase(b, -0.5, Y0 + 0.6, 0.36, 0.6, "jug")
     goods.vase(b, 1.75, Y0 + 0.55, 0.03, 1.05, "krater")
     goods.vase(b, 2.55, Y0 + 0.75, 0.03, 0.95)
     # Wood for the fire, and the pit where the clay rests in water.

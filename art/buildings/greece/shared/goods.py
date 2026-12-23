@@ -102,11 +102,6 @@ def loaf(part, x, y, z, size=0.28):
             part.box(0, 0, 0, size * 0.56, size * 0.05, size * 0.05, g.BREAD[1], bevel=0.0)
 
 
-def cloth(part, x, y, z, w=0.45, d=0.35, colors=(g.PURPLE, g.WOOL[0], g.YELLOW)):
-    for i, tone in enumerate(colors):
-        part.box(x + part.rng.uniform(-0.02, 0.02), y, z + i * 0.08, w - i * 0.015, d - i * 0.015, 0.075, tone, bevel=0.0)
-
-
 # --- furniture -----------------------------------------------------------------------------------------
 
 

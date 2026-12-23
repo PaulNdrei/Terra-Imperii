@@ -115,14 +115,14 @@ def _rooms(i, flame):
     goods.couch(i, 2.35, 3.6, F, blanket=g.GREEN)
     goods.couch(i, 3.75, 3.6, F, blanket=g.BAND, stripe=g.CREAM)
     goods.rug(i, 3.0, 2.0, F, 1.7, 0.75)
-    goods.chest(i, 1.25, 2.2, F, 0.85, turn=90)
+    goods.chest(i, 1.15, 2.78, F, 0.85, turn=90)
     goods.lamp(i, 3.05, 4.35, F)
     # The work of wool, and the store.
     goods.loom(i, -3.3, 0.72, F, cloth=g.PURPLE)
     goods.stool(i, -3.2, -0.6, F, turn=10)
     goods.basket(i, -2.3, 0.35, F, 0.5, fill=g.WOOL)
-    goods.pithos(i, -4.0, -3.95, F, 1.3)
-    goods.pithos(i, -3.0, -4.05, F, 1.15, fill=g.GRAIN[1], lid=False)
+    goods.pithos(i, -3.92, -3.95, F, 1.2)
+    goods.pithos(i, -2.95, -4.05, F, 1.05, fill=g.GRAIN[1], lid=False)
     for k in range(3):
         goods.jar(i, -4.2, -2.7 + k * 0.42, F, 0.8, turn=90)
     goods.basket(i, -2.15, -4.2, F, 0.55, fill=g.FIGS)

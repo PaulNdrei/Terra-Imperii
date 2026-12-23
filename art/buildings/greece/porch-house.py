@@ -8,7 +8,7 @@ from shared import columns, goods, palette as g, plants, roofs, site, walls
 X, Y0, Y1 = 7.8, -8.2, 8.0
 CX, FRONT, PORCH, BLOCK = 3.2, -4.4, 0.8, 2.7  # the court, the line of the pillars, and the front of the high rooms
 H, F = 2.8, 0.12
-FLOOR2, TOP = H, 5.3
+TOP = 5.3  # the top of the walls of the upper floor
 RISE, EAVE, OUT = 0.27, 0.34, 0.22
 LOW = H + 0.05
 PASSAGE = 1.4
@@ -183,7 +183,7 @@ def _andron(i):
         goods.vase(i, -7.0, -1.75 + k * 0.5, F + 0.72, 0.36, ("jug", "amphora", "jug")[k])
     for k in range(2):
         goods.jar(i, -6.95 + k * 0.42, 0.35, F, 0.95)
-    goods.shield(i, -3.42, 0.0, F + 1.5, turn=90, tilt=0)
+    goods.shield(i, -CX - 0.13, 0.38, F + 1.5, turn=-90, tilt=0)
 
 
 def _paint(i, lines, bands):
@@ -205,7 +205,7 @@ def _kitchen(i, flame):
     goods.bench(i, 7.05, -1.6, F, 1.9, 0.6, 0.78, turn=90)
     for k in range(2):
         goods.loaf(i, 7.05, -2.2 + k * 0.4, F + 0.78, 0.27)
-    goods.shelf(i, 6.4, BLOCK - 0.33, F, w=1.7, h=1.5, rows=3, goods=lambda p, x, y, z, n: goods.vase(p, x, y, z, 0.27, "jug") if n % 3 == 0 else goods.cup(p, x, y, z, 0.24), step=0.55)
+    goods.shelf(i, 6.5, BLOCK - 0.33, F, w=1.7, h=1.5, rows=3, goods=lambda p, x, y, z, n: goods.vase(p, x, y, z, 0.27, "jug") if n % 3 == 0 else goods.cup(p, x, y, z, 0.24), step=0.55)
     goods.basket(i, 4.0, -3.75, F, 0.55, fill=g.FIGS)
     goods.sack(i, 6.9, -3.6, F, 0.62, fill=g.GRAIN[0])
     # The store, behind the small room at the door.
@@ -240,7 +240,7 @@ def _site(parts):
     site.marked(one, -X, Y0, X, Y1)
     site.stones(one, sides, [gate])
     inside = [((-CX, FRONT), (-CX, PORCH)), ((CX, FRONT), (CX, PORCH)), ((-X + 0.4, BLOCK), (X - 0.4, BLOCK)), ((-X + 0.4, FRONT), (-PASSAGE, FRONT)), ((PASSAGE, FRONT), (X - 0.4, FRONT))]
-    doors = [(0, 2.9, 4.1), (1, 2.0, 3.2), (2, 2.0, 3.1), (2, 6.8, 8.0), (2, 11.7, 12.8)]
+    doors = [(0, 2.9, 4.1), (1, 2.0, 3.2), (2, 2.0, 3.1), (2, 6.8, 8.0), (2, 11.7, 12.8), (3, 2.5, 3.74)]
     for part, share in ((two, 0.5), (three, 1.0)):
         site.earth(part, [(-X - 0.3, Y0 - 0.4), (X + 0.3, Y0 - 0.4), (X + 0.3, Y1 + 0.3), (-X - 0.3, Y1 + 0.3)], 0.03, soft=0)
         site.walls(part, sides, H, share, [gate], wide=1.9)

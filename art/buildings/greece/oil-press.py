@@ -105,7 +105,7 @@ def _goods(i):
     goods.vase(i, -3.55, 0.75, F, 0.6, "jug")
     goods.basket(i, -4.4, 3.5, F, 0.7, count=6)
     for k in range(3):
-        goods.jar(i, 3.2 + k * 0.4, 3.7, F, 0.95)
+        goods.jar(i, 3.08 + k * 0.46, 3.7, F, 0.95)
     i.beam((-3.3, 3.8, F), (-3.2, 3.88, F + 1.6), 0.05, 0.05, g.PALE_WOOD, up=(0, 1, 0))
     i.box(-3.3, 3.78, F, 0.32, 0.05, 0.3, g.PALE_WOOD, bevel=0.0)
 

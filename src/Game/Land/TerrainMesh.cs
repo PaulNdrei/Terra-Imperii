@@ -41,31 +41,40 @@ internal static class TerrainMesh
         for (var i = 0; i < pieces.Count; i++)
         {
             var mesh = new ArrayMesh();
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[i]);
+            const Mesh.ArrayFormat next = (Mesh.ArrayFormat)((int)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[i], flags: next);
             var box = Around(relief, pieces[i].Column, pieces[i].Row, pieces[i].Cells);
-            var isNear = pieces[i].End == NearEnd;
-            if (pieces[i].Begin == NearEnd)
+            var isFar = pieces[i].Begin == NearEnd;
+            var castsItself = !isFar && pieces[i].End != NearEnd && pieces[i].Step <= 4;
+            if (isFar)
             {
-                // The next detail also makes the shadow of the near ground. It is a little lower, so it shades no flat ground.
+                // One detail makes the shadow from all distances, so the shadow never jumps. It is a little lower, so it
+                // shades no flat ground.
                 parent.AddChild(new MeshInstance3D
                 {
                     Mesh = mesh,
                     MaterialOverride = material,
                     CustomAabb = box,
                     Position = new(0, -0.15f, 0),
-                    VisibilityRangeEnd = NearEnd,
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly,
                 });
             }
-            parent.AddChild(new MeshInstance3D
+            var piece = new MeshInstance3D
             {
                 Mesh = mesh,
                 MaterialOverride = material,
                 CustomAabb = box,
                 VisibilityRangeBegin = pieces[i].Begin,
                 VisibilityRangeEnd = pieces[i].End,
-                CastShadow = isNear || pieces[i].Step > 4 ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On,
-            });
+                CastShadow = castsItself ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
+            };
+            if (pieces[i].End > 0)
+            {
+                // Godot measures the distance from the middle of the box, so the shader must use the same place.
+                var center = box.GetCenter();
+                piece.SetInstanceShaderParameter("change_at", new Vector4(center.X, center.Y, center.Z, pieces[i].End));
+            }
+            parent.AddChild(piece);
         }
     }
 
@@ -89,6 +98,7 @@ internal static class TerrainMesh
         var wide = side + 3;
         var points = new Vector3[wide * wide];
         var normals = new Vector3[wide * wide];
+        var coarse = new float[wide * wide * 4];
         var faces = new int[(side + 2) * (side + 2) * 6];
 
         // The first and the last line are a skirt: they go down, and hide the gap to a piece with other detail.
@@ -100,6 +110,10 @@ internal static class TerrainMesh
             var skirt = x != across || z != down ? 1.5f * step : 0;
             points[i] = new(c * Relief.Cell, Low(relief, c, r, step) - skirt, r * Relief.Cell);
             normals[i] = relief.Normal(c, r, step);
+
+            // The same place on the ground with half the corners. The shader goes to it before the next detail comes.
+            var (height, normal) = Coarse(relief, column, row, x, z, step);
+            (coarse[i * 4], coarse[(i * 4) + 1], coarse[(i * 4) + 2], coarse[(i * 4) + 3]) = (normal.X, normal.Y, normal.Z, height - skirt);
         }
         var next = 0;
         for (var down = 0; down < side + 2; down++)
@@ -117,8 +131,21 @@ internal static class TerrainMesh
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = points;
         arrays[(int)Mesh.ArrayType.Normal] = normals;
+        arrays[(int)Mesh.ArrayType.Custom0] = coarse;
         arrays[(int)Mesh.ArrayType.Index] = faces;
         return arrays;
+    }
+
+    // A corner that the next detail does not have is in the middle of one of its lines. The lines across go from the
+    // north-east to the south-west, as in all pieces.
+    private static (float Height, Vector3 Normal) Coarse(Relief relief, int column, int row, int x, int z, int step)
+    {
+        var (oddX, oddZ) = (x % 2, z % 2);
+        (int C, int R) one = (column + ((x + oddX) * step), row + ((z - oddZ) * step));
+        (int C, int R) other = (column + ((x - oddX) * step), row + ((z + oddZ) * step));
+        return (
+            (Low(relief, one.C, one.R, step * 2) + Low(relief, other.C, other.R, step * 2)) / 2,
+            (relief.Normal(one.C, one.R, step * 2) + relief.Normal(other.C, other.R, step * 2)).Normalized());
     }
 
     // With few corners, the ground can cover the river between them. So a corner next to water takes the lowest height.

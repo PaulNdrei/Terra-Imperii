@@ -30,7 +30,7 @@ def clothes(skin, name, s, wide):
     # From the chest down it is one piece.
     g.hang(skin, s, chest, hem, out=0.004, flare=flare, deep=0.05, steps=steps, border=[(0.0, 0.050 if long else 0.034, TRIM)])
     g.upper(skin, s, low=chest - 0.012, out=0.004, edge=TRIM)
-    g.panel(skin, s, hem + 0.04, 1.335, 0.030 if long else 0.024, top=chest, hem=hem, steps=steps, out=0.017, flare=flare)
+    g.panel(skin, s, hem + 0.04, 1.335, 0.030 if long else 0.024, top=chest, hem=hem, steps=steps, out=0.009, flare=flare)
     end = WRIST - 0.075 if long else SHOULDER + 0.17
     g.sleeves(skin, s, end, wide=0.012 if long else 0.004)
     return end - 0.030

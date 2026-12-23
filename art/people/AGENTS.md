@@ -2,7 +2,9 @@
 
 - `kit/` holds the skeleton, the poses and the skin. `bodies/` holds the six people, their clothes and their tools. `moves/` holds the animations.
 - `bun run people` writes `src/Game/People/Models/people.glb` and `tools.glb`. Commit the source and the files together.
-- **Look at each change.** Run `bun run blender -b --factory-startup -P art/people/preview.py -- move Chop Hoe --side=40 --who=Woman`. Other views: `people`, `faces`, `levels`, `armor`, `armor-levels` and `weapons`. The pictures go to `captures/`.
+- **Other peoples:** `bodies/peoples/` holds the clothes of Egypt, Greece and Carthage, one file for each. Each people has its own six bodies in its own model file, because the graphics card also reads the hidden options of a mesh. `bun run people egypt` writes only that one, in some seconds. A new people is one more file there, its name in `PEOPLES`, and a `Wardrobe` in the game.
+- **New clothes** follow the Roman body (`garments.outline`), so armor fits over them. Cloth over other cloth needs the same rows and the same weights, or the lower one comes through in a squat. In a robe to the ankles, the leg begins below the knee.
+- **Look at each change.** Run `bun run blender -b --factory-startup -P art/people/preview.py -- move Chop Hoe --side=40 --who=Woman`. Other views: `people`, `faces`, `levels`, `armor`, `armor-levels`, `weapons` and `groups` (all peoples together). Add `--looks=egypt` for another people. The pictures go to `captures/`.
 - `preview.py move` also prints how far a foot slides and how far a hand is from its place. Keep both under 2 cm.
 - **Axes:** in a script, a person looks to -y, the left hand is at +x and z is up. In Godot, the person looks to +Z.
 - **A new animation:** move the body, put the feet on the ground, then let the tool lead. `hold` closes a hand around the handle. A key with `"hit"` arrives at full speed and stops at once.

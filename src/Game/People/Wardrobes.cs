@@ -42,7 +42,7 @@ internal static class Wardrobes
     /// <summary>Strong colors, patterned borders, beards and hair in a cloth.</summary>
     public static readonly Wardrobe Greece = new(Clothes.Greek)
     {
-        Skins = Colors("F0CFAE", "E2B48C", "E2B48C", "CF9B72", "CF9B72", "B67F58", "96653F"),
+        Skins = Colors("E9C09B", "E2B48C", "E2B48C", "CF9B72", "CF9B72", "B67F58", "96653F"),
         Hairs = Colors("2E211B", "3E2A1E", "523524", "6A4526", "7C5634", "A07A48"),
         Men = Colors("EDE2CB", "EDE2CB", "EDE2CB", "E2B04A", "8C9A4F", "B4483A", "8E8A82", "7B4A6B"),
         Women = Colors("E2B04A", "E2B04A", "D98E73", "8C9A4F", "7B4A6B", "B4483A", "EDE2CB"),

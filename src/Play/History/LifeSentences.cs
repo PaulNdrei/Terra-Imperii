@@ -109,10 +109,13 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
         var farms = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Farm && Storage.IsReady(world, item.Entity)).ToArray();
         return farms.Length == 0 ? "no-farm"
             : farms.All(item => HireSystem.Workers(world, item.Entity).Count == 0) ? "no-farmers"
-            : Clock.IsWinter(world.Now) ? "winter"
             : IsMost(goods => goods.Given) ? "given"
+            : change <= -SmallChange && IsPeople() ? "more-people"
+            : Clock.IsWinter(world.Now) && past.Before == $"{LifeTime.Day}" ? "winter"
+
+            // Between two harvests the stock always becomes smaller, also in a healthy city. It needs no new farm.
+            : _state.Food == Level.Good && past.Before != $"{LifeTime.Year}" ? "harvest"
             : change > -SmallChange ? "little"
-            : IsPeople() ? "more-people"
             : "eats-more";
 
         // With the same food for another number of people, at least a half of the change would be there too.

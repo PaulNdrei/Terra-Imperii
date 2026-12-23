@@ -94,6 +94,21 @@ public sealed class LifeTests
         Assert.EndsWith(why, Sentence(town, LifePage.Food));
     }
 
+    // In spring a healthy city eats its stock, and it needs no new farm.
+    [Theory]
+    [InlineData(200, 60, "The city lives from its stock until the harvest.")]
+    [InlineData(45, 34, "The city eats more than it makes. Build another farm.")]
+    public void Only_a_city_in_need_hears_that_it_needs_a_farm(int before, int eaten, string why)
+    {
+        var (town, store) = Hamlet(3, 3, (Good.Bread, 0), (Good.Grain, 60));
+        town.Farm(12, 20, 20);
+        town.World.Set(store, new Stock(Amounts.Of((Good.Grain, before))));
+        town.Run(1_600);
+        town.World.Set(store, new Stock(town.World.Get<Stock>(store).Held.With(Good.Grain, -eaten)));
+        town.Run(100);
+        Assert.EndsWith(why, Sentence(town, LifePage.Food));
+    }
+
     [Fact]
     public void One_death_is_not_the_reason_of_a_large_harvest()
     {
@@ -184,6 +199,7 @@ public sealed class LifeTests
             var value = person == leaver ? -40 : 10;
             town.World.Set(person, new Mood(value, new([new(value < 0 ? MoodCause.Hungry : MoodCause.Bread, value)])));
         }
+        Assert.Equal(10, CityState.Of(town.World).Mood);
         Assert.Equal([("+10", "Eats bread: 1 person")], Look(town, LifePage.Mood).Rows.Select(row => (row.Value, row.Text)));
     }
 

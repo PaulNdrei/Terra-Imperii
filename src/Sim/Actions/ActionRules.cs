@@ -66,6 +66,7 @@ public static class ActionRules
             Deed.Build => !world.Has<Site>(target) || !Reach.Inside(world, from, target)
                 ? Refusal.WrongPlace
                 : Construction.CanBuild(world, target) ? Refusal.None : Refusal.NotReady,
+            Deed.Demolish => world.Has<Demolition>(target) && Reach.Inside(world, from, target) ? Refusal.None : Refusal.WrongPlace,
             Deed.Sow or Deed.Harvest => CheckPlot(world, person, act.Deed, target),
             _ => CheckCraft(world, from, act.Deed, target),
         };
@@ -91,7 +92,7 @@ public static class ActionRules
     internal static Skill SkillOf(World world, Act act) => act.Deed switch
     {
         Deed.Chop => Skill.Woodcutting,
-        Deed.Build => Skill.Building,
+        Deed.Build or Deed.Demolish => Skill.Building,
         Deed.Sow or Deed.Harvest => Skill.Farming,
         >= Deed.Dig when world.TryGet<Building>(new(act.Target), out var building) => building.Kind.Skill,
         _ => Skill.None,

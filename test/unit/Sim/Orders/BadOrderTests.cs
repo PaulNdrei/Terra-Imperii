@@ -33,6 +33,8 @@ public sealed class BadOrderTests
         { "job for nobody", new AssignJob(Far, Store) },
         { "job for a store", new AssignJob(Store, Store) },
         { "site that is gone", new CancelSite(Far) },
+        { "demolition of nothing", new Demolish(Far) },
+        { "unknown replacement", new Replace(Store, (BuildingType)200) },
         { "errand with no errand", new Send(Person, null!) },
         { "unknown errand", new Send(Person, new((ErrandKind)77, Store)) },
         { "haul of an unknown good", new Send(Person, new(ErrandKind.Haul, Store, Store, (Good)200, 1)) },

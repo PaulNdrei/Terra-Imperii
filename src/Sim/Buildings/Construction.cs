@@ -82,9 +82,14 @@ public static class Construction
         Open(world, site);
     }
 
-    /// <summary>Takes a site away. The goods that came stay on the ground.</summary>
+    /// <summary>Takes a site away. The goods that came stay on the ground. A demolition stops.</summary>
     internal static Refusal Cancel(World world, Entity site)
     {
+        if (world.Has<Demolition>(site))
+        {
+            Demolishing.Stop(world, site);
+            return Refusal.None;
+        }
         if (!world.Has<Site>(site))
         {
             return Refusal.Gone;

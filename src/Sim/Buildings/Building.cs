@@ -52,6 +52,13 @@ public sealed record Building(BuildingType Type, int Column, int Row, int Turn)
     }
 }
 
+/// <summary>
+/// People take the building down. It is closed: no job, no work and no new goods. Its <c>WorkDone</c> counts the work.
+/// </summary>
+/// <param name="Since">The tick of the order.</param>
+/// <param name="Next">The building that comes in its place, or null.</param>
+public sealed record Demolition(long Since, Building? Next);
+
 /// <summary>People must cut this tree, because a site or its field needs the ground. It is a component of the tree.</summary>
 /// <param name="Site">The number of the entity of the site.</param>
 public sealed record Felling(int Site);

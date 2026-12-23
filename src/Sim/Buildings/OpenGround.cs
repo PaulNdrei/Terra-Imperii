@@ -10,13 +10,13 @@ internal static class OpenGround
     private const int Enough = 150;
     private const int Near = 24;
 
-    public static Refusal Check(World world, Land land, Building planned)
+    public static Refusal Check(World world, Land land, Building planned, Entity instead)
     {
         var closed = new Dictionary<Cell, bool>();
         List<Cell> entrances = [];
-        foreach (var (_, other) in world.All<Building>())
+        foreach (var (entity, other) in world.All<Building>())
         {
-            if (other.Kind.Open || Math.Abs(other.Column - planned.Column) > Near || Math.Abs(other.Row - planned.Row) > Near)
+            if (entity == instead || other.Kind.Open || Math.Abs(other.Column - planned.Column) > Near || Math.Abs(other.Row - planned.Row) > Near)
             {
                 continue;
             }

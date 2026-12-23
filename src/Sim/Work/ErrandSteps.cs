@@ -32,7 +32,7 @@ internal static class ErrandSteps
         {
             return tool;
         }
-        var isInside = errand.Kind is not (ErrandKind.Build or ErrandKind.Craft)
+        var isInside = errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Craft)
             || Reach.Inside(world, world.Get<Position>(person), target);
         return GoTo(world, ways, person, target)
             ?? (isInside ? Act.Work(DeedOf(world, errand), target) : Act.Enter(target));
@@ -72,7 +72,7 @@ internal static class ErrandSteps
         }
         var keepsTool = isHaul
             ? hands.ToolHome == 0 && (errand.Good == Good.Tool || GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good)
-            : errand.Kind != ErrandKind.Build
+            : errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish)
                 && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To)));
         if (!hands.HasTool || keepsTool)
         {
@@ -87,7 +87,7 @@ internal static class ErrandSteps
     // The tool of the workplace, if the work needs one and it is there.
     private static Act? Tool(World world, Ways ways, Entity person, Errand errand, Hands hands)
     {
-        if (errand.Kind == ErrandKind.Build || hands.HasTool || hands.Free == 0 || !world.TryGet<Job>(person, out var job))
+        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish || hands.HasTool || hands.Free == 0 || !world.TryGet<Job>(person, out var job))
         {
             return null;
         }
@@ -119,6 +119,7 @@ internal static class ErrandSteps
         ErrandKind.Chop => Deed.Chop,
         ErrandKind.Sow => Deed.Sow,
         ErrandKind.Harvest => Deed.Harvest,
+        ErrandKind.Demolish => Deed.Demolish,
         _ => world.TryGet<Building>(new(errand.To), out var building) ? building.Kind.Recipe?.Deed ?? Deed.Dig : Deed.Dig,
     };
 }

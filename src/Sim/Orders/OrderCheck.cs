@@ -25,7 +25,8 @@ internal static class OrderCheck
         PlaceRoad { Cells.Count: > 0 } road => road.Cells.Count > PlaceRoad.MostCells ? Refusal.TooLarge : Refusal.None,
         Send { Errand: { } errand } => IsErrand(errand) ? Refusal.None : Refusal.Malformed,
         Perform { Act: { } act } => IsAct(act) ? Refusal.None : Refusal.Malformed,
-        CancelSite or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
+        Replace replace => Known(replace.Type) ? Refusal.None : Refusal.Malformed,
+        CancelSite or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
         _ => Refusal.Malformed,
     };
 
@@ -41,8 +42,9 @@ internal static class OrderCheck
         {
             ErrandKind.Haul => world.Has<Stock>(to) && errand.From != errand.To,
             ErrandKind.Build => world.Has<Site>(to),
+            ErrandKind.Demolish => world.Has<Demolition>(to),
             ErrandKind.Chop => world.Has<Tree>(to),
-            ErrandKind.Craft => !world.Has<Site>(to) && world.TryGet<Building>(to, out var building) && building.Kind.Recipe != null,
+            ErrandKind.Craft => Storage.IsReady(world, to) && world.TryGet<Building>(to, out var building) && building.Kind.Recipe != null,
             _ => world.Has<Plot>(to),
         };
         if (!fits)

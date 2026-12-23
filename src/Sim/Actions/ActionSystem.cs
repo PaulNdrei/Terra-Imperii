@@ -105,6 +105,10 @@ public sealed class ActionSystem(Ways ways) : ISystem
             Construction.Build(world, target, work);
             return Construction.CanBuild(world, target);
         }
+        if (act.Deed == Deed.Demolish)
+        {
+            return !Demolishing.Work(world, target, work);
+        }
         var done = work + (world.TryGet<WorkDone>(target, out var before) ? before.Amount : 0);
         var needed = world.TryGet<Tree>(target, out var tree)
             ? Timber.Work(tree)

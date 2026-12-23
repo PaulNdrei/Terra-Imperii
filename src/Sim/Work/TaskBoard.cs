@@ -50,6 +50,10 @@ internal sealed class TaskBoard
         {
             _offers.Add(new(ErrandKind.Build, Good.None) { To = site });
         }
+        foreach (var (old, _) in world.All<Demolition>())
+        {
+            _offers.Add(new(ErrandKind.Demolish, Good.None) { To = old });
+        }
         foreach (var (tree, _) in world.All<Felling>())
         {
             _offers.Add(new(ErrandKind.Chop, Good.None) { To = tree });
@@ -142,6 +146,12 @@ internal sealed class TaskBoard
         {
             offer.IsOpen = _ledger.Claims(offer.To.Id) < Construction.MostBuilders && Construction.CanBuild(_world, offer.To);
             (offer.Start, offer.Base) = (Reach(offer.To), -BuildFirst - Patience(offer.To));
+            return;
+        }
+        if (offer.Kind == ErrandKind.Demolish)
+        {
+            offer.IsOpen = _ledger.Claims(offer.To.Id) < Construction.MostBuilders;
+            (offer.Start, offer.Base) = (Reach(offer.To), -BuildFirst);
             return;
         }
         if (offer.Kind == ErrandKind.Chop)

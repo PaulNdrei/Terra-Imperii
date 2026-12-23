@@ -8,7 +8,10 @@ namespace Terra.Sim.Buildings;
 /// <summary>Says if a building fits in a place. The screen asks before it gives the order, and the order asks again.</summary>
 public static class Placement
 {
-    public static Refusal Check(World world, Building building)
+    /// <param name="world">The world.</param>
+    /// <param name="building">The planned building.</param>
+    /// <param name="instead">A building that goes away first, or nothing.</param>
+    public static Refusal Check(World world, Building building, Entity instead = default)
     {
         var land = TheLand(world);
         var kind = building.Kind;
@@ -37,13 +40,13 @@ public static class Placement
         {
             return Refusal.NoWayIn;
         }
-        var others = Others(world, building);
+        var others = Others(world, building, instead);
         if (others != Refusal.None)
         {
             return others;
         }
         var things = Things(world, building.Covers);
-        return things != Refusal.None || kind.Open ? things : OpenGround.Check(world, land, building);
+        return things != Refusal.None || kind.Open ? things : OpenGround.Check(world, land, building, instead);
     }
 
     /// <summary>The first problem of one cell with the land itself.</summary>
@@ -80,10 +83,14 @@ public static class Placement
 
     internal static Land TheLand(World world) => world.All<Land>()[0].Component;
 
-    private static Refusal Others(World world, Building building)
+    private static Refusal Others(World world, Building building, Entity instead)
     {
         foreach (var (entity, other) in world.All<Building>())
         {
+            if (entity == instead)
+            {
+                continue;
+            }
             if (Overlap(building, other))
             {
                 return Refusal.SomethingInTheWay;

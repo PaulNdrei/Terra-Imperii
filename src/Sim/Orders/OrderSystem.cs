@@ -52,6 +52,8 @@ public sealed class OrderSystem : ISystem
         PlaceFarm farm => Farm(world, farm),
         PlaceRoad road => Road(world, road),
         CancelSite cancel => Construction.Cancel(world, new(cancel.Site)),
+        Demolish demolish => Demolishing.Start(world, new(demolish.Building), null),
+        Replace replace => Exchange(world, new(replace.Building), replace.Type),
         AssignJob assign => Assign(world, new(assign.Person), new(assign.Workplace)),
         LeaveJob leave => Leave(world, new(leave.Person)),
         Send send => SendTo(world, new(send.Person), send.Errand),
@@ -105,6 +107,14 @@ public sealed class OrderSystem : ISystem
         return placed ? Refusal.None : last;
     }
 
+    private static Refusal Exchange(World world, Entity old, BuildingType type)
+    {
+        var refusal = Demolishing.CheckReplace(world, old, type);
+        return refusal == Refusal.None
+            ? Demolishing.Start(world, old, Demolishing.Successor(world.Get<Building>(old), type))
+            : refusal;
+    }
+
     private static Refusal Assign(World world, Entity person, Entity workplace)
     {
         if (!world.TryGet<Citizen>(person, out var citizen) || !world.TryGet<Building>(workplace, out var building))
@@ -115,7 +125,7 @@ public sealed class OrderSystem : ISystem
         {
             return Refusal.TooYoung;
         }
-        if (building.Kind.Jobs == 0)
+        if (building.Kind.Jobs == 0 || world.Has<Demolition>(workplace))
         {
             return Refusal.NoJobs;
         }

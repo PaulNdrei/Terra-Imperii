@@ -11,7 +11,7 @@ def yard(part, points, z=0.02, color=None, soft=2, rings=3):
     furniture.ground(part, points, z, color=color or p.EARTH, soft=soft, rings=rings)
 
 
-def red_floor(part, x0, y0, x1, y1, z, size=1.4, chips=0.42, border=True):
+def red_floor(part, x0, y0, x1, y1, z, size=1.4, chips=0.42):
     """The floor of Carthage: red mortar with rows of small white stones. chips is the distance between them."""
     nx, ny = max(1, round((x1 - x0) / size)), max(1, round((y1 - y0) / size))
     for i in range(nx):
@@ -122,7 +122,7 @@ def beams(part, x0, y0, x1, y1, z, planks=0.5):
     count = max(2, round((x1 - x0) / 0.5))
     for k in range(count if planks else 0):
         deep = (y1 - y0) * planks - part.rng.uniform(0, 0.4)
-        part.box(x0 + (x1 - x0) * (k + 0.5) / count, y1 - deep / 2, z + 0.17, (x1 - x0) / count - 0.03, deep, 0.05, p.PALE_WOOD, bevel=0.0, bottom=True)
+        part.box(x0 + (x1 - x0) * (k + 0.5) / count, y1 - deep / 2, z + 0.155, (x1 - x0) / count - 0.03, deep, 0.05, p.PALE_WOOD, bevel=0.0, bottom=True)
 
 
 def scaffold(part, a, b, height):

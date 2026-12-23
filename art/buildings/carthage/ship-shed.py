@@ -25,7 +25,7 @@ def build(m):
     _slip(b)
     _front(b)
     with b.indoors():
-        # The keel rests on the sleepers, so the ship leans as much as the slip climbs.
+        # The hull rests on the two rails, so the ship leans as much as the slip climbs.
         boats.galley(b, 0, 1.7, 0.47, tilt=2.57)
     _roof(m.roof)
     _gear(m.interior)
@@ -92,8 +92,7 @@ def _roof(r):
     r.face([(low[0] + 0.02, low[1], H + 0.03), (low[0] + 0.02, high[1] - 0.02, H + 0.03), (high[0] - 0.02, high[1] - 0.02, H + 0.03), (high[0] - 0.02, low[1], H + 0.03)], p.CEDAR[0])
     front = walls.rectangle(-X, Y0 - 0.85, X, 3.6)
     roofs.floor(r, -X + 0.1, Y0 - 0.8, X - 0.1, 3.6, TOP + 0.02, p.ROOF)
-    with r.placed(0, 0, 0):
-        parapet(r, front, H + 0.02, TOP + 0.5)
+    parapet(r, front, H + 0.02, TOP + 0.5)
     merlons(r, front, TOP + 0.5, step=1.05, size=0.56, thick=0.22, sides=(0,))
     hole = dict(w=0.6, h=0.7, z=1.0)
     walls.upper(r, UPPER, H, 2.5, [[walls.window(3.95, 1.5, 1.9, 0.28, bars=0, shutter=p.BLUE)], [walls.window(1.7, **hole), walls.window(4.5, **hole)], [walls.window(2.2, **hole), walls.window(5.7, **hole)], [walls.window(1.7, **hole), walls.window(4.5, **hole)]])
@@ -131,8 +130,8 @@ def _gear(i):
         goods.oar(i, (-3.05, 2.27 + k * 0.24, F + 0.005), (-3.49, 2.27 + k * 0.24, F + 2.75))
     # Props of wood hold the ship upright.
     for side in (-1, 1):
-        for y in (-1.6, 1.6, 4.6):
-            i.beam((side * 1.98, y, F), (side * 1.18, y, 1.45), 0.12, 0.12, p.DARK_CEDAR)
+        for y, x in ((-1.6, 1.14), (1.6, 1.27), (4.6, 1.14)):
+            i.beam((side * 1.98, y, F), (side * x, y, 1.45), 0.12, 0.12, p.DARK_CEDAR)
 
 
 def _site(parts):

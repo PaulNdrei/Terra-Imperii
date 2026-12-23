@@ -102,7 +102,7 @@ def tusk(part, x, y, z, size=1.0, turn=0.0):
 
 
 def ingots(part, x, y, z, rows=2, color=p.SILVER, turn=0.0):
-    """Bars of tin and silver from the west."""
+    """Bars of metal in rows."""
     with part.placed(x, y, z, turn=turn):
         for row in range(rows):
             for k in range(3 - row):

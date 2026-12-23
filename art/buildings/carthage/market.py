@@ -22,7 +22,7 @@ def build(m):
             (_fish if n else _cloth)(b, m.interior)
     _middle(b)
     m.marker("Door", 0, -3.9, 0)
-    seats = [(-2.75, 2.85, 0.1, 0), (0.0, 3.05, 0.1, 0)]
+    seats = [(-2.75, 2.85, 0.1, 0), (-0.15, 2.95, 0.1, 0)]
     for x, y, turn in STALLS:
         a = math.radians(turn)
         seats.append((x - math.sin(a) * 0.45, y + math.cos(a) * 0.45, 0.025, turn))
@@ -70,17 +70,17 @@ def _counters(b, i):
     goods.tusk(i, 0.12, y - 0.12, z, 0.75, turn=5)
     for k in range(4):
         goods.pot(i, -0.25 + k * 0.2, y + 0.2, z, 0.2, color=p.GLASS[k], sides=6)
-    goods.shelf(i, 0.75, 3.55, 0.1, w=1.2, h=1.5, rows=3, goods=lambda q, a, c, d, n: goods.pot(q, a, c, d, 0.25, color=p.GLASS[n % 4], sides=5))
+    goods.shelf(i, 0.95, 3.41, 0.1, w=1.2, h=1.5, rows=3, goods=lambda q, a, c, d, n: goods.pot(q, a, c, d, 0.25, color=p.GLASS[n % 4], sides=5))
     goods.ingots(i, 2.15, y, z, rows=2)
     goods.ingots(i, 2.75, y, z, rows=1, color=p.BRONZE)
     i.lathe(3.3, y, z, [(0.1, 0), (0.24, 0.12), (0.25, 0.16)], p.BRONZE, sides=8, top=False, bottom=True)
     i.lathe(3.3, y, z + 0.1, [(0.2, 0), (0.06, 0.08)], p.SILVER, sides=8)
     for k in range(4):
-        i.box(3.4 + (k % 2) * 0.3, 3.45, 0.1 + (k // 2) * 0.2, 0.28, 0.5, 0.19, p.CEDAR, bevel=0.0)
+        i.box(3.4 + (k % 2) * 0.3, 3.33, 0.1 + (k // 2) * 0.2, 0.28, 0.5, 0.19, p.CEDAR, bevel=0.0)
 
 
 def _stall(b, r, trim):
-    """Two oars and two poles hold a sail over a low table."""
+    """Four poles hold a sail over a low table."""
     w = 1.35
     for x in (-w, w):
         roofs.pole(b, x, -1.0, 0, 2.05, 0.05, p.PALE_WOOD)

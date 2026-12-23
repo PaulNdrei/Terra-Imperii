@@ -1,4 +1,4 @@
-"""The date palm. Few of them stand in the towns of Carthage, so the set keeps its own small one."""
+"""The date palm. The set has its own small one."""
 
 import math
 

@@ -68,15 +68,15 @@ def galley(part, x, y, z, length=13.4, beam=2.5, tilt=0.0, sail=p.PURPLE):
                 part.box(side * w * 1.0, front + t * length, 1.02, 0.09, 0.2, 0.17, p.LINEN[1], bevel=0.0, bottom=True)
         for k in range(7):
             part.box(0, front + length * (0.26 + k * 0.075), 1.1, beam * 0.86, 0.22, 0.2, p.PALE_WOOD, bevel=0.0, bottom=True)
-        part.rod((0.0, front + 2.9, 1.42), (0.0, back - 2.7, 1.52), 0.1, p.CEDAR, sides=7)
+        part.rod((0.0, front + 2.9, 1.39), (0.0, back - 2.7, 1.39), 0.1, p.CEDAR, sides=7)
         for k in range(6):
             part.rod((0.35, front + 3.6 + k * 0.85, 1.42), (0.35, front + 4.4 + k * 0.85, 1.42), 0.13 + 0.015 * (k % 2), sail, sides=7)
         # A small tent of cloth for the captain.
         w = _width(spots, back - 2.0)
         y0, y1 = back - 2.5, back - 1.4
         for side in (1, -1):
-            part.box(side * (w - 0.12), y0, 1.6, 0.06, 0.06, 1.05, p.CEDAR, bevel=0.0)
-            part.box(side * (w - 0.3), y1, 1.75, 0.06, 0.06, 0.95, p.CEDAR, bevel=0.0)
+            part.box(side * (w - 0.12), y0, 1.38, 0.06, 0.06, 1.27, p.CEDAR, bevel=0.0)
+            part.box(side * (w - 0.3), y1, 1.61, 0.06, 0.06, 1.09, p.CEDAR, bevel=0.0)
         rows = [[(math.cos(a) * (w - 0.1 - 0.15 * n), yy, 2.6 + math.sin(a) * 0.42) for a in (math.pi * k / 6 for k in range(7))] for n, yy in enumerate((y0, y1))]
         part.sheet(rows, lambda _r, k: p.PURPLE if k % 2 else p.LINEN[0], thick=0.03)
 

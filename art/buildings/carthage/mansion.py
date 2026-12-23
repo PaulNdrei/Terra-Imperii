@@ -132,7 +132,7 @@ def _roof(r):
         r.rod((3.7, -2.8 + k * 0.96, TOP + 2.05), (6.6, -2.8 + k * 0.96, TOP + 2.05), 0.035, p.PALE_WOOD, sides=4)
     # The vine climbs a pole from its jar, and then it follows the bars.
     r.rod((3.72, -2.85, TOP + 0.3), (3.95, -2.8, TOP + 2.0), 0.035, p.DARK_CEDAR, sides=4)
-    props.vine(r, [(4.0, -2.8), (4.0, -0.88), (6.3, -0.88), (6.3, 1.04), (4.0, 1.04)], TOP + 2.0, leaves=8, spread=0.14)
+    props.vine(r, [(4.0, -2.8), (4.0, -0.88), (6.3, -0.88), (6.3, 1.04), (4.0, 1.04)], TOP + 2.0, leaves=8, spread=0.1)
     goods.rug(r, 5.1, -0.3, TOP, 1.5, 2.6, color=p.BLUE, inner=p.PURPLE)
     for k in range(10):
         r.lump(-5.9 + (k % 5) * 0.3, -6.2 + (k // 5) * 0.32, TOP, (0.24, 0.2, 0.09), p.FIG, sides=5, small=True)

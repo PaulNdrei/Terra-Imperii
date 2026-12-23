@@ -56,8 +56,8 @@ def _quay(b, goods_too=True):
     goods.jar(b, -3.95, Y0 - 0.38, F, 0.95, tilt=-9)
     # Jars wait at the wall between the doors, and cedar from the mountains lies beside the boat.
     goods.rack(b, 0.35, Y0 - 0.55, F, count=3, size=1.0)
-    for k, (y, z) in enumerate(((0, 0), (0.24, 0), (0.48, 0), (0.12, 0.2), (0.36, 0.2), (0.24, 0.4))):
-        b.rod((-3.7, -7.4 + y, F + 0.11 + z), (-1.4, -7.4 + y, F + 0.11 + z), 0.11, p.CEDAR, sides=7, end_color=p.PALE_WOOD[1])
+    for k, (y, z) in enumerate(((0, 0), (0.22, 0), (0.44, 0), (0.11, 0.19), (0.33, 0.19), (0.22, 0.38))):
+        b.rod((-3.7, -7.48 + y, F + 0.11 + z), (-1.4, -7.48 + y, F + 0.11 + z), 0.11, p.CEDAR, sides=7, end_color=p.PALE_WOOD[1])
 
 
 def _roof(r):

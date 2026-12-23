@@ -133,4 +133,4 @@ def _site(parts):
     # The posts of the upper floor stand first.
     for x in (X0 + 0.17, 0, X1 - 0.17):
         for y in (Y0 + 0.17, FRONT - 0.17):
-            three.box(x, y, H + 0.17, 0.3, 0.3, 1.7, p.SANDSTONE, bevel=0.0)
+            three.box(x, y, H + 0.155, 0.3, 0.3, 1.7, p.SANDSTONE, bevel=0.0)

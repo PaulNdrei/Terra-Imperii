@@ -98,8 +98,8 @@ def _hall(i):
     for k, x in enumerate((-2.3, 0.0, 2.3)):
         goods.pot(i, x, 3.95, F, 0.5, color=p.CLAY, fill=p.PURPLES[k])
     goods.shelf(i, -4.65, 1.75, F, w=1.1, h=1.4, turn=90, goods=lambda q, x, y, z, n: goods.cloth(q, x, y, z, 0.3, 0.24, 2))
-    goods.table(i, 0.0, 2.3, F, 0.85, 0.5)
-    goods.cloth(i, -0.15, 2.3, F + 0.72, 0.36, 0.3, 3)
+    goods.table(i, 0.0, 1.98, F, 0.85, 0.5)
+    goods.cloth(i, -0.15, 1.98, F + 0.72, 0.36, 0.3, 3)
     goods.basket(i, 4.55, 1.4, F, 0.5, fill=p.LINEN)
 
 

@@ -14,7 +14,7 @@ Read `../AGENTS.md` first: the parts, the markers and the limits are the same. `
 - **Floors** of homes are red mortar with small white chips (`ground.red_floor`).
 - **Water is everywhere:** `line.basin` makes a cistern head, a bath or a vat. It always has round ends.
 - **Columns** carry two scrolls (`signs.column`). Battlements in steps (`line.merlons`) stand only on a temple, on the mansion, at the harbor and in the market.
-- **Strong colors:** blue belongs on doors, shutters and scrolls. Purple belongs on cloth, on bands of discs and on ships. The outside of a wall stays white.
+- **Strong colors:** blue belongs on doors, shutters and scrolls. Small things, such as rugs, stools and oars, may be blue too. Purple belongs on cloth, on bands of discs and on ships. The outside of a wall stays white.
 - **The sign of Tanit** is a triangle, a bar and a disc, and on a wall it is cut in a plate of stone, in the color `CARVED`. Use it at a home, the market and the temple, and nowhere else. In a red floor it is white chips, and on the temple it is gold. Never give it a face, hands or hair.
 - **The temple** shows no figure of a god and no rite. Its two free pillars follow the temple of Tyre, the mother city. They are our choice for Carthage. The set has no tophet.
 - **The ship shed** brings its own piece of the harbor, between two stone arms at the front. A later harbor puts its water there, 0.1 m over the ground.

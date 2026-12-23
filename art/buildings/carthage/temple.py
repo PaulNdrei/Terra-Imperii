@@ -24,7 +24,7 @@ def build(m):
     _site(m.stages)
 
 
-def _gate(b, dressed=True):
+def _gate(b):
     y0, y1 = PORCH
     for side in (-1, 1):
         room = walls.rectangle(*((-X, y0, -1.75, y1) if side < 0 else (1.75, y0, X, y1)))

@@ -120,7 +120,7 @@ def _niche(part, o, deep, color):
 
 
 def _door(part, o, thick, leaf=p.BLUE, trim=p.SANDSTONE, sign=p.PURPLE, open=84, step=True, leaves=1):
-    """Two posts and a lintel, each one long stone. The sign over the door guards the house."""
+    """Two posts and a lintel, each one long stone. A store or a temple has a sign over the door."""
     wide = 0.2
     for x in (o.low - wide / 2 + 0.03, o.high + wide / 2 - 0.03):
         part.box(x, thick / 2 - 0.02, o.z, wide, thick + 0.12, o.h - 0.02, trim, bevel=0.0)

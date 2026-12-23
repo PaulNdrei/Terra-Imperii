@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -74,6 +75,9 @@ internal static class OrderFormat
             case EndAgreement end:
                 Start(to, 16, end.Agreement);
                 break;
+            case Study study:
+                Start(to, 17, (int)study.Piece);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -100,6 +104,7 @@ internal static class OrderFormat
             14 => new AnswerMessenger(from.Int(), Known<Choice>(from)),
             15 => new SendGift(from.Int(), Known<Good>(from), from.Int()),
             16 => new EndAgreement(from.Int()),
+            17 => new Study(Known<Piece>(from)),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

@@ -11,6 +11,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Homes;
 using Terra.Sim.Work;
 
@@ -289,6 +290,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             return view.Model.Work(0);
         }
+        if (deed == Deed.Learn)
+        {
+            // The first place is for the teacher.
+            return view.Model.Work(1 + Schools.Pupils(clock.Shown, new(clock.Shown.Get<Doing>(person).Act.Target)).TakeWhile(pupil => pupil != person).Count());
+        }
         if (deed == Deed.Eat)
         {
             // Beside the food, and not all at one point.
@@ -337,6 +343,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         Deed.Grind => Move.Grind,
         Deed.Bake => Move.Knead,
         Deed.DrawWater => Move.DrawWater,
+        Deed.Teach => Move.Talk,
+        Deed.Learn => Move.Sit,
         Deed.Take or Deed.Drink => Move.Take,
         Deed.Put or Deed.Kindle => Move.Put,
         Deed.Sleep => Move.Sleep,

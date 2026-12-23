@@ -1,7 +1,9 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Work;
 
@@ -59,9 +61,13 @@ public static class BuildingWords
             }
             return texts[$"state.{building.Type}"];
         }
-        if (Storage.Room(world, entity, recipe.Out) < recipe.Amount)
+        if (Storage.Room(world, entity, recipe.Out) < Gains.Batch(world, Ownership.Of(world, entity), recipe))
         {
             return texts["state.output-full", texts[$"good.{recipe.Out}"]];
+        }
+        if (building.Type == BuildingType.School && Schools.Subject(world, Ownership.Of(world, entity)) is null)
+        {
+            return texts["state.school-done"];
         }
         var held = world.Get<Stock>(entity).Held;
         var missing = GoodKinds.All.Where(good => held[good] < recipe.In[good]).Select(good => texts[$"good.{good}"]).ToArray();
@@ -80,14 +86,18 @@ public static class BuildingWords
         string.Join(texts["and"], GoodKinds.All.Where(good => cost[good] > 0).Select(good => texts[$"units.{good}", cost[good]]));
 
     /// <summary>What a workshop makes from what, or null when it makes nothing.</summary>
-    public static string? Recipe(Texts texts, BuildingType type)
+    public static string? Recipe(World world, Texts texts, BuildingType type)
     {
         var kind = BuildingKinds.Of(type);
         if (kind.Recipe is not { } recipe)
         {
             return kind.Gathers == Good.None ? null : texts["recipe.gathers", texts[$"good.{kind.Gathers}"]];
         }
-        var made = texts[$"units.{recipe.Out}", recipe.Amount];
+        if (recipe.Out == Good.None)
+        {
+            return texts["recipe.lesson", Price(texts, recipe.In)];
+        }
+        var made = texts[$"units.{recipe.Out}", Gains.Batch(world, Ownership.FirstCity, recipe)];
         return recipe.In.Total == 0 ? texts["recipe.free", made] : texts["recipe", Price(texts, recipe.In), made];
     }
 

@@ -114,7 +114,7 @@ internal sealed partial class CommandCard : MarblePlate
                 : Texts["replace.fits", change.Fits.Count, change.Fits.Count + change.Refused.Count];
         }
         var missing = BuildMenu.Missing(_play.World, type, copies);
-        var recipe = BuildingWords.Recipe(Texts, type);
+        var recipe = BuildingWords.Recipe(_play.World, Texts, type);
         return new(
             Texts[$"building.{type}"],
             Texts[$"about.{type}"] + (recipe is null ? "" : $"\n{recipe}"),

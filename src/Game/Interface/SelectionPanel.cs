@@ -111,7 +111,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         }
         else
         {
-            if (BuildingWords.Recipe(Texts, kind.Type) is { } recipe)
+            if (BuildingWords.Recipe(World, Texts, kind.Type) is { } recipe)
             {
                 parts.Add(Style.Text(recipe, 14, Style.SoftInk));
             }

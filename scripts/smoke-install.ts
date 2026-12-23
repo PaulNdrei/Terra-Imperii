@@ -1,0 +1,117 @@
+// `bun run smoke-install`: the life of an installed game, from the files in `dist`. It installs a
+// release, starts it, lets it update itself to a newer signed release, and starts the new version.
+import { generateKeyPairSync } from "node:crypto";
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { assetName, hostPlatform, launcherAsset, launcherProgram } from "./lib/build-plan.ts";
+import { checksumsText, signChecksums } from "./lib/release-files.ts";
+
+const root = join(import.meta.dirname, "..");
+const dist = join(root, "dist");
+const work = mkdtempSync(join(tmpdir(), "terra-smoke-"));
+const installed = join(work, "installed");
+const windows = hostPlatform === "windows";
+const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+
+// Godot reads `override.cfg` beside the program, so one export can act as two versions.
+function makeRelease(version: string): void {
+  const folder = join(work, "releases", version);
+  const game = join(work, `game-${version}`);
+  mkdirSync(folder, { recursive: true });
+  cpSync(join(dist, "game"), game, { recursive: true });
+  writeFileSync(join(game, "override.cfg"), `[application]\nconfig/version="${version}"\n`);
+  const zip = join(folder, assetName(hostPlatform));
+  const command = windows
+    ? [`${process.env["SystemRoot"]}\\System32\\tar.exe`, "-a", "-cf", zip, "*"]
+    : ["zip", "-qr", zip, "."];
+  if (Bun.spawnSync(command, { cwd: game }).exitCode !== 0) throw new Error("The zip failed.");
+  copyFileSync(join(dist, launcherAsset(hostPlatform)), join(folder, launcherAsset(hostPlatform)));
+  const names = [assetName(hostPlatform), launcherAsset(hostPlatform)];
+  const text = checksumsText(
+    version,
+    names.map((name) => ({ name, bytes: readFileSync(join(folder, name)) })),
+  );
+  writeFileSync(join(folder, "SHA256SUMS"), text);
+  writeFileSync(join(folder, "SHA256SUMS.sig"), signChecksums(text, privateKey));
+}
+
+async function until(what: string, done: () => boolean): Promise<void> {
+  const end = Date.now() + 60_000;
+  while (!done()) {
+    if (Date.now() > end) throw new Error(`This did not happen in one minute: ${what}`);
+    await Bun.sleep(200);
+  }
+  console.log(`ok: ${what}`);
+}
+
+let latest = "0.0.1";
+const server: Bun.Server<undefined> = Bun.serve({
+  port: 0,
+  fetch(request): Response {
+    const path = new URL(request.url).pathname;
+    if (path !== "/latest") return new Response(Bun.file(join(work, "releases", path)));
+    const names = [assetName(hostPlatform), "SHA256SUMS", "SHA256SUMS.sig"];
+    return Response.json({
+      tag_name: `v${latest}`,
+      assets: names.map((name) => ({ name, browser_download_url: `${server.url}${latest}/${name}` })),
+    });
+  },
+});
+const env = {
+  ...process.env,
+  TERRA_RELEASE_URL: `${server.url}0.0.1`,
+  TERRA_INSTALL_DIR: installed,
+  TERRA_NO_SHORTCUT: "1",
+  TERRA_UPDATE_FEED: `${server.url}latest`,
+  TERRA_UPDATE_TEST_KEY: publicKey.export({ format: "der", type: "spki" }).toString("base64"),
+};
+const version = (name: string, ...rest: string[]): string => join(installed, "versions", name, ...rest);
+
+async function start(): Promise<void> {
+  const launcher = Bun.spawn(
+    [join(installed, launcherProgram(hostPlatform)), "--headless", "--", "--quit-after-update-check=1"],
+    { env, stdout: "inherit", stderr: "inherit" },
+  );
+  if ((await launcher.exited) !== 0) throw new Error("The launcher failed.");
+}
+
+try {
+  makeRelease("0.0.1");
+  makeRelease("0.0.2");
+  const install = windows
+    ? [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        join(root, "install", "install.ps1"),
+      ]
+    : ["sh", join(root, "install", "install.sh")];
+  // Not spawnSync: the server of this script must answer the installer.
+  if ((await Bun.spawn(install, { env, stdout: "inherit", stderr: "inherit" }).exited) !== 0) {
+    throw new Error("The install failed.");
+  }
+  await until("the game is installed", () => existsSync(version("0.0.1")));
+  latest = "0.0.2";
+  await start();
+  await until("the installed game starts", () => existsSync(version("0.0.1", ".started")));
+  await until("the game installs the new version", () => existsSync(version("0.0.2")));
+  await start();
+  await until("the next start opens the new version", () => existsSync(version("0.0.2", ".started")));
+  // The last game needs a moment to close its files.
+  await Bun.sleep(3000);
+} finally {
+  await server.stop(true);
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+}

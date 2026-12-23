@@ -1,0 +1,38 @@
+# Installs Terra Imperii for this user: irm https://github.com/guplem/Terra-Imperii/releases/latest/download/install.ps1 | iex
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$from = if ($env:TERRA_RELEASE_URL) { $env:TERRA_RELEASE_URL } else { 'https://github.com/guplem/Terra-Imperii/releases/latest/download' }
+$root = if ($env:TERRA_INSTALL_DIR) { $env:TERRA_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\TerraImperii' }
+$zip = 'terra-imperii-windows-x64.zip'
+$launcher = 'terra-imperii-launcher-windows-x64.exe'
+$work = Join-Path ([IO.Path]::GetTempPath()) ('terra-' + [guid]::NewGuid())
+New-Item -ItemType Directory -Force $work, (Join-Path $root 'versions') | Out-Null
+try {
+    Write-Host 'Downloading Terra Imperii...'
+    foreach ($name in 'SHA256SUMS', $zip, $launcher) {
+        Invoke-WebRequest -UseBasicParsing "$from/$name" -OutFile (Join-Path $work $name)
+    }
+    $sums = Get-Content (Join-Path $work 'SHA256SUMS')
+    if ($sums[0] -notmatch '^# version (\d+\.\d+\.\d+)$') { throw 'The release has no version.' }
+    $version = $Matches[1]
+    foreach ($name in $zip, $launcher) {
+        $hash = (Get-FileHash -Algorithm SHA256 (Join-Path $work $name)).Hash.ToLower()
+        if ($sums -notcontains "$hash  $name") { throw "$name is damaged. Try again." }
+    }
+    $target = Join-Path $root "versions\$version"
+    if (-not (Test-Path $target)) {
+        Expand-Archive (Join-Path $work $zip) "$target.tmp" -Force
+        Move-Item "$target.tmp" $target
+    }
+    $program = Join-Path $root 'TerraImperii.exe'
+    Copy-Item (Join-Path $work $launcher) $program -Force
+    if (-not $env:TERRA_NO_SHORTCUT) {
+        $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) 'Terra Imperii.lnk'))
+        $link.TargetPath = $program
+        $link.WorkingDirectory = $root
+        $link.IconLocation = "$target\TerraImperiiGame.exe"
+        $link.Save()
+    }
+    Write-Host "Terra Imperii $version is ready. Open it from the Start menu."
+}
+finally { Remove-Item -Recurse -Force $work }

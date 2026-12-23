@@ -30,7 +30,8 @@ An issue states a clear goal. It also shows which parts the person decided and w
    - **Proposed solution:** only when the person proposed one.
    - **Notes for the implementer:** each conflict with the code that would break the goal.
    - **Done when:** behavior that a person can see, not implementation steps. Cover the goal, each decision, and each assumption that changes what the person gets. Name a front end only when it has the feature.
-7. **Add labels.** Add `waiting-for-human-check` when an agent wrote the issue. Add `requires-human-intervention` when only a person can do the next step. Add no other label.
+7. **Add labels.** Add `waiting-for-human-check` when an agent wrote the issue. Add `requires-human-intervention` when only a person can do the next step. Add `later` when the person wants it after other work. Add no other label.
+   - **When it must wait for another issue,** tell GitHub, not only the text: `gh api -X POST repos/guplem/Terra-Imperii/issues/<n>/dependencies/blocked_by -F issue_id=$(gh api repos/guplem/Terra-Imperii/issues/<blocker> --jq .id)`. It becomes free by itself when the other one closes. Mark only a real block. Two issues that touch the same file can go on together.
 8. **Review each issue.** Do this step for every issue.
    - Read the issue again yourself, against the code and the decisions. Check each reference to another issue.
    - Start 2 sub-agents for each issue: 1 mid-tier and 1 top-tier. A top-tier sub-agent uses a strong general model of your own vendor, such as Claude Opus or GPT Sol, not a special top model such as Claude Fable or GPT Astra. A mid-tier sub-agent uses a mid-size model of that vendor. Give both sub-agents only the issue number and each decision, with the answers that led to it. Do not give them your reasoning: they read the issue and the code by themselves. They change nothing, and they report:

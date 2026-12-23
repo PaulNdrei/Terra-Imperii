@@ -30,6 +30,9 @@ public sealed record SaveHeader
 
     public string Hints { get; init; } = "";
 
+    /// <summary>The branches with a win that the player saw. A win that waits shows itself after the load.</summary>
+    public string Wins { get; init; } = "";
+
     /// <summary>The speed of the time, or 0 for a pause.</summary>
     public int Speed { get; init; }
 
@@ -48,6 +51,7 @@ public sealed record SaveHeader
         People = Math.Max(0, People),
         View = View ?? "",
         Hints = Hints ?? "",
+        Wins = Wins ?? "",
         Speed = Math.Clamp(Speed, 0, FastestSpeed),
     };
 

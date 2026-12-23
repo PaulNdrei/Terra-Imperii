@@ -7,6 +7,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { github } from "./lib/github.ts";
 import { galleryOf, withGallery, withPicture, type Picture } from "./lib/pr-pictures.ts";
 import { ffmpeg } from "./lib/showcase-look.ts";
 
@@ -30,26 +31,6 @@ for (const file of [picture, before]) {
   }
 }
 
-function api(path: string, method = "GET", data?: unknown): any {
-  const result = Bun.spawnSync(
-    [
-      "gh",
-      "api",
-      "-X",
-      method,
-      `repos/${repository}/${path}`,
-      ...(data === undefined ? [] : ["--input", "-"]),
-    ],
-    { stdin: data === undefined ? "ignore" : Buffer.from(JSON.stringify(data)) },
-  );
-  const text = result.stdout.toString();
-  if (result.exitCode !== 0) {
-    if (text.includes('"404"')) return undefined;
-    throw new Error(`GitHub refused ${method} ${path}: ${text} ${result.stderr.toString()}`);
-  }
-  return JSON.parse(text);
-}
-
 const folder = `pr-${number}`;
 const temporary = mkdtempSync(join(tmpdir(), "terra-pictures-"));
 
@@ -62,13 +43,13 @@ function small(file: string, name: string): string {
     ? ["-t", `${longestVideo}`, "-c:v", "libwebp_anim", "-loop", "0", "-quality", "40"]
     : ["-c:v", "libwebp", "-quality", "85"];
   ffmpeg(["-i", file, "-vf", size, "-an", ...form, target]);
-  return api("git/blobs", "POST", { content: readFileSync(target).toString("base64"), encoding: "base64" })
+  return github("git/blobs", "POST", { content: readFileSync(target).toString("base64"), encoding: "base64" })
     .sha;
 }
 
 function publish(): string {
-  const tip: string | undefined = api(`git/ref/heads/${branch}`)?.object.sha;
-  const list = tip && api(`contents/${folder}/pictures.json?ref=${tip}`);
+  const tip: string | undefined = github(`git/ref/heads/${branch}`)?.object.sha;
+  const list = tip && github(`contents/${folder}/pictures.json?ref=${tip}`);
   const old: Picture[] = list ? JSON.parse(Buffer.from(list.content, "base64").toString()) : [];
   const pictures = withPicture(old, added);
   const text = (path: string, content: string) => ({
@@ -79,7 +60,7 @@ function publish(): string {
   });
   const replaced = old.filter((item) => item.caption === caption);
   const gone = replaced.flatMap((item) => [item.now, ...(item.before ? [item.before] : [])]);
-  const tree = api("git/trees", "POST", {
+  const tree = github("git/trees", "POST", {
     ...(tip ? { base_tree: tip } : {}),
     tree: [
       ...blobs.map(([name, sha]) => ({ path: `${folder}/${name}`, mode: "100644", type: "blob", sha })),
@@ -88,17 +69,17 @@ function publish(): string {
       text("README.md", `# Pull request ${number}\n\n${galleryOf(pictures, (file) => file)}\n`),
     ],
   }).sha;
-  const commit = api("git/commits", "POST", {
+  const commit = github("git/commits", "POST", {
     message: `docs: show pictures of pull request ${number}`,
     tree,
     parents: tip ? [tip] : [],
   }).sha;
-  if (tip) api(`git/refs/heads/${branch}`, "PATCH", { sha: commit, force: false });
-  else api("git/refs", "POST", { ref: `refs/heads/${branch}`, sha: commit });
-  const { body } = api(`pulls/${number}`);
+  if (tip) github(`git/refs/heads/${branch}`, "PATCH", { sha: commit, force: false });
+  else github("git/refs", "POST", { ref: `refs/heads/${branch}`, sha: commit });
+  const { body } = github(`pulls/${number}`);
   const url = (file: string): string =>
     `https://github.com/${repository}/blob/${commit}/${folder}/${file}?raw=true`;
-  api(`pulls/${number}`, "PATCH", { body: withGallery(body ?? "", galleryOf(pictures, url)) });
+  github(`pulls/${number}`, "PATCH", { body: withGallery(body ?? "", galleryOf(pictures, url)) });
   return `https://github.com/${repository}/tree/${branch}/${folder}`;
 }
 

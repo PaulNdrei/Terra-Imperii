@@ -1,0 +1,139 @@
+using System.Globalization;
+using Terra.Game.Shell;
+using Terra.Play.Build;
+using Terra.Sim;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using SimLand = Terra.Sim.Terrain.Land;
+using SimWorld = Terra.Sim.Core.World;
+
+namespace Terra.Game.Play;
+
+/// <summary>
+/// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
+/// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
+/// many seconds of the game.
+/// </summary>
+internal static class Demo
+{
+    private static readonly (BuildingType Type, int East, int South, int Turn)[] Village =
+    [
+        (BuildingType.WoodCamp, -20, 14, 3), (BuildingType.Hut, -14, 6, 3), (BuildingType.Hut, 9, 9, 2),
+        (BuildingType.Well, 4, 2, 0), (BuildingType.Mill, 12, -14, 0), (BuildingType.Bakery, 3, -18, 0),
+        (BuildingType.Hut, -15, -4, 3), (BuildingType.Quarry, 40, 40, 0),
+    ];
+
+    public static void Prepare(SimWorld world)
+    {
+        var scene = Arguments.Value("scene");
+        if (Arguments.Value("citizens") is { } people)
+        {
+            AddPeople(world, int.Parse(people, CultureInfo.InvariantCulture));
+        }
+        var rules = world.Copy(GameRules.Systems());
+        if (scene is "village" or "town")
+        {
+            Order(rules, Village);
+            Road(rules, scene == "town" ? 24 : 9);
+            rules.Tick();
+        }
+        if (scene == "town")
+        {
+            for (var i = 0; i < 26; i++)
+            {
+                var type = (i % 6) switch { 1 => BuildingType.Farm, 3 => BuildingType.Store, 5 => BuildingType.Bakery, _ => BuildingType.Hut };
+                Order(rules, [(type, (i % 7 * 11) - 34, (i / 7 * 13) - 30, i % 4)]);
+                rules.Tick();
+            }
+            Finish(rules);
+        }
+        if (Arguments.Value("play-for") is { } seconds)
+        {
+            var ticks = double.Parse(seconds, CultureInfo.InvariantCulture) * SimWorld.TicksPerSecond;
+            for (var i = 0; i < ticks; i++)
+            {
+                rules.Tick();
+            }
+        }
+        world.Become(rules.Copy([]));
+    }
+
+    /// <summary>The nearest place to a wish where the building fits.</summary>
+    public static Draft? Near(SimWorld world, BuildingType type, int east, int south, int turn, int farthest = 60)
+    {
+        var start = Cell.Of(world.All<SimLand>()[0].Component.Start);
+        for (var ring = 0; ring <= farthest; ring++)
+        {
+            for (var i = 0; i < Math.Max(1, ring * 8); i++)
+            {
+                var (c, r) = OnRing(ring, i);
+                var draft = Draft.At(world, type, new Cell(start.C + east + c, start.R + south + r).Center, turn);
+                if (draft.Fits)
+                {
+                    return draft;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static (int C, int R) OnRing(int ring, int i)
+    {
+        var (side, along) = ring == 0 ? (0, 0) : (i / (ring * 2), (i % (ring * 2)) - ring);
+        return side switch { 0 => (along, -ring), 1 => (ring, along), 2 => (-along, ring), _ => (-ring, -along) };
+    }
+
+    private static void Order(SimWorld world, IEnumerable<(BuildingType Type, int East, int South, int Turn)> wishes)
+    {
+        foreach (var (type, east, south, turn) in wishes)
+        {
+            if (Near(world, type, east, south, turn) is { } draft)
+            {
+                OrderSystem.Give(world, draft.Order);
+                world.Tick();
+            }
+        }
+    }
+
+    private static void Road(SimWorld world, int length)
+    {
+        var start = Cell.Of(world.All<SimLand>()[0].Component.Start);
+        OrderSystem.Give(world, Draft.Road(world, new(start.C - length, start.R + 3), new(start.C + (length / 2), start.R + 2)).Order);
+        OrderSystem.Give(world, Draft.Road(world, new(start.C, start.R - 1), new(start.C, start.R + 12)).Order);
+    }
+
+    private static void AddPeople(SimWorld world, int count)
+    {
+        var models = world.All<Citizen>();
+        for (var i = models.Count; i < count; i++)
+        {
+            var (model, citizen) = models[i % models.Count];
+            var at = world.Get<Position>(model);
+            var person = world.Create();
+            world.Set(person, new Position(at.X + (i % 11 * 900) - 4_500, at.Z + (i / 11 * 700)));
+            world.Set(person, citizen);
+            world.Set(person, Hands.Empty);
+            world.Set(person, Skills.None);
+        }
+    }
+
+    // Every site is ready at once. The rules never do this.
+    private static void Finish(SimWorld world)
+    {
+        foreach (var (site, _) in world.All<Site>())
+        {
+            world.Remove<Site>(site);
+            world.Remove<WorkDone>(site);
+            world.Remove<Stock>(site);
+            if (!world.Get<Building>(site).Kind.Open)
+            {
+                var isStore = world.Get<Building>(site).Type == BuildingType.Store;
+                world.Set(site, isStore ? new Stock(Amounts.Of((Good.Wood, 40), (Good.Stone, 30), (Good.Grain, 20), (Good.Bread, 30))) : Stock.Empty);
+            }
+        }
+    }
+}

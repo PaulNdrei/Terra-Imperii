@@ -4,7 +4,8 @@ using Godot;
 namespace Terra.Game.Shell;
 
 /// <summary>
-/// Saves one picture and closes the game: `--capture=file.png`. `--after=4` waits some seconds first, to show a change. It also prints how much the scene
+/// Saves one picture and closes the game: `--capture=file.png`. `--size=1280x720` gives another
+/// size, and `--after=4` waits some seconds first. It also prints how much the scene
 /// costs to draw, so a check can limit it on a computer with no graphics card.
 /// </summary>
 public sealed partial class Capture(string file) : Node
@@ -24,7 +25,8 @@ public sealed partial class Capture(string file) : Node
     {
         // Every capture has the same size, on each screen.
         DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
-        DisplayServer.WindowSetSize(new Vector2I(1600, 900));
+        var size = (Arguments.Value("size") ?? "1600x900").Split('x').Select(int.Parse).ToArray();
+        DisplayServer.WindowSetSize(new Vector2I(size[0], size[1]));
     }
 
     public override void _Process(double delta)

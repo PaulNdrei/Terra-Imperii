@@ -1,0 +1,64 @@
+using Godot;
+using Terra.Game.Buildings;
+using Terra.Game.Play;
+
+namespace Terra.Game.Interface;
+
+/// <summary>All panels over the world. It reads the world some times in a second, and it never changes it.</summary>
+internal sealed partial class PlayInterface : CanvasLayer
+{
+    private const double SecondsBetweenLooks = 0.1;
+
+    private readonly PlayState _play;
+    private readonly IconStudio _studio;
+    private readonly TopBar _top;
+    private readonly SelectionPanel _selection;
+    private readonly CommandCard _commands;
+    private readonly SideNotes _notes;
+    private readonly PointerWords _words;
+    private double _sinceLook = 1;
+    private int _seenSelection = -1;
+    private Mode _seenMode;
+
+    public PlayInterface(PlayState play, Controls controls, Placer placer, Paints paints, Func<Vector2, float> height)
+    {
+        _play = play;
+        _studio = new IconStudio(paints);
+        _top = new TopBar(play, _studio);
+        _selection = new SelectionPanel(play, _studio);
+        _commands = new CommandCard(play, _studio);
+        _notes = new SideNotes(play);
+        _words = new PointerWords(play, controls, placer, height);
+    }
+
+    public PlayInterface()
+        : this(null!, null!, null!, null!, _ => 0)
+    {
+    }
+
+    public override void _Ready()
+    {
+        AddChild(_studio);
+        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, new TipLayer()])
+        {
+            AddChild(part);
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        // A click shows its panel at once. The numbers can wait a little.
+        _sinceLook += delta;
+        if (_sinceLook < SecondsBetweenLooks && _play.Selection.Version == _seenSelection && _play.Mode == _seenMode)
+        {
+            return;
+        }
+        (_sinceLook, _seenSelection, _seenMode) = (0, _play.Selection.Version, _play.Mode);
+        _top.Refresh();
+        _top.ResetSize();
+        _top.Position = new((_top.GetViewportRect().Size.X - _top.Size.X) / 2, 8);
+        _selection.Refresh();
+        _commands.Refresh();
+        _notes.Refresh();
+    }
+}

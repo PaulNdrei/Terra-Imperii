@@ -1,0 +1,109 @@
+using Godot;
+
+namespace Terra.Game.Interface;
+
+/// <summary>What a tooltip says: a name, what it does, what it costs, what is missing, and its key.</summary>
+internal sealed record Tip(string Title, string Body = "", string Price = "", string Missing = "", string Key = "");
+
+/// <summary>A square bronze button with a picture and the letter of its key.</summary>
+internal sealed partial class SlotButton : Control
+{
+    private readonly Texture2D? _picture;
+    private readonly string _key;
+    private readonly Action _press;
+    private bool _isHovered;
+    private bool _isDown;
+    private bool _isActive;
+
+    public SlotButton()
+        : this(48, "", () => { })
+    {
+    }
+
+    public SlotButton(float size, string key, Action press, Texture2D? picture = null, Sign sign = Sign.None)
+    {
+        (_key, _press, _picture) = (key, press, picture);
+        CustomMinimumSize = new(size, size);
+        FocusMode = FocusModeEnum.None;
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        if (sign != Sign.None)
+        {
+            var inner = Vector2.One * size * (key.Length > 0 ? 0.5f : 0.62f);
+            AddChild(new Glyph(sign, inner.X) { Size = inner, Position = ((Vector2.One * size) - inner) / 2 });
+        }
+        MouseEntered += () => Hover(true);
+        MouseExited += () => Hover(false);
+    }
+
+    public Func<Tip>? Tip { get; init; }
+
+    public string KeyName => _key;
+
+    /// <summary>The mode of this button is on, such as the chosen speed.</summary>
+    public bool IsActive
+    {
+        get => _isActive;
+        set
+        {
+            if (_isActive != value)
+            {
+                _isActive = value;
+                QueueRedraw();
+            }
+        }
+    }
+
+    /// <summary>The key of the button was pressed, so the button moves too.</summary>
+    public void Flash()
+    {
+        _isDown = true;
+        QueueRedraw();
+        CreateTween().TweenCallback(Callable.From(() =>
+        {
+            _isDown = false;
+            QueueRedraw();
+        })).SetDelay(0.12);
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left } click)
+        {
+            var isClick = _isDown && !click.Pressed && _isHovered;
+            _isDown = click.Pressed;
+            QueueRedraw();
+            AcceptEvent();
+            if (isClick)
+            {
+                _press();
+            }
+        }
+    }
+
+    public override void _Draw()
+    {
+        var at = new Rect2(Vector2.Zero, Size).Grow(-1);
+        var fill = _isDown ? new Color("d9b98a") : _isActive ? new Color("efc987") : _isHovered ? new Color("fff6e2") : new Color("eadfc9");
+        DrawStyleBox(Style.Box(fill, _isActive || _isHovered ? Style.Terracotta : Style.Bronze, 5, _isActive ? 3 : 2), at);
+        DrawLine(new(5, 3.5f), new(Size.X - 5, 3.5f), new Color(1, 1, 1, _isDown ? 0 : 0.7f), 1.2f);
+        if (_picture != null)
+        {
+            var shift = _isDown ? 1.5f : 0;
+            DrawTextureRect(_picture, new Rect2(3, 2 + shift, Size.X - 6, Size.Y - 6), false);
+        }
+        if (_key.Length > 0)
+        {
+            var width = _key.Length == 1 ? 17 : 10 + (_key.Length * 7);
+            DrawStyleBox(Style.Box(new Color(Style.Ink, 0.86f), Style.BronzeLight, 3, 1), new Rect2(Size.X - width - 2, Size.Y - 19, width, 17));
+            DrawString(GetThemeDefaultFont(), new(Size.X - width - 2, Size.Y - 6), _key, HorizontalAlignment.Center, width, 12, Style.Marble);
+        }
+    }
+
+    private void Hover(bool on)
+    {
+        _isHovered = on;
+        _isDown &= on;
+        QueueRedraw();
+        TipLayer.Show(on ? Tip : null, this);
+    }
+}

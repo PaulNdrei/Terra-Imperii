@@ -1,0 +1,33 @@
+// `bun run play-test [name]`: a robot plays the game with real mouse and key events. Each file in `test/play` is one
+// game. It needs a screen, so it is not a part of `bun run check`.
+import { readdirSync } from "node:fs";
+import { basename, join } from "node:path";
+import { programPath, toolEnvironment } from "./lib/tools.ts";
+
+const root = join(import.meta.dirname, "..");
+const folder = join(root, "test", "play");
+const project = join(root, "src", "Game");
+const wanted = process.argv[2];
+const env = toolEnvironment();
+const built = Bun.spawnSync([programPath("dotnet"), "build", project, "-v", "quiet"], {
+  stdout: "inherit",
+  env,
+});
+if (built.exitCode !== 0) process.exit(1);
+let failed = false;
+for (const file of readdirSync(folder)) {
+  const name = basename(file, ".txt");
+  if (wanted !== undefined && wanted !== name) continue;
+  const options = ["--audio-driver", "Dummy", "--windowed", "--resolution", "1600x900"];
+  const game = Bun.spawnSync(
+    [programPath("godot"), ...options, "--path", project, "--", `--robot=${join(folder, file)}`],
+    { env, timeout: 300_000 },
+  );
+  const output = game.stdout.toString() + game.stderr.toString();
+  const ok =
+    game.exitCode === 0 && output.includes("ROBOT done") && !/^(SCRIPT )?ERROR: System/m.test(output);
+  console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
+  if (!ok) console.log(output);
+  failed ||= !ok;
+}
+process.exit(failed ? 1 : 0);

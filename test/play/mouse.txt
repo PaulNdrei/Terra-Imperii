@@ -1,0 +1,54 @@
+# A complete start of a city with only the mouse.
+expect hint:0
+wheel 3
+wheel -3
+wait 1.5
+click button:B
+expect mode:Menu
+click button:A
+expect mode:Placing
+click place:WoodCamp:-14,10
+until site:WoodCamp 3
+expect mode:Normal
+drag ground:-26,-16 ground:18,18
+expect some:3
+right WoodCamp
+wait 1
+speed 12
+until ready:WoodCamp 60
+speed 1
+drag ground:-26,-16 ground:18,18
+right WoodCamp
+until workers:WoodCamp 4
+expect some:1
+
+# A tree by the button and not by a right click.
+click person:0
+expect selected:1
+click button:R
+expect mode:GivingWork
+click tree
+expect mode:Normal
+
+# A field and a road by a drag. Then a hut, two times without the menu.
+click button:B
+click button:D
+drag place:Farm:16,12 ground:46,32
+until site:Farm 3
+click button:B
+click button:R
+drag ground:-4,4 ground:12,4
+until site:Road:6 3
+click button:B
+click button:Q
+click place:Hut:2,14
+until site:Hut 3
+click Hut:3
+click button:V
+click place:Hut:-8,14
+until site:Hut:2 3
+
+# The first log of the camp ends the hints.
+speed 20
+until hint:-1 90
+speed 1

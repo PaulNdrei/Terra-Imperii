@@ -59,4 +59,15 @@ public sealed class ToolTests
         town.Until(() => !town.World.Has<Tree>(tree), 2_000);
         Assert.Equal(2, town.Total(Good.Stone));
     }
+
+    [Fact]
+    public void A_person_who_is_sent_with_a_tool_from_a_workplace_to_the_store_arrives()
+    {
+        var town = new SmallTown();
+        var camp = town.Building(BuildingType.WoodCamp, 20, 20, 0, (Good.Tool, 1));
+        var store = town.Building(BuildingType.Store, 30, 30);
+        var person = town.Person(22, 26);
+        town.Order(new Send(person.Id, new(ErrandKind.Haul, store.Id, camp.Id, Good.Tool, 1)));
+        town.Until(() => town.Stored(store, Good.Tool) == 1, 1_200);
+    }
 }

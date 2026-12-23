@@ -1,0 +1,87 @@
+using Terra.Play.Words;
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Tests;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Play.Tests;
+
+public sealed class CityWordTests
+{
+    private static readonly Texts English = Texts.Load("en");
+
+    [Fact]
+    public void A_person_has_the_same_name_for_ever_and_a_best_skill()
+    {
+        var town = new SmallTown();
+        var person = town.Person(20, 20).Id;
+        Assert.Equal(PersonWords.Name(town.World, person), PersonWords.Name(town.World, person));
+        Assert.Null(PersonWords.BestSkill(town.World, person));
+        town.World.Set(new(person), Skills.None.After(Skill.Baking, 6_000));
+        Assert.Equal((Skill.Baking, 500), PersonWords.BestSkill(town.World, person));
+    }
+
+    [Fact]
+    public void The_date_goes_through_the_seasons()
+    {
+        Assert.Equal("Spring, year 1", CityWords.Date(English, 0));
+        Assert.Equal("Winter, year 2", CityWords.Date(English, Calendar.TicksPerYear + (3 * Calendar.TicksPerDay)));
+        Assert.Equal(0.5f, CityWords.SeasonShare(Calendar.TicksPerDay / 2));
+    }
+
+    [Fact]
+    public void A_calm_warning_says_which_good_is_missing()
+    {
+        var town = new SmallTown();
+        var site = town.Site(BuildingType.Well, 20, 20);
+        Assert.Empty(CityWords.Notices(town.World, English));
+        town.Run(1_000);
+        Assert.Equal(new Notice("Well: the site waits for stone", site.Id), CityWords.Notices(town.World, English).Single());
+        town.Building(BuildingType.Mill, 30, 30);
+        Assert.Contains("Mill: nobody works here", CityWords.Notices(town.World, English).Select(notice => notice.Text));
+    }
+
+    [Fact]
+    public void Free_people_have_no_job_and_idle_people_have_no_task()
+    {
+        var town = new SmallTown();
+        var (worker, idle) = (town.Person(20, 20), town.Person(22, 20));
+        town.Person(24, 20, 7);
+        town.World.Set(worker, new Job(1, true));
+        town.World.Set(worker, new Errand(ErrandKind.Craft, 1));
+        Assert.Equal([idle.Id], CityWords.Free(town.World));
+        Assert.Equal([idle.Id], CityWords.Idle(town.World));
+        town.World.Set(idle, new Doing(Act.Drop(Good.Wood, 1), 0, 10));
+        Assert.Empty(CityWords.Idle(town.World));
+    }
+
+    [Fact]
+    public void The_hints_go_away_one_after_another_when_the_player_did_them()
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 10, 10);
+        var hints = new Hints();
+        Assert.False(hints.Watch(town.World));
+        Assert.Equal("hint.camera", hints.Key);
+        hints.CameraMoved();
+        hints.Gave(town.World, new PlaceBuilding(BuildingType.Hut, 1, 1, 0));
+        Assert.Equal("hint.wood-camp", hints.Key);
+        hints.Gave(town.World, new PlaceBuilding(BuildingType.WoodCamp, 20, 20, 0));
+        Assert.Equal("hint.people", hints.Key);
+        hints.Gave(town.World, new Send(1, new(ErrandKind.Chop, 2)));
+        Assert.Equal("hint.first-log", hints.Key);
+        town.Building(BuildingType.WoodCamp, 20, 20);
+        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 1))));
+        Assert.True(hints.Watch(town.World));
+        Assert.Null(hints.Key);
+        Assert.False(hints.Watch(town.World));
+        var skipped = new Hints();
+        skipped.Skip();
+        Assert.Equal(-1, skipped.Current);
+    }
+}

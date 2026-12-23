@@ -164,7 +164,7 @@ public sealed class ActionTests
     {
         var town = new SmallTown();
         var tree = town.Tree(20, 20);
-        var well = town.Building(BuildingType.Well, 21, 20, 1);
+        var well = town.Building(BuildingType.Well, 21, 19, 1);
         var site = town.Site(BuildingType.Road, 20, 20);
         town.World.Set(site, new Stock(Amounts.Of((Good.Stone, 1))));
         var me = town.Puppet(20, 20);

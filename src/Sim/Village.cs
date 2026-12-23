@@ -28,17 +28,17 @@ public static class Village
         var middle = Cell.Of(Placement.TheLand(world).Start);
 
         // The store is in the middle, and each front looks at it.
-        var store = Put(world, BuildingType.Store, new(middle.C - 2, middle.R - 4), 0);
+        var store = Put(world, BuildingType.Store, new(middle.C - 2, middle.R - 8), 0);
         world.Set(store, new Stock(Supplies));
-        Put(world, BuildingType.Hut, new(middle.C - 9, middle.R - 2), 3);
-        Put(world, BuildingType.Hut, new(middle.C - 7, middle.R + 4), 2);
-        Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 5), 2);
-        AddFarm(world, new(middle.C + 7, middle.R - 1));
+        Put(world, BuildingType.Hut, new(middle.C - 9, middle.R - 3), 3);
+        Put(world, BuildingType.Hut, new(middle.C - 7, middle.R + 5), 2);
+        Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 6), 2);
+        AddFarm(world, new(middle.C + 7, middle.R - 3));
 
         List<Entity> people = [];
         for (var i = 0; i < Adults + Children; i++)
         {
-            var place = new Cell(middle.C - 3 + (i % 5), middle.R + 1 + (i / 5)).Center;
+            var place = new Cell(middle.C - 3 + (i % 5), middle.R + (i / 5)).Center;
             // The two mothers come first. They are old enough for their children.
             var age = i < 2 * Couples ? 28 + random.Next(10) : i < Adults ? 17 + random.Next(26) : 3 + random.Next(9);
             people.Add(AddPerson(world, random, i % 2 == 0 ? Sex.Female : Sex.Male, age, place));

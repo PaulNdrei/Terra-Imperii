@@ -124,8 +124,8 @@ def _stairs(part, rows):
 
 
 def _cushions(part):
-    """Colored cushions lie where nobody sits, and a guest left a basket."""
-    for row, angle, tone in ((0, -172, c.RED), (0, -128, c.RED), (0, -52, c.RED), (0, -8, c.RED), (1, -174, c.TEAL), (2, -128, c.YELLOW), (3, -9, c.RED), (3, -103, c.TEAL), (4, -53, c.YELLOW), (4, -129, c.RED), (4, -6, c.BLUE)):
+    """Colored cushions lie between the places of the guests, and a guest left a basket."""
+    for row, angle, tone in ((0, -172, c.RED), (0, -120, c.RED), (0, -60, c.RED), (0, -8, c.RED), (1, -174, c.TEAL), (2, -116, c.YELLOW), (3, -9, c.RED), (3, -103, c.TEAL), (4, -64, c.YELLOW), (4, -116, c.RED), (4, -6, c.BLUE)):
         x, y, z = _at(INNER + DEEP * row + 0.3, angle, F + STEP * (row + 1))
         with part.placed(x, y, z, turn=angle + 90 + part.rng.uniform(-8, 8)):
             part.box(0, 0, 0, 0.42, 0.4, 0.09, tone, bevel=0.035)
@@ -207,6 +207,11 @@ def mask(part, happy, tone, size):
         outline = [(0.0, -0.58), (0.26, -0.5), (0.43, -0.24), (0.5, 0.1), (0.44, 0.4), (0.24, 0.56), (0.0, 0.6), (-0.24, 0.56), (-0.44, 0.4), (-0.5, 0.1), (-0.43, -0.24), (-0.26, -0.5)]
         rings = [[(x * k, y, z * k) for x, z in outline] for y, k in ((0.1, 0.94), (-0.05, 1.0), (-0.16, 0.86), (-0.22, 0.6))]
         part.loft(rings, lambda *_: tone, bottom=True, crease={1})
+        # From behind, a mask is hollow, and a piece of wood holds it.
+        back = [(x * 0.76, z * 0.76) for x, z in outline]
+        part.loft([[(x, y, z) for x, z in back] for y in (0.112, 0.09)], lambda *_: c.SOOT, top=False, bottom=True)
+        part.beam((0, 0.14, -0.56), (0, 0.14, 0.52), 0.09, 0.06, c.WOOD, up=(0, 1, 0))
+        part.beam((-0.42, 0.13, 0.1), (0.42, 0.13, 0.1), 0.08, 0.05, c.WOOD, up=(0, 1, 0))
         # The hair, the brows, the nose and the open mouth lie on the face.
         hair = c.DARK_RED if happy else c.TEAL
         for k in range(7):
@@ -328,7 +333,7 @@ def _statue(b, x, y, z, tone):
 
 
 def _interior(i):
-    """Behind the stage: masks and wigs on the shelf, clothes on a rod, and the box of the thunder."""
+    """Behind the stage: masks on the wall, clothes on a rod, and the things of the next play."""
     z, back = STAGE, HOUSE - 0.32
     for k, x in enumerate((-4.7, -4.1, -3.5)):
         with i.placed(x, back - 0.1, z + 1.5):
@@ -342,8 +347,15 @@ def _interior(i):
     for k, tone in enumerate((c.RED, c.LINEN, c.BLUE, c.YELLOW, c.DARK_RED, c.TEAL, c.WHITE)):
         i.box(-1.2 + k * 0.33, back - 0.3, z + 0.45, 0.26, 0.3, 1.08, tone, bevel=0.05, taper=0.55, bottom=True)
     furniture.chest(i, 2.1, back - 0.35, z, 0.95)
-    i.box(2.05, back - 0.36, z + 0.56, 0.4, 0.3, 0.1, c.RED, bevel=0.03)
-    # Wooden swords, a crown and a painted wave wait for their play.
+    i.lathe(2.05, back - 0.36, z + 0.56, [(0.13, 0), (0.17, 0.14), (0.15, 0.14), (0.12, 0.03)], c.YELLOW, sides=9, smooth=False)
+    # A crown on the chest, a painted sea and wooden swords wait for their play.
+    with i.placed(3.65, back - 0.3, z):
+        i.box(0, 0.06, 0, 1.4, 0.3, 0.1, c.DARK_WOOD, bevel=0.0)
+        for k in range(4):
+            with i.placed(-0.51 + k * 0.34, 0.03 * (k % 2), 0.38 + 0.07 * (k % 2), tilt=90):
+                i.lathe(0, 0, 0, [(0.33, 0), (0.33, 0.05)], c.TEAL, sides=10, smooth=False)
+                i.lathe(0, 0, 0.05, [(0.2, 0), (0.2, 0.015)], (c.BLUE, c.LINEN)[k % 2], sides=10, smooth=False)
+        i.box(0, 0.06, 0.1, 1.36, 0.05, 0.3, c.TEAL, bevel=0.0)
     for k in range(2):
         with i.placed(4.75 + k * 0.22, back - 0.12, z, tilt=9):
             i.box(0, 0, 0, 0.08, 0.04, 0.85, c.PALE_WOOD, bevel=0.0)

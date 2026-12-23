@@ -40,6 +40,8 @@ public sealed class ProfileFile(string path)
         var bytes = after.Write();
         if (before is null || !bytes.AsSpan().SequenceEqual(before.Write()))
         {
+            // Two good files can be too much together. The game must never write what it cannot read.
+            _ = Profile.Read(bytes);
             SaveFolder.Put(path, bytes);
         }
         return after;

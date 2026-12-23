@@ -51,9 +51,22 @@ public sealed class ProfileKeeper(ProfileFile? file)
         }
     }
 
-    public void Export(string target)
+    /// <summary>Reads the disk again, because another copy of the game can have written there.</summary>
+    public void Refresh()
     {
         Wait();
+        if (file?.Look() is { } disk)
+        {
+            lock (_lock)
+            {
+                _known = _known.With(disk);
+            }
+        }
+    }
+
+    public void Export(string target)
+    {
+        Refresh();
         Saves.SaveFolder.Put(target, Now.Write());
     }
 
@@ -92,7 +105,7 @@ public sealed class ProfileKeeper(ProfileFile? file)
             }
             Problem = null;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             Problem = error;
         }

@@ -48,6 +48,14 @@ public sealed class ProfileTests : IDisposable
         Assert.True(part.With(Of(2, "Pia", crafts[0])).Has(Branch.Crafts));
     }
 
+    // A later version can add an achievement to a branch.
+    [Fact]
+    public void A_win_of_a_city_stays_and_is_no_achievement_of_its_own()
+    {
+        var won = Profile.Read(Profile.Of([Achievement.Town], 1, "Alba", Branch.Families).Write()).With(Profile.Empty);
+        Assert.Equal((1, true, false), (won.Count, won.Has(Branch.Families), won.Has(Branch.Crafts)));
+    }
+
     // After an update that fails, the launcher opens the older game.
     [Fact]
     public void An_older_game_keeps_what_a_newer_one_wrote()
@@ -91,6 +99,32 @@ public sealed class ProfileTests : IDisposable
         var all = Enum.GetValues<Achievement>();
         await Task.WhenAll(all.Select(achievement => Task.Run(() => File.Add(Of(5, "Alba", achievement)), TestContext.Current.CancellationToken)));
         Assert.Equal(all.Length, File.Look().Count);
+    }
+
+    [Fact]
+    public void An_export_also_has_what_another_copy_of_the_game_wrote()
+    {
+        var mine = new ProfileKeeper(File);
+        new ProfileKeeper(File).Import(Copy(Of(5, "Alba", Achievement.Town).Write()));
+        mine.Export(PathOf("mine.json"));
+        Assert.Equal(1, Profile.Read(System.IO.File.ReadAllBytes(PathOf("mine.json"))).Count);
+    }
+
+    [Fact]
+    public void Two_good_files_that_are_too_much_together_change_nothing()
+    {
+        static byte[] Many(string name) => Encoding.UTF8.GetBytes(
+            $$"""{"format":1,"achievements":[{{string.Join(',', Enumerable.Range(0, 600).Select(i => $$"""{"name":"{{name}}{{i}}","at":5,"city":"Alba"}"""))}}]}""");
+        Assert.Equal(600, File.Import(Copy(Many("A"))).Count);
+        Assert.Throws<InvalidDataException>(() => File.Import(Copy(Many("B"))));
+        Assert.Equal(600, File.Look().Count);
+    }
+
+    private string Copy(byte[] bytes)
+    {
+        Directory.CreateDirectory(_folder);
+        System.IO.File.WriteAllBytes(PathOf("copy.json"), bytes);
+        return PathOf("copy.json");
     }
 
     [Fact]

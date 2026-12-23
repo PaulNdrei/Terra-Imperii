@@ -8,7 +8,8 @@ namespace Terra.Play.Achievements;
 
 /// <summary>The first time that the player got an achievement, in any city.</summary>
 /// <param name="Name">
-/// The name of an <see cref="Achievement"/>. It is a text, so an older game keeps the achievements of a newer one.
+/// The name of an <see cref="Achievement"/>, or "Won." and the name of a <see cref="Branch"/>. It is a text, so an older
+/// game keeps the achievements of a newer one.
 /// </param>
 /// <param name="At">The seconds since 1970, in UTC.</param>
 /// <param name="City">The name of the city.</param>
@@ -28,6 +29,7 @@ public sealed class Profile
     public const int LargestFile = 1_000_000;
     private const int MostItems = 1_000;
     private const int LongestText = 100;
+    private const string OfWin = "Won.";
     private const long Latest = 100_000_000_000;
 
     private static readonly JsonSerializerOptions Options = new()
@@ -53,17 +55,24 @@ public sealed class Profile
 
     public static Profile Empty { get; } = new(ImmutableSortedDictionary.Create<string, FirstTime>(StringComparer.Ordinal), new(1, []));
 
-    public int Count => _all.Count;
+    /// <summary>The number of achievements. A win is no achievement of its own.</summary>
+    public int Count => _all.Keys.Count(name => !name.StartsWith(OfWin, StringComparison.Ordinal));
 
     /// <summary>The first time, or null.</summary>
     public FirstTime? Of(Achievement achievement) => _all.GetValueOrDefault($"{achievement}");
 
-    /// <summary>The player won with this branch: all its achievements are here, from one city or from many.</summary>
-    public bool Has(Branch branch) => AchievementKinds.Of(branch).All(kind => Of(kind.Achievement) is not null);
+    /// <summary>
+    /// The player won with this branch in one city, or got all its achievements in many. A later version can add an
+    /// achievement to the branch, and the win stays.
+    /// </summary>
+    public bool Has(Branch branch) => _all.ContainsKey($"{OfWin}{branch}") || AchievementKinds.Of(branch).All(kind => Of(kind.Achievement) is not null);
 
     /// <summary>What a city of this moment has.</summary>
-    public static Profile Of(IEnumerable<Achievement> achievements, long at, string city) =>
-        new(Empty._all.AddRange(achievements.Select(achievement => KeyValuePair.Create($"{achievement}", new FirstTime($"{achievement}", at, city)))), Empty._head);
+    public static Profile Of(IEnumerable<Achievement> achievements, long at, string city, params IEnumerable<Branch> wins) =>
+        new(
+            Empty._all.AddRange(achievements.Select(achievement => $"{achievement}").Concat(wins.Select(branch => $"{OfWin}{branch}"))
+                .Select(name => KeyValuePair.Create(name, new FirstTime(name, at, city)))),
+            Empty._head);
 
     /// <summary>Both together. Nothing goes away, and the first time of each achievement stays.</summary>
     public Profile With(Profile other)

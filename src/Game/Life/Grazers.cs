@@ -9,6 +9,7 @@ namespace Terra.Game.Life;
 internal sealed partial class Grazers : Node3D
 {
     private const float Farthest = 210;
+    private const float GrowSeconds = 1.2f;
 
     private readonly Surroundings _around;
     private readonly Creatures _shapes;
@@ -16,6 +17,7 @@ internal sealed partial class Grazers : Node3D
     private readonly Kind _kind;
     private Vector2? _home;
     private float _search;
+    private float _shown;
     private float _look;
 
     public Grazers(Surroundings around, Kind kind)
@@ -52,7 +54,11 @@ internal sealed partial class Grazers : Node3D
     public override void _Process(double delta)
     {
         var step = (float)delta;
-        if (_home is null || (_home.Value.DistanceTo(_around.Focus) > Farthest && _animals.All(animal => animal.Runs <= 0)))
+        var isFar = _home is null || (_home.Value.DistanceTo(_around.Focus) > Farthest && _animals.All(animal => animal.Runs <= 0));
+
+        // No animal appears in one picture: it grows. A capture has no time for it.
+        _shown = _around.Hurry && !isFar ? 1 : Mathf.MoveToward(_shown, isFar ? 0 : 1, step / GrowSeconds);
+        if (_home is null || (isFar && _shown <= 0))
         {
             _search -= step;
             if (_search < 0)
@@ -83,7 +89,7 @@ internal sealed partial class Grazers : Node3D
         }
         if (_animals.All(animal => animal.Size <= 0.01f))
         {
-            (_home, _search) = (null, 25);
+            (_home, _search, _shown) = (null, 25, 0);
         }
     }
 
@@ -175,7 +181,7 @@ internal sealed partial class Grazers : Node3D
         way.Y = (_around.Land.HeightAt(animal.At.X + way.X, animal.At.Y + way.Z) - place.Y) * 0.7f;
         place.Y += animal.Runs > 0 ? Mathf.Abs(Mathf.Sin(animal.Beat * 0.5f)) * 0.28f * animal.Size : 0;
         var chew = animal.Down * 0.05f * Mathf.Sin(animal.Beat * 1.3f);
-        _shapes.Set(index, place, way, Mathf.Max(animal.Size, 0.001f), new(animal.Beat, share, animal.Down + chew - 0.02f));
+        _shapes.Set(index, place, way, Mathf.Max(animal.Size * Mathf.SmoothStep(0, 1, _shown), 0.001f), new(animal.Beat, share, animal.Down + chew - 0.02f));
     }
 
     private sealed class Animal

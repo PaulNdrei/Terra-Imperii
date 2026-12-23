@@ -1,5 +1,6 @@
 // The look of every plant with a mesh. A shader that defines NEAR also hides a tree in front of the camera.
 #include "common.gdshaderinc"
+#include "change.gdshaderinc"
 
 varying vec3 place;
 varying float leaf;
@@ -12,6 +13,9 @@ varying float lamp_part;
 varying float falls;
 #ifdef NEAR
 varying float gone;
+#endif
+#ifdef MIXED
+varying flat float mark;
 #endif
 
 float any_of(vec3 root) {
@@ -26,8 +30,13 @@ void vertex() {
 	COLOR.rgb = UV.y > 0.75 ? INSTANCE_CUSTOM.rgb : UV.y > 0.25 ? mix(INSTANCE_CUSTOM.rgb, vec3(1.0, 0.86, 0.45), 0.6) : COLOR.rgb;
 	falls = UV.y > 0.1 && UV.y < 0.24 ? 1.0 : 0.0;
 	// A flower opens in spring and goes away in autumn. No two flowers do it at the same moment.
-	bool flower = INSTANCE_CUSTOM.a > 0.5;
+	bool flower = INSTANCE_CUSTOM.r > 0.0;
 	VERTEX *= flower ? smoothstep(any_of(root) * 0.5, any_of(root) * 0.5 + 0.5, bloom()) : 1.0;
+#ifdef MIXED
+	mark = INSTANCE_CUSTOM.a;
+#else
+	VERTEX *= grown(INSTANCE_CUSTOM.a);
+#endif
 	float any = any_of(root);
 	float is_limb = step(0.14, UV.y) * step(UV.y, 0.18);
 	float bare = falls * winter() * (1.0 - is_limb);
@@ -65,7 +74,12 @@ void vertex() {
 void fragment() {
 #ifdef NEAR
 	// It loses more and more points, in a fine and even pattern.
-	if (gone > 0.01 && fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584)))) < gone) {
+	if (gone > 0.01 && grain(FRAGCOORD.xy) < gone) {
+		discard;
+	}
+#endif
+#ifdef MIXED
+	if (is_mixed_out(FRAGCOORD.xy, mark)) {
 		discard;
 	}
 #endif

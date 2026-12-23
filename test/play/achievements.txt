@@ -1,0 +1,42 @@
+# options: --scene=village --play-for=45 --almost=Welfare --size=1280x720
+# A complete branch stops the time and shows the win, and the city goes on. Then the page, and a copy of the profile.
+expect menu:0
+speed 4
+until menu 200
+# A key that was meant for the city does not close the page.
+key Space
+expect menu
+expect paused
+expect profile:7
+wait 1.2
+click menu.win.go-on
+expect menu:0
+expect speed:4
+speed 1
+
+# The player saw it, so it does not come back.
+wait 3
+expect menu:0
+key Esc
+click menu.achievements
+click menu.achievements.all
+click menu.achievements.export
+file .json
+expect says:achievements.exported
+click menu.achievements.import
+file .json
+expect says:achievements.imported
+expect profile:7
+key Esc
+click menu.save
+until saved 20
+click menu.to-start
+reload
+expect menu
+click menu.achievements
+expect profile:7
+key Esc
+click menu.continue
+reload
+wait 3
+expect menu:0

@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Achievements;
 using Terra.Game.Audio;
 using Terra.Game.Benchmark;
 using Terra.Game.Interface;
@@ -6,6 +7,7 @@ using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Keys;
+using Terra.Sim.Achievements;
 
 namespace Terra.Game.Play;
 
@@ -32,9 +34,9 @@ internal sealed partial class Robot
                 File.WriteAllBytes(newest, bytes);
                 return true;
             case "file":
-                // Chooses the one place where a robot exports a save, or takes it from.
+                // Chooses the one place where a robot exports a save, or takes it from. `file .json` is for the achievements.
                 var dialog = GetTree().Root.FindChildren("*", owned: false).OfType<FileDialog>().Single(window => window.Visible);
-                dialog.EmitSignal(FileDialog.SignalName.FileSelected, $"{Session.Folder.Path}-copy.terra");
+                dialog.EmitSignal(FileDialog.SignalName.FileSelected, $"{Session.Folder.Path}-copy{(words.Length > 1 ? words[1] : ".terra")}");
                 await Frames(4);
                 return true;
             case "close":
@@ -79,6 +81,12 @@ internal sealed partial class Robot
         "trip-end" => Of<TripRun>().Any(trip => trip.IsEnding),
         "result" => Of<ResultPage>().Any() == (number > 0),
         "saves" => Session.Folder.List().Count == number,
+        "earned" => play.World.All<Earned>().Count >= number,
+        "reward" => Of<RewardView>().Any(view => view.IsShowing) == (number > 0),
+        "profile" => PlayerProfile.Keeper.Now.Count >= number,
+
+        // `says:achievements.exported`: these words are on the screen, up to their first value.
+        "says" => play.Texts[key].Split('{')[0] is var words && Of<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith(words, StringComparison.Ordinal)),
         "same" => (play.World.Now, play.World.StateHash()) == _remembered,
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
         "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),

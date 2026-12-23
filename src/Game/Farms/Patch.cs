@@ -1,0 +1,123 @@
+using Godot;
+using Terra.Game.Land;
+using Terra.Sim.Terrain;
+using SimLand = Terra.Sim.Terrain.Land;
+
+namespace Terra.Game.Farms;
+
+/// <summary>
+/// A piece of ground with a new surface, such as a field or a road. It lies on the land like a cloth. The cells melt
+/// together, so that a stair of squares becomes one soft shape. The alpha of each point says how far it is inside.
+/// </summary>
+internal static class Patch
+{
+    private const float Cell = SimLand.CellSize / 1000f;
+
+    // The value of the border. A single cell is then a round place that is a little wider than the cell.
+    private const float Border = 0.5f;
+
+    /// <param name="land">The land below.</param>
+    /// <param name="cells">The cells to cover.</param>
+    /// <param name="steps">The small squares on each side of a cell. More gives softer borders.</param>
+    /// <param name="spread">How far a cell reaches, in cells. A low value gives a narrow road.</param>
+    /// <param name="lift">The height over the ground, in metres.</param>
+    /// <param name="bump">An extra height for a place, such as a furrow. It gets the value inside too.</param>
+    /// <param name="whole">All cells of the shape, when this piece is only a part of it.</param>
+    public static ArrayMesh Over(
+        LandView land, IReadOnlyCollection<Cell> cells, int steps, float spread, float lift, Func<float, float, float, float>? bump = null,
+        IReadOnlyCollection<Cell>? whole = null)
+    {
+        var inside = (whole ?? cells).ToHashSet();
+        var around = cells.SelectMany(cell => Around(cell)).ToHashSet();
+        var points = new Dictionary<(int, int), int>();
+        List<Vector3> places = [];
+        List<Color> colors = [];
+        List<int> faces = [];
+        float Value(float x, float z)
+        {
+            var (column, row) = (Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell));
+            var sum = 0f;
+            for (var r = row - 1; r <= row + 1; r++)
+            {
+                for (var c = column - 1; c <= column + 1; c++)
+                {
+                    if (inside.Contains(new(c, r)))
+                    {
+                        var apart = new Vector2((x / Cell) - c - 0.5f, (z / Cell) - r - 0.5f).Length() / spread;
+                        var near = Mathf.Max(0, 1 - (apart * apart));
+                        sum += near * near;
+                    }
+                }
+            }
+            return sum;
+        }
+        int Point(int column, int row)
+        {
+            if (points.TryGetValue((column, row), out var known))
+            {
+                return known;
+            }
+            var (x, z) = (column * Cell / steps, row * Cell / steps);
+            var value = Value(x, z);
+            var high = lift + (bump?.Invoke(x, z, value) ?? 0);
+            // At the border it goes into the ground, so nobody sees an edge in the air.
+            places.Add(new(x, land.HeightAt(x, z) + (high * Mathf.SmoothStep(Border * 0.5f, Border * 1.2f, value)), z));
+            colors.Add(new Color(1, 1, 1, Mathf.Clamp(value / (2 * Border), 0, 1)));
+            return points[(column, row)] = places.Count - 1;
+        }
+        foreach (var cell in around)
+        {
+            for (var row = cell.R * steps; row < (cell.R + 1) * steps; row++)
+            {
+                for (var column = cell.C * steps; column < (cell.C + 1) * steps; column++)
+                {
+                    var (a, b) = (Point(column, row), Point(column + 1, row));
+                    var (c, d) = (Point(column, row + 1), Point(column + 1, row + 1));
+                    if (Mathf.Max(Mathf.Max(colors[a].A, colors[b].A), Mathf.Max(colors[c].A, colors[d].A)) > 0.3f)
+                    {
+                        // The same diagonal as the ground, else the ground comes through.
+                        faces.AddRange([a, b, c, b, d, c]);
+                    }
+                }
+            }
+        }
+        return Build(places, colors, faces);
+    }
+
+    public static IEnumerable<Cell> Around(Cell cell)
+    {
+        for (var r = cell.R - 1; r <= cell.R + 1; r++)
+        {
+            for (var c = cell.C - 1; c <= cell.C + 1; c++)
+            {
+                yield return new(c, r);
+            }
+        }
+    }
+
+    private static ArrayMesh Build(List<Vector3> places, List<Color> colors, List<int> faces)
+    {
+        var normals = new Vector3[places.Count];
+        for (var i = 0; i < faces.Count; i += 3)
+        {
+            var (a, b, c) = (places[faces[i]], places[faces[i + 1]], places[faces[i + 2]]);
+            var way = (c - a).Cross(b - a);
+            for (var j = 0; j < 3; j++)
+            {
+                normals[faces[i + j]] += way;
+            }
+        }
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = places.ToArray();
+        arrays[(int)Mesh.ArrayType.Normal] = normals.Select(way => (way.Y < 0 ? -way : way).Normalized()).ToArray();
+        arrays[(int)Mesh.ArrayType.Color] = colors.ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = faces.ToArray();
+        var mesh = new ArrayMesh();
+        if (faces.Count > 0)
+        {
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        }
+        return mesh;
+    }
+}

@@ -1,3 +1,5 @@
+using Terra.Sim.Core;
+
 namespace Terra.Sim.Terrain.Generation;
 
 /// <summary>The coast and the hills. A real map replaces only this stage.</summary>

@@ -1,0 +1,172 @@
+using Godot;
+using Terra.Game.Buildings;
+using Terra.Game.Land;
+using Terra.Sim.Goods;
+
+namespace Terra.Game.Goods;
+
+/// <summary>One unit of each good, from code. For bread, it is a basket of six loaves. The foot of the thing is at zero, and it lies along X.</summary>
+internal static class GoodMeshes
+{
+    public const float LogLength = 1.9f;
+    public const float LogRadius = 0.15f;
+    private static readonly Color Bark = new("7d5636");
+    private static readonly Color Cut = new("e3bd82");
+    private static readonly Color Linen = new("dcc79b");
+    private static readonly Color White = new("efe9da");
+    private static readonly Color Clay = new("c06a42");
+    private static readonly Color Crust = new("cf8a3f");
+    private static readonly Dictionary<Good, ArrayMesh> Known = [];
+
+    /// <summary>The units that one mesh stands for.</summary>
+    public static int Units(Good good) => good == Good.Bread ? 6 : 1;
+
+    public static ArrayMesh Of(Good good) => Known.TryGetValue(good, out var mesh) ? mesh : Known[good] = Make(good);
+
+    private static ArrayMesh Make(Good good)
+    {
+        var sculpt = new Sculpt();
+        switch (good)
+        {
+            case Good.Wood:
+                Log(sculpt);
+                break;
+            case Good.Stone:
+                StoneBlock(sculpt);
+                break;
+            case Good.Grain:
+                Sack(sculpt, Linen, new Color("e8b64c"));
+                break;
+            case Good.Flour:
+                Sack(sculpt, White, new Color("fffdf4"));
+                break;
+            case Good.Bread:
+                Basket(sculpt);
+                break;
+            case Good.Water:
+                Jar(sculpt);
+                break;
+            default:
+                Tools.Axe(sculpt, new Transform3D(new Basis(Vector3.Back, Mathf.Pi / 2), new(0.4f, 0.05f, 0)));
+                break;
+        }
+        return sculpt.Build();
+    }
+
+    private static void Log(Sculpt sculpt)
+    {
+        const int sides = 8;
+        var (from, to) = (new Vector3(-LogLength / 2, LogRadius, 0), new Vector3(LogLength / 2, LogRadius, 0));
+        sculpt.Tube(from, to, LogRadius, LogRadius * 0.92f, sides, Bark, Bark.Lightened(0.12f));
+        foreach (var (end, way) in ((Vector3, Vector3)[])[(from, Vector3.Left), (to, Vector3.Right)])
+        {
+            Disc(sculpt, end, way, LogRadius * 0.98f, sides, Cut, Cut.Darkened(0.22f));
+            Disc(sculpt, end + (way * 0.004f), way, LogRadius * 0.45f, sides, Cut.Darkened(0.15f), Cut);
+        }
+
+        // The stump of a branch makes one log different from the next one, because each copy has another turn.
+        sculpt.Tube(new(0.35f, LogRadius, 0.08f), new(0.42f, LogRadius + 0.1f, 0.2f), 0.05f, 0.04f, 5, Bark, Cut);
+    }
+
+    private static void StoneBlock(Sculpt sculpt)
+    {
+        var (light, dark) = (new Color("d6cbb6"), new Color("a89c88"));
+        Vector3[] at = [.. Enumerable.Range(0, 8).Select(i => new Vector3(
+            ((i & 1) == 0 ? -0.36f : 0.36f) + ((SoftNoise.Hash(i, 1, 320) - 0.5f) * 0.05f),
+            (i & 2) == 0 ? 0 : 0.42f + ((SoftNoise.Hash(i, 2, 320) - 0.5f) * 0.05f),
+            ((i & 4) == 0 ? -0.27f : 0.27f) + ((SoftNoise.Hash(i, 3, 320) - 0.5f) * 0.05f)))];
+        foreach (var (a, b, c, d, way) in ((int, int, int, int, Vector3)[])
+            [(2, 3, 7, 6, Vector3.Up), (4, 5, 7, 6, Vector3.Back), (0, 1, 3, 2, Vector3.Forward), (1, 5, 7, 3, Vector3.Right), (0, 4, 6, 2, Vector3.Left)])
+        {
+            var middle = (at[a] + at[b] + at[c] + at[d]) / 4;
+            var paint = way.Y > 0 ? light : dark.Lerp(light, 0.4f + (way.Z * 0.25f));
+            var ring = ((int[])[a, b, c, d]).Select(corner => sculpt.Add(at[corner].Lerp(middle, 0.06f) + (way * 0.02f), way, paint)).ToArray();
+            sculpt.Face(ring[0], ring[1], ring[2]);
+            sculpt.Face(ring[0], ring[2], ring[3]);
+            var edge = ((int[])[a, b, c, d]).Select(corner => sculpt.Add(at[corner], (at[corner] - new Vector3(0, 0.2f, 0)) + way, paint.Darkened(0.18f))).ToArray();
+            for (var i = 0; i < 4; i++)
+            {
+                sculpt.Face(edge[i], edge[(i + 1) % 4], ring[i]);
+                sculpt.Face(edge[(i + 1) % 4], ring[(i + 1) % 4], ring[i]);
+            }
+        }
+    }
+
+    private static void Sack(Sculpt sculpt, Color cloth, Color content)
+    {
+        sculpt.Lump(new(0, 0.27f, 0), new(0.24f, 0.31f, 0.2f), 1, 0.06f, 3, (point, normal) =>
+            (cloth.Darkened(0.22f).Lerp(cloth, Mathf.Clamp(point.Y * 1.9f, 0, 1)), normal, 0));
+        sculpt.Tube(new(0, 0.5f, 0), new(0.01f, 0.64f, 0), 0.07f, 0.12f, 7, cloth.Darkened(0.12f), cloth);
+        sculpt.Tube(new(0, 0.53f, 0), new(0, 0.56f, 0), 0.085f, 0.085f, 7, new Color("8a5a34"), new Color("8a5a34"));
+        Disc(sculpt, new(0.01f, 0.62f, 0), Vector3.Up, 0.1f, 7, content, content.Darkened(0.1f));
+    }
+
+    private static void Basket(Sculpt sculpt)
+    {
+        var (straw, dark) = (new Color("c89a56"), new Color("8f6632"));
+        for (var i = 0; i < 4; i++)
+        {
+            sculpt.Tube(new(0, i * 0.06f, 0), new(0, (i + 1) * 0.06f, 0), 0.25f + (i * 0.02f), 0.275f + (i * 0.02f), 12, dark, i % 2 == 0 ? straw : straw.Lightened(0.12f));
+        }
+        Disc(sculpt, new(0, 0.19f, 0), Vector3.Up, 0.3f, 12, dark, dark);
+        Loaf(sculpt, new(-0.12f, 0.17f, 0.1f), 0);
+        Loaf(sculpt, new(0.13f, 0.18f, 0.06f), 1);
+        Loaf(sculpt, new(0, 0.2f, -0.13f), 2);
+        Loaf(sculpt, new(0.01f, 0.29f, 0.03f), 0.4f);
+    }
+
+    // A round Roman loaf: panis quadratus, with cuts that make eight pieces.
+    private static void Loaf(Sculpt sculpt, Vector3 at, float turn)
+    {
+        const int sides = 16;
+        var top = sculpt.Add(at + new Vector3(0, 0.12f, 0), Vector3.Up, Crust.Darkened(0.12f));
+        var (inner, outer, foot) = (new int[sides], new int[sides], new int[sides]);
+        for (var i = 0; i < sides; i++)
+        {
+            var way = new Vector3(Mathf.Cos(turn + (Mathf.Tau * i / sides)), 0, Mathf.Sin(turn + (Mathf.Tau * i / sides)));
+            var isCut = i % 2 == 0;
+            inner[i] = sculpt.Add(at + (way * 0.1f) + new Vector3(0, isCut ? 0.13f : 0.17f, 0), Vector3.Up + (way * 0.3f), isCut ? new Color("edc98a") : Crust.Lightened(0.12f));
+            outer[i] = sculpt.Add(at + (way * (isCut ? 0.19f : 0.22f)) + new Vector3(0, 0.09f, 0), way + (Vector3.Up * 0.6f), isCut ? Crust.Darkened(0.2f) : Crust);
+            foot[i] = sculpt.Add(at + (way * 0.19f), way, Crust.Darkened(0.35f));
+        }
+        for (var i = 0; i < sides; i++)
+        {
+            var next = (i + 1) % sides;
+            sculpt.Face(top, inner[i], inner[next]);
+            sculpt.Face(inner[i], outer[i], inner[next]);
+            sculpt.Face(outer[i], outer[next], inner[next]);
+            sculpt.Face(outer[i], foot[i], outer[next]);
+            sculpt.Face(foot[i], foot[next], outer[next]);
+        }
+    }
+
+    private static void Jar(Sculpt sculpt)
+    {
+        (float High, float Wide)[] rings = [(0, 0.08f), (0.12f, 0.17f), (0.3f, 0.2f), (0.44f, 0.12f), (0.52f, 0.075f), (0.6f, 0.11f)];
+        for (var i = 1; i < rings.Length; i++)
+        {
+            var color = i == 2 ? Clay.Darkened(0.35f) : Clay;
+            sculpt.Tube(new(0, rings[i - 1].High, 0), new(0, rings[i].High, 0), rings[i - 1].Wide, rings[i].Wide, 9, color.Darkened(0.08f), color.Lightened(0.05f));
+        }
+        Disc(sculpt, new(0, 0.55f, 0), Vector3.Up, 0.09f, 9, new Color("5fa3b8"), new Color("3f7d97"));
+        foreach (var side in (float[])[-1, 1])
+        {
+            sculpt.Tube(new(side * 0.09f, 0.55f, 0), new(side * 0.2f, 0.47f, 0), 0.02f, 0.02f, 4, Clay, Clay);
+            sculpt.Tube(new(side * 0.2f, 0.47f, 0), new(side * 0.15f, 0.36f, 0), 0.02f, 0.02f, 4, Clay, Clay);
+        }
+    }
+
+    public static void Disc(Sculpt sculpt, Vector3 center, Vector3 way, float radius, int sides, Color middle, Color edge)
+    {
+        var side = way.Cross(Mathf.Abs(way.X) > 0.8f ? Vector3.Forward : Vector3.Right).Normalized();
+        var first = sculpt.Add(center, way, middle);
+        for (var i = 0; i <= sides; i++)
+        {
+            sculpt.Add(center + (side.Rotated(way, Mathf.Tau * i / sides) * radius), way, edge);
+        }
+        for (var i = 1; i <= sides; i++)
+        {
+            sculpt.Face(first, first + i, first + i + 1);
+        }
+    }
+}

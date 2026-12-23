@@ -1,0 +1,134 @@
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Buildings;
+
+/// <summary>From an empty site to a ready building.</summary>
+public static class Construction
+{
+    public const int MostBuilders = 4;
+
+    /// <summary>Puts a building in the world. The caller checks the place first.</summary>
+    internal static Entity Found(World world, Building building, bool ready)
+    {
+        var entity = world.Create();
+        world.Set(entity, building);
+        world.Set(entity, building.Middle);
+        if (ready)
+        {
+            Open(world, entity);
+        }
+        else
+        {
+            world.Set(entity, new Site(world.Now));
+            world.Set(entity, Stock.Empty);
+            MarkTrees(world, entity, building.Covers);
+        }
+        return entity;
+    }
+
+    /// <summary>The trees on these cells must fall before the work starts.</summary>
+    internal static void MarkTrees(World world, Entity site, Func<Cell, bool> covers)
+    {
+        foreach (var (tree, _) in world.All<Tree>())
+        {
+            if (covers(Cell.Of(world.Get<Position>(tree))))
+            {
+                world.Set(tree, new Felling(site.Id));
+            }
+        }
+    }
+
+    /// <summary>No tree stands on the site or on its field. Until then, people can walk over the site.</summary>
+    public static bool IsClear(World world, Entity site)
+    {
+        foreach (var (_, felling) in world.All<Felling>())
+        {
+            if (felling.Site == site.Id)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>From 0 to 1000. The screen picks the stage of the model with it.</summary>
+    public static int Progress(World world, Entity site) =>
+        world.Has<Site>(site) ? (int)(Done(world, site) * 1000L / world.Get<Building>(site).Kind.Work) : 1000;
+
+    /// <summary>The work that the goods on the site allow. The walls cannot grow before their logs are here.</summary>
+    public static int Allowed(World world, Entity site)
+    {
+        var kind = world.Get<Building>(site).Kind;
+        return (int)((long)kind.Work * world.Get<Stock>(site).Held.Total / kind.Cost.Total);
+    }
+
+    public static bool CanBuild(World world, Entity site) =>
+        world.Has<Site>(site) && Done(world, site) < Allowed(world, site) && IsClear(world, site);
+
+    /// <summary>Adds work. The last work makes the building ready, and its goods are now part of it.</summary>
+    internal static void Build(World world, Entity site, int work)
+    {
+        var done = Math.Min(Done(world, site) + work, Allowed(world, site));
+        world.Set(site, new WorkDone(done));
+        if (done < world.Get<Building>(site).Kind.Work)
+        {
+            return;
+        }
+        world.Remove<Site>(site);
+        world.Remove<WorkDone>(site);
+        world.Remove<Stock>(site);
+        if (world.Get<Building>(site).Kind.Open)
+        {
+            world.Set(site, new Paved(world.Now));
+        }
+        Open(world, site);
+    }
+
+    /// <summary>Takes a site away. The goods that came stay on the ground. A demolition stops.</summary>
+    internal static Refusal Cancel(World world, Entity site)
+    {
+        if (world.Has<Demolition>(site))
+        {
+            Demolishing.Stop(world, site);
+            return Refusal.None;
+        }
+        if (!world.Has<Site>(site))
+        {
+            return Refusal.Gone;
+        }
+        var entrance = world.Get<Building>(site).Entrance.Center;
+        var held = world.Get<Stock>(site).Held;
+        foreach (var good in GoodKinds.All)
+        {
+            if (held[good] > 0)
+            {
+                Piles.Drop(world, entrance, good, held[good]);
+            }
+        }
+        if (world.TryGet<Farming.Field>(site, out var field))
+        {
+            field.Clear(world);
+        }
+        foreach (var (tree, felling) in world.All<Felling>())
+        {
+            if (felling.Site == site.Id)
+            {
+                world.Remove<Felling>(tree);
+            }
+        }
+        world.Destroy(site);
+        return Refusal.None;
+    }
+
+    private static int Done(World world, Entity site) => world.TryGet<WorkDone>(site, out var work) ? work.Amount : 0;
+
+    private static void Open(World world, Entity building)
+    {
+        if (!world.Get<Building>(building).Kind.Open)
+        {
+            world.Set(building, Stock.Empty);
+        }
+    }
+}

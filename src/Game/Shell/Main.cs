@@ -5,6 +5,8 @@ using Terra.Game.Camera;
 using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Game.Life;
+using Terra.Game.People;
+using Terra.Game.Play;
 using Terra.Game.Updates;
 using Terra.Game.World;
 using Terra.Sim.Terrain;
@@ -16,7 +18,8 @@ namespace Terra.Game.Shell;
 
 /// <summary>
 /// The first scene. It builds the world, the camera and the screen parts. `--seed=2` chooses another land, and
-/// `--view=x,z,zoom,turn,tilt` another first view.
+/// `--view=x,z,zoom,turn,tilt` another first view. `--look=` is the same, but x and z begin at the first village.
+/// `--people=1000` adds people with no rules.
 /// </summary>
 public sealed partial class Main : Node3D
 {
@@ -34,12 +37,13 @@ public sealed partial class Main : Node3D
         if (capture is null && measure is null)
         {
             // Before the world, because a thing of the world can sound from its first moment.
-            AddChild(new GameAudio("roman", hud.Say));
+            AddChild(new GameAudio("roman", key => hud.Say(Language.Texts[key])));
         }
         AddChild(new Picture());
         // When the rules have a calendar, give it here: new WorldClock(() => new(day, year, days)).
         var dayLight = new DayLight(new WorldClock(null));
         AddChild(dayLight);
+        Demo.Prepare(_world);
         var land = new LandView(_world);
         AddChild(land);
         var start = _world.All<SimLand>()[0].Component.Start;
@@ -53,16 +57,24 @@ public sealed partial class Main : Node3D
             LampShow.Build(this, land, new(start.X / 1000f, start.Z / 1000f), int.Parse(houses, CultureInfo.InvariantCulture), lamps);
         }
         var flight = Arguments.Value("fly") is { } fly ? Flight.Parse(fly) : null;
+        var look = Arguments.Value("look") is { } text ? CameraView.Parse(text) : (CameraView?)null;
         var camera = new StrategyCamera(
             land,
-            flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
+            look is { } near ? near with { X = near.X + (start.X / 1000f), Z = near.Z + (start.Z / 1000f) }
+            : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
+        AddChild(new GameView(_world, land, camera));
         if (Arguments.Value("clear-plants") is { } place)
         {
             // `--clear-plants=x,z,width,depth` shows the ground that a building will have.
             var parts = place.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
             var (x, z, width, depth) = (parts[0], parts[1], parts[2], parts[3]);
             land.ClearPlants(new(x, z), new(x + width, z), new(x + width, z + depth), new(x, z + depth));
+        }
+        if (Arguments.Value("people") is { } people)
+        {
+            var center = new Vector2(start.X / 1000f, start.Z / 1000f);
+            AddChild(new PeopleDemo(land, center, int.Parse(people, CultureInfo.InvariantCulture), Arguments.Value("parade") is not null));
         }
         if (Arguments.Value("remove-trees") is { } count)
         {

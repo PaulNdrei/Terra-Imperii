@@ -1,4 +1,5 @@
-using Terra.Sim.Terrain.Generation;
+using Terra.Sim.Core;
+
 
 namespace Terra.Sim.Terrain;
 

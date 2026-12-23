@@ -19,11 +19,11 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
 {
     public const int TicksPerSecond = 10;
 
-    private readonly SortedDictionary<string, SortedDictionary<int, object>> _components = new(StringComparer.Ordinal);
-    private readonly SortedDictionary<string, long> _revisions = new(StringComparer.Ordinal);
+    // The place of a store is the number of its type in this program. The hash does not depend on it.
+    private ComponentStore?[] _stores = new ComponentStore?[32];
     private int _nextId = 1;
 
-    public SimRandom Random { get; } = new(seed);
+    public SimRandom Random { get; private set; } = new(seed);
 
     public long Now { get; private set; }
 
@@ -31,46 +31,43 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
 
     public void Destroy(Entity entity)
     {
-        foreach (var (type, store) in _components)
+        foreach (var store in _stores)
         {
-            if (store.Remove(entity.Id))
-            {
-                Changed(type);
-            }
+            store?.Remove(entity.Id);
         }
     }
 
     public void Set<T>(Entity entity, T component)
         where T : class
     {
-        if (!_components.TryGetValue(typeof(T).FullName!, out var store))
+        var kind = ComponentStore<T>.Kind;
+        if (kind >= _stores.Length)
         {
-            _components[typeof(T).FullName!] = store = [];
+            Array.Resize(ref _stores, kind * 2);
         }
-        store[entity.Id] = component;
-        Changed(typeof(T).FullName!);
+        ((ComponentStore<T>)(_stores[kind] ??= new ComponentStore<T>())).Set(entity.Id, component);
     }
+
+    /// <summary>Takes one component away from an entity. It does nothing if the entity has none.</summary>
+    public void Remove<T>(Entity entity)
+        where T : class => Store<T>()?.Remove(entity.Id);
 
     /// <summary>
     /// Rises each time a component of the type is set or destroyed. A screen reads the list again only then.
     /// It is not part of the state, so it is not part of the hash.
     /// </summary>
     public long Revision<T>()
-        where T : class => _revisions.GetValueOrDefault(typeof(T).FullName!);
-
-    private void Changed(string type) => _revisions[type] = _revisions.GetValueOrDefault(type) + 1;
+        where T : class => Store<T>()?.Revision ?? 0;
 
     public bool TryGet<T>(Entity entity, out T component)
         where T : class
     {
-        component = null!;
-        if (_components.TryGetValue(typeof(T).FullName!, out var store) && store.TryGetValue(entity.Id, out var found))
-        {
-            component = (T)found;
-            return true;
-        }
-        return false;
+        component = Store<T>()?.Find(entity.Id)!;
+        return component != null;
     }
+
+    public bool Has<T>(Entity entity)
+        where T : class => Store<T>()?.Find(entity.Id) != null;
 
     public T Get<T>(Entity entity)
         where T : class =>
@@ -80,10 +77,7 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
 
     /// <summary>Every entity with the component, in number order. The caller can change the world while it reads.</summary>
     public IReadOnlyList<(Entity Entity, T Component)> All<T>()
-        where T : class =>
-        _components.TryGetValue(typeof(T).FullName!, out var store)
-            ? [.. store.Select(item => (new Entity(item.Key), (T)item.Value))]
-            : [];
+        where T : class => Store<T>()?.List() ?? [];
 
     public void Tick()
     {
@@ -93,6 +87,25 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
         }
         Now++;
     }
+
+    /// <summary>
+    /// The same state with other systems. A system can hold a cache, so two worlds never share a system.
+    /// </summary>
+    public World Copy(IReadOnlyList<ISystem> others) =>
+        new(0, others)
+        {
+            Random = new(Random.State),
+            Now = Now,
+            _nextId = _nextId,
+            _stores = [.. _stores.Select(store => store?.Copy())],
+        };
+
+    /// <summary>
+    /// Takes over the state of a copy, which has no use after that. The screen keeps one world, and the rules run on
+    /// another one in a thread. So a slow tick never stops the picture.
+    /// </summary>
+    public void Become(World copy) =>
+        (_stores, _nextId, Now, Random) = (copy._stores, copy._nextId, copy.Now, copy.Random);
 
     /// <summary>One number for the whole state (FNV-1a). Two computers compare it to find a difference.</summary>
     public ulong StateHash()
@@ -106,13 +119,20 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
             }
         }
         Add($"{Now}|{_nextId}|{Random.State}");
-        foreach (var (type, store) in _components)
+        foreach (var store in _stores.OfType<ComponentStore>().OrderBy(store => store.Name, StringComparer.Ordinal))
         {
-            foreach (var (id, component) in store)
+            foreach (var (id, component) in store.Items())
             {
-                Add($"|{type}#{id}={component}");
+                Add($"|{store.Name}#{id}={component}");
             }
         }
         return hash;
+    }
+
+    private ComponentStore<T>? Store<T>()
+        where T : class
+    {
+        var kind = ComponentStore<T>.Kind;
+        return kind < _stores.Length ? (ComponentStore<T>?)_stores[kind] : null;
     }
 }

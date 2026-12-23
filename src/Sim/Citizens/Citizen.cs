@@ -1,0 +1,54 @@
+using Terra.Sim.Core;
+
+namespace Terra.Sim.Citizens;
+
+public enum Sex : byte
+{
+    Female,
+    Male,
+}
+
+/// <summary>A person. The entity also has a <see cref="Position"/>, <see cref="Hands"/> and <see cref="Skills"/>.</summary>
+/// <param name="Sex">The sex.</param>
+/// <param name="Born">The tick of the birth. It is below 0 for a person older than the game.</param>
+/// <param name="Strength">From 0 to 100, for an adult in the best years. 50 is normal.</param>
+/// <param name="Speed">From 0 to 100. 50 is normal.</param>
+/// <param name="Fitness">From 0 to 100. 50 is normal.</param>
+public sealed record Citizen(Sex Sex, long Born, int Strength, int Speed, int Fitness);
+
+/// <summary>What a body can do. Age changes each part of it.</summary>
+public static class Body
+{
+    public const int AdultAge = 14;
+
+    public static int Age(Citizen citizen, long now) => (int)((now - citizen.Born) / Calendar.TicksPerYear);
+
+    public static bool IsAdult(Citizen citizen, long now) => Age(citizen, now) >= AdultAge;
+
+    /// <summary>The heaviest load, in kilograms.</summary>
+    public static int MostWeight(Citizen citizen, long now) =>
+        (15 + (citizen.Strength * 3 / 5)) * Vigor(citizen, now) / 100;
+
+    /// <summary>The steps of a tick on flat ground, in millimetres. A full load takes 40% away.</summary>
+    public static int Pace(Citizen citizen, Hands hands, long now)
+    {
+        var free = (140 + (citizen.Speed * 9 / 5)) * (100 + Vigor(citizen, now)) / 200;
+        var share = Math.Min(100, hands.Weight * 100 / Math.Max(1, MostWeight(citizen, now)));
+        return free * (100 - (share * 2 / 5)) / 100;
+    }
+
+    /// <summary>The work of a tick. A normal adult with no practice does 100.</summary>
+    public static int Work(Citizen citizen, Skills skills, Skill skill, long now)
+    {
+        var body = (50 + (citizen.Strength / 2) + (citizen.Fitness / 2)) * Vigor(citizen, now) / 100;
+        return body * (1000 + skills.Level(skill)) / 1000;
+    }
+
+    // In percent: it rises in childhood, stays, and falls slowly after 45.
+    private static int Vigor(Citizen citizen, long now) => Age(citizen, now) switch
+    {
+        < AdultAge and var age => 15 + (5 * age),
+        <= 45 => 100,
+        var age => Math.Max(50, 100 - ((age - 45) * 2)),
+    };
+}

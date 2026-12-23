@@ -1,0 +1,65 @@
+using Terra.Play.Orders;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+
+namespace Terra.Play.Words;
+
+/// <summary>
+/// The first minutes: a few small hints, one at a time. A hint goes away when the player did it, even before it came.
+/// </summary>
+public sealed class Hints
+{
+    public static readonly IReadOnlyList<string> Steps = ["camera", "wood-camp", "people", "first-log"];
+
+    private readonly bool[] _done = new bool[Steps.Count];
+    private int _woodBefore = -1;
+
+    /// <summary>The number of the hint to show, or -1 when the player knows all.</summary>
+    public int Current => Array.IndexOf(_done, false);
+
+    /// <summary>The words of the hint, or null.</summary>
+    public string? Key => Current < 0 ? null : $"hint.{Steps[Current]}";
+
+    public void CameraMoved() => _done[0] = true;
+
+    public void Gave(World world, Order order)
+    {
+        _done[1] |= order is PlaceBuilding { Type: BuildingType.WoodCamp };
+        _done[2] |= order is AssignJob or Send && (_done[1] || HasCamp(world));
+    }
+
+    /// <summary>Counts each answer that sends people to a work, also when the work can start only later.</summary>
+    public void Gave(World world, Response response)
+    {
+        foreach (var order in response.Orders)
+        {
+            Gave(world, order);
+        }
+        _done[2] |= response.Answer is not (Answer.No or Answer.Go) && (_done[1] || HasCamp(world));
+    }
+
+    public void Skip() => Array.Fill(_done, true);
+
+    /// <summary>Looks at the world. It is true at the moment when the first log of the camp comes into a store.</summary>
+    public bool Watch(World world)
+    {
+        if (_done[3])
+        {
+            return false;
+        }
+        var wood = world.All<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Good.Wood]);
+        var isNew = _woodBefore >= 0 && wood > _woodBefore && _done[1] && HasCamp(world);
+        _woodBefore = wood;
+        if (isNew)
+        {
+            // Who sees the log does not need the hint about people any more.
+            _done[2] = _done[3] = true;
+        }
+        return isNew;
+    }
+
+    private static bool HasCamp(World world) =>
+        world.All<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && !world.Has<Site>(item.Entity));
+}

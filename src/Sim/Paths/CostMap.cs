@@ -1,0 +1,214 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Paths;
+
+/// <summary>The cost to walk over each cell: 0 is closed, 10 is flat grass, 6 is a road.</summary>
+internal sealed class CostMap
+{
+    public const int Flat = 10;
+    public const int Highest = 40;
+    private const int Road = 6;
+    private const int Crop = 16;
+    private const int Ford = 26;
+
+    // A closed ring around the map, so that no step needs to look for the edge.
+    private const int Ring = 1;
+
+    private readonly byte[] _land;
+    private readonly int[] _steps;
+    private byte[] _cost;
+    private readonly Dictionary<int, int> _exits = [];
+    private int[]? _regions;
+
+    // For each cell, the tick of its road. A field that is older than the road uses the cost of the bare land.
+    private readonly int[] _pavedAt;
+    private readonly List<(int Since, int Cell)> _roads = [];
+
+    public CostMap(Land land)
+    {
+        (Width, Height) = (land.Columns + (2 * Ring), land.Rows + (2 * Ring));
+        _steps = [Width, -1, -Width, 1, Width + 1, Width - 1, -Width - 1, -Width + 1];
+        _land = new byte[Width * Height];
+        for (var r = 0; r < land.Rows; r++)
+        {
+            for (var c = 0; c < land.Columns; c++)
+            {
+                _land[Index(new(c, r))] = LandCost(land, c, r);
+            }
+        }
+        _cost = [.. _land];
+        _pavedAt = new int[_land.Length];
+        Array.Fill(_pavedAt, int.MinValue);
+    }
+
+    /// <summary>The cells from west to east, with the ring.</summary>
+    public int Width { get; }
+
+    public int Height { get; }
+
+    public int this[int cell] => _cost[cell];
+
+    public int Index(Cell cell) => ((cell.R + Ring) * Width) + cell.C + Ring;
+
+    public Cell At(int index) => new((index % Width) - Ring, (index / Width) - Ring);
+
+    /// <summary>In a building, the next cell on the way out: first the door, then the entrance. Else the cell itself.</summary>
+    public int Exit(int cell) => _exits.GetValueOrDefault(cell, cell);
+
+    /// <summary>The cell itself, or the entrance of the building that stands on it.</summary>
+    public int Outside(int cell) => Exit(Exit(cell));
+
+    /// <summary>
+    /// Reads all buildings and fields again. It gives the cells whose cost is different now for every walker. A new
+    /// road is not one of them: see <see cref="PavedBetween"/>.
+    /// </summary>
+    public List<int> Update(World world)
+    {
+        byte[] next = [.. _land];
+        _exits.Clear();
+        foreach (var (_, cell) in _roads)
+        {
+            _pavedAt[cell] = int.MinValue;
+        }
+        _roads.Clear();
+        foreach (var (entity, building) in world.All<Building>())
+        {
+            if (world.TryGet<Field>(entity, out var field))
+            {
+                foreach (var cell in field.Cells)
+                {
+                    next[Index(cell)] = Crop;
+                }
+            }
+            if (building.Kind.Open)
+            {
+                var road = Index(building.Entrance);
+                next[road] = world.Has<Site>(entity) ? next[road] : (byte)Road;
+                if (world.TryGet<Paved>(entity, out var paved))
+                {
+                    _pavedAt[road] = (int)paved.Since;
+                    _roads.Add(((int)paved.Since, road));
+                }
+                continue;
+            }
+            if (!Construction.IsClear(world, entity))
+            {
+                continue;
+            }
+            foreach (var cell in building.Cells())
+            {
+                next[Index(cell)] = 0;
+                _exits[Index(cell)] = Index(cell == building.Door ? building.Entrance : building.Door);
+            }
+        }
+        List<int> changed = [];
+        for (var i = 0; i < next.Length; i++)
+        {
+            if (next[i] == _cost[i])
+            {
+                continue;
+            }
+            // Only a cell that opens or closes can part the land.
+            _regions = next[i] == 0 || _cost[i] == 0 ? null : _regions;
+            if (_pavedAt[i] == int.MinValue)
+            {
+                changed.Add(i);
+            }
+        }
+        _cost = next;
+        return changed;
+    }
+
+    /// <summary>Two cells with the same number have a path between them. A closed cell has the number 0.</summary>
+    public int Region(int cell) => (_regions ??= Regions())[cell];
+
+    /// <summary>The next cell in one of 8 directions, or -1. A diagonal step needs both cells beside it open.</summary>
+    public int Neighbor(int cell, int direction)
+    {
+        var next = cell + _steps[direction];
+        if (_cost[next] == 0)
+        {
+            return -1;
+        }
+        if (direction > 3)
+        {
+            // The two straight steps that make this diagonal one.
+            var down = direction < 6 ? Width : -Width;
+            if (_cost[cell + down] == 0 || _cost[next - down] == 0)
+            {
+                return -1;
+            }
+        }
+        return next;
+    }
+
+    /// <summary>The cell in one of 8 directions, open or not. The start must not be in the ring.</summary>
+    public int Beside(int cell, int direction) => cell + _steps[direction];
+
+    /// <summary>The roads that were finished from the first tick up to the second one, without the second one.</summary>
+    public IEnumerable<int> PavedBetween(long from, long to) =>
+        _roads.Where(road => road.Since >= from && road.Since < to).Select(road => road.Cell);
+
+    /// <summary>
+    /// The cost of one step for someone who knows the roads from before the tick. It is the same in both directions.
+    /// </summary>
+    public int Step(int from, int to, int direction, long knownBefore) =>
+        (Known(from, knownBefore) + Known(to, knownBefore)) * (direction > 3 ? 7 : 5) / 10;
+
+    private int Known(int cell, long knownBefore) => _pavedAt[cell] < knownBefore ? _cost[cell] : _land[cell];
+
+    private static byte LandCost(Land land, int c, int r)
+    {
+        if (land.StepCost(c, r) == 0)
+        {
+            return 0;
+        }
+        var low = int.MaxValue;
+        var high = int.MinValue;
+        var wet = false;
+        for (var i = 0; i < 4; i++)
+        {
+            var (column, row) = (c + (i % 2), r + (i / 2));
+            var height = land.CornerHeight(column, row);
+            var water = land.CornerWater(column, row);
+            low = Math.Min(low, height);
+            high = Math.Max(high, height);
+            wet |= water != Land.NoWater && water > height;
+        }
+        // Each 10% of slope makes the walk one tenth slower.
+        return (byte)Math.Min(Highest, (wet ? Ford : Flat) + ((high - low) * 10 / Land.CellSize));
+    }
+
+    private int[] Regions()
+    {
+        var regions = new int[_cost.Length];
+        var open = new Stack<int>();
+        var count = 0;
+        for (var start = 0; start < _cost.Length; start++)
+        {
+            if (_cost[start] == 0 || regions[start] != 0)
+            {
+                continue;
+            }
+            regions[start] = ++count;
+            open.Push(start);
+            while (open.TryPop(out var cell))
+            {
+                // The four straight sides are enough: a diagonal step needs them open.
+                for (var direction = 0; direction < 4; direction++)
+                {
+                    var next = Neighbor(cell, direction);
+                    if (next >= 0 && regions[next] == 0)
+                    {
+                        regions[next] = count;
+                        open.Push(next);
+                    }
+                }
+            }
+        }
+        return regions;
+    }
+}

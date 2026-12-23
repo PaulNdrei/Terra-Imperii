@@ -49,7 +49,13 @@ const first = await Promise.all([
 const second = first[0]
   ? await Promise.all([
       run("C# format", [dotnet, "format", "Terra.Game.sln", "--verify-no-changes", "--no-restore"]),
-      ...(fast ? [] : [run("rule tests", test("Sim")), run("update tests", test("Updates"))]),
+      ...(fast
+        ? []
+        : [
+            run("rule tests", test("Sim")),
+            run("play tests", test("Play")),
+            run("update tests", test("Updates")),
+          ]),
     ])
   : [];
 process.exit([...first, ...second].every(Boolean) ? 0 : 1);

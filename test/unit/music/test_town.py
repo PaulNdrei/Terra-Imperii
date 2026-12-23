@@ -1,5 +1,6 @@
 import shutil
 import unittest
+from functools import cache
 
 import numpy as np
 import support
@@ -22,10 +23,15 @@ def bands(sound: np.ndarray, low: float, high: float) -> float:
     return 10 * np.log10(np.sum(power[(freqs >= low) & (freqs < high)]) / np.sum(power) + 1e-12)
 
 
+@cache
+def made() -> dict[str, list[np.ndarray]]:
+    return {name: RECIPES[name]() for name in LOOPS + SINGLES}
+
+
 class Town(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.made = {name: RECIPES[name]() for name in LOOPS + SINGLES}
+        cls.made = made()
 
     def test_the_end_of_a_loop_meets_its_start(self):
         for name in LOOPS:
@@ -79,9 +85,9 @@ class Files(unittest.TestCase):
     def test_each_file_is_the_newest_result_of_its_recipe(self):
         folder = support.MUSIC.parents[1] / "src" / "Game" / "Audio" / "Sounds"
         for name in LOOPS + SINGLES:
-            made = RECIPES[name]()
-            files = [folder / (f"{name}-{i}.ogg" if len(made) > 1 else f"{name}.ogg") for i in range(1, len(made) + 1)]
-            for sound, file in zip(made, files, strict=True):
+            sounds = made()[name]
+            files = [folder / (f"{name}-{i}.ogg" if len(sounds) > 1 else f"{name}.ogg") for i in range(1, len(sounds) + 1)]
+            for sound, file in zip(sounds, files, strict=True):
                 # ffmpeg takes 3 dB away when it makes two channels of one.
                 saved = read(file) * np.sqrt(2)
                 # The file ends at the end of a block of 1024 steps of time.

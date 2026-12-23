@@ -48,7 +48,7 @@ def add_arms(skin, wide=1.0, start=SHOULDER + 0.055, bracelet=None):
 
 
 def _hand(skin, side, wide, wrist):
-    """A palm, the fingers as one piece that bends, and a thumb."""
+    """From near, a whole hand. From farther away, a palm and the fingers as one piece that bends."""
     if skin.level == 0:
         add_hand(skin, side, wide, wrist)
         return
@@ -59,7 +59,6 @@ def _hand(skin, side, wide, wrist):
         rings = [round_x(4, x, y, z, ry, rz) for x, ry, rz in ((WRIST, 0.028, 0.022), (knuckle + 0.045, 0.030, 0.018))]
         skin.loft(mirror(rings, side), lambda *_: {hand: 1}, SKIN, flip=side == "R", end=True)
         return
-    sides = skin.by_level(8, 5)
 
     def weigh(p, _):
         t = min(max((abs(p[0]) - knuckle + 0.012) / 0.024, 0), 1)
@@ -67,28 +66,13 @@ def _hand(skin, side, wide, wrist):
         return {hand: 1 - t, ("Tips" if tip else "Fingers") + side: t}
 
     # The fingers are already a little bent, so the closed hand goes around a handle.
-    rows = skin.rows([
-        (WRIST - 0.002, 0.029, 0.023, 0.000, 1),
-        (WRIST + 0.028, 0.040, 0.022, 0.002, 0),
-        (knuckle - 0.010, 0.045, 0.020, 0.002, 1),
-        (knuckle + 0.012, 0.045, 0.018, -0.002, 0),
-        (knuckle + 0.045, 0.041, 0.016, -0.010, 0),
-        (knuckle + 0.068, 0.031, 0.013, -0.024, 1),
-    ])  # fmt: skip
-    rings = [round_x(sides, x, y, z + dz, ry * wide, rz * wide) for x, ry, rz, dz in rows]
+    rows = [(WRIST - 0.002, 0.029, 0.023, 0.000), (knuckle - 0.010, 0.045, 0.020, 0.002), (knuckle + 0.068, 0.031, 0.013, -0.024)]
+    rings = [round_x(5, x, y, z + dz, ry * wide, rz * wide) for x, ry, rz, dz in rows]
 
     def shade(row, i):
-        return (0.97, 0.91, 0.89) if row >= len(rows) - 2 else (1, 1, 1)
+        return (0.97, 0.91, 0.89) if row >= 1 else (1, 1, 1)
 
     skin.loft(mirror(rings, side), weigh, SKIN, shade, flip=side == "R", end=True)
-    if skin.level == 0:
-        thumb = [
-            [(WRIST + 0.018, y - 0.026, z - 0.004), 0.018],
-            [(WRIST + 0.046, y - 0.050, z - 0.016), 0.015],
-            [(WRIST + 0.072, y - 0.055, z - 0.034), 0.010],
-        ]
-        rings = [round_x(5, *place, r, r) for place, r in thumb]
-        skin.loft(mirror(rings, side), lambda *_: {hand: 1}, SKIN, flip=side == "R", end=True)
 
 
 def add_legs(skin, wide=1.0, top=HIPS - 0.06):

@@ -39,10 +39,10 @@ void vertex() {
 	int option = int(UV.y + 0.5);
 	tint = slot == 0 ? vec3(1.0) : texelFetch(bones, ivec2(BONE_TEXELS + slot - 1, row), 0).rgb;
 	if (slot == 0 && option == 0 && int(CUSTOM0.x) == HEAD && abs(COLOR.r - COLOR.b) < 0.3) {
-		// The eyes are the only parts of the head with no slot. They get the color of the eyelid when a person sleeps, and
+		// The eyes are the only parts of the head with no slot. They get the color of the eyelid when a person sleeps or is dead, and
 		// for a moment when a person blinks. Only the eyes of the model for near have the mark for that.
-		bool sleeps = INSTANCE_CUSTOM.w > 0.5 && INSTANCE_CUSTOM.w < 1.5;
-		float shut = sleeps ? 1.0 : UV.x > 0.2 ? blink(row) : 0.0;
+		bool closed = INSTANCE_CUSTOM.w > 0.5 && INSTANCE_CUSTOM.w < 1.5;
+		float shut = closed ? 1.0 : UV.x > 0.2 ? blink(row) : 0.0;
 		tint = mix(tint, texelFetch(bones, ivec2(BONE_TEXELS, row), 0).rgb, shut);
 		COLOR.rgb = mix(COLOR.rgb, UV.x > 0.2 ? vec3(0.92, 0.82, 0.79) : vec3(0.80, 0.66, 0.61), shut);
 	}

@@ -20,6 +20,7 @@ internal sealed partial class SideNotes : Control
     private readonly Label _said = Style.Text("", 17, Style.Marble, true);
     private string? _shownHint;
     private readonly GoalList _goals = new();
+    private readonly NoticeList _list = new();
     private Label? _words;
     private SeasonBar? _progress;
     private readonly List<NoticePlate> _plates = [];
@@ -164,7 +165,7 @@ internal sealed partial class SideNotes : Control
     {
         // In summer, the goal of the wood already says it, with a bar.
         var hasWoodGoal = _shownHint?.StartsWith("goal.title", StringComparison.Ordinal) == true && _goals.Current >= 0 && Goals.IsWood(_goals.Current);
-        Notice[] all = [.. CityWords.AllNotices(_play.World, Texts)
+        Notice[] all = [.. _list.Update(_play.World, Texts)
             .Where(notice => !(hasWoodGoal && notice.Severity == Severity.Info && notice.Key == "notice.LittleFuel"))];
         var shown = all.Take(CityWords.MostNotices).ToArray();
         while (_plates.Count < shown.Length)

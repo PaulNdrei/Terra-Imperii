@@ -23,8 +23,12 @@ internal static class RuleNotices
     {
         // The missing logs are the reason of the cold, so both are one message.
         var isCold = Find(world, NoticeKind.Freezing) is not null;
-        return Say(world, texts, notice => notice.Until == 0 && !(isCold && notice.Kind == NoticeKind.LittleFuel));
+        return Say(world, texts, notice => notice.Until == 0 && !(isCold && notice.Kind == NoticeKind.LittleFuel) && !IsQuiet(world, notice));
     }
+
+    // Good advice shows for a short time of each day. The player can want a small city.
+    private static bool IsQuiet(World world, RuleNotice notice) =>
+        notice.Kind == NoticeKind.HomesFull && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews;
 
     /// <summary>What happened a short time ago.</summary>
     public static IEnumerable<Notice> News(World world, Texts texts) =>
@@ -67,7 +71,7 @@ internal static class RuleNotices
         NoticeKind.LittleFood when notice.Count > 0 => First(world, needs => needs.Food),
         NoticeKind.Thirsty => First(world, needs => needs.Water),
         NoticeKind.Birth => Youngest(world),
-        NoticeKind.Freezing => First(world, needs => needs.Warmth),
+        NoticeKind.Freezing => First(world, needs => needs.Warmth, person => world.TryGet<Resident>(person, out var resident) && !Hearth.HasFuel(world, new(resident.Home))),
         NoticeKind.NoHome => world.All<Needs>().Where(item => !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity))
             .Select(item => (int?)item.Entity.Id).FirstOrDefault(),
         _ => null,
@@ -77,8 +81,8 @@ internal static class RuleNotices
         world.All<Citizen>().OrderByDescending(item => item.Component.Born).ThenByDescending(item => item.Entity.Id)
             .Select(item => (int?)item.Entity.Id).FirstOrDefault();
 
-    private static int? First(World world, Func<Needs, int> need) =>
-        world.All<Needs>().Where(item => !world.Has<Leaving>(item.Entity) && need(item.Component) == 0)
+    private static int? First(World world, Func<Needs, int> need, Func<Entity, bool>? isWanted = null) =>
+        world.All<Needs>().Where(item => !world.Has<Leaving>(item.Entity) && need(item.Component) == 0 && isWanted?.Invoke(item.Entity) != false)
             .OrderBy(item => item.Component.Health).Select(item => (int?)item.Entity.Id).FirstOrDefault();
 
     // The building that ends the problem, if nobody builds it already.

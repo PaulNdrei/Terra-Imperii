@@ -6,6 +6,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 
@@ -327,6 +328,12 @@ public sealed class Handwork(World world, Texts texts, int person)
     // All work of a building starts at its door, but the wall can be nearer.
     private string ToDoor()
     {
+        var here = Cell.Of(_at);
+        if (world.TryGet<Resident>(_me, out var resident) && world.TryGet<Building>(new(resident.Home), out var home) && home.Covers(here))
+        {
+            // The body is in the own room. There is no door to look for.
+            return "";
+        }
         foreach (var (entity, building) in world.All<Building>())
         {
             var isUseful = !building.Kind.Open && (building.Kind.Jobs > 0 || Storage.IsStore(world, entity) || !Storage.IsReady(world, entity) || _body.IsMine(entity));

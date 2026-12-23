@@ -112,20 +112,26 @@ public sealed class CityWordTests
         Household(town);
         goals.Update(town.World);
         Assert.Equal(wood, goals.Current);
-        Assert.StartsWith("Before the winter, keep 5 logs: 5 for each home. You have 0. Build a wood camp", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
+        Assert.StartsWith("Before the winter, keep 5 logs: 5 for each home. You have 0 that no site needs. Build a wood camp", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
         var store = town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 2));
         var camp = town.Site(BuildingType.WoodCamp, 30, 50);
-        Assert.Contains("You have 2. Finish the wood camp", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
+        Assert.Contains("You have 0 that no site needs. Finish the wood camp", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
         town.World.Remove<Site>(camp);
-        Assert.Contains("You have 2. Give work", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
+        Assert.Contains("You have 2 that no site needs. Give work", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
         Assert.Equal(0.4f, Goals.Share(town.World, wood), 3);
-        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 5))));
-        Assert.Equal((wood, 0), (goals.Update(town.World), goals.Current));
 
-        // The player uses the wood for a site, so the goal comes back. It is good news only once.
-        town.World.Set(store, Stock.Empty);
-        Assert.Equal((-1, wood), (goals.Update(town.World), goals.Current));
+        // With enough wood, the next goal comes. But a site can take the wood again, so it is no good news yet.
         town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 5))));
+        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
+        var site = town.Site(BuildingType.Hut, 12, 40);
+        Assert.Equal((-1, wood), (goals.Update(town.World), goals.Current));
+        town.World.Destroy(site);
+        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
+
+        // The end of the autumn decides, and it is good news only once.
+        town.WaitUntil((3 * Calendar.TicksPerDay) - 300);
+        Household(town);
+        Assert.Equal((wood, 0), (goals.Update(town.World), goals.Current));
         Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
 
         // In winter the fires burn it, and the goal stays away.

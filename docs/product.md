@@ -108,6 +108,7 @@ A job has a target. The target is a place or another entity. [P]
 - Civilizations are data, not separate code. They differ in units, buildings, knowledge, look, music and interface frame. [P]
 - Order: Rome first. Then a wide set from the Mediterranean, the rest of Africa, Asia with India, and the Americas. [P]
 - Candidates: Egypt, Greece, Carthage, Kush, Aksum, Persia, Han China, Maurya India, the Celts, the Maya. [A]
+- One handbook for each candidate holds the facts and the sources. `docs/civilizations/README.md` compares all ten and proposes the order. [A]
 
 ## Maps
 

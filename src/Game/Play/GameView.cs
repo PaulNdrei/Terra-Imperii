@@ -86,7 +86,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         crowd.Stepped += sounds.Step;
         _people.Struck += (blow, place) =>
         {
-            chips.Fly(blow.Motion, place, blow.Direction);
+            chips.Fly(blow, place.Y);
             _direct.Feel(blow.Person);
         };
         _city.Covered += land.ClearPlants;

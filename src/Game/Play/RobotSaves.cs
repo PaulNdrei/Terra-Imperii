@@ -88,6 +88,7 @@ internal sealed partial class Robot
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
         "chosen" => Of<LandCard>().Any(card => card.IsChosen && card.Place == key),
         "place" => NewGame.Maps.FirstOrDefault(IsHere) == (key == "none" ? null : key),
+        "opened" => WebLink.Last == key,
         "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),
         _ => null,
     };
@@ -102,6 +103,7 @@ internal sealed partial class Robot
         where T : Node => GetTree().Root.FindChildren("*", owned: false).OfType<T>();
 
     private Vector2 MenuButton(string key) =>
-        GetTree().Root.FindChildren("*", owned: false).OfType<StoneButton>().FirstOrDefault(button => button.Key == key && button.IsVisibleInTree())?.GetGlobalRect().GetCenter()
+        (Of<StoneButton>().FirstOrDefault(button => button.Key == key && button.IsVisibleInTree()) as Control
+            ?? Of<WebLink>().FirstOrDefault(link => link.Key == key && link.IsVisibleInTree()))?.GetGlobalRect().GetCenter()
         ?? throw new InvalidOperationException($"No menu has {key}.");
 }

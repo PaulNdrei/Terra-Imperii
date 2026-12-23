@@ -1,0 +1,20 @@
+{
+  "civilization.Egypt": "Egipto",
+  "notice.help.Hut@Egypt": "Construye una casa",
+  "building.Hut@Egypt": "Casa",
+  "building.BrickHouse@Egypt": "Villa",
+  "to.Hut@Egypt": "a la casa",
+  "to.BrickHouse@Egypt": "a la villa",
+  "about.BrickHouse@Egypt": "Una villa con jardín para seis personas. Las hace más felices que una casa.",
+  "goes.Build.Hut@Egypt": "Va a construir una casa",
+  "goes.Build.BrickHouse@Egypt": "Va a construir una villa",
+  "does.Build.Hut@Egypt": "Construye una casa",
+  "does.Build.BrickHouse@Egypt": "Construye una villa",
+  "achievement.BrickHomes@Egypt": "Villas con jardín",
+  "achievement.BrickHomes.help@Egypt": "5 villas están listas.",
+  "achievement.BrickHomes.progress@Egypt": "{0} de {1} villas",
+  "achievement.BrickHomes.done@Egypt": "Cinco familias pueden vivir en una villa con jardín.",
+  "achievement.CityOfBrick@Egypt": "Una ciudad de villas",
+  "achievement.CityOfBrick.help@Egypt": "15 villas y ninguna casa pequeña. Cambia las últimas por villas.",
+  "achievement.CityOfBrick.done@Egypt": "Encontraste casas pequeñas y las hiciste ciudad de villas."
+}

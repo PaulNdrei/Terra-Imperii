@@ -7,7 +7,8 @@ using Terra.Sim.Civilizations;
 namespace Terra.Play.Words;
 
 /// <summary>
-/// All the words of the screen in one language. Each language is one file beside this one. The name of an action, such as
+/// All the words of the screen in one language. Each language is one file beside this one, and a folder with one more file
+/// for each people. So a new people changes no file of the others. The name of an action, such as
 /// <c>[Build]</c>, becomes the key that the player chose for it.
 /// </summary>
 public sealed partial class Texts
@@ -84,9 +85,29 @@ public sealed partial class Texts
 
     public static Texts Load(string language)
     {
-        using var file = typeof(Texts).Assembly.GetManifestResourceStream($"{language}.json")
-            ?? throw new ArgumentException($"There are no texts in {language}.", nameof(language));
-        return new(language, JsonSerializer.Deserialize<Dictionary<string, string>>(file)!, Civilization.Rome, new());
+        var words = Read($"{language}.json") ?? throw new ArgumentException($"There are no texts in {language}.", nameof(language));
+        foreach (var name in PeopleFiles(language))
+        {
+            foreach (var (key, text) in Read(name)!)
+            {
+                if (!words.TryAdd(key, text))
+                {
+                    throw new InvalidDataException($"{name} has the key {key}, which another file has too. A word only for a city of this people needs its name at the end, such as {key}@Egypt.");
+                }
+            }
+        }
+        return new(language, words, Civilization.Rome, new());
+    }
+
+    /// <summary>The files with the words of one people, such as "en/egypt.json".</summary>
+    public static IEnumerable<string> PeopleFiles(string language) =>
+        typeof(Texts).Assembly.GetManifestResourceNames().Where(name => name.StartsWith($"{language}/", StringComparison.Ordinal)).Order();
+
+    /// <summary>The words of one file, or null when there is no such file.</summary>
+    public static Dictionary<string, string>? Read(string name)
+    {
+        using var file = typeof(Texts).Assembly.GetManifestResourceStream(name);
+        return file is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(file);
     }
 
     private string? Find(string key) => _of.GetValueOrDefault(key + _end) ?? _of.GetValueOrDefault(key);

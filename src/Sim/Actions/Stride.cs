@@ -1,3 +1,4 @@
+using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Paths;
@@ -17,6 +18,12 @@ public static class Stride
     // From the middle of a normal tree to the middle of the body.
     private const int Trunk = 650;
 
+    /// <summary>
+    /// The back of a quarry is rock. The middle of the body stays this far from the back side, in millimetres. A test
+    /// compares it with the model.
+    /// </summary>
+    public const int Rock = 4_000;
+
     /// <summary>The longest step of a tick at this place, in millimetres.</summary>
     public static int Pace(World world, Ways ways, Entity person, Position at)
     {
@@ -31,11 +38,34 @@ public static class Stride
     public static Position Slide(World world, Ways ways, Position from, Position to)
     {
         var land = Placement(world);
+        to = BeforeRock(world, from, to);
         var x = Math.Clamp(to.X, Girth, (land.Columns * Land.CellSize) - Girth - 1);
         var z = Math.Clamp(to.Z, Girth, (land.Rows * Land.CellSize) - Girth - 1);
         var side = Along(from.X, x, at => IsFree(world, ways, from, new(at, from.Z)));
         var place = new Position(side, Along(from.Z, z, at => IsFree(world, ways, new(side, from.Z), new(side, at))));
         return AroundTrees(world, ways, from, place);
+    }
+
+    // The body slides along the rock. Someone who already stands in it, such as a worker, can only go out.
+    private static Position BeforeRock(World world, Position from, Position to)
+    {
+        foreach (var (_, building) in world.All<Building>())
+        {
+            if (building.Type != BuildingType.Quarry || !building.Covers(Cell.Of(from)))
+            {
+                continue;
+            }
+            var (left, top) = (building.Column * Land.CellSize, building.Row * Land.CellSize);
+            var (right, bottom) = (left + (building.Columns * Land.CellSize), top + (building.Rows * Land.CellSize));
+            return building.Turn switch
+            {
+                0 => to with { Z = Math.Max(to.Z, Math.Min(from.Z, top + Rock)) },
+                1 => to with { X = Math.Min(to.X, Math.Max(from.X, right - Rock)) },
+                2 => to with { Z = Math.Min(to.Z, Math.Max(from.Z, bottom - Rock)) },
+                _ => to with { X = Math.Max(to.X, Math.Min(from.X, left + Rock)) },
+            };
+        }
+        return to;
     }
 
     // The body slides around a trunk. Someone who already stands in one can only go out.

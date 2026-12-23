@@ -97,6 +97,33 @@ public sealed class StrideTests
         }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void The_rock_of_a_quarry_stops_it_and_lets_it_out(int turn)
+    {
+        var town = new SmallTown();
+        var quarry = town.World.Get<Building>(town.Building(BuildingType.Quarry, 30, 30, turn))!;
+        var (door, middle) = (quarry.Door.Center, quarry.Middle);
+        var (awayX, awayZ) = turn switch { 0 => (0, -1), 1 => (1, 0), 2 => (0, 1), _ => (-1, 0) };
+        var me = town.Puppet(10, 10);
+        town.World.Set(me, door);
+        Go(town, me, new(door.X + (awayX * 20_000) + (awayZ * 1_500), door.Z + (awayZ * 20_000) + (awayX * 1_500)));
+
+        // It slides along the rock, and the last step ends exactly before it.
+        var depth = quarry.Kind.Depth * Land.CellSize;
+        var place = Place(town, me);
+        Assert.Equal((depth / 2) - Stride.Rock, ((place.X - middle.X) * awayX) + ((place.Z - middle.Z) * awayZ));
+        Assert.InRange(Math.Abs(((place.X - door.X) * awayZ) + ((place.Z - door.Z) * awayX)), 1_300, 1_500);
+
+        // A worker who stands in the rock can come out.
+        town.World.Set(me, new Position(middle.X + (awayX * 3_000), middle.Z + (awayZ * 3_000)));
+        Go(town, me, door);
+        Assert.Equal(door, Place(town, me));
+    }
+
     [Fact]
     public void It_slides_along_a_wall()
     {

@@ -32,6 +32,8 @@ A civilization is one definition in `src/Play/Civilizations/<Name>.cs`, its line
 | Names of the cities  | `Cities` in the definition: two lists, for the first and the second part of a name                                                                                                                                                          | Yes                                                 |
 | Sound of the floor   | `src/Play/Hearing/Footing.cs`, when a floor is not of the same material as the Roman one                                                                                                                                                    | No. Listen to it                                    |
 | Names of buildings   | `src/Play/Words/en.json` and `es.json`: a key with the end `@Egypt` wins in an Egyptian city, such as `building.Hut@Egypt`                                                                                                                  | No, the shared word stays                           |
+| Achievements         | The goals are the same for all. Only the words change: `achievement.BrickHomes@Egypt` in `en.json` and `es.json`                                                                                                                            | No, the shared words stay                           |
+| A land to start      | A recipe in `art/maps/recipes`, and its name and sentence. Each people can live in each land                                                                                                                                                | No                                                  |
 | Clothes, hair, skin  | `Clothes` in the definition, and a chooser behind `src/Game/People/Looks.cs`                                                                                                                                                                | Yes                                                 |
 | Colors of the panels | `Palette` in the definition                                                                                                                                                                                                                 | Yes                                                 |
 | Frame of the panels  | `Frame` in the definition, and its drawing in `src/Game/Interface/MarblePlate.cs`                                                                                                                                                           | Yes                                                 |
@@ -42,7 +44,7 @@ A civilization is one definition in `src/Play/Civilizations/<Name>.cs`, its line
 
 These things are Roman for all, and no civilization can define them yet: the form of the goods, such as the round loaf (`src/Game/Goods/GoodMeshes.cs`), and the letters of the titles (`Style.Title`).
 
-These kinds do not exist in the game yet. Whoever makes one of them moves it into the table: units and weapons, animals and vehicles, achievements, a land to start, and the character of a neighbor.
+These kinds do not exist in the game yet. Whoever makes one of them moves it into the table: units and weapons, animals and vehicles, and the character of a neighbor.
 
 ## Compare all ten
 

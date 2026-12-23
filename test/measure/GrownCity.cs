@@ -1,0 +1,200 @@
+using Terra.Sim;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+
+namespace Terra.Measure;
+
+/// <summary>
+/// A city that already has many people, on the map of a new game. A village needs hours to grow so large, and a measure
+/// cannot wait for that. It is the same one each time.
+/// </summary>
+internal static class GrownCity
+{
+    private const ulong Seed = 7;
+    private const int PeopleInAHome = 5;
+    private const int FieldCells = 80;
+    private const int LeastField = 40;
+    private const int RoadStep = 14;
+
+    // For so many people there is one of each. The mayor of a neighbor builds with about the same numbers.
+    private static readonly (BuildingType Type, int People)[] Shares =
+    [
+        (BuildingType.Store, 45), (BuildingType.Well, 30), (BuildingType.Bakery, 45), (BuildingType.Mill, 90),
+        (BuildingType.Market, 150), (BuildingType.Temple, 150), (BuildingType.Farm, 20), (BuildingType.WoodCamp, 30),
+    ];
+
+    public static World Create(int people)
+    {
+        var world = NewGame.Create(Seed, GameRules.Systems(), hasNeighbor: true);
+        var random = new SimRandom(Seed);
+        var middle = Cell.Of(Placement.TheLand(world).Start);
+        AddRoads(world, middle, people);
+        AddHomes(world, random, middle, people);
+        foreach (var (type, share) in Shares)
+        {
+            for (var i = 0; i < people / share; i++)
+            {
+                Add(world, middle, type);
+            }
+        }
+        // Some new homes are not ready, because a city never stops to build.
+        for (var i = 0; i < people / 50; i++)
+        {
+            if (Find(world, middle, BuildingType.Hut) is { } place)
+            {
+                Construction.Found(world, place, false);
+            }
+        }
+        foreach (var (entity, building) in Ownership.All<Building>(world, Ownership.FirstCity))
+        {
+            Fill(world, entity, building.Type);
+        }
+        return world;
+    }
+
+    /// <summary>What a player does now and then: a new home and a piece of road beside it.</summary>
+    public static void Extend(World world)
+    {
+        var middle = Cell.Of(Placement.TheLand(world).Start);
+        if (Find(world, middle, BuildingType.Hut) is not { } home)
+        {
+            return;
+        }
+        OrderSystem.Give(world, new PlaceBuilding(home.Type, home.Column, home.Row, home.Turn));
+        var door = home.Entrance;
+        OrderSystem.Give(world, new PlaceRoad(new(Enumerable.Range(0, 8).Select(i => new Cell(door.C + i, door.R)))));
+    }
+
+    // Two long roads that cross, and others beside them. The ends are not ready: each new cell of a road changes the map.
+    private static void AddRoads(World world, Cell middle, int people)
+    {
+        var length = 12 + (people / 25);
+        for (var line = -length / RoadStep; line <= length / RoadStep; line++)
+        {
+            for (var along = -length; along <= length; along++)
+            {
+                var isReady = Math.Abs(along) < length - 1;
+                AddRoad(world, new(middle.C + along, middle.R + (line * RoadStep)), isReady);
+                AddRoad(world, new(middle.C + (line * RoadStep), middle.R + along), isReady);
+            }
+        }
+    }
+
+    private static void AddRoad(World world, Cell cell, bool isReady)
+    {
+        var road = new Building(BuildingType.Road, cell.C, cell.R, 0);
+        if (Placement.Check(world, road) == Refusal.None)
+        {
+            Construction.Found(world, road, isReady);
+        }
+    }
+
+    private static void AddHomes(World world, SimRandom random, Cell middle, int people)
+    {
+        while (Count(world) < people
+            && Add(world, middle, random.Next(3) == 0 ? BuildingType.BrickHouse : BuildingType.Hut) is { } home)
+        {
+            AddFamily(world, random, home, Math.Min(PeopleInAHome, people - Count(world)));
+        }
+    }
+
+    private static int Count(World world) => Ownership.All<Citizen>(world, Ownership.FirstCity).Count;
+
+    private static void AddFamily(World world, SimRandom random, Entity home, int size)
+    {
+        var door = world.Get<Building>(home).Entrance.Center;
+        var age = 20 + random.Next(20);
+        var mother = default(Entity);
+        var father = default(Entity);
+        for (var i = 0; i < size; i++)
+        {
+            var isWoman = i == 0 || (i > 1 && random.Next(2) == 0);
+            var person = Village.AddPerson(world, random, isWoman ? Sex.Female : Sex.Male, i < 2 ? age : random.Next(age - 16), door);
+            world.Set(person, new Resident(home.Id));
+            // Nobody has the same hunger and the same tiredness: else the whole city does the same thing in one tick.
+            world.Set(person, world.Get<Needs>(person) with { Food = 300 + random.Next(700), Water = 300 + random.Next(700), Sleep = 500 + random.Next(500) });
+            (mother, father) = i switch { 0 => (person, father), 1 => (mother, person), _ => (mother, father) };
+            if (i > 1)
+            {
+                world.Set(person, new Family(0, mother.Id, father.Id));
+            }
+        }
+        if (father != default)
+        {
+            world.Set(mother, new Family(father.Id, 0, 0));
+            world.Set(father, new Family(mother.Id, 0, 0));
+        }
+    }
+
+    private static Entity? Add(World world, Cell middle, BuildingType type)
+    {
+        if (Find(world, middle, type) is not { } place)
+        {
+            return null;
+        }
+        if (type != BuildingType.Farm)
+        {
+            return Village.Put(world, type, new(place.Column, place.Row), place.Turn);
+        }
+        var field = Farms.Suggest(world, place, FieldCells);
+        var farm = Village.Put(world, type, new(place.Column, place.Row), place.Turn);
+        Farms.AddField(world, farm, field);
+        return farm;
+    }
+
+    // The nearest free place in growing squares, with a lane around it. The front looks at the middle.
+    private static Building? Find(World world, Cell middle, BuildingType type)
+    {
+        var others = world.All<Building>().Select(item => item.Component).ToArray();
+        for (var ring = type == BuildingType.Farm ? 20 : 4; ring < 150; ring++)
+        {
+            for (var i = 0; i < 8 * ring; i += 2)
+            {
+                var along = (i % (2 * ring)) - ring;
+                var turn = i / (2 * ring);
+                var (c, r) = turn switch { 0 => (along, -ring), 1 => (ring, along), 2 => (-along, ring), _ => (-ring, -along) };
+                var place = new Building(type, middle.C + c, middle.R + r, turn);
+                if (others.All(other => HasLane(place, other)) && Placement.Check(world, place) == Refusal.None
+                    && (type != BuildingType.Farm || Farms.Suggest(world, place, FieldCells).Count >= LeastField))
+                {
+                    return place;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static bool HasLane(Building place, Building other) =>
+        place.Column > other.Column + other.Columns || other.Column > place.Column + place.Columns
+        || place.Row > other.Row + other.Rows || other.Row > place.Row + place.Rows;
+
+    private static void Fill(World world, Entity entity, BuildingType type)
+    {
+        if (!Storage.IsReady(world, entity))
+        {
+            return;
+        }
+        (Good, int)[] goods = type switch
+        {
+            BuildingType.Store => [(Good.Wood, 60), (Good.Stone, 60), (Good.Grain, 40), (Good.Flour, 20), (Good.Bread, 80), (Good.Tool, 10)],
+            BuildingType.Hut or BuildingType.BrickHouse => [(Good.Bread, 10)],
+            BuildingType.Farm or BuildingType.WoodCamp => [(Good.Tool, 3)],
+            BuildingType.Mill => [(Good.Grain, 4)],
+            BuildingType.Bakery => [(Good.Flour, 4), (Good.Bread, 12)],
+            _ => [],
+        };
+        if (goods.Length > 0)
+        {
+            world.Set(entity, new Stock(Amounts.Of(goods)));
+        }
+    }
+}

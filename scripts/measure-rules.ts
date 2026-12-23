@@ -1,0 +1,22 @@
+// `bun run measure-rules [people ...] [--ticks=3000] [--runs=1]`: the time and the new memory of each system of the
+// rules, in a grown city of 100, 300 and 1,000 people. It needs only .NET, so a cloud machine can run it.
+// Compare only runs on the same machine, in turns. The hash proves that a faster rule is still the same rule.
+import { join } from "node:path";
+import { programPath, toolEnvironment } from "./lib/tools.ts";
+
+const project = join(import.meta.dirname, "..", "test", "measure");
+const env = toolEnvironment();
+const dotnet = programPath("dotnet");
+// The tests use the slow build. Only the fast one says something about the game.
+const build = Bun.spawnSync([dotnet, "build", project, "-c", "Release", "-v", "quiet"], { env });
+if (build.exitCode !== 0) {
+  console.error(build.stdout.toString() + build.stderr.toString());
+  process.exit(1);
+}
+const program = join(project, "bin", "Release", "net10.0", "Terra.Measure.dll");
+const run = Bun.spawnSync([dotnet, program, ...process.argv.slice(2)], {
+  env,
+  stdout: "inherit",
+  stderr: "inherit",
+});
+process.exit(run.exitCode);

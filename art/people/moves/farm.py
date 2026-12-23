@@ -35,7 +35,7 @@ def hoe():
         both_hands(pose, k.point(t), axis, np.cross((1, 0, 0), axis), k.right(t), -0.30, elbows=((-0.9, 0.4, -0.5), (0.7, 0.5, -0.7)))
         return pose
 
-    return make("Hoe", 2.0, pose_at)
+    return make("Hoe", 2.0, pose_at, start=1.55, strikes=True)
 
 
 def _basket_at_hip(pose):
@@ -75,7 +75,7 @@ def sow():
         pose.touch("R", hand, fingers, palm, elbow=(-0.8, 0.5, -0.8), curl=k.curl(t))
         return pose
 
-    return make("Sow", 2.2, pose_at)
+    return make("Sow", 2.2, pose_at, start=0.95)
 
 
 def harvest():
@@ -108,7 +108,7 @@ def harvest():
         pose.hold("R", k.right(t), axis, reach=way, elbow=(-0.9, 0.3, 0.2))
         return pose
 
-    return make("Harvest", 2.4, pose_at)
+    return make("Harvest", 2.4, pose_at, start=1.12)
 
 
 def draw_water():

@@ -139,7 +139,11 @@ clips = all_clips()
 for clip in clips:
     add_clip(rig, clip)
 # What the game must know about each clip and each person.
-rig["clips"] = json.dumps({clip.name: {"loop": clip.loop, "stride": round(clip.stride, 4)} for clip in clips})
+facts = {clip.name: {"loop": clip.loop, "stride": round(clip.stride, 4)} for clip in clips}
+for clip in clips:
+    if clip.strikes:
+        facts[clip.name]["hit"] = round(clip.hit(), 3)
+rig["clips"] = json.dumps(facts)
 rig["options"] = json.dumps(OPTIONS)
 export("people.glb", True)
 

@@ -33,6 +33,16 @@ test("each move of the game has its animation", () => {
   expect(Object.keys(JSON.parse(facts.clips!) as object).sort()).toEqual(clips);
 });
 
+// The build measures the hit on the poses. The effects of the game wait for a whole number of `Progress`.
+test("a tool hits at the start of its animation", () => {
+  const clips = JSON.parse(facts.clips!) as Record<string, { hit?: number }>;
+  for (const name of ["Chop", "DigStone", "Hammer", "Hoe"]) {
+    const { hit } = clips[name]!;
+    expect(hit).toBeDefined();
+    expect(Math.min(hit!, 1 - hit!)).toBeLessThan(0.035);
+  }
+});
+
 test("each tool and each load has its model", () => {
   const models = readGltf("tools.glb").nodes.map((node) => node.name);
   const wanted = [...namesOf("PersonView.cs", "Tool"), ...namesOf("PersonView.cs", "Load")];

@@ -225,6 +225,7 @@
   "order.demolish": "A derribar",
   "order.replace": "Cambio marcado",
   "order.replace-some": "Solo cambian los que caben",
+  "order.on-the-way": "Ya traen el material",
   "order.enough-builders": "Ya hay bastante gente en esta obra",
   "order.stone-needs-quarry": "Para sacar piedra, construye una cantera aquí",
 

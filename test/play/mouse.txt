@@ -2,6 +2,7 @@
 expect hint:0
 wheel 3
 wheel -3
+wait 1.5
 click button:B
 expect mode:Menu
 click button:A
@@ -9,17 +10,17 @@ expect mode:Placing
 click place:WoodCamp:-14,10
 until site:WoodCamp 3
 expect mode:Normal
-drag 300,260 1300,760
+drag ground:-26,-16 ground:18,18
 expect some:3
 right WoodCamp
 wait 1
 speed 12
 until ready:WoodCamp 60
 speed 1
-drag 300,260 1300,760
+drag ground:-26,-16 ground:18,18
 right WoodCamp
 until workers:WoodCamp 4
-expect some:3
+expect some:1
 
 # A tree by the button and not by a right click.
 click person:0
@@ -32,7 +33,7 @@ expect mode:Normal
 # A field and a road by a drag. Then a hut, two times without the menu.
 click button:B
 click button:D
-drag ground:26,14 ground:44,20
+drag place:Farm:16,12 ground:46,32
 until site:Farm 3
 click button:B
 click button:R

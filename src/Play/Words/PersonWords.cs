@@ -98,9 +98,10 @@ public static class PersonWords
         return texts[isOnTheWay ? $"goes.{work}" : $"does.{work}"];
     }
 
-    // The tool of the place where the person works.
+    // A tool belongs to the workplace that gave it. Else it is the one of the job.
     public static BuildingType ToolOf(World world, int person) =>
-        world.TryGet<Job>(new(person), out var job) && world.TryGet<Building>(new(job.Workplace), out var building)
+        world.TryGet<Building>(new(world.Get<Hands>(new(person)).ToolHome is var home and not 0 ? home
+            : world.TryGet<Job>(new(person), out var job) ? job.Workplace : 0), out var building)
             && building.Kind.NeedsTool
                 ? building.Type
                 : BuildingType.WoodCamp;

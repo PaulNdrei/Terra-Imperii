@@ -225,6 +225,7 @@
   "order.demolish": "Down it goes",
   "order.replace": "Change marked",
   "order.replace-some": "Only the ones that fit change",
+  "order.on-the-way": "The material is on its way",
   "order.enough-builders": "This site has enough people",
   "order.stone-needs-quarry": "To take stone, build a quarry here",
 

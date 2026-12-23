@@ -1,34 +1,36 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.People;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Work;
 
-namespace Terra.Game.Play.Crowd;
+namespace Terra.Game.Play;
 
 /// <summary>
-/// Turns the people of the rules into figures: the place between two ticks, the side to look at, and the motion.
+/// Turns the people of the rules into the people of the picture: the place between two ticks, the side to look at, and the motion.
 /// A worker in a building goes to a work place of the model, because the rules only know that the person is inside.
 /// </summary>
-internal sealed class PeopleView(GameClock clock, LandView land, CityView city, ICrowd crowd)
+internal sealed class PeopleView(GameClock clock, LandView land, CityView city, Crowd crowd)
 {
     private const float TurnSpeed = 9;
     private const float ShiftSpeed = 3.2f;
 
     // Another person can be faster, so a body never slides back to a place that it left.
     private readonly Dictionary<int, Body> _bodies = [];
-    private readonly List<Figure> _figures = [];
+    private readonly List<PersonView> _figures = [];
 
     /// <summary>The figures of the last picture, for the pointer and the marks.</summary>
-    public IReadOnlyList<Figure> Figures => _figures;
+    public IReadOnlyList<PersonView> Figures => _figures;
 
     /// <summary>A blow of a tool that the player can hear.</summary>
-    public event Action<Motion, Vector3>? Struck;
+    public event Action<Move, Vector3>? Struck;
 
     public void Show(double delta)
     {
@@ -44,6 +46,10 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             }
             _figures.Add(Draw(person, citizen, body, step, speed));
         }
+        // The clock already moves the people smoothly between two ticks, also when a tick is slow. So the crowd gets the
+        // place of this picture, and a "tick" of the crowd is one picture.
+        crowd.Speed = speed;
+        crowd.TickSeconds = Mathf.Max(0.0001f, step * speed);
         crowd.Show(_figures);
         if (_bodies.Count > _figures.Count)
         {
@@ -54,7 +60,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         }
     }
 
-    private Figure Draw(Entity person, Citizen citizen, Body body, float step, int speed)
+    private PersonView Draw(Entity person, Citizen citizen, Body body, float step, int speed)
     {
         var world = clock.Shown;
         var now = Metres(world.Get<Position>(person));
@@ -63,12 +69,12 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var pace = (now - before).Length() * Terra.Sim.Core.World.TicksPerSecond;
         world.TryGet<Doing>(person, out var doing);
         var deed = doing?.Act.Deed ?? Deed.Wait;
-        var motion = pace > 0.05f ? Motion.Walk : MotionOf(deed);
+        var motion = pace > 0.05f ? Move.Walk : MotionOf(deed);
 
         Vector2? face = pace > 0.05f ? now - before : null;
         var goal = Vector2.Zero;
         var high = land.HeightAt(place.X, place.Y);
-        if (doing != null && motion != Motion.Walk && city.Views.TryGetValue(doing.Act.Target, out var view) && IsInside(view, now))
+        if (doing != null && motion != Move.Walk && city.Views.TryGetValue(doing.Act.Target, out var view) && IsInside(view, now))
         {
             var spot = view.Transform * Spot(view, person, deed);
             goal = new Vector2(spot.Origin.X, spot.Origin.Z) - place;
@@ -80,16 +86,16 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             high = Mathf.Max(high, floor);
         }
-        else if (doing is { Act.Target: > 0 } && motion != Motion.Walk && world.TryGet<Position>(new(doing.Act.Target), out var target))
+        else if (doing is { Act.Target: > 0 } && motion != Move.Walk && world.TryGet<Position>(new(doing.Act.Target), out var target))
         {
             face = Metres(target) - place;
         }
 
         body.Shift = body.Shift.MoveToward(goal, ShiftSpeed * step * Math.Max(1, speed));
-        if (body.Shift != goal && motion != Motion.Walk)
+        if (body.Shift != goal && motion != Move.Walk)
         {
             // On the way to the work place, inside the building.
-            (motion, face) = (Motion.Walk, goal - body.Shift);
+            (motion, face) = (Move.Walk, goal - body.Shift);
             pace = ShiftSpeed;
         }
         place += body.Shift;
@@ -98,27 +104,32 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             body.Direction = Mathf.LerpAngle(body.Direction, Mathf.Atan2(way.X, way.Y), 1 - Mathf.Exp(-TurnSpeed * step * Math.Max(1, speed)));
         }
-        Advance(person, body, motion, motion == Motion.Walk ? pace : 1, step * speed, new(place.X, body.High.Value, place.Y));
+        Advance(person, body, motion, motion == Move.Walk ? pace : 1, step * speed, new(place.X, body.High.Value, place.Y));
 
+        if (body.Look is null || body.Age != Terra.Sim.Citizens.Body.Age(citizen, world.Now))
+        {
+            body.Age = Terra.Sim.Citizens.Body.Age(citizen, world.Now);
+            body.Look = RomanLooks.Of(person.Id, citizen.Sex == Sex.Male, body.Age);
+        }
         var hands = world.Get<Hands>(person);
-        var isChild = !Terra.Sim.Citizens.Body.IsAdult(citizen, world.Now);
-        var age = Terra.Sim.Citizens.Body.Age(citizen, world.Now);
-        var tall = isChild ? 0.55f + (age * 0.027f) : 0.94f + (SoftNoise.Hash(person.Id, 1, 350) * 0.12f);
+        var load = LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
+        float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
+            ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
+            : Swing.Seconds(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
-            person.Id, new(place.X, body.High.Value, place.Y), body.Direction,
-            new(citizen.Sex == Sex.Female, isChild, person.Id, tall),
-            motion, body.Progress, pace, ToolOf(person, hands, motion), hands.Load, hands.Amount);
+            person.Id, new(place.X, body.High.Value, place.Y), body.Direction, body.Look,
+            motion, progress, ToolOf(person, hands, motion), motion == Move.Sow ? Load.Basket : load);
     }
 
-    private void Advance(Entity person, Body body, Motion motion, float pace, float step, Vector3 place)
+    private void Advance(Entity person, Body body, Move motion, float pace, float step, Vector3 place)
     {
         if (motion != body.Motion)
         {
-            (body.Motion, body.Progress) = (motion, motion == Motion.Walk ? 0 : SoftNoise.Hash(person.Id, 2, 350) * 0.4f);
+            (body.Motion, body.Progress) = (motion, motion == Move.Walk ? 0 : SoftNoise.Hash(person.Id, 2, 350) * 0.4f);
         }
         var before = body.Progress;
         body.Progress += pace * step;
-        if (Swing.Seconds(motion) is var beat and > 0 && Mathf.Floor((before / beat) - Swing.Hit) != Mathf.Floor((body.Progress / beat) - Swing.Hit))
+        if (Swing.Seconds(motion) is var beat and > 0 && Mathf.Floor(before / beat) != Mathf.Floor(body.Progress / beat))
         {
             Struck?.Invoke(motion, place);
         }
@@ -177,36 +188,46 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         return new(new Basis(Vector3.Up, Mathf.Atan2(way.X, way.Z)), new(x, 0.03f, z));
     }
 
-    private HeldTool ToolOf(Entity person, Hands hands, Motion motion)
+    private Tool ToolOf(Entity person, Hands hands, Move motion)
     {
-        if (motion == Motion.Hammer)
+        if (motion == Move.Hammer)
         {
-            return HeldTool.Hammer;
+            return Tool.Hammer;
         }
         if (!hands.HasTool)
         {
-            return motion == Motion.Chop ? HeldTool.Axe : motion == Motion.Dig ? HeldTool.Pick : HeldTool.None;
+            return motion switch { Move.Chop => Tool.Axe, Move.DigStone => Tool.Pick, Move.Harvest => Tool.Sickle, _ => Tool.None };
         }
         return PersonWords.ToolOf(clock.Shown, person.Id) switch
         {
-            BuildingType.Quarry => HeldTool.Pick,
-            BuildingType.Farm => HeldTool.Sickle,
-            _ => HeldTool.Axe,
+            BuildingType.Quarry => Tool.Pick,
+            BuildingType.Farm => motion == Move.Harvest ? Tool.Sickle : motion == Move.Sow ? Tool.None : Tool.Hoe,
+            _ => Tool.Axe,
         };
     }
 
-    private static Motion MotionOf(Deed deed) => deed switch
+    private static Move MotionOf(Deed deed) => deed switch
     {
-        Deed.Chop => Motion.Chop,
-        Deed.Build or Deed.Demolish => Motion.Hammer,
-        Deed.Sow => Motion.Sow,
-        Deed.Harvest => Motion.Reap,
-        Deed.Dig => Motion.Dig,
-        Deed.Grind => Motion.Grind,
-        Deed.Bake => Motion.Bake,
-        Deed.DrawWater => Motion.DrawWater,
-        Deed.Take or Deed.Put => Motion.Lift,
-        _ => Motion.Stand,
+        Deed.Chop => Move.Chop,
+        Deed.Build or Deed.Demolish => Move.Hammer,
+        Deed.Sow => Move.Sow,
+        Deed.Harvest => Move.Harvest,
+        Deed.Dig => Move.DigStone,
+        Deed.Grind or Deed.Bake => Move.Knead,
+        Deed.DrawWater => Move.DrawWater,
+        Deed.Take => Move.Take,
+        Deed.Put => Move.Put,
+        _ => Move.Idle,
+    };
+
+    private static Load LoadOf(Good good) => good switch
+    {
+        Good.Wood => Load.Log,
+        Good.Stone => Load.Block,
+        Good.Grain or Good.Flour => Load.Sack,
+        Good.Water => Load.Amphora,
+        Good.Bread => Load.BreadBasket,
+        _ => Load.None,
     };
 
     private static Vector2 Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);
@@ -220,24 +241,25 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
 
         public float Direction { get; set; }
 
-        public Motion Motion { get; set; }
+        public Move Motion { get; set; }
+
+        public Look? Look { get; set; }
+
+        public int Age { get; set; }
 
         public float Progress { get; set; }
     }
 }
 
-/// <summary>The rhythm of a work, for the arm and for the sound.</summary>
+/// <summary>The rhythm of a work, for the arm and for the sound. In each animation, the hit is at the end of the stroke.</summary>
 internal static class Swing
 {
-    /// <summary>The part of the beat when the tool hits.</summary>
-    public const float Hit = 0.62f;
-
-    /// <summary>The seconds of one blow, or 0 for a motion with no blow.</summary>
-    public static float Seconds(Motion motion) => motion switch
+    /// <summary>The seconds of one stroke, or 0 for a motion with no hit.</summary>
+    public static float Seconds(Move motion) => motion switch
     {
-        Motion.Chop => 1.25f,
-        Motion.Dig => 1.4f,
-        Motion.Hammer => 0.75f,
+        Move.Chop => 1.5f,
+        Move.DigStone => 1.68f,
+        Move.Hammer => 0.84f,
         _ => 0,
     };
 }

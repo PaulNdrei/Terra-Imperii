@@ -109,6 +109,8 @@ public sealed class SmartClickTests
     {
         var site = _town.Site(BuildingType.Hut, 30, 30);
         Assert.Equal("order.site-waits", Click(People(1), site)!.Text);
+        _town.World.Set(_town.Person(5, 5), new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 8));
+        Assert.Equal("order.on-the-way", Click(People(1), site)!.Text);
     }
 
     [Fact]

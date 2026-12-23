@@ -1,7 +1,6 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
-using Terra.Game.Play.Crowd;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
@@ -50,7 +49,7 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
         foreach (var figure in people.Figures)
         {
             // A person before a wall or in an open house is what the player wants.
-            var hit = Post(from, way, figure.Place, 1.75f * figure.Look.Height, 0.35f);
+            var hit = Post(from, way, figure.Place, figure.Look.Height, 0.35f);
             See(figure.Id, hit - (hit < Farthest ? 2.5f : 0));
         }
         if (best == 0)

@@ -7,3 +7,6 @@
 - A vertex color needs `VertexColorIsSrgb = true`. Without it, the colors look pale.
 - Godot can end with code 0 after an error. Read its output.
 - `override.cfg` beside the exported program changes the settings. The install test uses it to act as another version.
+- `Play/PlayState.cs` holds one method for each thing that a player can do. A key and a button call the same method.
+- `Play/PeopleView.cs` gives the crowd a new place for each picture, not for each tick. `GameClock` already smooths the ticks, also the slow ones.
+- An event of the mouse goes to the panels first. A new panel must let the mouse through where it is empty (`Style.Quiet`).

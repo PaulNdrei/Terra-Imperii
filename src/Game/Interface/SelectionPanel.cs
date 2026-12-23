@@ -1,7 +1,7 @@
 using Godot;
 using Terra.Game.Goods;
+using Terra.Game.People;
 using Terra.Game.Play;
-using Terra.Game.Play.Crowd;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -94,7 +94,6 @@ internal sealed partial class SelectionPanel : MarblePlate
     {
         var entity = new Entity(id);
         var citizen = World.Get<Citizen>(entity);
-        var look = new Look(citizen.Sex == Sex.Female, !Body.IsAdult(citizen, World.Now), id, 1);
         var hands = Style.Row(6);
         var before = "";
         _live.Add(() =>
@@ -125,7 +124,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         });
         TipLayer.For(skill, () => new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts["skill.help"]));
         return Card(
-            _studio.Of(look),
+            Portrait(id),
             () => $"{PersonWords.Name(World, id)}",
             () => PersonWords.Doing(World, Texts, id),
             Live(Style.Text("", 14, Style.SoftInk), () => $"{PersonWords.Job(World, Texts, id)} · {Texts["years", Body.Age(citizen, World.Now)]}"),
@@ -258,7 +257,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     {
         var kind = Kind.Of(World, id);
         var picture = kind.IsPerson
-            ? _studio.Of(new Look(World.Get<Citizen>(new(id)).Sex == Sex.Female, kind.Thing == Thing.Child, id, 1))
+            ? Portrait(id)
             : kind.IsBuilt ? _studio.Of(kind.Type) : _studio.Of(Good.Wood);
         return new SlotButton(size, "", () => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift)), picture)
         {
@@ -266,6 +265,12 @@ internal sealed partial class SelectionPanel : MarblePlate
                 ? new(PersonWords.Name(World, id), PersonWords.Doing(World, Texts, id), PersonWords.Job(World, Texts, id))
                 : new(Texts[$"building.{kind.Type}"], World.Has<Building>(new(id)) ? BuildingWords.State(World, Texts, id) : ""),
         };
+    }
+
+    private Texture2D Portrait(int id)
+    {
+        var citizen = World.Get<Citizen>(new(id));
+        return _studio.Of(id, RomanLooks.Of(id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now)));
     }
 
     private Label Live(Label label, Func<string> text)

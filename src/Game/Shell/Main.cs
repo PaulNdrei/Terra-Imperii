@@ -3,6 +3,7 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Camera;
 using Terra.Game.Land;
+using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Game.Updates;
 using Terra.Game.World;
@@ -16,6 +17,7 @@ namespace Terra.Game.Shell;
 /// <summary>
 /// The first scene. It builds the world, the camera and the screen parts. `--seed=2` chooses another land, and
 /// `--view=x,z,zoom,turn,tilt` another first view. `--look=` is the same, but x and z begin at the first village.
+/// `--people=1000` adds people with no rules.
 /// </summary>
 public sealed partial class Main : Node3D
 {
@@ -55,6 +57,11 @@ public sealed partial class Main : Node3D
             var parts = place.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
             var (x, z, width, depth) = (parts[0], parts[1], parts[2], parts[3]);
             land.ClearPlants(new(x, z), new(x + width, z), new(x + width, z + depth), new(x, z + depth));
+        }
+        if (Arguments.Value("people") is { } people)
+        {
+            var center = new Vector2(start.X / 1000f, start.Z / 1000f);
+            AddChild(new PeopleDemo(land, center, int.Parse(people, CultureInfo.InvariantCulture), Arguments.Value("parade") is not null));
         }
         if (Arguments.Value("remove-trees") is { } count)
         {

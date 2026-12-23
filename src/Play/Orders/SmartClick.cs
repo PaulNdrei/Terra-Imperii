@@ -126,7 +126,8 @@ public sealed class SmartClick(World world)
         {
             return new(Answer.Build, "order.build", orders);
         }
-        return Response.No(Construction.CanBuild(world, site) ? "order.enough-builders" : "order.site-waits");
+        return Response.No(Construction.CanBuild(world, site) ? "order.enough-builders"
+            : missing.Values.All(units => units <= 0) ? "order.on-the-way" : "order.site-waits");
     }
 
     private Errand? Fetch(int person, Entity site, Dictionary<Good, int> missing)

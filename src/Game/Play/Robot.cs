@@ -30,7 +30,15 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     {
     }
 
-    public override void _Ready() => _ = Run();
+    public override void _Ready()
+    {
+        play.Answered += (answer, text, _) => GD.Print($"ROBOT   answer {answer}: {text}");
+        play.Said += text => GD.Print($"ROBOT   said: {text}");
+        // The hand of a real person must not disturb the test.
+        DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.MousePassthrough, true);
+        _mouse = GetViewport().GetVisibleRect().GetCenter();
+        _ = Run();
+    }
 
     private async Task Run()
     {

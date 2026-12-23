@@ -12,4 +12,4 @@ key E
 expect mode:Normal
 until down:Hut:2 3
 speed 20
-until site:Well:2 60
+until ready:Well:2 60

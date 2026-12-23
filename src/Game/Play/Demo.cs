@@ -15,7 +15,7 @@ namespace Terra.Game.Play;
 
 /// <summary>
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
-/// `--scene=town` gives forty ready ones, `--people=100` adds people, and `--play-for=120` runs the rules for that
+/// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game.
 /// </summary>
 internal static class Demo
@@ -30,7 +30,7 @@ internal static class Demo
     public static void Prepare(SimWorld world)
     {
         var scene = Arguments.Value("scene");
-        if (Arguments.Value("people") is { } people)
+        if (Arguments.Value("citizens") is { } people)
         {
             AddPeople(world, int.Parse(people, CultureInfo.InvariantCulture));
         }

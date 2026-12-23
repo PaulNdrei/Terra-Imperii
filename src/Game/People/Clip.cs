@@ -1,0 +1,79 @@
+using System.Numerics;
+
+namespace Terra.Game.People;
+
+/// <summary>One animation: for each frame, the turn of each bone from its parent and the places of three bones.</summary>
+internal sealed class Clip(string name, float seconds, bool loops, float stride, int frames)
+{
+    public string Name { get; } = name;
+
+    public float Seconds { get; } = seconds;
+
+    public bool Loops { get; } = loops;
+
+    /// <summary>The metres that one turn of a walk covers, for a body of the size of the model. 0 for the others.</summary>
+    public float Stride { get; } = stride;
+
+    public int Frames { get; } = frames;
+
+    public Quaternion[] Turns { get; } = new Quaternion[frames * Bones.Count];
+
+    /// <summary>Of <see cref="Bones.Movable"/>.</summary>
+    public Vector3[] Places { get; } = new Vector3[frames * Bones.Movable.Length];
+}
+
+/// <summary>The bones of the one skeleton. The names and the order are those of the file.</summary>
+internal static class Bones
+{
+    public const int Count = 25;
+
+    /// <summary>The tool and the load are after these, and no skin follows them.</summary>
+    public const int Skinned = 23;
+
+    public const int Tool = 23;
+    public const int Load = 24;
+    public const int Hips = 0;
+    public const int Spine = 1;
+    public const int Head = 4;
+
+    public static readonly int[] Movable = [Hips, Tool, Load];
+}
+
+/// <summary>The turns and the places of all the bones, for one person at one moment.</summary>
+internal sealed class Pose
+{
+    public Quaternion[] Turns { get; } = new Quaternion[Bones.Count];
+
+    public Vector3[] Places { get; } = new Vector3[Bones.Movable.Length];
+
+    /// <summary>Reads a clip at a moment, from 0 to 1.</summary>
+    public void Read(Clip clip, float moment)
+    {
+        var spot = Math.Clamp(moment, 0, 1) * (clip.Frames - 1);
+        var first = Math.Min((int)spot, clip.Frames - 2);
+        var share = spot - first;
+        var (a, b) = (first * Bones.Count, (first + 1) * Bones.Count);
+        for (var i = 0; i < Bones.Count; i++)
+        {
+            Turns[i] = Quaternion.Lerp(clip.Turns[a + i], clip.Turns[b + i], share);
+        }
+        (a, b) = (first * Places.Length, (first + 1) * Places.Length);
+        for (var i = 0; i < Places.Length; i++)
+        {
+            Places[i] = Vector3.Lerp(clip.Places[a + i], clip.Places[b + i], share);
+        }
+    }
+
+    /// <summary>Moves this pose toward another one.</summary>
+    public void Blend(Pose other, float share)
+    {
+        for (var i = 0; i < Bones.Count; i++)
+        {
+            Turns[i] = Quaternion.Lerp(Turns[i], other.Turns[i], share);
+        }
+        for (var i = 0; i < Places.Length; i++)
+        {
+            Places[i] = Vector3.Lerp(Places[i], other.Places[i], share);
+        }
+    }
+}

@@ -1,7 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Goods;
-using Terra.Game.Play.Crowd;
+using Terra.Game.People;
 using Terra.Sim.Buildings;
 using Terra.Sim.Goods;
 
@@ -17,23 +17,36 @@ internal sealed partial class IconStudio : Node
     private readonly Dictionary<object, ImageTexture> _photos = [];
     private readonly List<(SubViewport Room, ImageTexture Photo, int Frame)> _open = [];
     private readonly StandardMaterial3D _paint = new() { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1 };
-    private readonly ShaderMaterial _people;
     private readonly ShaderMaterial _road;
+    private readonly Queue<(int Id, Look Look, ImageTexture Photo)> _portraits = [];
+    private ImageTexture? _sitting;
+    private int _waited;
+    private SubViewport? _booth;
+    private Crowd? _sitter;
+    private Camera3D? _lens;
 
     public IconStudio()
     {
-        _people = new ShaderMaterial();
         _road = new ShaderMaterial();
     }
 
-    public IconStudio(Paints paints) => (_people, _road) = (paints.Make("res://Play/Crowd/simple_person.gdshader"), paints.Make("res://Buildings/road.gdshader"));
+    public IconStudio(Paints paints) => _road = paints.Make("res://Buildings/road.gdshader");
 
     public Texture2D Of(BuildingType type) => Photo(type, () => type == BuildingType.Road ? Road() : House(BuildingModel.Of(type)), type == BuildingType.Road ? 0.75f : 0.6f);
 
     public Texture2D Of(Good good) => Photo(good, () => Heap(good), good is Good.Water ? 0.2f : 0.55f);
 
     /// <summary>A person from the chest up.</summary>
-    public Texture2D Of(Look look) => Photo((look.IsWoman, look.IsChild, look.Seed), () => Person(look), 0.06f);
+    public Texture2D Of(int id, Look look)
+    {
+        if (_photos.TryGetValue(look, out var known))
+        {
+            return known;
+        }
+        var photo = Empty();
+        _portraits.Enqueue((id, look, photo));
+        return _photos[look] = photo;
+    }
 
     // The camera looks from the front and a little from the side, as a photo for a catalog.
     private ImageTexture Photo(object key, Func<Node3D> make, float tilt)
@@ -42,14 +55,7 @@ internal sealed partial class IconStudio : Node
         {
             return known;
         }
-        var room = new SubViewport
-        {
-            Size = new(Pixels, Pixels),
-            OwnWorld3D = true,
-            TransparentBg = true,
-            Msaa3D = Viewport.Msaa.Msaa4X,
-            RenderTargetUpdateMode = SubViewport.UpdateMode.Once,
-        };
+        var room = Room();
         var thing = make();
         room.AddChild(thing);
         var box = Bounds(thing);
@@ -62,20 +68,12 @@ internal sealed partial class IconStudio : Node
             Transform = new(turn, (turn * new Vector3(size.Middle.X, size.Middle.Y, 0)) + (turn.Z * 60)),
             Near = 1,
             Far = 140,
-            Environment = new Godot.Environment
-            {
-                BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color(0, 0, 0, 0),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(0.80f, 0.82f, 0.95f),
-                AmbientLightEnergy = 0.62f,
-            },
+            Environment = Air(),
         });
-        room.AddChild(new DirectionalLight3D { RotationDegrees = new(-42, -14, 0), LightColor = new Color(1, 0.93f, 0.8f), LightEnergy = 1.35f, ShadowEnabled = true });
         AddChild(room);
 
         // The photo is empty until the card made the picture. Then it gets smaller copies too, for a small button.
-        var photo = ImageTexture.CreateFromImage(Image.CreateEmpty(Pixels, Pixels, true, Image.Format.Rgba8));
+        var photo = Empty();
         _open.Add((room, photo, 0));
         return _photos[key] = photo;
     }
@@ -90,14 +88,45 @@ internal sealed partial class IconStudio : Node
                 _open[i] = (room, photo, frame + 1);
                 continue;
             }
-            var image = room.GetTexture().GetImage();
-            image.Convert(Image.Format.Rgba8);
-            image.GenerateMipmaps();
-            photo.SetImage(image);
+            Develop(room, photo);
             room.QueueFree();
             _open.RemoveAt(i);
         }
+        Portraits();
     }
+
+    private static void Develop(SubViewport room, ImageTexture photo)
+    {
+        var image = room.GetTexture().GetImage();
+        image.Convert(Image.Format.Rgba8);
+        image.GenerateMipmaps();
+        photo.SetImage(image);
+    }
+
+    private static ImageTexture Empty() => ImageTexture.CreateFromImage(Image.CreateEmpty(Pixels, Pixels, true, Image.Format.Rgba8));
+
+    private static SubViewport Room()
+    {
+        var room = new SubViewport
+        {
+            Size = new(Pixels, Pixels),
+            OwnWorld3D = true,
+            TransparentBg = true,
+            Msaa3D = Viewport.Msaa.Msaa4X,
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Once,
+        };
+        room.AddChild(new DirectionalLight3D { RotationDegrees = new(-42, -14, 0), LightColor = new Color(1, 0.93f, 0.8f), LightEnergy = 1.35f, ShadowEnabled = true });
+        return room;
+    }
+
+    private static Godot.Environment Air() => new()
+    {
+        BackgroundMode = Godot.Environment.BGMode.Color,
+        BackgroundColor = new Color(0, 0, 0, 0),
+        AmbientLightSource = Godot.Environment.AmbientSource.Color,
+        AmbientLightColor = new Color(0.80f, 0.82f, 0.95f),
+        AmbientLightEnergy = 0.62f,
+    };
 
     private static (Vector2 Middle, float Length) Fit(Aabb box, Basis turn)
     {
@@ -146,17 +175,39 @@ internal sealed partial class IconStudio : Node
         return node;
     }
 
-    private Node3D Person(Look look)
+    // One room takes all the portraits, one after the other, because each crowd reads all the models of the people.
+    private void Portraits()
     {
-        var node = new Node3D();
-        var many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = PersonMeshes.Person(look.IsWoman), InstanceCount = 1 };
-        many.SetInstanceTransform(0, Transform3D.Identity);
-        many.SetInstanceCustomData(0, new Color(0, 0, look.Seed * 0.6180339f % 1, 0));
-        node.AddChild(new MultiMeshInstance3D { Multimesh = many, MaterialOverride = _people });
-
-        // Only the head and the shoulders decide the size of the photo.
-        node.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new(0.46f, 0.56f, 0.2f) }, Position = new(0, 1.52f, 0), Transparency = 1, Layers = 1 << 10 });
-        return node;
+        if (_sitting is { } now)
+        {
+            if (++_waited < 4)
+            {
+                return;
+            }
+            Develop(_booth!, now);
+            _sitting = null;
+        }
+        if (_portraits.Count == 0)
+        {
+            if (_booth is not null)
+            {
+                _booth.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+            }
+            return;
+        }
+        if (_booth is null)
+        {
+            _booth = Room();
+            _booth.AddChild(_sitter = new Crowd());
+            _booth.AddChild(_lens = new Camera3D { Fov = 14, Near = 0.5f, Far = 20, Environment = Air() });
+            AddChild(_booth);
+        }
+        _booth.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+        var (id, look, photo) = _portraits.Dequeue();
+        var eye = look.Height * 0.86f;
+        _lens!.LookAtFromPosition(new(1.1f, eye + 0.12f, 2.9f), new(0, eye, 0));
+        _sitter!.Show([new PersonView(id, Vector3.Zero, 0.1f, look, Move.Idle)]);
+        (_sitting, _waited) = (photo, 0);
     }
 
     private Node3D Road()

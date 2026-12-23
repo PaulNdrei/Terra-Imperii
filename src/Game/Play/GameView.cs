@@ -6,7 +6,7 @@ using Terra.Game.Farms;
 using Terra.Game.Goods;
 using Terra.Game.Interface;
 using Terra.Game.Land;
-using Terra.Game.Play.Crowd;
+using Terra.Game.People;
 using Terra.Game.Shell;
 using Terra.Play.Orders;
 using Terra.Play.Time;
@@ -45,14 +45,17 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         AddChild(_roads = new RoadView(world, land, paints));
         AddChild(_goods = new GoodsView(world, land, _city, paints));
 
-        // Another class can draw the people: it only has to be an ICrowd.
-        var crowd = new SimpleCrowd(paints);
+        var crowd = new Crowd();
         AddChild(crowd);
+        if (PeopleDemo.CloudsOf(land) is { } clouds)
+        {
+            crowd.UseClouds(clouds);
+        }
         _people = new PeopleView(_clock, land, _city, crowd);
         _people.Struck += (motion, place) => Sounds.PlayAt(motion switch
         {
-            Motion.Chop => Sound.Axe,
-            Motion.Dig => Sound.Pick,
+            Move.Chop => Sound.Axe,
+            Move.DigStone => Sound.Pick,
             _ => Sound.Hammer,
         }, place);
         _city.Covered += land.ClearPlants;

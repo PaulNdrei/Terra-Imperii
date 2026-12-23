@@ -35,7 +35,9 @@ public sealed class OwnArmTests
         // An elbow is never nearer to the eyes than 30 cm. From each such place the arm must leave at a border, and never come through the glass of the camera.
         var side = isLeft ? -1 : 1;
         Assert.All(
-            from x in Enumerable.Range(-1, 7) from y in Enumerable.Range(-6, 9) from z in Enumerable.Range(3, 5)
+            from x in Enumerable.Range(-1, 7)
+            from y in Enumerable.Range(-6, 9)
+            from z in Enumerable.Range(3, 5)
             select new Vector3(side * x * 0.1f, y * 0.1f, -z * 0.1f),
             elbow =>
             {

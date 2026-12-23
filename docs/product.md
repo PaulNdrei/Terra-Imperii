@@ -95,6 +95,15 @@ A job has a target. The target is a place or another entity. [P]
 - Each civilization has knowledge that others lack. [P]
 - A better building replaces the old one. Buildings do not level up. [P]
 - **Replace tool:** select one or many buildings, then choose the new type. Workers demolish and build again on the same site. A building that does not fit is skipped, and the game says why. [P]
+- The rules of the knowledge exist, but one switch keeps them off until the player has a page for them. [A]
+- The first houses, the farm, the well, the mill, the bakery, the store and the school are open from the start. The brick house, the temple and the market wait for knowledge. So the first hour changes little. [A]
+- About 20 pieces in four families: earth, stone, hands and people. A piece opens a building or improves work, and the texts always show both numbers. There is no hidden bonus. [A]
+- Something new comes about every 10 to 15 minutes to a player who builds a school in the first hour. [A]
+- All ways fill the same bar of a piece: lessons, work, trade and the idea of a skilled person. A school alone is always enough, because an old city has no neighbor. [A]
+- A lesson uses bread and wood. Children and free adults sit in it. More pupils make it faster and not cheaper. A hungry or cold city gives nothing to the school. [A]
+- People hold the knowledge, and they pass it to their children and to those who work with them. When the last one dies, the city forgets the piece after a year. A school, or a standing building, keeps it. Half of the way stays. The game warns early, and one line in the code turns this off. [A]
+- A city from an old save knows everything that it already built. A building that stands works and stays, also when its knowledge is gone. [A]
+- Each piece keeps the name of the person who found it, and how. [A]
 
 ## Territory and diplomacy
 

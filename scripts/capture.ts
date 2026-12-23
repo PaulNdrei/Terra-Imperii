@@ -4,7 +4,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
-import { programPath, toolEnvironment } from "./lib/tools.ts";
+import { outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
 
 // This stops a game that hangs. With no graphics card, a start needs about one minute.
 const mostSeconds = 150;
@@ -22,10 +22,10 @@ const build = Bun.spawnSync([programPath("dotnet"), "build", project, "-v", "qui
   env,
 });
 if (build.exitCode !== 0) process.exit(1);
-const godot = programPath("godot");
+const godot = outOfSight(programPath("godot"));
 importAssets();
 const game = Bun.spawnSync(
-  [godot, "--audio-driver", "Dummy", "--path", project, "--", `--capture=${file}`, ...options],
+  [...godot, "--audio-driver", "Dummy", "--path", project, "--", `--capture=${file}`, ...options],
   {
     env,
     timeout: mostSeconds * 1000,

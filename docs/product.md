@@ -155,6 +155,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - After two crashes in a row, the launcher opens the version before. [A]
 - The button for a check on request does not exist yet.
 - The game does not start with Windows. [A, approved by the person]
+- The web page says what the game is, and it is a showcase of the large features. Each change that is worth an announcement, or that changes something on the page, updates it. Small changes stay out. [P]
 - Windows can show a blue SmartScreen warning. The person accepts it. The README explains it. [P]
 
 ## Order of work

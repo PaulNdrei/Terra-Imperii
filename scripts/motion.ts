@@ -4,7 +4,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
-import { programPath, toolEnvironment } from "./lib/tools.ts";
+import { outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
 
 const trips = [
   "wheel-town",
@@ -35,6 +35,8 @@ const built = Bun.spawnSync([programPath("dotnet"), "build", project, "-v", "qui
 if (built.exitCode !== 0) process.exit(1);
 importAssets();
 
+const godot = outOfSight(programPath("godot"));
+
 // The first option with a name counts, so the options of the person come before these.
 const scene = ["--scene=town", "--citizens=40", "--time=15", "--season=0.1"];
 let failed = false;
@@ -45,15 +47,7 @@ for (const trip of names.length === 0 ? trips : names) {
   const started = performance.now();
   const engine = ["--audio-driver", "Dummy", "--fixed-fps", "30", "--disable-vsync", "--path", project];
   const game = Bun.spawnSync(
-    [
-      programPath("godot"),
-      ...engine,
-      "--",
-      `--motion=${trip}`,
-      `--motion-folder=${folder}`,
-      ...options,
-      ...scene,
-    ],
+    [...godot, ...engine, "--", `--motion=${trip}`, `--motion-folder=${folder}`, ...options, ...scene],
     { env, timeout: mostSeconds * 1000 },
   );
   const output = game.stdout.toString() + game.stderr.toString();

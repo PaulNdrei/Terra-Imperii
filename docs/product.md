@@ -84,6 +84,17 @@ A job has a target. The target is a place or another entity. [P]
 - Deals can include peace, tribute, trade routes, land, goods, knowledge and people. [P]
 - Any civilization can attack any other. A complaint, a messenger or an ultimatum comes first in most cases, but not always. [P]
 - A rival acts to reach its own goals. It attacks only when that helps the goals, or when a provocation is too large. Difficulty never means "attacks more". [P]
+- The first building on free land holds the land around it: 32 m for most buildings, 40 m for a farm, 52 m for a store or a temple. A later building is a guest there. A road disturbs nobody. [A]
+- A guest building makes a grievance that grows. After the building is gone, the grievance fades in some days. Trees that a guest cuts count too. [A]
+- Each reason of the relation has its own value. A memory loses half of its value in about 11 days. A fact, such as "your city is larger", lasts as long as it is true. [A]
+- The neighbor learns an answer only when its messenger is home again. If nobody answers in half a day, the messenger goes home, and that costs a little trust. [A]
+- The steps are complaint, warning, closed doors. A neighbor that fears the city, or earns from the trade, keeps to complaints. Fear does not make trust. [A]
+- Closed doors are the threat of today: no trade, no gifts and no help. When the land is free or paid, the neighbor offers peace. [A]
+- An excuse helps one time for each building. A second one costs trust, and a broken promise costs the most. [A]
+- A trade is a small exchange each day, except in winter. Two carriers bring one load each and take one back. Without goods on our side, the carriers go home with their load, and after three such days the trade ends. [A]
+- The neighbor asks for food when it is hungry, and brings food to a hungry friend. [A]
+- Nobody takes or works in another city. A guest may drink at a well. [A]
+- The neighbor has a mayor who gives the orders of a player. The town stops growing at about 70 people, because it wants to live well and not to win. [A]
 
 ## Civilizations
 

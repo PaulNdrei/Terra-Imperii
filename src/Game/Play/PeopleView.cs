@@ -34,6 +34,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     // Another person can be faster, so a body never slides back to a place that it left.
     private readonly Dictionary<int, Body> _bodies = [];
     private readonly Strokes _strokes = new(land, crowd);
+    private readonly SiteWays _ways = new(city);
     private readonly List<PersonView> _figures = [];
     private readonly List<(Blow Blow, Vector3 Feet)> _blows = [];
     private readonly Dictionary<int, (int Bed, int Seat)> _atHome = [];
@@ -88,6 +89,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             foreach (var gone in _bodies.Keys.Where(id => !world.Has<Citizen>(new(id))).ToList())
             {
                 _bodies.Remove(gone);
+                _ways.Forget(gone);
             }
         }
     }
@@ -174,14 +176,29 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             face = new(Mathf.Sin(side), Mathf.Cos(side));
         }
 
-        body.Shift = body.Shift.MoveToward(goal, ShiftSpeed * step * Math.Max(1, speed));
-        if (body.Shift.DistanceTo(goal) > (Swing.Seconds(motion) > 0 ? Slide : 0) && motion != Move.Walk)
+        var isAround = led is null && home is null && _ways.Start(person.Id, motion, doing?.Act.Target ?? 0, now);
+        if (isAround && _ways.Next(person.Id, body.At ?? place, place + goal, motion == Move.Hammer ? face : null, (ShiftSpeed + pace) * step * Math.Max(1, speed)) is var next)
+        {
+            var made = next - (body.At ?? place);
+            (body.Shift, face) = (next - place, made.LengthSquared() > 1e-6f ? made : face);
+            if (body.Shift.DistanceTo(goal) > 0.01f && motion != Move.Walk)
+            {
+                (motion, pace) = (Move.Walk, ShiftSpeed);
+            }
+        }
+        else
+        {
+            body.Shift = body.Shift.MoveToward(goal, ShiftSpeed * step * Math.Max(1, speed));
+        }
+        if (!isAround && body.Shift.DistanceTo(goal) > (Swing.Seconds(motion) > 0 ? Slide : 0) && motion != Move.Walk)
         {
             // On the way to the work place, inside the building.
             (motion, face) = (Move.Walk, goal - body.Shift);
             pace = ShiftSpeed;
         }
         place += body.Shift;
+        body.At = place;
+        high = isAround && motion == Move.Walk ? land.HeightAt(place.X, place.Y) : high;
         body.High = body.High is { } last ? Mathf.MoveToward(last, high, 4 * step * Math.Max(1, speed)) : high;
         if (face is { } way && way.LengthSquared() > 0.0001f)
         {
@@ -200,13 +217,13 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         // A drink has no jar, and the bread of a meal is in the right hand. A log goes from the arms into the fire.
         var load = deed is Deed.Eat or Deed.Drink ? Load.None
             : deed == Deed.Kindle ? Load.Log
-            : LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
+            : Carried.LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
         float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
             person.Id, new(place.X, body.High.Value, place.Y), body.Direction, body.Look,
-            motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : ToolOf(person, hands, motion), motion == Move.Sow ? Load.Basket : load);
+            motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Carried.ToolOf(world, person, hands, motion), motion == Move.Sow ? Load.Basket : load);
     }
 
     private void Advance(Entity person, Body body, Move motion, float pace, float step, float? turned, Vector3 place, bool isAtEyes)
@@ -325,27 +342,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     private int NumberOf(Entity person, Entity place) =>
         clock.Shown.All<Job>().Where(item => item.Component.Workplace == place.Id).TakeWhile(item => item.Entity != person).Count();
 
-    private Tool ToolOf(Entity person, Hands hands, Move motion)
-    {
-        if (motion == Move.Hammer)
-        {
-            return Tool.Hammer;
-        }
-        var home = hands.HasTool ? PersonWords.ToolOf(clock.Shown, person.Id) : null;
-        if (home is null && (!hands.HasTool || motion is Move.Chop or Move.DigStone or Move.Harvest))
-        {
-            // A tool from a store is what the work needs.
-            return motion switch { Move.Chop => Tool.Axe, Move.DigStone => Tool.Pick, Move.Harvest => Tool.Sickle, _ => Tool.None };
-        }
-        return home switch
-        {
-            BuildingType.Quarry => Tool.Pick,
-            BuildingType.Farm => motion == Move.Harvest ? Tool.Sickle : motion == Move.Sow ? Tool.None : Tool.Hoe,
-            BuildingType.WoodCamp => Tool.Axe,
-            _ => Tool.Hammer,
-        };
-    }
-
     internal static Move MotionOf(Deed deed) => deed switch
     {
         Deed.Chop => Move.Chop,
@@ -364,16 +360,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         _ => Move.Idle,
     };
 
-    private static Load LoadOf(Good good) => good switch
-    {
-        Good.Wood => Load.Log,
-        Good.Stone => Load.Block,
-        Good.Grain or Good.Flour => Load.Sack,
-        Good.Water => Load.Amphora,
-        Good.Bread => Load.BreadBasket,
-        _ => Load.None,
-    };
-
     private static Vector2 Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);
 
     private sealed record HomeView(int Id, Building Building, BuildingModel Model, Transform3D Transform);
@@ -382,6 +368,9 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     private sealed class Body
     {
         public Vector2 Shift { get; set; }
+
+        // The place in the last picture.
+        public Vector2? At { get; set; }
 
         public float? High { get; set; }
 

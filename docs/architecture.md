@@ -53,7 +53,7 @@ No test finds a forgotten place that has a star (\*). To see all places, search 
 3. `Sim/Saves/SaveSteps.cs`: a new format. Read `src/Sim/AGENTS.md`.
 4. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`. For food, also `HomeWords.cs` and `Game/Interface/HomePanel.cs` \*.
 5. `Game/Goods`: `GoodMeshes.cs` (the form), `Stacks.cs` (the pile) and `StockPlaces.cs` (its place in each model of a building) \*.
-6. `Game/Play/PeopleView.cs`: how a person carries it \*. `Game/Interface/IconStudio.cs`: its picture in the panels \*.
+6. `Game/Play/Carried.cs`: how a person carries it \*. `Game/Interface/IconStudio.cs`: its picture in the panels \*.
 7. A good that grows in a field: the code of the harvest knows only grain today. Search for `Good.Grain` in `Sim/Work` and `Sim/Actions`.
 
 ## Add a civilization

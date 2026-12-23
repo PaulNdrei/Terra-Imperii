@@ -237,6 +237,9 @@ internal sealed partial class BuildingView : Node3D
         }
     }
 
+    // Each stage grows in its own height. The walls and the roof of the ready building are one thing.
+    private float Top(MeshInstance3D part) => (part == _stage || part == _stageBefore) && part.Mesh is { } mesh ? (Model.Fit * mesh.GetAabb()).End.Y : Model.Height;
+
     private void SetRoof(float shown)
     {
         _roofShown = shown;
@@ -256,7 +259,7 @@ internal sealed partial class BuildingView : Node3D
         {
             part.MaterialOverride = paint;
             part.SetInstanceShaderParameter("shown", shown);
-            part.SetInstanceShaderParameter("built", Mathf.Lerp(-Soft, Model.Height + Soft, stands));
+            part.SetInstanceShaderParameter("built", Mathf.Lerp(-Soft, Top(part) + Soft, stands));
             part.SetInstanceShaderParameter("inward", goes ? Inward : 0);
         }
     }

@@ -18,9 +18,8 @@ internal sealed partial class GroundCover : Node3D
     private readonly Relief _relief;
     private readonly IReadOnlyList<PlantedTree> _country;
     private readonly ShaderMaterial[] _painted;
-    private readonly Material _plants;
-    private readonly Material _stone;
-    private readonly Dictionary<PlantKind, Mesh> _meshes = Undergrowth.Meshes();
+    private readonly DetailWatch _watch;
+    private readonly IReadOnlyDictionary<PlantKind, DetailShape[][]> _shapes;
     private readonly Dictionary<int, Node3D> _tiles = [];
     private readonly Dictionary<int, Vector3[]> _flowers = [];
     private readonly Queue<(int Tile, List<(PlantKind Kind, Copy Copy)> Plants)> _toPlant = [];
@@ -37,12 +36,12 @@ internal sealed partial class GroundCover : Node3D
     /// <param name="trees">The trees of the rules.</param>
     /// <param name="country">The trees outside the map. They never change.</param>
     /// <param name="painted">The materials that show the wood on the ground.</param>
-    /// <param name="plants">The material of the plants.</param>
-    /// <param name="stone">The material of the stones.</param>
+    /// <param name="watch">It gives the camera to the plants.</param>
+    /// <param name="shapes">The shapes of the plants: see <see cref="Undergrowth.Shapes"/>.</param>
     public GroundCover(
-        Relief relief, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, ShaderMaterial[] painted, Material plants, Material stone)
+        Relief relief, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, ShaderMaterial[] painted, DetailWatch watch, IReadOnlyDictionary<PlantKind, DetailShape[][]> shapes)
     {
-        (_relief, _country, _painted, _plants, _stone, _trees) = (relief, country, painted, plants, stone, trees);
+        (_relief, _country, _painted, _watch, _shapes, _trees) = (relief, country, painted, watch, shapes, trees);
         _cleared = new float[relief.Size * relief.Size];
         _wood = new float[relief.Size * relief.Size];
         var first = Find(relief, [.. trees, .. country], _wood, _cleared, [], true);
@@ -130,7 +129,7 @@ internal sealed partial class GroundCover : Node3D
         {
             _flowers[tile] = flowers;
         }
-        AddChild(_tiles[tile] = Undergrowth.Plant(plants, _meshes, _plants, _stone));
+        AddChild(_tiles[tile] = Undergrowth.Plant(plants, _shapes, _watch));
     }
 
     // This runs in a thread. It only reads its input, and it makes new lists.

@@ -1,4 +1,5 @@
 using System.Numerics;
+using Terra.Play.Details;
 
 namespace Terra.Game.People;
 
@@ -54,7 +55,7 @@ internal sealed class Person
     public float Turn => _shownTurn;
 
     /// <summary>The level of detail, or -1 when nobody sees this person.</summary>
-    public int Level { get; set; } = -1;
+    public LevelChange Level { get; } = new();
 
     /// <summary>The height in the picture, or 0 when nobody sees this person.</summary>
     public float Pixels { get; set; }
@@ -160,7 +161,7 @@ internal sealed class Person
         _moment = _clip.Stride > 0 && next.Stride > 0 ? _moment : next.Loops && next.Stride == 0 && _to.Progress is null ? Chance : 0;
         _blendSeconds = IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Name != "Eat" && _clip.Name != "Eat") ? SlowBlendSeconds : BlendSeconds;
         _clip = next;
-        _blend = Level < 0 ? 1 : 0;
+        _blend = Level.Now < 0 ? 1 : 0;
     }
 
     private static bool IsLow(Clip clip) => clip.Name is "Sit" or "Eat" or "Sleep";

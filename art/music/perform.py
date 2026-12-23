@@ -7,14 +7,18 @@ import numpy as np
 
 from pitch import frequency
 from score import Event, Part, Score, Section
-from synth import choir, percussion, room, strings, winds
+from synth import choir, hands, percussion, room, strings, winds
 from synth.dsp import RATE, add, gain, pan, seconds, wander
 from synth.master import finish
 
-WINDS = {"aulos": winds.AULOS, "flute": winds.FLUTE, "cornu": winds.CORNU, "tuba": winds.TUBA}
-STRINGS = {"lyre": (strings.LYRE, 4.5), "kithara": (strings.KITHARA, 6.5)}
+WINDS = {"aulos": winds.AULOS, "flute": winds.FLUTE, "cornu": winds.CORNU, "tuba": winds.TUBA,
+         "long-flute": winds.LONG_FLUTE, "clarinet": winds.CLARINET}
+STRINGS = {"lyre": (strings.LYRE, 4.5), "kithara": (strings.KITHARA, 6.5),
+           "harp": (strings.HARP, 6.0), "kinnor": (strings.KINNOR, 3.5)}
+CHOIRS = {"choir": 6, "voices": 3}  # How many people sing each note.
 # One 0 dB note of each instrument is equally strong for a meter, but not for an ear.
-BALANCE = {"kithara": -0.5, "choir": 0.0, "sistrum": -8.0, "cymbala": -5.0, "drum": 4.0, "cornu": 2.0}
+BALANCE = {"kithara": -0.5, "choir": 0.0, "sistrum": -8.0, "cymbala": -5.0, "drum": 4.0, "cornu": 2.0,
+           "hands": -4.0}
 GRID = 16  # Points of the tempo curve for each beat.
 
 
@@ -185,6 +189,8 @@ def _stroke(part: Part, note: Note, rng) -> np.ndarray:
         return percussion.cymbala(hit, note.loud, rng)
     if part.instrument == "sistrum":
         return percussion.sistrum(note.loud, rng)
+    if part.instrument == "hands":
+        return hands.clap(hit, note.loud, rng)
     return percussion.knock(hit, note.loud, rng)
 
 
@@ -196,11 +202,11 @@ def play_part(score: Score, part: Part, clock: Clock, count: int) -> np.ndarray:
         _play_strings(part, notes, score, rng, out)
     elif part.instrument in WINDS:
         _play_winds(part, notes, score, rng, out)
-    elif part.instrument == "choir":
+    elif part.instrument in CHOIRS:
         for note, after in zip(notes, [*notes[1:], None]):
             length = choir_length(note, after)
             for freq in note.freqs:
-                sound = choir.sing(freq, note.loud - 2 * np.log2(len(note.freqs)), length, rng)
+                sound = choir.sing(freq, note.loud - 2 * np.log2(len(note.freqs)), length, rng, CHOIRS[part.instrument])
                 add(out, pan(sound, part.pan), seconds(max(0.0, note.start - 0.15)))
     else:
         for note in notes:

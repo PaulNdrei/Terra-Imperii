@@ -1,6 +1,8 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.World;
+using Terra.Play.Details;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -20,20 +22,33 @@ internal sealed partial class GoodsView : Node3D
     private readonly Dictionary<Good, MultiMesh> _many = [];
     private readonly Dictionary<Good, List<float>> _values = [];
     private readonly List<(Transform3D ToStack, Aabb Room)> _stacks = [];
+<<<<<<< HEAD
     private readonly MultiMesh _manyPosts = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Stacks.OnePost() };
     private readonly List<float> _posts = [];
+=======
+    private readonly Paints _paints;
+    private readonly Appearance _near = new(Range);
+    private float _shown = 1;
+>>>>>>> origin/main
     private (long, long, long) _seen = (-1, -1, -1);
 
     public GoodsView(SimWorld world, LandView land, CityView city, Paints paints)
     {
-        (_world, _land, _city) = (world, land, city);
+        (_world, _land, _city, _paints) = (world, land, city, paints);
         foreach (var good in GoodKinds.All)
         {
             _values[good] = [];
             _many[good] = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodMeshes.Of(good) };
             AddChild(new MultiMeshInstance3D { Multimesh = _many[good], MaterialOverride = paints.Solid });
         }
+<<<<<<< HEAD
         AddChild(new MultiMeshInstance3D { Multimesh = _manyPosts, MaterialOverride = paints.Solid });
+=======
+        var one = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodMeshes.Of(Good.Wood), InstanceCount = 1 };
+        AddChild(new WarmUp(
+            new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fading },
+            new MultiMeshInstance3D { Multimesh = one, MaterialOverride = paints.Fading }));
+>>>>>>> origin/main
     }
 
     public void Follow()
@@ -79,8 +94,26 @@ internal sealed partial class GoodsView : Node3D
         Show(_manyPosts, _posts);
     }
 
-    public override void _Process(double delta) =>
-        Visible = GetViewport().GetCamera3D() is { } eye && eye.GlobalPosition.Y - _land.HeightAt(eye.GlobalPosition.X, eye.GlobalPosition.Z) < Range;
+    public override void _Process(double delta)
+    {
+        if (GetViewport().GetCamera3D() is not { } camera)
+        {
+            return;
+        }
+        var eye = camera.GlobalPosition;
+        var shown = _near.Follow(eye.Y - _land.HeightAt(eye.X, eye.Z), (float)delta);
+        if (shown == _shown)
+        {
+            return;
+        }
+        _shown = shown;
+        Visible = shown > 0;
+        foreach (var part in GetChildren().OfType<MultiMeshInstance3D>())
+        {
+            part.MaterialOverride = shown < 1 ? _paints.Fading : _paints.Solid;
+            part.SetInstanceShaderParameter("shown", shown);
+        }
+    }
 
     /// <summary>
     /// The goods beside a building are between the eyes and a camera at this place. Nothing stops a body that walks

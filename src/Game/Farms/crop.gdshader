@@ -22,6 +22,8 @@ void vertex() {
 	cloud = cloud_light(root.xz);
 	float tall = growth <= 0.0 ? 0.0 : 0.16 + 0.84 * smoothstep(0.1, 0.95, growth);
 	VERTEX *= vec3(0.5 + 0.5 * tall, tall * (0.85 + odd * 0.3), 0.5 + 0.5 * tall) * step(0.001, growth);
+	// Far away, each plant goes into its row: see `PlantRange` in `FieldView.cs`.
+	VERTEX *= 1.0 - smoothstep(265.0, 330.0, distance(root, CAMERA_POSITION_WORLD));
 	// The ears are heavy when the grain is ripe.
 	VERTEX.x += COLOR.a * 0.10 * smoothstep(0.7, 1.0, growth);
 

@@ -44,7 +44,7 @@ internal sealed partial class Outcrops : Node3D
         }
         for (var i = 0; i < rocks.Length; i++)
         {
-            var drawn = Scatter.Make(SmallMeshes.Rock(21 + i, 2, 9), stone, [.. rocks[i].Select(rock => rock.Copy)], 0, 0, GeometryInstance3D.ShadowCastingSetting.On);
+            var drawn = Scatter.Make(SmallMeshes.Rock(21 + i, 2, 9), stone, [.. rocks[i].Select(rock => rock.Copy)], GeometryInstance3D.ShadowCastingSetting.On);
             AddChild(drawn);
             _rocks.AddRange(rocks[i].Select((rock, number) => (
                 drawn.Multimesh, number, rock.Entity, new Vector2(rock.Copy.Place.X, rock.Copy.Place.Z), Mathf.Max(rock.Copy.Size.X, rock.Copy.Size.Z) * Side)));

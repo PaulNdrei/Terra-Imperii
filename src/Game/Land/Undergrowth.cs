@@ -12,9 +12,6 @@ internal enum PlantKind
     TallGrass,
     Stone,
     Pebble,
-
-    /// <summary>The simple shape of the flowers from far away. It has no places of its own.</summary>
-    FarFlowers,
 }
 
 /// <summary>
@@ -26,6 +23,7 @@ internal static class Undergrowth
     private const float Slot = 3;
     private const int TileSlots = 21;
     private const int TilesOutside = 3;
+
     /// <summary>The longest distance between two places of a tile.</summary>
     public const float TileReach = Slot * TileSlots * 1.42f;
 
@@ -80,40 +78,39 @@ internal static class Undergrowth
     }
 
     /// <summary>Draws the plants of a tile.</summary>
-    public static Node3D Plant(List<(PlantKind Kind, Copy Copy)> found, IReadOnlyDictionary<PlantKind, Mesh> meshes, Material plants, Material stone)
+    public static Node3D Plant(List<(PlantKind Kind, Copy Copy)> found, IReadOnlyDictionary<PlantKind, DetailShape[][]> shapes, DetailWatch watch)
     {
         var node = new Node3D();
         foreach (var group in found.GroupBy(item => item.Kind))
         {
-            var isStone = group.Key is PlantKind.Stone or PlantKind.Pebble;
-            var isLarge = group.Key is PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone;
-            node.AddChild(Scatter.Make(
-                meshes[group.Key],
-                isStone ? stone : plants,
-                [.. group.Select(item => item.Copy)],
-                0,
-                isLarge ? BushEnd : group.Key == PlantKind.Flowers ? FlowersChange : SmallEnd,
-                isLarge ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off));
-            if (group.Key == PlantKind.Flowers)
+            float[] limits = group.Key switch
             {
-                node.AddChild(Scatter.Make(
-                    meshes[PlantKind.FarFlowers], plants, [.. group.Select(item => item.Copy)], FlowersChange, SmallEnd, GeometryInstance3D.ShadowCastingSetting.Off, meshes[group.Key]));
-            }
+                PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone => [BushEnd],
+                PlantKind.Flowers => [FlowersChange, SmallEnd],
+                _ => [SmallEnd],
+            };
+            var details = shapes[group.Key];
+            node.AddChild(new DetailCopies(watch, [.. group.Select(item => item.Copy)], details, limits, details[0][0].Mesh));
         }
         return node;
     }
 
-    public static Dictionary<PlantKind, Mesh> Meshes() => new()
+    /// <summary>The shapes of each kind, from near to far. The last detail is empty: the plant went into the ground.</summary>
+    public static Dictionary<PlantKind, DetailShape[][]> Shapes(Material plants, Material changing, Material stone)
     {
-        [PlantKind.Bush] = SmallMeshes.Bush(3),
-        [PlantKind.LowBush] = SmallMeshes.Bush(14),
-        [PlantKind.Flowers] = SmallMeshes.Flowers(),
-        [PlantKind.FarFlowers] = SmallMeshes.Flowers(isFar: true),
-        [PlantKind.Reeds] = SmallMeshes.Reeds(),
-        [PlantKind.TallGrass] = SmallMeshes.TallGrass(),
-        [PlantKind.Stone] = SmallMeshes.Rock(5, 1, 7),
-        [PlantKind.Pebble] = SmallMeshes.Rock(8, 0, 4),
-    };
+        DetailShape[][] Large(Mesh mesh, Material material) => [[new(mesh, material, Shadow: GeometryInstance3D.ShadowCastingSetting.On)], []];
+        DetailShape[][] Small(Mesh mesh, Material material) => [[new(mesh, material)], []];
+        return new()
+        {
+            [PlantKind.Bush] = Large(SmallMeshes.Bush(3), plants),
+            [PlantKind.LowBush] = Large(SmallMeshes.Bush(14), plants),
+            [PlantKind.Flowers] = [[new(SmallMeshes.Flowers(), plants, changing)], [new(SmallMeshes.Flowers(isFar: true), plants, changing)], []],
+            [PlantKind.Reeds] = Small(SmallMeshes.Reeds(), plants),
+            [PlantKind.TallGrass] = Small(SmallMeshes.TallGrass(), plants),
+            [PlantKind.Stone] = Large(SmallMeshes.Rock(5, 1, 7), stone),
+            [PlantKind.Pebble] = Small(SmallMeshes.Rock(8, 0, 4), stone),
+        };
+    }
 
     private static void Look(Relief relief, float[] forest, int column, int row, List<(PlantKind, Copy)> found)
     {

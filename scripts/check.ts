@@ -29,7 +29,12 @@ const test = (area: string): string[] => [
   `/p:Include=[Terra.${area}]*`,
 ];
 const python = fast ? undefined : pythonWithNumpy();
-if (!fast && python === undefined) console.log("skip music tests: no Python with numpy (docs/setup.md)");
+const needsMusicTests = process.env["CI"] !== undefined && process.platform === "linux";
+if (!fast && python === undefined) {
+  // CI installs numpy on Linux. A silent skip there would hide a broken synthesizer.
+  console.log(`${needsMusicTests ? "FAIL" : "skip"} music tests: no Python with numpy (docs/setup.md)`);
+  if (needsMusicTests) process.exit(1);
+}
 const first = await Promise.all([
   run("build", [dotnet, "build", "Terra.Game.sln", "-v", "quiet"]),
   run("types", ["bunx", "tsc"]),

@@ -1,0 +1,19 @@
+# options: --civilization=egypt
+# An Egyptian city lives with its larger sites: the panel of a family, a well with its shaduf.
+wheel -4
+wait 1.5
+until home:1 20
+click Hut
+expect is:Building
+expect part:Resident0
+click part:Resident0
+expect part:Home
+key Esc
+key B
+key E
+click place:Well:4,2
+key Esc
+key Esc
+until site:Well 20
+speed 12
+until ready:Well 240

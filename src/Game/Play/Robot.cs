@@ -188,14 +188,12 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "paused" => play.Clock.IsPaused,
             "speed" => play.Clock.Speed == number && !play.Clock.IsPaused,
             "page" => play.Page == number,
-
             "is" => play.Selection.Items is [var only] && Kind.Of(world, only).Thing == Enum.Parse<Thing>(parts[1]),
             "part" => (Part(parts[1]) is not null) == (number != 0),
             "doing" => At(parts[1]).Any(),
             "parent" => Parents().Any(),
             "idle" => CityWords.Idle(world).Count >= number,
             "home" => world.Ours<Resident>().Count >= number,
-
             // The first plate shows this problem.
             "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
 
@@ -257,8 +255,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             case "ground":
                 return middle + Pair(parts[1]);
-            case "person" or "other-person":
-                return Of(Person(parts[0] == "other-person", number));
+            case "person" or "other-person" or "carrier":
+                return Of(parts[0] == "carrier" ? Carrier(parts[1]) : Person(parts[0] == "other-person", number));
             case "free-hands":
                 return Of(world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
             case "deer":
@@ -304,9 +302,11 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     private async Task Move(Vector2 to, bool isDown = false)
     {
         var from = _mouse;
-        for (var i = 1; i <= 6; i++)
+        // A short way is quick, so a `move` and then a `click` hit a person who walks.
+        var steps = isDown || from.DistanceTo(to) > 40 ? 6 : 1;
+        for (var i = 1; i <= steps; i++)
         {
-            var next = from.Lerp(to, i / 6f);
+            var next = from.Lerp(to, i / (float)steps);
             Send(new InputEventMouseMotion { Relative = next - _mouse, ButtonMask = isDown ? MouseButtonMask.Left : 0 }, next);
             await Frames(1);
         }

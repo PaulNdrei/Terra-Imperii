@@ -87,28 +87,22 @@ function film(item: Item, language?: string): string {
 }
 
 function make(item: Item): void {
-  const [first, share] = [join(results, `${item.name}.webp`), join(results, "share.jpg")];
-  if (item.kind === "picture") {
-    for (const language of item.languages ?? [undefined]) {
-      const movie = film(item, language);
-      const to = language === undefined ? first : join(results, `${item.name}-${language}.webp`);
-      ffmpeg(pictureWords(item, movie, secondsOf(movie) - 0.1, to));
-      rmSync(movie);
+  for (const language of item.languages ?? [undefined]) {
+    const id = language === undefined ? item.name : `${item.name}-${language}`;
+    const [first, video] = [join(results, `${id}.webp`), join(results, `${id}.mp4`)];
+    const movie = film(item, language);
+    const length = secondsOf(movie);
+    if (item.video === undefined) ffmpeg(pictureWords(item, movie, length - 0.2, first));
+    else {
+      const isLoop = item.kind === "loop";
+      ffmpeg(isLoop ? loopWords(item, movie, length, video) : trailerWords(item, movie, video));
+      // A loop begins with this picture, so nothing jumps when it starts. The trailer begins dark.
+      const at = isLoop ? length - item.video.seconds - 1 / 30 : 3 + posterOfTrailer;
+      ffmpeg(pictureWords(item, movie, at, first));
+      if (item.isShared === true) ffmpeg(shareWords(movie, at, join(results, "share.jpg")));
     }
-    return;
+    rmSync(movie);
   }
-  const movie = film(item);
-  const video = join(results, `${item.name}.mp4`);
-  ffmpeg(
-    item.kind === "loop" ? loopWords(item, movie, secondsOf(movie), video) : trailerWords(item, movie, video),
-  );
-
-  // A loop begins with this picture, so nothing jumps when it starts. The trailer begins dark.
-  const { seconds } = item.video!;
-  const at = item.kind === "loop" ? secondsOf(movie) - seconds - 1 / 30 : 3 + posterOfTrailer;
-  ffmpeg(pictureWords(item, movie, at, first));
-  if (item.isShared === true) ffmpeg(shareWords(movie, at, share));
-  rmSync(movie);
 }
 
 const made: Made[] = [];

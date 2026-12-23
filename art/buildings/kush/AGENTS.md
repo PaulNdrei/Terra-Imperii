@@ -11,7 +11,7 @@ Read `../AGENTS.md` first: the parts, the markers and the limits are the same. `
 It must never look like a second Egypt. These things make the difference:
 
 - **Round straw roofs** (`straw.dome` and `straw.shade`). Each site has one, except the temple and the pyramid. `bulge` makes a cone or a beehive. The straw must hang higher than 1.75 m, because people walk under it.
-- **A red foot.** The wall has hematite red to the knee, then a line of ochre. A house of a family stays mud above it. A workshop, a temple and a tomb are white.
+- **A red foot.** The wall has hematite red to the knee, then a line of ochre. A house of a family stays mud above it. A workshop, a temple and a tomb are white. The iron works is bare red brick.
 - **Flat roofs** have a red edge and a small horn of mud on each corner.
 - **Diamonds** come from the cotton cloth. They stand over doors, on bins and on cloth. **Stars** belong only on the foot of a temple or a tomb.
 - **Blue is the color of the cotton.** Use it on cloth, mats and beds, and in small lines of paint. A wall is never blue.

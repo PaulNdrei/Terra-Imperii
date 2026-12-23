@@ -25,7 +25,7 @@ def build(m):
             _air(b, x, y, a if side > 0 else 180 - a)
     straw.shade(b, m.roof, 0, 0, SHELTER, h=H, rise=1.75, posts=6, turn=0, layers=5, points=26, eave=0.45)
     _goods(b, m.interior)
-    m.marker("Door", 0, -4.9, 0)
+    m.marker("Door", 0, -3.8, 0)
     m.work((-2.7, 1.2, F + 0.012, -90), (2.7, -1.0, F + 0.012, 90), (3.4, -4.95, F, 180), (-4.1, -4.75, F, -123))
     m.marker("Store", 0.2, 1.35, F + 0.012)
     _site(m.stages)
@@ -101,9 +101,11 @@ def _goods(b, i):
     goods.basket(b, -2.65, -4.3, F, 0.55, fill=e.CHARCOAL)
     goods.tool(b, -1.9, -3.62, F + 0.03, "pick", turn=0, tilt=52)
     _smith(b)
-    # New pipes dry in a rack beside the way in.
+    # New pipes dry in a pile in the shade.
     for k in range(5):
-        i.rod((-0.5 + (k % 3) * 0.24 + (k // 3) * 0.12 + 0.2, 0.9 - 1.6, F + 0.12 + (k // 3) * 0.134), (-0.5 + (k % 3) * 0.24 + (k // 3) * 0.12 + 0.2, 0.9 - 0.9, F + 0.12 + (k // 3) * 0.134), 0.09, e.CLAY, sides=7, end_color=e.SOOT)
+        x, z = (k % 3) * 0.24 + (k // 3) * 0.12 - 0.3, F + 0.12 + (k // 3) * 0.134
+        i.rod((x, -0.7, z), (x, 0.0, z), 0.09, e.CLAY, sides=7, end_color=e.FLOOR)
+        i.rod((x, -0.71, z), (x, 0.01, z), 0.05, e.SOOT, sides=6)
     goods.jar(i, 1.75, 1.8, F + 0.012, 0.85)
     goods.pot(i, -1.5, -1.45, F + 0.012, 0.42)
     for k in range(3):
@@ -148,5 +150,5 @@ def _site(parts):
             a = math.tau * k / 6
             part.rod((math.cos(a) * SHELTER * 0.9, math.sin(a) * SHELTER * 0.9, 0), (math.cos(a) * SHELTER * 0.9, math.sin(a) * SHELTER * 0.9, H), 0.07, e.ACACIA, sides=6)
     ground.stack(two, 0.2, 0.2, colors=e.BRICKS)
-    straw.ribs(three, 0, 0, H + 0.1, SHELTER, 1.75, count=12, rings=3, bulge=0.3)
+    straw.ribs(three, 0, 0, H, SHELTER * 0.9, 1.75, count=12, rings=3, bulge=0.3)
     goods.heap(three, 0, 0, 0.05, 1.6, e.THATCH)

@@ -56,7 +56,7 @@ def _yard(m):
     straw.dome(r, x, y, 2.1, size, 1.7, eave=0.36, layers=4, points=20, bulge=0.45, bands=2, tip="knot")
     with b.indoors():
         ground.round_yard(b, x, y, size - 0.05, 0.05, color=e.FLOOR, soft=0, count=14)
-    ground.side_ladder(b, X1, 0.76, H + roofs.UP + 0.4)
+    ground.side_ladder(b, X1, 0.76, H + roofs.UP + roofs.EDGE)
     # Two jars of blue dye, and one of red.
     for px, py, tone, s in ((-3.9, -2.55, e.BLUE, 0.95), (-4.55, -3.6, e.DEEP_BLUE, 0.95), (-3.5, -3.75, e.RED, 0.8)):
         weaving.dye_jar(b, px, py, 0.03, tone, s)
@@ -116,5 +116,5 @@ def _site(parts):
     ground.stack(two, 2.4, -2.6)
     ground.drying(two, -2.6, -3.0, 6, 3)
     ground.beams(three, CORNERS, H)
-    straw.ribs(three, STORE[0], STORE[1], 2.05, STORE[2], 1.7, count=10, rings=2)
+    straw.ribs(three, STORE[0], STORE[1], 1.95, STORE[2], 1.7, count=10, rings=2)
     ground.brick_walls(three, YARD, 1.05, 1.0, [(0, 7.0, 9.0), (2, 0, 11.3), (3, 0, 9.3)], wide=1.7, thick=0.32)

@@ -24,8 +24,8 @@ def build(m):
     _little_chapel(b)
     _chapel(m)
     _court(b)
-    m.marker("Door", PX, -7.0, 0)
-    m.work((PX, -2.35, F, 180), (PX, -5.75, 0.03, 180), (2.6, -2.95, 0.03, 0))
+    m.marker("Door", PX, -5.8, 0)
+    m.work((PX, -2.35, F, 180), (PX, -5.3, 0.03, 180), (2.6, -2.95, 0.03, 0))
     m.marker("Store", 1.4, -4.4, 0.03)
     _site(m.stages)
 
@@ -39,7 +39,7 @@ def _pyramid(part, x, y, half, tip, tall, rows, share=1.0, painted=True):
     step = tall / rows
     foot = round(rows * 0.19) if painted else 0
     if foot:
-        _foot(part, x, y, half, tip, tall, foot * step)
+        _foot(part, x, y, half, tip, tall, foot * step, hidden=CW if x == PX else 0)
     for r in range(foot, round(rows * share)):
         z = r * step
         w = _at(half, tip, tall, z)
@@ -65,16 +65,18 @@ def _pyramid(part, x, y, half, tip, tall, rows, share=1.0, painted=True):
         k = _at(half, tip, tall, height)
         part.face([(x - k, y - k, height), (x + k, y - k, height), (x + k, y + k, height), (x - k, y + k, height)], part.pick(e.DARK_SANDSTONE))
     for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-        a, c = _at(half, tip, tall, 0), _at(half, tip, tall, height)
+        # The bands lie a little outside, so they cover the steps of the courses.
+        out = 0.03 + 0.009 * half
+        a, c = _at(half, tip, tall, 0) + out, _at(half, tip, tall, height) + out
         low, z = 0.022 * half + 0.085, foot * step
-        middle = _at(half, tip, tall, z)
+        middle = _at(half, tip, tall, z) + out
         if painted:
             part.rod((x + sx * a, y + sy * a, 0), (x + sx * middle, y + sy * middle, z), low, e.HEMATITE, sides=6, radius_b=low * 0.93)
-        part.rod((x + sx * middle, y + sy * middle, z), (x + sx * c, y + sy * c, height + (0.03 if share == 1 else 0)), low * 0.93, e.PALE_STONE[0] if painted else e.SANDSTONE[2], sides=6, radius_b=0.1 if half > 2 else 0.075)
+        part.rod((x + sx * middle, y + sy * middle, z), (x + sx * c, y + sy * c, height + (0.03 if share == 1 else 0)), low * 0.93, e.PALE_STONE[0] if painted else e.SANDSTONE[2], sides=6, radius_b=0.14 if half > 2 else 0.12)
 
 
-def _foot(part, x, y, half, tip, tall, high):
-    """The foot has smooth plaster, red with golden stars, and a line of ochre over it."""
+def _foot(part, x, y, half, tip, tall, high, hidden=0.0):
+    """The foot has smooth plaster, red with golden stars, and a line of ochre over it. The chapel hides a part of the front."""
     lean = math.degrees(math.atan((half - tip) / tall))
     levels = [(0, None), (high * 0.42, e.HEMATITE), (high * 0.86, e.HEMATITE), (high, e.OCHRE)]
     for side in range(4):
@@ -87,7 +89,11 @@ def _foot(part, x, y, half, tip, tall, high):
                     part.face([(w0 * a, -w0, z0), (w0 * c, -w0, z0), (w1 * c, -w1, z1), (w1 * a, -w1, z1)], part.pick(tone, 0.02))
             with part.placed(0, -half, 0, tilt=-lean):
                 w, size = _at(half, tip, tall, high * 0.5) - 0.3, high * 0.27
-                paint.stars(part, -w, w, high * 0.44, size, gap=size * 3)
+                spans = [(-w, w)]
+                if hidden and side == 0:
+                    spans = [(-w, -hidden - 0.1), (hidden + 0.1, w)]
+                for low, top in spans:
+                    paint.stars(part, low, top, high * 0.44, size, gap=size * 3)
 
 
 def _chapel(m):

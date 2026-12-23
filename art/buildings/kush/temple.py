@@ -183,12 +183,12 @@ def _boat(i):
     """The boat that carries the god to his people. Lions look out from both ends."""
     with i.placed(0, (KIOSK[1] + KIOSK[2]) / 2 + 0.25, 0.3):
         for x in (-0.55, 0.55):
-            i.box(x, 0, 0, 0.24, 0.5, 0.55, e.PALE_STONE, bevel=0.03)
+            i.box(x, 0, 0, 0.24, 0.5, 0.59, e.PALE_STONE, bevel=0.03)
         hull = [(-1.2, 0.98, 0.05), (-0.8, 0.62, 0.2), (0.0, 0.5, 0.28), (0.8, 0.62, 0.2), (1.2, 0.98, 0.05)]
         i.loft([[(x, -w, z + 0.2), (x, 0, z), (x, w, z + 0.2)] for x, z, w in hull], e.GOLD, closed=False, top=False, smooth=False)
         i.loft([[(x, w, z + 0.2), (x, 0, z + 0.14), (x, -w, z + 0.2)] for x, z, w in hull], e.WOOD, closed=False, top=False, smooth=False)
-        i.box(0, 0, 0.6, 0.7, 0.4, 0.6, e.BLUE, bevel=0.0)
-        i.box(0, 0, 1.2, 0.84, 0.52, 0.09, e.GOLD, bevel=0.024, bottom=True)
+        i.box(0, 0, 0.7, 0.7, 0.28, 0.5, e.BLUE, bevel=0.0)
+        i.box(0, 0, 1.2, 0.84, 0.42, 0.09, e.GOLD, bevel=0.024, bottom=True)
         for s in (-1, 1):
             i.box(s * 1.2, 0, 1.08, 0.24, 0.22, 0.26, e.HEMATITE, bevel=0.04, bottom=True)
             i.box(s * 1.35, 0, 1.1, 0.14, 0.14, 0.13, e.GOLD, bevel=0.024, bottom=True)

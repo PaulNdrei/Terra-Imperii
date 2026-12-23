@@ -5,25 +5,24 @@ from .outline import corner, rim, surface
 from .walls import LEAN
 
 UP = 0.2  # from the top of the walls to the floor of the roof
+EDGE = 0.4  # from the floor of the roof to the top of its edge
 
 
-def flat_roof(part, corners, height, color=e.MUD, parapet=0.4, cap=None, beams=True, horns=True, lean=LEAN):
+def flat_roof(part, corners, height, color=e.MUD, cap=None, lean=LEAN):
     """A ceiling on trunks of acacia, a floor of mud and a parapet. All of it belongs to the part that the game hides.
 
-    horns raises the corners a little, so the outline is not the flat box of an Egyptian house.
+    The corners rise a little, so the outline is not the flat box of an Egyptian house.
     """
     edge = lean * height
-    rim(part, corners, height, height + UP + parapet, color, inset=edge, lean=lean, cap=cap)
+    rim(part, corners, height, height + UP + EDGE, color, inset=edge, lean=lean, cap=cap)
     surface(part, corners, height + UP, e.ROOF, inset=edge + 0.12)
     low, high = corner(corners, 0, edge + 0.1), corner(corners, 2, edge + 0.1)
     part.face([(low.x, low.y, height + 0.03), (low.x, high.y, height + 0.03), (high.x, high.y, height + 0.03), (high.x, low.y, height + 0.03)], part.pick(e.OLD_THATCH))
-    if horns:
-        top = height + UP + parapet
-        for i in range(4):
-            x, y = corner(corners, i, edge + lean * (UP + parapet) + 0.15)
-            part.lathe(x, y, top - 0.12, [(0.2, 0), (0.19, 0.16), (0.12, 0.32), (0.03, 0.4)], cap or color, sides=8)
-    if beams:
-        _beams(part, low, high, height)
+    top = height + UP + EDGE
+    for i in range(4):
+        x, y = corner(corners, i, edge + lean * (UP + EDGE) + 0.15)
+        part.lathe(x, y, top - 0.12, [(0.2, 0), (0.19, 0.16), (0.12, 0.32), (0.03, 0.4)], cap or color, sides=8)
+    _beams(part, low, high, height)
 
 
 def _beams(part, low, high, height):

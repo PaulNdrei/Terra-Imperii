@@ -9,7 +9,7 @@ from shared import goods, ground, palette as e, plants, straw, walls
 
 F = 0.03
 # x, y, radius, height of the wall, the way to its hatch, the grain
-BINS = [(-4.1, 2.5, 1.35, 2.25, 25, e.SORGHUM), (-0.7, 3.4, 1.5, 2.5, 5, e.MILLET), (2.9, 2.9, 1.3, 2.15, -20, e.SORGHUM), (-4.7, -1.4, 1.15, 1.95, 60, e.MILLET)]
+BINS = [(-4.1, 2.5, 1.35, 2.25, 25, e.SORGHUM), (-0.7, 3.4, 1.5, 2.5, 5, e.MILLET), (2.9, 2.9, 1.3, 2.15, -20, e.SORGHUM), (-4.7, -1.4, 1.15, 2.05, 60, e.MILLET)]
 FENCE = [(-1.25, -5.2), (-4.4, -4.6), (-6.35, -2.4), (-6.5, 1.6), (-5.5, 4.5), (-2.6, 5.6), (1.6, 5.7), (4.7, 4.9), (6.3, 2.2), (6.4, -1.6), (4.7, -4.3), (1.25, -5.2)]
 SHADE = (4.0, -1.6, 1.75)
 UP = 0.42  # the floor of a bin
@@ -133,4 +133,4 @@ def _site(parts):
     straw.screen(two, FENCE[1:5], 1.25)
     straw.screen(three, FENCE[1:9], 1.25)
     for x, y, r, h, *_ in BINS:
-        straw.ribs(three, x, y, h + 0.1, r, 1.3 + r * 0.3, count=8, rings=2, bulge=0.22)
+        straw.ribs(three, x, y, h, r - 0.1, 1.3 + r * 0.3, count=8, rings=2, bulge=0.22)

@@ -49,7 +49,7 @@ def _yard(b, r):
         b.lathe(x, -4.06, 1.28, [(0.17, 0), (0.15, 0.14), (0.03, 0.3)], e.HEMATITE, sides=8)
     x, y, size = KITCHEN
     straw.shade(b, r, x, y, size, h=2.12, rise=1.15, posts=5, turn=52, layers=3, points=16)
-    ground.side_ladder(b, X1, 0.75, H + roofs.UP + 0.4)
+    ground.side_ladder(b, X1, 0.75, H + roofs.UP + roofs.EDGE)
     goods.quern(b, -2.95, -3.0, 0.03)
     goods.basket(b, -2.3, -3.35, 0.03, 0.42, fill=e.SORGHUM)
     goods.jar(b, -3.2, -1.2, 0.03, 0.85)
@@ -103,6 +103,6 @@ def _site(parts):
         for k in range(5):
             a = 0.9 + k * 1.2566
             part.rod((x + size * 0.9 * math.cos(a), y + size * 0.9 * math.sin(a), 0), (x + size * 0.9 * math.cos(a), y + size * 0.9 * math.sin(a), 2.12), 0.065, e.ACACIA, sides=6)
-    straw.ribs(three, x, y, 2.18, size, 1.15, count=10, rings=2, bulge=0.3)
+    straw.ribs(three, x, y, 2.12, size * 0.9, 1.15, count=10, rings=2, bulge=0.3)
     ground.brick_walls(three, YARD, 0.9, 1.0, [(0, 2.4, 3.7), (1, 5.8, 6.1), (2, 0, 7.55), (3, 0, 6.1)], wide=1.6, thick=0.28)
 

@@ -99,13 +99,12 @@ def shade(body, roof, x, y, r, h=2.15, rise=1.0, posts=5, turn=20.0, layers=4, p
     band(roof, x, y, h + 0.02, r * 0.9 + 0.02, e.ACACIA[0], 0.06, sides=posts * 3)
 
 
-def ribs(part, x, y, z, r, rise, eave=0.3, count=12, rings=3, bulge=0.45):
-    """The bent sticks of a round roof before the straw comes. It uses the line of `dome`."""
-    wide = r + eave
+def ribs(part, x, y, z, r, rise, count=12, rings=3, bulge=0.45):
+    """The bent sticks of a round roof before the straw comes. z and r are the top of the wall or the posts that carry them."""
 
     def at(t, a):
-        k = wide * ((1 - t) * (1 - bulge) + math.sqrt(max(0.0, 1 - t * t)) * bulge)
-        return (x + math.cos(a) * max(k, 0.06), y + math.sin(a) * max(k, 0.06), z + rise * t - 0.12)
+        k = r * ((1 - t) * (1 - bulge) + math.sqrt(max(0.0, 1 - t * t)) * bulge)
+        return (x + math.cos(a) * max(k, 0.06), y + math.sin(a) * max(k, 0.06), z + rise * t)
 
     for i in range(count):
         a = math.tau * i / count
@@ -113,7 +112,7 @@ def ribs(part, x, y, z, r, rise, eave=0.3, count=12, rings=3, bulge=0.45):
         for p, q in zip(marks, marks[1:]):
             part.beam(p, q, 0.055, 0.055, e.STICKS, ends=False)
     for n in range(rings):
-        t = 0.06 + n * 0.3
+        t = n * 0.32
         for i in range(count):
             part.beam(at(t, math.tau * i / count), at(t, math.tau * (i + 1) / count), 0.04, 0.06, e.ROPE, ends=False)
 

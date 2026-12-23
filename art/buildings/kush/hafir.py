@@ -29,6 +29,9 @@ def build(m):
         animals.lion(b, x, y + 0.1, 1.84, size=0.95, stone=e.SANDSTONE[2])
     for a in (-30, 28, 82, 172, 214):
         t = math.radians(a)
+        # A block in the bank carries the stone of the frog.
+        with b.placed(math.cos(t) * 4.88, CY + math.sin(t) * 4.88, 0, turn=a - 90):
+            b.box(0, 0.02, 0.45, 0.58, 0.66, 0.54, e.SANDSTONE, bevel=0.0)
         animals.frog(b, math.cos(t) * 4.88, CY + math.sin(t) * 4.88, 0.985, turn=a - 90, size=1.0)
     _garden(b)
     _trough(b)

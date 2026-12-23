@@ -86,4 +86,4 @@ def _site(parts):
         two.rod((math.cos(a) * R, math.sin(a) * R, 0), (math.cos(a) * R, math.sin(a) * R, H + 0.3), 0.045, e.STICKS, sides=5)
     goods.heap(two, 0.5, 0.4, 0.03, 1.5, e.THATCH)
     straw.withies(three, 0, 0, R, H, gate=1.15)
-    straw.ribs(three, 0, 0, H + 0.1, R, 2.75, count=14, rings=3, bulge=0.62)
+    straw.ribs(three, 0, 0, H, R, 2.75, count=14, rings=3, bulge=0.62)

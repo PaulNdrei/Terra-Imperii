@@ -18,7 +18,7 @@
 | Bread yard            | Food                    | Clay oven (_tannur_) [8]; 5x6 m\*                                                                                                                                   | `mudbrick`, `lime`                                                   | Bakery         |
 | Temple                | Sacred                  | Porch, court with altar, raised god's room [1]; 12x25 m\*                                                                                                           | `lime`, `sandstone`                                                  | Temple         |
 | Tophet                | Sacred burial yard      | Open, 20x30 m\*; buried urns, small gabled stones [2][4]                                                                                                            | `sandstone`, `mudbrick`                                              | **None**       |
-| Cistern               | Water                   | Under a porch, 0.8x4.1 m, round ends [3]; well head\*                                                                                                               | `sandstone`, `lime`                                                  | Well           |
+| Cistern               | Water                   | Under a porch, 0.8x4.1 m, round ends [3]; well head\*                                                                                                               | `sandstone`, `lime`                                                  | Cistern        |
 | War harbor (_cothon_) | Warships                | Round basin, island, admiral's house, 220 sheds with two Ionic columns each [6]; 60 m\*                                                                             | `sandstone`, `cedar` ramps                                           | Navalia        |
 | Trade harbor          | Goods                   | 150x400 m, stone quay [4]; mouth 20 m wide, iron chains [6]                                                                                                         | `sandstone`                                                          | Port           |
 | Purple works          | Dye                     | Roofed, 6x8 m\*; crushing stone, warm covered vats, shell heap [12]                                                                                                 | `mudbrick`, `purple` cloth                                           | Dye works      |
@@ -29,7 +29,7 @@
 
 Stone ship sheds: 3rd century BC [4] or early 2nd [5]; timber first [4]. Appian gives houses six floors [20], digs two [11]. Use two.
 
-**Why None.** We found no Roman yard of urns for babies and animals, war elephant hall or egg workshop. Eggs lasted at Carthage until the 2nd century BC and faded under Rome [25].
+**Why None.** We found no Roman yard of urns for babies and animals, hall for war elephants or egg workshop. Later emperors kept elephants for games near Laurentum [28]. Eggs lasted at Carthage until the 2nd century BC and faded under Rome [25].
 
 ## 3. Food and work
 
@@ -133,3 +133,4 @@ Attested: bronze cymbals, undated [23]; women with drums or cymbals on late ston
 25. [Ostrich eggs, Pedreño, UOC](https://openaccess.uoc.edu/bitstream/10609/151215/1/ipedrenomTFM0624memoria.pdf). Part 2.
 26. [Music and sound, Saguntum](https://ojs.uv.es/index.php/saguntum/article/download/1071/574). Part 8.
 27. [Punic religion, Wikipedia](https://en.wikipedia.org/wiki/Punic_religion). Part 8.
+28. [Juvenal 12, note 12](https://www.tertullian.org/fathers/juvenal_satires_12.htm). Part 2.

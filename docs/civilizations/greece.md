@@ -2,7 +2,7 @@
 
 ## 1. Time and place
 
-Classical cities, 500-300 BC: painted temples, silver, fleets. Olynthus shows houses well [1]. Mild rainy winters, hot dry summers [2]. Plant olives, vines, figs [3].
+Classical cities, 500-300 BC. Why: great fleets, stone theaters and rule by lot belong to these years [11][15][17]. Olynthus shows houses well [1]. Mild rainy winters, hot dry summers [2]. Plant olives, vines, figs [3].
 
 **The joy:** thin soil and silver become the world's harbor.
 
@@ -14,11 +14,11 @@ Classical cities, 500-300 BC: painted temples, silver, fleets. Olynthus shows ho
 | ------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------- |
 | Courtyard house                             | Common home                            | 11 x 11 m. Rooms around a cobbled court, porch, loom, grill. Some: 5.8 x 10.4 m [7]. High windows (choice)                          | `limestone` base, `mudbrick` [7], `tile`                                                                   | Hut, Brick house     |
 | Porch house (pastas)                        | Rich home                              | 17 x 17 m, likely two floors. Porch north of the court [1]. Dining room (andron) 4.5 x 4.5 m, raised couch edge [4]                 | Bare `mudbrick` to the street, painted `plaster` inside [5]. Andron `red wall`, anteroom `yellow wall` [4] | Domus                |
-| Oil press and store                         | Food: oil; also grain, wine            | Five huge jars in the floor [7]. Press bed, stone weights [2]. 6 x 10 m, wide door, long beam (choice)                              | `mudbrick`, `limestone`, `wood`, `tile` jars                                                               | Mill, Store          |
+| Oil press and store                         | Food: oil; also grain, wine            | Five huge jars in the floor [7]. Press bed, stone weights [2]. 6 x 10 m, wide door, long beam (choice)                              | `mudbrick`, `limestone`, `wood`, `tile` jars                                                               | Oil press, Store     |
 | Temple (naos)                               | Home of a god                          | 13.7 x 31.8 m, 6 x 13 columns [8]. Low gable roof, altar in front (choice)                                                          | Plain `marble` below; `temple blue`, red bands and gold above [6][18]                                      | Temple               |
 | Stoa                                        | Offices, shared meals                  | 80 x 15 m, open front, 45 thin columns, 15 square rooms behind [9]                                                                  | `limestone`, `mudbrick`, `tile`                                                                            | Market               |
 | Round hall (Tholos)                         | Council leaders eat, stay on duty [17] | 18.3 m wide, six inner columns, steep cone roof, diamond tiles [10]                                                                 | `limestone`, `tile`; roof edge cream, purple, `black` [10]                                                 | **None**             |
-| Fountain house                              | Public water                           | Fed by pipe, basin at each end [9]. Porch 6 x 10 m (choice)                                                                         | `limestone`, `tile`                                                                                        | Well                 |
+| Fountain house                              | Public water                           | Fed by pipe, basin at each end [9]. Porch 6 x 10 m (choice)                                                                         | `limestone`, `tile`                                                                                        | Public fountain      |
 | Theater                                     | Plays                                  | 13 wedges of seats on a slope, stage. Stone seats from about 330 BC, wood before [11]                                               | `limestone`, `wood`                                                                                        | Theater              |
 | Silver workshop (ergasterion)               | Cleans ore                             | Rooms around a court, rain cistern; washing floor, 10 x 5 m, with tank and basins; hollowed grinding stone [13]. 30 x 30 m (choice) | `limestone` base, `mudbrick` [13], gray ore                                                                | Ore washery at mines |
 | Ship shed                                   | Keeps warships dry                     | Bays 6.5 m wide, 54-70 m long; column rows slope to the sea [14]                                                                    | `limestone`, `wood`, `tile`                                                                                | Shipyard (navalia)   |
@@ -91,7 +91,7 @@ Athens had 300 warships (triremes) in 431 BC [15]; most Athenians could row [12]
 
 ## 8. Music and ornament
 
-**Attested:** pipes (aulos) of reed, wood, bone or ivory [26]. Hired women played pipes, harp, lute [17].
+**Attested:** pipes (aulos) of reed, wood, bone or ivory [26]; the kithara, a large lyre, on vases [33]. Hired women played pipes, harp, lyre [17].
 
 **Horn of the city:** the salpinx, a straight bronze trumpet, 80-120 cm. It called to arms, warned, started races. Shrill, probably two or three notes [27]. Calls: invented.
 
@@ -139,3 +139,4 @@ Athens had 300 warships (triremes) in 431 BC [15]; most Athenians could row [12]
 30. [Lysikrates, Cambridge](https://museum.classics.cam.ac.uk/collections/casts/choregic-monumuent-lysikrates-frieze). Supports: part 2.
 31. [Diolkos, Archaeology Wiki](https://www.archaeology.wiki/blog/2021/03/16/diolkos-the-innovative-ancient-achievement-is-being-restored/). Supports: parts 2,4.
 32. [Herodotus](https://www.gutenberg.org/cache/epub/2456/pg2456.txt). Supports: parts 4,7.
+33. [Greek music, Oxford](https://www.humanities.ox.ac.uk/article/what-does-ancient-greek-music-sound-like). Supports: part 8.

@@ -21,12 +21,12 @@ AD 250-500, the Early Classic lowlands of today's Guatemala, Mexico, Belize and 
 | Ball court             | Game and rite                         | Alley, 25 by 7 m (our choice); macaws at Copan, about 437 [15]                                                          | `lime`, `red`                            | **None**  |
 | Dated stone (stela)    | Records a date in the Long Count [17] | Upright carved slab, 2 m (our choice)                                                                                   | `limestone`, `red`                       | **None**  |
 | Reservoir              | City water                            | Tank behind a dam; plastered plazas tilt toward it; sand filter at the inlet [4]                                        | `limestone`                              | Cistern   |
-| Rain cistern (chultun) | Water of one patio                    | Rock-cut chamber; channels beside one [11]. **Uncertain:** use, date                                                    | `limestone`                              | Well      |
+| Rain cistern (chultun) | Water of one patio                    | Rock-cut chamber; channels beside one [11]. **Uncertain:** use, date                                                    | `limestone`                              | Cistern   |
 | Lime kiln              | Burns limestone for plaster [5]       | Round woodpile, 5 m wide, stones on top (our choice)                                                                    | `wood`, `limestone`, `black`             | Lime kiln |
 | Market                 | Exchange                              | Low platforms, light stalls (mostly later) [8]                                                                          | `wood`, `thatch`                         | Market    |
 | Causeway (sacbe)       | Links city groups [3]                 | Raised; 10 m wide (our choice)                                                                                          | `lime` plaster [5]                       | Road      |
 
-Talud-tablero: sloping wall below a framed panel [3].
+Talud-tablero: sloping wall below a framed panel [3]. Rome had one great sun marker, the Solarium [29], but no E-Groups in its cities.
 
 ## 3. Food and work
 
@@ -108,10 +108,11 @@ Art shows at least one woman captive [21].
 
 ## 9. Mistakes to avoid
 
-- No King Pakal's Palenque palace [24], Tikal Temple I [23] or Chichen Itza [22]: all later. **Uncertain:** Bonampak murals, probably later too.
+- No King Pakal's Palenque palace [24], Tikal Temple I [23] or Chichen Itza [22]: all later. The Bonampak murals are from about 790 [28].
 - No Aztec gods; no carts or horses [14]; no metal blades [16].
 - No bare grey stone: plaster [5] and paint [2] city buildings.
 - No 2012 doom.
+- Human sacrifice as a show. A royal tomb at El Zotz held children in bowls; its excavators call them sacrifices [2]. State it soberly. It is not the center of Maya life.
 - No "vanished people": Maya live today, in similar houses [1].
 
 ## 10. Sources
@@ -143,3 +144,5 @@ Art shows at least one woman captive [21].
 25. [Family names, FAMSI](https://research.famsi.org/whos_who/maya_names_family.htm). Supports: 5.
 26. [Ajawtaak, Barnes](https://www.cambridge.org/core/product/2E61FD9AF0684336E4C50DB03621AF82/core-reader). Supports: 6, 7.
 27. [Instruments, IMS](https://www.instituteofmayastudies.org/wp-content/uploads/simple-file-list/Newsletters/2015_issues/IMS_2015_02.pdf). Supports: 8.
+28. [Bonampak, Wikipedia](https://en.wikipedia.org/wiki/Bonampak). Supports: 9.
+29. [Solarium Augusti, Wikipedia](https://en.wikipedia.org/wiki/Solarium_Augusti). Supports: 2.

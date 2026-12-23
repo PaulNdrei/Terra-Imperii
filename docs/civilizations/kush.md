@@ -6,7 +6,7 @@
 
 ## 2. Homes and buildings
 
-**Palette.** `mud brick` `#B98A5E`, `lime` `#F0E5CC`, `red brick` `#B5623F`, `sandstone` `#D2A878`, `hematite` `#A94A38`, `ochre` `#E0AE58`, `Kush blue` `#4F78A8`, `acacia` `#7A5233`, `thatch` `#CDB077`, `slag` `#4A4240`. Hex values are our choice, based on [3] [5] [16]. Stars mark choices. **None**: Rome had no such building.
+**Palette.** `mud brick` `#B98A5E`, `lime` `#F0E5CC`, `red brick` `#B5623F`, `sandstone` `#D2A878`, `hematite` `#A94A38`, `ochre` `#E0AE58`, `Kush blue` `#4F78A8`, `acacia` `#7A5233`, `thatch` `#CDB077`, `slag` `#4A4240`. Hex values are our choice, based on [3] [5] [16]. Stars mark choices. **None**: we know no Roman equal.
 
 | Building              | Use                               | Form                                                                                                                                                       | Materials and colors                       | Rome                |
 | --------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------- |
@@ -17,7 +17,7 @@
 | Storehouse            | Store                             | Near temple and palace [2]. 12x18 m, big jars\*.                                                                                                           | `mud brick`                                | Store               |
 | Griddle kitchen       | Flatbread                         | 4x4 m\*. Sunken pots, grindstones, flat clay griddle [1] [7].                                                                                              | `mud brick`, `slag`                        | Bakery              |
 | Temple                | Gods Amun, Apedemak               | Amun at Dangeil: 48.5x33.5 m, door to the Nile, gate towers (pylon), columns, ram avenue [15]. Lion god Apedemak: one room behind a pylon [17], 10x15 m\*. | `red brick`, `sandstone`, `lime`           | Temple              |
-| Throne pavilion       | New ruler sits enthroned          | Against a cliff. Wide stair, two porch columns, stepped throne, gilded canopies [23]. 10x15 m\*.                                                           | `sandstone`, `lime`; gold                  | **None**            |
+| Throne pavilion       | New ruler sits enthroned          | Against a cliff. Wide stair, two porch columns, stepped throne, canopies on gilded legs [23]. 10x15 m\*.                                                   | `sandstone`, `lime`; gold                  | **None**            |
 | Procession kiosk      | Rest stop for Amun's carried boat | 8 m wide, ten columns, low screen walls [23]. Festival crowds see the god [24].                                                                            | `Kush blue`, `ochre`, `hematite` [23] [24] | **None**            |
 | Birth house (mammisi) | Child god's birth feast           | Pylon, stone inner room carved with the birth, kiosk in front [23]. 10x15 m\*.                                                                             | `red brick`, `lime`; kiosk `ochre`         | **None**            |
 | Great Enclosure       | Temples, gatherings               | 43,000 m²: three temples on terraces, ramps, walled courts, gardens [21]. Use 40x40 m\*.                                                                   | `sandstone`                                | Pilgrim sanctuary   |

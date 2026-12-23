@@ -7,7 +7,7 @@ Read one handbook before you make a building, a person, a name, a piece of music
 - **[1]** points to the list of sources at the end. A program opened each source, and a second agent compared the text with it.
 - **Uncertain:** marks a point that no source proves. Do not show it to the player as a fact.
 - **"Our choice"** or a star marks a thing that an agent chose, such as a size. You can change it. All hex colors are choices.
-- **Rome** in the table of buildings names the Roman building that does the same work. **None** means that we know no equal. An agent judged this, not a source.
+- **Rome** in the table of buildings names the Roman building that does the same work. **None** means that we know no equal. Some handbooks name the nearest Roman thing below the table. An agent judged this, not a source.
 - **Music:** part 8 is only a start. When `docs/music/` has a note for the civilization, read it too.
 - **To correct a fact,** open its source first. Add a source when you add a fact.
 
@@ -26,7 +26,7 @@ Read one handbook before you make a building, a person, a name, a piece of music
 | [Han China](han-china.md)       | AD 25-220     | Gray tiles, red posts, tall towers with many roofs             | Ore → iron plow → wheat → flour → steamed bread     | Oxen, horses, wheelbarrows                 | Water bellows, cast iron, paper              | Crossbowman               | Wind pipe after drums                              | Strong. Some farm facts are from just before the time                     |
 | [The Maya](maya.md)             | AD 250-500    | Red and white stepped temples, thatch on stone bases, tanks    | Limestone and firewood → lime → plaster → buildings | People and canoes only. No animal, no cart | Water filter, rain city, Long Count and zero | Dart-thrower              | Conch trumpet                                      | Good for buildings and water. Many things are proved only for later years |
 
-These times do not all overlap. The game puts civilizations side by side, but part 7 of each handbook names only the neighbors that were real in its time.
+An agent chose each time. Part 1 of the handbook gives the reason. The times do not all overlap. The game puts civilizations side by side, but part 7 of each handbook names only the neighbors that were real in its time.
 
 ## The order to build them
 
@@ -41,11 +41,11 @@ An agent proposes this order. It follows the wish of the person: Rome first, the
 7. **Persia.** It leads from the Mediterranean to Asia. Its post stations and rations need roads and transport that work well.
 8. **Maurya India.** Elephants need new bodies and movements, so they come after the simple animals. Sugar and cotton are new chains.
 9. **Han China.** Almost all its models are new, and its chain of iron is the longest one.
-10. **The Maya.** They have no pack animals, no carts and no metal tools. So they need other rules of transport and work, and no Roman model helps.
+10. **The Maya.** They have no pack animals, no carts and no metal tools. So they need other rules of transport and work, and their buildings look like no Roman model.
 
 ## Rules for all
 
 - **One set of rules, other data.** When a handbook needs a new rule, such as a flood or a rain basin, write the rule so that others can use it.
-- **Slavery and war are facts** in several handbooks. Human sacrifice is something that enemies report, or that scholars debate. Never use any of them as a decoration or a joke.
+- **Slavery and war are facts** in several handbooks. Enemies report human sacrifice for the Celts, graves show it for the Maya, and scholars debate it for Carthage. Never use any of them as a decoration or a joke.
 - **Rome may know it too.** The table shows what each people is known for. Part 2 names the Roman equal of each building. Do not take a basic work away from Rome, such as iron.
 - **Names:** no handbook has family names of the Roman kind, except Han China. Part 5 says what to show.

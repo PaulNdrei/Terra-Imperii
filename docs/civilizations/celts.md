@@ -2,7 +2,7 @@
 
 ## 1. Time and place
 
-Gaul, 250-50 BC. Hill towns (oppida), coins, Italian wine [6] [9]. Cold winters, snow, frozen rivers [3]. Oak [1], beech [17]. **The joy:** turn salt, iron and oak into a bright hill town.
+Gaul, 250-50 BC. Why: hill towns (oppida), coins and trade in Italian wine flourish before Rome takes Gaul [1] [6] [9]. Cold winters, snow, frozen rivers [3]. Oak [1], beech [17]. **The joy:** turn salt, iron and oak into a bright hill town.
 
 ## 2. Homes and buildings
 
@@ -10,22 +10,22 @@ Gaul, 250-50 BC. Hill towns (oppida), coins, Italian wine [6] [9]. Cold winters,
 
 A star means our choice. Houses are four-sided, on posts [4].
 
-| Building                   | Use                                    | Form                                                                                                                                  | Materials and colors                        | Rome                   |
-| -------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------- |
-| Small house                | Common home                            | 4 posts, 10 m² or more [4]. Steep thatch, one door\*. Hearth, pots, spits [3].                                                        | `daub`, `thatch`, `oak`                     | Hut                    |
-| Large house                | Rich family                            | About 120 m² [4], 10 x 12 m\*. Tall roof, porch, loom\*.                                                                              | `cream`, `thatch`, `red` door               | Brick house            |
-| Lord's court               | Noble home, feasts                     | 200-300 m² hall, six great posts. Bank, 3.5 m deep ditch, 12-post gatehouse [5].                                                      | Painted `daub`: `red`, `yellow`, `blue` [5] | Villa                  |
-| Grain stores               | Keep grain                             | Raised hut: 4 posts, floor up to 4 m² [4], thatch\*. Silo: pit of 0.2-9.5 m³ [4], clay lid\*.                                         | `pale oak`, `thatch`, `daub`                | Store                  |
-| Quern house                | Flour and bread                        | 5 x 4 m\*. Turning millstones [4]. Clay dome oven\*.                                                                                  | `daub`, `granite`, `thatch`                 | Mill, Bakery           |
-| Forge and enamel shop      | Iron tools, enameled bronze            | Furnace, anvil block, half amphora for quenching; brooches, horse fittings [8]. 6 x 5 m, open front\*. Some finds postdate 50 BC [8]. | `oak`, `soot`, `thatch`, `red`              | Blacksmith             |
-| Salt house                 | Boil brine                             | Kiln, clay molds, 9 x 0.9 m plank tank, light roof [4]. Steam\*.                                                                      | `daub`, `pale oak`, `cream`                 | Salt works (_salinae_) |
-| Sanctuary                  | Sacred place                           | Rounded rectangle, 250 m², clay wall, two ditches, 8-post east porch. Gabled roof over 3 x 4 m offering pit [7].                      | `daub`, `oak`, `thatch`                     | Temple                 |
-| Town square                | Trade, debates                         | Shops, broken wine jars, wooden half circle for assemblies [6], 20 m wide with steps\*.                                               | `oak`, `red` ground\*                       | Market, Curia          |
-| Feast ground               | A lord feeds all comers                | Square fence, vats of costly drink, low wooden tables, grass seats [21]. 40 x 40 m, cauldrons\*.                                      | `oak`, `pale oak`, `soot`                   | **None**               |
-| Offering bridge            | Arms given to the water                | On piles, 90 x 4 m or longer. Swords and shields on shore racks\*. **Uncertain:** most experts see a sacred place [22].               | `oak`, `yellow`, `blue` shields             | **None**               |
-| Field of heroes            | Armed battle dead stand, left to birds | High round clay wall, about 260 BC [20]. 15 m wide\*. Show shields and spears, no bodies\*.                                           | `daub`, `oak`, `red`, `blue`                | **None**               |
-| Town basin                 | Water                                  | Pointed oval, main street [15], 10.5 x 3.6 m, about 50 BC or later [18].                                                              | `granite`, `red` clay                       | Well                   |
-| Rampart (_murus gallicus_) | Defense                                | Beams 0.6 m apart, stones between their ends, earth behind [1]. 4-5 m high [15].                                                      | `oak` dots, `granite`                       | City wall              |
+| Building                   | Use                                              | Form                                                                                                                                           | Materials and colors                        | Rome                   |
+| -------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------- |
+| Small house                | Common home                                      | 4 posts, 10 m² or more [4]. Steep thatch, one door\*. Hearth, pots, spits [3].                                                                 | `daub`, `thatch`, `oak`                     | Hut                    |
+| Large house                | Rich family                                      | About 120 m² [4], 10 x 12 m\*. Tall roof, porch, loom\*.                                                                                       | `cream`, `thatch`, `red` door               | Brick house            |
+| Lord's court               | Noble home, feasts                               | 200-300 m² hall, six great posts. Bank, 3.5 m deep ditch, 12-post gatehouse [5].                                                               | Painted `daub`: `red`, `yellow`, `blue` [5] | Villa                  |
+| Grain stores               | Keep grain                                       | Raised hut: 4 posts, floor up to 4 m² [4], thatch\*. Silo: pit of 0.2-9.5 m³ [4], clay lid\*.                                                  | `pale oak`, `thatch`, `daub`                | Store                  |
+| Quern house                | Flour and bread                                  | 5 x 4 m\*. Turning millstones [4]. Clay dome oven\*.                                                                                           | `daub`, `granite`, `thatch`                 | Mill, Bakery           |
+| Forge and enamel shop      | Iron tools, enameled bronze                      | Furnace, anvil block, half amphora for quenching; brooches, horse fittings [8]. 6 x 5 m, open front\*. Some finds postdate 50 BC [8].          | `oak`, `soot`, `thatch`, `red`              | Blacksmith             |
+| Salt house                 | Boil brine                                       | Kiln, clay molds, 9 x 0.9 m plank tank, light roof [4]. Steam\*.                                                                               | `daub`, `pale oak`, `cream`                 | Salt works (_salinae_) |
+| Sanctuary                  | Sacred place                                     | Rounded rectangle, 250 m², clay wall, two ditches, 8-post east porch. Gabled roof over 3 x 4 m offering pit [7].                               | `daub`, `oak`, `thatch`                     | Temple                 |
+| Town square                | Trade, debates                                   | Shops, broken wine jars, wooden half circle for assemblies [6], 20 m wide with steps\*.                                                        | `oak`, `red` ground\*                       | Market, Curia          |
+| Feast ground               | A lord feeds all comers                          | Square fence, vats of costly drink, low wooden tables, grass seats [21]. 40 x 40 m, cauldrons\*.                                               | `oak`, `pale oak`, `soot`                   | **None**               |
+| Offering bridge            | Arms given to the water                          | On piles, 90 x 4 m or longer. Swords and shields on shore racks\*. **Uncertain:** most experts see a sacred place [22].                        | `oak`, `yellow`, `blue` shields             | **None**               |
+| Field of heroes            | Headless armed dead stand in rows, left to birds | Mound. Beside it, a high round clay wall with some of the victors' dead, about 260 BC [20]. 15 m wide\*. Show shields and spears, no bodies\*. | `daub`, `oak`, `red`, `blue`                | **None**               |
+| Town basin                 | Water                                            | Pointed oval, main street [15], 10.5 x 3.6 m, about 50 BC or later [18].                                                                       | `granite`, `red` clay                       | Public fountain        |
+| Rampart (_murus gallicus_) | Defense                                          | Beams 0.6 m apart, stones between their ends, earth behind [1]. 4-5 m high [15].                                                               | `oak` dots, `granite`                       | City wall              |
 
 ## 3. Food and work
 
@@ -85,7 +85,7 @@ Bards sing to a harp-like instrument [3]. A Paule statue holds a lyre [5].
 
 ## 9. Mistakes to avoid
 
-- No menhirs or Stonehenge (**Uncertain:** far older).
+- No menhirs or Stonehenge: far older [23].
 - No round houses [4], though Strabo writes of domed ones [2].
 - Trousers, not kilts [2].
 - No naked army; only some fought so [3] [12].
@@ -118,3 +118,4 @@ Bards sing to a harp-like instrument [3]. A Paule statue holds a lyre [5].
 20. [Ribemont trophy, Maine University](https://hemed.univ-lemans.fr/cours2012/en/co/grain2_5.html). Supports: part 2.
 21. [Deipnosophists, Athenaeus](http://www.attalus.org/old/athenaeus4.html). Supports: part 2.
 22. [La Tène, Swiss Dictionary](https://hls-dhs-dss.ch/fr/articles/012555/2014-02-19/). Supports: part 2.
+23. [Menhir, Wikipedia](https://en.wikipedia.org/wiki/Menhir). Part 9.

@@ -2,7 +2,7 @@
 
 ## 1. Time and place
 
-AD 270-500, highlands of Tigray and Eritrea. Coins start about 270. It has giant stelae (standing stones), coins, churches. Aksum lies at 2,200 m [2], among grass, fields, few trees, terraced slopes [5]. Main rain: June to August [10]. Trees: acacia, juniper, wild olive, cordia [1]. **The joy:** build a stone city on green terraces; ship ivory far.
+AD 270-500, highlands of Tigray and Eritrea. Why: coins start about 270, giant stelae (standing stones) rise, and King Ezana turns Christian [1][7]. Aksum lies at 2,200 m [2], among grass, fields, few trees, terraced slopes [5]. Main rain: June to August [10]. Trees: acacia, juniper, wild olive, cordia [1]. **The joy:** build a stone city on green terraces; ship ivory far.
 
 ## 2. Homes and buildings
 
@@ -46,7 +46,7 @@ Crops: wheat, barley, teff (a tiny grain), finger millet, lentils, chickpeas, li
 
 ## 5. People
 
-**Clothes and hair:** Clay jars show women with black hair in styles still seen in Tigray, some with cap and ball earrings [1][2]. We choose thin braids. Cotton cloth from after 500: plain weave [1]. Kings on coins: headcloth, crown, bracelets, fringed robe [13]. **Uncertain:** that (Wikipedia only), other dress. Our choice: women: long wrapped dress, shawl; men: knee-length wrap; girls and boys: short tunic; old people: thick shawl; all: leather sandals. Cloth: `#F1E8D6`, `#E3CFA6`, `#B65A45`, `#A77B93`, `#5F7F96`.
+**Clothes and hair:** Clay jars show women with black hair in styles still seen in Tigray, some with cap and ball earrings [1][2]. We choose thin braids. Cotton cloth from after 500: plain weave [1]. Kings on coins: headcloth, crown, bracelets, fringed robe [13]. **Uncertain:** the kings' dress (only Wikipedia shows it) and all other dress. Our choice: women: long wrapped dress, shawl; men: knee-length wrap; girls and boys: short tunic; old people: thick shawl; all: leather sandals. Cloth: `#F1E8D6`, `#E3CFA6`, `#B65A45`, `#A77B93`, `#5F7F96`.
 
 **Skin tones:** `#A8754F`, `#8F5F40`, `#774C34`, `#613D2B`, `#4B2F23`. Our choice.
 

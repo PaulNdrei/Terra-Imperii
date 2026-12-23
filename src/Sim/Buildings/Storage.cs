@@ -53,11 +53,13 @@ public static class Storage
             : kind.ShelfLimit == 0 && !IsOutput(kind, good) && Limit(world, entity, good) > 0;
     }
 
-    /// <summary>Carriers can take the good away: a finished good of a workplace, or anything in a store.</summary>
+    /// <summary>
+    /// Anybody can take the good away: a finished good of a workplace, or anything in a store or in an empty home.
+    /// </summary>
     public static bool Offers(World world, Entity entity, Good good)
     {
         var kind = world.Get<Building>(entity).Kind;
-        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || IsOutput(kind, good)));
+        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || IsOutput(kind, good) || IsEmptyHome(world, entity)));
     }
 
     public static bool IsStore(World world, Entity entity) =>
@@ -90,4 +92,7 @@ public static class Storage
 
     private static bool IsOutput(BuildingKind kind, Good good) =>
         good != Good.None && (kind.Recipe?.Out == good || kind.Gathers == good);
+
+    private static bool IsEmptyHome(World world, Entity entity) =>
+        HomeKinds.Of(world.Get<Building>(entity).Type) != null && !world.Has<Household>(entity);
 }

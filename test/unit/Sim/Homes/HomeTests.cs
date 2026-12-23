@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -85,6 +86,32 @@ public sealed class HomeTests
         town.World.Set(person, town.NeedsOf(person) with { Food = 200 });
         town.Until(() => town.NeedsOf(person).Food > 600, 1_200);
         Assert.True(town.IsIn(person, home.Id));
+    }
+
+    [Fact]
+    public void The_goods_of_a_site_are_already_walls_so_nobody_eats_or_burns_them()
+    {
+        var town = new SmallTown();
+        var person = town.Settler(20, 20);
+        town.World.Set(person, new Hands(Good.Bread, 1, Good.None));
+        Piles.Drop(town.World, SmallTown.At(22, 20), Good.Wood, 2);
+        town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 3), (Good.Wood, 5));
+        var (days, logs) = (Pantry.FoodDays(town.World), Pantry.Wood(town.World));
+        Assert.Equal((((4 * 150) + Needs.Fresh.Food) * 100 / Needs.FoodPerDay, 7), (days, logs));
+        town.World.Set(town.Site(BuildingType.Hut, 40, 30), new Stock(Amounts.Of((Good.Bread, 9), (Good.Wood, 8))));
+        Assert.Equal((days, logs), (Pantry.FoodDays(town.World), Pantry.Wood(town.World)));
+    }
+
+    [Fact]
+    public void The_food_of_an_empty_home_is_for_everybody()
+    {
+        var town = new SmallTown();
+        var empty = town.Building(BuildingType.Hut, 20, 20, 0, (Good.Bread, 20));
+        town.Building(BuildingType.BrickHouse, 30, 20);
+        var person = town.Settler(28, 28, needs: Needs.Fresh with { Food = 100 });
+        town.Until(() => town.NeedsOf(person).Food > 500, 600);
+        Assert.False(town.World.Has<Household>(empty));
+        Assert.True(town.Stored(empty, Good.Bread) < 20);
     }
 
     [Fact]

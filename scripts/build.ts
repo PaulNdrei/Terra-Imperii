@@ -53,7 +53,14 @@ function exportGame(): void {
     writeFileSync(settings, original);
   }
   // Godot can end with code 0 after a failed C# build. The files show the truth.
-  if (!existsSync(join(game, gameProgram(hostPlatform)))) throw new Error("Godot exported no game.");
+  const code = join(
+    game,
+    `data_Terra.Game_${hostPlatform === "linux" ? "linuxbsd" : hostPlatform}_x86_64`,
+    "Terra.Game.dll",
+  );
+  for (const file of [join(game, gameProgram(hostPlatform)), code]) {
+    if (!existsSync(file)) throw new Error(`Godot did not export ${file}.`);
+  }
 }
 
 function zipGame(): void {

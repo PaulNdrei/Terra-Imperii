@@ -105,10 +105,10 @@ try {
   await until("the game is installed", () => existsSync(version("0.0.1")));
   latest = "0.0.2";
   await start();
-  await until("the installed game starts", () => existsSync(version("0.0.1", ".started")));
+  await until("the installed game starts and closes well", () => existsSync(version("0.0.1", ".healthy")));
   await until("the game installs the new version", () => existsSync(version("0.0.2")));
   await start();
-  await until("the next start opens the new version", () => existsSync(version("0.0.2", ".started")));
+  await until("the next start opens the new version", () => existsSync(version("0.0.2", ".healthy")));
   // The last game needs a moment to close its files.
   await Bun.sleep(3000);
 } finally {

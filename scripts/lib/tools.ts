@@ -68,5 +68,9 @@ export function toolEnvironment(home = toolsHome()): Record<string, string | und
     DOTNET_ROOT: dotnet,
     DOTNET_CLI_TELEMETRY_OPTOUT: "1",
     DOTNET_NOLOGO: "1",
+    // .NET leaves helper processes open to compile faster the next time. Godot waits for them forever.
+    MSBUILDDISABLENODEREUSE: "1",
+    DOTNET_CLI_USE_MSBUILD_SERVER: "0",
+    UseSharedCompilation: "false",
   };
 }

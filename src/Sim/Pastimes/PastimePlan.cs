@@ -24,6 +24,7 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
 
     // A visit that begins later than this in the evening would end in the night.
     private const int LastOuting = Clock.NightStart + 450;
+    private const int LastArrival = Clock.NightStart + 750;
     private const int FirstBed = Clock.NightStart + 560;
     private const int BedStep = 60;
 
@@ -122,7 +123,7 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
                 var last = Joys.Of(world, person, pastime.Cause)?.At ?? -1;
                 if (pastime.Joy > 0 && last < oldest && Misses(person, pastime)
                     && Nearest(person, pastime, home?.Entrance ?? Cell.Of(world.Get<Position>(person))) is { } place
-                    && Enter(person, pastime, place, 1) is { } visit)
+                    && hour + Walk(person, citizen, place) < LastArrival && Enter(person, pastime, place, 1) is { } visit)
                 {
                     (best, oldest) = (visit, last);
                 }
@@ -166,6 +167,11 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
 
     private Visit? Meet(Entity person, Cell door) =>
         _meetings.Join(person, Deed.Talk, door.Center, Neighborhood, door, 2 + world.Random.Next(3));
+
+    // The ticks from here to the door. The work can be much farther from the market than the home.
+    private long Walk(Entity person, Citizen citizen, Entity place) =>
+        (long)ways.Distance(world, Cell.Of(world.Get<Position>(person)), world.Get<Building>(place).Entrance) * Land.CellSize / CostMap.Flat
+            / Body.Pace(citizen, world.Get<Hands>(person), world.Now);
 
     private bool Misses(Entity person, Pastime pastime) =>
         pastime.Joy > 0 && !(Joys.Of(world, person, pastime.Cause) is { } joy && world.Now - joy.At < Again);

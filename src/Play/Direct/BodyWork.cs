@@ -10,7 +10,7 @@ using Terra.Sim.Living;
 namespace Terra.Play.Direct;
 
 /// <summary>
-/// What a body under direct control can do for itself: eat, drink, sleep and light the fire. Nobody does it for the
+/// What a body under direct control can do for itself: eat, drink, dress, sleep and light the fire. Nobody does it for the
 /// player, and nobody forces the player.
 /// </summary>
 internal sealed class BodyWork(World world, Texts texts, Entity me)
@@ -55,6 +55,10 @@ internal sealed class BodyWork(World world, Texts texts, Entity me)
             var well = near.FirstOrDefault(thing => world.TryGet<Building>(thing, out var building) && building.Type == BuildingType.Well);
             _ = (well != default && Offer(new(Deed.Drink, well.Id), texts["hand.Drink"], at, needs.Water))
                 || Offer(new(Deed.Drink), texts["hand.Drink"], at, needs.Water);
+        }
+        if (load == Good.Clothes)
+        {
+            Offer(new(Deed.Dress), texts["hand.Dress"], at, needs.Warmth);
         }
         var home = near.FirstOrDefault(IsMine);
         if (home != default && Storage.IsReady(world, home))

@@ -38,6 +38,11 @@ public enum Deed : byte
 
     /// <summary>Sits in a lesson.</summary>
     Learn,
+    Shear,
+    Weave,
+
+    /// <summary>Watches the sheep on the grass. The target is the sheepfold, and the person stands near the flock.</summary>
+    Herd,
 
     /// <summary>Practices with weapons in a training ground.</summary>
     Train,
@@ -49,6 +54,9 @@ public enum Deed : byte
 
     /// <summary>Puts a log into the fire at home.</summary>
     Kindle,
+
+    /// <summary>Puts on the warm clothes that are in the hands.</summary>
+    Dress,
 
     // What people do for pleasure. They come after the body, for the same reason.
 

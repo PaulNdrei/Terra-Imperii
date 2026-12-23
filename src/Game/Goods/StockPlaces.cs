@@ -33,11 +33,14 @@ internal static class StockPlaces
 {
     private const float Quarter = Mathf.Pi / 2;
 
-    // Five kinds of goods, up to 80 of each one, must fit in a store. So a sack stands for three, and a block for two.
+    // Eight kinds of goods, up to 80 of each one, must fit in a store. So a sack stands for three, and a block for two.
     private static readonly Form StoreWood = new(3, 1, 8, true, 1.2f);
     private static readonly Form StoreStone = new(3, 1, 4, Units: 2);
     private static readonly Form StoreSacks = new(6, 3, 2, Units: 3);
     private static readonly Form StoreBread = new(4, 2, 2);
+    private static readonly Form StoreBundles = new(2, 2, 2, Units: 10);
+    private static readonly Form FoldBundles = new(5, 2, 2, Units: 2);
+    private static readonly Form FewClothes = new(3, 1, 1);
     private static readonly Form StoreTools = new(1, 5, 16);
     private static readonly Form CourtWood = new(7, 1, 7, true, Units: 2);
     private static readonly Form CourtStone = new(6, 1, 4, Units: 4);
@@ -79,6 +82,8 @@ internal static class StockPlaces
         Good.Tool => [StallTools, StoreTools, FewTools],
         Good.Spear => [FewSpears],
         Good.Sword or Good.Sling or Good.Shield => [FewArms],
+        Good.Wool => [StoreBundles, FoldBundles, FourPieces],
+        Good.Clothes => [StoreBundles, FewClothes],
         _ => [],
     };
 
@@ -146,6 +151,8 @@ internal static class StockPlaces
         Good.Grain => new(At(-2.9f, floor, -3.12f, Quarter), StoreSacks, 1, false),
         Good.Flour => new(At(-2.9f, floor, 0.3f, Quarter), StoreSacks, 1, false),
         Good.Bread => new(At(2.25f, floor, -0.95f, Quarter), StoreBread, 1, false),
+        Good.Wool => new(At(2.35f, floor, -2.85f, 0), StoreBundles, 1, false),
+        Good.Clothes => new(At(1.2f, floor, 1.65f, 0), StoreBundles, 1, false),
         _ => new(At(2.35f, floor, 1.7f, 0), StoreTools, 1, false),
     };
 
@@ -158,6 +165,8 @@ internal static class StockPlaces
         Good.Grain => new(At(4.38f, floor, -0.22f, 0), CourtSacks, 1, false),
         Good.Flour => new(At(-2.12f, floor, -0.17f, 0), CourtSacks, 1, false),
         Good.Bread => new(At(3.4f, floor, 3.6f, 0), CourtBread, 1, false),
+        Good.Wool => new(At(1.9f, floor, -2.85f, 0), StoreBundles, 1, false),
+        Good.Clothes => new(At(-1.9f, floor, -2.85f, 0), StoreBundles, 1, false),
         _ => new(At(-4, floor, 3.45f, Quarter), StoreTools, 1, false),
     };
 
@@ -194,6 +203,9 @@ internal static class StockPlaces
             ("mill", Good.Flour) => (3.85f, 0.12f, 1.12f, 0, MillFlour),
             ("farm-house", Good.Grain) => (2.95f, 0.06f, -0.3f, Quarter, FarmSacks),
             ("farm-house", Good.Tool) => (2.68f, 0.06f, 2.2f, Quarter, FewTools),
+            ("farm-house", Good.Wool) => (2.95f, 0.06f, -0.3f, Quarter, FoldBundles),
+            ("bakery", Good.Wool) => (3.5f, 0.12f, -2.5f, 0, FourPieces),
+            ("bakery", Good.Clothes) => (3.85f, 0.12f, 1.1f, Quarter, FewClothes),
             ("quarry", Good.Stone) => (0.2f, 0.02f, 3.25f, 0, QuarryStone),
             ("quarry", Good.Tool) => (-2.4f, 0.02f, 3.3f, 0, FewTools),
             ("wood-camp", Good.Tool) => (-0.55f, 0.02f, -0.75f, 0, FewTools),

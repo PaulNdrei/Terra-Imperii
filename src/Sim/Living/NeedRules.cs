@@ -9,13 +9,14 @@ using Terra.Sim.Homes;
 
 namespace Terra.Sim.Living;
 
-/// <summary>The rules of the actions that serve the body: eat, drink, sleep and light the fire at home.</summary>
+/// <summary>The rules of the actions that serve the body: eat, drink, sleep, dress and light the fire at home.</summary>
 internal static class NeedRules
 {
     private const int EatTicks = 60;
     private const int DrinkTicks = 40;
     private const int SleepTicks = 200;
     private const int KindleTicks = 30;
+    private const int DressTicks = 40;
 
     /// <summary>Says if the person can do it from this place.</summary>
     public static Refusal Check(World world, Entity person, Act act, Position at)
@@ -31,6 +32,9 @@ internal static class NeedRules
                 return world.Get<Hands>(person).Holds(act.Good) == 0
                     ? Refusal.HandsEmpty
                     : needs.Appetite(act.Good) > 0 && act.Amount > 0 ? Refusal.None : Refusal.NotReady;
+            case Deed.Dress:
+                return world.Get<Hands>(person).Holds(Good.Clothes) == 0 ? Refusal.HandsEmpty
+                    : Garment.IsWarm(world, person) ? Refusal.NotReady : Refusal.None;
             case Deed.Drink when act.Target == 0:
                 return Springs.IsWater(world, at) ? Refusal.None : Refusal.NothingThere;
             case Deed.Sleep when act.Target == 0:
@@ -69,6 +73,7 @@ internal static class NeedRules
         Deed.Eat => EatTicks,
         Deed.Drink => DrinkTicks,
         Deed.Sleep => SleepTicks,
+        Deed.Dress => DressTicks,
         _ => KindleTicks,
     };
 
@@ -86,6 +91,11 @@ internal static class NeedRules
                 break;
             case Deed.Drink:
                 world.Set(person, needs with { Water = Needs.Full });
+                break;
+            case Deed.Dress:
+                world.Set(person, world.Get<Hands>(person).With(Good.Clothes, -1));
+                GoodsLog.Use(world, Ownership.Of(world, person), Good.Clothes, 1);
+                world.Set(person, new Garment(world.Now + Garment.Lasts));
                 break;
             // The whole family comes home together. Only the first one of them puts a log on the fire.
             case Deed.Kindle when !Hearth.IsLit(world, new(act.Target)):

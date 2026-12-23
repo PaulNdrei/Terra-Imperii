@@ -56,7 +56,7 @@ No test finds a forgotten place that has a star (\*). To see all places, search 
 2. A good that homes keep: `Sim/Homes/Pantry.cs` and `Sim/Homes/HomeSystem.cs` \*. Food also: `Sim/Living/Needs.cs`, `Sim/Living/NeedPlan.cs`, `Sim/Moods/MoodSystem.cs` and `Play/Direct/BodyWork.cs` \*.
 3. `Sim/Saves/SaveSteps.cs`: a new format. Read `src/Sim/AGENTS.md`.
 4. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`. For food, also `HomeWords.cs` and `Game/Interface/HomePanel.cs` \*.
-5. `Game/Goods`: `GoodMeshes.cs` (the form), `Stacks.cs` (the pile) and `StockPlaces.cs` (its place in each model of a building) \*.
+5. `Game/Goods`: `GoodMeshes.cs` (the form) and `Stacks.cs` (the pile) \*. Each model of a building that keeps it needs a marker, such as `StockBread_4x2x2` (`art/buildings/AGENTS.md`).
 6. `Game/Play/PeopleView.cs`: how a person carries it \*. `Game/Interface/IconStudio.cs`: its picture in the panels \*.
 7. A good that grows in a field: the code of the harvest knows only grain today. Search for `Good.Grain` in `Sim/Work` and `Sim/Actions`.
 
@@ -66,6 +66,8 @@ The rules ask for a work, such as "a store", and never for a Roman store. So the
 
 - `Sim/Civilizations`: `Culture` is the component of the city, and `Building.Builders` says who built a building. Make each new building with `Culture.Plan`, so that it has the look and the size of the city.
 - `Play/Civilizations`: one definition for each civilization, and the list of its gaps.
+- `Play/Words/en/<name>.json` and `es/<name>.json`: its words. `Texts.Load` joins them with the shared ones.
+- The markers in each model say where its goods, beds and seats are. `StockPlaces` and `HomePlaces` in `Game` read them.
 - Each city has its own `Culture`, also a neighbor. Ask for the one of a city, or with `Culture.OfThing` for the one of a person or a building.
 - `Game/Saves/NewCityPage.cs` offers each civilization with no gap.
 - `Game/Shell/CityLook.cs` gives the definition to the screen when a scene begins.
@@ -80,7 +82,7 @@ To see all places, search for `BuildingType.Bakery`.
 2. `Sim/Saves/SaveSteps.cs`: a new format.
 3. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. The other civilizations then have a gap: add it to the list in `CivilizationKindTests`.
 4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
-5. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. A home also needs its places in `Game/Buildings/HomePlaces.cs` \*. Add it to `STREET` in `preview.py` \*.
+5. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. It needs a marker for each good that it keeps, and a home also for its mats, seats and smoke (`art/buildings/AGENTS.md`). Add it to `STREET` in `preview.py` \*.
 6. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 
 7. If the city must learn it first: `Opens` in a row of the knowledge. See the next part.

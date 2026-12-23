@@ -60,7 +60,7 @@ class Reading(unittest.TestCase):
                 parse(f"output x\npart one {instrument}\nsection a 4\n  one {music}\n")
 
     def test_a_wrong_header_names_its_line(self):
-        for bad in ("part one harp", "mode cd dorian", "mode d blues"):
+        for bad in ("part one organ", "mode cd dorian", "mode d blues"):
             with self.assertRaisesRegex(ScoreError, "^line 2: ", msg=bad):
                 parse(f"output x\n{bad}\nsection a 4\n")
 

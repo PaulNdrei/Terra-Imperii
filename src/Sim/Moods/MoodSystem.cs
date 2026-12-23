@@ -38,8 +38,7 @@ public sealed class MoodSystem : ISystem
             var idle = IdleSince(world, person, before.IdleSince);
             var reasons = Reasons(world, person, needs, idle);
             var value = reasons.Sum(reason => reason.Value);
-            // One good meal does not make a bad week good: the count stops only when the person feels fine again.
-            var isLow = value < Mood.VeryLow || (before.LowSince >= 0 && value < 0);
+            var isLow = value < (before.ThinksOfLeaving ? Mood.Bearable : Mood.VeryLow);
             var low = !isLow ? -1 : before.LowSince >= 0 ? before.LowSince : world.Now;
             world.Set(person, new Mood(value, new(reasons), low, idle));
         }

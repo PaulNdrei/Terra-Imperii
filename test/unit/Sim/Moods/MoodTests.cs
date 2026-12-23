@@ -135,21 +135,17 @@ public sealed class MoodTests
         Assert.Equal(normal * percent / 100, ActionRules.Work(town.World, person, Act.Work(Deed.Chop, tree)));
     }
 
-    // Homeless with bread is -5: a little bad, but not very bad.
+    // Homeless with bread is -5, and with little sleep it is -11.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void One_better_day_does_not_end_a_bad_time_but_a_good_day_does(bool isGood)
+    [InlineData(100, true)]
+    [InlineData(900, false)]
+    public void A_person_thinks_of_leaving_until_the_mood_is_only_a_little_bad(int sleep, bool stillLeaves)
     {
         var town = new SmallTown();
-        if (isGood)
-        {
-            town.Building(BuildingType.Hut, 20, 20);
-        }
         town.WaitUntil(500);
-        var person = town.Settler(20, 26);
+        var person = town.Settler(20, 26, needs: new(900, 900, sleep, 1000, 1000, Good.Bread));
         town.World.Set(person, new Mood(-40, MoodReasons.None, 7));
         Ask(town, person);
-        Assert.Equal(isGood ? -1 : 7, Mood.Of(town.World, person).LowSince);
+        Assert.Equal((stillLeaves ? 7 : -1, stillLeaves), (Mood.Of(town.World, person).LowSince, Mood.Of(town.World, person).ThinksOfLeaving));
     }
 }

@@ -52,6 +52,12 @@ public sealed record Mood(int Value, MoodReasons Reasons, long LowSince = -1, lo
     /// <summary>A person below this value goes away after some time.</summary>
     public const int VeryLow = -15;
 
+    /// <summary>From this value on, the person wants to stay again. One good meal is not enough for it.</summary>
+    public const int Bearable = -10;
+
+    /// <summary>The person goes away if the mood stays bad. It is <see cref="Families.MigrationSystem.Patience"/> after <see cref="LowSince"/>.</summary>
+    public bool ThinksOfLeaving => LowSince >= 0;
+
     public static Mood Neutral { get; } = new(0, MoodReasons.None);
 
     public static Mood Of(World world, Entity person) => world.TryGet<Mood>(person, out var mood) ? mood : Neutral;

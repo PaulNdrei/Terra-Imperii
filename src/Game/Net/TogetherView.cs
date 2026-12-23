@@ -69,7 +69,7 @@ internal sealed partial class TogetherView(PlayState play, Party party) : Canvas
             Start? next = null;
             try
             {
-                next = Together.Open(guest, city, play.Camera.View.ToString(), play.Hints.State);
+                next = Together.Open(guest, city, play.Camera.View.ToString(), play.Hints.State + (play.HasGoals ? "" : "-"));
             }
             catch (SaveException error)
             {

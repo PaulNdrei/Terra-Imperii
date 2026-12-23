@@ -233,7 +233,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             return Part(text[5..])?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No part of a panel has the name {text[5..]}.");
         }
-        if (text.Split('.')[0] is "menu" or "together" or "saves" or "quality" or "screen" or "limit" or "trip")
+        if (text.Split('.')[0] is "menu" or "together" or "saves" or "quality" or "screen" or "limit" or "trip" or "credits")
         {
             return MenuButton(text);
         }
@@ -283,6 +283,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
             case "door":
                 return Door(world.All<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
+            case "ripe":
+                return Ripe();
             case "quarry":
                 return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
             case "place":

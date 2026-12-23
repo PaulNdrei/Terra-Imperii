@@ -7,7 +7,7 @@ Read this file before any decision about the game. It says what the game must be
 
 ## The game in one paragraph
 
-Terra Imperii is a city builder with the controls of a real-time strategy (RTS) game, set between 2000 BC and AD 500. The player makes an empire grow: homes, food, goods, transport, knowledge and happy citizens. War is a means, never the goal. [P]
+Terra Imperii is a city builder with the controls of a real-time strategy (RTS) game, set between 2000 BC and AD 1500, before the age of guns. The player makes an empire grow: homes, food, goods, transport, knowledge and happy citizens. War is a means, never the goal. [P]
 
 ## Goals that must not change
 
@@ -107,8 +107,13 @@ A job has a target. The target is a place or another entity. [P]
 
 - Civilizations are data, not separate code. They differ in units, buildings, knowledge, look, music and interface frame. [P]
 - Order: Rome first. Then a wide set from the Mediterranean, the rest of Africa, Asia with India, and the Americas. [P]
-- Candidates: Egypt, Greece, Carthage, Kush, Aksum, Persia, Han China, Maurya India, the Celts, the Maya. [A]
-- One handbook for each candidate holds the facts and the sources. `docs/civilizations/README.md` compares all ten and proposes the order. [A]
+- Candidates: Egypt, Greece, Carthage, Kush, Aksum, Persia, China, Maurya India, the Celts, the Maya. [A] Mali, the Aztecs and the Mongols. [P]
+- Each civilization shows its best time. In a free game, peoples who never met can be neighbors. A campaign follows history. [A, approved by the person]
+- What joins them is the way of life: people, animals, water and wind move everything, and hands do the work and the fight. [A, approved by the person]
+- **No guns and no cannons.** Early gunpowder can be the mark of a civilization that knew it, such as fire arrows or a bomb from a catapult. It is about as strong as a bow, a crossbow or a catapult. China has fireworks. [P]
+- A later time is not an advantage by itself. Knowledge such as the stirrup costs work, and others can learn it. [A, approved by the person]
+- No medieval Europe with knights and castles for now. It would take away the ancient mood. [A, approved by the person]
+- One handbook for each candidate holds the facts and the sources. `docs/civilizations/README.md` compares the first ten and proposes the order. [A] Mali, the Aztecs and the Mongols have none yet. They come last, and the Mongols after the others, because their homes move. [A, approved by the person]
 
 ## Maps
 

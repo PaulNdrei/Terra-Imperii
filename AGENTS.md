@@ -1,6 +1,6 @@
 # Terra Imperii
 
-A calm city builder with the controls of a strategy game, set in the ancient world. `docs/product.md` says what the game must be and who decided each point. Read it before any decision about the game.
+A calm city builder with the controls of a strategy game, set in the world before guns, from 2000 BC to AD 1500. `docs/product.md` says what the game must be and who decided each point. Read it before any decision about the game.
 
 **Look for the wish behind the words.** The person has limited time and describes a change in few words. Find out why they want it, and where else it is true. Make what they hoped for, not only what they said.
 

@@ -8,10 +8,11 @@ uniform sampler2D bones : filter_nearest, repeat_disable;
 const int BONE_TEXELS = 69;
 const int HEAD = 4;
 
-// The bones of the lower arms. The two bones after each one are the hand and the fingers. The place is the left elbow.
-const int LEFT_ARM = 7;
-const int RIGHT_ARM = 16;
-const vec3 ELBOW = vec3(0.41, 1.307, -0.054);
+// The bones of the upper arms. The three bones after each one are the lower arm, the hand and the fingers. The place is
+// the left shoulder.
+const int LEFT_ARM = 6;
+const int RIGHT_ARM = 15;
+const vec3 SHOULDER = vec3(0.169, 1.307, -0.050);
 
 varying flat vec3 tint;
 varying float cloud;
@@ -40,12 +41,19 @@ void vertex() {
 	} else {
 		vec4 weights = CUSTOM0;
 		if (INSTANCE_CUSTOM.w > 1.5) {
-			// The camera is at the eyes, so only the lower arms show. All the rest goes into the two elbows.
+			// The camera is at the eyes, so only the arms and their sleeves show. All the rest goes into the two shoulders,
+			// which are always outside of the picture.
+			bool is_left = VERTEX.x > 0.0;
+			int arm = is_left ? LEFT_ARM : RIGHT_ARM;
 			int bone = int(CUSTOM0[0]);
-			if (!((bone >= LEFT_ARM && bone < LEFT_ARM + 3) || (bone >= RIGHT_ARM && bone < RIGHT_ARM + 3))) {
-				bool is_left = VERTEX.x > 0.0;
-				VERTEX = is_left ? ELBOW : ELBOW * vec3(-1.0, 1.0, 1.0);
-				weights = vec4(float(is_left ? LEFT_ARM : RIGHT_ARM) + 0.999, 0.0, 0.0, 0.0);
+			if (bone < arm || bone > arm + 3) {
+				VERTEX = is_left ? SHOULDER : SHOULDER * vec3(-1.0, 1.0, 1.0);
+				weights = vec4(float(arm) + 0.999, 0.0, 0.0, 0.0);
+			}
+			for (int i = 0; i < 4; i++) {
+				// The chest does not pull at the sleeve.
+				int pull = int(weights[i]);
+				weights[i] = pull < arm || pull > arm + 3 ? float(arm) + fract(weights[i]) : weights[i];
 			}
 		}
 		vec4 x = vec4(0.0);

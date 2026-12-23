@@ -60,6 +60,9 @@ window.spanish = {
   "control.title": "Controles que ya conoces",
   "control.text":
     "Elige, da órdenes y usa atajos de teclado, como en los clásicos de estrategia. Acércate a un tejado y se abre.",
+  "peoples.title": "Muchos pueblos",
+  "peoples.text":
+    "Del antiguo Egipto a Malí y los aztecas: 3500 años de ciudades, antes de las armas de fuego. Cada pueblo vive, construye y trabaja a su manera.",
   "war.title": "La guerra es una herramienta",
   "war.text":
     "Un vecino tiene sus propios planes. Habla, comercia y llega a acuerdos. Puede haber guerra, pero nunca es la meta.",

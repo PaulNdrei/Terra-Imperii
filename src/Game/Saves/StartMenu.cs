@@ -13,7 +13,6 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
 {
     private const float TurnInSecond = 0.012f;
     private const float TitleHeight = 130;
-    private static readonly string[] CreditLines = ["heights", "plants", "changed", "people", "engine"];
     private CameraView _view;
     private Label _title = null!;
 
@@ -94,12 +93,6 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
         Page("", [.. parts]);
     }
 
-    // The licenses of the maps ask for this. docs/credits.md says the same.
     private void ShowCredits() =>
-        Page(
-            Texts["menu.credits"],
-            [
-                .. CreditLines.Select(line => Style.Paragraph(Texts[$"credits.{line}"], PageWidth, 15)),
-                Choice("menu.back", () => Go(ShowFirst)),
-            ]);
+        Page(Texts["menu.credits"], new CreditList(Texts), Choice("menu.back", () => Go(ShowFirst)));
 }

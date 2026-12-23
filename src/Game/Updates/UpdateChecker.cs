@@ -64,7 +64,7 @@ public sealed partial class UpdateChecker : Node
             await CheckOnce(root, closing);
             if (Arguments.Value("quit-after-update-check") is not null)
             {
-                GetTree().CallDeferred(SceneTree.MethodName.Quit);
+                Callable.From(() => Closing.Quit(GetTree())).CallDeferred();
                 return;
             }
             await Task.Delay(TimeSpan.FromHours(HoursBetweenChecks), closing).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);

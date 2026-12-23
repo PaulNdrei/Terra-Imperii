@@ -1,4 +1,6 @@
-# The ten civilizations after Rome
+# The civilizations after Rome
+
+The game goes from 2000 BC to AD 1500. These ten have a handbook. Mali, the Aztecs and the Mongols come later and need one first. `docs/product.md` has the rules about the period and about gunpowder.
 
 Read one handbook before you make a building, a person, a name, a piece of music or a rule for that civilization. Each one stands alone, with the same ten parts in the same order.
 
@@ -47,5 +49,6 @@ An agent proposes this order. It follows the wish of the person: Rome first, the
 
 - **One set of rules, other data.** When a handbook needs a new rule, such as a flood or a rain basin, write the rule so that others can use it.
 - **Slavery and war are facts** in several handbooks. Enemies report human sacrifice for the Celts, graves show it for the Maya, and scholars debate it for Carthage. Never use any of them as a decoration or a joke.
+- **Gunpowder** belongs to a later China than the Han, and to the Mongols. Name its time in the handbook, and keep it as weak as `docs/product.md` says.
 - **Rome may know it too.** The table shows what each people is known for. Part 2 names the Roman equal of each building. Do not take a basic work away from Rome, such as iron.
 - **Names:** no handbook has family names of the Roman kind, except Han China. Part 5 says what to show.

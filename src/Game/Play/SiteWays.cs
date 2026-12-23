@@ -54,7 +54,7 @@ internal sealed class SiteWays(CityView city)
         var around = _around[person];
         var way = front is { } side ? Plain(side) : (System.Numerics.Vector2?)null;
         around.Stood = way ?? around.Stood;
-        var isSite = around.View is { IsReady: false, IsGone: false };
+        var isSite = GodotObject.IsInstanceValid(around.View) && !around.View.IsWhole;
         var isInside = front is null && around.Fence.IsInside(Plain(goal));
         if (isSite && isInside && around.Stood is not null && around.Fence.IsInside(Plain(from)))
         {
@@ -95,7 +95,7 @@ internal sealed class SiteWays(CityView city)
         var cell = new Cell((int)(at.X / 2), (int)(at.Y / 2));
         foreach (var view in city.Views.Values)
         {
-            if (!view.IsReady && view.Building.Covers(cell))
+            if (!view.IsWhole && view.Building.Covers(cell))
             {
                 return view;
             }

@@ -37,6 +37,9 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     /// </summary>
     public int? OnlyOpen { get; set; }
 
+    /// <summary>The speed of the game, or 0 in a pause.</summary>
+    public int Speed { get; set; } = 1;
+
     /// <summary>Reads the world again after a tick.</summary>
     public void Follow()
     {
@@ -94,6 +97,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             var apart = eye.DistanceTo(view.Position + (Vector3.Up * 2));
             view.IsOpen = OnlyOpen is { } only ? id == only : IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom);
             view.IsHovered = id == Hovered;
+            view.Speed = Speed;
             view.IsLit = Hearth.IsLit(world, new(id));
         }
     }

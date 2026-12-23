@@ -38,8 +38,8 @@ public sealed class StageChangeTests
                 Assert.InRange(MathF.Abs(now[stage] - last[stage]), 0, 0.06f);
             }
 
-            // Something always stands there: the old part goes only when the new one is whole.
-            Assert.True(to == StageChange.None || now[from] == 1 || now[to] == 1);
+            // Something always stands there: a new part is whole before the old one goes.
+            Assert.True(to < from || now[from] == 1 || now[to] == 1);
             last = now;
         }
         Assert.Equal(to == StageChange.None ? 0 : 1, last.Sum());
@@ -62,6 +62,42 @@ public sealed class StageChangeTests
 
         // The game was fast, so stage 3 is already old news.
         Assert.Equal((4, StageChange.None, 1f), (change.Now, change.Before, change.Risen));
+    }
+
+    [Fact]
+    public void A_demolition_is_not_late()
+    {
+        // The people see the walls go down at once, and not after the stakes and the piles grew inside.
+        var change = new StageChange();
+        change.Go(4);
+        change.Go(3);
+        change.Follow(1);
+        Assert.InRange(change.Left, 0, 0.5f);
+        change.Follow(1);
+        Assert.True(change.IsDone);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.8f)]
+    [InlineData(2.6f)]
+    public void The_end_takes_all_parts_away_together(float later)
+    {
+        var change = new StageChange();
+        change.Go(2);
+        change.Go(3);
+        change.Follow(later);
+        change.Go(StageChange.None);
+        var (last, stages) = (Parts(change), new[] { change.Before, change.Now });
+        for (var seconds = 0f; !change.IsDone; seconds += Frame)
+        {
+            Assert.True(seconds < 1.6f, "It stands too long.");
+            change.Follow(Frame);
+            Assert.All(Parts(change).Zip(last), part => Assert.InRange(part.Second - part.First, 0, 0.06f));
+            Assert.True(change.Now == StageChange.None || stages.Contains(change.Now));
+            last = Parts(change);
+        }
+        Assert.Equal(0, Parts(change).Sum());
     }
 
     [Fact]

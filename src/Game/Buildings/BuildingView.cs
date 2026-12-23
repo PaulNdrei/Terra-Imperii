@@ -56,6 +56,7 @@ internal sealed partial class BuildingView : Node3D
     private float _staked;
     private float _glow;
     private float _burning;
+    private float _furnished;
     private bool _isFirst = true;
 
     public BuildingView(LandView land, Paints paints, Building building, bool isForeign = false, bool isNew = false)
@@ -105,11 +106,17 @@ internal sealed partial class BuildingView : Node3D
 
     public bool IsReady => _stageShown == Whole;
 
+    /// <summary>It is ready, and the picture shows it too: nothing of the site is left.</summary>
+    public bool IsWhole => IsReady && _change.IsDone;
+
     /// <summary>How much of it stands, from 0 to 4.</summary>
     public int Stage => _stageShown;
 
     /// <summary>People take it down.</summary>
     public bool IsDown { get; private set; }
+
+    /// <summary>The speed of the game, or 0 in a pause: the walls wait for the people who make them.</summary>
+    public int Speed { get; set; } = 1;
 
     /// <summary>The rules know it no more, and what is left of it goes away.</summary>
     public bool IsGone { get; private set; }
@@ -148,7 +155,7 @@ internal sealed partial class BuildingView : Node3D
     /// <summary>The rules know this building no more. What is left of it goes away softly, and then this node too.</summary>
     public void Leave()
     {
-        IsGone = true;
+        (IsGone, Speed) = (true, Math.Max(1, Speed));
         (_hasStakes, IsOpen, IsHovered, IsLit) = (false, false, false, false);
         _change.Go(StageChange.None);
         _isSettled = false;
@@ -177,14 +184,18 @@ internal sealed partial class BuildingView : Node3D
         }
         if (!_isSettled)
         {
-            _change.Follow((float)delta);
+            _change.Follow((float)delta * Speed);
             DrawStages();
             _isSettled = _change.IsDone;
         }
         DrawGround((float)delta);
         var far = GetViewport().GetCamera3D() is { } camera ? camera.GlobalPosition.DistanceTo(GlobalPosition) : 0;
         var inside = _inside.Follow(far, (float)delta);
-        SetPart(_interior, inside, Stands(Whole), _change.Before == Whole);
+
+        // The planks and the stones of the site lay where the beds come, so they go first.
+        var furnished = _change is { Now: Whole, Before: StageChange.None } && !IsGone ? 1f : 0f;
+        _furnished = _isFirst ? furnished : Mathf.MoveToward(_furnished, furnished, step * Math.Max(1, Speed));
+        SetPart(_interior, Mathf.Min(_furnished, inside));
         var burning = IsLit && Stands(Whole) >= 1 ? 1f : 0f;
         _burning = _isFirst ? burning : Mathf.MoveToward(_burning, burning, step);
         SetPart(_flame, Mathf.Min(_burning, inside));

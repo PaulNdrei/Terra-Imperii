@@ -2,7 +2,8 @@ namespace Terra.Play.Build;
 
 /// <summary>
 /// How a building goes from one stage of its work to another one on the screen. First the new part rises from the
-/// ground, while the old one stays. Then the old one goes away from its top. A demolition is the same with a smaller part.
+/// ground, while the old one stays. Then the old one goes away from its top. A demolition does both at the same time,
+/// because the people see the walls go down. At the end, all that is left goes away together.
 /// </summary>
 public sealed class StageChange
 {
@@ -43,14 +44,21 @@ public sealed class StageChange
     /// <summary>Moves on by some seconds.</summary>
     public void Follow(float seconds)
     {
-        if (Risen < 1)
-        {
-            Risen = Math.Min(1, Risen + (seconds / RiseSeconds));
-        }
-        else if (Before != None)
+        var isEnd = _wanted == None;
+        var isRising = !isEnd && Risen < 1;
+        if (Before != None && (!isRising || Now < Before))
         {
             Left = Math.Max(0, Left - (seconds / LeaveSeconds));
             Before = Left > 0 ? Before : None;
+        }
+        if (isEnd && Now != None)
+        {
+            Risen = Math.Max(0, Risen - (seconds / LeaveSeconds));
+            (Now, Risen) = Risen > 0 ? (Now, Risen) : (None, 1);
+        }
+        else if (isRising)
+        {
+            Risen = Math.Min(1, Risen + (seconds / (Now < Before ? LeaveSeconds : RiseSeconds)));
         }
         Begin();
     }
@@ -58,11 +66,10 @@ public sealed class StageChange
     // Only one change at a time. A fast game can leave out a stage between two others.
     private void Begin()
     {
-        if (_wanted == Now || Before != None || Risen < 1)
+        if (_wanted == Now || _wanted == None || Before != None || Risen < 1)
         {
             return;
         }
-        (Before, Now, Left) = (Now, _wanted, 1);
-        Risen = Now == None ? 1 : 0;
+        (Before, Now, Left, Risen) = (Now, _wanted, 1, 0);
     }
 }

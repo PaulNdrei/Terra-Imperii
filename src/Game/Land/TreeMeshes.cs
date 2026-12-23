@@ -10,6 +10,9 @@ internal static class TreeMeshes
 {
     public const int Details = 4;
 
+    /// <summary>A simple shape a little inside the leaves. It makes the shadow of a near tree, and nobody sees it.</summary>
+    public const int Shadow = 4;
+
     private static readonly Color Bark = new("6b4a34", 0);
     private static readonly Color BarkLight = new("94704f", 0);
     private static readonly Color PineBark = new("84523a", 0);
@@ -52,7 +55,7 @@ internal static class TreeMeshes
     private static void Trunk(Sculpt sculpt, int detail, float height, float radius, Color color, Vector3[] branches)
     {
         var dark = color.Darkened(0.25f);
-        var sides = detail == 0 ? 8 : detail == 1 ? 6 : detail == 2 ? 4 : 3;
+        var sides = detail == 0 ? 8 : detail == 1 ? 6 : detail == 3 ? 3 : 4;
         var bend = new Vector3(radius * 0.5f, height * 0.5f, radius * 0.4f);
         if (detail == 3)
         {
@@ -76,7 +79,7 @@ internal static class TreeMeshes
         var high = balls.Max(ball => ball.Center.Y + (ball.Radius * flat));
         var middle = balls.Aggregate(Vector3.Zero, (sum, ball) => sum + ball.Center) / balls.Length;
         middle.Y = Mathf.Lerp(low, high, 0.3f);
-        var used = detail == 3 ? Few(balls, flat) : balls;
+        var used = detail == 3 ? Few(balls, flat) : detail is 2 or Shadow ? [.. balls.OrderByDescending(ball => ball.Radius).Take(4)] : balls;
         for (var i = 0; i < used.Length; i++)
         {
             var own = i;
@@ -99,8 +102,8 @@ internal static class TreeMeshes
                 }
                 return false;
             }
-            var radius = used[i].Radius * (detail <= 1 ? 1 : 1.07f);
-            sculpt.Lump(used[i].Center, new(radius, radius * flat, radius), detail <= 1 ? 1 : 0, bumps, seed + i, Paint, Hidden);
+            var radius = used[i].Radius * (detail <= 1 ? 1 : detail == Shadow ? 0.86f : 1.07f);
+            sculpt.Lump(used[i].Center, new(radius, radius * flat, radius), detail <= 1 ? 1 : 0, detail == Shadow ? 0 : bumps, seed + i, Paint, Hidden);
         }
         if (detail <= 1)
         {
@@ -117,30 +120,41 @@ internal static class TreeMeshes
         return [(new(0, (low + high) / 2, 0), Mathf.Min(wide, (high - low) * 0.56f / flat))];
     }
 
-    // Small groups of leaves stick out of the crown, so its outline is not a set of balls.
+    // Small groups of leaves stick out of the crown, so its outline is not a set of balls. More of them hang at the
+    // lower edge, because a person sees a tree from below.
     private static void Leaves(Sculpt sculpt, int seed, Color shade, Color light, (Vector3 Center, float Radius)[] balls, float flat, Vector3 middle, int detail)
     {
-        var (count, size) = detail == 0 ? (150, 0.2f) : (46, 0.32f);
+        var (count, size) = detail == 0 ? (92, 0.30f) : (34, 0.46f);
+        var scale = new Vector3(1, flat, 1);
         for (var i = 0; i < balls.Length * count; i++)
         {
+            float Any(int layer) => SoftNoise.Hash(i, seed, layer);
             var (center, radius) = balls[i % balls.Length];
-            var turn = SoftNoise.Hash(i, seed, 110) * Mathf.Tau;
-            var up = (SoftNoise.Hash(i, seed, 111) * 1.75f) - 0.75f;
+            var turn = Any(110) * Mathf.Tau;
+            var up = i % 5 < 2 ? -0.95f + (Any(111) * 0.8f) : (Any(111) * 1.7f) - 0.7f;
             var side = Mathf.Sqrt(Mathf.Max(0, 1 - (up * up)));
             var way = new Vector3(Mathf.Cos(turn) * side, up, Mathf.Sin(turn) * side);
-            var root = center + (way * new Vector3(1, flat, 1) * radius * (0.85f + (SoftNoise.Hash(i, seed, 114) * 0.11f)));
-            if (balls.Any(ball => ball.Center != center && ((root - ball.Center) / new Vector3(1, flat, 1)).Length() < ball.Radius * 0.95f))
+            var root = center + (way * scale * radius * (0.86f + (Any(114) * 0.1f)));
+            if (balls.Any(ball => ball.Center != center && ((root - ball.Center) / scale).Length() < ball.Radius * 0.93f))
             {
                 continue;
             }
-            var across = way.Cross(new Vector3(0.3f, 1, 0.2f)).Normalized().Rotated(way, SoftNoise.Hash(i, seed, 112) * 3);
-            var length = size * (1 + (SoftNoise.Hash(i, seed, 113) * 0.8f));
+
+            // Two leaves with one root, as an open V. They lie almost flat on the crown, and their tips stand out.
+            var around = way.Cross(Vector3.Up).Normalized();
+            var down = around.Cross(way).Normalized() * (up < 0.3f ? -1 : 1);
+            down *= down.Y > 0 ? -1 : 1;
             var normal = (way * 0.5f) + ((root - middle).Normalized() * 0.6f);
-            var color = shade.Lerp(light, Mathf.Clamp(0.5f + (up * 0.5f), 0.1f, 1)).Lightened(0.06f);
-            var left = sculpt.Add(root - (across * length * 0.5f), normal, color, 0.8f);
-            var right = sculpt.Add(root + (across * length * 0.5f), normal, color, 0.8f);
-            var tip = sculpt.Add(root + (way * length * 0.6f) + (across.Cross(way) * length * 0.5f), normal, color.Lightened(0.08f), 1);
-            sculpt.Face(left, right, tip);
+            var color = shade.Lerp(light, Mathf.Clamp(0.44f + (up * 0.46f) + (Any(115) * 0.16f), 0.05f, 1));
+            var start = sculpt.Add(root, normal, color, 0.8f);
+            for (var leaf = -1; leaf <= 1; leaf += 2)
+            {
+                var length = size * (1 + (Any(116 + leaf) * 0.7f));
+                var forward = (way * 0.62f) + (down * 0.45f) + (around * leaf * (0.25f + (Any(118) * 0.5f)));
+                var tip = sculpt.Add(root + (forward * length), normal, color.Lightened(0.1f), 1);
+                var corner = sculpt.Add(root + (forward * length * 0.45f) + (around * leaf * length * 0.5f), normal, color, 0.9f);
+                sculpt.Face(start, tip, corner);
+            }
         }
     }
 
@@ -148,14 +162,14 @@ internal static class TreeMeshes
     {
         var (shade, light) = (new Color("23452f"), new Color("5f8b4a"));
         sculpt.Tube(new(0, -0.5f, 0), new(0, 2.4f, 0), 0.34f, 0.22f, detail <= 1 ? 6 : 3, Bark.Darkened(0.2f), Bark);
-        var layers = detail == 0 ? 8 : detail == 1 ? 6 : detail == 2 ? 4 : 2;
-        var sides = detail == 0 ? 13 : detail == 1 ? 9 : detail == 2 ? 6 : 5;
+        var layers = detail == 0 ? 8 : detail == 1 ? 6 : detail == 3 ? 2 : 4;
+        var sides = detail == 0 ? 13 : detail == 1 ? 9 : detail == 3 ? 5 : 6;
         for (var layer = 0; layer < layers; layer++)
         {
             var part = (float)layer / layers;
             var bottom = 1.3f + (part * 7.2f);
             var top = Mathf.Min(bottom + (9.6f / layers) + 0.9f, 9.6f);
-            Skirt(sculpt, layer, bottom, top, 2.25f * Mathf.Pow(1 - (part * 0.94f), 0.85f), sides, detail == 3 ? 0 : 0.3f, shade, light);
+            Skirt(sculpt, layer, bottom, top, (detail == Shadow ? 2.0f : 2.25f) * Mathf.Pow(1 - (part * 0.94f), 0.85f), sides, detail == 3 ? 0 : 0.3f, shade, light);
         }
     }
 
@@ -189,12 +203,12 @@ internal static class TreeMeshes
     {
         var (shade, light) = (new Color("24422c"), new Color("5d8246"));
         sculpt.Tube(new(0, -0.5f, 0), new(0, 1.2f, 0), 0.24f, 0.2f, detail <= 1 ? 6 : 3, Bark, Bark);
-        var (rings, sides) = detail == 0 ? (14, 11) : detail == 1 ? (9, 8) : detail == 2 ? (5, 6) : (3, 4);
+        var (rings, sides) = detail == 0 ? (14, 11) : detail == 1 ? (9, 8) : detail == 3 ? (3, 4) : (5, 6);
         var before = 0;
         for (var ring = 0; ring <= rings; ring++)
         {
             var part = (float)ring / rings;
-            var radius = 1.02f * Mathf.Pow(Mathf.Sin(Mathf.Pow(part, 0.62f) * Mathf.Pi * 0.96f), 0.8f) * (1 - (part * 0.25f));
+            var radius = (detail == Shadow ? 0.84f : 1.02f) * Mathf.Pow(Mathf.Sin(Mathf.Pow(part, 0.62f) * Mathf.Pi * 0.96f), 0.8f) * (1 - (part * 0.25f));
             var first = 0;
             for (var i = 0; i <= sides; i++)
             {

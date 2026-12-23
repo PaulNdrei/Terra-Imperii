@@ -4,14 +4,16 @@ using Godot;
 namespace Terra.Game.Shell;
 
 /// <summary>
-/// Saves one picture and closes the game: `--capture=file.png`. It also prints how much the scene
+/// Saves one picture and closes the game: `--capture=file.png`. `--after=4` waits some seconds first, to show a change. It also prints how much the scene
 /// costs to draw, so a check can limit it on a computer with no graphics card.
 /// </summary>
 public sealed partial class Capture(string file) : Node
 {
     // The shadows and the light need some frames to settle.
     private const int FramesToWait = 12;
+    private readonly double _after = double.Parse(Arguments.Value("after") ?? "0", CultureInfo.InvariantCulture);
     private int _frames;
+    private double _passed;
 
     public Capture()
         : this("capture.png")
@@ -27,7 +29,8 @@ public sealed partial class Capture(string file) : Node
 
     public override void _Process(double delta)
     {
-        if (++_frames < FramesToWait)
+        _passed += delta;
+        if (++_frames < FramesToWait || _passed < _after)
         {
             return;
         }

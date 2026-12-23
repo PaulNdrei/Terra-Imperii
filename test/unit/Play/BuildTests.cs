@@ -1,0 +1,124 @@
+using System.Text.Json;
+using Terra.Play.Build;
+using Terra.Play.Goods;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Tests;
+using Xunit;
+
+namespace Terra.Play.Tests;
+
+public sealed class BuildTests
+{
+    private readonly SmallTown _town = new(ground: (c, _) => c >= 55 ? Ground.Sea : Ground.Grass);
+
+    [Fact]
+    public void Each_building_is_in_the_menu_with_its_own_key_of_the_grid()
+    {
+        Assert.Equal(Enum.GetValues<BuildingType>().Order(), BuildMenu.Entries.Select(entry => entry.Type).Order());
+        Assert.Equal(BuildMenu.Entries.Count, BuildMenu.Entries.Select(entry => entry.Key).Distinct().Count());
+        Assert.All(BuildMenu.Entries, entry => Assert.Contains(entry.Key, BuildMenu.Keys));
+        Assert.Equal(BuildingType.Hut, BuildMenu.Of('Q'));
+        Assert.Null(BuildMenu.Of('V'));
+    }
+
+    [Theory]
+    [InlineData(0, 29, 28)]
+    [InlineData(1, 29, 28)]
+    public void The_pointer_holds_a_building_by_its_middle(int turn, int column, int row)
+    {
+        var draft = Draft.At(_town.World, BuildingType.WoodCamp, new(62_500, 60_500), turn);
+        Assert.Equal(new Building(BuildingType.WoodCamp, column, row, turn), draft.Building);
+        Assert.True(draft.Fits);
+        Assert.Equal(new PlaceBuilding(BuildingType.WoodCamp, draft.Building.Column, draft.Building.Row, turn), draft.Order);
+    }
+
+    [Fact]
+    public void A_place_in_the_sea_says_why() =>
+        Assert.Equal(Refusal.Water, Draft.At(_town.World, BuildingType.Hut, SmallTown.At(56, 20), 0).Reason);
+
+    [Theory]
+    [InlineData(40, 24, 3)]
+    [InlineData(10, 24, 1)]
+    [InlineData(24, 40, 0)]
+    [InlineData(24, 10, 2)]
+    public void A_drag_turns_the_farm_and_its_field_to_the_pointer(int c, int r, int turn)
+    {
+        var draft = Draft.Farm(_town.World, SmallTown.At(24, 24), SmallTown.At(c, r));
+        Assert.True(draft.Fits, draft.Reason.ToString());
+        Assert.Equal(turn, draft.Building.Turn);
+        Assert.InRange(draft.Cells.Average(cell => (cell.C - 24) * Math.Sign(c - 24) + ((cell.R - 24) * Math.Sign(r - 24))), 4, 14);
+        _town.Order(draft.Order);
+        _town.Run(1);
+        Assert.Single(_town.World.All<Site>());
+    }
+
+    [Fact]
+    public void A_longer_drag_gives_a_larger_field()
+    {
+        int Size(int c) => Draft.Farm(_town.World, SmallTown.At(24, 24), SmallTown.At(c, 24)).Cells.Count;
+        Assert.True(Size(30) < Size(36) && Size(36) < Size(42));
+    }
+
+    [Theory]
+    [InlineData(20, 14)]
+    [InlineData(5, 5)]
+    [InlineData(10, 25)]
+    public void A_road_has_no_gap(int c, int r)
+    {
+        var road = Draft.Road(_town.World, new(10, 10), new(c, r)).Cells;
+        Assert.Equal((new Cell(10, 10), new Cell(c, r)), (road[0], road[^1]));
+        Assert.All(road.Zip(road.Skip(1)), pair => Assert.Equal(1, Math.Abs(pair.First.C - pair.Second.C) + Math.Abs(pair.First.R - pair.Second.R)));
+    }
+
+    [Fact]
+    public void A_road_leaves_out_the_cells_that_do_not_fit()
+    {
+        _town.Building(BuildingType.Hut, 14, 9);
+        var road = Draft.Road(_town.World, new(10, 10), new(20, 10));
+        Assert.True(road.Fits);
+        Assert.Equal((3, 8), (road.Bad.Count, road.Copies));
+        Assert.False(Draft.Road(_town.World, new(14, 10), new(15, 10)).Fits);
+    }
+
+    [Fact]
+    public void The_price_counts_only_the_goods_that_carriers_can_take()
+    {
+        _town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 5));
+        _town.Building(BuildingType.Mill, 30, 20, 0, (Good.Grain, 3), (Good.Flour, 2));
+        Piles.Drop(_town.World, SmallTown.At(10, 10), Good.Wood, 2);
+        var site = _town.Site(BuildingType.Hut, 40, 20);
+        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 1))));
+        Assert.Equal(Amounts.Of((Good.Wood, 1)), BuildMenu.Missing(_town.World, BuildingType.Hut));
+        Assert.Equal(Amounts.Of((Good.Flour, 2), (Good.Wood, 7)), CityGoods.Free(_town.World));
+        var count = CityGoods.Count(_town.World);
+        Assert.Equal(new Holding(5, 0, 2, 0), count[(int)Good.Wood]);
+        Assert.Equal(new Holding(0, 3, 0, 0), count[(int)Good.Grain]);
+    }
+
+    // The rules know only the cells of a site, and the picture only the model. This test keeps them together.
+    [Fact]
+    public void Each_model_fits_on_its_site_nearly_in_real_size()
+    {
+        var root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "Terra.Game.sln")))
+        {
+            root = Path.GetDirectoryName(root)!;
+        }
+        foreach (var type in Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Road))
+        {
+            var file = File.ReadAllBytes(Path.Combine(root, "src", "Game", "Buildings", "Models", $"{ModelNames.Of(type)}.glb"));
+            using var json = JsonDocument.Parse(file.AsMemory(20, BitConverter.ToInt32(file, 12)));
+            var body = json.RootElement.GetProperty("nodes").EnumerateArray().Single(node => node.GetProperty("name").GetString() == "Body");
+            var mesh = json.RootElement.GetProperty("meshes")[body.GetProperty("mesh").GetInt32()];
+            var points = json.RootElement.GetProperty("accessors")[mesh.GetProperty("primitives")[0].GetProperty("attributes").GetProperty("POSITION").GetInt32()];
+            double Length(int axis) => points.GetProperty("max")[axis].GetDouble() - points.GetProperty("min")[axis].GetDouble();
+            var kind = BuildingKinds.Of(type);
+            var scale = Math.Min(kind.Width * 2 / Length(0), kind.Depth * 2 / Length(2));
+            Assert.True(scale is > 0.78 and < 1.35, $"{type}: scale {scale:F2}");
+        }
+    }
+}

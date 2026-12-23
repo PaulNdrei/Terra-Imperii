@@ -1,0 +1,94 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Work;
+
+namespace Terra.Play.Words;
+
+/// <summary>Says in words what a building does and why it waits.</summary>
+public static class BuildingWords
+{
+    /// <summary>The state of this moment, in one short sentence.</summary>
+    public static string State(World world, Texts texts, int id)
+    {
+        var entity = new Entity(id);
+        var building = world.Get<Building>(entity);
+        if (world.Has<Site>(entity))
+        {
+            return Site(world, texts, entity);
+        }
+        if (Storage.IsStore(world, entity))
+        {
+            return texts[IsFull(world, entity) ? "state.store-full" : "state.Store"];
+        }
+        if (building.Kind.Jobs == 0)
+        {
+            return texts[$"state.{building.Type}"];
+        }
+        if (HireSystem.Workers(world, entity).Count == 0)
+        {
+            return texts["state.no-workers"];
+        }
+        if (world.TryGet<Field>(entity, out var field))
+        {
+            return Farm(world, texts, field);
+        }
+        if (building.Kind.Recipe is not { } recipe)
+        {
+            return texts[$"state.{building.Type}"];
+        }
+        if (Storage.Room(world, entity, recipe.Out) < recipe.Amount)
+        {
+            return texts["state.output-full", texts[$"good.{recipe.Out}"]];
+        }
+        var held = world.Get<Stock>(entity).Held;
+        var missing = GoodKinds.All.Where(good => held[good] < recipe.In[good]).Select(good => texts[$"good.{good}"]).ToArray();
+        return missing.Length > 0
+            ? texts["state.waits-for", string.Join(texts["and"], missing)]
+            : texts[$"state.{building.Type}"];
+    }
+
+    /// <summary>The goods that a site still needs, such as "2 logs and 1 stone".</summary>
+    public static string StillNeeds(World world, Texts texts, Entity site) =>
+        string.Join(texts["and"], GoodKinds.All.Where(good => Storage.Room(world, site, good) > 0)
+            .Select(good => texts[$"units.{good}", Storage.Room(world, site, good)]));
+
+    /// <summary>A price in words, such as "12 logs and 4 stones".</summary>
+    public static string Price(Texts texts, Amounts cost) =>
+        string.Join(texts["and"], GoodKinds.All.Where(good => cost[good] > 0).Select(good => texts[$"units.{good}", cost[good]]));
+
+    /// <summary>What a workshop makes from what, or null when it makes nothing.</summary>
+    public static string? Recipe(Texts texts, BuildingType type)
+    {
+        var kind = BuildingKinds.Of(type);
+        if (kind.Recipe is not { } recipe)
+        {
+            return kind.Gathers == Good.None ? null : texts["recipe.gathers", texts[$"good.{kind.Gathers}"]];
+        }
+        var made = texts[$"units.{recipe.Out}", recipe.Amount];
+        return recipe.In.Total == 0 ? texts["recipe.free", made] : texts["recipe", Price(texts, recipe.In), made];
+    }
+
+    private static string Site(World world, Texts texts, Entity site)
+    {
+        if (Construction.CanBuild(world, site))
+        {
+            return texts["state.site", Construction.Progress(world, site) / 10];
+        }
+        var needs = StillNeeds(world, texts, site);
+        return needs.Length > 0 ? texts["state.site-waits", needs] : texts["state.site", Construction.Progress(world, site) / 10];
+    }
+
+    private static string Farm(World world, Texts texts, Field field)
+    {
+        var stages = Enumerable.Range(0, field.Cells.Count).Select(i => world.Get<Plot>(field.Plot(i)).Stage(world.Now)).ToArray();
+        int Share(PlotStage stage) => stages.Count(plot => plot == stage) * 100 / stages.Length;
+        return Share(PlotStage.Ripe) > 20 ? texts["state.farm-ripe"]
+            : Share(PlotStage.Bare) > 20 ? texts["state.farm-sows"]
+            : texts["state.farm-grows"];
+    }
+
+    private static bool IsFull(World world, Entity store) =>
+        GoodKinds.All.Any(good => Storage.Limit(world, store, good) > 0 && Storage.Room(world, store, good) <= 0);
+}

@@ -1,0 +1,69 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Work;
+
+namespace Terra.Play.Selections;
+
+/// <summary>A button of the panel of the selection.</summary>
+public enum Command
+{
+    /// <summary>The next click chooses the work: a workplace, a site, a tree or goods.</summary>
+    GiveWork,
+    LeaveJob,
+    PutDown,
+    ShowWorkers,
+    BuildAnother,
+    CancelSite,
+    Center,
+}
+
+public static class Commands
+{
+    /// <summary>
+    /// The key of each command. The keys are not W, A, S, D, Q or E, because these always move the camera while the
+    /// building menu is closed.
+    /// </summary>
+    public static char Key(Command command) => command switch
+    {
+        Command.GiveWork => 'R',
+        Command.ShowWorkers => 'R',
+        Command.Center => 'F',
+        Command.LeaveJob => 'X',
+        Command.CancelSite => 'X',
+        Command.PutDown => 'C',
+        _ => 'V',
+    };
+
+    /// <summary>The commands that all things share, so a mixed selection has fewer.</summary>
+    public static IReadOnlyList<Command> Shared(World world, IReadOnlyList<int> selected)
+    {
+        if (selected.Count == 0)
+        {
+            return [];
+        }
+        var shared = selected.Select(id => Kind.Of(world, id)).Distinct()
+            .Select(Of).Aggregate((all, next) => [.. all.Intersect(next)]);
+        return [.. shared.Where(command => IsUseful(world, command, selected))];
+    }
+
+    private static Command[] Of(Kind kind) => kind.Thing switch
+    {
+        Thing.Adult => [Command.GiveWork, Command.LeaveJob, Command.PutDown, Command.Center],
+        Thing.Site => [Command.BuildAnother, Command.CancelSite, Command.Center],
+        Thing.Building when BuildingKinds.Of(kind.Type).Jobs > 0 => [Command.ShowWorkers, Command.BuildAnother, Command.Center],
+        Thing.Building => [Command.BuildAnother, Command.Center],
+        _ => [Command.Center],
+    };
+
+    // A button that can do nothing only disturbs.
+    private static bool IsUseful(World world, Command command, IReadOnlyList<int> selected) => command switch
+    {
+        Command.LeaveJob => selected.Any(id => world.Has<Job>(new(id))),
+        Command.PutDown => selected.Any(id => world.TryGet<Hands>(new(id), out var hands) && hands.Load != Good.None),
+        Command.ShowWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),
+        Command.BuildAnother => selected.Select(id => Kind.Of(world, id).Type).Distinct().Count() == 1,
+        _ => true,
+    };
+}

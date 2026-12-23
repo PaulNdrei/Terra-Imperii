@@ -1,0 +1,48 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Terrain;
+
+namespace Terra.Play.Selections;
+
+/// <summary>What a thing of the world is for the player.</summary>
+public enum Thing : byte
+{
+    None,
+    Adult,
+    Child,
+    Building,
+    Site,
+    Pile,
+    Tree,
+    Stone,
+}
+
+/// <summary>A thing with its type of building. Two huts have the same kind, but a hut and a mill do not.</summary>
+public readonly record struct Kind(Thing Thing, BuildingType Type = default)
+{
+    public bool IsPerson => Thing is Thing.Adult or Thing.Child;
+
+    public static Kind Of(World world, int id)
+    {
+        var entity = new Entity(id);
+        if (world.TryGet<Citizen>(entity, out var citizen))
+        {
+            return new(Body.IsAdult(citizen, world.Now) ? Thing.Adult : Thing.Child);
+        }
+        if (world.TryGet<Building>(entity, out var building))
+        {
+            return new(world.Has<Site>(entity) ? Thing.Site : Thing.Building, building.Type);
+        }
+        return new(world.Has<Pile>(entity) ? Thing.Pile
+            : world.Has<Tree>(entity) ? Thing.Tree
+            : world.Has<StoneOutcrop>(entity) ? Thing.Stone
+            : Thing.None);
+    }
+
+    /// <summary>A click on a plant of a field means its farm.</summary>
+    public static int Owner(World world, int id) =>
+        world.TryGet<Plot>(new(id), out var plot) ? plot.Farm : id;
+}

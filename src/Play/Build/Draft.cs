@@ -1,0 +1,95 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+
+namespace Terra.Play.Build;
+
+/// <summary>What the pointer holds before the player builds it: the place, the reason why it does not fit, and the order.</summary>
+/// <param name="Building">The building, or the first cell of a road.</param>
+/// <param name="Cells">The field of a farm, or the cells of a road. Else it is empty.</param>
+/// <param name="Reason">None when it fits.</param>
+/// <param name="Bad">The cells of a road that do not fit. The road leaves them out.</param>
+public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IReadOnlyList<Cell> Bad)
+{
+    // A field without a drag has this size, and a longer drag gives more.
+    private const int UsualField = 40;
+    private const int LeastField = 16;
+
+    public bool Fits => Reason == Refusal.None;
+
+    /// <summary>The number of sites, for the price.</summary>
+    public int Copies => Building.Type == BuildingType.Road ? Cells.Count - Bad.Count : 1;
+
+    public Order Order => Building.Type switch
+    {
+        BuildingType.Road => new PlaceRoad(Cells),
+        BuildingType.Farm => new PlaceFarm(Building.Column, Building.Row, Building.Turn, Cells),
+        _ => new PlaceBuilding(Building.Type, Building.Column, Building.Row, Building.Turn),
+    };
+
+    /// <summary>A building with its middle at the pointer.</summary>
+    public static Draft At(World world, BuildingType type, Position spot, int turn)
+    {
+        var building = Centered(type, spot, turn);
+        return type switch
+        {
+            BuildingType.Road => Road(world, Cell.Of(spot), Cell.Of(spot)),
+            BuildingType.Farm => WithField(world, building, Farms.Suggest(world, building, UsualField)),
+            _ => new(building, new([]), Placement.Check(world, building), []),
+        };
+    }
+
+    /// <summary>A farm at the start of the drag. Its front turns to the pointer, and its field grows that way.</summary>
+    public static Draft Farm(World world, Position start, Position spot)
+    {
+        var (east, south) = (spot.X - start.X, spot.Z - start.Z);
+        var turn = Math.Abs(east) > Math.Abs(south) ? (east > 0 ? 3 : 1) : south > 0 ? 0 : 2;
+        var building = Centered(BuildingType.Farm, start, turn);
+        var goal = Cell.Of(spot);
+        var length = Math.Max(Math.Abs(goal.C - building.Entrance.C), Math.Abs(goal.R - building.Entrance.R));
+        var count = Math.Clamp(length * 7, LeastField, Farms.MostCells);
+        return WithField(world, building, Farms.Suggest(world, building, count, goal));
+    }
+
+    /// <summary>A road from one cell to another one, in small steps, so that there is no gap at a corner.</summary>
+    public static Draft Road(World world, Cell from, Cell to)
+    {
+        List<Cell> cells = [from];
+        var at = from;
+        while (at != to)
+        {
+            // The next step is the one that stays nearest to the straight line.
+            var (dc, dr) = (to.C - at.C, to.R - at.R);
+            var stepC = at with { C = at.C + Math.Sign(dc) };
+            var stepR = at with { R = at.R + Math.Sign(dr) };
+            at = dr == 0 || (dc != 0 && OffLine(from, to, stepC) <= OffLine(from, to, stepR)) ? stepC : stepR;
+            cells.Add(at);
+        }
+        var checks = cells.Select(cell => (cell, Reason: Placement.Check(world, new(BuildingType.Road, cell.C, cell.R, 0)))).ToArray();
+        var bad = checks.Where(check => check.Reason != Refusal.None).ToArray();
+        return new(
+            new(BuildingType.Road, from.C, from.R, 0),
+            new(cells),
+            bad.Length == cells.Count ? bad[0].Reason : Refusal.None,
+            [.. bad.Select(check => check.cell)]);
+    }
+
+    private static Draft WithField(World world, Building farm, CellList field)
+    {
+        var place = Placement.Check(world, farm);
+        var reason = place != Refusal.None ? place : field.Count < LeastField ? Refusal.NotFertile : Farms.Check(world, farm, field);
+        return new(farm, field, reason, []);
+    }
+
+    private static long OffLine(Cell from, Cell to, Cell at) =>
+        Math.Abs(((long)(to.C - from.C) * (at.R - from.R)) - ((long)(to.R - from.R) * (at.C - from.C)));
+
+    private static Building Centered(BuildingType type, Position spot, int turn)
+    {
+        var shape = new Building(type, 0, 0, turn);
+        int First(int at, int cells) => (int)Math.Round((at / (double)Land.CellSize) - (cells / 2.0));
+        return shape with { Column = First(spot.X, shape.Columns), Row = First(spot.Z, shape.Rows) };
+    }
+}

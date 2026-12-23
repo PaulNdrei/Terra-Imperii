@@ -1,0 +1,124 @@
+using System.Text.RegularExpressions;
+using Terra.Play.Selections;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Tests;
+using Xunit;
+
+namespace Terra.Play.Tests;
+
+public sealed partial class WordTests
+{
+    private static readonly Texts English = Texts.Load("en");
+
+    [GeneratedRegex(@"\{\d\}")]
+    private static partial Regex Place();
+
+    [Fact]
+    public void Each_language_has_the_same_keys_with_the_same_places()
+    {
+        foreach (var other in Texts.Languages.Select(Texts.Load))
+        {
+            Assert.Equal(English.Keys.Order(), other.Keys.Order());
+            foreach (var key in English.Keys)
+            {
+                Assert.NotEmpty(other[key].Trim());
+                Assert.Equal(Place().Matches(English[key]).Select(match => match.Value).Order(), Place().Matches(other[key]).Select(match => match.Value).Order());
+            }
+        }
+    }
+
+    [Fact]
+    public void Each_reason_good_building_command_and_hint_has_words()
+    {
+        var keys = Enum.GetValues<Refusal>().Where(reason => reason != Refusal.None).Select(reason => $"refusal.{reason}")
+            .Concat(GoodKinds.All.SelectMany(good => (string[])[$"good.{good}", $"units.{good}", $"units.{good}.one"]))
+            .Concat(Enum.GetValues<BuildingType>().SelectMany(type => (string[])[$"building.{type}", $"to.{type}", $"about.{type}", $"state.{type}", $"job.{type}", $"goes.Build.{type}", $"does.Build.{type}"]))
+            .Concat(Enum.GetValues<Command>().SelectMany(command => (string[])[$"command.{command}", $"command.{command}.help"]))
+            .Concat(Enum.GetValues<Skill>().Where(skill => skill != Skill.None).Select(skill => $"skill.{skill}"))
+            .Concat(CityWords.Seasons.Select(season => $"season.{season}"))
+            .Concat(Hints.Steps.Select(step => $"hint.{step}"));
+        Assert.Equal([], keys.Where(key => !English.Has(key)));
+    }
+
+    [Theory]
+    [InlineData("es_ES", "es")]
+    [InlineData("es-MX.UTF-8", "es")]
+    [InlineData("en_GB", "en")]
+    [InlineData("ca_ES", "en")]
+    [InlineData("", "en")]
+    public void The_language_comes_from_the_computer(string locale, string language) => Assert.Equal(language, Texts.Choose(locale));
+
+    [Fact]
+    public void One_thing_is_not_a_plural()
+    {
+        Assert.Equal(("1 log", "2 logs"), (English["units.Wood", 1], English["units.Wood", 2]));
+        Assert.Equal("no.such.key", English["no.such.key"]);
+    }
+
+    // A village with every kind of work runs for some days. No sentence may show a key, in no language.
+    [Fact]
+    public void Everybody_and_every_building_has_a_sentence_at_each_moment()
+    {
+        var town = new SmallTown(ground: (_, r) => r > 50 ? Ground.Stone : Ground.Grass);
+        town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 12), (Good.Flour, 3));
+        town.Farm(12, 34, 16);
+        town.Building(BuildingType.Quarry, 30, 54);
+        town.Building(BuildingType.WoodCamp, 40, 34);
+        town.Building(BuildingType.Hut, 20, 24);
+        for (var i = 0; i < 30; i++)
+        {
+            town.Tree(47 + (i % 6), 36 + (i / 6));
+        }
+        for (var i = 0; i < 24; i++)
+        {
+            town.Person(26 + (i % 12), 40 + (i / 12), i < 2 ? 6 : 25);
+        }
+        foreach (var (type, c, r) in (ReadOnlySpan<(BuildingType, int, int)>)[(BuildingType.Mill, 10, 20), (BuildingType.Bakery, 20, 14), (BuildingType.Well, 30, 20), (BuildingType.Hut, 40, 20)])
+        {
+            town.Order(new PlaceBuilding(type, c, r, 0));
+        }
+        town.Order(new PlaceRoad(new([new(30, 44), new(31, 44)])));
+        var languages = Texts.Languages.Select(Texts.Load).ToArray();
+        var seen = new Dictionary<string, bool>();
+        for (var i = 0; i < 600; i++)
+        {
+            town.Run(20);
+            foreach (var texts in languages)
+            {
+                foreach (var sentence in Sentences(town.World, texts))
+                {
+                    Assert.DoesNotMatch(@"[a-z]\.[A-Z]|\{", sentence);
+                    seen[sentence] = true;
+                }
+            }
+        }
+        Assert.Contains("Bakes bread", seen.Keys);
+        Assert.Contains("Brings 1 log to the store", seen.Keys);
+        Assert.Contains("Corta un árbol", seen.Keys);
+        Assert.Contains("El grano crece", seen.Keys);
+    }
+
+    private static IEnumerable<string> Sentences(World world, Texts texts)
+    {
+        foreach (var (person, _) in world.All<Citizen>())
+        {
+            yield return PersonWords.Doing(world, texts, person.Id);
+            yield return PersonWords.Job(world, texts, person.Id);
+            yield return PersonWords.Hands(world, texts, person.Id);
+        }
+        foreach (var (building, _) in world.All<Building>())
+        {
+            yield return BuildingWords.State(world, texts, building.Id);
+        }
+        foreach (var notice in CityWords.Notices(world, texts))
+        {
+            yield return notice.Text;
+        }
+    }
+}

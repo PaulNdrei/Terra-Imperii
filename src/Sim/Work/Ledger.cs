@@ -37,7 +37,7 @@ internal sealed class Ledger
 
     public void Add(Errand errand, Hands hands)
     {
-        if (errand.Kind is not (ErrandKind.Haul or ErrandKind.Eat))
+        if (errand.Kind is not (ErrandKind.Haul or ErrandKind.Eat or ErrandKind.Dress))
         {
             _claims[errand.To] = Claims(errand.To) + 1;
             return;

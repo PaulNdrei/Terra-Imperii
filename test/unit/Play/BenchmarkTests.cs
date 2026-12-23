@@ -2,7 +2,9 @@ using System.Text.Json;
 using Terra.Play.Benchmark;
 using Terra.Play.Time;
 using Terra.Play.Words;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Terrain;
 using Xunit;
 
 namespace Terra.Play.Tests;
@@ -48,6 +50,19 @@ public sealed class BenchmarkTests
             Assert.All(Trip.Parts, part => Assert.True(language.Has($"trip.{part.Name}")));
             Assert.All(Enum.GetValues<Pace>(), pace => Assert.True(language.Has($"pace.{pace}")));
         }
+    }
+
+    [Fact]
+    public void The_trip_shows_the_neighbor_as_a_new_game_has_one()
+    {
+        var world = NewGame.Create(Trip.Map, [], hasNeighbor: true);
+        var start = world.All<Land>()[0].Component.Start;
+        var other = Assert.Single(world.All<City>()).Component.Middle;
+        var (east, south) = ((other.X - start.X) / 1000.0, (other.Z - start.Z) / 1000.0);
+        var part = Trip.Parts.ToList().FindIndex(part => part.Name == "neighbor");
+        var nearest = Enumerable.Range(0, (int)(Trip.Seconds * 10)).Select(i => i / 10.0).MinBy(at => Math.Abs(Trip.At(at).X - east) + Math.Abs(Trip.At(at).Z - south));
+        Assert.Equal(part, Trip.PartAt(nearest));
+        Assert.InRange(Math.Abs(Trip.At(nearest).X - east) + Math.Abs(Trip.At(nearest).Z - south), 0, 20);
     }
 
     // The name of a part is on the page of the result, so its picture must show the same thing.

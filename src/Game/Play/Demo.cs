@@ -41,13 +41,19 @@ internal static class Demo
             }
         }
         static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
+        GrowNeighbor(world, (int)Number("neighbors"));
+        Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"));
+    }
+
+    /// <summary>Gives the other city this number of people and the buildings for them. Without a neighbor it does nothing.</summary>
+    public static void GrowNeighbor(SimWorld world, int people)
+    {
         var neighbor = world.All<City>().Select(item => item.Entity.Id).FirstOrDefault();
-        if ((int)Number("neighbors") is > 0 and var others && neighbor != 0)
+        if (people > 0 && neighbor != 0)
         {
-            AddPeople(world, others, neighbor);
+            AddPeople(world, people, neighbor);
             AddTown(world, neighbor);
         }
-        Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"));
     }
 
     /// <param name="world">A new game.</param>

@@ -38,6 +38,10 @@ window.spanish = {
   "day.text":
     "La niebla se va, las sombras giran y las lámparas se encienden al anochecer. Cada estación cambia la tierra y el trabajo.",
   "day.alt": "La misma aldea del amanecer a la noche. Las sombras giran y las lámparas se encienden.",
+  "together.title": "Jugar juntos",
+  "together.text":
+    "Abre tu ciudad a la red de casa y pueden entrar hasta tres amigos. Todos la construís y cuidáis de las mismas personas.",
+  "together.alt": "Un pueblo con los nombres de dos jugadores, Livia y Marcus, en la barra de arriba",
   "land.title": "Una tierra viva",
   "land.text":
     "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río.",

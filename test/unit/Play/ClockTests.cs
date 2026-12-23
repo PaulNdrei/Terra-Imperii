@@ -148,4 +148,70 @@ public sealed class ClockTests
         Assert.False(clock.Update(1));
         Assert.Equal(0, clock.Shown.Now);
     }
+
+    // Another computer that sends its turns when the test says so.
+    private sealed class Others : ITurns
+    {
+        public Queue<Order[]> Turns { get; } = [];
+
+        public List<Order> Given { get; } = [];
+
+        public long Ticks { get; private set; }
+
+        public void Begin(World rules)
+        {
+        }
+
+        public void Give(Order order) => Given.Add(order);
+
+        public IReadOnlyList<Order> OnTheWay(long shown) => Given;
+
+        public IReadOnlyList<Order>? Take(World rules) => Turns.TryDequeue(out var orders) ? orders : null;
+
+        public void Ran(World rules) => Ticks = rules.Now;
+
+        public bool IsBehind(World rules) => Turns.Count > 4;
+    }
+
+    [Fact]
+    public void A_shared_city_runs_only_the_turns_that_are_here()
+    {
+        var others = new Others();
+        var town = new SmallTown();
+        using var clock = new GameClock(town.World, GameRules.Systems(), false, 0, others);
+        clock.Give(new PlaceBuilding(BuildingType.Hut, 20, 20, 0));
+        clock.Update(3);
+        Assert.Equal(others.Given, clock.Waiting);
+        Assert.Equal(0, others.Ticks);
+
+        // The wait does not count, so three seconds do not come back at once.
+        others.Turns.Enqueue([new PlaceBuilding(BuildingType.Hut, 20, 20, 0)]);
+        others.Turns.Enqueue([]);
+        others.Turns.Enqueue([]);
+        clock.Update(0.05);
+        Assert.Equal(1, others.Ticks);
+        clock.Update(0.3);
+        Assert.Single(clock.Shown.All<Site>());
+
+        // A computer that is behind does not wait for its time.
+        for (var i = 0; i < 100; i++)
+        {
+            others.Turns.Enqueue([]);
+        }
+        clock.Update(0.001);
+        Assert.InRange(others.Ticks, 95, 101);
+    }
+
+    [Fact]
+    public void A_shared_city_waits_and_hurries_also_on_its_own_thread()
+    {
+        var others = new Others();
+        for (var i = 0; i < 200; i++)
+        {
+            others.Turns.Enqueue([]);
+        }
+        using var clock = new GameClock(new World(1, []), [], true, 4, others) { IsPaused = true };
+        Assert.False(clock.IsPaused);
+        Assert.True(SpinWait.SpinUntil(() => others.Ticks == 200, 5_000));
+    }
 }

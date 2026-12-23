@@ -1,0 +1,146 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+
+namespace Terra.Net.Messages;
+
+/// <summary>
+/// Orders as bytes. It accepts any number, because <c>OrderCheck</c> refuses the senseless ones in the rules, at the same
+/// tick on each computer. But a kind must have a name: a save writes the names, and it also has the refused orders.
+/// </summary>
+internal static class OrderFormat
+{
+    /// <summary>More cells than a road across the whole map.</summary>
+    public const int MostCells = 1_000;
+
+    public static void Write(ByteWriter to, Order order)
+    {
+        switch (order)
+        {
+            case PlaceBuilding place:
+                Start(to, 1, (int)place.Type, place.Column, place.Row, place.Turn);
+                break;
+            case PlaceFarm farm:
+                Start(to, 2, farm.Column, farm.Row, farm.Turn);
+                Cells(to, farm.Field);
+                break;
+            case PlaceRoad road:
+                Start(to, 3);
+                Cells(to, road.Cells);
+                break;
+            case CancelSite cancel:
+                Start(to, 4, cancel.Site);
+                break;
+            case Demolish demolish:
+                Start(to, 5, demolish.Building);
+                break;
+            case Replace replace:
+                Start(to, 6, replace.Building, (int)replace.Type);
+                break;
+            case AssignJob assign:
+                Start(to, 7, assign.Person, assign.Workplace);
+                break;
+            case LeaveJob leave:
+                Start(to, 8, leave.Person);
+                break;
+            case Send { Errand: var errand } send:
+                Start(to, 9, send.Person, (int)errand.Kind, errand.To, errand.From, (int)errand.Good, errand.Amount);
+                break;
+            case Perform { Act: var act } perform:
+                Start(to, act.Place is null ? 10 : 11, perform.Person, (int)act.Deed, act.Target, (int)act.Good, act.Amount);
+                if (act.Place is { } at)
+                {
+                    to.Number(at.X);
+                    to.Number(at.Z);
+                }
+                break;
+            case TakeControl take:
+                Start(to, 12, take.Person);
+                break;
+            case ReleaseControl release:
+                Start(to, 13, release.Person);
+                break;
+            case AnswerMessenger answer:
+                Start(to, 14, answer.Messenger, (int)answer.Choice);
+                break;
+            case SendGift gift:
+                Start(to, 15, gift.City, (int)gift.Good, gift.Amount);
+                break;
+            case EndAgreement end:
+                Start(to, 16, end.Agreement);
+                break;
+            default:
+                throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
+        }
+    }
+
+    public static Order Read(ByteReader from)
+    {
+        var kind = from.Byte();
+        return kind switch
+        {
+            1 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int()),
+            2 => new PlaceFarm(from.Int(), from.Int(), from.Int(), Cells(from)),
+            3 => new PlaceRoad(Cells(from)),
+            4 => new CancelSite(from.Int()),
+            5 => new Demolish(from.Int()),
+            6 => new Replace(from.Int(), Known<BuildingType>(from)),
+            7 => new AssignJob(from.Int(), from.Int()),
+            8 => new LeaveJob(from.Int()),
+            9 => new Send(from.Int(), new(Known<ErrandKind>(from), from.Int(), from.Int(), Known<Good>(from), from.Int())),
+            10 => new Perform(from.Int(), Act(from)),
+            11 => new Perform(from.Int(), Act(from) with { Place = new Position(from.Int(), from.Int()) }),
+            12 => new TakeControl(from.Int()),
+            13 => new ReleaseControl(from.Int()),
+            14 => new AnswerMessenger(from.Int(), Known<Choice>(from)),
+            15 => new SendGift(from.Int(), Known<Good>(from), from.Int()),
+            16 => new EndAgreement(from.Int()),
+            _ => throw new DamagedException($"The order {kind} is not known."),
+        };
+    }
+
+    private static Act Act(ByteReader from) => new(Known<Deed>(from), from.Int(), Known<Good>(from), from.Int());
+
+    private static T Known<T>(ByteReader from)
+        where T : struct, Enum =>
+        (T)Enum.ToObject(typeof(T), from.Count(byte.MaxValue)) is var kind && Enum.IsDefined(kind) ? kind : throw new DamagedException($"This {typeof(T).Name} is not known.");
+
+    private static void Start(ByteWriter to, int kind, params ReadOnlySpan<int> numbers)
+    {
+        to.Byte(kind);
+        foreach (var number in numbers)
+        {
+            to.Number(number);
+        }
+    }
+
+    // A cell is mostly beside the one before, so its distance needs only one byte.
+    private static void Cells(ByteWriter to, CellList cells)
+    {
+        var last = default(Cell);
+        to.List(cells, cell =>
+        {
+            to.Number((long)cell.C - last.C);
+            to.Number((long)cell.R - last.R);
+            last = cell;
+        });
+    }
+
+    private static CellList Cells(ByteReader from)
+    {
+        var last = default(Cell);
+        return new(from.List(MostCells, () => last = new(Next(last.C, from.Number()), Next(last.R, from.Number()))));
+    }
+
+    private static int Next(int last, long step)
+    {
+        // The step alone can be so large that the sum of two numbers of 64 bits turns around.
+        var place = step is >= -uint.MaxValue and <= uint.MaxValue ? last + step : long.MaxValue;
+        return place is >= int.MinValue and <= int.MaxValue ? (int)place : throw new DamagedException("A cell is too far.");
+    }
+}

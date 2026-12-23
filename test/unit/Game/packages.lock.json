@@ -175,9 +175,16 @@
         "dependencies": {
           "GodotSharp": "[4.7.2, )",
           "GodotSharpEditor": "[4.7.2, )",
+          "Terra.Net": "[1.0.0, )",
           "Terra.Play": "[1.0.0, )",
           "Terra.Sim": "[1.0.0, )",
           "Terra.Updates": "[1.0.0, )"
+        }
+      },
+      "terra.net": {
+        "type": "Project",
+        "dependencies": {
+          "Terra.Sim": "[1.0.0, )"
         }
       },
       "terra.play": {

@@ -59,12 +59,27 @@ const work = mkdtempSync(join(tmpdir(), "terra-showcase-"));
 rmSync(results, { recursive: true, force: true });
 mkdirSync(results, { recursive: true });
 
+// It ends with the first program, so its last words do not matter.
+function startGuest(item: Item): Bun.Subprocess | undefined {
+  if (item.guest === undefined) return undefined;
+  const script = join(work, `${item.name}-guest.txt`);
+  writeFileSync(script, item.guest.steps.join("\n"));
+  const words = ["--audio-driver", "Dummy", "--path", project, "--", `--robot=${script}`];
+  return Bun.spawn([...godot, ...words, "--size=640x360", ...item.guest.options], {
+    env,
+    stdout: "ignore",
+    stderr: "ignore",
+  });
+}
+
 function film(item: Item, language?: string): string {
   const id = language === undefined ? item.name : `${item.name}-${language}`;
   const [movie, script] = [join(work, `${id}.avi`), join(work, `${id}.txt`)];
   writeFileSync(script, item.steps.join("\n"));
   const words = gameWords(item, movie, script, language);
+  const guest = startGuest(item);
   const game = Bun.spawnSync([...godot, "--path", project, ...words], { env, timeout: mostSeconds * 1000 });
+  guest?.kill();
   const output = game.stdout.toString() + game.stderr.toString();
   const isDone = game.exitCode === 0 && (item.kind === "trailer" || output.includes("ROBOT done"));
   if (!isDone || !existsSync(movie)) throw new Error(`The game failed.\n${output.slice(-2500)}`);

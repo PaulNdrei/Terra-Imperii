@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Interface;
+using Terra.Game.Net;
 using Terra.Game.Shell;
 using Terra.Play.Pictures;
 
@@ -18,9 +19,20 @@ internal abstract partial class MenuLayer
             Group("picture.quality", Helps(now.Shown), [.. Enum.GetValues<Quality>().Select(quality => Pick($"quality.{quality}", now.Choose(quality), now.Shown == quality))]),
             Group("picture.screen", Help("picture.screen.help"), Pick("screen.window", now with { IsFullScreen = false }, !now.IsFullScreen), Pick("screen.full", now with { IsFullScreen = true }, now.IsFullScreen)),
             Group("picture.limit", Help("picture.limit.help"), [.. PictureChoice.Limits.Select(limit => Pick($"limit.{limit}", now with { Limit = limit }, now.Limit == limit))]),
-            Choice("menu.benchmark", () => Leave(Session.ForTrip)),
+            Choice("menu.benchmark", TestSpeed),
             Help("menu.benchmark.help"),
             Choice("menu.back", () => Go(ShowOptions)));
+    }
+
+    private void TestSpeed()
+    {
+        if (Together.IsOn)
+        {
+            // The test needs another city, and that would close this one for the other players.
+            Say(Texts["together.no-trip"]);
+            return;
+        }
+        Leave(Session.ForTrip);
     }
 
     // The clay button is the choice of this moment.

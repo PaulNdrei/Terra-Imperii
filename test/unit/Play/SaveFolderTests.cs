@@ -29,7 +29,9 @@ public sealed class SaveFolderTests : IDisposable
 
     private SaveHeader Next(long city = 1) => new() { City = city, Version = "1.0.0", SavedAt = _time++, People = 3 };
 
-    private SavedGame Save(SaveKind kind, long city = 1) => _folder.Write(kind, _town.World, Next(city), [7]);
+    private SavedGame Save(SaveKind kind, long city = 1) => Shown(_folder.Write(kind, _town.World, Next(city), [7]));
+
+    private SavedGame Shown(FileMark mark) => _folder.List().Single(save => save.Path == mark.Path);
 
     [Fact]
     public void An_empty_computer_has_no_saves() => Assert.Empty(_folder.List());
@@ -79,7 +81,7 @@ public sealed class SaveFolderTests : IDisposable
     [Fact]
     public void An_update_never_writes_over_the_last_save_of_the_old_version()
     {
-        SavedGame Auto(string version) => _folder.Write(SaveKind.Auto, _town.World, Next() with { Version = version }, []);
+        SavedGame Auto(string version) => Shown(_folder.Write(SaveKind.Auto, _town.World, Next() with { Version = version }, []));
         List<SavedGame> last = [];
         foreach (var version in (string[])["1.0.0", "1.1.0", "1.2.0"])
         {
@@ -184,11 +186,119 @@ public sealed class SaveFolderTests : IDisposable
     public void A_loaded_city_is_safe_until_somebody_deletes_its_file()
     {
         var file = Save(SaveKind.Own).Path;
-        var world = SaveFolder.Open(file, []).World;
-        using var saver = new Saver(_folder, (world.Moment, file));
+        var (_, world, mark) = SaveFolder.Open(file, []);
+        using var saver = new Saver(_folder, (world.Moment, mark));
         Assert.True(saver.IsSafe(world));
         File.Delete(file);
         Assert.False(saver.IsSafe(world));
+    }
+
+    // The player started the game twice and opened the same city in both.
+    [Fact]
+    public void A_file_that_another_copy_of_the_game_wrote_over_is_not_safe()
+    {
+        var (mine, theirs) = (new SmallTown(16).World, new SmallTown(16).World);
+        using var first = new Saver(_folder, null);
+        first.Save(SaveKind.Auto, mine, Next(), () => []);
+        first.Wait();
+        Assert.True(first.IsSafe(mine));
+        var file = first.FileOf(mine)!.Path;
+        theirs.Tick();
+        var other = new SaveFolder(_folder.Path);
+        while (other.List().Any(save => save.Path == file && SaveFolder.Open(file, []).World.Now == 0))
+        {
+            other.Write(SaveKind.Auto, theirs, Next(), []);
+        }
+        Assert.False(first.IsSafe(mine));
+
+        // Also when both took the same number at the same moment.
+        first.Save(SaveKind.Auto, mine, Next(), () => []);
+        first.Wait();
+        var saved = first.FileOf(mine)!.Path;
+        File.WriteAllBytes(saved, SaveFile.WithHeader(SaveFile.Write(theirs, Next(), []), _ => _folder.List().Single(save => save.Path == saved).Header!));
+        Assert.False(first.IsSafe(mine));
+    }
+
+    [Fact]
+    public void A_picture_that_fails_never_costs_the_city()
+    {
+        using var saver = new Saver(_folder, null);
+        saver.Save(SaveKind.Auto, _town.World, Next(), () => throw new InvalidOperationException("no card"));
+        saver.Wait();
+        Assert.True(saver.TryTake(out var done) && done.Error is null);
+        Assert.True(saver.IsSafe(_town.World));
+        Assert.Empty(_folder.Newest!.Picture);
+    }
+
+    // Only the opening shows that the city is damaged: the header at the start of the file is good.
+    [Fact]
+    public void A_damaged_city_does_not_hide_the_older_good_one()
+    {
+        var good = Save(SaveKind.Own);
+        Assert.False(_folder.HidesNewer);
+        var bad = Save(SaveKind.Auto);
+        var bytes = File.ReadAllBytes(bad.Path);
+        bytes[^100] ^= 0x55;
+        File.WriteAllBytes(bad.Path, bytes);
+        var opened = _folder.OpenNewest([]);
+        Assert.Equal(good.Path, opened?.Mark.Path);
+        Assert.Equal(good.Path, _folder.Newest?.Path);
+        Assert.True(_folder.HidesNewer);
+        var shown = _folder.List()[^1];
+        Assert.Equal((bad.Path, SaveProblem.Damaged), (shown.Path, shown.Problem));
+
+        // The next save is good and the newest one, and the bad one is the first to go.
+        Assert.Equal(Save(SaveKind.Auto).Path, _folder.Newest?.Path);
+        Assert.False(_folder.HidesNewer);
+        for (var i = 0; i < SaveFolder.Turning - 1; i++)
+        {
+            Save(SaveKind.Auto);
+        }
+        Assert.All(_folder.List(), save => Assert.Null(save.Problem));
+    }
+
+    [Fact]
+    public void A_file_that_is_all_damage_is_told_too()
+    {
+        var bad = Save(SaveKind.Own);
+        File.WriteAllText(bad.Path, "no save");
+        Assert.Null(_folder.OpenNewest([]));
+        Assert.True(_folder.HidesNewer);
+    }
+
+    // Without the second file, a power cut in the middle of the writing destroys the city.
+    [Fact]
+    public void A_write_that_cannot_start_leaves_the_old_file_as_it_is()
+    {
+        var (first, second) = (Save(SaveKind.Own), Save(SaveKind.Own));
+        var before = File.ReadAllBytes(first.Path);
+        Directory.CreateDirectory(first.Path + SaveFolder.Unfinished);
+        Assert.ThrowsAny<Exception>(() => SaveFolder.Export(second.Path, first.Path));
+        Assert.Equal(before, File.ReadAllBytes(first.Path));
+    }
+
+    [Fact]
+    public void A_write_that_cannot_end_leaves_no_half_file()
+    {
+        var save = Save(SaveKind.Own);
+        var target = Path.Combine(_path, "taken.terra");
+        Directory.CreateDirectory(target);
+        Assert.ThrowsAny<Exception>(() => SaveFolder.Export(save.Path, target));
+        Assert.False(File.Exists(target + SaveFolder.Unfinished));
+    }
+
+    [Fact]
+    public void A_huge_file_is_refused_before_the_game_reads_it()
+    {
+        Directory.CreateDirectory(_path);
+        var target = Path.Combine(_path, "huge.terra");
+        using (var stream = File.Create(target))
+        {
+            stream.SetLength(SaveFolder.LargestFile + 1);
+        }
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        Assert.Equal(SaveProblem.Damaged, Assert.Throws<SaveException>(() => _folder.Import(target)).Problem);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1_000_000);
     }
 
     [Fact]

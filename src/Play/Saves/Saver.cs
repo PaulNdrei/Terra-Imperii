@@ -13,10 +13,10 @@ public sealed record SaveResult(SaveKind Kind, string? Target, Exception? Error)
 /// </summary>
 /// <param name="folder">Where the saves go.</param>
 /// <param name="last">The moment that a file already has, for a loaded city. A new city has none.</param>
-public sealed class Saver(SaveFolder folder, ((long, int) Moment, string File)? last) : IDisposable
+public sealed class Saver(SaveFolder folder, ((long, int) Moment, FileMark File)? last) : IDisposable
 {
     private readonly Lock _lock = new();
-    private ((long, int) Moment, string File)? _last = last;
+    private ((long, int) Moment, FileMark File)? _last = last;
     private readonly ConcurrentQueue<SaveResult> _done = new();
     private Task _work = Task.CompletedTask;
 
@@ -37,7 +37,7 @@ public sealed class Saver(SaveFolder folder, ((long, int) Moment, string File)? 
                 {
                     if (target is null)
                     {
-                        var file = folder.Write(kind, copy, header, picture()).Path;
+                        var file = folder.Write(kind, copy, header, Picture(picture));
                         lock (_lock)
                         {
                             _last = (moment, file);
@@ -45,7 +45,7 @@ public sealed class Saver(SaveFolder folder, ((long, int) Moment, string File)? 
                     }
                     else
                     {
-                        SaveFolder.Put(target, SaveFile.Write(copy, header, picture()));
+                        SaveFolder.Put(target, SaveFile.Write(copy, header, Picture(picture)));
                     }
                     _done.Enqueue(new(kind, target, null));
                 }
@@ -59,12 +59,25 @@ public sealed class Saver(SaveFolder folder, ((long, int) Moment, string File)? 
             TaskScheduler.Default);
     }
 
-    /// <summary>The file of this moment of the city, or null when nobody saved it or the file is gone.</summary>
-    public string? FileOf(World world)
+    // The picture is only for the list. A problem of the graphics card must not cost the city.
+    private static byte[] Picture(Func<byte[]> take)
+    {
+        try
+        {
+            return take();
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The file of this moment of the city, or null when nobody saved it, or the file is gone or has another city.</summary>
+    public FileMark? FileOf(World world)
     {
         lock (_lock)
         {
-            return _last is { } last && last.Moment == world.Moment && File.Exists(last.File) ? last.File : null;
+            return _last is { } last && last.Moment == world.Moment && last.File.IsThere ? last.File : null;
         }
     }
 

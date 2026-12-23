@@ -13,7 +13,7 @@ namespace Terra.Game.Saves;
 /// <param name="Header">What the save knew about the player, or an empty one for a new city.</param>
 /// <param name="IsMenu">The city only lives behind the menu. Nothing of it is saved.</param>
 /// <param name="File">The file that has exactly this city, or null for a city that is not on the disk.</param>
-public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, string? File = null);
+public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null);
 
 /// <summary>
 /// Goes from one game to another one. Each game is a new scene, so nothing of the old city can stay. `--menu=1` shows
@@ -53,8 +53,8 @@ internal static class Session
     /// <summary>The city of a file. A bad file throws a <see cref="SaveException"/>.</summary>
     public static Start Open(string file)
     {
-        var (header, world) = SaveFolder.Open(file, []);
-        return new(world, header, File: file);
+        var (header, world, mark) = Folder.Load(file, []);
+        return new(world, header, File: mark);
     }
 
     /// <summary>Moves a save to the bin of the computer, so a mistake is not the end. It is false when that fails.</summary>
@@ -94,19 +94,7 @@ internal static class Session
     }
 
     // The last city of the player lives behind the menu.
-    private static Start Menu()
-    {
-        foreach (var save in Folder.List().Where(save => save.Problem is null))
-        {
-            try
-            {
-                return Open(save.Path) with { IsMenu = true };
-            }
-            catch (SaveException error)
-            {
-                GD.PushWarning($"{save.Path}: {error}");
-            }
-        }
-        return New(FirstMap) with { IsMenu = true };
-    }
+    private static Start Menu() => Folder.OpenNewest([]) is { } save
+        ? new(save.World, save.Header, true)
+        : New(FirstMap) with { IsMenu = true };
 }

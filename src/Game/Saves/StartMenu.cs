@@ -57,6 +57,11 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
         {
             parts.Add(Choice("menu.new", () => Go(ShowNew), 38, true));
         }
+        if (Session.Folder.HidesNewer)
+        {
+            // The player remembers a later moment, so the screen must say why it is not here.
+            parts.Add(Style.Paragraph(Texts[Session.Folder.Newest is null ? "saves.none-good" : "saves.skipped"], PageWidth, 15, Style.Bad));
+        }
         parts.Add(Choice("menu.load", () => Go(ShowLoad), 22));
         parts.Add(Choice("menu.options", () => Go(ShowOptions), 22));
         parts.Add(Choice("menu.quit", () => GetTree().Quit(), 22));

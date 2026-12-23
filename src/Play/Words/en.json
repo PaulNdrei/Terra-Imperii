@@ -585,5 +585,7 @@
   "saves.lost.ask": "The city is not saved",
   "saves.lost.help": "The last save did not work. The disk can be full. If you leave now, you lose all that you did since the last good save.",
   "menu.try-again": "Try again",
-  "menu.leave-lost": "Leave without a save"
+  "menu.leave-lost": "Leave without a save",
+  "saves.skipped": "The last save is damaged and cannot open. \"Continue\" opens the one before it.",
+  "saves.none-good": "The saved game is damaged and cannot open."
 }

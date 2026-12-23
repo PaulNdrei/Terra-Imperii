@@ -20,6 +20,13 @@ internal sealed partial class Robot
             case "disk":
                 Disk(words[1] == "full");
                 return true;
+            case "damage":
+                // One wrong byte in the city of the newest save. Its header stays good.
+                var newest = Session.Folder.Newest!.Path;
+                var bytes = File.ReadAllBytes(newest);
+                bytes[^100] ^= 0x55;
+                File.WriteAllBytes(newest, bytes);
+                return true;
             case "file":
                 // Chooses the one place where a robot exports a save, or takes it from.
                 var dialog = GetTree().Root.FindChildren("*", owned: false).OfType<FileDialog>().Single(window => window.Visible);
@@ -58,6 +65,7 @@ internal sealed partial class Robot
     private bool? IsSaveTrue(string what, int number) => what switch
     {
         "waits" => Waiting.Drafts(play.World).Count >= number,
+        "skipped" => Session.Folder.HidesNewer == (number > 0),
         "saves" => Session.Folder.List().Count == number,
         "same" => (play.World.Now, play.World.StateHash()) == _remembered,
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,

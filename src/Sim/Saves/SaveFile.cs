@@ -13,7 +13,9 @@ namespace Terra.Sim.Saves;
 /// </summary>
 public static class SaveFile
 {
-    private const int CheckSize = 32;
+    /// <summary>The bytes of the checksum at the end of a file.</summary>
+    public const int CheckSize = 32;
+
     private const int LongestHeader = 100_000;
     private const int LargestPicture = 500_000;
     private static readonly byte[] Mark = "TERRASAV"u8.ToArray();

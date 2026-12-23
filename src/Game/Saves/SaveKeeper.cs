@@ -79,7 +79,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
     public override void _ExitTree() => _saver.Dispose();
 
     /// <summary>Keeps the picture of this moment, before a menu covers the city.</summary>
-    public void TakePicture() => _picture = SmallPicture.Take(GetViewport());
+    public void TakePicture() => _picture = Photo(() => SmallPicture.Take(GetViewport()));
 
     public void ForgetPicture() => _picture = null;
 
@@ -96,7 +96,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
         _saver.Wait();
         for (var i = 0; i < TriesAtTheEnd && !IsSafe; i++)
         {
-            _picture ??= Task.FromResult(SmallPicture.TakeNow(GetViewport()));
+            _picture ??= Photo(() => Task.FromResult(SmallPicture.TakeNow(GetViewport())));
             SaveByItself();
             _saver.Wait();
         }
@@ -120,8 +120,22 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
 
     private void Write(SaveKind kind, string? target)
     {
-        var picture = _picture ?? SmallPicture.Take(GetViewport());
+        var picture = _picture ?? Photo(() => SmallPicture.Take(GetViewport()));
         _saver.Save(kind, play.World, Header(), () => picture.Wait(TimeSpan.FromSeconds(SecondsForPicture)) ? picture.Result : [], target);
+    }
+
+    // Without a picture, the save is still good.
+    private static Task<byte[]> Photo(Func<Task<byte[]>> take)
+    {
+        try
+        {
+            return take();
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"The save has no picture: {error}");
+            return Task.FromResult(Array.Empty<byte>());
+        }
     }
 
     private SaveHeader Header() => new()

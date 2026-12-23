@@ -1,0 +1,23 @@
+# The newest save is damaged inside. "Continue" opens the one before it, and the start menu says so.
+key Space
+expect paused
+wait 0.5
+remember
+key F5
+until saved 20
+key Space
+wait 2
+key Space
+key F5
+until saved:2 20
+damage
+key Esc
+click menu.to-start
+reload
+expect menu
+expect saves:2
+expect skipped
+click menu.continue
+reload
+expect menu:0
+expect same

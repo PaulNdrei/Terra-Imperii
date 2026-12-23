@@ -585,5 +585,7 @@
   "saves.lost.ask": "La ciudad no está guardada",
   "saves.lost.help": "No se pudo guardar la partida. El disco puede estar lleno. Si sales ahora, pierdes todo lo que hiciste desde la última vez que se guardó.",
   "menu.try-again": "Probar otra vez",
-  "menu.leave-lost": "Salir sin guardar"
+  "menu.leave-lost": "Salir sin guardar",
+  "saves.skipped": "La última partida guardada está dañada y no se puede abrir. «Continuar» abre la anterior.",
+  "saves.none-good": "La partida guardada está dañada y no se puede abrir."
 }

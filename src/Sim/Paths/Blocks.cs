@@ -21,6 +21,9 @@ internal sealed class Blocks
     private readonly Dictionary<int, Dictionary<int, int>> _costs = [];
     private readonly Dictionary<int, PriorityQueue<int, int>> _open = [];
 
+    // Each change of the map ends all searches. New ones for each goal were a sixth of all new memory in a large city.
+    private readonly Stack<(Dictionary<int, int> Costs, PriorityQueue<int, int> Open)> _spare = new();
+
     // One place for each cell, but only the nodes use theirs. A dictionary here took 11 ms after a new building.
     private readonly int[] _regions;
     private readonly Stack<int> _next = new();
@@ -53,6 +56,12 @@ internal sealed class Blocks
     /// <summary>These cells have another cost now.</summary>
     public void Update(List<OldCost> changed)
     {
+        foreach (var (goal, costs) in _costs)
+        {
+            costs.Clear();
+            _open[goal].Clear();
+            _spare.Push((costs, _open[goal]));
+        }
         _costs.Clear();
         _open.Clear();
         foreach (var block in changed.Select(change => BlockOf(change.Cell)).Distinct())
@@ -77,8 +86,10 @@ internal sealed class Blocks
     {
         if (!_costs.TryGetValue(goal, out var costs))
         {
-            _costs[goal] = costs = new() { [goal] = 0 };
-            _open[goal] = new([(goal, 0)]);
+            (_costs[goal], _open[goal]) = _spare.TryPop(out var old) ? old : (new(), new());
+            costs = _costs[goal];
+            costs[goal] = 0;
+            _open[goal].Enqueue(goal, 0);
         }
         // The queue still holds the node when its cost is not the final one.
         var open = _open[goal];
@@ -170,12 +181,12 @@ internal sealed class Blocks
         }
     }
 
-    private (int Node, int Cost)[] Links(int node)
+    // The search asks this for each node. The slow part is a method of its own, because its lambda costs an object at
+    // each call, also when the answer is known.
+    private (int Node, int Cost)[] Links(int node) => _links.TryGetValue(node, out var links) ? links : FindLinks(node);
+
+    private (int Node, int Cost)[] FindLinks(int node)
     {
-        if (_links.TryGetValue(node, out var links))
-        {
-            return links;
-        }
         var block = BlockOf(node);
         var (left, top) = (block % _across * Size, block / _across * Size);
         SortedSet<int> sides = [];

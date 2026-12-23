@@ -11,6 +11,7 @@ internal static class NeighborSite
     private const int Spacing = 4;
     private const int Margin = 28;
     private const int Side = 9;
+    private const int TreeWeight = 20;
 
     // The walk between the cities, in cells of the straight line. A quarter of a day there and back.
     private const int Nearest = 85;
@@ -26,6 +27,7 @@ internal static class NeighborSite
         var land = Placement.TheLand(world);
         var start = Cell.Of(land.Start);
         var reach = new Terrain.Generation.Reach(land);
+        var trees = new TreeCount(world, land);
         Position? best = null;
         var bestScore = long.MaxValue;
         for (var r = Margin; r < land.Rows - Margin; r += Spacing)
@@ -40,7 +42,8 @@ internal static class NeighborSite
                     continue;
                 }
                 // In millimetres of height: a cell farther away is worth 5 centimetres of slope.
-                var score = rise + (Math.Abs(apart - Wished) * 50) + (water / 100);
+                // A village inside a forest is hidden from the player, and its people have no place to build.
+                var score = rise + (Math.Abs(apart - Wished) * 50) + (water / 100) + (trees.Around(c, r) * TreeWeight);
                 if (score < bestScore)
                 {
                     (best, bestScore) = (at, score);
@@ -48,6 +51,37 @@ internal static class NeighborSite
             }
         }
         return best;
+    }
+
+    // The number of trees in each square, from sums over the whole map.
+    private sealed class TreeCount
+    {
+        private const int Open = 20;
+        private readonly int[,] _sums;
+
+        public TreeCount(World world, Land land)
+        {
+            _sums = new int[land.Rows + 1, land.Columns + 1];
+            foreach (var (tree, _) in world.All<Tree>())
+            {
+                var cell = Cell.Of(world.Get<Position>(tree));
+                _sums[cell.R + 1, cell.C + 1]++;
+            }
+            for (var r = 1; r <= land.Rows; r++)
+            {
+                for (var c = 1; c <= land.Columns; c++)
+                {
+                    _sums[r, c] += _sums[r - 1, c] + _sums[r, c - 1] - _sums[r - 1, c - 1];
+                }
+            }
+        }
+
+        public int Around(int column, int row)
+        {
+            var (top, left) = (row - Open, column - Open);
+            var (bottom, right) = (row + Open + 1, column + Open + 1);
+            return _sums[bottom, right] - _sums[top, right] - _sums[bottom, left] + _sums[top, left];
+        }
     }
 
     // The difference of height in the square, or null when it is not all grass.

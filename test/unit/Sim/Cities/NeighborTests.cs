@@ -84,4 +84,17 @@ public sealed class NeighborTests
     private static IEnumerable<BuildingType> Kinds(World world, int city) => Ownership.All<Building>(world, city).Select(item => item.Component.Type);
 
     private static Cell Door(World world, int city) => Ownership.All<Building>(world, city)[0].Component.Entrance;
+
+    [Fact]
+    public void The_neighbor_lives_on_open_ground_where_the_player_can_see_it()
+    {
+        foreach (var seed in (ulong[])[2, 7, 12])
+        {
+            var world = NewGame.Create(seed, [], true);
+            var middle = Ownership.Middle(world, world.All<City>().Single().Entity.Id);
+            var near = world.All<Terra.Sim.Terrain.Tree>().Select(item => world.Get<Position>(item.Entity))
+                .Count(at => Math.Abs(at.X - middle.X) < 36_000 && Math.Abs(at.Z - middle.Z) < 36_000);
+            Assert.InRange(near, 0, 30);
+        }
+    }
 }

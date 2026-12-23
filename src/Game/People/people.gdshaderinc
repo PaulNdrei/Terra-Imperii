@@ -1,0 +1,104 @@
+// The look of a person. A shader that defines MIXED is for a person who changes the detail at this moment.
+#include "res://Land/common.gdshaderinc"
+#include "res://Land/change.gdshaderinc"
+
+// Each row is one person: three texels for each bone, then the colors of the skin, the hair and the clothes.
+uniform sampler2D bones : filter_nearest, repeat_disable;
+
+const int BONE_TEXELS = 69;
+const int HEAD = 4;
+
+// The bones of the lower arms. The two bones after each one are the hand and the fingers. The place is the left elbow.
+const int LEFT_ARM = 7;
+const int RIGHT_ARM = 16;
+const vec3 ELBOW = vec3(0.41, 1.307, -0.054);
+
+varying flat vec3 tint;
+varying float cloud;
+varying vec3 place;
+#ifdef MIXED
+varying flat float changed;
+#endif
+
+void vertex() {
+#ifdef MIXED
+	changed = fract(INSTANCE_CUSTOM.w);
+#endif
+	int row = int(INSTANCE_CUSTOM.x + 0.5);
+	int slot = int(UV.x + 0.5);
+	int option = int(UV.y + 0.5);
+	tint = slot == 0 ? vec3(1.0) : texelFetch(bones, ivec2(BONE_TEXELS + slot - 1, row), 0).rgb;
+	if (INSTANCE_CUSTOM.w > 0.5 && INSTANCE_CUSTOM.w < 1.5 && slot == 0 && option == 0 && int(CUSTOM0.x) == HEAD && abs(COLOR.r - COLOR.b) < 0.3) {
+		// The eyes are the only parts of the head with no slot. They get the color of the eyelid when a person sleeps.
+		tint = texelFetch(bones, ivec2(BONE_TEXELS, row), 0).rgb;
+		COLOR.rgb = vec3(0.80, 0.66, 0.61);
+	}
+	cloud = cloud_light(MODEL_MATRIX[3].xz);
+	if (option > 0 && ((int(INSTANCE_CUSTOM.y + 0.5) >> (option - 1)) & 1) == 0) {
+		// This person does not have the part, so all its corners go to one point.
+		VERTEX = vec3(0.0, 0.5, 0.0);
+	} else {
+		vec4 weights = CUSTOM0;
+		if (INSTANCE_CUSTOM.w > 1.5) {
+			// The camera is at the eyes, so only the lower arms show. All the rest goes into the two elbows.
+			int bone = int(CUSTOM0[0]);
+			if (!((bone >= LEFT_ARM && bone < LEFT_ARM + 3) || (bone >= RIGHT_ARM && bone < RIGHT_ARM + 3))) {
+				bool is_left = VERTEX.x > 0.0;
+				VERTEX = is_left ? ELBOW : ELBOW * vec3(-1.0, 1.0, 1.0);
+				weights = vec4(float(is_left ? LEFT_ARM : RIGHT_ARM) + 0.999, 0.0, 0.0, 0.0);
+			}
+		}
+		vec4 x = vec4(0.0);
+		vec4 y = vec4(0.0);
+		vec4 z = vec4(0.0);
+		float total = 0.0;
+		for (int i = 0; i < 4; i++) {
+			float weight = fract(weights[i]);
+			if (weight > 0.0) {
+				int texel = int(weights[i]) * 3;
+				x += texelFetch(bones, ivec2(texel, row), 0) * weight;
+				y += texelFetch(bones, ivec2(texel + 1, row), 0) * weight;
+				z += texelFetch(bones, ivec2(texel + 2, row), 0) * weight;
+				total += weight;
+			}
+		}
+		vec4 from = vec4(VERTEX, 1.0);
+		VERTEX = vec3(dot(x, from), dot(y, from), dot(z, from)) / total;
+		NORMAL = normalize(vec3(dot(x.xyz, NORMAL), dot(y.xyz, NORMAL), dot(z.xyz, NORMAL)));
+	}
+
+	// From far, a person is a little wider, most of all in the clothes, because they have the color. For the shadow the
+	// number is below zero: a thinner body makes no spots of shadow on its own clothes.
+	float wider = INSTANCE_CUSTOM.z;
+	VERTEX += NORMAL * wider * (wider < 0.0 ? 1.0 : slot >= 3 ? 1.3 : slot == 2 ? 0.4 : 0.7);
+	if (slot == 2) {
+		// Black hair alone would look like dark dust.
+		tint = mix(tint, vec3(0.52, 0.40, 0.30), 0.45 * smoothstep(0.0, 0.024, wider));
+	}
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+#ifdef MIXED
+	// Up to 0.25 the new detail comes. After it, the old one goes.
+	bool goes = changed > 0.25;
+	float part = (changed - (goes ? 0.26 : 0.02)) / 0.2;
+	if ((grain(FRAGCOORD.xy) < part) == goes) {
+		discard;
+	}
+#endif
+	vec3 color = COLOR.rgb * tint;
+	if (!FRONT_FACING) {
+		// The inside of the clothes.
+		color *= vec3(0.62, 0.54, 0.56);
+	}
+	// A person keeps the true colors at night, so that the player finds each one.
+	ALBEDO = painted(clamp(color, 0.0, 1.0));
+	EMISSION = ALBEDO * lamp_on(place, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, 0.5);
+	FOG = air_at(place, CAMERA_POSITION_WORLD);
+	ROUGHNESS = 1.0;
+}
+
+void light() {
+	DIFFUSE_LIGHT += soft_light(NORMAL, LIGHT) * ATTENUATION * cloud * LIGHT_COLOR / PI;
+}

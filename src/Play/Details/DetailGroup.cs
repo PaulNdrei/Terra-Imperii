@@ -1,0 +1,131 @@
+using System.Numerics;
+
+namespace Terra.Play.Details;
+
+/// <summary>
+/// What a copy of a thing shows. `Before` is the detail that goes away, or -1 when the copy does not change.
+/// `Since` is the time when the change began.
+/// </summary>
+public readonly record struct Detail(int Now, int Before = -1, float Since = 0)
+{
+    public bool Changes => Before >= 0;
+}
+
+/// <summary>
+/// Chooses the detail of many copies that stand together, such as the trees of one tile. Each copy changes at its own
+/// distance, so no tile jumps as one block. A change takes a moment, so a fast camera also shows it softly.
+/// </summary>
+public sealed class DetailGroup
+{
+    /// <summary>A change takes this time. The shaders use the same number: see `Land/change.gdshaderinc`.</summary>
+    public const float Seconds = 0.4f;
+
+    /// <summary>A copy changes only when it is past a limit by this part, so nothing goes back and forth.</summary>
+    public const float Margin = 0.03f;
+
+    private readonly Vector3[] _places;
+    private readonly float[] _limits;
+    private readonly Detail[] _shown;
+    private readonly Vector3 _middle;
+    private readonly float _reach;
+    private bool _isFirst = true;
+    private int _changing;
+
+    // All copies have a detail between these two when nothing changes.
+    private int _least;
+    private int _most;
+
+    /// <param name="places">The place of each copy.</param>
+    /// <param name="limits">The distances where the detail changes, from near to far. There is one detail more than limits.</param>
+    public DetailGroup(Vector3[] places, float[] limits)
+    {
+        (_places, _limits, _shown) = (places, limits, new Detail[places.Length]);
+        var (low, high) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));
+        foreach (var place in places)
+        {
+            (low, high) = (Vector3.Min(low, place), Vector3.Max(high, place));
+        }
+        _middle = (low + high) / 2;
+        _reach = Vector3.Distance(low, high) / 2;
+    }
+
+    public ReadOnlySpan<Detail> Shown => _shown;
+
+    /// <summary>Looks from the eye. It returns true when the detail of a copy began or ended a change.</summary>
+    public bool Follow(Vector3 eye, float now)
+    {
+        var middle = Vector3.Distance(eye, _middle);
+        if (_isFirst)
+        {
+            _isFirst = false;
+            for (var i = 0; i < _places.Length; i++)
+            {
+                _shown[i] = new(Nearest(Vector3.Distance(eye, _places[i])));
+            }
+            Count();
+            return true;
+        }
+
+        // Most groups are far from all limits, so they need no look at each copy.
+        if (_changing == 0 && _least == _most && Next(_least, middle - _reach) == _least && Next(_least, middle + _reach) == _least)
+        {
+            return false;
+        }
+        var isNew = false;
+        for (var i = 0; i < _places.Length; i++)
+        {
+            var shown = _shown[i];
+            if (shown.Changes)
+            {
+                if (now - shown.Since < Seconds)
+                {
+                    continue;
+                }
+                (_shown[i], isNew) = (shown = new(shown.Now), true);
+            }
+            var next = Next(shown.Now, Vector3.Distance(eye, _places[i]));
+            if (next != shown.Now)
+            {
+                (_shown[i], isNew) = (new(next, shown.Now, now), true);
+            }
+        }
+        if (isNew)
+        {
+            Count();
+        }
+        return isNew;
+    }
+
+    private void Count()
+    {
+        (_changing, _least, _most) = (0, int.MaxValue, 0);
+        foreach (var shown in _shown)
+        {
+            _changing += shown.Changes ? 1 : 0;
+            (_least, _most) = (Math.Min(_least, shown.Now), Math.Max(_most, shown.Now));
+        }
+    }
+
+    private int Nearest(float distance)
+    {
+        var detail = 0;
+        while (detail < _limits.Length && distance > _limits[detail])
+        {
+            detail++;
+        }
+        return detail;
+    }
+
+    private int Next(int detail, float distance)
+    {
+        while (detail < _limits.Length && distance > _limits[detail] * (1 + Margin))
+        {
+            detail++;
+        }
+        while (detail > 0 && distance < _limits[detail - 1] * (1 - Margin))
+        {
+            detail--;
+        }
+        return detail;
+    }
+}

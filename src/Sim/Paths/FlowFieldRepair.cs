@@ -71,7 +71,7 @@ internal sealed partial class FlowField
                 var next = _map.Neighbor(cell, direction);
                 if (next >= 0)
                 {
-                    Lower(next, cost + _map.Step(cell, next, direction), open);
+                    Lower(next, cost + _map.Step(cell, next, direction, RoadsBefore), open);
                 }
             }
         }
@@ -107,7 +107,7 @@ internal sealed partial class FlowField
         for (var direction = 0; direction < 8; direction++)
         {
             var side = _map.Neighbor(cell, direction);
-            if (side >= 0 && Label(side) is > 0 and var label && label - 1 + _map.Step(cell, side, direction) == cost)
+            if (side >= 0 && Label(side) is > 0 and var label && label - 1 + _map.Step(cell, side, direction, RoadsBefore) == cost)
             {
                 return true;
             }
@@ -123,7 +123,7 @@ internal sealed partial class FlowField
             var side = _map.Neighbor(cell, direction);
             if (side >= 0 && Label(side) is > 0 and var label && label - 1 < _reached)
             {
-                Lower(cell, label - 1 + _map.Step(cell, side, direction), open);
+                Lower(cell, label - 1 + _map.Step(cell, side, direction, RoadsBefore), open);
             }
         }
     }

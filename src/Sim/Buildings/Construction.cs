@@ -79,6 +79,10 @@ public static class Construction
         world.Remove<Site>(site);
         world.Remove<WorkDone>(site);
         world.Remove<Stock>(site);
+        if (world.Get<Building>(site).Kind.Open)
+        {
+            world.Set(site, new Paved(world.Now));
+        }
         Open(world, site);
     }
 

@@ -52,6 +52,9 @@ public sealed record Building(BuildingType Type, int Column, int Row, int Turn)
     }
 }
 
+/// <summary>The road is ready since this tick. Walkers hear of it a little later, each goal at its own time.</summary>
+public sealed record Paved(long Since);
+
 /// <summary>
 /// People take the building down. It is closed: no job, no work and no new goods. Its <c>WorkDone</c> counts the work.
 /// </summary>

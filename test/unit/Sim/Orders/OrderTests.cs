@@ -139,4 +139,30 @@ public sealed class OrderTests
         Assert.Equal(Refusal.UnderControl, town.World.All<RefusedOrder>().Single().Component.Reason);
         Assert.Empty(town.World.All<Errand>());
     }
+
+    [Fact]
+    public void A_game_that_is_loaded_while_people_pave_a_road_has_the_same_paths()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Store, 8, 30, 0, (Good.Stone, 40));
+        town.Site(BuildingType.WoodCamp, 50, 34);
+        for (var i = 0; i < 8; i++)
+        {
+            town.Person(10 + i, 36);
+            Piles.Drop(town.World, SmallTown.At(48 + i, 40), Good.Wood, 9);
+        }
+        town.Order(new PlaceRoad(new(Enumerable.Range(12, 34).Select(c => new Cell(c, 38)))));
+        for (var part = 0; part < 6; part++)
+        {
+            town.Run(350);
+            var loaded = town.World.Copy(GameRules.Systems());
+            for (var i = 0; i < 350; i++)
+            {
+                town.World.Tick();
+                loaded.Tick();
+            }
+            Assert.Equal(town.World.StateHash(), loaded.StateHash());
+        }
+        Assert.True(town.World.All<Paved>().Count > 10, $"{town.World.All<Paved>().Count} cells");
+    }
 }

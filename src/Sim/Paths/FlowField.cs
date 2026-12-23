@@ -34,6 +34,9 @@ internal sealed partial class FlowField
     /// <summary>The tick of the last use.</summary>
     public long UsedAt { get; set; }
 
+    /// <summary>This field knows the roads that were finished before this tick.</summary>
+    public long RoadsBefore { get; set; }
+
     /// <summary>The number of changes of the map that this field knows.</summary>
     public int Updates { get; set; }
 
@@ -71,7 +74,7 @@ internal sealed partial class FlowField
             {
                 continue;
             }
-            var total = label - 1 + _map.Step(cell, side, direction);
+            var total = label - 1 + _map.Step(cell, side, direction, RoadsBefore);
             if (total < best)
             {
                 (best, next) = (total, side);
@@ -116,7 +119,7 @@ internal sealed partial class FlowField
                     var next = _map.Neighbor(cell, direction);
                     if (next >= 0)
                     {
-                        Offer(next, _reached + _map.Step(cell, next, direction));
+                        Offer(next, _reached + _map.Step(cell, next, direction, RoadsBefore));
                     }
                 }
             }

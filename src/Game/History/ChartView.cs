@@ -32,6 +32,7 @@ internal sealed partial class ChartView : Control
     private Chart? _chart;
     private LifeSheet? _sheet;
     private float _over = -1;
+    private bool _isOverBars;
 
     public ChartView()
     {
@@ -71,6 +72,7 @@ internal sealed partial class ChartView : Control
     {
         if (@event is InputEventMouseMotion move)
         {
+            _isOverBars = _chart?.Bars.Count > 0 && move.Position.Y >= BarPlot.Position.Y;
             Point(move.Position.X);
         }
     }
@@ -124,7 +126,7 @@ internal sealed partial class ChartView : Control
     private long Nearest(ChartScale scale)
     {
         var over = scale.At(_over);
-        return _chart!.Bars.Count == 0 ? Moments.MinBy(at => Math.Abs(at - over)) : Moments.Where(at => at >= over).DefaultIfEmpty(Moments.Last()).First();
+        return _isOverBars ? Moments.Where(at => at >= over).DefaultIfEmpty(Moments.Last()).First() : Moments.MinBy(at => Math.Abs(at - over));
     }
 
     private Tip Tip()

@@ -21,6 +21,8 @@ internal sealed partial class LifePanel : MarblePlate
     private const float Whole = (2 * Half) + Gap;
     private const float LowChart = 176;
     private const float HighChart = 210;
+    private const float LeastChart = 128;
+    private const float AroundFourCharts = 270;
     private const ulong Milliseconds = 500;
 
     private readonly PlayState _play;
@@ -50,6 +52,8 @@ internal sealed partial class LifePanel : MarblePlate
 
     private Texts Texts => _play.Texts;
 
+    private static float Top => Mathf.Max(LeastTop, TopBar.End + 6);
+
     /// <summary>Changes the words and the lines in place, so a chart under the mouse stays the same one.</summary>
     public void Refresh()
     {
@@ -75,7 +79,7 @@ internal sealed partial class LifePanel : MarblePlate
         }
         ResetSize();
         var screen = GetViewportRect().Size;
-        var top = Mathf.Max(LeastTop, TopBar.End + 6);
+        var top = Top;
         Scale = Vector2.One * Mathf.Min(1, Mathf.Min((screen.X - (2 * Side)) / Size.X, (screen.Y - top - 6) / Size.Y));
 
         // Always the same place, so the buttons do not move away from the mouse when the page changes.
@@ -117,9 +121,12 @@ internal sealed partial class LifePanel : MarblePlate
         var grid = Style.Quiet(new GridContainer { Columns = 2 });
         grid.AddThemeConstantOverride("h_separation", (int)Gap);
         grid.AddThemeConstantOverride("v_separation", 8);
+
+        // With large letters the screen has less room. Lower charts leave the letters large.
+        var high = sheet.Charts.Count <= 2 ? HighChart : Mathf.Clamp((GetViewportRect().Size.Y - Top - AroundFourCharts) / 2, LeastChart, LowChart);
         foreach (var chart in sheet.Charts)
         {
-            grid.AddChild(Block(chart, sheet.Charts.Count > 2 ? LowChart : HighChart));
+            grid.AddChild(Block(chart, high));
         }
         if (sheet.RowsTitle.Length > 0)
         {
@@ -211,6 +218,10 @@ internal sealed partial class LifePanel : MarblePlate
             line.Button.Name = $"{name}{lines.Count}";
             lines.Add(line);
             into.AddChild(line.Button);
+        }
+        if (rows.Count == 0 && into == _rows && _play.LifePage == LifePage.Work)
+        {
+            into.AddChild(Style.Paragraph(Texts["life.no-workplaces"], width, 14, Style.SoftInk));
         }
         if (rows.Count == 0 && into == _problems)
         {

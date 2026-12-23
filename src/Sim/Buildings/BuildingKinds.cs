@@ -20,6 +20,7 @@ public enum BuildingType : byte
     Temple,
     Market,
     School,
+    TrainingGround,
 }
 
 /// <summary>What the workers of a building make in it.</summary>
@@ -132,6 +133,12 @@ public static class BuildingKinds
         {
             Jobs = 1,
             Recipe = new(Deed.Teach, Amounts.Of((Good.Bread, 3), (Good.Wood, 1)), Good.None, 0, 240_000),
+        },
+        // TrainingGround: a yard with a fence, posts and wooden swords
+        new(7, 6, Amounts.Of((Good.Wood, 14), (Good.Stone, 4)), 70_000, 1_500)
+        {
+            Jobs = 4,
+            Skill = Skill.Fighting,
         },
     ];
 

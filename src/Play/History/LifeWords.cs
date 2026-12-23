@@ -52,7 +52,7 @@ public static class LifeWords
             NoticeKind.LittleFood or NoticeKind.DiedOfHunger => [LifePage.Food, LifePage.People, LifePage.Mood],
             NoticeKind.LittleFuel or NoticeKind.NoTrees => [LifePage.Food],
             NoticeKind.Freezing or NoticeKind.DiedOfCold => [LifePage.Food, LifePage.People, LifePage.Mood],
-            NoticeKind.Thirsty or NoticeKind.DiedOfThirst or NoticeKind.FamilyLeft or NoticeKind.NoHome or NoticeKind.Unhappy => [LifePage.People, LifePage.Mood],
+            NoticeKind.Thirsty or NoticeKind.DiedOfThirst or NoticeKind.DiedInCombat or NoticeKind.FamilyLeft or NoticeKind.NoHome or NoticeKind.Unhappy => [LifePage.People, LifePage.Mood],
             NoticeKind.WaterFar => [LifePage.Mood],
             NoticeKind.HomesFull or NoticeKind.NoFamilies => [LifePage.People],
             _ => [],

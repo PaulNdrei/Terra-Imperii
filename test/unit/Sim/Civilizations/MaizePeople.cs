@@ -7,13 +7,13 @@ using Terra.Sim.Goods;
 namespace Terra.Sim.Tests.Civilizations;
 
 // A people that only the tests know. They grind and cook in one place, the market, and so they have no mill and no
-// bakery. They also have no temple, no brick house and no school. The game never sees their number.
+// bakery. They also have no temple, no brick house, no school and no training ground. The game never sees their number.
 internal static class MaizePeople
 {
     public static readonly Civilization Civilization = (Civilization)200;
 
     public static readonly BuildingType[] Lacks =
-        [BuildingType.Mill, BuildingType.Bakery, BuildingType.BrickHouse, BuildingType.Temple, BuildingType.School];
+        [BuildingType.Mill, BuildingType.Bakery, BuildingType.BrickHouse, BuildingType.Temple, BuildingType.School, BuildingType.TrainingGround];
 
     /// <summary>They bake nothing and eat the grain, and they pay for a farm with bread. All their buildings are on the first page.</summary>
     public static readonly Civilization GrainEaters = (Civilization)201;

@@ -52,6 +52,9 @@ public enum Refusal : byte
     /// <summary>Nobody in the city knows how to make this building. See <c>Sim.Knowledge</c>.</summary>
     NotKnown,
 
+    /// <summary>The person has too little breath for this movement of combat.</summary>
+    OutOfBreath,
+
     /// <summary>The people of the city never build it. See <c>Sim.Civilizations</c>.</summary>
     NotOfThisPeople,
 }

@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
@@ -81,6 +82,26 @@ public sealed class BadOrderTests
         { "school in a city without the rules", new PlaceBuilding(BuildingType.School, 20, 20, 0) },
         { "building of another people", new PlaceBuilding(BuildingType.Mill, 20, 20, 0) },
         { "replacement of another people", new Replace(Store, BuildingType.Bakery) },
+        { "job of a soldier with no route", new StartDuty(Person, DutyKind.Defend, 0, null!) },
+        { "unknown job of a soldier", new StartDuty(Person, (DutyKind)77, 0, new([new Cell(1, 1)])) },
+        { "defence of two places", new StartDuty(Person, DutyKind.Defend, 0, new([new Cell(1, 1), new Cell(2, 2)])) },
+        { "patrol with no way", new StartDuty(Person, DutyKind.Patrol, 0, new([new Cell(1, 1)])) },
+        { "endless patrol", new StartDuty(Person, DutyKind.Patrol, 0, Long) },
+        { "advance far outside", new StartDuty(Person, DutyKind.Advance, 0, new([new Cell(int.MaxValue, int.MinValue)])) },
+        { "attack on nobody", new StartDuty(Person, DutyKind.Attack, Far, new([])) },
+        { "attack on a store", new StartDuty(Person, DutyKind.Attack, Store, new([])) },
+        { "attack on oneself", new StartDuty(Person, DutyKind.Attack, Person, new([])) },
+        { "escort of nobody", new StartDuty(Person, DutyKind.Escort, 0, new([])) },
+        { "follow of oneself", new StartDuty(Person, DutyKind.Follow, Person, new([])) },
+        { "soldier who is a store", new StartDuty(Store, DutyKind.Defend, 0, new([new Cell(1, 1)])) },
+        { "end of no job of a soldier", new EndDuty(Person) },
+        { "drill in a store", new Send(Person, new(ErrandKind.Train, Store)) },
+        { "unknown blow", new Perform(Person, Act.Strike((Attack)77, new Position(5_000, 5_000))) },
+        { "blow at nowhere", new Perform(Person, new(Deed.Strike)) },
+        { "shield toward nowhere", new Perform(Person, new(Deed.Guard)) },
+        { "shield for ever", new Perform(Person, Act.Guard(new Position(5_000, 5_000), int.MaxValue)) },
+        { "dodge to nowhere", new Perform(Person, new(Deed.Dodge)) },
+        { "drill in no place", new Perform(Person, new(Deed.Train, Far)) },
         { "order from another version", new FromTheFuture() },
         { "no order", null! },
     };

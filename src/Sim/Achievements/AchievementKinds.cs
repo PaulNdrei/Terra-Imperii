@@ -113,17 +113,18 @@ public static class AchievementKinds
     private static int Huts(World world) =>
         Ours<Building>(world).Count(item => item.Component.Type == BuildingType.Hut && !world.Has<Site>(item.Entity));
 
-    // A lesson is no craft. And the menu does not offer a school yet, so nobody could reach the goal.
+    // A lesson and a drill are no crafts. And the menu does not offer these yet, so nobody could reach the goal.
     private static BuildingType[] Crafts(PeopleKind people) =>
-        [.. people.Buildings.Where(type => people.Of(type).Jobs > 0 && type != BuildingType.School)];
+        [.. people.Buildings.Where(type => people.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.TrainingGround))];
 
     private static Progress Working(World world, IReadOnlyList<BuildingType> types) => new(types.Count(type => IsWorking(world, type)), types.Count);
 
     private static bool IsWorking(World world, BuildingType type) => Ours<Building>(world).Any(item =>
         item.Component.Type == type && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count > 0);
 
+    // War is no craft.
     private static int BestLevel(World world) => Ours<Skills>(world)
-        .Select(item => Enum.GetValues<Skill>().Max(item.Component.Level)).DefaultIfEmpty().Max();
+        .Select(item => Enum.GetValues<Skill>().Where(skill => skill != Skill.Fighting).Max(item.Component.Level)).DefaultIfEmpty().Max();
 
     // Both live here: a family of three generations.
     private static bool HasGrandparent(World world)

@@ -37,6 +37,9 @@ public sealed class PeopleTests
         foreach (var type in people.Buildings)
         {
             var kind = people.Of(type);
+
+            // The work on a site goes on with the share of the goods that came, so nothing is free.
+            Assert.True(kind.Cost.Total > 0, $"{type} is free.");
             Assert.All(
                 GoodKinds.All.Where(good => good != Good.Wood && (kind.Cost[good] > 0 || kind.Recipe?.In[good] > 0)),
                 good => Assert.True(people.Maker(good) is not null, $"Nobody makes {good} for {type}."));

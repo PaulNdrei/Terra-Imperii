@@ -69,7 +69,8 @@ public sealed class HistorySystem : ISystem
             free += Idleness.IsFree(world, person) ? 1 : 0;
             idle += Idleness.IsIdle(world, person) ? 1 : 0;
         }
-        var stock = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, Pantry.Count(world, city, good)));
+        // No chart shows the arms, so the samples stay small.
+        var stock = GoodKinds.All.Where(good => !GoodKinds.IsArm(good)).Aggregate(Amounts.Empty, (all, good) => all.With(good, Pantry.Count(world, city, good)));
         return new(
             world.Now, children, adults, old, CityLog.Of(world), stock, GoodsLog.Of(world), Pantry.FoodDays(world), Pantry.FuelDays(world),
             workers, free, idle, AverageMood(world), new(Reasons(world)));

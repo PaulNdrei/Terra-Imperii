@@ -13,6 +13,9 @@ public enum Frame : byte
 public enum Clothes : byte
 {
     Roman,
+    Egyptian,
+    Greek,
+    Punic,
 }
 
 /// <summary>The horn that tells good news and danger. Each one has its own sounds.</summary>

@@ -25,6 +25,7 @@ internal static class Egypt
             { BuildingType.Temple, shared => shared with { Width = 5, Depth = 8 } },
             BuildingType.Market,
             BuildingType.School,
+            BuildingType.TrainingGround,
         },
 
         // The Egyptian names, such as Waset for Thebes.

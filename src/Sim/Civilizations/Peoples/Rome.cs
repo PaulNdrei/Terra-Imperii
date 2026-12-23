@@ -19,6 +19,7 @@ internal static class Rome
             BuildingType.Temple,
             BuildingType.Market,
             BuildingType.School,
+            BuildingType.TrainingGround,
         ],
 
         // Towns that were neighbors of Rome.

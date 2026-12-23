@@ -122,7 +122,7 @@ public sealed class HistoryTests
         var marks = Marks.None;
         var one = new Sample(
             0, 100, 100, 100, new(9_000, 9_000, 9_000, 9_000, 9_000, 9_000, 9_000),
-            Amounts.Of([.. GoodKinds.All.Select(good => (good, 9_000))]),
+            Amounts.Of([.. Goods.Select(good => (good, 9_000))]),
             new(Many, Many, Many, Many), 1_000, 1_000, 200, 200, 200, -50, new(Enum.GetValues<MoodCause>().Select(cause => new MoodReason(cause, -5_000))));
         const int quarters = 500 * 16;
         for (var i = 0; i <= quarters; i++)
@@ -177,7 +177,10 @@ public sealed class HistoryTests
     // For the save, before it presses the bytes together.
     private const int MostBytes = 32_000;
 
-    private static Amounts Many { get; } = Amounts.Of([.. GoodKinds.All.Select(good => (good, 900_000))]);
+    private static Amounts Many { get; } = Amounts.Of([.. Goods.Select(good => (good, 900_000))]);
+
+    // The history does not count the arms.
+    private static IEnumerable<Good> Goods => GoodKinds.All.Where(good => !GoodKinds.IsArm(good));
 
     [Fact]
     public void A_hunger_is_one_mark_as_long_as_it_lasts()

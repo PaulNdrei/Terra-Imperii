@@ -63,8 +63,8 @@ public sealed class PeopleKind
     /// <summary>The first workplace that makes the good, or null.</summary>
     public BuildingType? Maker(Good good) => Buildings.Select(type => (BuildingType?)type).FirstOrDefault(type => Makes(Of(type!.Value), good));
 
-    /// <summary>They eat it, work with it or build with it. The flour of another people is worth nothing to them.</summary>
-    public bool Uses(Good good) => good is Good.Bread or Good.Grain or Good.Tool
+    /// <summary>They eat or drink it, work with it or build with it. The flour of another people is worth nothing to them.</summary>
+    public bool Uses(Good good) => good is Good.Bread or Good.Grain or Good.Water or Good.Tool
         || Buildings.Any(type => Of(type) is var kind && (kind.Cost[good] > 0 || kind.Recipe?.In[good] > 0));
 
     private static bool Makes(BuildingKind kind, Good good) => kind.Recipe?.Out == good || kind.Gathers == good;

@@ -66,7 +66,7 @@ public static class Gains
             Gain.Shelves => (Kind(BuildingType.Store).ShelfLimit, 1),
             Gain.Barn => (Kind(BuildingType.Farm).OutputLimit, 1),
             Gain.LongLife => (LifeSystem.OldAge, 1),
-            Gain.Lessons => (DayOfWork * Schools.Seats, BuildingKinds.Shared(BuildingType.School).Recipe!.Work),
+            Gain.Lessons => (DayOfWork * Schools.Seats, Kind(BuildingType.School).Recipe!.Work),
             _ => (0, 1),
         };
         return (int)((long)number * percent / (100L * work));

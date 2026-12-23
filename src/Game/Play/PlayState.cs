@@ -7,6 +7,7 @@ using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Time;
 using Terra.Play.Words;
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
@@ -31,6 +32,9 @@ internal enum Mode
 
     /// <summary>The menu chooses the new type of the selected buildings.</summary>
     Replacing,
+
+    /// <summary>The player is one of the people. See <see cref="DirectControl"/>.</summary>
+    Leading,
 }
 
 /// <summary>
@@ -78,6 +82,9 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
 
     /// <summary>The building at the pointer should have this turn.</summary>
     public event Action<int>? Turned;
+
+    /// <summary>The player wants to be this person.</summary>
+    public event Action<int>? Led;
 
     /// <summary>The words of a serious problem, or null. They stay on the screen.</summary>
     public string? Problem { get; private set; }
@@ -153,6 +160,11 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     /// <summary>The rules changed their mind after the click, such as for two buildings on one place.</summary>
     public void Refused(RefusedOrder refused)
     {
+        if (refused.Order is Perform perform && (perform.Act.Deed == Deed.Stride || !world.Has<Position>(new(perform.Person))))
+        {
+            // A step of a body that the player just left.
+            return;
+        }
         var key = Response.KeyOf(refused.Reason);
         Vector2? place = refused.Order switch
         {
@@ -342,6 +354,9 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
                 break;
             case Command.ShowWorkers:
                 Selection.Set([.. selected.SelectMany(id => HireSystem.Workers(world, new(id))).Select(worker => worker.Id)]);
+                break;
+            case Command.TakeControl:
+                Led?.Invoke(selected[0]);
                 break;
             case Command.BuildAnother:
                 Hold(world.Get<Building>(new(selected[0])).Type);

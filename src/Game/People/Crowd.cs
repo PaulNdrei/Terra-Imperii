@@ -18,6 +18,9 @@ public sealed partial class Crowd : Node3D
     private const float SmallestLoad = 9; // pixels of its person
     private const float WideFrom = 48; // pixels
     private const float WideTo = 22;
+    private const float EyeHeight = 1.58f; // of the model
+    private static readonly Vector3 Arms = new(0, 0.26f, 0.26f);
+    private static readonly Vector3 LoadedArms = new(0, 0.23f, 0.42f);
     private const int FarLevel = PeopleModels.Levels - 1;
 
     // A person this tall in pixels, or taller, gets the level.
@@ -49,6 +52,15 @@ public sealed partial class Crowd : Node3D
 
     /// <summary>1 is the normal speed, 0 is a pause.</summary>
     public float Speed { get; set; } = 1;
+
+    /// <summary>
+    /// The number of the person at whose eyes the camera is, or 0. Only the arms and the things in the hands show, and
+    /// they follow the look. The shadow is whole.
+    /// </summary>
+    public int AtEyes { get; set; }
+
+    /// <summary>The camera is with one of the people, or on the way.</summary>
+    public bool IsNear { get; set; }
 
     public override void _Ready()
     {
@@ -135,6 +147,7 @@ public sealed partial class Crowd : Node3D
         Parallel.For(0, _people.Count, i =>
         {
             var person = _people[i];
+            person.InArms = person.View.Id == AtEyes;
             person.Advance(share, step, TickSeconds, _now);
             person.Level = LevelOf(person, sight);
             if (person.Level < 0)
@@ -150,7 +163,7 @@ public sealed partial class Crowd : Node3D
         });
         _image!.SetData(Width, _rows.Length / floats, false, Image.Format.Rgbaf, MemoryMarshal.AsBytes(_rows.AsSpan()));
         _texture!.Update(_image);
-        _filter.Follow(_people.Max(person => person.Pixels));
+        _filter.Follow(_people.Max(person => person.Pixels), IsNear);
         Fill();
     }
 
@@ -217,7 +230,9 @@ public sealed partial class Crowd : Node3D
 
             // Nobody sees the change, because it grows slowly with the distance.
             var wider = Widest * Math.Clamp((WideFrom - person.Pixels) / (WideFrom - WideTo), 0, 1);
-            _bodies[(int)look.Figure, person.Level].Add(person.Place, turn, size, i, person.Bits, wider, person.Sleeps ? 1 : 0);
+            var isAtEyes = person.View.Id == AtEyes;
+            var (seen, seenTurn) = isAtEyes ? BeforeEyes(person) : (person.Place, turn);
+            _bodies[(int)look.Figure, person.Level].Add(seen, seenTurn, size, i, person.Bits, wider, isAtEyes ? 2 : person.Sleeps ? 1 : 0);
             if (person.Level == 0)
             {
                 _nearShadows[(int)look.Figure].Add(person.Place, turn, size, i, person.Bits, -0.012f);
@@ -228,17 +243,29 @@ public sealed partial class Crowd : Node3D
             }
             if (person.Level < FarLevel)
             {
-                AddTool(person, turn);
+                AddTool(person, seen, seenTurn);
             }
             if (person.Pixels > SmallestLoad)
             {
-                AddLoad(person, turn);
+                AddLoad(person, seen, seenTurn);
             }
         }
         all.ForEach(batch => batch.Send());
     }
 
-    private void AddTool(Person person, Spin turn)
+    // The arms hang from the camera, a little higher and farther than in life. Else the player would never see them.
+    private (Vector3 Place, Spin Turn) BeforeEyes(Person person)
+    {
+        var camera = GetViewport().GetCamera3D().GlobalTransform;
+        var way = -camera.Basis.Z;
+        var turn = Spin.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(way.X, way.Z))
+            * Spin.CreateFromAxisAngle(Vector3.UnitX, -MathF.Asin(Math.Clamp(way.Y, -1, 1)));
+        var hang = person.View.Load == Load.None ? Arms : LoadedArms;
+        var eye = new Vector3(camera.Origin.X, camera.Origin.Y, camera.Origin.Z);
+        return (eye + Vector3.Transform((hang - new Vector3(0, EyeHeight, 0)) * person.Scale, turn), turn);
+    }
+
+    private void AddTool(Person person, Vector3 place, Spin turn)
     {
         var view = person.View;
         var size = new Vector3(person.Scale);
@@ -252,11 +279,11 @@ public sealed partial class Crowd : Node3D
         {
             var joint = person.Joints[Bones.Tool];
             var way = turn * joint.Turn;
-            tools.Add(person.Place + Vector3.Transform(joint.Place * person.Scale, turn), tool == Tool.Bucket ? Hanging(way) : way, size);
+            tools.Add(place + Vector3.Transform(joint.Place * person.Scale, turn), tool == Tool.Bucket ? Hanging(way) : way, size);
         }
     }
 
-    private void AddLoad(Person person, Spin turn)
+    private void AddLoad(Person person, Vector3 place, Spin turn)
     {
         var view = person.View;
         if ((person.Level < FarLevel ? _loads : _farLoads)[(int)view.Load] is { } loads)
@@ -265,7 +292,7 @@ public sealed partial class Crowd : Node3D
             var joint = person.Joints[Bones.Load];
             var across = view.Load == Load.Amphora ? 0 : person.Across;
             var way = turn * joint.Turn * Spin.CreateFromAxisAngle(Vector3.UnitY, across * MathF.PI / 2);
-            loads.Add(person.Place + Vector3.Transform(joint.Place * person.Scale, turn), way, size);
+            loads.Add(place + Vector3.Transform(joint.Place * person.Scale, turn), way, size);
         }
     }
 

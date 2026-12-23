@@ -29,7 +29,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run check`: every check and test. `bun run check fast` leaves out the tests.
 - `bun run play`: opens the game. `bun run capture <file.png> [options]`: saves a picture of it.
 - Options of the game: `--seed=2`, `--time=19.5` (hour), `--season=0.6` (0 is spring, 0.75 is winter), `--day-length=20` (seconds), `--view=x,z,zoom,turn,tilt` (metres and degrees), `--people=1000` for people with no rules (`--parade=1` puts them in rows), `--measure=5` for the speed, and `--fly=view;view` with `--seconds=20` for a camera trip. `play` needs `--` before them.
-- For a picture of a city: `--scene=village` or `--scene=town`, `--citizens=100`, `--play-for=200` (seconds of the rules before the first frame), `--look=` as `--view=` but from the first village, `--language=es` and `--size=1280x720`.
+- For a picture of a city: `--scene=village` or `--scene=town`, `--citizens=100`, `--play-for=200` (seconds of the rules before the first frame), `--look=` as `--view=` but from the first village, `--language=es` and `--size=1280x720`. `--lead=first` or `--lead=third` starts in the body of a person.
 - `bun run play-test [name]`: a robot plays each game of `test/play/` with real mouse and key events. It needs a screen, so `check` leaves it out. Run it after a change of the controls or the panels.
 - `bun run models [name]`: builds the models from `art/`.
 - `bun run music [name]`: builds all music and sounds, or one, from `art/music/`.

@@ -40,6 +40,15 @@ public sealed class Ways
         return _map[_map.Index(cell)];
     }
 
+    /// <summary>
+    /// A body can go from one cell to a cell beside it. The only way into a building and out of it is the door.
+    /// </summary>
+    public bool IsOpen(World world, Cell from, Cell to)
+    {
+        Refresh(world);
+        return from == to || _map.LetsThrough(_map.Index(from), _map.Index(to));
+    }
+
     public bool CanReach(World world, Cell from, Cell goal)
     {
         Refresh(world);

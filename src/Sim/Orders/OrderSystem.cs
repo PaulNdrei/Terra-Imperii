@@ -216,9 +216,13 @@ public sealed class OrderSystem : ISystem
 
     private static Refusal Control(World world, Entity person)
     {
-        if (!world.Has<Citizen>(person))
+        if (!world.TryGet<Citizen>(person, out var citizen))
         {
             return Refusal.Gone;
+        }
+        if (!Body.IsAdult(citizen, world.Now))
+        {
+            return Refusal.TooYoung;
         }
         Stop(world, person);
         world.Set(person, new Controlled());
@@ -232,6 +236,9 @@ public sealed class OrderSystem : ISystem
             return Refusal.Gone;
         }
         world.Remove<Controlled>(person);
+
+        // Without an errand, nobody would know that this person still works on the tree.
+        Stop(world, person);
         return Refusal.None;
     }
 

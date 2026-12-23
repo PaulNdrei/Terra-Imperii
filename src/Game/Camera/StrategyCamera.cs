@@ -74,6 +74,10 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
 
     public override void _Process(double delta)
     {
+        if (!_camera.Current)
+        {
+            return;
+        }
         var step = (float)delta;
         static float Axis(Key more, Key less) => (Input.IsPhysicalKeyPressed(more) ? 1 : 0) - (Input.IsPhysicalKeyPressed(less) ? 1 : 0);
         var letters = HasLetters ? 1 : 0;

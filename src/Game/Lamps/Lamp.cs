@@ -26,12 +26,16 @@ public readonly record struct Lamp(LampKind Kind, Transform3D Place, Vector2 Siz
     public static Lamp Oil(Vector3 place) => new(LampKind.Oil, new(Basis.Identity, place), Vector2.One * 0.16f, OfOil, 1, 8.5f, 0.35f);
 
     /// <summary>
-    /// The lamps of a building: one in each window, and an oil lamp beside the door. `markers` are the markers of its
+    /// The lamps of a building: one in each window, and an oil lamp beside the door of a house. `markers` are the markers of its
     /// model, and `building` is its place in the world.
     /// </summary>
     public static IEnumerable<Lamp> OfBuilding(IEnumerable<KeyValuePair<string, Transform3D>> markers, Transform3D building)
     {
-        foreach (var (name, marker) in markers)
+        var all = markers.ToArray();
+
+        // A well, a quarry and a camp have no wall at their door, so a lamp there would float.
+        var hasWall = all.Any(item => item.Key.StartsWith("Window", StringComparison.Ordinal));
+        foreach (var (name, marker) in all)
         {
             var place = building * marker;
             if (name.StartsWith("Window", StringComparison.Ordinal))
@@ -39,7 +43,7 @@ public readonly record struct Lamp(LampKind Kind, Transform3D Place, Vector2 Siz
                 var hole = marker.Basis.Scale;
                 yield return Window(new(place.Basis.Orthonormalized(), place.Origin), new(hole.X, hole.Y));
             }
-            else if (name == "Door")
+            else if (name == "Door" && hasWall)
             {
                 yield return Oil(place * new Vector3(0.95f, 2.0f, -0.55f));
             }

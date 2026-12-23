@@ -16,6 +16,7 @@ using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim;
 using Terra.Sim.Actions;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
 using SimWorld = Terra.Sim.Core.World;
@@ -37,12 +38,12 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
     private PlayState _play = null!;
+    private DirectControl _direct = null!;
     private CityLamps _lamps = null!;
     private HearthSmoke _smoke = null!;
     private FinishedRoads _finished = null!;
     private Vector3 _firstPose;
     private Vector2 _firstTarget;
-    private readonly Dictionary<int, Vector3> _underAxe = [];
     private int _lastRefusal;
     private bool _isBroken;
     private ulong _quietUntil;
@@ -66,12 +67,19 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
             crowd.UseClouds(clouds);
         }
         _people = new PeopleView(_clock, land, _city, crowd);
-        _people.Struck += (motion, place) => Sounds.PlayAt(motion switch
+        var chips = new Chips();
+        AddChild(chips);
+        _people.Struck += (blow, place) =>
         {
-            Move.Chop => Sound.Axe,
-            Move.DigStone => Sound.Pick,
-            _ => Sound.Hammer,
-        }, place);
+            Sounds.PlayAt(blow.Motion switch
+            {
+                Move.Chop => Sound.Axe,
+                Move.DigStone => Sound.Pick,
+                _ => Sound.Hammer,
+            }, place);
+            chips.Fly(blow.Motion, place, blow.Direction);
+            _direct.Feel(blow.Person);
+        };
         _city.Covered += land.ClearPlants;
         _farms.Covered += land.ClearPlants;
         _roads.Covered += land.ClearPlants;
@@ -93,6 +101,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private void AddPlay(Paints paints)
     {
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
+        AddChild(_direct = new DirectControl(_play, land, _people));
         _city.IsSelected = _play.Selection.Has;
         var placer = new Placer(_play, land, paints);
         var marks = new Marks(_play, land, _people);
@@ -104,7 +113,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         var controls = new Controls(_play, pointer, placer, marks);
         AddChild(controls);
         AddChild(new Shortcuts(_play, placer, controls));
-        AddChild(new PlayInterface(_play, controls, placer, paints, place => land.SurfaceAt(place.X, place.Y)));
+        AddChild(new PlayInterface(_play, controls, placer, _direct, paints, place => land.SurfaceAt(place.X, place.Y)));
         _play.Answered += (answer, _, _) =>
         {
             // One horn is enough when a player tries a few places.
@@ -117,7 +126,12 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         };
         if (Arguments.Value("robot") is { } script)
         {
-            AddChild(new Robot(script, _play, land, pointer, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
+            AddChild(new Robot(script, _play, land, pointer, _direct, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
+        }
+        if (Arguments.Value("lead") is { } view)
+        {
+            // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
+            _direct.Start(world.All<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
         }
         _firstPose = camera.Pose;
         _firstTarget = camera.Target;
@@ -135,7 +149,9 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
             _isBroken = true;
             Report(failure);
         }
+        _direct.Move(delta);
         _people.Show(delta);
+        _direct.Look(delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {
             _play.Hints.CameraMoved();
@@ -160,7 +176,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private void After()
     {
         _play.AfterTick();
-        HearTrees();
+        _direct.AfterTick();
         foreach (var (entity, refused) in world.All<RefusedOrder>())
         {
             if (entity.Id > _lastRefusal)
@@ -177,25 +193,6 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     }
 
     // A tree under an axe that is gone after the tick fell.
-    private void HearTrees()
-    {
-        foreach (var (id, place) in _underAxe)
-        {
-            if (!world.Has<Terra.Sim.Terrain.Tree>(new(id)))
-            {
-                Sounds.PlayAt(Sound.FallingTree, place);
-            }
-        }
-        _underAxe.Clear();
-        foreach (var (_, doing) in world.All<Doing>())
-        {
-            if (doing.Act.Deed == Deed.Chop && world.TryGet<Position>(new(doing.Act.Target), out var at))
-            {
-                _underAxe[doing.Act.Target] = new(at.X / 1000f, land.HeightAt(at.X / 1000f, at.Z / 1000f), at.Z / 1000f);
-            }
-        }
-    }
-
     private void Follow()
     {
         _city.Follow();

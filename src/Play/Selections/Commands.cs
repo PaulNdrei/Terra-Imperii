@@ -22,6 +22,9 @@ public enum Command
     KeepBuilding,
     CancelSite,
     Center,
+
+    /// <summary>The player becomes this person.</summary>
+    TakeControl,
 }
 
 public static class Commands
@@ -35,6 +38,7 @@ public static class Commands
         Command.GiveWork => 'R',
         Command.ShowWorkers => 'R',
         Command.Center => 'F',
+        Command.TakeControl => 'T',
         Command.LeaveJob or Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
         Command.PutDown or Command.Replace => 'C',
         _ => 'V',
@@ -54,7 +58,7 @@ public static class Commands
 
     private static Command[] Of(Kind kind) => kind.Thing switch
     {
-        Thing.Adult => [Command.GiveWork, Command.LeaveJob, Command.PutDown, Command.Center],
+        Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.LeaveJob, Command.PutDown, Command.Center],
         Thing.Site => [Command.BuildAnother, Command.CancelSite, Command.Center],
         Thing.Demolition => [Command.KeepBuilding, Command.Center],
         Thing.Building when BuildingKinds.Of(kind.Type).Open => [Command.BuildAnother, Command.Demolish, Command.Center],
@@ -67,6 +71,7 @@ public static class Commands
     // A button that can do nothing only disturbs.
     private static bool IsUseful(World world, Command command, IReadOnlyList<int> selected) => command switch
     {
+        Command.TakeControl => selected.Count == 1,
         Command.LeaveJob => selected.Any(id => world.Has<Job>(new(id))),
         Command.PutDown => selected.Any(id => world.TryGet<Hands>(new(id), out var hands) && hands.Load != Good.None),
         Command.ShowWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),

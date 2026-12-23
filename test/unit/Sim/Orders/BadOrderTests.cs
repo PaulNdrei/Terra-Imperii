@@ -52,6 +52,8 @@ public sealed class BadOrderTests
         { "unknown action", new Perform(Person, new((Deed)99)) },
         { "walk to a place and to nothing", new Perform(Person, new(Deed.Walk, Far, Place: new Position(5_000, 5_000))) },
         { "walk to nothing", new Perform(Person, new(Deed.Walk)) },
+        { "stride to nowhere", new Perform(Person, new(Deed.Stride)) },
+        { "stride of a free person", new Perform(Person, Act.StrideTo(new Position(61_000, 61_000))) },
         { "wait for ever", new Perform(Person, Act.Wait(int.MaxValue)) },
         { "wait for less than nothing", new Perform(Person, Act.Wait(-5)) },
         { "drop an unknown good", new Perform(Person, Act.Drop((Good)200, 1)) },

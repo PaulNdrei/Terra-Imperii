@@ -50,6 +50,8 @@ internal sealed partial class Marks : Node3D
 
     public override void _Process(double delta)
     {
+        // Rings on the ground belong to the view from above.
+        Visible = _play.Mode != Mode.Leading;
         var world = _play.World;
         var count = 0;
         void Ring(Vector3 place, float radius, Color color)

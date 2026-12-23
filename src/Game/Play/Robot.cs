@@ -26,14 +26,14 @@ namespace Terra.Game.Play;
 /// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `tell`, `shot name.png` or `until ready:WoodCamp 200`.
 /// A step that fails closes the game with an error.
 /// </summary>
-internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, Func<int, Vector3?> shown) : Node
+internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, DirectControl direct, Func<int, Vector3?> shown) : Node
 {
     private readonly Queue<string> _steps = new(File.ReadAllLines(file).Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0));
     private Vector2 _mouse;
     private string _answer = "";
 
     public Robot()
-        : this("", null!, null!, null!, _ => null)
+        : this("", null!, null!, null!, null!, _ => null)
     {
     }
 
@@ -98,6 +98,19 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "hold":
                 await Press(words[1], 2, Number(words[2]));
                 break;
+            case "frames":
+                // Only for a person who looks for a stall. A test must not depend on it.
+                PrintFrames();
+                break;
+            case "aim":
+                await Aim(Ground(words[1]));
+                break;
+            case "turn":
+                await Turn(Pair(words[1]));
+                break;
+            case "walk":
+                await Walk(words[1], Number(words[2]));
+                break;
             case "look":
                 play.Camera.GoTo(Ground(words[1]));
                 await Seconds(0.8f);
@@ -138,19 +151,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         }
     }
 
-    // The notices beside the facts, so a reader can see if they tell the truth.
-    private void Tell()
-    {
-        var world = play.World;
-        var needs = world.All<Needs>().Select(item => item.Component).ToArray();
-        GD.Print($"ROBOT   {CityWords.Date(play.Texts, world.Now)}, tick {world.Now}: {CityState.Of(world)}");
-        GD.Print($"ROBOT   no home {needs.Length - world.All<Resident>().Count}, food 0: {needs.Count(need => need.Food == 0)}, water 0: {needs.Count(need => need.Water == 0)}, warmth 0: {needs.Count(need => need.Warmth == 0)}, wood {Pantry.Wood(world)}, {CityLog.Of(world)}");
-        foreach (var notice in CityWords.AllNotices(world, play.Texts))
-        {
-            GD.Print($"ROBOT   {notice.Severity}: {notice.Text}");
-        }
-    }
-
     private void Check(string what)
     {
         if (!IsTrue(what))
@@ -173,6 +173,11 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "selected" => play.Selection.Items.Count == number,
             "some" => play.Selection.Items.Count >= number,
             "active" => play.Selection.Active(world).Count == number,
+            "leading" => number == 0 ? direct.Person == 0 : direct.Person > 0,
+            "first-person" => direct.IsFirstPerson,
+            "hands" => world.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
+            "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1],
+            "busy" => direct.Progress is not null,
             "answer" => _answer == parts[1],
             "mode" => play.Mode == Enum.Parse<Mode>(parts[1]),
             "paused" => play.Clock.IsPaused,
@@ -273,6 +278,13 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "waiting":
                 var plan = Waiting.Drafts(world)[0].Building.Middle;
                 return new(plan.X / 1000f, plan.Z / 1000f);
+            case "pile":
+                return world.All<Pile>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
+            case "my-tree":
+                return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
+            case "door":
+                var door = world.All<Building>().First(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).Component.Entrance.Center;
+                return new(door.X / 1000f, door.Z / 1000f);
             case "quarry":
                 return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
             case "place":

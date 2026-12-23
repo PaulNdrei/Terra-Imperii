@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Actions;
 
@@ -30,10 +31,12 @@ public static class ActionRules
         return refusal;
     }
 
-    public static Refusal Check(World world, Entity person, Act act)
+    public static Refusal Check(World world, Entity person, Act act) => Check(world, person, act, world.Get<Position>(person));
+
+    /// <summary>The same, for a person who will be at another place.</summary>
+    public static Refusal Check(World world, Entity person, Act act, Position from)
     {
         var target = new Entity(act.Target);
-        var from = world.Get<Position>(person);
         switch (act.Deed)
         {
             case Deed.Wait:
@@ -42,6 +45,8 @@ public static class ActionRules
                 return act.Target == 0 && act.Place is { } place
                     ? OnTheMap(world, place)
                     : world.Has<Position>(target) ? Refusal.None : Refusal.Gone;
+            case Deed.Stride:
+                return world.Has<Controlled>(person) ? OnTheMap(world, act.Place!) : Refusal.WrongPlace;
             case Deed.Put when act.Target == 0:
                 return Holds(world, person, act);
             case >= Deed.Eat:
@@ -104,7 +109,7 @@ public static class ActionRules
     };
 
     /// <summary>The units that a take or a put moves, at most.</summary>
-    internal static int Units(World world, Entity person, Act act)
+    public static int Units(World world, Entity person, Act act)
     {
         var target = new Entity(act.Target);
         var hands = world.Get<Hands>(person);

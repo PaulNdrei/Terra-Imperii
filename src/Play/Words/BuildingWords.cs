@@ -35,10 +35,17 @@ public static class BuildingWords
         {
             return texts[$"state.{building.Type}"];
         }
-        if (HireSystem.Workers(world, entity).Count == 0)
+        return HireSystem.Workers(world, entity).Count == 0 ? texts["state.no-workers"] : Waits(world, texts, entity);
+    }
+
+    /// <summary>What a site or a workplace waits for, for a person who wants to work there.</summary>
+    public static string Waits(World world, Texts texts, Entity entity)
+    {
+        if (world.Has<Site>(entity))
         {
-            return texts["state.no-workers"];
+            return Site(world, texts, entity);
         }
+        var building = world.Get<Building>(entity);
         if (world.TryGet<Field>(entity, out var field))
         {
             return Farm(world, texts, field);

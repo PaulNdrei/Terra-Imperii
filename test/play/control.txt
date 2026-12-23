@@ -1,0 +1,39 @@
+# The player becomes one of the people, chops a tree by hand, stores a log and leaves. At the start of a game nobody
+# has a tool, so the pause keeps the hands of the person empty.
+key Space
+wheel -4
+wait 1
+click person
+expect selected:1
+expect paused
+key T
+expect leading
+expect speed:1
+wait 1.2
+walk my-tree 1.1
+expect offer:Chop
+key E
+until busy 5
+
+# The other view, and back.
+key V
+expect first-person
+wait 1
+key V
+until offer:Take 90
+key E
+until hands:Wood 5
+walk door:Store 0.5
+until offer:Put 5
+key E
+until hands:Wood:0 5
+expect stored:Wood:41
+
+# A pause works too. Esc gives the pause of before back, and the person goes on alone.
+key Esc
+expect leading:0
+expect paused
+expect selected:1
+expect mode:Normal
+key Space
+wait 1.5

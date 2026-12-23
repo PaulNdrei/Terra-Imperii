@@ -14,6 +14,17 @@ public sealed partial class StrategyCamera
     /// <summary>Goes to a place, softly. It keeps the angle and the distance.</summary>
     public void GoTo(Vector2 place) => _focus = place.Clamp(Vector2.Zero, Vector2.One * land.MapSize);
 
+    /// <summary>The camera itself. Another camera can take its place for some time.</summary>
+    public Camera3D Eye => _camera;
+
+    /// <summary>Goes to a place at once, while nobody looks through this camera.</summary>
+    public void Jump(Vector2 place)
+    {
+        GoTo(place);
+        (_shownFocus, _shownView) = (Focus, View);
+        Place();
+    }
+
     /// <summary>Moves over the ground as the keys do. X is to the right and Y is to the back.</summary>
     public void Push(Vector2 way, float seconds)
     {

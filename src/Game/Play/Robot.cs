@@ -233,7 +233,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             return Part(text[5..])?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No part of a panel has the name {text[5..]}.");
         }
-        if (text.StartsWith("menu.", StringComparison.Ordinal) || text.StartsWith("saves.", StringComparison.Ordinal))
+        if (text.StartsWith("menu.", StringComparison.Ordinal) || text.StartsWith("together.", StringComparison.Ordinal) || text.StartsWith("saves.", StringComparison.Ordinal))
         {
             return MenuButton(text);
         }

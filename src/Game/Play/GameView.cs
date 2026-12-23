@@ -9,6 +9,7 @@ using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Game.Life;
 using Terra.Game.Moments;
+using Terra.Game.Net;
 using Terra.Game.People;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
@@ -33,7 +34,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
     private readonly SimWorld world = start.World;
 
     // A video has a fixed time for each picture, so the rules must wait for the pictures.
-    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed);
+    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed, start.Turns);
 
     private CityView _city = null!;
     private FarmsView _farms = null!;
@@ -148,6 +149,10 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
             }
         };
         AddChild(_menu = new PauseMenu(_play, keeper));
+        if (_play.Party is { } party)
+        {
+            AddChild(new TogetherView(_play, party));
+        }
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
@@ -215,7 +220,10 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
             if (entity.Id > _lastRefusal)
             {
                 _lastRefusal = entity.Id;
-                _play.Refused(refused);
+                if (_play.Party?.IsOwn(refused.Order) ?? true)
+                {
+                    _play.Refused(refused);
+                }
             }
         }
         if (_play.Hints.Watch(world))

@@ -1,0 +1,24 @@
+# Two programs on one machine play in one city. The other one runs guests/together.txt at the same time.
+# options: --menu=1 --size=1280x720
+expect menu
+click menu.together
+click together.host-new
+reload
+expect menu:0
+wheel -4
+
+# Nobody stops the time of a shared city, also not with the menu.
+key Space
+expect speed:1
+key Esc
+expect menu
+expect speed:1
+key Esc
+expect menu:0
+until players:2 150
+
+# The guest places it.
+until site:Hut 150
+until players:1 100
+expect speed:1
+expect waiting-for:0

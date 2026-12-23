@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Interface;
+using Terra.Game.Net;
 using Terra.Game.Play;
 
 namespace Terra.Game.Saves;
@@ -55,6 +56,20 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
             _isFirst = false;
             page();
         });
+        if (Together.IsOn)
+        {
+            // The city goes on behind this menu. Another city would leave the other players alone, so it needs the start menu.
+            Page(
+                Texts["menu.title"],
+                [
+                    Choice("menu.go-on", Close, 24, true),
+                    .. Together.IsGuest ? (Control[])[] : [Choice("menu.save", keeper.Save), Choice("menu.export", () => AskExport(keeper.Export))],
+                    Choice("menu.options", () => To(ShowOptions)),
+                    Choice(Together.IsGuest ? "together.leave" : "together.close", () => Leave(() => null)),
+                    Style.Paragraph(Texts[Together.IsGuest ? "together.leave.help" : "together.close.help"], PageWidth, 14, Style.SoftInk),
+                ]);
+            return;
+        }
         Page(
             Texts["menu.title"],
             Choice("menu.go-on", Close, 24, true),

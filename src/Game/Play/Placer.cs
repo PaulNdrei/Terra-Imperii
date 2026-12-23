@@ -56,7 +56,8 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         var start = _start is { } from ? Cell.Of(Millimetres(from)) : (Cell?)null;
 
         // The check reads every tree, so it runs only after a move or a change of the world.
-        var changes = world.Revision<Building>() + world.Revision<Sim.Terrain.Tree>() + world.Revision<Sim.Goods.Pile>() + world.Revision<PendingOrder>();
+        var waiting = play.Clock.Waiting;
+        var changes = waiting.Count + world.Revision<Building>() + world.Revision<Sim.Terrain.Tree>() + world.Revision<Sim.Goods.Pile>() + world.Revision<PendingOrder>();
         var now = (play.Type, cell, Turn, start, changes);
         if (now == _seen)
         {
@@ -70,7 +71,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
             (BuildingType.Quarry, _) => play.Stone.Snap(Millimetres(_at), Turn),
             _ => Draft.At(world, play.Type, Millimetres(_at), Turn),
         };
-        Draft = Draft.Among(Waiting.Drafts(world));
+        Draft = Draft.Among(Waiting.Drafts(waiting));
         _shown?.QueueFree();
         _shown = Picture(Draft, Draft.Fits ? Marks.Fits : Marks.Refused);
         AddChild(_shown);
@@ -83,11 +84,11 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
 
     private void ShowWaiting()
     {
-        if (!play.Clock.IsPaused && _waiting.Count == 0)
+        if (!play.Clock.IsPaused && !play.Clock.IsShared && _waiting.Count == 0)
         {
             return;
         }
-        var drafts = Waiting.Drafts(play.World);
+        var drafts = Waiting.Drafts(play.Clock.Waiting);
         foreach (var gone in _waiting.Keys.Where(draft => !drafts.Any(other => other.Order == draft.Order)).ToList())
         {
             _waiting[gone].QueueFree();

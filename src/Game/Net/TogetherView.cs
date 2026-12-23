@@ -1,0 +1,137 @@
+using Godot;
+using Terra.Game.Interface;
+using Terra.Game.Play;
+using Terra.Game.Saves;
+using Terra.Net.Messages;
+using Terra.Net.Sharing;
+using Terra.Play.Words;
+
+namespace Terra.Game.Net;
+
+/// <summary>What a player sees of the others: who comes and goes, and for whom the city waits.</summary>
+internal sealed partial class TogetherView(PlayState play, Party party) : CanvasLayer
+{
+    private const float Top = 104;
+
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 12, 6));
+    private readonly Label _words = Style.Text("", 19, Style.TerracottaDark, true);
+    private bool _isLeaving;
+
+    public TogetherView()
+        : this(null!, null!)
+    {
+    }
+
+    public override void _Ready()
+    {
+        Visible = Shell.Arguments.HasPanels;
+        _plate.AddChild(_words);
+        _plate.Visible = false;
+        AddChild(_plate);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_isLeaving)
+        {
+            return;
+        }
+        if (play.Clock.Failure is not null)
+        {
+            // This world stopped for ever. The others must not wait for it.
+            _isLeaving = true;
+            Together.KeepOnly(null);
+            return;
+        }
+        while (party.TakeNews() is { } news)
+        {
+            play.Say(play.Texts[$"together.{news.Kind}", news.Name]);
+        }
+        if (party.Ended is not null)
+        {
+            _isLeaving = true;
+            Together.End(party);
+            Session.Go(GetTree(), null);
+            return;
+        }
+        if (party is Guest guest && guest.TakeCity() is { } city)
+        {
+            _isLeaving = true;
+            if (guest.TakeDifference() is { } difference)
+            {
+                Together.Write(difference);
+            }
+            Session.Go(GetTree(), Together.Open(guest, city, play.Camera.View.ToString(), play.Hints.State));
+            return;
+        }
+        Show(party is Guest { IsRepairing: true } ? play.Texts["together.repair", party.Players[0].Name]
+            : party.WaitingFor is { Count: > 0 } late ? play.Texts["together.waiting", string.Join(", ", late)]
+            : "");
+    }
+
+    private void Show(string words)
+    {
+        _plate.Visible = words.Length > 0;
+        if (_words.Text == words)
+        {
+            return;
+        }
+        _words.Text = words;
+        _plate.ResetSize();
+        _plate.Position = new((_plate.GetViewportRect().Size.X - _plate.Size.X) / 2, Top);
+    }
+}
+
+/// <summary>The names of the players in the top bar. The one for whom the city waits has another color.</summary>
+internal sealed partial class PlayerSigns : HBoxContainer
+{
+    // The width of the bar without the names. On a small screen, the names of four players must share what is left.
+    private const float RestOfBar = 1_060;
+    private const float LongestName = 120;
+    private const float ShortestName = 26;
+    private const float WidthOfSign = 30;
+    private readonly Party _party;
+    private readonly Texts _texts;
+    private IReadOnlyList<Player> _shown = [];
+    private string[] _late = [];
+
+    public PlayerSigns()
+        : this(null!, null!)
+    {
+    }
+
+    public PlayerSigns(Party party, Texts texts)
+    {
+        (_party, _texts) = (party, texts);
+        AddThemeConstantOverride("separation", 9);
+        TipLayer.For(this, About);
+    }
+
+    public override void _Process(double delta)
+    {
+        string[] late = [.. _party.WaitingFor];
+        if (_shown == _party.Players && late.SequenceEqual(_late))
+        {
+            return;
+        }
+        (_shown, _late) = (_party.Players, late);
+        Style.Clear(this);
+        var most = Mathf.Clamp(((GetViewportRect().Size.X - RestOfBar) / _shown.Count) - WidthOfSign, ShortestName, LongestName);
+        foreach (var player in _shown)
+        {
+            var color = late.Contains(player.Name) ? Style.Care : player.Id == _party.Me ? Style.TerracottaDark : Style.Ink;
+            var name = Style.Text(player.Name, 15, color);
+            var width = name.GetThemeFont("font").GetStringSize(player.Name, fontSize: 15).X;
+            (name.ClipText, name.TextOverrunBehavior) = (true, TextServer.OverrunBehavior.TrimEllipsis);
+            name.CustomMinimumSize = new(Mathf.Min(most, width + 2), 0);
+            name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            AddChild(Style.Row(2, new Glyph(Sign.Person, 18, color), name));
+        }
+    }
+
+    private Tip About()
+    {
+        var invite = _party.IsHost && Together.Address is { Length: > 0 } address ? $"\n{_texts["together.invite", address]}" : "";
+        return new(_texts["together.players"], $"{string.Join(", ", _party.Players.Select(player => player.Name))}\n{_texts["together.players.help"]}{invite}");
+    }
+}

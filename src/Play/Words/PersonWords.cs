@@ -32,6 +32,9 @@ public static class PersonWords
         return $"{names[person * 7 % names.Length]} {(isWoman ? family : family[..^1] + "us")}";
     }
 
+    /// <summary>A first name for a player who did not choose one yet.</summary>
+    public static string AnyName(int number) => number % 2 == 0 ? Women[number / 2 % Women.Length] : Men[number / 2 % Men.Length];
+
     public static string Job(World world, Texts texts, int person)
     {
         var entity = new Entity(person);

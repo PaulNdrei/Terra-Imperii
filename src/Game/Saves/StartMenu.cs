@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Camera;
 using Terra.Game.Interface;
+using Terra.Game.Net;
 using Terra.Play.Saves;
 using Terra.Play.Words;
 
@@ -31,6 +32,7 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
         Root.AddChild(title);
         LeaveTop(130);
         Go(ShowFirst);
+        Say(Together.TakeLastWords());
     }
 
     public override void _Process(double delta)
@@ -66,6 +68,7 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
                 parts.Add(Style.Paragraph(Texts["saves.none-good"], PageWidth, 15, Style.Bad));
             }
         }
+        parts.Add(Choice("menu.together", () => Lend(new TogetherMenu()), 22));
         parts.Add(Choice("menu.load", () => Go(ShowLoad), 22));
         parts.Add(Choice("menu.benchmark", () => Leave(Session.ForTrip), 22));
         parts.Add(Choice("menu.options", () => Go(ShowOptions), 22));

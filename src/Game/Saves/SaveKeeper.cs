@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Net;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Saves;
@@ -22,7 +23,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
 
     private readonly Saver _saver = new(Session.Folder, start.File is { } file ? (start.World.Moment, file) : null);
     private readonly double _every = double.Parse(Arguments.Value("save-every") ?? "300", CultureInfo.InvariantCulture);
-    private readonly bool _isByItself = Session.IsForPlayer || Arguments.Value("save-every") is not null;
+    private readonly bool _isByItself = !Together.IsGuest && (Session.IsForPlayer || Arguments.Value("save-every") is not null);
     private double _played = start.Header.Played;
     private double _sinceSave;
     private Task<byte[]>? _picture;
@@ -45,6 +46,11 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
         if (play.Clock.IsPaused)
         {
             play.PausedWords = play.Texts["saves.paused"];
+        }
+        if (Together.IsGuest)
+        {
+            // The others still play here, and each one leads the own body.
+            return;
         }
         foreach (var (person, _) in play.World.All<Controlled>())
         {
@@ -83,7 +89,15 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
 
     public void ForgetPicture() => _picture = null;
 
-    public void Save() => Write(SaveKind.Own, null);
+    public void Save()
+    {
+        if (Together.IsGuest)
+        {
+            play.Say(play.Texts["together.host-saves", play.Party!.Players[0].Name]);
+            return;
+        }
+        Write(SaveKind.Own, null);
+    }
 
     public void Export(string target) => Write(SaveKind.Own, target);
 

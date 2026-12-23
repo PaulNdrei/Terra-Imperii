@@ -41,7 +41,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
         var happened = all.Where(item => item.Count > 0).ToArray();
         var level = happened.Any(item => item.Kind >= NoticeKind.DiedOfHunger) ? Level.Bad : happened.Any(item => item.Kind == NoticeKind.FamilyLeft) ? Level.Low : Level.Good;
         return ($"{texts[$"life.since.{past.Before}"]}: {(happened.Length == 0 ? texts["life.no-moves"]
-            : string.Join(". ", happened.Select(item => texts[$"{(item is { Kind: NoticeKind.Birth, Count: 1 } ? "life.birth" : $"notice.{item.Kind}")}", item.Count])))}", level);
+            : string.Join(", ", happened.Select(item => Inside(texts[item is { Kind: NoticeKind.Birth, Count: 1 } ? "life.birth" : $"notice.{item.Kind}", item.Count]))))}", level);
     }
 
     public (string Text, Level Level) Food()
@@ -55,7 +55,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
     {
         int Total(Func<GoodsLog, Amounts> of) => past.Change(now => of(now.Goods)[good]);
         var (got, given) = (Total(log => log.Got), Total(log => log.Given));
-        var text = $"{texts[$"units.{good}", past.Now.Stock[good]]}. {texts[$"life.since.{past.Before}"]}: {texts["life.goods", Total(log => log.Made), Total(log => log.Used)]}"
+        var text = $"{texts["life.stock", texts[$"units.{good}", past.Now.Stock[good]]]}. {texts[$"life.since.{past.Before}"]}: {texts["life.goods", Total(log => log.Made), Total(log => log.Used)]}"
             + (got > 0 ? $", {texts["life.goods.got", got]}" : "") + (given > 0 ? $", {texts["life.goods.given", given]}" : "");
         return good == Good.Wood
             ? ($"{texts["top.fuel", CityWords.Days(texts, past.Now.FuelDays)]}. {text}", _state.Fuel)
@@ -66,7 +66,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
     {
         var places = world.Ours<Building>().Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).ToArray();
         var open = places.Sum(item => Math.Max(0, item.Component.Kind.Jobs - HireSystem.Workers(world, item.Entity).Count));
-        var text = $"{texts["life.workers", past.Now.Workers]}, {texts["life.free", past.Now.Free]}. {texts["life.idle", past.Now.Idle]}. {texts[open == 0 ? "life.no-places" : "life.places", open]}";
+        var text = $"{texts["life.workers", past.Now.Workers]}, {texts["life.free", past.Now.Free]}. {(past.Now.Idle == 0 ? texts["idle.none"] : texts["life.idle", past.Now.Idle])}. {texts[open == 0 ? "life.no-places" : "life.places", open]}";
         return (text, places.Any(item => HireSystem.Workers(world, item.Entity).Count == 0) ? Level.Low : Level.Good);
     }
 
@@ -76,7 +76,10 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
         var text = Join(texts["life.mood", MoodWords.Name(texts, past.Now.Mood)], Compared("life.better", Math.Abs(change) < SmallMood ? 0 : change, Math.Abs(change)));
         if (Math.Abs(change) >= SmallMood && Strongest(change) is { } cause)
         {
-            text += $". {texts[change > 0 ? "life.mood.better" : "life.mood.worse", texts[new MoodReason(cause, 0).Key]]}";
+            // A good thing hurts only when fewer people have it, such as "Eats bread".
+            var points = Points(past.Now, cause) is not 0 and var now ? now : Points(past.First, cause);
+            var word = points > 0 != change > 0 ? "fewer" : change > 0 ? "better" : "worse";
+            text += $". {texts[$"life.mood.{word}", texts[new MoodReason(cause, 0).Key]]}";
         }
         return (text, _state.Face);
     }
@@ -97,21 +100,24 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
     {
         if (change >= SmallChange)
         {
-            return "more-food";
+            return IsMost(goods => goods.Got) ? "got" : past.Change(now => now.People) < 0 ? "fewer-people" : "more-food";
         }
         if (change > -SmallChange && _state.Food == Level.Good)
         {
             return null;
         }
-        var given = Value(past.Now.Goods.Given) - Value(past.First.Goods.Given);
         var farms = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Farm && Storage.IsReady(world, item.Entity)).ToArray();
         return farms.Length == 0 ? "no-farm"
             : farms.All(item => HireSystem.Workers(world, item.Entity).Count == 0) ? "no-farmers"
             : Clock.IsWinter(world.Now) ? "winter"
-            : given > 0 && given * 2 >= (long)-change * past.Now.People * Needs.FoodPerDay / 100 ? "given"
+            : IsMost(goods => goods.Given) ? "given"
             : change > -SmallChange ? "little"
             : past.Change(now => now.People) > 0 ? "more-people"
             : "eats-more";
+
+        // The neighbor explains at least a half of the change.
+        bool IsMost(Func<GoodsLog, Amounts> of) =>
+            Value(of(past.Now.Goods)) - Value(of(past.First.Goods)) is > 0 and var moved && moved * 2 >= Math.Abs((long)change) * past.Now.People * Needs.FoodPerDay / 100;
     }
 
     private static long Value(Amounts goods) => ((long)goods[Good.Bread] * Needs.FoodIn(Good.Bread)) + ((long)goods[Good.Grain] * Needs.FoodIn(Good.Grain));
@@ -127,6 +133,9 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
     private string Compared(string key, int change, object amount) => past.Samples.Count < 2 ? ""
         : change == 0 ? texts["life.same", texts[$"life.as.{past.Before}"]]
         : texts[change > 0 ? key : $"{key}.not", amount, texts[$"life.than.{past.Before}"]];
+
+    // A notice begins with a large letter, but here it stands after a colon.
+    private static string Inside(string notice) => $"{char.ToLowerInvariant(notice[0])}{notice[1..]}";
 
     private static string Join(string text, string rest) => rest.Length == 0 ? text : $"{text}, {rest}";
 }

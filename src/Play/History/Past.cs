@@ -24,7 +24,7 @@ internal sealed class Past
         _isWhole = known.Count == 0 || Samples[0].At == known[0].At;
 
         // A city from an old save begins in the middle of its life.
-        IsLate = _isWhole && Samples[0].At > 0;
+        IsLate = _isWhole && Samples.Count > 1 && Samples[0].At >= CityHistory.Interval;
     }
 
     /// <summary>The oldest first. There is always one.</summary>

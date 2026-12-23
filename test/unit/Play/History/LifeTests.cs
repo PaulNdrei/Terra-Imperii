@@ -65,7 +65,33 @@ public sealed class LifeTests
         var food = Pantry.FoodDays(town.World);
         Assert.StartsWith($"The food lasts {CityWords.Days(English, food)} days, ", Sentence(town, LifePage.Food));
         Assert.Contains(" fewer than yesterday", Sentence(town, LifePage.Food));
-        Assert.Matches(@"^\d+ loaves\. In the last day: 0 made, \d+ used$", Sentence(town, LifePage.Food, 1));
+        Assert.Matches(@"^\d+ loaves in stores and hands\. In the last day: 0 made, \d+ used$", Sentence(town, LifePage.Food, 1));
+    }
+
+    // The reason must be true: a present is no harvest, and a load for a neighbor is no meal.
+    [Theory]
+    [InlineData(true, 0, "A neighbor brought much of it.")]
+    [InlineData(false, 0, "Much of it went to a neighbor.")]
+    [InlineData(null, 4, "There are more people to feed.")]
+    public void The_sentence_about_food_knows_the_neighbor_and_the_new_people(bool? comes, int more, string why)
+    {
+        var (town, store) = Hamlet(3, 3, (Good.Bread, 80), (Good.Grain, 60));
+        town.Farm(12, 20, 20);
+        town.Run(1_600);
+        var (land, log) = town.World.All<GoodsLog>().Single();
+        var grain = town.Stored(store, Good.Grain);
+        if (comes is { } isGift)
+        {
+            var (change, load) = (isGift ? 20 : -40, Amounts.Of((Good.Grain, isGift ? 20 : 40)));
+            town.World.Set(store, new Stock(town.World.Get<Stock>(store).Held.With(Good.Grain, change)));
+            town.World.Set(land, isGift ? log with { Got = load } : log with { Given = load });
+        }
+        for (var i = 0; i < more; i++)
+        {
+            town.Settler(20 + i, 50);
+        }
+        Assert.True(grain > 40);
+        Assert.EndsWith(why, Sentence(town, LifePage.Food));
     }
 
     [Fact]
@@ -116,8 +142,12 @@ public sealed class LifeTests
                 town.World.Set(new(person), new Mood(reasons.Sum(reason => reason.Value), new(reasons)));
             }
         }
+        town.Run(100);
         Feel(new MoodReason(MoodCause.Bread, 10), new MoodReason(MoodCause.Homeless, -15));
+        new HistorySystem().Tick(town.World);
         town.Run(1);
+        Feel(new MoodReason(MoodCause.Homeless, -15));
+        Assert.EndsWith("10 points worse than at the start. Fewer people now: Eats bread", Look(town, LifePage.Mood).Charts[0].Sentence);
         Feel(new MoodReason(MoodCause.Hungry, -35), new MoodReason(MoodCause.Homeless, -15));
         town.World.Set(new(people[1]), new Mood(-15, new([new(MoodCause.Homeless, -15)])));
         var page = Look(town, LifePage.Mood);
@@ -129,7 +159,7 @@ public sealed class LifeTests
     public void An_old_city_says_that_its_charts_begin_now()
     {
         var (town, _) = Hamlet(2, 2, (Good.Bread, 50));
-        town.Run(300);
+        town.Run(1_600);
         Assert.Empty(Look(town, LifePage.People).Beginning);
         foreach (var (entity, _) in town.World.All<CityHistory>())
         {
@@ -137,7 +167,7 @@ public sealed class LifeTests
         }
         var first = Look(town, LifePage.People, LifeTime.All);
         Assert.Equal("4 people live here", first.Charts[0].Sentence);
-        town.Run(1);
+        town.Run(2);
         Assert.StartsWith("The charts begin", Look(town, LifePage.People).Beginning);
     }
 

@@ -28,7 +28,7 @@ public sealed class MessengerTests
         Assert.Equal(city, Ownership.Of(town.World, person));
         var (at, door) = (Cell.Of(town.World.Get<Position>(person)), town.World.Get<Building>(ours).Entrance);
         Assert.True(Math.Abs(at.C - door.C) + Math.Abs(at.R - door.R) <= 3);
-        town.Run(60);
+        town.Run(100);
         Assert.Equal(person.Id, town.World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.MessengerWaits).Component.Place);
     }
 

@@ -70,6 +70,18 @@ public sealed class Ways
     }
 
     /// <summary>
+    /// Does a part of the search for a long way ahead of time. It changes no answer. Without it, the first step of a
+    /// walk across the map takes a tick of 25 ms.
+    /// </summary>
+    internal void Prepare(World world, Cell from, Cell goal, int cells)
+    {
+        if (CanReach(world, from, goal))
+        {
+            Known(world, goal).Prepare(_map.Outside(_map.Index(from)), cells);
+        }
+    }
+
+    /// <summary>
     /// The next cell on the best way. It is <paramref name="from"/> at the goal. Inside a building, it is the way out.
     /// </summary>
     public Cell Next(World world, Cell from, Cell goal)

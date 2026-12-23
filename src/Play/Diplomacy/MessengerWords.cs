@@ -80,6 +80,9 @@ public static class MessengerWords
         };
     }
 
+    /// <summary>The words as speech. A question has its own sign at the end.</summary>
+    public static string Quote(string words) => words.EndsWith('?') || words.EndsWith('!') ? $"“{words}”" : $"“{words}.”";
+
     /// <summary>What a person does for a journey, such as "Goes home with your answer".</summary>
     public static string Doing(Texts texts, Journey journey) => texts[journey switch
     {

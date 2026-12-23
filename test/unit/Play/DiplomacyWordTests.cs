@@ -161,6 +161,13 @@ public sealed class DiplomacyWordTests
     }
 
     [Fact]
+    public void The_speech_of_a_messenger_ends_with_one_sign()
+    {
+        Assert.Equal("“How is life here?”", MessengerWords.Quote("How is life here?"));
+        Assert.Equal("“We are neighbors.”", MessengerWords.Quote("We are neighbors"));
+    }
+
+    [Fact]
     public void A_trade_that_waits_says_why_and_the_summary_does_not_call_it_a_running_trade()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);

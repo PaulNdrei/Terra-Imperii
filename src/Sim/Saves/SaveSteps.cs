@@ -36,6 +36,9 @@ internal static class SaveSteps
                 saved.AddField(Relation, "Topic", _ => "None");
             }
         },
+
+        // 8: what the player chose before the game. An old city does not know it.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

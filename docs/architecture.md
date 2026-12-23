@@ -41,11 +41,22 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 Three things are different in a shared city (`GameClock.IsShared`): the speed is always normal, an order needs 200 ms, and only the host saves. So a new panel must not trust that an order is in the world at once: ask `GameClock.Waiting`.
 
+## The start of a game
+
+`GameChoices` in `src/Sim` holds all that somebody chose before a game. `NewGame.Create` takes it, and nothing else begins a game: the page, the options of the program, the tests and a shared city all fill it. The land keeps it, so a rule can read it with `GameChoices.Of(world)`, and each save has it.
+
+To add a choice:
+
+1. A field of `GameChoices`, and what it does in `NewGame` or in a system. The field needs a step in `Sim/Saves/SaveSteps.cs`, with a good value for the older games.
+2. `Play/Setup/GameSetup.cs`: one row with its options. `SetupPart` says if it is a city or behind "More". The page, the keyboard and the memory of the last game then work.
+3. `Play/Words/en.json` and `es.json`: `setup.<key>`, and `setup.<key>.<option>` with `.help` for each option. A test names the missing ones.
+4. `test/play/choose-people.txt`: change it, start, and look at the world.
+
 ## Add a map of a real place
 
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
 2. `src/Play/Words/en.json` and `es.json`: `place.<name>` and `place.<name>.help`.
-3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and the picture of its card, `src/Play/Maps/Pictures/<name>.jpg`. The page of a new city finds both by the name, so the code of the game does not change.
+3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and the picture of its card, `src/Play/Maps/Pictures/<name>.jpg`. The page of a new game finds both by the name, so the code of the game does not change.
 4. `bun run capture <file.png> --map=<name>`: look at it.
 
 ## Add a good
@@ -67,7 +78,7 @@ The rules ask for a work, such as "a store", and never for a Roman store. So the
 - `Sim/Civilizations`: `Culture` is the component of the city, and `Building.Builders` says who built a building. Make each new building with `Culture.Plan`, so that it has the look and the size of the city.
 - `Play/Civilizations`: one definition for each civilization, and the list of its gaps.
 - Each city has its own `Culture`, also a neighbor. Ask for the one of a city, or with `Culture.OfThing` for the one of a person or a building.
-- `Game/Saves/NewCityPage.cs` offers each civilization with no gap.
+- `Play/Setup/GameSetup.cs` offers each civilization with no gap on the page of a new game.
 - `Game/Shell/CityLook.cs` gives the definition to the screen when a scene begins.
 
 `docs/civilizations/README.md` has the checklist of all parts.

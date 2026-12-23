@@ -1,9 +1,24 @@
 # options: --menu=1 --civilizations=all --size=1280x720 --quality=low
-# A player chooses the people and the land, and the city has both. The choice of a land does not change the people.
+# One click starts a good game. Then the player changes each choice, and the world follows each one. The next page
+# remembers them.
 click menu.new
 wait 1
 expect chosen:new
-click menu.civilization.Egypt
+click menu.begin
+reload
+expect menu:0
+expect place:none
+expect civilization:Rome
+expect others:Egypt
+key Esc
+click menu.to-start
+reload
+click menu.new
+wait 1
+click menu.setup.people
+expect option:people=Egypt
+click menu.setup.neighbor.next
+expect option:neighbor=Rome
 click menu.place.alexandria
 expect chosen:alexandria
 wait 0.5
@@ -12,3 +27,17 @@ reload
 expect menu:0
 expect place:alexandria
 expect civilization:Egypt
+expect others:Rome
+key Esc
+click menu.to-start
+reload
+click menu.new
+wait 1
+expect chosen:alexandria
+expect option:people=Egypt
+click menu.setup.neighbor.before
+click menu.setup.neighbor.before
+expect option:neighbor=none
+click menu.begin
+reload
+expect others:none

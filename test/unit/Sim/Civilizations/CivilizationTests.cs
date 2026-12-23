@@ -25,7 +25,7 @@ public sealed class CivilizationTests
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
-        var world = NewGame.Create(12, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(12), GameRules.Systems());
         ulong WithoutCulture()
         {
             var copy = world.Copy([]);
@@ -56,7 +56,7 @@ public sealed class CivilizationTests
     [Fact]
     public void Each_city_builds_in_its_own_way()
     {
-        var world = NewGame.Create(12, GameRules.Systems(), true, neighbor: Civilization.Egypt);
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Egypt }, GameRules.Systems());
         var city = Assert.Single(world.All<City>()).Entity.Id;
         Assert.Equal((Civilization.Rome, Civilization.Egypt), (Culture.Of(world), Culture.Of(world, city)));
 
@@ -72,7 +72,7 @@ public sealed class CivilizationTests
     [Fact]
     public void An_Egyptian_village_has_Egyptian_buildings_that_do_not_touch()
     {
-        foreach (var world in new[] { NewGame.Create(12, GameRules.Systems(), civilization: Civilization.Egypt), NewGame.Create("latium", GameRules.Systems(), civilization: Civilization.Egypt) })
+        foreach (var world in new[] { NewGame.Create(GameChoices.Land(12) with { People = Civilization.Egypt }, GameRules.Systems()), NewGame.Create(GameChoices.At("latium") with { People = Civilization.Egypt }, GameRules.Systems()) })
         {
             var buildings = world.All<Building>().Select(item => item.Component).ToArray();
             Assert.Equal(Civilization.Egypt, Culture.Of(world));
@@ -144,7 +144,7 @@ public sealed class CivilizationTests
     [Fact]
     public void A_save_keeps_the_civilization()
     {
-        var world = NewGame.Create(3, [], civilization: Civilization.Egypt);
+        var world = NewGame.Create(GameChoices.Land(3) with { People = Civilization.Egypt }, []);
         var loaded = SaveFile.Read(SaveFile.Write(world, new SaveHeader { City = 1 }, []), []);
         Assert.Equal(Civilization.Egypt, Culture.Of(loaded));
         Assert.Equal(world.StateHash(), loaded.StateHash());

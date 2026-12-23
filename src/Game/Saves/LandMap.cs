@@ -1,0 +1,200 @@
+using Godot;
+using Terra.Game.Interface;
+using Terra.Play.Setup;
+using Terra.Play.Words;
+using Terra.Sim.Terrain;
+
+namespace Terra.Game.Saves;
+
+/// <summary>The large map on the page of a new game: the land from above, and a flag where each city starts.</summary>
+internal sealed partial class LandMap : PanelContainer
+{
+    // A large screen shows the map larger than the units of the interface.
+    private const int MostPixels = 640;
+
+    // A player who types a number does not want a land for each digit.
+    private const double Patience = 0.3;
+
+    private readonly Dictionary<(string Place, ulong Number), Painted> _painted = [];
+    private readonly TextureRect _picture;
+    private readonly Control _flags;
+    private readonly Texts _texts;
+    private readonly Func<GameChoices> _wish;
+    private readonly Func<string, Texture2D?> _first;
+    private (string, ulong)? _shown;
+    private (string, ulong) _wanted;
+    private double _waited = Patience;
+    private bool _isPainting;
+
+    public LandMap()
+        : this(0, Shell.Language.Texts, () => GameChoices.Land(0), _ => null)
+    {
+    }
+
+    /// <param name="side">The length of each side.</param>
+    /// <param name="texts">The words of the player.</param>
+    /// <param name="wish">The choices of this moment.</param>
+    /// <param name="first">The finished picture of a real place. It shows until the land itself is ready.</param>
+    public LandMap(float side, Texts texts, Func<GameChoices> wish, Func<string, Texture2D?> first)
+    {
+        (_texts, _wish, _first) = (texts, wish, first);
+        CustomMinimumSize = new(side, side);
+        AddThemeStyleboxOverride("panel", Border());
+        _picture = Style.Quiet(new TextureRect
+        {
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            TextureFilter = TextureFilterEnum.LinearWithMipmaps,
+        });
+        AddChild(_picture);
+        _flags = Style.Quiet(new Control());
+        _flags.Draw += DrawFlags;
+        AddChild(_flags);
+    }
+
+    /// <summary>A land is ready.</summary>
+    public event Action<GameChoices, Texture2D>? Finished;
+
+    /// <summary>The color of the first city.</summary>
+    public Color Mine
+    {
+        get;
+        set
+        {
+            field = value;
+            _flags.QueueRedraw();
+        }
+    }
+
+    /// <summary>The land of this moment has room for another city. It is true until the land is ready.</summary>
+    public bool HasRoom => Now is not { } now || now.Land.Neighbor is not null;
+
+    private Painted? Now => _painted.GetValueOrDefault(KeyOf(_wish()));
+
+    public override void _Process(double delta)
+    {
+        var wish = _wish();
+        var key = KeyOf(wish);
+        (_wanted, _waited) = key == _wanted ? (key, _waited + delta) : (key, _shown is null || wish.Place.Length > 0 ? Patience : 0);
+        if (_painted.TryGetValue(key, out var painted))
+        {
+            Show(key, painted.Texture);
+        }
+        else if (wish.Place.Length > 0 && _first(wish.Place) is { } first)
+        {
+            Show(key, first);
+        }
+
+        // The old land is pale while the new one is not ready.
+        var (clear, flags) = (_shown == key ? 1f : 0.35f, painted is null ? 0f : 1f);
+        _picture.Modulate = new(1, 1, 1, Mathf.MoveToward(_picture.Modulate.A, clear, (float)delta * 4));
+        _flags.Modulate = new(1, 1, 1, painted is null ? 0 : Mathf.MoveToward(_flags.Modulate.A, flags, (float)delta * 5));
+        if (painted is null && _waited >= Patience && !_isPainting)
+        {
+            _ = Paint(wish);
+        }
+    }
+
+    /// <summary>The neighbor came or went.</summary>
+    public void Refresh() => _flags.QueueRedraw();
+
+    private void Show((string, ulong) key, Texture2D texture)
+    {
+        if (_picture.Texture == texture && _shown == key)
+        {
+            return;
+        }
+        (_picture.Texture, _shown) = (texture, key);
+        _flags.QueueRedraw();
+    }
+
+    // The land needs about half a second, so another thread makes it.
+    private async Task Paint(GameChoices wish)
+    {
+        _isPainting = true;
+        var key = KeyOf(wish);
+        try
+        {
+            var land = await Task.Run(() => LandPreview.Of(wish, MostPixels));
+            if (IsInstanceValid(this) && IsInsideTree())
+            {
+                // Each number is another land, so only the last one stays in the memory.
+                foreach (var old in _painted.Keys.Where(old => old.Place.Length == 0 && key.Place.Length == 0).ToArray())
+                {
+                    _painted.Remove(old);
+                }
+                var texture = Smooth(ImageOf(land.Side, [.. land.Pixels]));
+                _painted[key] = new(land, texture);
+                Finished?.Invoke(wish, texture);
+            }
+        }
+        catch (Exception error)
+        {
+            // The page stays without the picture, and the player can still start.
+            GD.PushWarning($"The land {key} was not painted: {error}");
+            if (IsInstanceValid(this) && IsInsideTree())
+            {
+                _painted[key] = new(new(0, [], default, null), new ImageTexture());
+            }
+        }
+        finally
+        {
+            _isPainting = false;
+        }
+    }
+
+    private void DrawFlags()
+    {
+        if (Now is not { Land.Pixels.Count: > 0 } now)
+        {
+            return;
+        }
+        if (_wish().Neighbor is not null && now.Land.Neighbor is { } other)
+        {
+            DrawFlag(other, Style.Neighbor, _texts["setup.neighbor"]);
+        }
+        DrawFlag(now.Land.Mine, Mine, _texts["setup.people"]);
+    }
+
+    // The foot of the pole is the exact place.
+    private void DrawFlag(Spot spot, Color color, string name)
+    {
+        const int letters = 17;
+        const float high = 30;
+        var foot = new Vector2((float)spot.East, (float)spot.South) * _flags.Size;
+        var top = foot - new Vector2(0, high);
+        _flags.DrawCircle(foot, 6.5f, Style.Marble, true, -1, true);
+        _flags.DrawCircle(foot, 4.5f, color, true, -1, true);
+        _flags.DrawLine(foot, top, Style.Marble, 5, true);
+        _flags.DrawLine(foot, top, Style.BronzeDark, 2.5f, true);
+        Vector2[] cloth = [top, top + new Vector2(24, 2), top + new Vector2(18, 8), top + new Vector2(24, 14), top + new Vector2(0, 16)];
+        _flags.DrawColoredPolygon(cloth, color);
+        _flags.DrawPolyline([.. cloth, cloth[0]], Style.Marble, 1.5f, true);
+        var width = Style.Title.GetStringSize(name, HorizontalAlignment.Left, -1, letters).X;
+
+        // The name never leaves the map.
+        var at = new Vector2(Mathf.Clamp(foot.X - (width / 2), 6, Mathf.Max(6, _flags.Size.X - width - 6)), foot.Y + 24 > _flags.Size.Y ? top.Y - 6 : foot.Y + 22);
+        _flags.DrawStringOutline(Style.Title, at, name, HorizontalAlignment.Left, -1, letters, 7, Style.Marble);
+        _flags.DrawString(Style.Title, at, name, HorizontalAlignment.Left, -1, letters, Style.Ink);
+    }
+
+    public static Image ImageOf(int side, byte[] pixels) => Image.CreateFromData(side, side, false, Image.Format.Rgb8, pixels);
+
+    // Without the smaller copies, a coast shows steps on a small screen.
+    public static ImageTexture Smooth(Image image)
+    {
+        image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
+    }
+
+    private static (string Place, ulong Number) KeyOf(GameChoices choices) => (choices.Place, choices.Number);
+
+    private static StyleBoxFlat Border()
+    {
+        var box = Style.Box(Style.MarbleShade, Style.Bronze, 4, 3);
+        box.SetContentMarginAll(3);
+        return box;
+    }
+
+    private sealed record Painted(LandPreview Land, Texture2D Texture);
+}

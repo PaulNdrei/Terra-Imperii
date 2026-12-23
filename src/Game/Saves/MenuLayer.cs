@@ -7,6 +7,7 @@ using Terra.Play.Keys;
 using Terra.Play.Saves;
 using Terra.Play.Words;
 using Terra.Sim.Saves;
+using Terra.Sim.Terrain;
 
 namespace Terra.Game.Saves;
 
@@ -73,6 +74,14 @@ internal abstract partial class MenuLayer : CanvasLayer
     protected virtual void Back() => Go(ShowFirst);
 
     protected Control Root => _all;
+
+    /// <summary>A large page needs the whole height of a small screen, so the title over it goes away.</summary>
+    public virtual void ShowTitle(bool isShown)
+    {
+    }
+
+    /// <summary>The page of a new game calls it. The menu of a shared city also opens the city to the other players.</summary>
+    protected virtual void Begin(GameChoices choices) => Leave(() => Session.New(choices));
 
     /// <summary>Keeps the plate below a title.</summary>
     protected void LeaveTop(float height)

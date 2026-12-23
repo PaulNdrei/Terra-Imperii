@@ -37,4 +37,6 @@ bun install && bun run setup
 
 ## Windows
 
+`bun run setup` also builds `OutOfSight.exe` in the tools folder, with the C# compiler of Windows. It starts a program on a hidden desktop, so the windows of the game never cover your work. `bun run play` shows its window. Set `TERRA_SHOW=1` to see the windows of the other commands too, for example to open the Godot editor with `bun run godot -e`.
+
 The native launcher needs the C++ Build Tools of Visual Studio 2022. Only `bun run build` uses them.

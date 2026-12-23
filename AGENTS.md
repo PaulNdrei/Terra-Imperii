@@ -6,21 +6,21 @@ Use the `make-change` skill for every change. It takes a request to a published 
 
 ## Map
 
-| Path             | Content                                                                                                         |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| `src/Sim/`       | The rules of the game, in plain C#. No Godot. One folder for each feature.                                      |
-| `src/Game/`      | The Godot project: it draws, plays sound and reads input. One folder for each feature.                          |
-| `src/Play/`      | What the player does and reads, with no Godot: time, selection, orders and texts.                               |
-| `src/Updates/`   | The check, download and install of a new version. The game and the launcher use it.                             |
-| `src/Launcher/`  | The small program that starts the newest installed version.                                                     |
-| `art/buildings/` | The scripts that make the models, for Blender.                                                                  |
-| `art/music/`     | The synthesizer, the scores and the recipes of all music and sounds, in Python.                                 |
-| `art/people/`    | The Blender scripts of the people, their tools and their animations.                                            |
-| `scripts/`       | The build tools and the checks, for Bun.                                                                        |
-| `install/`       | The install scripts of the player.                                                                              |
-| `site/`          | The web page of the game, in plain HTML. After a release, remove the marks `data-soon` that are no longer true. |
-| `test/unit/`     | The tests. The folders follow `src` and `scripts`.                                                              |
-| `docs/setup.md`  | How to prepare a computer or a cloud machine.                                                                   |
+| Path             | Content                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| `src/Sim/`       | The rules of the game, in plain C#. No Godot. One folder for each feature.             |
+| `src/Game/`      | The Godot project: it draws, plays sound and reads input. One folder for each feature. |
+| `src/Play/`      | What the player does and reads, with no Godot: time, selection, orders and texts.      |
+| `src/Updates/`   | The check, download and install of a new version. The game and the launcher use it.    |
+| `src/Launcher/`  | The small program that starts the newest installed version.                            |
+| `art/buildings/` | The scripts that make the models, for Blender.                                         |
+| `art/music/`     | The synthesizer, the scores and the recipes of all music and sounds, in Python.        |
+| `art/people/`    | The Blender scripts of the people, their tools and their animations.                   |
+| `scripts/`       | The build tools and the checks, for Bun.                                               |
+| `install/`       | The install scripts of the player.                                                     |
+| `site/`          | The web page of the game, in plain HTML. It is the showcase of the large features.     |
+| `test/unit/`     | The tests. The folders follow `src` and `scripts`.                                     |
+| `docs/setup.md`  | How to prepare a computer or a cloud machine.                                          |
 
 Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only the line `@AGENTS.md`. Read the one of the folder that you change. Do not load the others.
 
@@ -45,7 +45,9 @@ Use `bun run dotnet`, `bun run godot` and `bun run blender`. They run our own ve
 - **Test first.** Write a test that fails, then the code that passes it. Test behavior, and keep each test fast. Do not test the same thing twice.
 - **Put a rule of play in `src/Sim`,** never in `src/Game`. Then a test can prove it with no screen.
 - **Everything that we make has its source here:** the scripts of the models, the scores of the music and the synthesizer. Commit the source and the result together.
+- **Never open a window in front of the person.** `capture`, `play-test` and `bun run godot` hide theirs, so never run `play` and never set `TERRA_SHOW`. Start an installed game as `<tools>/out-of-sight/OutOfSight.exe <install>/versions/<version>/TerraImperiiGame.exe`, not by its launcher: the game ends with the launcher.
 - **Look at each visual change.** Take a capture and open it. A passed test does not show if a scene looks good. Then run `bun run motion`, because a flicker or a jump shows only in motion.
+- **Keep the web page in `site/` true.** A large feature, or a change of something that the page shows, updates it in the same PR.
 - **Name the origin of each decision** in the issue: the person or an agent.
 - **Free material only:** CC0, or a license that allows a paid game. Add the credit to `docs/credits.md`.
 

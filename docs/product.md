@@ -41,7 +41,7 @@ There are three levels. Each automatic action of a citizen must also be possible
 
 1. **Workplace.** The player builds a workplace. Free citizens take the jobs.
 2. **Order.** The player selects a citizen and assigns a job.
-3. **Direct control.** The player takes the body of a citizen, in first person or close third person. When the citizen dies, the player goes back to the normal camera.
+3. **Direct control.** The player becomes a citizen, in first person or close third person. When the citizen dies, the player goes back to the normal camera.
 
 Direct control runs at normal speed. [P] Direct work (chop, carry, store) comes first. Direct combat comes second: shield, dodge and timed attacks. Both belong to version 1. [P]
 
@@ -178,7 +178,7 @@ A job has a target. The target is a place or another entity. [P]
 - Local network first. The design must allow internet play later. [P]
 - The speed is always normal in multiplayer. [P]
 - First step: two to four players care for one city, and all give orders to the same people. A city for each player comes later. [A]
-- The first player who takes a body leads it. Nobody else can move it until it is free. [A]
+- The first player who becomes a citizen leads them. Nobody else can move that citizen until they are free. [A]
 - Only the host saves the city. When the host leaves, the city closes for all. [A]
 - When a computer is late, the others wait and read its name. After one minute, the others go on without it. [A]
 - A player has a Roman name first and can change it. The game never sends the name of the computer account. [A]

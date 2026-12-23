@@ -28,7 +28,7 @@ def make(recipe: dict, area: earth.Window, height: np.ndarray, biomes: np.ndarra
     """The bytes of the file. All numbers are whole and little-endian, and the lengths are millimetres."""
     frame = shape.Frame(recipe)
     columns, rows = area.place(*frame.earth(*shape.grid(frame)))
-    game = shape.stretched(height, shape.open_sea(height), recipe["stretch"])
+    game = shape.stretched(height, shape.shore(height, area, recipe), recipe["stretch"])
     land = shape.raise_hills(shape.at_points(game, columns, rows), frame, recipe["hills"])
     river = shape.river(height, area, frame, recipe["river"]["course"])
     kinds = sorted(set(biomes.flat))

@@ -20,11 +20,11 @@ public sealed class RealMapTests
     private static Land LandOf(string name) => WorldOf(name).All<Land>().Single().Component;
 
     [Fact]
-    public void The_game_has_latium_and_the_bay_of_naples() => Assert.Equal(["latium", "naples"], NewGame.Maps);
+    public void The_game_has_its_five_real_places() => Assert.Equal(["alexandria", "athens", "carthage", "latium", "naples"], NewGame.Maps);
 
     [Fact]
     public void An_unknown_name_says_which_maps_there_are() =>
-        Assert.Contains("latium, naples", Assert.Throws<ArgumentException>(() => NewGame.Create("atlantis", [])).Message);
+        Assert.Contains("carthage, latium", Assert.Throws<ArgumentException>(() => NewGame.Create("atlantis", [])).Message);
 
     [Theory]
     [MemberData(nameof(Names))]

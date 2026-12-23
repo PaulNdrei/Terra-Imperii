@@ -1,0 +1,36 @@
+{
+  "about": "The Gulf of Tunis with the place of Carthage, the Medjerda and Cape Bon. About 100 km become 1.5 km.",
+  "west": 10.0,
+  "east": 11.13,
+  "south": 36.5,
+  "north": 37.403,
+  "cells": 768,
+  "seed": 814,
+  "city": { "name": "Carthage, between the river and the hill of Byrsa", "at": [10.28, 36.88] },
+  "quarry": { "name": "Djebel Ammar", "at": [10.065, 36.875] },
+  "stretch": [
+    [0, 1.2],
+    [20, 3.2],
+    [60, 6],
+    [150, 11],
+    [400, 34],
+    [750, 66]
+  ],
+  "river": {
+    "name": "Medjerda, with its mouth of the time of Carthage",
+    "course": [
+      [9.98, 36.82],
+      [10.0, 36.92],
+      [10.05, 36.97],
+      [10.13, 36.96],
+      [10.19, 36.93],
+      [10.225, 36.905],
+      [10.255, 36.905],
+      [10.29, 36.95]
+    ]
+  },
+  "hills": [
+    { "name": "Byrsa", "at": [10.323, 36.853], "radius": 14, "height": 5 },
+    { "name": "Bou Kornine, higher to stand out", "at": [10.33, 36.65], "radius": 40, "height": 14 }
+  ]
+}

@@ -10,10 +10,6 @@ namespace Terra.Game.Falls;
 /// </summary>
 internal sealed partial class FallingTree : Node3D
 {
-    // The branches below the trunk bend and break, so the crown is only this part of its width there.
-    private const float Pressed = 0.4f;
-    private const float MostRise = 0.28f;
-
     private readonly ShaderMaterial _wood;
     private readonly ShaderMaterial _butt;
     private readonly TreeFall _fall;
@@ -22,7 +18,7 @@ internal sealed partial class FallingTree : Node3D
     private readonly GeometryInstance3D[] _crown = [];
 
     public FallingTree()
-        : this(default, default, null!, 0, null!)
+        : this(default, default, null!, 0, null!, null!)
     {
     }
 
@@ -31,7 +27,8 @@ internal sealed partial class FallingTree : Node3D
     /// <param name="land">The ground and the shapes of the trees.</param>
     /// <param name="detail">0 is for a tree next to the camera.</param>
     /// <param name="butt">The lower end of the trunk.</param>
-    public FallingTree(PlantedTree tree, Vector2 along, LandView land, int detail, Mesh butt)
+    /// <param name="form">The room of the crown.</param>
+    public FallingTree(PlantedTree tree, Vector2 along, LandView land, int detail, Mesh butt, CrownForm form)
     {
         Tree = tree;
         Along = along.Normalized();
@@ -58,16 +55,10 @@ internal sealed partial class FallingTree : Node3D
             AddChild(part);
         }
 
-        var points = shapes[0].Mesh.SurfaceGetArrays(0);
-        var (places, colors) = (points[(int)Mesh.ArrayType.Vertex].AsVector3Array(), points[(int)Mesh.ArrayType.Color].AsColorArray());
-        var leaves = places.Where((_, i) => colors[i].A > 0.5f).ToArray();
-        (Low, High) = (leaves.Min(point => point.Y) * copy.Size.Y, leaves.Max(point => point.Y) * copy.Size.Y);
-        Wide = leaves.Max(point => new Vector2(point.X, point.Z).Length()) * copy.Size.X;
-        var rise = leaves.Where(point => point.Y > StumpMeshes.Cut + 1)
-            .Max(point => ((new Vector2(point.X, point.Z).Length() * Pressed) - StumpMeshes.Cut) / (point.Y - StumpMeshes.Cut));
+        (Low, High, Wide) = (form.Low * copy.Size.Y, form.High * copy.Size.Y, form.Wide * copy.Size.X);
         var far = High * 0.75f;
         var slope = Mathf.Atan((land.HeightAt(edge.X + (Along.X * far), edge.Y + (Along.Y * far)) - copy.Place.Y) / far);
-        _fall = new TreeFall(Mathf.Clamp((Mathf.Pi / 2) - Mathf.Clamp(rise, 0.02f, MostRise) - slope, 0.8f, 2.1f));
+        _fall = new TreeFall(Mathf.Clamp((Mathf.Pi / 2) - form.Rise - slope, 0.8f, 2.1f));
     }
 
     public PlantedTree Tree { get; }

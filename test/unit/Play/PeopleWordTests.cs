@@ -3,11 +3,14 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
+using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Living;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Play.Tests;
@@ -91,6 +94,55 @@ public sealed class PeopleWordTests
         town.World.Set(home, Stock.Empty);
         Assert.Equal("The pantry is empty", HomeWords.Food(town.World, English, home.Id));
         Assert.NotEqual("Empty: it waits for a family", BuildingWords.State(town.World, English, home.Id));
+    }
+
+    [Fact]
+    public void The_warmth_of_a_person_tells_about_the_clothes()
+    {
+        var town = new SmallTown();
+        var person = town.Settler(20, 20);
+        string Clothes() => NeedWords.Clothes(town.World, English, person.Id);
+        Assert.Equal("", Clothes());
+        town.Building(BuildingType.Weaver, 30, 20);
+        Assert.Equal("Has no warm clothes for the winter.", Clothes());
+        Assert.Equal("", NeedWords.Clothes(town.World, English, town.Settler(22, 20, 2).Id));
+        town.World.Set(person, new Garment(Garment.Lasts));
+        Assert.Equal("Has warm clothes and feels little cold outside. The home still needs wood.", Clothes());
+        town.World.Set(person, new Garment(Calendar.TicksPerYear - 1));
+        Assert.Equal("The warm clothes wear out in less than a year.", Clothes());
+    }
+
+    [Fact]
+    public void A_sheepfold_says_where_its_sheep_are()
+    {
+        var town = new SmallTown();
+        var fold = town.Building(BuildingType.Sheepfold, 20, 20);
+        town.World.Set(town.Person(22, 30), new Job(fold.Id, true));
+        town.Run(1);
+        string State() => BuildingWords.State(town.World, English, fold.Id);
+        var flock = town.World.Get<Flock>(fold)! with { ShornIn = 0, Shorn = Flocks.Sheep };
+        town.World.Set(fold, flock);
+        Assert.StartsWith("The sheep rest at home.", State(), StringComparison.Ordinal);
+        town.World.Set(fold, flock with { At = SmallTown.At(50, 50) });
+        Assert.StartsWith("The sheep are on the grass.", State(), StringComparison.Ordinal);
+        town.World.Set(fold, flock with { Fleece = 0, DrankAt = -2 * Calendar.TicksPerDay });
+        Assert.StartsWith("The sheep find no water", State(), StringComparison.Ordinal);
+
+        // A sheep gives three bundles, so two free places are not enough.
+        town.World.Set(fold, new Stock(Amounts.Of((Good.Wool, 38))));
+        Assert.Equal(English["state.output-full", English["good.Wool"]], State());
+    }
+
+    [Fact]
+    public void A_sheepfold_on_sand_says_that_it_needs_grass()
+    {
+        var town = new SmallTown(ground: (_, _) => Ground.Sand);
+        var fold = town.Building(BuildingType.Sheepfold, 20, 20);
+        town.World.Set(town.Person(22, 30), new Job(fold.Id, true));
+        town.Run(1);
+        town.World.Set(fold, town.World.Get<Flock>(fold)! with { ShornIn = 0, Shorn = Flocks.Sheep });
+        town.Run(300);
+        Assert.Equal(English["state.sheep-no-grass"], BuildingWords.State(town.World, English, fold.Id));
     }
 
     [Theory]

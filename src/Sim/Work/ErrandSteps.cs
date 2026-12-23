@@ -4,6 +4,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -13,7 +14,7 @@ namespace Terra.Sim.Work;
 internal static class ErrandSteps
 {
     /// <summary>The next action, or null when the errand is done or no longer possible.</summary>
-    public static Act? Next(World world, Ways ways, Entity person, Errand errand)
+    public static Act? Next(World world, Ways ways, Pastures pastures, Entity person, Errand errand)
     {
         var hands = world.Get<Hands>(person);
         if (PutAway(world, ways, person, errand, hands) is { } first)
@@ -37,6 +38,10 @@ internal static class ErrandSteps
         if (Tool(world, ways, person, errand, hands) is { } tool)
         {
             return tool;
+        }
+        if (errand.Kind == ErrandKind.Herd)
+        {
+            return pastures.Next(world, ways, person, target);
         }
         var isInside = errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Craft or ErrandKind.Learn or ErrandKind.Train)
             || Reach.Inside(world, world.Get<Position>(person), target);
@@ -129,6 +134,7 @@ internal static class ErrandSteps
         ErrandKind.Demolish => Deed.Demolish,
         ErrandKind.Learn => Deed.Learn,
         ErrandKind.Train => Deed.Train,
+        ErrandKind.Herd => Deed.Herd,
         _ => world.TryGet<Building>(new(errand.To), out var building) ? building.Kind.Recipe?.Deed ?? Deed.Dig : Deed.Dig,
     };
 }

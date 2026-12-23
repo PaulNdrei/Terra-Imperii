@@ -32,6 +32,15 @@ internal sealed partial class Regrowth(SimWorld world, ForestView forest, Detail
     {
     }
 
+    public override void _Ready()
+    {
+        // Now, and not at the last blow, because the work would stop the picture for a moment.
+        foreach (var shape in Enum.GetValues<TreeShape>())
+        {
+            _stumpShapes[shape] = [[new(StumpMeshes.Stump(shape), material, Shadow: GeometryInstance3D.ShadowCastingSetting.On)], []];
+        }
+    }
+
     public override void _Process(double delta)
     {
         var now = (world.Revision<Stump>(), world.Revision<Sapling>(), world.Now / TicksBetweenLooks);
@@ -115,10 +124,7 @@ internal sealed partial class Regrowth(SimWorld world, ForestView forest, Detail
 
     private DetailCopies MakeStumps(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies[]? old)
     {
-        if (!_stumpShapes.TryGetValue(shape, out var details))
-        {
-            _stumpShapes[shape] = details = [[new(StumpMeshes.Stump(shape), material, Shadow: GeometryInstance3D.ShadowCastingSetting.On)], []];
-        }
+        var details = _stumpShapes[shape];
         var made = new DetailCopies(watch, copies, details, [StumpLimit], details[0][0].Mesh);
         if (old is not null)
         {

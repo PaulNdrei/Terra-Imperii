@@ -28,7 +28,7 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
     private const int LeavesOfTree = 90;
 
     private readonly Dictionary<int, Shown> _shown = [];
-    private readonly Dictionary<TreeShape, Mesh> _butts = [];
+    private readonly Dictionary<TreeShape, (Mesh Butt, CrownForm Crown)> _forms = [];
     private readonly RandomNumberGenerator _random = new();
     private FallDebris _debris = null!;
 
@@ -40,8 +40,12 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
     public override void _Ready()
     {
         AddChild(_debris = new FallDebris());
+        foreach (var shape in Enum.GetValues<TreeShape>())
+        {
+            _forms[shape] = (StumpMeshes.Butt(shape), CrownForm.Of(shape));
+        }
         var paint = land.Paint("res://Falls/falling_tree.gdshader");
-        AddChild(new WarmUp(Scatter.Make(ButtOf(TreeShape.Oak), paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.On)));
+        AddChild(new WarmUp(Scatter.Make(_forms[TreeShape.Oak].Butt, paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.On)));
     }
 
     public override void _Process(double delta)
@@ -75,7 +79,8 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         var tree = PlantedTrees.Of(clock.Shown, entity, new SimTree(stump.Kind, stump.SizePermille, stump.Turn));
         var place = new Vector3(tree.X, land.HeightAt(tree.X, tree.Z), tree.Z);
         var far = GetViewport().GetCamera3D()?.GlobalPosition.DistanceTo(place) ?? 0;
-        var node = new FallingTree(tree, new(falling.AlongX, falling.AlongZ), land, far < Middle ? 0 : far < Far ? 1 : 2, ButtOf(tree.Shape));
+        var (butt, crown) = _forms[tree.Shape];
+        var node = new FallingTree(tree, new(falling.AlongX, falling.AlongZ), land, far < Middle ? 0 : far < Far ? 1 : 2, butt, crown);
         AddChild(node);
         _shown[entity.Id] = new(node, stump.Since) { IsNear = far < Near };
         if (clock.Shown.Now - stump.Since < Terra.Sim.Core.World.TicksPerSecond)
@@ -191,8 +196,6 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         TreeShape.Oak => new Color("5f8436"),
         _ => new Color("77993f"),
     } is var green ? green.Lerp(new Color("d9973a"), autumn) : default;
-
-    private Mesh ButtOf(TreeShape shape) => _butts.TryGetValue(shape, out var butt) ? butt : _butts[shape] = StumpMeshes.Butt(shape);
 
     private sealed class Shown(FallingTree tree, long since)
     {

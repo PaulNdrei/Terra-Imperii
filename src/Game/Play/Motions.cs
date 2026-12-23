@@ -19,15 +19,15 @@ internal static class Motions
         Deed.Chop => Move.Chop,
         Deed.Build or Deed.Demolish => Move.Hammer,
         Deed.Sow => Move.Sow,
-        Deed.Harvest => Move.Harvest,
+        Deed.Harvest or Deed.Shear => Move.Harvest,
         Deed.Dig => Move.DigStone,
         Deed.Grind => Move.Grind,
-        Deed.Bake => Move.Knead,
+        Deed.Bake or Deed.Weave => Move.Knead,
         Deed.DrawWater => Move.DrawWater,
         Deed.Teach => Move.Talk,
         Deed.Learn => Move.Sit,
         Deed.Take or Deed.Drink => Move.Take,
-        Deed.Put or Deed.Kindle => Move.Put,
+        Deed.Put or Deed.Kindle or Deed.Dress => Move.Put,
         Deed.Sleep => Move.Sleep,
         _ => Move.Idle,
     };
@@ -40,8 +40,9 @@ internal static class Motions
         {
             return HasStone(world, person) ? Tool.Stone : Tool.Hammer;
         }
-        if (motion == Move.Harvest && !hands.HasTool)
+        if (motion == Move.Harvest && !hands.HasTool && DeedOf(world, person) == Deed.Harvest)
         {
+            // The hands pull the grain, and this is slow too. The shears for the wool are always there.
             return Tool.None;
         }
         var home = hands.HasTool ? PersonWords.ToolOf(world, person.Id) : null;
@@ -64,14 +65,17 @@ internal static class Motions
 
     /// <summary>The person cuts a tree with a stone in the hand.</summary>
     public static bool HasStone(SimWorld world, Entity person) =>
-        world.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Chop && HasNoAxe(world, person.Id);
+        DeedOf(world, person) == Deed.Chop && HasNoAxe(world, person.Id);
+
+    private static Deed? DeedOf(SimWorld world, Entity person) => world.TryGet<Doing>(person, out var doing) ? doing.Act.Deed : null;
 
     /// <summary>What the arms carry.</summary>
     public static Load LoadOf(Good good) => good switch
     {
         Good.Wood => Load.Log,
         Good.Stone => Load.Block,
-        Good.Grain or Good.Flour => Load.Sack,
+        Good.Grain or Good.Flour or Good.Wool => Load.Sack,
+        Good.Clothes => Load.Basket,
         Good.Water => Load.Amphora,
         Good.Bread => Load.BreadBasket,
         _ => Load.None,

@@ -3,6 +3,9 @@ using Godot;
 using Terra.Game.Camera;
 using Terra.Play.Selections;
 using Terra.Play.Words;
+using Terra.Sim.Actions;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
 using Terra.Sim.Buildings;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
@@ -80,6 +83,18 @@ internal sealed partial class Robot
         }
     }
 
+    // Turns the wheel until the key offers this deed, such as `choose Eat`.
+    private async Task Choose(string deed)
+    {
+        for (var i = 0; i < direct.Hand.Choices.Count && !IsTrue($"offer:{deed}"); i++)
+        {
+            Send(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true }, _mouse);
+            Send(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown }, _mouse);
+            await Frames(3);
+        }
+        Check($"offer:{deed}");
+    }
+
     private static Cell CellOf(Vector2 at) => new((int)(at.X / 2), (int)(at.Y / 2));
 
     // The notices beside the facts, so a reader can see if they tell the truth.
@@ -130,5 +145,27 @@ internal sealed partial class Robot
         }
         Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, ShiftPressed = isShift }, to);
         await Frames(3);
+    }
+
+    // A part of a panel by its name, such as `Notice0`, `Relative0`, `Home`, `Resident0` or `Page1`.
+    private Control? Part(string name) =>
+        GetParent().FindChildren(name, owned: false).OfType<Control>().FirstOrDefault(part => part.IsVisibleInTree());
+
+    // The people who do this now, such as `doing:Drink`.
+    private IEnumerable<Entity> At(string deed) =>
+        play.World.All<Doing>().Where(item => item.Component.Act.Deed == Enum.Parse<Deed>(deed)).Select(item => item.Entity);
+
+    private IEnumerable<Entity> Parents() => play.World.Ours<Citizen>().Select(item => item.Entity)
+        .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));
+
+    private bool CanClick(Entity person)
+    {
+        if (shown(person.Id) is not { } feet)
+        {
+            return false;
+        }
+        var camera = GetViewport().GetCamera3D();
+        var pixel = camera.UnprojectPosition(feet with { Y = land.SurfaceAt(feet.X, feet.Z) + 0.9f });
+        return GetViewport().GetVisibleRect().HasPoint(pixel) && pointer.At(camera, pixel).Target == person.Id;
     }
 }

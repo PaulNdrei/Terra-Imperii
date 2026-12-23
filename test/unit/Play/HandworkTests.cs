@@ -7,6 +7,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
@@ -69,6 +70,21 @@ public sealed class HandworkTests
         Assert.Equal(words, Look(me).Why);
         Go(me, new(west.C - 4, west.R));
         Assert.Equal("", Look(me).Why);
+    }
+
+    [Fact]
+    public void Inside_the_own_home_nobody_asks_for_the_door()
+    {
+        var home = _town.Building(BuildingType.Hut, 30, 30);
+        _town.Building(BuildingType.Store, 36, 30);
+        var building = _town.World.Get<Building>(home);
+        var me = _town.Puppet(10, 10);
+        _town.World.Set(me, new Resident(home.Id));
+        Assert.All(building.Cells(), cell =>
+        {
+            Go(me, cell);
+            Assert.DoesNotContain("door", Look(me).Why, StringComparison.Ordinal);
+        });
     }
 
     [Fact]

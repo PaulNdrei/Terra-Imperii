@@ -20,6 +20,7 @@ class Model:
         self.body = Part(self.rng)
         self.roof = Part(self.rng)
         self.interior = Part(self.rng, inside=True)
+        self.flame = Part(self.rng, inside=True)  # only a fire that can go out
         self.stages = [Part(self.rng) for _ in range(3)]
         self.markers = {}
         self.pieces = {}  # a road has these in place of the parts of a building
@@ -43,7 +44,7 @@ class Model:
 
     def mirror(self):
         """Changes left and right of everything that is drawn so far."""
-        for part in [self.body, self.roof, self.interior, *self.stages]:
+        for part in [self.body, self.roof, self.interior, self.flame, *self.stages]:
             for face in part.faces:
                 face.points = [Vector((-p.x, p.y, p.z)) for p in reversed(face.points)]
                 face.normals = [Vector((-n.x, n.y, n.z)) for n in reversed(face.normals)]
@@ -61,12 +62,13 @@ class Model:
         bake.paint(self.body, everything, open_top, dusty=True)
         bake.paint(self.roof, everything, everything)
         bake.paint(self.interior, open_top, open_top)
+        bake.paint(self.flame, open_top, open_top)
         for stage in self.stages:
             alone = bake.tree_of([stage])
             bake.paint(stage, alone, alone)
 
     def parts(self):
-        named = {"Body": self.body, "Roof": self.roof, "Interior": self.interior}
+        named = {"Body": self.body, "Roof": self.roof, "Interior": self.interior, "Flame": self.flame}
         named |= {f"Stage{i}": stage for i, stage in enumerate(self.stages, 1)}
         return self.pieces or {name: part for name, part in named.items() if part.faces}
 

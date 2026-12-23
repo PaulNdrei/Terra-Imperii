@@ -10,20 +10,29 @@ namespace Terra.Sim.Paths;
 public sealed record WayNews(long Tick, OldCosts Costs);
 
 /// <summary>The changed cells with their costs from before the change, with a text of its own for the state hash.</summary>
-public sealed class OldCosts(IReadOnlyList<(int Cell, byte Before)> cells)
+public sealed class OldCosts(IEnumerable<OldCost> cells)
 {
-    public IReadOnlyList<(int Cell, byte Before)> Cells { get; } = cells;
+    // An array, because a save can keep it.
+    private readonly OldCost[] _cells = [.. cells];
+
+    public IReadOnlyList<OldCost> Cells => _cells;
 
     public override string ToString() => string.Join(' ', Cells.Select(cell => $"{cell.Cell}:{cell.Before}"));
 }
 
+/// <summary>A cell, and its cost from before the change.</summary>
+public readonly record struct OldCost(int Cell, byte Before);
+
 /// <summary>The person met a new wall on the way to the goal, and walks around it until everybody knows the wall.</summary>
 public sealed record Detour(Cell Goal, long Since);
 
-/// <summary>Remembers the changes of the map. It must be the last system of a tick.</summary>
-public sealed class WayWatchSystem(Ways ways) : ISystem
+/// <summary>
+/// Reads the map before the orders of the tick. A loaded game starts with an empty cache: without this, a new wall of its
+/// first tick is not news, and people take another way than in the game that went on.
+/// </summary>
+public sealed class MapSystem(Ways ways) : ISystem
 {
-    public void Tick(World world) => ways.Watch(world);
+    public void Tick(World world) => ways.Refresh(world);
 }
 
 /// <summary>Writes the changes of the map into the state. It must be the last system.</summary>

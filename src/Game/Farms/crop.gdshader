@@ -39,7 +39,7 @@ void fragment() {
 	vec3 paint = painted(clamp(color, 0.0, 1.0));
 	ALBEDO = seen(paint);
 	EMISSION = paint * lamp_light(place.xz);
-	FOG = haze(place, CAMERA_POSITION_WORLD, 0.0);
+	FOG = air_at(place, CAMERA_POSITION_WORLD);
 	NORMAL = normalize(mix(FRONT_FACING ? NORMAL : -NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.6));
 	ROUGHNESS = 1.0;
 }

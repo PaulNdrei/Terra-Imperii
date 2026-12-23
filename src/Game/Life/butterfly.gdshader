@@ -33,5 +33,5 @@ void fragment() {
 	ALBEDO = seen(paint);
 	EMISSION = paint * 0.08;
 	ROUGHNESS = 1.0;
-	FOG = haze(place, CAMERA_POSITION_WORLD, 0.0);
+	FOG = air_at(place, CAMERA_POSITION_WORLD);
 }

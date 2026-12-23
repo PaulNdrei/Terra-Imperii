@@ -9,10 +9,27 @@ internal abstract class ComponentStore
 
     public abstract string Name { get; }
 
+    public abstract int Place { get; }
+
+    public abstract int Count { get; protected set; }
+
+    /// <summary>A store for a type that only its name gives, from a save. The numbers go up.</summary>
+    public static ComponentStore Make(Type type, IReadOnlyList<int> ids, IReadOnlyList<object> components)
+    {
+        var store = (ComponentStore)Activator.CreateInstance(typeof(ComponentStore<>).MakeGenericType(type))!;
+        for (var i = 0; i < ids.Count; i++)
+        {
+            store.Put(ids[i], components[i]);
+        }
+        return store;
+    }
+
     /// <summary>A small number for each component type of this program. It is not part of any state.</summary>
     protected static int NewKind() => Interlocked.Increment(ref s_kinds) - 1;
 
     public abstract bool Remove(int id);
+
+    protected abstract void Put(int id, object component);
 
     public abstract ComponentStore Copy();
 
@@ -33,7 +50,9 @@ internal sealed class ComponentStore<T> : ComponentStore
     private bool _sharesIds;
     private bool _sharesValues;
 
-    public int Count { get; private set; }
+    public override int Count { get; protected set; }
+
+    public override int Place => Kind;
 
     public override string Name => typeof(T).FullName!;
 
@@ -56,6 +75,8 @@ internal sealed class ComponentStore<T> : ComponentStore
         _values[at] = component;
         Changed();
     }
+
+    protected override void Put(int id, object component) => Set(id, (T)component);
 
     public override bool Remove(int id)
     {

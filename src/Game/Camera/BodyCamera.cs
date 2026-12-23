@@ -21,6 +21,7 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     private const float LeastTiltInside = 1.02f;
     private const float Step = 0.12f;
     private const float Soft = 9;
+    private const float FaceSoft = 4;
 
     // During the work, the camera goes to the side, so that the body does not hide its own hands.
     private const float WorkShoulder = 1.5f;
@@ -38,6 +39,7 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     private float _work;
     private float _kick;
     private bool _isLeaving;
+    private float? _goal;
     private Transform3D _from = Transform3D.Identity;
     private float _fromFov;
 
@@ -67,7 +69,7 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     {
         (_from, _fromFov) = _camera.Current ? (_camera.GlobalTransform, _camera.Fov) : (city.Eye.GlobalTransform, city.Eye.Fov);
         (_turn, _tilt, _shownTilt) = (city.Pose.X, 0.22f, 0.22f);
-        (_flight, _isLeaving, _work, _distance) = (0, false, 0, IsFirstPerson ? 0 : Behind);
+        (_flight, _isLeaving, _work, _distance, _goal) = (0, false, 0, IsFirstPerson ? 0 : Behind, null);
         _camera.GlobalTransform = _from;
         _camera.MakeCurrent();
     }
@@ -79,12 +81,16 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
         (_flight, _isLeaving) = (0, true);
     }
 
+    /// <summary>Turns softly to a direction on the ground, until the player moves the mouse. Y is south.</summary>
+    public void Face(Vector2 way) => _goal = Mathf.Atan2(-way.X, -way.Y);
+
     /// <summary>A small push of the head, for a blow of the own tool.</summary>
     public void Kick() => _kick = 1;
 
     /// <summary>Turns with the mouse, in pixels.</summary>
     public void Look(Vector2 pixels)
     {
+        _goal = pixels == Vector2.Zero ? _goal : null;
         _turn = Mathf.Wrap(_turn - (pixels.X * Sensitivity), -Mathf.Pi, Mathf.Pi);
         _tilt = Mathf.Clamp(_tilt + (pixels.Y * Sensitivity), Lowest, Highest);
     }
@@ -113,6 +119,11 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
             return;
         }
         var blend = 1 - Mathf.Exp(-Soft * seconds);
+        if (_goal is { } goal)
+        {
+            _turn = Mathf.Wrap(Mathf.LerpAngle(_turn, goal, 1 - Mathf.Exp(-FaceSoft * seconds)), -Mathf.Pi, Mathf.Pi);
+            _goal = Mathf.Abs(Mathf.AngleDifference(_turn, goal)) < 0.01f ? null : goal;
+        }
         var isOver = isInside && !IsFirstPerson;
         _shownTilt = Mathf.Lerp(_shownTilt, isOver ? Mathf.Max(_tilt, LeastTiltInside) : _tilt, 1 - Mathf.Exp(-22 * seconds));
         _work = Mathf.Lerp(_work, isWorking && !isOver && !IsFirstPerson ? 1 : 0, 1 - Mathf.Exp(-3.5f * seconds));

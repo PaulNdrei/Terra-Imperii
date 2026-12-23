@@ -23,6 +23,7 @@ Two computers with the same seed and the same orders must have the same world. L
 - **Read the people and the things of a city through `Ownership`,** never from `world.All`. A thing with no `Owner` belongs to the first city, the one of the player. In `src/Play` and `src/Game`, use `world.Ours<T>()` and `world.IsForeign(id)`.
 - **A neighbor acts on the player only through a `Journey`:** a real person with words or goods. Its mind changes when that person is home (`Outcomes`).
 - **The mayor starts only what the city can pay.** A site that waited for stone stopped all other work once, and the city froze.
+- **The save reads the fields of each record by itself.** But each new or other name (a record, a field, an enum value) needs a new format: add a step in `Saves/SaveSteps.cs`, and an empty one for a new component or a new good. Then an old game says "newer" and not "damaged". Run the tests, and commit the two new files of the format. Never write again the file of a format that a release has.
 - **Kinds are data.** A civilization, a unit, a building and a good are entries in a table.
 - **One folder for each feature.** A feature reads another one only through its public components.
 - When you change a rule on purpose, the fixed hash in `WorldTests` can change. Check the reason before you write the new value.

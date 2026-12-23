@@ -23,6 +23,26 @@ namespace Terra.Play.Words;
 public sealed record Notice(
     string Text, int Target, BuildingType? Build = null, Severity Severity = Severity.Info, Position? At = null, string Key = "");
 
+/// <summary>
+/// The notices of the screen. A remark waits a moment, because many of them solve themselves: a new workplace gets its
+/// people one second after it is ready.
+/// </summary>
+public sealed class NoticeList
+{
+    private const int Patience = 3 * World.TicksPerSecond;
+
+    private Dictionary<string, long> _since = [];
+
+    public IReadOnlyList<Notice> Update(World world, Texts texts)
+    {
+        var all = CityWords.AllNotices(world, texts);
+        _since = all.Where(IsRemark).ToDictionary(notice => notice.Text, notice => _since.GetValueOrDefault(notice.Text, world.Now));
+        return [.. all.Where(notice => !IsRemark(notice) || world.Now - _since[notice.Text] >= Patience)];
+    }
+
+    private static bool IsRemark(Notice notice) => notice.Key.Length == 0;
+}
+
 /// <summary>The city in numbers and words.</summary>
 public static class CityWords
 {

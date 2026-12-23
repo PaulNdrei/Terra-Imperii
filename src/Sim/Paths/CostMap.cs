@@ -109,7 +109,7 @@ internal sealed class CostMap
     }
 
     /// <summary>Reads all buildings and fields again. It gives the cells whose cost is different now.</summary>
-    public List<(int Cell, byte Before)> Update(World world)
+    public List<OldCost> Update(World world)
     {
         byte[] next = [.. _land];
         _exits.Clear();
@@ -138,7 +138,7 @@ internal sealed class CostMap
                 _exits[Index(cell)] = Index(cell == building.Door ? building.Entrance : building.Door);
             }
         }
-        List<(int, byte)> changed = [];
+        List<OldCost> changed = [];
         for (var i = 0; i < next.Length; i++)
         {
             if (next[i] == _cost[i])
@@ -147,7 +147,7 @@ internal sealed class CostMap
             }
             // Only a cell that opens or closes can part the land.
             _regions = next[i] == 0 || _cost[i] == 0 ? null : _regions;
-            changed.Add((i, _cost[i]));
+            changed.Add(new(i, _cost[i]));
         }
         _cost = next;
         return changed;

@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
@@ -112,23 +113,54 @@ public sealed class NoticeTests
         var town = new SmallTown();
         town.WaitUntil(3 * Day);
         town.Building(BuildingType.Store, 40, 40, 0, (Good.Wood, 40));
-        town.World.Set(town.Settler(20, 26, needs: Needs.Fresh with { Warmth = 0, Health = 900 }), new Controlled());
+        var home = town.Building(BuildingType.Hut, 20, 30);
+        var cold = town.Settler(20, 26, needs: Needs.Fresh with { Warmth = 0, Health = 900 });
+        town.World.Set(cold, new Controlled());
+        town.World.Set(cold, new Resident(home.Id));
         town.Settler(22, 26);
         town.Run(51);
         Assert.Equal((Severity.Danger, 1), (Find(town, NoticeKind.Freezing)!.Severity, Find(town, NoticeKind.Freezing)!.Count));
         Assert.Null(Find(town, NoticeKind.LittleFuel));
+
+        // The home has wood, and the person is only outside. That is no danger for the city.
+        town.World.Set(home, new Stock(Amounts.Of((Good.Wood, 2))));
+        town.Run(100);
+        Assert.Null(Find(town, NoticeKind.Freezing));
+    }
+
+    [Fact]
+    public void Who_freezes_with_no_home_needs_a_home_and_not_wood()
+    {
+        var town = new SmallTown();
+        town.WaitUntil(3 * Day);
+        var person = town.Settler(20, 26);
+        town.World.Set(person, new Controlled());
+        town.Run(51);
+        Assert.Equal(Severity.Warning, Find(town, NoticeKind.NoHome)!.Severity);
+        town.World.Set(person, Needs.Fresh with { Warmth = 0, Health = 900 });
+        town.Run(100);
+        Assert.Equal(Severity.Danger, Find(town, NoticeKind.NoHome)!.Severity);
+        Assert.Null(Find(town, NoticeKind.Freezing));
+    }
+
+    private static void FirstSteps(SmallTown town)
+    {
+        town.Building(BuildingType.Mill, 8, 8);
+        town.Building(BuildingType.Bakery, 8, 20);
     }
 
     [Fact]
     public void Nobody_says_in_winter_that_a_family_would_come()
     {
         var (town, _) = Hamlet(1, 2, (Good.Bread, 80), (Good.Wood, 40));
+        FirstSteps(town);
         town.Run(151);
         Assert.NotNull(Find(town, NoticeKind.HomesFull));
         var (cold, _) = Hamlet(1, 0, (Good.Bread, 80), (Good.Wood, 40));
         cold.WaitUntil(3 * Day);
         cold.Couple(28, 35);
         cold.Couple(30, 35);
+        FirstSteps(cold);
         cold.Run(151);
         Assert.Null(Find(cold, NoticeKind.HomesFull));
     }
@@ -140,6 +172,9 @@ public sealed class NoticeTests
     {
         var (town, _) = Hamlet(1, people / 2, (Good.Bread, 80), (Good.Wood, 40));
         town.Run(151);
+        Assert.Null(Find(town, NoticeKind.HomesFull)); // The city has no bakery yet, so other things come first.
+        FirstSteps(town);
+        town.Run(100);
         Assert.Equal(isFull, Find(town, NoticeKind.HomesFull) != null);
     }
 

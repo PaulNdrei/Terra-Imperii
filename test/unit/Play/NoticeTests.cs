@@ -58,6 +58,42 @@ public sealed class NoticeTests
         string[] Lines() => [.. CityWords.AllNotices(World, English).Select(notice => notice.Text)];
     }
 
+    // The advice is for a quiet moment. It must not stay in the corner for the whole game.
+    [Fact]
+    public void The_advice_about_full_homes_shows_two_minutes_of_each_day()
+    {
+        bool Shows(long since)
+        {
+            var notice = World.Create();
+            World.Set(notice, new RuleNotice(NoticeKind.HomesFull, Severity.Info, SmallTown.At(9, 9), 0, 4, World.Now - since, 0));
+            var isThere = CityWords.AllNotices(World, English).Count == 1;
+            World.Destroy(notice);
+            return isThere;
+        }
+        Assert.Equal((bool[])[true, true, false, false, true, false], ((long[])[0, 1_199, 1_200, 5_999, 6_000, 7_300]).Select(Shows));
+    }
+
+    // A new workplace gets its people one second later.
+    [Fact]
+    public void A_remark_waits_a_moment_but_a_danger_does_not()
+    {
+        var list = new NoticeList();
+        _town.Building(BuildingType.Mill, 30, 30);
+        Tell(NoticeKind.Thirsty, Severity.Danger, 3);
+        Assert.Equal(["notice.Thirsty"], list.Update(World, English).Select(notice => notice.Key));
+        _town.WaitUntil(20);
+        Assert.DoesNotContain("Mill: nobody works here", list.Update(World, English).Select(notice => notice.Text));
+        _town.WaitUntil(40);
+        Assert.Contains("Mill: nobody works here", list.Update(World, English).Select(notice => notice.Text));
+        var other = _town.Building(BuildingType.Bakery, 10, 30);
+        list.Update(World, English);
+        World.Destroy(other);
+        _town.WaitUntil(100);
+        list.Update(World, English);
+        _town.Building(BuildingType.Bakery, 10, 30);
+        Assert.DoesNotContain("Bakery: nobody works here", list.Update(World, English).Select(notice => notice.Text));
+    }
+
     [Fact]
     public void Food_says_the_days_until_somebody_starves()
     {
@@ -74,6 +110,7 @@ public sealed class NoticeTests
     public void The_cold_and_the_missing_wood_are_one_message()
     {
         var person = _town.Settler(20, 20, needs: new(900, 900, 900, 0, 500, Good.Bread));
+        World.Set(person, new Resident(_town.Building(BuildingType.Hut, 30, 30).Id));
         Tell(NoticeKind.Freezing, Severity.Danger, 16);
         Tell(NoticeKind.LittleFuel, Severity.Danger, 3);
         var notice = Assert.Single(CityWords.AllNotices(World, English));

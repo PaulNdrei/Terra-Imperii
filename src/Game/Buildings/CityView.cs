@@ -4,6 +4,7 @@ using Terra.Game.Moments;
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Homes;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Buildings;
@@ -84,6 +85,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             var apart = eye.DistanceTo(view.Position + (Vector3.Up * 2));
             view.IsOpen = OnlyOpen is { } only ? id == only : IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom);
             view.IsHovered = id == Hovered;
+            view.IsLit = Hearth.IsLit(world, new(id));
         }
     }
 

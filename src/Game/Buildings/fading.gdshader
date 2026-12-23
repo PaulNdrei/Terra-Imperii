@@ -17,7 +17,7 @@ void fragment() {
 	vec3 paint = painted(snowed(clamp(COLOR.rgb, 0.0, 1.0), way));
 	ALBEDO = warmed(seen(paint), clamp(dot(NORMAL, VIEW), 0.0, 1.0));
 	EMISSION = paint * lamp_on(place, way, over);
-	FOG = haze(place, CAMERA_POSITION_WORLD, 0.0);
+	FOG = air_at(place, CAMERA_POSITION_WORLD);
 	ROUGHNESS = 1.0;
 }
 

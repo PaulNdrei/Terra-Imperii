@@ -1,6 +1,7 @@
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Notices;
 
@@ -19,6 +20,7 @@ public sealed record Goal(string Name, int Count, params BuildingType[] Types);
 public static class Goals
 {
     private const string Winter = "Winter";
+    private const int LastCall = 60 * World.TicksPerSecond;
 
     public static readonly IReadOnlyList<Goal> Steps =
     [
@@ -31,10 +33,13 @@ public static class Goals
     /// <summary>The goal of the wood is the next one from the first summer until the first winter. Then it is too late.</summary>
     public static bool IsTimeForWood(World world) => world.Now is >= Calendar.TicksPerDay and < 3 * Calendar.TicksPerDay;
 
+    /// <summary>The last minute of the autumn. Before it, a new site can still take the wood.</summary>
+    public static bool IsLastCallForWood(World world) => IsTimeForWood(world) && world.Now >= (3 * Calendar.TicksPerDay) - LastCall;
+
     public static bool IsWood(int step) => Steps[step].Name == Winter;
 
     public static bool IsDone(World world, int step) => Steps[step] is var goal && goal.Name == Winter
-        ? Pantry.FuelDays(world) >= 100
+        ? Spare(world) >= Logs(world)
         : Ready(world, goal) >= goal.Count;
 
     /// <summary>What the player should do now for this goal: place it, wait for it, or bring people to it.</summary>
@@ -47,7 +52,7 @@ public static class Goals
             var camps = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.WoodCamp).ToArray();
             var hasTrees = RuleNotices.Find(world, NoticeKind.NoTrees) is not { Severity: Severity.Warning };
             var key = hasTrees && camps.Any(item => !world.Has<Site>(item.Entity)) ? "goal.Winter" : camps.Any(item => world.Has<Site>(item.Entity)) ? "goal.Winter.site" : "goal.Winter.camp";
-            return texts[key, Logs(world), Pantry.LogsPerWinterDay, Pantry.Wood(world)];
+            return texts[key, Logs(world), Pantry.LogsPerWinterDay, Spare(world)];
         }
         var sites = world.Ours<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
         if (sites.Length == 0)
@@ -67,9 +72,13 @@ public static class Goals
     /// <summary>How much of the goal is done, from 0 to 1.</summary>
     public static float Share(World world, int step) => Math.Min(1, Steps[step] is { Count: > 0 } goal
         ? Ready(world, goal) / (float)goal.Count
-        : Pantry.Wood(world) / (float)Math.Max(1, Logs(world)));
+        : Spare(world) / (float)Math.Max(1, Logs(world)));
 
     private static int Logs(World world) => world.Ours<Household>().Count * Pantry.LogsPerWinterDay;
+
+    // The wood that stays when each site has what it needs.
+    private static int Spare(World world) =>
+        Math.Max(0, Pantry.Wood(world) - world.Ours<Site>().Sum(item => Storage.Room(world, item.Entity, Good.Wood)));
 
     private static int Ready(World world, Goal goal) =>
         world.Ours<Building>().Count(item => goal.Types.Contains(item.Component.Type) && Storage.IsReady(world, item.Entity));
@@ -83,6 +92,7 @@ public sealed class GoalList
 {
     private readonly HashSet<int> _done = [];
     private bool _hasSaidWood;
+    private bool _hasLooked;
 
     /// <summary>The number of the goal to show, or -1 when all are done.</summary>
     public int Current { get; private set; } = -1;
@@ -93,8 +103,12 @@ public sealed class GoalList
     /// <summary>Looks at the world. It gives the goal that the player reached now, or -1.</summary>
     public int Update(World world)
     {
-        var reached = Current >= 0 && Goals.IsDone(world, Current) ? Current : -1;
+        var reached = Current >= 0 && !Goals.IsWood(Current) && Goals.IsDone(world, Current) ? Current : -1;
         var next = -1;
+
+        // What is done at the first look is old: a loaded game must not give its good news again.
+        var isOld = !_hasLooked;
+        _hasLooked = true;
         for (var i = 0; i < Goals.Steps.Count; i++)
         {
             if (Goals.IsWood(i))
@@ -111,9 +125,14 @@ public sealed class GoalList
                     break;
                 }
 
+                if (!Goals.IsLastCallForWood(world))
+                {
+                    continue;
+                }
+
                 // The wood goes up and down, so the good news comes once.
                 _done.Add(i);
-                reached = _hasSaidWood ? (reached == i ? -1 : reached) : reached < 0 ? i : reached;
+                reached = _hasSaidWood || isOld || reached >= 0 ? reached : i;
                 _hasSaidWood = true;
             }
             else if (Goals.IsDone(world, i))

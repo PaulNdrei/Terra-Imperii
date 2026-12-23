@@ -1,8 +1,22 @@
 # Terra Imperii
 
-A calm city builder with the controls of a strategy game, set in the ancient world. Grow an empire of real people: each one has a home, a job, needs and skills. War is a tool, never the goal.
+**Build a calm Roman city where every citizen is a real person.** Terra Imperii is a free city builder for Windows and Linux, with the controls of a classic strategy game.
 
-**The game is at its very start.** Now it shows only a first landscape. It updates itself, so each new part arrives on its own.
+[**See the trailer and more pictures**](https://guplem.github.io/Terra-Imperii/) (in English and Spanish / en inglés y español)
+
+![The town at sunset, beside the sea](site/media/hero.webp)
+
+Each person has a name, an age, a body and a trade. Someone carries each log and each stone by hand. People live in families, and they get hungry, cold and tired. You can enter the body of anyone and work with your own hands. The town goes through the day, the night and the seasons, and nobody rushes you.
+
+| ![One citizen is selected, and a panel shows who he is](site/media/citizen-en.webp) | ![A baker works in a bakery with an open roof](site/media/bakery.webp) |
+| :---------------------------------------------------------------------------------: | :--------------------------------------------------------------------: |
+|                                Everybody has a name.                                |                     Come near, and the roof opens.                     |
+
+![The town in winter, with snow on the roofs](site/media/winter.webp)
+
+A new city has a neighbor with its own character. It sends messengers, trades with you and guards its borders.
+
+The game is young. It updates itself, so new parts arrive on their own.
 
 ## Install
 
@@ -18,7 +32,12 @@ irm https://github.com/guplem/Terra-Imperii/releases/latest/download/install.ps1
 curl -fsSL https://github.com/guplem/Terra-Imperii/releases/latest/download/install.sh | sh
 ```
 
-Windows can show a blue warning, "Windows protected your PC". It appears because the game has no paid certificate. To play, press **More info**, then **Run anyway**. The game checks the signature of each update before it installs it.
+### If Windows shows a blue message
+
+- **English:** "Windows protected your PC" appears because this free game has no paid certificate. Press **More info**, then **Run anyway**.
+- **Español:** «Windows protegió su PC» aparece porque este juego gratis no tiene un certificado de pago. Pulsa **Más información** y luego **Ejecutar de todas formas**.
+
+The installer checks each file, and the game checks the signature of each update.
 
 ## Develop
 
@@ -26,4 +45,4 @@ Coding agents develop this game. [AGENTS.md](AGENTS.md) explains how, and [docs/
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md): you can use, change and share the game, but not for commercial purposes.
+[PolyForm Noncommercial 1.0.0](LICENSE.md): you can play, change and share the game, but not for commercial purposes. [Credits](docs/credits.md).

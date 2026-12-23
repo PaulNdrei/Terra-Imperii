@@ -23,11 +23,15 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     // After an action, the answer of the rules needs a moment. The same press must not take the next thing.
     private const float Rest = 0.45f;
     private const float SecondsBetweenLooks = 0.1f;
+    private const float NearWell = 4.5f;
+    private const float HalfBeam = 0.45f;
     private const float CameraToGround = 0.3f;
     private const float Trunk = 0.6f;
 
     private readonly MouseHand _hand = new();
     private BodyCamera _camera = null!;
+    private (int Id, BuildingView? View) _well;
+    private bool _isAtWell;
     private Lead? _lead;
     private string _wanted = "";
     private Vector3 _feet;
@@ -192,7 +196,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         if (_lead is not null)
         {
             // From the eyes, a house is whole. From behind, its roof would hide the body.
-            play.City.OnlyOpen = _camera.IsFirstPerson ? 0 : house;
+            LookAtTheWell();
+            play.City.OnlyOpen = _camera.IsFirstPerson ? 0 : Math.Max(house, _well.Id);
         }
         _camera.Follow(_feet, _tall, house != 0, _isLong, (float)delta);
         people.IsNear = _camera.IsActive;
@@ -285,9 +290,36 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         place.Y > land.SurfaceAt(place.X, place.Z) + CameraToGround
         && !land.TreeNear(new(place.X, place.Z), Trunk)
         && !goods.Hides(eyes, place)
-        && !(BuildingAt(place.X, place.Z) is { } house && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
+        && !HidesBehindWell(place)
+        && !(BuildingAt(place.X, place.Z) is { } house && house.Id != _well.Id && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
 
-    // A well has no walls. Its roof stays, and the camera stays behind the body.
+    // The roof of a well would hide a body beside it, so it opens. Who steps up to the well also gets a free view of it.
+    private void LookAtTheWell()
+    {
+        var feet = new Vector2(_feet.X, _feet.Z);
+        Vector2 To(BuildingView view) => new Vector2(view.Position.X, view.Position.Z) - feet;
+        var (id, well) = play.City.Views.Where(item => item.Value is { IsReady: true, Building.Type: BuildingType.Well })
+            .OrderBy(item => To(item.Value).LengthSquared()).FirstOrDefault(item => To(item.Value).Length() < NearWell);
+        var isUp = well?.Building.Covers(new(Mathf.FloorToInt(feet.X / 2), Mathf.FloorToInt(feet.Y / 2))) == true;
+        if (isUp && !_isAtWell)
+        {
+            _camera.Face(To(well!));
+        }
+        (_well, _isAtWell) = ((id, well), isUp);
+    }
+
+    // The posts and the beam of a well stand in one line. The camera must not touch them, but it can go through the rest.
+    private bool HidesBehindWell(Vector3 place)
+    {
+        if (_well.View is not { } well)
+        {
+            return false;
+        }
+        var inside = well.Transform.AffineInverse() * place;
+        return Mathf.Abs(inside.Z) < HalfBeam && well.Model.Ground.HasPoint(new(inside.X, inside.Z)) && inside.Y < well.Model.Height;
+    }
+
+    // A well has no walls, so the camera stays behind the body.
     private (int Id, BuildingView View)? HouseAt(float x, float z) =>
         BuildingAt(x, z) is { View.Building.Type: not BuildingType.Well } house ? house : null;
 

@@ -14,6 +14,7 @@ namespace Terra.Game.Interface;
 /// <summary>The bar at the top: the goods, the date with the speed, the people, and the health of the city.</summary>
 internal sealed partial class TopBar : HBoxContainer
 {
+    private const float Edge = 6;
     private readonly PlayState _play;
     private readonly Dictionary<Good, Label> _goods = [];
     private readonly Dictionary<Good, int> _before = [];
@@ -34,6 +35,7 @@ internal sealed partial class TopBar : HBoxContainer
     private SlotButton? _neighbor;
     private CityState _state = new(0, Level.Good, 0, Level.Good, 0, Level.Good, 0, 0, Level.Good);
     private Holding[] _count = [];
+    private bool _isNarrow;
 
     public TopBar(PlayState play, IconStudio studio)
     {
@@ -80,6 +82,34 @@ internal sealed partial class TopBar : HBoxContainer
         {
             _speeds[i + 1].IsActive = !_play.Clock.IsPaused && _play.Clock.Speed == GameClock.Speeds[i];
         }
+    }
+
+    /// <summary>
+    /// Puts the bar in the middle. On a narrow screen, the name of the neighbor goes away and the plates come closer. If
+    /// that is not enough, the whole bar gets smaller, so nothing is ever cut.
+    /// </summary>
+    public void FitIn(float width)
+    {
+        var room = width - (2 * Edge);
+        Narrow(false);
+        if (GetCombinedMinimumSize().X > room)
+        {
+            Narrow(true);
+        }
+        ResetSize();
+        Scale = Vector2.One * Mathf.Min(1, room / Size.X);
+        Position = new((width - (Size.X * Scale.X)) / 2, 8);
+    }
+
+    private void Narrow(bool isNarrow)
+    {
+        if (isNarrow == _isNarrow)
+        {
+            return;
+        }
+        _isNarrow = isNarrow;
+        _neighborName.Visible = !isNarrow;
+        AddThemeConstantOverride("separation", isNarrow ? 3 : 8);
     }
 
     private MarblePlate GoodsPlate(IconStudio studio)

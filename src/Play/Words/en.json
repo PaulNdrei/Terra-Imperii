@@ -767,5 +767,6 @@
   "menu.try-again": "Try again",
   "menu.leave-lost": "Leave without a save",
   "saves.skipped": "The last save is damaged and cannot open. \"Continue\" opens the one before it.",
-  "saves.none-good": "The saved game is damaged and cannot open."
+  "saves.none-good": "The saved game is damaged and cannot open.",
+  "summary.answer": "Your answer is on its way to {0}. The relation changes when it arrives."
 }

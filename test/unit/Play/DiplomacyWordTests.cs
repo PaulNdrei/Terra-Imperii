@@ -42,6 +42,7 @@ public sealed class DiplomacyWordTests
         Assert.Contains("Veii", MessengerWords.Says(town.World, English, person), StringComparison.Ordinal);
         Assert.Empty(RelationWords.Character(town.World, English, Ownership.Of(town.World, new(person))));
         Assert.Equal(("Lives in Veii", "Waits for an answer"), (PersonWords.Job(town.World, English, person), PersonWords.Doing(town.World, English, person)));
+        town.Run(100); // The rules now have their own notice too.
         Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Target == person && notice.Text == "A messenger from Veii waits for your answer at the store");
         var answers = MessengerWords.Answers(town.World, English, person);
         Assert.Equal([Choice.Welcome, Choice.GiveGift, Choice.SendAway], answers.Select(answer => answer.Choice));
@@ -51,6 +52,8 @@ public sealed class DiplomacyWordTests
         town.Order(MessengerWords.Answer(person, Choice.Welcome));
         town.Run(2);
         Assert.Null(MessengerWords.Waiting(town.World));
+        Assert.DoesNotContain(CityWords.AllNotices(town.World, English), notice => notice.Text.Contains("waits for your answer", StringComparison.Ordinal));
+        Assert.StartsWith("Your answer is on its way to Veii", RelationWords.Summary(town.World, English, RelationWords.Neighbor(town.World)!.Value), StringComparison.Ordinal);
         Assert.Equal("Goes home with the answer", PersonWords.Doing(town.World, English, person));
     }
 

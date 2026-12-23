@@ -767,5 +767,6 @@
   "menu.try-again": "Probar otra vez",
   "menu.leave-lost": "Salir sin guardar",
   "saves.skipped": "La última partida guardada está dañada y no se puede abrir. «Continuar» abre la anterior.",
-  "saves.none-good": "La partida guardada está dañada y no se puede abrir."
+  "saves.none-good": "La partida guardada está dañada y no se puede abrir.",
+  "summary.answer": "Tu respuesta va de camino a {0}. La relación cambia cuando llega."
 }

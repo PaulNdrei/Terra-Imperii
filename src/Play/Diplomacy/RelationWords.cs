@@ -54,6 +54,7 @@ public static class RelationWords
         var name = Name(world, city);
         var open = Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Place != 0 && item.Grievance.Talks != Talks.Settled);
         return MessengerWords.Waiting(world) is not null ? texts["summary.waits", name]
+            : MessengerWords.IsAnswerOnTheWay(world) ? texts["summary.answer", name]
             : relation.LastMessage < 0 ? texts["summary.unknown", name]
             : relation.Stance == Stance.Closed ? texts[open > 0 ? "summary.closed-land" : "summary.closed", name]
             : open > 0 ? texts["summary.land", open, name]

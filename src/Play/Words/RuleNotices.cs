@@ -1,5 +1,6 @@
 using RuleNotice = Terra.Sim.Notices.Notice;
 using Terra.Play.Cities;
+using Terra.Play.Diplomacy;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -27,9 +28,11 @@ internal static class RuleNotices
         return Say(world, texts, notice => notice.Until == 0 && !(isCold && notice.Kind == NoticeKind.LittleFuel) && !IsQuiet(world, notice));
     }
 
-    // Good advice shows for a short time of each day. The player can want a small city.
+    // Good advice shows for a short time of each day. The player can want a small city. And the rules look for a messenger
+    // only from time to time, so the notice stays some seconds after the answer.
     private static bool IsQuiet(World world, RuleNotice notice) =>
-        notice.Kind == NoticeKind.HomesFull && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews;
+        (notice.Kind == NoticeKind.MessengerWaits && MessengerWords.Waiting(world) is null) ||
+        (notice.Kind == NoticeKind.HomesFull && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews);
 
     /// <summary>What happened a short time ago.</summary>
     public static IEnumerable<Notice> News(World world, Texts texts) =>

@@ -35,6 +35,12 @@ public static class MessengerWords
 
     public static bool IsWaiting(World world, int person) => world.TryGet<Journey>(new(person), out var journey) && IsWaiting(journey);
 
+    /// <summary>
+    /// Somebody carries our answer home. The city hears it only then, so the relation does not change before.
+    /// </summary>
+    public static bool IsAnswerOnTheWay(World world) =>
+        world.All<Journey>().Any(item => item.Component is { Host: Ownership.FirstCity, Answer: not Choice.None, Choices.Count: > 0 });
+
     /// <summary>The messengers who are near and did not speak yet.</summary>
     public static IEnumerable<int> Coming(World world)
     {

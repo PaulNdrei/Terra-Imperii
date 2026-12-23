@@ -87,8 +87,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         }
         (_sinceLook, _seenSelection, _seenMode) = (0, _play.Selection.Version, _play.Mode);
         _top.Refresh();
-        _top.ResetSize();
-        _top.Position = new((_top.GetViewportRect().Size.X - _top.Size.X) / 2, 8);
+        _top.FitIn(_top.GetViewportRect().Size.X);
         _selection.Refresh();
         _commands.Refresh();
         _notes.Refresh();

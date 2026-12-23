@@ -15,6 +15,7 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class RelationPage : MarblePlate
 {
+    private const float Top = 62;
     private const float NameWide = 210;
     private const float ReasonWide = 330;
     private const float SideWide = 350;
@@ -74,7 +75,10 @@ internal sealed partial class RelationPage : MarblePlate
         }
         ResetSize();
         var screen = GetViewportRect().Size;
-        Position = new((screen.X - Size.X) / 2, Mathf.Max(62, (screen.Y - Size.Y) * 0.36f));
+        // Many reasons make a long page. On a low screen it gets smaller, so that the gifts are never cut.
+        Scale = Vector2.One * Mathf.Min(1, (screen.Y - Top - 6) / Size.Y);
+        var size = Size * Scale;
+        Position = new((screen.X - size.X) / 2, Mathf.Max(Top, (screen.Y - size.Y) * 0.36f));
     }
 
     private VBoxContainer Page(int city, string summary, IReadOnlyList<RelationMeter> meters, IReadOnlyList<Deal> deals)

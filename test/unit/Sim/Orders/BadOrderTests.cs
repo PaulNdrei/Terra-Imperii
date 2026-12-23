@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Civilizations;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -78,6 +79,8 @@ public sealed class BadOrderTests
         { "study in a city without the rules", new Study(Piece.Bricks) },
         { "lesson in a store", new Send(Person, new(ErrandKind.Learn, Store)) },
         { "school in a city without the rules", new PlaceBuilding(BuildingType.School, 20, 20, 0) },
+        { "building of another people", new PlaceBuilding(BuildingType.Mill, 20, 20, 0) },
+        { "replacement of another people", new Replace(Store, BuildingType.Bakery) },
         { "order from another version", new FromTheFuture() },
         { "no order", null! },
     };
@@ -89,6 +92,7 @@ public sealed class BadOrderTests
     public void An_order_that_makes_no_sense_is_refused_and_the_game_goes_on(string name, Order order)
     {
         var town = new SmallTown();
+        MaizePeople.Settle(town);
         Assert.Equal(Person, town.Person(30, 30).Id);
         Assert.Equal(Store, town.Building(BuildingType.Store, 40, 40).Id);
         town.Order(order);

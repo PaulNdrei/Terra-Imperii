@@ -1,6 +1,7 @@
 using Terra.Play.Knowledge;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
@@ -96,7 +97,7 @@ public sealed class KnowledgeWordTests
         _town.Run(1);
         foreach (var texts in Texts.Languages.Select(Texts.Load))
         {
-            List<string> all = [BuildingWords.State(_town.World, texts, school.Id), BuildingWords.Recipe(_town.World, texts, BuildingType.School)!, PersonWords.Job(_town.World, texts, person.Id)];
+            List<string> all = [BuildingWords.State(_town.World, texts, school.Id), BuildingWords.Recipe(_town.World, texts, BuildingKinds.Of(BuildingType.School, Civilization.Rome))!, PersonWords.Job(_town.World, texts, person.Id)];
             foreach (var card in KnowledgeWords.Page(_town.World, texts))
             {
                 all.AddRange([card.Name, card.Gives, .. card.Ways, .. card.Needs]);
@@ -110,7 +111,7 @@ public sealed class KnowledgeWordTests
             }
             Assert.All(all, text => Assert.DoesNotMatch(@"[a-z]\.[A-Z]|\{|^$", text));
         }
-        Assert.Equal("1 log and 3 loaves → 1 lesson", BuildingWords.Recipe(_town.World, English, BuildingType.School));
+        Assert.Equal("1 log and 3 loaves → 1 lesson", BuildingWords.Recipe(_town.World, English, BuildingKinds.Of(BuildingType.School, Civilization.Rome)));
     }
 
     [Fact]

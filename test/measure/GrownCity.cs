@@ -92,7 +92,7 @@ internal static class GrownCity
     private static void AddRoad(World world, Cell cell, bool isReady)
     {
         var road = new Building(BuildingType.Road, cell.C, cell.R, 0);
-        if (Placement.Check(world, road) == Refusal.None)
+        if (Placement.Check(world, road, Ownership.FirstCity) == Refusal.None)
         {
             Construction.Found(world, road, isReady);
         }
@@ -162,7 +162,7 @@ internal static class GrownCity
                 var turn = i / (2 * ring);
                 var (c, r) = turn switch { 0 => (along, -ring), 1 => (ring, along), 2 => (-along, ring), _ => (-ring, -along) };
                 var place = new Building(type, middle.C + c, middle.R + r, turn);
-                if (others.All(other => HasLane(place, other)) && Placement.Check(world, place) == Refusal.None
+                if (others.All(other => HasLane(place, other)) && Placement.Check(world, place, Ownership.FirstCity) == Refusal.None
                     && (type != BuildingType.Farm || Farms.Suggest(world, place, FieldCells).Count >= LeastField))
                 {
                     return place;

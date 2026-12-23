@@ -26,6 +26,9 @@ internal static class SaveSteps
 
         // 6: the history of the city. An old city has none, so its charts begin when the player opens it.
         _ => { },
+
+        // 7: a people can refuse a building that it never makes.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

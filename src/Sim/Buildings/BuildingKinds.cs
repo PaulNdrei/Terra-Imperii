@@ -135,12 +135,11 @@ public static class BuildingKinds
         },
     ];
 
-    // One row for each civilization, so that a question in the middle of a tick makes no new record.
-    private static readonly BuildingKind[][] Fitted =
-        [.. Enum.GetValues<Civilization>().Select(civilization => Kinds.Select((kind, type) => Sites.Fit(kind, (BuildingType)type, civilization)).ToArray())];
+    /// <summary>The numbers of a building as these people make it.</summary>
+    public static BuildingKind Of(BuildingType type, Civilization builders) => PeopleKinds.Of(builders).Of(type);
 
-    /// <summary>What all civilizations share: the work, the jobs and the cost. Only the size of the site can differ.</summary>
-    public static BuildingKind Of(BuildingType type) => Kinds[(int)type];
-
-    public static BuildingKind Of(BuildingType type, Civilization builders) => Fitted[(int)builders][(int)type];
+    /// <summary>
+    /// The row that a people can take or change. Only their tables read it: a price or a job always belongs to a people.
+    /// </summary>
+    internal static BuildingKind Shared(BuildingType type) => Kinds[(int)type];
 }

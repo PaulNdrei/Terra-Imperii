@@ -131,8 +131,10 @@ def griddle(part, x, y, z, flame=None, size=0.62, bread=True):
 
 
 def flat_breads(part, x, y, z, count=4, size=0.4):
+    """Breads on a plate of straw."""
+    part.lathe(x, y, z, [(size * 0.56, 0), (size * 0.62, 0.025)], e.MAT, sides=10, smooth=False)
     for i in range(count):
-        part.lathe(x + part.rng.uniform(-0.02, 0.02), y + part.rng.uniform(-0.02, 0.02), z + i * 0.034, [(size * 0.5, 0), (size * 0.47, 0.03)], e.BREAD, sides=9)
+        part.lathe(x + part.rng.uniform(-0.02, 0.02), y + part.rng.uniform(-0.02, 0.02), z + 0.022 + i * 0.029, [(size * 0.5, 0), (size * 0.47, 0.03)], e.BREAD, sides=9, bottom=True)
 
 
 def quern(part, x, y, z, turn=0.0):

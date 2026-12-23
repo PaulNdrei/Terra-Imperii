@@ -1,4 +1,4 @@
-"""The red earth of a yard, stairs, and the three steps of a Kushite building site."""
+"""The red earth of a yard, and the three steps of a Kushite building site."""
 
 import math
 
@@ -16,13 +16,6 @@ def yard(part, points, z=0.02, color=None, soft=2):
 
 def round_yard(part, x, y, r, z=0.02, color=None, squash=1.0, count=10, soft=2):
     yard(part, [(x + math.cos(math.tau * i / count) * r, y + math.sin(math.tau * i / count) * r * squash) for i in range(count)], z, color, soft)
-
-
-def stair(part, x, y, way, width, height, count, color=None, run=0.29):
-    """A solid stair. It starts at (x, y) and goes up along `way`, a direction in degrees."""
-    with part.placed(x, y, 0, turn=way):
-        for i in range(count):
-            part.box(run * (i + 0.5), 0, 0, run + 0.004, width, height * (i + 1) / count, color or ([e.MUD_PALE] if i % 2 else [e.MUD]), bevel=0.0)
 
 
 # --- the building site -----------------------------------------------------------------------------------
@@ -104,6 +97,12 @@ def stack(part, x, y, w=2.0, colors=None):
         for row in range(3 - (i == 3)):
             part.box(x - w * 0.3 + i * 0.32, y + (row % 2) * 0.03, 0.03 + row * 0.13, 0.29, 0.6, 0.12, colors or e.MUD_BRICKS, bevel=0.0, jitter=0.008)
     goods.basket(part, x + w * 0.42, y + 0.1, 0.03, 0.55, fill=e.THATCH)
+
+
+def side_ladder(part, x, y, top):
+    """A ladder on the right wall of a house, for the people who work and sleep on its roof. top is the height of the edge."""
+    with part.placed(x, y, 0, turn=90):
+        furniture.ladder(part, (0, -1.15, 0.03), (0, 0.06, top + 0.3), steps=9)
 
 
 def ladder(part, foot, head):

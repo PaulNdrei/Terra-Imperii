@@ -8,7 +8,7 @@ from shared import goods, ground, palette as e, plants, straw, walls
 
 F = 0.03
 X, Y0, Y1 = 4.8, -2.35, 2.35  # the inside of the low yard
-FURNACES = [(-3.75, 0.1), (3.75, 0.1)]
+FURNACES = [(-4.2, 0.1), (4.2, 0.1)]  # they grow out of the end walls
 SHELTER = 2.3  # the radius of the round roof
 H = 2.45
 
@@ -26,7 +26,7 @@ def build(m):
     straw.shade(b, m.roof, 0, 0, SHELTER, h=H, rise=1.75, posts=6, turn=0, layers=5, points=26, eave=0.45)
     _goods(b, m.interior)
     m.marker("Door", 0, -4.9, 0)
-    m.work((-1.35, 1.2, F + 0.012, 90), (1.35, -0.95, F + 0.012, -90), (3.4, -4.95, F, 180), (-4.1, -4.75, F, -40))
+    m.work((-2.7, 1.2, F + 0.012, -90), (2.7, -1.0, F + 0.012, 90), (3.4, -4.95, F, 180), (-4.1, -4.75, F, -123))
     m.marker("Store", 0.2, 1.35, F + 0.012)
     _site(m.stages)
 
@@ -49,10 +49,10 @@ def _bank(b):
                 step = (high - low) / count
                 for i in range(count):
                     for row in range(3):
-                        b.box(low + step * (i + 0.5), 0.16, row * 0.25, step - 0.01, 0.32 - (row % 2) * 0.03, 0.24, e.BRICKS, bevel=0.0)
+                        b.box(low + step * (i + 0.5), 0.16, row * 0.25, step - 0.002, 0.32 - (row % 2) * 0.03, 0.25, e.BRICKS, bevel=0.0)
                 b.face([(low, -0.85, 0.0), (high, -0.85, 0.0), (high, 0.0, 0.6), (low, 0.0, 0.6)], b.pick(e.EARTH, 0.03))
                 for u, flip in ((low, 1), (high, -1)):
-                    b.face([(u, -0.85, 0), (u, 0.0, 0.6), (u, 0.0, 0)][::-flip], b.pick(e.EARTH, 0.03))
+                    b.face([(u, -0.85, 0), (u, 0.0, 0.6), (u, 0.0, 0)][::flip], b.pick(e.EARTH, 0.03))
 
 
 def _furnace(part, x, y, share=1.0, fire=True):
@@ -99,15 +99,15 @@ def _goods(b, i):
     goods.lumps(b, -5.1, -4.1, F, 1.5, e.ORE, count=11)
     goods.basket(b, -3.3, -4.0, F, 0.6, fill=e.ORE)
     goods.basket(b, -2.65, -4.3, F, 0.55, fill=e.CHARCOAL)
-    goods.tool(b, -1.7, -3.7, F, "pick", turn=0, tilt=40)
+    goods.tool(b, -1.9, -3.62, F + 0.03, "pick", turn=0, tilt=52)
     _smith(b)
     # New pipes dry in a rack beside the way in.
     for k in range(5):
-        i.rod((-0.5 + (k % 3) * 0.24 - (k // 3) * 0.12 + 0.2, 0.9 - 1.6, F + 0.12 + (k // 3) * 0.2), (-0.5 + (k % 3) * 0.24 - (k // 3) * 0.12 + 0.2, 0.9 - 0.9, F + 0.12 + (k // 3) * 0.2), 0.09, e.CLAY, sides=7, end_color=e.SOOT)
-    goods.jar(i, 1.45, 1.55, F + 0.012, 0.85)
+        i.rod((-0.5 + (k % 3) * 0.24 + (k // 3) * 0.12 + 0.2, 0.9 - 1.6, F + 0.12 + (k // 3) * 0.134), (-0.5 + (k % 3) * 0.24 + (k // 3) * 0.12 + 0.2, 0.9 - 0.9, F + 0.12 + (k // 3) * 0.134), 0.09, e.CLAY, sides=7, end_color=e.SOOT)
+    goods.jar(i, 1.75, 1.8, F + 0.012, 0.85)
     goods.pot(i, -1.5, -1.45, F + 0.012, 0.42)
     for k in range(3):
-        i.lump(0.75 + k * 0.32, 1.65, F, (0.34, 0.3, 0.2), e.SLAG[3], sides=7, small=True)
+        i.lump(0.55 + k * 0.32, 1.35, F, (0.34, 0.3, 0.2), e.SLAG[3], sides=7, small=True)
 
 
 def _smith(b):

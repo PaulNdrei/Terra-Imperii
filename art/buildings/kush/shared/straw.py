@@ -6,7 +6,7 @@ from . import palette as e
 
 
 def dome(part, x, y, z, r, rise, eave=0.4, layers=6, points=26, bulge=0.45, bands=0, tip=None, under=True, colors=None, flat=0.12):
-    """A round roof. bulge 0 is a cone, and 1 is a beehive. bands are ropes around it, and tip is `egg` or `knot`.
+    """A round roof. bulge 0 is a cone, and 1 is a beehive. bands are ropes around it, and tip is `sun` or `knot`.
 
     z is the top of the wall. The straw hangs `eave` metres over it and a little down.
     """
@@ -43,9 +43,10 @@ def dome(part, x, y, z, r, rise, eave=0.4, layers=6, points=26, bulge=0.45, band
         t = (n + 0.62) / layers
         band(part, x, y, up(t), out(t) + 0.1, size=0.06, sides=points)
     top = z + rise
-    if tip == "egg":
+    if tip == "sun":
         part.lathe(x, y, top - 0.05, [(0.2, 0), (0.22, 0.1), (0.1, 0.22)], e.ROPE, sides=8, smooth=False)
-        part.lathe(x, y, top + 0.12, [(0.08, 0), (0.15, 0.09), (0.155, 0.17), (0.1, 0.29), (0.03, 0.34)], e.EGG, sides=9)
+        part.rod((x, y - 0.05, top + 0.4), (x, y + 0.05, top + 0.4), 0.27, e.GOLD, sides=12)
+        part.rod((x, y - 0.07, top + 0.4), (x, y + 0.07, top + 0.4), 0.17, e.RED, sides=10)
     elif tip == "knot":
         part.lathe(x, y, top - 0.06, [(flat + 0.05, 0), (flat * 0.7 + 0.04, 0.12), (flat * 0.6 + 0.02, 0.18), (flat + 0.06, 0.4), (0.03, 0.46)], lambda k, _s: e.ROPE if k == 1 else colors[1], sides=8, smooth=False)
 

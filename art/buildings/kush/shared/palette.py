@@ -36,7 +36,6 @@ BLUE_GLAZE = rgb("6F9FA6")
 BLACK = rgb("3A2C28")
 GREEN = rgb("6E9560")
 GOLD = rgb("EDB43C")
-PAINTS = [HEMATITE, WHITE, OCHRE, WHITE, BLUE, WHITE]
 SKIN = rgb("74482F")
 COATS = [rgb(c) for c in ("8A4B30", "F0E2C8", "4B352B")]  # of the cattle
 HORN = rgb("E8D9B8")

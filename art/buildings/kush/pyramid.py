@@ -1,6 +1,6 @@
 """The tomb of a queen: a steep pyramid with a flat top, stars at its foot, and a small chapel with a gate before it.
 
-A real one is about 14 m high. This one has 8.6 m, so that it stays in the measure of a city.
+The handbook chose 14 m of height. This one has 8.6 m, so that it stays in the measure of a city.
 """
 
 import math
@@ -25,7 +25,7 @@ def build(m):
     _chapel(m)
     _court(b)
     m.marker("Door", PX, -7.0, 0)
-    m.work((PX, -2.35, F, 180), (PX, -5.75, 0.03, 180), (2.6, -3.0, 0.03, 180))
+    m.work((PX, -2.35, F, 180), (PX, -5.75, 0.03, 180), (2.6, -2.95, 0.03, 0))
     m.marker("Store", 1.4, -4.4, 0.03)
     _site(m.stages)
 
@@ -59,7 +59,11 @@ def _pyramid(part, x, y, half, tip, tall, rows, share=1.0, painted=True):
     if share == 1.0:
         k = tip * 0.96
         part.face([(x - k, y - k, tall), (x + k, y - k, tall), (x + k, y + k, tall), (x - k, y + k, tall)], e.PALE_STONE[2])
-    height = tall * share
+    height = round(rows * share) * step
+    if share < 1:
+        # The work goes on, so the last row is a flat floor.
+        k = _at(half, tip, tall, height)
+        part.face([(x - k, y - k, height), (x + k, y - k, height), (x + k, y + k, height), (x - k, y + k, height)], part.pick(e.DARK_SANDSTONE))
     for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
         a, c = _at(half, tip, tall, 0), _at(half, tip, tall, height)
         low, z = 0.022 * half + 0.085, foot * step
@@ -92,7 +96,7 @@ def _chapel(m):
     walls.enclosure(b, HOUSE, CH, [doorway], [(0.55, e.HEMATITE), (0.62, e.OCHRE), (9, e.LIME)], [(0.6, e.HEMATITE), (0.68, e.WHITE), (9, e.OCHRE)], thick=T, lean=0.02, step=1.2, radius=0.08, cut=e.SANDSTONE[1])
     with b.indoors():
         surface(b, HOUSE, F, e.SANDSTONE, inset=T - 0.02, size=1.0)
-        # The queen receives gifts on both walls.
+        # The queen and the lion god stand on both walls.
         for s in (-1, 1):
             with b.placed(PX + s * (CW - T), (CF + CB) / 2, F, turn=-90 * s):
                 paint.queen(b, 0.62, 0.72, 1.12, 1 if s > 0 else -1)
@@ -113,6 +117,10 @@ def _chapel(m):
     b.box(PX, CF - 0.3, 2.62, 1.36, 0.92, 0.12, e.HEMATITE, bevel=0.03, bottom=True)
     paint.sun(b, PX, 2.41, 1.1, 0.13, y=CF - 0.7)
     b.box(PX, CF - 0.45, 0, 1.25, 1.35, 0.1, e.PALE_STONE, bevel=0.03)
+    # The chapel grows out of the tomb, so its sides go on to the sloping stones.
+    for low, tall, wide, tone in ((0, 0.56, CW - 0.02, e.HEMATITE), (0.55, CH - 0.57, CW - 0.03, e.LIME)):
+        b.box(PX, CB / 2 - 0.04, low, wide * 2, -CB + 0.12, tall, tone, bevel=0.0)
+    r.box(PX, CB / 2 + 0.02, CH - 0.03, CW * 2 - 0.1, -CB + 0.2, 0.42, e.PALE_STONE[0], bevel=0.0)
     # The flat roof of the chapel.
     rim(r, HOUSE, CH, CH + 0.2, e.PALE_STONE[0], inset=0.05, thick=0.3, lean=0.0, radius=0.08, step=2.0, wave=0.0, soft=0.02)
     cornice(r, HOUSE, CH + 0.12, 0.3, 0.16, inset=0.06, colors=[e.HEMATITE, e.WHITE, e.BLUE, e.WHITE], step=0.28, roll=e.OCHRE, floor=e.SANDSTONE, sunk=0.14)
@@ -147,7 +155,7 @@ def _little_chapel(b):
 
 def _court(b):
     for s in (-1, 1):
-        animals.ram(b, PX + s * 1.55, -6.0, 0.02, turn=0, size=0.92)
+        animals.soul(b, PX + s * 1.55, -5.75, 0.02)
     goods.mat(b, 2.6, -3.75, 0.03, 1.5, 1.0, border=e.BLUE)
     for k, tone in enumerate((e.MILLET, e.BREAD)):
         goods.basket(b, 2.25 + k * 0.6, -3.7, 0.05, 0.42, fill=tone)
@@ -164,11 +172,11 @@ def _site(parts):
     ground.pegs(one, corners)
     ground.pegs(one, HOUSE)
     ground.pegs(one, walls.rectangle(SMALL[0] - 1.75, SMALL[1] - 1.75, SMALL[0] + 1.75, SMALL[1] + 1.75))
-    # First the stair down to the room under the tomb.
+    # First the stair down to the room under the tomb. It starts before the chapel.
     with one.solid():
-        one.face([(PX - 0.8, 0.6, 0.045), (PX + 0.8, 0.6, 0.045), (PX + 0.8, 3.6, 0.045), (PX - 0.8, 3.6, 0.045)], e.SOOT)
-    for k in range(7):
-        one.box(PX, 0.75 + k * 0.4, 0.03, 1.6 - 0.02 * k, 0.2, 0.03 + 0.004 * (7 - k), e.DARK_SANDSTONE, bevel=0.0)
+        one.face([(PX - 0.8, -6.9, 0.045), (PX + 0.8, -6.9, 0.045), (PX + 0.8, -4.5, 0.045), (PX - 0.8, -4.5, 0.045)], e.SOOT)
+    for k in range(6):
+        one.box(PX, -6.75 + k * 0.4, 0.03, 1.6 - 0.02 * k, 0.2, 0.03 + 0.004 * (6 - k), e.DARK_SANDSTONE, bevel=0.0)
     for k in range(8):
         one.box(2.6 + (k % 4) * 0.62, -2.6 + (k // 4) * 0.7, 0.03, 0.56, 0.62, 0.4, e.SANDSTONE, bevel=0.03, jitter=0.03)
     for part, share in ((two, 0.42), (three, 0.83)):
@@ -176,7 +184,7 @@ def _site(parts):
         _pyramid(part, PX, PY, HALF, TIP, TALL, 17, share, painted=False)
         _pyramid(part, *SMALL, 9, 0.35 if share < 0.5 else 1.0, painted=False)
         ground.brick_walls(part, HOUSE, CH, 0.5 if share < 0.5 else 1.0, [(0, CW - 0.5, CW + 0.5)], thick=T, colors=e.SANDSTONE, lean=0.02)
-        _crane(part, TALL * 0.42 if share < 0.5 else TALL * 0.83 - 0.6)
+        _crane(part, round(17 * share) * TALL / 17)
     for k in range(5):
         two.box(2.4 + (k % 3) * 0.62, -2.6 + (k // 3) * 0.7, 0.03, 0.56, 0.62, 0.4, e.SANDSTONE, bevel=0.03, jitter=0.03)
 
@@ -184,7 +192,7 @@ def _site(parts):
 def _crane(part, z):
     """A pole on a post lifts the stones, like the one that lifts water. It stands in the middle of the tomb."""
     x, y = PX, PY
-    part.rod((x, y, z - 0.6), (x, y, z + 1.1), 0.09, e.ACACIA, sides=6)
+    part.rod((x, y, z - 0.1), (x, y, z + 1.1), 0.09, e.ACACIA, sides=6)
     part.rod((x + 1.0, y + 0.9, z + 0.8), (x - 1.9, y - 1.7, z + 1.42 - 0.02), 0.06, e.WOOD, sides=6)
     part.lump(x + 1.0, y + 0.9, z + 0.55, (0.5, 0.5, 0.42), e.SILT, sides=7)
     part.beam((x - 1.85, y - 1.66, z + 0.5), (x - 1.85, y - 1.66, z + 1.4), 0.03, 0.03, e.ROPE, ends=False)

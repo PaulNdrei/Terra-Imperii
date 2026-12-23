@@ -1,4 +1,4 @@
-"""The trees of the savannah: the flat acacia and the dom palm, whose trunk forks. Also dry grass, sorghum and cotton."""
+"""The trees of the savannah: the flat acacia and the dom palm, whose trunk forks. Also dry grass and cotton."""
 
 import math
 
@@ -91,23 +91,6 @@ def grass(part, x, y, z=0.0, size=0.5, blades=6, color=None):
         with part.solid():
             part.face(points, tone)
             part.face([(p[0] - math.cos(a) * 0.012, p[1] - math.sin(a) * 0.012, p[2]) for p in points][::-1], tuple(v * 0.85 for v in tone))
-
-
-def sorghum(part, x, y, z=0.0, tall=1.7):
-    """One stalk with its long leaves and a red head of grain."""
-    r = part.rng
-    head = (x + r.uniform(-0.08, 0.08), y + r.uniform(-0.08, 0.08), z + tall * r.uniform(0.85, 1.0))
-    part.beam((x, y, z), head, 0.04, 0.04, e.PALM, ends=False)
-    part.lathe(head[0], head[1], head[2] - 0.05, [(0.03, 0), (0.1, 0.12), (0.08, 0.27), (0.02, 0.36)], e.SORGHUM, sides=5)
-    for i in range(2):
-        a = r.uniform(0, 6.2)
-        k = tall * 0.24
-        low = z + tall * (0.35 + 0.22 * i)
-        points = [(x, y, low), (x + math.cos(a) * k - math.sin(a) * 0.06, y + math.sin(a) * k + math.cos(a) * 0.06, low + 0.25), (x + math.cos(a) * k * 1.7, y + math.sin(a) * k * 1.7, low + 0.02)]
-        tone = part.pick(e.PALM, 0.06)
-        with part.solid():
-            part.face(points, tone)
-            part.face([(p[0], p[1], p[2] - 0.012) for p in points][::-1], tuple(v * 0.8 for v in tone))
 
 
 def cotton(part, x, y, z=0.0, size=0.75):

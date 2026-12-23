@@ -33,7 +33,7 @@ def build(m):
     _rooms(m.interior, m.flame)
     m.marker("Door", -0.55, -5.1, 0)
     m.work((2.0, -3.05, 0.03, 135), (-2.95, -2.45, 0.03, 0))
-    m.beds((-0.15, 2.0, F), (0.85, 2.0, F))
+    m.beds((-0.32, 0.64, F), (0.66, 0.64, F))
     m.marker("Store", -2.2, 1.5, F)
     _site(m.stages)
 
@@ -43,13 +43,14 @@ def _yard(b, r):
     ground.yard(b, [(1.4, Y0 + 0.1), (3.8, Y0 + 0.1), (3.8, 1.7), (1.4, 1.7)], 0.03, soft=0)
     ground.yard(b, [(-1.6, -4.0), (-1.9, -4.9), (-0.55, -5.3), (0.9, -4.9), (0.5, -4.0)], 0.022)
     # The wall of the yard stops at the house. Its back piece hides in the wall of the house.
-    rim(b, YARD, 0, 1.05, e.MUD, thick=0.28, lean=0.03, gaps=[(0, 2.35, 3.75), (2, 2.55, 7.0), (3, 0.05, 2.45)], bands=[(0.32, e.HEMATITE)], step=2.4, wave=0.03)
+    rim(b, YARD, 0, 1.05, e.MUD, thick=0.24, lean=0.03, gaps=[(0, 2.35, 3.75), (2, 2.55, 7.35), (3, 0.05, 2.45)], bands=[(0.32, e.HEMATITE)], step=2.4, wave=0.03)
     for x in (-1.32, 0.22):
         b.box(x, -4.06, 0, 0.36, 0.4, 1.3, e.MUD, bevel=0.05)
         b.lathe(x, -4.06, 1.28, [(0.17, 0), (0.15, 0.14), (0.03, 0.3)], e.HEMATITE, sides=8)
     x, y, size = KITCHEN
     straw.shade(b, r, x, y, size, h=2.12, rise=1.15, posts=5, turn=52, layers=3, points=16)
-    goods.quern(b, -2.95, -3.0, 0.03, turn=180)
+    ground.side_ladder(b, X1, 0.75, H + roofs.UP + 0.4)
+    goods.quern(b, -2.95, -3.0, 0.03)
     goods.basket(b, -2.3, -3.35, 0.03, 0.42, fill=e.SORGHUM)
     goods.jar(b, -3.2, -1.2, 0.03, 0.85)
     goods.jar(b, 1.05, -1.05, 0.03, 0.72, painted=True)
@@ -65,14 +66,13 @@ def _roof(r):
     goods.mat(r, -2.1, 1.4, z, 1.9, 1.5, border=e.BLUE)
     for i in range(9):
         r.lathe(-2.7 + (i % 3) * 0.6, 0.95 + (i // 3) * 0.45, z + 0.02, [(0.16, 0), (0.12, 0.07), (0.03, 0.11)], e.SORGHUM, sides=6, wobble=0.1)
-    goods.jar(r, 0.85, 1.6, z, 0.6)
     goods.basket(r, 0.95, 0.1, z, 0.45, fill=e.MILLET, count=4)
 
 
 def _rooms(i, flame):
     x, y, _ = KITCHEN
     goods.griddle(i, x + 0.05, y - 0.05, 0.03, flame=flame, size=0.72)
-    goods.flat_breads(i, x + 0.75, y + 0.3, 0.06)
+    goods.flat_breads(i, x + 0.75, y + 0.3, 0.03)
     goods.pot(i, x - 0.15, y + 0.85, 0.03, 0.44, fill=e.MILLET[0])
     goods.pot(i, x + 0.72, y - 0.6, 0.03, 0.34)
     # The first room: bins of clay for the grain, and mats for guests.
@@ -83,10 +83,10 @@ def _rooms(i, flame):
     goods.stool(i, -2.95, 0.45, F)
     goods.shelf(i, -1.9, Y1 - 0.56, F, w=1.1, h=1.15, rows=3, goods=lambda p, px, py, z, n: goods.cup(p, px, py, z, 0.22) if n % 3 else goods.pot(p, px, py, z, 0.24, sides=6))
     # The room to sleep.
-    goods.bed(i, -0.15, 2.05, F, blanket=e.BLUE, w=0.85)
-    goods.bed(i, 0.72, 2.05, F, blanket=e.HEMATITE, w=0.8)
-    goods.chest(i, 0.75, 0.0, F, 0.75, turn=180)
-    goods.jar(i, 0.0, -0.05, F, 0.6, painted=True)
+    goods.bed(i, -0.32, 0.64, F, blanket=e.BLUE, w=0.85)
+    goods.bed(i, 0.66, 0.64, F, blanket=e.HEMATITE, w=0.8)
+    goods.chest(i, 0.65, 2.85, F, 0.75)
+    goods.jar(i, -0.05, 2.9, F, 0.6, painted=True)
 
 
 def _site(parts):

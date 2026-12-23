@@ -1,11 +1,14 @@
-"""The weavers: a white workshop with standing looms, a yard with jars of blue dye, and cotton that dries in the wind."""
+"""The weavers: a white workshop with standing looms, a yard with jars of blue dye, and cotton that dries in the wind.
+
+No dig found a building only for weaving. The looms and their weights are real, and the workshop around them is our choice.
+"""
 
 from shared import goods, ground, paint, palette as e, plants, roofs, straw, walls, weaving
 from shared.outline import rim, surface
 
 X0, X1, Y0, Y1, H, F = -5.6, 1.0, -0.6, 4.4, 2.85, 0.1
 CORNERS = walls.rectangle(X0, Y0, X1, Y1)
-YARD = walls.rectangle(X0, -5.0, 5.8, Y1)
+YARD = walls.rectangle(X0 + 0.1, -5.0, 5.8, Y1 - 0.1)
 DOOR = 3.3
 STORE = (3.75, 2.25, 1.45)  # the round hut for the cotton
 WHITE = [(0.62, e.HEMATITE), (0.72, e.OCHRE), (9, e.LIME)]
@@ -14,7 +17,7 @@ WHITE = [(0.62, e.HEMATITE), (0.72, e.OCHRE), (9, e.LIME)]
 def build(m):
     b = m.body
     window = lambda u: walls.window(u, 0.75, 0.6, 1.55)  # noqa: E731
-    walls.enclosure(b, CORNERS, H, [[window(1.4), walls.door(DOOR, 1.25, 2.1, F), window(5.2)], [window(1.5)], [window(1.6), window(5.0)], [window(1.5), window(3.6)]], WHITE, [(0.9, e.HEMATITE), (1.0, e.BLUE), (9, e.LIME)], step=1.3)
+    walls.enclosure(b, CORNERS, H, [[window(1.4), walls.door(DOOR, 1.25, 2.1, F), window(5.2)], [window(3.0)], [window(1.6), window(5.0)], [window(1.5), window(3.6)]], WHITE, [(0.9, e.HEMATITE), (1.0, e.BLUE), (9, e.LIME)], step=1.3)
     # A hem of diamonds goes around the house, as on the cloth of Kush.
     for n in range(4):
         a, c = CORNERS[n], CORNERS[(n + 1) % 4]
@@ -32,7 +35,7 @@ def build(m):
     _roof(m.roof)
     _room(m.interior)
     m.marker("Door", 2.4, -6.0, 0)
-    m.work((-4.0, 2.6, F, 180), (-0.6, 2.6, F, 180), (-2.95, -2.75, 0.03, 90), (3.7, -0.45, 0.03, 180), (0.2, -3.6, 0.03, 180))
+    m.work((-4.0, 2.6, F, 180), (-0.6, 2.6, F, 180), (-2.95, -2.7, 0.03, -90), (3.65, -0.5, 0.03, 0), (0.2, -2.75, 0.03, 180))
     m.marker("Store", -2.3, 1.1, F)
     _site(m.stages)
 
@@ -43,7 +46,7 @@ def _yard(m):
     ground.yard(b, [(X1 - 0.1, Y0 + 0.1), (5.6, Y0 + 0.1), (5.6, Y1 - 0.2), (X1 - 0.1, Y1 - 0.2)], 0.03, soft=0)
     ground.yard(b, [(1.3, -4.8), (0.9, -5.8), (2.4, -6.3), (3.9, -5.8), (3.5, -4.8)], 0.022)
     # The wall of the yard ends at the house.
-    rim(b, YARD, 0, 1.2, e.LIME, thick=0.32, lean=0.03, gaps=[(0, 7.1, 8.9), (2, 4.75, 11.2), (3, 0.2, 5.1)], bands=[(0.42, e.HEMATITE)], cap=e.HEMATITE, step=1.7)
+    rim(b, YARD, 0, 1.2, e.LIME, thick=0.24, lean=0.03, gaps=[(0, 7.0, 8.8), (2, 4.95, 11.1), (3, 0.05, 4.75)], bands=[(0.42, e.HEMATITE)], cap=e.HEMATITE, step=1.7)
     for x in (1.35, 3.45):
         b.box(x, -4.84, 0, 0.46, 0.46, 1.75, e.LIME, bevel=0.04)
         b.box(x, -4.84, 0, 0.5, 0.5, 0.45, e.HEMATITE, bevel=0.0)
@@ -53,6 +56,7 @@ def _yard(m):
     straw.dome(r, x, y, 2.1, size, 1.7, eave=0.36, layers=4, points=20, bulge=0.45, bands=2, tip="knot")
     with b.indoors():
         ground.round_yard(b, x, y, size - 0.05, 0.05, color=e.FLOOR, soft=0, count=14)
+    ground.side_ladder(b, X1, 0.76, H + roofs.UP + 0.4)
     # Two jars of blue dye, and one of red.
     for px, py, tone, s in ((-3.9, -2.55, e.BLUE, 0.95), (-4.55, -3.6, e.DEEP_BLUE, 0.95), (-3.5, -3.75, e.RED, 0.8)):
         weaving.dye_jar(b, px, py, 0.03, tone, s)
@@ -88,7 +92,7 @@ def _room(i):
         weaving.loom(i, x, 3.35, F, cloth=tone, stripe=stripe, done=done)
     weaving.spindles(i, -3.2, 2.75, F)
     weaving.spindles(i, -1.45, 2.8, F, turn=40)
-    goods.shelf(i, -4.85, 0.9, F, w=1.6, h=1.3, rows=3, turn=90, goods=lambda p, x, y, z, n: goods.cloth(p, x, y, z, 0.28, 0.24, 2, [(e.BLUE, e.COTTON[0]), (e.COTTON[1], e.RED), (e.DEEP_BLUE, e.BLUE)][n % 3]))
+    goods.shelf(i, -5.07, 0.9, F, w=1.6, h=1.3, rows=3, turn=90, goods=lambda p, x, y, z, n: goods.cloth(p, x, y, z, 0.28, 0.24, 2, [(e.BLUE, e.COTTON[0]), (e.COTTON[1], e.RED), (e.DEEP_BLUE, e.BLUE)][n % 3]))
     goods.table(i, 0.1, 0.85, F, 0.6, 1.4, 0.5)
     goods.cloth(i, 0.1, 0.55, F + 0.5, layers=3)
     goods.cup(i, 0.1, 1.2, F + 0.5, 0.2, fill=e.BLUE)
@@ -113,4 +117,4 @@ def _site(parts):
     ground.drying(two, -2.6, -3.0, 6, 3)
     ground.beams(three, CORNERS, H)
     straw.ribs(three, STORE[0], STORE[1], 2.05, STORE[2], 1.7, count=10, rings=2)
-    ground.brick_walls(three, YARD, 1.05, 1.0, [(0, 7.0, 9.0), (2, 0, 11.4), (3, 0, 9.4)], wide=1.7, thick=0.32)
+    ground.brick_walls(three, YARD, 1.05, 1.0, [(0, 7.0, 9.0), (2, 0, 11.3), (3, 0, 9.3)], wide=1.7, thick=0.32)

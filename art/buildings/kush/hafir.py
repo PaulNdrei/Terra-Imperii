@@ -10,8 +10,7 @@ from shared import animals, goods, ground, palette as e, plants, straw
 CY = 1.6  # the middle of the basin
 SIDES = 40
 TOP, WATER = 1.5, 0.62
-INLET = math.radians(126)  # a corner of the ring lies there  # where the rain comes in
-STAIR = math.radians(-90)
+INLET = math.radians(126)  # where the rain comes in, at a corner of the ring
 # The ring from the outside to the inside: distance from the middle, height, color.
 LINE = [(8.0, 0.0, e.EARTH), (7.3, 0.62, e.EARTH), (6.65, 1.28, e.EARTH), (6.2, TOP, e.FLOOR), (5.6, TOP - 0.02, e.EARTH), (5.0, 1.0, e.SANDSTONE), (4.75, 0.98, e.SANDSTONE), (4.2, 0.35, e.SANDSTONE)]
 
@@ -128,9 +127,10 @@ def _garden(b):
 def _trough(b):
     """A cow drinks at a trough of stone, and a jar waits beside it."""
     x, y = 4.75, -7.4
-    b.box(x, y, 0, 1.75, 0.75, 0.5, e.DARK_SANDSTONE, bevel=0.05)
-    with b.solid():
-        b.face([(x - 0.7, y - 0.24, 0.52), (x + 0.7, y - 0.24, 0.52), (x + 0.7, y + 0.24, 0.52), (x - 0.7, y + 0.24, 0.52)], e.WATER)
+    for s in (-1, 1):
+        b.box(x, y + s * 0.31, 0, 1.75, 0.13, 0.5, e.DARK_SANDSTONE[0], bevel=0.03)
+        b.box(x + s * 0.8, y, 0, 0.15, 0.5, 0.49, e.DARK_SANDSTONE[0], bevel=0.0)
+    b.box(x, y, 0, 1.46, 0.5, 0.42, e.WATER, bevel=0.0)
     animals.cow(b, 5.0, -5.85, 0.02, turn=0, size=0.95, coat=e.COATS[0], graze=True)
     goods.jar(b, 3.35, -7.65, 0.02, 0.75)
 

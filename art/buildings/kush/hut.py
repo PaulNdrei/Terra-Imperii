@@ -1,4 +1,4 @@
-"""The home of a herder: a dome of straw with four bands and an egg of an ostrich on its top, as on a bronze bowl of Karanog."""
+"""The home of a herder: a dome of straw with four bands and a sun on its top, as on a bronze bowl of Karanog."""
 
 import math
 
@@ -16,7 +16,7 @@ def build(m):
     with b.indoors():
         ground.round_yard(b, 0, 0, R - 0.05, F, color=e.FLOOR, soft=0, count=16)
     _door(b)
-    straw.dome(m.roof, 0, 0, H + 0.06, R, 2.75, eave=0.42, layers=5, points=26, bulge=0.62, bands=4, tip="egg")
+    straw.dome(m.roof, 0, 0, H + 0.06, R, 2.75, eave=0.42, layers=5, points=26, bulge=0.62, bands=4, tip="sun")
     _yard(b)
     _room(m.interior, m.flame)
     m.marker("Door", 0, -R - 1.0, 0)
@@ -40,8 +40,8 @@ def _door(b):
 def _yard(b):
     plants.acacia(b, 3.75, -0.55, 0, 3.7, 1.9, seed=4, sides=8)
     # The calf waits at the tree while the family milks its mother.
-    animals.cow(b, 3.35, -2.55, 0.02, turn=-62, size=0.72, coat=e.COATS[1], horns=False)
-    b.beam((3.0, -2.35, 0.8), (3.62, -0.85, 0.95), 0.03, 0.03, e.ROPE)
+    animals.cow(b, 3.35, -2.55, 0.02, turn=-62, size=0.72, coat=e.COATS[1], horns=False, rope=True)
+    b.beam((2.94, -2.77, 0.9), (3.66, -0.72, 1.05), 0.03, 0.03, e.ROPE)
     goods.pot(b, 1.85, -3.35, 0.02, 0.42, fill=e.WHITE)
     goods.jar(b, -2.35, -2.35, 0.02, 0.78)
     goods.quern(b, -1.75, -3.3, 0.02, turn=35)

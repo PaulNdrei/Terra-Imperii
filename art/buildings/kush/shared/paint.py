@@ -137,12 +137,3 @@ def column(part, x, y, z, h=2.6, r=0.2, sides=9, body=e.LIME, bell=True):
         part.lathe(x, y, z, [(r * 0.95, neck), (r * 1.4, neck + head * 0.7), (r * 1.4, neck + head)], e.OCHRE, sides=sides, smooth=False)
     part.box(x, y, z + neck + head - 0.01, r * 2.1, r * 2.1, r * 0.45 + 0.01, e.PALE_STONE, bevel=0.0, bottom=True)
 
-
-def hathor_column(part, x, y, z, h, r):
-    """A column whose head is the face of a goddess with the ears of a cow."""
-    column(part, x, y, z, h - r * 1.9, r, bell=False)
-    top = z + h - r * 1.9
-    part.box(x, y, top - 0.005, r * 1.9, r * 1.9, r * 1.9, e.OCHRE, bevel=0.0)
-    with part.placed(x, y - r * 0.95, top):
-        plate(part, [(-0.5, 0.15), (0.5, 0.15), (0.62, 1.5), (-0.62, 1.5)], 0, 0, r, e.DEEP_BLUE)
-        plate(part, [(-0.2, 0.3), (0.2, 0.3), (0.38, 0.8), (0.34, 1.4), (-0.34, 1.4), (-0.38, 0.8)], 0, 0, r, e.SKIN, 1)

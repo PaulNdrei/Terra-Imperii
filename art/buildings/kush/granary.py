@@ -1,4 +1,7 @@
-"""The granary: bins of clay on stones, each with a hat of straw that keeps out the rain, and large jars in the shade."""
+"""The granary: bins of clay on stones, each with a hat of straw that keeps out the rain, and large jars in the shade.
+
+The jars are Meroitic. The bins follow later ones of the Sudan, because no dig shows a whole granary: that is our choice.
+"""
 
 import math
 
@@ -26,7 +29,7 @@ def build(m):
     _shade(m)
     _floor(b)
     m.marker("Door", 0, -6.2, 0)
-    m.work((-0.85, 1.0, F, 180), (3.25, -1.9, F, 90), (-3.0, 0.35, F, 150), (-1.2, -2.35, F, 60))
+    m.work((-0.85, 1.0, F, 180), (3.25, -1.9, F, 90), (-3.0, 0.35, F, 210), (-1.2, -2.35, F, 48))
     m.marker("Store", 1.5, 0.3, F)
     _site(m.stages)
 
@@ -78,7 +81,7 @@ def _shade(m):
     x, y, r = SHADE
     b = m.body
     straw.shade(b, m.roof, x, y, r, h=2.15, rise=1.25, posts=6, turn=0, layers=4, points=22)
-    for k, (dx, dy, s) in enumerate(((0.75, 0.75, 1.15), (0.95, -0.35, 1.0), (-0.1, 1.05, 1.0))):
+    for k, (dx, dy, s) in enumerate(((0.68, 0.62, 1.12), (0.92, -0.5, 1.0), (-0.38, 1.12, 0.95))):
         goods.big_jar(b, x + dx, y + dy, F, s, lid=k != 1)
     # The person who counts sits here, with a cup for each load.
     i = m.interior
@@ -89,14 +92,14 @@ def _shade(m):
 
 
 def _floor(b):
-    ground.ladder(b, (-2.05, 1.05, F), (-1.35, 1.72, 2.55))
+    ground.ladder(b, (-2.05, 1.05, F), (-1.3, 1.95, 2.3))
     goods.mat(b, -0.35, -2.7, F, 2.3, 1.7, border=e.HEMATITE)
     goods.heap(b, -0.75, -2.75, F + 0.02, 1.15, e.SORGHUM)
     goods.heap(b, 0.35, -2.55, F + 0.02, 0.8, e.MILLET)
     for x, y, tone in ((1.55, -3.6, e.SORGHUM), (2.1, -3.95, e.MILLET), (-2.75, -3.6, e.SORGHUM), (1.2, 1.35, e.MILLET)):
         goods.basket(b, x, y, F, 0.55, fill=tone)
     # Bundles of sorghum lean on the fence.
-    for x, y in ((5.6, 0.7), (5.45, 1.4), (5.05, 2.05)):
+    for x, y in ((5.82, 0.6), (5.78, 1.35), (5.62, 2.1)):
         for k in range(6):
             a = k * 2.4
             foot, head = (x + math.cos(a) * 0.13, y + math.sin(a) * 0.13, F), (x + 0.3 + math.cos(a) * 0.2, y + 0.12 + math.sin(a) * 0.2, 1.12 + (k % 3) * 0.09)

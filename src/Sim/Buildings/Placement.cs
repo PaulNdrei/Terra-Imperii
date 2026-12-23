@@ -38,7 +38,12 @@ public static class Placement
             return Refusal.NoWayIn;
         }
         var others = Others(world, building);
-        return others == Refusal.None ? Things(world, building.Covers) : others;
+        if (others != Refusal.None)
+        {
+            return others;
+        }
+        var things = Things(world, building.Covers);
+        return things != Refusal.None || kind.Open ? things : OpenGround.Check(world, land, building);
     }
 
     /// <summary>The first problem of one cell with the land itself.</summary>

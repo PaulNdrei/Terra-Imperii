@@ -13,7 +13,7 @@ namespace Terra.Sim.Moods;
 /// <summary>Finds the reasons of each person again. A person has a turn every 10 seconds.</summary>
 public sealed class MoodSystem : ISystem
 {
-    private const int Interval = 100;
+    internal const int Interval = 100;
     private const int IdleTime = Calendar.TicksPerDay;
 
     // Below these values, the need is a reason. They are lower than the values where a person looks for a remedy.

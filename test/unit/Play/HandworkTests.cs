@@ -42,6 +42,16 @@ public sealed class HandworkTests
     private void Go(Entity me, Cell cell) => _town.World.Set(me, cell.Center);
 
     [Fact]
+    public void A_person_under_direct_control_can_practice_with_weapons()
+    {
+        _town.Building(BuildingType.TrainingGround, 20, 20);
+        var me = _town.Puppet(22, 22);
+        Assert.Equal("Practice with weapons", Look(me).Choices[0].Text);
+        Press(me);
+        Assert.True(_town.World.Get<Skills>(me).Fighting > 0);
+    }
+
+    [Fact]
     public void One_key_chops_takes_carries_and_stores()
     {
         var store = _town.Building(BuildingType.Store, 30, 30);

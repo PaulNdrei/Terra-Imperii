@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Buildings;
+using Terra.Game.History;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Diplomacy;
@@ -22,8 +23,9 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly PointerWords _words;
     private readonly HandPrompt _hand;
     private readonly RelationPage _relation;
+    private readonly LifePanel _life;
     private int _visitor;
-    private bool _wasRelationOpen;
+    private bool _wasPageOpen;
     private double _sinceLook = 1;
     private int _seenSelection = -1;
     private Mode _seenMode;
@@ -39,6 +41,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _words = new PointerWords(play, controls, placer, height);
         _hand = new HandPrompt(play, direct);
         _relation = new RelationPage(play, _studio);
+        _life = new LifePanel(play);
     }
 
     public PlayInterface()
@@ -50,7 +53,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         Visible = Arguments.HasPanels;
         AddChild(_studio);
-        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, new TipLayer()])
+        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life, new TipLayer()])
         {
             AddChild(part);
         }
@@ -71,7 +74,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         // A click shows its panel at once. The numbers can wait a little.
         _sinceLook += delta;
-        if (_sinceLook < SecondsBetweenLooks && _play.Selection.Version == _seenSelection && _play.Mode == _seenMode && _play.IsRelationOpen == _wasRelationOpen)
+        if (_sinceLook < SecondsBetweenLooks && _play.Selection.Version == _seenSelection && _play.Mode == _seenMode && _play.IsPageOpen == _wasPageOpen)
         {
             return;
         }
@@ -81,15 +84,17 @@ internal sealed partial class PlayInterface : CanvasLayer
         _top.FitIn(width);
         _selection.Refresh();
         _relation.Refresh();
-        _commands.Room = width - (_relation.Visible ? _relation.Position.X + (_relation.Size.X * _relation.Scale.X) : _selection.Visible ? _selection.Position.X + _selection.Size.X : 0);
+        _life.Refresh();
+        MarblePlate? page = _relation.Visible ? _relation : _life.Visible ? _life : null;
+        _commands.Room = width - (page is not null ? page.Position.X + (page.Size.X * page.Scale.X) : _selection.Visible ? _selection.Position.X + _selection.Size.X : 0);
         _commands.Refresh();
         _notes.Refresh();
-        _wasRelationOpen = _play.IsRelationOpen;
+        _wasPageOpen = _play.IsPageOpen;
         Greet();
 
         // One of the people sees the city, not its panels.
         var isLeading = _play.Mode == Mode.Leading;
-        (_selection.Visible, _commands.Visible) = (_selection.Visible && !isLeading && !_play.IsRelationOpen, !isLeading);
+        (_selection.Visible, _commands.Visible) = (_selection.Visible && !isLeading && !_play.IsPageOpen, !isLeading);
         Hud.Below = Math.Max(
             _selection.Visible && _selection.Position.X + _selection.Size.X > (width / 2) - HalfMessage ? _selection.Size.Y : 0,
             _commands.Visible && _commands.Position.X < (width / 2) + HalfMessage ? _commands.Size.Y : 0);

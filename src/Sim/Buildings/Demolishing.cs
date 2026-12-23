@@ -3,6 +3,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Orders;
 
 namespace Terra.Sim.Buildings;
@@ -108,6 +109,7 @@ public static class Demolishing
             if (amount > 0)
             {
                 Piles.Drop(world, building.Entrance.Center, good, amount, city);
+                GoodsLog.Make(world, city, good, building.Kind.Cost[good] / 2);
             }
         }
         // The town can change during the work, so the place needs a new check.

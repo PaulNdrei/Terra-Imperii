@@ -1,0 +1,104 @@
+using Terra.Play.Cities;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.History;
+using Terra.Sim.Moods;
+using Terra.Sim.Notices;
+using Terra.Sim.Work;
+using Notice = Terra.Play.Words.Notice;
+
+namespace Terra.Play.History;
+
+/// <summary>Everything about the life of the city, for its page.</summary>
+public static class LifeWords
+{
+    private const int MostReasons = 8;
+
+    /// <summary>The most problems on one page.</summary>
+    public const int MostProblems = 3;
+
+    public static LifeSheet Of(World world, Texts texts, LifePage page, LifeTime time)
+    {
+        var past = new Past(world, time);
+        var (title, rows) = page switch
+        {
+            LifePage.Work => (texts["life.workplaces"], Workplaces(world, texts)),
+            LifePage.Mood => (texts["life.reasons"], Reasons(world, texts, past)),
+            _ => ("", []),
+        };
+        return new(
+            past.First.At, past.Now.At, LifeCharts.Of(world, texts, page, past), past.Axis(texts), Marks(world, texts, past),
+            past.IsLate ? texts["life.begins-here"] : "", title, rows, Problems(world, texts, page));
+    }
+
+    /// <summary>The problems that belong to the page, the most serious first. They are the same as at the side of the screen.</summary>
+    public static IReadOnlyList<LifeRow> Problems(World world, Texts texts, LifePage page)
+    {
+        var rows = CityWords.AllNotices(world, texts).Where(notice => Pages(world, notice).Contains(page)).Take(MostProblems)
+            .Select(notice => new LifeRow(notice.Text, "", LevelOf(notice.Severity), notice, []));
+        var idle = page == LifePage.Work ? CityWords.Idle(world) : [];
+        return [.. rows, .. idle.Count == 0 ? [] : (LifeRow[])[new(texts["life.idle", idle.Count], "", Level.Good, null, idle)]];
+    }
+
+    // A remark about a building has no key. It is about its work, and the work of some of them is the food or the wood.
+    private static LifePage[] Pages(World world, Notice notice) => notice.Key.Length == 0
+        ? world.TryGet<Building>(new(notice.Target), out var building) && !world.Has<Site>(new(notice.Target))
+            && building.Type is BuildingType.Farm or BuildingType.Mill or BuildingType.Bakery or BuildingType.WoodCamp or BuildingType.Store
+                ? [LifePage.Work, LifePage.Food] : [LifePage.Work]
+        : Enum.TryParse<NoticeKind>(notice.Key.Split('.')[^1], out var kind) ? kind switch
+        {
+            NoticeKind.LittleFood or NoticeKind.DiedOfHunger => [LifePage.Food, LifePage.People, LifePage.Mood],
+            NoticeKind.LittleFuel or NoticeKind.NoTrees => [LifePage.Food],
+            NoticeKind.Freezing or NoticeKind.DiedOfCold => [LifePage.Food, LifePage.People, LifePage.Mood],
+            NoticeKind.Thirsty or NoticeKind.DiedOfThirst or NoticeKind.DiedInCombat or NoticeKind.FamilyLeft or NoticeKind.NoHome or NoticeKind.Unhappy => [LifePage.People, LifePage.Mood],
+            NoticeKind.WaterFar => [LifePage.Mood],
+            NoticeKind.HomesFull or NoticeKind.NoFamilies => [LifePage.People],
+            _ => [],
+        }
+        : [];
+
+    private static Level LevelOf(Severity severity) => severity switch { Severity.Danger => Level.Bad, Severity.Warning => Level.Low, _ => Level.Good };
+
+    // One line for each type of workplace. A click selects the buildings, and their panel shows the people.
+    private static LifeRow[] Workplaces(World world, Texts texts) =>
+    [
+        .. world.Ours<Building>().Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).GroupBy(item => item.Component.Type).OrderBy(group => group.Key).Select(group =>
+        {
+            var workers = group.Sum(item => HireSystem.Workers(world, item.Entity).Count);
+            var places = group.Sum(item => item.Component.Kind.Jobs);
+            return new LifeRow(
+                group.Count() == 1 ? texts[$"building.{group.Key}"] : texts["life.many", texts[$"building.{group.Key}"], group.Count()],
+                $"{workers}/{places}", workers == 0 ? Level.Bad : workers < places ? Level.Low : Level.Good, null,
+                [.. group.Select(item => item.Entity.Id)]);
+        }),
+    ];
+
+    // The strongest ones, and first the bad ones, because there the player can help.
+    private static LifeRow[] Reasons(World world, Texts texts, Past past)
+    {
+        var people = HistorySystem.Moods(world);
+        return
+        [
+            .. past.Now.Reasons.Items.OrderByDescending(reason => Math.Abs(reason.Value)).ThenBy(reason => reason.Value).Take(MostReasons).OrderBy(reason => reason.Value > 0).Select(reason =>
+            {
+                int[] feel = [.. people.Where(item => item.Component.Reasons.Items.Any(own => own.Cause == reason.Cause)).Select(item => item.Entity.Id)];
+                return new LifeRow($"{texts[reason.Key]}: {texts["life.people-count", feel.Length]}", Signed(texts, LifeSentences.Points(past.Now, reason.Cause)), reason.Value < 0 ? Level.Bad : Level.Good, null, feel);
+            }),
+        ];
+    }
+
+    // Tenths, such as "+4.5". A small part of the people still counts.
+    private static string Signed(Texts texts, int tenths) =>
+        $"{(tenths < 0 ? "−" : "+")}{Math.Abs(tenths) / 10}{(Math.Abs(tenths) >= 100 ? "" : $"{texts["decimal"]}{Math.Abs(tenths) % 10}")}";
+
+    private static EventMark[] Marks(World world, Texts texts, Past past) =>
+    [
+        .. (CityHistory.Of(world)?.Marks.Items ?? []).Where(mark => mark.Until >= past.First.At).Select(mark => new EventMark(
+            mark.Kind, Math.Max(mark.At, past.First.At), mark.Until,
+            $"{CityWords.Date(texts, mark.At)}: {(mark.Kind == MarkKind.Built ? Building(texts, mark) : texts[$"life.mark.{mark.Kind}", mark.Count])}")),
+    ];
+
+    private static string Building(Texts texts, Mark mark) =>
+        texts["life.mark.Built", mark.Count == 1 ? texts[$"building.{mark.Type}"] : texts["life.many", texts[$"building.{mark.Type}"], mark.Count]];
+}

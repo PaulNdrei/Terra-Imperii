@@ -4,6 +4,7 @@ using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -214,6 +215,10 @@ public sealed class Handwork(World world, Texts texts, int person)
             {
                 Work(thing, Deed.Learn, texts["hand.Learn"], Schools.HasSeat(world, thing, new(_me.Id)));
             }
+        }
+        else if (building.Type == BuildingType.TrainingGround)
+        {
+            Work(thing, Deed.Train, texts["hand.Train"], Drills.HasPlace(world, thing, new(_me.Id)));
         }
         if (isReady && hands.HasTool)
         {

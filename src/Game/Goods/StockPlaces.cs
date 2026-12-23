@@ -162,7 +162,7 @@ internal static class StockPlaces
             ("wood-camp", Good.Tool) => (-0.55f, 0.02f, -0.75f, 0, FewTools),
             ("school", Good.Bread) => (-2.7f, 0.14f, 2.3f, 0, StoreBread),
             ("school", Good.Wood) => (1.4f, 0.14f, 2, 0, HomeWood),
-            ("training-ground", Good.Spear) => (-3.1f, 0.1f, -2.95f, 0, FewSpears),
+            ("training-ground", Good.Spear) => (-3.1f, 0.05f, -3.25f, 0, FewSpears),
             ("training-ground", Good.Shield) => (-1.6f, 0.05f, -3, 0, FewArms),
             ("training-ground", Good.Sword) => (-0.8f, 0.05f, -2.95f, 0, FewArms),
             ("training-ground", Good.Sling) => (-0.15f, 0.05f, -3, 0, FewArms),

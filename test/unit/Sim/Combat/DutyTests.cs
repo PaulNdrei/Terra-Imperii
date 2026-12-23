@@ -31,6 +31,8 @@ public sealed class DutyTests
         }
         _arena.Town.Run(60 * Second);
         Assert.All(people, person => Assert.True(IsNear(person, SmallTown.At(30, 30))));
+        // They wait, but the top bar does not call them idle.
+        Assert.DoesNotContain(people, person => Idleness.IsFree(World, person) || Idleness.IsIdle(World, person));
         Assert.True(people.Select(person => Cell.Of(World.Get<Position>(person))).Distinct().Count() >= 4);
     }
 

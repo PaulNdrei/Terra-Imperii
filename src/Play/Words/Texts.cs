@@ -1,10 +1,15 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Terra.Play.Keys;
 
 namespace Terra.Play.Words;
 
-/// <summary>All the words of the screen in one language. Each language is one file beside this one.</summary>
-public sealed class Texts
+/// <summary>
+/// All the words of the screen in one language. Each language is one file beside this one. The name of an action, such as
+/// <c>[Build]</c>, becomes the key that the player chose for it.
+/// </summary>
+public sealed partial class Texts
 {
     public static readonly IReadOnlyList<string> Languages = ["es", "en"];
 
@@ -16,7 +21,13 @@ public sealed class Texts
 
     public IEnumerable<string> Keys => _of.Keys;
 
-    public string this[string key] => _of.TryGetValue(key, out var text) ? text : key;
+    /// <summary>The keys that the player chose.</summary>
+    public KeyChoice Chosen { get; set; } = KeyChoice.Default;
+
+    /// <summary>What the keyboard of the player prints at the place of a key.</summary>
+    public Func<string, string> Printed { get; set; } = key => key;
+
+    public string this[string key] => _of.TryGetValue(key, out var text) ? WithKeys(text, name => name) : key;
 
     /// <summary>The words with values in the places {0}, {1} and so on. With the value 1, a key with the end `.one` wins.</summary>
     public string this[string key, params object[] values]
@@ -24,12 +35,27 @@ public sealed class Texts
         get
         {
             var one = $"{key}.one";
-            var text = values is [1, ..] && _of.TryGetValue(one, out var single) ? single : this[key];
+            var text = _of.GetValueOrDefault(values is [1, ..] && Has(one) ? one : key, key);
+
+            // A keyboard can print { on a key, and it is no place for a value.
+            text = WithKeys(text, name => name.Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal));
             return string.Format(CultureInfo.InvariantCulture, text, values);
         }
     }
 
+    /// <summary>The key of an action, as the player reads it.</summary>
+    public string KeyOf(KeyAction action) => NameOf(Chosen[action]);
+
+    /// <summary>The name of a key, as the player reads it.</summary>
+    public string NameOf(string key) => KeyNames.Shown(this, key, Printed);
+
     public bool Has(string key) => _of.ContainsKey(key);
+
+    [GeneratedRegex(@"\[(\w+)\]")]
+    private static partial Regex Name();
+
+    private string WithKeys(string text, Func<string, string> safe) => !text.Contains('[', StringComparison.Ordinal) ? text
+        : Name().Replace(text, match => KeyActions.Named(match.Groups[1].Value) is { } action ? safe(KeyOf(action)) : match.Value);
 
     /// <summary>The language of a computer, such as "es_ES". Every language that we do not have becomes English.</summary>
     public static string Choose(string locale)

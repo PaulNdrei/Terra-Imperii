@@ -100,7 +100,7 @@ internal sealed partial class MotionCheck : Node3D
         Engine.TimeScale = shot.Look == Look.Hold ? 0 : 1;
         if (view.Zoom > 0)
         {
-            _city.Set(view);
+            _city.ShowAtOnce(view);
             (_camera.GlobalTransform, _camera.Fov) = (_city.Eye.GlobalTransform, Trips.CityLens);
         }
         else

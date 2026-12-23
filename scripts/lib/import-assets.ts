@@ -5,7 +5,8 @@ const project = join(import.meta.dirname, "..", "..", "src", "Game");
 
 function runGodot(): number | null {
   const command = [programPath("godot"), "--headless", "--path", project, "--import"];
-  return Bun.spawnSync(command, { stdout: "inherit", stderr: "inherit", env: toolEnvironment() }).exitCode;
+  // Its progress goes to the error output, so a script can print only its result.
+  return Bun.spawnSync(command, { stdout: 2, stderr: "inherit", env: toolEnvironment() }).exitCode;
 }
 
 // Godot converts the pictures, models and sounds to its own format. It can crash while it closes,

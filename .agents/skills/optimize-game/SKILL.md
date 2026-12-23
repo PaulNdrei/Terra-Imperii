@@ -7,10 +7,22 @@ description: Make the game faster on this computer with the built-in benchmark, 
 
 The goal is 30 FPS on Intel Arc integrated graphics, and never under 15 FPS in the heaviest scene. The game must look and play the same.
 
+## Scope
+
+- This skill changes no feature and no rule of play. When a gain needs such a change, stop and ask the person.
+- No merge needs the benchmark. Other work does not wait for it.
+
+## Steps
+
 1. **Check the machine.** Stop when it has no real graphics card, such as a cloud machine. Ask the person to close heavy programs and to connect the charger.
-2. **Measure the start point.** Run the benchmark of the newest `main` three times, and use the middle result. Stop and say so when the benchmark does not exist yet.
-3. **Find the largest cost** with numbers: drawing, rules, memory or loading. Do not guess.
-4. **Change one thing.** Measure again in the same way. Keep the change only when the gain is larger than the difference between equal runs.
-5. **Prove that nothing changed.** The tests pass, the state hash is the same, and the captures look the same.
-6. **Repeat** until the goal is reached, or until two ideas in a row bring nothing.
-7. **Publish** each gain that you kept with the `make-change` skill and a `perf:` commit. Give the numbers before and after, and the machine, in the PR.
+2. **Measure the start point.** Run `bun run benchmark` on the newest `main` three times. Use the result with the middle `fps`. Repeat a run when `disturbedBy` is not empty. Compare only results with the same `computer` and `size`.
+3. **Find the most expensive part.** Take the part of the trip with the lowest `slowest1`. Read its numbers, and do not guess:
+   - `gpuMs` is larger than `cpuMs`: the graphics card is the limit. Look at pixels, shadows, `triangles` and materials. Run `bun run benchmark --size=1280x800`. When the speed rises much, the cost is in the pixels.
+   - `cpuMs` is larger: the processor is the limit. Look at `drawCalls` and the code of each picture in `src/Game`.
+   - `rulesMs` is near 100: the rules are too slow, because one tick has 100 ms. Look at `src/Sim`.
+   - `slowest1` is far below `fps`: some pictures stop the game. Look for loading and for memory cleaning with `--measure=8`.
+4. **Change one thing.** Measure again three times in the same way.
+5. **Keep it only when it is better.** The gain must be larger than the difference between equal runs. If not, take the change back.
+6. **Prove that it looks and plays the same.** The tests pass and the state hash is the same. Take `bun run capture` pictures of the same views before and after, and look at both.
+7. **Repeat** from step 3 until the goal is reached, or until two ideas in a row bring nothing.
+8. **Publish** each gain that you kept with the `make-change` skill and a `perf:` commit. Give the numbers before and after, and the machine, in the PR.

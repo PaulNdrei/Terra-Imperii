@@ -1,0 +1,37 @@
+# options: --menu=1
+# The speed test: only a clear key or a click ends it, also in the dark moment before the result.
+expect menu
+click menu.benchmark
+reload
+expect trip
+wait 4
+key Alt
+key Alt+Tab
+key Shift
+wheel 2
+expect trip
+key Esc
+reload
+expect trip:0
+expect menu
+click menu.benchmark
+reload
+until trip-end 100
+click 400,300
+reload
+expect trip:0
+expect menu
+wait 3
+expect result:0
+click menu.benchmark
+reload
+until result 100
+key Shift
+key Print
+key Alt+Tab
+wait 1
+expect result
+key Space
+reload
+expect result:0
+expect menu

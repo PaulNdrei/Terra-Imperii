@@ -1,4 +1,5 @@
 using System.Text;
+using Terra.Sim.Core;
 
 namespace Terra.Sim.Saves;
 
@@ -10,6 +11,9 @@ internal sealed class WorldReader(Stream stream)
 {
     /// <summary>The most bytes of memory for an open save. A city of 100 people needs less than a tenth of it.</summary>
     public const long MostMemory = 600_000_000;
+
+    /// <summary>The highest number of an entity. A game makes about one in each tick, so this is years of play.</summary>
+    public const int MostEntities = 1 << 28;
 
     private const int Deepest = 40;
     private const int LongestText = 10_000;
@@ -24,7 +28,7 @@ internal sealed class WorldReader(Stream stream)
     public SavedWorld Read()
     {
         _world = new(Number(), checked((int)Number()), unchecked((ulong)Number()));
-        if (_world.Now is < 0 or > SaveHeader.Latest || _world.NextId < 1)
+        if (_world.Now is < 0 or > SaveHeader.Latest || _world.NextId is < 1 or > MostEntities)
         {
             throw new InvalidDataException("The time or the next number is wrong.");
         }
@@ -40,6 +44,7 @@ internal sealed class WorldReader(Stream stream)
                 {
                     throw new InvalidDataException("The number of an entity is wrong.");
                 }
+                Need(ComponentStore.BytesFor(ids.Count > 0 ? ids[^1] : 0, (int)id));
                 ids.Add((int)id);
                 things.Add(Thing(0) ?? throw new InvalidDataException("A component is missing."));
             }

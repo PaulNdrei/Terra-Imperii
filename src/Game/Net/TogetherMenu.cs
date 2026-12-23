@@ -161,7 +161,7 @@ internal sealed partial class TogetherMenu : MenuLayer
         field.AddThemeColorOverride("font_color", Style.Ink);
         field.AddThemeColorOverride("caret_color", Style.Ink);
         field.AddThemeColorOverride("font_placeholder_color", new Color(Style.SoftInk, 0.75f));
-        var box = Style.Box(new Color("fffaf0"), Style.Bronze, 5, 2);
+        var box = Style.Box(Style.Paper, Style.Bronze, 5, 2);
         (box.ContentMarginLeft, box.ContentMarginRight) = (10, 10);
         field.AddThemeStyleboxOverride("normal", box);
         field.AddThemeStyleboxOverride("focus", Style.Box(new Color(1, 1, 1, 0), Style.Terracotta, 5, 2));

@@ -1,6 +1,7 @@
 using Terra.Play.Hearing;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Homes;
@@ -158,7 +159,7 @@ public sealed class TownEarTests
     [Fact]
     public void A_foot_finds_boards_stones_earth_snow_and_water()
     {
-        _town.Building(BuildingType.Store, 10, 10);
+        var store = _town.Building(BuildingType.Store, 10, 10);
         _town.Building(BuildingType.Hut, 20, 10);
         _town.Building(BuildingType.Temple, 30, 10);
         _town.Building(BuildingType.Road, 40, 10);
@@ -173,5 +174,9 @@ public sealed class TownEarTests
         Assert.Equal(Footing.Snow, On(50, 50, snow: 1));
         Assert.Equal(Footing.Water, On(50, 50, snow: 1, water: 0.3f));
         Assert.Equal(Footing.Wood, On(12, 12, snow: 1));
+
+        // An Egyptian granary is an open court.
+        World.Set(store, World.Get<Building>(store) with { Builders = Civilization.Egypt });
+        Assert.Equal(Footing.Earth, On(12, 12));
     }
 }

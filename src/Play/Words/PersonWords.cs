@@ -1,8 +1,10 @@
 using Terra.Play.Cities;
+using Terra.Play.Civilizations;
 using Terra.Play.Diplomacy;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
@@ -14,29 +16,12 @@ namespace Terra.Play.Words;
 /// <summary>Says in words who a person is and what they do now.</summary>
 public static class PersonWords
 {
-    private static readonly string[] Women =
-        ["Livia", "Julia", "Claudia", "Aurelia", "Octavia", "Marcia", "Cornelia", "Flavia", "Antonia", "Valeria", "Lucia", "Tullia", "Sabina", "Drusilla", "Fabia", "Servilia"];
-
-    private static readonly string[] Men =
-        ["Marcus", "Lucius", "Gaius", "Titus", "Quintus", "Publius", "Aulus", "Decimus", "Servius", "Tiberius", "Gnaeus", "Manius", "Sextus", "Appius", "Cassius", "Varro"];
-
-    private static readonly string[] Families =
-        ["Fabricia", "Sergia", "Horatia", "Cloelia", "Curtia", "Aemilia", "Tarquitia", "Naevia", "Caelia", "Vibia", "Otacilia"];
-
     /// <summary>The name is only for the screen. The rules know a person by the number.</summary>
-    public static string Name(World world, int person)
-    {
-        var isWoman = world.Get<Citizen>(new(person)).Sex == Sex.Female;
-        var names = isWoman ? Women : Men;
-
-        // A child has the name of the father, and a Roman wife keeps the name of her own family.
-        var father = Family.Of(world, new(person)).Father;
-        var family = Families[(father == 0 ? person : father) % Families.Length];
-        return $"{names[person * 7 % names.Length]} {(isWoman ? family : family[..^1] + "us")}";
-    }
+    public static string Name(World world, Texts texts, int person) => CivilizationKinds.Of(Culture.OfThing(world, new(person))).Names.Of(
+        texts, person, world.Get<Citizen>(new(person)).Sex == Sex.Female, Family.Of(world, new(person)).Father);
 
     /// <summary>A first name for a player who did not choose one yet.</summary>
-    public static string AnyName(int number) => number % 2 == 0 ? Women[number / 2 % Women.Length] : Men[number / 2 % Men.Length];
+    public static string AnyName(int number) => CivilizationKinds.Of(Civilization.Rome).Names.Any(number);
 
     public static string Job(World world, Texts texts, int person)
     {

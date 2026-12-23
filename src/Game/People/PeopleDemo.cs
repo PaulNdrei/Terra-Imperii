@@ -125,7 +125,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     {
         var age = _random.RandiRange(0, 9) switch { 0 or 1 => _random.RandiRange(4, 13), 2 => _random.RandiRange(56, 80), _ => _random.RandiRange(15, 54) };
         var (tool, load) = HeldFor(move, number);
-        var look = RomanLooks.Of(number, number % 2 == 0, age);
+        var look = Looks.Of(Shell.CityLook.Kind.Clothes!.Value, number, number % 2 == 0, age);
         if (move is Move.Hoe or Move.Harvest or Move.Sow && number % 3 != 0)
         {
             look = look with { Wear = look.Wear | Wear.Hat };

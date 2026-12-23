@@ -1,0 +1,159 @@
+using Terra.Play.Cities;
+using Terra.Play.Civilizations;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Terrain;
+using Xunit;
+
+namespace Terra.Play.Tests.Civilizations;
+
+public sealed class CivilizationKindTests
+{
+    private static readonly Texts English = Texts.Load("en");
+
+    public static TheoryData<Civilization> All => [.. Enum.GetValues<Civilization>()];
+
+    // The list of the work that waits. When you fill a gap, take its line away. When a civilization has none, a player can
+    // choose it.
+    [Theory]
+    [MemberData(nameof(All))]
+    public void Each_gap_of_each_civilization_has_a_name_here(Civilization civilization)
+    {
+        string[] gaps = civilization switch
+        {
+            Civilization.Rome => [],
+            Civilization.Egypt =>
+            [
+                "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill",
+                "cities", "clothes", "palette", "frame", "horn",
+                "good.Papyrus", "good.Linen",
+                "knowledge.Shaduf", "knowledge.FinestLinen", "knowledge.GreatStoneTemples", "knowledge.PapyrusSheets",
+            ],
+            _ => throw new NotSupportedException($"Write the gaps of {civilization} here."),
+        };
+        Assert.Equal(gaps, CivilizationKinds.Gaps(civilization));
+    }
+
+    [Theory]
+    [MemberData(nameof(All))]
+    public void The_page_of_a_new_city_has_a_word_for_each_civilization(Civilization civilization)
+    {
+        Assert.NotEmpty(English[$"civilization.{civilization}"]);
+        Assert.NotEmpty(Texts.Load("es")[$"civilization.{civilization}"]);
+    }
+
+    [Fact]
+    public void A_player_can_choose_only_a_civilization_with_no_gap() =>
+        Assert.Equal(Enum.GetValues<Civilization>().Where(civilization => CivilizationKinds.Gaps(civilization).Count == 0), CivilizationKinds.Offered);
+
+    [Fact]
+    public void A_neighbor_has_another_civilization_when_there_is_one()
+    {
+        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf(Civilization.Rome, [Civilization.Rome], 5));
+        Assert.Equal(Civilization.Egypt, CivilizationKinds.NeighborOf(Civilization.Rome, Enum.GetValues<Civilization>(), 5));
+    }
+
+    [Fact]
+    public void The_people_of_a_neighbor_have_the_names_of_their_civilization()
+    {
+        var world = NewGame.Create(12, [], true, neighbor: Civilization.Egypt);
+        foreach (var (person, citizen) in world.All<Citizen>())
+        {
+            var names = CivilizationKinds.Of(world.IsForeign(person.Id) ? Civilization.Egypt : Civilization.Rome).Names;
+            Assert.Contains(PersonWords.Name(world, English, person.Id).Split(' ', ',')[0], citizen.Sex == Sex.Female ? names.Women : names.Men);
+        }
+    }
+
+    [Fact]
+    public void A_building_that_a_people_never_builds_is_no_gap()
+    {
+        var rome = CivilizationKinds.Of(Civilization.Rome);
+        var without = rome with { Models = rome.Models.Where(item => item.Key != BuildingType.Temple).ToDictionary() };
+        Assert.Equal(["model.Temple"], CivilizationKinds.Gaps(without));
+        Assert.Equal([], CivilizationKinds.Gaps(without with { NeverBuilds = [BuildingType.Temple] }));
+    }
+
+    [Fact]
+    public void Each_gap_shows_the_Roman_thing_and_the_rest_is_its_own()
+    {
+        var (egypt, rome) = (CivilizationKinds.Filled(Civilization.Egypt), CivilizationKinds.Of(Civilization.Rome));
+        Assert.Equal(("egypt/house", "mill"), (egypt.Models[BuildingType.Hut], egypt.Models[BuildingType.Mill]));
+        Assert.Equal(rome.Models.Keys.Order(), egypt.Models.Keys.Order());
+        Assert.Equal("egyptian", egypt.Music);
+        Assert.Equal((rome.Clothes, rome.Palette, rome.Frame, rome.Horn), (egypt.Clothes, egypt.Palette, egypt.Frame, egypt.Horn));
+    }
+
+    [Fact]
+    public void Each_people_has_many_names_and_each_color_is_a_color()
+    {
+        foreach (var kind in Enum.GetValues<Civilization>().Select(CivilizationKinds.Of))
+        {
+            foreach (var names in new[] { kind.Names.Women, kind.Names.Men })
+            {
+                Assert.True(names.Count >= 12);
+                Assert.Equal(names.Count, names.Distinct().Count());
+
+                // A person takes each seventh name, so a list of 14 would use only two of them.
+                Assert.NotEqual(0, names.Count % 7);
+            }
+            Assert.Equal(kind.Names.Rule == NameRule.RomanFamily, kind.Names.Families.Count > 0);
+            if (kind.Palette is { } colors)
+            {
+                Assert.All(
+                    typeof(Palette).GetProperties().Where(part => part.PropertyType == typeof(string)).Select(part => (string)part.GetValue(colors)!),
+                    color => Assert.Matches("^[0-9a-f]{6}$", color));
+            }
+        }
+    }
+
+    [Fact]
+    public void An_Egyptian_has_one_name_and_a_child_has_the_name_of_its_father()
+    {
+        var egypt = NewGame.Create(12, [], civilization: Civilization.Egypt);
+        var (child, family) = egypt.All<Family>().First(item => item.Component.Father != 0);
+        var father = PersonWords.Name(egypt, English, family.Father);
+        Assert.DoesNotContain(' ', father);
+        var isGirl = egypt.Get<Citizen>(child).Sex == Sex.Female;
+        Assert.EndsWith($"{(isGirl ? ", daughter" : ", son")} of {father}", PersonWords.Name(egypt, English, child.Id));
+        Assert.EndsWith($"{(isGirl ? ", hija" : ", hijo")} de {father}", PersonWords.Name(egypt, Texts.Load("es"), child.Id));
+    }
+
+    // These are the names of the game before the civilizations.
+    [Fact]
+    public void A_Roman_keeps_the_name_and_its_family()
+    {
+        var names = CivilizationKinds.Of(Civilization.Rome).Names;
+        Assert.Equal("Julia Naevia", names.Of(English, 7, true, 0));
+        Assert.Equal(("Quintus Horatius", "Valeria Horatia"), (names.Of(English, 12, false, 2), names.Of(English, 15, true, 2)));
+    }
+
+    [Fact]
+    public void A_text_can_be_another_one_in_a_civilization_and_all_others_stay()
+    {
+        foreach (var texts in Texts.Languages.Select(Texts.Load))
+        {
+            Assert.NotEqual(texts["building.Hut"], texts.In(Civilization.Egypt)["building.Hut"]);
+            Assert.Equal(texts["building.Mill"], texts.In(Civilization.Egypt)["building.Mill"]);
+            Assert.Equal(texts["units.Wood", 1], texts.In(Civilization.Egypt)["units.Wood", 1]);
+            Assert.Equal(texts["building.Hut"], texts.In(Civilization.Egypt).In(Civilization.Rome)["building.Hut"]);
+            foreach (var key in texts.Keys.Where(key => key.Contains('@')))
+            {
+                Assert.True(texts.Has(key.Split('@')[0]), key);
+                Assert.True(Enum.IsDefined(typeof(Civilization), key.Split('@')[1]), key);
+            }
+        }
+    }
+
+    [Fact]
+    public void Each_city_has_a_name_that_never_changes()
+    {
+        var names = CivilizationKinds.Of(Civilization.Rome).Cities!;
+        Assert.Equal("Aurelia Valentia", names.Of(3 + (19 * 20)));
+        Assert.Equal(names.Of(long.MinValue), names.Of(long.MinValue));
+        Assert.Equal(400, Enumerable.Range(0, 400).Select(city => names.Of(city)).Distinct().Count());
+    }
+}

@@ -23,6 +23,7 @@ namespace Terra.Game.Shell;
 /// The first scene. It builds the world, the camera and the screen parts. `--seed=2` chooses another land, and
 /// `--view=x,z,zoom,turn,tilt` another first view. `--look=` is the same, but x and z begin at the first village.
 /// `--people=1000` adds people with no rules, and `--neighbor=0` leaves out the second city.
+/// `--neighbor=egypt` gives it another civilization.
 /// </summary>
 public sealed partial class Main : Node3D
 {
@@ -34,6 +35,7 @@ public sealed partial class Main : Node3D
     {
         _times.End("engine");
         _start = Session.Take();
+        CityLook.Begin(_start.World);
         _times.End("rules");
     }
 
@@ -52,7 +54,7 @@ public sealed partial class Main : Node3D
         if (capture is null && measure is null && Arguments.Value("motion") is null)
         {
             // Before the world, because a thing of the world can sound from its first moment.
-            AddChild(new GameAudio("roman", key => hud.Say(Language.Texts[key])));
+            AddChild(new GameAudio(CityLook.Kind.Music!, key => hud.Say(Language.Texts[key])));
         }
         AddChild(new Picture((key, quality) => hud.Say(Language.Texts[key, Language.Texts[$"quality.{quality}"]])));
         var dayLight = new DayLight(new WorldClock(() => _game?.Ticks ?? World.Now));

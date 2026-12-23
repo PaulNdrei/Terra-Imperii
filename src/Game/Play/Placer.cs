@@ -75,7 +75,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
             (BuildingType.Quarry, _) => play.Stone.Snap(Millimetres(_at), Turn),
             _ => Draft.At(world, play.Type, Millimetres(_at), Turn),
         };
-        Draft = Draft.Among(Waiting.Drafts(waiting));
+        Draft = Draft.Among(Waiting.Drafts(play.World, waiting));
         _shown?.QueueFree();
         Host = _foreign.Host(world, Draft);
         _shown = Picture(Draft, !Draft.Fits ? Marks.Refused : Host is null ? Marks.Fits : Marks.Risky);
@@ -93,7 +93,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         {
             return;
         }
-        var drafts = Waiting.Drafts(play.Clock.Waiting);
+        var drafts = Waiting.Drafts(play.World, play.Clock.Waiting);
         foreach (var gone in _waiting.Keys.Where(draft => !drafts.Any(other => other.Order == draft.Order)).ToList())
         {
             _waiting[gone].QueueFree();

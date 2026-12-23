@@ -23,7 +23,7 @@ public sealed class CityWordTests
     {
         var town = new SmallTown();
         var person = town.Person(20, 20).Id;
-        Assert.Equal(PersonWords.Name(town.World, person), PersonWords.Name(town.World, person));
+        Assert.Equal(PersonWords.Name(town.World, English, person), PersonWords.Name(town.World, English, person));
         Assert.Null(PersonWords.BestSkill(town.World, person));
         town.World.Set(new(person), Skills.None.After(Skill.Baking, 6_000));
         Assert.Equal((Skill.Baking, 500), PersonWords.BestSkill(town.World, person));

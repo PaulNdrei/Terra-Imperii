@@ -72,7 +72,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         var now = MessengerWords.Waiting(_play.World) ?? 0;
         if (now != 0 && now != _visitor)
         {
-            Sounds.Play(Sound.HornGoodNews);
+            Sounds.Play(CityLook.GoodNews);
         }
         _visitor = now;
     }

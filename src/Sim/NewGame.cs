@@ -1,4 +1,5 @@
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Terrain.Generation;
@@ -12,34 +13,37 @@ public static class NewGame
     /// A world with its land and its first village, and with a neighbor if the caller asks for one. The seed decides all
     /// of it. A land with no good second place has no neighbor.
     /// </summary>
-    public static World Create(ulong seed, IReadOnlyList<ISystem> systems, bool hasNeighbor = false)
+    public static World Create(ulong seed, IReadOnlyList<ISystem> systems, bool hasNeighbor = false, Civilization civilization = Civilization.Rome, Civilization neighbor = Civilization.Rome)
     {
         var world = new World(seed, systems);
         LandGenerator.Fill(world, seed);
+        Culture.Settle(world, civilization);
         Village.Settle(world, seed);
-        return hasNeighbor ? WithNeighbor(world, seed) : world;
+        return hasNeighbor ? WithNeighbor(world, seed, neighbor) : world;
     }
 
-    /// <summary>The names of the maps of real places, for <see cref="Create(string, IReadOnlyList{ISystem}, bool)"/>.</summary>
+    /// <summary>The names of the maps of real places, for <see cref="Create(string, IReadOnlyList{ISystem}, bool, Civilization, Civilization)"/>.</summary>
     public static IReadOnlyList<string> Maps => RealMap.Names;
 
     /// <summary>A world on a real part of the Earth, such as "latium". It is the same one each time.</summary>
-    public static World Create(string map, IReadOnlyList<ISystem> systems, bool hasNeighbor = false)
+    public static World Create(string map, IReadOnlyList<ISystem> systems, bool hasNeighbor = false, Civilization civilization = Civilization.Rome, Civilization neighbor = Civilization.Rome)
     {
         var place = RealMap.Load(map);
         var world = new World(place.Seed, systems);
         LandGenerator.Fill(world, place);
+        Culture.Settle(world, civilization);
         Village.Settle(world, place.Seed);
-        return hasNeighbor ? WithNeighbor(world, place.Seed) : world;
+        return hasNeighbor ? WithNeighbor(world, place.Seed, neighbor) : world;
     }
 
-    private static World WithNeighbor(World world, ulong seed)
+    private static World WithNeighbor(World world, ulong seed, Civilization neighbor)
     {
         if (NeighborSite.Find(world) is { } place)
         {
             var city = world.Create();
             world.Set(city, new City(NeighborSite.Name(seed), place));
             world.Set(city, Character.Create(seed));
+            Culture.Settle(world, neighbor, city.Id);
             Village.Settle(world, seed, city.Id);
         }
         return world;

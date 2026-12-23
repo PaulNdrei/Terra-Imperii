@@ -56,7 +56,7 @@ internal sealed partial class WordButton : PanelContainer
 
     private void Paint()
     {
-        var fill = _isOff ? new Color(Style.MarbleShade, 0.5f) : _isDown ? new Color("d9b98a") : _isHovered ? new Color("fff6e2") : new Color("eadfc9");
+        var fill = _isOff ? new Color(Style.MarbleShade, 0.5f) : _isDown ? Style.StoneDown : _isHovered ? Style.StoneLight : Style.Stone;
         var box = Style.Box(fill, _isOff ? new Color(Style.Bronze, 0.5f) : _isHovered ? Style.Terracotta : Style.Bronze, 6, 2);
         box.SetContentMarginAll(5);
         box.ContentMarginLeft = box.ContentMarginRight = 11;

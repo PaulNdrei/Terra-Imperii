@@ -181,6 +181,26 @@ public sealed class MessengerTests
         Assert.Empty(Grievances.Of(town.World, city, 0));
     }
 
+    // The new building is seen and the old claim moves to it in the same look. Both must not count.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void A_building_in_the_place_of_others_is_one_wrong_and_not_two(int before)
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        var old = Enumerable.Range(0, before).Select(i => town.Building(BuildingType.Well, 79 + (i * 2), 61)).ToArray();
+        town.Until(() => Grievances.Of(town.World, city, 0).Count == before, 400);
+        foreach (var building in old)
+        {
+            town.World.Destroy(building);
+        }
+        var next = town.Building(BuildingType.Store, 78, 60);
+        town.Run(600);
+        Assert.Equal(next.Id, Assert.Single(Grievances.Of(town.World, city, 0)).Grievance.Place);
+        Assert.Equal(0, town.Feels(city).Points(RelationCause.LandReturned));
+    }
+
     [Fact]
     public void A_few_trees_bring_no_complaint()
     {

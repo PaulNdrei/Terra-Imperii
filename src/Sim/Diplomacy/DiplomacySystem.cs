@@ -92,20 +92,21 @@ public sealed class DiplomacySystem : ISystem
 
     private void LookAtTheLand(World world, int city, int other, bool isNewDay)
     {
-        var known = Grievances.Of(world, city, other).Where(item => item.Grievance.Place != 0).ToDictionary(item => item.Grievance.Place, item => item.Entity);
+        // The old claims first: one of them can move to a new building, and then that building is no second wrong.
+        foreach (var (entity, wrong) in Grievances.Of(world, city, other))
+        {
+            Update(world, entity, wrong, isNewDay);
+        }
+        var known = Grievances.Of(world, city, other).Select(item => item.Grievance.Place).ToHashSet();
         foreach (var (building, place) in Ownership.All<Building>(world, other))
         {
-            if (_territory.Host(world, building) == city && !known.ContainsKey(building.Id)
-                && !known.ContainsKey(Territory.Age(world, building)))
+            if (_territory.Host(world, building) == city && !known.Contains(building.Id)
+                && !known.Contains(Territory.Age(world, building)))
             {
                 world.Set(world.Create(), new Grievance(
                     city, other, GrievanceCause.Building, Grievances.ZoneOf(world, city, place.Middle), building.Id, place.Middle,
                     Grievances.Weight(place.Type), Talks.None, world.Now));
             }
-        }
-        foreach (var (entity, wrong) in Grievances.Of(world, city, other))
-        {
-            Update(world, entity, wrong, isNewDay);
         }
     }
 
@@ -136,6 +137,12 @@ public sealed class DiplomacySystem : ISystem
         {
             if (Successor(world, wrong) is { } next)
             {
+                // One large building can stand in the place of two small ones.
+                if (Grievances.Of(world, wrong.Victim, wrong.Offender).Any(item => item.Grievance.Place == next))
+                {
+                    world.Destroy(entity);
+                    return;
+                }
                 world.Set(entity, wrong with { Place = next });
             }
             else if (wrong.IsBuilt)

@@ -83,6 +83,11 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         {
             return;
         }
+        if (play.Party?.LedBy(person) is { } leader)
+        {
+            play.Say(play.Texts["together.led", leader]);
+            return;
+        }
         _lead = new(play.Clock, play.Texts, person);
         play.SetMode(Mode.Leading);
         _camera.IsFirstPerson = isFirstPerson;
@@ -97,6 +102,12 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         if (_lead is { IsOver: true })
         {
             Leave();
+        }
+        else if (_lead is not null && play.Party?.LedBy(Person) is { } leader)
+        {
+            // Another player took the same body a moment earlier.
+            Leave();
+            play.Say(play.Texts["together.led", leader]);
         }
     }
 

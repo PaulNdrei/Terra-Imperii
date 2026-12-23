@@ -35,6 +35,8 @@ internal static class HomePlaces
             [At(-0.9f, 0.1f, 1.95f, Mathf.Pi / 2)],
             [At(-1.45f, 0.08f, 2.35f, Mathf.Pi * 0.75f), At(1.25f, 0.08f, 1.5f, -Mathf.Pi / 2)])
         {
+            // Between the table and the jars.
+            Pantry = new(-0.48f, -0.3f),
             WoodBehind = -0.45f,
 
             // Over the hood for the wind, which is above the oven.

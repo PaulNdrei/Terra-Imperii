@@ -21,9 +21,18 @@ internal sealed class Peer(Line line, long since)
 {
     private const int MostAtOnce = 6_000;
     private const int MostInSecond = 600;
+    private const int MostWaitingBytes = 256 << 10;
+
+    // A computer with two ticks in a second can stay. The normal speed is ten.
+    private const double SecondsForTick = 0.5;
     private double _allowed = MostAtOnce;
+    private double _counted;
+    private double _late;
 
     public Line Line => line;
+
+    /// <summary>When the guest came.</summary>
+    public long Came { get; } = since;
 
     public int Id { get; set; }
 
@@ -31,7 +40,7 @@ internal sealed class Peer(Line line, long since)
 
     public PeerStage Stage { get; set; }
 
-    /// <summary>When the stage began, or when the guest last went on.</summary>
+    /// <summary>When the stage began.</summary>
     public long Since { get; set; } = since;
 
     /// <summary>The number of its city. Words about an older city do not count.</summary>
@@ -53,10 +62,48 @@ internal sealed class Peer(Line line, long since)
     /// <summary>The hashes that wait for the one of the host.</summary>
     public Dictionary<long, ulong> Hashes { get; } = [];
 
+    /// <summary>The guest runs its newest city. Before that, its orders are still about the old one.</summary>
+    public bool HasCity { get; set; }
+
     /// <summary>Counts a message. It is false when a computer sends far more than any player can.</summary>
-    public bool Allows(double secondsSinceLast)
+    /// <param name="now">The seconds since the guest came.</param>
+    public bool Allows(double now)
     {
-        _allowed = Math.Min(MostAtOnce, _allowed + (secondsSinceLast * MostInSecond)) - 1;
+        _allowed = Math.Min(MostAtOnce, _allowed + ((now - _counted) * MostInSecond)) - 1;
+        _counted = now;
         return _allowed >= 0;
     }
+
+    /// <summary>
+    /// Counts how long the others wait, and gives the sum in seconds. Each tick takes a part away. So a slow computer
+    /// stays, and one that almost stands still does not.
+    /// </summary>
+    public double Wait(double seconds) => _late += seconds;
+
+    public void GoOn(long ticks) => _late = Math.Max(0, _late - (ticks * SecondsForTick));
+
+    /// <summary>
+    /// Sends the next parts of the city, and then its turns. The parts wait for the wire, so a slow network never fills the
+    /// memory.
+    /// </summary>
+    public void Feed(TurnBook turns)
+    {
+        if (Bytes is not { } city)
+        {
+            return;
+        }
+        while (BytesSent < city.Length && CanSend)
+        {
+            var size = Math.Min(MessageFormat.PartBytes, city.Length - BytesSent);
+            Line.Send(new CityPart(city[BytesSent..(BytesSent + size)]));
+            BytesSent += size;
+        }
+        while (BytesSent == city.Length && CanSend && turns.WrittenAt(NextTurn) is { } turn)
+        {
+            Line.SendWritten(turn);
+            NextTurn++;
+        }
+    }
+
+    private bool CanSend => Line.IsOpen && Line.Waiting < MostWaitingBytes;
 }

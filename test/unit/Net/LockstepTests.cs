@@ -76,10 +76,12 @@ public sealed class LockstepTests
         var guest = table.Sit();
         var site = FreePlace(guest.World);
         guest.Clock!.Give(site);
+        Assert.Equal([site], guest.Clock.Waiting);
         var sent = table.Time.Seconds;
         bool Has(World world) => world.All<Building>().Any(item => item.Component.Type == site.Type && item.Component.Column == site.Column && item.Component.Row == site.Row);
         table.Until(() => Has(table.HostComputer.World) && Has(guest.World));
         Assert.InRange(table.Time.Seconds - sent, 0.1, 1);
+        Assert.Empty(guest.Clock.Waiting);
         Assert.True(guest.Party.IsOwn(site));
         Assert.False(table.Host.IsOwn(site));
     }
@@ -120,6 +122,23 @@ public sealed class LockstepTests
     }
 
     [Fact]
+    public void A_computer_that_almost_stands_still_cannot_hold_the_city()
+    {
+        using var table = new Table();
+        var guest = table.Sit();
+        guest.IsStuck = true;
+        for (var i = 0; i < 12 && guest.Party.Ended is null; i++)
+        {
+            table.Run(15);
+            guest.IsStuck = false;
+            table.Move();
+            table.Move();
+            guest.IsStuck = true;
+        }
+        Assert.Equal(Net.Messages.Reason.TooSlow, guest.Party.Ended);
+    }
+
+    [Fact]
     public void A_different_world_comes_back_from_the_host_with_both_states_as_a_proof()
     {
         using var table = new Table();
@@ -136,6 +155,34 @@ public sealed class LockstepTests
         guest.Hashes.Clear();
         table.Run(20);
         Assert.InRange(Table.CountEqual(table.HostComputer, guest), 3, 5);
+    }
+
+    [Fact]
+    public void A_repair_forgets_orders_and_gives_the_led_body_back()
+    {
+        using var table = new Table();
+        var guest = table.Sit();
+        var (person, _) = guest.World.All<Citizen>().First(item => Body.IsAdult(item.Component, guest.World.Now));
+        table.Until(() => guest.World.Now % 10 == 1);
+        guest.Break = world => world.Set(world.Create(), new Position(1, 1));
+
+        // The copy for the repair can be from a tick before this order.
+        guest.Clock!.Give(new TakeControl(person.Id));
+        table.Until(() => guest.World.Now % 10 == 0);
+
+        // The new city is here, but the screen did not open it yet.
+        guest.IsStuck = true;
+        table.Until(() => ((Guest)guest.Party).IsRepairing);
+
+        // The city is on its way, so nobody can do this order. The screen must not promise it.
+        guest.Clock!.Give(FreePlace(guest.World));
+        Assert.Empty(guest.Clock.Waiting);
+        guest.IsStuck = false;
+        table.Until(() => !((Guest)guest.Party).IsRepairing);
+        table.Run(2);
+        Assert.False(table.HostComputer.World.Has<Controlled>(person));
+        Assert.False(guest.World.Has<Controlled>(person));
+        Assert.Null(table.Host.LedBy(person.Id));
     }
 
     [Fact]

@@ -2,7 +2,6 @@ using Terra.Net.Messages;
 using Terra.Net.Wire;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
-using Terra.Sim.Saves;
 
 namespace Terra.Net.Sharing;
 
@@ -24,20 +23,16 @@ public sealed class Host : Party
     private const int MostLines = 12;
     private const int MostRepairs = 3;
     private const int NearEnough = 5;
-    private const int MostWaitingBytes = 256 << 10;
     private const int MostWaitingHashes = 20;
 
     private readonly IDoor _door;
     private readonly List<Peer> _peers = [];
-    private readonly Queue<Given> _orders = [];
-    private readonly Dictionary<long, byte[]> _written = [];
-    private readonly Dictionary<long, Turn> _turns = [];
-    private readonly Dictionary<int, int> _led = [];
+    private readonly OrderQueue _orders = new();
+    private readonly TurnBook _turns = new();
     private readonly Snapshots _snapshots = new();
     private int[] _late = [];
     private int[] _toldLate = [];
     private long _next;
-    private long _oldest;
     private int _ids;
     private long _pumped;
 
@@ -57,10 +52,11 @@ public sealed class Host : Party
     {
         lock (Gate)
         {
-            (_next, _oldest) = (rules.Now, rules.Now);
+            _next = rules.Now;
+            _turns.Begin(_next);
             for (var tick = _next; tick < _next + Delay; tick++)
             {
-                Put(new(tick, []));
+                _turns.Add(new(tick, []));
             }
         }
     }
@@ -84,7 +80,7 @@ public sealed class Host : Party
             lock (Gate)
             {
                 snapshot.Hash = hash;
-                foreach (var peer in _peers)
+                foreach (var peer in _peers.ToArray())
                 {
                     Compare(peer, snapshot);
                 }
@@ -92,7 +88,11 @@ public sealed class Host : Party
         });
     }
 
-    private protected override void Pass(Order order) => Add(0, order);
+    private protected override bool Pass(Order order)
+    {
+        // The row of this player is never full in real play: a turn takes thousands of orders.
+        return _orders.Add(0, order);
+    }
 
     private protected override Turn? Next(World rules)
     {
@@ -107,12 +107,12 @@ public sealed class Host : Party
         {
             return null;
         }
-        Put(CloseTurn());
-        var turn = _turns[_next++];
+        _turns.Add(new(_next + Delay, _orders.Take()));
+        var turn = _turns.At(_next++);
         Forget();
         foreach (var peer in _peers)
         {
-            Feed(peer);
+            peer.Feed(_turns);
         }
         return turn;
     }
@@ -129,7 +129,8 @@ public sealed class Host : Party
             }
             _peers.Add(new(line, Time.GetTimestamp()));
         }
-        var seconds = Time.GetElapsedTime(_pumped).TotalSeconds;
+        // After a sleep of this computer, the time that passed is nobody's fault.
+        var seconds = Math.Min(1, Time.GetElapsedTime(_pumped).TotalSeconds);
         _pumped = Time.GetTimestamp();
         foreach (var peer in _peers.ToArray())
         {
@@ -153,11 +154,10 @@ public sealed class Host : Party
         {
             while (peer.Line.Next() is { } message)
             {
-                if (!peer.Allows(seconds))
+                if (!peer.Allows(Time.GetElapsedTime(peer.Came).TotalSeconds))
                 {
                     throw new DamagedException("Too many messages.");
                 }
-                seconds = 0;
                 Hear(peer, message);
                 if (!_peers.Contains(peer))
                 {
@@ -175,24 +175,25 @@ public sealed class Host : Party
             Remove(peer, Reason.Left);
             return;
         }
-        if (peer.Stage == PeerStage.Playing && _next - peer.Reached < MostBehind)
-        {
-            // It goes on, or it waits for another player as we do.
-            peer.Since = Time.GetTimestamp();
-        }
-        var stage = Time.GetElapsedTime(peer.Since).TotalSeconds;
         var isLost = peer.Line.Silence > MostSilence;
-        if (isLost || stage > peer.Stage switch { PeerStage.Greeting => SecondsForHello, PeerStage.Playing => SecondsStill, _ => SecondsForCity })
+        if (isLost || IsTooSlow(peer, seconds))
         {
             Remove(peer, isLost ? Reason.Lost : Reason.TooSlow);
             return;
         }
-        Feed(peer);
+        peer.Feed(_turns);
         if (peer.Stage != PeerStage.Greeting)
         {
             peer.Line.KeepAlive();
         }
     }
+
+    private bool IsTooSlow(Peer peer, double seconds) => peer.Stage switch
+    {
+        PeerStage.Playing => _late.Contains(peer.Id) && peer.Wait(seconds) > SecondsStill,
+        PeerStage.Greeting => Time.GetElapsedTime(peer.Since).TotalSeconds > SecondsForHello,
+        _ => Time.GetElapsedTime(peer.Since).TotalSeconds > SecondsForCity,
+    };
 
     private void Hear(Peer peer, Message message)
     {
@@ -207,7 +208,15 @@ public sealed class Host : Party
             case Ping when peer.Stage != PeerStage.Greeting:
                 break;
             case Wish wish when peer.Stage != PeerStage.Greeting:
-                Add(peer.Id, wish.Order);
+                if (!peer.HasCity && PersonOf(wish.Order) is not null)
+                {
+                    // The guest led this body in a city that is gone.
+                    break;
+                }
+                if (!_orders.Add(peer.Id, wish.Order))
+                {
+                    throw new DamagedException("Too many orders wait.");
+                }
                 break;
             case Reached reached when peer.Stage != PeerStage.Greeting:
                 Follow(peer, reached);
@@ -262,17 +271,12 @@ public sealed class Host : Party
         {
             throw new DamagedException("A guest ran a tick that it does not have.");
         }
-        if (reached.Tick > peer.Reached)
+        peer.HasCity = true;
+        peer.GoOn(reached.Tick - peer.Reached);
+        peer.Reached = reached.Tick;
+        if (peer.Stage == PeerStage.Loading && _next - peer.Reached <= NearEnough)
         {
-            peer.Reached = reached.Tick;
-            if (peer.Stage == PeerStage.Playing)
-            {
-                peer.Since = Time.GetTimestamp();
-            }
-            else if (_next - peer.Reached <= NearEnough)
-            {
-                (peer.Stage, peer.Since) = (PeerStage.Playing, Time.GetTimestamp());
-            }
+            peer.Stage = PeerStage.Playing;
         }
     }
 
@@ -291,10 +295,29 @@ public sealed class Host : Party
         var city = ++peer.City;
         (peer.Stage, peer.Since, peer.Bytes, peer.BytesSent) = (PeerStage.Loading, Time.GetTimestamp(), null, 0);
         (peer.NextTurn, peer.Reached) = (snapshot.Tick, snapshot.Tick);
+        peer.HasCity = false;
         peer.Hashes.Clear();
+        if (isAgain)
+        {
+            // The new screen of the guest leads nobody.
+            _orders.FreeBody(peer.Id, false);
+        }
         _ = Task.Run(() =>
         {
-            var bytes = CityFile.Write(snapshot.World, Version);
+            byte[] bytes;
+            try
+            {
+                bytes = CityFile.Write(snapshot.World, Version);
+            }
+            catch (Exception error) when (error is not OutOfMemoryException)
+            {
+                // The city of the host goes on, and only this guest cannot come.
+                lock (Gate)
+                {
+                    Remove(peer, Reason.Damaged);
+                }
+                return;
+            }
             lock (Gate)
             {
                 if (peer.City == city && _peers.Contains(peer))
@@ -306,29 +329,9 @@ public sealed class Host : Party
         });
     }
 
-    // The parts of the city wait for the wire, so a slow network never fills the memory.
-    private void Feed(Peer peer)
-    {
-        if (peer.Bytes is not { } city)
-        {
-            return;
-        }
-        while (peer.BytesSent < city.Length && peer.Line.Waiting < MostWaitingBytes && peer.Line.IsOpen)
-        {
-            var size = Math.Min(MessageFormat.PartBytes, city.Length - peer.BytesSent);
-            peer.Line.Send(new CityPart(city[peer.BytesSent..(peer.BytesSent + size)]));
-            peer.BytesSent += size;
-        }
-        while (peer.BytesSent == city.Length && _written.TryGetValue(peer.NextTurn, out var turn) && peer.Line.Waiting < MostWaitingBytes && peer.Line.IsOpen)
-        {
-            peer.Line.SendWritten(turn);
-            peer.NextTurn++;
-        }
-    }
-
     private void Compare(Peer peer, Snapshot snapshot)
     {
-        if (snapshot.Hash is not { } right || !peer.Hashes.Remove(snapshot.Tick, out var other) || other == right || snapshot.Tick < _oldest)
+        if (snapshot.Hash is not { } right || !peer.Hashes.Remove(snapshot.Tick, out var other) || other == right || snapshot.Tick < _turns.Oldest)
         {
             return;
         }
@@ -340,52 +343,9 @@ public sealed class Host : Party
         Pack(peer, snapshot, true);
     }
 
-    // The first player who takes a body leads it. Nobody else can move it.
-    private void Add(int player, Order order)
-    {
-        if (PersonOf(order) is { } person)
-        {
-            if (_led.TryGetValue(person, out var leader) && leader != player)
-            {
-                return;
-            }
-            if (order is TakeControl)
-            {
-                _led[person] = player;
-            }
-            else if (order is ReleaseControl)
-            {
-                _led.Remove(person);
-            }
-        }
-        _orders.Enqueue(new(player, order));
-    }
-
-    private Turn CloseTurn()
-    {
-        List<Given> orders = [];
-        var size = new ByteWriter();
-        while (_orders.TryPeek(out var next) && orders.Count < MessageFormat.MostTurnOrders && size.Count < MessageFormat.MostTurnBytes - MessageFormat.MostOrderBytes)
-        {
-            OrderFormat.Write(size, next.Order);
-            size.Number(next.Player);
-            orders.Add(_orders.Dequeue());
-        }
-        return new(_next + Delay, orders);
-    }
-
-    private void Put(Turn turn) => (_turns[turn.Tick], _written[turn.Tick]) = (turn, MessageFormat.Write(turn));
-
     // A loading guest and the way back after a difference still need old turns.
-    private void Forget()
-    {
-        var oldest = _peers.Where(peer => peer.City > 0).Select(peer => peer.NextTurn).Append(_snapshots.Oldest ?? _next).Append(_next).Min();
-        for (; _oldest < oldest; _oldest++)
-        {
-            _turns.Remove(_oldest);
-            _written.Remove(_oldest);
-        }
-    }
+    private void Forget() =>
+        _turns.Forget(_peers.Where(peer => peer.City > 0).Select(peer => peer.NextTurn).Append(_snapshots.Oldest ?? _next).Append(_next).Min());
 
     private void TellLate()
     {
@@ -421,21 +381,10 @@ public sealed class Host : Party
         Players = [.. Players.Where(player => player.Id != peer.Id)];
         Tell(reason == Reason.Left ? NewsKind.Left : NewsKind.Lost, peer.Name);
         TellPlayers();
-        foreach (var person in _led.Where(item => item.Value == peer.Id).Select(item => item.Key).Order().ToArray())
-        {
-            // Nobody leads this body any more.
-            Add(peer.Id, new ReleaseControl(person));
-        }
+        _orders.FreeBody(peer.Id, true);
         if (_peers.All(other => other.Id == 0))
         {
             _snapshots.Clear();
         }
     }
-}
-
-/// <summary>The city on its way to a guest is a normal save.</summary>
-internal static class CityFile
-{
-    public static byte[] Write(World world, string version) =>
-        SaveFile.Write(world, new SaveHeader { Version = version, City = 1, Speed = 1 }, []);
 }

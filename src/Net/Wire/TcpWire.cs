@@ -75,7 +75,10 @@ public sealed class TcpWire : IWire
 
     public int Read(Span<byte> into)
     {
-        Flush();
+        if (IsOpen)
+        {
+            Flush();
+        }
         if (!IsOpen)
         {
             return 0;
@@ -108,20 +111,12 @@ public sealed class TcpWire : IWire
             return;
         }
         Flush();
-        _isFinishing = true;
-        try
+        if (!IsOpen)
         {
-            _socket.Shutdown(SocketShutdown.Send);
-        }
-        catch (Exception error) when (error is SocketException or ObjectDisposedException)
-        {
-            Dispose();
             return;
         }
-
-        // Unread bytes make the system throw away our last words, so the socket stays for a moment.
-        IsOpen = false;
-        _ = Task.Delay(TimeToRead).ContinueWith(_ => _socket.Dispose(), TaskScheduler.Default);
+        (_isFinishing, IsOpen) = (true, false);
+        _ = SayGoodbye();
     }
 
     public void Dispose()
@@ -133,11 +128,32 @@ public sealed class TcpWire : IWire
         IsOpen = false;
     }
 
+    // The last bytes can wait behind a city on its way. And unread bytes make the system throw away our last words, so the
+    // socket stays for a moment after them.
+    private async Task SayGoodbye()
+    {
+        try
+        {
+            for (var end = Environment.TickCount64 + (long)TimeToRead.TotalMilliseconds; Waiting > 0 && Environment.TickCount64 < end;)
+            {
+                await Task.Delay(5).ConfigureAwait(false);
+                Flush();
+            }
+            _socket.Shutdown(SocketShutdown.Send);
+            await Task.Delay(TimeToRead).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is SocketException or ObjectDisposedException)
+        {
+            // The other side is gone already.
+        }
+        _socket.Dispose();
+    }
+
     private void Flush()
     {
         try
         {
-            while (IsOpen && Waiting > 0)
+            while ((IsOpen || _isFinishing) && Waiting > 0)
             {
                 var count = _socket.Send(_out.AsSpan(_sent), SocketFlags.None, out var error);
                 if (error == SocketError.WouldBlock)
@@ -146,6 +162,8 @@ public sealed class TcpWire : IWire
                 }
                 if (error != SocketError.Success)
                 {
+                    // Nobody reads the rest.
+                    _sent = _out.Length;
                     Dispose();
                     return;
                 }
@@ -154,6 +172,7 @@ public sealed class TcpWire : IWire
         }
         catch (Exception error) when (error is SocketException or ObjectDisposedException)
         {
+            _sent = _out.Length;
             Dispose();
         }
     }

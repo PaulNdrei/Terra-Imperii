@@ -158,11 +158,10 @@ public abstract class Party : ITurns, IDisposable
                     _own.Remove(_ownInOrder.Dequeue());
                 }
             }
-            if (PersonOf(order) is null)
+            if (Pass(order) && PersonOf(order) is null)
             {
                 _onTheWay.Add((order, null));
             }
-            Pass(order);
         }
     }
 
@@ -235,7 +234,11 @@ public abstract class Party : ITurns, IDisposable
 
     private protected abstract void Leave();
 
-    private protected abstract void Pass(Order order);
+    /// <summary>Sends an order to the turns. It is false when no turn will have it.</summary>
+    private protected abstract bool Pass(Order order);
+
+    /// <summary>The turns of the old city are gone, and with them the way of its orders.</summary>
+    private protected void ForgetOrders() => _onTheWay.Clear();
 
     private protected abstract Turn? Next(World rules);
 
@@ -257,7 +260,7 @@ public abstract class Party : ITurns, IDisposable
     private protected string NameOf(int player) => Players.FirstOrDefault(other => other.Id == player)?.Name ?? "";
 
     /// <summary>The person whom only the leading player can move.</summary>
-    private protected static int? PersonOf(Order order) => order switch
+    internal static int? PersonOf(Order order) => order switch
     {
         TakeControl take => take.Person,
         ReleaseControl release => release.Person,

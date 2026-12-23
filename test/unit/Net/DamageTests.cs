@@ -148,20 +148,21 @@ public sealed class DamageTests
         using var table = new Table();
         var guest = table.Sit();
         int Number() => random.Next(5) switch { 0 => random.Next(300), 1 => random.Next(), 2 => int.MaxValue - random.Next(3), 3 => int.MinValue + random.Next(3), _ => random.Next(-5, 2_000) };
-        byte Kind() => (byte)(random.Next(4) == 0 ? random.Next(256) : random.Next(20));
+        T Kind<T>()
+            where T : struct, Enum => random.GetItems(Enum.GetValues<T>(), 1)[0];
         CellList Cells() => new(Enumerable.Range(0, random.Next(6)).Select(_ => new Cell(Number(), Number())));
         for (var i = 0; i < 3_000; i++)
         {
             guest.Clock!.Give(random.Next(8) switch
             {
-                0 => new PlaceBuilding((BuildingType)Kind(), Number(), Number(), random.Next(5)),
+                0 => new PlaceBuilding(Kind<BuildingType>(), Number(), Number(), random.Next(5)),
                 1 => new PlaceFarm(Number(), Number(), random.Next(5), Cells()),
                 2 => new PlaceRoad(Cells()),
-                3 => new Replace(Number(), (BuildingType)Kind()),
+                3 => new Replace(Number(), Kind<BuildingType>()),
                 4 => new AssignJob(random.Next(3_000), random.Next(3_000)),
-                5 => new Send(random.Next(3_000), new((ErrandKind)Kind(), Number(), Number(), (Good)Kind(), Number())),
+                5 => new Send(random.Next(3_000), new(Kind<ErrandKind>(), Number(), Number(), Kind<Good>(), Number())),
                 6 => new TakeControl(random.Next(3_000)),
-                _ => new Perform(random.Next(3_000), new((Deed)Kind(), Number(), (Good)Kind(), Number(), random.Next(2) == 0 ? null : new Position(Number(), Number()))),
+                _ => new Perform(random.Next(3_000), new(Kind<Deed>(), Number(), Kind<Good>(), Number(), random.Next(2) == 0 ? null : new Position(Number(), Number()))),
             });
             if (i % 20 == 0)
             {
@@ -171,6 +172,61 @@ public sealed class DamageTests
         table.Run(20);
         Assert.Null(guest.Party.Ended);
         Assert.True(Table.CountEqual(table.HostComputer, guest) > 3);
+    }
+
+    // A save has the refused orders with the names of their kinds. A kind with no name would stop each save of the host.
+    [Fact]
+    public void An_order_of_an_unknown_kind_is_damaged()
+    {
+        Order[] orders =
+        [
+            new PlaceBuilding((BuildingType)250, 1, 1, 0), new Replace(1, (BuildingType)250), new Perform(1, new((Deed)250)),
+            new Send(1, new((ErrandKind)250, 1)), new Perform(1, new(Deed.Take, 1, (Good)250, 1)),
+        ];
+        Assert.All(orders, order => Assert.Throws<DamagedException>(() => MessageFormat.Read(MessageFormat.Write(new Wish(order)))));
+    }
+
+    [Fact]
+    public void Many_large_orders_of_one_player_do_not_block_the_others()
+    {
+        using var table = new Table();
+        var guest = table.Sit();
+        var road = new PlaceRoad(new(Enumerable.Range(0, 1_000).Select(i => new Cell(i * 70 % 5_000, i * 90 % 5_000))));
+        for (var i = 0; i < 120; i++)
+        {
+            guest.Clock!.Give(road);
+        }
+        table.Run(0.3);
+        var hut = LockstepTests.FreePlace(table.HostComputer.World);
+        table.HostComputer.Clock!.Give(hut);
+        var asked = table.Time.Seconds;
+        table.Until(() => table.HostComputer.Clock.Waiting.Count == 0);
+        Assert.InRange(table.Time.Seconds - asked, 0, 0.8);
+    }
+
+    [Fact]
+    public void A_player_leads_only_one_person()
+    {
+        using var table = new Table();
+        var guest = table.Sit();
+        for (var person = 1; person < 500; person++)
+        {
+            guest.Clock!.Give(new TakeControl(person));
+        }
+        table.Run(2);
+        Assert.True(table.HostComputer.World.All<Controlled>().Count <= 1);
+        Assert.Null(table.Sit("Gaius").Party.Ended);
+    }
+
+    // Bytes of a poor radio come in groups. The limit counts the time, not the visits of the thread.
+    [Fact]
+    public void Groups_of_normal_messages_never_reach_the_limit()
+    {
+        var peer = new Peer(null!, 0);
+        for (var i = 0; i < 40_000; i++)
+        {
+            Assert.True(peer.Allows(i / 22 * 0.9));
+        }
     }
 
     [Fact]

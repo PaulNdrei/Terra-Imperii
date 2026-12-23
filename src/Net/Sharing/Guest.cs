@@ -21,6 +21,7 @@ public sealed class Guest : Party
     private CityStart? _start;
     private MemoryStream? _parts;
     private byte[]? _city;
+    private (Snapshot Mine, byte[] Host)? _difference;
     private int[] _late = [];
     private long _nextTurn;
     private bool _isPlaying;
@@ -55,14 +56,21 @@ public sealed class Guest : Party
     /// <summary>The two worlds after a difference, once.</summary>
     public Difference? TakeDifference()
     {
+        (Snapshot Mine, byte[] Host)? last;
         lock (Gate)
         {
-            (var last, _difference) = (_difference, null);
-            return last;
+            (last, _difference) = (_difference, null);
+        }
+        try
+        {
+            return last is var (mine, host) ? new(mine.Tick, CityFile.Write(mine.World, Version), host) : null;
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            // A broken world cannot always be written. The repair is more important than the proof.
+            return null;
         }
     }
-
-    private Difference? _difference;
 
     /// <summary>The save of the city that must open now, once. It comes again after a difference.</summary>
     public byte[]? TakeCity()
@@ -125,12 +133,14 @@ public sealed class Guest : Party
         });
     }
 
-    private protected override void Pass(Order order)
+    private protected override bool Pass(Order order)
     {
-        if (_isPlaying && Ended is null)
+        if (!_isPlaying || Ended is not null)
         {
-            _line.Send(new Wish(order));
+            return false;
         }
+        _line.Send(new Wish(order));
+        return true;
     }
 
     private protected override Turn? Next(World rules) =>
@@ -241,6 +251,7 @@ public sealed class Guest : Party
         }
         (_start, _parts, _city, _isPlaying, _nextTurn) = (start, new(), null, false, start.Tick);
         _turns.Clear();
+        ForgetOrders();
         Leaders = start.Leaders;
     }
 
@@ -249,7 +260,7 @@ public sealed class Guest : Party
         (_parts, _city) = (null, city);
         if (start.IsAgain && _snapshots.At(start.Tick) is { } mine)
         {
-            _difference = new(start.Tick, CityFile.Write(mine.World, Version), city);
+            _difference = (mine, city);
         }
         _snapshots.Clear();
     }

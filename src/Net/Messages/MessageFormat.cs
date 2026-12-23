@@ -10,7 +10,7 @@ internal static class MessageFormat
     public const int MostBytes = 64 << 10;
 
     /// <summary>The largest order. So the turn that has it stays below the limit of a message.</summary>
-    public const int MostOrderBytes = 16 << 10;
+    public const int MostOrderBytes = 6 << 10;
 
     public const int MostTurnBytes = 48 << 10;
     public const int MostTurnOrders = 2_000;
@@ -19,7 +19,7 @@ internal static class MessageFormat
     public const int MostPlayers = 4;
     public const int MostNameBytes = 80;
     private const int MostVersionBytes = 60;
-    private const int MostLeaders = 1_000;
+    private const int MostLeaders = 16;
 
     // An old game reads the first two of a new game. So their numbers and their parts can never change.
     private const byte HelloKind = 1;

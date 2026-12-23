@@ -10,12 +10,12 @@ namespace Terra.Net.Messages;
 
 /// <summary>
 /// Orders as bytes. It accepts any number, because <c>OrderCheck</c> refuses the senseless ones in the rules, at the same
-/// tick on each computer.
+/// tick on each computer. But a kind must have a name: a save writes the names, and it also has the refused orders.
 /// </summary>
 internal static class OrderFormat
 {
-    /// <summary>More cells than any field or road that a player can draw.</summary>
-    public const int MostCells = 5_000;
+    /// <summary>More cells than a road across the whole map.</summary>
+    public const int MostCells = 1_000;
 
     public static void Write(ByteWriter to, Order order)
     {
@@ -74,15 +74,15 @@ internal static class OrderFormat
         var kind = from.Byte();
         return kind switch
         {
-            1 => new PlaceBuilding((BuildingType)from.Count(byte.MaxValue), from.Int(), from.Int(), from.Int()),
+            1 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int()),
             2 => new PlaceFarm(from.Int(), from.Int(), from.Int(), Cells(from)),
             3 => new PlaceRoad(Cells(from)),
             4 => new CancelSite(from.Int()),
             5 => new Demolish(from.Int()),
-            6 => new Replace(from.Int(), (BuildingType)from.Count(byte.MaxValue)),
+            6 => new Replace(from.Int(), Known<BuildingType>(from)),
             7 => new AssignJob(from.Int(), from.Int()),
             8 => new LeaveJob(from.Int()),
-            9 => new Send(from.Int(), new((ErrandKind)from.Count(byte.MaxValue), from.Int(), from.Int(), (Good)from.Count(byte.MaxValue), from.Int())),
+            9 => new Send(from.Int(), new(Known<ErrandKind>(from), from.Int(), from.Int(), Known<Good>(from), from.Int())),
             10 => new Perform(from.Int(), Act(from)),
             11 => new Perform(from.Int(), Act(from) with { Place = new Position(from.Int(), from.Int()) }),
             12 => new TakeControl(from.Int()),
@@ -91,7 +91,11 @@ internal static class OrderFormat
         };
     }
 
-    private static Act Act(ByteReader from) => new((Deed)from.Count(byte.MaxValue), from.Int(), (Good)from.Count(byte.MaxValue), from.Int());
+    private static Act Act(ByteReader from) => new(Known<Deed>(from), from.Int(), Known<Good>(from), from.Int());
+
+    private static T Known<T>(ByteReader from)
+        where T : struct, Enum =>
+        (T)Enum.ToObject(typeof(T), from.Count(byte.MaxValue)) is var kind && Enum.IsDefined(kind) ? kind : throw new DamagedException($"This {typeof(T).Name} is not known.");
 
     private static void Start(ByteWriter to, int kind, params ReadOnlySpan<int> numbers)
     {

@@ -75,6 +75,31 @@ public sealed class LanTests
     }
 
     [Fact]
+    public async Task Many_bytes_still_arrive_after_the_end()
+    {
+        using var door = new TcpDoor(0);
+        using var one = await TcpWire.Connect($"127.0.0.1:{door.Port}", TestContext.Current.CancellationToken);
+        using var other = await Soon(door.Accept);
+        var sent = 0;
+        for (; one.Waiting == 0; sent += 1_000_000)
+        {
+            // The system takes some bytes. The rest waits in the wire.
+            one.Send(new byte[1_000_000]);
+        }
+        one.Finish();
+        var (count, bytes) = (0, new byte[100_000]);
+        await Soon(() =>
+        {
+            while (other.Read(bytes) is > 0 and var more)
+            {
+                count += more;
+            }
+            return other.IsOpen ? null : other;
+        });
+        Assert.Equal(sent, count);
+    }
+
+    [Fact]
     public async Task A_wrong_address_gives_a_clear_error()
     {
         using var door = new TcpDoor(0);

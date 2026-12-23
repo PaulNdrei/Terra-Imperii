@@ -123,7 +123,7 @@ export const showcase: readonly Item[] = [
     ...picture,
     name: "together",
     options: [...town, "--time=17", "--look=-8,2,34,40,26", "--shared=yes", "--player=Livia"],
-    steps: ["until players:2 60", "wait 1", "click person:3", "wait 2.6"],
+    steps: ["until players:2 240", "wait 1", "click person:3", "wait 2.6"],
     guest: {
       options: ["--menu=1", "--player=Marcus"],
       steps: ["click menu.together", "until cities:1 120", "click together.join-row", "reload", "wait 300"],

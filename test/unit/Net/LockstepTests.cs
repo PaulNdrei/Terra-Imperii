@@ -146,7 +146,7 @@ public sealed class LockstepTests
         var party = (Guest)guest.Party;
         guest.Break = world => world.Set(world.Create(), new Position(1, 1));
         Difference? proof = null;
-        
+
         // The guest keeps its own copy for six seconds. A busy test computer needs a part of them for the save.
         table.Until(() => (proof ??= party.TakeDifference()) is not null, rest: 10);
         Assert.NotEqual(proof!.Mine, proof.Host);

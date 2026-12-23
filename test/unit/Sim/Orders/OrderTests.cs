@@ -155,14 +155,16 @@ public sealed class OrderTests
     public void Nobody_changes_the_job_of_a_body_under_direct_control()
     {
         var town = new SmallTown();
-        var camp = town.Building(BuildingType.WoodCamp, 28, 20);
-        town.Building(BuildingType.Well, 20, 20);
-        var me = town.Person(21, 22);
+        var well = town.Building(BuildingType.Well, 20, 20);
+        var other = town.Person(50, 50);
+        town.Person(21, 22);
         town.Run(15);
+        var me = HireSystem.Workers(town.World, well).Single();
+        var camp = town.Building(BuildingType.WoodCamp, 28, 20);
         town.Order(new TakeControl(me.Id));
         town.Run(1);
         var job = town.World.Get<Job>(me);
-        foreach (var order in (Order[])[new AssignJob(me.Id, camp.Id), new LeaveJob(me.Id), new AssignJob(town.Person(23, 22).Id, job.Workplace)])
+        foreach (var order in (Order[])[new AssignJob(me.Id, camp.Id), new LeaveJob(me.Id), new AssignJob(other.Id, well.Id)])
         {
             town.Order(order);
             town.Run(1);

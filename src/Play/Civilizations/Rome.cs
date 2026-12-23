@@ -20,7 +20,7 @@ internal static class Rome
             [BuildingType.Market] = "market-stalls",
         },
         new(
-            NameRule.Family,
+            NameRule.RomanFamily,
             ["Livia", "Julia", "Claudia", "Aurelia", "Octavia", "Marcia", "Cornelia", "Flavia", "Antonia", "Valeria", "Lucia", "Tullia", "Sabina", "Drusilla", "Fabia", "Servilia"],
             ["Marcus", "Lucius", "Gaius", "Titus", "Quintus", "Publius", "Aulus", "Decimus", "Servius", "Tiberius", "Gnaeus", "Manius", "Sextus", "Appius", "Cassius", "Varro"])
         {
@@ -31,7 +31,27 @@ internal static class Rome
         Clothes = Clothes.Roman,
 
         // Marble, bronze and terracotta.
-        Palette = new("f4eddf", "e2d6c0", "a9773a", "e0b468", "6b4520", "b4512f", "8a3a20", "3b271a", "6e5642"),
+        Palette = new()
+        {
+            Ground = "f4eddf",
+            GroundShade = "e2d6c0",
+            Border = "a9773a",
+            BorderLight = "e0b468",
+            BorderDark = "6b4520",
+            Band = "b4512f",
+            BandLight = "c86440",
+            BandDark = "8a3a20",
+            Ink = "3b271a",
+            SoftInk = "6e5642",
+            Button = "eadfc9",
+            ButtonLight = "fff6e2",
+            ButtonActive = "efc987",
+            ButtonDown = "d9b98a",
+            Field = "fffaf0",
+            Hollow = "d8c9aa",
+            HollowDark = "cbb994",
+            Niche = "d9c7a3",
+        },
         Frame = Frame.Meander,
         Horn = Horn.Cornu,
     };

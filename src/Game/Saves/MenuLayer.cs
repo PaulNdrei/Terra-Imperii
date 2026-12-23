@@ -121,7 +121,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         number.AddThemeFontSizeOverride("font_size", 24);
         number.AddThemeColorOverride("font_color", Style.Ink);
         number.AddThemeColorOverride("caret_color", Style.Ink);
-        number.AddThemeStyleboxOverride("normal", Style.Box(new Color("fffaf0"), Style.Bronze, 5, 2));
+        number.AddThemeStyleboxOverride("normal", Style.Box(Style.Paper, Style.Bronze, 5, 2));
         number.AddThemeStyleboxOverride("focus", Style.Box(new Color(1, 1, 1, 0), Style.Terracotta, 5, 2));
         number.TextChanged += text =>
         {

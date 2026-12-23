@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
@@ -12,10 +13,12 @@ namespace Terra.Sim.Tests.Living;
 // The first village of a real place, with what a good player builds in the first days. Then nobody helps it.
 public sealed class RealPlaceTests
 {
-    [Fact]
-    public void A_village_in_latium_lives_for_two_years()
+    [Theory]
+    [InlineData(Civilization.Rome)]
+    [InlineData(Civilization.Egypt)]
+    public void A_village_in_latium_lives_for_two_years(Civilization civilization)
     {
-        var world = NewGame.Create("latium", GameRules.Systems());
+        var world = NewGame.Create("latium", GameRules.Systems(), civilization);
         var start = Cell.Of(Placement.TheLand(world).Start);
         Entity Put(BuildingType type, int east, int south) => Village.Put(world, type, new(start.C + east, start.R + south), 0);
         Put(BuildingType.Well, 4, 2);

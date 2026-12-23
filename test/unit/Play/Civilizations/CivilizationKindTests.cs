@@ -35,6 +35,15 @@ public sealed class CivilizationKindTests
         Assert.Equal(Enum.GetValues<Civilization>().Where(civilization => CivilizationKinds.Gaps(civilization).Count == 0), CivilizationKinds.Offered);
 
     [Fact]
+    public void A_building_that_a_people_never_builds_is_no_gap()
+    {
+        var rome = CivilizationKinds.Of(Civilization.Rome);
+        var without = rome with { Models = rome.Models.Where(item => item.Key != BuildingType.Temple).ToDictionary() };
+        Assert.Equal(["model.Temple"], CivilizationKinds.Gaps(without));
+        Assert.Equal([], CivilizationKinds.Gaps(without with { NeverBuilds = [BuildingType.Temple] }));
+    }
+
+    [Fact]
     public void Each_gap_shows_the_Roman_thing_and_the_rest_is_its_own()
     {
         var (egypt, rome) = (CivilizationKinds.Filled(Civilization.Egypt), CivilizationKinds.Of(Civilization.Rome));
@@ -57,11 +66,11 @@ public sealed class CivilizationKindTests
                 // A person takes each seventh name, so a list of 14 would use only two of them.
                 Assert.NotEqual(0, names.Count % 7);
             }
-            Assert.Equal(kind.Names.Rule == NameRule.Family, kind.Names.Families.Count > 0);
+            Assert.Equal(kind.Names.Rule == NameRule.RomanFamily, kind.Names.Families.Count > 0);
             if (kind.Palette is { } colors)
             {
                 Assert.All(
-                    [colors.Ground, colors.GroundShade, colors.Border, colors.BorderLight, colors.BorderDark, colors.Band, colors.BandDark, colors.Ink, colors.SoftInk],
+                    typeof(Palette).GetProperties().Where(part => part.PropertyType == typeof(string)).Select(part => (string)part.GetValue(colors)!),
                     color => Assert.Matches("^[0-9a-f]{6}$", color));
             }
         }

@@ -26,11 +26,29 @@ internal static class Style
 
     public static Color Terracotta { get; private set; }
 
+    public static Color TerracottaLight { get; private set; }
+
     public static Color TerracottaDark { get; private set; }
 
     public static Color Ink { get; private set; }
 
     public static Color SoftInk { get; private set; }
+
+    public static Color Stone { get; private set; }
+
+    public static Color StoneLight { get; private set; }
+
+    public static Color StoneActive { get; private set; }
+
+    public static Color StoneDown { get; private set; }
+
+    public static Color Paper { get; private set; }
+
+    public static Color Hollow { get; private set; }
+
+    public static Color HollowDark { get; private set; }
+
+    public static Color Niche { get; private set; }
 
     /// <summary>The colors of the civilization. A panel keeps them, so this comes before the first panel.</summary>
     public static void Take(Palette colors)
@@ -41,9 +59,18 @@ internal static class Style
         BronzeLight = new(colors.BorderLight);
         BronzeDark = new(colors.BorderDark);
         Terracotta = new(colors.Band);
+        TerracottaLight = new(colors.BandLight);
         TerracottaDark = new(colors.BandDark);
         Ink = new(colors.Ink);
         SoftInk = new(colors.SoftInk);
+        Stone = new(colors.Button);
+        StoneLight = new(colors.ButtonLight);
+        StoneActive = new(colors.ButtonActive);
+        StoneDown = new(colors.ButtonDown);
+        Paper = new(colors.Field);
+        Hollow = new(colors.Hollow);
+        HollowDark = new(colors.HollowDark);
+        Niche = new(colors.Niche);
     }
 
     /// <summary>Letters with small feet, as on a Roman stone. Each system has one of them.</summary>
@@ -74,9 +101,9 @@ internal static class Style
     public static Sign FaceOf(Level level) => level switch { Level.Bad => Sign.Sad, Level.Low => Sign.Calm, _ => Sign.Happy };
 
     /// <summary>A text that breaks into lines at a width.</summary>
-    public static Label Paragraph(string text, float width, int size = 15, Color? color = null)
+    public static Label Paragraph(string text, float width, int size = 15, Color? color = null, bool isTitle = false)
     {
-        var label = Text(text, size, color);
+        var label = Text(text, size, color, isTitle);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         label.CustomMinimumSize = new(width, 0);
         return label;

@@ -28,10 +28,10 @@ internal sealed partial class StoneButton : Button
             AddThemeColorOverride(state, ink);
         }
         AddThemeColorOverride("font_disabled_color", new Color(Style.SoftInk, 0.6f));
-        var fill = isMain ? Style.Terracotta : new Color("eadfc9");
+        var fill = isMain ? Style.Terracotta : Style.Stone;
         AddThemeStyleboxOverride("normal", Box(fill, isMain ? Style.TerracottaDark : Style.Bronze, 2));
-        AddThemeStyleboxOverride("hover", Box(isMain ? new Color("c86440") : new Color("fff6e2"), isMain ? Style.BronzeLight : Style.Terracotta, 2));
-        AddThemeStyleboxOverride("pressed", Box(isMain ? Style.TerracottaDark : new Color("d9b98a"), Style.BronzeDark, 2));
+        AddThemeStyleboxOverride("hover", Box(isMain ? Style.TerracottaLight : Style.StoneLight, isMain ? Style.BronzeLight : Style.Terracotta, 2));
+        AddThemeStyleboxOverride("pressed", Box(isMain ? Style.TerracottaDark : Style.StoneDown, Style.BronzeDark, 2));
         AddThemeStyleboxOverride("disabled", Box(new Color(fill, 0.5f), new Color(Style.Bronze, 0.5f), 1));
         AddThemeStyleboxOverride("focus", Box(new Color(fill, 0), Style.BronzeLight, 3));
         Pressed += press;

@@ -85,7 +85,8 @@ internal sealed partial class SelectionPanel : MarblePlate
 
     private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, float width, params Control[] more)
     {
-        var words = Style.Column(3, Live(Style.Text("", 19, Style.TerracottaDark, true), title), Live(Style.Paragraph("", width, 15), text));
+        // An Egyptian child has a long title, with the name of the father. It gets a second line, and not a wider panel.
+        var words = Style.Column(3, Live(Style.Paragraph("", width, 19, Style.TerracottaDark, true), title), Live(Style.Paragraph("", width, 15), text));
         foreach (var part in more)
         {
             words.AddChild(part);
@@ -254,7 +255,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private static PanelContainer Framed(Texture2D picture, float size)
     {
         var frame = Style.Quiet(new PanelContainer());
-        var box = Style.Box(new Color("d9c7a3"), Style.Bronze, 6, 2);
+        var box = Style.Box(Style.Niche, Style.Bronze, 6, 2);
         box.SetContentMarginAll(4);
         frame.AddThemeStyleboxOverride("panel", box);
         frame.SizeFlagsVertical = SizeFlags.ShrinkBegin;

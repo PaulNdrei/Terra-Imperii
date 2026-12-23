@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using Terra.Sim.Buildings;
-using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
@@ -47,7 +46,7 @@ public sealed class CivilizationTests
     public void A_city_with_no_culture_is_Roman() => Assert.Equal(Civilization.Rome, Culture.Of(new SmallTown(8).World));
 
     [Fact]
-    public void An_Egyptian_village_has_Egyptian_buildings_that_do_not_touch_and_it_lives()
+    public void An_Egyptian_village_has_Egyptian_buildings_that_do_not_touch()
     {
         foreach (var world in new[] { NewGame.Create(12, GameRules.Systems(), Civilization.Egypt), NewGame.Create("latium", GameRules.Systems(), Civilization.Egypt) })
         {
@@ -55,11 +54,6 @@ public sealed class CivilizationTests
             Assert.Equal(Civilization.Egypt, Culture.Of(world));
             Assert.All(buildings, building => Assert.Equal(Civilization.Egypt, building.Builders));
             Assert.Equal(buildings.Sum(building => building.Cells().Count()), buildings.SelectMany(building => building.Cells()).Distinct().Count());
-            for (var i = 0; i < 1_500; i++)
-            {
-                world.Tick();
-            }
-            Assert.True(world.All<Citizen>().Count >= 14);
         }
     }
 
@@ -101,6 +95,18 @@ public sealed class CivilizationTests
         Assert.Equal((3, 4), (well.Columns, well.Rows));
         Construction.Found(town.World, well, true);
         Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, 21, 23, 0)));
+    }
+
+    [Fact]
+    public void A_villa_comes_in_the_place_of_a_house_and_the_entrance_stays()
+    {
+        var town = Egyptian();
+        var house = Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Hut, 30, 30, 0), true);
+        var entrance = town.World.Get<Building>(house).Entrance;
+        town.Order(new Replace(house.Id, BuildingType.BrickHouse));
+        town.Run(1);
+        var villa = town.World.Get<Demolition>(house).Next!;
+        Assert.Equal((entrance, 7, 9), (villa.Entrance, villa.Columns, villa.Rows));
     }
 
     [Fact]

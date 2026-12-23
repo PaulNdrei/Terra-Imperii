@@ -26,7 +26,10 @@ public sealed class QuarryGround
     {
         _world = world;
         var land = world.All<Land>()[0].Component;
-        _places = [.. Enumerable.Range(0, 4).Select(turn => Task.Run<IReadOnlyList<Building>>(() => Search(land, Culture.Plan(world, BuildingType.Quarry, 0, 0, turn))))];
+
+        // The plans come first, because another thread must not read the world.
+        var wishes = Enumerable.Range(0, 4).Select(turn => Culture.Plan(world, BuildingType.Quarry, 0, 0, turn)).ToArray();
+        _places = [.. wishes.Select(wish => Task.Run<IReadOnlyList<Building>>(() => Search(land, wish)))];
     }
 
     /// <summary>Each place where the land itself allows a quarry. Another building can still be in the way.</summary>

@@ -21,17 +21,62 @@ public enum Horn : byte
 }
 
 /// <summary>The colors of the panels, as hex codes. Green, amber and red are the same for all.</summary>
-/// <param name="Ground">The plate of a panel.</param>
-/// <param name="GroundShade">Its darker part.</param>
-/// <param name="Border">The lines around it.</param>
-/// <param name="BorderLight">The light on a border.</param>
-/// <param name="BorderDark">The outer line of a border.</param>
-/// <param name="Band">The band of a large panel, and a pressed button.</param>
-/// <param name="BandDark">The titles.</param>
-/// <param name="Ink">The letters.</param>
-/// <param name="SoftInk">Less important letters.</param>
-public sealed record Palette(
-    string Ground, string GroundShade, string Border, string BorderLight, string BorderDark, string Band, string BandDark, string Ink, string SoftInk);
+public sealed record Palette
+{
+    /// <summary>The plate of a panel.</summary>
+    public required string Ground { get; init; }
+
+    /// <summary>The darker part of a plate.</summary>
+    public required string GroundShade { get; init; }
+
+    /// <summary>The lines around a plate.</summary>
+    public required string Border { get; init; }
+
+    /// <summary>The light on a border.</summary>
+    public required string BorderLight { get; init; }
+
+    /// <summary>The outer line of a border.</summary>
+    public required string BorderDark { get; init; }
+
+    /// <summary>The band of a large panel, and the main button.</summary>
+    public required string Band { get; init; }
+
+    /// <summary>The main button below the mouse.</summary>
+    public required string BandLight { get; init; }
+
+    /// <summary>The titles.</summary>
+    public required string BandDark { get; init; }
+
+    /// <summary>The letters.</summary>
+    public required string Ink { get; init; }
+
+    /// <summary>Less important letters.</summary>
+    public required string SoftInk { get; init; }
+
+    /// <summary>A button.</summary>
+    public required string Button { get; init; }
+
+    /// <summary>A button below the mouse.</summary>
+    public required string ButtonLight { get; init; }
+
+    /// <summary>A button that is on.</summary>
+    public required string ButtonActive { get; init; }
+
+    /// <summary>A button that is down.</summary>
+    public required string ButtonDown { get; init; }
+
+    /// <summary>A place to write in.</summary>
+    public required string Field { get; init; }
+
+    /// <summary>The empty part of a bar.</summary>
+    public required string Hollow { get; init; }
+
+    /// <summary>The empty part of the bar of the day.</summary>
+    public required string HollowDark { get; init; }
+
+    /// <summary>The ground behind a picture.</summary>
+    public required string Niche { get; init; }
+}
 
 /// <summary>
 /// All that makes a civilization look, sound and speak in its own way. It is data: a new civilization is one more of
@@ -43,6 +88,9 @@ public sealed record Palette(
 /// <param name="Music">The name of its pieces in the music library.</param>
 public sealed record CivilizationKind(IReadOnlyDictionary<BuildingType, string> Models, NameBook Names, string? Music)
 {
+    /// <summary>The buildings of others that these people never build, such as a papyrus workshop in Rome. They are no gap.</summary>
+    public IReadOnlyList<BuildingType> NeverBuilds { get; init; } = [];
+
     public Clothes? Clothes { get; init; }
 
     public Palette? Palette { get; init; }

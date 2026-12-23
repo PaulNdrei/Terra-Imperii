@@ -5,8 +5,8 @@ namespace Terra.Play.Civilizations;
 /// <summary>What comes after the first name of a person.</summary>
 public enum NameRule : byte
 {
-    /// <summary>The family of the father: Livia Horatia and Marcus Horatius.</summary>
-    Family,
+    /// <summary>The family of the father, with the Latin endings: Livia Horatia and Marcus Horatius.</summary>
+    RomanFamily,
 
     /// <summary>The father himself, when the game knows him: Baki, son of Qaha.</summary>
     Father,
@@ -15,7 +15,7 @@ public enum NameRule : byte
 /// <summary>The names of a people. The number of a person chooses one, so a person always has the same name.</summary>
 public sealed record NameBook(NameRule Rule, IReadOnlyList<string> Women, IReadOnlyList<string> Men)
 {
-    /// <summary>For <see cref="NameRule.Family"/>: the names of the families, in the form of a woman.</summary>
+    /// <summary>For <see cref="NameRule.RomanFamily"/>: the names of the families, in the form of a woman.</summary>
     public IReadOnlyList<string> Families { get; init; } = [];
 
     /// <param name="texts">The words of the player.</param>

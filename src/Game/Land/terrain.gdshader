@@ -22,8 +22,9 @@ const vec3 DRY_EARTH = vec3(0.70, 0.57, 0.36);
 instance uniform vec4 change_at = vec4(0.0);
 
 void vertex() {
+	// The camera of the player, also while the light draws the shadow.
 	if (change_at.w > 0.0) {
-		float change = smoothstep(change_at.w * 0.72, change_at.w * 0.98, distance(change_at.xyz, CAMERA_POSITION_WORLD));
+		float change = smoothstep(change_at.w * 0.72, change_at.w * 0.98, distance(change_at.xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz));
 		VERTEX.y = mix(VERTEX.y, CUSTOM0.w, change);
 		NORMAL = normalize(mix(NORMAL, CUSTOM0.xyz, change));
 	}

@@ -44,17 +44,18 @@ internal static class TerrainMesh
             const Mesh.ArrayFormat next = (Mesh.ArrayFormat)((int)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[i], flags: next);
             var box = Around(relief, pieces[i].Column, pieces[i].Row, pieces[i].Cells);
-            var isNear = pieces[i].End == NearEnd;
-            if (pieces[i].Begin == NearEnd)
+            var isFar = pieces[i].Begin == NearEnd;
+            var castsItself = !isFar && pieces[i].End != NearEnd && pieces[i].Step <= 4;
+            if (isFar)
             {
-                // The next detail also makes the shadow of the near ground. It is a little lower, so it shades no flat ground.
+                // One detail makes the shadow from all distances, so the shadow never jumps. It is a little lower, so it
+                // shades no flat ground.
                 parent.AddChild(new MeshInstance3D
                 {
                     Mesh = mesh,
                     MaterialOverride = material,
                     CustomAabb = box,
                     Position = new(0, -0.15f, 0),
-                    VisibilityRangeEnd = NearEnd,
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly,
                 });
             }
@@ -65,7 +66,7 @@ internal static class TerrainMesh
                 CustomAabb = box,
                 VisibilityRangeBegin = pieces[i].Begin,
                 VisibilityRangeEnd = pieces[i].End,
-                CastShadow = isNear || pieces[i].Step > 4 ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On,
+                CastShadow = castsItself ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
             };
             if (pieces[i].End > 0)
             {

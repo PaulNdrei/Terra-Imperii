@@ -61,7 +61,7 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
                 var size = tree.SizePermille / 1000f;
                 See(entity.Id, Mathf.Min(Post(from, way, foot, 3 * size, 0.5f), Ball(from, way, foot + (Vector3.Up * 4.2f * size), 1.9f * size)));
             }
-            foreach (var (entity, stone) in world.All<StoneOutcrop>())
+            foreach (var (entity, stone) in world.All<StoneOutcrop>().Where(item => !land.IsRockGone(item.Entity.Id)))
             {
                 See(entity.Id, Ball(from, way, PlaceOf(entity), 1.3f * stone.SizePermille / 1000f));
             }

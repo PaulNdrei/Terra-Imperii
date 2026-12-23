@@ -368,6 +368,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             Pressed = pressed,
             CtrlPressed = parts.Contains("Ctrl"),
             ShiftPressed = parts.Contains("Shift"),
+            AltPressed = parts.Contains("Alt"),
         };
         Input.ParseInputEvent(Event(true));
         await Frames(frames);

@@ -9,6 +9,8 @@ namespace Terra.Game.Benchmark;
 /// <summary>The end of the trip: a plain word, two numbers, and the slowest moment with its picture.</summary>
 internal sealed partial class ResultPage(TripResult result, byte[] picture) : MenuLayer
 {
+    private bool _isLeaving;
+
     public ResultPage()
         : this(null!, [])
     {
@@ -22,9 +24,19 @@ internal sealed partial class ResultPage(TripResult result, byte[] picture) : Me
 
     public override void _Input(InputEvent @event)
     {
-        if (@event is InputEventKey { Pressed: true, Echo: false })
+        if (TripRun.IsEnd(@event))
         {
             GetViewport().SetInputAsHandled();
+            End();
+        }
+    }
+
+    // A second click must not begin a second change of the scene.
+    private void End()
+    {
+        if (!_isLeaving)
+        {
+            _isLeaving = true;
             Leave(() => null);
         }
     }
@@ -43,6 +55,7 @@ internal sealed partial class ResultPage(TripResult result, byte[] picture) : Me
         List<Control> parts =
         [
             Line(Texts["trip.fps", Round(result.Fps)], 20, Style.Ink),
+            Line(Texts["trip.scale"], 16, Style.TerracottaDark),
             Line(Texts["trip.slowest1", Round(result.Slowest1)], 16, Style.SoftInk),
         ];
         var shown = SaveRow.Picture(picture, new(400, 225));
@@ -53,7 +66,7 @@ internal sealed partial class ResultPage(TripResult result, byte[] picture) : Me
         {
             parts.Add(Line(Texts["trip.disturbed", string.Join(", ", result.DisturbedBy.Select(program => program.Name).Distinct().Take(3))], 14, Style.Bad));
         }
-        parts.Add(Choice("menu.back", () => Leave(() => null), 22, true));
+        parts.Add(Choice("menu.back", End, 22, true));
         parts.Add(Line(Texts["trip.any-key"], 13, Style.SoftInk));
         Page(Texts[$"pace.{result.Pace}"], [.. parts]);
     }

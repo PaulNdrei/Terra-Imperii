@@ -56,7 +56,7 @@ public static class Trip
 
     public static IReadOnlyList<TripPart> Parts { get; } =
     [
-        new("dawn", 0), new("street", 11), new("work", 23), new("inside", 30), new("dusk", 36.5), new("night", 43), new("winter", 50),
+        new("dawn", 0), new("street", 11), new("work", 23), new("inside", 30), new("dusk", 36.5), new("night", 43), new("winter", 52.5),
     ];
 
     public static double Seconds => Keys[^1].At;
@@ -66,6 +66,13 @@ public static class Trip
 
     /// <summary>The number of the part.</summary>
     public static int PartAt(double time) => Math.Max(0, Parts.Count(part => part.From <= time) - 1);
+
+    /// <summary>
+    /// The keys that leave the trip and close its result. Alt+Tab, a picture of the screen and the sound keys must not.
+    /// </summary>
+    /// <param name="key">The name that Godot gives to the key.</param>
+    /// <param name="isWithAnother">Alt, Ctrl or the Windows key is down too.</param>
+    public static bool IsEndedBy(string key, bool isWithAnother) => !isWithAnother && key is ("Escape" or "Enter" or "KpEnter" or "Space");
 
     private static SmoothCurve Curve(Func<TripPose, double> value) => new(Times, [.. Keys.Select(key => value(key.Pose))]);
 }

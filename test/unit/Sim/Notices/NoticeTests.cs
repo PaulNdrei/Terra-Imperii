@@ -6,6 +6,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Tests.Living;
+using Terra.Sim.Work;
 using Xunit;
 using static Terra.Sim.Tests.Living.Settlers;
 
@@ -82,6 +83,40 @@ public sealed class NoticeTests
     }
 
     [Fact]
+    public void Thirst_has_its_own_notice_with_the_people_and_those_who_go_away_do_not_count()
+    {
+        var town = new SmallTown();
+        town.WaitUntil(Day);
+        town.Building(BuildingType.Well, 24, 20);
+        town.Building(BuildingType.Hut, 20, 20);
+        var dry = Needs.Fresh with { Water = 0, Food = 0, Health = 500 };
+        var guest = town.Settler(20, 26, needs: dry);
+        town.World.Set(guest, new Leaving(SmallTown.At(0, 26), Day));
+        town.World.Set(guest, new Mood(-50, MoodReasons.None, 0));
+        town.Settler(22, 26);
+        town.Run(51);
+        Assert.All((NoticeKind[])[NoticeKind.Thirsty, NoticeKind.Unhappy], kind => Assert.Null(Find(town, kind)));
+        Assert.Equal(0, Find(town, NoticeKind.LittleFood)!.Count);
+        for (var i = 0; i < 2; i++)
+        {
+            town.World.Set(town.Settler(30 + i, 26, needs: dry), new Controlled());
+        }
+        town.Run(100);
+        Assert.Equal((Severity.Danger, 2), (Find(town, NoticeKind.Thirsty)!.Severity, Find(town, NoticeKind.Thirsty)!.Count));
+        Assert.Null(Find(town, NoticeKind.WaterFar));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    public void Full_homes_give_advice_only_when_no_family_fits(int people, bool isFull)
+    {
+        var (town, _) = Hamlet(1, people / 2, (Good.Bread, 80), (Good.Wood, 40));
+        town.Run(151);
+        Assert.Equal(isFull, Find(town, NoticeKind.HomesFull) != null);
+    }
+
+    [Fact]
     public void News_counts_the_people_and_ends_after_a_day()
     {
         var town = new SmallTown();
@@ -113,7 +148,7 @@ public sealed class NoticeTests
     {
         var town = new SmallTown();
         town.WaitUntil(2 * Day);
-        var person = town.Settler(20, 20);
+        var person = town.Settler(20, 20, needs: Needs.Fresh with { LastMeal = Good.Grain });
         void Sad(int since) => town.World.Set(person, new Mood(-50, MoodReasons.None, town.World.Now - since));
         Sad(0);
         town.Run(51);

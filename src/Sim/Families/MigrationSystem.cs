@@ -19,7 +19,12 @@ public sealed class MigrationSystem(Ways ways) : ISystem
     private const int DepartureOdds = 3;
 
     /// <summary>Newcomers want food for the whole city for this time, in hundredths of a day.</summary>
-    public const int ArrivalFood = 350;
+    private const int ArrivalFood = 350;
+
+    /// <summary>
+    /// Newcomers want this many logs for each home. Else they replace the people who froze, and cold costs nothing.
+    /// </summary>
+    private const int ArrivalLogs = 2;
 
     /// <summary>A family goes away when an adult is very unhappy for this time.</summary>
     public const int Patience = Calendar.TicksPerDay * 3 / 2;
@@ -70,15 +75,14 @@ public sealed class MigrationSystem(Ways ways) : ISystem
 
     private void Arrive(World world)
     {
-        var needs = world.All<Needs>();
-        if (needs.Count == 0)
+        if (world.All<Needs>().Count == 0)
         {
             return;
         }
         // The size of the family is known only when somebody comes, so a small home gets a small family.
         var beds = new HomeList(world).LargestRoom;
         var mood = Mood.Average(world);
-        if (beds < 2 || mood < 0 || world.Random.Next(100) >= 25 + mood)
+        if (beds < 2 || !IsGoodPlace(world) || world.Random.Next(100) >= 25 + mood)
         {
             return;
         }
@@ -102,6 +106,12 @@ public sealed class MigrationSystem(Ways ways) : ISystem
         CityLog.Change(world, log => log with { Arrived = log.Arrived + 2 + children });
         News.Report(world, NoticeKind.FamilyCame, Severity.Info, home.Building.Entrance.Center, home.Home.Id, 2 + children);
     }
+
+    /// <summary>A couple would come here if it had a home.</summary>
+    internal static bool IsGoodPlace(World world) =>
+        Mood.Average(world) >= 0
+        && Pantry.FoodDays(world, 2) >= ArrivalFood
+        && Pantry.Wood(world) >= (world.All<Household>().Count + 1) * ArrivalLogs;
 
     private static Entity Add(World world, Sex sex, int age, Cell gate, Entity home)
     {

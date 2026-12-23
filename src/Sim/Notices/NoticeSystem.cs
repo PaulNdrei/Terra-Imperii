@@ -68,8 +68,9 @@ public sealed class NoticeSystem : ISystem
     private static List<Notice> Problems(World world, Dictionary<NoticeKind, (Entity, Notice)> known)
     {
         List<Notice> all = [];
-        var people = world.All<Needs>();
-        if (people.Count == 0)
+        // Nobody can help the people who go away.
+        var people = world.All<Needs>().Where(item => !world.Has<Leaving>(item.Entity)).ToArray();
+        if (people.Length == 0)
         {
             return all;
         }
@@ -85,7 +86,7 @@ public sealed class NoticeSystem : ISystem
     }
 
     private static void Food(
-        World world, IReadOnlyList<(Entity Entity, Needs Needs)> people, bool isKnown, Action<NoticeKind, Severity, Position, int, int> add)
+        World world, (Entity Entity, Needs Needs)[] people, bool isKnown, Action<NoticeKind, Severity, Position, int, int> add)
     {
         var days = Pantry.FoodDays(world);
         var hungry = people.Where(item => item.Needs is { Food: 0, Health: < Ill }).ToArray();
@@ -101,15 +102,15 @@ public sealed class NoticeSystem : ISystem
     }
 
     private static void Water(
-        World world, IReadOnlyList<(Entity Entity, Needs Needs)> people, Action<NoticeKind, Severity, Position, int, int> add)
+        World world, (Entity Entity, Needs Needs)[] people, Action<NoticeKind, Severity, Position, int, int> add)
     {
         var far = world.All<Household>().Where(item => item.Component.WaterMetres > FarWater).ToArray();
         var thirsty = people.Where(item => item.Needs is { Water: 0, Health: < Ill }).ToArray();
         if (thirsty.Length > 0)
         {
-            add(NoticeKind.WaterFar, Severity.Danger, world.Get<Position>(thirsty[0].Entity), far.Length, 0);
+            add(NoticeKind.Thirsty, Severity.Danger, world.Get<Position>(thirsty[0].Entity), thirsty.Length, 0);
         }
-        else if (far.Length > 0)
+        if (far.Length > 0)
         {
             var home = far[0].Entity;
             var isDry = far[0].Component.WaterMetres == int.MaxValue;
@@ -143,24 +144,23 @@ public sealed class NoticeSystem : ISystem
     }
 
     private static void Homes(
-        World world, IReadOnlyList<(Entity Entity, Needs Needs)> people, Action<NoticeKind, Severity, Position, int, int> add)
+        World world, (Entity Entity, Needs Needs)[] people, Action<NoticeKind, Severity, Position, int, int> add)
     {
-        var homeless = people.Where(item => !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity)).ToArray();
+        var homeless = people.Where(item => !world.Has<Resident>(item.Entity)).ToArray();
         if (homeless.Length > 0)
         {
             add(NoticeKind.NoHome, Severity.Warning, world.Get<Position>(homeless[0].Entity), homeless.Length, 0);
         }
-        else if (new HomeList(world).LargestRoom < 2 && Pantry.FoodDays(world, 2) >= MigrationSystem.ArrivalFood
-            && Mood.Average(world) >= 0)
+        else if (new HomeList(world).LargestRoom < 2 && MigrationSystem.IsGoodPlace(world))
         {
-            add(NoticeKind.HomesFull, Severity.Info, Placement.TheLand(world).Start, people.Count, 0);
+            add(NoticeKind.HomesFull, Severity.Info, Placement.TheLand(world).Start, people.Length, 0);
         }
     }
 
     private static void Moods(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
         var unhappy = world.All<Mood>().Where(item =>
-            item.Component.LowSince >= 0 && world.Now - item.Component.LowSince >= BadDay).ToArray();
+            item.Component.ThinksOfLeaving && !world.Has<Leaving>(item.Entity) && world.Now - item.Component.LowSince >= BadDay).ToArray();
         if (unhappy.Length == 0)
         {
             return;

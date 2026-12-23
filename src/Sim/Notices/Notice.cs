@@ -13,6 +13,9 @@ public enum NoticeKind : byte
     /// <summary>Homes far from water. The count is the number of these homes.</summary>
     WaterFar,
 
+    /// <summary>People have had no water for so long that their health falls. The count is their number.</summary>
+    Thirsty,
+
     /// <summary>The wood is not enough for the winter. The count is the number of logs that are missing.</summary>
     LittleFuel,
 

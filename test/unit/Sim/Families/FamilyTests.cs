@@ -1,3 +1,4 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -7,6 +8,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
+using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
@@ -69,12 +71,13 @@ public sealed class FamilyTests
     }
 
     [Theory]
-    [InlineData(80, true, true)]
-    [InlineData(10, true, false)] // Too little food
-    [InlineData(80, false, false)] // No free home
-    public void A_new_family_comes_only_to_a_city_with_food_and_a_free_home(int bread, bool hasRoom, bool comes)
+    [InlineData(80, 20, true, true)]
+    [InlineData(10, 20, true, false)] // Too little food
+    [InlineData(80, 4, true, false)] // Too little wood for the homes
+    [InlineData(80, 20, false, false)] // No free home
+    public void A_new_family_comes_only_to_a_city_with_food_fuel_and_a_free_home(int bread, int wood, bool hasRoom, bool comes)
     {
-        var (town, store) = Hamlet(hasRoom ? 2 : 1, 2, (Good.Bread, bread));
+        var (town, store) = Hamlet(hasRoom ? 2 : 1, 2, (Good.Bread, bread), (Good.Wood, wood));
         if (!hasRoom)
         {
             town.Settler(20, 35, 30);
@@ -82,7 +85,7 @@ public sealed class FamilyTests
         for (var i = 0; i < 12 && CityLog.Of(town.World).Arrived == 0; i++)
         {
             town.Run(600);
-            town.World.Set(store, new Stock(Amounts.Of((Good.Bread, bread))));
+            town.World.Set(store, new Stock(Amounts.Of((Good.Bread, bread), (Good.Wood, wood))));
         }
         Assert.Equal(comes, CityLog.Of(town.World).Arrived >= 2);
         if (comes)
@@ -109,7 +112,7 @@ public sealed class FamilyTests
             {
                 town.World.Set(person, new Mood(mood, MoodReasons.None));
             }
-            town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80))));
+            town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, 20))));
             // The arrivals look at the mood before it changes again.
             town.Run(i % 2 == 0 ? 599 : 1);
         }
@@ -132,6 +135,39 @@ public sealed class FamilyTests
             town.World.Set(man, Needs.Fresh);
             Assert.False(town.World.Has<Leaving>(man));
         }
+    }
+
+    [Fact]
+    public void Nobody_gives_an_order_to_a_person_who_goes_away()
+    {
+        var town = new SmallTown();
+        var camp = town.Building(BuildingType.WoodCamp, 20, 20);
+        var tree = town.Tree(30, 30);
+        var person = town.Settler(24, 28);
+        town.World.Set(person, new Leaving(SmallTown.At(0, 28), 0));
+        town.Run(1);
+        Order[] orders = [new TakeControl(person.Id), new AssignJob(person.Id, camp.Id), new Send(person.Id, new(ErrandKind.Chop, tree.Id)), new Perform(person.Id, Act.Wait(50))];
+        foreach (var order in orders)
+        {
+            town.Order(order);
+        }
+        town.Run(1);
+        Assert.Equal(orders.Select(order => (order, Refusal.LeavesTheCity)), town.World.All<RefusedOrder>().Select(item => (item.Component.Order, item.Component.Reason)));
+        Assert.False(town.World.Has<Controlled>(person) || town.World.Has<Job>(person));
+    }
+
+    // 45 and 33 are 12 years apart, and that is the limit.
+    [Theory]
+    [InlineData(33, true)]
+    [InlineData(32, false)]
+    public void A_widow_marries_again_but_not_a_much_younger_man(int age, bool marries)
+    {
+        var town = new SmallTown();
+        var (widow, dead) = town.Couple(20, 28, age: 45);
+        Deaths.Die(town.World, dead, DeathCause.OldAge);
+        var man = town.Settler(24, 28, age, sex: Sex.Male);
+        town.Run(501);
+        Assert.Equal(marries ? man.Id : dead.Id, Family.Of(town.World, widow).Partner);
     }
 
     [Fact]

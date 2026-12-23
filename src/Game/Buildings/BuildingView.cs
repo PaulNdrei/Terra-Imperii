@@ -38,7 +38,7 @@ internal sealed partial class BuildingView : Node3D
     public BuildingView(LandView land, Paints paints, Building building, bool isForeign = false)
     {
         (_paints, Building) = (paints, building);
-        Model = BuildingModel.Of(building.Type);
+        Model = BuildingModel.Of(building.Type, building.Builders);
         var middle = building.Middle;
         var turned = new Transform3D(new Basis(Vector3.Up, BuildingModel.Angle(building.Turn)), new(middle.X / 1000f, 0, middle.Z / 1000f));
         Transform = turned with { Origin = turned.Origin + (Vector3.Up * Masonry.Floor(land, turned, Model.Ground)) };

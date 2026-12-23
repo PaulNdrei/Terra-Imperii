@@ -17,6 +17,9 @@ internal static class SaveSteps
         _ => { },
         // 3: a neighbor city. An old city gets none: the player built it where no border was. All its orders are its own.
         save => save.AddField("Terra.Sim.Orders.PendingOrder", "City", _ => 0L),
+
+        // 4: each building knows who built it. All older cities are Roman.
+        saved => saved.AddField("Terra.Sim.Buildings.Building", "Builders", _ => "Rome"),
     ];
 
     /// <summary>The format that this game writes.</summary>

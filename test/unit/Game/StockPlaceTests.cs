@@ -4,6 +4,7 @@ using Terra.Game.Goods;
 using Terra.Game.Land;
 using Terra.Play.Build;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Xunit;
@@ -19,13 +20,15 @@ public sealed class StockPlaceTests
     private const float Skin = 0.025f;
     private const float Uneven = 0.05f;
 
-    public static TheoryData<BuildingType> AllBuildings => [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Road)];
+    // Each model once: a civilization with a gap builds the Roman one.
+    public static TheoryData<BuildingType, Civilization> AllBuildings => [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Road)
+        .SelectMany(type => Enum.GetValues<Civilization>().DistinctBy(builders => ModelNames.Of(type, builders)).Select(builders => (type, builders)))];
 
     [Theory]
     [MemberData(nameof(AllBuildings))]
-    public void Each_place_has_room_for_all_that_the_building_takes(BuildingType type)
+    public void Each_place_has_room_for_all_that_the_building_takes(BuildingType type, Civilization builders)
     {
-        var rooms = Read(type).Rooms;
+        var rooms = Read(type, builders).Rooms;
         foreach (var isSite in (bool[])[false, true])
         {
             foreach (var (good, most) in Limits(type, isSite))
@@ -37,17 +40,17 @@ public sealed class StockPlaceTests
 
     [Theory]
     [MemberData(nameof(AllBuildings))]
-    public void No_good_crosses_the_model_or_another_good(BuildingType type)
+    public void No_good_crosses_the_model_or_another_good(BuildingType type, Civilization builders)
     {
-        var (model, rooms) = Read(type);
+        var (model, rooms) = Read(type, builders);
         Check(rooms, false, [.. ((string[])["Body", "Roof", "Interior"]).SelectMany(part => Placed(model, rooms, part))]);
     }
 
     [Theory]
     [MemberData(nameof(AllBuildings))]
-    public void No_good_of_a_site_crosses_the_work_or_the_rope(BuildingType type)
+    public void No_good_of_a_site_crosses_the_work_or_the_rope(BuildingType type, Civilization builders)
     {
-        var (model, rooms) = Read(type);
+        var (model, rooms) = Read(type, builders);
         var stakes = Stakes.Draw(rooms.Ground);
         var rope = stakes.Faces.Chunk(3).Select(face => face.Select(corner => stakes.Points[corner]).ToArray());
         Check(rooms, true, [.. ((string[])["Stage1", "Stage2", "Stage3"]).SelectMany(part => Placed(model, rooms, part)), .. rope]);
@@ -55,9 +58,9 @@ public sealed class StockPlaceTests
 
     [Theory]
     [MemberData(nameof(AllBuildings))]
-    public void The_goods_stay_on_the_own_ground(BuildingType type)
+    public void The_goods_stay_on_the_own_ground(BuildingType type, Civilization builders)
     {
-        var (half, rooms) = (new Vector2(BuildingKinds.Of(type).Width, BuildingKinds.Of(type).Depth), Read(type).Rooms);
+        var (half, rooms) = (new Vector2(BuildingKinds.Of(type, builders).Width, BuildingKinds.Of(type, builders).Depth), Read(type, builders).Rooms);
         foreach (var (_, box) in Limits(type, false).SelectMany(item => Boxes(rooms, item.Good, item.Most, false)))
         {
             Assert.InRange(Math.Abs(box.Middle.X), 0, half.X + 0.1f);
@@ -119,13 +122,13 @@ public sealed class StockPlaceTests
     private static IEnumerable<Vector3[]> Placed(Glb model, Rooms rooms, string part) =>
         model.Triangles(part).Select(triangle => triangle.Select(point => rooms.Fit * point).ToArray());
 
-    private static (Glb Model, Rooms Rooms) Read(BuildingType type)
+    private static (Glb Model, Rooms Rooms) Read(BuildingType type, Civilization builders)
     {
-        var model = new Glb(ModelNames.Of(type));
+        var model = new Glb(ModelNames.Of(type, builders));
         var (body, roof) = (model.Box("Body"), model.Box("Roof"));
-        var fit = BuildingModel.Fitted(type, body, roof);
+        var fit = BuildingModel.Fitted(type, builders, body, roof);
         var ground = fit * body;
-        return (model, new(type, fit, new(ground.Position.X, ground.Position.Z, ground.Size.X, ground.Size.Z), fit * model.Marker("Store")));
+        return (model, new(type, ModelNames.Of(type, builders), fit, new(ground.Position.X, ground.Position.Z, ground.Size.X, ground.Size.Z), fit * model.Marker("Store")));
     }
 
     // The rules say it, so a new limit in the rules needs a new place here.

@@ -1,12 +1,13 @@
 using Godot;
 using Terra.Game.Play;
+using Terra.Play.Keys;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The words for a body that the player leads: what the key E does now, why it does nothing, and how far the work is.
+/// The words for a body that the player leads: what the key of the work does now, why it does nothing, and how far the work is.
 /// </summary>
 internal sealed partial class HandPrompt : Control
 {
@@ -16,7 +17,7 @@ internal sealed partial class HandPrompt : Control
     private readonly PlayState _play;
     private readonly DirectControl _direct;
     private readonly MarblePlate _plate = new(false, 9, 11);
-    private readonly Label _key = Style.Text("E", 17, Style.Marble, true);
+    private readonly Label _key = Style.Text("", 17, Style.Marble, true);
     private readonly PanelContainer _keyBox = new();
     private readonly Label _main = Style.Text("", 18, Style.Ink, true);
     private readonly Label _why = Style.Text("", 14, Style.SoftInk);
@@ -72,6 +73,7 @@ internal sealed partial class HandPrompt : Control
         _progress = _direct.Progress;
         var pick = _direct.Pick;
         var isBusy = _progress is not null;
+        _key.Text = texts.KeyOf(KeyActions.Work);
         _keyBox.Visible = !isBusy && pick >= 0;
         Say(_main, isBusy ? Busy(texts) : pick >= 0 ? hand.Choices[pick].Text : hand.Why.Length > 0 ? hand.Why : texts["hand.nothing"]);
         Say(_why, isBusy || pick < 0 ? "" : hand.Why);

@@ -4,7 +4,9 @@ using Terra.Game.Net;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Benchmark;
+using Terra.Play.Civilizations;
 using Terra.Play.Saves;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
@@ -44,6 +46,13 @@ internal static class Session
     public static bool IsForPlayer { get; } =
         Settings.IsOfPlayer || Arguments.Value("menu") is not null;
 
+    /// <summary>
+    /// The civilizations on the page of a new city. `--civilizations=all` also shows the ones that are not ready, for a
+    /// picture or a robot.
+    /// </summary>
+    public static IReadOnlyList<Civilization> Offered { get; } =
+        Arguments.Value("civilizations") == "all" ? Enum.GetValues<Civilization>() : CivilizationKinds.Offered;
+
     /// <summary>The city that waits while the speed test runs. Null goes back to the start menu.</summary>
     public static Start? Waiting { get; set; }
 
@@ -63,13 +72,18 @@ internal static class Session
         return start ?? (Arguments.Value("benchmark") is not null ? ForTrip() : IsForPlayer ? Menu() : ForOptions());
     }
 
-    // A picture or a measure can ask for a land with one city.
-    private static bool HasNeighbor => Arguments.Value("neighbor") != "0";
+    // A picture or a measure can ask for a land with one city, or for a neighbor of a civilization, with `--neighbor=egypt`.
+    private static string? Neighbor => Arguments.Value("neighbor");
 
-    public static Start New(ulong map) => New(NewGame.Create(map, [], HasNeighbor));
+    public static Start New(ulong map, Civilization people = Civilization.Rome) =>
+        New(NewGame.Create(map, [], Neighbor != "0", people, NeighborOf(people, map)));
 
     /// <summary>A new city on a real part of the Earth, such as "latium".</summary>
-    public static Start New(string place) => New(NewGame.Create(place, [], HasNeighbor));
+    public static Start New(string place, Civilization people = Civilization.Rome) =>
+        New(NewGame.Create(place, [], Neighbor != "0", people, NeighborOf(people, (ulong)place.Sum(letter => letter))));
+
+    private static Civilization NeighborOf(Civilization people, ulong number) =>
+        Enum.TryParse<Civilization>(Neighbor, true, out var wished) && Neighbor != "0" ? wished : CivilizationKinds.NeighborOf(people, Offered, number);
 
     private static Start New(SimWorld world) => new(world, new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
 
@@ -112,9 +126,13 @@ internal static class Session
     }
 
     // `--map=latium` opens a real place. `--seed=2` and the options of `Demo` make the city of a picture or a test.
+    // `--civilization=egypt` also opens a civilization that is not ready for a player.
     private static Start ForOptions()
     {
-        var start = Arguments.Value("map") is { } map ? New(map) : New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
+        var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
+        var start = Arguments.Value("map") is { } map
+            ? New(map, people)
+            : New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap, people);
         Demo.Prepare(start.World);
         start = Arguments.Value("shared") is null ? start : Together.Host(start);
 

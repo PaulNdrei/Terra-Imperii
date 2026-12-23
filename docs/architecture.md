@@ -22,7 +22,7 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 ## From a click to the picture
 
-1. `Game/Play/Controls` gets the mouse, and `Pointer` finds the thing under it. A left click only selects. `Shortcuts` gets the keys. Both call `PlayState`, which has one method for each thing that a player can do.
+1. `Game/Play/Controls` gets the mouse, and `Pointer` finds the thing under it. A left click only selects. `Shortcuts` gets the keys, and `Play/Keys` says which action each one is. Both call `PlayState`, which has one method for each thing that a player can do.
 2. A command becomes an **order**, which is only data (`Sim/Orders/Order.cs`). `Play/Orders` chooses the order that fits, such as "chop this tree". The screen never changes the world in another way.
 3. In the next tick, `OrderCheck` accepts or refuses it. A refusal has a reason, and the player reads that reason.
 4. The world runs ten ticks in a second. Its **systems** run one after another and change **components** of entities.
@@ -52,9 +52,21 @@ No test finds a forgotten place that has a star (\*). To see all places, search 
 2. A good that homes keep: `Sim/Homes/Pantry.cs` and `Sim/Homes/HomeSystem.cs` \*. Food also: `Sim/Living/Needs.cs`, `Sim/Living/NeedPlan.cs`, `Sim/Moods/MoodSystem.cs` and `Play/Direct/BodyWork.cs` \*.
 3. `Sim/Saves/SaveSteps.cs`: a new format. Read `src/Sim/AGENTS.md`.
 4. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`. For food, also `HomeWords.cs` and `Game/Interface/HomePanel.cs` \*.
-5. `Game/Goods`: `GoodMeshes.cs` (the form), `Stacks.cs` (the pile) and `StockPlaces.cs` (its place in a building) \*.
+5. `Game/Goods`: `GoodMeshes.cs` (the form), `Stacks.cs` (the pile) and `StockPlaces.cs` (its place in each model of a building) \*.
 6. `Game/Play/PeopleView.cs`: how a person carries it \*. `Game/Interface/IconStudio.cs`: its picture in the panels \*.
 7. A good that grows in a field: the code of the harvest knows only grain today. Search for `Good.Grain` in `Sim/Work` and `Sim/Actions`.
+
+## Add a civilization
+
+The rules ask for a work, such as "a store", and never for a Roman store. So the rules do not change.
+
+- `Sim/Civilizations`: `Culture` is the component of the city, and `Building.Builders` says who built a building. Make each new building with `Culture.Plan`, so that it has the look and the size of the city.
+- `Play/Civilizations`: one definition for each civilization, and the list of its gaps.
+- Each city has its own `Culture`, also a neighbor. Ask for the one of a city, or with `Culture.OfThing` for the one of a person or a building.
+- `Game/Saves/NewCityPage.cs` offers each civilization with no gap.
+- `Game/Shell/CityLook.cs` gives the definition to the screen when a scene begins.
+
+`docs/civilizations/README.md` has the checklist of all parts.
 
 ## Add a building
 
@@ -62,9 +74,9 @@ To see all places, search for `BuildingType.Bakery`.
 
 1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `PeopleView.MotionOf` \*. A new skill needs a step with work in the saves.
 2. `Sim/Saves/SaveSteps.cs`: a new format.
-3. `Play/Build/BuildMenu.cs` and `ModelNames.cs`.
+3. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. The other civilizations then have a gap: add it to the list in `CivilizationKindTests`.
 4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
-5. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. Add it to `STREET` in `preview.py` \*.
+5. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. A home also needs its places in `Game/Buildings/HomePlaces.cs` \*. Add it to `STREET` in `preview.py` \*.
 6. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 
 ## Add an achievement

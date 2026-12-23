@@ -69,7 +69,7 @@ window.spanish = {
     "Mira a los panaderos, dibuja un camino, espera a que caiga la tarde. Haz una pausa cuando quieras. Nadie te mete prisa.",
   "control.title": "Controles que ya conoces",
   "control.text":
-    "Elige, da órdenes y usa atajos de teclado, como en los clásicos de estrategia. Acércate a un tejado y se abre.",
+    "Elige, da órdenes y usa atajos de teclado, como en los clásicos de estrategia. Cambia las teclas, el sonido y el tamaño de las letras. Acércate a un tejado y se abre.",
   "neighbor.title": "Un vecino con ideas propias",
   "neighbor.text":
     "Otro pueblo vive cerca de ti. Manda mensajeros, ofrece comercio y cuida sus fronteras. Si respondes bien, puede ser tu amigo.",

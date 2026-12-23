@@ -1,20 +1,12 @@
 using Godot;
+using Terra.Play.Civilizations;
 using Terra.Play.Words;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The colors, the letters and the boxes of the Roman frame.</summary>
+/// <summary>The colors, the letters and the boxes of the panels. The colors come from the civilization of the city.</summary>
 internal static class Style
 {
-    public static readonly Color Marble = new("f4eddf");
-    public static readonly Color MarbleShade = new("e2d6c0");
-    public static readonly Color Bronze = new("a9773a");
-    public static readonly Color BronzeLight = new("e0b468");
-    public static readonly Color BronzeDark = new("6b4520");
-    public static readonly Color Terracotta = new("b4512f");
-    public static readonly Color TerracottaDark = new("8a3a20");
-    public static readonly Color Ink = new("3b271a");
-    public static readonly Color SoftInk = new("6e5642");
     public static readonly Color Good = new("5d7a2c");
     public static readonly Color Care = new("c07f16");
     public static readonly Color Bad = new("b03a24");
@@ -23,6 +15,66 @@ internal static class Style
     public static readonly Color Neighbor = new("2f6fb0");
 
     private static Font? _title;
+
+    // The names are the Roman ones. Another civilization has other colors in the same places.
+    public static Color Marble { get; private set; }
+
+    public static Color MarbleShade { get; private set; }
+
+    public static Color Bronze { get; private set; }
+
+    public static Color BronzeLight { get; private set; }
+
+    public static Color BronzeDark { get; private set; }
+
+    public static Color Terracotta { get; private set; }
+
+    public static Color TerracottaLight { get; private set; }
+
+    public static Color TerracottaDark { get; private set; }
+
+    public static Color Ink { get; private set; }
+
+    public static Color SoftInk { get; private set; }
+
+    public static Color Stone { get; private set; }
+
+    public static Color StoneLight { get; private set; }
+
+    public static Color StoneActive { get; private set; }
+
+    public static Color StoneDown { get; private set; }
+
+    public static Color Paper { get; private set; }
+
+    public static Color Hollow { get; private set; }
+
+    public static Color HollowDark { get; private set; }
+
+    public static Color Niche { get; private set; }
+
+    /// <summary>The colors of the civilization. A panel keeps them, so this comes before the first panel.</summary>
+    public static void Take(Palette colors)
+    {
+        Marble = new(colors.Ground);
+        MarbleShade = new(colors.GroundShade);
+        Bronze = new(colors.Border);
+        BronzeLight = new(colors.BorderLight);
+        BronzeDark = new(colors.BorderDark);
+        Terracotta = new(colors.Band);
+        TerracottaLight = new(colors.BandLight);
+        TerracottaDark = new(colors.BandDark);
+        Ink = new(colors.Ink);
+        SoftInk = new(colors.SoftInk);
+        Stone = new(colors.Button);
+        StoneLight = new(colors.ButtonLight);
+        StoneActive = new(colors.ButtonActive);
+        StoneDown = new(colors.ButtonDown);
+        Paper = new(colors.Field);
+        Hollow = new(colors.Hollow);
+        HollowDark = new(colors.HollowDark);
+        Niche = new(colors.Niche);
+    }
 
     /// <summary>Letters with small feet, as on a Roman stone. Each system has one of them.</summary>
     public static Font Title => _title ??= new SystemFont
@@ -52,9 +104,9 @@ internal static class Style
     public static Sign FaceOf(Level level) => level switch { Level.Bad => Sign.Sad, Level.Low => Sign.Calm, _ => Sign.Happy };
 
     /// <summary>A text that breaks into lines at a width.</summary>
-    public static Label Paragraph(string text, float width, int size = 15, Color? color = null)
+    public static Label Paragraph(string text, float width, int size = 15, Color? color = null, bool isTitle = false)
     {
-        var label = Text(text, size, color);
+        var label = Text(text, size, color, isTitle);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         label.CustomMinimumSize = new(width, 0);
         return label;

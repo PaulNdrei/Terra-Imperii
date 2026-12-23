@@ -3,6 +3,7 @@ using Terra.Game.Farms;
 using Terra.Game.Land;
 using Terra.Game.Play;
 using Terra.Play.Build;
+using Terra.Play.Keys;
 using Terra.Sim.Buildings;
 using Terra.Sim.Terrain;
 
@@ -14,18 +15,22 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class StoneGuide : Node3D
 {
+    // The words of a pause come first.
+    private const float UnderWords = 32;
+
     private readonly PlayState _play;
     private readonly LandView _land;
     private readonly MarblePlate _plate = new(false, 10, 6);
     private readonly WayArrow _arrow = new();
     private readonly Label _words = Style.Text("", 15);
+    private readonly SlotButton _go;
     private MeshInstance3D? _ground;
 
     public StoneGuide(PlayState play, LandView land)
     {
         (_play, _land) = (play, land);
-        var go = new SlotButton(34, "F", play.GoToStone, sign: Sign.Center) { Tip = () => new(play.Texts["stone.go"], Key: "F") };
-        _plate.AddChild(Style.Row(10, _arrow, _words, go));
+        _go = new SlotButton(34, "", play.GoToStone, sign: Sign.Center) { Tip = () => new(play.Texts["stone.go"], Key: play.Texts.KeyOf(KeyActions.GoToStone)) };
+        _plate.AddChild(Style.Row(10, _arrow, _words, _go));
         var layer = new CanvasLayer();
         layer.AddChild(_plate);
         AddChild(layer);
@@ -52,6 +57,7 @@ internal sealed partial class StoneGuide : Node3D
         {
             Tint();
         }
+        _go.KeyName = _play.Texts.KeyOf(KeyActions.GoToStone);
         var place = _play.Stone.Nearest;
         _arrow.Visible = place is not null;
         _words.Text = _play.Texts[_play.Stone.IsLooking ? "stone.looking" : "stone.none"];
@@ -64,7 +70,7 @@ internal sealed partial class StoneGuide : Node3D
             _arrow.Turn = way.Angle() - new Vector2(right.X, right.Z).Angle();
         }
         _plate.ResetSize();
-        _plate.Position = new((_plate.GetViewportRect().Size.X - _plate.Size.X) / 2, 62);
+        _plate.Position = new((_plate.GetViewportRect().Size.X - _plate.Size.X) / 2, Mathf.Max(62, TopBar.End + 8) + UnderWords);
     }
 
     private void Tint()

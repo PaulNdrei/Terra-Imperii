@@ -1,11 +1,14 @@
 using Godot;
 using Terra.Game.Achievements;
+using Terra.Game.Audio;
 using Terra.Game.Benchmark;
 using Terra.Game.Interface;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Play.Build;
+using Terra.Play.Keys;
 using Terra.Sim.Achievements;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 
@@ -75,6 +78,9 @@ internal sealed partial class Robot
         "cities" => Of<StoneButton>().Count(button => button.Key == "together.join-row" && !button.Disabled) >= number,
         "waiting-for" => (play.Party?.WaitingFor.Count ?? 0) == number,
         "skipped" => Session.Folder.HidesNewer == (number > 0),
+        "key-of" => play.Texts.KeyOf(KeyActions.Named(key.Split('=')[0])!) == key.Split('=')[1],
+        "letters" => Letters.Choice.ToString() == key,
+        "loud" => SoundSwitch.Loudness.Music == number,
         "quality" => Picture.Choice.Shown.ToString() == key,
         "limit" => Engine.MaxFps == number,
         "trip" => Of<TripRun>().Any() == (number > 0),
@@ -91,6 +97,7 @@ internal sealed partial class Robot
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
         "chosen" => Of<LandCard>().Any(card => card.IsChosen && card.Place == key),
         "place" => NewGame.Maps.FirstOrDefault(IsHere) == (key == "none" ? null : key),
+        "civilization" => Culture.Of(play.World).ToString() == key,
         "opened" => WebLink.Last == key,
         "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),
         _ => null,
@@ -106,7 +113,6 @@ internal sealed partial class Robot
         where T : Node => GetTree().Root.FindChildren("*", owned: false).OfType<T>();
 
     private Vector2 MenuButton(string key) =>
-        (Of<StoneButton>().FirstOrDefault(button => button.Key == key && button.IsVisibleInTree()) as Control
-            ?? Of<WebLink>().FirstOrDefault(link => link.Key == key && link.IsVisibleInTree()))?.GetGlobalRect().GetCenter()
+        GetTree().Root.FindChildren("*", owned: false).OfType<Control>().LastOrDefault(part => MenuLayer.RobotName(part) == key && part.IsVisibleInTree())?.GetGlobalRect().GetCenter()
         ?? throw new InvalidOperationException($"No menu has {key}.");
 }

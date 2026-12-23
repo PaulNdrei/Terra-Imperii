@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Play;
+using Terra.Game.Shell;
 using Terra.Play.Words;
 using Terra.Sim.Notices;
 using Notice = Terra.Play.Words.Notice;
@@ -19,6 +20,7 @@ internal sealed partial class SideNotes : Control
     private readonly VBoxContainer _notices = Style.Column(6);
     private readonly Label _said = Style.Text("", 17, Style.Marble, true);
     private string? _shownHint;
+    private string _shownPause = "";
     private readonly GoalList _goals = new();
     private readonly NoticeList _list = new();
     private Label? _words;
@@ -56,9 +58,9 @@ internal sealed partial class SideNotes : Control
     private Texts Texts => _play.Texts;
 
     // A led body stands still in a pause, so the words must not promise orders.
-    private string PauseText => _play.Mode == Mode.Leading ? Texts["paused.leading"] : _play.PausedWords;
+    private string PauseText => Texts[_play.Mode == Mode.Leading ? "paused.leading" : _play.PausedWords];
 
-    private bool IsPauseText => _said.Text == Texts["paused"] || _said.Text == _play.PausedWords || _said.Text == Texts["paused.leading"];
+    private bool IsPauseText => _said.Text.Length > 0 && _said.Text == _shownPause;
 
     public void Refresh()
     {
@@ -76,14 +78,14 @@ internal sealed partial class SideNotes : Control
         {
             _fade?.Kill();
             _said.Modulate = Colors.White;
-            _said.Text = PauseText;
+            _said.Text = _shownPause = PauseText;
         }
         else if (!_play.Clock.IsPaused && IsPauseText)
         {
-            (_said.Text, _play.PausedWords) = ("", Texts["paused"]);
+            (_said.Text, _play.PausedWords) = ("", "paused");
         }
         _said.ResetSize();
-        _said.Position = new((Size.X - _said.Size.X) / 2, Top + 4);
+        _said.Position = new((Size.X - _said.Size.X) / 2, Mathf.Max(Top, TopBar.End + 8) + 4);
     }
 
     /// <summary>Shows some words in the middle for a moment.</summary>
@@ -149,7 +151,7 @@ internal sealed partial class SideNotes : Control
         if (reached >= 0)
         {
             Say(Texts[_goals.Current < 0 ? "goal.all" : "goal.done", Goals.Name(Texts, reached)]);
-            Sounds.Play(Sound.HornGoodNews);
+            Sounds.Play(CityLook.GoodNews);
         }
         if (_goals.Current is not (>= 0 and var goal))
         {
@@ -193,7 +195,7 @@ internal sealed partial class SideNotes : Control
     {
         if (!dangers.IsSubsetOf(_dangers))
         {
-            Sounds.Play(Sound.HornWarning);
+            Sounds.Play(CityLook.Warning);
         }
         _dangers = dangers;
     }

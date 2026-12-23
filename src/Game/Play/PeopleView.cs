@@ -119,7 +119,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         }
         var deed = doing?.Act.Deed ?? Deed.Wait;
         var home = pace > 0.05f || deed is not (Deed.Eat or Deed.Sleep or Deed.Wait) ? null : HomeAround(person, deed, now);
-        var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, home.Building.Type, _atHome[person.Id].Seat);
+        var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, _atHome[person.Id].Seat);
         var motion = pace > 0.05f ? Move.Walk : seat is null ? MotionOf(deed) : deed == Deed.Eat ? Move.Eat : Move.Sit;
 
         if (motion != Move.Hammer)
@@ -133,7 +133,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         if (home is not null)
         {
             var spot = home.Transform * (deed == Deed.Sleep
-                ? HomePlaces.Bed(home.Model, home.Building.Type, _atHome[person.Id].Bed)
+                ? HomePlaces.Bed(home.Model, _atHome[person.Id].Bed)
                 : seat ?? home.Model.Work(0));
             goal = new Vector2(spot.Origin.X, spot.Origin.Z) - place;
             face = new(spot.Basis.Z.X, spot.Basis.Z.Z);
@@ -192,7 +192,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         if (body.Look is null || body.Age != Terra.Sim.Citizens.Body.Age(citizen, world.Now))
         {
             body.Age = Terra.Sim.Citizens.Body.Age(citizen, world.Now);
-            body.Look = RomanLooks.Of(person.Id, citizen.Sex == Sex.Male, body.Age, world.IsForeign(person.Id));
+            body.Look = Looks.Of(world, person.Id, citizen.Sex == Sex.Male, body.Age);
         }
         var hands = world.Get<Hands>(person);
 

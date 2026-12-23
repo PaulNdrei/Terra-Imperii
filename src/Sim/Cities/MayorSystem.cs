@@ -1,5 +1,6 @@
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
@@ -116,12 +117,13 @@ public sealed class MayorSystem(Ways ways) : ISystem
             var land = Placement.TheLand(world);
             Building? best = null;
             var nearest = FarQuarry;
+            var quarry = Culture.Plan(world, BuildingType.Quarry, 0, 0, 0, city);
             for (var r = middle.R - FarQuarry; r <= middle.R + FarQuarry; r += 3)
             {
                 for (var c = middle.C - FarQuarry; c <= middle.C + FarQuarry; c += 3)
                 {
                     var apart = Math.Max(Math.Abs(c - middle.C), Math.Abs(r - middle.R));
-                    var place = new Building(BuildingType.Quarry, c, r, 0);
+                    var place = quarry with { Column = c, Row = r };
                     if (apart < nearest && c >= 0 && r >= 0 && c < land.Columns && r < land.Rows
                         && land.GroundAt(c * Land.CellSize, r * Land.CellSize) == Ground.Stone
                         && IsFree(new(c, r)) && Placement.Check(world, place) == Refusal.None && CanWalkTo(place.Entrance))
@@ -150,6 +152,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
         // The nearest place in growing squares, with a lane of one cell to the next building.
         private Building? Near(BuildingType type, Cell around, int from, int to)
         {
+            var plan = Culture.Plan(world, type, 0, 0, 0, city);
             for (var ring = from; ring < to; ring += 2)
             {
                 for (var r = -ring; r <= ring; r += 2)
@@ -159,7 +162,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
                     {
                         // The front looks at the middle.
                         var turn = isSide ? (r < 0 ? 0 : 2) : c < 0 ? 3 : 1;
-                        var place = new Building(type, around.C + c, around.R + r, turn);
+                        var place = plan with { Column = around.C + c, Row = around.R + r, Turn = turn };
                         if (HasLane(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place) == Refusal.None
                             && CanWalkTo(place.Entrance))
                         {

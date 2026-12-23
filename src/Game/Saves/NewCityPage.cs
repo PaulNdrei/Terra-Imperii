@@ -2,11 +2,12 @@ using System.Globalization;
 using Godot;
 using Terra.Game.Interface;
 using Terra.Play.Maps;
+using Terra.Sim.Civilizations;
 
 namespace Terra.Game.Saves;
 
 /// <summary>
-/// The page of a new city: a row of cards with the lands. A click or an arrow chooses one. The button, Enter on the
+/// The page of a new city: the people, and a row of cards with the lands. A click or an arrow chooses one. The button, Enter on the
 /// card or a double click starts there.
 /// </summary>
 internal abstract partial class MenuLayer
@@ -18,11 +19,12 @@ internal abstract partial class MenuLayer
     {
         // Null is the new land of the number.
         string? chosen = null;
+        var people = Civilization.Rome;
         var number = NumberField();
         void Begin()
         {
             var (place, map) = (chosen, MapOf(number.Text));
-            Leave(() => place is null ? Session.New(map) : Session.New(place));
+            Leave(() => place is null ? Session.New(map, people) : Session.New(place, people));
         }
         number.TextSubmitted += _ => Begin();
 
@@ -67,11 +69,35 @@ internal abstract partial class MenuLayer
         (begin.CustomMinimumSize, back.CustomMinimumSize) = (new(320, 0), new(160, 0));
         var last = Style.Row(12, back, begin);
         last.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        Page(Texts["menu.new"], row, detail, last);
+        Control[] parts = [row, detail, last];
+        Page(Texts["menu.new"], Session.Offered.Count > 1 ? [Peoples(choice => people = choice), .. parts] : parts);
         cards.ForEach(card => card.Below = card == land ? number : begin);
 
         // Later than the page, which gives the keyboard to its first button.
         land.Hold();
+    }
+
+    // One button for each civilization. With only one there is nothing to choose, so the page leaves the row out.
+    private static HBoxContainer Peoples(Action<Civilization> choose)
+    {
+        Dictionary<Civilization, StoneButton> buttons = [];
+        void Choose(Civilization people)
+        {
+            choose(people);
+            foreach (var (other, button) in buttons)
+            {
+                button.IsActive = other == people;
+            }
+        }
+        foreach (var people in Session.Offered)
+        {
+            buttons[people] = new($"menu.civilization.{people}", Texts[$"civilization.{people}"], () => Choose(people), 18);
+            buttons[people].CustomMinimumSize = new(LandCard.Width, 0);
+        }
+        Choose(Session.Offered[0]);
+        var row = Style.Row(10, [.. buttons.Values]);
+        row.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        return row;
     }
 
     private static LineEdit NumberField()
@@ -86,7 +112,7 @@ internal abstract partial class MenuLayer
         number.AddThemeFontSizeOverride("font_size", 20);
         number.AddThemeColorOverride("font_color", Style.Ink);
         number.AddThemeColorOverride("caret_color", Style.Ink);
-        number.AddThemeStyleboxOverride("normal", Style.Box(new Color("fffaf0"), Style.Bronze, 5, 2));
+        number.AddThemeStyleboxOverride("normal", Style.Box(Style.Paper, Style.Bronze, 5, 2));
         number.AddThemeStyleboxOverride("focus", Style.Box(new Color(1, 1, 1, 0), Style.Terracotta, 5, 2));
         number.TextChanged += text =>
         {

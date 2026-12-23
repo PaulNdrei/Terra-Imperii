@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
@@ -145,7 +146,7 @@ public sealed class OrderSystem : ISystem
         {
             return Refusal.WrongPlace;
         }
-        var building = new Building(order.Type, order.Column, order.Row, order.Turn);
+        var building = Culture.Plan(world, order.Type, order.Column, order.Row, order.Turn, city);
         var refusal = Placement.Check(world, building);
         if (refusal == Refusal.None)
         {
@@ -156,7 +157,7 @@ public sealed class OrderSystem : ISystem
 
     private static Refusal Farm(World world, PlaceFarm order, int city)
     {
-        var building = new Building(BuildingType.Farm, order.Column, order.Row, order.Turn);
+        var building = Culture.Plan(world, BuildingType.Farm, order.Column, order.Row, order.Turn, city);
         var refusal = Farms.Check(world, building, order.Field);
         if (refusal == Refusal.None)
         {
@@ -171,7 +172,7 @@ public sealed class OrderSystem : ISystem
         var placed = false;
         foreach (var cell in order.Cells)
         {
-            var road = new Building(BuildingType.Road, cell.C, cell.R, 0);
+            var road = Culture.Plan(world, BuildingType.Road, cell.C, cell.R, 0, city);
             var refusal = Placement.Check(world, road);
             if (refusal == Refusal.None)
             {
@@ -187,7 +188,7 @@ public sealed class OrderSystem : ISystem
     {
         var refusal = Demolishing.CheckReplace(world, old, type);
         return refusal == Refusal.None
-            ? Demolishing.Start(world, old, Demolishing.Successor(world.Get<Building>(old), type))
+            ? Demolishing.Start(world, old, Demolishing.Successor(world, world.Get<Building>(old), type, Ownership.Of(world, old)))
             : refusal;
     }
 

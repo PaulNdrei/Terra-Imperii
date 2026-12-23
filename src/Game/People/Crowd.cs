@@ -97,7 +97,12 @@ public sealed partial class Crowd : Node3D
 
     public override void _Process(double delta)
     {
-        if (GetViewport().GetCamera3D() is not { } camera || _people.Count == 0)
+        if (_people.Count == 0)
+        {
+            Fill(); // The last person of the picture before must go away too.
+            return;
+        }
+        if (GetViewport().GetCamera3D() is not { } camera)
         {
             return;
         }

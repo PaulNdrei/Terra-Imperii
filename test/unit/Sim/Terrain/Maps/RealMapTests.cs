@@ -98,14 +98,19 @@ public sealed class RealMapTests
         WalkingTests.AllCanBeReached(world);
     }
 
-    // The metres from the north-west corner of one place on each side of the river.
+    // The middle of the river is too deep to walk, but not in its two fords.
     [Theory]
-    [InlineData("latium", 560, 760, 900, 760)]
-    [InlineData("naples", 1200, 860, 1260, 960)]
-    public void A_walker_can_cross_the_river(string name, int x, int z, int otherX, int otherZ)
+    [MemberData(nameof(Names))]
+    public void A_walker_can_cross_the_river_at_two_fords(string name)
     {
-        var reached = SettlementTests.Walkable(LandOf(name));
-        Assert.True(reached[x / 2, z / 2] && reached[otherX / 2, otherZ / 2]);
+        var land = LandOf(name);
+        var reached = SettlementTests.Walkable(land);
+        var middle = RealMap.Load(name).River
+            .Where(at => at.X >= 0 && at.Z >= 0 && at.X < land.Columns * Land.CellSize && at.Z < land.Rows * Land.CellSize)
+            .Where(at => land.GroundAt(at.X, at.Z) == Ground.River)
+            .Select(at => reached[at.X / Land.CellSize, at.Z / Land.CellSize])
+            .ToArray();
+        Assert.Equal(2, middle.Zip(middle.Skip(1)).Count(pair => !pair.First && pair.Second));
     }
 
     [Fact]

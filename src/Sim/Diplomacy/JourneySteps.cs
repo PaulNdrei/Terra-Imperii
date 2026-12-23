@@ -22,10 +22,6 @@ internal static class JourneySteps
     /// <summary>With less water than this, a traveller drinks before the way home.</summary>
     private const int Thirsty = 700;
 
-    /// <summary>The traveller says goodbye. In this time, <see cref="LookAhead"/> finds the way.</summary>
-    private const int Farewell = 60;
-    private const int CellsEachTick = 1_500;
-
     /// <summary>The next action, or null when the journey is over.</summary>
     public static Act? Next(World world, Ways ways, Springs springs, Entity person)
     {
@@ -52,27 +48,6 @@ internal static class JourneySteps
             }
         }
         return null;
-    }
-
-    /// <summary>Prepares the ways between the cities, both there and back.</summary>
-    public static void LookAhead(World world, Ways ways)
-    {
-        List<(int, int)> seen = [];
-        foreach (var (person, journey) in world.All<Journey>())
-        {
-            var pair = (Ownership.Of(world, person), journey.Host);
-            if (seen.Contains(pair))
-            {
-                continue;
-            }
-            seen.Add(pair);
-            if (Center(world, pair.Item1) is { } home && Center(world, journey.Host) is { } host)
-            {
-                var (from, to) = (world.Get<Building>(home).Entrance, world.Get<Building>(host).Entrance);
-                ways.Prepare(world, from, to, CellsEachTick);
-                ways.Prepare(world, to, from, CellsEachTick);
-            }
-        }
     }
 
     /// <summary>A visitor touches only the goods of the agreement or of the answer.</summary>
@@ -131,10 +106,6 @@ internal static class JourneySteps
         if (Center(world, journey.Host) is not { } place)
         {
             return Turn(world, person, journey with { Stage = Stage.Return });
-        }
-        if (world.Now - journey.Since < Farewell)
-        {
-            return Act.Wait(Farewell);
         }
         var hasWords = Journey.ChoicesOf(journey.Purpose).Count > 0;
         return ErrandSteps.GoTo(world, ways, person, place)

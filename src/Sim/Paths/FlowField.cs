@@ -13,7 +13,7 @@ internal sealed partial class FlowField
     private const int Buckets = 64; // More than the highest cost of one step.
 
     private readonly CostMap _map;
-    private readonly int _goal;
+    private int _goal;
     private readonly int _pagesAcross;
 
     // Small pages of the map: a field near a store must not pay for the whole land. A value is
@@ -23,23 +23,14 @@ internal sealed partial class FlowField
     private int _count;
     private int _reached;
 
-    public FlowField(CostMap map, int goal, long before)
+    // The pages that no field uses now. New ones for each goal live just long enough to make the memory cleaning slow.
+    private readonly Stack<int[]> _spare;
+
+    public FlowField(CostMap map, Stack<int[]> spare)
     {
-        (_map, _goal, Before) = (map, goal, before);
+        (_map, _spare) = (map, spare);
         _pagesAcross = (map.Width + PageSize - 1) >> PageBits;
         _pages = new int[]?[_pagesAcross * ((map.Height + PageSize - 1) >> PageBits)];
-        if (map.Cost(goal, before) > 0)
-        {
-            Offer(goal, 0);
-        }
-    }
-
-    private FlowField(FlowField other)
-    {
-        (_map, _goal, _pagesAcross, Before) = (other._map, other._goal, other._pagesAcross, other.Before);
-        (_count, _reached, Updates) = (other._count, other._reached, other.Updates);
-        _pages = [.. other._pages.Select(page => (int[]?)page?.Clone())];
-        _waiting = [.. other._waiting.Select(cells => cells == null ? null : new List<int>(cells))];
     }
 
     /// <summary>The tick of the last use.</summary>
@@ -51,20 +42,72 @@ internal sealed partial class FlowField
     /// <summary>The number of changes of the map that this field knows.</summary>
     public int Updates { get; set; }
 
-    public FlowField Copy() => new(this);
+    /// <summary>Forgets everything and starts again at this goal.</summary>
+    public FlowField Start(int goal, long before)
+    {
+        Clear();
+        (_goal, Before) = (goal, before);
+        if (_map.Cost(goal, before) > 0)
+        {
+            Offer(goal, 0);
+        }
+        return this;
+    }
 
-    public int Cost(int cell)
+    /// <summary>Becomes the same as another field.</summary>
+    public FlowField Copy(FlowField other)
+    {
+        Clear();
+        (_goal, Before, _count, _reached, Updates) = (other._goal, other.Before, other._count, other._reached, other.Updates);
+        for (var i = 0; i < _pages.Length; i++)
+        {
+            if (other._pages[i] is { } page)
+            {
+                page.CopyTo(_pages[i] = NewPage(), 0);
+            }
+        }
+        for (var i = 0; i < Buckets; i++)
+        {
+            if (other._waiting[i] is { Count: > 0 } cells)
+            {
+                (_waiting[i] ??= []).AddRange(cells);
+            }
+        }
+        return this;
+    }
+
+    /// <summary>Gives the pages back.</summary>
+    public void Clear()
+    {
+        for (var i = 0; i < _pages.Length; i++)
+        {
+            if (_pages[i] is { } page)
+            {
+                Array.Clear(page);
+                _spare.Push(page);
+                _pages[i] = null;
+            }
+        }
+        foreach (var cells in _waiting)
+        {
+            cells?.Clear();
+        }
+        (_count, _reached) = (0, 0);
+    }
+
+    /// <summary>The exact cost, or <see cref="NoWay"/> when it is over the limit.</summary>
+    public int Cost(int cell, int most = NoWay)
     {
         while (true)
         {
             var label = Label(cell);
-            if (label > 0 && label - 1 < _reached)
+            if (label > 0 && (label - 1 < _reached || _count == 0))
             {
-                return label - 1;
+                return label - 1 <= most ? label - 1 : NoWay;
             }
-            if (_count == 0)
+            if (_count == 0 || _reached > most)
             {
-                return label > 0 ? label - 1 : NoWay;
+                return NoWay;
             }
             Advance();
         }
@@ -111,17 +154,6 @@ internal sealed partial class FlowField
             }
         }
         return false;
-    }
-
-    /// <summary>Looks at some more cells, until the field knows the way from this one.</summary>
-    public void Prepare(int from, int cells)
-    {
-        var until = _count == 0 ? 0 : cells;
-        while (until > 0 && _count > 0 && !(Label(from) is > 0 and var label && label - 1 < _reached))
-        {
-            until -= _waiting[_reached % Buckets]?.Count ?? 1;
-            Advance();
-        }
     }
 
     // Finishes every cell with the cost _reached.
@@ -171,9 +203,11 @@ internal sealed partial class FlowField
     private ref int Place(int cell)
     {
         var (c, r) = (cell % _map.Width, cell / _map.Width);
-        var page = _pages[((r >> PageBits) * _pagesAcross) + (c >> PageBits)] ??= new int[PageSize * PageSize];
+        var page = _pages[((r >> PageBits) * _pagesAcross) + (c >> PageBits)] ??= NewPage();
         return ref page[((r & (PageSize - 1)) << PageBits) + (c & (PageSize - 1))];
     }
+
+    private int[] NewPage() => _spare.TryPop(out var page) ? page : new int[PageSize * PageSize];
 
     private int Label(int cell)
     {

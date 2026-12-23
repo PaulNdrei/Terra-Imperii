@@ -20,6 +20,11 @@ public sealed class OldCosts(IReadOnlyList<(int Cell, byte Before)> cells)
 /// <summary>The person met a new wall on the way to the goal, and walks around it until everybody knows the wall.</summary>
 public sealed record Detour(Cell Goal, long Since);
 
+/// <summary>
+/// The person walks to this place first. It is the goal itself on a short walk. A new act starts without one.
+/// </summary>
+public sealed record Waypoint(Cell Goal, Cell At);
+
 /// <summary>Remembers the changes of the map. It must be the last system of a tick.</summary>
 public sealed class WayWatchSystem(Ways ways) : ISystem
 {

@@ -7,6 +7,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -28,6 +29,7 @@ public static class ActionRules
         var refusal = Check(world, person, act);
         if (refusal == Refusal.None)
         {
+            world.Remove<Waypoint>(person);
             world.Set(person, new Doing(act, world.Now, End(world, person, act)));
         }
         return refusal;

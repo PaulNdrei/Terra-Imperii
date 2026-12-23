@@ -1,0 +1,276 @@
+using System.Numerics;
+using Terra.Play.Words;
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Terrain;
+
+namespace Terra.Play.Direct;
+
+/// <summary>One thing that the action key can do now.</summary>
+/// <param name="Act">For the rules.</param>
+/// <param name="Text">For the player, such as "Take 2 logs".</param>
+public sealed record Choice(Act Act, string Text);
+
+/// <summary>What the hands of the body can do at this place.</summary>
+/// <param name="Choices">The most sensible one is the first.</param>
+/// <param name="Why">Why the thing in front gives no choice, or an empty text.</param>
+/// <param name="IsSure">False when the first choice only lays the tool down. The player must choose it.</param>
+public sealed record Hand(IReadOnlyList<Choice> Choices, string Why, bool IsSure);
+
+/// <summary>
+/// Looks at the things around a body under direct control. The thing in front comes first. The rules say what is
+/// possible, so the key never offers more than they allow.
+/// </summary>
+public sealed class Handwork(World world, Texts texts, int person)
+{
+    // Metres. The rules have the exact reach. Farther things only get the words "come closer".
+    private const float Seen = 3.5f;
+    private const float Beside = 0.7f;
+    private const float AtDoor = 1.2f;
+
+    private const int All = 1_000;
+
+    private readonly Entity _me = new(person);
+    private readonly List<Choice> _choices = [];
+    private string _why = "";
+    private bool _isFull;
+    private Position _at = new(0, 0);
+
+    private Hands Hands => world.Get<Hands>(_me);
+
+    /// <param name="at">The place of the body on the screen.</param>
+    /// <param name="front">The side where the player looks. X is east and Y is south.</param>
+    public Hand Look(Position at, Vector2 front)
+    {
+        (_at, _why, _isFull) = (at, "", false);
+        _choices.Clear();
+        foreach (var thing in Around(front))
+        {
+            if (Reach.At(world, at, thing))
+            {
+                See(thing);
+            }
+            else if (_why.Length == 0)
+            {
+                _why = texts["hand.closer"];
+            }
+        }
+        var hands = Hands;
+        var isSure = _choices.Count > 0 || hands.Load != Good.None || _isFull;
+        if (hands.Load != Good.None)
+        {
+            _choices.Add(new(Act.Drop(hands.Load, hands.Amount), texts["hand.drop", Units(hands.Load, hands.Amount)]));
+        }
+        if (hands.HasTool)
+        {
+            _choices.Add(new(Act.Drop(Good.Tool, 1), texts["hand.drop", MyTool()]));
+        }
+        return new([.. _choices], _why, isSure);
+    }
+
+    /// <summary>How far the work of this moment is, from 0 to 1, or null when the hands rest.</summary>
+    public float? Progress()
+    {
+        if (!world.TryGet<Doing>(_me, out var doing) || doing.Act.Deed is Deed.Walk or Deed.Stride or Deed.Enter or Deed.Wait)
+        {
+            return null;
+        }
+        var target = new Entity(doing.Act.Target);
+        if (doing.Until > 0)
+        {
+            return Math.Clamp((float)(world.Now - doing.Since) / (doing.Until - doing.Since), 0, 1);
+        }
+        var done = world.TryGet<WorkDone>(target, out var work) ? work.Amount : 0;
+        return doing.Act.Deed switch
+        {
+            Deed.Build when world.Has<Site>(target) => Construction.Progress(world, target) / 1000f,
+            Deed.Demolish when world.Has<Demolition>(target) => Demolishing.Progress(world, target) / 1000f,
+            Deed.Chop when world.TryGet<Tree>(target, out var tree) => (float)done / Timber.Work(tree),
+            _ when world.TryGet<Building>(target, out var building) && building.Kind.Recipe is { } recipe => (float)done / recipe.Work,
+            _ => null,
+        };
+    }
+
+    // The things near the body, with the one in the middle of the picture first.
+    private IEnumerable<Entity> Around(Vector2 front)
+    {
+        List<(float Score, Entity Thing)> near = [];
+        void Add(Entity thing)
+        {
+            var place = world.Get<Position>(thing);
+            var way = new Vector2(place.X - _at.X, place.Z - _at.Z) / 1000;
+            var apart = way.Length();
+            var ahead = apart < 0.01f ? 1 : Vector2.Dot(way / apart, front);
+            if (apart < Beside || (apart < Seen && ahead > 0.3f))
+            {
+                near.Add((apart * (2 - ahead), thing));
+            }
+        }
+        foreach (var (entity, _) in world.All<Tree>())
+        {
+            Add(entity);
+        }
+        foreach (var (entity, _) in world.All<Pile>())
+        {
+            Add(entity);
+        }
+        foreach (var (entity, _) in world.All<Plot>())
+        {
+            Add(entity);
+        }
+
+        // At a door or in a house, the house itself is what the player means. A log on the floor is nearer.
+        foreach (var (entity, building) in world.All<Building>())
+        {
+            if (Reach.At(world, _at, entity) && (!building.Kind.Open || world.Has<Site>(entity)))
+            {
+                near.Add((AtDoor, entity));
+            }
+        }
+        return near.OrderBy(item => item.Score).ThenBy(item => item.Thing.Id).Select(item => item.Thing);
+    }
+
+    private void See(Entity thing)
+    {
+        if (world.TryGet<Tree>(thing, out _))
+        {
+            Offer(Act.Work(Deed.Chop, thing), WithTool("hand.Chop", BuildingType.WoodCamp));
+        }
+        else if (world.TryGet<Pile>(thing, out var pile))
+        {
+            Take(thing, pile.Good);
+        }
+        else if (world.TryGet<Plot>(thing, out var plot))
+        {
+            var isRipe = plot.Stage(world.Now) == PlotStage.Ripe;
+            var deed = isRipe ? Deed.Harvest : Deed.Sow;
+            Offer(Act.Work(deed, thing), WithTool($"hand.{deed}", BuildingType.Farm), isRipe || plot.IsBare ? null : texts["hand.grows"]);
+        }
+        else if (world.TryGet<Building>(thing, out var building))
+        {
+            See(thing, building);
+        }
+    }
+
+    private void See(Entity thing, Building building)
+    {
+        var hands = Hands;
+        var kind = building.Kind;
+        var isReady = Storage.IsReady(world, thing);
+        if (hands.Load != Good.None)
+        {
+            Put(thing, building, hands);
+        }
+        if (isReady && kind.NeedsTool && !hands.HasTool && world.Get<Stock>(thing).Held[Good.Tool] > 0)
+        {
+            Offer(Act.Take(thing, Good.Tool, 1), texts["hand.take", texts[$"tool.{building.Type}"]]);
+        }
+        if (world.Has<Site>(thing))
+        {
+            Work(thing, Deed.Build, texts["hand.Build", Percent(Construction.Progress(world, thing))], Construction.CanBuild(world, thing));
+        }
+        else if (world.Has<Demolition>(thing))
+        {
+            Work(thing, Deed.Demolish, texts["hand.Demolish", Percent(Demolishing.Progress(world, thing))], true);
+        }
+        else if (kind.Recipe is { } recipe)
+        {
+            var words = kind.NeedsTool ? WithTool($"hand.{recipe.Deed}", building.Type) : texts[$"hand.{recipe.Deed}"];
+            Work(thing, recipe.Deed, words, Storage.CanCraft(world, thing));
+        }
+        if (isReady && hands.HasTool)
+        {
+            Offer(Act.Put(thing, Good.Tool, 1), texts["hand.back", MyTool()], isQuiet: true);
+        }
+        if (hands.Load == Good.None)
+        {
+            foreach (var good in Goods(thing))
+            {
+                Take(thing, good);
+            }
+        }
+    }
+
+    // A city needs some goods more than others, so these come first.
+    private IEnumerable<Good> Goods(Entity thing)
+    {
+        if (!world.TryGet<Stock>(thing, out var stock))
+        {
+            return [];
+        }
+        var wanted = world.All<Building>().Select(item => item.Entity).Where(place => place != thing).ToArray();
+        return GoodKinds.All.Where(good => stock.Held[good] > 0 && Storage.Offers(world, thing, good))
+            .OrderByDescending(good => good != Good.Tool && wanted.Any(place => Storage.Wants(world, place, good) && Storage.Room(world, place, good) > 0))
+            .ThenByDescending(good => stock.Held[good]);
+    }
+
+    private void Put(Entity thing, Building building, Hands hands)
+    {
+        var fits = Math.Min(hands.Amount, Storage.Room(world, thing, hands.Load));
+        var load = texts[$"good.{hands.Load}"];
+        var why = fits > 0 ? null : Storage.Limit(world, thing, hands.Load) > 0
+            ? texts["hand.no-room", texts[$"building.{building.Type}"], load]
+            : texts["hand.no-use", texts[$"building.{building.Type}"], load];
+        Offer(Act.Put(thing, hands.Load, All), texts["hand.put", Units(hands.Load, fits), texts[$"to.{building.Type}"]], why);
+    }
+
+    private void Take(Entity from, Good good)
+    {
+        var act = Act.Take(from, good, All);
+        var words = good == Good.Tool ? texts["tool.any"] : Units(good, Math.Max(1, ActionRules.Units(world, _me, act)));
+        Offer(act, texts["hand.take", words]);
+    }
+
+    // The work of a building is inside. At its door, the key leads in.
+    private void Work(Entity thing, Deed deed, string words, bool isPossible)
+    {
+        if (!isPossible)
+        {
+            Explain(BuildingWords.Waits(world, texts, thing));
+        }
+        else if (Hands.Load != Good.None || Reach.Inside(world, _at, thing) || world.Get<Building>(thing).Kind.Open)
+        {
+            Offer(Act.Work(deed, thing), words);
+        }
+        else
+        {
+            Offer(Act.Enter(thing), texts["hand.enter", words]);
+        }
+    }
+
+    private void Offer(Act act, string words, string? why = null, bool isQuiet = false)
+    {
+        var refusal = why is null ? ActionRules.Check(world, _me, act, _at) : Refusal.NotReady;
+        if (refusal == Refusal.None)
+        {
+            _choices.Add(new(act, words));
+            return;
+        }
+        if (isQuiet)
+        {
+            return;
+        }
+        _isFull |= refusal == Refusal.HandsFull && _choices.Count == 0 && _why.Length == 0;
+        Explain(why ?? (refusal == Refusal.HandsFull ? texts["hand.full", PersonWords.Hands(world, texts, person)] : texts[$"refusal.{refusal}"]));
+    }
+
+    // Only the first reason counts: it is about the thing in front.
+    private void Explain(string why) => _why = _why.Length == 0 && _choices.Count == 0 ? why : _why;
+
+    private string WithTool(string key, BuildingType home)
+    {
+        var hands = Hands;
+        var isRight = hands.HasTool && (hands.ToolHome == 0 || PersonWords.ToolOf(world, person) == home);
+        return isRight ? texts[key] : texts["hand.slow", texts[key], texts[$"tool.{home}"]];
+    }
+
+    private string MyTool() => texts[$"tool.{PersonWords.ToolOf(world, person)?.ToString() ?? "any"}"];
+
+    private string Units(Good good, int amount) => texts[$"units.{good}", amount];
+
+    private static int Percent(int permille) => permille / 10;
+}

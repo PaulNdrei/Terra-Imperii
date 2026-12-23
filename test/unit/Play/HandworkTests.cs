@@ -1,0 +1,202 @@
+using System.Numerics;
+using Terra.Play.Direct;
+using Terra.Play.Words;
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Tests;
+using Xunit;
+
+namespace Terra.Play.Tests;
+
+// What the action key offers to a body under direct control.
+public sealed class HandworkTests
+{
+    private static readonly Vector2 South = new(0, 1);
+    private static readonly Texts English = Texts.Load("en");
+
+    private readonly SmallTown _town = new();
+
+    private Hand Look(Entity me, Vector2? front = null) =>
+        new Handwork(_town.World, English, me.Id).Look(_town.World.Get<Position>(me)!, front ?? South);
+
+    private void Press(Entity me, int most = 2_000)
+    {
+        var hand = Look(me);
+        Assert.True(hand.IsSure, hand.Why);
+        _town.Order(new Perform(me.Id, hand.Choices[0].Act));
+        _town.Run(1);
+        Assert.Empty(_town.World.All<RefusedOrder>());
+        _town.Until(() => !_town.World.Has<Doing>(me), most);
+    }
+
+    private void Give(Entity me, Good load, int amount, Good tool = Good.None, int home = 0) =>
+        _town.World.Set(me, new Hands(load, amount, tool, home));
+
+    private void Go(Entity me, Cell cell) => _town.World.Set(me, cell.Center);
+
+    [Fact]
+    public void One_key_chops_takes_carries_and_stores()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30);
+        var tree = _town.Tree(20, 20);
+        var me = _town.Puppet(20, 20);
+        Assert.Equal("Chop the tree (slow without an axe)", Look(me).Choices[0].Text);
+        Press(me);
+        Assert.False(_town.World.Has<Tree>(tree));
+        Assert.Equal("Take 2 logs", Look(me).Choices[0].Text);
+        Press(me);
+        Go(me, _town.World.Get<Building>(store)!.Entrance);
+        Assert.Equal("Bring 2 logs to the store", Look(me).Choices[0].Text);
+        Press(me);
+        Assert.Equal(2, _town.Stored(store, Good.Wood));
+    }
+
+    [Fact]
+    public void The_thing_in_front_wins()
+    {
+        var north = _town.World.Create();
+        _town.World.Set(north, new Position(41_000, 40_000));
+        _town.World.Set(north, new Tree(TreeKind.Broadleaf, 1000, 0));
+        var south = Piles.Drop(_town.World, new(41_000, 42_000), Good.Grain, 2);
+        var me = _town.Puppet(20, 20);
+        Assert.Equal(south.Id, Look(me, South).Choices[0].Act.Target);
+        Assert.Equal(north.Id, Look(me, -South).Choices[0].Act.Target);
+    }
+
+    [Fact]
+    public void A_thing_a_little_too_far_asks_to_come_closer()
+    {
+        _town.Tree(20, 21);
+        var me = _town.Puppet(20, 20);
+        Assert.Equal("Come a little closer", Look(me).Why);
+        Assert.Empty(Look(me).Choices);
+        Assert.Equal("", Look(me, -South).Why);
+    }
+
+    [Fact]
+    public void A_tool_leaves_no_hand_for_a_log_so_the_key_lays_it_down()
+    {
+        Piles.Drop(_town.World, SmallTown.At(20, 20), Good.Wood, 2);
+        var me = _town.Puppet(20, 20);
+        Give(me, Good.None, 0, Good.Tool);
+        var hand = Look(me);
+        Assert.StartsWith("The hands are full", hand.Why, StringComparison.Ordinal);
+        Assert.Equal("Put a tool on the ground", hand.Choices[0].Text);
+        Assert.True(hand.IsSure);
+
+        // On empty ground, nobody wants to lose the tool with the wrong key.
+        Go(me, new(10, 10));
+        Assert.False(Look(me).IsSure);
+        Assert.Single(Look(me).Choices);
+    }
+
+    [Fact]
+    public void At_a_workplace_the_key_takes_the_tool_goes_in_works_and_takes_the_goods()
+    {
+        var quarry = _town.Building(BuildingType.Quarry, 20, 20, 0, (Good.Tool, 1));
+        var building = _town.World.Get<Building>(quarry)!;
+        var me = _town.Puppet(10, 10);
+        Go(me, building.Entrance);
+        Assert.Equal("Take a pick", Look(me).Choices[0].Text);
+        Press(me);
+        Assert.Equal("Go in: Break stone", Look(me).Choices[0].Text);
+        Press(me);
+        Assert.True(building.Covers(Cell.Of(_town.World.Get<Position>(me)!)));
+        Assert.Equal("Break stone", Look(me).Choices[0].Text);
+        Press(me);
+        Assert.Equal(1, _town.Stored(quarry, Good.Stone));
+        Assert.Contains(Look(me).Choices, choice => choice.Text == "Put a pick back");
+    }
+
+    [Theory]
+    [InlineData(BuildingType.Well, "Draw water")]
+    [InlineData(BuildingType.Mill, "Grind grain")]
+    [InlineData(BuildingType.Bakery, "Bake bread")]
+    public void Each_workshop_has_its_work(BuildingType type, string words)
+    {
+        var place = _town.Building(type, 20, 20, 0, [.. BuildingKinds.Of(type).Recipe!.In.Total == 0 ? [] : GoodKinds.All.Select(good => (good, BuildingKinds.Of(type).Recipe!.In[good]))]);
+        var me = _town.Puppet(10, 10);
+        Go(me, _town.World.Get<Building>(place)!.Door);
+        Assert.Equal(words, Look(me).Choices[0].Text);
+    }
+
+    [Fact]
+    public void A_place_that_lacks_goods_says_which()
+    {
+        var bakery = _town.Building(BuildingType.Bakery, 20, 20);
+        var site = _town.Site(BuildingType.Hut, 40, 20);
+        var me = _town.Puppet(10, 10);
+        Go(me, _town.World.Get<Building>(bakery)!.Door);
+        Assert.Contains("flour", Look(me).Why, StringComparison.Ordinal);
+        Give(me, Good.Stone, 1);
+        Assert.Equal("Bakery: it needs no stone", Look(me).Why);
+        Go(me, _town.World.Get<Building>(site)!.Entrance);
+        Give(me, Good.None, 0);
+        Assert.Contains("8 logs", Look(me).Why, StringComparison.Ordinal);
+        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 8))));
+        Assert.Equal("Go in: Build (0%)", Look(me).Choices[0].Text);
+        Press(me);
+        Assert.Equal("Build (0%)", Look(me).Choices[0].Text);
+        Press(me, 5_000);
+        Assert.False(_town.World.Has<Site>(site));
+    }
+
+    [Fact]
+    public void A_full_store_says_so()
+    {
+        var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 80));
+        var me = _town.Puppet(10, 10);
+        Give(me, Good.Wood, 1);
+        Go(me, _town.World.Get<Building>(store)!.Entrance);
+        Assert.Equal("Store: no more room for wood", Look(me).Why);
+        Assert.Equal("Put 1 log on the ground", Look(me).Choices[0].Text);
+    }
+
+    [Fact]
+    public void A_store_offers_first_what_a_site_waits_for()
+    {
+        var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 5), (Good.Bread, 60));
+        var me = _town.Puppet(10, 10);
+        Go(me, _town.World.Get<Building>(store)!.Entrance);
+        Assert.Equal("Take 12 loaves", Look(me).Choices[0].Text);
+        _town.Site(BuildingType.Hut, 40, 20);
+        Assert.StartsWith("Take 2 logs", Look(me).Choices[0].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_field_is_sown_grows_and_is_harvested()
+    {
+        var farm = _town.Farm(20, 20, 4);
+        var plot = _town.World.Get<Field>(farm)!.Plot(0);
+        var me = _town.Puppet(10, 10);
+        _town.World.Set(me, _town.World.Get<Position>(plot)!);
+        Assert.StartsWith("Sow", Look(me).Choices[0].Text, StringComparison.Ordinal);
+        Press(me);
+        Assert.Equal("The grain grows. It needs time", Look(me).Why);
+        _town.World.Set(plot, _town.World.Get<Plot>(plot)! with { SownAt = 0, Fertility = 100_000 });
+        Assert.StartsWith("Harvest", Look(me).Choices[0].Text, StringComparison.Ordinal);
+        Press(me);
+        Assert.Equal(1, _town.World.Get<Hands>(me)!.Holds(Good.Grain));
+    }
+
+    [Fact]
+    public void A_demolition_can_be_done_by_hand_and_shows_how_far_it_is()
+    {
+        var hut = _town.Building(BuildingType.Hut, 20, 20);
+        _town.Order(new Demolish(hut.Id));
+        _town.Run(1);
+        var me = _town.Puppet(10, 10);
+        Go(me, _town.World.Get<Building>(hut)!.Door);
+        var work = new Handwork(_town.World, English, me.Id);
+        Assert.Null(work.Progress());
+        _town.Order(new Perform(me.Id, Look(me).Choices[0].Act));
+        _town.Run(50);
+        Assert.InRange(work.Progress()!.Value, 0.01f, 0.99f);
+    }
+}

@@ -52,6 +52,9 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
     };
 
     private const float LastHaze = 4600;
+
+    // The height of the eye, in metres, where one picture of the shadows takes the place of four.
+    private const float HighestSplit = 24;
     private readonly ShaderMaterial _sky = new();
 
     public DayLight()
@@ -142,12 +145,16 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
 
         // The sun draws the city again for each picture of the shadows. From above, all places are at almost the same
         // distance, so one picture is as sharp as four. That takes away a quarter of all triangles of a town.
-        _light.DirectionalShadowMode = eye switch
-        {
-            < 24 => DirectionalLight3D.ShadowMode.Parallel4Splits,
-            < 150 => DirectionalLight3D.ShadowMode.Orthogonal,
-            _ => DirectionalLight3D.ShadowMode.Parallel2Splits,
-        };
+        // A part of four pictures has half the points in each direction. So before the change, the nearest part grows to
+        // half of the way: there both kinds are equally sharp, and nobody sees the change.
+        var isFour = _light.DirectionalShadowMode == DirectionalLight3D.ShadowMode.Parallel4Splits;
+        _light.DirectionalShadowMode = eye < (isFour ? HighestSplit : HighestSplit * 0.94f)
+            ? DirectionalLight3D.ShadowMode.Parallel4Splits
+            : DirectionalLight3D.ShadowMode.Orthogonal;
+        var high = Mathf.SmoothStep(HighestSplit * 0.68f, HighestSplit * 0.94f, eye);
+        _light.DirectionalShadowSplit1 = Mathf.Lerp(0.1f, 0.5f, high);
+        _light.DirectionalShadowSplit2 = Mathf.Lerp(0.2f, 0.97f, high);
+        _light.DirectionalShadowSplit3 = Mathf.Lerp(0.5f, 0.985f, high);
 
         // From far, the player wants to read the map, so the haze begins behind it.
         var begin = Mathf.Lerp(260, 120, colors.Haze) + (eye * 1.5f);

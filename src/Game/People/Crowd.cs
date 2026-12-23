@@ -14,6 +14,10 @@ public sealed partial class Crowd : Node3D
     private const int Colors = 4;
     private const int Width = (Rig.FloatsForBones / 4) + Colors;
     private const float Reach = 9; // metres around the picture, because a shadow comes in from outside
+    private const float Widest = 0.028f; // metres on each side of a far person
+    private const float SmallestLoad = 9; // pixels of its person
+    private const float WideFrom = 48; // pixels
+    private const float WideTo = 22;
     private const int FarLevel = PeopleModels.Levels - 1;
 
     // A person this tall in pixels, or taller, gets the level.
@@ -28,6 +32,7 @@ public sealed partial class Crowd : Node3D
     private readonly Batch[] _shadows = new Batch[Enum.GetValues<Figure>().Length];
     private readonly Batch?[] _tools = new Batch?[Enum.GetValues<Tool>().Length];
     private readonly Batch?[] _loads = new Batch?[Enum.GetValues<Load>().Length];
+    private readonly Batch?[] _farLoads = new Batch?[Enum.GetValues<Load>().Length];
     private readonly ShaderMaterial _skin = Material("people");
     private readonly ShaderMaterial _thing = Material("thing");
     private float[] _rows = [];
@@ -63,6 +68,7 @@ public sealed partial class Crowd : Node3D
         foreach (var load in Enum.GetValues<Load>().Skip(1))
         {
             _loads[(int)load] = new Batch(this, _models.Thing(load.ToString()), _thing);
+            _farLoads[(int)load] = new Batch(this, _models.Thing(load.ToString()), _thing, GeometryInstance3D.ShadowCastingSetting.Off);
         }
     }
 
@@ -196,7 +202,7 @@ public sealed partial class Crowd : Node3D
 
     private void Fill()
     {
-        var all = _bodies.Cast<Batch?>().Concat(_nearShadows).Concat(_shadows).Concat(_tools).Concat(_loads).OfType<Batch>().ToList();
+        var all = _bodies.Cast<Batch?>().Concat(_nearShadows).Concat(_shadows).Concat(_tools).Concat(_loads).Concat(_farLoads).OfType<Batch>().ToList();
         all.ForEach(batch => batch.Clear());
         for (var i = 0; i < _people.Count; i++)
         {
@@ -208,17 +214,31 @@ public sealed partial class Crowd : Node3D
             var look = person.View.Look;
             var turn = Spin.CreateFromAxisAngle(Vector3.UnitY, person.Turn);
             var size = new Vector3(look.Width, 1, look.Width) * person.Scale;
-            _bodies[(int)look.Figure, person.Level].Add(person.Place, turn, size, i, person.Bits);
-            (person.Level == 0 ? _nearShadows : _shadows)[(int)look.Figure].Add(person.Place, turn, size, i, person.Bits);
+
+            // Nobody sees the change, because it grows slowly with the distance.
+            var wider = Widest * Math.Clamp((WideFrom - person.Pixels) / (WideFrom - WideTo), 0, 1);
+            _bodies[(int)look.Figure, person.Level].Add(person.Place, turn, size, i, person.Bits, wider);
+            if (person.Level == 0)
+            {
+                _nearShadows[(int)look.Figure].Add(person.Place, turn, size, i, person.Bits, -0.012f);
+            }
+            else
+            {
+                _shadows[(int)look.Figure].Add(person.Place, turn, size, i, person.Bits);
+            }
             if (person.Level < FarLevel)
             {
-                AddThings(person, turn);
+                AddTool(person, turn);
+            }
+            if (person.Pixels > SmallestLoad)
+            {
+                AddLoad(person, turn);
             }
         }
         all.ForEach(batch => batch.Send());
     }
 
-    private void AddThings(Person person, Spin turn)
+    private void AddTool(Person person, Spin turn)
     {
         var view = person.View;
         var size = new Vector3(person.Scale);
@@ -234,8 +254,14 @@ public sealed partial class Crowd : Node3D
             var way = turn * joint.Turn;
             tools.Add(person.Place + Vector3.Transform(joint.Place * person.Scale, turn), tool == Tool.Bucket ? Hanging(way) : way, size);
         }
-        if (_loads[(int)view.Load] is { } loads)
+    }
+
+    private void AddLoad(Person person, Spin turn)
+    {
+        var view = person.View;
+        if ((person.Level < FarLevel ? _loads : _farLoads)[(int)view.Load] is { } loads)
         {
+            var size = new Vector3(person.Scale);
             var joint = person.Joints[Bones.Load];
             var across = view.Load == Load.Amphora ? 0 : person.Across;
             var way = turn * joint.Turn * Spin.CreateFromAxisAngle(Vector3.UnitY, across * MathF.PI / 2);

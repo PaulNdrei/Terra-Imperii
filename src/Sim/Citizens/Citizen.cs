@@ -67,7 +67,7 @@ public static class Body
     }
 
     // In percent: it rises in childhood, stays, and falls slowly after 45.
-    private static int Vigor(Citizen citizen, long now) => Age(citizen, now) switch
+    internal static int Vigor(Citizen citizen, long now) => Age(citizen, now) switch
     {
         < AdultAge and var age => 15 + (5 * age),
         <= 45 => 100,

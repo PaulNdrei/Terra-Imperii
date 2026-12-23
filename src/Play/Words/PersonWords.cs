@@ -5,6 +5,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
@@ -35,6 +36,10 @@ public static class PersonWords
         {
             return texts[$"job.child.{citizen.Sex}"];
         }
+        if (world.Has<Duty>(entity))
+        {
+            return texts["job.soldier"];
+        }
         return world.TryGet<Job>(entity, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace)
             ? texts[$"job.{workplace.Type}"]
             : texts["job.free"];
@@ -44,7 +49,7 @@ public static class PersonWords
     {
         var hands = world.Get<Hands>(new(person));
         var load = hands.Load == Good.None ? "" : texts[$"units.{hands.Load}", hands.Amount];
-        var tool = hands.HasTool ? texts[$"tool.{ToolOf(world, person)?.ToString() ?? "any"}"] : "";
+        var tool = hands.HasShield ? texts["units.Shield", 1] : hands.HasTool ? texts[$"tool.{ToolOf(world, person)?.ToString() ?? "any"}"] : "";
         return (load, tool) switch
         {
             ("", "") => texts["hands.empty"],

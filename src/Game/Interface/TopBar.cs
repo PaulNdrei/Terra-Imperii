@@ -142,7 +142,8 @@ internal sealed partial class TopBar : HFlowContainer
     {
         var plate = new MarblePlate(false, 7, 1);
         var row = Style.Row(9);
-        foreach (var good in GoodKinds.All)
+        // The arms get their place with the screen of combat. Until then, no city has any.
+        foreach (var good in GoodKinds.All.Where(good => !GoodKinds.IsArm(good)))
         {
             var amount = Style.Text("0", 16);
             amount.CustomMinimumSize = new(24, 0);

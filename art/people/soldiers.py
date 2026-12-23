@@ -4,9 +4,10 @@ import numpy as np
 from bodies.armor import PIECES, WEARERS, make_armor
 from bodies.weapons import BRACE, DEEPER, FULL_PULL, LEFT, LOWER, TIP, WEAPONS, make_weapon
 from kit.turns import back, times, toward, turned
-from preview import LOOKS, draw, draw_person, render, scene, standing
+from preview import LOOKS, choose, draw, draw_person, render, scene, standing
 
-HAIRLESS = ("Beard", "LongBeard")  # what a helmet leaves of the hair and the hats
+HAIRLESS = ("Beard", "LongBeard", "Earrings", "Tunic", "Cloak")  # what a helmet leaves of the hair and the hats
+WIDE = ("Apron", "Shawl", "Drape", "Collar", "Necklace", "Fold")  # what has no place over armor, as in `WearRules`
 _armor, _weapons = {}, {}
 
 
@@ -18,7 +19,7 @@ def draw_soldier(name, at, turn, pose, pieces, level=0, skin=None):
     """A person with armor. The same clothes go away as in the game."""
     from preview import posed
 
-    usual = [o for o in LOOKS[name][4] if o not in ("Drape", "Shawl") and ("Helmet" not in pieces or o in HAIRLESS)]
+    usual = [o for o in LOOKS[name][4] if (not pieces or o not in WIDE) and ("Helmet" not in pieces or o in HAIRLESS)]
     draw_person(name, at, turn, pose, level, options=usual, skin=skin)
     if not pieces:
         return
@@ -61,6 +62,7 @@ def draw_fighter(who, at, turn, pose, clip, share, option, skin):
 
 def show_armor(words, option):
     """`preview.py armor --side=25`: each person in each armor, from both sides."""
+    choose(option.get("looks", "rome"))
     side = float(option.get("side", 25))
     rows = [["Leather"], ["Mail"], ["Mail", "Helmet"], ["Leather", "Helmet", "Quiver"]]
     names = [w for w in words if w in WEARERS] or WEARERS
@@ -71,7 +73,7 @@ def show_armor(words, option):
         for i, pieces in enumerate(rows):
             for k, turn in enumerate((side, side + 180)):
                 draw_soldier(name, (0.42 + (i * 2 + k) * 0.85, 0, z), turn, pose, pieces)
-    render("armor.png")
+    render(option.get("file", "armor.png"))
 
 
 def show_weapons(words, option):
@@ -86,6 +88,7 @@ def show_weapons(words, option):
 
 
 def show_levels(words, option):
+    choose(option.get("looks", "rome"))
     pose = standing()
     scene(len(WEARERS) * 2 * 0.85, 4 * 1.95, 1300)
     for i, name in enumerate(WEARERS):
@@ -94,4 +97,4 @@ def show_levels(words, option):
             print(f"LEVEL {name} {level}: {skin.triangles} triangles")
             for k, pieces in enumerate((["Mail", "Helmet"], ["Leather", "Helmet", "Quiver"])):
                 draw_soldier(name, (0.42 + (i * 2 + k) * 0.85, 0, (3 - level) * 1.95 + 0.05), 25 + 130 * k, pose, pieces, level)
-    render("armor-levels.png")
+    render(option.get("file", "armor-levels.png"))

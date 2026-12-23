@@ -1,0 +1,89 @@
+; Oars and olive presses. The step is the trochee, long and short, which people sang while they rowed and pressed.
+; It starts on D, where the morning ends. The mode is our Mixolydian. Its last chord has the D of the evening.
+title     Oars and olive presses
+output    Music/greek/work
+mode      g mixolydian
+tempo     112
+seed      603
+tail      6
+
+part low    kithara pan -0.2  level -2    space 0.22
+part song   kithara pan 0.2   level 0.5   space 0.27
+part pipe   aulos   pan 0.24  level -5    space 0.36
+part second aulos   pan 0.32  level -9.5 space 0.45
+part voices voices  pan -0.05 level -5.5 space 0.52
+part skin   drum    pan 0.12  level -10   space 0.30
+
+phrase row-a
+  d4:1 g4:.5 g4:1 a4:.5 | b4:1 a4:.5 g4:1.5 | c5:1 b4:.5 a4:1 b4:.5 | g4:1.5 r:1.5
+phrase row-b
+  d5:1 c5:.5 b4:1 c5:.5 | d5:1 b4:.5 g4:1.5 | a4:1 b4:.5 a4:1 f4:.5 | a4:1.5 r:1.5
+phrase row-end
+  d5:1 c5:.5 b4:1 c5:.5 | d5:1 b4:.5 g4:1.5 | a4:1 b4:.5 a4:1 f4:.5 | g4:1.5 r:1.5
+phrase press-a
+  e5:1 d5:.5 c5:1 d5:.5 | e5:1 c5:.5 g4:1.5 | d5:1 c5:.5 b4:1 g4:.5 | a4:1.5 r:1.5
+phrase press-b
+  c5:1 b4:.5 a4:1 g4:.5 | f4:1 a4:.5 c5:1.5 | b4:1 a4:.5 f4:1 a4:.5 | g4:1.5 r:1.5
+phrase oar
+  g2:1 d3:.5 g3:1 d3:.5
+phrase oars-a
+  oar | oar | oar^+1 | oar
+phrase oars-b
+  oar | oar | oar^-3 | oar^-3
+phrase oars-end
+  oar | oar | oar^-3 | oar
+phrase oars-c
+  oar^+3 | oar^+3 | oar | oar^-3
+phrase oars-d
+  oar^-1 | oar^-1 | oar^-3 | oar
+; Two strokes in a bar.
+phrase pull
+  g2:1.5 d3:1.5
+phrase pulls-a
+  pull | pull | pull^+1 | pull
+phrase pulls-b
+  pull | pull | pull^-3 | pull^-3
+phrase beat
+  dum:1.5 tek:1 ka:.5
+phrase easy
+  dum:1.5 tek:1.5
+
+section boat 15
+  low     mp d3+g3:1 g3:.5 d3+g3:1.5 | d3+g3:1 g3:.5 d3+g3:1.5 | oar | oar | g2+d3:3
+
+section row 48 slow 1.5
+  song    mf row-a row-b row-a row-end
+  low     mp pulls-a pulls-b oars-a oars-end
+
+section pipes 48 slow 1.5
+  pipe    mf row-a row-b row-a row-end
+  second  mp g3:5.5 r:.5 a3:2.5 r:.5 g3:2.5 r:.5 g3:5.5 r:.5 d3:5.5 r:.5 g3:5.5 r:.5 a3:2.5 r:.5 g3:2.5 r:.5 g3:5.5 r:.5 d3:2.5 r:.5 g3:2.5 r:.5
+  low     mp oars-a oars-b oars-a oars-end
+  song    r:10.5 mp d5:1 b4:.5 r:10.5 d5:1 f4:.5 r:10.5 d5:1 b4:.5 r:12
+
+section press 48 slow 2
+  voices  mf press-a press-b press-a press-b
+  low     mf oars-c oars-d oars-c oars-d
+  skin    p easy*7 r:3 mp beat*7 r:3
+silence 1.5
+
+; Rest: the song of the long line, slowly, on one string after the other.
+section jug 30 tempo 0.70 slow 3
+  song    p a4:1 e4:.5 f4:.5 | g4:1 a4:.5 g4:.5 | f4:1 e4:.5 d4:.5 | e4:1 f4:.5 g4:.5 | f4:1 e4:.5 d4:.5 | e4:2 | r:1.5 g4:.5 a4:.5 b4:.5 | c5:2 a4:1 | b4:1 a4:.5 g4:1.5 | a4:1 g4:.5 f4:1.5 | g4:3 | r:3
+  low     p a2+e3:2 | c3+g3:2 | d3+a3:2 | c3+g3:2 | d2+a2:2 | a2+e3:2 | g2+d3:3 | f2:1.5 c3:1.5 | g2:1.5 d3:1.5 | d2:1.5 a2:1.5 | g2+d3+g3:3/ | r:3
+
+section all-row 48 slow 1.5
+  voices  mf row-a row-b f row-a mf row-end
+  song    mp row-a~ row-b~ mf row-a~ row-end~
+  low     mf oars-a oars-b oars-a oars-end
+  skin    mp beat*3 easy beat*3 easy beat*3 easy beat*3 r:3
+
+section all-press 24 slow 2
+  voices  f press-a mf press-b
+  pipe    mp press-a~ press-b~
+  low     mf oars-c oars-d
+  skin    mp beat*7 r:3
+
+section harbor 21 tempo 0.92 slow 7
+  song    mp d5:1 c5:.5 b4:1 c5:.5 | d5:1 b4:.5 g4:1.5 | r:3 | p a4:1 b4:.5 a4:1 f4:.5 | g4:3 | pp g3+d4+g4:6/
+  low     p pull pull | oar | pull^-3 | pull | pp g2+d3+g3:6/

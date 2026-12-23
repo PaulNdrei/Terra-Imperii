@@ -15,6 +15,7 @@ internal sealed partial class TreeBirds : Node3D
     private const float Fear = 17;
     private const float Farthest = 280;
     private const float Speed = 10.5f;
+    private const float GrowSeconds = 0.8f;
 
     private readonly Surroundings _around;
     private readonly Creatures _birds;
@@ -78,7 +79,9 @@ internal sealed partial class TreeBirds : Node3D
                 flock.Seats[i] = Seat(home);
                 flock.Late[i] = _around.Any(0, 0.7f);
             }
+            flock.Shown = _around.Hurry ? 1 : 0;
         }
+        flock.Shown = Mathf.Min(flock.Shown + (step / GrowSeconds), 1);
         flock.Time += step;
         flock.Wait -= step;
         var isNear = flock.From.DistanceTo(_around.Eye) < Fear;
@@ -103,7 +106,7 @@ internal sealed partial class TreeBirds : Node3D
         {
             // Now and then a bird turns.
             var turn = (bird * 2.4f) + (Mathf.Floor((flock.Time * 0.13f) + (bird * 0.37f)) * 1.7f);
-            _birds.Set(index, flock.From + flock.Seats[bird], new(Mathf.Cos(turn), 0.25f, Mathf.Sin(turn)), 1, new(0, 0, 1));
+            _birds.Set(index, flock.From + flock.Seats[bird], new(Mathf.Cos(turn), 0.25f, Mathf.Sin(turn)), flock.Shown, new(0, 0, 1));
             return;
         }
         var part = Mathf.Clamp((flock.Time - flock.Late[bird]) / flock.Length, 0, 1);
@@ -116,7 +119,7 @@ internal sealed partial class TreeBirds : Node3D
         // No bird flies through the camera.
         var past = place - _around.Eye;
         place += past.Normalized() * Mathf.Max(9 - past.Length(), 0) * (1 - fold);
-        _birds.Set(index, place, way, 1, new(beat, 1 - (glide * 0.85f), fold));
+        _birds.Set(index, place, way, flock.Shown, new(beat, 1 - (glide * 0.85f), fold));
     }
 
     // They go up steeply, make a wide curve, and come down into the new tree.
@@ -180,6 +183,7 @@ internal sealed partial class TreeBirds : Node3D
         public Vector3 To { get; set; }
         public bool Flies { get; set; }
         public float Time { get; set; }
+        public float Shown { get; set; }
         public float Length { get; set; } = 1;
         public float Side { get; set; } = 1;
         public float Wait { get; set; }

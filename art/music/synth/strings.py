@@ -1,4 +1,4 @@
-"""Plucked gut strings: the lyre and the larger kithara.
+"""Plucked gut strings: the lyre, the larger kithara, the arched harp of Egypt and the lyre of the Levant.
 
 The model is the real physics of a string: each overtone has its own strength (from the place and the
 softness of the pluck), its own small detune (stiffness) and its own decay (gut eats high overtones
@@ -30,6 +30,12 @@ LYRE = Strings(((215, 1.0, 5), (410, 0.8, 6), (690, 0.5, 6), (1150, 0.35, 5)),
 # A wooden box as large as a chest: deep, warm, long.
 KITHARA = Strings(((105, 1.2, 4), (196, 1.0, 5), (330, 0.6, 5), (560, 0.4, 5)),
                   0.27, 4e-5, 0.85, 950, 750, 4000, 0.13)
+# A wooden ladle with a skin on top. The fingers pluck near the middle, with no plectrum: round and dark.
+HARP = Strings(((135, 1.1, 3), (270, 0.8, 4), (455, 0.4, 4)),
+               0.40, 3e-5, 1.0, 800, 620, 2500, 0.07)
+# The lyre of the Levant: a flat wooden box and a plectrum near the end of the string. Bright and quick.
+KINNOR = Strings(((260, 0.9, 5), (520, 0.9, 5), (930, 0.6, 5), (1500, 0.3, 5)),
+                 0.16, 8e-5, 1.9, 800, 1400, 3000, 0.09)
 
 
 def pluck(voice: Strings, freq: float, loud: float, length: float, rng) -> np.ndarray:

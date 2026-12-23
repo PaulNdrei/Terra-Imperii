@@ -2,11 +2,13 @@ shader_type spatial;
 render_mode specular_disabled;
 
 #include "common.gdshaderinc"
+#include "change.gdshaderinc"
 
 varying vec3 place;
 varying float cloud;
 
 void vertex() {
+	VERTEX *= grown(INSTANCE_CUSTOM.a);
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	cloud = cloud_light(place.xz);
 }

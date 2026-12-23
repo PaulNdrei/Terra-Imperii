@@ -1,0 +1,114 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Moods;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Achievements;
+
+/// <summary>How far the city is, such as 38 of 50.</summary>
+public readonly record struct Progress(int Has, int Needs)
+{
+    public bool IsDone => Has >= Needs;
+}
+
+/// <summary>One row of the table of achievements.</summary>
+/// <param name="achievement">The name.</param>
+/// <param name="branch">The branch where it belongs.</param>
+/// <param name="look">
+/// It counts something in the public components. A count must be able to grow again after a bad time: an accident of the
+/// first year must not close a branch for ever.
+/// </param>
+public sealed class AchievementKind(Achievement achievement, Branch branch, Func<World, Progress> look)
+{
+    public Achievement Achievement => achievement;
+
+    public Branch Branch => branch;
+
+    public Progress Look(World world) => look(world);
+}
+
+/// <summary>All achievements. In each branch, the first ones need some minutes, and the last ones some hours.</summary>
+public static class AchievementKinds
+{
+    private const int HappyMood = 30;
+    private const int MasterLevel = 800;
+    // In metres, as in the mood.
+    private const int NearWater = 60;
+    private const int FullDays = 6;
+    private const int SmallestCityOfBrick = 15;
+
+    private static readonly BuildingType[] Bread = [BuildingType.Farm, BuildingType.Mill, BuildingType.Bakery];
+    private static readonly BuildingType[] Workplaces =
+        [.. Enum.GetValues<BuildingType>().Where(type => BuildingKinds.Of(type).Jobs > 0)];
+
+    public static IReadOnlyList<AchievementKind> All { get; } =
+    [
+        new(Achievement.FreshWater, Branch.Welfare, world => new(world.All<Household>().Count(item => item.Component.WaterMetres <= NearWater), 4)),
+        new(Achievement.SafeYear, Branch.Welfare, world => new((int)((world.Now - SafeSince(world)) / Calendar.TicksPerDay), Calendar.DaysPerYear)),
+        new(Achievement.RoofForAll, Branch.Welfare, world => new(world.All<Resident>().Count, 20)),
+        new(Achievement.GoodLife, Branch.Welfare, world => new(world.All<Household>().Count(item => item.Component is { HasTemple: true, HasMarket: true }), 5)),
+        new(Achievement.FullStores, Branch.Welfare, world => new(Pantry.FoodDays(world) / 100, FullDays)),
+        new(Achievement.HappyPeople, Branch.Welfare, world => new(Happy(world), 30)),
+        new(Achievement.HappyCity, Branch.Welfare, world => new(Happy(world), 75)),
+
+        new(Achievement.FirstChild, Branch.Families, world => new(CityLog.Of(world).Born, 1)),
+        new(Achievement.Newcomers, Branch.Families, world => new(CityLog.Of(world).Arrived, 5)),
+        new(Achievement.Village, Branch.Families, world => new(People(world), 30)),
+        new(Achievement.Grandparent, Branch.Families, world => new(HasGrandparent(world) ? 1 : 0, 1)),
+        new(Achievement.Town, Branch.Families, world => new(People(world), 50)),
+        new(Achievement.TenChildren, Branch.Families, world => new(CityLog.Of(world).Born, 10)),
+        new(Achievement.City, Branch.Families, world => new(People(world), 100)),
+
+        new(Achievement.FirstCamp, Branch.Crafts, world => new(IsWorking(world, BuildingType.WoodCamp) ? 1 : 0, 1)),
+        new(Achievement.OwnBread, Branch.Crafts, world => new(Bread.Count(type => IsWorking(world, type)), Bread.Length)),
+        new(Achievement.AllCrafts, Branch.Crafts, world => new(Workplaces.Count(type => IsWorking(world, type)), Workplaces.Length)),
+        new(Achievement.PavedRoads, Branch.Crafts, world => new(Ready(world, BuildingType.Road), 50)),
+        new(Achievement.Master, Branch.Crafts, world => new(BestLevel(world) / 10, MasterLevel / 10)),
+        new(Achievement.BrickHomes, Branch.Crafts, world => new(Ready(world, BuildingType.BrickHouse), 5)),
+        new(Achievement.CityOfBrick, Branch.Crafts, world =>
+            new(Ready(world, BuildingType.BrickHouse), Math.Max(SmallestCityOfBrick, Huts(world) + Ready(world, BuildingType.BrickHouse)))),
+    ];
+
+    /// <summary>The achievements of a branch, the easy ones first.</summary>
+    public static IEnumerable<AchievementKind> Of(Branch branch) => All.Where(kind => kind.Branch == branch);
+
+    public static AchievementKind Of(Achievement achievement) => All[(int)achievement];
+
+    /// <summary>The people who died because the city did not care for them.</summary>
+    internal static int Losses(World world) => CityLog.Of(world) is var log ? log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold : 0;
+
+    // With no component yet, only a city with no loss knows its time.
+    private static long SafeSince(World world) =>
+        world.All<SafeTime>() is [var item, ..] ? item.Component.Since : Losses(world) == 0 ? 0 : world.Now;
+
+    // A person who goes away does not belong to the city any more.
+    private static int People(World world) => world.All<Citizen>().Count(item => !world.Has<Leaving>(item.Entity));
+
+    private static int Happy(World world) => world.All<Mood>().Count(item => item.Component.Value >= HappyMood && !world.Has<Leaving>(item.Entity));
+
+    private static int Ready(World world, BuildingType type) =>
+        world.All<Building>().Count(item => item.Component.Type == type && Storage.IsReady(world, item.Entity));
+
+    // A hut counts until it is gone. An order to demolish it is not enough, because the player can take that back.
+    private static int Huts(World world) =>
+        world.All<Building>().Count(item => item.Component.Type == BuildingType.Hut && !world.Has<Site>(item.Entity));
+
+    private static bool IsWorking(World world, BuildingType type) => world.All<Building>().Any(item =>
+        item.Component.Type == type && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count > 0);
+
+    private static int BestLevel(World world) => world.All<Skills>()
+        .Select(item => Enum.GetValues<Skill>().Max(item.Component.Level)).DefaultIfEmpty().Max();
+
+    // Both live here: a family of three generations.
+    private static bool HasGrandparent(World world)
+    {
+        return world.All<Family>().Any(item => IsGrandchild(item.Component.Mother) || IsGrandchild(item.Component.Father));
+
+        bool IsGrandchild(int parent) => Family.Of(world, new(parent)) is var its && (Lives(its.Mother) || Lives(its.Father));
+        bool Lives(int id) => world.Has<Needs>(new(id)) && !world.Has<Leaving>(new(id));
+    }
+}

@@ -23,7 +23,7 @@ public sealed class CivilizationKindTests
         Assert.Equal(
             [
                 "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill",
-                "clothes", "palette", "frame", "horn",
+                "cities", "clothes", "palette", "frame", "horn",
                 "good.Papyrus", "good.Linen",
                 "knowledge.Shaduf", "knowledge.FinestLinen", "knowledge.GreatStoneTemples", "knowledge.PapyrusSheets",
             ],
@@ -112,5 +112,14 @@ public sealed class CivilizationKindTests
                 Assert.True(Enum.IsDefined(typeof(Civilization), key.Split('@')[1]), key);
             }
         }
+    }
+
+    [Fact]
+    public void Each_city_has_a_name_that_never_changes()
+    {
+        var names = CivilizationKinds.Of(Civilization.Rome).Cities!;
+        Assert.Equal("Aurelia Valentia", names.Of(3 + (19 * 20)));
+        Assert.Equal(names.Of(long.MinValue), names.Of(long.MinValue));
+        Assert.Equal(400, Enumerable.Range(0, 400).Select(city => names.Of(city)).Distinct().Count());
     }
 }

@@ -125,7 +125,7 @@ def _yard(b):
     with b.placed(-2.1, -3.0, 0.42, turn=30, tilt=-38):
         b.beam((0, 0, 0), (0, 0, 0.75), 0.045, 0.045, c.PALE_WOOD, up=(0, 1, 0))
         b.box(0.05, 0, 0.0, 0.22, 0.05, 0.16, c.IRON, bevel=0.0, bottom=True)
-    props.log_pile(b, -3.05, 0.1, 0, length=1.1, across=4, rows=3, radius=0.1)
+    # The left side stays free: the game puts the wood for the fire there.
     # Fish and herbs dry on a rack.
     for y in (-1.1, 0.7):
         b.rod((3.15, y, 0), (3.15, y, 1.45), 0.045, c.WOOD, sides=5)
@@ -145,10 +145,9 @@ def _room(i, flame):
     furniture.straw_bed(i, 1.55, 0.35, 0.04, blanket=c.TEAL)
     furniture.shelf(i, 0.05, 1.58, 0.04, w=1.5, h=1.3, d=0.3, rows=3, goods=lambda p, x, y, z: props.jar(p, x, y, z, 0.27))
     props.basket(i, 1.05, 1.35, 0.04, 0.42)
-    props.sack(i, -0.95, 1.4, 0.04, 0.55, open_top=c.GRAIN)
+    # The corner beside the shelf and the one beside the door stay free: the game puts the grain and the bread there.
     furniture.stool(i, 1.05, -1.3, 0.04)
     furniture.stool(i, -0.9, -1.35, 0.04)
-    props.dolium(i, -1.55, -1.2, 0.04, 0.72)
     for k in range(4):
         i.lathe(1.35 + k * 0.17, -1.5 + k * 0.14, 1.35, [(0.02, 0), (0.08, 0.1), (0.05, 0.32), (0.02, 0.4)], [c.LEAF[k], c.STRAW[0]], sides=5)
     i.rod((1.2, -1.62, 1.76), (2.0, -0.98, 1.76), 0.025, c.WOOD, sides=5)

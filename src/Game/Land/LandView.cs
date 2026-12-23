@@ -16,7 +16,9 @@ public sealed partial class LandView : Node3D
     private readonly LandTextures _textures;
     private List<PlantedTree> _trees;
     private GroundCover? _cover;
+    private Outcrops? _outcrops;
     private ILookup<(int, int), Vector2>? _treesByPlace;
+    private Dictionary<int, PlantedTree>? _treesById;
 
     public LandView(SimWorld world)
     {
@@ -58,16 +60,27 @@ public sealed partial class LandView : Node3D
     }
 
     /// <summary>
-    /// Takes the grass, the flowers and the small stones away inside an outline, in metres. A building or a farm calls
-    /// it for its place. The trees belong to the rules, so they stay.
+    /// Takes the grass, the flowers and the stones away inside an outline, in metres. A building or a farm calls it for
+    /// its place. The trees belong to the rules, so they stay.
     /// </summary>
-    public void ClearPlants(params Vector2[] outline) => _cover?.Clear(outline);
+    public void ClearPlants(params Vector2[] outline)
+    {
+        _cover?.Clear(outline);
+        _outcrops?.Clear(outline);
+    }
+
+    /// <summary>A building took the place of this large rock.</summary>
+    internal bool IsRockGone(int entity) => _outcrops?.IsGone(entity) ?? false;
 
     /// <summary>The trees of the rules now. After a change it is a new list.</summary>
     internal IReadOnlyList<PlantedTree> Trees => _trees;
 
     /// <summary>The depth of the water, negative on dry ground.</summary>
     internal float DepthAt(float x, float z) => _relief.DepthAt(x, z);
+
+    /// <summary>The look of a tree of the rules, or null after its fall.</summary>
+    internal PlantedTree? TreeOf(int id) =>
+        (_treesById ??= _trees.ToDictionary(tree => tree.Id)).TryGetValue(id, out var tree) ? tree : null;
 
     /// <summary>A tree stands within this distance of a place.</summary>
     internal bool TreeNear(Vector2 place, float reach)
@@ -117,12 +130,12 @@ public sealed partial class LandView : Node3D
         {
             var left = forest.Trees.Select(tree => tree.Id).ToHashSet();
             var fallen = _trees.Where(tree => !left.Contains(tree.Id)).Take(MostFalls).ToList();
-            (_trees, _treesByPlace) = (forest.Trees, null);
+            (_trees, _treesByPlace, _treesById) = (forest.Trees, null, null);
             _cover.Follow(_trees);
             fallen.ForEach(tree => TreeFell?.Invoke(new(tree.X, HeightAt(tree.X, tree.Z), tree.Z)));
         };
         AddChild(forest);
-        Undergrowth.BuildOutcrops(this, _world, _relief, stone);
+        AddChild(_outcrops = new Outcrops(_world, _relief, stone));
         AddChild(new GrassCarpet(_relief, grass));
     }
 }

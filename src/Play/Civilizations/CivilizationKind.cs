@@ -91,6 +91,8 @@ public sealed record CivilizationKind(IReadOnlyDictionary<BuildingType, string> 
     /// <summary>The buildings of others that these people never build, such as a papyrus workshop in Rome. They are no gap.</summary>
     public IReadOnlyList<BuildingType> NeverBuilds { get; init; } = [];
 
+    public CityBook? Cities { get; init; }
+
     public Clothes? Clothes { get; init; }
 
     public Palette? Palette { get; init; }

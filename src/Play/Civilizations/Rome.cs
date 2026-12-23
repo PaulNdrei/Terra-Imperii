@@ -28,6 +28,9 @@ internal static class Rome
         },
         "roman")
     {
+        Cities = new(
+            ["Aelia", "Aemilia", "Antonia", "Aurelia", "Caecilia", "Claudia", "Cornelia", "Domitia", "Fabia", "Flavia", "Horatia", "Iulia", "Livia", "Marcia", "Octavia", "Pompeia", "Sempronia", "Tullia", "Ulpia", "Valeria"],
+            ["Alba", "Augusta", "Aurea", "Clara", "Concordia", "Copia", "Felix", "Firma", "Florentia", "Fortuna", "Pacata", "Pia", "Placentia", "Potentia", "Prima", "Salutaris", "Serena", "Silvana", "Tranquilla", "Valentia"]),
         Clothes = Clothes.Roman,
 
         // Marble, bronze and terracotta.

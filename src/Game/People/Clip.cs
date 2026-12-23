@@ -36,6 +36,11 @@ internal static class Bones
     public const int Spine = 1;
     public const int Head = 4;
 
+    /// <summary>The left upper arm. The lower arm is the next one.</summary>
+    public const int LeftArm = 6;
+
+    public const int RightArm = 15;
+
     public static readonly int[] Movable = [Hips, Tool, Load];
 }
 

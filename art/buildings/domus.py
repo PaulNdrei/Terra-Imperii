@@ -116,6 +116,9 @@ def _inner_walls(i):
     ochre = [(0.9, c.DARK_RED), (1.0, c.WHITE), (9, c.OCHRE)]
     top = H - 0.01
     door = dict(w=1.0, h=2.2)
+    # One floor under all rooms. Without it, the ground shows in the doors.
+    x, y, z = X - 0.3, Y - 0.3, F - 0.015
+    i.face([(-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z)], c.STONE[2])
     for side in (-1, 1):
         x = AX * side
         walls.partition(i, (x, -AY), (x, AY), top, [walls.gap(1.0, **door), walls.gap(AY * 2 - 1.0, **door)], red, step=2.4)

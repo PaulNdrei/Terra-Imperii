@@ -23,20 +23,20 @@ STREET = [
     ("temple", 0.5, 12.5, 0),
     ("bakery", 12.5, 7, 0),
     ("brick-house", 23, 7, 0),
-    ("hut", -28, 7, 10),
+    ("hut", 25.5, -3.6, 170),
     ("market-stalls", -6.5, -7.5, 180),
     ("well", 4.6, -6.0, 20),
     ("mill", 14, -8.5, 180),
-    ("store", 27, -10, 180),
-    ("farm-house", -21, -10.5, 180),
+    ("store", 27, -15, 180),
+    ("farm-house", -20, -8.5, 90),
     ("wood-camp", -7, -20, 170),
     ("quarry", 7, -21, 180),
 ]
 TREES = [
     (-23.5, 12, "tree", 1.3), (-25, 17, "tree", 1.6), (-31, 13, "tree", 1.4), (-5, 21, "cypress", 1.2), (-3.9, 16.5, "cypress", 1.0),
     (5.8, 16, "cypress", 1.1), (7, 20, "tree", 1.5), (13, 15.5, "tree", 1.3), (18, 13, "tree", 1.5), (18.2, 5.4, "cypress", 0.8),
-    (28.5, 12, "tree", 1.5), (30, 5, "tree", 1.2), (0.3, -8.5, "tree", 1.1), (7.9, -7.5, "cypress", 0.8), (20.7, -7, "cypress", 1.0), (-13, -9, "tree", 1.1),
-    (-14, 26, "tree", 1.6), (-8, 27, "tree", 1.4), (3, 25, "tree", 1.7), (22, 17, "tree", 1.6), (33, -4, "tree", 1.4), (-31, -3.5, "tree", 1.3), (24, 24, "tree", 1.7), (12, 24, "tree", 1.5),
+    (28.5, 12, "tree", 1.5), (30, 5, "tree", 1.2), (1.2, -10.5, "tree", 1.1), (7.9, -7.5, "cypress", 0.8), (20.7, -7, "cypress", 1.0), (-11.8, -13, "tree", 1.1),
+    (-14, 26, "tree", 1.6), (-8, 27, "tree", 1.4), (3, 25, "tree", 1.7), (22, 17, "tree", 1.6), (33, -4, "tree", 1.4), (-31, 3.5, "tree", 1.3), (24, 24, "tree", 1.7), (12, 24, "tree", 1.5),
     (-19, 24, "cypress", 1.3), (-32, 23, "tree", 1.8), (-29, -16, "tree", 1.5), (16, 5, "bush", 0.8), (-21.8, 5.6, "bush", 1.0), (9.2, 4, "bush", 0.8),
 ]
 
@@ -160,7 +160,7 @@ def one(name, view):
     if view == "stages":
         for o in objects:
             o.location.x += (int(o.name[5]) - 2) * (high.x - low.x + 2)
-        size *= 2.1
+        size *= 2.5
     person(high.x * 0.55, low.y - 0.5)
     middle = (low + high) / 2
     if view == "near":
@@ -185,7 +185,11 @@ def street():
     scenery.dress(TREES, road)
     for i, (x, y) in enumerate([(-2, 3), (-1, 2.4), (6, 4), (-9, 2), (12, 3), (19, 2.2), (-20, 3), (23, 4), (3.5, -2), (-15, -2.5), (-10, 4.6), (8.5, 1)]):
         person(x, y, tunic=[(0.75, 0.25, 0.18), (0.9, 0.85, 0.7), (0.25, 0.45, 0.5), (0.85, 0.62, 0.3)][i % 4])
-    camera((0, 2.5, 0), 58, side=-20, up=33, lens=45)
+    # A low evening sun gives long shadows.
+    sun = s.objects["Sun"]
+    sun.rotation_euler = (math.radians(58), 0, math.radians(-58))
+    sun.data.color, sun.data.energy = (1.0, 0.80, 0.56), 3.7
+    camera((0, 0.5, 0), 66, side=-16, up=34, lens=42)
     render("street.png", 1600, 1000)
 
 

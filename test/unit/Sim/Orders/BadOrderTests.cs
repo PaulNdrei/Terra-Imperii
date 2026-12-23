@@ -75,9 +75,8 @@ public sealed class BadOrderTests
         { "end of a store", new EndAgreement(Store) },
         { "study of an unknown piece", new Study((Piece)200) },
         { "study of nothing", new Study(Piece.None) },
-        { "study in a city without the rules", new Study(Piece.Bricks) },
         { "lesson in a store", new Send(Person, new(ErrandKind.Learn, Store)) },
-        { "school in a city without the rules", new PlaceBuilding(BuildingType.School, 20, 20, 0) },
+        { "house that nobody knows how to build", new PlaceBuilding(BuildingType.BrickHouse, 20, 20, 0) },
         { "order from another version", new FromTheFuture() },
         { "no order", null! },
     };

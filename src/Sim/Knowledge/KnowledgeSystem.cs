@@ -50,29 +50,11 @@ public sealed class KnowledgeSystem : ISystem
     {
         var built = Ownership.All<Building>(world, city).SelectMany(item => (BuildingType[])[item.Component.Type,
             .. world.TryGet<Demolition>(item.Entity, out var demolition) && demolition.Next is { } next ? [next.Type] : Array.Empty<BuildingType>()]).ToArray();
-        List<Piece> known = [];
-        foreach (var kind in PieceKinds.Book(Culture.Of(world, city)))
-        {
-            if ((kind.Opens is { } type && built.Contains(type)) || (city != Ownership.FirstCity && (kind.TradeDays > 0 || kind.Opens != null)))
-            {
-                Learn(kind);
-            }
-        }
+        var known = PieceKinds.WithNeeds(PieceKinds.Book(Culture.Of(world, city))
+            .Where(kind => (kind.Opens is { } type && built.Contains(type)) || (city != Ownership.FirstCity && (kind.TradeDays > 0 || kind.Opens != null)))
+            .Select(kind => kind.Piece));
         var holders = new Holders(Discovery.Youngest(world, city).Order());
-        world.Set(world.Create(), new CityKnowledge(city, new([.. known.Order().Select(piece =>
+        world.Set(world.Create(), new CityKnowledge(city, new([.. known.Select(piece =>
             new Learning(piece, Learning.Full, Way.Old, world.Now, null, holders))])));
-
-        void Learn(PieceKind kind)
-        {
-            if (known.Contains(kind.Piece))
-            {
-                return;
-            }
-            known.Add(kind.Piece);
-            foreach (var need in kind.Needs)
-            {
-                Learn(PieceKinds.Of(need));
-            }
-        }
     }
 }

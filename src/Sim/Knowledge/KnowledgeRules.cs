@@ -8,16 +8,10 @@ namespace Terra.Sim.Knowledge;
 /// <summary>The questions that the other rules and the screen ask.</summary>
 public static class KnowledgeRules
 {
-    /// <summary>
-    /// The one switch of the whole feature. It is off until the player has a page for it. Then no city has the component,
-    /// and the game plays as before. The tests turn it on with <c>GameRules.Systems(true)</c>.
-    /// </summary>
-    public static bool IsOn => false;
-
     /// <summary>A city can forget what nobody knows any more. With false here, knowledge stays for ever.</summary>
     public static bool CanForget => true;
 
-    /// <summary>The knowledge of the city, or null when the feature is off.</summary>
+    /// <summary>The knowledge of the city, or null before its first tick.</summary>
     public static CityKnowledge? Of(World world, int city = Ownership.FirstCity) => Find(world, city)?.Knowledge;
 
     public static bool Knows(World world, Piece piece, int city = Ownership.FirstCity) => Of(world, city)?.Knows(piece) == true;
@@ -47,12 +41,21 @@ public static class KnowledgeRules
     /// <summary>Says if the people of the city know how to make this building.</summary>
     public static Refusal Check(World world, BuildingType type, int city)
     {
+        return Of(world, city) is { } known && PieceKinds.Opener(type) is { } kind && !known.Knows(kind.Piece) ? Refusal.NotKnown : Refusal.None;
+    }
+
+    /// <summary>Gives a city some pieces and all that they need. Only a prepared scene and a test do this, never the rules.</summary>
+    public static void Teach(World world, IEnumerable<Piece> pieces, int city = Ownership.FirstCity)
+    {
         if (Of(world, city) is not { } known)
         {
-            // Without the feature, a school has nothing to teach.
-            return type == BuildingType.School ? Refusal.NotKnown : Refusal.None;
+            return;
         }
-        return PieceKinds.Opener(type) is { } kind && !known.Knows(kind.Piece) ? Refusal.NotKnown : Refusal.None;
+        var holders = new Holders(Discovery.Youngest(world, city).Order());
+        foreach (var piece in PieceKinds.WithNeeds(pieces).Where(piece => !known.Knows(piece)))
+        {
+            Change(world, city, now => now.With(new(piece, Learning.Full, Way.Old, world.Now, null, holders)));
+        }
     }
 
     internal static void Change(World world, int city, Func<CityKnowledge, CityKnowledge> change)

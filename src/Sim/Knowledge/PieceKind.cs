@@ -57,6 +57,24 @@ public static class PieceKinds
 
     public static PieceKind Of(Piece piece) => All[(int)piece - 1];
 
+    /// <summary>These pieces and all that must come before them, in the order of the list.</summary>
+    internal static IReadOnlyList<Piece> WithNeeds(IEnumerable<Piece> pieces)
+    {
+        SortedSet<Piece> all = [];
+        var open = new Stack<Piece>(pieces);
+        while (open.TryPop(out var piece))
+        {
+            if (all.Add(piece))
+            {
+                foreach (var need in Of(piece).Needs)
+                {
+                    open.Push(need);
+                }
+            }
+        }
+        return [.. all];
+    }
+
     /// <summary>The piece that opens this building, or null when everybody can build it.</summary>
     public static PieceKind? Opener(BuildingType type) => Openers[(int)type];
 }

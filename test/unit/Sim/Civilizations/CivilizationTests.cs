@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.History;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
@@ -21,7 +22,8 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The two numbers are from the game before the civilizations. Only the culture and the history of the city are new.
+    // The first number is from the game before the civilizations: only the culture and the history of the city are new. The
+    // second one is from the first game with knowledge, because the first work already teaches.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -32,6 +34,10 @@ public sealed class CivilizationTests
             foreach (var (entity, _) in copy.All<Culture>())
             {
                 copy.Remove<Culture>(entity);
+            }
+            foreach (var (entity, _) in copy.All<CityKnowledge>())
+            {
+                copy.Remove<CityKnowledge>(entity);
             }
             foreach (var (land, _) in copy.All<Land>())
             {
@@ -47,7 +53,7 @@ public sealed class CivilizationTests
         {
             world.Tick();
         }
-        Assert.Equal(2487164607345729630UL, WithoutCulture());
+        Assert.Equal(6816604404379801054UL, WithoutCulture());
     }
 
     [Fact]
@@ -94,6 +100,7 @@ public sealed class CivilizationTests
 
         // A Roman house in an Egyptian city, such as one that the city took over.
         var foreign = town.Building(BuildingType.Hut, 45, 45);
+        town.Know(BuildingType.BrickHouse);
         town.Order(new Replace(foreign.Id, BuildingType.BrickHouse));
         town.Run(1);
         Assert.Equal(Civilization.Rome, town.World.Get<Building>(foreign).Builders);
@@ -127,6 +134,7 @@ public sealed class CivilizationTests
         var town = Egyptian();
         var house = Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Hut, 30, 30, 0), true);
         var entrance = town.World.Get<Building>(house).Entrance;
+        town.Know(BuildingType.BrickHouse);
         town.Order(new Replace(house.Id, BuildingType.BrickHouse));
         town.Run(1);
         var villa = town.World.Get<Demolition>(house).Next!;

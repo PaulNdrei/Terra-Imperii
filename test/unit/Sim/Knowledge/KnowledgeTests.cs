@@ -19,7 +19,7 @@ namespace Terra.Sim.Tests.Knowledge;
 
 public sealed class KnowledgeTests
 {
-    private static SmallTown New() => new(hasKnowledge: true);
+    private static SmallTown New() => new();
 
     // The city knows these, and nobody held them before.
     private static void Teach(SmallTown town, params Piece[] pieces) => KnowledgeRules.Change(town.World, 0, known => pieces.Aggregate(known, (all, piece) =>
@@ -68,20 +68,6 @@ public sealed class KnowledgeTests
         Teach(town, Piece.Bricks);
         Assert.Equal(Refusal.None, Demolishing.CheckReplace(town.World, hut, BuildingType.BrickHouse));
         Assert.Equal(Refusal.None, Place(town, BuildingType.BrickHouse));
-    }
-
-    [Fact]
-    public void With_the_switch_off_every_building_is_open_and_nothing_is_learned()
-    {
-        Assert.False(KnowledgeRules.IsOn);
-        Assert.DoesNotContain(GameRules.Systems(), system => system is KnowledgeSystem);
-        var town = new SmallTown();
-        town.Building(BuildingType.Quarry, 10, 10);
-        town.Run(700);
-        Assert.Empty(town.World.All<CityKnowledge>());
-        Assert.All((BuildingType[])[BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market], type => Assert.Equal(Refusal.None, Place(town, type)));
-        Assert.Equal(Refusal.NotKnown, Place(town, BuildingType.School));
-        Assert.Equal(100, Gains.Percent(town.World, 0, Gain.Bread));
     }
 
     // A small class with a teacher, in a town with enough food.
@@ -258,12 +244,13 @@ public sealed class KnowledgeTests
     [Fact]
     public void An_old_save_knows_what_it_built_and_what_that_needs()
     {
-        var town = new SmallTown();
+        // No system ran yet, so the city has no knowledge, as in an old save.
+        var town = New();
         town.Settler(30, 30);
         town.Building(BuildingType.BrickHouse, 20, 20);
         town.Site(BuildingType.Market, 30, 40);
-        town.Run(50);
-        var world = town.World.Copy(GameRules.Systems(true));
+        var world = town.World.Copy(GameRules.Systems());
+        Assert.Null(KnowledgeRules.Of(world));
         world.Tick();
         var known = KnowledgeRules.Of(world)!;
         Assert.Equal([Piece.Mortar, Piece.Bricks, Piece.Weights], known.Pieces.Items.Select(item => item.Piece));
@@ -334,7 +321,7 @@ public sealed class KnowledgeTests
     {
         var (town, _) = Class();
         town.Run(1_300);
-        var loaded = Sim.Saves.SaveFile.Read(Sim.Saves.SaveFile.Write(town.World, new(), []), GameRules.Systems(true));
+        var loaded = Sim.Saves.SaveFile.Read(Sim.Saves.SaveFile.Write(town.World, new(), []), GameRules.Systems());
         Assert.Equal(town.World.StateHash(), loaded.StateHash());
         for (var i = 0; i < 3_000; i++)
         {

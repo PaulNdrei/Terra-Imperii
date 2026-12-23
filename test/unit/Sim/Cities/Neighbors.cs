@@ -29,9 +29,9 @@ internal static class Neighbors
     /// Our store with two people, and theirs with three people who want nothing. They have no trees, so their mayor
     /// can only build with what is in the store.
     /// </summary>
-    public static (SmallTown Town, int City, Entity Ours, Entity Theirs) Two((Good, int)[] ours, (Good, int)[] theirs, bool hasKnowledge = false)
+    public static (SmallTown Town, int City, Entity Ours, Entity Theirs) Two((Good, int)[] ours, (Good, int)[] theirs)
     {
-        var town = new SmallTown(110, hasKnowledge: hasKnowledge);
+        var town = new SmallTown(110);
         var city = town.City(90, 55);
         var store = town.Building(BuildingType.Store, 14, 50, 0, ours);
         var other = town.Building(BuildingType.Store, 88, 50, 0, theirs).For(town, city);

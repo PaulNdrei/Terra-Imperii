@@ -3,7 +3,7 @@ using Terra.Sim.Core;
 
 namespace Terra.Sim.Knowledge;
 
-/// <summary>What one city knows and learns. It is a component of its own entity. A city without it can build everything.</summary>
+/// <summary>What one city knows and learns. It is a component of its own entity. The first tick gives it to each city.</summary>
 /// <param name="City">The number of the city.</param>
 /// <param name="Pieces">The pieces that the city knows or began to learn.</param>
 /// <param name="Study">What the player wants in the school, or None.</param>

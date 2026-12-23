@@ -14,7 +14,7 @@ namespace Terra.Play.Tests;
 public sealed class KnowledgeWordTests
 {
     private static readonly Texts English = Texts.Load("en");
-    private readonly SmallTown _town = new(hasKnowledge: true);
+    private readonly SmallTown _town = new();
 
     private PieceCard Card(Piece piece) => KnowledgeWords.Page(_town.World, English).Single(card => card.Piece == piece);
 

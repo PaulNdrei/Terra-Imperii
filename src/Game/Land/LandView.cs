@@ -1,5 +1,7 @@
 using Godot;
 using Terra.Game.World;
+using Terra.Play.Maps;
+using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -118,12 +120,13 @@ public sealed partial class LandView : Node3D
         ShaderMaterial Material(string name) => Paint($"res://Land/{name}.gdshader");
         var (ground, grass) = (Material("terrain"), Material("grass"));
         TerrainMesh.Build(this, _relief, ground);
-        WaterMesh.Build(this, _relief, Material("water"));
+        var water = Material("water");
+        AddChild(new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
         var (foliage, changing, stone) = (Material("foliage"), Material("changing_foliage"), Material("stone"));
         var watch = new DetailWatch();
         AddChild(watch);
         AddChild(new WarmUp(Scatter.Make(SmallMeshes.Bush(3), changing, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off)));
-        _cover = new GroundCover(_relief, _trees, country, [ground, grass], watch, Undergrowth.Shapes(foliage, changing, stone));
+        _cover = new GroundCover(_relief, _trees, country, [ground, grass, water], watch, Undergrowth.Shapes(foliage, changing, stone));
         AddChild(_cover);
         var forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, country) { Winter = Winter };
         forest.Changed += () =>

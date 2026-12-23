@@ -91,11 +91,12 @@ public sealed record PictureChoice(Quality Quality = Quality.High, bool IsFullSc
 /// <param name="HasSoftCorners">The soft dark in corners and below roofs.</param>
 /// <param name="PlantReach">The part of the usual distance where plants are visible.</param>
 /// <param name="Grass">The part of the short grass near the camera.</param>
-public sealed record PictureDetails(int Pixels, float ShadowReach, bool HasSoftCorners, float PlantReach, float Grass)
+/// <param name="HasLivingWater">The water shows the lines of its flow, and the dark shape of its bank.</param>
+public sealed record PictureDetails(int Pixels, float ShadowReach, bool HasSoftCorners, float PlantReach, float Grass, bool HasLivingWater)
 {
-    private static readonly PictureDetails High = new(3_000_000, 1, true, 1, 1);
-    private static readonly PictureDetails Medium = new(2_000_000, 0.8f, true, 0.8f, 0.6f);
-    private static readonly PictureDetails Low = new(1_200_000, 0.6f, false, 0.6f, 0.3f);
+    private static readonly PictureDetails High = new(3_000_000, 1, true, 1, 1, true);
+    private static readonly PictureDetails Medium = new(2_000_000, 0.8f, true, 0.8f, 0.6f, true);
+    private static readonly PictureDetails Low = new(1_200_000, 0.6f, false, 0.6f, 0.3f, false);
 
     public static PictureDetails Of(Quality quality) => quality switch
     {

@@ -12,7 +12,7 @@ const vec3 DRY = vec3(0.77, 0.70, 0.36);
 const vec3 WOOD = vec3(0.30, 0.38, 0.17);
 const vec3 SAND = vec3(0.92, 0.80, 0.56);
 const vec3 WET = vec3(0.68, 0.56, 0.37);
-const vec3 BED = vec3(0.47, 0.50, 0.36);
+const vec3 BED = vec3(0.53, 0.47, 0.32);
 const vec3 EARTH = vec3(0.62, 0.48, 0.31);
 const vec3 ROCK = vec3(0.69, 0.63, 0.54);
 const vec3 ROCK_DARK = vec3(0.57, 0.50, 0.40);
@@ -82,10 +82,10 @@ void fragment() {
 	float bank = 1.0 - smoothstep(1.2, 4.2, ground.b * 16.0 + brush * 2.0);
 	color = mix(color, mix(EARTH, SAND, max(beach, 0.35)), bank * 0.75);
 	color = mix(color, mix(BED, WET, beach), smoothstep(-0.16, 0.05, dry_depth + brush * 0.08));
-	color = mix(color, vec3(0.16, 0.42, 0.42), smoothstep(0.2, 5.0, dry_depth) * 0.9);
+	color = mix(color, vec3(0.20, 0.38, 0.34), smoothstep(0.2, 5.0, dry_depth) * 0.9);
 
 	float white = snow(up.y, place.y, small.r * 0.25 + middle.b * 0.4 + wide.r * 0.35) * (1.0 - smoothstep(0.35, 0.8, forest) * 0.6);
-	color = mix(color, SNOW, white * (1.0 - smoothstep(-0.9, -0.3, dry_depth)) * (1.0 - beach * 0.7));
+	color = mix(color, SNOW, white * (1.0 - smoothstep(-0.65, -0.15, dry_depth + brush * 0.5)) * (1.0 - beach * 0.7));
 
 	color *= 0.955 + 0.09 * smoothstep(0.36, 0.64, small.g * 0.5 + middle.r * 0.5);
 

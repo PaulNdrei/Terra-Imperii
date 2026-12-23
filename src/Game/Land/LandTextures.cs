@@ -10,20 +10,17 @@ internal sealed class LandTextures
     private const int NoiseSize = 256;
     private readonly Relief _relief;
 
-    public LandTextures(Relief relief, IReadOnlyList<PlantedTree> trees)
+    public LandTextures(Relief relief)
     {
         _relief = relief;
-        (Ground, Forest) = PaintGround(trees);
+        Ground = PaintGround();
         (Shape, Flow) = PaintWater();
         Noise = PaintNoise();
         Ripples = PaintRipples();
     }
 
-    /// <summary>Red is sand, green is stone, blue is the forest and alpha is the fertility.</summary>
+    /// <summary>Red is sand, green is stone, blue is the distance to the water (1 is 16 metres) and alpha is the fertility.</summary>
     public ImageTexture Ground { get; }
-
-    /// <summary>The share of the ground under trees, for each corner.</summary>
-    public float[] Forest { get; }
 
     /// <summary>Red is the depth of the water in metres, negative on dry ground. Green is the height of the ground.</summary>
     public ImageTexture Shape { get; }
@@ -48,11 +45,11 @@ internal sealed class LandTextures
         material.SetShaderParameter("map_length", _relief.Size * Relief.Cell);
     }
 
-    private (ImageTexture Picture, float[] Forest) PaintGround(IReadOnlyList<PlantedTree> trees)
+    private ImageTexture PaintGround()
     {
         var size = _relief.Size;
         var (sand, stone) = (new float[size * size], new float[size * size]);
-        var (forest, fertile) = (new float[size * size], new float[size * size]);
+        var (bank, fertile) = (new float[size * size], new float[size * size]);
         Parallel.For(0, size, row =>
         {
             for (var column = 0; column < size; column++)
@@ -61,20 +58,16 @@ internal sealed class LandTextures
                 (sand[place], stone[place], fertile[place]) = GroundOf(column - Relief.Border, row - Relief.Border);
             }
         });
-        foreach (var tree in trees)
+        var toWater = Distances.To(size, size, i => _relief.Depth((i % size) - Relief.Border, (i / size) - Relief.Border) > 0);
+        for (var i = 0; i < bank.Length; i++)
         {
-            var column = Mathf.RoundToInt(tree.X / Relief.Cell) + Relief.Border;
-            var row = Mathf.RoundToInt(tree.Z / Relief.Cell) + Relief.Border;
-            if (column >= 0 && row >= 0 && column < size && row < size)
-            {
-                forest[(row * size) + column] += 4.2f;
-            }
+            bank[i] = Mathf.Min(toWater[i] / 16, 1);
         }
         Distances.Blur(sand, size, 1);
         Distances.Blur(stone, size, 1);
         Distances.Blur(fertile, size, 3);
-        Distances.Blur(forest, size, 2);
-        return (Picture(Image.Format.Rgba8, Bytes(sand, stone, forest, fertile), size), forest);
+        Distances.Blur(bank, size, 1);
+        return Picture(Image.Format.Rgba8, Bytes(sand, stone, bank, fertile), size);
     }
 
     private (float Sand, float Stone, float Fertile) GroundOf(int column, int row)

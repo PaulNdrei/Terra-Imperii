@@ -13,21 +13,25 @@ internal sealed partial class ForestView : Node3D
     private const float Tile = 64;
 
     // The distances where a tree changes its detail.
-    private static readonly float[] Ranges = [0, 60, 155, 330, 0];
+    private static readonly float[] Ranges = [0, 48, 105, 225, 0];
+
+    // Nearer than this detail, a simple shape makes the shadow. The sun draws each shadow up to four times.
+    private const int OwnShadow = 2;
 
     private readonly SimWorld _world;
     private readonly Relief _relief;
     private readonly Material _material;
-    private readonly Mesh[,] _meshes = new Mesh[Enum.GetValues<TreeShape>().Length, TreeMeshes.Details];
+    private readonly Material _near;
+    private readonly Mesh[,] _meshes = new Mesh[Enum.GetValues<TreeShape>().Length, TreeMeshes.Shadow + 1];
     private readonly Dictionary<(int, int), (long Mark, Node3D Node)> _tiles = [];
     private long _shown = -1;
 
-    public ForestView(SimWorld world, Relief relief, Material material, IEnumerable<PlantedTree> country)
+    public ForestView(SimWorld world, Relief relief, Material material, Material near, IEnumerable<PlantedTree> country)
     {
-        (_world, _relief, _material) = (world, relief, material);
+        (_world, _relief, _material, _near) = (world, relief, material, near);
         foreach (var shape in Enum.GetValues<TreeShape>())
         {
-            for (var detail = 0; detail < TreeMeshes.Details; detail++)
+            for (var detail = 0; detail <= TreeMeshes.Shadow; detail++)
             {
                 _meshes[(int)shape, detail] = TreeMeshes.Make(shape, detail);
             }
@@ -38,6 +42,12 @@ internal sealed partial class ForestView : Node3D
         }
     }
 
+    /// <summary>The trees that the rules have now.</summary>
+    public List<PlantedTree> Trees { get; private set; } = [];
+
+    /// <summary>The trees are different from the frame before.</summary>
+    public event Action? Changed;
+
     public override void _Process(double delta)
     {
         var revision = _world.Revision<Tree>();
@@ -45,8 +55,10 @@ internal sealed partial class ForestView : Node3D
         {
             return;
         }
+        var isFirst = _shown < 0;
         _shown = revision;
-        var now = PlantedTrees.OfWorld(_world).GroupBy(TileOf).ToDictionary(tile => tile.Key, tile => tile.ToList());
+        Trees = PlantedTrees.OfWorld(_world);
+        var now = Trees.GroupBy(TileOf).ToDictionary(tile => tile.Key, tile => tile.ToList());
         foreach (var key in _tiles.Keys.Union(now.Keys).ToList())
         {
             var trees = now.GetValueOrDefault(key, []);
@@ -63,6 +75,10 @@ internal sealed partial class ForestView : Node3D
             AddChild(node);
             _tiles[key] = (mark, node);
         }
+        if (!isFirst)
+        {
+            Changed?.Invoke();
+        }
     }
 
     private static (int, int) TileOf(PlantedTree tree) => (Mathf.FloorToInt(tree.X / Tile), Mathf.FloorToInt(tree.Z / Tile));
@@ -75,8 +91,11 @@ internal sealed partial class ForestView : Node3D
             var copies = group.Select(CopyOf).ToList();
             for (var detail = 0; detail < TreeMeshes.Details; detail++)
             {
-                node.AddChild(Scatter.Make(_meshes[(int)group.Key, detail], _material, copies, Ranges[detail], Ranges[detail + 1], true));
+                var shadow = detail < OwnShadow ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On;
+                node.AddChild(Scatter.Make(_meshes[(int)group.Key, detail], detail == 0 ? _near : _material, copies, Ranges[detail], Ranges[detail + 1], shadow, _meshes[(int)group.Key, 0]));
             }
+            node.AddChild(Scatter.Make(
+                _meshes[(int)group.Key, TreeMeshes.Shadow], _material, copies, 0, Ranges[OwnShadow], GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, _meshes[(int)group.Key, 0]));
         }
         return node;
     }

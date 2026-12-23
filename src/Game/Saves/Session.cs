@@ -93,22 +93,22 @@ internal static class Session
         return start;
     }
 
-    // A robot never sees the saves of the player, nor the ones of the last robot.
+    // Each robot has its own folder. So it never sees the saves of the player, and two robots at the same time never
+    // delete the saves of each other.
     private static string RobotFolder()
     {
-        var folder = Path.Combine(OS.GetUserDataDir(), "robot-saves");
-        foreach (var file in ((string[])[folder, $"{folder}-copy{SaveFolder.Extension}"]).Where(File.Exists))
+        var all = Path.Combine(Path.GetTempPath(), "terra-robot-saves");
+        var own = Path.Combine(all, System.Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
+        Directory.CreateDirectory(all);
+        foreach (var old in Directory.GetDirectories(all))
         {
-            File.Delete(file);
-        }
-        foreach (var old in (string[])[folder, $"{folder}-away"])
-        {
-            if (Directory.Exists(old))
+            if (old == own || Directory.GetCreationTimeUtc(old) < DateTime.UtcNow.AddDays(-1))
             {
                 Directory.Delete(old, true);
             }
         }
-        return folder;
+        Directory.CreateDirectory(own);
+        return Path.Combine(own, "saves");
     }
 
     // The last city of the player lives behind the menu.

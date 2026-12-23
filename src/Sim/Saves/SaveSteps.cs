@@ -43,6 +43,9 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Citizens.Skills", "Fighting", _ => 0L);
             saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
         },
+
+        // 9: a stump, a tree that falls and a young tree. The trees that people cut before left nothing.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

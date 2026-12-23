@@ -1,4 +1,5 @@
-// The look of every plant with a mesh. A shader that defines NEAR also hides a tree in front of the camera.
+// The look of every plant with a mesh. A shader that defines NEAR also hides a tree in front of the camera. With FALLING,
+// it is a tree that falls: it has no foot, and first the branches and then the trunk go away.
 #include "common.gdshaderinc"
 #include "change.gdshaderinc"
 
@@ -16,6 +17,16 @@ varying float gone;
 #endif
 #ifdef MIXED
 varying flat float mark;
+#endif
+#ifdef FALLING
+// The height of the cut. `Land/StumpMeshes.cs` has the same number.
+uniform float cut = 0.62;
+uniform float stripped = 0.0;
+uniform float gone_part = 0.0;
+// 1 at the last blow: a tree that was hidden for the camera comes back softly.
+uniform float hides = 0.0;
+varying vec3 spot;
+varying float branch;
 #endif
 
 float any_of(vec3 root) {
@@ -40,6 +51,12 @@ void vertex() {
 	float any = any_of(root);
 	float is_limb = step(0.14, UV.y) * step(UV.y, 0.18);
 	float bare = falls * winter() * (1.0 - is_limb);
+#ifdef FALLING
+	spot = VERTEX;
+	branch = max(step(0.5, COLOR.a), is_limb);
+	// The branches come nearer to the trunk while they go away.
+	VERTEX.xz *= 1.0 - branch * stripped * 0.45;
+#endif
 	bare *= step(0.1, leaf);
 	// The crown of a near tree goes away while its limbs grow. A far tree only gets thinner. TreeMeshes gives the marks.
 	float back = max(bare * (UV.y < 0.13 ? 1.0 : 0.26), is_limb * falls * (1.0 - smoothstep(0.0, 0.8, winter())));
@@ -66,6 +83,9 @@ void vertex() {
 	// A tree between the player and the city goes away. At eye level it stays, because then the player is in the wood.
 	vec3 eye = CAMERA_POSITION_WORLD - root;
 	gone = smoothstep(2.8, 3.6, eye.y) * (1.0 - smoothstep(9.0, 15.0, length(eye - vec3(0.0, 5.0, 0.0))));
+#ifdef FALLING
+	gone *= hides;
+#endif
 	VERTEX *= gone > 0.98 ? 0.0 : 1.0;
 #endif
 	VERTEX += (push * mat3(MODEL_MATRIX)) / dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz);
@@ -75,6 +95,13 @@ void fragment() {
 #ifdef NEAR
 	// It loses more and more points, in a fine and even pattern.
 	if (gone > 0.01 && grain(FRAGCOORD.xy) < gone) {
+		discard;
+	}
+#endif
+#ifdef FALLING
+	// The leaves go in groups, not in an even pattern.
+	float group = smoothstep(0.28, 0.72, texture(noise_map, spot.xy * 0.33 + spot.z * 0.21).g) * 0.8 + grain(FRAGCOORD.xy) * 0.2;
+	if ((branch < 0.5 && spot.y < cut) || (branch > 0.5 ? stripped : gone_part) > group) {
 		discard;
 	}
 #endif

@@ -13,7 +13,7 @@ internal sealed class Woods(Ways ways)
 
     private readonly TreeMap _trees = new();
 
-    /// <summary>A tree is still near enough. No tree grows again, so a camp without one needs another place.</summary>
+    /// <summary>A tree is still near enough. A new tree needs years, so a camp without one needs another place.</summary>
     public bool HasTree(World world, Building camp)
     {
         var door = camp.Entrance;

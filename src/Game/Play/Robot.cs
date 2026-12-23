@@ -12,6 +12,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
@@ -182,6 +183,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "hands" => world.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
             "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
             "busy" => direct.Progress is not null == (number != 0),
+            // The work of the hands is so far, in hundredths.
+            "work" => direct.Progress is { } part && part * 100 >= number,
+            "falls" => world.All<Falling>().Any(),
             "answer" => _answer == parts[1],
             "box" => GetParent().GetChildren().OfType<Controls>().Single().Box is not null == (number != 0),
             "mode" => play.Mode == Enum.Parse<Mode>(parts[1]),

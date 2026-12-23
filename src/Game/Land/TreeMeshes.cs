@@ -21,7 +21,10 @@ internal static class TreeMeshes
     private static readonly Color BarkLight = new("94704f", 0);
     private static readonly Color PineBark = new("84523a", 0);
 
-    public static ArrayMesh Make(TreeShape shape, int detail)
+    public static ArrayMesh Make(TreeShape shape, int detail) => Shape(shape, detail).Build();
+
+    /// <summary>The points and the faces of a tree, for a mesh that is only a part of it.</summary>
+    public static Sculpt Shape(TreeShape shape, int detail)
     {
         // Only an oak and an ash lose their leaves in winter. The mark tells the shader.
         var falls = BareTrees.Is(shape);
@@ -55,7 +58,7 @@ internal static class TreeMeshes
                 Cypress(sculpt, detail);
                 break;
         }
-        return sculpt.Build();
+        return sculpt;
     }
 
     /// <summary>The place of the middle of a trunk and its radius at a height, for a tool that hits it.</summary>

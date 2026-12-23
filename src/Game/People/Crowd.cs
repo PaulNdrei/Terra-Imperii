@@ -45,7 +45,7 @@ public sealed partial class Crowd : Node3D
     private ImageTexture? _texture;
     private double _now;
     private readonly NearShadows _filter = new();
-    private readonly Dictionary<Move, (Vector3 Edge, Vector3 Cut)> _hits = [];
+    private readonly Dictionary<(Move, bool HasStone), (Vector3 Edge, Vector3 Cut)> _hits = [];
     private double _passed;
     private double _step;
     private long _tick;
@@ -104,13 +104,14 @@ public sealed partial class Crowd : Node3D
     /// The edge of the tool at the hit of a stroke, and the way that it goes, for a body at zero that looks along Z. The
     /// arms before the eyes are higher and farther, see <see cref="AtEyes"/>.
     /// </summary>
-    public (Vector3 Edge, Vector3 Cut) Hit(Move move, float height, bool isAtEyes)
+    public (Vector3 Edge, Vector3 Cut) Hit(Move move, float height, bool isAtEyes, bool hasStone = false)
     {
-        if (!_hits.TryGetValue(move, out var hit))
+        if (!_hits.TryGetValue((move, hasStone), out var hit))
         {
             // The head of each tool in art/people/bodies/tools.py.
             var head = move switch
             {
+                _ when hasStone => new Vector3(0, 0, 0.105f),
                 Move.Chop => new Vector3(0, 0.255f, 0.158f),
                 // The front of the head: the pick breaks a wall of rock, and its lower end is nearer to the body.
                 Move.DigStone => new Vector3(0, 0.340f, 0.100f),
@@ -120,7 +121,7 @@ public sealed partial class Crowd : Node3D
             pose.Read(_models.Clip(move.ToString()), 0);
             _models.Rig.Solve(pose, joints, new float[Rig.FloatsForBones]);
             var tool = joints[Bones.Tool];
-            _hits[move] = hit = (tool.Place + Vector3.Transform(head, tool.Turn), Vector3.Transform(Vector3.UnitZ, tool.Turn));
+            _hits[(move, hasStone)] = hit = (tool.Place + Vector3.Transform(head, tool.Turn), Vector3.Transform(Vector3.UnitZ, tool.Turn));
         }
         return ((hit.Edge + (isAtEyes ? Arms : Vector3.Zero)) * (height / Person.ModelHeight), hit.Cut);
     }

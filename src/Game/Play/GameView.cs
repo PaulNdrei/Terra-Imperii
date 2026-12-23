@@ -4,6 +4,7 @@ using Terra.Game.Audio;
 using Terra.Game.Borders;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
+using Terra.Game.Falls;
 using Terra.Game.Farms;
 using Terra.Game.Goods;
 using Terra.Game.Interface;
@@ -99,11 +100,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _farms.Covered += life.LeaveTo;
         _roads.Covered += life.LeaveTo;
         life.Watch(_people.Figures);
-        land.TreeFell += place =>
-        {
-            Moments.Moments.Show(Moment.TreeFalls, place);
-            life.Frighten(place);
-        };
+        AddChild(new FallsView(_clock, land, life));
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
         AddPlay(paints);
         Follow();

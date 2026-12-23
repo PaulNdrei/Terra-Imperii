@@ -1,16 +1,8 @@
 // `bun run setup [dotnet] [godot] [templates] [blender]`: installs the build tools, all of them when
 // no name is given. It needs no administrator. It skips a tool that is already there.
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { linkFolder } from "./lib/link-folder.ts";
 import { downloadOf, fileMatches, parseToolNames, programPath, toolFolder, toolsHome } from "./lib/tools.ts";
 
 function run(command: readonly string[]): void {
@@ -65,7 +57,5 @@ if (existsSync(templates)) {
     if (!needed.test(file)) rmSync(join(templates, file), { recursive: true });
   }
   const version = readFileSync(join(templates, "version.txt"), "utf8").trim();
-  const target = join(godot, "editor_data", "export_templates", version);
-  mkdirSync(dirname(target), { recursive: true });
-  if (!existsSync(target)) symlinkSync(templates, target, "junction");
+  linkFolder(templates, join(godot, "editor_data", "export_templates", version));
 }

@@ -18,8 +18,8 @@ internal static class RomanBook
         new(Piece.Calendar, Realm.Earth, 20, Piece.Writing) { Gain = Gain.Harvest, Percent = 20 },
 
         new(Piece.Wedges, Realm.Stone, 8) { Skill = Skill.Quarrying, Practice = 16_000, Gain = Gain.Digging, Percent = 20 },
-        new(Piece.Mortar, Realm.Stone, 10) { Skill = Skill.Building, Practice = 8_000, TradeDays = 5, Gain = Gain.Building, Percent = 20 },
-        new(Piece.Bricks, Realm.Stone, 12, Piece.Mortar) { Skill = Skill.Building, Practice = 10_000, TradeDays = 6, Opens = BuildingType.BrickHouse },
+        new(Piece.Mortar, Realm.Stone, 10) { Skill = Skill.Building, Practice = 6_000, TradeDays = 5, Gain = Gain.Building, Percent = 20 },
+        new(Piece.Bricks, Realm.Stone, 12, Piece.Mortar) { Skill = Skill.Building, Practice = 6_000, TradeDays = 6, Opens = BuildingType.BrickHouse },
         new(Piece.Arch, Realm.Stone, 18, Piece.Mortar, Piece.Wedges) { Skill = Skill.Building, Practice = 30_000, TradeDays = 8, Opens = BuildingType.Temple },
         new(Piece.Crane, Realm.Stone, 24, Piece.Arch, Piece.WellPulley) { Gain = Gain.Building, Percent = 30 },
 

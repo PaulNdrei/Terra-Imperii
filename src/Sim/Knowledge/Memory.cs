@@ -41,9 +41,9 @@ public static class Memory
         ];
     }
 
-    /// <summary>The people of the city who know it now.</summary>
+    /// <summary>The people of the city who know it now. A child who learned it in the school counts too.</summary>
     public static IReadOnlyList<int> Living(World world, int city, Learning piece) =>
-        [.. piece.Holders.People.Where(person => Discovery.IsHere(world, city, person))];
+        [.. piece.Holders.People.Where(person => Discovery.Lives(world, city, person))];
 
     /// <summary>Starts the time to forget, stops it, or ends it.</summary>
     internal static void Keep(World world, int city)
@@ -63,6 +63,15 @@ public static class Memory
             {
                 KnowledgeRules.Change(world, city, known => known.With(item with { LostAt = isLost ? world.Now : -1 }));
             }
+        }
+    }
+
+    /// <summary>In an empty city the time to forget does not run. Who comes back has the whole year again.</summary>
+    internal static void Wait(World world, CityKnowledge known)
+    {
+        foreach (var item in known.Pieces.Items.Where(item => item.LostAt >= 0).ToArray())
+        {
+            KnowledgeRules.Change(world, known.City, now => now.With(item with { LostAt = world.Now }));
         }
     }
 

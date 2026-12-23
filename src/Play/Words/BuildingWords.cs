@@ -71,7 +71,8 @@ public static class BuildingWords
         }
         var held = world.Get<Stock>(entity).Held;
         var wanted = GoodKinds.All.Where(good => held[good] < recipe.In[good]).ToArray();
-        if (building.Type == BuildingType.School && wanted.FirstOrDefault(good => !Schools.MayTake(world, entity, good)) is var first and not Good.None)
+        if (building.Type == BuildingType.School && 
+            GoodKinds.All.FirstOrDefault(good => Schools.IsShort(world, good) || (wanted.Contains(good) && !Schools.MayTake(world, entity, good))) is var first and not Good.None)
         {
             return texts["state.school-waits", texts[$"good.{first}"]];
         }

@@ -63,11 +63,13 @@ public static class Storage
 
     /// <summary>
     /// Anybody can take the good away: a finished good of a workplace, or anything in a store or in an empty home.
+    /// A school gives back what the people need.
     /// </summary>
     public static bool Offers(World world, Entity entity, Good good)
     {
         var kind = world.Get<Building>(entity).Kind;
-        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || IsOutput(kind, good) || IsEmptyHome(world, entity)));
+        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || IsOutput(kind, good) || IsEmptyHome(world, entity)
+            || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good))));
     }
 
     public static bool IsStore(World world, Entity entity) =>

@@ -74,11 +74,11 @@ public sealed class KnowledgeWordTests
         var other = _town.Settler(31, 30);
         _town.Run(1);
         var name = PersonWords.Name(_town.World, English, baker.Id);
-        Discovery.Add(_town.World, 0, PieceKinds.Of(Piece.DomeOven), Learning.Full, Way.Idea, baker, [baker.Id]);
+        Discovery.Add(_town.World, 0, PieceKinds.Of(Piece.DomeOven), Learning.Full, Way.Idea, baker, () => [baker.Id]);
         _town.World.Destroy(baker);
         Assert.Equal([$"New knowledge: The dome oven. It was an idea of {name}. One sack of flour gives 7 loaves, not 6"], News(NoticeKind.Learned));
         Assert.Equal(0, CityWords.Notices(_town.World, English).Single(notice => notice.Key == "notice.Learned").Target);
-        Discovery.Add(_town.World, 0, PieceKinds.Of(Piece.Wedges), Learning.Full, Way.Trade, other, [other.Id]);
+        Discovery.Add(_town.World, 0, PieceKinds.Of(Piece.Wedges), Learning.Full, Way.Trade, other, () => [other.Id]);
         Assert.StartsWith("The city learned 2 new things. The last one: ", News(NoticeKind.Learned)[0]);
         _town.Run(100);
         Assert.Contains("Nobody alive knows this: The dome oven", News(NoticeKind.KnowledgeFades)[0]);

@@ -35,7 +35,7 @@ internal static class Discovery
         }
         foreach (var kind in KnowledgeRules.Near(world, known).Where(kind => kind.Skill == skill && kind.Practice > 0).ToArray())
         {
-            Add(world, city, kind, (int)Math.Min(Learning.Full, (long)Learning.Full * ticks / kind.Practice), Way.Practice, person, Best(world, city, skill));
+            Add(world, city, kind, (int)Math.Min(Learning.Full, (long)Learning.Full * ticks / kind.Practice), Way.Practice, person, () => Best(world, city, skill));
         }
     }
 
@@ -56,7 +56,7 @@ internal static class Discovery
         KnowledgeRules.Change(world, city, knowledge => knowledge with { TradeAt = world.Now });
         // The young ones listen to the strangers, and they live longest.
         var listeners = Youngest(world, city);
-        Add(world, city, next, Share(next.TradeDays), Way.Trade, new(listeners is [var first, ..] ? first : 0), listeners);
+        Add(world, city, next, Share(next.TradeDays), Way.Trade, new(listeners is [var first, ..] ? first : 0), () => listeners);
     }
 
     /// <summary>Now and then, a skilled person sees how the work goes better.</summary>
@@ -76,7 +76,7 @@ internal static class Discovery
             return;
         }
         var (idea, (person, _)) = ideas[world.Random.Next(ideas.Length)];
-        Add(world, known.City, idea, Idea, Way.Idea, person, Best(world, known.City, idea.Skill));
+        Add(world, known.City, idea, Idea, Way.Idea, person, () => Best(world, known.City, idea.Skill));
         if (!KnowledgeRules.Knows(world, idea.Piece, known.City))
         {
             News.Report(world, NoticeKind.NewIdea, Severity.Info, world.Get<Position>(person), person.Id, city: known.City);
@@ -86,7 +86,8 @@ internal static class Discovery
     /// <summary>The part of a bar for one of so many steps. It is never too short at the end.</summary>
     public static int Share(int steps) => (Learning.Full + steps - 1) / steps;
 
-    public static void Add(World world, int city, PieceKind kind, int parts, Way by, Entity finder, IReadOnlyList<int> holders) =>
+    /// <summary>Fills the bar. Only a full one asks for the holders, because that question looks at everybody.</summary>
+    public static void Add(World world, int city, PieceKind kind, int parts, Way by, Entity finder, Func<IReadOnlyList<int>> holders) =>
         KnowledgeRules.Change(world, city, known =>
         {
             var before = known.Find(kind.Piece) ?? new(kind.Piece, 0, by, -1, null, Holders.None);
@@ -99,17 +100,20 @@ internal static class Discovery
             var at = world.TryGet<Position>(finder, out var place) ? place : Ownership.Middle(world, city);
             News.Report(world, NoticeKind.Learned, Severity.Info, at, who?.Person ?? 0, city: city);
             var study = known.Study == kind.Piece ? Piece.None : known.Study;
-            return known.With(next with { At = world.Now, Finder = who, Holders = new(holders.Where(id => id != 0).Order()), LostAt = -1 }) with { Study = study };
+            return known.With(next with { At = world.Now, Finder = who, Holders = new(holders().Append(who?.Person ?? 0).Where(id => id != 0).Distinct().Order()), LostAt = -1 }) with { Study = study };
         });
 
     /// <summary>The adults who will live longest.</summary>
     public static IReadOnlyList<int> Youngest(World world, int city) =>
         [.. Adults(world, city).OrderByDescending(item => item.Citizen.Born).ThenBy(item => item.Id).Take(FirstHolders).Select(item => item.Id)];
 
+    /// <summary>The person still lives in the city.</summary>
+    public static bool Lives(World world, int city, int person) =>
+        world.Has<Citizen>(new(person)) && !world.Has<Leaving>(new(person)) && Ownership.Of(world, new(person)) == city;
+
     /// <summary>The adult still lives in the city.</summary>
     public static bool IsHere(World world, int city, int person) =>
-        world.TryGet<Citizen>(new(person), out var citizen) && Body.IsAdult(citizen, world.Now) && !world.Has<Leaving>(new(person))
-        && Ownership.Of(world, new(person)) == city;
+        Lives(world, city, person) && Body.IsAdult(world.Get<Citizen>(new(person)), world.Now);
 
     public static IEnumerable<(int Id, Citizen Citizen)> Adults(World world, int city) =>
         Ownership.All<Citizen>(world, city).Where(item => IsHere(world, city, item.Entity.Id)).Select(item => (item.Entity.Id, item.Component));

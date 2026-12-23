@@ -26,8 +26,8 @@ public static class Schools
     /// <summary>A pupil sits for this time and then does something else.</summary>
     internal const int SitTicks = 600;
 
-    // Bread is first for the hungry, and logs for the cold.
-    private const int EnoughFood = 250;
+    // More than births and new families wait for, so that a school never stops the growth of the city.
+    private const int EnoughFood = 360;
     private const int ChildRange = 80_000;
 
     public static IEnumerable<Entity> Ready(World world, int city) => Ownership.All<Building>(world, city)
@@ -60,20 +60,28 @@ public static class Schools
 
     /// <summary>Nobody teaches an empty room.</summary>
     internal static bool CanTeach(World world, Entity school) =>
-        Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count > 0;
+        !IsShort(world, Good.Bread) && !IsShort(world, Good.Wood) && Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count > 0;
 
     /// <summary>The school is open, and this person fits in.</summary>
     public static bool HasSeat(World world, Entity school, Entity person) =>
         world.TryGet<Building>(school, out var building) && building.Type == BuildingType.School && Storage.IsReady(world, school)
-        && Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count(pupil => pupil != person) < Seats;
+        && !IsShort(world, Good.Bread) && !IsShort(world, Good.Wood) && Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count(pupil => pupil != person) < Seats;
 
     /// <summary>A school asks for goods only when the city can miss them.</summary>
     public static bool MayTake(World world, Entity school, Good good)
     {
         var city = Ownership.Of(world, school);
-        return good == Good.Wood
-            ? !world.All<Notice>().Any(item => item.Component.Kind == NoticeKind.LittleFuel)
-            : Pantry.FoodDays(world, 0, city) >= EnoughFood;
+        return good == Good.Wood ? !IsShort(world, good) : Pantry.FoodDays(world, 0, city) >= EnoughFood;
+    }
+
+    /// <summary>
+    /// The people need this good themselves: bread is first for the hungry, and logs for the cold. Then the lessons stop,
+    /// and the school gives back what it has.
+    /// </summary>
+    public static bool IsShort(World world, Good good)
+    {
+        var warning = good == Good.Bread ? NoticeKind.LittleFood : NoticeKind.LittleFuel;
+        return good is Good.Bread or Good.Wood && world.All<Notice>().Any(item => item.Component.Kind == warning);
     }
 
     /// <summary>A free seat for a person with nothing else to do, or null.</summary>
@@ -106,7 +114,7 @@ public static class Schools
         var city = Ownership.Of(world, school);
         if (Subject(world, city) is { } kind)
         {
-            Discovery.Add(world, city, kind, Discovery.Share(kind.Lessons), Way.School, teacher, [teacher.Id, .. Pupils(world, school).Select(pupil => pupil.Id)]);
+            Discovery.Add(world, city, kind, Discovery.Share(kind.Lessons), Way.School, teacher, () => [teacher.Id, .. Pupils(world, school).Select(pupil => pupil.Id)]);
         }
     }
 }

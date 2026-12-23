@@ -28,6 +28,7 @@ public sealed class KnowledgeSystem : ISystem
         {
             if (!Ownership.HasPeople(world, known.City))
             {
+                Memory.Wait(world, known);
                 continue;
             }
             if (world.Now % Calendar.TicksPerDay == 0)

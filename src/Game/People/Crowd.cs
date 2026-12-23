@@ -187,7 +187,6 @@ public sealed partial class Crowd : Node3D
         Parallel.For(0, _people.Count, i =>
         {
             var person = _people[i];
-            person.InArms = person.View.Id == AtEyes;
             person.Advance(share, step, TickSeconds, _now);
             person.Level.Follow(LevelOf(person, sight), (float)delta);
             if (person.Level.Now < 0)

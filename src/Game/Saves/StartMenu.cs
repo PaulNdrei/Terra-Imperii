@@ -10,6 +10,7 @@ namespace Terra.Game.Saves;
 internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
 {
     private const float TurnInSecond = 0.012f;
+    private static readonly string[] CreditLines = ["heights", "plants", "changed", "people", "engine"];
     private CameraView _view;
 
     public StartMenu()
@@ -69,7 +70,17 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
         parts.Add(Choice("menu.load", () => Go(ShowLoad), 22));
         parts.Add(Choice("menu.benchmark", () => Leave(Session.ForTrip), 22));
         parts.Add(Choice("menu.options", () => Go(ShowOptions), 22));
+        parts.Add(Choice("menu.credits", () => Go(ShowCredits), 22));
         parts.Add(Choice("menu.quit", () => GetTree().Quit(), 22));
         Page("", [.. parts]);
     }
+
+    // The licenses of the maps ask for this. docs/credits.md says the same.
+    private void ShowCredits() =>
+        Page(
+            Texts["menu.credits"],
+            [
+                .. CreditLines.Select(line => Style.Paragraph(Texts[$"credits.{line}"], PageWidth, 15)),
+                Choice("menu.back", () => Go(ShowFirst)),
+            ]);
 }

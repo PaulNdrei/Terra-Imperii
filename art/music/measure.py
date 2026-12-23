@@ -14,10 +14,13 @@ from pathlib import Path
 import numpy as np
 
 from score import parse
-from synth import choir, strings, winds
+from synth import choir, hands, strings, winds
 from synth.dsp import RATE
 
 BANDS = [(20, 80), (80, 250), (250, 800), (800, 2000), (2000, 5000), (5000, 10000), (10000, 20000)]
+# The instruments that carry a tune. The others hold the harmony or the beat,
+# but a part with the name `song` always has the tune: in Greece it is a kithara.
+TUNES = {"lyre", "aulos", "flute", "cornu", "long-flute", "clarinet", "kinnor", "voices"}
 
 
 def spectrum(mono: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -55,11 +58,16 @@ def instruments() -> None:
     for name, voice, notes in [
         ("lyre", strings.LYRE, (147, 220, 330, 440, 660)),
         ("kithara", strings.KITHARA, (73, 110, 147, 220, 330)),
+        ("harp", strings.HARP, (73, 110, 147, 220, 330)),
+        ("kinnor", strings.KINNOR, (165, 220, 330, 440, 660)),
         ("aulos", winds.AULOS, (196, 294, 440, 660)),
         ("flute", winds.FLUTE, (294, 440, 660, 990)),
+        ("long-flute", winds.LONG_FLUTE, (294, 440, 660)),
+        ("clarinet", winds.CLARINET, (147, 220, 294, 440, 660)),
         ("cornu", winds.CORNU, (73, 110, 147, 220, 294)),
         ("tuba", winds.TUBA, (147, 220, 294, 440)),
-        ("choir", None, (98, 147, 220, 330)),
+        ("choir", 6, (98, 147, 220, 330)),
+        ("voices", 3, (220, 330, 440, 587)),
     ]:
         for freq in notes:
             sounds = []
@@ -67,8 +75,8 @@ def instruments() -> None:
                 rng = np.random.default_rng(5)
                 if isinstance(voice, strings.Strings):
                     sound = strings.pluck(voice, freq, loud, 6, rng)
-                elif voice is None:
-                    sound = choir.sing(freq, loud, 3, rng).sum(axis=0)
+                elif isinstance(voice, int):
+                    sound = choir.sing(freq, loud, 3, rng, voice).sum(axis=0)
                 else:
                     sound = winds.blow(voice, [winds.Tone(0, 3, freq, loud)], rng)
                 sounds.append(sound)
@@ -78,8 +86,12 @@ def instruments() -> None:
                 centers.append(np.sum(freqs * power) / np.sum(power))
             share = 10 * np.log10(np.sum(power[(freqs > 2000) & (freqs < 5000)]) / np.sum(power))
             ring = f"{decay_time(sounds[1]):6.1f}" if isinstance(voice, strings.Strings) else "     -"
-            print(f"{name:9} {freq:7} {pitch_error(sounds[1], freq):+6.1f}  {ring}"
+            print(f"{name:10} {freq:6} {pitch_error(sounds[1], freq):+6.1f}  {ring}"
                   f"  {centers[0]:9.0f} {centers[1]:9.0f}  {share:9.0f} dB")
+    for hit in ("clap", "pat"):
+        freqs, power = spectrum(hands.clap(hit, 1, np.random.default_rng(5)))
+        share = 10 * np.log10(np.sum(power[(freqs > 2000) & (freqs < 5000)]) / np.sum(power))
+        print(f"hands {hit:29} {np.sum(freqs * power) / np.sum(power):19.0f}  {share:9.0f} dB")
 
 
 def read(file: Path) -> np.ndarray:
@@ -110,7 +122,7 @@ def density(file: Path) -> str:
     """How full a score is: new notes in a minute, and the share of beats in which no tune plays."""
     score = parse(file.read_text(encoding="utf-8"))
     beats = sum(section.beats for section in score.sections)
-    tunes = {name for name, part in score.parts.items() if part.instrument in ("lyre", "aulos", "flute", "cornu")}
+    tunes = {name for name, part in score.parts.items() if part.instrument in TUNES or name == "song"}
     notes, busy = 0, 0.0
     for section in score.sections:
         notes += len({round(e.at, 2) for line in section.events.values() for e in line})

@@ -19,6 +19,12 @@ part drum drum
 part bronze cymbala
 part rings sistrum
 part block knock
+part low harp
+part small kinnor
+part reed long-flute
+part twins clarinet
+part three voices
+part hands hands
 phrase tune
   d4:1 e4:.5 f4:.5 g4:1
 section one 3
@@ -29,6 +35,12 @@ section one 3
   bronze touch:3
   rings shake:3
   block wood:1 stone:2
+  low tune
+  small tune
+  reed tune
+  twins tune
+  three d4:3
+  hands clap:1 pat:2
 """
 
 if __name__ == "__main__":

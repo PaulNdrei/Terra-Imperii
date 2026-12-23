@@ -14,6 +14,7 @@ Use the `make-change` skill for every change. It takes a request to a published 
 | `src/Launcher/`  | The small program that starts the newest installed version.                            |
 | `art/buildings/` | The scripts that make the models, for Blender.                                         |
 | `art/music/`     | The synthesizer, the scores and the recipes of all music and sounds, in Python.        |
+| `art/people/`    | The Blender scripts of the people, their tools and their animations.                   |
 | `scripts/`       | The build tools and the checks, for Bun.                                               |
 | `install/`       | The install scripts of the player.                                                     |
 | `test/unit/`     | The tests. The folders follow `src` and `scripts`.                                     |
@@ -26,9 +27,10 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run setup`: installs the exact versions of .NET, Godot and Blender. Add names to install only some.
 - `bun run check`: every check and test. `bun run check fast` leaves out the tests.
 - `bun run play`: opens the game. `bun run capture <file.png> [options]`: saves a picture of it.
-- Options of the game: `--seed=2`, `--view=x,z,zoom,turn,tilt` (metres and degrees), `--measure=5` for the speed, and `--fly=view;view` with `--seconds=20` for a camera trip. `play` needs `--` before them.
+- Options of the game: `--seed=2`, `--view=x,z,zoom,turn,tilt` (metres and degrees), `--people=1000` for people with no rules (`--parade=1` puts them in rows), `--measure=5` for the speed, and `--fly=view;view` with `--seconds=20` for a camera trip. `play` needs `--` before them.
 - `bun run models [name]`: builds the models from `art/`.
 - `bun run music [name]`: builds all music and sounds, or one, from `art/music/`.
+- `bun run people`: makes the people, their tools and their animations again.
 - `bun run build`, then `bun run smoke-install`: export, install, update and start.
 
 Use `bun run dotnet`, `bun run godot` and `bun run blender`. They run our own versions.

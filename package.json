@@ -11,6 +11,7 @@
     "blender": "bun scripts/run-tool.ts blender",
     "dotnet": "bun scripts/run-tool.ts dotnet",
     "play": "bun scripts/play.ts",
+    "people": "bun scripts/run-tool.ts blender -b --factory-startup -P art/people/build.py",
     "capture": "bun scripts/capture.ts",
     "build": "bun scripts/build.ts",
     "smoke-install": "bun scripts/smoke-install.ts",

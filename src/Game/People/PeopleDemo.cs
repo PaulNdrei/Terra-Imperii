@@ -1,0 +1,205 @@
+using Godot;
+using Terra.Game.Land;
+
+namespace Terra.Game.People;
+
+/// <summary>
+/// A scene to look at the people and to measure them: `--people=1000`. They walk, carry and work around the start with
+/// no rules. `--parade=1` puts them in rows, one row for each move.
+/// </summary>
+public sealed partial class PeopleDemo(LandView land, Vector2 center, int count, bool parade) : Node3D
+{
+    private const float Tick = 0.1f;
+    private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind];
+    private readonly Crowd _crowd = new();
+    private readonly List<Walker> _people = [];
+    private readonly RandomNumberGenerator _random = new() { Seed = 7 };
+    private double _passed;
+    private long _tick;
+
+    public PeopleDemo()
+        : this(null!, default, 0, false)
+    {
+    }
+
+    public override void _Ready()
+    {
+        // The numbers for `--view`.
+        GD.Print(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"PEOPLE center={center.X:F0},{center.Y:F0}"));
+        AddChild(_crowd);
+        if (CloudsOf(land) is { } clouds)
+        {
+            _crowd.UseClouds(clouds);
+        }
+        for (var i = 0; i < count; i++)
+        {
+            _people.Add(parade ? InRow(i) : Somewhere(i));
+        }
+        Step();
+    }
+
+    public override void _Process(double delta)
+    {
+        _passed += delta;
+        while (_passed >= Tick)
+        {
+            _passed -= Tick;
+            Step();
+        }
+    }
+
+    /// <summary>The land and the people get the same clouds, so this takes the picture from a material of the land.</summary>
+    public static Texture2D? CloudsOf(Node node)
+    {
+        foreach (var part in node.FindChildren("*", nameof(GeometryInstance3D), true, false).Cast<GeometryInstance3D>())
+        {
+            if (part.MaterialOverride is ShaderMaterial paint && paint.GetShaderParameter("noise_map").As<Texture2D>() is { } noise)
+            {
+                return noise;
+            }
+        }
+        return null;
+    }
+
+    private static (Tool Tool, Load Load) HeldFor(Move move, int number) => move switch
+    {
+        Move.Chop => (Tool.Axe, Load.None),
+        Move.DigStone => (Tool.Pick, Load.None),
+        Move.Hammer => (Tool.Hammer, Load.None),
+        Move.Hoe => (Tool.Hoe, Load.None),
+        Move.Harvest => (Tool.Sickle, Load.None),
+        Move.Sow => (Tool.None, Load.Basket),
+        Move.Take or Move.Put => (Tool.None, number % 2 == 0 ? Load.Block : Load.Log),
+        Move.Walk => (number % 14) switch
+        {
+            < 6 => (Tool.None, (Load)(1 + (number % 6))),
+            6 => (Tool.Axe, Load.None),
+            7 => (Tool.Hoe, Load.None),
+            8 => (Tool.Bucket, Load.None),
+            _ => (Tool.None, Load.None),
+        },
+        _ => (Tool.None, Load.None),
+    };
+
+    private void Step()
+    {
+        _tick++;
+        var views = new List<PersonView>(_people.Count);
+        foreach (var person in _people)
+        {
+            person.Step(this);
+            var at = person.Place;
+            float? progress = person.Move switch
+            {
+                Move.Take or Move.Put => Math.Min(((_tick + person.Id) % 25) / 13f, 1),
+                Move.Die => Math.Min(((_tick + person.Id) % 60) / 24f, 1),
+                _ => null,
+            };
+            views.Add(new PersonView(person.Id, new Vector3(at.X, land.HeightAt(at.X, at.Y), at.Y), person.Turn, person.Look, person.Move, progress, person.Tool, person.Load));
+        }
+        _crowd.Show(views);
+    }
+
+    private Walker InRow(int number)
+    {
+        var moves = Enum.GetValues<Move>();
+        const int inRow = 10;
+        var move = moves[number / inRow % moves.Length];
+        var person = Make(number, move);
+        person.Place = center + new Vector2(((number % inRow) - 4.5f) * 1.7f, (number / inRow * -3.4f) + 30);
+        person.Turn = 0;
+        person.InPlace = true;
+        return person;
+    }
+
+    private Walker Somewhere(int number)
+    {
+        var move = _random.Randf() < 0.5f ? Move.Walk : _random.Randf() < 0.06f ? Move.Run : Jobs[number % Jobs.Length];
+        var person = Make(number, move);
+        person.Place = person.Goal = DryPlace();
+        person.Turn = _random.Randf() * Mathf.Tau;
+        return person;
+    }
+
+    private Walker Make(int number, Move move)
+    {
+        var age = _random.RandiRange(0, 9) switch { 0 or 1 => _random.RandiRange(4, 13), 2 => _random.RandiRange(56, 80), _ => _random.RandiRange(15, 54) };
+        var (tool, load) = HeldFor(move, number);
+        var look = RomanLooks.Of(number, number % 2 == 0, age);
+        if (move is Move.Hoe or Move.Harvest or Move.Sow && number % 3 != 0)
+        {
+            look = look with { Wear = look.Wear | Wear.Hat };
+        }
+        return new Walker { Id = number + 1, Look = look, Move = move, Work = move, Tool = tool, Load = load, Pace = _random.RandfRange(1.1f, 2.0f) * look.Height / 1.7f * (move == Move.Run ? 2 : 1) };
+    }
+
+    private Vector2 DryPlace()
+    {
+        var radius = 6 + (Mathf.Sqrt(count) * 1.5f);
+        for (var i = 0; i < 40; i++)
+        {
+            var angle = _random.Randf() * Mathf.Tau;
+            var place = center + (new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius * Mathf.Sqrt(_random.Randf()));
+            if (land.SurfaceAt(place.X, place.Y) - land.HeightAt(place.X, place.Y) < 0.01f)
+            {
+                return place;
+            }
+        }
+        return center;
+    }
+
+    private sealed class Walker
+    {
+        private int _wait;
+
+        public int Id { get; init; }
+
+        public required Look Look { get; init; }
+
+        public Move Move { get; set; }
+
+        public Move Work { get; init; }
+
+        public Tool Tool { get; init; }
+
+        public Load Load { get; init; }
+
+        public float Pace { get; init; }
+
+        public bool InPlace { get; set; }
+
+        public Vector2 Place { get; set; }
+
+        public Vector2 Goal { get; set; }
+
+        public float Turn { get; set; }
+
+        public void Step(PeopleDemo demo)
+        {
+            if (Work is not (Move.Walk or Move.Run))
+            {
+                return;
+            }
+            if (InPlace)
+            {
+                Place += new Vector2(0, Pace * Tick);
+                return;
+            }
+            var way = Goal - Place;
+            if (way.Length() > Pace * Tick)
+            {
+                Place += way.Normalized() * Pace * Tick;
+                Turn = Mathf.Atan2(way.X, way.Y);
+                Move = Work;
+            }
+            else if (_wait-- <= 0)
+            {
+                (Goal, _wait) = (demo.DryPlace(), demo._random.RandiRange(0, 40));
+            }
+            else
+            {
+                Move = Move.Idle;
+            }
+        }
+    }
+}

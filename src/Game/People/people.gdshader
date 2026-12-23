@@ -1,0 +1,65 @@
+shader_type spatial;
+render_mode specular_disabled, cull_disabled;
+
+#include "res://Land/common.gdshaderinc"
+
+// Each row is one person: three texels for each bone, then the colors of the skin, the hair and the clothes.
+uniform sampler2D bones : filter_nearest, repeat_disable;
+
+const int BONE_TEXELS = 69;
+
+varying flat vec3 tint;
+varying float cloud;
+
+void vertex() {
+	int row = int(INSTANCE_CUSTOM.x + 0.5);
+	int slot = int(UV.x + 0.5);
+	int option = int(UV.y + 0.5);
+	tint = slot == 0 ? vec3(1.0) : texelFetch(bones, ivec2(BONE_TEXELS + slot - 1, row), 0).rgb;
+	cloud = cloud_light(MODEL_MATRIX[3].xz);
+	if (option > 0 && ((int(INSTANCE_CUSTOM.y + 0.5) >> (option - 1)) & 1) == 0) {
+		// This person does not have the part, so all its corners go to one point.
+		VERTEX = vec3(0.0, 0.5, 0.0);
+	} else {
+		vec4 x = vec4(0.0);
+		vec4 y = vec4(0.0);
+		vec4 z = vec4(0.0);
+		float total = 0.0;
+		for (int i = 0; i < 4; i++) {
+			float weight = fract(CUSTOM0[i]);
+			if (weight > 0.0) {
+				int texel = int(CUSTOM0[i]) * 3;
+				x += texelFetch(bones, ivec2(texel, row), 0) * weight;
+				y += texelFetch(bones, ivec2(texel + 1, row), 0) * weight;
+				z += texelFetch(bones, ivec2(texel + 2, row), 0) * weight;
+				total += weight;
+			}
+		}
+		vec4 from = vec4(VERTEX, 1.0);
+		VERTEX = vec3(dot(x, from), dot(y, from), dot(z, from)) / total;
+		NORMAL = normalize(vec3(dot(x.xyz, NORMAL), dot(y.xyz, NORMAL), dot(z.xyz, NORMAL)));
+	}
+
+	// From far, a person is a little wider, most of all in the clothes, because they have the color. For the shadow the
+	// number is below zero: a thinner body makes no spots of shadow on its own clothes.
+	float wider = INSTANCE_CUSTOM.z;
+	VERTEX += NORMAL * wider * (wider < 0.0 ? 1.0 : slot >= 3 ? 1.3 : slot == 2 ? 0.4 : 0.7);
+	if (slot == 2) {
+		// Black hair alone would look like dark dust.
+		tint = mix(tint, vec3(0.52, 0.40, 0.30), 0.45 * smoothstep(0.0, 0.024, wider));
+	}
+}
+
+void fragment() {
+	vec3 color = COLOR.rgb * tint;
+	if (!FRONT_FACING) {
+		// The inside of the clothes.
+		color *= vec3(0.62, 0.54, 0.56);
+	}
+	ALBEDO = painted(clamp(color, 0.0, 1.0));
+	ROUGHNESS = 1.0;
+}
+
+void light() {
+	DIFFUSE_LIGHT += soft_light(NORMAL, LIGHT) * ATTENUATION * cloud * LIGHT_COLOR / PI;
+}

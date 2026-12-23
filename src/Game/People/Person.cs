@@ -1,0 +1,198 @@
+using System.Numerics;
+
+namespace Terra.Game.People;
+
+/// <summary>What the crowd remembers of one person between two pictures.</summary>
+internal sealed class Person
+{
+    private const float BlendSeconds = 0.24f;
+    private const float SlowBlendSeconds = 0.7f; // to stand up from a bench or a bed
+    private const float TurnSpeed = 11;
+    private const float ModelHeight = 1.70f;
+    private const float Teleport = 4;
+    private const float StillSpeed = 0.06f;
+
+    private readonly PeopleModels _models;
+    private readonly Pose _before = new();
+    private readonly float _rate;
+    private PersonView _from;
+    private PersonView _to;
+    private Clip _clip;
+    private float _moment;
+    private float _blend = 1;
+    private float _blendSeconds = BlendSeconds;
+    private float _still;
+    private float _shownTurn;
+
+    public Person(PersonView view, PeopleModels models)
+    {
+        (_models, _from, _to, _shownTurn) = (models, view, view, view.Turn);
+        Place = Plain(view.Place);
+        var random = (uint)view.Id * 2654435761u;
+        Chance = (random >> 8) / (float)(1 << 24);
+        _rate = 0.93f + (0.14f * ((random >> 5) & 255) / 255);
+        _clip = models.Clip(ClipName());
+        _moment = _clip.Loops ? Chance : 0;
+        Bits = models.Bits(view.Look);
+    }
+
+    public PersonView View => _to;
+
+    public Pose Pose { get; } = new();
+
+    public Joint[] Joints { get; } = new Joint[Bones.Count];
+
+    /// <summary>The same number between 0 and 1 for the same person.</summary>
+    public float Chance { get; }
+
+    public int Bits { get; private set; }
+
+    public float Scale => _to.Look.Height / ModelHeight;
+
+    public Vector3 Place { get; private set; }
+
+    public float Turn => _shownTurn;
+
+    /// <summary>The level of detail, or -1 when nobody sees this person.</summary>
+    public int Level { get; set; } = -1;
+
+    /// <summary>The height in the picture, or 0 when nobody sees this person.</summary>
+    public float Pixels { get; set; }
+
+    /// <summary>The number of the last tick with this person.</summary>
+    public long Seen { get; set; }
+
+    /// <summary>1 when a long load lies across the arms, 0 when it is on the shoulder.</summary>
+    public float Across { get; private set; }
+
+    public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora;
+
+    /// <summary>The next tick of the rules.</summary>
+    public void Next(PersonView view)
+    {
+        if (view.Look != _to.Look)
+        {
+            Bits = _models.Bits(view.Look);
+        }
+        _from = _to;
+        _to = view;
+        if ((view.Place - _from.Place).LengthSquared() > Teleport * Teleport)
+        {
+            _from = view;
+            _shownTurn = view.Turn;
+            Place = Plain(view.Place);
+        }
+        if (_from.Move != view.Move || view.Progress < _from.Progress || _from.Progress is null)
+        {
+            _from = _from with { Progress = view.Progress };
+        }
+    }
+
+    /// <summary>Moves the person on. `share` is the part of the tick that passed, and `step` the seconds of play.</summary>
+    public void Advance(float share, float step, float tickSeconds, double now)
+    {
+        var (from, to) = (Plain(_from.Place), Plain(_to.Place));
+        var before = Place;
+        Place = Vector3.Lerp(from, to, share);
+        var (east, south) = (to.X - from.X, to.Z - from.Z);
+        var way = MathF.Sqrt((east * east) + (south * south));
+        _still = way > StillSpeed * tickSeconds ? 0 : _still + step;
+        var wanted = _from.Turn + (Wrap(_to.Turn - _from.Turn) * share);
+        _shownTurn += Wrap(wanted - _shownTurn) * (1 - MathF.Exp(-TurnSpeed * step));
+
+        var next = _models.Clip(ClipName(now));
+        if (next != _clip)
+        {
+            Change(next);
+        }
+        _blend = Math.Min(1, _blend + (step / _blendSeconds));
+        if (_to.Progress is { } progress)
+        {
+            var spot = float.Lerp(_from.Progress ?? progress, progress, share);
+            _moment = _clip.Loops ? spot - MathF.Floor(spot) : Math.Clamp(spot, 0, 1);
+        }
+        else if (_clip.Stride > 0)
+        {
+            // The feet follow the way that the body really made, so they never slide, and they stop when a tick is late.
+            var made = new Vector2(Place.X - before.X, Place.Z - before.Z).Length();
+            _moment += made / (_clip.Stride * Scale);
+            _moment -= MathF.Floor(_moment);
+        }
+        else
+        {
+            _moment += step * (_clip.Loops ? _rate : 1) / _clip.Seconds;
+            _moment = _clip.Loops ? _moment - MathF.Floor(_moment) : Math.Min(_moment, 1);
+        }
+    }
+
+    /// <summary>Finds the turns of the bones at this moment.</summary>
+    public void Shape()
+    {
+        Pose.Read(_clip, _moment);
+        if (_to.Look.Figure is Figure.OldMan or Figure.OldWoman && _clip.Name is "Idle" or "Walk" or "Talk" or "IdleFold")
+        {
+            Stoop();
+        }
+        if (_blend < 1)
+        {
+            var share = _blend * _blend * (3 - (2 * _blend));
+            Pose.Blend(_before, 1 - share);
+        }
+        var across = OnShoulder && _clip.Name is not ("CarryShoulder" or "HoldShoulder") ? 1f : 0f;
+        Across += (across - Across) * Math.Min(1, _blend * 0.5f);
+    }
+
+    private void Change(Clip next)
+    {
+        for (var i = 0; i < Bones.Count; i++)
+        {
+            _before.Turns[i] = Pose.Turns[i];
+        }
+        Pose.Places.CopyTo(_before.Places, 0);
+
+        // From one walk to another, the legs go on at the same moment.
+        _moment = _clip.Stride > 0 && next.Stride > 0 ? _moment : next.Loops && next.Stride == 0 && _to.Progress is null ? Chance : 0;
+        _blendSeconds = IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Name != "Eat" && _clip.Name != "Eat") ? SlowBlendSeconds : BlendSeconds;
+        _clip = next;
+        _blend = Level < 0 ? 1 : 0;
+    }
+
+    private static bool IsLow(Clip clip) => clip.Name is "Sit" or "Eat" or "Sleep";
+
+    private void Stoop()
+    {
+        Pose.Turns[Bones.Spine] = Quaternion.CreateFromAxisAngle(Vector3.UnitX, 0.17f) * Pose.Turns[Bones.Spine];
+        Pose.Turns[Bones.Head] = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -0.12f) * Pose.Turns[Bones.Head];
+    }
+
+    private string ClipName(double now = 0)
+    {
+        var walks = _to.Move is Move.Walk or Move.Run && _still < 0.15f;
+        if (_to.Move is not (Move.Walk or Move.Run or Move.Idle or Move.IdleFold))
+        {
+            return _to.Move.ToString();
+        }
+        if (_to.Load != Load.None)
+        {
+            return (walks ? "Carry" : "Hold") + (OnShoulder ? "Shoulder" : "Arms");
+        }
+        var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe;
+        if (walks)
+        {
+            return _to.Move == Move.Run ? "Run" : longTool ? "WalkTool" : "Walk";
+        }
+        if (longTool)
+        {
+            return "IdleTool";
+        }
+
+        // A person who waits folds the arms now and then.
+        var turn = (int)((now + (Chance * 97)) / 13);
+        var folds = _to.Move == Move.IdleFold || (_to.Move == Move.Idle && _to.Tool == Tool.None && ((turn * 31) + (int)(Chance * 1000)) % 4 == 0);
+        return folds ? "IdleFold" : "Idle";
+    }
+
+    private static float Wrap(float angle) => MathF.IEEERemainder(angle, MathF.Tau);
+
+    private static Vector3 Plain(Godot.Vector3 v) => new(v.X, v.Y, v.Z);
+}

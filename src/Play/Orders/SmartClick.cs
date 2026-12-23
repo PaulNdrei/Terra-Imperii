@@ -46,7 +46,7 @@ public sealed class SmartClick(World world)
             }
         }
         adults = [.. adults.OrderBy(id => Apart(PlaceOf(id), place.Center)).ThenBy(id => id)];
-        var isWork = kind.Thing is Thing.Tree or Thing.Site or Thing.Pile
+        var isWork = kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile
             || (kind.Thing == Thing.Building && BuildingKinds.Of(kind.Type).Jobs > 0);
         if (isWork && adults.Count == 0)
         {
@@ -56,6 +56,7 @@ public sealed class SmartClick(World world)
         {
             Thing.Tree => Chop(adults, target),
             Thing.Site => Raise(adults, new(target)),
+            Thing.Demolition => TakeDown(adults, target),
             Thing.Pile => Tidy(adults, new(target)),
             Thing.Building when isWork => Employ(adults, new(target)),
             Thing.Building when Storage.IsStore(world, new(target)) => Deliver(people, new(target)),
@@ -63,6 +64,18 @@ public sealed class SmartClick(World world)
             _ => Go(people, ground, place),
         };
     }
+
+    // A site on trees needs an empty ground first, so all its people cut.
+    private Response? Clear(List<int> people, Entity site)
+    {
+        var trees = world.All<Felling>().Where(item => item.Component.Site == site.Id).Select(item => item.Entity.Id).ToArray();
+        return trees.Length == 0
+            ? null
+            : new(Answer.Chop, "order.clear", [.. people.Select((id, i) => new Send(id, new(ErrandKind.Chop, trees[i % trees.Length])))]);
+    }
+
+    private static Response TakeDown(List<int> people, int building) =>
+        new(Answer.Build, "order.demolish", [.. people.Take(Construction.MostBuilders).Select(id => new Send(id, new(ErrandKind.Demolish, building)))]);
 
     // The nearest person takes this tree. The others take the trees around it, one each.
     private Response Chop(List<int> people, int tree)
@@ -78,6 +91,10 @@ public sealed class SmartClick(World world)
     // Some bring what the site still needs, and the others build with what is there.
     private Response Raise(List<int> people, Entity site)
     {
+        if (Clear(people, site) is { } first)
+        {
+            return first;
+        }
         List<Order> orders = [];
         var missing = Missing(site);
         var builders = 0;

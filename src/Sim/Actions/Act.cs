@@ -19,6 +19,7 @@ public enum Deed : byte
     Grind,
     Bake,
     DrawWater,
+    Demolish,
 }
 
 /// <summary>One small action. Use the methods to make one: each deed uses only some of the values.</summary>

@@ -15,6 +15,9 @@ public enum Thing : byte
     Child,
     Building,
     Site,
+
+    /// <summary>People take this building down.</summary>
+    Demolition,
     Pile,
     Tree,
     Stone,
@@ -25,6 +28,9 @@ public readonly record struct Kind(Thing Thing, BuildingType Type = default)
 {
     public bool IsPerson => Thing is Thing.Adult or Thing.Child;
 
+    /// <summary>It has a place in the city: a building, its site, or what is left of it.</summary>
+    public bool IsBuilt => Thing is Thing.Building or Thing.Site or Thing.Demolition;
+
     public static Kind Of(World world, int id)
     {
         var entity = new Entity(id);
@@ -34,7 +40,7 @@ public readonly record struct Kind(Thing Thing, BuildingType Type = default)
         }
         if (world.TryGet<Building>(entity, out var building))
         {
-            return new(world.Has<Site>(entity) ? Thing.Site : Thing.Building, building.Type);
+            return new(world.Has<Site>(entity) ? Thing.Site : world.Has<Demolition>(entity) ? Thing.Demolition : Thing.Building, building.Type);
         }
         return new(world.Has<Pile>(entity) ? Thing.Pile
             : world.Has<Tree>(entity) ? Thing.Tree

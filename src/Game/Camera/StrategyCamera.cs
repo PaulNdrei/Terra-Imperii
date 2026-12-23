@@ -25,8 +25,10 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
 {
     private const float NearestZoom = 4f;
     private const float FarthestZoom = 900f;
-    private const float LowestTilt = 0.02f;
     private const float Snap = 14f;
+
+    /// <summary>The camera is over the ground at this many places between it and its focus.</summary>
+    private const int Samples = 8;
 
     /// <summary>The camera never goes nearer to the ground than this.</summary>
     private const float EyeHeight = 1.6f;
@@ -42,7 +44,7 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     private Vector3 _shownFocus;
     private Vector3 _shownView;
 
-    private Vector3 View => new(_turn, _tilt, Mathf.Log(_zoom));
+    private Vector3 View => new(_turn, Mathf.Max(_tilt, LowestTilt(_zoom)), Mathf.Log(_zoom));
 
     private Vector3 Focus => new(_focus.X, land.SurfaceAt(_focus.X, _focus.Y) + Mathf.Min(EyeHeight, 20 / _zoom), _focus.Y);
 
@@ -65,7 +67,7 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
                 break;
             case InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Middle) != 0:
                 _turn -= motion.Relative.X * 0.005f;
-                _tilt = Mathf.Clamp(_tilt + (motion.Relative.Y * 0.004f), LowestTilt, 1.45f);
+                _tilt = Mathf.Clamp(Mathf.Max(_tilt, LowestTilt(_zoom)) + (motion.Relative.Y * 0.004f), LowestTilt(_zoom), 1.45f);
                 break;
         }
     }
@@ -86,11 +88,21 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
         Place();
     }
 
+    /// <summary>Goes to a view, softly.</summary>
+    public void Show(CameraView view) => (_focus, _zoom, _turn, _tilt) = (new(view.X, view.Z), view.Zoom, view.Turn, view.Tilt);
+
+    // From far, a flat view only shows the side of the nearest hill.
+    private static float LowestTilt(float zoom) => Mathf.Lerp(0.02f, 0.35f, Mathf.Clamp(Mathf.Log(zoom / 4) / Mathf.Log(300f / 4), 0, 1));
+
     private void Place()
     {
         var direction = Basis.FromEuler(new Vector3(-_shownView.Y, _shownView.X, 0)).Z;
         var eye = _shownFocus + (direction * Mathf.Exp(_shownView.Z));
-        eye.Y = Mathf.Max(eye.Y, land.SurfaceAt(eye.X, eye.Z) + EyeHeight);
+        for (var i = 1; i <= Samples; i++)
+        {
+            var place = _shownFocus.Lerp(eye, (float)i / Samples);
+            eye.Y = Mathf.Max(eye.Y, land.SurfaceAt(place.X, place.Z) + EyeHeight);
+        }
         _camera.Position = eye;
         _camera.LookAt(_shownFocus);
     }

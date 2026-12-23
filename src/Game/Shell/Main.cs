@@ -27,9 +27,10 @@ public sealed partial class Main : Node3D
     public override void _Ready()
     {
         var capture = Arguments.Value("capture");
+        var measure = Arguments.Value("measure");
         var hud = new Hud();
         AddChild(hud);
-        if (capture is null)
+        if (capture is null && measure is null)
         {
             // Before the world, because a thing of the world can sound from its first moment.
             AddChild(new GameAudio("roman", hud.Say));
@@ -40,11 +41,21 @@ public sealed partial class Main : Node3D
         var land = new LandView(_world);
         AddChild(land);
         var start = _world.All<SimLand>()[0].Component.Start;
+        var flight = Arguments.Value("fly") is { } fly ? Flight.Parse(fly) : null;
         var look = Arguments.Value("look") is { } text ? CameraView.Parse(text) : (CameraView?)null;
-        var camera = new StrategyCamera(land, look is { } near ? near with { X = near.X + (start.X / 1000f), Z = near.Z + (start.Z / 1000f) }
-            : Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f));
+        var camera = new StrategyCamera(
+            land,
+            look is { } near ? near with { X = near.X + (start.X / 1000f), Z = near.Z + (start.Z / 1000f) }
+            : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
         AddChild(new GameView(_world, land, camera));
+        if (Arguments.Value("clear-plants") is { } place)
+        {
+            // `--clear-plants=x,z,width,depth` shows the ground that a building will have.
+            var parts = place.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+            var (x, z, width, depth) = (parts[0], parts[1], parts[2], parts[3]);
+            land.ClearPlants(new(x, z), new(x + width, z), new(x + width, z + depth), new(x, z + depth));
+        }
         if (Arguments.Value("remove-trees") is { } count)
         {
             _ = RemoveTrees(int.Parse(count, CultureInfo.InvariantCulture));
@@ -54,9 +65,14 @@ public sealed partial class Main : Node3D
             AddChild(new Capture(file));
             return;
         }
-        if (Arguments.Value("measure") is { } seconds)
+        if (measure is { } seconds)
         {
             AddChild(new Measure(double.Parse(seconds, CultureInfo.InvariantCulture)));
+            return;
+        }
+        if (flight is not null)
+        {
+            AddChild(new Flight(camera, flight, double.Parse(Arguments.Value("seconds") ?? "20", CultureInfo.InvariantCulture)));
             return;
         }
         AddChild(new UpdateChecker());

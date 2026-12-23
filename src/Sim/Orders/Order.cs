@@ -16,9 +16,22 @@ public sealed record PlaceBuilding(BuildingType Type, int Column, int Row, int T
 public sealed record PlaceFarm(int Column, int Row, int Turn, CellList Field) : Order;
 
 /// <summary>A road, one site for each cell. It skips the cells that do not fit.</summary>
-public sealed record PlaceRoad(CellList Cells) : Order;
+public sealed record PlaceRoad(CellList Cells) : Order
+{
+    public const int MostCells = 200;
+}
 
+/// <summary>Takes a site away. It also stops a demolition.</summary>
 public sealed record CancelSite(int Site) : Order;
+
+/// <summary>People take the building down. All its goods and half of its materials stay on the ground.</summary>
+public sealed record Demolish(int Building) : Order;
+
+/// <summary>
+/// People demolish the building and then build the new type in its place. For many buildings, give one order for each:
+/// a building that does not fit gets its own refusal. Ask <see cref="Demolishing.CheckReplace"/> first.
+/// </summary>
+public sealed record Replace(int Building, BuildingType Type) : Order;
 
 /// <summary>Gives a job. When the workplace is full, a person whom the player did not choose leaves.</summary>
 public sealed record AssignJob(int Person, int Workplace) : Order;

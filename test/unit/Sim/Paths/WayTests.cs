@@ -152,8 +152,13 @@ public sealed class WayTests
                 if (Placement.Check(town.World, new(type, c, r, 0)) == Refusal.None)
                 {
                     built.Add(town.Building(type, c, r));
+                    if (type == BuildingType.Road)
+                    {
+                        town.World.Set(built[^1], new Paved(town.World.Now));
+                    }
                 }
             }
+            town.Run(35);
             var fresh = new Ways();
             foreach (var goal in goals)
             {

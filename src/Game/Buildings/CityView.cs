@@ -31,7 +31,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     /// <summary>Reads the world again after a tick.</summary>
     public void Follow()
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<WorkDone>());
+        var now = (world.Revision<Building>(), world.Revision<Site>() + world.Revision<Demolition>(), world.Revision<WorkDone>());
         if (now == _seen)
         {
             return;
@@ -59,8 +59,9 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
                 }
             }
             var wasReady = view.IsReady;
-            view.Show(Construction.Progress(world, entity));
-            if (view.IsReady && !wasReady && !_isFirst)
+            var isDown = world.Has<Demolition>(entity);
+            view.Show(isDown ? 1000 - Demolishing.Progress(world, entity) : Construction.Progress(world, entity), isDown);
+            if (view.IsReady && !wasReady && !isDown && !_isFirst)
             {
                 Sounds.PlayAt(Sound.BuildingReady, view.Position);
             }

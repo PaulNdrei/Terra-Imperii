@@ -74,8 +74,10 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
     public IEnumerable<int> In(Camera3D camera, Rect2 box)
     {
         bool IsIn(Vector3 place) => !camera.IsPositionBehind(place) && box.HasPoint(camera.UnprojectPosition(place));
+        var roads = world.All<Building>().Where(item => item.Component.Kind.Open).Select(item => item.Entity);
         return people.Figures.Where(figure => IsIn(figure.Place + (Vector3.Up * 0.9f))).Select(figure => figure.Id)
-            .Concat(city.Views.Where(item => IsIn(item.Value.Position + (Vector3.Up * 1.5f))).Select(item => item.Key));
+            .Concat(city.Views.Where(item => IsIn(item.Value.Position + (Vector3.Up * 1.5f))).Select(item => item.Key))
+            .Concat(roads.Where(road => IsIn(PlaceOf(road))).Select(road => road.Id));
     }
 
     private int OnGround(Vector3 ground)

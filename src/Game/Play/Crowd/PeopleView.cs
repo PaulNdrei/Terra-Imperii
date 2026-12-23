@@ -143,7 +143,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     // Each worker of a workshop has an own place. Builders stand around the walls.
     private Transform3D Spot(BuildingView view, Entity person, Deed deed)
     {
-        if (deed == Deed.Build)
+        if (deed is Deed.Build or Deed.Demolish)
         {
             return Around(view.Model.Ground, SoftNoise.Hash(person.Id, view.Building.Column, 351));
         }
@@ -198,7 +198,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     private static Motion MotionOf(Deed deed) => deed switch
     {
         Deed.Chop => Motion.Chop,
-        Deed.Build => Motion.Hammer,
+        Deed.Build or Deed.Demolish => Motion.Hammer,
         Deed.Sow => Motion.Sow,
         Deed.Harvest => Motion.Reap,
         Deed.Dig => Motion.Dig,

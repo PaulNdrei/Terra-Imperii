@@ -14,10 +14,13 @@ public sealed class Ways
     // A fixed number of fields is a trap: with more goals than that, each walker throws away the field of another one.
     private const int KeepTicks = 300;
 
+    /// <summary>A new road reaches the plans of all walkers after this time, at most.</summary>
+    private const int NewsTicks = 200;
+
     private readonly Dictionary<int, FlowField> _fields = [];
     private World? _world;
     private CostMap _map = null!;
-    private (long, long, long) _seen;
+    private (long, long, long, long) _seen;
     private long _cleanedAt;
 
     // The changed cells of each update. A field remembers how many updates it knows.
@@ -58,9 +61,9 @@ public sealed class Ways
         if (!_fields.TryGetValue(index, out var field))
         {
             Forget(world.Now);
-            _fields[index] = field = new(_map, index) { Updates = _changes.Count };
+            _fields[index] = field = new(_map, index) { Updates = _changes.Count, RoadsBefore = Beat(index, world.Now) };
         }
-        Repair(field);
+        Repair(field, Beat(index, world.Now));
         field.UsedAt = world.Now;
         return field;
     }
@@ -84,7 +87,7 @@ public sealed class Ways
 
     private void Refresh(World world)
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>());
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), world.Revision<Felling>());
         if (_world == world && _seen == now)
         {
             return;
@@ -103,15 +106,20 @@ public sealed class Ways
         }
     }
 
+    // A road only makes a way better, so the old way stays good for a moment. Each goal hears of the new roads at its own
+    // time. Without this, each finished cell of a road repaired every field in one tick. The time depends only on the
+    // goal and the clock, so a loaded game has the same.
+    private static long Beat(int goal, long now) => now - ((now + (goal * 7L)) % NewsTicks);
+
     // Only when somebody asks: most old fields are never used again.
-    private void Repair(FlowField field)
+    private void Repair(FlowField field, long beat)
     {
-        if (field.Updates == _changes.Count)
+        if (field.Updates == _changes.Count && field.RoadsBefore == beat)
         {
             return;
         }
-        List<int> changed = [.. _changes.Skip(field.Updates).SelectMany(cells => cells)];
-        field.Updates = _changes.Count;
+        List<int> changed = [.. _changes.Skip(field.Updates).SelectMany(cells => cells), .. _map.PavedBetween(field.RoadsBefore, beat)];
+        (field.Updates, field.RoadsBefore) = (_changes.Count, beat);
         if (changed.Any(field.Knows))
         {
             field.Repair(changed);

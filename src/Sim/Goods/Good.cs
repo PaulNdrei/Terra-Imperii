@@ -28,8 +28,8 @@ public static class GoodKinds
     private static readonly GoodKind[] Kinds =
     [
         new(0, 0, 0, false),
-        new(25, 2, 2, true), // Wood: a log
-        new(30, 2, 1, true), // Stone: a block
+        new(20, 2, 2, true), // Wood: a log
+        new(20, 2, 2, true), // Stone: a block
         new(15, 1, 3, true), // Grain: a sack
         new(15, 1, 3, true), // Flour: a sack
         new(1, 1, 12, true), // Bread: a loaf, in a basket

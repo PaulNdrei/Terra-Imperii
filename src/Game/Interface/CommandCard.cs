@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Play;
 using Terra.Play.Build;
+using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -39,9 +40,9 @@ internal sealed partial class CommandCard : MarblePlate
 
     public void Refresh()
     {
-        var isMenu = _play.Mode is Mode.Menu or Mode.Placing;
+        var isMenu = _play.Mode is Mode.Menu or Mode.Placing or Mode.Replacing;
         var commands = isMenu ? [] : Commands.Shared(_play.World, _play.Selection.Active(_play.World));
-        var shape = $"{isMenu}|{string.Join(',', commands)}";
+        var shape = $"{isMenu}|{_play.Mode == Mode.Replacing}|{string.Join(',', commands)}";
         if (shape != _shape)
         {
             _shape = shape;
@@ -61,17 +62,18 @@ internal sealed partial class CommandCard : MarblePlate
 
     private VBoxContainer Menu()
     {
+        var isChange = _play.Mode == Mode.Replacing;
         var grid = Style.Quiet(new GridContainer { Columns = BuildMenu.Columns });
         grid.AddThemeConstantOverride("h_separation", 6);
         grid.AddThemeConstantOverride("v_separation", 6);
         foreach (var key in BuildMenu.Keys.Take(BuildMenu.Entries.Max(entry => BuildMenu.Keys.IndexOf(entry.Key)) + 1))
         {
-            if (BuildMenu.Of(key) is not { } type)
+            if (BuildMenu.Of(key) is not { } type || (isChange && !Replacing.CanBecome(type)))
             {
                 grid.AddChild(Style.Quiet(new Control { CustomMinimumSize = new(Slot, Slot) }));
                 continue;
             }
-            var button = new SlotButton(Slot, $"{key}", () => _play.Hold(type), _studio.Of(type)) { Tip = () => TipOf(type, key) };
+            var button = new SlotButton(Slot, $"{key}", () => _play.Choose(type), _studio.Of(type)) { Tip = () => TipOf(type, key) };
             _buttons[key] = button;
             grid.AddChild(button);
         }
@@ -79,18 +81,28 @@ internal sealed partial class CommandCard : MarblePlate
         // The last corner of the grid closes the menu.
         grid.AddChild(Style.Quiet(new Control { CustomMinimumSize = new(Slot, Slot) }));
         grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: "Esc") });
-        return Style.Column(6, Style.Text(Texts["command.build"], 17, Style.TerracottaDark, true), grid);
+        return Style.Column(6, Style.Text(Texts[isChange ? "command.replace" : "command.build"], 17, Style.TerracottaDark, true), grid);
     }
 
     private Tip TipOf(BuildingType type, char key)
     {
-        var missing = BuildMenu.Missing(_play.World, type);
+        var copies = 1;
+        var fits = "";
+        if (_play.Mode == Mode.Replacing)
+        {
+            var change = _play.Change(type);
+            copies = Math.Max(1, change.Fits.Count);
+            fits = change.Fits.Count == 0 && change.Refused.Count > 0
+                ? Texts[Response.KeyOf(change.Refused[0].Reason)]
+                : Texts["replace.fits", change.Fits.Count, change.Fits.Count + change.Refused.Count];
+        }
+        var missing = BuildMenu.Missing(_play.World, type, copies);
         var recipe = BuildingWords.Recipe(Texts, type);
         return new(
             Texts[$"building.{type}"],
             Texts[$"about.{type}"] + (recipe is null ? "" : $"\n{recipe}"),
             Texts["price", BuildingWords.Price(Texts, BuildingKinds.Of(type).Cost)],
-            missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
+            fits.Length > 0 ? fits : missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
             $"{key}");
     }
 

@@ -55,6 +55,9 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
             Motion.Dig => Sound.Pick,
             _ => Sound.Hammer,
         }, place);
+        _city.Covered += land.ClearPlants;
+        _farms.Covered += land.ClearPlants;
+        _roads.Covered += land.ClearPlants;
         AddPlay(paints);
         Follow();
     }
@@ -110,13 +113,13 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     // What the player must know after a tick: an order that the rules refused, and the first log.
     private void After()
     {
-        _play.Selection.DropGone(world);
+        _play.AfterTick();
         foreach (var (entity, refused) in world.All<RefusedOrder>())
         {
             if (entity.Id > _lastRefusal)
             {
                 _lastRefusal = entity.Id;
-                _play.Say(_play.Texts[Response.KeyOf(refused.Reason)]);
+                _play.Refused(refused);
             }
         }
         if (_play.Hints.Watch(world))

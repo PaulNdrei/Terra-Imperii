@@ -1,0 +1,112 @@
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+
+namespace Terra.Sim.Buildings;
+
+/// <summary>From a ready building to free ground, or to the site of the next building.</summary>
+public static class Demolishing
+{
+    /// <summary>From 0 to 1000.</summary>
+    public static int Progress(World world, Entity building) =>
+        world.Has<Demolition>(building) ? (int)(Done(world, building) * 1000L / Work(world, building)) : 0;
+
+    /// <summary>
+    /// The building of the new type in the place of the old one. The entrance stays, so that the roads still fit.
+    /// </summary>
+    public static Building Successor(Building old, BuildingType type)
+    {
+        var next = new Building(type, 0, 0, old.Turn);
+        return next with { Column = old.Entrance.C - next.Entrance.C, Row = old.Entrance.R - next.Entrance.R };
+    }
+
+    /// <summary>Says if a building of this type fits in the place of the old one.</summary>
+    public static Refusal CheckReplace(World world, Entity old, BuildingType type)
+    {
+        if (!world.TryGet<Building>(old, out var building))
+        {
+            return Refusal.Gone;
+        }
+        // A farm needs a field and a road has no door: the player places them by hand.
+        if (type is BuildingType.Farm or BuildingType.Road || building.Kind.Open || building.Type == type)
+        {
+            return Refusal.WrongPlace;
+        }
+        return Placement.Check(world, Successor(building, type), old);
+    }
+
+    internal static Refusal Start(World world, Entity entity, Building? next)
+    {
+        if (!world.Has<Building>(entity))
+        {
+            return Refusal.Gone;
+        }
+        if (world.Has<Site>(entity) || world.Has<Demolition>(entity))
+        {
+            return Refusal.NotReady;
+        }
+        world.Remove<WorkDone>(entity);
+        world.Set(entity, new Demolition(world.Now, next));
+        return Refusal.None;
+    }
+
+    /// <summary>The building opens again.</summary>
+    internal static void Stop(World world, Entity entity)
+    {
+        world.Remove<Demolition>(entity);
+        world.Remove<WorkDone>(entity);
+    }
+
+    /// <summary>Adds work. It is true when the building is gone.</summary>
+    internal static bool Work(World world, Entity entity, int work)
+    {
+        var done = Done(world, entity) + work;
+        if (done < Work(world, entity))
+        {
+            world.Set(entity, new WorkDone(done));
+            return false;
+        }
+        Finish(world, entity);
+        return true;
+    }
+
+    private static void Finish(World world, Entity entity)
+    {
+        var building = world.Get<Building>(entity);
+        var next = world.Get<Demolition>(entity).Next;
+        var held = world.TryGet<Stock>(entity, out var stock) ? stock.Held : Amounts.Empty;
+        if (world.TryGet<Field>(entity, out var field))
+        {
+            field.Clear(world);
+        }
+        world.Destroy(entity);
+        foreach (var good in GoodKinds.All)
+        {
+            var amount = held[good] + (building.Kind.Cost[good] / 2);
+            if (amount > 0)
+            {
+                Piles.Drop(world, building.Entrance.Center, good, amount);
+            }
+        }
+        // The town can change during the work, so the place needs a new check.
+        if (next == null)
+        {
+            return;
+        }
+        var refusal = Placement.Check(world, next);
+        if (refusal == Refusal.None)
+        {
+            Construction.Found(world, next, false);
+        }
+        else
+        {
+            world.Set(world.Create(), new RefusedOrder(world.Now, new Replace(entity.Id, next.Type), refusal));
+        }
+    }
+
+    // Faster than to build.
+    private static int Work(World world, Entity entity) => world.Get<Building>(entity).Kind.Work / 2;
+
+    private static int Done(World world, Entity entity) => world.TryGet<WorkDone>(entity, out var work) ? work.Amount : 0;
+}

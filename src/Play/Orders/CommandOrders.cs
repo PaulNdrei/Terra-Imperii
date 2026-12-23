@@ -15,6 +15,8 @@ public static class CommandOrders
     {
         Command.LeaveJob => [.. selected.Where(id => world.Has<Job>(new(id))).Select(id => new LeaveJob(id))],
         Command.CancelSite => [.. selected.Where(id => Kind.Of(world, id).Thing == Thing.Site).Select(id => new CancelSite(id))],
+        Command.KeepBuilding => [.. selected.Where(id => Kind.Of(world, id).Thing == Thing.Demolition).Select(id => new CancelSite(id))],
+        Command.Demolish => [.. selected.Where(id => Kind.Of(world, id).Thing == Thing.Building).Select(id => new Demolish(id))],
         Command.PutDown =>
         [
             .. from id in selected

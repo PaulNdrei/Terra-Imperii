@@ -143,7 +143,7 @@ public sealed class Selection
     {
         Thing.Adult => 4,
         Thing.Child => 3,
-        Thing.Building or Thing.Site => kind.Type == Sim.Buildings.BuildingType.Road ? 1 : 2,
+        Thing.Building or Thing.Site or Thing.Demolition => kind.Type == Sim.Buildings.BuildingType.Road ? 1 : 2,
         _ => 0,
     };
 

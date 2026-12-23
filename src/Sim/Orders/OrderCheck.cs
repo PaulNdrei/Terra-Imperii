@@ -1,0 +1,93 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Orders;
+
+/// <summary>
+/// The door for orders. An order can come from another computer, so nothing in it is certain. After this check, the
+/// rules can trust its form. They still ask if the world allows it.
+/// </summary>
+internal static class OrderCheck
+{
+    private const int MostUnits = 1_000;
+
+    /// <summary>The form of the order: no missing part, no unknown value and no senseless number.</summary>
+    public static Refusal Form(Order? order) => order switch
+    {
+        PlaceBuilding place => Known(place.Type) && IsTurn(place.Turn) ? Refusal.None : Refusal.Malformed,
+        PlaceFarm farm => farm.Field != null && IsTurn(farm.Turn) ? Refusal.None : Refusal.Malformed,
+        PlaceRoad { Cells.Count: > 0 } road => road.Cells.Count > PlaceRoad.MostCells ? Refusal.TooLarge : Refusal.None,
+        Send { Errand: { } errand } => IsErrand(errand) ? Refusal.None : Refusal.Malformed,
+        Perform { Act: { } act } => IsAct(act) ? Refusal.None : Refusal.Malformed,
+        Replace replace => Known(replace.Type) ? Refusal.None : Refusal.Malformed,
+        CancelSite or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
+        _ => Refusal.Malformed,
+    };
+
+    /// <summary>The errand fits its target now. An errand that can never end would hold the person for ever.</summary>
+    public static Refusal Errand(World world, Entity person, Errand errand)
+    {
+        var to = new Entity(errand.To);
+        if (!world.Has<Position>(to))
+        {
+            return Refusal.Gone;
+        }
+        var fits = errand.Kind switch
+        {
+            ErrandKind.Haul => world.Has<Stock>(to) && errand.From != errand.To,
+            ErrandKind.Build => world.Has<Site>(to),
+            ErrandKind.Demolish => world.Has<Demolition>(to),
+            ErrandKind.Chop => world.Has<Tree>(to),
+            ErrandKind.Craft => Storage.IsReady(world, to) && world.TryGet<Building>(to, out var building) && building.Kind.Recipe != null,
+            _ => world.Has<Plot>(to),
+        };
+        if (!fits)
+        {
+            return Refusal.WrongPlace;
+        }
+        return errand.Kind == ErrandKind.Haul ? Haul(world, person, errand, to) : Refusal.None;
+    }
+
+    private static Refusal Haul(World world, Entity person, Errand errand, Entity to)
+    {
+        if (Storage.Room(world, to, errand.Good) <= 0)
+        {
+            return Refusal.NoRoom;
+        }
+        if (errand.From == 0)
+        {
+            return world.Get<Hands>(person).Holds(errand.Good) > 0 ? Refusal.None : Refusal.HandsEmpty;
+        }
+        var from = new Entity(errand.From);
+        var there = world.TryGet<Pile>(from, out var pile)
+            ? (pile.Good == errand.Good ? pile.Amount : 0)
+            : world.TryGet<Stock>(from, out var stock) ? stock.Held[errand.Good] : 0;
+        return !world.Has<Position>(from) ? Refusal.Gone : there > 0 ? Refusal.None : Refusal.NothingThere;
+    }
+
+    private static bool IsErrand(Errand errand) =>
+        Known(errand.Kind) && (errand.Kind != ErrandKind.Haul || (IsGood(errand.Good) && IsAmount(errand.Amount)));
+
+    private static bool IsAct(Act act) => Known(act.Deed) && act.Deed switch
+    {
+        Deed.Wait => act.Amount is > 0 and <= Calendar.TicksPerDay,
+        Deed.Walk => act.Place == null || act.Target == 0,
+        Deed.Take or Deed.Put => IsGood(act.Good) && IsAmount(act.Amount),
+        _ => true,
+    };
+
+    private static bool Known<T>(T value)
+        where T : struct, Enum => Enum.IsDefined(value);
+
+    private static bool IsTurn(int turn) => turn is >= 0 and <= 3;
+
+    private static bool IsAmount(int amount) => amount is > 0 and <= MostUnits;
+
+    private static bool IsGood(Good good) => good != Good.None && Known(good);
+}

@@ -68,9 +68,11 @@ internal sealed partial class BuildingView : Node3D
 
     public bool IsReady => _stageShown == 4;
 
-    /// <summary>Shows the building at a part of its work, from 0 to 1000.</summary>
-    public void Show(int progress)
+    /// <summary>Shows the building at a part of its work, from 0 to 1000. A demolition goes the other way.</summary>
+    public void Show(int progress, bool isDown = false)
     {
+        // The stakes around it show the order before the first tile falls.
+        _stakes.Visible = isDown || _stageShown == 0;
         var stage = progress switch
         {
             <= 0 => 0,
@@ -85,9 +87,9 @@ internal sealed partial class BuildingView : Node3D
         }
 
         // A new part grows out of the ground. A building that was there at the start of the game does not.
-        _rise = _stageShown < 0 ? 1 : 0;
+        _rise = _stageShown < 0 || isDown ? 1 : 0;
         _stageShown = stage;
-        _stakes.Visible = stage == 0;
+        _stakes.Visible = isDown || stage == 0;
         _stage.Visible = stage is 1 or 2 or 3;
         _stage.Mesh = _stage.Visible ? Model.Part($"Stage{stage}") : null;
         _body.Visible = _roof.Visible = stage == 4;

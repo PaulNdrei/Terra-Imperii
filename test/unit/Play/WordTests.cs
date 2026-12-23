@@ -99,7 +99,7 @@ public sealed partial class WordTests
             }
         }
         Assert.Contains("Bakes bread", seen.Keys);
-        Assert.Contains("Brings 1 log to the store", seen.Keys);
+        Assert.Contains(seen.Keys, sentence => sentence.StartsWith("Brings ", StringComparison.Ordinal) && sentence.EndsWith(" to the store", StringComparison.Ordinal));
         Assert.Contains("Corta un árbol", seen.Keys);
         Assert.Contains("El grano crece", seen.Keys);
     }

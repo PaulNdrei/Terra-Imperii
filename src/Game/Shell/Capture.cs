@@ -12,9 +12,9 @@ public sealed partial class Capture(string file) : Node
 {
     // The shadows and the light need some frames to settle.
     private const int FramesToWait = 12;
-    private readonly double _seconds = double.Parse(Arguments.Value("after") ?? "0", CultureInfo.InvariantCulture);
-    private double _passed;
+    private readonly double _after = double.Parse(Arguments.Value("after") ?? "0", CultureInfo.InvariantCulture);
     private int _frames;
+    private double _passed;
 
     public Capture()
         : this("capture.png")
@@ -32,7 +32,7 @@ public sealed partial class Capture(string file) : Node
     public override void _Process(double delta)
     {
         _passed += delta;
-        if (++_frames < FramesToWait || _passed < _seconds)
+        if (++_frames < FramesToWait || _passed < _after)
         {
             return;
         }

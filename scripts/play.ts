@@ -1,5 +1,6 @@
 // `bun run play`: compiles the C# code and opens the game.
 import { join } from "node:path";
+import { importAssets } from "./lib/import-assets.ts";
 import { programPath, toolEnvironment } from "./lib/tools.ts";
 
 const project = join(import.meta.dirname, "..", "src", "Game");
@@ -9,5 +10,5 @@ const built = run([programPath("dotnet"), "build", project, "-v", "quiet"]);
 if (built !== 0) process.exit(built);
 // Godot plays only imported music and sounds. A fresh copy of the repository has none.
 const godot = programPath("godot");
-Bun.spawnSync([godot, "--headless", "--path", project, "--import"], { env: toolEnvironment() });
+importAssets();
 process.exit(run([godot, "--path", project, ...process.argv.slice(2)]));

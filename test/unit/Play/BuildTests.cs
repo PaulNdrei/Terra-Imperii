@@ -99,6 +99,31 @@ public sealed class BuildTests
         Assert.Equal(new Holding(0, 3, 0, 0), count[(int)Good.Grain]);
     }
 
+    [Fact]
+    public void The_player_knows_how_many_trees_must_fall()
+    {
+        _town.Tree(30, 30);
+        _town.Tree(40, 40);
+        var draft = Draft.At(_town.World, BuildingType.Hut, SmallTown.At(30, 30), 0);
+        Assert.Equal((true, 1), (draft.Fits, draft.Trees(_town.World)));
+        Assert.Equal(1, Draft.Road(_town.World, new(28, 30), new(32, 30)).Trees(_town.World));
+    }
+
+    [Fact]
+    public void Many_buildings_change_at_once_and_the_ones_that_do_not_fit_stay()
+    {
+        var free = _town.Building(BuildingType.Hut, 10, 10).Id;
+        var tight = _town.Building(BuildingType.Hut, 30, 30).Id;
+        _town.Building(BuildingType.Hut, 30, 26);
+        var change = Replacing.Of(_town.World, [free, tight], BuildingType.Store);
+        Assert.Equal([free], change.Fits);
+        Assert.Equal((tight, Refusal.SomethingInTheWay), change.Refused.Single());
+        Assert.Equal(("order.replace-some", new Replace(free, BuildingType.Store)), (change.Response.Text, change.Response.Orders.Single()));
+        Assert.Equal("refusal.SomethingInTheWay", Replacing.Of(_town.World, [tight], BuildingType.Store).Response.Text);
+        Assert.Equal("order.replace", Replacing.Of(_town.World, [free], BuildingType.Well).Response.Text);
+        Assert.False(Replacing.CanBecome(BuildingType.Farm));
+    }
+
     // The rules know only the cells of a site, and the picture only the model. This test keeps them together.
     [Fact]
     public void Each_model_fits_on_its_site_nearly_in_real_size()

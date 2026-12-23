@@ -71,7 +71,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private HBoxContainer One(int id) => Kind.Of(World, id) switch
     {
         { IsPerson: true } => Person(id),
-        { Thing: Thing.Building or Thing.Site } kind => Building(id, kind),
+        { IsBuilt: true } kind => Building(id, kind),
         { Thing: Thing.Pile } => Card(
             _studio.Of(World.Get<Pile>(new(id)).Good),
             () => World.TryGet<Pile>(new(id), out var pile) ? TopBar.Capital(Texts[$"units.{pile.Good}", pile.Amount]) : "",
@@ -137,10 +137,11 @@ internal sealed partial class SelectionPanel : MarblePlate
     {
         var entity = new Entity(id);
         List<Control> parts = [];
-        if (kind.Thing == Thing.Site)
+        if (kind.Thing != Thing.Building)
         {
             var bar = new SkillLine();
-            _live.Add(() => bar.Set(Texts["progress"], Construction.Progress(World, entity) / 1000f));
+            var isSite = kind.Thing == Thing.Site;
+            _live.Add(() => bar.Set(Texts["progress"], (isSite ? Construction.Progress(World, entity) : Demolishing.Progress(World, entity)) / 1000f));
             parts.Add(bar);
         }
         else
@@ -247,7 +248,7 @@ internal sealed partial class SelectionPanel : MarblePlate
 
     private string NameOf(Kind kind, int count) => kind.Thing switch
     {
-        Thing.Adult or Thing.Child or Thing.Site => Texts[$"many.{kind.Thing}", count],
+        Thing.Adult or Thing.Child or Thing.Site or Thing.Demolition => Texts[$"many.{kind.Thing}", count],
         Thing.Building => $"{Texts[$"building.{kind.Type}"]} ×{count}",
         _ => Texts["many.things", count],
     };
@@ -258,7 +259,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         var kind = Kind.Of(World, id);
         var picture = kind.IsPerson
             ? _studio.Of(new Look(World.Get<Citizen>(new(id)).Sex == Sex.Female, kind.Thing == Thing.Child, id, 1))
-            : kind.Thing is Thing.Building or Thing.Site ? _studio.Of(kind.Type) : _studio.Of(Good.Wood);
+            : kind.IsBuilt ? _studio.Of(kind.Type) : _studio.Of(Good.Wood);
         return new SlotButton(size, "", () => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift)), picture)
         {
             Tip = () => Kind.Of(World, id).IsPerson

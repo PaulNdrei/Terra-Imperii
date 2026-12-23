@@ -19,6 +19,13 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
 
     public bool Fits => Reason == Refusal.None;
 
+    /// <summary>The trees that people must cut first.</summary>
+    public int Trees(World world)
+    {
+        var cells = Building.Cells().Concat(Cells).ToHashSet();
+        return world.All<Tree>().Count(item => cells.Contains(Cell.Of(world.Get<Position>(item.Entity))));
+    }
+
     /// <summary>The number of sites, for the price.</summary>
     public int Copies => Building.Type == BuildingType.Road ? Cells.Count - Bad.Count : 1;
 

@@ -23,6 +23,10 @@ internal sealed class CostMap
     private readonly Dictionary<int, int> _exits = [];
     private int[]? _regions;
 
+    // For each cell, the tick of its road. A field that is older than the road uses the cost of the bare land.
+    private readonly int[] _pavedAt;
+    private readonly List<(int Since, int Cell)> _roads = [];
+
     public CostMap(Land land)
     {
         (Width, Height) = (land.Columns + (2 * Ring), land.Rows + (2 * Ring));
@@ -36,6 +40,8 @@ internal sealed class CostMap
             }
         }
         _cost = [.. _land];
+        _pavedAt = new int[_land.Length];
+        Array.Fill(_pavedAt, int.MinValue);
     }
 
     /// <summary>The cells from west to east, with the ring.</summary>
@@ -55,11 +61,19 @@ internal sealed class CostMap
     /// <summary>The cell itself, or the entrance of the building that stands on it.</summary>
     public int Outside(int cell) => Exit(Exit(cell));
 
-    /// <summary>Reads all buildings and fields again. It gives the cells whose cost is different now.</summary>
+    /// <summary>
+    /// Reads all buildings and fields again. It gives the cells whose cost is different now for every walker. A new
+    /// road is not one of them: see <see cref="PavedBetween"/>.
+    /// </summary>
     public List<int> Update(World world)
     {
         byte[] next = [.. _land];
         _exits.Clear();
+        foreach (var (_, cell) in _roads)
+        {
+            _pavedAt[cell] = int.MinValue;
+        }
+        _roads.Clear();
         foreach (var (entity, building) in world.All<Building>())
         {
             if (world.TryGet<Field>(entity, out var field))
@@ -73,6 +87,15 @@ internal sealed class CostMap
             {
                 var road = Index(building.Entrance);
                 next[road] = world.Has<Site>(entity) ? next[road] : (byte)Road;
+                if (world.TryGet<Paved>(entity, out var paved))
+                {
+                    _pavedAt[road] = (int)paved.Since;
+                    _roads.Add(((int)paved.Since, road));
+                }
+                continue;
+            }
+            if (!Construction.IsClear(world, entity))
+            {
                 continue;
             }
             foreach (var cell in building.Cells())
@@ -84,13 +107,18 @@ internal sealed class CostMap
         List<int> changed = [];
         for (var i = 0; i < next.Length; i++)
         {
-            if (next[i] != _cost[i])
+            if (next[i] == _cost[i])
+            {
+                continue;
+            }
+            // Only a cell that opens or closes can part the land.
+            _regions = next[i] == 0 || _cost[i] == 0 ? null : _regions;
+            if (_pavedAt[i] == int.MinValue)
             {
                 changed.Add(i);
             }
         }
         _cost = next;
-        _regions = changed.Count > 0 ? null : _regions;
         return changed;
     }
 
@@ -120,8 +148,17 @@ internal sealed class CostMap
     /// <summary>The cell in one of 8 directions, open or not. The start must not be in the ring.</summary>
     public int Beside(int cell, int direction) => cell + _steps[direction];
 
-    /// <summary>The cost of one step. It is the same in both directions.</summary>
-    public int Step(int from, int to, int direction) => (_cost[from] + _cost[to]) * (direction > 3 ? 7 : 5) / 10;
+    /// <summary>The roads that were finished from the first tick up to the second one, without the second one.</summary>
+    public IEnumerable<int> PavedBetween(long from, long to) =>
+        _roads.Where(road => road.Since >= from && road.Since < to).Select(road => road.Cell);
+
+    /// <summary>
+    /// The cost of one step for someone who knows the roads from before the tick. It is the same in both directions.
+    /// </summary>
+    public int Step(int from, int to, int direction, long knownBefore) =>
+        (Known(from, knownBefore) + Known(to, knownBefore)) * (direction > 3 ? 7 : 5) / 10;
+
+    private int Known(int cell, long knownBefore) => _pavedAt[cell] < knownBefore ? _cost[cell] : _land[cell];
 
     private static byte LandCost(Land land, int c, int r)
     {

@@ -37,7 +37,7 @@ public static class ActionRules
             case Deed.Wait:
                 return Refusal.None;
             case Deed.Walk:
-                return act.Place is { } place
+                return act.Target == 0 && act.Place is { } place
                     ? OnTheMap(world, place)
                     : world.Has<Position>(target) ? Refusal.None : Refusal.Gone;
             case Deed.Put when act.Target == 0:
@@ -51,6 +51,10 @@ public static class ActionRules
         {
             return Refusal.TooFar;
         }
+        if (act.Deed is Deed.Chop or Deed.Build or Deed.Sow or >= Deed.Dig && world.Get<Hands>(person).Load != Good.None)
+        {
+            return Refusal.HandsFull;
+        }
         return act.Deed switch
         {
             Deed.Enter => world.TryGet<Building>(target, out var building) && !building.Kind.Open
@@ -62,6 +66,7 @@ public static class ActionRules
             Deed.Build => !world.Has<Site>(target) || !Reach.Inside(world, from, target)
                 ? Refusal.WrongPlace
                 : Construction.CanBuild(world, target) ? Refusal.None : Refusal.NotReady,
+            Deed.Demolish => world.Has<Demolition>(target) && Reach.Inside(world, from, target) ? Refusal.None : Refusal.WrongPlace,
             Deed.Sow or Deed.Harvest => CheckPlot(world, person, act.Deed, target),
             _ => CheckCraft(world, from, act.Deed, target),
         };
@@ -73,13 +78,21 @@ public static class ActionRules
         var skill = SkillOf(world, act);
         var work = Body.Work(world.Get<Citizen>(person), world.Get<Skills>(person), skill, world.Now);
         var needsTool = act.Deed is Deed.Chop or Deed.Dig or Deed.Sow or Deed.Harvest;
-        return Math.Max(1, needsTool && !world.Get<Hands>(person).HasTool ? work * BareHands / 100 : work);
+        return Math.Max(1, needsTool && !HasToolFor(world, person, skill) ? work * BareHands / 100 : work);
+    }
+
+    /// <summary>The tool of another trade does not help: an axe breaks no stone.</summary>
+    internal static bool HasToolFor(World world, Entity person, Skill skill)
+    {
+        var hands = world.Get<Hands>(person);
+        return hands.HasTool
+            && (!world.TryGet<Building>(new(hands.ToolHome), out var home) || home.Kind.Skill == skill);
     }
 
     internal static Skill SkillOf(World world, Act act) => act.Deed switch
     {
         Deed.Chop => Skill.Woodcutting,
-        Deed.Build => Skill.Building,
+        Deed.Build or Deed.Demolish => Skill.Building,
         Deed.Sow or Deed.Harvest => Skill.Farming,
         >= Deed.Dig when world.TryGet<Building>(new(act.Target), out var building) => building.Kind.Skill,
         _ => Skill.None,

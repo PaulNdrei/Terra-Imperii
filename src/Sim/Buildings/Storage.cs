@@ -17,6 +17,10 @@ public static class Storage
         {
             return kind.Cost[good];
         }
+        if (world.Has<Demolition>(entity))
+        {
+            return 0;
+        }
         if (kind.ShelfLimit > 0)
         {
             return GoodKinds.Of(good).Stored ? kind.ShelfLimit : 0;
@@ -44,17 +48,20 @@ public static class Storage
     public static bool Offers(World world, Entity entity, Good good)
     {
         var kind = world.Get<Building>(entity).Kind;
-        return !world.Has<Site>(entity) && (kind.ShelfLimit > 0 || IsOutput(kind, good));
+        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || IsOutput(kind, good)));
     }
 
     public static bool IsStore(World world, Entity entity) =>
-        !world.Has<Site>(entity) && world.Get<Building>(entity).Kind.ShelfLimit > 0;
+        IsReady(world, entity) && world.Get<Building>(entity).Kind.ShelfLimit > 0;
+
+    /// <summary>The building is open: nobody builds it or takes it down.</summary>
+    public static bool IsReady(World world, Entity entity) => !world.Has<Site>(entity) && !world.Has<Demolition>(entity);
 
     /// <summary>The goods for one batch are here, and the batch has room.</summary>
     public static bool CanCraft(World world, Entity entity)
     {
         var recipe = world.Get<Building>(entity).Kind.Recipe;
-        if (recipe == null || world.Has<Site>(entity) || Room(world, entity, recipe.Out) < recipe.Amount)
+        if (recipe == null || !IsReady(world, entity) || Room(world, entity, recipe.Out) < recipe.Amount)
         {
             return false;
         }

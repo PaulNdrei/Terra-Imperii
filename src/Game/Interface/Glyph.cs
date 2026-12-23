@@ -20,6 +20,9 @@ internal enum Sign
     ShowWorkers,
     BuildAnother,
     CancelSite,
+    Replace,
+    Demolish,
+    KeepBuilding,
     Center,
     Warning,
     Done,
@@ -109,6 +112,20 @@ internal sealed partial class Glyph : Control
             case Sign.Close or Sign.CancelSite:
                 Line(2.8f, new(6, 6), new(18, 18));
                 Line(2.8f, new(18, 6), new(6, 18));
+                break;
+            case Sign.Replace:
+                DrawArc(new(12, 12), 7.5f, Mathf.Pi * 1.1f, Mathf.Pi * 1.85f, 20, _color, 2.4f, true);
+                DrawArc(new(12, 12), 7.5f, Mathf.Pi * 0.1f, Mathf.Pi * 0.85f, 20, _color, 2.4f, true);
+                Fill(new(16.5f, 10.5f), new(22, 10.5f), new(20, 5));
+                Fill(new(7.5f, 13.5f), new(2, 13.5f), new(4, 19));
+                break;
+            case Sign.Demolish:
+                // A broken house.
+                Fill(new(3, 21), new(3, 11), new(8, 6), new(10.5f, 10), new(8.5f, 13), new(11, 16), new(9, 21));
+                Fill(new(14, 21), new(15.5f, 17), new(13.5f, 14), new(16, 10.5f), new(20, 12.5f), new(20, 21));
+                break;
+            case Sign.KeepBuilding:
+                House(12, 11);
                 break;
             case Sign.GiveWork:
                 Hammer();

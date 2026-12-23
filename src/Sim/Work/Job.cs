@@ -19,6 +19,7 @@ public enum ErrandKind : byte
     Craft,
     Sow,
     Harvest,
+    Demolish,
 }
 
 /// <summary>

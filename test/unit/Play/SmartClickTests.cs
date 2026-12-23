@@ -79,6 +79,32 @@ public sealed class SmartClickTests
     }
 
     [Fact]
+    public void A_site_in_a_wood_gets_its_ground_free_first()
+    {
+        var trees = (int[])[_town.Tree(31, 31).Id, _town.Tree(32, 31).Id];
+        var response = Click(People(3), _town.Site(BuildingType.WoodCamp, 30, 30))!;
+        Assert.Equal("order.clear", response.Text);
+        Assert.Equal(trees, response.Orders.Cast<Send>().Select(order => order.Errand.To).Distinct().Order());
+    }
+
+    [Fact]
+    public void People_help_to_take_a_building_down()
+    {
+        var hut = _town.Building(BuildingType.Hut, 30, 30);
+        _town.Order(CommandOrders.Of(_town.World, Command.Demolish, [hut.Id]).Single());
+        _town.Run(1);
+        var orders = Click(People(6), hut)!.Orders.Cast<Send>().ToArray();
+        Assert.Equal(Construction.MostBuilders, orders.Length);
+        Assert.All(orders, order => Assert.Equal(new Errand(ErrandKind.Demolish, hut.Id), order.Errand));
+        Assert.Equal(new CancelSite(hut.Id), CommandOrders.Of(_town.World, Command.KeepBuilding, [hut.Id]).Single());
+        foreach (var order in orders)
+        {
+            _town.Order(order);
+        }
+        _town.Until(() => !_town.World.Has<Building>(hut), 3_000);
+    }
+
+    [Fact]
     public void A_site_without_goods_in_the_city_says_why()
     {
         var site = _town.Site(BuildingType.Hut, 30, 30);

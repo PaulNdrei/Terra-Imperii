@@ -3,6 +3,7 @@
 // A cloud machine has no graphics card: run it as `xvfb-run bun run capture`.
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { importAssets } from "./lib/import-assets.ts";
 import { programPath, toolEnvironment } from "./lib/tools.ts";
 
 const limits = { triangles: 1_500_000, drawCalls: 1500 };
@@ -20,7 +21,7 @@ const build = Bun.spawnSync([programPath("dotnet"), "build", project, "-v", "qui
 });
 if (build.exitCode !== 0) process.exit(1);
 const godot = programPath("godot");
-Bun.spawnSync([godot, "--headless", "--path", project, "--import"], { env });
+importAssets();
 const game = Bun.spawnSync(
   [godot, "--audio-driver", "Dummy", "--path", project, "--", `--capture=${file}`, ...options],
   {

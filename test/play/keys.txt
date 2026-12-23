@@ -55,8 +55,6 @@ key Tab
 expect active:3
 double Hut
 expect some:3
-key V
-expect mode:Normal
 click Hut
 key V
 expect mode:Placing

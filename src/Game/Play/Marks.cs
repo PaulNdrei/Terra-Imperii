@@ -83,7 +83,7 @@ internal sealed partial class Marks : Node3D
         foreach (var id in _play.Selection.Items.Append(Hover).Where(id => id != 0).Distinct())
         {
             var kind = Kind.Of(world, id);
-            if (kind.Thing is Thing.Tree or Thing.Pile or Thing.Stone || kind is { Thing: Thing.Building or Thing.Site, Type: BuildingType.Road })
+            if (kind.Thing is Thing.Tree or Thing.Pile or Thing.Stone || kind is { IsBuilt: true, Type: BuildingType.Road })
             {
                 var at = world.Get<Position>(new(id));
                 Ring(new(at.X / 1000f, 0, at.Z / 1000f), 1.25f, _play.Selection.Has(id) ? Selected : Hovered);

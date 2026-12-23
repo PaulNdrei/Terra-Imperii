@@ -1,0 +1,15 @@
+# Demolish a hut, stop it, and change two huts to wells at once.
+click Hut
+key X
+until down:Hut 3
+key X
+until down:Hut:0 3
+shift-click Hut:1
+expect selected:2
+key C
+expect mode:Replacing
+key E
+expect mode:Normal
+until down:Hut:2 3
+speed 20
+until site:Well:2 60

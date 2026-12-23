@@ -50,6 +50,14 @@ internal sealed class TaskBoard
         {
             _offers.Add(new(ErrandKind.Build, Good.None) { To = site });
         }
+        foreach (var (old, _) in world.All<Demolition>())
+        {
+            _offers.Add(new(ErrandKind.Demolish, Good.None) { To = old });
+        }
+        foreach (var (tree, _) in world.All<Felling>())
+        {
+            _offers.Add(new(ErrandKind.Chop, Good.None) { To = tree });
+        }
         foreach (var (into, good) in needs)
         {
             _offers.Add(new(ErrandKind.Haul, good) { To = into, IsNeed = true });
@@ -140,6 +148,19 @@ internal sealed class TaskBoard
             (offer.Start, offer.Base) = (Reach(offer.To), -BuildFirst - Patience(offer.To));
             return;
         }
+        if (offer.Kind == ErrandKind.Demolish)
+        {
+            offer.IsOpen = _ledger.Claims(offer.To.Id) < Construction.MostBuilders;
+            (offer.Start, offer.Base) = (Reach(offer.To), -BuildFirst);
+            return;
+        }
+        if (offer.Kind == ErrandKind.Chop)
+        {
+            offer.IsOpen = _ledger.Claims(offer.To.Id) == 0;
+            offer.Start = Reach(offer.To);
+            offer.Base = -BuildFirst - Patience(new(_world.Get<Felling>(offer.To).Site));
+            return;
+        }
         // Most offers stay as they were: look for a partner only when the last one is used up.
         if (offer.IsOpen && _ledger.Room(offer.To, offer.Good) > 0 && _ledger.Available(offer.From, offer.Good) > 0)
         {
@@ -226,9 +247,9 @@ internal sealed class TaskBoard
     private Errand? Accept(Offer offer, Entity person)
     {
         _version++;
-        if (offer.Kind == ErrandKind.Build)
+        if (offer.Kind != ErrandKind.Haul)
         {
-            return Promise(new(ErrandKind.Build, offer.To.Id), person);
+            return Promise(new(offer.Kind, offer.To.Id), person);
         }
         var lift = Hands.Empty.Room(offer.Good, Body.MostWeight(_world.Get<Citizen>(person), _world.Now));
         var amount = Math.Min(lift, Math.Min(_ledger.Available(offer.From, offer.Good), _ledger.Room(offer.To, offer.Good)));

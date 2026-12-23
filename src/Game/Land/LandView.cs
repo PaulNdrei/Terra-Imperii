@@ -10,6 +10,7 @@ public sealed partial class LandView : Node3D
     private readonly SimWorld _world;
     private readonly Relief _relief;
     private readonly List<PlantedTree> _trees;
+    private GroundCover? _cover;
 
     public LandView(SimWorld world)
     {
@@ -27,26 +28,48 @@ public sealed partial class LandView : Node3D
     /// <summary>The height of the ground, or of the water over it.</summary>
     public float SurfaceAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.DepthAt(x, z), 0);
 
-    /// <summary>The number of trees in a circle.</summary>
-    public int TreesNear(float x, float z, float radius) =>
-        _trees.Count(tree => new Vector2(tree.X - x, tree.Z - z).LengthSquared() < radius * radius);
+    /// <summary>How much the trees in front of a camera hide, for a camera at a place that looks along a way.</summary>
+    public float TreesInFront(Vector2 eye, Vector2 way)
+    {
+        var hidden = 0f;
+        foreach (var tree in _trees)
+        {
+            var to = new Vector2(tree.X, tree.Z) - eye;
+            var ahead = to.Dot(way);
+            if (ahead is > -8 and < 85 && Mathf.Abs(to.Cross(way)) < 12 + (ahead * 0.7f))
+            {
+                hidden += 1 - (Mathf.Max(ahead, 0) / 95);
+            }
+        }
+        return hidden;
+    }
+
+    /// <summary>
+    /// Takes the grass, the flowers and the small stones away inside an outline, in metres. A building or a farm calls
+    /// it for its place. The trees belong to the rules, so they stay.
+    /// </summary>
+    public void ClearPlants(params Vector2[] outline) => _cover?.Clear(outline);
 
     public override void _Ready()
     {
         var country = PlantedTrees.OfCountry(_relief);
-        var textures = new LandTextures(_relief, [.. _trees, .. country]);
+        var textures = new LandTextures(_relief);
         ShaderMaterial Material(string name)
         {
             var material = new ShaderMaterial { Shader = GD.Load<Shader>($"res://Land/{name}.gdshader") };
             textures.Give(material);
             return material;
         }
-        TerrainMesh.Build(this, _relief, Material("terrain"));
+        var (ground, grass) = (Material("terrain"), Material("grass"));
+        TerrainMesh.Build(this, _relief, ground);
         WaterMesh.Build(this, _relief, Material("water"));
         var (foliage, stone) = (Material("foliage"), Material("stone"));
-        AddChild(new ForestView(_world, _relief, foliage, country));
-        Undergrowth.Build(this, _relief, textures, foliage, stone);
+        _cover = new GroundCover(_relief, _trees, country, [ground, grass], foliage, stone);
+        AddChild(_cover);
+        var forest = new ForestView(_world, _relief, foliage, Material("near_foliage"), country);
+        forest.Changed += () => _cover.Follow(forest.Trees);
+        AddChild(forest);
         Undergrowth.BuildOutcrops(this, _world, _relief, stone);
-        AddChild(new GrassCarpet(_relief, Material("grass")));
+        AddChild(new GrassCarpet(_relief, grass));
     }
 }

@@ -18,6 +18,11 @@ public static class BuildingWords
         {
             return Site(world, texts, entity);
         }
+        if (world.TryGet<Demolition>(entity, out var demolition))
+        {
+            var share = Demolishing.Progress(world, entity) / 10;
+            return demolition.Next is { } next ? texts["state.replace", texts[$"building.{next.Type}"], share] : texts["state.demolition", share];
+        }
         if (Storage.IsStore(world, entity))
         {
             return texts[IsFull(world, entity) ? "state.store-full" : "state.Store"];
@@ -72,6 +77,10 @@ public static class BuildingWords
 
     private static string Site(World world, Texts texts, Entity site)
     {
+        if (!Construction.IsClear(world, site))
+        {
+            return texts["state.site-trees"];
+        }
         if (Construction.CanBuild(world, site))
         {
             return texts["state.site", Construction.Progress(world, site) / 10];

@@ -6,7 +6,7 @@ namespace Terra.Game.Land;
 internal static class TerrainMesh
 {
     // The distances where the ground of the map changes its detail.
-    private const float NearEnd = 300;
+    private const float NearEnd = 220;
     private const float RimEnd = 420;
 
     public static void Build(Node3D parent, Relief relief, Material material)
@@ -42,15 +42,45 @@ internal static class TerrainMesh
         {
             var mesh = new ArrayMesh();
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[i]);
+            var box = Around(relief, pieces[i].Column, pieces[i].Row, pieces[i].Cells);
+            var isNear = pieces[i].End == NearEnd;
+            if (pieces[i].Begin == NearEnd)
+            {
+                // The next detail also makes the shadow of the near ground. It is a little lower, so it shades no flat ground.
+                parent.AddChild(new MeshInstance3D
+                {
+                    Mesh = mesh,
+                    MaterialOverride = material,
+                    CustomAabb = box,
+                    Position = new(0, -0.15f, 0),
+                    VisibilityRangeEnd = NearEnd,
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly,
+                });
+            }
             parent.AddChild(new MeshInstance3D
             {
                 Mesh = mesh,
                 MaterialOverride = material,
+                CustomAabb = box,
                 VisibilityRangeBegin = pieces[i].Begin,
                 VisibilityRangeEnd = pieces[i].End,
-                CastShadow = pieces[i].Step > 4 ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On,
+                CastShadow = isNear || pieces[i].Step > 4 ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On,
             });
         }
+    }
+
+    // Two details of one piece need the same box, because Godot measures the distance from its middle.
+    private static Aabb Around(Relief relief, int column, int row, int cells)
+    {
+        var (low, high) = (float.MaxValue, float.MinValue);
+        for (var i = 0; i < 17 * 17; i++)
+        {
+            var height = relief.Height(column + (i % 17 * cells / 16), row + (i / 17 * cells / 16));
+            (low, high) = (Mathf.Min(low, height), Mathf.Max(high, height));
+        }
+        var length = cells * Relief.Cell;
+        var margin = cells * 0.12f;
+        return new(new(column * Relief.Cell, low - margin, row * Relief.Cell), new(length, high - low + (2 * margin), length));
     }
 
     private static Godot.Collections.Array Piece(Relief relief, int column, int row, int cells, int step)

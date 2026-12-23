@@ -42,7 +42,7 @@ public static class CityWords
         foreach (var (entity, site) in world.All<Site>())
         {
             var type = world.Get<Building>(entity).Type;
-            if (type == BuildingType.Road || world.Now - site.Since < SiteWaits || Construction.CanBuild(world, entity))
+            if (type == BuildingType.Road || world.Now - site.Since < SiteWaits || Construction.CanBuild(world, entity) || !Construction.IsClear(world, entity))
             {
                 continue;
             }
@@ -53,7 +53,7 @@ public static class CityWords
         }
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Kind.Jobs > 0 && !world.Has<Site>(entity) && HireSystem.Workers(world, entity).Count == 0)
+            if (building.Kind.Jobs > 0 && Storage.IsReady(world, entity) && HireSystem.Workers(world, entity).Count == 0)
             {
                 notices.Add(new(texts["notice.no-workers", texts[$"building.{building.Type}"]], entity.Id));
             }

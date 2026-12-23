@@ -67,9 +67,19 @@ public sealed partial record Land
                 depth += Math.Max(0, water - CornerHeight(column, row));
             }
         }
-        var east = CornerHeight(c + 1, r) + CornerHeight(c + 1, r + 1) - CornerHeight(c, r) - CornerHeight(c, r + 1);
-        var south = CornerHeight(c, r + 1) + CornerHeight(c + 1, r + 1) - CornerHeight(c, r) - CornerHeight(c + 1, r);
-        return depth / 4 > WadingDepth || SlopePercent(east / 2, south / 2, CellSize) > SteepestWalk ? 0 : 10;
+        // The two triangles of HeightAt. The mean of the cell would hide a saddle.
+        var (northWest, northEast) = (CornerHeight(c, r), CornerHeight(c + 1, r));
+        var (southWest, southEast) = (CornerHeight(c, r + 1), CornerHeight(c + 1, r + 1));
+        var steep = TooSteep(northEast - northWest, southWest - northWest)
+            || TooSteep(southEast - southWest, southEast - northEast);
+        return depth / 4 > WadingDepth || steep ? 0 : 10;
+    }
+
+    // The rise from one side of a cell to the other, to the east and to the south.
+    private static bool TooSteep(long east, long south)
+    {
+        const long rise = SteepestWalk * CellSize / 100;
+        return (east * east) + (south * south) > rise * rise;
     }
 
     /// <summary>The lowest and the highest height in the area from (x, z) to (x + width, z + depth).</summary>

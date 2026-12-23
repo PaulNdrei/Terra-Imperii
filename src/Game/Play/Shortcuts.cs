@@ -81,11 +81,11 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
     {
         switch (play.Mode)
         {
-            case Mode.Menu:
+            case Mode.Menu or Mode.Replacing:
                 if (BuildMenu.Of(letter) is { } type)
                 {
                     play.Use(letter);
-                    play.Hold(type);
+                    play.Choose(type);
                 }
                 return true;
             case Mode.Placing when letter == 'R':

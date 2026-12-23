@@ -28,6 +28,9 @@ internal enum Mode
 
     /// <summary>The pointer looks for a work for the selected people.</summary>
     GivingWork,
+
+    /// <summary>The menu chooses the new type of the selected buildings.</summary>
+    Replacing,
 }
 
 /// <summary>
@@ -77,10 +80,71 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
         Mode = mode;
 
         // Only the menu takes the letters away from the camera.
-        camera.HasLetters = mode != Mode.Menu;
+        camera.HasLetters = mode is not (Mode.Menu or Mode.Replacing);
     }
 
-    public void ToggleMenu() => SetMode(Mode is Mode.Menu ? Mode.Normal : Mode.Menu);
+    /// <summary>What a type of building would do with the selection.</summary>
+    public Replacing Change(BuildingType type) => Replacing.Of(world, Selection.Active(world), type);
+
+    /// <summary>A building of the menu, for a new place or in the place of the selected ones.</summary>
+    public void Choose(BuildingType type)
+    {
+        if (Mode != Mode.Replacing)
+        {
+            Hold(type);
+            return;
+        }
+        if (!Replacing.CanBecome(type))
+        {
+            return;
+        }
+        var change = Change(type);
+        Give(change.Response.Orders);
+        foreach (var (building, reason) in change.Refused.DistinctBy(item => item.Reason))
+        {
+            Answered?.Invoke(Terra.Play.Orders.Answer.No, Response.KeyOf(reason), PlaceOf(building));
+        }
+        if (change.Fits.Count > 0)
+        {
+            Answered?.Invoke(change.Response.Answer, change.Response.Text, PlaceOf(change.Fits[0]));
+        }
+        SetMode(Mode.Normal);
+    }
+
+    /// <summary>Things that are gone leave the selection. A menu for them closes.</summary>
+    public void AfterTick()
+    {
+        Selection.DropGone(world);
+        var needs = Mode switch { Mode.Replacing => Command.Replace, Mode.GivingWork => Command.GiveWork, _ => (Command?)null };
+        if (needs is { } command && !Commands.Shared(world, Selection.Active(world)).Contains(command))
+        {
+            SetMode(Mode.Normal);
+        }
+    }
+
+    /// <summary>The rules changed their mind after the click, such as for two buildings on one place.</summary>
+    public void Refused(RefusedOrder refused)
+    {
+        var key = Response.KeyOf(refused.Reason);
+        Vector2? place = refused.Order switch
+        {
+            PlaceBuilding order => new(order.Column * 2, order.Row * 2),
+            PlaceFarm order => new(order.Column * 2, order.Row * 2),
+            PlaceRoad { Cells.Count: > 0 } order => new(order.Cells[0].C * 2, order.Cells[0].R * 2),
+            Replace order when world.Has<Position>(new(order.Building)) => PlaceOf(order.Building),
+            _ => null,
+        };
+        if (place is { } at)
+        {
+            Answered?.Invoke(Terra.Play.Orders.Answer.No, key, at);
+            return;
+        }
+        Say(texts[key]);
+    }
+
+    private Vector2 PlaceOf(int id) => world.Get<Position>(new(id)) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
+
+    public void ToggleMenu() => SetMode(Mode is Mode.Menu or Mode.Replacing ? Mode.Normal : Mode.Menu);
 
     public void Hold(BuildingType type)
     {
@@ -178,6 +242,9 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
         {
             case Command.GiveWork:
                 SetMode(Mode.GivingWork);
+                break;
+            case Command.Replace:
+                SetMode(Mode.Replacing);
                 break;
             case Command.Center:
                 GoTo(selected);

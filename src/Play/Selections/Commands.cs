@@ -15,6 +15,11 @@ public enum Command
     PutDown,
     ShowWorkers,
     BuildAnother,
+
+    /// <summary>Another type of building in the same place. It also works for many buildings at once.</summary>
+    Replace,
+    Demolish,
+    KeepBuilding,
     CancelSite,
     Center,
 }
@@ -30,9 +35,8 @@ public static class Commands
         Command.GiveWork => 'R',
         Command.ShowWorkers => 'R',
         Command.Center => 'F',
-        Command.LeaveJob => 'X',
-        Command.CancelSite => 'X',
-        Command.PutDown => 'C',
+        Command.LeaveJob or Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
+        Command.PutDown or Command.Replace => 'C',
         _ => 'V',
     };
 
@@ -52,8 +56,11 @@ public static class Commands
     {
         Thing.Adult => [Command.GiveWork, Command.LeaveJob, Command.PutDown, Command.Center],
         Thing.Site => [Command.BuildAnother, Command.CancelSite, Command.Center],
-        Thing.Building when BuildingKinds.Of(kind.Type).Jobs > 0 => [Command.ShowWorkers, Command.BuildAnother, Command.Center],
-        Thing.Building => [Command.BuildAnother, Command.Center],
+        Thing.Demolition => [Command.KeepBuilding, Command.Center],
+        Thing.Building when BuildingKinds.Of(kind.Type).Open => [Command.BuildAnother, Command.Demolish, Command.Center],
+        Thing.Building when BuildingKinds.Of(kind.Type).Jobs > 0 =>
+            [Command.ShowWorkers, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
+        Thing.Building => [Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
         _ => [Command.Center],
     };
 

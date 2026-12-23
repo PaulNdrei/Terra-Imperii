@@ -24,7 +24,7 @@ public sealed class PlacementTests
     [InlineData(BuildingType.Hut, 29, 29, Refusal.SomethingInTheWay)]
     [InlineData(BuildingType.Hut, 30, 36, Refusal.BlocksAnEntrance)]
     [InlineData(BuildingType.Hut, 30, 27, Refusal.NoWayIn)]
-    [InlineData(BuildingType.Hut, 39, 39, Refusal.TreesInTheWay)]
+    [InlineData(BuildingType.Hut, 39, 39, Refusal.None)]
     [InlineData(BuildingType.Hut, 44, 39, Refusal.GoodsInTheWay)]
     public void A_place_that_does_not_fit_gets_a_clear_reason(BuildingType type, int c, int r, Refusal reason)
     {
@@ -106,5 +106,28 @@ public sealed class PlacementTests
         town.Run(1);
         Assert.Empty(town.World.All<Building>());
         Assert.Equal((3, 2), (town.Total(Good.Wood), town.Total(Good.Stone)));
+    }
+
+    [Theory]
+    [InlineData(BuildingType.Well, Refusal.BlocksAnEntrance)]
+    [InlineData(BuildingType.Road, Refusal.None)]
+    public void A_building_cannot_take_the_last_way_to_an_entrance(BuildingType type, Refusal expected)
+    {
+        // The hut looks north into a passage of one cell. The entrance is 31,29 and its last way out is 31,28.
+        var town = new SmallTown();
+        town.Building(BuildingType.Hut, 30, 30, 2);
+        town.Building(BuildingType.Hut, 28, 27, 1);
+        town.Building(BuildingType.Hut, 32, 27, 3);
+        Assert.Equal(expected, Placement.Check(town.World, new(type, 31, 28, 2)));
+    }
+
+    [Fact]
+    public void A_building_cannot_open_into_a_closed_yard()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Hut, 28, 27, 1);
+        town.Building(BuildingType.Hut, 32, 27, 3);
+        town.Building(BuildingType.Well, 31, 28, 2);
+        Assert.Equal(Refusal.NoWayIn, Placement.Check(town.World, new(BuildingType.Hut, 30, 30, 2)));
     }
 }

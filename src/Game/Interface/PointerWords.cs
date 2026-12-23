@@ -27,6 +27,9 @@ internal sealed partial class PointerWords : Control
     private readonly Label _help = Style.Text("", 12, Style.SoftInk);
     private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
 
+    private Draft? _counted;
+    private int _trees;
+
     public PointerWords(PlayState play, Controls controls, Placer placer, Func<Vector2, float> height)
     {
         (_play, _controls, _placer, _height) = (play, controls, placer, height);
@@ -87,10 +90,15 @@ internal sealed partial class PointerWords : Control
     private void Describe(Draft draft)
     {
         var type = draft.Building.Type;
+        if (draft != _counted)
+        {
+            (_counted, _trees) = (draft, draft.Trees(_play.World));
+        }
         _title.Text = Texts[$"building.{type}"];
         _state.Text = !draft.Fits ? Texts[Response.KeyOf(draft.Reason)]
             : draft.Bad.Count > 0 ? Texts["place.partly", draft.Bad.Count]
             : Placer.HasDrag(type) && !_placer.IsDragging ? Texts[$"shape.{type}"]
+            : _trees > 0 ? Texts["place.trees", _trees]
             : Texts["place.fits"];
         _state.AddThemeColorOverride("font_color", draft.Fits ? Style.Good : Style.Bad);
         var cost = BuildingKinds.Of(type).Cost;

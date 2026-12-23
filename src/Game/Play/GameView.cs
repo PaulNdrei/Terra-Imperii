@@ -38,6 +38,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private PeopleView _people = null!;
     private PlayState _play = null!;
     private CityLamps _lamps = null!;
+    private HearthSmoke _smoke = null!;
     private FinishedRoads _finished = null!;
     private Vector3 _firstPose;
     private Vector2 _firstTarget;
@@ -56,6 +57,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         AddChild(_farms = new FarmsView(world, land, paints));
         AddChild(_roads = new RoadView(world, land, paints));
         AddChild(_goods = new GoodsView(world, land, _city, paints));
+        AddChild(_smoke = new HearthSmoke(world, _city));
 
         var crowd = new Crowd();
         AddChild(crowd);
@@ -201,6 +203,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         _roads.Follow();
         _goods.Follow();
         _lamps.Follow();
+        _smoke.Follow();
         _finished.Follow();
     }
 }

@@ -59,6 +59,9 @@ internal sealed class Person
     /// <summary>The height in the picture, or 0 when nobody sees this person.</summary>
     public float Pixels { get; set; }
 
+    /// <summary>The eyes are closed: the person lies in bed.</summary>
+    public bool Sleeps => _clip.Name == "Sleep" && _blend > 0.6f;
+
     /// <summary>The number of the last tick with this person.</summary>
     public long Seen { get; set; }
 

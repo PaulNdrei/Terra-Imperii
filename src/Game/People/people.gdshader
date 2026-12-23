@@ -7,6 +7,7 @@ render_mode specular_disabled, cull_disabled;
 uniform sampler2D bones : filter_nearest, repeat_disable;
 
 const int BONE_TEXELS = 69;
+const int HEAD = 4;
 
 varying flat vec3 tint;
 varying float cloud;
@@ -17,6 +18,11 @@ void vertex() {
 	int slot = int(UV.x + 0.5);
 	int option = int(UV.y + 0.5);
 	tint = slot == 0 ? vec3(1.0) : texelFetch(bones, ivec2(BONE_TEXELS + slot - 1, row), 0).rgb;
+	if (INSTANCE_CUSTOM.w > 0.5 && slot == 0 && option == 0 && int(CUSTOM0.x) == HEAD && abs(COLOR.r - COLOR.b) < 0.3) {
+		// The eyes are the only parts of the head with no slot. They get the color of the eyelid when a person sleeps.
+		tint = texelFetch(bones, ivec2(BONE_TEXELS, row), 0).rgb;
+		COLOR.rgb = vec3(0.80, 0.66, 0.61);
+	}
 	cloud = cloud_light(MODEL_MATRIX[3].xz);
 	if (option > 0 && ((int(INSTANCE_CUSTOM.y + 0.5) >> (option - 1)) & 1) == 0) {
 		// This person does not have the part, so all its corners go to one point.

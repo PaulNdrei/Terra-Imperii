@@ -1,40 +1,55 @@
+using Godot;
 using Terra.Game.Buildings;
-using Terra.Sim.Buildings;
-using Terra.Sim.Work;
+using Terra.Play.Time;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Lamps;
 
 /// <summary>
-/// Gives the lamps of the real city to the light: each ready building where people live or work has its windows and the
-/// lamp at its door. A building site, a store and a workshop with no worker stay dark.
+/// Gives the lamps of the real city to the light: the windows and the lamp at the door of each building whose people are
+/// awake. A window goes dark slowly, as an oil lamp does.
 /// </summary>
 internal sealed class CityLamps(SimWorld world, CityView city, LampLight light)
 {
-    private (long, long, long, long) _seen = (-1, -1, -1, -1);
-    private HashSet<int> _lit = [];
+    // A new list of lamps paints a new picture of the land, so a change goes in some steps and not in each tick.
+    private const int TicksOfStep = 6;
+    private const float Step = 0.1f;
 
-    /// <summary>Reads the world again after a tick. The lamps change only when another building has light.</summary>
+    private readonly Dictionary<int, float> _shown = [];
+    private long _lookedAt = -TicksOfStep;
+    private bool _isFirst = true;
+
+    /// <summary>Reads the world again after a tick.</summary>
     public void Follow()
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Demolition>(), world.Revision<Job>());
-        if (now == _seen)
+        if (world.Now - _lookedAt < TicksOfStep)
         {
             return;
         }
-        _seen = now;
-        var workplaces = world.All<Job>().Select(job => job.Component.Workplace).ToHashSet();
-        var lit = world.All<Building>()
-            .Where(item => !world.Has<Site>(item.Entity) && !world.Has<Demolition>(item.Entity))
-            .Where(item => item.Component.Type == BuildingType.Hut || workplaces.Contains(item.Entity.Id))
-            .Select(item => item.Entity.Id)
-            .Where(city.Views.ContainsKey)
-            .ToHashSet();
-        if (lit.SetEquals(_lit))
+        _lookedAt = world.Now;
+        var lit = HouseLights.Lit(world);
+        var hasChanged = false;
+        foreach (var id in lit.Concat(_shown.Keys).Distinct().ToArray())
         {
-            return;
+            var before = _shown.GetValueOrDefault(id);
+            var goal = lit.Contains(id) && city.Views.ContainsKey(id) ? 1 : 0;
+            var now = _isFirst || !city.Views.ContainsKey(id) ? goal : Mathf.MoveToward(before, goal, Step);
+            hasChanged |= now != before;
+            if (now > 0)
+            {
+                _shown[id] = now;
+            }
+            else
+            {
+                _shown.Remove(id);
+            }
         }
-        _lit = lit;
-        light.Show(lit.Order().Select(id => city.Views[id]).SelectMany(view => Lamp.OfBuilding(view.Model.Markers, view.Transform)));
+        _isFirst = false;
+        if (hasChanged)
+        {
+            light.Show(_shown.OrderBy(item => item.Key).SelectMany(item =>
+                Lamp.OfBuilding(city.Views[item.Key].Model.Markers, city.Views[item.Key].Transform)
+                    .Select(lamp => lamp with { Strength = lamp.Strength * item.Value })));
+        }
     }
 }

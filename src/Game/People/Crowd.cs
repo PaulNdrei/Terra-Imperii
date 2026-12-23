@@ -217,7 +217,7 @@ public sealed partial class Crowd : Node3D
 
             // Nobody sees the change, because it grows slowly with the distance.
             var wider = Widest * Math.Clamp((WideFrom - person.Pixels) / (WideFrom - WideTo), 0, 1);
-            _bodies[(int)look.Figure, person.Level].Add(person.Place, turn, size, i, person.Bits, wider);
+            _bodies[(int)look.Figure, person.Level].Add(person.Place, turn, size, i, person.Bits, wider, person.Sleeps ? 1 : 0);
             if (person.Level == 0)
             {
                 _nearShadows[(int)look.Figure].Add(person.Place, turn, size, i, person.Bits, -0.012f);

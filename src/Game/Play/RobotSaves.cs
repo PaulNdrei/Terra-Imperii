@@ -73,6 +73,9 @@ internal sealed partial class Robot
     private bool? IsSaveTrue(string what, string key, int number) => what switch
     {
         "waits" => Waiting.Drafts(play.World).Count >= number,
+        "players" => (play.Party?.Players.Count ?? 0) == number,
+        "cities" => Of<StoneButton>().Count(button => button.Key == "together.join-row" && !button.Disabled) >= number,
+        "waiting-for" => (play.Party?.WaitingFor.Count ?? 0) == number,
         "skipped" => Session.Folder.HidesNewer == (number > 0),
         "key-of" => play.Texts.KeyOf(KeyActions.Named(key.Split('=')[0])!) == key.Split('=')[1],
         "letters" => Letters.Choice.ToString() == key,

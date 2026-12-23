@@ -18,9 +18,11 @@ public sealed class GameClock : IDisposable
     private const double Behind = 1.2;
     private const double MostSecondsLate = 0.5;
     private const int MostTimes = 2_000;
+    private const int MillisecondsBetweenTries = 4;
 
     private readonly World _rules;
     private readonly bool _hasThread;
+    private readonly ITurns? _turns;
     private readonly ConcurrentQueue<Order> _orders = new();
     private readonly ConcurrentQueue<World> _copies = new();
     private readonly ConcurrentQueue<double> _times = new();
@@ -38,11 +40,14 @@ public sealed class GameClock : IDisposable
     /// <param name="systems">The rules.</param>
     /// <param name="hasThread">False runs the ticks inside <see cref="Update"/>, for a video or a test.</param>
     /// <param name="speed">The first speed. With 0, the game starts paused, and not one tick runs.</param>
-    public GameClock(World shown, IReadOnlyList<ISystem> systems, bool hasThread = true, int speed = 1)
+    /// <param name="turns">The other computers of a shared city, or null. Then the speed is always normal, with no pause.</param>
+    public GameClock(World shown, IReadOnlyList<ISystem> systems, bool hasThread = true, int speed = 1, ITurns? turns = null)
     {
-        (_speed, _paused) = (Math.Max(1, speed), speed == 0);
+        _turns = turns;
+        (_speed, _paused) = turns is null ? (Math.Max(1, speed), speed == 0) : (1, false);
         (Shown, Before, _hasThread) = (shown, shown.Copy([]), hasThread);
         _rules = shown.Copy(systems);
+        turns?.Begin(_rules);
         _newest = shown.Now;
         _shownAt = shown.Now;
         if (hasThread)
@@ -65,11 +70,25 @@ public sealed class GameClock : IDisposable
     /// <summary>The error that stopped the rules, or null. The picture stays as it was.</summary>
     public Exception? Failure => _failure;
 
+    /// <summary>Other computers play in the same city, so nobody stops the time or changes its speed.</summary>
+    public bool IsShared => _turns is not null;
+
+    /// <summary>The connection to the other computers, or null.</summary>
+    public ITurns? Turns => _turns;
+
+    /// <summary>The orders that the player gave and that <see cref="Shown"/> did not run yet: in a pause, or over a network.</summary>
+    public IReadOnlyList<Order> Waiting =>
+        [.. Build.Waiting.Orders(Shown), .. _turns?.OnTheWay(Shown.Now) ?? []];
+
     public bool IsPaused
     {
         get => _paused;
         set
         {
+            if (IsShared)
+            {
+                return;
+            }
             _paused = value;
             _call.Set();
         }
@@ -81,6 +100,10 @@ public sealed class GameClock : IDisposable
         set
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
+            if (IsShared)
+            {
+                return;
+            }
             _speed = value;
             _call.Set();
         }
@@ -88,6 +111,11 @@ public sealed class GameClock : IDisposable
 
     public void Give(Order order)
     {
+        if (_turns is not null)
+        {
+            _turns.Give(order);
+            return;
+        }
         _orders.Enqueue(order);
         _call.Set();
     }
@@ -145,8 +173,13 @@ public sealed class GameClock : IDisposable
         {
             TakeOrders();
             _waiting += _paused ? 0 : seconds * World.TicksPerSecond * _speed;
-            for (; _waiting >= 1; _waiting--)
+            for (; _waiting >= 1 || IsBehind; _waiting = Math.Max(0, _waiting - 1))
             {
+                if (!TakeTurn())
+                {
+                    _waiting = Math.Min(_waiting, 1);
+                    break;
+                }
                 Tick();
             }
         }
@@ -172,15 +205,22 @@ public sealed class GameClock : IDisposable
                     _call.WaitOne();
                     continue;
                 }
-                if (now < next)
+                if (now < next && !IsBehind)
                 {
                     _call.WaitOne(TimeSpan.FromSeconds(next - now));
+                    continue;
+                }
+                if (!TakeTurn())
+                {
+                    // The lost time stays lost. Else the clock would run without any reserve afterwards.
+                    next = now;
+                    _call.WaitOne(MillisecondsBetweenTries);
                     continue;
                 }
                 Tick();
 
                 // After a very slow tick, the game goes on from here. It does not run after the lost time.
-                next = Math.Max(next, now - MostSecondsLate) + (1.0 / (World.TicksPerSecond * _speed));
+                next = Math.Clamp(next, now - MostSecondsLate, now) + (1.0 / (World.TicksPerSecond * _speed));
             }
         }
         catch (Exception error)
@@ -200,10 +240,31 @@ public sealed class GameClock : IDisposable
         return times;
     }
 
+    private bool IsBehind => _turns?.IsBehind(_rules) == true;
+
+    // The orders of a shared city come directly before their tick, in the same sequence on each computer.
+    private bool TakeTurn()
+    {
+        if (_turns is null)
+        {
+            return true;
+        }
+        if (_turns.Take(_rules) is not { } orders)
+        {
+            return false;
+        }
+        foreach (var order in orders)
+        {
+            OrderSystem.Give(_rules, order);
+        }
+        return true;
+    }
+
     private void Tick()
     {
         var start = Stopwatch.GetTimestamp();
         _rules.Tick();
+        _turns?.Ran(_rules);
         _times.Enqueue(Stopwatch.GetElapsedTime(start).TotalSeconds);
         if (_times.Count > MostTimes)
         {

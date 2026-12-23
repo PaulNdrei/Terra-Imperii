@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
+using Terra.Net.Sharing;
 using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
@@ -51,6 +52,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public SimWorld World => world;
 
     public GameClock Clock => clock;
+
+    /// <summary>The players of a shared city, or null when the player is alone.</summary>
+    public Party? Party => clock.Turns as Party;
 
     public CityView City => city;
 
@@ -120,7 +124,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     // During a pause, the rules do nothing yet. So the answer comes from here, and the same order never waits two times.
     private void Finish(Command command, IReadOnlyList<int> selected)
     {
-        var waiting = world.All<PendingOrder>().Select(item => item.Component.Order).ToHashSet();
+        var waiting = clock.Waiting.ToHashSet();
         Order[] orders = [.. CommandOrders.Of(world, command, selected).Where(order => !waiting.Contains(order))];
         Give(orders);
         if (selected.FirstOrDefault(id => world.Has<Position>(new(id))) is var first and not 0)
@@ -294,23 +298,6 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         Give([draft.Order]);
         Sounds.PlayAt(Sound.BuildingPlaced, new(place.X, 0, place.Y));
         Tell(Terra.Play.Orders.Answer.Build, "order.placed", place);
-    }
-
-    public void TogglePause() => clock.IsPaused = !clock.IsPaused;
-
-    public void SetSpeed(int speed) => (clock.Speed, clock.IsPaused) = (speed, false);
-
-    /// <summary>One speed up or down. Down from the slowest speed is a pause.</summary>
-    public void ChangeSpeed(int step)
-    {
-        var at = clock.IsPaused ? -1 : GameClock.Speeds.ToList().IndexOf(clock.Speed);
-        var next = Math.Clamp(at + step, -1, GameClock.Speeds.Count - 1);
-        if (next < 0)
-        {
-            clock.IsPaused = true;
-            return;
-        }
-        SetSpeed(GameClock.Speeds[next]);
     }
 
     /// <summary>Selects the next person with nothing to do, and goes there.</summary>

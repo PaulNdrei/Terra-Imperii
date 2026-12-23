@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Net;
 using Terra.Game.Play;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
@@ -172,6 +173,12 @@ internal sealed partial class TopBar : HFlowContainer
         foreach (var (speed, sign) in GameClock.Speeds.Zip((Sign[])[Sign.Slow, Sign.Middle, Sign.Fast]))
         {
             Add(sign, () => _play.SetSpeed(speed), () => new(Texts[$"speed.{speed}"], Texts["speed.help"]));
+        }
+        if (_play.Party is { } party)
+        {
+            // Nobody changes the time of a shared city, so the players have the place of its buttons.
+            _speeds.ForEach(button => button.Visible = false);
+            row.AddChild(new PlayerSigns(party, Texts));
         }
         plate.AddChild(row);
         return plate;

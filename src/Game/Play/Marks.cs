@@ -99,7 +99,7 @@ internal sealed partial class Marks : Node3D
 
     private void Outlines(HashSet<int> active)
     {
-        var doomed = Terra.Play.Build.Waiting.Demolitions(_play.World);
+        var doomed = Terra.Play.Build.Waiting.Demolitions(_play.Clock.Waiting);
         var wanted = _play.Selection.Items.Append(Hover).Concat(doomed).Where(_play.City.Views.ContainsKey).ToHashSet();
         foreach (var gone in _outlines.Keys.Where(id => !wanted.Contains(id)).ToList())
         {

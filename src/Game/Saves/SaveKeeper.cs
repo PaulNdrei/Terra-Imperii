@@ -2,6 +2,7 @@ using System.Globalization;
 using Godot;
 using Terra.Game.Play;
 using Terra.Game.Shell;
+using Terra.Net.Sharing;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Play.Keys;
@@ -25,7 +26,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
 
     private readonly Saver _saver = new(Session.Folder, start.File is { } file ? (start.World.Moment, file) : null);
     private readonly double _every = double.Parse(Arguments.Value("save-every") ?? "300", CultureInfo.InvariantCulture);
-    private readonly bool _isByItself = Session.IsForPlayer || Arguments.Value("save-every") is not null;
+    private readonly bool _isByItself = start.Turns is not Guest && (Session.IsForPlayer || Arguments.Value("save-every") is not null);
     private string _savedWins = start.Header.Wins;
     private double _played = start.Header.Played;
     private double _sinceSave;
@@ -49,6 +50,11 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         if (play.Clock.IsPaused)
         {
             play.PausedWords = "saves.paused";
+        }
+        if (start.Turns is Guest)
+        {
+            // The others still play here, and each one leads the own body.
+            return;
         }
         foreach (var (person, _) in play.World.All<Controlled>())
         {
@@ -87,7 +93,15 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
 
     public void ForgetPicture() => _picture = null;
 
-    public void Save() => Write(SaveKind.Own, null);
+    public void Save()
+    {
+        if (start.Turns is Guest)
+        {
+            play.Say(play.Texts["together.host-saves", play.Party!.Players[0].Name]);
+            return;
+        }
+        Write(SaveKind.Own, null);
+    }
 
     public void Export(string target) => Write(SaveKind.Own, target);
 
@@ -144,7 +158,8 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         }
     }
 
-    private SaveHeader Header() => new()
+    /// <summary>What a save of this moment tells about the city and its player.</summary>
+    public SaveHeader Header() => new()
     {
         City = start.Header.City,
         Version = Hud.Version,

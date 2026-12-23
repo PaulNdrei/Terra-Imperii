@@ -1,9 +1,11 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Net;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Benchmark;
 using Terra.Play.Saves;
+using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
 using SimWorld = Terra.Sim.Core.World;
@@ -16,7 +18,8 @@ namespace Terra.Game.Saves;
 /// <param name="IsMenu">The player does not play this city. Nothing of it is saved.</param>
 /// <param name="File">The file that has exactly this city, or null for a city that is not on the disk.</param>
 /// <param name="IsTrip">The camera trip of the benchmark goes through it.</param>
-public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false);
+/// <param name="Turns">The other players of a shared city, or null.</param>
+public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null);
 
 /// <summary>
 /// Goes from one game to another one. Each game is a new scene, so nothing of the old city can stay. `--menu=1` shows
@@ -104,6 +107,7 @@ internal static class Session
             return;
         }
         _next = next ?? Menu();
+        Together.KeepOnly(_next.Turns);
         tree.ReloadCurrentScene();
     }
 
@@ -112,6 +116,7 @@ internal static class Session
     {
         var start = Arguments.Value("map") is { } map ? New(map) : New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
         Demo.Prepare(start.World);
+        start = Arguments.Value("shared") is null ? start : Together.Host(start);
 
         // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.
         return Arguments.Value("motion") is null ? start : start with { IsMenu = true, Header = start.Header with { Speed = 0 } };

@@ -26,6 +26,9 @@ public enum GrievanceCause : byte
 
     /// <summary>The other city cut trees on the land.</summary>
     Trees,
+
+    /// <summary>The other city struck or killed people without a war.</summary>
+    Violence,
 }
 
 /// <summary>How far the talks about one grievance are.</summary>
@@ -66,7 +69,7 @@ public static class Grievances
     private const int Center = 30_000;
     private const int MostTrees = 40;
 
-    /// <summary>Up to so many points, the trees are nothing. The city speaks only about more.</summary>
+    /// <summary>Up to so many points, the trees or the blows are nothing. The city speaks only about more.</summary>
     internal const int FewTrees = 9;
 
     public static IReadOnlyList<(Entity Entity, Grievance Grievance)> Of(World world, int victim, int offender) =>
@@ -91,7 +94,7 @@ public static class Grievances
 
     /// <summary>The city still wants something for it. This is true at this moment, and does not wait for the next look at the land.</summary>
     public static bool IsOpen(World world, Grievance wrong) => wrong.Talks != Talks.Settled
-        && (wrong.Cause == GrievanceCause.Trees ? wrong.Points > FewTrees : BuildingOf(world, wrong) != null);
+        && (wrong.Cause == GrievanceCause.Building ? BuildingOf(world, wrong) != null : wrong.Points > FewTrees);
 
     /// <summary>
     /// Nothing is left of what the messenger came for: the land is free, or somebody paid already. A messenger with
@@ -102,7 +105,7 @@ public static class Grievances
 
     // Old anger about trees fades while the messenger walks. That does not end the matter in the middle of the talk.
     private static bool IsStanding(World world, Grievance wrong) =>
-        wrong.Talks != Talks.Settled && (wrong.Cause == GrievanceCause.Trees || BuildingOf(world, wrong) != null);
+        wrong.Talks != Talks.Settled && (wrong.Cause != GrievanceCause.Building || BuildingOf(world, wrong) != null);
 
     /// <summary>From 0 to 100, for the whole land or for one zone.</summary>
     public static int Total(World world, int victim, int offender, Zone? zone = null) =>

@@ -119,6 +119,10 @@ public sealed class StackTests
         Good.Stone => new(0.76f, 0.44f, 0.58f),
         Good.Bread => new(0.67f, 0.43f, 0.67f),
         Good.Tool => new(0.9f, 0.05f, 0.31f),
+        Good.Spear => new(1.92f, 0.05f, 0.05f),
+        Good.Sword => new(0.66f, 0.05f, 0.15f),
+        Good.Sling => new(0.33f, 0.04f, 0.18f),
+        Good.Shield => new(0.62f, 0.075f, 0.62f),
         Good.Water => new(0.4f, 0.6f, 0.4f),
         _ => new(0.48f, 0.5f, 0.4f),
     };

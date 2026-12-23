@@ -19,6 +19,7 @@ internal static class Rome
             [BuildingType.Temple] = "temple",
             [BuildingType.Market] = "market-stalls",
             [BuildingType.School] = "school",
+            [BuildingType.TrainingGround] = "training-ground",
         },
         new(
             NameRule.RomanFamily,

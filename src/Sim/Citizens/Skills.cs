@@ -9,10 +9,11 @@ public enum Skill : byte
     Milling,
     Baking,
     Building,
+    Fighting,
 }
 
 /// <summary>The practice of a person in each kind of work, in ticks of work.</summary>
-public sealed record Skills(int Woodcutting, int Quarrying, int Farming, int Milling, int Baking, int Building)
+public sealed record Skills(int Woodcutting, int Quarrying, int Farming, int Milling, int Baking, int Building, int Fighting = 0)
 {
     // About one day of work gives half of the best level.
     private const int HalfWay = 6_000;
@@ -34,6 +35,7 @@ public sealed record Skills(int Woodcutting, int Quarrying, int Farming, int Mil
         Skill.Milling => Milling,
         Skill.Baking => Baking,
         Skill.Building => Building,
+        Skill.Fighting => Fighting,
         _ => 0,
     };
 
@@ -45,6 +47,7 @@ public sealed record Skills(int Woodcutting, int Quarrying, int Farming, int Mil
         Skill.Milling => this with { Milling = Milling + ticks },
         Skill.Baking => this with { Baking = Baking + ticks },
         Skill.Building => this with { Building = Building + ticks },
+        Skill.Fighting => this with { Fighting = Fighting + ticks },
         _ => this,
     };
 }

@@ -12,6 +12,9 @@ public enum Frame : byte
 public enum Clothes : byte
 {
     Roman,
+    Egyptian,
+    Greek,
+    Punic,
 }
 
 /// <summary>The colors of the panels, as hex codes. Green, amber and red are the same for all.</summary>

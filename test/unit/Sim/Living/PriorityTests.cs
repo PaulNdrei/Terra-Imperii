@@ -84,10 +84,23 @@ public sealed class PriorityTests
     }
 
     [Fact]
-    public void Two_hungry_people_do_not_walk_to_the_same_loaf()
+    public void Hunger_hurts_children_and_old_people_more()
     {
         var town = new SmallTown();
-        town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 1));
+        var (child, adult, old) = (Hungry(10), Hungry(40), Hungry(70));
+        town.Run(500);
+        Assert.Equal((900, 920, 900), (town.NeedsOf(child).Health, town.NeedsOf(adult).Health, town.NeedsOf(old).Health));
+
+        Entity Hungry(int age) => town.Settler(20, 20, age, Fine with { Food = 0 });
+    }
+
+    [Theory]
+    [InlineData(BuildingType.Store)]
+    [InlineData(BuildingType.Hut)] // Both live there
+    public void Two_hungry_people_do_not_walk_to_the_same_loaf(BuildingType place)
+    {
+        var town = new SmallTown();
+        town.Building(place, 30, 30, 0, (Good.Bread, 1));
         town.Settler(20, 20, needs: Fine with { Food = 100 });
         town.Settler(22, 20, needs: Fine with { Food = 100 });
         town.Run(1);
@@ -125,6 +138,26 @@ public sealed class PriorityTests
         town.Until(() => Hearth.IsLit(town.World, home), 800);
         town.Until(() => town.NeedsOf(person).Warmth > 300, 800);
         Assert.Equal(8, town.Total(Good.Wood));
+    }
+
+    [Fact]
+    public void Only_one_of_the_family_gets_up_for_the_wood()
+    {
+        var town = new SmallTown();
+        var home = town.Building(BuildingType.Hut, 30, 30);
+        town.Building(BuildingType.Store, 44, 30, 0, (Good.Wood, 20));
+        town.WaitUntil((3 * Day) + Clock.NightStart + 400);
+        for (var i = 0; i < 4; i++)
+        {
+            town.Settler(30 + i, 34, needs: Fine with { Warmth = 160 });
+        }
+        town.Until(
+            () =>
+            {
+                Assert.InRange(town.World.All<Errand>().Count(item => item.Component.Kind == ErrandKind.Haul), 0, 1);
+                return Hearth.IsLit(town.World, home);
+            },
+            800);
     }
 
     [Theory]

@@ -26,8 +26,16 @@ namespace Terra.Game.Shell;
 /// </summary>
 public sealed partial class Main : Node3D
 {
-    private readonly Start _start = Session.Take();
+    private readonly StartTimes _times = new();
+    private readonly Start _start;
     private GameView? _game;
+
+    public Main()
+    {
+        _times.End("engine");
+        _start = Session.Take();
+        _times.End("rules");
+    }
 
     private SimWorld World => _start.World;
 
@@ -42,11 +50,12 @@ public sealed partial class Main : Node3D
             // Before the world, because a thing of the world can sound from its first moment.
             AddChild(new GameAudio("roman", key => hud.Say(Language.Texts[key])));
         }
-        AddChild(new Picture());
+        AddChild(new Picture((key, quality) => hud.Say(Language.Texts[key, Language.Texts[$"quality.{quality}"]])));
         var dayLight = new DayLight(new WorldClock(() => _game?.Ticks ?? World.Now));
         AddChild(dayLight);
         var land = new LandView(World) { Winter = () => dayLight.Winter };
         AddChild(land);
+        _times.End("land");
         var start = World.All<SimLand>()[0].Component.Start;
         var lamps = new LampLight(dayLight, land.MapSize);
         AddChild(lamps);
@@ -62,6 +71,8 @@ public sealed partial class Main : Node3D
             : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : CameraView.Saved(_start.Header.View, land.MapSize) ?? FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
         AddChild(_game = new GameView(_start, land, camera, lamps, life));
+        _times.End("city");
+        _times.PrintAfterFirstPicture(GetTree());
         if (_start.IsTrip)
         {
             AddChild(new TripRun(camera, _game, new(start.X / 1000f, start.Z / 1000f)));

@@ -11,12 +11,16 @@ public sealed partial class Sounds : Node
 {
     private const float Silent = -60;
     private const float SecondsToStop = 0.06f;
+    private const string VoiceGroup = "voices";
     private static Sounds? _current;
     private readonly Dictionary<Sound, AudioStream[]> _loaded = [];
     private readonly Dictionary<Sound, int> _last = [];
     private readonly Voices<AudioStreamPlayer3D> _voices;
 
     public Sounds() => _voices = new(VoiceLimit.Most, VoiceLimit.MostSmall, voice => FromEar(voice.GlobalPosition));
+
+    /// <summary>It is false after <see cref="StopAll"/>, when the game closes.</summary>
+    public static bool IsOn => _current is not null;
 
     public override void _EnterTree() => _current = this;
 
@@ -37,6 +41,7 @@ public sealed partial class Sounds : Node
             ProcessMode = ProcessModeEnum.Always,
         };
         player.Finished += player.QueueFree;
+        AddVoice(player);
         sounds.AddChild(player);
     }
 
@@ -108,6 +113,18 @@ public sealed partial class Sounds : Node
         }
     }
 
+    /// <summary>Counts a player as a voice, so that <see cref="StopAll"/> finds it.</summary>
+    public static void AddVoice(Node player) => player.AddToGroup(VoiceGroup);
+
+    /// <summary>Ends all sounds and the music, and plays no new one. It is false when the game was silent.</summary>
+    public static bool StopAll(SceneTree tree)
+    {
+        var wasOn = IsOn;
+        _current = null;
+        tree.CallGroup(VoiceGroup, AudioStreamPlayer.MethodName.Stop);
+        return wasOn;
+    }
+
     private float FromEar(Vector3 place) => GetViewport().GetCamera3D()?.GlobalPosition.DistanceTo(place) ?? 0;
 
     // It fades for a moment, because a wave that ends at once makes a click.
@@ -122,14 +139,19 @@ public sealed partial class Sounds : Node
         fade.TweenCallback(Callable.From(voice.QueueFree));
     }
 
-    private AudioStreamPlayer3D Voice(Sound sound) => new()
+    private AudioStreamPlayer3D Voice(Sound sound)
     {
-        Stream = Pick(sound),
-        Bus = sound.Bus,
-        Autoplay = true,
-        UnitSize = sound.Reach / 8,
-        MaxDistance = sound.Reach,
-    };
+        var player = new AudioStreamPlayer3D
+        {
+            Stream = Pick(sound),
+            Bus = sound.Bus,
+            Autoplay = true,
+            UnitSize = sound.Reach / 8,
+            MaxDistance = sound.Reach,
+        };
+        AddVoice(player);
+        return player;
+    }
 
     /// <summary>A variation that is not the one before.</summary>
     private AudioStream Pick(Sound sound)

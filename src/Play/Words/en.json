@@ -640,7 +640,7 @@
   "grievance.Building.past": "Your building stood on their land",
   "grievance.Trees": "You cut trees on their land",
   "talks.None": "They did not talk to you about it yet",
-  "talks.Refused": "They got no good answer, and they are angry",
+  "talks.Refused": "It is not solved, and they are angry",
   "talks.Apologized": "You said sorry, and they wait",
   "talks.Promised": "You promised to take it away",
   "talks.Failed": "Their last warning did not help",

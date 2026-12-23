@@ -97,10 +97,10 @@ public sealed class LifeTests
     // In spring a healthy city eats its stock, and it needs no new farm.
     [Theory]
     [InlineData(200, 60, "The city lives from its stock until the harvest.")]
-    [InlineData(45, 34, "The city eats more than it makes. Build another farm.")]
+    [InlineData(45, 28, "The city eats more than it makes. Build another farm.")]
     public void Only_a_city_in_need_hears_that_it_needs_a_farm(int before, int eaten, string why)
     {
-        var (town, store) = Hamlet(3, 3, (Good.Bread, 0), (Good.Grain, 60));
+        var (town, store) = Hamlet(3, 5, (Good.Bread, 0), (Good.Grain, 60));
         town.Farm(12, 20, 20);
         town.World.Set(store, new Stock(Amounts.Of((Good.Grain, before))));
         town.Run(1_600);

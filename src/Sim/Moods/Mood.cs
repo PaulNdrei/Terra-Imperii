@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 
 namespace Terra.Sim.Moods;
@@ -64,9 +65,9 @@ public sealed record Mood(int Value, MoodReasons Reasons, long LowSince = -1, lo
     public static Mood Of(World world, Entity person) => world.TryGet<Mood>(person, out var mood) ? mood : Neutral;
 
     /// <summary>The mood of the city.</summary>
-    public static int Average(World world)
+    public static int Average(World world, int city = Ownership.FirstCity)
     {
-        var all = world.All<Mood>();
+        var all = Ownership.All<Mood>(world, city);
         return all.Count == 0 ? 0 : all.Sum(item => item.Component.Value) / all.Count;
     }
 

@@ -1,0 +1,117 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+
+namespace Terra.Sim.Diplomacy;
+
+/// <summary>A part of the land around a city. Each city counts its grievances for each zone.</summary>
+public enum Zone : byte
+{
+    Center,
+    North,
+    NorthEast,
+    East,
+    SouthEast,
+    South,
+    SouthWest,
+    West,
+    NorthWest,
+}
+
+public enum GrievanceCause : byte
+{
+    /// <summary>A building of the other city stands on the land.</summary>
+    Building,
+
+    /// <summary>The other city cut trees on the land.</summary>
+    Trees,
+}
+
+/// <summary>How far the talks about one grievance are.</summary>
+public enum Talks : byte
+{
+    None,
+    Refused,
+    Apologized,
+
+    /// <summary>The other city said that it takes the building away.</summary>
+    Promised,
+
+    /// <summary>The last warning did not help.</summary>
+    Failed,
+
+    /// <summary>The other city paid, so the building can stay.</summary>
+    Settled,
+}
+
+/// <summary>A wrong that a city does not forget. It is the component of its own entity.</summary>
+/// <param name="Victim">The city that suffers it.</param>
+/// <param name="Offender">The city that did it.</param>
+/// <param name="Cause">The kind of wrong.</param>
+/// <param name="Zone">The part of the land of the victim.</param>
+/// <param name="Place">The building, or 0.</param>
+/// <param name="At">A place for the camera.</param>
+/// <param name="Points">How bad it is, from 1 to 100.</param>
+/// <param name="Talks">What the two cities said about it.</param>
+/// <param name="Since">The tick of the last word about it.</param>
+public sealed record Grievance(
+    int Victim, int Offender, GrievanceCause Cause, Zone Zone, int Place, Position At, int Points, Talks Talks, long Since);
+
+public static class Grievances
+{
+    private const int Center = 30_000;
+    private const int MostTrees = 20;
+
+    public static IReadOnlyList<(Entity Entity, Grievance Grievance)> Of(World world, int victim, int offender) =>
+        [.. world.All<Grievance>().Where(item => item.Component.Victim == victim && item.Component.Offender == offender)];
+
+    /// <summary>From 0 to 100, for the whole land or for one zone.</summary>
+    public static int Total(World world, int victim, int offender, Zone? zone = null) =>
+        Math.Min(100, Of(world, victim, offender).Where(item => zone == null || item.Grievance.Zone == zone).Sum(item => item.Grievance.Points));
+
+    /// <summary>The direction from the middle of the city.</summary>
+    public static Zone ZoneOf(World world, int city, Position at)
+    {
+        var middle = Ownership.Middle(world, city);
+        long east = at.X - middle.X;
+        long south = at.Z - middle.Z;
+        if ((east * east) + (south * south) < (long)Center * Center)
+        {
+            return Zone.Center;
+        }
+        // Inside this slope, the place lies straight to one side.
+        var isStraightAcross = Math.Abs(south) * 5 < Math.Abs(east) * 2;
+        var isStraightDown = Math.Abs(east) * 5 < Math.Abs(south) * 2;
+        return (isStraightAcross, isStraightDown, east > 0, south > 0) switch
+        {
+            (true, _, true, _) => Zone.East,
+            (true, _, false, _) => Zone.West,
+            (_, true, _, true) => Zone.South,
+            (_, true, _, false) => Zone.North,
+            (_, _, true, true) => Zone.SouthEast,
+            (_, _, true, false) => Zone.NorthEast,
+            (_, _, false, true) => Zone.SouthWest,
+            _ => Zone.NorthWest,
+        };
+    }
+
+    /// <summary>What a new building on foreign land is worth. A quarry takes the stone away for ever.</summary>
+    internal static int Weight(BuildingType type) => type switch
+    {
+        BuildingType.Quarry => 30,
+        BuildingType.WoodCamp or BuildingType.Farm => 25,
+        BuildingType.Well => 12,
+        _ => 20,
+    };
+
+    /// <summary>Somebody of the other city felled a tree on the land.</summary>
+    internal static void CutTree(World world, int victim, int offender, Position at)
+    {
+        var zone = ZoneOf(world, victim, at);
+        var (entity, known) = Of(world, victim, offender)
+            .FirstOrDefault(item => item.Grievance.Cause == GrievanceCause.Trees && item.Grievance.Zone == zone);
+        world.Set(
+            known == null ? world.Create() : entity,
+            new Grievance(victim, offender, GrievanceCause.Trees, zone, 0, at, Math.Min(MostTrees, (known?.Points ?? 0) + 2), Talks.None, world.Now));
+    }
+}

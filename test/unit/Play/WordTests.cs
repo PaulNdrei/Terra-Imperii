@@ -5,6 +5,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
@@ -52,6 +53,14 @@ public sealed partial class WordTests
             .Concat(Kin.Select(kin => $"kin.{kin}"))
             .Concat(BuildMenu.Pages.Select(page => $"menu.{page.Name}"))
             .Append("mood.leaving")
+            .Concat(Enum.GetValues<Purpose>().Select(purpose => $"message.{purpose}"))
+            .Concat(Enum.GetValues<Choice>().Where(choice => choice != Choice.None).Select(choice => $"choice.{choice}"))
+            .Concat(Enum.GetValues<RelationPart>().Select(part => $"relation.{part}")).Append("relation.Grievances")
+            .Concat(Enum.GetValues<RelationCause>().Select(cause => new RelationReason(RelationPart.Trust, cause, 0).Key))
+            .Concat(Enum.GetValues<Stance>().Select(stance => $"stance.{stance}"))
+            .Concat(Enum.GetValues<GrievanceCause>().Select(cause => $"grievance.{cause}"))
+            .Concat(Enum.GetValues<Talks>().Select(talks => $"talks.{talks}"))
+            .Concat(Enum.GetValues<Zone>().Select(zone => $"zone.{zone}"))
             .Concat(CityWords.Seasons.Select(season => $"season.{season}"))
             .Concat(Hints.Steps.Select(step => $"hint.{step}"));
         Assert.Equal([], keys.Where(key => !English.Has(key)));

@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -24,7 +25,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     private const int Basket = 12;
     private const int LogsInHurry = 2;
 
-    private List<(Entity From, Good Good, Cell At)>? _sources;
+    private readonly Dictionary<int, List<(Entity From, Good Good, Cell At)>> _sources = [];
 
     /// <summary>The errand for the most urgent need, or null when the person can go on.</summary>
     public Errand? Choose(Entity person, Errand? now)
@@ -68,7 +69,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         Clock.IsWinter(world.Now) && needs.Warmth < WarmAgain && Hearth.HasFuel(world, home);
 
     private Errand? Drink(Entity person) =>
-        springs.Nearest(world, Cell.Of(world.Get<Position>(person))) is { } water
+        springs.Nearest(world, Cell.Of(world.Get<Position>(person)), Ownership.Of(world, person)) is { } water
             ? new(ErrandKind.Drink, water.Well.Id)
             : null;
 
@@ -76,7 +77,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     private Errand? DrinkInTime(Entity person, Needs needs)
     {
         if (needs.Water >= Needs.Low + Needs.Urgent
-            || springs.Nearest(world, Cell.Of(world.Get<Position>(person))) is not { } water)
+            || springs.Nearest(world, Cell.Of(world.Get<Position>(person)), Ownership.Of(world, person)) is not { } water)
         {
             return null;
         }
@@ -102,7 +103,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             {
                 return Promise(person, new(ErrandKind.Eat, 0, home.Id, good, Math.Min(needs.Appetite(good), ledger.Available(home, good))));
             }
-            if (Find(good, here) is { } source)
+            if (Find(person, good, here) is { } source)
             {
                 var most = isAtHome && good == Good.Bread ? Basket : needs.Appetite(good);
                 return Promise(person, new(ErrandKind.Eat, 0, source.Id, good, Math.Min(most, ledger.Available(source, good))));
@@ -123,7 +124,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             return isBedtime || needs.Warmth > Chilly ? null : new(ErrandKind.Warm, home.Id);
         }
         return ledger.Coming(home, Good.Wood) == 0
-            && Find(Good.Wood, Cell.Of(world.Get<Position>(person))) is { } source
+            && Find(person, Good.Wood, Cell.Of(world.Get<Position>(person))) is { } source
                 ? Promise(person, new(ErrandKind.Haul, home.Id, source.Id, Good.Wood, LogsInHurry))
                 : null;
     }
@@ -134,12 +135,16 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         return errand;
     }
 
-    // The nearest store, workshop, farm or pile with the good.
-    private Entity? Find(Good good, Cell here)
+    // The nearest own store, workshop, farm or pile with the good.
+    private Entity? Find(Entity person, Good good, Cell here)
     {
-        _sources ??= Sources();
+        var city = Ownership.Of(world, person);
+        if (!_sources.TryGetValue(city, out var sources))
+        {
+            _sources[city] = sources = Sources(city);
+        }
         var closest = new Closest(world, ways, here);
-        foreach (var source in _sources)
+        foreach (var source in sources)
         {
             if (source.Good == good && ledger.Available(source.From, good) > 0)
             {
@@ -149,10 +154,10 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         return closest.Best()?.Place;
     }
 
-    private List<(Entity, Good, Cell)> Sources()
+    private List<(Entity, Good, Cell)> Sources(int city)
     {
         List<(Entity, Good, Cell)> all = [];
-        foreach (var (entity, stock) in world.All<Stock>())
+        foreach (var (entity, stock) in Ownership.All<Stock>(world, city))
         {
             if (world.Has<Household>(entity))
             {
@@ -166,7 +171,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
                 }
             }
         }
-        foreach (var (entity, pile) in world.All<Pile>())
+        foreach (var (entity, pile) in Ownership.All<Pile>(world, city))
         {
             all.Add((entity, pile.Good, Cell.Of(world.Get<Position>(entity))));
         }

@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 
 namespace Terra.Sim.Notices;
@@ -36,6 +37,12 @@ public enum NoticeKind : byte
     /// <summary>A family would come, but no home is free.</summary>
     HomesFull,
 
+    /// <summary>A messenger of another city waits for an answer. The place is the number of that person.</summary>
+    MessengerWaits,
+
+    /// <summary>Our buildings on the land of another city. The count is their number.</summary>
+    OnForeignLand,
+
     // These are news. They stay for one day, and the count is the number of people.
     Birth,
     FamilyCame,
@@ -44,6 +51,15 @@ public enum NoticeKind : byte
     DiedOfHunger,
     DiedOfThirst,
     DiedOfCold,
+
+    /// <summary>A neighbor brought a present. The count is the number of units.</summary>
+    GiftCame,
+
+    /// <summary>A carrier came, but our store had no goods or no room for the exchange.</summary>
+    TradeMissed,
+
+    /// <summary>A neighbor ended the trade.</summary>
+    TradeStopped,
 }
 
 public enum Severity : byte
@@ -77,9 +93,13 @@ internal static class News
 {
     private const int Lasts = Calendar.TicksPerDay;
 
-    /// <summary>Tells it. The same news again makes the count higher.</summary>
-    public static void Report(World world, NoticeKind kind, Severity severity, Position at, int place = 0, int count = 1)
+    /// <summary>Tells it. The same news again makes the count higher. Only the first city has news.</summary>
+    public static void Report(World world, NoticeKind kind, Severity severity, Position at, int place = 0, int count = 1, int city = Ownership.FirstCity)
     {
+        if (city != Ownership.FirstCity)
+        {
+            return;
+        }
         var until = world.Now + Lasts;
         foreach (var (entity, notice) in world.All<Notice>())
         {

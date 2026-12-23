@@ -1,5 +1,7 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
@@ -10,7 +12,7 @@ using Terra.Sim.Terrain;
 namespace Terra.Sim.Work;
 
 /// <summary>Finds the next piece of work for a person in the own workplace.</summary>
-internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees)
+internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees, Territory territory)
 {
     /// <summary>With this many logs on the ground near the camp, the cutters help to carry.</summary>
     private const int MostLogs = 4;
@@ -41,7 +43,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
     {
         if (!_logs.TryGetValue(camp.Id, out var logs))
         {
-            _logs[camp.Id] = logs = LogsOnTheGround(building.Middle);
+            _logs[camp.Id] = logs = LogsOnTheGround(building.Middle, Ownership.Of(world, camp));
         }
         if (logs >= MostLogs)
         {
@@ -49,11 +51,14 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         }
         var here = Cell.Of(world.Get<Position>(person));
         var door = building.Entrance;
+        // The trees of a neighbor stay, unless the camp itself stands on that land.
+        var (own, host) = (Ownership.Of(world, camp), territory.Host(world, camp));
+        bool IsFree(Cell cell) => territory.At(world, cell) is not { } holder || holder == own || holder == host;
         var (best, tree) = (int.MaxValue, 0);
         foreach (var (entity, cell) in trees.Read(world))
         {
             var (dc, dr) = (Math.Abs(cell.C - door.C), Math.Abs(cell.R - door.R));
-            if (!Woods.MayReach(cell, door))
+            if (!Woods.MayReach(cell, door) || !IsFree(cell))
             {
                 continue;
             }
@@ -73,10 +78,10 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         return tree == 0 ? null : Promise(new(ErrandKind.Chop, tree));
     }
 
-    private int LogsOnTheGround(Position camp)
+    private int LogsOnTheGround(Position camp, int city)
     {
         var logs = 0;
-        foreach (var (entity, pile) in world.All<Pile>())
+        foreach (var (entity, pile) in Ownership.All<Pile>(world, city))
         {
             if (pile.Good == Good.Wood && Reach.Near(world.Get<Position>(entity), camp, LogsNear))
             {

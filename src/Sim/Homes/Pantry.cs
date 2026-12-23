@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -55,11 +56,11 @@ public static class Pantry
     /// For how long the food of the city lasts, in hundredths of a day. The meals that people already ate count too:
     /// else the number jumps each evening.
     /// </summary>
-    public static int FoodDays(World world, int guests = 0)
+    public static int FoodDays(World world, int guests = 0, int city = Ownership.FirstCity)
     {
         var need = guests * Needs.FoodPerDay;
-        var food = Food(world);
-        foreach (var (person, needs) in world.All<Needs>())
+        var food = Food(world, city);
+        foreach (var (person, needs) in Ownership.All<Needs>(world, city))
         {
             food += needs.Food;
             var isAdult = Body.IsAdult(world.Get<Citizen>(person), world.Now);
@@ -69,31 +70,32 @@ public static class Pantry
     }
 
     /// <summary>For how many days of winter the wood lasts, in hundredths of a day.</summary>
-    public static int FuelDays(World world)
+    public static int FuelDays(World world, int city = Ownership.FirstCity)
     {
-        var need = world.All<Household>().Count * LogsPerWinterDay;
-        return need == 0 ? 0 : Math.Min(100_000, Wood(world) * 100 / need);
+        var need = Ownership.All<Household>(world, city).Count * LogsPerWinterDay;
+        return need == 0 ? 0 : Math.Min(100_000, Wood(world, city) * 100 / need);
     }
 
     /// <summary>All the wood that can go into a fire.</summary>
-    public static int Wood(World world) => Count(world, Good.Wood);
+    public static int Wood(World world, int city = Ownership.FirstCity) => Count(world, city, Good.Wood);
 
-    private static long Food(World world) =>
-        ((long)Count(world, Good.Bread) * Needs.FoodIn(Good.Bread)) + ((long)Count(world, Good.Grain) * Needs.FoodIn(Good.Grain));
+    private static long Food(World world, int city) =>
+        ((long)Count(world, city, Good.Bread) * Needs.FoodIn(Good.Bread)) + ((long)Count(world, city, Good.Grain) * Needs.FoodIn(Good.Grain));
 
-    private static int Count(World world, Good good)
+    /// <summary>All units of the good in the city that are not part of a site.</summary>
+    internal static int Count(World world, int city, Good good)
     {
         var all = 0;
-        foreach (var (entity, stock) in world.All<Stock>())
+        foreach (var (entity, stock) in Ownership.All<Stock>(world, city))
         {
             // The logs of a site are already walls, and the grain in a mill is on its way to be bread.
             all += world.Has<Site>(entity) ? 0 : stock.Held[good];
         }
-        foreach (var (_, pile) in world.All<Pile>())
+        foreach (var (_, pile) in Ownership.All<Pile>(world, city))
         {
             all += pile.Good == good ? pile.Amount : 0;
         }
-        foreach (var (_, hands) in world.All<Hands>())
+        foreach (var (_, hands) in Ownership.All<Hands>(world, city))
         {
             all += hands.Holds(good);
         }

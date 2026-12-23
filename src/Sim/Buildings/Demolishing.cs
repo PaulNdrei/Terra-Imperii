@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -74,6 +75,7 @@ public static class Demolishing
     private static void Finish(World world, Entity entity)
     {
         var building = world.Get<Building>(entity);
+        var city = Ownership.Of(world, entity);
         var next = world.Get<Demolition>(entity).Next;
         var held = world.TryGet<Stock>(entity, out var stock) ? stock.Held : Amounts.Empty;
         if (world.TryGet<Field>(entity, out var field))
@@ -86,7 +88,7 @@ public static class Demolishing
             var amount = held[good] + (building.Kind.Cost[good] / 2);
             if (amount > 0)
             {
-                Piles.Drop(world, building.Entrance.Center, good, amount);
+                Piles.Drop(world, building.Entrance.Center, good, amount, city);
             }
         }
         // The town can change during the work, so the place needs a new check.
@@ -97,9 +99,9 @@ public static class Demolishing
         var refusal = Placement.Check(world, next);
         if (refusal == Refusal.None)
         {
-            Construction.Found(world, next, false);
+            Construction.Found(world, next, false, city);
         }
-        else
+        else if (city == Ownership.FirstCity)
         {
             world.Set(world.Create(), new RefusedOrder(world.Now, new Replace(entity.Id, next.Type), refusal));
         }

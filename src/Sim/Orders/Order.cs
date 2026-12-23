@@ -1,6 +1,9 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -48,8 +51,20 @@ public sealed record TakeControl(int Person) : Order;
 
 public sealed record ReleaseControl(int Person) : Order;
 
+/// <summary>The answer to a messenger who waits. See <c>Journey.Choices</c>.</summary>
+public sealed record AnswerMessenger(int Messenger, Choice Choice) : Order;
+
+/// <summary>One of our people carries goods to another city, as a gift. It must fit in one load.</summary>
+public sealed record SendGift(int City, Good Good, int Amount) : Order;
+
+/// <summary>Ends an agreement of trade. The carriers who are on the way finish their trip.</summary>
+public sealed record EndAgreement(int Agreement) : Order;
+
 /// <summary>An order that waits for its tick. It is a component of its own entity.</summary>
-public sealed record PendingOrder(long Tick, Order Order);
+/// <param name="Tick">The tick.</param>
+/// <param name="Order">The order.</param>
+/// <param name="City">The city that gives it. It commands only its own people and buildings.</param>
+public sealed record PendingOrder(long Tick, Order Order, int City = Ownership.FirstCity);
 
 /// <summary>An order that the rules did not accept. It stays for a few seconds, so that the screen can say why.</summary>
 public sealed record RefusedOrder(long Tick, Order Order, Refusal Reason);

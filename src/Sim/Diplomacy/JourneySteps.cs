@@ -1,0 +1,182 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Living;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Diplomacy;
+
+/// <summary>Turns a journey into small actions, like the errands of the work.</summary>
+internal static class JourneySteps
+{
+    /// <summary>A messenger waits five minutes for an answer.</summary>
+    public const int Patience = 3_000;
+    private const int LongestStage = Calendar.TicksPerDay;
+    private const int Rest = 50;
+
+    /// <summary>The next action, or null when the journey is over.</summary>
+    public static Act? Next(World world, Ways ways, Springs springs, Entity person)
+    {
+        while (world.TryGet<Journey>(person, out var journey))
+        {
+            // Something went wrong, for example the way is closed. The person is free again.
+            if (world.Now - journey.Since > LongestStage)
+            {
+                world.Remove<Journey>(person);
+                break;
+            }
+            var act = journey.Stage switch
+            {
+                Stage.Load => Load(world, ways, person, journey),
+                Stage.Go => Go(world, ways, person, journey),
+                Stage.Wait => Wait(world, ways, springs, person, journey),
+                Stage.Deliver => Deliver(world, ways, person, journey),
+                Stage.Collect => Collect(world, ways, person, journey),
+                _ => Return(world, ways, person, journey),
+            };
+            if (act != null)
+            {
+                return act;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>A visitor touches only the goods of the agreement or of the answer.</summary>
+    public static bool MayTouch(World world, Entity person, Act act, int owner) =>
+        world.TryGet<Journey>(person, out var journey) && journey.Host == owner && journey.Stage switch
+        {
+            Stage.Deliver => act.Deed == Deed.Put && act.Good == journey.Gives.Good,
+            Stage.Collect => act.Deed == Deed.Take && act.Good == journey.Gets.Good && act.Amount <= journey.Gets.Amount,
+            _ => false,
+        };
+
+    /// <summary>The first store of the city that fits, or null.</summary>
+    public static Entity? Store(World world, int city, Func<Entity, bool> fits)
+    {
+        foreach (var (entity, _) in Ownership.All<Stock>(world, city))
+        {
+            if (Storage.IsStore(world, entity) && fits(entity))
+            {
+                return entity;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>What lies in all the stores of the city.</summary>
+    public static int InStores(World world, int city, Good good) =>
+        Ownership.All<Stock>(world, city).Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[good]);
+
+    private static Act? Load(World world, Ways ways, Entity person, Journey journey)
+    {
+        if (Take(world, ways, person, Ownership.Of(world, person), journey.Gives) is { } act)
+        {
+            return act;
+        }
+        var held = world.Get<Hands>(person).Holds(journey.Gives.Good);
+        if (held > 0 || journey.Gives.Amount == 0)
+        {
+            return Turn(world, person, journey with { Stage = Stage.Go, Gives = journey.Gives with { Amount = held } });
+        }
+        world.Remove<Journey>(person);
+        return null;
+    }
+
+    // One store can hold a part of the goods and the next one the rest.
+    private static Act? Take(World world, Ways ways, Entity person, int city, Load load)
+    {
+        var missing = load.Amount - world.Get<Hands>(person).Holds(load.Good);
+        return missing > 0 && Store(world, city, store => world.Get<Stock>(store).Held[load.Good] > 0) is { } store
+            ? ErrandSteps.GoTo(world, ways, person, store)
+                ?? Act.Take(store, load.Good, Math.Min(missing, world.Get<Stock>(store).Held[load.Good]))
+            : null;
+    }
+
+    private static Act? Go(World world, Ways ways, Entity person, Journey journey)
+    {
+        if (Center(world, journey.Host) is not { } place)
+        {
+            return Turn(world, person, journey with { Stage = Stage.Return });
+        }
+        var hasWords = Journey.ChoicesOf(journey.Purpose).Count > 0;
+        return ErrandSteps.GoTo(world, ways, person, place)
+            ?? Turn(world, person, journey with { Stage = hasWords ? Stage.Wait : Stage.Deliver });
+    }
+
+    private static Act? Wait(World world, Ways ways, Springs springs, Entity person, Journey journey)
+    {
+        if (journey.Answer != Choice.None || world.Now - journey.Since > Patience)
+        {
+            return Turn(world, person, journey with { Stage = Journey.TakesGoods(journey.Answer) ? Stage.Collect : Stage.Return });
+        }
+        // A guest can drink at the well of the city.
+        var at = Cell.Of(world.Get<Position>(person));
+        if (world.TryGet<Needs>(person, out var needs) && needs.Water < Needs.Low
+            && springs.Nearest(world, at, journey.Host) is { } water)
+        {
+            return water.Well != default ? ErrandSteps.GoTo(world, ways, person, water.Well) ?? new Act(Deed.Drink, water.Well.Id)
+                : at != water.At ? Act.WalkTo(water.At.Center)
+                : new Act(Deed.Drink);
+        }
+        return (Center(world, journey.Host) is { } place ? ErrandSteps.GoTo(world, ways, person, place) : null) ?? Act.Wait(Rest);
+    }
+
+    private static Act? Deliver(World world, Ways ways, Entity person, Journey journey)
+    {
+        if (world.Get<Hands>(person).Holds(journey.Gives.Good) == 0)
+        {
+            Outcomes.Delivered(world, Ownership.Of(world, person), journey);
+            return Turn(world, person, journey with { Stage = journey.Gets.Amount > 0 ? Stage.Collect : Stage.Return, Answer = Choice.Accept });
+        }
+        // Nobody gives goods away when the other side has nothing for the exchange.
+        var isFair = journey.Gets.Amount == 0 || InStores(world, journey.Host, journey.Gets.Good) >= journey.Gets.Amount;
+        return isFair && Store(world, journey.Host, store => Storage.Room(world, store, journey.Gives.Good) >= journey.Gives.Amount) is { } store
+            ? ErrandSteps.GoTo(world, ways, person, store) ?? Act.Put(store, journey.Gives.Good, journey.Gives.Amount)
+            : Turn(world, person, journey with { Stage = Stage.Return, Answer = Choice.Refuse });
+    }
+
+    private static Act? Collect(World world, Ways ways, Entity person, Journey journey) =>
+        Take(world, ways, person, journey.Host, journey.Gets) ?? Turn(world, person, journey with { Stage = Stage.Return });
+
+    // The city hears the answer only now. The usual work puts the goods away.
+    private static Act? Return(World world, Ways ways, Entity person, Journey journey)
+    {
+        var city = Ownership.Of(world, person);
+        if (Center(world, city) is { } home && ErrandSteps.GoTo(world, ways, person, home) is { } walk)
+        {
+            return walk;
+        }
+        world.Remove<Journey>(person);
+        Outcomes.Home(world, city, person, journey);
+        return null;
+    }
+
+    private static Act? Turn(World world, Entity person, Journey next)
+    {
+        world.Set(person, next with { Since = world.Now });
+        return null;
+    }
+
+    // Where a visitor goes: to the first store, or to any building.
+    private static Entity? Center(World world, int city)
+    {
+        if (Store(world, city, _ => true) is { } store)
+        {
+            return store;
+        }
+        foreach (var (entity, building) in Ownership.All<Building>(world, city))
+        {
+            if (!building.Kind.Open)
+            {
+                return entity;
+            }
+        }
+        return null;
+    }
+}

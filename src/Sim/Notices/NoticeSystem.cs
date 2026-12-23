@@ -1,5 +1,8 @@
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -10,10 +13,11 @@ using Terra.Sim.Work;
 
 namespace Terra.Sim.Notices;
 
-/// <summary>Looks for problems before they hurt somebody.</summary>
+/// <summary>Looks for problems of the first city before they hurt somebody. Another city has nobody who reads.</summary>
 public sealed class NoticeSystem(Ways ways) : ISystem
 {
     private readonly Woods _woods = new(ways);
+    private readonly Territory _territory = new();
 
     private const int Interval = 100;
 
@@ -70,7 +74,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     {
         List<Notice> all = [];
         // Nobody can help the people who go away.
-        var people = world.All<Needs>().Where(item => !world.Has<Leaving>(item.Entity)).ToArray();
+        var people = Ownership.All<Needs>(world, Ownership.FirstCity).Where(item => !world.Has<Leaving>(item.Entity)).ToArray();
         if (people.Length == 0)
         {
             return all;
@@ -85,6 +89,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Trees(world, Add);
         Homes(world, people, Add);
         Moods(world, Add);
+        Neighbors(world, Add);
         return all;
     }
 
@@ -97,7 +102,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             return;
         }
-        var store = world.All<Building>().FirstOrDefault(item => Storage.IsStore(world, item.Entity));
+        var store = Ownership.All<Building>(world, Ownership.FirstCity).FirstOrDefault(item => Storage.IsStore(world, item.Entity));
         var at = hungry.Length > 0 ? world.Get<Position>(hungry[0].Entity)
             : store.Component?.Middle ?? Placement.TheLand(world).Start;
         var isDanger = days < VeryLittleFood || hungry.Length > 0;
@@ -107,7 +112,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     private static void Water(
         World world, (Entity Entity, Needs Needs)[] people, Action<NoticeKind, Severity, Position, int, int> add)
     {
-        var far = world.All<Household>().Where(item => item.Component.WaterMetres > FarWater).ToArray();
+        var far = Ownership.All<Household>(world, Ownership.FirstCity).Where(item => item.Component.WaterMetres > FarWater).ToArray();
         var thirsty = people.Where(item => item.Needs is { Water: 0, Health: < Ill }).ToArray();
         if (thirsty.Length > 0)
         {
@@ -136,7 +141,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     private static void Fuel(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
         var season = Clock.SeasonOf(world.Now);
-        var homes = world.All<Household>();
+        var homes = Ownership.All<Household>(world, Ownership.FirstCity);
         if (season == Season.Spring || homes.Count == 0)
         {
             return;
@@ -160,7 +165,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     // The people of such a camp wait for ever, and the player sees only that the wood does not grow.
     private void Trees(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
-        var camps = world.All<Building>()
+        var camps = Ownership.All<Building>(world, Ownership.FirstCity)
             .Where(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity)).ToArray();
         var empty = camps.Where(item => !_woods.HasTree(world, item.Component)).ToArray();
         if (empty.Length > 0)
@@ -179,15 +184,37 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             add(NoticeKind.NoHome, Severity.Warning, world.Get<Position>(homeless[0].Entity), homeless.Length, 0);
         }
-        else if (!Clock.IsWinter(world.Now) && new HomeList(world).LargestRoom < 2 && MigrationSystem.IsGoodPlace(world))
+        else if (!Clock.IsWinter(world.Now) && new HomeList(world, Ownership.FirstCity).LargestRoom < 2 && MigrationSystem.IsGoodPlace(world, Ownership.FirstCity))
         {
             add(NoticeKind.HomesFull, Severity.Info, Placement.TheLand(world).Start, people.Length, 0);
         }
     }
 
+    private void Neighbors(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var waiting = world.All<Journey>().Where(item =>
+            item.Component is { Host: Ownership.FirstCity, Stage: Stage.Wait, Answer: Choice.None }).ToArray();
+        if (waiting.Length > 0)
+        {
+            var (person, journey) = waiting[0];
+            var severity = journey.Purpose switch
+            {
+                Purpose.Warn => Severity.Danger,
+                Purpose.Complain => Severity.Warning,
+                _ => Severity.Info,
+            };
+            add(NoticeKind.MessengerWaits, severity, world.Get<Position>(person), waiting.Length, person.Id);
+        }
+        var guests = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => _territory.Host(world, item.Entity) != null).ToArray();
+        if (guests.Length > 0)
+        {
+            add(NoticeKind.OnForeignLand, Severity.Warning, guests[0].Component.Middle, guests.Length, guests[0].Entity.Id);
+        }
+    }
+
     private static void Moods(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
-        var unhappy = world.All<Mood>().Where(item =>
+        var unhappy = Ownership.All<Mood>(world, Ownership.FirstCity).Where(item =>
             item.Component.ThinksOfLeaving && !world.Has<Leaving>(item.Entity) && world.Now - item.Component.LowSince >= BadDay).ToArray();
         if (unhappy.Length == 0)
         {

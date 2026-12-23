@@ -1,5 +1,7 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -19,7 +21,7 @@ public static class GameRules
         var ways = new Ways();
         return
         [
-            new OrderSystem(), new HireSystem(),
+            new MayorSystem(ways), new DiplomacySystem(), new OrderSystem(), new HireSystem(),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
             new PlanSystem(ways), new ActionSystem(ways), new WaySystem(ways),
         ];

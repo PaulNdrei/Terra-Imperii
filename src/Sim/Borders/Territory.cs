@@ -1,0 +1,79 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Borders;
+
+/// <summary>
+/// The land of each city. Each building holds the free land around it, the oldest building first. So a new building on
+/// foreign land takes nothing away: it stands there as a guest. It is a cache: only the buildings decide.
+/// </summary>
+public sealed class Territory
+{
+    private World? _world;
+    private long _seen;
+    private int _columns;
+    private int _rows;
+
+    // The number of the city plus 1, or 0 for free land.
+    private int[] _cells = [];
+
+    /// <summary>The land that a building holds, in cells from its middle.</summary>
+    public static int Radius(BuildingType type) => type switch
+    {
+        BuildingType.Road => 0,
+        BuildingType.Store or BuildingType.Temple => 26,
+        BuildingType.Farm => 20,
+        _ => 16,
+    };
+
+    /// <summary>The city that holds the cell, or null for free land.</summary>
+    public int? At(World world, Cell cell)
+    {
+        Refresh(world);
+        return cell.C < 0 || cell.R < 0 || cell.C >= _columns || cell.R >= _rows || _cells[(cell.R * _columns) + cell.C] is not (> 0 and var city)
+            ? null
+            : city - 1;
+    }
+
+    /// <summary>The other city on whose land the building stands, or null. A road disturbs nobody.</summary>
+    public int? Host(World world, Entity building) =>
+        world.TryGet<Building>(building, out var place) && !place.Kind.Open && At(world, Cell.Of(place.Middle)) is { } city
+            && city != Ownership.Of(world, building)
+                ? city
+                : null;
+
+    private void Refresh(World world)
+    {
+        var now = world.Revision<Building>();
+        if (_world == world && _seen == now)
+        {
+            return;
+        }
+        var land = Placement.TheLand(world);
+        (_world, _seen, _columns, _rows) = (world, now, land.Columns, land.Rows);
+        _cells = new int[_columns * _rows];
+        // A new building has a higher number than all others.
+        foreach (var (entity, building) in world.All<Building>())
+        {
+            Claim(Cell.Of(building.Middle), Radius(building.Type), Ownership.Of(world, entity) + 1);
+        }
+    }
+
+    private void Claim(Cell middle, int radius, int city)
+    {
+        for (var r = Math.Max(0, middle.R - radius); r <= Math.Min(_rows - 1, middle.R + radius); r++)
+        {
+            for (var c = Math.Max(0, middle.C - radius); c <= Math.Min(_columns - 1, middle.C + radius); c++)
+            {
+                var (dc, dr) = (c - middle.C, r - middle.R);
+                ref var cell = ref _cells[(r * _columns) + c];
+                if (cell == 0 && (dc * dc) + (dr * dr) < radius * radius)
+                {
+                    cell = city;
+                }
+            }
+        }
+    }
+}

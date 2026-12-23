@@ -14,6 +14,7 @@
     "people": "bun scripts/run-tool.ts blender -b --factory-startup -P art/people/build.py",
     "capture": "bun scripts/capture.ts",
     "play-test": "bun scripts/play-test.ts",
+    "motion": "bun scripts/motion.ts",
     "build": "bun scripts/build.ts",
     "smoke-install": "bun scripts/smoke-install.ts",
     "models": "bun scripts/models.ts",

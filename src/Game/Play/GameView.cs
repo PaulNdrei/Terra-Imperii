@@ -39,6 +39,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private PeopleView _people = null!;
     private PlayState _play = null!;
     private DirectControl _direct = null!;
+    private Pointer _pointer = null!;
     private CityLamps _lamps = null!;
     private HearthSmoke _smoke = null!;
     private FinishedRoads _finished = null!;
@@ -109,7 +110,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         _play.Turned += turn => placer.Turn = turn;
         AddChild(marks);
         AddChild(new StoneGuide(_play, land));
-        var pointer = new Pointer(world, land, _city, _people);
+        var pointer = _pointer = new Pointer(world, land, _city, _people);
         var controls = new Controls(_play, pointer, placer, marks);
         AddChild(controls);
 

@@ -14,7 +14,7 @@ public sealed class LandTests
     public void Another_seed_gives_another_land() => Assert.NotEqual(Lands.Of(1).ToString(), Lands.Of(2).ToString());
 
     [Fact]
-    public void The_hash_has_a_fixed_value_on_every_system() => Assert.Equal(2178813588006997736UL, Lands.World(1).StateHash());
+    public void The_hash_has_a_fixed_value_on_every_system() => Assert.Equal(8652166899645575796UL, Lands.World(1).StateHash());
 
     [Fact]
     public void Generation_leaves_the_random_numbers_of_the_world_unchanged() =>
@@ -101,6 +101,24 @@ public sealed class LandTests
             Assert.InRange(all.Min() - low, -1, 400);
             Assert.InRange(high - all.Max(), -1, 400);
         }
+    }
+
+    [Fact]
+    public void A_place_reads_the_nearest_corner()
+    {
+        var land = Lands.Of(1);
+        for (var x = 100_000; x < 700_000; x += 14_000)
+        {
+            // The distance to fresh water differs from corner to corner, so it shows which corner was read.
+            var here = land.FreshWaterDistance(x, x);
+            var east = land.FreshWaterDistance(x + Land.CellSize, x);
+            var south = land.FreshWaterDistance(x, x + Land.CellSize);
+            Assert.Equal(here, land.FreshWaterDistance(x + 999, x + 999));
+            Assert.Equal(here, land.FreshWaterDistance(x - 1000, x - 1000));
+            Assert.Equal(east, land.FreshWaterDistance(x + 1001, x));
+            Assert.Equal(south, land.FreshWaterDistance(x, x + 1001));
+        }
+        Assert.NotEqual(land.FreshWaterDistance(300_000, 100_000), land.FreshWaterDistance(300_000, 102_000));
     }
 
     [Fact]

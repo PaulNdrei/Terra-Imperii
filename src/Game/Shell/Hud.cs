@@ -2,17 +2,40 @@ using Godot;
 
 namespace Terra.Game.Shell;
 
-/// <summary>The screen parts over the world. Now it shows the name and the version.</summary>
+/// <summary>The screen parts over the world: the name with the version, and short messages.</summary>
 public sealed partial class Hud : CanvasLayer
 {
+    private const float MessageSeconds = 5;
+    private readonly Label _message = Text("", new Vector2(24, 54), 18);
+    private Tween? _fade;
+
     public static string Version => ProjectSettings.GetSetting("application/config/version").AsString();
 
     public override void _Ready()
     {
-        var label = new Label { Text = $"Terra Imperii {Version}", Position = new Vector2(24, 18) };
-        label.AddThemeFontSizeOverride("font_size", 22);
+        // The mute keys work during a pause, so their message must also appear and go away then.
+        ProcessMode = ProcessModeEnum.Always;
+        AddChild(Text($"Terra Imperii {Version}", new Vector2(24, 18), 22));
+        AddChild(_message);
+    }
+
+    /// <summary>Shows a short text for some seconds. A new text replaces the old one.</summary>
+    public void Say(string text)
+    {
+        _fade?.Kill();
+        _message.Text = text;
+        _message.Modulate = Colors.White;
+        _fade = CreateTween();
+        _fade.TweenInterval(MessageSeconds);
+        _fade.TweenProperty(_message, "modulate:a", 0f, 1f);
+    }
+
+    private static Label Text(string text, Vector2 place, int size)
+    {
+        var label = new Label { Text = text, Position = place };
+        label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_outline_color", new Color(0.13f, 0.08f, 0.05f));
         label.AddThemeConstantOverride("outline_size", 6);
-        AddChild(label);
+        return label;
     }
 }

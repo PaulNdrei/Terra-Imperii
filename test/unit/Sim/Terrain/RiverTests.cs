@@ -5,10 +5,13 @@ namespace Terra.Sim.Tests.Terrain;
 
 public sealed class RiverTests
 {
-    public static TheoryData<ulong> Seeds => [1, 2, 3, 12];
+    public static TheoryData<ulong> Seeds => [.. Enumerable.Range(1, 20).Select(seed => (ulong)seed)];
+
+    // Two seeds of 2000 where the level rose by a few millimetres at the east edge.
+    public static TheoryData<ulong> SeedsAndRises => [.. Enumerable.Range(1, 20).Select(seed => (ulong)seed), 54, 84];
 
     [Theory]
-    [MemberData(nameof(Seeds))]
+    [MemberData(nameof(SeedsAndRises))]
     public void The_river_comes_from_the_east_edge_and_never_rises_on_its_way_to_the_sea(ulong seed)
     {
         var land = Lands.Of(seed);
@@ -41,9 +44,84 @@ public sealed class RiverTests
             where Lands.IsRiver(land, at.C, at.R)
             from next in Lands.Around(land, at.C, at.R)
             where !Lands.IsRiver(land, next.C, next.R) && !Lands.IsSea(land, next.C, next.R)
-            where land.CornerHeight(next.C, next.R) < land.CornerWater(at.C, at.R) - 100
+            where land.CornerHeight(next.C, next.R) < land.CornerWater(at.C, at.R)
             select next;
         Assert.Empty(low);
+    }
+
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public void The_water_has_no_step_from_one_corner_to_the_next(ulong seed)
+    {
+        var land = Lands.Of(seed);
+        var steps =
+            from at in Lands.Corners(land)
+            where land.CornerWater(at.C, at.R) != Land.NoWater
+            from next in Lands.Around(land, at.C, at.R)
+            where land.CornerWater(next.C, next.R) != Land.NoWater
+            where land.CornerWater(next.C, next.R) - land.CornerWater(at.C, at.R) > 100
+            select (at, next);
+        Assert.Empty(steps);
+    }
+
+    // The river cuts the map in a north and a south side. Each of its two fords joins them on its own.
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public void Each_of_the_two_fords_has_its_own_crossing_for_a_walker(ulong seed)
+    {
+        var land = Lands.Of(seed);
+        bool Has(int c, int r, Ground ground) =>
+            Enumerable.Range(0, 4).Any(i => land.GroundAt((c + (i % 2)) * Land.CellSize, (r + (i / 2)) * Land.CellSize) == ground);
+        var river = new bool[land.Columns, land.Rows];
+        var sea = new bool[land.Columns, land.Rows];
+        for (var r = 0; r < land.Rows; r++)
+        {
+            for (var c = 0; c < land.Columns; c++)
+            {
+                (river[c, r], sea[c, r]) = (Has(c, r, Ground.River), Has(c, r, Ground.Sea));
+            }
+        }
+        var sides = Regions(land, (c, r) => !river[c, r] && !sea[c, r]).OrderByDescending(cells => cells.Count).Take(2).ToArray();
+        var north = sides[0].ToHashSet();
+        var south = sides[1].ToHashSet();
+        var crossings = Regions(land, (c, r) => river[c, r] && !sea[c, r] && land.StepCost(c, r) > 0)
+            .Count(cells => cells.Any(at => Beside(at).Any(north.Contains)) && cells.Any(at => Beside(at).Any(south.Contains)));
+        Assert.Equal(2, crossings);
+    }
+
+    private static (int C, int R)[] Beside((int C, int R) at) =>
+        [(at.C + 1, at.R), (at.C - 1, at.R), (at.C, at.R + 1), (at.C, at.R - 1)];
+
+    // Groups of cells that touch on a side.
+    private static List<List<(int C, int R)>> Regions(Land land, Func<int, int, bool> belongs)
+    {
+        var seen = new bool[land.Columns, land.Rows];
+        List<List<(int C, int R)>> regions = [];
+        for (var r = 0; r < land.Rows; r++)
+        {
+            for (var c = 0; c < land.Columns; c++)
+            {
+                if (seen[c, r] || !belongs(c, r))
+                {
+                    continue;
+                }
+                List<(int C, int R)> cells = [(c, r)];
+                seen[c, r] = true;
+                for (var i = 0; i < cells.Count; i++)
+                {
+                    foreach (var (column, row) in Beside(cells[i]))
+                    {
+                        if (column >= 0 && row >= 0 && column < land.Columns && row < land.Rows && !seen[column, row] && belongs(column, row))
+                        {
+                            seen[column, row] = true;
+                            cells.Add((column, row));
+                        }
+                    }
+                }
+                regions.Add(cells);
+            }
+        }
+        return regions;
     }
 
     [Theory]

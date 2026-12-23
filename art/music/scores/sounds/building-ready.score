@@ -1,0 +1,20 @@
+title     Building ready
+output    Sounds/building-ready
+mode      d dorian
+tempo     104
+loudness  -18
+seed      15
+tail      2.6
+
+part tools  knock   pan -0.2 level -5 space 0.25
+part lyre   lyre    pan 0.1  level 0  space 0.36
+part flute  flute   pan 0.3  level -6 space 0.45
+part drum   drum    pan 0    level -6 space 0.30
+part bronze cymbala pan 0.3  level -4 space 0.50
+
+section ready 5
+  tools  mf tap:.5 tap:.5
+  lyre   r:1 mf d4:.5 a4:.5 b4:.5 a4+d5:2.5
+  flute  r:2 mp b4:.5 d5:2
+  drum   r:1 mp dum:1.5 dum:2
+  bronze r:2.5 mp touch:2

@@ -23,6 +23,9 @@ internal sealed class LandDraft
     /// <summary>The distance to the shore line, positive on the land side.</summary>
     public int[] Inland { get; } = new int[Count];
 
+    /// <summary>The corners in the bed of the river, and under its water or not.</summary>
+    public bool[] Channel { get; } = new bool[Count];
+
     public static int At(int c, int r) => (r * (Columns + 1)) + c;
 
     public static int Nearest(int x, int z) =>

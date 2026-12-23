@@ -1,0 +1,96 @@
+using Godot;
+
+namespace Terra.Game.Land;
+
+/// <summary>
+/// Short grass around the camera. Every tile uses one mesh, and the shader puts each tuft on the ground. The tiles move
+/// with the camera in whole steps, so a tuft never slides.
+/// </summary>
+internal sealed partial class GrassCarpet : Node3D
+{
+    private const float Tile = 8;
+    private const int Reach = 6;
+    private const int Side = (2 * Reach) + 1;
+    private const int Tufts = 420;
+
+    /// <summary>Over this height the grass is too small to see.</summary>
+    private const float Highest = 45;
+
+    private readonly Relief _relief;
+    private readonly MeshInstance3D[] _tiles = new MeshInstance3D[Side * Side];
+
+    public GrassCarpet(Relief relief, ShaderMaterial material)
+    {
+        _relief = relief;
+        material.SetShaderParameter("reach", (Reach * Tile) - 1);
+        var mesh = Patch();
+        for (var i = 0; i < _tiles.Length; i++)
+        {
+            _tiles[i] = new MeshInstance3D
+            {
+                Mesh = mesh,
+                MaterialOverride = material,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                CustomAabb = new Aabb(new(0, -4, 0), new(Tile, 9, Tile)),
+            };
+            AddChild(_tiles[i]);
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? Vector3.Zero;
+        Visible = eye.Y - _relief.HeightAt(eye.X, eye.Z) < Highest;
+        if (!Visible)
+        {
+            return;
+        }
+        var (column, row) = (Mathf.FloorToInt(eye.X / Tile), Mathf.FloorToInt(eye.Z / Tile));
+        for (var i = 0; i < _tiles.Length; i++)
+        {
+            // Each tile keeps its place while it is in reach. Then it jumps to the other side.
+            var c = column - Reach + Mathf.PosMod((i % Side) - column, Side);
+            var r = row - Reach + Mathf.PosMod((i / Side) - row, Side);
+            var (x, z) = (c * Tile, r * Tile);
+            if (_tiles[i].Position.X != x || _tiles[i].Position.Z != z || _tiles[i].Position.Y == 0)
+            {
+                _tiles[i].Position = new(x, _relief.HeightAt(x + (Tile / 2), z + (Tile / 2)), z);
+            }
+        }
+    }
+
+    // The first UV pair is the root of the tuft, and the alpha of the color is a random number for it.
+    private static ArrayMesh Patch()
+    {
+        List<Vector3> points = [];
+        List<Vector2> roots = [];
+        List<Color> colors = [];
+        for (var i = 0; i < Tufts; i++)
+        {
+            // Steps of the golden ratio in two directions cover a square with no groups and no holes.
+            var root = new Vector2(Mathf.PosMod(i * 0.754878f, 1), Mathf.PosMod(i * 0.569840f, 1)) * Tile;
+            var any = SoftNoise.Hash(i, 0, 220);
+            for (var blade = 0; blade < 4; blade++)
+            {
+                var turn = (blade * 1.7f) + (any * 6);
+                var way = new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn));
+                var side = new Vector3(-way.Z, 0, way.X) * 0.035f;
+                var foot = way * 0.05f;
+                var tall = 0.16f + (SoftNoise.Hash(i, blade, 221) * 0.18f);
+                var tip = (way * (0.10f + (0.1f * SoftNoise.Hash(i, blade, 222)))) + new Vector3(0, tall, 0);
+                points.AddRange([foot - side, foot + side, tip]);
+                roots.AddRange([root, root, root]);
+                var low = new Color(0, 0, 0, any);
+                colors.AddRange([low, low, new Color(1, 0, 0, any)]);
+            }
+        }
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = points.ToArray();
+        arrays[(int)Mesh.ArrayType.TexUV] = roots.ToArray();
+        arrays[(int)Mesh.ArrayType.Color] = colors.ToArray();
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+}

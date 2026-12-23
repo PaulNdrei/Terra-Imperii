@@ -1,0 +1,90 @@
+shader_type spatial;
+render_mode specular_disabled;
+
+#include "common.gdshaderinc"
+
+varying vec3 place;
+varying float cloud;
+
+const vec3 LUSH = vec3(0.40, 0.56, 0.20);
+const vec3 MEADOW = vec3(0.58, 0.66, 0.27);
+const vec3 DRY = vec3(0.77, 0.70, 0.36);
+const vec3 WOOD = vec3(0.30, 0.38, 0.17);
+const vec3 SAND = vec3(0.92, 0.80, 0.56);
+const vec3 WET = vec3(0.68, 0.56, 0.37);
+const vec3 BED = vec3(0.47, 0.50, 0.36);
+const vec3 EARTH = vec3(0.62, 0.48, 0.31);
+const vec3 ROCK = vec3(0.69, 0.63, 0.54);
+const vec3 ROCK_DARK = vec3(0.49, 0.44, 0.40);
+
+void vertex() {
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	cloud = cloud_light(place.xz);
+}
+
+void fragment() {
+	vec4 wide = mix(texture(noise_map, place.xz / 210.0), texture(noise_map, place.zx / 830.0 + 0.4), 0.45);
+	vec4 middle = texture(noise_map, place.xz / 47.0);
+	vec4 small = texture(noise_map, place.xz / 11.0);
+
+	// Far away, a small pattern repeats in rows. So only the large shapes stay.
+	float far = length(VERTEX);
+	float close = 1.0 - smoothstep(350.0, 1100.0, far);
+	middle = mix(vec4(0.5), middle, close);
+	small = mix(vec4(0.5), small, close);
+	float brush = (middle.r - 0.5) * 1.1 + (small.g - 0.5) * 0.45;
+
+	// The borders between two grounds bend, as if a hand painted them.
+	vec2 bent = place.xz + (middle.gb - 0.5) * 11.0 + (small.rb - 0.5) * 4.0;
+	vec4 ground = texture(ground_map, map_place(bent));
+	vec4 shape = texture(shape_map, map_place(place.xz));
+	vec2 past = abs(map_place(place.xz) - 0.5);
+	float known = 1.0 - smoothstep(0.46, 0.495, max(past.x, past.y));
+	ground = mix(vec4(1.0 - smoothstep(1.2, 2.4, place.y), 0.0, smoothstep(0.38, 0.68, wide.g + brush * 0.1) * 0.45, wide.b), ground, known);
+	float dry_depth = mix(-4.0, shape.r, known);
+
+	vec3 normal = normalize(NORMAL);
+	vec3 up = normalize((INV_VIEW_MATRIX * vec4(normal, 0.0)).xyz);
+	float steep = 1.0 - up.y;
+
+	float green = ground.a * 0.75 + (wide.r - 0.5) * 1.25 + 0.10 + brush * 0.28;
+	vec3 color = mix(DRY, MEADOW, smoothstep(0.12, 0.42, green));
+	color = mix(color, LUSH, smoothstep(0.44, 0.80, green));
+	color = mix(color, WOOD, smoothstep(0.12, 0.75, ground.b + brush * 0.25) * 0.85);
+	color = mix(color, EARTH, smoothstep(0.66, 0.80, middle.g * 0.75 + small.b * 0.35) * 0.3);
+
+	float bare = smoothstep(0.075, 0.15, steep + brush * 0.05) * (1.0 - 0.6 * smoothstep(700.0, 1800.0, far));
+	float stone = max(smoothstep(0.35, 0.6, ground.g + brush * 0.3), bare);
+	float layer = sin((place.y + middle.r * 6.0 + wide.b * 9.0 + small.g * 0.9) * 2.4);
+	vec3 rock = mix(ROCK, ROCK_DARK, smoothstep(0.0, 0.8, layer) * (0.05 + middle.g * 0.32) * (1.0 - smoothstep(120.0, 380.0, far)) + smoothstep(0.015, 0.11, steep) * 0.55);
+	rock *= 0.92 + small.r * 0.18;
+	rock = mix(rock, MEADOW * 0.92, smoothstep(0.60, 0.70, middle.b + small.r * 0.2 - steep * 1.6) * 0.5);
+	color = mix(color, rock, stone);
+
+	float beach = smoothstep(0.4, 0.6, ground.r + brush * 0.25);
+	color = mix(color, SAND * (0.95 + small.r * 0.1), beach * (1.0 - bare * 0.6));
+
+	// The bank is earth and then wet sand. Under the water, the color goes to the color of the bed.
+	float bank = smoothstep(-0.9, -0.1, dry_depth + brush * 0.5);
+	color = mix(color, mix(EARTH, SAND, max(beach, 0.35)), bank * 0.75);
+	color = mix(color, mix(BED, WET, beach), smoothstep(-0.16, 0.05, dry_depth + brush * 0.08));
+	color = mix(color, vec3(0.16, 0.42, 0.42), smoothstep(0.2, 5.0, dry_depth) * 0.9);
+
+	color *= 0.955 + 0.09 * smoothstep(0.36, 0.64, small.g * 0.5 + middle.r * 0.5);
+
+	// Near the camera, each face shows a little, as in cut paper.
+	vec3 face = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
+	face *= dot(face, NORMAL) < 0.0 ? -1.0 : 1.0;
+	NORMAL = normalize(mix(normal, face, 0.30 * (1.0 - smoothstep(60.0, 190.0, far))));
+
+	ALBEDO = painted(color);
+	ROUGHNESS = 1.0;
+	AO = mix(1.0, 0.62, smoothstep(0.2, 0.9, ground.b));
+	AO_LIGHT_AFFECT = 0.25;
+}
+
+void light() {
+	// The ground has more contrast than a tree, so that the hills are easy to read from above.
+	float sun = mix(soft_light(NORMAL, LIGHT), dot(NORMAL, LIGHT) * 1.55 - 0.20, 0.75);
+	DIFFUSE_LIGHT += max(sun, 0.0) * ATTENUATION * cloud * LIGHT_COLOR / PI;
+}

@@ -6,7 +6,7 @@ namespace Terra.Game.Borders;
 /// <summary>Turns the stairs of the cells around an area into round lines.</summary>
 internal static class BorderLines
 {
-    private const int Rounds = 3;
+    private const int Rounds = 12;
 
     /// <summary>The closed lines around the cells, in cells. The area is on the right side of the way.</summary>
     public static IReadOnlyList<Vector2[]> Of(Func<Cell, bool> isInside, IReadOnlyCollection<Cell> area)

@@ -19,6 +19,7 @@ internal sealed partial class BorderView(PlayState play, LandView land) : Node3D
     public static readonly Color Ours = new("e2673c");
     public static readonly Color Theirs = new("58a6e8");
 
+    private const int Reach = 4;
     private const float Faint = 0.38f;
     private const float FaintFrom = 110;
     private const float FaintFull = 190;
@@ -118,7 +119,8 @@ internal sealed partial class BorderView(PlayState play, LandView land) : Node3D
             var first = places.Count;
             for (var i = 0; i < loop.Length; i++)
             {
-                var along = (loop[(i + 1) % loop.Length] - loop[(i + loop.Length - 1) % loop.Length]).Normalized();
+                // The direction of a longer piece. The strip is wide, so a short turn would fold it.
+                var along = (loop[(i + Reach) % loop.Length] - loop[(i + loop.Length - Reach) % loop.Length]).Normalized();
                 var at = loop[i] * cell;
                 var place = new Vector3(at.X, land.SurfaceAt(at.X, at.Y), at.Y);
                 places.AddRange([place, place]);

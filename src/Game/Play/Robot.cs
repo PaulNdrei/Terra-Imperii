@@ -74,12 +74,12 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Do(step.Split(' ', StringSplitOptions.RemoveEmptyEntries));
             }
             GD.Print("ROBOT done");
-            GetTree().Quit();
+            Closing.Quit(GetTree());
         }
         catch (Exception error)
         {
             GD.PrintErr($"ROBOT failed: {error.Message}");
-            GetTree().Quit(1);
+            Closing.Quit(GetTree(), 1);
         }
     }
 

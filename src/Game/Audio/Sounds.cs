@@ -10,6 +10,7 @@ public sealed partial class Sounds : Node
 {
     // More voices of the world at the same time are only noise, and they cost time.
     private const int MostPlaces = 32;
+    private const string Voices = "voices";
     private static Sounds? _current;
     private readonly Dictionary<Sound, AudioStream[]> _loaded = [];
     private readonly Dictionary<Sound, int> _last = [];
@@ -34,6 +35,7 @@ public sealed partial class Sounds : Node
             ProcessMode = ProcessModeEnum.Always,
         };
         player.Finished += player.QueueFree;
+        AddVoice(player);
         sounds.AddChild(player);
     }
 
@@ -72,17 +74,34 @@ public sealed partial class Sounds : Node
         return voice;
     }
 
+    /// <summary>Counts a player as a voice, so that <see cref="StopAll"/> finds it.</summary>
+    public static void AddVoice(Node player) => player.AddToGroup(Voices);
+
+    /// <summary>Ends all sounds and the music, and plays no new one. It is false when the game was silent.</summary>
+    public static bool StopAll(SceneTree tree)
+    {
+        var wasOn = _current is not null;
+        _current = null;
+        tree.CallGroup(Voices, AudioStreamPlayer.MethodName.Stop);
+        return wasOn;
+    }
+
     private bool IsTooFar(Sound sound, Vector3 place) =>
         GetViewport().GetCamera3D() is { } camera && camera.GlobalPosition.DistanceSquaredTo(place) > sound.Reach * sound.Reach;
 
-    private AudioStreamPlayer3D Voice(Sound sound) => new()
+    private AudioStreamPlayer3D Voice(Sound sound)
     {
-        Stream = Pick(sound),
-        Bus = sound.Bus,
-        Autoplay = true,
-        UnitSize = sound.Reach / 8,
-        MaxDistance = sound.Reach,
-    };
+        var player = new AudioStreamPlayer3D
+        {
+            Stream = Pick(sound),
+            Bus = sound.Bus,
+            Autoplay = true,
+            UnitSize = sound.Reach / 8,
+            MaxDistance = sound.Reach,
+        };
+        AddVoice(player);
+        return player;
+    }
 
     /// <summary>A variation that is not the one before.</summary>
     private AudioStream Pick(Sound sound)

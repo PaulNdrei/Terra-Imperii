@@ -14,17 +14,21 @@ public sealed partial class MusicPlayer : Node
     private IReadOnlyList<string> _pieces = [];
     private string _civilization = "";
     private int _next;
+    private string? _loading;
     private Tween? _fade;
 
     public override void _Ready()
     {
         // The music goes on when the player pauses the game.
         ProcessMode = ProcessModeEnum.Always;
+        Sounds.AddVoice(_player);
         AddChild(_player);
         AddChild(_pause);
         _player.Finished += RestAfterPiece;
         _pause.Timeout += StartNext;
     }
+
+    public override void _ExitTree() => TakeLoaded();
 
     /// <summary>Changes to the music of a civilization. The current piece fades away first.</summary>
     public void Play(string civilization)
@@ -63,15 +67,28 @@ public sealed partial class MusicPlayer : Node
     /// <summary>Silence. The next piece loads now, on another thread, so its start never stops a frame.</summary>
     private void RestFor(double seconds)
     {
-        _ = ResourceLoader.LoadThreadedRequest(_pieces[_next]);
+        if (_loading != _pieces[_next])
+        {
+            TakeLoaded();
+            _loading = _pieces[_next];
+            _ = ResourceLoader.LoadThreadedRequest(_loading);
+        }
         _pause.Start(seconds);
+    }
+
+    // Godot keeps a piece that it loaded until somebody takes it. Without this, it stays in the memory for ever.
+    private AudioStream? TakeLoaded()
+    {
+        var piece = _loading;
+        _loading = null;
+        return piece is null ? null : ResourceLoader.LoadThreadedGet(piece) as AudioStream;
     }
 
     private void StartNext()
     {
         var piece = _pieces[_next];
         _next = (_next + 1) % _pieces.Count;
-        if (ResourceLoader.LoadThreadedGet(piece) is not AudioStream stream)
+        if (TakeLoaded() is not { } stream)
         {
             GD.PushWarning($"The music {piece} does not load. Run `bun run play`, which imports it.");
             RestAfterPiece();

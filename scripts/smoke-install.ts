@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assetName, hostPlatform, launcherAsset, launcherProgram } from "./lib/build-plan.ts";
+import { leaksOf } from "./lib/capture-log.ts";
 import { checksumsText, signChecksums } from "./lib/release-files.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -80,9 +81,16 @@ const version = (name: string, ...rest: string[]): string => join(installed, "ve
 async function start(): Promise<void> {
   const launcher = Bun.spawn(
     [join(installed, launcherProgram(hostPlatform)), "--headless", "--", "--quit-after-update-check=1"],
-    { env, stdout: "inherit", stderr: "inherit" },
+    { env, stdout: "pipe", stderr: "pipe" },
   );
+  const output = await Promise.all([
+    new Response(launcher.stdout).text(),
+    new Response(launcher.stderr).text(),
+  ]);
+  console.log(output.join("").trim());
   if ((await launcher.exited) !== 0) throw new Error("The launcher failed.");
+  const leaks = leaksOf(output.join(""));
+  if (leaks !== "") throw new Error(`The game leaves things in the memory: ${leaks}`);
 }
 
 try {

@@ -2,6 +2,7 @@ using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Homes;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
@@ -15,7 +16,7 @@ namespace Terra.Play.Words;
 /// <param name="FoodDays">For how long the food lasts, in hundredths of a day.</param>
 /// <param name="FuelDays">For how many days of winter the wood lasts, in hundredths of a day.</param>
 /// <param name="Mood">The average mood.</param>
-/// <param name="People">All people.</param>
+/// <param name="People">All people, without those who leave for ever.</param>
 /// <param name="Beds">The beds of all ready homes.</param>
 /// <param name="Face">Red when somebody is in danger, also when most people are happy.</param>
 public sealed record CityState(int FoodDays, Level Food, int FuelDays, Level Fuel, int Mood, Level Face, int People, int Beds, Level Homes)
@@ -23,7 +24,9 @@ public sealed record CityState(int FoodDays, Level Food, int FuelDays, Level Fue
     public static CityState Of(World world)
     {
         var beds = world.Ours<Building>().Where(item => Storage.IsReady(world, item.Entity)).Sum(item => HomeKinds.Of(item.Component.Type)?.Beds ?? 0);
-        var people = world.Ours<Citizen>().Count;
+
+        // Who leaves for ever has no bed here any more, also on the way out.
+        var people = world.Ours<Citizen>().Count(item => !world.Has<Leaving>(item.Entity));
         var mood = Terra.Sim.Moods.Mood.Average(world);
         var isDanger = world.All<Terra.Sim.Notices.Notice>().Any(item => item.Component is
         { Severity: Severity.Danger, Kind: NoticeKind.Thirsty or NoticeKind.Freezing or NoticeKind.Unhappy } or { Kind: NoticeKind.LittleFood, Count: > 0 });

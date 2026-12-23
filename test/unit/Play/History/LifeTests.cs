@@ -156,6 +156,17 @@ public sealed class LifeTests
     }
 
     [Fact]
+    public void The_bar_at_the_top_and_the_page_count_the_same_people()
+    {
+        var town = new SmallTown();
+        var leaver = town.Settler(20, 20);
+        town.Settler(21, 20);
+        town.World.Set(leaver, new Leaving(town.World.Get<Position>(leaver), town.World.Now));
+        Assert.Equal(1, CityState.Of(town.World).People);
+        Assert.StartsWith("1 person lives here", Look(town, LifePage.People).Charts[0].Sentence);
+    }
+
+    [Fact]
     public void An_old_city_says_that_its_charts_begin_now()
     {
         var (town, _) = Hamlet(2, 2, (Good.Bread, 50));

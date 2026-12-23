@@ -1,0 +1,203 @@
+using Terra.Net.Messages;
+using Terra.Net.Sharing;
+using Terra.Net.Wire;
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Net.Tests;
+
+public sealed class DamageTests
+{
+    private static readonly Order[] Orders =
+    [
+        new PlaceBuilding(BuildingType.Hut, -3, 70_000, 2),
+        new PlaceFarm(4, 5, 1, new([new(7, 7), new(8, 7), new(6, 9)])),
+        new PlaceRoad(new([new(int.MaxValue, int.MinValue), new(0, 0)])),
+        new CancelSite(5), new Demolish(int.MaxValue), new Replace(9, BuildingType.Bakery),
+        new AssignJob(1, 2), new LeaveJob(-1),
+        new Send(3, new(ErrandKind.Haul, 4, 5, Good.Wood, 6)),
+        new Perform(3, Act.StrideTo(new(12_345, -6))), new Perform(3, Act.Drop(Good.Wood, 2)),
+        new TakeControl(8), new ReleaseControl(8),
+    ];
+
+    private static readonly Message[] Messages =
+    [
+        new Hello(1, "1.0.0", "Livia"), new Closed(Reason.Full, "1.0.0"), new Welcome(2), new PlayerList([new(0, "Livia"), new(3, "Gaius")]),
+        new CityStart(1, 77, 5_000, true, [new(5, 1)]), new CityPart([1, 2, 3]), new Turn(80, [.. Orders.Select(order => new Given(2, order))]),
+        new Wish(Orders[1]), new Reached(1, 99), new HashOf(1, 90, ulong.MaxValue), new WaitFor([2, 3]), new Ping(),
+    ];
+
+    [Fact]
+    public void Every_order_of_the_rules_comes_back_as_it_was()
+    {
+        var kinds = typeof(Order).Assembly.GetTypes().Where(type => type.IsSubclassOf(typeof(Order)));
+        Assert.Empty(kinds.Except(Orders.Select(order => order.GetType())));
+        foreach (var order in Orders)
+        {
+            Assert.Equal(order, ((Wish)MessageFormat.Read(MessageFormat.Write(new Wish(order)))).Order);
+        }
+    }
+
+    [Fact]
+    public void Every_message_comes_back_as_it_was()
+    {
+        var kinds = typeof(Message).Assembly.GetTypes().Where(type => type.IsSubclassOf(typeof(Message)));
+        Assert.Empty(kinds.Except(Messages.Select(message => message.GetType())));
+        foreach (var message in Messages)
+        {
+            var bytes = MessageFormat.Write(message);
+            var back = MessageFormat.Read(bytes);
+            Assert.Equal(message.GetType(), back.GetType());
+            Assert.Equal(bytes, MessageFormat.Write(back));
+        }
+    }
+
+    // An old game must understand these for ever. Never change these bytes.
+    [Fact]
+    public void The_first_and_the_last_words_never_change()
+    {
+        Assert.Equal("01-54-45-52-52-41-4E-45-54-02-02-31-02-4C", BitConverter.ToString(MessageFormat.Write(new Hello(1, "1", "L"))));
+        Assert.Equal("02-01-02-31", BitConverter.ToString(MessageFormat.Write(new Closed(Reason.OtherVersion, "1"))));
+        Assert.Equal(new Closed(Reason.Left, "9"), MessageFormat.Read(new byte[] { 2, 200, 2, (byte)'9' }));
+    }
+
+    [Fact]
+    public void Damaged_bytes_give_only_one_kind_of_error()
+    {
+        var random = new Random(3);
+        for (var i = 0; i < 60_000; i++)
+        {
+            var bytes = i % 3 == 0 ? new byte[random.Next(1, 60)] : MessageFormat.Write(Messages[random.Next(Messages.Length)]);
+            if (i % 3 == 0)
+            {
+                random.NextBytes(bytes);
+                bytes[0] = (byte)random.Next(14);
+            }
+            else
+            {
+                bytes = i % 3 == 1 ? bytes[..random.Next(bytes.Length)] : bytes;
+                for (var j = 0; j < 2 && bytes.Length > 0; j++)
+                {
+                    bytes[random.Next(bytes.Length)] = (byte)random.Next(256);
+                }
+            }
+            try
+            {
+                MessageFormat.Read(bytes);
+            }
+            catch (DamagedException)
+            {
+                // This is the only right one.
+            }
+        }
+    }
+
+    [Fact]
+    public void A_host_goes_on_while_strangers_send_nonsense()
+    {
+        var random = new Random(5);
+        using var table = new Table();
+        var guest = table.Sit();
+        List<MemoryWire> strangers = [];
+        for (var i = 0; i < 300; i++)
+        {
+            var wire = table.Door.Knock();
+            strangers.Add(wire);
+            var line = new Line(wire, table.Time);
+            if (i % 2 == 0)
+            {
+                // It knows the first words, and then it lies.
+                line.Send(new Hello(MessageFormat.Version, Table.Version, "Nero"));
+            }
+            var bytes = new byte[random.Next(1, 300)];
+            random.NextBytes(bytes);
+            if (i % 3 == 0)
+            {
+                line.SendWritten(MessageFormat.Write(Messages[random.Next(Messages.Length)]));
+            }
+            else
+            {
+                wire.Send(bytes);
+            }
+            table.Move();
+        }
+        table.Run(Host.SecondsForHello + Party.MostSilence + 1);
+        Assert.Equal(["Livia", "Marcus"], table.Host.Players.Select(player => player.Name));
+        Assert.All(strangers, wire =>
+        {
+            while (wire.Read(new byte[100_000]) > 0)
+            {
+            }
+            Assert.False(wire.IsOpen);
+        });
+        Assert.Null(guest.Party.Ended);
+        Assert.True(Table.CountEqual(table.HostComputer, guest) > 5);
+    }
+
+    // The form of these orders is good, and their numbers are not. The rules must refuse them, equally on both computers.
+    [Fact]
+    public void Senseless_orders_never_stop_the_rules()
+    {
+        var random = new Random(11);
+        using var table = new Table();
+        var guest = table.Sit();
+        int Number() => random.Next(5) switch { 0 => random.Next(300), 1 => random.Next(), 2 => int.MaxValue - random.Next(3), 3 => int.MinValue + random.Next(3), _ => random.Next(-5, 2_000) };
+        byte Kind() => (byte)(random.Next(4) == 0 ? random.Next(256) : random.Next(20));
+        CellList Cells() => new(Enumerable.Range(0, random.Next(6)).Select(_ => new Cell(Number(), Number())));
+        for (var i = 0; i < 3_000; i++)
+        {
+            guest.Clock!.Give(random.Next(8) switch
+            {
+                0 => new PlaceBuilding((BuildingType)Kind(), Number(), Number(), random.Next(5)),
+                1 => new PlaceFarm(Number(), Number(), random.Next(5), Cells()),
+                2 => new PlaceRoad(Cells()),
+                3 => new Replace(Number(), (BuildingType)Kind()),
+                4 => new AssignJob(random.Next(3_000), random.Next(3_000)),
+                5 => new Send(random.Next(3_000), new((ErrandKind)Kind(), Number(), Number(), (Good)Kind(), Number())),
+                6 => new TakeControl(random.Next(3_000)),
+                _ => new Perform(random.Next(3_000), new((Deed)Kind(), Number(), (Good)Kind(), Number(), random.Next(2) == 0 ? null : new Position(Number(), Number()))),
+            });
+            if (i % 20 == 0)
+            {
+                table.Move();
+            }
+        }
+        table.Run(20);
+        Assert.Null(guest.Party.Ended);
+        Assert.True(Table.CountEqual(table.HostComputer, guest) > 3);
+    }
+
+    [Fact]
+    public void Too_many_messages_end_a_connection()
+    {
+        using var table = new Table();
+        table.Sit();
+        for (var i = 0; i < 8_000; i++)
+        {
+            new Line(table.Wires.Guest, table.Time).Send(new Ping());
+        }
+        table.Run(0.5);
+        Assert.Single(table.Host.Players);
+        Assert.Equal(Reason.Damaged, table.Guests[0].Party.Ended);
+    }
+
+    [Fact]
+    public void A_guest_leaves_a_host_that_sends_nonsense()
+    {
+        var time = new HandTime();
+        foreach (var message in Messages.Where(message => message is not Welcome and not PlayerList and not Closed and not Ping and not WaitFor))
+        {
+            var (inside, outside) = MemoryWire.Pair(() => 0);
+            using var guest = new Guest(outside, "Marcus", "1", time);
+            new Line(inside, time).Send(message);
+            guest.Pump();
+            Assert.Equal(Reason.Damaged, guest.Ended);
+        }
+    }
+}

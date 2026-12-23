@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
@@ -9,6 +10,7 @@ using Terra.Sim.Saves;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -99,6 +101,28 @@ public sealed class NewsTests
         Assert.Null(Refused(town, new Perform(person.Id, Act.WalkTo(SmallTown.At(60, 98)))));
         town.Until(() => Sights.Of(town.World, Ours, tree) == View.Seen, 2_000);
         Assert.Null(Refused(town, new Send(person.Id, new(ErrandKind.Chop, tree.Id))));
+    }
+
+    [Fact]
+    public void A_soldier_cannot_choose_a_hidden_target_and_loses_one_that_nobody_sees_any_more()
+    {
+        var town = new SmallTown(110);
+        var city = town.City(100, 55);
+        var soldier = town.Settler(20, 55);
+        var stranger = town.Puppet(100, 55).For(town, city);
+        Sights.Begin(town.World, Explore);
+        var attack = new StartDuty(soldier.Id, DutyKind.Attack, stranger.Id, new([]));
+        Assert.Equal(Refusal.NotSeen, Refused(town, attack));
+        // Our friend sees the stranger, and the soldier is far away.
+        var friend = town.Puppet(96, 60);
+        // The old refusal goes away in this time.
+        town.Run(60);
+        Assert.Null(Refused(town, attack));
+        town.Run(50);
+        Assert.True(town.World.Has<Duty>(soldier));
+        town.World.Set(friend, SmallTown.At(10, 100));
+        town.World.Set(stranger, SmallTown.At(105, 5));
+        town.Until(() => !town.World.Has<Duty>(soldier), 400);
     }
 
     [Fact]

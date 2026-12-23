@@ -19,7 +19,7 @@ public sealed partial class SaveTests
     // the same way. Something that the rules need after a load must be a component, not a new line here.
     private static readonly string[] Caches =
     [
-        "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CostMap.*", "DiplomacySystem._territory", "Eyes.*", "FlowField.*",
+        "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._territory", "Eyes.*", "FightSystem.ways", "FlowField.*",
         "HomeSystem._springs", "MapSystem.ways", "MayorSystem._territory", "MayorSystem._woods", "MigrationSystem.ways",
         "NoticeSystem._territory", "NoticeSystem._woods", "PlanSystem._springs", "PlanSystem._territory", "PlanSystem._trees", "PlanSystem.ways",
         "SightSystem._eyes",

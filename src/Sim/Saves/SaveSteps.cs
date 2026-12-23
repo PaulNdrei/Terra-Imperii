@@ -37,7 +37,14 @@ internal static class SaveSteps
             }
         },
 
-        // 8: what each city sees. An old city has none of it, so it still sees all.
+        // 8: combat. Nobody of an old city has practice with weapons, and nobody died in a fight.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Citizens.Skills", "Fighting", _ => 0L);
+            saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
+        },
+
+        // 9: what each city sees. An old city has none of it, so it still sees all.
         _ => { },
     ];
 

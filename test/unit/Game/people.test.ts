@@ -74,7 +74,10 @@ test("the rules and the animations have the same times for each attack", () => {
   >;
   const drawn = Object.entries(clips).flatMap(([name, { times }]) => (times ? [[name, times]] : []));
   expect(drawn.length).toBe(9);
-  expect(Object.fromEntries(drawn)).toEqual(table);
+  // The rules know the sling, and its animation comes with the screen of combat.
+  const { Sling, ...animated } = table;
+  expect(Sling).toBeDefined();
+  expect(Object.fromEntries(drawn)).toEqual(animated);
   const dodge = Number(/DodgeMillimetres = (\d+)/.exec(code)![1]);
   const seconds = Number(/DodgeMilliseconds = (\d+)/.exec(code)![1]);
   for (const end of ["Front", "Back", "Left", "Right"]) {

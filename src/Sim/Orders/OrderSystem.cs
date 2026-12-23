@@ -122,7 +122,7 @@ public sealed class OrderSystem : ISystem
         }
         if (!Sights.Knows(world, city, gift.City))
         {
-            return Refusal.NotSeen;
+            return Refusal.NotMet;
         }
         var goods = new Load(gift.Good, gift.Amount);
         if (JourneySteps.InStores(world, city, gift.Good) < gift.Amount)

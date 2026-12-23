@@ -599,6 +599,7 @@
   "refusal.NotKnown": "La ciudad todavía no sabe construir esto",
   "refusal.OutOfBreath": "Esta persona necesita recuperar el aliento",
   "refusal.NotSeen": "Nadie de la ciudad puede ver qué hay ahí",
+  "refusal.NotMet": "Todavía no sabemos dónde vive esa ciudad",
   "notice.MessengerWaits": "{0} mensajeros esperan respuesta en el almacén",
   "notice.MessengerWaits.one": "Un mensajero espera respuesta en el almacén",
   "notice.OnForeignLand": "{0} edificios nuestros están en tierra de un vecino",

@@ -57,4 +57,7 @@ public enum Refusal : byte
 
     /// <summary>The city never saw it, or it is out of sight now. See <c>Sim.Sight</c>.</summary>
     NotSeen,
+
+    /// <summary>The city does not know where the other city lives.</summary>
+    NotMet,
 }

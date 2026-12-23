@@ -94,6 +94,10 @@ public static class Farms
         return new(cells);
     }
 
+    /// <summary>The field, or the farm without one, touches land that the city does not know. So the soil is not the reason for a small field.</summary>
+    public static bool EndsAtTheUnknown(World world, Building farm, CellList field, int city = Ownership.FirstCity) =>
+        field.Append(farm.Entrance).SelectMany(Around).Any(cell => Sights.IsUnknown(world, city, cell));
+
     private static long Squared(Cell a, Cell b)
     {
         long dc = a.C - b.C;

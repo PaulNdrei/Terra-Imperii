@@ -15,6 +15,7 @@
     "build": "bun scripts/build.ts",
     "smoke-install": "bun scripts/smoke-install.ts",
     "models": "bun scripts/models.ts",
+    "music": "bun scripts/music.ts",
     "save-progress": "bun scripts/save-progress.ts",
     "check": "bun scripts/check.ts",
     "format": "prettier --write . && bun run dotnet format Terra.Game.sln"

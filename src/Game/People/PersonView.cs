@@ -36,6 +36,51 @@ public enum Move : byte
 
     /// <summary>Pushes the beam of a mill, at the height of the chest.</summary>
     Grind,
+
+    // --- Combat. The crowd takes the arms of a sword, a spear or a bow from the things in the hands.
+
+    /// <summary>The stance: ready to fight. Each movement of combat begins and ends in it.</summary>
+    Ready,
+
+    /// <summary>A walk in the stance, to the front. The feet follow the way over the ground.</summary>
+    StepFront,
+    StepBack,
+    StepLeft,
+    StepRight,
+
+    /// <summary>A cut from the own right side. `AttackTimes` in the rules has the times of each attack.</summary>
+    CutRight,
+    CutLeft,
+    CutDown,
+    Thrust,
+
+    /// <summary>The own weapon meets a shield and jumps back.</summary>
+    Blocked,
+    RaiseShield,
+    HoldShield,
+    LowerShield,
+
+    /// <summary>A weapon meets the own shield, which is up.</summary>
+    ShieldHit,
+
+    /// <summary>A fast step. The person covers `AttackTimes.DodgeMillimetres` at an even speed.</summary>
+    DodgeFront,
+    DodgeBack,
+    DodgeLeft,
+    DodgeRight,
+    LightWound,
+    HeavyWound,
+
+    /// <summary>Falls on the back, but lives. The feet stay at their place.</summary>
+    Fall,
+    Lie,
+    GetUp,
+
+    /// <summary>Takes an arrow from the back and pulls the string.</summary>
+    DrawBow,
+    AimBow,
+    ReleaseBow,
+    Salute,
 }
 
 /// <summary>What the right hand holds.</summary>
@@ -52,6 +97,21 @@ public enum Tool : byte
 
     /// <summary>The rope of a well. A person who draws water gets it with no other tool.</summary>
     Rope,
+    Gladius,
+    TrainingSword,
+    Spear,
+
+    /// <summary>An archer gets it with no other tool.</summary>
+    Arrow,
+}
+
+/// <summary>What the left hand holds. It stays in the hand in each movement.</summary>
+public enum LeftHand : byte
+{
+    None,
+    LargeShield,
+    SmallShield,
+    Bow,
 }
 
 /// <summary>What the arms or the right shoulder carry.</summary>
@@ -73,11 +133,12 @@ public enum Load : byte
 /// <param name="Look">The body, the clothes and the colors.</param>
 /// <param name="Move">What the person does.</param>
 /// <param name="Progress">
-/// How far the move is. For take, put and die: from 0 to 1. For the others: the number of strokes, so that a hit can
+/// How far the move is. For take, put, die and each movement of combat that does not repeat: from 0 to 1. For the others: the number of strokes, so that a hit can
 /// be at the same moment as in the rules: the tool hits at each whole number. Without it, the crowd uses its own clock.
 /// </param>
 /// <param name="Tool">In the right hand.</param>
 /// <param name="Load">In the arms or on the shoulder.</param>
+/// <param name="Left">In the left hand.</param>
 public readonly record struct PersonView(
     int Id,
     Vector3 Place,
@@ -86,4 +147,5 @@ public readonly record struct PersonView(
     Move Move,
     float? Progress = null,
     Tool Tool = Tool.None,
-    Load Load = Load.None);
+    Load Load = Load.None,
+    LeftHand Left = LeftHand.None);

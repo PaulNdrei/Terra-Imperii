@@ -18,6 +18,8 @@ class Clip:
 
     def __init__(self, name, poses, loop=True, stride=0.0, strikes=False):
         self.name, self.poses, self.loop, self.stride, self.strikes = name, poses, loop, stride, strikes
+        self.way = (0.0, -1.0)  # where the person goes in a walk
+        self.facts = {}  # what else the game must know, such as the times of an attack
 
     @property
     def seconds(self):

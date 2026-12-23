@@ -15,12 +15,19 @@ internal sealed class PeopleModels
     /// <summary>The mesh that only makes the shadow.</summary>
     public const int Shadow = 4;
 
+    // What a helmet hides, and what has no place over armor.
+    private const Wear Hair = Wear.Cropped | Wear.Curly | Wear.Bald | Wear.Bun | Wear.HighBun | Wear.Braid | Wear.Pigtails | Wear.Bob | Wear.Hat | Wear.Veil;
+    private const Wear Wide = Wear.Apron | Wear.Shawl | Wear.Drape;
+
     private const float FramesPerSecond = 30;
     private static readonly string[] Limbs = ["Shoulder", "UpperArm", "LowerArm", "Hand", "Fingers", "Thigh", "Shin", "Foot", "Toes"];
     private readonly Mesh[,] _figures = new Mesh[Enum.GetValues<Figure>().Length, Levels + 1];
     private readonly System.Collections.Generic.Dictionary<string, Clip> _clips = [];
     private readonly System.Collections.Generic.Dictionary<Figure, Wear[]> _options = [];
+    private readonly System.Collections.Generic.Dictionary<Figure, Wear[]> _pieces = [];
+    private readonly System.Collections.Generic.Dictionary<Figure, Mesh[]> _armor = [];
     private readonly System.Collections.Generic.Dictionary<string, Mesh> _things = [];
+    private readonly Clip[,] _moves;
 
     public PeopleModels()
     {
@@ -29,10 +36,8 @@ internal sealed class PeopleModels
         var (order, parents, rests) = ReadBones(skeleton);
         Rig = new Rig(parents, rests);
         var facts = Facts(scene);
-        foreach (var (figure, names) in JsonSerializer.Deserialize<System.Collections.Generic.Dictionary<string, string[]>>(facts["options"].AsString())!)
-        {
-            _options[Enum.Parse<Figure>(figure)] = [.. names.Select(Enum.Parse<Wear>)];
-        }
+        ReadOptions(facts["options"], _options);
+        ReadOptions(facts["armor"], _pieces);
         foreach (var figure in Enum.GetValues<Figure>())
         {
             for (var level = 0; level <= Shadow; level++)
@@ -42,8 +47,13 @@ internal sealed class PeopleModels
                 _figures[(int)figure, level] = ForShader(node.Mesh, BindsOf(node.Skin, skeleton, order));
             }
         }
+        foreach (var figure in _pieces.Keys)
+        {
+            _armor[figure] = [.. Enumerable.Range(0, Levels).Select(level => Find<MeshInstance3D>(scene, $"{figure}Armor{level}")).Select(node => ForShader(node.Mesh, BindsOf(node.Skin, skeleton, order)))];
+        }
         ReadClips(Find<AnimationPlayer>(scene), skeleton, order, JsonDocument.Parse(facts["clips"].AsString()).RootElement);
         scene.Free();
+        _moves = MovesOf(_clips);
         var tools = GD.Load<PackedScene>("res://People/Models/tools.glb").Instantiate();
         foreach (var node in tools.FindChildren("*", nameof(MeshInstance3D), true, false).Cast<MeshInstance3D>())
         {
@@ -56,6 +66,13 @@ internal sealed class PeopleModels
 
     public Clip Clip(string name) => _clips[name];
 
+    /// <summary>The movement with the arms for the things in the hands.</summary>
+    public Clip Clip(Move move, Tool tool, LeftHand left) => _moves[(int)move, left == LeftHand.Bow ? 2 : tool == Tool.Spear ? 1 : 0];
+
+    public IEnumerable<Figure> Armored => _armor.Keys;
+
+    public Mesh Armor(Figure figure, int level) => _armor[figure][level];
+
     public Mesh Figure(Figure figure, int level) => _figures[(int)figure, level];
 
     public Mesh Thing(string name) => _things[name];
@@ -63,13 +80,49 @@ internal sealed class PeopleModels
     /// <summary>The options of a look, as the bits that the shader reads.</summary>
     public int Bits(Look look)
     {
+        var wear = look.Wear;
+        if (ArmorBits(look) != 0)
+        {
+            wear &= ~Wide;
+            wear &= (wear & Wear.Helmet) != 0 ? ~Hair : ~Wear.None;
+        }
+        return BitsOf(wear, _options[look.Figure]);
+    }
+
+    /// <summary>The same for the armor, or 0 when a person has none.</summary>
+    public int ArmorBits(Look look) => _pieces.TryGetValue(look.Figure, out var pieces) ? BitsOf(look.Wear, pieces) : 0;
+
+    private static int BitsOf(Wear wear, Wear[] options)
+    {
         var bits = 0;
-        var options = _options[look.Figure];
         for (var i = 0; i < options.Length; i++)
         {
-            bits |= (look.Wear & options[i]) != 0 ? 1 << i : 0;
+            bits |= (wear & options[i]) != 0 ? 1 << i : 0;
         }
         return bits;
+    }
+
+    private static void ReadOptions(Variant text, System.Collections.Generic.Dictionary<Figure, Wear[]> into)
+    {
+        foreach (var (figure, names) in JsonSerializer.Deserialize<System.Collections.Generic.Dictionary<string, string[]>>(text.AsString())!)
+        {
+            into[Enum.Parse<Figure>(figure)] = [.. names.Select(Enum.Parse<Wear>)];
+        }
+    }
+
+    // The file has a name such as `CutRightSpear` only where a spear or a bow needs other arms.
+    private static Clip[,] MovesOf(System.Collections.Generic.Dictionary<string, Clip> clips)
+    {
+        string[] weapons = [string.Empty, "Spear", "Bow"];
+        var result = new Clip[Enum.GetValues<Move>().Length, weapons.Length];
+        foreach (var move in Enum.GetValues<Move>())
+        {
+            for (var i = 0; i < weapons.Length; i++)
+            {
+                result[(int)move, i] = clips.TryGetValue(move + weapons[i], out var clip) ? clip : clips[move.ToString()];
+            }
+        }
+        return result;
     }
 
     private static T Find<T>(Node scene, string name = "*")
@@ -164,7 +217,15 @@ internal sealed class PeopleModels
         {
             var animation = player.GetAnimation(fact.Name);
             var frames = Mathf.RoundToInt(animation.Length * FramesPerSecond) + 1;
-            var clip = new Clip(fact.Name, (float)animation.Length, fact.Value.GetProperty("loop").GetBoolean(), fact.Value.GetProperty("stride").GetSingle(), frames);
+            var fights = fact.Value.TryGetProperty("grip", out var grip);
+            float Share(string name) => fact.Value.TryGetProperty(name, out var share) ? share.GetSingle() : 2;
+            var clip = new Clip(fact.Name, (float)animation.Length, fact.Value.GetProperty("loop").GetBoolean(), fact.Value.GetProperty("stride").GetSingle(), frames)
+            {
+                Fights = fights,
+                Grip = fights ? (grip[0].GetSingle(), grip[1].GetSingle()) : default,
+                Arrow = Share("arrow"),
+                String = Share("string"),
+            };
             for (var frame = 0; frame < frames; frame++)
             {
                 ReadFrame(animation, skeleton, order, clip, frame);

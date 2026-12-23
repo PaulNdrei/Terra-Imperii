@@ -19,6 +19,7 @@ internal sealed class Person
     private PersonView _from;
     private PersonView _to;
     private Clip _clip;
+    private float _gripBefore;
     private float _moment;
     private float _blend = 1;
     private float _blendSeconds = BlendSeconds;
@@ -32,9 +33,9 @@ internal sealed class Person
         var random = (uint)view.Id * 2654435761u;
         Chance = (random >> 8) / (float)(1 << 24);
         _rate = 0.93f + (0.14f * ((random >> 5) & 255) / 255);
-        _clip = models.Clip(ClipName());
+        _clip = NextClip();
         _moment = _clip.Loops ? Chance : 0;
-        Bits = models.Bits(view.Look);
+        (Bits, ArmorBits) = (models.Bits(view.Look), models.ArmorBits(view.Look));
     }
 
     public PersonView View => _to;
@@ -47,6 +48,18 @@ internal sealed class Person
     public float Chance { get; }
 
     public int Bits { get; private set; }
+
+    /// <summary>The pieces of armor, or 0.</summary>
+    public int ArmorBits { get; private set; }
+
+    /// <summary>The degrees that a shield turns in the hand. A walker lets it hang.</summary>
+    public float Grip { get; private set; }
+
+    public bool Fights => _clip.Fights;
+
+    public bool HasArrow => _moment >= _clip.Arrow;
+
+    public bool HasString => _moment >= _clip.String;
 
     public float Scale => _to.Look.Height / ModelHeight;
 
@@ -82,7 +95,7 @@ internal sealed class Person
     {
         if (view.Look != _to.Look)
         {
-            Bits = _models.Bits(view.Look);
+            (Bits, ArmorBits) = (_models.Bits(view.Look), _models.ArmorBits(view.Look));
         }
         _from = _to;
         _to = view;
@@ -110,7 +123,7 @@ internal sealed class Person
         var wanted = _from.Turn + (Wrap(_to.Turn - _from.Turn) * share);
         _shownTurn += Wrap(wanted - _shownTurn) * (1 - MathF.Exp(-TurnSpeed * step));
 
-        var next = _models.Clip(ClipName(now));
+        var next = NextClip(now);
         if (next != _clip)
         {
             Change(next);
@@ -131,7 +144,7 @@ internal sealed class Person
 
             // The left heel lands at the start of each walk, and the right one in the middle.
             Steps = MathF.Floor(_moment * 2) > MathF.Floor(last * 2);
-            _moment -= MathF.Floor(_moment);
+            _moment = _clip.Loops ? _moment - MathF.Floor(_moment) : Math.Min(_moment, 1);
         }
         else
         {
@@ -144,6 +157,7 @@ internal sealed class Person
     public void Shape()
     {
         Pose.Read(_clip, _moment);
+        Grip = float.Lerp(_clip.Grip.From, _clip.Grip.To, _moment);
         if (_to.Look.Figure is Figure.OldMan or Figure.OldWoman && _clip.Name is "Idle" or "Walk" or "Talk" or "IdleFold")
         {
             Stoop();
@@ -152,6 +166,7 @@ internal sealed class Person
         {
             var share = _blend * _blend * (3 - (2 * _blend));
             Pose.Blend(_before, 1 - share);
+            Grip = float.Lerp(_gripBefore, Grip, share);
         }
         var across = OnShoulder && _clip.Name is not ("CarryShoulder" or "HoldShoulder") ? 1f : 0f;
         Across += (across - Across) * Math.Min(1, _blend * 0.5f);
@@ -164,9 +179,10 @@ internal sealed class Person
             _before.Turns[i] = Pose.Turns[i];
         }
         Pose.Places.CopyTo(_before.Places, 0);
+        _gripBefore = Grip;
 
         // From one walk to another, the legs go on at the same moment.
-        _moment = _clip.Stride > 0 && next.Stride > 0 ? _moment : next.Loops && next.Stride == 0 && _to.Progress is null ? Chance : 0;
+        _moment = _clip.Stride > 0 && next.Stride > 0 && next.Loops && _clip.Loops ? _moment : next.Loops && next.Stride == 0 && _to.Progress is null ? Chance : 0;
         _blendSeconds = IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Name != "Eat" && _clip.Name != "Eat") ? SlowBlendSeconds : BlendSeconds;
         _clip = next;
         _blend = Level.Now < 0 ? 1 : 0;
@@ -180,18 +196,17 @@ internal sealed class Person
         Pose.Turns[Bones.Head] = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -0.12f) * Pose.Turns[Bones.Head];
     }
 
-    private string ClipName(double now = 0)
+    private Clip NextClip(double now = 0) =>
+        _to.Move is Move.Walk or Move.Run or Move.Idle or Move.IdleFold ? _models.Clip(ClipName(now)) : _models.Clip(_to.Move, _to.Tool, _to.Left);
+
+    private string ClipName(double now)
     {
         var walks = _to.Move is Move.Walk or Move.Run && _still < 0.15f;
-        if (_to.Move is not (Move.Walk or Move.Run or Move.Idle or Move.IdleFold))
-        {
-            return _to.Move.ToString();
-        }
         if (_to.Load != Load.None)
         {
             return (walks ? "Carry" : "Hold") + (OnShoulder && !InArms ? "Shoulder" : "Arms");
         }
-        var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe;
+        var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe or Tool.Spear;
         if (walks)
         {
             return _to.Move == Move.Run ? "Run" : longTool ? "WalkTool" : "Walk";
@@ -199,6 +214,11 @@ internal sealed class Person
         if (longTool)
         {
             return "IdleTool";
+        }
+
+        if (_to.Left != LeftHand.None)
+        {
+            return "Idle";
         }
 
         // A person who waits folds the arms now and then.

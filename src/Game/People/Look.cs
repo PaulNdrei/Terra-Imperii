@@ -33,6 +33,12 @@ public enum Wear
     Cloak = 1 << 13,
     Shawl = 1 << 14,
     Drape = 1 << 15,
+
+    // The armor of a soldier. It is a mesh of its own over the clothes, for each adult.
+    Helmet = 1 << 16,
+    Leather = 1 << 17,
+    Mail = 1 << 18,
+    Quiver = 1 << 19,
 }
 
 /// <summary>How a person looks. It is data, so another civilization can use other colors and clothes.</summary>

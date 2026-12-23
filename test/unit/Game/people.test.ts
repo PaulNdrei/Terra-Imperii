@@ -5,7 +5,11 @@ import { join } from "node:path";
 const people = join(import.meta.dirname, "..", "..", "..", "src", "Game", "People");
 
 interface Gltf {
-  readonly nodes: { name: string; mesh?: number; extras?: { clips?: string; options?: string } }[];
+  readonly nodes: {
+    name: string;
+    mesh?: number;
+    extras?: { clips?: string; options?: string; armor?: string };
+  }[];
   readonly meshes: { primitives: { indices: number }[] }[];
   readonly accessors: { count: number }[];
   readonly animations?: { name: string }[];
@@ -25,11 +29,24 @@ function namesOf(file: string, list: string): string[] {
 const body = readGltf("people.glb");
 const facts = body.nodes.find((node) => node.extras?.clips !== undefined)!.extras!;
 const options = JSON.parse(facts.options!) as Record<string, string[]>;
+const armor = JSON.parse(facts.armor!) as Record<string, string[]>;
+
+function trianglesOf(name: string): number {
+  const node = body.nodes.find((one) => one.name === name)!;
+  return body.meshes[node.mesh!]!.primitives.reduce(
+    (sum, part) => sum + body.accessors[part.indices]!.count / 3,
+    0,
+  );
+}
 
 test("each move of the game has its animation", () => {
   const clips = body.animations!.map((animation) => animation.name);
   const chosen = ["IdleTool", "WalkTool", "HoldArms", "HoldShoulder", "CarryArms", "CarryShoulder"];
-  expect(clips.sort()).toEqual([...namesOf("PersonView.cs", "Move"), ...chosen].sort());
+  // A spear or a bow has its own arms in some moves of combat. The crowd finds them by the end of the name.
+  const moves = namesOf("PersonView.cs", "Move");
+  const armed = clips.filter((name) => !moves.includes(name) && /(Spear|Bow)$/.test(name));
+  for (const name of armed) expect(moves).toContain(name.replace(/(Spear|Bow)$/, ""));
+  expect(clips.sort()).toEqual([...moves, ...chosen, ...armed].sort());
   expect(Object.keys(JSON.parse(facts.clips!) as object).sort()).toEqual(clips);
 });
 
@@ -43,9 +60,31 @@ test("a tool hits at the start of its animation", () => {
   }
 });
 
+test("the rules and the animations have the same times for each attack", () => {
+  const code = readFileSync(join(people, "..", "..", "Sim", "Combat", "AttackTimes.cs"), "utf8");
+  const table: Record<string, number[]> = {};
+  for (const [, attacks, times] of code.matchAll(
+    /^\s*(Attack\.\w+(?: or Attack\.\w+)*) => new\(([\d, ]+)\)/gm,
+  )) {
+    for (const attack of attacks!.split(" or ")) table[attack.slice(7)] = times!.split(",").map(Number);
+  }
+  const clips = JSON.parse(facts.clips!) as Record<string, { times?: number[]; stride: number }>;
+  const drawn = Object.entries(clips).flatMap(([name, { times }]) => (times ? [[name, times]] : []));
+  expect(drawn.length).toBe(9);
+  expect(Object.fromEntries(drawn)).toEqual(table);
+  const dodge = Number(/DodgeMillimetres = (\d+)/.exec(code)![1]);
+  for (const end of ["Front", "Back", "Left", "Right"])
+    expect(clips[`Dodge${end}`]!.stride * 1000).toBe(dodge);
+});
+
 test("each tool and each load has its model", () => {
   const models = readGltf("tools.glb").nodes.map((node) => node.name);
-  const wanted = [...namesOf("PersonView.cs", "Tool"), ...namesOf("PersonView.cs", "Load")];
+  const wanted = [
+    ...namesOf("PersonView.cs", "Tool"),
+    ...namesOf("PersonView.cs", "Load"),
+    ...namesOf("PersonView.cs", "LeftHand"),
+    "String",
+  ];
   expect(models.sort()).toEqual(wanted.filter((name) => name !== "None").sort());
 });
 
@@ -53,17 +92,19 @@ test("the game knows each figure and each option of the models", () => {
   expect(Object.keys(options)).toEqual(namesOf("Look.cs", "Figure"));
   const wear = namesOf("Look.cs", "Wear");
   for (const option of Object.values(options).flat()) expect(wear).toContain(option);
+  for (const piece of Object.values(armor).flat()) expect(wear).toContain(piece);
 });
 
 // All the options count, because the graphics card reads the hidden ones too.
 test.each([3700, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
   const level = [3700, 1700, 700, 250, 120].indexOf(limit);
   for (const figure of Object.keys(options)) {
-    const node = body.nodes.find(({ name }) => name === `${figure}${level}`)!;
-    const triangles = body.meshes[node.mesh!]!.primitives.reduce(
-      (sum, part) => sum + body.accessors[part.indices]!.count / 3,
-      0,
-    );
-    expect(triangles).toBeLessThan(limit);
+    expect(trianglesOf(`${figure}${level}`)).toBeLessThan(limit);
   }
+});
+
+test.each([2000, 1050, 420, 200])("level %# of the armor has less than %d triangles", (limit) => {
+  const level = [2000, 1050, 420, 200].indexOf(limit);
+  expect(Object.keys(armor)).toEqual(["Man", "Woman", "OldMan", "OldWoman"]);
+  for (const figure of Object.keys(armor)) expect(trianglesOf(`${figure}Armor${level}`)).toBeLessThan(limit);
 });

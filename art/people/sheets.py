@@ -1,13 +1,14 @@
 """The contact sheets of `preview.py move`: one row for each animation."""
 
-import numpy as np
 from bodies.people import make
 from bodies.tools import LOADS, TOOLS, make_thing
 from kit.clip import FPS
+from kit.measure import slide
 from kit.pose import Pose
 from kit.turns import turned
-from moves import all_clips
+from moves import all_clips, combat
 from preview import LOOKS, draw, draw_person, floor, render, scene
+from soldiers import draw_fighter
 
 HELD = {
     "Chop": "Axe", "DigStone": "Pick", "Hammer": "Hammer", "Hoe": "Hoe", "Harvest": "Sickle", "DrawWater": "Rope", "Eat": "Bread",
@@ -32,26 +33,12 @@ def draw_thing(name, pose, at, turn, size):
     draw(points, normals, faces, at, turn, size)
 
 
-def slide(clip):
-    """How far the lowest foot moves over the ground in one step, in centimetres. A good clip has less than 2."""
-    worst, steps = 0.0, len(clip.poses) - 1
-    speed = clip.stride / steps
-    run = {"L": 0.0, "R": 0.0}
-    for a, b in zip(clip.poses, clip.poses[1:]):
-        for side in "LR":
-            p, q = a.place("Toes" + side), b.place("Toes" + side)
-            on_ground = max(p[2], q[2]) < 0.022
-            moved = np.array((q[0] - p[0], q[1] - p[1] - speed))
-            run[side] = run[side] + moved if on_ground else np.zeros(2)
-            worst = max(worst, float(np.linalg.norm(run[side])))
-    return worst * 100
-
-
 def show_moves(words, option):
     """`preview.py move Chop Hoe --side=40 --frames=10 --who=Man --hold=Hoe`."""
     count, who, side = int(option.get("frames", 10)), option.get("who", "Man"), float(option.get("side", 40))
     clips = {clip.name: clip for clip in all_clips()}
     names = [w for w in words if w in clips] or list(clips)
+    fights = {clip.name for clip in combat.clips()} & set(names)
     wide, high = float(option.get("wide", 1.25)), float(option.get("high", 2.0))
     scene(count * wide, len(names) * high, int(option.get("width", 1700)))
     size = LOOKS[who][5]
@@ -65,6 +52,9 @@ def show_moves(words, option):
             pose = clip.poses[round(last * i / (count if clip.loop else count - 1))]
             at = ((i + 0.5) * wide, 0, z)
             floor(at[0], z, wide * 0.96)
+            if name in fights:
+                draw_fighter(who, at, side, pose, clip, i / (count if clip.loop else count - 1), option, skin)
+                continue
             draw_person(who, at, side, pose, skin=skin)
             held = option.get("hold", HELD.get(name))
             if held and (held in TOOLS or (held in LOADS and pose.load)):

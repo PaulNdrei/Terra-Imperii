@@ -1,7 +1,7 @@
 """Renders people and animations in captures/: `bun run blender -b -P art/people/preview.py -- <what> [names]`.
 
-`people` shows all of them, `faces` their heads, `levels` the levels of detail, and `move` a row of frames of each
-named animation. `--side=40` turns the people, and `--who=Woman` chooses the person.
+`people` shows all of them, `faces` their heads, `levels` the levels of detail, `armor` the soldiers and the weapons, and
+`move` a row of frames of each named animation. `--side=40` turns the people, and `--who=Woman` chooses the person.
 """
 
 import math
@@ -212,4 +212,6 @@ if __name__ == "__main__":
 
         show_moves(words[1:], option)
     else:
-        {"people": show_people, "faces": show_faces, "levels": show_levels}[words[0]](words[1:], option)
+        import soldiers
+
+        {"people": show_people, "faces": show_faces, "levels": show_levels, "armor": soldiers.show_armor, "weapons": soldiers.show_weapons, "armor-levels": soldiers.show_levels}[words[0]](words[1:], option)

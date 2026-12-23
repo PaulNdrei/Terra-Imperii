@@ -1,24 +1,29 @@
 using Godot;
 using Terra.Game.Land;
+using Terra.Game.Shell;
 
 namespace Terra.Game.People;
 
 /// <summary>
 /// A scene to look at the people and to measure them: `--people=1000`. They walk, carry and work around the start with
-/// no rules. `--parade=1` puts them in rows, one row for each move.
+/// no rules. `--parade=1` puts them in rows, one row for each move. `--parade=fight` shows only combat, and
+/// `--parade=CutRight,Fall` only some moves. `--eyes=1` looks from the eyes of the first person, and `--aside=2.5` from
+/// that many metres at their side.
 /// </summary>
-public sealed partial class PeopleDemo(LandView land, Vector2 center, int count, bool parade) : Node3D
+public sealed partial class PeopleDemo(LandView land, Vector2 center, int count, string? parade) : Node3D
 {
     private const float Tick = 0.1f;
     private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind];
     private readonly Crowd _crowd = new();
     private readonly List<Walker> _people = [];
     private readonly RandomNumberGenerator _random = new() { Seed = 7 };
+    private readonly Move[] _shown = MovesOf(parade);
+    private Camera3D? _lens;
     private double _passed;
     private long _tick;
 
     public PeopleDemo()
-        : this(null!, default, 0, false)
+        : this(null!, default, 0, null)
     {
     }
 
@@ -33,13 +38,23 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         }
         for (var i = 0; i < count; i++)
         {
-            _people.Add(parade ? InRow(i) : Somewhere(i));
+            _people.Add(parade is not null ? InRow(i) : Somewhere(i));
+        }
+        if (Arguments.Value("eyes") is not null || Arguments.Value("aside") is not null)
+        {
+            AddChild(_lens = new Camera3D { Fov = 62, Near = 0.06f, Far = 9000 });
+            _crowd.AtEyes = Arguments.Value("eyes") is null ? 0 : 1;
+            _crowd.IsNear = true;
         }
         Step();
     }
 
     public override void _Process(double delta)
     {
+        if (_lens is not null)
+        {
+            Look(_lens);
+        }
         _passed += delta;
         while (_passed >= Tick)
         {
@@ -59,6 +74,34 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
             }
         }
         return null;
+    }
+
+    private static Move[] MovesOf(string? parade) => parade switch
+    {
+        null or "1" => Enum.GetValues<Move>(),
+        "fight" => [.. Drill.Moves],
+        _ => [.. parade.Split(',').Select(Enum.Parse<Move>)],
+    };
+
+    /// <summary>The camera of a body that the player leads, or one at the side of the first person.</summary>
+    private void Look(Camera3D lens)
+    {
+        var first = _people[0];
+        var at = first.Place;
+        var feet = new Vector3(at.X, land.HeightAt(at.X, at.Y), at.Y);
+        var front = new Vector3(Mathf.Sin(first.Turn), 0, Mathf.Cos(first.Turn));
+        if (_crowd.AtEyes == 0)
+        {
+            var metres = float.Parse(Arguments.Value("aside")!, System.Globalization.CultureInfo.InvariantCulture);
+            var right = front.Rotated(Vector3.Up, -Mathf.Pi / 2);
+            lens.LookAtFromPosition(feet + (((right * 0.92f) + (front * 0.40f)) * metres) + (Vector3.Up * 1.25f), feet + (front * 0.2f) + (Vector3.Up * 0.95f));
+        }
+        else
+        {
+            var eyes = feet + (Vector3.Up * 1.6f * first.Look.Height / 1.7f);
+            lens.LookAtFromPosition(eyes, eyes + front - (Vector3.Up * 0.14f));
+        }
+        lens.MakeCurrent();
     }
 
     private static (Tool Tool, Load Load) HeldFor(Move move, int number) => move switch
@@ -95,16 +138,20 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
                 Move.Die => Math.Min(((_tick + person.Id) % 60) / 24f, 1),
                 _ => null,
             };
-            views.Add(new PersonView(person.Id, new Vector3(at.X, land.HeightAt(at.X, at.Y), at.Y), person.Turn, person.Look, person.Move, progress, person.Tool, person.Load));
+            if (person.Drill is { } drill)
+            {
+                (person.Move, progress, var way) = drill.At((_tick * Tick) + person.Late);
+                at += way.Rotated(-person.Turn);
+            }
+            views.Add(new PersonView(person.Id, new Vector3(at.X, land.HeightAt(at.X, at.Y), at.Y), person.Turn, person.Look, person.Move, progress, person.Tool, person.Load, person.Left));
         }
         _crowd.Show(views);
     }
 
     private Walker InRow(int number)
     {
-        var moves = Enum.GetValues<Move>();
         const int inRow = 10;
-        var move = moves[number / inRow % moves.Length];
+        var move = _shown[number / inRow % _shown.Length];
         var person = Make(number, move);
         person.Place = center + new Vector2(((number % inRow) - 4.5f) * 1.7f, (number / inRow * -3.4f) + 30);
         person.Turn = 0;
@@ -121,8 +168,32 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         return person;
     }
 
+    /// <summary>A soldier with a sword, a spear or a bow, by the place in the row.</summary>
+    private static Walker MakeFighter(int number, Move move)
+    {
+        var place = number % 10;
+        var weapon = Drill.IsForBow(move) ? 2 : Drill.IsForHand(move) ? place / 3 % 2 : place / 3 % 3;
+        var look = RomanLooks.Of(number, number % 4 != 3, 20 + (number * 7 % 30));
+        look = look with { Wear = look.Wear | (weapon == 2 ? Wear.Leather | Wear.Quiver : number % 3 == 1 ? Wear.Leather | Wear.Helmet : Wear.Mail | Wear.Helmet) };
+        return new Walker
+        {
+            Id = number + 1,
+            Look = look,
+            Move = move,
+            Work = move,
+            Tool = weapon switch { 0 => place % 3 == 2 ? Tool.TrainingSword : Tool.Gladius, 1 => Tool.Spear, _ => Tool.None },
+            Left = weapon == 2 ? LeftHand.Bow : place % 3 == 0 ? LeftHand.LargeShield : place % 3 == 1 ? LeftHand.SmallShield : weapon == 0 ? LeftHand.None : LeftHand.LargeShield,
+            Drill = Drill.Of(move, weapon == 1),
+            Late = place * 0.37f,
+        };
+    }
+
     private Walker Make(int number, Move move)
     {
+        if (Drill.Moves.Contains(move))
+        {
+            return MakeFighter(number, move);
+        }
         var age = _random.RandiRange(0, 9) switch { 0 or 1 => _random.RandiRange(4, 13), 2 => _random.RandiRange(56, 80), _ => _random.RandiRange(15, 54) };
         var (tool, load) = HeldFor(move, number);
         var look = RomanLooks.Of(number, number % 2 == 0, age);
@@ -163,6 +234,13 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         public Tool Tool { get; init; }
 
         public Load Load { get; init; }
+
+        public LeftHand Left { get; init; }
+
+        public Drill? Drill { get; init; }
+
+        /// <summary>The seconds of the drill that passed before the first picture.</summary>
+        public float Late { get; init; }
 
         public float Pace { get; init; }
 

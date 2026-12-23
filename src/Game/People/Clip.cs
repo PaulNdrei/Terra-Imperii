@@ -16,6 +16,18 @@ internal sealed class Clip(string name, float seconds, bool loops, float stride,
 
     public int Frames { get; } = frames;
 
+    /// <summary>A movement of combat.</summary>
+    public bool Fights { get; init; }
+
+    /// <summary>The degrees that a shield turns in the hand, at the start and at the end.</summary>
+    public (float From, float To) Grip { get; init; }
+
+    /// <summary>From this moment, the right hand has an arrow. Above 1: never.</summary>
+    public float Arrow { get; init; } = 2;
+
+    /// <summary>From this moment, the right hand has the string of the bow.</summary>
+    public float String { get; init; } = 2;
+
     public Quaternion[] Turns { get; } = new Quaternion[frames * Bones.Count];
 
     /// <summary>Of <see cref="Bones.Movable"/>.</summary>
@@ -35,6 +47,7 @@ internal static class Bones
     public const int Hips = 0;
     public const int Spine = 1;
     public const int Head = 4;
+    public const int LeftHand = 8;
 
     public static readonly int[] Movable = [Hips, Tool, Load];
 }

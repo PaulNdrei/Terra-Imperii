@@ -119,6 +119,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, home.Building.Type, _atHome[person.Id].Seat);
         var motion = pace > 0.05f ? Move.Walk : seat is null ? MotionOf(deed) : deed == Deed.Eat ? Move.Eat : Move.Sit;
 
+        if (motion != Move.Hammer)
+        {
+            _strokes.Leave(person.Id);
+        }
+
         Vector2? face = pace > 0.05f ? now - before : null;
         var goal = Vector2.Zero;
         var high = land.HeightAt(place.X, place.Y);
@@ -134,7 +139,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         else if (doing != null && motion != Move.Walk && PlaceOf(doing.Act, now) is { } view)
         {
             var spot = view.Transform * (Swing.Seconds(motion) > 0
-                ? _strokes.At(view, motion, motion == Move.Hammer ? person.Id : NumberOf(person, new(doing.Act.Target)), HeightOf(person.Id), led is { IsAtEyes: true })
+                ? _strokes.At(view, motion, motion == Move.Hammer ? person.Id : NumberOf(person, new(doing.Act.Target)), doing.Act.Target, HeightOf(person.Id), led is { IsAtEyes: true })
                 : Spot(view, person, deed));
             goal = new Vector2(spot.Origin.X, spot.Origin.Z) - place;
             var look = spot.Basis.Z;

@@ -22,8 +22,15 @@ internal sealed class Strokes(LandView land, Crowd crowd)
     // Two people who swing a pick beside each other.
     private const float Elbows = 1.3f;
 
-    // The places on the walls of a building where a tool can hit, with the front to the wall.
-    private readonly Dictionary<(BuildingType, Move, bool), Transform3D[]> _walls = [];
+    // At the eyes, the rock would hide the head of the own pick, so only its point goes in.
+    private const float PickInView = 0.16f;
+
+    // The places on the walls of a building where a tool can hit, with the front to the wall. A number is the same place
+    // for both views, and a place with nothing to hit is null.
+    private readonly Dictionary<(BuildingType, Move, bool), Transform3D?[]> _walls = [];
+
+    // The place that each builder has now, so that two of them never stand in each other.
+    private readonly Dictionary<int, (int Site, int Place)> _builders = [];
 
     /// <summary>The place to stand to cut this tree, or null when the action hits nothing round.</summary>
     /// <param name="act">The action of the person.</param>
@@ -44,10 +51,11 @@ internal sealed class Strokes(LandView land, Crowd crowd)
     /// <summary>The place in a building where the tool of this worker meets the wall or the rock.</summary>
     /// <param name="view">The building.</param>
     /// <param name="motion">The work.</param>
-    /// <param name="number">Each worker has another number, and so another place.</param>
+    /// <param name="worker">The number of the worker between the others, or of the person for a hammer.</param>
+    /// <param name="site">The number of the building.</param>
     /// <param name="height">The height of the body.</param>
     /// <param name="isAtEyes">The camera is at the eyes.</param>
-    public Transform3D At(BuildingView view, Move motion, int number, float height, bool isAtEyes)
+    public Transform3D At(BuildingView view, Move motion, int worker, int site, float height, bool isAtEyes)
     {
         var type = view.Building.Type;
         if (!_walls.TryGetValue((type, motion, isAtEyes), out var walls))
@@ -56,11 +64,14 @@ internal sealed class Strokes(LandView land, Crowd crowd)
             _walls[(type, motion, isAtEyes)] = walls = motion == Move.Hammer ? Walls(view.Model, high) : Rocks(view.Model, high);
         }
 
-        // Steps of the golden ratio: people with near numbers never get the same place.
-        var wall = walls[motion == Move.Hammer ? (int)(number * 0.618034 % 1 * walls.Length) : number % walls.Length];
+        var wall = walls[motion == Move.Hammer ? PlaceOf(worker, site, walls) : worker % walls.Length]!.Value;
         var edge = crowd.Hit(motion, height, isAtEyes).Edge;
-        return wall * new Transform3D(Basis.Identity, new(-edge.X, 0, Stance.Bite - edge.Z));
+        var back = isAtEyes && motion == Move.DigStone ? PickInView : 0;
+        return wall * new Transform3D(Basis.Identity, new(-edge.X, 0, Stance.Bite - edge.Z - back));
     }
+
+    /// <summary>This person does not build now, so another one can have the place.</summary>
+    public void Leave(int person) => _builders.Remove(person);
 
     /// <summary>The place of the edge at a hit of this body.</summary>
     public Vector3 Edge(Move motion, Vector3 feet, float direction, float height, bool isAtEyes)
@@ -69,12 +80,27 @@ internal sealed class Strokes(LandView land, Crowd crowd)
         return feet + new Vector3(edge.X, edge.Y, edge.Z).Rotated(Vector3.Up, direction);
     }
 
+    private int PlaceOf(int person, int site, Transform3D?[] places)
+    {
+        if (_builders.TryGetValue(person, out var own) && own.Site == site && own.Place < places.Length && places[own.Place] is not null)
+        {
+            return own.Place;
+        }
+
+        // Steps of the golden ratio: the builders spread around the house. Then the next free place.
+        var first = (int)(person * 0.618034 % 1 * places.Length);
+        var open = Enumerable.Range(first, places.Length).Select(i => i % places.Length).Where(i => places[i] is not null).ToArray();
+        var place = open.FirstOrDefault(i => !_builders.Any(other => other.Key != person && other.Value == (site, i)), open[0]);
+        _builders[person] = (site, place);
+        return place;
+    }
+
     private static System.Numerics.Vector2 Plain(Vector2 v) => new(v.X, v.Y);
 
     // The builders stand around the walls.
-    private static Transform3D[] Walls(BuildingModel model, float high)
+    private static Transform3D?[] Walls(BuildingModel model, float high)
     {
-        var (ground, places) = (model.Ground.Grow(Outside), new List<Transform3D>());
+        var (ground, places) = (model.Ground.Grow(Outside), new List<Transform3D?>());
         foreach (var way in (Vector3[])[Vector3.Forward, Vector3.Left, Vector3.Back, Vector3.Right])
         {
             var side = new Vector3(-way.Z, 0, way.X);
@@ -84,15 +110,16 @@ internal sealed class Strokes(LandView land, Crowd crowd)
                 .Select(i => middle + (side * wide * (((i + 0.5f) / PlacesOnSide) - 0.5f)))
                 .Select(from => (From: from, Far: model.FarTo(from, way) ?? float.MaxValue)).ToArray();
             var nearest = hits.Min(hit => hit.Far);
-            places.AddRange(hits.Where(hit => hit.Far < Farthest + Outside && hit.Far < nearest + Hole)
-                .Select(hit => Facing(way, (hit.From + (way * hit.Far)) with { Y = 0.03f })));
+            places.AddRange(hits.Select(hit => hit.Far < Farthest + Outside && hit.Far < nearest + Hole
+                ? Facing(way, (hit.From + (way * hit.Far)) with { Y = 0.03f })
+                : (Transform3D?)null));
         }
-        return places.Count > 0 ? [.. places] : [Facing(Vector3.Forward, new(model.Ground.GetCenter().X, 0.03f, model.Ground.End.Y))];
+        return places.Any(place => place is not null) ? [.. places] : [Facing(Vector3.Forward, new(model.Ground.GetCenter().X, 0.03f, model.Ground.End.Y))];
     }
 
     // The model says where the workers of a quarry stand. The rock before them can be nearer or farther, and there is
     // room for more people beside them.
-    private static Transform3D[] Rocks(BuildingModel model, float high)
+    private static Transform3D?[] Rocks(BuildingModel model, float high)
     {
         var places = new List<Transform3D>();
         var marks = model.Markers.Where(marker => marker.Key.StartsWith("Work", StringComparison.Ordinal)).OrderBy(marker => marker.Key)
@@ -109,7 +136,7 @@ internal sealed class Strokes(LandView land, Crowd crowd)
                 }
             }
         }
-        return places.Count > 0 ? [.. places] : [model.Work(0).Orthonormalized()];
+        return places.Count > 0 ? [.. places.Select(place => (Transform3D?)place)] : [model.Work(0).Orthonormalized()];
     }
 
     private static Transform3D Facing(Vector3 way, Vector3 at) => new(new Basis(Vector3.Up, Mathf.Atan2(way.X, way.Z)), at);

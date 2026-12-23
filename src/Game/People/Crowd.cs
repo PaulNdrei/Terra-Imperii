@@ -20,13 +20,6 @@ public sealed partial class Crowd : Node3D
     private const float SmallestTool = 20;
     private const float WideFrom = 48; // pixels
     private const float WideTo = 22;
-    private const float EyeHeight = 1.58f; // of the model
-    private const float AimSpeed = 4; // from the look of the player to the work, in parts of a second
-    /// <summary>The arms before the eyes are this much farther than in life, in metres.</summary>
-    public const float ArmsAhead = 0.26f;
-
-    private static readonly Vector3 Arms = new(0, 0.26f, ArmsAhead);
-    private static readonly Vector3 LoadedArms = new(0, 0.23f, 0.42f);
     private const int FarLevel = PeopleModels.Levels - 1;
 
     // A person this tall in pixels, or taller, gets the level.
@@ -53,7 +46,6 @@ public sealed partial class Crowd : Node3D
     private readonly NearShadows _filter = new();
     private readonly Dictionary<Move, (Vector3 Edge, Vector3 Cut)> _hits = [];
     private double _passed;
-    private float _aim;
     private double _step;
     private long _tick;
 
@@ -209,6 +201,7 @@ public sealed partial class Crowd : Node3D
             ReadOnlySpan<Color> colors = [look.Skin, look.Hair, look.Cloth, look.Trim];
             MemoryMarshal.Cast<Color, float>(colors).CopyTo(row[Rig.FloatsForBones..]);
         });
+        ShowOwnArms(floats);
         foreach (var person in _people)
         {
             if (person.Steps)
@@ -253,15 +246,15 @@ public sealed partial class Crowd : Node3D
         return FarLevel;
     }
 
-    /// <summary>The picture with one row for each person grows with the crowd.</summary>
+    /// <summary>The picture with one row for each person, and one for the own arms, grows with the crowd.</summary>
     private void MakeRoom()
     {
         var rows = _rows.Length / (Width * 4);
-        if (_people.Count <= rows)
+        if (_people.Count < rows)
         {
             return;
         }
-        rows = Math.Max(64, Math.Max(_people.Count, rows * 2));
+        rows = Math.Max(64, Math.Max(_people.Count + 1, rows * 2));
         _rows = new float[rows * Width * 4];
         _image = Image.CreateEmpty(Width, rows, false, Image.Format.Rgbaf);
         _texture = ImageTexture.CreateFromImage(_image);
@@ -283,13 +276,18 @@ public sealed partial class Crowd : Node3D
             var look = person.View.Look;
             var turn = Spin.CreateFromAxisAngle(Vector3.UnitY, person.Turn);
             var size = new Vector3(look.Width, 1, look.Width) * person.Scale;
+            var isAtEyes = person.View.Id == AtEyes;
 
             // Nobody sees the change, because it grows slowly with the distance.
             var wider = Widest * Math.Clamp((WideFrom - person.Pixels) / (WideFrom - WideTo), 0, 1);
-            var isAtEyes = person.View.Id == AtEyes;
-            var (seen, seenTurn) = isAtEyes ? BeforeEyes(person) : (person.Place, turn);
-            var kind = isAtEyes ? 2 : person.Sleeps ? 1 : 0;
-            if (person.Level.Before < 0 || isAtEyes)
+            var (seen, seenTurn) = isAtEyes ? _own : (person.Place, turn);
+            var kind = person.Sleeps ? 1 : 0;
+            if (isAtEyes)
+            {
+                // With the width of the tool, or the hand would not be at the handle.
+                _bodies[(int)look.Figure, 0].Add(seen, seenTurn, new(person.Scale), _people.Count, person.Bits, 0, 2);
+            }
+            else if (person.Level.Before < 0)
             {
                 _bodies[(int)look.Figure, person.Level.Now].Add(seen, seenTurn, size, i, person.Bits, wider, kind);
             }
@@ -318,23 +316,6 @@ public sealed partial class Crowd : Node3D
             }
         }
         all.ForEach(batch => batch.Send());
-    }
-
-    // The arms hang from the camera, a little higher and farther than in life. Else the player would never see them.
-    private (Vector3 Place, Spin Turn) BeforeEyes(Person person)
-    {
-        var camera = GetViewport().GetCamera3D().GlobalTransform;
-        var way = -camera.Basis.Z;
-        var look = Spin.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(way.X, way.Z))
-            * Spin.CreateFromAxisAngle(Vector3.UnitX, -MathF.Asin(Math.Clamp(way.Y, -1, 1)));
-
-        // The hands stay at the work before the body, also when the player looks to the side.
-        var isWorking = person.View.IsAtWork;
-        _aim = Math.Clamp(_aim + ((isWorking ? 1 : -1) * (float)_step * AimSpeed), 0, 1);
-        var turn = Spin.Slerp(look, Spin.CreateFromAxisAngle(Vector3.UnitY, person.Turn), _aim * _aim * (3 - (2 * _aim)));
-        var hang = person.View.Load == Load.None ? Arms : LoadedArms;
-        var eye = new Vector3(camera.Origin.X, camera.Origin.Y, camera.Origin.Z);
-        return (eye + Vector3.Transform((hang - new Vector3(0, EyeHeight, 0)) * person.Scale, turn), turn);
     }
 
     // A thing in the hands grows from nothing, so it does not jump out of the hand.

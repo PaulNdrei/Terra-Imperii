@@ -25,6 +25,7 @@ const small = [
   ...["carthage/house", "carthage/market"],
   ...["greece/house", "greece/stoa"],
   ...["kush/hut", "kush/house"],
+  ...["persia/house"],
 ];
 const roomless = ["well", "egypt/well", "celts/well", "kush/hafir"];
 const withRooms = names.filter((name) => !roomless.includes(name));
@@ -34,6 +35,7 @@ const withFlame = [
   ...["carthage/house", "carthage/mansion", "greece/house", "greece/porch-house"],
   ...["celts/house", "celts/hall"],
   ...["kush/hut", "kush/house"],
+  ...["persia/house", "persia/mansion"],
 ];
 const sleepers: Record<string, number> = {
   ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
@@ -42,6 +44,8 @@ const sleepers: Record<string, number> = {
   ...{ "greece/house": 2, "greece/porch-house": 3 },
   ...{ "celts/house": 2, "celts/hall": 3 },
   ...{ "kush/hut": 2, "kush/house": 2 },
+  // The riders of the post station sleep there.
+  ...{ "persia/house": 2, "persia/mansion": 3, "persia/post-station": 3 },
 };
 
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
@@ -81,6 +85,14 @@ test("the first Greek set has its eight buildings", () => {
   expect(all.filter((name) => name.startsWith("greece/")).sort()).toEqual(
     ["bakery", "house", "oil-press", "porch-house", "pottery", "stoa", "store", "temple"].map(
       (name) => `greece/${name}`,
+    ),
+  );
+});
+
+test("the first Persian set has its eight buildings", () => {
+  expect(all.filter((name) => name.startsWith("persia/")).sort()).toEqual(
+    ["altar-hall", "bakery", "garden", "granary", "house", "mansion", "post-station", "treasury"].map(
+      (name) => `persia/${name}`,
     ),
   );
 });

@@ -1,0 +1,89 @@
+"""Columns of wood on bells of stone. A rich one carries two bulls, and the beam lies on their backs."""
+
+import math
+
+from . import palette as p
+
+PAINT = (p.RED, p.CREAM, p.BLUE, p.CREAM)
+
+
+def base(part, x, y, z, r, high=None, square=True):
+    """A bell of gray stone with a round ring on it. Leaves show as lines from its top to its foot. Returns its height."""
+    h = high or r * 2.6
+    low = r * 0.5 if square else 0.0
+    if square:
+        part.box(x, y, z, r * 4.2, r * 4.2, low, p.STONE, bevel=0.024)
+    light, dark = part.pick(p.PALE_STONE, 0.01), part.pick(p.STONE[0], 0.01)
+    shape = [(r * 1.85, low), (r * 1.95, low + r * 0.3), (r * 1.35, h - r * 0.75), (r * 1.2, h - r * 0.6)]
+    part.lathe(x, y, z, shape, lambda _r, s: light if s % 2 else dark, sides=10, smooth=False, top=False)
+    part.lathe(x, y, z, [(r * 1.2, h - r * 0.6), (r * 1.42, h - r * 0.3), (r * 1.2, h)], light, sides=8)
+    return h
+
+
+def shaft(part, x, y, z, h, r, color=p.CEDAR, sides=10, painted=None, rows=None):
+    """The wood. `painted` gives the colors of the lozenges around it."""
+    if not painted:
+        light = part.pick(color, 0.02)
+        dark = tuple(v * 0.88 for v in light)
+        part.lathe(x, y, z, [(r, 0), (r * 0.94, h * 0.5), (r * 0.84, h)], lambda _r, s: light if s % 2 else dark, sides=sides, smooth=False, top=False)
+        return
+    sides = 8
+    rows = rows or max(4, round(h / (r * 1.7)))
+
+    def at(k, s):
+        size, turn = r * (1 - 0.12 * k / rows), math.tau * (s + (0.5 if k % 2 else 0.0)) / sides
+        return (x + math.cos(turn) * size, y + math.sin(turn) * size, z + h * k / rows)
+
+    tones = [part.pick(tone, 0.01) for tone in painted]
+    with part.solid():
+        for k in range(rows):
+            shift = 1 if k % 2 else 0
+            for s in range(sides):
+                part.face([at(k, s), at(k, s + 1), at(k + 1, s + shift)], tones[k % len(tones)])
+                part.face([at(k + 1, s), at(k, s + 1 - shift), at(k + 1, s + 1)], tones[(k + 1) % len(tones)])
+
+
+def bracket(part, x, y, z, r, turn=0.0, color=p.CEDAR):
+    """The top of a plain column: a round cushion and a long block that carries the beam. It is r * 2 high."""
+    part.lathe(x, y, z, [(r * 0.84, 0), (r * 1.25, r * 0.7), (r * 1.15, r)], color, sides=8, top=False)
+    with part.placed(x, y, z, turn=turn):
+        part.box(0, 0, r * 0.9, r * 6, r * 2, r * 1.1, color, bevel=0.024, bottom=True)
+
+
+def bulls(part, x, y, z, r, turn=0.0, coat=p.CREAM):
+    """Two kneeling bulls, back to back along x. The beam lies in the saddle between their necks, at z + r * 3.4."""
+    part.lathe(x, y, z, [(r * 0.86, 0), (r * 1.2, r * 0.45), (r * 0.95, r * 0.6), (r * 1.3, r * 1.1)], p.YELLOW, sides=7, smooth=False)
+    k = r / 0.2
+    tone = part.pick(coat, 0.01)
+    with part.placed(x, y, z + r * 1.05, turn=turn, scale=k):
+        part.box(0, 0, 0, 0.72, 0.36, 0.47, tone, bevel=0.0, bottom=True)
+        for side in (-1, 1):
+            with part.placed(0, 0, 0, turn=0 if side > 0 else 180):
+                chest = [[(a, -w, b), (a, w, b), (c, w, d), (c, -w, d)] for a, b, c, d, w in ((0.3, 0.0, 0.3, 0.5, 0.18), (0.55, 0.04, 0.46, 0.62, 0.17), (0.66, 0.24, 0.5, 0.78, 0.11))]
+                part.loft([ring[::-1] for ring in chest][::-1], lambda *_: tone, smooth=False, bottom=True)
+                part.box(0.52, 0, 0.3, 0.2, 0.37, 0.09, p.BLUE, bevel=0.0, bottom=True)  # a collar
+                with part.placed(0.6, 0, 0.72, roll=38):
+                    part.box(0.13, 0, -0.1, 0.36, 0.2, 0.19, tone, bevel=0.024, bottom=True, taper=0.86)
+                    part.box(0.3, 0, -0.09, 0.05, 0.15, 0.12, p.DARK_STONE, bevel=0.0, bottom=True)
+                for s in (-1, 1):
+                    part.rod((0.55, s * 0.08, 0.82), (0.6, s * 0.2, 0.93), 0.034, p.GOLD, sides=4)
+                    part.rod((0.6, s * 0.2, 0.93), (0.68, s * 0.17, 1.03), 0.032, p.GOLD, sides=4, radius_b=0.008)
+                    part.beam((0.5, s * 0.12, 0.76), (0.5, s * 0.27, 0.74), 0.09, 0.05, tone)
+                    part.beam((0.5, s * 0.13, 0.12), (0.74, s * 0.13, 0.07), 0.09, 0.12, tone)  # a bent leg
+                    part.beam((0.72, s * 0.13, 0.05), (0.52, s * 0.13, -0.06), 0.075, 0.075, tone)
+
+
+def column(part, x, y, z, h, r=0.15, turn=0.0, rich=False, painted=None, color=p.CEDAR, square=True, sides=10, rows=None):
+    """A whole column of the height h. turn 0 means that the beam over it runs along x."""
+    foot = base(part, x, y, z, r, square=square)
+    top = r * 3.4 if rich else r * 2
+    shaft(part, x, y, z + foot, h - foot - top, r, color, sides=sides, painted=painted, rows=rows)
+    if rich:
+        bulls(part, x, y, z + h - top, r, turn)
+    else:
+        bracket(part, x, y, z + h - top, r, turn, color=p.CEDAR)
+
+
+def beam(part, a, b, z, w=0.3, h=0.26, color=p.CEDAR):
+    """A beam that lies on columns, from (x, y) to (x, y). z is its lower side."""
+    part.beam((*a, z + h / 2), (*b, z + h / 2), w, h, color, bevel=0.02)

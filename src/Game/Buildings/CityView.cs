@@ -52,7 +52,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             {
                 Sounds.PlayAt(Sound.FallingWall, _views[gone].Position);
             }
-            _views[gone].QueueFree();
+            _views[gone].Leave();
             _views.Remove(gone);
         }
         foreach (var (entity, building) in world.All<Building>())
@@ -63,7 +63,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             }
             if (!_views.TryGetValue(entity.Id, out var view))
             {
-                _views[entity.Id] = view = new(land, paints, building, world.IsForeign(entity.Id));
+                _views[entity.Id] = view = new(land, paints, building, world.IsForeign(entity.Id), !_isFirst);
                 AddChild(view);
                 Covered?.Invoke(Outline(view));
                 if (!_isFirst)

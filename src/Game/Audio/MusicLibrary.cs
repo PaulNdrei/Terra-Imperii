@@ -9,6 +9,9 @@ public static class MusicLibrary
     private static readonly Dictionary<string, string[]> Pieces = new()
     {
         ["roman"] = ["theme", "morning", "work", "evening"],
+        ["egyptian"] = ["theme", "morning", "work", "evening"],
+        ["greek"] = ["theme", "morning", "work", "evening"],
+        ["carthaginian"] = ["theme", "morning", "work", "evening"],
     };
 
     public static IReadOnlyList<string> PiecesOf(string civilization) =>

@@ -1,0 +1,68 @@
+; Lamps on the quay. The ships are in, and the water carries the light. The G sharp of the mode is that light.
+; It starts on D, where the work ends, and it ends on A and E, where the theme starts.
+title     Lamps on the quay
+output    Music/carthaginian/evening
+mode      d lydian
+tempo     59
+seed      704
+tail      8
+
+part big    kithara pan -0.1  level -1.5 space 0.36
+part lyre   kinnor  pan 0.24  level 0    space 0.42
+part pipe   aulos   pan -0.22 level -3.5 space 0.52
+part drone  aulos   pan -0.3  level -9.5 space 0.60
+part drum   drum    pan 0.08  level -10  space 0.42
+part bronze cymbala pan -0.35 level -6   space 0.65
+
+phrase lamp-a
+  a4:1.5 b4:.5 a4:1 f4:1 | g4:.5 a4:.5 f4:1 e4:1 r:1 | d4:1 f4:1 a4:1 b4:1 | a4:3 r:1
+phrase lamp-b
+  c5:1.5 d5:.5 c5:1 a4:1 | b4:1 g4:.5 a4:.5 f4:1 r:1 | e4:1 f4:.5 g4:.5 a4:1 c5:1 | b4:3 r:1
+phrase lamp-c
+  d5:1.5 c5:.5 b4:1 a4:1 | b4:.5 a4:.5 f4:1 d4:1 r:1 | e4:1 g4:1 b4:.5 a4:.5 g4:1 | a4:3 r:1
+phrase quay
+  d2:1 a2:1 d3:.5 a2:.5 f3:1
+phrase quays-a
+  quay | a2:1 e3:1 a3:1 e3:1 | quay | quay
+phrase quays-b
+  a2:1 e3:1 a3:.5 e3:.5 c4:1 | e2:1 b2:1 e3:1 b2:1 | a2:1 e3:1 a3:1 e3:1 | e2:1 b2:1 e3:.5 b2:.5 g3:1
+phrase quays-c
+  quay | quay | e2:1 b2:1 e3:1 b2:1 | a2:1 e3:1 a3:.5 e3:.5 c4:1
+phrase quays-end
+  quay | quay | e2:1 b2:1 e3:1 b2:1 | quay
+; The light on the water: high notes, one after the other.
+phrase glitter
+  a3:.5 d4:.5 f4:.5 a4:2.5
+phrase touchings
+  touch:8 touch:8
+
+section dusk 17
+  lyre    r:4 pp glitter r:4 p d4:.5 f4:.5 a4:.5 b4:2.5 r:1
+  big     p quay quay pp quay d2+a2:5
+  bronze  r:8 ppp touch:9
+
+section pipe 48 slow 2
+  pipe    mp lamp-a mf lamp-b mp lamp-c
+  drone   pp d3:3.5 r:.5 a3:3.5 r:.5 d3:7.5 r:.5 a3:3.5 r:.5 e3:3.5 r:.5 a3:3.5 r:.5 e3:3.5 r:.5 d3:7.5 r:.5 e3:3.5 r:.5 a3:3.5 r:.5
+  big     p quays-a quays-b quays-c
+silence 1.5
+
+section boats 32 slow 2
+  lyre    mp f4:1 a4:.5 b4:.5 d5:2 | c5:.5 b4:.5 a4:1 e4:1 r:1 | g4:1 b4:.5 c5:.5 b4:2 | a4:.5 g4:.5 f4:2 r:1 | d5:1 c5:.5 a4:.5 b4:2 | a4:1 f4:.5 e4:.5 d4:1 r:1 | e4:1 g4:.5 a4:.5 b4:1 c5:1 | a4:3 r:1
+  big     p quay | a2:1 e3:1 a3:1 e3:1 | e2:1 b2:1 e3:1 b2:1 | d2:1 a2:1 d3:2 | b2:1 f3:1 b3:1 f3:1 | d2:1 a2:1 d3:2 | e2:1 b2:1 e3:1 b2:1 | a2:1 e3:1 a3:2
+  drum    pp dum:4 dum:4 dum:4 dum:4 dum:4 dum:4 dum:4 dum:4
+  bronze  ppp touchings touchings
+
+section all 32 slow 3
+  pipe    mp lamp-a mf lamp-c
+  lyre    p lamp-a~ mp lamp-c~
+  drone   pp d3:3.5 r:.5 a3:3.5 r:.5 d3:7.5 r:.5 d3:7.5 r:.5 e3:3.5 r:.5 d3:3.5 r:.5
+  big     mp quays-a quays-end
+  drum    pp dum:2 tek:2 dum:4 dum:2 tek:2 dum:4 dum:2 tek:2 dum:4 dum:2 tek:2 dum:4
+  bronze  ppp touchings touchings
+
+; The harbor bar comes back once, very slowly, and A and E wait for the day.
+section last-lamp 18 slow 6
+  lyre    p a4:1 b4:.5 c5:1.5 b4:.5 a4:.5 | b4:1 g4:.5 a4:2.5 | r:4 | pp a3+e4+a4:6/
+  big     p a2:1.5 e3:1.5 a3:1 | e2:1.5 b2:1.5 e3:1 | pp a2:2 e3:2 | a2+e3:6/
+  bronze  ppp touch:12

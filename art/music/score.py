@@ -11,14 +11,20 @@ CHORDS, ONE_NOTE = "chords", "one note at a time"
 INSTRUMENTS: dict[str, str | frozenset[str]] = {
     "lyre": CHORDS,
     "kithara": CHORDS,
+    "harp": CHORDS,
+    "kinnor": CHORDS,
     "choir": CHORDS,
+    "voices": CHORDS,
     "aulos": ONE_NOTE,
     "flute": ONE_NOTE,
+    "long-flute": ONE_NOTE,
+    "clarinet": ONE_NOTE,
     "cornu": ONE_NOTE,
     "tuba": ONE_NOTE,
     "drum": frozenset({"dum", "tek", "ka", "roll"}),
     "cymbala": frozenset({"clash", "touch"}),
     "sistrum": frozenset({"shake"}),
+    "hands": frozenset({"clap", "pat"}),
     "knock": frozenset({"tap", "wood", "stone"}),
 }
 HITS = frozenset().union(*(can for can in INSTRUMENTS.values() if isinstance(can, frozenset)))

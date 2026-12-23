@@ -39,7 +39,13 @@ export function ubuntu(kept: string): Steps {
   mkdirSync(join(work, "partial"));
   const install = ["apt-get", "install", "-y", "--no-install-recommends"];
   return {
-    installKept: () => run(...install, "--no-download", ...packages, ...globSync(join(kept, "*.deb"))),
+    installKept() {
+      const files = globSync(join(kept, "*.deb"));
+      // Not apt: with a file, it still wants the same package of the server when that one is built for a newer processor.
+      if (files.length > 0) return run("dpkg", "--install", ...files);
+      // A machine can already have all packages.
+      return run(...install, "--no-download", ...packages);
+    },
     download(mostSeconds = 0) {
       const script = `apt-get update && ${install.join(" ")} --download-only -o Dir::Cache::Archives="$0" ${packages.join(" ")}`;
       // For `timeout`, 0 is no limit. It ends only a download, so no package stays half installed.

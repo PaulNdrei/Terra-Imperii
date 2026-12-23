@@ -70,7 +70,7 @@ public static class AchievementKinds
         new(Achievement.Master, Branch.Crafts, world => new(BestLevel(world) / 10, MasterLevel / 10)),
         new(Achievement.BrickHomes, Branch.Crafts, world => new(Ready(world, BuildingType.BrickHouse), 5)),
         new(Achievement.CityOfBrick, Branch.Crafts, world =>
-            new(Ready(world, BuildingType.BrickHouse), Math.Max(SmallestCityOfBrick, Ready(world, BuildingType.Hut) + Ready(world, BuildingType.BrickHouse)))),
+            new(Ready(world, BuildingType.BrickHouse), Math.Max(SmallestCityOfBrick, Huts(world) + Ready(world, BuildingType.BrickHouse)))),
     ];
 
     /// <summary>The achievements of a branch, the easy ones first.</summary>
@@ -92,6 +92,10 @@ public static class AchievementKinds
 
     private static int Ready(World world, BuildingType type) =>
         world.All<Building>().Count(item => item.Component.Type == type && Storage.IsReady(world, item.Entity));
+
+    // A hut counts until it is gone. An order to demolish it is not enough, because the player can take that back.
+    private static int Huts(World world) =>
+        world.All<Building>().Count(item => item.Component.Type == BuildingType.Hut && !world.Has<Site>(item.Entity));
 
     private static bool IsWorking(World world, BuildingType type) => world.All<Building>().Any(item =>
         item.Component.Type == type && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count > 0);

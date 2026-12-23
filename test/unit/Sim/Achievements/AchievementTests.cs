@@ -193,6 +193,10 @@ public sealed class AchievementTests
         Assert.True(Of(world, Achievement.CityOfBrick).IsDone);
         var hut = Building(world, BuildingType.Hut);
         Assert.Equal(new Progress(15, 16), Of(world, Achievement.CityOfBrick));
+
+        // The player can take back the order to demolish it.
+        world.Set(hut, new Demolition(0, null));
+        Assert.Equal(new Progress(15, 16), Of(world, Achievement.CityOfBrick));
         world.Destroy(hut);
         Assert.True(Of(world, Achievement.CityOfBrick).IsDone);
     }

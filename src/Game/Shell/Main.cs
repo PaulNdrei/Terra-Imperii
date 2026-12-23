@@ -49,13 +49,10 @@ public sealed partial class Main : Node3D
         var start = _world.All<SimLand>()[0].Component.Start;
         var lamps = new LampLight(dayLight, land.MapSize);
         AddChild(lamps);
-        AddChild(new WildLife(land, dayLight));
+        var life = new WildLife(land, dayLight);
+        AddChild(life);
         AddChild(new Soundscape(land, dayLight));
         AddChild(new Moments.Moments());
-        if (Arguments.Value("village") is { } houses)
-        {
-            LampShow.Build(this, land, new(start.X / 1000f, start.Z / 1000f), int.Parse(houses, CultureInfo.InvariantCulture), lamps);
-        }
         var flight = Arguments.Value("fly") is { } fly ? Flight.Parse(fly) : null;
         var look = Arguments.Value("look") is { } text ? CameraView.Parse(text) : (CameraView?)null;
         var camera = new StrategyCamera(
@@ -63,7 +60,7 @@ public sealed partial class Main : Node3D
             look is { } near ? near with { X = near.X + (start.X / 1000f), Z = near.Z + (start.Z / 1000f) }
             : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
-        AddChild(game = new GameView(_world, land, camera));
+        AddChild(game = new GameView(_world, land, camera, lamps, life));
         if (Arguments.Value("clear-plants") is { } place)
         {
             // `--clear-plants=x,z,width,depth` shows the ground that a building will have.

@@ -10,6 +10,7 @@ const int BONE_TEXELS = 69;
 
 varying flat vec3 tint;
 varying float cloud;
+varying vec3 place;
 
 void vertex() {
 	int row = int(INSTANCE_CUSTOM.x + 0.5);
@@ -48,6 +49,7 @@ void vertex() {
 		// Black hair alone would look like dark dust.
 		tint = mix(tint, vec3(0.52, 0.40, 0.30), 0.45 * smoothstep(0.0, 0.024, wider));
 	}
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
@@ -56,7 +58,10 @@ void fragment() {
 		// The inside of the clothes.
 		color *= vec3(0.62, 0.54, 0.56);
 	}
+	// A person keeps the true colors at night, so that the player finds each one.
 	ALBEDO = painted(clamp(color, 0.0, 1.0));
+	EMISSION = ALBEDO * lamp_on(place, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, 0.5);
+	FOG = haze(place, CAMERA_POSITION_WORLD, 0.0);
 	ROUGHNESS = 1.0;
 }
 

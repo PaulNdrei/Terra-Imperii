@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Land;
+using Terra.Game.People;
 using Terra.Game.Shell;
 using Terra.Game.World;
 
@@ -29,6 +30,19 @@ public sealed partial class WildLife(LandView land, DayLight day) : Node3D
             grazers.Frighten(place, reach);
         }
     }
+
+    /// <summary>The people build inside this outline. The animals go away and do not come back to it.</summary>
+    public void LeaveTo(Vector2[] outline)
+    {
+        if (_around.Town.Take(outline))
+        {
+            var middle = outline.Aggregate((a, b) => a + b) / outline.Length;
+            Frighten(new(middle.X, land.HeightAt(middle.X, middle.Y), middle.Y), 30);
+        }
+    }
+
+    /// <summary>The list of the people of each picture. The animals keep away from them.</summary>
+    public void Watch(IReadOnlyList<PersonView> people) => _around.Town.People = people;
 
     public override void _Ready()
     {

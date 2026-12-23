@@ -8,6 +8,8 @@ instance uniform float shown : hint_range(0.0, 1.0) = 1.0;
 instance uniform float glow : hint_range(0.0, 1.0) = 0.0;
 
 varying float cloud;
+varying vec3 place;
+varying float over;
 
 bool is_hidden(vec2 pixel) {
 	// Interleaved gradient noise: a fine pattern with no visible rows.
@@ -16,4 +18,10 @@ bool is_hidden(vec2 pixel) {
 
 vec3 warmed(vec3 color, float facing) {
 	return color * (1.0 + glow * 0.16) + vec3(1.0, 0.72, 0.36) * glow * (0.03 + 0.22 * pow(1.0 - facing, 3.0));
+}
+
+// Snow on a roof. Below the roof, no snow lies on a floor or a table. `way` is the direction of the surface.
+vec3 snowed(vec3 color, vec3 way) {
+	float any = texture(noise_map, place.xz / 9.0).r * 0.6 + texture(noise_map, place.xz / 2.3).g * 0.4;
+	return mix(color, SNOW, snow(0.62 + way.y * 0.38, place.y, any) * smoothstep(0.45, 0.8, way.y) * smoothstep(1.7, 2.5, over));
 }

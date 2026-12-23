@@ -5,7 +5,10 @@ using Terra.Game.Camera;
 using Terra.Game.Farms;
 using Terra.Game.Goods;
 using Terra.Game.Interface;
+using Terra.Game.Lamps;
 using Terra.Game.Land;
+using Terra.Game.Life;
+using Terra.Game.Moments;
 using Terra.Game.People;
 using Terra.Game.Shell;
 using Terra.Play.Orders;
@@ -21,7 +24,7 @@ namespace Terra.Game.Play;
 /// The living city: it runs the rules beside the picture, and draws the buildings, the fields, the goods and the
 /// people. Add it after the land and the camera.
 /// </summary>
-public sealed partial class GameView(SimWorld world, LandView land, StrategyCamera camera) : Node3D
+public sealed partial class GameView(SimWorld world, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
 {
     // A video has a fixed time for each picture, so the rules must wait for the pictures.
     private readonly GameClock _clock = new(world, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0);
@@ -32,6 +35,8 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
     private PlayState _play = null!;
+    private CityLamps _lamps = null!;
+    private FinishedRoads _finished = null!;
     private Vector3 _firstPose;
     private Vector2 _firstTarget;
     private int _lastRefusal;
@@ -64,6 +69,16 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         _city.Covered += land.ClearPlants;
         _farms.Covered += land.ClearPlants;
         _roads.Covered += land.ClearPlants;
+        _city.Covered += life.LeaveTo;
+        _farms.Covered += life.LeaveTo;
+        _roads.Covered += life.LeaveTo;
+        life.Watch(_people.Figures);
+        land.TreeFell += place =>
+        {
+            Moments.Moments.Show(Moment.TreeFalls, place);
+            life.Frighten(place);
+        };
+        (_lamps, _finished) = (new(world, _city, light), new(world, land));
         AddPlay(paints);
         Follow();
     }
@@ -143,5 +158,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
         _farms.Follow();
         _roads.Follow();
         _goods.Follow();
+        _lamps.Follow();
+        _finished.Follow();
     }
 }

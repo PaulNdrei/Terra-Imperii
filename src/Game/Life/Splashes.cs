@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.World;
 
 namespace Terra.Game.Life;
 
@@ -23,7 +24,6 @@ internal sealed partial class Splashes : MultiMeshInstance3D
         MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://Life/splash.gdshader") };
         CastShadow = ShadowCastingSetting.Off;
         CustomAabb = new Aabb(Vector3.One * -3000, Vector3.One * 6000);
-        Visible = false;
         Array.Fill(_ages, Seconds);
         for (var i = 0; i < Most; i++)
         {
@@ -55,7 +55,7 @@ internal sealed partial class Splashes : MultiMeshInstance3D
                 Multimesh.SetInstanceCustomData(i, new(Mathf.Min(_ages[i] / Seconds, 1), i * 0.37f % 1, 0));
             }
         }
-        Visible = some;
+        Visible = some || Engine.GetProcessFrames() < DayLight.WarmFrames;
     }
 
     // A flat square for the ring, and small drops. The second UV pair of a drop is its direction.

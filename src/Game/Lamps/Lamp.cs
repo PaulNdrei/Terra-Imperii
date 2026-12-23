@@ -9,9 +9,6 @@ public enum LampKind
 
     /// <summary>A small oil flame.</summary>
     Oil,
-
-    /// <summary>An open fire. It gives the most light, and it moves the most.</summary>
-    Fire,
 }
 
 /// <summary>
@@ -23,13 +20,10 @@ public readonly record struct Lamp(LampKind Kind, Transform3D Place, Vector2 Siz
 {
     private static readonly Color OfWindow = new("ffb14e");
     private static readonly Color OfOil = new("ffa544");
-    private static readonly Color OfFire = new("ff8530");
 
     public static Lamp Window(Transform3D place, Vector2 size) => new(LampKind.Window, place, size, OfWindow, 0.75f, 6, 0.12f);
 
     public static Lamp Oil(Vector3 place) => new(LampKind.Oil, new(Basis.Identity, place), Vector2.One * 0.16f, OfOil, 1, 8.5f, 0.35f);
-
-    public static Lamp Fire(Vector3 place) => new(LampKind.Fire, new(Basis.Identity, place), Vector2.One * 0.75f, OfFire, 1.5f, 15, 0.8f);
 
     /// <summary>
     /// The lamps of a building: one in each window, and an oil lamp beside the door. `markers` are the markers of its

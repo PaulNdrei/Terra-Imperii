@@ -31,12 +31,18 @@ vec3 painted(vec3 color) {
 
 // At night a person sees less color, and more blue. The light of a lamp shows the true color.
 vec3 seen(vec3 color) {
-	return mix(color, dot(color, vec3(0.30, 0.55, 0.15)) * vec3(0.80, 0.90, 1.14), night * 0.5);
+	return mix(color, dot(color, vec3(0.30, 0.55, 0.15)) * vec3(0.56, 0.70, 0.86), night * 0.55);
 }
 
 float cloud_light(vec2 place) {
 	float cloud = texture(noise_map, place / 940.0 + cloud_drift * vec2(0.0022, 0.0011)).r;
 	return mix(1.0, 0.62, smoothstep(0.53, 0.68, cloud));
+}
+
+// The light of the lamps on a thing over the ground: a wall, a roof or a person. The picture of the lamps is from
+// above, so a wall takes the light of the ground in front of it. `way` is its direction, and `over` its height.
+vec3 lamp_on(vec3 place, vec3 way, float over) {
+	return lamp_light(place.xz + way.xz * 1.5) * exp(-max(over, 0.0) * 0.32) * mix(1.0, 0.3, clamp(way.y, 0.0, 1.0) * smoothstep(1.2, 2.6, over));
 }
 
 // The mist lies over the river and flows a little over the land. `shape` is the pixel of shape_map, and `over` the

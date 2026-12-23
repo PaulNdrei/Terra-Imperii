@@ -16,6 +16,10 @@ internal sealed class LampMap
     private readonly float _length;
     private ImageTexture? _picture;
 
+    // Only one picture is in work at a time. A new list of this size for each one would stop the game for a moment.
+    private readonly float[] _light = new float[Size * Size * 5];
+    private readonly byte[] _bytes = new byte[Size * Size * 4];
+
     public LampMap(float mapSize)
     {
         _length = mapSize + (2 * Border);
@@ -25,7 +29,9 @@ internal sealed class LampMap
     /// <summary>Makes the picture. A thread can call it.</summary>
     public byte[] Paint(IReadOnlyList<Lamp> lamps)
     {
-        var light = new float[Size * Size * 5];
+        var (light, bytes) = (_light, _bytes);
+        Array.Clear(light);
+        Array.Clear(bytes);
         var step = _length / Size;
         foreach (var lamp in lamps)
         {
@@ -53,7 +59,6 @@ internal sealed class LampMap
                 }
             }
         }
-        var bytes = new byte[Size * Size * 4];
         static byte Byte(float value) => (byte)Mathf.Clamp((value * 255) + 0.5f, 0, 255);
         for (var i = 0; i < Size * Size; i++)
         {

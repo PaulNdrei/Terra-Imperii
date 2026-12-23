@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Land;
+using Terra.Game.World;
 
 namespace Terra.Game.Life;
 
@@ -64,7 +65,7 @@ internal sealed partial class Drifters : MultiMeshInstance3D
     public override void _Process(double delta)
     {
         var strength = _strength();
-        Visible = strength > 0.001f;
+        Visible = strength > 0.001f || Engine.GetProcessFrames() < DayLight.WarmFrames;
         if (!Visible)
         {
             return;

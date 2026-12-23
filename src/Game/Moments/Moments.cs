@@ -30,6 +30,8 @@ public sealed partial class Moments : Node3D
 
     public override void _Ready()
     {
+        // The first ring makes the card prepare its material. It has no light, and nobody sees it.
+        AddChild(new PulseRing(Colors.Black, 5, 0.3f) { ExtraCullMargin = 10_000 });
         if (Arguments.Value("moment") is { } text)
         {
             var parts = text.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();

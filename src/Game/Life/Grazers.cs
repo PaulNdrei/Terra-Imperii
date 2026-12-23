@@ -16,6 +16,7 @@ internal sealed partial class Grazers : Node3D
     private readonly Kind _kind;
     private Vector2? _home;
     private float _search;
+    private float _look;
 
     public Grazers(Surroundings around, Kind kind)
     {
@@ -63,6 +64,15 @@ internal sealed partial class Grazers : Node3D
         {
             Run(eye);
         }
+        _look -= step;
+        if (_look < 0)
+        {
+            _look = 0.4f;
+            if (_animals[0].Runs <= 0 && _animals.Select(animal => _around.Town.PersonNear(animal.At, _kind.Fear * 0.8f)).FirstOrDefault(person => person is not null) is { } person)
+            {
+                Run(person);
+            }
+        }
         for (var i = 0; i < _animals.Length; i++)
         {
             Live(_animals[i], step);
@@ -80,6 +90,7 @@ internal sealed partial class Grazers : Node3D
         var trees = _around.Land.Trees.Select(tree => new Vector2(tree.X, tree.Z)).Where(tree => tree.DistanceTo(_around.Focus) < 160).ToList();
         bool IsGood(Vector2 at) =>
             _around.Land.DepthAt(at.X, at.Y) < -1.5f
+            && _around.Town.IsFree(at, _kind.Fear * 1.5f)
             && Mathf.Abs(_around.Land.HeightAt(at.X + 4, at.Y) - _around.Land.HeightAt(at.X - 4, at.Y)) < 2
             && trees.All(tree => tree.DistanceTo(at) > _kind.Apart)
             && trees.Count(tree => tree.DistanceTo(at) < 18) >= 5;
@@ -131,7 +142,7 @@ internal sealed partial class Grazers : Node3D
                 if (_around.Any(3) == 0)
                 {
                     var goal = _around.Around(home, 0.5f, _kind.Apart * 1.8f);
-                    animal.Goal = _around.Land.DepthAt(goal.X, goal.Y) < -1 ? goal : animal.At;
+                    animal.Goal = _around.Land.DepthAt(goal.X, goal.Y) < -1 && !_around.Town.Covers(goal) ? goal : animal.At;
                 }
             }
         }
@@ -144,6 +155,9 @@ internal sealed partial class Grazers : Node3D
             if (_around.Land.DepthAt(next.X, next.Y) < -0.3f)
             {
                 animal.At = next;
+
+                // It hides before it comes to a house.
+                animal.Runs = runs && _around.Town.Covers(next) ? Mathf.Min(animal.Runs, 0.75f) : animal.Runs;
             }
         }
         animal.Beat += step * _kind.Steps * (0.6f + (animal.Speed * 0.55f));

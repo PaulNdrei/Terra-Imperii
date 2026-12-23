@@ -1,0 +1,21 @@
+# options: --scene=village --play-for=45 --size=1280x720
+# The plate of an achievement never covers the page of the neighbor. It waits until the page closes.
+key N
+expect relation:1
+speed 4
+until earned 200
+wait 1
+expect reward:0
+key Esc
+expect relation:0
+wait 1
+expect reward
+
+# The page opens while the plate is there, and the plate comes back later for the rest of its time.
+key N
+wait 0.5
+expect reward:0
+wait 9
+key Esc
+wait 0.5
+expect reward

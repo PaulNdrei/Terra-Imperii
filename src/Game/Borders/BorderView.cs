@@ -16,7 +16,7 @@ namespace Terra.Game.Borders;
 /// </summary>
 internal sealed partial class BorderView(PlayState play, LandView land) : Node3D
 {
-    public static readonly Color Ours = new("ffc46b");
+    public static readonly Color Ours = new("e2673c");
     public static readonly Color Theirs = new("58a6e8");
 
     private const float Faint = 0.38f;

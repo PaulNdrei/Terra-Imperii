@@ -117,7 +117,7 @@ public sealed class CityWordTests
         var camp = town.Site(BuildingType.WoodCamp, 30, 50);
         Assert.Contains("You have 0 that no site needs. Finish the wood camp", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
         town.World.Remove<Site>(camp);
-        Assert.Contains("You have 2 that no site needs. Give work", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
+        Assert.Contains("You have 2 that no site needs. Choose more work", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
         Assert.Equal(0.4f, Goals.Share(town.World, wood), 3);
 
         // With enough wood, the next goal comes. But a site can take the wood again, so it is no good news yet.

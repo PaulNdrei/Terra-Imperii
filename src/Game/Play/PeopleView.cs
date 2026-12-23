@@ -13,6 +13,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -302,6 +303,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             return view.Model.Work(0);
         }
+        if (deed == Deed.Learn)
+        {
+            // The first place is for the teacher.
+            return view.Model.Work(1 + Schools.Pupils(clock.Shown, new(clock.Shown.Get<Doing>(person).Act.Target)).TakeWhile(pupil => pupil != person).Count());
+        }
         if (deed == Deed.Eat)
         {
             // Beside the food, and not all at one point.
@@ -350,6 +356,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         Deed.Grind => Move.Grind,
         Deed.Bake => Move.Knead,
         Deed.DrawWater => Move.DrawWater,
+        Deed.Teach => Move.Talk,
+        Deed.Learn => Move.Sit,
         Deed.Take or Deed.Drink => Move.Take,
         Deed.Put or Deed.Kindle => Move.Put,
         Deed.Sleep => Move.Sleep,
@@ -388,11 +396,3 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         public float Progress { get; set; }
     }
 }
-
-/// <summary>A body that the player leads.</summary>
-/// <param name="Person">The number of the person.</param>
-/// <param name="Place">In metres. Y is south.</param>
-/// <param name="Speed">In metres of a second.</param>
-/// <param name="Direction">The side of the face, or null to look where the body goes.</param>
-/// <param name="IsAtEyes">The camera is at the eyes.</param>
-internal readonly record struct LedBody(int Person, Vector2 Place, Vector2 Speed, float? Direction, bool IsAtEyes);

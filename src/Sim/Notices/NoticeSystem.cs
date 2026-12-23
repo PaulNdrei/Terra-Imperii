@@ -6,6 +6,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Paths;
@@ -93,6 +94,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Homes(world, people, Add);
         Moods(world, Add);
         Neighbors(world, Add);
+        Fading(world, Add);
         return all;
     }
 
@@ -223,6 +225,15 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         if (guests.Length > 0)
         {
             add(NoticeKind.OnForeignLand, Severity.Warning, guests[0].Component.Middle, guests.Length, guests[0].Entity.Id);
+        }
+    }
+
+    private static void Fading(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        if (Memory.AtRisk(world) is [var first, ..] all)
+        {
+            var at = first.Last == 0 ? Placement.TheLand(world).Start : world.Get<Position>(new(first.Last));
+            add(NoticeKind.KnowledgeFades, Severity.Warning, at, all.Count, first.Last);
         }
     }
 

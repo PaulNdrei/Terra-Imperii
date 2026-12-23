@@ -23,18 +23,21 @@ const small = [
   ...["egypt/house", "egypt/market", "egypt/well"],
   ...["carthage/house", "carthage/market"],
   ...["greece/house", "greece/stoa"],
+  ...["kush/hut", "kush/house"],
 ];
-const withRooms = names.filter((name) => !["well", "egypt/well"].includes(name));
+const withRooms = names.filter((name) => !["well", "egypt/well", "kush/hafir"].includes(name));
 // The fire of a home can go out, so its flames are a part of their own.
 const withFlame = [
   ...["hut", "brick-house", "egypt/house", "egypt/villa"],
   ...["carthage/house", "carthage/mansion", "greece/house", "greece/porch-house"],
+  ...["kush/hut", "kush/house"],
 ];
 const sleepers: Record<string, number> = {
   ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
   ...{ "egypt/house": 2, "egypt/villa": 3 },
   ...{ "carthage/house": 2, "carthage/mansion": 3 },
   ...{ "greece/house": 2, "greece/porch-house": 3 },
+  ...{ "kush/hut": 2, "kush/house": 2 },
 };
 
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.

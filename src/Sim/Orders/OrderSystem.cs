@@ -8,6 +8,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -102,6 +103,7 @@ public sealed class OrderSystem : ISystem
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
         SendGift gift => Gift(world, gift, city),
         EndAgreement end => End(world, new(end.Agreement), city),
+        Study study => KnowledgeRules.Choose(world, city, study.Piece),
         _ => throw new NotSupportedException(order.ToString()),
     };
 
@@ -147,7 +149,7 @@ public sealed class OrderSystem : ISystem
             return Refusal.WrongPlace;
         }
         var building = Culture.Plan(world, order.Type, order.Column, order.Row, order.Turn, city);
-        var refusal = Placement.Check(world, building);
+        var refusal = Placement.Check(world, building, city: city);
         if (refusal == Refusal.None)
         {
             Construction.Found(world, building, false, city);

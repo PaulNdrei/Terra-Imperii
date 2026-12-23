@@ -43,6 +43,9 @@ public enum NoticeKind : byte
     /// <summary>Our buildings on the land of another city. The count is their number.</summary>
     OnForeignLand,
 
+    /// <summary>Only one person knows something, or nobody any more, and no school keeps it. The count is the number of pieces.</summary>
+    KnowledgeFades,
+
     // These are news. They stay for one day, and the count is the number of people.
     Birth,
     FamilyCame,
@@ -75,6 +78,15 @@ public enum NoticeKind : byte
 
     /// <summary>It lasts as long as a neighbor keeps its doors closed: no family wants to live here.</summary>
     NoFamilies,
+
+    /// <summary>The city learned something. The place is the number of the person who brought it, or 0.</summary>
+    Learned,
+
+    /// <summary>A person had an idea. The place is the number of that person.</summary>
+    NewIdea,
+
+    /// <summary>The city forgot something. The place is the number of the piece.</summary>
+    Forgotten,
 }
 
 public enum Severity : byte

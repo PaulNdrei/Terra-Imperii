@@ -126,6 +126,7 @@ internal static class StockPlaces
         {
             "bakery" => (1.75f, 0.75f),
             "well" => (-1.6f, 1.05f),
+            "school" => (0, 1f),
             "egypt/well" => (0, 0.6f),
             _ => (0f, 0.3f),
         };
@@ -153,6 +154,8 @@ internal static class StockPlaces
             ("quarry", Good.Stone) => (0.2f, 0.02f, 3.25f, 0, QuarryStone),
             ("quarry", Good.Tool) => (-2.4f, 0.02f, 3.3f, 0, FewTools),
             ("wood-camp", Good.Tool) => (-0.55f, 0.02f, -0.75f, 0, FewTools),
+            ("school", Good.Bread) => (-2.7f, 0.14f, 2.3f, 0, StoreBread),
+            ("school", Good.Wood) => (1.4f, 0.14f, 2, 0, HomeWood),
             ("well", Good.Water) => (0, 0.17f, 0, 0, WellJars),
             ("egypt/house", Good.Bread) => (0.12f, 0.08f, -0.23f, 0, HomeBread),
             ("egypt/house", Good.Grain) => (-0.16f, 0.08f, -1.82f, 0, HomeSacks),

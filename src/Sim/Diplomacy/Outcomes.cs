@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 
 namespace Terra.Sim.Diplomacy;
@@ -256,6 +257,8 @@ internal static class Outcomes
             {
                 return;
             }
+            Discovery.Trade(world, journey.Host, city);
+            Discovery.Trade(world, city, journey.Host);
             Relations.Remember(world, city, journey.Host, RelationPart.Trust, RelationCause.KeptAgreement, 2, 30);
             Relations.Remember(world, city, journey.Host, RelationPart.Trade, RelationCause.Exchanges, 1);
             return;

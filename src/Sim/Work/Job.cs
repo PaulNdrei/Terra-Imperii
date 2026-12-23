@@ -21,6 +21,9 @@ public enum ErrandKind : byte
     Harvest,
     Demolish,
 
+    /// <summary>Sit in a lesson of a school.</summary>
+    Learn,
+
     // For the body, and not for the work.
 
     /// <summary>Take food at one place and eat it.</summary>

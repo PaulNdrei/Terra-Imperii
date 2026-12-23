@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -31,6 +32,7 @@ internal static class OrderCheck
         SendGift gift => IsGood(gift.Good) && GoodKinds.Of(gift.Good).Stored && gift.Amount > 0 && gift.Amount <= Market.Most(gift.Good)
             ? Refusal.None
             : Refusal.Malformed,
+        Study study => Known(study.Piece) && study.Piece != Piece.None ? Refusal.None : Refusal.Malformed,
         CancelSite or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
         _ => Refusal.Malformed,
     };
@@ -50,6 +52,7 @@ internal static class OrderCheck
             ErrandKind.Demolish => world.Has<Demolition>(to),
             ErrandKind.Chop => world.Has<Tree>(to),
             ErrandKind.Craft => Storage.IsReady(world, to) && world.TryGet<Building>(to, out var building) && building.Kind.Recipe != null,
+            ErrandKind.Learn => Schools.HasSeat(world, to, person),
             _ => world.Has<Plot>(to),
         };
         if (!fits)

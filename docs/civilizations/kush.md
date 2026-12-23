@@ -23,6 +23,7 @@
 | Great Enclosure       | Temples, gatherings               | 43,000 m²: three temples on terraces, ramps, walled courts, gardens [21]. Use 40x40 m\*.                                                                   | `sandstone`                                | Pilgrim sanctuary   |
 | Hafir                 | Rain reservoir                    | Round basin, high ring bank, inlet channel. Largest 250 m wide [8]; use 40 m\*.                                                                            | Earth, `sandstone`                         | Cistern             |
 | Iron workshop         | Smelting                          | Sunken yard, 4x3 m, two furnaces, six air pipes, pot bellows [4]. Slag hill\*.                                                                             | `red brick`, `slag`\*                      | Iron smelter        |
+| Weavers' yard         | Cotton cloth                      | No building only for weaving is known. Meroe gave about 250 spindle whorls and 110 loom weights, from homes and from shared work areas [25]. 11x9 m\*.     | `lime`, `hematite`, `Kush blue`            | Bakery              |
 | Royal pyramid         | Tomb                              | 68-73° sides, flat top, east chapel with pylon [3] [13]. 10 m wide, 14 m high\*.                                                                           | `hematite` with stars, `ochre`, `lime` [3] | Mausoleum           |
 
 ## 3. Food and work
@@ -125,3 +126,4 @@ All attested. Those from [11] are from northern graves, begun near AD 100; **Unc
 22. [Rome conflict, J. Yellin](https://www.sudarchrs.org.uk/wp-content/uploads/2019/03/SARS_SN19_Yellin.pdf). Supports: part 7.
 23. [Jebel Barkal, Kendall and Mohamed](https://www.history.org.uk/files/download/28107/1704705744/Sudan_Holy_Mountain_Jebel_Barkal_and_its_Temples.pdf). Supports: part 2.
 24. [Cult of Amun, Archaeology](https://archaeology.org/issues/may-june-2015/features/sudan-nubia-dangeil-cult-of-amun-ra/). Supports: part 2.
+25. [Textile activities in context, E. Yvanez](https://escholarship.org/uc/item/0q39n67w). Read only as a summary. Supports: part 2.

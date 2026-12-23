@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
@@ -17,12 +18,15 @@ namespace Terra.Sim;
 public static class GameRules
 {
     /// <summary>All systems of one world, in the order in which they run. Each world needs its own list.</summary>
-    public static IReadOnlyList<ISystem> Systems()
+    public static IReadOnlyList<ISystem> Systems() => Systems(KnowledgeRules.IsOn);
+
+    /// <summary>The same, with or without the rules of the knowledge. A test turns them on here.</summary>
+    public static IReadOnlyList<ISystem> Systems(bool hasKnowledge)
     {
         var ways = new Ways();
         return
         [
-            new MapSystem(ways), new HardTimesSystem(), new MayorSystem(ways), new DiplomacySystem(), new RelationDiary(),
+            new MapSystem(ways), .. hasKnowledge ? [new KnowledgeSystem()] : Array.Empty<ISystem>(), new HardTimesSystem(), new MayorSystem(ways), new DiplomacySystem(), new RelationDiary(),
             new OrderSystem(), new HireSystem(),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
             new PlanSystem(ways), new ActionSystem(ways),

@@ -104,6 +104,6 @@ public sealed record CivilizationKind(IReadOnlyDictionary<BuildingType, string> 
     /// <summary>The goods that make it special, by their names in <see cref="Sim.Goods.Good"/>. The rules can lack them.</summary>
     public IReadOnlyList<string> SpecialGoods { get; init; } = [];
 
-    /// <summary>What it knows and others do not. The rules have no knowledge yet, so each one is a gap.</summary>
+    /// <summary>What it knows and others do not, by the names in <see cref="Sim.Knowledge.Piece"/>. The rules can lack them.</summary>
     public IReadOnlyList<string> SpecialKnowledge { get; init; } = [];
 }

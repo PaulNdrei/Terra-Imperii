@@ -33,6 +33,9 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
     private int _frames;
     private bool _isLeaving;
 
+    /// <summary>The trip is over, and the screen is dark until the result comes.</summary>
+    public bool IsEnding => _at >= Trip.Seconds && !_isLeaving;
+
     public TripRun()
         : this(null!, null!, default)
     {
@@ -65,7 +68,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
 
     public override void _Input(InputEvent @event)
     {
-        if (_isAlone || _isMovie || _isLeaving || @event is not (InputEventKey { Pressed: true, Echo: false } or InputEventMouseButton { Pressed: true }))
+        if (_isAlone || _isMovie || _isLeaving || !IsEnd(@event))
         {
             return;
         }
@@ -73,6 +76,14 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
         _isLeaving = true;
         Session.Go(GetTree(), null);
     }
+
+    /// <summary>The player wants to go on: Esc, Enter, Space or a click.</summary>
+    public static bool IsEnd(InputEvent @event) => @event switch
+    {
+        InputEventKey { Pressed: true, Echo: false } key => Trip.IsEndedBy(key.Keycode.ToString(), key.AltPressed || key.CtrlPressed || key.MetaPressed),
+        InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } => true,
+        _ => false,
+    };
 
     public override void _Process(double delta)
     {
@@ -140,6 +151,9 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
         return new(middle.X + (float)pose.X, middle.Y + (float)pose.Z, (float)pose.Zoom, Mathf.DegToRad((float)pose.Turn), Mathf.DegToRad((float)pose.Tilt));
     }
 
+    // A click can leave in each wait of the end. Then the scene goes away, and nothing here may touch it.
+    private bool HasGone => _isLeaving || !IsInstanceValid(this) || !IsInsideTree();
+
     private async Task Finish()
     {
         if (_isMovie)
@@ -150,7 +164,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
         var rules = game.Clock.TakeTimes();
         var before = await _before!;
         var after = await Task.Run(OtherPrograms.Look);
-        if (_isLeaving)
+        if (HasGone)
         {
             return;
         }
@@ -171,9 +185,17 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
         Show(result.Moment.At);
         camera.ShowAtOnce(View(result.Moment.At));
         await ToSignal(GetTree().CreateTimer(SecondsForMoment), SceneTreeTimer.SignalName.Timeout);
+        if (HasGone)
+        {
+            return;
+        }
         _dark.Visible = false;
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        if (HasGone)
+        {
+            return;
+        }
         var picture = SmallPicture.TakeNow(GetViewport());
         Input.MouseMode = Input.MouseModeEnum.Visible;
         _isLeaving = true;

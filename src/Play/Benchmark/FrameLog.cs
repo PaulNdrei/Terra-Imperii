@@ -11,7 +11,7 @@ public enum Pace
     /// <summary>The goal: 30 pictures in a second.</summary>
     Good,
 
-    /// <summary>It works, but it is not fluid at each moment.</summary>
+    /// <summary>It works, but it is not fluid.</summary>
     Tight,
 
     /// <summary>Under the minimum of 15.</summary>
@@ -72,8 +72,14 @@ public sealed class FrameLog
 
     public void Add(Frame frame) => _frames.Add(frame);
 
-    public static Pace PaceOf(double fps, double slowest1) =>
-        fps < 15 ? Pace.Slow : fps < 30 || slowest1 < 15 ? Pace.Tight : fps < 50 || slowest1 < 30 ? Pace.Good : Pace.Great;
+    /// <summary>The player reads a whole number and "30 or more runs well", so the word must agree with that number.</summary>
+    public static Pace PaceOf(double fps, double slowest1) => Math.Round(fps, MidpointRounding.AwayFromZero) switch
+    {
+        < 15 => Pace.Slow,
+        < 30 => Pace.Tight,
+        >= 50 when slowest1 >= 30 => Pace.Great,
+        _ => Pace.Good,
+    };
 
     /// <param name="rules">The seconds of each tick of the rules.</param>
     /// <param name="others">The programs that disturbed the trip.</param>

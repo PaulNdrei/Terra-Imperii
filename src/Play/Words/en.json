@@ -597,12 +597,13 @@
   "trip.night": "The night",
   "trip.winter": "The winter",
   "trip.fps": "{0} pictures in a second on average",
+  "trip.scale": "30 or more runs well",
   "trip.slowest1": "{0} in the slowest 1 %",
   "trip.moment": "The slowest moment: {0}, with {1} pictures in a second",
   "trip.disturbed": "Another program worked hard at the same time: {0}. Close it and repeat the test.",
-  "trip.any-key": "Press any key to go back",
+  "trip.any-key": "Esc, Enter, Space or a click: go back",
   "pace.Great": "It runs very well",
   "pace.Good": "It runs well",
-  "pace.Tight": "It just runs",
+  "pace.Tight": "It runs, but not smoothly",
   "pace.Slow": "It runs slowly"
 }

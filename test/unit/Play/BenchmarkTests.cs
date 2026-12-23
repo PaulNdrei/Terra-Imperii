@@ -50,6 +50,28 @@ public sealed class BenchmarkTests
         }
     }
 
+    // The name of a part is on the page of the result, so its picture must show the same thing.
+    [Fact]
+    public void The_winter_begins_with_snow_and_with_the_light_of_the_morning()
+    {
+        var pose = Trip.At(Trip.Parts.Single(part => part.Name == "winter").From);
+        Assert.InRange(pose.Year, 0.82, 0.9);
+        Assert.InRange(pose.Hour, 29.5, 40);
+    }
+
+    [Theory]
+    [InlineData("Escape", false, true)]
+    [InlineData("Enter", false, true)]
+    [InlineData("KpEnter", false, true)]
+    [InlineData("Space", false, true)]
+    [InlineData("Enter", true, false)]
+    [InlineData("Alt", false, false)]
+    [InlineData("Tab", true, false)]
+    [InlineData("Shift", false, false)]
+    [InlineData("Print", false, false)]
+    [InlineData("Meta", false, false)]
+    public void Only_a_clear_key_ends_the_trip(string key, bool isWithAnother, bool ends) => Assert.Equal(ends, Trip.IsEndedBy(key, isWithAnother));
+
     [Fact]
     public void The_log_gives_the_average_and_the_slow_frames_of_each_part()
     {
@@ -74,14 +96,18 @@ public sealed class BenchmarkTests
         Assert.InRange(result.Moment.Fps, 10, 30);
         var json = JsonDocument.Parse(result.ToJson()).RootElement;
         Assert.Equal("other", json.GetProperty("disturbedBy")[0].GetProperty("name").GetString());
-        Assert.Equal(("Tight", 76.92), (json.GetProperty("pace").GetString(), json.GetProperty("fps").GetDouble()));
+        Assert.Equal(("Good", 76.92), (json.GetProperty("pace").GetString(), json.GetProperty("fps").GetDouble()));
     }
 
     [Theory]
     [InlineData(70, 45, Pace.Great)]
     [InlineData(70, 20, Pace.Good)]
     [InlineData(35, 22, Pace.Good)]
-    [InlineData(35, 8, Pace.Tight)]
+    [InlineData(51, 9, Pace.Good)]
+    [InlineData(30, 8, Pace.Good)]
+    [InlineData(29.6, 25, Pace.Good)]
+    [InlineData(29.4, 25, Pace.Tight)]
+    [InlineData(14.5, 9, Pace.Tight)]
     [InlineData(20, 12, Pace.Tight)]
     [InlineData(12, 9, Pace.Slow)]
     public void A_plain_word_says_how_well_it_goes(double fps, double slowest, Pace pace) => Assert.Equal(pace, FrameLog.PaceOf(fps, slowest));

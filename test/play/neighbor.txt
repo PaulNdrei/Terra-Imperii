@@ -1,26 +1,19 @@
-# The neighbor: a house on their land, the messengers, the relation and one trade with real goods.
+# The neighbor: the messengers, the relation, one trade with real goods, and then a house on their land.
 wait 1.5
 key N
 expect relation:1
 key Esc
 expect relation:0
-look theirs:0,6
-wait 1
-click theirs:0,-8
-key B
-key Q
-click their-place:Hut:8,8
-expect answer:order.placed
 speed 40
-until messenger:Complain 60
+until messenger:Greet 90
 speed 1
 key N
 click part:TalkButton
 wait 1
 expect is:Adult
-click part:AnswerTakeAway
+click part:AnswerWelcome
 speed 40
-until trust:8 60
+until trust:4 60
 until messenger:OfferTrade 90
 speed 1
 key N
@@ -34,3 +27,20 @@ speed 1
 key N
 click part:EndDeal0
 until deals:0 5
+key Esc
+
+look theirs:0,6
+wait 1
+key B
+key Q
+click their-place:Hut:8,8
+expect answer:order.placed
+speed 40
+until messenger:Complain 90
+expect wrongs:1
+speed 1
+key N
+click part:TalkButton
+wait 1
+click part:AnswerTakeAway
+expect part:AnswerTakeAway:0

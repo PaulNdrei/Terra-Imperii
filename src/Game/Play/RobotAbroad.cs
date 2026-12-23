@@ -28,7 +28,7 @@ internal sealed partial class Robot
         {
             "messenger" => MessengerWords.Waiting(world) is { } person && world.Get<Journey>(new(person)).Purpose == Enum.Parse<Purpose>(parts[1]),
             "trust" => number < 0 ? trust <= number : trust >= number,
-            "wrongs" => Grievances.Total(world, city, Ownership.FirstCity) >= number,
+            "wrongs" => Grievances.Total(world, city, Ownership.FirstCity) is var wrongs && (number == 0 ? wrongs == 0 : wrongs >= number),
             "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
             "trades" => world.All<Agreement>().Sum(item => item.Component.Done) >= number,
             // The selected person is so many metres from the middle of their city.

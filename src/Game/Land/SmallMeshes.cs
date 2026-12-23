@@ -109,10 +109,11 @@ internal static class SmallMeshes
         sculpt.Lump(Vector3.Zero, Vector3.One, detail, 0.05f, seed, (point, _) => (shade, point, 0));
         return sculpt.Moved(point =>
         {
+            // Each point goes towards the middle, so no face can cover another one and flicker.
             foreach (var (way, far) in planes)
             {
-                var past = point.Dot(way) - far;
-                point -= way * Mathf.Max(past, 0);
+                var past = point.Dot(way) / far;
+                point /= Mathf.Max(past, 1);
             }
             return point;
         }, point => shade.Lerp(light, Mathf.Clamp((point.Y * 0.6f) + 0.45f, 0, 1))).Build();

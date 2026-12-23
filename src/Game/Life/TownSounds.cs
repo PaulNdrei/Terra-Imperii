@@ -24,7 +24,7 @@ internal sealed partial class TownSounds(SimWorld world, LandView land, Surround
     private const float SameTown = 60;
 
     private readonly Dictionary<TownSound, (RovingVoice Voice, float Strength)> _voices = [];
-    private long _tick = -1;
+    private long _tick;
     private bool _stands;
     private float _look;
     private float _baby = 6;
@@ -36,6 +36,8 @@ internal sealed partial class TownSounds(SimWorld world, LandView land, Surround
 
     public override void _Ready()
     {
+        // A saved game can start in a pause, and then the town is quiet from the first moment.
+        _tick = world.Now;
         foreach (var (kind, sound) in WorkSounds.Places)
         {
             var voice = new RovingVoice(sound, at => land.HeightAt(at.X, at.Y) + OverGround);

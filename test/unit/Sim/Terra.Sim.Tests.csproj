@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><IsPackable>false</IsPackable><NoWarn>$(NoWarn);CA1707</NoWarn></PropertyGroup>
+  <!-- Coverage counts each line once. A count of each run is far too slow for the loops that make the land. -->
+  <PropertyGroup><SingleHit>true</SingleHit></PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.*" />
     <PackageReference Include="xunit.v3" Version="3.*" />

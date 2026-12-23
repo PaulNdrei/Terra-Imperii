@@ -78,4 +78,23 @@ public sealed class WorldTests
         }
         Assert.Empty(world.All<Position>());
     }
+
+    [Fact]
+    public void The_revision_of_a_component_rises_when_one_is_set_or_destroyed_and_is_not_part_of_the_hash()
+    {
+        var world = new World(1, []);
+        var entity = world.Create();
+        var before = world.Revision<Position>();
+        world.Set(entity, new Position(1, 2));
+        var set = world.Revision<Position>();
+        Assert.True(set > before);
+        var hash = world.StateHash();
+        world.Set(entity, new Position(1, 2));
+        Assert.Equal(hash, world.StateHash());
+        var again = world.Revision<Position>();
+        Assert.True(again > set);
+        world.Destroy(entity);
+        Assert.True(world.Revision<Position>() > again);
+        Assert.Equal(0, world.Revision<Carried>());
+    }
 }

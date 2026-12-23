@@ -30,6 +30,12 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 `Sim/Village.cs` holds the first village. `Game/Play/Demo.cs` makes the cities of the pictures.
 
+## Add a map of a real place
+
+1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
+2. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map`. The game finds it by its name, so the code of the game does not change.
+3. `bun run capture <file.png> --map=<name>`: look at it.
+
 ## Add a good
 
 No test finds a forgotten place that has a star (\*). To see all places, search for `Good.Bread`.

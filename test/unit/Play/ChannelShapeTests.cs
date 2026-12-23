@@ -30,7 +30,7 @@ public sealed class ChannelShapeTests
         for (var x = 6.5; x < 61; x += 0.1)
         {
             var point = shape.At(x, 21)!.Value;
-            Assert.InRange(before - point.Level, -0.001, 0.1);
+            Assert.InRange(before - point.Level, -0.01, 0.1);
             Assert.True(point.FlowX > 0.9 || x > 59.9);
             before = point.Level;
         }
@@ -79,6 +79,20 @@ public sealed class ChannelShapeTests
         for (var z = 19.5; z < 22.5; z += 0.1)
         {
             Assert.True(ChannelShape.HeightOf(shape.At(7, z)!.Value, 3) <= 3.001);
+        }
+    }
+
+    [Fact]
+    public void The_player_sees_the_water_of_a_deep_ditch()
+    {
+        // The ground rises to 6.5 m, and the water of the rules stays at 4.8 m.
+        var hill = new SmallTown(64, (c, _) => c < 4 ? Ground.River : Ground.Grass, (c, _) => Math.Min(6_500, 5_000 + (Math.Max(0, c - 4) * 100))).World.All<Land>()[0].Component;
+        var shape = Shape(hill, Row(4, 50, 10));
+        Assert.Equal(4.9, shape.At(8.1, 21)!.Value.Level, 2);
+        Assert.Equal(6, shape.At(99, 21)!.Value.Level, 2);
+        for (var x = 7.0; x < 100; x += 0.1)
+        {
+            Assert.InRange(shape.At(x + 0.1, 21)!.Value.Level - shape.At(x, 21)!.Value.Level, -0.01, 0.01);
         }
     }
 

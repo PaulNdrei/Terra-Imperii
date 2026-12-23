@@ -4,6 +4,7 @@ using Terra.Game.Audio;
 using Terra.Game.Borders;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
+using Terra.Game.Water;
 using Terra.Game.Farms;
 using Terra.Game.Goods;
 using Terra.Game.Interface;
@@ -22,6 +23,7 @@ using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim;
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
@@ -42,6 +44,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
 
     private CityView _city = null!;
     private FarmsView _farms = null!;
+    private CanalView _canals = null!;
     private RoadView _roads = null!;
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
@@ -72,6 +75,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         AddChild(_city = new CityView(world, land, paints));
         AddChild(_farms = new FarmsView(world, land, paints));
         AddChild(_roads = new RoadView(world, land, paints));
+        AddChild(_canals = new CanalView(world, land, paints));
         AddChild(_goods = new GoodsView(world, land, _city, paints));
         AddChild(_smoke = new HearthSmoke(world, _city));
 
@@ -95,9 +99,11 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _city.Covered += land.ClearPlants;
         _farms.Covered += land.ClearPlants;
         _roads.Covered += land.ClearPlants;
+        _canals.Covered += land.ClearPlants;
         _city.Covered += life.LeaveTo;
         _farms.Covered += life.LeaveTo;
         _roads.Covered += life.LeaveTo;
+        _canals.Covered += life.LeaveTo;
         life.Watch(_people.Figures);
         land.TreeFell += place =>
         {
@@ -180,6 +186,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _direct.Move(delta);
         _people.Show(delta);
         _direct.Look(delta);
+        land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {
             _play.Hints.CameraMoved();
@@ -245,6 +252,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _city.Follow();
         _farms.Follow();
         _roads.Follow();
+        _canals.Follow();
         _goods.Follow();
         _lamps.Follow();
         _smoke.Follow();

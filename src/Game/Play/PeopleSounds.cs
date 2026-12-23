@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Audio;
+using Terra.Game.Water;
 using Terra.Game.Land;
 using Terra.Game.People;
 using Terra.Play.Hearing;
@@ -45,7 +46,7 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
             return;
         }
         var length = Swing.Cycle(motion);
-        foreach (var cue in length > 0 ? WorkSounds.Strokes(doing.Act.Deed) : [])
+        foreach (var cue in length > 0 ? WorkSounds.Strokes(DigWork.Seen(world, doing.Act)) : [])
         {
             if (cue.Beat.Falls(before / length, now / length, length, clock.Speed) && heard.Strokes.Next(clock.Speed))
             {

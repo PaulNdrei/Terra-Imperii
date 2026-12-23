@@ -37,6 +37,11 @@ public sealed class ChannelShape
     /// <summary>From the water down to the bed.</summary>
     public const double Depth = 0.38;
 
+    // In a deep ditch nobody sees the water. So the picture lifts it to this distance below the ground, so slowly that nobody
+    // sees a slope: in metres for each cell. The rules do not know this.
+    private const double Freeboard = 0.5;
+    private const double Lift = 0.05;
+
     private const double Bed = 0.42;
     private const double Lip = 0.12;
     private const double Size = Land.CellSize / 1000.0;
@@ -46,21 +51,22 @@ public sealed class ChannelShape
 
     private static readonly (Ways Way, int C, int R)[] Sides = [(Ways.North, 0, -1), (Ways.East, 1, 0), (Ways.South, 0, 1), (Ways.West, -1, 0)];
 
-    private readonly Land _land;
+    private readonly Land? _land;
     private readonly Dictionary<Cell, Part> _parts = [];
 
-    /// <param name="land">The land.</param>
+    /// <param name="land">The land, or null for a picture of a ditch with no river.</param>
     /// <param name="channels">Each ready canal.</param>
-    public ChannelShape(Land land, IReadOnlyDictionary<Cell, Channel> channels)
+    public ChannelShape(Land? land, IReadOnlyDictionary<Cell, Channel> channels)
     {
         _land = land;
-        var order = Order(land, channels);
+        var levels = land is null ? channels.ToDictionary(item => item.Key, item => item.Value.Level / 1000.0) : Seen(land, channels);
+        var order = land is null ? [] : Order(land, channels);
         foreach (var (cell, channel) in channels)
         {
             var ways = Sides.Where(side => channels.ContainsKey(Beside(cell, side))).Aggregate(Ways.None, (all, side) => all | side.Way);
-            _parts[cell] = new(ways, channel.Level / 1000.0, channel.HasWater, order.GetValueOrDefault(cell, int.MaxValue / 2));
+            _parts[cell] = new(ways, levels[cell], channel.HasWater, order.GetValueOrDefault(cell, int.MaxValue / 2));
         }
-        foreach (var cell in Mouths(channels))
+        foreach (var cell in land is null ? [] : Mouths(land, channels))
         {
             Open(cell);
         }
@@ -123,6 +129,30 @@ public sealed class ChannelShape
         return t * t * (3 - (2 * t));
     }
 
+    private static Dictionary<Cell, double> Seen(Land land, IReadOnlyDictionary<Cell, Channel> channels)
+    {
+        var levels = new Dictionary<Cell, double>();
+        var next = new PriorityQueue<Cell, double>();
+        foreach (var (cell, channel) in channels)
+        {
+            var low = Enumerable.Range(0, 4).Min(i => land.CornerHeight(cell.C + (i % 2), cell.R + (i / 2))) / 1000.0;
+            var level = channel.Level / 1000.0;
+            next.Enqueue(cell, Canals.RiverBeside(land, cell) is null ? Math.Max(level, low - Freeboard) : level);
+        }
+        // The lowest water comes first, and each neighbor is only a little higher.
+        while (next.TryDequeue(out var cell, out var level))
+        {
+            if (levels.TryAdd(cell, Math.Max(level, channels[cell].Level / 1000.0)))
+            {
+                foreach (var side in Sides.Where(side => channels.ContainsKey(Beside(cell, side)) && !levels.ContainsKey(Beside(cell, side))))
+                {
+                    next.Enqueue(Beside(cell, side), levels[cell] + Lift);
+                }
+            }
+        }
+        return levels;
+    }
+
     // The number of cells from the river. The water goes from a low number to a high one.
     private static Dictionary<Cell, int> Order(Land land, IReadOnlyDictionary<Cell, Channel> channels)
     {
@@ -147,7 +177,7 @@ public sealed class ChannelShape
     }
 
     // An end of a canal beside the river. A canal that runs along the river opens once, also when no end is there.
-    private List<Cell> Mouths(IReadOnlyDictionary<Cell, Channel> channels)
+    private static List<Cell> Mouths(Land land, IReadOnlyDictionary<Cell, Channel> channels)
     {
         List<Cell> mouths = [];
         var seen = new HashSet<Cell>();
@@ -158,7 +188,7 @@ public sealed class ChannelShape
             {
                 all.AddRange(Sides.Select(side => Beside(all[i], side)).Where(cell => channels.ContainsKey(cell) && seen.Add(cell)));
             }
-            var banks = all.Where(cell => channels[cell].HasWater && Canals.RiverBeside(_land, cell) is not null).ToList();
+            var banks = all.Where(cell => channels[cell].HasWater && Canals.RiverBeside(land, cell) is not null).ToList();
             var ends = banks.Where(cell => Sides.Count(side => channels.ContainsKey(Beside(cell, side))) <= 1).ToList();
             mouths.AddRange(ends.Count > 0 ? ends : banks.Take(1));
         }
@@ -185,7 +215,7 @@ public sealed class ChannelShape
                 return;
             }
             _parts[at] = new(side.Way | Back(side.Way), river.Level, true, -i);
-            if (river.Depth > Depth + 0.1)
+            if (river.Depth > Depth - 0.15)
             {
                 return;
             }
@@ -196,6 +226,10 @@ public sealed class ChannelShape
     private (double Level, double Depth)? RiverIn(Cell cell)
     {
         var (level, high) = (int.MinValue, int.MinValue);
+        if (_land is null)
+        {
+            return null;
+        }
         for (var i = 0; i < 4; i++)
         {
             var (c, r) = (cell.C + (i % 2), cell.R + (i / 2));

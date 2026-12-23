@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Buildings;
+using Terra.Game.Water;
 using Terra.Game.Goods;
 using Terra.Game.People;
 using Terra.Game.Shell;
@@ -20,6 +21,7 @@ internal sealed partial class IconStudio : Node
     private readonly List<(SubViewport Room, ImageTexture Photo, int Frame)> _open = [];
     private readonly StandardMaterial3D _paint = new() { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1 };
     private readonly ShaderMaterial _road;
+    private readonly ShaderMaterial[] _canal = [];
     private readonly Queue<(int Id, Look Look, ImageTexture Photo)> _portraits = [];
     private ImageTexture? _sitting;
     private int _waited;
@@ -36,6 +38,11 @@ internal sealed partial class IconStudio : Node
     {
         _road = paints.Make("res://Buildings/road.gdshader");
         _road.SetShaderParameter("is_photo", true);
+        _canal = [paints.Make("res://Water/bank.gdshader"), paints.Make("res://Water/canal_water.gdshader")];
+        foreach (var material in _canal)
+        {
+            material.SetShaderParameter("is_photo", true);
+        }
     }
 
     /// <summary>A building as the city makes it.</summary>
@@ -45,7 +52,9 @@ internal sealed partial class IconStudio : Node
     public Texture2D Of(Building building) => Of(building.Type, building.Builders);
 
     private ImageTexture Of(BuildingType type, Civilization builders) => Photo(
-        (type, builders), () => type == BuildingType.Road ? Road() : House(BuildingModel.Of(type, builders)), type == BuildingType.Road ? 0.75f : 0.6f);
+        (type, builders),
+        () => type switch { BuildingType.Road => Road(), BuildingType.Canal => CanalMesh.Photo(_canal), _ => House(BuildingModel.Of(type, builders)) },
+        type is BuildingType.Road or BuildingType.Canal ? 0.75f : 0.6f);
 
     public Texture2D Of(Good good) => Photo(good, () => Heap(good), good is Good.Water ? 0.2f : 0.55f);
 

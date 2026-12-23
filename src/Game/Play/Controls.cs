@@ -202,7 +202,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
 
     private void Look() => Aim = pointer.At(Camera, _mouse);
 
-    private bool IsRoad(int target) => Kind.Of(play.World, target) is { IsBuilt: true, Type: BuildingType.Road };
+    private bool IsRoad(int target) => Kind.Of(play.World, target) is { IsBuilt: true, Type: BuildingType.Road or BuildingType.Canal };
 
     private Camera3D Camera => GetViewport().GetCamera3D();
 

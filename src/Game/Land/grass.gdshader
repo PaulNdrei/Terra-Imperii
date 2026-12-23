@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode specular_disabled, cull_disabled;
 
 #include "common.gdshaderinc"
+#include "wet.gdshaderinc"
 
 uniform float reach;
 
@@ -41,7 +42,7 @@ void vertex() {
 	vec3 base = mix(vec3(0.74, 0.68, 0.36), vec3(0.54, 0.64, 0.26), smoothstep(0.12, 0.42, green));
 	base = mix(base, vec3(0.38, 0.55, 0.20), smoothstep(0.42, 0.82, green));
 	base = mix(base, vec3(0.33, 0.42, 0.18), smoothstep(0.2, 0.8, forest) * 0.8);
-	base = season_grass(base, any);
+	base = thirsty(season_grass(base, any), root, any, 1.0);
 	tint = base * mix(0.86, 1.18, COLOR.r) * (0.94 + any * 0.14);
 	tint = mix(tint, SNOW, snow(1.0, place.y, patches * 0.6 + any * 0.4) * (0.4 + 0.6 * COLOR.r));
 	cloud = cloud_light(root);

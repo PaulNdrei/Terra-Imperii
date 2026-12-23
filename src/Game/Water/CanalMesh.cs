@@ -1,0 +1,126 @@
+using Godot;
+using Terra.Game.Land;
+using Terra.Play.Water;
+using Terra.Sim.Terrain;
+using Terra.Sim.Water;
+
+namespace Terra.Game.Water;
+
+/// <summary>The ditch with its banks, and the water in it, for some cells.</summary>
+internal static class CanalMesh
+{
+    /// <summary>The small squares on each side of a cell.</summary>
+    private const int Steps = 8;
+    private const float Cell = Relief.Cell;
+
+    // In the picture of a button, the water is so far below the ground, in millimetres.
+    private const int Bank = 200;
+
+    /// <param name="shape">All canals.</param>
+    /// <param name="cells">The cells to cover, also the ones beside the ditch.</param>
+    /// <param name="ground">The height of the ground at a place.</param>
+    public static (ArrayMesh Banks, ArrayMesh Water) Make(ChannelShape shape, IEnumerable<Cell> cells, Func<float, float, float> ground)
+    {
+        var (banks, water) = (new Sheet(), new Sheet());
+        Span<int> bank = stackalloc int[4];
+        Span<int> wave = stackalloc int[4];
+        foreach (var cell in cells)
+        {
+            for (var i = 0; i < Steps * Steps; i++)
+            {
+                var (column, row) = ((cell.C * Steps) + (i % Steps), (cell.R * Steps) + (i / Steps));
+                ReadOnlySpan<(int, int)> corners = [(column, row), (column + 1, row), (column, row + 1), (column + 1, row + 1)];
+                var (nearest, isWet) = (double.MaxValue, true);
+                for (var corner = 0; corner < 4; corner++)
+                {
+                    var (x, z) = (corners[corner].Item1 * Cell / Steps, corners[corner].Item2 * Cell / Steps);
+                    if (shape.At(x, z) is not { } point)
+                    {
+                        (nearest, isWet) = (double.MaxValue, false);
+                        break;
+                    }
+                    var high = ground(x, z);
+                    nearest = Math.Min(nearest, point.Side);
+                    isWet &= point.HasWater;
+                    var height = (float)ChannelShape.HeightOf(point, high);
+                    bank[corner] = banks.Point(corners[corner], new(x, height, z), new((float)point.Side, height - (float)point.Level));
+                    wave[corner] = water.Point(corners[corner], new(x, (float)point.Level, z), new((float)point.FlowX, (float)point.FlowZ));
+                }
+                if (nearest < ChannelShape.Edge)
+                {
+                    banks.Square(bank);
+                }
+                // The water goes a little into the wall, so nobody sees its edge.
+                if (isWet && nearest < ChannelShape.Cut)
+                {
+                    water.Square(wave);
+                }
+            }
+        }
+        return (banks.Build(), water.Build());
+    }
+
+    /// <summary>A short ditch for the picture of a button.</summary>
+    public static Node3D Photo(ShaderMaterial[] materials)
+    {
+        Cell[] cells = [.. Enumerable.Range(-1, 3).Select(r => new Cell(0, r))];
+        var shape = new ChannelShape(null, cells.ToDictionary(cell => cell, _ => new Channel(-Bank, true)));
+        var around = cells.SelectMany(cell => new[] { cell with { C = -1 }, cell, cell with { C = 1 } });
+        var (banks, water) = Make(shape, around, (_, _) => 0);
+        var node = new Node3D();
+        node.AddChild(new MeshInstance3D { Mesh = banks, MaterialOverride = materials[0] });
+        node.AddChild(new MeshInstance3D { Mesh = water, MaterialOverride = materials[1] });
+        return node;
+    }
+
+    // Points that squares share, so that the light goes softly over them.
+    private sealed class Sheet
+    {
+        private readonly Dictionary<(int, int), int> _known = [];
+        private readonly List<Vector3> _points = [];
+        private readonly List<Vector2> _values = [];
+        private readonly List<int> _faces = [];
+
+        public int Point((int, int) at, Vector3 place, Vector2 value)
+        {
+            if (!_known.TryGetValue(at, out var number))
+            {
+                _known[at] = number = _points.Count;
+                _points.Add(place);
+                _values.Add(value);
+            }
+            return number;
+        }
+
+        // The same diagonal as the ground, else the ground comes through.
+        public void Square(ReadOnlySpan<int> corners) =>
+            _faces.AddRange([corners[0], corners[1], corners[2], corners[1], corners[3], corners[2]]);
+
+        public ArrayMesh Build()
+        {
+            var mesh = new ArrayMesh();
+            if (_faces.Count == 0)
+            {
+                return mesh;
+            }
+            var normals = new Vector3[_points.Count];
+            for (var i = 0; i < _faces.Count; i += 3)
+            {
+                var (a, b, c) = (_points[_faces[i]], _points[_faces[i + 1]], _points[_faces[i + 2]]);
+                var way = (c - a).Cross(b - a);
+                for (var j = 0; j < 3; j++)
+                {
+                    normals[_faces[i + j]] += way;
+                }
+            }
+            var arrays = new Godot.Collections.Array();
+            arrays.Resize((int)Mesh.ArrayType.Max);
+            arrays[(int)Mesh.ArrayType.Vertex] = _points.ToArray();
+            arrays[(int)Mesh.ArrayType.Normal] = normals.Select(way => way == Vector3.Zero ? Vector3.Up : way.Normalized()).ToArray();
+            arrays[(int)Mesh.ArrayType.TexUV] = _values.ToArray();
+            arrays[(int)Mesh.ArrayType.Index] = _faces.ToArray();
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            return mesh;
+        }
+    }
+}

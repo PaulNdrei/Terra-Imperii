@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Buildings;
+using Terra.Game.Water;
 using Terra.Game.Land;
 using Terra.Game.People;
 using Terra.Play.Cities;
@@ -118,7 +119,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             // The way of this picture, in the same form as the way between two ticks.
             (now, before, place, pace) = (own.Place, own.Place - own.Speed, own.Place, own.Speed.Length());
         }
-        var deed = doing?.Act.Deed ?? Deed.Wait;
+        var deed = doing is { } work ? DigWork.Seen(world, work.Act) : Deed.Wait;
         var home = pace > 0.05f || deed is not (Deed.Eat or Deed.Sleep or Deed.Wait) ? null : HomeAround(person, deed, now);
         var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, _atHome[person.Id].Seat);
         var motion = pace > 0.05f ? Move.Walk : seat is null ? MotionOf(deed) : deed == Deed.Eat ? Move.Eat : Move.Sit;
@@ -130,7 +131,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
 
         Vector2? face = pace > 0.05f ? now - before : null;
         var goal = Vector2.Zero;
-        var high = land.HeightAt(place.X, place.Y);
+        var high = land.FloorAt(place.X, place.Y);
         if (home is not null)
         {
             var spot = home.Transform * (deed == Deed.Sleep

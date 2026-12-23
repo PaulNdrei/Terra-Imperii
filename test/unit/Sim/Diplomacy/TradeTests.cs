@@ -125,6 +125,18 @@ public sealed class TradeTests
         town.Until(() => town.Stored(ours, Good.Bread) > 4, Day);
     }
 
+    [Theory]
+    [InlineData(0, Purpose.OfferTrade)]
+    [InlineData(10 * Day, Purpose.BringGift)]
+    public void A_friend_offers_much_food_to_hungry_people_who_can_pay_and_brings_a_present_after_a_refusal(long nextOffer, Purpose first)
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Bread, 4), (Good.Stone, 80)], [(Good.Bread, 80), (Good.Grain, 80)]);
+        town.Meet(city, new RelationReason(RelationPart.Trust, RelationCause.Helped, 400));
+        Relations.Change(town.World, city, 0, relation => relation with { NextOffer = nextOffer });
+        town.Until(() => town.World.All<Journey>().Count > 0, 2 * Day);
+        Assert.Equal(first, town.World.All<Journey>()[0].Component.Purpose);
+    }
+
     [Fact]
     public void A_neighbor_offers_what_it_has_for_what_it_lacks_and_the_player_decides()
     {

@@ -258,13 +258,15 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
         {
             return Say(help.Purpose, gets: help.Price.Load) with { Loads = help.Price.Loads };
         }
+        // A trade feeds more people than a present, so a present comes only when no offer can.
+        var offered = Offer();
         var isGrateful = relation.Reasons.Items.Any(reason => reason.Cause == RelationCause.Helped);
-        if ((relation.Trust >= Friend || isGrateful) && Market.IsHungry(world, other) && Pantry.FoodDays(world, 0, city) > 2 * HungryCity
+        if ((offered is null || relation.NextOffer > world.Now) && (relation.Trust >= Friend || isGrateful) && Market.IsHungry(world, other) && Pantry.FoodDays(world, 0, city) > 2 * HungryCity
             && world.Now - relation.LastMessage >= Day)
         {
             return Say(Purpose.BringGift, gives: new(Good.Bread, Market.Most(Good.Bread)));
         }
-        if (Offer() is not { } offer)
+        if (offered is not { } offer)
         {
             return null;
         }

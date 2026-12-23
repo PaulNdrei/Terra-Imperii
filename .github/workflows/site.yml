@@ -1,0 +1,46 @@
+name: Site
+
+# Publishes the folder `site/` at https://guplem.github.io/Terra-Imperii/ after a change of it on main.
+# Pages must be on: Settings, Pages, Source "GitHub Actions".
+on:
+  push:
+    branches: [main]
+    paths: [site/**, .github/workflows/site.yml]
+  workflow_dispatch:
+
+# One publication at a time. A newer one waits, so the page is never half new.
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: site
+
+  # Only this job can publish, and it runs no code of the repository.
+  publish:
+    needs: upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - id: page
+        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5

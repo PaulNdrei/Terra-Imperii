@@ -23,6 +23,14 @@ def relax(pose, narrow=0.62, arms=9.0):
         foot, toes = times(inside, foot), times(inside, toes)
         pose.leg(side, ankle, turned(foot, FORWARD) + FORWARD * 0.4, foot, toes)
         lower_arms(pose, side, arms)
+    head_up(pose)
+
+
+def head_up(pose, degrees=8):
+    """The people of the library look at the ground, and that looks sad."""
+    lift = around((1, 0, 0), -degrees)
+    pose["Head"] = times(times(pose["Chest"], times(lift, back(pose["Chest"]))), pose["Head"])
+    pose["Neck"] = times(times(pose["Chest"], times(around((1, 0, 0), -degrees / 2), back(pose["Chest"]))), pose["Neck"])
 
 
 def lower_arms(pose, side, degrees):
@@ -43,6 +51,7 @@ def longer(pose, share):
 
 def _walk(pose, _):
     pose.hips[2] -= 0.018
+    head_up(pose)
     longer(pose, 1.18)
     for side in "LR":
         lower_arms(pose, side, 7)

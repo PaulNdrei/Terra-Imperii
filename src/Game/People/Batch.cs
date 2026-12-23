@@ -15,17 +15,17 @@ internal sealed class Batch
     private Vector3 _high;
     private int _count;
 
-    public Batch(Node parent, Mesh mesh, Material material)
+    public Batch(Node parent, Mesh mesh, Material material, GeometryInstance3D.ShadowCastingSetting shadow = GeometryInstance3D.ShadowCastingSetting.On)
     {
         _many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh };
-        _node = new MultiMeshInstance3D { Multimesh = _many, MaterialOverride = material, Visible = false };
+        _node = new MultiMeshInstance3D { Multimesh = _many, MaterialOverride = material, CastShadow = shadow, Visible = false };
         parent.AddChild(_node);
     }
 
     public void Clear() => (_count, _low, _high) = (0, new Vector3(float.MaxValue), new Vector3(float.MinValue));
 
-    /// <summary>`size` is the width, the height and the depth. `first` and `second` go to the shader.</summary>
-    public void Add(Vector3 place, System.Numerics.Quaternion turn, Vector3 size, float first = 0, float second = 0)
+    /// <summary>`size` is the width, the height and the depth. The last numbers go to the shader.</summary>
+    public void Add(Vector3 place, System.Numerics.Quaternion turn, Vector3 size, float first = 0, float second = 0, float third = 0)
     {
         if ((_count + 1) * Floats > _values.Length)
         {
@@ -34,7 +34,7 @@ internal sealed class Batch
         var x = Vector3.Transform(Vector3.UnitX, turn) * size.X;
         var y = Vector3.Transform(Vector3.UnitY, turn) * size.Y;
         var z = Vector3.Transform(Vector3.UnitZ, turn) * size.Z;
-        ReadOnlySpan<float> one = [x.X, y.X, z.X, place.X, x.Y, y.Y, z.Y, place.Y, x.Z, y.Z, z.Z, place.Z, first, second, 0, 0];
+        ReadOnlySpan<float> one = [x.X, y.X, z.X, place.X, x.Y, y.Y, z.Y, place.Y, x.Z, y.Z, z.Z, place.Z, first, second, third, 0];
         one.CopyTo(_values.AsSpan(_count * Floats));
         _low = Vector3.Min(_low, place);
         _high = Vector3.Max(_high, place);

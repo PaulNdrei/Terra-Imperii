@@ -52,7 +52,7 @@ def chop():
         both_hands(pose, k.point(t) + (0, shake, shake), k.axis(t), k.blade(t), k.right(t), -0.34, elbows=((-1, 0.4, -0.5), (0.5, -0.1, -1)))
         return pose
 
-    return make("Chop", 1.9, pose_at)
+    return make("Chop", 1.9, pose_at, start=1.50, strikes=True)
 
 
 def dig_stone():
@@ -79,7 +79,7 @@ def dig_stone():
         both_hands(pose, k.point(t), axis, np.cross((1, 0, 0), unit(axis)), k.right(t), -0.37, elbows=((-0.9, 0.2, -0.6), (0.9, 0.2, -0.6)))
         return pose
 
-    return make("DigStone", 2.1, pose_at)
+    return make("DigStone", 2.1, pose_at, start=1.68, strikes=True)
 
 
 def hammer():
@@ -104,7 +104,7 @@ def hammer():
         pose.touch("L", (0.13, -0.47, 0.90), (-0.45, -0.85, -0.05), (-0.25, 0.1, -1), elbow=(0.9, 0.4, -0.7), curl=45)
         return pose
 
-    return make("Hammer", 1.0, pose_at)
+    return make("Hammer", 1.0, pose_at, start=0.84, strikes=True)
 
 
 def _lifting(low):
@@ -182,7 +182,7 @@ def knead():
             pose.touch(side, point, (-0.25 * sign, -1, 0.12 + 0.25 * push), (0, -0.15, -1), elbow=(0.95 * sign, 0.35, -0.3), curl=20 + 40 * (1 - push))
         return pose
 
-    return make("Knead", 1.5, pose_at)
+    return make("Knead", 1.5, pose_at, start=0.45)
 
 
 def clips():

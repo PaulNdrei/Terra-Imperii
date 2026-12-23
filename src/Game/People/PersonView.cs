@@ -33,6 +33,9 @@ public enum Move : byte
 
     /// <summary>Falls dead, and stays on the ground.</summary>
     Die,
+
+    /// <summary>Pushes the beam of a mill, at the height of the chest.</summary>
+    Grind,
 }
 
 /// <summary>What the right hand holds.</summary>
@@ -71,7 +74,7 @@ public enum Load : byte
 /// <param name="Move">What the person does.</param>
 /// <param name="Progress">
 /// How far the move is. For take, put and die: from 0 to 1. For the others: the number of strokes, so that a hit can
-/// be at the same moment as in the rules. Without it, the crowd uses its own clock.
+/// be at the same moment as in the rules: the tool hits at each whole number. Without it, the crowd uses its own clock.
 /// </param>
 /// <param name="Tool">In the right hand.</param>
 /// <param name="Load">In the arms or on the shoulder.</param>

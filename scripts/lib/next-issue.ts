@@ -1,0 +1,46 @@
+// Which issue can an agent take now?
+
+export const claimMark = "<!-- claim -->";
+const quietAfter = 12 * 3_600_000;
+const claimsMeet = 10 * 60_000;
+
+export type Issue = {
+  readonly number: number;
+  readonly title: string;
+  readonly labels: readonly string[];
+  /** The open issues that must close before this one. */
+  readonly openBlockers: number;
+  readonly blocks: number;
+  readonly milestone: number | undefined;
+  /** The last change of the issue or of its pull request, in milliseconds. */
+  readonly lastWork: number;
+};
+
+export type State = "free" | "blocked" | "taken" | "quiet" | "later" | "person";
+
+export function stateOf(issue: Issue, now: number): State {
+  if (issue.labels.includes("auto-developing")) return now - issue.lastWork > quietAfter ? "quiet" : "taken";
+  if (issue.labels.includes("requires-human-intervention")) return "person";
+  if (issue.labels.includes("later")) return "later";
+  return issue.openBlockers > 0 ? "blocked" : "free";
+}
+
+/** The milestones in their order, then what frees most other work, then the oldest. */
+export function inOrder(issues: readonly Issue[]): Issue[] {
+  return [...issues].sort(
+    (a, b) =>
+      (a.milestone ?? Infinity) - (b.milestone ?? Infinity) || b.blocks - a.blocks || a.number - b.number,
+  );
+}
+
+/** Two agents can take one issue at the same moment. The comment that GitHub numbered first wins. */
+export function firstClaim(
+  comments: readonly { id: number; created_at: string; body: string }[],
+  mine: number,
+): number {
+  const now = Date.parse(comments.find((comment) => comment.id === mine)!.created_at);
+  const claims = comments.filter(
+    ({ body, created_at }) => body.includes(claimMark) && now - Date.parse(created_at) < claimsMeet,
+  );
+  return Math.min(...claims.map((claim) => claim.id));
+}

@@ -11,6 +11,10 @@ internal static class Masonry
 {
     private const float Course = 0.42f;
     private const float Step = 0.24f;
+    private const float HighestStep = 0.37f;
+    private const float Tread = 0.36f;
+    private const int UsualSteps = 24;
+    private const int MostSteps = 80;
     private static readonly Color Light = new("cdbf9f");
     private static readonly Color Shade = new("9c8c72");
     private static readonly Color Earth = new("8f7449");
@@ -120,21 +124,42 @@ internal static class Masonry
     public static void Stairs(Sculpt sculpt, Vector3 door, Func<float, float, float> under)
     {
         const float half = 0.95f;
-        const float deep = 0.36f;
-        for (var i = 0; i < 24; i++)
+        foreach (var (near, high, ground, i) in Steps(door, under))
         {
-            var (near, high) = (door.Z + (i * deep), -(i + 1) * Step + 0.1f);
-            var ground = under(door.X, near + deep) + 0.35f;
-            if (high < ground - 0.05f)
-            {
-                return;
-            }
             var color = Shade.Lerp(Light, 0.5f + (SoftNoise.Hash(i, 3, 413) * 0.5f));
 
             // Each step is a little wider than the one above it, else their sides lie in one plane and flicker.
             var wide = half + (i * 0.008f);
-            BoxOf(sculpt, new(door.X - wide, ground - 0.4f, near - 0.02f), new(door.X + wide, high, near + deep + 0.06f), color);
+            BoxOf(sculpt, new(door.X - wide, ground - 0.4f, near - 0.02f), new(door.X + wide, high, near + Tread + 0.06f), color);
         }
+    }
+
+    /// <summary>
+    /// The steps from the door to the land. On a hill that falls almost as fast as the stair, the steps are higher, so
+    /// that the stair is not too long. It never ends in the air.
+    /// </summary>
+    public static IReadOnlyList<(float Near, float High, float Ground, int Number)> Steps(Vector3 door, Func<float, float, float> under)
+    {
+        List<(float, float, float, int)> steps = [];
+        for (var rise = Step; rise <= HighestStep; rise += 0.03f)
+        {
+            steps.Clear();
+            for (var i = 0; i < MostSteps; i++)
+            {
+                var (near, high) = (door.Z + (i * Tread), (-(i + 1) * rise) + 0.1f);
+                var ground = under(door.X, near + Tread) + 0.35f;
+                if (high < ground - 0.05f)
+                {
+                    break;
+                }
+                steps.Add((near, high, ground, i));
+            }
+            if (steps.Count <= UsualSteps)
+            {
+                break;
+            }
+        }
+        return steps;
     }
 
     /// <summary>A box with five visible sides.</summary>

@@ -52,9 +52,9 @@ internal sealed partial class DetailCopies : Node3D
 
     public override void _ExitTree() => _watch.Remove(this);
 
-    public void Follow(System.Numerics.Vector3 eye, float now)
+    public void Follow(System.Numerics.Vector3 eye, float now, float reach)
     {
-        if (!_group.Follow(eye, now))
+        if (!_group.Follow(eye, now, reach))
         {
             return;
         }

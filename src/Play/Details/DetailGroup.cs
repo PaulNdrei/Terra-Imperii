@@ -51,23 +51,27 @@ public sealed class DetailGroup
 
     public ReadOnlySpan<Detail> Shown => _shown;
 
-    /// <summary>Looks from the eye. It returns true when the detail of a copy began or ended a change.</summary>
-    public bool Follow(Vector3 eye, float now)
+    /// <summary>
+    /// Looks from the eye. It returns true when the detail of a copy began or ended a change. With a `reach` of 0.5, each
+    /// detail changes at half of its usual distance.
+    /// </summary>
+    public bool Follow(Vector3 eye, float now, float reach = 1)
     {
-        var middle = Vector3.Distance(eye, _middle);
+        float Away(Vector3 place) => Vector3.Distance(eye, place) / reach;
+        var middle = Away(_middle);
         if (_isFirst)
         {
             _isFirst = false;
             for (var i = 0; i < _places.Length; i++)
             {
-                _shown[i] = new(Nearest(Vector3.Distance(eye, _places[i])));
+                _shown[i] = new(Nearest(Away(_places[i])));
             }
             Count();
             return true;
         }
 
         // Most groups are far from all limits, so they need no look at each copy.
-        if (_changing == 0 && _least == _most && Next(_least, middle - _reach) == _least && Next(_least, middle + _reach) == _least)
+        if (_changing == 0 && _least == _most && Next(_least, middle - (_reach / reach)) == _least && Next(_least, middle + (_reach / reach)) == _least)
         {
             return false;
         }
@@ -83,7 +87,7 @@ public sealed class DetailGroup
                 }
                 (_shown[i], isNew) = (shown = new(shown.Now), true);
             }
-            var next = Next(shown.Now, Vector3.Distance(eye, _places[i]));
+            var next = Next(shown.Now, Away(_places[i]));
             if (next != shown.Now)
             {
                 (_shown[i], isNew) = (new(next, shown.Now, now), true);

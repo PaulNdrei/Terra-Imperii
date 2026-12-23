@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Shell;
 
 namespace Terra.Game.World;
 
@@ -141,7 +142,8 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
     {
         // From far, the shadows must reach far. From near, they must be sharp.
         var eye = GetViewport().GetCamera3D()?.GlobalPosition.Y ?? 0;
-        _light.DirectionalShadowMaxDistance = Mathf.Clamp(130 + (eye * 2.6f), 150, 1300);
+        _light.DirectionalShadowMaxDistance = Mathf.Clamp(130 + (eye * 2.6f), 150, 1300) * Picture.Details.ShadowReach;
+        _air.SsaoEnabled = Picture.Details.HasSoftCorners;
 
         // The sun draws the city again for each picture of the shadows. From above, all places are at almost the same
         // distance, so one picture is as sharp as four. That takes away a quarter of all triangles of a town.

@@ -61,8 +61,8 @@ public static class RomanLooks
     private static readonly Color[] Dresses = Colors("E9DCC0", "E0D0AE", "C96A52", "B95540", "D9A24A", "E2B95F", "8CA594", "749698", "7A93A3", "937A90", "B98E95", "9DAA6E", "D8C39C");
     private static readonly Color[] Trims = Colors("B0503A", "8F4133", "EAD9B4", "5E7F8C", "7A8A55", "C99A45", "7D4A5E", "F0E4CA");
 
-    // A neighbor wears the same clothes in blue, green and white. The colors of our people stay warm.
-    private static readonly Color[] ForeignCloth = Colors("2F5F96", "3C74AE", "4F8CC4", "2C7A86", "3F9490", "6FA3C8", "E3E7E8", "D3DDE2");
+    // A neighbor wears the same clothes in blue and green, with white edges. The colors of our people stay warm.
+    private static readonly Color[] ForeignCloth = Colors("2F5F96", "3C74AE", "4F8CC4", "2C7A86", "3F9490", "6FA3C8", "8DBBD6");
     private static readonly Color[] ForeignTrims = Colors("F2EAD6", "1F3F6B", "C9DCE8", "245A66");
 
     /// <param name="id">The number of the person.</param>

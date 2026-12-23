@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Shell;
 
 namespace Terra.Game.Land;
 
@@ -32,7 +33,7 @@ internal sealed partial class DetailWatch : Node
         var eye = camera.GlobalPosition;
         foreach (var copies in _all)
         {
-            copies.Follow(new(eye.X, eye.Y, eye.Z), _now);
+            copies.Follow(new(eye.X, eye.Y, eye.Z), _now, Picture.Details.PlantReach);
         }
     }
 }

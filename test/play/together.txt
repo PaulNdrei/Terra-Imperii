@@ -1,5 +1,5 @@
 # Two programs on one machine play in one city. The other one runs guests/together.txt at the same time.
-# options: --menu=1 --size=1280x720
+# options: --menu=1 --size=1280x720 --quality=low
 expect menu
 click menu.together
 click together.host-new

@@ -1,5 +1,5 @@
 # The guest of together.txt. It finds the city by itself.
-# options: --menu=1 --size=1280x720
+# options: --menu=1 --size=1280x720 --quality=low
 expect menu
 click menu.together
 until cities:1 120

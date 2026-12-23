@@ -86,7 +86,7 @@ def _press(b):
 
 
 def _yard(b):
-    site.earth(b, [(-X + 0.3, OPEN + 0.1), (-X + 0.3, Y0 + 0.3), (-0.5, Y0 - 0.2), (0.2, Y0 - 1.2), (2.2, Y0 - 1.4), (X - 0.4, Y0 + 0.6), (X - 0.3, OPEN + 0.1)], 0.03, rings=2)
+    site.earth(b, [(-X + 0.05, OPEN + 0.9), (-X + 0.05, Y0 + 0.02), (-0.5, Y0 - 0.2), (0.2, Y0 - 1.2), (2.2, Y0 - 1.4), (X - 0.4, Y0 + 0.6), (X - 0.3, OPEN + 0.1)], 0.03, rings=2)
     plants.olive(b, 3.7, -2.6, 0.02, 1.35, seed=9)
     for x, y, size, fill in ((-0.35, -3.55, 0.75, g.OLIVES), (-4.65, -1.0, 0.7, g.OLIVES), (-4.5, -3.6, 0.7, g.OLIVES[1:2]), (0.95, -0.75, 0.62, g.OLIVES)):
         goods.basket(b, x, y, 0.035, size, fill=fill, count=6)

@@ -54,7 +54,7 @@ def _front(m):
     m.roof.beam((x, Y0 - 0.02, 2.36), (x, Y0 - 1.15, 2.12), 2.5, 0.06, g.PALE_WOOD)
     for s in (-1, 1):
         m.roof.beam((x + s * 0.8, Y0 - 0.02, 2.32), (x + s * 0.8, Y0 - 1.18, 2.07), 0.12, 0.08, g.DARK_WOOD)
-        b.beam((x + s * 1.1, Y0 - 0.02, 1.5), (x + s * 1.1, Y0 - 1.05, 2.1), 0.05, 0.05, g.DARK_WOOD)
+        m.roof.beam((x + s * 1.1, Y0 - 0.02, 1.5), (x + s * 1.1, Y0 - 1.05, 2.1), 0.05, 0.05, g.DARK_WOOD)
     goods.basket(b, x - 0.7, Y0 - 0.55, 0.015, 0.7, fill=g.BREAD)
     goods.basket(b, x + 0.25, Y0 - 0.6, 0.015, 0.6, fill=g.BREAD)
     goods.vase(b, X0 + DOOR + 0.95, Y0 - 0.35, 0.015, 0.8)

@@ -26,7 +26,7 @@ public sealed record CityState(int FoodDays, Level Food, int FuelDays, Level Fue
             Pantry.FoodDays(world), Worst(NoticeKind.LittleFood),
             Pantry.FuelDays(world), Worst(NoticeKind.Freezing) == Level.Bad ? Level.Bad : Worst(NoticeKind.LittleFuel),
             Terra.Sim.Moods.Mood.Average(world),
-            people, beds, Worst(NoticeKind.NoHome) != Level.Good ? Level.Bad : people >= beds ? Level.Low : Level.Good);
+            people, beds, Worst(NoticeKind.NoHome) != Level.Good ? Level.Bad : people >= beds || Worst(NoticeKind.HomesFull) != Level.Good ? Level.Low : Level.Good);
 
         Level Worst(NoticeKind kind) =>
             world.All<Terra.Sim.Notices.Notice>().FirstOrDefault(item => item.Component.Kind == kind).Component switch

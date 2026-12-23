@@ -6,6 +6,7 @@ using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Selections;
 using Terra.Play.Words;
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -180,6 +181,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
 
             "is" => play.Selection.Items is [var only] && Kind.Of(world, only).Thing == Enum.Parse<Thing>(parts[1]),
             "part" => (Part(parts[1]) is not null) == (number != 0),
+            "doing" => At(parts[1]).Any(),
             "parent" => Parents().Any(),
             "idle" => CityWords.Idle(world).Count >= number,
             "home" => world.All<Resident>().Count >= number,
@@ -227,6 +229,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     private Control? Part(string name) =>
         GetParent().FindChildren(name, owned: false).OfType<Control>().FirstOrDefault(part => part.IsVisibleInTree());
 
+    // The people who do this now, such as `doing:Drink`.
+    private IEnumerable<Entity> At(string deed) =>
+        play.World.All<Doing>().Where(item => item.Component.Act.Deed == Enum.Parse<Deed>(deed)).Select(item => item.Entity);
+
     private IEnumerable<Entity> Parents() => play.World.All<Citizen>().Select(item => item.Entity)
         .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));
 
@@ -256,6 +262,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "person":
                 // Only the ones whom a click finds: another person or a house can be before them.
                 return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity).Where(CanClick).ElementAt(number));
+            case "doing":
+                return Of(At(parts[1]).First());
             case "parent":
                 return Of(Parents().ElementAt(number));
             case "selected":

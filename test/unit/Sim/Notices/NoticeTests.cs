@@ -119,6 +119,20 @@ public sealed class NoticeTests
         Assert.Null(Find(town, NoticeKind.LittleFuel));
     }
 
+    [Fact]
+    public void Nobody_says_in_winter_that_a_family_would_come()
+    {
+        var (town, _) = Hamlet(1, 2, (Good.Bread, 80), (Good.Wood, 40));
+        town.Run(151);
+        Assert.NotNull(Find(town, NoticeKind.HomesFull));
+        var (cold, _) = Hamlet(1, 0, (Good.Bread, 80), (Good.Wood, 40));
+        cold.WaitUntil(3 * Day);
+        cold.Couple(28, 35);
+        cold.Couple(30, 35);
+        cold.Run(151);
+        Assert.Null(Find(cold, NoticeKind.HomesFull));
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(4, true)]

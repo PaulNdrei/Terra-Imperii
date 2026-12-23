@@ -152,6 +152,7 @@ public sealed class NoticeSystem : ISystem
         add(NoticeKind.LittleFuel, severity, world.Get<Position>(home), missing, home.Id);
     }
 
+    // No family travels in winter.
     private static void Homes(
         World world, (Entity Entity, Needs Needs)[] people, Action<NoticeKind, Severity, Position, int, int> add)
     {
@@ -160,7 +161,7 @@ public sealed class NoticeSystem : ISystem
         {
             add(NoticeKind.NoHome, Severity.Warning, world.Get<Position>(homeless[0].Entity), homeless.Length, 0);
         }
-        else if (new HomeList(world).LargestRoom < 2 && MigrationSystem.IsGoodPlace(world))
+        else if (!Clock.IsWinter(world.Now) && new HomeList(world).LargestRoom < 2 && MigrationSystem.IsGoodPlace(world))
         {
             add(NoticeKind.HomesFull, Severity.Info, Placement.TheLand(world).Start, people.Length, 0);
         }

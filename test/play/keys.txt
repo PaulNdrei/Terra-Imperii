@@ -12,6 +12,7 @@ key B
 key A
 click place:WoodCamp:-14,10
 until site:WoodCamp 3
+until idle:1 60
 key .
 expect selected:1
 key .

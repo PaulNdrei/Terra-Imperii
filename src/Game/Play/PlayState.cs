@@ -64,6 +64,9 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     /// <summary>The building at the pointer in the mode <see cref="Mode.Placing"/>.</summary>
     public BuildingType Type { get; private set; }
 
+    /// <summary>The open page of the menu of buildings.</summary>
+    public int Page { get; private set; }
+
     /// <summary>A short answer at a place of the world.</summary>
     public event Action<Answer, string, Vector2>? Answered;
 
@@ -169,11 +172,19 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
 
     private Vector2 PlaceOf(int id) => world.Get<Position>(new(id)) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
 
-    public void ToggleMenu() => SetMode(Mode is Mode.Menu or Mode.Replacing ? Mode.Normal : Mode.Menu);
+    public void ToggleMenu()
+    {
+        Page = 0;
+        SetMode(Mode is Mode.Menu or Mode.Replacing ? Mode.Normal : Mode.Menu);
+    }
+
+    /// <summary>Opens a page of the menu. The page after the last one is the first one.</summary>
+    public void Turn(int page) => Page = page % BuildMenu.Pages.Count;
 
     public void Hold(BuildingType type)
     {
         Type = type;
+        Page = Math.Max(0, BuildMenu.Pages.ToList().FindIndex(page => page.Entries.Any(entry => entry.Type == type)));
         SetMode(Mode.Placing);
         if (type == BuildingType.Quarry)
         {
@@ -191,13 +202,20 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
         }
     }
 
-    /// <summary>A click on a warning: it goes to the thing, or starts the building that would help.</summary>
+    /// <summary>A click on a notice: it goes to the place, and starts the building that would help.</summary>
     public async void Help(Notice notice)
     {
+        Selection.Set(world.Has<Position>(new(notice.Target)) ? [notice.Target] : []);
+        if (Selection.Items.Count > 0)
+        {
+            GoTo(Selection.Items);
+        }
+        else if (notice.At is { } at)
+        {
+            camera.GoTo(new(at.X / 1000f, at.Z / 1000f));
+        }
         if (notice.Build is not { } type)
         {
-            Selection.Set([notice.Target]);
-            GoTo([notice.Target]);
             return;
         }
         Hold(type);
@@ -307,6 +325,7 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
                 SetMode(Mode.GivingWork);
                 break;
             case Command.Replace:
+                Page = 0;
                 SetMode(Mode.Replacing);
                 break;
             case Command.Center:

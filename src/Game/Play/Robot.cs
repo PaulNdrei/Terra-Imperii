@@ -5,10 +5,12 @@ using Terra.Game.Land;
 using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Selections;
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -138,7 +140,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         }
     }
 
-    // What a script can ask: `selected:3`, `mode:Menu`, `site:WoodCamp`, `ready:WoodCamp`, `stored:Wood:45`, `workers:WoodCamp:2`.
+    // What a script can ask: `selected:3`, `mode:Menu`, `site:WoodCamp`, `ready:WoodCamp`, `stored:Wood:45`, `workers:WoodCamp:2`,
+    // `notice:NoHome`, `part:Home` or `part:Home:0`.
     private bool IsTrue(string what)
     {
         var parts = what.Split(':');
@@ -155,6 +158,17 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "mode" => play.Mode == Enum.Parse<Mode>(parts[1]),
             "paused" => play.Clock.IsPaused,
             "speed" => play.Clock.Speed == number && !play.Clock.IsPaused,
+            "page" => play.Page == number,
+
+            "is" => play.Selection.Items is [var only] && Kind.Of(world, only).Thing == Enum.Parse<Thing>(parts[1]),
+            "part" => (Part(parts[1]) is not null) == (number != 0),
+            "parent" => Parents().Any(),
+            "idle" => CityWords.Idle(world).Count >= number,
+            "home" => world.All<Resident>().Count >= number,
+
+            // The first plate shows this problem.
+            "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
+            "near" => play.Camera.Target.DistanceTo(Ground(parts[1])) < number,
             "hint" => play.Hints.Current == number,
             "site" => Count(world.Has<Site>) >= number,
             "down" => Count(world.Has<Demolition>) is var down && (number == 0 ? down == 0 : down >= number),
@@ -166,7 +180,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     }
 
     /// <summary>
-    /// A place on the screen: `800,450` in pixels, `button:Q`, or a thing of the world such as `person`, `person:3`,
+    /// A place on the screen: `800,450` in pixels, `button:Q`, `part:Notice0`, or a thing of the world such as `person`, `person:3`,
     /// `tree`, `Store` or `ground:10,-5` in metres from the first village.
     /// </summary>
     private Vector2 Place(string text)
@@ -181,11 +195,22 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             return GetParent().FindChildren("*", owned: false).OfType<SlotButton>().FirstOrDefault(button => button.KeyName == key && button.IsVisibleInTree())?.GetGlobalRect().GetCenter()
                 ?? throw new InvalidOperationException($"No button has the key {key}.");
         }
+        if (text.StartsWith("part:", StringComparison.Ordinal))
+        {
+            return Part(text[5..])?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No part of a panel has the name {text[5..]}.");
+        }
         var at = Ground(text);
         var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : 1.2f;
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, land.SurfaceAt(at.X, at.Y) + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
     }
+
+    // A part of a panel by its name, such as `Notice0`, `Relative0`, `Home`, `Resident0` or `Page1`.
+    private Control? Part(string name) =>
+        GetParent().FindChildren(name, owned: false).OfType<Control>().FirstOrDefault(part => part.IsVisibleInTree());
+
+    private IEnumerable<Entity> Parents() => play.World.All<Citizen>().Select(item => item.Entity)
+        .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));
 
     private bool CanClick(Entity person)
     {
@@ -213,6 +238,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "person":
                 // Only the ones whom a click finds: another person or a house can be before them.
                 return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity).Where(CanClick).ElementAt(number));
+            case "parent":
+                return Of(Parents().ElementAt(number));
+            case "selected":
+                return Of(new(play.Selection.Items[0]));
             case "tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(middle)).ElementAt(number);
             case "waiting":
@@ -231,7 +260,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         }
     }
 
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "parent" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
 
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 

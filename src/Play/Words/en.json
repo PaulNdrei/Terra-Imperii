@@ -62,6 +62,7 @@
   "fire.ready": "Ready for the winter",
   "fire.later": "It comes in autumn",
   "state.home-empty": "Empty: it waits for a family",
+  "top.days": "{0} days",
   "top.food": "Food for {0} days",
   "top.food.help": "It counts the bread, the grain and what people already ate. With less than three and a half days, no new family comes.",
   "top.fuel": "Wood for {0} days of winter",

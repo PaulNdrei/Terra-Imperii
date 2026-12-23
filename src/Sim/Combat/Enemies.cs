@@ -15,6 +15,12 @@ public sealed record Aggressor(int Victim, long Last)
 {
     /// <summary>After a minute with no blow, the danger is over.</summary>
     internal const int Lasts = 60 * World.TicksPerSecond;
+
+    internal bool IsFresh(World world) => world.Now - Last < Lasts;
+
+    /// <summary>Somebody of the city struck the victim a moment ago. So the blows of a whole group are one attack.</summary>
+    internal static bool IsAny(World world, int city, int victim) => world.All<Aggressor>().Any(item =>
+        item.Component.Victim == victim && item.Component.IsFresh(world) && Ownership.Of(world, item.Entity) == city);
 }
 
 /// <summary>Who can hurt whom.</summary>
@@ -38,7 +44,7 @@ public static class Targets
     {
         var other = Ownership.Of(world, person);
         return other != city && ((Wars.IsOn(world, city, other) && !world.Has<Journey>(person))
-            || (world.TryGet<Aggressor>(person, out var aggressor) && aggressor.Victim == city && world.Now - aggressor.Last < Aggressor.Lasts));
+            || (world.TryGet<Aggressor>(person, out var aggressor) && aggressor.Victim == city && aggressor.IsFresh(world)));
     }
 
     /// <summary>

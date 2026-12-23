@@ -35,9 +35,9 @@ internal sealed partial class SelectionPanel
             {
                 hands.AddChild(TopBar.Picture(_studio.Of(held.Load), 24));
             }
-            else if (held.HasTool)
+            else if (held.Tool != Good.None)
             {
-                hands.AddChild(TopBar.Picture(_studio.Of(Good.Tool), 24));
+                hands.AddChild(TopBar.Picture(_studio.Of(held.Tool), 24));
             }
             hands.AddChild(Style.Text(text, 14, Style.SoftInk));
         });

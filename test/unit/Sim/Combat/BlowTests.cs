@@ -95,23 +95,18 @@ public sealed class BlowTests
     }
 
     [Theory]
-    [InlineData(4, false)]
-    [InlineData(6, true)]
+    [InlineData(3, false)]
+    [InlineData(6, false)]
+    [InlineData(7, true)]
     [InlineData(0, true)]
     public void A_dodge_helps_only_at_the_right_moment(int after, bool isHurt)
     {
-        // The dodge goes along the blow, so only the moment counts and not the way.
+        // The dodge goes along the spear, so only the moment counts and not the way. The spear arrives in tick 7.
         var me = _arena.Puppet(60_000, 60_000, 0, Good.Spear);
         var foe = _arena.Puppet(62_200, 60_000, _arena.Them);
         _arena.Start(me, Act.Strike(Attack.ThrustSpear, World.Get<Position>(foe)));
         _arena.Town.Run(after);
         Assert.Equal(Refusal.None, _arena.Start(foe, Act.Dodge(new(50_000, 60_000))));
-        if (after == 6)
-        {
-            // One tick too late: the spear arrives before the step begins.
-            World.Remove<Doing>(foe);
-            _arena.Town.Run(1);
-        }
         _arena.Town.Run(12);
         Assert.Equal(isHurt, _arena.Health(foe) < 1_000);
     }
@@ -194,6 +189,19 @@ public sealed class BlowTests
         _arena.Town.Building(BuildingType.Hut, 22, 29);
         World.Set(foe, Needs.Fresh with { Health = 1_000 });
         Assert.Equal(0, Enumerable.Range(0, 10).Sum(_ => _arena.Hit(me, foe, Attack.Sling)));
+        Assert.Empty(World.All<Shot>());
+    }
+
+    [Fact]
+    public void A_stone_ends_at_the_edge_of_the_map()
+    {
+        var me = _arena.Puppet(60_000, 3_000, 0, Good.Sling);
+        _arena.Start(me, Act.Strike(Attack.Sling, new(60_000, 1_000)));
+        for (var i = 0; i < 20; i++)
+        {
+            World.Tick();
+            Assert.All(World.All<Shot>(), stone => Assert.True(World.Get<Position>(stone.Entity).Z >= 0));
+        }
         Assert.Empty(World.All<Shot>());
     }
 

@@ -64,11 +64,11 @@ The rules exist, but no screen offers them yet. [A]
 - The weapons are a spear, a sword and a sling. A tool or a fist also hurts, but less. The sling throws pebbles that lie everywhere. A shield takes the hand of the tool. [A]
 - Weapons live in the training ground, four of each kind. A soldier fetches them there. Nobody makes them yet, so the menu does not offer the training ground. [A]
 - People learn to fight in the training ground, where nobody gets hurt. A real fight teaches more. [A]
-- People are afraid. Somebody with a bad wound, or alone against three, runs home, and the soldiers of the other side let this person go. So most people live after a fight. A person with no military job runs at the first wound. [A]
+- People are afraid. Somebody with a bad wound, or alone against three, runs home, and the soldiers of the other side let this person go. So most people live after a fight. A person with no military job runs at the first wound. Who runs is no soldier any more, until the player gives a new order. [A]
 - A wound heals in some days with food, sleep and a warm home. Without food, it does not heal. [A]
 - The dead leave their goods on the ground, and the family is sad. [A]
 - Nobody can hurt a child, and children never fight. [A]
-- An attack with no war is an incident, and not a war. The first one makes the neighbor sad, and a messenger asks for a payment. A second one, or a death, closes the doors. Then presents open them again, as for cut trees. All blows of one minute are one attack. [A]
+- An attack with no war is an incident, and not a war. The first one makes the neighbor sad, and a messenger asks for a payment. A second one before the payment, or a death, closes the doors. Then presents open them again, as for cut trees. Blows of the same city with less than a minute between them are one attack. [A]
 - In a war, soldiers spare the messengers. Else nobody could offer peace. [A]
 
 ## Camera and input

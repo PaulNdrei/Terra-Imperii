@@ -97,10 +97,13 @@ public sealed class DutyTests
         _arena.Duty(person, DutyKind.Attack, foe.Id, new([]));
         _arena.Town.Run(20);
         World.Set(foe, new Position(120_000, 120_000));
-        _arena.Town.Run(10 * Second);
-        Assert.True(World.Has<Duty>(person));
-        World.Set(person, new Position(20_000, 20_000));
         _arena.Town.Run(15 * Second);
+        Assert.True(World.Has<Duty>(person));
+        for (var i = 0; i < 35 * Second; i++)
+        {
+            World.Set(person, new Position(20_000, 20_000));
+            World.Tick();
+        }
         Assert.False(World.Has<Duty>(person));
     }
 
@@ -131,6 +134,65 @@ public sealed class DutyTests
     }
 
     [Fact]
+    public void An_escort_goes_to_bed_far_away_and_comes_back()
+    {
+        var home = _arena.Town.Building(BuildingType.Hut, 4, 4);
+        var store = _arena.Town.Building(BuildingType.Store, 54, 54);
+        var person = _arena.Person(100_000, 100_000);
+        World.Set(person, new Terra.Sim.Homes.Resident(home.Id));
+        World.Set(person, Needs.Fresh with { Food = 1_000, Water = 1_000, Sleep = 200 });
+        _arena.Duty(person, DutyKind.Escort, store.Id, new([]));
+        _arena.Town.Until(() => World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Sleep, 8_000);
+        Assert.False(IsNear(person, World.Get<Position>(store), 60_000));
+        _arena.Town.Run(60 * Second);
+        Assert.True(World.Has<Duty>(person));
+        _arena.Town.Until(() => IsNear(person, World.Get<Position>(store), 20_000), 8_000);
+    }
+
+    [Fact]
+    public void A_soldier_with_a_load_drops_it_and_fights()
+    {
+        var (person, foe) = (_arena.Person(60_000, 60_000), _arena.Puppet(66_000, 60_000, _arena.Them));
+        World.Set(person, new Hands(Good.Wood, 1, Good.None));
+        _arena.Duty(person, DutyKind.Attack, foe.Id, new([]));
+        _arena.Town.Until(() => _arena.Health(foe) < 1_000, 200);
+        Assert.Equal(1, _arena.Town.Total(Good.Wood));
+    }
+
+    [Fact]
+    public void A_slinger_goes_around_a_house()
+    {
+        _arena.Town.Building(BuildingType.Hut, 30, 29);
+        var (person, foe) = (_arena.Person(56_000, 61_000, weapon: Good.Sling), _arena.Puppet(70_000, 61_000, _arena.Them));
+        _arena.Duty(person, DutyKind.Attack, foe.Id, new([]));
+        _arena.Town.Until(() => _arena.Health(foe) < 1_000, 60 * Second);
+    }
+
+    [Theory]
+    [InlineData(DutyKind.Defend)]
+    [InlineData(DutyKind.Patrol)]
+    public void Nobody_lures_a_soldier_away(DutyKind kind)
+    {
+        var person = _arena.Person(20_000, 20_000, weapon: Good.Spear);
+        var foe = _arena.Puppet(30_000, 20_000, _arena.Them);
+        _arena.Duty(person, kind, 0, kind == DutyKind.Patrol ? new([new(6, 6), new(10, 10)]) : Arena.Point(10, 10));
+        for (var x = 30_000; x < 110_000; x += 250)
+        {
+            World.Set(foe, new Position(x, 20_000));
+            World.Tick();
+        }
+        Assert.True(IsNear(person, SmallTown.At(10, 10), 25_000));
+    }
+
+    [Fact]
+    public void Two_enemies_in_one_spot_can_still_fight()
+    {
+        var (person, foe) = (_arena.Person(60_000, 60_000), _arena.Puppet(60_000, 60_000, _arena.Them));
+        _arena.Duty(person, DutyKind.Attack, foe.Id, new([]));
+        _arena.Town.Until(() => _arena.Health(foe) < 1_000, 200);
+    }
+
+    [Fact]
     public void Orders_that_break_a_rule_are_refused()
     {
         var (person, friend, child) = (_arena.Person(20_000, 20_000), _arena.Person(24_000, 20_000), _arena.Person(26_000, 20_000, age: 8));
@@ -139,9 +201,10 @@ public sealed class DutyTests
         var puppet = _arena.Puppet(28_000, 20_000);
         Refusal Try(Order order)
         {
+            var before = World.All<RefusedOrder>() is [.., var old] ? old.Entity.Id : 0;
             _arena.Town.Order(order);
             World.Tick();
-            return World.All<RefusedOrder>() is [.., var last] ? last.Component.Reason : Refusal.None;
+            return World.All<RefusedOrder>() is [.., var last] && last.Entity.Id != before ? last.Component.Reason : Refusal.None;
         }
         Assert.Equal(Refusal.WrongPlace, Try(new StartDuty(person.Id, DutyKind.Attack, friend.Id, new([]))));
         Assert.Equal(Refusal.WrongPlace, Try(new StartDuty(person.Id, DutyKind.Attack, hut.Id, new([]))));

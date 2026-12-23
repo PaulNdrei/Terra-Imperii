@@ -66,14 +66,22 @@ public sealed class IncidentTests
     [Fact]
     public void The_second_attack_closes_the_doors_and_presents_open_them_again()
     {
-        // Many blows in one minute are one attack.
-        var first = Victim;
-        World.Set(first, World.Get<Needs>(first) with { Health = 1_000 });
-        Strike(first);
-        Strike(first);
+        // Many blows in one minute are one attack, also from a friend.
+        var victim = Victim;
+        Strike(victim);
+        _town.Run(450);
+        World.Set(victim, World.Get<Needs>(victim) with { Health = 1_000 });
+        Strike(victim);
         Assert.Equal(Stance.Open, _town.Feels(_city).Stance);
-        World.Remove<Aggressor>(_me);
-        Strike(first);
+        Assert.InRange(Assert.Single(Grievances.Of(World, _city, 0)).Grievance.Points, 10, 12);
+        _town.Run(Aggressor.Lasts + 1);
+        Assert.False(World.Has<Aggressor>(_me));
+
+        // An old anger is small, but nobody paid.
+        var (wrong, before) = Grievances.Of(World, _city, 0)[0];
+        World.Set(wrong, before with { Points = 5 });
+        World.Set(victim, World.Get<Needs>(victim) with { Health = 1_000 });
+        Strike(victim);
         Assert.Equal(Stance.Closed, _town.Feels(_city).Stance);
         Assert.True(Amends.GiftsLeft(World, _city, 0) > 0);
     }
@@ -106,6 +114,14 @@ public sealed class IncidentTests
         World.Set(victim, new Aggressor(0, World.Now - Aggressor.Lasts - 1));
         Strike(victim);
         Assert.Single(Grievances.Of(World, _city, 0));
+    }
+
+    [Fact]
+    public void A_group_makes_one_attack_and_not_one_for_each_person()
+    {
+        World.Set(_town.Puppet(82, 64), new Aggressor(_city, World.Now));
+        Strike(Victim);
+        Assert.Empty(Grievances.Of(World, _city, 0));
     }
 
     [Fact]

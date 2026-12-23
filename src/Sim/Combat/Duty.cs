@@ -50,8 +50,8 @@ internal static class Duties
     /// <summary>In sight, in millimetres.</summary>
     private const int Sight = 60_000;
 
-    /// <summary>A target that is out of sight for this time is lost.</summary>
-    private const int Lost = 20 * World.TicksPerSecond;
+    /// <summary>An enemy who is out of sight for this time is lost. It is also the time for the way back from a meal.</summary>
+    private const int Lost = 45 * World.TicksPerSecond;
 
     /// <summary>A target that nobody ever saw is not worth more than a day.</summary>
     private const int Search = Calendar.TicksPerDay;
@@ -98,7 +98,7 @@ internal static class Duties
         if (HasPlace(order.Kind))
         {
             var land = Placement.TheLand(world);
-            return order.Route.Any(cell => cell.C < 0 || cell.R < 0 || cell.C >= land.Columns || cell.R >= land.Rows) ? Refusal.OutsideTheMap : Refusal.None;
+            return order.Route.Any(cell => !land.Has(cell)) ? Refusal.OutsideTheMap : Refusal.None;
         }
         var target = new Entity(order.Target);
         if (!world.Has<Position>(target))
@@ -133,14 +133,26 @@ internal static class Duties
         {
             return true;
         }
+        // Everybody knows where the own people and the buildings are.
+        if (Ownership.Of(world, target) == Ownership.Of(world, person) || world.Has<Building>(target))
+        {
+            return false;
+        }
         var isHidden = duty.Kind == DutyKind.Attack && FightSystem.IsIndoors(world, place);
-        if (!isHidden && Reach.Near(world.Get<Position>(person), place, Sight))
+        // Who eats, sleeps or fetches a weapon does not look for anybody.
+        var isBack = !world.Has<Errand>(person) && !IsAtArms(world, person);
+        if (Sees() || (duty.Seen > 0 && !isBack))
         {
             world.Set(person, duty with { Seen = world.Now });
             return false;
         }
         return duty.Seen > 0 ? world.Now - duty.Seen > Lost : world.Now - duty.Since > Search;
+
+        bool Sees() => !isHidden && Reach.Near(world.Get<Position>(person), place, Sight);
     }
+
+    private static bool IsAtArms(World world, Entity person) => world.TryGet<Doing>(person, out var doing)
+        && world.TryGet<Building>(new(doing.Act.Target), out var building) && building.Type == BuildingType.TrainingGround;
 
     /// <summary>The next action of a soldier with no enemy near, or null for a person with no military job.</summary>
     public static Act? Next(World world, Ways ways, Entity person)
@@ -186,7 +198,7 @@ internal static class Duties
     {
         var cell = new Cell(point.C + (person.Id * 7 % 5) - 2, point.R + (person.Id * 3 / 5 % 5) - 2);
         var land = Placement.TheLand(world);
-        return cell.C >= 0 && cell.R >= 0 && cell.C < land.Columns && cell.R < land.Rows && ways.Cost(world, cell) > 0 && ways.CanReach(world, point, cell)
+        return land.Has(cell) && ways.Cost(world, cell) > 0 && ways.CanReach(world, point, cell)
             ? cell.Center
             : point.Center;
     }

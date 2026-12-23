@@ -49,6 +49,13 @@ public sealed class CombatSystem(Ways ways) : ISystem
     {
         var fighters = world.All<Fighter>();
         var shots = world.All<Shot>();
+        foreach (var (person, aggressor) in world.All<Aggressor>())
+        {
+            if (!aggressor.IsFresh(world))
+            {
+                world.Remove<Aggressor>(person);
+            }
+        }
         if (fighters.Count == 0 && shots.Count == 0)
         {
             return;
@@ -67,7 +74,6 @@ public sealed class CombatSystem(Ways ways) : ISystem
             else if (doing?.Act.Deed != Deed.Strike && world.Now - Math.Max(fighter.At, fighter.BusyUntil) > Calm)
             {
                 world.Remove<Fighter>(person);
-                world.Remove<Aggressor>(person);
             }
         }
         foreach (var (entity, shot) in shots)
@@ -156,18 +162,23 @@ public sealed class CombatSystem(Ways ways) : ISystem
         {
             blows.Add(new(new(shot.Shooter), shot.City, best, shot.Power, from));
         }
-        if (best != default || free < step || shot.Left <= step)
+        var next = aim.Ahead(from, step);
+        if (best != default || free < step || shot.Left <= step || !Placement.TheLand(world).Has(Cell.Of(next)))
         {
             world.Destroy(entity);
             return;
         }
-        world.Set(entity, aim.Ahead(from, step));
+        world.Set(entity, next);
         world.Set(entity, shot with { Left = shot.Left - step });
     }
 
     // The way along the direction to the place beside the person.
-    private static int Along(Position place, Aim aim, Position from) =>
+    internal static int Along(Position place, Aim aim, Position from) =>
         (int)Math.Clamp((((long)(place.X - from.X) * aim.X) + ((long)(place.Z - from.Z) * aim.Z)) / Aim.One, int.MinValue, int.MaxValue);
+
+    /// <summary>No house stands between the two places, so a stone can fly there.</summary>
+    internal static bool CanFly(World world, Position from, Position to) =>
+        Aim.Apart(from, to) is var apart && Free(world, Aim.From(from, to), from, apart) == apart;
 
     private static int Free(World world, Aim aim, Position from, int most)
     {
@@ -220,11 +231,11 @@ public sealed class CombatSystem(Ways ways) : ISystem
         }
         var victim = Ownership.Of(world, blow.To);
         // Nobody pays for a blow in a war or against somebody who struck first.
-        var isIncident = !Targets.IsEnemy(world, blow.City, blow.To);
+        var isIncident = !Targets.IsEnemy(world, blow.City, blow.To) && !Wars.IsOn(world, blow.City, victim);
         var isAlive = world.Has<Citizen>(blow.From);
-        if (isIncident && !Wars.IsOn(world, blow.City, victim))
+        if (isIncident)
         {
-            if (!(world.TryGet<Aggressor>(blow.From, out var known) && known.Victim == victim))
+            if (!Aggressor.IsAny(world, blow.City, victim))
             {
                 Incidents.Report(world, victim, blow.City, at, false);
             }

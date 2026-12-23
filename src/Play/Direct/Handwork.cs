@@ -86,9 +86,9 @@ public sealed class Handwork(World world, Texts texts, int person)
         {
             _choices.Add(new(Act.Drop(hands.Load, hands.Amount), texts["hand.drop", Units(hands.Load, hands.Amount)]));
         }
-        if (hands.HasTool)
+        if (hands.Tool != Good.None)
         {
-            _choices.Add(new(Act.Drop(Good.Tool, 1), texts["hand.drop", MyTool()]));
+            _choices.Add(new(Act.Drop(hands.Tool, 1), texts["hand.drop", MyTool()]));
         }
         if (_body.Ground is { } ground)
         {
@@ -220,11 +220,12 @@ public sealed class Handwork(World world, Texts texts, int person)
         {
             Work(thing, Deed.Train, texts["hand.Train"], Drills.HasPlace(world, thing, new(_me.Id)));
         }
-        if (isReady && hands.HasTool)
+        if (isReady && hands.Tool != Good.None)
         {
-            Offer(Act.Put(thing, Good.Tool, 1), texts["hand.back", MyTool()], isQuiet: true);
+            Offer(Act.Put(thing, hands.Tool, 1), texts["hand.back", MyTool()], isQuiet: true);
         }
-        if (hands.Load == Good.None)
+        // The shield goes in the other hand, so a weapon does not matter.
+        if (hands.Load == Good.None || hands.Weapon != Good.None)
         {
             foreach (var good in Goods(thing))
             {
@@ -241,12 +242,16 @@ public sealed class Handwork(World world, Texts texts, int person)
             return [];
         }
         var wanted = world.Ours<Building>().Select(item => item.Entity).Where(place => place != thing).ToArray();
-        return GoodKinds.All.Where(good => stock.Held[good] > 0 && Storage.Offers(world, thing, good))
+        return GoodKinds.All.Where(good => stock.Held[good] > 0 && (Storage.Offers(world, thing, good) || IsForSoldier(thing, good)) && (Hands.Load == Good.None || good == Good.Shield))
             .OrderByDescending(good => _body.IsHungry && IsFood(good))
             .ThenByDescending(good => good == Good.Tool && _lacks is not null)
             .ThenByDescending(good => good != Good.Tool && wanted.Any(place => Storage.Wants(world, place, good) && Storage.Room(world, place, good) > 0))
             .ThenByDescending(good => stock.Held[good]);
     }
+
+    // Carriers leave the arms there. Only who wants to fight takes them.
+    private bool IsForSoldier(Entity thing, Good good) =>
+        GoodKinds.IsArm(good) && Storage.IsReady(world, thing) && Storage.Limit(world, thing, good) > 0;
 
     private void Put(Entity thing, Building building, Hands hands)
     {
@@ -366,7 +371,7 @@ public sealed class Handwork(World world, Texts texts, int person)
 
     private int Apart(Position to) => (int)(new Vector2(to.X - _at.X, to.Z - _at.Z).Length() / 1000);
 
-    private string MyTool() => texts[$"tool.{PersonWords.ToolOf(world, person)?.ToString() ?? "any"}"];
+    private string MyTool() => Hands.HasShield ? Units(Good.Shield, 1) : texts[$"tool.{PersonWords.ToolOf(world, person)?.ToString() ?? "any"}"];
 
     private string Units(Good good, int amount) => texts[$"units.{good}", amount];
 

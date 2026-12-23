@@ -277,7 +277,7 @@ public sealed class DiplomacySystem : ISystem
         var character = Character.Of(world, city);
         Journey Say(Purpose purpose, int subject = 0, Load? gets = null, Load? gives = null) =>
             new(other, purpose, subject, gives == null ? Stage.Go : Stage.Load, world.Now, gives ?? Load.None, gets ?? Load.None,
-                Tone: character.Tone(purpose), IsClosed: relation.Stance == Stance.Closed && purpose is Purpose.Warn or Purpose.WarnOfTrees);
+                Tone: character.Tone(purpose), IsClosed: relation.Stance == Stance.Closed && purpose is Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence);
 
         var isFirst = relation.LastMessage < 0;
         if (isFirst && world.Now + (Apart(world, city, other) * TicksForEachCell) < FirstVisit + character.Shyness)

@@ -106,8 +106,9 @@ public static class AchievementKinds
     private static bool IsWorking(World world, BuildingType type) => Ours<Building>(world).Any(item =>
         item.Component.Type == type && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count > 0);
 
+    // War is no craft.
     private static int BestLevel(World world) => Ours<Skills>(world)
-        .Select(item => Enum.GetValues<Skill>().Max(item.Component.Level)).DefaultIfEmpty().Max();
+        .Select(item => Enum.GetValues<Skill>().Where(skill => skill != Skill.Fighting).Max(item.Component.Level)).DefaultIfEmpty().Max();
 
     // Both live here: a family of three generations.
     private static bool HasGrandparent(World world)

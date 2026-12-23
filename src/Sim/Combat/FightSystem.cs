@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
+using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -24,7 +25,7 @@ public sealed class FightSystem(Ways ways) : ISystem
     /// <summary>A sling throws farther than this, but almost never hits there.</summary>
     private const int GoodThrow = 16_000;
 
-    /// <summary>A soldier with a place does not go farther away from it.</summary>
+    /// <summary>A soldier with a place, a way or a friend to protect does not go farther away from it.</summary>
     private const int Leash = 20_000;
     private const int SelfDefence = 4_000;
 
@@ -146,6 +147,23 @@ public sealed class FightSystem(Ways ways) : ISystem
         }
         world.Remove<Errand>(person);
         var doing = world.TryGet<Doing>(person, out var now) ? now : null;
+        // Nobody fights with a log or a loaf in the hands.
+        var hands = world.Get<Hands>(person);
+        if (hands.Load != Good.None && hands.Weapon == Good.None)
+        {
+            var drop = Act.Drop(hands.Load, hands.Amount);
+            if (doing?.Act != drop)
+            {
+                ActionRules.Start(world, person, drop);
+            }
+            return;
+        }
+        if (foe.At == me.At)
+        {
+            // A blow needs a direction.
+            ActionRules.Start(world, person, Act.StrideTo(me.At with { X = me.At.X + (person.Id > foe.Entity.Id ? Elbow : -Elbow) }));
+            return;
+        }
         // A blow that comes is more important than all others.
         if (Answer(world, me, bodies) || doing is { Act.Deed: Deed.Guard })
         {
@@ -167,13 +185,15 @@ public sealed class FightSystem(Ways ways) : ISystem
         }
     }
 
-    private bool IsFree(World world, Weapon weapon, Position from, Position to) => weapon.IsThrown || Targets.IsClear(world, ways, from, to);
+    private bool IsFree(World world, Weapon weapon, Position from, Position to) => weapon.IsThrown ? CombatSystem.CanFly(world, from, to) : Targets.IsClear(world, ways, from, to);
 
     private Body? Choose(World world, Body me, Duty duty, Weapon weapon, List<Body> bodies, Dictionary<int, int> chosen)
     {
         var sight = weapon.IsThrown ? SlingSight : Sight;
-        // A place holds its soldiers, and so does a friend in danger.
-        var post = duty.Kind is DutyKind.Defend or DutyKind.Patrol ? duty.Route[duty.Leg].Center
+        // A place holds its soldiers, and so do a way and a friend in danger.
+        var leash = Leash + (weapon.IsThrown ? GoodThrow : 0);
+        var post = duty.Kind == DutyKind.Defend ? duty.Route[0].Center
+            : duty.Kind == DutyKind.Patrol ? OnTheWay(duty, me.At)
             : duty.Kind == DutyKind.Escort && world.TryGet<Position>(new(duty.Target), out var charge) ? charge
             : me.At;
         Body? best = null;
@@ -182,7 +202,7 @@ public sealed class FightSystem(Ways ways) : ISystem
         {
             var isTarget = duty.Kind == DutyKind.Attack && body.Entity.Id == duty.Target;
             var range = isTarget ? sight : duty.Kind is DutyKind.Attack or DutyKind.Follow ? SelfDefence : sight;
-            if (body.City == me.City || !Reach.Near(me.At, body.At, range) || (duty.Kind == DutyKind.Patrol ? false : !Reach.Near(post, body.At, Leash + sight))
+            if (body.City == me.City || !Reach.Near(me.At, body.At, range) || (!Reach.Near(post, body.At, leash) && !Reach.Near(me.At, body.At, SelfDefence))
                 || (!isTarget && !Targets.IsEnemy(world, me.City, body.Entity)))
             {
                 continue;
@@ -194,6 +214,15 @@ public sealed class FightSystem(Ways ways) : ISystem
             }
         }
         return best;
+    }
+
+    // The place of the patrol that is nearest to the soldier.
+    private static Position OnTheWay(Duty duty, Position at)
+    {
+        var from = duty.Route[(duty.Leg + duty.Route.Count - 1) % duty.Route.Count].Center;
+        var to = duty.Route[duty.Leg].Center;
+        var aim = Aim.From(from, to);
+        return aim.Ahead(from, Math.Clamp(CombatSystem.Along(at, aim, from), 0, Aim.Apart(from, to)));
     }
 
     // One chance for each blow. A trained and quick person sees it more often.

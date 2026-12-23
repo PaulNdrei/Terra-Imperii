@@ -130,9 +130,14 @@ internal static class Session
     }
 
     // `--map=latium` opens a real place. `--seed=2` and the options of `Demo` make the city of a picture or a test.
+    // `--save=file.terra` opens a save, for a picture of a city from `bun run rivals watch`.
     // `--civilization=egypt` also opens a civilization that is not ready for a player.
     private static Start ForOptions()
     {
+        if (Arguments.Value("save") is { } save)
+        {
+            return Open(save);
+        }
         var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
         var start = Arguments.Value("map") is { } map
             ? New(map, people)

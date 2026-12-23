@@ -39,7 +39,14 @@ SHAPES = {
 LIMBS = {"Man": 1.10, "Woman": 0.88, "Boy": 0.98, "Girl": 0.92, "OldMan": 0.96, "OldWoman": 0.94}
 
 
+# From far, each hidden option is still work for the graphics card. So only these stay, and everybody has short hair.
+FAR = ("Hat", "Cloak", "Veil", "Drape", "Shawl")
+SHADOW = 4  # the level that only makes the shadow
+
+
 def make(name, level):
+    """Level 0 is for near and level 3 for far. The level `SHADOW` has no options."""
+    lean, with_far, level = level >= 3, level == 3, min(level, 3)
     skin = Skin(level)
     face, shape, wide = FACES[name], SHAPES[name], LIMBS[name]
     add_head(skin, face)
@@ -50,7 +57,11 @@ def make(name, level):
     if not (long and level > 1):
         add_legs(skin, wide, top=KNEE - 0.02 if long else HIPS - 0.06)
     add_feet(skin, 1.0 if name in ("Man", "OldMan") else 0.92)
+    if lean:
+        hair.cropped(skin, face)
     for bit, option in enumerate(OPTIONS[name]):
+        if lean and not (with_far and option in FAR):
+            continue
         skin.only(bit)
         _add(skin, option, face, shape)
     skin.only(None)
@@ -60,7 +71,7 @@ def make(name, level):
 
 def _add(skin, option, face, shape):
     on_head = {
-        "Cropped": hair.short,
+        "Cropped": hair.cropped,
         "Curly": hair.curly,
         "Bald": hair.rim,
         "Bun": hair.bun,

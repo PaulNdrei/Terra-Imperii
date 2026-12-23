@@ -15,10 +15,10 @@ internal sealed class Batch
     private Vector3 _high;
     private int _count;
 
-    public Batch(Node parent, Mesh mesh, Material material)
+    public Batch(Node parent, Mesh mesh, Material material, GeometryInstance3D.ShadowCastingSetting shadow = GeometryInstance3D.ShadowCastingSetting.On)
     {
         _many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh };
-        _node = new MultiMeshInstance3D { Multimesh = _many, MaterialOverride = material, Visible = false };
+        _node = new MultiMeshInstance3D { Multimesh = _many, MaterialOverride = material, CastShadow = shadow, Visible = false };
         parent.AddChild(_node);
     }
 

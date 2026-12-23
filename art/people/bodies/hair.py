@@ -65,7 +65,7 @@ def line(front, side, back):
     return height
 
 
-def short(skin, face):
+def cropped(skin, face):
     cap(skin, face, line(0.205, 0.150, 0.060), thick=0.014, rows=4)
     if skin.level == 0:
         # A fringe of small locks on the forehead, as on the Roman statues.

@@ -19,7 +19,7 @@ from kit.skeleton import NAMES, OFFSET, PARENT, REST  # noqa: E402
 from moves import all_clips  # noqa: E402
 
 OUTPUT = HERE.parents[1] / "src" / "Game" / "People" / "Models"
-LEVELS = 4
+LEVELS = 5  # four for the picture, and one for the shadow
 
 
 def material():

@@ -17,11 +17,15 @@ public sealed partial class Crowd : Node3D
     private const int FarLevel = PeopleModels.Levels - 1;
 
     // A person this tall in pixels, or taller, gets the level.
-    private static readonly float[] Pixels = [105, 34, 13];
+    private static readonly float[] Pixels = [105, 34, 24];
     private readonly PeopleModels _models = new();
     private readonly Dictionary<int, Person> _byId = [];
     private readonly List<Person> _people = [];
     private readonly Batch[,] _bodies = new Batch[Enum.GetValues<Figure>().Length, PeopleModels.Levels];
+
+    // The sun draws each shadow up to four times, so a simple mesh makes it. Only a near person has a better one.
+    private readonly Batch[] _nearShadows = new Batch[Enum.GetValues<Figure>().Length];
+    private readonly Batch[] _shadows = new Batch[Enum.GetValues<Figure>().Length];
     private readonly Batch?[] _tools = new Batch?[Enum.GetValues<Tool>().Length];
     private readonly Batch?[] _loads = new Batch?[Enum.GetValues<Load>().Length];
     private readonly ShaderMaterial _skin = Material("people");
@@ -47,8 +51,10 @@ public sealed partial class Crowd : Node3D
         {
             for (var level = 0; level < PeopleModels.Levels; level++)
             {
-                _bodies[(int)figure, level] = new Batch(this, _models.Figure(figure, level), _skin);
+                _bodies[(int)figure, level] = new Batch(this, _models.Figure(figure, level), _skin, GeometryInstance3D.ShadowCastingSetting.Off);
             }
+            _nearShadows[(int)figure] = new Batch(this, _models.Figure(figure, 2), _skin, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly);
+            _shadows[(int)figure] = new Batch(this, _models.Figure(figure, PeopleModels.Shadow), _skin, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly);
         }
         foreach (var tool in Enum.GetValues<Tool>().Skip(1))
         {
@@ -190,7 +196,7 @@ public sealed partial class Crowd : Node3D
 
     private void Fill()
     {
-        var all = _bodies.Cast<Batch?>().Concat(_tools).Concat(_loads).OfType<Batch>().ToList();
+        var all = _bodies.Cast<Batch?>().Concat(_nearShadows).Concat(_shadows).Concat(_tools).Concat(_loads).OfType<Batch>().ToList();
         all.ForEach(batch => batch.Clear());
         for (var i = 0; i < _people.Count; i++)
         {
@@ -203,6 +209,7 @@ public sealed partial class Crowd : Node3D
             var turn = Spin.CreateFromAxisAngle(Vector3.UnitY, person.Turn);
             var size = new Vector3(look.Width, 1, look.Width) * person.Scale;
             _bodies[(int)look.Figure, person.Level].Add(person.Place, turn, size, i, person.Bits);
+            (person.Level == 0 ? _nearShadows : _shadows)[(int)look.Figure].Add(person.Place, turn, size, i, person.Bits);
             if (person.Level < FarLevel)
             {
                 AddThings(person, turn);

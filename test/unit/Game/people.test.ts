@@ -56,8 +56,8 @@ test("the game knows each figure and each option of the models", () => {
 });
 
 // All the options count, because the graphics card reads the hidden ones too.
-test.each([3700, 1700, 700, 350])("level %# of each figure has less than %d triangles", (limit) => {
-  const level = [3700, 1700, 700, 350].indexOf(limit);
+test.each([3700, 1700, 700, 230, 120])("level %# of each figure has less than %d triangles", (limit) => {
+  const level = [3700, 1700, 700, 230, 120].indexOf(limit);
   for (const figure of Object.keys(options)) {
     const node = body.nodes.find(({ name }) => name === `${figure}${level}`)!;
     const triangles = body.meshes[node.mesh!]!.primitives.reduce(

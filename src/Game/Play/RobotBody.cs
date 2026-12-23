@@ -80,6 +80,18 @@ internal sealed partial class Robot
         }
     }
 
+    // Turns the wheel until the key offers this deed, such as `choose Eat`.
+    private async Task Choose(string deed)
+    {
+        for (var i = 0; i < direct.Hand.Choices.Count && !IsTrue($"offer:{deed}"); i++)
+        {
+            Send(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true }, _mouse);
+            Send(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown }, _mouse);
+            await Frames(3);
+        }
+        Check($"offer:{deed}");
+    }
+
     private static Cell CellOf(Vector2 at) => new((int)(at.X / 2), (int)(at.Y / 2));
 
     // The notices beside the facts, so a reader can see if they tell the truth.

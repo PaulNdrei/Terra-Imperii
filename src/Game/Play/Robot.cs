@@ -111,6 +111,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "walk":
                 await Walk(words[1], Number(words[2]));
                 break;
+            case "choose":
+                await Choose(words[1]);
+                break;
             case "look":
                 play.Camera.GoTo(Ground(words[1]));
                 await Seconds(0.8f);
@@ -186,6 +189,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
 
             // The first plate shows this problem.
             "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
+            "born" => CityLog.Of(world).Born >= number,
+            "left" => CityLog.Of(world).Left >= number,
             "near" => play.Camera.Target.DistanceTo(Ground(parts[1])) < number,
             "hint" => play.Hints.Current == number,
             "site" => Count(world.Has<Site>) >= number,

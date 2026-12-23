@@ -22,12 +22,15 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     // After an action, the answer of the rules needs a moment. The same press must not take the next thing.
     private const float Rest = 0.45f;
     private const float SecondsBetweenLooks = 0.1f;
+    private const float NearWell = 4.5f;
+    private const float HalfBeam = 0.45f;
     private const float CameraToGround = 0.3f;
     private const float Trunk = 0.6f;
 
     private readonly MouseHand _hand = new();
     private BodyCamera _camera = null!;
-    private int _well;
+    private (int Id, BuildingView? View) _well;
+    private bool _isAtWell;
     private Lead? _lead;
     private string _wanted = "";
     private Vector3 _feet;
@@ -192,8 +195,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         if (_lead is not null)
         {
             // From the eyes, a house is whole. From behind, its roof would hide the body.
-            FaceTheWell();
-            play.City.OnlyOpen = _camera.IsFirstPerson ? 0 : Math.Max(house, _well);
+            LookAtTheWell();
+            play.City.OnlyOpen = _camera.IsFirstPerson ? 0 : Math.Max(house, _well.Id);
         }
         _camera.Follow(_feet, _tall, house != 0, _isLong, (float)delta);
         people.IsNear = _camera.IsActive;
@@ -286,18 +289,33 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         place.Y > land.SurfaceAt(place.X, place.Z) + CameraToGround
         && !land.TreeNear(new(place.X, place.Z), Trunk)
         && !goods.Hides(eyes, place)
-        && !(BuildingAt(place.X, place.Z) is { } house && house.Id != _well && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
+        && !HidesBehindWell(place)
+        && !(BuildingAt(place.X, place.Z) is { } house && house.Id != _well.Id && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
 
-    // The roof of a well would hide the body beside it, so it opens. And the camera goes to the side with a free view.
-    private void FaceTheWell()
+    // The roof of a well would hide a body beside it, so it opens. Who steps up to the well also gets a free view of it.
+    private void LookAtTheWell()
     {
-        var cell = new Cell(Mathf.FloorToInt(_feet.X / 2), Mathf.FloorToInt(_feet.Z / 2));
-        var (id, well) = play.City.Views.FirstOrDefault(item => item.Value is { IsReady: true, Building.Type: BuildingType.Well } view && view.Building.Covers(cell));
-        if (id != _well && well is not null)
+        var feet = new Vector2(_feet.X, _feet.Z);
+        Vector2 To(BuildingView view) => new Vector2(view.Position.X, view.Position.Z) - feet;
+        var (id, well) = play.City.Views.Where(item => item.Value is { IsReady: true, Building.Type: BuildingType.Well })
+            .OrderBy(item => To(item.Value).LengthSquared()).FirstOrDefault(item => To(item.Value).Length() < NearWell);
+        var isUp = well?.Building.Covers(new(Mathf.FloorToInt(feet.X / 2), Mathf.FloorToInt(feet.Y / 2))) == true;
+        if (isUp && !_isAtWell)
         {
-            _camera.Face(new(well.Position.X - _feet.X, well.Position.Z - _feet.Z));
+            _camera.Face(To(well!));
         }
-        _well = id;
+        (_well, _isAtWell) = ((id, well), isUp);
+    }
+
+    // The posts and the beam of a well stand in one line. The camera must not touch them, but it can go through the rest.
+    private bool HidesBehindWell(Vector3 place)
+    {
+        if (_well.View is not { } well)
+        {
+            return false;
+        }
+        var inside = well.Transform.AffineInverse() * place;
+        return Mathf.Abs(inside.Z) < HalfBeam && well.Model.Ground.HasPoint(new(inside.X, inside.Z)) && inside.Y < well.Model.Height;
     }
 
     // A well has no walls, so the camera stays behind the body.

@@ -79,6 +79,7 @@ public sealed class NeedSystem : ISystem
             && ((needs.Water >= Needs.Urgent && next.Water < Needs.Urgent) || (needs.Food >= Needs.Urgent && next.Food < Needs.Urgent)))
         {
             world.Remove<Doing>(person);
+            world.Remove<Stay>(person);
         }
         // The work on a wall or in a quarry can go on for hours. It belongs to the thing, so nothing is lost.
         if (doing is { Until: 0, Act.Deed: >= Deed.Chop and < Deed.Eat } && !world.Has<Controlled>(person)

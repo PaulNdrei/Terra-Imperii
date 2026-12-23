@@ -47,6 +47,18 @@ public sealed class PriorityTests
     }
 
     [Fact]
+    public void Strong_thirst_ends_a_walk_that_the_player_asked_for_and_its_stay()
+    {
+        var town = new SmallTown(120);
+        town.Building(BuildingType.Well, 20, 60);
+        var person = town.Settler(20, 64, needs: Fine with { Water = 155 });
+        town.Order(new Perform(person.Id, Act.WalkTo(SmallTown.At(110, 64))));
+        town.Run(60);
+        Assert.Equal(ErrandKind.Drink, town.World.Get<Errand>(person).Kind);
+        Assert.False(town.World.Has<Stay>(person));
+    }
+
+    [Fact]
     public void A_person_far_from_water_goes_back_for_a_drink_earlier()
     {
         var town = new SmallTown(200);

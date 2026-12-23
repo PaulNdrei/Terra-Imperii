@@ -1,0 +1,116 @@
+using Godot;
+
+namespace Terra.Game.Interface;
+
+/// <summary>Shows one tooltip beside the control below the pointer. It stays inside the screen.</summary>
+internal sealed partial class TipLayer : Control
+{
+    private const float Wait = 0.22f;
+    private const float Width = 290;
+    private static TipLayer? _current;
+
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 11, 7));
+    private Func<Tip>? _tip;
+    private Control? _over;
+    private Tip? _shown;
+    private float _waited;
+
+    public override void _Ready()
+    {
+        _current = this;
+        Style.Quiet(this);
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(_plate);
+        _plate.Visible = false;
+    }
+
+    public override void _ExitTree() => _current = null;
+
+    /// <summary>Shows the words of a control, or nothing when there are none.</summary>
+    public static void Show(Func<Tip>? tip, Control over)
+    {
+        if (_current is not { } layer || (tip is null && layer._over != over))
+        {
+            return;
+        }
+        (layer._tip, layer._over, layer._shown, layer._waited) = (tip, over, null, 0);
+        layer._plate.Visible = false;
+    }
+
+    /// <summary>Gives a tooltip to a control that is no button.</summary>
+    public static T For<T>(T control, Func<Tip> tip)
+        where T : Control
+    {
+        control.MouseFilter = MouseFilterEnum.Stop;
+        control.MouseEntered += () => Show(tip, control);
+        control.MouseExited += () => Show(null, control);
+        return control;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_tip is null || _over is null || !IsInstanceValid(_over) || !_over.IsVisibleInTree())
+        {
+            (_tip, _plate.Visible) = (null, false);
+            return;
+        }
+        _waited += (float)delta;
+        if (_waited < Wait)
+        {
+            return;
+        }
+        var now = _tip();
+        if (now != _shown)
+        {
+            _shown = now;
+            Fill(now);
+        }
+        _plate.ResetSize();
+        var over = _over.GetGlobalRect();
+        var isLow = over.GetCenter().Y > Size.Y / 2;
+
+        // It goes beside the whole plate of the button, so that it never hides the other buttons.
+        var plate = _over.GetParent();
+        while (plate is not null and not MarblePlate)
+        {
+            plate = plate.GetParent();
+        }
+        if (plate is MarblePlate around)
+        {
+            over = new Rect2(over.Position.X, around.GetGlobalRect().Position.Y, over.Size.X, around.Size.Y);
+        }
+        var place = new Vector2(over.GetCenter().X - (_plate.Size.X / 2), isLow ? over.Position.Y - _plate.Size.Y - 8 : over.End.Y + 8);
+        _plate.Position = Style.Inside(place, _plate.Size, Size);
+        _plate.Visible = true;
+    }
+
+    private void Fill(Tip tip)
+    {
+        Style.Clear(_plate);
+        var lines = Style.Column(4);
+        var head = Style.Row(10, Style.Text(tip.Title, 17, Style.TerracottaDark, true));
+        if (tip.Key.Length > 0)
+        {
+            var key = Style.Quiet(new PanelContainer());
+            var box = Style.Box(Style.Ink, Style.BronzeLight, 3, 1);
+            box.SetContentMarginAll(3);
+            box.ContentMarginLeft = box.ContentMarginRight = 7;
+            key.AddThemeStyleboxOverride("panel", box);
+            key.AddChild(Style.Text(tip.Key, 12, Style.Marble));
+            key.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            head.AddChild(key);
+        }
+        lines.AddChild(head);
+        void Add(string text, Color color)
+        {
+            if (text.Length > 0)
+            {
+                lines.AddChild(Style.Paragraph(text, Width, 14, color));
+            }
+        }
+        Add(tip.Body, Style.Ink);
+        Add(tip.Price, Style.SoftInk);
+        Add(tip.Missing, Style.Bad);
+        _plate.AddChild(lines);
+    }
+}

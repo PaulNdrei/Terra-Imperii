@@ -23,7 +23,7 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
     private ComponentStore?[] _stores = new ComponentStore?[32];
     private int _nextId = 1;
 
-    public SimRandom Random { get; private init; } = new(seed);
+    public SimRandom Random { get; private set; } = new(seed);
 
     public long Now { get; private set; }
 
@@ -99,6 +99,13 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
             _nextId = _nextId,
             _stores = [.. _stores.Select(store => store?.Copy())],
         };
+
+    /// <summary>
+    /// Takes over the state of a copy, which has no use after that. The screen keeps one world, and the rules run on
+    /// another one in a thread. So a slow tick never stops the picture.
+    /// </summary>
+    public void Become(World copy) =>
+        (_stores, _nextId, Now, Random) = (copy._stores, copy._nextId, copy.Now, copy.Random);
 
     /// <summary>One number for the whole state (FNV-1a). Two computers compare it to find a difference.</summary>
     public ulong StateHash()

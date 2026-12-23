@@ -6,7 +6,7 @@ namespace Terra.Game.Shell;
 public sealed partial class Hud : CanvasLayer
 {
     private const float MessageSeconds = 5;
-    private readonly Label _message = Text("", new Vector2(24, 54), 18);
+    private readonly Label _message = Text("", -44, 16);
     private Tween? _fade;
 
     public static string Version => ProjectSettings.GetSetting("application/config/version").AsString();
@@ -15,7 +15,7 @@ public sealed partial class Hud : CanvasLayer
     {
         // The mute keys work during a pause, so their message must also appear and go away then.
         ProcessMode = ProcessModeEnum.Always;
-        AddChild(Text($"Terra Imperii {Version}", new Vector2(24, 18), 22));
+        AddChild(Text($"Terra Imperii {Version}", -22, 12));
         AddChild(_message);
     }
 
@@ -30,9 +30,12 @@ public sealed partial class Hud : CanvasLayer
         _fade.TweenProperty(_message, "modulate:a", 0f, 1f);
     }
 
-    private static Label Text(string text, Vector2 place, int size)
+    // At the bottom, in the middle. The panels of the play have the other places.
+    private static Label Text(string text, float place, int size)
     {
-        var label = new Label { Text = text, Position = place };
+        var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
+        (label.OffsetTop, label.OffsetBottom) = (place - 4, place + 18);
         label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_outline_color", new Color(0.13f, 0.08f, 0.05f));
         label.AddThemeConstantOverride("outline_size", 6);

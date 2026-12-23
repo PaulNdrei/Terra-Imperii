@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Terra.Play</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Sim/Terra.Sim.csproj" />
+    <!-- The texts are inside the program, so an export can never forget them. -->
+    <EmbeddedResource Include="Words/*.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -64,16 +64,16 @@ public static class BuildingKinds
         // Hut
         new(3, 3, Amounts.Of((Good.Wood, 8)), 60_000, 1_500),
         // Store
-        new(4, 3, Amounts.Of((Good.Wood, 12), (Good.Stone, 4)), 100_000, 1_500) { ShelfLimit = 80 },
+        new(5, 6, Amounts.Of((Good.Wood, 12), (Good.Stone, 4)), 100_000, 2_500) { ShelfLimit = 80 },
         // WoodCamp
-        new(3, 2, Amounts.Of((Good.Wood, 4)), 30_000, 2_000)
+        new(5, 4, Amounts.Of((Good.Wood, 4)), 30_000, 3_000)
         {
             Jobs = 3,
             Skill = Skill.Woodcutting,
             NeedsTool = true,
         },
         // Quarry
-        new(4, 3, Amounts.Of((Good.Wood, 6)), 50_000, 5_000)
+        new(6, 5, Amounts.Of((Good.Wood, 6)), 50_000, 6_000)
         {
             Jobs = 3,
             Skill = Skill.Quarrying,
@@ -83,7 +83,7 @@ public static class BuildingKinds
             OutputLimit = 12,
         },
         // Farm
-        new(2, 2, Amounts.Of((Good.Wood, 5)), 30_000, 1_500)
+        new(6, 5, Amounts.Of((Good.Wood, 5)), 30_000, 2_500)
         {
             Jobs = 3,
             Skill = Skill.Farming,
@@ -92,7 +92,7 @@ public static class BuildingKinds
             OutputLimit = 40,
         },
         // Mill
-        new(3, 3, Amounts.Of((Good.Wood, 8), (Good.Stone, 8)), 90_000, 1_500)
+        new(6, 5, Amounts.Of((Good.Wood, 8), (Good.Stone, 8)), 90_000, 2_500)
         {
             Jobs = 1,
             Skill = Skill.Milling,
@@ -100,7 +100,7 @@ public static class BuildingKinds
             OutputLimit = 12,
         },
         // Bakery
-        new(3, 2, Amounts.Of((Good.Wood, 6), (Good.Stone, 8)), 80_000, 1_500)
+        new(6, 4, Amounts.Of((Good.Wood, 6), (Good.Stone, 8)), 80_000, 2_500)
         {
             Jobs = 1,
             Skill = Skill.Baking,
@@ -108,7 +108,7 @@ public static class BuildingKinds
             OutputLimit = 36,
         },
         // Well
-        new(1, 1, Amounts.Of((Good.Stone, 6)), 40_000, 1_000)
+        new(2, 2, Amounts.Of((Good.Stone, 6)), 40_000, 1_000)
         {
             Jobs = 1,
             Recipe = new(Deed.DrawWater, Amounts.Empty, Good.Water, 1, 8_000),

@@ -1,0 +1,69 @@
+# The same start with the keys. The mouse only points.
+hold W 0.4
+hold D 0.4
+hold S 0.4
+hold A 0.4
+key H
+wait 1.5
+expect hint:1
+key B
+key A
+click place:WoodCamp:-14,10
+until site:WoodCamp 3
+key .
+expect selected:1
+key .
+key R
+expect mode:GivingWork
+click WoodCamp
+key Ctrl+1
+key Esc
+expect selected:0
+key 1
+expect selected:1
+key 1
+key 1
+wait 0.5
+key H
+wait 0.8
+
+# Pause, orders during the pause, and the three speeds.
+key Space
+expect paused
+key B
+key Q
+key R
+click place:Hut:4,14
+key Space
+until site:Hut 3
+key KpAdd
+expect speed:2
+key KpAdd
+expect speed:4
+key KpSubtract
+key KpSubtract
+expect speed:1
+
+# A mixed selection and Tab.
+click Store
+shift-click Hut
+shift-click Hut:1
+expect selected:3
+key Tab
+expect active:1
+key Tab
+expect active:2
+key Tab
+expect active:3
+double Hut
+expect some:3
+click Hut
+key V
+expect mode:Placing
+key Esc
+expect mode:Normal
+key Esc
+expect selected:0
+speed 20
+until ready:WoodCamp 60
+until hint:-1 120

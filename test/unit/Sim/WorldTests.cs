@@ -48,6 +48,20 @@ public sealed class WorldTests
     public void The_hash_has_a_fixed_value_on_every_system() => Assert.Equal(8541099586369341456UL, HashAfter(7, 50));
 
     [Fact]
+    public void The_world_of_the_screen_becomes_each_copy_of_the_world_of_the_rules()
+    {
+        var (rules, screen) = (Drifting(7), new World(1, []));
+        rules.Tick();
+        screen.Become(rules.Copy([]));
+        var shown = screen.All<Position>();
+        Assert.Equal(rules.StateHash(), screen.StateHash());
+        Assert.Equal(rules.Revision<Position>(), screen.Revision<Position>());
+        rules.Tick();
+        Assert.Same(shown, screen.All<Position>());
+        Assert.NotEqual(rules.StateHash(), screen.StateHash());
+    }
+
+    [Fact]
     public void An_entity_has_only_the_components_that_it_was_given()
     {
         var world = new World(1, []);

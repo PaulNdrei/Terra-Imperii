@@ -4,7 +4,7 @@ namespace Terra.Game.Audio;
 
 /// <summary>
 /// The mute keys: M for the music, Shift+M for all sound. The choice stays for the next start. The game
-/// is also silent while its window has no focus.
+/// is also silent while its window has no focus. `say` gets the key of a text, not the words.
 /// </summary>
 public sealed partial class SoundSwitch(Action<string> say) : Node
 {
@@ -28,7 +28,7 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
         _musicOff = _settings.GetValue(Section, "music_off", false).AsBool();
         _allOff = _settings.GetValue(Section, "all_off", false).AsBool();
         Apply();
-        say(_allOff ? "All sound is off. Shift+M: on" : _musicOff ? "The music is off. M: on" : "M: music on or off    Shift+M: all sound");
+        say(_allOff ? "sound.start-all-off" : _musicOff ? "sound.start-music-off" : "sound.start");
     }
 
     public override void _UnhandledKeyInput(InputEvent @event)
@@ -40,12 +40,12 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
         if (key.ShiftPressed)
         {
             _allOff = !_allOff;
-            say(_allOff ? "All sound: off" : "All sound: on");
+            say(_allOff ? "sound.all-off" : "sound.all-on");
         }
         else
         {
             _musicOff = !_musicOff;
-            say((_musicOff ? "Music: off" : "Music: on") + (_allOff ? "    (all sound is off, Shift+M)" : ""));
+            say(_allOff ? "sound.start-all-off" : _musicOff ? "sound.music-off" : "sound.music-on");
         }
         Apply();
         _settings.SetValue(Section, "music_off", _musicOff);

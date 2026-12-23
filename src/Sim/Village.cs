@@ -16,7 +16,7 @@ public static class Village
     private const int Farthest = 20;
 
     private static readonly Amounts Supplies = Amounts.Of(
-        (Good.Wood, 40), (Good.Stone, 26), (Good.Grain, 12), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
+        (Good.Wood, 40), (Good.Stone, 60), (Good.Grain, 12), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
 
     internal static void Settle(World world, ulong seed)
     {
@@ -25,16 +25,16 @@ public static class Village
         var middle = Cell.Of(Placement.TheLand(world).Start);
 
         // The store is in the middle, and each front looks at it.
-        var store = Put(world, BuildingType.Store, new(middle.C - 2, middle.R - 4), 0);
+        var store = Put(world, BuildingType.Store, new(middle.C - 2, middle.R - 8), 0);
         world.Set(store, new Stock(Supplies));
-        Put(world, BuildingType.Hut, new(middle.C - 9, middle.R - 2), 3);
-        Put(world, BuildingType.Hut, new(middle.C - 7, middle.R + 4), 2);
-        Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 5), 2);
-        AddFarm(world, new(middle.C + 7, middle.R - 1));
+        Put(world, BuildingType.Hut, new(middle.C - 9, middle.R - 3), 3);
+        Put(world, BuildingType.Hut, new(middle.C - 7, middle.R + 5), 2);
+        Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 6), 2);
+        AddFarm(world, new(middle.C + 7, middle.R - 3));
 
         for (var i = 0; i < Adults + Children; i++)
         {
-            var place = new Cell(middle.C - 3 + (i % 5), middle.R + 1 + (i / 5)).Center;
+            var place = new Cell(middle.C - 3 + (i % 5), middle.R + (i / 5)).Center;
             var age = i < Adults ? 17 + random.Next(26) : 3 + random.Next(9);
             AddPerson(world, random, i % 2 == 0 ? Sex.Female : Sex.Male, age, place);
         }

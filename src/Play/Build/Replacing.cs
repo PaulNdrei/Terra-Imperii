@@ -1,0 +1,28 @@
+using Terra.Play.Orders;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Orders;
+
+namespace Terra.Play.Build;
+
+/// <summary>Changes many buildings to another type at once. Each one that does not fit stays as it is.</summary>
+/// <param name="Fits">The buildings that can change.</param>
+/// <param name="Refused">The other ones, each with its reason.</param>
+public sealed record Replacing(BuildingType Type, IReadOnlyList<int> Fits, IReadOnlyList<(int Building, Refusal Reason)> Refused)
+{
+    /// <summary>A farm needs a field and a road has no door, so the player places them by hand.</summary>
+    public static bool CanBecome(BuildingType type) => type is not (BuildingType.Farm or BuildingType.Road);
+
+    public static Replacing Of(World world, IEnumerable<int> buildings, BuildingType type)
+    {
+        var checks = buildings.Select(id => (id, Reason: Demolishing.CheckReplace(world, new(id), type))).ToArray();
+        return new(
+            type,
+            [.. checks.Where(check => check.Reason == Refusal.None).Select(check => check.id)],
+            [.. checks.Where(check => check.Reason != Refusal.None)]);
+    }
+
+    public Response Response => Fits.Count > 0
+        ? new(Answer.Build, Refused.Count > 0 ? "order.replace-some" : "order.replace", [.. Fits.Select(id => new Replace(id, Type))])
+        : Response.No(Refused.Count > 0 ? Refused[0].Reason : Refusal.Gone);
+}

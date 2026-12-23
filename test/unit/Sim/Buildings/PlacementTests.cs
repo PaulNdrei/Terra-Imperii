@@ -22,7 +22,7 @@ public sealed class PlacementTests
     [InlineData(BuildingType.Quarry, 20, 20, Refusal.NeedsStone)]
     [InlineData(BuildingType.Quarry, 20, 54, Refusal.None)]
     [InlineData(BuildingType.Hut, 29, 29, Refusal.SomethingInTheWay)]
-    [InlineData(BuildingType.Hut, 30, 33, Refusal.BlocksAnEntrance)]
+    [InlineData(BuildingType.Hut, 30, 36, Refusal.BlocksAnEntrance)]
     [InlineData(BuildingType.Hut, 30, 27, Refusal.NoWayIn)]
     [InlineData(BuildingType.Hut, 39, 39, Refusal.None)]
     [InlineData(BuildingType.Hut, 44, 39, Refusal.GoodsInTheWay)]
@@ -64,13 +64,24 @@ public sealed class PlacementTests
     }
 
     [Fact]
+    public void A_field_grows_along_the_line_that_the_player_draws()
+    {
+        var town = Mixed();
+        var farm = new Building(BuildingType.Farm, 20, 16, 0);
+        var field = Farms.Suggest(town.World, farm, 40, new Cell(35, 21));
+        Assert.Equal(Refusal.None, Farms.Check(town.World, farm, field));
+        Assert.Contains(new Cell(35, 21), field);
+        Assert.All(field, cell => Assert.InRange(cell.R, 18, 24));
+    }
+
+    [Fact]
     public void A_field_that_does_not_fit_gets_a_clear_reason()
     {
         var town = Mixed();
-        var farm = new Building(BuildingType.Farm, 20, 20, 0);
+        var farm = new Building(BuildingType.Farm, 20, 16, 0);
         Refusal Check(params Cell[] cells) => Farms.Check(town.World, farm, new(cells));
         Assert.Equal(Refusal.TooLarge, Check());
-        Assert.Equal(Refusal.FieldInParts, Check(new Cell(24, 20), new Cell(27, 20)));
+        Assert.Equal(Refusal.FieldInParts, Check(new Cell(28, 20), new Cell(31, 20)));
         Assert.Equal(Refusal.TooFarFromTheFarm, Check(new Cell(45, 20)));
         Assert.Equal(Refusal.NotFertile, Check(new Cell(20, 6)));
         Assert.Equal(Refusal.SomethingInTheWay, Check(new Cell(20, 20)));

@@ -23,6 +23,12 @@
           "GodotSharp": "4.7.2"
         }
       },
+      "terra.play": {
+        "type": "Project",
+        "dependencies": {
+          "Terra.Sim": "[1.0.0, )"
+        }
+      },
       "terra.sim": {
         "type": "Project"
       },

@@ -1,7 +1,10 @@
+using Terra.Play.Cities;
+using Terra.Play.Diplomacy;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Work;
@@ -32,10 +35,17 @@ public static class PersonWords
         return $"{names[person * 7 % names.Length]} {(isWoman ? family : family[..^1] + "us")}";
     }
 
+    /// <summary>A first name for a player who did not choose one yet.</summary>
+    public static string AnyName(int number) => number % 2 == 0 ? Women[number / 2 % Women.Length] : Men[number / 2 % Men.Length];
+
     public static string Job(World world, Texts texts, int person)
     {
         var entity = new Entity(person);
         var citizen = world.Get<Citizen>(entity);
+        if (world.CityName(person) is { Length: > 0 } city)
+        {
+            return texts["job.foreign", city];
+        }
         if (!Body.IsAdult(citizen, world.Now))
         {
             return texts[$"job.child.{citizen.Sex}"];
@@ -74,6 +84,10 @@ public static class PersonWords
         if (world.Has<Leaving>(entity))
         {
             return texts["doing.leaves"];
+        }
+        if (world.TryGet<Journey>(entity, out var journey))
+        {
+            return MessengerWords.Doing(texts, journey);
         }
         if (world.TryGet<Stay>(entity, out var stay))
         {

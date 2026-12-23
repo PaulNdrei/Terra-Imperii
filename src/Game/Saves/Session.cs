@@ -1,9 +1,11 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Net;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Benchmark;
 using Terra.Play.Saves;
+using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
 using SimWorld = Terra.Sim.Core.World;
@@ -16,7 +18,8 @@ namespace Terra.Game.Saves;
 /// <param name="IsMenu">The player does not play this city. Nothing of it is saved.</param>
 /// <param name="File">The file that has exactly this city, or null for a city that is not on the disk.</param>
 /// <param name="IsTrip">The camera trip of the benchmark goes through it.</param>
-public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false);
+/// <param name="Turns">The other players of a shared city, or null.</param>
+public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null);
 
 /// <summary>
 /// Goes from one game to another one. Each game is a new scene, so nothing of the old city can stay. `--menu=1` shows
@@ -60,7 +63,13 @@ internal static class Session
         return start ?? (Arguments.Value("benchmark") is not null ? ForTrip() : IsForPlayer ? Menu() : ForOptions());
     }
 
-    public static Start New(ulong map) => New(NewGame.Create(map, []));
+    // A picture or a measure can ask for a land with one city.
+    private static bool HasNeighbor => Arguments.Value("neighbor") != "0";
+
+    public static Start New(ulong map) => New(NewGame.Create(map, [], HasNeighbor));
+
+    /// <summary>A new city on a real part of the Earth, such as "latium".</summary>
+    public static Start New(string place) => New(NewGame.Create(place, [], HasNeighbor));
 
     private static Start New(SimWorld world) => new(world, new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
 
@@ -98,14 +107,16 @@ internal static class Session
             return;
         }
         _next = next ?? Menu();
+        Together.KeepOnly(_next.Turns);
         tree.ReloadCurrentScene();
     }
 
     // `--map=latium` opens a real place. `--seed=2` and the options of `Demo` make the city of a picture or a test.
     private static Start ForOptions()
     {
-        var start = Arguments.Value("map") is { } map ? New(NewGame.Create(map, [])) : New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
+        var start = Arguments.Value("map") is { } map ? New(map) : New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
         Demo.Prepare(start.World);
+        start = Arguments.Value("shared") is null ? start : Together.Host(start);
 
         // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.
         return Arguments.Value("motion") is null ? start : start with { IsMenu = true, Header = start.Header with { Speed = 0 } };

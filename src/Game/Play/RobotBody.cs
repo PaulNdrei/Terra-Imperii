@@ -1,6 +1,7 @@
 using System.Globalization;
 using Godot;
 using Terra.Game.Camera;
+using Terra.Play.Cities;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
@@ -129,7 +130,7 @@ internal sealed partial class Robot
 
     private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
 
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "parent" or "free-hands" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "parent" or "free-hands" or "their-person" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
 
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
@@ -173,7 +174,7 @@ internal sealed partial class Robot
         play.World.All<Doing>().Where(item => item.Component.Act.Deed == Enum.Parse<Deed>(deed)).Select(item => item.Entity);
 
     // Each home, with the number of its people who are inside.
-    private IEnumerable<(Entity Home, int Count)> Together() => play.World.All<Resident>()
+    private IEnumerable<(Entity Home, int Count)> Together() => play.World.Ours<Resident>()
         .GroupBy(item => item.Component.Home)
         .Select(home => (new Entity(home.Key), home.Count(item => play.World.Get<Building>(new(home.Key)).Covers(Cell.Of(play.World.Get<Position>(item.Entity))))));
 
@@ -201,12 +202,18 @@ internal sealed partial class Robot
         GetTree().Root.FindChildren("*", owned: false).OfType<Life.Grazers>().Select(group => group.DeerHome).FirstOrDefault(at => at is not null)
         ?? throw new InvalidOperationException("No deer came.");
 
+    // Only the ones whom a click finds: a person or a house can be before them. That changes from click to click, so a second
+    // click asks for an `other-person`, who is not selected yet. Else it can find the same person again.
+    private Entity Person(bool isOther, int number) => play.World.Ours<Citizen>()
+        .Where(item => Body.IsAdult(item.Component, play.World.Now)).Select(item => item.Entity)
+        .Where(person => CanClick(person) && !(isOther && play.Selection.Has(person.Id))).ElementAt(number);
+
     // The nearest part of a field that waits for the harvest.
-    private Vector2 Ripe() => play.World.All<Plot>().Where(item => item.Component.Stage(play.World.Now) == PlotStage.Ripe)
+    private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World.Now) == PlotStage.Ripe)
         .Select(item => play.World.Get<Position>(item.Entity)).Select(at => new Vector2(at.X / 1000f, at.Z / 1000f))
         .MinBy(at => at.DistanceTo(direct.Place));
 
-    private IEnumerable<Entity> Parents() => play.World.All<Citizen>().Select(item => item.Entity)
+    private IEnumerable<Entity> Parents() => play.World.Ours<Citizen>().Select(item => item.Entity)
         .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));
 
     private bool CanClick(Entity person)

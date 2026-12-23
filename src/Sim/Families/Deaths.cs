@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -23,7 +24,7 @@ internal static class Deaths
                 world.Set(other, new Grief(world.Now));
             }
         }
-        CityLog.Change(world, log => cause switch
+        CityLog.Change(world, Ownership.Of(world, person), log => cause switch
         {
             DeathCause.OldAge => log with { DiedOfAge = log.DiedOfAge + 1 },
             DeathCause.Hunger => log with { DiedOfHunger = log.DiedOfHunger + 1 },
@@ -37,7 +38,7 @@ internal static class Deaths
             DeathCause.Thirst => NoticeKind.DiedOfThirst,
             _ => NoticeKind.DiedOfCold,
         };
-        News.Report(world, kind, cause == DeathCause.OldAge ? Severity.Info : Severity.Danger, at);
+        News.Report(world, kind, cause == DeathCause.OldAge ? Severity.Info : Severity.Danger, at, city: Ownership.Of(world, person));
         world.Destroy(person);
     }
 
@@ -52,11 +53,11 @@ internal static class Deaths
         at = Reach.Ground(world, at);
         if (hands.Amount > 0)
         {
-            Piles.Drop(world, at, hands.Load, hands.Amount);
+            Piles.Drop(world, at, hands.Load, hands.Amount, Ownership.Of(world, person));
         }
         if (hands.HasTool)
         {
-            Piles.Drop(world, at, hands.Tool, 1);
+            Piles.Drop(world, at, hands.Tool, 1, Ownership.Of(world, person));
         }
         world.Set(person, Hands.Empty);
     }

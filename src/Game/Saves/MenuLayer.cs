@@ -2,6 +2,7 @@ using System.Globalization;
 using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Interface;
+using Terra.Game.Net;
 using Terra.Game.Shell;
 using Terra.Play.Saves;
 using Terra.Play.Words;
@@ -89,6 +90,24 @@ internal abstract partial class MenuLayer : CanvasLayer
         Go(page);
     }
 
+    /// <summary>The other menu has a way back, and this one waits behind it.</summary>
+    protected void Lend(MenuLayer other)
+    {
+        _middle.Visible = false;
+        Say("");
+        other.Closed += () =>
+        {
+            other.QueueFree();
+            Interrupt(ShowFirst);
+        };
+        AddChild(other);
+    }
+
+    /// <summary>The player goes back to the menu that opened this one.</summary>
+    protected event Action? Closed;
+
+    protected void Return() => Closed?.Invoke();
+
     /// <summary>Shows a column of controls on a plate.</summary>
     protected void Page(string title, params Control[] parts)
     {
@@ -114,35 +133,6 @@ internal abstract partial class MenuLayer : CanvasLayer
     }
 
     protected static StoneButton Choice(string key, Action press, int size = 19, bool isMain = false) => new(key, Texts[key], press, size, isMain);
-
-    protected void ShowNew()
-    {
-        var number = new LineEdit { Text = $"{(Session.Folder.Newest is null ? Session.FirstMap : Other())}", MaxLength = 9, Alignment = HorizontalAlignment.Center };
-        number.AddThemeFontSizeOverride("font_size", 24);
-        number.AddThemeColorOverride("font_color", Style.Ink);
-        number.AddThemeColorOverride("caret_color", Style.Ink);
-        number.AddThemeStyleboxOverride("normal", Style.Box(new Color("fffaf0"), Style.Bronze, 5, 2));
-        number.AddThemeStyleboxOverride("focus", Style.Box(new Color(1, 1, 1, 0), Style.Terracotta, 5, 2));
-        number.TextChanged += text =>
-        {
-            var digits = string.Concat(text.Where(char.IsAsciiDigit));
-            if (digits != text)
-            {
-                number.Text = digits;
-                number.CaretColumn = digits.Length;
-            }
-        };
-        void Begin() => Leave(() => Session.New(ulong.TryParse(number.Text, CultureInfo.InvariantCulture, out var map) ? map : Session.FirstMap));
-        number.TextSubmitted += _ => Begin();
-        Page(
-            Texts["menu.new"],
-            Choice("menu.begin", Begin, 26, true),
-            Centered(Style.Text(Texts["menu.map"], 16)),
-            number,
-            Choice("menu.other-map", () => number.Text = $"{Other()}"),
-            Style.Paragraph(Texts["menu.new.help"], PageWidth, 14, Style.SoftInk),
-            Choice("menu.back", () => Go(ShowFirst)));
-    }
 
     protected void ShowLoad()
     {
@@ -206,6 +196,12 @@ internal abstract partial class MenuLayer : CanvasLayer
             Texts["menu.options"],
             new StoneButton("menu.language", Texts["menu.language", Texts["menu.language.name"]], () =>
             {
+                if (Together.IsOn)
+                {
+                    // Another language needs a new scene, and the other players do not wait for it.
+                    Say(Texts["together.no-language"]);
+                    return;
+                }
                 Language.Turn();
                 var current = Current();
                 Leave(() => current, false);
@@ -248,12 +244,12 @@ internal abstract partial class MenuLayer : CanvasLayer
                 Change();
             }
         }
-        catch (SaveException error)
+        catch (Exception error) when (error is SaveException or MenuException)
         {
-            GD.PushWarning($"The save did not open: {error}");
+            GD.PushWarning($"The city did not open: {error}");
             _middle.Visible = true;
             _page();
-            Say(SaveWords.Problem(Texts, error.Problem));
+            Say(error is SaveException save ? SaveWords.Problem(Texts, save.Problem) : error.Message);
         }
     }
 
@@ -324,3 +320,6 @@ internal abstract partial class MenuLayer : CanvasLayer
 
     private static int Other() => Random.Shared.Next(1, 10_000);
 }
+
+/// <summary>Another city cannot come. The message is for the player.</summary>
+internal sealed class MenuException(string words) : Exception(words);

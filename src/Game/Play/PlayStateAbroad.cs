@@ -1,0 +1,48 @@
+using Terra.Play.Diplomacy;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+
+namespace Terra.Game.Play;
+
+/// <summary>What the player does with the other city.</summary>
+internal sealed partial class PlayState
+{
+    /// <summary>The other city of the map, or null.</summary>
+    public int? Neighbor { get; } = RelationWords.Neighbor(world);
+
+    /// <summary>The page about the neighbor is on the screen.</summary>
+    public bool IsRelationOpen { get; set; }
+
+    public void ToggleRelation() => IsRelationOpen = !IsRelationOpen && Neighbor is not null;
+
+    /// <summary>Goes to the messenger who waits. The panel of the selection shows the words and the answers.</summary>
+    public void Talk()
+    {
+        if (MessengerWords.Waiting(world) is { } person)
+        {
+            IsRelationOpen = false;
+            Selection.Set([person]);
+            GoTo([person]);
+        }
+    }
+
+    /// <summary>Tells the messenger the answer. The own city of the messenger hears it only later.</summary>
+    public void Reply(int person, Choice choice)
+    {
+        Give([MessengerWords.Answer(person, choice)]);
+        Say(texts["said.answer"]);
+        Selection.Click(0, false);
+    }
+
+    /// <summary>Moves the camera to the other city.</summary>
+    public void VisitNeighbor()
+    {
+        if (Neighbor is { } city)
+        {
+            LookAt(Ownership.Middle(world, city));
+        }
+    }
+
+    public void LookAt(Position at) => camera.GoTo(new(at.X / 1000f, at.Z / 1000f));
+}

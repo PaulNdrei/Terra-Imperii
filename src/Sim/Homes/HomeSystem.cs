@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -25,14 +26,22 @@ public sealed class HomeSystem(Ways ways) : ISystem
         {
             return;
         }
-        var homes = new HomeList(world);
-        var units = FamilyUnits.All(world);
+        foreach (var city in Ownership.Cities(world))
+        {
+            Tick(world, city);
+        }
+    }
+
+    private void Tick(World world, int city)
+    {
+        var homes = new HomeList(world, city);
+        var units = FamilyUnits.All(world, city);
         var hasMoved = false;
         foreach (var unit in units)
         {
             hasMoved |= Settle(homes, unit, hasMoved);
         }
-        Describe(world, homes);
+        Describe(world, city, homes);
     }
 
     /// <summary>The straight way between two buildings, in metres.</summary>
@@ -73,12 +82,12 @@ public sealed class HomeSystem(Ways ways) : ISystem
         return false;
     }
 
-    private void Describe(World world, HomeList homes)
+    private void Describe(World world, int city, HomeList homes)
     {
-        var hasBread = world.All<Stock>().Any(item =>
+        var hasBread = Ownership.All<Stock>(world, city).Any(item =>
             item.Component.Held[Good.Bread] > 0 && !world.Has<Site>(item.Entity) && Storage.Offers(world, item.Entity, Good.Bread));
         // A home that somebody takes down has no family any more, so carriers can empty its pantry.
-        foreach (var (home, _) in world.All<Household>())
+        foreach (var (home, _) in Ownership.All<Household>(world, city))
         {
             if (!Storage.IsReady(world, home))
             {
@@ -98,9 +107,9 @@ public sealed class HomeSystem(Ways ways) : ISystem
                 : new Household(
                     people,
                     !hasBread,
-                    _springs.Metres(world, building.Entrance),
-                    IsNear(world, building, BuildingType.Temple),
-                    IsNear(world, building, BuildingType.Market));
+                    _springs.Metres(world, building.Entrance, city),
+                    IsNear(world, city, building, BuildingType.Temple),
+                    IsNear(world, city, building, BuildingType.Market));
             if (next != known)
             {
                 world.Set(home, next);
@@ -108,9 +117,9 @@ public sealed class HomeSystem(Ways ways) : ISystem
         }
     }
 
-    private static bool IsNear(World world, Building home, BuildingType type)
+    private static bool IsNear(World world, int city, Building home, BuildingType type)
     {
-        foreach (var (entity, building) in world.All<Building>())
+        foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
             if (building.Type == type && Storage.IsReady(world, entity) && Metres(home, building) <= ServiceMetres)
             {
@@ -131,10 +140,10 @@ internal sealed class HomeList
     private readonly List<(Entity Home, Building Building, HomeKind Kind)> _homes = [];
     private readonly Dictionary<int, int> _people = [];
 
-    public HomeList(World world)
+    public HomeList(World world, int city)
     {
         _world = world;
-        foreach (var (entity, building) in world.All<Building>())
+        foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
             if (HomeKinds.Of(building.Type) is { } kind && Storage.IsReady(world, entity))
             {
@@ -142,7 +151,7 @@ internal sealed class HomeList
                 _people[entity.Id] = 0;
             }
         }
-        foreach (var (person, resident) in world.All<Resident>())
+        foreach (var (person, resident) in Ownership.All<Resident>(world, city))
         {
             if (!_people.TryGetValue(resident.Home, out var people))
             {

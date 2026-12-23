@@ -65,6 +65,7 @@ const second = first[0]
             run("rule tests", test("Sim")),
             run("play tests", test("Play")),
             run("update tests", test("Updates")),
+            run("network tests", test("Net")),
             run("game tests", [dotnet, "test", "test/unit/Game", "--no-build"]),
           ]),
     ])

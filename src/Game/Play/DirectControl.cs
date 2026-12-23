@@ -4,6 +4,7 @@ using Terra.Game.Camera;
 using Terra.Game.Goods;
 using Terra.Game.Land;
 using Terra.Game.People;
+using Terra.Play.Cities;
 using Terra.Play.Direct;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
@@ -78,8 +79,13 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     /// <summary>The player becomes this person.</summary>
     public void Start(int person, bool isFirstPerson)
     {
-        if (_lead is not null || !play.World.Has<Citizen>(new(person)))
+        if (_lead is not null || !play.World.Has<Citizen>(new(person)) || play.World.IsForeign(person))
         {
+            return;
+        }
+        if (play.Party?.LedBy(person) is { } leader)
+        {
+            play.Say(play.Texts["together.led", leader]);
             return;
         }
         _lead = new(play.Clock, play.Texts, person);
@@ -96,6 +102,12 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         if (_lead is { IsOver: true })
         {
             Leave();
+        }
+        else if (_lead is not null && play.Party?.LedBy(Person) is { } leader)
+        {
+            // Another player took the same body a moment earlier.
+            Leave();
+            play.Say(play.Texts["together.led", leader]);
         }
     }
 

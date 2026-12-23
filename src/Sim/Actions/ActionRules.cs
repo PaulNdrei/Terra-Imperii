@@ -1,10 +1,13 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -26,6 +29,7 @@ public static class ActionRules
         var refusal = Check(world, person, act);
         if (refusal == Refusal.None)
         {
+            world.Remove<Waypoint>(person);
             world.Set(person, new Doing(act, world.Now, End(world, person, act)));
         }
         return refusal;
@@ -59,6 +63,10 @@ public static class ActionRules
         if (!Reach.At(world, from, target))
         {
             return Refusal.TooFar;
+        }
+        if (act.Deed != Deed.Enter && !IsAllowed(world, person, act, target))
+        {
+            return Refusal.NotOurs;
         }
         if (act.Deed is Deed.Chop or Deed.Build or Deed.Sow or >= Deed.Dig && world.Get<Hands>(person).Load != Good.None)
         {
@@ -137,6 +145,14 @@ public static class ActionRules
             _ => 0,
         };
         return ticks == 0 ? 0 : world.Now + ticks;
+    }
+
+    // Nobody takes from another city or works there, but a visitor can bring and take what the two cities agreed. A tree
+    // belongs to nobody.
+    private static bool IsAllowed(World world, Entity person, Act act, Entity target)
+    {
+        var owner = Ownership.Of(world, target);
+        return owner == Ownership.Of(world, person) || world.Has<Tree>(target) || JourneySteps.MayTouch(world, person, act, owner);
     }
 
     private static Refusal OnTheMap(World world, Position place)

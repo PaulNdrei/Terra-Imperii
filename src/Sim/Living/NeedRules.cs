@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -37,6 +38,11 @@ internal static class NeedRules
         if (!world.TryGet<Building>(target, out var building))
         {
             return Refusal.Gone;
+        }
+        // A guest can drink, but the beds and the fires are for the own people.
+        if (act.Deed != Deed.Drink && Ownership.Of(world, target) != Ownership.Of(world, person))
+        {
+            return Refusal.NotOurs;
         }
         if (!Storage.IsReady(world, target))
         {

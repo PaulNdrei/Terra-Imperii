@@ -1,0 +1,24 @@
+# The guest of together.txt. It finds the city by itself.
+# options: --menu=1 --size=1280x720 --quality=low
+expect menu
+click menu.together
+until cities:1 120
+click together.join-row
+reload
+expect menu:0
+expect players:2
+wheel -4
+key B
+key Q
+click place:Hut:4,14
+until site:Hut 30
+key F5
+expect saves:0
+wait 2
+key Esc
+expect menu
+click together.leave
+reload
+expect menu
+expect players:0
+expect saves:0

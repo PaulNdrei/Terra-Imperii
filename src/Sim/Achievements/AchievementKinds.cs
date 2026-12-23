@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
@@ -47,10 +48,10 @@ public static class AchievementKinds
 
     public static IReadOnlyList<AchievementKind> All { get; } =
     [
-        new(Achievement.FreshWater, Branch.Welfare, world => new(world.All<Household>().Count(item => item.Component.WaterMetres <= NearWater), 4)),
+        new(Achievement.FreshWater, Branch.Welfare, world => new(Ours<Household>(world).Count(item => item.Component.WaterMetres <= NearWater), 4)),
         new(Achievement.SafeYear, Branch.Welfare, world => new((int)((world.Now - SafeSince(world)) / Calendar.TicksPerDay), Calendar.DaysPerYear)),
-        new(Achievement.RoofForAll, Branch.Welfare, world => new(world.All<Resident>().Count, 20)),
-        new(Achievement.GoodLife, Branch.Welfare, world => new(world.All<Household>().Count(item => item.Component is { HasTemple: true, HasMarket: true }), 5)),
+        new(Achievement.RoofForAll, Branch.Welfare, world => new(Ours<Resident>(world).Count, 20)),
+        new(Achievement.GoodLife, Branch.Welfare, world => new(Ours<Household>(world).Count(item => item.Component is { HasTemple: true, HasMarket: true }), 5)),
         new(Achievement.FullStores, Branch.Welfare, world => new(Pantry.FoodDays(world) / 100, FullDays)),
         new(Achievement.HappyPeople, Branch.Welfare, world => new(Happy(world), 30)),
         new(Achievement.HappyCity, Branch.Welfare, world => new(Happy(world), 75)),
@@ -81,32 +82,36 @@ public static class AchievementKinds
     /// <summary>The people who died because the city did not care for them.</summary>
     internal static int Losses(World world) => CityLog.Of(world) is var log ? log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold : 0;
 
+    // The neighbor has the same rules, but only the city of the player gets achievements.
+    private static IReadOnlyList<(Entity Entity, T Component)> Ours<T>(World world)
+        where T : class => Ownership.All<T>(world, Ownership.FirstCity);
+
     // With no component yet, only a city with no loss knows its time.
     private static long SafeSince(World world) =>
         world.All<SafeTime>() is [var item, ..] ? item.Component.Since : Losses(world) == 0 ? 0 : world.Now;
 
     // A person who goes away does not belong to the city any more.
-    private static int People(World world) => world.All<Citizen>().Count(item => !world.Has<Leaving>(item.Entity));
+    private static int People(World world) => Ours<Citizen>(world).Count(item => !world.Has<Leaving>(item.Entity));
 
-    private static int Happy(World world) => world.All<Mood>().Count(item => item.Component.Value >= HappyMood && !world.Has<Leaving>(item.Entity));
+    private static int Happy(World world) => Ours<Mood>(world).Count(item => item.Component.Value >= HappyMood && !world.Has<Leaving>(item.Entity));
 
     private static int Ready(World world, BuildingType type) =>
-        world.All<Building>().Count(item => item.Component.Type == type && Storage.IsReady(world, item.Entity));
+        Ours<Building>(world).Count(item => item.Component.Type == type && Storage.IsReady(world, item.Entity));
 
     // A hut counts until it is gone. An order to demolish it is not enough, because the player can take that back.
     private static int Huts(World world) =>
-        world.All<Building>().Count(item => item.Component.Type == BuildingType.Hut && !world.Has<Site>(item.Entity));
+        Ours<Building>(world).Count(item => item.Component.Type == BuildingType.Hut && !world.Has<Site>(item.Entity));
 
-    private static bool IsWorking(World world, BuildingType type) => world.All<Building>().Any(item =>
+    private static bool IsWorking(World world, BuildingType type) => Ours<Building>(world).Any(item =>
         item.Component.Type == type && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count > 0);
 
-    private static int BestLevel(World world) => world.All<Skills>()
+    private static int BestLevel(World world) => Ours<Skills>(world)
         .Select(item => Enum.GetValues<Skill>().Max(item.Component.Level)).DefaultIfEmpty().Max();
 
     // Both live here: a family of three generations.
     private static bool HasGrandparent(World world)
     {
-        return world.All<Family>().Any(item => IsGrandchild(item.Component.Mother) || IsGrandchild(item.Component.Father));
+        return Ours<Family>(world).Any(item => IsGrandchild(item.Component.Mother) || IsGrandchild(item.Component.Father));
 
         bool IsGrandchild(int parent) => Family.Of(world, new(parent)) is var its && (Lives(its.Mother) || Lives(its.Father));
         bool Lives(int id) => world.Has<Needs>(new(id)) && !world.Has<Leaving>(new(id));

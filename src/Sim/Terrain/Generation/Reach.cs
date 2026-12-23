@@ -29,6 +29,9 @@ internal sealed class Reach
         }
     }
 
+    /// <summary>A walker can come to the cell itself.</summary>
+    public bool At(int c, int r) => _reached[c, r];
+
     /// <summary>A walker can come to the cell of the place, or to one of the eight cells around it.</summary>
     public bool Beside(int x, int z)
     {

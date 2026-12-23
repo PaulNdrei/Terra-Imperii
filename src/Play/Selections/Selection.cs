@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Sim.Core;
 
 namespace Terra.Play.Selections;
@@ -92,7 +93,18 @@ public sealed class Selection
         Changed();
     }
 
-    public void SaveGroup(int number) => _groups[number - 1] = [.. _items];
+    /// <summary>It is false when nothing of the selection can be in a group.</summary>
+    public bool SaveGroup(World world, int number)
+    {
+        // A group is for orders, and a neighbor takes none. So a look at a neighbor never takes a group away.
+        int[] ours = [.. _items.Where(id => !world.IsForeign(id))];
+        if (ours.Length == 0 && _items.Count > 0)
+        {
+            return false;
+        }
+        _groups[number - 1] = ours;
+        return true;
+    }
 
     /// <summary>Selects a group. It is false when nobody of the group is left.</summary>
     public bool LoadGroup(World world, int number)
@@ -139,7 +151,8 @@ public sealed class Selection
         }
     }
 
-    private static int Rank(Kind kind) => kind.Thing switch
+    // A box means "my people" or "my buildings", so a guest never disturbs it.
+    private static int Rank(Kind kind) => kind.IsForeign ? 0 : kind.Thing switch
     {
         Thing.Adult => 4,
         Thing.Child => 3,

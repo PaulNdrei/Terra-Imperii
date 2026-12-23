@@ -5,6 +5,7 @@ using Terra.Game.Interface;
 using Terra.Game.Land;
 using Terra.Game.Shell;
 using Terra.Play.Build;
+using Terra.Play.Cities;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
@@ -170,7 +171,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         var world = play.World;
         var number = parts[^1] is var last && int.TryParse(last, CultureInfo.InvariantCulture, out var value) ? value : 1;
         BuildingType Type() => Enum.Parse<BuildingType>(parts[1]);
-        int Count(Func<Entity, bool> isWanted) => world.All<Building>().Count(item => item.Component.Type == Type() && isWanted(item.Entity));
+        int Count(Func<Entity, bool> isWanted) => world.Ours<Building>().Count(item => item.Component.Type == Type() && isWanted(item.Entity));
         return parts[0] switch
         {
             "selected" => play.Selection.Items.Count == number,
@@ -193,7 +194,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "doing" => At(parts[1]).Any(),
             "parent" => Parents().Any(),
             "idle" => CityWords.Idle(world).Count >= number,
-            "home" => world.All<Resident>().Count >= number,
+            "home" => world.Ours<Resident>().Count >= number,
 
             // The first plate shows this problem.
             "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
@@ -207,8 +208,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "site" => Count(world.Has<Site>) >= number,
             "down" => Count(world.Has<Demolition>) is var down && (number == 0 ? down == 0 : down >= number),
             "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
-            "stored" => world.All<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) >= number,
-            "workers" => world.All<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
+            "stored" => world.Ours<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) >= number,
+            "workers" => world.Ours<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
+            _ when Neighbor(parts, number) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -233,7 +235,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             return Part(text[5..])?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No part of a panel has the name {text[5..]}.");
         }
-        if (text.Split('.')[0] is "menu" or "saves" or "quality" or "screen" or "limit" or "trip" or "credits")
+        if (text.Split('.')[0] is "menu" or "together" or "saves" or "quality" or "screen" or "limit" or "trip" or "credits")
         {
             return MenuButton(text);
         }
@@ -255,11 +257,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             case "ground":
                 return middle + Pair(parts[1]);
-            case "person":
-                // Only the ones whom a click finds: another person or a house can be before them.
-                return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity).Where(CanClick).ElementAt(number));
+            case "person" or "other-person":
+                return Of(Person(parts[0] == "other-person", number));
             case "free-hands":
-                return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
+                return Of(world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
             case "deer":
                 return Deer();
             case "family":
@@ -282,7 +283,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "my-tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
             case "door":
-                return Door(world.All<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
+                return Door(world.Ours<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
             case "ripe":
                 return Ripe();
             case "quarry":
@@ -292,9 +293,11 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 var wish = Pair(parts[2]);
                 var draft = Demo.Near(world, Enum.Parse<BuildingType>(parts[1]), (int)wish.X, (int)wish.Y, 0) ?? throw new InvalidOperationException("Nothing fits.");
                 return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
+            case "messenger" or "theirs" or "their-place" or "their-person" or "their-tree":
+                return Abroad(parts);
             default:
                 var type = Enum.Parse<BuildingType>(parts[0]);
-                return Of(world.All<Building>().Where(item => item.Component.Type == type).ElementAt(number).Entity);
+                return Of(world.Ours<Building>().Where(item => item.Component.Type == type).ElementAt(number).Entity);
         }
     }
 

@@ -18,6 +18,9 @@ internal sealed partial class Marks : Node3D
     public static readonly Color Selected = new(1f, 0.93f, 0.62f, 0.95f);
     public static readonly Color Hovered = new(1f, 1f, 1f, 0.5f);
     public static readonly Color Fits = new("9bd35a");
+
+    /// <summary>It fits, but another city will complain.</summary>
+    public static readonly Color Risky = new("f0a92e");
     public static readonly Color Refused = new("e2593a");
     private static readonly Color Helper = new(0.72f, 0.88f, 1f, 0.6f);
 
@@ -96,7 +99,7 @@ internal sealed partial class Marks : Node3D
 
     private void Outlines(HashSet<int> active)
     {
-        var doomed = Terra.Play.Build.Waiting.Demolitions(_play.World);
+        var doomed = Terra.Play.Build.Waiting.Demolitions(_play.Clock.Waiting);
         var wanted = _play.Selection.Items.Append(Hover).Concat(doomed).Where(_play.City.Views.ContainsKey).ToHashSet();
         foreach (var gone in _outlines.Keys.Where(id => !wanted.Contains(id)).ToList())
         {

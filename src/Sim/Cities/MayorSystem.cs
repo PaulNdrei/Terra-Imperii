@@ -1,0 +1,182 @@
+using Terra.Sim.Borders;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Orders;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Cities;
+
+/// <summary>
+/// Plays each neighbor with the orders of a player: one site at a time, the most urgent need first. It wants to live
+/// well and not to win, so it stops to grow at the size of a small town.
+/// </summary>
+public sealed class MayorSystem(Ways ways) : ISystem
+{
+    private const int Interval = 400;
+    private const int MostBeds = 66;
+    private const int Farthest = 44;
+    private const int FarQuarry = 80;
+    private const int FieldCells = 80;
+    private const int LeastField = 40;
+
+    /// <summary>The wood for the next camp.</summary>
+    private const int WoodReserve = 6;
+
+    // Looks for a forest: this many trees stand for all of them.
+    private const int Samples = 40;
+    private const int FarForest = 75;
+    private const int Grove = 10;
+
+    private readonly Territory _territory = new();
+    private readonly Woods _woods = new(ways);
+
+    public void Tick(World world)
+    {
+        foreach (var (entity, city) in world.All<City>())
+        {
+            if ((world.Now + (entity.Id * 7L)) % Interval == 0 && Ownership.All<Needs>(world, entity.Id).Count > 0)
+            {
+                new Town(world, entity.Id, Cell.Of(city.Middle), _territory, _woods).Decide();
+            }
+        }
+    }
+
+    private sealed class Town(World world, int city, Cell middle, Territory territory, Woods woods)
+    {
+        private readonly IReadOnlyList<(Entity Entity, Building Building)> _buildings = Ownership.All<Building>(world, city);
+
+        public void Decide()
+        {
+            var people = Ownership.All<Needs>(world, city).Count;
+            var camps = _buildings.Where(item => item.Building.Type == BuildingType.WoodCamp).ToArray();
+            var empty = camps.FirstOrDefault(item => !woods.HasTree(world, item.Building));
+            var live = camps.Count(item => woods.HasTree(world, item.Building));
+            var beds = _buildings.Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
+            var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Pantry.FuelDays(world, city) < 150;
+            var isBusy = _buildings.Any(item => !Storage.IsReady(world, item.Entity));
+            // Each step is true when it gave an order. A city without wood dies, so a camp never waits for another site.
+            _ = ((live == 0 || (isCold && live < 1 + (people / 20)) || (!isBusy && live < 2 && Market.Sells(world, city, Good.Wood))) && Camp())
+                || isBusy
+                || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
+                || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
+                || (Has(BuildingType.Farm) < 1 + (people / 18) + (Market.Sells(world, city, Good.Bread, Good.Grain) ? 1 : 0) && Farm())
+                || (Has(BuildingType.Quarry) == 0 && Quarry())
+                || (Has(BuildingType.Mill) == 0 && Build(BuildingType.Mill, 6))
+                || (Has(BuildingType.Bakery) < 1 + (people / 45) && Build(BuildingType.Bakery, 6))
+                || (Has(BuildingType.Store) < 1 + (people / 45) && Build(BuildingType.Store, 8))
+                || (Has(BuildingType.Well) < 1 + (people / 30) && Build(BuildingType.Well, 14))
+                || (people > 40 && Has(BuildingType.Market) == 0 && Build(BuildingType.Market, 5))
+                || (people > 45 && Has(BuildingType.Temple) == 0 && Build(BuildingType.Temple, 5))
+                || (beds < Math.Min(MostBeds, people + 5) && ((people > 40 && Build(BuildingType.BrickHouse, 5)) || Build(BuildingType.Hut, 5)));
+        }
+
+        private int Has(BuildingType type) => _buildings.Count(item => item.Building.Type == type);
+
+        private bool Order(Order order)
+        {
+            OrderSystem.Give(world, order, 0, city);
+            return true;
+        }
+
+        // A site that waits for goods which the city does not have stops everything else.
+        private bool CanPay(BuildingType type)
+        {
+            var cost = BuildingKinds.Of(type).Cost;
+            return Pantry.Wood(world, city) >= cost[Good.Wood] + WoodReserve
+                && Pantry.Count(world, city, Good.Stone) >= cost[Good.Stone];
+        }
+
+        private bool Build(BuildingType type, int from) => CanPay(type)
+            && Near(type, middle, from, Farthest) is { } place && Order(new PlaceBuilding(type, place.Column, place.Row, place.Turn));
+
+        private bool Farm()
+        {
+            for (var from = 12; from < Farthest && CanPay(BuildingType.Farm); from += 8)
+            {
+                if (Near(BuildingType.Farm, middle, from, Farthest) is { } place
+                    && Farms.Suggest(world, place, FieldCells) is { Count: >= LeastField } field && field.All(IsFree)
+                    && Farms.Check(world, place, field) == Refusal.None)
+                {
+                    return Order(new PlaceFarm(place.Column, place.Row, place.Turn, field));
+                }
+            }
+            return false;
+        }
+
+        // The nearest stone that is not on the land of somebody else. Without it, the city must trade.
+        private bool Quarry()
+        {
+            var land = Placement.TheLand(world);
+            Building? best = null;
+            var nearest = FarQuarry;
+            for (var r = middle.R - FarQuarry; r <= middle.R + FarQuarry; r += 3)
+            {
+                for (var c = middle.C - FarQuarry; c <= middle.C + FarQuarry; c += 3)
+                {
+                    var apart = Math.Max(Math.Abs(c - middle.C), Math.Abs(r - middle.R));
+                    var place = new Building(BuildingType.Quarry, c, r, 0);
+                    if (apart < nearest && c >= 0 && r >= 0 && c < land.Columns && r < land.Rows
+                        && land.GroundAt(c * Land.CellSize, r * Land.CellSize) == Ground.Stone
+                        && IsFree(new(c, r)) && Placement.Check(world, place) == Refusal.None && CanWalkTo(place.Entrance))
+                    {
+                        (best, nearest) = (place, apart);
+                    }
+                }
+            }
+            return best != null && Order(new PlaceBuilding(best.Type, best.Column, best.Row, best.Turn));
+        }
+
+        private bool Camp()
+        {
+            var trees = world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity)))
+                .Where(cell => Math.Max(Math.Abs(cell.C - middle.C), Math.Abs(cell.R - middle.R)) < FarForest && IsFree(cell)).ToArray();
+            var best = trees.Where((_, i) => i % Math.Max(1, trees.Length / Samples) == 0)
+                .Select(cell => (Cell: cell, Score: Math.Max(Math.Abs(cell.C - middle.C), Math.Abs(cell.R - middle.R))
+                    - (2 * Math.Min(25, trees.Count(other => Math.Abs(other.C - cell.C) < Grove && Math.Abs(other.R - cell.R) < Grove)))
+                    + (100 * _buildings.Count(item => item.Building.Type == BuildingType.WoodCamp
+                        && Math.Abs(item.Building.Column - cell.C) + Math.Abs(item.Building.Row - cell.R) < 2 * Grove))))
+                .OrderBy(item => item.Score).ThenBy(item => item.Cell.R).ThenBy(item => item.Cell.C).Take(3);
+            return best.Any(item => Near(BuildingType.WoodCamp, item.Cell, 0, 12) is { } place
+                && Order(new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn)));
+        }
+
+        // The nearest place in growing squares, with a lane of one cell to the next building.
+        private Building? Near(BuildingType type, Cell around, int from, int to)
+        {
+            for (var ring = from; ring < to; ring += 2)
+            {
+                for (var r = -ring; r <= ring; r += 2)
+                {
+                    var isSide = Math.Abs(r) == ring;
+                    for (var c = -ring; c <= ring; c += isSide ? 2 : Math.Max(1, 2 * ring))
+                    {
+                        // The front looks at the middle.
+                        var turn = isSide ? (r < 0 ? 0 : 2) : c < 0 ? 3 : 1;
+                        var place = new Building(type, around.C + c, around.R + r, turn);
+                        if (HasLane(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place) == Refusal.None
+                            && CanWalkTo(place.Entrance))
+                        {
+                            return place;
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        private bool HasLane(Building place) => _buildings.All(item => item.Building is var other
+            && (place.Column > other.Column + other.Columns || other.Column > place.Column + place.Columns
+                || place.Row > other.Row + other.Rows || other.Row > place.Row + place.Rows));
+
+        private bool IsFree(Cell cell) => territory.At(world, cell) is not { } holder || holder == city;
+
+        private bool CanWalkTo(Cell cell) => woods.CanWalk(world, _buildings[0].Building.Entrance, cell);
+    }
+}

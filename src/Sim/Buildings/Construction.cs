@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
@@ -10,11 +11,12 @@ public static class Construction
     public const int MostBuilders = 4;
 
     /// <summary>Puts a building in the world. The caller checks the place first.</summary>
-    internal static Entity Found(World world, Building building, bool ready)
+    internal static Entity Found(World world, Building building, bool ready, int city = Ownership.FirstCity)
     {
         var entity = world.Create();
         world.Set(entity, building);
         world.Set(entity, building.Middle);
+        Ownership.Give(world, entity, city);
         if (ready)
         {
             Open(world, entity);
@@ -100,7 +102,7 @@ public static class Construction
         {
             if (held[good] > 0)
             {
-                Piles.Drop(world, entrance, good, held[good]);
+                Piles.Drop(world, entrance, good, held[good], Ownership.Of(world, site));
             }
         }
         if (world.TryGet<Farming.Field>(site, out var field))

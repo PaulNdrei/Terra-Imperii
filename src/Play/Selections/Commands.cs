@@ -56,7 +56,7 @@ public static class Commands
         return [.. shared.Where(command => IsUseful(world, command, selected))];
     }
 
-    private static Command[] Of(Kind kind) => kind.Thing switch
+    private static Command[] Of(Kind kind) => kind.IsForeign ? [Command.Center] : kind.Thing switch
     {
         Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.LeaveJob, Command.PutDown, Command.Center],
         Thing.Site => [Command.BuildAnother, Command.CancelSite, Command.Center],

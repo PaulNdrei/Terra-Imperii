@@ -64,7 +64,7 @@ public sealed class SelectionTests
     {
         var (a, b) = (_town.Person(20, 20), _town.Person(21, 20));
         _selection.Set([a.Id, b.Id]);
-        _selection.SaveGroup(3);
+        _selection.SaveGroup(_town.World, 3);
         _selection.Click(0, false);
         _town.World.Destroy(a);
         Assert.True(_selection.LoadGroup(_town.World, 3));

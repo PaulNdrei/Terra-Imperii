@@ -11,6 +11,8 @@ export interface Item {
   readonly options: readonly string[];
   /** What the robot does: it goes to the view and waits for the right moment. */
   readonly steps: readonly string[];
+  /** A second program plays in the same city. These are its options and its steps. */
+  readonly guest?: { readonly options: readonly string[]; readonly steps: readonly string[] };
   /** The width of the picture, or of the first picture of a video. */
   readonly width: number;
   /** The quality of a picture, from 0 to 100. */
@@ -116,6 +118,29 @@ export const showcase: readonly Item[] = [
     // The deer come to the wood that the camera sees, and they run away from a camera that is too near.
     steps: ["view ground:-60,40 50 90 35", "wait 4", "view deer 27 90 13", "wait 11"],
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
+  },
+  {
+    ...picture,
+    name: "together",
+    options: [...town, "--time=17", "--look=-8,2,34,40,26", "--shared=yes", "--player=Livia"],
+    steps: ["until players:2 240", "wait 1", "click person:3", "wait 2.6"],
+    guest: {
+      options: ["--menu=1", "--player=Marcus"],
+      steps: ["click menu.together", "until cities:1 120", "click together.join-row", "reload", "wait 300"],
+    },
+    width: 1400,
+    quality: 66,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
+    name: "lands",
+    // The page of a new city. The picture of the first card needs a moment.
+    options: ["--menu=1", "--time=16"],
+    steps: ["click menu.new", "wait 2", "click menu.place.athens", "wait 0.5"],
+    width: 1400,
+    quality: 72,
+    languages: ["en", "es"],
   },
   {
     ...picture,

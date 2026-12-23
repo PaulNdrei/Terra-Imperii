@@ -9,17 +9,22 @@ Two computers with the same seed and the same orders must have the same world. L
 - **A cache in a system must depend only on components.** A loaded game starts with empty caches and must go on in the same way. `OrderTests` compares both.
 - **Never keep a counter of reservations.** `Ledger` reads the errands again in each tick. An errand that goes away frees its goods, whatever the reason.
 - **Never limit the number of flow fields.** With more goals than the limit, each walker throws away the field of another one, and a tick takes 100 ms. `Ways` drops a field by its age.
+- **A long walk goes from waypoint to waypoint.** One search over the whole map takes 25 ms, and its repair 50 ms. `Blocks` plans the way over parts of the map, and a flow field searches only to the next `Waypoint`. So `Ways.Distance` is exact only up to `Ways.Far`.
+- **Use old search pages again (`Ways`).** Large objects that live for some hundred ticks made each memory cleaning take 30 ms.
 - **A flow field gives an exact cost only for finished cells.** A shortcut that stops earlier makes the way depend on who asked first.
 - **Walkers hear of a new wall or road late, on purpose.** `Ways.Beat` gives each goal its own time, and only a person who meets the wall takes a `Detour` at once. A change that counts at once for everybody repairs every path in one tick (300 ms with 1000 people). `WayNews` keeps the changes in the state for a loaded game, so `WaySystem` stays the last system.
-- **An order can come from another computer.** Give each new order and each new value a check in `OrderCheck`, and a row in `BadOrderTests`.
+- **An order can come from another computer.** Give each new order and each new value a check in `OrderCheck`, and a row in `BadOrderTests`. It also needs its bytes in `src/Net/Messages/OrderFormat.cs`.
 - **Drop goods with `Reach.Ground`.** A pile in a wall or on a steep cell is lost.
 - **The plan, an order and direct control start the same `Act`.** Put a new rule of the body in `ActionRules`, not in `Planner`.
-- **Goods appear or go away only in `ActionSystem`, `NeedRules`, `Construction` and `Demolishing`.** `TownTests` and `CityTests` count them.
+- **Goods appear or go away only in `ActionSystem`, `NeedRules`, `Construction`, `Demolishing` and `HardTimesSystem`.** `TownTests` and `CityTests` count them.
 - **A person with no `Needs` never eats or sleeps.** Tests of the work use such people, so they stay small. `Settlers` makes people with needs.
 - **An errand for the body can end the errand of the work, but never the other way.** `NeedPlan` must keep an errand that it gave until it ends. Else a cold person walks between the bed and the wood for ever.
 - **Choose a well or a store by the real walk (`Closest`),** not by the straight line. A well across the river killed people who walked past the bank.
 - **After a change of a number in `NeedSystem`, play 20 seeds for some years** with a good player and a careless one. Deaths come from long walks and late evenings, and no small test shows them.
 - **Look at a village for some days after a change of the plan.** Passed tests did not show a builder who walked in and out for ever, or a well that waited two days for one stone.
+- **Read the people and the things of a city through `Ownership`,** never from `world.All`. A thing with no `Owner` belongs to the first city, the one of the player. In `src/Play` and `src/Game`, use `world.Ours<T>()` and `world.IsForeign(id)`.
+- **A neighbor acts on the player only through a `Journey`:** a real person with words or goods. Its mind changes when that person is home (`Outcomes`).
+- **The mayor starts only what the city can pay.** A site that waited for stone stopped all other work once, and the city froze.
 - **The save reads the fields of each record by itself.** But each new or other name (a record, a field, an enum value) needs a new format: add a step in `Saves/SaveSteps.cs`, and an empty one for a new component or a new good. Then an old game says "newer" and not "damaged". Run the tests, and commit the two new files of the format. Never write again the file of a format that a release has. Another branch can take your number first: after a merge of `main`, put your step last and make your two files again.
 - **Kinds are data.** A civilization, a unit, a building and a good are entries in a table. The screen, the texts and the saves need them too: `docs/architecture.md` lists each place.
 - **One folder for each feature.** A feature reads another one only through its public components.

@@ -7,7 +7,8 @@ Read this before a change that touches more than one folder of `src`.
 ```
 src/Sim    the rules: the truth of the game. Whole numbers, no Godot, no clock of the computer.
 src/Play   what a player can do and read. It knows Sim. No Godot, so tests need no screen.
-src/Game   Godot: draws, plays sound, reads input. It knows Sim and Play.
+src/Net    the messages between computers that share one city. It knows only Sim. No Godot.
+src/Game   Godot: draws, plays sound, reads input. It knows Sim, Play and Net.
 src/Updates, src/Launcher   the new versions. They know nothing about the game.
 ```
 
@@ -30,11 +31,18 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 `Sim/Village.cs` holds the first village. `Game/Play/Demo.cs` makes the cities of the pictures.
 
+## Play together
+
+`src/Net` sends only orders, never the world. `GameClock` gets its orders from an `ITurns` (`Sim/Orders`), and it runs a tick only when all orders of the tick are here. `Host` and `Guest` in `Net/Sharing` are the two kinds of `ITurns`. `Game/Net/Together` keeps the connection from one scene to the next one. Each other change of the scene ends it, and so does the start menu.
+
+Three things are different in a shared city (`GameClock.IsShared`): the speed is always normal, an order needs 200 ms, and only the host saves. So a new panel must not trust that an order is in the world at once: ask `GameClock.Waiting`.
+
 ## Add a map of a real place
 
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
-2. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map`. The game finds it by its name, so the code of the game does not change.
-3. `bun run capture <file.png> --map=<name>`: look at it.
+2. `src/Play/Words/en.json` and `es.json`: `place.<name>` and `place.<name>.help`.
+3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and the picture of its card, `src/Play/Maps/Pictures/<name>.jpg`. The page of a new city finds both by the name, so the code of the game does not change.
+4. `bun run capture <file.png> --map=<name>`: look at it.
 
 ## Add a good
 

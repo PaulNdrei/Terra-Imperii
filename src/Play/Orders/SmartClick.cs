@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Play.Selections;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
@@ -25,7 +26,7 @@ public sealed class SmartClick(World world)
     /// <summary>What the click would do. It is null when no person is selected.</summary>
     public Response? At(IReadOnlyList<int> selected, int target, Position ground)
     {
-        var people = selected.Where(id => Kind.Of(world, id).IsPerson).ToArray();
+        var people = selected.Where(id => Kind.Of(world, id) is { IsPerson: true, IsForeign: false }).ToArray();
         if (people.Length == 0)
         {
             return null;
@@ -48,6 +49,10 @@ public sealed class SmartClick(World world)
         adults = [.. adults.OrderBy(id => Apart(PlaceOf(id), place.Center)).ThenBy(id => id)];
         var isWork = kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile
             || (kind.Thing == Thing.Building && BuildingKinds.Of(kind.Type).Jobs > 0);
+        if (isWork && kind.IsForeign)
+        {
+            return Response.No(Refusal.NotOurs);
+        }
         if (isWork && adults.Count == 0)
         {
             return Response.No(Refusal.TooYoung);
@@ -59,7 +64,7 @@ public sealed class SmartClick(World world)
             Thing.Demolition => TakeDown(adults, target),
             Thing.Pile => Tidy(adults, new(target)),
             Thing.Building when isWork => Employ(adults, new(target)),
-            Thing.Building when Storage.IsStore(world, new(target)) => Deliver(people, new(target)),
+            Thing.Building when !kind.IsForeign && Storage.IsStore(world, new(target)) => Deliver(people, new(target)),
             Thing.Stone => Response.No("order.stone-needs-quarry"),
             _ => Go(people, ground, place),
         };
@@ -165,8 +170,8 @@ public sealed class SmartClick(World world)
     // The nearest place with the good that lets carriers take it.
     private Entity? Source(Good good, Entity to)
     {
-        var piles = world.All<Pile>().Where(item => item.Component.Good == good).Select(item => item.Entity);
-        var stocks = world.All<Stock>().Where(item => item.Component.Held[good] > 0 && Storage.Offers(world, item.Entity, good))
+        var piles = world.Ours<Pile>().Where(item => item.Component.Good == good).Select(item => item.Entity);
+        var stocks = world.Ours<Stock>().Where(item => item.Component.Held[good] > 0 && Storage.Offers(world, item.Entity, good))
             .Select(item => item.Entity);
         return Nearest(piles.Concat(stocks), to);
     }
@@ -175,7 +180,7 @@ public sealed class SmartClick(World world)
     {
         var good = world.Get<Pile>(pile).Good;
         var store = Nearest(
-            world.All<Stock>().Select(item => item.Entity)
+            world.Ours<Stock>().Select(item => item.Entity)
                 .Where(place => Storage.IsStore(world, place) && Storage.Room(world, place, good) > 0),
             pile);
         if (store is not { } into)

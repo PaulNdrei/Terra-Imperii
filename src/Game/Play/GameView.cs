@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Achievements;
 using Terra.Game.Audio;
+using Terra.Game.Borders;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Game.Farms;
@@ -10,10 +11,12 @@ using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Game.Life;
 using Terra.Game.Moments;
+using Terra.Game.Net;
 using Terra.Game.People;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Play.Achievements;
+using Terra.Play.Cities;
 using Terra.Play.Orders;
 using Terra.Play.Time;
 using Terra.Play.Words;
@@ -35,7 +38,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
     private readonly SimWorld world = start.World;
 
     // A video has a fixed time for each picture, so the rules must wait for the pictures.
-    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed);
+    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed, start.Turns);
 
     private CityView _city = null!;
     private FarmsView _farms = null!;
@@ -131,6 +134,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _play.Turned += turn => placer.Turn = turn;
         AddChild(marks);
         AddChild(new StoneGuide(_play, land));
+        AddChild(new BorderView(_play, land));
         var controls = new Controls(_play, pointer, placer, marks);
         AddChild(controls);
 
@@ -149,11 +153,15 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
             }
         };
         AddChild(_menu = new PauseMenu(_play, keeper));
+        if (_play.Party is { } party)
+        {
+            AddChild(new TogetherView(_play, party, keeper));
+        }
         AddChild(_rewards = new RewardView(_play, rewards, _menu, CityNames.Of(start.Header.City), place => land.SurfaceAt(place.X, place.Y)));
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
-            _direct.Start(world.All<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
+            _direct.Start(world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
         }
     }
 
@@ -218,7 +226,10 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
             if (entity.Id > _lastRefusal)
             {
                 _lastRefusal = entity.Id;
-                _play.Refused(refused);
+                if (_play.Party?.IsOwn(refused.Order) ?? true)
+                {
+                    _play.Refused(refused);
+                }
             }
         }
         if (_play.Hints.Watch(world))

@@ -41,6 +41,13 @@ internal enum Sign
     Sad,
     Up,
     Down,
+
+    /// <summary>The flag on the houses of another city.</summary>
+    Pennant,
+    Trust,
+    Fear,
+    Trade,
+    Grievances,
 }
 
 /// <summary>A small drawing for a button. It is made of lines, so it is sharp at each size.</summary>
@@ -220,6 +227,30 @@ internal sealed partial class Glyph : Control
                 break;
             case Sign.Happy or Sign.Calm or Sign.Sad:
                 Face();
+                break;
+            case Sign.Pennant:
+                Line(2.2f, new(5, 2), new(5, 22));
+                DrawColoredPolygon([new(6, 3), new(21, 4), new(16.5f, 8.5f), new(21, 13), new(6, 14)], Style.Neighbor);
+                DrawColoredPolygon([new(6, 7), new(18, 7.2f), new(16.5f, 8.5f), new(17.8f, 9.8f), new(6, 10)], Style.Marble);
+                break;
+            case Sign.Trust:
+                DrawCircle(new(8, 8.5f), 5, _color, true, -1, true);
+                DrawCircle(new(16, 8.5f), 5, _color, true, -1, true);
+                Fill(new(3.7f, 11), new(12, 8), new(20.3f, 11), new(12, 21));
+                break;
+            case Sign.Fear:
+                Fill(new(4, 4), new(12, 2), new(20, 4), new(19.5f, 13), new(12, 22), new(4.5f, 13));
+                break;
+            case Sign.Trade:
+                Line(2.4f, new(3, 8), new(15, 8));
+                Fill(new(14, 3), new(21, 8), new(14, 13));
+                Line(2.4f, new(21, 17), new(9, 17));
+                Fill(new(10, 12), new(3, 17), new(10, 22));
+                break;
+            case Sign.Grievances:
+                Fill(new(2, 3), new(22, 3), new(22, 16), new(12, 16), new(7, 21.5f), new(7, 16), new(2, 16));
+                DrawLine(new(12, 5.5f), new(12, 10.5f), Style.Marble, 2.4f, true);
+                DrawCircle(new(12, 13.3f), 1.4f, Style.Marble, true, -1, true);
                 break;
             case Sign.Up:
                 Fill(new(12, 5), new(19, 17), new(5, 17));

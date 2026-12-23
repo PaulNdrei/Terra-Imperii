@@ -19,6 +19,9 @@ internal static class Style
     public static readonly Color Care = new("c07f16");
     public static readonly Color Bad = new("b03a24");
 
+    /// <summary>The color of another city, as on its flags.</summary>
+    public static readonly Color Neighbor = new("2f6fb0");
+
     private static Font? _title;
 
     /// <summary>Letters with small feet, as on a Roman stone. Each system has one of them.</summary>

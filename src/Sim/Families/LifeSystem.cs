@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Homes;
@@ -29,12 +30,20 @@ public sealed class LifeSystem : ISystem
 
     public void Tick(World world)
     {
+        foreach (var city in Ownership.Cities(world))
+        {
+            Tick(world, city);
+        }
+    }
+
+    private static void Tick(World world, int city)
+    {
         if (world.Now % WeddingInterval == 0)
         {
-            Marry(world);
+            Marry(world, city);
         }
         var hasFood = (bool?)null;
-        foreach (var (person, _) in world.All<Needs>())
+        foreach (var (person, _) in Ownership.All<Needs>(world, city))
         {
             var turn = world.Now + (person.Id * 37L);
             if (turn % Calendar.TicksPerDay == 0)
@@ -42,9 +51,9 @@ public sealed class LifeSystem : ISystem
                 GrowOld(world, person);
             }
             else if (turn % BirthInterval == 0 && CanBear(world, person)
-                && (hasFood ??= Pantry.FoodDays(world) >= BirthFood) && world.Random.Next(BirthOdds) == 0)
+                && (hasFood ??= Pantry.FoodDays(world, 0, city) >= BirthFood) && world.Random.Next(BirthOdds) == 0)
             {
-                Bear(world, person);
+                Bear(world, person, city);
             }
         }
     }
@@ -72,29 +81,29 @@ public sealed class LifeSystem : ISystem
             && Mood.Of(world, person).Value >= 0 && Mood.Of(world, new(family.Partner)).Value >= 0;
     }
 
-    private static void Bear(World world, Entity mother)
+    private static void Bear(World world, Entity mother, int city)
     {
         var family = Family.Of(world, mother);
         var home = world.Get<Resident>(mother);
         // At the age of 0, with a birthday of now.
         var child = Village.AddPerson(
-            world, world.Random, world.Random.Next(2) == 0 ? Sex.Female : Sex.Male, 0, world.Get<Position>(mother));
+            world, world.Random, world.Random.Next(2) == 0 ? Sex.Female : Sex.Male, 0, world.Get<Position>(mother), city);
         world.Set(child, world.Get<Citizen>(child) with { Born = world.Now });
         world.Set(child, new Family(0, mother.Id, family.Partner));
         world.Set(child, home);
         world.Set(mother, family with { LastBirth = world.Now });
         var household = world.Get<Household>(new(home.Home));
         world.Set(new(home.Home), household with { People = household.People + 1 });
-        CityLog.Change(world, log => log with { Born = log.Born + 1 });
-        News.Report(world, NoticeKind.Birth, Severity.Info, world.Get<Position>(mother), home.Home);
+        CityLog.Change(world, city, log => log with { Born = log.Born + 1 });
+        News.Report(world, NoticeKind.Birth, Severity.Info, world.Get<Position>(mother), home.Home, city: city);
     }
 
     // At most one wedding at a time. The widows and widowers can marry again.
-    private static void Marry(World world)
+    private static void Marry(World world, int city)
     {
         List<(Entity Person, int Age)> women = [];
         List<(Entity Person, int Age)> men = [];
-        foreach (var (person, _) in world.All<Needs>())
+        foreach (var (person, _) in Ownership.All<Needs>(world, city))
         {
             var citizen = world.Get<Citizen>(person);
             var age = Body.Age(citizen, world.Now);

@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
@@ -26,7 +27,11 @@ internal static class OrderCheck
         Send { Errand: { } errand } => IsErrand(errand) ? Refusal.None : Refusal.Malformed,
         Perform { Act: { } act } => IsAct(act) ? Refusal.None : Refusal.Malformed,
         Replace replace => Known(replace.Type) ? Refusal.None : Refusal.Malformed,
-        CancelSite or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
+        AnswerMessenger answer => Known(answer.Choice) && answer.Choice != Choice.None ? Refusal.None : Refusal.Malformed,
+        SendGift gift => IsGood(gift.Good) && GoodKinds.Of(gift.Good).Stored && gift.Amount > 0 && gift.Amount <= Market.Most(gift.Good)
+            ? Refusal.None
+            : Refusal.Malformed,
+        CancelSite or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
         _ => Refusal.Malformed,
     };
 

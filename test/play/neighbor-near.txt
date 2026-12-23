@@ -1,0 +1,48 @@
+# Beside the neighbor: their people take no orders, and a person of ours works by hand on their land.
+wait 1.5
+key Space
+click free-hands
+key Ctrl+1
+look theirs:0,-4
+wheel 4
+wait 0.8
+click their-person
+expect foreign:1
+expect is:Adult
+
+# None of these keys may do something with a guest, and the own group stays.
+right theirs:6,14
+key T
+expect leading:0
+key R
+expect mode:Normal
+key X
+key Ctrl+1
+key Esc
+expect selected:0
+key 1
+expect selected:1
+expect foreign:0
+key Esc
+
+# A box over their village takes nobody.
+drag theirs:-30,-14 theirs:16,10
+expect selected:0
+
+# Our person walks there and becomes the body of the player.
+key 1
+right theirs:0,14
+key Space
+speed 30
+until beside:12 60
+speed 1
+key T
+expect leading
+wait 1
+walk their-tree 1.1
+expect offer:Chop
+key E
+until busy 5
+until wrongs:2 120
+key Esc
+expect leading:0

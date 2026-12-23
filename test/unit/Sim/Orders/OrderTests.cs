@@ -43,6 +43,26 @@ public sealed class OrderTests
         Assert.Equal(3, first.World.All<Building>().Count(item => item.Component.Type is not (BuildingType.Road or BuildingType.Farm)));
     }
 
+    // The caches of the loaded game are empty when the first order changes the map.
+    [Fact]
+    public void An_order_in_the_first_tick_of_a_loaded_game_changes_the_ways_as_in_the_first_one()
+    {
+        var town = Village();
+        town.Run(700);
+        var loaded = town.World.Copy(GameRules.Systems());
+        foreach (var world in (World[])[town.World, loaded])
+        {
+            OrderSystem.Give(world, new PlaceBuilding(BuildingType.Hut, 12, 12, 0));
+        }
+        for (var i = 0; i < 400; i++)
+        {
+            town.World.Tick();
+            loaded.Tick();
+            Assert.Equal(town.World.StateHash(), loaded.StateHash());
+        }
+        Assert.Contains(town.World.All<Building>(), item => item.Component is { Column: 12, Row: 12 });
+    }
+
     [Fact]
     public void A_loaded_game_goes_on_like_the_first_one_so_no_cache_changes_the_rules()
     {
@@ -148,6 +168,29 @@ public sealed class OrderTests
         town.Order(new Send(person.Id, new(ErrandKind.Chop, town.Tree(36, 30).Id)));
         town.Run(1);
         Assert.False(town.World.Has<Stay>(person));
+    }
+
+    // In a shared city, another player could give these orders and break off the work of the body.
+    [Fact]
+    public void Nobody_changes_the_job_of_a_body_under_direct_control()
+    {
+        var town = new SmallTown();
+        var well = town.Building(BuildingType.Well, 20, 20);
+        var other = town.Person(50, 50);
+        town.Person(21, 22);
+        town.Run(15);
+        var me = HireSystem.Workers(town.World, well).Single();
+        var camp = town.Building(BuildingType.WoodCamp, 28, 20);
+        town.Order(new TakeControl(me.Id));
+        town.Run(1);
+        var job = town.World.Get<Job>(me);
+        foreach (var order in (Order[])[new AssignJob(me.Id, camp.Id), new LeaveJob(me.Id), new AssignJob(other.Id, well.Id)])
+        {
+            town.Order(order);
+            town.Run(1);
+            Assert.NotEqual(Refusal.None, town.World.All<RefusedOrder>()[^1].Component.Reason);
+            Assert.Equal(job, town.World.Get<Job>(me));
+        }
     }
 
     [Fact]

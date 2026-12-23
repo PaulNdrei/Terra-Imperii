@@ -1,6 +1,7 @@
 // `bun run play-test [name]`: a robot plays the game with real mouse and key events. Each file in `test/play` is one
-// game. It needs a screen, so it is not a part of `bun run check`.
-import { readdirSync, readFileSync } from "node:fs";
+// game. A file with the same name in `test/play/guests` is a second program that plays at the same time.
+// It needs a screen, so it is not a part of `bun run check`.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
 import { giveWay, outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
@@ -20,25 +21,33 @@ if (built.exitCode !== 0) process.exit(1);
 importAssets();
 const godot = outOfSight(programPath("godot"));
 let failed = false;
-for (const file of readdirSync(folder)) {
-  const name = basename(file, ".txt");
-  if (wanted !== undefined && wanted !== name) continue;
+
+async function play(script: string): Promise<{ ok: boolean; output: string }> {
   const options = ["--audio-driver", "Dummy"];
   // A script can need options of the game: `# options: --save-every=600`.
-  const own =
-    /^# options: (.+)$/m
-      .exec(readFileSync(join(folder, file), "utf8"))?.[1]
-      ?.trim()
-      .split(" ") ?? [];
-  const game = Bun.spawnSync(
-    [...godot, ...options, "--path", project, "--", `--robot=${join(folder, file)}`, ...own],
-    { env, timeout: 300_000 },
-  );
-  const output = game.stdout.toString() + game.stderr.toString();
+  const own = /^# options: (.+)$/m.exec(readFileSync(script, "utf8"))?.[1]?.trim().split(" ") ?? [];
+  const game = Bun.spawn([...godot, ...options, "--path", project, "--", `--robot=${script}`, ...own], {
+    env,
+    timeout: 300_000,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const output = (
+    await Promise.all([new Response(game.stdout).text(), new Response(game.stderr).text()])
+  ).join("");
   const ok =
-    game.exitCode === 0 && output.includes("ROBOT done") && !/^(SCRIPT )?ERROR: System/m.test(output);
+    (await game.exited) === 0 && output.includes("ROBOT done") && !/^(SCRIPT )?ERROR: System/m.test(output);
+  return { ok, output };
+}
+
+for (const file of readdirSync(folder).filter((name) => name.endsWith(".txt"))) {
+  const name = basename(file, ".txt");
+  if (wanted !== undefined && wanted !== name) continue;
+  const guest = join(folder, "guests", file);
+  const games = await Promise.all([join(folder, file), ...(existsSync(guest) ? [guest] : [])].map(play));
+  const ok = games.every((game) => game.ok);
   console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
-  if (!ok) console.log(output);
+  if (!ok) console.log(games.map((game) => game.output).join("\n--- the guest ---\n"));
   failed ||= !ok;
 }
 process.exit(failed ? 1 : 0);

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsPackable>false</IsPackable><NoWarn>$(NoWarn);CA1707</NoWarn></PropertyGroup>
+  <PropertyGroup><SingleHit>true</SingleHit></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.*" />
+    <PackageReference Include="xunit.v3" Version="3.*" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.*" />
+    <PackageReference Include="coverlet.msbuild" Version="6.*" />
+    <ProjectReference Include="../../../src/Net/Terra.Net.csproj" />
+    <!-- The real clock of the game runs the worlds of these tests. -->
+    <ProjectReference Include="../../../src/Play/Terra.Play.csproj" />
+  </ItemGroup>
+</Project>

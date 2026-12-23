@@ -4,6 +4,7 @@ using Terra.Play.Build;
 using Terra.Sim;
 using Terra.Sim.Achievements;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -18,7 +19,8 @@ namespace Terra.Game.Play;
 /// <summary>
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
-/// many seconds of the game. `--almost=Crafts` gives all achievements of a branch but the first one.
+/// many seconds of the game. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a
+/// branch but the first one.
 /// </summary>
 internal static class Demo
 {
@@ -39,6 +41,12 @@ internal static class Demo
             }
         }
         static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
+        var neighbor = world.All<City>().Select(item => item.Entity.Id).FirstOrDefault();
+        if ((int)Number("neighbors") is > 0 and var others && neighbor != 0)
+        {
+            AddPeople(world, others, neighbor);
+            AddTown(world, neighbor);
+        }
         Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"));
     }
 
@@ -48,7 +56,7 @@ internal static class Demo
     /// <param name="seconds">How long the rules run before the first picture.</param>
     public static void Prepare(SimWorld world, string? scene, int people, double seconds)
     {
-        AddPeople(world, people);
+        AddPeople(world, people, Ownership.FirstCity);
         var rules = world.Copy(GameRules.Systems());
         if (scene is "village" or "town")
         {
@@ -129,9 +137,9 @@ internal static class Demo
         OrderSystem.Give(world, Draft.Road(world, new(start.C, start.R - 1), new(start.C, start.R + 12)).Order);
     }
 
-    private static void AddPeople(SimWorld world, int count)
+    private static void AddPeople(SimWorld world, int count, int city)
     {
-        var models = world.All<Citizen>();
+        var models = Ownership.All<Citizen>(world, city);
         for (var i = models.Count; i < count; i++)
         {
             var (model, citizen) = models[i % models.Count];
@@ -142,7 +150,29 @@ internal static class Demo
             world.Set(person, Hands.Empty);
             world.Set(person, Skills.None);
             world.Set(person, Needs.Fresh);
+            if (city != Ownership.FirstCity)
+            {
+                world.Set(person, new Owner(city));
+            }
         }
+    }
+
+    // The buildings that a neighbor of this size would have.
+    private static void AddTown(SimWorld world, int city)
+    {
+        var rules = world.Copy(GameRules.Systems());
+        var (start, middle) = (Cell.Of(world.All<SimLand>()[0].Component.Start), Cell.Of(Ownership.Middle(world, city)));
+        for (var i = 0; i < 16; i++)
+        {
+            var type = (i % 8) switch { 1 => BuildingType.Farm, 3 => BuildingType.Mill, 5 => BuildingType.Bakery, 7 => BuildingType.Well, _ => BuildingType.Hut };
+            if (Near(rules, type, middle.C - start.C + (i % 5 * 10) - 22, middle.R - start.R + (i / 5 * 11) - 16, i % 4) is { } draft)
+            {
+                OrderSystem.Give(rules, draft.Order, 0, city);
+                rules.Tick();
+            }
+        }
+        Finish(rules);
+        world.Become(rules.Copy([]));
     }
 
     // Every site is ready at once. The rules never do this.

@@ -4,13 +4,17 @@ render_mode specular_disabled;
 #include "res://Land/common.gdshaderinc"
 
 varying float cloud;
+varying vec3 place;
 
 void vertex() {
 	cloud = cloud_light(MODEL_MATRIX[3].xz);
+	place = MODEL_MATRIX[3].xyz;
 }
 
 void fragment() {
 	ALBEDO = painted(COLOR.rgb);
+	EMISSION = ALBEDO * lamp_light(place.xz) * 0.8;
+	FOG = haze(place, CAMERA_POSITION_WORLD, 0.0);
 	ROUGHNESS = 1.0;
 }
 

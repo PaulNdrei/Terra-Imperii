@@ -1,5 +1,6 @@
 """One building: its parts, its markers and its GLB file."""
 
+import math
 import random
 import zlib
 
@@ -47,6 +48,7 @@ class Model:
                 face.points = [Vector((-p.x, p.y, p.z)) for p in reversed(face.points)]
                 face.normals = [Vector((-n.x, n.y, n.z)) for n in reversed(face.normals)]
                 face.colors = face.colors[::-1]
+            part.windows = [(Vector((-p.x, p.y, p.z)), Vector((-n.x, n.y, n.z)), w, h) for p, n, w, h in part.windows]
         self.markers = {name: (-x, y, z, -turn) for name, (x, y, z, turn) in self.markers.items()}
 
     def finish(self):
@@ -120,6 +122,12 @@ def export(model, file, sources=""):
     material = painted_material()
     for name, part in model.parts().items():
         add_object(name, part, material)
+    for i, (place, out, wide, high) in enumerate(model.body.windows, 1):
+        # The game puts light into a window at night. The scale of the marker is the size of the hole.
+        empty = bpy.data.objects.new(f"Window{i}", None)
+        turn = Matrix.Rotation(math.atan2(out.x, -out.y), 4, "Z")
+        empty.matrix_world = Matrix.Translation(place) @ turn @ Matrix.Diagonal((wide, 1, high, 1))
+        bpy.context.scene.collection.objects.link(empty)
     for name, (x, y, z, turn) in model.markers.items():
         empty = bpy.data.objects.new(name, None)
         empty.matrix_world = Matrix.Translation(Vector((x, y, z))) @ Matrix.Rotation(turn * 3.14159265 / 180, 4, "Z")

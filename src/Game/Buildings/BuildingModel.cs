@@ -61,6 +61,9 @@ internal sealed class BuildingModel
     /// <summary>A place of the model on its site, such as "Door". It is the middle when the model has no such place.</summary>
     public Transform3D Marker(string name) => _markers.TryGetValue(name, out var place) ? Fit * place : Transform3D.Identity;
 
+    /// <summary>All places of the model on its site, with their names.</summary>
+    public IEnumerable<KeyValuePair<string, Transform3D>> Markers => _markers.Select(item => KeyValuePair.Create(item.Key, Fit * item.Value));
+
     /// <summary>The place of a worker. With more workers than places, two share one.</summary>
     public Transform3D Work(int number)
     {

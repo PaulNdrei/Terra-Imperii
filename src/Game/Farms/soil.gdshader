@@ -29,7 +29,11 @@ void fragment() {
 	vec3 color = mix(earth.rgb * 0.80, crumbs.rgb, smoothstep(0.15, 0.95, row + (tiny.b - 0.5) * 0.5));
 	color *= 0.86 + small.b * 0.28;
 	color = mix(crumbs.rgb * 0.92, color, smoothstep(0.5, 0.62, inside));
-	ALBEDO = color;
+	color = mix(color, painted(SNOW), snow(0.97, place.y, small.b * 0.5 + tiny.r * 0.2 + (1.0 - row) * 0.3) * 0.8);
+	ALBEDO = seen(color);
+	// Red earth in orange light looks like fire, so it takes less of it.
+	EMISSION = color * vec3(0.5, 0.62, 0.7) * lamp_light(place.xz);
+	FOG = haze(place, CAMERA_POSITION_WORLD, 0.0);
 	ROUGHNESS = 1.0;
 }
 

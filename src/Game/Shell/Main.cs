@@ -2,7 +2,9 @@ using System.Globalization;
 using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Camera;
+using Terra.Game.Lamps;
 using Terra.Game.Land;
+using Terra.Game.Life;
 using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Game.Updates;
@@ -38,11 +40,19 @@ public sealed partial class Main : Node3D
             AddChild(new GameAudio("roman", key => hud.Say(Language.Texts[key])));
         }
         AddChild(new Picture());
-        AddChild(new DayLight());
+        GameView? game = null;
+        var dayLight = new DayLight(new WorldClock(() => game?.Ticks ?? _world.Now));
+        AddChild(dayLight);
         Demo.Prepare(_world);
-        var land = new LandView(_world);
+        var land = new LandView(_world) { Winter = () => dayLight.Winter };
         AddChild(land);
         var start = _world.All<SimLand>()[0].Component.Start;
+        var lamps = new LampLight(dayLight, land.MapSize);
+        AddChild(lamps);
+        var life = new WildLife(land, dayLight);
+        AddChild(life);
+        AddChild(new Soundscape(land, dayLight));
+        AddChild(new Moments.Moments());
         var flight = Arguments.Value("fly") is { } fly ? Flight.Parse(fly) : null;
         var look = Arguments.Value("look") is { } text ? CameraView.Parse(text) : (CameraView?)null;
         var camera = new StrategyCamera(
@@ -50,7 +60,7 @@ public sealed partial class Main : Node3D
             look is { } near ? near with { X = near.X + (start.X / 1000f), Z = near.Z + (start.Z / 1000f) }
             : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
-        AddChild(new GameView(_world, land, camera));
+        AddChild(game = new GameView(_world, land, camera, lamps, life));
         if (Arguments.Value("clear-plants") is { } place)
         {
             // `--clear-plants=x,z,width,depth` shows the ground that a building will have.
@@ -103,4 +113,9 @@ public sealed partial class Main : Node3D
             _world.Destroy(entity);
         }
     }
+
+    // Godot 4.7 can wait for ever while it closes, when materials still wait for their background work: a worker goes to
+    // sleep and nothing wakes it. This empty task is the last of that queue. When it is done, the queue is empty.
+    public override void _ExitTree() =>
+        WorkerThreadPool.WaitForTaskCompletion(WorkerThreadPool.AddTask(Callable.From(() => { })));
 }

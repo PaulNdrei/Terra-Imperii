@@ -6,6 +6,8 @@ import { dirname, join, resolve } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
 import { programPath, toolEnvironment } from "./lib/tools.ts";
 
+// This stops a game that hangs. With no graphics card, a start needs about one minute.
+const mostSeconds = 150;
 const limits = { triangles: 1_500_000, drawCalls: 1500 };
 const project = join(import.meta.dirname, "..", "src", "Game");
 const words = process.argv.slice(2);
@@ -26,10 +28,11 @@ const game = Bun.spawnSync(
   [godot, "--audio-driver", "Dummy", "--path", project, "--", `--capture=${file}`, ...options],
   {
     env,
-    timeout: 120_000,
+    timeout: mostSeconds * 1000,
   },
 );
 const output = game.stdout.toString() + game.stderr.toString();
+if (game.exitedDueToTimeout) console.error(`The game did not close in ${mostSeconds} seconds.`);
 const cost = /CAPTURE triangles=(\d+) drawCalls=(\d+)/.exec(output);
 if (game.exitCode !== 0 || cost === null || /^(SCRIPT )?ERROR/m.test(output)) {
   console.error(output);

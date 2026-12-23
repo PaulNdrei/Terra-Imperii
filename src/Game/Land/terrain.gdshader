@@ -50,9 +50,10 @@ void fragment() {
 	vec3 up = normalize((INV_VIEW_MATRIX * vec4(normal, 0.0)).xyz);
 	float steep = 1.0 - up.y;
 
-	float green = ground.a * 0.75 + (wide.r - 0.5) * 1.25 + 0.10 + brush * 0.28;
+	float green = ground.a * 0.75 + (wide.r - 0.5) * 1.25 + 0.10 + brush * 0.28 + season_green();
 	vec3 color = mix(DRY, MEADOW, smoothstep(0.12, 0.42, green));
 	color = mix(color, LUSH, smoothstep(0.44, 0.80, green));
+	color = season_grass(color, middle.b);
 	color = mix(color, WOOD, smoothstep(0.12, 0.75, forest + brush * 0.25) * 0.85);
 	color = mix(color, EARTH, smoothstep(0.66, 0.80, middle.g * 0.75 + small.b * 0.35) * 0.3);
 
@@ -74,6 +75,9 @@ void fragment() {
 	color = mix(color, mix(BED, WET, beach), smoothstep(-0.16, 0.05, dry_depth + brush * 0.08));
 	color = mix(color, vec3(0.16, 0.42, 0.42), smoothstep(0.2, 5.0, dry_depth) * 0.9);
 
+	float white = snow(up.y, place.y, small.r * 0.25 + middle.b * 0.4 + wide.r * 0.35) * (1.0 - smoothstep(0.35, 0.8, forest) * 0.6);
+	color = mix(color, SNOW, white * (1.0 - smoothstep(-0.9, -0.3, dry_depth)) * (1.0 - beach * 0.7));
+
 	color *= 0.955 + 0.09 * smoothstep(0.36, 0.64, small.g * 0.5 + middle.r * 0.5);
 
 	// Near the camera, each face shows a little, as in cut paper.
@@ -81,14 +85,22 @@ void fragment() {
 	face *= dot(face, NORMAL) < 0.0 ? -1.0 : 1.0;
 	NORMAL = normalize(mix(normal, face, 0.30 * (1.0 - smoothstep(60.0, 190.0, far))));
 
-	ALBEDO = painted(color);
+	vec3 paint = painted(color);
+	ALBEDO = seen(paint);
 	ROUGHNESS = 1.0;
 	AO = mix(1.0, 0.62, smoothstep(0.2, 0.9, forest));
 	AO_LIGHT_AFFECT = 0.25;
+	EMISSION = paint * lamp_light(place.xz);
+	FOG = haze(place, CAMERA_POSITION_WORLD, mist_at(place, shape * known, 0.0));
 }
 
 void light() {
-	// The ground has more contrast than a tree, so that the hills are easy to read from above.
-	float sun = mix(soft_light(NORMAL, LIGHT), dot(NORMAL, LIGHT) * 1.55 - 0.20, 0.75);
-	DIFFUSE_LIGHT += max(sun, 0.0) * ATTENUATION * cloud * LIGHT_COLOR / PI;
+	// The picture of the lamps already gives the light of the lamps.
+	if (LIGHT_IS_DIRECTIONAL) {
+		// The ground has more contrast than a tree, so that the hills are easy to read from above.
+		// A low sun touches flat ground only a little. A person sees it as bright gold, so it gets more light.
+		float low = 1.0 - smoothstep(0.12, 0.50, sun_way.y);
+		float sun = mix(soft_light(NORMAL, LIGHT), dot(NORMAL, LIGHT) * 1.55 - 0.20 * (1.0 - low), 0.75) * (1.0 + low * 0.8);
+		DIFFUSE_LIGHT += max(sun, 0.0) * ATTENUATION * cloud * LIGHT_COLOR / PI;
+	}
 }

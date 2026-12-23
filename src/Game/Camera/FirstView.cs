@@ -29,6 +29,7 @@ internal static class FirstView
         {
             var way = -new Vector3(back.X, 0, back.Z).Normalized().Rotated(Vector3.Up, ray * 0.12f);
             var highest = -10f;
+            var hill = -10f;
             for (var far = 40f; far < 900; far *= 1.06f)
             {
                 var place = eye + (way * far);
@@ -38,15 +39,18 @@ internal static class FirstView
                     continue;
                 }
                 highest = rise;
+                hill = far < 380 ? rise : hill;
                 var isWater = land.SurfaceAt(place.X, place.Z) > land.HeightAt(place.X, place.Z);
                 score += isWater ? far < 320 ? 2.2f : 1 : far > 200 ? 0.45f : 0.2f;
             }
-            score -= Mathf.Max(highest + 0.06f, 0) * 60;
+
+            // A hill in the middle hides more than one at the side.
+            score -= Mathf.Max(hill + 0.065f, 0) * 1500 * (1.25f - (Mathf.Abs(ray) * 0.22f));
         }
 
         // The sun is in the south-west. From the side, it gives each tree a warm face and a long shadow.
         var toSun = new Vector3(-0.47f, 0, 0.88f);
         score *= 1.2f - (0.5f * Mathf.Abs(back.Dot(toSun) - 0.15f));
-        return score - (land.TreesNear(eye.X, eye.Z, 34) * 0.7f);
+        return score - (land.TreesInFront(new(eye.X, eye.Z), -new Vector2(back.X, back.Z).Normalized()) * 14);
     }
 }

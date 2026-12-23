@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Interface;
 using Terra.Game.Play;
+using Terra.Game.Shell;
 using Terra.Sim.Achievements;
 
 namespace Terra.Game.Saves;
@@ -36,7 +37,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
     protected override void BeforeLeaving(Action leave) => Finish(leave);
 
     /// <summary>The player closes the window. The menu opens only when the city cannot go to the disk.</summary>
-    public void Quit() => Finish(() => GetTree().Quit());
+    public void Quit() => Finish(() => Closing.Quit(GetTree()));
 
     protected override void Back()
     {

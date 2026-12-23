@@ -188,7 +188,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
     {
         if (_menu is null)
         {
-            GetTree().Quit();
+            Closing.Quit(GetTree());
             return;
         }
         _menu.Quit();

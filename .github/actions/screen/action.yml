@@ -1,0 +1,15 @@
+name: Screen
+description: Prepares a Linux machine with no screen and no graphics card to draw the game. Needs Bun.
+runs:
+  using: composite
+  steps:
+    # The packages fit one version of the machine. A new version downloads them one time.
+    - id: machine
+      shell: bash
+      run: echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v6
+      with:
+        path: ~/.terra-imperii/screen-packages
+        key: screen-${{ steps.machine.outputs.version }}-${{ hashFiles('scripts/lib/screen-packages.ts') }}
+    - shell: bash
+      run: bun scripts/setup-screen.ts

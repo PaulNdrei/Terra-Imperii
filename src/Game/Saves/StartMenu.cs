@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Camera;
 using Terra.Game.Interface;
+using Terra.Game.Shell;
 using Terra.Play.Saves;
 using Terra.Play.Words;
 
@@ -80,7 +81,7 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
         parts.Add(Choice("menu.benchmark", () => Leave(Session.ForTrip), 22));
 
         // Side by side, so that a small screen also has room for a message and for the key of the music.
-        Control[] last = [Choice("menu.options", () => Go(ShowOptions), 22), Choice("menu.quit", () => GetTree().Quit(), 22)];
+        Control[] last = [Choice("menu.options", () => Go(ShowOptions), 22), Choice("menu.quit", () => Closing.Quit(GetTree()), 22)];
         foreach (var button in last)
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;

@@ -90,7 +90,9 @@ internal static class Session
     {
         var start = New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
         Demo.Prepare(start.World);
-        return start;
+
+        // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.
+        return Arguments.Value("motion") is null ? start : start with { IsMenu = true, Header = start.Header with { Speed = 0 } };
     }
 
     // Each robot has its own folder. So it never sees the saves of the player, and two robots at the same time never
@@ -113,6 +115,6 @@ internal static class Session
 
     // The last city of the player lives behind the menu.
     private static Start Menu() => Folder.OpenNewest([]) is { } save
-        ? new(save.World, save.Header, true)
+        ? new(save.World, save.Header with { Speed = 1 }, true)
         : New(FirstMap) with { IsMenu = true };
 }

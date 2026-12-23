@@ -66,7 +66,7 @@ public sealed partial class Main : Node3D
         {
             AddChild(new TripRun(camera, _game, new(start.X / 1000f, start.Z / 1000f)));
         }
-        else if (_start.IsMenu)
+        else if (_start.IsMenu && Arguments.Value("motion") is null)
         {
             AddChild(new StartMenu(camera));
         }
@@ -91,7 +91,7 @@ public sealed partial class Main : Node3D
         }
         if (Arguments.Value("motion") is { } trip)
         {
-            MotionCheck.StandStill(this, _game, life);
+            MotionCheck.StandStill(this, life);
             AddChild(new MotionCheck(land, camera, _game, new(start.X / 1000f, start.Z / 1000f), trip, Arguments.Value("motion-folder") ?? "."));
             return;
         }

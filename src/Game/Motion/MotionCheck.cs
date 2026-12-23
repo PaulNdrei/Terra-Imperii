@@ -48,12 +48,11 @@ internal sealed partial class MotionCheck : Node3D
         ProcessPriority = -1000;
     }
 
-    /// <summary>Stops everything that moves alone. Only the camera and the fades go on.</summary>
-    public static void StandStill(Node root, GameView game, WildLife life)
+    /// <summary>Stops what moves with no rules. `Session` already started the city with its rules paused. Only the camera and the fades go on.</summary>
+    public static void StandStill(Node root, WildLife life)
     {
         // The clock of all shaders goes back to 0 after this time, so wind, water and flames stand still.
         ProjectSettings.SetSetting("rendering/limits/time/time_rollover_secs", 0.0001);
-        game.StandStill();
         life.Visible = false;
         life.ProcessMode = ProcessModeEnum.Disabled;
         foreach (var layer in root.FindChildren("*", nameof(CanvasLayer), true, false).OfType<CanvasLayer>())

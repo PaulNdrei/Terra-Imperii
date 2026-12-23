@@ -21,9 +21,16 @@ Many agents build parts of the game. You look at the whole. The question is alwa
    - **Speed:** the benchmark on the computer of the person.
    - **Page:** does it show the game of today?
 3. **Compare with the decisions.** A `[P]` in `docs/product.md` is a wish of the person. When the game went another way, the game is wrong. When a wish is not clear, ask the person.
-4. **Create issues** with the `create-issue` skill. Few and deep is better than many and small. Look first if an issue says it already. Mark each real block in GitHub. Give a new system only when no old one can carry the wish.
-5. **Do here what the cloud cannot do:** speed, films, motion with a graphics card. Take the issue first with `bun run next-issue <number>`, so that no cloud session begins it. Then give it to a sub-agent.
-6. **Tell the person** what changed for a player, what you found, and the one thing that needs them, if there is one.
+4. **Keep the open issues true.** The agents do what an issue says, so an old issue makes wrong work.
+   - Correct what is no longer true, and take out what is done already.
+   - Join two issues that need the same system. Split one that is too large for one agent.
+   - Close one that nobody needs now, with the reason in a comment.
+   - Set and remove blocks in GitHub, so that the shared base comes before what stands on it.
+   - When an agent works on the issue already, change nothing in it. Write a comment.
+   - A wish of the person stays in the issue in its own words. Only the person can drop it.
+5. **Create issues** with the `create-issue` skill. Few and deep is better than many and small. Look first if an issue says it already. Mark each real block in GitHub. Give a new system only when no old one can carry the wish.
+6. **Do here what the cloud cannot do:** speed, films, motion with a graphics card. Take the issue first with `bun run next-issue <number>`, so that no cloud session begins it. Then give it to a sub-agent.
+7. **Tell the person** what changed for a player, what you found, and the one thing that needs them, if there is one.
 
 ## Limits
 

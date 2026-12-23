@@ -5,9 +5,9 @@ using Terra.Game.World;
 namespace Terra.Game.Life;
 
 /// <summary>What the animals know: where the player looks, the land, and the time. `Hurry` makes every event come soon, for pictures.</summary>
-internal sealed class Surroundings(LandView land, DayLight day, bool hurry)
+internal sealed class Surroundings(LandView land, DayLight day, bool hurry, int? start)
 {
-    private readonly Random _random = hurry ? new(7) : new();
+    private readonly Random _random = (start ?? (hurry ? 7 : null)) is { } fixedStart ? new(fixedStart) : new();
 
     public LandView Land => land;
 

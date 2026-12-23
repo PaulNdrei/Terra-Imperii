@@ -182,7 +182,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         ];
         if (save.Picture.Count > 0)
         {
-            var picture = SaveRow.Picture(save, new(320, 180));
+            var picture = SaveRow.Picture(save.Picture, new(320, 180));
             picture.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
             parts.Insert(0, picture);
         }

@@ -394,5 +394,22 @@
   "menu.delete.ask": "Delete this game?",
   "menu.delete.help": "The file goes to the recycle bin of the computer.",
   "menu.keep": "No, go back",
-  "menu.delete-now": "Yes, delete"
+  "menu.delete-now": "Yes, delete",
+  "menu.benchmark": "Speed test",
+  "trip.dawn": "The dawn",
+  "trip.work": "People at work",
+  "trip.street": "The street",
+  "trip.inside": "Inside a house",
+  "trip.dusk": "The dusk",
+  "trip.night": "The night",
+  "trip.winter": "The winter",
+  "trip.fps": "{0} pictures in a second on average",
+  "trip.slowest1": "{0} in the slowest 1 %",
+  "trip.moment": "The slowest moment: {0}, with {1} pictures in a second",
+  "trip.disturbed": "Another program worked hard at the same time: {0}. Close it and repeat the test.",
+  "trip.any-key": "Press any key to go back",
+  "pace.Great": "It runs very well",
+  "pace.Good": "It runs well",
+  "pace.Tight": "It just runs",
+  "pace.Slow": "It runs slowly"
 }

@@ -394,5 +394,22 @@
   "menu.delete.ask": "¿Borrar esta partida?",
   "menu.delete.help": "El archivo va a la papelera del ordenador.",
   "menu.keep": "No, volver",
-  "menu.delete-now": "Sí, borrar"
+  "menu.delete-now": "Sí, borrar",
+  "menu.benchmark": "Prueba de velocidad",
+  "trip.dawn": "El amanecer",
+  "trip.work": "La gente en el trabajo",
+  "trip.street": "La calle",
+  "trip.inside": "Dentro de una casa",
+  "trip.dusk": "El atardecer",
+  "trip.night": "La noche",
+  "trip.winter": "El invierno",
+  "trip.fps": "{0} imágenes por segundo de media",
+  "trip.slowest1": "{0} en el 1 % más lento",
+  "trip.moment": "El momento más lento: {0}, con {1} imágenes por segundo",
+  "trip.disturbed": "Otro programa trabajaba mucho al mismo tiempo: {0}. Ciérralo y repite la prueba.",
+  "trip.any-key": "Pulsa cualquier tecla para volver",
+  "pace.Great": "Va muy bien",
+  "pace.Good": "Va bien",
+  "pace.Tight": "Va justo",
+  "pace.Slow": "Va lento"
 }

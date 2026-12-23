@@ -1,60 +1,22 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
-using Terra.Sim.Goods;
 
 namespace Terra.Game.Goods;
 
-/// <summary>One unit of each good, from code. For bread, it is a basket of six loaves. The foot of the thing is at zero, and it lies along X.</summary>
+/// <summary>Draws one piece of each good, from code. <see cref="GoodLooks"/> says which good uses it.</summary>
 internal static class GoodMeshes
 {
     public const float LogLength = 1.9f;
     public const float LogRadius = 0.15f;
     private static readonly Color Bark = new("7d5636");
     private static readonly Color Cut = new("e3bd82");
-    private static readonly Color Linen = new("dcc79b");
-    private static readonly Color White = new("efe9da");
     private static readonly Color Clay = new("c06a42");
     private static readonly Color Crust = new("cf8a3f");
-    private static readonly Dictionary<Good, ArrayMesh> Known = [];
+    private static readonly Color Flat = new("d9a765");
+    private static readonly Color Baked = new("b98247");
 
-    /// <summary>The units that one mesh stands for.</summary>
-    public static int Units(Good good) => good == Good.Bread ? 6 : 1;
-
-    public static ArrayMesh Of(Good good) => Known.TryGetValue(good, out var mesh) ? mesh : Known[good] = Draw(good).Build();
-
-    public static Sculpt Draw(Good good)
-    {
-        var sculpt = new Sculpt();
-        switch (good)
-        {
-            case Good.Wood:
-                Log(sculpt);
-                break;
-            case Good.Stone:
-                StoneBlock(sculpt);
-                break;
-            case Good.Grain:
-                Sack(sculpt, Linen, new Color("e8b64c"));
-                break;
-            case Good.Flour:
-                Sack(sculpt, White, new Color("fffdf4"));
-                break;
-            case Good.Bread:
-                Basket(sculpt);
-                break;
-            case Good.Water:
-                Jar(sculpt);
-                break;
-            default:
-                // It lies flat, so that the next one can lie on it.
-                Tools.Axe(sculpt, new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2) * new Basis(Vector3.Back, Mathf.Pi / 2), new(0.33f, 0.028f, -0.12f)));
-                break;
-        }
-        return sculpt;
-    }
-
-    private static void Log(Sculpt sculpt)
+    public static void Log(Sculpt sculpt)
     {
         const int sides = 8;
         var (from, to) = (new Vector3(-LogLength / 2, LogRadius, 0), new Vector3(LogLength / 2, LogRadius, 0));
@@ -69,7 +31,7 @@ internal static class GoodMeshes
         sculpt.Tube(new(0.35f, LogRadius, 0.08f), new(0.42f, LogRadius + 0.1f, 0.2f), 0.05f, 0.04f, 5, Bark, Cut);
     }
 
-    private static void StoneBlock(Sculpt sculpt)
+    public static void StoneBlock(Sculpt sculpt)
     {
         var (light, dark) = (new Color("d6cbb6"), new Color("a89c88"));
         Vector3[] at = [.. Enumerable.Range(0, 8).Select(i => new Vector3(
@@ -93,7 +55,7 @@ internal static class GoodMeshes
         }
     }
 
-    private static void Sack(Sculpt sculpt, Color cloth, Color content)
+    public static void Sack(Sculpt sculpt, Color cloth, Color content)
     {
         sculpt.Lump(new(0, 0.27f, 0), new(0.24f, 0.31f, 0.2f), 1, 0.06f, 3, (point, normal) =>
             (cloth.Darkened(0.22f).Lerp(cloth, Mathf.Clamp(point.Y * 1.9f, 0, 1)), normal, 0));
@@ -103,9 +65,8 @@ internal static class GoodMeshes
     }
 
     /// <summary>Three ripe ears, for the button of the grain.</summary>
-    public static ArrayMesh Ears()
+    public static void Ears(Sculpt sculpt)
     {
-        var sculpt = new Sculpt();
         var (gold, light, stalk) = (new Color("d9962e"), new Color("f6cd6a"), new Color("b98a3a"));
         foreach (var (lean, tall) in ((float, float)[])[(-0.28f, 0.88f), (0.3f, 0.92f), (0, 1.08f)])
         {
@@ -124,22 +85,23 @@ internal static class GoodMeshes
                 }
             }
         }
-        return sculpt.Build();
     }
 
     /// <summary>An open sack with white flour, for the button of the flour.</summary>
-    public static ArrayMesh OpenSack()
+    public static void OpenSack(Sculpt sculpt)
     {
-        var sculpt = new Sculpt();
         var cloth = new Color("a97c45");
         sculpt.Lump(new(0, 0.24f, 0), new(0.31f, 0.3f, 0.27f), 1, 0.05f, 3, (point, normal) =>
             (cloth.Darkened(0.3f).Lerp(cloth, Mathf.Clamp(point.Y * 2.2f, 0, 1)), normal, 0));
         sculpt.Tube(new(0, 0.3f, 0), new(0, 0.5f, 0), 0.27f, 0.36f, 14, cloth.Darkened(0.12f), cloth.Lightened(0.12f));
         sculpt.Lump(new(0, 0.47f, 0), new(0.3f, 0.17f, 0.3f), 2, 0.05f, 3, (_, normal) => (new Color("ffffff"), normal, 0));
-        return sculpt.Build();
     }
 
-    private static void Basket(Sculpt sculpt)
+    public static void Tool(Sculpt sculpt) =>
+        // It lies flat, so that the next one can lie on it.
+        Tools.Axe(sculpt, new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2) * new Basis(Vector3.Back, Mathf.Pi / 2), new(0.33f, 0.028f, -0.12f)));
+
+    public static void Basket(Sculpt sculpt, Action<Sculpt> content)
     {
         var (straw, dark) = (new Color("c89a56"), new Color("8f6632"));
         for (var i = 0; i < 4; i++)
@@ -147,10 +109,53 @@ internal static class GoodMeshes
             sculpt.Tube(new(0, i * 0.06f, 0), new(0, (i + 1) * 0.06f, 0), 0.25f + (i * 0.02f), 0.275f + (i * 0.02f), 12, dark, i % 2 == 0 ? straw : straw.Lightened(0.12f));
         }
         Disc(sculpt, new(0, 0.19f, 0), Vector3.Up, 0.3f, 12, dark, dark);
+        content(sculpt);
+    }
+
+    public static void RomanBread(Sculpt sculpt)
+    {
         Loaf(sculpt, new(-0.12f, 0.17f, 0.1f), 0);
         Loaf(sculpt, new(0.13f, 0.18f, 0.06f), 1);
         Loaf(sculpt, new(0, 0.2f, -0.13f), 2);
         Loaf(sculpt, new(0.01f, 0.29f, 0.03f), 0.4f);
+    }
+
+    /// <summary>
+    /// The thin round bread of Egypt. The dough bakes on the inner wall of a clay oven, so it is flat. The loaves lean on
+    /// each other, because a flat pile looks like one thick loaf from far.
+    /// </summary>
+    public static void FlatBread(Sculpt sculpt)
+    {
+        for (var i = 0; i < 6; i++)
+        {
+            float Any(int kind) => SoftNoise.Hash(i, 6, 350 + kind) - 0.5f;
+            var lean = new Basis(Vector3.Up, Any(0) * 0.12f) * new Basis(Vector3.Back, 0.95f) * new Basis(Vector3.Up, Any(1) * Mathf.Tau);
+            Flatbread(sculpt, new(lean, new((i - 2.5f) * 0.078f, 0.27f + (Any(2) * 0.03f), Any(3) * 0.05f)));
+        }
+    }
+
+    // Thin at the rim and a little higher in the middle, with dark places from the heat.
+    private static void Flatbread(Sculpt sculpt, Transform3D at)
+    {
+        const int sides = 14;
+        (float Wide, float High, Color Paint)[] rings = [(0.2f, 0, Baked.Darkened(0.25f)), (0.225f, 0.018f, Baked), (0.17f, 0.042f, Flat), (0.08f, 0.04f, Flat.Lightened(0.12f))];
+        var all = rings.Select((ring, high) => Enumerable.Range(0, sides).Select(i =>
+        {
+            var way = Vector3.Right.Rotated(Vector3.Up, -Mathf.Tau * i / sides);
+            var isDark = high > 1 && SoftNoise.Hash(i, high, 360) > 0.75f;
+            return sculpt.Add(at * ((way * ring.Wide) + new Vector3(0, ring.High, 0)), at.Basis * (high < 2 ? way + (Vector3.Up * high * 0.6f) : Vector3.Up + (way * 0.15f)), isDark ? ring.Paint.Lerp(Baked, 0.55f) : ring.Paint);
+        }).ToArray()).ToArray();
+        var top = sculpt.Add(at * new Vector3(0, 0.046f, 0), at.Basis.Y, Flat);
+        for (var i = 0; i < sides; i++)
+        {
+            var next = (i + 1) % sides;
+            for (var ring = 1; ring < rings.Length; ring++)
+            {
+                sculpt.Face(all[ring][i], all[ring - 1][i], all[ring][next]);
+                sculpt.Face(all[ring - 1][i], all[ring - 1][next], all[ring][next]);
+            }
+            sculpt.Face(top, all[^1][i], all[^1][next]);
+        }
     }
 
     // A round Roman loaf: panis quadratus, with cuts that make eight pieces.
@@ -178,7 +183,7 @@ internal static class GoodMeshes
         }
     }
 
-    private static void Jar(Sculpt sculpt)
+    public static void Jar(Sculpt sculpt)
     {
         (float High, float Wide)[] rings = [(0, 0.08f), (0.12f, 0.17f), (0.3f, 0.2f), (0.44f, 0.12f), (0.52f, 0.075f), (0.6f, 0.11f)];
         for (var i = 1; i < rings.Length; i++)

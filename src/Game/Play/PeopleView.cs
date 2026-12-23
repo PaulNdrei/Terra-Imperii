@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Goods;
 using Terra.Game.People;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
@@ -364,15 +365,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         _ => Move.Idle,
     };
 
-    private static Load LoadOf(Good good) => good switch
-    {
-        Good.Wood => Load.Log,
-        Good.Stone => Load.Block,
-        Good.Grain or Good.Flour => Load.Sack,
-        Good.Water => Load.Amphora,
-        Good.Bread => Load.BreadBasket,
-        _ => Load.None,
-    };
+    private static Load LoadOf(Good good) => good == Good.None ? Load.None : GoodLooks.Of(good).Load;
 
     private static Vector2 Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);
 

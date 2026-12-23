@@ -14,7 +14,7 @@ namespace Terra.Game.Goods;
 internal readonly record struct Shelf(Transform3D Place, Form Form, int Blocks, bool OnGround)
 {
     /// <summary>More units have no room, so the picture leaves them out.</summary>
-    public int Most(Good good) => Stacks.Most(good, Form) * Blocks;
+    public int Most(GoodLook look) => Stacks.Most(look, Form) * Blocks;
 }
 
 /// <summary>What the places of the goods must know about a building, in the space of its site.</summary>
@@ -132,7 +132,7 @@ internal static class StockPlaces
         };
         var ground = rooms.Ground;
         var x = good == Good.Stone ? Mathf.Max(ground.End.X - 4.05f, ground.Position.X + 1.2f) : ground.End.X - 1.4f;
-        return new(At(x - left, 0, ground.End.Y + front, 0), good == Good.Stone ? SiteStone : Stacks.Loose(good), 1, true);
+        return new(At(x - left, 0, ground.End.Y + front, 0), good == Good.Stone ? SiteStone : GoodLooks.Of(good).Loose, 1, true);
     }
 
     // These places are in the space of the model, so they stay between its things when the model has another size.
@@ -164,7 +164,7 @@ internal static class StockPlaces
             ("egypt/bakery", Good.Flour) => (-3.91f, 0.1f, -2.36f, 0, FourPieces),
             ("egypt/bakery", Good.Water) => (-2.23f, 0.1f, -2.46f, 0, FourPieces),
             ("egypt/bakery", Good.Bread) => (-4.41f, 0.1f, 1.7f, 0, BakeryBread),
-            _ => (0, float.NaN, 0, 0, Stacks.Loose(good)),
+            _ => (0, float.NaN, 0, 0, GoodLooks.Of(good).Loose),
         };
         return new(float.IsNaN(y) ? At(rooms.Store.X, rooms.Store.Y, rooms.Store.Z, 0) : new(new Basis(Vector3.Up, turn), rooms.Fit * new Vector3(x, y, z)), form, 1, false);
     }

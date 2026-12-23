@@ -1,9 +1,12 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
+using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Sim.Tests.Forests;
@@ -37,6 +40,25 @@ public sealed class ForestTests
         Assert.Equal((Good.Wood, 4), (logs.Good, logs.Amount));
         Assert.False(Reach.Near(town.World.Get<Position>(pile), town.World.Get<Position>(tree), 1_500));
         Assert.True(Reach.Near(town.World.Get<Position>(pile), town.World.Get<Position>(tree), 2_000));
+    }
+
+    [Fact]
+    public void A_worker_waits_until_the_tree_lies_and_then_carries_the_first_log()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Store, 30, 30);
+        var tree = town.Tree(20, 20);
+        var person = town.Person(20, 18);
+
+        // Other work, which must wait too.
+        Piles.Drop(town.World, SmallTown.At(40, 20), Good.Stone, 4);
+        town.Order(new Send(person.Id, new(ErrandKind.Chop, tree.Id)));
+        town.Until(() => town.World.Has<Falling>(tree), 3_000);
+        town.Run(2);
+        var here = town.World.Get<Position>(person);
+        town.Run(Falling.Ticks - 10);
+        Assert.Equal(here, town.World.Get<Position>(person));
+        town.Until(() => town.World.Get<Hands>(person).Load == Good.Wood, 100);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -27,6 +28,11 @@ internal static class ErrandSteps
         if (!world.Has<Position>(target))
         {
             return null;
+        }
+        if (errand.Kind == ErrandKind.Chop && world.Has<Falling>(target))
+        {
+            // Nobody walks under a tree that falls. Its logs are the next work.
+            return Act.Wait((int)(world.Get<Stump>(target).Since + Falling.Ticks - world.Now));
         }
         if (Tool(world, ways, person, errand, hands) is { } tool)
         {

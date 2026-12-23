@@ -87,8 +87,8 @@ public sealed partial class Main : Node3D
         }
         if (Arguments.Value("motion") is { } trip)
         {
-            MotionCheck.StandStill(this, game, life);
-            AddChild(new MotionCheck(land, camera, game, new(start.X / 1000f, start.Z / 1000f), trip, Arguments.Value("motion-folder") ?? "."));
+            MotionCheck.StandStill(this, _game, life);
+            AddChild(new MotionCheck(land, camera, _game, new(start.X / 1000f, start.Z / 1000f), trip, Arguments.Value("motion-folder") ?? "."));
             return;
         }
         if (capture is { } file)

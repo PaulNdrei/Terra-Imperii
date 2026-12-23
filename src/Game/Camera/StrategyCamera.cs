@@ -116,7 +116,7 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     public void Set(CameraView view)
     {
         Show(view);
-        (_shownFocus, _shownView) = (Focus, View);
+        (_shownFocus, _shownView) = (Focus, Angles);
         Place();
     }
 

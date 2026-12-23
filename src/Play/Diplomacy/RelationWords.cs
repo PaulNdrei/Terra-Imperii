@@ -42,7 +42,7 @@ public static class RelationWords
     private const int Some = 10;
     private const int Much = 25;
 
-    private static readonly Good[] Presents = [Good.Bread, Good.Grain, Good.Wood, Good.Stone];
+    private static readonly Good[] Presents = [.. GoodKinds.Traded.OrderBy(good => GoodKinds.Foods.IndexOf(good) is >= 0 and var at ? at : GoodKinds.Count)];
 
     // A place on the map does not answer these. The page does.
     private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies"];

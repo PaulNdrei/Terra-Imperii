@@ -21,8 +21,8 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     private const int Rested = 500;
     private const int WarmAgain = 700;
 
-    /// <summary>A person who fetches food takes some for the family too.</summary>
-    private const int Basket = 12;
+    /// <summary>A person who fetches food takes some for the family too: twelve loaves.</summary>
+    private const int Basket = 1_800;
     private const int LogsInHurry = 2;
 
     private readonly Dictionary<int, List<(Entity From, Good Good, Cell At)>> _sources = [];
@@ -99,7 +99,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         var here = Cell.Of(world.Get<Position>(person));
         var isAtHome = home != default && world.TryGet<Building>(home, out var building)
             && ways.CanReach(world, here, building.Entrance);
-        foreach (var good in (ReadOnlySpan<Good>)[Good.Bread, Good.Grain])
+        foreach (var good in GoodKinds.Foods)
         {
             if (needs.Appetite(good) == 0)
             {
@@ -111,7 +111,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             }
             if (Find(person, good, here) is { } source)
             {
-                var most = isAtHome && good == Good.Bread ? Basket : needs.Appetite(good);
+                var most = isAtHome && GoodKinds.Of(good).Home == HomeUse.EachDay ? Basket / Needs.FoodIn(good) : needs.Appetite(good);
                 return Promise(person, new(ErrandKind.Eat, 0, source.Id, good, Math.Min(most, ledger.Available(source, good))));
             }
         }
@@ -169,9 +169,9 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             {
                 continue;
             }
-            foreach (var good in (ReadOnlySpan<Good>)[Good.Bread, Good.Grain, Good.Wood])
+            foreach (var good in GoodKinds.All)
             {
-                if (stock.Held[good] > 0 && Storage.Offers(world, entity, good))
+                if (GoodKinds.Of(good).Home != HomeUse.None && stock.Held[good] > 0 && Storage.Offers(world, entity, good))
                 {
                     all.Add((entity, good, world.Get<Building>(entity).Entrance));
                 }

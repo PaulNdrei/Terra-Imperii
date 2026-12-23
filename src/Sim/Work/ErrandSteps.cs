@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -65,7 +66,7 @@ internal static class ErrandSteps
         {
             return null;
         }
-        var fits = isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Harvest && hands.Load == Good.Grain;
+        var fits = isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Harvest && world.TryGet<Plot>(new(errand.To), out var plot) && hands.Load == plot.Crop(world);
         if (hands.Load != Good.None && !fits)
         {
             return Act.Drop(hands.Load, hands.Amount);

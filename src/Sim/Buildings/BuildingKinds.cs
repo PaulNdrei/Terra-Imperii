@@ -93,7 +93,7 @@ public static class BuildingKinds
             Jobs = 3,
             Skill = Skill.Farming,
             NeedsTool = true,
-            Gathers = Good.Grain,
+            Gathers = Good.Grain, // Each people has its own crop: see Fit.
             OutputLimit = 40,
         },
         // Mill
@@ -137,10 +137,13 @@ public static class BuildingKinds
 
     // One row for each civilization, so that a question in the middle of a tick makes no new record.
     private static readonly BuildingKind[][] Fitted =
-        [.. Enum.GetValues<Civilization>().Select(civilization => Kinds.Select((kind, type) => Sites.Fit(kind, (BuildingType)type, civilization)).ToArray())];
+        [.. Enum.GetValues<Civilization>().Select(civilization => Kinds.Select((kind, type) => Fit(kind, (BuildingType)type, civilization)).ToArray())];
 
-    /// <summary>What all civilizations share: the work, the jobs and the cost. Only the size of the site can differ.</summary>
+    /// <summary>What all civilizations share: the work, the jobs and the cost. Only the size of the site and the crop can differ.</summary>
     public static BuildingKind Of(BuildingType type) => Kinds[(int)type];
 
     public static BuildingKind Of(BuildingType type, Civilization builders) => Fitted[(int)builders][(int)type];
+
+    private static BuildingKind Fit(BuildingKind kind, BuildingType type, Civilization civilization) =>
+        Sites.Fit(type == BuildingType.Farm ? kind with { Gathers = GoodKinds.CropOf(civilization) } : kind, type, civilization);
 }

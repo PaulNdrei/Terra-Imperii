@@ -37,9 +37,9 @@ public static class Gains
     internal static int Of(World world, Entity thing, Gain gain, int number) =>
         number * Percent(world, Ownership.Of(world, thing), gain) / 100;
 
-    /// <summary>The units of one batch in a workshop of this city.</summary>
+    /// <summary>The units of one batch in a workshop of this city. A better oven helps all that people bake.</summary>
     public static int Batch(World world, int city, Recipe recipe) =>
-        recipe.Out == Good.Bread ? recipe.Amount * Percent(world, city, Gain.Bread) / 100 : recipe.Amount;
+        recipe.Deed == Deed.Bake ? recipe.Amount * Percent(world, city, Gain.Bread) / 100 : recipe.Amount;
 
     /// <summary>
     /// The number that the player reads, with this many percent. For work, it is what a normal adult does in ten minutes.

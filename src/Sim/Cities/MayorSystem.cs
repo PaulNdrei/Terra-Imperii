@@ -67,7 +67,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
                 || isBusy
                 || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
                 || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
-                || (Has(BuildingType.Farm) < 1 + (people / 18) + (Market.Sells(world, city, Good.Bread, Good.Grain) ? 1 : 0) && Farm())
+                || (Has(BuildingType.Farm) < 1 + (people / 18) + (Market.Sells(world, city, [.. GoodKinds.Foods]) ? 1 : 0) && Farm())
                 || (Has(BuildingType.Quarry) == 0 && Quarry())
                 || (Has(BuildingType.Mill) == 0 && Build(BuildingType.Mill, 6))
                 || (Has(BuildingType.Bakery) < 1 + (people / 45) && Build(BuildingType.Bakery, 6))

@@ -28,8 +28,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private const float SecondsToWork = 0.7f;
     private const float SecondsBetweenLooks = 0.1f;
     private const float NearWell = 4.5f;
-    private const float HalfBeam = 0.45f;
-    private const float CameraToGround = 0.3f;
+    private const float CameraToGround = Obstacles.Room;
     private const float Trunk = 0.6f;
     private const float LongestArm = (Reach.Arm - 60) / 1000f;
 

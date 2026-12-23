@@ -13,7 +13,7 @@ internal sealed partial class DirectControl
         place.Y > land.SurfaceAt(place.X, place.Z) + CameraToGround
         && !land.TreeNear(new(place.X, place.Z), Trunk)
         && !goods.Hides(eyes, place)
-        && !HidesBehindWell(place)
+        && !(_well.View is { } well && Obstacles.WellHides(well, eyes, place))
         && !HidesBehindRock(eyes, place)
         && !(BuildingAt(place.X, place.Z) is { } house && house.Id != _well.Id && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
 
@@ -32,17 +32,6 @@ internal sealed partial class DirectControl
         (_well, _isAtWell) = ((id, well), isUp);
     }
 
-    // The posts and the beam of a well stand in one line. The camera must not touch them, but it can go through the rest.
-    private bool HidesBehindWell(Vector3 place)
-    {
-        if (_well.View is not { } well)
-        {
-            return false;
-        }
-        var inside = well.Transform.AffineInverse() * place;
-        return Mathf.Abs(inside.Z) < HalfBeam && well.Model.Ground.HasPoint(new(inside.X, inside.Z)) && inside.Y < well.Model.Height;
-    }
-
     // A quarry has no room, but its rock is higher than a body.
     private bool HidesBehindRock(Vector3 eyes, Vector3 place)
     {
@@ -51,9 +40,7 @@ internal sealed partial class DirectControl
         {
             return false;
         }
-        var site = quarry.Transform.AffineInverse();
-        var (from, to) = (site * eyes, site * place);
-        return quarry.Model.FarTo(from, (to - from).Normalized()) < from.DistanceTo(to) + CameraToGround;
+        return Obstacles.Hides(quarry, eyes, place);
     }
 
     // A well has no walls, so the camera stays behind the body.

@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Terra.Play.Keys;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Xunit;
 
 namespace Terra.Play.Tests.Keys;
@@ -18,6 +19,18 @@ public sealed class KeyTextTests
         texts.Printed = key => key == "Semicolon" ? "ñ" : key;
         Assert.Contains("(J, then Pad 7)", texts["goal.Well"], StringComparison.Ordinal);
         Assert.Contains("Press ñ", texts["saves.paused"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_city_of_another_civilization_shows_the_same_keys()
+    {
+        var texts = Texts.Load("en");
+        texts.Printed = key => key == "K" ? "k!" : key;
+        var egypt = texts.In(Civilization.Egypt);
+        texts.Chosen = KeyChoice.Default.With(KeyActions.Build, "J");
+        Assert.Contains("(J, then E)", egypt["goal.Well"], StringComparison.Ordinal);
+        egypt.Chosen = KeyChoice.Default.With(KeyActions.Build, "K");
+        Assert.Contains("(k!, then E)", texts["goal.Well"], StringComparison.Ordinal);
     }
 
     [Fact]

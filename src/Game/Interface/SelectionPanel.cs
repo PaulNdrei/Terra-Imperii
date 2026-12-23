@@ -89,7 +89,8 @@ internal sealed partial class SelectionPanel : MarblePlate
 
     private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, float width, params Control[] more)
     {
-        var words = Style.Column(3, Live(Style.Text("", 19, Style.TerracottaDark, true), title), Live(Style.Paragraph("", width, 15), text));
+        // An Egyptian child has a long title, with the name of the father. It gets a second line, and not a wider panel.
+        var words = Style.Column(3, Live(Style.Paragraph("", width, 19, Style.TerracottaDark, true), title), Live(Style.Paragraph("", width, 15), text));
         foreach (var part in more)
         {
             words.AddChild(part);
@@ -128,7 +129,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             parts.Add(Stock(entity));
         }
         return Card(
-            _studio.Of(kind.Type),
+            _studio.Of(World.Get<Building>(entity)),
             () => Texts[$"building.{kind.Type}"],
             () => World.Has<Building>(entity) ? BuildingWords.State(World, Texts, id) : "",
             [.. parts]);
@@ -227,11 +228,11 @@ internal sealed partial class SelectionPanel : MarblePlate
         var kind = Kind.Of(World, id);
         var picture = kind.IsPerson
             ? Portrait(id)
-            : kind.IsBuilt ? _studio.Of(kind.Type) : _studio.Of(Good.Wood);
+            : kind.IsBuilt ? _studio.Of(World.Get<Building>(new(id))) : _studio.Of(Good.Wood);
         return new SlotButton(size, "", () => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift)), picture)
         {
             Tip = () => Kind.Of(World, id).IsPerson
-                ? new(PersonWords.Name(World, id), kin.Length > 0 ? kin : PersonWords.Doing(World, Texts, id), PersonWords.Job(World, Texts, id))
+                ? new(PersonWords.Name(World, Texts, id), kin.Length > 0 ? kin : PersonWords.Doing(World, Texts, id), PersonWords.Job(World, Texts, id))
                 : new(Texts[$"building.{kind.Type}"], World.Has<Building>(new(id)) ? BuildingWords.State(World, Texts, id) : ""),
         };
     }
@@ -239,7 +240,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private Texture2D Portrait(int id)
     {
         var citizen = World.Get<Citizen>(new(id));
-        return _studio.Of(id, RomanLooks.Of(id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now), World.IsForeign(id)));
+        return _studio.Of(id, Looks.Of(World, id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now)));
     }
 
     private Label Live(Label label, Func<string> text)
@@ -258,7 +259,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private static PanelContainer Framed(Texture2D picture, float size)
     {
         var frame = Style.Quiet(new PanelContainer());
-        var box = Style.Box(new Color("d9c7a3"), Style.Bronze, 6, 2);
+        var box = Style.Box(Style.Niche, Style.Bronze, 6, 2);
         box.SetContentMarginAll(4);
         frame.AddThemeStyleboxOverride("panel", box);
         frame.SizeFlagsVertical = SizeFlags.ShrinkBegin;

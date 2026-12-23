@@ -115,9 +115,14 @@ internal static class Stacks
     // From the middle of a row of logs to its side.
     private static float Side(Form form) => ((form.Wide - 1) * form.Apart * Log / 2) + GoodMeshes.LogRadius;
 
-    // A block of stone that is not full is a flat slab. A sack or a basket is smaller.
+    // A block of stone that is not full is a flat slab, and a log is shorter. A sack or a basket is smaller.
     private static Transform3D Part(Good good, float part) => new(
-        Basis.FromScale(good == Good.Stone ? new(1, part, 1) : Vector3.One * Mathf.Lerp(Emptiest, 1, part)), Vector3.Zero);
+        Basis.FromScale(good switch
+        {
+            Good.Stone => new(1, part, 1),
+            Good.Wood => new(Mathf.Lerp(Emptiest, 1, part), 1, 1),
+            _ => Vector3.One * Mathf.Lerp(Emptiest, 1, part),
+        }), Vector3.Zero);
 
     private static float Length(Good good, Form form) => (good == Good.Wood ? 1 : form.Wide) * Size(good).X;
 

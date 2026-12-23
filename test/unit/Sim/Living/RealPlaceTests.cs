@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
@@ -12,13 +13,19 @@ namespace Terra.Sim.Tests.Living;
 // The first village of a real place, with what a good player builds in the first days. Then nobody helps it.
 public sealed class RealPlaceTests
 {
-    public static TheoryData<string> Names => [.. NewGame.Maps];
+    // Rome in each place, and each other people at home and in a strange land.
+    public static TheoryData<string, Civilization> Cities =>
+    [
+        .. NewGame.Maps.Select(name => (name, Civilization.Rome)),
+        ("alexandria", Civilization.Egypt),
+        ("latium", Civilization.Egypt),
+    ];
 
     [Theory]
-    [MemberData(nameof(Names))]
-    public void A_village_of_a_real_place_lives_for_two_years(string name)
+    [MemberData(nameof(Cities))]
+    public void A_village_of_a_real_place_lives_for_two_years(string name, Civilization civilization)
     {
-        var world = NewGame.Create(name, GameRules.Systems());
+        var world = NewGame.Create(name, GameRules.Systems(), civilization: civilization);
         var start = Cell.Of(Placement.TheLand(world).Start);
         Entity Put(BuildingType type, int east, int south) => Village.Put(world, type, new(start.C + east, start.R + south), 0);
         Put(BuildingType.Well, 4, 2);

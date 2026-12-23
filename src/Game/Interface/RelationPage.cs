@@ -266,7 +266,7 @@ internal sealed partial class RelationBar : Control
         }
         DrawString(GetThemeDefaultFont(), new(Wide - 38, Chart - 5), $"{_meter.Value}".Replace('-', '−'), HorizontalAlignment.Right, 38, 17, Style.Ink);
         var bar = new Rect2(0, Chart, Wide, Bar);
-        DrawStyleBox(Style.Box(new Color("d8c9aa"), Style.Bronze, 4, 1), bar);
+        DrawStyleBox(Style.Box(Style.Hollow, Style.Bronze, 4, 1), bar);
         var (zero, now) = (Share(0) * (Wide - 2), Share(_meter.Value) * (Wide - 2));
         DrawStyleBox(Style.Box(_color, _color, 3, 0), new Rect2(1 + Mathf.Min(zero, now), Chart + 1, Mathf.Max(3, Mathf.Abs(now - zero)), Bar - 2));
         if (_meter.Least < 0)

@@ -2,7 +2,9 @@ using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Goods;
 using Terra.Game.People;
+using Terra.Game.Shell;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 
 namespace Terra.Game.Interface;
@@ -36,7 +38,14 @@ internal sealed partial class IconStudio : Node
         _road.SetShaderParameter("is_photo", true);
     }
 
-    public Texture2D Of(BuildingType type) => Photo(type, () => type == BuildingType.Road ? Road() : House(BuildingModel.Of(type)), type == BuildingType.Road ? 0.75f : 0.6f);
+    /// <summary>A building as the city makes it.</summary>
+    public Texture2D Of(BuildingType type) => Of(type, CityLook.Civilization);
+
+    /// <summary>A building of the world, with the look of the people who built it.</summary>
+    public Texture2D Of(Building building) => Of(building.Type, building.Builders);
+
+    private ImageTexture Of(BuildingType type, Civilization builders) => Photo(
+        (type, builders), () => type == BuildingType.Road ? Road() : House(BuildingModel.Of(type, builders)), type == BuildingType.Road ? 0.75f : 0.6f);
 
     public Texture2D Of(Good good) => Photo(good, () => Heap(good), good is Good.Water ? 0.2f : 0.55f);
 

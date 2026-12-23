@@ -1,0 +1,14 @@
+# options: --menu=1 --civilizations=all --size=1280x720 --quality=low
+# A player chooses the people and the land, and the city has both. The choice of a land does not change the people.
+click menu.new
+wait 1
+expect chosen:new
+click menu.civilization.Egypt
+click menu.place.alexandria
+expect chosen:alexandria
+wait 0.5
+click menu.begin
+reload
+expect menu:0
+expect place:alexandria
+expect civilization:Egypt

@@ -95,7 +95,7 @@ internal sealed partial class SlotButton : Control
     public override void _Draw()
     {
         var at = new Rect2(Vector2.Zero, Size).Grow(-1);
-        var fill = _isDown ? new Color("d9b98a") : _isActive ? new Color("efc987") : _isHovered ? new Color("fff6e2") : new Color("eadfc9");
+        var fill = _isDown ? Style.StoneDown : _isActive ? Style.StoneActive : _isHovered ? Style.StoneLight : Style.Stone;
         DrawStyleBox(Style.Box(fill, _isActive || _isHovered ? Style.Terracotta : Style.Bronze, 5, _isActive ? 3 : 2), at);
         DrawLine(new(5, 3.5f), new(Size.X - 5, 3.5f), new Color(1, 1, 1, _isDown ? 0 : 0.7f), 1.2f);
         if (_picture != null)

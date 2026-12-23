@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Play;
+using Terra.Game.Shell;
 using Terra.Play.Words;
 using Terra.Sim.Notices;
 using Notice = Terra.Play.Words.Notice;
@@ -150,7 +151,7 @@ internal sealed partial class SideNotes : Control
         if (reached >= 0)
         {
             Say(Texts[_goals.Current < 0 ? "goal.all" : "goal.done", Goals.Name(Texts, reached)]);
-            Sounds.Play(Sound.HornGoodNews);
+            Sounds.Play(CityLook.GoodNews);
         }
         if (_goals.Current is not (>= 0 and var goal))
         {
@@ -194,7 +195,7 @@ internal sealed partial class SideNotes : Control
     {
         if (!dangers.IsSubsetOf(_dangers))
         {
-            Sounds.Play(Sound.HornWarning);
+            Sounds.Play(CityLook.Warning);
         }
         _dangers = dangers;
     }

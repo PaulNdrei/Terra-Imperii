@@ -8,6 +8,7 @@ using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Keys;
 using Terra.Sim.Achievements;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 
@@ -96,6 +97,7 @@ internal sealed partial class Robot
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
         "chosen" => Of<LandCard>().Any(card => card.IsChosen && card.Place == key),
         "place" => NewGame.Maps.FirstOrDefault(IsHere) == (key == "none" ? null : key),
+        "civilization" => Culture.Of(play.World).ToString() == key,
         "opened" => WebLink.Last == key,
         "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),
         _ => null,

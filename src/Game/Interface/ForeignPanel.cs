@@ -3,6 +3,7 @@ using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Selections;
 using Terra.Play.Words;
+using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -28,12 +29,16 @@ internal sealed partial class SelectionPanel
         var city = World.CityName(id);
         if (kind.IsPerson)
         {
-            return Card(Portrait(id), () => Texts["of", PersonWords.Name(World, id), city], () => World.Has<Citizen>(new(id)) ? PersonWords.Doing(World, Texts, id) : "");
+            return Card(Portrait(id), () => Texts["of", PersonWords.Name(World, Texts, id), city], () => World.Has<Citizen>(new(id)) ? PersonWords.Doing(World, Texts, id) : "");
         }
         return kind.IsBuilt
-            ? Card(_studio.Of(kind.Type), () => Texts[$"building.{kind.Type}"], () => Texts["foreign.building", city])
+            ? ForeignBuilding(World.Get<Building>(new(id)), city)
             : Card(_studio.Of(World.Get<Pile>(new(id)).Good), () => Texts["pile"], () => Texts["foreign.building", city]);
     }
+
+    // Their house has their picture and their word.
+    private HBoxContainer ForeignBuilding(Building building, string city) =>
+        Card(_studio.Of(building), () => Texts.In(building.Builders)[$"building.{building.Type}"], () => Texts["foreign.building", city]);
 
     private VBoxContainer Messenger(int id)
     {
@@ -41,7 +46,7 @@ internal sealed partial class SelectionPanel
         words.AddThemeFontOverride("font", Style.Title);
         var head = Style.Row(
             12, Framed(Portrait(id), 84),
-            Style.Column(4, Style.Text(Texts["of", PersonWords.Name(World, id), World.CityName(id)], 18, Style.TerracottaDark, true), words));
+            Style.Column(4, Style.Text(Texts["of", PersonWords.Name(World, Texts, id), World.CityName(id)], 18, Style.TerracottaDark, true), words));
         var list = Style.Column(7, head);
         foreach (var answer in MessengerWords.Answers(World, Texts, id))
         {

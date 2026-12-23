@@ -200,6 +200,26 @@ public sealed class WayTests
         Assert.Equal(first, ways.Distance(town.World, from, goal));
     }
 
+    // The old map of the walker knows no way to the goal. To look for it on the whole land took 37 ms.
+    [Fact]
+    public void A_goal_that_was_closed_a_moment_ago_costs_no_search_over_the_whole_land()
+    {
+        // A closed yard with one gap, and a store in the gap.
+        var town = new SmallTown(300, (c, r) =>
+            Math.Max(Math.Abs(c - 150), Math.Abs(r - 150)) is >= 10 and <= 12 && !(c is >= 148 and <= 151 && r < 150) ? Ground.River : Ground.Grass);
+        var gate = town.Building(BuildingType.Store, 148, 138);
+        var walker = town.Puppet(150, 146);
+        // The first walk of a game reads the whole map one time.
+        town.Do(walker, Act.WalkTo(SmallTown.At(150, 145)), 40);
+        town.World.Destroy(gate);
+        ActionRules.Start(town.World, walker, Act.WalkTo(SmallTown.At(150, 130)));
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        town.Run(1);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 500_000); // With no limit, it is 900,000.
+        town.Until(() => !town.World.Has<Doing>(walker), 1_000);
+        Assert.Equal(new Cell(150, 130), Cell.Of(town.World.Get<Position>(walker)));
+    }
+
     [Fact]
     public void A_long_walk_follows_a_road()
     {

@@ -111,6 +111,11 @@ internal sealed partial class TipLayer : Control
             }
         }
         Add(tip.Body, Style.Ink);
+        foreach (var line in tip.Conditions.Lines)
+        {
+            lines.AddChild(line.IsMet is not { } isMet ? Style.Paragraph(line.Text, Width, line.IsTitle ? 15 : 14, line.IsTitle ? Style.TerracottaDark : Style.Ink)
+                : Style.Row(6, new Glyph(isMet ? Sign.Done : Sign.Warning, 15, isMet ? Style.Good : Style.Care), Style.Paragraph(line.Text, Width - 21, 14, isMet ? Style.SoftInk : Style.Ink)));
+        }
         Add(tip.Price, Style.SoftInk);
         Add(tip.Missing, Style.Bad);
         _plate.AddChild(lines);

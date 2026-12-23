@@ -1,0 +1,18 @@
+# options: --size=1280x720 --quality=low --scene=village --play-for=790
+# A village with many free beds and no wood. After a season, a traveller stops at the store and says why. The sign of
+# the people opens the page with the conditions, and a missing one starts its repair.
+wait 1
+speed 4
+until traveller 120
+speed 1
+look traveller
+click traveller
+expect some:1
+expect is:Adult
+key Esc
+click part:People
+expect life:People
+expect part:LifeFamily3
+expect part:LifeBirth0
+click part:LifeFamily2
+expect life:0

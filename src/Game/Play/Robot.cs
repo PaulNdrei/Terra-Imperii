@@ -291,7 +291,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 var wish = Pair(parts[2]);
                 var draft = Demo.Near(world, Enum.Parse<BuildingType>(parts[1]), (int)wish.X, (int)wish.Y, 0) ?? throw new InvalidOperationException("Nothing fits.");
                 return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
-            case "messenger" or "theirs" or "their-place" or "their-person" or "their-tree":
+            case "traveller" or "messenger" or "theirs" or "their-place" or "their-person" or "their-tree":
                 return Abroad(parts);
             default:
                 var type = Enum.Parse<BuildingType>(parts[0]);

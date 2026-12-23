@@ -23,12 +23,20 @@ internal sealed partial class LifePanel : MarblePlate
     private const float HighChart = 210;
     private const float LeastChart = 128;
     private const float AroundFourCharts = 270;
+    private const float AroundGrowth = 510;
     private const ulong Milliseconds = 500;
 
     private readonly PlayState _play;
     private readonly List<(Label Sentence, ChartView View)> _charts = [];
     private readonly List<LifeLine> _rowLines = [];
     private readonly List<LifeLine> _problemLines = [];
+    private readonly List<LifeLine> _familyLines = [];
+    private readonly List<LifeLine> _birthLines = [];
+    private VBoxContainer? _families;
+    private VBoxContainer? _births;
+    private Label? _outlook;
+    private HSeparator? _end;
+    private bool _isWell;
     private VBoxContainer? _rows;
     private VBoxContainer? _problems;
     private Label? _beginning;
@@ -103,6 +111,19 @@ internal sealed partial class LifePanel : MarblePlate
         _beginning.Visible = sheet.Beginning.Length > 0;
         ShowLegend([.. sheet.Marks.Select(mark => mark.Kind).Distinct().Order()]);
         Fill(_rows, _rowLines, sheet.Rows, "LifeRow", Half - 78);
+        if (sheet.Growth is { } growth && _outlook is not null)
+        {
+            Fill(_families, _familyLines, growth.Families, "LifeFamily", Half - 56);
+            Fill(_births, _birthLines, growth.Births, "LifeBirth", Half - 56);
+            _outlook.Text = growth.Outlook;
+        }
+        if (_isWell != sheet.IsWell)
+        {
+            // The words "all is well" stand in the place of the problems.
+            _isWell = sheet.IsWell;
+            Style.Clear(_problems!);
+        }
+        _end!.Visible = _problems!.Visible = _isWell || sheet.Problems.Count > 0;
         Fill(_problems, _problemLines, sheet.Problems, "LifeProblem", Whole - 56);
     }
 
@@ -112,7 +133,9 @@ internal sealed partial class LifePanel : MarblePlate
         _charts.Clear();
         _rowLines.Clear();
         _problemLines.Clear();
-        _rows = null;
+        _familyLines.Clear();
+        _birthLines.Clear();
+        (_rows, _families, _births, _outlook) = (null, null, null, null);
         _marks = [];
         var page = Style.Column(8, Head(), Times());
         page.AddChild(_beginning = Style.Paragraph("", Whole, 13, Style.SoftInk));
@@ -123,7 +146,7 @@ internal sealed partial class LifePanel : MarblePlate
         grid.AddThemeConstantOverride("v_separation", 8);
 
         // With large letters the screen has less room. Lower charts leave the letters large.
-        var high = sheet.Charts.Count <= 2 ? HighChart : Mathf.Clamp((GetViewportRect().Size.Y - Top - AroundFourCharts) / 2, LeastChart, LowChart);
+        var high = sheet.Growth is not null ? Mathf.Clamp(GetViewportRect().Size.Y - Top - AroundGrowth, LeastChart, LowChart) : sheet.Charts.Count <= 2 ? HighChart : Mathf.Clamp((GetViewportRect().Size.Y - Top - AroundFourCharts) / 2, LeastChart, LowChart);
         foreach (var chart in sheet.Charts)
         {
             grid.AddChild(Block(chart, high));
@@ -132,8 +155,17 @@ internal sealed partial class LifePanel : MarblePlate
         {
             grid.AddChild(Wide(Style.Column(5, Style.Text(sheet.RowsTitle, 19, Style.Ink, true), _rows = Style.Column(3))));
         }
+        if (sheet.Growth is not null)
+        {
+            grid.AddChild(Wide(Style.Column(3, Style.Text(Texts["growth.title.family"], 19, Style.Ink, true), _families = Style.Column(2))));
+            grid.AddChild(Wide(Style.Column(3, Style.Text(Texts["growth.title.birth"], 19, Style.Ink, true), _births = Style.Column(2))));
+        }
         page.AddChild(grid);
-        page.AddChild(Style.Quiet(new HSeparator()));
+        if (sheet.Growth is not null)
+        {
+            page.AddChild(_outlook = Style.Paragraph("", Whole, 14, Style.SoftInk));
+        }
+        page.AddChild(_end = Style.Quiet(new HSeparator()));
         page.AddChild(_problems = Style.Column(3));
         AddChild(page);
     }
@@ -202,7 +234,7 @@ internal sealed partial class LifePanel : MarblePlate
     // The buttons stay while their number is the same.
     private void Fill(VBoxContainer? into, List<LifeLine> lines, IReadOnlyList<LifeRow> rows, string name, float width)
     {
-        if (into is null || (lines.Count == rows.Count && into.GetChildCount() > 0))
+        if (into is null || (lines.Count == rows.Count && (into.GetChildCount() > 0 || (rows.Count == 0 && into == _problems && !_isWell))))
         {
             foreach (var (line, row) in lines.Zip(rows))
             {
@@ -214,7 +246,7 @@ internal sealed partial class LifePanel : MarblePlate
         lines.Clear();
         foreach (var row in rows)
         {
-            var line = new LifeLine(row, width, into == _problems, _play.Follow, Texts["life.go"]);
+            var line = new LifeLine(row, width, into != _rows, _play.Follow, Texts["life.go"]);
             line.Button.Name = $"{name}{lines.Count}";
             lines.Add(line);
             into.AddChild(line.Button);
@@ -223,7 +255,7 @@ internal sealed partial class LifePanel : MarblePlate
         {
             into.AddChild(Style.Paragraph(Texts["life.no-workplaces"], width, 14, Style.SoftInk));
         }
-        if (rows.Count == 0 && into == _problems)
+        if (rows.Count == 0 && into == _problems && _isWell)
         {
             into.AddChild(Style.Row(8, new Glyph(Sign.Done, 18, Style.Good), Style.Text(Texts["life.no-problems"], 14, Style.SoftInk)));
         }

@@ -36,12 +36,12 @@ public sealed class TwoCityTests
     }
 
     [Fact]
-    public void A_market_shows_only_the_goods_in_the_stores_of_its_own_city()
+    public void A_market_shows_only_the_goods_of_its_own_city()
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Bread, 10)], [(Good.Bread, 60), (Good.Tool, 3)]);
         town.Building(BuildingType.Bakery, 30, 30, 0, (Good.Bread, 5), (Good.Flour, 4));
-        var (ours, theirs) = (CityGoods.InStores(town.World, Ownership.FirstCity), CityGoods.InStores(town.World, city));
-        Assert.Equal((10, 0, 0), (ours[Good.Bread], ours[Good.Flour], ours[Good.Tool]));
+        var (ours, theirs) = (CityGoods.Of(town.World, Ownership.FirstCity), CityGoods.Of(town.World, city));
+        Assert.Equal((15, 4, 0), (ours[Good.Bread], ours[Good.Flour], ours[Good.Tool]));
         Assert.Equal((60, 3), (theirs[Good.Bread], theirs[Good.Tool]));
     }
 

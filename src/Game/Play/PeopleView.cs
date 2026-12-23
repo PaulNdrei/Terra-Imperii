@@ -36,8 +36,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     private readonly Strokes _strokes = new(land, crowd);
     private readonly List<PersonView> _figures = [];
     private readonly List<(Blow Blow, Vector3 Feet)> _blows = [];
-    private readonly Dictionary<int, (int Bed, int Seat)> _atHome = [];
-    private long _sharedAt = -1;
+    private readonly HomePeople _homes = new(clock, city);
+    private readonly VisitorView _visitors = new(clock, city);
 
     /// <summary>The figures of the last picture, for the pointer and the marks.</summary>
     public IReadOnlyList<PersonView> Figures => _figures;
@@ -67,7 +67,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         // The crowd draws one picture behind, so a blow of the last picture is on the screen now.
         _blows.ForEach(blow => Struck?.Invoke(blow.Blow, blow.Feet));
         _blows.Clear();
-        ShareHomes();
+        _homes.Share();
+        _visitors.Read();
         foreach (var (person, citizen) in world.All<Citizen>())
         {
             if (!_bodies.TryGetValue(person.Id, out var body))
@@ -119,9 +120,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             (now, before, place, pace) = (own.Place, own.Place - own.Speed, own.Place, own.Speed.Length());
         }
         var deed = doing?.Act.Deed ?? Deed.Wait;
-        var home = pace > 0.05f || deed is not (Deed.Eat or Deed.Sleep or Deed.Wait) ? null : HomeAround(person, deed, now);
-        var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, _atHome[person.Id].Seat);
-        var motion = pace > 0.05f ? Move.Walk : seat is null ? MotionOf(deed) : deed == Deed.Eat ? Move.Eat : Move.Sit;
+        var home = pace > 0.05f ? null : _homes.Place(person, deed, now);
+        var motion = pace > 0.05f ? Move.Walk : home?.Motion ?? MotionOf(deed);
 
         if (motion != Move.Hammer)
         {
@@ -131,16 +131,15 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         Vector2? face = pace > 0.05f ? now - before : null;
         var goal = Vector2.Zero;
         var high = land.HeightAt(place.X, place.Y);
-        if (home is not null)
+        if (home is { Spot: var seat })
         {
-            var spot = home.Transform * (deed == Deed.Sleep
-                ? HomePlaces.Bed(home.Model, _atHome[person.Id].Bed)
-                : seat ?? home.Model.Work(0));
-            goal = new Vector2(spot.Origin.X, spot.Origin.Z) - place;
-            face = new(spot.Basis.Z.X, spot.Basis.Z.Z);
-            high = Mathf.Max(high, spot.Origin.Y);
+            goal = new Vector2(seat.Origin.X, seat.Origin.Z) - place;
+            face = new(seat.Basis.Z.X, seat.Basis.Z.Z);
+            // The short legs of a child do not come to the floor, so the body is as high as the stool.
+            var small = motion is Move.Sit or Move.Eat ? 1 - Mathf.Min(1, HeightOf(person.Id) / Person.ModelHeight) : 0;
+            high = Mathf.Max(high, seat.Origin.Y) + (HomePlaces.StoolHeight * small);
         }
-        else if (doing != null && motion != Move.Walk && PlaceOf(doing.Act, now) is { } view)
+        else if (deed < Deed.Browse && doing != null && motion != Move.Walk && PlaceOf(doing.Act, now) is { } view)
         {
             var spot = view.Transform * (Swing.Seconds(motion) > 0
                 ? _strokes.At(view, motion, motion == Move.Hammer ? person.Id : NumberOf(person, new(doing.Act.Target)), doing.Act.Target, HeightOf(person.Id), led is { IsAtEyes: true })
@@ -172,6 +171,13 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         if (led is { Direction: { } side } && (motion == Move.Walk || face is null))
         {
             face = new(Mathf.Sin(side), Mathf.Cos(side));
+        }
+
+        if (led is null && !(deed == Deed.Play && pace > 0.05f) && _visitors.Show(person, doing?.Act, place, step * speed, body.Look is null) is { } free)
+        {
+            (motion, face, pace) = (free.Motion, free.Face ?? face, free.Pace);
+            body.Shift = goal = free.At - place;
+            high = free.High ?? land.HeightAt(free.At.X, free.At.Y);
         }
 
         body.Shift = body.Shift.MoveToward(goal, ShiftSpeed * step * Math.Max(1, speed));
@@ -206,7 +212,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
             person.Id, new(place.X, body.High.Value, place.Y), body.Direction, body.Look,
-            motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : ToolOf(person, hands, motion), motion == Move.Sow ? Load.Basket : load);
+            motion == Move.Walk && deed == Deed.Play ? Move.Run : motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : ToolOf(person, hands, motion), motion == Move.Sow ? Load.Basket : load);
     }
 
     private void Advance(Entity person, Body body, Move motion, float pace, float step, float? turned, Vector3 place, bool isAtEyes)
@@ -259,38 +265,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             }
         }
         return null;
-    }
-
-    // The home around a person who sleeps, eats or gets warm there. A meal has no target, so the place says it.
-    private HomeView? HomeAround(Entity person, Deed deed, Vector2 at)
-    {
-        var world = clock.Shown;
-        var id = FamilyWords.HomeOf(world, person.Id);
-        var isHere = id != 0 && (deed != Deed.Wait || (world.TryGet<Errand>(person, out var errand) && errand.Kind == ErrandKind.Warm))
-            && (deed != Deed.Sleep || world.Get<Doing>(person).Act.Target == id);
-        return isHere && city.Views.TryGetValue(id, out var view) && view.IsReady && IsInside(view, at)
-            ? new(id, view.Building, view.Model, view.Transform)
-            : null;
-    }
-
-    // Two people never use one bed place or one stool. The lower number of a person comes first.
-    private void ShareHomes()
-    {
-        var world = clock.Shown;
-        if (_sharedAt == world.Now)
-        {
-            return;
-        }
-        _sharedAt = world.Now;
-        _atHome.Clear();
-        var used = new Dictionary<int, (int Bed, int Seat)>();
-        foreach (var (person, resident) in world.All<Resident>())
-        {
-            var (bed, seat) = used.GetValueOrDefault(resident.Home);
-            _atHome[person.Id] = (bed, seat);
-            var sits = world.TryGet<Doing>(person, out var doing) && doing.Act.Deed is Deed.Eat or Deed.Wait;
-            used[resident.Home] = (bed + 1, sits ? seat + 1 : seat);
-        }
     }
 
     private static bool IsInside(BuildingView view, Vector2 at) =>
@@ -361,6 +335,10 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         Deed.Take or Deed.Drink => Move.Take,
         Deed.Put or Deed.Kindle => Move.Put,
         Deed.Sleep => Move.Sleep,
+        Deed.Browse => Move.Browse,
+        Deed.Pray => Move.Pray,
+        Deed.Talk => Move.Talk,
+        Deed.Play => Move.Cheer,
         _ => Move.Idle,
     };
 
@@ -375,8 +353,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     };
 
     private static Vector2 Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);
-
-    private sealed record HomeView(int Id, Building Building, BuildingModel Model, Transform3D Transform);
 
     // What the picture remembers of a person from one frame to the next one.
     private sealed class Body

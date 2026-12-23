@@ -132,11 +132,11 @@ internal sealed partial class GoodsView : Node3D
             {
                 continue;
             }
-            var stored = CityGoods.InStores(_world, Ownership.Of(_world, entity));
-            foreach (var good in StockPlaces.OnStalls.Where(good => stored[good] > 0))
+            var all = CityGoods.Of(_world, Ownership.Of(_world, entity));
+            foreach (var good in StockPlaces.OnStalls.Where(good => all[good] > 0))
             {
                 var shelf = StockPlaces.Of(view.Model.Rooms, good, false);
-                Put(good, Math.Min(stored[good], shelf.Most(good)), entity.Id, view.Transform * shelf.Place, shelf.Form, false);
+                Put(good, Math.Min(all[good], shelf.Most(good)), entity.Id, view.Transform * shelf.Place, shelf.Form, false);
             }
         }
     }

@@ -47,13 +47,13 @@ public static class CityGoods
         return [.. Enumerable.Range(0, GoodKinds.Count).Select(good => new Holding(stored[good], workshops[good], ground[good], hands[good]))];
     }
 
-    /// <summary>The goods in the ready stores of any city. A market shows them.</summary>
-    public static Amounts InStores(World world, int city)
+    /// <summary>The goods in all ready buildings of any city. Its market shows them.</summary>
+    public static Amounts Of(World world, int city)
     {
         var all = Amounts.Empty;
         foreach (var (place, stock) in Ownership.All<Stock>(world, city))
         {
-            if (Storage.IsStore(world, place) && Storage.IsReady(world, place))
+            if (Storage.IsReady(world, place))
             {
                 all = GoodKinds.All.Aggregate(all, (sum, good) => sum.With(good, stock.Held[good]));
             }

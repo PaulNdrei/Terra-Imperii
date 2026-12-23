@@ -1,11 +1,14 @@
 using System.Numerics;
 using Terra.Play.Direct;
+using Terra.Play.Hearing;
 using Terra.Play.Orders;
+using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
@@ -101,5 +104,16 @@ public sealed class FreeTimeTests
         _town.World.Remove<Doing>(me);
         _town.World.Set(_town.Tree(20, 21), SmallTown.At(20, 20) with { Z = SmallTown.At(20, 20).Z + 1_000 });
         Assert.DoesNotContain(Look(me).Choices, choice => choice.Act.Deed == Deed.Talk);
+    }
+
+    [Fact]
+    public void A_family_has_a_fire_while_somebody_sits_at_it_and_no_log_is_gone()
+    {
+        var (home, other) = (_town.Building(BuildingType.Hut, 20, 20), _town.Building(BuildingType.Hut, 30, 30));
+        _town.World.Set(_town.Settler(20, 20), new Doing(Act.Visit(Deed.Rest, home, 80), 0, 80));
+        Assert.Equal([home.Id], HomeFires.Lit(_town.World));
+        _town.World.Set(other, new Hearth(_town.World.Now + 10));
+        Assert.Equal([home.Id, other.Id], HomeFires.Lit(_town.World).Order());
+        Assert.Contains(new TownPlace(TownSound.Hearth, _town.World.Get<Position>(home)!, 1), TownEar.Listen(_town.World));
     }
 }

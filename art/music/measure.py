@@ -18,7 +18,8 @@ from synth import choir, hands, strings, winds
 from synth.dsp import RATE
 
 BANDS = [(20, 80), (80, 250), (250, 800), (800, 2000), (2000, 5000), (5000, 10000), (10000, 20000)]
-# The instruments that carry a tune. The others hold the harmony or the beat.
+# The instruments that carry a tune. The others hold the harmony or the beat,
+# but a part with the name `song` always has the tune: in Greece it is a kithara.
 TUNES = {"lyre", "aulos", "flute", "cornu", "long-flute", "clarinet", "kinnor", "voices"}
 
 
@@ -121,7 +122,7 @@ def density(file: Path) -> str:
     """How full a score is: new notes in a minute, and the share of beats in which no tune plays."""
     score = parse(file.read_text(encoding="utf-8"))
     beats = sum(section.beats for section in score.sections)
-    tunes = {name for name, part in score.parts.items() if part.instrument in TUNES}
+    tunes = {name for name, part in score.parts.items() if part.instrument in TUNES or name == "song"}
     notes, busy = 0, 0.0
     for section in score.sections:
         notes += len({round(e.at, 2) for line in section.events.values() for e in line})

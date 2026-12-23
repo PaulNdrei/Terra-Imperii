@@ -1,0 +1,26 @@
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Orders;
+
+namespace Terra.Sim.Cities;
+
+/// <summary>A mayor answers each messenger who waits, with the order of a player.</summary>
+internal static class MayorAnswers
+{
+    public static void Give(World world, int city)
+    {
+        foreach (var (messenger, journey) in world.All<Journey>())
+        {
+            if (journey.Host == city && journey is { Stage: Stage.Wait, Answer: Choice.None } && journey.Choices.Count > 0)
+            {
+                OrderSystem.Give(world, new AnswerMessenger(messenger.Id, Choose(world, city, journey)), 0, city);
+            }
+        }
+    }
+
+    // The best manners come first in the list. The city gives goods only when as much stays for its own people. The last
+    // answer never costs anything.
+    private static Choice Choose(World world, int city, Journey journey) => journey.Choices.FirstOrDefault(
+        choice => !Journey.TakesGoods(choice) || JourneySteps.InStores(world, city, journey.Gets.Good) >= 2 * journey.Price.Amount,
+        journey.Choices[^1]);
+}

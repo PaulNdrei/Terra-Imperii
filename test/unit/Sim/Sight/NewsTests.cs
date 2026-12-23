@@ -113,6 +113,40 @@ public sealed class NewsTests
         Assert.False(town.World.Has<SightMap>(person));
     }
 
+    // The person has a journey again before the city could ask, or passes the own store on a later one.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_traveller_who_leaves_again_at_once_still_tells_the_old_story(bool isStopped)
+    {
+        var (town, city, _) = Two(Explore);
+        town.Meet(city);
+        town.World.Set(town.World.All<Land>()[0].Entity, new SightSystem().Story(town.World, city, Ours));
+        var way = SmallTown.At(53, 74);
+        Assert.Null(Refused(town, new SendGift(city, Good.Wood, 1)));
+        var (person, first) = town.World.All<Journey>().Single(item => item.Component.Host == city);
+        town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Return, Day);
+        if (isStopped)
+        {
+            town.World.Remove<Journey>(person);
+            town.Run(2 * SightSystem.Round);
+        }
+        else
+        {
+            town.Until(() => !town.World.Has<Journey>(person), Day);
+        }
+        Assert.Equal(View.Unknown, Sights.Of(town.World, Ours, way));
+        // It has no load, so it begins with the walk. The stopped person comes back past the store.
+        town.World.Set(person, first with { Stage = Stage.Go, Since = town.World.Now, Gives = Load.None });
+        if (isStopped)
+        {
+            town.World.Set(person, SmallTown.At(14, 58));
+        }
+        town.Run(15);
+        Assert.Equal(Stage.Go, town.World.Get<Journey>(person).Stage);
+        Assert.Equal(View.Remembered, Sights.Of(town.World, Ours, way));
+    }
+
     [Fact]
     public void An_older_story_does_not_replace_what_the_city_saw_later()
     {

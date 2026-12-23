@@ -45,20 +45,21 @@ public sealed class SightSystem : ISystem
         }
         foreach (var (person, story) in world.All<SightMap>())
         {
-            if (!world.Has<Citizen>(person) || world.Has<Journey>(person) || (world.Now + person.Id) % Round != 0)
+            if (!world.Has<Citizen>(person) || (world.Now + person.Id) % Round != 0)
             {
                 continue;
             }
-            if (!IsHome(world, person))
+            // Also in the middle of a journey: a person who leaves again at once would take the old story away.
+            if (IsHome(world, person))
+            {
+                world.Remove<SightMap>(person);
+                Change(world, Ownership.Of(world, person), map => map.Hear(story, world.Now));
+            }
+            else if (!world.Has<Journey>(person))
             {
                 // Other work stopped the traveller far away. From now on the person looks for the city, as all others do,
                 // but the story of the way waits.
                 Change(world, person.Id, map => map.See(new bool[map.Columns * map.Rows], world.Now, []));
-            }
-            else
-            {
-                world.Remove<SightMap>(person);
-                Change(world, Ownership.Of(world, person), map => map.Hear(story, world.Now));
             }
         }
     }

@@ -16,7 +16,9 @@ Each person has a name, an age, a body and a trade. Someone carries each log and
 
 ![The town in winter, with snow on the roofs](site/media/winter.webp)
 
-The game is young. A first neighbor comes in the next versions. Later come other peoples, from old Egypt to Mali and the Aztecs, between 2000 BC and AD 1500. The game updates itself, so it arrives on its own.
+A new city has a neighbor with its own character. It sends messengers, trades with you and guards its borders.
+
+The game is young. Later come other peoples, from old Egypt to Mali and the Aztecs, between 2000 BC and AD 1500. The game updates itself, so it arrives on its own.
 
 ## Install
 

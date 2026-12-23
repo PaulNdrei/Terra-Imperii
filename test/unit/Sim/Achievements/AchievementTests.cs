@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Terra.Sim.Achievements;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
@@ -117,10 +118,10 @@ public sealed class AchievementTests
             }
         }
         Wait(3);
-        CityLog.Change(world, log => log with { DiedOfAge = 1 });
+        CityLog.Change(world, Ownership.FirstCity, log => log with { DiedOfAge = 1 });
         Look(world);
         Assert.Equal(3, Of(world, Achievement.SafeYear).Has);
-        CityLog.Change(world, log => log with { DiedOfCold = 1 });
+        CityLog.Change(world, Ownership.FirstCity, log => log with { DiedOfCold = 1 });
         Look(world);
         Assert.Equal(new Progress(0, 4), Of(world, Achievement.SafeYear));
         Wait(3);
@@ -232,11 +233,42 @@ public sealed class AchievementTests
         var file = File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Here())!, "../Saves/format-1-town.terra"));
         var world = SaveFile.Read(file, GameRules.Systems());
         Assert.Empty(world.All<Earned>());
-        CityLog.Change(world, log => log with { Born = 3, Arrived = 9 });
+        CityLog.Change(world, Ownership.FirstCity, log => log with { Born = 3, Arrived = 9 });
         Look(world);
         var earned = world.All<Earned>().Select(item => item.Component).ToArray();
         Assert.Equal([Achievement.FirstChild, Achievement.Newcomers], earned.Select(item => item.Achievement).Order());
         Assert.Single(earned.Select(item => item.At).Distinct());
+    }
+
+    // The neighbor has the same rules, and it can be the larger city.
+    [Fact]
+    public void The_city_of_a_neighbor_earns_nothing_for_the_player()
+    {
+        var world = NewGame.Create(12, []);
+        var before = AchievementKinds.All.Select(kind => kind.Look(world)).ToArray();
+        var city = world.Create();
+        world.Set(city, new City("Gabii", new(0, 0)));
+        Entity Their(Entity thing)
+        {
+            world.Set(thing, new Owner(city.Id));
+            return thing;
+        }
+        foreach (var type in Enum.GetValues<BuildingType>())
+        {
+            for (var i = 0; i < 60; i++)
+            {
+                var place = Their(Building(world, type));
+                var person = Their(Person(world, new Mood(100, MoodReasons.None)));
+                world.Set(person, new Job(place.Id, false));
+                world.Set(person, new Resident(place.Id));
+                world.Set(person, new Skills(24_000, 0, 0, 0, 0, 0));
+                world.Set(place, new Household(3, false, 10, true, true));
+            }
+        }
+        var (mother, child, grandchild) = (Their(Person(world)), Their(Person(world)), Their(Person(world)));
+        world.Set(child, new Family(0, mother.Id, 0));
+        world.Set(grandchild, new Family(0, child.Id, 0));
+        Assert.Equal(before, AchievementKinds.All.Select(kind => kind.Look(world)));
     }
 
     // Normal play: a player who only builds what the first goals ask for.

@@ -1,0 +1,43 @@
+# The neighbor closes its doors because of a house. The player takes the house away and sends one present, and the doors
+# open with no messenger.
+wait 1.5
+look theirs:0,6
+wait 1
+key B
+key Q
+click their-place:Hut:8,8
+expect answer:order.placed
+speed 40
+until messenger:Complain 120
+speed 1
+key N
+click part:TalkButton
+wait 1
+click part:AnswerRefuse
+speed 40
+until messenger:Warn 200
+speed 1
+key N
+click part:TalkButton
+wait 1
+click part:AnswerRefuse
+speed 40
+until closed 90
+speed 1
+look Hut:3
+wait 1
+click Hut:3
+expect selected:1
+key X
+until down:Hut 5
+speed 20
+until down:Hut:0 90
+# At night nobody can go.
+until gift 90
+speed 1
+key N
+wait 1
+click part:GiftWood
+key Esc
+speed 20
+until closed:0 90

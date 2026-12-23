@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
 
@@ -11,11 +12,11 @@ public sealed record Pile(Good Good, int Amount, long Since);
 
 public static class Piles
 {
-    /// <summary>Puts goods on the ground. They join a pile of the same good in the same cell.</summary>
-    public static Entity Drop(World world, Position at, Good good, int amount)
+    /// <summary>Puts goods on the ground. They join a pile of the same good and the same city in the same cell.</summary>
+    public static Entity Drop(World world, Position at, Good good, int amount, int city = Ownership.FirstCity)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
-        foreach (var (entity, pile) in world.All<Pile>())
+        foreach (var (entity, pile) in Ownership.All<Pile>(world, city))
         {
             if (pile.Good == good && Cell.Of(world.Get<Position>(entity)) == Cell.Of(at))
             {
@@ -26,6 +27,7 @@ public static class Piles
         var created = world.Create();
         world.Set(created, at);
         world.Set(created, new Pile(good, amount, world.Now));
+        Ownership.Give(world, created, city);
         return created;
     }
 

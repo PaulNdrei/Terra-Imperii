@@ -60,10 +60,13 @@ internal static class Session
         return start ?? (Arguments.Value("benchmark") is not null ? ForTrip() : IsForPlayer ? Menu() : ForOptions());
     }
 
-    public static Start New(ulong map) => New(NewGame.Create(map, []));
+    // A picture or a measure can ask for a land with one city.
+    private static bool HasNeighbor => Arguments.Value("neighbor") != "0";
+
+    public static Start New(ulong map) => New(NewGame.Create(map, [], HasNeighbor));
 
     /// <summary>A new city on a real part of the Earth, such as "latium".</summary>
-    public static Start New(string place) => New(NewGame.Create(place, []));
+    public static Start New(string place) => New(NewGame.Create(place, [], HasNeighbor));
 
     private static Start New(SimWorld world) => new(world, new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
 

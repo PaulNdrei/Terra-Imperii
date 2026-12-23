@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Homes;
 using Terra.Sim.Paths;
@@ -17,7 +18,7 @@ internal static class Leisure
         if (world.Random.Next(3) == 0)
         {
             var at = world.Get<Position>(person);
-            var center = OwnHome(world, person) ?? Home(world, at) ?? at;
+            var center = OwnHome(world, person) ?? Home(world, Ownership.Of(world, person), at) ?? at;
             var place = new Position(
                 center.X + world.Random.Next((2 * Around) + 1) - Around,
                 center.Z + world.Random.Next((2 * Around) + 1) - Around);
@@ -36,11 +37,11 @@ internal static class Leisure
             ? home.Entrance.Center
             : null;
 
-    private static Position? Home(World world, Position at)
+    private static Position? Home(World world, int city, Position at)
     {
         Position? best = null;
         var nearest = int.MaxValue;
-        foreach (var (_, building) in world.All<Building>())
+        foreach (var (_, building) in Ownership.All<Building>(world, city))
         {
             var home = building.Entrance.Center;
             var apart = Math.Abs(home.X - at.X) + Math.Abs(home.Z - at.Z);

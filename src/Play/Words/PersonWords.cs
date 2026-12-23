@@ -1,7 +1,10 @@
+using Terra.Play.Cities;
+using Terra.Play.Diplomacy;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Work;
@@ -36,6 +39,10 @@ public static class PersonWords
     {
         var entity = new Entity(person);
         var citizen = world.Get<Citizen>(entity);
+        if (world.CityName(person) is { Length: > 0 } city)
+        {
+            return texts["job.foreign", city];
+        }
         if (!Body.IsAdult(citizen, world.Now))
         {
             return texts[$"job.child.{citizen.Sex}"];
@@ -74,6 +81,10 @@ public static class PersonWords
         if (world.Has<Leaving>(entity))
         {
             return texts["doing.leaves"];
+        }
+        if (world.TryGet<Journey>(entity, out var journey))
+        {
+            return MessengerWords.Doing(texts, journey);
         }
         if (world.TryGet<Stay>(entity, out var stay))
         {

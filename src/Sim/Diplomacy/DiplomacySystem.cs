@@ -88,6 +88,11 @@ public sealed class DiplomacySystem : ISystem
             return;
         }
         SendCarriers(world, city, other);
+        // Soldiers are the answer now, and nobody talks.
+        if (Raids.Of(world, city, other) != null)
+        {
+            return;
+        }
         var isOnTheWay = Ownership.All<Journey>(world, city).Any(item => item.Component.Choices.Count > 0);
         var relation = Relations.Of(world, city, other);
         if (!isOnTheWay && (relation.LastMessage < 0 || world.Now - relation.LastMessage >= Day / 2)
@@ -290,7 +295,9 @@ public sealed class DiplomacySystem : ISystem
         if (!isSilent && AboutLand(world, city, other, relation, character) is { } wrong)
         {
             var (price, loads) = Market.Price(world, city, other, wrong.Grievance);
-            return Say(wrong.Purpose, wrong.Subject, price) with { Loads = loads };
+            var purpose = !Raids.CanThreaten(world, city, other) ? wrong.Purpose
+                : wrong.Grievance.Cause == GrievanceCause.Building ? Purpose.Threaten : Purpose.ThreatenForHarm;
+            return Say(purpose, wrong.Subject, price) with { Loads = loads };
         }
         if (relation.Stance == Stance.Closed)
         {

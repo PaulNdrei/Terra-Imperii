@@ -16,6 +16,9 @@ public static class Storage
     /// <summary>The most units of each weapon, and of the shield, in a training ground.</summary>
     private const int Rack = 4;
 
+    /// <summary>What a new training ground has.</summary>
+    internal static readonly Stock FullRack = new(Amounts.Of([.. GoodKinds.All.Where(GoodKinds.IsArm).Select(good => (good, Rack))]));
+
     /// <summary>The most units of the good that the building or the site takes.</summary>
     public static int Limit(World world, Entity entity, Good good)
     {

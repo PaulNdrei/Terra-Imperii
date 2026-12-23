@@ -69,11 +69,14 @@ public sealed class IncidentTests
         // Many blows in one minute are one attack, also from a friend.
         var victim = Victim;
         Strike(victim);
+        // The people of the city come to help. Far away, nobody hurts the attacker.
+        World.Set(_me, SmallTown.At(20, 20));
         _town.Run(450);
         World.Set(victim, World.Get<Needs>(victim) with { Health = 1_000 });
         Strike(victim);
         Assert.Equal(Stance.Open, _town.Feels(_city).Stance);
         Assert.InRange(Assert.Single(Grievances.Of(World, _city, 0)).Grievance.Points, 10, 12);
+        World.Set(_me, SmallTown.At(20, 20));
         _town.Run(Aggressor.Lasts + 1);
         Assert.False(World.Has<Aggressor>(_me));
 

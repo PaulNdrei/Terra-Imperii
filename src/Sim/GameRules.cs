@@ -28,7 +28,7 @@ public static class GameRules
         var ways = new Ways();
         return
         [
-            new MapSystem(ways), .. hasKnowledge ? [new KnowledgeSystem()] : Array.Empty<ISystem>(), new HardTimesSystem(), new MayorSystem(ways), new DiplomacySystem(), new RelationDiary(),
+            new MapSystem(ways), .. hasKnowledge ? [new KnowledgeSystem()] : Array.Empty<ISystem>(), new HardTimesSystem(), new MayorSystem(ways), new DiplomacySystem(), new RaidSystem(), new RelationDiary(),
             new OrderSystem(), new HireSystem(),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
             new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways),

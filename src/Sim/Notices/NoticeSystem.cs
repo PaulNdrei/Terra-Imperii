@@ -94,6 +94,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Homes(world, people, Add);
         Moods(world, Add);
         Neighbors(world, Add);
+        Soldiers(world, Add);
         Fading(world, Add);
         return all;
     }
@@ -215,7 +216,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
             var severity = journey.Purpose switch
             {
                 // After these, silence closes the doors.
-                Purpose.Warn or Purpose.WarnOfTrees => Severity.Danger,
+                Purpose.Warn or Purpose.WarnOfTrees or Purpose.Threaten or Purpose.ThreatenForHarm => Severity.Danger,
                 Purpose.Complain or Purpose.ComplainOfTrees or Purpose.ComplainOfViolence => Severity.Warning,
                 _ => Severity.Info,
             };
@@ -225,6 +226,21 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         if (guests.Length > 0)
         {
             add(NoticeKind.OnForeignLand, Severity.Warning, guests[0].Component.Middle, guests.Length, guests[0].Entity.Id);
+        }
+    }
+
+    private static void Soldiers(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        foreach (var (_, raid) in world.All<Raid>())
+        {
+            var soldiers = raid.Victim == Ownership.FirstCity ? Ownership.All<Combat.Duty>(world, raid.City) : [];
+            if (soldiers.Count == 0)
+            {
+                continue;
+            }
+            var (kind, place) = raid.Stage == RaidStage.March ? (NoticeKind.SoldiersCome, soldiers[0].Entity.Id) : (NoticeKind.SoldiersGather, raid.City);
+            add(kind, Severity.Danger, world.Get<Position>(soldiers[0].Entity), soldiers.Count, place);
+            return;
         }
     }
 

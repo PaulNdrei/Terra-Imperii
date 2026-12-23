@@ -71,6 +71,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
                 || (Has(BuildingType.Quarry) == 0 && Quarry())
                 || (Has(BuildingType.Mill) == 0 && Build(BuildingType.Mill, 6))
                 || (Has(BuildingType.Bakery) < 1 + (people / 45) && Build(BuildingType.Bakery, 6))
+                || (Has(BuildingType.TrainingGround) == 0 && Raids.WantsGround(world, city) && Build(BuildingType.TrainingGround, 10))
                 || (Has(BuildingType.Store) < 1 + (people / 45) && Build(BuildingType.Store, 8))
                 || (Has(BuildingType.Well) < 1 + (people / 30) && Build(BuildingType.Well, 14))
                 || (people > 40 && Has(BuildingType.Market) == 0 && Build(BuildingType.Market, 5))

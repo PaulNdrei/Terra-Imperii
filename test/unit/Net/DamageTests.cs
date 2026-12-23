@@ -28,7 +28,7 @@ public sealed class DamageTests
         new Perform(3, Act.StrideTo(new(12_345, -6))), new Perform(3, Act.Drop(Good.Wood, 2)),
         new TakeControl(8), new ReleaseControl(8),
         new AnswerMessenger(6, Choice.Accept), new SendGift(2, Good.Bread, 7), new EndAgreement(4), new Study(Piece.Arch),
-        new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4),
+        new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4), new GiveIn(7),
     ];
 
     private static readonly Message[] Messages =
@@ -172,6 +172,7 @@ public sealed class DamageTests
                 9 => new EndAgreement(random.Next(3_000)),
                 10 => new StartDuty(random.Next(3_000), Kind<DutyKind>(), random.Next(3_000), Cells()),
                 11 => new EndDuty(random.Next(3_000)),
+                12 => new GiveIn(random.Next(3_000)),
                 _ => new Perform(random.Next(3_000), new(Kind<Deed>(), Number(), Kind<Good>(), Number(), random.Next(2) == 0 ? null : new Position(Number(), Number()))),
             });
             if (i % 20 == 0)

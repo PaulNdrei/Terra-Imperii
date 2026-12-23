@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -50,6 +51,10 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         {
             return urgent;
         }
+        if (home != default && Wounds.NeedsBed(world, person, needs))
+        {
+            return new(ErrandKind.Sleep, home.Id);
+        }
         var isBedtime = IsBedtime(world, person);
         return (isBedtime && needs.Water < EveningWater ? Drink(person) : DrinkInTime(person, needs))
             ?? (needs.Food < (isBedtime ? EveningFood : Needs.Low) ? Eat(person, needs, hands, home) : null)
@@ -68,8 +73,8 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     private static int Bedtime(Entity person) => Clock.NightStart + (person.Id % 7 * 40);
 
     /// <summary>A person sleeps until the morning, and longer after a bad night.</summary>
-    public static bool StaysInBed(World world, Needs needs) =>
-        Clock.IsNight(world.Now) || needs.Sleep < Rested;
+    public static bool StaysInBed(World world, Entity person, Needs needs) =>
+        Clock.IsNight(world.Now) || needs.Sleep < Rested || Wounds.NeedsBed(world, person, needs);
 
     public static bool StaysAtTheFire(World world, Entity home, Needs needs) =>
         Clock.IsWinter(world.Now) && needs.Warmth < WarmAgain && Hearth.HasFuel(world, home);

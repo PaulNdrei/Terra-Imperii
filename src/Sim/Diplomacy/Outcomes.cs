@@ -165,7 +165,7 @@ internal static class Outcomes
         {
             return; // The building is already gone, so no answer matters.
         }
-        var isWarning = journey.Purpose is Purpose.Warn or Purpose.WarnOfTrees;
+        var isWarning = journey.Purpose is Purpose.Warn or Purpose.WarnOfTrees || Journey.IsThreat(journey.Purpose);
         var excuses = Relations.Of(world, city, journey.Host).Excuses + 1;
         var (talks, points) = journey.Answer switch
         {
@@ -198,6 +198,10 @@ internal static class Outcomes
         if (talks == Talks.Failed && Relations.Of(world, city, journey.Host).Stance == Stance.Open)
         {
             Close(world, city, journey.Host);
+        }
+        if (talks == Talks.Failed && Journey.IsThreat(journey.Purpose))
+        {
+            Raids.Plan(world, city, journey.Host, entity.Id);
         }
     }
 

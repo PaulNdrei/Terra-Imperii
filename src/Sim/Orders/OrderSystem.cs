@@ -106,6 +106,7 @@ public sealed class OrderSystem : ISystem
         ReleaseControl release => Release(world, new(release.Person)),
         StartDuty duty => Duties.Start(world, new(duty.Person), duty),
         EndDuty duty => Duties.End(world, new(duty.Person)),
+        GiveIn give => Raids.GiveIn(world, give.City, city),
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
         SendGift gift => Gift(world, gift, city),
         EndAgreement end => End(world, new(end.Agreement), city),

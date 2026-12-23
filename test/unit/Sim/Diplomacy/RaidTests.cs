@@ -1,0 +1,240 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Families;
+using Terra.Sim.Goods;
+using Terra.Sim.Living;
+using Terra.Sim.Notices;
+using Terra.Sim.Orders;
+using Terra.Sim.Saves;
+using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Living;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Sim.Tests.Diplomacy;
+
+// Soldiers of a neighbor come only behind closed doors, for a wrong that nobody makes good, and after an ultimatum.
+public sealed class RaidTests
+{
+    private const int Day = Calendar.TicksPerDay;
+    private readonly SmallTown _town;
+    private readonly int _city;
+    private readonly Entity _wrong;
+
+    public RaidTests()
+    {
+        (_town, _city, _, _) = Neighbors.Two([(Good.Wood, 100), (Good.Bread, 400)], [(Good.Bread, 400), (Good.Wood, 100)]);
+        for (var i = 0; i < 8; i++)
+        {
+            _town.Settler(84 + i, 60).For(_town, _city);
+            _town.Settler(12 + i, 60);
+        }
+        // They are hot, so they come back after two days and not after ten.
+        World.Set(new Entity(_city), new Character(100, 100, 50));
+        _wrong = World.Create();
+        World.Set(_wrong, new Grievance(_city, 0, GrievanceCause.Trees, Zone.West, 0, SmallTown.At(60, 55), 40, Talks.Failed, -4 * Day, 3));
+    }
+
+    private World World => _town.World;
+
+    private Raid? Raid => World.All<Raid>().Select(item => item.Component).SingleOrDefault();
+
+    private bool Has(NoticeKind kind) => World.All<Notice>().Any(item => item.Component.Kind == kind);
+
+    private Entity[] Soldiers => [.. Ownership.All<Duty>(World, _city).Select(item => item.Entity)];
+
+    private void Close() =>
+        World.Set(World.Create(), new Relation(_city, 0, RelationReasons.None, Stance.Closed, 0, LastMessage: 0));
+
+    private void Ground() => _town.Building(BuildingType.TrainingGround, 96, 60, 0, (Good.Spear, 4), (Good.Sword, 4), (Good.Shield, 4)).For(_town, _city);
+
+    private void Refuse()
+    {
+        Close();
+        Ground();
+        _town.Answer(Purpose.ThreatenForHarm, Choice.Refuse);
+        Assert.NotNull(Raid);
+    }
+
+    [Fact]
+    public void After_a_refused_ultimatum_soldiers_gather_with_a_warning_and_come_and_go_home_again()
+    {
+        Refuse();
+        Assert.False(Wars.IsOn(World, 0, _city));
+        _town.Until(() => Has(NoticeKind.SoldiersGather), 4 * Day);
+        var warned = World.Now;
+        Assert.InRange(Soldiers.Length, 2, 5);
+        Assert.False(Wars.IsOn(World, 0, _city));
+        _town.Until(() => Has(NoticeKind.SoldiersCome), 4 * Day);
+        // The player has some minutes, also before the soldiers begin to walk.
+        Assert.True(World.Now - warned >= 1_200);
+        Assert.True(Wars.IsOn(World, 0, _city));
+        Assert.All(Soldiers, person => Assert.NotEqual(Good.None, World.Get<Hands>(person).Weapon));
+        var store = SmallTown.At(16, 53);
+        _town.Until(() => Soldiers.Any(person => Reach.Near(World.Get<Position>(person), store, 14_000)), 3_000);
+        _town.Until(() => Raid == null, Day);
+        Assert.False(Wars.IsOn(World, 0, _city));
+        Assert.Empty(Soldiers);
+        Assert.True(Has(NoticeKind.SoldiersLeft));
+        // Nobody died: people with no weapon ran home, and nobody goes after them.
+        Assert.Equal(0, CityLog.Of(World).DiedInCombat);
+        // The next one does not come soon.
+        _town.Run(3 * Day);
+        Assert.Null(Raid);
+    }
+
+    [Fact]
+    public void An_ultimatum_with_no_answer_is_a_refusal_and_a_payment_ends_everything()
+    {
+        Close();
+        Ground();
+        _town.Answer(Purpose.ThreatenForHarm, Choice.Pay);
+        Assert.Null(Raid);
+        Assert.Equal(Talks.Settled, World.Get<Grievance>(_wrong).Talks);
+    }
+
+    [Fact]
+    public void To_give_in_ends_the_war_at_once_and_the_city_pays()
+    {
+        Refuse();
+        _town.Until(() => Wars.IsOn(World, 0, _city), 4 * Day);
+        _town.Order(new GiveIn(_city));
+        _town.Run(2);
+        Assert.Null(Raid);
+        Assert.False(Wars.IsOn(World, 0, _city));
+        Assert.Empty(Soldiers);
+        Assert.Equal(Talks.Settled, World.Get<Grievance>(_wrong).Talks);
+        Assert.Contains(World.All<Agreement>(), item => item.Component.Owed > 0 && item.Component.Reason == _wrong.Id);
+        _town.Order(new GiveIn(_city));
+        _town.Run(2);
+        Assert.Contains(World.All<RefusedOrder>(), item => item.Component.Order is GiveIn);
+    }
+
+    [Fact]
+    public void To_give_in_takes_a_building_away_when_it_is_the_wrong()
+    {
+        var hut = _town.Building(BuildingType.Hut, 78, 60);
+        World.Set(_wrong, World.Get<Grievance>(_wrong) with { Cause = GrievanceCause.Building, Place = hut.Id, At = World.Get<Building>(hut).Middle });
+        Close();
+        Ground();
+        _town.Answer(Purpose.Threaten, Choice.Refuse);
+        _town.Until(() => Raid?.Stage == RaidStage.Gather, 4 * Day);
+        _town.Order(new GiveIn(_city));
+        _town.Run(2);
+        Assert.Null(Raid);
+        Assert.True(World.Has<Demolition>(hut));
+        Assert.Equal(Talks.Promised, World.Get<Grievance>(_wrong).Talks);
+    }
+
+    [Theory]
+    [InlineData(false, 0, false)] // No training ground
+    [InlineData(true, 60, false)] // They are afraid of us
+    [InlineData(true, 0, true)]
+    public void A_city_threatens_only_when_it_can_and_dares(bool hasGround, int fear, bool threatens)
+    {
+        Close();
+        if (hasGround)
+        {
+            Ground();
+        }
+        Relations.Remember(World, _city, 0, RelationPart.Fear, RelationCause.Threat, fear, 60);
+        _town.Until(() => World.All<Journey>().Any(item => item.Component.Host == 0), 4 * Day);
+        Assert.Equal(threatens, World.All<Journey>().Any(item => item.Component.Purpose == Purpose.ThreatenForHarm));
+    }
+
+    [Fact]
+    public void Soldiers_who_defend_the_city_beat_the_raid_and_the_neighbor_is_afraid()
+    {
+        Refuse();
+        // At night they lay the weapons down, so they need a place to fetch them again.
+        _town.Building(BuildingType.TrainingGround, 24, 60, 0, (Good.Spear, 8), (Good.Shield, 8));
+        for (var i = 0; i < 8; i++)
+        {
+            var person = _town.Settler(24, 50 + i);
+            World.Set(person, Skills.None with { Fighting = 20_000 });
+            _town.Order(new StartDuty(person.Id, DutyKind.Defend, 0, new([new(24, 53)])));
+        }
+        _town.Until(() => Wars.IsOn(World, 0, _city), 4 * Day);
+        var fear = _town.Feels(_city).Fear;
+        _town.Until(() => Raid == null, Day);
+        Assert.True(_town.Feels(_city).Fear >= fear + 25);
+        Assert.False(Wars.IsOn(World, 0, _city));
+    }
+
+    [Fact]
+    public void A_save_in_the_middle_of_a_raid_goes_on_in_the_same_way()
+    {
+        Refuse();
+        _town.Until(() => Wars.IsOn(World, 0, _city), 4 * Day);
+        _town.Run(900);
+        var again = SaveFile.Read(SaveFile.Write(World, new SaveHeader { City = 1 }, []), GameRules.Systems(false));
+        for (var i = 0; i < 1_500; i++)
+        {
+            again.Tick();
+        }
+        _town.Run(1_500);
+        Assert.Equal(World.StateHash(), again.StateHash());
+    }
+
+    [Fact]
+    public void An_attacked_neighbor_defends_itself_until_the_attack_is_over()
+    {
+        _town.Meet(_city);
+        World.Destroy(_wrong);
+        var me = _town.Settler(80, 60);
+        World.Set(me, new Controlled());
+        World.Set(me, new Aggressor(_city, World.Now));
+        _town.Run(60);
+        Assert.InRange(Soldiers.Length, 2, 4);
+        Assert.False(World.Has<Leaving>(me));
+        _town.Run(800);
+        Assert.Empty(Soldiers);
+    }
+
+    [Fact]
+    public void A_city_with_closed_doors_builds_a_training_ground_and_a_friendly_one_does_not()
+    {
+        Assert.False(Raids.WantsGround(World, _city));
+        Close();
+        Assert.True(Raids.WantsGround(World, _city));
+        World.Set(_wrong, World.Get<Grievance>(_wrong) with { Talks = Talks.Settled });
+        Assert.False(Raids.WantsGround(World, _city));
+    }
+
+    // The player makes a mistake each year: a new hut on the land of a hot neighbor with weapons.
+    [Fact]
+    public void Who_answers_the_complaints_lives_ten_years_with_no_war()
+    {
+        World.Destroy(_wrong);
+        Ground();
+        var stores = World.All<Stock>().Where(item => Storage.IsStore(World, item.Entity)).ToArray();
+        var complaints = 0;
+        for (var i = 0; i < 40 * Day; i++)
+        {
+            if (i % (4 * Day) == 100)
+            {
+                _town.Building(BuildingType.Hut, 78, 60);
+                foreach (var (store, stock) in stores)
+                {
+                    World.Set(store, stock);
+                }
+            }
+            foreach (var (person, journey) in World.All<Journey>())
+            {
+                if (journey is { Host: 0, Stage: Stage.Wait, Answer: Choice.None } && World.Now % 20 == 0)
+                {
+                    complaints += Journey.IsAboutLand(journey.Purpose) ? 1 : 0;
+                    _town.Order(new AnswerMessenger(person.Id, journey.Choices[0]));
+                }
+            }
+            World.Tick();
+            Assert.True(World.All<War>().Count == 0 && World.All<Raid>().Count == 0);
+        }
+        Assert.InRange(complaints, 5, 40);
+    }
+}

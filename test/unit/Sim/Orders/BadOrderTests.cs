@@ -33,6 +33,7 @@ public sealed class BadOrderTests
         { "empty road", new PlaceRoad(new([])) },
         { "endless road", new PlaceRoad(Long) },
         { "endless field", new PlaceFarm(20, 20, 0, Long) },
+        { "peace with nobody", new GiveIn(Far) },
         { "job for nobody", new AssignJob(Far, Store) },
         { "job for a store", new AssignJob(Store, Store) },
         { "site that is gone", new CancelSite(Far) },

@@ -43,6 +43,17 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Citizens.Skills", "Fighting", _ => 0L);
             saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
         },
+
+        // 9: soldiers of a neighbor who come, and the words before it. An old city has none.
+        saved =>
+        {
+            const string Weapon = "Terra.Sim.Combat.Weapon";
+            if (saved.Kinds.Any(kind => kind.Name == Weapon))
+            {
+                saved.AddField(Weapon, "Shorter", _ => 0L);
+                saved.AddField(Weapon, "Slides", _ => 0L);
+            }
+        },
     ];
 
     /// <summary>The format that this game writes.</summary>

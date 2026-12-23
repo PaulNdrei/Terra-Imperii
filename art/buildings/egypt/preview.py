@@ -101,7 +101,7 @@ def street():
     sun = s.objects["Sun"]
     sun.rotation_euler = (math.radians(55), 0, math.radians(-52))
     sun.data.color, sun.data.energy = (1.0, 0.83, 0.60), 3.6
-    tools.camera((1.5, 3.0, 0), 69, side=-14, up=33, lens=42)
+    tools.camera((5.0, 2.6, 0), 75, side=-14, up=33, lens=42)
     tools.render("egypt/street.png", 1600, 1000)
     bpy.data.objects.remove(s.camera)
     tools.camera((2.0, 5.5, 2.0), 23, side=-52, up=11, lens=26)

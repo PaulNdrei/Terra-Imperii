@@ -21,8 +21,7 @@ const build = Bun.spawnSync([programPath("dotnet"), "build", project, "-v", "qui
 });
 if (build.exitCode !== 0) process.exit(1);
 const godot = programPath("godot");
-<<<<<<< HEAD
-Bun.spawnSync([godot, "--headless", "--path", project, "--import"], { env });
+importAssets();
 const game = Bun.spawnSync(
   [godot, "--audio-driver", "Dummy", "--path", project, "--", `--capture=${file}`, ...options],
   {
@@ -30,13 +29,6 @@ const game = Bun.spawnSync(
     timeout: 120_000,
   },
 );
-=======
-importAssets();
-const game = Bun.spawnSync([godot, "--audio-driver", "Dummy", "--path", project, "--", `--capture=${file}`], {
-  env,
-  timeout: 120_000,
-});
->>>>>>> origin/main
 const output = game.stdout.toString() + game.stderr.toString();
 const cost = /CAPTURE triangles=(\d+) drawCalls=(\d+)/.exec(output);
 if (game.exitCode !== 0 || cost === null || /^(SCRIPT )?ERROR/m.test(output)) {

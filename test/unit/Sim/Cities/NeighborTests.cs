@@ -27,6 +27,8 @@ public sealed class NeighborTests
             var (ours, theirs) = (Door(world, Ownership.FirstCity), Door(world, city.Id));
             Assert.True(Math.Max(Math.Abs(ours.C - theirs.C), Math.Abs(ours.R - theirs.R)) > 50);
             Assert.True(new Ways().CanReach(world, ours, theirs));
+            var buildings = Ownership.All<Building>(world, city.Id).Select(item => item.Component).ToArray();
+            Assert.DoesNotContain(world.All<Tree>(), tree => buildings.Any(building => building.Covers(Cell.Of(world.Get<Position>(tree.Entity)))));
         }
     }
 

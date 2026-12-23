@@ -116,12 +116,12 @@ def _eye(skin, face, sign, near):
         _oval(skin, face, x - 0.0015 * sign, 0.136, 0.0118 * e, 0.0138 * e, 0.0052, INK)
         _oval(skin, face, x + 0.003, 0.1415, 0.0032 * e, 0.0038 * e, 0.0066, (1, 1, 1), sides=4)
         # The eyelid and the eyebrow.
-        lid = [(0.021 * e, 0.0045 * e), (0.013 * e, 0.0195 * e), (-0.013 * e, 0.0195 * e), (-0.021 * e, 0.0045 * e), (0.0, 0.0105 * e)]
+        lid = [(0.021 * e, 0.0075 * e), (0.013 * e, 0.0195 * e), (-0.013 * e, 0.0195 * e), (-0.021 * e, 0.0075 * e), (0.0, 0.0128 * e)]
         skin.patch([_front(face, x + a, 0.137 + b, 0.0068) for a, b in lid], HEAD, SKIN, (0.86, 0.76, 0.73))
     else:
         _oval(skin, face, x, 0.136, 0.014 * e, 0.017 * e, 0.004, INK, sides=5)
     b = face.brow
-    ends = [(-0.022, -0.002), (0.020, -0.003), (0.024, -0.003 + b * 0.4), (0.0, 0.004 + b), (-0.022, b)]
+    ends = [(-0.021, 0.002), (0.020, -0.003), (0.024, -0.004 + b * 0.4), (0.002, 0.004 + b), (-0.021, 0.003 + b)]
     if sign < 0:
         ends = [(-dx, dy) for dx, dy in ends][::-1]
     skin.patch([_front(face, x + dx, 0.170 + dy, 0.006) for dx, dy in ends], HEAD, HAIR, (0.86, 0.84, 0.84))
@@ -147,7 +147,7 @@ def _nose(skin, face):
 
 def _mouth(skin, face):
     wide = 0.023
-    points = [(-wide, 0.0580), (-wide * 0.45, 0.0490), (wide * 0.45, 0.0490), (wide, 0.0580), (wide * 0.4, 0.0545), (-wide * 0.4, 0.0545)]
+    points = [(-wide, 0.0605), (-wide * 0.45, 0.0485), (wide * 0.45, 0.0485), (wide, 0.0605), (wide * 0.4, 0.0545), (-wide * 0.4, 0.0545)]
     skin.patch([_front(face, x, h, 0.0030) for x, h in points], HEAD, SKIN, face.lips)
     if face.old:
         for sign in (1, -1):

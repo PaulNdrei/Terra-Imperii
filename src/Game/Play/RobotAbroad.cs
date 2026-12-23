@@ -2,6 +2,7 @@ using System.Globalization;
 using Godot;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;

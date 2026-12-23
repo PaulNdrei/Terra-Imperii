@@ -146,19 +146,27 @@ def rope():
     return t.skin
 
 
+AXE_CUT = 0.24
+
+
 def log():
     t = Thing("Load")
     sides, r = 8, 0.105
 
-    def ring(y, size):
-        return [(math.sin(a) * size, y, r - math.cos(a) * size) for a in (math.tau * i / sides for i in range(sides))]
+    def ring(y, size, cut=0.0):
+        # `cut` makes the end slanted, as an axe leaves it. The pale wood faces the head of the person who carries it.
+        points = []
+        for a in (math.tau * i / sides for i in range(sides)):
+            x, z = math.sin(a) * size, -math.cos(a) * size
+            points.append((x, y + cut * (0.5 + (0.9 * x + 0.4 * z) / (2 * r)), r + z))
+        return points
 
-    t.loft([ring(0.72, r * 0.94), ring(0.25, r), ring(-0.30, r * 0.97), ring(-0.78, r * 1.04)], lambda k, i: tuple(c * (0.92 + 0.13 * ((i + k) % 2)) for c in BARK), flat=True)
-    for y, size, turned in ((0.721, r * 0.94, True), (-0.781, r * 1.04, False)):
+    t.loft([ring(0.72, r * 0.94), ring(0.25, r), ring(-0.30, r * 0.97), ring(-0.78, r * 1.04, AXE_CUT)], lambda k, i: tuple(c * (0.92 + 0.13 * ((i + k) % 2)) for c in BARK), flat=True)
+    for y, size, turned in ((0.72, r * 0.94, True), (-0.78, r * 1.04, False)):
         for share, color in ((1.0, PALE), (0.62, rgb("B4854E")), (0.30, PALE)):
             # Rings nearer than 5 mm flicker from far away.
-            out = 0.0175 * (1 - share) * (1 if turned else -1)
-            points = ring(y + out, size * share)
+            out = (1 - share) * (0.0175 if turned else -0.0265)
+            points = ring(y + out, size * share, 0.0 if turned else AXE_CUT)
             t.skin.patch(points[::-1] if turned else points, t.bone, FIXED, color)
     t.rod((0.07, -0.35, r + 0.07), (0.12, -0.42, r + 0.13), 0.022, BARK, 5, 0.016)
     return t.skin

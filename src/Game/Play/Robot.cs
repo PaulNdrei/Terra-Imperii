@@ -258,10 +258,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "ground":
                 return middle + Pair(parts[1]);
             case "person" or "other-person":
-                // Only the ones whom a click finds: a person or a house can be before them. That changes from click to click, so a
-                // second click asks for an `other-person`, who is not selected yet. Else it can find the same person again.
-                return Of(world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity)
-                    .Where(CanClick).Where(item => parts[0] == "person" || !play.Selection.Has(item.Id)).ElementAt(number));
+                return Of(Person(parts[0] == "other-person", number));
             case "free-hands":
                 return Of(world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
             case "deer":

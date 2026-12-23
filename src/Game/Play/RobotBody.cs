@@ -201,6 +201,12 @@ internal sealed partial class Robot
         GetTree().Root.FindChildren("*", owned: false).OfType<Life.Grazers>().Select(group => group.DeerHome).FirstOrDefault(at => at is not null)
         ?? throw new InvalidOperationException("No deer came.");
 
+    // Only the ones whom a click finds: a person or a house can be before them. That changes from click to click, so a second
+    // click asks for an `other-person`, who is not selected yet. Else it can find the same person again.
+    private Entity Person(bool isOther, int number) => play.World.Ours<Citizen>()
+        .Where(item => Body.IsAdult(item.Component, play.World.Now)).Select(item => item.Entity)
+        .Where(person => CanClick(person) && !(isOther && play.Selection.Has(person.Id))).ElementAt(number);
+
     private IEnumerable<Entity> Parents() => play.World.Ours<Citizen>().Select(item => item.Entity)
         .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));
 

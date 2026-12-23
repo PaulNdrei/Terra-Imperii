@@ -8,6 +8,8 @@ using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Keys;
 using Terra.Sim.Achievements;
+using Terra.Sim.Terrain;
+using SimLand = Terra.Sim.Terrain.Land;
 
 namespace Terra.Game.Play;
 
@@ -89,10 +91,18 @@ internal sealed partial class Robot
         "says" => play.Texts[key].Split('{')[0] is var words && Of<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith(words, StringComparison.Ordinal)),
         "same" => (play.World.Now, play.World.StateHash()) == _remembered,
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
+        "chosen" => Of<LandCard>().Any(card => card.IsChosen && card.Place == key),
+        "place" => NewGame.Maps.FirstOrDefault(IsHere) == (key == "none" ? null : key),
         "opened" => WebLink.Last == key,
         "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),
         _ => null,
     };
+
+    private bool IsHere(string map)
+    {
+        var (land, real) = (play.World.All<SimLand>()[0].Component, NewGame.Create(map, []).All<SimLand>()[0].Component);
+        return (land.Columns, land.Start) == (real.Columns, real.Start);
+    }
 
     private IEnumerable<T> Of<T>()
         where T : Node => GetTree().Root.FindChildren("*", owned: false).OfType<T>();

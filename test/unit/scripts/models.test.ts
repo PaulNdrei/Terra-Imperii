@@ -30,6 +30,14 @@ const sleepers: Record<string, number> = {
   ...{ "egypt/house": 2, "egypt/villa": 3 },
 };
 
+// The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
+const people: Record<string, number> = { school: 9, baths: 13, theater: 44, "training-ground": 12 };
+
+// These places lie in a pool. A walk ends at the height of its water, over the feet of the guest.
+const pools: Record<string, { water: number; places: string[] }> = {
+  baths: { water: 0.64, places: ["Work6", "Work7", "Work8", "Work11", "Work12", "Work13"] },
+};
+
 test("each script is a model, but the shared tools are not", () => {
   expect(modelNames(["well.py", "build.py", "kit", "hut.py", "preview.py", "scenery.py"])).toEqual([
     "hut",
@@ -83,7 +91,13 @@ test.each(names)("a person can walk to each place of work of %s", (name) => {
   const { markers } = readModel(bytes);
   const walk = new Walk(trianglesOf(bytes, ["Body", "Roof", "Interior"]));
   const places = Object.entries(markers).filter(([place]) => !/^(Bed|Window)/.test(place));
-  expect(walk.unreachable(markers["Door"]!, Object.fromEntries(places))).toEqual([]);
+  const pool = pools[name];
+  const goals = places.map(([place, [x, y, z]]) => {
+    if (!pool?.places.includes(place)) return [place, [x, y, z]];
+    expect(y).toBeLessThan(pool.water);
+    return [place, [x, pool.water, z]];
+  });
+  expect(walk.unreachable(markers["Door"]!, Object.fromEntries(goals))).toEqual([]);
 });
 
 test("a person walks around a wall and up a step, but not through a gap that is too narrow", () => {
@@ -188,6 +202,7 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   const beds = found.filter((marker) => marker.startsWith("Bed"));
   expect(works).toEqual(works.map((_, i) => `Work${i + 1}`));
   expect(works.length).toBeGreaterThan(0);
+  if (name in people) expect(works.length).toBe(people[name]!);
   expect(beds.length).toBe(sleepers[name] ?? 0);
   expect(found.sort()).toEqual([...beds, "Door", "Store", ...works].sort());
   // The front looks to +Z, so people come from there.

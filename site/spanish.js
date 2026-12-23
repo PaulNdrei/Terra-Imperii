@@ -42,6 +42,11 @@ window.spanish = {
   "land.text":
     "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río.",
   "land.alt": "Unos ciervos comen al borde de un bosque, junto al río",
+  "places.title": "Empieza en lugares de verdad",
+  "places.text":
+    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía.",
+  "places.alt":
+    "La página de una ciudad nueva, con seis tarjetas. Cada una muestra una tierra desde arriba: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles.",
   "achievements.title": "Gana a tu manera",
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",

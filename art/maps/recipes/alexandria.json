@@ -1,0 +1,60 @@
+{
+  "about": "The west edge of the Nile delta with Alexandria, Canopus and Lake Mareotis. About 90 km become 1.5 km.",
+  "west": 29.55,
+  "east": 30.5,
+  "south": 30.75,
+  "north": 31.56,
+  "cells": 768,
+  "seed": 331,
+  "city": { "name": "Beside the Nile, on the way from Canopus to Alexandria", "at": [29.97, 31.225] },
+  "quarry": { "name": "The limestone of Mex", "at": [29.86, 31.12] },
+  "stretch": [
+    [0, 2.4],
+    [3, 3.2],
+    [10, 4.5],
+    [30, 7],
+    [60, 10],
+    [120, 20],
+    [200, 34]
+  ],
+  "river": {
+    "name": "The Canopic branch of the Nile, dry today",
+    "course": [
+      [30.52, 30.85],
+      [30.4, 30.98],
+      [30.25, 31.08],
+      [30.12, 31.15],
+      [30.06, 31.2],
+      [30.07, 31.26],
+      [30.11, 31.33]
+    ]
+  },
+  "dry": [
+    {
+      "name": "The lake of Abu Qir, land in the time of the Canopic branch",
+      "ring": [
+        [29.97, 31.2],
+        [30.0, 31.26],
+        [30.06, 31.31],
+        [30.09, 31.3],
+        [30.13, 31.275],
+        [30.19, 31.265],
+        [30.2, 31.12],
+        [30.08, 31.1]
+      ]
+    }
+  ],
+  "wet": [
+    {
+      "name": "Small islands before the cape of Rosetta, which are only noise",
+      "ring": [
+        [30.355, 31.48],
+        [30.355, 31.55],
+        [30.46, 31.55],
+        [30.46, 31.44],
+        [30.42, 31.47]
+      ]
+    }
+  ],
+  "hills": []
+}

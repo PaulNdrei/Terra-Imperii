@@ -1,0 +1,88 @@
+// The Spanish texts of the page. Each key is a data-t, data-alt or data-label of index.html, or a text of page.js.
+window.spanish = {
+  "page.title": "Terra Imperii: una ciudad romana en calma, con personas de verdad",
+  "page.about":
+    "Construye una ciudad romana en calma, donde cada habitante es una persona de verdad. Un juego gratis para Windows y Linux.",
+  soon: "Próximamente",
+  skip: "Ir a la instalación",
+  promise: "Construye una ciudad romana en calma, donde cada habitante es una persona de verdad.",
+  install: "Instalar gratis",
+  watch: "Ver el tráiler",
+  systems: "Para Windows y Linux. Sin cuenta y sin anuncios.",
+  pause: "Parar el fondo",
+  play: "Mover el fondo",
+  "trailer.title": "Un minuto en el pueblo",
+  "trailer.lead": "De una mañana con niebla a la primera nevada. Todo lo que ves es el juego real.",
+  "trailer.label": "Tráiler de Terra Imperii: el pueblo del amanecer al invierno, con música y sin palabras",
+  "person.title": "Esta es Claudia. Tu ciudad camina con ella.",
+  "person.text":
+    "Haz clic en cualquiera. Cada habitante tiene nombre, edad, cara, cuerpo y un oficio que mejora con la práctica. Si un muro necesita diez piedras, alguien camina con diez piedras.",
+  "person.alt":
+    "El juego con una habitante elegida. El panel muestra su nombre, Claudia Vibia, 31 años, lo que hace y lo que lleva en las manos.",
+  "different.title": "Un juego de estrategia que te deja respirar",
+  "calm.title": "Calma",
+  "calm.text":
+    "Mira a los panaderos, dibuja un camino, espera a que caiga la tarde. Haz una pausa cuando quieras. Nadie te mete prisa.",
+  "control.title": "Controles que ya conoces",
+  "control.text":
+    "Elige, da órdenes y usa atajos de teclado, como en los clásicos de estrategia. Acércate a un tejado y se abre.",
+  "land.title": "Una tierra viva",
+  "land.text":
+    "Las lámparas se encienden al anochecer, los ciervos se acercan al borde del bosque y en invierno hay nieve en los tejados.",
+  "body.title": "Entra en su cuerpo",
+  "body.text": "Baja del cielo y sé uno de ellos. Recorre tus propios caminos y corta la leña con tus manos.",
+  "needs.title": "Hogares y familias",
+  "needs.text": "La gente tiene hambre, sed, frío y sueño. Viven juntos, tienen hijos y se hacen mayores.",
+  "war.title": "La guerra es una herramienta",
+  "war.text":
+    "Un vecino tiene sus propios planes. Habla, comercia y llega a acuerdos. Puede haber guerra, pero nunca es la meta.",
+  "saves.title": "Ciudades guardadas",
+  "saves.text": "Cierra el juego y vuelve a la misma ciudad.",
+  "year.title": "El mismo pueblo, con otra luz",
+  "autumn.alt": "El pueblo en otoño, con árboles naranjas junto al río",
+  "autumn.text": "El otoño vuelve dorados los bosques.",
+  "dawn.alt": "Las primeras cabañas entre la niebla de la mañana",
+  "dawn.text": "Tu primera mañana: tres cabañas, un almacén y una granja pequeña.",
+  "bakery.alt":
+    "Una panadería con el tejado abierto. Una panadera trabaja junto al horno y hay pan en los estantes.",
+  "bakery.text": "El pan necesita harina, agua y una panadera.",
+  "people.alt": "Habitantes entre las cabañas, junto a un camino de piedra",
+  "people.text": "Un camino nuevo acorta cada paseo.",
+  "night.alt": "El pueblo de noche, con luz cálida en las ventanas y junto a las puertas",
+  "night.text": "De noche, las lámparas se encienden una a una.",
+  "winter.alt": "El pueblo en invierno, con nieve en el suelo y en los tejados",
+  "winter.text": "Después, la nieve lo deja todo en silencio.",
+  "install.title": "Instala el juego",
+  "install.lead":
+    "Copia una línea, pégala y juega. Descarga unos 90 MB. Después, el juego se actualiza solo.",
+  "windows.open": "Pulsa la tecla Windows, escribe <kbd>PowerShell</kbd> y ábrelo.",
+  "windows.paste": "Copia esta línea, pégala ahí y pulsa Intro.",
+  "windows.after": "Después, abre Terra Imperii desde el menú Inicio.",
+  "linux.open": "Abre una terminal.",
+  "linux.paste": "Copia esta línea, pégala ahí y pulsa Intro.",
+  "linux.after": "Después, abre Terra Imperii desde tus aplicaciones.",
+  "command.windows": "Orden para Windows",
+  "command.linux": "Orden para Linux",
+  "copy.windows": "Copiar la línea para Windows",
+  "copy.linux": "Copiar la línea para Linux",
+  copied: "Copiada. Ahora pégala.",
+  "not-copied": "El navegador no la ha copiado. La línea está seleccionada: pulsa Ctrl+C.",
+  "blue.title": "Si Windows muestra un mensaje azul",
+  "blue.text":
+    "Dice «Windows protegió su PC». No te preocupes. Windows lo muestra con los programas que no tienen un certificado de pago, y este juego gratis no lo tiene.",
+  "blue.press":
+    "Pulsa <strong>Más información</strong> y luego <strong>Ejecutar de todas formas</strong>. El instalador comprueba cada archivo y el juego comprueba la firma de cada actualización.",
+  "computer.title": "Qué necesita tu ordenador",
+  "computer.system": "Windows 10 u 11, o Linux, de 64 bits (x64)",
+  "computer.card":
+    "Una tarjeta gráfica con Vulkan. Basta un portátil reciente sin tarjeta aparte: hacemos el juego en uno.",
+  "computer.memory": "8 GB de memoria y 1 GB libre en el disco",
+  "computer.mouse": "Ratón y teclado",
+  free: "Gratis. Nadie puede venderlo.",
+  license:
+    'Puedes jugar, cambiar y compartir el juego, pero no con fines comerciales: <a href="https://github.com/guplem/Terra-Imperii/blob/main/LICENSE.md">licencia PolyForm Noncommercial</a> (en inglés).',
+  source: "Código fuente en GitHub",
+  news: "Novedades de cada versión",
+  problem: "Avisar de un problema",
+  privacy: "Esta página no usa cookies ni cuenta las visitas.",
+};

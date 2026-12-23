@@ -1,0 +1,328 @@
+<!doctype html>
+<!--
+  The page of the game. English is here. Spanish is in spanish.js, with the same keys (data-t).
+  A part that the published version cannot do yet has the word data-soon. The page then shows "Coming soon" on it.
+  When a release brings that part, delete the word data-soon from its line. Nothing else changes.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Terra Imperii: a calm Roman city of real people</title>
+    <meta
+      name="description"
+      content="Build a calm Roman city where every citizen is a real person. A free game for Windows and Linux."
+    />
+    <meta name="theme-color" content="#b4512f" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Terra Imperii" />
+    <meta
+      property="og:description"
+      content="Build a calm Roman city where every citizen is a real person. A free game for Windows and Linux."
+    />
+    <meta property="og:url" content="https://guplem.github.io/Terra-Imperii/" />
+    <meta property="og:image" content="https://guplem.github.io/Terra-Imperii/media/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="media/icon.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href="media/hero.webp" type="image/webp" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#install" data-t="skip">Go to the installation</a>
+
+    <header class="hero">
+      <video
+        class="view"
+        id="living"
+        muted
+        loop
+        playsinline
+        preload="none"
+        poster="media/hero.webp"
+        aria-hidden="true"
+        tabindex="-1"
+      ></video>
+      <div class="languages" role="group" aria-label="Language / Idioma">
+        <button type="button" lang="en" data-language="en" aria-pressed="true">English</button>
+        <button type="button" lang="es" data-language="es" aria-pressed="false">Español</button>
+      </div>
+      <div class="plate welcome">
+        <h1>Terra Imperii</h1>
+        <p class="promise" data-t="promise">Build a calm Roman city where every citizen is a real person.</p>
+        <p class="actions">
+          <a class="button" href="#install" data-t="install">Install for free</a>
+          <a class="quiet" href="#trailer" data-t="watch">Watch the trailer</a>
+        </p>
+        <p class="small" data-t="systems">For Windows and Linux. No account, no ads.</p>
+      </div>
+      <button class="still" id="still" type="button" hidden data-t="pause">Pause the background</button>
+    </header>
+
+    <main>
+      <section class="trailer" id="trailer" aria-labelledby="trailer-title">
+        <h2 id="trailer-title" data-t="trailer.title">One minute in the town</h2>
+        <p class="lead" data-t="trailer.lead">
+          From a misty morning to the first snow. Everything here is the real game.
+        </p>
+        <video
+          id="film"
+          controls
+          playsinline
+          preload="none"
+          poster="media/trailer.webp"
+          width="1280"
+          height="720"
+          data-label="trailer.label"
+          aria-label="Trailer of Terra Imperii: the town from dawn to winter, with music and no words"
+        >
+          <source src="media/trailer.mp4" type="video/mp4" />
+        </video>
+      </section>
+
+      <section class="person" aria-labelledby="person-title">
+        <img
+          data-picture="citizen"
+          src="media/citizen-en.webp"
+          width="1400"
+          height="788"
+          loading="lazy"
+          decoding="async"
+          data-alt="person.alt"
+          alt="The game with one citizen selected. The panel shows the name Lucius Naevius, 29 years old, what he does and what he has in his hands."
+        />
+        <div>
+          <h2 id="person-title" data-t="person.title">Meet Lucius. He carries your city.</h2>
+          <p data-t="person.text">
+            Click anyone. Each citizen has a name, an age, a face, a body and a trade that gets better with
+            practice. If a wall needs ten stones, someone walks with ten stones.
+          </p>
+        </div>
+      </section>
+
+      <section class="different" aria-labelledby="different-title">
+        <h2 id="different-title" data-t="different.title">A strategy game that lets you breathe</h2>
+        <ul>
+          <li>
+            <h3 data-t="calm.title">Calm</h3>
+            <p data-t="calm.text">
+              Watch the bakers, draw a road, wait for the evening. Pause when you want. Nobody rushes you.
+            </p>
+          </li>
+          <li>
+            <h3 data-t="control.title">Controls that you know</h3>
+            <p data-t="control.text">
+              Select, give orders and use hotkeys as in the classic strategy games. Come near a roof, and it
+              opens.
+            </p>
+          </li>
+          <li>
+            <h3 data-t="land.title">A living land</h3>
+            <p data-t="land.text">
+              Lamps light up at dusk, deer come to the edge of the wood, and snow lies on the roofs in winter.
+            </p>
+          </li>
+          <li>
+            <h3 data-t="body.title">Enter their body</h3>
+            <p data-t="body.text">
+              Go down from the sky and be one of them. Walk your own roads and cut the wood with your own
+              hands.
+            </p>
+          </li>
+          <li>
+            <h3 data-t="needs.title">Homes and families</h3>
+            <p data-t="needs.text">
+              People get hungry, thirsty, cold and tired. They live together, have children and grow old.
+            </p>
+          </li>
+          <li data-soon>
+            <h3 data-t="war.title">War is a tool</h3>
+            <p data-t="war.text">
+              A neighbor has its own plans. Talk, trade and agree. War can happen, but it is never the goal.
+            </p>
+          </li>
+          <li data-soon>
+            <h3 data-t="saves.title">Saved cities</h3>
+            <p data-t="saves.text">Close the game and come back to the same city.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="year" aria-labelledby="year-title">
+        <h2 id="year-title" data-t="year.title">The same town, another light</h2>
+        <div class="pictures">
+          <figure>
+            <img
+              src="media/autumn.webp"
+              width="1280"
+              height="720"
+              loading="lazy"
+              decoding="async"
+              data-alt="autumn.alt"
+              alt="The town in autumn, with orange trees along the river"
+            />
+            <figcaption data-t="autumn.text">Autumn turns the woods to gold.</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="media/dawn.webp"
+              width="1280"
+              height="720"
+              loading="lazy"
+              decoding="async"
+              data-alt="dawn.alt"
+              alt="The first huts in the mist of the morning"
+            />
+            <figcaption data-t="dawn.text">
+              Your first morning: three huts, a store and a small farm.
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              src="media/bakery.webp"
+              width="1280"
+              height="720"
+              loading="lazy"
+              decoding="async"
+              data-alt="bakery.alt"
+              alt="A bakery with an open roof. A baker works at the oven, and bread lies on the shelves."
+            />
+            <figcaption data-t="bakery.text">The bread needs flour, water and a baker.</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="media/people.webp"
+              width="1280"
+              height="720"
+              loading="lazy"
+              decoding="async"
+              data-alt="people.alt"
+              alt="Citizens between the huts, beside a stone road"
+            />
+            <figcaption data-t="people.text">A new road makes each walk shorter.</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="media/night.webp"
+              width="1280"
+              height="720"
+              loading="lazy"
+              decoding="async"
+              data-alt="night.alt"
+              alt="The town at night, with warm light in the windows and beside the doors"
+            />
+            <figcaption data-t="night.text">At night, the lamps light up one by one.</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="media/winter.webp"
+              width="1280"
+              height="720"
+              loading="lazy"
+              decoding="async"
+              data-alt="winter.alt"
+              alt="The town in winter, with snow on the ground and on the roofs"
+            />
+            <figcaption data-t="winter.text">Then the snow makes everything quiet.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="install" id="install" tabindex="-1" aria-labelledby="install-title">
+        <div class="plate">
+          <h2 id="install-title" data-t="install.title">Install the game</h2>
+          <p class="lead" data-t="install.lead">
+            Copy one line, paste it, and play. It downloads about 90 MB. Then the game updates itself.
+          </p>
+          <div class="ways">
+            <article id="windows">
+              <h3>Windows</h3>
+              <ol>
+                <li data-t="windows.open">Press the Windows key, type <kbd>PowerShell</kbd> and open it.</li>
+                <li data-t="windows.paste">Copy this line, paste it there and press Enter.</li>
+              </ol>
+              <pre
+                tabindex="0"
+                role="group"
+                data-label="command.windows"
+                aria-label="Command for Windows"
+              ><code id="windows-line">irm https://github.com/guplem/Terra-Imperii/releases/latest/download/install.ps1 | iex</code></pre>
+              <button class="button" type="button" data-copy="windows-line" data-t="copy.windows">
+                Copy the line for Windows
+              </button>
+              <p class="small" data-t="windows.after">Then open Terra Imperii from the Start menu.</p>
+            </article>
+            <article id="linux">
+              <h3>Linux</h3>
+              <ol>
+                <li data-t="linux.open">Open a terminal.</li>
+                <li data-t="linux.paste">Copy this line, paste it there and press Enter.</li>
+              </ol>
+              <pre
+                tabindex="0"
+                role="group"
+                data-label="command.linux"
+                aria-label="Command for Linux"
+              ><code id="linux-line">curl -fsSL https://github.com/guplem/Terra-Imperii/releases/latest/download/install.sh | sh</code></pre>
+              <button class="button" type="button" data-copy="linux-line" data-t="copy.linux">
+                Copy the line for Linux
+              </button>
+              <p class="small" data-t="linux.after">Then open Terra Imperii from your applications.</p>
+            </article>
+          </div>
+          <p class="said" id="said" role="status"></p>
+        </div>
+
+        <div class="notes">
+          <div>
+            <h3 data-t="blue.title">If Windows shows a blue message</h3>
+            <p data-t="blue.text">
+              It says “Windows protected your PC”. Do not worry. Windows shows it for programs with no paid
+              certificate, and this free game has none.
+            </p>
+            <p data-t="blue.press">
+              Press <strong>More info</strong>, then <strong>Run anyway</strong>. The installer checks each
+              file, and the game checks the signature of each update.
+            </p>
+          </div>
+          <div>
+            <h3 data-t="computer.title">What your computer needs</h3>
+            <ul>
+              <li data-t="computer.system">Windows 10 or 11, or Linux, with 64 bits (x64)</li>
+              <li data-t="computer.card">
+                A graphics card with Vulkan. A recent laptop with no separate card is enough: we make the game
+                on one.
+              </li>
+              <li data-t="computer.memory">8 GB of memory and 1 GB of free disk</li>
+              <li data-t="computer.mouse">A mouse and a keyboard</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p class="free" data-t="free">Free. Nobody may sell it.</p>
+      <p data-t="license">
+        You can play, change and share the game, but not for commercial purposes:
+        <a href="https://github.com/guplem/Terra-Imperii/blob/main/LICENSE.md"
+          >PolyForm Noncommercial license</a
+        >.
+      </p>
+      <p class="links">
+        <a href="https://github.com/guplem/Terra-Imperii" data-t="source">Source code on GitHub</a>
+        <a href="https://github.com/guplem/Terra-Imperii/releases" data-t="news"
+          >What is new in each version</a
+        >
+        <a href="https://github.com/guplem/Terra-Imperii/issues" data-t="problem">Report a problem</a>
+      </p>
+      <p class="small" data-t="privacy">This page has no cookies and counts no visits.</p>
+    </footer>
+    <script src="spanish.js"></script>
+    <script src="page.js"></script>
+  </body>
+</html>

@@ -10,6 +10,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Buildings;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
+using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
@@ -130,7 +131,7 @@ internal sealed partial class Robot
 
     private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
 
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "parent" or "free-hands" or "their-person" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
 
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
@@ -212,6 +213,11 @@ internal sealed partial class Robot
     private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World.Now) == PlotStage.Ripe)
         .Select(item => play.World.Get<Position>(item.Entity)).Select(at => new Vector2(at.X / 1000f, at.Z / 1000f))
         .MinBy(at => at.DistanceTo(direct.Place));
+
+    // `carrier:Grain`: of the people with this good in the hands, the one who is nearest to the middle of the view.
+    private Entity Carrier(string good) => play.World.Ours<Hands>()
+        .Where(item => item.Component.Holds(Enum.Parse<Good>(good)) > 0 && CanClick(item.Entity)).Select(item => item.Entity)
+        .MinBy(person => At(person.Id).DistanceTo(play.Camera.Target));
 
     private IEnumerable<Entity> Parents() => play.World.Ours<Citizen>().Select(item => item.Entity)
         .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));

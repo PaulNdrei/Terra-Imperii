@@ -9,7 +9,7 @@ export function gameWords(item: Item, movie: string, script: string, language: s
   const words = ["--audio-driver", "Dummy", "--write-movie", movie, "--fixed-fps", "30", "--"];
   // The driver without sound gives a silent video, and only the trailer has sound.
   if (item.kind === "trailer") return [...words.slice(2), "--size=1920x1080", ...item.options];
-  // A picture for each language shows the panels. Any other one shows only the world.
+  // An item for each language shows the panels. Any other one shows only the world.
   const panels = language === undefined ? ["--panels=no"] : [`--language=${language}`];
   return [...words, `--robot=${script}`, ...panels, ...item.options];
 }

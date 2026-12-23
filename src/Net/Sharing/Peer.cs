@@ -19,6 +19,9 @@ internal enum PeerStage : byte
 /// <summary>A guest, as the host sees it.</summary>
 internal sealed class Peer(Line line, long since)
 {
+    private const double SecondsForHello = 5;
+    private const double SecondsForCity = 180;
+    private const double SecondsStill = 60;
     private const int MostAtOnce = 6_000;
     private const int MostInSecond = 600;
     private const int MostWaitingBytes = 256 << 10;
@@ -75,10 +78,18 @@ internal sealed class Peer(Line line, long since)
     }
 
     /// <summary>
-    /// Counts how long the others wait, and gives the sum in seconds. Each tick takes a part away. So a slow computer
-    /// stays, and one that almost stands still does not.
+    /// Counts how long the others wait. Each tick takes a part away. So a slow computer stays, and one that almost stands
+    /// still does not.
     /// </summary>
-    public double Wait(double seconds) => _late += seconds;
+    /// <param name="isLate">The city waits for this guest now.</param>
+    /// <param name="seconds">The seconds since the last look.</param>
+    /// <param name="time">The clock of the host.</param>
+    public bool IsTooSlow(bool isLate, double seconds, TimeProvider time) => Stage switch
+    {
+        PeerStage.Playing => isLate && (_late += seconds) > SecondsStill,
+        PeerStage.Greeting => time.GetElapsedTime(Since).TotalSeconds > SecondsForHello,
+        _ => time.GetElapsedTime(Since).TotalSeconds > SecondsForCity,
+    };
 
     public void GoOn(long ticks) => _late = Math.Max(0, _late - (ticks * SecondsForTick));
 

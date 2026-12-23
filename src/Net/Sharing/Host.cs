@@ -17,9 +17,6 @@ public sealed class Host : Party
     /// <summary>The host waits when a guest is this many ticks behind.</summary>
     internal const int MostBehind = World.TicksPerSecond;
 
-    internal const double SecondsForHello = 5;
-    internal const double SecondsForCity = 180;
-    internal const double SecondsStill = 60;
     private const int MostLines = 12;
     private const int MostNewLines = 4;
     private const int MostRepairs = 3;
@@ -183,7 +180,7 @@ public sealed class Host : Party
             return;
         }
         var isLost = peer.Line.Silence > MostSilence;
-        if (isLost || IsTooSlow(peer, seconds))
+        if (isLost || peer.IsTooSlow(_late.Contains(peer.Id), seconds, Time))
         {
             Remove(peer, isLost ? Reason.Lost : Reason.TooSlow);
             return;
@@ -197,13 +194,6 @@ public sealed class Host : Party
 
     // Somebody who never says hello is not a guest.
     private bool HasGuests => _peers.Exists(peer => peer.Id > 0);
-
-    private bool IsTooSlow(Peer peer, double seconds) => peer.Stage switch
-    {
-        PeerStage.Playing => _late.Contains(peer.Id) && peer.Wait(seconds) > SecondsStill,
-        PeerStage.Greeting => Time.GetElapsedTime(peer.Since).TotalSeconds > SecondsForHello,
-        _ => Time.GetElapsedTime(peer.Since).TotalSeconds > SecondsForCity,
-    };
 
     private void Hear(Peer peer, Message message)
     {

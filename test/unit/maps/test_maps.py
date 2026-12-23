@@ -140,7 +140,7 @@ class Build(unittest.TestCase):
         count = struct.unpack_from("<i", data, river)[0]
         self.assertEqual(len(data), river + 4 + 8 * count)
 
-    def test_each_recipe_names_its_biomes_and_its_places(self):
+    def test_each_recipe_has_its_city_and_its_quarry_on_the_map(self):
         for file in (MAPS / "recipes").glob("*.json"):
             recipe = build.read(file.stem)
             for key in ("city", "quarry"):

@@ -33,7 +33,7 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 ## Add a map of a real place
 
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
-2. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map`. The game finds it by its name, so no code changes.
+2. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map`. The game finds it by its name, so the code of the game does not change.
 3. `bun run capture <file.png> --map=<name>`: look at it.
 
 ## Add a good

@@ -55,10 +55,14 @@ public sealed class RealMapTests
         var tops = Lands.Corners(land)
             .Where(at => Math.Abs(at.C - 400) < 60 && Math.Abs(at.R - 380) < 60)
             .Where(at => Enumerable.Range(0, 17 * 17).All(i =>
-                (land.CornerHeight(at.C + (i % 17) - 8, at.R + (i / 17) - 8), -i) .CompareTo((land.CornerHeight(at.C, at.R), -144)) <= 0))
+                (land.CornerHeight(at.C + (i % 17) - 8, at.R + (i / 17) - 8), -i).CompareTo((land.CornerHeight(at.C, at.R), -144)) <= 0))
             .Where(at => land.CornerHeight(at.C, at.R) - land.HeightRange((at.C - 14) * 2000, (at.R - 14) * 2000, 56_000, 56_000).Low > 4_000)
             .ToArray();
         Assert.True(tops.Length == 7, string.Join(' ', tops));
+        // The Tiber flows west of them all, and close to the nearest one.
+        var (west, row) = tops.Min();
+        Assert.Contains(Enumerable.Range(west - 40, 40), c => Lands.IsRiver(land, c, row));
+        Assert.All(tops, top => Assert.DoesNotContain(Enumerable.Range(top.C, 100), c => Lands.IsRiver(land, c, top.R)));
     }
 
     [Theory]
@@ -97,10 +101,15 @@ public sealed class RealMapTests
     [Fact]
     public void The_plants_of_the_place_decide_the_trees()
     {
-        // The hills of Latium have mostly broadleaf trees, and its Mediterranean coast has some pines.
-        var trees = WorldOf("latium").All<Tree>();
-        var pines = trees.Count(tree => tree.Component.Kind == TreeKind.Pine);
-        Assert.InRange(pines * 100 / trees.Count, 15, 50);
+        // On a map from a number, only high ground has pines. The Mediterranean has some at each height.
+        var (world, land) = (WorldOf("latium"), LandOf("latium"));
+        int Pines(Func<int, bool> isHere)
+        {
+            var trees = world.All<Tree>().Where(tree => world.Get<Position>(tree.Entity) is var at && isHere(land.HeightAt(at.X, at.Z))).ToArray();
+            return trees.Count(tree => tree.Component.Kind == TreeKind.Pine) * 100 / trees.Length;
+        }
+        Assert.InRange(Pines(height => height < 15_000), 15, 50);
+        Assert.InRange(Pines(height => height > 21_000), 5, 50);
     }
 
     [Theory]

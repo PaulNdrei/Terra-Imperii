@@ -11,7 +11,11 @@ namespace Terra.Sim.Saves;
 /// </remarks>
 internal static class SaveSteps
 {
-    public static readonly IReadOnlyList<Action<SavedWorld>> All = [];
+    public static readonly IReadOnlyList<Action<SavedWorld>> All =
+    [
+        // The achievements of a city.
+        _ => { },
+    ];
 
     /// <summary>The format that this game writes.</summary>
     public static int Newest => All.Count + 1;

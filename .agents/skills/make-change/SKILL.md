@@ -27,11 +27,17 @@ Every change, small or not, gets an issue, its own branch, a failing test first 
 
 ## Pick the issue
 
-- **An issue number or link:** implement that issue.
-- **A request in the chat:** that request is the task. Find or create its issue with the `create-issue` skill, then continue.
-- **No input:** take the oldest open issue that has none of the labels `waiting-for-human-check`, `auto-developing` and `requires-human-intervention`.
+Take the issue before all other work, so that no other agent begins it too:
 
-Add the `auto-developing` label to the issue, and assign the person. Do the same for the PR when you open it.
+- **An issue number or link:** `bun run next-issue <number>`.
+- **"The next issue", or no input:** `bun run next-issue`. It takes the free issue that helps most, and it leaves out those that another agent has, that wait for another issue, or that the person wants later.
+- **A request in the chat:** that request is the task. Find or create its issue with the `create-issue` skill. Then take it by its number.
+
+The command needs only Bun and `gh`. It adds the label `auto-developing`, which means "an agent works on this now". Assign the person, and do both for the PR when you open it.
+
+- **When it says no,** do not begin. Take the next one, or tell the person when none is free.
+- **When you stop before the end** and nobody continues, run `bun run next-issue <number> --release`.
+- `bun run next-issue --list` shows which issues are free, taken and blocked. An issue has no need of a look by the person before you take it.
 
 ## Join the work of others
 
@@ -54,6 +60,7 @@ Many agents work at the same time. Your change is ready only when it works toget
 4. **Stop and ask the person** when a gap that changes what they get has no clear answer. Write the answer in the plan. When nobody can answer, such as in a cloud session, choose the most likely wish of the person, make it easy to change, and name it in the PR as a decision of an agent.
 5. **Implement** with red-green TDD. Make one commit for each feature or module. Follow the `write-commit` skill. Run `bun run check` before each push. Run `bun run build` and `bun run smoke-install` when the export, the install or the updates changed.
 6. **Review the work.** Start 3 sub-agents (2 mid-tier, 1 top-tier). Give them the diff and the issue, not your conclusions. Each looks for real errors, or for a clear mismatch with the issue, `docs/product.md`, the architecture or the rules. One of them judges the change as a player would meet it, and for a visual change it also does the motion check of step 9. Fix each finding that is valid.
+   - **Physical sense:** the reviewer of a visual change also looks for things that float, sink into something or cross.
 7. **Review again.** Start 2 new sub-agents (1 mid-tier, 1 top-tier). Give them the findings that you rejected, with your reasons. They raise a rejected finding again only with new evidence. Fix each finding that is valid.
 8. **Prepare the PR.** Delete the plan file, if you wrote one. Write what changed, why, and the effects, with `Closes #N`. Add the `waiting-for-human-check` label. It only means that the person has not looked at it yet, so nothing waits for it. Mark the PR as ready for review.
    - **Keep the web page true.** The page in `site/` is the showcase of the game. In the same PR, update it in two cases: the change is a large feature that a player would want to know about, or it changes something that the page shows (a text, a picture, the trailer). Give a large feature its own picture or short video, in English and Spanish. Delete `data-soon` when the feature is ready. Check the README too. After a change of the look of the game, and when the change is merged, run `bun run showcase` in a new copy of `main`, open `captures/showcase/sheet.jpg`, look at each picture, and run `bun run showcase --publish`. For a new feature, run `bun run showcase <name>` and `bun run site-media --upload` in its PR. Small changes stay out: say "no change of the page" in the PR.

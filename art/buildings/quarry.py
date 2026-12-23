@@ -6,6 +6,7 @@ from kit import furniture, palette as c, props, roofs, stages
 
 SHED = (-5.2, -2.2, -2.6, -0.3)
 CRANE = (1.5, -0.35, 4.7)
+CUTTERS = ((-1.2, 1.15, 0.02, 180), (1.6, 0.85, 0.02, 180))
 
 
 def build(m):
@@ -16,7 +17,7 @@ def build(m):
     _blocks(b)
     _shed(m)
     m.marker("Door", 0.2, -4.6, 0)
-    m.work((-1.2, 1.15, 0.02, 180), (1.6, 0.85, 0.02, 180), (3.9, -2.6, 0.02, 90), (-0.6, -2.15, 0.02, 180), (-4.1, -1.55, 0.02))
+    m.work(*CUTTERS, (3.9, -2.6, 0.02, 90), (-0.6, -2.15, 0.02, 180), (-4.1, -1.55, 0.02))
     m.marker("Store", 1.7, -3.2, 0.02)
     _site(m.stages)
 
@@ -141,13 +142,16 @@ def _blocks(b):
         b.box(0, 0.05, 0.42, 0.86, 1.5, 0.72, c.BLOCK, bevel=0.05)
         b.beam((-0.42, -1.3, 0.3), (0, -2.0, 0.12), 0.035, 0.035, c.LINEN)
         b.beam((0.42, -1.3, 0.3), (0, -2.0, 0.12), 0.035, 0.035, c.LINEN)
-    for x, y, z, turn in ((-0.4, -3.1, 0, 4), (0.75, -3.15, 0, -3), (0.2, -3.1, 0.62, 7), (4.7, 0.5, 0, 80)):
-        with b.placed(x, y, z + 0.02, turn=turn):
-            b.box(0, 0, 0, 1.05, 0.75, 0.61, c.BLOCK, bevel=0.045, jitter=0.012)
+    # The front stays free: the game puts the real blocks there.
+    with b.placed(4.7, 0.5, 0.02, turn=80):
+        b.box(0, 0, 0, 1.05, 0.75, 0.61, c.BLOCK, bevel=0.045, jitter=0.012)
     r = b.rng
     for _ in range(16):
         s = r.uniform(0.14, 0.42)
-        b.lump(r.uniform(-4.4, 4.6), r.uniform(0.7, 1.7), 0, (s, s, s * 0.7), c.ROCK, sides=5)
+        x, y = r.uniform(-4.4, 4.6), r.uniform(0.7, 1.7)
+        # The people who cut the rock keep the ground at their feet free.
+        if min(math.dist((x, y), place[:2]) for place in CUTTERS) > 0.8:
+            b.lump(x, y, 0, (s, s, s * 0.7), c.ROCK, sides=5)
 
 
 def _posts(b):

@@ -13,7 +13,7 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     public const float Sensitivity = 0.0024f;
     private const float Lowest = -1.2f;
     private const float Highest = 1.1f;
-    private const float Shoulder = 0.42f;
+    private const float Shoulder = 0.6f;
     private const float Behind = 3.1f;
 
     // In a house, the camera looks over the walls, because the roof is open.
@@ -22,12 +22,21 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     private const float Step = 0.12f;
     private const float Soft = 9;
 
+    // During the work, the camera goes to the side, so that the body does not hide its own hands.
+    private const float WorkShoulder = 1.5f;
+    private const float WorkTurn = 0.5f;
+    private const float WorkBehind = 2.5f;
+    private const float KickSeconds = 0.22f;
+    private const float KickTurn = 0.011f;
+
     private readonly Camera3D _camera = new() { Fov = 62, Near = 0.06f, Far = 9000 };
     private float _turn;
     private float _tilt;
     private float _shownTilt;
     private float _distance = Behind;
     private float _flight;
+    private float _work;
+    private float _kick;
     private bool _isLeaving;
     private Transform3D _from = Transform3D.Identity;
     private float _fromFov;
@@ -58,7 +67,7 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     {
         (_from, _fromFov) = _camera.Current ? (_camera.GlobalTransform, _camera.Fov) : (city.Eye.GlobalTransform, city.Eye.Fov);
         (_turn, _tilt, _shownTilt) = (city.Pose.X, 0.22f, 0.22f);
-        (_flight, _isLeaving, _distance) = (0, false, IsFirstPerson ? 0 : Behind);
+        (_flight, _isLeaving, _work, _distance) = (0, false, 0, IsFirstPerson ? 0 : Behind);
         _camera.GlobalTransform = _from;
         _camera.MakeCurrent();
     }
@@ -69,6 +78,9 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
         (_from, _fromFov) = (_camera.GlobalTransform, _camera.Fov);
         (_flight, _isLeaving) = (0, true);
     }
+
+    /// <summary>A small push of the head, for a blow of the own tool.</summary>
+    public void Kick() => _kick = 1;
 
     /// <summary>Turns with the mouse, in pixels.</summary>
     public void Look(Vector2 pixels)
@@ -81,8 +93,9 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     /// <param name="feet">The place of the body.</param>
     /// <param name="tall">The height of the body.</param>
     /// <param name="isInside">The body is in a house.</param>
+    /// <param name="isWorking">The hands are at work.</param>
     /// <param name="seconds">The time of the picture.</param>
-    public void Follow(Vector3 feet, float tall, bool isInside, float seconds)
+    public void Follow(Vector3 feet, float tall, bool isInside, bool isWorking, float seconds)
     {
         if (!_camera.Current)
         {
@@ -102,10 +115,12 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
         var blend = 1 - Mathf.Exp(-Soft * seconds);
         var isOver = isInside && !IsFirstPerson;
         _shownTilt = Mathf.Lerp(_shownTilt, isOver ? Mathf.Max(_tilt, LeastTiltInside) : _tilt, 1 - Mathf.Exp(-22 * seconds));
-        var basis = Basis.FromEuler(new(-_shownTilt, _turn, 0));
+        _work = Mathf.Lerp(_work, isWorking && !isOver && !IsFirstPerson ? 1 : 0, 1 - Mathf.Exp(-3.5f * seconds));
+        _kick = Mathf.Max(0, _kick - (seconds / KickSeconds));
+        var basis = Basis.FromEuler(new(-_shownTilt - (_kick * _kick * KickTurn), _turn + (_work * WorkTurn), 0));
         var eyes = feet + (Vector3.Up * tall * 0.93f);
-        var pivot = eyes + (basis.X * (isOver ? 0 : Shoulder) * Mathf.Min(1, _distance));
-        var wish = IsFirstPerson ? 0 : isOver ? BehindInside : Behind;
+        var pivot = eyes + (basis.X * (isOver ? 0 : Mathf.Lerp(Shoulder, WorkShoulder, _work)) * Mathf.Min(1, _distance));
+        var wish = IsFirstPerson ? 0 : isOver ? BehindInside : Mathf.Lerp(Behind, WorkBehind, _work);
         var free = isOver ? wish : Free(eyes, pivot, basis.Z, wish);
 
         // A wall pulls the camera near at once. The way back is slow, so that a post does not make it jump.

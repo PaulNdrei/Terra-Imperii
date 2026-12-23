@@ -2,9 +2,8 @@ using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Game.Land;
-using Terra.Game.Shell;
 using Terra.Play.Direct;
-using Terra.Play.Words;
+using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
@@ -22,17 +21,16 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private const float Rest = 0.45f;
     private const float SecondsBetweenLooks = 0.1f;
     private const float CameraToGround = 0.3f;
+    private const float Trunk = 0.6f;
 
-    private readonly bool _isTest = Arguments.Value("robot") is not null || Arguments.Value("lead") is not null;
+    private readonly MouseHand _hand = new();
     private BodyCamera _camera = null!;
-    private Puppet? _puppet;
-    private Handwork? _work;
-    private string _name = "";
+    private Lead? _lead;
     private string _wanted = "";
-    private (int Speed, bool IsPaused) _before;
     private Vector3 _feet;
     private float _tall = 1.7f;
     private float _rest;
+    private bool _isLong;
     private float _sinceLook;
 
     public DirectControl()
@@ -41,10 +39,10 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     }
 
     /// <summary>The number of the person, or 0.</summary>
-    public int Person => _puppet?.Person ?? 0;
+    public int Person => _lead?.Puppet.Person ?? 0;
 
     /// <summary>The place of the body, in metres. Y is south.</summary>
-    public Vector2 Place => _puppet is { } puppet ? new(puppet.Place.X, puppet.Place.Y) : default;
+    public Vector2 Place => _lead?.Puppet is { } puppet ? new(puppet.Place.X, puppet.Place.Y) : default;
 
     public Vector2 Front => _camera.Front;
 
@@ -64,56 +62,65 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         play.Led += person => Start(person, _camera.IsFirstPerson);
     }
 
-    public override void _ExitTree() => Input.MouseMode = Input.MouseModeEnum.Visible;
-
-    /// <summary>The body is in this building.</summary>
-    public bool IsIn(int building) => _puppet is { } puppet && !_camera.IsFirstPerson && HouseAt(puppet.Place.X, puppet.Place.Y)?.Id == building;
+    public override void _ExitTree() => _hand.Release();
 
     /// <summary>The player becomes this person.</summary>
     public void Start(int person, bool isFirstPerson)
     {
-        if (_puppet is not null || !play.World.Has<Citizen>(new(person)))
+        if (_lead is not null || !play.World.Has<Citizen>(new(person)))
         {
             return;
         }
-        (_puppet, _work) = (new(play.World, person), new(play.World, play.Texts, person));
-        _name = PersonWords.Name(play.World, person);
-        _before = (play.Clock.Speed, play.Clock.IsPaused);
-        play.SetSpeed(1);
-        play.Clock.Give(new TakeControl(person));
+        _lead = new(play.Clock, play.Texts, person);
         play.SetMode(Mode.Leading);
         _camera.IsFirstPerson = isFirstPerson;
         _camera.Enter();
-        (_wanted, _rest, _sinceLook) = ("", 0, 1);
-        if (!_isTest)
-        {
-            // The robot must not hold the mouse of a real person.
-            Input.MouseMode = Input.MouseModeEnum.Captured;
-        }
+        (_wanted, _rest, _sinceLook, _isLong, Progress) = ("", 0, 1, false, null);
+        _hand.Take();
     }
-
-    /// <summary>Gives the body back. The person goes on with the own work.</summary>
-    public void Leave() => End("control.left");
 
     /// <summary>The person of the player can die or go away. Then the city comes back.</summary>
     public void AfterTick()
     {
-        if (_puppet is { } puppet && !play.World.Has<Citizen>(new(puppet.Person)))
+        if (_lead is { IsOver: true })
         {
-            End("control.gone");
+            Leave();
+        }
+    }
+
+    /// <summary>A blow of a tool. The player feels the own ones.</summary>
+    public void Feel(int person)
+    {
+        if (person == Person)
+        {
+            _camera.Kick();
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == (int)NotificationApplicationFocusOut)
+        {
+            _hand.Release();
+        }
+        else if (what == (int)NotificationApplicationFocusIn && _lead is not null)
+        {
+            // The click that brings the window back is no work.
+            _hand.Take();
+            _rest = Rest;
         }
     }
 
     public override void _Input(InputEvent @event)
     {
-        if (_puppet is null)
+        if (_lead is null)
         {
             return;
         }
         switch (@event)
         {
             case InputEventMouseMotion motion:
-                _camera.Look(motion.ScreenRelative);
+                _camera.Look(_hand.Read(motion));
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
                 Act();
@@ -134,7 +141,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     /// <summary>Moves the body of this picture, before the people are drawn.</summary>
     public void Move(double delta)
     {
-        if (_puppet is not { } puppet)
+        if (_lead?.Puppet is not { } puppet)
         {
             people.Led = null;
             return;
@@ -166,7 +173,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     /// <summary>Follows the body with the camera, after the people are drawn.</summary>
     public void Look(double delta)
     {
-        if (_puppet is { } puppet)
+        if (_lead?.Puppet is { } puppet)
         {
             foreach (var figure in people.Figures)
             {
@@ -178,25 +185,28 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
             }
             play.Camera.Jump(new(_feet.X, _feet.Z));
         }
-        _camera.Follow(_feet, _tall, HouseAt(_feet.X, _feet.Z) is not null, (float)delta);
+        var house = HouseAt(_feet.X, _feet.Z)?.Id ?? 0;
+        if (_lead is not null)
+        {
+            // From the eyes, a house is whole. From behind, its roof would hide the body.
+            play.City.OnlyOpen = _camera.IsFirstPerson ? 0 : house;
+        }
+        _camera.Follow(_feet, _tall, house != 0, _isLong, (float)delta);
+        people.IsNear = _camera.IsActive;
     }
 
-    private void End(string words)
+    /// <summary>Gives the body back. The person goes on with the own work.</summary>
+    private void Leave()
     {
-        if (_puppet is not { } puppet)
+        if (_lead is not { } lead)
         {
             return;
         }
-        if (play.World.Has<Citizen>(new(puppet.Person)))
-        {
-            play.Clock.Give(new ReleaseControl(puppet.Person));
-        }
-        (_puppet, _work, people.Led) = (null, null, null);
-        (play.Clock.Speed, play.Clock.IsPaused) = _before;
+        (_lead, people.Led, play.City.OnlyOpen) = (null, null, null);
         play.SetMode(Mode.Normal);
-        play.Say(play.Texts[words, _name]);
+        play.Say(lead.End());
         _camera.Leave();
-        Input.MouseMode = Input.MouseModeEnum.Visible;
+        _hand.Release();
     }
 
     private bool Press(InputEventKey key)
@@ -225,8 +235,11 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private void See(Puppet puppet)
     {
         var front = _camera.Front;
-        Hand = _work!.Look(puppet.Exact, new(front.X, front.Y));
-        Progress = _work.Progress();
+        Hand = _lead!.Work.Look(puppet.Exact, new(front.X, front.Y));
+        Progress = _lead.Work.Progress();
+
+        // To take a log is too short for a move of the camera.
+        _isLong = Progress is not null && play.World.TryGet<Doing>(new(puppet.Person), out var doing) && doing.Until == 0;
         var wanted = Hand.Choices.ToList().FindIndex(choice => choice.Text == _wanted);
         _wanted = wanted < 0 ? "" : _wanted;
         Pick = wanted >= 0 ? wanted : Hand.IsSure ? 0 : -1;
@@ -243,7 +256,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
 
     private void Act()
     {
-        if (_puppet is not { } puppet || _rest > 0 || puppet.IsWaiting || play.Clock.IsPaused || Progress is not null)
+        if (_lead?.Puppet is not { } puppet || _rest > 0 || puppet.IsWaiting || play.Clock.IsPaused || Progress is not null)
         {
             return;
         }
@@ -264,11 +277,13 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         return ((front * ahead) + (new Vector2(-front.Y, front.X) * side)).LimitLength();
     }
 
-    // The camera stays over the ground and out of the houses.
+    // The camera stays over the ground and out of the houses and the trunks.
     private bool IsFree(Vector3 eyes, Vector3 place) =>
         place.Y > land.SurfaceAt(place.X, place.Z) + CameraToGround
+        && !land.TreeNear(new(place.X, place.Z), Trunk)
         && !(HouseAt(place.X, place.Z) is { } house && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
 
+    // The place is between the walls of a house. A porch before the door is still outside.
     private (int Id, BuildingView View)? HouseAt(float x, float z)
     {
         var cell = new Cell(Mathf.FloorToInt(x / 2), Mathf.FloorToInt(z / 2));
@@ -276,7 +291,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         {
             if (view.IsReady && view.Building.Covers(cell))
             {
-                return (id, view);
+                var place = view.Transform.AffineInverse() * new Vector3(x, view.Position.Y, z);
+                return place.Z < view.Model.Marker("Door").Origin.Z ? (id, view) : null;
             }
         }
         return null;

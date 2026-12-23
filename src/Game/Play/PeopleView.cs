@@ -32,8 +32,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     /// <summary>The body that the player leads, or null. It is where the player wants it, not where the rules are.</summary>
     public LedBody? Led { get; set; }
 
+    /// <summary>The camera is with one of the people, or on the way.</summary>
+    public bool IsNear { get; set; }
+
     /// <summary>A blow of a tool that the player can hear.</summary>
-    public event Action<Move, Vector3>? Struck;
+    public event Action<Blow, Vector3>? Struck;
 
     public void Show(double delta)
     {
@@ -53,7 +56,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         // place of this picture, and a "tick" of the crowd is one picture.
         crowd.Speed = speed;
         crowd.TickSeconds = Mathf.Max(0.0001f, step * speed);
-        crowd.Unseen = Led is { IsUnseen: true } led ? led.Person : 0;
+        crowd.AtEyes = Led is { IsAtEyes: true } led ? led.Person : 0;
+        crowd.IsNear = IsNear;
         crowd.Show(_figures);
         if (_bodies.Count > _figures.Count)
         {
@@ -153,7 +157,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         body.Progress += pace * step;
         if (Swing.Seconds(motion) is var beat and > 0 && Mathf.Floor(before / beat) != Mathf.Floor(body.Progress / beat))
         {
-            Struck?.Invoke(motion, place);
+            Struck?.Invoke(new(person.Id, motion, body.Direction), place);
         }
     }
 
@@ -216,11 +220,13 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             return Tool.Hammer;
         }
-        if (!hands.HasTool)
+        var home = hands.HasTool ? PersonWords.ToolOf(clock.Shown, person.Id) : null;
+        if (home is null && (!hands.HasTool || motion is Move.Chop or Move.DigStone or Move.Harvest))
         {
+            // A tool from a store is what the work needs.
             return motion switch { Move.Chop => Tool.Axe, Move.DigStone => Tool.Pick, Move.Harvest => Tool.Sickle, _ => Tool.None };
         }
-        return PersonWords.ToolOf(clock.Shown, person.Id) switch
+        return home switch
         {
             BuildingType.Quarry => Tool.Pick,
             BuildingType.Farm => motion == Move.Harvest ? Tool.Sickle : motion == Move.Sow ? Tool.None : Tool.Hoe,
@@ -280,8 +286,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
 /// <param name="Place">In metres. Y is south.</param>
 /// <param name="Speed">In metres of a second.</param>
 /// <param name="Direction">The side of the face, or null to look where the body goes.</param>
-/// <param name="IsUnseen">The camera is at the eyes.</param>
-internal readonly record struct LedBody(int Person, Vector2 Place, Vector2 Speed, float? Direction, bool IsUnseen);
+/// <param name="IsAtEyes">The camera is at the eyes.</param>
+internal readonly record struct LedBody(int Person, Vector2 Place, Vector2 Speed, float? Direction, bool IsAtEyes);
+
+/// <summary>One hit of a tool.</summary>
+internal readonly record struct Blow(int Person, Move Motion, float Direction);
 
 /// <summary>The rhythm of a work, for the arm and for the sound. In each animation, the hit is at the end of the stroke.</summary>
 internal static class Swing

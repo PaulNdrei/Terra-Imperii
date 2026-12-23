@@ -65,6 +65,9 @@ internal sealed class Person
     /// <summary>1 when a long load lies across the arms, 0 when it is on the shoulder.</summary>
     public float Across { get; private set; }
 
+    /// <summary>Carries each load before the body. At the eyes of a person, a log on the shoulder would hide the world.</summary>
+    public bool InArms { get; set; }
+
     public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora;
 
     /// <summary>The next tick of the rules.</summary>
@@ -174,7 +177,7 @@ internal sealed class Person
         }
         if (_to.Load != Load.None)
         {
-            return (walks ? "Carry" : "Hold") + (OnShoulder ? "Shoulder" : "Arms");
+            return (walks ? "Carry" : "Hold") + (OnShoulder && !InArms ? "Shoulder" : "Arms");
         }
         var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe;
         if (walks)

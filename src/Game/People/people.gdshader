@@ -8,6 +8,11 @@ uniform sampler2D bones : filter_nearest, repeat_disable;
 
 const int BONE_TEXELS = 69;
 
+// The bones of the lower arms. The two bones after each one are the hand and the fingers. The place is the left elbow.
+const int LEFT_ARM = 7;
+const int RIGHT_ARM = 16;
+const vec3 ELBOW = vec3(0.41, 1.307, -0.054);
+
 varying flat vec3 tint;
 varying float cloud;
 varying vec3 place;
@@ -22,14 +27,24 @@ void vertex() {
 		// This person does not have the part, so all its corners go to one point.
 		VERTEX = vec3(0.0, 0.5, 0.0);
 	} else {
+		vec4 weights = CUSTOM0;
+		if (INSTANCE_CUSTOM.w > 0.5) {
+			// The camera is at the eyes, so only the lower arms show. All the rest goes into the two elbows.
+			int bone = int(CUSTOM0[0]);
+			if (!((bone >= LEFT_ARM && bone < LEFT_ARM + 3) || (bone >= RIGHT_ARM && bone < RIGHT_ARM + 3))) {
+				bool is_left = VERTEX.x > 0.0;
+				VERTEX = is_left ? ELBOW : ELBOW * vec3(-1.0, 1.0, 1.0);
+				weights = vec4(float(is_left ? LEFT_ARM : RIGHT_ARM) + 0.999, 0.0, 0.0, 0.0);
+			}
+		}
 		vec4 x = vec4(0.0);
 		vec4 y = vec4(0.0);
 		vec4 z = vec4(0.0);
 		float total = 0.0;
 		for (int i = 0; i < 4; i++) {
-			float weight = fract(CUSTOM0[i]);
+			float weight = fract(weights[i]);
 			if (weight > 0.0) {
-				int texel = int(CUSTOM0[i]) * 3;
+				int texel = int(weights[i]) * 3;
 				x += texelFetch(bones, ivec2(texel, row), 0) * weight;
 				y += texelFetch(bones, ivec2(texel + 1, row), 0) * weight;
 				z += texelFetch(bones, ivec2(texel + 2, row), 0) * weight;

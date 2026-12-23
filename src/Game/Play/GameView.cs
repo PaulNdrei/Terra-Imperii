@@ -66,12 +66,19 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
             crowd.UseClouds(clouds);
         }
         _people = new PeopleView(_clock, land, _city, crowd);
-        _people.Struck += (motion, place) => Sounds.PlayAt(motion switch
+        var chips = new Chips();
+        AddChild(chips);
+        _people.Struck += (blow, place) =>
         {
-            Move.Chop => Sound.Axe,
-            Move.DigStone => Sound.Pick,
-            _ => Sound.Hammer,
-        }, place);
+            Sounds.PlayAt(blow.Motion switch
+            {
+                Move.Chop => Sound.Axe,
+                Move.DigStone => Sound.Pick,
+                _ => Sound.Hammer,
+            }, place);
+            chips.Fly(blow.Motion, place, blow.Direction);
+            _direct.Feel(blow.Person);
+        };
         _city.Covered += land.ClearPlants;
         _farms.Covered += land.ClearPlants;
         _roads.Covered += land.ClearPlants;
@@ -94,7 +101,7 @@ public sealed partial class GameView(SimWorld world, LandView land, StrategyCame
     {
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
         AddChild(_direct = new DirectControl(_play, land, _people));
-        _city.IsSelected = id => _play.Selection.Has(id) || _direct.IsIn(id);
+        _city.IsSelected = _play.Selection.Has;
         var placer = new Placer(_play, land, paints);
         var marks = new Marks(_play, land, _people);
         AddChild(placer);

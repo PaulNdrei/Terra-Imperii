@@ -33,6 +33,18 @@ Every change, small or not, gets an issue, its own branch, a failing test first 
 
 Add the `auto-developing` label to the issue, and assign the person. Do the same for the PR when you open it.
 
+## Join the work of others
+
+Many agents work at the same time. Your change is ready only when it works together with theirs.
+
+- **Merge `origin/main` into your branch often:** before the first push, before the review and when the PR has a conflict. Never rebase, and never force a push.
+- **Before you solve a conflict, learn what the other side wanted.** Find its commit with `git log origin/main -- <file>`, and read its issue and PR. The result must do what both changes wanted.
+- **Never take one side of a whole file,** and never delete a feature, a test or a sentence only to make a conflict or a red check go away. When the two wishes cannot both be true, `docs/product.md` decides. When it does not, keep what `main` does, and write the open point in the PR.
+- **Do not solve these files by hand.** Make them again from the joined sources: models, sounds, `site/media.json` and lock files. A step of the saves gets the next free number.
+- **Look for what git cannot see.** A merge with no conflict can still break: two features use the same key, two panels the same place, or a new list lacks the other new entry. Run the whole `bun run check` again, and try your feature and the one that you joined.
+- **After a large conflict,** a sub-agent compares the result with both sides and looks for lost work.
+- **Never lower the quality to merge:** no skipped test, no higher limit, no smaller feature. When you cannot finish well, leave the PR as a draft and write what is missing.
+
 ## Steps
 
 0. **Create the issue branch.** Name it `<issue-number>-<short-name>`, such as `42-fix-login`. Create it from the default branch, and switch to it. When the session may push only to one named branch, use that branch.
@@ -49,7 +61,7 @@ Add the `auto-developing` label to the issue, and assign the person. Do the same
    - **Check the motion too.** A single picture does not show a flicker or a jump. Run `bun run motion <trip>` with the trips that fit the change, and open the strips that it writes. Fix what the change caused, and create an issue for the rest.
    - **Look at a moving thing in 10 pictures in a row:** an animation, a fade or water. The trips cannot judge these, because their world stands still.
 10. **Turn on auto-merge** with a merge commit. Run `gh pr merge <n> --auto --merge`. Update a branch that is behind `main` once before that. Never bypass the merge ruleset. A cloud session may not be able to do this: read "Cloud machine" in `docs/setup.md`.
-11. **Watch the PR until it merges or closes.** Do not end your work while the PR is open and has a problem that you can fix.
+11. **Watch the PR until it merges or closes.** Do not end your work while the PR is open and has a problem that you can fix. A conflict or a red check is your problem. Follow "Join the work of others", and repeat until the PR merges.
     - **A red check:** find the cause in the log and fix it. Treat a flaky test as a bug. Run a job again only when it stopped before its steps ran.
     - **A merge conflict:** merge the default branch into the PR branch, resolve, push.
     - **A review comment:** fix it and push. Ask the person first when the comment changes the scope.

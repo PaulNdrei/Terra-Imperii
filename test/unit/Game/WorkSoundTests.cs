@@ -1,6 +1,7 @@
 using Terra.Game.Audio;
 using Terra.Game.Play;
 using Terra.Play.Hearing;
+using Terra.Play.Time;
 using Terra.Sim.Actions;
 using Terra.Sim.Goods;
 using Xunit;
@@ -11,7 +12,7 @@ public sealed class WorkSoundTests
 {
     public static TheoryData<Deed> AllDeeds => [.. Enum.GetValues<Deed>()];
 
-    // Each way in which the game plays a sound for a deed. The game reads the same lists.
+    // Each way in which the game plays a sound for a deed. The lists are those of the game. Only the steps come from the feet.
     private static IEnumerable<Sound> SoundsOf(Deed deed) =>
     [
         .. WorkSounds.Strokes(deed).Concat(WorkSounds.Batch(deed)).Select(cue => cue.Sound),
@@ -39,6 +40,28 @@ public sealed class WorkSoundTests
             Assert.Equal(10 * cue.Beat.Times, falls);
         }
         Assert.All(WorkSounds.Batch(deed), cue => Assert.True(cue.Beat.Falls(0, 0.99)));
+    }
+
+    /// <summary>A practiced farmer is faster than the motion. Without a sound in each action, the field would fall silent.</summary>
+    [Theory]
+    [InlineData(Deed.Sow)]
+    [InlineData(Deed.Harvest)]
+    public void Each_plot_has_its_sound_at_each_pace_and_speed(Deed deed)
+    {
+        var motion = PeopleView.MotionOf(deed);
+        var length = Swing.Cycle(motion);
+        foreach (var ticks in Enumerable.Range(8, 100))
+        {
+            var doing = new Doing(new(deed), 50, 50 + ticks);
+            foreach (var (speed, offset) in GameClock.Speeds.SelectMany(speed => new[] { 0, 0.5f, 1 }.Select(offset => (speed, offset))))
+            {
+                // The picture comes 30 times in a second, and it can miss the last tick.
+                var turns = Enumerable.Range(0, ticks * 3 / speed).Select(i => i * speed / 3.0).Where(done => done < ticks - 1)
+                    .Select(done => (double)Swing.InAction(motion, doing, 50 + done, offset)!.Value / length).ToList();
+                var falls = turns.Zip(turns.Skip(1)).Count(pair => WorkSounds.Strokes(deed).Single().Beat.Falls(pair.First, pair.Second, length, speed));
+                Assert.True(falls >= 1, $"{deed} in {ticks} ticks at speed {speed} with offset {offset}");
+            }
+        }
     }
 
     [Fact]

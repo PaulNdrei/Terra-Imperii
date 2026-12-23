@@ -28,31 +28,37 @@ public static class WorkSounds
         [TownSound.Grain] = Sound.RipeGrain,
     };
 
-    /// <summary>The sounds of the strokes. They follow the motion of the body.</summary>
-    public static IReadOnlyList<Cue> Strokes(Deed deed) => deed switch
+    // The game asks for these at each picture, so nothing is made again.
+    private static readonly IReadOnlyList<Cue> Hammering = [new(Sound.Hammer, new())];
+
+    private static readonly Dictionary<Deed, IReadOnlyList<Cue>> InMotion = new()
     {
-        Deed.Chop => [new(Sound.Axe, new())],
-        Deed.Dig => [new(Sound.Pick, new())],
-        Deed.Build or Deed.Demolish => [new(Sound.Hammer, new())],
+        [Deed.Chop] = [new(Sound.Axe, new())],
+        [Deed.Dig] = [new(Sound.Pick, new())],
+        [Deed.Build] = Hammering,
+        [Deed.Demolish] = Hammering,
 
         // The blade is through the grain at 0, and the swish is strongest just before its end.
-        Deed.Harvest => [new(Sound.Sickle, new(0, 0.28f))],
+        [Deed.Harvest] = [new(Sound.Sickle, new(0, 0.28f))],
 
         // The hand opens at 0, and the seeds need a moment to fall.
-        Deed.Sow => [new(Sound.Seeds, new())],
+        [Deed.Sow] = [new(Sound.Seeds, new())],
 
         // The hands land on the dough. The weight of the body follows in the same sound.
-        Deed.Bake => [new(Sound.Dough, new(0.53f))],
-        Deed.DrawWater => [new(Sound.Rope, new(0.04f, Times: 2))],
-        _ => [],
+        [Deed.Bake] = [new(Sound.Dough, new(0.53f))],
+        [Deed.DrawWater] = [new(Sound.Rope, new(0.04f, Times: 2))],
     };
 
-    /// <summary>The sounds that follow the work for one unit, and not the body: the bucket goes down, and the jar fills.</summary>
-    public static IReadOnlyList<Cue> Batch(Deed deed) => deed switch
+    private static readonly Dictionary<Deed, IReadOnlyList<Cue>> InBatch = new()
     {
-        Deed.DrawWater => [new(Sound.Bucket, new(0.06f)), new(Sound.JarFills, new(0.8f))],
-        _ => [],
+        [Deed.DrawWater] = [new(Sound.Bucket, new(0.06f)), new(Sound.JarFills, new(0.8f))],
     };
+
+    /// <summary>The sounds of the strokes. They follow the motion of the body.</summary>
+    public static IReadOnlyList<Cue> Strokes(Deed deed) => InMotion.GetValueOrDefault(deed, []);
+
+    /// <summary>The sounds that follow the work for one unit, and not the body: the bucket goes down, and the jar fills.</summary>
+    public static IReadOnlyList<Cue> Batch(Deed deed) => InBatch.GetValueOrDefault(deed, []);
 
     /// <summary>The one sound of a short action, when the hands meet the thing. It is null for all other work.</summary>
     public static Sound? Touch(Deed deed, Good good) => deed switch

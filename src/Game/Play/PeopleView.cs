@@ -151,7 +151,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             body.Direction = Mathf.LerpAngle(body.Direction, Mathf.Atan2(way.X, way.Y), 1 - Mathf.Exp(-TurnSpeed * step * Math.Max(1, speed)));
         }
-        Advance(person, body, motion, motion == Move.Walk ? pace : 1, step * speed, new(place.X, body.High.Value, place.Y));
+        var turned = Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
+        Advance(person, body, motion, motion == Move.Walk ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y));
 
         if (body.Look is null || body.Age != Terra.Sim.Citizens.Body.Age(citizen, world.Now))
         {
@@ -172,14 +173,14 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : ToolOf(person, hands, motion), motion == Move.Sow ? Load.Basket : load);
     }
 
-    private void Advance(Entity person, Body body, Move motion, float pace, float step, Vector3 place)
+    private void Advance(Entity person, Body body, Move motion, float pace, float step, float? turned, Vector3 place)
     {
         if (motion != body.Motion)
         {
-            (body.Motion, body.Progress) = (motion, motion == Move.Walk ? 0 : SoftNoise.Hash(person.Id, 2, 350) * 0.4f);
+            (body.Motion, body.Progress) = (motion, motion == Move.Walk ? 0 : turned ?? SoftNoise.Hash(person.Id, 2, 350) * 0.4f);
         }
         var before = body.Progress;
-        body.Progress += pace * step;
+        body.Progress = turned ?? body.Progress + (pace * step);
         if (Swing.Seconds(motion) is var beat and > 0 && Mathf.Floor(before / beat) != Mathf.Floor(body.Progress / beat))
         {
             Struck?.Invoke(new(person.Id, motion, body.Direction), place);
@@ -364,29 +365,3 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
 /// <param name="Direction">The side of the face, or null to look where the body goes.</param>
 /// <param name="IsAtEyes">The camera is at the eyes.</param>
 internal readonly record struct LedBody(int Person, Vector2 Place, Vector2 Speed, float? Direction, bool IsAtEyes);
-
-/// <summary>One hit of a tool.</summary>
-internal readonly record struct Blow(int Person, Move Motion, float Direction);
-
-/// <summary>The rhythm of a work, for the arm and for the sound. In each animation, the hit is at the end of the stroke.</summary>
-internal static class Swing
-{
-    /// <summary>The seconds of one stroke, or 0 for a motion with no hit.</summary>
-    public static float Seconds(Move motion) => motion switch
-    {
-        Move.Chop => 1.5f,
-        Move.DigStone => 1.68f,
-        Move.Hammer => 0.84f,
-        _ => 0,
-    };
-
-    /// <summary>The seconds of one turn of a motion that has a sound, with a hit or not. The others go at their own time.</summary>
-    public static float Cycle(Move motion) => motion switch
-    {
-        Move.Harvest => 2.4f,
-        Move.Sow => 2.2f,
-        Move.Knead => 1.5f,
-        Move.DrawWater => 1.9f,
-        _ => Seconds(motion),
-    };
-}

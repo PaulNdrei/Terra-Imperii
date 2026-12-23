@@ -1,0 +1,17 @@
+title     Horn call: good news
+output    Sounds/horn-good-news
+mode      d dorian
+tempo     92
+loudness  -17
+seed      11
+tail      2.6
+
+part first  cornu   pan -0.15 level 0   space 0.45
+part second cornu   pan 0.25  level -4  space 0.55
+part bronze cymbala pan 0.3   level -6  space 0.50
+
+; It climbs to the bright third of D major.
+section call 6 slow 2
+  first  mf d3:.5 a3:.5 f d4:1 a3:.5! d4:.5 f#4:2.5
+  second r:2.5 mp a3:.5 d4:2.5
+  bronze r:3.5 mp touch:2

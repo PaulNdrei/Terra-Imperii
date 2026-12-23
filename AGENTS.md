@@ -12,6 +12,7 @@ Use the `make-change` skill for every change. It takes a request to a published 
 | `src/Game/`     | The Godot project: it draws, plays sound and reads input. One folder for each feature. |
 | `src/Updates/`  | The check, download and install of a new version. The game and the launcher use it.    |
 | `src/Launcher/` | The small program that starts the newest installed version.                            |
+| `art/music/`    | The synthesizer, the scores and the recipes of all music and sounds, in Python.        |
 | `scripts/`      | The build tools and the checks, for Bun.                                               |
 | `install/`      | The install scripts of the player.                                                     |
 | `test/unit/`    | The tests. The folders follow `src` and `scripts`.                                     |
@@ -25,6 +26,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run check`: every check and test. `bun run check fast` leaves out the tests.
 - `bun run play`: opens the game. `bun run capture <file.png> [options]`: saves a picture of it.
 - Options of the game: `--seed=2`, `--view=x,z,zoom,turn,tilt` (metres and degrees), and `--measure=5` for the speed. `play` needs `--` before them.
+- `bun run music [name]`: builds all music and sounds, or one, from `art/music/`.
 - `bun run build`, then `bun run smoke-install`: export, install, update and start.
 
 Use `bun run dotnet`, `bun run godot` and `bun run blender`. They run our own versions.

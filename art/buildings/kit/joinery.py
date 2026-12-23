@@ -49,8 +49,8 @@ def voussoirs(part, o, color, count=9, size=0.24, out=0.035):
             part.face([front[k], front[j], back[j], back[k]], shade)
 
 
-def door(part, o, thick, color=None, trim=None, open=70, leaves=1, step=True, stone=False):
-    """A door that is half open, so the light of the room shows. Its hinge is on the left."""
+def door(part, o, thick, color=None, trim=None, open=88, leaves=1, step=True, stone=False):
+    """A door that is open, so the light of the room shows. Its hinge is on the left."""
     color, trim = color or c.WOOD, trim or c.DARK_WOOD
     if o.arch:
         voussoirs(part, o, trim)

@@ -1,5 +1,7 @@
 """The first home: a hut of wood, clay and straw, like the hut of Romulus on the Palatine hill."""
 
+import math
+
 from kit import furniture, joinery, palette as c, props, roofs, stages, walls
 
 W, D, H, CUT = 2.5, 2.0, 2.22, 0.7
@@ -18,17 +20,70 @@ def build(m):
     _timber(m.body, corners, door)
     roofs.thatch_roof(m.roof, -W, -D, W, D, H + 0.1, 1.95, eave=0.5, layers=6, points=44, ridge_part=0.42)
     _yard(m.body)
-    _room(m.interior, corners)
+    with m.body.indoors():
+        furniture.ground(m.body, [(x * 0.97, y * 0.97) for x, y in corners], 0.045, soft=0, rings=2)
+    _room(m.interior)
     m.marker("Door", 0, -D - 0.9, 0)
-    m.work((0.3, -0.85, 0.05, 180), (-2.1, -D - 1.35, 0, 160))
+    m.work((0.0, -0.95, 0.05, 180), (-2.1, -D - 1.75, 0, 180))
     m.beds((-1.55, 0.45, 0.05), (1.55, 0.45, 0.05))
-    m.marker("Store", 0.1, 1.2, 0.05)
-    stages.site(m, -W, -D, W, D, H, rise=1.9)
+    m.marker("Store", 0.0, 1.05, 0.05)
+    _site(m.stages, corners)
+
+
+def _site(parts, corners):
+    """First the holes for the posts, then woven walls, then the poles of the roof."""
+    one, two, three = parts
+    stages.marked(one, -W, -D, W, D)
+    for x, y in corners:
+        one.lathe(x, y, 0.02, [(0.3, 0), (0.24, 0.1), (0.14, 0.1), (0.12, 0.02)], c.EARTH[0], sides=8, smooth=False)
+    props.log_pile(one, 0.9, 0.9, 0.03, length=2.2, across=5, rows=1, radius=0.09, turn=80, stakes=False)
+    for part, share in ((two, 0.5), (three, 1.0)):
+        furniture.ground(part, corners, 0.03, soft=1)
+        _posts(part, corners)
+        _woven(part, corners, share)
+    for x in (-0.55, 0.55):
+        for part in (two, three):
+            part.box(x + 0.05 * (x > 0) - 0.05 * (x < 0), -D, 0, 0.13, 0.15, 2.05, c.DARK_WOOD, bevel=0.0)
+    stages.goods(two, -W, -D, W, D)
+    # The poles meet at the ridge, and rings of thin sticks hold them.
+    length = W * 0.42
+    three.rod((-length - 0.2, 0, H + 1.98), (length + 0.2, 0, H + 1.98), 0.07, c.WOOD, sides=6)
+    feet = [(x * 1.12, y * 1.15, H - 0.12) for x, y in corners] + [(-1.0, D * 1.15, H - 0.12), (1.0, D * 1.15, H - 0.12), (-0.6, -D * 1.15, H - 0.12), (0.6, -D * 1.15, H - 0.12)]
+    for x, y, z in feet:
+        three.rod((x, y, z), (max(-length, min(length, x * 0.6)), 0, H + 1.98), 0.05, c.PALE_WOOD, sides=5)
+    for t in (0.02, 0.3, 0.6):
+        ring = []
+        for x, y in corners:
+            top = max(-length, min(length, x * 0.6))
+            ring.append((x * 1.12 + (top - x * 1.12) * t, y * 1.15 * (1 - t), H - 0.05 + 2.1 * t))
+        for p, q in zip(ring, ring[1:] + ring[:1]):
+            three.beam(p, q, 0.05, 0.05, c.STRAW)
+
+
+def _woven(part, corners, share):
+    """Sticks that go in front of one thin pole and behind the next."""
+    for n, (a, b) in enumerate(zip(corners, corners[1:] + corners[:1])):
+        length = math.dist(a, b)
+        spans = [(0, length / 2 - 0.6), (length / 2 + 0.6, length)] if n == 0 else [(0, length)]
+        with part.along(a, b):
+            for low, high in spans:
+                count = max(1, round((high - low) / 0.6))
+                for i in range(1, count):
+                    x = low + (high - low) * i / count
+                    part.box(x, 0, 0, 0.05, 0.05, H * share + 0.12, c.WOOD, bevel=0.0)
+                rows = round(H * share / 0.17)
+                for row in range(rows):
+                    side = 0.045 if row % 2 else -0.045
+                    part.beam((low, side, 0.12 + row * 0.17), (high, -side, 0.12 + row * 0.17), 0.045, 0.12, c.PALE_WOOD if row % 3 else c.STRAW, ends=False)
+
+
+def _posts(b, corners):
+    for x, y in corners:
+        b.rod((x * 1.005, y * 1.005, 0), (x * 0.99, y * 0.99, H + 0.02), 0.09, c.DARK_WOOD, sides=6)
 
 
 def _timber(b, corners, door):
-    for x, y in corners:
-        b.rod((x * 1.005, y * 1.005, 0), (x * 0.99, y * 0.99, H + 0.02), 0.09, c.DARK_WOOD, sides=6)
+    _posts(b, corners)
     with b.placed(-W + CUT, -D, 0):
         joinery.frame(b, door, 0.22, c.DARK_WOOD, wide=0.15, out=0.08)
     # A leaning screen of woven sticks is the door.
@@ -79,8 +134,7 @@ def _yard(b):
         b.lathe(3.15, y, 0.93 + b.rng.uniform(0, 0.08), [(0.02, 0), (0.09, 0.12), (0.06, 0.36), (0.02, 0.44)], [c.LEAF[i % 4], c.STRAW[0]], sides=5)
 
 
-def _room(i, corners):
-    furniture.ground(i, [(x * 0.97, y * 0.97) for x, y in corners], 0.045, soft=0)
+def _room(i):
     furniture.hearth(i, 0, 0.05, 0.05, 0.42, stones=8)
     for x in (-0.5, 0.5):
         i.rod((x, 0.05, 0), (x, 0.05, 1.1), 0.03, c.WOOD, sides=5)
@@ -91,8 +145,8 @@ def _room(i, corners):
     furniture.shelf(i, 0.05, 1.58, 0.04, w=1.5, h=1.3, d=0.3, rows=3, goods=lambda p, x, y, z: props.jar(p, x, y, z, 0.27))
     props.basket(i, 1.05, 1.35, 0.04, 0.42)
     props.sack(i, -0.95, 1.4, 0.04, 0.55, open_top=c.GRAIN)
-    furniture.stool(i, 0.75, -0.95, 0.04)
-    furniture.stool(i, -0.75, -0.9, 0.04)
+    furniture.stool(i, 1.05, -1.3, 0.04)
+    furniture.stool(i, -0.9, -1.35, 0.04)
     props.dolium(i, -1.55, -1.2, 0.04, 0.72)
     for k in range(4):
         i.lathe(1.35 + k * 0.17, -1.5 + k * 0.14, 1.35, [(0.02, 0), (0.08, 0.1), (0.05, 0.32), (0.02, 0.4)], [c.LEAF[k], c.STRAW[0]], sides=5)

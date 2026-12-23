@@ -17,13 +17,18 @@ def build(m):
     _pergola(b)
     _garden(b)
     _yard(b)
+    with b.indoors():
+        furniture.boards(b, HX0 + 0.2, HY0 + 0.2, HX1 - 0.2, HY1 - 0.2, 0.12, 0.42)
+        furniture.ground(b, walls.rectangle(BX0 + 0.3, BY0 + 0.02, BX1 - 0.3, BY1 - 0.3), 0.06, color=c.STRAW[1], soft=0, rings=4)
     _home(m.interior)
     _hay(m.interior)
     m.marker("Door", 0.2, -5.6, 0)
-    m.work((-4.3, -2.9, 0.02, 90), (4.2, -1.6, 0.06, 0), (-2.3, 1.3, 0.12, 180), (5.4, 1.2, 0.06, 90))
+    m.work((-2.3, -4.0, 0.02, -90), (4.2, -1.6, 0.06, 0), (-4.4, 3.45, 0.12, 180), (5.1, 1.2, 0.06, 90))
     m.beds((0.2, 3.7, 0.12), (1.2, 3.7, 0.12))
     m.marker("Store", 4.2, 2.6, 0.06)
-    stages.site(m, HX0, HY0 - 1.5, BX1, HY1, H)
+    house = stages.Shape(walls.rectangle(HX0, HY0, HX1, HY1), H, 1.5, door=(0, 3.6))
+    barn = stages.Shape(walls.rectangle(BX0, BY0, BX1, BY1), BH, 1.35, "y")
+    stages.brick_site(m, house, barn, scaffold=((0, 0), (1, 1)))
 
 
 def _house(m):
@@ -70,7 +75,7 @@ def _pergola(b):
     for k in range(7):
         x = xs[0] - 0.2 + k * (xs[2] - xs[0] + 0.4) / 6
         b.beam((x, y - 0.35, 2.41), (x, HY0 + 0.05, 2.41), 0.08, 0.09, c.WOOD)
-    props.vine(b, [(xs[0], y), (xs[1] - 0.3, y + 0.8), (xs[1] + 0.4, y + 0.2), (xs[2] - 0.6, y + 1.0)], 2.44, leaves=17)
+    props.vine(b, [(xs[0], y), (xs[1] - 0.3, y + 0.8), (xs[1] + 0.4, y + 0.2), (xs[2] - 0.6, y + 1.0)], 2.44, leaves=16)
     b.rod((xs[0] - 0.12, y - 0.1, 0), (xs[0] - 0.05, y - 0.12, 2.4), 0.05, c.BARK, sides=5, radius_b=0.03)
     furniture.paving(b, HX0 + 0.1, y - 0.1, HX0 + 5.8, HY0, 0.03, 0.95)
     furniture.table(b, HX0 + 1.5, y + 0.85, 0.03, 1.4, 0.7)
@@ -130,7 +135,6 @@ def _yard(b):
 
 
 def _home(i):
-    furniture.boards(i, HX0 + 0.2, HY0 + 0.2, HX1 - 0.2, HY1 - 0.2, 0.12, 0.42)
     walls.partition(i, (-0.7, HY0 + 0.28), (-0.7, HY1 - 0.28), H - 0.01, [walls.gap(1.3, 1.0, 2.1, 0.12)], [(9, c.CREAM)])
     i.box(-4.55, 4.3, 0.12, 1.6, 0.75, 0.75, c.STONE[1], bevel=0.04)
     i.box(-4.55, 4.3, 0.87, 1.7, 0.85, 0.08, c.BRICK[1], bevel=0.03)
@@ -151,7 +155,6 @@ def _home(i):
 
 
 def _hay(i):
-    furniture.ground(i, walls.rectangle(BX0 + 0.3, BY0 + 0.02, BX1 - 0.3, BY1 - 0.3), 0.06, color=c.STRAW[1], soft=0, rings=4)
     # Loose hay at the back, bales on the left, and a stall for the ox on the right.
     i.lump(3.5, 3.9, 0.05, (2.4, 1.7, 1.5), c.STRAW, sides=11, rough=0.12)
     i.lump(5.1, 4.0, 0.05, (1.8, 1.5, 1.0), c.STRAW, sides=9, rough=0.12)

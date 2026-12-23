@@ -25,11 +25,13 @@ def build(m):
     with m.roof.placed(0, middle, 0, turn=-90):
         half = (Y1 - Y0) / 2
         roofs.gable_roof(m.roof, -half, X0, half, X1, H, 2.1, col=0.56, row=0.8, side=0.45)
+    with b.indoors():
+        furniture.boards(b, X0 + 0.3, Y0 + 0.3, X1 - 0.3, Y1 - 0.3, FLOOR, 0.45, c.PALE_WOOD)
     _goods(m.interior)
     m.marker("Door", 0, Y0 - 2.9, 0)
     m.work((0, Y0 - 1.0, FLOOR), (0, 0.6, FLOOR, 180))
     m.marker("Store", 0, 3.4, FLOOR)
-    stages.site(m, X0, Y0, X1, Y1, H)
+    stages.brick_site(m, stages.Shape(corners, H, 2.1, "y"))
 
 
 def _buttresses(b, corners):
@@ -80,7 +82,6 @@ def _platform(b):
 
 
 def _goods(i):
-    furniture.boards(i, X0 + 0.3, Y0 + 0.3, X1 - 0.3, Y1 - 0.3, FLOOR, 0.45, c.PALE_WOOD)
     for x in (-1.75, 1.75):
         for y in (-1.6, 1.1, 3.8):
             i.box(x, y, FLOOR, 0.42, 0.42, 0.2, c.STONE, bevel=0.0)

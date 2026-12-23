@@ -24,12 +24,14 @@ def _dome():
 DOME = _dome()
 
 
-def tree_of(parts):
+def tree_of(parts, loop=0.0):
+    """loop adds a copy before and after each part, as the pieces of a road have neighbors."""
     points, faces = [], []
     for part in parts:
         for face in part.faces:
-            faces.append(range(len(points), len(points) + len(face.points)))
-            points += face.points
+            for shift in (0, -loop, loop) if loop else (0,):
+                faces.append(range(len(points), len(points) + len(face.points)))
+                points += [p + Vector((0, shift, 0)) for p in face.points]
     return BVHTree.FromPolygons(points, [tuple(f) for f in faces]) if faces else None
 
 
@@ -49,7 +51,7 @@ def _reach(tree, start, way, limit):
     return limit
 
 
-def openness(tree, point, normal):
+def openness(tree, point, normal, ground=0.0):
     """1 in the open air, 0 in a closed corner."""
     turn = Vector((0, 0, 1)).rotation_difference(normal).to_matrix()
     start = point + normal * 0.03
@@ -58,14 +60,24 @@ def openness(tree, point, normal):
         way = turn @ ray
         distance = REACH
         if way.z < -1e-4:
-            distance = min(distance, max(0.0, -start.z / way.z))
+            distance = min(distance, max(0.0, (ground - start.z) / way.z))
         if tree:
             distance = _reach(tree, start, way, distance)
         dark += 1 - distance / REACH
     return 1 - dark / RAYS
 
 
-def paint(part, tree, inside_tree, dusty=False):
+def _cloud(point, size, loop):
+    """Noise for the color. With a loop, both ends of a piece of road get the same value."""
+    here = noise.noise(point * size)
+    if not loop:
+        return here
+    there = noise.noise((point + Vector((0, loop, 0))) * size)
+    t = min(1.0, max(0.0, -point.y / loop))
+    return here * (1 - t) + there * t
+
+
+def paint(part, tree, inside_tree, dusty=False, ground=0.0, loop=0.0):
     """Mixes the color of each corner with noise, with the shadow and with dust near the ground."""
     known = {}
     for face in part.faces:
@@ -79,9 +91,9 @@ def paint(part, tree, inside_tree, dusty=False):
             if light is None:
                 # A corner often touches another piece. A step to the middle of the face avoids that.
                 near = point.lerp(middle, min(0.25, 0.06 / max(0.06, (middle - point).length)))
-                light = known[key] = openness(used, near, normal)
+                light = known[key] = openness(used, near, normal, ground)
             light = min(1.0, max(0.0, (light - 0.12) / 0.80)) ** 0.9
-            cloud = 1 + 0.07 * noise.noise(point * 0.8) + 0.035 * noise.noise(point * 3.1)
+            cloud = 1 + 0.07 * _cloud(point, 0.8, loop) + 0.035 * _cloud(point, 3.1, loop)
             sky = 1 + 0.03 * normal.z
             if dusty and not face.inside and point.z < 0.7 and normal.z < 0.5:
                 k = 0.24 * (1 - point.z / 0.7)

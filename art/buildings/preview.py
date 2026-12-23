@@ -1,6 +1,6 @@
 """Renders the GLB files as pictures in captures/: `bun run blender -b -P art/buildings/preview.py -- hut open`.
 
-Words after `--`: names of buildings, and the views `outside`, `open`, `back`, `near`, `inside`, `stages` or `street`.
+Words after `--`: names of buildings, and the views `outside`, `open`, `back`, `near`, `inside`, `stages`, `street` or `road`.
 """
 
 import math
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MODELS = ROOT / "src" / "Game" / "Buildings" / "Models"
 from kit.model import painted_material  # noqa: E402
 
-VIEWS = ("outside", "open", "back", "near", "inside", "stages", "street")
+VIEWS = ("outside", "open", "back", "near", "inside", "stages", "street", "road")
 # The street: name, x, y, turn. All fronts look to the road.
 STREET = [
     ("domus", -14, 13.5, 0),
@@ -41,10 +41,62 @@ TREES = [
 ]
 
 
-def road(x, y):
-    """How far a point is from the main street, or from the square before the temple."""
-    square = max(abs(x - 0.5) - 1.8, abs(y - 3) - 1.0, 0) + 1.2
-    return min(abs(y - 0.6 - math.sin(x * 0.12) * 0.5), square)
+ROAD = [(-44, 0.4), (-30, 1.4), (-14, 1.2), (0, 0.6), (14, 1.2), (28, 0.2), (44, 0.8)]
+WAY = [(1.3, 0.2), (1.0, -5), (3.6, -11), (0.8, -16), (-2, -22), (-1, -34)]
+
+
+def spline(points, step=0.25):
+    """A soft line through the points, as a list of places with the same distance between them."""
+    ends = [Vector((2 * a[0] - b[0], 2 * a[1] - b[1])) for a, b in ((points[0], points[1]), (points[-1], points[-2]))]
+    p = [ends[0], *(Vector(v) for v in points), ends[1]]
+    line = []
+    for a, b, d, e in zip(p, p[1:], p[2:], p[3:]):
+        for k in range(40):
+            t = k / 40
+            line.append(0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t**2 + (3 * b - a - 3 * d + e) * t**3))
+    line.append(p[-2])
+    total, result, left = 0.0, [line[0]], step
+    for a, b in zip(line, line[1:]):
+        size = (b - a).length
+        while size > 0 and left <= size:
+            a = a.lerp(b, left / size)
+            result.append(a)
+            size, left = (b - a).length, step
+        left -= size
+        total += size
+    return result
+
+
+def lay(name, points, land=lambda x, y: 0.0, far=False, step=0.25):
+    """Bends the pieces of a road along a path. AGENTS.md describes this rule for the game."""
+    pieces = {o.name.split(".")[0]: o.data for o in load(name, hide=())}
+    line = spline(points, step)
+    length = (len(line) - 1) * step
+    count = max(1, round(length / 4))
+    stretch = length / (count * 4)
+
+    def put(mesh, start, sign=1):
+        made = mesh.copy()
+        for vertex in made.vertices:
+            # In the file the road goes to +Z of Godot, which is -y in Blender.
+            x, along = vertex.co.x, start + sign * -vertex.co.y * stretch
+            n = min(max(int(along / step), 0), len(line) - 2)
+            way = (line[n + 1] - line[n]).normalized()
+            # Between two places the direction turns slowly, so the stones do not break.
+            after = (line[min(n + 2, len(line) - 1)] - line[min(n + 1, len(line) - 2)]).normalized()
+            t = along / step - n
+            way = (way * (1 - min(1, max(0, t))) + after * min(1, max(0, t))).normalized() if along >= 0 else way
+            place = line[n] + (line[n + 1] - line[n]) * t + Vector((-way.y, way.x)) * x * sign
+            vertex.co = (place.x, place.y, land(place.x, place.y) + vertex.co.z)
+        made.normals_split_custom_set([tuple(f.normal) for f in made.polygons for _ in f.vertices])
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("Road", made))
+
+    for n in range(count):
+        put(pieces["Far"] if far else pieces[f"Near{(n * 7 // 3) % 3 + 1}"], n * 4 * stretch)
+    put(pieces["End"], length)
+    put(pieces["End"], 0, sign=-1)
+    for o in [o for o in bpy.data.objects if o.name.split(".")[0] in pieces]:
+        bpy.data.objects.remove(o)
 
 
 
@@ -160,7 +212,11 @@ def one(name, view):
     if view == "stages":
         for o in objects:
             o.location.x += (int(o.name[5]) - 2) * (high.x - low.x + 2)
-        size *= 2.5
+        size = (high.x - low.x) * 3 + 6
+        middle = (low + high) / 2
+        person((high.x + low.x) / 2, low.y - 1.6)
+        camera((middle.x, middle.y, 1.0), size * 1.5, -8, 30)
+        return render(f"{name}-{view}.png", 1500, 620)
     person(high.x * 0.55, low.y - 0.5)
     middle = (low + high) / 2
     if view == "near":
@@ -182,7 +238,9 @@ def street():
     for name, x, y, turn in STREET:
         if (MODELS / f"{name}.glb").exists():
             load(name, x, y, turn)
-    scenery.dress(TREES, road)
+    scenery.dress(TREES)
+    lay("road-paved", ROAD)
+    lay("road-dirt", WAY, lambda x, y: -0.015)
     for i, (x, y) in enumerate([(-2, 3), (-1, 2.4), (6, 4), (-9, 2), (12, 3), (19, 2.2), (-20, 3), (23, 4), (3.5, -2), (-15, -2.5), (-10, 4.6), (8.5, 1)]):
         person(x, y, tunic=[(0.75, 0.25, 0.18), (0.9, 0.85, 0.7), (0.25, 0.45, 0.5), (0.85, 0.62, 0.3)][i % 4])
     # A low evening sun gives long shadows.
@@ -193,11 +251,34 @@ def street():
     render("street.png", 1600, 1000)
 
 
+def roads():
+    """Both roads on uneven land, near and far."""
+    import scenery
+
+    def land(x, y):
+        return 1.1 * math.sin(x * 0.16 + 0.5) * math.cos(y * 0.13) + 0.5 * math.sin(y * 0.3)
+
+    s = scene()
+    s.collection.objects["Ground"].location.z = -3
+    scenery.dress([(-9, 9, "tree", 1.2), (12, 11, "tree", 1.4), (3, 9, "cypress", 1.0), (-2, -11, "bush", 1.0)], land, size=34, step=1.0)
+    lay("road-paved", [(-24, -5), (-12, -2), (-3, 2.5), (6, 1), (12, 5), (15, 14), (22, 22)], land)
+    lay("road-dirt", [(-3.5, 2.2), (-7, 8), (-4, 14), (-10, 22)], land)
+    lay("road-dirt", [(2, 2.1), (4, -4), (10, -6), (20, -5)], land)
+    for x, y in ((-6, 1.2), (4, 1.6), (6, -5.4)):
+        person(x, y, land(x, y) + 0.1)
+    camera((1, 2.5, 0), 34, side=-12, up=30, lens=42)
+    render("road.png", 1600, 1000)
+    camera((-1, 1.6, 0.6), 11, side=-40, up=24, lens=35)
+    render("road-near.png", 1400, 900)
+
+
 words = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 views = [w for w in words if w in VIEWS] or ["outside", "open"]
 for item in [w for w in words if w not in VIEWS]:
     for view in views:
-        if view != "street":
+        if view not in ("street", "road"):
             one(item, view)
 if "street" in views:
     street()
+if "road" in views:
+    roads()

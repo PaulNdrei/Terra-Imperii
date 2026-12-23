@@ -4,6 +4,7 @@ Axes: x to the right, y to the back, z up. The front of a building looks to -y, 
 """
 
 import math
+import random
 from contextlib import contextmanager
 
 from mathutils import Matrix, Vector
@@ -57,6 +58,13 @@ class Part:
         before, self.inside = self.inside, True
         yield self
         self.inside = before
+
+    @contextmanager
+    def seeded(self, seed):
+        """Fixed chances inside the block, so that two parts can draw exactly the same thing."""
+        before, self.rng = self.rng, random.Random(seed)
+        yield self
+        self.rng = before
 
     # --- color -----------------------------------------------------------------------------------
 

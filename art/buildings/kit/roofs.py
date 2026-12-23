@@ -188,7 +188,7 @@ def hip_roof(part, x0, y0, x1, y1, z, rise, eave=0.45, col=0.46, row=0.62, color
     return None
 
 
-def slope(part, left, right, run, rise, col=0.46, row=0.62, hips=False, valleys=False, colors=None, trim=None, join=1):
+def slope(part, left, right, run, rise, col=0.46, row=0.62, hips=False, valleys=False, colors=None, trim=None, join=1, tails=0.95):
     """One slope over an eave line. Hips make it narrow at the top, valleys make it wide."""
     left, right = Vector(left), Vector(right)
     along = (right - left).normalized()
@@ -208,7 +208,8 @@ def slope(part, left, right, run, rise, col=0.46, row=0.62, hips=False, valleys=
     lift = out * SLAB
     tiled_slope(part, first + lift, last + lift, up, col, row, edges=edges, colors=colors, join=join)
     part.beam(left + lift * 0.45, right + lift * 0.45, 0.06, 0.15, trim or c.DARK_WOOD, up=lift)
-    _rafters(part, left + along * 0.35, right - along * 0.35, up, tail=0.9)
+    if tails:
+        _rafters(part, left + along * 0.35, right - along * 0.35, up, step=tails, tail=0.9)
 
 
 def shed_roof(part, x0, y0, x1, y1, z, rise, eave=0.4, side=0.25, col=0.46, row=0.62, colors=None, trim=None):

@@ -230,9 +230,9 @@ internal abstract partial class MenuLayer : CanvasLayer
 
     /// <summary>The window of the system asks for a place.</summary>
     protected void AskExport(Action<string> chosen) =>
-        Ask(FileDialog.FileModeEnum.SaveFile, file => chosen(file.EndsWith(SaveFolder.Extension, StringComparison.OrdinalIgnoreCase) ? file : file + SaveFolder.Extension));
+        Ask(FileDialog.FileModeEnum.SaveFile, SaveFolder.Extension, file => chosen(file.EndsWith(SaveFolder.Extension, StringComparison.OrdinalIgnoreCase) ? file : file + SaveFolder.Extension));
 
-    private void AskImport() => Ask(FileDialog.FileModeEnum.OpenFile, file =>
+    private void AskImport() => Ask(FileDialog.FileModeEnum.OpenFile, SaveFolder.Extension, file =>
     {
         try
         {
@@ -264,7 +264,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         }
     }
 
-    private void Ask(FileDialog.FileModeEnum mode, Action<string> chosen)
+    private void Ask(FileDialog.FileModeEnum mode, string extension, Action<string> chosen, string words = "saves.file", string name = "terra-imperii")
     {
         var dialog = new FileDialog
         {
@@ -273,9 +273,9 @@ internal abstract partial class MenuLayer : CanvasLayer
 
             // A robot cannot reach a window of the system.
             UseNativeDialog = Arguments.Value("robot") is null,
-            Filters = [$"*{SaveFolder.Extension};{Texts["saves.file"]}"],
+            Filters = [$"*{extension};{Texts[words]}"],
             CurrentDir = OS.GetSystemDir(OS.SystemDir.Documents),
-            CurrentFile = mode == FileDialog.FileModeEnum.SaveFile ? $"terra-imperii-{DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}{SaveFolder.Extension}" : "",
+            CurrentFile = mode == FileDialog.FileModeEnum.SaveFile ? $"{name}-{DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}{extension}" : "",
         };
         dialog.FileSelected += file =>
         {

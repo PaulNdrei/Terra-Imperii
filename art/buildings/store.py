@@ -86,17 +86,8 @@ def _goods(i):
         for y in (-1.6, 1.1, 3.8):
             i.box(x, y, FLOOR, 0.42, 0.42, 0.2, c.STONE, bevel=0.0)
             i.box(x, y, FLOOR + 0.2, 0.26, 0.26, H - FLOOR - 0.22, c.WOOD, bevel=0.03)
-    for k, y in enumerate((-2.4, 0.3)):
-        props.sack_pile(i, X0 + 1.25, y, FLOOR, across=3, rows=3, size=0.92, turn=90 if k == 1 else 88)
-    for y in (3.4, 4.3):
-        for x in (-3.55, -2.75):
-            props.dolium(i, x, y + 0.3, FLOOR, 0.9)
-    for row in range(3):
-        for k in range(4):
-            props.amphora(i, X1 - 0.75 - row * 0.44, -3.3 + k * 0.46, FLOOR, 0.92, handles=False)
-    for x, y, z, s in ((3.45, 0.2, 0, 0.85), (2.6, 0.25, 0, 0.8), (3.4, 0.2, 0.69, 0.7), (2.55, 1.3, 0, 0.7)):
-        props.crate(i, x, y, FLOOR + z, s, turn=i.rng.uniform(-6, 6))
-    for x, y in ((3.6, 2.6), (2.95, 2.65), (3.55, 3.3)):
+    # The bays at the sides stay free: the game puts the real goods there.
+    for x, y in ((3.6, 4.1), (2.95, 4.15), (3.55, 4.8)):
         props.barrel(i, x, y, FLOOR, 1.0)
     furniture.shelf(i, 1.2, 5.0, FLOOR, w=2.6, h=1.6, d=0.45, rows=3, goods=lambda p, x, y, z: props.jar(p, x, y, z, 0.27))
     furniture.table(i, -0.2, -2.9, FLOOR, 0.9, 0.6)

@@ -129,6 +129,14 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
+    name: "achievements",
+    options: [...town.slice(0, 2), "--play-for=1500", "--time=16.5", "--look=-8,2,40,40,24"],
+    steps: ["wait 1", "key Esc", "click menu.achievements", "wait 0.5"],
+    width: 1400,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
     name: "autumn",
     options: [...town, "--time=17.6", "--season=0.62", "--look=-20,0,55,110,22"],
     steps: ["wait 3"],

@@ -29,7 +29,7 @@ public sealed class CivilizationKindTests
             Civilization.Egypt =>
             [
                 "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill", "model.School",
-                "cities", "clothes", "palette", "frame", "horn",
+                "cities", "palette", "frame", "horn",
                 "good.Papyrus", "good.Linen",
                 "knowledge.Shaduf", "knowledge.FinestLinen", "knowledge.GreatStoneTemples", "knowledge.PapyrusSheets",
             ],
@@ -84,7 +84,7 @@ public sealed class CivilizationKindTests
         Assert.Equal(("egypt/house", "mill"), (egypt.Models[BuildingType.Hut], egypt.Models[BuildingType.Mill]));
         Assert.Equal(rome.Models.Keys.Order(), egypt.Models.Keys.Order());
         Assert.Equal("egyptian", egypt.Music);
-        Assert.Equal((rome.Clothes, rome.Palette, rome.Frame, rome.Horn), (egypt.Clothes, egypt.Palette, egypt.Frame, egypt.Horn));
+        Assert.Equal((Clothes.Egyptian, rome.Palette, rome.Frame, rome.Horn), (egypt.Clothes, egypt.Palette, egypt.Frame, egypt.Horn));
     }
 
     [Fact]

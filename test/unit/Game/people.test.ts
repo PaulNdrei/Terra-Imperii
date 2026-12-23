@@ -28,13 +28,22 @@ function namesOf(file: string, list: string): string[] {
 
 const body = readGltf("people.glb");
 const facts = body.nodes.find((node) => node.extras?.clips !== undefined)!.extras!;
-const options = JSON.parse(facts.options!) as Record<string, string[]>;
+const optionsOf = (file: Gltf): Record<string, string[]> =>
+  JSON.parse(file.nodes.find((node) => node.extras?.options !== undefined)!.extras!.options!) as Record<
+    string,
+    string[]
+  >;
 const armor = JSON.parse(facts.armor!) as Record<string, string[]>;
+// The Romans and the other peoples. Each file has the same six figures.
+const peoples = ["people", "egypt", "greece", "carthage"].map((name) => ({
+  name,
+  file: name === "people" ? body : readGltf(`${name}.glb`),
+}));
 
-function trianglesOf(name: string): number {
-  const node = body.nodes.find((one) => one.name === name)!;
-  return body.meshes[node.mesh!]!.primitives.reduce(
-    (sum, part) => sum + body.accessors[part.indices]!.count / 3,
+function trianglesOf(name: string, file = body): number {
+  const node = file.nodes.find((one) => one.name === name)!;
+  return file.meshes[node.mesh!]!.primitives.reduce(
+    (sum, part) => sum + file.accessors[part.indices]!.count / 3,
     0,
   );
 }
@@ -106,17 +115,22 @@ test("each tool and each load has its model", () => {
 });
 
 test("the game knows each figure and each option of the models", () => {
-  expect(Object.keys(options)).toEqual(namesOf("Look.cs", "Figure"));
   const wear = namesOf("Look.cs", "Wear");
-  for (const option of Object.values(options).flat()) expect(wear).toContain(option);
+  for (const { file } of peoples) {
+    const options = optionsOf(file);
+    expect(Object.keys(options)).toEqual(namesOf("Look.cs", "Figure"));
+    for (const option of Object.values(options).flat()) expect(wear).toContain(option);
+  }
   for (const piece of Object.values(armor).flat()) expect(wear).toContain(piece);
 });
 
 // All the options count, because the graphics card reads the hidden ones too.
 test.each([3700, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
   const level = [3700, 1700, 700, 250, 120].indexOf(limit);
-  for (const figure of Object.keys(options)) {
-    expect(trianglesOf(`${figure}${level}`)).toBeLessThan(limit);
+  for (const { file } of peoples) {
+    for (const figure of Object.keys(optionsOf(file))) {
+      expect(trianglesOf(`${figure}${level}`, file)).toBeLessThan(limit);
+    }
   }
 });
 

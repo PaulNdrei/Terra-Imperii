@@ -55,7 +55,7 @@ window.spanish = {
   "visitor.text":
     "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",
   "visitor.alt":
-    "Una mujer de azul rodea el almacén. Se abre una página con sus palabras y tres respuestas: darles la bienvenida, regalar un tronco o echarlos.",
+    "Una mujer de azul llega al almacén y espera en la puerta. Se abre una página con sus palabras y tres respuestas: darles la bienvenida, regalar un tronco o echarlos.",
   "achievements.title": "Gana a tu manera",
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",

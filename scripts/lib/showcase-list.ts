@@ -146,8 +146,8 @@ export const showcase: readonly Item[] = [
   {
     ...loop,
     name: "neighbor",
-    // The first messenger of the neighbor comes around our store. A click opens the page with the answers, and she looks
-    // around while she waits. The small window makes the words larger.
+    // The first messenger of the neighbor comes to the door of our store. A click opens the page with the answers, and she
+    // stays there and looks at the people. The small window makes the words larger.
     options: ["--scene=town", "--citizens=60", "--play-for=60", "--time=16.8", "--size=1280x720"],
     steps: [
       "speed 40",

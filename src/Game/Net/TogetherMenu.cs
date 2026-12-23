@@ -20,8 +20,9 @@ internal sealed partial class TogetherMenu : MenuLayer
     private const int MostRows = 3;
     private const float RowHeight = 44;
 
-    private VBoxContainer _rows = Style.Column(6);
-    private ScrollContainer _list = new();
+    // The first page makes them. A node that nobody shows would stay in the memory.
+    private VBoxContainer _rows = null!;
+    private ScrollContainer _list = null!;
     private Finder? _finder;
     private IReadOnlyList<FoundGame> _games = [];
     private double _sinceLook;

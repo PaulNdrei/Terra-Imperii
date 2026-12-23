@@ -1,0 +1,65 @@
+namespace Terra.Play.Words;
+
+/// <summary>A name that opens a web page.</summary>
+/// <param name="Name">A name of a person, a product or a license. It is the same in each language.</param>
+/// <param name="Address">The web page.</param>
+public sealed record CreditLink(string Name, string Address);
+
+/// <summary>One source of the game: what it is for, and whose it is.</summary>
+/// <param name="Id">The words `credits.for.{Id}` say what it is for.</param>
+/// <param name="Names">The source, in one part or more.</param>
+/// <param name="License">The license, when the source is a part of the game.</param>
+/// <param name="By">The makers, when the name does not say it.</param>
+public sealed record Credit(string Id, IReadOnlyList<CreditLink> Names, CreditLink? License = null, string? By = null);
+
+/// <summary>Some sources under one title, `credits.{Id}`.</summary>
+public sealed record CreditGroup(string Id, IReadOnlyList<Credit> Credits, bool HasNote = false);
+
+/// <summary>The page of credits. docs/credits.md says the same, with the full citations.</summary>
+public static class Credits
+{
+    private static readonly CreditLink Mit = new("MIT", "https://opensource.org/license/mit");
+
+    /// <summary>The person who has the idea, directs the game and designs it.</summary>
+    public static readonly Credit Author = new("author", [new("Guillem Poy", "https://triunitystudios.com/")]);
+
+    public static readonly IReadOnlyList<CreditGroup> Groups =
+    [
+        new(
+            "maps",
+            [
+                new(
+                    "heights",
+                    [new("ETOPO 2022", "https://doi.org/10.25921/fd45-gt74")],
+                    By: "NOAA National Centers for Environmental Information"),
+                new(
+                    "plants",
+                    [new("RESOLVE Ecoregions 2017", "https://ecoregions.appspot.com/")],
+                    new("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),
+                    "Dinerstein et al."),
+            ],
+            HasNote: true),
+        new(
+            "people",
+            [
+                new(
+                    "movements",
+                    [
+                        new("Universal Animation Library 1", "https://quaternius.itch.io/universal-animation-library"),
+                        new("2", "https://quaternius.itch.io/universal-animation-library-2"),
+                    ],
+                    new("CC0", "https://creativecommons.org/publicdomain/zero/1.0/"),
+                    "Quaternius"),
+            ]),
+        new(
+            "tools",
+            [
+                new("engine", [new("Godot Engine", "https://godotengine.org/")], Mit),
+                new("rules", [new(".NET", "https://dotnet.microsoft.com/")], Mit),
+                new("models", [new("Blender", "https://www.blender.org/")]),
+                new("sounds", [new("NumPy", "https://numpy.org/")]),
+            ]),
+    ];
+
+    public static IEnumerable<Credit> All => Groups.SelectMany(group => group.Credits).Prepend(Author);
+}

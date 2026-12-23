@@ -1,3 +1,5 @@
+using Terra.Sim.Core;
+
 namespace Terra.Sim.Terrain.Generation;
 
 /// <summary>The sea, the beach, and the distance to fresh water.</summary>

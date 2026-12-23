@@ -1,3 +1,5 @@
+using Terra.Sim.Core;
+
 namespace Terra.Sim.Terrain.Generation;
 
 /// <summary>One stone quarry site: a rocky hillside with ledges, and outcrops on it.</summary>

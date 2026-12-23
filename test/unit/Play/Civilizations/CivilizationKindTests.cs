@@ -14,20 +14,27 @@ public sealed class CivilizationKindTests
 {
     private static readonly Texts English = Texts.Load("en");
 
+    public static TheoryData<Civilization> All => [.. Enum.GetValues<Civilization>()];
+
     // The list of the work that waits. When you fill a gap, take its line away. When a civilization has none, a player can
     // choose it.
-    [Fact]
-    public void Each_gap_of_each_civilization_has_a_name_here()
+    [Theory]
+    [MemberData(nameof(All))]
+    public void Each_gap_of_each_civilization_has_a_name_here(Civilization civilization)
     {
-        Assert.Equal([], CivilizationKinds.Gaps(Civilization.Rome));
-        Assert.Equal(
+        string[] gaps = civilization switch
+        {
+            Civilization.Rome => [],
+            Civilization.Egypt =>
             [
                 "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill",
                 "cities", "clothes", "palette", "frame", "horn",
                 "good.Papyrus", "good.Linen",
                 "knowledge.Shaduf", "knowledge.FinestLinen", "knowledge.GreatStoneTemples", "knowledge.PapyrusSheets",
             ],
-            CivilizationKinds.Gaps(Civilization.Egypt));
+            _ => throw new NotSupportedException($"Write the gaps of {civilization} here."),
+        };
+        Assert.Equal(gaps, CivilizationKinds.Gaps(civilization));
     }
 
     [Fact]

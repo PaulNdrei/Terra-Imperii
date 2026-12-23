@@ -1,3 +1,4 @@
+using Terra.Play.Build;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
@@ -32,16 +33,16 @@ public static class Footings
         {
             if (building.Covers(cell) && !world.Has<Site>(entity) && !world.Has<Demolition>(entity))
             {
-                return Floor(building.Type);
+                return Floor(building);
             }
         }
         return water > LeastWater ? Footing.Water : snow > LeastSnow ? Footing.Snow : Footing.Earth;
     }
 
-    // As the models show it: the store has boards, and the rich houses have tiles.
-    private static Footing Floor(BuildingType type) => type switch
+    // As the models show it: the Roman store has boards, and the rich houses have tiles.
+    private static Footing Floor(Building building) => building.Type switch
     {
-        BuildingType.Store => Footing.Wood,
+        BuildingType.Store when ModelNames.Of(building.Type, building.Builders) == "store" => Footing.Wood,
         BuildingType.Road or BuildingType.BrickHouse or BuildingType.Temple => Footing.Paved,
         _ => Footing.Earth,
     };

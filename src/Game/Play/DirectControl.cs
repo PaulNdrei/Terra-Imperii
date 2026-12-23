@@ -317,7 +317,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         place.Y > land.SurfaceAt(place.X, place.Z) + CameraToGround
         && !land.TreeNear(new(place.X, place.Z), Trunk)
         && !goods.Hides(eyes, place)
-        && !HidesBehindWell(place)
+        && !HidesBehindWell(eyes, place)
         && !HidesBehindRock(eyes, place)
         && !(BuildingAt(place.X, place.Z) is { } house && house.Id != _well.Id && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
 
@@ -336,14 +336,21 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         (_well, _isAtWell) = ((id, well), isUp);
     }
 
-    // The posts and the beam of a well stand in one line. The camera must not touch them, but it can go through the rest.
-    private bool HidesBehindWell(Vector3 place)
+    // The posts and the beam of the Roman well stand in one line. Other wells have parts in all places.
+    // The camera must not touch them, but it can go through the rest.
+    private bool HidesBehindWell(Vector3 eyes, Vector3 place)
     {
         if (_well.View is not { } well)
         {
             return false;
         }
-        var inside = well.Transform.AffineInverse() * place;
+        var site = well.Transform.AffineInverse();
+        var inside = site * place;
+        if (well.Model.Name != "well")
+        {
+            var from = site * eyes;
+            return well.Model.FarTo(from, (inside - from).Normalized()) < from.DistanceTo(inside) + CameraToGround;
+        }
         return Mathf.Abs(inside.Z) < HalfBeam && well.Model.Ground.HasPoint(new(inside.X, inside.Z)) && inside.Y < well.Model.Height;
     }
 

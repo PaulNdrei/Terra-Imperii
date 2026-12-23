@@ -1,3 +1,5 @@
+using Terra.Sim.Core;
+
 namespace Terra.Sim.Terrain.Generation;
 
 /// <summary>The line of the river, from the east edge of the map to the sea. It takes the low ground.</summary>

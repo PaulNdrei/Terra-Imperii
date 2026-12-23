@@ -1,3 +1,5 @@
+using Terra.Sim.Core;
+
 namespace Terra.Sim.Terrain.Generation;
 
 /// <summary>The land while the stages make it: one value for each corner.</summary>

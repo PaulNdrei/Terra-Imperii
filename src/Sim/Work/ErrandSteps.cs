@@ -1,0 +1,126 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Work;
+
+/// <summary>Turns an errand into small actions, one after another.</summary>
+internal static class ErrandSteps
+{
+    /// <summary>The next action, or null when the errand is done or no longer possible.</summary>
+    public static Act? Next(World world, Ways ways, Entity person, Errand errand)
+    {
+        var hands = world.Get<Hands>(person);
+        if (PutAway(world, ways, person, errand, hands) is { } first)
+        {
+            return first;
+        }
+        if (errand.Kind == ErrandKind.Haul)
+        {
+            return Haul(world, ways, person, errand, hands);
+        }
+        var target = new Entity(errand.To);
+        if (!world.Has<Position>(target))
+        {
+            return null;
+        }
+        if (Tool(world, ways, person, errand, hands) is { } tool)
+        {
+            return tool;
+        }
+        var isInside = errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Craft)
+            || Reach.Inside(world, world.Get<Position>(person), target);
+        return GoTo(world, ways, person, target)
+            ?? (isInside ? Act.Work(DeedOf(world, errand), target) : Act.Enter(target));
+    }
+
+    private static Act? Haul(World world, Ways ways, Entity person, Errand errand, Hands hands)
+    {
+        var held = hands.Holds(errand.Good);
+        if (held > 0)
+        {
+            if (errand.From != 0)
+            {
+                // From now on, the goods are only in the hands.
+                world.Set(person, errand with { From = 0, Amount = held });
+            }
+            return errand.To == 0
+                ? Act.Drop(errand.Good, held)
+                : GoTo(world, ways, person, new(errand.To)) ?? Act.Put(new(errand.To), errand.Good, held);
+        }
+        return errand.From == 0
+            ? null
+            : GoTo(world, ways, person, new(errand.From)) ?? Act.Take(new(errand.From), errand.Good, errand.Amount);
+    }
+
+    // An order can come to a person whose hands are not free. The old load goes to the ground, and the tool goes home.
+    private static Act? PutAway(World world, Ways ways, Entity person, Errand errand, Hands hands)
+    {
+        var isHaul = errand.Kind == ErrandKind.Haul;
+        if (isHaul && errand.From == 0)
+        {
+            return null;
+        }
+        var fits = isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Harvest && hands.Load == Good.Grain;
+        if (hands.Load != Good.None && !fits)
+        {
+            return Act.Drop(hands.Load, hands.Amount);
+        }
+        var keepsTool = isHaul
+            ? (errand.Good == Good.Tool && hands.ToolHome == errand.From)
+                || (hands.ToolHome == 0 && (errand.Good == Good.Tool || GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))
+            : errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish)
+                && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To)));
+        if (!hands.HasTool || keepsTool)
+        {
+            return null;
+        }
+        var home = new Entity(hands.ToolHome);
+        return world.Has<Building>(home) && Storage.Room(world, home, Good.Tool) > 0
+            ? GoTo(world, ways, person, home) ?? Act.Put(home, Good.Tool, 1)
+            : Act.Drop(Good.Tool, 1);
+    }
+
+    // The tool of the workplace, if the work needs one and it is there.
+    private static Act? Tool(World world, Ways ways, Entity person, Errand errand, Hands hands)
+    {
+        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish || hands.HasTool || hands.Free == 0 || !world.TryGet<Job>(person, out var job))
+        {
+            return null;
+        }
+        var workplace = new Entity(job.Workplace);
+        return world.TryGet<Building>(workplace, out var building) && building.Kind.NeedsTool
+            && building.Kind.Skill == ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To))
+            && world.TryGet<Stock>(workplace, out var stock) && stock.Held[Good.Tool] > 0
+                ? GoTo(world, ways, person, workplace) ?? Act.Take(workplace, Good.Tool, 1)
+                : null;
+    }
+
+    // A walk, or null when the person is already there. A walk with no way ends the errand.
+    private static Act? GoTo(World world, Ways ways, Entity person, Entity target)
+    {
+        var at = world.Get<Position>(person);
+        if (Reach.At(world, at, target))
+        {
+            return null;
+        }
+        return world.Has<Position>(target) && ways.CanReach(world, Cell.Of(at), Reach.Goal(world, target))
+            ? Act.WalkTo(target)
+            : new Act(Deed.Walk);
+    }
+
+    // A place with no recipe gets a deed that the rules refuse there, and this ends the errand.
+    private static Deed DeedOf(World world, Errand errand) => errand.Kind switch
+    {
+        ErrandKind.Build => Deed.Build,
+        ErrandKind.Chop => Deed.Chop,
+        ErrandKind.Sow => Deed.Sow,
+        ErrandKind.Harvest => Deed.Harvest,
+        ErrandKind.Demolish => Deed.Demolish,
+        _ => world.TryGet<Building>(new(errand.To), out var building) ? building.Kind.Recipe?.Deed ?? Deed.Dig : Deed.Dig,
+    };
+}

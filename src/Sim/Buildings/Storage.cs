@@ -1,0 +1,84 @@
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+
+namespace Terra.Sim.Buildings;
+
+/// <summary>What fits in a building, what it still wants, and what others can take from it.</summary>
+public static class Storage
+{
+    /// <summary>A workshop keeps the goods for this many batches.</summary>
+    private const int Batches = 4;
+
+    /// <summary>The most units of the good that the building or the site takes.</summary>
+    public static int Limit(World world, Entity entity, Good good)
+    {
+        var kind = world.Get<Building>(entity).Kind;
+        if (world.Has<Site>(entity))
+        {
+            return kind.Cost[good];
+        }
+        if (world.Has<Demolition>(entity))
+        {
+            return 0;
+        }
+        if (kind.ShelfLimit > 0)
+        {
+            return GoodKinds.Of(good).Stored ? kind.ShelfLimit : 0;
+        }
+        if (good == Good.Tool)
+        {
+            return kind.NeedsTool ? kind.Jobs : 0;
+        }
+        return IsOutput(kind, good) ? kind.OutputLimit : (kind.Recipe?.In[good] ?? 0) * Batches;
+    }
+
+    public static int Room(World world, Entity entity, Good good) =>
+        world.TryGet<Stock>(entity, out var stock) ? Limit(world, entity, good) - stock.Held[good] : 0;
+
+    /// <summary>The building asks for the good, because its work needs it. A store asks for nothing.</summary>
+    public static bool Wants(World world, Entity entity, Good good)
+    {
+        var kind = world.Get<Building>(entity).Kind;
+        return world.Has<Site>(entity)
+            ? kind.Cost[good] > 0
+            : kind.ShelfLimit == 0 && !IsOutput(kind, good) && Limit(world, entity, good) > 0;
+    }
+
+    /// <summary>Carriers can take the good away: a finished good of a workplace, or anything in a store.</summary>
+    public static bool Offers(World world, Entity entity, Good good)
+    {
+        var kind = world.Get<Building>(entity).Kind;
+        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || IsOutput(kind, good)));
+    }
+
+    public static bool IsStore(World world, Entity entity) =>
+        IsReady(world, entity) && world.Get<Building>(entity).Kind.ShelfLimit > 0;
+
+    /// <summary>The building is open: nobody builds it or takes it down.</summary>
+    public static bool IsReady(World world, Entity entity) => !world.Has<Site>(entity) && !world.Has<Demolition>(entity);
+
+    /// <summary>The goods for one batch are here, and the batch has room.</summary>
+    public static bool CanCraft(World world, Entity entity)
+    {
+        var recipe = world.Get<Building>(entity).Kind.Recipe;
+        if (recipe == null || !IsReady(world, entity) || Room(world, entity, recipe.Out) < recipe.Amount)
+        {
+            return false;
+        }
+        var held = world.Get<Stock>(entity).Held;
+        foreach (var good in GoodKinds.All)
+        {
+            if (held[good] < recipe.In[good])
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    internal static void Change(World world, Entity entity, Good good, int change) =>
+        world.Set(entity, new Stock(world.Get<Stock>(entity).Held.With(good, change)));
+
+    private static bool IsOutput(BuildingKind kind, Good good) =>
+        good != Good.None && (kind.Recipe?.Out == good || kind.Gathers == good);
+}

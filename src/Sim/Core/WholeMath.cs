@@ -1,4 +1,4 @@
-namespace Terra.Sim.Terrain.Generation;
+namespace Terra.Sim.Core;
 
 /// <summary>Math with whole numbers. A share of a whole is a number from 0 to <see cref="One"/> (Q12).</summary>
 internal static class WholeMath

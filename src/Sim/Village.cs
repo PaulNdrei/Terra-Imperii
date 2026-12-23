@@ -1,0 +1,87 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim;
+
+/// <summary>The first people of a new game, with their huts, a store and a small farm.</summary>
+public static class Village
+{
+    private const int Adults = 10;
+    private const int Children = 4;
+    private const int FieldCells = 40;
+    private const int Farthest = 20;
+
+    private static readonly Amounts Supplies = Amounts.Of(
+        (Good.Wood, 40), (Good.Stone, 26), (Good.Grain, 12), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
+
+    internal static void Settle(World world, ulong seed)
+    {
+        // Its own numbers: the random numbers of the world start with the first tick.
+        var random = new SimRandom(seed ^ 0x5E77_1E25);
+        var middle = Cell.Of(Placement.TheLand(world).Start);
+
+        // The store is in the middle, and each front looks at it.
+        var store = Put(world, BuildingType.Store, new(middle.C - 2, middle.R - 4), 0);
+        world.Set(store, new Stock(Supplies));
+        Put(world, BuildingType.Hut, new(middle.C - 9, middle.R - 2), 3);
+        Put(world, BuildingType.Hut, new(middle.C - 7, middle.R + 4), 2);
+        Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 5), 2);
+        AddFarm(world, new(middle.C + 7, middle.R - 1));
+
+        for (var i = 0; i < Adults + Children; i++)
+        {
+            var place = new Cell(middle.C - 3 + (i % 5), middle.R + 1 + (i / 5)).Center;
+            var age = i < Adults ? 17 + random.Next(26) : 3 + random.Next(9);
+            AddPerson(world, random, i % 2 == 0 ? Sex.Female : Sex.Male, age, place);
+        }
+    }
+
+    /// <summary>Makes a person of this age. The other values come from the random numbers.</summary>
+    internal static Entity AddPerson(World world, SimRandom random, Sex sex, int age, Position place)
+    {
+        var born = world.Now - ((long)age * Calendar.TicksPerYear) - random.Next(Calendar.TicksPerYear);
+        // Two throws make a normal body common and an extreme one rare.
+        int Value(int middle) => middle - 20 + random.Next(21) + random.Next(21);
+        var person = world.Create();
+        world.Set(person, place);
+        world.Set(person, new Citizen(sex, born, Value(sex == Sex.Male ? 56 : 46), Value(50), Value(sex == Sex.Male ? 48 : 53)));
+        world.Set(person, Hands.Empty);
+        world.Set(person, Skills.None);
+        return person;
+    }
+
+    private static void AddFarm(World world, Cell at)
+    {
+        var farm = Near(world, new(BuildingType.Farm, at.C, at.R, 3));
+        var entity = Construction.Found(world, farm, true);
+        Farms.AddField(world, entity, Farms.Suggest(world, farm, FieldCells));
+    }
+
+    private static Entity Put(World world, BuildingType type, Cell at, int turn) =>
+        Construction.Found(world, Near(world, new(type, at.C, at.R, turn)), true);
+
+    // The nearest place where it fits, in growing squares around the wish.
+    private static Building Near(World world, Building wish)
+    {
+        for (var ring = 0; ring <= Farthest; ring++)
+        {
+            for (var r = -ring; r <= ring; r++)
+            {
+                for (var c = -ring; c <= ring; c++)
+                {
+                    var place = wish with { Column = wish.Column + c, Row = wish.Row + r };
+                    if (Math.Max(Math.Abs(c), Math.Abs(r)) == ring && Placement.Check(world, place) == Refusal.None)
+                    {
+                        return place;
+                    }
+                }
+            }
+        }
+        // Better an odd hut than no game.
+        return wish;
+    }
+}

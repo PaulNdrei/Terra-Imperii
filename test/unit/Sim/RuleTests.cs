@@ -8,7 +8,7 @@ namespace Terra.Sim.Tests;
 public sealed partial class RuleTests
 {
     [GeneratedRegex(
-        @"\b(float|double|decimal|Half|DateTime|Stopwatch|TickCount\d*|HashSet|GetHashCode|HashCode|Guid|MathF|System\.Random|new Random|Random\.Shared)\b"
+        @"\b(float|double|decimal|Half|DateTime|Stopwatch|TickCount\d*|HashSet|(?<!override int )GetHashCode|HashCode|Guid|MathF|System\.Random|new Random|Random\.Shared)\b"
         + @"|\bMath\.(?!(Abs|Min|Max|Clamp|Sign|DivRem|BigMul)\b)|\d\.\d|\b\d+[fdm]\b")]
     private static partial Regex Forbidden();
 
@@ -23,11 +23,13 @@ public sealed partial class RuleTests
     [InlineData("var y = (int)(n * 0.7);")]
     [InlineData("var z = 3f;")]
     [InlineData("var n = Random.Shared.Next();")]
+    [InlineData("var n = name.GetHashCode();")]
     public void The_check_sees_a_hidden_fraction_or_a_foreign_random_number(string line) => Assert.Matches(Forbidden(), line);
 
     [Theory]
     [InlineData("var x = Math.Max(0xF, world.Random.Next(3));")]
     [InlineData("var part = list[1..2];")]
+    [InlineData("public override int GetHashCode() => 1;")]
     public void The_check_accepts_whole_numbers(string line) => Assert.DoesNotMatch(Forbidden(), line);
 
     [Fact]

@@ -6,6 +6,7 @@ from kit import furniture, palette as c, props, roofs, stages
 
 SHED = (-5.2, -2.2, -2.6, -0.3)
 CRANE = (1.5, -0.35, 4.7)
+CUTTERS = ((-1.2, 1.15, 0.02, 180), (1.6, 0.85, 0.02, 180))
 
 
 def build(m):
@@ -16,7 +17,7 @@ def build(m):
     _blocks(b)
     _shed(m)
     m.marker("Door", 0.2, -4.6, 0)
-    m.work((-1.2, 1.15, 0.02, 180), (1.6, 0.85, 0.02, 180), (3.9, -2.6, 0.02, 90), (-0.6, -2.15, 0.02, 180), (-4.1, -1.55, 0.02))
+    m.work(*CUTTERS, (3.9, -2.6, 0.02, 90), (-0.6, -2.15, 0.02, 180), (-4.1, -1.55, 0.02))
     m.marker("Store", 1.7, -3.2, 0.02)
     _site(m.stages)
 
@@ -147,7 +148,10 @@ def _blocks(b):
     r = b.rng
     for _ in range(16):
         s = r.uniform(0.14, 0.42)
-        b.lump(r.uniform(-4.4, 4.6), r.uniform(0.7, 1.7), 0, (s, s, s * 0.7), c.ROCK, sides=5)
+        x, y = r.uniform(-4.4, 4.6), r.uniform(0.7, 1.7)
+        # The people who cut the rock keep the ground at their feet free.
+        if min(math.dist((x, y), place[:2]) for place in CUTTERS) > 0.8:
+            b.lump(x, y, 0, (s, s, s * 0.7), c.ROCK, sides=5)
 
 
 def _posts(b):

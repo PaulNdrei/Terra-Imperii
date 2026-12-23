@@ -85,7 +85,7 @@ To see all places, search for `BuildingType.Bakery`.
 
 1. `Sim/Knowledge/Piece.cs`: the name, at the end of the list, and a new format in `Sim/Saves/SaveSteps.cs`.
 2. `Sim/Knowledge/RomanBook.cs`: its row. `Lessons` must not be 0, because the school is the only way that each city has. The table says what the piece needs, which work or trade teaches it, and what it gives.
-3. A new kind of gain: `Gain` in `Piece.cs`, `Gains.cs`, and the rule that reads it. The gain must change a number that the player can read.
+3. A new kind of gain: `Gain` in `Piece.cs`, `Gains.Shown` (the number that the player reads), and the rule that uses it. For a kind of work, `Gains.OfWork` is that rule. Its text is `gain.<Name>` in `en.json` and `es.json`.
 4. `Play/Words/en.json` and `es.json`: its name, such as `piece.Mortar`. The rest of its text comes from the table (`Play/Knowledge/KnowledgeWords.cs`).
 
 Another civilization with its own pieces gets its own table, and its line in `PieceKinds.Book`. Tests need the feature on: `new SmallTown(hasKnowledge: true)`.

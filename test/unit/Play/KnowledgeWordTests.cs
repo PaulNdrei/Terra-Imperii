@@ -36,7 +36,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal((0.25f, "One sack of flour gives 7 loaves, not 6"), (near.Share, near.Gives));
         Assert.Equal(["Wedges for stone"], far.Needs);
         Assert.True(far.IsWish);
-        Assert.Equal("Now we can build: Temple", far.Gives);
+        Assert.Equal("It opens: Temple", far.Gives);
         Assert.Equal("School: 18 lessons, with 18 logs and 54 loaves.", far.Ways[0]);
         Assert.Equal(3, far.Ways.Count);
         Assert.Equal(20, KnowledgeWords.Page(_town.World, English).Count);
@@ -48,8 +48,9 @@ public sealed class KnowledgeWordTests
     {
         _town.Run(1);
         Know(new Learning(Piece.SeedRows, Learning.Full, Way.School, 0, null, Holders.None));
-        Assert.Equal("A person sows 250 plots in ten minutes, not 200", Card(Piece.SeedRows).Gives);
-        Assert.Equal("A person sows 300 plots in ten minutes, not 250", Card(Piece.Plough).Gives);
+        Assert.Equal("In ten minutes of work, a person sows 250 plots, not 200", Card(Piece.SeedRows).Gives);
+        Assert.Equal("In ten minutes of work, a person sows 300 plots, not 250", Card(Piece.Plough).Gives);
+        Assert.Equal("In ten minutes of work, a full school gives 25 lessons, not 20", Card(Piece.Writing).Gives);
     }
 
     [Fact]
@@ -57,8 +58,11 @@ public sealed class KnowledgeWordTests
     {
         _town.Run(1);
         Assert.Equal(
-            "The city does not know this yet: Fired bricks. First: Lime mortar. School: 12 lessons, with 12 logs and 36 loaves. Practice: Building. Each worker of the city helps. Trade: 6 days with a neighbor who knows it.",
+            "The city does not know this yet: Fired bricks. First: Lime mortar. School: 12 lessons, with 12 logs and 36 loaves. Practice: Building. All work of this kind in the city counts. Trade: 6 days with carriers from a neighbor who knows it.",
             KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse));
+        Know(new Learning(Piece.Bricks, Learning.Full / 2, Way.School, -1, null, Holders.None));
+        Assert.Contains("School: 6 lessons, with 6 logs and 18 loaves.", KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse)!);
+        Assert.Contains("Trade: 3 days", KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse)!);
         Assert.Null(KnowledgeWords.Missing(_town.World, English, BuildingType.Hut));
         Assert.Null(KnowledgeWords.Missing(new SmallTown().World, English, BuildingType.BrickHouse));
     }
@@ -107,13 +111,13 @@ public sealed class KnowledgeWordTests
     }
 
     [Fact]
-    public void A_school_with_nothing_new_to_teach_says_so()
+    public void A_school_says_why_it_waits()
     {
         var school = _town.Building(BuildingType.School, 20, 20);
         _town.World.Set(_town.Settler(30, 30), new Sim.Work.Job(school.Id, true));
         _town.Run(1);
+        Assert.Equal("The homes need the bread first", BuildingWords.State(_town.World, English, school.Id));
         Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null, Holders.None))]);
         Assert.StartsWith("The city knows all that is near", BuildingWords.State(_town.World, English, school.Id));
-        _town.World.Set(school, new Stock(Amounts.Empty));
     }
 }

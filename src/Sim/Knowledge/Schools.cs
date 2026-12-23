@@ -68,7 +68,7 @@ public static class Schools
         && Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count(pupil => pupil != person) < Seats;
 
     /// <summary>A school asks for goods only when the city can miss them.</summary>
-    internal static bool MayTake(World world, Entity school, Good good)
+    public static bool MayTake(World world, Entity school, Good good)
     {
         var city = Ownership.Of(world, school);
         return good == Good.Wood

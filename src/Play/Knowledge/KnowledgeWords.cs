@@ -91,7 +91,8 @@ public static class KnowledgeWords
         switch (notice.Kind)
         {
             case NoticeKind.Learned when known.Where(item => item.IsKnown).MaxBy(item => item.At) is { } last:
-                var gives = Gives(world, texts, PieceKinds.Of(last.Piece));
+                var kind = PieceKinds.Of(last.Piece);
+                var gives = kind.Opens is { } type ? texts["knowledge.now", texts[$"building.{type}"]] : Gives(world, texts, kind);
                 return notice.Count == 1
                     ? texts["notice.Learned.story", Name(texts, last.Piece), Story(world, texts, last), gives]
                     : texts[notice.Key, notice.Count, Name(texts, last.Piece)];
@@ -113,19 +114,21 @@ public static class KnowledgeWords
         var nearness = state is { IsKnown: true } ? Nearness.Known : KnowledgeRules.IsNear(known, kind) ? Nearness.Near : Nearness.Far;
         return new(
             kind.Piece, kind.Realm, Name(texts, kind.Piece), nearness, (state?.Progress ?? 0) / (float)Learning.Full,
-            Gives(world, texts, kind), nearness == Nearness.Known ? [] : Ways(world, texts, kind),
+            Gives(world, texts, kind), nearness == Nearness.Known ? [] : Ways(world, texts, kind, state?.Progress ?? 0),
             [.. kind.Needs.Where(need => !known.Knows(need)).Select(need => Name(texts, need))],
             state is { IsKnown: true } ? Story(world, texts, state) : null, known.Study == kind.Piece);
     }
 
-    private static string[] Ways(World world, Texts texts, PieceKind kind)
+    private static string[] Ways(World world, Texts texts, PieceKind kind, int progress)
     {
         List<string> ways = [];
         if (PieceKinds.Book(Culture.Of(world)).Contains(kind))
         {
+            // Only what is missing: other ways and an old knowledge already filled a part.
+            var lessons = Learning.StepsLeft(progress, kind.Lessons);
             var lesson = BuildingKinds.Of(BuildingType.School).Recipe!.In;
-            var price = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, lesson[good] * kind.Lessons));
-            ways.Add(texts["way.School", kind.Lessons, BuildingWords.Price(texts, price)]);
+            var price = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, lesson[good] * lessons));
+            ways.Add(texts["way.School", lessons, BuildingWords.Price(texts, price)]);
         }
         if (kind.Practice > 0)
         {
@@ -133,7 +136,7 @@ public static class KnowledgeWords
         }
         if (kind.TradeDays > 0)
         {
-            ways.Add(texts["way.Trade", kind.TradeDays]);
+            ways.Add(texts["way.Trade", Learning.StepsLeft(progress, kind.TradeDays)]);
         }
         return [.. ways];
     }

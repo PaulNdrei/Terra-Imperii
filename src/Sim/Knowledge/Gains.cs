@@ -44,22 +44,27 @@ public static class Gains
     /// <summary>
     /// The number that the player reads, with this many percent. For work, it is what a normal adult does in ten minutes.
     /// </summary>
-    public static int Shown(Gain gain, int percent) => percent * gain switch
+    public static int Shown(Gain gain, int percent)
     {
-        Gain.Sowing => Calendar.TicksPerDay / ActionRules.SowTicks,
-        Gain.Harvest => Calendar.TicksPerDay / ActionRules.HarvestTicks,
-        Gain.Chopping => DayOfWork / Timber.Work(new(TreeKind.Broadleaf, 1000, 0)),
-        Gain.Digging => InTenMinutes(BuildingType.Quarry),
-        Gain.Building => DayOfWork / BuildingKinds.Of(BuildingType.Hut).Work,
-        Gain.Grinding => InTenMinutes(BuildingType.Mill),
-        Gain.Water => InTenMinutes(BuildingType.Well),
-        Gain.Bread => BuildingKinds.Of(BuildingType.Bakery).Recipe!.Amount,
-        Gain.Shelves => BuildingKinds.Of(BuildingType.Store).ShelfLimit,
-        Gain.Barn => BuildingKinds.Of(BuildingType.Farm).OutputLimit,
-        Gain.LongLife => LifeSystem.OldAge,
-        Gain.Lessons => InTenMinutes(BuildingType.School) * Schools.Seats,
-        _ => 0,
-    } / 100;
+        // The division comes last, so that the text and the rule agree.
+        var (number, work) = gain switch
+        {
+            Gain.Sowing => (Calendar.TicksPerDay, ActionRules.SowTicks),
+            Gain.Harvest => (Calendar.TicksPerDay, ActionRules.HarvestTicks),
+            Gain.Chopping => (DayOfWork, Timber.Work(new(TreeKind.Broadleaf, 1000, 0))),
+            Gain.Digging => (DayOfWork, BatchWork(BuildingType.Quarry)),
+            Gain.Building => (DayOfWork, BuildingKinds.Of(BuildingType.Hut).Work),
+            Gain.Grinding => (DayOfWork, BatchWork(BuildingType.Mill)),
+            Gain.Water => (DayOfWork, BatchWork(BuildingType.Well)),
+            Gain.Bread => (BuildingKinds.Of(BuildingType.Bakery).Recipe!.Amount, 1),
+            Gain.Shelves => (BuildingKinds.Of(BuildingType.Store).ShelfLimit, 1),
+            Gain.Barn => (BuildingKinds.Of(BuildingType.Farm).OutputLimit, 1),
+            Gain.LongLife => (LifeSystem.OldAge, 1),
+            Gain.Lessons => (DayOfWork * Schools.Seats, BatchWork(BuildingType.School)),
+            _ => (0, 1),
+        };
+        return (int)((long)number * percent / (100L * work));
+    }
 
     internal static Gain OfWork(Deed deed) => deed switch
     {
@@ -74,5 +79,5 @@ public static class Gains
         _ => Gain.None,
     };
 
-    private static int InTenMinutes(BuildingType type) => DayOfWork / BuildingKinds.Of(type).Recipe!.Work;
+    private static int BatchWork(BuildingType type) => BuildingKinds.Of(type).Recipe!.Work;
 }

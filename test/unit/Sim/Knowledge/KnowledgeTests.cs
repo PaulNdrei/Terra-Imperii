@@ -42,7 +42,7 @@ public sealed class KnowledgeTests
             {
                 known.Add(next.Piece);
 
-                // An old city has no neighbor, so a school must be enough, and its goods must exist.
+                // An old city has no neighbor, so a school must be enough.
                 Assert.True(next.Lessons > 0, $"{next.Piece}");
                 Assert.True(next.Opens != null || (next.Gain != Gain.None && Gains.Shown(next.Gain, 100 + next.Percent) > Gains.Shown(next.Gain, 100)), $"{next.Piece}");
                 Assert.Equal(next.Practice > 0, next.Skill != Skill.None);

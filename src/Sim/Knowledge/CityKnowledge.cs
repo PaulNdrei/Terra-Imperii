@@ -43,6 +43,9 @@ public sealed record Learning(Piece Piece, int Progress, Way By, long At, Finder
     public const int Full = 1_000_000;
 
     public bool IsKnown => Progress >= Full;
+
+    /// <summary>How many lessons or trades are still missing, when the whole piece takes this many.</summary>
+    public static int StepsLeft(int progress, int steps) => (Full - progress + Discovery.Share(steps) - 1) / Discovery.Share(steps);
 }
 
 /// <summary>

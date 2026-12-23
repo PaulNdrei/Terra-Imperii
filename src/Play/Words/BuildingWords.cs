@@ -70,7 +70,12 @@ public static class BuildingWords
             return texts["state.school-done"];
         }
         var held = world.Get<Stock>(entity).Held;
-        var missing = GoodKinds.All.Where(good => held[good] < recipe.In[good]).Select(good => texts[$"good.{good}"]).ToArray();
+        var wanted = GoodKinds.All.Where(good => held[good] < recipe.In[good]).ToArray();
+        if (building.Type == BuildingType.School && wanted.FirstOrDefault(good => !Schools.MayTake(world, entity, good)) is var first and not Good.None)
+        {
+            return texts["state.school-waits", texts[$"good.{first}"]];
+        }
+        var missing = wanted.Select(good => texts[$"good.{good}"]).ToArray();
         return missing.Length > 0
             ? texts["state.waits-for", string.Join(texts["and"], missing)]
             : texts[$"state.{building.Type}"];

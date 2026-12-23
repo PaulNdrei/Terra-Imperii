@@ -22,7 +22,8 @@ internal static class Discovery
     /// <summary>From 0 to 999. About a day of the same work.</summary>
     private const int SkilledLevel = 400;
 
-    private const int TradePause = Calendar.TicksPerDay / 2;
+    // The carriers come about once each day, but not at the same hour.
+    private const int TradePause = Calendar.TicksPerDay * 3 / 4;
 
     /// <summary>Somebody worked. The practice of all workers of the city counts together.</summary>
     public static void Practice(World world, Entity person, Skill skill, int ticks)

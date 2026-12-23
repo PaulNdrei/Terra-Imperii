@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Play;
 using Terra.Play.Build;
 using Terra.Play.Keys;
+using Terra.Play.Knowledge;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Words;
@@ -119,7 +120,7 @@ internal sealed partial class CommandCard : MarblePlate
             Texts[$"building.{type}"],
             Texts[$"about.{type}"] + (recipe is null ? "" : $"\n{recipe}"),
             Texts["price", BuildingWords.Price(Texts, BuildingKinds.Of(type).Cost)],
-            fits.Length > 0 ? fits : missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
+            fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, type) is { } unknown ? unknown : missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
             Texts.KeyOf(KeyActions.Of(type)));
     }
 

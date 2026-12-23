@@ -21,6 +21,7 @@ public sealed class Host : Party
     internal const double SecondsForCity = 180;
     internal const double SecondsStill = 60;
     private const int MostLines = 12;
+    private const int MostNewLines = 4;
     private const int MostRepairs = 3;
     private const int NearEnough = 5;
     private const int MostWaitingHashes = 20;
@@ -46,6 +47,9 @@ public sealed class Host : Party
 
     public override bool IsHost => true;
 
+    /// <summary>The turns in the memory, for a test.</summary>
+    internal int KeptTurns => _turns.Count;
+
     private protected override IReadOnlyList<int> Late => _late;
 
     public override void Begin(World rules)
@@ -68,7 +72,7 @@ public sealed class Host : Party
         Snapshot snapshot;
         lock (Gate)
         {
-            if (rules.Now % TicksBetweenHashes != 0 || _peers.Count == 0)
+            if (rules.Now % TicksBetweenHashes != 0 || !HasGuests)
             {
                 return;
             }
@@ -119,7 +123,8 @@ public sealed class Host : Party
 
     private protected override void Work()
     {
-        while (_door.Accept() is { } wire)
+        // The rules wait for this work, so a crowd at the door comes in a few at a time.
+        for (var i = 0; i < MostNewLines && _door.Accept() is { } wire; i++)
         {
             var line = new Line(wire, Time);
             if (_peers.Count >= MostLines)
@@ -187,6 +192,9 @@ public sealed class Host : Party
             peer.Line.KeepAlive();
         }
     }
+
+    // Somebody who never says hello is not a guest.
+    private bool HasGuests => _peers.Exists(peer => peer.Id > 0);
 
     private bool IsTooSlow(Peer peer, double seconds) => peer.Stage switch
     {
@@ -382,7 +390,7 @@ public sealed class Host : Party
         Tell(reason == Reason.Left ? NewsKind.Left : NewsKind.Lost, peer.Name);
         TellPlayers();
         _orders.FreeBody(peer.Id, true);
-        if (_peers.All(other => other.Id == 0))
+        if (!HasGuests)
         {
             _snapshots.Clear();
         }

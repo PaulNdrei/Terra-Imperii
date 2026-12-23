@@ -10,6 +10,8 @@ internal sealed class TurnBook
     /// <summary>The first tick that is still here.</summary>
     public long Oldest { get; private set; }
 
+    public int Count => _turns.Count;
+
     public void Begin(long tick)
     {
         _turns.Clear();

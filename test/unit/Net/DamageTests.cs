@@ -204,6 +204,31 @@ public sealed class DamageTests
         Assert.InRange(table.Time.Seconds - asked, 0, 0.8);
     }
 
+    // The copies of the world for a guest who never came must not stay in the memory.
+    [Fact]
+    public void A_visitor_who_never_says_hello_leaves_nothing_behind()
+    {
+        using var table = new Table();
+        table.Door.Knock();
+        table.Run(40);
+        Assert.InRange(table.Host.KeptTurns, 0, Party.Delay + 1);
+    }
+
+    [Fact]
+    public void Very_many_visitors_come_in_a_few_at_a_time()
+    {
+        using var table = new Table();
+        for (var i = 0; i < 50; i++)
+        {
+            table.Door.Knock();
+        }
+        table.Move();
+        Assert.NotNull(table.Door.Accept());
+        table.Run(7);
+        Assert.Null(table.Door.Accept());
+        Assert.Null(table.Sit().Party.Ended);
+    }
+
     [Fact]
     public void A_player_leads_only_one_person()
     {

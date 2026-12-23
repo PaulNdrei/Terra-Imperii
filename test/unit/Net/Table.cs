@@ -154,9 +154,9 @@ internal sealed class Table : IDisposable
     }
 
     /// <summary>Some work runs on other threads, such as a save. So a step here also needs a moment of the real time.</summary>
-    public void Until(Func<bool> isTrue, double most = 60)
+    public void Until(Func<bool> isTrue, double most = 60, int rest = 1)
     {
-        for (var end = Time.Seconds + most; !isTrue(); Thread.Sleep(1))
+        for (var end = Time.Seconds + most; !isTrue(); Thread.Sleep(rest))
         {
             Assert.True(Time.Seconds < end, $"It did not happen in {most} seconds.");
             Move();

@@ -13,6 +13,10 @@ public sealed class TcpWire : IWire
     private static readonly TimeSpan TimeToConnect = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan TimeToRead = TimeSpan.FromSeconds(2);
 
+    // Very many visitors must not take all sockets of this computer.
+    private const int MostGoodbyes = 64;
+    private static int _goodbyes;
+
     private readonly Socket _socket;
     private byte[] _out = [];
     private int _sent;
@@ -116,6 +120,12 @@ public sealed class TcpWire : IWire
             return;
         }
         (_isFinishing, IsOpen) = (true, false);
+        if (Interlocked.Increment(ref _goodbyes) > MostGoodbyes)
+        {
+            Interlocked.Decrement(ref _goodbyes);
+            _socket.Dispose();
+            return;
+        }
         _ = SayGoodbye();
     }
 
@@ -147,6 +157,7 @@ public sealed class TcpWire : IWire
             // The other side is gone already.
         }
         _socket.Dispose();
+        Interlocked.Decrement(ref _goodbyes);
     }
 
     private void Flush()

@@ -15,7 +15,7 @@ internal readonly record struct DayColors(
         (4.2f, Of("0f1f4c", "1e3466", "3c5480", "5a6488", 0.3f, "ffffff", 0, "40527c", "18254c", "9db8f0", 0, "768fe0", 0.62f, 0.85f, 0.35f, 0.95f)),
         (5.1f, Of("24407c", "5a74a8", "a9a6bc", "e8a898", 0.8f, "ffb49a", 0.3f, "d9a3a6", "55648f", "ffb49a", 0.55f, "a8aee4", 0.86f, 0.75f, 0.85f, 0.9f)),
         (6.0f, Of("3f6cae", "86a8cf", "e2c9b8", "ffc08a", 0.95f, "ffc48c", 0.8f, "ffd5b0", "8492b4", "ffb27c", 0.85f, "b0b8dc", 0.72f, 0.85f, 1.0f, 1.0f)),
-        (7.2f, Of("3f79bf", "8bb8dc", "e6dcc6", "ffd9a4", 0.85f, "ffdca8", 0.6f, "fff0d6", "a3b2cc", "ffce96", 1.6f, "aab9de", 0.70f, 0.70f, 0.6f, 1.04f)),
+        (7.2f, Of("3f79bf", "8bb8dc", "e6dcc6", "ffd9a4", 0.85f, "ffdca8", 0.6f, "fff0d6", "a3b2cc", "ffce96", 1.6f, "aab9de", 0.70f, 0.70f, 0.25f, 1.04f)),
         (9.5f, Of("3277c4", "7fb8e4", "d6e6ea", "f6e6c8", 0.5f, "fff0d0", 0.35f, "fffaf0", "bccadc", "ffe8c4", 1.75f, "a4b8e2", 0.68f, 0.45f, 0, 1.0f)),
         (12.5f, Of("2a6fc0", "74b4e6", "cfe4ee", "e8eee4", 0.3f, "fff6e0", 0.3f, "ffffff", "c4d2e2", "ffefd2", 1.78f, "a2b8e6", 0.70f, 0.40f, 0, 0.99f)),
         (15.5f, Of("2c70bd", "7ab4df", "dce3dc", "ffe0ae", 0.6f, "ffe8c0", 0.4f, "fff8ea", "b9c4d6", "ffe0b0", 1.9f, "a4b4de", 0.68f, 0.5f, 0, 1.06f)),

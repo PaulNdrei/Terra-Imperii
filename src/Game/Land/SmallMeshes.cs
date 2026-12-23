@@ -22,8 +22,8 @@ internal static class SmallMeshes
         return sculpt.Build();
     }
 
-    /// <summary>A group of flowers. Its petals have the mark 1, so they take the petal color of the copy. The middle has 0.5.</summary>
-    public static ArrayMesh Flowers()
+    /// <summary>A group of flowers. Its petals have the mark 1, so they take the petal color of the copy. The middle has 0.5. From far, a flower needs fewer points.</summary>
+    public static ArrayMesh Flowers(bool isFar = false)
     {
         var sculpt = new Sculpt();
         var (dark, green) = (new Color("5d7a30"), new Color("9db654"));
@@ -36,19 +36,23 @@ internal static class SmallMeshes
             top.Y = 0.30f + (SoftNoise.Hash(i, 0, 153) * 0.18f) - (away * 0.08f);
             var side = new Vector3(-way.Z, 0, way.X);
             Blade(sculpt, root, top - new Vector3(0, 0.02f, 0), 0.05f, dark, green);
-            Blade(sculpt, root, root + (side * 0.16f) + new Vector3(0, 0.24f, 0), 0.10f, dark, green);
-            Blade(sculpt, root, root - (side * 0.14f) + new Vector3(0, 0.2f, 0), 0.10f, dark, green);
+            if (!isFar)
+            {
+                Blade(sculpt, root, root + (side * 0.16f) + new Vector3(0, 0.24f, 0), 0.10f, dark, green);
+                Blade(sculpt, root, root - (side * 0.14f) + new Vector3(0, 0.2f, 0), 0.10f, dark, green);
+            }
             var middle = sculpt.Add(top + new Vector3(0, 0.02f, 0), Vector3.Up, new Color(1, 0.86f, 0.5f), 0.6f, 0.5f);
-            for (var petal = 0; petal < 10; petal++)
+            var points = isFar ? 5 : 10;
+            for (var petal = 0; petal < points; petal++)
             {
                 // Five petals: each second point is near the middle.
-                var reach = (0.12f + (0.05f * SoftNoise.Hash(i, 0, 154))) * (petal % 2 == 0 ? 1 : 0.7f);
-                var open = new Vector3(Mathf.Cos(petal * Mathf.Tau / 10), 0.55f, Mathf.Sin(petal * Mathf.Tau / 10)) * reach;
+                var reach = (0.12f + (0.05f * SoftNoise.Hash(i, 0, 154))) * (isFar ? 0.93f : petal % 2 == 0 ? 1 : 0.7f);
+                var open = new Vector3(Mathf.Cos(petal * Mathf.Tau / points), 0.55f, Mathf.Sin(petal * Mathf.Tau / points)) * reach;
                 sculpt.Add(top + open, Vector3.Up + open, Colors.White, 0.6f, 1);
             }
-            for (var petal = 0; petal < 10; petal++)
+            for (var petal = 0; petal < points; petal++)
             {
-                sculpt.Face(middle, middle + 1 + petal, middle + 1 + ((petal + 1) % 10));
+                sculpt.Face(middle, middle + 1 + petal, middle + 1 + ((petal + 1) % points));
             }
         }
         return sculpt.Build();

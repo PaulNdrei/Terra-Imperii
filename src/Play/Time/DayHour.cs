@@ -12,7 +12,7 @@ public static class DayHour
     public const double NightStart = 2.0 / 3;
 
     /// <summary>The hour of the first tick: the sun is up and the light is gold.</summary>
-    public const double Morning = 6.4;
+    public const double Morning = 7;
 
     /// <summary>The hour when the night starts: the sun is gone and most lamps are on.</summary>
     public const double Dusk = 20.4;

@@ -13,6 +13,9 @@ internal enum PlantKind
     TallGrass,
     Stone,
     Pebble,
+
+    /// <summary>The simple shape of the flowers from far away. It has no places of its own.</summary>
+    FarFlowers,
 }
 
 /// <summary>
@@ -28,6 +31,7 @@ internal static class Undergrowth
     public const float TileReach = Slot * TileSlots * 1.42f;
 
     private const float SmallEnd = 130;
+    private const float FlowersChange = 62;
     private const float BushEnd = 280;
 
     private static readonly Color[] Petals =
@@ -65,8 +69,13 @@ internal static class Undergrowth
                 isStone ? stone : plants,
                 [.. group.Select(item => item.Copy)],
                 0,
-                isLarge ? BushEnd : SmallEnd,
+                isLarge ? BushEnd : group.Key == PlantKind.Flowers ? FlowersChange : SmallEnd,
                 isLarge ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off));
+            if (group.Key == PlantKind.Flowers)
+            {
+                node.AddChild(Scatter.Make(
+                    meshes[PlantKind.FarFlowers], plants, [.. group.Select(item => item.Copy)], FlowersChange, SmallEnd, GeometryInstance3D.ShadowCastingSetting.Off, meshes[group.Key]));
+            }
         }
         return node;
     }
@@ -76,6 +85,7 @@ internal static class Undergrowth
         [PlantKind.Bush] = SmallMeshes.Bush(3),
         [PlantKind.LowBush] = SmallMeshes.Bush(14),
         [PlantKind.Flowers] = SmallMeshes.Flowers(),
+        [PlantKind.FarFlowers] = SmallMeshes.Flowers(isFar: true),
         [PlantKind.Reeds] = SmallMeshes.Reeds(),
         [PlantKind.TallGrass] = SmallMeshes.TallGrass(),
         [PlantKind.Stone] = SmallMeshes.Rock(5, 1, 7),

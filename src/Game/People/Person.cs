@@ -6,6 +6,7 @@ namespace Terra.Game.People;
 internal sealed class Person
 {
     private const float BlendSeconds = 0.24f;
+    private const float SlowBlendSeconds = 0.7f; // to stand up from a bench or a bed
     private const float TurnSpeed = 11;
     private const float ModelHeight = 1.70f;
     private const float Teleport = 4;
@@ -19,6 +20,7 @@ internal sealed class Person
     private Clip _clip;
     private float _moment;
     private float _blend = 1;
+    private float _blendSeconds = BlendSeconds;
     private float _still;
     private float _shownTurn;
 
@@ -103,7 +105,7 @@ internal sealed class Person
         {
             Change(next);
         }
-        _blend = Math.Min(1, _blend + (step / BlendSeconds));
+        _blend = Math.Min(1, _blend + (step / _blendSeconds));
         if (_to.Progress is { } progress)
         {
             var spot = float.Lerp(_from.Progress ?? progress, progress, share);
@@ -150,9 +152,12 @@ internal sealed class Person
 
         // From one walk to another, the legs go on at the same moment.
         _moment = _clip.Stride > 0 && next.Stride > 0 ? _moment : next.Loops && next.Stride == 0 && _to.Progress is null ? Chance : 0;
+        _blendSeconds = IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Name != "Eat" && _clip.Name != "Eat") ? SlowBlendSeconds : BlendSeconds;
         _clip = next;
         _blend = Level < 0 ? 1 : 0;
     }
+
+    private static bool IsLow(Clip clip) => clip.Name is "Sit" or "Eat" or "Sleep";
 
     private void Stoop()
     {

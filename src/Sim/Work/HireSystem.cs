@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
 
@@ -45,7 +46,7 @@ public sealed class HireSystem : ISystem
                 continue;
             }
             adults++;
-            if (!world.Has<Job>(person) && !world.Has<Controlled>(person))
+            if (!world.Has<Job>(person) && !world.Has<Controlled>(person) && !world.Has<Duty>(person))
             {
                 free.Add((person, world.Get<Position>(person)));
             }

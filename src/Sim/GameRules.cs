@@ -1,9 +1,11 @@
 using Terra.Sim.Achievements;
 using Terra.Sim.Actions;
 using Terra.Sim.Cities;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
+using Terra.Sim.Herding;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
@@ -27,7 +29,7 @@ public static class GameRules
             new MapSystem(ways), new KnowledgeSystem(), new HardTimesSystem(), new MayorSystem(ways), new DiplomacySystem(), new RelationDiary(),
             new OrderSystem(), new HireSystem(),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
-            new PlanSystem(ways), new ActionSystem(ways),
+            new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new FlockSystem(ways),
             new AchievementSystem(), new HistorySystem(),
             new WaySystem(ways),
         ];

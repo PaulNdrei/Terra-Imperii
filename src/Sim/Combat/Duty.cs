@@ -1,0 +1,256 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Combat;
+
+/// <summary>A military job. The first ones have a place as their target, and the others an entity.</summary>
+public enum DutyKind : byte
+{
+    /// <summary>Hold a place.</summary>
+    Defend,
+
+    /// <summary>Walk from point to point, and begin again.</summary>
+    Patrol,
+
+    /// <summary>Go to a point, and then hold it.</summary>
+    Advance,
+
+    /// <summary>Fight a person of another city until this person falls, runs away or is lost.</summary>
+    Attack,
+
+    /// <summary>Stay near a person or a building, and fight only what comes very near.</summary>
+    Follow,
+
+    /// <summary>Stay near a person or a building, and fight each enemy around it.</summary>
+    Escort,
+}
+
+/// <summary>The military job of a person. The person has no other job, but still eats, drinks and sleeps.</summary>
+/// <param name="Kind">The kind.</param>
+/// <param name="Target">The number of the person or the building, or 0 for a place.</param>
+/// <param name="Route">The points of the way. For a place, it is one point.</param>
+/// <param name="Leg">The next point of a patrol.</param>
+/// <param name="Since">The tick of the order.</param>
+/// <param name="Seen">The tick when the target was last in sight, or 0 when it never was.</param>
+public sealed record Duty(DutyKind Kind, int Target, CellList Route, int Leg, long Since, long Seen);
+
+/// <summary>Gives military jobs, and turns them into small actions when no enemy is near.</summary>
+internal static class Duties
+{
+    public const int MostPoints = 12;
+
+    /// <summary>In sight, in millimetres.</summary>
+    private const int Sight = 60_000;
+
+    /// <summary>A person of another city who is out of sight for this time is lost.</summary>
+    private const int Lost = 20 * World.TicksPerSecond;
+
+    /// <summary>A target that nobody ever saw is not worth more than a day.</summary>
+    private const int Search = Calendar.TicksPerDay;
+
+    /// <summary>Everybody looks for the target at another tick.</summary>
+    private const int WatchEvery = 10;
+    private const int Beside = 4_000;
+
+    /// <summary>The millimetres of a slow person in a tick, on a way that is not straight.</summary>
+    private const int SlowStep = 120;
+    private const int Rest = 20;
+
+    public static bool HasPlace(DutyKind kind) => kind < DutyKind.Attack;
+
+    /// <summary>The form of the order. See <see cref="OrderCheck"/>.</summary>
+    public static bool IsWell(StartDuty order) => Enum.IsDefined(order.Kind) && order.Route != null && (HasPlace(order.Kind)
+        ? order.Target == 0 && (order.Kind == DutyKind.Patrol ? order.Route.Count is >= 2 and <= MostPoints : order.Route.Count == 1)
+        : order.Target != 0 && order.Route.Count == 0);
+
+    public static Refusal Start(World world, Entity person, StartDuty order)
+    {
+        if (!world.TryGet<Citizen>(person, out var citizen))
+        {
+            return Refusal.Gone;
+        }
+        if (!Body.IsAdult(citizen, world.Now))
+        {
+            return Refusal.TooYoung;
+        }
+        if (world.Has<Controlled>(person))
+        {
+            return Refusal.UnderControl;
+        }
+        var refusal = Target(world, person, order);
+        if (refusal != Refusal.None)
+        {
+            return refusal;
+        }
+        OrderSystem.Stop(world, person);
+        world.Remove<Job>(person);
+        world.Set(person, new Duty(order.Kind, order.Target, order.Route, 0, world.Now, 0));
+        return Refusal.None;
+    }
+
+    private static Refusal Target(World world, Entity person, StartDuty order)
+    {
+        if (HasPlace(order.Kind))
+        {
+            var land = Placement.TheLand(world);
+            return order.Route.Any(cell => !land.Has(cell)) ? Refusal.OutsideTheMap : Refusal.None;
+        }
+        var target = new Entity(order.Target);
+        if (!world.Has<Position>(target))
+        {
+            return Refusal.Gone;
+        }
+        // Nobody fights a wall: no rule says yet what a weapon does to it.
+        return order.Kind == DutyKind.Attack ? Targets.Check(world, person, target)
+            : target != person && (world.Has<Citizen>(target) || world.Has<Building>(target)) ? Refusal.None
+            : Refusal.WrongPlace;
+    }
+
+    public static Refusal End(World world, Entity person)
+    {
+        if (!world.Has<Duty>(person))
+        {
+            return Refusal.NoJobs;
+        }
+        OrderSystem.Stop(world, person);
+        return Refusal.None;
+    }
+
+    /// <summary>The job ends when its target is dead, gone or lost, or when an attacked person runs away.</summary>
+    public static bool IsOver(World world, Entity person, Duty duty)
+    {
+        if (duty.Target == 0 || (world.Now + person.Id) % WatchEvery != 0)
+        {
+            return false;
+        }
+        var target = new Entity(duty.Target);
+        if (!world.TryGet<Position>(target, out var place) || (duty.Kind == DutyKind.Attack && world.Has<Flight>(target)))
+        {
+            return true;
+        }
+        // Everybody knows where the own people and the buildings are.
+        if (Ownership.Of(world, target) == Ownership.Of(world, person) || world.Has<Building>(target))
+        {
+            return false;
+        }
+        var isHidden = duty.Kind == DutyKind.Attack && FightSystem.IsIndoors(world, place);
+        // Who eats, sleeps or fetches a weapon does not look for anybody.
+        var isBack = !world.Has<Errand>(person) && !IsAtArms(world, person);
+        if (Sees() || (duty.Seen > 0 && !isBack))
+        {
+            // The time begins after the way back.
+            world.Set(person, duty with { Seen = world.Now + (isBack ? 0 : Aim.Apart(world.Get<Position>(person), place) / SlowStep) });
+            return false;
+        }
+        return duty.Seen > 0 ? world.Now - duty.Seen > Lost : world.Now - duty.Since > Search;
+
+        bool Sees() => !isHidden && Reach.Near(world.Get<Position>(person), place, Sight);
+    }
+
+    private static bool IsAtArms(World world, Entity person) => world.TryGet<Doing>(person, out var doing)
+        && world.TryGet<Building>(new(doing.Act.Target), out var building) && building.Type == BuildingType.TrainingGround;
+
+    /// <summary>The next action of a soldier with no enemy near, or null for a person with no military job.</summary>
+    public static Act? Next(World world, Ways ways, Entity person)
+    {
+        if (!world.TryGet<Duty>(person, out var duty))
+        {
+            return null;
+        }
+        if (Arm(world, ways, person) is { } act)
+        {
+            return act;
+        }
+        var at = world.Get<Position>(person);
+        if (duty.Target != 0)
+        {
+            var target = new Entity(duty.Target);
+            var isThere = !world.TryGet<Position>(target, out var place) || Reach.At(world, at, target)
+                || (duty.Kind != DutyKind.Attack && !world.Has<Building>(target) && Reach.Near(at, place, Beside));
+            return isThere || !ways.CanReach(world, Cell.Of(at), Reach.Goal(world, target)) ? Act.Wait(Rest) : Act.WalkTo(target);
+        }
+        var post = Post(world, ways, duty.Route[duty.Leg], person);
+        if (Reach.Near(at, post, Land.CellSize))
+        {
+            if (duty.Kind == DutyKind.Patrol)
+            {
+                world.Set(person, duty with { Leg = (duty.Leg + 1) % duty.Route.Count });
+                return Act.Wait(1);
+            }
+            if (duty.Kind == DutyKind.Advance)
+            {
+                world.Set(person, duty with { Kind = DutyKind.Defend });
+            }
+            return Act.Wait(Rest);
+        }
+        if (ways.CanReach(world, Cell.Of(at), Cell.Of(post)))
+        {
+            return Act.WalkTo(post);
+        }
+        if (duty.Kind == DutyKind.Patrol)
+        {
+            // Water or a new house is there. The other points still count.
+            world.Set(person, duty with { Leg = (duty.Leg + 1) % duty.Route.Count });
+        }
+        return Act.Wait(Rest);
+    }
+
+    /// <summary>
+    /// Each soldier has an own place around the point, so that a group does not stand in one spot. A place in a wall gives
+    /// the point itself.
+    /// </summary>
+    internal static Position Post(World world, Ways ways, Cell point, Entity person)
+    {
+        var cell = new Cell(point.C + (person.Id * 7 % 5) - 2, point.R + (person.Id * 3 / 5 % 5) - 2);
+        var land = Placement.TheLand(world);
+        return land.Has(cell) && ways.Cost(world, cell) > 0 && ways.CanReach(world, point, cell)
+            ? cell.Center
+            : point.Center;
+    }
+
+    // First the weapon and then the shield, from the nearest training ground. A city with none fights with what it has.
+    private static Act? Arm(World world, Ways ways, Entity person)
+    {
+        var hands = world.Get<Hands>(person);
+        if (hands.Load != Good.None && hands.Weapon == Good.None)
+        {
+            return Act.Drop(hands.Load, hands.Amount);
+        }
+        if (hands.Weapon != Good.None && hands.HasShield)
+        {
+            return null;
+        }
+        var at = Cell.Of(world.Get<Position>(person));
+        var (best, nearest, good) = (default(Entity), int.MaxValue, Good.None);
+        foreach (var (ground, stock) in Ownership.All<Stock>(world, Ownership.Of(world, person)))
+        {
+            if (world.Get<Building>(ground).Type != BuildingType.TrainingGround || !Storage.IsReady(world, ground))
+            {
+                continue;
+            }
+            var found = hands.Weapon == Good.None
+                ? (stock.Held[Good.Spear] > 0 ? Good.Spear : stock.Held[Good.Sword] > 0 ? Good.Sword : stock.Held[Good.Sling] > 0 ? Good.Sling : Good.None)
+                : Good.None;
+            found = found == Good.None && !hands.HasShield && stock.Held[Good.Shield] > 0 ? Good.Shield : found;
+            if (found != Good.None && ways.Distance(world, at, Reach.Goal(world, ground)) is var way && way < nearest)
+            {
+                (best, nearest, good) = (ground, way, found);
+            }
+        }
+        if (best == default)
+        {
+            return null;
+        }
+        // The tool leaves the hand for the shield, and the workers find it on the ground.
+        return good == Good.Shield && hands.HasTool ? Act.Drop(Good.Tool, 1)
+            : ErrandSteps.GoTo(world, ways, person, best) ?? Act.Take(best, good, 1);
+    }
+}

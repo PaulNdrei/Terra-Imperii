@@ -21,6 +21,9 @@ public static class BuildMenu
     public const string Keys = "QWERASDFZXCV";
     public const int Columns = 4;
 
+    /// <summary>These wait for their page, their controls or their models. With them, they get a key.</summary>
+    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.TrainingGround, BuildingType.Sheepfold, BuildingType.Weaver];
+
     public static IReadOnlyList<MenuPage> Pages { get; } =
     [
         // First row: home and streets. Second row: material and grain. Third row: bread.

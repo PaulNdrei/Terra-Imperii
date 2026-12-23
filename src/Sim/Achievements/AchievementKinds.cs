@@ -43,9 +43,9 @@ public static class AchievementKinds
     private const int SmallestCityOfBrick = 15;
 
     private static readonly BuildingType[] Bread = [BuildingType.Farm, BuildingType.Mill, BuildingType.Bakery];
-    // A lesson is no craft. And the menu does not offer these three yet, so nobody could reach the goal.
+    // A lesson and a drill are no crafts. And the menu does not offer these yet, so nobody could reach the goal.
     private static readonly BuildingType[] Workplaces =
-        [.. Enum.GetValues<BuildingType>().Where(type => BuildingKinds.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.Sheepfold or BuildingType.Weaver))];
+        [.. Enum.GetValues<BuildingType>().Where(type => BuildingKinds.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.TrainingGround or BuildingType.Sheepfold or BuildingType.Weaver))];
 
     public static IReadOnlyList<AchievementKind> All { get; } =
     [
@@ -106,8 +106,9 @@ public static class AchievementKinds
     private static bool IsWorking(World world, BuildingType type) => Ours<Building>(world).Any(item =>
         item.Component.Type == type && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count > 0);
 
+    // War is no craft.
     private static int BestLevel(World world) => Ours<Skills>(world)
-        .Select(item => Enum.GetValues<Skill>().Max(item.Component.Level)).DefaultIfEmpty().Max();
+        .Select(item => Enum.GetValues<Skill>().Where(skill => skill != Skill.Fighting).Max(item.Component.Level)).DefaultIfEmpty().Max();
 
     // Both live here: a family of three generations.
     private static bool HasGrandparent(World world)

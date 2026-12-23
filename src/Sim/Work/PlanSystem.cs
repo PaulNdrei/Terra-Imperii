@@ -3,6 +3,7 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
@@ -27,7 +28,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
         Planner? planner = null;
         foreach (var (person, citizen) in world.All<Citizen>())
         {
-            if (!world.Has<Doing>(person) && !world.Has<Controlled>(person))
+            if (!world.Has<Doing>(person) && !world.Has<Controlled>(person) && !Fighting.IsBusy(world, person))
             {
                 planner ??= new(world, ways, _trees, _springs, _territory, _pastures);
                 planner.Next(person, citizen);
@@ -93,6 +94,11 @@ internal sealed class Planner
             }
             else if (!isBusy)
             {
+                if (Duties.Next(_world, _ways, person) is { } duty)
+                {
+                    ActionRules.Start(_world, person, duty);
+                    return;
+                }
                 if (!Helps(citizen) || Choose(person) is not { } chosen || !IsAllowed(person, citizen, chosen))
                 {
                     break;
@@ -144,7 +150,7 @@ internal sealed class Planner
         var isInTheWay = hands.Load != Goods.Good.None && need.Kind != ErrandKind.Drink
             && !(need.Kind is ErrandKind.Eat or ErrandKind.Dress && need.Good == hands.Load);
         return isInTheWay ? Bring(person, hands.Load, hands, here, job)
-            : hands.HasTool && need.Kind is (ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm) ? Bring(person, Goods.Good.Tool, hands, here, job)
+            : hands.Tool != Goods.Good.None && need.Kind is (ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm) ? Bring(person, hands.Tool, hands, here, job)
             : need;
     }
 
@@ -169,7 +175,7 @@ internal sealed class Planner
         {
             return own;
         }
-        return hands.HasTool ? Bring(person, Goods.Good.Tool, hands, here, job) : Board(person).Best(person, at, job);
+        return hands.Tool != Goods.Good.None ? Bring(person, hands.Tool, hands, here, job) : Board(person).Best(person, at, job);
     }
 
     // The goods in the hands go to the own workplace, to a place that needs them, to a store, or to the ground.

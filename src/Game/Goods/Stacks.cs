@@ -39,6 +39,9 @@ internal static class Stacks
         Good.Stone => new(3, 2, 4),
         Good.Bread => new(3, 2, 2),
         Good.Tool => new(1, 3, 6),
+        Good.Spear => new(1, 10, 1),
+        Good.Sword or Good.Sling => new(1, 3, 6),
+        Good.Shield => new(2, 1, 6),
         Good.Water => new(3, 3, 1),
         _ => new(3, 2, 2),
     };
@@ -50,6 +53,10 @@ internal static class Stacks
         Good.Stone => new(0.8f, 0.44f, 0.61f),
         Good.Bread => new(0.68f, 0.43f, 0.68f),
         Good.Tool => new(1.02f, 0.06f, 0.37f),
+        Good.Spear => new(2, 0.055f, 0.2f),
+        Good.Sword => new(0.76f, 0.055f, 0.24f),
+        Good.Sling => new(0.42f, 0.045f, 0.28f),
+        Good.Shield => new(0.74f, 0.085f, 0.74f),
         Good.Water => new(0.47f, 0.62f, 0.44f),
         _ => new(0.52f, 0.47f, 0.46f),
     };
@@ -189,7 +196,7 @@ internal static class Stacks
             var radius = new Vector3(0, GoodMeshes.LogRadius, 0);
             return new(spin, place + radius - (spin * radius) + new Vector3(Any(1) * 0.13f, 0, 0));
         }
-        var turn = good switch { Good.Stone => 0.05f, Good.Tool or Good.Wool => 0.12f, Good.Clothes => 0.05f, _ => Mathf.Tau };
+        var turn = good switch { Good.Stone or Good.Clothes => 0.05f, Good.Tool or Good.Wool => 0.12f, Good.Spear => 0.03f, Good.Sword or Good.Sling => 0.12f, _ => Mathf.Tau };
         return new(new Basis(Vector3.Up, Any(2) * turn), place + (new Vector3(Any(0), 0, Any(1)) * 0.03f));
     }
 }

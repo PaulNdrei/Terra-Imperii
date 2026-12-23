@@ -54,6 +54,7 @@ public enum NoticeKind : byte
     DiedOfHunger,
     DiedOfThirst,
     DiedOfCold,
+    DiedInCombat,
 
     /// <summary>A neighbor brought a present. The count is the number of units.</summary>
     GiftCame,

@@ -138,6 +138,35 @@ public sealed class DiplomacyWordTests
         Assert.NotNull(pay.Obstacle);
     }
 
+    [Theory]
+    [InlineData(Stage.Go, Choice.None, "talks.None")]
+    [InlineData(Stage.Wait, Choice.None, "talks.waits")]
+    [InlineData(Stage.Wait, Choice.Refuse, "talks.answered")]
+    [InlineData(Stage.Return, Choice.Refuse, "talks.answered")]
+    [InlineData(Stage.Return, Choice.None, "talks.unanswered")]
+    public void A_wrong_says_what_happened_as_soon_as_the_messenger_spoke(Stage stage, Choice answer, string key)
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        var mill = town.Building(BuildingType.Mill, 78, 60);
+        var wrong = town.World.Create();
+        town.World.Set(wrong, new Grievance(
+            city, 0, GrievanceCause.Building, Zone.West, mill.Id, town.World.Get<Building>(mill).Middle, 20, Talks.None, 0));
+        town.World.Set(town.World.Create(), new Journey(0, Purpose.Complain, wrong.Id, stage, 0, Load.None, Load.None, answer));
+
+        // A carrier with the same number as subject has nothing to do with it.
+        town.World.Set(town.World.Create(), new Journey(0, Purpose.Trade, wrong.Id, Stage.Return, 0, Load.None, Load.None));
+        var reason = RelationWords.Meters(town.World, English, city).Single(meter => meter.Name == "Grievances").Reasons[0];
+        Assert.EndsWith(English[key], reason.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_speech_of_a_messenger_ends_with_one_sign()
+    {
+        Assert.Equal("“How is life here?”", MessengerWords.Quote("How is life here?"));
+        Assert.Equal("“We are neighbors.”", MessengerWords.Quote("We are neighbors"));
+    }
+
     [Fact]
     public void A_trade_that_waits_says_why_and_the_summary_does_not_call_it_a_running_trade()
     {
@@ -162,12 +191,12 @@ public sealed class DiplomacyWordTests
         town.World.Set(person, new Owner(city));
         town.World.Set(town.World.Create(), new Relation(city, 0, RelationReasons.None, Stance.Closed, 0, 0));
         var mill = town.Building(BuildingType.Mill, 78, 60);
-        foreach (var purpose in new[] { Purpose.Warn, Purpose.WarnOfTrees })
+        foreach (var purpose in new[] { Purpose.Warn, Purpose.WarnOfTrees, Purpose.ComplainOfViolence })
         {
             var isMill = purpose == Purpose.Warn;
             var wrong = town.World.Create();
             town.World.Set(wrong, new Grievance(
-                city, 0, isMill ? GrievanceCause.Building : GrievanceCause.Trees, Zone.West, isMill ? mill.Id : 0,
+                city, 0, isMill ? GrievanceCause.Building : purpose == Purpose.WarnOfTrees ? GrievanceCause.Trees : GrievanceCause.Violence, Zone.West, isMill ? mill.Id : 0,
                 town.World.Get<Building>(mill).Middle, 20, Talks.Failed, 0, 2));
             town.World.Set(person, new Journey(0, purpose, wrong.Id, Stage.Wait, town.World.Now, Load.None, new(Good.Wood, 2), IsClosed: true));
             var answers = MessengerWords.Answers(town.World, English, person.Id);

@@ -76,14 +76,14 @@ public static class Flocks
         return made;
     }
 
-    /// <summary>The flock should be on the grass, or it is not home yet.</summary>
+    /// <summary>The flock should be on the grass, or it is not home yet. Nobody leads the sheep of a fold that goes away.</summary>
     internal static bool NeedsShepherd(World world, Entity fold) =>
-        world.Has<Flock>(fold) && (IsTimeToGraze(world.Now) || !IsHome(world, fold));
+        world.Has<Flock>(fold) && Storage.IsReady(world, fold) && (IsTimeToGraze(world.Now) || !IsHome(world, fold));
 
     internal static Refusal CheckHerd(World world, Entity person, Entity fold, Position at) =>
         !world.TryGet<Flock>(fold, out var flock) ? Refusal.WrongPlace
         : Ownership.Of(world, fold) != Ownership.Of(world, person) ? Refusal.NotOurs
-        : IsHome(world, fold) || !IsTimeToGraze(world.Now) ? Refusal.NotReady
+        : !Storage.IsReady(world, fold) || IsHome(world, fold) || !IsTimeToGraze(world.Now) ? Refusal.NotReady
         : Reach.Near(at, flock.At, Call) ? Refusal.None : Refusal.TooFar;
 
     internal static int Year(long now) => (int)(now / Calendar.TicksPerYear);

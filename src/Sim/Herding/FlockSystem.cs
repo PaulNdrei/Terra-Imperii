@@ -102,9 +102,7 @@ public sealed class FlockSystem(Ways ways) : ISystem
         var building = world.Get<Building>(fold);
         if (!Flocks.IsTimeToGraze(world.Now))
         {
-            return flock.At == building.Middle ? flock.At
-                : building.Covers(Cell.Of(flock.At)) || Cell.Of(flock.At) == building.Entrance ? Step(flock.At, building.Middle, Pace)
-                : Walk(world, flock.At, building.Entrance, Pace);
+            return GoHome(world, building, flock.At);
         }
         if (Shepherd(world, fold) is not { } person || !Reach.Near(flock.At, world.Get<Position>(person), Flocks.Call))
         {
@@ -117,6 +115,10 @@ public sealed class FlockSystem(Ways ways) : ISystem
             // Who comes home to shear must find the sheep there.
             return flock.At;
         }
+        if (isLed && !Flocks.IsHome(world, fold) && Reach.At(world, leader, fold))
+        {
+            return GoHome(world, building, flock.At);
+        }
         // The door of the own fold is no reason to go out: the shepherd must lead them away from it.
         if (Reach.Near(flock.At, leader, Behind) || Reach.At(world, leader, fold) || (!isLed && flock.Stop == null))
         {
@@ -126,6 +128,11 @@ public sealed class FlockSystem(Ways ways) : ISystem
         var goal = isLed ? Cell.Of(leader) : Cell.Of(flock.Stop!);
         return Walk(world, flock.At, goal, Reach.Near(flock.At, leader, FarBehind) ? Pace : Run);
     }
+
+    private Position GoHome(World world, Building home, Position at) =>
+        at == home.Middle ? at
+        : home.Covers(Cell.Of(at)) || Cell.Of(at) == home.Entrance ? Step(at, home.Middle, Pace)
+        : Walk(world, at, home.Entrance, Pace);
 
     private static Entity? Shepherd(World world, Entity fold)
     {
@@ -149,7 +156,13 @@ public sealed class FlockSystem(Ways ways) : ISystem
     private Position Walk(World world, Position from, Cell goal, int pace)
     {
         var here = Cell.Of(from);
-        return here == goal || !ways.CanReach(world, here, goal) ? from : Step(from, ways.Next(world, here, goal).Center, pace);
+        if (here == goal || !ways.CanReach(world, here, goal))
+        {
+            return from;
+        }
+        // A road makes the shepherd faster, so it must do the same for the sheep.
+        var cost = ways.Cost(world, here) is var ground and > 0 ? Math.Clamp(ground, CostMap.Flat / 2, CostMap.Flat) : CostMap.Flat;
+        return Step(from, ways.Next(world, here, goal).Center, pace * CostMap.Flat / cost);
     }
 
     private static Position Step(Position from, Position to, int pace)

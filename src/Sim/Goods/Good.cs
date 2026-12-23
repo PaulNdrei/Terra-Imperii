@@ -14,6 +14,13 @@ public enum Good : byte
 
     /// <summary>The screen draws it as the tool of the work: an axe, a pick or a sickle.</summary>
     Tool,
+
+    // The arms. A weapon is the load of one hand, and a shield takes the place of the tool.
+    Spear,
+    Sword,
+    Sling,
+    Shield,
+
     Wool,
 
     /// <summary>A warm tunic and a cloak for one person.</summary>
@@ -29,7 +36,7 @@ public sealed record GoodKind(int Weight, int Hands, int MostInLoad, bool Stored
 
 public static class GoodKinds
 {
-    public const int Count = 10;
+    public const int Count = 14;
 
     private static readonly GoodKind[] Kinds =
     [
@@ -41,6 +48,10 @@ public static class GoodKinds
         new(1, 1, 12, true), // Bread: a loaf, in a basket
         new(12, 1, 2, false), // Water: a jar
         new(4, 1, 1, true), // Tool
+        new(2, 1, 1, false), // Spear: only a training ground keeps the arms
+        new(1, 1, 1, false), // Sword
+        new(1, 1, 1, false), // Sling
+        new(6, 1, 1, false), // Shield
         new(5, 1, 6, true), // Wool: a bundle
         new(4, 1, 6, true), // Clothes: a folded set
     ];
@@ -49,4 +60,9 @@ public static class GoodKinds
     public static ImmutableArray<Good> All { get; } = [.. Enumerable.Range(1, Count - 1).Select(good => (Good)good)];
 
     public static GoodKind Of(Good good) => Kinds[(int)good];
+
+    /// <summary>A weapon or a shield.</summary>
+    public static bool IsArm(Good good) => IsWeapon(good) || good == Good.Shield;
+
+    public static bool IsWeapon(Good good) => good is Good.Spear or Good.Sword or Good.Sling;
 }

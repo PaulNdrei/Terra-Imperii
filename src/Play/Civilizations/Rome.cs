@@ -19,7 +19,7 @@ internal static class Rome
             [BuildingType.Temple] = "temple",
             [BuildingType.Market] = "market-stalls",
             [BuildingType.School] = "school",
-
+            [BuildingType.TrainingGround] = "training-ground",
             // Simple pictures until their own models are ready.
             [BuildingType.Sheepfold] = "farm-house",
             [BuildingType.Weaver] = "bakery",

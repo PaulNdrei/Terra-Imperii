@@ -51,6 +51,25 @@ A job has a target. The target is a place or another entity. [P]
 
 - **Place:** defend a position, patrol a route, advance to a point.
 - **Entity:** attack, follow or escort a unit, a group or a building. The job moves with its target. It ends when the target dies, or when the soldiers lose it. [A]
+- Nobody attacks a building yet: no rule says what a weapon does to a wall. Soldiers can escort one. [A]
+- A soldier has no other job, but still eats, drinks and sleeps. At night the weapons lie in the training ground. [A]
+
+### Combat
+
+The rules exist, but no screen offers them yet. [A]
+
+- The same blow does the same harm, whether a player or the game leads the person. [A]
+- What counts: the moment, the distance, the direction, the breath, the body and the practice. There is only a little luck. [A]
+- A shield stops a blow from the front, and costs breath. A dodge helps only in the short time in which the blow arrives. A tired person strikes weakly. [A]
+- The weapons are a spear, a sword and a sling. A tool or a fist also hurts, but less. The sling throws pebbles that lie everywhere. A shield takes the hand of the tool. [A]
+- Weapons live in the training ground, four of each kind. A soldier fetches them there. Nobody makes them yet, so the menu does not offer the training ground. [A]
+- People learn to fight in the training ground, where nobody gets hurt. A real fight teaches more. [A]
+- People are afraid. Somebody with a bad wound, or alone against three, runs home, and the soldiers of the other side let this person go. So most people live after a fight. A person with no military job runs at the first wound. Who runs is no soldier any more, until the player gives a new order. [A]
+- A wound heals in some days with food, sleep and a warm home. Without food, it does not heal. [A]
+- The dead leave their goods on the ground, and the family is sad. [A]
+- Nobody can hurt a child, and children never fight. [A]
+- An attack with no war is an incident, and not a war. The first one makes the neighbor sad, and a messenger asks for a payment. A second one before the payment, or a death, closes the doors. Then presents open them again, as for cut trees. Blows of the same city with less than a minute between them are one attack. [A]
+- In a war, soldiers spare the messengers. Else nobody could offer peace. [A]
 
 ## Camera and input
 
@@ -151,6 +170,7 @@ A job has a target. The target is a place or another entity. [P]
 - Candidates: Egypt, Greece, Carthage, Kush, Aksum, Persia, China, Maurya India, the Celts, the Maya. [A] Mali, the Aztecs and the Mongols. [P]
 - Each civilization shows its best time. In a free game, peoples who never met can be neighbors. A campaign follows history. [A, approved by the person]
 - What joins them is the way of life: people, animals, water and wind move everything, and hands do the work and the fight. [A, approved by the person]
+- Clothes, hair and hats show the people from far: white linen and black wigs in Egypt, folds and patterned borders in Greece, long robes and caps in Carthage. A neighbor of any people still wears blue and green. [A]
 - **No guns and no cannons.** Early gunpowder can be the mark of a civilization that knew it, such as fire arrows or a bomb from a catapult. It is about as strong as a bow, a crossbow or a catapult. China has fireworks. [P]
 - A later time is not an advantage by itself. Knowledge such as the stirrup costs work, and others can learn it. [A, approved by the person]
 - No medieval Europe with knights and castles for now. It would take away the ancient mood. [A, approved by the person]

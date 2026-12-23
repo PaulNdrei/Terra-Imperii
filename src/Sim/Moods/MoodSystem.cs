@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -168,7 +169,7 @@ public sealed class MoodSystem : ISystem
     // Nobody works at night, so the night changes nothing. The player gives work to a led person with each key.
     private static long IdleSince(World world, Entity person, long before)
     {
-        var hasWork = world.Has<Job>(person) || world.Has<Controlled>(person)
+        var hasWork = world.Has<Job>(person) || world.Has<Controlled>(person) || world.Has<Duty>(person)
             || (world.TryGet<Errand>(person, out var errand) && errand.Kind < ErrandKind.Eat);
         return hasWork || !Body.IsAdult(world.Get<Citizen>(person), world.Now) ? -1
             : before < 0 && !Clock.IsNight(world.Now) ? world.Now

@@ -266,4 +266,40 @@ public sealed class FlockTests
         town.WaitUntil(Day + 300);
         Assert.True(Flocks.IsHome(town.World, fold));
     }
+
+    [Fact]
+    public void Nobody_leads_the_sheep_of_a_fold_that_is_taken_down()
+    {
+        var (town, fold, shepherd) = Pasture();
+        Shorn(town, fold);
+        town.Until(() => town.World.TryGet<Doing>(shepherd, out var doing) && doing.Act.Deed == Deed.Herd, 1_500);
+        town.World.Set(fold, new Demolition(town.World.Now, null));
+        town.Run(Flocks.WatchTicks + 50);
+        Assert.False(town.World.TryGet<Errand>(shepherd, out var errand) && errand.Kind == ErrandKind.Herd);
+        Assert.Equal(Refusal.NotReady, ActionRules.Check(town.World, shepherd, new Act(Deed.Herd, fold.Id)));
+    }
+
+    [Fact]
+    public void A_shepherd_on_a_road_does_not_lose_the_flock_and_leads_it_into_the_fold()
+    {
+        var town = new SmallTown(200);
+        var fold = town.Building(BuildingType.Sheepfold, 28, 28);
+        var shepherd = town.Person(30, 38);
+        town.World.Set(shepherd, new Job(fold.Id, true));
+        Shorn(town, fold);
+        for (var r = 38; r < 170; r++)
+        {
+            town.Building(BuildingType.Road, 31, r);
+        }
+        town.World.Set(shepherd, new Controlled());
+        town.World.Remove<Doing>(shepherd);
+        town.World.Remove<Errand>(shepherd);
+        town.Do(shepherd, Act.WalkTo(fold));
+        town.Do(shepherd, Act.WalkTo(SmallTown.At(31, 168)), 3_000);
+        Assert.True(Reach.Near(FlockOf(town, fold).At, town.World.Get<Position>(shepherd), Flocks.Call));
+        town.Do(shepherd, Act.WalkTo(fold), 3_000);
+        town.Run(200);
+        Assert.True(Flocks.IsTimeToGraze(town.World.Now));
+        Assert.True(Flocks.IsHome(town.World, fold));
+    }
 }

@@ -24,6 +24,9 @@ public enum ErrandKind : byte
     /// <summary>Sit in a lesson of a school.</summary>
     Learn,
 
+    /// <summary>Practice with weapons in a training ground.</summary>
+    Train,
+
     /// <summary>Lead the sheep of a sheepfold to the grass and home.</summary>
     Herd,
 

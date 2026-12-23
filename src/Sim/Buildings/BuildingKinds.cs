@@ -21,6 +21,7 @@ public enum BuildingType : byte
     Temple,
     Market,
     School,
+    TrainingGround,
     Sheepfold,
     Weaver,
 }
@@ -135,6 +136,12 @@ public static class BuildingKinds
         {
             Jobs = 1,
             Recipe = new(Deed.Teach, Amounts.Of((Good.Bread, 3), (Good.Wood, 1)), Good.None, 0, 240_000),
+        },
+        // TrainingGround: a yard with a fence, posts and wooden swords
+        new(7, 6, Amounts.Of((Good.Wood, 14), (Good.Stone, 4)), 70_000, 1_500)
+        {
+            Jobs = 4,
+            Skill = Skill.Fighting,
         },
         // Sheepfold: one batch is the wool of one sheep, and only in spring.
         new(7, 6, Amounts.Of((Good.Wood, 10)), 50_000, 2_500)

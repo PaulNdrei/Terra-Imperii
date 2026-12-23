@@ -52,6 +52,9 @@ internal static class GoodMeshes
             case Good.Water:
                 Jar(sculpt);
                 break;
+            case Good.Spear or Good.Sword or Good.Sling or Good.Shield:
+                ArmMeshes.Draw(sculpt, good);
+                break;
             default:
                 // It lies flat, so that the next one can lie on it.
                 Tools.Axe(sculpt, new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2) * new Basis(Vector3.Back, Mathf.Pi / 2), new(0.33f, 0.028f, -0.12f)));

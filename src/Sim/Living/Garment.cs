@@ -1,6 +1,7 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 
 namespace Terra.Sim.Living;
 
@@ -20,7 +21,7 @@ public sealed record Garment(long Until)
     public static int Missing(World world, int city)
     {
         var end = ((world.Now / Calendar.TicksPerYear) + 1) * Calendar.TicksPerYear;
-        return Ownership.All<Needs>(world, city).Count(item => Wears(world, item.Entity)
+        return Ownership.All<Needs>(world, city).Count(item => Wears(world, item.Entity) && !world.Has<Leaving>(item.Entity)
             && !(world.TryGet<Garment>(item.Entity, out var garment) && garment.Until >= end));
     }
 

@@ -14,6 +14,9 @@ public static class Storage
     /// <summary>A workshop keeps the goods for this many batches.</summary>
     private const int Batches = 4;
 
+    /// <summary>The most units of each weapon, and of the shield, in a training ground.</summary>
+    private const int Rack = 4;
+
     /// <summary>The most units of the good that the building or the site takes.</summary>
     public static int Limit(World world, Entity entity, Good good)
     {
@@ -33,6 +36,10 @@ public static class Storage
         if (kind.ShelfLimit > 0)
         {
             return GoodKinds.Of(good).Stored ? Gains.Of(world, entity, Gain.Shelves, kind.ShelfLimit) : 0;
+        }
+        if (GoodKinds.IsArm(good))
+        {
+            return world.Get<Building>(entity).Type == BuildingType.TrainingGround ? Rack : 0;
         }
         if (good == Good.Tool)
         {

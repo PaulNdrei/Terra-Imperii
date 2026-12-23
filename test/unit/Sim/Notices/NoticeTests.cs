@@ -287,6 +287,12 @@ public sealed class NoticeTests
         Assert.Equal(2, Missing(Severity.Info));
         Assert.Equal(1, Missing(Severity.Info, (Good.Clothes, 1)));
 
+        // Who leaves the city needs no clothes from it.
+        var leaver = town.World.All<Needs>().First(item => !town.World.Has<Garment>(item.Entity)).Entity;
+        town.World.Set(leaver, new Leaving(new(0, 0), town.World.Now));
+        Assert.Equal(1, Missing(Severity.Info));
+        town.World.Remove<Leaving>(leaver);
+
         // Wool helps only when somebody can weave it.
         Assert.Equal(2, Missing(Severity.Info, (Good.Wool, 5)));
         town.Building(BuildingType.Weaver, 50, 40);

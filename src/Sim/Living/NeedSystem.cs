@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
@@ -68,7 +69,7 @@ public sealed class NeedSystem : ISystem
         var harm = hunger + dry + cold;
         // The young and the old suffer more, and so does a weak body.
         var frailty = age is < Body.AdultAge or > OldAge ? 130 : 150 - citizen.Fitness;
-        next = next with { Health = Within(harm == 0 ? needs.Health + Healing : needs.Health - Math.Max(1, harm * frailty / 100)) };
+        next = next with { Health = Within(harm == 0 ? needs.Health + Wounds.Healing(world, person, needs, isAsleep, Healing) : needs.Health - Math.Max(1, harm * frailty / 100)) };
         if (next.Health == 0)
         {
             var cause = cold > 0 ? DeathCause.Cold : dry > 0 ? DeathCause.Thirst : DeathCause.Hunger;

@@ -27,7 +27,24 @@ internal static class SaveSteps
         // 6: the history of the city. An old city has none, so its charts begin when the player opens it.
         _ => { },
 
-        // 7: sheep, wool and warm clothes. Nobody has practice in these two trades yet.
+        // 7: a neighbor knows what its last visitor said. A save from before the neighbors has no relation.
+        saved =>
+        {
+            const string Relation = "Terra.Sim.Diplomacy.Relation";
+            if (saved.Kinds.Any(kind => kind.Name == Relation))
+            {
+                saved.AddField(Relation, "Topic", _ => "None");
+            }
+        },
+
+        // 8: combat. Nobody of an old city has practice with weapons, and nobody died in a fight.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Citizens.Skills", "Fighting", _ => 0L);
+            saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
+        },
+
+        // 9: sheep, wool and warm clothes. Nobody has practice in these two trades yet.
         saved =>
         {
             saved.AddField("Terra.Sim.Citizens.Skills", "Herding", _ => 0L);

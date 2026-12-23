@@ -34,10 +34,10 @@ def build(m):
     m.work(
         (0.0, 1.35, 0.03, 0),  # the trainer looks over the ring to the gate
         (-3.55, -2.7, 0.03, -90), (-3.55, 0.1, 0.03, -90), (3.75, 0.7, 0.03, 90), (3.75, -2.2, 0.03, 90),
-        (2.45, 2.95, 0.03, 115),
+        (2.45, 2.95, 0.03, 166),
         (-0.8, -1.45, 0.03, 90), (0.8, -1.45, 0.03, -90),
         (HORSE[0], HORSE[1] - 0.85, 0.03, 180), (1.9, -4.45, 0.03, 90),
-        (-3.75, 4.12, 0.42, 0), (-2.85, 4.12, 0.42, 0),
+        (-3.75, 4.12, 0.37, 0), (-2.85, 4.12, 0.37, 0),
     )  # fmt: skip
     m.marker("Store", 0.4, 3.2, 0.03)
     _site(m.stages)
@@ -47,7 +47,12 @@ def build(m):
 
 
 def _ground(b):
-    furniture.ground(b, [(-X, -Y), (0, -Y), (X, -Y), (X, 0), (X, Y), (0, Y), (-X, Y), (-X, 0)], 0.02, color=SAND, rings=5, soft=0)
+    # Small squares keep the shadow of each post near its foot.
+    nx, ny = 22, 18
+    for i in range(nx):
+        for j in range(ny):
+            a, e = [-X + 2 * X * (i + k) / nx for k in (0, 1)], [-Y + 2 * Y * (j + k) / ny for k in (0, 1)]
+            b.face([(a[0], e[0], 0.02), (a[1], e[0], 0.02), (a[1], e[1], 0.02), (a[0], e[1], 0.02)], b.pick(SAND, 0.008))
     furniture.ground(b, [(-1.3, -Y - 1.0), (1.3, -Y - 1.0), (1.45, -Y + 0.3), (-1.45, -Y + 0.3)], 0.028, color=SAND, rings=2, soft=0)
 
 
@@ -171,7 +176,7 @@ def _horse(b):
             b.beam((-0.84, y, 1.6), (-0.82, y, 1.76), 0.04, 0.05, c.DARK_WOOD)
         b.beam((-0.5, 0, 1.24), (-0.8, 0, 1.66), 0.05, 0.14, c.DARK_WOOD)
         b.beam((0.6, 0, 1.05), (0.8, 0, 0.55), 0.09, 0.09, c.DARK_WOOD)
-        rings = [[(x, math.cos(a) * 0.275, 0.98 + math.sin(a) * 0.275) for a in (math.radians(-20 + 220 * k / 7) for k in range(8))] for x in (0.3, -0.28)]
+        rings = [[(x, math.cos(a) * 0.275, 0.98 + math.sin(a) * 0.275) for a in (math.radians(-20 + 220 * k / 7) for k in range(8))] for x in (-0.28, 0.3)]
         b.loft(rings, lambda *_: c.RED, smooth=False, top=False, closed=False)
 
 
@@ -214,8 +219,7 @@ def _shed(m):
 
 
 def _under_the_roof(i):
-    x0, y0, x1, y1 = SHED
-    z, back = 0.034, y1 - 0.14
+    z, back = 0.034, SHED[3] - 0.14
     # The rack with wooden swords. They are heavier than real ones.
     with i.placed(-0.55, back - 0.25, z):
         for side in (-0.95, 0.95):
@@ -229,15 +233,15 @@ def _under_the_roof(i):
         with i.placed(-4.72 + k * 0.78, back - 0.08, 1.02, scale=0.82):
             shield(i, tone, 1.0, trim=c.DARK_RED if tone is c.YELLOW else c.YELLOW)
     # The low bench for a rest, and the water.
-    i.box(-3.3, 4.12, z + 0.31, 2.2, 0.4, 0.07, c.WOOD, bevel=0.025, bottom=True)
+    i.box(-3.3, 4.12, z + 0.26, 2.2, 0.4, 0.07, c.WOOD, bevel=0.025, bottom=True)
     for x in (-4.2, -2.4):
-        i.box(x, 4.12, z, 0.1, 0.32, 0.31, c.DARK_WOOD, bevel=0.0)
+        i.box(x, 4.12, z, 0.1, 0.32, 0.26, c.DARK_WOOD, bevel=0.0)
     props.barrel(i, 1.1, 4.3, z, 0.95)
     i.lathe(1.1, 4.3, z + 0.92, [(0.25, 0.034), (0.05, 0.045)], c.WATER, sides=9)
     i.beam((1.1, 4.22, z + 0.98), (1.32, 4.0, z + 1.18), 0.04, 0.04, c.PALE_WOOD)
     props.amphora(i, 1.2, 3.55, z, 0.85)
     props.pot(i, 0.75, 4.55, z, 0.34, fill=c.WATER)
-    # Padded coats and helmets on the chest.
+    # Two helmets on a chest, and a padded coat with its helmet on a stand.
     furniture.chest(i, -4.75, 3.1, z, 0.95, turn=90)
     for dy in (-0.2, 0.22):
         i.lathe(-4.75, 3.1 + dy, z + 0.56, [(0.17, 0), (0.17, 0.05), (0.14, 0.17), (0.05, 0.24)], c.BRONZE, sides=9)

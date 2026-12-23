@@ -112,8 +112,8 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     /// <summary>Goes to a view, softly.</summary>
     public void Show(CameraView view) => (_focus, _zoom, _turn, _tilt) = (new(view.X, view.Z), view.Zoom, view.Turn, view.Tilt);
 
-    /// <summary>Stands at a view at once.</summary>
-    public void Set(CameraView view)
+    /// <summary>Goes to a view with no way to it.</summary>
+    public void ShowAtOnce(CameraView view)
     {
         Show(view);
         (_shownFocus, _shownView) = (Focus, Angles);

@@ -17,11 +17,13 @@ public sealed class GameClock : IDisposable
     // The picture stays this far behind the rules, in ticks. It hides a tick that comes a little late.
     private const double Behind = 1.2;
     private const double MostSecondsLate = 0.5;
+    private const int MostTimes = 2_000;
 
     private readonly World _rules;
     private readonly bool _hasThread;
     private readonly ConcurrentQueue<Order> _orders = new();
     private readonly ConcurrentQueue<World> _copies = new();
+    private readonly ConcurrentQueue<double> _times = new();
     private readonly AutoResetEvent _call = new(false);
     private readonly Thread? _thread;
     private volatile bool _closing;
@@ -187,9 +189,26 @@ public sealed class GameClock : IDisposable
         }
     }
 
+    /// <summary>The seconds of each tick since the last call, for the benchmark.</summary>
+    public IReadOnlyList<double> TakeTimes()
+    {
+        List<double> times = [];
+        while (_times.TryDequeue(out var time))
+        {
+            times.Add(time);
+        }
+        return times;
+    }
+
     private void Tick()
     {
+        var start = Stopwatch.GetTimestamp();
         _rules.Tick();
+        _times.Enqueue(Stopwatch.GetElapsedTime(start).TotalSeconds);
+        if (_times.Count > MostTimes)
+        {
+            _times.TryDequeue(out _);
+        }
         Show();
     }
 

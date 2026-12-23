@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Benchmark;
 using Terra.Game.Interface;
 using Terra.Game.Saves;
 using Terra.Play.Build;
@@ -66,12 +67,18 @@ internal sealed partial class Robot
     {
         "waits" => Waiting.Drafts(play.World).Count >= number,
         "skipped" => Session.Folder.HidesNewer == (number > 0),
+        "trip" => Of<TripRun>().Any() == (number > 0),
+        "trip-end" => Of<TripRun>().Any(trip => trip.IsEnding),
+        "result" => Of<ResultPage>().Any() == (number > 0),
         "saves" => Session.Folder.List().Count == number,
         "same" => (play.World.Now, play.World.StateHash()) == _remembered,
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
         "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),
         _ => null,
     };
+
+    private IEnumerable<T> Of<T>()
+        where T : Node => GetTree().Root.FindChildren("*", owned: false).OfType<T>();
 
     private Vector2 MenuButton(string key) =>
         GetTree().Root.FindChildren("*", owned: false).OfType<StoneButton>().FirstOrDefault(button => button.Key == key && button.IsVisibleInTree())?.GetGlobalRect().GetCenter()

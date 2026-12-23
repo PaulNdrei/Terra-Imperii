@@ -38,7 +38,7 @@ internal sealed partial class SaveRow : HBoxContainer
             words.AddChild(Style.Text(texts["saves.auto"], 14, Style.SoftInk));
         }
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        var inside = Style.Row(14, Picture(save, new(PictureWidth, Height - 12)), words);
+        var inside = Style.Row(14, Picture(save.Picture, new(PictureWidth, Height - 12)), words);
         inside.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         inside.OffsetLeft = 6;
         row.AddChild(inside);
@@ -51,10 +51,10 @@ internal sealed partial class SaveRow : HBoxContainer
     }
 
     /// <summary>The small picture of a save, or an empty plate.</summary>
-    public static Control Picture(SavedGame save, Vector2 size)
+    public static Control Picture(IReadOnlyList<byte> picture, Vector2 size)
     {
         var image = new Image();
-        var isGood = save.Picture.Count > 0 && image.LoadJpgFromBuffer([.. save.Picture]) == Error.Ok;
+        var isGood = picture.Count > 0 && image.LoadJpgFromBuffer([.. picture]) == Error.Ok;
         return Style.Quiet(new TextureRect
         {
             Texture = isGood ? ImageTexture.CreateFromImage(image) : null,

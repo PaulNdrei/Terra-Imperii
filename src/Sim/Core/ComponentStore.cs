@@ -3,6 +3,14 @@ namespace Terra.Sim.Core;
 /// <summary>All components of one type, in the order of the entity numbers.</summary>
 internal abstract class ComponentStore
 {
+    /// <summary>A part has this many places, as a power of 2.</summary>
+    protected const int Bits = 6;
+    protected const int Size = 1 << Bits;
+    protected const int Mask = Size - 1;
+
+    // Both objects of a part: 8 bytes for each place, and what .NET adds.
+    private const int PartBytes = (8 * Size) + 90;
+
     private static int s_kinds;
 
     public long Revision { get; protected set; }
@@ -24,6 +32,15 @@ internal abstract class ComponentStore
         return store;
     }
 
+    /// <summary>
+    /// The memory of the store for one more entity, after the entity with the number before. A file from another person can
+    /// put each entity alone in a part.
+    /// </summary>
+    public static long BytesFor(int before, int id) =>
+        (before == 0 || before >> Bits != id >> Bits ? PartBytes : 0)
+        + (before == 0 || before >> (2 * Bits) != id >> (2 * Bits) ? PartBytes : 0)
+        + (((id >> (2 * Bits)) - (before >> (2 * Bits))) * 2 * 8);
+
     /// <summary>A small number for each component type of this program. It is not part of any state.</summary>
     protected static int NewKind() => Interlocked.Increment(ref s_kinds) - 1;
 
@@ -36,19 +53,21 @@ internal abstract class ComponentStore
     public abstract IEnumerable<(int Id, object Component)> Items();
 }
 
+/// <summary>
+/// The components are in small leaves, and the number of the entity says where. So a question is only three steps. A copy
+/// of the world shares the leaves, and a change copies one leaf and not the whole list.
+/// </summary>
 internal sealed class ComponentStore<T> : ComponentStore
     where T : class
 {
     public static readonly int Kind = NewKind();
 
-    // Two arrays with the same order. A new entity has the highest number, so most inserts go to the end.
-    private int[] _ids = new int[8];
-    private T[] _values = new T[8];
+    private Branch?[] _root = [];
     private (Entity, T)[]? _list;
 
-    // A copy uses the same arrays until one of the two worlds changes them. Most types do not change in a tick.
-    private bool _sharesIds;
-    private bool _sharesValues;
+    // Only a part with this mark belongs to this store alone. A copy gives a new mark to both stores.
+    private object _mark = new();
+    private bool _ownsRoot = true;
 
     public override int Count { get; protected set; }
 
@@ -58,21 +77,20 @@ internal sealed class ComponentStore<T> : ComponentStore
 
     public T? Find(int id)
     {
-        var at = Array.BinarySearch(_ids, 0, Count, id);
-        return at < 0 ? null : _values[at];
+        var at = id >> (2 * Bits);
+        return (uint)at < (uint)_root.Length ? _root[at]?.Leaves[(id >> Bits) & Mask]?.Items[id & Mask] : null;
     }
 
     public void Set(int id, T component)
     {
-        var at = Count > 0 && _ids[Count - 1] < id ? ~Count : Array.BinarySearch(_ids, 0, Count, id);
-        OwnValues();
-        if (at < 0)
+        var leaf = OwnLeaf(id);
+        ref var item = ref leaf.Items[id & Mask];
+        if (item == null)
         {
-            OwnIds();
-            Insert(~at, id);
-            at = ~at;
+            leaf.Count++;
+            Count++;
         }
-        _values[at] = component;
+        item = component;
         Changed();
     }
 
@@ -80,17 +98,20 @@ internal sealed class ComponentStore<T> : ComponentStore
 
     public override bool Remove(int id)
     {
-        var at = Array.BinarySearch(_ids, 0, Count, id);
-        if (at < 0)
+        if (Find(id) == null)
         {
             return false;
         }
-        OwnValues();
-        OwnIds();
+        var leaf = OwnLeaf(id);
+        leaf.Items[id & Mask] = null;
         Count--;
-        Array.Copy(_ids, at + 1, _ids, at, Count - at);
-        Array.Copy(_values, at + 1, _values, at, Count - at);
-        _values[Count] = null!;
+        // The numbers of the entities only grow, so an empty part would stay for ever.
+        if (--leaf.Count == 0)
+        {
+            ref var branch = ref _root[id >> (2 * Bits)];
+            branch!.Leaves[(id >> Bits) & Mask] = null;
+            branch = --branch.Count == 0 ? null : branch;
+        }
         Changed();
         return true;
     }
@@ -100,25 +121,31 @@ internal sealed class ComponentStore<T> : ComponentStore
     {
         if (_list == null)
         {
-            _list = new (Entity, T)[Count];
-            for (var i = 0; i < Count; i++)
+            var list = new (Entity, T)[Count];
+            var next = 0;
+            foreach (var (first, leaf) in Leaves())
             {
-                _list[i] = (new(_ids[i]), _values[i]);
+                for (var i = 0; i < Size; i++)
+                {
+                    if (leaf.Items[i] is { } item)
+                    {
+                        list[next++] = (new(first + i), item);
+                    }
+                }
             }
+            _list = list;
         }
         return _list;
     }
 
     public override ComponentStore Copy()
     {
-        _sharesIds = _sharesValues = true;
+        (_mark, _ownsRoot) = (new(), false);
         return new ComponentStore<T>
         {
-            _ids = _ids,
-            _values = _values,
+            _root = _root,
+            _ownsRoot = false,
             _list = _list,
-            _sharesIds = true,
-            _sharesValues = true,
             Count = Count,
             Revision = Revision,
         };
@@ -126,26 +153,58 @@ internal sealed class ComponentStore<T> : ComponentStore
 
     public override IEnumerable<(int Id, object Component)> Items()
     {
-        for (var i = 0; i < Count; i++)
+        foreach (var (first, leaf) in Leaves())
         {
-            yield return (_ids[i], _values[i]);
+            for (var i = 0; i < Size; i++)
+            {
+                if (leaf.Items[i] is { } item)
+                {
+                    yield return (first + i, item);
+                }
+            }
         }
     }
 
-    private void OwnIds()
+    // In the order of the numbers.
+    private IEnumerable<(int First, Leaf Leaf)> Leaves()
     {
-        if (_sharesIds)
+        for (var at = 0; at < _root.Length; at++)
         {
-            (_ids, _sharesIds) = ([.. _ids], false);
+            for (var i = 0; _root[at] is { } branch && i < Size; i++)
+            {
+                if (branch.Leaves[i] is { } leaf)
+                {
+                    yield return (((at << Bits) + i) << Bits, leaf);
+                }
+            }
         }
     }
 
-    private void OwnValues()
+    // The leaf of this number, for a change. It copies only the parts on the way to it that another world can see.
+    private Leaf OwnLeaf(int id)
     {
-        if (_sharesValues)
+        var at = id >> (2 * Bits);
+        if (at >= _root.Length)
         {
-            (_values, _sharesValues) = ([.. _values], false);
+            Array.Resize(ref _root, Math.Max(at + 1, _root.Length * 2));
+            _ownsRoot = true;
         }
+        else if (!_ownsRoot)
+        {
+            (_root, _ownsRoot) = ([.. _root], true);
+        }
+        ref var branch = ref _root[at];
+        if (branch?.Mark != _mark)
+        {
+            branch = new(_mark, branch);
+        }
+        ref var leaf = ref branch.Leaves[(id >> Bits) & Mask];
+        if (leaf?.Mark != _mark)
+        {
+            branch.Count += leaf == null ? 1 : 0;
+            leaf = new(_mark, leaf);
+        }
+        return leaf;
     }
 
     private void Changed()
@@ -154,16 +213,21 @@ internal sealed class ComponentStore<T> : ComponentStore
         _list = null;
     }
 
-    private void Insert(int at, int id)
+    private sealed class Branch(object mark, Branch? before)
     {
-        if (Count == _ids.Length)
-        {
-            Array.Resize(ref _ids, Count * 2);
-            Array.Resize(ref _values, Count * 2);
-        }
-        Array.Copy(_ids, at, _ids, at + 1, Count - at);
-        Array.Copy(_values, at, _values, at + 1, Count - at);
-        _ids[at] = id;
-        Count++;
+        public object Mark { get; } = mark;
+
+        public Leaf?[] Leaves { get; } = before == null ? new Leaf?[Size] : [.. before.Leaves];
+
+        public int Count { get; set; } = before?.Count ?? 0;
+    }
+
+    private sealed class Leaf(object mark, Leaf? before)
+    {
+        public object Mark { get; } = mark;
+
+        public T?[] Items { get; } = before == null ? new T?[Size] : [.. before.Items];
+
+        public int Count { get; set; } = before?.Count ?? 0;
     }
 }

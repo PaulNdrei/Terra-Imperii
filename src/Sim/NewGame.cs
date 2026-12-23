@@ -2,6 +2,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Terrain.Generation;
+using Terra.Sim.Terrain.Maps;
 
 namespace Terra.Sim.Terrain;
 
@@ -16,7 +17,25 @@ public static class NewGame
         var world = new World(seed, systems);
         LandGenerator.Fill(world, seed);
         Village.Settle(world, seed);
-        if (hasNeighbor && NeighborSite.Find(world) is { } place)
+        return hasNeighbor ? WithNeighbor(world, seed) : world;
+    }
+
+    /// <summary>The names of the maps of real places, for <see cref="Create(string, IReadOnlyList{ISystem}, bool)"/>.</summary>
+    public static IReadOnlyList<string> Maps => RealMap.Names;
+
+    /// <summary>A world on a real part of the Earth, such as "latium". It is the same one each time.</summary>
+    public static World Create(string map, IReadOnlyList<ISystem> systems, bool hasNeighbor = false)
+    {
+        var place = RealMap.Load(map);
+        var world = new World(place.Seed, systems);
+        LandGenerator.Fill(world, place);
+        Village.Settle(world, place.Seed);
+        return hasNeighbor ? WithNeighbor(world, place.Seed) : world;
+    }
+
+    private static World WithNeighbor(World world, ulong seed)
+    {
+        if (NeighborSite.Find(world) is { } place)
         {
             var city = world.Create();
             world.Set(city, new City(NeighborSite.Name(seed), place));

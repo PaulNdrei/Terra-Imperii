@@ -80,14 +80,11 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _people = new PeopleView(_clock, land, _city, crowd);
         var chips = new Chips();
         AddChild(chips);
+        var sounds = new PeopleSounds(_clock, land);
+        _people.Worked += sounds.Work;
+        crowd.Stepped += sounds.Step;
         _people.Struck += (blow, place) =>
         {
-            Sounds.PlayAt(blow.Motion switch
-            {
-                Move.Chop => Sound.Axe,
-                Move.DigStone => Sound.Pick,
-                _ => Sound.Hammer,
-            }, place);
             chips.Fly(blow.Motion, place, blow.Direction);
             _direct.Feel(blow.Person);
         };

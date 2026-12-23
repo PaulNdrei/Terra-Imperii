@@ -64,10 +64,12 @@ public sealed class WalkingTests
 
     [Theory]
     [MemberData(nameof(Seeds))]
-    public void Each_tree_and_outcrop_stands_where_a_walker_from_the_start_can_come(ulong seed)
+    public void Each_tree_and_outcrop_stands_where_a_walker_from_the_start_can_come(ulong seed) =>
+        AllCanBeReached(Lands.World(seed));
+
+    internal static void AllCanBeReached(World world)
     {
-        var world = Lands.World(seed);
-        var land = Lands.Of(seed);
+        var land = world.All<Land>().Single().Component;
         var reached = SettlementTests.Walkable(land);
         var cut = world.All<Position>().Select(item => item.Component).Where(at =>
         {

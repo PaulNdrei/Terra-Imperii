@@ -20,16 +20,24 @@ public sealed class NeighborTests
     {
         for (ulong seed = 1; seed <= 6; seed++)
         {
-            var world = NewGame.Create(seed, [], true);
-            var (city, _) = Assert.Single(world.All<City>());
-            Assert.Equal(Kinds(world, Ownership.FirstCity), Kinds(world, city.Id));
-            Assert.Equal(Ownership.All<Citizen>(world, Ownership.FirstCity).Count, Ownership.All<Citizen>(world, city.Id).Count);
-            var (ours, theirs) = (Door(world, Ownership.FirstCity), Door(world, city.Id));
-            Assert.True(Math.Max(Math.Abs(ours.C - theirs.C), Math.Abs(ours.R - theirs.R)) > 50);
-            Assert.True(new Ways().CanReach(world, ours, theirs));
-            var buildings = Ownership.All<Building>(world, city.Id).Select(item => item.Component).ToArray();
-            Assert.DoesNotContain(world.All<Tree>(), tree => buildings.Any(building => building.Covers(Cell.Of(world.Get<Position>(tree.Entity)))));
+            HasAFairNeighbor(NewGame.Create(seed, [], true));
         }
+    }
+
+    [Fact]
+    public void A_map_of_a_real_place_has_a_neighbor_too() =>
+        Assert.All(NewGame.Maps, name => HasAFairNeighbor(NewGame.Create(name, [], true)));
+
+    private static void HasAFairNeighbor(World world)
+    {
+        var (city, _) = Assert.Single(world.All<City>());
+        Assert.Equal(Kinds(world, Ownership.FirstCity), Kinds(world, city.Id));
+        Assert.Equal(Ownership.All<Citizen>(world, Ownership.FirstCity).Count, Ownership.All<Citizen>(world, city.Id).Count);
+        var (ours, theirs) = (Door(world, Ownership.FirstCity), Door(world, city.Id));
+        Assert.True(Math.Max(Math.Abs(ours.C - theirs.C), Math.Abs(ours.R - theirs.R)) > 50);
+        Assert.True(new Ways().CanReach(world, ours, theirs));
+        var buildings = Ownership.All<Building>(world, city.Id).Select(item => item.Component).ToArray();
+        Assert.DoesNotContain(world.All<Tree>(), tree => buildings.Any(building => building.Covers(Cell.Of(world.Get<Position>(tree.Entity)))));
     }
 
     // The save is from the moment when the first messenger is on the way.

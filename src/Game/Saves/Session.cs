@@ -60,7 +60,12 @@ internal static class Session
         return start ?? (Arguments.Value("benchmark") is not null ? ForTrip() : IsForPlayer ? Menu() : ForOptions());
     }
 
-    public static Start New(ulong map) => new(NewGame.Create(map, [], Arguments.Value("neighbor") != "0"), new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
+    // A picture or a measure can ask for a land with one city.
+    private static bool HasNeighbor => Arguments.Value("neighbor") != "0";
+
+    public static Start New(ulong map) => New(NewGame.Create(map, [], HasNeighbor));
+
+    private static Start New(SimWorld world) => new(world, new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
 
     /// <summary>The town of the benchmark. It is the same each time.</summary>
     public static Start ForTrip()
@@ -99,10 +104,10 @@ internal static class Session
         tree.ReloadCurrentScene();
     }
 
-    // `--seed=2` and the options of `Demo` make the city of a picture or a test.
+    // `--map=latium` opens a real place. `--seed=2` and the options of `Demo` make the city of a picture or a test.
     private static Start ForOptions()
     {
-        var start = New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
+        var start = Arguments.Value("map") is { } map ? New(NewGame.Create(map, [], HasNeighbor)) : New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
         Demo.Prepare(start.World);
 
         // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.

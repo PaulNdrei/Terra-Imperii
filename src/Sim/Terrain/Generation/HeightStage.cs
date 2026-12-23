@@ -2,22 +2,22 @@ using Terra.Sim.Core;
 
 namespace Terra.Sim.Terrain.Generation;
 
-/// <summary>The coast and the hills. A real map replaces only this stage.</summary>
+/// <summary>The coast and the hills of a map from a number. <see cref="Maps.RealStage"/> makes those of a real place.</summary>
 internal static class HeightStage
 {
     private const int One = WholeMath.One;
 
     public static void Run(LandDraft draft, FixedNoise noise)
     {
-        for (var r = 0; r <= LandDraft.Rows; r++)
+        for (var r = 0; r <= draft.Rows; r++)
         {
             var z = r * Land.CellSize;
             var shore = Shore(noise, z);
-            for (var c = 0; c <= LandDraft.Columns; c++)
+            for (var c = 0; c <= draft.Columns; c++)
             {
                 var x = c * Land.CellSize;
                 var inland = x - shore;
-                var index = LandDraft.At(c, r);
+                var index = draft.At(c, r);
                 draft.Inland[index] = inland;
                 draft.Height[index] = Base(inland) + Hills(noise, x, z, inland);
             }
@@ -31,7 +31,8 @@ internal static class HeightStage
         + (int)(26_000L * noise.At(2, 32_000, z, 64_000) / One)
         + (int)(5_000L * noise.At(3, 9_000, z, 18_000) / One);
 
-    private static int Base(int inland) =>
+    /// <summary>The floor of the sea and the coast, by the distance to the shore.</summary>
+    public static int Base(int inland) =>
         inland < 0 ? Math.Max(-12_000, inland / 12)
         : inland < 30_000 ? inland / 20
         : 1_500 + ((inland - 30_000) / 60);

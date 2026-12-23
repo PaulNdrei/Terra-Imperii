@@ -42,6 +42,12 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     /// <summary>A blow of a tool that the player can hear.</summary>
     public event Action<Blow, Vector3>? Struck;
 
+    /// <summary>
+    /// A person did some work since the last picture. The numbers are the seconds of the motion before and now. The sounds
+    /// follow it.
+    /// </summary>
+    public event Action<Entity, Move, double, double, Vector3>? Worked;
+
     public void Show(double delta)
     {
         var world = clock.Shown;
@@ -146,7 +152,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             body.Direction = Mathf.LerpAngle(body.Direction, Mathf.Atan2(way.X, way.Y), 1 - Mathf.Exp(-TurnSpeed * step * Math.Max(1, speed)));
         }
-        Advance(person, body, motion, motion == Move.Walk ? pace : 1, step * speed, new(place.X, body.High.Value, place.Y));
+        var turned = Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
+        Advance(person, body, motion, motion == Move.Walk ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y));
 
         if (body.Look is null || body.Age != Terra.Sim.Citizens.Body.Age(citizen, world.Now))
         {
@@ -161,24 +168,25 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             : LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
         float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
-            : Swing.Seconds(motion) is var beat and > 0 ? body.Progress / beat : null;
+            : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
             person.Id, new(place.X, body.High.Value, place.Y), body.Direction, body.Look,
             motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : ToolOf(person, hands, motion), motion == Move.Sow ? Load.Basket : load);
     }
 
-    private void Advance(Entity person, Body body, Move motion, float pace, float step, Vector3 place)
+    private void Advance(Entity person, Body body, Move motion, float pace, float step, float? turned, Vector3 place)
     {
         if (motion != body.Motion)
         {
-            (body.Motion, body.Progress) = (motion, motion == Move.Walk ? 0 : SoftNoise.Hash(person.Id, 2, 350) * 0.4f);
+            (body.Motion, body.Progress) = (motion, motion == Move.Walk ? 0 : turned ?? SoftNoise.Hash(person.Id, 2, 350) * 0.4f);
         }
         var before = body.Progress;
-        body.Progress += pace * step;
+        body.Progress = turned ?? body.Progress + (pace * step);
         if (Swing.Seconds(motion) is var beat and > 0 && Mathf.Floor(before / beat) != Mathf.Floor(body.Progress / beat))
         {
             Struck?.Invoke(new(person.Id, motion, body.Direction), place);
         }
+        Worked?.Invoke(person, motion, before, body.Progress, place);
     }
 
     // The building of an action, when the person is in it. A meal has no target: the person eats where the food was.
@@ -302,7 +310,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         };
     }
 
-    private static Move MotionOf(Deed deed) => deed switch
+    internal static Move MotionOf(Deed deed) => deed switch
     {
         Deed.Chop => Move.Chop,
         Deed.Build or Deed.Demolish => Move.Hammer,
@@ -358,19 +366,3 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
 /// <param name="Direction">The side of the face, or null to look where the body goes.</param>
 /// <param name="IsAtEyes">The camera is at the eyes.</param>
 internal readonly record struct LedBody(int Person, Vector2 Place, Vector2 Speed, float? Direction, bool IsAtEyes);
-
-/// <summary>One hit of a tool.</summary>
-internal readonly record struct Blow(int Person, Move Motion, float Direction);
-
-/// <summary>The rhythm of a work, for the arm and for the sound. In each animation, the hit is at the end of the stroke.</summary>
-internal static class Swing
-{
-    /// <summary>The seconds of one stroke, or 0 for a motion with no hit.</summary>
-    public static float Seconds(Move motion) => motion switch
-    {
-        Move.Chop => 1.5f,
-        Move.DigStone => 1.68f,
-        Move.Hammer => 0.84f,
-        _ => 0,
-    };
-}

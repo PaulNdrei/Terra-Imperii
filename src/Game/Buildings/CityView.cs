@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Audio;
 using Terra.Game.Land;
 using Terra.Game.Moments;
 using Terra.Play.Cities;
@@ -47,6 +48,10 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
         _seen = now;
         foreach (var gone in _views.Keys.Where(id => !world.Has<Building>(new(id))).ToList())
         {
+            if (_views[gone].IsDown)
+            {
+                Sounds.PlayAt(Sound.FallingWall, _views[gone].Position);
+            }
             _views[gone].QueueFree();
             _views.Remove(gone);
         }
@@ -66,9 +71,13 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
                     Moments.Moments.Show(Moment.BuildingPlaced, view.Position);
                 }
             }
-            var wasReady = view.IsReady;
+            var (wasReady, stood) = (view.IsReady, view.Stage);
             var isDown = world.Has<Demolition>(entity);
             view.Show(isDown ? 1000 - Demolishing.Progress(world, entity) : Construction.Progress(world, entity), isDown);
+            if (isDown && view.Stage < stood)
+            {
+                Sounds.PlayAt(Sound.FallingWall, view.Position);
+            }
             if (view.IsReady && !wasReady && !isDown && !_isFirst)
             {
                 Moments.Moments.Show(Moment.BuildingReady, view.Position);

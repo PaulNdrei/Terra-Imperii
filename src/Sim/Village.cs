@@ -29,11 +29,11 @@ public static class Village
         var middle = Cell.Of(Ownership.Middle(world, city));
 
         // The store is in the middle, and each front looks at it.
-        var store = Put(world, city, BuildingType.Store, new(middle.C - 2, middle.R - 8), 0);
+        var store = Put(world, BuildingType.Store, new(middle.C - 2, middle.R - 8), 0, city);
         world.Set(store, new Stock(Supplies));
-        Put(world, city, BuildingType.Hut, new(middle.C - 9, middle.R - 3), 3);
-        Put(world, city, BuildingType.Hut, new(middle.C - 7, middle.R + 5), 2);
-        Put(world, city, BuildingType.Hut, new(middle.C + 1, middle.R + 6), 2);
+        Put(world, BuildingType.Hut, new(middle.C - 9, middle.R - 3), 3, city);
+        Put(world, BuildingType.Hut, new(middle.C - 7, middle.R + 5), 2, city);
+        Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 6), 2, city);
         AddFarm(world, city, new(middle.C + 7, middle.R - 3));
 
         List<Entity> people = [];
@@ -80,7 +80,8 @@ public static class Village
         Farms.AddField(world, entity, Farms.Suggest(world, farm, FieldCells));
     }
 
-    private static Entity Put(World world, int city, BuildingType type, Cell at, int turn)
+    /// <summary>A ready building at the nearest place to the wish where it fits.</summary>
+    internal static Entity Put(World world, BuildingType type, Cell at, int turn, int city = Ownership.FirstCity)
     {
         var place = Near(world, new(type, at.C, at.R, turn));
         Clear(world, place);

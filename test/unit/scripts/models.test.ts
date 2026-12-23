@@ -21,13 +21,15 @@ const names = all.filter((name) => !roads.includes(name));
 const small = [
   ...["brick-house", "hut", "market-stalls", "well", "wood-camp"],
   ...["egypt/house", "egypt/market", "egypt/well"],
+  ...["celts/house", "celts/well"],
 ];
-const withRooms = names.filter((name) => !["well", "egypt/well"].includes(name));
+const withRooms = names.filter((name) => !["well", "egypt/well", "celts/well"].includes(name));
 // The fire of a home can go out, so its flames are a part of their own.
-const withFlame = ["hut", "brick-house", "egypt/house", "egypt/villa"];
+const withFlame = ["hut", "brick-house", "egypt/house", "egypt/villa", "celts/house", "celts/hall"];
 const sleepers: Record<string, number> = {
   ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
   ...{ "egypt/house": 2, "egypt/villa": 3 },
+  ...{ "celts/house": 2, "celts/hall": 3 },
 };
 
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.

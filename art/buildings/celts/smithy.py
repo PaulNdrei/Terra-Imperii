@@ -1,0 +1,157 @@
+"""The smith of iron and of red enamel. The front is open, so that the light shows the color of the hot iron."""
+
+import math
+
+from kit import walls as kit
+
+from shared import goods, ground, paint, palette as p, thatch, walls
+
+X, Y0, Y1, H, F = 3.4, -2.5, 2.6, 2.75, 0.04
+CORNERS = walls.rectangle(-X, Y0, X, Y1)
+POSTS = [(-X, Y0), (-1.15, Y0), (1.15, Y0), (X, Y0)]
+
+
+def build(m):
+    b = m.body
+    ground.yard(b, [(-4.4, Y0 + 0.5), (-4.6, -4.2), (-2.4, -5.2), (1.6, -5.2), (4.4, -4.3), (4.4, Y0 + 0.5)], 0.02, color=p.DARK_EARTH)
+    # Three walls. The fourth side has only posts.
+    line = [(X, Y0), (X, Y1), (-X, Y1), (-X, Y0)]
+    foot = [(0.4, p.DAUB_DARK), (9, p.DAUB)]
+    holes = [[walls.shutter(3.5, 0.6, 0.6, 1.2)], [], [walls.shutter(1.5, 0.6, 0.6, 1.2)]]
+    _three_walls(b, line, holes, foot)
+    for x, y in POSTS:
+        b.rod((x, y, 0), (x, y, H - 0.03), 0.14, p.OAK, sides=8, end_color=p.PALE_OAK[0])
+    for x, k in ((-1.15, -1), (1.15, 1), (-X, 1), (X, -1)):
+        b.beam((x, Y0, H - 0.62), (x + k * 0.6, Y0, H - 0.02), 0.1, 0.11, p.OAK)
+    b.beam((-X - 0.2, Y0, H + 0.06), (X + 0.2, Y0, H + 0.06), 0.2, 0.2, p.OAK)
+    with b.indoors():
+        ground.floor(b, CORNERS, F, inset=0.05, color=p.DARK_EARTH)
+    roof = _main()
+    roof.straw(m.roof, 0.62)
+    roof.cap(m.roof)
+    roof.rafters(m.roof, step=1.15)
+    for x, way in ((-X, -1), (X, 1)):
+        roof.gable(m.roof, x, way, p.DAUB)
+    _front(b)
+    _works(m.interior)
+    m.marker("Door", 0, Y0 - 1.0, 0)
+    m.work((-0.25, -0.35, F, 180), (-1.75, 0.05, F, 180), (2.05, 0.45, F, 90))
+    m.marker("Store", 0.65, 1.65, F)
+    ground.house_site(m, CORNERS, H, roof, door=(0, X, 4.5), inner=POSTS[1:3], pit=(0.4, -0.9), trunks=(-0.4, 0.9))
+    furnace = m.stages[2]
+    _hearth(furnace, fire=False)
+
+
+def _main():
+    return thatch.Roof(-X, Y0, X, Y1, H, pitch=1.12, eave=0.5, side=0.6, form="half", share=0.6)
+
+
+def _three_walls(b, line, holes, foot):
+    for n, (a, c) in enumerate(zip(line, line[1:])):
+        length = math.dist(a, c)
+        with b.along(a, c):
+            kit._side(b, 0, 0, length, H, holes[n], foot, 0.95, True)
+            with b.indoors():
+                low, high = (0.0 if n == 0 else 0.24), length - (0.0 if n == 2 else 0.24)
+                kit._side(b, 0.24, low, high, H, holes[n], [(9, p.DAUB)], 1.2, False)
+                b.face([(0, 0, H), (length, 0, H), (high, 0.24, H), (low, 0.24, H)], b.pick(p.CUT))
+            for o in holes[n]:
+                kit._reveal(b, o, 0.24, p.DAUB)
+                kit._dress(b, o, 0.24)
+            for u in ([0] if n else []) + [length / 2 - 0.35 * (n != 1)]:
+                b.rod((u, 0.05, 0), (u, 0.05, H + 0.045), 0.105, p.OAK, sides=6, end_color=p.PALE_OAK[0])
+    # The ends of the side walls, where the open front begins.
+    for x, k in ((X, -1), (-X, 1)):
+        b.box(x + k * 0.12, Y0 + 0.02, 0, 0.23, 0.04, H, p.DAUB, bevel=0.0)
+
+
+def _hearth(i, fire=True):
+    """A table of clay with a wall behind the coal, and a hood for the smoke."""
+    x, y = -1.75, 1.45
+    i.box(x, y, F, 1.75, 1.15, 0.72, p.CLAY, bevel=0.05)
+    for k in (-1, 1):
+        i.box(x + k * 0.72, y + 0.1, F + 0.72, 0.24, 0.85, 0.34, p.CLAY, bevel=0.04)
+    i.box(x, y + 0.45, F + 0.72, 1.7, 0.22, 0.95, p.CLAY, bevel=0.05)
+    i.lathe(x, y + 0.05, F + 0.72, [(0.5, 0), (0.36, 0.1), (0.1, 0.17)], p.CHARCOAL, sides=9, wobble=0.1)
+    if not fire:
+        return
+    for k in range(6):
+        a = k * 1.05
+        i.lump(x + math.cos(a) * 0.17, y + 0.02 + math.sin(a) * 0.15, F + 0.81, (0.15, 0.15, 0.1), p.EMBER, sides=5, small=True)
+    goods.flames(i, x, y + 0.05, F + 0.86, 0.42)
+    # The hot iron in the coal.
+    i.beam((x + 0.1, y - 0.72, F + 0.93), (x + 0.02, y - 0.12, F + 0.9), 0.05, 0.05, p.IRON)
+    i.beam((x + 0.02, y - 0.14, F + 0.9), (x, y + 0.06, F + 0.9), 0.055, 0.055, p.EMBER)
+
+
+def _works(i):
+    _hearth(i)
+    # Two bellows of leather blow through the wall of the hearth.
+    for y in (1.15, 1.7):
+        with i.placed(-3.0, y - 0.05, F + 0.62, turn=90):
+            i.lathe(0, 0, -0.62, [(0.17, 0), (0.17, 0.5)], p.OAK[0], sides=6)
+            i.lathe(0, 0, -0.12, [(0.23, 0), (0.25, 0.04), (0.17, 0.13), (0.25, 0.22), (0.17, 0.31), (0.23, 0.38)], p.LEATHER, sides=8, smooth=False)
+        i.rod((-2.82, y - 0.05, F + 0.62), (-2.55, y - 0.05, F + 0.66), 0.045, p.IRON, sides=5)
+    # The anvil stands in a trunk. The smith works between it and the fire.
+    x, y = -0.25, 0.45
+    i.rod((x, y, F), (x, y, F + 0.52), 0.32, p.BARK, sides=9, end_color=p.PALE_OAK[1])
+    i.box(x, y, F + 0.52, 0.42, 0.26, 0.24, p.IRON, bevel=0.03, taper=1.12)
+    i.beam((x + 0.2, y, F + 0.69), (x + 0.45, y, F + 0.7), 0.1, 0.1, p.IRON)
+    i.beam((x - 0.3, y - 0.02, F + 0.79), (x + 0.1, y - 0.02, F + 0.79), 0.05, 0.045, p.EMBER)
+    i.beam((x - 0.62, y - 0.05, F + 0.79), (x - 0.3, y - 0.02, F + 0.79), 0.045, 0.045, p.IRON)
+    i.beam((x + 0.05, y - 0.38, F + 0.83), (x + 0.12, y + 0.1, F + 0.83), 0.04, 0.04, p.PALE_OAK)
+    i.box(x + 0.12, y + 0.1, F + 0.77, 0.22, 0.1, 0.11, p.IRON, bevel=0.0, bottom=True)
+    # Half of a wine jar holds the water for the hot iron.
+    i.lathe(-0.95, 1.35, F, [(0.12, 0), (0.27, 0.2), (0.33, 0.5), (0.3, 0.66)], p.CLAY[2], sides=9, top=False, bottom=True)
+    i.lathe(-0.95, 1.35, F + 0.55, [(0.31, 0), (0.05, 0.01)], p.WATER, sides=9)
+    # The bench for enamel: bronze horse gear with red glass, and a small oven.
+    i.box(2.72, 0.35, F + 0.72, 0.66, 2.0, 0.08, p.PALE_OAK, bevel=0.025, bottom=True)
+    for y in (-0.5, 1.2):
+        i.box(2.72, y, F, 0.5, 0.1, 0.72, p.OAK, bevel=0.0)
+    for k, (dx, dy, tone) in enumerate(((-0.12, -0.7, p.RED), (0.12, -0.45, p.GOLD), (-0.1, -0.2, p.RED), (0.1, 0.05, p.BLUE), (-0.12, 0.3, p.RED))):
+        i.lathe(2.72 + dx, 0.35 + dy, F + 0.8, [(0.11, 0), (0.1, 0.025)], p.BRONZE, sides=8)
+        i.lathe(2.72 + dx, 0.35 + dy, F + 0.825, [(0.07, 0), (0.03, 0.03)], tone, sides=7)
+    goods.pot(i, 2.75, 1.1, F + 0.8, 0.24, fill=p.RED)
+    i.lathe(2.75, 1.95, F, [(0.36, 0), (0.38, 0.35), (0.24, 0.62), (0.1, 0.7)], p.CLAY[1], sides=9)
+    i.box(2.55, 1.66, F + 0.08, 0.24, 0.1, 0.24, p.EMBER, bevel=0.0)
+    goods.log_seat(i, 1.35, 0.85, F, 0.36, 0.38)
+    # Swords and tools on the back wall.
+    i.beam((-0.55, Y1 - 0.29, 1.95), (2.2, Y1 - 0.29, 1.95), 0.07, 0.1, p.OAK)
+    for k in range(5):
+        goods.sword(i, -0.35 + k * 0.32, Y1 - 0.35, 0.96, 1.0)
+    for k, kind in enumerate(("axe", "hammer")):
+        goods.tool(i, 1.55 + k * 0.4, Y1 - 0.62, F, kind, tilt=8, length=1.35)
+    for k in range(4):
+        i.beam((1.2 + (k % 2) * 0.09, 1.95 + k * 0.06, F + 0.04 + (k // 2) * 0.07), (2.15 + (k % 2) * 0.06, 1.95 + k * 0.05, F + 0.04 + (k // 2) * 0.07), 0.06, 0.06, p.IRON)
+
+
+def _front(b):
+    # A wheel with an iron tire, an idea of the Celts that Rome took over.
+    for x, y, turn, tilt in ((-3.75, -2.95, 14, -14), (-3.82, -3.27, 14, -14)):
+        with b.placed(x, y, 0.0, turn=turn, tilt=tilt):
+            _wheel(b, 0.6)
+    b.lump(3.4, -3.5, 0.0, (1.45, 1.2, 0.62), p.CHARCOAL, sides=9, rough=0.12, vary=0.12)
+    goods.basket(b, 2.3, -3.75, 0.02, 0.55, fill=p.CHARCOAL)
+    goods.tool(b, 3.0, -2.95, 0.0, "shovel", turn=0, tilt=12, length=1.3)
+    # The sign of the smith: a painted shield on the beam and one that waits for its owner.
+    paint.shield(b, 1.62, Y0 - 0.32, 0.02, 1.25, p.BLUE, p.YELLOW, turn=6, tilt=-14)
+    b.rod((1.6, Y0 - 0.12, 0), (1.62, Y0 - 0.1, 1.2), 0.045, p.OAK, sides=5)
+    goods.barrel(b, 2.65, Y0 - 0.45, 0, 0.9)
+    with b.placed(-2.27, Y0 - 0.13, H - 0.4):
+        b.box(0, 0.0, -0.33, 0.86, 0.06, 0.72, p.RED, bevel=0.0, bottom=True)
+        paint.arms(b, 0, 0.03, 0.31, y=-0.045)
+
+
+def _wheel(b, r):
+    """It stands on the ground and looks to -y."""
+    count = 12
+    for i in range(count):
+        a, c = math.tau * i / count, math.tau * (i + 1) / count
+        for far, wide, tone, deep in ((r - 0.075, 0.11, p.PALE_OAK, 0.1), (r - 0.012, 0.028, p.IRON, 0.125)):
+            quad = [(math.cos(t) * k, r + math.sin(t) * k) for t, k in ((a, far - wide / 2), (a, far + wide / 2), (c, far + wide / 2), (c, far - wide / 2))]
+            paint.plate(b, quad, -deep / 2, deep / 2, tone)
+    for i in range(8):
+        a = math.tau * i / 8
+        b.beam((0, 0, r), (math.cos(a) * (r - 0.12), 0, r + math.sin(a) * (r - 0.12)), 0.05, 0.05, p.OAK, up=(0, 1, 0), ends=False)
+    with b.placed(0, 0.13, r, tilt=90):
+        b.lathe(0, 0, 0, [(0.09, 0), (0.11, 0.06), (0.11, 0.2), (0.08, 0.27)], p.BRONZE, sides=8, bottom=True)

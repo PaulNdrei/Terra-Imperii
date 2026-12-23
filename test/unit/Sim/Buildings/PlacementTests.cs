@@ -24,7 +24,7 @@ public sealed class PlacementTests
     [InlineData(BuildingType.Hut, 29, 29, Refusal.SomethingInTheWay)]
     [InlineData(BuildingType.Hut, 30, 33, Refusal.BlocksAnEntrance)]
     [InlineData(BuildingType.Hut, 30, 27, Refusal.NoWayIn)]
-    [InlineData(BuildingType.Hut, 39, 39, Refusal.TreesInTheWay)]
+    [InlineData(BuildingType.Hut, 39, 39, Refusal.None)]
     [InlineData(BuildingType.Hut, 44, 39, Refusal.GoodsInTheWay)]
     public void A_place_that_does_not_fit_gets_a_clear_reason(BuildingType type, int c, int r, Refusal reason)
     {

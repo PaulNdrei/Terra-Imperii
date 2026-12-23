@@ -75,6 +75,10 @@ internal sealed class CostMap
                 next[road] = world.Has<Site>(entity) ? next[road] : (byte)Road;
                 continue;
             }
+            if (!Construction.IsClear(world, entity))
+            {
+                continue;
+            }
             foreach (var cell in building.Cells())
             {
                 next[Index(cell)] = 0;

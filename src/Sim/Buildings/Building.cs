@@ -52,5 +52,9 @@ public sealed record Building(BuildingType Type, int Column, int Row, int Turn)
     }
 }
 
+/// <summary>People must cut this tree, because a site or its field needs the ground. It is a component of the tree.</summary>
+/// <param name="Site">The number of the entity of the site.</param>
+public sealed record Felling(int Site);
+
 /// <summary>The building is not ready. Its <c>Stock</c> has the goods that came, and its <c>WorkDone</c> the work.</summary>
 public sealed record Site(long Since);

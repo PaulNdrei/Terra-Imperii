@@ -17,7 +17,7 @@ public sealed class Ways
     private readonly Dictionary<int, FlowField> _fields = [];
     private World? _world;
     private CostMap _map = null!;
-    private (long, long, long) _seen;
+    private (long, long, long, long) _seen;
     private long _cleanedAt;
 
     // The changed cells of each update. A field remembers how many updates it knows.
@@ -84,7 +84,7 @@ public sealed class Ways
 
     private void Refresh(World world)
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>());
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), world.Revision<Felling>());
         if (_world == world && _seen == now)
         {
             return;

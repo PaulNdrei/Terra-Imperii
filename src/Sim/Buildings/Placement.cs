@@ -65,16 +65,9 @@ public static class Placement
         return land.StepCost(cell.C, cell.R) == 0 ? Refusal.TooSteep : Refusal.None;
     }
 
-    /// <summary>Trees and goods on the ground stop a building. Rocks do not: the building hides them.</summary>
+    /// <summary>Goods on the ground stop a building. Trees do not: people cut them. Rocks do not: the building hides them.</summary>
     internal static Refusal Things(World world, Func<Cell, bool> covers)
     {
-        foreach (var (entity, _) in world.All<Tree>())
-        {
-            if (covers(Cell.Of(world.Get<Position>(entity))))
-            {
-                return Refusal.TreesInTheWay;
-            }
-        }
         foreach (var (entity, _) in world.All<Pile>())
         {
             if (covers(Cell.Of(world.Get<Position>(entity))))

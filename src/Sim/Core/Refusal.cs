@@ -12,6 +12,8 @@ public enum Refusal : byte
     NeedsStone,
     NotFertile,
     SomethingInTheWay,
+
+    /// <summary>No rule uses it now: people cut the trees of a site before they build.</summary>
     TreesInTheWay,
     GoodsInTheWay,
     NoWayIn,

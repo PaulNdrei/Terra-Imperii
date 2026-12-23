@@ -1,0 +1,156 @@
+using Terra.Play.Wishes;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Moods;
+using Terra.Sim.Terrain;
+using Terra.Sim.Tests;
+using Xunit;
+
+namespace Terra.Play.Tests.Wishes;
+
+public sealed class PeopleWishTests
+{
+    private static readonly Texts English = Texts.Load("en");
+
+    [Fact]
+    public void Families_with_water_far_away_want_a_well_at_a_place_that_really_helps_them()
+    {
+        var town = Quarter(4);
+        var wish = Assert.Single(PeopleWishes.Find(town.World), item => item.Build == BuildingType.Well);
+        Assert.Equal(Refusal.None, Placement.Check(town.World, wish.Place));
+        Assert.DoesNotContain(MoodCause.WaterNear, Mood.Of(town.World, new(wish.Asker)).Reasons.Items.Select(reason => reason.Cause));
+        Assert.Contains(PersonWords.Name(town.World, English, wish.Asker), WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
+        Assert.Equal(("Water near home", "4 homes ask for it"), (WishWords.Title(English, wish), WishWords.Line(English, wish)));
+
+        // The rules agree: with the well at this place, each of these homes has water near.
+        var site = town.Site(wish.Build, wish.Place.Column, wish.Place.Row);
+        town.World.Set(site, wish.Place);
+        Assert.True(wish.IsPossible(town.World));
+        Assert.Contains("the site waits for", WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
+        Assert.Equal(0, wish.Share(town.World));
+        town.World.Set(site, new Stock(BuildingKinds.Of(wish.Build).Cost));
+        Assert.Equal(0.45f, wish.Share(town.World), 2);
+        town.World.Remove<Site>(site);
+        Describe(town);
+        Assert.All(wish.Homes, home => Assert.True(town.World.Get<Household>(new(home)).WaterMetres <= MoodSystem.NearWater));
+        Assert.True(wish.IsDone(town.World));
+        Assert.Equal(1, wish.Share(town.World));
+        Assert.DoesNotContain(PeopleWishes.Find(town.World), item => item.Build == BuildingType.Well);
+    }
+
+    [Theory]
+    [InlineData(BuildingType.Market)]
+    [InlineData(BuildingType.Temple)]
+    public void A_place_of_the_quarter_serves_the_homes_that_ask(BuildingType type)
+    {
+        var town = Quarter(4);
+        var wish = Assert.Single(PeopleWishes.Find(town.World), item => item.Build == type);
+        town.World.Set(town.Building(type, wish.Place.Column, wish.Place.Row), wish.Place);
+        Assert.False(wish.IsDone(town.World));
+        Describe(town);
+        Assert.All(wish.Homes, home => Assert.True(town.World.Get<Household>(new(home)) is var near && (type == BuildingType.Temple ? near.HasTemple : near.HasMarket)));
+        Assert.True(wish.IsDone(town.World));
+    }
+
+    [Fact]
+    public void Two_homes_want_a_well_but_not_a_temple_only_for_them()
+    {
+        Assert.Equal([BuildingType.Well, BuildingType.BrickHouse], PeopleWishes.Find(Quarter(2).World).Select(wish => wish.Build));
+    }
+
+    [Fact]
+    public void A_better_home_is_a_wish_until_one_more_family_lives_in_one()
+    {
+        var town = Quarter(1);
+        var wish = Assert.Single(PeopleWishes.Find(town.World));
+        Assert.Equal(BuildingType.BrickHouse, wish.Build);
+        var house = town.Building(BuildingType.BrickHouse, 50, 50);
+        Assert.False(wish.IsDone(town.World));
+        town.World.Set(new(wish.Asker), new Resident(house.Id));
+        Describe(town);
+        Assert.True(wish.IsDone(town.World));
+        Assert.Empty(PeopleWishes.Find(town.World));
+    }
+
+    [Fact]
+    public void People_in_trouble_have_no_other_wish()
+    {
+        var town = Quarter(4);
+        foreach (var (person, mood) in town.World.All<Mood>())
+        {
+            town.World.Set(person, mood with { Reasons = new(mood.Reasons.Items.Append(new(MoodCause.Hungry, -35))) });
+        }
+        Assert.Empty(PeopleWishes.Find(town.World));
+    }
+
+    [Fact]
+    public void With_no_place_for_the_building_there_is_no_wish()
+    {
+        // The homes stand on a small island of grass.
+        var town = Quarter(4, (c, r) => c is >= 9 and <= 28 && r is >= 9 and <= 17 ? Ground.Grass : Ground.River);
+        Assert.DoesNotContain(PeopleWishes.Find(town.World), wish => wish.Build is BuildingType.Temple or BuildingType.Market);
+    }
+
+    [Fact]
+    public void A_neighbor_speaks_when_the_first_one_is_gone_and_with_nobody_the_wish_goes()
+    {
+        var town = Quarter(4);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Well);
+        town.World.Destroy(new(wish.Asker));
+        Assert.NotEqual(0, wish.Speaker(town.World));
+        foreach (var (person, _) in town.World.All<Citizen>())
+        {
+            town.World.Destroy(person);
+        }
+        Describe(town);
+        Assert.Equal(0, wish.Speaker(town.World));
+        Assert.True(wish.IsGone(town.World));
+        Assert.StartsWith("A neighbor and", WishWords.Thanks(town.World, English, wish), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Each_wish_has_words_in_each_language()
+    {
+        var town = Quarter(4);
+        foreach (var texts in Texts.Languages.Select(Texts.Load))
+        {
+            foreach (var wish in PeopleWishes.Find(town.World))
+            {
+                foreach (var words in (string[])[WishWords.Title(texts, wish), WishWords.Line(texts, wish), WishWords.Words(town.World, texts, wish), WishWords.Thanks(town.World, texts, wish)])
+                {
+                    Assert.DoesNotMatch(@"wish\.|\{|\[", words);
+                }
+            }
+        }
+    }
+
+    // Huts in a row, each with one adult, and no water near.
+    internal static SmallTown Quarter(int huts, Func<int, int, Ground>? ground = null)
+    {
+        var town = new SmallTown(ground: ground);
+        for (var i = 0; i < huts; i++)
+        {
+            var hut = town.Building(BuildingType.Hut, 10 + (i * 5), 12);
+            var person = town.Person(10 + (i * 5), 16);
+            town.World.Set(person, Sim.Living.Needs.Fresh);
+            town.World.Set(person, new Resident(hut.Id));
+        }
+        Describe(town);
+        town.Run(MoodSystem.Interval + 1);
+        return town;
+    }
+
+    // The homes look around once in a minute.
+    internal static void Describe(SmallTown town)
+    {
+        do
+        {
+            town.World.Tick();
+        }
+        while (town.World.Now % 600 != 1);
+    }
+}

@@ -1,0 +1,159 @@
+using Terra.Play.Cities;
+using Terra.Sim.Borders;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Homes;
+using Terra.Sim.Moods;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+
+namespace Terra.Play.Wishes;
+
+/// <summary>
+/// Finds what families lack, from the real reasons of their mood, and a real place for it. So a wish is always true and
+/// possible. A person who is hungry, cold or ill has no such wish: the warnings speak then.
+/// </summary>
+public static class PeopleWishes
+{
+    // The reason that the building gives, and how many homes must ask for it. A temple for one family is too much.
+    private static readonly (BuildingType Build, MoodCause Gives, int Homes)[] Kinds =
+    [
+        (BuildingType.Well, MoodCause.WaterNear, 2),
+        (BuildingType.Market, MoodCause.Market, 3),
+        (BuildingType.Temple, MoodCause.Temple, 3),
+        (BuildingType.BrickHouse, MoodCause.GoodHome, 1),
+    ];
+
+    private static readonly MoodCause[] Troubles = [MoodCause.Hungry, MoodCause.Thirsty, MoodCause.Cold, MoodCause.Ill];
+
+    // In cells. The search is wide enough for a full quarter, and still a short walk.
+    private const int Farthest = 26;
+    private const int Nearest = 3;
+    private const int MostAnchors = 3;
+
+    // The straight way for a well, in metres. The walk decides later.
+    private const int NearWell = MoodSystem.NearWater;
+
+    /// <summary>At most one wish for each kind of building. It can take longer than one picture, so give it a copy of the world.</summary>
+    public static IReadOnlyList<PeopleWish> Find(World world)
+    {
+        var search = new Search(world);
+        return [.. Kinds.Select(kind => search.Find(kind.Build, kind.Gives, kind.Homes)).OfType<PeopleWish>()];
+    }
+
+    internal static bool Has(Household home, BuildingType build) => build switch
+    {
+        BuildingType.Well => home.WaterMetres <= MoodSystem.NearWater,
+        BuildingType.Temple => home.HasTemple,
+        BuildingType.Market => home.HasMarket,
+        _ => false,
+    };
+
+    /// <summary>The families that live in a comfortable home.</summary>
+    internal static int InComfort(World world) => world.Ours<Household>().Count(item => IsComfortable(world, item.Entity));
+
+    /// <summary>A building here is near enough to some of the homes. A better home can stand anywhere.</summary>
+    internal static bool CanHelp(World world, Building place, IReadOnlyList<int> homes) =>
+        place.Type == BuildingType.BrickHouse || homes.Any(home => world.TryGet<Building>(new(home), out var building) && IsNear(place, building));
+
+    private static bool IsComfortable(World world, Entity home) => HomeKinds.Of(world.Get<Building>(home).Type) is { Comfort: > 0 };
+
+    private static bool IsNear(Building place, Building home) =>
+        Metres(place.Middle, home.Middle) <= (place.Type == BuildingType.Well ? NearWell : HomeSystem.ServiceMetres);
+
+    private static int Metres(Position a, Position b) =>
+        (int)(Math.Sqrt(Math.Pow(a.X - (double)b.X, 2) + Math.Pow(a.Z - (double)b.Z, 2)) / 1000);
+
+    private sealed class Search(World world)
+    {
+        private readonly Ways _ways = new();
+        private readonly Territory _territory = new();
+        private readonly Building[] _buildings = [.. world.All<Building>().Select(item => item.Component)];
+        private readonly ILookup<int, Entity> _people = world.Ours<Resident>().ToLookup(item => item.Component.Home, item => item.Entity);
+
+        public PeopleWish? Find(BuildingType build, MoodCause gives, int least)
+        {
+            (int Home, Building Building, int Asker)[] lack = [.. world.Ours<Household>()
+                .Where(item => build == BuildingType.BrickHouse ? !IsComfortable(world, item.Entity) : !Has(item.Component, build))
+                .Select(item => (item.Entity.Id, world.Get<Building>(item.Entity), Asker(item.Entity.Id, gives)))
+                .Where(item => item.Item3 != 0)];
+            if (lack.Length < least)
+            {
+                return null;
+            }
+
+            // Around the homes with the most neighbors who lack the same, one building helps the most people.
+            var anchors = lack.OrderByDescending(home => lack.Count(other => Metres(home.Building.Middle, other.Building.Middle) <= NearWell))
+                .ThenBy(home => home.Home).Take(MostAnchors);
+            foreach (var anchor in anchors)
+            {
+                foreach (var place in Places(build, Cell.Of(anchor.Building.Middle)))
+                {
+                    var helped = lack.Where(home => Helps(place, home.Building)).ToArray();
+                    if (helped.Length >= least)
+                    {
+                        var speaker = helped.Any(home => home.Home == anchor.Home) ? anchor : helped[0];
+                        return new(build, speaker.Asker, [.. helped.Select(home => home.Home)], place, InComfort(world));
+                    }
+                }
+            }
+            return null;
+        }
+
+        // An adult who lacks this reason and has no worse trouble, or 0.
+        private int Asker(int home, MoodCause gives) => _people[home].Where(person =>
+            world.TryGet<Citizen>(person, out var citizen) && Body.IsAdult(citizen, world.Now) && !world.Has<Leaving>(person)
+            && Mood.Of(world, person).Reasons.Items is { Count: > 0 } reasons
+            && !reasons.Any(reason => reason.Cause == gives || Troubles.Contains(reason.Cause))).Select(person => person.Id).FirstOrDefault();
+
+        // The walk to a well counts, and for the others the straight way. These are the rules of the homes.
+        private bool Helps(Building place, Building home) => place.Type switch
+        {
+            BuildingType.BrickHouse => true,
+            BuildingType.Well => IsNear(place, home)
+                && _ways.CanReach(world, home.Entrance, place.Entrance)
+                && _ways.Distance(world, home.Entrance, place.Entrance) * (long)Land.CellSize / 10_000 <= MoodSystem.NearWater,
+            _ => IsNear(place, home),
+        };
+
+        // What the player already builds here comes first. Then the free places, the nearest ones first.
+        private IEnumerable<Building> Places(BuildingType build, Cell around)
+        {
+            foreach (var (site, building) in world.Ours<Building>())
+            {
+                if (building.Type == build && world.Has<Site>(site))
+                {
+                    yield return building;
+                }
+            }
+            var plan = Culture.Plan(world, build, 0, 0, 0);
+            for (var ring = Nearest; ring <= Farthest; ring++)
+            {
+                for (var i = 0; i < 8 * ring; i += 2)
+                {
+                    // The front looks at the homes.
+                    var (side, along) = (i / (2 * ring), (i % (2 * ring)) - ring);
+                    var (c, r) = side switch { 0 => (along, -ring), 1 => (ring, along), 2 => (-along, ring), _ => (-ring, -along) };
+                    var place = plan with { Column = around.C + c, Row = around.R + r, Turn = side };
+                    if (_buildings.All(other => HasLane(place, other)) && Placement.Check(world, place) == Refusal.None
+                        && IsOurs(Cell.Of(place.Middle))
+                        && _ways.CanReach(world, around, place.Entrance))
+                    {
+                        yield return place;
+                    }
+                }
+            }
+        }
+
+        private bool IsOurs(Cell cell) => _territory.At(world, cell) is null or Ownership.FirstCity;
+
+        // One free cell between two buildings, so nobody loses the way.
+        private static bool HasLane(Building place, Building other) =>
+            place.Column > other.Column + other.Columns || other.Column > place.Column + place.Columns
+            || place.Row > other.Row + other.Rows || other.Row > place.Row + place.Rows;
+    }
+}

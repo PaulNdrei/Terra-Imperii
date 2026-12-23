@@ -1,0 +1,143 @@
+using Terra.Play.Wishes;
+using Terra.Play.Words;
+using Terra.Sim.Achievements;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Homes;
+using Terra.Sim.Tests;
+using Xunit;
+
+namespace Terra.Play.Tests.Wishes;
+
+public sealed class WishListTests
+{
+    private static readonly Texts English = Texts.Load("en");
+
+    [Fact]
+    public void The_plate_offers_two_wishes_of_the_people_and_the_nearest_achievement()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var list = List();
+        Look(town, list);
+        Assert.Equal(["people:Well", "people:Market"], list.Offers.Take(2).Select(wish => wish.Key));
+        var achievement = Assert.IsType<AchievementWish>(list.Offers[2]);
+        Assert.InRange(achievement.Share(town.World), 0, 0.99f);
+        Assert.Equal(achievement.Line.Name, WishWords.Title(English, achievement));
+        Assert.Null(list.Followed);
+    }
+
+    [Fact]
+    public void With_no_wish_of_the_people_each_branch_has_one_and_an_earned_one_gives_its_place_to_the_next()
+    {
+        var town = PeopleWishTests.Quarter(1);
+        var list = new WishList("", _ => Task.FromResult<IReadOnlyList<PeopleWish>>([]));
+        Look(town, list);
+        Assert.Equal(Enum.GetValues<Branch>(), list.Offers.Select(BranchOf).Order());
+        var first = (AchievementWish)list.Offers[0];
+        list.Follow(first);
+        Assert.Equal(first.Key, list.Followed!.Key);
+        town.World.Set(town.World.Create(), new Earned(first.Line.Achievement, town.World.Now));
+        Look(town, list);
+        Assert.Null(list.Followed);
+        Assert.Equal(3, list.Offers.Count);
+        Assert.DoesNotContain(first.Key, list.Offers.Select(wish => wish.Key));
+
+        // A city with everything has no offers, and the plate says so.
+        foreach (var kind in AchievementKinds.All)
+        {
+            town.World.Set(town.World.Create(), new Earned(kind.Achievement, town.World.Now));
+        }
+        Look(town, list);
+        Assert.Empty(list.Offers);
+    }
+
+    [Fact]
+    public void A_wish_that_comes_true_is_told_once_and_another_one_takes_its_place()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var list = List();
+        Look(town, list);
+        var well = (PeopleWish)list.Offers[0];
+        list.Follow(well);
+        town.World.Set(town.Building(well.Build, well.Place.Column, well.Place.Row), well.Place);
+        PeopleWishTests.Describe(town);
+        Assert.Same(well, list.Update(town.World, English));
+        Assert.Null(list.Followed);
+        town.Run(10);
+        Assert.Null(list.Update(town.World, English));
+        town.Run(200);
+        Look(town, list);
+        Assert.Equal(["people:Market", "people:Temple"], list.Offers.Take(2).Select(wish => wish.Key));
+    }
+
+    [Fact]
+    public void When_something_takes_the_place_the_wish_gets_another_one()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var list = List();
+        Look(town, list);
+        var market = (PeopleWish)list.Offers[1];
+        list.Follow(market);
+        town.World.Set(town.Building(BuildingType.Store, market.Place.Column, market.Place.Row), market.Place with { Type = BuildingType.Store });
+        Assert.False(market.IsPossible(town.World));
+        town.Run(200);
+        Look(town, list);
+        var moved = Assert.IsType<PeopleWish>(list.Followed);
+        Assert.NotEqual(market.Place, moved.Place);
+        Assert.True(moved.IsPossible(town.World));
+    }
+
+    [Theory]
+    [InlineData("people:Temple")]
+    [InlineData("City")]
+    public void A_loaded_game_goes_on_with_the_wish_that_the_player_followed(string kept)
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var list = List(kept);
+        Assert.Equal(kept, list.State);
+        Look(town, list);
+        Assert.Equal(kept, list.Followed?.Key);
+        Assert.Equal(kept, list.State);
+        list.Leave();
+        Assert.Equal("", list.State);
+        Assert.Null(list.Followed);
+    }
+
+    [Fact]
+    public void A_kept_wish_that_is_not_true_any_more_goes_away()
+    {
+        var list = List("people:Bakery");
+        Look(PeopleWishTests.Quarter(4), list);
+        Assert.Equal(("", null), (list.State, list.Followed));
+    }
+
+    // The search beside the picture gives the same as the one that a test runs at once.
+    [Fact]
+    public async Task The_search_runs_beside_the_game()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var list = new WishList();
+        for (var i = 0; i < 400 && list.Offers.OfType<PeopleWish>().Count() < 2; i++)
+        {
+            list.Update(town.World, English);
+            await Task.Delay(5, TestContext.Current.CancellationToken);
+            town.Run(10);
+        }
+        Assert.Equal(2, list.Offers.OfType<PeopleWish>().Count());
+    }
+
+    private static WishList List(string kept = "") => new(kept, world => Task.FromResult(PeopleWishes.Find(world)));
+
+    // One look starts the search, and the next one takes the answer.
+    private static void Look(SmallTown town, WishList list)
+    {
+        for (var i = 0; i < 2; i++)
+        {
+            list.Update(town.World, English);
+            town.Run(10);
+        }
+        list.Update(town.World, English);
+    }
+
+    private static Branch BranchOf(Wish wish) => AchievementKinds.Of(((AchievementWish)wish).Line.Achievement).Branch;
+}

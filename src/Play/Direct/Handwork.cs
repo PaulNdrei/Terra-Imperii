@@ -43,6 +43,7 @@ public sealed class Handwork(World world, Texts texts, int person)
     private readonly Entity _me = new(person);
     private readonly List<Choice> _choices = [];
     private readonly BodyWork _body = new(world, texts, new(person));
+    private readonly Company _company = new(world, texts, new(person));
     private string _why = "";
     private bool _isFull;
     private string _tip = "";
@@ -79,6 +80,10 @@ public sealed class Handwork(World world, Texts texts, int person)
             _why = ToDoor();
         }
         _choices.AddRange(_body.Later);
+        if (_choices.Count == 0 && _company.Near(at, front) is { } talk)
+        {
+            _choices.Add(talk);
+        }
         _tip = _tip.Length == 0 ? _body.Tip : _tip;
         var hands = Hands;
         var isSure = _choices.Count > 0 || hands.Load != Good.None || _isFull;
@@ -220,6 +225,10 @@ public sealed class Handwork(World world, Texts texts, int person)
         {
             Work(thing, Deed.Train, texts["hand.Train"], Drills.HasPlace(world, thing, new(_me.Id)));
         }
+        else if (Company.In(world, _me, thing) is { } visit)
+        {
+            Offer(Reach.Inside(world, _at, thing) ? visit : Act.Enter(thing), InWords(thing, texts[$"hand.{visit.Deed}"]));
+        }
         if (isReady && hands.Tool != Good.None)
         {
             Offer(Act.Put(thing, hands.Tool, 1), texts["hand.back", MyTool()], isQuiet: true);
@@ -273,6 +282,8 @@ public sealed class Handwork(World world, Texts texts, int person)
         var words = good == Good.Tool ? texts[$"tool.{_lacks?.ToString() ?? "any"}"] : Units(good, Math.Max(1, ActionRules.Units(world, _me, act)));
         Offer(act, texts["hand.take", words]);
     }
+
+    private string InWords(Entity thing, string words) => Reach.Inside(world, _at, thing) ? words : texts["hand.enter", words];
 
     // The work of a building is inside. At its door, the key leads in.
     private void Work(Entity thing, Deed deed, string words, bool isPossible)

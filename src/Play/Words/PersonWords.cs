@@ -10,6 +10,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -91,6 +92,10 @@ public static class PersonWords
         var isOnTheWay = act.Deed is Deed.Walk or Deed.Enter;
         if (!world.TryGet<Errand>(entity, out var errand))
         {
+            if (FreeTime(world, entity, act, isOnTheWay) is { } fun)
+            {
+                return texts[fun];
+            }
             return texts[act.Deed switch
             {
                 Deed.Walk => "doing.walk",
@@ -117,6 +122,17 @@ public static class PersonWords
             _ => $"{errand.Kind}",
         };
         return texts[isOnTheWay ? $"goes.{work}" : $"does.{work}"];
+    }
+
+    // Without a visit, the player leads this body.
+    private static string? FreeTime(World world, Entity person, Act act, bool isOnTheWay)
+    {
+        if (!world.TryGet<Visit>(person, out var visit))
+        {
+            return act.Deed >= Deed.Browse ? $"does.{act.Deed}" : null;
+        }
+        var isHost = visit.At != 0 && Visits.Open(world, person, new(visit.At)) is { } pastime && visit.Number < pastime.Hosts;
+        return isOnTheWay ? $"goes.{visit.Deed}" : isHost ? $"does.{visit.Deed}.host" : $"does.{visit.Deed}";
     }
 
     // A tool belongs to the workplace that gave it. Else it is the one of the job. A tool from a store is

@@ -97,9 +97,11 @@ internal sealed class BodyWork(World world, Texts texts, Entity me)
             var meal = ActionRules.Units(world, me, Act.Take(home, good, needs.Appetite(good)));
             if (meal > 0 && Offer(Act.Take(home, good, meal), texts["hand.take", texts[$"units.{good}", meal]], at, needs.Food))
             {
-                return;
+                break;
             }
         }
+        // The place at the fire asks for nothing, so it comes after all that the body needs.
+        Offer(Act.Visit(Deed.Rest, home, Company.Ticks), texts["hand.Rest"], at, Needs.Full);
     }
 
     // At the door, the key leads in.

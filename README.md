@@ -2,15 +2,17 @@
 
 **Build a calm Roman city where every citizen is a real person.** Terra Imperii is a free city builder for Windows and Linux, with the controls of a classic strategy game.
 
-[**See the trailer and more pictures**](https://guplem.github.io/Terra-Imperii/) (in English and Spanish / en inglés y español)
+[**See the trailer and more pictures**](https://triunitystudios.com/Terra-Imperii/) (in English and Spanish / en inglés y español)
 
 ![The town at sunset, beside the sea](site/media/hero.webp)
 
 Each person has a name, an age, a body and a trade. Someone carries each log and each stone by hand. People live in families, and they get hungry, cold and tired. You can enter the body of anyone and work with your own hands. The town goes through the day, the night and the seasons, and nobody rushes you.
 
-| ![One citizen is selected, and a panel shows who he is](site/media/citizen-en.webp) | ![A baker works in a bakery with an open roof](site/media/bakery.webp) |
-| :---------------------------------------------------------------------------------: | :--------------------------------------------------------------------: |
-|                                Everybody has a name.                                |                     Come near, and the roof opens.                     |
+| ![One citizen is selected, and a panel shows who he is](site/media/citizen-en.webp) |    ![A baker works in a bakery with an open roof](site/media/bakery.webp)    |
+| :---------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |
+|                                Everybody has a name.                                |                        Come near, and the roof opens.                        |
+|      ![A woman carries a log along a street of the town](site/media/body.webp)      | ![A family sleeps around the fire on a winter night](site/media/family.webp) |
+|                       Enter a body and walk your own streets.                       |                         A winter night needs a fire.                         |
 
 ![The town in winter, with snow on the roofs](site/media/winter.webp)
 

@@ -1,0 +1,54 @@
+import { expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { showcase } from "../../../scripts/lib/showcase-list.ts";
+import { change, contrast } from "../../../scripts/lib/showcase-look.ts";
+import { refusal } from "../../../scripts/lib/showcase-publish.ts";
+import { loopWords } from "../../../scripts/lib/showcase-steps.ts";
+import { assetName, checksum, downloadMedia, writeChecksums } from "../../../scripts/lib/site-media.ts";
+
+test("a small noise is no change for the eye, and another picture is", () => {
+  const before = new Uint8Array([10, 100, 200, 250]);
+  expect(change(before, new Uint8Array([14, 95, 205, 245]))).toBe(0);
+  expect(change(before, new Uint8Array([10, 180, 200, 250]))).toBe(0.25);
+  expect(change(before, new Uint8Array([10, 100]))).toBe(1);
+});
+
+test("a picture of one color is empty", () => {
+  expect(contrast(new Uint8Array(100).fill(40))).toBe(0);
+  expect(contrast(new Uint8Array([0, 255, 0, 255]))).toBeGreaterThan(100);
+});
+
+test("a loop takes the end of the video, and refuses a video that is too short", () => {
+  const loop = showcase.find(({ name }) => name === "family")!;
+  const words = loopWords(loop, "game.avi", 20, "family.mp4");
+  expect(Number(words[words.indexOf("-ss") + 1])).toBeCloseTo(20 - loop.video!.seconds - 0.83, 1);
+  expect(() => loopWords(loop, "game.avi", 5, "family.mp4")).toThrow("too short");
+});
+
+test("only a clean copy of the newest main can publish, after a sheet", () => {
+  const good = { head: "a", main: "a", changed: ["site/media/day.webp", "site/media.json"], hasSheet: true };
+  expect(refusal(good)).toBeNull();
+  expect(refusal({ ...good, hasSheet: false })).toContain("sheet");
+  expect(refusal({ ...good, head: "b" })).toContain("newest");
+  expect(refusal({ ...good, changed: ["site/index.html"] })).toContain("site/index.html");
+});
+
+test("the page gets exactly the videos of its commit", async () => {
+  const site = mkdtempSync(join(tmpdir(), "terra-site-"));
+  try {
+    mkdirSync(join(site, "media"));
+    const video = new TextEncoder().encode("video");
+    writeChecksums(site, { "day.mp4": checksum(video) });
+    await expect(downloadMedia(site, async () => new Uint8Array([1]))).rejects.toThrow("checksum");
+    const asked: string[] = [];
+    const download = async (name: string) => (asked.push(name), video);
+    expect(await downloadMedia(site, download)).toEqual(["day.mp4"]);
+    expect(await downloadMedia(site, download)).toEqual([]);
+    expect(asked).toEqual([assetName("day.mp4", checksum(video))]);
+    expect(readFileSync(join(site, "media", "day.mp4"), "utf8")).toBe("video");
+  } finally {
+    rmSync(site, { recursive: true, force: true });
+  }
+});

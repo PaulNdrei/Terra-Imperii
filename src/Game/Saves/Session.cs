@@ -1,6 +1,8 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Play;
 using Terra.Game.Shell;
+using Terra.Play.Benchmark;
 using Terra.Play.Saves;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
@@ -11,9 +13,10 @@ namespace Terra.Game.Saves;
 /// <summary>What the scene shows: one city to play, or a city behind the start menu.</summary>
 /// <param name="World">The state of the rules.</param>
 /// <param name="Header">What the save knew about the player, or an empty one for a new city.</param>
-/// <param name="IsMenu">The city only lives behind the menu. Nothing of it is saved.</param>
+/// <param name="IsMenu">The player does not play this city. Nothing of it is saved.</param>
 /// <param name="File">The file that has exactly this city, or null for a city that is not on the disk.</param>
-public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null);
+/// <param name="IsTrip">The camera trip of the benchmark goes through it.</param>
+public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false);
 
 /// <summary>
 /// Goes from one game to another one. Each game is a new scene, so nothing of the old city can stay. `--menu=1` shows
@@ -44,11 +47,18 @@ internal static class Session
     {
         var start = _next;
         _next = null;
-        return start ?? (IsForPlayer ? Menu() : New(
-            Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap));
+        return start ?? (Arguments.Value("benchmark") is not null ? ForTrip() : IsForPlayer ? Menu() : ForOptions());
     }
 
     public static Start New(ulong map) => new(NewGame.Create(map, [], Arguments.Value("neighbor") != "0"), new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
+
+    /// <summary>The town of the benchmark. It is the same each time.</summary>
+    public static Start ForTrip()
+    {
+        var world = NewGame.Create(Trip.Map, []);
+        Demo.Prepare(world, "town", Trip.People, Trip.SecondsBefore);
+        return new(world, new SaveHeader { Speed = 1 }, true, IsTrip: true);
+    }
 
     /// <summary>The city of a file. A bad file throws a <see cref="SaveException"/>.</summary>
     public static Start Open(string file)
@@ -75,6 +85,16 @@ internal static class Session
         tree.ReloadCurrentScene();
     }
 
+    // `--seed=2` and the options of `Demo` make the city of a picture or a test.
+    private static Start ForOptions()
+    {
+        var start = New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
+        Demo.Prepare(start.World);
+
+        // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.
+        return Arguments.Value("motion") is null ? start : start with { IsMenu = true, Header = start.Header with { Speed = 0 } };
+    }
+
     // Each robot has its own folder. So it never sees the saves of the player, and two robots at the same time never
     // delete the saves of each other.
     private static string RobotFolder()
@@ -95,6 +115,6 @@ internal static class Session
 
     // The last city of the player lives behind the menu.
     private static Start Menu() => Folder.OpenNewest([]) is { } save
-        ? new(save.World, save.Header, true)
+        ? new(save.World, save.Header with { Speed = 1 }, true)
         : New(FirstMap) with { IsMenu = true };
 }

@@ -125,7 +125,7 @@ def bucket():
 
     t.loft([ring(-0.42, 0.100), ring(-0.36, 0.108), ring(-0.17, 0.130)], lambda r, i: PALE if i % 2 else WOOD, start=True, flip=True)
     t.loft([ring(-0.172, 0.118), ring(-0.36, 0.098)], DARK, end=True, flip=True)
-    for y, r in ((-0.225, 0.129), (-0.375, 0.112)):
+    for y, r in ((-0.225, 0.132), (-0.375, 0.115)):
         t.loft([ring(y, r), ring(y + 0.022, r + 0.002)], IRON, flip=True)
     t.path([(0, -0.18, -0.128), (0, -0.05, -0.085), (0, 0.0, -0.035), (0, 0.0, 0.035), (0, -0.05, 0.085), (0, -0.18, 0.128)], 0.008, ROPE)
     return t.skin
@@ -156,8 +156,9 @@ def log():
     t.loft([ring(0.72, r * 0.94), ring(0.25, r), ring(-0.30, r * 0.97), ring(-0.78, r * 1.04)], lambda k, i: tuple(c * (0.92 + 0.13 * ((i + k) % 2)) for c in BARK), flat=True)
     for y, size, turned in ((0.721, r * 0.94, True), (-0.781, r * 1.04, False)):
         for share, color in ((1.0, PALE), (0.62, rgb("B4854E")), (0.30, PALE)):
-            out = (0.0012 * (1 - share)) * (1 if turned else -1)
-            points = ring(y + out * 3, size * share)
+            # Rings nearer than 5 mm flicker from far away.
+            out = 0.0175 * (1 - share) * (1 if turned else -1)
+            points = ring(y + out, size * share)
             t.skin.patch(points[::-1] if turned else points, t.bone, FIXED, color)
     t.rod((0.07, -0.35, r + 0.07), (0.12, -0.42, r + 0.13), 0.022, BARK, 5, 0.016)
     return t.skin

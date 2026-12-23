@@ -7,6 +7,7 @@
 - **Objects:** `Body`, `Roof` (the game hides it to show the rooms), `Interior`, `Flame` (only a home: the game hides it while the fire is out) and `Stage1` to `Stage3`. The end walls of a roof belong to `Roof`. `Interior` holds only small things, so the game can hide it from far away. Put a part that shows through an opening into `Body`, inside `with b.indoors():`.
 - **Markers:** `Door`, `Store`, `Work1` and up, `Bed1` and up. A person at a marker looks to its +Z. `Window1` and up are the middles of the windows. The scale is the size of the hole, and the game lights it at night. The test walks from `Door` to each marker except the beds.
 - **Colors:** the vertex colors are sRGB numbers. In Godot, use a material with `VertexColorUseAsAlbedo` and `VertexColorIsSrgb`. The material inside the file shows no color in Godot.
+- **Flicker:** two faces that look the same way need 5 mm between them, else they flicker from far away. `kit/settle.py` moves solid pieces apart for you. It never moves a single `part.face`: draw a loose one inside `with part.solid():`. `flicker.test.ts` names each place that stays.
 - **Limits:** `test/unit/scripts/models.test.ts` holds the triangle limits. A tiled roof is the most expensive part. Larger tiles or `join` make it cheaper.
 - **Old files:** each file holds a mark of its scripts. After a change in `kit/` or `build.py`, build all models again.
 

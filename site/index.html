@@ -3,6 +3,14 @@
   The page of the game. English is here. Spanish is in spanish.js, with the same keys (data-t).
   A part that the published version cannot do yet has the word data-soon. The page then shows "Coming soon" on it.
   When a release brings that part, delete the word data-soon from its line. Nothing else changes.
+
+  To add a large feature to the showcase:
+  1. Copy one block <article class="feature">. Change its three keys (alt, title, text) and write one or two sentences.
+     Write the same keys in spanish.js.
+  2. Add an entry to scripts/lib/showcase-list.ts and run `bun run showcase <name>`. It makes the files in media/.
+     Run `bun run site-media --upload` before the merge, because a video is not a part of the repository.
+  3. With data-loop="media/name.mp4", the picture becomes a silent loop near the screen, and it gets a button.
+     Without it, the picture stays a picture. The side of the text changes by itself.
 -->
 <html lang="en">
   <head>
@@ -25,8 +33,8 @@
       property="og:description"
       content="Build a calm Roman city where every citizen is a real person. A free game for Windows and Linux."
     />
-    <meta property="og:url" content="https://guplem.github.io/Terra-Imperii/" />
-    <meta property="og:image" content="https://guplem.github.io/Terra-Imperii/media/share.jpg" />
+    <meta property="og:url" content="https://triunitystudios.com/Terra-Imperii/" />
+    <meta property="og:image" content="https://triunitystudios.com/Terra-Imperii/media/share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="media/icon.svg" type="image/svg+xml" />
     <link rel="preload" as="image" href="media/hero.webp" type="image/webp" />
@@ -84,26 +92,6 @@
         </video>
       </section>
 
-      <section class="person" aria-labelledby="person-title">
-        <img
-          data-picture="citizen"
-          src="media/citizen-en.webp"
-          width="1400"
-          height="788"
-          loading="lazy"
-          decoding="async"
-          data-alt="person.alt"
-          alt="The game with one citizen selected. The panel shows the name Lucius Naevius, 29 years old, what he does and what he has in his hands."
-        />
-        <div>
-          <h2 id="person-title" data-t="person.title">Meet Lucius. He carries your city.</h2>
-          <p data-t="person.text">
-            Click anyone. Each citizen has a name, an age, a face, a body and a trade that gets better with
-            practice. If a wall needs ten stones, someone walks with ten stones.
-          </p>
-        </div>
-      </section>
-
       <section class="different" aria-labelledby="different-title">
         <h2 id="different-title" data-t="different.title">A strategy game that lets you breathe</h2>
         <ul>
@@ -121,25 +109,6 @@
             </p>
           </li>
           <li>
-            <h3 data-t="land.title">A living land</h3>
-            <p data-t="land.text">
-              Lamps light up at dusk, deer come to the edge of the wood, and snow lies on the roofs in winter.
-            </p>
-          </li>
-          <li>
-            <h3 data-t="body.title">Enter their body</h3>
-            <p data-t="body.text">
-              Go down from the sky and be one of them. Walk your own roads and cut the wood with your own
-              hands.
-            </p>
-          </li>
-          <li>
-            <h3 data-t="needs.title">Homes and families</h3>
-            <p data-t="needs.text">
-              People get hungry, thirsty, cold and tired. They live together, have children and grow old.
-            </p>
-          </li>
-          <li>
             <h3 data-t="neighbor.title">A neighbor with its own mind</h3>
             <p data-t="neighbor.text">
               Another town lives near you. It sends messengers, offers trade and guards its borders. Answer
@@ -151,6 +120,123 @@
             <p data-t="saves.text">Close the game and come back to the same city.</p>
           </li>
         </ul>
+      </section>
+
+      <section class="showcase" aria-labelledby="showcase-title">
+        <h2 id="showcase-title" data-t="showcase.title">What you can do today</h2>
+        <article class="feature">
+          <img
+            data-picture="citizen"
+            src="media/citizen-en.webp"
+            width="1400"
+            height="788"
+            loading="lazy"
+            decoding="async"
+            data-alt="person.alt"
+            alt="The game with one citizen selected. The panel shows the name, the age, the work, what the hands hold and the mood."
+          />
+          <div>
+            <h3 data-t="person.title">Everybody is somebody</h3>
+            <p data-t="person.text">
+              Click anyone and follow them. Each citizen has a name, an age, a face, a body and a trade that
+              gets better with practice.
+            </p>
+          </div>
+        </article>
+        <article class="feature">
+          <img
+            data-loop="media/body.mp4"
+            src="media/body.webp"
+            width="1280"
+            height="720"
+            loading="lazy"
+            decoding="async"
+            data-alt="body.alt"
+            alt="A woman with a log on her shoulder walks between two huts, along a street of stone to the store"
+          />
+          <div>
+            <h3 data-t="body.title">Enter their body</h3>
+            <p data-t="body.text">
+              Go down from the sky and see the town through their eyes. Walk your own streets, carry a log to
+              the store and pass your neighbors.
+            </p>
+          </div>
+        </article>
+        <article class="feature">
+          <img
+            data-loop="media/family.mp4"
+            src="media/family.webp"
+            width="1280"
+            height="720"
+            loading="lazy"
+            decoding="async"
+            data-alt="family.alt"
+            alt="A hut with an open roof on a winter night. A family sleeps around the fire, and snow lies outside."
+          />
+          <div>
+            <h3 data-t="family.title">A family around the fire</h3>
+            <p data-t="family.text">
+              People live together, have children and grow old. They get hungry, thirsty, tired and cold, so a
+              winter night needs a fire and enough wood.
+            </p>
+          </div>
+        </article>
+        <article class="feature">
+          <img
+            data-loop="media/carry.mp4"
+            src="media/carry.webp"
+            width="1280"
+            height="720"
+            loading="lazy"
+            decoding="async"
+            data-alt="carry.alt"
+            alt="People carry logs and stones to a building site and build the walls"
+          />
+          <div>
+            <h3 data-t="carry.title">Every stone has a carrier</h3>
+            <p data-t="carry.text">
+              Nothing appears by magic. If a wall needs ten stones, someone walks with ten stones, and then
+              someone builds the wall.
+            </p>
+          </div>
+        </article>
+        <article class="feature">
+          <img
+            data-loop="media/day.mp4"
+            src="media/day.webp"
+            width="1280"
+            height="720"
+            loading="lazy"
+            decoding="async"
+            data-alt="day.alt"
+            alt="The same village from sunrise to night. The shadows turn, and the lamps light up."
+          />
+          <div>
+            <h3 data-t="day.title">Days, nights and seasons</h3>
+            <p data-t="day.text">
+              The mist goes, the shadows turn, and the lamps light up at dusk. Each season changes the land
+              and the work.
+            </p>
+          </div>
+        </article>
+        <article class="feature">
+          <img
+            data-loop="media/land.mp4"
+            src="media/land.webp"
+            width="1280"
+            height="720"
+            loading="lazy"
+            decoding="async"
+            data-alt="land.alt"
+            alt="Deer eat at the edge of a wood beside the river"
+          />
+          <div>
+            <h3 data-t="land.title">A living land</h3>
+            <p data-t="land.text">
+              Deer come to the edge of the wood, birds leave the trees, and fish jump in the river.
+            </p>
+          </div>
+        </article>
       </section>
 
       <section class="year" aria-labelledby="year-title">

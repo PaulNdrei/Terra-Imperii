@@ -1,0 +1,54 @@
+# How the project works
+
+Read this before a change that touches more than one folder of `src`.
+
+## The parts
+
+```
+src/Sim    the rules: the truth of the game. Whole numbers, no Godot, no clock of the computer.
+src/Play   what a player can do and read. It knows Sim. No Godot, so tests need no screen.
+src/Game   Godot: draws, plays sound, reads input. It knows Sim and Play.
+src/Updates, src/Launcher   the new versions. They know nothing about the game.
+```
+
+`Sim` never knows `Play`, and `Play` never knows `Game`. Ask three questions to find the place of new code:
+
+1. Must two computers agree on it? Put it in `Sim`.
+2. Can a test check it with no screen? Put it in `Play`.
+3. Only then put it in `Game`.
+
+A new part needs its test project in the list of `scripts/check.ts`. Without that line, its tests never run.
+
+## From a click to the picture
+
+1. `Game/Play/Controls` gets the mouse, and `Pointer` finds the thing under it. A left click only selects. `Shortcuts` gets the keys. Both call `PlayState`, which has one method for each thing that a player can do.
+2. A command becomes an **order**, which is only data (`Sim/Orders/Order.cs`). `Play/Orders` chooses the order that fits, such as "chop this tree". The screen never changes the world in another way.
+3. In the next tick, `OrderCheck` accepts or refuses it. A refusal has a reason, and the player reads that reason.
+4. The world runs ten ticks in a second. Its **systems** run one after another and change **components** of entities.
+5. `GameClock` keeps the last two ticks. The views (`CityView`, `PeopleView`, `GoodsView`) draw a moment between both, so movement is smooth. People move in each picture. The other views look at `world.Revision<T>()` and work only after a change.
+6. The panels read the world, and `Play/Words` makes their texts.
+
+`Sim/Village.cs` holds the first village. `Game/Play/Demo.cs` makes the cities of the pictures.
+
+## Add a good
+
+No test finds a forgotten place that has a star (\*). To see all places, search for `Good.Bread`.
+
+1. `Sim/Goods/Good.cs`: the name, its row, and the number of goods \*.
+2. A good that homes keep: `Sim/Homes/Pantry.cs` and `Sim/Homes/HomeSystem.cs` \*. Food also: `Sim/Living/Needs.cs`, `Sim/Living/NeedPlan.cs`, `Sim/Moods/MoodSystem.cs` and `Play/Direct/BodyWork.cs` \*.
+3. `Sim/Saves/SaveSteps.cs`: a new format. Read `src/Sim/AGENTS.md`.
+4. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`. For food, also `HomeWords.cs` and `Game/Interface/HomePanel.cs` \*.
+5. `Game/Goods`: `GoodMeshes.cs` (the form), `Stacks.cs` (the pile) and `StockPlaces.cs` (its place in a building) \*.
+6. `Game/Play/PeopleView.cs`: how a person carries it \*. `Game/Interface/IconStudio.cs`: its picture in the panels \*.
+7. A good that grows in a field: the code of the harvest knows only grain today. Search for `Good.Grain` in `Sim/Work` and `Sim/Actions`.
+
+## Add a building
+
+To see all places, search for `BuildingType.Bakery`.
+
+1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `PeopleView.MotionOf` \*. A new skill needs a step with work in the saves.
+2. `Sim/Saves/SaveSteps.cs`: a new format.
+3. `Play/Build/BuildMenu.cs` and `ModelNames.cs`.
+4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
+5. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. Add it to `STREET` in `preview.py` \*.
+6. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`), its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.

@@ -117,7 +117,7 @@ internal static class Masonry
         sculpt.Face(crown[0], crown[2], crown[3]);
     }
 
-    private static void Stairs(Sculpt sculpt, Vector3 door, Func<float, float, float> under)
+    public static void Stairs(Sculpt sculpt, Vector3 door, Func<float, float, float> under)
     {
         const float half = 0.95f;
         const float deep = 0.36f;
@@ -130,7 +130,10 @@ internal static class Masonry
                 return;
             }
             var color = Shade.Lerp(Light, 0.5f + (SoftNoise.Hash(i, 3, 413) * 0.5f));
-            BoxOf(sculpt, new(door.X - half, ground - 0.4f, near - 0.02f), new(door.X + half, high, near + deep + 0.06f), color);
+
+            // Each step is a little wider than the one above it, else their sides lie in one plane and flicker.
+            var wide = half + (i * 0.008f);
+            BoxOf(sculpt, new(door.X - wide, ground - 0.4f, near - 0.02f), new(door.X + wide, high, near + deep + 0.06f), color);
         }
     }
 

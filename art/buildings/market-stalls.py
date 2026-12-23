@@ -116,10 +116,8 @@ def _cloth(b, i, w):
     # Long cloths hang from the back beam.
     for k in range(3):
         x, shade = (k - 1) * 0.75, (c.BLUE, c.ROSE, c.RED)[k]
-        for side in (1, -1):
-            points = [(x - 0.3, 1.0, 1.0), (x + 0.3, 1.0, 1.0), (x + 0.3, 1.0, 2.68), (x - 0.3, 1.0, 2.68)]
-            b.face([(p[0], p[1] - 0.012 * side, p[2]) for p in points][::side], b.pick(shade, 0.02))
-        b.box(x, 1.0, 1.15, 0.61, 0.045, 0.09, c.YELLOW, bevel=0.0, bottom=True)
+        b.box(x, 1.0, 1.0, 0.6, 0.04, 1.68, b.pick(shade, 0.02), bevel=0.0, bottom=True)
+        b.box(x, 1.0, 1.15, 0.62, 0.06, 0.09, c.YELLOW, bevel=0.0, bottom=True)
     props.basket(i, -w / 2 - 0.3, -0.9, 0, 0.6, fill=[c.LINEN, c.WHITE])
 
 

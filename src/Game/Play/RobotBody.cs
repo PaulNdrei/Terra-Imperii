@@ -22,8 +22,12 @@ internal sealed partial class Robot
     private readonly List<double> _frames = [];
     private ulong _lastFrame;
 
+    // The seconds of the game. A video is slower than a real clock, so a limit must not count real seconds.
+    private double _passed;
+
     public override void _Process(double delta)
     {
+        _passed += delta;
         var now = Time.GetTicksUsec();
         _frames.Add((now - _lastFrame) / 1000.0);
         _lastFrame = now;
@@ -48,6 +52,18 @@ internal sealed partial class Robot
         }
     }
 
+    // Holds a key. Another one can come in the middle.
+    private async Task Hold(string[] words)
+    {
+        var held = Press(words[1], 2, Number(words[2]));
+        if (words is [_, _, _, var other, var after])
+        {
+            await Seconds(Number(after));
+            await Press(other, 2);
+        }
+        await held;
+    }
+
     // Turns to a thing.
     private async Task Aim(Vector2 to)
     {
@@ -64,8 +80,8 @@ internal sealed partial class Robot
     {
         var goal = Ground(to);
         var ways = new Ways();
-        var last = Time.GetTicksMsec() + 60_000;
-        while (direct.Place.DistanceTo(goal) > near && Time.GetTicksMsec() < last)
+        var last = _passed + 60;
+        while (direct.Place.DistanceTo(goal) > near && _passed < last)
         {
             if (!Input.IsPhysicalKeyPressed(Key.W))
             {
@@ -155,6 +171,35 @@ internal sealed partial class Robot
     // The people who do this now, such as `doing:Drink`.
     private IEnumerable<Entity> At(string deed) =>
         play.World.All<Doing>().Where(item => item.Component.Act.Deed == Enum.Parse<Deed>(deed)).Select(item => item.Entity);
+
+    // Each home, with the number of its people who are inside.
+    private IEnumerable<(Entity Home, int Count)> Together() => play.World.Ours<Resident>()
+        .GroupBy(item => item.Component.Home)
+        .Select(home => (new Entity(home.Key), home.Count(item => play.World.Get<Building>(new(home.Key)).Covers(Cell.Of(play.World.Get<Position>(item.Entity))))));
+
+    private async Task Until(string what, float seconds)
+    {
+        var last = _passed + seconds;
+        while (!IsTrue(what))
+        {
+            if (_passed > last)
+            {
+                Check(what);
+            }
+            await Frames(5);
+        }
+    }
+
+    // The middle of the home with the most people inside.
+    private Vector2 FullHome()
+    {
+        var middle = play.World.Get<Building>(Together().MaxBy(item => item.Count).Home).Middle;
+        return new(middle.X / 1000f, middle.Z / 1000f);
+    }
+
+    private Vector2 Deer() =>
+        GetTree().Root.FindChildren("*", owned: false).OfType<Life.Grazers>().Select(group => group.DeerHome).FirstOrDefault(at => at is not null)
+        ?? throw new InvalidOperationException("No deer came.");
 
     private IEnumerable<Entity> Parents() => play.World.Ours<Citizen>().Select(item => item.Entity)
         .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));

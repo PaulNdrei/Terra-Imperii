@@ -1,7 +1,9 @@
 // `bun run check [fast]`: every check, at the same time where they do not touch the same files.
 // `fast` leaves out the tests.
 import { pythonWithNumpy } from "./lib/python.ts";
-import { programPath, toolEnvironment } from "./lib/tools.ts";
+import { giveWay, programPath, toolEnvironment } from "./lib/tools.ts";
+
+giveWay();
 
 const fast = process.argv.includes("fast");
 const env = toolEnvironment();
@@ -41,7 +43,9 @@ const first = await Promise.all([
   run("text format", ["bunx", "prettier", "--check", "--log-level", "warn", "."]),
   run("repository rules", ["bun", "scripts/check-repo.ts"]),
   run("commit titles", ["bun", "scripts/check-commits.ts"]),
-  run("script tests", ["bun", "test"]),
+  // The check gives way to the person, so on a full computer a good test can wait for minutes. This limit is only for a
+  // test that hangs.
+  run("script tests", ["bun", "test", "--timeout", "600000"]),
   ...(python === undefined
     ? []
     : [run("music tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/music"])]),
@@ -55,6 +59,7 @@ const second = first[0]
             run("rule tests", test("Sim")),
             run("play tests", test("Play")),
             run("update tests", test("Updates")),
+            run("game tests", [dotnet, "test", "test/unit/Game", "--no-build"]),
           ]),
     ])
   : [];

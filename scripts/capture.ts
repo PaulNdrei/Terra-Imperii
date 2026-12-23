@@ -4,7 +4,9 @@
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
-import { outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
+import { giveWay, outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
+
+giveWay();
 
 // This stops a game that hangs. With no graphics card, a start needs about one minute.
 const mostSeconds = 150;

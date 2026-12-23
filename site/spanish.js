@@ -14,11 +14,36 @@ window.spanish = {
   "trailer.title": "Un minuto en el pueblo",
   "trailer.lead": "De una mañana con niebla a la primera nevada. Todo lo que ves es el juego real.",
   "trailer.label": "Tráiler de Terra Imperii: el pueblo del amanecer al invierno, con música y sin palabras",
-  "person.title": "Esta es Claudia. Tu ciudad camina con ella.",
+  "loop.stop": "Parar",
+  "loop.move": "Reproducir",
+  "showcase.title": "Lo que ya puedes hacer",
+  "person.title": "Cada persona es alguien",
   "person.text":
-    "Haz clic en cualquiera. Cada habitante tiene nombre, edad, cara, cuerpo y un oficio que mejora con la práctica. Si un muro necesita diez piedras, alguien camina con diez piedras.",
+    "Haz clic en cualquiera y síguelo. Cada habitante tiene nombre, edad, cara, cuerpo y un oficio que mejora con la práctica.",
+  "body.title": "Entra en su cuerpo",
+  "body.text":
+    "Baja del cielo y mira el pueblo con sus ojos. Pasea por tus calles, lleva un tronco al almacén y crúzate con tus vecinos.",
+  "body.alt":
+    "Una mujer con un tronco al hombro camina entre dos cabañas, por una calle de piedra que lleva al almacén",
+  "family.title": "Una familia junto al fuego",
+  "family.text":
+    "La gente vive junta, tiene hijos y se hace mayor. Pasa hambre, sed, sueño y frío, así que una noche de invierno pide fuego y leña suficiente.",
+  "family.alt":
+    "Una cabaña con el tejado abierto en una noche de invierno. Una familia duerme alrededor del fuego y fuera hay nieve.",
+  "carry.title": "Alguien lleva cada piedra",
+  "carry.text":
+    "Nada aparece por arte de magia. Si un muro necesita diez piedras, alguien camina con diez piedras, y después alguien levanta el muro.",
+  "carry.alt": "Varias personas llevan troncos y piedras a una obra y levantan los muros",
+  "day.title": "Días, noches y estaciones",
+  "day.text":
+    "La niebla se va, las sombras giran y las lámparas se encienden al anochecer. Cada estación cambia la tierra y el trabajo.",
+  "day.alt": "La misma aldea del amanecer a la noche. Las sombras giran y las lámparas se encienden.",
+  "land.title": "Una tierra viva",
+  "land.text":
+    "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río.",
+  "land.alt": "Unos ciervos comen al borde de un bosque, junto al río",
   "person.alt":
-    "El juego con una habitante elegida. El panel muestra su nombre, Claudia Vibia, 31 años, lo que hace y lo que lleva en las manos.",
+    "El juego con un habitante elegido. El panel muestra su nombre, su edad, su trabajo, lo que lleva en las manos y su ánimo.",
   "different.title": "Un juego de estrategia que te deja respirar",
   "calm.title": "Calma",
   "calm.text":
@@ -26,13 +51,6 @@ window.spanish = {
   "control.title": "Controles que ya conoces",
   "control.text":
     "Elige, da órdenes y usa atajos de teclado, como en los clásicos de estrategia. Acércate a un tejado y se abre.",
-  "land.title": "Una tierra viva",
-  "land.text":
-    "Las lámparas se encienden al anochecer, los ciervos se acercan al borde del bosque y en invierno hay nieve en los tejados.",
-  "body.title": "Entra en su cuerpo",
-  "body.text": "Baja del cielo y sé uno de ellos. Recorre tus propios caminos y corta la leña con tus manos.",
-  "needs.title": "Hogares y familias",
-  "needs.text": "La gente tiene hambre, sed, frío y sueño. Viven juntos, tienen hijos y se hacen mayores.",
   "neighbor.title": "Un vecino con ideas propias",
   "neighbor.text":
     "Otro pueblo vive cerca de ti. Manda mensajeros, ofrece comercio y cuida sus fronteras. Si respondes bien, puede ser tu amigo.",

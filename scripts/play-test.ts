@@ -3,7 +3,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
-import { outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
+import { giveWay, outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
+
+giveWay();
 
 const root = join(import.meta.dirname, "..");
 const folder = join(root, "test", "play");

@@ -31,17 +31,23 @@ internal static class Demo
 
     public static void Prepare(SimWorld world)
     {
-        var scene = Arguments.Value("scene");
-        if (Arguments.Value("citizens") is { } people)
-        {
-            AddPeople(world, int.Parse(people, CultureInfo.InvariantCulture), Ownership.FirstCity);
-        }
+        static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
         var neighbor = world.All<City>().Select(item => item.Entity.Id).FirstOrDefault();
-        if (Arguments.Value("neighbors") is { } others && neighbor != 0)
+        if ((int)Number("neighbors") is > 0 and var others && neighbor != 0)
         {
-            AddPeople(world, int.Parse(others, CultureInfo.InvariantCulture), neighbor);
+            AddPeople(world, others, neighbor);
             AddTown(world, neighbor);
         }
+        Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"));
+    }
+
+    /// <param name="world">A new game.</param>
+    /// <param name="scene">"village", "town" or null.</param>
+    /// <param name="people">The number of people, or 0 for the normal one.</param>
+    /// <param name="seconds">How long the rules run before the first picture.</param>
+    public static void Prepare(SimWorld world, string? scene, int people, double seconds)
+    {
+        AddPeople(world, people, Ownership.FirstCity);
         var rules = world.Copy(GameRules.Systems());
         if (scene is "village" or "town")
         {
@@ -60,13 +66,9 @@ internal static class Demo
             }
             Finish(rules);
         }
-        if (Arguments.Value("play-for") is { } seconds)
+        for (var i = 0; i < seconds * SimWorld.TicksPerSecond; i++)
         {
-            var ticks = double.Parse(seconds, CultureInfo.InvariantCulture) * SimWorld.TicksPerSecond;
-            for (var i = 0; i < ticks; i++)
-            {
-                rules.Tick();
-            }
+            rules.Tick();
         }
         world.Become(rules.Copy([]));
     }

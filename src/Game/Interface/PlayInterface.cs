@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.Play;
+using Terra.Game.Shell;
 using Terra.Play.Diplomacy;
 
 namespace Terra.Game.Interface;
@@ -47,6 +48,7 @@ internal sealed partial class PlayInterface : CanvasLayer
 
     public override void _Ready()
     {
+        Visible = Arguments.HasPanels;
         AddChild(_studio);
         GetWindow().SizeChanged += Fit;
         Fit();

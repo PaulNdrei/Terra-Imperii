@@ -17,6 +17,24 @@ Terra Imperii is a city builder with the controls of a real-time strategy (RTS) 
 4. **Fluid control.** An Age of Empires 4 player feels at home in the first minute. [P]
 5. **A living, polished world.** Small events, sound, animation and feedback make the world feel alive. [P]
 
+## The games that inspire it
+
+The person loves these games and wants the best of each, not a copy. [P]
+
+| Game                    | What to take                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| **Age of Empires 4**    | The controls, the shortcuts, the civilizations. Not the rush to destroy the rival |
+| **Cities: Skylines**    | The joy of a city that you design, and services that people need                  |
+| **Imperium Civitas II** | The Roman time, happy or unhappy people, schools, citizens with an age            |
+| **0 A.D.**              | Borders around buildings, many civilizations                                      |
+| **Timberborn**          | Work that depends on goods, water and good ways                                   |
+| **Nova Roma, Anno 117** | The Roman mood, the chains of goods                                               |
+| **Transport Fever**     | The joy to see goods travel                                                       |
+| **Factorio**            | Research that uses goods                                                          |
+| **Dark Souls**          | Direct combat where the right moment counts                                       |
+
+When this file has no answer, ask how these games solve it. Then choose the calm way.
+
 ## Control of people
 
 There are three levels. Each automatic action of a citizen must also be possible by hand. [P]
@@ -131,6 +149,10 @@ A job has a target. The target is a place or another entity. [P]
 - Farms follow the shape of the land. [P]
 - Interiors are visible, with the people and the work inside. [P]
 - The camera goes from the eyes of a citizen to the full map. Detail drops with distance. [P]
+- Things change smoothly with distance. Nothing jumps in or out. [P]
+- Nothing flickers. Two faces never lie in the same plane. [P]
+- Everything makes physical sense. Nothing floats, sinks or goes through another thing. [P]
+- Agents check the game in motion, with many pictures in a row, and not only in single pictures. [P]
 
 - The world has small random events: birds leave a tree, a dolphin jumps. [P]
 - Important moments get feedback: camera shake, animation and sound. An achievement feels like a reward. [P]
@@ -178,6 +200,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - After two crashes in a row, the launcher opens the version before. [A]
 - The button for a check on request does not exist yet.
 - The game does not start with Windows. [A, approved by the person]
+- The web page says what the game is, and it is a showcase of the large features. Each change that is worth an announcement, or that changes something on the page, updates it. Small changes stay out. [P]
 - Windows can show a blue SmartScreen warning. The person accepts it. The README explains it. [P]
 
 ## Order of work

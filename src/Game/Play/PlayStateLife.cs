@@ -1,0 +1,70 @@
+using Terra.Play.History;
+using Terra.Sim.Core;
+
+namespace Terra.Game.Play;
+
+/// <summary>What the player does with the page about the life of the city.</summary>
+internal sealed partial class PlayState
+{
+    /// <summary>The page about our own city is on the screen.</summary>
+    public bool IsLifeOpen { get; private set; }
+
+    /// <summary>A page takes the left side of the screen.</summary>
+    public bool IsPageOpen => IsLifeOpen || IsRelationOpen;
+
+    public LifePage LifePage { get; private set; }
+
+    /// <summary>How much of the past the player wants to see. It stays for the next time.</summary>
+    public LifeTime LifeTime { get; set; }
+
+    public void ToggleLife()
+    {
+        if (IsLifeOpen)
+        {
+            ClosePages();
+            return;
+        }
+        OpenLife(LifePage);
+    }
+
+    public void OpenLife(LifePage page)
+    {
+        IsRelationOpen = false;
+        (IsLifeOpen, LifePage) = (true, page);
+    }
+
+    public void ClosePages()
+    {
+        IsRelationOpen = false;
+        IsLifeOpen = false;
+    }
+
+    /// <summary>A click on a line of the page: it goes to the place, or selects the people.</summary>
+    public void Follow(LifeRow row)
+    {
+        if (row.Notice is { } notice)
+        {
+            ClosePages();
+            Help(notice);
+        }
+        else if (row.Things.Count > 0)
+        {
+            ClosePages();
+            Selection.Set(row.Things);
+
+            // The middle of people who live far from each other can be an empty meadow.
+            GoTo([MiddleOne(row.Things)]);
+        }
+    }
+
+    private int MiddleOne(IReadOnlyList<int> things)
+    {
+        var places = things.Where(id => world.Has<Position>(new(id))).Select(id => (Id: id, At: world.Get<Position>(new(id)))).ToArray();
+        if (places.Length == 0)
+        {
+            return things[0];
+        }
+        var (x, z) = (places.Average(item => item.At.X), places.Average(item => item.At.Z));
+        return places.MinBy(item => Math.Abs(item.At.X - x) + Math.Abs(item.At.Z - z)).Id;
+    }
+}

@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
@@ -90,6 +91,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         {
             case Deed.Take:
                 var taken = ActionRules.Units(world, person, act);
+                GoodsLog.Take(world, target, Ownership.Of(world, person), act.Good, taken);
                 if (world.Has<Pile>(target))
                 {
                     Piles.Take(world, target, taken);
@@ -106,11 +108,14 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 var put = ActionRules.Units(world, person, act);
                 if (act.Target == 0)
                 {
-                    Piles.Drop(world, Reach.Ground(world, world.Get<Position>(person)), act.Good, put, JourneySteps.OwnerOfDrop(world, person));
+                    var heir = JourneySteps.OwnerOfDrop(world, person);
+                    Piles.Drop(world, Reach.Ground(world, world.Get<Position>(person)), act.Good, put, heir);
+                    GoodsLog.Pass(world, Ownership.Of(world, person), heir, act.Good, put);
                 }
                 else
                 {
                     Storage.Change(world, target, act.Good, put);
+                    GoodsLog.Put(world, Ownership.Of(world, person), target, act.Good, put);
                 }
                 world.Set(person, hands.With(act.Good, -put));
                 break;
@@ -120,6 +125,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             case Deed.Harvest:
                 world.Set(target, world.Get<Plot>(target) with { SownAt = -1 });
                 world.Set(person, hands.With(Good.Grain, 1));
+                GoodsLog.Make(world, Ownership.Of(world, person), Good.Grain, 1);
                 break;
             case Deed.Learn:
                 // One lesson, and then the person looks for other work.
@@ -173,12 +179,15 @@ public sealed class ActionSystem(Ways ways) : ISystem
             }
             world.Destroy(target);
             Piles.Drop(world, Reach.Ground(world, place), Good.Wood, Timber.Logs(tree), city);
+            GoodsLog.Make(world, city, Good.Wood, Timber.Logs(tree));
             return false;
         }
         world.Remove<WorkDone>(target);
         var recipe = world.Get<Building>(target).Kind.Recipe!;
         var made = Gains.Batch(world, Ownership.Of(world, target), recipe);
         world.Set(target, new Stock(world.Get<Stock>(target).Held.Minus(recipe.In).With(recipe.Out, made)));
+        GoodsLog.Use(world, Ownership.Of(world, target), recipe.In);
+        GoodsLog.Make(world, Ownership.Of(world, target), recipe.Out, made);
         if (act.Deed == Deed.Teach)
         {
             Schools.EndLesson(world, target, person);

@@ -33,7 +33,7 @@ void fragment() {
 	ALBEDO = seen(color);
 	// Red earth in orange light looks like fire, so it takes less of it.
 	EMISSION = color * vec3(0.5, 0.62, 0.7) * lamp_light(place.xz);
-	FOG = haze(place, CAMERA_POSITION_WORLD, 0.0);
+	FOG = air_at(place, CAMERA_POSITION_WORLD);
 	ROUGHNESS = 1.0;
 }
 

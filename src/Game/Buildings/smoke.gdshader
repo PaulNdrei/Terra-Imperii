@@ -19,7 +19,7 @@ void vertex() {
 	at.z += age * age * 1.3 + cos(any * 1.7 + age * 4.0) * 0.28 * age;
 	float far = distance(at, CAMERA_POSITION_WORLD);
 	float size = mix(0.55, 2.7, sqrt(age));
-	power = smoothstep(0.0, 0.10, age) * pow(1.0 - age, 1.4) * 1.0 * (1.0 - haze(at, CAMERA_POSITION_WORLD, 0.0).a) * smoothstep(9.0, 16.0, far);
+	power = smoothstep(0.0, 0.10, age) * pow(1.0 - age, 1.4) * 1.0 * (1.0 - air_at(at, CAMERA_POSITION_WORLD).a) * smoothstep(9.0, 16.0, far);
 	vec4 view = VIEW_MATRIX * vec4(at, 1.0);
 	view.xy += VERTEX.xy * size;
 	POSITION = PROJECTION_MATRIX * view;

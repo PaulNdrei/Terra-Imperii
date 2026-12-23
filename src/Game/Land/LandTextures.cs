@@ -36,16 +36,22 @@ internal sealed class LandTextures
 
     public ImageTexture Ripples { get; }
 
-    /// <summary>Gives a material the pictures, and tells it which area they cover.</summary>
+    /// <summary>Tells all shaders the shape of the land and which area the pictures cover. The mist needs it on every thing.</summary>
+    public void Share()
+    {
+        RenderingServer.GlobalShaderParameterSet("shape_map", Shape);
+        RenderingServer.GlobalShaderParameterSet("mist_noise", Noise);
+        RenderingServer.GlobalShaderParameterSet("map_origin", (-Relief.Border - 0.5f) * Relief.Cell);
+        RenderingServer.GlobalShaderParameterSet("map_length", _relief.Size * Relief.Cell);
+    }
+
+    /// <summary>Gives a material the pictures.</summary>
     public void Give(ShaderMaterial material)
     {
         material.SetShaderParameter("ground_map", Ground);
-        material.SetShaderParameter("shape_map", Shape);
         material.SetShaderParameter("flow_map", Flow);
         material.SetShaderParameter("noise_map", Noise);
         material.SetShaderParameter("ripple_map", Ripples);
-        material.SetShaderParameter("map_origin", (-Relief.Border - 0.5f) * Relief.Cell);
-        material.SetShaderParameter("map_length", _relief.Size * Relief.Cell);
     }
 
     private ImageTexture PaintGround()

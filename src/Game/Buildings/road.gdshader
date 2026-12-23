@@ -59,7 +59,7 @@ void fragment() {
 	vec3 paint = painted(color);
 	ALBEDO = is_photo ? paint : seen(paint);
 	EMISSION = is_photo ? vec3(0.0) : paint * lamp_light(place.xz);
-	FOG = haze(place, CAMERA_POSITION_WORLD, 0.0);
+	FOG = is_photo ? vec4(0.0) : air_at(place, CAMERA_POSITION_WORLD);
 	ROUGHNESS = 1.0;
 }
 

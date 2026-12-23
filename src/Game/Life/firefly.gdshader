@@ -15,7 +15,7 @@ void vertex() {
 	power = smoothstep(0.1, 0.9, sin(TIME * (0.8 + any.b * 0.7) + any.r * 60.0)) * step(any.a, strength);
 	float far = distance(middle, CAMERA_POSITION_WORLD);
 	float size = max(0.24, far * 0.004);
-	power *= 1.0 - smoothstep(45.0, 120.0, far);
+	power *= (1.0 - smoothstep(45.0, 120.0, far)) * (1.0 - air_at(middle, CAMERA_POSITION_WORLD).a);
 	vec4 view = VIEW_MATRIX * vec4(middle, 1.0);
 	view.xy += VERTEX.xy * size * step(0.001, power) * 1.6;
 	POSITION = PROJECTION_MATRIX * view;

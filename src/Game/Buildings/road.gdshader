@@ -3,6 +3,9 @@ render_mode specular_disabled;
 
 #include "res://Land/common.gdshaderinc"
 
+// The picture of a button shows a clear summer day at each hour.
+uniform bool is_photo = false;
+
 varying vec3 place;
 varying float cloud;
 
@@ -52,10 +55,10 @@ void fragment() {
 	vec3 stone = mix(STONE, COOL, any.y * 0.8) * (0.86 + any.x * 0.22) * (0.94 + small.g * 0.12);
 	vec3 color = mix(JOINT * (0.85 + small.b * 0.3), stone, mix(is_stone, 0.8 * step(0.5, inside), smoothstep(90.0, 260.0, far)));
 	// Many feet clean the stones, so only a little snow stays.
-	color = mix(color, SNOW, snow(0.92, place.y, small.b * 0.7 + small.r * 0.3) * 0.5);
+	color = mix(color, SNOW, snow(0.92, place.y, small.b * 0.7 + small.r * 0.3) * (is_photo ? 0.0 : 0.5));
 	vec3 paint = painted(color);
-	ALBEDO = seen(paint);
-	EMISSION = paint * lamp_light(place.xz);
+	ALBEDO = is_photo ? paint : seen(paint);
+	EMISSION = is_photo ? vec3(0.0) : paint * lamp_light(place.xz);
 	FOG = haze(place, CAMERA_POSITION_WORLD, 0.0);
 	ROUGHNESS = 1.0;
 }

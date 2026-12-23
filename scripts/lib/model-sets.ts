@@ -8,6 +8,7 @@ import { modelNames } from "./models.ts";
 const sets: Readonly<Record<string, readonly string[]>> = {
   "": ["kit/"],
   "egypt/": ["egypt/shared/", "kit/"],
+  "carthage/": ["carthage/shared/", "kit/"],
   "greece/": ["greece/shared/", "kit/"],
   "kush/": ["kush/shared/", "kit/"],
 };

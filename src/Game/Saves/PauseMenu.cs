@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Interface;
 using Terra.Game.Play;
 
 namespace Terra.Game.Saves;
@@ -17,7 +18,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         Visible = false;
         var shade = new ColorRect { Color = new Color(0.1f, 0.06f, 0.03f, 0.35f) };
         shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        Root.AddChild(Interface.Style.Quiet(shade));
+        Root.AddChild(Style.Quiet(shade));
         Root.MoveChild(shade, 0);
         play.MenuAsked += Open;
         play.Said += text =>
@@ -31,7 +32,10 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
 
     protected override Start? Current() => keeper.Now();
 
-    protected override void BeforeLeaving() => keeper.Finish();
+    protected override void BeforeLeaving(Action leave) => Finish(leave);
+
+    /// <summary>The player closes the window. The menu opens only when the city cannot go to the disk.</summary>
+    public void Quit() => Finish(() => GetTree().Quit());
 
     protected override void Back()
     {
@@ -46,7 +50,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
     protected override void ShowFirst()
     {
         _isFirst = true;
-        void To(System.Action page) => Go(() =>
+        void To(Action page) => Go(() =>
         {
             _isFirst = false;
             page();
@@ -87,9 +91,26 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         play.Camera.SetProcess(true);
     }
 
-    private void Quit()
+    private void Finish(Action leave)
     {
-        keeper.Finish();
-        GetTree().Quit();
+        if (keeper.Finish())
+        {
+            leave();
+            return;
+        }
+        Open();
+        Interrupt(() => AskLoss(leave));
+    }
+
+    private void AskLoss(Action leave)
+    {
+        _isFirst = false;
+        Page(
+            Texts["saves.lost.ask"],
+            Style.Paragraph(Texts["saves.lost.help"], PageWidth, 16),
+            Choice("menu.try-again", () => Finish(leave), 24, true),
+            Choice("menu.export", () => AskExport(keeper.Export)),
+            Choice("menu.leave-lost", leave),
+            Choice("menu.back", () => Go(ShowFirst)));
     }
 }

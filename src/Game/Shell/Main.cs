@@ -58,7 +58,7 @@ public sealed partial class Main : Node3D
         var camera = new StrategyCamera(
             land,
             look is { } near ? near with { X = near.X + (start.X / 1000f), Z = near.Z + (start.Z / 1000f) }
-            : flight?[0] ?? ((Arguments.Value("view") ?? (_start.Header.View.Length > 0 ? _start.Header.View : null)) is { } view ? CameraView.Parse(view) : FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
+            : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : CameraView.Saved(_start.Header.View, land.MapSize) ?? FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
         AddChild(_game = new GameView(_start, land, camera, lamps, life));
         if (_start.IsMenu)
@@ -106,8 +106,7 @@ public sealed partial class Main : Node3D
     {
         if (what == NotificationWMCloseRequest)
         {
-            _game?.Finish();
-            GetTree().Quit();
+            _game?.Quit();
         }
     }
 

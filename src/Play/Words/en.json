@@ -581,5 +581,9 @@
   "menu.delete.ask": "Delete this game?",
   "menu.delete.help": "The file goes to the recycle bin of the computer.",
   "menu.keep": "No, go back",
-  "menu.delete-now": "Yes, delete"
+  "menu.delete-now": "Yes, delete",
+  "saves.lost.ask": "The city is not saved",
+  "saves.lost.help": "The last save did not work. The disk can be full. If you leave now, you lose all that you did since the last good save.",
+  "menu.try-again": "Try again",
+  "menu.leave-lost": "Leave without a save"
 }

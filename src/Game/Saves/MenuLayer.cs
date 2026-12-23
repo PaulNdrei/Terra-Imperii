@@ -32,10 +32,8 @@ internal abstract partial class MenuLayer : CanvasLayer
     /// <summary>The game of this scene, for a new scene in another language. Null is the start menu.</summary>
     protected abstract Start? Current();
 
-    /// <summary>Another city comes. The one of this moment can save itself.</summary>
-    protected virtual void BeforeLeaving()
-    {
-    }
+    /// <summary>Another city comes. The one of this moment can save itself, or ask the player, before it goes on.</summary>
+    protected virtual void BeforeLeaving(Action leave) => leave();
 
     public override void _Ready()
     {
@@ -82,6 +80,13 @@ internal abstract partial class MenuLayer : CanvasLayer
         _page = page;
         Say("");
         page();
+    }
+
+    /// <summary>Shows a page also while the menu says "Loading".</summary>
+    protected void Interrupt(Action page)
+    {
+        _middle.Visible = true;
+        Go(page);
     }
 
     /// <summary>Shows a column of controls on a plate.</summary>
@@ -224,11 +229,15 @@ internal abstract partial class MenuLayer : CanvasLayer
         try
         {
             var start = next();
+            void Change() => Session.Go(GetTree(), start);
             if (isAnother)
             {
-                BeforeLeaving();
+                BeforeLeaving(Change);
             }
-            Session.Go(GetTree(), start);
+            else
+            {
+                Change();
+            }
         }
         catch (SaveException error)
         {

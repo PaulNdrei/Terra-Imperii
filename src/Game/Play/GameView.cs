@@ -48,7 +48,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
     private Vector3 _firstPose;
     private Vector2 _firstTarget;
     private int _lastRefusal = start.World.All<RefusedOrder>().Select(item => item.Entity.Id).DefaultIfEmpty().Max();
-    private SaveKeeper? _keeper;
+    private PauseMenu? _menu;
     private bool _isBroken;
     private ulong _quietUntil;
 
@@ -117,7 +117,8 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         {
             return;
         }
-        AddChild(_keeper = new SaveKeeper(_play, start));
+        var keeper = new SaveKeeper(_play, start);
+        AddChild(keeper);
         var placer = new Placer(_play, land, paints);
         var marks = new Marks(_play, land, _people);
         AddChild(placer);
@@ -141,7 +142,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
                 Sounds.Play(Sound.HornWarning);
             }
         };
-        AddChild(new PauseMenu(_play, _keeper));
+        AddChild(_menu = new PauseMenu(_play, keeper));
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
@@ -172,8 +173,16 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
 
     public override void _ExitTree() => _clock.Dispose();
 
-    /// <summary>The game closes, so the city goes to the disk now.</summary>
-    public void Finish() => _keeper?.Finish();
+    /// <summary>The player closes the window, so the city goes to the disk first.</summary>
+    public void Quit()
+    {
+        if (_menu is null)
+        {
+            GetTree().Quit();
+            return;
+        }
+        _menu.Quit();
+    }
 
     // The rules stopped. The player gets one calm message, and we get a file that says why.
     private void Report(Exception failure)

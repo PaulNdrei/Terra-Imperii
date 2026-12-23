@@ -16,6 +16,17 @@ public readonly record struct CameraView(float X, float Z, float Zoom, float Tur
             : throw new FormatException("A view needs five numbers: x,z,zoom,turn,tilt.");
     }
 
+    /// <summary>The view of a save, or null when it is empty or not possible. The file can come from another person.</summary>
+    public static CameraView? Saved(string text, float mapSize)
+    {
+        var numbers = text.Split(',').Select(part => float.TryParse(part, CultureInfo.InvariantCulture, out var number) ? number : float.NaN).ToArray();
+        return numbers is [var x, var z, var zoom, var turn, var tilt] && numbers.All(float.IsFinite)
+            && x >= 0 && x <= mapSize && z >= 0 && z <= mapSize && zoom is >= StrategyCamera.NearestZoom and <= StrategyCamera.FarthestZoom
+            && Math.Abs(turn) < 1_000_000 && tilt is >= 0 and <= 90
+            ? new(x, z, zoom, Mathf.DegToRad(turn), Mathf.DegToRad(tilt))
+            : null;
+    }
+
     public override string ToString() =>
         string.Create(CultureInfo.InvariantCulture, $"{X:F2},{Z:F2},{Zoom:F2},{Mathf.RadToDeg(Turn):F2},{Mathf.RadToDeg(Tilt):F2}");
 }
@@ -26,8 +37,8 @@ public readonly record struct CameraView(float X, float Z, float Zoom, float Tur
 /// </summary>
 public sealed partial class StrategyCamera(LandView land, CameraView start) : Node3D
 {
-    private const float NearestZoom = 4f;
-    private const float FarthestZoom = 900f;
+    internal const float NearestZoom = 4f;
+    internal const float FarthestZoom = 900f;
     private const float Snap = 14f;
 
     /// <summary>The camera is over the ground at this many places between it and its focus.</summary>

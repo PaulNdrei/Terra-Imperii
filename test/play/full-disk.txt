@@ -1,0 +1,38 @@
+# The disk is full: the game never closes without a question. Then the disk is good again, and nothing is lost.
+# options: --save-every=600
+key Space
+expect paused
+key B
+key Q
+click place:Hut:4,14
+until site:Hut 10
+key Esc
+expect menu:0
+disk full
+close
+expect menu
+expect saves:0
+click menu.try-again
+wait 1
+expect menu
+click menu.back
+key Esc
+expect menu:0
+expect paused
+expect site:Hut
+key Esc
+click menu.to-start
+wait 2
+expect menu
+remember
+disk good
+click menu.try-again
+reload
+expect menu
+expect saves:1
+click menu.continue
+reload
+expect menu:0
+expect paused
+expect site:Hut
+expect same

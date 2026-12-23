@@ -12,7 +12,8 @@ namespace Terra.Game.Saves;
 /// <param name="World">The state of the rules.</param>
 /// <param name="Header">What the save knew about the player, or an empty one for a new city.</param>
 /// <param name="IsMenu">The city only lives behind the menu. Nothing of it is saved.</param>
-public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false);
+/// <param name="File">The file that has exactly this city, or null for a city that is not on the disk.</param>
+public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, string? File = null);
 
 /// <summary>
 /// Goes from one game to another one. Each game is a new scene, so nothing of the old city can stay. `--menu=1` shows
@@ -24,6 +25,9 @@ internal static class Session
     public const ulong FirstMap = 12;
 
     private static Start? _next;
+
+    /// <summary>The scene goes away because another city comes, and not because the game closes.</summary>
+    public static bool IsChanging => _next is not null;
 
     public static SaveFolder Folder { get; } = new(Arguments.Value("saves") ?? (Arguments.Value("robot") is null ? Path.Combine(OS.GetUserDataDir(), "saves") : RobotFolder()));
 
@@ -50,7 +54,7 @@ internal static class Session
     public static Start Open(string file)
     {
         var (header, world) = SaveFolder.Open(file, []);
-        return new(world, header);
+        return new(world, header, File: file);
     }
 
     /// <summary>Moves a save to the bin of the computer, so a mistake is not the end. It is false when that fails.</summary>
@@ -75,9 +79,13 @@ internal static class Session
     private static string RobotFolder()
     {
         var folder = Path.Combine(OS.GetUserDataDir(), "robot-saves");
-        if (Directory.Exists(folder))
+        File.Delete(folder);
+        foreach (var old in (string[])[folder, $"{folder}-away"])
         {
-            Directory.Delete(folder, true);
+            if (Directory.Exists(old))
+            {
+                Directory.Delete(old, true);
+            }
         }
         return folder;
     }

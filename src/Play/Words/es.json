@@ -581,5 +581,9 @@
   "menu.delete.ask": "¿Borrar esta partida?",
   "menu.delete.help": "El archivo va a la papelera del ordenador.",
   "menu.keep": "No, volver",
-  "menu.delete-now": "Sí, borrar"
+  "menu.delete-now": "Sí, borrar",
+  "saves.lost.ask": "La ciudad no está guardada",
+  "saves.lost.help": "No se pudo guardar la partida. El disco puede estar lleno. Si sales ahora, pierdes todo lo que hiciste desde la última vez que se guardó.",
+  "menu.try-again": "Probar otra vez",
+  "menu.leave-lost": "Salir sin guardar"
 }

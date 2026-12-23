@@ -143,7 +143,7 @@ public sealed partial class SaveTests
             ["<Now>k__BackingField", "<Random>k__BackingField", "<systems>P", "_nextId", "_stores"],
             typeof(World).GetFields(BindingFlags.Instance | BindingFlags.NonPublic).Select(field => field.Name).Order(StringComparer.Ordinal));
         Assert.Equal(["s_kinds"], Rules.GetTypes()
-            .Where(type => !type.Name.Contains('<'))
+            .Where(type => type.Namespace?.StartsWith("Terra.", StringComparison.Ordinal) == true && !type.Name.Contains('<')) // The coverage tool adds a class.
             .SelectMany(type => type.GetFields(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly))
             .Where(field => !field.IsInitOnly && !field.IsLiteral).Select(field => field.Name));
     }

@@ -50,7 +50,7 @@ window.spanish = {
     "Mira a los panaderos, dibuja un camino, espera a que caiga la tarde. Haz una pausa cuando quieras. Nadie te mete prisa.",
   "control.title": "Controles que ya conoces",
   "control.text":
-    "Elige, da órdenes y usa atajos de teclado, como en los clásicos de estrategia. Acércate a un tejado y se abre.",
+    "Elige, da órdenes y usa atajos de teclado, como en los clásicos de estrategia. Cambia las teclas, el sonido y el tamaño de las letras. Acércate a un tejado y se abre.",
   "war.title": "La guerra es una herramienta",
   "war.text":
     "Un vecino tiene sus propios planes. Habla, comercia y llega a acuerdos. Puede haber guerra, pero nunca es la meta.",

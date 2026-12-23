@@ -58,6 +58,8 @@ A job has a target. The target is a place or another entity. [P]
 - The shortcuts follow Age of Empires 4: control groups, hotkeys for each action, and quick jumps. [P]
 - A double click selects every visible entity of the same type. A mixed selection shows the actions that all its members share. [P]
 - A single player can pause and change the speed. [P]
+- The player can change each key, the loudness of each kind of sound, and the size of the letters. [P]
+- Esc, the arrows, 1 to 9 and the mouse stay as they are. A key that has another use can swap with it. [A]
 
 ## Citizens
 

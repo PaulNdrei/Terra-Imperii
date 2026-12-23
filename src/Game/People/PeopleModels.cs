@@ -12,13 +12,6 @@ internal sealed class PeopleModels
     /// <summary>The mesh that only makes the shadow.</summary>
     public const int Shadow = 4;
 
-    // What a helmet hides, and what has no place over armor.
-    private const Wear Hair = Wear.Cropped | Wear.Curly | Wear.Bald | Wear.Bun | Wear.HighBun | Wear.Braid | Wear.Pigtails | Wear.Bob | Wear.Hat | Wear.Veil | Wear.Wig | Wear.LongWig | Wear.SideLock | Wear.HairCloth | Wear.Cap;
-    private const Wear Wide = Wear.Apron | Wear.Shawl | Wear.Drape | Wear.Collar | Wear.Necklace;
-
-    // A farmer puts the hat on over all other clothes, and these have no place below it.
-    private const Wear BelowHat = Wear.Wig | Wear.LongWig | Wear.Cap;
-
     private readonly Dictionary<Clothes, Bodies> _bodies = [];
     private readonly Dictionary<string, Clip> _clips;
     private readonly Dictionary<Figure, Wear[]> _pieces = [];
@@ -61,7 +54,7 @@ internal sealed class PeopleModels
 
     public Mesh Armor(Figure figure, int level) => _armor[figure][level];
 
-    /// <summary>The bodies of a people. The first person of it reads the file, so a city pays only for its own peoples.</summary>
+    /// <summary>The bodies of a people. The first person of it reads the file, so a city pays only for the Romans and its own peoples.</summary>
     public Bodies Of(Clothes clothes) => _bodies.TryGetValue(clothes, out var known) ? known : _bodies[clothes] = Bodies.Read(Looks.FileOf(clothes));
 
     public Mesh Thing(string name) => _things[name];
@@ -69,17 +62,8 @@ internal sealed class PeopleModels
     /// <summary>The options of a look, as the bits that the shader reads.</summary>
     public int Bits(Look look)
     {
-        var (wear, options) = (look.Wear, Of(look.Clothes).Options(look.Figure));
-        if ((wear & Wear.Hat) != 0 && options.Contains(Wear.Hat))
-        {
-            wear &= ~BelowHat;
-        }
-        if (ArmorBits(look) != 0)
-        {
-            wear &= ~Wide;
-            wear &= (wear & Wear.Helmet) != 0 ? ~Hair : ~Wear.None;
-        }
-        return BitsOf(wear, options);
+        var options = Of(look.Clothes).Options(look.Figure);
+        return BitsOf(WearRules.Shown(look.Wear, options, ArmorBits(look) != 0), options);
     }
 
     /// <summary>The same for the armor, or 0 when a person has none.</summary>

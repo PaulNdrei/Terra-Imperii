@@ -47,6 +47,7 @@ internal static class Wardrobes
         Men = Colors("EDE2CB", "EDE2CB", "EDE2CB", "E2B04A", "8C9A4F", "B4483A", "8E8A82", "7B4A6B"),
         Women = Colors("E2B04A", "E2B04A", "D98E73", "8C9A4F", "7B4A6B", "B4483A", "EDE2CB"),
         Trims = Colors("7B4A6B", "B4483A", "EDE2CB", "EDE2CB", "4E6B7A", "E2B04A"),
+        HeadCloths = Colors("7B4A6B", "B4483A", "4E6B7A", "E2B04A"),
         Wears = new Dictionary<Figure, Wear[][]>
         {
             [Figure.Man] =
@@ -55,16 +56,16 @@ internal static class Wardrobes
                 [Wear.Beard, Wear.Beard, Wear.None],
                 [Wear.Drape, Wear.Drape, Wear.Cloak, Wear.None, Wear.None, Wear.None, Wear.None],
             ],
-            [Figure.Woman] = [[Wear.HairCloth, Wear.HairCloth, Wear.HighBun, Wear.Bun], [Wear.Drape, Wear.None, Wear.None, Wear.None]],
+            [Figure.Woman] = [[Wear.HairCloth, Wear.HairCloth, Wear.HighBun, Wear.Bun], [Wear.Drape, Wear.None, Wear.None, Wear.None], [Wear.Fold]],
             [Figure.Boy] = [[Wear.Curly, Wear.Curly, Wear.Cropped]],
-            [Figure.Girl] = [[Wear.Braid, Wear.Bun, Wear.HairCloth]],
+            [Figure.Girl] = [[Wear.Braid, Wear.Bun, Wear.HairCloth], [Wear.Fold]],
             [Figure.OldMan] =
             [
                 [Wear.Curly, Wear.Curly, Wear.Bald, Wear.Bald, Wear.Curly | Wear.Hat],
                 [Wear.LongBeard, Wear.LongBeard, Wear.Beard],
                 [Wear.Drape, Wear.Drape, Wear.None],
             ],
-            [Figure.OldWoman] = [[Wear.HairCloth, Wear.HairCloth, Wear.Bun], [Wear.Drape, Wear.None]],
+            [Figure.OldWoman] = [[Wear.HairCloth, Wear.HairCloth, Wear.Bun], [Wear.Drape, Wear.None], [Wear.Fold]],
         },
     };
 
@@ -73,17 +74,17 @@ internal static class Wardrobes
     {
         Skins = Colors("E3B78F", "CF9A6C", "CF9A6C", "B57F52", "B57F52", "94623D", "6F4529"),
         Hairs = Colors("211814", "2A1E18", "3A281D", "4E3424"),
-        Men = Colors("EFE3C8", "EFE3C8", "C9A36A", "A9573F", "4F7F9B", "7B3F63"),
-        Women = Colors("A9573F", "A9573F", "C9A36A", "4F7F9B", "7B3F63", "EFE3C8"),
+        Men = Colors("EFE3C8", "EFE3C8", "C9A36A", "A9573F", "8F938C", "7B3F63"),
+        Women = Colors("A9573F", "A9573F", "C9A36A", "8F938C", "7B3F63", "EFE3C8"),
         Trims = Colors("7B3F63", "7B3F63", "A9573F", "EFE3C8"),
-        Veils = Colors("F4EBD8", "E9D9B8", "DDBB95"),
+        HeadCloths = Colors("E2B56A", "E2B56A", "C9795A", "9C5C7C", "E9D9B8"),
         Wears = new Dictionary<Figure, Wear[][]>
         {
             [Figure.Man] =
             [
                 [Wear.Cropped | Wear.Hat, Wear.Cropped | Wear.Hat, Wear.Cropped | Wear.Hat, Wear.Cropped | Wear.Cap, Wear.Cropped | Wear.Cap, Wear.Cropped, Wear.Curly, Wear.Curly],
                 [Wear.Beard, Wear.Beard, Wear.Beard, Wear.None],
-                [Wear.Earrings, Wear.None],
+                [Wear.Earrings, Wear.None, Wear.None, Wear.None],
                 [Wear.Cloak, Wear.None, Wear.None, Wear.None, Wear.None, Wear.None],
             ],
             [Figure.Woman] = [[Wear.Veil, Wear.Veil, Wear.Veil, Wear.Bun, Wear.Braid], [Wear.Earrings, Wear.Earrings, Wear.None], [Wear.Necklace, Wear.None]],

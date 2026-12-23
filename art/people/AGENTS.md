@@ -1,7 +1,7 @@
 # The people
 
 - `kit/` holds the skeleton, the poses and the skin. `bodies/` holds the six people, their clothes and their tools. `moves/` holds the animations.
-- `bun run people` writes `src/Game/People/Models/people.glb` and `tools.glb`. Commit the source and the files together.
+- `bun run people` writes `people.glb`, `tools.glb`, `egypt.glb`, `greece.glb` and `carthage.glb` in `src/Game/People/Models/`. Commit the source and the files together.
 - **Other peoples:** `bodies/peoples/` holds the clothes of Egypt, Greece and Carthage, one file for each. Each people has its own six bodies in its own model file, because the graphics card also reads the hidden options of a mesh. `bun run people egypt` writes only that one, in some seconds. A new people is one more file there, its name in `PEOPLES`, and a `Wardrobe` in the game.
 - **New clothes** follow the Roman body (`garments.outline`), so armor fits over them. Cloth over other cloth needs the same rows and the same weights, or the lower one comes through in a squat. In a robe to the ankles, the leg begins below the knee.
 - **Look at each change.** Run `bun run blender -b --factory-startup -P art/people/preview.py -- move Chop Hoe --side=40 --who=Woman`. Other views: `people`, `faces`, `levels`, `armor`, `armor-levels`, `weapons` and `groups` (all peoples together). Add `--looks=egypt` for another people. The pictures go to `captures/`.

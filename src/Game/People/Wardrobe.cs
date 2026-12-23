@@ -23,8 +23,8 @@ internal sealed record Wardrobe(Clothes Clothes)
 
     public required Color[] Trims { get; init; }
 
-    /// <summary>A dark veil looks like hair, so it has its own colors.</summary>
-    public Color[] Veils { get; init; } = [];
+    /// <summary>A veil or the cloth of the hair. In white it looks like the hair of an old person, and in brown like hair.</summary>
+    public Color[] HeadCloths { get; init; } = [];
 
     /// <summary>For each figure, lists of which a person takes one thing each.</summary>
     public required IReadOnlyDictionary<Figure, Wear[][]> Wears { get; init; }
@@ -36,7 +36,7 @@ internal sealed record Wardrobe(Clothes Clothes)
         var skin = random.Pick(Skins);
         var hair = random.Pick(IsOld(age) ? Greys : skin.Luminance < 0.42f ? Hairs[..2] : Hairs);
         var wear = Wears[figure].Aggregate(Wear.None, (all, list) => all | random.Pick(list));
-        var trims = wear.HasFlag(Wear.Veil) ? (isForeign ? ForeignTrims[..1] : Veils) : isForeign ? ForeignTrims : Trims;
+        var trims = (wear & (Wear.Veil | Wear.HairCloth)) != 0 ? (isForeign ? ForeignHeadCloths : HeadCloths) : isForeign ? ForeignTrims : Trims;
         var cloth = Vary(random.Pick(isForeign ? ForeignCloth : male ? Men : Women), ref random);
         var trim = Vary(random.Pick(trims), ref random);
         if (Mathf.Abs(trim.Luminance - cloth.Luminance) < 0.10f)

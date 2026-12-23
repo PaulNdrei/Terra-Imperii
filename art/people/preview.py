@@ -45,19 +45,19 @@ OTHER_LOOKS = {
     },
     "greece": {
         "Man": ("CF9B72", "3E2A1E", "EDE2CB", "7B4A6B", ["Curly", "Beard"], 1.0),
-        "Woman": ("E2B48C", "5A3420", "E2B04A", "7B4A6B", ["HairCloth"], 0.95),
+        "Woman": ("E2B48C", "5A3420", "E2B04A", "7B4A6B", ["HairCloth", "Fold"], 0.95),
         "Boy": ("CF9B72", "6A4526", "8C9A4F", "EDE2CB", ["Curly"], 0.72),
-        "Girl": ("F0CFAE", "7C5634", "D98E73", "EDE2CB", ["Braid"], 0.68),
+        "Girl": ("F0CFAE", "7C5634", "D98E73", "EDE2CB", ["Braid", "Fold"], 0.68),
         "OldMan": ("CF9B72", "D8D2C6", "EDE2CB", "B4483A", ["Bald", "LongBeard", "Drape"], 0.97),
-        "OldWoman": ("E2B48C", "BDB6AB", "8E8A82", "EDE2CB", ["HairCloth", "Drape"], 0.92),
+        "OldWoman": ("E2B48C", "BDB6AB", "8E8A82", "7B4A6B", ["HairCloth", "Drape", "Fold"], 0.92),
     },
     "carthage": {
-        "Man": ("B57F52", "2A1E18", "4F7F9B", "7B3F63", ["Cropped", "Beard", "Hat", "Earrings"], 1.0),
-        "Woman": ("CF9A6C", "2A1E18", "A9573F", "EFE3C8", ["Veil", "Earrings", "Necklace"], 0.95),
+        "Man": ("B57F52", "2A1E18", "8F938C", "7B3F63", ["Cropped", "Beard", "Hat", "Earrings"], 1.0),
+        "Woman": ("CF9A6C", "2A1E18", "A9573F", "E2B56A", ["Veil", "Earrings", "Necklace"], 0.95),
         "Boy": ("94623D", "2A1E18", "C9A36A", "A9573F", ["Cropped", "Cap"], 0.72),
         "Girl": ("CF9A6C", "3E2A1E", "EFE3C8", "7B3F63", ["Braid", "Earrings"], 0.68),
         "OldMan": ("B57F52", "D8D2C6", "EFE3C8", "7B3F63", ["Bald", "LongBeard", "Cap"], 0.97),
-        "OldWoman": ("94623D", "BDB6AB", "7B3F63", "EFE3C8", ["Veil", "Earrings"], 0.92),
+        "OldWoman": ("94623D", "BDB6AB", "7B3F63", "C9795A", ["Veil", "Earrings"], 0.92),
     },
 }
 OPTIONS = dict(rome.OPTIONS)

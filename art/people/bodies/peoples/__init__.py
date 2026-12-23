@@ -18,8 +18,11 @@ from .garments import forearms
 PEOPLES = {"egypt": egypt, "greece": greece, "carthage": carthage}
 
 
-def _leg_top(hem):
+def _leg_top(hem, lean):
     """In a long robe, the knee of a runner would come through the cloth. So the leg begins below it."""
+    if lean:
+        # From far, the leg has only two rows of points, and the upper one is at the knee.
+        return KNEE + 0.03 if hem < KNEE else HIPS - 0.06
     if hem < KNEE - 0.25:
         return KNEE - 0.10
     return KNEE - 0.02 if hem < KNEE - 0.1 else HIPS - 0.06
@@ -38,7 +41,8 @@ def make(people, name, level):
     (forearms if start > ELBOW else add_arms)(skin, wide, start)
     hem = folk.HEMS[name]
     if hem > DRESS or level < 2:
-        add_legs(skin, wide, top=_leg_top(hem))
+        # Thin shins stay inside a long robe when the person walks.
+        add_legs(skin, wide * (0.85 if hem < KNEE - 0.25 else 1), top=_leg_top(hem, lean))
     if not only_shadow:
         folk.feet(skin, 1.0 if name in ("Man", "OldMan") else 0.92)
     if lean and not only_shadow:

@@ -13,6 +13,7 @@ internal static class LookParts
     // A neighbor wears the clothes of its people in blue and green, with white edges. The colors of our people stay warm.
     public static readonly Color[] ForeignCloth = Colors("2F5F96", "3C74AE", "4F8CC4", "2C7A86", "3F9490", "6FA3C8", "8DBBD6");
     public static readonly Color[] ForeignTrims = Colors("F2EAD6", "1F3F6B", "C9DCE8", "245A66");
+    public static readonly Color[] ForeignHeadCloths = Colors("1F3F6B", "9FC3DA", "245A66");
 
     public static bool IsOld(int age) => age >= OldAge;
 

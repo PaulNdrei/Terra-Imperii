@@ -31,8 +31,8 @@ public sealed class LookTests
     [MemberData(nameof(All))]
     public void Some_person_wears_each_part_of_the_models(Clothes clothes)
     {
-        // The game adds the hat and the apron of some works by itself, and the Romans have them only there.
-        const Wear forWork = Wear.Hat | Wear.Apron;
+        // A Roman wears the hat only for some works. The game adds it then.
+        var forWork = clothes == Clothes.Roman ? Wear.Hat : Wear.None;
         foreach (var (figure, has) in OptionsOf(clothes))
         {
             var worn = Crowd(clothes).Where(look => look.Figure == figure).Aggregate(Wear.None, (all, look) => all | look.Wear);
@@ -49,6 +49,28 @@ public sealed class LookTests
             Assert.InRange(BitOperations.PopCount((uint)(look.Wear & Hair)), 0, 1);
             Assert.InRange(BitOperations.PopCount((uint)(look.Wear & Hats)), 0, 1);
         }
+    }
+
+    // The list names what may stay, so a new part of the head fails here until it has its place.
+    [Theory]
+    [MemberData(nameof(All))]
+    public void A_helmet_covers_the_whole_head_and_armor_has_no_wide_cloth_over_it(Clothes clothes)
+    {
+        const Wear underHelmet = Wear.Beard | Wear.LongBeard | Wear.Earrings | Wear.Cloak | Wear.Tunic | Wear.Helmet | Wear.Mail;
+        foreach (var (_, has) in OptionsOf(clothes))
+        {
+            var shown = WearRules.Shown(has | Wear.Helmet | Wear.Mail, Parts(has), isArmored: true);
+            Assert.Equal(Wear.None, shown & ~underHelmet);
+            Assert.Equal(has & (Wear.Beard | Wear.LongBeard), shown & (Wear.Beard | Wear.LongBeard));
+        }
+    }
+
+    [Fact]
+    public void A_wig_goes_away_below_the_hat_only_when_the_person_has_a_hat()
+    {
+        Assert.Equal(Wear.Hat, WearRules.Shown(Wear.Wig | Wear.Hat, [Wear.Wig, Wear.Hat], isArmored: false));
+        Assert.Equal(Wear.Wig, WearRules.Shown(Wear.Wig | Wear.Hat, [Wear.Wig], isArmored: false) & Wear.Wig);
+        Assert.Equal(Wear.Hat | Wear.Cropped, WearRules.Shown(Wear.Cap | Wear.Cropped | Wear.Hat, [Wear.Cap, Wear.Cropped, Wear.Hat], isArmored: false));
     }
 
     [Theory]
@@ -71,6 +93,7 @@ public sealed class LookTests
             var neighbor = Looks.Of(clothes, id, id % 2 == 0, 30, isForeign: true);
             Assert.Equal(own, Looks.Of(clothes, id, id % 2 == 0, 30));
             Assert.True(neighbor.Cloth.B > neighbor.Cloth.R, $"{id}: {neighbor.Cloth}");
+            Assert.False(own.Cloth.B > own.Cloth.R + 0.2f, $"{id}: {own.Cloth}");
             Assert.Equal((own.Figure, own.Wear, own.Skin), (neighbor.Figure, neighbor.Wear, neighbor.Skin));
         }
     }
@@ -86,6 +109,8 @@ public sealed class LookTests
 
     private static IEnumerable<Look> Crowd(Clothes clothes) =>
         Enumerable.Range(0, 1200).Select(id => Looks.Of(clothes, id, id % 2 == 0, 4 + (id / 2 % 75)));
+
+    private static Wear[] Parts(Wear wear) => [.. Enum.GetValues<Wear>().Where(part => part != Wear.None && wear.HasFlag(part))];
 
     private static Dictionary<Figure, Wear> OptionsOf(Clothes clothes)
     {

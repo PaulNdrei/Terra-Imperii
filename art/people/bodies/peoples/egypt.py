@@ -1,6 +1,6 @@
 """The people of Egypt: white linen, straight black wigs and broad collars."""
 
-from kit.mesh import CLOTH, SKIN, TRIM, rgb
+from kit.mesh import CLOTH, FIXED, SKIN, TRIM, rgb
 from kit.weights import KNEE, SHOULDER, torso
 
 from .. import extras, hair
@@ -17,7 +17,7 @@ OPTIONS = {
     "OldMan": ["Cropped", "Bald", "Collar", "Tunic", "Hat"],
     "OldWoman": ["LongWig", "Bun", "Shawl", "Collar"],
 }
-FAR = ("Hat", "LongWig", "Collar", "Tunic", "Shawl")
+FAR = ("Hat", "Wig", "LongWig", "Collar", "Tunic", "Shawl")
 HEMS = {"Man": KNEE + 0.05, "Boy": KNEE + 0.06, "OldMan": KNEE - 0.17, "Woman": DRESS, "Girl": KNEE - 0.14, "OldWoman": DRESS}
 PALM = rgb("BFA064")
 TRUNK = ("Man", "Boy", "OldMan")
@@ -73,9 +73,16 @@ def straps(skin, s, low):
 
 
 def tunic(skin, s):
-    """A bag tunic of thin linen over the chest."""
-    g.upper(skin, s, low=g.belt_of(s) + 0.006, out=0.005, edge=CLOTH)
-    g.sleeves(skin, s, SHOULDER + 0.15, trim=None, out=0.007)
+    """A bag tunic of thin linen over the chest, with wide sleeves and a slit at the neck."""
+    g.upper(skin, s, low=g.belt_of(s) + 0.006, out=0.005, edge=TRIM)
+    g.sleeves(skin, s, SHOULDER + 0.20, wide=0.014, out=0.007)
+    if skin.level == 0:
+        slit = [(x, *g._front(s, x, z, 0.0085)) for x, z in ((-0.004, 1.350), (0.0, 1.272), (0.004, 1.350))]
+        skin.patch(slit, torso, FIXED, rgb("6B4A33"))
+
+
+def shawl(skin, s):
+    extras.shawl(skin, s, slot=CLOTH)
 
 
 def feet(skin, wide):
@@ -87,4 +94,4 @@ def option(skin, name, face, s):
     if name in on_head:
         on_head[name](skin, face)
     else:
-        {"Collar": jewels.collar, "Tunic": tunic, "Shawl": extras.shawl}[name](skin, s)
+        {"Collar": jewels.collar, "Tunic": tunic, "Shawl": shawl}[name](skin, s)

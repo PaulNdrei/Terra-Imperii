@@ -5,19 +5,23 @@ import { join } from "node:path";
 const people = join(import.meta.dirname, "..", "..", "..", "src", "Game", "People");
 
 interface Gltf {
+  readonly bytes: Buffer;
   readonly nodes: {
     name: string;
     mesh?: number;
     extras?: { clips?: string; options?: string; armor?: string };
   }[];
-  readonly meshes: { primitives: { indices: number }[] }[];
-  readonly accessors: { count: number }[];
+  readonly meshes: { primitives: { indices: number; attributes: { POSITION: number } }[] }[];
+  readonly accessors: { count: number; bufferView: number; byteOffset?: number; componentType: number }[];
+  readonly bufferViews: { byteOffset?: number; byteStride?: number }[];
   readonly animations?: { name: string }[];
 }
 
 function readGltf(name: string): Gltf {
   const file = readFileSync(join(people, "Models", name));
-  return JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString("utf8")) as Gltf;
+  const end = 20 + file.readUInt32LE(12);
+  const facts = JSON.parse(file.subarray(20, end).toString("utf8")) as Omit<Gltf, "bytes">;
+  return { ...facts, bytes: file.subarray(end + 8) };
 }
 
 function namesOf(file: string, list: string): string[] {
@@ -138,4 +142,45 @@ test.each([2000, 1050, 420, 200])("level %# of the armor has less than %d triang
   const level = [2000, 1050, 420, 200].indexOf(limit);
   expect(Object.keys(armor)).toEqual(["Man", "Woman", "OldMan", "OldWoman"]);
   for (const figure of Object.keys(armor)) expect(trianglesOf(`${figure}Armor${level}`)).toBeLessThan(limit);
+});
+
+/** The lowest and the highest point of each triangle. */
+function heightsOf(file: Gltf, name: string): [number, number][] {
+  const start = (index: number): number =>
+    (file.bufferViews[file.accessors[index]!.bufferView]!.byteOffset ?? 0) +
+    (file.accessors[index]!.byteOffset ?? 0);
+  const mesh = file.meshes[file.nodes.find((one) => one.name === name)!.mesh!]!;
+  return mesh.primitives.flatMap(({ indices, attributes }) => {
+    const { count, componentType } = file.accessors[indices]!;
+    const step = file.bufferViews[file.accessors[attributes.POSITION]!.bufferView]!.byteStride ?? 12;
+    const heights = Array.from({ length: count }, (_, i) => {
+      const point =
+        componentType === 5125
+          ? file.bytes.readUInt32LE(start(indices) + i * 4)
+          : file.bytes.readUInt16LE(start(indices) + i * 2);
+      return file.bytes.readFloatLE(start(attributes.POSITION) + point * step + 4);
+    });
+    return Array.from({ length: count / 3 }, (_, i): [number, number] => {
+      const corners = heights.slice(i * 3, i * 3 + 3);
+      return [Math.min(...corners), Math.max(...corners)];
+    });
+  });
+}
+
+// From far a figure has few points, so a leg with only one row of them is not there at all. A gap of a hand is too small to see there.
+test("no figure has a large gap between the ground and the head, at each level and in the shadow", () => {
+  const gaps: string[] = [];
+  for (const { name, file } of peoples) {
+    for (const figure of Object.keys(optionsOf(file))) {
+      for (const level of [0, 1, 2, 3, 4]) {
+        let top = 0.12;
+        for (const [low, high] of heightsOf(file, `${figure}${level}`).sort((a, b) => a[0] - b[0])) {
+          if (low > top + 0.08)
+            gaps.push(`${name} ${figure}${level}: ${top.toFixed(2)} to ${low.toFixed(2)}`);
+          top = Math.max(top, high);
+        }
+      }
+    }
+  }
+  expect(gaps).toEqual([]);
 });

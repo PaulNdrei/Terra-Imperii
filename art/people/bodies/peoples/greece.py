@@ -11,13 +11,13 @@ from . import heads
 
 OPTIONS = {
     "Man": ["Curly", "Cropped", "Beard", "Hat", "Drape", "Cloak"],
-    "Woman": ["HairCloth", "HighBun", "Bun", "Drape"],
+    "Woman": ["HairCloth", "HighBun", "Bun", "Drape", "Fold"],
     "Boy": ["Curly", "Cropped"],
-    "Girl": ["Braid", "Bun", "HairCloth"],
+    "Girl": ["Braid", "Bun", "HairCloth", "Fold"],
     "OldMan": ["Curly", "Bald", "Beard", "LongBeard", "Drape", "Hat"],
-    "OldWoman": ["HairCloth", "Bun", "Drape"],
+    "OldWoman": ["HairCloth", "Bun", "Drape", "Fold"],
 }
-FAR = ("Hat", "Drape", "Cloak")
+FAR = ("Hat", "HairCloth", "Drape", "Cloak", "Fold")
 HEMS = {"Man": KNEE + 0.045, "Boy": KNEE + 0.06, "OldMan": KNEE - 0.27, "Woman": DRESS, "Girl": KNEE - 0.10, "OldWoman": DRESS}
 SHOE = rgb("5B3A28")
 # A line at the edge and a row of squares over it.
@@ -29,17 +29,21 @@ def clothes(skin, name, s, wide):
     g.hang(skin, s, belt - 0.005, hem, flare=0.012, deep=0.13, border=BORDER)
     g.upper(skin, s, deep=0.045, edge=TRIM)
     if name in ("Woman", "Girl", "OldWoman"):
-        # The upper part of the cloth is folded over and hangs down to the hips.
-        g.hang(skin, s, belt - 0.005, belt - 0.175, out=0.012, flare=0.026, deep=0.10, steps=(3, 2, 1, 1), long=name != "Girl", border=[(0.0, 0.022, TRIM)])
         g.sash(skin, s, out=0.013, tall=0.044)
     else:
         # The cloth hangs a little over the belt.
         g.sash(skin, s, out=0.004)
         if skin.level < 2:
-            g.hang(skin, s, belt + 0.075, belt + 0.004, out=0.005, flare=0.012, deep=0.05, steps=(2, 1))
+            g.hang(skin, s, belt + 0.075, belt + 0.004, out=0.005, flare=0.007, deep=0.05, steps=(2, 1))
     g.pins(skin, s)
     g.bare_shoulders(skin, s, wide)
     return SHOULDER + 0.055
+
+
+def _fold(skin, s):
+    """The upper part of a woman's cloth is folded over and hangs down to the hips. Armor has no place for it."""
+    belt = g.belt_of(s)
+    g.hang(skin, s, belt - 0.005, belt - 0.175, out=0.012, flare=0.026, deep=0.10, steps=(3, 2, 1, 1), long=s.hem < KNEE - 0.25, border=[(0.0, 0.022, TRIM)])
 
 
 def _drape(skin, s):
@@ -58,4 +62,4 @@ def option(skin, name, face, s):
     elif name == "LongBeard":
         hair.beard(skin, face, long=0.075)
     else:
-        {"Drape": _drape, "Cloak": extras.cloak}[name](skin, s)
+        {"Drape": _drape, "Cloak": extras.cloak, "Fold": _fold}[name](skin, s)

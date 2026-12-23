@@ -46,10 +46,15 @@ def _heights(top, hem, steps):
     return [hem + (top - hem) * (i / steps) ** 0.85 for i in range(steps + 1)]
 
 
-def hang(skin, s, top, hem, *, out=0.0, flare=0.0, deep=0.075, slot=CLOTH, steps=(4, 3, 2, 1), border=None, sides=None, narrow=1.0, long=None):
+def _spread(z, loose, hem):
+    return max(0.0, (loose - z) / (loose - hem))
+
+
+def hang(skin, s, top, hem, *, out=0.0, flare=0.0, deep=0.075, slot=CLOTH, steps=(4, 3, 2, 1), border=None, sides=None, narrow=1.0, long=None, extra=(), loose=None):
     """Cloth that hangs from `top` to `hem`, around both legs. `flare` is in metres at the hem.
 
     `long` cloth follows the knees. Cloth over a long robe needs it too, or the robe comes through.
+    `extra` gives more rows, and the flare begins at `loose`, or at `top`.
     """
     sides = sides or skin.by_level(16, 10, 6, 4)
     deep = deep if skin.level == 0 else 0
@@ -60,9 +65,10 @@ def hang(skin, s, top, hem, *, out=0.0, flare=0.0, deep=0.075, slot=CLOTH, steps
         rx, ry, cy = outline(s, z)
         share = (top - z) / (top - hem)
         slim = 1 + (narrow - 1) * share
-        return folded(ellipse(sides, rx * slim + out + flare * share + more, ry * slim + out + flare * share + more, cy=cy, z=z, power=2.2), cy, share, deep)
+        far = out + more + flare * _spread(z, top if loose is None else loose, hem)
+        return folded(ellipse(sides, rx * slim + far, ry * slim + far, cy=cy, z=z, power=2.2), cy, share, deep)
 
-    skin.loft([ring(z) for z in _heights(top, hem, steps)], lambda p, _=None: weigh(p), slot, fold_shade(deep))
+    skin.loft([ring(z) for z in sorted((*_heights(top, hem, steps), *extra))], lambda p, _=None: weigh(p), slot, fold_shade(deep))
     if border and skin.level < 3:
         for low, high, look in border if skin.level < 2 else border[:1]:
             _band(skin, [ring(hem + low, 0.004), ring(hem + high, 0.004)], weigh, look)
@@ -179,18 +185,18 @@ def sash(skin, s, slot=TRIM, tall=0.042, out=0.006, color=(1, 1, 1)):
     skin.loft(rings, torso, slot, color)
 
 
-def panel(skin, s, low, high, half, *, top, hem, steps=(4, 3, 2, 1), out=0.010, slot=TRIM, flare=0.0, points=5):
+def panel(skin, s, low, high, half, *, top, hem, steps=(4, 3, 2, 1), out=0.010, slot=TRIM, flare=0.0, points=5, extra=(), loose=None):
     """A flat strip down the front, `half` metres to each side. It lies over the cloth that `hang` made
-    with the same `top`, `hem`, `steps` and `flare`, and it has the same rows, so that the cloth never comes through.
+    with the same `top`, `hem`, `steps`, `flare`, `extra` and `loose`, and it has the same rows, so that the cloth never comes through.
     """
     if skin.level > 2:
         return
     weigh = skirt(belt_of(s) - 0.03, long=low < KNEE - 0.1)
     chest = [row[0] for row in skin.rows(torso_rows(s)[0]) if row[0] > top]
-    rows = [z for z in (*_heights(top, hem, skin.by_level(*steps)), *chest) if low + 0.005 < z < high - 0.005]
+    rows = sorted(z for z in (*_heights(top, hem, skin.by_level(*steps)), *extra, *chest) if low + 0.005 < z < high - 0.005)
     rings = []
     for z in (low, *rows, high):
-        more = out + flare * max(0.0, (top - z) / (top - hem))
+        more = out + flare * _spread(z, top if loose is None else loose, hem)
         rings.append([(x, *_front(s, x, z, more)) for x in np.linspace(-half, half, points)])
     skin.loft(rings, lambda p, _=None: weigh(p), slot, closed=False)
 

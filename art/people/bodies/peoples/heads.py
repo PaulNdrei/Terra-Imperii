@@ -24,7 +24,7 @@ def _hangs(p, _=None):
 
 def _shell(skin, face, bottom, *, slot=HAIR, rows=6, sides=(18, 12, 8, 6), out=0.0, stripe=0.10):
     """A closed shell over the head. `bottom(angle)` gives the height of its straight edge."""
-    rows, count = max(2, rows - 2 * skin.level), skin.by_level(*sides)
+    rows, count = max(1 if skin.level == 3 else 2, rows - 2 * skin.level), skin.by_level(*sides)
     heights, rx, ry = zip(*_WIG)
 
     def point(angle, height, more):
@@ -65,7 +65,7 @@ def wig(skin, face):
     _shell(skin, face, lambda a: 0.186 if a < 48 else 0.034)
 
 
-def long_wig(skin, face, ribbon=True):
+def long_wig(skin, face):
     """Hair to the chest, before and behind the shoulders, with a ribbon."""
 
     def bottom(a):
@@ -74,7 +74,7 @@ def long_wig(skin, face, ribbon=True):
         return -0.045 if 74 < a < 112 else -0.125
 
     _shell(skin, face, bottom, rows=7)
-    if ribbon and skin.level < 2:
+    if skin.level < 2:
         _band_around(skin, face, 0.196, 0.016, 0.004, TRIM)
 
 
@@ -102,7 +102,7 @@ def headcloth(skin, face):
 def hair_cloth(skin, face):
     """Hair that is tied up in a colored cloth. Only the hair at the forehead shows."""
     parted(skin, face, back=0.080)
-    _shell(skin, face, lambda a: 0.236 - 0.156 * smooth(28, 92, a), slot=TRIM, rows=4, sides=(16, 10, 7, 5), out=0.015, stripe=0.07)
+    _shell(skin, face, lambda a: 0.246 - 0.166 * smooth(28, 92, a), slot=TRIM, rows=4, sides=(16, 10, 7, 5), out=0.015, stripe=0.07)
     if skin.level == 0:
         skin.ball(place(face, (0, 0.166, 0.128)), np.array((0.030, 0.026, 0.030)) * face.size, HEAD, TRIM, (0.9, 0.9, 0.9), sides=6, rows=3)
 

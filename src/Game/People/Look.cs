@@ -51,8 +51,9 @@ public enum Wear
     Collar = 1 << 23,
     Tunic = 1 << 24,
 
-    // Greece: the hair in a cloth.
+    // Greece: the hair in a cloth, and the fold at the hips of a woman.
     HairCloth = 1 << 25,
+    Fold = 1 << 29,
 
     // Carthage.
     Cap = 1 << 26,

@@ -35,7 +35,7 @@ def hoe():
         both_hands(pose, k.point(t), axis, np.cross((1, 0, 0), axis), k.right(t), -0.30, elbows=((-0.9, 0.4, -0.5), (0.7, 0.5, -0.7)))
         return pose
 
-    return make("Hoe", 2.0, pose_at)
+    return make("Hoe", 2.0, pose_at, start=1.55, strikes=True)
 
 
 def _basket_at_hip(pose):
@@ -75,7 +75,7 @@ def sow():
         pose.touch("R", hand, fingers, palm, elbow=(-0.8, 0.5, -0.8), curl=k.curl(t))
         return pose
 
-    return make("Sow", 2.2, pose_at)
+    return make("Sow", 2.2, pose_at, start=0.95)
 
 
 def harvest():
@@ -108,7 +108,7 @@ def harvest():
         pose.hold("R", k.right(t), axis, reach=way, elbow=(-0.9, 0.3, 0.2))
         return pose
 
-    return make("Harvest", 2.4, pose_at)
+    return make("Harvest", 2.4, pose_at, start=1.12)
 
 
 def draw_water():
@@ -133,5 +133,22 @@ def draw_water():
     return make("DrawWater", 2 * half, pose_at)
 
 
+def grind():
+    """A person pushes the beam of a mill with the whole body, step after step, and pulls it back."""
+    k = Tracks(2.0, True, push=[(0.0, 1.0), (0.18, 1.0), (0.95, 0.0), (1.10, 0.0)])
+
+    def pose_at(t):
+        push = k.push(t)
+        pose = Pose()
+        pose.body(y=0.09 - 0.20 * push, drop=0.05 + 0.07 * push, pitch=5 + 12 * push, bend=4 + 14 * push, look=12 + 6 * push, twist=3 * wave(t, 2.0))
+        feet(pose, (0.13, -0.20, 8), (-0.14, 0.26, -18), heel_right=14 + 20 * push)
+        beam = np.array((0, -0.42 - 0.22 * push, 1.03))
+        for side, sign in (("L", 1), ("R", -1)):
+            pose.hold(side, beam + (0.20 * sign, 0, 0), (-sign, 0, 0), reach=(0, -1, 0.25), elbow=(0.8 * sign, 0.3, -0.7))
+        return pose
+
+    return make("Grind", 2.0, pose_at)
+
+
 def clips():
-    return [hoe(), sow(), harvest(), draw_water()]
+    return [grind(), hoe(), sow(), harvest(), draw_water()]

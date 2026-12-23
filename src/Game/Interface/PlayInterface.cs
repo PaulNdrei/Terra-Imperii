@@ -8,6 +8,7 @@ namespace Terra.Game.Interface;
 internal sealed partial class PlayInterface : CanvasLayer
 {
     private const double SecondsBetweenLooks = 0.1;
+    private const float LeastScale = 1;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -39,11 +40,23 @@ internal sealed partial class PlayInterface : CanvasLayer
     public override void _Ready()
     {
         AddChild(_studio);
+        GetWindow().SizeChanged += Fit;
+        Fit();
         foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, new TipLayer()])
         {
             AddChild(part);
         }
     }
+
+    // The screen parts shrink with the window. Below this height, the small letters would be too small to read.
+    private void Fit()
+    {
+        var window = GetWindow();
+        var scale = Mathf.Min((float)window.Size.X / window.ContentScaleSize.X, (float)window.Size.Y / window.ContentScaleSize.Y);
+        window.ContentScaleFactor = scale is > 0 and < LeastScale ? LeastScale / scale : 1;
+    }
+
+    public override void _ExitTree() => GetWindow().SizeChanged -= Fit;
 
     public override void _Process(double delta)
     {

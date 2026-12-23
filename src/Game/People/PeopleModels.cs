@@ -11,9 +11,13 @@ namespace Terra.Game.People;
 internal sealed class PeopleModels
 {
     public const int Levels = 4;
+
+    /// <summary>The mesh that only makes the shadow.</summary>
+    public const int Shadow = 4;
+
     private const float FramesPerSecond = 30;
     private static readonly string[] Limbs = ["Shoulder", "UpperArm", "LowerArm", "Hand", "Fingers", "Thigh", "Shin", "Foot", "Toes"];
-    private readonly Mesh[,] _figures = new Mesh[Enum.GetValues<Figure>().Length, Levels];
+    private readonly Mesh[,] _figures = new Mesh[Enum.GetValues<Figure>().Length, Levels + 1];
     private readonly System.Collections.Generic.Dictionary<string, Clip> _clips = [];
     private readonly System.Collections.Generic.Dictionary<Figure, Wear[]> _options = [];
     private readonly System.Collections.Generic.Dictionary<string, Mesh> _things = [];
@@ -31,7 +35,7 @@ internal sealed class PeopleModels
         }
         foreach (var figure in Enum.GetValues<Figure>())
         {
-            for (var level = 0; level < Levels; level++)
+            for (var level = 0; level <= Shadow; level++)
             {
                 var name = $"{figure}{level}";
                 var node = Find<MeshInstance3D>(scene, name);

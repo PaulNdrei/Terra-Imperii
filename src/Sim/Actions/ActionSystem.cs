@@ -15,6 +15,9 @@ namespace Terra.Sim.Actions;
 /// </summary>
 public sealed class ActionSystem(Ways ways) : ISystem
 {
+    // Long enough to see that the person obeys, and short enough that nobody is lost for the work.
+    internal const int StayTicks = 60 * World.TicksPerSecond;
+
     public void Tick(World world)
     {
         foreach (var (person, doing) in world.All<Doing>())
@@ -30,6 +33,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             if (!goesOn)
             {
                 Stop(world, person, doing);
+                Remain(world, person);
             }
         }
     }
@@ -39,6 +43,19 @@ public sealed class ActionSystem(Ways ways) : ISystem
     {
         world.Remove<Doing>(person);
         Practice(world, person, doing);
+    }
+
+    private static void Remain(World world, Entity person)
+    {
+        if (!world.TryGet<Stay>(person, out var stay))
+        {
+            return;
+        }
+        world.Remove<Stay>(person);
+        if (stay.Until == 0 && ActionRules.Start(world, person, Act.Wait(StayTicks)) == Refusal.None)
+        {
+            world.Set(person, new Stay(world.Now + StayTicks));
+        }
     }
 
     private static void Practice(World world, Entity person, Doing doing)

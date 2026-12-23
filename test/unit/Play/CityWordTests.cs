@@ -42,7 +42,9 @@ public sealed class CityWordTests
         var site = town.Site(BuildingType.Well, 20, 20);
         Assert.Empty(CityWords.Notices(town.World, English));
         town.Run(1_000);
-        Assert.Equal(new Notice("Well: the site waits for stone", site.Id), CityWords.Notices(town.World, English).Single());
+        Assert.Equal(new Notice("Well: it needs stone. Build a quarry", site.Id, BuildingType.Quarry), CityWords.Notices(town.World, English).Single());
+        town.Site(BuildingType.Quarry, 40, 40);
+        Assert.Equal(new Notice("Well: the site waits for stone", site.Id), CityWords.Notices(town.World, English)[0]);
         town.Building(BuildingType.Mill, 30, 30);
         Assert.Contains("Mill: nobody works here", CityWords.Notices(town.World, English).Select(notice => notice.Text));
     }
@@ -63,6 +65,25 @@ public sealed class CityWordTests
         Assert.Equal(words, PersonWords.Doing(town.World, English, person.Id));
         town.World.Set(person, new Leaving(new(0, 0), 0));
         Assert.Equal("Leaves the city for ever", PersonWords.Doing(town.World, English, person.Id));
+    }
+
+    [Fact]
+    public void Each_goal_comes_after_the_last_one_and_has_words()
+    {
+        var town = new SmallTown();
+        Assert.Equal(0, Goals.Current(town.World));
+        town.Site(BuildingType.Well, 10, 10);
+        Assert.StartsWith("Well: work in progress", Goals.Words(town.World, English, 0), StringComparison.Ordinal);
+        for (var i = 0; i < Goals.Steps.Count; i++)
+        {
+            Assert.Equal(i, Goals.Current(town.World));
+            Assert.True(English.Has($"goal.{Goals.Steps[i].Type}"));
+            for (var copy = 0; copy < Goals.Steps[i].Count; copy++)
+            {
+                town.Building(Goals.Steps[i].Type, 5 + (i * 9), 20 + (copy * 12));
+            }
+        }
+        Assert.Equal(-1, Goals.Current(town.World));
     }
 
     [Fact]

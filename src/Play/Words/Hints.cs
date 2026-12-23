@@ -1,3 +1,4 @@
+using Terra.Play.Orders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -29,6 +30,16 @@ public sealed class Hints
         _done[2] |= order is AssignJob or Send && (_done[1] || HasCamp(world));
     }
 
+    /// <summary>Counts each answer that sends people to a work, also when the work can start only later.</summary>
+    public void Gave(World world, Response response)
+    {
+        foreach (var order in response.Orders)
+        {
+            Gave(world, order);
+        }
+        _done[2] |= response.Answer is not (Answer.No or Answer.Go) && (_done[1] || HasCamp(world));
+    }
+
     public void Skip() => Array.Fill(_done, true);
 
     /// <summary>Looks at the world. It is true at the moment when the first log of the camp comes into a store.</summary>
@@ -38,6 +49,7 @@ public sealed class Hints
         {
             return false;
         }
+        _done[1] |= world.All<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp);
         var wood = world.All<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Good.Wood]);
         var isNew = _woodBefore >= 0 && wood > _woodBefore && _done[1] && HasCamp(world);
         _woodBefore = wood;

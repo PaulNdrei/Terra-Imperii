@@ -167,10 +167,8 @@ def _ear(skin, face, sign):
 
 
 def add_neck(skin, wide=1.0):
-    if skin.level > 2:
-        return
-    rows = skin.rows([(NECK - 0.045, 0.066, 0.066, 0.012, 2), (NECK + 0.03, 0.052, 0.056, 0.004, 1), (CHIN + 0.045, 0.054, 0.060, -0.008, 2)])
-    rings = [ellipse(skin.by_level(8, 6, 4), rx * wide, ry * wide, cy=cy, z=z) for z, rx, ry, cy in rows]
+    rows = skin.rows([(NECK - 0.045, 0.066, 0.066, 0.012, 3), (NECK + 0.03, 0.052, 0.056, 0.004, 1), (CHIN + 0.045, 0.054, 0.060, -0.008, 3)])
+    rings = [ellipse(skin.by_level(8, 6, 4, 3), rx * wide, ry * wide, cy=cy, z=z) for z, rx, ry, cy in rows]
 
     def weigh(p, _):
         t = min(max((p[2] - NECK + 0.03) / 0.09, 0), 1)

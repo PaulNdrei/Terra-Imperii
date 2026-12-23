@@ -55,6 +55,8 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
 
     public Hints Hints { get; } = new();
 
+    public QuarryGround Stone { get; } = new(world);
+
     public SmartClick SmartClick { get; } = new(world);
 
     public Mode Mode { get; private set; }
@@ -71,6 +73,17 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     /// <summary>The key of a button was pressed.</summary>
     public event Action<char>? KeyUsed;
 
+    /// <summary>The building at the pointer should have this turn.</summary>
+    public event Action<int>? Turned;
+
+    /// <summary>The words of a serious problem, or null. They stay on the screen.</summary>
+    public string? Problem { get; private set; }
+
+    public void Break(string file) => Problem = texts["error.rules", file];
+
+    /// <summary>The player does not want the goals.</summary>
+    public bool HasGoals { get; set; } = true;
+
     public void Say(string text) => Said?.Invoke(text);
 
     public void Use(char key) => KeyUsed?.Invoke(key);
@@ -81,6 +94,18 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
 
         // Only the menu takes the letters away from the camera.
         camera.HasLetters = mode is not (Mode.Menu or Mode.Replacing);
+    }
+
+    // During a pause, the rules do nothing yet. So the answer comes from here, and the same order never waits two times.
+    private void Finish(Command command, IReadOnlyList<int> selected)
+    {
+        var waiting = world.All<PendingOrder>().Select(item => item.Component.Order).ToHashSet();
+        Order[] orders = [.. CommandOrders.Of(world, command, selected).Where(order => !waiting.Contains(order))];
+        Give(orders);
+        if (selected.FirstOrDefault(id => world.Has<Position>(new(id))) is var first and not 0)
+        {
+            Answered?.Invoke(Terra.Play.Orders.Answer.Build, orders.Length > 0 ? $"done.{command}" : "done.already", PlaceOf(first));
+        }
     }
 
     /// <summary>What a type of building would do with the selection.</summary>
@@ -150,6 +175,37 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     {
         Type = type;
         SetMode(Mode.Placing);
+        if (type == BuildingType.Quarry)
+        {
+            Stone.Look(Home is { } home ? world.Get<Position>(home) : world.All<Terra.Sim.Terrain.Land>()[0].Component.Start);
+        }
+    }
+
+    /// <summary>Moves the camera to the nearest place for a quarry.</summary>
+    public void GoToStone()
+    {
+        if (Stone.Nearest is { } place)
+        {
+            camera.GoTo(new(place.Middle.X / 1000f, place.Middle.Z / 1000f));
+            Turned?.Invoke(place.Turn);
+        }
+    }
+
+    /// <summary>A click on a warning: it goes to the thing, or starts the building that would help.</summary>
+    public async void Help(Notice notice)
+    {
+        if (notice.Build is not { } type)
+        {
+            Selection.Set([notice.Target]);
+            GoTo([notice.Target]);
+            return;
+        }
+        Hold(type);
+        if (type == BuildingType.Quarry)
+        {
+            await Stone.Look(world.Get<Position>(Home ?? new(notice.Target)));
+            GoToStone();
+        }
     }
 
     /// <summary>Gives orders to the rules. The answer on the ground comes at once, before the rules do it.</summary>
@@ -164,7 +220,11 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
 
     public void Answer(Response response, Vector2 place)
     {
-        Give(response.Orders);
+        foreach (var order in response.Orders)
+        {
+            clock.Give(order);
+        }
+        Hints.Gave(world, response);
         Answered?.Invoke(response.Answer, response.Text, place);
     }
 
@@ -224,11 +284,14 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     /// <summary>The first store is the heart of the city.</summary>
     public void GoHome()
     {
-        if (world.All<Building>().FirstOrDefault(item => item.Component.Type == BuildingType.Store) is { Component: not null } store)
+        if (Home is { } home)
         {
-            GoTo([store.Entity.Id]);
+            GoTo([home.Id]);
         }
     }
+
+    private Entity? Home => world.All<Building>().Where(item => item.Component.Type == BuildingType.Store)
+        .Select(item => (Entity?)item.Entity).FirstOrDefault();
 
     /// <summary>Does a button of the panel of the selection.</summary>
     public void Do(Command command)
@@ -256,7 +319,7 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
                 Hold(world.Get<Building>(new(selected[0])).Type);
                 break;
             default:
-                Give(CommandOrders.Of(world, command, selected));
+                Finish(command, selected);
                 break;
         }
     }

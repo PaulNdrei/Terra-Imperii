@@ -203,6 +203,13 @@ public sealed class OrderSystem : ISystem
         if (refusal == Refusal.None)
         {
             world.Remove<Errand>(person);
+            world.Remove<Stay>(person);
+
+            // A body under direct control stays for as long as the player wants.
+            if (act is { Deed: Deed.Walk, Target: 0 } && !world.Has<Controlled>(person))
+            {
+                world.Set(person, new Stay(0));
+            }
         }
         return refusal;
     }
@@ -233,5 +240,6 @@ public sealed class OrderSystem : ISystem
     {
         world.Remove<Errand>(person);
         world.Remove<Doing>(person);
+        world.Remove<Stay>(person);
     }
 }

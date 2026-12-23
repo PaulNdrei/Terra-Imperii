@@ -19,7 +19,7 @@ from kit.skeleton import NAMES, OFFSET, PARENT, REST  # noqa: E402
 from moves import all_clips  # noqa: E402
 
 OUTPUT = HERE.parents[1] / "src" / "Game" / "People" / "Models"
-LEVELS = 4
+LEVELS = 5  # four for the picture, and one for the shadow
 
 
 def material():
@@ -139,7 +139,11 @@ clips = all_clips()
 for clip in clips:
     add_clip(rig, clip)
 # What the game must know about each clip and each person.
-rig["clips"] = json.dumps({clip.name: {"loop": clip.loop, "stride": round(clip.stride, 4)} for clip in clips})
+facts = {clip.name: {"loop": clip.loop, "stride": round(clip.stride, 4)} for clip in clips}
+for clip in clips:
+    if clip.strikes:
+        facts[clip.name]["hit"] = round(clip.hit(), 3)
+rig["clips"] = json.dumps(facts)
 rig["options"] = json.dumps(OPTIONS)
 export("people.glb", True)
 

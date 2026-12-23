@@ -1,0 +1,25 @@
+# Orders during a pause: each one gets an answer, and two plans never share one place.
+wheel -4
+wait 1.5
+key Space
+expect paused
+click Hut
+key X
+expect answer:done.Demolish
+key X
+expect answer:done.already
+key B
+key Q
+click place:Hut:4,14
+expect answer:order.placed
+key B
+key Q
+click waiting
+expect answer:refusal.SomethingInTheWay
+key Esc
+click person:0
+right ground:14,10
+expect answer:order.go
+key Space
+until down:Hut 3
+until site:Hut 3

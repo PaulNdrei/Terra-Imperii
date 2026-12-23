@@ -16,18 +16,34 @@ _library = None
 class Clip:
     """`stride` is the ground in metres that one turn of a walk covers. It is 0 for the others."""
 
-    def __init__(self, name, poses, loop=True, stride=0.0):
-        self.name, self.poses, self.loop, self.stride = name, poses, loop, stride
+    def __init__(self, name, poses, loop=True, stride=0.0, strikes=False):
+        self.name, self.poses, self.loop, self.stride, self.strikes = name, poses, loop, stride, strikes
 
     @property
     def seconds(self):
         return (len(self.poses) - 1) / FPS
 
+    def hit(self):
+        """The share of a stroke where the head of the tool stops at once, measured on the poses."""
+        heads = []
+        for pose in self.poses[:-1]:
+            place, turn = pose.tool_frame()
+            heads.append(place + turned(turn, (0, 0, 0.3)))
+        steps = [float(np.linalg.norm(b - a)) for a, b in zip(heads, heads[1:] + heads[:1])]
+        return max(range(len(steps)), key=lambda i: steps[i - 1] - steps[i]) / len(steps)
 
-def make(name, seconds, pose_at, loop=True, stride=0.0):
-    """`pose_at(t)` gives the pose at a time in seconds. The last pose of a loop is the first one again."""
+
+def make(name, seconds, pose_at, loop=True, stride=0.0, start=0.0, strikes=False):
+    """`pose_at(t)` gives the pose at a time in seconds. The last pose of a loop is the first one again.
+
+    A loop can begin at another time: a clip that strikes begins with its hit, because the game counts the hits.
+    """
     count = round(seconds * FPS)
-    return Clip(name, [pose_at(seconds * (i % count if loop else i) / count) for i in range(count + 1)], loop, stride)
+
+    def at(i):
+        return (start + seconds * (i % count) / count) % seconds if loop else seconds * i / count
+
+    return Clip(name, [pose_at(at(i)) for i in range(count + 1)], loop, stride, strikes)
 
 
 def library(name, seconds=None, change=None):

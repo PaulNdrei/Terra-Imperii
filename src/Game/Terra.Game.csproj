@@ -6,6 +6,11 @@
     <NoWarn>$(NoWarn);CA1001;CA2213</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Each tick makes some lists of more than 85 kB. Without this, .NET keeps them until a slow cleaning of everything. -->
+    <RuntimeHostConfigurationOption Include="System.GC.LOHThreshold" Value="2000000" />
+    <RuntimeHostConfigurationOption Include="System.GC.Concurrent" Value="true" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Sim/Terra.Sim.csproj" />
     <ProjectReference Include="../Play/Terra.Play.csproj" />
     <ProjectReference Include="../Updates/Terra.Updates.csproj" />

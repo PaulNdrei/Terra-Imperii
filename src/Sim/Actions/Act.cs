@@ -59,6 +59,12 @@ public sealed record Act(Deed Deed, int Target = 0, Good Good = Good.None, int A
     public static Act Work(Deed deed, Entity on) => new(deed, on.Id);
 }
 
+/// <summary>
+/// The player sent this person to a place. The person stays there for some time after the walk, and then works again.
+/// </summary>
+/// <param name="Until">The tick of the end, or 0 during the walk.</param>
+public sealed record Stay(long Until);
+
 /// <summary>The action of a person at this moment. A person without it is free for the next action.</summary>
 /// <param name="Act">The action.</param>
 /// <param name="Since">The tick of the start.</param>

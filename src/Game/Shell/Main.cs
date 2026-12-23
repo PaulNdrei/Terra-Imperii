@@ -35,7 +35,7 @@ public sealed partial class Main : Node3D
         if (capture is null && measure is null)
         {
             // Before the world, because a thing of the world can sound from its first moment.
-            AddChild(new GameAudio("roman", hud.Say));
+            AddChild(new GameAudio("roman", key => hud.Say(Language.Texts[key])));
         }
         AddChild(new Picture());
         AddChild(new DayLight());

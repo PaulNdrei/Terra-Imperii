@@ -2,6 +2,7 @@
 // game. It needs a screen, so it is not a part of `bun run check`.
 import { readdirSync } from "node:fs";
 import { basename, join } from "node:path";
+import { importAssets } from "./lib/import-assets.ts";
 import { programPath, toolEnvironment } from "./lib/tools.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -14,11 +15,12 @@ const built = Bun.spawnSync([programPath("dotnet"), "build", project, "-v", "qui
   env,
 });
 if (built.exitCode !== 0) process.exit(1);
+importAssets();
 let failed = false;
 for (const file of readdirSync(folder)) {
   const name = basename(file, ".txt");
   if (wanted !== undefined && wanted !== name) continue;
-  const options = ["--audio-driver", "Dummy", "--windowed", "--resolution", "1600x900"];
+  const options = ["--audio-driver", "Dummy"];
   const game = Bun.spawnSync(
     [programPath("godot"), ...options, "--path", project, "--", `--robot=${join(folder, file)}`],
     { env, timeout: 300_000 },

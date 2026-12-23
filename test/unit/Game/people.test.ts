@@ -33,6 +33,16 @@ test("each move of the game has its animation", () => {
   expect(Object.keys(JSON.parse(facts.clips!) as object).sort()).toEqual(clips);
 });
 
+// The build measures the hit on the poses. The effects of the game wait for a whole number of `Progress`.
+test("a tool hits at the start of its animation", () => {
+  const clips = JSON.parse(facts.clips!) as Record<string, { hit?: number }>;
+  for (const name of ["Chop", "DigStone", "Hammer", "Hoe"]) {
+    const { hit } = clips[name]!;
+    expect(hit).toBeDefined();
+    expect(Math.min(hit!, 1 - hit!)).toBeLessThan(0.035);
+  }
+});
+
 test("each tool and each load has its model", () => {
   const models = readGltf("tools.glb").nodes.map((node) => node.name);
   const wanted = [...namesOf("PersonView.cs", "Tool"), ...namesOf("PersonView.cs", "Load")];
@@ -46,8 +56,8 @@ test("the game knows each figure and each option of the models", () => {
 });
 
 // All the options count, because the graphics card reads the hidden ones too.
-test.each([3700, 1700, 700, 350])("level %# of each figure has less than %d triangles", (limit) => {
-  const level = [3700, 1700, 700, 350].indexOf(limit);
+test.each([3700, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
+  const level = [3700, 1700, 700, 250, 120].indexOf(limit);
   for (const figure of Object.keys(options)) {
     const node = body.nodes.find(({ name }) => name === `${figure}${level}`)!;
     const triangles = body.meshes[node.mesh!]!.primitives.reduce(

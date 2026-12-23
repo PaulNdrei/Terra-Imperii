@@ -19,7 +19,7 @@ public static class Village
     private const int Farthest = 20;
 
     private static readonly Amounts Supplies = Amounts.Of(
-        (Good.Wood, 40), (Good.Stone, 26), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
+        (Good.Wood, 40), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
 
     internal static void Settle(World world, ulong seed)
     {

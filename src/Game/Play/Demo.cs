@@ -24,7 +24,7 @@ internal static class Demo
     [
         (BuildingType.WoodCamp, -20, 14, 3), (BuildingType.Hut, -14, 6, 3), (BuildingType.Hut, 9, 9, 2),
         (BuildingType.Well, 4, 2, 0), (BuildingType.Mill, 12, -14, 0), (BuildingType.Bakery, 3, -18, 0),
-        (BuildingType.Hut, -15, -4, 3), (BuildingType.Quarry, 40, 40, 0),
+        (BuildingType.Hut, -15, -4, 3), (BuildingType.Quarry, 0, 0, 0),
     ];
 
     public static void Prepare(SimWorld world)
@@ -91,12 +91,23 @@ internal static class Demo
     {
         foreach (var (type, east, south, turn) in wishes)
         {
-            if (Near(world, type, east, south, turn) is { } draft)
+            var draft = type == BuildingType.Quarry ? Quarry(world) : Near(world, type, east, south, turn);
+            if (draft is null)
             {
-                OrderSystem.Give(world, draft.Order);
-                world.Tick();
+                Godot.GD.PushWarning($"The scene has no place for {type} near {east}, {south}.");
+                continue;
             }
+            OrderSystem.Give(world, draft.Order);
+            world.Tick();
         }
+    }
+
+    // The stone is far from the first village, so a wish near the village would find no place.
+    private static Draft? Quarry(SimWorld world)
+    {
+        var ground = new QuarryGround(world);
+        ground.Look(world.All<SimLand>()[0].Component.Start).Wait();
+        return ground.Nearest is { } place ? Draft.At(world, place.Type, place.Middle, place.Turn) : null;
     }
 
     private static void Road(SimWorld world, int length)

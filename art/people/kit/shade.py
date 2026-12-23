@@ -36,13 +36,15 @@ def bake(skin):
         for i in corners:
             owner[i] = option
     known = {}
+    # From far, a dark shade makes a person look like dust.
+    soft = 0.6 if skin.level >= 2 else 0.0
     skin.light = []
     for i, (p, n) in enumerate(zip(skin.points, skin.normals)):
         option = owner.get(i, 0)
         key = (option, *(round(v, 4) for v in p), *(round(v, 1) for v in n))
         if key not in known:
             known[key] = _open(trees[option], Vector(p), Vector(n))
-        light = known[key]
+        light = known[key] + (1 - known[key]) * soft
         skin.light.append(tuple(s + (1 - s) * light for s in SHADOW))
 
 

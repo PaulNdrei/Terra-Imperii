@@ -39,9 +39,14 @@ void vertex() {
 		VERTEX = vec3(dot(x, from), dot(y, from), dot(z, from)) / total;
 		NORMAL = normalize(vec3(dot(x.xyz, NORMAL), dot(y.xyz, NORMAL), dot(z.xyz, NORMAL)));
 	}
-	if (IN_SHADOW_PASS) {
-		// A thinner body makes no spots of shadow on its own clothes.
-		VERTEX -= NORMAL * 0.012;
+
+	// From far, a person is a little wider, most of all in the clothes, because they have the color. For the shadow the
+	// number is below zero: a thinner body makes no spots of shadow on its own clothes.
+	float wider = INSTANCE_CUSTOM.z;
+	VERTEX += NORMAL * wider * (wider < 0.0 ? 1.0 : slot >= 3 ? 1.3 : slot == 2 ? 0.4 : 0.7);
+	if (slot == 2) {
+		// Black hair alone would look like dark dust.
+		tint = mix(tint, vec3(0.52, 0.40, 0.30), 0.45 * smoothstep(0.0, 0.024, wider));
 	}
 }
 

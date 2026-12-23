@@ -83,6 +83,9 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     /// <summary>The player wants to be this person.</summary>
     public event Action<int>? Led;
 
+    /// <summary>What the screen says while the time stops.</summary>
+    public string PausedWords { get; set; } = texts["paused"];
+
     /// <summary>Esc with nothing to go back from.</summary>
     public event Action? MenuAsked;
 

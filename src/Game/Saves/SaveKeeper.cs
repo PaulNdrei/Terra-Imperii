@@ -41,6 +41,10 @@ internal sealed partial class SaveKeeper(PlayState play, Start start) : Node
     {
         play.Hints.State = start.Header.Hints;
         play.HasGoals = !start.Header.Hints.EndsWith('-');
+        if (play.Clock.IsPaused)
+        {
+            play.PausedWords = play.Texts["saves.paused"];
+        }
         foreach (var (person, _) in play.World.All<Controlled>())
         {
             // The player was this person when the city was saved. Nobody leads the body now.

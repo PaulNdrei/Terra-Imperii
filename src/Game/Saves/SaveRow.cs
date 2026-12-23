@@ -13,11 +13,11 @@ internal sealed partial class SaveRow : HBoxContainer
     private const float PictureWidth = 142;
 
     public SaveRow()
-        : this(new("", SaveKind.Own, null, [], null), () => { }, () => { })
+        : this(new("", SaveKind.Own, null, [], null), () => { }, () => { }, () => { })
     {
     }
 
-    public SaveRow(SavedGame save, Action open, Action export)
+    public SaveRow(SavedGame save, Action open, Action export, Action delete)
     {
         var texts = Language.Texts;
         AddThemeConstantOverride("separation", 8);
@@ -47,6 +47,7 @@ internal sealed partial class SaveRow : HBoxContainer
             var send = new StoneButton("menu.export-row", texts["menu.export"], export, 15) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
             AddChild(send);
         }
+        AddChild(new StoneButton("menu.delete-row", texts["menu.delete"], delete, 15) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
     }
 
     /// <summary>The small picture of a save, or an empty plate.</summary>

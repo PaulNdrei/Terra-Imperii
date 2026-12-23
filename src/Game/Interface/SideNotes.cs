@@ -57,11 +57,11 @@ internal sealed partial class SideNotes : Control
         {
             _fade?.Kill();
             _said.Modulate = Colors.White;
-            _said.Text = Texts["paused"];
+            _said.Text = _play.PausedWords;
         }
-        else if (!_play.Clock.IsPaused && _said.Text == Texts["paused"])
+        else if (!_play.Clock.IsPaused && _said.Text == _play.PausedWords)
         {
-            _said.Text = "";
+            (_said.Text, _play.PausedWords) = ("", Texts["paused"]);
         }
         _said.ResetSize();
         _said.Position = new((Size.X - _said.Size.X) / 2, Top + 4);

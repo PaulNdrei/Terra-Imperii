@@ -16,7 +16,7 @@ namespace Terra.Game.Saves;
 internal abstract partial class MenuLayer : CanvasLayer
 {
     protected const float PageWidth = 380;
-    private const float ListWidth = 640;
+    private const float ListWidth = 720;
     private const float ListHeight = 440;
 
     private readonly Control _all = new();
@@ -145,7 +145,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         var rows = Style.Column(8);
         foreach (var save in saves)
         {
-            rows.AddChild(new SaveRow(save, () => Open(save.Path), () => AskExport(target => Export(save.Path, target))));
+            rows.AddChild(new SaveRow(save, () => Open(save.Path), () => AskExport(target => Export(save.Path, target)), () => Go(() => AskDelete(save))));
         }
         var list = new ScrollContainer
         {
@@ -162,6 +162,31 @@ internal abstract partial class MenuLayer : CanvasLayer
             saves.Count > 0 ? list : Centered(Style.Text(Texts["saves.none"], 16, Style.SoftInk)),
             Choice("saves.import", AskImport),
             Choice("menu.back", () => Go(ShowFirst)));
+    }
+
+    private void AskDelete(SavedGame save)
+    {
+        List<Control> parts =
+        [
+            Centered(Style.Text(save.Header is { } header ? $"{SaveWords.When(header)} · {SaveWords.About(Texts, header)}" : Path.GetFileName(save.Path), 17)),
+            Centered(Style.Paragraph(Texts["menu.delete.help"], PageWidth, 14, Style.SoftInk)),
+
+            // The first button has the focus, so Enter by mistake keeps the save.
+            Choice("menu.keep", () => Go(ShowLoad), 22),
+            Choice("menu.delete-now", () =>
+            {
+                var isGone = Session.Delete(save.Path);
+                Go(ShowLoad);
+                Say(isGone ? "" : Texts["saves.delete-failed"]);
+            }, 19, true),
+        ];
+        if (save.Picture.Count > 0)
+        {
+            var picture = SaveRow.Picture(save, new(320, 180));
+            picture.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+            parts.Insert(0, picture);
+        }
+        Page(Texts["menu.delete.ask"], [.. parts]);
     }
 
     protected void ShowOptions()

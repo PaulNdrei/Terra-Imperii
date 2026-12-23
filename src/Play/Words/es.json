@@ -387,5 +387,12 @@
   "menu.to-start": "Guardar e ir al inicio",
   "menu.back": "Volver",
   "menu.title": "Menú",
-  "menu.loading": "Cargando..."
+  "menu.loading": "Cargando...",
+  "saves.paused": "Esta partida se guardó en pausa. Pulsa Espacio para seguir",
+  "saves.delete-failed": "No se pudo borrar la partida",
+  "menu.delete": "Borrar",
+  "menu.delete.ask": "¿Borrar esta partida?",
+  "menu.delete.help": "El archivo va a la papelera del ordenador.",
+  "menu.keep": "No, volver",
+  "menu.delete-now": "Sí, borrar"
 }

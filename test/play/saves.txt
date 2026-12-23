@@ -53,3 +53,14 @@ click menu.begin
 reload
 expect menu:0
 expect speed:1
+key Esc
+click menu.save
+until saved 9
+expect saves:2
+click menu.load
+click menu.delete-row
+click menu.keep
+expect saves:2
+click menu.delete-row
+click menu.delete-now
+expect saves:1

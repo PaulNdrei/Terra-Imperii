@@ -53,6 +53,17 @@ internal static class Session
         return new(world, header);
     }
 
+    /// <summary>Moves a save to the bin of the computer, so a mistake is not the end. It is false when that fails.</summary>
+    public static bool Delete(string file)
+    {
+        if (Arguments.Value("robot") is null)
+        {
+            return OS.MoveToTrash(file) == Error.Ok;
+        }
+        File.Delete(file);
+        return true;
+    }
+
     /// <summary>Changes the scene. Without a game, it goes to the start menu.</summary>
     public static void Go(SceneTree tree, Start? next)
     {

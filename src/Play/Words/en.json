@@ -387,5 +387,12 @@
   "menu.to-start": "Save and go to the start",
   "menu.back": "Back",
   "menu.title": "Menu",
-  "menu.loading": "Loading..."
+  "menu.loading": "Loading...",
+  "saves.paused": "This game was saved in a pause. Press Space to go on",
+  "saves.delete-failed": "The game could not be deleted",
+  "menu.delete": "Delete",
+  "menu.delete.ask": "Delete this game?",
+  "menu.delete.help": "The file goes to the recycle bin of the computer.",
+  "menu.keep": "No, go back",
+  "menu.delete-now": "Yes, delete"
 }

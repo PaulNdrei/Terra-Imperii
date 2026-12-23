@@ -12,6 +12,7 @@ internal static class LandGenerator
         HeightStage.Run(draft, noise);
         RiverCarver.Run(draft, RiverRoute.Find(draft, noise));
         FieldStage.Run(draft, noise);
+        RiverWater.Settle(draft);
         var quarry = StoneStage.Run(draft, noise);
         var start = StartSite.Find(draft);
 

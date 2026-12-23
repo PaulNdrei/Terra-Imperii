@@ -1,3 +1,4 @@
+using Terra.Sim.Achievements;
 using Terra.Sim.Actions;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
@@ -21,7 +22,9 @@ public static class GameRules
         [
             new MapSystem(ways), new OrderSystem(), new HireSystem(),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
-            new PlanSystem(ways), new ActionSystem(ways), new WaySystem(ways),
+            new PlanSystem(ways), new ActionSystem(ways),
+            new AchievementSystem(),
+            new WaySystem(ways),
         ];
     }
 }

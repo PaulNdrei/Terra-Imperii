@@ -35,27 +35,27 @@ internal sealed partial class Chips : MultiMeshInstance3D
         }
     }
 
-    /// <summary>A person at a place hits something in front.</summary>
-    public void Fly(Move motion, Vector3 feet, float direction)
+    /// <summary>The chips start at the edge of the tool and fall to the ground.</summary>
+    public void Fly(Blow blow, float ground)
     {
-        if (GetViewport().GetCamera3D() is not { } camera || camera.GlobalPosition.DistanceTo(feet) > Farthest)
+        if (GetViewport().GetCamera3D() is not { } camera || camera.GlobalPosition.DistanceTo(blow.Edge) > Farthest)
         {
             return;
         }
-        var (high, color, count) = motion switch
+        var (color, count) = blow.Motion switch
         {
-            Move.Chop => (0.95f, new Color("d9b27a"), ForBlow),
-            Move.DigStone => (0.25f, new Color("b9b2a6"), ForBlow),
-            _ => (0.9f, new Color("c49a63"), 3),
+            Move.Chop => (new Color("d9b27a"), ForBlow),
+            Move.DigStone => (new Color("b9b2a6"), ForBlow),
+            _ => (new Color("c49a63"), 3),
         };
-        var front = new Vector3(Mathf.Sin(direction), 0, Mathf.Cos(direction));
+        var front = new Vector3(Mathf.Sin(blow.Direction), 0, Mathf.Cos(blow.Direction));
         for (var i = 0; i < count; i++)
         {
             var away = -front.Rotated(Vector3.Up, (_random.Randf() < 0.5f ? -1 : 1) * _random.RandfRange(0.7f, 1.5f));
             _chips[_next] = new(
-                feet + (front * 0.7f) + (Vector3.Up * high),
+                blow.Edge,
                 (away * _random.RandfRange(0.6f, 1.6f)) + (Vector3.Up * _random.RandfRange(1, 2.8f)),
-                feet.Y, _random.RandfRange(0.6f, 1.5f), _random.RandfRange(0, 9), 0.001f);
+                ground, _random.RandfRange(0.6f, 1.5f), _random.RandfRange(0, 9), 0.001f);
             Multimesh.SetInstanceColor(_next, color.Lightened(_random.RandfRange(-0.15f, 0.2f)));
             _next = (_next + 1) % Most;
         }

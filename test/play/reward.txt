@@ -1,0 +1,9 @@
+# options: --scene=village --play-for=45 --size=1280x720
+# An achievement shows a plate, and the game never stops for it.
+speed 4
+until reward 200
+expect earned
+expect menu:0
+expect speed:4
+until reward:0 60
+expect menu:0

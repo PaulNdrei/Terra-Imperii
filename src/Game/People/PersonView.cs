@@ -148,4 +148,9 @@ public readonly record struct PersonView(
     float? Progress = null,
     Tool Tool = Tool.None,
     Load Load = Load.None,
-    LeftHand Left = LeftHand.None);
+    LeftHand Left = LeftHand.None)
+{
+    /// <summary>The hands work at one place before the body.</summary>
+    public bool IsAtWork => Move is Move.Chop or Move.DigStone or Move.Hammer or Move.Hoe or Move.Sow
+        or Move.Harvest or Move.DrawWater or Move.Knead or Move.Grind;
+}

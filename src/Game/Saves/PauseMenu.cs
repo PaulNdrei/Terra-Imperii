@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Interface;
 using Terra.Game.Play;
 using Terra.Game.Shell;
+using Terra.Sim.Achievements;
 
 namespace Terra.Game.Saves;
 
@@ -62,14 +63,48 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
             Choice("menu.save", keeper.Save),
             Choice("menu.load", () => To(ShowLoad)),
             Choice("menu.export", () => AskExport(keeper.Export)),
+            Choice("menu.achievements", () => To(() => ShowAchievements(play.World))),
             Choice("menu.options", () => To(ShowOptions)),
             Choice("menu.to-start", () => Leave(() => null)),
             Choice("menu.save-quit", Quit));
     }
 
+    // The page of a win opens by itself. A key or a click that was meant for the city must not close it before the player
+    // reads it.
+    public override void _Input(InputEvent @event)
+    {
+        if (Visible && _deaf > 0 && @event is (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    public override void _Process(double delta) => _deaf -= delta;
+
+    private const double Reflex = 1;
+    private double _deaf;
     private bool _isFirst = true;
 
-    private void Open()
+    /// <summary>Stops the time and shows a win. It is false when the menu is already open.</summary>
+    public bool ShowWin(IReadOnlyList<Branch> branches, string city)
+    {
+        if (Visible)
+        {
+            return false;
+        }
+        _isFirst = true;
+        _deaf = Reflex;
+        Open(() => WinPage(branches, city, Close, () => Go(() =>
+        {
+            _isFirst = false;
+            ShowAchievements(play.World);
+        })));
+        return true;
+    }
+
+    private void Open() => Open(ShowFirst);
+
+    private void Open(Action page)
     {
         if (Visible)
         {
@@ -80,7 +115,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         play.Clock.IsPaused = true;
         play.Camera.SetProcess(false);
         Visible = true;
-        Go(ShowFirst);
+        Go(page);
     }
 
     private void Close()

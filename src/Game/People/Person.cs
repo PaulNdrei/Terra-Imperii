@@ -6,11 +6,13 @@ namespace Terra.Game.People;
 /// <summary>What the crowd remembers of one person between two pictures.</summary>
 internal sealed class Person
 {
+    /// <summary>The height of the figures in the file.</summary>
+    public const float ModelHeight = 1.70f;
+
     private const float BlendSeconds = 0.24f;
     private const float StrikeBlendSeconds = 0.07f; // in combat: a slow blend would hide a short blow, and the feet of a dodge would slide
     private const float SlowBlendSeconds = 0.7f; // to stand up from a bench or a bed
     private const float TurnSpeed = 11;
-    private const float ModelHeight = 1.70f;
     private const float Teleport = 4;
     private const float StillSpeed = 0.06f;
 

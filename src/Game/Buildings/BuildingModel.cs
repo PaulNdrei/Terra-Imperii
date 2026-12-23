@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Goods;
 using Terra.Play.Build;
 using Terra.Sim.Buildings;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -8,10 +9,10 @@ namespace Terra.Game.Buildings;
 /// <summary>The meshes and the places of one kind of building. Each building of the kind uses the same ones.</summary>
 internal sealed class BuildingModel
 {
-    // A model can be a little smaller or larger than its site.
     // The part of a roof before the wall, in metres.
     private const float Eave = 0.45f;
 
+    // A model can be a little smaller or larger than its site.
     private const float Smallest = 0.8f;
     private const float Largest = 1.12f;
 
@@ -19,6 +20,7 @@ internal sealed class BuildingModel
 
     private readonly Dictionary<string, Mesh> _parts = [];
     private readonly Dictionary<string, Transform3D> _markers = [];
+    private Vector3[]? _faces;
 
     private BuildingModel(BuildingType type)
     {
@@ -35,22 +37,49 @@ internal sealed class BuildingModel
             }
         }
         scene.Free();
-        var kind = BuildingKinds.Of(type);
         var body = _parts["Body"].GetAabb();
-        var (width, depth) = (kind.Width * SimLand.CellSize / 1000f, kind.Depth * SimLand.CellSize / 1000f);
-        var size = Mathf.Clamp(Mathf.Min(width / body.Size.X, depth / body.Size.Z), Smallest, Largest);
-        var middle = body.GetCenter();
-
-        // The middle of the body goes to the middle of the site.
-        Fit = new(Basis.FromScale(Vector3.One * size), new Vector3(-middle.X, 0, -middle.Z) * size);
-        Ground = new Rect2(-body.Size.X * size / 2, -body.Size.Z * size / 2, body.Size.X * size, body.Size.Z * size);
+        Fit = Fitted(type, body, _parts["Roof"].GetAabb());
+        var below = Fit * body;
+        Ground = new Rect2(below.Position.X, below.Position.Z, below.Size.X, below.Size.Z);
         var roof = Fit * _parts["Roof"].GetAabb();
         Height = roof.End.Y;
         Room = new Rect2(roof.Position.X, roof.Position.Z, roof.Size.X, roof.Size.Z).Grow(-Eave);
+        Rooms = new(type, Fit, Ground, Marker("Store").Origin);
     }
 
     /// <summary>From the model to its site.</summary>
     public Transform3D Fit { get; }
+
+    /// <summary>The size and the place of a model on its site.</summary>
+    /// <param name="type">The type of the building.</param>
+    /// <param name="body">The box of the walls and the things around them.</param>
+    /// <param name="roof">The box of the roof. It counts too, else it goes into the roof of a neighbor.</param>
+    public static Transform3D Fitted(BuildingType type, Aabb body, Aabb roof)
+    {
+        var kind = BuildingKinds.Of(type);
+        var whole = body.Merge(roof);
+        var (width, depth) = (kind.Width * SimLand.CellSize / 1000f, kind.Depth * SimLand.CellSize / 1000f);
+        var size = Mathf.Clamp(Mathf.Min(width / whole.Size.X, depth / whole.Size.Z), Smallest, Largest);
+        var middle = whole.GetCenter();
+        var aside = 0f;
+        switch (type)
+        {
+            case BuildingType.Store:
+                // Wood stands at its right side and stone at its left side, so the walls leave a strip free there.
+                (size, aside) = (0.85f, -0.33f + (middle.X * 0.85f));
+                break;
+            case BuildingType.Hut:
+                // The wood for the fire stands at the left.
+                aside = (width / 2) - ((whole.End.X - middle.X) * size);
+                break;
+        }
+
+        // The middle of the model goes to the middle of the site.
+        return new(Basis.FromScale(Vector3.One * size), (new Vector3(-middle.X, 0, -middle.Z) * size) + new Vector3(aside, 0, 0));
+    }
+
+    /// <summary>What the places of the goods must know.</summary>
+    public Rooms Rooms { get; }
 
     /// <summary>The ground that the building covers, around the middle of the site. Y is south.</summary>
     public Rect2 Ground { get; }
@@ -71,6 +100,33 @@ internal sealed class BuildingModel
 
     /// <summary>All places of the model on its site, with their names.</summary>
     public IEnumerable<KeyValuePair<string, Transform3D>> Markers => _markers.Select(item => KeyValuePair.Create(item.Key, Fit * item.Value));
+
+    /// <summary>How far the walls or the rock are from a place on the site, or null. It looks at each triangle.</summary>
+    /// <param name="from">A place on the site.</param>
+    /// <param name="way">The direction, 1 long.</param>
+    public float? FarTo(Vector3 from, Vector3 way)
+    {
+        _faces ??= [.. _parts["Body"].GetFaces().Select(corner => Fit * corner)];
+        float? nearest = null;
+        for (var i = 0; i < _faces.Length; i += 3)
+        {
+            var (one, two) = (_faces[i + 1] - _faces[i], _faces[i + 2] - _faces[i]);
+            var across = way.Cross(two);
+            var size = one.Dot(across);
+            if (Mathf.Abs(size) < 1e-7f)
+            {
+                continue;
+            }
+            var to = from - _faces[i];
+            var (u, turned) = (to.Dot(across) / size, to.Cross(one));
+            var (v, far) = (way.Dot(turned) / size, two.Dot(turned) / size);
+            if (u >= 0 && v >= 0 && u + v <= 1 && far > 0 && far < (nearest ?? float.MaxValue))
+            {
+                nearest = far;
+            }
+        }
+        return nearest;
+    }
 
     /// <summary>The place of a worker. With more workers than places, two share one.</summary>
     public Transform3D Work(int number)

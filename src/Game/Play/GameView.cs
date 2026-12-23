@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Achievements;
 using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
@@ -12,6 +13,7 @@ using Terra.Game.Moments;
 using Terra.Game.People;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
+using Terra.Play.Achievements;
 using Terra.Play.Orders;
 using Terra.Play.Time;
 using Terra.Play.Words;
@@ -50,6 +52,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
     private Vector2 _firstTarget;
     private int _lastRefusal = start.World.All<RefusedOrder>().Select(item => item.Entity.Id).DefaultIfEmpty().Max();
     private PauseMenu? _menu;
+    private RewardView? _rewards;
     private bool _isBroken;
     private ulong _quietUntil;
 
@@ -83,7 +86,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         crowd.Stepped += sounds.Step;
         _people.Struck += (blow, place) =>
         {
-            chips.Fly(blow.Motion, place, blow.Direction);
+            chips.Fly(blow, place.Y);
             _direct.Feel(blow.Person);
         };
         _city.Covered += land.ClearPlants;
@@ -119,7 +122,8 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         {
             return;
         }
-        var keeper = new SaveKeeper(_play, start);
+        var rewards = new Rewards(world, start.Header.Wins);
+        var keeper = new SaveKeeper(_play, start, rewards);
         AddChild(keeper);
         var placer = new Placer(_play, land, paints);
         var marks = new Marks(_play, land, _people);
@@ -145,6 +149,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
             }
         };
         AddChild(_menu = new PauseMenu(_play, keeper));
+        AddChild(_rewards = new RewardView(_play, rewards, _menu, CityNames.Of(start.Header.City), place => land.SurfaceAt(place.X, place.Y)));
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
@@ -207,6 +212,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         }
         _play.AfterTick();
         _direct.AfterTick();
+        _rewards?.Follow();
         foreach (var (entity, refused) in world.All<RefusedOrder>())
         {
             if (entity.Id > _lastRefusal)

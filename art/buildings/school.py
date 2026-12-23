@@ -28,7 +28,7 @@ def build(m):
     # The middle opening is the way in. The other two have a low wall, so the street sees the class.
     front = [walls.gap(u, w, 2.55 if z == 0 else 1.75, z) for (u, w), z in zip(HOLES, (0.8, 0, 0.8))]
     side = [walls.window(u, 0.8, 0.95, 1.4, shutter=c.TEAL) for u in (1.3, 3.1)]
-    walls.enclosure(b, corners, H, [front, side, [walls.window(5.75, 0.8, 0.8, 1.75, shutter=c.TEAL)], side], plaster, [(0.95, c.OCHRE), (1.05, c.DARK_RED), (9, c.CREAM)])
+    walls.enclosure(b, corners, H, [front, side, [walls.window(1.45, 0.8, 0.8, 1.75, shutter=c.TEAL)], side], plaster, [(0.95, c.OCHRE), (1.05, c.DARK_RED), (9, c.CREAM)])
     walls.plinth(b, corners, 0.26, skip=[(0, 0, 7.2)])
     walls.quoins(b, corners, H, (0, 1, 2, 3), color=c.BRICK, rise=0.45)
     for i, u, z in ((3, 2.2, 2.6), (1, 2.2, 2.6), (2, 2.4, 1.5)):
@@ -85,19 +85,19 @@ def _street(b):
         b.lathe(0, 0, 1.07, [(0.17, 0), (0.2, 0.12), (0.09, 0.2), (0.08, 0.27)], c.WHITE, sides=9)
         b.lathe(0, 0, 1.32, [(0.07, 0), (0.12, 0.08), (0.13, 0.19), (0.07, 0.29)], c.WHITE, sides=9)
         b.lump(0, -0.07, 1.23, (0.17, 0.14, 0.2), c.MARBLE, sides=6, rough=0.12)
-    # The first letters stand at the street, on two legs.
+    # The first letters stand at the street, on a white board, as the Romans wrote their public words.
     with b.placed(-2.25, PORCH - 0.62, 0, turn=-7, tilt=-9):
         for side in (-0.62, 0.62):
             b.box(side, 0.04, 0, 0.08, 0.07, 1.62, c.DARK_WOOD, bevel=0.0)
-        b.box(0, 0, 0.55, 1.42, 0.06, 0.98, c.PALE_WOOD, bevel=0.0, bottom=True)
-        b.box(0, -0.04, 0.63, 1.24, 0.03, 0.82, c.SOOT, bevel=0.0, bottom=True)
-        letters(b, "ABC", 0, -0.065, 0.79, 0.5, c.LINEN)
+        b.box(0, 0, 0.55, 1.42, 0.06, 0.98, c.WOOD, bevel=0.0, bottom=True)
+        b.box(0, -0.04, 0.63, 1.26, 0.03, 0.82, c.WHITE, bevel=0.0, bottom=True)
+        letters(b, "ABC", 0, -0.065, 0.83, 0.42, c.DARK_RED)
     b.beam((-2.2, PORCH - 0.12, 0.02), (-2.2, PORCH - 0.36, 1.35), 0.06, 0.06, c.DARK_WOOD)
     for u, w in HOLES:
         x = u - X
         for k in range(3):
             b.rod((x - w / 2 + 0.02 + k * w / 3, Y0 - 0.1, 2.62), (x - w / 2 + (k + 1) * w / 3 - 0.02, Y0 - 0.1, 2.62), 0.11, [c.TEAL, c.LINEN][k % 2], sides=7)
-    # Small coats on pegs, and a bag.
+    # A small coat on a rail.
     b.box(-3.15, Y0 - 0.03, 1.5, 0.5, 0.06, 0.08, c.WOOD, bevel=0.0, bottom=True)
     b.box(-3.15, Y0 - 0.1, 0.95, 0.34, 0.12, 0.58, c.BLUE, bevel=0.04, taper=0.5, bottom=True)
     # A hoop leans on the wall, with its stick. Two balls lie beside it.
@@ -105,6 +105,7 @@ def _street(b):
         ring = [(math.cos(k * math.tau / 12) * 0.36, 0, 0.38 + math.sin(k * math.tau / 12) * 0.36) for k in range(13)]
         for p, q in zip(ring, ring[1:]):
             b.beam(p, q, 0.05, 0.04, c.PALE_WOOD, up=(0, 1, 0), ends=False)
+    b.beam((2.84, Y0 - 0.3, F + 0.01), (2.9, Y0 - 0.03, F + 0.6), 0.04, 0.04, c.WOOD)
     b.lump(2.65, Y0 - 0.45, F, (0.2, 0.2, 0.19), c.YELLOW, sides=7, rough=0.03, smooth=True)
     b.lump(2.42, Y0 - 0.28, F, (0.16, 0.16, 0.15), c.RED, sides=7, rough=0.03, smooth=True)
     props.potted(b, X + 0.35, Y0 + 0.35, 0, 0.5, 1.5)
@@ -193,9 +194,9 @@ def _back_wall(i):
             i.face([(x - w / 2, -0.062, z), (x + w / 2, -0.062, z), (x + w / 2, -0.062, z + h), (x - w / 2, -0.062, z + h)], c.GRAIN)
         i.box(-0.12, -0.06, 0.66, 0.06, 0.02, 0.06, c.RED, bevel=0.0, bottom=True)
     with i.placed(-2.3, y - 0.03, 1.62):
-        i.box(0, 0, 0, 1.3, 0.06, 0.62, c.PALE_WOOD, bevel=0.0, bottom=True)
-        i.box(0, -0.035, 0.07, 1.16, 0.03, 0.48, c.SOOT, bevel=0.0, bottom=True)
-        letters(i, "ABC", 0, -0.06, 0.16, 0.3, c.LINEN)
+        i.box(0, 0, 0, 1.3, 0.06, 0.62, c.WOOD, bevel=0.0, bottom=True)
+        i.box(0, -0.035, 0.07, 1.16, 0.03, 0.48, c.WHITE, bevel=0.0, bottom=True)
+        letters(i, "ABC", 0, -0.06, 0.16, 0.3, c.DARK_RED)
     furniture.shelf(i, -2.4, y - 0.2, F, w=1.5, h=1.25, d=0.36, rows=3, goods=lambda p, x, y_, z: _scroll(p, x, y_, z, "y", 0.3))
     furniture.lamp(i, 3.0, 2.7, F)
     furniture.chest(i, 2.2, 2.72, F, 0.85)

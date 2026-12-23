@@ -14,7 +14,7 @@ void vertex() {
 void fragment() {
 	ALBEDO = painted(COLOR.rgb);
 	EMISSION = ALBEDO * lamp_light(place.xz) * 0.8;
-	FOG = haze(place, CAMERA_POSITION_WORLD, 0.0);
+	FOG = air_at(place, CAMERA_POSITION_WORLD);
 	ROUGHNESS = 1.0;
 }
 

@@ -72,6 +72,22 @@ sky_glow={
 "type": "vec4",
 "value": Vector4(1, 0.8, 0.56, 0.75)
 }
+shape_map={
+"type": "sampler2D",
+"value": ""
+}
+mist_noise={
+"type": "sampler2D",
+"value": ""
+}
+map_origin={
+"type": "float",
+"value": 0.0
+}
+map_length={
+"type": "float",
+"value": 1.0
+}
 haze_reach={
 "type": "vec4",
 "value": Vector4(220, 4600, 1, 0)

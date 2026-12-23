@@ -31,6 +31,10 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 `Sim/Village.cs` holds the first village. `Game/Play/Demo.cs` makes the cities of the pictures.
 
+## The history of the city
+
+`Sim/History` keeps the past of the first city, as two components of the land. `GoodsLog` counts each good that appears or goes away, at the place where it happens. `HistorySystem` takes a `Sample` in each quarter of a day. All its counts are totals since the start, so a chart takes the difference of two samples. `Play/History` makes the charts and the sentences, and `Game/History` draws them. A new value of the charts is a new field of `Sample`: it needs a new format of the saves.
+
 ## Play together
 
 `src/Net` sends only orders, never the world. `GameClock` gets its orders from an `ITurns` (`Sim/Orders`), and it runs a tick only when all orders of the tick are here. `Host` and `Guest` in `Net/Sharing` are the two kinds of `ITurns`. `Game/Net/Together` keeps the connection from one scene to the next one. Each other change of the scene ends it, and so does the start menu.

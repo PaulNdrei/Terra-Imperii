@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.History;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
@@ -20,7 +21,7 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The two numbers are from the game before the civilizations. Only the component of the city is new.
+    // The two numbers are from the game before the civilizations. Only the culture and the history of the city are new.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -31,6 +32,11 @@ public sealed class CivilizationTests
             foreach (var (entity, _) in copy.All<Culture>())
             {
                 copy.Remove<Culture>(entity);
+            }
+            foreach (var (land, _) in copy.All<Land>())
+            {
+                copy.Remove<CityHistory>(land);
+                copy.Remove<GoodsLog>(land);
             }
             return copy.StateHash();
         }

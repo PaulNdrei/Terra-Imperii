@@ -14,6 +14,12 @@ internal static class Style
     /// <summary>The color of another city, as on its flags.</summary>
     public static readonly Color Neighbor = new("2f6fb0");
 
+    /// <summary>
+    /// The lines of the charts. A script proved that people who do not see red and green can tell each pair apart on
+    /// marble. Each line also has its own dashes and dots.
+    /// </summary>
+    public static readonly IReadOnlyList<Color> Lines = [new("1f56b0"), new("d0700a"), new("0f9a80"), new("a8287a")];
+
     private static Font? _title;
 
     // The names are the Roman ones. Another civilization has other colors in the same places.

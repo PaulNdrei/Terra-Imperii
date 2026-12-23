@@ -51,7 +51,7 @@ def grip_offset(side):
 
 # The two parts of the left thumb: open in the rest pose, and around a handle.
 THUMB_WAY, THUMB_END = np.array((0.55, -0.80, -0.24)), np.array((0.98, -0.16, -0.10))
-THUMB_CLOSED = np.array((0.32, -0.48, -0.82)), np.array((0.94, 0.0, -0.34))
+THUMB_CLOSED = np.array((0.42, -0.30, -0.86)), np.array((0.90, 0.22, -0.38))
 
 BONES = _bones()
 NAMES = list(BONES)

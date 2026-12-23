@@ -9,6 +9,8 @@ from kit.mesh import FIXED, HAIR, SKIN, ellipse, rgb
 from kit.skeleton import INDEX, REST
 from kit.weights import NECK, fixed
 
+from .face import Drape, add_face
+
 BASE = REST[INDEX["Head"]]
 HEAD = fixed("Head")
 INK = rgb("3A2A22")
@@ -24,6 +26,8 @@ class Face:
     nose: float = 1.0
     lips: tuple = (0.80, 0.52, 0.47)
     old: bool = False
+    chin: float = 1.0
+    iris: tuple = rgb("6B4428")
 
 
 # Height over the chin, half width, half depth, middle in depth, last level that needs the row.
@@ -37,7 +41,28 @@ ROWS = [
     (0.247, 0.080, 0.090, 0.002, 2),
     (0.268, 0.042, 0.048, 0.003, 3),
 ]
+# The same rows of a head that somebody sees from near.
+NEAR_ROWS = (0.0, 0.010, 0.024, 0.040, 0.056, 0.074, 0.094, 0.112, 0.127, 0.142, 0.156, 0.171, 0.190, 0.215, 0.247, 0.268)
+NEAR_SIDES = (0, 9, 19, 30, 42, 56, 74, 96, 122, 150, 180, 210, 238, 264, 286, 304, 318, 330, 341, 351)
 CHIN = BASE[2] - 0.012
+
+
+def bump(face, x, height):
+    """How far the front of the face comes out of the simple egg: brow, cheeks, mouth and chin."""
+
+    def hill(at_x, at_height, wide, high):
+        return math.exp(-(((abs(x) - at_x) / wide) ** 2) - ((height - at_height) / high) ** 2)
+
+    thin = 1.0 if face.old else 0.0
+    return (
+        0.0050 * hill(0.030, 0.168, 0.038, 0.012)
+        - 0.0085 * hill(0.041, 0.138, 0.021, 0.017)
+        + (0.0060 - 0.002 * thin) * hill(0.056, 0.100 + 0.008 * thin, 0.024, 0.020)
+        - 0.0040 * thin * hill(0.062, 0.066, 0.016, 0.022)
+        + 0.0070 * hill(0.0, 0.066, 0.030, 0.020)
+        - 0.0030 * hill(0.0, 0.040, 0.030, 0.008)
+        + 0.0080 * face.chin * hill(0.0, 0.018, 0.028, 0.017)
+    )
 
 
 def width(face, height):
@@ -75,9 +100,31 @@ def add_head(skin, face):
         # Warm cheeks and a soft shade under the jaw.
         return (0.93, 0.88, 0.86) if row == 0 and skin.level < 2 else (1.0, 1.0, 1.0)
 
+    if skin.level == 0:
+        _near_head(skin, face)
+        return
     skin.loft(rings, HEAD, SKIN, shade, start=skin.level < 2, end=True)
     if skin.level < 2:
         _features(skin, face)
+
+
+def _near_head(skin, face):
+    rings = []
+    for height in NEAR_ROWS:
+        rx, ry, cy = outline(face, height)
+        ring = []
+        for side in NEAR_SIDES:
+            a = math.radians(side)
+            s, c = math.sin(a), math.cos(a)
+            x = math.copysign(abs(s) ** (2 / 2.25), s) * rx
+            y = cy - math.copysign(abs(c) ** (2 / 2.25), c) * ry
+            ring.append(place(face, (x, y - bump(face, x, height) * max(c, 0) ** 0.5, height)))
+        rings.append(ring)
+    first = len(skin.faces)
+    skin.loft(rings, HEAD, SKIN, (1.0, 1.0, 1.0), start=True, end=True)
+    add_face(skin, face, Drape(skin, first, face))
+    for sign in (1, -1):
+        _ear(skin, face, sign)
 
 
 def _features(skin, face):

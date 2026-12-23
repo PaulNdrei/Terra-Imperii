@@ -263,7 +263,11 @@ if __name__ == "__main__":
     words = [w for w in words if not w.startswith("--")]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     choose(option.get("looks", "rome"))
-    if words[0] == "move":
+    if words[0] in ("hands", "face"):
+        import closeup
+
+        {"hands": closeup.show_hands, "face": closeup.show_face}[words[0]](words[1:], option)
+    elif words[0] == "move":
         from sheets import show_moves
 
         show_moves(words[1:], option)

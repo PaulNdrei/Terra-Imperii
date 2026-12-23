@@ -8,6 +8,8 @@ from kit.mesh import FIXED, SKIN, rgb
 from kit.skeleton import INDEX, REST
 from kit.weights import ANKLE, ELBOW, HIPS, KNEE, SHOULDER, WRIST, arm, foot, leg
 
+from .hands import add_hand
+
 LEATHER = rgb("7B4B2E")
 SOLE = rgb("5A3823")
 ARM_Y, ARM_Z = REST[INDEX["LowerArmL"]][1], REST[INDEX["LowerArmL"]][2]
@@ -47,6 +49,9 @@ def add_arms(skin, wide=1.0, start=SHOULDER + 0.055, bracelet=None):
 
 def _hand(skin, side, wide):
     """A palm, the fingers as one piece that bends, and a thumb."""
+    if skin.level == 0:
+        add_hand(skin, side, wide)
+        return
     knuckle = REST[INDEX["FingersL"]][0]
     y, z = ARM_Y, ARM_Z - 0.003
     hand = "Hand" + side

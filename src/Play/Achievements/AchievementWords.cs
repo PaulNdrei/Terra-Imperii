@@ -8,7 +8,7 @@ namespace Terra.Play.Achievements;
 /// <summary>One achievement on the page.</summary>
 /// <param name="Name">Such as "The first child".</param>
 /// <param name="Text">What to do for it.</param>
-/// <param name="State">How much of it is there, such as "38 of 50 people", or when it was done.</param>
+/// <param name="State">How much of it is there, such as "38 of 50 people", or when it was done. It can be empty.</param>
 /// <param name="Share">From 0 to 1.</param>
 /// <param name="IsDone">It stays done, also when the city becomes smaller.</param>
 public sealed record AchievementLine(string Name, string Text, string State, float Share, bool IsDone);
@@ -34,7 +34,10 @@ public static class AchievementWords
 
             // The rules look only every 10 seconds, so the count can be full before the achievement comes.
             var (has, needs) = kind.Look(world);
-            return new(name, text, texts[$"achievement.{kind.Achievement}.progress", Math.Min(has, needs), needs], Math.Clamp(has / (float)needs, 0, 1), false);
+
+            // "0 of 1" says nothing.
+            var state = needs == 1 ? "" : texts[$"achievement.{kind.Achievement}.progress", Math.Min(has, needs), needs];
+            return new(name, text, state, Math.Clamp(has / (float)needs, 0, 1), false);
         })];
     }
 
@@ -46,7 +49,7 @@ public static class AchievementWords
             var first = profile.Of(kind.Achievement);
             return new AchievementLine(
                 Name(texts, kind.Achievement), texts[$"achievement.{kind.Achievement}.help"],
-                first is null ? texts["achievements.not-yet"] : texts["achievements.first", Day(first.At), first.City], first is null ? 0 : 1, first is not null);
+                first is null ? "" : texts["achievements.first", Day(first.At), first.City], first is null ? 0 : 1, first is not null);
         }),
     ];
 

@@ -5,7 +5,7 @@ namespace Terra.Play.Achievements;
 /// for the next change, and for the end.
 /// </summary>
 /// <param name="file">The file, or null for a game that must not touch the profile of the player, such as a picture.</param>
-public sealed class ProfileKeeper(ProfileFile? file) : IDisposable
+public sealed class ProfileKeeper(ProfileFile? file)
 {
     private readonly Lock _lock = new();
     private Task _work = Task.CompletedTask;
@@ -60,7 +60,8 @@ public sealed class ProfileKeeper(ProfileFile? file) : IDisposable
     /// <summary>Waits until the disk has it, or refused it.</summary>
     public void Wait() => _work.Wait();
 
-    public void Dispose()
+    /// <summary>The end of a city or of the program: one more try for what the disk refused.</summary>
+    public void Finish()
     {
         Wait();
         if (Problem is not null)

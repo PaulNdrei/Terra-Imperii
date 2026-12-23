@@ -54,6 +54,7 @@ public sealed class RewardTests
         Earn(Achievement.Village);
         var lines = AchievementWords.City(_world, English, Branch.Families);
         Assert.Equal(("38 of 50 people", 0.76f, false), lines.Where(line => line.Name == "A town").Select(line => (line.State, line.Share, line.IsDone)).Single());
+        Assert.Empty(lines.Single(line => line.Name == "The first child").State);
         Assert.Equal(("Spring, year 1", 1f, true), lines.Where(line => line.Name == "A real village").Select(line => (line.State, line.Share, line.IsDone)).Single());
     }
 
@@ -62,7 +63,7 @@ public sealed class RewardTests
     {
         var lines = AchievementWords.All(Profile.Of([Achievement.Town], 1_800_000_000, "Aurelia Alba"), English, Branch.Families);
         Assert.EndsWith("/01/2027, in Aurelia Alba", lines.Single(line => line.IsDone).State, StringComparison.Ordinal);
-        Assert.All(lines.Where(line => !line.IsDone), line => Assert.Equal("Not yet", line.State));
+        Assert.All(lines.Where(line => !line.IsDone), line => Assert.Empty(line.State));
     }
 
     [Fact]
@@ -75,7 +76,8 @@ public sealed class RewardTests
     [Fact]
     public void Each_achievement_and_branch_has_all_its_words()
     {
-        var keys = Enum.GetValues<Achievement>().SelectMany(item => (string[])[$"achievement.{item}", $"achievement.{item}.help", $"achievement.{item}.progress", $"achievement.{item}.done"])
+        var keys = Enum.GetValues<Achievement>().SelectMany(item => (string[])[$"achievement.{item}", $"achievement.{item}.help", $"achievement.{item}.done"])
+            .Concat(AchievementKinds.All.Where(kind => kind.Look(_world).Needs > 1).Select(kind => $"achievement.{kind.Achievement}.progress"))
             .Concat(Enum.GetValues<Branch>().Select(branch => $"branch.{branch}"));
         Assert.Equal([], keys.Where(key => !English.Has(key)));
     }

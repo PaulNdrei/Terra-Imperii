@@ -96,12 +96,12 @@ public sealed class ProfileTests : IDisposable
     [Fact]
     public void An_exported_profile_joins_the_one_of_another_computer()
     {
-        using var mine = new ProfileKeeper(File);
+        var mine = new ProfileKeeper(File);
         mine.Give(Of(5, "Alba", Achievement.Town));
         mine.Export(PathOf("copy.json"));
 
         var other = new ProfileFile(PathOf("other/profile.json"));
-        using var theirs = new ProfileKeeper(other);
+        var theirs = new ProfileKeeper(other);
         theirs.Give(Of(9, "Pia", Achievement.City));
         theirs.Import(PathOf("copy.json"));
         Assert.Equal(2, theirs.Now.Count);
@@ -123,7 +123,7 @@ public sealed class ProfileTests : IDisposable
         Assert.NotNull(keeper.Problem);
         Assert.Equal(1, keeper.Now.Count);
         System.IO.File.Delete(_folder);
-        keeper.Dispose();
+        keeper.Finish();
         Assert.Null(keeper.Problem);
         Assert.Equal(1, File.Look().Count);
     }
@@ -131,7 +131,7 @@ public sealed class ProfileTests : IDisposable
     [Fact]
     public void A_game_for_a_picture_has_a_profile_with_no_file()
     {
-        using var keeper = new ProfileKeeper(null);
+        var keeper = new ProfileKeeper(null);
         keeper.Give(Of(5, "Alba", Achievement.Town));
         keeper.Wait();
         Assert.Equal((1, false), (keeper.Now.Count, keeper.CanKeep));

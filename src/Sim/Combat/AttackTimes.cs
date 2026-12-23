@@ -28,8 +28,8 @@ public enum Attack : byte
 public readonly record struct AttackTimes(int WindUp, int Hit, int Recover)
 {
     /// <summary>
-    /// A dodge covers this way over the ground at an even speed. It is for a person of 1.70 m. A smaller person makes
-    /// smaller steps, so the rules must give them a shorter way in the same share, or the feet slide.
+    /// A dodge covers this way over the ground at an even speed. The animation is for a person of 1.70 m. The rules
+    /// know no height, so all people go this far. The screen must stretch the step, or the feet of others slide.
     /// </summary>
     public const int DodgeMillimetres = 1200;
 

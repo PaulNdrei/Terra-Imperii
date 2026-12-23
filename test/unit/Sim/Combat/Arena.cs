@@ -17,9 +17,9 @@ namespace Terra.Sim.Tests.Combat;
 // Two cities on a flat land, with a war between them if the test wants one.
 internal sealed class Arena
 {
-    public Arena(bool isWar = true, int size = 64)
+    public Arena(bool isWar = true, int size = 64, Func<int, int, Ground>? ground = null)
     {
-        Town = new SmallTown(size);
+        Town = new SmallTown(size, ground);
         var city = World.Create();
         World.Set(city, new City("Vicus", SmallTown.At(size - 8, size - 8)));
         Them = city.Id;

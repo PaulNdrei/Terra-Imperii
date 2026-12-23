@@ -50,8 +50,8 @@ internal static class Duties
     /// <summary>In sight, in millimetres.</summary>
     private const int Sight = 60_000;
 
-    /// <summary>An enemy who is out of sight for this time is lost. It is also the time for the way back from a meal.</summary>
-    private const int Lost = 45 * World.TicksPerSecond;
+    /// <summary>A person of another city who is out of sight for this time is lost.</summary>
+    private const int Lost = 20 * World.TicksPerSecond;
 
     /// <summary>A target that nobody ever saw is not worth more than a day.</summary>
     private const int Search = Calendar.TicksPerDay;
@@ -59,6 +59,9 @@ internal static class Duties
     /// <summary>Everybody looks for the target at another tick.</summary>
     private const int WatchEvery = 10;
     private const int Beside = 4_000;
+
+    /// <summary>The millimetres of a slow person in a tick, on a way that is not straight.</summary>
+    private const int SlowStep = 120;
     private const int Rest = 20;
 
     public static bool HasPlace(DutyKind kind) => kind < DutyKind.Attack;
@@ -143,7 +146,8 @@ internal static class Duties
         var isBack = !world.Has<Errand>(person) && !IsAtArms(world, person);
         if (Sees() || (duty.Seen > 0 && !isBack))
         {
-            world.Set(person, duty with { Seen = world.Now });
+            // The time begins after the way back.
+            world.Set(person, duty with { Seen = world.Now + (isBack ? 0 : Aim.Apart(world.Get<Position>(person), place) / SlowStep) });
             return false;
         }
         return duty.Seen > 0 ? world.Now - duty.Seen > Lost : world.Now - duty.Since > Search;
@@ -187,7 +191,16 @@ internal static class Duties
             }
             return Act.Wait(Rest);
         }
-        return ways.CanReach(world, Cell.Of(at), Cell.Of(post)) ? Act.WalkTo(post) : Act.Wait(Rest);
+        if (ways.CanReach(world, Cell.Of(at), Cell.Of(post)))
+        {
+            return Act.WalkTo(post);
+        }
+        if (duty.Kind == DutyKind.Patrol)
+        {
+            // Water or a new house is there. The other points still count.
+            world.Set(person, duty with { Leg = (duty.Leg + 1) % duty.Route.Count });
+        }
+        return Act.Wait(Rest);
     }
 
     /// <summary>

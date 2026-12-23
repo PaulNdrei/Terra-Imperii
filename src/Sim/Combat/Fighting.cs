@@ -127,7 +127,8 @@ public static class Fighting
 
     private static int TicksFor(int milliseconds) => (milliseconds + Tick - 1) / Tick;
 
-    private static int MostBreath(World world, Entity person)
+    /// <summary>The breath after a long rest.</summary>
+    internal static int MostBreath(World world, Entity person)
     {
         if (!world.TryGet<Needs>(person, out var needs))
         {

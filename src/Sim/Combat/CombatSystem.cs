@@ -235,7 +235,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
         var isAlive = world.Has<Citizen>(blow.From);
         if (isIncident)
         {
-            if (!Aggressor.IsAny(world, blow.City, victim))
+            if (!Incidents.IsGoingOn(world, victim, blow.City))
             {
                 Incidents.Report(world, victim, blow.City, at, false);
             }

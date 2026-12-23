@@ -117,6 +117,36 @@ public sealed class IncidentTests
     }
 
     [Fact]
+    public void A_new_attack_after_the_payment_begins_again_with_a_messenger()
+    {
+        Strike(Victim);
+        var (entity, wrong) = Assert.Single(Grievances.Of(World, _city, 0));
+        World.Set(entity, wrong with { Points = 9, Talks = Talks.Settled });
+        World.Remove<Aggressor>(_me);
+        Strike(Victim);
+        Assert.Equal((Stance.Open, 12), (_town.Feels(_city).Stance, Assert.Single(Grievances.Of(World, _city, 0)).Grievance.Points));
+    }
+
+    [Fact]
+    public void The_attack_goes_on_when_the_first_attacker_is_dead()
+    {
+        Strike(Victim);
+        World.Remove<Aggressor>(_me);
+        Strike(Victim);
+        Assert.Equal(Stance.Open, _town.Feels(_city).Stance);
+    }
+
+    [Fact]
+    public void In_a_war_soldiers_spare_a_messenger()
+    {
+        Wars.Begin(World, 0, _city);
+        var victim = Victim;
+        Assert.True(Targets.IsEnemy(World, 0, victim));
+        World.Set(victim, new Journey(0, Purpose.OfferPeace, 0, Stage.Go, World.Now, Load.None, Load.None));
+        Assert.False(Targets.IsEnemy(World, 0, victim));
+    }
+
+    [Fact]
     public void A_group_makes_one_attack_and_not_one_for_each_person()
     {
         World.Set(_town.Puppet(82, 64), new Aggressor(_city, World.Now));

@@ -29,11 +29,15 @@ public sealed class FightSystem(Ways ways) : ISystem
     private const int Leash = 20_000;
     private const int SelfDefence = 4_000;
 
+    /// <summary>Everybody who fights sees a slinger from here, and goes there. Nobody waits under the stones.</summary>
+    private const int Stones = 33_000;
+
     /// <summary>Nearer than this, the feet go straight and need no search for a way.</summary>
     private const int Straight = 8_000;
 
     /// <summary>A friend who already fights the same enemy makes this enemy look so much farther.</summary>
     private const int Crowd = 1_500;
+    private const int JustNow = 5 * World.TicksPerSecond;
     private const int Elbow = 1_000;
     private const int Group = 8_000;
 
@@ -135,6 +139,11 @@ public sealed class FightSystem(Ways ways) : ISystem
         var weapon = Weapons.Of(world.Get<Hands>(person));
         if (Choose(world, me, duty, weapon, bodies, chosen) is not { } foe)
         {
+            // The stones can come over water. Nobody must stay there until the end.
+            if (world.TryGet<Wound>(person, out var wound) && world.Now - wound.Since < JustNow && Fear.IsAfraid(world, person, 1, 0))
+            {
+                Fear.Run(world, person);
+            }
             return;
         }
         chosen[foe.Entity.Id] = chosen.GetValueOrDefault(foe.Entity.Id) + 1;
@@ -174,7 +183,7 @@ public sealed class FightSystem(Ways ways) : ISystem
         {
             Approach(world, me, foe, weapon, apart, doing, bodies);
         }
-        else if (Fighting.Breath(world, person) >= weapon.Effort + Reserve && world.Random.Next(MostPause) == 0)
+        else if (Fighting.Breath(world, person) >= Math.Min(weapon.Effort + Reserve, Fighting.MostBreath(world, person)) && world.Random.Next(MostPause) == 0)
         {
             var attack = weapon.Attacks[world.Random.Next(weapon.Attacks.Length)];
             ActionRules.Start(world, person, Act.Strike(attack, foe.At, foe.Entity));
@@ -202,7 +211,8 @@ public sealed class FightSystem(Ways ways) : ISystem
         {
             var isTarget = duty.Kind == DutyKind.Attack && body.Entity.Id == duty.Target;
             var range = isTarget ? sight : duty.Kind is DutyKind.Attack or DutyKind.Follow ? SelfDefence : sight;
-            if (body.City == me.City || !Reach.Near(me.At, body.At, range) || (!Reach.Near(post, body.At, leash) && !Reach.Near(me.At, body.At, SelfDefence))
+            var danger = body.Fights && Weapons.Of(world.Get<Hands>(body.Entity)).IsThrown ? Stones : SelfDefence;
+            if (body.City == me.City || (!Reach.Near(me.At, body.At, danger) && (!Reach.Near(me.At, body.At, range) || !Reach.Near(post, body.At, leash)))
                 || (!isTarget && !Targets.IsEnemy(world, me.City, body.Entity)))
             {
                 continue;

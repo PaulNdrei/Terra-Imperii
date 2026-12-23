@@ -47,7 +47,7 @@ internal sealed partial class SelectionPanel
             var best = PersonWords.BestSkill(World, id);
             skill.Set(best is { } known ? Texts[$"skill.{known.Skill}"] : Texts["skill.none"], best?.Level / 1000f);
         });
-        TipLayer.For(skill, () => new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts["skill.help"]));
+        TipLayer.For(skill, () => new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts[PersonWords.BestSkill(World, id)?.Skill == Skill.Fighting ? "skill.help.Fighting" : "skill.help"]));
         var card = Card(
             Portrait(id),
             () => $"{PersonWords.Name(World, Texts, id)}",

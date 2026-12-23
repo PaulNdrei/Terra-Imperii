@@ -49,6 +49,68 @@ public sealed class DutyTests
     }
 
     [Fact]
+    public void A_patrol_leaves_out_a_point_that_nobody_can_reach()
+    {
+        var arena = new Arena(ground: (c, _) => c == 40 ? Ground.River : Ground.Grass);
+        var person = arena.Person(20_000, 20_000);
+        arena.Duty(person, DutyKind.Patrol, 0, new([new(10, 10), new(50, 10), new(10, 30)]));
+        arena.Town.Until(() => Reach.Near(arena.World.Get<Position>(person), SmallTown.At(10, 10), 8_000), 60 * Second);
+        arena.Town.Until(() => Reach.Near(arena.World.Get<Position>(person), SmallTown.At(10, 30), 8_000), 60 * Second);
+    }
+
+    [Theory]
+    [InlineData(DutyKind.Defend, false)]
+    [InlineData(DutyKind.Follow, false)]
+    [InlineData(DutyKind.Defend, true)]
+    public void Nobody_waits_under_the_stones(DutyKind kind, bool isOverWater)
+    {
+        var arena = new Arena(ground: (c, _) => isOverWater && c == 34 ? Ground.River : Ground.Grass);
+        var person = arena.Person(60_000, 60_000, weapon: Good.Spear);
+        // Nobody goes over the water, so only a player can throw from there.
+        var slinger = isOverWater ? arena.Puppet(76_000, 60_000, arena.Them, Good.Sling, practice: 50_000)
+            : arena.Person(90_000, 60_000, arena.Them, Good.Sling, practice: 50_000);
+        var friend = arena.Puppet(60_000, 62_000);
+        arena.Duty(person, kind, kind == DutyKind.Follow ? friend.Id : 0, kind == DutyKind.Follow ? new([]) : Arena.Point(29, 29));
+        if (!isOverWater)
+        {
+            arena.Duty(slinger, DutyKind.Attack, person.Id, new([]), arena.Them);
+        }
+        for (var i = 0; i < 180 * Second && arena.Stands(person) && arena.Health(slinger) >= 990; i++)
+        {
+            if (isOverWater)
+            {
+                arena.Start(slinger, Act.Strike(Attack.Sling, arena.World.Get<Position>(person)));
+            }
+            arena.World.Tick();
+        }
+        Assert.True(arena.Health(person) > 0);
+        Assert.Equal(isOverWater, !arena.Stands(person));
+    }
+
+    [Fact]
+    public void A_job_in_another_city_goes_on_after_the_night_at_home()
+    {
+        var arena = new Arena(isWar: false, size: 140);
+        var home = arena.Town.Building(BuildingType.Hut, 4, 4);
+        var person = arena.Person(200_000, 200_000);
+        var foe = arena.Puppet(262_000, 262_000, arena.Them);
+        arena.World.Set(person, new Terra.Sim.Homes.Resident(home.Id));
+        arena.World.Set(person, Needs.Fresh with { Food = 1_000, Water = 1_000, Sleep = 200 });
+        arena.World.Set(person, new Duty(DutyKind.Follow, foe.Id, new([]), 0, arena.World.Now, arena.World.Now));
+        arena.World.Set(person, new Position(230_000, 230_000));
+        void Until(Func<bool> condition) => arena.Town.Until(() =>
+        {
+            arena.World.Set(foe, Needs.Fresh with { Food = 900 });
+            arena.World.Set(person, arena.World.Get<Needs>(person) with { Food = 900, Water = 900 });
+            return condition();
+        }, 9_000);
+        Until(() => arena.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Sleep);
+        Until(() => !arena.World.Has<Errand>(person));
+        Until(() => Reach.Near(arena.World.Get<Position>(person), arena.World.Get<Position>(foe), 50_000));
+        Assert.True(arena.Stands(person));
+    }
+
+    [Fact]
     public void An_advance_ends_as_a_defence()
     {
         var person = _arena.Person(20_000, 20_000);
@@ -97,9 +159,9 @@ public sealed class DutyTests
         _arena.Duty(person, DutyKind.Attack, foe.Id, new([]));
         _arena.Town.Run(20);
         World.Set(foe, new Position(120_000, 120_000));
-        _arena.Town.Run(15 * Second);
+        _arena.Town.Run(5 * Second);
         Assert.True(World.Has<Duty>(person));
-        for (var i = 0; i < 35 * Second; i++)
+        for (var i = 0; i < 17 * Second; i++)
         {
             World.Set(person, new Position(20_000, 20_000));
             World.Tick();

@@ -3,7 +3,7 @@
 import { readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
-import { programPath, toolEnvironment } from "./lib/tools.ts";
+import { outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
 
 const root = join(import.meta.dirname, "..");
 const folder = join(root, "test", "play");
@@ -16,13 +16,14 @@ const built = Bun.spawnSync([programPath("dotnet"), "build", project, "-v", "qui
 });
 if (built.exitCode !== 0) process.exit(1);
 importAssets();
+const godot = outOfSight(programPath("godot"));
 let failed = false;
 for (const file of readdirSync(folder)) {
   const name = basename(file, ".txt");
   if (wanted !== undefined && wanted !== name) continue;
   const options = ["--audio-driver", "Dummy"];
   const game = Bun.spawnSync(
-    [programPath("godot"), ...options, "--path", project, "--", `--robot=${join(folder, file)}`],
+    [...godot, ...options, "--path", project, "--", `--robot=${join(folder, file)}`],
     { env, timeout: 300_000 },
   );
   const output = game.stdout.toString() + game.stderr.toString();

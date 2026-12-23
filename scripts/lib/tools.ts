@@ -1,7 +1,7 @@
 // The programs that build the game, with fixed versions. `scripts/setup.ts` installs them, and
 // `scripts/run-tool.ts` runs them. All copies of the repository share one tools folder.
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import tools from "../tools.json" with { type: "json" };
@@ -45,6 +45,22 @@ export function toolFolder(home: string, name: ToolName): string {
 
 export function programPath(name: ToolName, home = toolsHome()): string {
   return join(toolFolder(home, name), downloadOf(name).program);
+}
+
+export function outOfSightRunner(home = toolsHome()): string {
+  return join(home, "out-of-sight", "OutOfSight.exe");
+}
+
+// The start of a command that opens no window in front of the person. Windows needs a runner for that
+// (scripts/out-of-sight). A Linux machine of an agent has no person at its screen.
+export function outOfSight(
+  program: string,
+  { platform = process.platform, home = toolsHome(), env = process.env } = {},
+): string[] {
+  if (platform !== "win32" || env["TERRA_SHOW"] === "1") return [program];
+  const runner = outOfSightRunner(home);
+  if (!existsSync(runner)) throw new Error(`${runner} is missing. Run: bun run setup`);
+  return [runner, program];
 }
 
 export async function fileMatches(file: string, expected: Hashes): Promise<boolean> {

@@ -23,8 +23,8 @@ public sealed record Reason(string Text, int Points, Position? At = null);
 public sealed record RelationMeter(
     string Name, int Value, int Least, string Word, Level Level, int Change, IReadOnlyList<int> Past, IReadOnlyList<Reason> Reasons);
 
-/// <summary>A trade that goes on.</summary>
-public sealed record Deal(int Id, Load Brings, Load Takes, string Text, string State);
+/// <summary>A trade that goes on, or a payment in some trips.</summary>
+public sealed record Deal(int Id, Load Brings, Load Takes, string Text, string State, bool CanEnd);
 
 /// <summary>A gift that one person can carry.</summary>
 public sealed record GiftOffer(Load Load, string Text, int Trust);
@@ -62,6 +62,10 @@ public static class RelationWords
             : Deals(world, texts, city).Count > 0 ? texts["summary.trade", name]
             : texts["summary.calm", name];
     }
+
+    /// <summary>What the player learned about them, from the talks.</summary>
+    public static IReadOnlyList<string> Character(World world, Texts texts, int city) =>
+        [.. Terra.Sim.Diplomacy.Character.Known(world, city).Select(trait => texts[Terra.Sim.Diplomacy.Character.Key(trait)])];
 
     /// <summary>For the sign in the top bar.</summary>
     public static Level LevelOf(World world, int city)
@@ -104,10 +108,7 @@ public static class RelationWords
     public static IReadOnlyList<Deal> Deals(World world, Texts texts, int city) =>
     [
         .. world.All<Agreement>().Where(item => item.Component is { IsAgreed: true, Partner: Ownership.FirstCity } && item.Component.Carrier == city)
-            .Select(item => new Deal(
-                item.Entity.Id, item.Component.Brings, item.Component.Takes,
-                texts["deal", MessengerWords.Units(texts, All(item.Component, item.Component.Brings)), MessengerWords.Units(texts, All(item.Component, item.Component.Takes))],
-                item.Component.Missed > 0 ? texts["deal.missed", item.Component.Missed] : texts["deal.done", item.Component.Done])),
+            .Select(item => DealOf(texts, item.Entity.Id, item.Component)),
     ];
 
     /// <summary>The gifts that our stores allow. It copies the world for each one, so do not ask in each picture.</summary>
@@ -117,8 +118,13 @@ public static class RelationWords
             .Select(load => new GiftOffer(load, MessengerWords.Units(texts, load), Forecast.OfGift(world, city, load).Trust)),
     ];
 
-    // Two carriers come each day, and the player wants to know what the day brings.
-    private static Load All(Agreement agreement, Load load) => load with { Amount = load.Amount * agreement.Carriers };
+    // A payment in some trips is no trade. The player cannot end it here, because half a payment settles nothing.
+    private static Deal DealOf(Texts texts, int id, Agreement deal) => deal.Owed > 0
+        ? new(id, deal.Brings, deal.Takes, texts["deal.owed", MessengerWords.Units(texts, deal.Takes with { Amount = deal.Takes.Amount * deal.Owed })], texts["deal.loads", deal.Owed], false)
+        : new(
+            id, deal.Brings, deal.Takes,
+            texts["deal", MessengerWords.Units(texts, deal.Brings), MessengerWords.Units(texts, deal.Takes)],
+            deal.Missed > 0 ? texts["deal.missed", deal.Missed] : texts["deal.done", deal.Done], true);
 
     private static int Step(int value) => value < Some ? 0 : value < Much ? 1 : 2;
 

@@ -75,12 +75,17 @@ public static class Village
     private static void AddFarm(World world, int city, Cell at)
     {
         var farm = Near(world, new(BuildingType.Farm, at.C, at.R, 3));
+        Clear(world, farm);
         var entity = Construction.Found(world, farm, true, city);
         Farms.AddField(world, entity, Farms.Suggest(world, farm, FieldCells));
     }
 
-    private static Entity Put(World world, int city, BuildingType type, Cell at, int turn) =>
-        Construction.Found(world, Near(world, new(type, at.C, at.R, turn)), true, city);
+    private static Entity Put(World world, int city, BuildingType type, Cell at, int turn)
+    {
+        var place = Near(world, new(type, at.C, at.R, turn));
+        Clear(world, place);
+        return Construction.Found(world, place, true, city);
+    }
 
     // The nearest place where it fits, in growing squares around the wish.
     private static Building Near(World world, Building wish)
@@ -101,5 +106,17 @@ public static class Village
         }
         // Better an odd hut than no game.
         return wish;
+    }
+
+    // The first people cut these trees before the game starts.
+    private static void Clear(World world, Building place)
+    {
+        foreach (var (tree, _) in world.All<Tree>())
+        {
+            if (place.Covers(Cell.Of(world.Get<Position>(tree))))
+            {
+                world.Destroy(tree);
+            }
+        }
     }
 }

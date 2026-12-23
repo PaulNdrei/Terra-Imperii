@@ -19,19 +19,80 @@ public sealed class TradeTests
     [Fact]
     public void An_agreement_moves_real_goods_between_the_stores_again_and_again()
     {
-        var (town, city, ours, theirs) = Neighbors.Two([(Good.Stone, 40), (Good.Bread, 60)], [(Good.Bread, 80)]);
+        var (town, city, ours, theirs) = Neighbors.Two([(Good.Stone, 40), (Good.Bread, 60)], [(Good.Bread, 90)]);
         var agreement = Agree(town, city, new(Good.Bread, 6), new(Good.Stone, 2));
-        town.Until(() => town.World.Get<Agreement>(agreement).Done == 1, Day);
-        town.Until(() => town.Stored(theirs, Good.Stone) == 2, Day);
-        Assert.Equal((38, 40), (town.Stored(ours, Good.Stone), town.Total(Good.Stone)));
         town.Until(() => town.World.Get<Agreement>(agreement).Done == 2, Day);
+        town.Until(() => town.Stored(theirs, Good.Stone) == 4, Day);
+        Assert.Equal((36, 40), (town.Stored(ours, Good.Stone), town.Total(Good.Stone)));
+        town.Until(() => town.World.Get<Agreement>(agreement).Done == 4, Day);
         Assert.True(town.Feels(city).Trust > 0);
         Assert.True(town.Feels(city).Trade > 15);
         town.Order(new EndAgreement(agreement.Id));
         town.Run(Day);
         Assert.False(town.World.Has<Agreement>(agreement));
-        Assert.InRange(town.Stored(ours, Good.Stone), 34, 36);
+        Assert.Equal(32, town.Stored(ours, Good.Stone));
         Assert.True(town.Feels(city).Points(RelationCause.EndedAgreement) < 0);
+    }
+
+    [Fact]
+    public void Hungry_people_get_food_from_many_carriers_and_nobody_takes_food_from_them()
+    {
+        var (town, city, _, theirs) = Neighbors.Two([(Good.Stone, 80)], []);
+        for (var i = 0; i < 17; i++)
+        {
+            town.Settler(80 + i, 62).For(town, city);
+        }
+        town.World.Set(theirs, new Stock(Amounts.Of((Good.Bread, 80), (Good.Grain, 80))));
+        var offer = Market.Offer(town.World, city, 0, 0)!;
+        Assert.True(Market.IsFood(offer.Brings.Good));
+        Assert.Equal(5, Market.Party(town.World, offer));
+        Assert.Equal(0, Market.Party(town.World, offer with { Brings = offer.Takes, Takes = offer.Brings }));
+    }
+
+    [Theory]
+    [InlineData(80, true)]
+    [InlineData(1, false)]
+    public void A_neighbor_remembers_who_refused_to_help_but_not_who_had_nothing(int bread, bool remembers)
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Bread, bread)], [(Good.Bread, 6)]);
+        town.Meet(city);
+        town.Answer(Purpose.AskForFood, Choice.Refuse, 5 * Day);
+        Assert.Equal(remembers, town.Feels(city).Points(RelationCause.RefusedHelp) < 0);
+    }
+
+    [Fact]
+    public void The_memory_of_help_fades_slowly()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 90)]);
+        town.Meet(city, new(RelationPart.Trust, RelationCause.Helped, 200), new(RelationPart.Trust, RelationCause.Gift, 200));
+        town.Run((3 * Day) + 500);
+        Assert.True(town.Feels(city).Points(RelationCause.Helped) > town.Feels(city).Points(RelationCause.Gift));
+    }
+
+    [Fact]
+    public void With_little_wood_in_autumn_a_neighbor_asks_for_it()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Wood, 60), (Good.Bread, 60)], [(Good.Bread, 90)]);
+        town.Building(BuildingType.Hut, 88, 64).For(town, city);
+        town.Meet(city);
+        town.Answer(Purpose.AskForWood, Choice.GiveGift, 3 * Day);
+        Assert.True(town.Feels(city).Points(RelationCause.Helped) > 10);
+        Assert.Equal(60, town.Total(Good.Wood));
+    }
+
+    [Fact]
+    public void Offers_without_an_answer_come_less_and_less_often()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 80)]);
+        town.Meet(city);
+        town.Until(() => town.Messenger(Purpose.OfferTrade) != 0, 2 * Day);
+        town.Until(() => town.World.All<Journey>().Count == 0, Day);
+        var first = town.Feels(city).NextOffer - town.World.Now;
+        Relations.Change(town.World, city, 0, relation => relation with { NextOffer = 0 });
+        town.Until(() => town.Messenger(Purpose.OfferTrade) != 0, 5 * Day);
+        town.Until(() => town.World.All<Journey>().Count == 0, Day);
+        Assert.True(town.Feels(city).NextOffer - town.World.Now > first);
+        Assert.InRange(town.Feels(city).Trust, -8, -1);
     }
 
     [Fact]
@@ -52,7 +113,7 @@ public sealed class TradeTests
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 40), (Good.Bread, 60)], [(Good.Bread, 80)]);
         var agreement = Agree(town, city, new(Good.Wood, 2), new(Good.Stone, 2));
         town.Until(() => !town.World.Has<Agreement>(agreement), 6 * Day);
-        Assert.Equal(0, town.Feels(city).Trust);
+        Assert.Equal(0, town.Feels(city).Points(RelationCause.BrokenAgreement));
     }
 
     [Fact]

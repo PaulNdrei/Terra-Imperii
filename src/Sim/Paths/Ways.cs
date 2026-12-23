@@ -33,6 +33,9 @@ public sealed class Ways
     private readonly List<(long Tick, List<(int Cell, byte Before)> Cells)> _changes = [];
     private int _told;
 
+    /// <summary>A loaded game must see the map from before the first order, else it takes the new wall for an old one.</summary>
+    internal void Watch(World world) => Refresh(world);
+
     /// <summary>The cost of a cell. Flat grass costs 10, and a cost of 20 makes a walker twice as slow.</summary>
     public int Cost(World world, Cell cell)
     {

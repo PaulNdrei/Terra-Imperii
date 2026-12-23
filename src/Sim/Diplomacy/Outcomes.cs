@@ -12,6 +12,7 @@ internal static class Outcomes
 {
     /// <summary>After an answer, the city waits this long before it offers trade again.</summary>
     private const int OfferPause = 3 * Calendar.TicksPerDay;
+    private const int HelpPause = 4 * Calendar.TicksPerDay;
     private const int MostMissed = 3;
 
     /// <summary>The host answers. The messenger knows it at once, and the own city hears it later.</summary>
@@ -29,14 +30,13 @@ internal static class Outcomes
         {
             return Refusal.WrongPlace;
         }
-        if (Journey.TakesGoods(choice) && JourneySteps.InStores(world, host, journey.Gets.Good) < journey.Gets.Amount)
+        if (Journey.TakesGoods(choice) && JourneySteps.InStores(world, host, journey.Gets.Good) < journey.Price.Amount)
         {
             return Refusal.NothingThere;
         }
         if (choice == Choice.TakeAway)
         {
-            var building = new Entity(journey.Subject);
-            _ = world.Has<Site>(building) ? Construction.Cancel(world, building) : Demolishing.Start(world, building, null);
+            Demolishing.Clear(world, new(journey.Subject));
         }
         world.Set(messenger, journey with { Answer = choice });
         return Refusal.None;
@@ -68,11 +68,18 @@ internal static class Outcomes
             return; // The player already knows, and decides what to feel.
         }
         var host = journey.Host;
-        void Trust(RelationCause cause, int points) => Relations.Remember(world, city, host, RelationPart.Trust, cause, points);
+        var character = Character.Of(world, city);
+        void Trust(RelationCause cause, int points) =>
+            Relations.Remember(world, city, host, RelationPart.Trust, cause, points > 0 ? character.Good(points) : character.Bad(-points));
 
-        if (journey.Purpose is not (Purpose.Trade or Purpose.BringGift) && journey.Answer == Choice.None)
+        if (journey.Choices.Count > 0 && journey.Answer != Choice.None)
         {
-            Trust(RelationCause.IgnoredMessenger, -3);
+            Relations.Change(world, city, host, relation => relation with { Talks = relation.Talks + 1 });
+        }
+        // It is not friendly, but nobody is an enemy because of it.
+        else if (journey.Choices.Count > 0)
+        {
+            Relations.Remember(world, city, host, RelationPart.Trust, RelationCause.IgnoredMessenger, -2, 8);
         }
         switch (journey.Purpose, journey.Answer)
         {
@@ -86,13 +93,20 @@ internal static class Outcomes
                 Trust(RelationCause.Welcome, 8);
                 Trust(RelationCause.Gift, 8);
                 break;
-            case (Purpose.AskForFood, Choice.GiveGift) when world.Get<Hands>(person).Amount > 0:
+            case (Purpose.AskForFood or Purpose.AskForWood, Choice.GiveGift) when world.Get<Hands>(person).Amount > 0:
+                Relations.Change(world, city, host, relation => relation with { NextAsk = world.Now + HelpPause });
+                Owe(world, city, journey, 0);
                 Trust(RelationCause.Helped, 20);
                 break;
-            case (Purpose.AskForFood, Choice.Refuse):
-                Trust(RelationCause.RefusedHelp, -6);
+            case (Purpose.AskForFood or Purpose.AskForWood, Choice.Refuse):
+                Relations.Change(world, city, host, relation => relation with { NextAsk = world.Now + HelpPause });
+                // The messenger saw the store. Nobody can give what is not there.
+                if (JourneySteps.InStores(world, host, journey.Gets.Good) >= 2 * journey.Price.Amount)
+                {
+                    Trust(RelationCause.RefusedHelp, -10);
+                }
                 break;
-            case (Purpose.Complain or Purpose.Warn, _):
+            case (Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees, _):
                 Land(world, city, person, journey, Trust);
                 break;
             case (Purpose.OfferTrade, _):
@@ -127,27 +141,35 @@ internal static class Outcomes
     private static void Land(World world, int city, Entity person, Journey journey, Action<RelationCause, int> trust)
     {
         var (entity, wrong) = Grievances.Of(world, city, journey.Host)
-            .FirstOrDefault(item => item.Grievance.Cause == GrievanceCause.Building && item.Grievance.Place == journey.Subject);
+            .FirstOrDefault(item => item.Grievance.Place == journey.Subject || item.Entity.Id == journey.Subject);
         if (wrong == null)
         {
             return; // The building is already gone.
         }
-        var isWarning = journey.Purpose == Purpose.Warn;
+        var isWarning = journey.Purpose is Purpose.Warn or Purpose.WarnOfTrees;
+        var excuses = Relations.Of(world, city, journey.Host).Excuses + 1;
         var (talks, points) = journey.Answer switch
         {
             Choice.TakeAway => (Talks.Promised, wrong.Points),
             Choice.Pay when world.Get<Hands>(person).Amount > 0 => (Talks.Settled, Math.Max(1, wrong.Points / 4)),
-            Choice.Apologize when wrong.Talks == Talks.None => (Talks.Apologized, wrong.Points * 2 / 3),
+            Choice.Apologize when excuses == 1 => (Talks.Apologized, wrong.Points * 2 / 3),
+            Choice.Apologize when excuses == 2 => (Talks.Apologized, wrong.Points * 5 / 6),
             _ => (isWarning ? Talks.Failed : Talks.Refused, wrong.Points),
         };
-        world.Set(entity, wrong with { Talks = talks, Points = points, Since = world.Now });
+        world.Set(entity, wrong with { Talks = talks, Points = points, Since = world.Now, Asked = wrong.Asked + 1 });
         switch (journey.Answer)
         {
             case Choice.Pay when talks == Talks.Settled:
-                trust(RelationCause.Paid, 6);
+                Owe(world, city, journey, entity.Id);
+                Relations.Reconcile(world, city, journey.Host);
+                trust(RelationCause.Paid, 10);
                 break;
             case Choice.Apologize:
-                trust(talks == Talks.Apologized ? RelationCause.Apology : RelationCause.EmptyApology, talks == Talks.Apologized ? 4 : -6);
+                Relations.Change(world, city, journey.Host, relation => relation with { Excuses = excuses });
+                // The first excuse helps a little, the second one is only words, and the third one is an insult.
+                trust(
+                    excuses == 1 ? RelationCause.Apology : excuses == 2 ? RelationCause.EmptyApology : RelationCause.Insult,
+                    excuses == 1 ? 4 : excuses == 2 ? -3 : -12);
                 break;
             case Choice.Refuse:
                 trust(RelationCause.RefusedToTalk, -8);
@@ -160,6 +182,16 @@ internal static class Outcomes
         }
     }
 
+    // The messenger has only two hands. Carriers come for the rest.
+    private static void Owe(World world, int city, Journey journey, int reason)
+    {
+        if (journey.Loads > 1)
+        {
+            world.Set(world.Create(), new Agreement(
+                city, journey.Host, Load.None, journey.Gets, 1, true, world.Now, 0, 0, journey.Loads - 1, reason));
+        }
+    }
+
     private static void Offer(World world, int city, Journey journey)
     {
         var entity = new Entity(journey.Subject);
@@ -167,14 +199,20 @@ internal static class Outcomes
         {
             if (journey.Answer == Choice.Accept)
             {
-                world.Set(entity, offer with { IsAgreed = true });
+                world.Set(entity, offer with { IsAgreed = true, Next = world.Now });
             }
             else
             {
                 world.Destroy(entity);
             }
         }
-        Relations.Change(world, city, journey.Host, relation => relation with { NextOffer = world.Now + OfferPause });
+        Relations.Change(world, city, journey.Host, relation =>
+        {
+            // Nobody walks each day to a city that does not answer.
+            var unanswered = journey.Answer == Choice.None ? relation.Unanswered + 1 : 0;
+            var pause = journey.Answer == Choice.Accept ? Calendar.TicksPerDay : OfferPause << Math.Clamp(unanswered - 1, 0, 3);
+            return relation with { NextOffer = world.Now + pause, Unanswered = unanswered };
+        });
     }
 
     private static void Exchange(World world, int city, Journey journey, Action<RelationCause, int> trust)
@@ -186,12 +224,28 @@ internal static class Outcomes
         }
         if (journey.Answer == Choice.Accept)
         {
-            world.Set(entity, agreement with { Done = agreement.Done + 1, Missed = 0 });
-            Relations.Remember(world, city, journey.Host, RelationPart.Trust, RelationCause.KeptAgreement, 2);
-            Relations.Remember(world, city, journey.Host, RelationPart.Trade, RelationCause.Exchanges, 2);
+            var isPaid = agreement.Owed == 1;
+            var next = agreement with { Done = agreement.Done + 1, Missed = 0, Owed = Math.Max(0, agreement.Owed - 1) };
+            if (isPaid)
+            {
+                world.Destroy(entity);
+            }
+            else
+            {
+                world.Set(entity, next);
+            }
+            if (agreement.Owed > 0)
+            {
+                return;
+            }
+            Relations.Remember(world, city, journey.Host, RelationPart.Trust, RelationCause.KeptAgreement, 1);
+            Relations.Remember(world, city, journey.Host, RelationPart.Trade, RelationCause.Exchanges, 1);
             return;
         }
-        trust(RelationCause.BrokenAgreement, -1);
+        if (agreement.Owed == 0)
+        {
+            Relations.Remember(world, city, journey.Host, RelationPart.Trust, RelationCause.BrokenAgreement, -1);
+        }
         var missed = agreement.Missed + 1;
         if (missed < MostMissed * agreement.Carriers)
         {
@@ -200,6 +254,16 @@ internal static class Outcomes
             return;
         }
         world.Destroy(entity);
+        if (agreement.Owed > 0)
+        {
+            // Half a payment settles nothing.
+            if (world.TryGet<Grievance>(new(agreement.Reason), out var wrong))
+            {
+                world.Set(new(agreement.Reason), wrong with { Talks = Talks.Refused, Since = world.Now });
+                trust(RelationCause.BrokenPromise, -10);
+            }
+            return;
+        }
         trust(RelationCause.BrokenAgreement, -5);
         Relations.Change(world, city, journey.Host, relation => relation with { NextOffer = world.Now + OfferPause });
         News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), 0, 1, journey.Host);

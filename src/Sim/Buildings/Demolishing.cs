@@ -52,6 +52,23 @@ public static class Demolishing
         return Refusal.None;
     }
 
+    /// <summary>The building goes away, and nothing comes in its place.</summary>
+    internal static void Clear(World world, Entity entity)
+    {
+        if (world.Has<Site>(entity))
+        {
+            Construction.Cancel(world, entity);
+        }
+        else if (world.TryGet<Demolition>(entity, out var demolition))
+        {
+            world.Set(entity, demolition with { Next = null });
+        }
+        else
+        {
+            Start(world, entity, null);
+        }
+    }
+
     /// <summary>The building opens again.</summary>
     internal static void Stop(World world, Entity entity)
     {
@@ -82,6 +99,7 @@ public static class Demolishing
         {
             field.Clear(world);
         }
+        var age = Borders.Territory.Age(world, entity);
         world.Destroy(entity);
         foreach (var good in GoodKinds.All)
         {
@@ -99,7 +117,7 @@ public static class Demolishing
         var refusal = Placement.Check(world, next);
         if (refusal == Refusal.None)
         {
-            Construction.Found(world, next, false, city);
+            world.Set(Construction.Found(world, next, false, city), new Borders.Heir(age));
         }
         else if (city == Ownership.FirstCity)
         {

@@ -143,6 +143,37 @@ public sealed class OwnershipTests
         Assert.Equal(city, Ownership.Of(town.World, Assert.Single(town.World.All<Pile>()).Entity));
     }
 
+    // One city is rich and the other one is poor, with the same homes and couples.
+    [Theory]
+    [InlineData(false, 3, 0)]
+    [InlineData(true, 3, 0)]
+    [InlineData(true, 80, 0)]
+    public void New_families_come_only_to_the_rich_city(bool areWeRich, int bread, int wood)
+    {
+        var town = new SmallTown();
+        var city = town.City(50, 30);
+        var stores = new[] { town.Building(BuildingType.Store, 8, 30), town.Building(BuildingType.Store, 50, 30).For(town, city) };
+        foreach (var (c, owner) in ((int, int)[])[(8, 0), (50, city)])
+        {
+            town.Building(BuildingType.Well, c + 6, 31).For(town, owner);
+            town.Building(BuildingType.Hut, c, 40, 2).For(town, owner);
+            town.Building(BuildingType.Hut, c + 5, 40, 2).For(town, owner);
+            var (woman, man) = town.Couple(c, 37);
+            woman.For(town, owner);
+            man.For(town, owner);
+        }
+        var rich = areWeRich ? 0 : 1;
+        int New(int of) => CityLog.Of(town.World, of).Arrived + (bread < 10 ? CityLog.Of(town.World, of).Born : 0);
+        for (var i = 0; i < 25 && New(areWeRich ? 0 : city) < 4; i++)
+        {
+            town.World.Set(stores[rich], new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, 40))));
+            town.World.Set(stores[1 - rich], new Stock(Amounts.Of((Good.Bread, bread), (Good.Wood, wood))));
+            town.Run(600);
+        }
+        Assert.True(New(areWeRich ? 0 : city) > 0);
+        Assert.Equal(0, New(areWeRich ? city : 0));
+    }
+
     [Fact]
     public void People_marry_only_in_their_own_city()
     {

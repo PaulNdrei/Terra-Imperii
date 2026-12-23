@@ -21,6 +21,12 @@ public sealed class OldCosts(IReadOnlyList<(int Cell, byte Before)> cells)
 public sealed record Detour(Cell Goal, long Since);
 
 /// <summary>Remembers the changes of the map. It must be the last system of a tick.</summary>
+public sealed class WayWatchSystem(Ways ways) : ISystem
+{
+    public void Tick(World world) => ways.Watch(world);
+}
+
+/// <summary>Writes the changes of the map into the state. It must be the last system.</summary>
 public sealed class WaySystem(Ways ways) : ISystem
 {
     public void Tick(World world) => ways.Tell(world);

@@ -65,7 +65,7 @@ internal sealed partial class RelationPage : MarblePlate
         var deals = RelationWords.Deals(World, Texts, city);
         var summary = RelationWords.Summary(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
-            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary));
+            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Concat(RelationWords.Character(World, Texts, city)));
         if (shape != _shape)
         {
             _shape = shape;
@@ -92,6 +92,8 @@ internal sealed partial class RelationPage : MarblePlate
         });
         var head = Style.Row(12, new Glyph(Sign.Pennant, 38), title, new Glyph(Style.FaceOf(level), 30, Style.Of(level)), see, close);
         var page = Style.Column(9, head, Style.Paragraph(summary, NameWide + 170 + ReasonWide, 17));
+        var known = RelationWords.Character(World, Texts, city);
+        page.AddChild(Style.Paragraph(known.Count == 0 ? Texts["page.character.unknown"] : string.Join(". ", known), NameWide + 170 + ReasonWide, 13, Style.SoftInk));
         if (MessengerWords.Waiting(World) is not null)
         {
             page.AddChild(Style.Row(0, Words(Texts["page.messenger"], _play.Talk, "TalkButton")));
@@ -168,7 +170,7 @@ internal sealed partial class RelationPage : MarblePlate
         {
             var words = Style.Column(0, Style.Paragraph(deal.Text, SideWide - 100, 14), Style.Text(deal.State, 12, Style.SoftInk));
             var end = Words(Texts["deal.end"], () => _play.Give([new EndAgreement(deal.Id)]), $"EndDeal{number}");
-            list.AddChild(Style.Row(8, words, end));
+            list.AddChild(deal.CanEnd ? Style.Row(8, words, end) : words);
         }
         if (deals.Count == 0)
         {

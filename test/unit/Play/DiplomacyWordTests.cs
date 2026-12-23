@@ -1,6 +1,7 @@
 using Terra.Play.Diplomacy;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
@@ -38,7 +39,8 @@ public sealed class DiplomacyWordTests
         Assert.Null(MessengerWords.Waiting(town.World));
         town.Until(() => MessengerWords.Waiting(town.World) is not null, Day);
         var person = MessengerWords.Waiting(town.World)!.Value;
-        Assert.StartsWith("We come from Veii", MessengerWords.Says(town.World, English, person), StringComparison.Ordinal);
+        Assert.Contains("Veii", MessengerWords.Says(town.World, English, person), StringComparison.Ordinal);
+        Assert.Empty(RelationWords.Character(town.World, English, Ownership.Of(town.World, new(person))));
         Assert.Equal(("Lives in Veii", "Waits for an answer"), (PersonWords.Job(town.World, English, person), PersonWords.Doing(town.World, English, person)));
         Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Target == person && notice.Text == "A messenger from Veii waits for your answer at the store");
         var answers = MessengerWords.Answers(town.World, English, person);
@@ -93,12 +95,32 @@ public sealed class DiplomacyWordTests
         var agreement = town.World.Create();
         town.World.Set(agreement, new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 2, true, 90 * Day, 4, 0));
         var deal = Assert.Single(RelationWords.Deals(town.World, English, city));
-        Assert.Equal((agreement.Id, "Every day they bring 6 loaves and take 2 logs", "4 exchanges done"), (deal.Id, deal.Text, deal.State));
+        Assert.Equal((agreement.Id, "Each carrier brings 3 loaves and takes 1 log", "4 exchanges done"), (deal.Id, deal.Text, deal.State));
+        Assert.True(deal.CanEnd);
+        town.World.Set(agreement, new Agreement(city, 0, Load.None, new(Good.Wood, 2), 1, true, 90 * Day, 0, 0, 3, 0));
+        var debt = Assert.Single(RelationWords.Deals(town.World, English, city));
+        Assert.Equal(("You owe them 6 logs. They come for it", "3 trips to go", false), (debt.Text, debt.State, debt.CanEnd));
         var gifts = RelationWords.Gifts(town.World, English, city);
         Assert.Equal([Good.Bread, Good.Grain, Good.Wood], gifts.Select(gift => gift.Load.Good));
         Assert.All(gifts, gift => Assert.True(gift.Trust > 0));
         town.Order(new SendGift(city, gifts[0].Load.Good, gifts[0].Load.Amount));
         town.Until(() => town.Feels(city).Trust > 0, Day);
         Assert.Equal(gifts[0].Trust, town.Feels(city).Trust);
+    }
+
+    [Fact]
+    public void A_messenger_about_trees_names_the_whole_price_and_the_talks_show_the_character()
+    {
+        var (town, city, ours, _) = Neighbors.Two(Full, Fed);
+        town.Answer(Purpose.Greet, Choice.Welcome);
+        Assert.Single(RelationWords.Character(town.World, English, city));
+        var person = town.World.All<Journey>().Select(item => item.Entity.Id).DefaultIfEmpty(town.World.Create().Id).First();
+        town.World.Set(new(person), new Journey(0, Purpose.ComplainOfTrees, 0, Stage.Wait, town.World.Now, Load.None, new(Good.Wood, 2), Tone: Trait.Hot, Loads: 4));
+        town.World.Set(new(person), new Owner(city));
+        Assert.Contains("Pay 8 logs", MessengerWords.Says(town.World, English, person), StringComparison.Ordinal);
+        town.World.Set(ours, new Stock(Amounts.Of((Good.Wood, 7))));
+        var pay = MessengerWords.Answers(town.World, English, person).Single(answer => answer.Choice == Choice.Pay);
+        Assert.Contains("8 logs", pay.Title, StringComparison.Ordinal);
+        Assert.NotNull(pay.Obstacle);
     }
 }

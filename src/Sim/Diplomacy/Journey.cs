@@ -10,10 +10,14 @@ public enum Purpose : byte
     Greet,
     Complain,
 
+    ComplainOfTrees,
+
     /// <summary>The last words before the city closes.</summary>
     Warn,
+    WarnOfTrees,
     OfferTrade,
     AskForFood,
+    AskForWood,
     OfferPeace,
 
     // With goods only.
@@ -58,28 +62,45 @@ public sealed record Load(Good Good, int Amount)
 /// <summary>A person on the way for the own city. It is a component of that person, who does nothing else.</summary>
 /// <param name="Host">The city that the person visits.</param>
 /// <param name="Purpose">Why.</param>
-/// <param name="Subject">The building of a complaint or the agreement of a trade, or 0.</param>
+/// <param name="Subject">The building of a complaint, the grievance about trees or the agreement of a trade, or 0.</param>
 /// <param name="Stage">How far the person is.</param>
 /// <param name="Since">The tick when the stage began.</param>
 /// <param name="Gives">The goods for the other city.</param>
 /// <param name="Gets">The goods that the person takes home, if the other city agrees.</param>
 /// <param name="Answer">The person knows it. The own city hears it when the person is home.</param>
+/// <param name="Loads">The loads of goods in full. The person takes the first one, and carriers come for the others.</param>
+/// <param name="Tone">How the person says it. It comes from the character of the city.</param>
 public sealed record Journey(
-    int Host, Purpose Purpose, int Subject, Stage Stage, long Since, Load Gives, Load Gets, Choice Answer = Choice.None)
+    int Host, Purpose Purpose, int Subject, Stage Stage, long Since, Load Gives, Load Gets, Choice Answer = Choice.None,
+    Trait Tone = Trait.None, int Loads = 1)
 {
-    /// <summary>The key of the words that the person says, such as <c>message.Complain</c>.</summary>
-    public string Key => $"message.{Purpose}";
+    /// <summary>The key of the words that the person says, such as <c>message.Complain.Hot</c>.</summary>
+    public string Key => Tone == Trait.None ? $"message.{Purpose}" : $"message.{Purpose}.{Tone}";
+
+    /// <summary>All the goods that the city asks for. The screen shows these.</summary>
+    public Load Price => Gets with { Amount = Gets.Amount * Loads };
 
     /// <summary>The answers that the player can choose from. The best manners come first.</summary>
     public IReadOnlyList<Choice> Choices => ChoicesOf(Purpose);
+
+    /// <summary>The tones that a purpose can have. The screen has words for each.</summary>
+    public static IReadOnlyList<Trait> TonesOf(Purpose purpose) => purpose switch
+    {
+        Purpose.Greet => [Trait.Open, Trait.Careful],
+        Purpose.Complain or Purpose.ComplainOfTrees or Purpose.Warn or Purpose.WarnOfTrees => [Trait.Patient, Trait.Hot],
+        Purpose.OfferTrade => [Trait.Open, Trait.Proud, Trait.Greedy],
+        _ => [Trait.None],
+    };
 
     public static IReadOnlyList<Choice> ChoicesOf(Purpose purpose) => purpose switch
     {
         Purpose.Greet => [Choice.Welcome, Choice.GiveGift, Choice.SendAway],
         Purpose.Complain => [Choice.TakeAway, Choice.Apologize, Choice.Refuse],
         Purpose.Warn => [Choice.TakeAway, Choice.Pay, Choice.Refuse],
+        Purpose.ComplainOfTrees => [Choice.Pay, Choice.Apologize, Choice.Refuse],
+        Purpose.WarnOfTrees => [Choice.Pay, Choice.Refuse],
         Purpose.OfferTrade or Purpose.OfferPeace => [Choice.Accept, Choice.Refuse],
-        Purpose.AskForFood => [Choice.GiveGift, Choice.Refuse],
+        Purpose.AskForFood or Purpose.AskForWood => [Choice.GiveGift, Choice.Refuse],
         _ => [],
     };
 
@@ -95,10 +116,13 @@ public sealed record Journey(
 /// <param name="Partner">The other city.</param>
 /// <param name="Brings">What one carrier brings.</param>
 /// <param name="Takes">What one carrier takes home.</param>
-/// <param name="Carriers">The people on each trip.</param>
+/// <param name="Carriers">The people of the last trip. A larger city sends more, and nobody comes for goods that are not there.</param>
 /// <param name="IsAgreed">The partner said yes. Until then, it is only an offer.</param>
 /// <param name="Next">No trip starts before this tick.</param>
 /// <param name="Done">The number of good exchanges.</param>
+/// <param name="Owed">The loads that the partner still owes for a payment or a gift, or 0 for a trade.</param>
+/// <param name="Reason">The grievance that the payment settles, or 0.</param>
 /// <param name="Missed">The visits in a row for which the partner had no goods or no room.</param>
 public sealed record Agreement(
-    int Carrier, int Partner, Load Brings, Load Takes, int Carriers, bool IsAgreed, long Next, int Done, int Missed);
+    int Carrier, int Partner, Load Brings, Load Takes, int Carriers, bool IsAgreed, long Next, int Done, int Missed,
+    int Owed = 0, int Reason = 0);

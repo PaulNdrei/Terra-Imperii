@@ -5,6 +5,9 @@ using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Borders;
 
+/// <summary>This building replaced another one, so its claim to the land is as old as the first one there.</summary>
+public sealed record Heir(int First);
+
 /// <summary>
 /// The land of each city. Each building holds the free land around it, the oldest building first. So a new building on
 /// foreign land takes nothing away: it stands there as a guest. It is a cache: only the buildings decide.
@@ -54,12 +57,15 @@ public sealed class Territory
         var land = Placement.TheLand(world);
         (_world, _seen, _columns, _rows) = (world, now, land.Columns, land.Rows);
         _cells = new int[_columns * _rows];
-        // A new building has a higher number than all others.
-        foreach (var (entity, building) in world.All<Building>())
+        // A new building has a higher number than all others. One that replaces another keeps the age of the first.
+        foreach (var (entity, building) in world.All<Building>().OrderBy(item => Age(world, item.Entity)))
         {
             Claim(Cell.Of(building.Middle), Radius(building.Type), Ownership.Of(world, entity) + 1);
         }
     }
+
+    /// <summary>The number of the first building on this place.</summary>
+    internal static int Age(World world, Entity building) => world.TryGet<Heir>(building, out var heir) ? heir.First : building.Id;
 
     private void Claim(Cell middle, int radius, int city)
     {

@@ -26,6 +26,7 @@ public enum RelationCause : byte
     RefusedHelp,
     Apology,
     EmptyApology,
+    Insult,
     Paid,
     LandReturned,
     BrokenPromise,
@@ -85,8 +86,13 @@ public enum Stance : byte
 /// <param name="Since">The tick of the last change of the stance.</param>
 /// <param name="LastMessage">The tick when the last messenger left, or -1.</param>
 /// <param name="NextOffer">The city offers no trade before this tick.</param>
+/// <param name="NextAsk">The city asks for no help before this tick.</param>
+/// <param name="Excuses">The excuses since the last honest act. Only the first one helps.</param>
+/// <param name="Unanswered">The offers in a row that nobody answered.</param>
+/// <param name="Talks">All answers. The player learns the character of the city from them.</param>
 public sealed record Relation(
-    int From, int To, RelationReasons Reasons, Stance Stance = Stance.Open, long Since = 0, long LastMessage = -1, long NextOffer = 0)
+    int From, int To, RelationReasons Reasons, Stance Stance = Stance.Open, long Since = 0, long LastMessage = -1, long NextOffer = 0,
+    long NextAsk = 0, int Excuses = 0, int Unanswered = 0, int Talks = 0)
 {
     public int Trust => Of(RelationPart.Trust, -100);
 
@@ -105,6 +111,9 @@ public static class Relations
     private const int Fading = 16;
     private const int Forgotten = 5;
 
+    /// <summary>A city remembers for a year who helped it and who did not.</summary>
+    private const int SlowFading = 48;
+
     public static Relation Of(World world, int from, int to) => Find(world, from, to)?.Relation ?? new(from, to, RelationReasons.None);
 
     internal static void Change(World world, int from, int to, Func<Relation, Relation> change)
@@ -121,6 +130,17 @@ public static class Relations
             return With(relation, new(part, cause, Math.Clamp(before + (points * 10), -most * 10, most * 10)));
         });
 
+    /// <summary>An honest act: the bad words lose half of their weight, and an excuse can help again.</summary>
+    internal static void Reconcile(World world, int from, int to) =>
+        Change(world, from, to, relation => relation with
+        {
+            Excuses = 0,
+            Reasons = new([.. relation.Reasons.Items.Select(reason => IsBadWord(reason.Cause) ? reason with { Tenths = reason.Tenths / 2 } : reason)]),
+        });
+
+    private static bool IsBadWord(RelationCause cause) =>
+        cause is RelationCause.EmptyApology or RelationCause.Insult or RelationCause.RefusedToTalk or RelationCause.BrokenPromise;
+
     /// <summary>A fact has its value as long as it is true.</summary>
     internal static Relation With(Relation relation, RelationReason reason)
     {
@@ -135,11 +155,15 @@ public static class Relations
     internal static Relation Fade(Relation relation) => relation with
     {
         Reasons = new([.. relation.Reasons.Items
-            .Select(reason => reason.IsFact ? reason : reason with { Tenths = reason.Tenths - Step(reason.Tenths) })
+            .Select(reason => reason.IsFact ? reason : reason with { Tenths = reason.Tenths - Step(reason) })
             .Where(reason => reason.IsFact || Math.Abs(reason.Tenths) > Forgotten)]),
     };
 
-    private static int Step(int tenths) => Math.Sign(tenths) * Math.Max(1, Math.Abs(tenths) / Fading);
+    private static int Step(RelationReason reason)
+    {
+        var fading = reason.Cause is RelationCause.Helped or RelationCause.RefusedHelp ? SlowFading : Fading;
+        return Math.Sign(reason.Tenths) * Math.Max(1, Math.Abs(reason.Tenths) / fading);
+    }
 
     private static (Entity Entity, Relation Relation)? Find(World world, int from, int to)
     {

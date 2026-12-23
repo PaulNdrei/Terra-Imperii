@@ -14,7 +14,7 @@ Two computers with the same seed and the same orders must have the same world. L
 - **An order can come from another computer.** Give each new order and each new value a check in `OrderCheck`, and a row in `BadOrderTests`.
 - **Drop goods with `Reach.Ground`.** A pile in a wall or on a steep cell is lost.
 - **The plan, an order and direct control start the same `Act`.** Put a new rule of the body in `ActionRules`, not in `Planner`.
-- **Goods appear or go away only in `ActionSystem`, `NeedRules`, `Construction` and `Demolishing`.** `TownTests` and `CityTests` count them.
+- **Goods appear or go away only in `ActionSystem`, `NeedRules`, `Construction`, `Demolishing` and `HardTimesSystem`.** `TownTests` and `CityTests` count them.
 - **A person with no `Needs` never eats or sleeps.** Tests of the work use such people, so they stay small. `Settlers` makes people with needs.
 - **An errand for the body can end the errand of the work, but never the other way.** `NeedPlan` must keep an errand that it gave until it ends. Else a cold person walks between the bed and the wood for ever.
 - **Choose a well or a store by the real walk (`Closest`),** not by the straight line. A well across the river killed people who walked past the bank.

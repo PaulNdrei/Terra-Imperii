@@ -52,11 +52,11 @@ public static class MessengerWords
         return journey.Purpose switch
         {
             Purpose.OfferTrade when world.TryGet<Agreement>(new(journey.Subject), out var offer) =>
-                texts[journey.Key, name, Units(texts, offer.Brings), Units(texts, offer.Takes), offer.Carriers],
+                texts[journey.Key, name, Units(texts, offer.Brings), Units(texts, offer.Takes)],
             Purpose.Complain or Purpose.Warn when world.TryGet<Building>(new(journey.Subject), out var building) =>
-                texts[journey.Key, name, texts[$"building.{building.Type}"].ToLowerInvariant(), Units(texts, journey.Gets)],
+                texts[journey.Key, name, texts[$"building.{building.Type}"].ToLowerInvariant(), Units(texts, journey.Price)],
             Purpose.Complain or Purpose.Warn => texts["message.land-is-free"],
-            _ => texts[journey.Key, name, Units(texts, journey.Gives), Units(texts, journey.Gets)],
+            _ => texts[journey.Key, name, Units(texts, journey.Gives), Units(texts, journey.Price)],
         };
     }
 
@@ -79,7 +79,7 @@ public static class MessengerWords
         [
             .. journey.Choices.Select(choice => new AnswerCard(
                 choice,
-                texts[$"choice.{choice}", Units(texts, journey.Gets)],
+                texts[$"choice.{choice}", Units(texts, journey.Price)],
                 texts[$"result.{journey.Purpose}.{choice}"],
                 Effects(texts, Forecast.Of(world, new(person), choice)),
                 Obstacle(world, texts, journey, choice))),
@@ -116,7 +116,7 @@ public static class MessengerWords
     private static bool IsWaiting(Journey journey) => journey is { Host: Ownership.FirstCity, Stage: Stage.Wait, Answer: Choice.None };
 
     private static string? Obstacle(World world, Texts texts, Journey journey, Choice choice) =>
-        choice is Choice.GiveGift or Choice.Pay && CityGoods.Count(world)[(int)journey.Gets.Good].Stored < journey.Gets.Amount
+        choice is Choice.GiveGift or Choice.Pay && CityGoods.Count(world)[(int)journey.Gets.Good].Stored < journey.Price.Amount
             ? texts["choice.not-enough"]
             : null;
 

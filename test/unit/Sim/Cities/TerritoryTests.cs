@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Xunit;
@@ -40,6 +41,20 @@ public sealed class TerritoryTests
         _town.World.Destroy(first);
         Assert.Null(_territory.Host(_town.World, guest));
         Assert.Equal(0, _territory.At(_town.World, new(28, 20)));
+    }
+
+    [Fact]
+    public void A_house_that_replaces_a_hut_keeps_the_old_claim_to_the_land()
+    {
+        var city = _town.City(40, 30);
+        var hut = _town.Building(BuildingType.Hut, 20, 20);
+        _town.Building(BuildingType.Hut, 32, 20).For(_town, city);
+        _town.Building(BuildingType.Store, 14, 34, 0, (Good.Wood, 20), (Good.Stone, 20));
+        _town.Person(20, 30);
+        _town.Order(new Replace(hut.Id, BuildingType.BrickHouse));
+        _town.Until(() => !_town.World.Has<Building>(hut), 6_000);
+        Assert.Equal(0, _territory.At(_town.World, new(27, 20)));
+        Assert.Null(_territory.Host(_town.World, _town.World.All<Site>()[0].Entity));
     }
 
     [Theory]

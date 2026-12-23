@@ -12,24 +12,16 @@ key Q
 click their-place:Hut:8,8
 expect answer:order.placed
 speed 40
-until messenger:Greet 60
+until messenger:Complain 60
 speed 1
 key N
 click part:TalkButton
 wait 1
 expect is:Adult
-click part:AnswerWelcome
-speed 40
-until trust:8 60
-until messenger:Complain 90
-speed 1
-key N
-click part:TalkButton
-wait 1
 click part:AnswerTakeAway
 speed 40
-until trust:12 120
-until messenger:OfferTrade 200
+until trust:8 60
+until messenger:OfferTrade 90
 speed 1
 key N
 click part:TalkButton
@@ -37,7 +29,7 @@ wait 1
 click part:AnswerAccept
 speed 40
 until deals:1 60
-until trades:1 100
+until trades:1 120
 speed 1
 key N
 click part:EndDeal0

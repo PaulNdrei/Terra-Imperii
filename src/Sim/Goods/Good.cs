@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Terra.Sim.Goods;
 
 public enum Good : byte
@@ -37,8 +39,8 @@ public static class GoodKinds
         new(4, 1, 1, true), // Tool
     ];
 
-    /// <summary>Each good, without <see cref="Good.None"/>.</summary>
-    public static IReadOnlyList<Good> All { get; } = [.. Enumerable.Range(1, Count - 1).Select(good => (Good)good)];
+    /// <summary>Each good, without <see cref="Good.None"/>. A loop over it makes no object.</summary>
+    public static ImmutableArray<Good> All { get; } = [.. Enumerable.Range(1, Count - 1).Select(good => (Good)good)];
 
     public static GoodKind Of(Good good) => Kinds[(int)good];
 }

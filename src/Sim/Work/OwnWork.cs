@@ -109,7 +109,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
             {
                 continue;
             }
-            var place = field.Cells[i].Center;
+            var place = world.Get<Position>(entity);
             // Ripe grain goes first, and then the seeds.
             var score = (reap ? 0L : 1_000_000) + Math.Abs(place.X - at.X) + Math.Abs(place.Z - at.Z);
             if (score < best)

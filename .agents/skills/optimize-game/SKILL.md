@@ -19,7 +19,7 @@ The goal is 30 FPS on Intel Arc integrated graphics, and never under 15 FPS in t
 3. **Find the most expensive part.** Take the part of the trip with the lowest `slowest1`. Read its numbers, and do not guess:
    - `gpuMs` is larger than `cpuMs`: the graphics card is the limit. Look at pixels, shadows, `triangles` and materials. Run `bun run benchmark --size=1280x800`. When the speed rises much, the cost is in the pixels.
    - `cpuMs` is larger: the processor is the limit. Look at `drawCalls` and the code of each picture in `src/Game`.
-   - `rulesMs` is near 100: the rules are too slow, because one tick has 100 ms. Look at `src/Sim`.
+   - `rulesMs` is near 100: the rules are too slow, because one tick has 100 ms. Run `bun run measure-rules`, which shows the time and the memory of each system of `src/Sim`.
    - `slowest1` is far below `fps`: some pictures stop the game. Look for loading and for memory cleaning with `--measure=8`.
 4. **Change one thing.** Measure again three times in the same way.
 5. **Keep it only when it is better.** The gain must be larger than the difference between equal runs. If not, take the change back.

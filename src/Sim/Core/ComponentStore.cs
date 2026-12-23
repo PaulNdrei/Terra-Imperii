@@ -3,8 +3,15 @@ namespace Terra.Sim.Core;
 /// <summary>All components of one type, in the order of the entity numbers.</summary>
 internal abstract class ComponentStore
 {
+    /// <summary>A part has this many places, as a power of 2.</summary>
+    protected const int Bits = 6;
+    protected const int Size = 1 << Bits;
+    protected const int Mask = Size - 1;
+
+    // Both objects of a part: 8 bytes for each place, and what .NET adds.
+    private const int PartBytes = (8 * Size) + 90;
+
     private static int s_kinds;
-    private static long s_marks;
 
     public long Revision { get; protected set; }
 
@@ -25,11 +32,17 @@ internal abstract class ComponentStore
         return store;
     }
 
+    /// <summary>
+    /// The memory of the store for one more entity, after the entity with the number before. A file from another person can
+    /// put each entity alone in a part.
+    /// </summary>
+    public static long BytesFor(int before, int id) =>
+        (before == 0 || before >> Bits != id >> Bits ? PartBytes : 0)
+        + (before == 0 || before >> (2 * Bits) != id >> (2 * Bits) ? PartBytes : 0)
+        + (((id >> (2 * Bits)) - (before >> (2 * Bits))) * 2 * 8);
+
     /// <summary>A small number for each component type of this program. It is not part of any state.</summary>
     protected static int NewKind() => Interlocked.Increment(ref s_kinds) - 1;
-
-    /// <summary>A number that no other store has. Two worlds in two threads can ask at the same time.</summary>
-    protected static long NewMark() => Interlocked.Increment(ref s_marks);
 
     public abstract bool Remove(int id);
 
@@ -49,15 +62,11 @@ internal sealed class ComponentStore<T> : ComponentStore
 {
     public static readonly int Kind = NewKind();
 
-    private const int Bits = 6;
-    private const int Size = 1 << Bits;
-    private const int Mask = Size - 1;
-
     private Branch?[] _root = [];
     private (Entity, T)[]? _list;
 
     // Only a part with this mark belongs to this store alone. A copy gives a new mark to both stores.
-    private long _mark = NewMark();
+    private object _mark = new();
     private bool _ownsRoot = true;
 
     public override int Count { get; protected set; }
@@ -131,7 +140,7 @@ internal sealed class ComponentStore<T> : ComponentStore
 
     public override ComponentStore Copy()
     {
-        (_mark, _ownsRoot) = (NewMark(), false);
+        (_mark, _ownsRoot) = (new(), false);
         return new ComponentStore<T>
         {
             _root = _root,
@@ -177,7 +186,7 @@ internal sealed class ComponentStore<T> : ComponentStore
         var at = id >> (2 * Bits);
         if (at >= _root.Length)
         {
-            Array.Resize(ref _root, at + 1);
+            Array.Resize(ref _root, Math.Max(at + 1, _root.Length * 2));
             _ownsRoot = true;
         }
         else if (!_ownsRoot)
@@ -204,18 +213,18 @@ internal sealed class ComponentStore<T> : ComponentStore
         _list = null;
     }
 
-    private sealed class Branch(long mark, Branch? before)
+    private sealed class Branch(object mark, Branch? before)
     {
-        public long Mark { get; } = mark;
+        public object Mark { get; } = mark;
 
         public Leaf?[] Leaves { get; } = before == null ? new Leaf?[Size] : [.. before.Leaves];
 
         public int Count { get; set; } = before?.Count ?? 0;
     }
 
-    private sealed class Leaf(long mark, Leaf? before)
+    private sealed class Leaf(object mark, Leaf? before)
     {
-        public long Mark { get; } = mark;
+        public object Mark { get; } = mark;
 
         public T?[] Items { get; } = before == null ? new T?[Size] : [.. before.Items];
 

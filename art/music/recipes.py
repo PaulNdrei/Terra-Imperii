@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-from synth import creatures, nature, work
+from synth import craft, creatures, ground, nature, voices, work
 from synth.dsp import fade, gain, level, shape_spectrum, high_pass
 from synth.master import limit
 from synth.room import convolve, impulse
@@ -49,6 +49,12 @@ def single(name: str, make, count: int, loud: float, air: float) -> tuple[str, R
     return name, cook
 
 
+def placed(name: str, make, count: int, loud: float, air: float) -> tuple[str, Recipe]:
+    """The same as `single`, with clean ends: the filter of the last step can leave a small jump there."""
+    _, cook = single(name, make, count, loud, air)
+    return name, lambda: [fade(sound, 0.0015, 0.02) for sound in cook()]
+
+
 RECIPES: dict[str, Recipe] = dict([
     loop("wind-in-trees", nature.wind, -4),
     loop("river", nature.river, -3),
@@ -67,4 +73,30 @@ RECIPES: dict[str, Recipe] = dict([
     single("hammer", work.hammer, 5, 2, 0.16),
     single("footstep", work.footstep, 6, -3, 0.06),
     single("falling-tree", work.falling_tree, 2, 4, 0.25),
+    placed("sickle", craft.sickle, 5, -7, 0.08),
+    placed("seeds", craft.seeds, 5, -8, 0.06),
+    loop("ripe-grain", craft.ripe_grain, -8),
+    loop("millstone", craft.millstone, -4),
+    placed("dough", craft.dough, 5, -4, 0.10),
+    placed("rope", craft.rope, 5, -6, 0.12),
+    placed("bucket", craft.bucket, 4, -3, 0.25),
+    placed("jar-fills", craft.jar_fills, 4, -6, 0.12),
+    placed("log-down", craft.log_down, 5, 0, 0.14),
+    placed("stone-down", craft.stone_down, 5, 0, 0.14),
+    placed("sack-down", craft.sack_down, 5, -3, 0.10),
+    placed("jar-down", craft.jar_down, 5, -4, 0.12),
+    placed("basket-down", craft.basket_down, 4, -8, 0.10),
+    placed("tool", craft.tool, 5, -5, 0.12),
+    placed("step-paved", ground.step_paved, 6, -4, 0.10),
+    placed("step-wood", ground.step_wood, 6, -4, 0.12),
+    placed("step-snow", ground.step_snow, 6, -5, 0.03),
+    placed("hooves", ground.hooves, 4, -2, 0.08),
+    placed("falling-wall", ground.falling_wall, 4, 1, 0.22),
+    loop("winter-wind", ground.winter_wind, -6),
+    loop("hearth", voices.fire, -8),
+    loop("oven", voices.oven, -5),
+    loop("murmur", voices.murmur, -10),
+    loop("market", voices.market, -7),
+    loop("town", voices.town, -3),
+    placed("baby", voices.baby, 4, -8, 0.15),
 ])

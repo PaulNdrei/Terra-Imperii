@@ -3,8 +3,9 @@ namespace Terra.Game.Audio;
 /// <summary>
 /// One sound of the game. The files are `Sounds/name.ogg`, or `name-1.ogg`, `name-2.ogg` and so on for a
 /// sound with variations. `Reach` is the distance in meters at which nobody hears it.
+/// `IsSmall` is for a sound that comes from everybody all the time: only a few of them play, so the work stays clear.
 /// </summary>
-public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Reach = 160, bool Loop = false)
+public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Reach = 160, bool Loop = false, bool IsSmall = false)
 {
     public static readonly Sound HornGoodNews = new("horn-good-news");
     public static readonly Sound HornWarning = new("horn-warning");
@@ -16,7 +17,32 @@ public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Re
     public static readonly Sound FallingTree = new("falling-tree", Reach: 250);
     public static readonly Sound Pick = new("pick");
     public static readonly Sound Hammer = new("hammer");
-    public static readonly Sound Footstep = new("footstep", Reach: 45);
+    public static readonly Sound Footstep = new("footstep", Reach: 45, IsSmall: true);
+    public static readonly Sound StepPaved = new("step-paved", Reach: 45, IsSmall: true);
+    public static readonly Sound StepWood = new("step-wood", Reach: 45, IsSmall: true);
+    public static readonly Sound StepSnow = new("step-snow", Reach: 45, IsSmall: true);
+
+    public static readonly Sound Sickle = new("sickle", Reach: 70);
+    public static readonly Sound Seeds = new("seeds", Reach: 40);
+    public static readonly Sound Dough = new("dough", Reach: 45);
+    public static readonly Sound Rope = new("rope", Reach: 50);
+    public static readonly Sound Bucket = new("bucket", Reach: 60);
+    public static readonly Sound JarFills = new("jar-fills", Reach: 45);
+    public static readonly Sound LogDown = new("log-down", Reach: 90);
+    public static readonly Sound StoneDown = new("stone-down", Reach: 90);
+    public static readonly Sound SackDown = new("sack-down", Reach: 60);
+    public static readonly Sound JarDown = new("jar-down", Reach: 60);
+    public static readonly Sound BasketDown = new("basket-down", Reach: 40);
+    public static readonly Sound Tool = new("tool", Reach: 50);
+    public static readonly Sound FallingWall = new("falling-wall", Reach: 250);
+
+    public static readonly Sound Millstone = new("millstone", Reach: 80, Loop: true);
+    public static readonly Sound Oven = new("oven", Reach: 55, Loop: true);
+    public static readonly Sound Hearth = new("hearth", Reach: 30, Loop: true);
+    public static readonly Sound Murmur = new("murmur", Reach: 40, Loop: true);
+    public static readonly Sound Market = new("market", Reach: 130, Loop: true);
+    public static readonly Sound Town = new("town", Reach: 420, Loop: true);
+    public static readonly Sound Baby = new("baby", Reach: 45);
 
     public static readonly Sound WindInTrees = new("wind-in-trees", AudioBuses.Nature, 140, Loop: true);
     public static readonly Sound River = new("river", AudioBuses.Nature, 120, Loop: true);
@@ -29,5 +55,8 @@ public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Re
     public static readonly Sound Splash = new("splash", AudioBuses.Nature, 220);
     public static readonly Sound SmallSplash = new("small-splash", AudioBuses.Nature, 80);
     public static readonly Sound Sea = new("sea", AudioBuses.Nature, 170, Loop: true);
+    public static readonly Sound RipeGrain = new("ripe-grain", AudioBuses.Nature, 60, Loop: true);
+    public static readonly Sound WinterWind = new("winter-wind", AudioBuses.Nature, 140, Loop: true);
+    public static readonly Sound Hooves = new("hooves", AudioBuses.Nature, 120);
     public static readonly Sound Crickets = new("crickets", AudioBuses.Nature, 110, Loop: true);
 }

@@ -7,7 +7,7 @@
 | `scores/<civilization>/` | The pieces of a civilization. One file for each piece.                      |
 | `scores/sounds/`         | Short sounds with notes: horn calls, the fanfare.                           |
 | `recipes.py`             | The sounds of nature and work, and how many variations each has.            |
-| `synth/`                 | The instruments, the room and the last mix.                                 |
+| `synth/`                 | The instruments, the makers of the sounds, the room and the last mix.       |
 | `score.py`, `perform.py` | The first reads a score. The second plays it with small human errors.       |
 | `measure.py`             | Pitch, decay, loudness, clicks, bands of frequency, and pictures of a file. |
 

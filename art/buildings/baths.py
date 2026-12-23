@@ -32,10 +32,10 @@ def build(m):
     water = F + WATER - 0.18  # the guests sit in the pool
     m.work(
         # The people who work here: at the fire, at the clothes, and with the oil.
-        (-4.85, 0.35, 0, 180), (-0.75, -1.2, F, -60), (1.35, 1.55, F, 90),
+        (-4.85, 0.35, 0, 180), (-0.75, -1.2, F, -60), (1.32, 2.75, F, -90),
         # The guests: two change, three are in the cold pool, two rest in the warm room, three are in the hot pool.
         (-2.9, -2.45, F, 90), (-2.9, -1.4, F, 90),
-        (1.25, -3.35, water, 180), (2.35, -3.4, water, 180), (3.3, -2.7, water, 215),
+        (1.25, -3.35, water, 180), (2.35, -3.4, water, 180), (3.2, -2.95, water, -90),
         (3.0, 3.74, F + SEAT, 0), (1.9, 3.74, F + SEAT, 0),
         (-3.25, 3.3, water, 60), (-3.3, 2.2, water, 90), (-3.25, 1.15, water, 120),
     )  # fmt: skip
@@ -75,13 +75,22 @@ def _porch(m):
 
 
 def _dolphin(r, x, y, z):
-    """The sign of the house: a dolphin that jumps out of the gable."""
-    back = [(-0.62, 0.02, 0.02), (-0.42, 0.2, 0.07), (-0.16, 0.31, 0.1), (0.12, 0.29, 0.1), (0.34, 0.15, 0.075), (0.5, -0.0, 0.03)]
-    for p, q in zip(back, back[1:]):
-        r.rod((x + p[0], y, z + p[1]), (x + q[0], y, z + q[1]), p[2], c.WHITE, sides=6, radius_b=q[2])
-    for dx, dz in ((-0.14, 0.16), (-0.18, -0.08)):
-        r.beam((x - 0.6, y, z + 0.03), (x - 0.62 + dx, y, z + 0.03 + dz), 0.05, 0.08, c.WHITE, up=(0, 1, 0))
-    r.beam((x - 0.04, y, z + 0.36), (x - 0.18, y, z + 0.5), 0.05, 0.1, c.WHITE, up=(0, 1, 0))
+    """The sign of the house: a dolphin that jumps over a wave."""
+    # The nose, the brow, the thick back and the thin tail. Each point has its height and its width.
+    body = [(-0.6, 0.06, 0.02), (-0.47, 0.11, 0.045), (-0.39, 0.17, 0.105), (-0.2, 0.25, 0.135), (0.04, 0.26, 0.125), (0.27, 0.17, 0.08), (0.43, 0.05, 0.035)]
+    for p, q in zip(body, body[1:]):
+        r.rod((x + p[0], y, z + p[1]), (x + q[0], y, z + q[1]), p[2], c.YELLOW, sides=8, radius_b=q[2])
+    fins = [
+        [(-0.14, 0.36), (0.08, 0.35), (0.06, 0.5)],  # on the back
+        [(-0.2, 0.16), (-0.05, 0.17), (-0.1, -0.03)],  # under the breast
+        [(0.4, 0.07), (0.62, 0.1), (0.5, 0.01), (0.5, -0.09)],  # the tail
+    ]
+    for fin in fins:
+        middle = [sum(p[k] for p in fin) / len(fin) for k in (0, 1)]
+        ring = sorted(fin, key=lambda p: math.atan2(p[1] - middle[1], p[0] - middle[0]))
+        r.loft([[(x + a, y + d, z + e) for a, e in ring] for d in (0.03, -0.03)], lambda *_: c.BRONZE, smooth=False, bottom=True)
+    with r.placed(x - 0.36, y - 0.09, z + 0.2, tilt=90):
+        r.lathe(0, 0, 0, [(0.026, 0), (0.024, 0.03)], c.SOOT, sides=6)
 
 
 def _fountain(b):
@@ -204,7 +213,7 @@ def _floors(b):
 def _pools(b):
     # The cold pool lies in the front corner, the hot one along the wall of the furnace.
     _pool(b, 0.75, -4.1, 3.8, -2.35, c.WATER, step=(2.2, -2.2, 1.3, 0.34))
-    _pool(b, -3.8, 0.75, -2.65, 3.75, tuple(v * k for v, k in zip(c.WATER, (1.18, 1.08, 1.04))), step=(-2.5, 2.2, 0.34, 1.3))
+    _pool(b, -3.8, 0.75, -2.3, 3.75, tuple(v * k for v, k in zip(c.WATER, (1.18, 1.08, 1.04))), step=(-2.15, 2.2, 0.34, 1.3))
 
 
 def _pool(b, x0, y0, x1, y1, water, step):
@@ -308,7 +317,7 @@ def _hot(i):
     _seat(i, -1.35, 0.42, 1.6, 180)
     _folded(i, -1.85, 0.42, F + SEAT)
     for k in range(2):
-        props.pot(i, -2.1 + k * 0.42, 3.75, F, 0.34, c.BRONZE, fill=c.WATER)
+        props.pot(i, -1.9 + k * 0.42, 3.8, F, 0.34, c.BRONZE, fill=c.WATER)
     furniture.lamp(i, -0.45, 2.3, F)
 
 

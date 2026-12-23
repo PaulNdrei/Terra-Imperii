@@ -9,6 +9,8 @@ const sets: Readonly<Record<string, readonly string[]>> = {
   "": ["kit/"],
   "celts/": ["celts/shared/", "kit/"],
   "egypt/": ["egypt/shared/", "kit/"],
+  "carthage/": ["carthage/shared/", "kit/"],
+  "greece/": ["greece/shared/", "kit/"],
 };
 
 const setOf = (name: string): string => name.slice(0, name.lastIndexOf("/") + 1);

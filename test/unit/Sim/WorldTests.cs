@@ -79,6 +79,103 @@ public sealed class WorldTests
     }
 
     [Fact]
+    public void Two_worlds_with_many_entities_change_apart_at_each_end_of_the_list()
+    {
+        const int many = 10_000;
+        var world = new World(1, []);
+        for (var i = 1; i <= many; i++)
+        {
+            world.Set(world.Create(), new Carried(i));
+        }
+        var before = world.StateHash();
+        var copy = world.Copy([]);
+        // The middle becomes empty, and one entity far away comes back.
+        for (var i = 101; i <= many - 100; i++)
+        {
+            copy.Remove<Carried>(new(i));
+        }
+        copy.Set(new(5_000), new Carried(-1));
+        world.Set(new(1), world.Get<Carried>(new(1)) with { });
+        Assert.Equal(before, world.StateHash());
+        Assert.Equal(many, world.All<Carried>().Count);
+        Assert.Equal([.. Enumerable.Range(1, 100), 5_000, .. Enumerable.Range(many - 99, 100)], copy.All<Carried>().Select(item => item.Entity.Id));
+        Assert.Equal(-1, copy.Get<Carried>(new(5_000)).Logs);
+        Assert.False(copy.Has<Carried>(new(-1)) || copy.Has<Carried>(new(int.MaxValue)));
+    }
+
+    [Fact]
+    public void Worlds_that_copy_each_other_hold_the_same_as_simple_lists()
+    {
+        // Few numbers near the edges of the parts of a store, so that the parts often become empty.
+        int[] ids = [1, 2, 63, 64, 127, 128, 4_095, 4_096, 4_097, 8_191, 8_192, 300_000];
+        var random = new SimRandom(5);
+        var worlds = new List<(World World, SortedDictionary<int, int> List)> { (new(1, []), []) };
+        for (var i = 0; i < 20_000; i++)
+        {
+            var (world, list) = worlds[random.Next(worlds.Count)];
+            var id = ids[random.Next(ids.Length)];
+            switch (random.Next(5))
+            {
+                case 0:
+                    if (worlds.Count == 5)
+                    {
+                        worlds.RemoveAt(random.Next(5));
+                    }
+                    worlds.Add((world.Copy([]), new(list)));
+                    break;
+                case 1 or 2:
+                    world.Remove<Carried>(new(id));
+                    list.Remove(id);
+                    break;
+                default:
+                    world.Set(new(id), new Carried(i));
+                    list[id] = i;
+                    break;
+            }
+            Assert.Equal(list.TryGetValue(id, out var logs) ? logs : null, world.TryGet<Carried>(new(id), out var carried) ? carried.Logs : (int?)null);
+            Assert.Equal(list.Select(item => (item.Key, item.Value)), world.All<Carried>().Select(item => (item.Entity.Id, item.Component.Logs)));
+        }
+    }
+
+    [Fact]
+    public void The_place_of_a_destroyed_entity_goes_away()
+    {
+        var world = new World(1, []);
+        world.Set(new(1), new Carried(1));
+        var far = new Entity(5_000);
+        long Bytes()
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            world.Set(far, new Carried(2));
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+        Bytes();
+        // The first change after a copy makes own parts, and they must know how many things they hold.
+        world.Copy([]);
+        Bytes();
+        world.Remove<Carried>(far);
+        // Both parts on the way to it are new, so the old ones are gone.
+        Assert.InRange(Bytes(), 1_000, 2_000);
+        Assert.InRange(Bytes(), 0, 100);
+    }
+
+    [Fact]
+    public void A_change_after_a_copy_does_not_pay_for_the_entities_that_stay()
+    {
+        var world = new World(1, []);
+        for (var i = 0; i < 20_000; i++)
+        {
+            world.Set(world.Create(), new Position(i, 0));
+        }
+        var screen = world.Copy([]);
+        var moved = new Position(1, 1);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        world.Set(new(10_000), moved);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 10_000);
+        Assert.NotEqual(moved, screen.Get<Position>(new(10_000)));
+    }
+
+    [Fact]
     public void An_entity_has_only_the_components_that_it_was_given()
     {
         var world = new World(1, []);

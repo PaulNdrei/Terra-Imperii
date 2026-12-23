@@ -57,13 +57,19 @@ public sealed partial class Sounds : Node
         sounds.AddChild(player);
     }
 
-    /// <summary>Lets a thing sound until it leaves the world, such as a river. The sound moves with it.</summary>
-    public static void Attach(Sound sound, Node3D thing)
+    /// <summary>
+    /// Lets a thing sound until it leaves the world, such as a river. The sound moves with it. The result can change the
+    /// loudness later. It is null when the game is silent.
+    /// </summary>
+    public static AudioStreamPlayer3D? Attach(Sound sound, Node3D thing)
     {
-        if (_current is { } sounds)
+        if (_current is not { } sounds)
         {
-            thing.AddChild(sounds.Voice(sound));
+            return null;
         }
+        var voice = sounds.Voice(sound);
+        thing.AddChild(voice);
+        return voice;
     }
 
     private bool IsTooFar(Sound sound, Vector3 place) =>

@@ -23,4 +23,11 @@ public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Re
     public static readonly Sound Blackbird = new("blackbird", AudioBuses.Nature);
     public static readonly Sound Sparrow = new("sparrow", AudioBuses.Nature, 90);
     public static readonly Sound Dove = new("dove", AudioBuses.Nature);
+    public static readonly Sound Owl = new("owl", AudioBuses.Nature);
+    public static readonly Sound Gull = new("gull", AudioBuses.Nature, 200);
+    public static readonly Sound Wings = new("wings", AudioBuses.Nature, 90);
+    public static readonly Sound Splash = new("splash", AudioBuses.Nature, 220);
+    public static readonly Sound SmallSplash = new("small-splash", AudioBuses.Nature, 80);
+    public static readonly Sound Sea = new("sea", AudioBuses.Nature, 170, Loop: true);
+    public static readonly Sound Crickets = new("crickets", AudioBuses.Nature, 110, Loop: true);
 }

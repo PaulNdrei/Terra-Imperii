@@ -22,10 +22,17 @@ void fragment() {
 	// Moss grows on the flat parts.
 	color = mix(color, vec3(0.52, 0.56, 0.28), smoothstep(0.55, 0.62, patches * 0.5 + up.y * 0.36) * 0.6);
 	NORMAL = normalize(mix(normalize(NORMAL), face, 0.8));
-	ALBEDO = painted(clamp(color, 0.0, 1.0));
+	color = mix(color, SNOW, snow(up.y, place.y, patches));
+	vec3 paint = painted(clamp(color, 0.0, 1.0));
+	ALBEDO = seen(paint);
 	ROUGHNESS = 1.0;
+	EMISSION = paint * lamp_light(place.xz);
+	FOG = haze(place, CAMERA_POSITION_WORLD, mist_at(place, texture(shape_map, map_place(place.xz)), 0.5));
 }
 
 void light() {
-	DIFFUSE_LIGHT += soft_light(NORMAL, LIGHT) * ATTENUATION * cloud * LIGHT_COLOR / PI;
+	// The picture of the lamps already gives the light of the lamps.
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += soft_light(NORMAL, LIGHT) * ATTENUATION * cloud * LIGHT_COLOR / PI;
+	}
 }

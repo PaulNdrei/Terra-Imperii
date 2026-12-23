@@ -16,12 +16,15 @@ internal sealed class Sculpt
     private readonly List<Vector2> _sway = [];
     private readonly List<int> _faces = [];
 
+    /// <summary>The mark of a leaf with no other mark. The shader of the plants says what each mark means.</summary>
+    public float LeafMark { get; set; }
+
     public int Add(Vector3 point, Vector3 normal, Color color, float sway = 0, float mark = 0)
     {
         _points.Add(point);
         _normals.Add(normal.Normalized());
         _colors.Add(color);
-        _sway.Add(new(sway, mark));
+        _sway.Add(new(sway, mark == 0 && color.A > 0 ? LeafMark : mark));
         return _points.Count - 1;
     }
 

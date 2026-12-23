@@ -1,6 +1,6 @@
 using Godot;
-using Terra.Game.Audio;
 using Terra.Game.Land;
+using Terra.Game.Moments;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using SimWorld = Terra.Sim.Core.World;
@@ -55,7 +55,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
                 Covered?.Invoke(Outline(view));
                 if (!_isFirst)
                 {
-                    Sounds.PlayAt(Sound.BuildingPlaced, view.Position);
+                    Moments.Moments.Show(Moment.BuildingPlaced, view.Position);
                 }
             }
             var wasReady = view.IsReady;
@@ -63,7 +63,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             view.Show(isDown ? 1000 - Demolishing.Progress(world, entity) : Construction.Progress(world, entity), isDown);
             if (view.IsReady && !wasReady && !isDown && !_isFirst)
             {
-                Sounds.PlayAt(Sound.BuildingReady, view.Position);
+                Moments.Moments.Show(Moment.BuildingReady, view.Position);
             }
         }
         _isFirst = false;

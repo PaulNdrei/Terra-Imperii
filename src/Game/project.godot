@@ -28,4 +28,59 @@ project/solution_directory="../.."
 [rendering]
 renderer/rendering_method="forward_plus"
 anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/use_debanding=true
 lights_and_shadows/directional_shadow/size=4096
+
+[shader_globals]
+season={
+"type": "float",
+"value": 0.15
+}
+lamps_on={
+"type": "float",
+"value": 0.0
+}
+night={
+"type": "float",
+"value": 0.0
+}
+cloud_drift={
+"type": "float",
+"value": 0.0
+}
+sun_way={
+"type": "vec3",
+"value": Vector3(-0.4, 0.5, 0.76)
+}
+moon_way={
+"type": "vec3",
+"value": Vector3(0.4, 0.5, 0.76)
+}
+sky_top={
+"type": "vec3",
+"value": Vector3(0.07, 0.24, 0.54)
+}
+sky_middle={
+"type": "vec3",
+"value": Vector3(0.27, 0.53, 0.78)
+}
+sky_low={
+"type": "vec3",
+"value": Vector3(0.74, 0.8, 0.8)
+}
+sky_glow={
+"type": "vec4",
+"value": Vector4(1, 0.8, 0.56, 0.75)
+}
+haze_reach={
+"type": "vec4",
+"value": Vector4(220, 4600, 1, 0)
+}
+lamp_map={
+"type": "sampler2D",
+"value": ""
+}
+lamp_area={
+"type": "vec4",
+"value": Vector4(0, 0, 1024, 0)
+}

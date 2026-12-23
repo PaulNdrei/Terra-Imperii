@@ -303,7 +303,7 @@
   "done.LeaveJob": "Queda libre",
   "done.PutDown": "Lo deja aquí",
   "done.already": "Ya está mandado",
-  "error.rules": "El juego ha tenido un error y el tiempo se ha parado.\nLo hemos guardado en\n{0}",
+  "error.rules": "El juego ha tenido un error y el tiempo se ha parado.\nCierra el juego y ábrelo otra vez.\nLos detalles del error están en\n{0}",
   "goal.title": "Siguiente meta",
   "goal.building": "{0}: obra en marcha. Tu gente la termina poco a poco.",
   "goal.done": "{0}: ¡meta cumplida!",

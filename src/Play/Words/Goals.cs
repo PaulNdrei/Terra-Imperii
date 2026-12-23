@@ -36,7 +36,13 @@ public static class Goals
     public static string Words(World world, Texts texts, int step)
     {
         var type = Steps[step].Type;
-        var isMarked = world.All<Building>().Any(item => item.Component.Type == type && world.Has<Site>(item.Entity));
-        return texts[isMarked ? "goal.building" : $"goal.{type}", texts[$"building.{type}"]];
+        var name = texts[$"building.{type}"];
+        var sites = world.All<Building>().Where(item => item.Component.Type == type && world.Has<Site>(item.Entity)).Select(item => item.Entity).ToArray();
+        if (sites.Length == 0)
+        {
+            return texts[$"goal.{type}", name];
+        }
+        var needs = sites.Any(site => Construction.CanBuild(world, site)) ? "" : BuildingWords.StillNeeds(world, texts, sites[0]);
+        return needs.Length > 0 ? texts["notice.site-waits", name, needs] : texts["goal.building", name];
     }
 }

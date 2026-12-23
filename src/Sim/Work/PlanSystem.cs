@@ -57,6 +57,7 @@ internal sealed class Planner
         if (_world.TryGet<Leaving>(person, out var leaving)
             && ActionRules.Start(_world, person, Act.WalkTo(leaving.Exit)) == Refusal.None)
         {
+            _world.Remove<Errand>(person);
             return;
         }
         // An errand can end at once, for example when another person was faster. Then the person looks again.
@@ -123,7 +124,13 @@ internal sealed class Planner
         var at = _world.Get<Position>(person);
         var here = Terrain.Cell.Of(at);
         var hands = _world.Get<Hands>(person);
-        var own = _world.TryGet<Job>(person, out var job) ? _own.Find(person, job) : null;
+        var hasJob = _world.TryGet<Job>(person, out var job);
+        if (hands.Load == Goods.Good.None && hands.ToolHome != 0 && hands.ToolHome != job?.Workplace)
+        {
+            // Each tool goes back to its own workplace before the next job.
+            return Bring(Goods.Good.Tool, hands, here, job);
+        }
+        var own = hasJob ? _own.Find(person, job!) : null;
         if (hands.Load != Goods.Good.None)
         {
             // A farmer fills the hands before the way back.
@@ -139,11 +146,12 @@ internal sealed class Planner
     // The goods in the hands go to the own workplace, to a place that needs them, to a store, or to the ground.
     private Errand Bring(Goods.Good good, Hands hands, Terrain.Cell here, Job? job, Entity? home = null)
     {
-        var into = job != null && _world.TryGet<Building>(new(job.Workplace), out var building)
+        var place = good == Goods.Good.Tool && hands.ToolHome != 0 ? hands.ToolHome : job?.Workplace ?? 0;
+        var into = _world.TryGet<Building>(new(place), out var building)
             && (good == Goods.Good.Tool || building.Kind.Gathers == good)
-            && Storage.Room(_world, new(job.Workplace), good) > 0
+            && Storage.Room(_world, new(place), good) > 0
             && _ways.CanReach(_world, here, building.Entrance)
-                ? new Entity(job.Workplace)
+                ? new Entity(place)
                 : home ?? Board.PlaceFor(good, here) ?? default;
         var errand = new Errand(ErrandKind.Haul, into.Id, 0, good, hands.Holds(good));
         _ledger.Add(errand, hands);

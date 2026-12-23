@@ -6,7 +6,8 @@ namespace Terra.Sim.Citizens;
 /// <param name="Load">The good of the load, or None.</param>
 /// <param name="Amount">The units of the load.</param>
 /// <param name="Tool">The tool, or None.</param>
-public sealed record Hands(Good Load, int Amount, Good Tool)
+/// <param name="ToolHome">The number of the workplace where the tool belongs, or 0 for a tool from a store.</param>
+public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
 {
     public static Hands Empty { get; } = new(Good.None, 0, Good.None);
 
@@ -45,7 +46,7 @@ public sealed record Hands(Good Load, int Amount, Good Tool)
     {
         if (good == Good.Tool)
         {
-            return this with { Tool = change > 0 ? Good.Tool : Good.None };
+            return this with { Tool = change > 0 ? Good.Tool : Good.None, ToolHome = 0 };
         }
         var amount = Amount + change;
         return amount == 0 ? this with { Load = Good.None, Amount = 0 } : this with { Load = good, Amount = amount };

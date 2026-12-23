@@ -119,12 +119,15 @@ public sealed class NeedTests
         var town = new SmallTown();
         var camp = town.Building(BuildingType.WoodCamp, 30, 30, 0, (Good.Tool, 1));
         town.Building(BuildingType.Hut, 40, 30);
-        town.Tree(24, 24);
+        var tree = town.Tree(24, 24);
         var person = town.Settler(28, 34);
-        town.World.Set(person, new Hands(Good.None, 0, Good.Tool));
+        town.World.Set(person, new Job(camp.Id, true));
+        town.WaitUntil(Clock.NightStart - 50);
         town.World.Set(camp, Stock.Empty);
-        town.Order(new AssignJob(person.Id, camp.Id));
+        town.World.Set(person, new Hands(Good.None, 0, Good.Tool, camp.Id));
+        town.World.Set(person, new Errand(ErrandKind.Chop, tree.Id));
         town.WaitUntil(Day * 11 / 12);
+        Assert.Equal(Deed.Sleep, town.World.Get<Doing>(person).Act.Deed);
         Assert.Equal(Hands.Empty, town.World.Get<Hands>(person));
         Assert.Equal(1, town.Total(Good.Tool));
     }
@@ -148,16 +151,21 @@ public sealed class NeedTests
     }
 
     [Theory]
-    [InlineData(Deed.Eat, 0, Good.None, 0, Refusal.HandsEmpty)]
     [InlineData(Deed.Eat, 0, Good.Stone, 1, Refusal.HandsEmpty)]
     [InlineData(Deed.Drink, 0, Good.None, 0, Refusal.NothingThere)]
     [InlineData(Deed.Drink, 999, Good.None, 0, Refusal.Gone)]
     [InlineData(Deed.Sleep, 999, Good.None, 0, Refusal.Gone)]
+    [InlineData(Deed.Drink, 3, Good.None, 0, Refusal.WrongPlace)]
+    [InlineData(Deed.Sleep, 3, Good.None, 0, Refusal.WrongPlace)]
+    [InlineData(Deed.Sleep, 4, Good.None, 0, Refusal.WrongPlace)]
     [InlineData(Deed.Kindle, 0, Good.None, 0, Refusal.Gone)]
+    [InlineData(Deed.Kindle, 4, Good.None, 0, Refusal.WrongPlace)]
     public void A_bad_order_for_the_body_is_refused_and_never_stops_the_game(Deed deed, int target, Good good, int amount, Refusal reason)
     {
         var town = new SmallTown();
         var me = town.Settler(30, 34, needs: Hungry);
+        // 3 is a store beside the person, and 4 is a home far away.
+        Assert.Equal((3, 4), (town.Building(BuildingType.Store, 30, 31).Id, town.Building(BuildingType.Hut, 50, 50).Id));
         var before = town.NeedsOf(me);
         town.World.Set(me, new Controlled());
         town.Order(new Perform(me.Id, new Act(deed, target, good, amount)));
@@ -204,8 +212,15 @@ public sealed class NeedTests
         town.WaitUntil((3 * Day) - 100);
         town.World.Set(plot, town.World.Get<Farming.Plot>(plot) with { SownAt = town.World.Now });
         town.WaitUntil((4 * Day) - 100);
-        town.Order(new AssignJob(town.Person(30, 34).Id, farm.Id));
-        town.Run(90);
+        var farmer = town.Person(30, 34);
+        town.World.Set(farmer, new Job(farm.Id, true));
+        town.World.Set(farmer, town.World.Get<Position>(new(plot.Id + 1)));
+        Assert.Equal(Refusal.NotReady, ActionRules.Check(town.World, farmer, Act.Work(Deed.Sow, new(plot.Id + 1))));
+        for (var i = 0; i < 90; i++)
+        {
+            town.Run(1);
+            Assert.False(town.World.Has<Errand>(farmer));
+        }
         Assert.InRange(town.World.Get<Farming.Plot>(plot).Growth(town.World.Now), 10, 40);
         Assert.Equal(5, town.World.All<Farming.Plot>().Count(item => item.Component.IsBare));
         town.Run(400);

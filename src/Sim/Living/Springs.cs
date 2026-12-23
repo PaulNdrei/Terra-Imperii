@@ -15,7 +15,7 @@ internal sealed class Springs(Ways ways)
     private readonly Dictionary<(int, int), Cell?> _nearest = [];
     private readonly List<(Entity Well, Cell At)> _wells = [];
     private World? _world;
-    private (long, long) _seen;
+    private (long, long, long) _seen;
 
     /// <summary>The person stands at the edge of a river, or in it.</summary>
     public static bool IsWater(World world, Position at) => IsBank(Placement.TheLand(world), Cell.Of(at));
@@ -70,7 +70,7 @@ internal sealed class Springs(Ways ways)
 
     private void Refresh(World world)
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>());
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Demolition>());
         if (_world == world && _seen == now)
         {
             return;
@@ -95,7 +95,7 @@ internal sealed class Springs(Ways ways)
         _wells.Clear();
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Type == BuildingType.Well && !world.Has<Site>(entity))
+            if (building.Type == BuildingType.Well && Storage.IsReady(world, entity))
             {
                 _wells.Add((entity, building.Entrance));
             }

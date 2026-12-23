@@ -19,6 +19,7 @@ public enum Deed : byte
     Grind,
     Bake,
     DrawWater,
+    Demolish,
 
     // What the body needs. They come after the work: the order is part of the rules.
     Eat,

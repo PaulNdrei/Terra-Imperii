@@ -1,0 +1,75 @@
+using Godot;
+using SimLand = Terra.Sim.Terrain.Land;
+using SimWorld = Terra.Sim.Core.World;
+
+namespace Terra.Game.Land;
+
+/// <summary>Draws the land of the world: the ground, the water, the trees and the small plants.</summary>
+public sealed partial class LandView : Node3D
+{
+    private readonly SimWorld _world;
+    private readonly Relief _relief;
+    private readonly List<PlantedTree> _trees;
+    private GroundCover? _cover;
+
+    public LandView(SimWorld world)
+    {
+        _world = world;
+        _relief = new Relief(world.All<SimLand>()[0].Component);
+        _trees = PlantedTrees.OfWorld(world);
+    }
+
+    /// <summary>The length of each side of the map, in metres.</summary>
+    public float MapSize => _relief.MapSize;
+
+    /// <summary>The height of the ground, also outside the map.</summary>
+    public float HeightAt(float x, float z) => _relief.HeightAt(x, z);
+
+    /// <summary>The height of the ground, or of the water over it.</summary>
+    public float SurfaceAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.DepthAt(x, z), 0);
+
+    /// <summary>How much the trees in front of a camera hide, for a camera at a place that looks along a way.</summary>
+    public float TreesInFront(Vector2 eye, Vector2 way)
+    {
+        var hidden = 0f;
+        foreach (var tree in _trees)
+        {
+            var to = new Vector2(tree.X, tree.Z) - eye;
+            var ahead = to.Dot(way);
+            if (ahead is > -8 and < 85 && Mathf.Abs(to.Cross(way)) < 12 + (ahead * 0.7f))
+            {
+                hidden += 1 - (Mathf.Max(ahead, 0) / 95);
+            }
+        }
+        return hidden;
+    }
+
+    /// <summary>
+    /// Takes the grass, the flowers and the small stones away inside an outline, in metres. A building or a farm calls
+    /// it for its place. The trees belong to the rules, so they stay.
+    /// </summary>
+    public void ClearPlants(params Vector2[] outline) => _cover?.Clear(outline);
+
+    public override void _Ready()
+    {
+        var country = PlantedTrees.OfCountry(_relief);
+        var textures = new LandTextures(_relief);
+        ShaderMaterial Material(string name)
+        {
+            var material = new ShaderMaterial { Shader = GD.Load<Shader>($"res://Land/{name}.gdshader") };
+            textures.Give(material);
+            return material;
+        }
+        var (ground, grass) = (Material("terrain"), Material("grass"));
+        TerrainMesh.Build(this, _relief, ground);
+        WaterMesh.Build(this, _relief, Material("water"));
+        var (foliage, stone) = (Material("foliage"), Material("stone"));
+        _cover = new GroundCover(_relief, _trees, country, [ground, grass], foliage, stone);
+        AddChild(_cover);
+        var forest = new ForestView(_world, _relief, foliage, Material("near_foliage"), country);
+        forest.Changed += () => _cover.Follow(forest.Trees);
+        AddChild(forest);
+        Undergrowth.BuildOutcrops(this, _world, _relief, stone);
+        AddChild(new GrassCarpet(_relief, grass));
+    }
+}

@@ -77,6 +77,14 @@ public sealed class HomeSystem(Ways ways) : ISystem
     {
         var hasBread = world.All<Stock>().Any(item =>
             item.Component.Held[Good.Bread] > 0 && !world.Has<Site>(item.Entity) && Storage.Offers(world, item.Entity, Good.Bread));
+        // A home that somebody takes down has no family any more, so carriers can empty its pantry.
+        foreach (var (home, _) in world.All<Household>())
+        {
+            if (!Storage.IsReady(world, home))
+            {
+                world.Remove<Household>(home);
+            }
+        }
         foreach (var (home, building, people) in homes.All())
         {
             if (people == 0)
@@ -104,7 +112,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
     {
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Type == type && !world.Has<Site>(entity) && Metres(home, building) <= ServiceMetres)
+            if (building.Type == type && Storage.IsReady(world, entity) && Metres(home, building) <= ServiceMetres)
             {
                 return true;
             }
@@ -128,7 +136,7 @@ internal sealed class HomeList
         _world = world;
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (HomeKinds.Of(building.Type) is { } kind && !world.Has<Site>(entity))
+            if (HomeKinds.Of(building.Type) is { } kind && Storage.IsReady(world, entity))
             {
                 _homes.Add((entity, building, kind));
                 _people[entity.Id] = 0;

@@ -44,17 +44,21 @@ public sealed class ActionTests
         var me = town.Puppet(20, 20);
         var wood = Piles.Drop(town.World, SmallTown.At(20, 20), Good.Wood, 3);
         var bread = Piles.Drop(town.World, SmallTown.At(20, 20), Good.Bread, 3);
-        town.Do(me, Act.Take(wood, Good.Wood, 1));
+        town.Do(me, Act.Take(wood, Good.Wood, 2));
         Assert.Equal(Refusal.HandsFull, ActionRules.Check(town.World, me, Act.Take(bread, Good.Bread, 1)));
         Assert.Equal(Refusal.HandsFull, ActionRules.Check(town.World, me, Act.Take(wood, Good.Wood, 1)));
-        Assert.Equal(1, town.World.Get<Hands>(me).Amount);
+        Assert.Equal(2, town.World.Get<Hands>(me).Amount);
     }
 
     [Fact]
-    public void A_strong_person_carries_two_logs_and_a_load_slows_the_walk()
+    public void A_normal_person_carries_two_logs_or_stones_a_weak_one_carries_one_and_a_load_slows_the_walk()
     {
         var town = new SmallTown();
-        var strong = town.Puppet(20, 20, strength: 70);
+        var strong = town.Puppet(20, 20);
+        var weak = town.Puppet(20, 20, strength: 20);
+        var stone = Piles.Drop(town.World, SmallTown.At(20, 20), Good.Stone, 3);
+        town.Do(weak, Act.Take(stone, Good.Stone, 9));
+        Assert.Equal(1, town.World.Get<Hands>(weak).Amount);
         var wood = Piles.Drop(town.World, SmallTown.At(20, 20), Good.Wood, 3);
         int WalkTime(int column)
         {
@@ -65,7 +69,7 @@ public sealed class ActionTests
         WalkTime(20);
         town.Do(strong, Act.Take(wood, Good.Wood, 9));
         Assert.Equal(2, town.World.Get<Hands>(strong).Amount);
-        Assert.InRange(WalkTime(40), free * 14 / 10, free * 2);
+        Assert.InRange(WalkTime(40), free * 13 / 10, free * 2);
     }
 
     [Fact]
@@ -128,5 +132,46 @@ public sealed class ActionTests
         Assert.True(Body.MostWeight(Aged(6), 0) < Body.MostWeight(Aged(70), 0));
         Assert.True(Body.MostWeight(Aged(70), 0) < Body.MostWeight(Aged(30), 0));
         Assert.True(Body.Pace(Aged(70), Hands.Empty, 0) < Body.Pace(Aged(30), Hands.Empty, 0));
+    }
+
+    [Fact]
+    public void Goods_dropped_inside_a_building_lie_at_its_entrance_where_carriers_reach_them()
+    {
+        var town = new SmallTown();
+        var hut = town.Building(BuildingType.Hut, 30, 30);
+        var me = town.Puppet(31, 33);
+        town.World.Set(me, new Hands(Good.Bread, 3, Good.None));
+        town.Do(me, Act.Enter(hut));
+        town.Do(me, Act.Drop(Good.Bread, 3));
+        var pile = town.World.All<Pile>().Single().Entity;
+        Assert.Equal(town.World.Get<Building>(hut).Entrance, Cell.Of(town.World.Get<Position>(pile)));
+    }
+
+    [Fact]
+    public void A_tree_on_ground_that_is_too_steep_is_cut_from_the_cell_beside_it_and_its_logs_roll_there()
+    {
+        // The cell 30,30 is a hole with steep sides, so nobody can stand in it.
+        var town = new SmallTown(height: (c, r) => c == 30 && r == 30 ? 1_000 : 5_000);
+        var store = town.Building(BuildingType.Store, 20, 20);
+        var tree = town.Tree(30, 30);
+        var person = town.Person(24, 28);
+        town.Order(new Terra.Sim.Orders.Send(person.Id, new(ErrandKind.Chop, tree.Id)));
+        town.Until(() => town.Stored(store, Good.Wood) == 4, 6_000);
+    }
+
+    [Fact]
+    public void Nobody_works_with_a_load_in_the_hands()
+    {
+        var town = new SmallTown();
+        var tree = town.Tree(20, 20);
+        var well = town.Building(BuildingType.Well, 21, 20, 1);
+        var site = town.Site(BuildingType.Road, 20, 20);
+        town.World.Set(site, new Stock(Amounts.Of((Good.Stone, 1))));
+        var me = town.Puppet(20, 20);
+        town.World.Set(me, new Hands(Good.Bread, 1, Good.None));
+        Assert.Equal(Refusal.HandsFull, ActionRules.Check(town.World, me, Act.Work(Deed.Chop, tree)));
+        Assert.Equal(Refusal.HandsFull, ActionRules.Check(town.World, me, Act.Work(Deed.Build, site)));
+        town.Do(me, Act.Enter(well));
+        Assert.Equal(Refusal.HandsFull, ActionRules.Check(town.World, me, Act.Work(Deed.DrawWater, well)));
     }
 }

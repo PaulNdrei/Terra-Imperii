@@ -1,31 +1,54 @@
+using System.Globalization;
 using Godot;
+using Terra.Game.Land;
 
 namespace Terra.Game.Camera;
+
+/// <summary>What the camera looks at: a place in metres, the distance to it, and two angles in radians.</summary>
+public readonly record struct CameraView(float X, float Z, float Zoom, float Turn, float Tilt)
+{
+    /// <summary>Reads "x,z,zoom,turn,tilt", with the angles in degrees.</summary>
+    public static CameraView Parse(string text)
+    {
+        var parts = text.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+        return parts.Length == 5
+            ? new(parts[0], parts[1], parts[2], Mathf.DegToRad(parts[3]), Mathf.DegToRad(parts[4]))
+            : throw new FormatException("A view needs five numbers: x,z,zoom,turn,tilt.");
+    }
+}
 
 /// <summary>
 /// The camera of the strategy view. WASD or the arrows move it, Q and E turn it, the wheel zooms,
 /// and the middle button turns and tilts it.
 /// </summary>
-public sealed partial class StrategyCamera : Node3D
+public sealed partial class StrategyCamera(LandView land, CameraView start) : Node3D
 {
-    private const float NearestZoom = 6f;
-    private const float FarthestZoom = 320f;
+    private const float NearestZoom = 4f;
+    private const float FarthestZoom = 900f;
     private const float Snap = 14f;
 
-    private readonly Camera3D _camera = new() { Fov = 42, Near = 0.2f, Far = 1800 };
-    private Vector3 _focus = new(10, 4, 10);
-    private float _zoom = 95f;
-    private float _turn = 0.7f;
-    private float _tilt = 0.62f;
+    /// <summary>The camera is over the ground at this many places between it and its focus.</summary>
+    private const int Samples = 8;
+
+    /// <summary>The camera never goes nearer to the ground than this.</summary>
+    private const float EyeHeight = 1.6f;
+
+    private readonly Camera3D _camera = new() { Fov = 42, Near = 0.2f, Far = 9000 };
+    private Vector2 _focus = new(start.X, start.Z);
+    private float _zoom = start.Zoom;
+    private float _turn = start.Turn;
+    private float _tilt = start.Tilt;
     private Vector3 _shownFocus;
     private Vector3 _shownView;
 
-    private Vector3 View => new(_turn, _tilt, Mathf.Log(_zoom));
+    private Vector3 View => new(_turn, Mathf.Max(_tilt, LowestTilt(_zoom)), Mathf.Log(_zoom));
+
+    private Vector3 Focus => new(_focus.X, land.SurfaceAt(_focus.X, _focus.Y) + Mathf.Min(EyeHeight, 20 / _zoom), _focus.Y);
 
     public override void _Ready()
     {
         AddChild(_camera);
-        (_shownFocus, _shownView) = (_focus, View);
+        (_shownFocus, _shownView) = (Focus, View);
         Place();
     }
 
@@ -41,7 +64,7 @@ public sealed partial class StrategyCamera : Node3D
                 break;
             case InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Middle) != 0:
                 _turn -= motion.Relative.X * 0.005f;
-                _tilt = Mathf.Clamp(_tilt + (motion.Relative.Y * 0.004f), 0.12f, 1.45f);
+                _tilt = Mathf.Clamp(Mathf.Max(_tilt, LowestTilt(_zoom)) + (motion.Relative.Y * 0.004f), LowestTilt(_zoom), 1.45f);
                 break;
         }
     }
@@ -53,17 +76,30 @@ public sealed partial class StrategyCamera : Node3D
         var side = Mathf.Clamp(Axis(Key.D, Key.A) + Axis(Key.Right, Key.Left), -1, 1);
         var back = Mathf.Clamp(Axis(Key.S, Key.W) + Axis(Key.Down, Key.Up), -1, 1);
         _turn += Axis(Key.E, Key.Q) * 1.8f * step;
-        _focus += new Vector3(side, 0, back).Rotated(Vector3.Up, _turn) * _zoom * 0.9f * step;
+        var move = new Vector3(side, 0, back).Rotated(Vector3.Up, _turn) * _zoom * 0.9f * step;
+        _focus = (_focus + new Vector2(move.X, move.Z)).Clamp(Vector2.Zero, Vector2.One * land.MapSize);
         var blend = 1 - Mathf.Exp(-Snap * step);
-        _shownFocus = _shownFocus.Lerp(_focus, blend);
+        _shownFocus = _shownFocus.Lerp(Focus, blend);
         _shownView = _shownView.Lerp(View, blend);
         Place();
     }
 
+    /// <summary>Goes to a view, softly.</summary>
+    public void Show(CameraView view) => (_focus, _zoom, _turn, _tilt) = (new(view.X, view.Z), view.Zoom, view.Turn, view.Tilt);
+
+    // From far, a flat view only shows the side of the nearest hill.
+    private static float LowestTilt(float zoom) => Mathf.Lerp(0.02f, 0.35f, Mathf.Clamp(Mathf.Log(zoom / 4) / Mathf.Log(300f / 4), 0, 1));
+
     private void Place()
     {
         var direction = Basis.FromEuler(new Vector3(-_shownView.Y, _shownView.X, 0)).Z;
-        _camera.Position = _shownFocus + (direction * Mathf.Exp(_shownView.Z));
+        var eye = _shownFocus + (direction * Mathf.Exp(_shownView.Z));
+        for (var i = 1; i <= Samples; i++)
+        {
+            var place = _shownFocus.Lerp(eye, (float)i / Samples);
+            eye.Y = Mathf.Max(eye.Y, land.SurfaceAt(place.X, place.Z) + EyeHeight);
+        }
+        _camera.Position = eye;
         _camera.LookAt(_shownFocus);
     }
 }

@@ -1,9 +1,10 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Work;
 
-/// <summary>The cell of each tree. It is a cache: it reads the trees again when one falls or grows.</summary>
+/// <summary>The cell from which people cut each tree. It is a cache: it reads the trees again when one falls or grows.</summary>
 internal sealed class TreeMap
 {
     private (Entity Tree, Cell Cell)[] _trees = [];
@@ -16,7 +17,7 @@ internal sealed class TreeMap
         if (_world != world || _seen != now)
         {
             (_world, _seen) = (world, now);
-            _trees = [.. world.All<Tree>().Select(item => (item.Entity, Cell.Of(world.Get<Position>(item.Entity))))];
+            _trees = [.. world.All<Tree>().Select(item => (item.Entity, Reach.Goal(world, item.Entity)))];
         }
         return _trees;
     }

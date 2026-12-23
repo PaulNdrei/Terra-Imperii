@@ -22,6 +22,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
 
     /// <summary>A person who fetches food takes some for the family too.</summary>
     private const int Basket = 12;
+    private const int LogsInHurry = 2;
 
     private List<(Entity From, Good Good, Cell At)>? _sources;
 
@@ -33,12 +34,14 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             return null;
         }
         var hands = world.Get<Hands>(person);
-        if (now?.Kind == ErrandKind.Haul && hands.Holds(now.Good) > 0)
+        var home = world.TryGet<Resident>(person, out var resident) ? new Entity(resident.Home) : default;
+        var isFuel = now is { Good: Good.Wood } && home != default && now.To == home.Id;
+        if (now?.Kind == ErrandKind.Haul && (hands.Holds(now.Good) > 0 || isFuel))
         {
             // Goods in the hands go to their place first. Only thirst cannot wait, and a drink needs no free hand.
+            // The way to the wood counts too: else a cold person turns back to bed at the door of the store, for ever.
             return needs.Water < Needs.Urgent ? Drink(person) : null;
         }
-        var home = world.TryGet<Resident>(person, out var resident) ? new Entity(resident.Home) : default;
         var urgent = (needs.Water < Needs.Urgent ? Drink(person) : null)
             ?? (needs.Food < Needs.Urgent ? Eat(person, needs, hands, home) : null)
             ?? (needs.Warmth < Needs.Urgent && !Hearth.HasFuel(world, home) ? Heat(person, needs, home, false) : null);
@@ -121,7 +124,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         }
         return ledger.Coming(home, Good.Wood) == 0
             && Find(Good.Wood, Cell.Of(world.Get<Position>(person))) is { } source
-                ? Promise(person, new(ErrandKind.Haul, home.Id, source.Id, Good.Wood, 1))
+                ? Promise(person, new(ErrandKind.Haul, home.Id, source.Id, Good.Wood, LogsInHurry))
                 : null;
     }
 

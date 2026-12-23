@@ -114,6 +114,7 @@ internal static class RiverCarver
             if (inland)
             {
                 draft.Height[index] = bed;
+                draft.Channel[index] = true;
                 draft.Water[index] = at.Level;
                 draft.Ground[index] = bed < at.Level ? Ground.River : Ground.Sand;
             }

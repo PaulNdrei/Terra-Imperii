@@ -71,13 +71,15 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 {
                     Storage.Change(world, target, act.Good, -taken);
                 }
-                world.Set(person, hands.With(act.Good, taken));
+                var isWorkplace = world.TryGet<Building>(target, out var place) && place.Kind.NeedsTool;
+                hands = hands.With(act.Good, taken);
+                world.Set(person, act.Good == Good.Tool && isWorkplace ? hands with { ToolHome = target.Id } : hands);
                 break;
             case Deed.Put:
                 var put = ActionRules.Units(world, person, act);
                 if (act.Target == 0)
                 {
-                    Piles.Drop(world, world.Get<Position>(person), act.Good, put);
+                    Piles.Drop(world, Reach.Ground(world, world.Get<Position>(person)), act.Good, put);
                 }
                 else
                 {
@@ -113,6 +115,10 @@ public sealed class ActionSystem(Ways ways) : ISystem
             Construction.Build(world, target, work);
             return Construction.CanBuild(world, target);
         }
+        if (act.Deed == Deed.Demolish)
+        {
+            return !Demolishing.Work(world, target, work);
+        }
         var done = work + (world.TryGet<WorkDone>(target, out var before) ? before.Amount : 0);
         var needed = world.TryGet<Tree>(target, out var tree)
             ? Timber.Work(tree)
@@ -126,7 +132,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         {
             var place = world.Get<Position>(target);
             world.Destroy(target);
-            Piles.Drop(world, place, Good.Wood, Timber.Logs(tree));
+            Piles.Drop(world, Reach.Ground(world, place), Good.Wood, Timber.Logs(tree));
             return false;
         }
         world.Remove<WorkDone>(target);
@@ -173,7 +179,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         var cost = Math.Max(CostMap.Flat / 2, ways.Cost(world, here) is 0 ? CostMap.Flat : ways.Cost(world, here));
         if (here == goal)
         {
-            var end = act.Target == 0 ? act.Place! : isBuilding ? Reach.Spot(goal, person) : world.Get<Position>(target);
+            var end = act.Target == 0 ? act.Place! : isBuilding || goal != Cell.Of(world.Get<Position>(target)) ? Reach.Spot(goal, person) : world.Get<Position>(target);
             return !Step(world, person, end, cost);
         }
         var next = ways.Next(world, here, goal);

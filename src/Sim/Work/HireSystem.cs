@@ -22,7 +22,7 @@ public sealed class HireSystem : ISystem
         }
         foreach (var (person, job) in world.All<Job>())
         {
-            if (!world.Has<Building>(new(job.Workplace)))
+            if (!world.Has<Building>(new(job.Workplace)) || world.Has<Demolition>(new(job.Workplace)))
             {
                 world.Remove<Job>(person);
             }
@@ -63,7 +63,7 @@ public sealed class HireSystem : ISystem
         List<Entity> workplaces = [];
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Kind.Jobs > 0 && !world.Has<Site>(entity))
+            if (building.Kind.Jobs > 0 && Storage.IsReady(world, entity))
             {
                 workplaces.Add(entity);
             }
@@ -105,7 +105,7 @@ public sealed class HireSystem : ISystem
         // The first job of each workplace, then the second one of each, and so on.
         var openings =
             from item in world.All<Building>()
-            where item.Component.Kind.Jobs > 0 && !world.Has<Site>(item.Entity)
+            where item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)
             let taken = workers.GetValueOrDefault(item.Entity.Id)
             from place in Enumerable.Range(taken, Math.Max(0, item.Component.Kind.Jobs - taken))
             orderby place, item.Entity.Id

@@ -24,7 +24,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
     public Errand? Find(Entity person, Job job)
     {
         var workplace = new Entity(job.Workplace);
-        if (!world.TryGet<Building>(workplace, out var building) || world.Has<Site>(workplace)
+        if (!world.TryGet<Building>(workplace, out var building) || !Storage.IsReady(world, workplace)
             || !ways.CanReach(world, Cell.Of(world.Get<Position>(person)), building.Entrance))
         {
             return null;

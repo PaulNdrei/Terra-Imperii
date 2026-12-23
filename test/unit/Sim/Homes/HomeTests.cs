@@ -3,6 +3,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Orders;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
@@ -67,14 +68,70 @@ public sealed class HomeTests
     [Fact]
     public void Carriers_fill_the_pantry_so_the_family_eats_at_home()
     {
-        var (town, _) = Hamlet(1, 2, (Good.Bread, 60));
+        var (town, _) = Hamlet(1, 2, (Good.Bread, 60), (Good.Grain, 20), (Good.Wood, 20));
         var home = town.World.All<Building>().Single(item => item.Component.Type == BuildingType.Hut).Entity;
         town.Until(() => town.Stored(home, Good.Bread) >= 12, 1_500);
         Assert.Equal(0, town.Stored(home, Good.Grain));
         Assert.Equal(0, town.Stored(home, Good.Wood));
+        // Nobody walks through the village for a few loaves.
+        town.World.Set(home, new Stock(Amounts.Of((Good.Bread, 10))));
+        for (var i = 0; i < 300; i++)
+        {
+            town.Run(1);
+            Assert.DoesNotContain(town.World.All<Errand>(), item => item.Component is { Kind: ErrandKind.Haul, From: > 0 } errand && errand.To == home.Id);
+        }
         var person = town.World.All<Needs>()[0].Entity;
         town.World.Set(person, town.NeedsOf(person) with { Food = 200 });
         town.Until(() => town.NeedsOf(person).Food > 600, 1_200);
         Assert.True(town.IsIn(person, home.Id));
+    }
+
+    [Fact]
+    public void A_family_that_shares_a_home_moves_to_an_empty_one()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Hut, 20, 20);
+        var (first, second) = (town.Couple(20, 28), town.Couple(24, 28));
+        town.Run(1);
+        Assert.Equal(town.HomeOf(first.Woman), town.HomeOf(second.Man));
+        town.Building(BuildingType.Hut, 30, 20);
+        town.Run(300);
+        Assert.NotEqual(town.HomeOf(first.Woman), town.HomeOf(second.Woman));
+        Assert.Equal(town.HomeOf(second.Man), town.HomeOf(second.Woman));
+    }
+
+    [Fact]
+    public void When_no_home_is_large_enough_some_of_the_family_get_a_bed()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Hut, 20, 20);
+        var parents = town.Couple(20, 28);
+        for (var i = 0; i < 5; i++)
+        {
+            town.Child(22 + i, 28, 3, parents);
+        }
+        town.Run(1);
+        Assert.Equal(5, town.World.All<Needs>().Count(item => town.HomeOf(item.Entity) != 0));
+    }
+
+    [Fact]
+    public void A_family_leaves_a_home_that_comes_down_and_its_food_and_wood_stay_in_the_world()
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 30, 30);
+        var old = town.Building(BuildingType.Hut, 20, 20, 0, (Good.Bread, 9), (Good.Wood, 3));
+        var (woman, _) = town.Couple(24, 28);
+        town.Settler(26, 28);
+        town.Run(1);
+        Assert.Equal(old.Id, town.HomeOf(woman));
+        var next = town.Building(BuildingType.Hut, 40, 20);
+        town.Order(new Demolish(old.Id));
+        town.Run(101);
+        Assert.Equal(next.Id, town.HomeOf(woman));
+        Assert.False(town.World.Has<Household>(old));
+        town.Until(() => !town.World.Has<Building>(old), 3_000);
+        // Half of the wood of the walls comes back.
+        Assert.Equal((9, 3 + 4), (town.Total(Good.Bread), town.Total(Good.Wood)));
+        town.Until(() => town.Stored(store, Good.Bread) + town.Stored(next, Good.Bread) == 9, 3_000);
     }
 }

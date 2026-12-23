@@ -1,10 +1,9 @@
-using Terra.Sim.Buildings;
+using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
-using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Families;
 
@@ -50,14 +49,7 @@ internal static class Deaths
         {
             return;
         }
-        foreach (var (_, building) in world.All<Building>())
-        {
-            if (building.Covers(Cell.Of(at)))
-            {
-                at = building.Entrance.Center;
-                break;
-            }
-        }
+        at = Reach.Ground(world, at);
         if (hands.Amount > 0)
         {
             Piles.Drop(world, at, hands.Load, hands.Amount);

@@ -1,0 +1,207 @@
+using Godot;
+
+namespace Terra.Game.Land;
+
+/// <summary>
+/// What grows on the ground and follows the changes of a game: the dark soil of a wood, the bushes and the flowers.
+/// When trees fall, a thread finds the new cover, and the ground goes softly to its new color.
+/// </summary>
+internal sealed partial class GroundCover : Node3D
+{
+    // One tree darkens this much ground, before the blur.
+    private const float Shade = 4.2f;
+    private const float ChangeSeconds = 2;
+
+    // A small change of the wood in a tile does not make its plants again.
+    private const float SeenChange = 0.12f;
+
+    private readonly Relief _relief;
+    private readonly IReadOnlyList<PlantedTree> _country;
+    private readonly ShaderMaterial[] _painted;
+    private readonly Material _plants;
+    private readonly Material _stone;
+    private readonly Dictionary<PlantKind, Mesh> _meshes = Undergrowth.Meshes();
+    private readonly Dictionary<int, Node3D> _tiles = [];
+    private readonly Queue<(int Tile, List<(PlantKind Kind, Copy Copy)> Plants)> _toPlant = [];
+    private readonly List<Vector2[]> _newAreas = [];
+    private float[] _cleared;
+    private float[] _wood;
+    private readonly ImageTexture _picture;
+    private IReadOnlyList<PlantedTree> _trees;
+    private IReadOnlyList<PlantedTree>? _newTrees;
+    private Task<Cover>? _work;
+    private float _change = 1;
+
+    /// <param name="relief">The shape of the land.</param>
+    /// <param name="trees">The trees of the rules.</param>
+    /// <param name="country">The trees outside the map. They never change.</param>
+    /// <param name="painted">The materials that show the wood on the ground.</param>
+    /// <param name="plants">The material of the plants.</param>
+    /// <param name="stone">The material of the stones.</param>
+    public GroundCover(
+        Relief relief, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, ShaderMaterial[] painted, Material plants, Material stone)
+    {
+        (_relief, _country, _painted, _plants, _stone, _trees) = (relief, country, painted, plants, stone, trees);
+        _cleared = new float[relief.Size * relief.Size];
+        _wood = new float[relief.Size * relief.Size];
+        var first = Find(relief, [.. trees, .. country], _wood, _cleared, [], true);
+        _wood = first.Wood;
+        _picture = ImageTexture.CreateFromImage(Image.CreateFromData(relief.Size, relief.Size, false, Image.Format.Rgb8, first.Picture));
+        foreach (var material in painted)
+        {
+            material.SetShaderParameter("wood_map", _picture);
+            material.SetShaderParameter("wood_change", 1f);
+        }
+        foreach (var (tile, found) in first.Tiles)
+        {
+            Plant(tile, found);
+        }
+    }
+
+    /// <summary>The rules changed the trees. The ground follows in the next seconds.</summary>
+    public void Follow(IReadOnlyList<PlantedTree> trees) => _newTrees = trees;
+
+    /// <summary>Takes the grass, the flowers and the small stones away inside an outline, in metres.</summary>
+    public void Clear(Vector2[] outline) => _newAreas.Add(outline);
+
+    public override void _Process(double delta)
+    {
+        if (_toPlant.TryDequeue(out var next))
+        {
+            Plant(next.Tile, next.Plants);
+        }
+        if (_work is { IsCompleted: true })
+        {
+            Show(_work.GetAwaiter().GetResult());
+            _work = null;
+        }
+        if (_change < 1)
+        {
+            _change = Mathf.Min(_change + ((float)delta / ChangeSeconds), 1);
+            foreach (var material in _painted)
+            {
+                material.SetShaderParameter("wood_change", Mathf.SmoothStep(0, 1, _change));
+            }
+            return;
+        }
+        if (_work is null && _toPlant.Count == 0 && (_newTrees is not null || _newAreas.Count > 0))
+        {
+            _trees = _newTrees ?? _trees;
+            PlantedTree[] trees = [.. _trees, .. _country];
+            Vector2[][] areas = [.. _newAreas];
+            var (relief, wood, cleared) = (_relief, _wood, _cleared);
+            _newTrees = null;
+            _newAreas.Clear();
+            _work = Task.Run(() => Find(relief, trees, wood, cleared, areas, false));
+        }
+    }
+
+    public override void _ExitTree() => _work?.Wait();
+
+    private void Show(Cover cover)
+    {
+        (_wood, _cleared, _change) = (cover.Wood, cover.Cleared, 0);
+        foreach (var material in _painted)
+        {
+            material.SetShaderParameter("wood_change", 0f);
+        }
+        _picture.Update(Image.CreateFromData(_relief.Size, _relief.Size, false, Image.Format.Rgb8, cover.Picture));
+        foreach (var tile in cover.Tiles)
+        {
+            _toPlant.Enqueue(tile);
+        }
+    }
+
+    private void Plant(int tile, List<(PlantKind Kind, Copy Copy)> plants)
+    {
+        if (_tiles.Remove(tile, out var old))
+        {
+            old.QueueFree();
+        }
+        AddChild(_tiles[tile] = Undergrowth.Plant(plants, _meshes, _plants, _stone));
+    }
+
+    // This runs in a thread. It only reads its input, and it makes new lists.
+    private static Cover Find(Relief relief, IReadOnlyList<PlantedTree> trees, float[] before, float[] clearedBefore, Vector2[][] areas, bool all)
+    {
+        var size = relief.Size;
+        var wood = new float[size * size];
+        foreach (var tree in trees)
+        {
+            var column = Mathf.RoundToInt(tree.X / Relief.Cell) + Relief.Border;
+            var row = Mathf.RoundToInt(tree.Z / Relief.Cell) + Relief.Border;
+            if (column >= 0 && row >= 0 && column < size && row < size)
+            {
+                wood[(row * size) + column] += Shade;
+            }
+        }
+        Distances.Blur(wood, size, 2);
+        var cleared = areas.Length == 0 ? clearedBefore : (float[])clearedBefore.Clone();
+        foreach (var area in areas)
+        {
+            Fill(relief, cleared, area);
+        }
+
+        var picture = new byte[size * size * 3];
+        static byte Byte(float value) => (byte)Mathf.Clamp((value * 255) + 0.5f, 0, 255);
+        Parallel.For(0, size, row =>
+        {
+            for (var i = row * size; i < (row + 1) * size; i++)
+            {
+                (picture[i * 3], picture[(i * 3) + 1], picture[(i * 3) + 2]) = (Byte(all ? wood[i] : before[i]), Byte(wood[i]), Byte(cleared[i]));
+            }
+        });
+
+        var side = Undergrowth.Tiles(relief);
+        var tiles = Enumerable.Range(0, side * side)
+            .AsParallel()
+            .Where(tile => all || IsDifferent(relief, Undergrowth.Area(tile % side, tile / side), before, wood, clearedBefore, cleared))
+            .Select(tile => (tile, Undergrowth.Find(relief, wood, cleared, tile % side, tile / side)))
+            .ToList();
+        return new(wood, cleared, picture, tiles);
+    }
+
+    private static bool IsDifferent(Relief relief, Rect2 area, float[] woodBefore, float[] wood, float[] clearedBefore, float[] cleared)
+    {
+        for (var z = area.Position.Y; z <= area.End.Y; z += Relief.Cell)
+        {
+            for (var x = area.Position.X; x <= area.End.X; x += Relief.Cell)
+            {
+                if (Mathf.Abs(Mathf.Min(relief.Sample(wood, x, z), 1) - Mathf.Min(relief.Sample(woodBefore, x, z), 1)) > SeenChange
+                    || relief.Sample(cleared, x, z) != relief.Sample(clearedBefore, x, z))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // Marks each corner inside the outline. A line to the east crosses the outline an odd number of times from inside.
+    private static void Fill(Relief relief, float[] cleared, Vector2[] outline)
+    {
+        var (left, right) = (outline.Min(point => point.X), outline.Max(point => point.X));
+        var (top, bottom) = (outline.Min(point => point.Y), outline.Max(point => point.Y));
+        int Corner(float length) => Math.Clamp(Mathf.RoundToInt(length / Relief.Cell) + Relief.Border, 0, relief.Size - 1);
+        for (var row = Corner(top); row <= Corner(bottom); row++)
+        {
+            for (var column = Corner(left); column <= Corner(right); column++)
+            {
+                var (x, z) = ((column - Relief.Border) * Relief.Cell, (row - Relief.Border) * Relief.Cell);
+                var inside = false;
+                for (var i = 0; i < outline.Length; i++)
+                {
+                    var (a, b) = (outline[i], outline[(i + 1) % outline.Length]);
+                    inside ^= a.Y > z != b.Y > z && x < a.X + ((b.X - a.X) * (z - a.Y) / (b.Y - a.Y));
+                }
+                if (inside)
+                {
+                    cleared[(row * relief.Size) + column] = 1;
+                }
+            }
+        }
+    }
+
+    private sealed record Cover(
+        float[] Wood, float[] Cleared, byte[] Picture, List<(int Tile, List<(PlantKind Kind, Copy Copy)> Plants)> Tiles);
+}

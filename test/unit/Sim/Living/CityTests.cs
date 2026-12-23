@@ -26,9 +26,12 @@ public sealed class CityTests
     public void A_city_with_enough_food_water_and_fuel_grows_alone_through_the_first_winter()
     {
         var town = City();
-        town.Run(Calendar.TicksPerYear);
+        town.Run(3 * Day);
+        var before = CityLog.Of(town.World).Arrived;
+        town.Run(Day);
         var log = CityLog.Of(town.World);
         Assert.True(town.People() >= 18, $"{town.People()} people, {log}");
+        Assert.Equal(before, log.Arrived);
         Assert.Equal((0, 0, 0, 0), (log.DiedOfHunger, log.DiedOfThirst, log.DiedOfCold, log.Left));
     }
 

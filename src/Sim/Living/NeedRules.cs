@@ -38,7 +38,7 @@ internal static class NeedRules
         {
             return Refusal.Gone;
         }
-        if (world.Has<Site>(target))
+        if (!Storage.IsReady(world, target))
         {
             return Refusal.NotReady;
         }

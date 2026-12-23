@@ -3,6 +3,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Tests.Living;
 using Xunit;
@@ -91,5 +92,37 @@ public sealed class NoticeTests
         Assert.Equal(3, Find(town, NoticeKind.DiedOfCold)!.Count);
         town.Run(Day + 100);
         Assert.Null(Find(town, NoticeKind.DiedOfCold));
+    }
+
+    // 22 loaves for four people last a little longer than the time that starts a notice.
+    [Theory]
+    [InlineData(12, true)]
+    [InlineData(22, false)]
+    public void The_food_notice_ends_a_little_later_than_it_starts_so_it_does_not_blink(int before, bool stays)
+    {
+        var (town, store) = Hamlet(1, 2, (Good.Bread, before));
+        town.Run(51);
+        Assert.Equal(before == 12, Find(town, NoticeKind.LittleFood) != null);
+        town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 22))));
+        town.Run(100);
+        Assert.Equal(stays, Find(town, NoticeKind.LittleFood) != null);
+    }
+
+    [Fact]
+    public void Unhappy_people_give_a_notice_after_half_a_bad_day_and_it_becomes_urgent_before_they_leave()
+    {
+        var town = new SmallTown();
+        town.WaitUntil(2 * Day);
+        var person = town.Settler(20, 20);
+        void Sad(int since) => town.World.Set(person, new Mood(-50, MoodReasons.None, town.World.Now - since));
+        Sad(0);
+        town.Run(51);
+        Assert.Null(Find(town, NoticeKind.Unhappy));
+        Sad(Day / 2);
+        town.Run(100);
+        Assert.Equal(Severity.Warning, Find(town, NoticeKind.Unhappy)!.Severity);
+        Sad(MigrationSystem.Patience - (Day / 4));
+        town.Run(100);
+        Assert.Equal(Severity.Danger, Find(town, NoticeKind.Unhappy)!.Severity);
     }
 }

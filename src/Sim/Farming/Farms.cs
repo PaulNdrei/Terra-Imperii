@@ -102,6 +102,10 @@ public static class Farms
             world.Set(entity, new Plot(farm.Id, land.FertilityAt(at.X, at.Z), -1));
         }
         world.Set(farm, new Field(cells, first));
+        if (world.Has<Site>(farm))
+        {
+            Construction.MarkTrees(world, farm, cells.Contains);
+        }
     }
 
     private static Refusal CellProblem(Land land, Building farm, Dictionary<Cell, bool> taken, Cell cell)

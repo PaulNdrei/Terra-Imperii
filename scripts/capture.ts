@@ -3,12 +3,13 @@
 // A cloud machine has no graphics card: run it as `xvfb-run bun run capture`.
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { hasError, leaksOf, secondsText } from "./lib/capture-log.ts";
 import { importAssets } from "./lib/import-assets.ts";
 import { giveWay, outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
 
 giveWay();
 
-// This stops a game that hangs. With no graphics card, a start needs about one minute.
+// This stops a game that hangs. With no graphics card, a first start needs about one minute, because it prepares the shaders.
 const mostSeconds = 150;
 const limits = { triangles: 1_500_000, drawCalls: 1500 };
 const project = join(import.meta.dirname, "..", "src", "Game");
@@ -18,14 +19,23 @@ const names = words.filter((word) => !word.startsWith("--"));
 const file = resolve(names[0] ?? join(import.meta.dirname, "..", "captures", "game.png"));
 mkdirSync(dirname(file), { recursive: true });
 
+const seconds: Record<string, number> = {};
+let last = performance.now();
+function lap(): number {
+  const before = last;
+  last = performance.now();
+  return (last - before) / 1000;
+}
 const env = toolEnvironment();
 const build = Bun.spawnSync([programPath("dotnet"), "build", project, "-v", "quiet"], {
   stdout: "inherit",
   env,
 });
 if (build.exitCode !== 0) process.exit(1);
+seconds["build"] = lap();
 const godot = outOfSight(programPath("godot"));
 importAssets();
+seconds["import"] = lap();
 const game = Bun.spawnSync(
   [...godot, "--audio-driver", "Dummy", "--path", project, "--", `--capture=${file}`, ...options],
   {
@@ -34,9 +44,10 @@ const game = Bun.spawnSync(
   },
 );
 const output = game.stdout.toString() + game.stderr.toString();
+console.log(secondsText(seconds, output, lap()));
 if (game.exitedDueToTimeout) console.error(`The game did not close in ${mostSeconds} seconds.`);
 const cost = /CAPTURE triangles=(\d+) drawCalls=(\d+)/.exec(output);
-if (game.exitCode !== 0 || cost === null || /^(SCRIPT )?ERROR/m.test(output)) {
+if (game.exitCode !== 0 || cost === null || hasError(output) || leaksOf(output) !== "") {
   console.error(output);
   process.exit(1);
 }

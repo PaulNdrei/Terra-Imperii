@@ -177,7 +177,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
         if (_isAlone)
         {
             GD.Print($"BENCHMARK {result.ToJson()}");
-            GetTree().Quit();
+            Closing.Quit(GetTree());
             return;
         }
 

@@ -1,4 +1,4 @@
-# A complete start of a city with only the mouse.
+# A complete start of a city with the mouse. The keys only hold the time and close a panel.
 wheel -4
 wait 1.5
 
@@ -39,7 +39,10 @@ expect mode:GivingWork
 click tree
 expect mode:Normal
 
-# A field and a road by a drag. Then a hut, two times without the menu.
+# A field and a road by a drag. Then a hut, two times without the menu. The panel of a person with a large family can
+# cover the place of the field.
+key Esc
+expect selected:0
 click button:B
 click button:D
 drag place:Farm:16,12 ground:46,32

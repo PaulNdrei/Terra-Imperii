@@ -27,6 +27,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
 
     private readonly MouseHand _hand = new();
     private BodyCamera _camera = null!;
+    private int _well;
     private Lead? _lead;
     private string _wanted = "";
     private Vector3 _feet;
@@ -191,7 +192,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         if (_lead is not null)
         {
             // From the eyes, a house is whole. From behind, its roof would hide the body.
-            play.City.OnlyOpen = _camera.IsFirstPerson ? 0 : house;
+            FaceTheWell();
+            play.City.OnlyOpen = _camera.IsFirstPerson ? 0 : Math.Max(house, _well);
         }
         _camera.Follow(_feet, _tall, house != 0, _isLong, (float)delta);
         people.IsNear = _camera.IsActive;
@@ -284,9 +286,21 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         place.Y > land.SurfaceAt(place.X, place.Z) + CameraToGround
         && !land.TreeNear(new(place.X, place.Z), Trunk)
         && !goods.Hides(eyes, place)
-        && !(BuildingAt(place.X, place.Z) is { } house && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
+        && !(BuildingAt(place.X, place.Z) is { } house && house.Id != _well && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
 
-    // A well has no walls. Its roof stays, and the camera stays behind the body.
+    // The roof of a well would hide the body beside it, so it opens. And the camera goes to the side with a free view.
+    private void FaceTheWell()
+    {
+        var cell = new Cell(Mathf.FloorToInt(_feet.X / 2), Mathf.FloorToInt(_feet.Z / 2));
+        var (id, well) = play.City.Views.FirstOrDefault(item => item.Value is { IsReady: true, Building.Type: BuildingType.Well } view && view.Building.Covers(cell));
+        if (id != _well && well is not null)
+        {
+            _camera.Face(new(well.Position.X - _feet.X, well.Position.Z - _feet.Z));
+        }
+        _well = id;
+    }
+
+    // A well has no walls, so the camera stays behind the body.
     private (int Id, BuildingView View)? HouseAt(float x, float z) =>
         BuildingAt(x, z) is { View.Building.Type: not BuildingType.Well } house ? house : null;
 

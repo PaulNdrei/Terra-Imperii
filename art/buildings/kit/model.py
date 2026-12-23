@@ -1,0 +1,115 @@
+"""One building: its parts, its markers and its GLB file."""
+
+import random
+import zlib
+
+import bpy
+from mathutils import Matrix, Vector
+
+from . import bake
+from .mesh import Part
+
+
+class Model:
+    """`body`, `roof` and `interior` are objects that the game shows and hides on their own."""
+
+    def __init__(self, name):
+        self.name = name
+        self.rng = random.Random(zlib.crc32(name.encode()))
+        self.body = Part(self.rng)
+        self.roof = Part(self.rng)
+        self.interior = Part(self.rng, inside=True)
+        self.stages = [Part(self.rng) for _ in range(3)]
+        self.markers = {}
+
+    def marker(self, name, x, y, z=0.12, turn=0.0):
+        """A place for a person or for goods. With turn 0 the person looks to the front (-y)."""
+        self.markers[name] = (x, y, z, turn)
+
+    def work(self, *places):
+        for i, place in enumerate(places, 1):
+            self.marker(f"Work{i}", *place)
+
+    def beds(self, *places):
+        for i, place in enumerate(places, 1):
+            self.marker(f"Bed{i}", *place)
+
+    def finish(self):
+        everything = bake.tree_of([self.body, self.roof, self.interior])
+        open_top = bake.tree_of([self.body, self.interior])
+        bake.paint(self.body, everything, open_top, dusty=True)
+        bake.paint(self.roof, everything, everything)
+        bake.paint(self.interior, open_top, open_top)
+        for stage in self.stages:
+            alone = bake.tree_of([stage])
+            bake.paint(stage, alone, alone)
+
+    def parts(self):
+        named = {"Body": self.body, "Roof": self.roof, "Interior": self.interior}
+        named |= {f"Stage{i}": stage for i, stage in enumerate(self.stages, 1)}
+        return {name: part for name, part in named.items() if part.faces}
+
+
+def painted_material():
+    material = bpy.data.materials.new("Painted")
+    material.use_backface_culling = True
+    nodes = material.node_tree.nodes
+    shader = nodes["Principled BSDF"]
+    shader.inputs["Roughness"].default_value = 0.9
+    shader.inputs["Specular IOR Level"].default_value = 0.25
+    color = nodes.new("ShaderNodeVertexColor")
+    color.layer_name = "Color"
+    # The file holds the painted sRGB numbers, because all materials of the game read them that way
+    # (VertexColorIsSrgb). Blender expects linear light, so it needs this step.
+    linear = nodes.new("ShaderNodeGamma")
+    linear.inputs["Gamma"].default_value = 2.2
+    material.node_tree.links.new(color.outputs["Color"], linear.inputs["Color"])
+    material.node_tree.links.new(linear.outputs["Color"], shader.inputs["Base Color"])
+    return material
+
+
+def add_object(name, part, material):
+    points, index, faces, normals, colors = [], {}, [], [], []
+    for face in part.faces:
+        corners = []
+        for point, normal, color in zip(face.points, face.normals, face.colors):
+            key = (*(round(v, 4) for v in point), *(round(v, 2) for v in normal))
+            if key not in index:
+                index[key] = len(points)
+                points.append(point)
+            corners.append(index[key])
+        if len(set(corners)) != len(corners):
+            corners = [len(points) + i for i in range(len(face.points))]
+            points += face.points
+        faces.append(corners)
+        normals += face.normals
+        colors += face.colors
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(points, [], faces)
+    layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
+    for slot, color in zip(layer.data, colors):
+        slot.color = (*color, 1.0)
+    mesh.normals_split_custom_set([tuple(n) for n in normals])
+    mesh.materials.append(material)
+    thing = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(thing)
+
+
+def export(model, file):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    material = painted_material()
+    for name, part in model.parts().items():
+        add_object(name, part, material)
+    for name, (x, y, z, turn) in model.markers.items():
+        empty = bpy.data.objects.new(name, None)
+        empty.matrix_world = Matrix.Translation(Vector((x, y, z))) @ Matrix.Rotation(turn * 3.14159265 / 180, 4, "Z")
+        bpy.context.scene.collection.objects.link(empty)
+    bpy.ops.export_scene.gltf(
+        filepath=str(file),
+        export_format="GLB",
+        export_yup=True,
+        export_vertex_color="ACTIVE",
+        export_all_vertex_colors=False,
+        export_texcoords=False,
+        export_animations=False,
+    )

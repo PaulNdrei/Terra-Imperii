@@ -33,7 +33,7 @@ internal static class StockPlaces
 {
     private const float Quarter = Mathf.Pi / 2;
 
-    // Seven kinds of goods, up to 80 of each one, must fit in a store. So a sack stands for three, and a block for two.
+    // Eight kinds of goods, up to 80 of each one, must fit in a store. So a sack stands for three, and a block for two.
     private static readonly Form StoreWood = new(3, 1, 8, true, 1.2f);
     private static readonly Form StoreStone = new(3, 1, 4, Units: 2);
     private static readonly Form StoreSacks = new(6, 3, 2, Units: 3);

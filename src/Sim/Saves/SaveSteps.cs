@@ -23,6 +23,16 @@ internal static class SaveSteps
 
         // 5: the knowledge of a city, with its school. An old city has none until the rules are on.
         _ => { },
+
+        // 6: a neighbor knows what its last visitor said. A save from before the neighbors has no relation.
+        saved =>
+        {
+            const string Relation = "Terra.Sim.Diplomacy.Relation";
+            if (saved.Kinds.Any(kind => kind.Name == Relation))
+            {
+                saved.AddField(Relation, "Topic", _ => "None");
+            }
+        },
     ];
 
     /// <summary>The format that this game writes.</summary>

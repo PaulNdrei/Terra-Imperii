@@ -20,12 +20,12 @@ internal static class Topics
 
     public static Topic Choose(World world, int city, int other, Relation relation)
     {
-        // What helps the listener comes first.
-        if (Clock.SeasonOf(world.Now) == Season.Autumn && Pantry.FuelDays(world, other) < EnoughFuel)
+        // What helps the listener comes first, but not two times in a row.
+        if (relation.Topic != Topic.Winter && Clock.SeasonOf(world.Now) == Season.Autumn && Pantry.FuelDays(world, other) < EnoughFuel)
         {
             return Topic.Winter;
         }
-        List<Topic> all = [Topic.Daily];
+        List<Topic> all = [Topic.Daily, Topic.Road];
         if (Clock.SeasonOf(world.Now) != Season.Spring && Pantry.FoodDays(world, 0, city) >= GoodHarvest)
         {
             all.Add(Topic.Harvest);
@@ -48,7 +48,8 @@ internal static class Topics
         {
             all.Add(Topic.Border);
         }
-        // Each answer brings the next topic, so two visits in a row are never the same.
-        return all[relation.Talks % all.Count];
+        // The next one after the last visit, and then from the start again. So the turn of each topic comes, also when
+        // another one stops to be true.
+        return all.Order().Cast<Topic?>().FirstOrDefault(topic => topic > relation.Topic) ?? all.Min();
     }
 }

@@ -27,11 +27,17 @@ Every change, small or not, gets an issue, its own branch, a failing test first 
 
 ## Pick the issue
 
-- **An issue number or link:** implement that issue.
-- **A request in the chat:** that request is the task. Find or create its issue with the `create-issue` skill, then continue.
-- **No input:** take the oldest open issue that has none of the labels `waiting-for-human-check`, `auto-developing` and `requires-human-intervention`.
+Take the issue before all other work, so that no other agent begins it too:
 
-Add the `auto-developing` label to the issue, and assign the person. Do the same for the PR when you open it.
+- **An issue number or link:** `bun run next-issue <number>`.
+- **"The next issue", or no input:** `bun run next-issue`. It takes the free issue that helps most, and it leaves out those that another agent has, that wait for another issue, or that the person wants later.
+- **A request in the chat:** that request is the task. Find or create its issue with the `create-issue` skill. Then take it by its number.
+
+The command needs only Bun and `gh`. It adds the label `auto-developing`, which means "an agent works on this now". Assign the person, and do both for the PR when you open it.
+
+- **When it says no,** do not begin. Take the next one, or tell the person when none is free.
+- **When you stop before the end** and nobody continues, run `bun run next-issue <number> --release`.
+- `bun run next-issue --list` shows which issues are free, taken and blocked. An issue has no need of a look by the person before you take it.
 
 ## Join the work of others
 

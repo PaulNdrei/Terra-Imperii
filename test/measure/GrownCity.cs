@@ -31,6 +31,7 @@ internal static class GrownCity
     [
         (BuildingType.Store, 45), (BuildingType.Well, 30), (BuildingType.Bakery, 45), (BuildingType.Mill, 90),
         (BuildingType.Market, 150), (BuildingType.Temple, 150), (BuildingType.Farm, 20), (BuildingType.WoodCamp, 30),
+        (BuildingType.Sheepfold, 60), (BuildingType.Weaver, 60),
     ];
 
     public static World Create(int people)

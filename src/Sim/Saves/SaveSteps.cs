@@ -44,7 +44,14 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
         },
 
-        // 9: what the player chose before the game. An old city does not know it.
+        // 9: sheep, wool and warm clothes. Nobody has practice in these two trades yet.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Citizens.Skills", "Herding", _ => 0L);
+            saved.AddField("Terra.Sim.Citizens.Skills", "Weaving", _ => 0L);
+        },
+
+        // 10: what the player chose before the game. An old city does not know it.
         _ => { },
     ];
 

@@ -12,7 +12,6 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
-using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
@@ -178,14 +177,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "selected" => play.Selection.Items.Count == number,
             "some" => play.Selection.Items.Count >= number,
             "active" => play.Selection.Active(world).Count == number,
-            "leading" => number == 0 ? direct.Person == 0 : direct.Person > 0,
-            "first-person" => direct.IsFirstPerson,
-            "hands" => world.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
-            "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
-            "busy" => direct.Progress is not null == (number != 0),
-            // The work of the hands is so far, in hundredths.
-            "work" => direct.Progress is { } part && part * 100 >= number,
-            "falls" => world.All<Falling>().Any(),
             "answer" => _answer == parts[1],
             "box" => GetParent().GetChildren().OfType<Controls>().Single().Box is not null == (number != 0),
             "mode" => play.Mode == Enum.Parse<Mode>(parts[1]),
@@ -212,7 +203,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
             "stored" => world.Ours<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) >= number,
             "workers" => world.Ours<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
-            _ when (Life(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            _ when (InBody(parts, number) ?? Life(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }

@@ -71,6 +71,7 @@ public sealed partial class Crowd
             // A farmer works with a basket or with grain in the arms. Then the hands are in front of the body.
             hang = hang.To(new(LoadedArms, Spin.Identity), aim);
         }
+        hang = hang.To(new(Gear.ArmsBeforeEyes(person), Spin.Identity), person.Fights);
         var eye = new Vector3(camera.Origin.X, camera.Origin.Y, camera.Origin.Z);
         var (steady, all) = (person.OnShoulder ? Steady(person.Joints[Bones.Load], _shoulder) : new(Vector3.Zero, Spin.Identity), turn * hang.Turn);
         var place = Vector3.Transform(hang.Place - new Vector3(0, EyeHeight, 0), turn) + Vector3.Transform(steady.Place, all);

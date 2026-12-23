@@ -101,7 +101,7 @@ public sealed partial class Main : Node3D
         if (Arguments.Value("people") is { } people)
         {
             var center = new Vector2(start.X / 1000f, start.Z / 1000f);
-            AddChild(new PeopleDemo(land, center, int.Parse(people, CultureInfo.InvariantCulture), Arguments.Value("parade") is not null));
+            AddChild(new PeopleDemo(land, center, int.Parse(people, CultureInfo.InvariantCulture), Arguments.Value("parade")));
         }
         if (Arguments.Value("remove-trees") is { } count)
         {

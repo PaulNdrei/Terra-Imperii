@@ -12,8 +12,11 @@ from mathutils import Quaternion
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
+from bodies.armor import LEVELS as ARMOR_LEVELS  # noqa: E402
+from bodies.armor import PIECES, WEARERS, make_armor  # noqa: E402
 from bodies.people import OPTIONS, make  # noqa: E402
 from bodies.tools import LOADS, TOOLS, make_thing  # noqa: E402
+from bodies.weapons import LEFT, WEAPONS, make_weapon  # noqa: E402
 from kit.clip import FPS, local  # noqa: E402
 from kit.skeleton import NAMES, OFFSET, PARENT, REST  # noqa: E402
 from moves import all_clips  # noqa: E402
@@ -72,15 +75,21 @@ def armature():
 def add_people(rig):
     for name in OPTIONS:
         for level in range(LEVELS):
-            skin = make(name, level)
-            thing = mesh_of(f"{name}{level}", skin)
-            groups = {bone: thing.vertex_groups.new(name=bone) for bone in NAMES}
-            for i, weights in enumerate(skin.weights):
-                for bone, weight in weights.items():
-                    groups[bone].add([i], weight, "REPLACE")
-            thing.parent = rig
-            thing.modifiers.new("Skeleton", "ARMATURE").object = rig
-            print(f"PERSON {name}{level}: {skin.triangles} triangles")
+            add_skin(rig, f"{name}{level}", make(name, level))
+    for name in WEARERS:
+        for level in range(ARMOR_LEVELS):
+            add_skin(rig, f"{name}Armor{level}", make_armor(name, level))
+
+
+def add_skin(rig, name, skin):
+    thing = mesh_of(name, skin)
+    groups = {bone: thing.vertex_groups.new(name=bone) for bone in NAMES}
+    for i, weights in enumerate(skin.weights):
+        for bone, weight in weights.items():
+            groups[bone].add([i], weight, "REPLACE")
+    thing.parent = rig
+    thing.modifiers.new("Skeleton", "ARMATURE").object = rig
+    print(f"PERSON {name}: {skin.triangles} triangles")
 
 
 def add_clip(rig, clip):
@@ -139,17 +148,18 @@ clips = all_clips()
 for clip in clips:
     add_clip(rig, clip)
 # What the game must know about each clip and each person.
-facts = {clip.name: {"loop": clip.loop, "stride": round(clip.stride, 4)} for clip in clips}
+facts = {clip.name: {"loop": clip.loop, "stride": round(clip.stride, 4)} | clip.facts for clip in clips}
 for clip in clips:
     if clip.strikes:
         facts[clip.name]["hit"] = round(clip.hit(), 3)
 rig["clips"] = json.dumps(facts)
 rig["options"] = json.dumps(OPTIONS)
+rig["armor"] = json.dumps({name: PIECES for name in WEARERS})
 export("people.glb", True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-for name in (*TOOLS, *LOADS):
-    skin = make_thing(name)
+for name in (*TOOLS, *LOADS, *WEAPONS, *LEFT):
+    skin = make_thing(name) if name in TOOLS or name in LOADS else make_weapon(name)
     mesh_of(name, skin)
     print(f"TOOL {name}: {skin.triangles} triangles")
 export("tools.glb", False)

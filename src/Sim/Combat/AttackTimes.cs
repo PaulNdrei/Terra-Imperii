@@ -1,0 +1,44 @@
+namespace Terra.Sim.Combat;
+
+/// <summary>Each way to attack. The names are those of the animations in `people.glb`.</summary>
+public enum Attack : byte
+{
+    CutRight,
+    CutLeft,
+    CutDown,
+    Thrust,
+    CutRightSpear,
+    CutLeftSpear,
+    CutDownSpear,
+    ThrustSpear,
+    DrawBow,
+}
+
+/// <summary>
+/// The three times of an attack, in milliseconds. A tick of the rules has 100, so the rules must add up the milliseconds
+/// and not round each time to ticks. The animations of `art/people` have the same times, and a test compares them, so
+/// change both together.
+/// </summary>
+/// <param name="WindUp">The other person sees the attack come, and has this time to answer.</param>
+/// <param name="Hit">The weapon can meet a person in this time. For a bow, the arrow leaves.</param>
+/// <param name="Recover">The attacker cannot do another thing yet.</param>
+public readonly record struct AttackTimes(int WindUp, int Hit, int Recover)
+{
+    /// <summary>
+    /// A dodge covers this way over the ground at an even speed. It is for a person of 1.70 m. A smaller person makes
+    /// smaller steps, so the rules must give them a shorter way in the same share, or the feet slide.
+    /// </summary>
+    public const int DodgeMillimetres = 1200;
+
+    public const int DodgeMilliseconds = 600;
+
+    public int Total => WindUp + Hit + Recover;
+
+    public static AttackTimes Of(Attack attack) => attack switch
+    {
+        Attack.CutRight or Attack.CutLeft or Attack.CutDown or Attack.Thrust => new(500, 150, 500),
+        Attack.CutRightSpear or Attack.CutLeftSpear or Attack.CutDownSpear or Attack.ThrustSpear => new(600, 150, 600),
+        Attack.DrawBow => new(1400, 100, 600),
+        _ => throw new ArgumentOutOfRangeException(nameof(attack), attack, "This attack has no times."),
+    };
+}

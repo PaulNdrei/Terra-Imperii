@@ -25,6 +25,7 @@ class Pose:
         self.hips = REST[0].copy()
         self.tool = None  # (place, turn) in the world. Without it, the tool sits in the hand.
         self.load = None
+        self.grip = 0.0
         self.miss = 0.0  # metres between a hand and the place that it could not reach
 
     def copy(self):
@@ -154,6 +155,14 @@ class Pose:
         hand = self["HandR"]
         point = self.place("HandR") + turned(hand, grip_offset("R"))
         return point, times(hand, of_axes(-UP, LEFT, FRONT))
+
+    def left_frame(self):
+        """The place and the turn of a thing in the left hand. A fighter turns a shield up in the hand by `grip` degrees,
+        because a wrist cannot bend that far. Without it, the thing looks to the back of the hand.
+        """
+        hand = self["HandL"]
+        sits = times(of_axes(UP, -LEFT, FRONT), around(UP, -self.grip))
+        return self.place("HandL") + turned(hand, grip_offset("L")), times(hand, sits)
 
     # --- inside ----------------------------------------------------------------------------------
 

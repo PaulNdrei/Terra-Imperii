@@ -68,7 +68,9 @@ internal sealed partial class LifePanel : MarblePlate
         var screen = GetViewportRect().Size;
         var top = Mathf.Max(LeastTop, TopBar.End + 6);
         Scale = Vector2.One * Mathf.Min(1, Mathf.Min((screen.X - (2 * Side)) / Size.X, (screen.Y - top - 6) / Size.Y));
-        Position = new(Side, Mathf.Max(top, (screen.Y - (Size.Y * Scale.Y)) * 0.36f));
+
+        // Always the same place, so the buttons do not move away from the mouse when the page changes.
+        Position = new(Side, top);
     }
 
     private void Show(LifeSheet sheet, bool isOther)

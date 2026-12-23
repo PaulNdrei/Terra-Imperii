@@ -50,7 +50,7 @@ internal sealed partial class SelectionPanel
         TipLayer.For(skill, () => new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts["skill.help"]));
         var card = Card(
             Portrait(id),
-            () => $"{PersonWords.Name(World, id)}",
+            () => $"{PersonWords.Name(World, Texts, id)}",
             () => PersonWords.Doing(World, Texts, id),
             PersonWide,
             Live(Style.Paragraph("", PersonWide, 14, Style.SoftInk), () => $"{PersonWords.Job(World, Texts, id)} · {Texts["years", Body.Age(citizen, World.Now)]}"),
@@ -146,7 +146,7 @@ internal sealed partial class SelectionPanel
             Style.Clear(row);
             if (home != 0 && World.TryGet<Building>(new(home), out var building))
             {
-                row.AddChild(new SlotButton(42, "", () => _play.Selection.Click(home, false), _studio.Of(building.Type))
+                row.AddChild(new SlotButton(42, "", () => _play.Selection.Click(home, false), _studio.Of(building))
                 {
                     Name = "Home",
                     Tip = () => new(Texts["home"], Texts[$"building.{building.Type}"]),

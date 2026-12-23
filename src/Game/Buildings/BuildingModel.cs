@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Play.Build;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using SimLand = Terra.Sim.Terrain.Land;
 
 namespace Terra.Game.Buildings;
@@ -15,14 +16,15 @@ internal sealed class BuildingModel
     private const float Smallest = 0.8f;
     private const float Largest = 1.12f;
 
-    private static readonly Dictionary<BuildingType, BuildingModel> Known = [];
+    private static readonly Dictionary<(BuildingType, Civilization), BuildingModel> Known = [];
 
     private readonly Dictionary<string, Mesh> _parts = [];
     private readonly Dictionary<string, Transform3D> _markers = [];
 
-    private BuildingModel(BuildingType type)
+    private BuildingModel(BuildingType type, Civilization builders)
     {
-        var scene = GD.Load<PackedScene>($"res://Buildings/Models/{ModelNames.Of(type)}.glb").Instantiate<Node3D>();
+        Name = ModelNames.Of(type, builders);
+        var scene = GD.Load<PackedScene>($"res://Buildings/Models/{Name}.glb").Instantiate<Node3D>();
         foreach (var node in scene.GetChildren().OfType<Node3D>())
         {
             if (node is MeshInstance3D part)
@@ -35,7 +37,7 @@ internal sealed class BuildingModel
             }
         }
         scene.Free();
-        var kind = BuildingKinds.Of(type);
+        var kind = BuildingKinds.Of(type, builders);
         var body = _parts["Body"].GetAabb();
         var (width, depth) = (kind.Width * SimLand.CellSize / 1000f, kind.Depth * SimLand.CellSize / 1000f);
         var size = Mathf.Clamp(Mathf.Min(width / body.Size.X, depth / body.Size.Z), Smallest, Largest);
@@ -49,6 +51,9 @@ internal sealed class BuildingModel
         Room = new Rect2(roof.Position.X, roof.Position.Z, roof.Size.X, roof.Size.Z).Grow(-Eave);
     }
 
+    /// <summary>The name of the file, such as "egypt/house".</summary>
+    public string Name { get; }
+
     /// <summary>From the model to its site.</summary>
     public Transform3D Fit { get; }
 
@@ -60,8 +65,8 @@ internal sealed class BuildingModel
     /// <summary>The ground under the roof, without the edge that hangs over the walls. Y is south.</summary>
     public Rect2 Room { get; }
 
-    public static BuildingModel Of(BuildingType type) =>
-        Known.TryGetValue(type, out var model) ? model : Known[type] = new(type);
+    public static BuildingModel Of(BuildingType type, Civilization builders) =>
+        Known.TryGetValue((type, builders), out var model) ? model : Known[(type, builders)] = new(type, builders);
 
     /// <summary>The part, or null when the model has none. A well has no interior.</summary>
     public Mesh? Part(string name) => _parts.GetValueOrDefault(name);
@@ -73,14 +78,17 @@ internal sealed class BuildingModel
     public IEnumerable<KeyValuePair<string, Transform3D>> Markers => _markers.Select(item => KeyValuePair.Create(item.Key, Fit * item.Value));
 
     /// <summary>The place of a worker. With more workers than places, two share one.</summary>
-    public Transform3D Work(int number)
+    public Transform3D Work(int number) => Marker($"Work{(number % Math.Max(1, Count("Work"))) + 1}");
+
+    /// <summary>The number of places with this name, such as "Bed" for "Bed1" and "Bed2".</summary>
+    public int Count(string name)
     {
         var count = 0;
-        while (_markers.ContainsKey($"Work{count + 1}"))
+        while (_markers.ContainsKey($"{name}{count + 1}"))
         {
             count++;
         }
-        return Marker($"Work{(number % Math.Max(1, count)) + 1}");
+        return count;
     }
 
     /// <summary>The turn around the vertical axis for a side of the front: south, west, north or east.</summary>

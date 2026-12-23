@@ -4,6 +4,7 @@ using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Benchmark;
 using Terra.Play.Saves;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
 using SimWorld = Terra.Sim.Core.World;
@@ -102,9 +103,13 @@ internal static class Session
     }
 
     // `--map=latium` opens a real place. `--seed=2` and the options of `Demo` make the city of a picture or a test.
+    // `--civilization=egypt` also opens a civilization that is not ready for a player.
     private static Start ForOptions()
     {
-        var start = Arguments.Value("map") is { } map ? New(NewGame.Create(map, [])) : New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
+        var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
+        var start = New(Arguments.Value("map") is { } map
+            ? NewGame.Create(map, [], people)
+            : NewGame.Create(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap, [], people));
         Demo.Prepare(start.World);
 
         // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.

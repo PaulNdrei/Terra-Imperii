@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Terra.Sim.Civilizations;
 
 namespace Terra.Play.Words;
 
@@ -9,14 +10,16 @@ public sealed class Texts
     public static readonly IReadOnlyList<string> Languages = ["es", "en"];
 
     private readonly Dictionary<string, string> _of;
+    private readonly string _end;
 
-    private Texts(string language, Dictionary<string, string> of) => (Language, _of) = (language, of);
+    private Texts(string language, Dictionary<string, string> of, Civilization civilization) =>
+        (Language, _of, _end) = (language, of, $"@{civilization}");
 
     public string Language { get; }
 
     public IEnumerable<string> Keys => _of.Keys;
 
-    public string this[string key] => _of.TryGetValue(key, out var text) ? text : key;
+    public string this[string key] => Find(key) ?? key;
 
     /// <summary>The words with values in the places {0}, {1} and so on. With the value 1, a key with the end `.one` wins.</summary>
     public string this[string key, params object[] values]
@@ -24,10 +27,16 @@ public sealed class Texts
         get
         {
             var one = $"{key}.one";
-            var text = values is [1, ..] && _of.TryGetValue(one, out var single) ? single : this[key];
+            var text = (values is [1, ..] ? Find(one) : null) ?? this[key];
             return string.Format(CultureInfo.InvariantCulture, text, values);
         }
     }
+
+    /// <summary>
+    /// The same words in a city of this civilization. A key can have another text there: `building.Hut@Egypt` wins over
+    /// `building.Hut` in an Egyptian city.
+    /// </summary>
+    public Texts In(Civilization civilization) => new(Language, _of, civilization);
 
     public bool Has(string key) => _of.ContainsKey(key);
 
@@ -42,6 +51,8 @@ public sealed class Texts
     {
         using var file = typeof(Texts).Assembly.GetManifestResourceStream($"{language}.json")
             ?? throw new ArgumentException($"There are no texts in {language}.", nameof(language));
-        return new(language, JsonSerializer.Deserialize<Dictionary<string, string>>(file)!);
+        return new(language, JsonSerializer.Deserialize<Dictionary<string, string>>(file)!, Civilization.Rome);
     }
+
+    private string? Find(string key) => _of.GetValueOrDefault(key + _end) ?? _of.GetValueOrDefault(key);
 }

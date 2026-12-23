@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Orders;
@@ -39,7 +40,7 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     /// <summary>A building with its middle at the pointer.</summary>
     public static Draft At(World world, BuildingType type, Position spot, int turn)
     {
-        var building = Centered(type, spot, turn);
+        var building = Centered(world, type, spot, turn);
         return type switch
         {
             BuildingType.Road => Road(world, Cell.Of(spot), Cell.Of(spot)),
@@ -53,7 +54,7 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     {
         var (east, south) = (spot.X - start.X, spot.Z - start.Z);
         var turn = Math.Abs(east) > Math.Abs(south) ? (east > 0 ? 3 : 1) : south > 0 ? 0 : 2;
-        var building = Centered(BuildingType.Farm, start, turn);
+        var building = Centered(world, BuildingType.Farm, start, turn);
         var goal = Cell.Of(spot);
         var length = Math.Max(Math.Abs(goal.C - building.Entrance.C), Math.Abs(goal.R - building.Entrance.R));
         var count = Math.Clamp(length * 7, LeastField, Farms.MostCells);
@@ -74,10 +75,10 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
             at = dr == 0 || (dc != 0 && OffLine(from, to, stepC) <= OffLine(from, to, stepR)) ? stepC : stepR;
             cells.Add(at);
         }
-        var checks = cells.Select(cell => (cell, Reason: Placement.Check(world, new(BuildingType.Road, cell.C, cell.R, 0)))).ToArray();
+        var checks = cells.Select(cell => (cell, Reason: Placement.Check(world, Culture.Plan(world, BuildingType.Road, cell.C, cell.R, 0)))).ToArray();
         var bad = checks.Where(check => check.Reason != Refusal.None).ToArray();
         return new(
-            new(BuildingType.Road, from.C, from.R, 0),
+            Culture.Plan(world, BuildingType.Road, from.C, from.R, 0),
             new(cells),
             bad.Length == cells.Count ? bad[0].Reason : Refusal.None,
             [.. bad.Select(check => check.cell)]);
@@ -93,9 +94,9 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     private static long OffLine(Cell from, Cell to, Cell at) =>
         Math.Abs(((long)(to.C - from.C) * (at.R - from.R)) - ((long)(to.R - from.R) * (at.C - from.C)));
 
-    private static Building Centered(BuildingType type, Position spot, int turn)
+    private static Building Centered(World world, BuildingType type, Position spot, int turn)
     {
-        var shape = new Building(type, 0, 0, turn);
+        var shape = Culture.Plan(world, type, 0, 0, turn);
         int First(int at, int cells) => (int)Math.Round((at / (double)Land.CellSize) - (cells / 2.0));
         return shape with { Column = First(spot.X, shape.Columns), Row = First(spot.Z, shape.Rows) };
     }

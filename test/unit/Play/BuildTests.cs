@@ -2,6 +2,7 @@ using System.Text.Json;
 using Terra.Play.Build;
 using Terra.Play.Goods;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
@@ -144,6 +145,19 @@ public sealed class BuildTests
         Assert.Equal(Refusal.SomethingInTheWay, At(BuildingType.Hut, 26, 20).Reason);
     }
 
+    [Fact]
+    public void A_plan_in_an_Egyptian_city_has_the_size_and_the_look_of_Egypt()
+    {
+        var world = NewGame.Create(12, [], Civilization.Egypt);
+        var spot = world.All<Land>()[0].Component.Start;
+        var well = Draft.At(world, BuildingType.Well, spot, 0).Building;
+        Assert.Equal((Civilization.Egypt, 4, 3), (well.Builders, well.Columns, well.Rows));
+        Assert.Equal(Civilization.Egypt, Draft.Road(world, new(5, 5), new(8, 5)).Building.Builders);
+        OrderSystem.Give(world, new PlaceBuilding(BuildingType.Well, 20, 20, 0));
+        Assert.Equal((Civilization.Egypt, 4), (Waiting.Drafts(world)[0].Building.Builders, Waiting.Drafts(world)[0].Building.Columns));
+        Assert.All(new QuarryGround(world).Places(0), place => Assert.Equal(Civilization.Egypt, place.Builders));
+    }
+
     // The rules know only the cells of a site, and the picture only the model. This test keeps them together.
     [Fact]
     public void Each_model_fits_on_its_site_nearly_in_real_size()
@@ -153,17 +167,18 @@ public sealed class BuildTests
         {
             root = Path.GetDirectoryName(root)!;
         }
-        foreach (var type in Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Road))
+        foreach (var (type, civilization) in Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Road)
+            .SelectMany(type => Enum.GetValues<Civilization>().Select(civilization => (type, civilization))))
         {
-            var file = File.ReadAllBytes(Path.Combine(root, "src", "Game", "Buildings", "Models", $"{ModelNames.Of(type)}.glb"));
+            var file = File.ReadAllBytes(Path.Combine(root, "src", "Game", "Buildings", "Models", $"{ModelNames.Of(type, civilization)}.glb"));
             using var json = JsonDocument.Parse(file.AsMemory(20, BitConverter.ToInt32(file, 12)));
             var body = json.RootElement.GetProperty("nodes").EnumerateArray().Single(node => node.GetProperty("name").GetString() == "Body");
             var mesh = json.RootElement.GetProperty("meshes")[body.GetProperty("mesh").GetInt32()];
             var points = json.RootElement.GetProperty("accessors")[mesh.GetProperty("primitives")[0].GetProperty("attributes").GetProperty("POSITION").GetInt32()];
             double Length(int axis) => points.GetProperty("max")[axis].GetDouble() - points.GetProperty("min")[axis].GetDouble();
-            var kind = BuildingKinds.Of(type);
+            var kind = BuildingKinds.Of(type, civilization);
             var scale = Math.Min(kind.Width * 2 / Length(0), kind.Depth * 2 / Length(2));
-            Assert.True(scale is > 0.78 and < 1.35, $"{type}: scale {scale:F2}");
+            Assert.True(scale is > 0.78 and < 1.35, $"{civilization} {type}: scale {scale:F2}");
         }
     }
 }

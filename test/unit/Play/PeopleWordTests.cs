@@ -67,12 +67,12 @@ public sealed class PeopleWordTests
         Assert.Equal(LastName(parents.Man)[..^2], LastName(child)[..^1]);
 
         // The name of the child stays when the father is gone.
-        var name = PersonWords.Name(town.World, child.Id);
+        var name = PersonWords.Name(town.World, English, child.Id);
         town.World.Destroy(parents.Man);
         Assert.Equal(["Mother", "Sister"], FamilyWords.Of(town.World, child.Id).Select(relative => relative.Kin));
-        Assert.Equal(name, PersonWords.Name(town.World, child.Id));
+        Assert.Equal(name, PersonWords.Name(town.World, English, child.Id));
 
-        string LastName(Entity person) => PersonWords.Name(town.World, person.Id).Split(' ')[1];
+        string LastName(Entity person) => PersonWords.Name(town.World, English, person.Id).Split(' ')[1];
     }
 
     [Fact]

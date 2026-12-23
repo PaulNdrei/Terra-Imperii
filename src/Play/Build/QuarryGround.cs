@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -25,7 +26,7 @@ public sealed class QuarryGround
     {
         _world = world;
         var land = world.All<Land>()[0].Component;
-        _places = [.. Enumerable.Range(0, 4).Select(turn => Task.Run<IReadOnlyList<Building>>(() => Search(land, turn)))];
+        _places = [.. Enumerable.Range(0, 4).Select(turn => Task.Run<IReadOnlyList<Building>>(() => Search(land, Culture.Plan(world, BuildingType.Quarry, 0, 0, turn))))];
     }
 
     /// <summary>Each place where the land itself allows a quarry. Another building can still be in the way.</summary>
@@ -69,7 +70,7 @@ public sealed class QuarryGround
         return places.FirstOrDefault(place => Placement.Check(world, place) == Refusal.None && ways.CanReach(world, Cell.Of(from), place.Entrance));
     }
 
-    private static List<Building> Search(Land land, int turn)
+    private static List<Building> Search(Land land, Building wish)
     {
         var isGood = new bool[land.Columns * land.Rows];
         for (var i = 0; i < isGood.Length; i++)
@@ -80,7 +81,7 @@ public sealed class QuarryGround
         List<Building> places = [];
         for (var i = 0; i < isGood.Length; i++)
         {
-            var place = new Building(BuildingType.Quarry, i % land.Columns, i / land.Columns, turn);
+            var place = wish with { Column = i % land.Columns, Row = i / land.Columns };
             if (isGood[i] && place.Column + place.Columns <= land.Columns && place.Row + place.Rows <= land.Rows
                 && place.Cells().All(cell => isGood[(cell.R * land.Columns) + cell.C]) && IsLevel(land, place))
             {

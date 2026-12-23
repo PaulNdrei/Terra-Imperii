@@ -49,7 +49,7 @@ public sealed class NoticeTests
         World.Set(child, World.Get<Citizen>(child) with { Sex = Sex.Male });
         Tell(NoticeKind.Birth, Severity.Info, 1, Settlers.Day);
         Tell(NoticeKind.FamilyLeft, Severity.Warning, 4, Settlers.Day);
-        Assert.Equal(["4 people left the city", $"A boy was born: {PersonWords.Name(World, child.Id)}"], Lines());
+        Assert.Equal(["4 people left the city", $"A boy was born: {PersonWords.Name(World, English, child.Id)}"], Lines());
         _town.WaitUntil(1_300);
         Assert.Equal(["4 people left the city"], Lines());
         _town.WaitUntil(3_100);

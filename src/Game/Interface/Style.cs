@@ -1,25 +1,50 @@
 using Godot;
+using Terra.Play.Civilizations;
 using Terra.Play.Words;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The colors, the letters and the boxes of the Roman frame.</summary>
+/// <summary>The colors, the letters and the boxes of the panels. The colors come from the civilization of the city.</summary>
 internal static class Style
 {
-    public static readonly Color Marble = new("f4eddf");
-    public static readonly Color MarbleShade = new("e2d6c0");
-    public static readonly Color Bronze = new("a9773a");
-    public static readonly Color BronzeLight = new("e0b468");
-    public static readonly Color BronzeDark = new("6b4520");
-    public static readonly Color Terracotta = new("b4512f");
-    public static readonly Color TerracottaDark = new("8a3a20");
-    public static readonly Color Ink = new("3b271a");
-    public static readonly Color SoftInk = new("6e5642");
     public static readonly Color Good = new("5d7a2c");
     public static readonly Color Care = new("c07f16");
     public static readonly Color Bad = new("b03a24");
 
     private static Font? _title;
+
+    // The names are the Roman ones. Another civilization has other colors in the same places.
+    public static Color Marble { get; private set; }
+
+    public static Color MarbleShade { get; private set; }
+
+    public static Color Bronze { get; private set; }
+
+    public static Color BronzeLight { get; private set; }
+
+    public static Color BronzeDark { get; private set; }
+
+    public static Color Terracotta { get; private set; }
+
+    public static Color TerracottaDark { get; private set; }
+
+    public static Color Ink { get; private set; }
+
+    public static Color SoftInk { get; private set; }
+
+    /// <summary>The colors of the civilization. A panel keeps them, so this comes before the first panel.</summary>
+    public static void Take(Palette colors)
+    {
+        Marble = new(colors.Ground);
+        MarbleShade = new(colors.GroundShade);
+        Bronze = new(colors.Border);
+        BronzeLight = new(colors.BorderLight);
+        BronzeDark = new(colors.BorderDark);
+        Terracotta = new(colors.Band);
+        TerracottaDark = new(colors.BandDark);
+        Ink = new(colors.Ink);
+        SoftInk = new(colors.SoftInk);
+    }
 
     /// <summary>Letters with small feet, as on a Roman stone. Each system has one of them.</summary>
     public static Font Title => _title ??= new SystemFont

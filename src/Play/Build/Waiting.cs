@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -15,9 +16,9 @@ public static class Waiting
     [
         .. world.All<PendingOrder>().Select(item => item.Component.Order).Select(order => order switch
         {
-            PlaceBuilding place => new Draft(new(place.Type, place.Column, place.Row, place.Turn), new([]), Refusal.None, []),
-            PlaceFarm farm => new Draft(new(BuildingType.Farm, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),
-            PlaceRoad road => new Draft(new(BuildingType.Road, road.Cells[0].C, road.Cells[0].R, 0), road.Cells, Refusal.None, []),
+            PlaceBuilding place => new Draft(Culture.Plan(world, place.Type, place.Column, place.Row, place.Turn), new([]), Refusal.None, []),
+            PlaceFarm farm => new Draft(Culture.Plan(world, BuildingType.Farm, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),
+            PlaceRoad road => new Draft(Culture.Plan(world, BuildingType.Road, road.Cells[0].C, road.Cells[0].R, 0), road.Cells, Refusal.None, []),
             _ => null,
         }).OfType<Draft>(),
     ];

@@ -55,7 +55,7 @@ internal static class RuleNotices
             NoticeKind.Freezing when Find(world, NoticeKind.LittleFuel) is { } fuel =>
                 texts[notice.Count == 1 ? "notice.Freezing.fuel-one" : "notice.Freezing.fuel", notice.Count, texts["units.Wood", fuel.Count]],
             NoticeKind.Birth when notice.Count == 1 && Youngest(world) is { } child =>
-                texts[$"notice.Birth.{world.Get<Citizen>(new(child)).Sex}", PersonWords.Name(world, child)],
+                texts[$"notice.Birth.{world.Get<Citizen>(new(child)).Sex}", PersonWords.Name(world, texts, child)],
             _ => texts[notice.Key, notice.Count],
         };
         return new(

@@ -49,7 +49,16 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 **Ask `Sights`, and never read the things of another city from the world.** `Sights.Of(world, viewer, place or thing)` gives `Unknown`, `Remembered` or `Seen`. `Sights.Remembered` gives the buildings of others as they were at the last look, also those that are gone now. `Sights.LastLook` says how old the news is, and `Sights.Knows` says if a city knows where another one lives.
 
-A viewer is the number of a city, or of a person on the way to another city. `SightMap` is a component of the viewer. The one of the first city is on the land. The city hears the story of a traveller when the way is over. A citizen can get a map in the same way later (#23).
+A viewer is the number of a city, or of a person on the way to another city. `SightMap` is a component of the viewer. The one of the first city is on the land. The city hears the story of a traveller who comes home, and then the map of that person goes away. So a map on a person always means a story that the city waits for. For #23, `SightMap` and `Sights.Of` work for each citizen, but the map that a citizen keeps needs its own component, or `SightSystem` takes it away.
+
+Four things to know before you draw the fog (#162):
+
+- With fog, `Sights.Remembered` can list a building that `Sights.Of` calls `Unknown` for a moment, because each city looks once in a second. Ask `Sights.Of` for each building before you draw it.
+- The trees and the piles have no memory. Read live, a felled tree also goes away on remembered land.
+- A remembered farm has no field.
+- An order for a remembered building that is gone gets the answer `Gone`. So the player learns something that nobody saw.
+
+And before the neighbor thinks with it (#163): a map holds no buildings of its own city and no number of people, and it does not say who told the news.
 
 Not all of the game asks yet: the screen (#162) and the mind of the neighbor (#163) still know all, so a new game has absolute vision. `NewGame.Create(..., vision: new(IsMapKnown: true, HasFog: true))` turns the fog on, for example in a test.
 

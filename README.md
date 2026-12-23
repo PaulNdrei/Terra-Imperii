@@ -6,7 +6,7 @@
 
 ![The town at sunset, beside the sea](site/media/hero.webp)
 
-Each person has a name, an age, a body and a trade. Someone carries each log and each stone by hand. The town goes through the day, the night and the seasons, and nobody rushes you.
+Each person has a name, an age, a body and a trade. Someone carries each log and each stone by hand. People live in families, and they get hungry, cold and tired. You can enter the body of anyone and work with your own hands. The town goes through the day, the night and the seasons, and nobody rushes you.
 
 | ![One citizen is selected, and a panel shows who he is](site/media/citizen-en.webp) | ![A baker works in a bakery with an open roof](site/media/bakery.webp) |
 | :---------------------------------------------------------------------------------: | :--------------------------------------------------------------------: |
@@ -14,7 +14,7 @@ Each person has a name, an age, a body and a trade. Someone carries each log and
 
 ![The town in winter, with snow on the roofs](site/media/winter.webp)
 
-The game is young. Families and their needs, saved cities, the control of one body and a first neighbor come in the next versions. The game updates itself, so they arrive on their own.
+The game is young. Saved cities and a first neighbor come in the next versions. The game updates itself, so they arrive on their own.
 
 ## Install
 

@@ -95,6 +95,9 @@ internal sealed partial class MotionCheck : Node3D
     {
         var view = shot.View;
         _game.CloseRoofs(shot.IsClosed);
+
+        // While the camera holds, a fade must wait too. If not, it would jump for the pictures of the way.
+        Engine.TimeScale = shot.Look == Look.Hold ? 0 : 1;
         if (view.Zoom > 0)
         {
             _city.Set(view);

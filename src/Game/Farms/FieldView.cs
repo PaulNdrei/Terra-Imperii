@@ -11,7 +11,9 @@ internal sealed partial class FieldView : Node3D
 {
     private const float Row = 0.8f;
     private const float Between = 0.62f;
-    private const float PlantRange = 330;
+
+    // The shader makes each plant small before this distance. The rest of the field gives the room for its size.
+    private const float PlantRange = 330 + 80;
     private const int Values = 16;
 
     private readonly MultiMesh _plants;

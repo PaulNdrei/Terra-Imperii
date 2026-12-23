@@ -1,0 +1,99 @@
+; Stones for the temple. One caller sings a line, and the team answers. The claps keep the rope in time.
+; It starts on A, where the morning ends. Its last chord has the E that starts the evening.
+title     Stones for the temple
+output    Music/egyptian/work
+mode      a aeolian
+tempo     90
+seed      503
+tail      6
+
+part harp   harp       pan -0.18 level 1    space 0.26
+part flute  long-flute pan 0.24  level -2.5 space 0.40
+part twins  clarinet   pan -0.24 level -4   space 0.34
+part drone  clarinet   pan 0.05  level -8   space 0.55
+part hands  hands      pan 0.25  level -4   space 0.34
+part rings  sistrum    pan -0.45 level -7   space 0.42
+
+; Two bars for the caller, two bars for the team.
+phrase call-a
+  e4:.5 g4:.5 a4:2 g4:1 | e4:.5 d4:.5 e4:2 r:1
+phrase answer-a
+  g4:.5 a4:.5 c5:1 a4:1 g4:1 | a4:2 r:2
+phrase call-b
+  a4:.5 c5:.5 d5:2 c5:1 | a4:.5 g4:.5 a4:2 r:1
+phrase answer-b
+  c5:.5 a4:.5 g4:1 e4:.5 g4:.5 g4:1 | a4:2 r:2
+phrase calls
+  call-a | r:8 | call-b | r:8
+phrase answers
+  r:8 | answer-a | r:8 | answer-b
+; The rope goes tight, and the stone slides.
+phrase slide-a
+  e5:2 c5:.5 d5:.5 a4:1 | c5:1 a4:.5 g4:.5 f4:1 r:1 | a4:1 c5:.5 a4:.5 g4:1 e4:1 | g4:3 r:1
+phrase slide-b
+  d5:1 c5:.5 a4:.5 c5:1 g4:1 | a4:.5 c5:.5 a4:1 g4:1 r:1 | e4:.5 g4:.5 a4:1 g4:.5 e4:.5 d4:1 | e4:3 r:1
+phrase pull
+  a2:1.5 e3:.5 a3:1 e3:1
+phrase light
+  a2:2 e3:2
+phrase pulls
+  pull | pull | pull^+2 | pull | pull^+3 | pull | pull^+2 | pull
+phrase lights
+  light | light | light^+2 | light | light^+3 | light | light^+2 | light
+phrase slide-pulls
+  pull | pull^-2 | pull | pull^+2 | pull^+3 | pull^-2 | pull^+2 | pull
+phrase beat
+  pat:1 clap:1 pat:1 clap:.5 pat:.5
+phrase easy
+  pat:2 clap:2
+; Noon in the shade: the tune of the river. Its last note turns to A.
+phrase river
+  d4:1.5 e4:.5 g4:2 | a4:3 r:1 | g4:.5 a4:.5 c5:1.5 a4:.5 g4:1 | d4:3 r:1
+  e4:.5 g4:.5 a4:1 c5:2 | d5:3 r:1 | c5:.5 a4:.5 g4:1 e4:1 g4:1 | a4:3 r:1
+
+section rope 16
+  hands   p easy*2 mp beat*2
+  harp    p light light mp pull pull
+
+section team 32
+  twins   mf calls
+  harp    mp lights
+  flute   mp answers
+  hands   p easy beat easy beat easy beat easy beat
+
+section more 32 slow 1
+  twins   mf calls
+  flute   mf answers
+  harp    mf pulls
+  drone   r:8 pp c3:3.5 r:.5 a3:3.5 r:8.5 c3:3.5 r:.5 a3:3.5 r:.5
+  hands   mp beat*8
+  rings   r:8 pp shake:2 shake:2 shake:2 r:10 shake:2 shake:2 shake:2 r:2
+
+section slide 32 slow 2
+  flute   mf slide-a mp slide-b
+  harp    mf slide-pulls
+  hands   mp beat*3 easy beat*3 r:4
+
+section noon 32 tempo 0.82 slow 3
+  flute   p river
+  harp    p g2:2 d3:2 d2:2 a2:2 c3:2 g3:2 g2:2 d3:2 c3:2 g3:2 g2:2 d3:2 c3:2 g3:2 a2:4
+  rings   ppp shake:8 shake:8 shake:8 shake:8
+
+section again 32
+  twins   mf calls
+  flute   mf answers
+  harp    mf pulls
+  hands   mp beat*8
+  rings   r:8 pp shake:2 shake:2 shake:2 r:10 shake:2 shake:2 shake:2 r:2
+
+section last-stone 32 slow 2
+  flute   f slide-a mf slide-b
+  twins   mp slide-a~ slide-b~
+  harp    mf slide-pulls
+  hands   mf beat*3 easy beat*3 r:4
+  rings   pp shake:4 shake:4 shake:4 shake:4 shake:4 shake:4 shake:4 shake:4
+
+section rest 16 tempo 0.9 slow 7
+  twins   mp e4:.5 g4:.5 a4:2 r:5 p e4:.5 d4:.5 e4:3 r:4
+  harp    p light light a2:2 e3:1 pp a2+e3+a3:5/
+  hands   p easy pp easy r:8

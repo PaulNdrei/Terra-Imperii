@@ -9,12 +9,12 @@ from pathlib import Path
 
 import numpy as np
 
-from perform import STRINGS, Clock, choir_length, held, part_notes
+from perform import CHOIRS, STRINGS, Clock, choir_length, held, part_notes
 from score import INSTRUMENTS, Score, parse
 
 SEMITONES = [0, 2, 4, 5, 7, 9, 11]
 # The seconds that a string of 220 Hz needs to fall by 20 dB, from `measure.py instruments`.
-AUDIBLE = {"lyre": 1.1, "kithara": 1.4}
+AUDIBLE = {"lyre": 1.1, "kithara": 1.4, "harp": 1.4, "kinnor": 0.9}
 
 
 @dataclass(frozen=True)
@@ -45,7 +45,7 @@ def _tones(score: Score, clock: Clock) -> list[Tone]:
                 if part.instrument in STRINGS:
                     length = min(held(notes, place, STRINGS[part.instrument][1]),
                                  AUDIBLE[part.instrument] * (220 / freq) ** 0.55)
-                elif part.instrument == "choir":
+                elif part.instrument in CHOIRS:
                     length = choir_length(note, notes[place + 1] if place + 1 < len(notes) else None)
                 else:
                     length = note.length

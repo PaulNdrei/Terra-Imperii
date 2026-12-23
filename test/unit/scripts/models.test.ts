@@ -21,13 +21,20 @@ const names = all.filter((name) => !roads.includes(name));
 const small = [
   ...["brick-house", "hut", "market-stalls", "well", "wood-camp"],
   ...["egypt/house", "egypt/market", "egypt/well"],
+  ...["carthage/house", "carthage/market"],
+  ...["greece/house", "greece/stoa"],
 ];
 const withRooms = names.filter((name) => !["well", "egypt/well"].includes(name));
 // The fire of a home can go out, so its flames are a part of their own.
-const withFlame = ["hut", "brick-house", "egypt/house", "egypt/villa"];
+const withFlame = [
+  ...["hut", "brick-house", "egypt/house", "egypt/villa"],
+  ...["carthage/house", "carthage/mansion", "greece/house", "greece/porch-house"],
+];
 const sleepers: Record<string, number> = {
   ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
   ...{ "egypt/house": 2, "egypt/villa": 3 },
+  ...{ "carthage/house": 2, "carthage/mansion": 3 },
+  ...{ "greece/house": 2, "greece/porch-house": 3 },
 };
 
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
@@ -61,6 +68,14 @@ test("the mark of a model covers the tools of its own set and the kit, and nothi
   expect(egyptian).toEqual(expect.arrayContaining(["egypt/well.py", "egypt/build.py", "kit/mesh.py"]));
   expect(egyptian).toContain("egypt/shared/palette.py");
   expect(egyptian).not.toContain("build.py");
+});
+
+test("the first Greek set has its eight buildings", () => {
+  expect(all.filter((name) => name.startsWith("greece/")).sort()).toEqual(
+    ["bakery", "house", "oil-press", "porch-house", "pottery", "stoa", "store", "temple"].map(
+      (name) => `greece/${name}`,
+    ),
+  );
 });
 
 test("no name builds every model, and an unknown name is an error", () => {

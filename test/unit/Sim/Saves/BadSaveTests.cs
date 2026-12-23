@@ -98,7 +98,7 @@ public sealed class BadSaveTests : IDisposable
     public void A_file_that_grows_when_it_opens_stops_at_the_limit()
     {
         // Millions of entities with an empty record take one byte in the file and a hundred in the memory.
-        Numbers(0, int.MaxValue, 1, 1, int.MaxValue, 1, 1).Text("Terra.Sim.Orders.Controlled").Numbers(0);
+        Numbers(0, WorldReader.MostEntities, 1, 1, int.MaxValue, 1, 1).Text("Terra.Sim.Orders.Controlled").Numbers(0);
         var pair = (byte[])[2, 2];
         for (var i = 0; i < 20_000_000; i++)
         {
@@ -107,8 +107,21 @@ public sealed class BadSaveTests : IDisposable
         Assert.InRange(Refuses(), 0, WorldReader.MostMemory * 2);
     }
 
+    [Fact]
+    public void Entities_far_from_each_other_stop_at_the_limit_too()
+    {
+        // The world keeps the entities in parts. Here each one is alone in its part, so it takes much more memory.
+        Numbers(0, WorldReader.MostEntities, 1, 1, int.MaxValue, 1, 1).Text("Terra.Sim.Orders.Controlled").Numbers(0);
+        for (var i = 0; i < 1_000_000; i++)
+        {
+            Numbers(64, 1);
+        }
+        Assert.InRange(Refuses(), 0, WorldReader.MostMemory * 2);
+    }
+
     [Theory]
     [InlineData(-1, 9, 1)]
+    [InlineData(0, int.MaxValue, 1)]
     [InlineData(long.MaxValue, 9, 1)]
     [InlineData(0, 5_000_000_000, 1)]
     [InlineData(0, 9, -1)]

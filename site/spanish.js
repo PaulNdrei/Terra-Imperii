@@ -20,11 +20,11 @@ window.spanish = {
   "person.title": "Cada persona es alguien",
   "person.text":
     "Haz clic en cualquiera y síguelo. Cada habitante tiene nombre, edad, cara, cuerpo y un oficio que mejora con la práctica.",
-  "hands.title": "Entra en su cuerpo",
-  "hands.text":
-    "Baja del cielo y sé uno de ellos. Recorre tus propios caminos, corta la leña con tus manos y llévala a casa.",
-  "hands.alt":
-    "En primera persona: dos manos talan un árbol con un hacha, y detrás se ve la aldea al sol de la tarde",
+  "body.title": "Entra en su cuerpo",
+  "body.text":
+    "Baja del cielo y mira el pueblo con sus ojos. Pasea por tus calles, lleva un tronco al almacén y crúzate con tus vecinos.",
+  "body.alt":
+    "Una mujer con un tronco al hombro camina entre dos cabañas, por una calle de piedra que lleva al almacén",
   "family.title": "Una familia junto al fuego",
   "family.text":
     "La gente vive junta, tiene hijos y se hace mayor. Pasa hambre, sed, sueño y frío, así que una noche de invierno pide fuego y leña suficiente.",

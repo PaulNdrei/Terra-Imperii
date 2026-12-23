@@ -69,6 +69,7 @@ export function uploadMedia(site: string): string[] {
       "release",
       "create",
       mediaRelease,
+      ...inRepository,
       "--prerelease",
       "--latest=false",
       "--title",

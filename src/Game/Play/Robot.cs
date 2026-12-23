@@ -106,7 +106,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Press(words[1], 2);
                 break;
             case "hold":
-                await Press(words[1], 2, Number(words[2]));
+                // `hold W 9 V 2`: the key V comes after 2 seconds, and the body goes on.
+                await Hold(words);
                 break;
             case "frames":
                 // Only for a person who looks for a stall. A test must not depend on it.
@@ -178,7 +179,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "leading" => number == 0 ? direct.Person == 0 : direct.Person > 0,
             "first-person" => direct.IsFirstPerson,
             "hands" => world.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
-            "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1],
+            "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
             "busy" => direct.Progress is not null == (number != 0),
             "answer" => _answer == parts[1],
             "box" => GetParent().GetChildren().OfType<Controls>().Single().Box is not null == (number != 0),

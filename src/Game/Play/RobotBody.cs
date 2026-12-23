@@ -51,6 +51,18 @@ internal sealed partial class Robot
         }
     }
 
+    // Holds a key. Another one can come in the middle.
+    private async Task Hold(string[] words)
+    {
+        var held = Press(words[1], 2, Number(words[2]));
+        if (words is [_, _, _, var other, var after])
+        {
+            await Seconds(Number(after));
+            await Press(other, 2);
+        }
+        await held;
+    }
+
     // Turns to a thing.
     private async Task Aim(Vector2 to)
     {

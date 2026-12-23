@@ -24,13 +24,13 @@ internal sealed class Ledger
         {
             Add(errand, world.Get<Hands>(person));
         }
-        foreach (var (person, job) in world.All<Job>())
+        foreach (var (person, hands) in world.All<Hands>())
         {
             // A person who brings the tool back is already in the list of coming goods.
-            if (world.Get<Hands>(person).HasTool
+            if (hands.HasTool && hands.ToolHome != 0
                 && !(world.TryGet<Errand>(person, out var errand) && errand is { Kind: ErrandKind.Haul, Good: Good.Tool }))
             {
-                _toolsOut[job.Workplace] = _toolsOut.GetValueOrDefault(job.Workplace) + 1;
+                _toolsOut[hands.ToolHome] = _toolsOut.GetValueOrDefault(hands.ToolHome) + 1;
             }
         }
     }

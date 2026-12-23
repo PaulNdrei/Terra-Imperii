@@ -64,7 +64,9 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 {
                     Storage.Change(world, target, act.Good, -taken);
                 }
-                world.Set(person, hands.With(act.Good, taken));
+                var isWorkplace = world.TryGet<Building>(target, out var place) && place.Kind.NeedsTool;
+                hands = hands.With(act.Good, taken);
+                world.Set(person, act.Good == Good.Tool && isWorkplace ? hands with { ToolHome = target.Id } : hands);
                 break;
             case Deed.Put:
                 var put = ActionRules.Units(world, person, act);

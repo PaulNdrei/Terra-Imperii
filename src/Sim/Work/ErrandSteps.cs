@@ -15,6 +15,10 @@ internal static class ErrandSteps
     public static Act? Next(World world, Ways ways, Entity person, Errand errand)
     {
         var hands = world.Get<Hands>(person);
+        if (PutAway(world, ways, person, errand, hands) is { } first)
+        {
+            return first;
+        }
         if (errand.Kind == ErrandKind.Haul)
         {
             return Haul(world, ways, person, errand, hands);
@@ -53,6 +57,33 @@ internal static class ErrandSteps
             : GoTo(world, ways, person, new(errand.From)) ?? Act.Take(new(errand.From), errand.Good, errand.Amount);
     }
 
+    // An order can come to a person whose hands are not free. The old load goes to the ground, and the tool goes home.
+    private static Act? PutAway(World world, Ways ways, Entity person, Errand errand, Hands hands)
+    {
+        var isHaul = errand.Kind == ErrandKind.Haul;
+        if (isHaul && errand.From == 0)
+        {
+            return null;
+        }
+        var fits = isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Harvest && hands.Load == Good.Grain;
+        if (hands.Load != Good.None && !fits)
+        {
+            return Act.Drop(hands.Load, hands.Amount);
+        }
+        var keepsTool = isHaul
+            ? hands.ToolHome == 0 && (errand.Good == Good.Tool || GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good)
+            : errand.Kind != ErrandKind.Build
+                && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To)));
+        if (!hands.HasTool || keepsTool)
+        {
+            return null;
+        }
+        var home = new Entity(hands.ToolHome);
+        return world.Has<Building>(home) && Storage.Room(world, home, Good.Tool) > 0
+            ? GoTo(world, ways, person, home) ?? Act.Put(home, Good.Tool, 1)
+            : Act.Drop(Good.Tool, 1);
+    }
+
     // The tool of the workplace, if the work needs one and it is there.
     private static Act? Tool(World world, Ways ways, Entity person, Errand errand, Hands hands)
     {
@@ -62,6 +93,7 @@ internal static class ErrandSteps
         }
         var workplace = new Entity(job.Workplace);
         return world.TryGet<Building>(workplace, out var building) && building.Kind.NeedsTool
+            && building.Kind.Skill == ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To))
             && world.TryGet<Stock>(workplace, out var stock) && stock.Held[Good.Tool] > 0
                 ? GoTo(world, ways, person, workplace) ?? Act.Take(workplace, Good.Tool, 1)
                 : null;

@@ -9,7 +9,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from earth import Window
+from earth import Window, fill
 
 CELL = 2
 # The file has one point for each 4 cells. ETOPO has nothing finer at this scale.
@@ -101,6 +101,17 @@ def open_sea(height: np.ndarray) -> np.ndarray:
         if (wider == sea).all():
             return sea
         sea = wider
+
+
+def shore(height: np.ndarray, area: Window, recipe: dict) -> np.ndarray:
+    """The open sea, with the corrections of the recipe. People have drained lakes since the time of the game."""
+    def inside(key: str) -> np.ndarray:
+        found = np.zeros(height.shape, dtype=bool)
+        for part in recipe.get(key, []):
+            found |= fill([np.array([*part["ring"], part["ring"][0]])], area)
+        return found
+
+    return (open_sea(height) & ~inside("dry")) | inside("wet")
 
 
 def stretched(height: np.ndarray, sea: np.ndarray, stretch: list) -> np.ndarray:

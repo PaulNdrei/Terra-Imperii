@@ -13,6 +13,7 @@ ECOREGIONS = "https://storage.googleapis.com/teow2016/Ecoregions2017.zip"
 KNOWN = {
     "ETOPO_2022_v1_15s_N45E000_surface.tif": "86f7ba59e904807fee7e035ada1ad8e761fd89d658574e91efa9e0e727f8d5d0",
     "ETOPO_2022_v1_15s_N45E015_surface.tif": "b4983c653eeb75a5a88d0dd5887192f3416aefa211e147e17a0298404cf2d5ea",
+    "ETOPO_2022_v1_15s_N45E030_surface.tif": "f4d1005d3c43defc9e33260e119e4d36ad5fc18f7d452febf13f3d6223fb4c73",
     "Ecoregions2017.zip": "be36d6209e443038d02e309f0447c6e7f2a62f5fe60c605ffe90d064952f2a60",
 }
 

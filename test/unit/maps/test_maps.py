@@ -108,6 +108,21 @@ class Shapes(unittest.TestCase):
         self.assertEqual(sea.sum(), 18)
         self.assertGreater(shape.stretched(height, sea, [[0, 1], [10, 2]])[4, 5], 0)
 
+    def test_a_recipe_can_correct_the_shore_of_today(self):
+        area = earth.Window(0, 0, 20, 20)
+        def ring(west, north, east, south):
+            corners = [(west, north), (east, north), (east, south), (west, south)]
+            return [[area.lon(column), area.lat(row)] for column, row in corners]
+        height = np.full((20, 20), 5.0)
+        height[:, :10] = -30
+        height[15:, 15:] = -30
+        sea = shape.shore(height, area, {"dry": [{"ring": ring(4.5, 2.5, 12.5, 6.5)}], "wet": [{"ring": ring(11.5, 9.5, 14.5, 12.5)}]})
+        self.assertFalse(sea[4, 6])
+        self.assertTrue(sea[4, 3])
+        self.assertTrue(sea[11, 13])
+        self.assertFalse(sea[11, 16])
+        np.testing.assert_array_equal(shape.shore(height, area, {}), shape.open_sea(height))
+
     def test_the_river_takes_the_valley_and_has_a_place_at_each_metre(self):
         height = np.full((9, 9), 500.0)
         height[2:7, 1] = height[6, 1:8] = height[2:7, 7] = 0

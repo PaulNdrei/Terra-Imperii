@@ -13,9 +13,9 @@ from .limbs import add_arms, add_feet, add_legs
 OPTIONS = {
     "Man": ["Cropped", "Curly", "Bald", "Beard", "Hat", "Apron", "Cloak"],
     "Woman": ["Bun", "HighBun", "Braid", "Veil", "Hat", "Apron", "Shawl"],
-    "Boy": ["Cropped", "Curly", "Hat"],
-    "Girl": ["Pigtails", "Bob", "Braid"],
-    "OldMan": ["Bald", "Cropped", "Beard", "LongBeard", "Hat", "Drape"],
+    "Boy": ["Cropped", "Curly", "Hat", "Cloak"],
+    "Girl": ["Pigtails", "Bob", "Braid", "Cloak"],
+    "OldMan": ["Bald", "Cropped", "Beard", "LongBeard", "Hat", "Drape", "Cloak"],
     "OldWoman": ["Bun", "Veil", "Shawl", "Apron"],
 }
 DRESS = ANKLE - 0.005

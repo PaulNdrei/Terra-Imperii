@@ -190,10 +190,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var turned = Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
         Advance(person, body, motion, motion == Move.Walk ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
 
-        if (body.Look is null || body.Age != Terra.Sim.Citizens.Body.Age(citizen, world.Now))
+        var wants = (Age: Terra.Sim.Citizens.Body.Age(citizen, world.Now), IsWarm: Looks.IsWarm(world, person.Id));
+        if (body.Look is null || body.Seen != wants)
         {
-            body.Age = Terra.Sim.Citizens.Body.Age(citizen, world.Now);
-            body.Look = Looks.Of(world, person.Id, citizen.Sex == Sex.Male, body.Age);
+            body.Seen = wants;
+            body.Look = Looks.Of(world, person.Id, citizen.Sex == Sex.Male, wants.Age, wants.IsWarm);
         }
         var hands = world.Get<Hands>(person);
 
@@ -392,7 +393,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
 
         public Look? Look { get; set; }
 
-        public int Age { get; set; }
+        public (int Age, bool? IsWarm) Seen { get; set; }
 
         public float Progress { get; set; }
     }

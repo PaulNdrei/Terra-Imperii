@@ -83,6 +83,17 @@ To see all places, search for `BuildingType.Bakery`.
 5. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. A home also needs its places in `Game/Buildings/HomePlaces.cs` \*. Add it to `STREET` in `preview.py` \*.
 6. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 
+7. If the city must learn it first: `Opens` in a row of the knowledge. See the next part.
+
+## Add a piece of knowledge
+
+1. `Sim/Knowledge/Piece.cs`: the name, at the end of the list, and a new format in `Sim/Saves/SaveSteps.cs`.
+2. `Sim/Knowledge/RomanBook.cs`: its row. `Lessons` must not be 0, because the school is the only way that each city has. The table says what the piece needs, which work or trade teaches it, and what it gives.
+3. A new kind of gain: `Gain` in `Piece.cs`, `Gains.Shown` (the number that the player reads), and the rule that uses it. For a kind of work, `Gains.OfWork` is that rule. Its text is `gain.<Name>` in `en.json` and `es.json`.
+4. `Play/Words/en.json` and `es.json`: its name, such as `piece.Mortar`. The rest of its text comes from the table (`Play/Knowledge/KnowledgeWords.cs`).
+
+Another civilization with its own pieces gets its own table, and its line in `PieceKinds.Book`. Tests need the feature on: `new SmallTown(hasKnowledge: true)`.
+
 ## Add an achievement
 
 1. `Sim/Achievements/Achievement.cs`: the name, at the end of its branch. `AchievementKinds.cs`: its row, with a count and a goal that never close for ever.

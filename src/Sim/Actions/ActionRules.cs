@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Paths;
@@ -17,8 +18,8 @@ namespace Terra.Sim.Actions;
 public static class ActionRules
 {
     private const int HandlingTicks = 10;
-    private const int SowTicks = 30;
-    private const int HarvestTicks = 40;
+    internal const int SowTicks = 30;
+    internal const int HarvestTicks = 40;
 
     // In percent of the normal work.
     private const int BareHands = 40;
@@ -85,6 +86,7 @@ public static class ActionRules
                 : Construction.CanBuild(world, target) ? Refusal.None : Refusal.NotReady,
             Deed.Demolish => world.Has<Demolition>(target) && Reach.Inside(world, from, target) ? Refusal.None : Refusal.WrongPlace,
             Deed.Sow or Deed.Harvest => CheckPlot(world, person, act.Deed, target),
+            Deed.Learn => Reach.Inside(world, from, target) && Schools.HasSeat(world, target, person) ? Refusal.None : Refusal.NotReady,
             _ => CheckCraft(world, from, act.Deed, target),
         };
     }
@@ -95,6 +97,8 @@ public static class ActionRules
         var skill = SkillOf(world, act);
         var work = Body.Work(world.Get<Citizen>(person), world.Get<Skills>(person), skill, world.Now)
             * Mood.Pace(world, person) / 100;
+        work = work * Gains.Percent(world, Ownership.Of(world, person), Gains.OfWork(act.Deed)) / 100
+            * (act.Deed == Deed.Teach ? Schools.Pupils(world, new(act.Target)).Count : 1);
         var needsTool = act.Deed is Deed.Chop or Deed.Dig or Deed.Sow or Deed.Harvest;
         return Math.Max(1, needsTool && !HasToolFor(world, person, skill) ? work * BareHands / 100 : work);
     }
@@ -112,6 +116,7 @@ public static class ActionRules
         Deed.Chop => Skill.Woodcutting,
         Deed.Build or Deed.Demolish => Skill.Building,
         Deed.Sow or Deed.Harvest => Skill.Farming,
+        Deed.Learn => Skill.None,
         >= Deed.Dig and < Deed.Eat when world.TryGet<Building>(new(act.Target), out var building) => building.Kind.Skill,
         _ => Skill.None,
     };
@@ -141,6 +146,7 @@ public static class ActionRules
             Deed.Take or Deed.Put => HandlingTicks,
             Deed.Sow => SowTicks * 100 / Work(world, person, act),
             Deed.Harvest => HarvestTicks * 100 / Work(world, person, act),
+            Deed.Learn => Schools.SitTicks,
             >= Deed.Eat => NeedRules.Ticks(act),
             _ => 0,
         };

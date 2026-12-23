@@ -7,6 +7,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
@@ -53,6 +54,10 @@ public sealed partial class WordTests
             .Concat(Kin.Select(kin => $"kin.{kin}"))
             .Concat(BuildMenu.Pages.Select(page => $"menu.{page.Name}"))
             .Append("mood.leaving")
+            .Concat(Enum.GetValues<Piece>().Where(piece => piece != Piece.None).Select(piece => $"piece.{piece}"))
+            .Concat(Enum.GetValues<Gain>().Where(gain => gain != Gain.None).Select(gain => $"gain.{gain}"))
+            .Concat(Enum.GetValues<Way>().Select(way => $"knowledge.by.{way}"))
+            .Concat(Enum.GetValues<Realm>().Select(realm => $"realm.{realm}"))
             .Concat(Enum.GetValues<Purpose>().Where(purpose => purpose != Purpose.Visit).SelectMany(purpose => Journey.TonesOf(purpose).Select(tone =>
                 new Journey(0, purpose, 0, Stage.Wait, 0, Load.None, Load.None, Tone: tone).Key)))
             .Concat(Enum.GetValues<Topic>().Where(topic => topic != Topic.None).Select(topic => $"message.Visit.{topic}"))

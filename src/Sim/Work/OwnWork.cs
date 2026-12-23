@@ -6,6 +6,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -34,7 +35,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         }
         if (building.Kind.Recipe != null)
         {
-            return Storage.CanCraft(world, workplace) ? Promise(new(ErrandKind.Craft, workplace.Id)) : null;
+            return Storage.CanCraft(world, workplace) && (building.Type != BuildingType.School || Schools.MayBegin(world, workplace)) ? Promise(new(ErrandKind.Craft, workplace.Id)) : null;
         }
         return world.TryGet<Field>(workplace, out var field) ? FindPlot(person, workplace, field) : null;
     }
@@ -108,7 +109,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
             {
                 continue;
             }
-            var place = field.Cells[i].Center;
+            var place = world.Get<Position>(entity);
             // Ripe grain goes first, and then the seeds.
             var score = (reap ? 0L : 1_000_000) + Math.Abs(place.X - at.X) + Math.Abs(place.Z - at.Z);
             if (score < best)

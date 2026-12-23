@@ -19,6 +19,7 @@ public enum BuildingType : byte
     BrickHouse,
     Temple,
     Market,
+    School,
 }
 
 /// <summary>What the workers of a building make in it.</summary>
@@ -126,6 +127,12 @@ public static class BuildingKinds
         new(5, 6, Amounts.Of((Good.Wood, 8), (Good.Stone, 30)), 240_000, 2_500),
         // Market
         new(5, 4, Amounts.Of((Good.Wood, 14), (Good.Stone, 6)), 80_000, 2_500),
+        // School: one lesson makes no good. It teaches the city.
+        new(4, 4, Amounts.Of((Good.Wood, 12), (Good.Stone, 6)), 100_000, 2_000)
+        {
+            Jobs = 1,
+            Recipe = new(Deed.Teach, Amounts.Of((Good.Bread, 3), (Good.Wood, 1)), Good.None, 0, 240_000),
+        },
     ];
 
     // One row for each civilization, so that a question in the middle of a tick makes no new record.

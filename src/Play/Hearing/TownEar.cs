@@ -59,6 +59,7 @@ public static class TownEar
     {
         Deed.Grind => TownSound.Mill,
         Deed.Bake => TownSound.Oven,
+        Deed.Teach => TownSound.Murmur,
         _ => null,
     };
 

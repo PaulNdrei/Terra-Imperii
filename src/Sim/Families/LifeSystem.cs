@@ -2,6 +2,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
@@ -25,7 +26,6 @@ public sealed class LifeSystem : ISystem
     /// <summary>The city needs food for this time before a child comes, in hundredths of a day.</summary>
     private const int BirthFood = 280;
 
-    /// <summary>From the next birthday on, a person can die of old age.</summary>
     internal const int OldAge = 54;
     private const int DeathOdds = 4_000;
 
@@ -44,14 +44,19 @@ public sealed class LifeSystem : ISystem
             Marry(world, city);
         }
         var hasFood = (bool?)null;
-        foreach (var (person, _) in Ownership.All<Needs>(world, city))
+        // The turn comes first: a list of the people of the city in each tick is a lot of memory for one or two of them.
+        foreach (var (person, _) in world.All<Needs>())
         {
             var turn = world.Now + (person.Id * 37L);
+            if (turn % BirthInterval != 0 || Ownership.Of(world, person) != city)
+            {
+                continue;
+            }
             if (turn % Calendar.TicksPerDay == 0)
             {
                 GrowOld(world, person);
             }
-            else if (turn % BirthInterval == 0 && CanBear(world, person)
+            else if (CanBear(world, person)
                 && (hasFood ??= Pantry.FoodDays(world, 0, city) >= BirthFood) && world.Random.Next(BirthOdds) == 0)
             {
                 Bear(world, person, city);
@@ -61,7 +66,7 @@ public sealed class LifeSystem : ISystem
 
     private static void GrowOld(World world, Entity person)
     {
-        var over = Body.Age(world.Get<Citizen>(person), world.Now) - OldAge;
+        var over = Body.Age(world.Get<Citizen>(person), world.Now) - Gains.Of(world, person, Gain.LongLife, OldAge);
         if (over > 0 && world.Random.Next(DeathOdds) < over * over)
         {
             Deaths.Die(world, person, DeathCause.OldAge);

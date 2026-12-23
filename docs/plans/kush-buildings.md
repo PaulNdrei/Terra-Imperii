@@ -13,16 +13,16 @@ Kush must not look like a second Egypt. Four things carry its look:
 
 ## Buildings
 
-| Name          | Nearest Roman model | Form                                                                             |
-| ------------- | ------------------- | -------------------------------------------------------------------------------- |
-| `hut`         | hut                 | Straw dome with four bands and an ostrich egg on its top, a calf under an acacia |
-| `house`       | brick-house         | Two rooms and a yard, with a round kitchen of straw                              |
-| `granary`     | store               | Clay bins on stones, each with a hat of straw, and large jars                    |
-| `iron-works`  | mill                | Low yard with two furnaces, six air pipes, pot bellows, and a hill of slag       |
-| `weaver`      | bakery              | White workshop with standing looms and blue cotton that dries                    |
-| `hafir`       | well                | Round basin in a ring of earth, with an inlet and lions of stone                 |
-| `temple`      | temple              | House of the lion god Apedemak behind a gate tower, with a kiosk in front        |
-| `pyramid`     | temple              | Steep, with a flat top, stars at its foot, a chapel, and a smaller one beside it |
+| Name         | Nearest Roman model | Form                                                                             |
+| ------------ | ------------------- | -------------------------------------------------------------------------------- |
+| `hut`        | hut                 | Straw dome with four bands and an ostrich egg on its top, a calf under an acacia |
+| `house`      | brick-house         | Two rooms and a yard, with a round kitchen of straw                              |
+| `granary`    | store               | Clay bins on stones, each with a hat of straw, and large jars                    |
+| `iron-works` | mill                | Low yard with two furnaces, six air pipes, pot bellows, and a hill of slag       |
+| `weaver`     | bakery              | White workshop with standing looms and blue cotton that dries                    |
+| `hafir`      | well                | Round basin in a ring of earth, with an inlet and lions of stone                 |
+| `temple`     | temple              | House of the lion god Apedemak behind a gate tower, with a kiosk in front        |
+| `pyramid`    | temple              | Steep, with a flat top, stars at its foot, a chapel, and a smaller one beside it |
 
 ## Gaps
 

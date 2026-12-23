@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
@@ -67,13 +68,14 @@ public sealed class GrowthTests
     public void A_traveller_comes_after_a_season_with_free_beds_stops_at_the_store_and_goes_away()
     {
         var (town, store) = Hamlet(4, 2, (Good.Bread, 80), (Good.Wood, 20));
+        Culture.Settle(town.World, Civilization.Egypt);
         Keep(town, store, Day - 100);
         Assert.Empty(town.World.All<Traveller>());
         Keep(town, store, 420);
         var (person, traveller) = Assert.Single(town.World.All<Traveller>());
         Assert.Equal((GrowthPart.Wood, false), (traveller.Reason, traveller.Speaks(town.World)));
         Assert.NotEqual(Ownership.FirstCity, Ownership.Of(town.World, person));
-        Assert.Equal(4, town.People());
+        Assert.Equal((4, Civilization.Egypt), (town.People(), Culture.OfThing(town.World, person)));
         for (var i = 0; !town.World.Get<Traveller>(person).Speaks(town.World); i++)
         {
             Assert.True(i < 2_000);

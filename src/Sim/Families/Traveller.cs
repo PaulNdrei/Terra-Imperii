@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Living;
@@ -88,6 +89,9 @@ public sealed class TravellerSystem(Ways ways) : ISystem
             world, world.Random, world.Random.Next(2) == 0 ? Sex.Female : Sex.Male, 20 + world.Random.Next(25), gate.Center);
         world.Remove<Needs>(person);
         world.Set(person, new Owner(person.Id));
+
+        // The person comes from the same land, so the name and the clothes are those of the city.
+        world.Set(person, new Culture(Culture.Of(world, city)));
         world.Set(person, new Traveller(missing.Part, gate.Center, world.Now));
         world.Set(known[0].Entity, new EmptyBeds(world.Now + Calendar.TicksPerDay, arrived));
     }

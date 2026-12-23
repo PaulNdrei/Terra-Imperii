@@ -6,9 +6,8 @@ import { dirname, join, resolve } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
 import { programPath, toolEnvironment } from "./lib/tools.ts";
 
-// This only stops a game that hangs. With no graphics card, the first start needs more than two minutes to
-// prepare its materials.
-const mostSeconds = 300;
+// This stops a game that hangs. With no graphics card, a start needs about one minute.
+const mostSeconds = 150;
 const limits = { triangles: 1_500_000, drawCalls: 1500 };
 const project = join(import.meta.dirname, "..", "src", "Game");
 const words = process.argv.slice(2);

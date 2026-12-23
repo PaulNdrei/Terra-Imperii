@@ -113,4 +113,9 @@ public sealed partial class Main : Node3D
             _world.Destroy(entity);
         }
     }
+
+    // Godot 4.7 can wait for ever while it closes, when materials still wait for their background work: a worker goes to
+    // sleep and nothing wakes it. This empty task is the last of that queue. When it is done, the queue is empty.
+    public override void _ExitTree() =>
+        WorkerThreadPool.WaitForTaskCompletion(WorkerThreadPool.AddTask(Callable.From(() => { })));
 }

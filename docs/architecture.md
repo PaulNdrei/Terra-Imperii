@@ -50,15 +50,15 @@ Three things are different in a shared city (`GameClock.IsShared`): the speed is
 
 ## Add a good
 
-No test finds a forgotten place that has a star (\*). To see all places, search for `Good.Bread`.
+The rules read a good only from its row, and a test names each place that is missing on the screen.
 
-1. `Sim/Goods/Good.cs`: the name, its row, and the number of goods \*.
-2. A good that homes keep: `Sim/Homes/Pantry.cs` and `Sim/Homes/HomeSystem.cs` \*. Food also: `Sim/Living/Needs.cs`, `Sim/Living/NeedPlan.cs`, `Sim/Moods/MoodSystem.cs` and `Play/Direct/BodyWork.cs` \*.
-3. `Sim/Saves/SaveSteps.cs`: a new format. Read `src/Sim/AGENTS.md`.
-4. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`. For food, also `HomeWords.cs` and `Game/Interface/HomePanel.cs` \*.
-5. `Game/Goods`: `GoodMeshes.cs` (the form), `Stacks.cs` (the pile) and `StockPlaces.cs` (its place in each model of a building) \*.
-6. `Game/Play/PeopleView.cs`: how a person carries it \*. `Game/Interface/IconStudio.cs`: its picture in the panels \*.
-7. A good that grows in a field: the code of the harvest knows only grain today. Search for `Good.Grain` in `Sim/Work` and `Sim/Actions`.
+1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the weight, the price, how much it feeds, the mood of the meal, how homes keep it, and which peoples grow it. `test/unit/Goods` adds such a row and plays with it.
+2. `Sim/Saves/SaveSteps.cs`: an empty step. Read `src/Sim/AGENTS.md`.
+3. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`, and `life.chart.*` for food. A people can have another word, such as `good.Bread@Egypt`.
+4. `Game/Goods/GoodLooks.cs`: its row, with the form, the pile, the load of a person, the sound and the picture of the buttons. A people can have its own row.
+5. `Game/Goods/StockPlaces.cs`: its forms, and its place in each model that keeps it.
+
+A people whose crop is not grain also needs its own way to bread. The mill takes only grain (`Sim/Buildings/BuildingKinds.cs`).
 
 ## Add a civilization
 
@@ -76,7 +76,7 @@ The rules ask for a work, such as "a store", and never for a Roman store. So the
 
 To see all places, search for `BuildingType.Bakery`.
 
-1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `PeopleView.MotionOf` \*. A new skill needs a step with work in the saves.
+1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `PeopleView.MotionOf` \*. A new skill needs only an empty step in the saves.
 2. `Sim/Saves/SaveSteps.cs`: a new format.
 3. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. The other civilizations then have a gap: add it to the list in `CivilizationKindTests`.
 4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.

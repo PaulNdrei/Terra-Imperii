@@ -26,6 +26,7 @@ Two computers with the same seed and the same orders must have the same world. L
 - **A neighbor acts on the player only through a `Journey`:** a real person with words or goods. Its mind changes when that person is home (`Outcomes`).
 - **The mayor starts only what the city can pay.** A site that waited for stone stopped all other work once, and the city froze.
 - **The save reads the fields of each record by itself.** But each new or other name (a record, a field, an enum value) needs a new format: add a step in `Saves/SaveSteps.cs`, and an empty one for a new component or a new good. Then an old game says "newer" and not "damaged". Run the tests, and commit the two new files of the format. Never write again the file of a format that a release has. Another branch can take your number first: after a merge of `main`, put your step last and make your two files again.
+- **Read a good from its row (`GoodKinds.Of`), and never by its name.** Wood and stone are the exceptions: the fire burns wood, and sites need both. The row is a class and not a record, because each record is a part of the saves.
 - **Kinds are data.** A civilization, a unit, a building and a good are entries in a table. The screen, the texts and the saves need them too: `docs/architecture.md` lists each place.
 - **Make a building of the city with `Culture.Plan`,** and never with `new Building`. Else an Egyptian city builds a Roman house on a site of the wrong size.
 - **One folder for each feature.** A feature reads another one only through its public components.

@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -21,7 +22,7 @@ public static class CityGoods
         var workshops = new int[GoodKinds.Count];
         var ground = new int[GoodKinds.Count];
         var hands = new int[GoodKinds.Count];
-        foreach (var (place, stock) in world.All<Stock>())
+        foreach (var (place, stock) in world.Ours<Stock>())
         {
             if (world.Has<Site>(place))
             {
@@ -33,11 +34,11 @@ public static class CityGoods
                 into[(int)good] += stock.Held[good];
             }
         }
-        foreach (var (_, pile) in world.All<Pile>())
+        foreach (var (_, pile) in world.Ours<Pile>())
         {
             ground[(int)pile.Good] += pile.Amount;
         }
-        foreach (var (_, held) in world.All<Hands>())
+        foreach (var (_, held) in world.Ours<Hands>())
         {
             hands[(int)held.Load] += held.Amount;
             hands[(int)held.Tool] += 1;
@@ -49,13 +50,13 @@ public static class CityGoods
     public static Amounts Free(World world)
     {
         var free = Amounts.Empty;
-        foreach (var (place, stock) in world.All<Stock>())
+        foreach (var (place, stock) in world.Ours<Stock>())
         {
             foreach (var good in GoodKinds.All.Where(good => stock.Held[good] > 0 && Storage.Offers(world, place, good)))
             {
                 free = free.With(good, stock.Held[good]);
             }
         }
-        return world.All<Pile>().Aggregate(free, (all, item) => all.With(item.Component.Good, item.Component.Amount));
+        return world.Ours<Pile>().Aggregate(free, (all, item) => all.With(item.Component.Good, item.Component.Amount));
     }
 }

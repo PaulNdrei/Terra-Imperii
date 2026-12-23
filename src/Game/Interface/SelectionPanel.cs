@@ -2,6 +2,8 @@ using Godot;
 using Terra.Game.Goods;
 using Terra.Game.People;
 using Terra.Game.Play;
+using Terra.Play.Cities;
+using Terra.Play.Diplomacy;
 using Terra.Play.Keys;
 using Terra.Play.Selections;
 using Terra.Play.Words;
@@ -53,7 +55,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             _shape = default;
             return;
         }
-        var shape = (_play.Selection.Version, items.Count == 1 ? $"{Kind.Of(World, items[0])}" : "", Texts.Chosen);
+        var shape = (_play.Selection.Version, items.Count == 1 ? $"{Kind.Of(World, items[0])}{MessengerWords.IsWaiting(World, items[0])}" : "", Texts.Chosen);
         if (shape != _shape)
         {
             _shape = shape;
@@ -69,8 +71,9 @@ internal sealed partial class SelectionPanel : MarblePlate
         Position = new(14, GetViewportRect().Size.Y - Size.Y - 14);
     }
 
-    private HBoxContainer One(int id) => Kind.Of(World, id) switch
+    private Control One(int id) => Kind.Of(World, id) switch
     {
+        { IsForeign: true } kind => Foreign(id, kind),
         { IsPerson: true } => Person(id),
         { IsBuilt: true } kind => Building(id, kind),
         { Thing: Thing.Pile } => Card(
@@ -236,7 +239,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private Texture2D Portrait(int id)
     {
         var citizen = World.Get<Citizen>(new(id));
-        return _studio.Of(id, RomanLooks.Of(id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now)));
+        return _studio.Of(id, RomanLooks.Of(id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now), World.IsForeign(id)));
     }
 
     private Label Live(Label label, Func<string> text)

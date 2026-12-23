@@ -18,6 +18,7 @@ namespace Terra.Game.Play;
 internal sealed partial class Placer(PlayState play, LandView land, Paints paints) : Node3D
 {
     private readonly Dictionary<Draft, Node3D> _waiting = [];
+    private readonly ForeignLand _foreign = new();
     private Node3D? _shown;
     private Vector2? _start;
     private Vector2 _at;
@@ -25,6 +26,9 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
 
     /// <summary>What the pointer holds, or null.</summary>
     public Draft? Draft { get; private set; }
+
+    /// <summary>The city whose land the building would take, or null.</summary>
+    public int? Host { get; private set; }
 
     public int Turn { get; set; }
 
@@ -72,7 +76,8 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         };
         Draft = Draft.Among(Waiting.Drafts(world));
         _shown?.QueueFree();
-        _shown = Picture(Draft, Draft.Fits ? Marks.Fits : Marks.Refused);
+        Host = _foreign.Host(world, Draft);
+        _shown = Picture(Draft, !Draft.Fits ? Marks.Refused : Host is null ? Marks.Fits : Marks.Risky);
         AddChild(_shown);
     }
 

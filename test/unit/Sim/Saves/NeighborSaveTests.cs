@@ -1,0 +1,125 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Saves;
+using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Cities;
+using Xunit;
+
+namespace Terra.Sim.Tests.Saves;
+
+// Two cities in a save. Each test saves at a moment when something is open between them.
+public sealed class NeighborSaveTests
+{
+    private const int Day = Calendar.TicksPerDay;
+    private static readonly (Good, int)[] Full = [(Good.Wood, 60), (Good.Bread, 60), (Good.Grain, 30), (Good.Stone, 40)];
+    private static readonly (Good, int)[] Fed = [(Good.Bread, 60), (Good.Wood, 40)];
+
+    private static World Again(World world) => SaveFile.Read(SaveFile.Write(world, new SaveHeader(), []), GameRules.Systems());
+
+    // Both games go on, and both get the same orders. A difference tells the first bad moment.
+    private static World Same(World world, int ticks, Action<World>? play = null)
+    {
+        var loaded = Again(world);
+        Assert.Equal(world.StateHash(), loaded.StateHash());
+        for (var i = 0; i < ticks; i++)
+        {
+            play?.Invoke(world);
+            play?.Invoke(loaded);
+            world.Tick();
+            loaded.Tick();
+            if (i % 500 == 0)
+            {
+                Assert.True(world.StateHash() == loaded.StateHash(), $"Another game after {i} ticks.");
+            }
+        }
+        Assert.Equal(world.StateHash(), loaded.StateHash());
+        return loaded;
+    }
+
+    private static void Answer(World world, Choice choice)
+    {
+        foreach (var (person, _) in world.All<Journey>().Where(item => item.Component is { Stage: Stage.Wait, Answer: Choice.None }).ToArray())
+        {
+            OrderSystem.Give(world, new AnswerMessenger(person.Id, choice));
+        }
+    }
+
+    [Theory]
+    [InlineData(Stage.Go)]
+    [InlineData(Stage.Wait)]
+    public void A_messenger_on_the_way_or_with_an_open_question_goes_on(Stage stage)
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Stage == stage), 3 * Day);
+        town.Run(20);
+        var loaded = Same(town.World, Day, world =>
+        {
+            if (world.Now % 700 == 0)
+            {
+                Answer(world, Choice.Welcome);
+            }
+        });
+        Assert.True(Relations.Of(loaded, city, Ownership.FirstCity).Trust > 0);
+    }
+
+    [Fact]
+    public void A_trade_goes_on_while_its_carrier_has_goods_in_the_hands()
+    {
+        // Each city trades only what it does not need itself.
+        var (town, city, _, _) = Neighbors.Two([(Good.Stone, 40), (Good.Bread, 60)], [(Good.Bread, 90)]);
+        town.Meet(city);
+        var deal = town.World.Create();
+        town.World.Set(deal, new Agreement(city, Ownership.FirstCity, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, town.World.Now, 0, 0));
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.Trade && town.World.Get<Hands>(item.Entity).Amount > 0), 3 * Day);
+        var before = town.World.Get<Agreement>(deal).Done;
+        var loaded = Same(town.World, 2 * Day);
+        Assert.True(loaded.Get<Agreement>(deal).Done > before);
+    }
+
+    // A real land, with all rules and all bad luck. The player builds on their land, answers and trades.
+    [Fact]
+    public void Two_years_after_a_load_are_the_same_as_without_a_load()
+    {
+        var world = NewGame.Create(12, GameRules.Systems(), true);
+        for (var i = 0; i < 5_000; i++)
+        {
+            world.Tick();
+        }
+        var middle = Cell.Of(Ownership.Middle(world, world.All<City>().Single().Entity.Id));
+        var loaded = Same(world, 2 * Calendar.TicksPerYear, each =>
+        {
+            if (each.Now is 5_100 or 5_200)
+            {
+                OrderSystem.Give(each, new PlaceBuilding(BuildingType.Hut, middle.C + 10, middle.R + (each.Now == 5_100 ? 10 : 14), 0));
+            }
+            if (each.Now % 900 == 0)
+            {
+                Answer(each, each.Now % 1_800 == 0 ? Choice.Accept : Choice.Apologize);
+            }
+        });
+        Assert.NotEmpty(Relations.Of(loaded, loaded.All<City>().Single().Entity.Id, Ownership.FirstCity).Reasons.Items);
+    }
+
+    // The first release with saves had no neighbor. Such a city stays alone, and nothing of the new rules touches it.
+    [Fact]
+    public void A_city_from_before_the_neighbors_stays_alone_and_lives_on()
+    {
+        var file = Path.Combine(AppContext.BaseDirectory, "../../../Saves/format-1-town.terra");
+        var world = SaveFile.Read(File.ReadAllBytes(file), GameRules.Systems());
+        var people = Ownership.All<Citizen>(world, Ownership.FirstCity).Count;
+        Assert.Equal(world.All<Citizen>().Count, people);
+        for (var i = 0; i < 2 * Day; i++)
+        {
+            world.Tick();
+        }
+        Assert.Empty(world.All<City>());
+        Assert.Empty(world.All<Journey>());
+        Assert.Empty(world.All<Relation>());
+        Assert.Contains(world.All<Building>(), item => item.Component.Type == BuildingType.Hut);
+    }
+}

@@ -117,6 +117,7 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
         [
             (KeyActions.Pause, play.TogglePause), (KeyActions.Home, play.GoHome), (KeyActions.NextIdle, play.NextIdle),
             (KeyActions.Faster, () => play.ChangeSpeed(1)), (KeyActions.Slower, () => play.ChangeSpeed(-1)), (KeyActions.Build, play.ToggleMenu),
+            (KeyActions.Neighbors, play.ToggleRelation),
         ])
         {
             if (known == action)
@@ -134,6 +135,11 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
     {
         if (controls.Cancel())
         {
+            return;
+        }
+        if (play.IsRelationOpen)
+        {
+            play.IsRelationOpen = false;
             return;
         }
         if (play.Mode != Mode.Normal)
@@ -158,8 +164,10 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
     {
         if (saves)
         {
-            play.Selection.SaveGroup(number);
-            play.Say(play.Texts["group", number]);
+            if (play.Selection.SaveGroup(play.World, number))
+            {
+                play.Say(play.Texts["group", number]);
+            }
             return;
         }
         var before = play.Selection.Items.ToArray();

@@ -21,7 +21,7 @@ internal sealed class CostMap
     private readonly int[] _steps;
     private byte[] _cost;
     private readonly Dictionary<int, int> _exits = [];
-    private int[]? _regions;
+    private byte[] _next;
 
     // For each cell, the tick of the last change, and the costs before each change. A field that is older than a change
     // uses the cost from before it.
@@ -40,7 +40,7 @@ internal sealed class CostMap
                 _land[Index(new(c, r))] = LandCost(land, c, r);
             }
         }
-        _cost = [.. _land];
+        (_cost, _next) = ([.. _land], new byte[_land.Length]);
         _changedAt = new long[_land.Length];
         Array.Fill(_changedAt, long.MinValue);
     }
@@ -111,7 +111,8 @@ internal sealed class CostMap
     /// <summary>Reads all buildings and fields again. It gives the cells whose cost is different now.</summary>
     public List<OldCost> Update(World world)
     {
-        byte[] next = [.. _land];
+        var next = _next;
+        _land.CopyTo(next, 0);
         _exits.Clear();
         foreach (var (entity, building) in world.All<Building>())
         {
@@ -141,20 +142,22 @@ internal sealed class CostMap
         List<OldCost> changed = [];
         for (var i = 0; i < next.Length; i++)
         {
-            if (next[i] == _cost[i])
+            i += next.AsSpan(i).CommonPrefixLength(_cost.AsSpan(i));
+            if (i < next.Length)
             {
-                continue;
+                changed.Add(new(i, _cost[i]));
             }
-            // Only a cell that opens or closes can part the land.
-            _regions = next[i] == 0 || _cost[i] == 0 ? null : _regions;
-            changed.Add(new(i, _cost[i]));
         }
-        _cost = next;
+        (_cost, _next) = (next, _cost);
         return changed;
     }
 
-    /// <summary>Two cells with the same number have a path between them. A closed cell has the number 0.</summary>
-    public int Region(int cell) => (_regions ??= Regions())[cell];
+    /// <summary>The cost of a straight way over flat grass.</summary>
+    public int Straight(int from, int to)
+    {
+        var (c, r) = (Math.Abs((from % Width) - (to % Width)), Math.Abs((from / Width) - (to / Width)));
+        return (10 * Math.Max(c, r)) + (4 * Math.Min(c, r));
+    }
 
     /// <summary>
     /// The next cell in one of 8 directions, or -1. A diagonal step needs both cells beside it open. The tick says
@@ -221,35 +224,5 @@ internal sealed class CostMap
         }
         // Each 10% of slope makes the walk one tenth slower.
         return (byte)Math.Min(Highest, (wet ? Ford : Flat) + ((high - low) * 10 / Land.CellSize));
-    }
-
-    private int[] Regions()
-    {
-        var regions = new int[_cost.Length];
-        var open = new Stack<int>();
-        var count = 0;
-        for (var start = 0; start < _cost.Length; start++)
-        {
-            if (_cost[start] == 0 || regions[start] != 0)
-            {
-                continue;
-            }
-            regions[start] = ++count;
-            open.Push(start);
-            while (open.TryPop(out var cell))
-            {
-                // The four straight sides are enough: a diagonal step needs them open.
-                for (var direction = 0; direction < 4; direction++)
-                {
-                    var next = Neighbor(cell, direction, long.MaxValue);
-                    if (next >= 0 && regions[next] == 0)
-                    {
-                        regions[next] = count;
-                        open.Push(next);
-                    }
-                }
-            }
-        }
-        return regions;
     }
 }

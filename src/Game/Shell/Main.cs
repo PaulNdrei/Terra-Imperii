@@ -22,7 +22,7 @@ namespace Terra.Game.Shell;
 /// <summary>
 /// The first scene. It builds the world, the camera and the screen parts. `--seed=2` chooses another land, and
 /// `--view=x,z,zoom,turn,tilt` another first view. `--look=` is the same, but x and z begin at the first village.
-/// `--people=1000` adds people with no rules.
+/// `--people=1000` adds people with no rules, and `--neighbor=0` leaves out the second city.
 /// </summary>
 public sealed partial class Main : Node3D
 {

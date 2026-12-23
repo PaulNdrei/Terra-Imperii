@@ -135,6 +135,111 @@ public sealed class WayTests
         Assert.InRange(Memory() - calm, 0, 400_000);
     }
 
+    // A river from north to south, with a ford far in the south. The straight line is short and the way is long.
+    private static SmallTown Wide() => new(200, (c, r) => c is >= 98 and <= 101 && r is < 180 or > 186 && c is >= 98 and <= 101 ? Ground.River : Ground.Grass);
+
+    [Fact]
+    public void A_walk_across_the_map_needs_little_work_in_each_tick()
+    {
+        var town = Wide();
+        var walker = town.Puppet(20, 20);
+        ActionRules.Start(town.World, walker, Act.WalkTo(SmallTown.At(180, 20)));
+        town.Run(1);
+        var most = 0L;
+        var time = town.Until(
+            () =>
+            {
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                town.World.Tick();
+                most = Math.Max(most, GC.GetAllocatedBytesForCurrentThread() - before);
+                return !town.World.Has<Doing>(walker);
+            },
+            6_000);
+        Assert.Equal(new Cell(180, 20), Cell.Of(town.World.Get<Position>(walker)));
+        // 360 cells or more, and each one takes about 9 ticks. Until counts each second one.
+        Assert.InRange(time, 1_200, 2_100);
+        Assert.InRange(most, 0, 120_000);
+    }
+
+    [Fact]
+    public void A_long_walk_is_the_same_in_a_loaded_game_and_meets_a_new_wall()
+    {
+        var town = Wide();
+        var walker = town.Puppet(20, 20);
+        ActionRules.Start(town.World, walker, Act.WalkTo(SmallTown.At(180, 20)));
+        town.Run(300);
+        for (var r = 60; r < 170; r += 3)
+        {
+            town.Building(BuildingType.Store, 80, r);
+        }
+        town.Run(5);
+        var loaded = town.World.Copy(GameRules.Systems());
+        for (var i = 0; i < 30; i++)
+        {
+            town.Run(100);
+            for (var k = 0; k < 100; k++)
+            {
+                loaded.Tick();
+            }
+            Assert.Equal(town.World.StateHash(), loaded.StateHash());
+        }
+        town.Until(() => !town.World.Has<Doing>(walker), 3_000);
+        Assert.Equal(new Cell(180, 20), Cell.Of(town.World.Get<Position>(walker)));
+    }
+
+    [Fact]
+    public void The_cost_of_a_long_way_is_about_right_and_does_not_depend_on_the_questions_before()
+    {
+        var town = Wide();
+        var ways = new Ways();
+        var (from, goal) = (new Cell(20, 20), new Cell(180, 20));
+        var first = ways.Distance(town.World, from, goal);
+        // 160 cells down and up again, and 80 cells to each side.
+        Assert.InRange(first, 3_600, 4_600);
+        ways.Next(town.World, from, goal);
+        Assert.Equal(first, ways.Distance(town.World, from, goal));
+    }
+
+    // The old map of the walker knows no way to the goal. To look for it on the whole land took 37 ms.
+    [Fact]
+    public void A_goal_that_was_closed_a_moment_ago_costs_no_search_over_the_whole_land()
+    {
+        // A closed yard with one gap, and a store in the gap.
+        var town = new SmallTown(300, (c, r) =>
+            Math.Max(Math.Abs(c - 150), Math.Abs(r - 150)) is >= 10 and <= 12 && !(c is >= 148 and <= 151 && r < 150) ? Ground.River : Ground.Grass);
+        var gate = town.Building(BuildingType.Store, 148, 138);
+        var walker = town.Puppet(150, 146);
+        // The first walk of a game reads the whole map one time.
+        town.Do(walker, Act.WalkTo(SmallTown.At(150, 145)), 40);
+        town.World.Destroy(gate);
+        ActionRules.Start(town.World, walker, Act.WalkTo(SmallTown.At(150, 130)));
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        town.Run(1);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 500_000); // With no limit, it is 900,000.
+        town.Until(() => !town.World.Has<Doing>(walker), 1_000);
+        Assert.Equal(new Cell(150, 130), Cell.Of(town.World.Get<Position>(walker)));
+    }
+
+    [Fact]
+    public void A_long_walk_follows_a_road()
+    {
+        var town = new SmallTown(200);
+        for (var c = 10; c <= 190; c++)
+        {
+            town.Building(BuildingType.Road, c, 30);
+        }
+        var walker = town.Puppet(12, 22);
+        ActionRules.Start(town.World, walker, Act.WalkTo(SmallTown.At(188, 22)));
+        var onRoad = 0;
+        for (var i = 0; i < 1_500 && town.World.Has<Doing>(walker); i++)
+        {
+            town.Run(1);
+            onRoad += Cell.Of(town.World.Get<Position>(walker)).R == 30 ? 1 : 0;
+        }
+        Assert.False(town.World.Has<Doing>(walker));
+        Assert.True(onRoad > 700, $"{onRoad} ticks on the road");
+    }
+
     [Fact]
     public void A_path_goes_over_the_ford_and_not_through_deep_water()
     {

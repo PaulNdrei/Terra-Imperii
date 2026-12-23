@@ -3,7 +3,7 @@
 key Space
 wheel -4
 wait 1
-click person
+click free-hands
 expect selected:1
 expect paused
 key T

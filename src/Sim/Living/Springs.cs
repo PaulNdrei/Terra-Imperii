@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -13,21 +14,24 @@ internal sealed class Springs(Ways ways)
 
     private readonly List<Cell> _banks = [];
     private readonly Dictionary<(int, int), Cell?> _nearest = [];
-    private readonly List<(Entity Well, Cell At)> _wells = [];
+    private readonly List<(Entity Well, Cell At, int City)> _wells = [];
     private World? _world;
     private (long, long, long) _seen;
 
     /// <summary>The person stands at the edge of a river, or in it.</summary>
     public static bool IsWater(World world, Position at) => IsBank(Placement.TheLand(world), Cell.Of(at));
 
-    /// <summary>The well or bank with the shortest walk. The entity is default for a bank.</summary>
-    public (Entity Well, Cell At, int Cost)? Nearest(World world, Cell from)
+    /// <summary>The own well or the bank with the shortest walk. The entity is default for a bank.</summary>
+    public (Entity Well, Cell At, int Cost)? Nearest(World world, Cell from, int city)
     {
         Refresh(world);
         var closest = new Closest(world, ways, from);
-        foreach (var (well, at) in _wells)
+        foreach (var (well, at, owner) in _wells)
         {
-            closest.See(well, at);
+            if (owner == city)
+            {
+                closest.See(well, at);
+            }
         }
         var best = closest.Best();
         if (Bank(world, from) is not { } bank || !ways.CanReach(world, from, bank))
@@ -39,8 +43,8 @@ internal sealed class Springs(Ways ways)
     }
 
     /// <summary>The walk to the nearest water, in metres on flat grass, or <see cref="int.MaxValue"/>.</summary>
-    public int Metres(World world, Cell from) =>
-        Nearest(world, from) is { } water ? water.Cost * Land.CellSize / 1000 / 10 : int.MaxValue;
+    public int Metres(World world, Cell from, int city) =>
+        Nearest(world, from, city) is { } water ? water.Cost * Land.CellSize / 1000 / 10 : int.MaxValue;
 
     private Cell? Bank(World world, Cell from)
     {
@@ -97,7 +101,7 @@ internal sealed class Springs(Ways ways)
         {
             if (building.Type == BuildingType.Well && Storage.IsReady(world, entity))
             {
-                _wells.Add((entity, building.Entrance));
+                _wells.Add((entity, building.Entrance, Ownership.Of(world, entity)));
             }
         }
     }

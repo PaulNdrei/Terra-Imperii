@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -9,7 +10,7 @@ using Terra.Sim.Terrain;
 namespace Terra.Sim.Work;
 
 /// <summary>
-/// The work that is for everybody: carry goods and build. Each tick with a free person makes a new board.
+/// The work that is for everybody in one city: carry goods and build. Each tick with a free person makes a new board.
 /// A thing that needs goods asks for them first. Only the goods that nobody needs go to a store.
 /// </summary>
 internal sealed class TaskBoard
@@ -33,29 +34,29 @@ internal sealed class TaskBoard
     private readonly List<Offer> _offers = [];
     private int _version = 1;
 
-    public TaskBoard(World world, Ways ways, Ledger ledger)
+    public TaskBoard(World world, int city, Ways ways, Ledger ledger)
     {
         (_world, _ways, _ledger) = (world, ways, ledger);
         List<(Entity, Good)> needs = [];
         List<(Entity, Good)> extras = [];
-        foreach (var (pile, content) in world.All<Pile>())
+        foreach (var (pile, content) in Ownership.All<Pile>(world, city))
         {
             _sources[(int)content.Good].Add(pile);
             extras.Add((pile, content.Good));
         }
-        foreach (var (building, _) in world.All<Stock>())
+        foreach (var (building, _) in Ownership.All<Stock>(world, city))
         {
             Read(building, needs, extras);
         }
-        foreach (var (site, _) in world.All<Site>())
+        foreach (var (site, _) in Ownership.All<Site>(world, city))
         {
             _offers.Add(new(ErrandKind.Build, Good.None) { To = site });
         }
-        foreach (var (old, _) in world.All<Demolition>())
+        foreach (var (old, _) in Ownership.All<Demolition>(world, city))
         {
             _offers.Add(new(ErrandKind.Demolish, Good.None) { To = old });
         }
-        foreach (var (tree, _) in world.All<Felling>())
+        foreach (var (tree, _) in world.All<Felling>().Where(item => Ownership.Of(world, new(item.Component.Site)) == city))
         {
             _offers.Add(new(ErrandKind.Chop, Good.None) { To = tree });
         }

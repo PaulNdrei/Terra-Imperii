@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Living;
@@ -34,28 +35,35 @@ public sealed record Grief(long Since)
 /// <summary>The person leaves the city for ever, on foot.</summary>
 public sealed record Leaving(Position Exit, long Since);
 
-/// <summary>What happened to the people of the city since the start. It is the component of one entity.</summary>
+/// <summary>
+/// What happened to the people of a city since the start. It is a component of the city. The first city has no entity,
+/// so its log has one of its own.
+/// </summary>
 public sealed record CityLog(int Born, int Arrived, int Left, int DiedOfAge, int DiedOfHunger, int DiedOfThirst, int DiedOfCold)
 {
-    public static CityLog Of(World world) => world.All<CityLog>() is [var item, ..] ? item.Component : new(0, 0, 0, 0, 0, 0, 0);
+    public static CityLog Of(World world, int city = Ownership.FirstCity) =>
+        Find(world, city) is { } entity && world.TryGet<CityLog>(entity, out var log) ? log : new(0, 0, 0, 0, 0, 0, 0);
 
-    internal static void Change(World world, Func<CityLog, CityLog> change)
+    internal static void Change(World world, int city, Func<CityLog, CityLog> change)
     {
-        var next = change(Of(world));
-        world.Set(world.All<CityLog>() is [var item, ..] ? item.Entity : world.Create(), next);
+        var next = change(Of(world, city));
+        world.Set(Find(world, city) ?? world.Create(), next);
     }
+
+    private static Entity? Find(World world, int city) => city != Ownership.FirstCity ? new Entity(city)
+        : world.All<CityLog>().Where(item => !world.Has<City>(item.Entity)).Select(item => (Entity?)item.Entity).FirstOrDefault();
 }
 
 /// <summary>The people who live together: a couple with their children, or a single person.</summary>
 public static class FamilyUnits
 {
-    /// <summary>All families, the oldest first. A grown child stays with the parents until the wedding.</summary>
-    public static IReadOnlyList<IReadOnlyList<Entity>> All(World world)
+    /// <summary>All families of a city, the oldest first. A grown child stays with the parents until the wedding.</summary>
+    public static IReadOnlyList<IReadOnlyList<Entity>> All(World world, int city)
     {
         var heads = new Dictionary<int, int>();
         var units = new Dictionary<int, List<Entity>>();
         List<IReadOnlyList<Entity>> all = [];
-        foreach (var (person, _) in world.All<Needs>())
+        foreach (var (person, _) in Ownership.All<Needs>(world, city))
         {
             if (world.Has<Leaving>(person))
             {

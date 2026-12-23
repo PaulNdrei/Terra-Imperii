@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Play;
 using Terra.Play.Build;
+using Terra.Play.Diplomacy;
 using Terra.Play.Orders;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -96,11 +97,12 @@ internal sealed partial class PointerWords : Control
         }
         _title.Text = Texts[$"building.{type}"];
         _state.Text = !draft.Fits ? Texts[Response.KeyOf(draft.Reason)]
+            : _placer.Host is { } city ? Texts["place.foreign", RelationWords.Name(_play.World, city)]
             : draft.Bad.Count > 0 ? Texts["place.partly", draft.Bad.Count]
             : Placer.HasDrag(type) && !_placer.IsDragging ? Texts[$"shape.{type}"]
             : _trees > 0 ? Texts["place.trees", _trees]
             : Texts["place.fits"];
-        _state.AddThemeColorOverride("font_color", draft.Fits ? Style.Good : Style.Bad);
+        _state.AddThemeColorOverride("font_color", !draft.Fits ? Style.Bad : _placer.Host is null ? Style.Good : Style.Care);
         var cost = BuildingKinds.Of(type).Cost;
         var all = Terra.Sim.Goods.GoodKinds.All.Aggregate(Terra.Sim.Goods.Amounts.Empty, (sum, good) => sum.With(good, cost[good] * Math.Max(1, draft.Copies)));
         var missing = BuildMenu.Missing(_play.World, type, Math.Max(1, draft.Copies));

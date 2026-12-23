@@ -21,6 +21,8 @@ public static class KeyActions
     public static readonly KeyAction NextIdle = Own("NextIdle", KeyGroup.People, KeyTime.Above, KeyNames.Dot);
     public static readonly KeyAction NextType = Own("NextType", KeyGroup.People, KeyTime.City | KeyTime.Placing, "Tab");
 
+    public static readonly KeyAction Neighbors = Own("Neighbors", KeyGroup.People, KeyTime.Above, "N");
+
     public static readonly KeyAction Build = Own("Build", KeyGroup.Building, KeyTime.Above, "B");
     public static readonly KeyAction Rotate = Own("Rotate", KeyGroup.Building, KeyTime.Placing, "R");
     public static readonly KeyAction GoToStone = Own("GoToStone", KeyGroup.Building, KeyTime.Placing, "F");
@@ -52,7 +54,7 @@ public static class KeyActions
         .. ((KeyAction[])
         [
             CameraAhead, CameraBack, CameraLeft, CameraRight, TurnLeft, TurnRight, Home,
-            .. OfCommands.Values, NextIdle, NextType,
+            .. OfCommands.Values, NextIdle, NextType, Neighbors,
             Build, Rotate, GoToStone,
             .. OfBuildings.Values, NextPage,
             Pause, Faster, Slower, Save, Music,

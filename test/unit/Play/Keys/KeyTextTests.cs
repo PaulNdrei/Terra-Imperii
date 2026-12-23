@@ -46,7 +46,8 @@ public sealed class KeyTextTests
         }
     }
 
-    // A letter alone in a sentence is a key that somebody wrote by hand, and it would be false after a change.
+    // A letter alone in a sentence is a key that somebody wrote by hand, and it would be false after a change. A, I, O
+    // and Y are also words, and no first key is one of these but A.
     [Fact]
     public void No_text_names_a_key_that_the_player_can_change()
     {
@@ -55,7 +56,7 @@ public sealed class KeyTextTests
             texts.Chosen = KeyChoice.Default.With(KeyActions.Pause, "Kp0").With(KeyActions.NextType, "Kp1").With(KeyActions.NextPage, "Kp2").With(KeyActions.Save, "Kp3");
             texts.Printed = _ => "?";
             var words = texts.Keys.Where(key => !key.StartsWith("key", StringComparison.Ordinal) && !key.StartsWith("trip.", StringComparison.Ordinal));
-            Assert.Equal([], words.Where(key => Regex.IsMatch(texts[key], @"(^|[ (+])([B-HJ-XZ]|F5|Tab|Space|Espacio)([ ),.:]|$)")));
+            Assert.Equal([], words.Where(key => Regex.IsMatch(texts[key], @"(^|[ (+])([B-HJ-NP-XZ]|F5|Tab|Space|Espacio)([ ),.:]|$)")));
         }
     }
 }

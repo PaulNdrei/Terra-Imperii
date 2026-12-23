@@ -50,7 +50,7 @@ def _free(events: list[Event], rng) -> list[Event]:
     for event in events:
         if not event.loose:
             result.append(event)
-        elif event.beats <= 0.5 and event.at % 1 > 0.01 and result and rng.uniform() < 0.45:
+        elif event.beats <= 0.5 and event.at % 1 > 0.01 and _joined(result, event) and rng.uniform() < 0.45:
             result[-1] = replace(result[-1], beats=event.at + event.beats - result[-1].at)
         elif event.beats >= 1 and not event.marks and rng.uniform() < 0.4:
             result.append(replace(event, marks="'" if rng.uniform() < 0.6 else ","))
@@ -81,11 +81,24 @@ def _notes(score: Score, part: Part, clock: Clock, rng) -> list[Note]:
     return found
 
 
+def _joined(before: list[Event], event: Event) -> bool:
+    """True when no rest stands between a note and the one before it."""
+    return bool(before) and abs(before[-1].at + before[-1].beats - event.at) < 0.01
+
+
+def part_notes(score: Score, part: Part, clock: Clock) -> list[Note]:
+    return _notes(score, part, clock, _part_rng(score, part))
+
+
+def _part_rng(score: Score, part: Part) -> np.random.Generator:
+    return np.random.default_rng([score.seed, zlib.crc32(part.name.encode())])
+
+
 def _runs(events: list[Event]) -> list[list[Event]]:
     """Splits a line where it rests."""
     runs: list[list[Event]] = []
     for event in events:
-        if runs and abs(runs[-1][-1].at + runs[-1][-1].beats - event.at) < 0.01:
+        if runs and _joined(runs[-1], event):
             runs[-1].append(event)
         else:
             runs.append([event])
@@ -110,14 +123,28 @@ def _ornament(note: Note, score: Score) -> list[tuple[float, float, float]]:
     return [(note.start, note.length, freq)]
 
 
+def held(notes: list[Note], place: int, ring: float) -> float:
+    """How long a string rings, in seconds. The left hand stops it when a later note is one step away,
+    in any octave. Without this, all steps blur and an old chord rings into the next one."""
+    note = notes[place]
+    steps = [pitch[0] for pitch in note.event.pitches]
+    for later in notes[place + 1 : place + 13]:
+        near = any((step - pitch[0]) % 7 in (1, 6) for step in steps for pitch in later.event.pitches)
+        if near and later.start > note.start + 0.1:
+            return min(ring, later.start - note.start + 0.35)
+    return ring
+
+
+def choir_length(note: Note, after: Note | None) -> float:
+    """Singers breathe one by one, so the choir holds its chord through a short rest of the others."""
+    rest = after.start - note.start - note.length if after else 0
+    return note.length + (rest if 0 < rest < 2.2 else 0)
+
+
 def _play_strings(part: Part, notes: list[Note], score: Score, rng, out: np.ndarray) -> None:
     voice, ring = STRINGS[part.instrument]
     for place, note in enumerate(notes):
-        # The left hand stops a string when a string beside it speaks. Without this, all steps blur.
-        steps = [pitch[0] for pitch in note.event.pitches]
-        beside = (later.start for later in notes[place + 1 : place + 13] if later.start > note.start + 0.1
-                  and any(abs(step - pitch[0]) == 1 for step in steps for pitch in later.event.pitches))
-        held = min(ring, next(beside, note.start + ring) - note.start + 0.35)
+        rings = held(notes, place, ring)
         if len(note.freqs) > 1:  # The hand rolls a chord from the lowest string.
             step = rng.uniform(0.022, 0.040) * (2.2 if "/" in note.event.marks else 1)
             small = [(note.start + i * step, note.length, f) for i, f in enumerate(sorted(note.freqs))]
@@ -127,7 +154,7 @@ def _play_strings(part: Part, notes: list[Note], score: Score, rng, out: np.ndar
         for index, (start, length, freq) in enumerate(small):
             # An ornament note is damped by the next one. Other strings ring on.
             short = len(note.freqs) == 1 and index < len(small) - 1
-            time = length + 0.12 if short else length + 0.1 if "_" in note.event.marks else held
+            time = length + 0.12 if short else length + 0.1 if "_" in note.event.marks else rings
             sound = strings.pluck(voice, freq, loud - 3 * short + rng.normal(0, 0.4), time, rng)
             # Low strings sit on one side of the player, high strings on the other.
             add(out, pan(sound, part.pan + 0.10 * np.log2(freq / 220)), seconds(start))
@@ -162,7 +189,7 @@ def _stroke(part: Part, note: Note, rng) -> np.ndarray:
 
 
 def play_part(score: Score, part: Part, clock: Clock, count: int) -> np.ndarray:
-    rng = np.random.default_rng([score.seed, zlib.crc32(part.name.encode())])
+    rng = _part_rng(score, part)
     notes = _notes(score, part, clock, rng)
     out = np.zeros((2, count))
     if part.instrument in STRINGS:
@@ -171,9 +198,7 @@ def play_part(score: Score, part: Part, clock: Clock, count: int) -> np.ndarray:
         _play_winds(part, notes, score, rng, out)
     elif part.instrument == "choir":
         for note, after in zip(notes, [*notes[1:], None]):
-            # Singers breathe one by one, so the choir holds its chord through a short rest of the others.
-            rest = after.start - note.start - note.length if after else 0
-            length = note.length + (rest if 0 < rest < 2.2 else 0)
+            length = choir_length(note, after)
             for freq in note.freqs:
                 sound = choir.sing(freq, note.loud - 2 * np.log2(len(note.freqs)), length, rng)
                 add(out, pan(sound, part.pan), seconds(max(0.0, note.start - 0.15)))

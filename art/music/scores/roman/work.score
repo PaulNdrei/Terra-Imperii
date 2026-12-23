@@ -20,6 +20,9 @@ phrase tune
   a4:1 c5:.5 d5:.5 e5:1.5 | d5:.5 e5:.5 c5:.5 b4:.5 a4:1.5 | c5:1 b4:.5 g4:.5 a4:1.5 | r:3.5
 phrase tune-end
   a4:1 c5:.5 d5:.5 e5:1.5 | d5:.5 e5:.5 c5:.5 b4:.5 a4:1.5 | g4:.5 a4:.5 b4:.5 g4:.5 e4:1.5 | a4:3.5'
+; The answer: it begins high and falls.
+phrase fall
+  e5:1 d5:.5 c5:.5 d5:1.5 | c5:.5 d5:.5 b4:.5 g4:.5 a4:1.5 | g4:.5 a4:.5 b4:.5 g4:.5 e4:1.5 | a4:3.5'
 phrase high
   e5:1 f5:.5 g5:.5 e5:1.5 | d5:1 e5:.5 c5:.5 d5:1.5 | c5:.5 d5:.5 b4:.5 g4:.5 a4:1.5 | r:3.5
 phrase high-end
@@ -53,12 +56,12 @@ section hands 14
   drum    r:7 pp->p slow-step step
 section first 28
   lyre    mf tune tune-end
-  kithara mp rest-a rest-a rest-c on-a on-a rest-a rest-e on-a
+  kithara mp rest-a rest-a rest-c on-a on-a rest-a rest-e rest-a
   drum    p slow-step slow-step slow-step step slow-step slow-step slow-step step-b
 section pipe 28
-  aulos   mf tune tune-end
-  lyre    r:10.5 mp e4:.5 g4:.5 a4:.5 b4:.5 c5+e5:1.5 r:10.5 e5:.5 d5:.5 c5:.5 b4:.5 a4:1.5
-  kithara mp on-a on-a to-a on-a on-a on-a on-e on-a
+  aulos   mf tune fall
+  lyre    r:10.5 mf e4:.5 g4:.5 a4:.5 b4:.5 c5+e5:1.5 r:10.5 e5:.5 d5:.5 c5:.5 b4:.5 a4:1.5
+  kithara mp on-a on-a to-a rest-a on-d to-a on-e rest-a
   drum    mp step step-b step step step step-b step step-b
   rings   p r:10.5 shake:2 shake:1.5 r:10.5 shake:2 shake:1.5
 section stairs 27.5 slow 2
@@ -74,15 +77,15 @@ section shade 33 tempo 0.80 slow 3
   choir   pp e3+a3:6 d3+a3:2 e3+a3:4 r:.5 d3+f3+a3:5 e3+g3:2 e3+b3:4 e3+b3:7
 
 section again 28
-  lyre    mf tune mf tune-end
-  aulos   r:14 mf tune-end~
-  kithara mp on-a on-a to-a on-a mf on-a on-a on-e on-a
-  drum    p step step-b step step mp step step-b step step-b
+  aulos   mf tune mp fall~
+  lyre    r:14 mf fall
+  kithara p rest-a rest-a rest-c rest-a mf on-d to-a on-e rest-a
+  drum    r:14 mp step step-b step step-b
   rings   r:14 p shake:2 shake:1.5 shake:2 shake:1.5 shake:2 shake:1.5 shake:2 shake:1.5
 section full 27.5 slow 2
   flute   f high high-end
   lyre    mp high~ mf high-end~
-  kithara mf on-e on-d to-a on-a on-e on-d to-a a2+e3+a3:3
+  kithara mf on-e on-d to-a rest-a on-e on-d to-a a2+e3+a3:3
   choir   p e3+b3:3.5 d3+a3:3.5 c3+g3:2 e3+a3:5 mp e3+b3:3.5 d3+f3+a3:3.5 c3+g3:2 e3+a3:4.5
   drum    mp step step-b step step step step-b step dum:3
   rings   p shake:2 shake:1.5 shake:2 shake:1.5 shake:2 shake:1.5 r:3.5 shake:2 shake:1.5 shake:2 shake:1.5 shake:2 shake:1.5

@@ -13,7 +13,7 @@
 
 ## How to change the music without ears
 
-1. Run `bun run music <name> --parts`. It shows the loudness of each instrument.
+1. Run `bun run music <name> --parts`. `morning` means that piece of every civilization, and `roman/morning` only one. It shows the loudness of each instrument.
 2. Run `python art/music/measure.py <file.ogg> --pictures <folder>`, and open the pictures.
 3. Keep a piece at -18 LUFS, with a true peak under -1 dB, no clicks, and 20 dB less energy from 2 to 5 kHz than in total.
 4. Run `python art/music/measure.py instruments` after a change to an instrument.
@@ -57,4 +57,4 @@ silence 2
 
 - Give it one tune that a person can sing, and leave silence between its phrases.
 - Begin softly. End on the first note of the next piece. The list in `src/Game/Audio/MusicLibrary.cs` gives the order.
-- When you change the harmony, check the long notes of the kithara against the choir. A half step between them sounds wrong.
+- After a change to the harmony, run `python art/music/harmony.py`. It lists the half steps and tritones between two parts, with the ring of the strings. A half step of 0.9 seconds or more fails the tests. A shorter one is fine only when the tune passes through it.

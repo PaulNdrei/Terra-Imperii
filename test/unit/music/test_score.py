@@ -53,6 +53,17 @@ class Reading(unittest.TestCase):
             with self.assertRaisesRegex(ScoreError, f"line 5.*{reason}"):
                 events(bad)
 
+    def test_an_instrument_refuses_what_it_cannot_play(self):
+        for instrument, music in (("lyre", "dum:1"), ("knock", "d4:1"), ("drum", "d4:1"), ("cymbala", "dum:1"),
+                                  ("aulos", "d4+a4:1"), ("choir", "clash:1"), ("lyre", "d4:0")):
+            with self.assertRaisesRegex(ScoreError, "^line 4: ", msg=f"{instrument} {music}"):
+                parse(f"output x\npart one {instrument}\nsection a 4\n  one {music}\n")
+
+    def test_a_wrong_header_names_its_line(self):
+        for bad in ("part one harp", "mode cd dorian", "mode d blues"):
+            with self.assertRaisesRegex(ScoreError, "^line 2: ", msg=bad):
+                parse(f"output x\n{bad}\nsection a 4\n")
+
 
 if __name__ == "__main__":
     unittest.main()

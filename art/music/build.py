@@ -35,8 +35,30 @@ def save(sound: np.ndarray, file: Path, quality: float) -> None:
                     "-c:a", "libvorbis", "-q:a", str(quality), str(file)], input=raw, check=True)
 
 
+def sources() -> dict[str, Path | None]:
+    """All that this command can build: `roman/morning` for a score, and `axe` for a recipe."""
+    scores = {f"{file.parent.name}/{file.stem}": file for file in sorted(HERE.glob("scores/*/*.score"))}
+    return {**scores, **dict.fromkeys(RECIPES)}
+
+
+def choose(words: list[str], names: list[str]) -> list[str]:
+    """The names that the words mean. `morning` means the morning of every civilization."""
+    for word in words:
+        if not any(word in (name, name.split("/")[-1]) for name in names):
+            raise ValueError(f"Unknown: {word}. Choose from: {', '.join(names)}")
+    return [name for name in names if not words or name in words or name.split("/")[-1] in words]
+
+
+def shared_outputs(outputs: dict[str, str]) -> list[str]:
+    """The scores that write the same file, so one of them would vanish."""
+    owners: dict[str, list[str]] = {}
+    for name, output in outputs.items():
+        owners.setdefault(output, []).append(name)
+    return [f"{' and '.join(names)} both write {output}" for output, names in owners.items() if len(names) > 1]
+
+
 def build(name: str, target: Path, show_parts: bool) -> str:
-    score_file = next(HERE.glob(f"scores/*/{name}.score"), None)
+    score_file = sources()[name]
     if score_file is None:
         output, sounds = f"Sounds/{name}", RECIPES[name]()
         for index, sound in enumerate(sounds, 1):
@@ -55,16 +77,23 @@ def build(name: str, target: Path, show_parts: bool) -> str:
 
 
 def main() -> int:
-    names = sorted([file.stem for file in HERE.glob("scores/*/*.score")] + list(RECIPES))
+    known = sources()
+    names = list(known)
     reader = argparse.ArgumentParser(description="Builds the music and the sounds.")
     reader.add_argument("names", nargs="*", metavar="name", help=", ".join(names))
     reader.add_argument("--parts", action="store_true", help="also show the loudness of each instrument")
     reader.add_argument("--target", type=Path, default=TARGET, help="write to another folder")
     options = reader.parse_args()
-    if unknown := set(options.names) - set(names):
-        print(f"Unknown: {', '.join(sorted(unknown))}. Choose from: {', '.join(names)}", file=sys.stderr)
+    try:
+        chosen = choose(options.names, names)
+    except ValueError as error:
+        print(error, file=sys.stderr)
         return 2
-    chosen = options.names or names
+    outputs = {name: parse(file.read_text(encoding="utf-8")).output if file else f"Sounds/{name}"
+               for name, file in known.items()}
+    if problems := shared_outputs(outputs):
+        print("\n".join(problems), file=sys.stderr)
+        return 1
     with ProcessPoolExecutor() as workers:
         jobs = [workers.submit(build, name, options.target, options.parts) for name in chosen]
         for job in jobs:

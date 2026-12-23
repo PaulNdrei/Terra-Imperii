@@ -4,7 +4,8 @@ import math
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "art" / "music"))
+MUSIC = Path(__file__).resolve().parents[3] / "art" / "music"
+sys.path.insert(0, str(MUSIC))
 
 
 def cents(found: float, wanted: float) -> float:

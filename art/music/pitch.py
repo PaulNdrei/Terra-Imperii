@@ -19,7 +19,7 @@ _NAME = re.compile(r"^([a-g])(#|b|=)?(\d)$")
 
 def signature(tonic: str, mode: str) -> dict[str, int]:
     """The accidental of each letter: +1 for a sharp, -1 for a flat, 0 for a white key."""
-    if mode not in MODE_SHIFT or tonic not in LETTERS:
+    if mode not in MODE_SHIFT or tonic not in tuple(LETTERS):
         raise ValueError(f"Unknown mode: {tonic} {mode}")
     count = FIFTHS_FROM_C[tonic] + MODE_SHIFT[mode]
     marks = dict.fromkeys(LETTERS, 0)

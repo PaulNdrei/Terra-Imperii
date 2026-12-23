@@ -6,7 +6,22 @@ from dataclasses import dataclass, field, replace
 from pitch import parse_pitch, signature
 
 DYNAMICS = {"ppp": -16.0, "pp": -12.0, "p": -8.5, "mp": -6.0, "mf": -3.0, "f": 0.0, "ff": 3.0}
-HITS = {"dum", "tek", "ka", "roll", "clash", "touch", "shake", "tap", "wood", "stone"}
+CHORDS, ONE_NOTE = "chords", "one note at a time"
+# What each instrument can play: chords, single notes, or the names of its strokes.
+INSTRUMENTS: dict[str, str | frozenset[str]] = {
+    "lyre": CHORDS,
+    "kithara": CHORDS,
+    "choir": CHORDS,
+    "aulos": ONE_NOTE,
+    "flute": ONE_NOTE,
+    "cornu": ONE_NOTE,
+    "tuba": ONE_NOTE,
+    "drum": frozenset({"dum", "tek", "ka", "roll"}),
+    "cymbala": frozenset({"clash", "touch"}),
+    "sistrum": frozenset({"shake"}),
+    "knock": frozenset({"tap", "wood", "stone"}),
+}
+HITS = frozenset().union(*(can for can in INSTRUMENTS.values() if isinstance(can, frozenset)))
 _NOTE = re.compile(r"^([a-g][#b=]?\d(?:\+[a-g][#b=]?\d)*|r|[a-z]+):(\d*\.?\d+)([',%/!_]*)$")
 _CALL = re.compile(r"^([a-z][a-z0-9-]*)(~)?(?:\^([+-]\d+))?(?:\*(\d+))?$")
 _RAMP = re.compile(r"^([pmf]+)->([pmf]+)$")
@@ -92,6 +107,8 @@ def _line(tokens: list[str], score: Score, phrases: dict[str, list[Event]]) -> t
             loud, marked = DYNAMICS[match[2]], True
         elif match := _NOTE.match(token):
             name, beats, marks = match[1], float(match[2]), match[3]
+            if beats <= 0:
+                raise ScoreError(f"{token} has no length")
             if name in HITS:
                 events.append(Event(at, beats, hit=name, loud=loud, marks=marks))
             elif name != "r":
@@ -163,6 +180,8 @@ def parse(text: str) -> Score:
                 case "seed":
                     score.seed = int(words[1])
                 case "part":
+                    if words[2] not in INSTRUMENTS:
+                        raise ScoreError(f"unknown instrument {words[2]}. Choose from: {', '.join(INSTRUMENTS)}")
                     score.parts[words[1]] = Part(words[1], words[2], **_options(words[3:], "part"))
                 case "phrase":
                     phrase = words[1]
@@ -182,6 +201,18 @@ def parse(text: str) -> Score:
     return score
 
 
+def _check_playable(part: Part, event: Event) -> None:
+    can = INSTRUMENTS[part.instrument]
+    if isinstance(can, frozenset):
+        if event.hit not in can:
+            wrong = event.hit or "notes"
+            raise ScoreError(f"{part.name} ({part.instrument}) cannot play {wrong}, only {', '.join(sorted(can))}")
+    elif event.hit:
+        raise ScoreError(f"{part.name} ({part.instrument}) plays notes, not the stroke {event.hit}")
+    elif can == ONE_NOTE and len(event.pitches) > 1:
+        raise ScoreError(f"{part.name} ({part.instrument}) plays {can}, not a chord")
+
+
 def _add_line(score: Score, section: Section, words: list[str], phrases: dict) -> None:
     name = words[0]
     if name not in score.parts:
@@ -191,4 +222,6 @@ def _add_line(score: Score, section: Section, words: list[str], phrases: dict) -
     events, length = _line(words[1:], score, phrases)
     if length > section.beats + 1e-6:
         raise ScoreError(f"{name} plays {length:g} beats, but {section.name} has {section.beats:g}")
+    for event in events:
+        _check_playable(score.parts[name], event)
     section.events[name] = events

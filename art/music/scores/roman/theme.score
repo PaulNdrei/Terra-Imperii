@@ -61,7 +61,7 @@ section climb 33 slow 2
   flute   mp mid-a r:1 mf mid-b r:1.5 mp mid-c
   kithara mp deep-a r:1 deep-b r:1.5 deep-c
   choir   pp c3+f3+a3:5 d3+g3+b3:2 e3+a3:2 r:1 c3+f3+a3:3 e3+g3+c4:2 d3+g3+b3:2 d3+a3:2 r:1.5 d3+g3+b3:2 c3+f3+a3:2 c3+g3:4 e3+a3:3
-  lyre    r:19 r:1.5 pp r:4 e4:.5 g4:.5 c5:1.5 r:3 a3+e4+a4:2/
+  lyre    r:19 r:1.5 mp r:4 e4:.5 g4:.5 c5:1.5 r:3 a3+e4+a4:2/
 
 silence 2
 
@@ -80,7 +80,7 @@ section together 36 slow 4
   drum    p dum:3 tek:2 dum:2 dum:4 mp dum:3 tek:1 ka:1 dum:2 dum:4.5 p dum:3 dum:3 tek:1 ka:1 tek:1 dum:3
 
 section farewell 15 tempo 0.9 slow 6
-  lyre    r:1 p d4:1.5 a4:1 b4:.5 a4:4 r:1 pp a3+d4:5/
-  choir   pp d3+a3:7 d3+a3:7
+  lyre    r:1 mp d4:1.5 a4:1 b4:.5 a4:4 r:1 pp a3+d4:5/
+  choir   ppp d3+a3:7 d3+a3:7
   kithara p d2:4 a2:4 d2+a2+d3:6/
   horn    r:8 pp a3:1 d3:3

@@ -18,8 +18,6 @@ public sealed record CreditGroup(string Id, IReadOnlyList<Credit> Credits, bool 
 /// <summary>The page of credits. docs/credits.md says the same, with the full citations.</summary>
 public static class Credits
 {
-    private static readonly CreditLink Mit = new("MIT", "https://opensource.org/license/mit");
-
     /// <summary>The person who has the idea, directs the game and designs it.</summary>
     public static readonly Credit Author = new("author", [new("Guillem Poy", "https://triunitystudios.com/")]);
 
@@ -54,8 +52,8 @@ public static class Credits
         new(
             "tools",
             [
-                new("engine", [new("Godot Engine", "https://godotengine.org/")], Mit),
-                new("rules", [new(".NET", "https://dotnet.microsoft.com/")], Mit),
+                new("engine", [new("Godot Engine", "https://godotengine.org/")], new("MIT", "https://godotengine.org/license/")),
+                new("rules", [new(".NET", "https://dotnet.microsoft.com/")], new("MIT", "https://github.com/dotnet/runtime/blob/main/LICENSE.TXT")),
                 new("models", [new("Blender", "https://www.blender.org/")]),
                 new("sounds", [new("NumPy", "https://numpy.org/")]),
             ]),

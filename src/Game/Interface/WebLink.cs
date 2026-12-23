@@ -7,6 +7,7 @@ namespace Terra.Game.Interface;
 /// <summary>A name with a line below. A click opens its page in the browser of the player.</summary>
 internal sealed partial class WebLink : LinkButton
 {
+    private static Theme? _tip;
     private readonly string _address;
 
     public WebLink()
@@ -21,6 +22,7 @@ internal sealed partial class WebLink : LinkButton
     public WebLink(string key, CreditLink link, int size = 16, bool isTitle = false)
     {
         (Key, Text, _address, TooltipText) = (key, link.Name, link.Address, link.Address);
+        Theme = _tip ??= Tip();
         FocusMode = FocusModeEnum.All;
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
         AddThemeFontSizeOverride("font_size", size);
@@ -44,6 +46,18 @@ internal sealed partial class WebLink : LinkButton
     public static string Last { get; private set; } = "";
 
     public string Key { get; }
+
+    // The gray plate of Godot lets the words below shine through.
+    private static Theme Tip()
+    {
+        var plate = Style.Box(Style.Marble, Style.Bronze, 5, 1);
+        plate.SetContentMarginAll(7);
+        var theme = new Theme();
+        theme.SetStylebox("panel", "TooltipPanel", plate);
+        theme.SetColor("font_color", "TooltipLabel", Style.Ink);
+        theme.SetFontSize("font_size", "TooltipLabel", 14);
+        return theme;
+    }
 
     private void Open()
     {

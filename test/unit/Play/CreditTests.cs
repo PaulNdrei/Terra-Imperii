@@ -32,7 +32,7 @@ public sealed class CreditTests
     public void The_document_of_the_credits_has_the_same_links()
     {
         var document = File.ReadAllText(Path.Combine(Here(), "..", "..", "..", "docs", "credits.md"));
-        Assert.Equal([], Links.Select(link => link.Address).Where(address => !document.Contains(address, StringComparison.Ordinal)));
+        Assert.Equal([], Links.Select(link => $"[{link.Name}]({link.Address})").Where(link => !document.Contains(link, StringComparison.Ordinal)));
     }
 
     private static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;

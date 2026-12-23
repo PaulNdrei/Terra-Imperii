@@ -1,0 +1,74 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
+using Terra.Sim.Living;
+using Terra.Sim.Orders;
+using Terra.Sim.Tests.Living;
+
+namespace Terra.Sim.Tests.Cities;
+
+// Two cities on one small land. Ours is in the west and theirs in the east.
+internal static class Neighbors
+{
+    public static int City(this SmallTown town, int c, int r, string name = "Veii")
+    {
+        var city = town.World.Create();
+        town.World.Set(city, new City(name, SmallTown.At(c, r)));
+        return city.Id;
+    }
+
+    public static Entity For(this Entity thing, SmallTown town, int city)
+    {
+        town.World.Set(thing, new Owner(city));
+        return thing;
+    }
+
+    /// <summary>
+    /// Our store with two people, and theirs with three people who want nothing. They have no trees, so their mayor
+    /// can only build with what is in the store.
+    /// </summary>
+    public static (SmallTown Town, int City, Entity Ours, Entity Theirs) Two((Good, int)[] ours, (Good, int)[] theirs)
+    {
+        var town = new SmallTown(110);
+        var city = town.City(90, 55);
+        var store = town.Building(BuildingType.Store, 14, 50, 0, ours);
+        var other = town.Building(BuildingType.Store, 88, 50, 0, theirs).For(town, city);
+        town.Building(BuildingType.Well, 20, 50);
+        town.Building(BuildingType.Well, 94, 50).For(town, city);
+        for (var i = 0; i < 2; i++)
+        {
+            town.Settler(14 + i, 58);
+        }
+        for (var i = 0; i < 3; i++)
+        {
+            town.Settler(88 + i, 58).For(town, city);
+        }
+        return (town, city, store, other);
+    }
+
+    public static Journey? Visitor(this SmallTown town, Stage stage = Stage.Wait) => town.World.All<Journey>()
+        .Select(item => item.Component).FirstOrDefault(journey => journey.Host == Ownership.FirstCity && journey.Stage == stage);
+
+    public static int Messenger(this SmallTown town, Purpose purpose) => town.World.All<Journey>()
+        .Where(item => item.Component.Purpose == purpose && item.Component.Stage == Stage.Wait).Select(item => item.Entity.Id).FirstOrDefault();
+
+    /// <summary>Waits for the messenger, answers, and waits until the messenger is home.</summary>
+    public static void Answer(this SmallTown town, Purpose purpose, Choice choice, int most = 3 * Calendar.TicksPerDay)
+    {
+        town.Until(() => town.Messenger(purpose) != 0, most);
+        var person = town.Messenger(purpose);
+        town.Order(new AnswerMessenger(person, choice));
+        town.Until(() => !town.World.Has<Journey>(new(person)), Calendar.TicksPerDay);
+    }
+
+    /// <summary>The two cities already met, so no messenger comes only to greet.</summary>
+    public static void Meet(this SmallTown town, int city, params RelationReason[] reasons) =>
+        town.World.Set(town.World.Create(), new Relation(city, Ownership.FirstCity, new(reasons), LastMessage: 0));
+
+    public static Relation Feels(this SmallTown town, int city) => Relations.Of(town.World, city, Ownership.FirstCity);
+
+    public static int Points(this Relation relation, RelationCause cause) =>
+        relation.Reasons.Items.Where(reason => reason.Cause == cause).Sum(reason => reason.Points);
+}

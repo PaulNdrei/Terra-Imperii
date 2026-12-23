@@ -134,6 +134,16 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
+    name: "lands",
+    // The page of a new city. The picture of the first card needs a moment.
+    options: ["--menu=1", "--time=16"],
+    steps: ["click menu.new", "wait 2", "click menu.place.athens", "wait 0.5"],
+    width: 1400,
+    quality: 72,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
     name: "achievements",
     options: [...town.slice(0, 2), "--play-for=1500", "--time=16.5", "--look=-8,2,40,40,24"],
     steps: ["wait 1", "key Esc", "click menu.achievements", "wait 0.5"],

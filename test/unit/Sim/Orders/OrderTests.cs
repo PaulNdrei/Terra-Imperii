@@ -43,6 +43,26 @@ public sealed class OrderTests
         Assert.Equal(3, first.World.All<Building>().Count(item => item.Component.Type is not (BuildingType.Road or BuildingType.Farm)));
     }
 
+    // The caches of the loaded game are empty when the first order changes the map.
+    [Fact]
+    public void An_order_in_the_first_tick_of_a_loaded_game_changes_the_ways_as_in_the_first_one()
+    {
+        var town = Village();
+        town.Run(700);
+        var loaded = town.World.Copy(GameRules.Systems());
+        foreach (var world in (World[])[town.World, loaded])
+        {
+            OrderSystem.Give(world, new PlaceBuilding(BuildingType.Hut, 12, 12, 0));
+        }
+        for (var i = 0; i < 400; i++)
+        {
+            town.World.Tick();
+            loaded.Tick();
+            Assert.Equal(town.World.StateHash(), loaded.StateHash());
+        }
+        Assert.Contains(town.World.All<Building>(), item => item.Component is { Column: 12, Row: 12 });
+    }
+
     [Fact]
     public void A_loaded_game_goes_on_like_the_first_one_so_no_cache_changes_the_rules()
     {

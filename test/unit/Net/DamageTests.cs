@@ -4,6 +4,7 @@ using Terra.Net.Wire;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -24,6 +25,7 @@ public sealed class DamageTests
         new Send(3, new(ErrandKind.Haul, 4, 5, Good.Wood, 6)),
         new Perform(3, Act.StrideTo(new(12_345, -6))), new Perform(3, Act.Drop(Good.Wood, 2)),
         new TakeControl(8), new ReleaseControl(8),
+        new AnswerMessenger(6, Choice.Accept), new SendGift(2, Good.Bread, 7), new EndAgreement(4),
     ];
 
     private static readonly Message[] Messages =
@@ -153,7 +155,7 @@ public sealed class DamageTests
         CellList Cells() => new(Enumerable.Range(0, random.Next(6)).Select(_ => new Cell(Number(), Number())));
         for (var i = 0; i < 3_000; i++)
         {
-            guest.Clock!.Give(random.Next(8) switch
+            guest.Clock!.Give(random.Next(11) switch
             {
                 0 => new PlaceBuilding(Kind<BuildingType>(), Number(), Number(), random.Next(5)),
                 1 => new PlaceFarm(Number(), Number(), random.Next(5), Cells()),
@@ -162,6 +164,9 @@ public sealed class DamageTests
                 4 => new AssignJob(random.Next(3_000), random.Next(3_000)),
                 5 => new Send(random.Next(3_000), new(Kind<ErrandKind>(), Number(), Number(), Kind<Good>(), Number())),
                 6 => new TakeControl(random.Next(3_000)),
+                7 => new AnswerMessenger(random.Next(3_000), Kind<Choice>()),
+                8 => new SendGift(random.Next(4), Kind<Good>(), Number()),
+                9 => new EndAgreement(random.Next(3_000)),
                 _ => new Perform(random.Next(3_000), new(Kind<Deed>(), Number(), Kind<Good>(), Number(), random.Next(2) == 0 ? null : new Position(Number(), Number()))),
             });
             if (i % 20 == 0)
@@ -182,6 +187,7 @@ public sealed class DamageTests
         [
             new PlaceBuilding((BuildingType)250, 1, 1, 0), new Replace(1, (BuildingType)250), new Perform(1, new((Deed)250)),
             new Send(1, new((ErrandKind)250, 1)), new Perform(1, new(Deed.Take, 1, (Good)250, 1)),
+            new AnswerMessenger(1, (Choice)250), new SendGift(1, (Good)250, 1),
         ];
         Assert.All(orders, order => Assert.Throws<DamagedException>(() => MessageFormat.Read(MessageFormat.Write(new Wish(order)))));
     }

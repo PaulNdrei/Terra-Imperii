@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Land;
 using Terra.Game.Moments;
+using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Homes;
@@ -62,7 +63,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             }
             if (!_views.TryGetValue(entity.Id, out var view))
             {
-                _views[entity.Id] = view = new(land, paints, building);
+                _views[entity.Id] = view = new(land, paints, building, world.IsForeign(entity.Id));
                 AddChild(view);
                 Covered?.Invoke(Outline(view));
                 if (!_isFirst)

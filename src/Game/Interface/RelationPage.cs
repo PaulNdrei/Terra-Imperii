@@ -1,0 +1,274 @@
+using Godot;
+using Terra.Game.Play;
+using Terra.Play.Diplomacy;
+using Terra.Play.Words;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Orders;
+
+namespace Terra.Game.Interface;
+
+/// <summary>
+/// The page about the neighbor: one sentence, the four parts of the relation with their reasons, the trade and the
+/// gifts. The time goes on, and the player still sees the city around it.
+/// </summary>
+internal sealed partial class RelationPage : MarblePlate
+{
+    private const float Top = 62;
+    private const float Side = 14;
+    private const float NameWide = 210;
+    private const float ReasonWide = 330;
+    private const float SideWide = 350;
+    private const int MostReasons = 3;
+    private const int TicksBetweenGifts = 40;
+    private const long Never = -TicksBetweenGifts - 1;
+
+    private readonly PlayState _play;
+    private readonly IconStudio _studio;
+    private string _shape = "";
+    private long _giftsAt = Never;
+    private IReadOnlyList<GiftOffer> _gifts = [];
+    private string? _obstacle;
+
+    public RelationPage(PlayState play, IconStudio studio)
+        : base(true, 14, 7)
+    {
+        (_play, _studio) = (play, studio);
+        Visible = false;
+    }
+
+    public RelationPage()
+        : this(null!, null!)
+    {
+    }
+
+    private Texts Texts => _play.Texts;
+
+    private Sim.Core.World World => _play.World;
+
+    /// <summary>Builds the page again only when a word or a number changed.</summary>
+    public void Refresh()
+    {
+        if (_play.Mode == Mode.Leading)
+        {
+            _play.IsRelationOpen = false;
+        }
+        Visible = _play.IsRelationOpen;
+        if (!Visible || _play.Neighbor is not { } city)
+        {
+            _giftsAt = Never;
+            return;
+        }
+        if (World.Now - _giftsAt > TicksBetweenGifts || World.Now < _giftsAt)
+        {
+            (_giftsAt, _gifts, _obstacle) = (World.Now, RelationWords.Gifts(World, Texts, city), RelationWords.GiftObstacle(World, Texts));
+        }
+        var meters = RelationWords.Meters(World, Texts, city);
+        var deals = RelationWords.Deals(World, Texts, city);
+        var summary = RelationWords.Summary(World, Texts, city);
+        var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
+            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append(_obstacle).Concat(RelationWords.Character(World, Texts, city)));
+        if (shape != _shape)
+        {
+            _shape = shape;
+            Style.Clear(this);
+            AddChild(Page(city, summary, meters, deals));
+        }
+        ResetSize();
+        var screen = GetViewportRect().Size;
+        // Many reasons make a long page. On a low screen it gets smaller, so that the gifts are never cut.
+        Scale = Vector2.One * Mathf.Min(1, (screen.Y - Top - 6) / Size.Y);
+        var size = Size * Scale;
+        // On the left, because the player still wants to see the middle of the world.
+        Position = new(Side, Mathf.Max(Top, (screen.Y - size.Y) * 0.36f));
+    }
+
+    private VBoxContainer Page(int city, string summary, IReadOnlyList<RelationMeter> meters, IReadOnlyList<Deal> deals)
+    {
+        var level = RelationWords.LevelOf(World, city);
+        var (stance, isClosed) = RelationWords.StanceOf(World, Texts, city);
+        var title = Style.Column(0, Style.Text(RelationWords.Name(World, city), 25, Style.TerracottaDark, true), Style.Text(stance, 13, isClosed ? Style.Bad : Style.SoftInk));
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var close = new SlotButton(28, "", _play.ToggleRelation, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: "N") };
+        close.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        var see = Words("page.city", Sign.Center, () =>
+        {
+            _play.IsRelationOpen = false;
+            _play.VisitNeighbor();
+        });
+        var head = Style.Row(12, new Glyph(Sign.Pennant, 38), title, new Glyph(Style.FaceOf(level), 30, Style.Of(level)), see, close);
+        var page = Style.Column(9, head, Style.Paragraph(summary, NameWide + 170 + ReasonWide, 17));
+        var known = RelationWords.Character(World, Texts, city);
+        page.AddChild(Style.Paragraph(known.Count == 0 ? Texts["page.character.unknown"] : string.Join(". ", known), NameWide + 170 + ReasonWide, 13, Style.SoftInk));
+        if (MessengerWords.Waiting(World) is not null)
+        {
+            page.AddChild(Style.Row(0, Words("page.messenger", Sign.Person, _play.Talk, "TalkButton")));
+        }
+        foreach (var (meter, sign) in meters.Zip((Sign[])[Sign.Trust, Sign.Fear, Sign.Trade, Sign.Grievances]))
+        {
+            page.AddChild(Style.Quiet(new HSeparator()));
+            page.AddChild(Row(meter, sign));
+        }
+        page.AddChild(Style.Quiet(new HSeparator()));
+        page.AddChild(Style.Row(24, Trade(deals), Gifts(city)));
+        return page;
+    }
+
+    private HBoxContainer Row(RelationMeter meter, Sign sign)
+    {
+        var color = Style.Of(meter.Level);
+        var name = Style.Column(0, Style.Text(Texts[$"relation.{meter.Name}"], 17, Style.Ink, true), Style.Paragraph(meter.Word, NameWide - 36, 13, Style.SoftInk));
+        name.CustomMinimumSize = new(NameWide - 36, 0);
+
+        // More trust is good and more anger is bad. More fear is only a fact.
+        var isGood = meter.Name == "Grievances" ? meter.Change < 0 : meter.Change > 0;
+        var trend = meter.Change == 0 ? Texts["trend.same"] : Texts[meter.Change > 0 ? "trend.up" : "trend.down", Math.Abs(meter.Change)];
+        var bar = Style.Column(2, new RelationBar(meter, color), Style.Text(trend, 13, meter.Change == 0 || meter.Name == "Fear" ? Style.SoftInk : isGood ? Style.Good : Style.Bad));
+        var reasons = Style.Column(1);
+        reasons.CustomMinimumSize = new(ReasonWide, 58);
+        reasons.Alignment = BoxContainer.AlignmentMode.Center;
+        foreach (var reason in meter.Reasons.Take(MostReasons))
+        {
+            reasons.AddChild(ReasonLine(meter, reason));
+        }
+        if (meter.Reasons.Count == 0)
+        {
+            reasons.AddChild(Style.Text(Texts["page.no-reasons"], 13, Style.SoftInk));
+        }
+        else if (meter.Reasons.Count > MostReasons)
+        {
+            var rest = string.Join('\n', meter.Reasons.Skip(MostReasons).Select(reason => $"{Signed(reason.Points)}  {reason.Text}"));
+            reasons.AddChild(TipLayer.For(Style.Text(Texts["page.more", meter.Reasons.Count - MostReasons], 13, Style.SoftInk), () => new(Texts[$"relation.{meter.Name}"], rest)));
+        }
+        return Style.Row(10, new Glyph(sign, 26, color), name, bar, reasons);
+    }
+
+    // A click on a wrong goes to its place.
+    private HBoxContainer ReasonLine(RelationMeter meter, Reason reason)
+    {
+        var isGood = meter.Name == "Grievances" ? reason.Points < 0 : reason.Points > 0;
+        var points = Style.Text(Signed(reason.Points), 13, meter.Name == "Fear" ? Style.SoftInk : isGood ? Style.Good : Style.Bad);
+        points.CustomMinimumSize = new(30, 0);
+        points.HorizontalAlignment = HorizontalAlignment.Right;
+        var line = Style.Row(7, points, Style.Paragraph(reason.Text, ReasonWide - 37, 13));
+        if (reason.At is not { } at)
+        {
+            return line;
+        }
+        line.MouseFilter = MouseFilterEnum.Stop;
+        line.MouseDefaultCursorShape = CursorShape.PointingHand;
+        line.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
+            {
+                _play.IsRelationOpen = false;
+                _play.LookAt(at);
+            }
+        };
+        return line;
+    }
+
+    private VBoxContainer Trade(IReadOnlyList<Deal> deals)
+    {
+        var list = Style.Column(5, Style.Text(Texts["page.deals"], 17, Style.Ink, true));
+        list.CustomMinimumSize = new(SideWide, 0);
+        foreach (var (deal, number) in deals.Select((deal, number) => (deal, number)))
+        {
+            var words = Style.Column(0, Style.Paragraph(deal.Text, SideWide - 100, 14), Style.Paragraph(deal.State, SideWide - 100, 13, deal.IsWaiting ? Style.Care : Style.SoftInk));
+            var end = Words("deal.end", Sign.Close, () => _play.Give([new EndAgreement(deal.Id)]), $"EndDeal{number}");
+            list.AddChild(deal.CanEnd ? Style.Row(8, words, end) : words);
+        }
+        if (deals.Count == 0)
+        {
+            list.AddChild(Style.Paragraph(Texts["deal.none"], SideWide, 13, Style.SoftInk));
+        }
+        return list;
+    }
+
+    private VBoxContainer Gifts(int city)
+    {
+        var row = Style.Row(7);
+        foreach (var gift in _gifts)
+        {
+            row.AddChild(TipLayer.For(
+                new WordButton(
+                    Style.Row(5, TopBar.Picture(_studio.Of(gift.Load.Good), 28), Style.Column(-2, Style.Text($"{gift.Load.Amount}", 15), Style.Text(Signed(gift.Trust), 13, Style.Good))),
+                    () => Send(city, gift.Load), _obstacle is not null)
+                { Name = $"Gift{gift.Load.Good}" },
+                () => new(Texts["page.gift", gift.Text], _obstacle ?? Texts["page.gifts.help"], gift.Effects)));
+        }
+        return Style.Column(
+            5, Style.Text(Texts["page.gifts"], 17, Style.Ink, true), row,
+            Style.Paragraph(_gifts.Count == 0 ? Texts["page.gifts.none"] : _obstacle ?? Texts["page.gifts.help"], SideWide, 13, _obstacle is null ? Style.SoftInk : Style.Care));
+    }
+
+    private void Send(int city, Load load)
+    {
+        _play.Give([new SendGift(city, load.Good, load.Amount)]);
+        _play.Say(Texts["sent.gift"]);
+    }
+
+    private WordButton Words(string key, Sign sign, Action press, string name = "")
+    {
+        var button = new WordButton(Style.Row(6, new Glyph(sign, 17), Style.Text(Texts[key], 14)), press) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        TipLayer.For(button, () => new(Texts[key], Texts[$"{key}.help"]));
+        if (name.Length > 0)
+        {
+            button.Name = name;
+        }
+        return button;
+    }
+
+    private static string Signed(int value) => value > 0 ? $"+{value}" : value < 0 ? $"−{-value}" : "0";
+}
+
+/// <summary>The value on its scale, with the last days as a thin line above it.</summary>
+internal sealed partial class RelationBar : Control
+{
+    private const float Wide = 150;
+    private const float Chart = 24;
+    private const float Bar = 11;
+    private readonly RelationMeter? _meter;
+    private readonly Color _color;
+
+    public RelationBar()
+    {
+    }
+
+    public RelationBar(RelationMeter meter, Color color)
+    {
+        (_meter, _color) = (meter, color);
+        CustomMinimumSize = new(Wide, Chart + Bar + 3);
+        MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    public override void _Draw()
+    {
+        if (_meter is null)
+        {
+            return;
+        }
+        float Share(int value) => (value - _meter.Least) / (100f - _meter.Least);
+        var past = _meter.Past;
+        if (past.Count > 1)
+        {
+            // The line uses its own scale, so a small change is still visible.
+            var (low, high) = (past.Min(), past.Max());
+            var middle = (low + high) / 2f;
+            var range = Mathf.Max(16, high - low);
+            Vector2[] line = [.. past.Select((value, i) => new Vector2(2 + ((Wide - 44) * i / (past.Count - 1)), (Chart / 2) - ((value - middle) / range * (Chart - 7))))];
+            DrawPolyline(line, new Color(_color, 0.75f), 2, true);
+            DrawCircle(line[^1], 3, _color, true, -1, true);
+        }
+        DrawString(GetThemeDefaultFont(), new(Wide - 38, Chart - 5), $"{_meter.Value}".Replace('-', '−'), HorizontalAlignment.Right, 38, 17, Style.Ink);
+        var bar = new Rect2(0, Chart, Wide, Bar);
+        DrawStyleBox(Style.Box(new Color("d8c9aa"), Style.Bronze, 4, 1), bar);
+        var (zero, now) = (Share(0) * (Wide - 2), Share(_meter.Value) * (Wide - 2));
+        DrawStyleBox(Style.Box(_color, _color, 3, 0), new Rect2(1 + Mathf.Min(zero, now), Chart + 1, Mathf.Max(3, Mathf.Abs(now - zero)), Bar - 2));
+        if (_meter.Least < 0)
+        {
+            DrawLine(new(1 + zero, Chart - 1), new(1 + zero, Chart + Bar + 1), Style.BronzeDark, 2);
+        }
+    }
+}

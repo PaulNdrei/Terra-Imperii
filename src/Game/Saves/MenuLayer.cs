@@ -134,35 +134,6 @@ internal abstract partial class MenuLayer : CanvasLayer
 
     protected static StoneButton Choice(string key, Action press, int size = 19, bool isMain = false) => new(key, Texts[key], press, size, isMain);
 
-    protected void ShowNew()
-    {
-        var number = new LineEdit { Text = $"{(Session.Folder.Newest is null ? Session.FirstMap : Other())}", MaxLength = 9, Alignment = HorizontalAlignment.Center };
-        number.AddThemeFontSizeOverride("font_size", 24);
-        number.AddThemeColorOverride("font_color", Style.Ink);
-        number.AddThemeColorOverride("caret_color", Style.Ink);
-        number.AddThemeStyleboxOverride("normal", Style.Box(new Color("fffaf0"), Style.Bronze, 5, 2));
-        number.AddThemeStyleboxOverride("focus", Style.Box(new Color(1, 1, 1, 0), Style.Terracotta, 5, 2));
-        number.TextChanged += text =>
-        {
-            var digits = string.Concat(text.Where(char.IsAsciiDigit));
-            if (digits != text)
-            {
-                number.Text = digits;
-                number.CaretColumn = digits.Length;
-            }
-        };
-        void Begin() => Leave(() => Session.New(ulong.TryParse(number.Text, CultureInfo.InvariantCulture, out var map) ? map : Session.FirstMap));
-        number.TextSubmitted += _ => Begin();
-        Page(
-            Texts["menu.new"],
-            Choice("menu.begin", Begin, 26, true),
-            Centered(Style.Text(Texts["menu.map"], 16)),
-            number,
-            Choice("menu.other-map", () => number.Text = $"{Other()}"),
-            Style.Paragraph(Texts["menu.new.help"], PageWidth, 14, Style.SoftInk),
-            Choice("menu.back", () => Go(ShowFirst)));
-    }
-
     protected void ShowLoad()
     {
         var saves = Session.Folder.List();

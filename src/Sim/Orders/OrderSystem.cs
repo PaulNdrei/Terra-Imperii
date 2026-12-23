@@ -1,7 +1,9 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -19,8 +21,8 @@ public sealed class OrderSystem : ISystem
     /// Adds an order for a later tick, or for the next one. In a LAN game, each computer must add the same orders in
     /// the same sequence.
     /// </summary>
-    public static void Give(World world, Order order, int delay = 0) =>
-        world.Set(world.Create(), new PendingOrder(world.Now + delay, order));
+    public static void Give(World world, Order order, int delay = 0, int city = Ownership.FirstCity) =>
+        world.Set(world.Create(), new PendingOrder(world.Now + delay, order, city));
 
     public void Tick(World world)
     {
@@ -40,13 +42,36 @@ public sealed class OrderSystem : ISystem
             world.Destroy(entity);
             var form = OrderCheck.Form(pending.Order);
             var refusal = form != Refusal.None ? form
+                : !IsOwn(world, pending) ? Refusal.NotOurs
                 : IsForLeaver(world, pending.Order) ? Refusal.LeavesTheCity
-                : Do(world, pending.Order);
-            if (refusal != Refusal.None)
+                : Do(world, pending.Order, pending.City);
+            // Only the first city has a player who reads.
+            if (refusal != Refusal.None && pending.City == Ownership.FirstCity)
             {
                 world.Set(entity, new RefusedOrder(world.Now, pending.Order, refusal));
             }
         }
+    }
+
+    // A city commands only its own people and buildings.
+    private static bool IsOwn(World world, PendingOrder pending)
+    {
+        return pending.Order switch
+        {
+            CancelSite cancel => Has(cancel.Site),
+            Demolish demolish => Has(demolish.Building),
+            Replace replace => Has(replace.Building),
+            AssignJob assign => Has(assign.Person) && Has(assign.Workplace),
+            LeaveJob leave => Has(leave.Person),
+            Send send => Has(send.Person),
+            Perform perform => Has(perform.Person),
+            TakeControl take => Has(take.Person),
+            ReleaseControl release => Has(release.Person),
+            _ => true,
+        };
+
+        // A thing that is gone has no owner, and its order gives the reason.
+        bool Has(int thing) => !world.Has<Position>(new(thing)) || Ownership.Of(world, new(thing)) == pending.City;
     }
 
     // The body goes away at the edge of the map, also from the hands of a player.
@@ -59,11 +84,11 @@ public sealed class OrderSystem : ISystem
         _ => false,
     };
 
-    private static Refusal Do(World world, Order order) => order switch
+    private static Refusal Do(World world, Order order, int city) => order switch
     {
-        PlaceBuilding place => Place(world, place),
-        PlaceFarm farm => Farm(world, farm),
-        PlaceRoad road => Road(world, road),
+        PlaceBuilding place => Place(world, place, city),
+        PlaceFarm farm => Farm(world, farm, city),
+        PlaceRoad road => Road(world, road, city),
         CancelSite cancel => Construction.Cancel(world, new(cancel.Site)),
         Demolish demolish => Demolishing.Start(world, new(demolish.Building), null),
         Replace replace => Exchange(world, new(replace.Building), replace.Type),
@@ -73,10 +98,48 @@ public sealed class OrderSystem : ISystem
         Perform perform => Act(world, new(perform.Person), perform.Act),
         TakeControl take => Control(world, new(take.Person)),
         ReleaseControl release => Release(world, new(release.Person)),
+        AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
+        SendGift gift => Gift(world, gift, city),
+        EndAgreement end => End(world, new(end.Agreement), city),
         _ => throw new NotSupportedException(order.ToString()),
     };
 
-    private static Refusal Place(World world, PlaceBuilding order)
+    private static Refusal Gift(World world, SendGift gift, int city)
+    {
+        if (gift.City == city || !Ownership.Cities(world).Contains(gift.City))
+        {
+            return Refusal.Gone;
+        }
+        var goods = new Load(gift.Good, gift.Amount);
+        if (JourneySteps.InStores(world, city, gift.Good) < gift.Amount)
+        {
+            return Refusal.NothingThere;
+        }
+        return Envoys.Send(world, city, new(gift.City, Purpose.BringGift, 0, Stage.Load, world.Now, goods, Load.None))
+            ? Refusal.None
+            : Refusal.NobodyCanGo;
+    }
+
+    private static Refusal End(World world, Entity entity, int city)
+    {
+        if (!world.TryGet<Agreement>(entity, out var agreement) || (agreement.Carrier != city && agreement.Partner != city))
+        {
+            return Refusal.Gone;
+        }
+        // A payment is not a trade: the city gave its word.
+        if (agreement.Owed > 0)
+        {
+            return Refusal.WrongPlace;
+        }
+        world.Destroy(entity);
+        if (agreement.Carrier != city)
+        {
+            Relations.Remember(world, agreement.Carrier, city, RelationPart.Trust, RelationCause.EndedAgreement, -2);
+        }
+        return Refusal.None;
+    }
+
+    private static Refusal Place(World world, PlaceBuilding order, int city)
     {
         if (order.Type is BuildingType.Farm or BuildingType.Road)
         {
@@ -86,23 +149,23 @@ public sealed class OrderSystem : ISystem
         var refusal = Placement.Check(world, building);
         if (refusal == Refusal.None)
         {
-            Construction.Found(world, building, false);
+            Construction.Found(world, building, false, city);
         }
         return refusal;
     }
 
-    private static Refusal Farm(World world, PlaceFarm order)
+    private static Refusal Farm(World world, PlaceFarm order, int city)
     {
         var building = new Building(BuildingType.Farm, order.Column, order.Row, order.Turn);
         var refusal = Farms.Check(world, building, order.Field);
         if (refusal == Refusal.None)
         {
-            Farms.AddField(world, Construction.Found(world, building, false), order.Field);
+            Farms.AddField(world, Construction.Found(world, building, false, city), order.Field);
         }
         return refusal;
     }
 
-    private static Refusal Road(World world, PlaceRoad order)
+    private static Refusal Road(World world, PlaceRoad order, int city)
     {
         var last = Refusal.None;
         var placed = false;
@@ -112,7 +175,7 @@ public sealed class OrderSystem : ISystem
             var refusal = Placement.Check(world, road);
             if (refusal == Refusal.None)
             {
-                Construction.Found(world, road, false);
+                Construction.Found(world, road, false, city);
                 placed = true;
             }
             last = refusal == Refusal.None ? last : refusal;
@@ -256,5 +319,6 @@ public sealed class OrderSystem : ISystem
         world.Remove<Errand>(person);
         world.Remove<Doing>(person);
         world.Remove<Stay>(person);
+        world.Remove<Journey>(person);
     }
 }

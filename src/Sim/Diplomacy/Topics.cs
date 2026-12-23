@@ -1,0 +1,54 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Diplomacy;
+
+/// <summary>Finds something true to talk about. A visit is also news about the other city, or good advice.</summary>
+internal static class Topics
+{
+    private const int GoodHarvest = 500;
+    private const int EnoughFuel = 150;
+    private const int StartPeople = 14;
+
+    /// <summary>In cells. Nearer than this, the next building can stand on their land.</summary>
+    private const int Near = 45;
+
+    public static Topic Choose(World world, int city, int other, Relation relation)
+    {
+        // What helps the listener comes first.
+        if (Clock.SeasonOf(world.Now) == Season.Autumn && Pantry.FuelDays(world, other) < EnoughFuel)
+        {
+            return Topic.Winter;
+        }
+        List<Topic> all = [Topic.Daily];
+        if (Clock.SeasonOf(world.Now) != Season.Spring && Pantry.FoodDays(world, 0, city) >= GoodHarvest)
+        {
+            all.Add(Topic.Harvest);
+        }
+        if (Ownership.All<Citizen>(world, city).Any(item => world.Now - item.Component.Born < Calendar.TicksPerYear))
+        {
+            all.Add(Topic.Newborn);
+        }
+        if (Ownership.All<Needs>(world, city).Count > 2 * StartPeople)
+        {
+            all.Add(Topic.Growth);
+        }
+        if (relation.Trust >= Relation.Friend)
+        {
+            all.Add(Topic.Friends);
+        }
+        var middle = Cell.Of(Ownership.Middle(world, city));
+        if (Grievances.Of(world, city, other).Count == 0 && Ownership.All<Building>(world, other).Any(item =>
+            Math.Max(Math.Abs(item.Component.Column - middle.C), Math.Abs(item.Component.Row - middle.R)) < Near))
+        {
+            all.Add(Topic.Border);
+        }
+        // Each answer brings the next topic, so two visits in a row are never the same.
+        return all[relation.Talks % all.Count];
+    }
+}

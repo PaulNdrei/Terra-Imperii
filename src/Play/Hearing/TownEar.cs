@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
@@ -67,7 +68,10 @@ public static class TownEar
         AddWork(world, places);
         AddHomes(world, places);
         AddMarkets(world, places);
-        AddTown(world, places);
+        foreach (var city in Ownership.Cities(world))
+        {
+            AddTown(world, city, places);
+        }
         foreach (var (entity, plot) in world.All<Plot>())
         {
             if (plot.Stage(world.Now) == PlotStage.Ripe)
@@ -129,16 +133,17 @@ public static class TownEar
         places.AddRange(babies.Select(home => new TownPlace(TownSound.Baby, world.Get<Position>(new(home)), 1)));
     }
 
-    // At the building in the middle of the people. A house stands still, so the sound does too.
-    private static void AddTown(World world, List<TownPlace> places)
+    // At the building in the middle of the people of one city. A house stands still, so the sound does too.
+    private static void AddTown(World world, int city, List<TownPlace> places)
     {
-        var people = world.All<Citizen>().Where(item => IsAwake(world, item.Entity)).Select(item => world.Get<Position>(item.Entity)).ToList();
+        var people = Ownership.All<Citizen>(world, city).Where(item => IsAwake(world, item.Entity))
+            .Select(item => world.Get<Position>(item.Entity)).ToList();
         if (people.Count == 0)
         {
             return;
         }
         var (x, z) = (people.Average(place => place.X), people.Average(place => place.Z));
-        var middle = world.All<Building>().Where(item => !item.Component.Kind.Open).Select(item => item.Component.Middle)
+        var middle = Ownership.All<Building>(world, city).Where(item => !item.Component.Kind.Open).Select(item => item.Component.Middle)
             .MinBy(place => Math.Pow(place.X - x, 2) + Math.Pow(place.Z - z, 2));
         if (middle is not null)
         {

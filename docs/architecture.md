@@ -40,8 +40,9 @@ Three things are different in a shared city (`GameClock.IsShared`): the speed is
 ## Add a map of a real place
 
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
-2. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map`. The game finds it by its name, so the code of the game does not change.
-3. `bun run capture <file.png> --map=<name>`: look at it.
+2. `src/Play/Words/en.json` and `es.json`: `place.<name>` and `place.<name>.help`.
+3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and the picture of its card, `src/Play/Maps/Pictures/<name>.jpg`. The page of a new city finds both by the name, so the code of the game does not change.
+4. `bun run capture <file.png> --map=<name>`: look at it.
 
 ## Add a good
 

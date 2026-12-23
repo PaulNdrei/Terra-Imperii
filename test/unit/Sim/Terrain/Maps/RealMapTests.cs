@@ -20,11 +20,11 @@ public sealed class RealMapTests
     private static Land LandOf(string name) => WorldOf(name).All<Land>().Single().Component;
 
     [Fact]
-    public void The_game_has_latium_and_the_bay_of_naples() => Assert.Equal(["latium", "naples"], NewGame.Maps);
+    public void The_game_has_its_five_real_places() => Assert.Equal(["alexandria", "athens", "carthage", "latium", "naples"], NewGame.Maps);
 
     [Fact]
     public void An_unknown_name_says_which_maps_there_are() =>
-        Assert.Contains("latium, naples", Assert.Throws<ArgumentException>(() => NewGame.Create("atlantis", [])).Message);
+        Assert.Contains("carthage, latium", Assert.Throws<ArgumentException>(() => NewGame.Create("atlantis", [])).Message);
 
     [Theory]
     [MemberData(nameof(Names))]
@@ -46,6 +46,23 @@ public sealed class RealMapTests
         Assert.True(High(1270, 500) > 40_000, "the mountains behind Tibur");
         Assert.InRange(High(900, 700), 0, 15_000);
     }
+
+    // Places in metres from the north-west corner, that a person who knows the coast looks for first.
+    [Theory]
+    [InlineData("athens", 400, 900, true, "the Saronic Gulf")]
+    [InlineData("athens", 260, 680, false, "Salamis")]
+    [InlineData("athens", 280, 1260, false, "Aegina")]
+    [InlineData("athens", 1400, 700, true, "the sea of Marathon")]
+    [InlineData("carthage", 600, 1000, true, "the Gulf of Tunis")]
+    [InlineData("carthage", 1400, 600, false, "Cape Bon")]
+    [InlineData("carthage", 200, 600, false, "the plain of the Medjerda")]
+    [InlineData("carthage", 1450, 1400, true, "the sea behind Cape Bon")]
+    [InlineData("alexandria", 400, 400, true, "the sea of Alexandria")]
+    [InlineData("alexandria", 1010, 480, true, "the bay of Abu Qir")]
+    [InlineData("alexandria", 1370, 230, false, "the cape of Rosetta")]
+    [InlineData("alexandria", 720, 640, false, "the drained lake of Abu Qir")]
+    public void The_coast_is_where_it_is_on_the_earth(string name, int x, int z, bool isSea, string place) =>
+        Assert.True((LandOf(name).GroundAt(x * 1000, z * 1000) == Ground.Sea) == isSea, place);
 
     [Fact]
     public void Rome_has_seven_hills_beside_the_tiber()

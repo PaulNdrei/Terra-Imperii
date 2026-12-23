@@ -1,6 +1,9 @@
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
@@ -16,6 +19,8 @@ namespace Terra.Sim.Actions;
 /// </summary>
 public sealed class ActionSystem(Ways ways) : ISystem
 {
+    private readonly Territory _territory = new();
+
     // Long enough to see that the person obeys, and short enough that nobody is lost for the work.
     internal const int StayTicks = 60 * World.TicksPerSecond;
 
@@ -98,7 +103,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 var put = ActionRules.Units(world, person, act);
                 if (act.Target == 0)
                 {
-                    Piles.Drop(world, Reach.Ground(world, world.Get<Position>(person)), act.Good, put);
+                    Piles.Drop(world, Reach.Ground(world, world.Get<Position>(person)), act.Good, put, JourneySteps.OwnerOfDrop(world, person));
                 }
                 else
                 {
@@ -125,7 +130,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
     }
 
     // Work whose end depends on the thing: a tree, a site or a batch.
-    private static bool Labor(World world, Entity person, Act act)
+    private bool Labor(World world, Entity person, Act act)
     {
         if (ActionRules.Check(world, person, act) != Refusal.None)
         {
@@ -154,8 +159,13 @@ public sealed class ActionSystem(Ways ways) : ISystem
         if (tree != null)
         {
             var place = world.Get<Position>(target);
+            var city = Ownership.Of(world, person);
+            if (_territory.At(world, Cell.Of(place)) is { } host && host != city && !world.Has<Felling>(target))
+            {
+                Grievances.CutTree(world, host, city, place);
+            }
             world.Destroy(target);
-            Piles.Drop(world, Reach.Ground(world, place), Good.Wood, Timber.Logs(tree));
+            Piles.Drop(world, Reach.Ground(world, place), Good.Wood, Timber.Logs(tree), city);
             return false;
         }
         world.Remove<WorkDone>(target);

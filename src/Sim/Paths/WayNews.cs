@@ -27,6 +27,11 @@ public readonly record struct OldCost(int Cell, byte Before);
 public sealed record Detour(Cell Goal, long Since);
 
 /// <summary>
+/// The person walks to this place first. It is the goal itself on a short walk. A new act starts without one.
+/// </summary>
+public sealed record Waypoint(Cell Goal, Cell At);
+
+/// <summary>
 /// Reads the map before the orders of the tick. A loaded game starts with an empty cache: without this, a new wall of its
 /// first tick is not news, and people take another way than in the game that went on.
 /// </summary>
@@ -35,7 +40,7 @@ public sealed class MapSystem(Ways ways) : ISystem
     public void Tick(World world) => ways.Refresh(world);
 }
 
-/// <summary>Remembers the changes of the map. It must be the last system of a tick.</summary>
+/// <summary>Writes the changes of the map into the state. It must be the last system.</summary>
 public sealed class WaySystem(Ways ways) : ISystem
 {
     public void Tick(World world) => ways.Tell(world);

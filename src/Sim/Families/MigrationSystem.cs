@@ -1,6 +1,8 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
@@ -39,25 +41,28 @@ public sealed class MigrationSystem(Ways ways) : ISystem
                 world.Destroy(person);
             }
         }
-        if (world.Now % DepartureInterval == DepartureInterval / 2)
+        foreach (var city in Ownership.Cities(world))
         {
-            Leave(world);
-        }
-        if (world.Now > 0 && world.Now % ArrivalInterval == 0 && !Clock.IsWinter(world.Now))
-        {
-            Arrive(world);
+            if (world.Now % DepartureInterval == DepartureInterval / 2)
+            {
+                Leave(world, city);
+            }
+            if (world.Now > 0 && world.Now % ArrivalInterval == 0 && !Clock.IsWinter(world.Now))
+            {
+                Arrive(world, city);
+            }
         }
     }
 
     // One family at a time, so that the others get more food, and the player has time.
-    private void Leave(World world)
+    private void Leave(World world, int city)
     {
-        foreach (var unit in FamilyUnits.All(world))
+        foreach (var unit in FamilyUnits.All(world, city))
         {
             // Nobody leaves without the body that the player leads, and the rules do not take it away.
             var isFedUp = !unit.Any(world.Has<Controlled>) && unit.Any(person => Mood.Of(world, person) is { LowSince: >= 0 } mood
                 && world.Now - mood.LowSince >= Patience);
-            if (!isFedUp || world.Random.Next(DepartureOdds) != 0 || Gate(world) is not { } gate)
+            if (!isFedUp || world.Random.Next(DepartureOdds) != 0 || Gate(world, city) is not { } gate)
             {
                 continue;
             }
@@ -66,33 +71,35 @@ public sealed class MigrationSystem(Ways ways) : ISystem
                 world.Remove<Job>(person);
                 world.Remove<Resident>(person);
                 world.Remove<Errand>(person);
+                world.Remove<Journey>(person);
                 world.Set(person, new Leaving(gate.Center, world.Now));
             }
-            CityLog.Change(world, log => log with { Left = log.Left + unit.Count });
-            News.Report(world, NoticeKind.FamilyLeft, Severity.Warning, world.Get<Position>(unit[0]), 0, unit.Count);
+            CityLog.Change(world, city, log => log with { Left = log.Left + unit.Count });
+            News.Report(world, NoticeKind.FamilyLeft, Severity.Warning, world.Get<Position>(unit[0]), 0, unit.Count, city);
             return;
         }
     }
 
-    private void Arrive(World world)
+    private void Arrive(World world, int city)
     {
-        if (world.All<Needs>().Count == 0)
+        // Nobody moves to a city whose neighbors do not talk to it.
+        if (Ownership.All<Needs>(world, city).Count == 0 || Relations.IsShunned(world, city))
         {
             return;
         }
         // The size of the family is known only when somebody comes, so a small home gets a small family.
-        var beds = new HomeList(world).LargestRoom;
-        var mood = Mood.Average(world);
-        if (beds < 2 || !IsGoodPlace(world) || world.Random.Next(100) >= 25 + mood)
+        var beds = new HomeList(world, city).LargestRoom;
+        var mood = Mood.Average(world, city);
+        if (beds < 2 || !IsGoodPlace(world, city) || world.Random.Next(100) >= 25 + mood)
         {
             return;
         }
         var children = Math.Min(beds - 2, world.Random.Next(3));
-        if (Pantry.FoodDays(world, 2 + children) < ArrivalFood || Gate(world) is not { } gate)
+        if (Pantry.FoodDays(world, 2 + children, city) < ArrivalFood || Gate(world, city) is not { } gate)
         {
             return;
         }
-        var home = new HomeList(world).All().First(item =>
+        var home = new HomeList(world, city).All().First(item =>
             HomeKinds.Of(item.Building.Type)!.Beds - item.People >= 2 + children);
         var age = 20 + world.Random.Next(12);
         var mother = Add(world, Sex.Female, age, gate, home.Home);
@@ -104,28 +111,28 @@ public sealed class MigrationSystem(Ways ways) : ISystem
             var child = Add(world, world.Random.Next(2) == 0 ? Sex.Female : Sex.Male, 2 + world.Random.Next(age - 18), gate, home.Home);
             world.Set(child, new Family(0, mother.Id, father.Id));
         }
-        CityLog.Change(world, log => log with { Arrived = log.Arrived + 2 + children });
-        News.Report(world, NoticeKind.FamilyCame, Severity.Info, home.Building.Entrance.Center, home.Home.Id, 2 + children);
+        CityLog.Change(world, city, log => log with { Arrived = log.Arrived + 2 + children });
+        News.Report(world, NoticeKind.FamilyCame, Severity.Info, home.Building.Entrance.Center, home.Home.Id, 2 + children, city);
     }
 
     /// <summary>A couple would come here if it had a home.</summary>
-    internal static bool IsGoodPlace(World world) =>
-        Mood.Average(world) >= 0
-        && Pantry.FoodDays(world, 2) >= ArrivalFood
-        && Pantry.Wood(world) >= (world.All<Household>().Count + 1) * ArrivalLogs;
+    internal static bool IsGoodPlace(World world, int city) =>
+        Mood.Average(world, city) >= 0
+        && Pantry.FoodDays(world, 2, city) >= ArrivalFood
+        && Pantry.Wood(world, city) >= (Ownership.All<Household>(world, city).Count + 1) * ArrivalLogs;
 
     private static Entity Add(World world, Sex sex, int age, Cell gate, Entity home)
     {
-        var person = Village.AddPerson(world, world.Random, sex, age, gate.Center);
+        var person = Village.AddPerson(world, world.Random, sex, age, gate.Center, Ownership.Of(world, home));
         world.Set(person, new Resident(home.Id));
         return person;
     }
 
     // The nearest place at the edge of the map with a way to the city.
-    private Cell? Gate(World world)
+    private Cell? Gate(World world, int city)
     {
         var land = Placement.TheLand(world);
-        var start = Cell.Of(land.Start);
+        var start = Cell.Of(Ownership.Middle(world, city));
         Cell? best = null;
         var nearest = int.MaxValue;
         void See(Cell cell)

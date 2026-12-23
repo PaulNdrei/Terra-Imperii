@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
@@ -27,9 +28,17 @@ public sealed class HireSystem : ISystem
                 world.Remove<Job>(person);
             }
         }
+        foreach (var city in Ownership.Cities(world))
+        {
+            Hire(world, city);
+        }
+    }
+
+    private static void Hire(World world, int city)
+    {
         var adults = 0;
         List<(Entity Person, Position At)> free = [];
-        foreach (var (person, citizen) in world.All<Citizen>())
+        foreach (var (person, citizen) in Ownership.All<Citizen>(world, city))
         {
             if (!Body.IsAdult(citizen, world.Now) || world.Has<Families.Leaving>(person))
             {
@@ -44,11 +53,11 @@ public sealed class HireSystem : ISystem
         var open = free.Count - ((adults + FreeShare - 1) / FreeShare);
         if (open > 0)
         {
-            Fill(world, free, open);
+            Fill(world, city, free, open);
         }
         else
         {
-            Balance(world);
+            Balance(world, city);
         }
     }
 
@@ -59,10 +68,10 @@ public sealed class HireSystem : ISystem
     // With too few people, a workplace with two people more than another one gives one away. Else a new quarry waits
     // for ever while three people cut wood. A job from the player stays, and also the job of a
     // person whom the player leads now.
-    private static void Balance(World world)
+    private static void Balance(World world, int city)
     {
         List<Entity> workplaces = [];
-        foreach (var (entity, building) in world.All<Building>())
+        foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
             if (building.Kind.Jobs > 0 && Storage.IsReady(world, entity))
             {
@@ -96,7 +105,7 @@ public sealed class HireSystem : ISystem
         }
     }
 
-    private static void Fill(World world, List<(Entity Person, Position At)> free, int open)
+    private static void Fill(World world, int city, List<(Entity Person, Position At)> free, int open)
     {
         var workers = new Dictionary<int, int>();
         foreach (var (_, job) in world.All<Job>())
@@ -105,7 +114,7 @@ public sealed class HireSystem : ISystem
         }
         // The first job of each workplace, then the second one of each, and so on.
         var openings =
-            from item in world.All<Building>()
+            from item in Ownership.All<Building>(world, city)
             where item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)
             let taken = workers.GetValueOrDefault(item.Entity.Id)
             from place in Enumerable.Range(taken, Math.Max(0, item.Component.Kind.Jobs - taken))

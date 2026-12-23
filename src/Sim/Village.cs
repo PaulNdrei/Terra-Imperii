@@ -1,8 +1,9 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
-using Terra.Sim.Farming;
 using Terra.Sim.Families;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
@@ -21,19 +22,19 @@ public static class Village
     private static readonly Amounts Supplies = Amounts.Of(
         (Good.Wood, 40), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
 
-    internal static void Settle(World world, ulong seed)
+    internal static void Settle(World world, ulong seed, int city = Ownership.FirstCity)
     {
         // Its own numbers: the random numbers of the world start with the first tick.
-        var random = new SimRandom(seed ^ 0x5E77_1E25);
-        var middle = Cell.Of(Placement.TheLand(world).Start);
+        var random = new SimRandom(seed ^ 0x5E77_1E25 ^ ((ulong)city << 32));
+        var middle = Cell.Of(Ownership.Middle(world, city));
 
         // The store is in the middle, and each front looks at it.
-        var store = Put(world, BuildingType.Store, new(middle.C - 2, middle.R - 8), 0);
+        var store = Put(world, BuildingType.Store, new(middle.C - 2, middle.R - 8), 0, city);
         world.Set(store, new Stock(Supplies));
-        Put(world, BuildingType.Hut, new(middle.C - 9, middle.R - 3), 3);
-        Put(world, BuildingType.Hut, new(middle.C - 7, middle.R + 5), 2);
-        Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 6), 2);
-        AddFarm(world, new(middle.C + 7, middle.R - 3));
+        Put(world, BuildingType.Hut, new(middle.C - 9, middle.R - 3), 3, city);
+        Put(world, BuildingType.Hut, new(middle.C - 7, middle.R + 5), 2, city);
+        Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 6), 2, city);
+        AddFarm(world, city, new(middle.C + 7, middle.R - 3));
 
         List<Entity> people = [];
         for (var i = 0; i < Adults + Children; i++)
@@ -41,7 +42,7 @@ public static class Village
             var place = new Cell(middle.C - 3 + (i % 5), middle.R + (i / 5)).Center;
             // The two mothers come first. They are old enough for their children.
             var age = i < 2 * Couples ? 28 + random.Next(10) : i < Adults ? 17 + random.Next(26) : 3 + random.Next(9);
-            people.Add(AddPerson(world, random, i % 2 == 0 ? Sex.Female : Sex.Male, age, place));
+            people.Add(AddPerson(world, random, i % 2 == 0 ? Sex.Female : Sex.Male, age, place, city));
         }
         for (var i = 0; i < Couples; i++)
         {
@@ -56,13 +57,14 @@ public static class Village
     }
 
     /// <summary>Makes a person of this age. The other values come from the random numbers.</summary>
-    internal static Entity AddPerson(World world, SimRandom random, Sex sex, int age, Position place)
+    internal static Entity AddPerson(World world, SimRandom random, Sex sex, int age, Position place, int city = Ownership.FirstCity)
     {
         var born = Body.BornFor(age, world.Now) - random.Next(Body.YearAt(age));
         // Two throws make a normal body common and an extreme one rare.
         int Value(int middle) => middle - 20 + random.Next(21) + random.Next(21);
         var person = world.Create();
         world.Set(person, place);
+        Ownership.Give(world, person, city);
         world.Set(person, new Citizen(sex, born, Value(sex == Sex.Male ? 56 : 46), Value(50), Value(sex == Sex.Male ? 48 : 53)));
         world.Set(person, Hands.Empty);
         world.Set(person, Skills.None);
@@ -70,16 +72,21 @@ public static class Village
         return person;
     }
 
-    private static void AddFarm(World world, Cell at)
+    private static void AddFarm(World world, int city, Cell at)
     {
         var farm = Near(world, new(BuildingType.Farm, at.C, at.R, 3));
-        var entity = Construction.Found(world, farm, true);
+        Clear(world, farm);
+        var entity = Construction.Found(world, farm, true, city);
         Farms.AddField(world, entity, Farms.Suggest(world, farm, FieldCells));
     }
 
     /// <summary>A ready building at the nearest place to the wish where it fits.</summary>
-    internal static Entity Put(World world, BuildingType type, Cell at, int turn) =>
-        Construction.Found(world, Near(world, new(type, at.C, at.R, turn)), true);
+    internal static Entity Put(World world, BuildingType type, Cell at, int turn, int city = Ownership.FirstCity)
+    {
+        var place = Near(world, new(type, at.C, at.R, turn));
+        Clear(world, place);
+        return Construction.Found(world, place, true, city);
+    }
 
     // The nearest place where it fits, in growing squares around the wish.
     private static Building Near(World world, Building wish)
@@ -100,5 +107,17 @@ public static class Village
         }
         // Better an odd hut than no game.
         return wish;
+    }
+
+    // The first people cut these trees before the game starts.
+    private static void Clear(World world, Building place)
+    {
+        foreach (var (tree, _) in world.All<Tree>())
+        {
+            if (place.Covers(Cell.Of(world.Get<Position>(tree))))
+            {
+                world.Destroy(tree);
+            }
+        }
     }
 }

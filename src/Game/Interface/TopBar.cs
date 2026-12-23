@@ -1,6 +1,8 @@
 using Godot;
 using Terra.Game.Net;
 using Terra.Game.Play;
+using Terra.Play.Cities;
+using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
 using Terra.Play.Time;
 using Terra.Play.Words;
@@ -13,6 +15,7 @@ namespace Terra.Game.Interface;
 /// <summary>The bar at the top: the goods, the date with the speed, the people, and the health of the city.</summary>
 internal sealed partial class TopBar : HBoxContainer
 {
+    private const float Edge = 6;
     private readonly PlayState _play;
     private readonly Dictionary<Good, Label> _goods = [];
     private readonly Dictionary<Good, int> _before = [];
@@ -27,8 +30,13 @@ internal sealed partial class TopBar : HBoxContainer
     private readonly Glyph _foodSign = new(Sign.Food, 22);
     private readonly Glyph _fuelSign = new(Sign.Warmth, 22);
     private readonly Glyph _face = new(Sign.Happy, 25);
+    private readonly Label _neighborName = Style.Text("", 16);
+    private readonly Glyph _neighborFace = new(Sign.Calm, 20);
+    private MarblePlate? _neighborPlate;
+    private SlotButton? _neighbor;
     private CityState _state = new(0, Level.Good, 0, Level.Good, 0, Level.Good, 0, 0, Level.Good);
     private Holding[] _count = [];
+    private bool _isNarrow;
 
     public TopBar(PlayState play, IconStudio studio)
     {
@@ -40,6 +48,7 @@ internal sealed partial class TopBar : HBoxContainer
         AddChild(TimePlate());
         AddChild(PeoplePlate());
         AddChild(HealthPlate());
+        AddChild(_neighborPlate = NeighborPlate());
     }
 
     private Texts Texts => _play.Texts;
@@ -68,11 +77,40 @@ internal sealed partial class TopBar : HBoxContainer
         (_face.Sign, _face.Color) = (Style.FaceOf(_state.Face), Style.Of(_state.Face));
         _free.Text = $"{CityWords.Free(world).Count}";
         _idle.Text = $"{CityWords.Idle(world).Count}";
+        ShowNeighbor();
         _speeds[0].IsActive = _play.Clock.IsPaused;
         for (var i = 0; i < GameClock.Speeds.Count; i++)
         {
             _speeds[i + 1].IsActive = !_play.Clock.IsPaused && _play.Clock.Speed == GameClock.Speeds[i];
         }
+    }
+
+    /// <summary>
+    /// Puts the bar in the middle. On a narrow screen, the name of the neighbor goes away and the plates come closer. If
+    /// that is not enough, the whole bar gets smaller, so nothing is ever cut.
+    /// </summary>
+    public void FitIn(float width)
+    {
+        var room = width - (2 * Edge);
+        Narrow(false);
+        if (GetCombinedMinimumSize().X > room)
+        {
+            Narrow(true);
+        }
+        ResetSize();
+        Scale = Vector2.One * Mathf.Min(1, room / Size.X);
+        Position = new((width - (Size.X * Scale.X)) / 2, 8);
+    }
+
+    private void Narrow(bool isNarrow)
+    {
+        if (isNarrow == _isNarrow)
+        {
+            return;
+        }
+        _isNarrow = isNarrow;
+        _neighborName.Visible = !isNarrow;
+        AddThemeConstantOverride("separation", isNarrow ? 3 : 8);
     }
 
     private MarblePlate GoodsPlate(IconStudio studio)
@@ -132,7 +170,7 @@ internal sealed partial class TopBar : HBoxContainer
         row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Person, 22, Style.TerracottaDark), _people), () =>
         {
             var world = _play.World;
-            var adults = world.All<Citizen>().Count(item => Body.IsAdult(item.Component, world.Now));
+            var adults = world.Ours<Citizen>().Count(item => Body.IsAdult(item.Component, world.Now));
             return new(Texts["top.beds", _state.People, _state.Beds], Texts["top.beds.help", adults, _state.People - adults]);
         }));
         row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Free, 22, Style.TerracottaDark), _free), () => new(Texts["free"], Texts["free.help"])));
@@ -158,6 +196,33 @@ internal sealed partial class TopBar : HBoxContainer
             TipLayer.For(Style.Row(3, _fuelSign, _fuel), () => new(Texts["top.fuel", CityWords.Days(Texts, _state.FuelDays)], Texts["top.fuel.help", Pantry.LogsPerWinterDay])),
             TipLayer.For(Style.Row(0, _face), () => new(Texts["top.mood", MoodWords.Name(Texts, _state.Mood)], Texts[_state.Face == Level.Bad ? "top.mood.danger" : "top.mood.help"]))));
         return plate;
+    }
+
+    // The sign is the pennant of their houses, so the player knows whom it means.
+    private MarblePlate NeighborPlate()
+    {
+        var plate = new MarblePlate(false, 5, 5);
+        _neighbor = new SlotButton(31, "", _play.ToggleRelation, sign: Sign.Pennant) { Name = "Neighbors", Tip = NeighborTip };
+        _neighbor.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        plate.AddChild(Style.Row(5, _neighbor, TipLayer.For(Style.Row(5, _neighborName, _neighborFace), NeighborTip)));
+        return plate;
+    }
+
+    private Tip NeighborTip() => _play.Neighbor is { } city
+        ? new(RelationWords.Name(_play.World, city), RelationWords.Summary(_play.World, Texts, city), Texts["page.help"], Key: "N")
+        : new("");
+
+    private void ShowNeighbor()
+    {
+        _neighborPlate!.Visible = _play.Neighbor is not null;
+        if (_play.Neighbor is not { } city)
+        {
+            return;
+        }
+        var level = RelationWords.LevelOf(_play.World, city);
+        _neighborName.Text = RelationWords.Name(_play.World, city);
+        (_neighborFace.Sign, _neighborFace.Color) = (Style.FaceOf(level), Style.Of(level));
+        _neighbor!.IsActive = _play.IsRelationOpen;
     }
 
     private void Show(Label label, Glyph sign, int days, Level level)

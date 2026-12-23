@@ -78,7 +78,7 @@ public sealed class GameClock : IDisposable
 
     /// <summary>The orders that the player gave and that <see cref="Shown"/> did not run yet: in a pause, or over a network.</summary>
     public IReadOnlyList<Order> Waiting =>
-        [.. Shown.All<PendingOrder>().Select(item => item.Component.Order), .. _turns?.OnTheWay(Shown.Now) ?? []];
+        [.. Build.Waiting.Orders(Shown), .. _turns?.OnTheWay(Shown.Now) ?? []];
 
     public bool IsPaused
     {

@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -64,6 +65,15 @@ internal static class OrderFormat
             case ReleaseControl release:
                 Start(to, 13, release.Person);
                 break;
+            case AnswerMessenger answer:
+                Start(to, 14, answer.Messenger, (int)answer.Choice);
+                break;
+            case SendGift gift:
+                Start(to, 15, gift.City, (int)gift.Good, gift.Amount);
+                break;
+            case EndAgreement end:
+                Start(to, 16, end.Agreement);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -87,6 +97,9 @@ internal static class OrderFormat
             11 => new Perform(from.Int(), Act(from) with { Place = new Position(from.Int(), from.Int()) }),
             12 => new TakeControl(from.Int()),
             13 => new ReleaseControl(from.Int()),
+            14 => new AnswerMessenger(from.Int(), Known<Choice>(from)),
+            15 => new SendGift(from.Int(), Known<Good>(from), from.Int()),
+            16 => new EndAgreement(from.Int()),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

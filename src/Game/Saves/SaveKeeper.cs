@@ -4,6 +4,7 @@ using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Net.Sharing;
 using Terra.Play.Achievements;
+using Terra.Play.Cities;
 using Terra.Play.Saves;
 using Terra.Sim.Citizens;
 using Terra.Sim.Orders;
@@ -163,7 +164,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         Version = Hud.Version,
         SavedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
         Played = (long)_played,
-        People = play.World.All<Citizen>().Count,
+        People = play.World.Ours<Citizen>().Count,
         View = play.Camera.View.ToString(),
         Hints = play.Hints.State + (play.HasGoals ? "" : "-"),
         Wins = rewards.Wins,

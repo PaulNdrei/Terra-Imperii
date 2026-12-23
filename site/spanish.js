@@ -46,6 +46,11 @@ window.spanish = {
   "land.text":
     "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río.",
   "land.alt": "Unos ciervos comen al borde de un bosque, junto al río",
+  "places.title": "Empieza en lugares de verdad",
+  "places.text":
+    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía.",
+  "places.alt":
+    "La página de una ciudad nueva, con seis tarjetas. Cada una muestra una tierra desde arriba: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles.",
   "achievements.title": "Gana a tu manera",
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",
@@ -60,12 +65,14 @@ window.spanish = {
   "control.title": "Controles que ya conoces",
   "control.text":
     "Elige, da órdenes y usa atajos de teclado, como en los clásicos de estrategia. Acércate a un tejado y se abre.",
+  "neighbor.title": "Un vecino con ideas propias",
+  "neighbor.text":
+    "Otro pueblo vive cerca de ti. Manda mensajeros, ofrece comercio y cuida sus fronteras. Si respondes bien, puede ser tu amigo.",
   "peoples.title": "Muchos pueblos",
   "peoples.text":
     "Del antiguo Egipto a Malí y los aztecas: 3500 años de ciudades, antes de las armas de fuego. Cada pueblo vive, construye y trabaja a su manera.",
   "war.title": "La guerra es una herramienta",
-  "war.text":
-    "Un vecino tiene sus propios planes. Habla, comercia y llega a acuerdos. Puede haber guerra, pero nunca es la meta.",
+  "war.text": "Primero se habla y se comercia. Si eso falla, puede haber guerra, pero nunca es la meta.",
   "saves.title": "Ciudades guardadas",
   "saves.text": "Cierra el juego y vuelve a la misma ciudad.",
   "year.title": "El mismo pueblo, con otra luz",

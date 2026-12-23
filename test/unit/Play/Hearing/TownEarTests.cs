@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Homes;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Cities;
 using Xunit;
 
 namespace Terra.Play.Tests.Hearing;
@@ -127,6 +128,19 @@ public sealed class TownEarTests
             _town.Person(12, 12);
         }
         Assert.InRange(Strength(TownSound.Town), small.Strength + 0.2f, 1);
+    }
+
+    // The middle of two cities is an empty place between them.
+    [Fact]
+    public void Each_city_sounds_from_its_own_middle()
+    {
+        var ours = World.Get<Building>(_town.Building(BuildingType.Hut, 6, 6)).Middle;
+        var city = _town.City(56, 56);
+        var theirs = World.Get<Building>(_town.Building(BuildingType.Hut, 54, 54).For(_town, city)).Middle;
+        _town.Building(BuildingType.Hut, 30, 30);
+        _town.Person(5, 5);
+        _town.Person(57, 57).For(_town, city);
+        Assert.Equal([ours, theirs], TownEar.Listen(World).Where(place => place.Sound == TownSound.Town).Select(place => place.Place));
     }
 
     [Fact]

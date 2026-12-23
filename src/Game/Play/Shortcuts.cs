@@ -54,6 +54,9 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
                 play.ToggleMenu();
                 play.Use('B');
                 return true;
+            case Key.N:
+                play.ToggleRelation();
+                return true;
             case Key.H:
                 play.GoHome();
                 return true;
@@ -118,6 +121,11 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
         {
             return;
         }
+        if (play.IsRelationOpen)
+        {
+            play.IsRelationOpen = false;
+            return;
+        }
         if (play.Mode != Mode.Normal)
         {
             play.SetMode(Mode.Normal);
@@ -140,8 +148,10 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
     {
         if (saves)
         {
-            play.Selection.SaveGroup(number);
-            play.Say(play.Texts["group", number]);
+            if (play.Selection.SaveGroup(play.World, number))
+            {
+                play.Say(play.Texts["group", number]);
+            }
             return;
         }
         var before = play.Selection.Items.ToArray();

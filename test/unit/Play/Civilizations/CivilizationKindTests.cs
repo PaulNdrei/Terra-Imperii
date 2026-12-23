@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Play.Civilizations;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -50,6 +51,24 @@ public sealed class CivilizationKindTests
         Assert.Equal(Enum.GetValues<Civilization>().Where(civilization => CivilizationKinds.Gaps(civilization).Count == 0), CivilizationKinds.Offered);
 
     [Fact]
+    public void A_neighbor_has_another_civilization_when_there_is_one()
+    {
+        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf(Civilization.Rome, [Civilization.Rome], 5));
+        Assert.Equal(Civilization.Egypt, CivilizationKinds.NeighborOf(Civilization.Rome, Enum.GetValues<Civilization>(), 5));
+    }
+
+    [Fact]
+    public void The_people_of_a_neighbor_have_the_names_of_their_civilization()
+    {
+        var world = NewGame.Create(12, [], true, neighbor: Civilization.Egypt);
+        foreach (var (person, citizen) in world.All<Citizen>())
+        {
+            var names = CivilizationKinds.Of(world.IsForeign(person.Id) ? Civilization.Egypt : Civilization.Rome).Names;
+            Assert.Contains(PersonWords.Name(world, English, person.Id).Split(' ', ',')[0], citizen.Sex == Sex.Female ? names.Women : names.Men);
+        }
+    }
+
+    [Fact]
     public void A_building_that_a_people_never_builds_is_no_gap()
     {
         var rome = CivilizationKinds.Of(Civilization.Rome);
@@ -94,7 +113,7 @@ public sealed class CivilizationKindTests
     [Fact]
     public void An_Egyptian_has_one_name_and_a_child_has_the_name_of_its_father()
     {
-        var egypt = NewGame.Create(12, [], Civilization.Egypt);
+        var egypt = NewGame.Create(12, [], civilization: Civilization.Egypt);
         var (child, family) = egypt.All<Family>().First(item => item.Component.Father != 0);
         var father = PersonWords.Name(egypt, English, family.Father);
         Assert.DoesNotContain(' ', father);

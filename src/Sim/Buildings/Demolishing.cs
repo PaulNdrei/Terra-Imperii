@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
@@ -16,9 +17,9 @@ public static class Demolishing
     /// <summary>
     /// The building of the new type in the place of the old one. The entrance stays, so that the roads still fit.
     /// </summary>
-    public static Building Successor(World world, Building old, BuildingType type)
+    public static Building Successor(World world, Building old, BuildingType type, int city = Ownership.FirstCity)
     {
-        var next = Culture.Plan(world, type, 0, 0, old.Turn);
+        var next = Culture.Plan(world, type, 0, 0, old.Turn, city);
         return next with { Column = old.Entrance.C - next.Entrance.C, Row = old.Entrance.R - next.Entrance.R };
     }
 
@@ -34,7 +35,7 @@ public static class Demolishing
         {
             return Refusal.WrongPlace;
         }
-        return Placement.Check(world, Successor(world, building, type), old);
+        return Placement.Check(world, Successor(world, building, type, Ownership.Of(world, old)), old);
     }
 
     internal static Refusal Start(World world, Entity entity, Building? next)
@@ -50,6 +51,23 @@ public static class Demolishing
         world.Remove<WorkDone>(entity);
         world.Set(entity, new Demolition(world.Now, next));
         return Refusal.None;
+    }
+
+    /// <summary>The building goes away, and nothing comes in its place.</summary>
+    internal static void Clear(World world, Entity entity)
+    {
+        if (world.Has<Site>(entity))
+        {
+            Construction.Cancel(world, entity);
+        }
+        else if (world.TryGet<Demolition>(entity, out var demolition))
+        {
+            world.Set(entity, demolition with { Next = null });
+        }
+        else
+        {
+            Start(world, entity, null);
+        }
     }
 
     /// <summary>The building opens again.</summary>
@@ -75,19 +93,21 @@ public static class Demolishing
     private static void Finish(World world, Entity entity)
     {
         var building = world.Get<Building>(entity);
+        var city = Ownership.Of(world, entity);
         var next = world.Get<Demolition>(entity).Next;
         var held = world.TryGet<Stock>(entity, out var stock) ? stock.Held : Amounts.Empty;
         if (world.TryGet<Field>(entity, out var field))
         {
             field.Clear(world);
         }
+        var age = Borders.Territory.Age(world, entity);
         world.Destroy(entity);
         foreach (var good in GoodKinds.All)
         {
             var amount = held[good] + (building.Kind.Cost[good] / 2);
             if (amount > 0)
             {
-                Piles.Drop(world, building.Entrance.Center, good, amount);
+                Piles.Drop(world, building.Entrance.Center, good, amount, city);
             }
         }
         // The town can change during the work, so the place needs a new check.
@@ -98,9 +118,9 @@ public static class Demolishing
         var refusal = Placement.Check(world, next);
         if (refusal == Refusal.None)
         {
-            Construction.Found(world, next, false);
+            world.Set(Construction.Found(world, next, false, city), new Borders.Heir(age));
         }
-        else
+        else if (city == Ownership.FirstCity)
         {
             world.Set(world.Create(), new RefusedOrder(world.Now, new Replace(entity.Id, next.Type), refusal));
         }

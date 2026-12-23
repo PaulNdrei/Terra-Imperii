@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -61,6 +62,16 @@ public sealed class BadOrderTests
         { "action of a building", new Perform(Store, Act.Wait(5)) },
         { "control of a building", new TakeControl(Store) },
         { "release of a free person", new ReleaseControl(Person) },
+        { "answer to nobody", new AnswerMessenger(Far, Choice.Accept) },
+        { "answer to a person who asked nothing", new AnswerMessenger(Person, Choice.Accept) },
+        { "unknown answer", new AnswerMessenger(Person, (Choice)77) },
+        { "gift to a city that is not there", new SendGift(Far, Good.Wood, 1) },
+        { "gift to ourselves", new SendGift(0, Good.Wood, 1) },
+        { "gift of an unknown good", new SendGift(Far, (Good)200, 1) },
+        { "gift that nobody can carry", new SendGift(Far, Good.Wood, int.MaxValue) },
+        { "gift of less than nothing", new SendGift(Far, Good.Wood, -3) },
+        { "end of no agreement", new EndAgreement(Far) },
+        { "end of a store", new EndAgreement(Store) },
         { "order from another version", new FromTheFuture() },
         { "no order", null! },
     };

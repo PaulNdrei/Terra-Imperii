@@ -10,6 +10,16 @@ public static class CivilizationKinds
     /// <summary>The civilizations that a player can choose. One with a gap waits, so a player never meets a gap.</summary>
     public static IReadOnlyList<Civilization> Offered { get; } = [.. Enum.GetValues<Civilization>().Where(civilization => Gaps(civilization).Count == 0)];
 
+    /// <summary>
+    /// The civilization of a neighbor: another one than the own, when a player can meet more than one. The number of the
+    /// land decides, so the same land always has the same neighbor.
+    /// </summary>
+    public static Civilization NeighborOf(Civilization people, IReadOnlyList<Civilization> offered, ulong number)
+    {
+        Civilization[] others = [.. offered.Where(other => other != people)];
+        return others.Length == 0 ? people : others[number % (ulong)others.Length];
+    }
+
     /// <summary>The definition as it is, with its gaps.</summary>
     public static CivilizationKind Of(Civilization civilization) => civilization switch
     {

@@ -3,6 +3,8 @@ using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Play.Build;
+using Terra.Play.Cities;
+using Terra.Play.Diplomacy;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Time;
@@ -41,7 +43,7 @@ internal enum Mode
 /// What the player does now, for the keys, the mouse and the panels. Each button and each key call the same method
 /// here, so both always do the same.
 /// </summary>
-internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, StrategyCamera camera, Texts texts)
+internal sealed partial class PlayState(SimWorld world, GameClock clock, CityView city, StrategyCamera camera, Texts texts)
 {
     private int _lastIdle;
 
@@ -225,6 +227,11 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
     /// <summary>A click on a notice: it goes to the place, and starts the building that would help.</summary>
     public async void Help(Notice notice)
     {
+        if (RelationWords.IsOnThePage(notice))
+        {
+            IsRelationOpen = true;
+            return;
+        }
         Selection.Set(world.Has<Position>(new(notice.Target)) ? [notice.Target] : []);
         if (Selection.Items.Count > 0)
         {
@@ -337,7 +344,7 @@ internal sealed class PlayState(SimWorld world, GameClock clock, CityView city, 
         }
     }
 
-    private Entity? Home => world.All<Building>().Where(item => item.Component.Type == BuildingType.Store)
+    private Entity? Home => world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Store)
         .Select(item => (Entity?)item.Entity).FirstOrDefault();
 
     /// <summary>Does a button of the panel of the selection.</summary>

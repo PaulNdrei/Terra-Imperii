@@ -69,10 +69,18 @@ internal static class Session
         return start ?? (Arguments.Value("benchmark") is not null ? ForTrip() : IsForPlayer ? Menu() : ForOptions());
     }
 
-    public static Start New(ulong map, Civilization people = Civilization.Rome) => New(NewGame.Create(map, [], people));
+    // A picture or a measure can ask for a land with one city, or for a neighbor of a civilization, with `--neighbor=egypt`.
+    private static string? Neighbor => Arguments.Value("neighbor");
+
+    public static Start New(ulong map, Civilization people = Civilization.Rome) =>
+        New(NewGame.Create(map, [], Neighbor != "0", people, NeighborOf(people, map)));
 
     /// <summary>A new city on a real part of the Earth, such as "latium".</summary>
-    public static Start New(string place, Civilization people = Civilization.Rome) => New(NewGame.Create(place, [], people));
+    public static Start New(string place, Civilization people = Civilization.Rome) =>
+        New(NewGame.Create(place, [], Neighbor != "0", people, NeighborOf(people, (ulong)place.Sum(letter => letter))));
+
+    private static Civilization NeighborOf(Civilization people, ulong number) =>
+        Enum.TryParse<Civilization>(Neighbor, true, out var wished) && Neighbor != "0" ? wished : CivilizationKinds.NeighborOf(people, Offered, number);
 
     private static Start New(SimWorld world) => new(world, new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
 

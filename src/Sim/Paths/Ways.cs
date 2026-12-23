@@ -17,6 +17,12 @@ public sealed class Ways
     /// <summary>A change of the map reaches the plans of all walkers after this time, at most.</summary>
     internal const int NewsTicks = 200;
 
+    /// <summary>A way that costs more is only about right: 60 cells of flat grass. The exact search costs too much.</summary>
+    internal const int Far = 600;
+
+    /// <summary>A long walk stops the search at the next of these costs before the goal.</summary>
+    private const int Leg = 240;
+
     /// <summary>Knows every change of the map.</summary>
     private const long Now = long.MaxValue;
 
@@ -24,8 +30,13 @@ public sealed class Ways
     // before that, and they know everything.
     private readonly Dictionary<int, FlowField> _fields = [];
     private readonly Dictionary<int, FlowField> _fresh = [];
+
+    // Dropped fields and their pages, for the next goals.
+    private readonly Stack<FlowField> _spare = new();
+    private readonly Stack<int[]> _pages = new();
     private World? _world;
     private CostMap _map = null!;
+    private Blocks _blocks = null!;
     private (long, long, long, long) _seen;
     private long _cleanedAt;
 
@@ -52,11 +63,13 @@ public sealed class Ways
     public bool CanReach(World world, Cell from, Cell goal)
     {
         Refresh(world);
-        var region = _map.Region(_map.Outside(_map.Index(from)));
-        return region != 0 && region == _map.Region(_map.Index(goal));
+        var region = _blocks.Region(_map.Outside(_map.Index(from)));
+        return region != 0 && region == _blocks.Region(_map.Index(goal));
     }
 
-    /// <summary>The cost of the whole way, or <see cref="int.MaxValue"/> if there is none.</summary>
+    /// <summary>
+    /// The cost of the whole way, or <see cref="int.MaxValue"/> if there is none. It is exact up to <see cref="Far"/>.
+    /// </summary>
     public int Distance(World world, Cell from, Cell goal)
     {
         if (!CanReach(world, from, goal))
@@ -64,9 +77,16 @@ public sealed class Ways
             return FlowField.NoWay;
         }
         var start = _map.Outside(_map.Index(from));
-        var cost = Known(world, goal).Cost(start);
+        var cost = Known(world, goal).Cost(start, Far);
+        if (cost != FlowField.NoWay)
+        {
+            return cost;
+        }
+        // The answer must not say how far the field already is, so it comes from the blocks.
+        var about = _blocks.Cost(_blocks.Node(start), _blocks.Node(_map.Index(goal)));
         // The way can be so new that the field does not know it yet.
-        return cost == FlowField.NoWay ? Fresh(world, goal).Cost(start) : cost;
+        cost = about <= Far ? Fresh(world, goal).Cost(start, Far) : cost;
+        return cost != FlowField.NoWay ? cost : Math.Max(Far + 1, about);
     }
 
     /// <summary>
@@ -92,6 +112,7 @@ public sealed class Ways
         {
             return _map.At(_map.Exit(start));
         }
+        goal = Leading(world, person, start, goal);
         if (world.TryGet<Detour>(person, out var detour))
         {
             if (detour.Goal == goal && Beat(_map.Index(goal), world.Now) <= detour.Since)
@@ -100,12 +121,35 @@ public sealed class Ways
             }
             world.Remove<Detour>(person);
         }
-        if (Open(world, start, goal) is { } next)
+        // The old map can have no way where the new one has a short one. It must not search the whole land for that.
+        if (Open(world, start, goal, Far + Leg) is { } next)
         {
             return _map.At(next);
         }
         world.Set(person, new Detour(goal, world.Now));
         return _map.At(Fresh(world, goal).Next(start));
+    }
+
+    // The place to search the way to: the goal, or a waypoint of a long walk.
+    private Cell Leading(World world, Entity person, int start, Cell goal)
+    {
+        if (world.TryGet<Waypoint>(person, out var known) && known.Goal == goal)
+        {
+            var at = _map.Index(known.At);
+            if (known.At == goal || (_blocks.Node(start) != _blocks.Node(at) && _blocks.Region(start) == _blocks.Region(at)))
+            {
+                return known.At;
+            }
+        }
+        // A closed cell has no node. The exact search ends such a walk.
+        var (here, end) = (_blocks.Node(start), _blocks.Node(_map.Index(goal)));
+        var next = goal;
+        if (here != 0 && end != 0 && _blocks.Cost(here, end) is > Far and < FlowField.NoWay and var cost)
+        {
+            next = _map.At(_blocks.Ahead(here, end, ((cost - (Leg / 2)) / Leg) * Leg));
+        }
+        world.Set(person, new Waypoint(goal, next));
+        return next;
     }
 
     /// <summary>
@@ -131,9 +175,9 @@ public sealed class Ways
     }
 
     // The next cell on the known way, or null when the way does not exist or a new wall closes it.
-    private int? Open(World world, int start, Cell goal)
+    private int? Open(World world, int start, Cell goal, int most = FlowField.NoWay)
     {
-        var next = Known(world, goal).Next(start);
+        var next = Known(world, goal).Next(start, most);
         return next == start ? (start == _map.Index(goal) ? start : null)
             : _map.IsOpen(start, next) ? next
             : null;
@@ -146,7 +190,8 @@ public sealed class Ways
         if (!_fields.TryGetValue(index, out var field))
         {
             Forget(world.Now);
-            _fields[index] = field = new(_map, index, beat) { Updates = Heard(beat) };
+            _fields[index] = field = New().Start(index, beat);
+            field.Updates = Heard(beat);
         }
         Repair(field, beat);
         field.UsedAt = world.Now;
@@ -159,12 +204,14 @@ public sealed class Ways
         var index = _map.Index(goal);
         if (!_fresh.TryGetValue(index, out var field))
         {
-            _fresh[index] = field = Known(world, goal).Copy();
+            _fresh[index] = field = New().Copy(Known(world, goal));
         }
         Repair(field, Now);
         field.UsedAt = world.Now;
         return field;
     }
+
+    private FlowField New() => _spare.TryPop(out var field) ? field : new(_map, _pages);
 
     // Drops the fields that nobody used for some time.
     private void Forget(long now)
@@ -181,6 +228,8 @@ public sealed class Ways
                 if (now - field.UsedAt > KeepTicks)
                 {
                     fields.Remove(goal);
+                    field.Clear();
+                    _spare.Push(field);
                 }
             }
         }
@@ -199,6 +248,7 @@ public sealed class Ways
         {
             _fields.Clear();
             _fresh.Clear();
+            _spare.Clear();
             _changes.Clear();
             _map = new(Placement.TheLand(world));
         }
@@ -206,6 +256,7 @@ public sealed class Ways
         var changed = _map.Update(world);
         if (isNew)
         {
+            _blocks = new(_map);
             foreach (var (_, news) in world.All<WayNews>())
             {
                 Add(news.Tick, [.. news.Costs.Cells]);
@@ -214,6 +265,7 @@ public sealed class Ways
         }
         else if (changed.Count > 0)
         {
+            _blocks.Update(changed);
             Add(world.Now, changed);
         }
     }

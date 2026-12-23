@@ -42,4 +42,10 @@ public enum Refusal : byte
 
     /// <summary>The person is on the way out of the city for ever.</summary>
     LeavesTheCity,
+
+    /// <summary>It belongs to another city.</summary>
+    NotOurs,
+
+    /// <summary>No healthy, rested person has free hands.</summary>
+    NobodyCanGo,
 }

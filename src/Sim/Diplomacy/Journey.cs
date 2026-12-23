@@ -1,0 +1,186 @@
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+
+namespace Terra.Sim.Diplomacy;
+
+/// <summary>Why a person walks to another city.</summary>
+public enum Purpose : byte
+{
+    // With words. The person waits for an answer.
+    Greet,
+    Complain,
+
+    ComplainOfTrees,
+
+    /// <summary>The last words before the city closes.</summary>
+    Warn,
+    WarnOfTrees,
+    OfferTrade,
+    AskForFood,
+    AskForWood,
+    OfferPeace,
+
+    // With goods only.
+    Trade,
+    BringGift,
+
+    // With words again.
+
+    /// <summary>Nothing is wrong. The messenger tells something and looks around.</summary>
+    Visit,
+}
+
+/// <summary>What a visitor talks about. Each one is true when the messenger leaves.</summary>
+public enum Topic : byte
+{
+    None,
+
+    /// <summary>The visitor's city had a good harvest.</summary>
+    Harvest,
+
+    /// <summary>A child was born there.</summary>
+    Newborn,
+
+    /// <summary>More people live there than before.</summary>
+    Growth,
+
+    /// <summary>Our wood is not enough for the winter.</summary>
+    Winter,
+
+    /// <summary>We build close to their land, and nothing is wrong yet.</summary>
+    Border,
+
+    /// <summary>They trust us.</summary>
+    Friends,
+
+    /// <summary>They want to know how we live.</summary>
+    Daily,
+}
+
+/// <summary>Why no carrier goes today. The screen says it beside the agreement.</summary>
+public enum Pause : byte
+{
+    None,
+    Winter,
+
+    /// <summary>The carriers' city needs its goods for itself.</summary>
+    TheyNeedTheirs,
+
+    /// <summary>The other city needs its goods for itself, or has none.</summary>
+    WeNeedOurs,
+
+    /// <summary>No healthy, rested person has time.</summary>
+    NobodyCanGo,
+}
+
+/// <summary>What the other city can answer. Each purpose allows two or three of them.</summary>
+public enum Choice : byte
+{
+    /// <summary>No answer yet, or none at all.</summary>
+    None,
+    Welcome,
+    GiveGift,
+    SendAway,
+    Apologize,
+    TakeAway,
+    Pay,
+    Accept,
+    Refuse,
+}
+
+public enum Stage : byte
+{
+    /// <summary>Takes the goods at home.</summary>
+    Load,
+    Go,
+
+    /// <summary>Stands at the store of the other city and waits for the answer.</summary>
+    Wait,
+    Deliver,
+    Collect,
+    Return,
+}
+
+/// <summary>Units of one good.</summary>
+public sealed record Load(Good Good, int Amount)
+{
+    public static Load None { get; } = new(Good.None, 0);
+}
+
+/// <summary>A person on the way for the own city. It is a component of that person, who does nothing else.</summary>
+/// <param name="Host">The city that the person visits.</param>
+/// <param name="Purpose">Why.</param>
+/// <param name="Subject">The grievance of a complaint or a warning, the agreement of a trade, or 0.</param>
+/// <param name="Stage">How far the person is.</param>
+/// <param name="Since">The tick when the stage began.</param>
+/// <param name="Gives">The goods for the other city.</param>
+/// <param name="Gets">The goods that the person takes home, if the other city agrees.</param>
+/// <param name="Answer">The person knows it. The own city hears it when the person is home.</param>
+/// <param name="Loads">The loads of goods in full. The person takes the first one, and carriers come for the others.</param>
+/// <param name="Tone">How the person says it. It comes from the character of the city.</param>
+/// <param name="Topic">What a visitor talks about.</param>
+/// <param name="IsClosed">The doors are closed already, so the messenger cannot threaten with that.</param>
+public sealed record Journey(
+    int Host, Purpose Purpose, int Subject, Stage Stage, long Since, Load Gives, Load Gets, Choice Answer = Choice.None,
+    Trait Tone = Trait.None, int Loads = 1, Topic Topic = Topic.None, bool IsClosed = false)
+{
+    /// <summary>The key of the words that the person says, such as <c>message.Complain.Hot</c>.</summary>
+    public string Key => $"message.{Purpose}" + (IsClosed ? ".Closed" : Topic != Topic.None ? $".{Topic}" : Tone != Trait.None ? $".{Tone}" : "");
+
+    /// <summary>All the goods that the city asks for. The screen shows these.</summary>
+    public Load Price => Gets with { Amount = Gets.Amount * Loads };
+
+    /// <summary>The answers that the player can choose from. The best manners come first.</summary>
+    public IReadOnlyList<Choice> Choices => ChoicesOf(Purpose);
+
+    /// <summary>The tones that a purpose can have. The screen has words for each.</summary>
+    public static IReadOnlyList<Trait> TonesOf(Purpose purpose) => purpose switch
+    {
+        Purpose.Greet => [Trait.Open, Trait.Careful],
+        Purpose.Complain or Purpose.ComplainOfTrees or Purpose.Warn or Purpose.WarnOfTrees => [Trait.Patient, Trait.Hot],
+        Purpose.OfferTrade => [Trait.Open, Trait.Proud, Trait.Greedy],
+        _ => [Trait.None],
+    };
+
+    public static IReadOnlyList<Choice> ChoicesOf(Purpose purpose) => purpose switch
+    {
+        Purpose.Greet or Purpose.Visit => [Choice.Welcome, Choice.GiveGift, Choice.SendAway],
+        Purpose.Complain => [Choice.TakeAway, Choice.Apologize, Choice.Refuse],
+        Purpose.Warn => [Choice.TakeAway, Choice.Pay, Choice.Refuse],
+        Purpose.ComplainOfTrees => [Choice.Pay, Choice.Apologize, Choice.Refuse],
+        Purpose.WarnOfTrees => [Choice.Pay, Choice.Refuse],
+        Purpose.OfferTrade or Purpose.OfferPeace => [Choice.Accept, Choice.Refuse],
+        Purpose.AskForFood or Purpose.AskForWood => [Choice.GiveGift, Choice.Refuse],
+        _ => [],
+    };
+
+    internal static bool IsAboutLand(Purpose purpose) =>
+        purpose is Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees;
+
+    /// <summary>With this answer, the person takes the goods home.</summary>
+    internal static bool TakesGoods(Choice answer) => answer is Choice.GiveGift or Choice.Pay;
+}
+
+/// <summary>
+/// An agreement of trade. Each morning, carriers of the first city bring goods and take others home. It goes on until
+/// one side ends it. It is the component of its own entity.
+/// </summary>
+/// <param name="Carrier">The city that sends the carriers.</param>
+/// <param name="Partner">The other city.</param>
+/// <param name="Brings">What one carrier brings.</param>
+/// <param name="Takes">What one carrier takes home.</param>
+/// <param name="Carriers">The people of the last trip. A larger city sends more, and nobody comes for goods that are not there.</param>
+/// <param name="IsAgreed">The partner said yes. Until then, it is only an offer.</param>
+/// <param name="Next">No trip starts before this tick.</param>
+/// <param name="Done">The number of good exchanges.</param>
+/// <param name="Owed">The loads that the partner still owes for a payment or a gift, or 0 for a trade.</param>
+/// <param name="Reason">The grievance that the payment settles, or 0.</param>
+/// <param name="Pause">Why nobody goes today.</param>
+/// <param name="Missed">The visits in a row for which the partner had no goods or no room.</param>
+public sealed record Agreement(
+    int Carrier, int Partner, Load Brings, Load Takes, int Carriers, bool IsAgreed, long Next, int Done, int Missed,
+    int Owed = 0, int Reason = 0, Pause Pause = Pause.None)
+{
+    /// <summary>The key of the reason, such as <c>trade.Winter</c>.</summary>
+    public string PauseKey => $"trade.{Pause}";
+}

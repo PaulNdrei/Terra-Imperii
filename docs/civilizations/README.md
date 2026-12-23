@@ -44,7 +44,7 @@ A civilization is one definition in `src/Play/Civilizations/<Name>.cs`, its line
 
 These things are Roman for all, and no civilization can define them yet: the form of the goods, such as the round loaf (`src/Game/Goods/GoodMeshes.cs`), and the letters of the titles (`Style.Title`).
 
-These kinds do not exist in the game yet. Whoever makes one of them moves it into the table: units and weapons, animals and vehicles, and the character of a neighbor.
+These kinds do not exist in the game yet. Whoever makes one of them moves it into the table: units and weapons, animals and vehicles, the name of a neighbor city (`NeighborSite` knows only towns near Rome), and its character.
 
 ## Compare all ten
 

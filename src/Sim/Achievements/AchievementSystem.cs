@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 
@@ -15,7 +16,7 @@ public sealed class AchievementSystem : ISystem
     public void Tick(World world)
     {
         // A city with nobody gets nothing.
-        if (world.Now % Interval != Turn || world.All<Citizen>().Count == 0)
+        if (world.Now % Interval != Turn || Ownership.All<Citizen>(world, Ownership.FirstCity).Count == 0)
         {
             return;
         }

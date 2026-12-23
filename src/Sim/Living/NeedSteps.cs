@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -66,7 +67,7 @@ internal static class NeedSteps
         {
             return new Act(Deed.Drink);
         }
-        return springs.Nearest(world, Cell.Of(at)) is { } water && water.Well == default ? Act.WalkTo(water.At.Center) : null;
+        return springs.Nearest(world, Cell.Of(at), Ownership.Of(world, person)) is { } water && water.Well == default ? Act.WalkTo(water.At.Center) : null;
     }
 
     private static Act? GoIn(World world, Ways ways, Entity person, Entity home) =>

@@ -1,9 +1,12 @@
+using Terra.Play.Cities;
 using Terra.Play.Civilizations;
+using Terra.Play.Diplomacy;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Work;
@@ -14,13 +17,17 @@ namespace Terra.Play.Words;
 public static class PersonWords
 {
     /// <summary>The name is only for the screen. The rules know a person by the number.</summary>
-    public static string Name(World world, Texts texts, int person) => CivilizationKinds.Of(Culture.Of(world)).Names.Of(
+    public static string Name(World world, Texts texts, int person) => CivilizationKinds.Of(Culture.OfThing(world, new(person))).Names.Of(
         texts, person, world.Get<Citizen>(new(person)).Sex == Sex.Female, Family.Of(world, new(person)).Father);
 
     public static string Job(World world, Texts texts, int person)
     {
         var entity = new Entity(person);
         var citizen = world.Get<Citizen>(entity);
+        if (world.CityName(person) is { Length: > 0 } city)
+        {
+            return texts["job.foreign", city];
+        }
         if (!Body.IsAdult(citizen, world.Now))
         {
             return texts[$"job.child.{citizen.Sex}"];
@@ -59,6 +66,10 @@ public static class PersonWords
         if (world.Has<Leaving>(entity))
         {
             return texts["doing.leaves"];
+        }
+        if (world.TryGet<Journey>(entity, out var journey))
+        {
+            return MessengerWords.Doing(texts, journey);
         }
         if (world.TryGet<Stay>(entity, out var stay))
         {

@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
@@ -14,7 +15,7 @@ public static class Waiting
 {
     public static IReadOnlyList<Draft> Drafts(World world) =>
     [
-        .. world.All<PendingOrder>().Select(item => item.Component.Order).Select(order => order switch
+        .. Orders(world).Select(order => order switch
         {
             PlaceBuilding place => new Draft(Culture.Plan(world, place.Type, place.Column, place.Row, place.Turn), new([]), Refusal.None, []),
             PlaceFarm farm => new Draft(Culture.Plan(world, BuildingType.Farm, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),
@@ -25,7 +26,7 @@ public static class Waiting
 
     /// <summary>The buildings that the player already wants to demolish.</summary>
     public static IReadOnlySet<int> Demolitions(World world) =>
-        world.All<PendingOrder>().Select(item => item.Component.Order).OfType<Demolish>().Select(order => order.Building).ToHashSet();
+        Orders(world).OfType<Demolish>().Select(order => order.Building).ToHashSet();
 
     /// <summary>The same plan, but it does not fit when it needs the ground of a waiting one.</summary>
     public static Draft Among(this Draft draft, IReadOnlyList<Draft> waiting)
@@ -54,4 +55,8 @@ public static class Waiting
 
     private static IEnumerable<Cell> Ground(Draft draft) =>
         draft.Building.Type == BuildingType.Road ? draft.Cells : draft.Building.Cells().Concat(draft.Cells);
+
+    // The mayor of a neighbor uses the same orders.
+    private static IEnumerable<Order> Orders(World world) => world.All<PendingOrder>()
+        .Where(item => item.Component.City == Ownership.FirstCity).Select(item => item.Component.Order);
 }

@@ -1,4 +1,4 @@
-# A complete start of a city with only the mouse.
+# A complete start of a city with the mouse. The keys only hold the time and close a panel.
 wheel -4
 wait 1.5
 
@@ -18,22 +18,31 @@ right WoodCamp
 wait 1
 speed 12
 until ready:WoodCamp 60
+# People walk, so the time stands still while the robot aims.
 speed 1
+key Space
 click person:0
-shift-click person:1
+shift-click other-person
+expect selected:2
 right WoodCamp
+key Space
 until workers:WoodCamp 4
 expect some:1
 
 # A tree by the button and not by a right click.
+key Space
 click person:0
 expect selected:1
+key Space
 click button:R
 expect mode:GivingWork
 click tree
 expect mode:Normal
 
-# A field and a road by a drag. Then a hut, two times without the menu.
+# A field and a road by a drag. Then a hut, two times without the menu. The panel of a person with a large family can
+# cover the place of the field.
+key Esc
+expect selected:0
 click button:B
 click button:D
 drag place:Farm:16,12 ground:46,32

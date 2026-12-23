@@ -148,7 +148,7 @@ public sealed class BuildTests
     [Fact]
     public void A_plan_in_an_Egyptian_city_has_the_size_and_the_look_of_Egypt()
     {
-        var world = NewGame.Create(12, [], Civilization.Egypt);
+        var world = NewGame.Create(12, [], civilization: Civilization.Egypt);
         var spot = world.All<Land>()[0].Component.Start;
         var well = Draft.At(world, BuildingType.Well, spot, 0).Building;
         Assert.Equal((Civilization.Egypt, 4, 3), (well.Builders, well.Columns, well.Rows));

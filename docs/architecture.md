@@ -55,7 +55,7 @@ The rules ask for a work, such as "a store", and never for a Roman store. So the
 
 - `Sim/Civilizations`: `Culture` is the component of the city, and `Building.Builders` says who built a building. Make each new building with `Culture.Plan`, so that it has the look and the size of the city.
 - `Play/Civilizations`: one definition for each civilization, and the list of its gaps.
-- A second city, such as a neighbor, gets its own `Culture`. Then `Culture.Of(world)` is no longer enough: ask for the culture of one city.
+- Each city has its own `Culture`, also a neighbor. Ask for the one of a city, or with `Culture.OfThing` for the one of a person or a building.
 - `Game/Saves/NewCityPage.cs` offers each civilization with no gap.
 - `Game/Shell/CityLook.cs` gives the definition to the screen when a scene begins.
 

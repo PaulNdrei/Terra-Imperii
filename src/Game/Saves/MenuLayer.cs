@@ -290,7 +290,9 @@ internal abstract partial class MenuLayer : CanvasLayer
         {
             Access = FileDialog.AccessEnum.Filesystem,
             FileMode = mode,
-            UseNativeDialog = true,
+
+            // A robot cannot reach a window of the system.
+            UseNativeDialog = Arguments.Value("robot") is null,
             Filters = [$"*{SaveFolder.Extension};{Texts["saves.file"]}"],
             CurrentDir = OS.GetSystemDir(OS.SystemDir.Documents),
             CurrentFile = mode == FileDialog.FileModeEnum.SaveFile ? $"terra-imperii-{DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}{SaveFolder.Extension}" : "",

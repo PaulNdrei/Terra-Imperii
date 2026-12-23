@@ -64,3 +64,13 @@ expect saves:2
 click menu.delete-row
 click menu.delete-now
 expect saves:1
+
+# A copy goes out and comes back as another save. It is the first one of the list.
+click menu.export-row
+file
+click saves.import
+file
+expect saves:2
+click menu.save-row
+reload
+expect menu:0

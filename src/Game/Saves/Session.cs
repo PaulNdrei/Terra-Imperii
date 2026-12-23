@@ -79,7 +79,10 @@ internal static class Session
     private static string RobotFolder()
     {
         var folder = Path.Combine(OS.GetUserDataDir(), "robot-saves");
-        File.Delete(folder);
+        foreach (var file in ((string[])[folder, $"{folder}-copy{SaveFolder.Extension}"]).Where(File.Exists))
+        {
+            File.Delete(file);
+        }
         foreach (var old in (string[])[folder, $"{folder}-away"])
         {
             if (Directory.Exists(old))

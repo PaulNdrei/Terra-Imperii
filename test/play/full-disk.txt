@@ -5,9 +5,7 @@ expect paused
 key B
 key Q
 click place:Hut:4,14
-until site:Hut 10
-key Esc
-expect menu:0
+until waits:1 10
 disk full
 close
 expect menu
@@ -19,7 +17,7 @@ click menu.back
 key Esc
 expect menu:0
 expect paused
-expect site:Hut
+expect waits:1
 key Esc
 click menu.to-start
 wait 2
@@ -34,5 +32,7 @@ click menu.continue
 reload
 expect menu:0
 expect paused
-expect site:Hut
+expect waits:1
 expect same
+key Space
+until site:Hut 10

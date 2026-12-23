@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Interface;
 using Terra.Game.Saves;
+using Terra.Play.Build;
 
 namespace Terra.Game.Play;
 
@@ -18,6 +19,12 @@ internal sealed partial class Robot
                 return true;
             case "disk":
                 Disk(words[1] == "full");
+                return true;
+            case "file":
+                // Chooses the one place where a robot exports a save, or takes it from.
+                var dialog = GetTree().Root.FindChildren("*", owned: false).OfType<FileDialog>().Single(window => window.Visible);
+                dialog.EmitSignal(FileDialog.SignalName.FileSelected, $"{Session.Folder.Path}-copy.terra");
+                await Frames(4);
                 return true;
             case "close":
                 // As the X of the window.
@@ -50,6 +57,7 @@ internal sealed partial class Robot
 
     private bool? IsSaveTrue(string what, int number) => what switch
     {
+        "waits" => Waiting.Drafts(play.World).Count >= number,
         "saves" => Session.Folder.List().Count == number,
         "same" => (play.World.Now, play.World.StateHash()) == _remembered,
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,

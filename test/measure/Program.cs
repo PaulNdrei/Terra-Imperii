@@ -1,9 +1,11 @@
-// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1]`: the time and the new memory of each system in one tick.
+// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1]`: the time and the new memory of each system in one tick,
+// and the size of a save after them.
 // Compare only runs on the same machine.
 using System.Globalization;
 using Terra.Measure;
 using Terra.Sim;
 using Terra.Sim.Core;
+using Terra.Sim.Saves;
 
 // The compiler of .NET makes the code faster while it runs, and the people need a moment to begin their work.
 const int WarmUp = 600;
@@ -59,7 +61,7 @@ static Result Run(World start, int ticks)
         whole.Tick(world);
     }
     GC.KeepAlive(shown);
-    return new(GrownCity.People(start), GrownCity.People(world), world.StateHash(), GC.CollectionCount(0) - cleanings, [whole, .. systems, copy]);
+    return new(GrownCity.People(start), GrownCity.People(world), world.StateHash(), GC.CollectionCount(0) - cleanings, SaveFile.Payload(world).Length, [whole, .. systems, copy]);
 }
 
 // Each number is the middle one of all runs.
@@ -69,7 +71,7 @@ static void Print(Result[] results)
     string Middle(int row, Func<Watch, double> value, string format) =>
         Watch.At(results.Select(result => value(result.Watches[row])), 500).ToString(format, CultureInfo.InvariantCulture);
     Console.WriteLine($"{first.Start} people at the start, {first.End} at the end, hash {string.Join(' ', results.Select(result => $"{result.Hash:x16}").Distinct())}, "
-        + $"{string.Join(' ', results.Select(result => result.Cleanings))} memory cleanings");
+        + $"{string.Join(' ', results.Select(result => result.Cleanings))} memory cleanings, a save has {first.Save / 1_000} kB");
     Console.WriteLine();
     Console.WriteLine($"| {"System",-18} | Mean ms | Middle ms | Slowest 1% ms | Slowest ms | kB in a tick |");
     Console.WriteLine($"| {new string('-', 18)} | ------: | --------: | ------------: | ---------: | -----------: |");
@@ -81,4 +83,4 @@ static void Print(Result[] results)
     Console.WriteLine();
 }
 
-internal sealed record Result(int Start, int End, ulong Hash, int Cleanings, Watch[] Watches);
+internal sealed record Result(int Start, int End, ulong Hash, int Cleanings, int Save, Watch[] Watches);

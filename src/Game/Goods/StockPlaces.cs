@@ -59,15 +59,24 @@ internal static class StockPlaces
     // A shaft rolls away from the top of another one, so they lie side by side.
     private static readonly Form FewSpears = new(1, 4, 1);
 
+    /// <summary>The goods that a market shows, when the city has them. Arms are not for sale.</summary>
+    public static IReadOnlyList<Good> OnStalls { get; } = [Good.Bread, Good.Grain, Good.Flour, Good.Tool, Good.Water];
+
+    // On the tables of the market.
+    private static readonly Form StallBread = new(2, 1, 1);
+    private static readonly Form StallSacks = new(1, 1, 2);
+    private static readonly Form StallTools = new(1, 2, 3);
+    private static readonly Form StallJars = new(2, 1, 1);
+
     /// <summary>The forms that this file uses for a good. A test proves that each one can stand.</summary>
     public static IEnumerable<Form> Forms(Good good) => good switch
     {
         Good.Wood => [HomeWood, StoreWood, CourtWood],
         Good.Stone => [StoreStone, CourtStone, SiteStone, QuarryStone],
-        Good.Grain or Good.Flour => [HomeSacks, StoreSacks, CourtSacks, FarmSacks, MillFlour, FourPieces],
-        Good.Bread => [HomeBread, StoreBread, CourtBread, BakeryBread],
-        Good.Water => [FourPieces, WellJars],
-        Good.Tool => [StoreTools, FewTools],
+        Good.Grain or Good.Flour => [StallSacks, HomeSacks, StoreSacks, CourtSacks, FarmSacks, MillFlour, FourPieces],
+        Good.Bread => [StallBread, HomeBread, StoreBread, CourtBread, BakeryBread],
+        Good.Water => [StallJars, FourPieces, WellJars],
+        Good.Tool => [StallTools, StoreTools, FewTools],
         Good.Spear => [FewSpears],
         Good.Sword or Good.Sling or Good.Shield => [FewArms],
         _ => [],
@@ -78,6 +87,10 @@ internal static class StockPlaces
         if (isSite)
         {
             return Site(rooms, good);
+        }
+        if (rooms.Type == BuildingType.Market)
+        {
+            return Stall(rooms, good);
         }
         if (rooms.Type == BuildingType.Store)
         {
@@ -98,6 +111,30 @@ internal static class StockPlaces
             return new(place, HomeWood, 1, true);
         }
         return Inside(rooms, good);
+    }
+
+    // The two empty tables of `market.py`: food on the one, tools and water on the other one. The numbers of a stall are
+    // the same as there: its middle to the right and to the front, its turn, and the height of its table.
+    private static Shelf Stall(Rooms rooms, Good good)
+    {
+        var isFood = good is Good.Bread or Good.Grain or Good.Flour;
+        var (x, z, degrees, high) = (rooms.Model, isFood) switch
+        {
+            ("egypt/market", true) => (-2.7f, -2.3f, 5f, 0.455f),
+            ("egypt/market", false) => (3.7f, 1.2f, -84f, 0.455f),
+            (_, true) => (-2.6f, -2.1f, 6f, 0.885f),
+            _ => (3.5f, 1.5f, -82f, 0.885f),
+        };
+        var (aside, form) = good switch
+        {
+            Good.Bread => (-0.7f, StallBread),
+            Good.Grain => (0.33f, StallSacks),
+            Good.Flour => (0.98f, StallSacks),
+            Good.Tool => (-0.5f, StallTools),
+            _ => (0.58f, StallJars),
+        };
+        var stall = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(degrees)), new(x, high, z));
+        return new(new(stall.Basis, rooms.Fit * (stall * new Vector3(aside, 0, 0.45f))), form, 1, false);
     }
 
     // Wood and stone are too heavy for the floor. They stand in the strips beside the walls, inside the own site. The

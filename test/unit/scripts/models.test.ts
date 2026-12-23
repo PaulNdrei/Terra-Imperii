@@ -45,7 +45,14 @@ const sleepers: Record<string, number> = {
 };
 
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
-const people: Record<string, number> = { school: 9, baths: 13, theater: 44, "training-ground": 12 };
+const people: Record<string, number> = {
+  school: 9,
+  baths: 13,
+  theater: 44,
+  "training-ground": 12,
+  // Four sellers and eight guests, and nine people who pray. `PastimeKinds` in the rules has the same numbers.
+  ...{ "market-stalls": 12, "egypt/market": 12, temple: 9, "egypt/temple": 9 },
+};
 
 // These places lie in a pool. A walk ends at the height of its water, over the feet of the guest.
 const pools: Record<string, { water: number; places: string[] }> = {

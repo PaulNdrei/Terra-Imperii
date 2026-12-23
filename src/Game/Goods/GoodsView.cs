@@ -3,7 +3,9 @@ using Terra.Game.Buildings;
 using Terra.Game.Land;
 using Terra.Game.World;
 using Terra.Play.Details;
+using Terra.Play.Goods;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using SimWorld = Terra.Sim.Core.World;
@@ -81,6 +83,7 @@ internal sealed partial class GoodsView : Node3D
                 }
             }
         }
+        ShowStalls();
         foreach (var (good, values) in _values)
         {
             Show(_many[good], values);
@@ -118,6 +121,24 @@ internal sealed partial class GoodsView : Node3D
         Vector3 Over(Vector3 at, float high) => at with { Y = high - _land.HeightAt(at.X, at.Z) };
         var (feet, camera) = (Over(eyes, _land.HeightAt(eyes.X, eyes.Z) + 0.1f), Over(place, place.Y));
         return _stacks.Any(stack => stack.Room.HasPoint(stack.ToStack * camera) && !stack.Room.HasPoint(stack.ToStack * feet));
+    }
+
+    // A market has no store. It shows a little of what its city has, and an empty table says that there is none.
+    private void ShowStalls()
+    {
+        foreach (var (entity, building) in _world.All<Building>())
+        {
+            if (building.Type != BuildingType.Market || !_city.Views.TryGetValue(entity.Id, out var view) || !view.IsReady)
+            {
+                continue;
+            }
+            var stored = CityGoods.InStores(_world, Ownership.Of(_world, entity));
+            foreach (var good in StockPlaces.OnStalls.Where(good => stored[good] > 0))
+            {
+                var shelf = StockPlaces.Of(view.Model.Rooms, good, false);
+                Put(good, Math.Min(stored[good], shelf.Most(good)), entity.Id, view.Transform * shelf.Place, shelf.Form, false);
+            }
+        }
     }
 
     private void Remember(Good good, int amount, int seed, Transform3D at, Form form)

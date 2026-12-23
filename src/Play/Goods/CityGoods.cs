@@ -1,5 +1,6 @@
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -44,6 +45,20 @@ public static class CityGoods
             hands[(int)held.Tool] += 1;
         }
         return [.. Enumerable.Range(0, GoodKinds.Count).Select(good => new Holding(stored[good], workshops[good], ground[good], hands[good]))];
+    }
+
+    /// <summary>The goods in the ready stores of any city. A market shows them.</summary>
+    public static Amounts InStores(World world, int city)
+    {
+        var all = Amounts.Empty;
+        foreach (var (place, stock) in Ownership.All<Stock>(world, city))
+        {
+            if (Storage.IsStore(world, place) && Storage.IsReady(world, place))
+            {
+                all = GoodKinds.All.Aggregate(all, (sum, good) => sum.With(good, stock.Held[good]));
+            }
+        }
+        return all;
     }
 
     /// <summary>What carriers can bring to a new site, without the goods that a workshop keeps for its own work.</summary>

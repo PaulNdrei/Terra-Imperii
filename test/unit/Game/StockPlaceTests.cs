@@ -145,6 +145,13 @@ public sealed class StockPlaceTests
         {
             world.Set(entity, new Household(home.Beds, true, 0, false, false));
         }
+        if (type == BuildingType.Market && !isSite)
+        {
+            foreach (var good in StockPlaces.OnStalls)
+            {
+                yield return (good, StockPlaces.Of(new Rooms(type, "", Transform3D.Identity, default, default), good, false).Most(good));
+            }
+        }
         foreach (var good in GoodKinds.All)
         {
             // A home takes wood only from autumn on.

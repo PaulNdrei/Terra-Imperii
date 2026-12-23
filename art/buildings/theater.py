@@ -67,13 +67,12 @@ def _cut(r, x):
 
 def _orchestra(b):
     """A round floor of colored stone, and paved ways to the gates."""
-    middle = (0, CY, F)
     tones = (c.MOSAIC[1], c.MOSAIC[0], c.ROSE, c.MARBLE[0])
     rings = [0.0, 0.55, 1.15, 1.9, INNER + 0.05]
     for n, (low, high) in enumerate(zip(rings, rings[1:])):
         for k in range(24):
             a, e = -180 + k * 7.5, -180 + (k + 1) * 7.5
-            points = [_at(low, a, F), _at(high, a, F), _at(high, e, F), _at(low, e, F)] if n else [middle, _at(high, a, F), _at(high, e, F)]
+            points = [_at(low, a, F), _at(high, a, F), _at(high, e, F), _at(low, e, F)] if n else [(0, CY, F), _at(high, a, F), _at(high, e, F)]
             b.face(points, b.pick(tones[n] if n < 3 or k % 2 else c.OCHRE, 0.03))
     furniture.paving(b, -7.0, CY, 7.0, SY0 + 0.05, F, 0.75, colors=[c.STONE[0], c.STONE[1], c.STONE[3]])
     furniture.paving(b, -GATE, CY - WALL - 0.55, GATE, CY - INNER, F - 0.008, 0.8, colors=[c.STONE[0], c.STONE[1]])
@@ -84,25 +83,21 @@ def _seats(part, rows, plain=False):
     count = 12  # pieces of each side of the way in
     for row in range(rows):
         r, z = INNER + DEEP * row, F + STEP * (row + 1)
-        out = r + DEEP if row < rows - 1 else r + DEEP + 0.12
+        out, lip = r + DEEP + (0.12 if row == ROWS - 1 else 0), r - 0.05  # the seat stands out over the feet before it
+        # Each line is a strip from one circle to another: the top, the edge, its lower side and the front.
+        strips = [((out, z), (lip, z), 1.0), ((lip, z), (lip, z - 0.1), 1.0), ((lip, z - 0.1), (r, z - 0.1), 0.9), ((r, z - 0.1), (r, z - STEP), 0.9)]
+        if row == rows - 1 and rows < ROWS:  # on the building site, no outer wall hides the back
+            strips.append(((out, 0), (out, z), 0.9))
         for side in (-1, 1):
             for k in range(count):
-                def place(radius, n, height, side=side):
-                    turn = _cut(radius, GATE) + (90 - _cut(radius, GATE)) * n / count
-                    return _at(radius, -90 + side * turn, height)
-
                 shade = part.pick(c.MARBLE if row == 0 and not plain else c.STONE, 0.03)
-                dark = tuple(v * 0.9 for v in shade)
                 low, high = (k, k + 1) if side > 0 else (k + 1, k)
-                lip = r - 0.05  # the seat stands out a little over the feet of the row before
-                quads = [
-                    ([place(lip, low, z), place(lip, high, z), place(out, high, z), place(out, low, z)][::-1], shade),
-                    ([place(lip, low, z - 0.1), place(lip, high, z - 0.1), place(lip, high, z), place(lip, low, z)][::-1], shade),
-                    ([place(lip, low, z - 0.1), place(r, low, z - 0.1), place(r, high, z - 0.1), place(lip, high, z - 0.1)][::-1], dark),
-                    ([place(r, low, z - STEP), place(r, high, z - STEP), place(r, high, z - 0.1), place(r, low, z - 0.1)][::-1], dark),
-                ]
-                for points, tone in quads:
-                    part.face(points, tone)
+                for one, two, dark in strips:
+                    points = []
+                    for (radius, height), n in ((one, low), (one, high), (two, high), (two, low)):
+                        turn = _cut(radius, GATE) + (90 - _cut(radius, GATE)) * n / count
+                        points.append(_at(radius, -90 + side * turn, height))
+                    part.face(points, tuple(v * dark for v in shade))
     # A wall closes each end of the half circle. Without it, the ground shows under the seats.
     for side in (-1, 1):
         for row in range(rows):
@@ -129,17 +124,16 @@ def _cushions(part):
         x, y, z = _at(INNER + DEEP * row + 0.3, angle, F + STEP * (row + 1))
         with part.placed(x, y, z, turn=angle + 90 + part.rng.uniform(-8, 8)):
             part.box(0, 0, 0, 0.42, 0.4, 0.09, tone, bevel=0.035)
-    x, y, z = _at(INNER + DEEP * 4 + 0.42, -173, F + STEP * 5)
-    props.basket(part, x, y, z, 0.36)
+    props.basket(part, *_at(INNER + DEEP * 4 + 0.42, -173, F + STEP * 5), 0.36)
 
 
 # --- the outer wall ----------------------------------------------------------------------------------
 
 
-def _way_in(b):
+def _way_in(b, rows=ROWS + 1):
     """Two walls hold the seats beside the way in. They rise with the rows."""
     for side in (-1, 1):
-        for row in range(ROWS + 1):
+        for row in range(rows):
             low = INNER + DEEP * row
             high = low + DEEP if row < ROWS else WALL + 0.1
             tall = F + STEP * min(row + 1, ROWS) + 0.1 if row < ROWS else RING
@@ -237,9 +231,8 @@ def mask(part, happy, tone, size):
 def _stage(b):
     middle, deep = (SY0 + SY1) / 2, SY1 - SY0
     b.box(0, middle, 0, SX * 2, deep, STAGE - 0.04, c.DARK_RED, bevel=0.0)
-    count = 26
+    count, wide = 26, SX * 2 / 26
     for k in range(count):
-        wide = SX * 2 / count
         x = -SX + wide * (k + 0.5)
         b.face([(x - wide / 2, SY0 - 0.06, STAGE), (x + wide / 2, SY0 - 0.06, STAGE), (x + wide / 2, SY1, STAGE), (x - wide / 2, SY1, STAGE)], b.pick(c.PALE_WOOD, 0.07))
     b.box(0, SY0 - 0.02, STAGE - 0.12, SX * 2 + 0.08, 0.14, 0.112, c.WOOD, bevel=0.0, bottom=True)
@@ -275,8 +268,7 @@ def _house(m):
     with b.indoors():
         b.box(0, (SY1 + HOUSE) / 2, 0, SX * 2 - 0.5, HOUSE - SY1 - 0.5, STAGE - 0.03, c.STONE[2], bevel=0.0)
         furniture.boards(b, -SX + 0.2, SY1 + 0.04, SX - 0.2, HOUSE - 0.2, STAGE, 0.42)
-    middle = (SY1 + HOUSE) / 2
-    half = (HOUSE - SY1) / 2
+    middle, half = (SY1 + HOUSE) / 2, (HOUSE - SY1) / 2
     with m.roof.placed(0, middle, 0, turn=180):
         roofs.shed_roof(m.roof, -SX, -half, SX, half - 0.35, TOP + 0.05, 0.75, eave=0.4, side=0.3, col=0.7, row=0.95)
     # The painted wall hides the high edge of the roof. A row of cover tiles closes it.
@@ -383,6 +375,7 @@ def _site(parts):
     stages.first_stones(one, house)
     for part, rows, share in ((two, 3, 0.5), (three, ROWS, 1.0)):
         _seats(part, rows, plain=True)
+        _way_in(part, rows)
         for _, n, a, e, _turn in _bays():
             with part.along(a, e):
                 length, tall = math.dist(a, e), RING * (share if share == 1 else part.rng.uniform(0.3, 0.7))

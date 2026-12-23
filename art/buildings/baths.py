@@ -8,7 +8,7 @@ X, Y, H = 4.1, 4.4, 3.4  # half the width, half the depth, and the height of the
 F = 0.14
 PORCH = -5.75
 SEAT = 0.34
-RIM, WATER = 0.5, 0.42  # the edge and the water of a pool, over the floor
+RIM, WATER = 0.58, 0.5  # the edge and the water of a pool, over the floor
 OVEN_Y = 2.2
 DOOR = 2.05  # from the left corner
 PINK = [c.rgb(v) for v in ("DDB295", "D6A88A", "E2BBA0")]  # lime with crushed brick, which keeps water out
@@ -262,7 +262,7 @@ def _changing(i):
                     if (k * 3 + (level > 0.1) * 2) % 5:
                         _folded(i, x + 0.226, -0.17, level)
     for k, y in enumerate((-3.4, -2.2, -1.15)):
-        for side in (-0.07, 0.07):  # sandals wait under the bench
+        for side in (-0.07, 0.07):  # sandals wait before the bench
             i.box(-X + 1.0, y + side, F, 0.24, 0.09, 0.05, (c.WOOD, c.DARK_WOOD, c.RED)[k], bevel=0.0)
     furniture.table(i, -1.0, -0.5, F, 1.3, 0.55, 0.8, color=c.PALE_WOOD)
     for k in range(3):

@@ -135,7 +135,7 @@ def _class(i):
             for side in (-1, 1):
                 i.box(side * 0.7, 0, 0, 0.08, 0.28, SEAT - 0.07, c.DARK_WOOD, bevel=0.0)
         _tablet(i, x + 0.02, y + 0.01, F + SEAT, 8 - n * 6, 0.8)
-        _tablet(i, x - 0.5 + (n % 2) * 0.9, y + 0.42, F, 25 - n * 17)
+        _tablet(i, x + 0.02, y + 0.47, F, 25 - n * 17, 0.8)
     _scroll(i, 1.4, 0.4, F, "y")
     _scroll(i, -2.5, -0.62, F)
 

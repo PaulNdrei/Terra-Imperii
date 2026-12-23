@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Godot;
 using Terra.Game.World;
+using Terra.Play.Civilizations;
 using Spin = System.Numerics.Quaternion;
 using Vector3 = System.Numerics.Vector3;
 
@@ -27,12 +28,7 @@ public sealed partial class Crowd : Node3D
     private readonly PeopleModels _models = new();
     private readonly Dictionary<int, Person> _byId = [];
     private readonly List<Person> _people = [];
-    private readonly Batch[,] _bodies = new Batch[Enum.GetValues<Figure>().Length, PeopleModels.Levels];
-    private readonly Batch[,] _changing = new Batch[Enum.GetValues<Figure>().Length, PeopleModels.Levels];
-
-    // The sun draws each shadow up to four times, so a simple mesh makes it. Only a near person has a better one.
-    private readonly Batch[] _nearShadows = new Batch[Enum.GetValues<Figure>().Length];
-    private readonly Batch[] _shadows = new Batch[Enum.GetValues<Figure>().Length];
+    private readonly Dictionary<Clothes, BodyBatches> _bodies = [];
     private readonly Batch?[] _tools = new Batch?[Enum.GetValues<Tool>().Length];
     private readonly Batch?[] _loads = new Batch?[Enum.GetValues<Load>().Length];
     private readonly Batch?[] _farLoads = new Batch?[Enum.GetValues<Load>().Length];
@@ -70,16 +66,6 @@ public sealed partial class Crowd : Node3D
 
     public override void _Ready()
     {
-        foreach (var figure in Enum.GetValues<Figure>())
-        {
-            for (var level = 0; level < PeopleModels.Levels; level++)
-            {
-                _bodies[(int)figure, level] = new Batch(this, _models.Figure(figure, level), _skin, GeometryInstance3D.ShadowCastingSetting.Off);
-                _changing[(int)figure, level] = new Batch(this, _models.Figure(figure, level), _changingSkin, GeometryInstance3D.ShadowCastingSetting.Off);
-            }
-            _nearShadows[(int)figure] = new Batch(this, _models.Figure(figure, 2), _skin, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly);
-            _shadows[(int)figure] = new Batch(this, _models.Figure(figure, PeopleModels.Shadow), _skin, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly);
-        }
         foreach (var tool in Enum.GetValues<Tool>().Skip(1))
         {
             _tools[(int)tool] = new Batch(this, _models.Thing(tool.ToString()), _thing);
@@ -94,7 +80,7 @@ public sealed partial class Crowd : Node3D
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             UseCustomData = true,
-            Mesh = _models.Figure(default, 0),
+            Mesh = _models.Of(Clothes.Roman).Figure(default, 0),
             InstanceCount = 1,
         };
         AddChild(new WarmUp(new MultiMeshInstance3D { Multimesh = one, MaterialOverride = _changingSkin }));
@@ -265,7 +251,11 @@ public sealed partial class Crowd : Node3D
 
     private void Fill()
     {
-        var all = _bodies.Cast<Batch?>().Concat(_changing.Cast<Batch?>()).Concat(_nearShadows).Concat(_shadows).Concat(_tools).Concat(_loads).Concat(_farLoads).Concat(_gear!.All).OfType<Batch>().ToList();
+        foreach (var clothes in _people.Select(person => person.View.Look.Clothes).Distinct().Where(clothes => !_bodies.ContainsKey(clothes)))
+        {
+            _bodies[clothes] = new BodyBatches(this, _models.Of(clothes), _skin, _changingSkin);
+        }
+        var all = _bodies.Values.SelectMany(bodies => bodies.All).Concat<Batch?>(_tools).Concat(_loads).Concat(_farLoads).Concat(_gear!.All).OfType<Batch>().ToList();
         all.ForEach(batch => batch.Clear());
         for (var i = 0; i < _people.Count; i++)
         {
@@ -282,35 +272,20 @@ public sealed partial class Crowd : Node3D
             // Nobody sees the change, because it grows slowly with the distance.
             var wider = Widest * Math.Clamp((WideFrom - person.Pixels) / (WideFrom - WideTo), 0, 1);
             var (seen, seenTurn) = isAtEyes ? _own : (person.Place, turn);
-            var kind = person.Sleeps ? 1 : 0;
+            var bodies = _bodies[look.Clothes];
             if (isAtEyes)
             {
-                // With the width of the tool, or the hand would not be at the handle.
-                _bodies[(int)look.Figure, 0].Add(seen, seenTurn, new(person.Scale), _people.Count, person.Bits, 0, 2);
-            }
-            else if (person.Level.Before < 0)
-            {
-                _bodies[(int)look.Figure, person.Level.Now].Add(seen, seenTurn, size, i, person.Bits, wider, kind);
+                bodies.AddOwnArms(person, seen, seenTurn, _people.Count);
             }
             else
             {
-                // The shader reads which one comes and which one goes from the part after the point.
-                var part = person.Level.Part * 0.2f;
-                _changing[(int)look.Figure, person.Level.Now].Add(seen, seenTurn, size, i, person.Bits, wider, kind + 0.02f + part);
-                _changing[(int)look.Figure, person.Level.Before].Add(seen, seenTurn, size, i, person.Bits, wider, kind + 0.26f + part);
+                bodies.Add(person, seen, seenTurn, size, i, wider);
             }
             if (person.ArmorBits != 0 && !isAtEyes)
             {
                 _gear.AddArmor(person, seen, seenTurn, size, i, wider);
             }
-            if (person.Level.Now == 0)
-            {
-                _nearShadows[(int)look.Figure].Add(person.Place, turn, size, i, person.Bits, -0.012f);
-            }
-            else
-            {
-                _shadows[(int)look.Figure].Add(person.Place, turn, size, i, person.Bits);
-            }
+            bodies.AddShadow(person, turn, size, i);
             if (person.Pixels > SmallestTool || isAtEyes)
             {
                 AddTool(person, seen, seenTurn);

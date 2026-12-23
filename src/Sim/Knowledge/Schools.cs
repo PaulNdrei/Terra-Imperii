@@ -26,8 +26,12 @@ public static class Schools
     /// <summary>A pupil sits for this time and then does something else.</summary>
     internal const int SitTicks = 600;
 
-    // More than births and new families wait for, so that a school never stops the growth of the city.
-    private const int EnoughFood = 360;
+    // A new family waits for so much food, with its own people counted. So a school never stops the growth of the city.
+    private const int EnoughFood = 350;
+    private const int LargestFamily = 4;
+
+    // Else one lesson brings the warning, and the same logs travel to the store and back.
+    private const int SpareLogs = 10;
     private const int ChildRange = 80_000;
 
     public static IEnumerable<Entity> Ready(World world, int city) => Ownership.All<Building>(world, city)
@@ -61,8 +65,14 @@ public static class Schools
     public static bool MayTake(World world, Entity school, Good good)
     {
         var city = Ownership.Of(world, school);
-        return good == Good.Wood ? !IsShort(world, good) : Pantry.FoodDays(world, 0, city) >= EnoughFood;
+        return !IsShort(world, good) && (good == Good.Wood
+            ? Clock.SeasonOf(world.Now) == Season.Spring
+                || Pantry.Wood(world, city) >= (Ownership.All<Household>(world, city).Count * Pantry.LogsPerWinterDay) + SpareLogs
+            : Pantry.FoodDays(world, LargestFamily, city) >= EnoughFood);
     }
+
+    /// <summary>A lesson begins only when the city can miss its goods. One that began goes on to its end.</summary>
+    internal static bool MayBegin(World world, Entity school) => MayTake(world, school, Good.Bread) && MayTake(world, school, Good.Wood);
 
     /// <summary>
     /// The people need this good themselves: bread is first for the hungry, and logs for the cold. Then the lessons stop,
@@ -90,7 +100,7 @@ public static class Schools
             if (teacher != person && Ownership.Of(world, school) == city && HasSeat(world, school, person) && Storage.HasGoods(world, school)
                 && world.All<Errand>().Count(item => item.Component.Kind == ErrandKind.Learn && item.Component.To == school.Id) < Seats
                 && (!isChild || Reach.Near(at, world.Get<Position>(school), ChildRange))
-                && ways.CanReach(world, Cell.Of(at), world.Get<Building>(school).Entrance))
+                && ways.CanReach(world, Cell.Of(at), world.Get<Building>(school).Entrance) && MayBegin(world, school))
             {
                 return new(ErrandKind.Learn, school.Id);
             }

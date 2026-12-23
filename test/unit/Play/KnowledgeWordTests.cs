@@ -83,6 +83,8 @@ public sealed class KnowledgeWordTests
         _town.Run(100);
         Assert.Contains("Nobody alive knows this: The dome oven", News(NoticeKind.KnowledgeFades)[0]);
         Assert.EndsWith("Also in danger: 1 more", News(NoticeKind.KnowledgeFades)[0]);
+        _town.Building(BuildingType.School, 20, 20);
+        Assert.Empty(News(NoticeKind.KnowledgeFades));
     }
 
     [Fact]

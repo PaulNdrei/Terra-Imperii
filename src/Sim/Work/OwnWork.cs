@@ -6,6 +6,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -34,7 +35,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         }
         if (building.Kind.Recipe != null)
         {
-            return Storage.CanCraft(world, workplace) ? Promise(new(ErrandKind.Craft, workplace.Id)) : null;
+            return Storage.CanCraft(world, workplace) && (building.Type != BuildingType.School || Schools.MayBegin(world, workplace)) ? Promise(new(ErrandKind.Craft, workplace.Id)) : null;
         }
         return world.TryGet<Field>(workplace, out var field) ? FindPlot(person, workplace, field) : null;
     }

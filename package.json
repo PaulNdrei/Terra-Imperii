@@ -1,0 +1,27 @@
+{
+  "name": "terra-imperii",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "lefthook install || true",
+    "setup": "bun scripts/setup.ts",
+    "new-release-key": "bun scripts/new-release-key.ts",
+    "godot": "bun scripts/run-tool.ts godot",
+    "blender": "bun scripts/run-tool.ts blender",
+    "dotnet": "bun scripts/run-tool.ts dotnet",
+    "play": "bun scripts/play.ts",
+    "capture": "bun scripts/capture.ts",
+    "build": "bun scripts/build.ts",
+    "smoke-install": "bun scripts/smoke-install.ts",
+    "save-progress": "bun scripts/save-progress.ts",
+    "check": "bun scripts/check.ts",
+    "format": "prettier --write . && bun run dotnet format Terra.Game.sln"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "lefthook": "2.3.3",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
+  }
+}

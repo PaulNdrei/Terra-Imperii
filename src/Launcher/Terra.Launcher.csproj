@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Terra.Launcher</RootNamespace>
+    <AssemblyName>TerraImperii</AssemblyName>
+    <OutputType>WinExe</OutputType>
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Updates/Terra.Updates.csproj" /></ItemGroup>
+</Project>

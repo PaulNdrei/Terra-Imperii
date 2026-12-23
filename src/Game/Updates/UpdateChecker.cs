@@ -1,0 +1,84 @@
+using Godot;
+using Terra.Game.Shell;
+using Terra.Updates;
+
+namespace Terra.Game.Updates;
+
+/// <summary>
+/// Looks for a new version at the start and every few hours. The new version goes in its own folder,
+/// and the launcher opens it the next time. The game that runs now never changes.
+/// </summary>
+public sealed partial class UpdateChecker : Node
+{
+    private const double HoursBetweenChecks = 4;
+    private const double HealthySeconds = 45;
+
+    // The install test signs its releases with its own key.
+    private static string? TestKey => System.Environment.GetEnvironmentVariable("TERRA_UPDATE_TEST_KEY");
+
+    private readonly CancellationTokenSource _closing = new();
+    private InstalledVersions? _versions;
+    private double _played;
+
+    public override void _Ready()
+    {
+        // Only an installed copy updates itself. The launcher sets this variable.
+        if (System.Environment.GetEnvironmentVariable("TERRA_INSTALL_ROOT") is not { Length: > 0 } root)
+        {
+            SetProcess(false);
+            return;
+        }
+        _versions = new InstalledVersions(root);
+        _ = Task.Run(() => CheckForever(root, _versions, _closing.Token));
+    }
+
+    // A crash in the first seconds never reaches this line, so the launcher sees a bad start.
+    public override void _Process(double delta)
+    {
+        _played += delta;
+        if (_played >= HealthySeconds)
+        {
+            _versions?.MarkHealthy(Hud.Version);
+            SetProcess(false);
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        _versions?.MarkHealthy(Hud.Version);
+        _closing.Cancel();
+    }
+
+    private async Task CheckForever(string root, InstalledVersions versions, CancellationToken closing)
+    {
+        versions.RemoveOld(Hud.Version);
+        while (!closing.IsCancellationRequested)
+        {
+            await CheckOnce(root, closing);
+            if (Arguments.Value("quit-after-update-check") is not null)
+            {
+                GetTree().CallDeferred(SceneTree.MethodName.Quit);
+                return;
+            }
+            await Task.Delay(TimeSpan.FromHours(HoursBetweenChecks), closing).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
+
+    private static async Task CheckOnce(string root, CancellationToken closing)
+    {
+        try
+        {
+            var found = await new ReleaseFeed(root, TestKey ?? ReleaseKey.Public).InstallNewest(Hud.Version, closing);
+            GD.Print(found is null ? "UPDATE none" : $"UPDATE installed {found}");
+        }
+        catch (Exception error) when (!closing.IsCancellationRequested)
+        {
+            // No network, or a bad release. The game works without the update, and tries again later.
+            GD.PushWarning($"The update failed: {error.Message}");
+        }
+        catch (OperationCanceledException)
+        {
+            // The game closes. The next start continues the download.
+        }
+    }
+}

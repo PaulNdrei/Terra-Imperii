@@ -1,0 +1,91 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: checks-${{ github.ref }}
+  # On main each run must finish, because a release waits for it.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  code:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/tools
+        with:
+          names: dotnet
+      - run: bun run check
+      - name: Check the pull request title
+        if: github.event_name == 'pull_request' && runner.os == 'Linux'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: bun scripts/check-commits.ts --title "$TITLE"
+
+  # The life of an installed game: export, install, start, signed update, start again.
+  game:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/tools
+        with:
+          names: dotnet godot templates
+      - run: bun run build
+      - run: bun run smoke-install
+
+  # A picture of the real game. Mesa draws it with the processor, because the machine has no graphics card.
+  picture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/tools
+        with:
+          names: dotnet godot
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb mesa-vulkan-drivers
+      - run: xvfb-run -s "-screen 0 1920x1080x24" bun run capture
+      - uses: actions/upload-artifact@v7
+        with:
+          name: picture
+          path: captures/
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.0 git /repo --no-banner --redact --verbose
+
+  # The ruleset "Requirements for merge" needs this job by its name. Add each new job to `needs`,
+  # and never rename this job.
+  check:
+    name: check
+    if: always()
+    needs: [code, game, picture, secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done

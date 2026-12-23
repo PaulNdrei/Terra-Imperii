@@ -1,0 +1,44 @@
+// `bun run check [fast]`: every check, at the same time where they do not touch the same files.
+// `fast` leaves out the tests.
+import { programPath, toolEnvironment } from "./lib/tools.ts";
+
+const fast = process.argv.includes("fast");
+const env = toolEnvironment();
+const dotnet = programPath("dotnet");
+const coverage = ["/p:CollectCoverage=true", "/p:Threshold=85", "/p:ThresholdType=line"];
+
+async function run(name: string, command: string[]): Promise<boolean> {
+  const started = performance.now();
+  const child = Bun.spawn(command, { env, stdout: "pipe", stderr: "pipe" });
+  const output = (
+    await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()])
+  ).join("");
+  const ok = (await child.exited) === 0;
+  console.log(`${ok ? "ok  " : "FAIL"} ${name} (${((performance.now() - started) / 1000).toFixed(1)} s)`);
+  if (!ok) console.log(output);
+  return ok;
+}
+
+const test = (area: string): string[] => [
+  dotnet,
+  "test",
+  `test/unit/${area}`,
+  "--no-build",
+  ...coverage,
+  `/p:Include=[Terra.${area}]*`,
+];
+const first = await Promise.all([
+  run("build", [dotnet, "build", "Terra.Game.sln", "-v", "quiet"]),
+  run("types", ["bunx", "tsc"]),
+  run("text format", ["bunx", "prettier", "--check", "--log-level", "warn", "."]),
+  run("repository rules", ["bun", "scripts/check-repo.ts"]),
+  run("commit titles", ["bun", "scripts/check-commits.ts"]),
+  run("script tests", ["bun", "test"]),
+]);
+const second = first[0]
+  ? await Promise.all([
+      run("C# format", [dotnet, "format", "Terra.Game.sln", "--verify-no-changes", "--no-restore"]),
+      ...(fast ? [] : [run("rule tests", test("Sim")), run("update tests", test("Updates"))]),
+    ])
+  : [];
+process.exit([...first, ...second].every(Boolean) ? 0 : 1);

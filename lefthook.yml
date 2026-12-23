@@ -1,0 +1,12 @@
+pre-push:
+  commands:
+    check:
+      run: bun run check fast
+post-checkout:
+  commands:
+    skills:
+      run: bun scripts/sync-skills.ts
+post-merge:
+  commands:
+    skills:
+      run: bun scripts/sync-skills.ts

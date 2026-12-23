@@ -1,0 +1,118 @@
+name: Release
+
+# After the checks pass on main: pick the version from the commit titles, export the game, sign it
+# and publish it. Installed games update from these files, so never change their names.
+on:
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One release at a time. A newer waiting run replaces an older one, and includes its commits.
+concurrency:
+  group: release-${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')) && 'main' || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  version:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: The checks of this commit passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed="$(gh run list --workflow checks.yml --commit "$SHA" --event push --status success --json databaseId --jq length)"
+          [ "$passed" -gt 0 ] || { echo "::error::The checks of $SHA did not pass."; exit 1; }
+      - id: next
+        run: bun scripts/next-release.ts --sha "$SHA" --notes release-notes.md
+      - uses: actions/upload-artifact@v7
+        if: steps.next.outputs.version != ''
+        with:
+          name: notes
+          path: release-notes.md
+
+  build:
+    needs: version
+    if: needs.version.outputs.version != ''
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: ./.github/actions/tools
+        with:
+          names: dotnet godot templates
+      - shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bun run build --version "$VERSION"
+      # The player gets this export, so test this one too.
+      - run: bun run smoke-install
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-${{ runner.os }}
+          path: dist/terra-imperii-*
+          if-no-files-found: error
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: dist
+          merge-multiple: true
+      - id: guard
+        run: bun scripts/release-guard.ts "$VERSION" "$SHA"
+      - if: steps.guard.outputs.publish == 'true'
+        env:
+          TERRA_RELEASE_SIGNING_KEY: ${{ secrets.TERRA_RELEASE_SIGNING_KEY }}
+        run: bun scripts/sign-release.ts dist "$VERSION"
+      # A draft first, so an installed game never sees a release that misses a file.
+      - if: steps.guard.outputs.publish == 'true'
+        run: |
+          cp install/install.ps1 install/install.sh dist/
+          mv dist/release-notes.md notes.md
+          if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then
+            gh release delete "v$VERSION" --yes
+          fi
+          gh release create "v$VERSION" dist/* --draft --target "$SHA" --title "Terra Imperii $VERSION" --notes-file notes.md
+          gh release edit "v$VERSION" --draft=false --latest

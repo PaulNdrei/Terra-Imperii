@@ -4,6 +4,8 @@ const texts = {
   en: {
     soon: "Coming soon",
     play: "Move the background",
+    "loop.stop": "Stop",
+    "loop.move": "Play",
     copied: "Copied. Now paste it.",
     "not-copied": "The browser did not copy it. The line is selected: press Ctrl+C.",
   },
@@ -31,6 +33,22 @@ const say = (key) => texts[root.lang][key];
 const living = document.getElementById("living");
 const still = document.getElementById("still");
 const said = document.getElementById("said");
+// Each silent loop of the showcase, with its own button.
+const loops = [...document.querySelectorAll("video[data-loop]")].map((film) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  film.nextElementSibling.append(button);
+  return { film, button, isStopped: false };
+});
+function nameLoops() {
+  for (const { film, button } of loops) {
+    button.textContent = say(film.paused ? "loop.move" : "loop.stop");
+    button.setAttribute(
+      "aria-label",
+      `${button.textContent}: ${film.nextElementSibling.querySelector("h3").textContent}`,
+    );
+  }
+}
 const nameStill = () => (still.textContent = say(living.paused ? "play" : "pause"));
 
 // This is not a cookie: it stays in the browser. Some browsers block it, and then the choice lasts for one visit.
@@ -64,6 +82,7 @@ function speak(language) {
   about.content = say("page.about");
   said.textContent = "";
   nameStill();
+  nameLoops();
 }
 
 for (const button of document.querySelectorAll("[data-language]")) {
@@ -87,6 +106,33 @@ living.addEventListener("play", nameStill);
 living.addEventListener("pause", nameStill);
 calm.addEventListener("change", () => calm.matches && living.pause());
 addEventListener("load", () => !calm.matches && !navigator.connection?.saveData && move());
+
+// A loop loads and moves only while the visitor sees most of it. The button of the visitor wins.
+const run = ({ film }) => {
+  if (!film.src) film.src = film.dataset.loop;
+  film.play().catch(nameLoops);
+};
+const watcher = new IntersectionObserver(
+  (seen) => {
+    for (const { target, isIntersecting } of seen) {
+      const loop = loops.find(({ film }) => film === target);
+      if (!isIntersecting) target.pause();
+      else if (!loop.isStopped && !calm.matches && !navigator.connection?.saveData) run(loop);
+    }
+  },
+  { threshold: 0.5 },
+);
+for (const loop of loops) {
+  loop.button.addEventListener("click", () => {
+    loop.isStopped = !loop.film.paused;
+    if (loop.isStopped) loop.film.pause();
+    else run(loop);
+  });
+  loop.film.addEventListener("play", nameLoops);
+  loop.film.addEventListener("pause", nameLoops);
+  watcher.observe(loop.film);
+}
+calm.addEventListener("change", () => calm.matches && loops.forEach(({ film }) => film.pause()));
 
 // Two moving pictures at the same time are too many.
 document.getElementById("film").addEventListener("play", () => living.pause());

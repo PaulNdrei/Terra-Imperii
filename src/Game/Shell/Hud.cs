@@ -15,6 +15,7 @@ public sealed partial class Hud : CanvasLayer
     {
         // The mute keys work during a pause, so their message must also appear and go away then.
         ProcessMode = ProcessModeEnum.Always;
+        Visible = Arguments.HasPanels;
         AddChild(Text($"Terra Imperii {Version}", -22, 12));
         AddChild(_message);
     }

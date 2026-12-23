@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Camera;
 using Terra.Game.Interface;
 using Terra.Game.Land;
 using Terra.Game.Shell;
@@ -23,7 +24,7 @@ namespace Terra.Game.Play;
 
 /// <summary>
 /// Plays the game with real mouse and key events, for a test or a picture: `--robot=script.txt`. Each line is one
-/// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `tell`, `shot name.png` or `until ready:WoodCamp 200`.
+/// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `tell`, `view family 9 40 50`, `shot name.png` or `until ready:WoodCamp 200`.
 /// A step that fails closes the game with an error.
 /// </summary>
 internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, DirectControl direct, Func<int, Vector3?> shown) : Node
@@ -118,6 +119,12 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 play.Camera.GoTo(Ground(words[1]));
                 await Seconds(0.8f);
                 break;
+            case "view":
+                // `view family 9 40 50`: a thing, then the zoom, the turn and the tilt of `--view=`.
+                var middle = Ground(words[1]);
+                play.Camera.Show(CameraView.Parse(string.Create(CultureInfo.InvariantCulture, $"{middle.X},{middle.Y},{words[2]},{words[3]},{words[4]}")));
+                await Seconds(0.8f);
+                break;
             case "speed":
                 // Only the robot is so fast. It saves time in a test.
                 play.Clock.Speed = (int)Number(words[1]);
@@ -143,10 +150,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
 
     private async Task Until(string what, float seconds)
     {
-        var last = Time.GetTicksMsec() + (seconds * 1000);
+        var last = _passed + seconds;
         while (!IsTrue(what))
         {
-            if (Time.GetTicksMsec() > last)
+            if (_passed > last)
             {
                 Check(what);
             }
@@ -189,6 +196,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
 
             // The first plate shows this problem.
             "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
+
+            // So many people of one family are at home now.
+            "together" => Together().Max(home => home.Count) >= number,
             "born" => CityLog.Of(world).Born >= number,
             "left" => CityLog.Of(world).Left >= number,
             "near" => play.Camera.Target.DistanceTo(Ground(parts[1])) < number,
@@ -236,6 +246,11 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     private IEnumerable<Entity> At(string deed) =>
         play.World.All<Doing>().Where(item => item.Component.Act.Deed == Enum.Parse<Deed>(deed)).Select(item => item.Entity);
 
+    // Each home, with the number of its people who are inside.
+    private IEnumerable<(Entity Home, int Count)> Together() => play.World.All<Resident>()
+        .GroupBy(item => item.Component.Home)
+        .Select(home => (new Entity(home.Key), home.Count(item => play.World.Get<Building>(new(home.Key)).Covers(Cell.Of(play.World.Get<Position>(item.Entity))))));
+
     private IEnumerable<Entity> Parents() => play.World.All<Citizen>().Select(item => item.Entity)
         .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));
 
@@ -267,6 +282,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Select(item => item.Entity).Where(CanClick).ElementAt(number));
             case "free-hands":
                 return Of(world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
+            case "family":
+                var home = world.Get<Building>(Together().MaxBy(item => item.Count).Home).Middle;
+                return new(home.X / 1000f, home.Z / 1000f);
             case "doing":
                 return Of(At(parts[1]).First());
             case "parent":

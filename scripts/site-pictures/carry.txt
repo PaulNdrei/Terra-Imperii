@@ -1,0 +1,3 @@
+until doing:Build 60
+view Mill 14 115 30
+wait 12

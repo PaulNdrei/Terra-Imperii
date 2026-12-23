@@ -1,0 +1,4 @@
+until together:5 100
+view family 6.2 120 50
+wait 9
+shot ../../captures/f0.png

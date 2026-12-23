@@ -18,8 +18,12 @@ internal sealed partial class Robot
     private readonly List<double> _frames = [];
     private ulong _lastFrame;
 
+    // The seconds of the game. A video is slower than a real clock, so a limit must not count real seconds.
+    private double _passed;
+
     public override void _Process(double delta)
     {
+        _passed += delta;
         var now = Time.GetTicksUsec();
         _frames.Add((now - _lastFrame) / 1000.0);
         _lastFrame = now;
@@ -60,8 +64,8 @@ internal sealed partial class Robot
     {
         var goal = Ground(to);
         var ways = new Ways();
-        var last = Time.GetTicksMsec() + 60_000;
-        while (direct.Place.DistanceTo(goal) > near && Time.GetTicksMsec() < last)
+        var last = _passed + 60;
+        while (direct.Place.DistanceTo(goal) > near && _passed < last)
         {
             if (!Input.IsPhysicalKeyPressed(Key.W))
             {

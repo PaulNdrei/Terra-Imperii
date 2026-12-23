@@ -1,0 +1,71 @@
+using Terra.Play.Hearing;
+using Terra.Sim.Actions;
+using Terra.Sim.Goods;
+
+namespace Terra.Game.Audio;
+
+/// <summary>A sound that belongs to a moment of a motion.</summary>
+public sealed record Cue(Sound Sound, Beat Beat = default);
+
+/// <summary>The sound of each thing that a person does. A new <see cref="Deed"/> needs a place here, and a test looks for it.</summary>
+public static class WorkSounds
+{
+    private static readonly Sound[] Steps = [Sound.Footstep, Sound.StepPaved, Sound.StepWood, Sound.StepSnow, Sound.SmallSplash];
+
+    /// <summary>These have no sound. The fire and the murmur of the home are around a person who eats or sleeps.</summary>
+    public static IReadOnlySet<Deed> Silent { get; } = new HashSet<Deed> { Deed.Wait, Deed.Eat, Deed.Sleep };
+
+    /// <summary>The sounds of the strokes. They follow the motion of the body.</summary>
+    public static IReadOnlyList<Cue> Strokes(Deed deed) => deed switch
+    {
+        Deed.Chop => [new(Sound.Axe, new())],
+        Deed.Dig => [new(Sound.Pick, new())],
+        Deed.Build or Deed.Demolish => [new(Sound.Hammer, new())],
+
+        // The blade is through the grain at 0, and the swish is strongest just before its end.
+        Deed.Harvest => [new(Sound.Sickle, new(0, 0.28f))],
+
+        // The hand opens at 0, and the seeds need a moment to fall.
+        Deed.Sow => [new(Sound.Seeds, new())],
+
+        // The hands land on the dough. The weight of the body follows in the same sound.
+        Deed.Bake => [new(Sound.Dough, new(0.53f))],
+        Deed.DrawWater => [new(Sound.Rope, new(0.04f, Times: 2))],
+        _ => [],
+    };
+
+    /// <summary>The sound of a good that a person lifts or puts down.</summary>
+    public static Sound? Of(Good good) => good switch
+    {
+        Good.Wood => Sound.LogDown,
+        Good.Stone => Sound.StoneDown,
+        Good.Grain or Good.Flour => Sound.SackDown,
+        Good.Bread => Sound.BasketDown,
+        Good.Water => Sound.JarDown,
+        Good.Tool => Sound.Tool,
+        _ => null,
+    };
+
+    /// <summary>Everything that this work can sound like.</summary>
+    public static IReadOnlyList<Sound> Of(Deed deed) => deed switch
+    {
+        Deed.Walk or Deed.Enter or Deed.Stride => Steps,
+        Deed.Take or Deed.Put => [.. GoodKinds.All.Select(Of).OfType<Sound>()],
+        Deed.Grind => [Sound.Millstone],
+        Deed.Bake => [Sound.Oven, .. Strokes(deed).Select(cue => cue.Sound)],
+        Deed.DrawWater => [Sound.Bucket, Sound.JarFills, .. Strokes(deed).Select(cue => cue.Sound)],
+        Deed.Drink => [Sound.SmallSplash],
+        Deed.Kindle => [Sound.LogDown],
+        _ => [.. Strokes(deed).Select(cue => cue.Sound)],
+    };
+
+    /// <summary>The sound of a step on each ground.</summary>
+    public static Sound Of(Footing ground) => ground switch
+    {
+        Footing.Paved => Sound.StepPaved,
+        Footing.Wood => Sound.StepWood,
+        Footing.Snow => Sound.StepSnow,
+        Footing.Water => Sound.SmallSplash,
+        _ => Sound.Footstep,
+    };
+}

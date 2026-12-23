@@ -41,6 +41,12 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     /// <summary>A blow of a tool that the player can hear.</summary>
     public event Action<Blow, Vector3>? Struck;
 
+    /// <summary>
+    /// A person did some work since the last picture. The numbers are the seconds of the motion before and now. The sounds
+    /// follow it.
+    /// </summary>
+    public event Action<Entity, Move, double, double, Vector3>? Worked;
+
     public void Show(double delta)
     {
         var world = clock.Shown;
@@ -160,7 +166,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             : LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
         float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
-            : Swing.Seconds(motion) is var beat and > 0 ? body.Progress / beat : null;
+            : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
             person.Id, new(place.X, body.High.Value, place.Y), body.Direction, body.Look,
             motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : ToolOf(person, hands, motion), motion == Move.Sow ? Load.Basket : load);
@@ -177,6 +183,10 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         if (Swing.Seconds(motion) is var beat and > 0 && Mathf.Floor(before / beat) != Mathf.Floor(body.Progress / beat))
         {
             Struck?.Invoke(new(person.Id, motion, body.Direction), place);
+        }
+        if (motion != Move.Walk)
+        {
+            Worked?.Invoke(person, motion, before, body.Progress, place);
         }
     }
 
@@ -371,5 +381,15 @@ internal static class Swing
         Move.DigStone => 1.68f,
         Move.Hammer => 0.84f,
         _ => 0,
+    };
+
+    /// <summary>The seconds of one turn of a motion that has a sound, with a hit or not. The others go at their own time.</summary>
+    public static float Cycle(Move motion) => motion switch
+    {
+        Move.Harvest => 2.4f,
+        Move.Sow => 2.2f,
+        Move.Knead => 1.5f,
+        Move.DrawWater => 1.9f,
+        _ => Seconds(motion),
     };
 }

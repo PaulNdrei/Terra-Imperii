@@ -62,6 +62,9 @@ public sealed partial class Crowd : Node3D
     /// <summary>The camera is with one of the people, or on the way.</summary>
     public bool IsNear { get; set; }
 
+    /// <summary>A foot of a person, by number, meets the ground at a place.</summary>
+    public event Action<int, Godot.Vector3>? Stepped;
+
     public override void _Ready()
     {
         foreach (var figure in Enum.GetValues<Figure>())
@@ -161,6 +164,13 @@ public sealed partial class Crowd : Node3D
             ReadOnlySpan<Color> colors = [look.Skin, look.Hair, look.Cloth, look.Trim];
             MemoryMarshal.Cast<Color, float>(colors).CopyTo(row[Rig.FloatsForBones..]);
         });
+        foreach (var person in _people)
+        {
+            if (person.Steps)
+            {
+                Stepped?.Invoke(person.View.Id, new(person.Place.X, person.Place.Y, person.Place.Z));
+            }
+        }
         _image!.SetData(Width, _rows.Length / floats, false, Image.Format.Rgbaf, MemoryMarshal.AsBytes(_rows.AsSpan()));
         _texture!.Update(_image);
         _filter.Follow(_people.Max(person => person.Pixels), IsNear);

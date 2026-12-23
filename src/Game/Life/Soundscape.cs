@@ -2,26 +2,27 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Land;
 using Terra.Game.World;
+using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Life;
 
 /// <summary>
 /// The sound of the land. One voice for each kind of place moves to the nearest place of that kind: the river, the sea
-/// and the wood. Birds sing by day, and crickets by night.
+/// and the wood. Birds sing by day, and crickets by night. In winter the wind goes over the snow. <see cref="TownSounds"/>
+/// does the same for the town.
 /// </summary>
-public sealed partial class Soundscape(LandView land, DayLight day) : Node3D
+public sealed partial class Soundscape(SimWorld world, LandView land, DayLight day) : Node3D
 {
     private const float LookSeconds = 0.6f;
     private const float Reach = 110;
-    private const float Silent = -60;
 
     private readonly Surroundings _around = new(land, day, false, null);
-    private readonly List<Voice> _voices = [];
+    private readonly List<(RovingVoice Voice, Func<Vector2, bool> IsGood, Func<float> Strength)> _voices = [];
     private float _look;
     private float _song = 2;
 
     public Soundscape()
-        : this(null!, new())
+        : this(null!, null!, new())
     {
     }
 
@@ -32,6 +33,8 @@ public sealed partial class Soundscape(LandView land, DayLight day) : Node3D
         Add(Sound.Sea, at => _around.IsSea(at, 0.3f) && land.DepthAt(at.X, at.Y) < 2.5f, () => 1);
         Add(Sound.WindInTrees, at => land.TreeNear(at, 7), () => 1);
         Add(Sound.Crickets, at => land.DepthAt(at.X, at.Y) < -0.5f, () => day.Night * (1 - day.Winter));
+        Add(Sound.WinterWind, at => land.DepthAt(at.X, at.Y) < -0.5f, () => day.Winter);
+        AddChild(new TownSounds(world, land, _around));
     }
 
     public override void _Process(double delta)
@@ -42,41 +45,25 @@ public sealed partial class Soundscape(LandView land, DayLight day) : Node3D
         {
             _look = LookSeconds;
             _around.Look(GetViewport().GetCamera3D());
-            foreach (var voice in _voices)
+            foreach (var (voice, isGood, _) in _voices)
             {
                 // The search begins near the middle of the screen, so the first find is almost the nearest.
                 var here = voice.Goal is { } goal && goal.DistanceTo(_around.Focus) < 25 ? goal : (Vector2?)null;
-                voice.Goal = here ?? _around.Find(_around.Focus, 0, 25, 16, voice.IsGood) ?? _around.Find(_around.Focus, 25, Reach, 40, voice.IsGood);
+                voice.Goal = here ?? _around.Find(_around.Focus, 0, 25, 16, isGood) ?? _around.Find(_around.Focus, 25, Reach, 40, isGood);
             }
         }
-        foreach (var voice in _voices)
+        foreach (var (voice, _, strength) in _voices)
         {
-            Move(voice, step);
+            voice.Move(strength(), step);
         }
         Sing(step);
     }
 
     private void Add(Sound sound, Func<Vector2, bool> isGood, Func<float> strength)
     {
-        var place = new Node3D();
-        AddChild(place);
-        if (Sounds.Attach(sound, place) is { } player)
-        {
-            player.VolumeDb = Silent;
-            _voices.Add(new(place, player, isGood, strength));
-        }
-    }
-
-    // A voice never jumps: it gets quiet, moves, and comes back.
-    private static void Move(Voice voice, float step)
-    {
-        if (voice.Goal is { } goal && voice.Loud < 0.02f)
-        {
-            voice.Place.Position = new(goal.X, 1, goal.Y);
-        }
-        var isThere = voice.Goal is { } end && Surroundings.Flat(voice.Place.Position).DistanceTo(end) < 1;
-        voice.Loud = Mathf.MoveToward(voice.Loud, isThere ? voice.Strength() : 0, step * 0.7f);
-        voice.Player.VolumeDb = Mathf.Max(Mathf.LinearToDb(voice.Loud), Silent);
+        var voice = new RovingVoice(sound, _ => 1);
+        AddChild(voice);
+        _voices.Add((voice, isGood, strength));
     }
 
     // The blackbird sings most at dawn and in the evening. In winter only few birds sing.
@@ -104,15 +91,5 @@ public sealed partial class Soundscape(LandView land, DayLight day) : Node3D
             var bird = isEdge && any < 6 ? Sound.Blackbird : any < 7 ? Sound.Sparrow : any < 9 ? Sound.Blackbird : Sound.Dove;
             Sounds.PlayAt(bird, _around.OnGround(tree) + new Vector3(0, 6, 0));
         }
-    }
-
-    private sealed class Voice(Node3D place, AudioStreamPlayer3D player, Func<Vector2, bool> isGood, Func<float> strength)
-    {
-        public Node3D Place { get; } = place;
-        public AudioStreamPlayer3D Player { get; } = player;
-        public Func<Vector2, bool> IsGood { get; } = isGood;
-        public Func<float> Strength { get; } = strength;
-        public Vector2? Goal { get; set; }
-        public float Loud { get; set; }
     }
 }

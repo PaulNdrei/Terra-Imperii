@@ -52,7 +52,7 @@ public sealed partial class Main : Node3D
         AddChild(lamps);
         var life = new WildLife(land, dayLight, _start.IsTrip ? 7 : null);
         AddChild(life);
-        AddChild(new Soundscape(land, dayLight));
+        AddChild(new Soundscape(World, land, dayLight));
         AddChild(new Moments.Moments());
         var flight = Arguments.Value("fly") is { } fly ? Flight.Parse(fly) : null;
         var look = Arguments.Value("look") is { } text ? CameraView.Parse(text) : (CameraView?)null;

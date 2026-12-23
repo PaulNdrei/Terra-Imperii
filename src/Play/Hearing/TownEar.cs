@@ -1,0 +1,162 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Homes;
+
+namespace Terra.Play.Hearing;
+
+/// <summary>A place of the town that sounds for as long as something happens there.</summary>
+public enum TownSound : byte
+{
+    /// <summary>The stone of a mill that somebody turns.</summary>
+    Mill,
+
+    /// <summary>The oven of a baker at work.</summary>
+    Oven,
+
+    /// <summary>The fire of a home.</summary>
+    Hearth,
+
+    /// <summary>A family that is awake at home.</summary>
+    Murmur,
+
+    /// <summary>A home with a very small child.</summary>
+    Baby,
+
+    /// <summary>People around the stalls.</summary>
+    Market,
+
+    /// <summary>The whole town, for an ear that is far.</summary>
+    Town,
+
+    /// <summary>Ripe grain that the wind moves.</summary>
+    Grain,
+}
+
+/// <summary>A place that sounds.</summary>
+/// <param name="Sound">What it is.</param>
+/// <param name="Place">The middle of it.</param>
+/// <param name="Strength">From 0 to 1.</param>
+public readonly record struct TownPlace(TownSound Sound, Position Place, float Strength);
+
+/// <summary>Finds the places of a town that sound now. The screen plays the nearest one of each kind.</summary>
+public static class TownEar
+{
+    private const int MarketReach = 14_000;
+    private const int BabyAge = 2;
+
+    // With this number of people, a market has half of its full sound.
+    private const float HalfCrowd = 8;
+    private const float FullFamily = 4;
+    private const float HalfTown = 40;
+
+    public static IReadOnlyList<TownPlace> Listen(World world)
+    {
+        List<TownPlace> places = [];
+        AddWork(world, places);
+        AddHomes(world, places);
+        AddMarkets(world, places);
+        AddTown(world, places);
+        foreach (var (entity, plot) in world.All<Plot>())
+        {
+            if (plot.Stage(world.Now) == PlotStage.Ripe)
+            {
+                places.Add(new(TownSound.Grain, world.Get<Position>(entity), 1));
+            }
+        }
+        return places;
+    }
+
+    private static void AddWork(World world, List<TownPlace> places)
+    {
+        foreach (var (_, doing) in world.All<Doing>())
+        {
+            TownSound? sound = doing.Act.Deed switch
+            {
+                Deed.Grind => TownSound.Mill,
+                Deed.Bake => TownSound.Oven,
+                _ => null,
+            };
+            if (sound is { } found && world.TryGet<Position>(new(doing.Act.Target), out var place))
+            {
+                places.Add(new(found, place, 1));
+            }
+        }
+    }
+
+    private static void AddHomes(World world, List<TownPlace> places)
+    {
+        foreach (var (home, _) in world.All<Hearth>())
+        {
+            if (Hearth.IsLit(world, home) && world.TryGet<Position>(home, out var place))
+            {
+                places.Add(new(TownSound.Hearth, place, 1));
+            }
+        }
+        var awake = new Dictionary<int, int>();
+        var babies = new HashSet<int>();
+        foreach (var (person, resident) in world.All<Resident>())
+        {
+            if (!Reach.Inside(world, world.Get<Position>(person), new(resident.Home)))
+            {
+                continue;
+            }
+            if (Body.Age(world.Get<Citizen>(person), world.Now) < BabyAge)
+            {
+                babies.Add(resident.Home);
+            }
+            else if (!world.TryGet<Doing>(person, out var doing) || doing.Act.Deed != Deed.Sleep)
+            {
+                awake[resident.Home] = awake.GetValueOrDefault(resident.Home) + 1;
+            }
+        }
+        foreach (var (home, people) in awake)
+        {
+            // One person alone does not talk, except to a baby.
+            if (people > 1 || babies.Contains(home))
+            {
+                places.Add(new(TownSound.Murmur, world.Get<Position>(new(home)), Math.Min(1, people / FullFamily)));
+            }
+        }
+        places.AddRange(babies.Select(home => new TownPlace(TownSound.Baby, world.Get<Position>(new(home)), 1)));
+    }
+
+    // At the building in the middle of the people. A house stands still, so the sound does too.
+    private static void AddTown(World world, List<TownPlace> places)
+    {
+        var people = world.All<Citizen>().Select(item => world.Get<Position>(item.Entity)).ToList();
+        if (people.Count == 0)
+        {
+            return;
+        }
+        var (x, z) = (people.Average(place => place.X), people.Average(place => place.Z));
+        var middle = world.All<Building>().Where(item => !item.Component.Kind.Open).Select(item => item.Component.Middle)
+            .MinBy(place => Math.Pow(place.X - x, 2) + Math.Pow(place.Z - z, 2));
+        if (middle is not null)
+        {
+            places.Add(new(TownSound.Town, middle, people.Count / (people.Count + HalfTown)));
+        }
+    }
+
+    private static void AddMarkets(World world, List<TownPlace> places)
+    {
+        foreach (var (entity, building) in world.All<Building>())
+        {
+            if (building.Type != BuildingType.Market || world.Has<Site>(entity) || world.Has<Demolition>(entity))
+            {
+                continue;
+            }
+            var people = 0;
+            foreach (var (person, _) in world.All<Citizen>())
+            {
+                people += Reach.Near(world.Get<Position>(person), building.Middle, MarketReach) ? 1 : 0;
+            }
+            if (people > 1)
+            {
+                places.Add(new(TownSound.Market, building.Middle, people / (people + HalfCrowd)));
+            }
+        }
+    }
+}

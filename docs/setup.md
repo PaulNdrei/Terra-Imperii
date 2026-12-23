@@ -1,0 +1,31 @@
+# Prepare a computer or a cloud machine
+
+You need Git, the GitHub CLI and [Bun](https://bun.sh) 1.4.5 or newer. The script installs the rest.
+
+```sh
+bun install
+bun run setup            # .NET, Godot, the export templates and Blender: about 2 GB to download
+bun run setup dotnet     # enough for the rules, the scripts and `bun run check`
+```
+
+The tools go in `~/.terra-imperii/tools`, and all copies of the repository share them. Set `TERRA_TOOLS` to use another folder. The script needs no administrator, and it checks the hash of each download. `scripts/tools.json` holds the versions.
+
+## Cloud machine
+
+A cloud session runs on Linux. Use this as the setup script of the environment:
+
+```sh
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends unzip zip xvfb mesa-vulkan-drivers clang zlib1g-dev
+command -v bun || curl -fsSL https://bun.sh/install | bash
+export PATH="$HOME/.bun/bin:$PATH"
+bun install && bun run setup
+```
+
+- **Pictures:** the machine has no graphics card. Run `xvfb-run bun run capture`. The processor draws the picture, so it is slow.
+- **Speed:** never measure FPS on a cloud machine. The number says nothing about the player's computer.
+- **Network:** the environment must allow `github.com`, `builds.dotnet.microsoft.com`, `api.nuget.org` and `download.blender.org`.
+
+## Windows
+
+The native launcher needs the C++ Build Tools of Visual Studio 2022. Only `bun run build` uses them.

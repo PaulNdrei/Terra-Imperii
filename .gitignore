@@ -1,0 +1,12 @@
+# Screenshots of other games. The repository is public, so they stay on this computer.
+/references/
+node_modules/
+bin/
+obj/
+.godot/
+dist/
+captures/
+TestResults/
+.claude/skills/
+*.tmp
+coverage.json

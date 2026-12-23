@@ -1,0 +1,9 @@
+dist/
+captures/
+references/
+bin/
+obj/
+.godot/
+*.lock.json
+bun.lock
+LICENSE.md

@@ -177,13 +177,24 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         }
 
         var isAround = led is null && home is null && _ways.Start(person.Id, motion, doing?.Act.Target ?? 0, now);
-        if (isAround && _ways.Next(person.Id, body.At ?? place, place + goal, motion == Move.Hammer ? face : null, (ShiftSpeed + pace) * step * Math.Max(1, speed)) is var next)
+        if (isAround)
         {
-            var made = next - (body.At ?? place);
-            (body.Shift, face) = (next - place, made.LengthSquared() > 1e-6f ? made : face);
-            if (body.Shift.DistanceTo(goal) > 0.01f && motion != Move.Walk)
+            var from = body.At ?? (motion == Move.Hammer ? place + goal : _ways.Beside(person.Id, place));
+            var far = (ShiftSpeed + pace) * step * speed;
+            var next = _ways.Next(person.Id, from, motion == Move.Hammer ? place + goal : place, motion == Move.Hammer ? face : null, far);
+            var made = next - from;
+
+            // Legs move only when the body does. A pause keeps the last picture.
+            var goes = far > 0 ? made.LengthSquared() > 1e-6f * far : body.Motion == Move.Walk;
+            body.Shift = next - place;
+            if (goes)
             {
-                (motion, pace) = (Move.Walk, ShiftSpeed);
+                (motion, pace, face) = far > 0 ? (Move.Walk, made.Length() / (step * speed), made) : (Move.Walk, pace, (Vector2?)null);
+            }
+            else if (motion != Move.Hammer)
+            {
+                (motion, face) = motion is Move.Put or Move.Take ? (motion, place - next) : (Move.Idle, (Vector2?)null);
+                high = body.High ?? high;
             }
         }
         else

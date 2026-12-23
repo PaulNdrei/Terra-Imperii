@@ -24,6 +24,9 @@ internal sealed partial class BuildingView : Node3D
     private const float Soft = 0.7f;
     private const float Inward = 0.012f;
 
+    // A pennant is higher than its house.
+    private const float Everything = 1000;
+
     // Farther than this, nobody can see a pot on a shelf.
     private const float InteriorRange = 95;
     private const float SmallRange = 260;
@@ -49,10 +52,10 @@ internal sealed partial class BuildingView : Node3D
     private float _roofShown = 1;
     private readonly StageChange _change = new();
     private bool _isSettled;
-    private bool _leaves;
     private float _ground;
     private float _staked;
     private float _glow;
+    private float _burning;
     private bool _isFirst = true;
 
     public BuildingView(LandView land, Paints paints, Building building, bool isForeign = false, bool isNew = false)
@@ -108,6 +111,9 @@ internal sealed partial class BuildingView : Node3D
     /// <summary>People take it down.</summary>
     public bool IsDown { get; private set; }
 
+    /// <summary>The rules know it no more, and what is left of it goes away.</summary>
+    public bool IsGone { get; private set; }
+
     /// <summary>Shows the building at a part of its work, from 0 to 1000. A demolition goes the other way.</summary>
     public void Show(int progress, bool isDown = false)
     {
@@ -132,12 +138,17 @@ internal sealed partial class BuildingView : Node3D
         _change.Go(stage);
         _isSettled = false;
         DrawStages();
+        if (_isFirst && IsInsideTree())
+        {
+            // The first picture comes before the first process of a new node, and a new site must not show whole in it.
+            _Process(0);
+        }
     }
 
     /// <summary>The rules know this building no more. What is left of it goes away softly, and then this node too.</summary>
     public void Leave()
     {
-        _leaves = true;
+        IsGone = true;
         (_hasStakes, IsOpen, IsHovered, IsLit) = (false, false, false, false);
         _change.Go(StageChange.None);
         _isSettled = false;
@@ -160,6 +171,10 @@ internal sealed partial class BuildingView : Node3D
     public override void _Process(double delta)
     {
         var step = (float)delta / FadeSeconds;
+        if (_isFirst && _ground > 0)
+        {
+            _staked = _hasStakes ? 1 : 0;
+        }
         if (!_isSettled)
         {
             _change.Follow((float)delta);
@@ -170,7 +185,9 @@ internal sealed partial class BuildingView : Node3D
         var far = GetViewport().GetCamera3D() is { } camera ? camera.GlobalPosition.DistanceTo(GlobalPosition) : 0;
         var inside = _inside.Follow(far, (float)delta);
         SetPart(_interior, inside, Stands(Whole), _change.Before == Whole);
-        SetPart(_flame, IsLit && Stands(Whole) >= 1 ? inside : 0);
+        var burning = IsLit && Stands(Whole) >= 1 ? 1f : 0f;
+        _burning = _isFirst ? burning : Mathf.MoveToward(_burning, burning, step);
+        SetPart(_flame, Mathf.Min(_burning, inside));
         _staked = Mathf.MoveToward(_staked, _hasStakes ? 1 : 0, step);
         SetPart(_stakes, Mathf.Min(_staked, _small.Follow(far, (float)delta)));
         var roof = IsOpen && IsReady ? 0f : 1f;
@@ -178,7 +195,7 @@ internal sealed partial class BuildingView : Node3D
         {
             SetRoof(_isFirst ? roof : Mathf.MoveToward(_roofShown, roof, step));
         }
-        _isFirst = false;
+        _isFirst &= delta <= 0;
         var glow = IsHovered ? 1f : 0f;
         if (_glow != glow)
         {
@@ -221,7 +238,7 @@ internal sealed partial class BuildingView : Node3D
     // The bare earth comes first and goes last.
     private void DrawGround(float seconds)
     {
-        var goal = _leaves && _change.IsDone ? 0f : 1f;
+        var goal = IsGone && _change.IsDone ? 0f : 1f;
         if (_ground == goal && goal > 0 && _yard.Visible)
         {
             return;
@@ -231,7 +248,7 @@ internal sealed partial class BuildingView : Node3D
         _yard.SetInstanceShaderParameter("shown", _ground);
         SetPart(_base, _ground);
         SetPart(_pennant, _ground);
-        if (_leaves && _ground <= 0)
+        if (IsGone && _ground <= 0)
         {
             QueueFree();
         }
@@ -259,7 +276,7 @@ internal sealed partial class BuildingView : Node3D
         {
             part.MaterialOverride = paint;
             part.SetInstanceShaderParameter("shown", shown);
-            part.SetInstanceShaderParameter("built", Mathf.Lerp(-Soft, Top(part) + Soft, stands));
+            part.SetInstanceShaderParameter("built", stands < 1 ? Mathf.Lerp(-Soft, Top(part) + Soft, stands) : Everything);
             part.SetInstanceShaderParameter("inward", goes ? Inward : 0);
         }
     }

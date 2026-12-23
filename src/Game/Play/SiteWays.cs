@@ -27,18 +27,21 @@ internal sealed class SiteWays(CityView city)
     /// <param name="at">The place in the rules.</param>
     public bool Start(int person, Move motion, int target, Vector2 at)
     {
-        if (motion is not (Move.Hammer or Move.Walk or Move.Idle))
+        var view = motion == Move.Hammer ? city.Views.GetValueOrDefault(target) : SiteAt(at);
+        if (motion is not (Move.Hammer or Move.Walk or Move.Idle) && (view is null || motion is not (Move.Put or Move.Take)))
         {
             Forget(person);
             return false;
         }
-        var view = motion == Move.Hammer ? city.Views.GetValueOrDefault(target) : SiteAt(at);
         if (view is not null && !(_around.TryGetValue(person, out var known) && known.View == view))
         {
             _around[person] = new(view, FenceOf(view));
         }
         return _around.TryGetValue(person, out var around) && (view is not null || !around.IsDone);
     }
+
+    /// <summary>The place at the side of the site, for a person whose last place is not known.</summary>
+    public Vector2 Beside(int person, Vector2 at) => ToGodot(_around[person].Fence.Outside(Plain(at)));
 
     /// <summary>The place of the body in this picture.</summary>
     /// <param name="person">The number of the person.</param>
@@ -51,6 +54,13 @@ internal sealed class SiteWays(CityView city)
         var around = _around[person];
         var way = front is { } side ? Plain(side) : (System.Numerics.Vector2?)null;
         around.Stood = way ?? around.Stood;
+        var isSite = around.View is { IsReady: false, IsGone: false };
+        var isInside = front is null && around.Fence.IsInside(Plain(goal));
+        if (isSite && isInside && around.Stood is not null && around.Fence.IsInside(Plain(from)))
+        {
+            // Between two hours of work, the builder waits at the wall.
+            return from;
+        }
         var (at, to) = (from, goal);
 
         // A fast game makes long steps, so one step can go over some corners.
@@ -65,7 +75,10 @@ internal sealed class SiteWays(CityView city)
                 break;
             }
         }
-        around.IsDone = front is null && !around.Fence.IsInside(Plain(goal)) && at.DistanceTo(goal) < 0.05f;
+
+        // A ready building has a door, so its people go in from the side of their goal.
+        var end = isInside ? Beside(person, goal) : goal;
+        around.IsDone = front is null && !(isSite && isInside) && at.DistanceTo(end) < 0.05f;
         return at;
     }
 
@@ -80,8 +93,17 @@ internal sealed class SiteWays(CityView city)
     private BuildingView? SiteAt(Vector2 at)
     {
         var cell = new Cell((int)(at.X / 2), (int)(at.Y / 2));
-        return city.Views.Values.FirstOrDefault(view => !view.IsReady && view.Building.Covers(cell));
+        foreach (var view in city.Views.Values)
+        {
+            if (!view.IsReady && view.Building.Covers(cell))
+            {
+                return view;
+            }
+        }
+        return null;
     }
+
+    private static Vector2 ToGodot(System.Numerics.Vector2 v) => new(v.X, v.Y);
 
     private static System.Numerics.Vector2 Plain(Vector2 v) => new(v.X, v.Y);
 

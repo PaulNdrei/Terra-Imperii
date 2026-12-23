@@ -25,6 +25,7 @@ internal sealed partial class Grazers : Node3D
     private readonly Creatures _shapes;
     private readonly Animal[] _animals;
     private readonly Kind _kind;
+    private readonly List<Round> _others = [];
     private Vector2? _home;
     private float _search;
     private float _shown;
@@ -136,7 +137,11 @@ internal sealed partial class Grazers : Node3D
         foreach (var animal in _animals)
         {
             var size = _around.Any(1.0f, 1.3f);
-            if (OwnGround.Find(() => ToPlain(_around.Around(home, 0.5f, _kind.Apart * 1.4f)), _kind.Reach * size, Others(animal, home, Range)) is { } place)
+            var others = Others(animal, home, Range);
+            Plain? Any(float far) => OwnGround.Find(() => ToPlain(_around.Around(home, 0.5f, _kind.Apart * far)), _kind.Reach * size, others);
+
+            // In a thick wood, it stands farther from the others.
+            if ((Any(1.4f) ?? Any(3)) is { } place)
             {
                 (animal.At, animal.Goal, animal.Size) = (ToGodot(place), ToGodot(place), size);
             }
@@ -157,10 +162,18 @@ internal sealed partial class Grazers : Node3D
     }
 
     // All that this animal cannot walk through, near a place: what stands on the ground, and the animals of each herd.
+    // Each animal asks in each picture, so all of them use one list.
     private List<Round> Others(Animal own, Vector2 near, float reach)
     {
         var middle = ToPlain(near);
-        List<Round> others = [.. _solid.Where(thing => Plain.DistanceSquared(thing.Middle, middle) < reach * reach)];
+        _others.Clear();
+        foreach (var thing in _solid)
+        {
+            if (Plain.DistanceSquared(thing.Middle, middle) < reach * reach)
+            {
+                _others.Add(thing);
+            }
+        }
         foreach (var herd in _around.Herds)
         {
             if (herd._home is null)
@@ -171,11 +184,11 @@ internal sealed partial class Grazers : Node3D
             {
                 if (animal != own && animal.Size > 0.01f && animal.At.DistanceSquaredTo(near) < reach * reach)
                 {
-                    others.Add(new(ToPlain(animal.At), herd._kind.Reach * animal.Size));
+                    _others.Add(new(ToPlain(animal.At), herd._kind.Reach * animal.Size));
                 }
             }
         }
-        return others;
+        return _others;
     }
 
     private static Plain ToPlain(Vector2 v) => new(v.X, v.Y);
@@ -207,6 +220,10 @@ internal sealed partial class Grazers : Node3D
             animal.Runs = animal.Size > 0.01f ? Mathf.Max(animal.Runs, 0.01f) : animal.Runs;
         }
         var to = animal.Goal - animal.At;
+        if (!runs && to.Length() > 0.25f && animal.Patience.Ends(to.Length(), step))
+        {
+            (animal.Goal, to) = (animal.At, Vector2.Zero);
+        }
         var speed = runs ? _kind.Run : to.Length() > 0.25f ? _kind.Walk : 0;
         if (speed == 0)
         {
@@ -222,6 +239,7 @@ internal sealed partial class Grazers : Node3D
                     taken.AddRange(_animals.Where(other => other != animal).Select(other => new Round(ToPlain(other.Goal), _kind.Reach * other.Size)));
                     animal.Goal = OwnGround.Find(() => ToPlain(_around.Around(home, 0.5f, _kind.Apart * 1.8f)), _kind.Reach * animal.Size, taken) is { } place
                         && ToGodot(place) is var goal && _around.Land.DepthAt(goal.X, goal.Y) < -1 && !_around.Town.Covers(goal) ? goal : animal.At;
+                    animal.Patience.Forget();
                 }
             }
         }
@@ -268,6 +286,7 @@ internal sealed partial class Grazers : Node3D
         public float Down { get; set; }
         public float Wait { get; set; }
         public float Runs { get; set; }
+        public Patience Patience { get; } = new();
         public bool Eats { get; set; } = true;
     }
 }

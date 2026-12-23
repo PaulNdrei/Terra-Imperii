@@ -16,12 +16,19 @@ internal sealed partial class FieldView : Node3D
     private const float PlantRange = 330 + 80;
     private const int Values = 16;
 
+    // The earth of a new field spreads, and that of an old one goes away.
+    private const float Seconds = 0.9f;
+
     private readonly MultiMesh _plants;
     private readonly int[] _plotOf;
     private readonly float[] _values;
+    private readonly MeshInstance3D _soil;
+    private float _shown;
+    private bool _leaves;
 
-    public FieldView(LandView land, ShaderMaterial soil, Material plants, Mesh tuft, Field field)
+    public FieldView(LandView land, ShaderMaterial soil, Material plants, Mesh tuft, Field field, bool isNew)
     {
+        _shown = isNew ? 0 : 1;
         var across = Across(land, field.Cells);
         soil.SetShaderParameter("across", across);
         soil.SetShaderParameter("row_width", Row);
@@ -30,12 +37,13 @@ internal sealed partial class FieldView : Node3D
             var row = Mathf.PosMod(new Vector2(x, z).Dot(across) / Row, 1);
             return (0.5f - (0.5f * Mathf.Cos(row * Mathf.Tau))) * 0.10f * Mathf.SmoothStep(0.4f, 0.8f, value);
         }
-        AddChild(new MeshInstance3D
+        AddChild(_soil = new MeshInstance3D
         {
             Mesh = Patch.Over(land, field.Cells, 5, 1.32f, 0.07f, Furrow),
             MaterialOverride = soil,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
+        _soil.SetInstanceShaderParameter("shown", _shown);
         (_plotOf, _values) = Plant(land, field.Cells, across);
         _plants = new MultiMesh
         {
@@ -51,6 +59,33 @@ internal sealed partial class FieldView : Node3D
             VisibilityRangeEnd = PlantRange,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
+    }
+
+    /// <summary>The rules know this field no more. Its earth and its plants go away softly, and then this node too.</summary>
+    public void Leave() => _leaves = true;
+
+    public override void _Process(double delta)
+    {
+        var before = _shown;
+        _shown = Mathf.MoveToward(_shown, _leaves ? 0 : 1, (float)delta / Seconds);
+        if (_shown == before)
+        {
+            return;
+        }
+        _soil.SetInstanceShaderParameter("shown", _shown);
+        if (!_leaves)
+        {
+            return;
+        }
+        for (var i = 0; i < _plotOf.Length; i++)
+        {
+            _values[(i * Values) + 12] *= _shown / before;
+        }
+        _plants.Buffer = _values;
+        if (_shown <= 0)
+        {
+            QueueFree();
+        }
     }
 
     /// <summary>Gives each plant the growth of its plot.</summary>

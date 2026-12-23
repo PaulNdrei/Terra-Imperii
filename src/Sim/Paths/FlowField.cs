@@ -113,6 +113,17 @@ internal sealed partial class FlowField
         return false;
     }
 
+    /// <summary>Looks at some more cells, until the field knows the way from this one.</summary>
+    public void Prepare(int from, int cells)
+    {
+        var until = _count == 0 ? 0 : cells;
+        while (until > 0 && _count > 0 && !(Label(from) is > 0 and var label && label - 1 < _reached))
+        {
+            until -= _waiting[_reached % Buckets]?.Count ?? 1;
+            Advance();
+        }
+    }
+
     // Finishes every cell with the cost _reached.
     private void Advance()
     {

@@ -8,6 +8,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -17,7 +18,7 @@ namespace Terra.Sim.Diplomacy;
 /// The mind of each neighbor. It looks at the land, feels, and sends people. It has no other power over the first city:
 /// everything that it does is a person with words or goods.
 /// </summary>
-public sealed class DiplomacySystem : ISystem
+public sealed class DiplomacySystem(Ways ways) : ISystem
 {
     private const int Interval = 200;
     private const int Day = Calendar.TicksPerDay;
@@ -40,6 +41,7 @@ public sealed class DiplomacySystem : ISystem
 
     public void Tick(World world)
     {
+        JourneySteps.LookAhead(world, ways);
         foreach (var (entity, _) in world.All<City>())
         {
             if ((world.Now + (entity.Id * 13L)) % Interval == 0 && Ownership.All<Needs>(world, entity.Id).Count > 0)

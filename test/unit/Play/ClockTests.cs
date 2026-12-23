@@ -50,6 +50,20 @@ public sealed class ClockTests
         }
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 10)]
+    [InlineData(4, 40)]
+    public void A_loaded_game_starts_with_its_speed_or_paused(int speed, int ticks)
+    {
+        using var clock = new GameClock(new World(1, []), [], false, speed);
+        clock.Update(1.01);
+        clock.Update(9);
+        Assert.Equal(speed == 0, clock.IsPaused);
+        Assert.Equal(speed == 0, clock.Shown.Now == 0);
+        Assert.True(clock.Shown.Now >= ticks);
+    }
+
     [Fact]
     public void A_walker_moves_a_little_in_each_picture()
     {

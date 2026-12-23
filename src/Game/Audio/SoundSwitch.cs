@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Shell;
 
 namespace Terra.Game.Audio;
 
@@ -8,9 +9,8 @@ namespace Terra.Game.Audio;
 /// </summary>
 public sealed partial class SoundSwitch(Action<string> say) : Node
 {
-    private const string File = "user://settings.cfg";
     private const string Section = "audio";
-    private readonly ConfigFile _settings = new();
+    private static SoundSwitch? _current;
     private bool _musicOff;
     private bool _allOff;
     private bool _away;
@@ -20,13 +20,21 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
     {
     }
 
+    public static bool IsMusicOff => _current?._musicOff ?? false;
+
+    public static bool IsAllOff => _current?._allOff ?? false;
+
+    /// <summary>The same as the key M, for a menu.</summary>
+    public static void TurnMusic() => _current?.Turn(false);
+
+    /// <summary>The same as Shift+M.</summary>
+    public static void TurnAll() => _current?.Turn(true);
+
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always;
-        // The first start has no file. The settings are then empty, and all sound is on.
-        _settings.Load(File);
-        _musicOff = _settings.GetValue(Section, "music_off", false).AsBool();
-        _allOff = _settings.GetValue(Section, "all_off", false).AsBool();
+        _current = this;
+        (_musicOff, _allOff) = (Settings.Is(Section, "music_off"), Settings.Is(Section, "all_off"));
         Apply();
         say(_allOff ? "sound.start-all-off" : _musicOff ? "sound.start-music-off" : "sound.start");
     }
@@ -37,7 +45,15 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
         {
             return;
         }
-        if (key.ShiftPressed)
+        Turn(key.ShiftPressed);
+        GetViewport().SetInputAsHandled();
+    }
+
+    public override void _ExitTree() => _current = _current == this ? null : _current;
+
+    private void Turn(bool isAll)
+    {
+        if (isAll)
         {
             _allOff = !_allOff;
             say(_allOff ? "sound.all-off" : "sound.all-on");
@@ -48,13 +64,7 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
             say(_allOff ? "sound.start-all-off" : _musicOff ? "sound.music-off" : "sound.music-on");
         }
         Apply();
-        _settings.SetValue(Section, "music_off", _musicOff);
-        _settings.SetValue(Section, "all_off", _allOff);
-        if (_settings.Save(File) is var error and not Error.Ok)
-        {
-            GD.PushWarning($"The sound settings were not saved: {error}");
-        }
-        GetViewport().SetInputAsHandled();
+        Settings.Set(Section, isAll ? "all_off" : "music_off", isAll ? _allOff : _musicOff);
     }
 
     public override void _Notification(int what)

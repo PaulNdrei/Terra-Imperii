@@ -1,8 +1,11 @@
+using Terra.Sim.Saves;
+
 namespace Terra.Sim.Goods;
 
 /// <summary>A number for each good. It never changes: <see cref="With"/> gives a new one.</summary>
 public sealed class Amounts : IEquatable<Amounts>
 {
+    [ByName(typeof(Good))]
     private readonly int[] _of;
 
     private Amounts(int[] of) => _of = of;

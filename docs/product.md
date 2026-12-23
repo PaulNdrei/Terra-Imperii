@@ -163,6 +163,19 @@ The rules exist, but no screen offers them yet. [A]
 - A messenger speaks in the panel of the selection, and each answer shows its likely result before the click. The time goes on. [A]
 - The key N opens the page of the relation. Each part shows its value, its meaning, its last days and its reasons. The page also shows the traits that the player learned, and the payments that are still open. [A]
 
+## What a city sees
+
+- A game starts with a known map or with a map to explore, and with fog of war or with absolute vision. A known map with fog of war is the normal choice. [P]
+- The computer players must not know where things are when the fog hides them. [P]
+- Until the picture and the computer players follow the fog, a new game has absolute vision. [P]
+- A place is unknown, remembered or seen. A city remembers the land and the buildings as they were. It sees people, animals and goods only while somebody looks. [A]
+- A known map shows the land, but not the buildings of others. [A]
+- The people and the ready buildings of a city are its eyes. A person sees 64 m, in a forest 24 m, and on a hill up to 128 m. A building sees 48 m, or more on a hill. At night it is half. [A]
+- A messenger or a trader tells what they saw when they are home again. If other work stops them on the way, they look for the city again at once, but the story of the way waits until they are home. A messenger of another city tells us where that city lives. [A]
+- Nobody can build on unknown land, work on a hidden thing or send a present to a city that we never met. Everybody can walk into the unknown. [A]
+- The game can refuse a building on remembered land, because something new stands there. So the player learns that something is there. [A]
+- With fog, a soldier loses a stranger whom nobody of the city sees for 20 seconds, also when the soldier sleeps. [A]
+
 ## Civilizations
 
 - Civilizations are data, not separate code. They differ in units, buildings, knowledge, look, music and interface frame. [P]

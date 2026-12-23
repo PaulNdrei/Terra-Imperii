@@ -69,41 +69,39 @@ public sealed class ClockTests
         }
     }
 
+    // The test holds each tick by hand, so the speed of the computer does not matter.
     [Fact]
-    public void A_slow_tick_never_stops_the_picture()
-    {
-        var (world, _) = Walk();
-        using var hold = new ManualResetEventSlim();
-        using var clock = new GameClock(world, [new East(work: () => hold.Wait(5_000))]);
-        clock.Update(0.02);
-        Assert.Equal(0, clock.Shown.Now);
-        hold.Set();
-        SpinWait.SpinUntil(() => clock.Update(0.02) && clock.Shown.Now > 0, 5_000);
-        Assert.True(clock.Shown.Now > 0);
-    }
-
-    [Fact]
-    public void The_picture_stays_smooth_while_each_tick_takes_two_tenths_of_a_second()
+    public void Pictures_go_on_and_never_go_back_while_a_slow_tick_runs()
     {
         var (world, walker) = Walk();
-        using var clock = new GameClock(world, [new East(work: () => Thread.Sleep(200))]);
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        var (slowest, last) = (0.0, 0f);
-        while (watch.Elapsed.TotalSeconds < 1.5)
+        using var turn = new SemaphoreSlim(0);
+        using var clock = new GameClock(world, [new East(work: () => turn.Wait(10_000))]);
+        var last = 0f;
+        void Picture()
         {
-            var before = watch.Elapsed.TotalMilliseconds;
             clock.Give(new LeaveJob(walker.Id));
             clock.Update(0.016);
             var place = Seen(clock, walker);
-            slowest = Math.Max(slowest, watch.Elapsed.TotalMilliseconds - before);
-
-            // The walker can wait for the rules, but never goes back.
             Assert.True(place >= last);
             last = place;
-            Thread.Sleep(10);
         }
-        Assert.True(clock.Shown.Now >= 3);
-        Assert.True(slowest < 50, $"One picture waited {slowest:F0} ms.");
+        for (var tick = 1; tick <= 3; tick++)
+        {
+            for (var i = 0; i < 20; i++)
+            {
+                Picture();
+            }
+            Assert.Equal(tick - 1, clock.Shown.Now);
+            turn.Release();
+            Assert.True(SpinWait.SpinUntil(
+                () =>
+                {
+                    Picture();
+                    return clock.Shown.Now == tick;
+                },
+                10_000));
+        }
+        turn.Release(1_000);
     }
 
     [Fact]

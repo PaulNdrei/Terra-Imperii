@@ -164,6 +164,19 @@ internal sealed partial class Robot
         .GroupBy(item => item.Component.Home)
         .Select(home => (new Entity(home.Key), home.Count(item => play.World.Get<Building>(new(home.Key)).Covers(Cell.Of(play.World.Get<Position>(item.Entity))))));
 
+    private async Task Until(string what, float seconds)
+    {
+        var last = _passed + seconds;
+        while (!IsTrue(what))
+        {
+            if (_passed > last)
+            {
+                Check(what);
+            }
+            await Frames(5);
+        }
+    }
+
     // The middle of the home with the most people inside.
     private Vector2 FullHome()
     {

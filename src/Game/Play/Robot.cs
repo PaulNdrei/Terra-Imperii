@@ -161,19 +161,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         }
     }
 
-    private async Task Until(string what, float seconds)
-    {
-        var last = _passed + seconds;
-        while (!IsTrue(what))
-        {
-            if (_passed > last)
-            {
-                Check(what);
-            }
-            await Frames(5);
-        }
-    }
-
     // What a script can ask: `selected:3`, `mode:Menu`, `site:WoodCamp`, `ready:WoodCamp`, `stored:Wood:45`, `workers:WoodCamp:2`,
     // `notice:NoHome`, `part:Home` or `part:Home:0`.
     private bool IsTrue(string what)

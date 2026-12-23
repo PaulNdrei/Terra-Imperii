@@ -32,7 +32,9 @@ void fragment() {
 	color = mix(color, season_grass(GRASS, small.b), smoothstep(0.98, 1.16, UV.x + (tiny.r - 0.5) * 0.3) * 0.85);
 	color *= 0.90 + small.r * 0.2;
 	vec3 way = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	color = mix(color, SNOW, snow(way.y, place.y, small.b * 0.7 + small.r * 0.3) * smoothstep(0.02, 0.2, UV.y) * (is_photo ? 0.0 : 0.9));
+	// The top of the bank is soft ground, so the snow lies there as beside it.
+	float up = mix(way.y, 1.0, smoothstep(0.98, 1.12, UV.x));
+	color = mix(color, SNOW, snow(up, place.y, small.b * 0.7 + small.r * 0.3) * smoothstep(0.02, 0.2, UV.y) * (is_photo ? 0.0 : 0.9));
 	vec3 paint = painted(color);
 	ALBEDO = is_photo ? paint : seen(paint);
 	EMISSION = is_photo ? vec3(0.0) : paint * lamp_light(place.xz);

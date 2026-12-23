@@ -1,7 +1,10 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.History;
+using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Trails;
 
@@ -15,7 +18,7 @@ public sealed class TrailSystem : ISystem
     private const int Moment = 7;
 
     /// <summary>What one look at a walker adds to the cell.</summary>
-    internal const int Step = 18;
+    internal const int Step = 26;
 
     // Each patch heals once in this number of looks: ten times in a day.
     private const int Turns = 60;
@@ -35,7 +38,7 @@ public sealed class TrailSystem : ISystem
         var changed = patches.Where(patch => patch.Number % Turns == turn).ToDictionary(patch => patch.Number, Healed);
         foreach (var (person, doing) in world.All<Doing>())
         {
-            if (doing.Act.Deed is not (Deed.Walk or Deed.Stride))
+            if (doing.Act.Deed is not (Deed.Walk or Deed.Stride) || IsStroll(world, person, doing.Act))
             {
                 continue;
             }
@@ -60,6 +63,11 @@ public sealed class TrailSystem : ISystem
             ]));
         }
     }
+
+    // A stroll goes to any place near the home, and each time to another one. With them, the whole village becomes bare
+    // and no path is clear.
+    private static bool IsStroll(World world, Entity person, Act act) => act is { Deed: Deed.Walk, Target: 0 }
+        && !world.Has<Errand>(person) && !world.Has<Journey>(person) && !world.Has<Controlled>(person);
 
     private static int[] Healed(WornPatch patch) => [.. patch.Wear.Select(worn => worn - ((worn + Part - 1) / Part))];
 }

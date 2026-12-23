@@ -18,7 +18,7 @@ public sealed class TrailTests
     private static SmallTown Walked(int times)
     {
         var town = new SmallTown();
-        var person = town.Person(10, 20);
+        var person = town.Puppet(10, 20);
         for (var i = 0; i < times; i++)
         {
             town.Do(person, Act.WalkTo(SmallTown.At(30, 20)));
@@ -37,6 +37,14 @@ public sealed class TrailTests
         Assert.True(Wear(many) > 4 * Wear(few), $"{Wear(few)} and {Wear(many)}");
         Assert.Equal(0, WornGround.Of(many.World).At(new(20, 26)));
         Assert.All(WornGround.Of(many.World).Patches.SelectMany(patch => patch.Wear), wear => Assert.InRange(wear, 0, WornGround.Most));
+    }
+
+    [Fact]
+    public void A_stroll_with_no_aim_makes_no_path()
+    {
+        var town = new SmallTown();
+        town.Do(town.Person(10, 20), Act.WalkTo(SmallTown.At(30, 20)));
+        Assert.Empty(WornGround.Of(town.World).Patches);
     }
 
     [Fact]
@@ -66,7 +74,7 @@ public sealed class TrailTests
         // The screen and a save read a copy while the rules go on.
         var town = Walked(3);
         var (copy, hash) = (town.World.Copy([]), town.World.StateHash());
-        town.Do(town.Person(10, 20), Act.WalkTo(SmallTown.At(30, 20)));
+        town.Do(town.Puppet(10, 20), Act.WalkTo(SmallTown.At(30, 20)));
         Assert.Equal(hash, copy.StateHash());
         Assert.NotEqual(WornGround.Of(copy).ToString(), WornGround.Of(town.World).ToString());
     }

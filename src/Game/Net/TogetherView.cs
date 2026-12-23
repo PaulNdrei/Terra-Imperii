@@ -101,8 +101,8 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
 /// <summary>The names of the players in the top bar. The one for whom the city waits has another color.</summary>
 internal sealed partial class PlayerSigns : HBoxContainer
 {
-    // The width of the bar without the names. On a small screen, the names of four players must share what is left.
-    private const float RestOfBar = 1_060;
+    // The width of the bar without the names, with the plate of the neighbor. On a small screen, the names of four players must share what is left.
+    private const float RestOfBar = 1_210;
     private const float LongestName = 120;
     private const float ShortestName = 26;
     private const float WidthOfSign = 30;

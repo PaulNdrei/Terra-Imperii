@@ -31,6 +31,7 @@ class Part:
         self.faces = []
         self.frame = Matrix.Identity(4)
         self.inside = inside
+        self.windows = []  # the middle, the direction to the outside, the width and the height of each
 
     @property
     def triangles(self):

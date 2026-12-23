@@ -68,13 +68,30 @@ test("the rules and the animations have the same times for each attack", () => {
   )) {
     for (const attack of attacks!.split(" or ")) table[attack.slice(7)] = times!.split(",").map(Number);
   }
-  const clips = JSON.parse(facts.clips!) as Record<string, { times?: number[]; stride: number }>;
+  const clips = JSON.parse(facts.clips!) as Record<
+    string,
+    { times?: number[]; stride: number; milliseconds?: number }
+  >;
   const drawn = Object.entries(clips).flatMap(([name, { times }]) => (times ? [[name, times]] : []));
   expect(drawn.length).toBe(9);
   expect(Object.fromEntries(drawn)).toEqual(table);
   const dodge = Number(/DodgeMillimetres = (\d+)/.exec(code)![1]);
-  for (const end of ["Front", "Back", "Left", "Right"])
+  const seconds = Number(/DodgeMilliseconds = (\d+)/.exec(code)![1]);
+  for (const end of ["Front", "Back", "Left", "Right"]) {
     expect(clips[`Dodge${end}`]!.stride * 1000).toBe(dodge);
+    expect(clips[`Dodge${end}`]!.milliseconds).toBe(seconds);
+  }
+});
+
+test("the bow bends in the game as in the art scripts", () => {
+  const art = readFileSync(join(people, "..", "..", "..", "art", "people", "bodies", "weapons.py"), "utf8");
+  const game = readFileSync(join(people, "Gear.cs"), "utf8");
+  const [, brace] = /^BOW, BRACE = [\d.]+, ([\d.]+)/m.exec(art)!;
+  const [, tip] = /^TIP = ([\d.]+)/m.exec(art)!;
+  const [, pull, deeper, lower] = /^FULL_PULL, DEEPER, LOWER = ([\d.]+), ([\d.]+), ([\d.]+)/m.exec(art)!;
+  const wanted = { Brace: brace, BowTip: tip, FullPull: pull, Deeper: deeper, Lower: lower };
+  for (const [name, value] of Object.entries(wanted))
+    expect(Number(new RegExp(`float ${name} = ([\\d.]+)f`).exec(game)![1])).toBe(Number(value));
 });
 
 test("each tool and each load has its model", () => {

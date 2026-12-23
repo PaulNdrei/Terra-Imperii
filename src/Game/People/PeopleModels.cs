@@ -19,10 +19,9 @@ internal sealed class PeopleModels
     private const Wear Hair = Wear.Cropped | Wear.Curly | Wear.Bald | Wear.Bun | Wear.HighBun | Wear.Braid | Wear.Pigtails | Wear.Bob | Wear.Hat | Wear.Veil;
     private const Wear Wide = Wear.Apron | Wear.Shawl | Wear.Drape;
 
-    private const float FramesPerSecond = 30;
     private static readonly string[] Limbs = ["Shoulder", "UpperArm", "LowerArm", "Hand", "Fingers", "Thigh", "Shin", "Foot", "Toes"];
     private readonly Mesh[,] _figures = new Mesh[Enum.GetValues<Figure>().Length, Levels + 1];
-    private readonly System.Collections.Generic.Dictionary<string, Clip> _clips = [];
+    private readonly System.Collections.Generic.Dictionary<string, Clip> _clips;
     private readonly System.Collections.Generic.Dictionary<Figure, Wear[]> _options = [];
     private readonly System.Collections.Generic.Dictionary<Figure, Wear[]> _pieces = [];
     private readonly System.Collections.Generic.Dictionary<Figure, Mesh[]> _armor = [];
@@ -51,7 +50,7 @@ internal sealed class PeopleModels
         {
             _armor[figure] = [.. Enumerable.Range(0, Levels).Select(level => Find<MeshInstance3D>(scene, $"{figure}Armor{level}")).Select(node => ForShader(node.Mesh, BindsOf(node.Skin, skeleton, order)))];
         }
-        ReadClips(Find<AnimationPlayer>(scene), skeleton, order, JsonDocument.Parse(facts["clips"].AsString()).RootElement);
+        _clips = ClipReader.Read(Find<AnimationPlayer>(scene), skeleton, order, facts["clips"].AsString());
         scene.Free();
         _moves = MovesOf(_clips);
         var tools = GD.Load<PackedScene>("res://People/Models/tools.glb").Instantiate();
@@ -209,73 +208,6 @@ internal sealed class PeopleModels
             into,
             flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift));
         return result;
-    }
-
-    private void ReadClips(AnimationPlayer player, Skeleton3D skeleton, int[] order, JsonElement facts)
-    {
-        foreach (var fact in facts.EnumerateObject())
-        {
-            var animation = player.GetAnimation(fact.Name);
-            var frames = Mathf.RoundToInt(animation.Length * FramesPerSecond) + 1;
-            var fights = fact.Value.TryGetProperty("grip", out var grip);
-            float Share(string name) => fact.Value.TryGetProperty(name, out var share) ? share.GetSingle() : 2;
-            var clip = new Clip(fact.Name, (float)animation.Length, fact.Value.GetProperty("loop").GetBoolean(), fact.Value.GetProperty("stride").GetSingle(), frames)
-            {
-                Fights = fights,
-                Grip = fights ? (grip[0].GetSingle(), grip[1].GetSingle()) : default,
-                Arrow = Share("arrow"),
-                String = Share("string"),
-            };
-            for (var frame = 0; frame < frames; frame++)
-            {
-                ReadFrame(animation, skeleton, order, clip, frame);
-            }
-            _clips[fact.Name] = clip;
-        }
-    }
-
-    // The file has the turns of the engine. The rig wants the difference with the rest pose, in the space of the body.
-    private static void ReadFrame(Animation animation, Skeleton3D skeleton, int[] order, Clip clip, int frame)
-    {
-        var time = Math.Min(frame / FramesPerSecond, animation.Length);
-        var poses = Enumerable.Range(0, skeleton.GetBoneCount()).Select(skeleton.GetBoneRest).ToArray();
-        for (var track = 0; track < animation.GetTrackCount(); track++)
-        {
-            var bone = skeleton.FindBone(animation.TrackGetPath(track).GetConcatenatedSubNames());
-            if (animation.TrackGetType(track) == Animation.TrackType.Rotation3D)
-            {
-                poses[bone].Basis = new Basis(animation.RotationTrackInterpolate(track, time));
-            }
-            else if (animation.TrackGetType(track) == Animation.TrackType.Position3D)
-            {
-                poses[bone].Origin = animation.PositionTrackInterpolate(track, time);
-            }
-        }
-
-        // The engine lists a parent before its children.
-        var turns = new Godot.Quaternion[poses.Length];
-        for (var bone = 0; bone < poses.Length; bone++)
-        {
-            var parent = skeleton.GetBoneParent(bone);
-            if (parent >= 0)
-            {
-                poses[bone] = poses[parent] * poses[bone];
-            }
-            turns[bone] = (poses[bone].Basis.GetRotationQuaternion() * skeleton.GetBoneGlobalRest(bone).Basis.GetRotationQuaternion().Inverse()).Normalized();
-            if (order[bone] < 0)
-            {
-                continue;
-            }
-            var above = parent < 0 ? Godot.Quaternion.Identity : turns[parent].Inverse();
-            var own = (above * turns[bone]).Normalized();
-            clip.Turns[(frame * Bones.Count) + order[bone]] = new Quaternion(own.X, own.Y, own.Z, own.W);
-            var movable = System.Array.IndexOf(Bones.Movable, order[bone]);
-            if (movable >= 0)
-            {
-                var from = parent < 0 ? Godot.Vector3.Zero : poses[parent].Origin;
-                clip.Places[(frame * Bones.Movable.Length) + movable] = Plain(above * (poses[bone].Origin - from));
-            }
-        }
     }
 
     private static Vector3 Plain(Godot.Vector3 v) => new(v.X, v.Y, v.Z);

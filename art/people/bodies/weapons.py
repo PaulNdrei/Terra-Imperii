@@ -149,12 +149,15 @@ def small_shield():
 
 
 BOW, BRACE = 0.62, 0.155  # half the height of the bow, and the way from the hand to its string
+TIP = 0.60  # where the string meets the bow, over the hand
+# A pull of `FULL_PULL` metres makes the bow this share deeper and lower. `Gear.cs` has the same five numbers.
+FULL_PULL, DEEPER, LOWER = 0.5, 0.9, 0.16
 
 
 def bow():
     """A bow of wood and horn with no string. The game draws the string, because the other hand pulls it."""
     t = Thing("HandL")
-    curve = [(0.000, 0.000, 0.019), (0.09, 0.000, 0.019), (0.22, 0.012, 0.018), (0.38, 0.055, 0.015), (0.52, 0.115, 0.012), (BOW - 0.02, 0.152, 0.010), (BOW + 0.03, 0.140, 0.008)]
+    curve = [(0.000, 0.000, 0.019), (0.09, 0.000, 0.019), (0.22, 0.012, 0.018), (0.38, 0.055, 0.015), (0.52, 0.115, 0.012), (TIP, 0.152, 0.010), (BOW + 0.03, 0.140, 0.008)]
     for sign in (1, -1):
         for (z, y, r), (v, w, s) in zip(curve, curve[1:]):
             t.rod((0, y, z * sign), (0, w, v * sign), r, LEATHER if z < 0.05 else DARK if v > BOW else WOOD, 6, s)

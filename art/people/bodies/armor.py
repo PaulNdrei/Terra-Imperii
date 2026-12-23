@@ -25,7 +25,7 @@ LEVELS = 4
 HIDE, DARK_HIDE, STRAP = rgb("8A5A38"), rgb("6B442B"), rgb("5A3823")
 RINGS, DARK_RINGS = rgb("9C958B"), rgb("928B82")
 BRONZE, GOLD, PLUME = rgb("B98A3E"), rgb("D9AE5C"), rgb("A8432F")
-WOOD, FEATHER = rgb("A67548"), rgb("EFE6D4")
+FEATHER = rgb("EFE6D4")
 
 
 def _shirt(skin, s, low, out, color, flare=0.0):

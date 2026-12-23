@@ -82,7 +82,7 @@ def dodge(end, weapon):
         state["guard"] = (x, y - 0.09 * low / 0.115 - 0.05 * lean, z + 0.05 * lean)
         state["loose"] = 1.0
 
-    return act("Dodge" + end, seconds, weapon, change=change, stride=DODGE, way=way)
+    return act("Dodge" + end, seconds, weapon, change=change, stride=DODGE, way=way, facts={"milliseconds": DODGE_MS})
 
 
 def clips():

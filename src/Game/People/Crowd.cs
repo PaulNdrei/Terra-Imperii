@@ -303,7 +303,7 @@ public sealed partial class Crowd : Node3D
         var way = -camera.Basis.Z;
         var turn = Spin.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(way.X, way.Z))
             * Spin.CreateFromAxisAngle(Vector3.UnitX, -MathF.Asin(Math.Clamp(way.Y, -1, 1)));
-        var hang = person.Fights ? Gear.ArmsBeforeEyes(person) : person.View.Load == Load.None ? Arms : LoadedArms;
+        var hang = Vector3.Lerp(person.View.Load == Load.None ? Arms : LoadedArms, Gear.ArmsBeforeEyes(person), person.Fights);
         var eye = new Vector3(camera.Origin.X, camera.Origin.Y, camera.Origin.Z);
         return (eye + Vector3.Transform((hang - new Vector3(0, EyeHeight, 0)) * person.Scale, turn), turn);
     }

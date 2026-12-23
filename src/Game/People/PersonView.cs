@@ -39,7 +39,7 @@ public enum Move : byte
 
     // --- Combat. The crowd takes the arms of a sword, a spear or a bow from the things in the hands.
 
-    /// <summary>The stance: ready to fight. Each movement of combat begins and ends in it.</summary>
+    /// <summary>The stance: ready to fight. Most movements of combat begin and end in it.</summary>
     Ready,
 
     /// <summary>A walk in the stance, to the front. The feet follow the way over the ground.</summary>
@@ -71,7 +71,7 @@ public enum Move : byte
     LightWound,
     HeavyWound,
 
-    /// <summary>Falls on the back, but lives. The feet stay at their place.</summary>
+    /// <summary>Falls on the back, but lives.</summary>
     Fall,
     Lie,
     GetUp,

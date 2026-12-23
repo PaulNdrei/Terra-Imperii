@@ -2,10 +2,9 @@
 
 import numpy as np
 from bodies.armor import PIECES, WEARERS, make_armor
-from bodies.weapons import BOW, BRACE, LEFT, WEAPONS, make_weapon
-from kit.pose import Pose
+from bodies.weapons import BRACE, DEEPER, FULL_PULL, LEFT, LOWER, TIP, WEAPONS, make_weapon
 from kit.turns import back, times, toward, turned
-from preview import LOOKS, draw, draw_person, floor, render, scene, standing
+from preview import LOOKS, draw, draw_person, render, scene, standing
 
 HAIRLESS = ("Beard", "LongBeard")  # what a helmet leaves of the hair and the hats
 _armor, _weapons = {}, {}
@@ -51,17 +50,17 @@ def draw_fighter(who, at, turn, pose, clip, share, option, skin):
     # The game does the same: the string goes to the fingers, and the bow bends with it.
     place, way = frame
     middle = turned(back(way), pose.tool_frame()[0] - place) if share >= clip.facts.get("string", 2) else np.array((0, BRACE, 0))
-    pull = min(max((np.linalg.norm(middle) - BRACE) / 0.5, 0), 1)
-    bend = np.array((1, 1 + 0.9 * pull, 1 - 0.16 * pull))
+    pull = min(max((np.linalg.norm(middle) - BRACE) / FULL_PULL, 0), 1)
+    bend = np.array((1, 1 + DEEPER * pull, 1 - LOWER * pull))
     draw_held("Bow", frame, at, turn, size, bend)
     for sign in (1, -1):
-        end = np.array((0, BRACE - 0.004, (BOW - 0.02) * sign)) * bend
+        end = np.array((0, BRACE - 0.004, TIP * sign)) * bend
         line = end - middle
         draw_held("String", (place + turned(way, middle), times(way, toward((0, 0, 1), line))), at, turn, size, (1, 1, np.linalg.norm(line)))
 
 
 def show_armor(words, option):
-    """`preview.py armor --side=25`: each person in each armor, then the weapons, then the levels of detail."""
+    """`preview.py armor --side=25`: each person in each armor, from both sides."""
     side = float(option.get("side", 25))
     rows = [["Leather"], ["Mail"], ["Mail", "Helmet"], ["Leather", "Helmet", "Quiver"]]
     names = [w for w in words if w in WEARERS] or WEARERS
@@ -96,6 +95,3 @@ def show_levels(words, option):
             for k, pieces in enumerate((["Mail", "Helmet"], ["Leather", "Helmet", "Quiver"])):
                 draw_soldier(name, (0.42 + (i * 2 + k) * 0.85, 0, (3 - level) * 1.95 + 0.05), 25 + 130 * k, pose, pieces, level)
     render("armor-levels.png")
-
-
-__all__ = ["Pose", "draw_held", "draw_soldier", "floor", "show_armor"]

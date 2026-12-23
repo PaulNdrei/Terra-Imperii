@@ -10,9 +10,13 @@ internal sealed class Gear
     // From far, the clothes grow more than a thing with its own color (people.gdshaderinc). The armor must stay over them.
     private const float ArmorGrows = 1.9f;
 
-    // The numbers of `art/people/bodies/weapons.py`: half the bow, and the way from the hand to its string.
+    // The numbers of `art/people/bodies/weapons.py`: where the string meets the bow, its way from the hand, and how the
+    // bow bends. A test compares them.
     private const float BowTip = 0.60f;
     private const float Brace = 0.155f;
+    private const float FullPull = 0.5f;
+    private const float Deeper = 0.9f;
+    private const float Lower = 0.16f;
 
     // From the wrist to the middle of the closed hand, and how a thing sits there (`Pose.left_frame` in `art/people`).
     private static readonly Vector3 Palm = new(0.082f, -0.036f, 0.004f);
@@ -89,15 +93,18 @@ internal sealed class Gear
 
         // The string goes to the fingers, and the bow bends with it.
         var middle = person.HasString ? Vector3.Transform(person.Joints[Bones.Tool].Place - at, Spin.Conjugate(way)) : new Vector3(0, 0, -Brace);
-        var pull = Math.Clamp((middle.Length() - Brace) / 0.5f, 0, 1);
-        var bend = new Vector3(1, 1 - (0.16f * pull), 1 + (0.9f * pull));
+        var pull = Math.Clamp((middle.Length() - Brace) / FullPull, 0, 1);
+        var bend = new Vector3(1, 1 - (Lower * pull), 1 + (Deeper * pull));
         things.Add(place + Vector3.Transform(at * person.Scale, turn), turn * way, bend * size);
         foreach (var sign in (ReadOnlySpan<float>)[1, -1])
         {
-            var line = (new Vector3(0, BowTip * sign, 0.004f - Brace) * bend) - middle;
+            // Each half goes up, because a turn from straight up to straight down has no clear axis.
+            var tip = new Vector3(0, BowTip * sign, 0.004f - Brace) * bend;
+            var (low, high) = sign > 0 ? (middle, tip) : (tip, middle);
+            var line = high - low;
             var along = Vector3.Normalize(line);
-            var lean = Spin.Normalize(new Spin(Vector3.Cross(Vector3.UnitY, along), 1.0001f + along.Y));
-            var from = at + Vector3.Transform(middle, way);
+            var lean = Spin.Normalize(new Spin(Vector3.Cross(Vector3.UnitY, along), 1 + along.Y));
+            var from = at + Vector3.Transform(low, way);
             _string.Add(place + Vector3.Transform(from * person.Scale, turn), turn * way * lean, new Vector3(size, line.Length() * size, size));
         }
     }

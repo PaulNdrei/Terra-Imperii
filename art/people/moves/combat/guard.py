@@ -48,8 +48,7 @@ def shield(weapon):
 
     hold = act("HoldShield", 2.0, weapon, start=cover, end=cover, change=tremble, grip=(HIGH, HIGH), loop=True)
     # The blow pushes the shield to the body and the body to the back. The legs take it.
-    blow = {part: [(0.0, cover[part]), (0.085, HARD[part]), (0.20, HARD[part])] for part in HARD}
-    blow = {part: keys[1:] for part, keys in blow.items()}
+    blow = {part: [(0.085, HARD[part]), (0.20, HARD[part])] for part in HARD}
     foot = READY[weapon]["right_foot"]
     blow["right_foot"] = [(0.09, (*foot[:4], 2)), (0.22, (*foot[:4], 2))]
     return [

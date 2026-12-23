@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Sim.Combat;
 
 namespace Terra.Game.People;
 
@@ -10,8 +11,8 @@ internal sealed class Drill
 {
     private const float Step = 1.16f; // two steps of the clip
     private const float StepSeconds = 1.8f;
-    private const float Dodge = 1.2f;
-    private const float DodgeSeconds = 0.6f;
+    private const float Dodge = AttackTimes.DodgeMillimetres / 1000f;
+    private const float DodgeSeconds = AttackTimes.DodgeMilliseconds / 1000f;
     private static readonly Exercise Wait = new(Move.Ready, 0.9f);
 
     private readonly Exercise[] _exercises;
@@ -34,7 +35,7 @@ internal sealed class Drill
         Move.StepLeft or Move.StepRight => new(new(Move.StepLeft, StepSeconds, Step), Wait, new(Move.StepRight, StepSeconds, -Step), Wait),
         Move.DodgeFront or Move.DodgeBack => new(Wait, new(Move.DodgeBack, DodgeSeconds, 0, -Dodge), Wait, new(Move.DodgeFront, DodgeSeconds, 0, Dodge)),
         Move.DodgeLeft or Move.DodgeRight => new(Wait, new(Move.DodgeLeft, DodgeSeconds, Dodge), Wait, new(Move.DodgeRight, DodgeSeconds, -Dodge)),
-        Move.CutRight or Move.CutLeft or Move.CutDown or Move.Thrust => new(Wait, new(move, hasSpear ? 1.35f : 1.15f)),
+        Move.CutRight or Move.CutLeft or Move.CutDown or Move.Thrust => new(Wait, new(move, SecondsOf(move, hasSpear))),
         Move.Blocked => new(Wait, new(move, 0.7f)),
         Move.RaiseShield or Move.HoldShield or Move.LowerShield or Move.ShieldHit =>
             new(Wait, new(Move.RaiseShield, 0.3f), new(Move.HoldShield, 0.7f), new(Move.ShieldHit, 0.5f), new(Move.HoldShield, 0.7f), new(Move.LowerShield, 0.4f)),
@@ -45,6 +46,9 @@ internal sealed class Drill
         Move.Salute => new(Wait, new(move, 1.8f)),
         _ => new(Wait),
     };
+
+    private static float SecondsOf(Move move, bool hasSpear) =>
+        AttackTimes.Of(Enum.Parse<Attack>(move + (hasSpear ? "Spear" : string.Empty))).Total / 1000f;
 
     /// <summary>What the person does after some seconds, how far that is, and the way from the start of the drill.</summary>
     public (Move Move, float? Progress, Vector2 Way) At(float seconds)

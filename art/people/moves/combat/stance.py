@@ -1,7 +1,7 @@
 """The ready stance, and how a movement leaves it and comes back.
 
 A `State` names everything that a fighter can move. Each movement gives keys only for the parts that it changes, and
-all the others stay as in the stance. So every movement begins and ends in the same pose.
+all the others stay as in the stance. So each movement fits to the next one.
 """
 
 import numpy as np

@@ -7,6 +7,7 @@ namespace Terra.Game.People;
 internal sealed class Person
 {
     private const float BlendSeconds = 0.24f;
+    private const float StrikeBlendSeconds = 0.07f; // in combat: a slow blend would hide a short blow, and the feet of a dodge would slide
     private const float SlowBlendSeconds = 0.7f; // to stand up from a bench or a bed
     private const float TurnSpeed = 11;
     private const float ModelHeight = 1.70f;
@@ -20,6 +21,8 @@ internal sealed class Person
     private PersonView _to;
     private Clip _clip;
     private float _gripBefore;
+    private float _fightBefore;
+    private bool _startsAgain;
     private float _moment;
     private float _blend = 1;
     private float _blendSeconds = BlendSeconds;
@@ -55,7 +58,8 @@ internal sealed class Person
     /// <summary>The degrees that a shield turns in the hand. A walker lets it hang.</summary>
     public float Grip { get; private set; }
 
-    public bool Fights => _clip.Fights;
+    /// <summary>From 0 to 1: how much of the pose is one of combat. It changes slowly, so that nothing jumps.</summary>
+    public float Fights { get; private set; }
 
     public bool HasArrow => _moment >= _clip.Arrow;
 
@@ -97,6 +101,7 @@ internal sealed class Person
         {
             (Bits, ArmorBits) = (_models.Bits(view.Look), _models.ArmorBits(view.Look));
         }
+        _startsAgain |= view.Move == _to.Move && view.Progress < _to.Progress && _clip.Fights && !_clip.Loops;
         _from = _to;
         _to = view;
         if ((view.Place - _from.Place).LengthSquared() > Teleport * Teleport)
@@ -124,7 +129,7 @@ internal sealed class Person
         _shownTurn += Wrap(wanted - _shownTurn) * (1 - MathF.Exp(-TurnSpeed * step));
 
         var next = NextClip(now);
-        if (next != _clip)
+        if (next != _clip || _startsAgain)
         {
             Change(next);
         }
@@ -158,6 +163,7 @@ internal sealed class Person
     {
         Pose.Read(_clip, _moment);
         Grip = float.Lerp(_clip.Grip.From, _clip.Grip.To, _moment);
+        Fights = _clip.Fights ? 1 : 0;
         if (_to.Look.Figure is Figure.OldMan or Figure.OldWoman && _clip.Name is "Idle" or "Walk" or "Talk" or "IdleFold")
         {
             Stoop();
@@ -167,6 +173,7 @@ internal sealed class Person
             var share = _blend * _blend * (3 - (2 * _blend));
             Pose.Blend(_before, 1 - share);
             Grip = float.Lerp(_gripBefore, Grip, share);
+            Fights = float.Lerp(_fightBefore, Fights, share);
         }
         var across = OnShoulder && _clip.Name is not ("CarryShoulder" or "HoldShoulder") ? 1f : 0f;
         Across += (across - Across) * Math.Min(1, _blend * 0.5f);
@@ -179,13 +186,25 @@ internal sealed class Person
             _before.Turns[i] = Pose.Turns[i];
         }
         Pose.Places.CopyTo(_before.Places, 0);
-        _gripBefore = Grip;
+        (_gripBefore, _fightBefore, _startsAgain) = (Grip, Fights, false);
+        _blendSeconds = BlendTo(next);
 
         // From one walk to another, the legs go on at the same moment.
         _moment = _clip.Stride > 0 && next.Stride > 0 && next.Loops && _clip.Loops ? _moment : next.Loops && next.Stride == 0 && _to.Progress is null ? Chance : 0;
-        _blendSeconds = IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Name != "Eat" && _clip.Name != "Eat") ? SlowBlendSeconds : BlendSeconds;
         _clip = next;
         _blend = Level.Now < 0 ? 1 : 0;
+    }
+
+    private float BlendTo(Clip next)
+    {
+        if (IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Name != "Eat" && _clip.Name != "Eat"))
+        {
+            return SlowBlendSeconds;
+        }
+
+        // A movement that stops in the middle is far from the pose where the person waits.
+        var stops = !_clip.Loops && next.Loops && _moment < 0.9f;
+        return _clip.Fights && next.Fights && !stops ? StrikeBlendSeconds : BlendSeconds;
     }
 
     private static bool IsLow(Clip clip) => clip.Name is "Sit" or "Eat" or "Sleep";

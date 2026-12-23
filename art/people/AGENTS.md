@@ -6,8 +6,8 @@
 - `preview.py move` also prints how far a foot slides and how far a hand is from its place. Keep both under 2 cm.
 - **Axes:** in a script, a person looks to -y, the left hand is at +x and z is up. In Godot, the person looks to +Z.
 - **A new animation:** move the body, put the feet on the ground, then let the tool lead. `hold` closes a hand around the handle. A key with `"hit"` arrives at full speed and stops at once.
-- **Combat:** `moves/combat/stance.py` holds the stance. A movement gives keys only for the parts that it changes, so it always begins and ends in the stance. `test/unit/people` measures each one: feet, hands, a blade in the body or in the shield, and a bone that turns over between two poses. An elbow that points along its arm causes that last fault.
-- **The times of an attack** are in `moves/combat/attacks.py` and in `src/Sim/Combat/AttackTimes.cs`. Change both.
+- **Combat:** `moves/combat/stance.py` holds the stance. A movement gives keys only for the parts that it changes, and the others stay as in the stance. The shield, the fall and the bow are chains: each clip goes on from the one before. `test/unit/people` measures each one: feet, hands, a blade in the body or in the shield, and a bone that turns over between two poses. An elbow that points along its arm causes that last fault.
+- **The times of an attack** are in `moves/combat/attacks.py`, `bow.py` and `steps.py` (the dodge), and in `src/Sim/Combat/AttackTimes.cs`. Change both.
 - **Armor** is a mesh of its own (`bodies/armor.py`), because the bodies are near their limit of triangles.
 - **The library:** `clips/library.npz` holds the clips that `extract.py` took from the free library. The source files stay outside of the repository.
 - **A new animation, tool or option** also needs its name in `src/Game/People` (`Move`, `Tool`, `LeftHand`, `Load` or `Wear`). A test compares them.

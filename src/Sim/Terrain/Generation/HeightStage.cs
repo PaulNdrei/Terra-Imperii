@@ -1,0 +1,52 @@
+namespace Terra.Sim.Terrain.Generation;
+
+/// <summary>The coast and the hills. A real map replaces only this stage.</summary>
+internal static class HeightStage
+{
+    private const int One = WholeMath.One;
+
+    public static void Run(LandDraft draft, FixedNoise noise)
+    {
+        for (var r = 0; r <= LandDraft.Rows; r++)
+        {
+            var z = r * Land.CellSize;
+            var shore = Shore(noise, z);
+            for (var c = 0; c <= LandDraft.Columns; c++)
+            {
+                var x = c * Land.CellSize;
+                var inland = x - shore;
+                var index = LandDraft.At(c, r);
+                draft.Inland[index] = inland;
+                draft.Height[index] = Base(inland) + Hills(noise, x, z, inland);
+            }
+        }
+    }
+
+    // A wide bay, small coves, and the rough line of rocks and sand.
+    private static int Shore(FixedNoise noise, int z) =>
+        150_000
+        + (int)(90_000L * noise.At(1, 128_000, z, 256_000) / One)
+        + (int)(26_000L * noise.At(2, 32_000, z, 64_000) / One)
+        + (int)(5_000L * noise.At(3, 9_000, z, 18_000) / One);
+
+    private static int Base(int inland) =>
+        inland < 0 ? Math.Max(-12_000, inland / 12)
+        : inland < 30_000 ? inland / 20
+        : 1_500 + ((inland - 30_000) / 60);
+
+    private static int Hills(FixedNoise noise, int x, int z, int inland)
+    {
+        var fade = WholeMath.Smooth(inland, 40_000, 220_000);
+        if (fade == 0)
+        {
+            return 0;
+        }
+        var shape = noise.At(4, x, z, 224_000) + (noise.At(7, x, z, 96_000) / 5);
+        long share = WholeMath.Smooth(shape, -200, 2_800);
+        long tall = 30_000 + (8_000L * noise.At(5, x, z, 96_000) / One);
+        var hill = share * tall / One;
+        // Small bumps, so that the open ground is not a table.
+        hill += 700L * noise.At(6, x, z, 32_000) / One;
+        return (int)(hill * fade / One);
+    }
+}

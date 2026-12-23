@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 
 namespace Terra.Sim.Living;
@@ -85,6 +86,7 @@ internal static class NeedRules
                 var hands = world.Get<Hands>(person);
                 var eaten = Math.Min(Math.Min(act.Amount, hands.Holds(act.Good)), needs.Appetite(act.Good));
                 world.Set(person, hands.With(act.Good, -eaten));
+                GoodsLog.Use(world, Ownership.Of(world, person), act.Good, eaten);
                 world.Set(person, needs with { Food = needs.Food + (eaten * Needs.FoodIn(act.Good)), LastMeal = act.Good });
                 break;
             case Deed.Drink:
@@ -92,10 +94,12 @@ internal static class NeedRules
                 break;
             case Deed.Dress:
                 world.Set(person, world.Get<Hands>(person).With(Good.Clothes, -1));
+                GoodsLog.Use(world, Ownership.Of(world, person), Good.Clothes, 1);
                 world.Set(person, new Garment(world.Now + Garment.Lasts));
                 break;
             case Deed.Kindle:
                 Storage.Change(world, new(act.Target), Good.Wood, -1);
+                GoodsLog.Use(world, Ownership.Of(world, new(act.Target)), Good.Wood, 1);
                 world.Set(new(act.Target), new Hearth(world.Now + Hearth.LogTicks));
                 break;
         }

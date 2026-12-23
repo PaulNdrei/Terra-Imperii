@@ -12,7 +12,17 @@ internal sealed partial class PlayState
     public int? Neighbor { get; } = RelationWords.Neighbor(world);
 
     /// <summary>The page about the neighbor is on the screen.</summary>
-    public bool IsRelationOpen { get; set; }
+    public bool IsRelationOpen
+    {
+        get;
+        set
+        {
+            field = value;
+
+            // Both pages have the same place on the screen.
+            IsLifeOpen &= !value;
+        }
+    }
 
     public void ToggleRelation() => IsRelationOpen = !IsRelationOpen && Neighbor is not null;
 

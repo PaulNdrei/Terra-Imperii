@@ -218,6 +218,15 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - A result under 30 FPS offers the next lower quality. [A]
 - CI checks limits that do not depend on the graphics card, such as the triangles and draw calls of a scene. [A]
 
+## The life of the city
+
+- A page shows how the city changes over time, so the player understands a problem before it hurts. [P]
+- It has four pages: people, food and wood, work, and mood. One sentence above each chart says how it is, how it changed and why. [A]
+- It begins with the last day, and it can show the last year or the whole city. Marks show new buildings, a hunger and a hard winter. [A]
+- The key L, a button and the signs of the top bar open it. A click on a problem, a workplace or a reason goes there or selects the people. [A]
+- A city keeps at most 96 samples and 48 marks. Older samples become fewer, but a total never loses a birth or a loaf. A city from an old save begins its history when it opens. [A]
+- Color is never the only sign: each line also has its own dashes and dots. [A]
+
 ## Architecture
 
 - Godot with C#. [A, approved by the person]

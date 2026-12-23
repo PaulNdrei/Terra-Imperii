@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Work;
@@ -23,6 +24,7 @@ public sealed class GarmentTests
         Assert.All(town.World.All<Garment>(), item => Assert.InRange(item.Component.Until, Garment.Lasts, Garment.Lasts + 1_000));
         town.Run(500);
         Assert.Equal(3, town.Stored(store, Good.Clothes));
+        Assert.Equal(2, GoodsLog.Of(town.World).Used[Good.Clothes]);
     }
 
     [Fact]

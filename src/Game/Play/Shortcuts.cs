@@ -117,7 +117,7 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
         [
             (KeyActions.Pause, play.TogglePause), (KeyActions.Home, play.GoHome), (KeyActions.NextIdle, play.NextIdle),
             (KeyActions.Faster, () => play.ChangeSpeed(1)), (KeyActions.Slower, () => play.ChangeSpeed(-1)), (KeyActions.Build, play.ToggleMenu),
-            (KeyActions.Neighbors, play.ToggleRelation),
+            (KeyActions.Neighbors, play.ToggleRelation), (KeyActions.Life, play.ToggleLife),
         ])
         {
             if (known == action)
@@ -137,9 +137,9 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
         {
             return;
         }
-        if (play.IsRelationOpen)
+        if (play.IsPageOpen)
         {
-            play.IsRelationOpen = false;
+            play.ClosePages();
             return;
         }
         if (play.Mode != Mode.Normal)

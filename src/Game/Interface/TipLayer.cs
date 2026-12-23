@@ -12,6 +12,7 @@ internal sealed partial class TipLayer : Control
     private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 11, 7));
     private Func<Tip>? _tip;
     private Control? _over;
+    private bool _isNear;
     private Tip? _shown;
     private float _waited;
 
@@ -27,22 +28,23 @@ internal sealed partial class TipLayer : Control
     public override void _ExitTree() => _current = null;
 
     /// <summary>Shows the words of a control, or nothing when there are none.</summary>
-    public static void Show(Func<Tip>? tip, Control over)
+    /// <param name="isNear">It stays beside the control itself, also over the same plate.</param>
+    public static void Show(Func<Tip>? tip, Control over, bool isNear = false)
     {
         if (_current is not { } layer || (tip is null && layer._over != over))
         {
             return;
         }
-        (layer._tip, layer._over, layer._shown, layer._waited) = (tip, over, null, 0);
+        (layer._tip, layer._over, layer._isNear, layer._shown, layer._waited) = (tip, over, isNear, null, 0);
         layer._plate.Visible = false;
     }
 
     /// <summary>Gives a tooltip to a control that is no button.</summary>
-    public static T For<T>(T control, Func<Tip> tip)
+    public static T For<T>(T control, Func<Tip> tip, bool isNear = false)
         where T : Control
     {
         control.MouseFilter = MouseFilterEnum.Stop;
-        control.MouseEntered += () => Show(tip, control);
+        control.MouseEntered += () => Show(tip, control, isNear);
         control.MouseExited += () => Show(null, control);
         return control;
     }
@@ -70,7 +72,7 @@ internal sealed partial class TipLayer : Control
         var isLow = over.GetCenter().Y > Size.Y / 2;
 
         // It goes beside the whole plate of the button, so that it never hides the other buttons.
-        var plate = _over.GetParent();
+        var plate = _isNear ? null : _over.GetParent();
         while (plate is not null and not MarblePlate)
         {
             plate = plate.GetParent();

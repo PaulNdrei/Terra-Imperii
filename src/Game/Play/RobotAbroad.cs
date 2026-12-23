@@ -43,6 +43,10 @@ internal sealed partial class Robot
         };
     }
 
+    // `life:Food` (the page of our own city is open there) and `life:0`.
+    private bool? Life(string[] parts, int number) =>
+        parts[0] != "life" ? null : number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];
+
     private Vector2 At(int person) => play.World.Get<Sim.Core.Position>(new(person)) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
 
     // `their-person`, `their-tree` (the nearest one to their houses), `messenger`, `theirs:0,20` in metres from the middle of their city, or `their-place:Hut:0,20` in cells: the nearest

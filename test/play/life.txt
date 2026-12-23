@@ -1,0 +1,38 @@
+# options: --size=1280x720 --quality=low
+# options: --size=1280x720
+# The page of the city: its key, its four pages, its times, a problem and the reasons of the mood. Then the page of the
+# neighbor takes the same place.
+wait 1
+key L
+expect life:People
+click part:LifeFood
+expect life:Food
+expect part:ChartBread
+click part:TimeAll
+move part:ChartFood
+wait 0.5
+click part:LifeWork
+click part:LifeRow0
+expect life:0
+expect some:1
+key Esc
+speed 40
+wait 6
+speed 1
+key L
+expect life:Work
+click part:LifeMood
+click part:LifeRow0
+expect life:0
+expect some:1
+key Esc
+click part:Life
+expect life:Mood
+key N
+expect life:0
+expect relation:1
+key L
+expect relation:0
+expect life:Mood
+key Esc
+expect life:0

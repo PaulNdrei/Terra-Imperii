@@ -24,7 +24,10 @@ internal static class SaveSteps
         // 5: the knowledge of a city, with its school. An old city has none until the rules are on.
         _ => { },
 
-        // 6: sheep, wool and warm clothes. Nobody has practice in these two trades yet.
+        // 6: the history of the city. An old city has none, so its charts begin when the player opens it.
+        _ => { },
+
+        // 7: sheep, wool and warm clothes. Nobody has practice in these two trades yet.
         saved =>
         {
             saved.AddField("Terra.Sim.Citizens.Skills", "Herding", _ => 0L);

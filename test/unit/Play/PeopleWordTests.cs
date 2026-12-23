@@ -116,7 +116,7 @@ public sealed class PeopleWordTests
         town.World.Set(town.Person(22, 30), new Job(fold.Id, true));
         town.Run(1);
         string State() => BuildingWords.State(town.World, English, fold.Id);
-        var flock = town.World.Get<Flock>(fold)! with { Shorn = Flocks.Sheep };
+        var flock = town.World.Get<Flock>(fold)! with { ShornIn = 0, Shorn = Flocks.Sheep };
         town.World.Set(fold, flock);
         Assert.StartsWith("The sheep rest at home.", State(), StringComparison.Ordinal);
         town.World.Set(fold, flock with { At = SmallTown.At(50, 50) });

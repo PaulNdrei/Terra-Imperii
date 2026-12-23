@@ -33,7 +33,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
     private readonly SimWorld world = start.World;
 
     // A video has a fixed time for each picture, so the rules must wait for the pictures.
-    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.IsMenu ? 1 : start.Header.Speed);
+    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed);
 
     private CityView _city = null!;
     private FarmsView _farms = null!;
@@ -42,6 +42,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
     private PeopleView _people = null!;
     private PlayState _play = null!;
     private DirectControl _direct = null!;
+    private Pointer _pointer = null!;
     private CityLamps _lamps = null!;
     private HearthSmoke _smoke = null!;
     private FinishedRoads _finished = null!;
@@ -111,7 +112,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
         _city.IsSelected = _play.Selection.Has;
-        var pointer = new Pointer(world, land, _city, _people);
+        var pointer = _pointer = new Pointer(world, land, _city, _people);
         if (Arguments.Value("robot") is { } script)
         {
             AddChild(new Robot(script, _play, land, pointer, _direct, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));

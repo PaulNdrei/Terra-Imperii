@@ -20,6 +20,9 @@ internal static class SaveSteps
 
         // 4: each building knows who built it. All older cities are Roman.
         saved => saved.AddField("Terra.Sim.Buildings.Building", "Builders", _ => "Rome"),
+
+        // 5: the history of the city. An old city has none, so its charts begin when the player opens it.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

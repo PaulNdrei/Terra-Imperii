@@ -25,7 +25,8 @@ public sealed class LifeSystem : ISystem
     /// <summary>The city needs food for this time before a child comes, in hundredths of a day.</summary>
     private const int BirthFood = 280;
 
-    private const int OldAge = 54;
+    /// <summary>From the next birthday on, a person can die of old age.</summary>
+    internal const int OldAge = 54;
     private const int DeathOdds = 4_000;
 
     public void Tick(World world)

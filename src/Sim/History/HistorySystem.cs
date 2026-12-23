@@ -1,0 +1,73 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Moods;
+using Terra.Sim.Notices;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.History;
+
+/// <summary>Writes the history of the first city: a sample in each quarter of a day, and a mark for each large trouble.</summary>
+public sealed class HistorySystem : ISystem
+{
+    // The notices look at the tick 50 of each 100, so they are fresh here.
+    private const int Look = 100;
+    private const int Turn = 60;
+
+    public void Tick(World world)
+    {
+        // A city of an old save has no history. It begins now.
+        if (world.Now % CityHistory.Interval == 0 || CityHistory.Of(world) is not { Samples.Items.Count: > 0 })
+        {
+            CityHistory.Add(world, Now(world));
+        }
+        if (world.Now % Look == Turn)
+        {
+            foreach (var (_, notice) in world.All<Notice>())
+            {
+                MarkKind? kind = notice switch
+                {
+                    { Kind: NoticeKind.LittleFood, Count: > 0 } => MarkKind.Hunger,
+                    { Kind: NoticeKind.Freezing } => MarkKind.HardWinter,
+                    _ => null,
+                };
+                if (kind is { } trouble)
+                {
+                    CityHistory.Add(world, new Mark(trouble, world.Now, world.Now, default, notice.Count));
+                }
+            }
+        }
+    }
+
+    /// <summary>The city at this moment. The page also shows it as the end of each line.</summary>
+    public static Sample Now(World world)
+    {
+        const int city = Ownership.FirstCity;
+        int children = 0, adults = 0, old = 0, workers = 0, free = 0, idle = 0;
+        foreach (var (person, citizen) in Ownership.All<Citizen>(world, city))
+        {
+            // The log counts these people as gone.
+            if (world.Has<Leaving>(person))
+            {
+                continue;
+            }
+            var age = Body.Age(citizen, world.Now);
+            _ = age < Body.AdultAge ? children++ : age > LifeSystem.OldAge ? old++ : adults++;
+            workers += world.Has<Job>(person) ? 1 : 0;
+            free += Idleness.IsFree(world, person) ? 1 : 0;
+            idle += Idleness.IsIdle(world, person) ? 1 : 0;
+        }
+        var stock = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, Pantry.Count(world, city, good)));
+        return new(
+            world.Now, children, adults, old, CityLog.Of(world), stock, GoodsLog.Of(world), Pantry.FoodDays(world), Pantry.FuelDays(world),
+            workers, free, idle, Mood.Average(world), new(Reasons(world)));
+    }
+
+    private static IEnumerable<MoodReason> Reasons(World world) =>
+        Ownership.All<Mood>(world, Ownership.FirstCity).SelectMany(item => item.Component.Reasons.Items)
+            .GroupBy(reason => reason.Cause).OrderBy(group => group.Key).Select(group => new MoodReason(group.Key, group.Sum(reason => reason.Value)));
+}

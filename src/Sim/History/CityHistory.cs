@@ -20,7 +20,7 @@ public sealed record CityHistory(Samples Samples, Marks Marks)
     /// <summary>A building is ready. Roads grow cell by cell, so they are no event.</summary>
     internal static void Built(World world, int city, BuildingType type)
     {
-        if (city == Ownership.FirstCity && type != BuildingType.Road)
+        if (city == Ownership.FirstCity && !BuildingKinds.Of(type).Open)
         {
             Add(world, new Mark(MarkKind.Built, world.Now, world.Now, type, 1));
         }

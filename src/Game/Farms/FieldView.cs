@@ -62,7 +62,7 @@ internal sealed partial class FieldView : Node3D
             var plot = world.Get<Plot>(field.Plot(i));
 
             // Seeds in the ground show as very small plants, so that the player sees the work.
-            growth[i] = plot.IsBare ? 0 : 0.03f + (plot.Growth(world.Now) * 0.00097f);
+            growth[i] = plot.IsBare ? 0 : 0.03f + (plot.Growth(world) * 0.00097f);
         }
         for (var i = 0; i < _plotOf.Length; i++)
         {

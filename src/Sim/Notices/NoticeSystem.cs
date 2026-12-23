@@ -4,12 +4,14 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Paths;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Notices;
@@ -91,6 +93,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Cold(world, people, Add);
         Fuel(world, Add);
         Trees(world, Add);
+        Fields(world, Add);
         Homes(world, people, Add);
         Moods(world, Add);
         Neighbors(world, Add);
@@ -180,6 +183,32 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             var severity = empty.Length == camps.Length ? Severity.Warning : Severity.Info;
             add(NoticeKind.NoTrees, severity, empty[0].Component.Middle, empty.Length, empty[0].Entity.Id);
+        }
+    }
+
+    // From the first day of spring, so the player has time to dig a canal before the grain is late.
+    private static void Fields(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var (climate, year) = (Climate.Of(world), world.Now / Calendar.TicksPerYear);
+        var isDry = climate.IsDry(year) && !Clock.IsWinter(world.Now);
+        if (!isDry && climate.UsualSupply(0) >= Climate.Poor)
+        {
+            return;
+        }
+        var fields = Ownership.All<Field>(world, Ownership.FirstCity).Where(item => !world.Has<Site>(item.Entity))
+            .Select(item => (item.Entity, Water: item.Component.Water(world))).ToArray();
+        void Tell(NoticeKind kind, Func<int, bool> isShort)
+        {
+            var dry = fields.Where(item => isShort(item.Water)).ToArray();
+            if (dry.Length > 0)
+            {
+                add(kind, Severity.Warning, world.Get<Position>(dry[0].Entity), dry.Length, dry[0].Entity.Id);
+            }
+        }
+        Tell(NoticeKind.DryFields, water => climate.UsualSupply(water) < Climate.Poor);
+        if (isDry)
+        {
+            Tell(NoticeKind.DryYear, water => climate.UsualSupply(water) >= Climate.Poor && climate.Supply(water, year) < Climate.Good);
         }
     }
 

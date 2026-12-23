@@ -6,7 +6,7 @@
 - **Dry year.** Never in the first two years, and never two in a row. It comes from the seed and the year alone.
 - **Water places.** A table with the river and the canal: how each one fills, where it is full and where its effect ends. The next kinds are new rows.
 - **A plot** keeps the water of its water places. The growth is still a rule of the clock: fertility, warmth, and the water of each season. A new canal never changes what already grew.
-- **A canal** is a kind of building of one cell with no price: only work. The water comes to a cell when the ground is at most 1.2 m over the water. So the order refuses what goes uphill.
+- **A canal** is a kind of building of one cell with no price: only work. The water comes to a cell when the ground is at most 1.8 m over the water. So the order refuses what goes uphill.
 - **The player drags a line, and the canal finds the way** along the hill and around houses.
 - **To cross it:** a person wades slowly, as at a ford. A road over a canal is a small bridge. A closed canal could cut a city in two, and then people die on long walks.
 - **A village in a dry land begins with a canal** from the river to its field, and the mayor of a neighbor digs one for each dry field.

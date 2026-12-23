@@ -10,6 +10,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Cities;
@@ -68,6 +69,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
                 || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
                 || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
                 || (Has(BuildingType.Farm) < 1 + (people / 18) + (Market.Sells(world, city, Good.Bread, Good.Grain) ? 1 : 0) && Farm())
+                || (CanalRoute.ToDryField(world, city) is { } canal && Order(new PlaceCanal(canal)))
                 || (Has(BuildingType.Quarry) == 0 && Quarry())
                 || (Has(BuildingType.Mill) == 0 && Build(BuildingType.Mill, 6))
                 || (Has(BuildingType.Bakery) < 1 + (people / 45) && Build(BuildingType.Bakery, 6))

@@ -4,6 +4,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Terrain.Generation;
 using Terra.Sim.Terrain.Maps;
+using Terra.Sim.Water;
 
 namespace Terra.Sim.Terrain;
 
@@ -17,6 +18,7 @@ public static class NewGame
     {
         var world = new World(seed, systems);
         LandGenerator.Fill(world, seed);
+        Rain(world, Climate.For(null, seed));
         Culture.Settle(world, civilization);
         Village.Settle(world, seed);
         return hasNeighbor ? WithNeighbor(world, seed, neighbor) : world;
@@ -31,10 +33,13 @@ public static class NewGame
         var place = RealMap.Load(map);
         var world = new World(place.Seed, systems);
         LandGenerator.Fill(world, place);
+        Rain(world, Climate.For(map, place.Seed));
         Culture.Settle(world, civilization);
         Village.Settle(world, place.Seed);
         return hasNeighbor ? WithNeighbor(world, place.Seed, neighbor) : world;
     }
+
+    private static void Rain(World world, Climate climate) => world.Set(world.All<Land>()[0].Entity, climate);
 
     private static World WithNeighbor(World world, ulong seed, Civilization neighbor)
     {

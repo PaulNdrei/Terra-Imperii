@@ -120,10 +120,10 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 world.Set(person, hands.With(act.Good, -put));
                 break;
             case Deed.Sow:
-                world.Set(target, world.Get<Plot>(target) with { SownAt = world.Now });
+                world.Set(target, world.Get<Plot>(target).Sow(world.Now));
                 break;
             case Deed.Harvest:
-                world.Set(target, world.Get<Plot>(target) with { SownAt = -1 });
+                world.Set(target, world.Get<Plot>(target).Clear());
                 world.Set(person, hands.With(Good.Grain, 1));
                 GoodsLog.Make(world, Ownership.Of(world, person), Good.Grain, 1);
                 break;

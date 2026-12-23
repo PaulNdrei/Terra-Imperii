@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
 
 namespace Terra.Sim.Farming;
 
@@ -62,6 +63,7 @@ public static class Farms
         }
         var open = new PriorityQueue<Cell, long>();
         var order = 0;
+        var (climate, canals) = (Climate.Of(world), WaterPlaces.Canals(world));
         void See(Cell cell)
         {
             if (CellProblem(land, farm, taken, cell) != Refusal.None)
@@ -73,7 +75,8 @@ public static class Farms
             var score = toward is { } goal
                 ? FromLine(land, farm.Entrance, goal, cell)
                 : Squared(farm.Entrance, cell);
-            score -= land.FertilityAt(cell.Center.X, cell.Center.Z);
+            // In a dry land, the field grows toward the water.
+            score -= land.FertilityAt(cell.Center.X, cell.Center.Z) * climate.UsualSupply(WaterPlaces.At(land, canals, cell)) / Climate.Enough;
             open.Enqueue(cell, (score * 100_000) + order++);
         }
         List<Cell> cells = [];
@@ -118,13 +121,14 @@ public static class Farms
     {
         var land = Placement.TheLand(world);
         var first = 0;
+        var canals = WaterPlaces.Canals(world);
         foreach (var cell in cells)
         {
             var entity = world.Create();
             first = first == 0 ? entity.Id : first;
             var at = cell.Center;
             world.Set(entity, at);
-            world.Set(entity, new Plot(farm.Id, land.FertilityAt(at.X, at.Z), -1));
+            world.Set(entity, new Plot(farm.Id, land.FertilityAt(at.X, at.Z), -1) { Water = WaterPlaces.At(land, canals, cell) });
         }
         world.Set(farm, new Field(cells, first));
         if (world.Has<Site>(farm))

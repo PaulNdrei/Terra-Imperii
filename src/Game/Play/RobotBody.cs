@@ -210,7 +210,7 @@ internal sealed partial class Robot
         .Where(person => CanClick(person) && !(isOther && play.Selection.Has(person.Id))).ElementAt(number);
 
     // The nearest part of a field that waits for the harvest.
-    private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World.Now) == PlotStage.Ripe)
+    private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World) == PlotStage.Ripe)
         .Select(item => play.World.Get<Position>(item.Entity)).Select(at => new Vector2(at.X / 1000f, at.Z / 1000f))
         .MinBy(at => at.DistanceTo(direct.Place));
 

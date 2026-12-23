@@ -51,4 +51,10 @@ public enum Refusal : byte
 
     /// <summary>Nobody in the city knows how to make this building. See <c>Sim.Knowledge</c>.</summary>
     NotKnown,
+
+    /// <summary>A canal does not touch the river or another canal.</summary>
+    CanalNeedsWater,
+
+    /// <summary>The ground of a canal rises too far above the water that comes to it.</summary>
+    WaterCannotClimb,
 }

@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -21,7 +22,7 @@ public sealed class LockstepTests
         var buildings = world.All<Building>();
         var building = buildings[random.Next(buildings.Count)].Entity.Id;
         int Near(int middle) => middle + random.Next(-22, 23);
-        return random.Next(11) switch
+        return random.Next(12) switch
         {
             0 or 1 => new PlaceBuilding((BuildingType)random.Next(12), Near(start.C), Near(start.R), random.Next(4)),
             2 => new PlaceRoad(new(Enumerable.Range(0, random.Next(1, 12)).Select(i => new Cell(start.C + i, start.R + 9)))),
@@ -32,6 +33,7 @@ public sealed class LockstepTests
             7 => new TakeControl(person),
             8 => new ReleaseControl(person),
             9 => new Perform(person, Act.StrideTo(new(Near(start.C) * 2_000, Near(start.R) * 2_000))),
+            10 when CanalRoute.Between(world, start, new(Near(start.C), Near(start.R))) is { } canal => new PlaceCanal(canal),
             _ => new Perform(person, Act.WalkTo(new Position(Near(start.C) * 2_000, Near(start.R) * 2_000))),
         };
     }

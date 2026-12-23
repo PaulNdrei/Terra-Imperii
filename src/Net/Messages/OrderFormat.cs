@@ -78,6 +78,10 @@ internal static class OrderFormat
             case Study study:
                 Start(to, 17, (int)study.Piece);
                 break;
+            case PlaceCanal canal:
+                Start(to, 18);
+                Cells(to, canal.Cells);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -105,6 +109,7 @@ internal static class OrderFormat
             15 => new SendGift(from.Int(), Known<Good>(from), from.Int()),
             16 => new EndAgreement(from.Int()),
             17 => new Study(Known<Piece>(from)),
+            18 => new PlaceCanal(Cells(from)),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

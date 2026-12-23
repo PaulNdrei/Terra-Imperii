@@ -20,6 +20,7 @@ public enum BuildingType : byte
     Temple,
     Market,
     School,
+    Canal,
 }
 
 /// <summary>What the workers of a building make in it.</summary>
@@ -133,6 +134,8 @@ public static class BuildingKinds
             Jobs = 1,
             Recipe = new(Deed.Teach, Amounts.Of((Good.Bread, 3), (Good.Wood, 1)), Good.None, 0, 240_000),
         },
+        // Canal: one cell. It takes no goods, only the work to dig it.
+        new(1, 1, Amounts.Empty, 6_000, 1_000) { Open = true },
     ];
 
     // One row for each civilization, so that a question in the middle of a tick makes no new record.

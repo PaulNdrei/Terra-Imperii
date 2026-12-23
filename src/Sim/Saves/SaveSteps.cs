@@ -26,6 +26,13 @@ internal static class SaveSteps
 
         // 6: the history of the city. An old city has none, so its charts begin when the player opens it.
         _ => { },
+
+        // 7: rain, canals and the water of each plot. An old city keeps the land where every field has enough.
+        save =>
+        {
+            save.AddField("Terra.Sim.Farming.Plot", "Water", _ => 100L);
+            save.AddField("Terra.Sim.Farming.Plot", "Kept", _ => 0L);
+        },
     ];
 
     /// <summary>The format that this game writes.</summary>

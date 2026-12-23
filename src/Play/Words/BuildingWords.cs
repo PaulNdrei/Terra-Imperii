@@ -122,7 +122,7 @@ public static class BuildingWords
 
     private static string Farm(World world, Texts texts, Field field)
     {
-        var stages = Enumerable.Range(0, field.Cells.Count).Select(i => world.Get<Plot>(field.Plot(i)).Stage(world.Now)).ToArray();
+        var stages = Enumerable.Range(0, field.Cells.Count).Select(i => world.Get<Plot>(field.Plot(i)).Stage(world)).ToArray();
         int Share(PlotStage stage) => stages.Count(plot => plot == stage) * 100 / stages.Length;
         return Share(PlotStage.Ripe) > 20 ? texts["state.farm-ripe"]
             : Share(PlotStage.Bare) > 20 ? texts["state.farm-sows"]

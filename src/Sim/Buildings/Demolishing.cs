@@ -31,8 +31,8 @@ public static class Demolishing
         {
             return Refusal.Gone;
         }
-        // A farm needs a field and a road has no door: the player places them by hand.
-        if (type is BuildingType.Farm or BuildingType.Road || building.Kind.Open || building.Type == type)
+        // A farm needs a field, and a road or a canal has no door: the player places them by hand.
+        if (type == BuildingType.Farm || BuildingKinds.Of(type).Open || building.Kind.Open || building.Type == type)
         {
             return Refusal.WrongPlace;
         }

@@ -1,0 +1,52 @@
+using Terra.Sim.Core;
+using Terra.Sim.Living;
+using Terra.Sim.Moods;
+
+namespace Terra.Play.Words;
+
+/// <summary>How good a value is. The screen has one color for each.</summary>
+public enum Level : byte
+{
+    Good,
+
+    /// <summary>It needs care soon.</summary>
+    Low,
+
+    /// <summary>It hurts now.</summary>
+    Bad,
+}
+
+/// <summary>One need of the body, for a bar.</summary>
+/// <param name="Name">Such as "Food". The keys of the texts start with <c>need.</c></param>
+/// <param name="Share">From 0 to 1.</param>
+/// <param name="Level">Bad starts where the mood falls, so the bar and the reasons say the same.</param>
+public sealed record NeedBar(string Name, float Share, Level Level)
+{
+    public string Title => $"need.{Name}";
+
+    public string Help => $"need.{Name}.{Level}";
+}
+
+/// <summary>The needs of a person in bars and words.</summary>
+public static class NeedWords
+{
+    // The rules use the same value for their warnings.
+    private const int Ill = 950;
+
+    /// <summary>Food, water, sleep and warmth. It is empty for a person with no needs.</summary>
+    public static IReadOnlyList<NeedBar> Bars(World world, int person) =>
+        !world.TryGet<Needs>(new(person), out var needs) ? [] :
+        [
+            Bar("Food", needs.Food, MoodSystem.Hungry),
+            Bar("Water", needs.Water, MoodSystem.Thirsty),
+            Bar("Sleep", needs.Sleep, MoodSystem.Tired),
+            Bar("Warmth", needs.Warmth, MoodSystem.Cold),
+        ];
+
+    /// <summary>A sentence about the health when it is not good, else an empty text.</summary>
+    public static string Health(World world, Texts texts, int person) =>
+        world.TryGet<Needs>(new(person), out var needs) && needs.Health < Ill ? texts["need.ill", needs.Health / 10] : "";
+
+    private static NeedBar Bar(string name, int value, int bad) =>
+        new(name, value / (float)Needs.Full, value < bad ? Level.Bad : value < Needs.Low ? Level.Low : Level.Good);
+}

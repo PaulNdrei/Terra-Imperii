@@ -16,10 +16,10 @@ public sealed class MoodSystem : ISystem
     private const int IdleTime = Calendar.TicksPerDay;
 
     // Below these values, the need is a reason. They are lower than the values where a person looks for a remedy.
-    private const int Hungry = 200;
-    private const int Thirsty = 200;
-    private const int Cold = 300;
-    private const int Tired = 250;
+    public const int Hungry = 200;
+    public const int Thirsty = 200;
+    public const int Cold = 300;
+    public const int Tired = 250;
 
     // In metres.
     private const int NearWater = 60;

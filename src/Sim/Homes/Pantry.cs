@@ -12,6 +12,9 @@ public static class Pantry
     /// <summary>The logs for one winter.</summary>
     public const int WinterLogs = 6;
 
+    /// <summary>The logs that a home burns in one day of winter, with some to spare.</summary>
+    public const int LogsPerWinterDay = 5;
+
     /// <summary>The most units that a home keeps: food for one day, and wood from autumn to the end of winter.</summary>
     internal static int Limit(Household household, Good good, long now) => good switch
     {
@@ -63,6 +66,13 @@ public static class Pantry
             need += isAdult ? Needs.FoodPerDay : Needs.FoodPerDay * 3 / 5;
         }
         return need == 0 ? 0 : (int)Math.Min(100_000, food * 100L / need);
+    }
+
+    /// <summary>For how many days of winter the wood lasts, in hundredths of a day.</summary>
+    public static int FuelDays(World world)
+    {
+        var need = world.All<Household>().Count * LogsPerWinterDay;
+        return need == 0 ? 0 : Math.Min(100_000, Wood(world) * 100 / need);
     }
 
     /// <summary>All the wood that can go into a fire.</summary>

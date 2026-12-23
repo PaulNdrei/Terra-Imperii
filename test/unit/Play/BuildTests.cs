@@ -18,11 +18,14 @@ public sealed class BuildTests
     [Fact]
     public void Each_building_is_in_the_menu_with_its_own_key_of_the_grid()
     {
-        Assert.Equal(Enum.GetValues<BuildingType>().Order(), BuildMenu.Entries.Select(entry => entry.Type).Order());
-        Assert.Equal(BuildMenu.Entries.Count, BuildMenu.Entries.Select(entry => entry.Key).Distinct().Count());
-        Assert.All(BuildMenu.Entries, entry => Assert.Contains(entry.Key, BuildMenu.Keys));
-        Assert.Equal(BuildingType.Hut, BuildMenu.Of('Q'));
-        Assert.Null(BuildMenu.Of('G'));
+        Assert.Equal(Enum.GetValues<BuildingType>().Order(), BuildMenu.Pages.SelectMany(page => page.Entries).Select(entry => entry.Type).Order());
+        Assert.All(BuildMenu.Pages, page =>
+        {
+            Assert.Equal(page.Entries.Count, page.Entries.Select(entry => entry.Key).Distinct().Count());
+            Assert.All(page.Entries, entry => Assert.Contains(entry.Key, BuildMenu.Keys));
+        });
+        Assert.Equal((BuildingType.Hut, BuildingType.BrickHouse), (BuildMenu.Pages[0].Of('Q'), BuildMenu.Pages[1].Of('Q')));
+        Assert.Null(BuildMenu.Pages[0].Of('G'));
     }
 
     [Theory]

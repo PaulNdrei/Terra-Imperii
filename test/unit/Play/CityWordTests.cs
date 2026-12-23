@@ -5,8 +5,10 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -76,15 +78,38 @@ public sealed class CityWordTests
         Assert.StartsWith("Well: work in progress", Goals.Words(town.World, English, 0), StringComparison.Ordinal);
         for (var i = 0; i < Goals.Steps.Count; i++)
         {
+            var goal = Goals.Steps[i];
             Assert.Equal(i, Goals.Current(town.World));
-            Assert.True(English.Has($"goal.{Goals.Steps[i].Type}"));
-            for (var copy = 0; copy < Goals.Steps[i].Count; copy++)
+            Assert.True(English.Has($"goal.{goal.Name}"));
+            Assert.DoesNotContain("goal.", Goals.Name(English, i), StringComparison.Ordinal);
+            for (var copy = 0; copy < goal.Count; copy++)
             {
-                town.Building(Goals.Steps[i].Type, 5 + (i * 9), 20 + (copy * 12));
+                town.Building(goal.Types[^1], 5 + (i * 7), 20 + (copy * 8));
+            }
+            if (goal.Count == 0)
+            {
+                Household(town);
+                Assert.StartsWith("The winter is cold. Keep 5 logs for the fires. Now there are 0.", Goals.Words(town.World, English, i), StringComparison.Ordinal);
+                town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 5));
             }
         }
         Assert.Equal(-1, Goals.Current(town.World));
     }
+
+    [Fact]
+    public void The_goal_of_the_wood_ends_with_the_first_winter_and_never_comes_back()
+    {
+        var town = new SmallTown();
+        Household(town);
+        var winter = Goals.Steps.ToList().FindIndex(goal => goal.Name == "Winter");
+        Assert.Equal(winter, Goals.Current(town.World, winter));
+        Assert.Equal(winter + 1, Goals.Current(town.World, winter + 1));
+        town.WaitUntil(3 * Calendar.TicksPerDay);
+        Assert.Equal((winter + 1, false), (Goals.Current(town.World, winter), Goals.IsDone(town.World, winter)));
+    }
+
+    private static void Household(SmallTown town) =>
+        town.World.Set(town.Building(BuildingType.Hut, 56, 8), new Household(2, false, 10, false, false));
 
     [Fact]
     public void Free_people_have_no_job_and_idle_people_have_no_task()

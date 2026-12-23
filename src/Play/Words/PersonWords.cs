@@ -25,7 +25,10 @@ public static class PersonWords
     {
         var isWoman = world.Get<Citizen>(new(person)).Sex == Sex.Female;
         var names = isWoman ? Women : Men;
-        var family = Families[person % Families.Length];
+
+        // A child has the name of the father, and a Roman wife keeps the name of her own family.
+        var father = Family.Of(world, new(person)).Father;
+        var family = Families[(father == 0 ? person : father) % Families.Length];
         return $"{names[person * 7 % names.Length]} {(isWoman ? family : family[..^1] + "us")}";
     }
 

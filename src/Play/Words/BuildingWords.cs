@@ -23,6 +23,10 @@ public static class BuildingWords
             var share = Demolishing.Progress(world, entity) / 10;
             return demolition.Next is { } next ? texts["state.replace", texts[$"building.{next.Type}"], share] : texts["state.demolition", share];
         }
+        if (HomeWords.IsHome(world, id) && HomeWords.People(world, id).Count == 0)
+        {
+            return texts["state.home-empty"];
+        }
         if (Storage.IsStore(world, entity))
         {
             return texts[IsFull(world, entity) ? "state.store-full" : "state.Store"];

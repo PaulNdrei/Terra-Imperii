@@ -26,9 +26,6 @@ public sealed class NoticeSystem : ISystem
     // One late meal is not a problem of the city. It is one when the health falls.
     private const int Ill = 950;
 
-    /// <summary>The logs that a home burns in one winter, with some to spare.</summary>
-    private const int LogsPerHome = 5;
-
     public void Tick(World world)
     {
         if (world.Now % Interval != Interval / 2)
@@ -128,7 +125,7 @@ public sealed class NoticeSystem : ISystem
             return;
         }
         var left = season == Season.Winter ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
-        var missing = (homes.Count * LogsPerHome * left / Calendar.TicksPerDay) - Pantry.Wood(world);
+        var missing = (homes.Count * Pantry.LogsPerWinterDay * left / Calendar.TicksPerDay) - Pantry.Wood(world);
         if (missing <= 0)
         {
             return;

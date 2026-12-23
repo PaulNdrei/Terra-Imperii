@@ -44,14 +44,25 @@ silence 2
 
 - **`;`** starts a comment. **`|`** marks a bar for the reader only. An indented line holds music.
 - **Header:** `mode` works as a key signature: in `a dorian`, `f4` is F sharp. Use `f#4`, `bb4` or `f=4` for another note. `tempo` is in beats per minute. `tail` is the time for the last echo, in seconds.
-- **`part <name> <instrument>`:** `pan` goes from -1 to 1. `level` is in dB. `space` is the share of the room, 0 to 1. The instruments are `lyre`, `kithara`, `aulos`, `flute`, `cornu`, `tuba`, `choir`, `drum`, `cymbala`, `sistrum` and `knock`.
+- **`part <name> <instrument>`:** `pan` goes from -1 to 1. `level` is in dB. `space` is the share of the room, 0 to 1. The instruments are `lyre`, `kithara`, `harp`, `kinnor`, `aulos`, `flute`, `long-flute`, `clarinet`, `cornu`, `tuba`, `choir`, `voices`, `drum`, `cymbala`, `sistrum`, `hands` and `knock`.
 - **Note:** `<pitch>:<beats>`. `d3+a3:4` is a chord. `r:1` is a rest. Middle C is `c4`.
-- **Stroke:** `dum`, `tek`, `ka` and `roll` for the drum. `clash` and `touch` for the cymbala. `shake` for the sistrum. `wood`, `stone` and `tap` for the knock.
+- **Stroke:** `dum`, `tek`, `ka` and `roll` for the drum. `clash` and `touch` for the cymbala. `shake` for the sistrum. `wood`, `stone` and `tap` for the knock. `clap` (a group) and `pat` (one person) for the hands.
 - **Mark after a note:** `'` a short note above first, `,` a short note below first, `%` a shake, `/` a slide or a slow chord, `!` stronger, `_` short.
 - **Loudness:** `ppp` to `ff`. `p->f` grows until the next mark. A mark before a phrase moves the whole phrase.
 - **Phrase:** write its name to play it. `tune*2` plays it twice. `tune^+2` moves it two steps of the mode. `tune~` plays it as a second player who does not follow each note (heterophony).
 - **`section <name> <beats>`:** its lines play together. `tempo` multiplies the tempo. `slow` is the number of last beats that slow down.
 - **Winds** play notes without a rest between them in one breath. Write a rest where a person must breathe.
+
+## The style of each civilization
+
+Two civilizations must never sound alike in their first ten seconds. `docs/music/` says what archaeology proves for each new one, and what we invent.
+
+| Civilization   | Instruments                                                 | Pulse                                     |
+| -------------- | ----------------------------------------------------------- | ----------------------------------------- |
+| `roman`        | lyre, kithara, aulos, flute, cornu, choir                   | Calm, with a dance in seven               |
+| `egyptian`     | harp, long flute, double clarinet, claps, sistrum           | Slow waves, and work songs with an answer |
+| `greek`        | kithara with the tune, aulos with a held note, small voices | The feet of the verse                     |
+| `carthaginian` | kinnor, aulos with a held note, frame drum, small cymbals   | Uneven bars: 3 + 3 + 2, 3 + 2 + 2 + 3     |
 
 ## A piece that a player hears for hours
 

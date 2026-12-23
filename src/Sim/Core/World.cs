@@ -107,6 +107,23 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
     public void Become(World copy) =>
         (_stores, _nextId, Now, Random) = (copy._stores, copy._nextId, copy.Now, copy.Random);
 
+    /// <summary>The components of each type, for a save.</summary>
+    internal IEnumerable<ComponentStore> Stores => _stores.OfType<ComponentStore>();
+
+    internal int NextId => _nextId;
+
+    /// <summary>The world of a save.</summary>
+    internal static World Restore(IReadOnlyList<ISystem> systems, long now, int nextId, ulong random, IReadOnlyList<ComponentStore> stores)
+    {
+        var world = new World(random, systems) { Now = now, _nextId = nextId };
+        world._stores = new ComponentStore?[stores.Select(store => store.Place + 1).Append(world._stores.Length).Max()];
+        foreach (var store in stores)
+        {
+            world._stores[store.Place] = store;
+        }
+        return world;
+    }
+
     /// <summary>One number for the whole state (FNV-1a). Two computers compare it to find a difference.</summary>
     public ulong StateHash()
     {

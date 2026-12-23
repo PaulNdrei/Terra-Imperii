@@ -4,7 +4,6 @@ namespace Terra.Sim.Core;
 internal abstract class ComponentStore
 {
     private static int s_kinds;
-    private static long s_marks;
 
     public long Revision { get; protected set; }
 
@@ -27,9 +26,6 @@ internal abstract class ComponentStore
 
     /// <summary>A small number for each component type of this program. It is not part of any state.</summary>
     protected static int NewKind() => Interlocked.Increment(ref s_kinds) - 1;
-
-    /// <summary>A number that no other store has. Two worlds in two threads can ask at the same time.</summary>
-    protected static long NewMark() => Interlocked.Increment(ref s_marks);
 
     public abstract bool Remove(int id);
 
@@ -57,7 +53,7 @@ internal sealed class ComponentStore<T> : ComponentStore
     private (Entity, T)[]? _list;
 
     // Only a part with this mark belongs to this store alone. A copy gives a new mark to both stores.
-    private long _mark = NewMark();
+    private object _mark = new();
     private bool _ownsRoot = true;
 
     public override int Count { get; protected set; }
@@ -131,7 +127,7 @@ internal sealed class ComponentStore<T> : ComponentStore
 
     public override ComponentStore Copy()
     {
-        (_mark, _ownsRoot) = (NewMark(), false);
+        (_mark, _ownsRoot) = (new(), false);
         return new ComponentStore<T>
         {
             _root = _root,
@@ -204,18 +200,18 @@ internal sealed class ComponentStore<T> : ComponentStore
         _list = null;
     }
 
-    private sealed class Branch(long mark, Branch? before)
+    private sealed class Branch(object mark, Branch? before)
     {
-        public long Mark { get; } = mark;
+        public object Mark { get; } = mark;
 
         public Leaf?[] Leaves { get; } = before == null ? new Leaf?[Size] : [.. before.Leaves];
 
         public int Count { get; set; } = before?.Count ?? 0;
     }
 
-    private sealed class Leaf(long mark, Leaf? before)
+    private sealed class Leaf(object mark, Leaf? before)
     {
-        public long Mark { get; } = mark;
+        public object Mark { get; } = mark;
 
         public T?[] Items { get; } = before == null ? new T?[Size] : [.. before.Items];
 

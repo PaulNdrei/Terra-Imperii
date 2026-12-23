@@ -148,6 +148,7 @@ public sealed class OwnershipTests
     [InlineData(false, 3, 0)]
     [InlineData(true, 3, 0)]
     [InlineData(true, 80, 0)]
+    [InlineData(true, 3, 40)]
     public void New_families_come_only_to_the_rich_city(bool areWeRich, int bread, int wood)
     {
         var town = new SmallTown();

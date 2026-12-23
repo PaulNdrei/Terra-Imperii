@@ -182,14 +182,27 @@ public sealed class MessengerTests
     }
 
     [Fact]
-    public void Many_trees_bring_a_complaint_and_one_tree_does_not()
+    public void A_few_trees_bring_no_complaint()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
-        Grievances.CutTree(town.World, city, 0, SmallTown.At(70, 60));
-        Grievances.CutTree(town.World, city, 0, SmallTown.At(70, 60));
-        town.Run(Day + 1_800);
-        Assert.Equal(0, town.Feels(city).LastMessage);
+        for (var i = 0; i < 4; i++)
+        {
+            Grievances.CutTree(town.World, city, 0, SmallTown.At(70, 60));
+        }
+        for (var i = 0; i < 2 * Day + 1_800; i += 50)
+        {
+            town.Run(50);
+            Assert.DoesNotContain(town.World.All<Journey>(), item => item.Component.Purpose == Purpose.ComplainOfTrees);
+        }
+        Assert.True(Wrong(town, city).Points > 0);
+    }
+
+    [Fact]
+    public void Many_trees_bring_a_complaint()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
         for (var i = 0; i < 12; i++)
         {
             Grievances.CutTree(town.World, city, 0, SmallTown.At(70, 60));

@@ -31,11 +31,18 @@ public sealed class WorldClock(Func<double>? ticks)
 
     private double _passed;
 
+    /// <summary>The time that the benchmark shows, or null. It goes through a day and a year in one minute.</summary>
+    public static WorldTime? Shown { get; set; }
+
     /// <summary>Moves the clock of the pictures. The clock of the rules needs no help.</summary>
     public void Advance(double seconds) => _passed += seconds;
 
     public WorldTime Now()
     {
+        if (Shown is { } shown)
+        {
+            return shown;
+        }
         if (ticks is not null && Hour is null && DayLength is null)
         {
             var now = ticks();

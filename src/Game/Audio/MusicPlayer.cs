@@ -86,6 +86,11 @@ public sealed partial class MusicPlayer : Node
 
     private void StartNext()
     {
+        // The pause can end while the game closes.
+        if (!Sounds.IsOn)
+        {
+            return;
+        }
         var piece = _pieces[_next];
         _next = (_next + 1) % _pieces.Count;
         if (TakeLoaded() is not { } stream)

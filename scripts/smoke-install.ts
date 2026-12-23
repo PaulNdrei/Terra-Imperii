@@ -83,13 +83,25 @@ async function start(): Promise<void> {
     [join(installed, launcherProgram(hostPlatform)), "--headless", "--", "--quit-after-update-check=1"],
     { env, stdout: "pipe", stderr: "pipe" },
   );
-  const output = await Promise.all([
-    new Response(launcher.stdout).text(),
-    new Response(launcher.stderr).text(),
-  ]);
-  console.log(output.join("").trim());
+  let output = "";
+  // The log shows each line at once, so a game that hangs shows how far it came.
+  const listen = async (stream: ReadableStream<Uint8Array>): Promise<void> => {
+    const decoder = new TextDecoder();
+    for await (const bytes of stream) {
+      const text = decoder.decode(bytes, { stream: true });
+      process.stdout.write(text);
+      output += text;
+    }
+  };
+  // The launcher ends at once, but the output ends only with the game.
+  let limit: Timer | undefined;
+  const tooLate = new Promise<never>((_, fail) => {
+    limit = setTimeout(() => fail(new Error("The game did not close in one minute.")), 60_000);
+  });
+  await Promise.race([Promise.all([listen(launcher.stdout), listen(launcher.stderr)]), tooLate]);
+  clearTimeout(limit);
   if ((await launcher.exited) !== 0) throw new Error("The launcher failed.");
-  const leaks = leaksOf(output.join(""));
+  const leaks = leaksOf(output);
   if (leaks !== "") throw new Error(`The game leaves things in the memory: ${leaks}`);
 }
 

@@ -3,25 +3,28 @@ using Terra.Game.Audio;
 
 namespace Terra.Game.Shell;
 
-/// <summary>Closes the game when its sounds are gone. Use it instead of `GetTree().Quit()`.</summary>
+/// <summary>Closes the game when its sounds are gone. Use it instead of `GetTree().Quit()` where the game can have sound.</summary>
 internal static class Closing
 {
     // A computer with no working sound must close too.
     private const ulong MostMicroseconds = 500_000;
-    private static bool _isClosing;
+
+    /// <summary>The game waits for its last sound. Nothing new may begin.</summary>
+    public static bool HasBegun { get; private set; }
 
     /// <summary>
     /// The thread of the sound returns a stopped sound in its next step, and only a frame of the game can free it. A game
     /// that quits before that frame leaves the sounds in the memory.
     /// </summary>
-    public static async void Quit(SceneTree tree, int code = 0)
+    public static async void Quit(SceneTree? tree, int code = 0)
     {
         // Some callers ask in each frame. A second call must not end the wait of the first one.
-        if (_isClosing)
+        // A node of an old city has no tree, and it must not close the new one.
+        if (HasBegun || tree is null)
         {
             return;
         }
-        _isClosing = true;
+        HasBegun = true;
 
         // A video ends with the last frame of its trip.
         if (Sounds.StopAll(tree) && Engine.GetWriteMoviePath().Length == 0)

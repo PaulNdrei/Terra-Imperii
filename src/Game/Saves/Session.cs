@@ -81,6 +81,10 @@ internal static class Session
     /// <summary>Changes the scene. Without a game, it goes to the start menu.</summary>
     public static void Go(SceneTree tree, Start? next)
     {
+        if (Closing.HasBegun)
+        {
+            return;
+        }
         _next = next ?? Menu();
         tree.ReloadCurrentScene();
     }

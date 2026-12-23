@@ -16,6 +16,9 @@ public sealed partial class Sounds : Node
     private readonly Dictionary<Sound, int> _last = [];
     private int _places;
 
+    /// <summary>It is false after <see cref="StopAll"/>, when the game closes.</summary>
+    public static bool IsOn => _current is not null;
+
     public override void _EnterTree() => _current = this;
 
     public override void _ExitTree() => _current = null;
@@ -80,7 +83,7 @@ public sealed partial class Sounds : Node
     /// <summary>Ends all sounds and the music, and plays no new one. It is false when the game was silent.</summary>
     public static bool StopAll(SceneTree tree)
     {
-        var wasOn = _current is not null;
+        var wasOn = IsOn;
         _current = null;
         tree.CallGroup(Voices, AudioStreamPlayer.MethodName.Stop);
         return wasOn;

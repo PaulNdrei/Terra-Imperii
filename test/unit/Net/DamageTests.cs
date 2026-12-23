@@ -127,7 +127,7 @@ public sealed class DamageTests
             }
             table.Move();
         }
-        table.Run(Host.SecondsForHello + Party.MostSilence + 1);
+        table.Run(Peer.SecondsForHello + Party.MostSilence + 1);
         Assert.Equal(["Livia", "Marcus"], table.Host.Players.Select(player => player.Name));
         Assert.All(strangers, wire =>
         {

@@ -112,7 +112,7 @@ public sealed class LockstepTests
         using var table = new Table();
         table.Sit("Marcus").IsStuck = true;
         var other = table.Sit("Gaius");
-        table.Run(Host.SecondsStill + 5);
+        table.Run(Peer.SecondsStill + 5);
         Assert.Equal(["Livia", "Gaius"], table.Host.Players.Select(player => player.Name));
         Assert.Equal(Net.Messages.Reason.TooSlow, table.Guests[0].Party.Ended);
         Assert.Null(other.Party.Ended);

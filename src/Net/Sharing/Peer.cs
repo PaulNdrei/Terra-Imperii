@@ -19,9 +19,9 @@ internal enum PeerStage : byte
 /// <summary>A guest, as the host sees it.</summary>
 internal sealed class Peer(Line line, long since)
 {
-    private const double SecondsForHello = 5;
+    internal const double SecondsForHello = 5;
     private const double SecondsForCity = 180;
-    private const double SecondsStill = 60;
+    internal const double SecondsStill = 60;
     private const int MostAtOnce = 6_000;
     private const int MostInSecond = 600;
     private const int MostWaitingBytes = 256 << 10;

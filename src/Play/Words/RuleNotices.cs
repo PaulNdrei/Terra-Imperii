@@ -38,6 +38,7 @@ internal static class RuleNotices
         (notice.Kind == NoticeKind.MessengerWaits && MessengerWords.Waiting(world) is null) ||
         (notice.Kind == NoticeKind.KnowledgeFades && Memory.AtRisk(world).Count == 0) ||
         (notice.Kind == NoticeKind.NoFamilies && !Relations.IsShunned(world, Ownership.FirstCity)) ||
+        (notice.Kind == NoticeKind.NoTrees && !EffortWords.NeedsCamp(world)) ||
         (notice.Kind == NoticeKind.HomesFull && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews);
 
     /// <summary>What happened a short time ago.</summary>

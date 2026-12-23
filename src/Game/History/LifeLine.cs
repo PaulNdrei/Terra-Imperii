@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Interface;
+using Terra.Game.Play;
 using Terra.Play.History;
 using Terra.Play.Words;
 
@@ -14,6 +15,7 @@ internal sealed class LifeLine
     private readonly Label? _value;
     private readonly Glyph? _sign;
     private readonly Label _text;
+    private readonly EffortPicker? _effort;
     private LifeRow _row;
 
     /// <param name="row">What it shows first.</param>
@@ -21,7 +23,8 @@ internal sealed class LifeLine
     /// <param name="isProblem">A problem begins with a sign, and another line with its value.</param>
     /// <param name="follow">What a click does.</param>
     /// <param name="help">The second line of the tip.</param>
-    public LifeLine(LifeRow row, float width, bool isProblem, Action<LifeRow> follow, string help)
+    /// <param name="play">It knows the choices of the player.</param>
+    public LifeLine(LifeRow row, float width, bool isProblem, Action<LifeRow> follow, string help, PlayState play)
     {
         _row = row;
         _text = Style.Paragraph("", width, 14);
@@ -31,16 +34,22 @@ internal sealed class LifeLine
             _value.CustomMinimumSize = new(42, 0);
             _value.HorizontalAlignment = HorizontalAlignment.Right;
         }
+        _effort = row.Work is { } work ? new EffortPicker(play, work) : null;
         Button = TipLayer.For(new WordButton(Style.Row(9, first, _text), () => follow(_row)), () => new(_row.Text, help));
+        Whole = _effort is null ? Button : Style.Row(5, Button, _effort);
         Show(row);
     }
 
     public WordButton Button { get; }
 
+    /// <summary>The button, and beside it the choice of the work.</summary>
+    public Control Whole { get; }
+
     public void Show(LifeRow row)
     {
         _row = row;
         _text.Text = row.Text;
+        _effort?.Refresh();
         if (_value is not null)
         {
             _value.Text = row.Value;

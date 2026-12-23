@@ -38,7 +38,7 @@ public static class BuildingWords
         {
             return texts[$"state.{building.Type}"];
         }
-        return HireSystem.Workers(world, entity).Count == 0 ? texts["state.no-workers"] : Waits(world, texts, entity);
+        return EffortWords.LacksPeople(world, entity) ? texts["state.no-workers"] : Waits(world, texts, entity);
     }
 
     /// <summary>What a site or a workplace waits for, for a person who wants to work there.</summary>
@@ -52,6 +52,10 @@ public static class BuildingWords
         if (world.TryGet<Field>(entity, out var field))
         {
             return Farm(world, texts, field);
+        }
+        if (EffortWords.Enough(world, building.Type) is { } enough)
+        {
+            return texts["state.enough", texts[$"good.{enough}"]];
         }
         if (building.Kind.Recipe is not { } recipe)
         {

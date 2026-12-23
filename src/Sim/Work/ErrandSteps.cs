@@ -66,7 +66,7 @@ internal static class ErrandSteps
         {
             return null;
         }
-        var fits = isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Harvest && world.TryGet<Plot>(new(errand.To), out var plot) && hands.Load == plot.Crop(world);
+        var fits = isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Harvest && IsCrop(world, hands.Load, errand.To);
         if (hands.Load != Good.None && !fits)
         {
             return Act.Drop(hands.Load, hands.Amount);
@@ -85,6 +85,10 @@ internal static class ErrandSteps
             ? GoTo(world, ways, person, home) ?? Act.Put(home, Good.Tool, 1)
             : Act.Drop(hands.Tool, 1);
     }
+
+    // The farm can go away during the work. Then the farmer keeps the crop, and carries it to a store.
+    private static bool IsCrop(World world, Good load, int plot) =>
+        GoodKinds.Of(load).Crop != null && (!world.TryGet<Plot>(new(plot), out var its) || its.Crop(world) == load);
 
     // The tool of the workplace, if the work needs one and it is there.
     private static Act? Tool(World world, Ways ways, Entity person, Errand errand, Hands hands)

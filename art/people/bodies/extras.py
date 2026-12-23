@@ -99,7 +99,7 @@ def drape(skin, s, slot=TRIM):
     skin.loft(rings, weigh, slot, lambda r, i: (0.93 + 0.08 * (i % 2),) * 3)
 
 
-def shawl(skin, s):
+def shawl(skin, s, slot=TRIM):
     """A warm cloth around the shoulders."""
     sides = skin.by_level(14, 9, 6, 4)
     rings = []
@@ -110,15 +110,15 @@ def shawl(skin, s):
             ring.append((x, y, z - point))
         rings.append(ring)
 
-    shoulder_caps(skin, s, SHOULDER + 0.085, TRIM)
-    skin.loft(rings, torso, TRIM, lambda r, i: (0.94 + 0.07 * (i % 2),) * 3)
+    shoulder_caps(skin, s, SHOULDER + 0.085, slot)
+    skin.loft(rings, torso, slot, lambda r, i: (0.94 + 0.07 * (i % 2),) * 3)
 
 
-def veil(skin, face, s):
-    """A cloth over the hair that falls on the back, as a married woman wore it."""
+def veil(skin, face, s, front=0.232):
+    """A cloth over the hair that falls on the back, as a married woman wore it. `front` is its height at the forehead."""
 
     def low(angle):
-        return 0.232 - 0.215 * smooth(34, 66, abs(angle))
+        return front - (front - 0.017) * smooth(34, 66, abs(angle))
 
     cap(skin, face, low, thick=lambda a: 0.026 + 0.010 * smooth(60, 150, abs(a)), rows=5, slot=TRIM)
     sides = skin.by_level(9, 6, 4, 3)

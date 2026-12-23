@@ -87,7 +87,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Click(words[0], Place(words[1]));
                 break;
             case "drag" or "shift-drag":
-                await Drag(Place(words[1]), Place(words[2]), words[0] == "shift-drag");
+                await Drag(Place(words[1]), Place(words[2]), words[0] == "shift-drag", words.ElementAtOrDefault(3));
                 break;
             case "wheel":
                 await Wheel((int)Number(words[1]));
@@ -151,14 +151,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         }
     }
 
-    private void Check(string what)
-    {
-        if (!IsTrue(what))
-        {
-            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}.");
-        }
-    }
-
     // What a script can ask: `selected:3`, `mode:Menu`, `site:WoodCamp`, `ready:WoodCamp`, `stored:Wood:45`, `workers:WoodCamp:2`,
     // `notice:NoHome`, `part:Home` or `part:Home:0`.
     private bool IsTrue(string what)
@@ -179,6 +171,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1],
             "busy" => direct.Progress is not null == (number != 0),
             "answer" => _answer == parts[1],
+            "box" => GetParent().GetChildren().OfType<Controls>().Single().Box is not null == (number != 0),
             "mode" => play.Mode == Enum.Parse<Mode>(parts[1]),
             "paused" => play.Clock.IsPaused,
             "speed" => play.Clock.Speed == number && !play.Clock.IsPaused,
@@ -285,7 +278,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "my-tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
             case "door":
-                return Door(world.All<Building>().First(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).Component);
+                return Door(world.All<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
             case "quarry":
                 return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
             case "place":
@@ -327,17 +320,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             await Frames(2);
             Button(false);
         }
-        await Frames(3);
-    }
-
-    private async Task Drag(Vector2 from, Vector2 to, bool isShift)
-    {
-        await Move(from);
-        Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, ShiftPressed = isShift }, from);
-        await Frames(2);
-        await Move(to, true);
-        await Frames(3);
-        Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, ShiftPressed = isShift }, to);
         await Frames(3);
     }
 

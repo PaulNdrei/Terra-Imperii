@@ -283,14 +283,14 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private bool IsFree(Vector3 eyes, Vector3 place) =>
         place.Y > land.SurfaceAt(place.X, place.Z) + CameraToGround
         && !land.TreeNear(new(place.X, place.Z), Trunk)
-        && !goods.IsInStack(place)
+        && !goods.Hides(eyes, place)
         && !(BuildingAt(place.X, place.Z) is { } house && place.Y < house.View.Position.Y + (house.View.Model.Height * 0.95f));
 
     // A well has no walls. Its roof stays, and the camera stays behind the body.
     private (int Id, BuildingView View)? HouseAt(float x, float z) =>
         BuildingAt(x, z) is { View.Building.Type: not BuildingType.Well } house ? house : null;
 
-    // The place is between the walls of a house. A porch before the door is still outside.
+    // The place is between the walls of a house. The yard and a porch before the door are still outside.
     private (int Id, BuildingView View)? BuildingAt(float x, float z)
     {
         var cell = new Cell(Mathf.FloorToInt(x / 2), Mathf.FloorToInt(z / 2));
@@ -299,7 +299,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
             if (view.IsReady && view.Building.Covers(cell))
             {
                 var place = view.Transform.AffineInverse() * new Vector3(x, view.Position.Y, z);
-                return place.Z < view.Model.Marker("Door").Origin.Z ? (id, view) : null;
+                return view.Model.Room.HasPoint(new(place.X, place.Z)) && place.Z < view.Model.Marker("Door").Origin.Z ? (id, view) : null;
             }
         }
         return null;

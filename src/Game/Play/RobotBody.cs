@@ -102,4 +102,29 @@ internal sealed partial class Robot
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
     private static Vector2 Pair(string text) => text.Split(',') is [var x, var y] ? new(Number(x), Number(y)) : throw new FormatException($"\"{text}\" is not a place.");
+
+    private void Check(string what)
+    {
+        if (!IsTrue(what))
+        {
+            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}.");
+        }
+    }
+
+    // With a key, the player presses it before the button is free again.
+    private async Task Drag(Vector2 from, Vector2 to, bool isShift, string? key)
+    {
+        await Move(from);
+        Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, ShiftPressed = isShift }, from);
+        await Frames(2);
+        await Move(to, true);
+        await Frames(3);
+        if (key is not null)
+        {
+            await Press(key, 2);
+            await Frames(20);
+        }
+        Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, ShiftPressed = isShift }, to);
+        await Frames(3);
+    }
 }

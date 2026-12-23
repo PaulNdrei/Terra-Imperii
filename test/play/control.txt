@@ -37,3 +37,12 @@ expect selected:1
 expect mode:Normal
 key Space
 wait 1.5
+
+# A box that the player draws ends when the player becomes the person. It must not wait and follow the mouse.
+expect selected:1
+drag 300,300 700,500 T
+expect leading
+key Esc
+expect leading:0
+wait 1.2
+expect box:0

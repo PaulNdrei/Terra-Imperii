@@ -81,18 +81,23 @@ internal sealed partial class GoodsView : Node3D
     public override void _Process(double delta) =>
         Visible = GetViewport().GetCamera3D() is { } eye && eye.GlobalPosition.Y - _land.HeightAt(eye.GlobalPosition.X, eye.GlobalPosition.Z) < Range;
 
-    /// <summary>The place is in the goods beside a building, so a camera must not go there.</summary>
-    public bool IsInStack(Vector3 place) => _stacks.Any(stack =>
+    /// <summary>
+    /// The goods beside a building are between the eyes and a camera at this place. Nothing stops a body that walks
+    /// into a stack, so that stack does not count: else the camera would end in the head.
+    /// </summary>
+    public bool Hides(Vector3 eyes, Vector3 place)
     {
-        var over = place with { Y = place.Y - _land.HeightAt(place.X, place.Z) };
-        return stack.Room.HasPoint(stack.ToStack * over);
-    });
+        Vector3 Over(Vector3 at, float high) => at with { Y = high - _land.HeightAt(at.X, at.Z) };
+        var (feet, camera) = (Over(eyes, _land.HeightAt(eyes.X, eyes.Z) + 0.1f), Over(place, place.Y));
+        return _stacks.Any(stack => stack.Room.HasPoint(stack.ToStack * camera) && !stack.Room.HasPoint(stack.ToStack * feet));
+    }
 
     private void Remember(Good good, int amount, int seed, Transform3D at, int wide)
     {
-        // The half of the largest unit, and a little air for the edge of the picture.
-        var half = good == Good.Wood ? new Vector3(1.2f, 0.4f, 0.4f) : new Vector3(0.65f, 0.7f, 0.65f);
-        var units = Stacks.Of(good, amount, seed, wide).Select(unit => new Aabb(unit.Origin - half, half * 2)).ToArray();
+        // The size of the largest unit, and a little air for the edge of the picture. The place of a unit is its foot.
+        var size = good == Good.Wood ? new Vector3(2.4f, 0.5f, 0.8f) : new Vector3(1.3f, 0.7f, 1.3f);
+        var foot = new Vector3(size.X / 2, 0, size.Z / 2);
+        var units = Stacks.Of(good, amount, seed, wide).Select(unit => new Aabb((unit.Origin with { Y = Mathf.Max(0, unit.Origin.Y - 0.2f) }) - foot, size)).ToArray();
         if (units.Length > 0)
         {
             _stacks.Add(((at with { Origin = at.Origin with { Y = 0 } }).AffineInverse(), units.Aggregate((one, other) => one.Merge(other))));

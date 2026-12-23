@@ -1,0 +1,29 @@
+# The player builds a hut by hand to the end. Others bring the wood, and the same key as for other work builds. At the
+# start nobody carries a thing, so the pause keeps the hands of the person empty.
+key Space
+wheel -4
+wait 1
+key B
+key Q
+click place:Hut:4,14
+key Esc
+key Esc
+click person
+key T
+expect leading
+wait 1.2
+until site:Hut 20
+walk door:Hut:3 0.9
+speed 6
+until offer:Enter 90
+speed 1
+key E
+until offer:Build 20
+wait 0.6
+key E
+until busy 5
+until ready:Hut:4 240
+expect leading
+wait 0.5
+key Esc
+expect leading:0

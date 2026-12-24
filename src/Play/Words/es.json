@@ -1462,7 +1462,7 @@
   "told.Trader": "Sus comerciantes les hablaron de {0}",
   "told.Scout": "Alguien a quien mandaron a mirar les habló de {0}",
   "told.Guest": "Tu propia gente les habló de {0}",
-  "told.Friend": "Supieron de {0} cuando compartíais lo que veis",
+  "told.Friend": "Supieron de {0} al compartir lo que veis",
   "told.it": "ello",
   "told.building": "tu {0}"
 }

@@ -66,9 +66,15 @@ Four things to know before you draw the fog (#162):
 - A remembered farm has no field.
 - An order for a remembered building that is gone gets the answer `Gone`. So the player learns something that nobody saw.
 
-And before the neighbor thinks with it (#163): a map holds no buildings of its own city and no number of people, and it does not say who told the news.
+**The mind of a computer city asks `Outlook`,** and never the world, about another city. `Outlook` gives its known buildings, the people whom it believes to live there, and the stores as its last traveller saw them (`StoreNews`). With absolute vision it gives the true world. `OneDoorTests` reads the files of the mind and fails when one of them looks in another way.
 
-Not all of the game asks yet: the screen (#162) and the mind of the neighbor (#163) still know all, so a new game has absolute vision. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on, for example in a test.
+- `KnownBuilding.Told` says who told the city about a building first: its own eyes, a messenger, a trader, a scout, a guest or a friend. `Rumors` gives it to the page of the relation.
+- `Scouts` sends people to look for the other city, at an old wrong, and at land where the mayor wants to build.
+- `KnownBorders` gives the borders that a city knows. `Territory` alone gives the true ones, for the player's rules and the picture.
+- `SharedView` is the agreement of two friends to see what the other one sees. `SightSystem` adds the eyes of the friend. It ends after its time, by the order `EndAgreement`, or when the doors close.
+- What happens at the door of the other city is true, because the messenger stands there. What the own city knows changes only when that person is home.
+
+Not all of the game asks yet: the screen (#162) still knows all, so a new game has absolute vision. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on, for example in a test.
 
 ## Play together
 

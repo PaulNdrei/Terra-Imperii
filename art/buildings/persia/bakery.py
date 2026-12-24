@@ -112,7 +112,7 @@ def _site(parts):
     one, two, three = parts
     ground.marked(one, -X, PORCH, X, Y1, POSTS, 0.105)
     for part, share in ((two, 0.5), (three, 1.0)):
-        ground.yard(part, ground.around(-X, PORCH - 0.4, X, Y1, 0.3), 0.03)
+        ground.yard(part, ground.around(-X, PORCH - 0.4, X, Y1, 0.3), 0.02)
         ground.inside(part, -X, Y0, X, Y1)
         ground.brick_walls(part, CORNERS, H, share, [(0, 1.1, 3.8), (0, 4.85, 5.95)])
         ground.brick_walls(part, [(WALL - 0.4, 0.95), (WALL - 0.4, Y1 - 0.4)], H, share, closed=False, thick=0.28)

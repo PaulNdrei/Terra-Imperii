@@ -13,7 +13,7 @@ POSTS = [(x, FRONT) for x in (-6.5, -4.15, -1.8, 0.55)]
 
 def build(m):
     b = m.body
-    ground.yard(b, [(-X, Y1), (-X, Y0), (GX - 1.6, Y0 - 0.3), (GX, Y0 - 1.7), (GX + 1.6, Y0 - 0.3), (X, Y0), (X, Y1)], soft=1)
+    ground.yard(b, [(-X, Y1), (-X, Y0), (GX - 1.6, Y0 - 0.3), (GX, Y0 - 1.7), (GX + 1.6, Y0 - 0.3), (X, Y0), (X, Y1)], 0.01, soft=1)
     walls.enclosure(b, HOUSE, H, [[walls.window(1.2), walls.door(2.75, right=True), walls.window(4.7)], [walls.window(1.2), walls.window(3.1)], [walls.window(1.5), walls.window(4.3)], []])
     with b.indoors():
         roofs.floor(b, 1.25, 1.05, X - 0.35, Y1 - 0.35, F, p.EARTH)
@@ -24,7 +24,7 @@ def build(m):
     _gate(b)
     _stable(b)
     _yard(b)
-    roofs.floor(b, -X + 0.1, Y0 + 0.1, X - 0.1, Y1 - 0.1, 0.03, p.EARTH)  # the round edge of the yard leaves the corners free
+    roofs.floor(b, -X + 0.1, Y0 + 0.1, X - 0.1, Y1 - 0.1, 0.02, p.EARTH)  # the round edge of the yard leaves the corners free
     _roof(m.roof)
     _rooms(m.interior)
     m.marker("Door", GX, Y0 - 1.0, 0)

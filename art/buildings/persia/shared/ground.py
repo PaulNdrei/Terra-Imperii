@@ -90,13 +90,13 @@ def marked(part, x0, y0, x1, y1, bases=(), r=0.15, bricks=None, pile=None, pit=N
 
 def site(part, x0, y0, x1, y1):
     """The ground of a building with walls on all sides."""
-    yard(part, around(x0, y0, x1, y1, 0.3), 0.03)
+    yard(part, around(x0, y0, x1, y1, 0.3), 0.02)
     inside(part, x0, y0, x1, y1)
 
 
 def inside(part, x0, y0, x1, y1):
     """Earth up to the corners of a room. A round yard alone leaves green corners inside the walls."""
-    roofs.floor(part, x0 + 0.1, y0 + 0.1, x1 - 0.1, y1 - 0.1, 0.04, p.EARTH, 2.6)
+    roofs.floor(part, x0 + 0.1, y0 + 0.1, x1 - 0.1, y1 - 0.1, 0.03, p.EARTH, 2.6)
 
 
 def lintel(part, x, y, z, w, thick):

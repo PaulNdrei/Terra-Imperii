@@ -150,7 +150,7 @@ def _site(parts):
     ground.marked(one, -5.7, -2.6, 4.9, 4.2, [(-5.4, PORCH), (-2.45, PORCH)], 0.1, bricks=(-5.3, 1.1), pile=(-4.7, 3.1), pit=(-3.9, -0.4))
     one.lathe(CX, CY, 0.02, [(R + 0.1, 0), (R + 0.05, 0.2), (R - 0.5, 0.2), (R - 0.55, 0)], p.STONE, sides=20, smooth=False, top=False)
     for part, share in ((two, 0.5), (three, 1.0)):
-        ground.yard(part, ground.around(-5.7, -3.2, 4.9, 4.2, 0.4), 0.03)
+        ground.yard(part, ground.around(-5.7, -3.2, 4.9, 4.2, 0.4), 0.02)
         ground.inside(part, *OFFICE[0], *OFFICE[2])
         _ring(part, H, share, brick=True)
         ground.brick_walls(part, OFFICE, OH, share, [(0, 1.2, 2.3)])

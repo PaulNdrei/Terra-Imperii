@@ -112,9 +112,9 @@ public static class AchievementKinds
     private static int Huts(World world) =>
         Ours<Building>(world).Count(item => item.Component.Type == BuildingType.Hut && !world.Has<Site>(item.Entity));
 
-    // A lesson and a drill are no crafts. And the menu does not offer these yet, so nobody could reach the goal.
+    // A lesson and a drill are no crafts.
     private static BuildingType[] Crafts(PeopleKind people) =>
-        [.. people.Buildings.Where(type => people.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.TrainingGround or BuildingType.Sheepfold or BuildingType.Weaver))];
+        [.. people.Buildings.Where(type => people.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.TrainingGround))];
 
     private static Progress Working(World world, IReadOnlyList<BuildingType> types) => new(types.Count(type => IsWorking(world, type)), types.Count);
 

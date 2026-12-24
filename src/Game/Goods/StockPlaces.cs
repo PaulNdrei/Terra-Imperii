@@ -40,8 +40,7 @@ internal static class StockPlaces
     private static readonly Form StoreSacks = new(6, 3, 2, Units: 3);
     private static readonly Form StoreBread = new(4, 2, 2);
     private static readonly Form StoreBundles = new(2, 2, 2, Units: 10);
-    private static readonly Form FoldBundles = new(5, 2, 2, Units: 2);
-    private static readonly Form FewClothes = new(3, 1, 1);
+    private static readonly Form FoldBundles = new(3, 2, 2, Units: 4);
     private static readonly Form StoreTools = new(1, 5, 16);
     private static readonly Form CourtWood = new(7, 1, 7, true, Units: 2);
     private static readonly Form CourtStone = new(6, 1, 4, Units: 4);
@@ -75,7 +74,7 @@ internal static class StockPlaces
         Good.Spear => [FewSpears],
         Good.Sword or Good.Sling or Good.Shield => [FewArms],
         Good.Wool => [StoreBundles, FoldBundles, FourPieces],
-        Good.Clothes => [StoreBundles, FewClothes],
+        Good.Clothes => [StoreBundles, FourPieces],
         _ => [],
     };
 
@@ -168,9 +167,9 @@ internal static class StockPlaces
             ("mill", Good.Flour) => (3.85f, 0.12f, 1.12f, 0, MillFlour),
             ("farm-house", Good.Grain) => (2.95f, 0.06f, -0.3f, Quarter, FarmSacks),
             ("farm-house", Good.Tool) => (2.68f, 0.06f, 2.2f, Quarter, FewTools),
-            ("farm-house", Good.Wool) => (2.95f, 0.06f, -0.3f, Quarter, FoldBundles),
-            ("bakery", Good.Wool) => (3.5f, 0.12f, -2.5f, 0, FourPieces),
-            ("bakery", Good.Clothes) => (3.85f, 0.12f, 1.1f, Quarter, FewClothes),
+            ("sheepfold", Good.Wool) => (-5.15f, 0.13f, -2.46f, 0, FoldBundles),
+            ("weaver", Good.Wool) => (0.82f, 0.13f, -2.2f, 0, FourPieces),
+            ("weaver", Good.Clothes) => (-0.45f, 0.13f, -2.2f, 0, FourPieces),
             ("quarry", Good.Stone) => (0.2f, 0.02f, 3.25f, 0, QuarryStone),
             ("quarry", Good.Tool) => (-2.4f, 0.02f, 3.3f, 0, FewTools),
             ("wood-camp", Good.Tool) => (-0.55f, 0.02f, -0.75f, 0, FewTools),

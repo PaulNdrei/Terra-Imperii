@@ -75,6 +75,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         AddChild(_roads = new RoadView(world, land, paints));
         AddChild(_goods = new GoodsView(world, land, _city, paints));
         AddChild(_smoke = new HearthSmoke(world, _city));
+        AddChild(new FlockView(_clock, land, _city));
 
         var crowd = new Crowd();
         AddChild(crowd);

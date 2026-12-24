@@ -58,6 +58,43 @@ public sealed class FarWorkTests
         Assert.Equal(ErrandKind.Eat, town.World.Get<Errand>(digger).Kind);
     }
 
+    // The food is in the west and the work in the east. There is enough in the stomach to work for a while.
+    [Theory]
+    [InlineData(60, ErrandKind.Eat)]
+    [InlineData(100, ErrandKind.Craft)]
+    public void Who_can_work_for_a_while_eats_first_only_when_the_food_is_nearer_than_the_work(int at, ErrandKind first)
+    {
+        var (town, digger) = Digger(Far, Needs.Fresh with { Food = 600, Water = 1000 }, 60, at);
+        town.Until(() => town.World.Has<Errand>(digger), 10);
+        Assert.Equal(first, town.World.Get<Errand>(digger).Kind);
+    }
+
+    // A digger with the same hunger eats first, because the work there is long. Full hands go home before the meal.
+    [Theory]
+    [InlineData(true, ErrandKind.Eat)]
+    [InlineData(false, ErrandKind.Haul)]
+    public void A_carrier_only_needs_the_food_for_the_way(bool isDigger, ErrandKind first)
+    {
+        var (town, person) = Digger(Far, Needs.Fresh with { Food = 600, Water = 1000 }, 60);
+        if (!isDigger)
+        {
+            town.World.Set(new Entity(town.World.Get<Job>(person).Workplace), new Stock(Amounts.Of((Good.Stone, 5))));
+            town.World.Remove<Job>(person);
+        }
+        town.Until(() => town.World.Has<Errand>(person), 10);
+        Assert.Equal(first, town.World.Get<Errand>(person).Kind);
+    }
+
+    [Fact]
+    public void A_hungry_carrier_far_from_the_store_brings_the_stone_there_before_the_meal()
+    {
+        var (town, person) = Digger(Far, Needs.Fresh with { Food = 450, Water = 1000 }, 60, 110);
+        town.World.Remove<Job>(person);
+        town.World.Set(person, new Hands(Good.Stone, 1, Good.None, 0));
+        town.Until(() => town.World.Has<Errand>(person), 10);
+        Assert.Equal((ErrandKind.Haul, Good.Stone), (town.World.Get<Errand>(person).Kind, town.World.Get<Errand>(person).Good));
+    }
+
     [Fact]
     public void Nobody_eats_for_ever_before_a_walk_that_is_longer_than_a_full_stomach()
     {

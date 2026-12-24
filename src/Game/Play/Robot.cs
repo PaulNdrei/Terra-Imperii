@@ -284,8 +284,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(parts[0] == "carrier" ? Carrier(parts[1]) : Person(parts[0] == "other-person", number));
             case "free-hands":
                 return Of(world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
-            case "deer":
-                return Deer();
+            case "deer" or "flock":
+                return parts[0] == "deer" ? Deer() : Flock();
             case "family":
                 return FullHome();
             case "doing":

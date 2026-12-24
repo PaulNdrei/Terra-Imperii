@@ -11,9 +11,9 @@ from . import heads, jewels
 
 OPTIONS = {
     "Man": ["Cropped", "Curly", "Beard", "Hat", "Cap", "Earrings", "Cloak"],
-    "Woman": ["Veil", "Bun", "Braid", "Earrings", "Necklace"],
-    "Boy": ["Cropped", "Curly", "Cap"],
-    "Girl": ["Braid", "Bob", "Earrings"],
+    "Woman": ["Veil", "Bun", "Braid", "Earrings", "Necklace", "Shawl"],
+    "Boy": ["Cropped", "Curly", "Cap", "Cloak"],
+    "Girl": ["Braid", "Bob", "Earrings", "Cloak"],
     "OldMan": ["Cropped", "Bald", "Beard", "LongBeard", "Hat", "Cap", "Shawl"],
     "OldWoman": ["Veil", "Bun", "Earrings", "Shawl"],
 }

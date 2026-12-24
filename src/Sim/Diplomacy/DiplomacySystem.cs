@@ -312,7 +312,7 @@ public sealed class DiplomacySystem : ISystem
         if ((offered is null || relation.NextOffer > world.Now) && (relation.Trust >= Relation.Friend || isGrateful) && Market.IsHungry(world, other) && Pantry.FoodDays(world, 0, city) > 2 * HungryCity
             && world.Now - relation.LastMessage >= Day)
         {
-            return Say(Purpose.BringGift, gives: new(Good.Bread, Market.Most(Good.Bread)));
+            return Say(Purpose.BringGift, gives: Market.Meals(world, city));
         }
         var isWarm = relation.Trust >= Relation.Warm;
         if (isWarm && Clock.SeasonOf(world.Now) == Season.Autumn && world.Now - relation.LastMessage >= Day / 2 && relation.NextPresent <= world.Now
@@ -340,7 +340,7 @@ public sealed class DiplomacySystem : ISystem
     }
 
     private static (Purpose Purpose, (Load Load, int Loads) Price)? Help(World world, int city, int other) =>
-        Pantry.FoodDays(world, 0, city) < HungryCity && world.Now > Day ? (Purpose.AskForFood, Market.Help(world, other, Good.Bread, Good.Grain))
+        Pantry.FoodDays(world, 0, city) < HungryCity && world.Now > Day ? (Purpose.AskForFood, Market.Help(world, other, [.. GoodKinds.Foods]))
         : Clock.SeasonOf(world.Now) == Season.Autumn && Pantry.FuelDays(world, city) < ColdCity
             ? (Purpose.AskForWood, Market.Help(world, other, Good.Wood))
         : null;

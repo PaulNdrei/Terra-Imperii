@@ -43,7 +43,7 @@ internal sealed class BodyBatches
         var kind = person.HasClosedEyes ? 1 : 0;
         if (person.Shown < 1)
         {
-            // Near the camera behind a body.
+            // Near the camera behind a body, or on the border of what we see.
             _changing[figure, person.Level.Now].Add(place, turn, size, row, person.Bits, wider, kind + Things.MarkOf(person));
             return;
         }

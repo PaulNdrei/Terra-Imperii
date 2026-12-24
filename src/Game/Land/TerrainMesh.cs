@@ -9,8 +9,12 @@ internal static class TerrainMesh
     private const float NearEnd = 220;
     private const float RimEnd = 420;
 
-    public static void Build(Node3D parent, Relief relief, Material material)
+    /// <summary>A piece of the ground, with the corners that it covers.</summary>
+    public readonly record struct Piece(int Column, int Row, int Cells, MeshInstance3D Node);
+
+    public static List<Piece> Build(Node3D parent, Relief relief, Material material)
     {
+        List<Piece> made = [];
         var map = relief.Land.Columns;
         const int near = 64;
         List<(int Column, int Row, int Cells, int Step, float Begin, float End)> pieces = [];
@@ -37,7 +41,7 @@ internal static class TerrainMesh
         Square((-4 * rim) - middle, map + (4 * rim) + middle, -4 * rim, map + (4 * rim), middle, 32, 0, 0);
 
         var arrays = new Godot.Collections.Array[pieces.Count];
-        Parallel.For(0, pieces.Count, i => arrays[i] = Piece(relief, pieces[i].Column, pieces[i].Row, pieces[i].Cells, pieces[i].Step));
+        Parallel.For(0, pieces.Count, i => arrays[i] = Shape(relief, pieces[i].Column, pieces[i].Row, pieces[i].Cells, pieces[i].Step));
         for (var i = 0; i < pieces.Count; i++)
         {
             var mesh = new ArrayMesh();
@@ -50,14 +54,16 @@ internal static class TerrainMesh
             {
                 // One detail makes the shadow from all distances, so the shadow never jumps. It is a little lower, so it
                 // shades no flat ground.
-                parent.AddChild(new MeshInstance3D
+                var shadow = new MeshInstance3D
                 {
                     Mesh = mesh,
                     MaterialOverride = material,
                     CustomAabb = box,
                     Position = new(0, -0.15f, 0),
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly,
-                });
+                };
+                parent.AddChild(shadow);
+                made.Add(new(pieces[i].Column, pieces[i].Row, pieces[i].Cells, shadow));
             }
             var piece = new MeshInstance3D
             {
@@ -75,7 +81,9 @@ internal static class TerrainMesh
                 piece.SetInstanceShaderParameter("change_at", new Vector4(center.X, center.Y, center.Z, pieces[i].End));
             }
             parent.AddChild(piece);
+            made.Add(new(pieces[i].Column, pieces[i].Row, pieces[i].Cells, piece));
         }
+        return made;
     }
 
     // Two details of one piece need the same box, because Godot measures the distance from its middle.
@@ -92,7 +100,7 @@ internal static class TerrainMesh
         return new(new(column * Relief.Cell, low - margin, row * Relief.Cell), new(length, high - low + (2 * margin), length));
     }
 
-    private static Godot.Collections.Array Piece(Relief relief, int column, int row, int cells, int step)
+    private static Godot.Collections.Array Shape(Relief relief, int column, int row, int cells, int step)
     {
         var side = cells / step;
         var wide = side + 3;

@@ -40,7 +40,7 @@ def build(m):
     _room(m.interior, m.flame)
     m.marker("Door", 0, -D - 0.95, 0)
     m.work((0, -0.9, F, 180), (-2.35, -4.4, 0, 0))
-    m.beds((-1.62, 1.72, F), (1.62, 1.72, F))
+    m.beds((-1.62, 1.72, F + 0.35), (1.62, 1.72, F + 0.35))
     m.marker("Store", 0.0, 1.75, F)
     ground.house_site(m, CORNERS, H, roof, turn=90, door=(0, W, 1.3), inner=POSTS, pit=(0.1, -1.6), trunks=(0.2, 0.9))
 

@@ -31,6 +31,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (is_out_of_sight(FRAGCOORD.xy, place.xz)) {
+		discard;
+	}
 	vec3 paint = painted(tint);
 	ALBEDO = seen(paint);
 	EMISSION = paint * lamp_light(place.xz) * 0.6;

@@ -39,6 +39,7 @@ internal static class RuleNotices
         (notice.Kind == NoticeKind.MessengerWaits && MessengerWords.Waiting(world) is null) ||
         (notice.Kind == NoticeKind.KnowledgeFades && Memory.AtRisk(world).Count == 0) ||
         (notice.Kind == NoticeKind.NoFamilies && !Relations.IsShunned(world, Ownership.FirstCity)) ||
+        (notice.Kind == NoticeKind.LittleFuel && MissingLogs(world) is null) ||
         (notice.Kind == NoticeKind.NoTrees && !EffortWords.NeedsCamp(world)) ||
         ((notice.Kind == NoticeKind.HomesFull || (notice.Kind == NoticeKind.FewClothes && notice.Severity == Severity.Info)) && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews);
 
@@ -54,6 +55,13 @@ internal static class RuleNotices
     public static RuleNotice? Find(World world, NoticeKind kind) =>
         world.All<RuleNotice>().FirstOrDefault(item => item.Component.Kind == kind).Component;
 
+    /// <summary>
+    /// The notice about the logs for the winter. The camps count the trees that somebody cuts now, and the notice does not.
+    /// So it is quiet while the camps say that the wood is enough.
+    /// </summary>
+    public static RuleNotice? MissingLogs(World world) =>
+        Find(world, NoticeKind.LittleFuel) is { } notice && EffortWords.Enough(world, BuildingType.WoodCamp) is null ? notice : null;
+
     private static bool IsFresh(World world, RuleNotice notice) =>
         world.Now < notice.Until - Kept + (notice.Severity == Severity.Info ? GoodNews : SadNews);
 
@@ -65,7 +73,7 @@ internal static class RuleNotices
             // With hungry people, the days of food are not the news. The food can also be too far away.
             NoticeKind.LittleFood when notice.Count > 0 => texts["notice.Hungry", notice.Count],
             NoticeKind.LittleFood => texts[notice.Key, CityWords.Days(texts, Pantry.FoodDays(world))],
-            NoticeKind.Freezing when Find(world, NoticeKind.LittleFuel) is { } fuel =>
+            NoticeKind.Freezing when MissingLogs(world) is { } fuel =>
                 texts[notice.Count == 1 ? "notice.Freezing.fuel-one" : "notice.Freezing.fuel", notice.Count, texts["units.Wood", fuel.Count]],
             NoticeKind.Birth when notice.Count == 1 && Youngest(world) is { } child =>
                 texts[$"notice.Birth.{world.Get<Citizen>(new(child)).Sex}", PersonWords.Name(world, texts, child)],
@@ -112,7 +120,8 @@ internal static class RuleNotices
         BuildingType? help = kind switch
         {
             NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(type => HomeKinds.Of(type) is not null) ? null : BuildingType.Hut,
-            NoticeKind.NoTrees => IsPlanned(type => type == BuildingType.WoodCamp) ? null : BuildingType.WoodCamp,
+            NoticeKind.NoTrees => IsPlanned(type => type == BuildingType.WoodCamp) || EffortWords.HasFreeCamp(world) ? null : BuildingType.WoodCamp,
+            NoticeKind.DryFields or NoticeKind.DryYear => IsPlanned(type => type == BuildingType.Canal) ? null : BuildingType.Canal,
             NoticeKind.FewClothes => new[] { BuildingType.Sheepfold, BuildingType.Weaver }.Cast<BuildingType?>()
                 .FirstOrDefault(wanted => !world.Ours<Building>().Any(item => item.Component.Type == wanted)),
             NoticeKind.WaterFar => IsPlanned(type => type == BuildingType.Well) ? null : BuildingType.Well,

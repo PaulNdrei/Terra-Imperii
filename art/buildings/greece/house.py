@@ -28,7 +28,7 @@ def build(m):
     _rooms(m.interior, m.flame)
     m.marker("Door", GATE, Y0 - 1.0, 0)
     m.work((-1.35, 2.2, F, 180), (2.2, -2.3, 0.05, -90))
-    m.beds((2.35, 3.65, F), (3.75, 3.65, F))
+    m.beds((2.35, 3.65, F + 0.48), (3.75, 3.65, F + 0.48))
     m.marker("Store", -2.65, -2.9, F)
     _site(m.stages)
     # The court belongs on the left, where the first camera of the game looks.

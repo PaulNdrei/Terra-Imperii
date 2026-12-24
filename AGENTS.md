@@ -21,6 +21,7 @@ Use the `make-change` skill for every change. `bun run next-issue` gives you the
 | `art/maps/`            | The script and the recipes of the maps from the real Earth, in Python.                 |
 | `art/people/`          | The Blender scripts of the people, their tools and their animations.                   |
 | `art/animals/`         | The Blender scripts of the animals with four legs and their movements.                 |
+| `art/installer/`       | The pixel pictures that move in the terminal during the install.                       |
 | `scripts/`             | The build tools and the checks, for Bun.                                               |
 | `install/`             | The install scripts of the player.                                                     |
 | `site/`                | The web page of the game, in plain HTML. It is the showcase of the large features.     |
@@ -52,6 +53,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run music [name]`: builds all music and sounds, or one, from `art/music/`.
 - `bun run maps [name]`: builds the maps of the real Earth, or one, from `art/maps/`. It downloads 200 MB the first time.
 - `bun run icon`: makes the icon files of the programs from `src/Game/icon.svg`.
+- `bun run installer-art`: writes `art/installer/frieze.txt` into both install scripts. Never change the copy in a script.
 - `bun run people`: makes the people, their tools and their animations again.
 - `bun run build`, then `bun run smoke-install`: export, install, update and start.
 

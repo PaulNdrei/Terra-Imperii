@@ -82,7 +82,7 @@ for (const shell of shells) {
     test(
       "gives the terminal back after Ctrl+C, and leaves no file",
       async () => {
-        const from = await released({ milliseconds: 60_000 });
+        const from = await released({ milliseconds: 90_000 });
         let stopped = false;
         const started = performance.now();
         const { screen, code } = await runInTerminal(from, {
@@ -94,7 +94,7 @@ for (const shell of shells) {
           },
         });
         expect(stopped).toBe(true);
-        expect(performance.now() - started).toBeLessThan(50_000);
+        expect(performance.now() - started).toBeLessThan(40_000);
         expect(code).not.toBe(0);
         expect(screen.cursorShown).toBe(true);
         expect(screen.ink + screen.paper).toBe("");
@@ -164,6 +164,35 @@ for (const shell of shells) {
     );
   });
 }
+
+test.if(windows)(
+  "a player at the prompt reads plain words, and nothing stays in the session",
+  async () => {
+    const from = await released({ milliseconds: 300, damaged: true });
+    const install = installCommand("powershell.exe").at(-1) ?? "";
+    let typed = 0;
+    const { screen, output } = await runInTerminal(from, {
+      command: ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass"],
+      columns: 160,
+      rows: 40,
+      look: ({ screen: now }, terminal) => {
+        const prompts = now.lines().filter((line) => /^PS .*>/.test(line)).length;
+        if (typed === 0 && prompts === 1) {
+          typed = 1;
+          terminal.write(`${install}\r`);
+        }
+        if (typed === 1 && prompts === 2) {
+          typed = 2;
+          terminal.write('"left: $art$state$ErrorActionPreference"; exit\r');
+        }
+      },
+    });
+    expect(output).toContain("is damaged. Try again. Terra Imperii is not installed.");
+    expect(output).not.toContain("CategoryInfo");
+    expect(screen.text()).toContain("left: Continue");
+  },
+  limit,
+);
 
 test("TERRA_PLAIN=1 shows plain lines in a terminal too", async () => {
   const from = await released({ milliseconds: 100 });

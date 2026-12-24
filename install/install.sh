@@ -60,7 +60,8 @@ install_game() {
 # Always runs at the end, also after an error or Ctrl+C.
 tidy() {
   trap '' INT TERM HUP
-  if [ -n "$picture" ]; then printf '\033[0m\033[?25h'; fi
+  # A closed terminal refuses this, and the files must go away also then.
+  if [ -n "$picture" ]; then printf '\033[0m\033[?25h' 2> /dev/null || :; fi
   if [ -n "$child" ]; then kill "$child" 2> /dev/null || :; fi
   if [ -n "$worker" ]; then
     kill "$worker" 2> /dev/null || :
@@ -82,7 +83,7 @@ sleep 0.06 2> /dev/null || sleep 1
 read -r step < "$TERRA_WORK/step" || step="list 0 Starting"
 case "$step" in
   city*) bytes=$(wc -c < "$TERRA_WORK/$TERRA_ZIP") ;;
-  unpack*) bytes=$(du -sk "$TERRA_VERSIONS"/*."$TERRA_ID".tmp | cut -f1)000 ;;
+  unpack*) bytes=$(du -sk "$TERRA_VERSIONS"/*."$TERRA_ID".tmp | cut -f1); bytes=$((${bytes:-0} * 1024)) ;;
   *) bytes=0 ;;
 esac
 end=0
@@ -102,8 +103,8 @@ color E 86a799 108 0
 color F a9bb9f 151 0
 color G cfcba0 187 0
 color H ecd59b 222 0
-color y fff0c0 230 1
-color Y ffdc8c 222 1
+color y fff0c0 230 0
+color Y ffdc8c 222 0
 color W e4e2cd 188 0
 color h 86a08c 108 0
 color i 6f8d7c 65 0
@@ -113,8 +114,8 @@ color w 9fcbc2 116 1
 color a 7f8c4a 107 0
 color g 6c7a3f 64 0
 color q 58672f 58 0
-color r cfae7c 180 1
-color R b48e5d 137 0
+color r cfae7c 180 0
+color R b48e5d 137 1
 color P 8a6a43 94 0
 color m f6efe0 230 1
 color M d6c8ae 187 1
@@ -133,14 +134,15 @@ color f ffb233 214 1
 color x f0702a 202 1
 color z fff3a8 229 1
 color j b9b9a8 250 0
-color N 7d3f22 130 1
+color X 33211a 235 1
+color N 9aa0a4 248 1
 color O c9b98a 144 0
 color Q a99c78 101 0
 color d e9c987 222 1
 color e c79a5c 179 1
 color I 94703f 136 0
-color l 5c8440 64 0
-color L 3b5f30 22 0
+color l 5c8440 64 1
+color L 3b5f30 22 1
 rows AABBCDEFGHSsSaagrrRP
 sprite sun 0
 ..yyyy..
@@ -383,7 +385,7 @@ sprite jar 5
 .ttT.
 .ttT.
 ..T..
-..K..
+..X..
 ..p..
 .mmm.
 .mmmp
@@ -396,7 +398,7 @@ p..p.
 .ttT.
 .ttT.
 ..T..
-..K..
+..X..
 ..p..
 .mmm.
 .mmmp
@@ -409,7 +411,7 @@ sprite jar2 5
 .bbk.
 .bbk.
 ..k..
-..K..
+..X..
 ..p..
 .uuu.
 .uuup
@@ -422,7 +424,7 @@ p..p.
 .bbk.
 .bbk.
 ..k..
-..K..
+..X..
 ..p..
 .uuu.
 .uuup
@@ -432,7 +434,7 @@ p..p.
 sprite basket 5
 .bob.
 kkkkk
-..K..
+..X..
 ..p..
 .vvv.
 .vvvp
@@ -442,7 +444,7 @@ p..p.
 -
 .bob.
 kkkkk
-..K..
+..X..
 ..p..
 .vvv.
 .vvvp
@@ -450,7 +452,7 @@ kkkkk
 ..pp.
 ..p..
 sprite person 5
-..K..
+..X..
 ..p..
 .ccc.
 .cccp
@@ -458,7 +460,7 @@ sprite person 5
 .p.p.
 p..p.
 -
-..K..
+..X..
 ..p..
 .ccc.
 .cccp
@@ -466,13 +468,13 @@ p..p.
 ..pp.
 ..p..
 sprite child 7
-.K.
+.X.
 .p.
 oo.
 oop
 p.p
 -
-.K.
+.X.
 .p.
 oo.
 oop
@@ -491,8 +493,8 @@ sprite oxcart 3
 ....ttT.ttT.ttT..............
 .....t...t...t...............
 ....ttT.ttT.ttT..............
-....ttT.ttT.ttT.........K..K.
-..kbbbbkkkbbbbbk.........KK..
+....ttT.ttT.ttT.........X..X.
+..kbbbbkkkbbbbbk.........XX..
 ..kkkkkbKbkkkkkkk.mmmmmmmmmmm
 .....kbbKbbk....kmmmmmmmmmmKm
 .....kKKoKKk.....mmmmmmmmmMpp
@@ -503,8 +505,8 @@ sprite oxcart 3
 ....ttT.ttT.ttT..............
 .....t...t...t...............
 ....ttT.ttT.ttT..............
-....ttT.ttT.ttT.........K..K.
-..kbbbbkkkbbbbbk.........KK..
+....ttT.ttT.ttT.........X..X.
+..kbbbbkkkbbbbbk.........XX..
 ..kkkkkbbbkkkkkkk.mmmmmmmmmmm
 .....kbKbKbk....kmmmmmmmmmmKm
 .....kbbobbk.....mmmmmmmmmMpp
@@ -513,7 +515,7 @@ sprite oxcart 3
 .......kkk......n...n.n...n..
 sprite chariot 6
 ............................
-....K.......................
+....X.......................
 ....p...................K.K.
 .cccmm.................KNNN.
 ccccmppKKKKK..........KNNNNN
@@ -526,7 +528,7 @@ c...mm.oo...K.NNNNNNNNNNN...
 ....KKK.....N.............N.
 -
 ............................
-....K.......................
+....X.......................
 ....p...................K.K.
 .cccmm.................KNNN.
 ccccmppKKKKK..........KNNNNN
@@ -555,8 +557,8 @@ place glint 2 192 96 10
 place glint 2 192 120 10
 place glint 2 192 144 10
 place glint 2 192 168 10
-place ship 3.5 230 55 2
-place boat 3.5 230 100 5
+place ship 3.5 230 80 2
+place boat 3.5 230 40 5
 place ship 3.5 230 160 2
 place olive 4.5 240 187 8
 place hut 4.5 240 169 4
@@ -574,18 +576,18 @@ place column 4.5 240 11 8
 place jungle 4.5 240 234 7
 place maya 4.5 240 204 1
 place oxcart 8 200 95 8
-place jar 8 200 62 6
-place jar2 8 200 52 6
+place jar 8 200 86 6
+place jar2 8 200 76 6
 place dog 8 200 132 15
 place child 8 200 140 13
 place person 8 200 150 11
 place basket 8 200 20 9
 place jar 8 200 172 6
 place jar2 8 200 182 6
-place chariot 17 420 30 7
+place chariot 17 420 5 7
 end hills -75 6
-end sun 30 4
 end mount 24 4
+end sun 30 1
 end ship -58 2
 end boat 46 5
 end column -30 8
@@ -611,21 +613,25 @@ function hex(text, i, n) {
 function code(rgb, small) {
   return rich ? "2;" hex(substr(rgb, 1, 2)) ";" hex(substr(rgb, 3, 2)) ";" hex(substr(rgb, 5, 2)) : "5;" small
 }
-function put(name, x, y, n, i, j, row, from, to, c) {
+function put(name, x, y, limit, n, i, j, row, from, to, c) {
   n = pictures[name]
   n = name SUBSEP (int(clock * rate[name]) % n)
   for (j = 0; j < high[n]; j++) {
     if (y + j < 0 || y + j >= tall) continue
     row = pixel[n, j]
     from = x < 0 ? 1 - x : 1
-    to = length(row); if (x + to > wide) to = wide - x
+    to = length(row); if (x + to > limit) to = limit - x
     for (i = from; i <= to; i++) if ((c = substr(row, i, 1)) != ".") cell[y + j, x + i - 1] = c
   }
 }
-function scene(last, i, x, y, a, b, out, fg, bg) {
+# The last picture comes from the left, up to the column `edge`.
+function scene(edge, i, x, y, a, b, out, fg, bg) {
   for (y = 0; y < tall; y++) { a = substr(rows, y + 1, 1); for (x = 0; x < wide; x++) cell[y, x] = a }
-  if (last) for (i = 0; i < ends; i++) put(endName[i], int(wide / 2) + endX[i], endY[i])
-  else for (i = 0; i < places; i++) put(name[i], int(startX[i] + speed[i] * clock) % loop[i] - 60, startY[i])
+  if (edge < wide) for (i = 0; i < places; i++) put(name[i], int(startX[i] + speed[i] * clock) % loop[i] - 60, startY[i], wide)
+  if (edge > 0) {
+    for (y = 0; y < tall; y++) { a = substr(rows, y + 1, 1); for (x = 0; x < edge; x++) cell[y, x] = a }
+    for (i = 0; i < ends; i++) put(endName[i], int(wide / 2) + endX[i], endY[i], edge)
+  }
   for (y = 0; y < tall; y += 2) {
     fg = bg = ""
     for (x = 0; x < wide; x++) {
@@ -673,6 +679,7 @@ $1 == "-" { frame = now SUBSEP pictures[now]++; next }
 NF == 1 && now != "" { pixel[frame, high[frame] + 0] = $1; high[frame]++ }
 END {
   upper = "\342\226\200"; lower = "\342\226\204"; full = "\342\226\210"; left = "\342\226\214"; dots = "\342\226\221"
+  look = ENVIRON["TERRA_LOOK"]
   headers = ENVIRON["TERRA_WORK"] "/headers"
   printf "\033[?25l"
   while (1) {
@@ -684,16 +691,16 @@ END {
     second = has[1]; bytes = has[2] + 0; ended = has[5]; key = has[6]; size = has[7] + 0
     text = line
     for (i = 0; i < 7; i++) sub(/^[^ ]+ +/, "", text)
-    if (columns != "" && has[4] + 0 != columns) {
-      # The window has a new width, and its old lines can now take more than one line each.
-      up = lines * int((wide + 5) / (has[4] > 0 ? has[4] : 1) + 1)
+    if (has[4] < 24) exit 1
+    big = has[4] >= 60 && has[3] >= 18
+    if (lines && (has[4] != columns || big != was)) {
+      # In a narrower window, each old line can now take more than one line.
+      up = lines * int((wide + has[4] - 1) / has[4])
       if (up > has[3] - 1) up = has[3] - 1
-      if (up > 0) printf "\033[%dA\033[J", up
+      printf "\033[%dA\r\033[J", up
       lines = 0
     }
-    columns = has[4] + 0
-    if (columns < 24) exit 1
-    big = columns >= 60 && has[3] >= 18
+    columns = has[4]; was = big
     wide = columns - 1; if (wide > 120) wide = 120
     clock += 0.08
     part = -1; detail = ""
@@ -704,7 +711,9 @@ END {
       if (began == "") { began = second; past[0] = bytes }
       # The speed of the last five seconds, not of one lucky moment.
       now = second - began
-      if (!(now in past)) { past[now] = bytes; for (i = now - 1; !(i in past); i--) past[i] = bytes }
+      # The clock of a computer can jump while it sets itself. Then the speed begins again.
+      if (now < last || now > last + 60) { began = second; now = last = 0; past[0] = bytes }
+      for (; last < now; last++) past[last + 1] = bytes
       since = now > 5 ? now - 5 : 0
       if (now > 0) pace = (bytes - past[since]) / (now - since)
       detail = size ? mega(bytes) " of " mega(size) " MB" : mega(bytes) " MB"
@@ -723,14 +732,16 @@ END {
       if ((getline version < (ENVIRON["TERRA_WORK"] "/version")) > 0) version = version " "
       text = "Terra Imperii " version "is ready. Open it from your applications."
     }
+    if (ended == "end0") { edge += int(wide / 9) + 1; if (edge > wide || !big) edge = wide }
+    final = ended != "0" && (ended != "end0" || edge == wide)
     line = sprintf("%-26s %s", text, detail)
     # Only the last sentence may take two lines, because nothing moves above it later.
-    out = (big ? scene(ended == "end0") "\033[K\n" : "") bar(part, wide - 5) "\033[K\n" (ended == "0" ? substr(line, 1, wide) : line) "\033[K\n"
+    out = (big ? scene(edge) "\033[K\n" : "") bar(part, wide - 5) "\033[K\n" (final ? line : substr(line, 1, wide)) "\033[K\n"
     # The two signs around it ask new terminals to show the whole picture at once.
     printf "%s", "\033[?2026h" (lines ? "\033[" lines "A\r" : "") out "\033[?2026l"
     fflush()
     lines = big ? tall / 2 + 3 : 2
-    if (ended != "0") exit 0
+    if (final) exit 0
   }
 }
 '
@@ -744,7 +755,7 @@ main() {
   if can_draw; then
     picture=1
     (
-      trap 'echo $? > "$work/end"' EXIT
+      trap 'echo $? > "$work/end.new"; mv "$work/end.new" "$work/end"' EXIT
       trap 'if [ -n "$child" ]; then kill "$child"; fi; exit 143' TERM
       install_game
     ) < /dev/null > /dev/null 2> "$work/errors" &
@@ -753,8 +764,8 @@ main() {
     case "${COLORTERM:-}${WT_SESSION:+truecolor}" in *truecolor* | *24bit*) rich=1 ;; esac
     color=1
     if [ -n "${NO_COLOR:-}" ]; then color=0; fi
-    if ! art | TERRA_WORK="$work" TERRA_ZIP="$zip" TERRA_VERSIONS="$root/versions" TERRA_ID="$$" TERRA_WORKER="$worker" LC_ALL=C \
-      awk -v look="exec 2> /dev/null$look" -v rich="$rich" -v color="$color" "$draw" 2> /dev/null; then
+    if ! art | TERRA_WORK="$work" TERRA_ZIP="$zip" TERRA_VERSIONS="$root/versions" TERRA_ID="$$" TERRA_WORKER="$worker" TERRA_LOOK="exec 2> /dev/null$look" LC_ALL=C \
+      awk -v rich="$rich" -v color="$color" "$draw" 2> /dev/null; then
       # The picture failed, but the work goes on.
       printf '\033[0m\033[?25h\n'
       said=""
@@ -770,6 +781,8 @@ main() {
     worker=""
     if [ "$code" != 0 ]; then
       cat "$work/errors" >&2
+      # On a full disk, not even the error finds a place.
+      [ -s "$work/errors" ] || echo "The installer could not write into $work or $root. Is the disk full?" >&2
       echo "Terra Imperii is not installed." >&2
       exit 1
     fi

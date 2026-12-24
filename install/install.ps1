@@ -15,10 +15,10 @@ $install = {
         finally { $file.Dispose() }
     }
     function Step($key, $text) {
-        $state.Done = 0L; $state.Size = 0L; $state.Text = $text; $state.Key = $key
+        $state.File = $null; $state.Size = 0L; $state.Text = $text; $state.Key = $key
         $state.Steps.Enqueue($text)
     }
-    # Its own loop, because Invoke-WebRequest does not tell how far it is.
+    # Not Invoke-WebRequest, because it does not tell the size. The picture measures the file.
     function Save-File($name) {
         $request = [Net.WebRequest]::Create("$from/$name")
         $state.Request = $request
@@ -26,14 +26,10 @@ $install = {
         try {
             if ($answer.ContentLength -gt 0) { $state.Size = $answer.ContentLength }
             $in = $answer.GetResponseStream()
-            $out = [IO.File]::Create((Join-Path $work $name))
-            try {
-                $part = New-Object byte[] 262144
-                while (($count = $in.Read($part, 0, $part.Length)) -gt 0) {
-                    $out.Write($part, 0, $count)
-                    $state.Done += $count
-                }
-            }
+            $state.Stream = $in
+            $state.File = Join-Path $work $name
+            $out = [IO.File]::Create($state.File)
+            try { $in.CopyTo($out, 262144) }
             finally { $out.Dispose() }
         }
         finally { $answer.Dispose() }
@@ -43,58 +39,51 @@ $install = {
     $zip = 'terra-imperii-windows-x64.zip'
     $launcher = 'terra-imperii-launcher-windows-x64.exe'
     $work = Join-Path ([IO.Path]::GetTempPath()) ('terra-' + [guid]::NewGuid())
-    $fresh = $null
-    try {
-        New-Item -ItemType Directory -Force $work, (Join-Path $root 'versions') | Out-Null
-        Step 'list' 'Downloading the list of files'
-        Save-File 'SHA256SUMS'
-        $sums = Get-Content (Join-Path $work 'SHA256SUMS')
-        if (@($sums)[0] -notmatch '^# version (\d+\.\d+\.\d+)$') { throw 'The release has no version.' }
-        $version = $Matches[1]
-        $state.Version = $version
-        Step 'city' 'Downloading the city'
-        Save-File $zip
-        Step 'launcher' 'Downloading the launcher'
-        Save-File $launcher
-        Step 'check' 'Checking each file'
-        foreach ($name in $zip, $launcher) {
-            $hash = Get-Sha256 (Join-Path $work $name)
-            if ($sums -notcontains "$hash  $name") { throw "$name is damaged. Try again." }
-        }
-        $target = Join-Path $root "versions\$version"
-        # Always a fresh copy, so this command also repairs a damaged game.
-        $fresh = "$target.$([guid]::NewGuid().ToString('N')).tmp"
-        Step 'unpack' 'Unpacking the city'
-        $list = [IO.Compression.ZipFile]::OpenRead((Join-Path $work $zip))
-        try { foreach ($entry in $list.Entries) { $state.Size += $entry.Length } }
-        finally { $list.Dispose() }
-        # The picture measures this folder, so the unpacking itself is the plain one of Windows.
-        $state.Fresh = $fresh
-        [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $work $zip), $fresh)
-        Step 'place' 'Adding the game to the Start menu'
-        if (Test-Path $target) {
-            try { Remove-Item -Recurse -Force $target }
-            catch { throw 'Close Terra Imperii, then run this command again.' }
-        }
-        Move-Item $fresh $target
-        $program = Join-Path $root 'TerraImperii.exe'
-        Copy-Item (Join-Path $work $launcher) $program -Force
-        if (-not $env:TERRA_NO_SHORTCUT) {
-            $menu = if ($env:TERRA_SHORTCUT_DIR) { $env:TERRA_SHORTCUT_DIR } else { [Environment]::GetFolderPath('Programs') }
-            $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'Terra Imperii.lnk'))
-            $link.TargetPath = $program
-            $link.WorkingDirectory = $root
-            # The launcher stays in its place. An update deletes the folder of an old version.
-            $link.IconLocation = "$program,0"
-            $link.Save()
-        }
-        $state.Ready = $true
+    $state.Work = $work
+    New-Item -ItemType Directory -Force $work, (Join-Path $root 'versions') | Out-Null
+    Step 'list' 'Downloading the list of files'
+    Save-File 'SHA256SUMS'
+    $sums = Get-Content (Join-Path $work 'SHA256SUMS')
+    if (@($sums)[0] -notmatch '^# version (\d+\.\d+\.\d+)$') { throw 'The release has no version.' }
+    $version = $Matches[1]
+    $state.Version = $version
+    Step 'city' 'Downloading the city'
+    Save-File $zip
+    Step 'launcher' 'Downloading the launcher'
+    Save-File $launcher
+    Step 'check' 'Checking each file'
+    foreach ($name in $zip, $launcher) {
+        $hash = Get-Sha256 (Join-Path $work $name)
+        if ($sums -notcontains "$hash  $name") { throw "$name is damaged. Try again." }
     }
-    finally {
-        foreach ($rest in $work, $fresh) {
-            if ($rest -and (Test-Path $rest)) { Remove-Item -Recurse -Force $rest -ErrorAction SilentlyContinue }
-        }
+    $target = Join-Path $root "versions\$version"
+    # Always a fresh copy, so this command also repairs a damaged game.
+    $fresh = "$target.$([guid]::NewGuid().ToString('N')).tmp"
+    Step 'unpack' 'Unpacking the city'
+    $list = [IO.Compression.ZipFile]::OpenRead((Join-Path $work $zip))
+    try { foreach ($entry in $list.Entries) { $state.Size += $entry.Length } }
+    finally { $list.Dispose() }
+    # The picture measures this folder, so the unpacking itself is the plain one of Windows.
+    $state.Fresh = $fresh
+    [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $work $zip), $fresh)
+    Step 'place' 'Adding the game to the Start menu'
+    if (Test-Path $target) {
+        try { Remove-Item -Recurse -Force $target }
+        catch { throw 'Close Terra Imperii, then run this command again.' }
     }
+    Move-Item $fresh $target
+    $program = Join-Path $root 'TerraImperii.exe'
+    Copy-Item (Join-Path $work $launcher) $program -Force
+    if (-not $env:TERRA_NO_SHORTCUT) {
+        $menu = if ($env:TERRA_SHORTCUT_DIR) { $env:TERRA_SHORTCUT_DIR } else { [Environment]::GetFolderPath('Programs') }
+        $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'Terra Imperii.lnk'))
+        $link.TargetPath = $program
+        $link.WorkingDirectory = $root
+        # The launcher stays in its place. An update deletes the folder of an old version.
+        $link.IconLocation = "$program,0"
+        $link.Save()
+    }
+    $state.Ready = $true
 }
 
 # `bun run installer-art` writes these lines from art/installer/frieze.txt.
@@ -107,8 +96,8 @@ color E 86a799 108 0
 color F a9bb9f 151 0
 color G cfcba0 187 0
 color H ecd59b 222 0
-color y fff0c0 230 1
-color Y ffdc8c 222 1
+color y fff0c0 230 0
+color Y ffdc8c 222 0
 color W e4e2cd 188 0
 color h 86a08c 108 0
 color i 6f8d7c 65 0
@@ -118,8 +107,8 @@ color w 9fcbc2 116 1
 color a 7f8c4a 107 0
 color g 6c7a3f 64 0
 color q 58672f 58 0
-color r cfae7c 180 1
-color R b48e5d 137 0
+color r cfae7c 180 0
+color R b48e5d 137 1
 color P 8a6a43 94 0
 color m f6efe0 230 1
 color M d6c8ae 187 1
@@ -138,14 +127,15 @@ color f ffb233 214 1
 color x f0702a 202 1
 color z fff3a8 229 1
 color j b9b9a8 250 0
-color N 7d3f22 130 1
+color X 33211a 235 1
+color N 9aa0a4 248 1
 color O c9b98a 144 0
 color Q a99c78 101 0
 color d e9c987 222 1
 color e c79a5c 179 1
 color I 94703f 136 0
-color l 5c8440 64 0
-color L 3b5f30 22 0
+color l 5c8440 64 1
+color L 3b5f30 22 1
 rows AABBCDEFGHSsSaagrrRP
 sprite sun 0
 ..yyyy..
@@ -388,7 +378,7 @@ sprite jar 5
 .ttT.
 .ttT.
 ..T..
-..K..
+..X..
 ..p..
 .mmm.
 .mmmp
@@ -401,7 +391,7 @@ p..p.
 .ttT.
 .ttT.
 ..T..
-..K..
+..X..
 ..p..
 .mmm.
 .mmmp
@@ -414,7 +404,7 @@ sprite jar2 5
 .bbk.
 .bbk.
 ..k..
-..K..
+..X..
 ..p..
 .uuu.
 .uuup
@@ -427,7 +417,7 @@ p..p.
 .bbk.
 .bbk.
 ..k..
-..K..
+..X..
 ..p..
 .uuu.
 .uuup
@@ -437,7 +427,7 @@ p..p.
 sprite basket 5
 .bob.
 kkkkk
-..K..
+..X..
 ..p..
 .vvv.
 .vvvp
@@ -447,7 +437,7 @@ p..p.
 -
 .bob.
 kkkkk
-..K..
+..X..
 ..p..
 .vvv.
 .vvvp
@@ -455,7 +445,7 @@ kkkkk
 ..pp.
 ..p..
 sprite person 5
-..K..
+..X..
 ..p..
 .ccc.
 .cccp
@@ -463,7 +453,7 @@ sprite person 5
 .p.p.
 p..p.
 -
-..K..
+..X..
 ..p..
 .ccc.
 .cccp
@@ -471,13 +461,13 @@ p..p.
 ..pp.
 ..p..
 sprite child 7
-.K.
+.X.
 .p.
 oo.
 oop
 p.p
 -
-.K.
+.X.
 .p.
 oo.
 oop
@@ -496,8 +486,8 @@ sprite oxcart 3
 ....ttT.ttT.ttT..............
 .....t...t...t...............
 ....ttT.ttT.ttT..............
-....ttT.ttT.ttT.........K..K.
-..kbbbbkkkbbbbbk.........KK..
+....ttT.ttT.ttT.........X..X.
+..kbbbbkkkbbbbbk.........XX..
 ..kkkkkbKbkkkkkkk.mmmmmmmmmmm
 .....kbbKbbk....kmmmmmmmmmmKm
 .....kKKoKKk.....mmmmmmmmmMpp
@@ -508,8 +498,8 @@ sprite oxcart 3
 ....ttT.ttT.ttT..............
 .....t...t...t...............
 ....ttT.ttT.ttT..............
-....ttT.ttT.ttT.........K..K.
-..kbbbbkkkbbbbbk.........KK..
+....ttT.ttT.ttT.........X..X.
+..kbbbbkkkbbbbbk.........XX..
 ..kkkkkbbbkkkkkkk.mmmmmmmmmmm
 .....kbKbKbk....kmmmmmmmmmmKm
 .....kbbobbk.....mmmmmmmmmMpp
@@ -518,7 +508,7 @@ sprite oxcart 3
 .......kkk......n...n.n...n..
 sprite chariot 6
 ............................
-....K.......................
+....X.......................
 ....p...................K.K.
 .cccmm.................KNNN.
 ccccmppKKKKK..........KNNNNN
@@ -531,7 +521,7 @@ c...mm.oo...K.NNNNNNNNNNN...
 ....KKK.....N.............N.
 -
 ............................
-....K.......................
+....X.......................
 ....p...................K.K.
 .cccmm.................KNNN.
 ccccmppKKKKK..........KNNNNN
@@ -560,8 +550,8 @@ place glint 2 192 96 10
 place glint 2 192 120 10
 place glint 2 192 144 10
 place glint 2 192 168 10
-place ship 3.5 230 55 2
-place boat 3.5 230 100 5
+place ship 3.5 230 80 2
+place boat 3.5 230 40 5
 place ship 3.5 230 160 2
 place olive 4.5 240 187 8
 place hut 4.5 240 169 4
@@ -579,18 +569,18 @@ place column 4.5 240 11 8
 place jungle 4.5 240 234 7
 place maya 4.5 240 204 1
 place oxcart 8 200 95 8
-place jar 8 200 62 6
-place jar2 8 200 52 6
+place jar 8 200 86 6
+place jar2 8 200 76 6
 place dog 8 200 132 15
 place child 8 200 140 13
 place person 8 200 150 11
 place basket 8 200 20 9
 place jar 8 200 172 6
 place jar2 8 200 182 6
-place chariot 17 420 30 7
+place chariot 17 420 5 7
 end hills -75 6
-end sun 30 4
 end mount 24 4
+end sun 30 1
 end ship -58 2
 end boat 46 5
 end column -30 8
@@ -635,24 +625,28 @@ $draw = {
             }
         }
     }
-    function Put($name, $x, $y) {
+    function Put($name, $x, $y, $limit) {
         $all = $pictures[$name]
         foreach ($runs in $all[[int][Math]::Floor($clock.Elapsed.TotalSeconds * $rate[$name]) % $all.Count]) {
             if ($y -ge 0 -and $y -lt $tall) {
                 foreach ($run in $runs) {
                     $from = $x + $run[0]; $skip = 0; $count = $run[1].Length
                     if ($from -lt 0) { $skip = -$from; $count -= $skip; $from = 0 }
-                    if ($from + $count -gt $wide) { $count = $wide - $from }
+                    if ($from + $count -gt $limit) { $count = $limit - $from }
                     if ($count -gt 0) { [Array]::Copy($run[1], $skip, $cells[$y], $from, $count) }
                 }
             }
             $y++
         }
     }
-    function Add-Scene($out, $last) {
+    # The last picture comes from the left, up to the column $edge.
+    function Add-Scene($out, $edge) {
         $cells = @(foreach ($letter in $rows.ToCharArray()) { , ([string]$letter * $wide).ToCharArray() })
-        if ($last) { foreach ($thing in $ends) { Put $thing[0] ([int][Math]::Floor($wide / 2) + $thing[1]) $thing[2] } }
-        else { foreach ($thing in $places) { Put $thing[0] ([int][Math]::Floor($thing[3] + $thing[1] * $clock.Elapsed.TotalSeconds) % $thing[2] - 60) $thing[4] } }
+        if ($edge -lt $wide) { foreach ($thing in $places) { Put $thing[0] ([int][Math]::Floor($thing[3] + $thing[1] * $clock.Elapsed.TotalSeconds) % $thing[2] - 60) $thing[4] $wide } }
+        if ($edge -gt 0) {
+            for ($y = 0; $y -lt $tall; $y++) { [Array]::Copy(([string]$rows[$y] * $edge).ToCharArray(), $cells[$y], $edge) }
+            foreach ($thing in $ends) { Put $thing[0] ([int][Math]::Floor($wide / 2) + $thing[1]) $thing[2] $edge }
+        }
         for ($y = 0; $y -lt $tall; $y += 2) {
             $top = $cells[$y]; $under = $cells[$y + 1]; $front = -1; $back = -1
             for ($x = 0; $x -lt $wide; $x++) {
@@ -689,23 +683,24 @@ $draw = {
     $plain = if ($color) { "$escape[0m" } else { '' }
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $past = New-Object Collections.Queue
-    $lines = 0; $columns = 0; $unpacked = 0L; $measured = -1.0
+    $lines = 0; $columns = 0; $unpacked = 0L; $measured = -1.0; $edge = 0; $was = $false
     $Host.UI.Write("$escape[?25l")
     while ($true) {
         $start = $clock.Elapsed.TotalSeconds
         # First the end, then the rest. In the other order, the last picture could show an older step.
         $ended = $job.IsCompleted
-        $key = $state.Key; $done = $state.Done; $size = $state.Size; $text = $state.Text
+        $key = $state.Key; $file = $state.File; $size = $state.Size; $text = $state.Text
+        $done = if ($file -and [IO.File]::Exists($file)) { (New-Object IO.FileInfo $file).Length } else { 0L }
         $width = [Console]::WindowWidth; $height = [Console]::WindowHeight
         if ($width -lt 24) { throw 'The window is too narrow.' }
-        if ($columns -and $width -ne $columns) {
-            # The window has a new width, and its old lines can now take more than one line each.
-            $up = [Math]::Min($height - 1, $lines * ([int][Math]::Floor(($wide + 5) / $width) + 1))
-            $Host.UI.Write("$escape[${up}A$escape[J")
+        $big = $width -ge 60 -and $height -ge 18
+        if ($lines -and ($width -ne $columns -or $big -ne $was)) {
+            # In a narrower window, each old line can now take more than one line.
+            $up = [Math]::Min($height - 1, $lines * [int][Math]::Ceiling($wide / $width))
+            $Host.UI.Write("$escape[${up}A`r$escape[J")
             $lines = 0
         }
-        $columns = $width
-        $big = $width -ge 60 -and $height -ge 18
+        $columns = $width; $was = $big
         $wide = [Math]::Min(120, $width - 1)
         $part = -1.0; $detail = ''
         switch ($key) {
@@ -741,25 +736,26 @@ $draw = {
             'place' { $part = 0.99 }
         }
         $ready = $ended -and $state.Ready
-        if ($ready) { $part = 1; $detail = ''; $text = "Terra Imperii $($state.Version) is ready. Open it from the Start menu." }
+        if ($ready) { $part = 1; $detail = ''; $text = "Terra Imperii $($state.Version) is ready. Open it from the Start menu."; $edge = if ($big) { [Math]::Min($wide, $edge + [int][Math]::Floor($wide / 9) + 1) } else { $wide } }
+        $final = $ended -and (-not $ready -or $edge -eq $wide)
         # The two signs around it ask new terminals to show the whole picture at once.
         $out = New-Object Text.StringBuilder "$escape[?2026h"
         if ($lines) { [void]$out.Append("$escape[${lines}A`r") }
-        if ($big) { Add-Scene $out $ready; [void]$out.Append("$escape[K`n") }
+        if ($big) { Add-Scene $out $edge; [void]$out.Append("$escape[K`n") }
         $line = ('{0,-26} {1}' -f $text, $detail)
         # Only the last sentence may take two lines, because nothing moves above it later.
-        if (-not $ended -and $line.Length -gt $wide) { $line = $line.Substring(0, $wide) }
+        if (-not $final -and $line.Length -gt $wide) { $line = $line.Substring(0, $wide) }
         [void]$out.Append((Get-Bar $part ($wide - 5)) + "$escape[K`n$line$escape[K`n$escape[?2026l")
         $Host.UI.Write($out.ToString())
         $lines = if ($big) { $tall / 2 + 3 } else { 2 }
-        if ($ended) { return }
+        if ($final) { return }
         $wait = [int](80 - ($clock.Elapsed.TotalSeconds - $start) * 1000)
-        [void]$job.AsyncWaitHandle.WaitOne([Math]::Max(10, $wait))
+        if ($ended) { Start-Sleep -Milliseconds ([Math]::Max(10, $wait)) } else { [void]$job.AsyncWaitHandle.WaitOne([Math]::Max(10, $wait)) }
     }
 }
 
 $state = [hashtable]::Synchronized(@{
-        Key = 'list'; Text = 'Starting'; Done = 0L; Size = 0L; Fresh = $null; Version = ''; Ready = $false; Request = $null
+        Key = 'list'; Text = 'Starting'; File = $null; Size = 0L; Work = $null; Fresh = $null; Version = ''; Ready = $false; Request = $null; Stream = $null
         Steps = [Collections.Queue]::Synchronized((New-Object Collections.Queue))
     })
 $worker = [PowerShell]::Create()
@@ -781,18 +777,31 @@ try {
         } until ($ended)
     }
     try { [void]$worker.EndInvoke($job) }
-    # Only the plain words, with no "Exception calling" around them.
-    catch { throw $_.Exception.GetBaseException().Message }
+    catch {
+        # Only the plain words, with no "Exception calling" around them.
+        $reason = $_.Exception.GetBaseException().Message + ' Terra Imperii is not installed.'
+        # A program that starts this needs a real error. A player at the prompt needs only the words.
+        # Never `exit`: it would close the window of the player.
+        if ([Environment]::GetCommandLineArgs() -match '^[-/](c|com\w*|cwa|f|fi\w*|e|ec|en\w*)$') { throw $reason }
+        $Host.UI.WriteErrorLine($reason)
+        return
+    }
     if (-not $drawing) { Write-Host "Terra Imperii $($state.Version) is ready. Open it from the Start menu." }
 }
 finally {
     # Also after Ctrl+C. The colors and the cursor come back first, because the work can need a moment to stop.
     if ($picture) { [Console]::Write([string][char]27 + '[0m' + [char]27 + '[?25h') }
     if (-not $job.IsCompleted) {
-        # A program that waits for the network does not hear the stop, so the request ends too.
-        if ($state.Request) { try { $state.Request.Abort() } catch { } }
+        # A program that waits for the network does not hear the stop, so the connection ends too.
+        # Windows PowerShell needs the first line for it, and PowerShell 7 the second.
+        try { $state.Request.Abort() } catch { }
+        try { $state.Stream.Dispose() } catch { }
         $worker.Stop()
     }
     $worker.Dispose()
+    # Here and not in the work, because a stopped program does not always end its own cleaning.
+    foreach ($rest in $state.Work, $state.Fresh) {
+        if ($rest -and [IO.Directory]::Exists($rest)) { try { [IO.Directory]::Delete($rest, $true) } catch { } }
+    }
 }
 }

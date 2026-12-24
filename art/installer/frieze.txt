@@ -12,8 +12,8 @@ color E 86a799 108 0
 color F a9bb9f 151 0
 color G cfcba0 187 0
 color H ecd59b 222 0
-color y fff0c0 230 1
-color Y ffdc8c 222 1
+color y fff0c0 230 0
+color Y ffdc8c 222 0
 color W e4e2cd 188 0
 color h 86a08c 108 0
 color i 6f8d7c 65 0
@@ -23,8 +23,8 @@ color w 9fcbc2 116 1
 color a 7f8c4a 107 0
 color g 6c7a3f 64 0
 color q 58672f 58 0
-color r cfae7c 180 1
-color R b48e5d 137 0
+color r cfae7c 180 0
+color R b48e5d 137 1
 color P 8a6a43 94 0
 color m f6efe0 230 1
 color M d6c8ae 187 1
@@ -43,14 +43,15 @@ color f ffb233 214 1
 color x f0702a 202 1
 color z fff3a8 229 1
 color j b9b9a8 250 0
-color N 7d3f22 130 1
+color X 33211a 235 1
+color N 9aa0a4 248 1
 color O c9b98a 144 0
 color Q a99c78 101 0
 color d e9c987 222 1
 color e c79a5c 179 1
 color I 94703f 136 0
-color l 5c8440 64 0
-color L 3b5f30 22 0
+color l 5c8440 64 1
+color L 3b5f30 22 1
 rows AABBCDEFGHSsSaagrrRP
 sprite sun 0
 ..yyyy..
@@ -293,7 +294,7 @@ sprite jar 5
 .ttT.
 .ttT.
 ..T..
-..K..
+..X..
 ..p..
 .mmm.
 .mmmp
@@ -306,7 +307,7 @@ p..p.
 .ttT.
 .ttT.
 ..T..
-..K..
+..X..
 ..p..
 .mmm.
 .mmmp
@@ -319,7 +320,7 @@ sprite jar2 5
 .bbk.
 .bbk.
 ..k..
-..K..
+..X..
 ..p..
 .uuu.
 .uuup
@@ -332,7 +333,7 @@ p..p.
 .bbk.
 .bbk.
 ..k..
-..K..
+..X..
 ..p..
 .uuu.
 .uuup
@@ -342,7 +343,7 @@ p..p.
 sprite basket 5
 .bob.
 kkkkk
-..K..
+..X..
 ..p..
 .vvv.
 .vvvp
@@ -352,7 +353,7 @@ p..p.
 -
 .bob.
 kkkkk
-..K..
+..X..
 ..p..
 .vvv.
 .vvvp
@@ -360,7 +361,7 @@ kkkkk
 ..pp.
 ..p..
 sprite person 5
-..K..
+..X..
 ..p..
 .ccc.
 .cccp
@@ -368,7 +369,7 @@ sprite person 5
 .p.p.
 p..p.
 -
-..K..
+..X..
 ..p..
 .ccc.
 .cccp
@@ -376,13 +377,13 @@ p..p.
 ..pp.
 ..p..
 sprite child 7
-.K.
+.X.
 .p.
 oo.
 oop
 p.p
 -
-.K.
+.X.
 .p.
 oo.
 oop
@@ -401,8 +402,8 @@ sprite oxcart 3
 ....ttT.ttT.ttT..............
 .....t...t...t...............
 ....ttT.ttT.ttT..............
-....ttT.ttT.ttT.........K..K.
-..kbbbbkkkbbbbbk.........KK..
+....ttT.ttT.ttT.........X..X.
+..kbbbbkkkbbbbbk.........XX..
 ..kkkkkbKbkkkkkkk.mmmmmmmmmmm
 .....kbbKbbk....kmmmmmmmmmmKm
 .....kKKoKKk.....mmmmmmmmmMpp
@@ -413,8 +414,8 @@ sprite oxcart 3
 ....ttT.ttT.ttT..............
 .....t...t...t...............
 ....ttT.ttT.ttT..............
-....ttT.ttT.ttT.........K..K.
-..kbbbbkkkbbbbbk.........KK..
+....ttT.ttT.ttT.........X..X.
+..kbbbbkkkbbbbbk.........XX..
 ..kkkkkbbbkkkkkkk.mmmmmmmmmmm
 .....kbKbKbk....kmmmmmmmmmmKm
 .....kbbobbk.....mmmmmmmmmMpp
@@ -423,7 +424,7 @@ sprite oxcart 3
 .......kkk......n...n.n...n..
 sprite chariot 6
 ............................
-....K.......................
+....X.......................
 ....p...................K.K.
 .cccmm.................KNNN.
 ccccmppKKKKK..........KNNNNN
@@ -436,7 +437,7 @@ c...mm.oo...K.NNNNNNNNNNN...
 ....KKK.....N.............N.
 -
 ............................
-....K.......................
+....X.......................
 ....p...................K.K.
 .cccmm.................KNNN.
 ccccmppKKKKK..........KNNNNN
@@ -465,8 +466,8 @@ place glint 2 192 96 10
 place glint 2 192 120 10
 place glint 2 192 144 10
 place glint 2 192 168 10
-place ship 3.5 230 55 2
-place boat 3.5 230 100 5
+place ship 3.5 230 80 2
+place boat 3.5 230 40 5
 place ship 3.5 230 160 2
 place olive 4.5 240 187 8
 place hut 4.5 240 169 4
@@ -484,18 +485,18 @@ place column 4.5 240 11 8
 place jungle 4.5 240 234 7
 place maya 4.5 240 204 1
 place oxcart 8 200 95 8
-place jar 8 200 62 6
-place jar2 8 200 52 6
+place jar 8 200 86 6
+place jar2 8 200 76 6
 place dog 8 200 132 15
 place child 8 200 140 13
 place person 8 200 150 11
 place basket 8 200 20 9
 place jar 8 200 172 6
 place jar2 8 200 182 6
-place chariot 17 420 30 7
+place chariot 17 420 5 7
 end hills -75 6
-end sun 30 4
 end mount 24 4
+end sun 30 1
 end ship -58 2
 end boat 46 5
 end column -30 8

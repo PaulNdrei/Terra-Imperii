@@ -22,9 +22,13 @@ public sealed record Culture(Civilization Civilization)
     /// <summary>What the people of a city build, and how.</summary>
     public static PeopleKind PeopleOf(World world, int city = Ownership.FirstCity) => PeopleKinds.Of(Of(world, city));
 
-    /// <summary>A building as the people of the city make it. A building keeps this look also when the city changes.</summary>
-    public static Building Plan(World world, BuildingType type, int column, int row, int turn, int city = Ownership.FirstCity) =>
-        new(type, column, row, turn) { Builders = Of(world, city) };
+    /// <summary>A building as the city makes it: in its own way, or in the way of the people who invented it. It keeps this look also when the city changes.</summary>
+    public static Building Plan(World world, Design design, int column, int row, int turn, int city = Ownership.FirstCity) =>
+        new(design.Type, column, row, turn) { Builders = design.People ?? Of(world, city) };
+
+    /// <summary>What a city chooses to get such a building.</summary>
+    public static Design DesignOf(World world, Building building, int city = Ownership.FirstCity) =>
+        new(building.Type, building.Builders == Of(world, city) ? null : building.Builders);
 
     internal static void Settle(World world, Civilization civilization, int city = Ownership.FirstCity) =>
         world.Set(Home(world, city)!.Value, new Culture(civilization));

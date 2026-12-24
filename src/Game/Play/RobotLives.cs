@@ -110,7 +110,12 @@ internal sealed partial class Robot
         var found = what == "grave"
             ? world.All<Grave>().Where(item => item.Component.IsLaid && world.Has<Position>(item.Entity)).Select(item => item.Entity).LastOrDefault()
             : Candidates(what).FirstOrDefault(CanClick);
-        return found.Id == 0 ? null : shown(found.Id) is { } drawn ? new(drawn.X, drawn.Z) : world.Get<Position>(found) is var at ? new(at.X / 1000f, at.Z / 1000f) : null;
+        if (found.Id != 0 && shown(found.Id) is { } drawn)
+        {
+            _floor = drawn.Y;
+            return new(drawn.X, drawn.Z);
+        }
+        return found.Id == 0 ? null : At(found.Id);
     }
 
     private IEnumerable<Entity> Candidates(string what) => (what == "told" ? Told() : play.World.Ours<Citizen>()

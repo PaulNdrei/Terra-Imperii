@@ -19,7 +19,7 @@ public sealed partial class GameView
     internal void CloseRoofs(bool isClosed)
     {
         _city.OnlyOpen = isClosed ? 0 : null;
-        _people.IsNear = isClosed;
+        _people.Camera = _people.Camera with { Near = isClosed };
     }
 
     /// <summary>The name and the place of the thing at a pixel.</summary>

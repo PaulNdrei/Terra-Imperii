@@ -59,6 +59,10 @@ window.spanish = {
     "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",
   "visitor.alt":
     "Una mujer de azul llega al almacén y espera en la puerta. Se abre una página con sus palabras y tres respuestas: darles la bienvenida, regalar un tronco o echarlos.",
+  "flock.title": "De la oveja a la capa",
+  "flock.text":
+    "Un pastor lleva el rebaño a la hierba fresca y lo trae a casa antes de la noche. En primavera las ovejas dan su lana, y con ella se teje ropa de abrigo. En invierno ves quién lleva ya una capa.",
+  "flock.alt": "Un pastor guía doce ovejas blancas por la hierba, junto al pueblo.",
   "achievements.title": "Gana a tu manera",
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",

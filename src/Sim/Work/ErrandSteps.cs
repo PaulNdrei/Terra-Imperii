@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
@@ -83,14 +84,14 @@ internal static class ErrandSteps
         {
             return null;
         }
-        var fits = isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Harvest && hands.Load == Good.Grain;
+        var fits = isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Harvest && IsCrop(world, hands.Load, errand.To);
         if (hands.Load != Good.None && !fits)
         {
             return Act.Drop(hands.Load, hands.Amount);
         }
         var keepsTool = isHaul
             ? (errand.Good == Good.Tool && hands.ToolHome == errand.From)
-                || (hands.ToolHome == 0 && (errand.Good == hands.Tool || (errand.Good is not (Good.Tool or Good.Shield) && (GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))))
+                || (hands.ToolHome == 0 && (errand.Good == hands.Tool || (errand.Good != Good.Tool && !GoodKinds.IsShield(errand.Good) && (GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))))
             : errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish)
                 && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To)));
         if (hands.Tool == Good.None || keepsTool)
@@ -102,6 +103,10 @@ internal static class ErrandSteps
             ? GoTo(world, ways, person, home) ?? Act.Put(home, Good.Tool, 1)
             : Act.Drop(hands.Tool, 1);
     }
+
+    // The farm can go away during the work. Then the farmer keeps the crop, and carries it to a store.
+    private static bool IsCrop(World world, Good load, int plot) =>
+        GoodKinds.Of(load).Crop != null && (!world.TryGet<Plot>(new(plot), out var its) || its.Crop(world) == load);
 
     // The tool of the workplace, if the work needs one and it is there.
     private static Act? Tool(World world, Ways ways, Entity person, Errand errand, Hands hands)

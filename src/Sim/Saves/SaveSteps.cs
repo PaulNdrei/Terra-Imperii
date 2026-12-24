@@ -87,7 +87,17 @@ internal static class SaveSteps
             }
         },
 
-        // 18: the story of each life, the graves and the people whom the player follows. Nobody knows what happened to the
+        // 18: the practice of a person is one list by name, so a new trade needs only an empty step.
+        // The row of a good is a table of the rules and never a part of a city, so the saves forget its name.
+        saved =>
+        {
+            saved.GatherFields(
+                "Terra.Sim.Citizens.Skills", "_practice", "Terra.Sim.Citizens.Skill",
+                ["Woodcutting", "Quarrying", "Farming", "Milling", "Baking", "Building", "Fighting", "Herding", "Weaving"]);
+            saved.Drop("Terra.Sim.Goods.GoodKind");
+        },
+
+        // 19: the story of each life, the graves and the people whom the player follows. Nobody knows what happened to the
         // people of an old city before, so their stories begin now.
         _ => { },
     ];

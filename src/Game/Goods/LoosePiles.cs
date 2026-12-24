@@ -2,7 +2,6 @@ using Godot;
 using Terra.Game.Land;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
-using Terra.Sim.Goods;
 
 namespace Terra.Game.Goods;
 
@@ -25,15 +24,15 @@ internal static class LoosePiles
     public static int Seed(Position at) => unchecked((at.X * 73) ^ (at.Z * 9_151)) & 0xffff;
 
     /// <summary>The place of each unit in the world.</summary>
-    public static IEnumerable<Transform3D> Units(Good good, int amount, Position at, Laid? laid, Func<float, float, float> height)
+    public static IEnumerable<Transform3D> Units(GoodLook look, int amount, Position at, Laid? laid, Func<float, float, float> height)
     {
-        var (place, form, known) = (Place(at, laid), Stacks.Loose(good), new Dictionary<int, Transform3D>());
-        var half = Stacks.Half(good, form);
-        foreach (var unit in Stacks.Of(good, amount, Seed(at), form))
+        var (place, form, known) = (Place(at, laid), look.Loose, new Dictionary<int, Transform3D>());
+        var half = Stacks.Half(look, form);
+        foreach (var unit in Stacks.Of(look, amount, Seed(at), form))
         {
             if (!known.TryGetValue(unit.Block, out var foot))
             {
-                foot = known[unit.Block] = Footing.Under(place, Stacks.Middle(good, form, unit.Block), half, height);
+                foot = known[unit.Block] = Footing.Under(place, Stacks.Middle(look, form, unit.Block), half, height);
             }
             yield return foot * unit.Place;
         }

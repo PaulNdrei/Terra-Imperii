@@ -55,7 +55,8 @@ public sealed partial class OneDoorTests
         + @"|\bPantry\.\w+\(world(, 0)?(\)|, (?!(city|victim)\b|0\b))"
         + @"|\bStoreNews\.Look\(world, \w+, (?!(city|victim)\b)"
         + @"|(?<!Entity\? )\bBuildingOf\(|\bIsSolved\(world, journey\)"
-        + @"|\bnew Territory\b|\bTerritory \w+ = new\b|\bPlacement\.Check\((?!.*asKnown: true)|\bFarms\.Check\((?!.*, true\))")]
+        + @"|\bnew Territory\b|\bTerritory \w+ = new\b|\bPlacement\.Check\((?!.*asKnown: true)|\bFarms\.Check\((?!.*, true\))"
+        + @"|\bCanals\.Check\((?!.*asKnown: true)|\bCanalRoute\.\w+\((?!.*asKnown: true)")]
     private static partial Regex Peek();
 
     [GeneratedRegex(@"\bAll<City>\(\)")]
@@ -78,6 +79,8 @@ public sealed partial class OneDoorTests
     [InlineData("var type = world.Get<Building>(entity).Type;")]
     [InlineData("return world.TryGet<Building>(new(wrong.Place), out var building);")]
     [InlineData("return Placement.Check(world, place, city) == Refusal.None;")]
+    [InlineData("return Canals.Check(world, way, city) == Refusal.None;")]
+    [InlineData("var ways = CanalRoute.ToDryFields(world, city, IsFree);")]
     public void The_check_sees_a_look_through_the_fog(string line) => Assert.Matches(Peek(), line);
 
     [Theory]

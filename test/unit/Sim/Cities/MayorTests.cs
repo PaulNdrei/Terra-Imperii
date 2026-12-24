@@ -129,7 +129,7 @@ public sealed class MayorTests
         var city = Village(town, 5);
         var world = After(town, 900, "mayor-3");
         Assert.Equal((1, true), (Farms(world, city), Ownership.All<Building>(world, city).Any(item => item.Component.Type == BuildingType.Canal)));
-        }
+    }
 
     // Without canals, each dry field feeds nearly nobody. The city must not cover the land with them.
     [Fact]

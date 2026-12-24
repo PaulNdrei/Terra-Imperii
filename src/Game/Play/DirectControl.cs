@@ -27,14 +27,16 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private const float Rest = 0.45f;
     private const float SecondsToWork = 0.7f;
     private const float SecondsBetweenLooks = 0.1f;
+    private const float NearHead = 0.4f;
+    private const float MostInHead = 0.3f;
     private const float NearWell = 4.5f;
-    private const float CameraToGround = Obstacles.Room;
-    private const float Trunk = 0.6f;
     private const float LongestArm = (Reach.Arm - 60) / 1000f;
 
     private readonly MouseHand _hand = new();
     private BodyCamera _camera = null!;
-    private (int Id, BuildingView? View) _well;
+    private CameraRoom _room = null!;
+    private int _house;
+    private int _well;
     private bool _isAtWell;
     private bool _isAtWork;
     private float _toWork;
@@ -67,11 +69,18 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     /// <summary>How far the work of this moment is, or null.</summary>
     public float? Progress { get; private set; }
 
+    /// <summary>From the eyes of the body to the camera, in metres.</summary>
+    public float CameraDistance => _camera.Distance;
+
+    /// <summary>The body fills the picture, because the camera is in its head.</summary>
+    public bool IsInHead => _lead is not null && !_camera.IsAtEyes && _camera.Distance < NearHead && people.ShownOf(Person) > MostInHead;
+
     public bool IsFirstPerson => _camera.IsFirstPerson;
 
     public override void _Ready()
     {
-        AddChild(_camera = new BodyCamera(play.Camera, IsFree));
+        _room = new CameraRoom(land, goods, play.City);
+        AddChild(_camera = new BodyCamera(play.Camera, _room.Free));
         play.Led += person => Start(person, _camera.IsFirstPerson);
     }
 
@@ -93,6 +102,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         play.SetMode(Mode.Leading);
         BeginFight(person);
         _camera.IsFirstPerson = isFirstPerson;
+        _house = 0;
         _camera.Enter();
         (_wanted, _rest, _sinceLook, _isLong, Progress) = ("", 0, 1, false, null);
         _hand.Take();
@@ -221,15 +231,20 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
             }
             play.Camera.Jump(new(_feet.X, _feet.Z));
         }
-        var house = HouseAt(_feet.X, _feet.Z)?.Id ?? 0;
         if (_lead is not null)
         {
             // From the eyes, a house is whole. From behind, its roof would hide the body.
             LookAtTheWell();
-            play.City.OnlyOpen = _camera.IsFirstPerson ? 0 : Math.Max(house, _well.Id);
+            _house = HouseToSee();
+            play.City.OnlyOpen = _camera.IsFirstPerson ? 0 : Math.Max(_house, _well);
         }
-        _camera.Follow(_feet, _tall, house != 0, _isLong, (float)delta);
-        people.IsNear = _camera.IsActive;
+        if (_lead is not null && !_camera.IsFirstPerson)
+        {
+            // Only the camera behind a body asks for the way.
+            _room.Look(BodyCamera.EyesOf(_feet, _tall), _house);
+        }
+        _camera.Follow(_feet, _tall, _house != 0, _isLong, (float)delta);
+        people.Camera = (_camera.IsActive, _camera.IsActive && !_camera.IsAtEyes);
     }
 
     /// <summary>Gives the body back. The person goes on with the own work.</summary>

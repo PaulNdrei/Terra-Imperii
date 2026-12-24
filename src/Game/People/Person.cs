@@ -1,5 +1,6 @@
 using System.Numerics;
 using Terra.Play.Details;
+using Terra.Play.Direct;
 
 namespace Terra.Game.People;
 
@@ -90,6 +91,11 @@ internal sealed class Person
 
     /// <summary>The height in the picture, or 0 when nobody sees this person.</summary>
     public float Pixels { get; set; }
+
+    /// <summary>How much of the body shows, from 0 to 1. It is less near a camera behind a body.</summary>
+    public float Shown => Fade.Shown;
+
+    public BodyFade Fade { get; } = new();
 
     /// <summary>The person lies in bed, or lies dead at the end of a fall.</summary>
     public bool HasClosedEyes => HasEyesClosed(_clip, _moment) && _blend > 0.6f;

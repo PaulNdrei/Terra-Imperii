@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The rules with one more food. This project compiles src/Sim again, and it adds only a name and a row to Good.cs. So the
+    The rules with one more food. This project compiles src/Sim and src/Play again, and it adds only a name and a row to Good.cs. So the
     tests prove that a new food needs no other code, and the game needs no door for a test.
   -->
   <PropertyGroup><IsPackable>false</IsPackable><RootNamespace>Terra.Sim</RootNamespace><NoWarn>$(NoWarn);CA1707</NoWarn></PropertyGroup>
@@ -12,6 +12,8 @@
   <ItemGroup>
     <Compile Include="../../../src/Sim/**/*.cs" Exclude="../../../src/Sim/bin/**;../../../src/Sim/obj/**;../../../src/Sim/Goods/Good.cs" LinkBase="Rules" />
     <EmbeddedResource Include="../../../src/Sim/Terrain/Maps/*.map" LogicalName="%(Filename)%(Extension)" />
+    <Compile Include="../../../src/Play/**/*.cs" Exclude="../../../src/Play/bin/**;../../../src/Play/obj/**" LinkBase="Play" />
+    <EmbeddedResource Include="../../../src/Play/Words/*.json" LogicalName="%(Filename)%(Extension)" />
     <Compile Include="../Sim/SmallTown.cs" />
     <Compile Include="../Sim/Cities/Neighbors.cs" />
     <Compile Include="../Sim/Living/Settlers.cs" />

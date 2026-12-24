@@ -1,3 +1,5 @@
+using Terra.Play.Civilizations;
+using Terra.Sim.Achievements;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -36,6 +38,23 @@ public sealed class NewFoodTests
         Assert.Equal([BuildingType.Farm, BuildingType.Mill, BuildingType.Bakery], PeopleKinds.Of(Civilization.Rome).FoodChain);
 
         static Good Gathers(Civilization people) => new Building(BuildingType.Farm, 0, 0, 0) { Builders = people }.Kind.Gathers;
+    }
+
+    [Fact]
+    public void The_table_of_the_peoples_opens_and_names_the_words_that_the_new_crop_needs()
+    {
+        Assert.Contains(Civilization.Rome, CivilizationKinds.Offered);
+        Assert.Contains("word.about.Farm@Egypt", CivilizationKinds.Gaps(Civilization.Egypt));
+        Assert.DoesNotContain(CivilizationKinds.Gaps(Civilization.Rome), gap => gap.StartsWith("word.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_farm_alone_is_no_bread_of_its_own()
+    {
+        var world = new SmallTown().World;
+        Assert.Contains(AchievementKinds.Of(world, Branch.Crafts), kind => kind.Achievement == Achievement.OwnBread);
+        Culture.Settle(world, Civilization.Egypt);
+        Assert.DoesNotContain(AchievementKinds.Of(world, Branch.Crafts), kind => kind.Achievement == Achievement.OwnBread);
     }
 
     [Fact]

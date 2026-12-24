@@ -9,8 +9,11 @@ namespace Terra.Play.Civilizations;
 /// <summary>The table of the civilizations.</summary>
 public static class CivilizationKinds
 {
+    // It waits for the first question, so it can read each other table of this class, in any order.
+    private static readonly Lazy<IReadOnlyList<Civilization>> Ready = new(() => [.. Enum.GetValues<Civilization>().Where(civilization => Gaps(civilization).Count == 0)]);
+
     /// <summary>The civilizations that a player can choose. One with a gap waits, so a player never meets a gap.</summary>
-    public static IReadOnlyList<Civilization> Offered { get; } = [.. Enum.GetValues<Civilization>().Where(civilization => Gaps(civilization).Count == 0)];
+    public static IReadOnlyList<Civilization> Offered => Ready.Value;
 
     /// <summary>
     /// The civilization of a neighbor: another one than the own, when a player can meet more than one. The number of the

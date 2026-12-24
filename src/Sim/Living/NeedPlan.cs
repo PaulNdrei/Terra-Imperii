@@ -25,7 +25,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     private const int Basket = 1_800;
     private const int LogsInHurry = 2;
 
-    private int[]? _clothed;
+    private HashSet<int>? _clothed;
     private readonly Dictionary<int, List<(Entity From, Good Good, Cell At)>> _sources = [];
 
     /// <summary>The errand for the most urgent need, or null when the person can go on.</summary>
@@ -151,8 +151,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             return new(ErrandKind.Dress, 0, 0, hands.Load, 1);
         }
         // Most cities have none for a long time, so the look at all of them comes once in a tick.
-        _clothed ??= [.. world.All<Stock>().Where(item => GoodKinds.Worn.Any(good => item.Component.Held[good] > 0)).Select(item => Ownership.Of(world, item.Entity)),
-            .. world.All<Pile>().Where(item => GoodKinds.Of(item.Component.Good).IsWorn).Select(item => Ownership.Of(world, item.Entity))];
+        _clothed ??= WithClothes();
         if (!_clothed.Contains(Ownership.Of(world, person)))
         {
             return null;
@@ -165,6 +164,30 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             }
         }
         return null;
+    }
+
+    // The cities where clothes lie. It runs in each tick, so it makes no object for a stock.
+    private HashSet<int> WithClothes()
+    {
+        HashSet<int> cities = [];
+        foreach (var (entity, stock) in world.All<Stock>())
+        {
+            foreach (var good in GoodKinds.Worn)
+            {
+                if (stock.Held[good] > 0)
+                {
+                    cities.Add(Ownership.Of(world, entity));
+                }
+            }
+        }
+        foreach (var (entity, pile) in world.All<Pile>())
+        {
+            if (GoodKinds.Of(pile.Good).IsWorn)
+            {
+                cities.Add(Ownership.Of(world, entity));
+            }
+        }
+        return cities;
     }
 
     private Errand Promise(Entity person, Errand errand)

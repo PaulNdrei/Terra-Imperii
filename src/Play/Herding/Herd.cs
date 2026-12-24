@@ -51,6 +51,9 @@ public sealed class Herd
     /// <summary>A sheep that is farther away was never in the picture, so it does not walk.</summary>
     private const float Lost = 40;
 
+    /// <summary>In a longer step, a sheep could pass through a wall.</summary>
+    private const float LongestStep = 0.1f;
+
     private readonly Random _random;
     private readonly Sheep[] _sheep;
 
@@ -88,6 +91,15 @@ public sealed class Herd
     /// <param name="ground">The land outside the yard.</param>
     /// <param name="step">The seconds since the last picture, at the speed of the game.</param>
     public void Move(Vector2 middle, Pen pen, UsedGround ground, float step)
+    {
+        for (; step > LongestStep; step -= LongestStep)
+        {
+            MoveOnce(middle, pen, ground, LongestStep);
+        }
+        MoveOnce(middle, pen, ground, step);
+    }
+
+    private void MoveOnce(Vector2 middle, Pen pen, UsedGround ground, float step)
     {
         bool IsFree(Vector2 at) => pen.Covers(at) ? pen.IsFree(at) : ground.IsFree(at);
         var isNew = _trail.Count == 0;

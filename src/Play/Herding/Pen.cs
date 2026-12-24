@@ -15,6 +15,9 @@ public sealed class Pen(Matrix3x2 ToWorld, Vector2 Middle, float Width, float De
     /// <summary>A sheep keeps its middle this far from a wall.</summary>
     private const float Half = 0.4f;
 
+    /// <summary>In the gate, a sheep goes nearer to the posts.</summary>
+    private const float GateHalf = 0.9f;
+
     /// <summary>The wall and the posts of the gate end here.</summary>
     private const float Outside = -5.6f;
 
@@ -29,11 +32,11 @@ public sealed class Pen(Matrix3x2 ToWorld, Vector2 Middle, float Width, float De
         new(-2.1f, -2.6f), new(-1.9f, -0.6f), new(2.5f, -1.7f), new(2.9f, -3.5f), new(4.1f, -2.5f), new(-0.5f, 1.5f),
     ];
 
-    // The room, the barrel, the trough, the bench with the fleece, the baskets, the open gate, the line with wool and the rack.
+    // The room, the barrel, the trough, the bench with the fleece, the baskets, the open gate, the line with wool, the rack and the straw in the corner.
     private static readonly (float Left, float Low, float Right, float High)[] Things =
     [
         (-9, 1, -2.2f, 9), (-2.2f, 1.5f, -1.45f, 2.2f), (-5.8f, -2.9f, -4.95f, -0.3f), (3.05f, 0, 3.65f, 1.5f), (4, 0.15f, 4.85f, 1.7f),
-        (1.15f, -4.9f, 1.65f, -2.45f), (5, -4.1f, 9, -0.7f), (-1.9f, 4.1f, 9, 9),
+        (1.15f, -4.9f, 1.65f, -2.45f), (5, -4.1f, 9, -0.7f), (-1.9f, 4.1f, 9, 9), (4.7f, 3.7f, 9, 9),
         (-1.8f, 2.2f, -1.6f, 2.4f), (0.8f, 2.2f, 1, 2.4f), (3.3f, 2.2f, 3.5f, 2.4f), (5.8f, 2.2f, 6, 2.4f),
     ];
 
@@ -64,10 +67,10 @@ public sealed class Pen(Matrix3x2 ToWorld, Vector2 Middle, float Width, float De
         if (place.Y < -5.2f)
         {
             // Before the wall, where the way from the gate begins.
-            return place.Y < Outside || MathF.Abs(place.X) < 1;
+            return place.Y < Outside || MathF.Abs(place.X) < GateHalf;
         }
         var isInside = MathF.Abs(place.X) < 6 - Half && place.Y > -4.6f + Half;
-        return (isInside || MathF.Abs(place.X) < 1.1f - (Half / 2))
+        return (isInside || MathF.Abs(place.X) < GateHalf)
             && !Things.Any(thing => place.X > thing.Left - Half && place.X < thing.Right + Half && place.Y > thing.Low - Half && place.Y < thing.High + Half);
     }
 

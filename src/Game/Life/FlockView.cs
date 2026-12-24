@@ -46,17 +46,15 @@ internal sealed partial class FlockView(GameClock clock, LandView land, CityView
         {
             var shapes = new Creatures(land, CreatureMeshes.Sheep(), flock.Count, true, new(0, 0.53f, -0.34f), true);
             AddChild(shapes);
-            _groups[fold.Id] = group = new(shapes, new Herd(flock.Count, fold.Id), PenOf(view), view.Position.Y, [.. Enumerable.Range(0, flock.Count).Select(i => new Look { Beat = i * 1.7f })]);
+            _groups[fold.Id] = group = new(shapes, new Herd(flock.Count, fold.Id), PenOf(view.Transform, view.Model.Fit, view.Model.Ground.Size), view.Position.Y, [.. Enumerable.Range(0, flock.Count).Select(i => new Look { Beat = i * 1.7f })]);
         }
         var now = Metres(flock.At);
         var before = clock.Before.TryGet<Flock>(fold, out var old) ? Metres(old.At) : now;
         group.Herd.Move(Flat.Lerp(before, now, clock.Blend), group.Pen, _ground, step);
 
-        var bare = Mathf.Clamp(1 - (flock.Fleece * 2f / Flocks.FullFleece), 0, 1);
-        var shorn = flock.Fleece > 0 && Clock.SeasonOf(clock.Shown.Now) == Season.Spring ? flock.Count - Flocks.ToShear(flock, clock.Shown.Now) : 0;
         for (var i = 0; i < flock.Count; i++)
         {
-            Draw(group, i, i < shorn && shorn < flock.Count ? 1 : bare, step);
+            Draw(group, i, Fleeces.Gone(flock, i, clock.Shown.Now), step);
         }
     }
 
@@ -78,11 +76,11 @@ internal sealed partial class FlockView(GameClock clock, LandView land, CityView
     }
 
     // From the plan of the art script, where y goes to the back, to the land.
-    private static Pen PenOf(BuildingView view)
+    internal static Pen PenOf(Transform3D place, Transform3D model, Vector2 ground)
     {
-        var fit = view.Transform * view.Model.Fit;
+        var fit = place * model;
         var (x, y) = (fit.Basis.X, -fit.Basis.Z);
-        return new(new Plan(x.X, x.Z, y.X, y.Z, fit.Origin.X, fit.Origin.Z), new(view.Position.X, view.Position.Z), view.Model.Ground.Size.X, view.Model.Ground.Size.Y);
+        return new(new Plan(x.X, x.Z, y.X, y.Z, fit.Origin.X, fit.Origin.Z), new(place.Origin.X, place.Origin.Z), ground.X, ground.Y);
     }
 
     private static Flat Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);

@@ -72,14 +72,20 @@ public sealed class FightSystem(Ways ways) : ISystem
         List<(Entity Person, Duty Duty)> soldiers = [];
         foreach (var (person, duty) in duties)
         {
-            if (world.Has<Leaving>(person) || Duties.IsOver(world, person, duty))
+            if (world.Has<Leaving>(person))
             {
                 Leave(world, person);
+                continue;
             }
-            else
+            if (Duties.IsOver(world, person, duty))
             {
-                soldiers.Add((person, duty));
+                Duties.Hold(world, person);
+                if (!Fighting.IsBusy(world, person))
+                {
+                    world.Remove<Doing>(person);
+                }
             }
+            soldiers.Add((person, world.Get<Duty>(person)));
         }
         // In peace, soldiers cost nothing more.
         if (world.All<War>().Count == 0 && world.All<Aggressor>().Count == 0 && soldiers.All(item => item.Duty.Kind != DutyKind.Attack))

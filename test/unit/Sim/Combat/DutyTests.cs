@@ -122,7 +122,7 @@ public sealed class DutyTests
     [Theory]
     [InlineData(DutyKind.Follow)]
     [InlineData(DutyKind.Escort)]
-    public void A_person_who_follows_stays_near_and_stops_when_the_other_dies(DutyKind kind)
+    public void A_person_who_follows_stays_near_and_holds_the_place_when_the_other_dies(DutyKind kind)
     {
         var (person, friend) = (_arena.Person(20_000, 20_000), _arena.Puppet(24_000, 20_000));
         _arena.Duty(person, kind, friend.Id, new([]));
@@ -132,7 +132,7 @@ public sealed class DutyTests
         Assert.True(IsNear(person, World.Get<Position>(friend)));
         Terra.Sim.Families.Deaths.Die(World, friend, DeathCause.Hunger);
         _arena.Town.Run(20);
-        Assert.False(World.Has<Duty>(person));
+        Assert.Equal(DutyKind.Defend, World.Get<Duty>(person).Kind);
     }
 
     [Fact]

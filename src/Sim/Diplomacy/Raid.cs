@@ -133,6 +133,14 @@ public static class Raids
         // Our people can attack the soldiers before the war begins. So it does not depend on the war.
         Duties.StopAttacks(world, raid.Victim, raid.City);
         Duties.StopAttacks(world, raid.City, raid.Victim);
+        // Else the people of both cities would still come to arms against somebody who struck a moment ago.
+        foreach (var (person, aggressor) in world.All<Aggressor>())
+        {
+            if ((Ownership.Of(world, person), aggressor.Victim) is var (city, victim) && ((city, victim) == (raid.City, raid.Victim) || (city, victim) == (raid.Victim, raid.City)))
+            {
+                world.Remove<Aggressor>(person);
+            }
+        }
         if (raid.Stage == RaidStage.Plan)
         {
             return;

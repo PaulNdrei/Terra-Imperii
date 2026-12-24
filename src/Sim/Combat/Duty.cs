@@ -130,6 +130,13 @@ internal static class Duties
     }
 
     /// <summary>
+    /// The soldier defends the place where the body is now. With no job, the soldier would be a civilian, and run from the
+    /// other enemies.
+    /// </summary>
+    internal static void Hold(World world, Entity person) =>
+        world.Set(person, new Duty(DutyKind.Defend, 0, new([Cell.Of(world.Get<Position>(person))]), 0, world.Now, 0));
+
+    /// <summary>
     /// The quarrel is over. Who attacked holds the own place now, and a stone in the air falls. Else the city
     /// would begin a new quarrel with no order of the player.
     /// </summary>
@@ -139,7 +146,7 @@ internal static class Duties
         {
             if (duty.Kind == DutyKind.Attack && Ownership.Of(world, new(duty.Target)) == other)
             {
-                world.Set(person, new Duty(DutyKind.Defend, 0, new([Cell.Of(world.Get<Position>(person))]), 0, world.Now, 0));
+                Hold(world, person);
                 // Else the way to the enemy goes on.
                 world.Remove<Doing>(person);
             }
@@ -153,7 +160,7 @@ internal static class Duties
         }
     }
 
-    /// <summary>The job ends when its target is dead, gone or lost, or when an attacked person runs away.</summary>
+    /// <summary>The order ends when its target is dead, gone or lost, or when an attacked person runs away.</summary>
     public static bool IsOver(World world, Entity person, Duty duty)
     {
         if (duty.Target == 0 || (world.Now + person.Id) % WatchEvery != 0)

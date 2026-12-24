@@ -1,0 +1,116 @@
+using System.Numerics;
+using Terra.Play.Herding;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Herding;
+using Terra.Sim.Terrain;
+using Terra.Sim.Tests;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Play.Tests.Herding;
+
+/// <summary>The sheep of the picture follow the flock of the rules, and stand in nothing.</summary>
+public sealed class HerdTests
+{
+    private const float Step = 1f / World.TicksPerSecond;
+
+    // The picture turns the plan of the art script: the front is at -y there and at +z here.
+    private static Pen PenOf(Building building)
+    {
+        var middle = new Vector2(building.Middle.X, building.Middle.Z) / 1000;
+        var turn = Matrix3x2.CreateRotation(building.Turn * MathF.PI / 2);
+        return new(Matrix3x2.CreateScale(1, -1) * turn * Matrix3x2.CreateTranslation(middle), middle, building.Kind.Width * 2, building.Kind.Depth * 2);
+    }
+
+    private static Vector2 At(Position place) => new Vector2(place.X, place.Z) / 1000;
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void For_a_whole_day_no_sheep_stands_in_a_wall_a_tree_a_field_or_water(int turn)
+    {
+        var town = new SmallTown(ground: (c, _) => c is 46 or 47 ? Ground.River : Ground.Grass);
+        var fold = town.Building(BuildingType.Sheepfold, 26, 26, turn);
+        town.World.Set(town.Person(32, 40), new Job(fold.Id, true));
+        town.Building(BuildingType.Store, 22, 38);
+        town.Farm(38, 38, 30);
+        for (var i = 0; i < 40; i++)
+        {
+            town.Tree(4 + (i * 17 % 38), 4 + (i * 11 % 16));
+        }
+        town.Until(() => town.World.Has<Flock>(fold), 100);
+        town.World.Set(fold, town.World.Get<Flock>(fold) with { ShornIn = 0, Shorn = Flocks.Sheep });
+
+        var (pen, ground, herd) = (PenOf(town.World.Get<Building>(fold)), new UsedGround(), new Herd(Flocks.Sheep, fold.Id));
+        ground.Follow(town.World);
+        var (inside, farthest, looks) = (0, 0f, 0);
+        while (town.World.Now < Clock.NightStart)
+        {
+            town.Run(1);
+            var middle = At(town.World.Get<Flock>(fold).At);
+            herd.Move(middle, pen, ground, Step);
+            looks += herd.Sheep.Count;
+            inside += herd.Sheep.Count(sheep => !(pen.Covers(sheep.At) ? pen.IsFree(sheep.At) : ground.IsOpen(sheep.At.X, sheep.At.Y)));
+            farthest = MathF.Max(farthest, herd.Sheep.Max(sheep => Vector2.Distance(sheep.At, middle)));
+        }
+
+        // A sheep can pass over the corner of a cell that has a tree in its middle.
+        Assert.InRange(inside, 0, looks / 1000);
+        Assert.InRange(farthest, 3, 16);
+        Assert.True(Flocks.IsHome(town.World, fold));
+        Assert.All(herd.Sheep.Select((sheep, i) => Vector2.Distance(sheep.At, pen.Spot(i))), far => Assert.InRange(far, 0, 1.2f));
+    }
+
+    [Fact]
+    public void Each_sheep_has_its_own_place_to_rest_and_can_stand_there()
+    {
+        var pen = new Pen(Matrix3x2.Identity, default, 14, 12);
+        Assert.Equal(Flocks.Sheep, Pen.Places);
+        for (var i = 0; i < Pen.Places; i++)
+        {
+            Assert.True(pen.IsFree(pen.Spot(i)), $"Place {i}");
+            for (var j = 0; j < i; j++)
+            {
+                Assert.True(Vector2.Distance(pen.Spot(i), pen.Spot(j)) > 1.3f, $"{i} and {j}");
+            }
+        }
+    }
+
+    // The plan of the art script is not exactly in the middle of the site.
+    [Fact]
+    public void A_loaded_city_has_its_sheep_at_their_places_and_they_stay_there()
+    {
+        var (herd, pen) = (new Herd(Pen.Places, 4), new Pen(Matrix3x2.CreateTranslation(0.4f, 0.3f), default, 14, 12));
+        for (var i = 0; i < 50; i++)
+        {
+            herd.Move(Vector2.Zero, pen, new UsedGround(), Step);
+            Assert.All(herd.Sheep.Select((sheep, number) => Vector2.Distance(sheep.At, pen.Spot(number))), far => Assert.True(far < 0.3f));
+        }
+    }
+
+    [Fact]
+    public void Nobody_moves_in_a_pause()
+    {
+        var (herd, pen) = (new Herd(12, 3), new Pen(Matrix3x2.Identity, default, 14, 12));
+        herd.Move(new(40, 40), pen, new UsedGround(), Step);
+        var before = herd.Sheep.Select(sheep => (sheep.At, sheep.Ahead)).ToArray();
+        herd.Move(new(43, 40), pen, new UsedGround(), 0);
+        Assert.Equal(before, herd.Sheep.Select(sheep => (sheep.At, sheep.Ahead)));
+    }
+
+    [Fact]
+    public void On_the_grass_the_sheep_stand_apart_and_some_eat()
+    {
+        var (herd, pen) = (new Herd(12, 5), new Pen(Matrix3x2.Identity, default, 14, 12));
+        for (var i = 0; i < 600; i++)
+        {
+            herd.Move(new(40, 40), pen, new UsedGround(), Step);
+        }
+        Assert.InRange(herd.Sheep.Count(sheep => sheep.Eats), 3, 12);
+        Assert.All(herd.Sheep, sheep => Assert.All(herd.Sheep.Where(other => other != sheep), other => Assert.True(Vector2.Distance(sheep.At, other.At) > 0.5f)));
+    }
+}

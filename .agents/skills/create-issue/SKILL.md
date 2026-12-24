@@ -30,7 +30,13 @@ An issue states a clear goal. It also shows which parts the person decided and w
    - **Proposed solution:** only when the person proposed one.
    - **Notes for the implementer:** each conflict with the code that would break the goal.
    - **Done when:** behavior that a person can see, not implementation steps. Cover the goal, each decision, and each assumption that changes what the person gets. Name a front end only when it has the feature.
-7. **Add labels.** Add `waiting-for-human-check` when an agent wrote the issue. Add `requires-human-intervention` when only a person can do the next step. Add `later` when the person wants it after other work. Add no other label.
+7. **Add labels.** Add `waiting-for-human-check` when an agent wrote the issue. Add `requires-human-intervention` when only a person can do the next step. Add `later` when the person wants it after other work. Add one priority, and no other label.
+   - **Priority** says what the game loses when this is never made. The least important work must be what stays out.
+     - `priority: high`: without it, the game is not the one that `docs/product.md` promises, much other work waits for it, or it stops the agents.
+     - `priority: medium`: the game becomes clearly better.
+     - `priority: low`: nice, but a player would not miss it.
+     - Compare it with the open ones: about a quarter is high. When all are high, none is. An issue is at least as important as each issue that waits for it, except the last look before a version.
+     - A priority that the person named wins. Write in the issue that it is theirs.
    - **When it must wait for another issue,** tell GitHub, not only the text: `gh api -X POST repos/guplem/Terra-Imperii/issues/<n>/dependencies/blocked_by -F issue_id=$(gh api repos/guplem/Terra-Imperii/issues/<blocker> --jq .id)`. It becomes free by itself when the other one closes. Mark only a real block. Two issues that touch the same file can go on together.
 8. **Review each issue.** Do this step for every issue.
    - Read the issue again yourself, against the code and the decisions. Check each reference to another issue.

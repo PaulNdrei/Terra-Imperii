@@ -42,7 +42,7 @@ A machine can stop at any moment: a limit, a crash, a closed session. **Only wha
 Take the issue before all other work, so that no other agent begins it too:
 
 - **An issue number or link:** `bun run next-issue <number>`.
-- **"The next issue", or no input:** `bun run next-issue`. It takes the free issue that helps most, and it leaves out those that another agent has, that wait for another issue, or that the person wants later.
+- **"The next issue", or no input:** `bun run next-issue`. It takes the most important free issue (the labels `priority: high`, `medium` and `low`), and it leaves out those that another agent has, that wait for another issue, or that the person wants later.
 - **A request in the chat:** that request is the task. Find or create its issue with the `create-issue` skill. Then take it by its number.
 
 The command needs only Bun and `gh`. It adds the label `auto-developing`, which means "an agent works on this now". Assign the person, and do both for the PR when you open it.

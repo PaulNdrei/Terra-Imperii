@@ -14,6 +14,8 @@ public sealed class StackTests
     private const float Reach = 2.05f;
     private const float Radius = GoodMeshes.LogRadius;
 
+    private static readonly Lazy<string[]> AllMarks = new(() => [.. Glb.Names.SelectMany(name => new Glb(name).Markers.Keys).Where(StockPlaces.IsStock).Distinct().Order()]);
+
     /// <summary>Each look of each good with the number of each form that the game uses.</summary>
     public static TheoryData<Good, Civilization, int> AllForms
     {
@@ -105,14 +107,14 @@ public sealed class StackTests
         }
     }
 
-    /// <summary>A new good fails here until it has its row in GoodLooks and its forms in StockPlaces.</summary>
+    /// <summary>A new good fails here until it has its row in GoodLooks and a marker in a model.</summary>
     [Fact]
     public void Each_good_has_a_look_a_place_and_a_load()
     {
         foreach (var good in GoodKinds.All)
         {
             var look = GoodLooks.Of(good, Civilization.Rome);
-            Assert.True(StockPlaces.Forms(good).Any(), $"{good} has no form in StockPlaces.");
+            Assert.True(AllMarks.Value.Any(mark => StockPlaces.Read(mark, Civilization.Rome).Good == good), $"No model has a marker for {good}.");
             Assert.Equal(good == Good.Tool || GoodKinds.IsArm(good), look.Load == Load.None);
             Assert.True(look.Units <= GoodKinds.Of(good).MostInLoad, $"One piece of {good} is more than a load.");
             foreach (var people in Enum.GetValues<Civilization>())
@@ -154,7 +156,9 @@ public sealed class StackTests
         }
     }
 
-    private static List<Form> Forms(Good good, Civilization people) => [.. StockPlaces.Forms(good).Append(GoodLooks.Of(good, people).Loose).Distinct()];
+    // The models have them in the names of their markers.
+    private static List<Form> Forms(Good good, Civilization people) =>
+        [.. AllMarks.Value.Select(mark => StockPlaces.Read(mark, people)).Where(mark => mark.Good == good).Select(mark => mark.Form).Append(GoodLooks.Of(good, people).Loose).Distinct()];
 
     // The middle of the foot. A log turns around its axis, so its own foot can be at the top.
     private static Vector3 Middle(Good good, Unit unit)

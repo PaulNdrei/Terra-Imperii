@@ -132,7 +132,7 @@ internal sealed class Strokes(LandView land, Crowd crowd)
     private static Transform3D?[] Rocks(BuildingModel model, float high)
     {
         var places = new List<Transform3D>();
-        var marks = model.Markers.Where(marker => marker.Key.StartsWith("Work", StringComparison.Ordinal)).OrderBy(marker => marker.Key)
+        var marks = model.Places.All.Where(marker => marker.Key.StartsWith("Work", StringComparison.Ordinal)).OrderBy(marker => marker.Key)
             .Select(marker => marker.Value.Orthonormalized()).ToArray();
         foreach (var aside in (float[])[0, Elbows, -Elbows])
         {

@@ -21,7 +21,7 @@ def build(m):
     _room(m.interior, m.flame)
     m.marker("Door", 0, -R - 1.0, 0)
     m.work((0.0, -0.95, F, 180), (2.45, -2.6, 0.02, 90))
-    m.beds((-1.3, 0.35, F), (1.3, 0.35, F))
+    m.beds((-1.3, 0.35, F + 0.38), (1.3, 0.35, F + 0.38))
     m.marker("Store", 0.0, 1.05, F)
     _site(m.stages)
 

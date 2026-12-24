@@ -15,7 +15,7 @@ namespace Terra.Sim.Orders;
 /// <summary>What a player asks for. It is only data, so a save, a LAN message or a test can hold it.</summary>
 public abstract record Order;
 
-/// <summary>Every building except a farm and a road. Ask <see cref="Placement"/> first to show why it does not fit.</summary>
+/// <summary>Every building except a farm, a road and a canal. Ask <see cref="Placement"/> first to show why it does not fit.</summary>
 /// <param name="Type">The type.</param>
 /// <param name="Column">The most western column.</param>
 /// <param name="Row">The most northern row.</param>
@@ -28,6 +28,14 @@ public sealed record PlaceFarm(int Column, int Row, int Turn, CellList Field) : 
 
 /// <summary>A road, one site for each cell. It skips the cells that do not fit.</summary>
 public sealed record PlaceRoad(CellList Cells) : Order
+{
+    public const int MostCells = 200;
+}
+
+/// <summary>
+/// A canal, one site for each cell. It has no gap, and it touches the river or another canal. <c>CanalRoute</c> finds a way.
+/// </summary>
+public sealed record PlaceCanal(CellList Cells) : Order
 {
     public const int MostCells = 200;
 }

@@ -77,8 +77,8 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
     /// <summary>0 with no snow, and 1 in the middle of the winter.</summary>
     public float Winter => Seasons.Winter(Now.Year);
 
-    /// <summary>The strength of the autumn now, from 0 to 1.</summary>
-    public float Autumn => Seasons.Autumn(Now.Year);
+    /// <summary>The gold of the leaves that fall, now, from 0 to 1.</summary>
+    public float Gilded => Seasons.Gilded(Now.Year);
 
     /// <summary>The height of the ground at a place.</summary>
     public Func<float, float, float> Ground { get; set; } = (_, _) => 0;

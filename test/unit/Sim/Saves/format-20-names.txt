@@ -77,19 +77,17 @@ record Terra.Sim.Actions.Stay
   Until Number
 record Terra.Sim.Borders.Heir
   First Number
-record Terra.Sim.Buildings.Barred
 record Terra.Sim.Buildings.Building
   Builders Name Terra.Sim.Civilizations.Civilization
   Column Number
-  Length Number
   Row Number
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
 enum Terra.Sim.Buildings.BuildingType
   Bakery
   BrickHouse
+  Canal
   Farm
-  Footbridge
   Hut
   Market
   Mill
@@ -103,12 +101,6 @@ enum Terra.Sim.Buildings.BuildingType
   Weaver
   Well
   WoodCamp
-record Terra.Sim.Buildings.Deck
-  BankRise Number
-  Most Number
-  Ramp Number
-  Rise Number
-  TakesWheels Number
 record Terra.Sim.Buildings.Demolition
   Next Thing Terra.Sim.Buildings.Building
   Since Number
@@ -201,8 +193,8 @@ record Terra.Sim.Core.Position
   X Number
   Z Number
 enum Terra.Sim.Core.Refusal
-  BanksTooDifferent
   BlocksAnEntrance
+  CanalNeedsWater
   FieldInParts
   Gone
   GoodsInTheWay
@@ -224,8 +216,6 @@ enum Terra.Sim.Core.Refusal
   NotReady
   NotSeen
   NothingThere
-  NothingToCross
-  OnlyWayOver
   OutOfBreath
   OutsideTheMap
   SomethingInTheWay
@@ -233,11 +223,11 @@ enum Terra.Sim.Core.Refusal
   TooFarFromTheFarm
   TooLarge
   TooSteep
-  TooWide
   TooYoung
   TreesInTheWay
   UnderControl
   Water
+  WaterCannotClimb
   WrongPlace
 record Terra.Sim.Core.WorkDone
   Amount Number
@@ -472,7 +462,9 @@ record Terra.Sim.Farming.Field
 record Terra.Sim.Farming.Plot
   Farm Number
   Fertility Number
+  Kept Number
   SownAt Number
+  Water Number
 record Terra.Sim.Forests.Falling
   AlongX Number
   AlongZ Number
@@ -679,6 +671,8 @@ enum Terra.Sim.Notices.NoticeKind
   DiedOfThirst
   DoorsClosed
   DoorsOpened
+  DryFields
+  DryYear
   FamilyCame
   FamilyLeft
   FewClothes
@@ -733,16 +727,14 @@ record Terra.Sim.Orders.PendingOrder
 record Terra.Sim.Orders.Perform
   Act Thing Terra.Sim.Actions.Act
   Person Number
-record Terra.Sim.Orders.PlaceBridge
-  From Thing Terra.Sim.Terrain.Cell
-  Turn Number
-  Type Name Terra.Sim.Buildings.BuildingType
 record Terra.Sim.Orders.PlaceBuilding
   Builders Name Terra.Sim.Civilizations.Civilization
   Column Number
   Row Number
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
+record Terra.Sim.Orders.PlaceCanal
+  Cells Thing Terra.Sim.Terrain.CellList
 record Terra.Sim.Orders.PlaceFarm
   Column Number
   Field Thing Terra.Sim.Terrain.CellList
@@ -846,6 +838,24 @@ record Terra.Sim.Trails.WornGround
 record Terra.Sim.Trails.WornPatch
   Number Number
   Wear Numbers
+record Terra.Sim.Water.Channel
+  HasWater Number
+  Level Number
+record Terra.Sim.Water.Climate
+  Autumn Number
+  DryYears Number
+  Seed Number
+  Spring Number
+  Summer Number
+  Winter Number
+enum Terra.Sim.Water.Filling
+  Always
+  Flow
+record Terra.Sim.Water.WaterPlaceKind
+  Filling Name Terra.Sim.Water.Filling
+  Full Number
+  Reach Number
+record Terra.Sim.Work.BareCamp
 record Terra.Sim.Work.Controlled
 enum Terra.Sim.Work.Effort
   Less

@@ -54,8 +54,11 @@ public static class BuildMenu
             ('W', BuildingType.Temple),
             ('E', BuildingType.Market),
 
-            // A way, as the road with the same key on the first page.
-            ('R', BuildingType.Footbridge),
+            // The key of the road, because the player also draws it. The first page is full.
+            ('R', BuildingType.Canal),
+
+            // The player drags it too, from bank to bank.
+            ('A', BuildingType.Footbridge),
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.

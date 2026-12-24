@@ -24,10 +24,10 @@ public sealed class SupplyTests
 {
     private const int Day = Calendar.TicksPerDay;
 
-    /// <summary>Three cutters with a forest beside the camp, and a store.</summary>
-    private static (SmallTown Town, Entity Camp, Entity Store) Forest(int logs)
+    /// <summary>Three cutters with a forest beside the camp, and a store. Nobody can cross the river.</summary>
+    internal static (SmallTown Town, Entity Camp, Entity Store) Forest(int logs)
     {
-        var town = new SmallTown();
+        var town = new SmallTown(ground: (_, r) => r is 54 or 55 ? Ground.River : Ground.Grass);
         var store = town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, logs));
         var camp = town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.Tool, 3));
         for (var i = 0; i < 80; i++)
@@ -277,51 +277,6 @@ public sealed class SupplyTests
         }
         Assert.InRange(most, 100, 150);
         Assert.InRange(oldest, 1, 2 * Day);
-    }
-
-    [Fact]
-    public void Less_wood_means_fewer_logs_to_build_with_and_never_a_cold_home()
-    {
-        var town = new SmallTown();
-        var store = town.Building(BuildingType.Store, 10, 10);
-        town.Order(new ChooseEffort(BuildingType.WoodCamp, Effort.Less));
-        town.Run(1);
-        void AddHomes(int count, int row)
-        {
-            for (var i = 0; i < count; i++)
-            {
-                town.World.Set(town.Building(BuildingType.Hut, 5 + (i * 6), row), new Household(4, false, 0, false, false));
-            }
-        }
-        SupplyLevel With(int logs)
-        {
-            town.World.Set(store, new Stock(Amounts.Of((Good.Wood, logs))));
-            return Supply.Of(town.World, Ownership.FirstCity, BuildingType.WoodCamp);
-        }
-        AddHomes(10, 20);
-        Assert.Equal(SupplyLevel.Fine, With(60));
-        Assert.Equal(Effort.Less, Supply.EffortNow(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
-        _ = With(49);
-        Assert.Equal(Effort.Normal, Supply.EffortNow(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
-        Assert.Equal(SupplyLevel.Plenty, With(70));
-
-        // A full shelf is no excuse in autumn, while the homes still miss logs.
-        while (Clock.SeasonOf(town.World.Now) != Season.Autumn)
-        {
-            town.World.Tick();
-        }
-        AddHomes(10, 30);
-        AddHomes(10, 40);
-        Assert.Equal(SupplyLevel.Low, With(Storage.Limit(town.World, store, Good.Wood)));
-    }
-
-    [Fact]
-    public void The_logs_of_a_tree_that_falls_count_already()
-    {
-        var (town, _, _) = Forest(37);
-        Assert.Equal(SupplyLevel.Fine, Supply.Of(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
-        Fells.Start(town.World, town.World.All<Tree>()[0].Entity, SmallTown.At(38, 45), Ownership.FirstCity);
-        Assert.Equal(SupplyLevel.Plenty, Supply.Of(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
     }
 
     // They have no mill and no bakery. The cooks of the market make the food, so they come with the farmers before the wood.

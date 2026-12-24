@@ -111,9 +111,20 @@ public static class Placement
             {
                 continue;
             }
-            if (Overlap(building, other) && !Crossings.TakesRoad(building, other))
+            // A road over a canal is a small bridge.
+            if (Overlap(building, other) && !Crossings.TakesRoad(building, other)
+                && (building.Type, other.Type) is not ((BuildingType.Road, BuildingType.Canal) or (BuildingType.Canal, BuildingType.Road)))
             {
                 return Refusal.SomethingInTheWay;
+            }
+            // Nobody wants to wade to a door.
+            if (building.Type == BuildingType.Canal && !other.Kind.Open && building.Covers(other.Entrance))
+            {
+                return Refusal.BlocksAnEntrance;
+            }
+            if (other.Type == BuildingType.Canal && !building.Kind.Open && other.Covers(building.Entrance))
+            {
+                return Refusal.NoWayIn;
             }
             if (!other.Kind.Open && !building.Kind.Open)
             {
@@ -126,12 +137,13 @@ public static class Placement
                     return Refusal.NoWayIn;
                 }
             }
+            // Houses and canals keep away from the ends of a bridge.
             // A search for a place asks this thousands of times, so only a bridge makes the list of its ends.
-            if (!building.Kind.Open && other.Kind.Deck != null && Crossings.Mouths(other).Any(building.Covers))
+            if ((!building.Kind.Open || building.Type == BuildingType.Canal) && other.Kind.Deck != null && Crossings.Mouths(other).Any(building.Covers))
             {
                 return Refusal.BlocksAnEntrance;
             }
-            if (!other.Kind.Open && building.Kind.Deck != null && Crossings.Mouths(building).Any(other.Covers))
+            if ((!other.Kind.Open || other.Type == BuildingType.Canal) && building.Kind.Deck != null && Crossings.Mouths(building).Any(other.Covers))
             {
                 return Refusal.NoWayIn;
             }

@@ -14,6 +14,9 @@ internal sealed class CostMap
     private const int Crop = 16;
     private const int Ford = 26;
 
+    /// <summary>Down into the water of a canal and up again. A road over it is a bridge.</summary>
+    private const int Ditch = 30;
+
     // The two highest bits of a cost say that the cell is a floor over the ground, and to which sides it is open: to east and
     // west, or to north and south. The third value of these bits is free. Nobody walks below a floor: a cell has one cost.
     private const int CostBits = 63;
@@ -186,7 +189,11 @@ internal sealed class CostMap
     {
         if (building.Kind.Deck == null)
         {
-            next[Index(building.Entrance)] = Road;
+            // A road over a canal is a bridge, so the road counts.
+            var here = Index(building.Entrance);
+            next[here] = building.Type == BuildingType.Road ? (byte)Road
+                : next[here] == Road ? next[here]
+                : (byte)Math.Max(next[here], (byte)Ditch);
             return;
         }
         if (isClosed)

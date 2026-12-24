@@ -187,7 +187,7 @@ public sealed class BuildTests
             root = Path.GetDirectoryName(root)!;
         }
         foreach (var (type, civilization) in Enum.GetValues<Civilization>()
-            .SelectMany(civilization => PeopleKinds.Of(civilization).Buildings.Select(type => (type, civilization))).Where(item => !BuildingKinds.Of(item.type, item.civilization).Open))
+            .SelectMany(civilization => PeopleKinds.Of(civilization).Buildings.Select(type => (type, civilization))).Where(item => !BuildingKinds.IsOpen(item.type)))
         {
             var file = File.ReadAllBytes(Path.Combine(root, "src", "Game", "Buildings", "Models", $"{ModelNames.Of(type, civilization)}.glb"));
             using var json = JsonDocument.Parse(file.AsMemory(20, BitConverter.ToInt32(file, 12)));

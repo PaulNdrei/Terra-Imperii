@@ -69,6 +69,9 @@ const sleepers: Record<string, number> = {
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
 const people: Record<string, number> = { school: 9, baths: 13, theater: 44, "training-ground": 12 };
 
+// A good in the building or beside its site, with the form of the stack. art/buildings/AGENTS.md explains it.
+const stock = /^(Stock|Site)[A-Z][A-Za-z]+(_\d+x\d+x\d+(_posts)?(_(apart|each|bend|blocks)\d+)*)?$/;
+
 // These places lie in a pool. A walk ends at the height of its water, over the feet of the guest.
 const pools: Record<string, { water: number; places: string[] }> = {
   baths: { water: 0.64, places: ["Work6", "Work7", "Work8", "Work11", "Work12", "Work13"] },
@@ -188,7 +191,7 @@ test.each(names)("a person can walk to each place of work of %s", (name) => {
   const bytes = readFileSync(join(models, `${name}.glb`));
   const { markers } = readModel(bytes);
   const walk = new Walk(trianglesOf(bytes, ["Body", "Roof", "Interior"]));
-  const places = Object.entries(markers).filter(([place]) => !/^(Bed|Window)/.test(place));
+  const places = Object.entries(markers).filter(([place]) => /^(Door|Store|Work\d+)$/.test(place));
   const pool = pools[name];
   const goals = places.map(([place, [x, y, z]]) => {
     if (!pool?.places.includes(place)) return [place, [x, y, z]];
@@ -196,6 +199,17 @@ test.each(names)("a person can walk to each place of work of %s", (name) => {
     return [place, [x, pool.water, z]];
   });
   expect(walk.unreachable(markers["Door"]!, Object.fromEntries(goals))).toEqual([]);
+});
+
+test.each(names.filter((name) => name in sleepers))("who sleeps in %s lies on the bed", (name) => {
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  const places = trianglesOf(bytes, ["Body", "Interior"]);
+  for (const [marker, place] of Object.entries(readModel(bytes).markers)) {
+    if (!marker.startsWith("Bed")) continue;
+    // A body sinks a little into the blanket.
+    const top = topBelow(places, place[0], place[2], place[1] + 0.4);
+    expect(top - place[1]).toBeWithin(-0.03, 0.17);
+  }
 });
 
 test("a person walks around a wall and up a step, but not through a gap that is too narrow", () => {
@@ -252,6 +266,23 @@ test.each(roads)("the pieces of %s fit after each other in any order", (name) =>
   expect(edges[0]!.length).toBeGreaterThan(5);
   for (const edge of edges) expect(edge).toEqual(edges[0]!);
 });
+
+/** The highest face at a place that is lower than a height. */
+function topBelow(places: Float32Array, x: number, z: number, most: number): number {
+  let top = -Infinity;
+  for (let i = 0; i < places.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = places.subarray(i, i + 9) as unknown as number[] & {
+      length: 9;
+    };
+    const area = (bz! - cz!) * (ax! - cx!) + (cx! - bx!) * (az! - cz!);
+    if (Math.abs(area) < 1e-9) continue;
+    const u = ((bz! - cz!) * (x - cx!) + (cx! - bx!) * (z - cz!)) / area;
+    const v = ((cz! - az!) * (x - cx!) + (ax! - cx!) * (z - cz!)) / area;
+    const y = u * ay! + v * by! + (1 - u - v) * cy!;
+    if (u >= 0 && v >= 0 && u + v <= 1 && y < most) top = Math.max(top, y);
+  }
+  return top;
+}
 
 /** What is wrong with a fire. Each of its flames is a few triangles, and the lowest point of a triangle can be high. */
 function fireFaults(flame: ArrayLike<number>, body: ArrayLike<number>, things: ArrayLike<number>): string[] {
@@ -330,15 +361,27 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   const found = Object.keys(markers).filter((marker) => !windows.includes(marker));
   const works = found.filter((marker) => marker.startsWith("Work"));
   const beds = found.filter((marker) => marker.startsWith("Bed"));
+  const goods = found.filter((marker) => stock.test(marker));
+  const numbered = ["Mat", "Seat", "Corner"].flatMap((kind) => {
+    const some = found.filter((marker) => marker.startsWith(kind));
+    expect(some).toEqual(some.map((_, i) => `${kind}${i + 1}`));
+    return some;
+  });
+  expect([0, 2]).toContain(numbered.filter((marker) => marker.startsWith("Corner")).length);
+  // Each good has one place, so the game never chooses between two.
+  expect(new Set(goods.map((marker) => marker.split("_")[0])).size).toBe(goods.length);
   expect(works).toEqual(works.map((_, i) => `Work${i + 1}`));
   expect(works.length).toBeGreaterThan(0);
   if (name in people) expect(works.length).toBe(people[name]!);
   expect(beds.length).toBe(sleepers[name] ?? 0);
-  expect(found.sort()).toEqual([...beds, "Door", "Store", ...works].sort());
+  const smoke = found.filter((marker) => marker === "Smoke");
+  expect(found.sort()).toEqual([...beds, "Door", ...goods, ...numbered, ...smoke, "Store", ...works].sort());
   // The front looks to +Z, so people come from there.
   expect(markers["Door"]![2]).toBeGreaterThan(0);
   const { low, high } = pieces["Body"]!;
   for (const [marker, [x, y, z]] of Object.entries(markers)) {
+    // The corners are the site and not a place in the model. The goods stay on the own ground, as `StockPlaceTests` says.
+    if (/^(Corner|Smoke|Stock|Site)/.test(marker)) continue;
     expect(x).toBeWithin(low[0] - 1, high[0] + 1);
     expect(z).toBeWithin(low[2] - 1, high[2] + 2);
     expect(y).toBeWithin(0, marker.startsWith("Window") ? 3 : 2);

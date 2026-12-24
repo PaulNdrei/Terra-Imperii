@@ -1,13 +1,13 @@
 # The player drags a bridge from bank to bank, the city builds it, and a person walks over it and back. Then the city
 # takes it down again.
 key Space
-view bank:0 34 25 42
+view shore:0 34 25 42
 wait 1
 key B
 key Tab
-key R
+key A
 expect mode:Placing
-drag bank:0 bank:1
+drag shore:0 shore:1
 expect mode:Normal
 wait 0.5
 key Space

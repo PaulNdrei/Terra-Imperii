@@ -1,22 +1,10 @@
-# options: --scene=town --citizens=40 --play-for=200
+# options: --scene=town --citizens=40 --play-for=200 --bring=Quarry
 # In third person the camera never jumps, not at the rock of a quarry and not at a wall. A player turns 2 radians in a
 # second here, so each round needs about 3 seconds.
-# Someone goes to the quarry by order, because the city has enough stone.
-view Store 24 0 65
+view Quarry 12 0 55
 until person 60
 key Space
-wait 0.3
-click person
-view Quarry 12 0 55
-right Quarry
-key Space
-wait 0.3
-until workers:Quarry 5
-speed 10
-until person 90
-speed 1
-key Space
-wait 0.3
+wait 1
 click person
 expect is:Adult
 key T
@@ -150,7 +138,7 @@ key Space
 view Store 24 0 65
 until person 60
 key Space
-wait 0.3
+wait 1
 click person
 expect is:Adult
 key T

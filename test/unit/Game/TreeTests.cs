@@ -7,8 +7,12 @@ namespace Terra.Game.Tests;
 /// <summary>A tree next to the camera has many leaves, and nobody sees when it gets them.</summary>
 public sealed class TreeTests
 {
-    // The triangles of a wood that is as dense as the rules allow stay inside the limit of `scripts/capture.ts`.
-    private const int MostNear = 4200;
+    // The part of the trees with all leaves, of all trees up to 48 m, when they stand evenly.
+    private const float NearPart = 25f * 25 / (48 * 48);
+
+    // The triangles of an oak up to 48 m before it had leaves of its own. Some views of a dense wood were then already
+    // near the limit of `scripts/capture.ts`, so a tree must not cost more now.
+    private const int Most = 960;
 
     public static TheoryData<string> All => [.. Enum.GetNames<TreeShape>()];
 
@@ -18,8 +22,11 @@ public sealed class TreeTests
     {
         var shape = Enum.Parse<TreeShape>(name);
         var sizes = Enumerable.Range(0, TreeMeshes.Details).Select(detail => TreeMeshes.Shape(shape, detail).Faces.Count / 3).ToArray();
-        Assert.InRange(sizes[0], sizes[1], MostNear);
-        Assert.InRange(sizes[1], 0, 1800);
+        Assert.InRange((sizes[0] * NearPart) + (sizes[1] * (1 - NearPart)), 0, Most);
+
+        // Far away, the second detail has small groups of leaves instead, and it is as heavy as the one before it.
+        Assert.InRange(sizes[0], sizes[1] * 2, 1800);
+        Assert.InRange(sizes[1], 280, 650);
         Assert.InRange(sizes[2], 0, 650);
         Assert.InRange(sizes[3], 0, 110);
         Assert.InRange(sizes[4], 0, 30);
@@ -30,8 +37,21 @@ public sealed class TreeTests
     public void A_tree_keeps_its_outline_and_its_color_when_it_comes_near(string name)
     {
         var shape = Enum.Parse<TreeShape>(name);
-        IsLike(Leaves(shape, 0), Leaves(shape, 1), 0.3f, 0.02f);
+        IsLike(Leaves(shape, 0), Leaves(shape, 1), 0.45f, 0.02f);
         IsLike(Leaves(shape, 1), Leaves(shape, 2), 0.55f, 0.05f);
+    }
+
+    [Theory]
+    [MemberData(nameof(All))]
+    public void The_leaves_of_a_farther_tree_stay_when_it_comes_near(string name)
+    {
+        var shape = Enum.Parse<TreeShape>(name);
+        var near = TreeMeshes.Shape(shape, 0).Points.ToHashSet();
+
+        // The last points of the mesh are the leaves. Each one is a tip and two corners.
+        var tips = TreeMeshes.Shape(shape, 1).Points.Reverse().Chunk(3).Take(100).Select(leaf => leaf[2]).ToList();
+        Assert.Equal(100, tips.Distinct().Count());
+        Assert.All(tips, tip => Assert.Contains(tip, near));
     }
 
     private static void IsLike(List<(Vector3[] Points, Color Color)> near, List<(Vector3[] Points, Color Color)> next, float room, float tone)
@@ -54,11 +74,11 @@ public sealed class TreeTests
     }
 
     // The middle direction of the leaves, from the root to the tip: 1 is up. The last points of the mesh are the leaves,
-    // and the root and the tip are the first two of the four points of a pointed leaf.
+    // and a pointed leaf has a tip, two corners and a root.
     private static float Rise(TreeShape shape)
     {
         var points = TreeMeshes.Shape(shape, 0).Points;
-        return Enumerable.Range(1, 300).Average(i => (points[^((i * 4) - 1)] - points[^(i * 4)]).Normalized().Y);
+        return Enumerable.Range(1, 300).Average(i => (points[^(i * 4)] - points[^((i * 4) - 3)]).Normalized().Y);
     }
 
     private static float Reach((Vector3[] Points, Color Color) face, Vector3 way) => face.Points.Max(point => point.Dot(way));

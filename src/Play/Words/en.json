@@ -721,7 +721,7 @@
   "refusal.NotOfThisPeople": "Your people do not make this kind of building",
   "refusal.OutOfBreath": "This person needs to breathe first",
   "refusal.NotSeen": "Nobody of the city can see what is there",
-  "refusal.TooCold": "It is too cold to go out in this night",
+  "refusal.TooCold": "It is too cold for this walk",
   "refusal.NotMet": "We do not know where this city lives yet",
   "notice.MessengerWaits": "{0} messengers wait for an answer at the store",
   "notice.MessengerWaits.one": "A messenger waits for an answer at the store",

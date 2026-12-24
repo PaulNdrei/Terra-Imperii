@@ -53,9 +53,10 @@ internal sealed class HomePeople(GameClock clock, CityView city)
 
     /// <summary>
     /// The place at home of a person who sleeps, eats, gets warm or rests there, and the motion for it. It is null for all
-    /// others. When the family has more people than seats, the last ones already lie in bed.
+    /// others. When the family has more people than seats, the last ones already lie in bed. But a body that the player
+    /// leads stands at the fire then, because nobody asked it to sleep.
     /// </summary>
-    public (Transform3D Spot, People.Move Motion)? Place(Entity person, Act? act, Vector2 at)
+    public (Transform3D Spot, People.Move Motion)? Place(Entity person, Act? act, Vector2 at, bool isLed)
     {
         var deed = act?.Deed ?? Deed.Wait;
         if (deed is not (Deed.Eat or Deed.Sleep or Deed.Wait or Deed.Rest) || Around(person, act, at) is not { } home)
@@ -64,7 +65,7 @@ internal sealed class HomePeople(GameClock clock, CityView city)
         }
         var seat = deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, _seats.GetValueOrDefault(person.Id));
         var (spot, motion) = seat is { } stool ? (stool, deed == Deed.Eat ? People.Move.Eat : People.Move.Sit)
-            : deed is Deed.Sleep or Deed.Rest ? (HomePlaces.Bed(home.Model, _beds.GetValueOrDefault(person.Id)), People.Move.Sleep)
+            : deed == Deed.Sleep || (deed == Deed.Rest && !isLed) ? (HomePlaces.Bed(home.Model, _beds.GetValueOrDefault(person.Id)), People.Move.Sleep)
             : (home.Model.Work(0), Motions.Of(deed));
         return (home.Transform * spot, motion);
     }

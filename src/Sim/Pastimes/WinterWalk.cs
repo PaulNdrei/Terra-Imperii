@@ -31,12 +31,17 @@ internal static class WinterWalk
 
     /// <summary>A walk there and back with one round ends before the bedtime. In the other seasons, there is no hurry.</summary>
     public static bool HasTime(World world, Ways ways, Entity person, Cell door) =>
-        !Clock.IsWinter(world.Now) || IsInTime(
-            world, person,
-            Ticks(world, ways, person, Cell.Of(world.Get<Position>(person)), door) + Round + Ticks(world, ways, person, door, HomeDoor(world, person)));
+        !Clock.IsWinter(world.Now) || IsInTime(world, person, ThereAndBack(world, ways, person, door));
+
+    /// <summary>An order that begins now ends before the person arrives and does one round, because the warmth does not last.</summary>
+    public static bool IsTooFar(World world, Ways ways, Entity person, Cell door) =>
+        Clock.IsWinter(world.Now) && IsTooCold(world, person, ThereAndBack(world, ways, person, door));
+
+    private static long ThereAndBack(World world, Ways ways, Entity person, Cell door) =>
+        Ticks(world, ways, person, Cell.Of(world.Get<Position>(person)), door) + Round + Ticks(world, ways, person, door, HomeDoor(world, person));
 
     /// <summary>The warmth does not last for so many ticks outside.</summary>
-    public static bool IsTooCold(World world, Entity person, long ticks)
+    private static bool IsTooCold(World world, Entity person, long ticks)
     {
         if (!Clock.IsWinter(world.Now) || !world.TryGet<Needs>(person, out var needs))
         {

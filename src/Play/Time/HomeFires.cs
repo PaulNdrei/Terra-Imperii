@@ -20,6 +20,10 @@ public static class HomeFires
                 homes.Add(home.Id);
             }
         }
+        if (Clock.IsWinter(world.Now))
+        {
+            return homes;
+        }
         foreach (var (person, doing) in world.All<Doing>())
         {
             // On the screen, a stranger has no home while nobody of us looks at that house.

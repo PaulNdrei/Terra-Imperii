@@ -32,7 +32,7 @@ window.spanish = {
     "Una cabaña con el tejado abierto en una noche de invierno. Una familia duerme alrededor del fuego y fuera hay nieve.",
   "market.title": "Después del trabajo, la gente vive",
   "market.text":
-    "En su tiempo libre, la gente va al mercado, reza en el templo o charla junto al pozo, y los niños juegan. Esas visitas la hacen más feliz, así que un mercado cerca de las casas vale su sitio.",
+    "En su tiempo libre, la gente va al mercado, reza en el templo o charla junto al pozo, y los niños juegan. Ir al mercado o al templo la hace más feliz, así que un mercado cerca de las casas vale su sitio.",
   "market.alt":
     "Un mercado con cuatro toldos de rayas. La gente está junto a las mesas con pan, jarras y telas, y otros van y vienen.",
   "carry.title": "Alguien lleva cada piedra",

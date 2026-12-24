@@ -104,8 +104,8 @@ internal sealed class BodyWork(World world, Texts texts, Entity me)
                 break;
             }
         }
-        // The place at the fire asks for nothing, so it comes after all that the body needs.
-        Offer(Act.Visit(Deed.Rest, home, Company.Ticks), texts["hand.Rest"], at, Needs.Full);
+        // The place at the fire asks for nothing, so it comes after all that the body needs. In winter, the fire needs a log.
+        _ = (!Clock.IsWinter(world.Now) || Hearth.IsLit(world, home)) && Offer(Act.Visit(Deed.Rest, home, Company.Ticks), texts["hand.Rest"], at, Needs.Full);
     }
 
     // At the door, the key leads in.

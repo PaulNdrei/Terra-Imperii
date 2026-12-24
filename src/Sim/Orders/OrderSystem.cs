@@ -11,6 +11,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Pastimes;
+using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -18,7 +19,7 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Orders;
 
 /// <summary>Does each order at its tick, in the order in which they came.</summary>
-public sealed class OrderSystem : ISystem
+public sealed class OrderSystem(Ways ways) : ISystem
 {
     private const int RefusalStays = 5 * World.TicksPerSecond;
 
@@ -94,7 +95,7 @@ public sealed class OrderSystem : ISystem
         _ => false,
     };
 
-    private static Refusal Do(World world, Order order, int city) => order switch
+    private Refusal Do(World world, Order order, int city) => order switch
     {
         PlaceBuilding place => Place(world, place, city),
         PlaceFarm farm => Farm(world, farm, city),
@@ -105,7 +106,7 @@ public sealed class OrderSystem : ISystem
         AssignJob assign => Assign(world, new(assign.Person), new(assign.Workplace)),
         LeaveJob leave => Leave(world, new(leave.Person)),
         Send send => SendTo(world, new(send.Person), send.Errand),
-        GoOut visit => Visits.Send(world, new(visit.Person), new(visit.Building)),
+        GoOut visit => Visits.Send(world, ways, new(visit.Person), new(visit.Building)),
         Perform perform => Act(world, new(perform.Person), perform.Act),
         TakeControl take => Control(world, new(take.Person)),
         ReleaseControl release => Release(world, new(release.Person)),

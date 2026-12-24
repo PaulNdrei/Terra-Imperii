@@ -155,7 +155,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         }
         doing = body.Nap.Follow(doing, world.Now, pace > 0.05f);
         var deed = doing?.Act.Deed ?? Deed.Wait;
-        var home = pace > 0.05f ? null : _homes.Place(person, doing?.Act, now);
+        var home = pace > 0.05f ? null : _homes.Place(person, doing?.Act, now, led is not null);
         var motion = pace > 0.05f ? Move.Walk : home?.Motion ?? Motions.Of(deed, Motions.HasNoAxe(world, person.Id));
 
         var feast = led is null && home is null && motion is not (Move.Walk or Move.Sleep) ? Feast.From(now) : null;

@@ -56,8 +56,12 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
         {
             return false;
         }
-        if (!WinterWalk.IsOver(world, ways, person, visit)
-            && (world.Has<Doing>(person) || (Step(person, visit) is { } act && ActionRules.Start(world, person, act) == Refusal.None)))
+        if (WinterWalk.IsOver(world, ways, person, visit))
+        {
+            // The walk to the place ends here too. Else the person turns around only at the door.
+            world.Remove<Doing>(person);
+        }
+        else if (world.Has<Doing>(person) || (Step(person, visit) is { } act && ActionRules.Start(world, person, act) == Refusal.None))
         {
             return true;
         }

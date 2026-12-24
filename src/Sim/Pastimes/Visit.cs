@@ -8,6 +8,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Living;
+using Terra.Sim.Paths;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Pastimes;
@@ -48,7 +49,7 @@ public static class Visits
     }
 
     /// <summary>Sends a person to a building, as an order of the player does.</summary>
-    internal static Refusal Send(World world, Entity person, Entity building)
+    internal static Refusal Send(World world, Ways ways, Entity person, Entity building)
     {
         if (!world.TryGet<Citizen>(person, out var citizen) || !world.Has<Building>(building))
         {
@@ -70,7 +71,7 @@ public static class Visits
         {
             return Refusal.NoRoom;
         }
-        if (Clock.IsNight(world.Now) && WinterWalk.IsTooCold(world, person, WinterWalk.Round))
+        if (WinterWalk.IsTooFar(world, ways, person, world.Get<Building>(building).Entrance))
         {
             return Refusal.TooCold;
         }

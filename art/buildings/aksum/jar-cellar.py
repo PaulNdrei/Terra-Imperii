@@ -102,7 +102,8 @@ def _rooms(i):
 
 def _site(parts):
     one, two, three = parts
-    ground.marked(one, -X, Y0, X, Y1, pile=(2.2, -1.0), beams=(-2.2, -0.6))
+    # The stones and the beams wait before the house, because the pits need its floor.
+    ground.marked(one, -X, Y0, X, Y1, pile=(1.9, Y0 - 1.0), beams=(-1.7, Y0 - 1.0), out=1.75, turn=0)
     for x, y in JARS:  # first come the pits for the jars
         one.lathe(x, y, 0.03, [(0.66, 0), (0.56, 0.17), (0.42, 0.17), (0.36, 0.03)], p.EARTH, sides=10, smooth=False, top=False, wobble=0.04)
         one.lathe(x, y, 0.035, [(0.4, 0.0), (0.05, 0.004)], p.SOIL[0], sides=10)
@@ -111,7 +112,7 @@ def _site(parts):
         ground.inside(part, -X, Y0, X, Y1)
         ground.layers(part, CORNERS, H, share, [(0, X - 0.62, X + 0.62)], row=0.36, wood=(1.0,), color=STONES)
         _bank(part, share=share * 0.7, grass=False)
-        for x, y in JARS[4:]:
+        for x, y in JARS:
             goods.jar(part, x, y, 0.03, 0.95, lid=share == 1)
     ground.heaps(two, -0.3, -0.6)
     three.box(0, Y0 + 0.21, H - 0.32, 1.9, 0.42, 0.31, p.BEAM, bevel=0.0, bottom=True)

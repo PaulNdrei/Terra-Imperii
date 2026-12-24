@@ -54,7 +54,7 @@ def floor(part, x0, y0, x1, y1, z, color, size=1.7):
             part.face([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], part.pick(color, 0.03))
 
 
-def lean(part, x0, y0, x1, y1, z0, z1, rows=4, color=p.THATCH, poles=True):
+def lean(part, x0, y0, x1, y1, z0, z1, rows=4, cell=0.3, poles=True):
     """A roof of straw that falls from the back (y1, z1) to the front (y0, z0), in thick rows. It lies on round poles."""
     length = math.hypot(y1 - y0, z1 - z0)
     angle = math.degrees(math.atan2(z1 - z0, y1 - y0))
@@ -69,25 +69,29 @@ def lean(part, x0, y0, x1, y1, z0, z1, rows=4, color=p.THATCH, poles=True):
         low = [(-wide / 2, 0.0, -0.02), (wide / 2, 0.0, -0.02), (wide / 2, length, -0.02), (-wide / 2, length, -0.02)]
         part.face(low[::-1], p.OLD_THATCH[2])
         part.face([(u, v, 0.004) for u, v, _ in low], p.OLD_THATCH[0])
+        count = max(4, round(wide / cell))
         for row in range(rows):
-            y = length * row / rows
-            pieces = max(3, round(wide / 0.24))
-            half, tone = 0.5 * (row % 2), part.pick(color, 0.015)
-            cuts = [0.0, *((k + half + part.rng.uniform(-0.25, 0.25)) / pieces for k in range(0 if half else 1, pieces)), 1.0]
-            for k, (s, t) in enumerate(zip(cuts, cuts[1:])):
-                x, w = ((s + t) / 2 - 0.5) * wide, (t - s) * wide
-                lower = part.rng.uniform(-0.13, 0.07)
-                a, b = y - 0.1 + lower, y + length / rows + 0.02
-                shade = part.pick(tone, 0.04)
-                with part.solid():  # a bundle is narrow at its end, so the edge of a row looks like straw
-                    lift, end = part.rng.uniform(0.0, 0.022), w * 0.34
-                    top = [(x - end, a, 0.09 + lift), (x + end, a, 0.09 + lift), (x + w / 2, a + 0.14, 0.1 + lift), (x + w / 2, b, 0.045 + lift), (x - w / 2, b, 0.045 + lift), (x - w / 2, a + 0.14, 0.1 + lift)]
-                    base = [(q[0], q[1], -0.012) for q in top]
-                    part.face(top, shade)
-                    for i, j in ((0, 1), (1, 2), (5, 0)):
-                        part.face([base[i], base[j], top[j], top[i]], tuple(v * 0.78 for v in shade))
-                    if k in (0, len(cuts) - 2):
-                        for i, j in ((4, 5),) if k == 0 else ((2, 3),):
-                            part.face([base[i], base[j], top[j], top[i]], tuple(v * 0.8 for v in shade))
-                    if row == rows - 1:
-                        part.face([base[3], base[4], top[4], top[3]], shade)
+            _straw_row(part, wide, length * row / rows, length * (row + 1) / rows, count, row, rows)
+
+
+def _straw_row(part, wide, a, b, count, row, rows):
+    """One thick layer of straw. Its lower edge is round and ragged, and its color moves softly from old to fresh."""
+    wide += 0.05 * (row % 2)  # the ends of two layers never lie in one plane
+    r, spin = part.rng, part.rng.uniform(0, 6)
+    falls = [r.uniform(-0.12, 0.05) for _ in range(count + 1)]
+    tones = []
+    for k in range(count):
+        age = 0.5 - 0.36 * row / rows + 0.2 * math.sin(k * 0.55 + spin)
+        light = r.uniform(0.925, 1.04)
+        tones.append(tuple((u + (v - u) * max(0.0, age)) * light for u, v in zip(p.THATCH[0], p.OLD_THATCH[0])))
+
+    def line(y, z, share):
+        return [((k / count - 0.5) * wide, y + falls[k] * share, z) for k in range(count + 1)]
+
+    first = 0.0 if row else 1.0  # the lowest edge hangs free, so a person sees its under side
+    rings = [line(a - 0.02 - 0.06 * first, -0.012, 0.6), line(a - 0.1, 0.075, 1.0), line(a + 0.03, 0.135, 0.5), line(b + 0.03, 0.05, 0.0)]
+    part.loft(rings, lambda n, s: tuple(v * (0.7, 0.92, 1.0)[min(n, 2)] for v in tones[s]), closed=False, top=False, crease={1})
+    for k, flip in ((0, -1), (-1, 1)):  # the cut straw at the two ends
+        part.face([ring[k] for ring in rings][::flip], tuple(v * 0.8 for v in p.OLD_THATCH[0]))
+    if row == rows - 1:
+        part.face([rings[3][0], rings[3][-1], (wide / 2, b + 0.03, -0.02), (-wide / 2, b + 0.03, -0.02)][::-1], p.OLD_THATCH[1])

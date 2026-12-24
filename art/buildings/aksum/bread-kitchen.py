@@ -51,7 +51,7 @@ def _shed(b):
 
 def _yard(b):
     ground.dry_wall(b, [(-4.2, 0.1), (-4.3, YARD), (-1.3, YARD - 0.4)], 0.9, 0.42, rows=3)
-    # Three hand mills on a bank of mud, for the three kinds of grain.
+    # Two hand mills on banks of mud, one for each kind of grain.
     for k, tone in enumerate((p.FLOUR, p.TEFF[1])):
         goods.mill(b, -3.3 + k * 1.05, -1.15, 0.02, flour=tone)
     goods.basket(b, -2.75, -2.6, 0.02, 0.6, fill=p.TEFF[0])

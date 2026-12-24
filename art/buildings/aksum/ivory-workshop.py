@@ -11,11 +11,12 @@ PORCH = (1.15, 4.0, -3.45)  # from, to, and its front
 MUD = [p.MUD_PALE, p.MUD]
 LIGHT = walls.rectangle(-2.7, 0.4, 2.7, 2.1)
 LH = 0.95
+GATE = 1.56  # here the tips of the tusks meet
 
 
 def build(m):
     b = m.body
-    ground.yard(b, [(-4.4, Y0), (-4.2, -3.6), (-1.6, -4.5), (2.0, -4.5), (4.5, -3.8), (4.5, 4.0), (-4.4, 4.0)], 0.022, soft=1)
+    ground.yard(b, [(-4.4, Y0), (-4.2, -3.6), (-1.6, -4.5), (2.0, -4.8), (4.6, -4.8), (4.5, 4.0), (-4.4, 4.0)], 0.022, soft=1)
     walls.foot(b, CORNERS, [(0.09, 0.42)], stones=p.RUBBLE, top=p.GRAY)
     walls.enclosure(b, CORNERS, H, [[walls.window(1.55, 1.5, 0.95, 1.1, bars=False), walls.door(4.0, 1.2, leaves=2), walls.window(6.4)], [walls.window(2.6)], [walls.window(2.0), walls.window(6.0)], [walls.window(2.6)]], stones=MUD, beams=(2.36,), heads=0.72, stone=2.4, course=0.75, corner=MUD, inside=[(9, p.LIME)])
     with b.indoors():
@@ -24,17 +25,17 @@ def build(m):
     _roof(m.roof)
     _rooms(m.interior)
     m.marker("Door", 0, -4.95, 0)
-    m.work((2.55, -3.25, 0.1, 180), (-1.35, 1.2, F, 180), (1.6, 1.2, F, 180))
+    m.work((2.55, -2.86, 0.1, 180), (-1.35, 1.2, F, 0), (1.6, 1.2, F, 0))
     m.marker("Store", 0, 2.45, F)
     _site(m.stages)
 
 
 def _front(b):
     for s in (-1, 1):  # the gate of two tusks, each in a socket of stone
-        b.box(s * 1.42, -4.0, 0, 0.62, 0.62, 0.42, p.GRAY, bevel=0.04)
-        b.box(s * 1.42, -4.0, 0.41, 0.46, 0.46, 0.14, p.PALE_GRAY, bevel=0.03)
-        goods.tusk(b, s * 1.42, -4.0, 0.5, 3.0, turn=0 if s < 0 else 180, bend=66, thick=0.15, lie=False, sides=9, pieces=8)
-        b.lathe(s * 1.42, -4.0, 0.545, [(0.19, 0), (0.2, 0.05), (0.175, 0.13)], p.GOLD, sides=9, smooth=False, top=False)
+        b.box(s * GATE, -4.0, 0, 0.62, 0.62, 0.42, p.GRAY, bevel=0.04)
+        b.box(s * GATE, -4.0, 0.41, 0.46, 0.46, 0.14, p.PALE_GRAY, bevel=0.03)
+        goods.tusk(b, s * GATE, -4.0, 0.5, 3.0, turn=0 if s < 0 else 180, bend=66, thick=0.15, lie=False, sides=9, pieces=8)
+        b.lathe(s * GATE, -4.0, 0.545, [(0.19, 0), (0.2, 0.05), (0.175, 0.13)], p.GOLD, sides=9, smooth=False, top=False)
     b.box(0, Y0 - 0.3, 0, 1.9, 0.62, 0.1, p.FLAG, bevel=0.03)
     # The lathe stands in the shade of the porch.
     x0, x1, y = PORCH
@@ -44,7 +45,7 @@ def _front(b):
         b.box(x, y + 0.15, 0.08, 0.32, 0.32, 0.12, p.GRAY, bevel=0.03)
     b.beam((x0 - 0.1, y + 0.15, 2.28), (x1 + 0.1, y + 0.15, 2.28), 0.15, 0.15, p.BEAM)
     goods.lathe(b, 2.55, -2.45, 0.09)
-    goods.stool(b, 2.55, -2.98, 0.09, h=0.3)
+    goods.stool(b, 2.55, -3.16, 0.09, h=0.3)
     goods.basket(b, 3.55, -2.65, 0.09, 0.46, fill=p.IVORY[1])
     # The counter under the wide window shows what they sell.
     b.box(-2.45, Y0 - 0.36, 0, 2.1, 0.62, 0.8, p.RUBBLE, bevel=0.03)
@@ -52,10 +53,11 @@ def _front(b):
     b.box(-2.45, Y0 - 0.36, 0.863, 1.9, 0.5, 0.014, p.RED, bevel=0.0)
     for k, (x, turn) in enumerate(((-3.1, 6), (-2.5, -5), (-1.85, 4))):
         goods.box(b, x, Y0 - 0.36, 0.876, 0.44 - 0.05 * (k == 1), 0.3, 0.24, turn, kind=k, open=k == 1)
-    # New tusks from the camp, on two beams.
-    for y in (-3.3, -2.5):
-        b.box(-3.0, y, 0.0, 1.5, 0.14, 0.13, p.BEAM, bevel=0.0)
-    goods.tusk_pile(b, -3.0, -2.9, 0.128, rows=(5, 4, 2), length=1.6, thick=0.1)
+    # New tusks from the camp, on two beams. They leave the way to the counter free.
+    with b.placed(3.2, -4.15, 0, turn=90):
+        for y in (-0.4, 0.4):
+            b.box(0, y, 0.0, 1.1, 0.14, 0.13, p.BEAM, bevel=0.0)
+        goods.tusk_pile(b, 0, 0, 0.128, rows=(4, 3, 2), length=1.6, thick=0.1)
 
 
 def _roof(r):
@@ -108,7 +110,7 @@ def _site(parts):
     ground.marked(one, -X, Y0, X, Y1, pile=(1.9, 1.8), beams=(-1.9, 1.2))
     for s in (-1, 1):
         for part in parts:
-            part.box(s * 1.42, -4.0, 0, 0.62, 0.62, 0.42, p.GRAY, bevel=0.04)
+            part.box(s * GATE, -4.0, 0, 0.62, 0.62, 0.42, p.GRAY, bevel=0.04)
     x0, x1, y = PORCH
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, ground.around(-X, Y0, X, Y1, 0.6), 0.02)

@@ -201,8 +201,11 @@ def partition(part, a, b, height, holes=(), thick=0.26, bands=None):
         dress(part, holes, thick)
 
 
-def foot(part, corners, steps, stones=p.GRAY, top=p.PALE_GRAY, stone=0.8, corner=p.PALE_GRAY):
-    """A stepped foot under a wall. steps holds (how far it stands out, its height), from the lowest one."""
+def foot(part, corners, steps, stones=p.GRAY, top=p.PALE_GRAY, stone=0.8, corner=p.PALE_GRAY, open=False):
+    """A stepped foot under a wall. steps holds (how far it stands out, its height), from the lowest one.
+
+    open also draws the inner side, for a building site with no walls and no floor on the foot yet.
+    """
     low = 0.0
     for k, (out, high) in enumerate(steps):
         line, near = grown(corners, out), steps[k + 1][0] if k + 1 < len(steps) else -0.03
@@ -214,6 +217,8 @@ def foot(part, corners, steps, stones=p.GRAY, top=p.PALE_GRAY, stone=0.8, corner
             cuts = [(low + (high - low) * n / count, low + (high - low) * (n + 1) / count, 0.0, False) for n in range(count)]
             with part.along(a, b):
                 stone_face(part, math.dist(a, b), cuts, [], (0, 0), stones, stone, 0, corner)
+            if open and k == len(steps) - 1:
+                part.face([(*d, 0), (*c, 0), (*c, high), (*d, high)], part.pick(stones, 0.03))
             pieces = max(1, round(math.dist(a, b) / 1.1))
             for n in range(pieces):
                 s, t = n / pieces, (n + 1) / pieces

@@ -30,7 +30,7 @@ def stela(part, x, y, z, h, w=0.8, d=0.45, turn=0.0, lean=0.0, smooth=True, band
                 u = (k - 1.5) * wide * 0.23
                 part.rod((u, -front + 0.04, up), (u, -front - 0.055, up), 0.065, p.GRAY[2], sides=8)
         if sign:
-            _sign(part, h * 0.77, d / 2 * 0.965, w * 0.2)
+            _sign(part, h * 0.77, d / 2 * 0.965, w * 0.27)
 
 
 def _sign(part, z, front, size):

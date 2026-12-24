@@ -84,4 +84,4 @@ def _site(parts):
     three.box(0, -R + 0.2, 2.02, 1.5, 0.36, 0.17, p.BEAM, bevel=0.0, bottom=True)
     thatch.poles(three, 0, 0, H + 0.04, R, RISE - 0.1, count=12, eave=EAVE)
     three.rod((0, 0, 0), (0, 0, H + RISE), 0.08, p.BEAM, sides=6)
-    ground.terrace(three, [(3.05, -0.78), (4.95, -0.78), (4.7, 1.5), (3.05, 1.9)], 0.72, rows=3, grow=False)
+    ground.terrace(three, [(3.05, -0.7), (4.95, -0.7), (4.7, 1.5), (3.05, 1.9)], 0.72, rows=3, grow=False)

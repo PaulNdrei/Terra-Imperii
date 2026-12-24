@@ -118,14 +118,14 @@ def ladder(part, foot, head, width=0.46, steps=7):
 # --- the building site -----------------------------------------------------------------------------------
 
 
-def marked(part, x0, y0, x1, y1, pile=None, beams=None, out=0.45):
+def marked(part, x0, y0, x1, y1, pile=None, beams=None, out=0.45, turn=90.0):
     """Stakes and ropes, a heap of rough stones and beams that wait. pile and beams are their places."""
     yard(part, around(x0, y0, x1, y1, out), 0.03)
     stages.marked(part, x0 + 0.35, y0 + 0.35, x1 - 0.35, y1 - 0.35, pile=False, earth=False)
     x, y, w, d = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
     stones(part, *(pile or (x + w * 0.2, y + d * 0.12)))
     bx, by = beams or (x - w * 0.2, y - d * 0.1)
-    wood(part, bx, by, min(2.6, d * 0.5))
+    wood(part, bx, by, min(2.6, d * 0.5), turn=turn)
 
 
 def stones(part, x, y, count=11, color=p.RUBBLE, z=0.02):
@@ -148,6 +148,12 @@ def wood(part, x, y, length=2.4, count=5, z=0.03, turn=90.0):
 def inside(part, x0, y0, x1, y1, z=0.03):
     """Earth up to the corners of a room. A round yard alone leaves green corners inside the walls."""
     roofs.floor(part, x0 + 0.1, y0 + 0.1, x1 - 0.1, y1 - 0.1, z, p.EARTH, 2.6)
+
+
+def fill(part, places, z=0.036, color=p.EARTH, size=2.4):
+    """Earth inside a foundation that goes in and out. places are rectangles that touch and do not lie on each other."""
+    for place in places:
+        roofs.floor(part, *place, z, color, size)
 
 
 def layers(part, corners, height, share=1.0, doors=(), thick=0.42, bay=1.5, row=0.34, closed=True, color=p.SANDSTONE, wood=(1.0, 2.1), low=0.0):

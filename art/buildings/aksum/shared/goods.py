@@ -73,7 +73,11 @@ def griddle(part, x, y, z, turn=0.0, size=0.72, high=0.42, flame=None, bread=Tru
             part.lathe(0, 0, high + 0.05, [(s * 0.56, 0), (s * 0.4, 0.16), (s * 0.12, 0.3), (s * 0.07, 0.34), (s * 0.1, 0.4)], p.CLAY, sides=12, smooth=False)
         for k in (-1, 0, 1):
             part.rod((k * 0.09, -s * 0.85, 0.04), (k * 0.05, 0.05, 0.07), 0.035, p.STICKS, sides=5, end_color=p.PALE_WOOD[1])
-        flames(flame or part, 0, -s * 0.12, 0.06, s * 0.2)
+        if flame is None:
+            flames(part, 0, -s * 0.12, 0.06, s * 0.2)
+    if flame is not None:  # another part does not know the place of this one
+        with flame.placed(x, y, z, turn=turn):
+            flames(flame, 0, -s * 0.12, 0.06, s * 0.2)
 
 
 def flames(part, x, y, z, size):
@@ -123,12 +127,12 @@ def tusk(part, x, y, z, length=1.7, turn=0.0, bend=62.0, thick=0.085, lie=True, 
             part.loft(rings, lambda k, _s: tone if k == 0 else shade, bottom=True)
 
 
-def tusk_pile(part, x, y, z, rows=(5, 4, 3), length=1.7, turn=0.0, thick=0.09):
+def tusk_pile(part, x, y, z, rows=(5, 4, 3), length=1.7, turn=0.0, thick=0.09, sides=7, pieces=5):
     """Tusks side by side and on each other. Each one lies in the gap of the row under it."""
     with part.placed(x, y, z, turn=turn):
         for row, count in enumerate(rows):
             for k in range(count):
-                tusk(part, (k - (count - 1) / 2) * thick * 2.15, -length / 2 + part.rng.uniform(-0.04, 0.04), row * thick * 1.66, length * part.rng.uniform(0.93, 1.03), 0, 50, thick)
+                tusk(part, (k - (count - 1) / 2) * thick * 2.15, -length / 2 + part.rng.uniform(-0.04, 0.04), row * thick * 1.66, length * part.rng.uniform(0.93, 1.03), 0, 50, thick, sides=sides, pieces=pieces)
 
 
 def box(part, x, y, z, w=0.4, d=0.28, h=0.22, turn=0.0, kind=0, open=False):
@@ -163,10 +167,10 @@ def lathe(part, x, y, z, turn=0.0):
         with part.placed(-0.355, 0, 0.55, roll=90):
             part.lathe(0, 0, 0, profile, p.IVORY[0], sides=7, bottom=True)
         # The bow lies on the bench, and its string goes around the ivory.
-        for a, b in (((0.16, -0.5, 0.42), (0.27, -0.2, 0.44)), ((0.27, -0.2, 0.44), (0.27, 0.16, 0.44)), ((0.27, 0.16, 0.44), (0.16, 0.42, 0.42))):
+        for a, b in (((0.3, -0.5, 0.42), (0.39, -0.2, 0.44)), ((0.39, -0.2, 0.44), (0.39, 0.16, 0.44)), ((0.39, 0.16, 0.44), (0.3, 0.42, 0.42))):
             part.beam(a, b, 0.035, 0.035, p.PALE_WOOD)
-        part.beam((0.16, -0.5, 0.42), (0.16, -0.02, 0.61), 0.014, 0.014, p.ROPE, ends=False)
-        part.beam((0.16, -0.02, 0.61), (0.16, 0.42, 0.42), 0.014, 0.014, p.ROPE, ends=False)
+        part.beam((0.3, -0.5, 0.42), (0.3, -0.02, 0.61), 0.014, 0.014, p.ROPE, ends=False)
+        part.beam((0.3, -0.02, 0.61), (0.3, 0.42, 0.42), 0.014, 0.014, p.ROPE, ends=False)
 
 
 def rolled_leg(part, x, y, z, size=0.5):
@@ -264,10 +268,10 @@ def spear(part, a, b):
     part.rod(wide, b, 0.05, p.IRON, sides=4, radius_b=0.004)
 
 
-def shield(part, x, y, z, size=0.62, turn=0.0, tilt=0.0, color=None):
+def shield(part, x, y, z, size=0.62, turn=0.0, tilt=0.0, color=None, sides=9):
     """A small round shield of hide with a boss. It looks to -y, and (x, y, z) is its lowest point."""
     with part.placed(x, y, z, turn=turn, tilt=tilt), part.placed(0, 0, size / 2, tilt=90):
-        part.lathe(0, 0, 0, [(size * 0.5, 0), (size * 0.47, 0.05), (size * 0.2, 0.1), (size * 0.13, 0.16), (0.03, 0.18)], lambda k, _s: (color or p.HIDE[1]) if k != 1 else p.HIDE[2], sides=11, smooth=False, bottom=True)
+        part.lathe(0, 0, 0, [(size * 0.5, 0), (size * 0.47, 0.05), (size * 0.17, 0.09), (size * 0.12, 0.16)], lambda k, _s: (color or p.HIDE[1]) if k != 1 else p.HIDE[2], sides=sides, smooth=False, bottom=True)
 
 
 def burner(part, x, y, z, size=0.5, fire=True):

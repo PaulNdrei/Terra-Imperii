@@ -19,7 +19,7 @@ def juniper(part, x, y, z=0.0, tall=4.2, wide=1.9, seed=1, sides=8):
             part.loft(rings, lambda n, s, tones=tones: tuple(v * (0.72, 0.95, 1.08, 1.1)[n] for v in tones[s]), smooth=False, bottom=True)
 
 
-def acacia(part, x, y, z=0.0, tall=3.6, wide=2.2, seed=1, sides=9):
+def acacia(part, x, y, z=0.0, tall=3.6, wide=2.2, seed=1, sides=8):
     """An umbrella of thorns. Its arms carry flat crowns."""
     with part.seeded(seed):
         r = part.rng
@@ -64,6 +64,11 @@ def _blade(part, x, y, z, a, far, high, wide, tone):
         part.face([(q[0] - math.cos(a) * 0.014, q[1] - math.sin(a) * 0.014, q[2]) for q in points][::-1], tuple(v * 0.86 for v in tone))
 
 
+def thorn(part, x, y, z, a, far, high, color):
+    """One thin dry twig. It is flat, because a fence has hundreds of them."""
+    _blade(part, x, y, z, a, far, high, 0.06, part.pick(color, 0.06))
+
+
 def grass(part, x, y, z=0.0, size=0.5, blades=6, color=None):
     """A tuft of dry grass."""
     r = part.rng
@@ -73,11 +78,14 @@ def grass(part, x, y, z=0.0, size=0.5, blades=6, color=None):
 
 
 def ears(part, x, y, z, size=0.45, color=p.CROP):
-    """One plant of grain: three broad blades that lean out."""
+    """One bundle of grain: broad blades that lean out, and three heavy golden heads over them."""
     turn = part.rng.uniform(0, 2)
     for i in range(3):
         a = turn + i * math.tau / 3
-        _blade(part, x, y, z, a, size * 0.42, size, 0.085, part.pick(color, 0.07))
+        _blade(part, x, y, z, a, size * 0.5, size * 0.8, 0.12, part.pick(color, 0.07))
+        a += 1.0
+        head = (x + math.cos(a) * size * 0.2, y + math.sin(a) * size * 0.2, z + size * 0.62)
+        part.rod(head, (x + math.cos(a) * size * 0.36, y + math.sin(a) * size * 0.36, z + size * 1.12), size * 0.1, p.GRAIN, sides=3, radius_b=size * 0.03)
 
 
 def euphorbia(part, x, y, z=0.0, tall=3.0, seed=1):

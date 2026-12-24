@@ -28,7 +28,7 @@ const small = [
   ...["persia/house"],
   ...["china/farm-home", "china/well"],
   ...["india/village-home", "india/ring-well", "india/shop-street"],
-  ...["aksum/hut", "aksum/town-house"],
+  ...["aksum/hut", "aksum/town-house", "aksum/tusk-camp"],
 ];
 const roomless = [
   "well",
@@ -158,6 +158,21 @@ test.each(names)("%s fits the game", (name) => {
   expect(model.sources).toBe(sourcesMark(sourcesOf(name)));
 });
 
+test.each(withFlame)("the fire of %s burns at a hearth, and not under the floor", (name) => {
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  const flame = trianglesOf(bytes, ["Flame"]);
+  const [body, things] = [trianglesOf(bytes, ["Body"]), trianglesOf(bytes, ["Body", "Interior"])];
+  for (let i = 0; i < flame.length; i += 9) {
+    const [x, y, z] = [flame[i]!, flame[i + 1]!, flame[i + 2]!];
+    expect(floorsOver(body, x, y, z)).toEqual([]);
+    const near = things.some(
+      (v, n) =>
+        n % 3 === 0 && Math.hypot(v - x, things[n + 2]! - z) < 0.6 && Math.abs(things[n + 1]! - y) < 0.4,
+    );
+    expect(near).toBe(true);
+  }
+});
+
 test.each(names)("a person can walk to each place of work of %s", (name) => {
   const bytes = readFileSync(join(models, `${name}.glb`));
   const { markers } = readModel(bytes);
@@ -226,6 +241,21 @@ test.each(roads)("the pieces of %s fit after each other in any order", (name) =>
   expect(edges[0]!.length).toBeGreaterThan(5);
   for (const edge of edges) expect(edge).toEqual(edges[0]!);
 });
+
+/** The heights of the large faces that look up, less than half a metre over a point. The lid of an oven is small. */
+function floorsOver(triangles: ArrayLike<number>, x: number, y: number, z: number): number[] {
+  const found: number[] = [];
+  for (let i = 0; i < triangles.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = Array.from({ length: 9 }, (_, k) => triangles[i + k]!);
+    const area = (bz! - az!) * (cx! - ax!) - (bx! - ax!) * (cz! - az!);
+    if (area < 0.6) continue; // it is small, or it looks down or to a side
+    const u = ((bz! - az!) * (x - ax!) - (bx! - ax!) * (z - az!)) / area;
+    const v = ((z - az!) * (cx! - ax!) - (x - ax!) * (cz! - az!)) / area;
+    const height = ay! + (cy! - ay!) * u + (by! - ay!) * v;
+    if (u >= 0 && v >= 0 && u + v <= 1 && height > y && height < y + 0.5) found.push(height);
+  }
+  return found;
+}
 
 function sourcesOf(name: string): Record<string, string> {
   return Object.fromEntries(

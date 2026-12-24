@@ -18,11 +18,12 @@ internal sealed partial class DealPage : MarblePlate
     private const float Side = 14;
     private const float ListWide = 370;
     private const float Gap = 26;
+    private const float StopWide = 178;
     private const int TicksBetweenLooks = 40;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
-    private (DealParts, DealParts, bool, string?) _seen;
+    private (DealParts, DealParts, bool, string?, int) _seen;
     private long _seenAt = long.MinValue;
     private int _asked;
     private string _shape = "";
@@ -54,8 +55,8 @@ internal sealed partial class DealPage : MarblePlate
         }
         var draft = _play.Draft;
 
-        // Somebody can be free at any moment, and then the player must not wait for the button.
-        var now = (draft.Gives, draft.Gets, draft.IsEachSeason, DealWords.Obstacle(World, Texts, draft));
+        // Somebody can be free at any moment, and a deal can end. The player must not wait for these two.
+        var now = (draft.Gives, draft.Gets, draft.IsEachSeason, DealWords.Obstacle(World, Texts, draft), DealWords.Rows(World, Texts, draft.City).Count);
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (!Input.IsMouseButtonPressed(MouseButton.Left) && (now != _seen || _seenAt == long.MinValue || Math.Abs(World.Now - _seenAt) > TicksBetweenLooks))
         {
@@ -135,7 +136,10 @@ internal sealed partial class DealPage : MarblePlate
         }
         var isSure = _asked == row.Id;
         var stop = Words(isSure ? "deal.stop-sure" : "deal.stop", isSure ? Sign.Danger : Sign.Close, () => Stop(row.Id), $"StopDeal{number}");
-        return Style.Row(14, Of("deal.we-give", row.Gives, 235), Of("deal.we-get", row.Gets, 235), Of("deal.until", [row.Until], 130), stop);
+
+        // The question has more words, and the page must not grow with it.
+        stop.CustomMinimumSize = new(StopWide, 0);
+        return Style.Row(14, Of("deal.we-give", row.Gives, 205), Of("deal.we-get", row.Gets, 205), Of("deal.until", [row.Until], 130), stop);
     }
 
     // A broken word costs much and nobody can take it back, so it needs a second click.

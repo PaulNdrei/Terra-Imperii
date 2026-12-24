@@ -143,8 +143,8 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 {
                     var apart = Apart(new(c, r), middle);
                     var place = quarry with { Column = c, Row = r };
-                    if (apart < FarQuarry && LeastWay(place.Entrance, apart) < nearest && c >= 0 && r >= 0 && c < land.Columns && r < land.Rows
-                        && land.GroundAt(c * Land.CellSize, r * Land.CellSize) == Ground.Stone
+                    if (apart < FarQuarry && c >= 0 && r >= 0 && c < land.Columns && r < land.Rows
+                        && land.GroundAt(c * Land.CellSize, r * Land.CellSize) == Ground.Stone && LeastWay(place.Entrance, apart) < nearest
                         && IsFree(new(c, r)) && Placement.Check(world, place, city) == Refusal.None && CanWalkTo(place.Entrance)
                         && (mayor.MostDetour == 0 ? 10 * apart : WayHome(place.Entrance)) is var way && way < nearest)
                     {
@@ -191,8 +191,8 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
         private IEnumerable<Cell> Stores()
         {
-            var stores = _buildings.Where(item => Storage.IsStore(world, item.Entity)).DefaultIfEmpty(_buildings[0]);
-            return stores.Select(item => item.Building.Entrance);
+            var stores = _buildings.Where(item => Storage.IsStore(world, item.Entity)).Select(item => item.Building.Entrance);
+            return stores.DefaultIfEmpty(Home);
         }
 
         // The longest walk to a store from a place that the mayor calls near.
@@ -233,6 +233,9 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
         private bool IsFree(Cell cell) => territory.At(world, cell) is not { } holder || holder == city;
 
-        private bool CanWalkTo(Cell cell) => woods.CanWalk(world, _buildings[0].Building.Entrance, cell);
+        private bool CanWalkTo(Cell cell) => woods.CanWalk(world, Home, cell);
+
+        // A city can lose all its buildings. Then its people begin again in the middle.
+        private Cell Home => _buildings.Count > 0 ? _buildings[0].Building.Entrance : middle;
     }
 }

@@ -12,7 +12,8 @@ from kit.measure import LARGE_SHIELD, SHIELD_FRONT, bulge
 from kit.mesh import FIXED, rgb
 from kit.shade import bake
 
-from .tools import BREAD, DARK, EDGE, IRON, PALE, ROPE, WOOD, Thing
+from .thing import Thing
+from .tools import BREAD, DARK, EDGE, IRON, PALE, ROPE, WOOD
 
 BRONZE, GOLD, RED = rgb("B98A3E"), rgb("D9AE5C"), rgb("A8432F")
 CREAM, TEAL, BACK, LEATHER = rgb("EAD9B4"), rgb("5E7F8C"), rgb("9A734C"), rgb("6B472D")

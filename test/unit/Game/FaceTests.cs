@@ -25,7 +25,7 @@ public sealed class FaceTests
     public void The_rules_stop_a_body_just_before_the_rock_of_the_model()
     {
         // The body of the rules is a point, 25 cm from its skin. The front of the rock is not one flat wall.
-        var back = BuildingKinds.Of(BuildingType.Quarry).Depth * SimLand.CellSize / 2;
+        var back = BuildingKinds.Of(BuildingType.Quarry, Civilization.Rome).Depth * SimLand.CellSize / 2;
         var line = (Stride.Rock - back) / 1000f;
         var free = Enumerable.Range(-10, 20).Select(i => Rock.FarTo(new(i * 0.4f, 0.6f, line), Vector3.Forward) ?? 9).ToArray();
         Assert.InRange(free.Min(), 0.1f, 0.5f);

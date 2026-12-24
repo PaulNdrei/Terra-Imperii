@@ -1,13 +1,36 @@
 # options: --scene=town --citizens=40 --play-for=200
 # In third person the camera never jumps, not at the rock of a quarry and not at a wall. A player turns 2 radians in a
 # second here, so each round needs about 3 seconds.
+# Someone goes to the quarry by order, because the city has enough stone.
+view Store 24 0 65
+until person 60
 key Space
+wait 0.3
+click person
 view Quarry 12 0 55
+right Quarry
+key Space
+wait 0.3
+until workers:Quarry 5
+speed 10
+until person 90
+speed 1
+key Space
+wait 0.3
 click person
 expect is:Adult
 key T
 expect leading
 wait 1.5
+
+# To the eyes and back. The head never fills the picture.
+watch
+key V
+wait 1
+expect first-person
+key V
+wait 1.5
+expect clear
 
 # All around where the person works, at the rock, and at the other end. The rock stops the body.
 watch
@@ -123,8 +146,11 @@ expect leading:0
 wait 1.2
 
 # Into the own home, and out of it backwards. There the camera stands high over the walls, and comes down again.
+key Space
 view Store 24 0 65
 until person 60
+key Space
+wait 0.3
 click person
 expect is:Adult
 key T

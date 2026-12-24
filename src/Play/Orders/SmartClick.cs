@@ -80,8 +80,16 @@ public sealed class SmartClick(World world)
         int[] adults = [.. selected.Where(id => Kind.Of(world, id) is { Thing: Thing.Adult, IsForeign: false })];
         target = Kind.Owner(world, target);
         var kind = Kind.Of(world, target);
-        return selected.Count == 0 ? null
-            : FightClick.Chosen(world, adults, target, kind.IsBuilt && !world.Get<Building>(new(target)).Kind.Open ? Reach.Goal(world, new(target)) : Cell.Of(ground));
+        var place = kind.IsBuilt && !world.Get<Building>(new(target)).Kind.Open ? Reach.Goal(world, new(target)) : Cell.Of(ground);
+        if (!kind.IsPerson && adults.Length > 0)
+        {
+            adults = [.. adults.Where(id => _ways.CanReach(world, Cell.Of(PlaceOf(id)), place))];
+            if (adults.Length == 0)
+            {
+                return Response.No("order.no-way");
+            }
+        }
+        return selected.Count == 0 ? null : FightClick.Chosen(world, adults, target, place);
     }
 
     // A site on trees needs an empty ground first, so all its people cut.

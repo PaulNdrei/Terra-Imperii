@@ -1576,6 +1576,7 @@
   "order.escort": "Los protegemos",
   "order.no-child": "Nadie ataca a un niño",
   "order.no-traveller": "Esta persona solo está de paso. Nadie ataca a un viajero",
+  "order.no-enemy": "Esta persona no es un enemigo. Aquí nadie golpea",
   "order.no-friend": "Es uno de los nuestros",
   "fight.runs.hurt": "Huye a casa: está malherido",
   "fight.runs.danger": "Huye a casa del peligro",

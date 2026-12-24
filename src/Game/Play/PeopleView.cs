@@ -129,11 +129,13 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             (now, before, place, pace) = (own.Place, own.Place - own.Speed, own.Place, own.Speed.Length());
         }
         var pose = fights.Pose(person, place, led?.Speed ?? ((now - before) * Terra.Sim.Core.World.TicksPerSecond));
-        if (pose is { } fight && doing?.Act.Deed != Deed.Train)
+        doing = body.Nap.Follow(doing, world.Now, pace > 0.05f);
+        // Who runs out of bed stands up first, as before any other way.
+        var isUp = led is not null || (body.Motion != Move.Sleep && body.Rise <= 0);
+        if (pose is { } fight && isUp && doing?.Act.Deed is not (Deed.Train or Deed.Sleep))
         {
             return Fight(person, citizen, body, fight, place, led?.Speed ?? (now - before), step * Math.Max(1, speed), led);
         }
-        doing = body.Nap.Follow(doing, world.Now, pace > 0.05f);
         var deed = doing?.Act.Deed ?? Deed.Wait;
         var home = pace > 0.05f || deed is not (Deed.Eat or Deed.Sleep or Deed.Wait) ? null : HomeAround(person, doing?.Act, now);
         var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, _atHome[person.Id].Seat);

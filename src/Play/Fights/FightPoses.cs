@@ -81,6 +81,11 @@ public sealed class FightPoses(World world)
         {
             return null;
         }
+        // Who is in bed stays there, and work looks like work until the fight begins.
+        if (doing?.Act.Deed is Deed.Eat or Deed.Drink or Deed.Sleep || (!isFighter && doing?.Act.Deed is >= Deed.Chop))
+        {
+            return null;
+        }
         var past = _past.TryGetValue(person.Id, out var known) ? known : _past[person.Id] = new();
         switch (doing?.Act.Deed)
         {

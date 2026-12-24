@@ -139,6 +139,23 @@ public sealed class FightPosesTests
         Assert.Contains(FightMove.LightWound, Film(hurt, 3).Select(pose => pose?.Move ?? default));
     }
 
+    [Theory]
+    [InlineData(Deed.Sleep)]
+    [InlineData(Deed.Eat)]
+    [InlineData(Deed.Grind)]
+    public void A_hurt_person_who_rests_or_works_does_not_stand_up_for_an_enemy_outside(Deed deed)
+    {
+        var me = _arena.Person(60_000, 60_000);
+        _arena.Puppet(68_000, 60_000, _arena.Them, Good.Sword);
+        _arena.World.Set(me, new Wound(-500));
+        _arena.World.Set(me, new Doing(new Act(deed), 0, 100));
+        Assert.Null(Now(me));
+        _arena.World.Set(me, new Duty(DutyKind.Defend, 0, Arena.Point(30, 30), 0, 0, 0));
+        Assert.Null(Now(me));
+        _arena.World.Remove<Doing>(me);
+        Assert.Equal(FightMove.Ready, Now(me)!.Value.Move);
+    }
+
     [Fact]
     public void Somebody_far_from_every_fight_has_no_movement_of_a_fight()
     {

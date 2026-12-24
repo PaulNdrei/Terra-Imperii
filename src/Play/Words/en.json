@@ -1576,6 +1576,7 @@
   "order.escort": "We protect them",
   "order.no-child": "Nobody attacks a child",
   "order.no-traveller": "This person only passes by. Nobody attacks a traveller",
+  "order.no-enemy": "This person is no enemy. Nobody strikes here",
   "order.no-friend": "That is one of our people",
   "fight.runs.hurt": "Runs home: badly hurt",
   "fight.runs.danger": "Runs home from the danger",

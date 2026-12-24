@@ -47,9 +47,9 @@ internal sealed partial class DirectControl
             puppet.Do(blow.Act, blow.From);
             _toBegin = SecondsToBegin;
         }
-        else if (reason == Refusal.OutOfBreath)
+        else if (reason is "refusal.OutOfBreath" or "order.no-enemy")
         {
-            play.Say(play.Texts["refusal.OutOfBreath"]);
+            play.Say(play.Texts[reason]);
         }
         return true;
     }

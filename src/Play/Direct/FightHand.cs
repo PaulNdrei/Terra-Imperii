@@ -52,13 +52,18 @@ public sealed class FightHand(World world, int person)
     /// <summary>From 0 to 1.</summary>
     public float Breath => world.Has<Citizen>(_me) ? Fighting.Breath(world, _me) / (float)Fighting.FullBreath : 0;
 
-    /// <summary>The next blow, or the reason why there is none.</summary>
+    /// <summary>The next blow, or the text that says why there is none.</summary>
     /// <param name="at">The place of the body on the screen, in metres.</param>
     /// <param name="front">The side where the player looks.</param>
-    public (Blow? Blow, Refusal Reason) Strike(Vector2 at, Vector2 front)
+    public (Blow? Blow, string? Reason) Strike(Vector2 at, Vector2 front)
     {
         var weapon = Weapons.Of(world.Get<Hands>(_me));
-        var foe = InFront(at, front, weapon);
+        var (foe, hasStranger) = InFront(at, front, weapon);
+        if (foe is null && hasStranger)
+        {
+            // A blow with no target meets everybody. Only the button "Attack" can begin a fight in peace.
+            return (null, "order.no-enemy");
+        }
         var place = foe is { } other ? PlaceOf(other) : at + (front * (weapon.IsThrown ? 20 : 1.5f));
         var apart = Vector2.Distance(at, place);
         var fitting = AttackTimes.Fitting(weapon, (int)(apart * 1000));
@@ -75,10 +80,10 @@ public sealed class FightHand(World world, int person)
         var reason = ActionRules.Check(world, _me, act, Millimetres(from ?? at));
         if (reason != Refusal.None)
         {
-            return (null, reason);
+            return (null, $"refusal.{reason}");
         }
         _blows++;
-        return (new(act, from), Refusal.None);
+        return (new(act, from), null);
     }
 
     /// <summary>The order that puts the shield up to this side, or null when it is up there already or cannot go up now.</summary>
@@ -112,13 +117,13 @@ public sealed class FightHand(World world, int person)
         return reason == Refusal.None ? (act, reason) : (null, reason);
     }
 
-    // An open enemy comes before a stranger. A stranger is only a target for a player with a weapon who looks at them.
-    private Entity? InFront(Vector2 at, Vector2 front, Weapon weapon)
+    // The nearest open enemy, and if the weapon could also meet somebody who is none.
+    private (Entity? Foe, bool HasStranger) InFront(Vector2 at, Vector2 front, Weapon weapon)
     {
         var most = weapon.IsThrown ? weapon.Reach / 1000f : (weapon.Reach / 1000f) + LongestStep;
         var wide = weapon.IsThrown ? WideThrow : Wide;
         var city = Ownership.Of(world, _me);
-        var isArmed = world.Get<Hands>(_me).Weapon != Good.None;
+        var hasStranger = false;
         Entity? best = null;
         var least = float.MaxValue;
         foreach (var (other, citizen) in world.All<Citizen>())
@@ -130,14 +135,16 @@ public sealed class FightHand(World world, int person)
             {
                 continue;
             }
-            var isFoe = Targets.IsEnemy(world, city, other);
-            var score = apart + (isFoe ? 0 : 100);
-            if (score < least && (isFoe || isArmed))
+            if (!Targets.IsEnemy(world, city, other))
             {
-                (best, least) = (other, score);
+                hasStranger = true;
+            }
+            else if (apart < least)
+            {
+                (best, least) = (other, apart);
             }
         }
-        return best;
+        return (best, hasStranger);
     }
 
     private Vector2 PlaceOf(Entity other) => Metres(world.Get<Position>(other));

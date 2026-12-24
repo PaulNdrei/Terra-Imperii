@@ -13,6 +13,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Combat;
 using Terra.Sim.Work;
 using Xunit;
@@ -159,10 +160,41 @@ public sealed class FightOrderTests
         _arena.Person(61_000, 60_000, _arena.Them);
         var hand = new FightHand(World, _arena.Puppet(60_000, 60_000).Id);
         Assert.False(hand.IsReady(new(60, 60)));
-        Assert.Equal(0, hand.Strike(new(60, 60), new(1, 0)).Blow!.Act.Target);
         Assert.False(hand.HasShield);
         Assert.False(hand.HasSling);
         Assert.True(World.IsForeign(World.All<Sim.Cities.Owner>()[0].Entity.Id));
+    }
+
+    // The sword is still in the hand after a raid. The same click must not begin a new quarrel.
+    [Theory]
+    [InlineData(Good.Sword, 1_200)]
+    [InlineData(Good.Sling, 12_000)]
+    public void A_body_cannot_strike_a_stranger_in_peace(Good weapon, int apart)
+    {
+        Wars.End(World, 0, _arena.Them);
+        var stranger = _arena.Puppet(60_000 + apart, 60_000, _arena.Them);
+        var hand = new FightHand(World, _arena.Puppet(60_000, 60_000, 0, weapon).Id);
+        var (blow, reason) = hand.Strike(new(60, 60), new(1, 0));
+        Assert.Null(blow);
+        Assert.Equal("order.no-enemy", reason);
+        Assert.NotNull(hand.Strike(new(60, 60), new(-1, 0)).Blow);
+
+        // A messenger is no enemy in a war. An enemy beside a stranger is a good target.
+        Wars.Begin(World, 0, _arena.Them);
+        World.Set(stranger, new Journey(0, Purpose.Visit, 0, Stage.Go, 0, Load.None, Load.None));
+        Assert.Null(hand.Strike(new(60, 60), new(1, 0)).Blow);
+        var foe = _arena.Puppet(60_000 + apart, 60_300, _arena.Them);
+        Assert.Equal(foe.Id, hand.Strike(new(60, 60), new(1, 0)).Blow!.Act.Target);
+    }
+
+    [Fact]
+    public void An_attack_on_a_place_with_no_way_says_no()
+    {
+        var arena = new Arena(ground: (c, _) => c is 34 or 35 ? Ground.River : Ground.Grass);
+        var me = arena.Person(60_000, 60_000);
+        var click = new SmartClick(arena.World);
+        var there = new Position(73_000, 61_000);
+        Assert.Equal(click.At([me.Id], 0, there)!.Text, click.Attack([me.Id], 0, there)!.Text);
     }
 
     // A traveller has no city that could answer, and only passes by.

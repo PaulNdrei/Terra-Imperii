@@ -32,7 +32,7 @@ public sealed class Territory(int? viewer = null)
     /// <summary>The land that a building holds, in cells from its middle.</summary>
     public static int Radius(BuildingType type) => type switch
     {
-        BuildingType.Road or BuildingType.Canal => 0,
+        BuildingType.Road or BuildingType.Canal or BuildingType.Footbridge => 0,
         BuildingType.Store or BuildingType.Temple => 26,
         BuildingType.Farm => 20,
         _ => 16,

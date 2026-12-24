@@ -34,7 +34,7 @@ public static class Demolishing
         var city = Ownership.Of(world, old);
         var next = Successor(world, building, design, city);
 
-        // A farm needs a field, and a road or a canal has no door: the player places them by hand.
+        // A farm needs a field, and a way such as a road has no door: the player places them by hand.
         if (design.Type == BuildingType.Farm || BuildingKinds.IsOpen(design.Type) || building.Kind.Open || (building.Type, building.Builders) == (next.Type, next.Builders))
         {
             return Refusal.WrongPlace;
@@ -51,6 +51,10 @@ public static class Demolishing
         if (world.Has<Site>(entity) || world.Has<Demolition>(entity))
         {
             return Refusal.NotReady;
+        }
+        if (Crossings.PartsTheCity(world, entity))
+        {
+            return Refusal.OnlyWayOver;
         }
         world.Remove<WorkDone>(entity);
         world.Set(entity, new Demolition(world.Now, next));
@@ -79,11 +83,16 @@ public static class Demolishing
     {
         world.Remove<Demolition>(entity);
         world.Remove<WorkDone>(entity);
+        world.Remove<Barred>(entity);
     }
 
     /// <summary>Adds work. It is true when the building is gone.</summary>
     internal static bool Work(World world, Entity entity, int work)
     {
+        if (!Crossings.Closes(world, entity))
+        {
+            return false;
+        }
         var done = Done(world, entity) + work;
         if (done < Work(world, entity))
         {
@@ -131,8 +140,11 @@ public static class Demolishing
         }
     }
 
-    // Faster than to build.
-    private static int Work(World world, Entity entity) => world.Get<Building>(entity).Kind.Work / 2;
+    private static int Work(World world, Entity entity)
+    {
+        var kind = world.Get<Building>(entity).Kind;
+        return (int)((long)kind.Work * kind.Down / 1000);
+    }
 
     private static int Done(World world, Entity entity) => world.TryGet<WorkDone>(entity, out var work) ? work.Amount : 0;
 }

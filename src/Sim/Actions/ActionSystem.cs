@@ -11,6 +11,7 @@ using Terra.Sim.Herding;
 using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -33,6 +34,10 @@ public sealed class ActionSystem(Ways ways) : ISystem
         foreach (var (person, doing) in world.All<Doing>())
         {
             var act = doing.Act;
+            if (act is { Deed: Deed.Play, Place: { } middle })
+            {
+                Game.Run(world, person, middle, doing.Until - world.Now);
+            }
             var goesOn = act.Deed switch
             {
                 Deed.Walk => Walk(world, person, act),
@@ -81,7 +86,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
     }
 
     // The end of an action with a fixed time. It checks again: another person can have been faster.
-    private static bool Finish(World world, Entity person, Act act)
+    private bool Finish(World world, Entity person, Act act)
     {
         if (act.Deed == Deed.Wait || ActionRules.Check(world, person, act) != Refusal.None)
         {
@@ -139,6 +144,9 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 // The player lies down once and not for each turn. A step ends it.
                 world.Set(person, world.Get<Doing>(person) with { Until = world.Now + NeedRules.Ticks(act) });
                 return true;
+            case >= Deed.Browse:
+                PastimeRules.Finish(world, ways, person, act);
+                break;
             case >= Deed.Eat:
                 NeedRules.Finish(world, person, act);
                 break;
@@ -239,7 +247,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             return !Step(world, person, end, cost);
         }
         var next = ways.Next(world, person, here, goal);
-        Step(world, person, ways.Cost(world, next) == 0 ? next.Center : Reach.Spot(next, person), cost);
+        Step(world, person, ways.Cost(world, next) == 0 ? next.Center : ways.IsAlongFloor(world, here, next) ? Reach.Lane(here, next, person) : Reach.Spot(next, person), cost);
         return true;
     }
 

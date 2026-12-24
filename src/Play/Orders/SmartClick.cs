@@ -5,7 +5,9 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Orders;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -65,6 +67,7 @@ public sealed class SmartClick(World world)
             Thing.Pile => Tidy(adults, new(target)),
             Thing.Building when isWork => Employ(adults, new(target)),
             Thing.Building when !kind.IsForeign && Storage.IsStore(world, new(target)) => Deliver(people, new(target)),
+            Thing.Building when Amuse(people, new(target)) is { } visit => visit,
             Thing.Stone => Response.No("order.stone-needs-quarry"),
             _ => Go(people, ground, place),
         };
@@ -214,6 +217,22 @@ public sealed class SmartClick(World world)
             Answer.Work,
             people.Count > jobs - fixedWorkers ? "order.work-some" : "order.work",
             [.. people.Take(jobs - fixedWorkers).Select(id => new AssignJob(id, workplace.Id))]);
+    }
+
+    // As many as the place holds go in. It is null for a building where nobody has anything to do.
+    private Response? Amuse(int[] people, Entity building)
+    {
+        if (Visits.Open(world, new(people[0]), building) is not { Places: > 0 } pastime)
+        {
+            return null;
+        }
+        var walkers = people.Where(id => Body.Age(world.Get<Citizen>(new(id)), world.Now) >= NeedSystem.InfantAge).ToArray();
+        var visitors = walkers.Take(Visits.Free(world, building, pastime)).ToArray();
+        return walkers.Length == 0
+            ? Response.No("order.out-young")
+            : visitors.Length == 0
+            ? Response.No("order.out-full")
+            : new(Answer.Go, $"order.out.{pastime.Deed}", [.. visitors.Select(id => new GoOut(id, building.Id))]);
     }
 
     // A person with goods in the hands brings them in. The others only go there.

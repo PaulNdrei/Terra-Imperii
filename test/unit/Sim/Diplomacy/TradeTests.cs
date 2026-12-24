@@ -84,12 +84,16 @@ public sealed class TradeTests
     [Fact]
     public void Offers_without_an_answer_come_less_and_less_often()
     {
-        var (town, city, _, _) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 80)]);
+        var (town, city, ours, theirs) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 80)]);
         town.Meet(city);
         town.Until(() => town.Messenger(Purpose.OfferTrade) != 0, 2 * Day);
         town.Until(() => town.World.All<Journey>().Count == 0, Day);
         var first = town.Feels(city).NextOffer - town.World.Now;
         Relations.Change(town.World, city, 0, relation => relation with { NextOffer = 0 });
+
+        // Both want to trade again. What they used until now is luck.
+        town.World.Set(ours, new Stock(Amounts.Of((Good.Stone, 60), (Good.Bread, 60))));
+        town.World.Set(theirs, new Stock(Amounts.Of((Good.Bread, 60), (Good.Wood, 80))));
         town.Until(() => town.Messenger(Purpose.OfferTrade) != 0, 5 * Day);
         town.Until(() => town.World.All<Journey>().Count == 0, Day);
         Assert.True(town.Feels(city).NextOffer - town.World.Now > first);
@@ -228,7 +232,7 @@ public sealed class TradeTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 80)]);
         town.Meet(city);
-        town.Until(() => town.World.All<Agreement>().Count == 1, 2 * Day);
+        town.Until(() => town.World.All<Agreement>().Count == 1 && town.World.All<Journey>().Count == 1, 2 * Day);
         town.World.Destroy(town.World.All<Journey>()[0].Entity);
         town.Until(() => town.World.All<Agreement>().Count == 0, 400);
     }

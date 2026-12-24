@@ -24,6 +24,7 @@ public sealed class DamageTests
         new PlaceBuilding(BuildingType.Hut, -3, 70_000, 2),
         new PlaceFarm(4, 5, 1, new([new(7, 7), new(8, 7), new(6, 9)])),
         new PlaceRoad(new([new(int.MaxValue, int.MinValue), new(0, 0)])),
+        new PlaceBridge(BuildingType.Footbridge, new(30, 31), 3),
         new PlaceBuilding(BuildingType.BrickHouse, 4, 5, 1, Civilization.Egypt), new Replace(8, BuildingType.Temple, Civilization.Rome),
         new PlaceCanal(new([new(3, 4), new(3, 5)])),
         new CancelSite(5), new Demolish(int.MaxValue), new Replace(9, BuildingType.Bakery),
@@ -32,7 +33,7 @@ public sealed class DamageTests
         new Perform(3, Act.StrideTo(new(12_345, -6))), new Perform(3, Act.Drop(Good.Wood, 2)),
         new TakeControl(8), new ReleaseControl(8),
         new AnswerMessenger(6, Choice.Accept), new SendGift(2, Good.Bread, 7), new EndAgreement(4), new Study(Piece.Arch),
-        new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4),
+        new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4), new GoOut(4, 5),
         new ChooseEffort(BuildingType.Quarry, Effort.More),
         new ProposeDeal(2, new([DealPart.Goods(Good.Wood, 3), DealPart.Land(70)]), new([DealPart.Peace, DealPart.Teach(Piece.Bricks)]), true), new EndDeal(9),
     ];

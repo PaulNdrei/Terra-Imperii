@@ -1,4 +1,4 @@
-"""The broad collar and the necklace lie over all cloth below them. No Blender is necessary."""
+"""The broad collar and the necklace lie over all cloth, and long hair lies over them. No Blender is necessary."""
 
 import sys
 import types
@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "art" / "people"))
 sys.modules.setdefault("mathutils", types.SimpleNamespace(Vector=tuple))
 sys.modules.setdefault("mathutils.bvhtree", types.SimpleNamespace(BVHTree=None))
 
-from bodies.people import LIMBS, SHAPES  # noqa: E402
+from bodies.people import FACES, LIMBS, SHAPES  # noqa: E402
 from bodies.peoples import PEOPLES  # noqa: E402
 from kit.mesh import Skin  # noqa: E402
 from kit.pose import Pose  # noqa: E402
@@ -36,7 +36,7 @@ def triangles(skin, start, end, pose):
 
 
 def hidden(jewel, cloth):
-    """How far cloth lies over the jewel, in metres. It looks from points of the jewel along its normals."""
+    """How far cloth lies over the jewel, in metres. It looks from points of the jewel along its normals. Also for a jewel over hair."""
     shares = np.array([(a / 6, b / 6, (6 - a - b) / 6) for a in range(1, 5) for b in range(1, 6 - a)])
     normal = np.cross(jewel[:, 1] - jewel[:, 0], jewel[:, 2] - jewel[:, 0])
     long = np.linalg.norm(normal, axis=1)
@@ -90,6 +90,18 @@ class Collar(unittest.TestCase):
             for clip, pose in poses(name):
                 with self.subTest(f"{body} {clip}"):
                     self.assertEqual(hidden(triangles(skin, cloth, None, pose), triangles(skin, 0, cloth, pose)), 0)
+
+    def test_no_jewel_comes_through_long_hair(self):
+        for name in ("Woman", "OldWoman"):
+            for level in (0, 1):
+                skin = Skin(level)
+                PEOPLES["egypt"].option(skin, "Collar", None, SHAPES[name])
+                hair = len(skin.faces)
+                PEOPLES["egypt"].option(skin, "LongWig", FACES[name], SHAPES[name])
+                hair += skin.by_level(18, 12)  # the first faces are the lower edge, which looks down
+                for clip, pose in poses(name):
+                    with self.subTest(f"{name} {level} {clip}"):
+                        self.assertEqual(hidden(triangles(skin, hair, None, pose), triangles(skin, 0, hair, pose)), 0)
 
 
 if __name__ == "__main__":

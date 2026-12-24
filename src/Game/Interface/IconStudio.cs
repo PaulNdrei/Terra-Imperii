@@ -48,7 +48,13 @@ internal sealed partial class IconStudio : Node
     private ImageTexture Of(BuildingType type, Civilization builders) => Photo(
         (type, builders), () => type == BuildingType.Road ? Road() : BuildingKinds.Of(type, builders).Deck is not null ? Bridge(ModelNames.Of(type, builders)) : House(BuildingModel.Of(type, builders)), type == BuildingType.Road ? 0.75f : 0.6f);
 
-    public Texture2D Of(Good good) => Photo(good, () => Heap(good), good is Good.Water ? 0.2f : 0.55f);
+    /// <summary>A good as the city makes it.</summary>
+    public Texture2D Of(Good good) => Of(good, CityLook.Civilization);
+
+    /// <summary>A good of a people. Two peoples with the same look share the photo.</summary>
+    public Texture2D Of(Good good, Civilization people) => Of(GoodLooks.Of(good, people));
+
+    private ImageTexture Of(GoodLook look) => Photo(look, () => HeapOf(look), look.Tilt);
 
     /// <summary>A person from the chest up.</summary>
     public Texture2D Of(int id, Look look)
@@ -188,21 +194,20 @@ internal sealed partial class IconStudio : Node
         return node;
     }
 
-    private Node3D Heap(Good good)
+    private Node3D HeapOf(GoodLook look)
     {
         var node = new Node3D();
-        if (good is Good.Grain or Good.Flour)
+        if (look.Photo is { } photo)
         {
-            // In the world both are a sack. On a small button, the two sacks would look the same.
-            node.AddChild(new MeshInstance3D { Mesh = good == Good.Grain ? GoodMeshes.Ears() : GoodMeshes.OpenSack(), MaterialOverride = _paint });
+            node.AddChild(new MeshInstance3D { Mesh = GoodLook.Built(photo), MaterialOverride = _paint });
             return node;
         }
-        var count = good switch { Good.Wood => 3, Good.Stone => 1, _ => 1 };
-        foreach (var place in Stacks.Of(good, count * GoodMeshes.Units(good), 5, good == Good.Wood ? new(2, 1, 2) : new(1, 1, 1)))
+        var isLogs = look.Heap == Heap.Logs;
+        foreach (var place in Stacks.Of(look, isLogs ? 3 : look.Units, 5, isLogs ? new(2, 1, 2) : new(1, 1, 1)))
         {
             // One log would be a thin line, so the picture shows a short one.
-            var squeeze = good == Good.Wood ? new Vector3(0.55f, 1, 1) : Vector3.One;
-            node.AddChild(new MeshInstance3D { Mesh = GoodMeshes.Of(good), MaterialOverride = _paint, Transform = place.Place.Scaled(squeeze) });
+            var squeeze = isLogs ? new Vector3(0.55f, 1, 1) : Vector3.One;
+            node.AddChild(new MeshInstance3D { Mesh = look.Mesh, MaterialOverride = _paint, Transform = place.Place.Scaled(squeeze) });
         }
         return node;
     }

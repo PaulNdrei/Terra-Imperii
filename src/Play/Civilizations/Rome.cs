@@ -21,9 +21,8 @@ internal static class Rome
             [BuildingType.Footbridge] = "footbridge",
             [BuildingType.School] = "school",
             [BuildingType.TrainingGround] = "training-ground",
-            // Simple pictures until their own models are ready.
-            [BuildingType.Sheepfold] = "farm-house",
-            [BuildingType.Weaver] = "bakery",
+            [BuildingType.Sheepfold] = "sheepfold",
+            [BuildingType.Weaver] = "weaver",
         },
         new(
             NameRule.RomanFamily,

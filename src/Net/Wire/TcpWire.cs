@@ -196,14 +196,15 @@ public sealed class TcpDoor : IDoor
     private readonly Socket _socket;
 
     /// <param name="first">The first port to try, or 0 for any free one.</param>
-    public TcpDoor(int first = TcpWire.Port)
+    /// <param name="only">Hears only this address of the computer, or all of them without it.</param>
+    public TcpDoor(int first = TcpWire.Port, IPAddress? only = null)
     {
         for (var i = 0; ; i++)
         {
             _socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { Blocking = false, ExclusiveAddressUse = true };
             try
             {
-                _socket.Bind(new IPEndPoint(IPAddress.Any, first == 0 ? 0 : first + i));
+                _socket.Bind(new IPEndPoint(only ?? IPAddress.Any, first == 0 ? 0 : first + i));
                 _socket.Listen(8);
                 Port = ((IPEndPoint)_socket.LocalEndPoint!).Port;
                 return;

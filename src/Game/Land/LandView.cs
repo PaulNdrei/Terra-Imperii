@@ -50,7 +50,7 @@ public sealed partial class LandView : Node3D
     public float SurfaceAt(float x, float z) => _floors.HeightAt(x, z) ?? WaterAt(x, z);
 
     /// <summary>The height of the ground, or of the water over it, also below a bridge.</summary>
-    public float WaterAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.DepthAt(x, z), 0);
+    public float WaterAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.WaterAt(x, z), 0);
 
     /// <summary>The height of a floor that is not ready too.</summary>
     internal float FloorOf(Building bridge, float x, float z) => FloorMap.HeightOn(_relief.Land, bridge, x, z);
@@ -147,7 +147,7 @@ public sealed partial class LandView : Node3D
             material.SetShaderParameter("is_low", true);
             return material;
         }
-        AddChild(_trails = new TrailView(_world, _relief.Land.Columns));
+        AddChild(_trails = new TrailView(_world, _relief.Land.Columns, _relief.Fords));
         TerrainMesh.Build(this, _relief, ground);
         var water = Material("water");
         AddChild(new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
@@ -167,5 +167,6 @@ public sealed partial class LandView : Node3D
         AddChild(new Regrowth(_world, forest, watch, foliage));
         AddChild(_outcrops = new Outcrops(_world, _relief, stone));
         AddChild(new GrassCarpet(_relief, grass));
+        AddChild(new FordStones(_relief, stone));
     }
 }

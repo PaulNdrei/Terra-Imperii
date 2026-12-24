@@ -115,7 +115,7 @@ public static class BuildingKinds
             Jobs = 3,
             Skill = Skill.Farming,
             NeedsTool = true,
-            Gathers = Good.Grain,
+            Gathers = Good.Grain, // A people can have its own crop: see PeopleKind.Grow.
             OutputLimit = 40,
         },
         // Mill

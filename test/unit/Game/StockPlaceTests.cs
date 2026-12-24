@@ -34,7 +34,7 @@ public sealed class StockPlaceTests
         {
             foreach (var (good, most) in Limits(type, builders, isSite))
             {
-                Assert.True(StockPlaces.Of(rooms, good, isSite).Most(good) >= most, $"{most} {good} do not fit. Site: {isSite}.");
+                Assert.True(StockPlaces.Of(rooms, builders, good, isSite).Most(GoodLooks.Of(good, builders)) >= most, $"{most} {good} do not fit. Site: {isSite}.");
             }
         }
     }
@@ -44,7 +44,7 @@ public sealed class StockPlaceTests
     {
         var deck = BuildingKinds.Of(BuildingType.Footbridge, Civilization.Rome).Deck!;
         var cost = BuildingKinds.Of(BuildingType.Footbridge, Civilization.Rome, deck.Most + (2 * deck.Ramp)).Cost;
-        Assert.All(GoodKinds.All.Where(good => cost[good] > 0), good => Assert.True(StockPlaces.OfBridge(good).Most(good) >= cost[good]));
+        Assert.All(GoodKinds.All.Where(good => cost[good] > 0), good => Assert.True(StockPlaces.OfBridge(Civilization.Rome, good).Most(GoodLooks.Of(good, Civilization.Rome)) >= cost[good]));
     }
 
     [Theory]
@@ -70,7 +70,7 @@ public sealed class StockPlaceTests
     public void The_goods_stay_on_the_own_ground(BuildingType type, Civilization builders)
     {
         var (half, rooms) = (new Vector2(BuildingKinds.Of(type, builders).Width, BuildingKinds.Of(type, builders).Depth), Read(type, builders).Rooms);
-        foreach (var (_, box) in Limits(type, builders, false).SelectMany(item => Boxes(rooms, item.Good, item.Most, false)))
+        foreach (var (_, box) in Limits(type, builders, false).SelectMany(item => Boxes(rooms, builders, item.Good, item.Most, false)))
         {
             Assert.InRange(Math.Abs(box.Middle.X), 0, half.X + 0.1f);
             Assert.InRange(Math.Abs(box.Middle.Z), 0, half.Y + 0.1f);
@@ -90,7 +90,7 @@ public sealed class StockPlaceTests
     private static void Check(Rooms rooms, Civilization builders, bool isSite, List<Vector3[]> things)
     {
         List<string> found = [];
-        var all = Limits(rooms.Type, builders, isSite).SelectMany(item => Boxes(rooms, item.Good, item.Most, isSite)).ToList();
+        var all = Limits(rooms.Type, builders, isSite).SelectMany(item => Boxes(rooms, builders, item.Good, item.Most, isSite)).ToList();
         foreach (var (good, box) in all)
         {
             var reach = box.Half.Length();
@@ -104,11 +104,11 @@ public sealed class StockPlaceTests
     }
 
     /// <summary>The goods of a full building, each one as a box.</summary>
-    internal static IEnumerable<(Good Good, Box Box)> Boxes(Rooms rooms, Good good, int amount, bool isSite)
+    internal static IEnumerable<(Good Good, Box Box)> Boxes(Rooms rooms, Civilization builders, Good good, int amount, bool isSite)
     {
-        var shelf = StockPlaces.Of(rooms, good, isSite);
+        var shelf = StockPlaces.Of(rooms, builders, good, isSite);
         var stack = shelf.OnGround ? shelf.Place.Translated(new(0, Skin, 0)) : shelf.Place;
-        foreach (var unit in Stacks.Of(good, amount, 5, shelf.Form))
+        foreach (var unit in Stacks.Of(GoodLooks.Of(good, builders), amount, 5, shelf.Form))
         {
             var place = stack * unit.Place;
 

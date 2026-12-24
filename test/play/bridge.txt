@@ -4,7 +4,8 @@ key Space
 view bank:0 34 25 42
 wait 1
 key B
-key F
+key Tab
+key R
 expect mode:Placing
 drag bank:0 bank:1
 expect mode:Normal

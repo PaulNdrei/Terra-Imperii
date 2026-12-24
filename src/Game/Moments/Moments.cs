@@ -2,6 +2,7 @@ using System.Globalization;
 using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Shell;
+using Terra.Play.Time;
 
 namespace Terra.Game.Moments;
 
@@ -20,6 +21,8 @@ public sealed partial class Moments : Node3D
     private float _shake;
     private float _fade = 1;
     private double _time;
+    private readonly RingPace _pace = new();
+    private double _now;
 
     /// <summary>The player can turn the shakes off. The interface sets it.</summary>
     public static bool Shakes { get; set; } = true;
@@ -42,13 +45,14 @@ public sealed partial class Moments : Node3D
     /// <summary>Shows a moment at a place in the world.</summary>
     public static void Show(Moment moment, Vector3 place)
     {
-        if (moment.Shake > 0)
+        var share = moment.IsOften && _current is { } moments ? moments._pace.Next(moments._now) : 1;
+        if (moment.Shake > 0 && share == 1)
         {
             Shake(moment.Shake, moment.Seconds * 0.5f, place);
         }
         if (moment.Reach > 0)
         {
-            Pulse(place, moment.Color, moment.Reach, moment.Seconds);
+            Pulse(place, moment.Color * share, moment.Reach * share, moment.Seconds);
         }
         if (moment.Sound is { } sound)
         {
@@ -89,6 +93,7 @@ public sealed partial class Moments : Node3D
 
     public override void _Process(double delta)
     {
+        _now += delta;
         if (GetViewport().GetCamera3D() is not { } camera || (_shake <= 0 && camera.HOffset == 0 && camera.VOffset == 0))
         {
             return;

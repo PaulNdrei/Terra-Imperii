@@ -15,7 +15,7 @@ internal sealed class Woods(Ways ways)
     public const int Farthest = 500;
 
     private readonly TreeMap _trees = new();
-    private readonly Territory _territory = new();
+    private readonly KnownBorders _borders = new();
 
     /// <summary>For each camp, a tree that was near enough. It changes only the time of an answer, and never the answer.</summary>
     private readonly Dictionary<int, Entity> _known = [];
@@ -24,7 +24,7 @@ internal sealed class Woods(Ways ways)
     public bool HasTree(World world, Entity camp)
     {
         var door = world.Get<Building>(camp).Entrance;
-        var isFree = FreeFor(world, camp, _territory);
+        var isFree = FreeFor(world, camp, _borders);
         bool IsNear(Cell cell) => MayReach(cell, door) && isFree(cell) && ways.Distance(world, cell, door) <= Farthest;
         if (_known.TryGetValue(camp.Id, out var known) && world.Has<Tree>(known) && IsNear(Reach.Goal(world, known)))
         {
@@ -36,9 +36,11 @@ internal sealed class Woods(Ways ways)
     }
 
     /// <summary>The land where the camp may cut. The trees of a neighbor stay, unless the camp itself stands on that land.</summary>
-    public static Func<Cell, bool> FreeFor(World world, Entity camp, Territory territory)
+    public static Func<Cell, bool> FreeFor(World world, Entity camp, KnownBorders borders)
     {
-        var (own, host) = (Ownership.Of(world, camp), territory.Host(world, camp));
+        var own = Ownership.Of(world, camp);
+        var territory = borders.For(world, own);
+        var host = territory.Host(world, camp);
         return cell => territory.At(world, cell) is not { } holder || holder == own || holder == host;
     }
 

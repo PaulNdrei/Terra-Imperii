@@ -15,6 +15,7 @@ const sets: Readonly<Record<string, readonly string[]>> = {
   "greece/": ["greece/shared/", "kit/"],
   "india/": ["india/shared/", "kit/"],
   "kush/": ["kush/shared/", "kit/"],
+  "maya/": ["maya/shared/", "kit/"],
   "persia/": ["persia/shared/", "kit/"],
 };
 

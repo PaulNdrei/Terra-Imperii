@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Water;
@@ -105,23 +106,28 @@ public static class Canals
     public static CellMarks All(World world) =>
         new(world.All<Building>().Where(item => item.Component.Type == BuildingType.Canal).Select(item => item.Component.Entrance));
 
-    /// <summary>The canals that can bring water to a new one. A canal that people take away soon has none.</summary>
-    internal static CellMarks Staying(World world) =>
-        new(world.All<Building>().Where(item => item.Component.Type == BuildingType.Canal && !world.Has<Demolition>(item.Entity)).Select(item => item.Component.Entrance));
+    /// <summary>
+    /// The canals that can bring water to a new one. A canal that people take away soon has none. A planner is a city that
+    /// knows nothing about the hidden ones.
+    /// </summary>
+    internal static CellMarks Staying(World world, int? planner = null) =>
+        new(world.All<Building>().Where(item => item.Component.Type == BuildingType.Canal && !world.Has<Demolition>(item.Entity)
+            && !(planner is { } city && Sights.IsHidden(world, city, item.Entity.Id))).Select(item => item.Component.Entrance));
 
     /// <summary>The first problem of a planned canal. All its cells must get water, or it would be only a hole.</summary>
     /// <param name="world">The world.</param>
     /// <param name="cells">The cells of the plan.</param>
     /// <param name="city">The city that digs.</param>
     /// <param name="planned">Canals that the world gets before this one, because their orders still wait.</param>
-    public static Refusal Check(World world, CellList cells, int city = Ownership.FirstCity, IEnumerable<Cell>? planned = null)
+    /// <param name="asKnown">Only with what the city knows. The order can still fail.</param>
+    public static Refusal Check(World world, CellList cells, int city = Ownership.FirstCity, IEnumerable<Cell>? planned = null, bool asKnown = false)
     {
         if (cells.Count > PlaceCanal.MostCells)
         {
             return Refusal.TooLarge;
         }
         var land = Placement.TheLand(world);
-        var all = Staying(world);
+        var all = Staying(world, asKnown ? city : null);
         all.Add(planned ?? []);
         var isNew = false;
         foreach (var cell in cells)
@@ -131,7 +137,7 @@ public static class Canals
                 continue;
             }
             isNew = true;
-            if (Placement.Check(world, Plan(world, cell, city), city: city) is not Refusal.None and var problem)
+            if (Placement.Check(world, Plan(world, cell, city), city: city, asKnown: asKnown) is not Refusal.None and var problem)
             {
                 return problem;
             }

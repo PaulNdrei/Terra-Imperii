@@ -105,6 +105,14 @@ internal static class SaveSteps
             save.AddField("Terra.Sim.Farming.Plot", "Water", _ => 100L);
             save.AddField("Terra.Sim.Farming.Plot", "Kept", _ => 0L);
         },
+
+        // 21: a known building says who told of it, and how old its claim to the land is.
+        saved =>
+        {
+            const string Known = "Terra.Sim.Sight.KnownBuilding";
+            saved.AddField(Known, "First", building => building["Id"]);
+            saved.AddField(Known, "Told", _ => "Eyes");
+        },
     ];
 
     /// <summary>The format that this game writes.</summary>

@@ -16,7 +16,7 @@ public static class Envoys
     public static bool CanGo(World world, int city) => Find(world, city, Purpose.BringGift) != null;
 
     /// <summary>A healthy, rested adult with free hands goes. It is false when nobody can go now.</summary>
-    internal static bool Send(World world, int city, Journey journey)
+    internal static bool Send(World world, int city, Journey journey, Lookout? lookout = null)
     {
         if (Find(world, city, journey.Purpose) is not { } person)
         {
@@ -26,6 +26,11 @@ public static class Envoys
         world.Remove<Doing>(person);
         world.Remove<Stay>(person);
         world.Set(person, journey);
+        world.Remove<Lookout>(person);
+        if (lookout != null)
+        {
+            world.Set(person, lookout);
+        }
         return true;
     }
 

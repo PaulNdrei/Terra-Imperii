@@ -10,6 +10,7 @@ using Terra.Play.Setup;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -22,7 +23,8 @@ namespace Terra.Game.Saves;
 /// <param name="File">The file that has exactly this city, or null for a city that is not on the disk.</param>
 /// <param name="IsTrip">The camera trip of the benchmark goes through it.</param>
 /// <param name="Turns">The other players of a shared city, or null.</param>
-public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null);
+/// <param name="SavedWish">The wish that is on the disk, when the header already has a newer one.</param>
+public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null, string? SavedWish = null);
 
 /// <summary>
 /// Goes from one game to another one. Each game is a new scene, so nothing of the old city can stay. `--menu=1` shows
@@ -80,7 +82,7 @@ internal static class Session
 
     /// <summary>The next page of a new game begins with these choices.</summary>
     public static void Remember(GameSetup setup) =>
-        Settings.Set(LastGame, write => setup.Choices.ToList().ForEach(choice => write(choice.Key, setup[choice.Key])));
+        Settings.Set(LastGame, write => setup.Choices.ToList().ForEach(choice => write(choice.Key, setup.MemoryOf(choice))));
 
     /// <summary>The rules of the game. `--knowledge=1` turns on the knowledge before the player gets it.</summary>
     internal static IReadOnlyList<Sim.Core.ISystem> Rules() => Sim.GameRules.Systems(Sim.Knowledge.KnowledgeRules.IsOn || Arguments.Value("knowledge") == "1");
@@ -88,6 +90,16 @@ internal static class Session
     /// <summary>A new city. Nothing else begins a game: the page, the options of a picture and a shared city all make these choices.</summary>
     public static Start New(GameChoices choices) =>
         new(NewGame.Create(choices, []), new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
+
+    // `--vision=fog` (a known map with fog of war), `explore` (a map to explore with fog) and `explore-only` (without fog). Else all
+    // is visible.
+    private static Vision VisionOfOptions() => Arguments.Value("vision") switch
+    {
+        "fog" => new(true, true),
+        "explore" => new(false, true),
+        "explore-only" => new(false, false),
+        _ => Vision.Absolute,
+    };
 
     // `--map=latium` is a real place, and `--seed=2` a new land. `--civilization=egypt` also opens a civilization that is not
     // ready for a player. `--neighbor=egypt` chooses the people of the other city, and `--neighbor=0` leaves it out.
@@ -98,7 +110,7 @@ internal static class Session
         var land = Arguments.Value("map") is { } map
             ? GameChoices.At(map)
             : GameChoices.Land(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
-        return land with { People = people, Neighbor = NeighborOf(people, land.Number, wished) };
+        return land with { People = people, Vision = VisionOfOptions(), Neighbor = NeighborOf(people, land.Number, wished) };
     }
 
     private static Civilization? NeighborOf(Civilization people, ulong number, Civilization? wished = null) =>

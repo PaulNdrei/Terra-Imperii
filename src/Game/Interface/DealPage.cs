@@ -41,7 +41,7 @@ internal sealed partial class DealPage : MarblePlate
 
     private Texts Texts => _play.Texts;
 
-    private Sim.Core.World World => _play.World;
+    private Sim.Core.World World => _play.Whole;
 
     /// <summary>Builds the page again only when a word changed. The rules answer some times in a second, and after each click.</summary>
     public void Refresh()
@@ -228,8 +228,8 @@ internal sealed partial class DealPage : MarblePlate
     {
         var send = new WordButton(Style.Row(6, new Glyph(Sign.Person, 17), Style.Text(Texts["deal.send"], 15)), () => Send(draft, city), obstacle is not null) { Name = "SendDeal" };
         TipLayer.For(send, () => new(Texts["deal.send"], obstacle ?? Texts["deal.send.help"]));
-        var isGood = obstacle is null && draft.Opinion(World) == Objection.None;
-        var words = Style.Paragraph(obstacle ?? hint, (2 * ListWide) - 190, 15, draft.IsEmpty ? Style.SoftInk : isGood ? Style.Good : Style.Care);
+        var isLikely = DealWords.IsLikely(World, draft);
+        var words = Style.Paragraph(obstacle ?? hint, (2 * ListWide) - 190, 15, draft.IsEmpty || (obstacle is null && isLikely is null) ? Style.SoftInk : obstacle is null && isLikely == true ? Style.Good : Style.Care);
         return Style.Column(
             4,
             Style.Paragraph($"{Texts["deal.we-give"]}: {DealWords.List(World, Texts, draft.Gives, Sim.Cities.Ownership.FirstCity)}. {Texts["deal.we-get"]}: {DealWords.List(World, Texts, draft.Gets, city)}.", (2 * ListWide) + Gap, 14),

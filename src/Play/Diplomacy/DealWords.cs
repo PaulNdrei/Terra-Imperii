@@ -9,6 +9,7 @@ using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Sight;
 
 namespace Terra.Play.Diplomacy;
 
@@ -63,7 +64,8 @@ public static class DealWords
         var (giver, taker) = isGift ? (Ownership.FirstCity, city) : (city, Ownership.FirstCity);
         List<DealOption> all =
         [
-            .. GoodKinds.Traded.Select(good => DealPart.Goods(good, 1)).Where(part => DealRules.CanGive(world, giver, taker, part))
+            // What lies in their stores is a secret, unless we see all.
+            .. GoodKinds.Traded.Select(good => DealPart.Goods(good, 1)).Where(part => (!isGift && IsSecret(world)) || DealRules.CanGive(world, giver, taker, part))
                 .Select(part => Option(part, $"{part.Load.Good}")),
         ];
         if (!DealRules.HavePeace(world, city, Ownership.FirstCity))
@@ -76,7 +78,7 @@ public static class DealWords
         }
 
         // First our own houses on their land, because they are the reason of most quarrels.
-        var guests = DealRules.Guests(world, Ownership.FirstCity, city).Concat(DealRules.Guests(world, city, Ownership.FirstCity)).Take(MostPlaces);
+        var guests = DealRules.Guests(world, Ownership.FirstCity, city).Concat(DealRules.Guests(world, city, Ownership.FirstCity).Where(house => Sights.Of(world, Ownership.FirstCity, house) != Sim.Sight.View.Unknown)).Take(MostPlaces);
         all.AddRange(guests.Select((guest, i) => Option(DealPart.Land(guest.Id), $"Land{i}")));
         all.AddRange(DealRules.Lessons(world, giver, taker).OrderBy(piece => Books.Opens(Culture.Of(world, taker), PieceKinds.Of(piece)) is null).ThenBy(piece => piece).Take(MostLessons).Select((piece, i) => Option(DealPart.Teach(piece), $"Teach{i}")));
         all.AddRange(((DealPart[])[DealPart.Family, DealPart.View]).Where(part => DealRules.CanGive(world, giver, taker, part)).Select(part => Option(part, $"{part.Kind}")));
@@ -94,11 +96,16 @@ public static class DealWords
         : texts[$"deal.reply.{reply.Why}", RelationWords.Name(world, city)];
 
     /// <summary>What they will probably say.</summary>
-    public static string Hint(World world, Texts texts, DealDraft draft) => draft.IsEmpty ? texts["deal.hint.empty"] : texts[$"deal.hint.{draft.Opinion(world)}"];
+    public static string Hint(World world, Texts texts, DealDraft draft) => draft.IsEmpty ? texts["deal.hint.empty"]
+        : IsSecret(world) ? texts["deal.hint.unknown"] : texts[$"deal.hint.{draft.Opinion(world)}"];
+
+    /// <summary>They will probably say yes, or null when nobody can know it.</summary>
+    public static bool? IsLikely(World world, DealDraft draft) => IsSecret(world) ? null : draft.Opinion(world) == Objection.None;
 
     /// <summary>Why no messenger can go with the deal now, or null.</summary>
     public static string? Obstacle(World world, Texts texts, DealDraft draft) =>
-        DealTalks.Open(world, Ownership.FirstCity, draft.City) != null ? texts["refusal.MessengerOnTheWay"]
+        !Sights.Knows(world, Ownership.FirstCity, draft.City) ? texts["refusal.NotMet"]
+            : DealTalks.Open(world, Ownership.FirstCity, draft.City) != null ? texts["refusal.MessengerOnTheWay"]
             : Rows(world, texts, draft.City).Count >= DealRules.Most ? texts["refusal.EnoughDeals"]
             : draft.IsEmpty ? texts["deal.hint.empty"]
             : DealTalks.Check(world, Ownership.FirstCity, draft.City, draft.Gives) != Refusal.None ? texts["choice.not-enough"]
@@ -111,6 +118,9 @@ public static class DealWords
     /// <summary>When a war begins, and what stops it.</summary>
     public static string Warning(World world, Texts texts, int city, Deal threat) =>
         texts["summary.war-near", RelationWords.Name(world, city), CityWords.Date(texts, threat.LastDay), List(world, texts, threat.GivenBy(Ownership.FirstCity), Ownership.FirstCity)];
+
+    // In the fog, only a messenger brings home what they think and what they have.
+    private static bool IsSecret(World world) => !Vision.Of(world).IsAbsolute;
 
     private static string Units(Texts texts, Load load) => MessengerWords.Units(texts, load);
 

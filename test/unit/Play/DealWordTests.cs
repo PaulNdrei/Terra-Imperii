@@ -11,6 +11,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
+using Terra.Sim.Sight;
 using Terra.Sim.Tests.Deals;
 using Xunit;
 
@@ -166,6 +167,25 @@ public sealed class DealWordTests
         Assert.Equal("Our last messenger is not home yet", DealWords.Obstacle(town.World, English, draft));
         draft.Change(true, Wood, 12);
         Assert.Equal(12, draft.Chosen(true, Wood)!.Loads);
+    }
+
+    [Fact]
+    public void In_the_fog_the_page_tells_no_secret_of_the_neighbor()
+    {
+        var town = new DealTown(theirs: [(Good.Bread, 90)]);
+        Assert.DoesNotContain(DealWords.Options(town.World, English, town.City, false), option => option.Id == "GetStone");
+        var land = town.World.All<Terra.Sim.Terrain.Land>()[0].Entity;
+        town.World.Set(land, new Vision(true, true));
+        Assert.Contains(DealWords.Options(town.World, English, town.City, false), option => option.Id == "GetStone");
+        var draft = new DealDraft(town.City);
+        draft.Change(true, Wood, 1);
+        Assert.Equal("Nobody knows what they will say. The messenger brings the answer.", DealWords.Hint(town.World, English, draft));
+
+        Assert.Null(DealWords.IsLikely(town.World, draft));
+
+        // Nobody finds the way to a city that we do not know.
+        town.World.Remove<SightMap>(land);
+        Assert.Equal(English["refusal.NotMet"], DealWords.Obstacle(town.World, English, draft));
     }
 
     [Fact]

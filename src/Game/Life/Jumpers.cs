@@ -1,5 +1,7 @@
 using Godot;
 using Terra.Game.Audio;
+using Terra.Game.Land;
+using Terra.Sim.Sight;
 
 namespace Terra.Game.Life;
 
@@ -115,10 +117,15 @@ internal sealed partial class Jumpers : Node3D
     private void Splash(Jump jump, float time, float strength)
     {
         var place = jump.From + (jump.Way * time);
+        // A ring on the empty paper would tell that there is water.
+        if (SightView.At(Surroundings.Flat(place)) != View.Seen)
+        {
+            return;
+        }
         _splashes.Add(place, jump.Size * 0.75f * strength);
         if (time > 0)
         {
-            Sounds.PlayAt(jump.Sound, place);
+            Surroundings.PlayAt(jump.Sound, place);
         }
     }
 

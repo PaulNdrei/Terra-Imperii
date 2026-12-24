@@ -16,6 +16,7 @@ internal static class Rome
             BuildingType.Bakery,
             BuildingType.Well,
             BuildingType.Road,
+            BuildingType.Canal,
             BuildingType.BrickHouse,
             BuildingType.Temple,
             BuildingType.Market,

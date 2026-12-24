@@ -72,11 +72,12 @@ A job has a target. The target is a place or another entity. [P]
 - A player who answers the complaints can live for ever with no war. [A]
 - An army has two to five soldiers. More than two come only when they are at most a third of the adults of the other city. It comes in the morning, and never in winter. It goes home before the night, or when more than half of it is gone. Then the neighbor has no wish for another fight for about two years. [A]
 - The player can end the war at any time on the page of the neighbor: the city gives what the soldiers came for, and they go home. [A]
-- To attack is an order of its own, with its own button. In peace, no other click can begin a fight. In a war, the right button on an enemy attacks too. When the war ends, our soldiers stop at once and hold their place. [A]
+- To attack is an order of its own, with its own button. In peace, no other click can begin a fight. In a war, the right button on an enemy attacks too. When the war ends, our soldiers stop at once and hold their place. They also hold it when their target runs, dies or is lost. [A]
 - People with no weapon do not fight. They run home from an enemy with a weapon. A city that somebody attacks calls some of its people, and they go back to work after it. [A]
 - Only free hands practice in the training ground, because work comes first. The player can choose more practice there. [A]
 - Somebody with a bad wound stays at home, and the family there helps the wound to heal. [A]
 - In a body, the left button strikes, the right button holds the shield, and one key dodges. The blow goes where the person looks. A person in a body cannot strike somebody who is no enemy. [A]
+- Nobody steps into the body of an enemy. Two people with shields stay 1.4 m apart, so that no shield goes into the other one. The player always sees the weapon of the enemy, except behind the own raised shield. [A]
 - The screen shows no blood. A bar over the head and the movement of the body show who is hurt. [A]
 
 ## Camera and input

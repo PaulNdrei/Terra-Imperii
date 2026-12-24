@@ -50,7 +50,7 @@ def build(m):
     _yard(b)
     _room(m.interior)
     m.marker("Door", 0, -3.9, 0)
-    m.work((0.0, CY - 1.05, F, 180), (2.0, -2.85, 0.02, 180))
+    m.work((0.0, CY - 1.05, F, 180), (2.0, -2.85, 0.02, 30))
     m.marker("Store", 0.0, CY - 1.7, F)
     _site(m, roof)
 
@@ -95,7 +95,7 @@ def _site(m, roof):
     ground.rubble(two, LOW, 0.3)
     ground.rubble(two, HIGH, F)
     walls.poles(two, POLES, F * 0.7, F + H, [DOOR], every=0.6, size=0.06, ties=(0.42, 0.95), sides=5)
-    ground.plaster_pit(two, 1.6, -3.4, 0.6)
+    ground.plaster_pit(two, 1.6, -3.65, 0.6)
     _base(three)
     _wall(three, 0.4)
     three.rod((0, CY, F), (0, CY, F + H + 0.05), 0.11, p.WOOD, sides=6)

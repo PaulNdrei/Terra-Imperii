@@ -13,8 +13,8 @@ def yard(part, points, z=0.02, color=None, soft=2, stones=False):
         part.faces[start:] = [face for face in part.faces[start:] if not face.loose]
 
 
-def floor(part, x0, y0, x1, y1, z, color=None, size=1.2):
-    """Plaster in a rectangle. The grid gives the soft shadow its points."""
+def floor(part, x0, y0, x1, y1, z, color=None, size=1.2, inside=None):
+    """Plaster in a rectangle. The grid gives the soft shadow its points. inside is a line that cuts it, such as the edge of a tier."""
     nx, ny = max(1, round((x1 - x0) / size)), max(1, round((y1 - y0) / size))
     at = {}
     for i in range(nx + 1):
@@ -24,7 +24,11 @@ def floor(part, x0, y0, x1, y1, z, color=None, size=1.2):
             at[i, j] = (x0 + (x1 - x0) * i / nx + dx, y0 + (y1 - y0) * j / ny + dy, z)
     for i in range(nx):
         for j in range(ny):
-            part.face([at[i, j], at[i + 1, j], at[i + 1, j + 1], at[i, j + 1]], part.pick(color or p.FLOOR, 0.018))
+            piece = [at[i, j], at[i + 1, j], at[i + 1, j + 1], at[i, j + 1]]
+            if inside:
+                piece = outline.clip(piece, inside)
+            if len(piece) > 2:
+                part.face(piece, part.pick(color or p.FLOOR, 0.018))
 
 
 def tier(part, points, z0, z1, body=p.LIME, edge=p.RED, foot=None, lean=0.07, lip=0.05, band=0.16, smooth=False):

@@ -10,20 +10,20 @@ def jar(part, x, y, z, size=0.7, color=None, band=p.CREAM, fill=None, sides=9):
     s, shade = size, part.pick(color or p.CLAY)
     profile = [(0.16 * s, 0), (0.38 * s, 0.2 * s), (0.45 * s, 0.42 * s), (0.42 * s, 0.56 * s), (0.2 * s, 0.76 * s), (0.18 * s, 0.86 * s), (0.27 * s, 0.98 * s)]
     part.lathe(x, y, z, profile, lambda r, _s: band if r == 2 and band else shade, sides=sides, top=False)
-    part.lathe(x, y, z + 0.9 * s, [(0.225 * s, 0), (0.05 * s, 0.01)], lambda *_: fill or p.BLACK, sides=sides)
+    part.lathe(x, y, z + 0.9 * s, [(0.205 * s, 0), (0.05 * s, 0.01)], lambda *_: fill or p.BLACK, sides=sides)
 
 
 def pot(part, x, y, z, size=0.45, color=None, fill=None, heap=0.12, sides=9):
     """A wide cooking pot."""
     s, shade = size, part.pick(color or p.CLAY)
     part.lathe(x, y, z, [(0.2 * s, 0), (0.46 * s, 0.24 * s), (0.5 * s, 0.46 * s), (0.4 * s, 0.68 * s), (0.47 * s, 0.8 * s)], lambda *_: shade, sides=sides, top=False)
-    part.lathe(x, y, z + 0.7 * s, [(0.42 * s, 0), (0.1 * s, heap * s if fill else 0.01)], lambda *_: fill or p.BLACK, sides=sides)
+    part.lathe(x, y, z + 0.7 * s, [(0.405 * s, 0), (0.1 * s, heap * s if fill else 0.01)], lambda *_: fill or p.BLACK, sides=sides)
 
 
 def bowl(part, x, y, z, size=0.3, color=None, fill=None, sides=8):
     s, shade = size, part.pick(color or p.ORANGE_CLAY)
     part.lathe(x, y, z, [(0.22 * s, 0), (0.44 * s, 0.2 * s), (0.5 * s, 0.4 * s)], lambda r, _s: shade if r else p.RED[0], sides=sides, top=False)
-    part.lathe(x, y, z + 0.27 * s, [(0.46 * s, 0), (0.1 * s, 0.12 * s if fill else 0.01)], lambda *_: fill or p.RED[2], sides=sides)
+    part.lathe(x, y, z + 0.27 * s, [(0.455 * s, 0), (0.1 * s, 0.12 * s if fill else 0.01)], lambda *_: fill or p.RED[2], sides=sides)
 
 
 def vase(part, x, y, z, size=0.3, color=None, lid=True):
@@ -139,14 +139,15 @@ def hearth(part, flame, x, y, z, fill=None, size=0.52, pan=True):
         part.rod((x + math.cos(a) * 0.62, y + math.sin(a) * 0.62, z + 0.05), (x + math.cos(a) * 0.1, y + math.sin(a) * 0.1, z + 0.06), 0.042, p.BARK, sides=5, end_color=p.EMBER)
     flames(flame, x, y, z + 0.05, 0.12)
     if pan:
-        pot(part, x, y, z + 0.19, size, color=p.CHARCOAL[1], fill=fill)
+        # A smaller pot sinks deeper between the stones.
+        pot(part, x, y, z + 0.145 + 0.3 * (size - 0.52), size, color=p.CHARCOAL[1], fill=fill)
 
 
 def burner(part, x, y, z, size=0.6, lit=True):
     """A stand of clay with a small face, for the smoke of tree resin."""
     s = size
     part.lathe(x, y, z, [(0.3 * s, 0), (0.2 * s, 0.1 * s), (0.18 * s, 0.62 * s), (0.36 * s, 0.82 * s), (0.4 * s, 1.0 * s)], lambda r, _s: p.RED[0] if r == 3 else p.CLAY[2], sides=9, smooth=False, top=False)
-    part.lathe(x, y, z + 0.9 * s, [(0.385 * s, 0), (0.1 * s, 0.06 * s)], p.CHARCOAL, sides=9)
+    part.lathe(x, y, z + 0.9 * s, [(0.375 * s, 0), (0.1 * s, 0.06 * s)], p.CHARCOAL, sides=9)
     for side in (-1, 1):
         part.box(x + side * 0.075 * s, y - 0.185 * s, z + 0.4 * s, 0.06 * s, 0.05 * s, 0.06 * s, p.CREAM, bevel=0.0, bottom=True)
         part.box(x + side * 0.22 * s, y - 0.06 * s, z + 0.34 * s, 0.09 * s, 0.09 * s, 0.14 * s, p.JADE, bevel=0.0, bottom=True)

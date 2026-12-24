@@ -126,7 +126,7 @@ def street():
     tools.render("maya/street.png", 1600, 1000)
     bpy.data.objects.remove(s.camera)
     # The eyes of a person who walks on the causeway.
-    tools.camera((-6.0, 6.4, 3.6), 24, side=66, up=-3.6, lens=22)
+    tools.camera((-6.0, 6.4, 3.6), 24, side=69, up=-3.6, lens=22)
     tools.render("maya/street-near.png", 1600, 900)
 
 

@@ -138,7 +138,7 @@ def _treasure(i):
             foot, tip = (0.72 + math.sin(a) * 0.05, -0.2, 0.2), (0.72 + math.sin(a) * 0.34, -0.2 + 0.03 * (k % 2), 0.24 + math.cos(a) * 0.62)
             i.beam(foot, tip, 0.075, 0.018, p.FEATHERS, up=(0, 1, 0))
         for k, (u, tone) in enumerate(((-0.75, p.RED[0]), (0.02, p.BLUE_GREEN), (0.78, p.RED[0]))):
-            home.hanging(i, u, hy - 0.18, H + 0.17, 0.62, 1.25 - 0.12 * (k % 2), trim=tone)
+            home.hanging(i, u, hy - 0.18, H + 0.15, 0.62, 1.25 - 0.12 * (k % 2), trim=tone)
 
 
 def _site(m, roof):

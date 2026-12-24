@@ -58,6 +58,22 @@ def at(points, distance):
     raise ValueError(f"the line has only {gone:.2f} m, not {distance:.2f} m")
 
 
+def clip(piece, line):
+    """The part of a flat piece that lies inside a closed line. The line turns left and has no corner that goes in."""
+    for a, b in zip(line, [*line[1:], line[0]]):
+        sides = [(b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) for q in piece]
+        kept = []
+        for k, (q, s) in enumerate(zip(piece, sides)):
+            before, r = piece[k - 1], sides[k - 1]
+            if (s < 0) != (r < 0):
+                t = r / (r - s)
+                kept.append(tuple(u + (v - u) * t for u, v in zip(before, q)))
+            if s >= 0:
+                kept.append(q)
+        piece = [q for k, q in enumerate(kept) if math.dist(q, kept[k - 1]) > 1e-4]
+    return piece
+
+
 def offset(points, inward, closed=False):
     """The same line farther to the left, which is the inside of a line that turns left."""
     result, count = [], len(points)

@@ -12,6 +12,8 @@ BASE = outline.rounded(HX + 0.62, 3.05, 2.4, 0, CY - 0.5, bend=4, step=2.4)
 AROUND = outline.length([*WALL, WALL[0]])
 DOOR = walls.Hole(0, 1.15, 0, 2.05)
 BACK = walls.Hole(AROUND / 2, 1.0, 0, 2.0)
+# The poles stand inside the clay, on a shorter line. So the door at the back has another distance on it.
+POLE_DOORS = [DOOR, walls.Hole(outline.length([*POLES, POLES[0]]) / 2, BACK.w, BACK.low, BACK.high)]
 
 
 def _roof():
@@ -19,7 +21,7 @@ def _roof():
 
 
 def _walls(b, clay=CLAY):
-    walls.poles(b, POLES, F + (clay and clay - 0.1), F + H, [DOOR, BACK], every=0.4, size=0.05, ties=(0.86,), sides=4)
+    walls.poles(b, POLES, F + (clay and clay - 0.1), F + H, POLE_DOORS, every=0.4, size=0.05, ties=(0.86,), sides=4)
     if clay:
         doors = [walls.Hole(o.s, o.w, 0, 9) for o in (DOOR, BACK)]
         walls.wall(b, WALL, F, F + clay, doors, THICK, bands=[(F + 0.34, p.RED), (99, p.DAUB)], smooth=True)
@@ -98,7 +100,7 @@ def _site(m, roof):
     home.wood_pile(one, 1.3, CY, 0.03, length=2.4, across=6, rows=3, turn=80, radius=0.075)
     ground.plaster_pit(one, 3.2, CY - 0.9, 0.6)
     ground.rubble(two, BASE, F)
-    walls.poles(two, POLES, F * 0.7, F + H, [DOOR, BACK], every=0.4, size=0.05, ties=(0.3, 0.62, 0.95), sides=5)
+    walls.poles(two, POLES, F * 0.7, F + H, POLE_DOORS, every=0.4, size=0.05, ties=(0.3, 0.62, 0.95), sides=5)
     ground.plaster_pit(two, 1.6, -3.0, 0.6)
     ground.platform(three, BASE, F)
     _walls(three, 0.95)

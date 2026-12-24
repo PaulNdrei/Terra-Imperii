@@ -28,7 +28,7 @@ def build(m):
     _gate(b)
     _around(b)
     m.marker("Door", -1.2, CY - HY - 2.3, 0)
-    m.work((-1.2, CY - HY + 1.28, DAM, 180), (SAND[0] - 1.75, BACK - 0.55, DAM, -90))
+    m.work((-1.2, CY - HY + 1.28, DAM, 180), (SAND[0] - 1.75, BACK - 0.55, DAM, 90))
     m.marker("Store", -2.1, CY - HY - 1.8, 0)
     _site(m)
 
@@ -69,6 +69,9 @@ def _square(part, plain=False):
             a, c = X - WIDE + 2 * WIDE * i / nx, X - WIDE + 2 * WIDE * (i + 1) / nx
             d, e = y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny
             part.face([(a, d, high(a, d)), (c, d, high(c, d)), (c, e, high(c, e)), (a, e, high(a, e))], part.pick(white, 0.02))
+    # A low step with a red edge goes around it, as around each house. Without it, the back is only a bare wall.
+    around = [(x, y + (y0 + y1) / 2) for x, y in outline.rounded(WIDE + 0.45, (y1 - y0) / 2 + 0.45, 0.4, X, 0, bend=2, step=2)]
+    ground.platform(part, around, 0.5, white, band=0.14, rings=2, body=p.LIMESTONE if plain else p.LIME, edge=edge)
     corners = [(X - WIDE, y0), (X + WIDE, y0), (X + WIDE, y1), (X - WIDE, y1)]
     for n, ((ax, ay), (cx, cy)) in enumerate(zip(corners, corners[1:] + corners[:1])):
         count = max(1, round(math.dist((ax, ay), (cx, cy)) / 1.6))
@@ -96,7 +99,7 @@ def _filter(b):
     b.box(x, y - 0.9, DAM - 0.3, 2.1, 0.24, 0.34, p.LIMESTONE, bevel=0.03)
     b.box(x, y - 0.05, DAM - 0.3, 1.86, 1.5, 0.31, (0.93, 0.88, 0.74), bevel=0.0)
     for k in range(9):
-        b.lump(x - 0.75 + (k % 5) * 0.36, y + 0.42 + 0.14 * (k % 2) - (k // 5) * 0.12, DAM + 0.0, (0.24, 0.2, 0.13), p.DARK_STONE, sides=5, small=True)
+        b.lump(x - 0.75 + (k % 5) * 0.36, y + 0.24 + 0.14 * (k % 2) - (k // 5) * 0.12, DAM + 0.0, (0.24, 0.2, 0.13), p.DARK_STONE, sides=5, small=True)
     # A spout of stone, and the clean water that falls from it.
     b.box(x, y - 1.13, DAM - 0.16, 0.44, 0.42, 0.1, p.LIMESTONE, bevel=0.0, bottom=True)
     tone = tuple(min(1, v * 1.16 + 0.1) for v in p.WATER)
@@ -134,7 +137,7 @@ def _gate(b):
     for s in (-1, 1):
         b.box(x - 0.05, y + s * 0.5, 0, 0.5, 0.26, 1.42, p.LIMESTONE, bevel=0.03)
     b.box(x - 0.05, y, 1.42, 0.42, 1.5, 0.18, p.WOOD, bevel=0.025, bottom=True)
-    b.box(x + 0.02, y, 0.16, 0.09, 0.76, 0.8, p.PALE_WOOD, bevel=0.0)
+    b.box(x + 0.02, y, 0.0, 0.09, 0.76, 0.96, p.PALE_WOOD, bevel=0.0)
     b.rod((x + 0.02, y, 0.9), (x + 0.02, y, 1.75), 0.045, p.WOOD, sides=6)
     b.rod((x + 0.02, y - 0.25, 1.72), (x + 0.02, y + 0.25, 1.72), 0.04, p.WOOD, sides=6)
     for s in (-1, 1):

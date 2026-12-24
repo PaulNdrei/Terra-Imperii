@@ -56,9 +56,9 @@ def build(m):
 
 
 def _outside(b):
-    home.wood_pile(b, -HX - 0.98, CY + 0.2, 0.0, length=0.95, across=7, rows=5, turn=90)
-    goods.jar(b, 2.2, -1.95, 0.02, 0.82)
-    goods.jar(b, 2.95, -2.05, 0.02, 0.66, band=p.RED[0])
+    home.wood_pile(b, -HX - 1.28, CY + 0.2, 0.0, length=0.95, across=7, rows=5, turn=90)
+    goods.jar(b, 2.2, -2.38, 0.02, 0.82)
+    goods.jar(b, 2.98, -2.36, 0.02, 0.66, band=p.RED[0])
     goods.basket(b, -2.05, -2.85, 0.02, 0.62, fill=p.MAIZE, count=9)
     goods.pack(b, -2.85, -2.45, 0.02, 0.6, fill=p.MAIZE[0], turn=25)
     home.mat(b, 1.2, -3.1, 0.022, 1.2, 0.8, turn=-6)

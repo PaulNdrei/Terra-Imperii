@@ -64,6 +64,8 @@ def _stones(b):
             s = size * b.rng.uniform(0.78, 1.25)
             b.lump(X + math.cos(a) * r, Y + math.sin(a) * r, z + up - 0.06, (s, s * 0.9, s * 0.72), p.LIMESTONE if row < 2 or (row == 2 and k % 2) else p.BURNED, sides=6, small=True, rough=0.22)
     goods.flames(b, X, Y, z - 0.57, 0.5)
+    # The fire comes out over the stones, so a player sees from far away that this is a kiln.
+    goods.flames(b, X, Y, z - 0.12, 0.52)
 
 
 def _burned(b):
@@ -75,13 +77,13 @@ def _burned(b):
         a = k * 0.72
         b.lump(x + math.cos(a) * 1.02, y + math.sin(a) * 1.0, 0.05, (0.24, 0.22, 0.17), p.BURNED, sides=5, small=True)
     for a in (0.5, 2.6, 4.4):
-        with b.placed(x + math.cos(a) * 1.25, y + math.sin(a) * 1.22, 0.04, turn=math.degrees(a) + 60):
+        with b.placed(x + math.cos(a) * 1.3, y + math.sin(a) * 1.3, 0.03, turn=math.degrees(a) + 90):
             b.rod((-0.3, 0, 0.05), (0.3, 0, 0.05), 0.055, p.CHARCOAL, sides=5)
-    # A flat board of wood on a stick fills the baskets.
-    with b.placed(x - 1.15, y - 0.75, 0.05, turn=-35):
+    # A flat board of wood on a stick fills the baskets. It lies before the ash.
+    with b.placed(x - 0.35, y - 1.78, 0.022, turn=-80):
         b.rod((0, -0.75, 0.03), (0, 0.35, 0.05), 0.025, p.PALE_WOOD, sides=6)
         b.box(0, 0.5, 0.0, 0.26, 0.36, 0.05, p.PALE_WOOD, bevel=0.02)
-    goods.basket(b, x + 1.45, y - 0.75, 0.02, 0.56, fill=p.BURNED[0])
+    goods.basket(b, x + 1.6, y - 0.85, 0.02, 0.56, fill=p.BURNED[0])
 
 
 def _shed(m):
@@ -109,7 +111,7 @@ def _shed(m):
 
 def _work(b):
     # Green wood waits on the left, and stones wait before the pile. A person breaks them with a ball of chert.
-    home.wood_pile(b, 0.92, 2.58, 0.02, length=1.55, across=7, rows=4, turn=85, radius=LOG)
+    home.wood_pile(b, 0.72, 2.66, 0.02, length=1.25, across=7, rows=4, turn=85, radius=LOG)
     for k in range(13):
         a, d = k * 2.4, 0.62 * math.sqrt(k / 13)
         b.lump(-0.35 + math.cos(a) * d, -3.05 + math.sin(a) * d * 0.7, 0.0, (0.36, 0.33, 0.27), p.LIMESTONE, sides=6, small=True)
@@ -118,8 +120,8 @@ def _work(b):
     b.lump(1.35, -3.5, 0.0, (0.17, 0.17, 0.16), p.CHERT, sides=7, small=True, smooth=True)
     goods.pack(b, -3.35, -2.35, 0.02, 0.6, fill=p.LIMESTONE[0], turn=30)
     # The stump with the axe.
-    b.rod((0.35, 1.05, 0), (0.35, 1.05, 0.42), 0.24, p.BARK, sides=9, end_color=p.CUT_WOOD)
-    home.axe(b, 0.35, 0.64, 0.02, turn=0, tilt=18)
+    b.rod((0.8, 1.2, 0), (0.8, 1.2, 0.42), 0.24, p.BARK, sides=9, end_color=p.CUT_WOOD)
+    home.axe(b, 0.8, 0.79, 0.02, turn=0, tilt=18)
     ground.plaster_pit(b, 0.95, -0.55, 0.62)
 
 
@@ -150,4 +152,4 @@ def _site(m):
                 roof.frame(part, every=2, battens=3, color=p.PALE_WOOD)
                 roof.straw(part, 4, upto=0.5)
     ground.stones(two, 2.4, -2.2, across=4, rows=2)
-    home.wood_pile(three, 0.92, 2.58, 0.03, length=1.55, across=6, rows=3, turn=85, radius=LOG)
+    home.wood_pile(three, 0.72, 2.66, 0.02, length=1.25, across=6, rows=3, turn=85, radius=LOG)

@@ -15,6 +15,7 @@ namespace Terra.Game.People;
 public sealed partial class PeopleDemo(LandView land, Vector2 center, int count, string? parade) : Node3D
 {
     private const float Tick = 0.1f;
+    private const float StreetLong = 26;
     private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind];
     private readonly Clothes _dressed = Looks.OfPicture(Arguments.Value("looks"), CityLook.Kind.Clothes!.Value);
     private readonly Crowd _crowd = new();
@@ -183,10 +184,16 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     {
         var move = _isStreet ? _shown[number % _shown.Length] : _random.Randf() < 0.5f ? Move.Walk : _random.Randf() < 0.06f ? Move.Run : Jobs[number % Jobs.Length];
         var person = Make(number, move);
-        person.Place = person.Goal = DryPlace();
+        person.Place = person.Goal = _isStreet ? center + new Vector2(((number * 0.382f % 1) - 0.5f) * StreetLong, Lane(number)) : DryPlace();
         person.Turn = _random.Randf() * Mathf.Tau;
         return person;
     }
+
+    // Each person has an own lane, so that nobody walks through another one.
+    private float Lane(int number) => ((number + 0.5f) / count * 11) - 5.5f;
+
+    private Vector2 NextGoal(Walker walker) => !_isStreet ? DryPlace()
+        : center + new Vector2(walker.Place.X > center.X ? -StreetLong / 2 : StreetLong / 2, Lane(walker.Id - 1));
 
     /// <summary>A soldier with a sword, a spear or a bow, by the place in the row.</summary>
     private Walker MakeFighter(int number, Move move)
@@ -214,7 +221,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         {
             return MakeFighter(number, move);
         }
-        var age = _random.RandiRange(0, 9) switch { 0 or 1 => _random.RandiRange(4, 13), 2 => _random.RandiRange(56, 80), _ => _random.RandiRange(15, 54) };
+        var age = (_isStreet ? number * 3 % 10 : _random.RandiRange(0, 9)) switch { 0 or 1 => _random.RandiRange(4, 13), 2 => _random.RandiRange(62, 80), _ => _random.RandiRange(15, 54) };
         var (tool, load) = _isStreet && number % 4 != 0 ? (Tool.None, Load.None) : HeldFor(move, number);
         var look = Looks.Of(_dressed, number, number % 2 == 0, age);
         if (move is Move.Hoe or Move.Harvest or Move.Sow && number % 3 != 0)
@@ -226,10 +233,6 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
 
     private Vector2 DryPlace()
     {
-        if (_isStreet)
-        {
-            return center + new Vector2(_random.RandfRange(-15, 15), _random.RandfRange(-3.5f, 3.5f));
-        }
         var radius = 6 + (Mathf.Sqrt(count) * 1.5f);
         for (var i = 0; i < 40; i++)
         {
@@ -299,7 +302,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
             }
             else if (_wait-- <= 0)
             {
-                (Goal, _wait) = (demo.DryPlace(), demo._random.RandiRange(0, 40));
+                (Goal, _wait) = (demo.NextGoal(this), demo._random.RandiRange(0, 40));
             }
             else
             {

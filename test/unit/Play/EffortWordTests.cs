@@ -143,6 +143,20 @@ public sealed class EffortWordTests
         Assert.Contains("The wood camp has no trees near it", Lines());
     }
 
+    // The notice names only the first one.
+    [Fact]
+    public void Each_of_two_camps_without_trees_says_so_also_with_people_in_it()
+    {
+        Entity[] camps = [_town.Building(BuildingType.WoodCamp, 8, 8), _town.Building(BuildingType.WoodCamp, 40, 8)];
+        foreach (var camp in camps)
+        {
+            _town.Order(new AssignJob(_town.Settler(20, 20).Id, camp.Id));
+        }
+        _town.Run(60);
+        Assert.All(camps, camp => Assert.Single(HireSystem.Workers(_town.World, camp)));
+        Assert.All(camps, camp => Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, camp.Id)));
+    }
+
     [Fact]
     public void The_page_of_the_work_counts_the_free_jobs_of_the_camp_with_trees()
     {
@@ -177,6 +191,9 @@ public sealed class EffortWordTests
             var isAsked = Lines().Any(line => line.Contains("more logs for the winter", StringComparison.Ordinal));
             var isEnough = BuildingWords.State(_town.World, English, camp.Id).StartsWith("The city has enough wood", StringComparison.Ordinal);
             Assert.False(isAsked && isEnough, $"Both after {i} ticks.");
+
+            // The bar at the top has the color of the message.
+            Assert.Equal(isAsked ? Level.Low : Level.Good, CityState.Of(_town.World).Fuel);
             (asked, enough) = (asked + (isAsked ? 1 : 0), enough + (isEnough ? 1 : 0));
         }
 

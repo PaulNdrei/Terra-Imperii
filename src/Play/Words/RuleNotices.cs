@@ -55,10 +55,12 @@ internal static class RuleNotices
     public static RuleNotice? Find(World world, NoticeKind kind) =>
         world.All<RuleNotice>().FirstOrDefault(item => item.Component.Kind == kind).Component;
 
-    // The camps count the trees that somebody cuts now, and the notice does not. So it is quiet while the camps say that
-    // the wood is enough.
-    private static RuleNotice? MissingLogs(World world) =>
-        EffortWords.Enough(world, BuildingType.WoodCamp) is null ? Find(world, NoticeKind.LittleFuel) : null;
+    /// <summary>
+    /// The notice about the logs for the winter. The camps count the trees that somebody cuts now, and the notice does not.
+    /// So it is quiet while the camps say that the wood is enough.
+    /// </summary>
+    public static RuleNotice? MissingLogs(World world) =>
+        Find(world, NoticeKind.LittleFuel) is { } notice && EffortWords.Enough(world, BuildingType.WoodCamp) is null ? notice : null;
 
     private static bool IsFresh(World world, RuleNotice notice) =>
         world.Now < notice.Until - Kept + (notice.Severity == Severity.Info ? GoodNews : SadNews);

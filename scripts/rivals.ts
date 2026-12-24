@@ -7,8 +7,9 @@
 //   bun run rivals robot [mayor]                  the mayor and a robot that plays like a person, in the same place
 //   bun run rivals quick                          for `bun run check`: no city dies out in three years on ten lands
 //
-// Options: `--lands=50`, `--from=1` (the number of the first land), `--years=5`, `--people=Rome`,
-// and `--vision=fog` (as a new game begins) or `--vision=explore`. Without it, both cities see all, as in the league.
+// Options: `--lands=50`, `--from=1` (the number of the first land), `--years=5`, `--people=Rome`, `--place=athens` (a real
+// place, where the number is only the luck) and `--vision=fog` (as a new game begins) or `--vision=explore`. Without a
+// vision, both cities see all, as in the league.
 import { join } from "node:path";
 import { giveWay, programPath, toolEnvironment } from "./lib/tools.ts";
 

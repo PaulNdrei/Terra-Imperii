@@ -13,7 +13,7 @@ using Terra.Sim.Terrain;
 const int LeagueLands = 1_001;
 const int QuickLands = 10;
 const int QuickYears = 3;
-string[] options = ["--lands=", "--years=", "--from=", "--save=", "--file=", "--people=", "--vision="];
+string[] options = ["--lands=", "--years=", "--from=", "--save=", "--file=", "--people=", "--vision=", "--place="];
 
 string[] words = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ordinal))];
 try
@@ -206,7 +206,11 @@ string? Option(string name) =>
 int Number(string name, int usual) => Option(name) is not { } text ? usual
     : int.Parse(text, CultureInfo.InvariantCulture) is > 0 and var number ? number : throw new ArgumentException($"--{name} must be more than 0.");
 
-GameChoices Choices() => new() { People = People(), Vision = Sight() };
+GameChoices Choices() => new() { People = People(), Vision = Sight(), Place = Place() };
+
+// On a real place, the number of the land is only the luck of the people.
+string Place() => Option("place") is not { } name ? "" : NewGame.Maps.Contains(name) ? name
+    : throw new ArgumentException($"There is no place {name}. Choose from: {string.Join(", ", NewGame.Maps)}.");
 
 // Without a word, everybody sees all, as in the games of the league.
 Vision Sight() => Option("vision") switch

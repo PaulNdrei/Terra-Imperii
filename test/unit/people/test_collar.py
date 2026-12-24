@@ -96,12 +96,12 @@ class Collar(unittest.TestCase):
             for level in (0, 1):
                 skin = Skin(level)
                 PEOPLES["egypt"].option(skin, "Collar", None, SHAPES[name])
-                hair = len(skin.faces)
+                beads = len(skin.faces)
                 PEOPLES["egypt"].option(skin, "LongWig", FACES[name], SHAPES[name])
-                hair += skin.by_level(18, 12)  # the first faces are the lower edge, which looks down
+                hair = beads + skin.by_level(18, 12)  # the first faces are the lower edge, which looks down
                 for clip, pose in poses(name):
                     with self.subTest(f"{name} {level} {clip}"):
-                        self.assertEqual(hidden(triangles(skin, hair, None, pose), triangles(skin, 0, hair, pose)), 0)
+                        self.assertEqual(hidden(triangles(skin, hair, None, pose), triangles(skin, 0, beads, pose)), 0)
 
 
 if __name__ == "__main__":

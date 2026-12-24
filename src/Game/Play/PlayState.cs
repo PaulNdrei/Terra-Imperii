@@ -13,6 +13,7 @@ using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
@@ -86,7 +87,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public Mode Mode { get; private set; }
 
     /// <summary>The building at the pointer in the mode <see cref="Mode.Placing"/>.</summary>
-    public BuildingType Type { get; private set; }
+    public Design Held { get; private set; }
+
+    public BuildingType Type => Held.Type;
 
     /// <summary>The open page of the menu of buildings.</summary>
     public int Page { get; private set; }
@@ -147,21 +150,21 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     }
 
     /// <summary>What a type of building would do with the selection.</summary>
-    public Replacing Change(BuildingType type) => Replacing.Of(world, Selection.Active(world), type);
+    public Replacing Change(Design design) => Replacing.Of(world, Selection.Active(world), design);
 
     /// <summary>A building of the menu, for a new place or in the place of the selected ones.</summary>
-    public void Choose(BuildingType type)
+    public void Choose(Design design)
     {
         if (Mode != Mode.Replacing)
         {
-            Hold(type);
+            Hold(design);
             return;
         }
-        if (!Replacing.CanBecome(type))
+        if (!Replacing.CanBecome(design.Type))
         {
             return;
         }
-        var change = Change(type);
+        var change = Change(design);
         Give(change.Response.Orders);
         foreach (var (building, reason) in change.Refused.DistinctBy(item => item.Reason))
         {
@@ -221,10 +224,10 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>Opens a page of the menu. The page after the last one is the first one.</summary>
     public void Turn(int page) => Page = BuildMenu.Next(world, page);
 
-    public void Hold(BuildingType type)
+    public void Hold(Design design)
     {
-        Type = type;
-        Page = Math.Max(0, BuildMenu.Pages.ToList().FindIndex(page => page.Entries.Any(entry => entry.Type == type)));
+        Held = design;
+        Page = Math.Max(0, BuildMenu.Pages.ToList().FindIndex(page => page.Entries.Any(entry => entry.Design == design)));
         SetMode(Mode.Placing);
         if (Digs)
         {
@@ -379,7 +382,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
                 Choose(type, EffortWords.After(EffortOf(type)));
                 break;
             case Command.BuildAnother:
-                Hold(world.Get<Building>(new(selected[0])).Type);
+                Hold(Culture.DesignOf(world, world.Get<Building>(new(selected[0]))));
                 break;
             default:
                 Finish(command, selected);

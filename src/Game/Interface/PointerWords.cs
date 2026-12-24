@@ -5,6 +5,7 @@ using Terra.Play.Diplomacy;
 using Terra.Play.Orders;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 
 namespace Terra.Game.Interface;
 
@@ -101,7 +102,7 @@ internal sealed partial class PointerWords : Control
         {
             (_counted, _trees) = (draft, draft.Trees(_play.World));
         }
-        _title.Text = Texts[$"building.{type}"];
+        _title.Text = BuildingWords.Name(_play.World, Texts, draft.Building);
         _state.Text = !draft.Fits ? Texts[Response.KeyOf(draft.Reason)]
             : _placer.Host is { } city ? Texts["place.foreign", RelationWords.Name(_play.World, city)]
             : draft.Bad.Count > 0 ? Texts["place.partly", draft.Bad.Count]
@@ -111,7 +112,7 @@ internal sealed partial class PointerWords : Control
         _state.AddThemeColorOverride("font_color", !draft.Fits ? Style.Bad : _placer.Host is null ? Style.Good : Style.Care);
         var cost = draft.Building.Kind.Cost;
         var all = Terra.Sim.Goods.GoodKinds.All.Aggregate(Terra.Sim.Goods.Amounts.Empty, (sum, good) => sum.With(good, cost[good] * Math.Max(1, draft.Copies)));
-        var missing = BuildMenu.Missing(_play.World, type, Math.Max(1, draft.Copies));
+        var missing = BuildMenu.Missing(_play.World, Culture.DesignOf(_play.World, draft.Building), Math.Max(1, draft.Copies));
         _price.Text = missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : Texts["price", BuildingWords.Price(Texts, all)];
         _price.AddThemeColorOverride("font_color", missing.Total > 0 ? Style.Terracotta : Style.SoftInk);
         _ground.Text = draft.Fits ? DigWords.Ground(_play.World, Texts, draft.Building) ?? "" : "";

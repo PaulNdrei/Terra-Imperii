@@ -6,7 +6,7 @@ using Terra.Sim.Deposits;
 namespace Terra.Sim.Work;
 
 /// <summary>A ready workplace with its people.</summary>
-internal sealed class Workplace(Entity entity, Building building, List<Entity> workers)
+internal sealed class Workplace(Entity entity, Building building, List<Entity> workers, Lazy<SupplyLevel> supply)
 {
     public Entity Entity => entity;
 
@@ -16,7 +16,8 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
 
     public Effort Effort { get; init; }
 
-    public SupplyLevel Supply { get; init; }
+    /// <summary>To count what the city has takes time, and most of the time all jobs are full and nobody asks.</summary>
+    public SupplyLevel Supply => supply.Value;
 
     /// <summary>The jobs that people take on their own.</summary>
     public int Jobs => Effort == Effort.Less ? 1 : Building.Kind.Jobs;
@@ -59,7 +60,7 @@ internal sealed class Openings
             }
             all.Add(person);
         }
-        var known = new Dictionary<BuildingType, (SupplyLevel Supply, Effort Effort)>();
+        var known = new Dictionary<BuildingType, (Lazy<SupplyLevel> Supply, Effort Effort)>();
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
             if (building.Kind.Jobs == 0 || !Storage.IsReady(world, entity))
@@ -68,11 +69,10 @@ internal sealed class Openings
             }
             if (!known.TryGetValue(building.Type, out var now))
             {
-                known[building.Type] = now = (Supply.Of(world, city, building.Type), Supply.EffortNow(world, city, building.Type));
+                known[building.Type] = now = (new(() => Supply.Of(world, city, building.Type)), Supply.EffortNow(world, city, building.Type));
             }
-            _all.Add(new(entity, building, workers.GetValueOrDefault(entity.Id) ?? [])
+            _all.Add(new(entity, building, workers.GetValueOrDefault(entity.Id) ?? [], now.Supply)
             {
-                Supply = now.Supply,
                 Effort = now.Effort,
             });
         }

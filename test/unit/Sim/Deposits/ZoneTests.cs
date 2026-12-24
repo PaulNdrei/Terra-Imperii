@@ -106,7 +106,7 @@ public sealed class ZoneTests
                 { BuildingType.Quarry, shared => shared with { Recipe = shared.Recipe! with { Out = Good.Flour } } },
                 BuildingType.Store,
             },
-            ["Clay Field"]));
+            ["Clay Field"], []));
         var world = new World(5, []);
         LandGenerator.Fill(world, 5, kinds: [.. MaterialKinds.All, clay]);
         Culture.Settle(world, potters);

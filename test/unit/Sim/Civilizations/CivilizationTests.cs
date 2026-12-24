@@ -22,7 +22,8 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The two numbers are from the game before the civilizations. Only the culture, the history and the choices are new.
+    // The numbers were the same before and after the civilizations. They changed later, with the zones of materials.
+    // Only the culture, the history and the choices are not in them.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -45,12 +46,12 @@ public sealed class CivilizationTests
         }
         Assert.Equal(Civilization.Rome, Culture.Of(world));
         Assert.Single(world.All<Culture>());
-        Assert.Equal(13209362370734310434UL, WithoutCulture());
+        Assert.Equal(8708806690753530674UL, WithoutCulture());
         for (var i = 0; i < 1_500; i++)
         {
             world.Tick();
         }
-        Assert.Equal(1431640807828071112UL, WithoutCulture());
+        Assert.Equal(2644310907518170898UL, WithoutCulture());
     }
 
     [Fact]
@@ -114,7 +115,7 @@ public sealed class CivilizationTests
         var well = new Building(BuildingType.Well, 20, 20, 1) { Builders = Civilization.Egypt };
         Assert.Equal((3, 4), (well.Columns, well.Rows));
         Construction.Found(town.World, well, true);
-        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, 21, 23, 0), Ownership.FirstCity));
+        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, Culture.Plan(town.World, BuildingType.Hut, 21, 23, 0), Ownership.FirstCity));
     }
 
     [Fact]

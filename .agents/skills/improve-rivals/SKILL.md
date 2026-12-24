@@ -15,7 +15,7 @@ A rival must be interesting to live beside, not only strong. It uses the orders 
 
 - **A version of the intelligence is a row** in `src/Sim/Cities/Mayor.cs`, such as `mayor-1`. `MayorSystem.cs` reads the numbers of the row. `Mayors.Now` leads the neighbors in the game.
 - **A land** is a map from a number. A city has place 1 (the one of the player) or place 2 (the one of the neighbor). Only place 2 sends messengers today.
-- **`bun run rivals`** plays the games. All its commands stand at the top of `scripts/rivals.ts`. 50 lands of five years take about 2 minutes on 4 cores, and two versions against each other take about 5.
+- **`bun run rivals`** plays the games. All its commands stand at the top of `scripts/rivals.ts`. 50 lands of five years take about 3 minutes on 4 cores, and two versions against each other take about 6.
 - **The points** of a city are its people on an average day, a fifth of its mean mood and its knowledge, minus 3 for each early death (`Story.Points` in `test/rivals`). Do not change them in the same PR as a version.
 - **A rival stays a small town** of about 70 people, because `docs/product.md` says so. More people bring no points. Do not raise `MostBeds` without a decision about the game.
 

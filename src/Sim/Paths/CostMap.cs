@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Paths;
@@ -159,7 +160,8 @@ internal sealed class CostMap
         }
         if (_travel == Travel.Wheels)
         {
-            foreach (var (tree, _) in world.All<Tree>())
+            var wood = world.All<Tree>().Select(item => item.Entity);
+            foreach (var tree in wood.Concat(world.All<Stump>().Select(item => item.Entity).Where(stump => !world.Has<Rotten>(stump))))
             {
                 next[Index(Cell.Of(world.Get<Position>(tree)))] = 0;
             }

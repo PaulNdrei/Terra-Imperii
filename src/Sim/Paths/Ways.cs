@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Paths;
@@ -251,8 +252,8 @@ public sealed class Ways(Travel travel = Travel.Feet)
     /// <summary>Reads the changes of the map since the last time.</summary>
     internal void Refresh(World world)
     {
-        // Only wheels care for a tree.
-        var trees = travel == Travel.Feet ? world.Revision<Felling>() : world.Revision<Felling>() + world.Revision<Tree>();
+        // Only wheels care for a tree and its stump.
+        var trees = travel == Travel.Feet ? world.Revision<Felling>() : world.Revision<Felling>() + world.Revision<Tree>() + world.Revision<Stump>() + world.Revision<Rotten>();
         var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), trees);
         if (_world == world && _seen == now)
         {

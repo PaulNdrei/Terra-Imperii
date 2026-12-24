@@ -12,12 +12,12 @@ from . import heads
 OPTIONS = {
     "Man": ["Curly", "Cropped", "Beard", "Hat", "Drape", "Cloak"],
     "Woman": ["HairCloth", "HighBun", "Bun", "Drape", "Fold"],
-    "Boy": ["Curly", "Cropped"],
-    "Girl": ["Braid", "Bun", "HairCloth", "Fold"],
-    "OldMan": ["Curly", "Bald", "Beard", "LongBeard", "Drape", "Hat"],
+    "Boy": ["Curly", "Cropped", "Cloak"],
+    "Girl": ["Braid", "Bun", "HairCloth", "Fold", "Shawl"],
+    "OldMan": ["Curly", "Bald", "Beard", "LongBeard", "Drape", "Hat", "Cloak"],
     "OldWoman": ["HairCloth", "Bun", "Drape", "Fold"],
 }
-FAR = ("Hat", "HairCloth", "Drape", "Cloak", "Fold")
+FAR = ("Hat", "HairCloth", "Drape", "Cloak", "Shawl", "Fold")
 HEMS = {"Man": KNEE + 0.045, "Boy": KNEE + 0.06, "OldMan": KNEE - 0.27, "Woman": DRESS, "Girl": KNEE - 0.10, "OldWoman": DRESS}
 SHOE = rgb("5B3A28")
 # A line at the edge and a row of squares over it.
@@ -62,4 +62,4 @@ def option(skin, name, face, s):
     elif name == "LongBeard":
         hair.beard(skin, face, long=0.075)
     else:
-        {"Drape": _drape, "Cloak": extras.cloak, "Fold": _fold}[name](skin, s)
+        {"Drape": _drape, "Cloak": extras.cloak, "Shawl": extras.shawl, "Fold": _fold}[name](skin, s)

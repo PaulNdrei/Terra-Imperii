@@ -191,6 +191,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         {
             PlaceBuilding order => new(order.Column * 2, order.Row * 2),
             PlaceFarm order => new(order.Column * 2, order.Row * 2),
+            PlaceCanal { Cells.Count: > 0 } order => new(order.Cells[0].C * 2, order.Cells[0].R * 2),
             PlaceRoad { Cells.Count: > 0 } order => new(order.Cells[0].C * 2, order.Cells[0].R * 2),
             Replace order when world.Has<Position>(new(order.Building)) => PlaceOf(order.Building),
             _ => null,
@@ -216,7 +217,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     public void Hold(Design design)
     {
-        Held = design;
+        (Held, Suggested) = (design, null);
         Page = Math.Max(0, BuildMenu.Pages.ToList().FindIndex(page => page.Entries.Any(entry => entry.Design == design)));
         SetMode(Mode.Placing);
         if (Type == BuildingType.Quarry)

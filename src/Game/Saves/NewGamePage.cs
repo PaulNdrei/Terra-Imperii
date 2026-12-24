@@ -49,11 +49,12 @@ internal abstract partial class MenuLayer
         var pictures = RealPlaces.Names.ToDictionary(name => name, PictureOf);
         var map = new LandMap(side, Texts, Choices, name => pictures.GetValueOrDefault(name)) { Later = () => GameChoices.Land(MapOf(number.Text)) };
         List<LandCard> cards = [.. setup.Choices.Single(choice => choice.Part == SetupPart.Map).Options.Select(place => new LandCard(place, Texts, Start) { Picture = pictures.GetValueOrDefault(place) })];
+        Texture2D? newLand = null;
         map.Finished += (land, picture) =>
         {
             if (land.Place.Length == 0)
             {
-                cards[0].Picture = picture;
+                newLand = picture;
             }
         };
 
@@ -72,10 +73,15 @@ internal abstract partial class MenuLayer
         behind.AddThemeConstantOverride("margin_top", Style.Near);
         behind.AddChild(Style.Column(Style.Near, [.. Rows(SetupPart.More)]));
         StoneButton more = null!;
+        ScrollPart choices = null!;
         more = new("setup.more", Texts["setup.more"], () =>
         {
             behind.Visible = !behind.Visible;
             (more.Text, more.Sign) = (Texts[behind.Visible ? "setup.less" : "setup.more"], behind.Visible ? Sign.Less : Sign.More);
+            if (behind.Visible)
+            {
+                choices.MoveTo(more);
+            }
         }, Style.Name, ButtonKind.Quiet)
         { IsFlush = true, Sign = Sign.More, Visible = Rows(SetupPart.More).Length > 0 };
         more.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
@@ -85,6 +91,8 @@ internal abstract partial class MenuLayer
         void Show()
         {
             var isNew = setup[GameSetup.Place] == GameSetup.NewLand;
+            // The small picture would tell what the large one hides. The cards of the real Earth keep theirs: everybody can know it.
+            cards[0].Picture = Choices().Vision.IsMapKnown ? newLand : null;
             cards.ForEach(card => card.IsChosen = card.Place == setup[GameSetup.Place]);
             name.Text = Texts[$"place.{setup[GameSetup.Place]}"];
             Style.Say(about, Texts[$"place.{setup[GameSetup.Place]}.help"], words);
@@ -122,7 +130,7 @@ internal abstract partial class MenuLayer
         }
 
         var lands = new ScrollPart(Style.Column(LandGap, [.. cards]));
-        var choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), new PartLine(), more, behind, help]));
+        choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), new PartLine(), more, behind, help]));
         var parts = Style.Row(
             Style.Wide,
             Style.Column(Style.Near, lands, BackLink()),

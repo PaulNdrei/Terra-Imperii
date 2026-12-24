@@ -84,8 +84,8 @@ public sealed class HomeSystem(Ways ways) : ISystem
 
     private void Describe(World world, int city, HomeList homes)
     {
-        var hasBread = Ownership.All<Stock>(world, city).Any(item =>
-            item.Component.Held[Good.Bread] > 0 && !world.Has<Site>(item.Entity) && Storage.Offers(world, item.Entity, Good.Bread));
+        var hasBread = Ownership.All<Stock>(world, city).Any(item => !world.Has<Site>(item.Entity) && GoodKinds.Foods.Any(food =>
+            GoodKinds.Of(food).Home == HomeUse.EachDay && item.Component.Held[food] > 0 && Storage.Offers(world, item.Entity, food)));
         // A home that somebody takes down has no family any more, so carriers can empty its pantry.
         foreach (var (home, _) in Ownership.All<Household>(world, city))
         {

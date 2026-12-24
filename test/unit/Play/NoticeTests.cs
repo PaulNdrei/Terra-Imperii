@@ -59,13 +59,15 @@ public sealed class NoticeTests
     }
 
     // The advice is for a quiet moment. It must not stay in the corner for the whole game.
-    [Fact]
-    public void The_advice_about_full_homes_shows_two_minutes_of_each_day()
+    [Theory]
+    [InlineData(NoticeKind.HomesFull)]
+    [InlineData(NoticeKind.FewClothes)]
+    public void Advice_that_a_player_can_ignore_shows_two_minutes_of_each_day(NoticeKind kind)
     {
         bool Shows(long since)
         {
             var notice = World.Create();
-            World.Set(notice, new RuleNotice(NoticeKind.HomesFull, Severity.Info, SmallTown.At(9, 9), 0, 4, World.Now - since, 0));
+            World.Set(notice, new RuleNotice(kind, Severity.Info, SmallTown.At(9, 9), 0, 4, World.Now - since, 0));
             var isThere = CityWords.AllNotices(World, English).Count == 1;
             World.Destroy(notice);
             return isThere;
@@ -95,6 +97,18 @@ public sealed class NoticeTests
     }
 
     [Fact]
+    public void The_notice_about_clothes_says_what_to_build_next()
+    {
+        string Text() => CityWords.AllNotices(World, English).Single(notice => notice.Key == "notice.FewClothes").Text;
+        Tell(NoticeKind.FewClothes, Severity.Warning, 3);
+        Assert.EndsWith(English["notice.help.Sheepfold"], Text());
+        _town.Building(BuildingType.Sheepfold, 10, 30);
+        Assert.EndsWith(English["notice.help.Weaver"], Text());
+        _town.Building(BuildingType.Weaver, 30, 30);
+        Assert.DoesNotContain("Build", Text());
+    }
+
+    [Fact]
     public void Food_says_the_days_until_somebody_starves()
     {
         var person = _town.Settler(20, 20, needs: new(0, 900, 900, 900, 500, Good.Bread));
@@ -117,6 +131,18 @@ public sealed class NoticeTests
         Assert.Equal(("16 people are freezing. The homes still need 3 logs", person.Id), (notice.Text, notice.Target));
         World.Set(person, new Mood(40, MoodReasons.None));
         Assert.Equal((40, Level.Bad), (CityState.Of(World).Mood, CityState.Of(World).Face));
+    }
+
+    // The rules wrote the missing logs some seconds ago. Now the store has them, and somebody must carry them.
+    [Fact]
+    public void People_who_freeze_do_not_ask_for_logs_that_the_city_has()
+    {
+        _town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, 45));
+        Tell(NoticeKind.LittleFuel, Severity.Danger, 3);
+        Assert.Empty(CityWords.AllNotices(World, English));
+        Tell(NoticeKind.Freezing, Severity.Danger, 16);
+        Assert.Equal("16 people are freezing. Their homes need wood", Assert.Single(CityWords.AllNotices(World, English)).Text);
+        Assert.Equal(Level.Bad, CityState.Of(World).Fuel);
     }
 
     [Fact]

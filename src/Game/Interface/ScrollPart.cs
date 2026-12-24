@@ -51,6 +51,20 @@ internal sealed partial class ScrollPart : MarginContainer
         AddChild(scroll);
     }
 
+    /// <summary>Moves the list until this part, which just opened, stands at its top.</summary>
+    public async void MoveTo(Control part)
+    {
+        // The list gets its new length after the next layout.
+        for (var frame = 0; frame < 2; frame++)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+        if (IsInstanceValid(this) && IsInstanceValid(part) && IsInsideTree())
+        {
+            _scroll.ScrollVertical += Mathf.RoundToInt((part.GlobalPosition.Y - _scroll.GlobalPosition.Y) / GetGlobalTransform().Scale.Y);
+        }
+    }
+
     // A list can have nothing that takes the keyboard, and its end must be possible to read without a mouse.
     public override void _UnhandledKeyInput(InputEvent @event)
     {

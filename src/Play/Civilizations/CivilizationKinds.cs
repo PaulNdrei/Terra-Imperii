@@ -1,3 +1,4 @@
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
@@ -8,8 +9,11 @@ namespace Terra.Play.Civilizations;
 /// <summary>The table of the civilizations.</summary>
 public static class CivilizationKinds
 {
+    // It waits for the first question, so it can read each other table of this class, in any order.
+    private static readonly Lazy<IReadOnlyList<Civilization>> Ready = new(() => [.. Enum.GetValues<Civilization>().Where(civilization => Gaps(civilization).Count == 0)]);
+
     /// <summary>The civilizations that a player can choose. One with a gap waits, so a player never meets a gap.</summary>
-    public static IReadOnlyList<Civilization> Offered { get; } = [.. Enum.GetValues<Civilization>().Where(civilization => Gaps(civilization).Count == 0)];
+    public static IReadOnlyList<Civilization> Offered => Ready.Value;
 
     /// <summary>
     /// The civilization of a neighbor: another one than the own, when a player can meet more than one. The number of the
@@ -20,6 +24,13 @@ public static class CivilizationKinds
         Civilization[] others = [.. offered.Where(other => other != people)];
         return others.Length == 0 ? people : others[number % (ulong)others.Length];
     }
+
+    /// <summary>The sentences that name grain, although each people has its own crop. The mill and its words are only for grain.</summary>
+    public static IReadOnlyList<string> CropWords { get; } =
+    [
+        "about.Farm", "goes.Harvest", "does.Harvest", "hand.Harvest", "hand.grows", "state.farm-ripe", "state.farm-grows",
+        "gain.Barn", "home.pantry.help", "top.food.help", "life.why.no-farm",
+    ];
 
     /// <summary>The definition as it is, with its gaps.</summary>
     public static CivilizationKind Of(Civilization civilization) => civilization switch
@@ -46,7 +57,12 @@ public static class CivilizationKinds
     }
 
     /// <summary>What it still lacks, such as "model.Mill". A road needs no model: the ground shows it.</summary>
-    public static IReadOnlyList<string> Gaps(Civilization civilization) => Gaps(Of(civilization), PeopleKinds.Of(civilization));
+    public static IReadOnlyList<string> Gaps(Civilization civilization) =>
+        [.. Gaps(Of(civilization), PeopleKinds.Of(civilization)), .. WordGaps(civilization, GoodKinds.CropOf(civilization))];
+
+    /// <summary>The words that a people still needs in some language, when its fields give another crop than grain.</summary>
+    public static IReadOnlyList<string> WordGaps(Civilization civilization, Good crop) => crop == Good.Grain ? []
+        : [.. CropWords.Select(key => $"{key}@{civilization}").Where(key => Texts.Languages.Any(language => !Texts.Load(language).Has(key))).Select(key => $"word.{key}")];
 
     public static IReadOnlyList<string> Gaps(CivilizationKind kind, PeopleKind people)
     {
@@ -54,7 +70,7 @@ public static class CivilizationKinds
             [("music", kind.Music), ("cities", kind.Cities), ("clothes", kind.Clothes), ("palette", kind.Palette), ("frame", kind.Frame), ("horn", kind.Horn)];
         return
         [
-            .. people.Buildings.Where(type => type != BuildingType.Road && !kind.Models.ContainsKey(type)).Select(type => $"model.{type}"),
+            .. people.Buildings.Where(type => !BuildingKinds.IsOpen(type) && !kind.Models.ContainsKey(type)).Select(type => $"model.{type}"),
             .. parts.Where(part => part.Part is null).Select(part => part.Name),
             .. kind.SpecialGoods.Where(good => !Enum.GetNames<Good>().Contains(good)).Select(good => $"good.{good}"),
             .. kind.SpecialKnowledge.Where(piece => !Enum.GetNames<Piece>().Contains(piece)).Select(knowledge => $"knowledge.{knowledge}"),

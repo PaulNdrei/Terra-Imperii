@@ -1,9 +1,13 @@
 namespace Terra.Play.Words;
 
-/// <summary>A name that opens a web page.</summary>
+/// <summary>A name that opens a web page, or a file of the game.</summary>
 /// <param name="Name">A name of a person, a product or a license. It is the same in each language.</param>
-/// <param name="Address">The web page.</param>
-public sealed record CreditLink(string Name, string Address);
+/// <param name="Address">The web page, or the path of the file.</param>
+public sealed record CreditLink(string Name, string Address)
+{
+    /// <summary>What the mouse shows: the web page, or only the name of a file, because its path has the name of the player.</summary>
+    public string Tip => Address.StartsWith("https://", StringComparison.Ordinal) ? Address : Path.GetFileName(Address);
+}
 
 /// <summary>One source of the game: what it is for, and whose it is.</summary>
 /// <param name="Id">The words `credits.for.{Id}` say what it is for.</param>
@@ -18,6 +22,9 @@ public sealed record CreditGroup(string Id, IReadOnlyList<Credit> Credits, bool 
 /// <summary>The page of credits. docs/credits.md says the same, with the full citations.</summary>
 public static class Credits
 {
+    /// <summary>The file beside the installed game with all license notices. `scripts/lib/licenses.ts` writes it.</summary>
+    public const string LicensesFile = "LICENSES.txt";
+
     /// <summary>The person who has the idea, directs the game and designs it.</summary>
     public static readonly Credit Author = new("author", [new("Guillem Poy", "https://triunitystudios.com/")]);
 
@@ -67,7 +74,7 @@ public static class Credits
             "tools",
             [
                 new("engine", [new("Godot Engine", "https://godotengine.org/")], new("MIT", "https://godotengine.org/license/")),
-                new("rules", [new(".NET", "https://dotnet.microsoft.com/")], new("MIT", "https://github.com/dotnet/runtime/blob/main/LICENSE.TXT")),
+                new("rules", [new(".NET", "https://dotnet.microsoft.com/")], new("MIT, .NET Library License", "https://github.com/dotnet/core/blob/main/license-information.md")),
                 new("models", [new("Blender", "https://www.blender.org/")]),
                 new("sounds", [new("NumPy", "https://numpy.org/")]),
             ]),

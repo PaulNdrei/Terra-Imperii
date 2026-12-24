@@ -17,6 +17,8 @@ using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
+using SimLand = Terra.Sim.Terrain.Land;
 
 namespace Terra.Game.Play;
 
@@ -24,7 +26,12 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     private readonly List<double> _frames = [];
+    private const double FastestCamera = 10; // metres in a second
     private ulong _lastFrame;
+    private float _distance;
+    private int _watched;
+    private int _jumps;
+    private int _heads;
 
     // The seconds of the game. A video is slower than a real clock, so a limit must not count real seconds.
     private double _passed;
@@ -35,6 +42,55 @@ internal sealed partial class Robot
         var now = Time.GetTicksUsec();
         _frames.Add((now - _lastFrame) / 1000.0);
         _lastFrame = now;
+        Watch(delta);
+    }
+
+    // The steps for a body that the player leads. It is false for another step.
+    private async Task<bool> DoBody(string[] words)
+    {
+        switch (words[0])
+        {
+            case "hold":
+                // `hold W 9 V 2`: the key V comes after 2 seconds, and the body goes on.
+                await Hold(words);
+                return true;
+            case "aim":
+                await Aim(Ground(words[1]));
+                return true;
+            case "turn":
+                await Turn(Pair(words[1]));
+                return true;
+            case "walk":
+                await Walk(words[1], Number(words[2]));
+                return true;
+            case "choose":
+                await Choose(words[1]);
+                return true;
+            case "watch":
+                // From now on, `expect steady` says that the camera behind the body never jumped, and `expect clear` that no
+                // head filled the picture.
+                (_jumps, _heads) = (0, 0);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // The camera can come nearer or go farther in each picture, but only at a speed that the eye can follow.
+    private void Watch(double delta)
+    {
+        var step = direct.Person == _watched ? Mathf.Abs(direct.CameraDistance - _distance) : 0;
+        (_watched, _distance) = (direct.Person, direct.CameraDistance);
+        if (step > (FastestCamera * delta) + 0.05)
+        {
+            _jumps++;
+            GD.Print($"ROBOT   the camera jumped {step:F2} m, to {_distance:F2} m from the eyes. The body is at {direct.Place}.");
+        }
+        if (direct.IsInHead)
+        {
+            _heads++;
+            GD.Print($"ROBOT   a head filled the picture. The camera is {_distance:F2} m from the eyes.");
+        }
     }
 
     // The slowest pictures since the last time, in milliseconds, with the number of each picture.
@@ -133,7 +189,7 @@ internal sealed partial class Robot
 
     private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
 
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "doing" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
 
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
@@ -211,18 +267,22 @@ internal sealed partial class Robot
         return new(middle.X / 1000f, middle.Z / 1000f);
     }
 
+    private Vector2 Flock() => play.World.All<Sim.Herding.Flock>()[0].Component.At is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
+
     private Vector2 Deer() =>
         GetTree().Root.FindChildren("*", owned: false).OfType<Life.Grazers>().Select(group => group.DeerHome).FirstOrDefault(at => at is not null)
         ?? throw new InvalidOperationException("No deer came.");
 
     // Only the ones whom a click finds: a person or a house can be before them. That changes from click to click, so a second
     // click asks for an `other-person`, who is not selected yet. Else it can find the same person again.
-    private Entity Person(bool isOther, int number) => play.World.Ours<Citizen>()
+    private Entity Person(bool isOther, int number) => Adults(isOther).ElementAt(number);
+
+    private IEnumerable<Entity> Adults(bool isOther) => play.World.Ours<Citizen>()
         .Where(item => Body.IsAdult(item.Component, play.World.Now)).Select(item => item.Entity)
-        .Where(person => CanClick(person) && !(isOther && play.Selection.Has(person.Id))).ElementAt(number);
+        .Where(person => CanClick(person) && !(isOther && play.Selection.Has(person.Id)));
 
     // The nearest part of a field that waits for the harvest.
-    private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World.Now) == PlotStage.Ripe)
+    private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World) == PlotStage.Ripe)
         .Select(item => play.World.Get<Position>(item.Entity)).Select(at => new Vector2(at.X / 1000f, at.Z / 1000f))
         .MinBy(at => at.DistanceTo(direct.Place));
 
@@ -255,7 +315,24 @@ internal sealed partial class Robot
             return false;
         }
         var camera = GetViewport().GetCamera3D();
-        var pixel = camera.UnprojectPosition(feet with { Y = land.SurfaceAt(feet.X, feet.Z) + 0.9f });
+        var pixel = camera.UnprojectPosition(feet + (Vector3.Up * 0.9f));
         return GetViewport().GetVisibleRect().HasPoint(pixel) && pointer.At(camera, pixel).Target == person.Id;
+    }
+
+    // `quarry` is the nearest stone. `bank:20,30` is the dry ground at the river, as near as possible to that place.
+    private Vector2 Nature(string[] parts, Vector2 middle)
+    {
+        if (parts[0] == "quarry")
+        {
+            return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
+        }
+        var ground = play.World.All<SimLand>()[0].Component;
+        var wish = middle + Pair(parts[1]);
+        var banks = from r in Enumerable.Range(0, ground.Rows)
+                    from c in Enumerable.Range(0, ground.Columns)
+                    let cell = new Cell(c, r)
+                    where Enumerable.Range(0, 4).All(i => ground.CornerWater(c + (i % 2), r + (i / 2)) <= ground.CornerHeight(c + (i % 2), r + (i / 2))) && Canals.RiverBeside(ground, cell) is not null
+                    select new Vector2((c * 2) + 1, (r * 2) + 1);
+        return banks.MinBy(at => at.DistanceTo(wish));
     }
 }

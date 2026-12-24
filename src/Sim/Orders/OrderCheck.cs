@@ -29,6 +29,7 @@ internal static class OrderCheck
         PlaceBuilding place => Known(place.Type) && IsPeople(place.Builders) && IsTurn(place.Turn) ? Refusal.None : Refusal.Malformed,
         PlaceFarm farm => farm.Field != null && IsTurn(farm.Turn) ? Refusal.None : Refusal.Malformed,
         PlaceRoad { Cells.Count: > 0 } road => road.Cells.Count > PlaceRoad.MostCells ? Refusal.TooLarge : Refusal.None,
+        PlaceCanal { Cells.Count: > 0 } canal => canal.Cells.Count > PlaceCanal.MostCells ? Refusal.TooLarge : Refusal.None,
         Send { Errand: { } errand } => IsErrand(errand) ? Refusal.None : Refusal.Malformed,
         Perform { Act: { } act } => IsAct(act) ? Refusal.None : Refusal.Malformed,
         Replace replace => Known(replace.Type) && IsPeople(replace.Builders) ? Refusal.None : Refusal.Malformed,

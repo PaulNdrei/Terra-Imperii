@@ -6,6 +6,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
+using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -42,8 +43,28 @@ public sealed class CivilizationKindTests
     [MemberData(nameof(All))]
     public void The_page_of_a_new_city_has_a_word_for_each_civilization(Civilization civilization)
     {
-        Assert.NotEmpty(English[$"civilization.{civilization}"]);
-        Assert.NotEmpty(Texts.Load("es")[$"civilization.{civilization}"]);
+        Assert.All(Texts.Languages, language => Assert.True(Texts.Load(language).Has($"civilization.{civilization}"), language));
+    }
+
+    [Fact]
+    public void The_words_of_each_people_are_in_its_own_file()
+    {
+        foreach (var language in Texts.Languages)
+        {
+            Assert.Equal(Enum.GetValues<Civilization>().Select(civilization => $"{language}/{Lower(civilization)}.json").Order(), Texts.PeopleFiles(language));
+            Assert.DoesNotContain(Texts.Read($"{language}.json")!.Keys, key => key.Contains('@', StringComparison.Ordinal) || key.StartsWith("civilization.", StringComparison.Ordinal) || key.StartsWith("learned.", StringComparison.Ordinal));
+            foreach (var civilization in Enum.GetValues<Civilization>())
+            {
+                // A word of its own is for all cities, such as its name. A word that changes another one ends with its name.
+                var keys = Texts.Read($"{language}/{Lower(civilization)}.json")!.Keys;
+                Assert.Contains($"civilization.{civilization}", keys);
+                Assert.All(keys.Where(key => key.StartsWith("learned.", StringComparison.Ordinal)), key => Assert.StartsWith($"learned.{civilization}.", key, StringComparison.Ordinal));
+                var ends = keys.Where(key => key.Contains('@', StringComparison.Ordinal)).ToArray();
+                Assert.All(ends, key => Assert.EndsWith($"@{civilization}", key, StringComparison.Ordinal));
+                Assert.All(ends, key => Assert.True(English.Has(key[..key.IndexOf('@', StringComparison.Ordinal)]), $"{key} changes no word."));
+            }
+        }
+        static string Lower(Civilization civilization) => civilization.ToString().ToLowerInvariant();
     }
 
     [Fact]
@@ -76,6 +97,17 @@ public sealed class CivilizationKindTests
         Assert.Equal(["model.Temple"], CivilizationKinds.Gaps(without, PeopleKinds.Of(Civilization.Rome)));
         Assert.Equal([], CivilizationKinds.Gaps(without, new(
             [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Temple)], ["Rome"], [])));
+    }
+
+    // The words of the mill and of the grain itself stay, because no other crop goes there.
+    [Fact]
+    public void A_people_with_another_crop_needs_its_own_words_for_each_sentence_about_grain()
+    {
+        var aboutGrain = English.Keys.Where(key => English[key].Contains("grain", StringComparison.OrdinalIgnoreCase)
+            && !key.Contains("Mill", StringComparison.Ordinal) && !key.Contains("Grain", StringComparison.Ordinal) && key != "hand.Grind");
+        Assert.Equal(CivilizationKinds.CropWords.Order(), aboutGrain.Order());
+        Assert.Empty(CivilizationKinds.WordGaps(Civilization.Egypt, Good.Grain));
+        Assert.Equal(CivilizationKinds.CropWords.Select(key => $"word.{key}@Egypt"), CivilizationKinds.WordGaps(Civilization.Egypt, Good.Bread));
     }
 
     [Fact]

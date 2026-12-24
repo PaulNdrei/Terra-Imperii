@@ -218,11 +218,11 @@ public static class ActionRules
         {
             return plot.IsBare && !world.Has<Site>(new(plot.Farm)) && !Clock.IsWinter(world.Now) ? Refusal.None : Refusal.NotReady;
         }
-        if (plot.Stage(world.Now) != PlotStage.Ripe)
+        if (plot.Stage(world) != PlotStage.Ripe)
         {
             return Refusal.NotReady;
         }
-        return world.Get<Hands>(person).Room(Good.Grain, Body.MostWeight(world.Get<Citizen>(person), world.Now)) > 0
+        return world.Get<Hands>(person).Room(plot.Crop(world), Body.MostWeight(world.Get<Citizen>(person), world.Now)) > 0
             ? Refusal.None
             : Refusal.HandsFull;
     }

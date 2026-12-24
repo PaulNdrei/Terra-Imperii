@@ -4,7 +4,7 @@ using Terra.Play.Words;
 
 namespace Terra.Game.Interface;
 
-/// <summary>A name with a line below. A click opens its page in the browser of the player.</summary>
+/// <summary>A name with a line below. A click opens its web page, or its file, with the program that the player uses for it.</summary>
 internal sealed partial class WebLink : LinkButton
 {
     private static Theme? _tip;
@@ -16,12 +16,12 @@ internal sealed partial class WebLink : LinkButton
     }
 
     /// <param name="key">The name for a robot, such as "credits.heights".</param>
-    /// <param name="link">The name and the page.</param>
+    /// <param name="link">The name, and the web page or the file.</param>
     /// <param name="size">The size of the letters.</param>
     /// <param name="isTitle">Letters as on a stone.</param>
     public WebLink(string key, CreditLink link, int size = Style.Lead, bool isTitle = false)
     {
-        (Key, Text, _address, TooltipText) = (key, link.Name, link.Address, link.Address);
+        (Key, Text, _address, TooltipText) = (key, link.Name, link.Address, link.Tip);
         Theme = _tip ??= Tip();
         FocusMode = FocusModeEnum.All;
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -63,14 +63,14 @@ internal sealed partial class WebLink : LinkButton
     {
         Last = Key;
 
-        // A test must not open a browser in front of the person.
+        // A test must not open a browser or an editor in front of the person.
         if (Arguments.Value("robot") is not null)
         {
             return;
         }
         if (OS.ShellOpen(_address) is not Error.Ok and var error)
         {
-            GD.PushWarning($"The page {_address} did not open: {error}");
+            GD.PushWarning($"{_address} did not open: {error}");
         }
     }
 }

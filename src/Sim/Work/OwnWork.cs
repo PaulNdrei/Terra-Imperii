@@ -8,6 +8,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
+using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -67,7 +68,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         {
             _logs[camp.Id] = logs = LogsOnTheGround(building.Middle, Ownership.Of(world, camp));
         }
-        if (logs >= MostLogs)
+        if (logs >= MostLogs && Ownership.Of(world, camp) is var city && (HasPlaceForLogs(city, building.Entrance) || Supply.HasWinterLogs(world, city)))
         {
             return null;
         }
@@ -98,6 +99,12 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         return tree == 0 ? null : Promise(new(ErrandKind.Chop, tree));
     }
 
+    // With full shelves, and no home or site that takes a log, nobody can carry one. Then the camp still cuts what the
+    // homes miss.
+    private bool HasPlaceForLogs(int city, Cell camp) => Ownership.All<Stock>(world, city).Any(item => ledger.Room(item.Entity, Good.Wood) > 0
+        && (Storage.IsStore(world, item.Entity) || world.Has<Site>(item.Entity) || world.Has<Household>(item.Entity))
+        && ways.CanReach(world, camp, Reach.Goal(world, item.Entity)));
+
     private int LogsOnTheGround(Position camp, int city)
     {
         var logs = 0;
@@ -115,21 +122,22 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
     {
         var at = world.Get<Position>(person);
         var hands = world.Get<Hands>(person);
-        var canReap = ledger.Room(farm, Good.Grain) - hands.Holds(Good.Grain) > 0
-            && hands.Room(Good.Grain, Body.MostWeight(world.Get<Citizen>(person), world.Now)) > 0;
+        var crop = world.Get<Building>(farm).Kind.Gathers;
+        var canReap = ledger.Room(farm, crop) - hands.Holds(crop) > 0
+            && hands.Room(crop, Body.MostWeight(world.Get<Citizen>(person), world.Now)) > 0;
         var isWinter = Clock.IsWinter(world.Now);
         var (best, plot, kind) = (long.MaxValue, 0, ErrandKind.Sow);
         for (var i = 0; i < field.Cells.Count; i++)
         {
             var entity = field.Plot(i);
-            var stage = world.Get<Plot>(entity).Stage(world.Now);
+            var stage = world.Get<Plot>(entity).Stage(world);
             var reap = stage == PlotStage.Ripe && canReap;
             if ((!reap && (stage != PlotStage.Bare || isWinter || hands.Load != Good.None)) || ledger.Claims(entity.Id) > 0)
             {
                 continue;
             }
             var place = world.Get<Position>(entity);
-            // Ripe grain goes first, and then the seeds.
+            // The ripe crop goes first, and then the seeds.
             var score = (reap ? 0L : 1_000_000) + Math.Abs(place.X - at.X) + Math.Abs(place.Z - at.Z);
             if (score < best)
             {

@@ -10,6 +10,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -57,7 +58,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             _shape = default;
             return;
         }
-        var shape = (_play.Selection.Version, items.Count == 1 ? $"{Kind.Of(World, items[0])}{MessengerWords.IsWaiting(World, items[0])}" : "", Texts.Chosen);
+        var shape = (_play.Selection.Version, items.Count == 1 ? $"{Kind.Of(World, items[0])}{MessengerWords.IsWaiting(World, items[0])}{Looks.IsWarm(World, items[0])}" : string.Concat(items.Take(MostFaces).Select(id => Looks.IsWarm(World, id))), Texts.Chosen);
         if (shape != _shape)
         {
             _shape = shape;
@@ -129,9 +130,15 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             parts.Add(Home(entity));
         }
-        else if (kind.Type != BuildingType.Road)
+        else if (!BuildingKinds.IsOpen(kind.Type))
         {
             parts.Add(Stock(entity));
+        }
+        if (World.TryGet<Field>(entity, out var field))
+        {
+            var water = Style.Text("", Style.Body, Style.SoftInk);
+            _live.Add(() => water.Text = WaterWords.OfField(World, Texts, field.Cells));
+            parts.Add(water);
         }
         var building = World.Get<Building>(entity);
         return Card(
@@ -149,7 +156,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         _live.Add(() =>
         {
             var workers = HireSystem.Workers(World, building);
-            var now = string.Join(',', workers.Select(worker => worker.Id));
+            var now = string.Join(',', workers.Select(worker => $"{worker.Id}{Looks.IsWarm(World, worker.Id)}"));
             if (now == before && row.GetChildCount() > 0)
             {
                 return;
@@ -247,7 +254,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private Texture2D Portrait(int id)
     {
         var citizen = World.Get<Citizen>(new(id));
-        return _studio.Of(id, Looks.Of(World, id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now)));
+        return _studio.Of(id, Looks.Of(World, id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now), Looks.IsWarm(World, id)));
     }
 
     private Label Live(Label label, Func<string> text)

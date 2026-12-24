@@ -9,6 +9,7 @@ namespace Terra.Game.Life;
 /// </summary>
 internal static class CreatureMeshes
 {
+    private const float Wool = 0.1f;
     private const float Leg = 0.3f;
     private const float Head = 0.6f;
     private const float Wing = 1;
@@ -79,30 +80,6 @@ internal static class CreatureMeshes
         return sculpt.Build();
     }
 
-    public static ArrayMesh Deer()
-    {
-        var sculpt = new Sculpt();
-        var (coat, light, dark) = (new Color("a8703f"), new Color("dcc09a"), new Color("6b4630"));
-        Lump(sculpt, new(0, 0.86f, 0.02f), new(0.19f, 0.23f, 0.46f), light, coat, 0, 1);
-        Lump(sculpt, new(0, 0.92f, -0.30f), new(0.17f, 0.21f, 0.22f), light, coat, 0);
-        Lump(sculpt, new(0, 0.92f, 0.46f), new(0.06f, 0.09f, 0.08f), light, light, 0);
-        sculpt.LeafMark = Head;
-        Limb(sculpt, new(0, 0.98f, -0.40f), new(0, 1.36f, -0.60f), 0.105f, 0.07f, coat, Head);
-        Lump(sculpt, new(0, 1.42f, -0.70f), new(0.075f, 0.08f, 0.15f), light, coat, Head);
-        for (var side = -1; side <= 1; side += 2)
-        {
-            Marked(sculpt, Head, coat, new(side * 0.05f, 1.47f, -0.62f), new(side * 0.05f, 1.42f, -0.57f), new(side * 0.19f, 1.54f, -0.57f));
-            Limb(sculpt, new(side * 0.04f, 1.48f, -0.63f), new(side * 0.14f, 1.74f, -0.56f), 0.018f, 0.012f, dark, Head);
-            Limb(sculpt, new(side * 0.10f, 1.62f, -0.59f), new(side * 0.13f, 1.72f, -0.72f), 0.013f, 0.006f, dark, Head);
-            foreach (var z in (float[])[-0.32f, 0.34f])
-            {
-                Limb(sculpt, new(side * 0.10f, 0.80f, z), new(side * 0.10f, 0.40f, z + 0.03f), 0.065f, 0.032f, coat, Leg);
-                Limb(sculpt, new(side * 0.10f, 0.41f, z + 0.03f), new(side * 0.10f, 0, z), 0.030f, 0.026f, dark, Leg);
-            }
-        }
-        return sculpt.Build();
-    }
-
     public static ArrayMesh Rabbit()
     {
         var sculpt = new Sculpt();
@@ -115,6 +92,29 @@ internal static class CreatureMeshes
             Marked(sculpt, Head, coat, new(side * 0.01f, 0.31f, -0.14f), new(side * 0.075f, 0.30f, -0.11f), new(side * 0.06f, 0.54f, -0.08f));
             Limb(sculpt, new(side * 0.05f, 0.12f, -0.09f), new(side * 0.05f, 0, -0.11f), 0.026f, 0.022f, coat, Leg);
             Limb(sculpt, new(side * 0.07f, 0.12f, 0.12f), new(side * 0.07f, 0.01f, 0.05f), 0.045f, 0.03f, coat, Leg);
+        }
+        return sculpt.Build();
+    }
+
+    /// <summary>A sheep. Its wool gets thin after the spring: see `creature.gdshader`.</summary>
+    public static ArrayMesh Sheep()
+    {
+        var sculpt = new Sculpt();
+        var (wool, shade, face, dark) = (new Color("f6efdf"), new Color("d3c4a8"), new Color("6a5346"), new Color("4a3a32"));
+        Lump(sculpt, new(0, 0.470f, 0.04f), new(0.27f, 0.27f, 0.42f), shade, wool, Wool, 1);
+        Lump(sculpt, new(0, 0.530f, -0.24f), new(0.22f, 0.23f, 0.22f), shade, wool, Wool);
+        Lump(sculpt, new(0, 0.510f, 0.34f), new(0.23f, 0.23f, 0.19f), shade, wool, Wool);
+        Lump(sculpt, new(0, 0.470f, 0.52f), new(0.05f, 0.09f, 0.06f), shade, wool, 0);
+        Limb(sculpt, new(0, 0.530f, -0.34f), new(0, 0.730f, -0.52f), 0.13f, 0.095f, wool, Head);
+        Lump(sculpt, new(0, 0.750f, -0.62f), new(0.078f, 0.085f, 0.16f), face, face, Head);
+        Lump(sculpt, new(0, 0.835f, -0.53f), new(0.085f, 0.06f, 0.085f), shade, wool, Head);
+        for (var side = -1; side <= 1; side += 2)
+        {
+            Marked(sculpt, Head, face, new(side * 0.06f, 0.810f, -0.56f), new(side * 0.06f, 0.760f, -0.52f), new(side * 0.20f, 0.740f, -0.52f));
+            foreach (var z in (float[])[-0.24f, 0.30f])
+            {
+                Limb(sculpt, new(side * 0.12f, 0.370f, z), new(side * 0.12f, 0.02f, z), 0.055f, 0.042f, dark, Leg);
+            }
         }
         return sculpt.Build();
     }

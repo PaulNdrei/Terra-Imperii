@@ -3,13 +3,14 @@
 Two computers with the same seed and the same orders must have the same world. LAN play, saves and tests depend on this.
 
 - **Whole numbers only.** Lengths are millimetres, times are ticks (10 in a second). A test refuses `float`, `double` and other sources of difference.
-- **Random numbers come only from `world.Random`.** One exception: the land comes from `FixedNoise.Hash`, a SplitMix64 of seed and place with no state.
+- **Random numbers come only from `world.Random`.** One exception: the land comes from `FixedNoise.Hash`, a SplitMix64 of seed and place with no state. The dry years come from it too, so the warning in spring knows them.
 - **An entity is a number with components.** A component is an immutable record that holds data. A system holds the behavior. Never make a subclass for a new kind of unit or building.
 - **A list inside a record breaks the state hash,** because its text is only its type name. Give such a record its own `ToString`.
 - **A cache in a system must depend only on components.** A loaded game starts with empty caches and must go on in the same way. `OrderTests` compares both.
 - **Never keep a counter of reservations.** `Ledger` reads the errands again in each tick. An errand that goes away frees its goods, whatever the reason.
 - **Never limit the number of flow fields.** With more goals than the limit, each walker throws away the field of another one, and a tick takes 100 ms. `Ways` drops a field by its age.
 - **A long walk goes from waypoint to waypoint.** One search over the whole map takes 25 ms, and its repair 50 ms. `Blocks` plans the way over parts of the map, and a flow field searches only to the next `Waypoint`. So `Ways.Distance` is exact only up to `Ways.Far`.
+- **Ask `Field.Growth` with the world,** not only with the time. The water of the ground changes the growth.
 - **Use old search pages again (`Ways`).** Large objects that live for some hundred ticks made each memory cleaning take 30 ms.
 - **A flow field gives an exact cost only for finished cells.** A shortcut that stops earlier makes the way depend on who asked first.
 - **Walkers hear of a new wall or road late, on purpose.** `Ways.Beat` gives each goal its own time, and only a person who meets the wall takes a `Detour` at once. A change that counts at once for everybody repairs every path in one tick (300 ms with 1000 people). `WayNews` keeps the changes in the state for a loaded game, so `WaySystem` stays the last system.
@@ -28,10 +29,12 @@ Two computers with the same seed and the same orders must have the same world. L
 - **A neighbor acts on the player only through a `Journey`:** a real person with words or goods. Its mind changes when that person is home (`Outcomes`).
 - **The mayor starts only what the city can pay.** A site that waited for stone stopped all other work once, and the city froze.
 - **A version of the mayor is a row in `Cities/Mayor.cs`.** An old row never plays in another way, because new versions are measured against it. Give new code a number that leaves the old rows as they were, and compare with `bun run rivals`.
-- **The save reads the fields of each record by itself.** But each new or other name (a record, a field, an enum value) needs a new format: add a step in `Saves/SaveSteps.cs`, and an empty one for a new component or a new good. Then an old game says "newer" and not "damaged". Run the tests, and commit the two new files of the format. Never write again the file of a format that a release has. Another branch can take your number first: after a merge of `main`, put your step last and make your two files again.
-- **The work follows `Work/Supply.cs`.** It says what is low and what is plenty. `Openings` gives the hands, the camps and quarries stop, and the advice reads the same answer. A new workplace needs its line in `Supply.Of`.
+- **The save reads each record by itself.** A new record, building, good or other value needs nothing: an old game does not know the name and says "newer". Only a new or a lost field, another name or another form needs a step in `Saves/SaveSteps.cs`. A test names each forgotten one. Run the tests, and commit the files that they change in `test/unit/Sim/Saves`. After each merge of `main`, run them again, also with no conflict. In a conflict there, first take the files of `main` and put your step last.
+- **Keep a value of an enum as this enum in a record,** and never as a number. An old game cannot see that a number is new. Two old records do it: their enums are in `WorldWriter.PlainNumbers`, and a new value of them goes at the end.
+- **Read a good from its row (`GoodKinds.Of`), and not by its name.** Only a rule about one special thing names it: the wood of the fire and the sites, the stone, the water, the tool, the wool of the sheep, and the numbers of each weapon in `Combat/Weapons.cs`. The row is a class and not a record, because each record is a part of the saves.
 - **Before version 1.0, do no extra work for old saves** (`docs/product.md`). A change may end them, when the game then says that the save is too old.
-- **Kinds are data.** A civilization, a unit, a building and a good are entries in a table. The screen, the texts and the saves need them too: `docs/architecture.md` lists each place.
+- **The work follows `Work/Supply.cs`.** It says what is low and what is plenty. `Openings` gives the hands, the camps and quarries stop, and the advice reads the same answer. A new workplace needs its line in `Supply.Of`.
+- **Kinds are data.** A civilization, a unit, a building and a good are entries in a table. The screen and the texts need them too: `docs/architecture.md` lists each place.
 - **Ask the people of the city what they build and what it costs:** `Culture.PeopleOf(world, city)`. Never think of a mill when you need flour or bread: ask `FoodChain` or `Maker`.
 - **Make a building of the city with `Culture.Plan`,** and never with `new Building`. Else an Egyptian city builds a Roman house on a site of the wrong size.
 - **One folder for each feature.** A feature reads another one only through its public components.

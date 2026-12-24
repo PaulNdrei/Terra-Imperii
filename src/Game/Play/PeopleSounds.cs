@@ -6,6 +6,7 @@ using Terra.Play.Hearing;
 using Terra.Play.Time;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 
 namespace Terra.Game.Play;
@@ -39,13 +40,13 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
             return;
         }
         var heard = Of(person.Id);
-        if (WorkSounds.Touch(doing.Act.Deed, doing.Act.Good) is { } touch)
+        if (WorkSounds.Touch(doing.Act.Deed, doing.Act.Good, Culture.OfThing(world, person)) is { } touch)
         {
             Touch(touch, doing, heard, place);
             return;
         }
         var length = Swing.Cycle(motion);
-        foreach (var cue in length > 0 ? WorkSounds.Strokes(doing.Act.Deed, Motions.HasStone(world, person)) : [])
+        foreach (var cue in length > 0 ? WorkSounds.Strokes(DigWork.Seen(world, doing.Act), Motions.HasStone(world, person)) : [])
         {
             if (cue.Beat.Falls(before / length, now / length, length, clock.Speed) && heard.Strokes.Next(clock.Speed))
             {

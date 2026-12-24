@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Animals;
 using Terra.Game.Audio;
 using Terra.Game.Benchmark;
 using Terra.Game.Camera;
@@ -105,17 +106,21 @@ public sealed partial class Main : Node3D
             var (x, z, width, depth) = (parts[0], parts[1], parts[2], parts[3]);
             land.ClearPlants(new(x, z), new(x + width, z), new(x + width, z + depth), new(x, z + depth));
         }
+        // `--at=x,z` shows the people or the animals at another place, away from the village.
+        var at = Arguments.Value("at")?.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+        var center = at is null ? new Vector2(start.X / 1000f, start.Z / 1000f) : new(at[0], at[1]);
         if (Arguments.Value("people") is { } people)
         {
-            // `--at=x,z` shows them at another place, away from the village.
-            var at = Arguments.Value("at")?.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
-            var center = at is null ? new Vector2(start.X / 1000f, start.Z / 1000f) : new(at[0], at[1]);
-            AddChild(new PeopleDemo(land, center, int.Parse(people, CultureInfo.InvariantCulture), Arguments.Value("parade")));
+            AddChild(new PeopleDemo(land, center, int.Parse(people, CultureInfo.InvariantCulture), Arguments.Value("parade"), life.IsBuilt));
+        }
+        if (Arguments.Value("animals") is { } animals)
+        {
+            AddChild(new AnimalDemo(land, center, animals, life.IsBuilt));
         }
         if (Arguments.Value("motion") is { } trip)
         {
             MotionCheck.StandStill(this, life);
-            AddChild(new MotionCheck(land, camera, _game, new(start.X / 1000f, start.Z / 1000f), trip, Arguments.Value("motion-folder") ?? "."));
+            AddChild(new MotionCheck(land, camera, _game, center, trip, Arguments.Value("motion-folder") ?? "."));
             return;
         }
         if (capture is { } file)

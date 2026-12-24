@@ -2,8 +2,8 @@
 #include "res://Land/common.gdshaderinc"
 #include "res://Land/change.gdshaderinc"
 
-// Each row is one person: three texels for each bone, then the colors of the skin, the hair and the clothes.
-uniform sampler2D bones : filter_nearest, repeat_disable;
+// The row of a person has the colors of the skin, the hair and the clothes after the bones.
+#include "bones.gdshaderinc"
 
 const int BONE_TEXELS = 81;
 const int HEAD = 4;
@@ -76,23 +76,7 @@ void vertex() {
 				weights[i] = pull < arm || pull > arm + LAST ? float(arm) + fract(weights[i]) : weights[i];
 			}
 		}
-		vec4 x = vec4(0.0);
-		vec4 y = vec4(0.0);
-		vec4 z = vec4(0.0);
-		float total = 0.0;
-		for (int i = 0; i < 4; i++) {
-			float weight = fract(weights[i]);
-			if (weight > 0.0) {
-				int texel = int(weights[i]) * 3;
-				x += texelFetch(bones, ivec2(texel, row), 0) * weight;
-				y += texelFetch(bones, ivec2(texel + 1, row), 0) * weight;
-				z += texelFetch(bones, ivec2(texel + 2, row), 0) * weight;
-				total += weight;
-			}
-		}
-		vec4 from = vec4(VERTEX, 1.0);
-		VERTEX = vec3(dot(x, from), dot(y, from), dot(z, from)) / total;
-		NORMAL = normalize(vec3(dot(x.xyz, NORMAL), dot(y.xyz, NORMAL), dot(z.xyz, NORMAL)));
+		follow_bones(weights, row, VERTEX, NORMAL);
 	}
 
 	// From far, a person is a little wider, most of all in the clothes, because they have the color. For the shadow the

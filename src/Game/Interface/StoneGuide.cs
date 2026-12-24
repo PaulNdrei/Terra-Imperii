@@ -20,7 +20,7 @@ internal sealed partial class StoneGuide : Node3D
 
     private readonly PlayState _play;
     private readonly LandView _land;
-    private readonly MarblePlate _plate = new(false, 10, 6);
+    private readonly MarblePlate _plate = new(false, 10, 6) { Visible = false };
     private readonly WayArrow _arrow = new();
     private readonly Label _words = Style.Text("", 15);
     private readonly SlotButton _go;
@@ -44,7 +44,7 @@ internal sealed partial class StoneGuide : Node3D
     public override void _Process(double delta)
     {
         var isOn = _play is { Mode: Mode.Placing, Type: BuildingType.Quarry };
-        _plate.Visible = isOn;
+        _plate.IsOpen = isOn;
         if (_ground is not null)
         {
             _ground.Visible = isOn;

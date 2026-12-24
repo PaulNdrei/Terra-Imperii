@@ -1,0 +1,32 @@
+# options: --size=1280x720 --quality=low
+# A panel that closes is on the screen for a moment, but it takes no click: the player already reaches the world behind it.
+wheel -4
+wait 1
+key L
+expect part:LifeFood
+key Esc
+click 300,300
+expect life:0
+expect part:LifeFood:0
+key L
+expect life:People
+expect part:LifeFood
+key N
+expect life:0
+expect relation
+expect part:LifeFood:0
+key Esc
+
+# The menu too, and the city goes on at once.
+key Esc
+expect menu
+key Esc
+expect menu:0
+key Space
+expect paused
+key Space
+click Hut
+expect selected:1
+expect part:Home:0
+key Esc
+expect selected:0

@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Work;
 
@@ -15,6 +16,10 @@ internal static class ErrandSteps
     /// <summary>The next action, or null when the errand is done or no longer possible.</summary>
     public static Act? Next(World world, Ways ways, Pastures pastures, Entity person, Errand errand)
     {
+        if (errand.By != 0)
+        {
+            return CartSteps.Next(world, ways, person, errand);
+        }
         var hands = world.Get<Hands>(person);
         if (PutAway(world, ways, person, errand, hands) is { } first)
         {
@@ -63,23 +68,25 @@ internal static class ErrandSteps
     }
 
     // An order can come to a person whose hands are not free. The old load goes to the ground, and the tool goes home.
-    private static Act? PutAway(World world, Ways ways, Entity person, Errand errand, Hands hands)
+    internal static Act? PutAway(World world, Ways ways, Entity person, Errand errand, Hands hands)
     {
         var isHaul = errand.Kind == ErrandKind.Haul;
-        if (isHaul && errand.From == 0)
+        if (isHaul && errand.From == 0 && errand.By == 0)
         {
             return null;
         }
-        var fits = isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Harvest && hands.Load == Good.Grain;
+        // Whoever takes a cart needs both hands for its poles.
+        var isByCart = errand.By != 0;
+        var fits = isByCart ? false : isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Harvest && hands.Load == Good.Grain;
         if (hands.Load != Good.None && !fits)
         {
             return Act.Drop(hands.Load, hands.Amount);
         }
-        var keepsTool = isHaul
+        var keepsTool = !isByCart && (isHaul
             ? (errand.Good == Good.Tool && hands.ToolHome == errand.From)
                 || (hands.ToolHome == 0 && (errand.Good == hands.Tool || (errand.Good is not (Good.Tool or Good.Shield) && (GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))))
             : errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish)
-                && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To)));
+                && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To))));
         if (hands.Tool == Good.None || keepsTool)
         {
             return null;

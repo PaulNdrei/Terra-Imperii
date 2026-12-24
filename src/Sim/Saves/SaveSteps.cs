@@ -59,6 +59,9 @@ internal static class SaveSteps
 
         // 12: the feet of the people wear the grass. In an old city, the paths begin when the player opens it.
         _ => { },
+
+        // 13: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
+        saved => saved.AddField("Terra.Sim.Work.Errand", "By", _ => 0L),
     ];
 
     /// <summary>The format that this game writes.</summary>

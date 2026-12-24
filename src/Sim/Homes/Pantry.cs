@@ -4,6 +4,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Homes;
 
@@ -98,6 +99,10 @@ public static class Pantry
         foreach (var (_, hands) in Ownership.All<Hands>(world, city))
         {
             all += hands.Holds(good);
+        }
+        foreach (var (_, carrier) in Ownership.All<Carrier>(world, city))
+        {
+            all += carrier.Holds(good);
         }
         return all;
     }

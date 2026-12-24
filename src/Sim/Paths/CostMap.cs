@@ -5,7 +5,16 @@ using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Paths;
 
-/// <summary>The cost to walk over each cell: 0 is closed, 10 is flat grass, 6 is a road.</summary>
+/// <summary>What goes over the land.</summary>
+public enum Travel : byte
+{
+    Feet,
+
+    /// <summary>Wheels stay out of water, trees and houses, and off steep land. They like a road much more than feet do.</summary>
+    Wheels,
+}
+
+/// <summary>The cost to go over each cell: 0 is closed, 10 is flat grass for the feet, 6 is a road.</summary>
 internal sealed class CostMap
 {
     public const int Flat = 10;
@@ -14,9 +23,14 @@ internal sealed class CostMap
     private const int Crop = 16;
     private const int Ford = 26;
 
+    // For the wheels: soft grass, and the steepest land, in millimetres from the lowest corner of a cell to the highest one.
+    public const int Rolling = 14;
+    private const int SteepestRoll = 600;
+
     // A closed ring around the map, so that no step needs to look for the edge.
     private const int Ring = 1;
 
+    private readonly Travel _travel;
     private readonly byte[] _land;
     private readonly int[] _steps;
     private byte[] _cost;
@@ -28,8 +42,9 @@ internal sealed class CostMap
     private readonly long[] _changedAt;
     private readonly Dictionary<int, List<(long Tick, byte Before)>> _past = [];
 
-    public CostMap(Land land)
+    public CostMap(Land land, Travel travel)
     {
+        _travel = travel;
         (Width, Height) = (land.Columns + (2 * Ring), land.Rows + (2 * Ring));
         _steps = [Width, -1, -Width, 1, Width + 1, Width - 1, -Width - 1, -Width + 1];
         _land = new byte[Width * Height];
@@ -37,7 +52,7 @@ internal sealed class CostMap
         {
             for (var c = 0; c < land.Columns; c++)
             {
-                _land[Index(new(c, r))] = LandCost(land, c, r);
+                _land[Index(new(c, r))] = LandCost(land, c, r, travel);
             }
         }
         (_cost, _next) = ([.. _land], new byte[_land.Length]);
@@ -120,7 +135,7 @@ internal sealed class CostMap
             {
                 foreach (var cell in field.Cells)
                 {
-                    next[Index(cell)] = Crop;
+                    next[Index(cell)] = _travel == Travel.Feet ? (byte)Crop : (byte)Highest;
                 }
             }
             if (building.Kind.Open)
@@ -136,7 +151,17 @@ internal sealed class CostMap
             foreach (var cell in building.Cells())
             {
                 next[Index(cell)] = 0;
-                _exits[Index(cell)] = Index(cell == building.Door ? building.Entrance : building.Door);
+                if (_travel == Travel.Feet)
+                {
+                    _exits[Index(cell)] = Index(cell == building.Door ? building.Entrance : building.Door);
+                }
+            }
+        }
+        if (_travel == Travel.Wheels)
+        {
+            foreach (var (tree, _) in world.All<Tree>())
+            {
+                next[Index(Cell.Of(world.Get<Position>(tree)))] = 0;
             }
         }
         List<OldCost> changed = [];
@@ -153,10 +178,13 @@ internal sealed class CostMap
     }
 
     /// <summary>The cost of a straight way over flat grass.</summary>
-    public int Straight(int from, int to)
+    public int Straight(int from, int to) => Straight(At(from), At(to));
+
+    /// <summary>The same, for two cells.</summary>
+    public static int Straight(Cell a, Cell b)
     {
-        var (c, r) = (Math.Abs((from % Width) - (to % Width)), Math.Abs((from / Width) - (to / Width)));
-        return (10 * Math.Max(c, r)) + (4 * Math.Min(c, r));
+        var (dc, dr) = (Math.Abs(a.C - b.C), Math.Abs(a.R - b.R));
+        return (10 * Math.Max(dc, dr)) + (4 * Math.Min(dc, dr));
     }
 
     /// <summary>
@@ -204,7 +232,7 @@ internal sealed class CostMap
         return false;
     }
 
-    private static byte LandCost(Land land, int c, int r)
+    private static byte LandCost(Land land, int c, int r, Travel travel)
     {
         if (land.StepCost(c, r) == 0)
         {
@@ -221,6 +249,10 @@ internal sealed class CostMap
             low = Math.Min(low, height);
             high = Math.Max(high, height);
             wet |= water != Land.NoWater && water > height;
+        }
+        if (travel == Travel.Wheels)
+        {
+            return wet || high - low > SteepestRoll ? (byte)0 : (byte)Math.Min(Highest, Rolling + ((high - low) * 20 / Land.CellSize));
         }
         // Each 10% of slope makes the walk one tenth slower.
         return (byte)Math.Min(Highest, (wet ? Ford : Flat) + ((high - low) * 10 / Land.CellSize));

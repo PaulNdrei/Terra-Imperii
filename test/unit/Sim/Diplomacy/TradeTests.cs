@@ -228,7 +228,8 @@ public sealed class TradeTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 80)]);
         town.Meet(city);
-        town.Until(() => town.World.All<Agreement>().Count == 1, 2 * Day);
+        // The first try can find nobody who has time to go.
+        town.Until(() => town.World.All<Agreement>().Count == 1 && town.World.All<Journey>().Count > 0, 2 * Day);
         town.World.Destroy(town.World.All<Journey>()[0].Entity);
         town.Until(() => town.World.All<Agreement>().Count == 0, 400);
     }

@@ -22,7 +22,8 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The two numbers are from the game before the civilizations. Only the culture and the history of the city are new.
+    // The first number is from the game before the civilizations. Only the culture and the history of the city are new. The
+    // second one changed when each store got a hand cart (#151).
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -49,7 +50,7 @@ public sealed class CivilizationTests
         {
             world.Tick();
         }
-        Assert.Equal(1431640807828071112UL, WithoutCulture());
+        Assert.Equal(12678332149550973625UL, WithoutCulture());
     }
 
     [Fact]

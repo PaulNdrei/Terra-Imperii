@@ -1,6 +1,7 @@
 using System.Collections;
 using Terra.Sim.Buildings;
 using Terra.Sim.Goods;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Civilizations;
 
@@ -32,12 +33,13 @@ public sealed class PeopleKind
 
     /// <param name="buildings">Everything that these people build.</param>
     /// <param name="towns">The names of the towns that can be a neighbor.</param>
-    public PeopleKind(BuildingList buildings, IReadOnlyList<string> towns)
+    /// <param name="carriers">The carts, animals and boats that they have. With none, people carry everything by hand.</param>
+    public PeopleKind(BuildingList buildings, IReadOnlyList<string> towns, params IReadOnlyList<CarrierType> carriers)
     {
         var types = Enum.GetValues<BuildingType>();
         _builds = [.. types.Select(type => buildings.Find(type) is not null)];
         _kinds = [.. types.Select(type => buildings.Find(type) ?? BuildingKinds.Shared(type))];
-        (Buildings, Towns) = ([.. buildings], towns);
+        (Buildings, Towns, Carriers) = ([.. buildings], towns, carriers);
         FoodChain = Chain(Maker(Good.Bread) is null ? Good.Grain : Good.Bread);
     }
 
@@ -45,6 +47,8 @@ public sealed class PeopleKind
     public IReadOnlyList<BuildingType> Buildings { get; }
 
     public IReadOnlyList<string> Towns { get; }
+
+    public IReadOnlyList<CarrierType> Carriers { get; }
 
     /// <summary>
     /// The workplaces between the field and the meal, such as the farm, the mill and the bakery. The last one makes the

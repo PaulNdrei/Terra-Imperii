@@ -282,11 +282,12 @@ public sealed class AchievementTests
             OrderSystem.Give(world, Near(world, start, type));
             world.Tick();
         }
-        for (var i = 0; i < 2 * Day && !Earned.Has(world, Achievement.OwnBread); i++)
+        Achievement[] first = [Achievement.FirstCamp, Achievement.FreshWater, Achievement.OwnBread];
+        for (var i = 0; i < 2 * Day && !first.All(achievement => Earned.Has(world, achievement)); i++)
         {
             world.Tick();
         }
-        Assert.All((Achievement[])[Achievement.FirstCamp, Achievement.FreshWater, Achievement.OwnBread], achievement => Assert.True(Earned.Has(world, achievement), $"{achievement}"));
+        Assert.All(first, achievement => Assert.True(Earned.Has(world, achievement), $"{achievement}"));
     }
 
     // The nearest place in growing squares around the middle of the village.

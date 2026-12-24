@@ -1,7 +1,7 @@
-using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Actions;
 
@@ -21,8 +21,7 @@ public static class Stride
     public static int Pace(World world, Ways ways, Entity person, Position at)
     {
         var cost = ways.Cost(world, Cell.Of(at)) is var known and > 0 ? known : CostMap.Flat;
-        var pace = Body.Pace(world.Get<Citizen>(person), world.Get<Hands>(person), world.Now);
-        return pace * CostMap.Flat / Math.Max(CostMap.Flat / 2, cost);
+        return Carriers.Pace(world, person, Math.Max(CostMap.Flat / 2, cost));
     }
 
     /// <summary>

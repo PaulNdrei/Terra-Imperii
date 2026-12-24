@@ -12,6 +12,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Work;
 
@@ -121,9 +122,16 @@ internal sealed class Planner
         Leisure.Start(_world, _ways, person);
     }
 
-    private Act? Step(Entity person, Errand errand) => errand.Kind >= ErrandKind.Eat
-        ? NeedSteps.Next(_world, _ways, _springs, person, errand)
-        : ErrandSteps.Next(_world, _ways, _pastures, person, errand);
+    private Act? Step(Entity person, Errand errand)
+    {
+        if (errand.By == 0)
+        {
+            Carriers.Release(_world, person);
+        }
+        return errand.Kind >= ErrandKind.Eat
+            ? NeedSteps.Next(_world, _ways, _springs, person, errand)
+            : ErrandSteps.Next(_world, _ways, _pastures, person, errand);
+    }
 
     // A child of this age helps now and then. The others play.
     private bool Helps(Citizen citizen) => Body.IsAdult(citizen, _world.Now)

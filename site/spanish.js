@@ -44,7 +44,7 @@ window.spanish = {
   "together.alt": "Un pueblo con los nombres de dos jugadores, Livia y Marcus, en la barra de arriba",
   "land.title": "Una tierra viva",
   "land.text":
-    "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río.",
+    "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río. El árbol que cortas cruje, se inclina y cae, y con los años el bosque vuelve a crecer.",
   "land.alt": "Unos ciervos comen al borde de un bosque, junto al río",
   "places.title": "Empieza en lugares de verdad",
   "places.text":

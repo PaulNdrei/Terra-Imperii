@@ -21,7 +21,7 @@ Every change, small or not, gets an issue, its own branch, a failing test first 
 - **Opus decides, Sonnet writes.** Use Opus for research, design, visual work and reviews of risky code. Give Sonnet a piece when you know exactly what the result must be.
 - **Work in parallel only on pieces that touch different files.** When the pieces need each other, do them in order.
 - **Give each parallel writer its own copy of the repository.** Use a fresh clone in a temporary folder. Remove it after the merge.
-- **When you cannot start sub-agents,** do each review yourself as a separate step: read only the issue and the diff, as if another agent wrote it.
+- **When you cannot start sub-agents,** do each review yourself as a separate step: read only the issue and the diff, as if another agent wrote it. For a change with rules, saves or a new look, this is not enough: add the label `needs-review` to the PR, and leave auto-merge off until another session answers.
 - **A sub-agent has the permissions of its session.** It cannot ask the person. Give it no step that needs an approval.
 - **Watch the plan usage** before each new agent, when the harness shows it. At 90%, start no new agent, finish and push the open work, and continue after the reset. Never use paid extra usage.
 

@@ -12,6 +12,8 @@ using Terra.Game.Play;
 using Terra.Game.Saves;
 using Terra.Game.Updates;
 using Terra.Game.World;
+using Terra.Sim.Core;
+using Terra.Sim.Forests;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 using Tree = Terra.Sim.Terrain.Tree;
@@ -60,7 +62,11 @@ public sealed partial class Main : Node3D
         AddChild(new Picture((key, quality) => hud.Say(Language.Texts[key, Language.Texts[$"quality.{quality}"]])));
         var dayLight = new DayLight(new WorldClock(() => _game?.Ticks ?? World.Now));
         AddChild(dayLight);
-        var land = new LandView(World) { Winter = () => dayLight.Winter };
+        if (Arguments.Value("cut-trees") is { } count)
+        {
+            CutTrees(int.Parse(count, CultureInfo.InvariantCulture), float.Parse(Arguments.Value("cut-ago") ?? "0", CultureInfo.InvariantCulture));
+        }
+        var land = new LandView(World) { Winter = () => dayLight.Winter, Autumn = () => dayLight.Autumn };
         AddChild(land);
         _times.End("land");
         var start = World.All<SimLand>()[0].Component.Start;
@@ -103,10 +109,6 @@ public sealed partial class Main : Node3D
             var center = new Vector2(start.X / 1000f, start.Z / 1000f);
             AddChild(new PeopleDemo(land, center, int.Parse(people, CultureInfo.InvariantCulture), Arguments.Value("parade")));
         }
-        if (Arguments.Value("remove-trees") is { } count)
-        {
-            _ = RemoveTrees(int.Parse(count, CultureInfo.InvariantCulture));
-        }
         if (Arguments.Value("motion") is { } trip)
         {
             MotionCheck.StandStill(this, life);
@@ -144,22 +146,31 @@ public sealed partial class Main : Node3D
     public override void _ExitTree() =>
         WorkerThreadPool.WaitForTaskCompletion(WorkerThreadPool.AddTask(Callable.From(() => { })));
 
-    // `--remove-trees=200` cuts the nearest trees after the first frame, to test that the screen follows the rules.
-    private async Task RemoveTrees(int count)
+    // `--cut-trees=200 --cut-ago=2.5` cuts the nearest trees some years ago, before the first frame. It shows the stumps and
+    // the young trees in a picture.
+    private void CutTrees(int count, float years)
     {
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         var start = World.All<SimLand>()[0].Component.Start;
-        long Distance(Terra.Sim.Core.Entity entity)
+        long Distance(Entity entity)
         {
-            var place = World.Get<Terra.Sim.Core.Position>(entity);
+            var place = World.Get<Position>(entity);
             long east = place.X - start.X;
             long south = place.Z - start.Z;
             return (east * east) + (south * south);
         }
-        foreach (var (entity, _) in World.All<Tree>().OrderBy(tree => Distance(tree.Entity)).Take(count).ToList())
+        foreach (var (entity, tree) in World.All<Tree>().OrderBy(tree => Distance(tree.Entity)).Take(count).ToList())
         {
-            World.Destroy(entity);
+            // They were not all cut on one day.
+            var since = World.Now - (long)(years * (0.8f + (entity.Id % 7 * 0.06f)) * Terra.Sim.Core.Calendar.TicksPerYear);
+            World.Remove<Tree>(entity);
+            if (World.Now - since < Stump.Lasts)
+            {
+                World.Set(entity, new Stump(tree.Kind, tree.SizePermille, tree.Turn, since));
+            }
+            else
+            {
+                World.Set(entity, new Sapling(tree.Kind, tree.SizePermille, tree.Turn, since + Stump.Lasts));
+            }
         }
     }
 }

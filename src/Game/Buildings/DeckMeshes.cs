@@ -61,7 +61,11 @@ internal sealed class DeckMeshes(DeckWork work, DeckPieces pieces, DeckPlace pla
     {
         var piece = work.Pieces.First(piece => piece.Part == item.Part && piece.Span == item.Span);
         var boards = work.Boards(item.Span);
-        var weld = new DeckPieces.Weld(pieces, place)
+
+        // The floor rises in a curve, but nobody carries a bent log.
+        Vector3 Straight(float lateral, float along, float high) =>
+            place(lateral, piece.From, high).Lerp(place(lateral, piece.To, high), (along - piece.From) / (piece.To - piece.From));
+        var weld = new DeckPieces.Weld(pieces, item.Part is DeckPart.Beams or DeckPart.Rail ? Straight : place)
         {
             IsPart = (lateral, along) => item.Part switch
             {

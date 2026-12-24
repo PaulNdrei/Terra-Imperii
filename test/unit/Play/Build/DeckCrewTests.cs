@@ -99,6 +99,23 @@ public sealed class DeckCrewTests
         Assert.InRange(Crew(1).SecondsLeft(), 500, 760);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_others_do_not_wait_for_ever_when_somebody_leaves(bool isDown)
+    {
+        var crew = Crew(4, isDown: isDown);
+        for (var second = 0; second < 40; second++)
+        {
+            crew.Pass(1);
+            var before = crew.SecondsLeft();
+            crew.Leave((second % 4) + 1);
+            Assert.InRange(crew.SecondsLeft(), before * 0.8f, (before * 1.5f) + 20);
+            crew.Pass(0.2f, 0.2f);
+            crew.Join((second % 4) + 1, new(0, 0.5f));
+        }
+    }
+
     [Fact]
     public void A_pile_never_goes_through_the_floor_or_the_first_person_of_it()
     {

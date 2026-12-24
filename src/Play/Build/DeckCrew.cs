@@ -93,7 +93,7 @@ public sealed class DeckCrew
         var passed = 0f;
         while (!copy.IsDone && passed < Forever)
         {
-            copy.Step(Longest, 0);
+            copy.Step(Longest, Longest);
             passed += Longest;
         }
         _left = passed;

@@ -140,8 +140,11 @@ public static class Demolishing
         }
     }
 
-    // Faster than to build.
-    private static int Work(World world, Entity entity) => world.Get<Building>(entity).Kind.Work / 2;
+    private static int Work(World world, Entity entity)
+    {
+        var kind = world.Get<Building>(entity).Kind;
+        return (int)((long)kind.Work * kind.Down / 1000);
+    }
 
     private static int Done(World world, Entity entity) => world.TryGet<WorkDone>(entity, out var work) ? work.Amount : 0;
 }

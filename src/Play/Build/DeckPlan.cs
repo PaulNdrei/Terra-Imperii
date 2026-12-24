@@ -16,7 +16,7 @@ public sealed class DeckPlan
     public const float LoadLength = DeckPlaces.PileLength;
 
     /// <summary>The middle line of the wood on the bank. Each load begins there.</summary>
-    public const float Store = -2;
+    public const float Store = -3.2f;
 
     /// <summary>The way beside a load.</summary>
     public const float Lane = 0.72f;
@@ -159,7 +159,7 @@ public sealed class DeckPlan
                 job.Wait(before, _taken[before]);
             }
         }
-        job.Walk(new(0.9f, middle), 1.5f, DeckHands.Hold, new(-1, 0), At(0, OnBank));
+        job.Walk(new(0.9f, middle), 2, DeckHands.Hold, new(-1, 0), At(0, OnBank));
         job.IsOutAt = job.Seconds;
         job.Walk(new(0.9f, OnBank + 0.3f), DeckJob.Fast, DeckHands.Free, null, null);
         job.Walk(new(0, OnBank + 0.75f), DeckJob.Fast, DeckHands.Free, null, null);
@@ -385,14 +385,14 @@ public sealed class DeckPlan
         var feet = new Vector2(0.35f, middle);
         job.Do(0.6f, DeckHands.Shoulder, Ahead, Carried(feet));
         _taken[job] = job.Seconds;
-        feet = new(0.1f, to - 1.5f);
+        feet = new(0.1f, to - 2.3f);
         job.Walk(feet, DeckJob.Loaded, DeckHands.Shoulder, Ahead, [Carried(feet)]);
         job.Wait(piles);
-        feet = new(0.1f, to - 0.4f);
+        feet = new(0.1f, to - 0.2f);
         job.Walk(feet, DeckJob.Loaded, DeckHands.Shoulder, Ahead, [Carried(feet)]);
-        job.Do(0.5f, DeckHands.Hold, Ahead, rest.Moved(new(0, 1.5f, 0.75f)) with { Roll = MathF.PI });
-        job.Do(0.4f, DeckHands.Hold, Ahead, rest.Moved(new(0, 1.3f, 0.75f)));
-        job.Do(0.5f, DeckHands.Down, Ahead, rest.Moved(new(0, 0, 0.3f)));
+        job.Do(0.5f, DeckHands.Hold, Ahead, rest.Moved(new(0, 1.5f, 0.32f)) with { Roll = MathF.PI });
+        job.Do(0.4f, DeckHands.Hold, Ahead, rest.Moved(new(0, 1.3f, 0.32f)));
+        job.Do(0.5f, DeckHands.Down, Ahead, rest.Moved(new(0, 0, 0.32f)));
         job.Do(0.3f, DeckHands.Down, Ahead, rest);
         return job;
     }

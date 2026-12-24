@@ -67,7 +67,9 @@ public static class Construction
     public static int Left(World world, Entity site, Good good)
     {
         var kind = world.Get<Building>(site).Kind;
-        var used = (int)((long)kind.Cost[good] * Done(world, site) / kind.Work);
+
+        // People first take a thing, and then work with it. So nothing lies there at the end.
+        var used = (int)((((long)kind.Cost[good] * Done(world, site)) + kind.Work - 1) / kind.Work);
         return Math.Max(0, world.Get<Stock>(site).Held[good] - used);
     }
 

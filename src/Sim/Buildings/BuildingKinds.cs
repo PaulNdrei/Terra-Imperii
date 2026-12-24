@@ -80,6 +80,9 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>The floor that people walk on, when it is over the ground.</summary>
     public Deck? Deck { get; init; }
 
+    /// <summary>The work to take it down, in thousandths of the work to build it.</summary>
+    public int Down { get; init; } = 500;
+
     /// <summary>The same row for a building of this length.</summary>
     internal BuildingKind Along(int length) => this with { Depth = length, Cost = Cost.Times(length), Work = Work * length };
 }
@@ -179,7 +182,14 @@ public static class BuildingKinds
         },
         // Footbridge: two logs carry the boards of 2 m. Four builders need less than a minute and a half for a river of
         // 12 m. This is the time in which `DeckCrew` can carry each log and board to its place at a brisk walk.
-        new(1, 1, Amounts.Of((Good.Wood, 2)), 50_000, 0) { Open = true, Deck = new(10, 1, 45, 700, false) },
+        new(1, 1, Amounts.Of((Good.Wood, 2)), 50_000, 0)
+        {
+            Open = true,
+            Deck = new(10, 1, 45, 700, false),
+
+            // People carry each log back over the floor that gets shorter, so fewer of them can work at the same time.
+            Down = 1_200,
+        },
     ];
 
     /// <summary>The numbers of a building as these people make it.</summary>

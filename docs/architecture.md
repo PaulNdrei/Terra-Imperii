@@ -55,7 +55,7 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 
 - **The ways**: `CostMap.Pave` puts the floor in the map of the ways. Two bits of each cell say along which axis its floor goes, so people come on it only at its ends. The third value of these bits is free for the floor of a city wall (#248).
 - **The height**: `Floors.HeightAt` in the rules. On the screen, use `LandView.FloorAt` for the feet, and `WaterAt` for the water below a bridge.
-- **The work**: `Play/Build/DeckWork` says which piece stands at each moment, and where the builders stand. In the rules, they stand on the first cell. `Game/Play/DeckWays` brings the body to the end of the floor and back.
+- **The work**: in the rules, the builders stand on the first cell and only count work. On the screen, `Play/Build/DeckPlan` has one job for each log, pile and group of boards, and `DeckCrew` gives the jobs to the people. `BridgeView` gives the crew as much time as the rules say. A job goes backwards when people take the bridge down. Nothing moves without a person who holds it, and `DeckCrewTests` keep it so. When you change a job, change the work in `BuildingKinds` too, or the people run.
 - **The model** has pieces and no fixed size. `Game/Buildings/DeckPieces` bends them along the bridge, and it moves only the points. So a long thing in the model needs many points along its length.
 - **The river**: `LandView.StirAt` makes the foam at a thing that stands in the water.
 

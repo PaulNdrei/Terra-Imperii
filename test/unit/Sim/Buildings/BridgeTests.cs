@@ -231,7 +231,7 @@ public sealed class BridgeTests
         town.World.Set(last, SmallTown.At(26, 20));
         town.Until(() => town.World.Has<Barred>(bridge), 40);
         Assert.False(new Ways().IsOpen(town.World, new(28, 20), new(29, 20)));
-        town.Until(() => !town.World.Has<Building>(bridge), 2_000);
+        town.Until(() => !town.World.Has<Building>(bridge), 5_000);
         Assert.Equal(7, town.Total(Good.Wood));
     }
 
@@ -282,7 +282,7 @@ public sealed class BridgeTests
         Storage.Change(town.World, site, Good.Wood, 9);
         Construction.Build(town.World, site, 20_000);
         town.Order(new Demolish(ready.Id));
-        town.Until(() => town.World.Has<WorkDone>(ready), 2_000);
+        town.Until(() => town.World.Has<WorkDone>(ready), 6_000);
         var copy = SaveFile.Read(SaveFile.Write(town.World, new() { Format = SaveSteps.Newest }, []), GameRules.Systems());
         Assert.Equal(town.World.StateHash(), copy.StateHash());
         Assert.Equal((7, true), (copy.Get<Building>(site).Length, copy.Has<Barred>(ready)));

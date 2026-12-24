@@ -26,6 +26,7 @@ Use the `make-change` skill for every change. `bun run next-issue` gives you the
 | `test/unit/`           | The tests. The folders follow `src` and `scripts`.                                     |
 | `test/play/`           | The games that a robot plays with real mouse and key events.                           |
 | `test/measure/`        | A city with many people, and the program that measures the rules in it.                |
+| `test/rivals/`         | Whole games that the computer plays against itself, and the strength of each version.  |
 | `docs/architecture.md` | How the parts of `src` work together, and each place of a new good or building.        |
 | `docs/look.md`         | The style, with pictures to compare. Read it before a change that a player sees.       |
 | `docs/civilizations/`  | Facts and sources for thirteen civilizations. Read one before you make a thing for it. |
@@ -43,6 +44,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run benchmark` takes the fixed camera trip and prints its speed as JSON. `--movie=trip.mp4` saves the trip as a video instead. No merge needs it.
 - `bun run measure-rules [people] [--runs=5]`: the time and the new memory of each system of the rules, with 100, 300 and 1,000 people. It needs only .NET. No merge needs it.
 - `bun run measure-rules --seeds=20 [--years=5] [--all] [--wood=0]`: plays 20 cities with a good and a careless player. With `--wood=0` the player wants less wood, and with 2 more. The table says who died, how much wood lay around and how long. It takes some minutes.
+- `bun run rivals`: the computer leads every city on 50 lands for five years, and one table says how they live. `scripts/rivals.ts` lists its other forms. `check` runs the short one. The skill `improve-rivals` uses it.
 - `bun run play-test [name]`: a robot plays each game of `test/play/` with real mouse and key events. It needs a screen, so `check` leaves it out. Run it after a change of the controls or the panels.
 - `bun run motion [trip]`: travels with the camera and finds things that flicker or jump.
 - `bun run models [name]`: builds the models from `art/`.

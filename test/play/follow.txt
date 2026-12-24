@@ -2,10 +2,13 @@
 # The key F: the person stays in the middle at each speed, while the player zooms and turns. A step of the camera ends it.
 view Store 40 0 50
 until person 60
+key Space
+wait 0.5
 click person
 expect is:Adult
 key F
 expect followed
+key Space
 wait 1.5
 watch
 until walked:15 90

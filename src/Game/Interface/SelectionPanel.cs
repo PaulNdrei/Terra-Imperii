@@ -49,8 +49,10 @@ internal sealed partial class SelectionPanel : MarblePlate
     public void Refresh()
     {
         var items = _play.Selection.Items;
-        Visible = items.Count > 0;
-        if (!Visible)
+
+        // One of the people sees the city, not its panels. A page of the city takes the same place.
+        IsOpen = items.Count > 0 && _play.Mode != Mode.Leading && !_play.IsPageOpen;
+        if (items.Count == 0)
         {
             _shape = default;
             return;
@@ -217,7 +219,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             row.AddChild(Style.Text($"+{items.Count - MostFaces}", 14, Style.SoftInk));
         }
-        return Style.Column(6, row, faces, Style.Text(Texts["many.help"], 12, Style.SoftInk));
+        return Style.Column(6, row, faces, Style.Text(Texts["many.help"], 13, Style.SoftInk));
     }
 
     private string NameOf(Kind kind, int count) => kind.Thing switch

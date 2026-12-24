@@ -55,7 +55,7 @@ internal sealed partial class Robot
                     {
                         await Click("click", Place(words[1]));
                         await Frames(8);
-                        if (play.Selection.Items is [var only] && play.World.Has<Citizen>(new(only)))
+                        if (play.Selection.Items is [var only] && Candidates(words[1]).Any(person => person.Id == only))
                         {
                             return true;
                         }
@@ -101,8 +101,8 @@ internal sealed partial class Robot
         }
     }
 
-    // `small-child` (a child of the city below four years, with no mark), `told` (a person with a whole story, from the birth
-    // to the first child) and `grave` (the newest one). A click finds each of them. The nearest one to the middle of the
+    // `small-child` (a child of the city below four years, with no mark), `told` (a person whom the player marked as a
+    // child, and who has a whole story now, from the birth to the first child) and `grave` (the newest one). A click finds each of them. The nearest one to the middle of the
     // picture comes first, because a panel can hide the others.
     private Vector2? LifePlace(string what)
     {
@@ -140,7 +140,7 @@ internal sealed partial class Robot
     private IEnumerable<string> Said(int person, string what) => Terra.Sim.Lives.Life.Of(play.World, new(person)).Lines
         .Where(line => $"{line.Event}" == what).Select(line => StoryWords.Say(play.World, play.Texts, person, line));
 
-    private IEnumerable<Entity> Told() => play.World.Ours<Citizen>().Select(item => item.Entity).Where(person =>
+    private IEnumerable<Entity> Told() => play.World.Ours<Followed>().Select(item => item.Entity).Where(person =>
         StoryWords.InBrief(play.World, play.Texts, person.Id) is var story
         && ((string[])["Born", "Worked", "Married", "HadChild"]).All(what => Said(person.Id, what).Any(story.Contains)));
 }

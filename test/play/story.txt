@@ -1,6 +1,6 @@
 # options: --scene=town --citizens=24 --size=1280x720 --quality=low
-# A whole life in the panel. The player marks two small children. Later, somebody who was born in the town works, marries
-# and has a child. A save keeps the story and the marks. First, the town gets wood
+# A whole life in the panel. The player marks six small children. Later, one of them works, marries and has a child:
+# `told` finds only a marked person. A save keeps the story and the marks. First, the town gets wood
 # for the winters and bread for the children.
 picture off
 wins off
@@ -62,6 +62,42 @@ expect reads:Born
 key G
 pause off
 until followed:2 20
+speed 60
+until small-child 200
+speed 8
+catch small-child 200
+expect is:Child
+expect reads:Born
+key G
+pause off
+until followed:3 20
+speed 60
+until small-child 200
+speed 8
+catch small-child 200
+expect is:Child
+expect reads:Born
+key G
+pause off
+until followed:4 20
+speed 60
+until small-child 200
+speed 8
+catch small-child 200
+expect is:Child
+expect reads:Born
+key G
+pause off
+until followed:5 20
+speed 60
+until small-child 200
+speed 8
+catch small-child 200
+expect is:Child
+expect reads:Born
+key G
+pause off
+until followed:6 20
 
 # They grow up. Then the town needs wood and homes, so that the young families have room.
 speed 400

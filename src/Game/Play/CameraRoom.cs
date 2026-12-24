@@ -70,7 +70,7 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
                 continue;
             }
             var site = view.Transform.AffineInverse();
-            if (view.Building.Type is BuildingType.Quarry or BuildingType.Well)
+            if (view.Building.Type is BuildingType.Quarry or BuildingType.Well or BuildingType.Sheepfold)
             {
                 var near = _spare.Count > 0 ? _spare[^1] : new Faces([]);
                 _spare.Remove(near);
@@ -88,7 +88,7 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
     public static Aabb? WallsOf(BuildingView view)
     {
         // A porch before the door is still outside.
-        var (room, door) = (view.Model.Room, view.Model.Marker("Door").Origin.Z);
+        var (room, door) = (view.Model.Room, view.Model.Places["Door"].Origin.Z);
         var deep = Mathf.Min(room.End.Y, door) - room.Position.Y;
         return view.Building.Type != BuildingType.Well && room.Size.X > 0 && deep > 0
             ? new(new(room.Position.X, -Reach, room.Position.Y), new(room.Size.X, (view.Model.Height * WallHeight) + Reach, deep))

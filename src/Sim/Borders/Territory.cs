@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Borders;
@@ -12,10 +13,12 @@ public sealed record Heir(int First);
 /// The land of each city. Each building holds the free land around it, the oldest building first. So a new building on
 /// foreign land takes nothing away: it stands there as a guest. It is a cache: only the buildings decide.
 /// </summary>
-public sealed class Territory
+/// <param name="viewer">The city that asks. It knows only the claims of its own buildings and of the ones that it saw. Without it, the borders are the true ones.</param>
+public sealed class Territory(int? viewer = null)
 {
     private World? _world;
     private long _seen;
+    private object? _news;
     private int _columns;
     private int _rows;
 
@@ -25,7 +28,7 @@ public sealed class Territory
     /// <summary>The land that a building holds, in cells from its middle.</summary>
     public static int Radius(BuildingType type) => type switch
     {
-        BuildingType.Road => 0,
+        BuildingType.Road or BuildingType.Canal or BuildingType.Footbridge => 0,
         BuildingType.Store or BuildingType.Temple => 26,
         BuildingType.Farm => 20,
         _ => 16,
@@ -50,18 +53,27 @@ public sealed class Territory
     private void Refresh(World world)
     {
         var now = world.Revision<Building>();
-        if (_world == world && _seen == now)
+        var news = viewer is { } city ? Sights.News(world, city) : null;
+        if (_world == world && _seen == now && ReferenceEquals(_news, news))
         {
             return;
         }
         var land = Placement.TheLand(world);
-        (_world, _seen, _columns, _rows) = (world, now, land.Columns, land.Rows);
+        (_world, _seen, _news, _columns, _rows) = (world, now, news, land.Columns, land.Rows);
         _cells = new int[_columns * _rows];
         // A new building has a higher number than all others. One that replaces another keeps the age of the first.
-        foreach (var (entity, building) in world.All<Building>().OrderBy(item => Age(world, item.Entity)))
+        foreach (var (_, building, owner) in Buildings(world).OrderBy(item => item.Age))
         {
-            Claim(Cell.Of(building.Middle), Radius(building.Type), Ownership.Of(world, entity) + 1);
+            Claim(Cell.Of(building.Middle), Radius(building.Type), owner + 1);
         }
+    }
+
+    private IEnumerable<(int Age, Building Building, int Owner)> Buildings(World world)
+    {
+        var isAll = viewer is null || Vision.Of(world).IsAbsolute;
+        var own = world.All<Building>().Select(item => (Age(world, item.Entity), item.Component, Ownership.Of(world, item.Entity)));
+        return isAll ? own : own.Where(item => item.Item3 == viewer)
+            .Concat(Sights.Buildings(world, viewer!.Value).Select(item => (item.First, item.Building, item.City)));
     }
 
     /// <summary>The number of the first building on this place.</summary>
@@ -82,4 +94,15 @@ public sealed class Territory
             }
         }
     }
+}
+
+/// <summary>The borders as each city knows them.</summary>
+internal sealed class KnownBorders
+{
+    private readonly Territory _true = new();
+    private readonly Dictionary<int, Territory> _known = [];
+
+    public Territory For(World world, int city) => Vision.Of(world).IsAbsolute ? _true
+        : _known.TryGetValue(city, out var known) ? known
+        : _known[city] = new(city);
 }

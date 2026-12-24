@@ -47,6 +47,10 @@ def build(m):
     pupils = [(x + dx, y + feet) for x, y in BENCHES for dx in (-0.42, 0.42)]
     m.work((*teacher, F, 0), *((x, y, F, math.degrees(math.atan2(teacher[0] - x, y - teacher[1]))) for x, y in pupils))
     m.marker("Store", 2.7, 1.75, F)
+    m.marker("StockBread_4x2x2", -2.7, -2.3, F)
+    m.marker("StockWood_2x1x4_posts", 1.4, -2, F)
+    m.marker("SiteWood", 2.833, -4.720, 0)
+    m.marker("SiteStone", 0.183, -4.720, 0)
     _site(m, corners)
 
 
@@ -103,9 +107,8 @@ def _street(b):
     b.box(-3.15, Y0 - 0.1, 0.95, 0.34, 0.12, 0.58, c.BLUE, bevel=0.04, taper=0.5, bottom=True)
     # A hoop leans on the wall, with its stick. Two balls lie beside it.
     with b.placed(3.12, Y0 - 0.24, F + 0.02, tilt=-14):
-        ring = [(math.cos(k * math.tau / 12) * 0.36, 0, 0.38 + math.sin(k * math.tau / 12) * 0.36) for k in range(13)]
-        for p, q in zip(ring, ring[1:]):
-            b.beam(p, q, 0.05, 0.04, c.PALE_WOOD, up=(0, 1, 0), ends=False)
+        ring = [(math.cos(k * math.tau / 16) * 0.36, 0, 0.38 + math.sin(k * math.tau / 16) * 0.36) for k in range(16)]
+        b.bar(ring, (0.05, 0.04), c.PALE_WOOD, closed=True, up=(0, 1, 0))
     b.beam((2.84, Y0 - 0.3, F + 0.01), (2.9, Y0 - 0.03, F + 0.6), 0.04, 0.04, c.WOOD)
     b.lump(2.65, Y0 - 0.45, F, (0.2, 0.2, 0.19), c.YELLOW, sides=7, rough=0.03, smooth=True)
     b.lump(2.42, Y0 - 0.28, F, (0.16, 0.16, 0.15), c.RED, sides=7, rough=0.03, smooth=True)

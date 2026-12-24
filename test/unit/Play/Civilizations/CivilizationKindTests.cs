@@ -43,8 +43,28 @@ public sealed class CivilizationKindTests
     [MemberData(nameof(All))]
     public void The_page_of_a_new_city_has_a_word_for_each_civilization(Civilization civilization)
     {
-        Assert.NotEmpty(English[$"civilization.{civilization}"]);
-        Assert.NotEmpty(Texts.Load("es")[$"civilization.{civilization}"]);
+        Assert.All(Texts.Languages, language => Assert.True(Texts.Load(language).Has($"civilization.{civilization}"), language));
+    }
+
+    [Fact]
+    public void The_words_of_each_people_are_in_its_own_file()
+    {
+        foreach (var language in Texts.Languages)
+        {
+            Assert.Equal(Enum.GetValues<Civilization>().Select(civilization => $"{language}/{Lower(civilization)}.json").Order(), Texts.PeopleFiles(language));
+            Assert.DoesNotContain(Texts.Read($"{language}.json")!.Keys, key => key.Contains('@', StringComparison.Ordinal) || key.StartsWith("civilization.", StringComparison.Ordinal) || key.StartsWith("learned.", StringComparison.Ordinal));
+            foreach (var civilization in Enum.GetValues<Civilization>())
+            {
+                // A word of its own is for all cities, such as its name. A word that changes another one ends with its name.
+                var keys = Texts.Read($"{language}/{Lower(civilization)}.json")!.Keys;
+                Assert.Contains($"civilization.{civilization}", keys);
+                Assert.All(keys.Where(key => key.StartsWith("learned.", StringComparison.Ordinal)), key => Assert.StartsWith($"learned.{civilization}.", key, StringComparison.Ordinal));
+                var ends = keys.Where(key => key.Contains('@', StringComparison.Ordinal)).ToArray();
+                Assert.All(ends, key => Assert.EndsWith($"@{civilization}", key, StringComparison.Ordinal));
+                Assert.All(ends, key => Assert.True(English.Has(key[..key.IndexOf('@', StringComparison.Ordinal)]), $"{key} changes no word."));
+            }
+        }
+        static string Lower(Civilization civilization) => civilization.ToString().ToLowerInvariant();
     }
 
     [Fact]
@@ -121,6 +141,49 @@ public sealed class CivilizationKindTests
                     color => Assert.Matches("^[0-9a-f]{6}$", color));
             }
         }
+    }
+
+    // 4.5 to 1 is the rule of the web (WCAG AA) for a text that everybody can read.
+    [Fact]
+    public void Each_text_is_easy_to_read_on_its_ground()
+    {
+        foreach (var colors in Enum.GetValues<Civilization>().Select(civilization => CivilizationKinds.Of(civilization).Palette).OfType<Palette>())
+        {
+            Assert.All(
+                ((string, string)[])
+                [
+                    (colors.Ink, colors.Ground), (colors.Ink, colors.GroundShade), (colors.Ink, colors.ButtonActive),
+                    (colors.SoftInk, colors.Ground), (colors.SoftInk, colors.GroundShade), (colors.SoftInk, colors.ButtonLight),
+                    (colors.BandDark, colors.Ground), (colors.BandDark, colors.GroundShade), (colors.BandDark, colors.ButtonActive),
+                    (colors.ButtonLight, colors.Band), (colors.ButtonLight, colors.BandDark),
+                ],
+                pair => Assert.True(Contrast(pair.Item1, pair.Item2) >= 4.5, $"{pair.Item1} on {pair.Item2}: {Contrast(pair.Item1, pair.Item2):F2}"));
+        }
+    }
+
+    // A sign or a bar has a form of its own, so 3 to 1 is enough for it (WCAG 1.4.11).
+    [Fact]
+    public void The_color_of_a_state_is_easy_to_see_on_each_plate()
+    {
+        foreach (var colors in Enum.GetValues<Civilization>().Select(civilization => CivilizationKinds.Of(civilization).Palette).OfType<Palette>())
+        {
+            foreach (var ground in (string[])[colors.Ground, colors.GroundShade, colors.ButtonLight])
+            {
+                Assert.All(StateColors.Texts, color => Assert.True(Contrast(color, ground) >= 4.5, $"{color} on {ground}: {Contrast(color, ground):F2}"));
+                Assert.All(StateColors.Bars, color => Assert.True(Contrast(color, ground) >= 3, $"{color} on {ground}: {Contrast(color, ground):F2}"));
+            }
+        }
+    }
+
+    private static double Contrast(string one, string other)
+    {
+        static double Light(string color)
+        {
+            double Part(int at) => Convert.ToInt32(color.Substring(at, 2), 16) / 255.0 is var part && part <= 0.04045 ? part / 12.92 : Math.Pow((part + 0.055) / 1.055, 2.4);
+            return (0.2126 * Part(0)) + (0.7152 * Part(2)) + (0.0722 * Part(4));
+        }
+        var (high, low) = (Math.Max(Light(one), Light(other)), Math.Min(Light(one), Light(other)));
+        return (high + 0.05) / (low + 0.05);
     }
 
     [Fact]

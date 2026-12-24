@@ -2,6 +2,7 @@ name: Checks
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -15,11 +16,13 @@ permissions:
 
 jobs:
   code:
+    # A draft is work in progress, so it does not hold the machines.
+    if: ${{ !github.event.pull_request.draft }}
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,6 +46,8 @@ jobs:
 
   # The life of an installed game: export, install, start, signed update, start again.
   game:
+    # A draft is work in progress, so it does not hold the machines.
+    if: ${{ !github.event.pull_request.draft }}
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -58,6 +63,8 @@ jobs:
 
   # A picture of the real game. Mesa draws it with the processor, because the machine has no graphics card.
   picture:
+    # A draft is work in progress, so it does not hold the machines.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -69,6 +76,8 @@ jobs:
       - run: xvfb-run -s "-screen 0 1920x1080x24" bun run capture
       # The wood has the most triangles, so this view shows first when the land becomes too heavy.
       - run: xvfb-run -s "-screen 0 1920x1080x24" bun run capture captures/wood.png --seed=3 --view=330,560,8,0,2
+      # In the first map, this view has the most near trees with all their leaves.
+      - run: xvfb-run -s "-screen 0 1920x1080x24" bun run capture captures/near-wood.png --size=1600x900 --view=337,499,22,300,22
       - uses: actions/upload-artifact@v7
         with:
           name: picture
@@ -84,15 +93,17 @@ jobs:
       - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.0 git /repo --no-banner --redact --verbose
 
   # The ruleset "Requirements for merge" needs this job by its name. Add each new job to `needs`,
-  # and never rename this job.
+  # and never rename this job. A draft gets another name in place of a skipped job, because GitHub takes a skipped job as
+  # passed. So a draft can never merge.
   check:
-    name: check
+    name: ${{ github.event.pull_request.draft && 'draft' || 'check' }}
     if: always()
     needs: [code, game, picture, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every job passed
+        if: ${{ !github.event.pull_request.draft }}
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |

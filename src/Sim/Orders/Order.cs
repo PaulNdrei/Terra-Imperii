@@ -15,7 +15,7 @@ namespace Terra.Sim.Orders;
 /// <summary>What a player asks for. It is only data, so a save, a LAN message or a test can hold it.</summary>
 public abstract record Order;
 
-/// <summary>Every building except a farm and a road. Ask <see cref="Placement"/> first to show why it does not fit.</summary>
+/// <summary>Every building except a farm, a road and a canal. Ask <see cref="Placement"/> first to show why it does not fit.</summary>
 /// <param name="Type">The type.</param>
 /// <param name="Column">The most western column.</param>
 /// <param name="Row">The most northern row.</param>
@@ -31,6 +31,20 @@ public sealed record PlaceRoad(CellList Cells) : Order
 {
     public const int MostCells = 200;
 }
+
+/// <summary>
+/// A canal, one site for each cell. It has no gap, and it touches the river or another canal. <c>CanalRoute</c> finds a way.
+/// </summary>
+public sealed record PlaceCanal(CellList Cells) : Order
+{
+    public const int MostCells = 200;
+}
+
+/// <summary>
+/// A bridge over the water in front of a cell. The rules find its two ends, so the player only says from where and to which
+/// side. <see cref="Crossings.Plan"/> shows it.
+/// </summary>
+public sealed record PlaceBridge(BuildingType Type, Cell From, int Turn) : Order;
 
 /// <summary>Takes a site away. It also stops a demolition.</summary>
 public sealed record CancelSite(int Site) : Order;
@@ -57,6 +71,9 @@ public sealed record ChooseEffort(BuildingType Type, Effort Effort) : Order;
 
 /// <summary>Sends a person to one errand, such as this tree or this site. The automatic plan goes on after it.</summary>
 public sealed record Send(int Person, Errand Errand) : Order;
+
+/// <summary>Sends a free person to a place of pleasure, such as a market or a temple. Work waits until the end of it.</summary>
+public sealed record GoOut(int Person, int Building) : Order;
 
 /// <summary>One small action. It is the way to move a body under direct control.</summary>
 public sealed record Perform(int Person, Act Act) : Order;

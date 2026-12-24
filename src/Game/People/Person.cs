@@ -91,8 +91,9 @@ internal sealed class Person
     /// <summary>The height in the picture, or 0 when nobody sees this person.</summary>
     public float Pixels { get; set; }
 
-    /// <summary>How much of the body shows, from 0 to 1. It is less near a camera behind a body.</summary>
-    public float Shown => Fade.Shown;
+    /// <summary>How much of the body shows, from 0 to 1. It is less near a camera behind a body, and for a stranger on the border of
+    /// what our people see.</summary>
+    public float Shown => Fade.Shown * _to.Shown;
 
     public BodyFade Fade { get; } = new();
 
@@ -112,7 +113,7 @@ internal sealed class Person
     public bool IsOnShoulder => OnShoulder && _clip.Kind is ("CarryShoulder" or "HoldShoulder");
 
     /// <summary>People carry this load on the shoulder.</summary>
-    public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora;
+    public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora or Load.LongOnShoulder;
 
     /// <summary>The next tick of the rules.</summary>
     public void Next(PersonView view)

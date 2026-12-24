@@ -1,4 +1,5 @@
 # The page of credits: a click on a name opens its web page, and the keyboard reaches the names too.
+# The last link opens the file with the license notices.
 # options: --menu=1 --quality=low
 wait 1
 expect menu
@@ -15,10 +16,14 @@ click menu.credits
 wait 0.2
 key Up
 key Enter
+expect opened:credits.licenses
+key Up
+key Enter
 expect opened:credits.sounds
 click menu.back
 click menu.options
-click menu.language
+click menu.letters
+click language.es
 reload
 click menu.credits
 wait 0.3

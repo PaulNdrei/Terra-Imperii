@@ -4,6 +4,7 @@ using Terra.Game.Play;
 using Terra.Game.Saves;
 using Terra.Net.Messages;
 using Terra.Net.Sharing;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Saves;
 
@@ -16,8 +17,8 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
     private const float UnderBar = 196;
     private const float LeastTop = 256;
 
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 12, 6));
-    private readonly Label _words = Style.Text("", 19, Style.TerracottaDark, true);
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12));
+    private readonly Label _words = Style.Text("", Style.Part, Style.TerracottaDark, true);
     private bool _isLeaving;
 
     public TogetherView()
@@ -88,8 +89,8 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
 
     private void Show(string words)
     {
-        _plate.Visible = words.Length > 0;
-        if (_words.Text == words)
+        _plate.IsOpen = words.Length > 0;
+        if (words.Length == 0 || _words.Text == words)
         {
             return;
         }
@@ -99,18 +100,17 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
     }
 }
 
-/// <summary>The names of the players in the top bar. The one for whom the city waits has another color.</summary>
+/// <summary>The names of the players in the top bar. The one for whom the city waits has another sign and color.</summary>
 internal sealed partial class PlayerSigns : HBoxContainer
 {
-    // The width of the bar without the names, with the plate of the neighbor. On a small screen, the names of four players must share what is left.
-    private const float RestOfBar = 1_210;
     private const float LongestName = 120;
     private const float ShortestName = 26;
-    private const float WidthOfSign = 30;
     private readonly Party _party;
     private readonly Texts _texts;
     private IReadOnlyList<Player> _shown = [];
     private string[] _late = [];
+    private readonly List<(Label Label, float Width)> _names = [];
+    private float _longest = LongestName;
 
     public PlayerSigns()
         : this(null!, null!)
@@ -133,16 +133,33 @@ internal sealed partial class PlayerSigns : HBoxContainer
         }
         (_shown, _late) = (_party.Players, late);
         Style.Clear(this);
-        var most = Mathf.Clamp(((GetViewportRect().Size.X - RestOfBar) / _shown.Count) - WidthOfSign, ShortestName, LongestName);
+        _names.Clear();
         foreach (var player in _shown)
         {
             var color = late.Contains(player.Name) ? Style.Care : player.Id == _party.Me ? Style.TerracottaDark : Style.Ink;
-            var name = Style.Text(player.Name, 15, color);
-            var width = name.GetThemeFont("font").GetStringSize(player.Name, fontSize: 15).X;
+            var name = Style.Text(player.Name, Style.Body, color);
+            var width = name.GetThemeFont("font").GetStringSize(player.Name, fontSize: Style.Body).X;
             (name.ClipText, name.TextOverrunBehavior) = (true, TextServer.OverrunBehavior.TrimEllipsis);
-            name.CustomMinimumSize = new(Mathf.Min(most, width + 2), 0);
+            _names.Add((name, Mathf.Min(LongestName, Mathf.Ceil(width) + 2)));
             name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            AddChild(Style.Row(2, new Glyph(Sign.Person, 18, color), name));
+            AddChild(Style.Row(2, new Glyph(late.Contains(player.Name) ? Sign.Warning : Sign.Person, 18, color), name));
+        }
+        Cut(_longest);
+    }
+
+    /// <summary>Gives each name its full length.</summary>
+    public void Lengthen() => Cut(LongestName);
+
+    /// <summary>The bar is too long by so much. The long names lose their end.</summary>
+    public void Shorten(float excess) =>
+        Cut(NameRoom.Longest(_names.Select(name => name.Width), _names.Sum(name => name.Width) - excess, ShortestName));
+
+    private void Cut(float longest)
+    {
+        _longest = longest;
+        foreach (var (label, width) in _names)
+        {
+            label.CustomMinimumSize = new(Mathf.Min(longest, width), 0);
         }
     }
 

@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
 
 namespace Terra.Sim.Farming;
 
@@ -14,9 +15,9 @@ public static class Farms
     private const int Farthest = 16;
 
     /// <summary>Checks the building of the farm and each cell of its field, for the city that builds it.</summary>
-    public static Refusal Check(World world, Building farm, CellList cells, int city)
+    public static Refusal Check(World world, Building farm, CellList cells, int city, bool asKnown = false)
     {
-        var place = Placement.Check(world, farm, city);
+        var place = Placement.Check(world, farm, city, asKnown: asKnown);
         if (place != Refusal.None)
         {
             return place;
@@ -25,7 +26,7 @@ public static class Farms
         {
             return Refusal.TooLarge;
         }
-        var taken = Taken(world, farm);
+        var taken = Taken(world, farm, asKnown ? city : null);
         var land = Placement.TheLand(world);
         foreach (var cell in cells)
         {
@@ -42,7 +43,7 @@ public static class Farms
         }
         return all.Count != cells.Count || !Connected(all, cells[0])
             ? Refusal.FieldInParts
-            : Placement.Things(world, all.ContainsKey);
+            : Placement.Things(world, all.ContainsKey, asKnown ? city : null);
     }
 
     /// <summary>
@@ -50,20 +51,24 @@ public static class Farms
     /// It gives fewer cells when there is no more room. With a goal, it grows along the line to that cell, and it
     /// prefers cells of the same height, so that its rows stay level on a hill.
     /// </summary>
-    public static CellList Suggest(World world, Building farm, int count, Cell? toward = null, int city = Ownership.FirstCity)
+    public static CellList Suggest(World world, Building farm, int count, Cell? toward = null, int city = Ownership.FirstCity, bool asKnown = false)
     {
         var land = Placement.TheLand(world);
-        var taken = Taken(world, farm);
+        var taken = Taken(world, farm, asKnown ? city : null);
         foreach (var (entity, _) in world.All<Tree>())
         {
             taken[Cell.Of(world.Get<Position>(entity))] = true;
         }
         foreach (var (entity, _) in world.All<Goods.Pile>())
         {
-            taken[Cell.Of(world.Get<Position>(entity))] = true;
+            if (!Placement.IsUnseenPile(world, entity, asKnown ? city : null))
+            {
+                taken[Cell.Of(world.Get<Position>(entity))] = true;
+            }
         }
         var open = new PriorityQueue<Cell, long>();
         var order = 0;
+        var (climate, canals) = (Climate.Of(world), WaterPlaces.Canals(world));
         void See(Cell cell)
         {
             if (Sights.IsUnknown(world, city, cell) || CellProblem(land, farm, taken, cell) != Refusal.None)
@@ -75,7 +80,8 @@ public static class Farms
             var score = toward is { } goal
                 ? FromLine(land, farm.Entrance, goal, cell)
                 : Squared(farm.Entrance, cell);
-            score -= land.FertilityAt(cell.Center.X, cell.Center.Z);
+            // In a dry land, the field grows toward the water.
+            score -= land.FertilityAt(cell.Center.X, cell.Center.Z) * climate.UsualSupply(WaterPlaces.At(land, canals, cell)) / Climate.Enough;
             open.Enqueue(cell, (score * 100_000) + order++);
         }
         List<Cell> cells = [];
@@ -124,13 +130,14 @@ public static class Farms
     {
         var land = Placement.TheLand(world);
         var first = 0;
+        var canals = WaterPlaces.Canals(world);
         foreach (var cell in cells)
         {
             var entity = world.Create();
             first = first == 0 ? entity.Id : first;
             var at = cell.Center;
             world.Set(entity, at);
-            world.Set(entity, new Plot(farm.Id, land.FertilityAt(at.X, at.Z), -1));
+            world.Set(entity, new Plot(farm.Id, land.FertilityAt(at.X, at.Z), -1) { Water = WaterPlaces.At(land, canals, cell) });
         }
         world.Set(farm, new Field(cells, first));
         if (world.Has<Site>(farm))
@@ -158,8 +165,8 @@ public static class Farms
         return land.FertilityAt(cell.Center.X, cell.Center.Z) < LeastFertility ? Refusal.NotFertile : Refusal.None;
     }
 
-    // Each cell that a building, an entrance or a field uses.
-    private static Dictionary<Cell, bool> Taken(World world, Building farm)
+    // Each cell that a building, an entrance or a field uses. With a viewer, only the ones that this city knows.
+    private static Dictionary<Cell, bool> Taken(World world, Building farm, int? viewer)
     {
         var taken = new Dictionary<Cell, bool>();
         void Add(Building building)
@@ -173,6 +180,10 @@ public static class Farms
         Add(farm);
         foreach (var (entity, building) in world.All<Building>())
         {
+            if (viewer is { } city && Sights.IsHidden(world, city, entity.Id))
+            {
+                continue;
+            }
             Add(building);
             if (world.TryGet<Field>(entity, out var field))
             {

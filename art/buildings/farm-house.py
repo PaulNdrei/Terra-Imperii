@@ -24,8 +24,10 @@ def build(m):
     _hay(m.interior)
     m.marker("Door", 0.2, -5.6, 0)
     m.work((-2.3, -4.0, 0.02, -90), (4.2, -1.6, 0.06, 0), (-4.4, 3.45, 0.12, 180), (5.1, 1.2, 0.06, 90))
-    m.beds((0.2, 3.7, 0.12), (1.2, 3.7, 0.12))
+    m.beds((0.2, 3.7, 0.59), (1.2, 3.7, 0.59))
     m.marker("Store", 4.2, 2.6, 0.06)
+    m.marker("StockGrain_5x2x2_each3", 2.95, 0.3, 0.06, 90)
+    m.marker("StockTool_1x1x3", 2.68, -2.2, 0.06, 90)
     house = stages.Shape(walls.rectangle(HX0, HY0, HX1, HY1), H, 1.5, door=(0, 3.6))
     barn = stages.Shape(walls.rectangle(BX0, BY0, BX1, BY1), BH, 1.35, "y")
     stages.brick_site(m, house, barn, scaffold=((0, 0), (1, 1)))
@@ -99,13 +101,13 @@ def _garden(b):
 
 
 def _fence(b, points):
-    for p, q in zip(points, points[1:]):
+    for n, (p, q) in enumerate(zip(points, points[1:])):
         count = max(1, round(math.dist(p, q) / 1.05))
-        for k in range(count + 1):
+        for k in range(1 if n else 0, count + 1):  # two sides share the post of their corner
             x, y = (p[j] + (q[j] - p[j]) * k / count for j in (0, 1))
             b.box(x, y, 0, 0.09, 0.09, b.rng.uniform(0.72, 0.86), c.WOOD, bevel=0.0, taper=0.8)
         for z in (0.32, 0.6):
-            b.beam((*p, z), (*q, z + b.rng.uniform(-0.03, 0.03)), 0.045, 0.06, c.PALE_WOOD)
+            b.beam((*p, z), (*q, z + b.rng.uniform(-0.03, 0.03)), 0.045, 0.06, c.PALE_WOOD, ends=False)  # the posts hide the ends
 
 
 def _yard(b):
@@ -113,7 +115,7 @@ def _yard(b):
         carts.cart(b)
     # A stack of hay around a pole.
     for low, wide, tall in ((0.0, 1.0, 0.95), (0.6, 0.86, 0.8), (1.12, 0.6, 0.8)):
-        b.lathe(5.4, -4.8, low, [(wide * 0.86, 0), (wide, 0.07), (wide * 0.93, tall * 0.5), (wide * 0.35, tall)], lambda *_: b.pick(c.STRAW[0], 0.035), sides=13, wobble=0.07, smooth=False)
+        b.lathe(5.4, -4.8, low, [(wide * 0.86, 0), (wide, 0.07), (wide * 0.93, tall * 0.5), (wide * 0.35, tall)], lambda *_: b.pick(c.STRAW[0], 0.035), sides=13, top=low > 1, wobble=0.07, smooth=False)
     b.rod((5.4, -4.8, 1.7), (5.42, -4.8, 2.25), 0.04, c.WOOD, sides=5)
     props.tool(b, 4.5, -4.35, 0, "rake", turn=40, tilt=16, length=1.4)
     # A house for the hens, on legs.

@@ -1,3 +1,4 @@
+using Terra.Play.Maps.Drawing;
 using Terra.Sim.Buildings;
 
 namespace Terra.Play.Civilizations;
@@ -18,6 +19,7 @@ internal static class Rome
             [BuildingType.BrickHouse] = "brick-house",
             [BuildingType.Temple] = "temple",
             [BuildingType.Market] = "market-stalls",
+            [BuildingType.Footbridge] = "footbridge",
             [BuildingType.School] = "school",
             [BuildingType.TrainingGround] = "training-ground",
             [BuildingType.Sheepfold] = "sheepfold",
@@ -60,6 +62,9 @@ internal static class Rome
             Niche = "d9c7a3",
         },
         Frame = Frame.Meander,
-        Horn = Horn.Cornu,
+        Map = MapStyle.Atlas,
+
+        // The cornu, a large round horn of bronze.
+        Horn = "horn",
     };
 }

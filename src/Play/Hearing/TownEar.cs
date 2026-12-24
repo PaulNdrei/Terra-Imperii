@@ -1,3 +1,4 @@
+using Terra.Play.Time;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -75,7 +76,7 @@ public static class TownEar
         }
         foreach (var (entity, plot) in world.All<Plot>())
         {
-            if (plot.Stage(world.Now) == PlotStage.Ripe)
+            if (plot.Stage(world) == PlotStage.Ripe)
             {
                 places.Add(new(TownSound.Grain, world.Get<Position>(entity), 1));
             }
@@ -99,9 +100,9 @@ public static class TownEar
 
     private static void AddHomes(World world, List<TownPlace> places)
     {
-        foreach (var (home, _) in world.All<Hearth>())
+        foreach (var home in HomeFires.Lit(world).Order())
         {
-            if (Hearth.IsLit(world, home) && world.TryGet<Position>(home, out var place))
+            if (world.TryGet<Position>(new(home), out var place))
             {
                 places.Add(new(TownSound.Hearth, place, 1));
             }

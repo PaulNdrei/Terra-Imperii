@@ -17,13 +17,14 @@ internal sealed partial class HerdView : Node3D
 {
     private const float Reach = 6; // metres around the picture, because a shadow comes in from outside
 
-    // The numbers from the animals in the shader: the shadow of a near body is thinner, so it makes no spots on it.
-    private const float Thinner = 0.012f;
+    // The shadow of a near body is thinner, so it makes no spots on it. A share of its height.
+    private const float Thinner = 0.011f;
 
     // An animal whose withers are this tall in pixels, or taller, gets the level.
     private static readonly float[] Pixels = [80, 30, 15];
 
     private readonly LandView _land;
+    private readonly Func<float, float, float> _ground;
     private readonly AnimalBody[] _bodies;
     private readonly Dictionary<AnimalModel, Batches> _batches;
     private readonly float[] _rows;
@@ -31,10 +32,12 @@ internal sealed partial class HerdView : Node3D
     private readonly Image _image;
     private readonly ImageTexture _texture;
 
-    /// <summary>`names` has the model of each animal.</summary>
-    public HerdView(LandView land, string[] names)
+    /// <param name="land">The land.</param>
+    /// <param name="names">The model of each animal.</param>
+    /// <param name="ground">The height where a foot stands. Without it, that is the land.</param>
+    public HerdView(LandView land, string[] names, Func<float, float, float>? ground = null)
     {
-        _land = land;
+        (_land, _ground) = (land, ground ?? land.FloorAt);
         _bodies = [.. names.Select(name => new AnimalBody(AnimalModel.Of(name)))];
         _width = _bodies.Max(body => body.Model.Parents.Length) * 3;
         _rows = new float[_width * 4 * names.Length];
@@ -80,7 +83,7 @@ internal sealed partial class HerdView : Node3D
                 continue;
             }
             anySeen = true;
-            body.Shape((float)delta, _land.HeightAt, _rows.AsSpan(i * _width * 4, _width * 4));
+            body.Shape((float)delta, _ground, _rows.AsSpan(i * _width * 4, _width * 4));
             _batches[body.Model].Add(body, i);
         }
         if (anySeen)
@@ -150,10 +153,11 @@ internal sealed partial class HerdView : Node3D
 
         public void Add(AnimalBody body, int row)
         {
+            var bare = body.View.Bare;
             var (turn, size, level) = (Spin.CreateFromAxisAngle(Vector3.UnitY, body.View.Heading), new Vector3(body.View.Size), body.Level);
             if (body.View.Shown < 1)
             {
-                _changing[level.Now].Add(body.Place, turn, size, row, 0, body.View.Shown);
+                _changing[level.Now].Add(body.Place, turn, size, row, 0, body.View.Shown, bare);
                 if (body.View.Shown < 0.5f)
                 {
                     return; // a shadow alone would be strange
@@ -161,14 +165,14 @@ internal sealed partial class HerdView : Node3D
             }
             else if (level.Before < 0)
             {
-                _bodies[level.Now].Add(body.Place, turn, size, row);
+                _bodies[level.Now].Add(body.Place, turn, size, row, fourth: bare);
             }
             else
             {
-                _changing[level.Now].Add(body.Place, turn, size, row, 0, Math.Max(level.Part, 0.001f));
-                _changing[level.Before].Add(body.Place, turn, size, row, 0, -Math.Max(level.Part, 0.001f));
+                _changing[level.Now].Add(body.Place, turn, size, row, 0, Math.Max(level.Part, 0.001f), bare);
+                _changing[level.Before].Add(body.Place, turn, size, row, 0, -Math.Max(level.Part, 0.001f), bare);
             }
-            _shadows[level.Now == 0 ? 0 : 1].Add(body.Place, turn, size, row, level.Now == 0 ? Thinner : 0);
+            _shadows[level.Now == 0 ? 0 : 1].Add(body.Place, turn, size, row, level.Now == 0 ? Thinner * body.Model.Tall : 0, fourth: bare);
         }
     }
 }

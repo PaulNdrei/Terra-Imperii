@@ -189,6 +189,17 @@ class Beast:
             total = {"Head": t, "NeckTop": 1 - t}
         else:
             total = self._chain(points, ("Hips", "Loin", "Spine", "Chest", "Neck", "NeckTop", "Head"), self.nose, np.array((0.08, 0.08, 0.08, 0.16, 0.13, 0.05)) * h)
+            if self.m.chin:
+                from_poll = points - self.rest["Head"]
+                along = from_poll @ HEAD_WAY / self.head_long
+                near = np.linalg.norm(from_poll - HEAD_WAY * np.clip(along, 0, 1)[:, None] * self.head_long, axis=1) / self.head_long
+                share = smooth(-0.08, 0.14, along) * smooth(0.66, 0.46, near)
+                total = {name: w * (1 - share) + (share if name == "Head" else 0) for name, w in total.items()}
+                # The breast stays with the chest when the neck goes down.
+                breast = smooth(self.rest["Neck"][2] - 0.02 * h, self.rest["Neck"][2] - 0.20 * h, points[:, 2])
+                for name in ("Neck", "NeckTop"):
+                    total["Chest"] = total["Chest"] + total[name] * breast
+                    total[name] = total[name] * (1 - breast)
             inner = melt(self.trunk.distance(points), self.neck.distance(points), 0.05 * h)
             for number, leg in enumerate(self.legs):
                 # The skin on the middle line belongs to no side.
@@ -249,7 +260,7 @@ class Beast:
             # The light place around the tail needs a clear edge.
             return np.maximum(bends, smooth(0.24 * h, 0.12 * h, np.linalg.norm(p - self.rest["Tail4"], axis=1)) * 0.8)
 
-        low, high = m.place((-0.26, -1.15, 0.36)), m.place((0.26, 0.72, 1.0)) + (0, 0, 0.62 * m.neck * h)
+        low, high = m.place((-0.36, -1.15, 0.36)), m.place((0.36, 0.72, 1.0)) + (0, 0, 0.62 * m.neck * h)
         if self.level < 2:
             points, faces = even_skin(self.body, low, high, h / (20, 12)[self.level] / m.grain, keep)
         else:

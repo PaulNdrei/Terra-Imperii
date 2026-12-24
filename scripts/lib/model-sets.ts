@@ -7,6 +7,7 @@ import { modelNames } from "./models.ts";
 /** For each set, the folders with the shared tools. A change there makes the models of the set old. */
 const sets: Readonly<Record<string, readonly string[]>> = {
   "": ["kit/"],
+  "aksum/": ["aksum/shared/", "kit/"],
   "celts/": ["celts/shared/", "kit/"],
   "china/": ["china/shared/", "kit/"],
   "egypt/": ["egypt/shared/", "kit/"],
@@ -14,6 +15,7 @@ const sets: Readonly<Record<string, readonly string[]>> = {
   "greece/": ["greece/shared/", "kit/"],
   "india/": ["india/shared/", "kit/"],
   "kush/": ["kush/shared/", "kit/"],
+  "maya/": ["maya/shared/", "kit/"],
   "persia/": ["persia/shared/", "kit/"],
 };
 

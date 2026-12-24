@@ -22,15 +22,16 @@ internal sealed partial class PointerWords : Control
     private readonly Controls _controls;
     private readonly Placer _placer;
     private readonly Func<Vector2, float> _height;
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 8, 6));
-    private readonly Label _title = Style.Text("", 16, Style.TerracottaDark, true);
-    private readonly Label _state = Style.Text("", 14);
-    private readonly Label _price = Style.Text("", 13, Style.SoftInk);
-    private readonly Label _help = Style.Text("", 12, Style.SoftInk);
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Visible = false });
+    private readonly Label _title = Style.Text("", Style.Name, Style.TerracottaDark, true);
+    private readonly Label _state = Style.Text("", Style.Body);
+    private readonly Label _price = Style.Text("", Style.Small, Style.SoftInk);
+    private readonly Label _help = Style.Text("", Style.Small, Style.SoftInk);
     private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
 
     private Draft? _counted;
     private int _trees;
+    private string? _water;
 
     public PointerWords(PlayState play, Controls controls, Placer placer, Func<Vector2, float> height)
     {
@@ -52,8 +53,8 @@ internal sealed partial class PointerWords : Control
     public override void _Process(double delta)
     {
         QueueRedraw();
-        _plate.Visible = _controls.IsOverWorld && Fill();
-        if (_plate.Visible)
+        _plate.IsOpen = _controls.IsOverWorld && Fill();
+        if (_plate.IsOpen)
         {
             _plate.ResetSize();
             _plate.Position = Style.Inside(_controls.Mouse + new Vector2(26, 24), _plate.Size, Size);
@@ -95,8 +96,10 @@ internal sealed partial class PointerWords : Control
         if (draft != _counted)
         {
             (_counted, _trees) = (draft, draft.Trees(_play.World));
+            _water = draft.Fits && type == BuildingType.Farm ? WaterWords.OfField(_play.World, Texts, draft.Cells) : null;
         }
-        _title.Text = BuildingWords.Name(_play.World, Texts, draft.Building);
+        var name = BuildingWords.Name(_play.World, Texts, draft.Building);
+        _title.Text = draft.Fits && draft.Building.Kind.Deck is not null ? Texts["place.long", name, draft.Building.Length * Terra.Sim.Terrain.Land.CellSize / 1000] : name;
         _state.Text = !draft.Fits ? Texts[Response.KeyOf(draft.Reason)]
             : _placer.Host is { } city ? Texts["place.foreign", RelationWords.Name(_play.World, city)]
             : draft.Bad.Count > 0 ? Texts["place.partly", draft.Bad.Count]
@@ -107,9 +110,9 @@ internal sealed partial class PointerWords : Control
         var cost = draft.Building.Kind.Cost;
         var all = Terra.Sim.Goods.GoodKinds.All.Aggregate(Terra.Sim.Goods.Amounts.Empty, (sum, good) => sum.With(good, cost[good] * Math.Max(1, draft.Copies)));
         var missing = BuildMenu.Missing(_play.World, Culture.DesignOf(_play.World, draft.Building), Math.Max(1, draft.Copies));
-        _price.Text = missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : Texts["price", BuildingWords.Price(Texts, all)];
+        _price.Text = missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : BuildingWords.Costs(Texts, all);
         _price.AddThemeColorOverride("font_color", missing.Total > 0 ? Style.Terracotta : Style.SoftInk);
-        _help.Text = Texts[Placer.HasDrag(type) ? "place.help-drag" : "place.help"];
+        _help.Text = (_water is null ? "" : $"{_water}\n") + Texts[Placer.HasDrag(type) ? "place.help-drag" : "place.help"];
     }
 
     // A small plate that rises from the place of the order.
@@ -117,12 +120,12 @@ internal sealed partial class PointerWords : Control
     {
         var isNo = answer == Answer.No;
         var plate = Style.Quiet(new PanelContainer());
-        var box = Style.Box(isNo ? new Color("fbe9df") : new Color(Style.Marble, 0.94f), isNo ? Style.Bad : Style.Bronze, 9, 1);
+        var box = Style.Box(isNo ? new Color("fbe9df") : new Color(Style.Marble, 0.94f), isNo ? Style.Bad : new Color(Style.BronzeDark, 0.55f));
         box.SetContentMarginAll(4);
         box.ContentMarginLeft = box.ContentMarginRight = 10;
         plate.AddThemeStyleboxOverride("panel", box);
         var sign = answer switch { Answer.No => Sign.Warning, Answer.Go => Sign.Center, Answer.Carry => Sign.PutDown, _ => Sign.Build };
-        plate.AddChild(Style.Row(6, new Glyph(sign, 17, isNo ? Style.Bad : Style.Good), Style.Text(Texts[text], 15, isNo ? Style.Bad : Style.Ink)));
+        plate.AddChild(Style.Row(6, new Glyph(sign, 17, isNo ? Style.Bad : Style.Good), Style.Text(Texts[text], Style.Body, isNo ? Style.Bad : Style.Ink)));
         AddChild(plate);
 
         // A new answer replaces an old one, because the player reads only the last one.

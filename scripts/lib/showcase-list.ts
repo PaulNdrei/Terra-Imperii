@@ -98,6 +98,27 @@ export const showcase: readonly Item[] = [
     video: { seconds: 7, rate: 800, mostKilobytes: 900 },
   },
   {
+    ...picture,
+    name: "market",
+    // A right click sends the people of the south to the market, so it is full whatever the rules did before.
+    options: ["--scene=town", "--citizens=80", "--seed=1", "--play-for=884", "--time=16"],
+    steps: [
+      "view ground:22,24 75 0 62",
+      "wait 0.5",
+      "drag ground:0,0 ground:50,38",
+      "frames 3",
+      "right Market",
+      "key Esc",
+      "speed 12",
+      "wait 4",
+      "speed 1",
+      "view Market 15 25 40",
+      // Else a ring around the market shows that the mouse is on it.
+      "move 40,300",
+      "wait 7",
+    ],
+  },
+  {
     ...loop,
     name: "carry",
     options: ["--scene=village", "--citizens=24", "--play-for=130", "--time=16"],
@@ -137,12 +158,26 @@ export const showcase: readonly Item[] = [
   {
     ...picture,
     name: "lands",
-    // The page of a new game. The large map and its flags need a moment.
+    // The page of a new game. The large map and its marks need a moment.
     options: ["--menu=1", "--time=16"],
     steps: ["click menu.new", "wait 2", "click menu.place.athens", "wait 4"],
     width: 1400,
     quality: 72,
     languages: ["en", "es"],
+  },
+  {
+    ...picture,
+    name: "canal",
+    // The village of a dry land. Its canal goes from the river to the field, and only the ground near the water is green.
+    options: ["--map=alexandria", "--time=9.5", "--season=0.3"],
+    steps: ["view ground:34,4 92 -62 34", "wait 2"],
+  },
+  {
+    ...picture,
+    name: "explore",
+    // The paths and the river end where nobody was yet.
+    options: ["--vision=explore", "--scene=village", "--play-for=60", "--time=16"],
+    steps: ["view ground:4,-4 200 30 36", "wait 6"],
   },
   {
     ...loop,
@@ -164,6 +199,16 @@ export const showcase: readonly Item[] = [
       "wait 5",
     ],
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
+    name: "wish",
+    // The first wish of the town, just after its goals.
+    options: ["--scene=town", "--play-for=500", "--time=11"],
+    steps: ["click part:HintSkip", "until wishes:3 60", "click part:Wish0", "expect wish:1", "wait 2.5"],
+    width: 1400,
+    quality: 66,
     languages: ["en", "es"],
   },
   {

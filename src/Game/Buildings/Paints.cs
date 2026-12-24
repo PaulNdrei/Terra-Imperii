@@ -16,6 +16,8 @@ internal sealed class Paints
         _clouds = CloudsOf(land) ?? Variant.From<Texture2D>(new GradientTexture2D());
         Solid = Make("res://Buildings/painted.gdshader");
         Fading = Make("res://Buildings/fading.gdshader");
+        Theirs = Make("res://Buildings/fading.gdshader");
+        Theirs.SetShaderParameter("is_theirs", true);
         Ghost = Make("res://Buildings/ghost.gdshader");
         Yard = Make("res://Farms/soil.gdshader");
         Yard.SetShaderParameter("rows", 0f);
@@ -27,6 +29,9 @@ internal sealed class Paints
 
     /// <summary>Only for a thing that comes or goes, because it costs more.</summary>
     public ShaderMaterial Fading { get; }
+
+    /// <summary>Goods of others, which go away where nobody looks.</summary>
+    public ShaderMaterial Theirs { get; }
 
     public ShaderMaterial Ghost { get; }
 

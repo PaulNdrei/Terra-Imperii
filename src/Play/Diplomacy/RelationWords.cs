@@ -5,6 +5,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Sight;
 
 namespace Terra.Play.Diplomacy;
 
@@ -25,7 +26,8 @@ public sealed record RelationMeter(
 
 /// <summary>A trade that goes on, or a payment in some trips.</summary>
 /// <param name="IsWaiting">No carrier comes today. The state says why.</param>
-public sealed record Deal(int Id, Load Brings, Load Takes, string Text, string State, bool CanEnd, bool IsWaiting = false);
+/// <param name="IsView">It is no trade: the two cities share what they see.</param>
+public sealed record Deal(int Id, Load Brings, Load Takes, string Text, string State, bool CanEnd, bool IsWaiting = false, bool IsView = false);
 
 /// <summary>A gift that one person can carry.</summary>
 /// <param name="Effects">Everything that it changes, such as the trust and the anger about trees.</param>
@@ -45,7 +47,7 @@ public static class RelationWords
     private static readonly Good[] Presents = [.. GoodKinds.Traded.OrderBy(good => GoodKinds.Foods.IndexOf(good) is >= 0 and var at ? at : GoodKinds.Count)];
 
     // A place on the map does not answer these. The page does.
-    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies"];
+    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded"];
 
     /// <summary>A click on this notice opens the page of the relation.</summary>
     public static bool IsOnThePage(Notice notice) => OnThePage.Contains(notice.Key);
@@ -60,8 +62,8 @@ public static class RelationWords
     {
         var relation = Relations.Of(world, city, Ownership.FirstCity);
         var name = Name(world, city);
-        var open = Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Place != 0 && item.Grievance.Talks != Talks.Settled);
-        return !Ownership.HasPeople(world, city) ? texts["summary.empty", name]
+        var open = Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Talks != Talks.Settled && Grievances.BuildingOf(world, item.Grievance) != null);
+        return NeighborNews.IsEmpty(world, city) ? texts["summary.empty", name]
             : MessengerWords.Waiting(world) is not null ? texts["summary.waits", name]
             : MessengerWords.IsAnswerOnTheWay(world) ? texts["summary.answer", name]
             : relation.LastMessage < 0 ? texts["summary.unknown", name]
@@ -69,7 +71,7 @@ public static class RelationWords
             : open > 0 ? texts["summary.land", open, name]
             : relation.Trust >= Friend ? texts["summary.friend", name]
             : relation.Trust <= Doubt ? texts["summary.doubt", name]
-            : Deals(world, texts, city).Where(deal => deal.CanEnd).ToArray() is { Length: > 0 } deals
+            : Deals(world, texts, city).Where(deal => deal is { CanEnd: true, IsView: false }).ToArray() is { Length: > 0 } deals
                 ? texts[deals.All(deal => deal.IsWaiting) ? "summary.trade-waits" : "summary.trade", name]
             : texts["summary.calm", name];
     }
@@ -85,7 +87,7 @@ public static class RelationWords
     /// <summary>The line below the name of the city.</summary>
     public static (string Text, bool IsBad) StanceOf(World world, Texts texts, int city)
     {
-        var isEmpty = !Ownership.HasPeople(world, city);
+        var isEmpty = NeighborNews.IsEmpty(world, city);
         var stance = Relations.Of(world, city, Ownership.FirstCity).Stance;
         return (texts[isEmpty ? "stance.empty" : $"stance.{stance}"], !isEmpty && stance == Stance.Closed);
     }
@@ -98,7 +100,7 @@ public static class RelationWords
     public static Level LevelOf(World world, int city)
     {
         var relation = Relations.Of(world, city, Ownership.FirstCity);
-        return !Ownership.HasPeople(world, city) ? Level.Low
+        return NeighborNews.IsEmpty(world, city) ? Level.Low
             : relation.Stance == Stance.Closed ? Level.Bad
             : relation.Trust <= Doubt || Grievances.Total(world, city, Ownership.FirstCity) >= Some ? Level.Low
             : Level.Good;
@@ -114,7 +116,7 @@ public static class RelationWords
         IReadOnlyList<Reason> Why(RelationPart part) =>
         [
             .. relation.Reasons.Items.Where(reason => reason.Part == part && reason.Points != 0)
-                .OrderByDescending(reason => Math.Abs(reason.Tenths)).Select(reason => new Reason(texts[reason.Key], reason.Points)),
+                .OrderByDescending(reason => Math.Abs(reason.Tenths)).Select(reason => new Reason(ReasonText(world, texts, city, reason), reason.Points)),
         ];
         RelationMeter Meter(string name, int value, int least, int step, Level level, Func<RelationMark, int> of, IReadOnlyList<Reason> why)
         {
@@ -135,12 +137,20 @@ public static class RelationWords
 
     public static IReadOnlyList<Deal> Deals(World world, Texts texts, int city) =>
     [
-        .. world.All<Agreement>().Where(item => item.Component is { IsAgreed: true, Partner: Ownership.FirstCity } && item.Component.Carrier == city && Ownership.HasPeople(world, city))
+        .. world.All<Agreement>().Where(item => item.Component is { IsAgreed: true, Partner: Ownership.FirstCity } && item.Component.Carrier == city && !NeighborNews.IsEmpty(world, city))
             .Select(item => DealOf(texts, item.Entity.Id, item.Component)),
+        .. world.All<SharedView>().Where(item => item.Component is { To: Ownership.FirstCity } && item.Component.From == city)
+            .Select(item => new Deal(item.Entity.Id, Load.None, Load.None, texts["deal.view"], texts["deal.view.until", CityWords.Date(texts, item.Component.Until)], true, IsView: true)),
     ];
 
+    /// <summary>What the player can hope for when there is no agreement, or null.</summary>
+    public static string? NextDeal(World world, Texts texts, IReadOnlyList<Deal> deals) =>
+        deals.Count == 0 ? texts["deal.none"]
+        : Vision.Of(world).IsAbsolute || deals.Any(deal => deal.IsView) ? null
+        : texts["deal.view.none"];
+
     /// <summary>The gifts that our stores allow. It copies the world for each one, so do not ask in each picture.</summary>
-    public static IReadOnlyList<GiftOffer> Gifts(World world, Texts texts, int city) => !Ownership.HasPeople(world, city) ? [] :
+    public static IReadOnlyList<GiftOffer> Gifts(World world, Texts texts, int city) => NeighborNews.IsEmpty(world, city) ? [] :
     [
         .. Presents.Select(good => Forecast.GiftOf(world, good)).OfType<Load>()
             .Select(load => (Load: load, Forecast: Forecast.OfGift(world, city, load)))
@@ -150,7 +160,8 @@ public static class RelationWords
     ];
 
     /// <summary>Why nobody can carry a gift now, or null.</summary>
-    public static string? GiftObstacle(World world, Texts texts) => Envoys.CanGo(world, Ownership.FirstCity) ? null : texts["page.gifts.nobody"];
+    public static string? GiftObstacle(World world, Texts texts, int city) =>
+        !Sights.Knows(world, Ownership.FirstCity, city) ? texts["refusal.NotMet"] : Envoys.CanGo(world, Ownership.FirstCity) ? null : texts["page.gifts.nobody"];
 
     // A payment in some trips is no trade. The player cannot end it here, because half a payment settles nothing.
     private static Deal DealOf(Texts texts, int id, Agreement deal) => deal.Owed > 0
@@ -165,6 +176,17 @@ public static class RelationWords
 
     private static int Step(int value) => value < Some ? 0 : value < Much ? 1 : 2;
 
+    // With fog, they can only believe what they saw or heard, and the player wants to know from whom.
+    private static string ReasonText(World world, Texts texts, int city, RelationReason reason) => reason.Cause switch
+    {
+        RelationCause.Larger when !Vision.Of(world).IsAbsolute => texts["relation.Larger.seen"],
+        RelationCause.BuildsClose when Rumors.LastClose(world, city, Ownership.FirstCity) is { } last =>
+            $"{texts[reason.Key]}. {Told(texts, last, texts["told.building", BuildingWords.NameInside(world, texts, last.Building)])}",
+        _ => texts[reason.Key],
+    };
+
+    private static string Told(Texts texts, KnownBuilding building, string what) => texts[$"told.{building.Told}", what];
+
     private static string Wrong(World world, Texts texts, Entity entity, Grievance wrong)
     {
         var zone = texts[$"zone.{wrong.Zone}"];
@@ -176,8 +198,13 @@ public static class RelationWords
         {
             return texts["wrong.Violence", zone];
         }
-        return world.TryGet<Building>(new(wrong.Place), out var building)
-            ? texts["wrong.Building", BuildingWords.Name(world, texts, building), zone, texts[$"talks.{MessengerWords.Talk(world, entity) ?? $"{wrong.Talks}"}"]]
-            : texts["wrong.past", zone];
+        if (!world.TryGet<Building>(new(wrong.Place), out var building))
+        {
+            return texts[wrong.Place != 0 && !Vision.Of(world).IsAbsolute ? "wrong.unseen" : "wrong.past", zone];
+        }
+        var talks = texts[$"talks.{MessengerWords.Talk(world, entity) ?? $"{wrong.Talks}"}"];
+        return texts[
+            "wrong.Building", BuildingWords.Name(world, texts, building), zone,
+            Rumors.Of(world, wrong.Victim, wrong.Place) is { } rumor ? $"{Told(texts, rumor, texts["told.it"])}. {talks}" : talks];
     }
 }

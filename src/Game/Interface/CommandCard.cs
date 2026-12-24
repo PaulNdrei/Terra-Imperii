@@ -15,8 +15,8 @@ namespace Terra.Game.Interface;
 internal sealed partial class CommandCard : MarblePlate
 {
     private const float Slot = 66;
-    private const float Gap = 6;
-    private const float Border = 32;
+    private const float Gap = 4;
+    private const float Border = 36;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -25,7 +25,7 @@ internal sealed partial class CommandCard : MarblePlate
     private KeyChoice? _shownKeys;
 
     public CommandCard(PlayState play, IconStudio studio)
-        : base(true, 9, 5)
+        : base(11)
     {
         (_play, _studio) = (play, studio);
         play.KeyUsed += action =>
@@ -35,6 +35,7 @@ internal sealed partial class CommandCard : MarblePlate
                 button.Flash();
             }
         };
+        Visible = false;
     }
 
     public CommandCard()
@@ -49,6 +50,7 @@ internal sealed partial class CommandCard : MarblePlate
 
     public void Refresh()
     {
+        IsOpen = _play.Mode != Mode.Leading;
         var isMenu = _play.Mode is Mode.Menu or Mode.Placing or Mode.Replacing;
         if (isMenu)
         {
@@ -94,8 +96,8 @@ internal sealed partial class CommandCard : MarblePlate
             _buttons[action] = button;
             grid.AddChild(button);
         }
-        grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: "Esc") });
-        var tabs = Style.Row(4, Style.Text(Texts.KeyOf(KeyActions.NextPage), 12, Style.SoftInk));
+        grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: "Esc") });
+        List<Control> tabs = [];
         for (var i = 0; i < BuildMenu.Pages.Count; i++)
         {
             var number = i;
@@ -103,13 +105,13 @@ internal sealed partial class CommandCard : MarblePlate
             {
                 continue;
             }
-            tabs.AddChild(TipLayer.For(
+            tabs.Add(TipLayer.For(
                 new PageTab(Texts[$"menu.{BuildMenu.Pages[i].Name}"], i == _play.Page, () => _play.Turn(number)) { Name = $"Page{i}" },
                 () => new(Texts["menu.page"], Texts[BuildMenu.PagesHelp(_play.World)], Key: Texts.KeyOf(KeyActions.NextPage))));
         }
-        var title = Style.Text(Texts[isChange ? "command.replace" : "command.build"], 17, Style.TerracottaDark, true);
+        var title = Style.Text(Texts[isChange ? "command.replace" : "command.build"], Style.Name, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        return Style.Column(6, Style.Row(8, title, tabs), grid);
+        return Style.Column(6, Style.Row(8, title, Style.KeyChip(Texts.KeyOf(KeyActions.NextPage)), new SlotStrip(tabs)), grid);
     }
 
     private Tip TipOf(Design design, KeyAction action)
@@ -130,7 +132,7 @@ internal sealed partial class CommandCard : MarblePlate
         return new(
             BuildingWords.Name(Texts, design),
             (design.People is { } people ? Texts.In(people) : Texts)[$"about.{design.Type}"] + (recipe is null ? "" : $"\n{recipe}"),
-            Texts["price", BuildingWords.Price(Texts, kind.Cost)],
+            BuildingWords.Costs(Texts, kind.Cost),
             fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, design) is { } unknown ? unknown : missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
             Texts.KeyOf(action));
     }
@@ -147,12 +149,13 @@ internal sealed partial class CommandCard : MarblePlate
             var action = KeyActions.Of(command);
             var button = new SlotButton(Slot, Texts.KeyOf(action), () => _play.Do(command), sign: Enum.Parse<Sign>($"{command}"))
             {
+                IsBare = true,
                 Tip = () => new(Texts[$"command.{command}"], Texts[$"command.{command}.help"], Key: Texts.KeyOf(action)),
             };
             _buttons[action] = button;
             row.AddChild(button);
         }
-        var build = new SlotButton(Slot, Texts.KeyOf(KeyActions.Build), _play.ToggleMenu, _studio.Of(new Design(BuildingType.Hut))) { Tip = () => new(Texts["command.build"], Texts["command.build.help"], Key: Texts.KeyOf(KeyActions.Build)) };
+        var build = new SlotButton(Slot, Texts.KeyOf(KeyActions.Build), _play.ToggleMenu, _studio.Of(new Design(BuildingType.Hut))) { IsBare = true, Tip = () => new(Texts["command.build"], Texts["command.build.help"], Key: Texts.KeyOf(KeyActions.Build)) };
         _buttons[KeyActions.Build] = build;
         row.AddChild(build);
         return row;
@@ -174,10 +177,10 @@ internal sealed partial class EmptySlot : Control
     }
 
     public override void _Draw() =>
-        DrawStyleBox(Style.Box(new Color(Style.MarbleShade, 0.45f), new Color(Style.Bronze, 0.3f), 5, 1), new Rect2(Vector2.One, Size - (Vector2.One * 2)));
+        DrawStyleBox(Style.Box(new Color(Style.MarbleShade, 0.45f), Colors.Transparent, Style.Round, 0), new Rect2(Vector2.One, Size - (Vector2.One * 2)));
 }
 
-/// <summary>The name of a page of the menu. The open page has the color of clay.</summary>
+/// <summary>The name of a page of the menu. The open page has the color of a chosen button.</summary>
 internal sealed partial class PageTab : PanelContainer
 {
     private readonly Action _press;
@@ -187,15 +190,22 @@ internal sealed partial class PageTab : PanelContainer
     {
     }
 
-    public PageTab(string text, bool isOpen, Action press, int size = 14)
+    public PageTab(string text, bool isOpen, Action press, int size = Style.Small)
     {
         _press = press;
-        var box = Style.Box(isOpen ? Style.Terracotta : Style.MarbleShade, isOpen ? Style.TerracottaDark : Style.Bronze, 4, 1);
-        box.SetContentMarginAll(2);
-        box.ContentMarginLeft = box.ContentMarginRight = 9;
-        AddThemeStyleboxOverride("panel", box);
+        void Paint(bool isLight)
+        {
+            var box = Style.Box(isOpen ? Style.StoneActive : isLight ? Style.StoneLight : Colors.Transparent, isOpen || isLight ? Style.Terracotta : Colors.Transparent);
+            box.SetContentMarginAll(2);
+            box.ContentMarginLeft = box.ContentMarginRight = 9;
+            AddThemeStyleboxOverride("panel", box);
+        }
+
+        Paint(false);
+        MouseEntered += () => Paint(true);
+        MouseExited += () => Paint(false);
         MouseDefaultCursorShape = CursorShape.PointingHand;
-        AddChild(Style.Text(text, size, isOpen ? Style.Marble : Style.SoftInk));
+        AddChild(Style.Text(text, size, isOpen ? Style.Ink : Style.SoftInk));
     }
 
     public override void _GuiInput(InputEvent @event)

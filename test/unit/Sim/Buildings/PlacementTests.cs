@@ -5,6 +5,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
 using Xunit;
 
 namespace Terra.Sim.Tests.Buildings;
@@ -92,9 +93,9 @@ public sealed class PlacementTests
     public void Crops_grow_faster_on_fertile_ground()
     {
         var (good, poor) = (new Plot(1, 90, 0), new Plot(1, 30, 0));
-        Assert.Equal(PlotStage.Ripe, good.Stage(5_100));
-        Assert.True(poor.Growth(5_100) < 400);
-        Assert.Equal(PlotStage.Bare, new Plot(1, 90, -1).Stage(5_100));
+        Assert.Equal(PlotStage.Ripe, good.Stage(5_100, Climate.Wet));
+        Assert.True(poor.Growth(5_100, Climate.Wet) < 400);
+        Assert.Equal(PlotStage.Bare, new Plot(1, 90, -1).Stage(5_100, Climate.Wet));
     }
 
     [Fact]

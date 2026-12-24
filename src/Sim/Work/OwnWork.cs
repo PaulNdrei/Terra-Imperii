@@ -8,6 +8,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
+using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -15,7 +16,7 @@ using Terra.Sim.Terrain;
 namespace Terra.Sim.Work;
 
 /// <summary>Finds the next piece of work for a person in the own workplace.</summary>
-internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees, Territory territory)
+internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees, KnownBorders borders)
 {
     /// <summary>With this many logs on the ground near the camp, the cutters help to carry.</summary>
     private const int MostLogs = 4;
@@ -67,13 +68,13 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         {
             _logs[camp.Id] = logs = LogsOnTheGround(building.Middle, Ownership.Of(world, camp));
         }
-        if (logs >= MostLogs)
+        if (logs >= MostLogs && Ownership.Of(world, camp) is var city && (HasPlaceForLogs(city, building.Entrance) || Supply.HasWinterLogs(world, city)))
         {
             return null;
         }
         var here = Cell.Of(world.Get<Position>(person));
         var door = building.Entrance;
-        var isFree = Woods.FreeFor(world, camp, territory);
+        var isFree = Woods.FreeFor(world, camp, borders);
         var (best, tree) = (int.MaxValue, 0);
         foreach (var (entity, cell) in trees.Read(world))
         {
@@ -97,6 +98,12 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         }
         return tree == 0 ? null : Promise(new(ErrandKind.Chop, tree));
     }
+
+    // With full shelves, and no home or site that takes a log, nobody can carry one. Then the camp still cuts what the
+    // homes miss.
+    private bool HasPlaceForLogs(int city, Cell camp) => Ownership.All<Stock>(world, city).Any(item => ledger.Room(item.Entity, Good.Wood) > 0
+        && (Storage.IsStore(world, item.Entity) || world.Has<Site>(item.Entity) || world.Has<Household>(item.Entity))
+        && ways.CanReach(world, camp, Reach.Goal(world, item.Entity)));
 
     private int LogsOnTheGround(Position camp, int city)
     {
@@ -123,7 +130,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         for (var i = 0; i < field.Cells.Count; i++)
         {
             var entity = field.Plot(i);
-            var stage = world.Get<Plot>(entity).Stage(world.Now);
+            var stage = world.Get<Plot>(entity).Stage(world);
             var reap = stage == PlotStage.Ripe && canReap;
             if ((!reap && (stage != PlotStage.Bare || isWinter || hands.Load != Good.None)) || ledger.Claims(entity.Id) > 0)
             {

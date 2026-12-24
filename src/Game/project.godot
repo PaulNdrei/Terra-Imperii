@@ -38,6 +38,10 @@ change_clock={
 "type": "float",
 "value": 0.0
 }
+near_look={
+"type": "vec2",
+"value": Vector2(16.8, 28)
+}
 season={
 "type": "float",
 "value": 0.15
@@ -89,6 +93,18 @@ worn_change={
 worn_length={
 "type": "float",
 "value": 1.0
+}
+sight_map={
+"type": "sampler2D",
+"value": ""
+}
+sight_change={
+"type": "float",
+"value": -1.0
+}
+sight_grid={
+"type": "vec3",
+"value": Vector3(8, 1, 1)
 }
 shape_map={
 "type": "sampler2D",

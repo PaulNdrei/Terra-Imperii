@@ -1,16 +1,22 @@
 // The look of every plant with a mesh. A shader that defines NEAR also hides a tree in front of the camera. With FALLING,
-// it is a tree that falls: it has no foot, and its branches go away until only the trunk is there.
+// it is a tree that falls: it has no foot, and its branches go away until only the trunk is there. With THINS, it is a
+// near crown that loses its leaves in small groups.
 #include "common.gdshaderinc"
 #include "change.gdshaderinc"
 
 // True for a bush, a flower and high grass, which go away under many feet. A tree stays.
 uniform bool is_low = false;
+#ifdef NEAR
+// Where the look of a near crown begins to go away, and where it is gone. `NearLeaves.LookAt` gives both.
+global uniform vec2 near_look;
+#endif
 
 varying vec3 place;
 varying float leaf;
 varying float cloud;
 varying vec3 turned;
 varying float mist;
+varying flat vec2 sight;
 // The light of a lamp is on the ground, so the top of a tree gets less of it.
 varying float lamp_part;
 // 1 for a tree that loses its leaves in winter.
@@ -32,8 +38,20 @@ uniform vec3 core = vec3(0.0, 0.0, 0.3);
 uniform float core_top = 4.0;
 // 1 at the last blow: a tree that was hidden for the camera comes back softly.
 uniform float hides = 0.0;
-varying vec3 spot;
 varying float leafy;
+#endif
+#if defined(FALLING) || defined(THINS)
+// The place in the tree and its side, and the part of the leaves that the winter takes.
+varying vec3 spot;
+varying vec3 spot_side;
+varying float thin;
+
+// The winter takes the leaves in groups. It lays the pattern on each side of the crown, so that no group gets long.
+bool is_bare(vec3 at, vec3 way, vec2 pixel) {
+	vec3 side = abs(way);
+	vec2 around = side.y > max(side.x, side.z) ? at.xz : side.x > side.z ? at.zy : at.xy;
+	return thin > smoothstep(0.25, 0.75, texture(noise_map, around * 0.42).g) * 0.8 + grain(pixel) * 0.2;
+}
 #endif
 
 float any_of(vec3 root) {
@@ -55,17 +73,24 @@ void vertex() {
 #else
 	VERTEX *= grown(INSTANCE_CUSTOM.a);
 #endif
-	VERTEX *= is_low ? untrodden(root.xz) : 1.0;
+	VERTEX *= (is_low ? untrodden(root.xz) : 1.0) * drawn(root.xz);
+	sight = sight_at(root.xz);
 	float any = any_of(root);
 	float is_limb = step(0.14, UV.y) * step(UV.y, 0.18);
 	float bare = falls * winter() * (1.0 - is_limb);
 #ifdef FALLING
-	spot = VERTEX;
 	leafy = step(0.5, COLOR.a);
 #endif
 	bare *= step(0.1, leaf);
-	// The crown of a near tree goes away while its limbs grow. A far tree only gets thinner. TreeMeshes gives the marks.
-	float back = max(bare * (UV.y < 0.13 ? 1.0 : 0.26), is_limb * falls * (1.0 - smoothstep(0.0, 0.8, winter())));
+	// The limbs of a near tree grow first, inside its crown. Then the crown gets more and more holes, and stays at its
+	// place. A far tree has no limbs, so its crown shrinks a little. TreeMeshes gives the marks.
+	float is_far = step(0.13, UV.y);
+#if defined(FALLING) || defined(THINS)
+	spot = VERTEX;
+	spot_side = NORMAL;
+	thin = bare * (1.0 - is_far) * 1.01;
+#endif
+	float back = max(bare * is_far * 0.26, is_limb * falls * (1.0 - smoothstep(0.0, 0.3, winter())));
 	VERTEX = mix(VERTEX, vec3(0.0, 3.3, 0.0), back);
 #ifdef FALLING
 	// The leaves and the limbs become smaller, until they are in the trunk.
@@ -77,10 +102,12 @@ void vertex() {
 #endif
 	vec3 gold = mix(vec3(0.86, 0.62, 0.20), vec3(0.78, 0.34, 0.14), smoothstep(0.35, 0.75, any));
 	float light_part = dot(COLOR.rgb, vec3(0.4, 0.5, 0.1));
-	float turning = falls * leaf * smoothstep(any * 0.45, any * 0.45 + 0.5, autumn());
+	float turning = falls * leaf * smoothstep(any * 0.45, any * 0.45 + 0.5, gilded());
 	COLOR.rgb = mix(COLOR.rgb, gold * (0.35 + light_part * 1.35), turning);
 	COLOR.rgb = mix(COLOR.rgb, vec3(0.56, 0.48, 0.42) * (0.5 + light_part), bare);
 	COLOR.rgb = mix(COLOR.rgb, vec3(light_part) * vec3(0.96, 1.0, 0.92), leaf * winter() * 0.28 * (1.0 - falls));
+	float is_blade = step(0.03, UV.y) * step(UV.y, 0.09);
+	COLOR.rgb = mix(COLOR.rgb, vec3(0.92, 0.78, 0.50) * (0.25 + light_part), is_blade * (summer() * 0.25 + autumn() * 0.55 + winter() * 0.5));
 	cloud = cloud_light(root.xz);
 
 	// A slow wave of wind goes over the land, and each leaf also shakes a little.
@@ -119,6 +146,11 @@ void fragment() {
 		discard;
 	}
 #endif
+#if defined(FALLING) || defined(THINS)
+	if (is_bare(spot, spot_side, FRAGCOORD.xy)) {
+		discard;
+	}
+#endif
 #ifdef MIXED
 	if (is_mixed_out(FRAGCOORD.xy, mark)) {
 		discard;
@@ -130,13 +162,25 @@ void fragment() {
 	float far = length(VERTEX);
 	vec3 face = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
 	face *= dot(face, NORMAL) < 0.0 ? -1.0 : 1.0;
-	NORMAL = normalize(mix(NORMAL, face, 0.32 * (1.0 - smoothstep(50.0, 160.0, far))));
+	float edge = 0.32 * (1.0 - smoothstep(50.0, 160.0, far));
+#ifdef NEAR
+	// Only the nearest trees have leaves of their own. This part ends before they change to the next detail.
+	float near = is_low ? 0.0 : 1.0 - smoothstep(near_look.x, near_look.y, far);
+	edge *= 1.0 - near * 0.5;
+#endif
+	NORMAL = normalize(mix(NORMAL, face, edge));
 
 	// Dabs of light and dark, as from a brush.
 	vec3 side = abs(turned);
 	vec2 around = side.y > max(side.x, side.z) ? place.xz : side.x > side.z ? place.zy : place.xy;
 	float dabs = texture(noise_map, around / 6.0).b * 0.5 + texture(noise_map, around / 2.6 + 0.3).g * 0.5;
-	float dab = smoothstep(0.38, 0.62, dabs) * smoothstep(0.1, 0.4, leaf);
+	float dab = smoothstep(0.38, 0.62, dabs);
+#ifdef NEAR
+	// Large dabs make a near crown look like painted cloth. So they are as small as leaves there, and soft.
+	float small = dot(texture(noise_map, around / 1.1).gb, vec2(0.5));
+	dab = mix(dab, 0.5 + (smoothstep(0.42, 0.58, small) - 0.5) * mix(0.3, 1.2, smoothstep(near_look.x * 0.8, near_look.y, far)), near);
+#endif
+	dab *= smoothstep(0.1, 0.4, leaf);
 	vec3 color = COLOR.rgb * mix(0.88, 1.12, dab);
 	color.r += dab * 0.025 * step(0.1, leaf);
 	// Snow lies on the top of the leaves.
@@ -146,7 +190,7 @@ void fragment() {
 	ALBEDO = seen(paint);
 	ROUGHNESS = 1.0;
 	EMISSION = paint * lamp_light(place.xz) * lamp_part;
-	FOG = haze(place, CAMERA_POSITION_WORLD, mist);
+	FOG = haze_of(place, CAMERA_POSITION_WORLD, mist, sight);
 }
 
 void light() {

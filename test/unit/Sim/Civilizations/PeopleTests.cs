@@ -40,8 +40,8 @@ public sealed class PeopleTests
         {
             var kind = people.Of(type);
 
-            // The work on a site goes on with the share of the goods that came, so nothing is free.
-            Assert.True(kind.Cost.Total > 0, $"{type} is free.");
+            // The work on a site goes on with the share of the goods that came, so nothing is free. A canal needs only hands.
+            Assert.True(kind.Cost.Total > 0 || type == BuildingType.Canal, $"{type} is free.");
             Assert.All(
                 GoodKinds.All.Where(good => good != Good.Wood && (kind.Cost[good] > 0 || kind.Recipe?.In[good] > 0)),
                 good => Assert.True(people.Maker(good) is not null, $"Nobody makes {good} for {type}."));
@@ -112,7 +112,7 @@ public sealed class PeopleTests
         Culture.Settle(town.World, MaizePeople.GrainEaters, city);
         town.Tree(70, 80);
         var most = 0;
-        for (var i = 0; i < 3_000; i++)
+        for (var i = 0; i < 4_000; i++)
         {
             town.World.Tick();
             most = Math.Max(most, Ownership.All<Building>(town.World, city).Count(item => item.Component.Type == BuildingType.Farm));

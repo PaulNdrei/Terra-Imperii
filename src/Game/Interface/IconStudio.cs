@@ -1,6 +1,8 @@
 using Godot;
 using Terra.Game.Buildings;
+using Terra.Game.Water;
 using Terra.Game.Goods;
+using Terra.Play.Build;
 using Terra.Game.People;
 using Terra.Game.Shell;
 using Terra.Sim.Buildings;
@@ -20,8 +22,10 @@ internal sealed partial class IconStudio : Node
     private readonly List<(SubViewport Room, ImageTexture Photo, int Frame)> _open = [];
     private readonly StandardMaterial3D _paint = new() { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1 };
     private readonly ShaderMaterial _road;
+    private readonly ShaderMaterial[] _canal = [];
     private readonly Queue<(int Id, Look Look, ImageTexture Photo)> _portraits = [];
     private ImageTexture? _sitting;
+    private Image? _shadow;
     private int _waited;
     private SubViewport? _booth;
     private Crowd? _sitter;
@@ -36,6 +40,11 @@ internal sealed partial class IconStudio : Node
     {
         _road = paints.Make("res://Buildings/road.gdshader");
         _road.SetShaderParameter("is_photo", true);
+        _canal = [paints.Make("res://Water/bank.gdshader"), paints.Make("res://Water/canal_water.gdshader")];
+        foreach (var material in _canal)
+        {
+            material.SetShaderParameter("is_photo", true);
+        }
     }
 
     /// <summary>A building as the city makes it.</summary>
@@ -45,7 +54,9 @@ internal sealed partial class IconStudio : Node
     public Texture2D Of(Building building) => Of(building.Type, building.Builders);
 
     private ImageTexture Of(BuildingType type, Civilization builders) => Photo(
-        (type, builders), () => type == BuildingType.Road ? Road() : House(BuildingModel.Of(type, builders)), type == BuildingType.Road ? 0.75f : 0.6f);
+        (type, builders),
+        () => type switch { BuildingType.Road => Road(), BuildingType.Canal => CanalMesh.Photo(_canal), _ when BuildingKinds.Of(type, builders).Deck is not null => Bridge(ModelNames.Of(type, builders)), _ => House(BuildingModel.Of(type, builders)) },
+        type is BuildingType.Road or BuildingType.Canal ? 0.75f : 0.6f);
 
     /// <summary>A good as the city makes it.</summary>
     public Texture2D Of(Good good) => Of(good, CityLook.Civilization);
@@ -62,7 +73,9 @@ internal sealed partial class IconStudio : Node
         {
             return known;
         }
-        var photo = Empty();
+
+        // Each person needs a texture of their own, because the real picture takes its place later.
+        var photo = ImageTexture.CreateFromImage(_shadow ??= Shadow());
         _portraits.Enqueue((id, look, photo));
         return _photos[look] = photo;
     }
@@ -129,6 +142,24 @@ internal sealed partial class IconStudio : Node
 
     private static ImageTexture Empty() => ImageTexture.CreateFromImage(Image.CreateEmpty(Pixels, Pixels, true, Image.Format.Rgba8));
 
+    // The soft form of a person, until the real picture comes. Many people need some moments, and an empty box looks broken.
+    private static Image Shadow()
+    {
+        var image = Image.CreateEmpty(Pixels, Pixels, true, Image.Format.Rgba8);
+        for (var y = 0; y < Pixels; y++)
+        {
+            for (var x = 0; x < Pixels; x++)
+            {
+                var at = new Vector2(x - (Pixels / 2f), y);
+                var head = at.DistanceTo(new(0, Pixels * 0.40f)) - (Pixels * 0.15f);
+                var body = (new Vector2(at.X, (at.Y - Pixels) * 0.9f).Length()) - (Pixels * 0.34f);
+                image.SetPixel(x, y, new Color(Style.SoftInk, 0.25f * Mathf.Clamp(0.5f - Mathf.Min(head, body), 0, 1)));
+            }
+        }
+        image.GenerateMipmaps();
+        return image;
+    }
+
     private static SubViewport Room()
     {
         var room = new SubViewport
@@ -183,6 +214,13 @@ internal sealed partial class IconStudio : Node
         {
             node.AddChild(new MeshInstance3D { Mesh = model.Part(part), MaterialOverride = _paint });
         }
+        return node;
+    }
+
+    private Node3D Bridge(string model)
+    {
+        var node = new Node3D();
+        node.AddChild(new MeshInstance3D { Mesh = DeckMeshes.Photo(DeckPieces.Of(model)), MaterialOverride = _paint });
         return node;
     }
 

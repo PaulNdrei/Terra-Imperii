@@ -1,6 +1,7 @@
 using System.Globalization;
 using Godot;
 using Terra.Game.Camera;
+using Terra.Game.Interface;
 using Terra.Play.Cities;
 using Terra.Play.Selections;
 using Terra.Play.Words;
@@ -16,6 +17,8 @@ using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
+using SimLand = Terra.Sim.Terrain.Land;
 
 namespace Terra.Game.Play;
 
@@ -29,6 +32,8 @@ internal sealed partial class Robot
     private int _watched;
     private int _jumps;
     private int _heads;
+    private CameraView _way;
+    private bool _isPulled;
 
     // The seconds of the game. A video is slower than a real clock, so a limit must not count real seconds.
     private double _passed;
@@ -66,7 +71,8 @@ internal sealed partial class Robot
             case "watch":
                 // From now on, `expect steady` says that the camera behind the body never jumped, and `expect clear` that no
                 // head filled the picture.
-                (_jumps, _heads) = (0, 0);
+                // `expect led` says that the camera of a menu stayed on its way.
+                (_jumps, _heads, _way, _isPulled) = (0, 0, play.Camera.Shown, false);
                 return true;
             default:
                 return false;
@@ -76,6 +82,10 @@ internal sealed partial class Robot
     // The camera can come nearer or go farther in each picture, but only at a speed that the eye can follow.
     private void Watch(double delta)
     {
+        // Only the menu may turn it, and slowly. Everything else stays.
+        var (now, seen) = (play.Camera.View, play.Camera.Shown);
+        _isPulled |= new Vector2(seen.X - _way.X, seen.Z - _way.Z).Length() > 0.05f || Mathf.Abs((seen.Zoom / _way.Zoom) - 1) > 0.001f
+            || Mathf.Abs(seen.Tilt - _way.Tilt) > 0.001f || Mathf.Abs(seen.Turn - now.Turn) > 0.005f;
         var step = direct.Person == _watched ? Mathf.Abs(direct.CameraDistance - _distance) : 0;
         (_watched, _distance) = (direct.Person, direct.CameraDistance);
         if (step > (FastestCamera * delta) + 0.05)
@@ -223,7 +233,17 @@ internal sealed partial class Robot
 
     // A part of a panel by its name, such as `Notice0`, `Relative0`, `Home`, `Resident0` or `Page1`.
     private Control? Part(string name) =>
-        GetParent().FindChildren(name, owned: false).OfType<Control>().FirstOrDefault(part => part.IsVisibleInTree());
+        GetParent().FindChildren(name, owned: false).OfType<Control>().FirstOrDefault(part => part.IsVisibleInTree() && !IsClosing(part));
+
+    // It is on the screen for a moment, but the player cannot use it any more.
+    private static bool IsClosing(Node? part)
+    {
+        while (part is not null and not MarblePlate)
+        {
+            part = part.GetParent();
+        }
+        return part is MarblePlate { MouseBehaviorRecursive: Control.MouseBehaviorRecursiveEnum.Disabled };
+    }
 
     // The people who do this now, such as `doing:Drink`.
     private IEnumerable<Entity> At(string deed) =>
@@ -269,7 +289,7 @@ internal sealed partial class Robot
         .Where(person => CanClick(person) && !(isOther && play.Selection.Has(person.Id)));
 
     // The nearest part of a field that waits for the harvest.
-    private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World.Now) == PlotStage.Ripe)
+    private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World) == PlotStage.Ripe)
         .Select(item => play.World.Get<Position>(item.Entity)).Select(at => new Vector2(at.X / 1000f, at.Z / 1000f))
         .MinBy(at => at.DistanceTo(direct.Place));
 
@@ -304,5 +324,22 @@ internal sealed partial class Robot
         var camera = GetViewport().GetCamera3D();
         var pixel = camera.UnprojectPosition(feet + (Vector3.Up * 0.9f));
         return GetViewport().GetVisibleRect().HasPoint(pixel) && pointer.At(camera, pixel).Target == person.Id;
+    }
+
+    // `quarry` is the nearest stone. `bank:20,30` is the dry ground at the river, as near as possible to that place.
+    private Vector2 Nature(string[] parts, Vector2 middle)
+    {
+        if (parts[0] == "quarry")
+        {
+            return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
+        }
+        var ground = play.World.All<SimLand>()[0].Component;
+        var wish = middle + Pair(parts[1]);
+        var banks = from r in Enumerable.Range(0, ground.Rows)
+                    from c in Enumerable.Range(0, ground.Columns)
+                    let cell = new Cell(c, r)
+                    where Enumerable.Range(0, 4).All(i => ground.CornerWater(c + (i % 2), r + (i / 2)) <= ground.CornerHeight(c + (i % 2), r + (i / 2))) && Canals.RiverBeside(ground, cell) is not null
+                    select new Vector2((c * 2) + 1, (r * 2) + 1);
+        return banks.MinBy(at => at.DistanceTo(wish));
     }
 }

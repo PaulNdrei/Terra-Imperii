@@ -182,10 +182,11 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
 
             // So many people of one family are at home now.
             "together" => Together().Max(home => home.Count) >= number,
+            // So many people with a load are on a bridge now.
+            "crossing" => world.Ours<Hands>().Count(item => item.Component.Load != Good.None && world.All<Building>().Any(floor => floor.Component.Kind.Deck != null && Crossings.IsOver(floor.Component, Cell.Of(world.Get<Position>(item.Entity))))) >= number,
             "born" => CityLog.Of(world).Born >= number,
             "left" => CityLog.Of(world).Left >= number,
             "near" => play.Camera.Target.DistanceTo(Ground(parts[1])) < number,
-            "hint" => play.Hints.Current == number,
             "site" => Count(world.Has<Site>) >= number,
             "down" => Count(world.Has<Demolition>) is var down && (number == 0 ? down == 0 : down >= number),
             "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
@@ -193,7 +194,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "workers" => world.Ours<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
             "steady" => _jumps == 0,
             "clear" => _heads == 0,
-            _ when (InBody(parts, number) ?? Life(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            "led" => !_isPulled,
+            _ when (InBody(parts, number) ?? Life(parts, number) ?? Plate(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -218,12 +220,12 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             return Part(text[5..])?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No part of a panel has the name {text[5..]}.");
         }
-        if (text.Split('.')[0] is "menu" or "together" or "saves" or "keys" or "letters" or "sounds" or "quality" or "screen" or "limit" or "setup" or "trip" or "credits")
+        if (text.Split('.')[0] is "menu" or "together" or "saves" or "keys" or "language" or "letters" or "sounds" or "quality" or "screen" or "limit" or "setup" or "trip" or "credits")
         {
             return MenuButton(text);
         }
         var at = Ground(text);
-        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : 1.2f;
+        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.Split(':')[0] is "ground" or "bridge" ? 0 : 1.2f;
         var floor = Kinds(text) is Thing.Adult ? _floor : land.SurfaceAt(at.X, at.Y);
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, floor + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
@@ -281,8 +283,17 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Door(world.Ours<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
             case "ripe":
                 return Ripe();
-            case "quarry":
-                return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
+            case "shore":
+                // `shore:0` and `shore:1` are the two ends of a bridge that nobody has ordered yet.
+                var wanted = DemoBridge.Find(world)!;
+                var cell = number == 0 ? wanted.Entrance : (wanted with { Turn = (wanted.Turn + 2) % 4 }).Entrance;
+                return new(cell.Center.X / 1000f, cell.Center.Z / 1000f);
+            case "bridge":
+                // `bridge:-4,2` is a place beside its middle.
+                var bridge = world.Ours<Building>().First(item => item.Component.Kind.Deck != null).Component.Middle;
+                return new Vector2(bridge.X / 1000f, bridge.Z / 1000f) + (parts.Length > 1 ? Pair(parts[1]) : Vector2.Zero);
+            case "quarry" or "bank":
+                return Nature(parts, middle);
             case "place":
                 // The nearest place where a building fits, such as `place:WoodCamp:-20,14`.
                 var wish = Pair(parts[2]);

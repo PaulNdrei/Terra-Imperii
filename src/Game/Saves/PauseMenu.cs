@@ -18,15 +18,11 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
     public override void _Ready()
     {
         base._Ready();
-        Visible = false;
-        var shade = new ColorRect { Color = new Color(0.1f, 0.06f, 0.03f, 0.35f) };
-        shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        Root.AddChild(Style.Quiet(shade));
-        Root.MoveChild(shade, 0);
+        (IsOpen, Visible) = (false, false);
         play.MenuAsked += Open;
         play.Said += text =>
         {
-            if (Visible)
+            if (IsOpen)
             {
                 Say(text);
             }
@@ -69,34 +65,38 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
             Page(
                 Texts["menu.title"],
                 [
-                    Style.Paragraph(Texts["together.goes-on"], PageWidth, 15, Style.SoftInk),
-                    Choice("menu.go-on", Close, 24, true),
-                    .. Together.IsGuest ? (Control[])[] : [Choice("menu.save", keeper.Save), Choice("menu.export", () => AskExport(keeper.Export))],
-                    Choice("menu.achievements", () => To(() => ShowAchievements(play.World))),
-                    Choice("menu.options", () => To(ShowOptions)),
-                    Choice(Together.IsGuest ? "together.leave" : "together.close", () => Leave(() => null)),
-                    Style.Paragraph(Texts[Together.IsGuest ? "together.leave.help" : "together.close.help"], PageWidth, 14, Style.SoftInk),
-                    .. Together.IsGuest || Together.Address.Length == 0 ? (Control[])[] : [Style.Paragraph(Texts["together.invite", Together.Address], PageWidth, 14)],
+                    Style.Paragraph(Texts["together.goes-on"], PageWidth, Style.Body, Style.SoftInk),
+                    Choice("menu.go-on", Close, Style.Head, true),
+                    .. Together.IsGuest ? (Control[])[] : [Item("menu.save", keeper.Save), Item("menu.export", () => AskExport(keeper.Export))],
+                    Item("menu.achievements", () => To(() => ShowAchievements(play.World))),
+                    Item("menu.options", () => To(ShowOptions)),
+                    Item(Together.IsGuest ? "together.leave" : "together.close", () => Leave(() => null)),
+                    Style.Paragraph(Texts[Together.IsGuest ? "together.leave.help" : "together.close.help"], PageWidth, Style.Body, Style.SoftInk),
+                    .. Together.IsGuest || Together.Address.Length == 0 ? (Control[])[] : [Style.Paragraph(Texts["together.invite", Together.Address], PageWidth, Style.Body)],
+                    Centered(Style.Text(Hud.NameWithVersion, Style.Small, Style.SoftInk)),
                 ]);
             return;
         }
         Page(
             Texts["menu.title"],
-            Choice("menu.go-on", Close, 24, true),
-            Choice("menu.save", keeper.Save),
-            Choice("menu.load", () => To(ShowLoad)),
-            Choice("menu.export", () => AskExport(keeper.Export)),
-            Choice("menu.achievements", () => To(() => ShowAchievements(play.World))),
-            Choice("menu.options", () => To(ShowOptions)),
-            Choice("menu.to-start", () => Leave(() => null)),
-            Choice("menu.save-quit", Quit));
+            Choice("menu.go-on", Close, Style.Head, true),
+            Style.Column(
+                0,
+                Item("menu.save", keeper.Save),
+                Item("menu.load", () => To(ShowLoad)),
+                Item("menu.export", () => AskExport(keeper.Export)),
+                Item("menu.achievements", () => To(() => ShowAchievements(play.World))),
+                Item("menu.options", () => To(ShowOptions)),
+                Item("menu.to-start", () => Leave(() => null)),
+                Item("menu.save-quit", Quit)),
+            Centered(Style.Text(Hud.NameWithVersion, Style.Small, Style.SoftInk)));
     }
 
     // The page of a win opens by itself. A key or a click that was meant for the city must not close it before the player
     // reads it.
     public override void _Input(InputEvent @event)
     {
-        if (Visible && _deaf > 0 && @event is (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
+        if (IsOpen && _deaf > 0 && @event is (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -113,7 +113,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
     /// <summary>Stops the time and shows a win. It is false when the menu is already open.</summary>
     public bool ShowWin(IReadOnlyList<Branch> branches, string city)
     {
-        if (Visible)
+        if (IsOpen)
         {
             return false;
         }
@@ -131,7 +131,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
 
     private void Open(Action page)
     {
-        if (Visible)
+        if (IsOpen)
         {
             return;
         }
@@ -139,17 +139,19 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         keeper.HeldSpeed = play.Clock.IsPaused ? 0 : play.Clock.Speed;
         play.Clock.IsPaused = true;
         play.Camera.SetProcess(false);
-        Visible = true;
+        play.Camera.SetProcessUnhandledInput(false);
+        IsOpen = play.IsMenuOpen = true;
         Go(page);
     }
 
     private void Close()
     {
-        Visible = false;
+        IsOpen = play.IsMenuOpen = false;
         play.Clock.IsPaused = keeper.HeldSpeed == 0;
         keeper.HeldSpeed = null;
         keeper.ForgetPicture();
         play.Camera.SetProcess(true);
+        play.Camera.SetProcessUnhandledInput(true);
     }
 
     private void Finish(Action leave)
@@ -168,10 +170,10 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         _isFirst = false;
         Page(
             Texts["saves.lost.ask"],
-            Style.Paragraph(Texts["saves.lost.help"], PageWidth, 16),
-            Choice("menu.try-again", () => Finish(leave), 24, true),
+            Style.Sentence(Texts["saves.lost.help"], PageWidth, Style.Lead),
+            Choice("menu.try-again", () => Finish(leave), Style.Head, true),
             Choice("menu.export", () => AskExport(keeper.Export)),
             Choice("menu.leave-lost", leave),
-            Choice("menu.back", () => Go(ShowFirst)));
+            Footer());
     }
 }

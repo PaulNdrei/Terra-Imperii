@@ -81,6 +81,14 @@ public enum Move : byte
     AimBow,
     ReleaseBow,
     Salute,
+
+    // --- Free time.
+
+    /// <summary>Stands with open hands to the sky.</summary>
+    Pray,
+
+    /// <summary>Bends over a table, points at a thing and thinks about it.</summary>
+    Browse,
 }
 
 /// <summary>What the right hand holds.</summary>
@@ -127,6 +135,12 @@ public enum Load : byte
     Block,
     Basket,
     BreadBasket,
+
+    /// <summary>A long thing in the arms. The crowd does not draw it, because it moves with its own place, such as a log of a bridge.</summary>
+    LongInArms,
+
+    /// <summary>A long thing or a rope on the shoulder. The crowd does not draw it.</summary>
+    LongOnShoulder,
 }
 
 /// <summary>One person at one tick of the rules.</summary>
@@ -142,6 +156,7 @@ public enum Load : byte
 /// <param name="Tool">In the right hand.</param>
 /// <param name="Load">In the arms or on the shoulder.</param>
 /// <param name="Left">In the left hand.</param>
+/// <param name="Shown">Below 1, a stranger comes into sight or goes out of it.</param>
 public readonly record struct PersonView(
     int Id,
     Vector3 Place,
@@ -151,7 +166,8 @@ public readonly record struct PersonView(
     float? Progress = null,
     Tool Tool = Tool.None,
     Load Load = Load.None,
-    LeftHand Left = LeftHand.None)
+    LeftHand Left = LeftHand.None,
+    float Shown = 1)
 {
     /// <summary>The hands work at one place before the body.</summary>
     public bool IsAtWork => Move is Move.Chop or Move.DigStone or Move.Hammer or Move.Hoe or Move.Sow

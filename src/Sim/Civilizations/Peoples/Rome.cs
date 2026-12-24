@@ -16,6 +16,7 @@ internal static class Rome
             BuildingType.Bakery,
             BuildingType.Well,
             BuildingType.Road,
+            BuildingType.Canal,
             BuildingType.BrickHouse,
             BuildingType.Temple,
             BuildingType.Market,
@@ -23,6 +24,7 @@ internal static class Rome
             BuildingType.TrainingGround,
             BuildingType.Sheepfold,
             BuildingType.Weaver,
+            BuildingType.Footbridge,
         ],
 
         // Towns that were neighbors of Rome.

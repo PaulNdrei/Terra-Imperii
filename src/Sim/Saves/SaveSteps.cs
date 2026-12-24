@@ -5,9 +5,8 @@ namespace Terra.Sim.Saves;
 /// release has.
 /// </summary>
 /// <remarks>
-/// Each new or other name of a record, a field or an enum value needs a new format, so that an old game says "newer" and
-/// not "damaged". A new component or a new good needs only an empty step: <c>_ => { }</c>. A new field or another name
-/// needs a step with work.
+/// Only a change with work needs a step: a new or a lost field, or another name of a record, a field or an enum value. A new
+/// component, building or good needs none: an old game does not know the name, so it says "newer" by itself.
 /// </remarks>
 internal static class SaveSteps
 {
@@ -87,7 +86,7 @@ internal static class SaveSteps
             }
         },
 
-        // 18: the practice of a person is one list by name, so a new trade needs only an empty step.
+        // 18: the practice of a person is one list by name, so a new trade needs no new field.
         // The row of a good is a table of the rules and never a part of a city, so the saves forget its name.
         saved =>
         {
@@ -96,6 +95,27 @@ internal static class SaveSteps
                 ["Woodcutting", "Quarrying", "Farming", "Milling", "Baking", "Building", "Fighting", "Herding", "Weaving"]);
             saved.Drop("Terra.Sim.Goods.GoodKind");
         },
+
+        // 19: the last empty step. The games before it call each unknown name "damaged", so they need a higher number.
+        _ => { },
+
+        // 20: rain, canals and the water of each plot. An old city keeps the land where every field has enough.
+        save =>
+        {
+            save.AddField("Terra.Sim.Farming.Plot", "Water", _ => 100L);
+            save.AddField("Terra.Sim.Farming.Plot", "Kept", _ => 0L);
+        },
+
+        // 21: a known building says who told of it, and how old its claim to the land is.
+        saved =>
+        {
+            const string Known = "Terra.Sim.Sight.KnownBuilding";
+            saved.AddField(Known, "First", building => building["Id"]);
+            saved.AddField(Known, "Told", _ => "Eyes");
+        },
+
+        // 22: bridges. Each older building has the size of its row.
+        saved => saved.AddField("Terra.Sim.Buildings.Building", "Length", _ => 0L),
     ];
 
     /// <summary>The format that this game writes.</summary>

@@ -98,7 +98,8 @@ internal static class NeedRules
                 GoodsLog.Use(world, Ownership.Of(world, person), clothes.Load, 1);
                 world.Set(person, new Garment(world.Now + Garment.Lasts));
                 break;
-            case Deed.Kindle:
+            // The whole family comes home together. Only the first one of them puts a log on the fire.
+            case Deed.Kindle when !Hearth.IsLit(world, new(act.Target)):
                 Storage.Change(world, new(act.Target), Good.Wood, -1);
                 GoodsLog.Use(world, Ownership.Of(world, new(act.Target)), Good.Wood, 1);
                 world.Set(new(act.Target), new Hearth(world.Now + Hearth.LogTicks));

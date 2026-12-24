@@ -34,7 +34,7 @@ public sealed class HabitTests
             for (var i = 0; i < 6000; i++)
             {
                 var before = habit.Act;
-                habit.Live((Wish)(i / 200 * 7 % 4), Step, habit.Goes ? 1 * Step : 0);
+                habit.Live((Wish)(i / 200 * 7 % Enum.GetValues<Wish>().Length), Step, habit.Goes ? 1 * Step : 0);
                 Assert.True(habit.Act == before || Follows[before].Contains(habit.Act), $"{habit.Act} came after {before}.");
                 Assert.InRange(habit.Moment, 0, 1.2f);
             }

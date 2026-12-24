@@ -180,7 +180,7 @@ public static class RelationWords
     {
         RelationCause.Larger when !Vision.Of(world).IsAbsolute => texts["relation.Larger.seen"],
         RelationCause.BuildsClose when Rumors.LastClose(world, city, Ownership.FirstCity) is { } last =>
-            $"{texts[reason.Key]}. {Told(texts, last, texts["told.building", texts[$"building.{last.Building.Type}"].ToLowerInvariant()])}",
+            $"{texts[reason.Key]}. {Told(texts, last, texts["told.building", BuildingWords.Name(world, texts, last.Building).ToLowerInvariant()])}",
         _ => texts[reason.Key],
     };
 
@@ -203,7 +203,7 @@ public static class RelationWords
         }
         var talks = texts[$"talks.{MessengerWords.Talk(world, entity) ?? $"{wrong.Talks}"}"];
         return texts[
-            "wrong.Building", texts[$"building.{building.Type}"], zone,
+            "wrong.Building", BuildingWords.Name(world, texts, building), zone,
             Rumors.Of(world, wrong.Victim, wrong.Place) is { } rumor ? $"{Told(texts, rumor, texts["told.it"])}. {talks}" : talks];
     }
 }

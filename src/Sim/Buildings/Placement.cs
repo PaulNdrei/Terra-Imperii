@@ -18,11 +18,7 @@ public static class Placement
     /// <param name="asKnown">A plan: a building that the city does not know stands not in the way. The order itself asks for the truth.</param>
     public static Refusal Check(World world, Building building, int city, Entity instead = default, bool asKnown = false)
     {
-        if (!Culture.PeopleOf(world, city).Builds(building.Type))
-        {
-            return Refusal.NotOfThisPeople;
-        }
-        var known = KnowledgeRules.Check(world, building.Type, city);
+        var known = KnowledgeRules.Check(world, new(building.Type, building.Builders), city);
         if (known != Refusal.None)
         {
             return known;

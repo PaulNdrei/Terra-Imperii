@@ -1,6 +1,6 @@
 # The building models
 
-- `kit/` holds the shared tools. `build.py` writes the files, `preview.py` makes the pictures, and `scenery.py` holds the land and the trees of the pictures. Each `road-*.py` is a road. Each other script is one building.
+- `kit/` holds the shared tools. `build.py` writes the files, `preview.py` makes the pictures, and `scenery.py` holds the land and the trees of the pictures. Each `road-*.py` is a road. `grave.py` is a grave, with the pieces `Mound`, `Stone` and `Far`. The first visitor stands 1.35 m before its middle. Each other script is one building.
 - This folder is the Roman set. Each other civilization has a folder with its own `AGENTS.md`, such as `egypt/`, `carthage/` and `celts/`. The rules below count for all of them.
 - `bun run models [name]` writes `src/Game/Buildings/Models/<name>.glb`. The same script always gives the same file. Commit both.
 - **Look at each change.** Run `bun run blender -b --factory-startup -P art/buildings/preview.py -- <name> outside open near inside stages`. Open the pictures in `captures/`. The view `street` shows all buildings together.

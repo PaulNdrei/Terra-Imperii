@@ -17,7 +17,8 @@ const models = join(root, "src", "Game", "Buildings", "Models");
 const art = join(root, "art", "buildings");
 const all = allModels(art);
 const roads = all.filter((name) => name.startsWith("road-"));
-const names = all.filter((name) => !roads.includes(name));
+const graves = all.filter((name) => name.endsWith("grave"));
+const names = all.filter((name) => !roads.includes(name) && !graves.includes(name));
 const small = [
   ...["brick-house", "hut", "market-stalls", "well", "wood-camp"],
   ...["egypt/house", "egypt/market", "egypt/well"],
@@ -175,6 +176,21 @@ test.each(roads)("the pieces of %s fit after each other in any order", (name) =>
   });
   expect(edges[0]!.length).toBeGreaterThan(5);
   for (const edge of edges) expect(edge).toEqual(edges[0]!);
+});
+
+test.each(graves)("%s is a small grave with room for the visitors before it", (name) => {
+  const { pieces, sources } = readModel(readFileSync(join(models, `${name}.glb`)));
+  expect(sources).toBe(sourcesMark(sourcesOf(name)));
+  expect(Object.keys(pieces).sort()).toEqual(["Far", "Mound", "Stone"]);
+  expect(pieces["Far"]!.triangles).toBeLessThan(60);
+  expect(pieces["Mound"]!.triangles + pieces["Stone"]!.triangles).toBeLessThan(1500);
+  for (const { low, high } of Object.values(pieces)) {
+    // The first visitor stands 1.35 m before the middle, and the others stand beside it. A person is 1.7 m tall.
+    expect(high[2]).toBeLessThan(0.85);
+    expect(Math.max(-low[0], high[0])).toBeLessThan(0.75);
+    expect(low[2]).toBeGreaterThan(-1);
+    expect(high[1]).toBeLessThan(1.6);
+  }
 });
 
 function sourcesOf(name: string): Record<string, string> {

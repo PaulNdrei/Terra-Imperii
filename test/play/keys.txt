@@ -24,9 +24,12 @@ key Esc
 expect selected:0
 key 1
 expect selected:1
+# Two times the same number goes to the group.
+look ground:80,80
 key 1
 key 1
 wait 0.5
+expect near:selected:6
 key H
 wait 0.8
 

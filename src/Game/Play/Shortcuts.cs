@@ -13,9 +13,12 @@ namespace Terra.Game.Play;
 /// </summary>
 internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls controls) : Node
 {
-    private const ulong DoubleTap = 400;
+    private const double DoubleTap = 0.4;
     private int _lastGroup;
-    private ulong _lastGroupAt;
+    private double _sinceGroup;
+
+    // The time of the pictures, so a robot on a slow computer can press a key two times too.
+    public override void _Process(double delta) => _sinceGroup += delta;
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {
@@ -181,11 +184,10 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
         }
 
         // The same number two times goes there.
-        var now = Time.GetTicksMsec();
-        if (_lastGroup == number && now - _lastGroupAt < DoubleTap)
+        if (_lastGroup == number && _sinceGroup < DoubleTap)
         {
             play.GoTo(play.Selection.Items);
         }
-        (_lastGroup, _lastGroupAt) = (number, now);
+        (_lastGroup, _sinceGroup) = (number, 0);
     }
 }

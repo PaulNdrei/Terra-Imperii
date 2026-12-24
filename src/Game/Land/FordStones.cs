@@ -42,7 +42,7 @@ internal sealed partial class FordStones : Node3D
         {
             var (at, size) = (stones[i].Place, stones[i].Size.X);
             var surface = relief.HeightAt(at.X, at.Z) + relief.WaterAt(at.X, at.Z);
-            rings.Put(i, new(at.X, surface, at.Z), Down(relief, at), size * 0.66f, 0.75f, -0.8f);
+            rings.Put(i, new(at.X, surface, at.Z), Down(relief, at), size * 0.66f, 0.75f, -0.8f, i);
         }
         rings.Send(stones.Count);
     }

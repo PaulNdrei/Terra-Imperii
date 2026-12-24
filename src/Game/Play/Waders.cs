@@ -47,7 +47,7 @@ internal sealed partial class Waders : Node3D
         foreach (var person in people)
         {
             var place = person.Place;
-            if (_land.DepthAt(place.X, place.Z) < -1 || place.DistanceSquaredTo(eye) > Reach * Reach)
+            if (place.DistanceSquaredTo(eye) > Reach * Reach)
             {
                 continue;
             }
@@ -61,7 +61,7 @@ internal sealed partial class Waders : Node3D
             var wanted = person.Move is Move.Walk or Move.Run ? 1 : 0;
             var pace = _paces[person.Id] = Mathf.MoveToward(_paces.GetValueOrDefault(person.Id, wanted), wanted, seconds * 1.6f);
             var tall = person.Look.Height / 1.7f;
-            _rings.Put(count++, place with { Y = surface }, new(-Mathf.Sin(person.Turn), -Mathf.Cos(person.Turn)), Legs * (0.4f + (tall * 0.6f)) * 1.25f, strength, pace);
+            _rings.Put(count++, place with { Y = surface }, new(-Mathf.Sin(person.Turn), -Mathf.Cos(person.Turn)), Legs * (0.4f + (tall * 0.6f)) * 1.25f, strength, pace, person.Id);
         }
         _rings.Send(count);
     }

@@ -31,9 +31,14 @@ internal sealed class Relief
     private readonly float[] _toWater;
     private readonly Vector2 _horizon;
 
+    // Each picture asks for many heights, so these stay and no call makes a new object.
+    private readonly Func<int, int, float> _heightOf;
+    private readonly Func<int, int, float> _depthOf;
+
     public Relief(SimLand land)
     {
         _land = land;
+        (_heightOf, _depthOf) = (Height, Depth);
         Size = land.Columns + (2 * Border);
         Fords = Terra.Play.Maps.Fords.Of(land);
         _toWater = DistanceToWater(land);
@@ -86,10 +91,10 @@ internal sealed class Relief
             2 * step * Cell,
             Height(column, row - step) - Height(column, row + step)).Normalized();
 
-    public float HeightAt(float x, float z) => Blend(Height, x, z);
+    public float HeightAt(float x, float z) => Blend(_heightOf, x, z);
 
     /// <summary>The water over a place, and negative on dry ground. It fits the mesh of the water, but <see cref="DepthAt"/> goes in steps.</summary>
-    public float WaterAt(float x, float z) => Blend(Depth, x, z);
+    public float WaterAt(float x, float z) => Blend(_depthOf, x, z);
 
     // The two flat triangles of each cell, as the meshes have them.
     private static float Blend(Func<int, int, float> corner, float x, float z)

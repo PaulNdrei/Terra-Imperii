@@ -41,8 +41,10 @@ internal sealed partial class WaterRings : MultiMeshInstance3D
     /// <param name="behind">The waves go to this side. It is 1 long.</param>
     /// <param name="radius">The size of the thing where it cuts the water.</param>
     /// <param name="strength">0 shows nothing.</param>
-    /// <param name="pace">How much the thing moves through the water, or the water around it, from 0 to 1.</param>
-    public void Put(int number, Vector3 middle, Vector2 behind, float radius, float strength, float pace)
+    /// <param name="pace">How much the thing moves through the water, or the water around it, from 0 to 1. Below 0, the
+    /// thing stands and the river goes past it.</param>
+    /// <param name="who">Always the same number for the same thing, so that its waves go on when the list changes.</param>
+    public void Put(int number, Vector3 middle, Vector2 behind, float radius, float strength, float pace, int who)
     {
         if ((number + 1) * Values > _values.Length)
         {
@@ -54,7 +56,7 @@ internal sealed partial class WaterRings : MultiMeshInstance3D
             behind.Y * size, 0, behind.X * size, middle.X,
             0, size, 0, middle.Y + Lift,
             -behind.X * size, 0, behind.Y * size, middle.Z,
-            1 / Room, strength, pace, SoftNoise.Hash(number, 3, 251),
+            1 / Room, strength, pace, SoftNoise.Hash(who, 3, 251),
         ];
         one.CopyTo(_values.AsSpan(number * Values));
     }

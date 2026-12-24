@@ -27,6 +27,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private const float Rest = 0.45f;
     private const float SecondsToWork = 0.7f;
     private const float SecondsBetweenLooks = 0.1f;
+    private const float NearHead = 0.4f;
+    private const float MostInHead = 0.3f;
     private const float NearWell = 4.5f;
     private const float LongestArm = (Reach.Arm - 60) / 1000f;
 
@@ -69,6 +71,9 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
 
     /// <summary>From the eyes of the body to the camera, in metres.</summary>
     public float CameraDistance => _camera.Distance;
+
+    /// <summary>The body fills the picture, because the camera is in its head.</summary>
+    public bool IsInHead => _lead is not null && !_camera.IsAtEyes && _camera.Distance < NearHead && people.ShownOf(Person) > MostInHead;
 
     public bool IsFirstPerson => _camera.IsFirstPerson;
 
@@ -224,9 +229,13 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
             _house = HouseToSee();
             play.City.OnlyOpen = _camera.IsFirstPerson ? 0 : Math.Max(_house, _well);
         }
-        _room.Look(BodyCamera.EyesOf(_feet, _tall), _house);
+        if (_lead is not null && !_camera.IsFirstPerson)
+        {
+            // Only the camera behind a body asks for the way.
+            _room.Look(BodyCamera.EyesOf(_feet, _tall), _house);
+        }
         _camera.Follow(_feet, _tall, _house != 0, _isLong, (float)delta);
-        people.Camera = (_camera.IsActive, _camera.IsActive && !_camera.IsFirstPerson);
+        people.Camera = (_camera.IsActive, _camera.IsActive && !_camera.IsAtEyes);
     }
 
     /// <summary>Gives the body back. The person goes on with the own work.</summary>

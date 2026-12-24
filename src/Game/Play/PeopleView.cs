@@ -42,10 +42,13 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     /// <summary>The figures of the last picture, for the pointer and the marks.</summary>
     public IReadOnlyList<PersonView> Figures => _figures;
 
+    /// <summary>How much of a person shows near the camera, from 0 to 1.</summary>
+    public float ShownOf(int person) => crowd.ShownOf(person);
+
     /// <summary>The body that the player leads, or null. It is where the player wants it, not where the rules are.</summary>
     public LedBody? Led { get; set; }
 
-    /// <summary>The camera is with one of the people, or on the way. It is behind a body, or at the eyes.</summary>
+    /// <summary>The camera is with one of the people, or on the way. It is out of the head, or at the eyes.</summary>
     public (bool Near, bool Behind) Camera { get; set; }
 
     /// <summary>A blow of a tool that the player can hear.</summary>

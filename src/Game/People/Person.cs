@@ -1,5 +1,6 @@
 using System.Numerics;
 using Terra.Play.Details;
+using Terra.Play.Direct;
 
 namespace Terra.Game.People;
 
@@ -13,7 +14,6 @@ internal sealed class Person
     private const float StrikeBlendSeconds = 0.07f; // in combat: a slow blend would hide a short blow, and the feet of a dodge would slide
     private const float Far = 0.966f; // the cosine of half the angle: 30 degrees
     private const float SlowBlendSeconds = 0.7f; // to stand up from a bench or a bed
-    private const float FadeSeconds = 0.15f;
     private const float TurnSpeed = 11;
     private const float Teleport = 4;
     private const float StillSpeed = 0.06f;
@@ -92,7 +92,9 @@ internal sealed class Person
     public float Pixels { get; set; }
 
     /// <summary>How much of the body shows, from 0 to 1. It is less near a camera behind a body.</summary>
-    public float Shown { get; private set; } = 1;
+    public float Shown => Fade.Shown;
+
+    public BodyFade Fade { get; } = new();
 
     /// <summary>The person lies in bed, or lies dead at the end of a fall.</summary>
     public bool HasClosedEyes => HasEyesClosed(_clip, _moment) && _blend > 0.6f;
@@ -186,9 +188,6 @@ internal sealed class Person
             _moment = _clip.Loops ? _moment - MathF.Floor(_moment) : Math.Min(_moment, 1);
         }
     }
-
-    /// <summary>Shows this part of the body, softly.</summary>
-    public void Fade(float shown, float seconds) => Shown += Math.Clamp(shown - Shown, -seconds / FadeSeconds, seconds / FadeSeconds);
 
     // A picture can come between two ticks, so the speed that counts is a soft one.
     private void Hurry(float speed, float step)

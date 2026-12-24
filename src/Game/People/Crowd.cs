@@ -63,8 +63,11 @@ public sealed partial class Crowd : Node3D
     /// <summary>The camera is with one of the people, or on the way.</summary>
     public bool IsNear { get; set; }
 
-    /// <summary>The camera is behind one of the people. Who is too near to it fades, or a head would fill the picture.</summary>
+    /// <summary>The camera is at one of the people, but not in the head. Who is too near to it fades, or a head would fill the picture.</summary>
     public bool IsBehind { get; set; }
+
+    /// <summary>How much of a person shows, from 0 to 1: see <see cref="Person.Shown"/>.</summary>
+    public float ShownOf(int person) => _byId.TryGetValue(person, out var known) ? known.Shown : 0;
 
     /// <summary>A foot of a person, by number, meets the ground at a place.</summary>
     public event Action<int, Godot.Vector3>? Stepped;
@@ -187,7 +190,7 @@ public sealed partial class Crowd : Node3D
             var person = _people[i];
             person.Advance(share, step, TickSeconds, _now);
             person.Level.Follow(LevelOf(person, sight), (float)delta);
-            person.Fade(IsBehind ? CameraArm.Shown(ToBody(person, eye)) : 1, (float)delta);
+            person.Fade.Follow(person.View.Id == AtEyes, IsBehind ? CameraArm.Shown(ToBody(person, eye)) : 1, (float)delta);
             if (person.Level.Now < 0)
             {
                 return;

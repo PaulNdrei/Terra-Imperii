@@ -57,7 +57,7 @@ internal sealed partial class IconStudio : Node
         {
             return known;
         }
-        
+
         // Each person needs a texture of their own, because the real picture takes its place later.
         var photo = ImageTexture.CreateFromImage(_shadow ??= Shadow());
         _portraits.Enqueue((id, look, photo));

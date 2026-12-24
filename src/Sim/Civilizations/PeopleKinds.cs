@@ -1,4 +1,5 @@
 using Terra.Sim.Civilizations.Peoples;
+using Terra.Sim.Goods;
 
 namespace Terra.Sim.Civilizations;
 
@@ -21,5 +22,9 @@ public static class PeopleKinds
         ?? throw new ArgumentOutOfRangeException(nameof(civilization), civilization, "It has no table of buildings.");
 
     /// <summary>A test adds a people of its own here, with a number that no real one has.</summary>
-    internal static void Add(Civilization civilization, PeopleKind kind) => All[(byte)civilization] = kind;
+    internal static void Add(Civilization civilization, PeopleKind kind)
+    {
+        kind.Grow(GoodKinds.CropOf(civilization));
+        All[(byte)civilization] = kind;
+    }
 }

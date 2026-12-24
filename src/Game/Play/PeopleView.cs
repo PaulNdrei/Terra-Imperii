@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Goods;
 using Terra.Game.People;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
@@ -10,6 +11,7 @@ using Terra.Play.Work;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -48,11 +50,14 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     /// <summary>The figures of the last picture, for the pointer and the marks.</summary>
     public IReadOnlyList<PersonView> Figures => _figures;
 
+    /// <summary>How much of a person shows near the camera, from 0 to 1.</summary>
+    public float ShownOf(int person) => crowd.ShownOf(person);
+
     /// <summary>The body that the player leads, or null. It is where the player wants it, not where the rules are.</summary>
     public LedBody? Led { get; set; }
 
-    /// <summary>The camera is with one of the people, or on the way.</summary>
-    public bool IsNear { get; set; }
+    /// <summary>The camera is with one of the people, or on the way. It is out of the head, or at the eyes.</summary>
+    public (bool Near, bool Behind) Camera { get; set; }
 
     /// <summary>A blow of a tool that the player can hear.</summary>
     public event Action<Blow, Vector3>? Struck;
@@ -82,12 +87,12 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             }
             _figures.Add(Draw(person, citizen, body, step, speed));
         }
+
         // The clock already moves the people smoothly between two ticks, also when a tick is slow. So the crowd gets the
         // place of this picture, and a "tick" of the crowd is one picture.
-        crowd.Speed = speed;
-        crowd.TickSeconds = Mathf.Max(0.0001f, step * speed);
+        (crowd.Speed, crowd.TickSeconds) = (speed, Mathf.Max(0.0001f, step * speed));
         crowd.AtEyes = Led is { IsAtEyes: true } led ? led.Person : 0;
-        crowd.IsNear = IsNear;
+        (crowd.IsNear, crowd.IsBehind) = Camera;
         crowd.Show(_figures);
         if (_bodies.Count > _figures.Count)
         {
@@ -167,6 +172,10 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             high = Mathf.Max(high, floor);
         }
+        else if (deed == Deed.Herd && motion != Move.Walk && world.TryGet<Terra.Sim.Herding.Flock>(new(doing!.Act.Target), out var flock))
+        {
+            face = Metres(flock.At) - place;
+        }
         else if (doing is { Act.Target: > 0 } && motion != Move.Walk && world.TryGet<Position>(new(doing.Act.Target), out var target))
         {
             face = Metres(target) - place;
@@ -237,17 +246,17 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var turned = Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
         Advance(person, body, motion, motion == Move.Walk ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
 
-        if (body.Look is null || body.Age != Terra.Sim.Citizens.Body.Age(citizen, world.Now))
+        var wants = (Age: Terra.Sim.Citizens.Body.Age(citizen, world.Now), IsWarm: Looks.IsWarm(world, person.Id));
+        if (body.Look is null || body.Seen != wants)
         {
-            body.Age = Terra.Sim.Citizens.Body.Age(citizen, world.Now);
-            body.Look = Looks.Of(world, person.Id, citizen.Sex == Sex.Male, body.Age);
+            (body.Seen, body.Look) = (wants, Looks.Of(world, person.Id, citizen.Sex == Sex.Male, wants.Age, wants.IsWarm));
         }
         var hands = world.Get<Hands>(person);
 
         // A drink has no jar, and the bread of a meal is in the right hand. A log goes from the arms into the fire.
         var load = deed is Deed.Eat or Deed.Drink ? Load.None
             : deed == Deed.Kindle ? Load.Log
-            : Motions.LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
+            : Motions.LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load, Culture.OfThing(world, person));
         float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;

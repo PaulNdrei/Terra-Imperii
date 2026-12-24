@@ -1,3 +1,5 @@
+using System.Numerics;
+using Terra.Play.Maps;
 using Terra.Sim.Terrain;
 using Terra.Sim.Trails;
 
@@ -8,8 +10,15 @@ namespace Terra.Play.Trails;
 /// its lists again, so only one thread can paint at a time.
 /// </summary>
 /// <param name="size">The cells on each side of the map.</param>
-public sealed class WornPicture(int size)
+/// <param name="fords">Everybody crosses the river there, so each bank has an old way down to the water.</param>
+public sealed class WornPicture(int size, IReadOnlyList<Ford>? fords = null)
 {
+    // The way to a ford, in metres. It begins a little inside the water, and it ends softly in the grass.
+    private const float WayLength = 15;
+    private const float WayInWater = 1.5f;
+    private const float WayWidth = 3.4f;
+    private const float WayWear = 185;
+
     // People go in a row of single cells. The sides take a part of the wear, and this gives the middle its strength back.
     private const int Middle = 4;
     private const int All = 10;
@@ -23,6 +32,7 @@ public sealed class WornPicture(int size)
     // From here a flower is less than half as tall. `untrodden` in `common.gdshaderinc` has the same limits.
     private const int NoFlowers = 255 * 36 / 100;
 
+    private readonly byte[] _ways = Ways(size, fords ?? []);
     private readonly int[] _sums = new int[size * size];
     private readonly int[] _rows = new int[size * size];
     private readonly int[] _around = new int[size * size];
@@ -68,7 +78,38 @@ public sealed class WornPicture(int size)
         var picture = new byte[_sums.Length];
         for (var i = 0; i < picture.Length; i++)
         {
-            picture[i] = (byte)Math.Clamp(((_sums[i] * Own) + ((_sums[i] - _around[i]) * More)) * 255L / (10L * All * WornGround.Most), 0, 255);
+            picture[i] = Math.Max(_ways[i], (byte)Math.Clamp(((_sums[i] * Own) + ((_sums[i] - _around[i]) * More)) * 255L / (10L * All * WornGround.Most), 0, 255));
+        }
+        return picture;
+    }
+
+    private static byte[] Ways(int size, IReadOnlyList<Ford> fords)
+    {
+        const float cell = Land.CellSize / 1000f;
+        var picture = new byte[size * size];
+        foreach (var ford in fords)
+        {
+            var reach = ford.Reach + WayLength;
+            var (left, top) = (Math.Max((int)((ford.Middle.X - reach) / cell), 0), Math.Max((int)((ford.Middle.Y - reach) / cell), 0));
+            var (right, low) = (Math.Min((int)((ford.Middle.X + reach) / cell), size - 1), Math.Min((int)((ford.Middle.Y + reach) / cell), size - 1));
+            for (var r = top; r <= low; r++)
+            {
+                for (var c = left; c <= right; c++)
+                {
+                    var at = ford.From(new Vector2(c + 0.5f, r + 0.5f) * cell);
+                    var beyond = MathF.Abs(at.X) - ford.Reach;
+                    if (beyond < -WayInWater || beyond > WayLength)
+                    {
+                        continue;
+                    }
+
+                    // The way bends a little, and it is wider at the water.
+                    var part = Math.Max(beyond, 0) / WayLength;
+                    var side = MathF.Abs(at.Y - (MathF.Sin(at.X * 0.3f) * 1.4f * part)) / (WayWidth * (1.25f - (part * 0.45f)));
+                    var wear = WayWear * (1 - (part * part)) * Math.Clamp((1 - side) * 1.8f, 0, 1);
+                    picture[(r * size) + c] = Math.Max(picture[(r * size) + c], (byte)wear);
+                }
+            }
         }
         return picture;
     }

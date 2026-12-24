@@ -16,10 +16,10 @@ public static class DigWords
     private const int Good = 90;
     private const int Rich = 115;
 
-    /// <summary>The place in one line, for a plan and for a building, or null for a building that does not dig.</summary>
+    /// <summary>The place in one line, for a plan and for a building, or null for a building that does not dig or finds nothing any more.</summary>
     public static string? Ground(World world, Texts texts, Building building)
     {
-        if (building.Kind.Digs == Sim.Goods.Good.None)
+        if (building.Kind.Digs == Sim.Goods.Good.None || !Digging.HasLeft(world, building))
         {
             return null;
         }
@@ -30,13 +30,12 @@ public static class DigWords
     /// <summary>What is left under the place, and for how many years at the speed of the last year. It is null when nothing can end.</summary>
     public static string? Left(World world, Texts texts, Building building)
     {
-        if (Digging.Under(world, building) is not (_, var deposit) || Digging.IsEndless(world))
+        if (Digging.Under(world, building) is not (_, { Left: > 0 } deposit) || Digging.IsEndless(world))
         {
             return null;
         }
         var units = texts[$"units.{deposit.Good}", deposit.Left];
-        return deposit.Left == 0 ? texts["dig.empty"]
-            : Years(world, deposit) is not { } years ? texts["dig.left", units]
+        return Years(world, deposit) is not { } years ? texts["dig.left", units]
             : years < 1 ? texts["dig.left-short", units]
             : texts["dig.left-years", units, texts["dig.years", years]];
     }

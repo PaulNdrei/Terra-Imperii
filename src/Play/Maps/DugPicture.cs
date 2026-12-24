@@ -7,6 +7,9 @@ namespace Terra.Play.Maps;
 /// <summary>How the ground of each zone looks: rich or poor, whole or dug out. One pixel is one corner of the land.</summary>
 public sealed class DugPicture
 {
+    /// <summary>One place goes from whole to open while people take this part of the zone, in percent.</summary>
+    private const int OpensIn = 40;
+
     private readonly Land _land;
     private readonly byte[] _pixels;
     private readonly Dictionary<int, int> _used = [];
@@ -45,9 +48,10 @@ public sealed class DugPicture
         for (var i = 0; isNew && i < Width * Height; i++)
         {
             var (x, z) = (i % Width * Land.CellSize, i / Width * Land.CellSize);
-            // People dig the rich heart first, and the poor border at the end.
+            // People dig the rich heart first, and the poor border at the end. So a rest of the zone looks like one.
             var used = Used(_land.ZoneAt(x, z));
-            _pixels[i * 2] = (byte)(Math.Clamp((used * 2) + _land.RichnessAt(x, z) - 100, 0, 100) * 255 / 100);
+            var begins = (100 - _land.RichnessAt(x, z)) * 88 / 100;
+            _pixels[i * 2] = (byte)(used == 100 ? 255 : Math.Clamp((used - begins) * 100 / OpensIn, 0, 100) * 255 / 100);
         }
         return isNew;
     }

@@ -93,8 +93,8 @@ public sealed record Character(int Heat, int Greed, int Care)
     internal Trait Tone(Purpose purpose) => purpose switch
     {
         Purpose.Greet => Manner,
-        Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees or Purpose.ComplainOfViolence => Temper,
-        Purpose.OfferTrade => Desire,
+        Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees or Purpose.ComplainOfViolence or Purpose.AskToShare => Temper,
+        Purpose.OfferTrade or Purpose.AskToDig => Desire,
         _ => Trait.None,
     };
 }

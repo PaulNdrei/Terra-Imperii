@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Orders;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
@@ -146,13 +147,12 @@ public sealed class RivalTests
         Assert.Equal(0, town.Feels(city).Points(RelationCause.IgnoredMessenger));
     }
 
-    // Our store had 60 stones, and nobody of ours needs one.
+    // Our city had 60 stones, and it needs none. Theirs can use the present at once at a site.
     private static void AssertStoneCame(SmallTown town, int city)
     {
-        int In(int owner) => Ownership.All<Building>(town.World, owner).Where(item => item.Component.Type == BuildingType.Store)
-            .Sum(item => town.World.Get<Stock>(item.Entity).Held[Good.Stone]);
-        Assert.InRange(In(Ownership.FirstCity), 0, 59);
-        Assert.InRange(In(city), 1, 60);
+        var given = 60 - Pantry.Count(town.World, Ownership.FirstCity, Good.Stone);
+        Assert.InRange(given, 1, 60);
+        Assert.True(Pantry.Count(town.World, city, Good.Stone) >= given);
     }
 
     // They came to the zone between our two quarries. So they did not dig there first.
@@ -182,7 +182,7 @@ public sealed class RivalTests
         var (town, city, _) = InTheFog();
         Sights.Tell(town.World, Ownership.FirstCity, city, Teller.Messenger);
         town.World.Set(new Entity(city), new Character(50, 50, care));
-        town.Meet(city, new RelationReason(RelationPart.Trust, RelationCause.RefusedHelp, -20));
+        Relations.Change(town.World, city, Ownership.FirstCity, relation => relation with { Reasons = new([new(RelationPart.Trust, RelationCause.RefusedHelp, -200)]) });
         Assert.Equal(asks, Wish(town, city) != null);
     }
 

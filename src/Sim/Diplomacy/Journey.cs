@@ -158,7 +158,8 @@ public sealed record Journey(
     public static IReadOnlyList<Trait> TonesOf(Purpose purpose) => purpose switch
     {
         Purpose.Greet => [Trait.Open, Trait.Careful],
-        Purpose.Complain or Purpose.ComplainOfTrees or Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence => [Trait.Patient, Trait.Hot],
+        Purpose.Complain or Purpose.ComplainOfTrees or Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence or Purpose.AskToShare => [Trait.Patient, Trait.Hot],
+        Purpose.AskToDig => [Trait.Proud, Trait.Greedy],
         Purpose.OfferTrade => [Trait.Open, Trait.Proud, Trait.Greedy],
         _ => [Trait.None],
     };

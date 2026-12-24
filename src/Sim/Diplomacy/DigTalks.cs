@@ -14,15 +14,14 @@ namespace Terra.Sim.Diplomacy;
 /// </summary>
 internal static class DigTalks
 {
-    /// <summary>The next question comes two years later.</summary>
+    /// <summary>The usual next question comes two years later. A hot city comes sooner.</summary>
     private const int Pause = 2 * Calendar.TicksPerYear;
-    private const int LeastTrust = -20;
 
     /// <summary>What the neighbor wants to ask now, or null. The subject is the zone, or the building of the other city.</summary>
     public static (Purpose Purpose, int Subject)? Choose(World world, int city, int other, Relation relation, KnownBorders borders)
     {
         const Good good = Good.Stone;
-        if (relation.Trust <= LeastTrust || relation.NextDig > world.Now)
+        if (relation.Trust <= Character.Of(world, city).LeastTrust || relation.NextDig > world.Now)
         {
             return null;
         }
@@ -43,7 +42,7 @@ internal static class DigTalks
     /// <summary>The own city hears the answer.</summary>
     public static void Home(World world, int city, Journey journey, bool hasGoods, Action<RelationCause, int> trust)
     {
-        Relations.Change(world, city, journey.Host, relation => relation with { NextDig = world.Now + Pause });
+        Relations.Change(world, city, journey.Host, relation => relation with { NextDig = world.Now + Character.Of(world, city).Delay(Pause) });
         switch (journey.Answer)
         {
             case Choice.Accept when world.TryGet<Deposit>(new(journey.Subject), out var deposit):
@@ -62,26 +61,19 @@ internal static class DigTalks
         }
     }
 
-    // A building of the other city that came later into a zone where the city digs. With much stone left, there is enough
-    // for both.
+    // The newest building of the other city in a zone where the city dug first. With much stone left, there is enough for
+    // both. A city that dug there before is no newcomer, also with a second building.
     private static KnownBuilding? Newcomer(World world, int city, int other, Good good)
     {
         if (Digging.IsEndless(world))
         {
             return null;
         }
-        foreach (var (own, place) in Ownership.All<Building>(world, city))
-        {
-            if (place.Kind.Digs != good || Digging.Under(world, place) is not (_, var deposit) || deposit.Left * 2L > deposit.Whole || deposit.Left == 0)
-            {
-                continue;
-            }
-            if (Outlook.Buildings(world, city, other).FirstOrDefault(theirs => theirs.Building.Kind.Digs == good && theirs.First > Territory.Age(world, own)
-                    && Outlook.IsLeaving(world, city, theirs) != true && Digging.Under(world, theirs.Building)?.Deposit.Zone == deposit.Zone) is { } newcomer)
-            {
-                return newcomer;
-            }
-        }
-        return null;
+        int? ZoneOf(Building place) => place.Kind.Digs == good && Digging.Under(world, place) is (_, { Left: > 0 } deposit) && deposit.Left * 2L <= deposit.Whole ? deposit.Zone : null;
+        var own = Ownership.All<Building>(world, city).Select(item => (Zone: ZoneOf(item.Component), Age: Territory.Age(world, item.Entity)))
+            .Where(item => item.Zone != null).ToArray();
+        return Outlook.Buildings(world, city, other).Where(theirs => ZoneOf(theirs.Building) != null).GroupBy(theirs => ZoneOf(theirs.Building))
+            .Where(zone => own.Any(item => item.Zone == zone.Key) && zone.Min(theirs => theirs.First) > own.Where(item => item.Zone == zone.Key).Min(item => item.Age))
+            .SelectMany(zone => zone).Where(theirs => Outlook.IsLeaving(world, city, theirs) != true).MaxBy(theirs => theirs.First);
     }
 }

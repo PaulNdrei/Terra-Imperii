@@ -141,6 +141,10 @@ public static class BuildingWords
     /// <summary>The same as a sentence. A canal takes only work.</summary>
     public static string Costs(Texts texts, Amounts cost) => cost.Total == 0 ? texts["price.work"] : texts["price", Price(texts, cost)];
 
+    /// <summary>What a building makes, or null when it makes nothing: the ground under a quarry can be empty.</summary>
+    public static string? Recipe(World world, Texts texts, Building building) =>
+        Digging.HasLeft(world, building) ? Recipe(world, texts, building.Kind) : null;
+
     /// <summary>What a workshop makes from what, or null when it makes nothing.</summary>
     public static string? Recipe(World world, Texts texts, BuildingKind kind)
     {

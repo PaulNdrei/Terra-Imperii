@@ -59,6 +59,10 @@ public static class RelationWords
     public static IReadOnlyList<int> Neighbors(World world) =>
         [.. world.All<City>().Select(item => item.Entity.Id).Where(city => Sights.Knows(world, Ownership.FirstCity, city))];
 
+    /// <summary>The names of the cities that keep their doors closed to us.</summary>
+    public static string ClosedTo(World world, Texts texts) =>
+        texts.List([.. Relations.ClosedTo(world, Ownership.FirstCity).Select(city => Name(world, city))]);
+
     /// <summary>The neighbor of the news, or null for news about ourselves.</summary>
     public static int? Of(World world, Terra.Sim.Notices.Notice notice) => !News.IsOfNeighbor(notice.Kind) && notice.Kind != NoticeKind.NoFamilies ? null
         : world.Has<City>(new(notice.Place)) ? notice.Place
@@ -203,7 +207,7 @@ public static class RelationWords
             return texts["wrong.Violence", zone];
         }
         return world.TryGet<Building>(new(wrong.Place), out var building)
-            ? texts["wrong.Building", texts[$"building.{building.Type}"], zone, texts[$"talks.{MessengerWords.Talk(world, entity) ?? $"{wrong.Talks}"}"]]
+            ? texts["wrong.Building", BuildingWords.Name(world, texts, building), zone, texts[$"talks.{MessengerWords.Talk(world, entity) ?? $"{wrong.Talks}"}"]]
             : texts["wrong.past", zone];
     }
 }

@@ -69,7 +69,25 @@ internal static class SaveSteps
         // 15: what the player chose before the game. An old city does not know it.
         _ => { },
 
-        // 16: a game can have several neighbors, so the people of the one neighbor became a list.
+        // 16: a traveller says why nobody comes. An old city waits a season for the first one.
+        _ => { },
+
+        // 17: a city can build in the way of another people that taught it. Before, each order was for the own way,
+        // and the history had only own buildings.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Orders.PlaceBuilding", "Builders", _ => null);
+            saved.AddField("Terra.Sim.Orders.Replace", "Builders", _ => null);
+
+            // A save from before the history has no mark.
+            const string Mark = "Terra.Sim.History.Mark";
+            if (saved.Kinds.Any(kind => kind.Name == Mark))
+            {
+                saved.AddField(Mark, "Builders", _ => null);
+            }
+        },
+
+        // 18: a game can have several neighbors, so the people of the one neighbor became a list.
         saved =>
         {
             const string Choices = "Terra.Sim.Terrain.GameChoices";

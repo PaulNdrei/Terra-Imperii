@@ -63,7 +63,7 @@ internal sealed partial class BorderView(PlayState play, LandView land) : Node3D
         {
             return 0;
         }
-        if (play.Mode == Mode.Placing || play.IsRelationOpen || play.Selection.Items.Any(play.World.IsForeign))
+        if (play.Mode == Mode.Placing || play.IsRelationOpen || play.Selection.Items.Any(play.World.IsOfNeighbor))
         {
             return 1;
         }

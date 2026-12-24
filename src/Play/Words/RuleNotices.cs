@@ -73,7 +73,7 @@ internal static class RuleNotices
                 texts[$"notice.Birth.{world.Get<Citizen>(new(child)).Sex}", PersonWords.Name(world, texts, child)],
             NoticeKind.MessengerWaits when notice.Count == 1 => texts["notice.messenger-waits", world.CityName(notice.Place)],
             NoticeKind.NoFamilies when neighbor is { } city =>
-                $"{texts[notice.Key, texts.List([.. Relations.ClosedTo(world, Ownership.FirstCity).Select(each => RelationWords.Name(world, each))])]}. {RelationWords.WayOut(world, texts, city)}",
+                $"{texts[notice.Key, RelationWords.ClosedTo(world, texts)]}. {RelationWords.WayOut(world, texts, city)}",
             NoticeKind.DoorsClosed when neighbor is { } city => $"{texts[notice.Key, name]}. {RelationWords.WayOut(world, texts, city)}",
             NoticeKind.DoorsOpened or NoticeKind.TradeStopped or NoticeKind.TradeWaits => texts[notice.Key, name],
             NoticeKind.TradeMissed or NoticeKind.GiftCame => texts[notice.Key, notice.Count, name],

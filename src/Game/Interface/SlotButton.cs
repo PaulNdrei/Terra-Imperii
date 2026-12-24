@@ -4,7 +4,22 @@ using Terra.Play.Cities;
 namespace Terra.Game.Interface;
 
 /// <summary>What a tooltip says: a name, what it does, what it costs, what is missing, and its key.</summary>
-internal sealed record Tip(string Title, string Body = "", string Price = "", string Missing = "", string Key = "");
+internal sealed record Tip(string Title, string Body = "", string Price = "", string Missing = "", string Key = "")
+{
+    /// <summary>Conditions with their signs, below the body.</summary>
+    public TipList Conditions { get; init; } = new([]);
+}
+
+/// <summary>One line of a list in a tooltip: a title, a condition with its sign, or a remark.</summary>
+internal sealed record TipLine(string Text, bool? IsMet = null, bool IsTitle = false);
+
+/// <summary>Two lists with the same lines are equal, so the tooltip is made again only after a change.</summary>
+internal sealed record TipList(IReadOnlyList<TipLine> Lines)
+{
+    public bool Equals(TipList? other) => other is not null && Lines.SequenceEqual(other.Lines);
+
+    public override int GetHashCode() => Lines.Count;
+}
 
 /// <summary>A square bronze button with a picture and the letter of its key.</summary>
 internal sealed partial class SlotButton : Control

@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
 
@@ -18,11 +19,11 @@ public sealed record CityHistory(Samples Samples, Marks Marks)
     public static CityHistory? Of(World world) => world.All<CityHistory>() is [var item, ..] ? item.Component : null;
 
     /// <summary>A building is ready. Roads grow cell by cell, so they are no event.</summary>
-    internal static void Built(World world, int city, BuildingType type)
+    internal static void Built(World world, int city, Building building)
     {
-        if (city == Ownership.FirstCity && type != BuildingType.Road)
+        if (city == Ownership.FirstCity && building.Type != BuildingType.Road)
         {
-            Add(world, new Mark(MarkKind.Built, world.Now, world.Now, type, 1));
+            Add(world, new Mark(MarkKind.Built, world.Now, world.Now, building.Type, 1, Culture.DesignOf(world, building).People));
         }
     }
 

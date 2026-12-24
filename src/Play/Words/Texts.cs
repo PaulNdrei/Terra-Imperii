@@ -19,7 +19,10 @@ public sealed partial class Texts
     private readonly PlayerKeys _keyboard;
 
     private Texts(string language, Dictionary<string, string> of, Civilization civilization, PlayerKeys keyboard) =>
-        (Language, _of, _end, _keyboard) = (language, of, $"@{civilization}", keyboard);
+        (Language, _of, _end, _keyboard, People) = (language, of, $"@{civilization}", keyboard, civilization);
+
+    /// <summary>The people whose words these are.</summary>
+    public Civilization People { get; }
 
     public string Language { get; }
 

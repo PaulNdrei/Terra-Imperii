@@ -48,6 +48,7 @@ public sealed record Livery(Color[] Cloth, Color[] Trims, Color[] HeadCloths)
     /// <summary>The livery of a neighbor by its place in the list of a new game.</summary>
     public static Livery Of(int place) => s_all[place % s_all.Length];
 
-    /// <summary>The livery of the city of a person, or null for one of ours.</summary>
-    public static Livery? Of(Sim.Core.World world, int person) => Ownership.Of(world, new(person)) is var city && city == Ownership.FirstCity ? null : Of(CityFlag.PlaceOf(world, city));
+    /// <summary>The livery of the city of a person, or null for one of ours and for a traveller with no city.</summary>
+    public static Livery? Of(Sim.Core.World world, int person) =>
+        world.IsOfNeighbor(person) ? Of(CityFlag.PlaceOf(world, Ownership.Of(world, new(person)))) : null;
 }

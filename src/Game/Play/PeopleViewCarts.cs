@@ -1,10 +1,14 @@
 using Godot;
+using Terra.Game.People;
+using Terra.Sim.Actions;
+using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Transport;
 
 namespace Terra.Game.Play;
 
-// Who pulls a cart, and where it stands behind them.
+// Who pulls a cart, where it stands behind them, and what the hands carry.
 internal sealed partial class PeopleView
 {
     // For each leader, the way of the cart: from the wheels to the poles.
@@ -23,4 +27,15 @@ internal sealed partial class PeopleView
             }
         }
     }
+
+    // A drink has no jar, and the bread of a meal is in the right hand. A log goes from the arms into the fire. Who loads
+    // a cart has nothing in the hands by the rules, but the picture shows the good on its way.
+    private Load LoadOf(Entity person, Act? act, Move motion, bool pulls) => act switch
+    {
+        { Deed: Deed.Eat or Deed.Drink } => Load.None,
+        { Deed: Deed.Kindle } => Load.Log,
+        _ => Motions.LoadOf(
+            act != null && (motion == Move.Take || (pulls && motion == Move.Put)) ? act.Good : clock.Shown.Get<Hands>(person).Load,
+            Culture.OfThing(clock.Shown, person)),
+    };
 }

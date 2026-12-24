@@ -262,12 +262,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         {
             (body.Seen, body.Look) = (wants, Looks.Of(world, person.Id, citizen.Sex == Sex.Male, wants.Age, wants.IsWarm));
         }
-        var hands = world.Get<Hands>(person);
-
-        // A drink has no jar, and the bread of a meal is in the right hand. A log goes from the arms into the fire.
-        var load = deed is Deed.Eat or Deed.Drink ? Load.None
-            : deed == Deed.Kindle ? Load.Log
-            : Motions.LoadOf(doing != null && (motion == Move.Take || (pulls && motion == Move.Put)) ? doing.Act.Good : hands.Load, Culture.OfThing(world, person));
+        var load = LoadOf(person, doing?.Act, motion, pulls);
         float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;

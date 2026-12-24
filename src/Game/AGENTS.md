@@ -8,6 +8,7 @@
 - Godot can end with code 0 after an error. Read its output.
 - `override.cfg` beside the exported program changes the settings. The install test uses it to act as another version.
 - **Light and seasons:** `DayLight` gives the time to all shaders as `global uniform` values. A new shader of the world includes `World/air.gdshaderinc`. It sets `FOG = air_at(...)`, which has the haze and the mist, and it adds `lamp_light(...)` for the lamps at night, or `lamp_on(...)` on a wall, a roof or a person. No lamp is a real light. `World/seasons.gdshaderinc` has `snow(...)` and `autumn()`.
+- **Water:** use `LandView.Paint` with `water.gdshader`, also for a canal. It reads the depth, the direction and the foam from the pictures of `LandTextures`. `Stir` makes foam around a thing in the water. The colors of a place are in `src/Play/Maps/WaterLook.cs`.
 - **Late materials:** a material that first shows in the middle of a game stops the picture for a moment. Show it once in the first frames (`DayLight.WarmFrames`).
 - **Changes with the distance:** never use `VisibilityRange` alone, because the thing appears in one picture. Use `DetailCopies` for many copies and `Appearance` for one thing.
 - **Pictures of the light:** `--time=19.5` and `--season=0.6` stop the clock. `--life=now` brings the animals near and soon. `--moment=416,8,392` shows a moment at a place.

@@ -28,8 +28,17 @@ const small = [
   ...["persia/house"],
   ...["china/farm-home", "china/well"],
   ...["india/village-home", "india/ring-well", "india/shop-street"],
+  ...["aksum/hut", "aksum/town-house"],
 ];
-const roomless = ["well", "egypt/well", "celts/well", "kush/hafir", "china/well", "india/ring-well"];
+const roomless = [
+  "well",
+  "egypt/well",
+  "celts/well",
+  "kush/hafir",
+  "china/well",
+  "india/ring-well",
+  "aksum/reservoir",
+];
 const withRooms = names.filter((name) => !roomless.includes(name));
 // The fire of a home can go out, so its flames are a part of their own.
 const withFlame = [
@@ -40,6 +49,7 @@ const withFlame = [
   ...["persia/house", "persia/mansion"],
   ...["china/farm-home", "china/courtyard-house"],
   ...["india/village-home", "india/rich-home"],
+  ...["aksum/hut", "aksum/town-house"],
 ];
 const sleepers: Record<string, number> = {
   ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
@@ -52,6 +62,7 @@ const sleepers: Record<string, number> = {
   ...{ "persia/house": 2, "persia/mansion": 3, "persia/post-station": 3 },
   ...{ "china/farm-home": 2, "china/courtyard-house": 3 },
   ...{ "india/village-home": 2, "india/rich-home": 3 },
+  ...{ "aksum/hut": 2, "aksum/town-house": 2 },
 };
 
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
@@ -114,6 +125,13 @@ test("the first Indian set has its eight buildings", () => {
   const names = ["rich-home", "ring-well", "shop-street", "shrine", "storehouse", "sugar-house"];
   expect(all.filter((name) => name.startsWith("india/")).sort()).toEqual(
     [...names, "village-home", "weaving-house"].map((name) => `india/${name}`),
+  );
+});
+
+test("the first Aksumite set has its eight buildings", () => {
+  const names = ["bread-kitchen", "holy-place", "hut", "ivory-workshop", "jar-cellar", "reservoir"];
+  expect(all.filter((name) => name.startsWith("aksum/")).sort()).toEqual(
+    [...names, "town-house", "tusk-camp"].map((name) => `aksum/${name}`),
   );
 });
 

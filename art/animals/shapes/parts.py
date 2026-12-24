@@ -61,19 +61,19 @@ def eyes(beast, along=0.345, angle=113, size=0.080, lid=rgb("4E3527")):
             beast.colors[first + i] = c * 0.86
 
 
-def mouth(beast, color=rgb("3A2823"), back=0.74, angle=58):
+def mouth(beast, color=rgb("3A2823"), back=0.74, angle=58, front=0.975):
     """A dark line between the lips, and the two holes of the nose."""
     if beast.level > 0:
         return
     head = lambda *_: {"Head": 1.0}  # noqa: E731
     long = beast.head_long
     for sign in (1, -1):
-        line = [on_head(beast, a, (angle + b) * sign, 0.0012) for a, b in zip(np.linspace(back, 0.975, 6), (10, 5, 2, 0, 0, 0))]
+        line = [on_head(beast, a, (angle + b) * sign, 0.0012) for a, b in zip(np.linspace(back, front, 6), (10, 5, 2, 0, 0, 0))]
         half = [0.002 * long, *[0.0055 * long] * 5]
         rows = [[p + np.array((0, 0, w * k)) for (p, _), w in zip(line, half)] for k in (-1, 1)]
         out = np.cross(rows[0][1] - rows[0][0], rows[1][0] - rows[0][0])
         beast.skin.loft(rows, head, FIXED, color, closed=False, flip=np.dot(out, line[0][1]) < 0)
-        point, normal = on_head(beast, 0.975, 118 * sign, 0.0015)
+        point, normal = on_head(beast, front, 118 * sign, 0.0015)
         aside = unit(np.cross(normal, (0, 0, 1.0)))
         up = np.cross(aside, normal)
         hole = [point + long * (aside * np.cos(a) * 0.026 + up * np.sin(a) * 0.017) for a in np.arange(6) * np.pi / 3]
@@ -82,8 +82,8 @@ def mouth(beast, color=rgb("3A2823"), back=0.74, angle=58):
         beast.skin.patch(hole, head, FIXED, rgb("120C0B"))
 
 
-def ear(beast, long=0.195, wide=0.056, out=(0.84, 0.16, 0.60), inside=rgb("D9BFA2"), outside=rgb("8F6440")):
-    """A leaf with a hollow. Its bone turns it."""
+def ear(beast, long=0.195, wide=0.056, out=(0.84, 0.16, 0.60), inside=rgb("D9BFA2"), outside=rgb("8F6440"), tip=None):
+    """A leaf with a hollow. Its bone turns it. `tip` is another color at the end."""
     long, wide = long * beast.tall * beast.m.ear, wide * beast.tall * beast.m.ear
     rows = beast.skin.by_level((0, 0.10, 0.22, 0.38, 0.54, 0.70, 0.86, 1.0), (0, 0.30, 0.70, 1.0), (0, 0.45, 1.0), (0, 0.45, 1.0))
     half = beast.skin.by_level(5, 3, 2, 2)  # points on each side of the leaf
@@ -102,7 +102,22 @@ def ear(beast, long=0.195, wide=0.056, out=(0.84, 0.16, 0.60), inside=rgb("D9BFA
             spots = [(-1 + 2 * i / half, 1.0) for i in range(half + 1)] + [(1 - 2 * i / half, 0.45) for i in range(1, half)]
             rings.append([middle + across * v * w - face * deep * (1 - v * v) * share for v, share in spots])
         weigh = lambda *_, bone="Ear" + side: {bone: 1.0}  # noqa: E731
-        beast.skin.loft(rings, weigh, SKIN, lambda _, i: outside if i < half else inside, flip=beast._turned(rings))
+        beast.skin.loft(rings, weigh, SKIN, lambda r, i: inside if i >= half else tip if tip and rows[r] >= 0.7 else outside, flip=beast._turned(rings))
+
+
+def paw(beast, leg):
+    """A soft round foot. It has the color of the coat."""
+    tube = beast.legs[leg]
+    top = tube.axis[-1]
+    wide, ahead, behind = tube.sizes[-1]
+    bone = {leg[0] + "Toe" + leg[1]: 1.0}
+    sides = beast.skin.by_level(8, 6, 4, 3)
+    first = len(beast.skin.points)
+    rings = [ellipse(sides, wide * w, (ahead + behind) / 2 * long, top[0], top[1] + move * beast.tall, z, start=np.pi) for w, long, move, z in ((0.98, 0.98, 0.0, top[2] + 0.004 * beast.tall), (1.16, 1.30, -0.012, top[2] * 0.5), (0.95, 1.10, -0.012, 0.0))]
+    beast.skin.loft(rings, lambda *_: bone, SKIN, end=True, flip=beast._turned(rings))
+    points = np.array(beast.skin.points[first:])
+    for i, color in enumerate(beast.paint(points, beast.body.normal(points), beast)):
+        beast.colors[first + i] = color
 
 
 def hoof(beast, leg):

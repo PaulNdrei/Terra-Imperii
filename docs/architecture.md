@@ -37,7 +37,7 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 ## The paths in the grass
 
-`Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place.
+`Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. The paths of all cities are in it, and no screen draws the fog yet. The one that will must also hide the paths that the city never saw.
 
 ## Combat
 
@@ -46,6 +46,25 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 - The orders are `StartDuty` and `EndDuty`. To give a job to a group, send one order for each person. A neighbor uses them too: `OrderSystem.Give(world, order, city: neighbor)`.
 - `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. Nothing in the game calls it yet.
 - The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones.
+
+## What each city sees
+
+`Sim/Sight` knows what each city sees now, what it remembers and what it never saw. `Vision` holds the two choices of a game: a known map or a map to explore, and fog of war or absolute vision. A game without it has a known map with absolute vision.
+
+**Ask `Sights`, and never read the things of another city from the world.** `Sights.Of(world, viewer, place or thing)` gives `Unknown`, `Remembered` or `Seen`. `Sights.Remembered` gives the buildings of others as they were at the last look, also those that are gone now. `Sights.LastLook` says how old the news is, and `Sights.Knows` says if a city knows where another one lives.
+
+A viewer is the number of a city, or of a person on the way to another city. `SightMap` is a component of the viewer. The one of the first city is on the land. The city hears the story of a traveller who comes home, and then the map of that person goes away. So a map on a person always means a story that the city waits for. For #23, `SightMap` and `Sights.Of` work for each citizen, but the map that a citizen keeps needs its own component, or `SightSystem` takes it away.
+
+Four things to know before you draw the fog (#162):
+
+- With fog, `Sights.Remembered` can list a building that `Sights.Of` calls `Unknown` for a moment, because each city looks once in a second. Ask `Sights.Of` for each building before you draw it.
+- The trees and the piles have no memory. Read live, a felled tree also goes away on remembered land.
+- A remembered farm has no field.
+- An order for a remembered building that is gone gets the answer `Gone`. So the player learns something that nobody saw.
+
+And before the neighbor thinks with it (#163): a map holds no buildings of its own city and no number of people, and it does not say who told the news.
+
+Not all of the game asks yet: the screen (#162) and the mind of the neighbor (#163) still know all, so a new game has absolute vision. `NewGame.Create(..., vision: new(IsMapKnown: true, HasFog: true))` turns the fog on, for example in a test.
 
 ## Play together
 

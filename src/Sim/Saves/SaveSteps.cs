@@ -51,7 +51,10 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Citizens.Skills", "Weaving", _ => 0L);
         },
 
-        // 10: the feet of the people wear the grass. In an old city, the paths begin when the player opens it.
+        // 10: what each city sees. An old city has none of it, so it still sees all.
+        _ => { },
+
+        // 11: the feet of the people wear the grass. In an old city, the paths begin when the player opens it.
         _ => { },
     ];
 

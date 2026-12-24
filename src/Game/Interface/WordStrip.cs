@@ -22,7 +22,7 @@ internal sealed partial class WordStrip : PanelContainer
 
     public WordStrip(int size, bool isTitle = false)
     {
-        var box = Style.Box(new Color(Style.Ink, Strength), new Color(Style.BronzeLight, 0.35f), 7);
+        var box = Style.Box(new Color(Style.Ink, Strength), new Color(Style.BronzeLight, 0.35f));
         (box.ContentMarginLeft, box.ContentMarginRight, box.ContentMarginTop, box.ContentMarginBottom) = (Ends, Ends, 4, 5);
         AddThemeStyleboxOverride("panel", box);
         _label = Style.Text("", size, Style.Marble, isTitle);

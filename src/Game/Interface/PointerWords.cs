@@ -117,7 +117,7 @@ internal sealed partial class PointerWords : Control
     {
         var isNo = answer == Answer.No;
         var plate = Style.Quiet(new PanelContainer());
-        var box = Style.Box(isNo ? new Color("fbe9df") : new Color(Style.Marble, 0.94f), isNo ? Style.Bad : Style.Bronze, 9, 1);
+        var box = Style.Box(isNo ? new Color("fbe9df") : new Color(Style.Marble, 0.94f), isNo ? Style.Bad : new Color(Style.BronzeDark, 0.55f));
         box.SetContentMarginAll(4);
         box.ContentMarginLeft = box.ContentMarginRight = 10;
         plate.AddThemeStyleboxOverride("panel", box);

@@ -95,7 +95,7 @@ internal sealed partial class RelationPage : MarblePlate
         var (stance, isClosed) = RelationWords.StanceOf(World, Texts, city);
         var title = Style.Column(0, Style.Text(RelationWords.Name(World, city), Style.Head, Style.TerracottaDark, true), Style.Text(stance, Style.Small, isClosed ? Style.Bad : Style.SoftInk));
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var close = new SlotButton(28, "", _play.ToggleRelation, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)) };
+        var close = new SlotButton(28, "", _play.ToggleRelation, sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)) };
         close.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var see = Words("page.city", Sign.Center, () =>
         {
@@ -129,7 +129,7 @@ internal sealed partial class RelationPage : MarblePlate
         // More trust is good and more anger is bad. More fear is only a fact.
         var isGood = meter.Name == "Grievances" ? meter.Change < 0 : meter.Change > 0;
         var trend = meter.Change == 0 ? Texts["trend.same"] : Texts[meter.Change > 0 ? "trend.up" : "trend.down", Math.Abs(meter.Change)];
-        var bar = Style.Column(2, new RelationBar(meter, color), Style.Text(trend, Style.Small, meter.Change == 0 || meter.Name == "Fear" ? Style.SoftInk : isGood ? Style.Good : Style.Bad));
+        var bar = Style.Column(2, new RelationBar(meter, Style.BarOf(meter.Level)), Style.Text(trend, Style.Small, meter.Change == 0 || meter.Name == "Fear" ? Style.SoftInk : isGood ? Style.Good : Style.Bad));
         var reasons = Style.Column(1);
         reasons.CustomMinimumSize = new(ReasonWide, 58);
         reasons.Alignment = BoxContainer.AlignmentMode.Center;
@@ -234,7 +234,7 @@ internal sealed partial class RelationBar : Control
 {
     private const float Wide = 150;
     private const float Chart = 24;
-    private const float Bar = 11;
+    private const float Bar = 8;
     private readonly RelationMeter? _meter;
     private readonly Color _color;
 
@@ -269,12 +269,12 @@ internal sealed partial class RelationBar : Control
         }
         DrawString(GetThemeDefaultFont(), new(Wide - 38, Chart - 5), $"{_meter.Value}".Replace('-', '−'), HorizontalAlignment.Right, 38, Style.Lead, Style.Ink);
         var bar = new Rect2(0, Chart, Wide, Bar);
-        DrawStyleBox(Style.Box(Style.Hollow, Style.Bronze, 4, 1), bar);
-        var (zero, now) = (Share(0) * (Wide - 2), Share(_meter.Value) * (Wide - 2));
-        DrawStyleBox(Style.Box(_color, _color, 3, 0), new Rect2(1 + Mathf.Min(zero, now), Chart + 1, Mathf.Max(3, Mathf.Abs(now - zero)), Bar - 2));
+        DrawStyleBox(Style.Box(Style.Hollow, Style.Hollow, 3, 0), bar);
+        var (zero, now) = (Share(0) * Wide, Share(_meter.Value) * Wide);
+        DrawStyleBox(Style.Box(_color, _color, 3, 0), new Rect2(Mathf.Min(zero, now), Chart, Mathf.Max(3, Mathf.Abs(now - zero)), Bar));
         if (_meter.Least < 0)
         {
-            DrawLine(new(1 + zero, Chart - 1), new(1 + zero, Chart + Bar + 1), Style.BronzeDark, 2);
+            DrawLine(new(zero, Chart - 2), new(zero, Chart + Bar + 2), Style.BronzeDark, 2);
         }
     }
 }

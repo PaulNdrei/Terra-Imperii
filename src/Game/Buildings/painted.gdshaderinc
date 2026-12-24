@@ -11,9 +11,13 @@ varying float cloud;
 varying vec3 place;
 varying float over;
 
-bool is_hidden(vec2 pixel) {
+float grain(vec2 pixel) {
 	// Interleaved gradient noise: a fine pattern with no visible rows.
-	return fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715)))) >= shown;
+	return fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
+}
+
+bool is_hidden(vec2 pixel) {
+	return grain(pixel) >= shown;
 }
 
 vec3 warmed(vec3 color, float facing) {

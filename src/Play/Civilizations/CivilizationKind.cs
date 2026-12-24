@@ -1,3 +1,4 @@
+using Terra.Play.Maps.Drawing;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 
@@ -99,6 +100,9 @@ public sealed record CivilizationKind(IReadOnlyDictionary<BuildingType, string> 
     public Palette? Palette { get; init; }
 
     public Frame? Frame { get; init; }
+
+    /// <summary>How its people draw a map.</summary>
+    public MapStyle? Map { get; init; }
 
     public Horn? Horn { get; init; }
 

@@ -1,3 +1,4 @@
+using Terra.Play.Maps.Drawing;
 using Terra.Sim.Buildings;
 
 namespace Terra.Play.Civilizations;
@@ -61,6 +62,7 @@ internal static class Rome
             Niche = "d9c7a3",
         },
         Frame = Frame.Meander,
+        Map = MapStyle.Atlas,
         Horn = Horn.Cornu,
     };
 }

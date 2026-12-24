@@ -3,6 +3,7 @@ using Godot;
 using Terra.Game.Interface;
 using Terra.Play.Civilizations;
 using Terra.Play.Maps;
+using Terra.Play.Maps.Drawing;
 using Terra.Play.Setup;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Terrain;
@@ -39,13 +40,11 @@ internal abstract partial class MenuLayer
         }
         number.TextSubmitted += _ => Start();
 
-        // The finished pictures of the real places are small, and the large map takes them until its own is ready.
-        var pictures = RealPlaces.Names.ToDictionary(name => name, PictureOf);
-        var map = new LandMap(side, Texts, Choices, name => pictures.GetValueOrDefault(name)) { Later = () => GameChoices.Land(MapOf(number.Text)) };
-        List<LandCard> cards = [.. setup.Choices.Single(choice => choice.Part == SetupPart.Map).Options.Select(place => new LandCard(place, Texts, Start) { Picture = pictures.GetValueOrDefault(place) })];
+        var map = new LandMap(side, Texts, Choices) { Later = () => GameChoices.Land(MapOf(number.Text)) };
+        List<LandCard> cards = [.. setup.Choices.Single(choice => choice.Part == SetupPart.Map).Options.Select(place => new LandCard(place, Texts, Start))];
         map.Finished += (land, picture) =>
         {
-            if (land.Place.Length == 0)
+            if (land.Place.Length == 0 && picture is not null)
             {
                 cards[0].Picture = picture;
             }
@@ -69,6 +68,7 @@ internal abstract partial class MenuLayer
         var (begin, back) = (new StoneButton("menu.begin", Texts[NewWords.Begin], Start, 26, true), Choice("menu.back", () => Go(ShowFirst)));
         (begin.CustomMinimumSize, back.CustomMinimumSize) = (new(320, 0), new(160, 0));
 
+        MapStyle? hand = null;
         void Show()
         {
             var isNew = setup[GameSetup.Place] == GameSetup.NewLand;
@@ -80,7 +80,14 @@ internal abstract partial class MenuLayer
             (other.Modulate, other.Disabled) = (isNew ? Colors.White : Colors.Transparent, !isNew);
             other.FocusMode = isNew ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
             other.MouseDefaultCursorShape = isNew ? Control.CursorShape.PointingHand : Control.CursorShape.Arrow;
-            map.Mine = ColorOf(setup[GameSetup.People]);
+            var people = KindOf(setup[GameSetup.People]);
+            (map.Mine, map.Hand) = (new(people.Palette!.Band), people.Map!.Value);
+            if (hand != map.Hand)
+            {
+                // The new land gets its picture from the map, when it is ready.
+                hand = map.Hand;
+                cards.Where(card => card.Place != GameSetup.NewLand).ToList().ForEach(card => card.Picture = LandMap.TextureOf(LandMap.Opened(RealPlaces.PictureOf(card.Place, map.Hand))));
+            }
             map.Refresh();
             foreach (var row in rows)
             {
@@ -128,15 +135,8 @@ internal abstract partial class MenuLayer
         cards.Single(card => card.IsChosen).Hold();
     }
 
-    // The surprise has the color of the menu, because the page does not tell the people.
-    private static Color ColorOf(string people) =>
-        Enum.TryParse<Civilization>(people, out var civilization) && CivilizationKinds.Filled(civilization).Palette is { } palette ? new(palette.Band) : Style.Terracotta;
-
-    private static Texture2D? PictureOf(string place)
-    {
-        var image = new Image();
-        return RealPlaces.PictureOf(place) is { Length: > 0 } picture && image.LoadJpgFromBuffer(picture) == Error.Ok ? LandMap.Smooth(image) : null;
-    }
+    // The surprise has the look of Rome, because the page does not tell the people.
+    private static CivilizationKind KindOf(string people) => CivilizationKinds.Filled(Enum.TryParse<Civilization>(people, out var civilization) ? civilization : Civilization.Rome);
 
     private static LineEdit NumberField()
     {

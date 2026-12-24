@@ -1,6 +1,6 @@
-// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1] [--fog]`: the time and the new memory of each system in one tick.
+// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1] [--fog] [--neighbors=5] [--their-people=70]`: the time and the new memory of each system in one tick.
 // Compare only runs on the same machine.
-// `bun run measure-rules --seeds=20 [--years=4] [--all] [--wood=0]` plays 20 cities instead, and prints how their people lived. With `--wood=0` the player wants less wood from the start, and with 2 more.
+// `bun run measure-rules --seeds=20 [--years=4] [--all] [--wood=0] [--neighbors=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` the player wants less wood from the start, and with 2 more.
 using System.Globalization;
 using Terra.Measure;
 using Terra.Sim;
@@ -17,14 +17,14 @@ var ticks = Option("ticks", Terra.Sim.Core.Calendar.TicksPerDay - WarmUp);
 var runs = Option("runs", 1);
 if (Option("seeds", 0) is var seeds and > 0)
 {
-    Lives.Print(seeds, Option("years", 4), args.Contains("--all"), (Terra.Sim.Work.Effort)Option("wood", (int)Terra.Sim.Work.Effort.Normal));
+    Lives.Print(seeds, Option("years", 4), args.Contains("--all"), (Terra.Sim.Work.Effort)Option("wood", (int)Terra.Sim.Work.Effort.Normal), Option("neighbors", 1));
     return;
 }
 int[] sizes = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ordinal)).Select(word => int.Parse(word, CultureInfo.InvariantCulture))];
 foreach (var size in sizes.Length > 0 ? sizes : [100, 300, 1_000])
 {
     // To build the city takes longer than to run it, so all runs start from one.
-    var city = GrownCity.Create(size, args.Contains("--fog") ? new(false, true) : null);
+    var city = GrownCity.Create(size, args.Contains("--fog") ? new(false, true) : null, Option("neighbors", 1), Option("their-people", 0));
     var results = Enumerable.Range(0, runs).Select(_ => Run(city, ticks)).ToArray();
     Print(results);
 }

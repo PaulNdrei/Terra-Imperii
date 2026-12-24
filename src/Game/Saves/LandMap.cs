@@ -221,6 +221,7 @@ internal sealed partial class LandMap : PanelContainer
             return;
         }
         var side = _flags.Size.X;
+        var paper = new Color(LandDrawing.PaperOf(Hand));
         List<(Spot Spot, Color Color, string Name)> cities = [(land.Mine, Mine, _texts["setup.people"])];
         if (land.Neighbor is { } other)
         {
@@ -237,7 +238,7 @@ internal sealed partial class LandMap : PanelContainer
         {
             if (place.IsBeside)
             {
-                DrawWay(new((float)(city.Spot.East * side), (float)(city.Spot.South * side)), place, city.Color);
+                DrawWay(new((float)(city.Spot.East * side), (float)(city.Spot.South * side)), place, city.Color, paper);
             }
         }
         foreach (var (city, place) in shown)
@@ -248,20 +249,20 @@ internal sealed partial class LandMap : PanelContainer
             }
             _flags.DrawTextureRect(mark, new((float)place.X - (MarkSide / 2), (float)place.Y - (MarkSide * CityMark.FootShare), MarkSide, MarkSide), false);
             var at = new Vector2((float)place.Name.Left + Outline, (float)place.Name.Bottom - 7);
-            _flags.DrawStringOutline(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, 2 * Outline, Style.Paper);
+            _flags.DrawStringOutline(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, 2 * Outline, paper);
             _flags.DrawString(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, Style.Ink);
         }
     }
 
     // A dot on the true place, and a fine line from there to the mark.
-    private void DrawWay(Vector2 from, MarkPlace place, Color color)
+    private void DrawWay(Vector2 from, MarkPlace place, Color color, Color paper)
     {
         // The mark comes later, so it covers the end of the line.
         var to = new Vector2((float)place.X, (float)(place.Mark.Top + place.Mark.Bottom) / 2);
         var dot = (float)MarkPlaces.Dot;
-        _flags.DrawLine(from, to, Style.Paper, 3.5f, true);
+        _flags.DrawLine(from, to, paper, 3.5f, true);
         _flags.DrawLine(from, to, Style.Ink, 1.3f, true);
-        _flags.DrawCircle(from, dot + 1.5f, Style.Paper, true, -1, true);
+        _flags.DrawCircle(from, dot + 1.5f, paper, true, -1, true);
         _flags.DrawCircle(from, dot, Style.Ink, true, -1, true);
         _flags.DrawCircle(from, dot - 1.2f, color, true, -1, true);
     }

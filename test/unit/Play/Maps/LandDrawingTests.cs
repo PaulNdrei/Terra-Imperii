@@ -108,6 +108,9 @@ public sealed class LandDrawingTests
     }
 
     [Fact]
+    public void The_color_of_the_paper_is_for_the_edge_of_a_name() => Assert.Equal("efdcb2", LandDrawing.PaperOf(MapStyle.Atlas));
+
+    [Fact]
     public void The_mark_of_a_city_has_its_color_and_nothing_around_it()
     {
         var mark = CityMark.Draw(168, "2f6fb0", MapStyle.Atlas);

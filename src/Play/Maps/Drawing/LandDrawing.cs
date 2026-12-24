@@ -27,6 +27,13 @@ public sealed class LandDrawing
         Room = new(_chart);
     }
 
+    /// <summary>The color of the bare paper, such as "efdcb2". The names on a map have an edge of it.</summary>
+    public static string PaperOf(MapStyle style)
+    {
+        var paper = MapLook.Of(style).Paper * 255;
+        return $"{(int)MathF.Round(paper.X):x2}{(int)MathF.Round(paper.Y):x2}{(int)MathF.Round(paper.Z):x2}";
+    }
+
     /// <summary>What a mark on the large map may cover.</summary>
     public MapRoom Room { get; }
 

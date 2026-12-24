@@ -68,7 +68,7 @@ A viewer is the number of a city, or of a person on the way to another city. `Si
 - A stranger is in `Shown` only while somebody looks, and for two seconds more, while the picture gets pale (`Veil.Linger`).
 - A building of others keeps its form, its site and its field from the last look. It has no goods, no fire and no people.
 - A stranger in sight has no `Resident` and no `Job` while nobody looks at the house. A reader of `Shown` must not expect that a target is there.
-- The trees and the paths also stay as they were. A save keeps only the houses of others, and if each one was ready. So an opened game begins with the trees, the paths, the fields and the progress of the sites of now.
+- The trees and the paths also stay as they were. A save keeps only the houses of others, and if each one was ready. So an opened game begins with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller also begins so.
 - `GameClock.Whole` has everything. A save reads it, and so do the page of the relation and its button, because the relation is no secret. They ask `Play/Diplomacy/NeighborNews` for the name, the place, the empty houses and the age of our news, and it tells no secret.
 - An order for a remembered building that is gone gets the answer `Gone`. No button gives such an order today. A future one, such as an attack, needs another answer there.
 

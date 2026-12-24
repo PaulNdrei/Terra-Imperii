@@ -5,7 +5,6 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
-using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Sight;
 using Terra.Sim.Tests;
@@ -98,7 +97,7 @@ public sealed class NeighborNewsTests
     public void Who_talked_to_us_stays_known_when_the_only_house_that_we_saw_is_gone()
     {
         Sights.Begin(World, new(true, true));
-        _town.Meet(_city);
+        World.Set(World.Create(), new Relation(_city, Ownership.FirstCity, new([]), Talks: 1));
         Go(56);
         World.Destroy(_hut);
         _town.Run(2 * SightSystem.Round);
@@ -113,8 +112,6 @@ public sealed class NeighborNewsTests
     {
         Sights.Begin(World, new(true, true));
         _town.Meet(_city);
-        var messenger = _town.Puppet(90, 55).For(_town, _city);
-        World.Set(messenger, new Journey(Ownership.FirstCity, Purpose.Greet, 0, Stage.Go, 0, new(Good.None, 0), new(Good.None, 0)));
         Assert.False(NeighborNews.IsMet(World, _city));
     }
 

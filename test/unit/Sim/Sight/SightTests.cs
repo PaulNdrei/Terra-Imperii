@@ -99,6 +99,21 @@ public sealed class SightTests
     }
 
     [Fact]
+    public void The_memory_is_the_world_of_the_last_moment_and_not_of_the_look_before_it()
+    {
+        var (town, person) = Explorer(Explore);
+        var city = town.City(90, 55);
+        var gone = town.Building(BuildingType.Hut, 14, 50).For(town, city);
+        var site = town.Site(BuildingType.Hut, 14, 58).For(town, city);
+        town.Run(SightSystem.Round);
+        town.World.Destroy(gone);
+        town.World.Remove<Site>(site);
+        Move(town, person, 100, 55);
+        var known = Assert.Single(Sights.Remembered(town.World, Ours));
+        Assert.Equal((site.Id, true), (known.Id, known.IsReady));
+    }
+
+    [Fact]
     public void A_building_that_goes_away_while_nobody_looks_stays_in_the_memory_until_somebody_looks_again()
     {
         var (town, person) = Explorer(Explore);

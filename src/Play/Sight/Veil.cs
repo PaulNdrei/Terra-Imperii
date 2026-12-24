@@ -22,7 +22,7 @@ namespace Terra.Play.Sight;
 /// <remarks>
 /// People, goods and work of others are there only while somebody looks. A building of others stays as it was at the last
 /// look. The trees and the paths also stay so. A save keeps only the houses, and if each one was ready: an opened game begins
-/// with the trees, the paths, the fields and the progress of the sites of now.
+/// with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller, too.
 /// </remarks>
 public sealed class Veil
 {

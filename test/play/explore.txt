@@ -31,8 +31,10 @@ look ground:0,8
 right ground:0,8
 speed 20
 until old-news:1 90
-until strangers:0 90
 speed 1
+until strangers:0 90
+# The time stops here, because their next messenger can come at any moment.
+key Space
 expect their-houses:1
 key N
 click part:SeeCity

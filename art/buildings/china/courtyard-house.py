@@ -85,12 +85,13 @@ def _hall(b):
             furniture.boards(b, -w + 0.27, -d + 0.27, w - 0.27, d - 0.27, 0.007, 0.6, p.WOOD)
         # The posts of the veranda, with their brackets and the beam that carries the eave.
         top = HALL.h - 0.8 * HALL.rise / d - 0.2
-        for x in (-5.5, -3.3, -1.35, 1.35, 3.3, 5.5):
+        # The wing stands before the left end, so its wall carries the beam there.
+        for x in (-3.3, -1.35, 1.35, 3.3, 5.5):
             frame.column(b, x, -d - 0.78, 0, top - 0.5, 0.125)
             frame.bracket(b, x, -d - 0.78, top - 0.5, wide=0.95)
-        b.beam((-6.0, -d - 0.78, top + 0.08), (6.0, -d - 0.78, top + 0.08), 0.17, 0.17, p.RED)
-        for s in (-1, 1):
-            frame.rail(b, [(s * 1.35, -d - 0.78), (s * 5.5, -d - 0.78)][::s], 0, 0.55, posts=2.2, cross=False)
+        b.beam((-3.95, -d - 0.78, top + 0.08), (6.0, -d - 0.78, top + 0.08), 0.17, 0.17, p.RED)
+        for line in ((-3.8, -1.35), (1.35, 5.5)):
+            frame.rail(b, [(x, -d - 0.78) for x in line], 0, 0.55, posts=2.2, cross=False)
 
 
 def _room(b, one, holes, rail=()):

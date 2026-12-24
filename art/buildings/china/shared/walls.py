@@ -109,6 +109,10 @@ def yard(part, points, height=1.7, thick=0.3, bands=None, step=1.3, caps=(True, 
                 if wanted:
                     part.face([(x, thick, 0), (x, 0, 0), (x, 0, height), (x, thick, height)][::flip], part.pick(bands[-1][1]))
             (_straw if straw else _cap)(part, length, thick / 2, height, fine)
+    for x, y in points[1:-1] if straw else ():
+        # One bundle lies over the place where the straw of two walls meets.
+        rings = [(0.37, -0.13), (0.36, 0.06), (0.1, 0.32)]
+        part.loft([[(x + s * w, y + t * w, height + up) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for w, up in rings], lambda *_: p.THATCH[0], smooth=False, bottom=True)
 
 
 def _cap(part, length, middle, z, fine):

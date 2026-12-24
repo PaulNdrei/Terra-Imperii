@@ -45,10 +45,13 @@ public sealed class FormatTests
     public void One_thing_of_each_kind_opens_from_each_format()
     {
         var rules = Rules;
+        var numbers = NameList.WithForms(rules);
         for (var format = 1; format <= SaveSteps.Newest; format++)
         {
             // The last one has all names of the format.
-            SavedWorld[] olds = format < FirstWithNames ? [Kinds(format)] : [Kinds(format), NameList.ToSave(Listed(format))];
+            var listed = format < FirstWithNames ? [] : Listed(format);
+            SavedWorld[] olds = format < FirstWithNames ? [Kinds(format)] : [Kinds(format), NameList.ToSave(listed)];
+            var kinds = olds[^1].Kinds.ToArray();
             foreach (var saved in olds)
             {
                 foreach (var step in SaveSteps.All.Skip(format - 1))
@@ -60,6 +63,7 @@ public sealed class FormatTests
                 Assert.Equal([], NameList.Problems(NameList.Of(saved), rules));
                 Assert.InRange(Opens(saved), 21, int.MaxValue);
             }
+            Assert.Equal([], NameList.Problems(NameList.Numbers(listed, kinds), numbers));
         }
     }
 
@@ -85,6 +89,24 @@ public sealed class FormatTests
         saved.DropField(Kind, "Amount");
         saved.AddField(Kind, "Amount", _ => 5L);
         Assert.Equal(1, Opens(saved));
+    }
+
+    // No step changes a number, so a value of these enums never moves. It can get another name.
+    [Fact]
+    public void A_value_that_moved_is_a_problem_also_after_a_step()
+    {
+        const string Kind = "Terra.Sim.Combat.Attack";
+        var rules = NameList.WithForms(Rules);
+        string[] After(params string[] names)
+        {
+            NameList[] listed = [new(Kind, true, names)];
+            var saved = NameList.ToSave(listed);
+            var kinds = saved.Kinds.ToArray();
+            saved.RenameValue(Kind, "OldBow", "DrawBow");
+            return NameList.Problems(NameList.Numbers(listed, kinds), rules);
+        }
+        Assert.Equal([], After("CutRight 0", "OldBow 8"));
+        Assert.Equal([$"{Kind} has no CutRight 1.", $"{Kind} has no DrawBow 7."], After("CutRight 1", "OldBow 7"));
     }
 
     // A new record, building or good needs no step, but the list must have it. Else nobody finds a later change of it.

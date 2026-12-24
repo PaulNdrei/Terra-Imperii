@@ -56,6 +56,13 @@ internal sealed record NameList(string Kind, bool IsEnum, string[] Names)
         return saved;
     }
 
+    // The enums that a record keeps as a number: the names after the steps, with the numbers from before them.
+    public static NameList[] Numbers(NameList[] listed, SavedKind[] kinds) =>
+    [
+        .. listed.Zip(kinds).Where(pair => pair.First.IsEnum && pair.First.Names.Any(name => name.Contains(' ')))
+            .Select(pair => new NameList(pair.Second.Name, true, [.. pair.First.Names.Zip(pair.Second.Fields, (old, name) => $"{name} {old.Split(' ')[1]}")])),
+    ];
+
     // Why the rules cannot open a save with the old names. New kinds and new values are no problem. A lost field needs a step
     // that drops it: else its old value comes back with the next field of this name.
     public static string[] Problems(NameList[] old, NameList[] rules) =>

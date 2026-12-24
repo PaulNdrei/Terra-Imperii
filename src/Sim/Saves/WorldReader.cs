@@ -16,6 +16,7 @@ internal sealed class WorldReader(Stream stream)
     public const int MostEntities = 1 << 28;
 
     private const int Deepest = 40;
+    private const int MostNumbered = 100;
     private const int LongestText = 10_000;
 
     // About how much memory an object, a list and a place in a list take.
@@ -51,9 +52,14 @@ internal sealed class WorldReader(Stream stream)
             _world.Stores.Add(things.Count > 0 ? (ids, things) : throw new InvalidDataException("A list of components is empty."));
         }
 
-        // The enums of WorldWriter.PlainNumbers. An old save ends before them.
-        while (stream.ReadByte() == 1)
+        // The enums of WorldWriter.PlainNumbers. An old save ends before them. A known kind takes no memory, so the limit of
+        // the memory does not end this list.
+        for (var left = MostNumbered; stream.ReadByte() == 1; left--)
         {
+            if (left == 0)
+            {
+                throw new InvalidDataException("The save names too many enums.");
+            }
             Kind(Number(), true);
         }
         return _world;

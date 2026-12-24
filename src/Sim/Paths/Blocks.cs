@@ -165,8 +165,8 @@ internal sealed class Blocks
                     // The four straight sides are enough: a diagonal step needs them open.
                     for (var direction = 0; direction < 4; direction++)
                     {
-                        var next = _map.Beside(part[i], direction);
-                        if (_map[next] != 0 && _nodes[next] != start && BlockOf(next) == block)
+                        var next = _map.Neighbor(part[i], direction, long.MaxValue);
+                        if (next >= 0 && _nodes[next] != start && BlockOf(next) == block)
                         {
                             _nodes[next] = start;
                             part.Add(next);

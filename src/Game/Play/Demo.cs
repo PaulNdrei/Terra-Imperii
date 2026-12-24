@@ -23,9 +23,9 @@ namespace Terra.Game.Play;
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
 /// `--scene=hamlet` gives the same ones ready and two full stores, with nothing learned,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
-/// many seconds of the game. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a
-/// branch but the first one. `--bring=Quarry` puts three people there. `--knows=Mortar,Arch` gives a scene some
-/// knowledge.
+/// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
+/// `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
+/// `--bring=Quarry` puts three people there. `--knows=Mortar,Arch` gives a scene some knowledge.
 /// </summary>
 internal static class Demo
 {
@@ -65,7 +65,7 @@ internal static class Demo
     }
 
     /// <param name="world">A new game.</param>
-    /// <param name="scene">"village", "hamlet", "town" or null.</param>
+    /// <param name="scene">"village", "hamlet", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
     public static void Prepare(SimWorld world, string? scene, int people, double seconds)
@@ -102,6 +102,10 @@ internal static class Demo
             // The last one, so all others keep their place in the pictures.
             Order(rules, [(BuildingType.School, 34, 14, 0)]);
             Finish(rules);
+        }
+        if (scene == "crossing")
+        {
+            DemoBridge.Order(rules, int.Parse(Arguments.Value("bridge") ?? "1000", CultureInfo.InvariantCulture));
         }
         if (Arguments.Value("knows") is { } pieces)
         {

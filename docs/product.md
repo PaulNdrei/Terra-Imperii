@@ -339,6 +339,11 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - Trees grow from a program with a seed, so no wood is a row of copies. Each land has its own kinds. [P] (#362)
 - Far trees are simple shapes and not flat pictures, because pixels cost more than triangles on the computer of the person. [A]
 - The ground remembers the people: many feet make the grass thin, and then a soft path. It heals in about a year when nobody uses it. [A]
+- People cross deep water on a bridge, also with loads. The person wants a first bridge to be a moment to remember. [P]
+- The player drags a bridge from bank to bank. It has a price for its length, and a wooden one crosses up to 20 m of water. Four builders need about 80 seconds for 12 m and about 160 for 24 m, because they carry each log and board to its place. [A]
+- The builders push the logs out, lay the boards and hit the piles into the river, and they always stand on the floor that they made. [A]
+- A bridge crosses a river, a lake or the sea. A road already crosses a canal, so no bridge does. A canal goes around the ends of a bridge. [A]
+- Nobody can take a bridge down while people or goods on the other bank have no other way back. When nobody needs that bank, the player can. [A]
 - A path only shows where people walk. Only a road makes a walk faster. [A]
 - The world has small random events: birds leave a tree, a dolphin jumps. [P]
 - Important moments get feedback: camera shake, animation and sound. An achievement feels like a reward. [P]

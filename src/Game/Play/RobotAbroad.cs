@@ -2,6 +2,7 @@ using System.Globalization;
 using Godot;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -43,30 +44,31 @@ internal sealed partial class Robot
         };
     }
 
-    // `life:Food` (the page of our own city is open there), `life:0`, or `effort:WoodCamp:More`.
+    // `life:Food` (the page of our own city is open there), `life:0`, `effort:WoodCamp:More`, or `traveller` (one of them speaks at the store).
     // Also `flock:Herd` while the shepherd watches the sheep on the grass, and `flock:home`.
-    private bool? Life(string[] parts, int number) => parts[0] == "effort"
-        ? $"{play.EffortOf(Enum.Parse<Sim.Buildings.BuildingType>(parts[1]))}" == parts[2]
+    private bool? Life(string[] parts, int number) => parts[0] == "traveller" ? GrowthWords.Speaker(play.World) is not null
+        : parts[0] == "effort" ? $"{play.EffortOf(Enum.Parse<Sim.Buildings.BuildingType>(parts[1]))}" == parts[2]
         : parts[0] == "flock" ? parts[1] == "home" ? Sim.Herding.Flocks.IsHome(play.World, play.World.All<Sim.Herding.Flock>()[0].Entity) : play.World.All<Sim.Actions.Doing>().Any(item => item.Component.Act.Deed == Sim.Actions.Deed.Herd)
         : parts[0] != "life" ? null : number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];
 
     private Vector2 At(int person) => play.World.Get<Sim.Core.Position>(new(person)) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
 
-    // `their-person`, `their-tree` (the nearest one to their houses), `messenger`, `theirs:0,20` in metres from the middle of their city, or `their-place:Hut:0,20` in cells: the nearest
+    // `traveller`, `their-person`, `their-tree` (the nearest one to their houses), `messenger`, `theirs:0,20` in metres from the middle of their city, or `their-place:Hut:0,20` in cells: the nearest
     // place there where the building fits.
     private Vector2 Abroad(string[] parts)
     {
         var world = play.World;
-        if (parts[0] == "messenger")
+        if (parts[0] is "messenger" or "traveller")
         {
             // Where the screen draws the person: a messenger who waits also walks about.
-            return shown(MessengerWords.Waiting(world) ?? throw new InvalidOperationException("No messenger waits.")) is { } drawn
+            var guest = parts[0] == "messenger" ? MessengerWords.Waiting(world) : GrowthWords.Speaker(world);
+            return shown(guest ?? throw new InvalidOperationException($"No {parts[0]} waits.")) is { } drawn
                 ? new(drawn.X, drawn.Z)
-                : throw new InvalidOperationException("The screen does not show the messenger.");
+                : throw new InvalidOperationException($"The screen does not show the {parts[0]}.");
         }
         if (parts[0] == "their-person")
         {
-            var place = world.Get<Sim.Core.Position>(world.All<Citizen>().Select(item => item.Entity).First(person => world.IsForeign(person.Id) && CanClick(person)));
+            var place = world.Get<Sim.Core.Position>(world.All<Citizen>().Select(item => item.Entity).First(person => world.IsOfNeighbor(person.Id) && CanClick(person)));
             return new(place.X / 1000f, place.Z / 1000f);
         }
         var middle = Ownership.Middle(world, play.Neighbor ?? throw new InvalidOperationException("No neighbor."));

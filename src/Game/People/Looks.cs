@@ -14,7 +14,7 @@ internal static class Looks
     /// <param name="isWarm">In winter: the person has warm clothes, or not. In the other seasons it is null.</param>
     public static Look Of(SimWorld world, int id, bool male, int age, bool? isWarm = null)
     {
-        var look = Of(CivilizationKinds.Filled(Culture.OfThing(world, new Entity(id))).Clothes!.Value, id, male, age, world.IsForeign(id));
+        var look = Of(CivilizationKinds.Filled(Culture.OfThing(world, new Entity(id))).Clothes!.Value, id, male, age, world.IsOfNeighbor(id));
         return isWarm is { } warm ? look with { Wear = WearRules.InWinter(look, warm) } : look;
     }
 

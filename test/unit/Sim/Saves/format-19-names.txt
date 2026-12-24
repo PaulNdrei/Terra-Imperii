@@ -57,7 +57,6 @@ enum Terra.Sim.Actions.Deed
   Herd
   Kindle
   Learn
-  Mourn
   Put
   Shear
   Sleep
@@ -197,7 +196,6 @@ enum Terra.Sim.Core.Refusal
   FieldInParts
   Gone
   GoodsInTheWay
-  GraveInTheWay
   HandsEmpty
   HandsFull
   LeavesTheCity
@@ -612,53 +610,6 @@ enum Terra.Sim.Knowledge.Way
   Practice
   School
   Trade
-record Terra.Sim.Lives.Farewell
-  Grave Number
-  Place Number
-  Since Number
-record Terra.Sim.Lives.Followed
-record Terra.Sim.Lives.Grave
-  Born Number
-  Builders Name Terra.Sim.Civilizations.Civilization
-  Cause Name Terra.Sim.Living.DeathCause
-  Died Number
-  Laid Number
-  Mother Number
-  Name Thing Terra.Sim.Lives.Named
-  Partner Number
-  WasFollowed Number
-  Yard Number
-record Terra.Sim.Lives.Life
-  Lines Thing Terra.Sim.Lives.LifeLines
-enum Terra.Sim.Lives.LifeEvent
-  Born
-  Came
-  HadChild
-  LostChild
-  LostParent
-  LostPartner
-  Married
-  Worked
-record Terra.Sim.Lives.LifeLine
-  At Number
-  Days Number
-  Event Name Terra.Sim.Lives.LifeEvent
-  Last Number
-  Other Thing Terra.Sim.Lives.Named
-  Skill Name Terra.Sim.Citizens.Skill
-  Who Thing Terra.Sim.Lives.Named
-record Terra.Sim.Lives.LifeLines
-  _lines List Thing Terra.Sim.Lives.LifeLine
-record Terra.Sim.Lives.Named
-  Father Number
-  Id Number
-  Sex Name Terra.Sim.Citizens.Sex
-enum Terra.Sim.Living.DeathCause
-  Cold
-  Combat
-  Hunger
-  OldAge
-  Thirst
 record Terra.Sim.Living.Garment
   Until Number
 record Terra.Sim.Living.Needs
@@ -739,7 +690,6 @@ enum Terra.Sim.Notices.NoticeKind
   TradeWaits
   Unhappy
   WaterFar
-  Wedding
 enum Terra.Sim.Notices.Severity
   Danger
   Info
@@ -760,9 +710,6 @@ record Terra.Sim.Orders.Demolish
 record Terra.Sim.Orders.EndAgreement
   Agreement Number
 record Terra.Sim.Orders.EndDuty
-  Person Number
-record Terra.Sim.Orders.Follow
-  IsOn Number
   Person Number
 record Terra.Sim.Orders.LeaveJob
   Person Number
@@ -906,7 +853,6 @@ enum Terra.Sim.Work.ErrandKind
   Haul
   Herd
   Learn
-  Mourn
   Sleep
   Sow
   Train

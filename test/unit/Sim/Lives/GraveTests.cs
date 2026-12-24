@@ -12,6 +12,7 @@ using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 using Xunit;
 using static Terra.Sim.Tests.Living.Settlers;
@@ -52,6 +53,17 @@ public sealed class GraveTests
         // Both stood there at their own place, and the grave is still there after some days.
         town.Run(2 * Day);
         Assert.Equal(place, town.World.Get<Position>(entity));
+    }
+
+    [Fact]
+    public void A_canal_goes_around_a_grave()
+    {
+        var town = new SmallTown(48, (c, _) => c < 4 ? Ground.River : Ground.Grass);
+        var grave = town.World.Create();
+        town.World.Set(grave, new Grave(new(1, Sex.Male, 0), 0, 0, DeathCause.OldAge, 0, 0, Civilization.Rome, false, 1));
+        town.World.Set(grave, new Cell(15, 10).Center);
+        var way = CanalRoute.Between(town.World, new(4, 10), new(30, 10))!;
+        Assert.Equal((Refusal.None, 29), (Canals.Check(town.World, way), way.Count));
     }
 
     private static int Apart(SmallTown town, Entity person, Position place)

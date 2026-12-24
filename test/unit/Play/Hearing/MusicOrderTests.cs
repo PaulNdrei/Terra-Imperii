@@ -59,6 +59,31 @@ public sealed class MusicOrderTests
     }
 
     [Fact]
+    public void The_theme_of_the_menu_counts_as_a_piece_of_the_bag()
+    {
+        for (var seed = 0; seed < 200; seed++)
+        {
+            var order = Order(seed);
+            string[] bag = [order.Open(Noon, isMenu: true), order.Next(Noon), order.Next(Noon), order.Next(Noon)];
+            Assert.Equal(Pieces.Order(), bag.Order());
+        }
+    }
+
+    [Fact]
+    public void A_piece_that_nobody_heard_goes_back_in_the_bag()
+    {
+        for (var seed = 0; seed < 50; seed++)
+        {
+            var order = Order(seed);
+            order.Next(Noon);
+            order.Next(Noon);
+            order.TakeBack();
+            string[] rest = [order.Next(Noon), order.Next(Noon), order.Next(Noon)];
+            Assert.Equal(3, rest.Distinct().Count());
+        }
+    }
+
+    [Fact]
     public void The_menu_does_not_play_the_theme_two_times_in_a_row()
     {
         var order = Order(1);

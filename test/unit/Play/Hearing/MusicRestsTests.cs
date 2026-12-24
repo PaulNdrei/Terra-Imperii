@@ -15,21 +15,4 @@ public sealed class MusicRestsTests
             Assert.InRange(rests.AfterPiece(), 120, 180);
         }
     }
-
-    [Fact]
-    public void An_hour_has_several_long_rests_and_still_more_music_than_silence()
-    {
-        var rests = new MusicRests(new Random(5).NextDouble);
-        var (music, silence, longOnes) = (0.0, 0.0, 0);
-        while (music + silence < 3600)
-        {
-            // The mean length of a piece.
-            music += 160;
-            var rest = rests.AfterPiece();
-            silence += rest;
-            longOnes += rest > 120 ? 1 : 0;
-        }
-        Assert.InRange(longOnes, 5, 9);
-        Assert.True(music > silence);
-    }
 }

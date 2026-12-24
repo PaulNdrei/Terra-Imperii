@@ -28,14 +28,6 @@ public sealed class MusicDipTests
     }
 
     [Fact]
-    public void A_horn_takes_about_half_of_the_loudness_and_a_fanfare_almost_all()
-    {
-        // The ear hears 10 decibels less as half as loud.
-        Assert.InRange(MusicDip.Horn, -11, -9);
-        Assert.InRange(MusicDip.Fanfare, -40, -25);
-    }
-
-    [Fact]
     public void The_music_waits_for_the_end_of_the_last_call()
     {
         var dip = new MusicDip();
@@ -67,5 +59,21 @@ public sealed class MusicDipTests
         var up = Hear(dip, 3.2f);
         Assert.True(up[0] < MusicDip.Fanfare * 0.9f);
         Assert.Equal(0, up[^1], 0.01);
+    }
+
+    [Fact]
+    public void A_softer_call_lowers_the_music_less_and_a_silent_one_not_at_all()
+    {
+        float Down(int loud)
+        {
+            var dip = new MusicDip();
+            dip.Call(5, MusicDip.Fanfare, loud);
+            Assert.Equal(loud > 0, dip.IsUnderCall);
+            return Hear(dip, 2)[^1];
+        }
+        Assert.Equal(0, Down(0));
+        Assert.InRange(Down(5), -3, -0.5f);
+        Assert.InRange(Down(50), MusicDip.Fanfare * 0.6f, MusicDip.Fanfare * 0.4f);
+        Assert.Equal(MusicDip.Fanfare, Down(100), 0.01);
     }
 }

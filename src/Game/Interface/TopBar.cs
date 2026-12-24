@@ -309,8 +309,11 @@ internal sealed partial class TopBar : HFlowContainer
     }
 
     private Tip NeighborTip() => _play.Neighbor is { } city
-        ? new(RelationWords.Name(_play.World, city), RelationWords.Summary(_play.World, Texts, city), Texts["page.help"], Key: Texts.KeyOf(KeyActions.Neighbors))
+        ? new(NeighborNews.Name(_play.Whole, Texts, city), NeighborNews.Summary(_play.Whole, Texts, city), Texts["page.help"], Key: Texts.KeyOf(KeyActions.Neighbors))
         : new("");
+
+    // Null before the first look, so an opened game has no old news.
+    private bool? _isFound;
 
     private void ShowNeighbor()
     {
@@ -319,8 +322,15 @@ internal sealed partial class TopBar : HFlowContainer
         {
             return;
         }
-        var level = RelationWords.LevelOf(_play.World, city);
-        _neighborName.Text = RelationWords.Name(_play.World, city);
+        var level = RelationWords.LevelOf(_play.Whole, city);
+        _neighborName.Text = NeighborNews.Name(_play.Whole, Texts, city);
+        var isFound = NeighborNews.Place(_play.Whole, city) is not null;
+        if (isFound && _isFound == false)
+        {
+            _play.Say(Texts["said.found", NeighborNews.Name(_play.Whole, Texts, city)]);
+        }
+        _isFound = isFound;
+        _neighborFace.Visible = NeighborNews.IsMet(_play.Whole, city);
         (_neighborFace.Sign, _neighborFace.Color) = (Style.FaceOf(level), Style.Of(level));
         _neighbor!.IsActive = _play.IsRelationOpen;
     }
@@ -355,36 +365,5 @@ internal sealed partial class TopBar : HFlowContainer
         var tween = label.CreateTween();
         tween.TweenInterval(0.7);
         tween.TweenCallback(Callable.From(() => label.AddThemeColorOverride("font_color", Style.Ink)));
-    }
-}
-
-/// <summary>A thin line that fills during a season.</summary>
-internal sealed partial class SeasonBar : Control
-{
-    private float _share;
-
-    public SeasonBar()
-    {
-        CustomMinimumSize = new(120, 5);
-        MouseFilter = MouseFilterEnum.Ignore;
-    }
-
-    public float Share
-    {
-        get => _share;
-        set
-        {
-            if (Mathf.Abs(value - _share) > 0.002f)
-            {
-                _share = value;
-                QueueRedraw();
-            }
-        }
-    }
-
-    public override void _Draw()
-    {
-        DrawStyleBox(Style.Box(Style.HollowDark, Style.Bronze, 2, 1), new Rect2(Vector2.Zero, Size));
-        DrawStyleBox(Style.Box(Style.Terracotta, Style.TerracottaDark, 2, 0), new Rect2(1, 1, Mathf.Max(3, (Size.X - 2) * _share), Size.Y - 2));
     }
 }

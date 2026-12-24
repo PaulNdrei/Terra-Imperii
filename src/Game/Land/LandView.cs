@@ -65,6 +65,9 @@ public sealed partial class LandView : Node3D
     /// <summary>What a foot stands on: the ground, the bed of a canal, or the floor of a bridge over one of them.</summary>
     public float FloorAt(float x, float z) => _floors.HeightAt(x, z) ?? _ditches.FloorAt(x, z, _relief.HeightAt(x, z));
 
+    /// <summary>The ground below the wheels of a cart, for its middle at this place.</summary>
+    public Func<float, float, float> BelowWheels(Vector2 middle) => _ditches.BelowWheels(middle);
+
     /// <summary>The height of the water around a foot, also in a canal. Without water, it is the ground or lower.</summary>
     public float WaterAround(float x, float z) => _ditches.WaterAt(x, z) ?? SurfaceAt(x, z);
 

@@ -8,15 +8,18 @@ internal sealed partial class TipLayer : Control
     private const float Wait = 0.22f;
     private const float Width = 290;
 
-    // The panels have one, and each menu over them has its own.
+    // Each menu has its own on its canvas. The one of the city lies on a canvas over all panels, so it serves all other controls.
     private static readonly List<TipLayer> Layers = [];
 
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12));
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Name = "Tip" });
     private Func<Tip>? _tip;
     private Control? _over;
     private bool _isNear;
     private Tip? _shown;
     private float _waited;
+
+    /// <summary>It is the one of the city, for each control with no layer on its own canvas.</summary>
+    public bool IsOfCity { get; init; }
 
     public override void _Ready()
     {
@@ -33,7 +36,8 @@ internal sealed partial class TipLayer : Control
     /// <param name="isNear">It stays beside the control itself, also over the same plate.</param>
     public static void Show(Func<Tip>? tip, Control over, bool isNear = false)
     {
-        if (Layers.Find(each => each.GetCanvasLayerNode() == over.GetCanvasLayerNode()) is not { } layer || (tip is null && layer._over != over))
+        var canvas = over.GetCanvasLayerNode();
+        if ((Layers.Find(each => each.GetCanvasLayerNode() == canvas) ?? Layers.Find(each => each.IsOfCity)) is not { } layer || (tip is null && layer._over != over))
         {
             return;
         }

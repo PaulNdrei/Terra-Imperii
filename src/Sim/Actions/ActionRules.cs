@@ -14,6 +14,7 @@ using Terra.Sim.Moods;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Actions;
@@ -48,6 +49,16 @@ public static class ActionRules
     public static Refusal Check(World world, Entity person, Act act, Position from)
     {
         var target = new Entity(act.Target);
+        var led = Carriers.Led(world, person);
+        if (act.Deed == Deed.LetGo)
+        {
+            return led != null ? Refusal.None : Refusal.HandsEmpty;
+        }
+        if (led != null && act.Deed is not (Deed.Wait or Deed.Walk or Deed.Stride or Deed.Take or Deed.Put))
+        {
+            // Both hands are on the poles.
+            return Refusal.HandsFull;
+        }
         switch (act.Deed)
         {
             case Deed.Wait:
@@ -74,7 +85,8 @@ public static class ActionRules
         {
             return Refusal.Gone;
         }
-        if (!Reach.At(world, from, target))
+        // The poles are at the front of the cart, and not in its middle.
+        if (act.Deed == Deed.TakePoles && world.TryGet<Carrier>(target, out var cart) ? !Reach.Near(from, cart.Poles, Reach.Arm) : !Reach.At(world, from, target))
         {
             return Refusal.TooFar;
         }
@@ -93,6 +105,7 @@ public static class ActionRules
                 : Refusal.WrongPlace,
             Deed.Take => CheckTake(world, person, act, target),
             Deed.Put => CheckPut(world, person, act, target),
+            Deed.TakePoles => CheckPoles(world, person, target),
             Deed.Chop => world.Has<Tree>(target) ? Refusal.None : Refusal.WrongPlace,
             Deed.Build => !world.Has<Site>(target) || !Reach.Inside(world, from, target)
                 ? Refusal.WrongPlace
@@ -140,17 +153,12 @@ public static class ActionRules
     public static int Units(World world, Entity person, Act act)
     {
         var target = new Entity(act.Target);
-        var hands = world.Get<Hands>(person);
         if (act.Deed == Deed.Put)
         {
-            var held = Math.Min(act.Amount, hands.Holds(act.Good));
+            var held = Math.Min(act.Amount, Carriers.Out(world, person, act.Good));
             return act.Target == 0 ? held : Math.Min(held, Storage.Room(world, target, act.Good));
         }
-        var there = world.TryGet<Pile>(target, out var pile)
-            ? (pile.Good == act.Good ? pile.Amount : 0)
-            : world.TryGet<Stock>(target, out var stock) ? stock.Held[act.Good] : 0;
-        var room = hands.Room(act.Good, Body.MostWeight(world.Get<Citizen>(person), world.Now));
-        return Math.Min(act.Amount, Math.Min(there, room));
+        return Math.Min(act.Amount, Math.Min(Storage.Held(world, target, act.Good), Carriers.Room(world, person, act.Good)));
     }
 
     private static long End(World world, Entity person, Act act)
@@ -158,7 +166,8 @@ public static class ActionRules
         var ticks = act.Deed switch
         {
             Deed.Wait => Math.Max(1, act.Amount),
-            Deed.Take or Deed.Put => HandlingTicks,
+            Deed.Take or Deed.Put or Deed.TakePoles => HandlingTicks,
+            Deed.LetGo => 1,
             Deed.Sow => SowTicks * 100 / Work(world, person, act),
             Deed.Harvest => HarvestTicks * 100 / Work(world, person, act),
             Deed.Learn => Schools.SitTicks,
@@ -189,15 +198,19 @@ public static class ActionRules
     }
 
     private static Refusal Holds(World world, Entity person, Act act) =>
-        act.Amount > 0 && world.Get<Hands>(person).Holds(act.Good) > 0 ? Refusal.None : Refusal.HandsEmpty;
+        act.Amount > 0 && Carriers.Holds(world, person, act.Good) > 0 ? Refusal.None : Refusal.HandsEmpty;
 
     private static Refusal CheckTake(World world, Entity person, Act act, Entity from)
     {
-        if (act.Good == Good.None || (!world.Has<Pile>(from) && !world.Has<Stock>(from)))
+        if (act.Good == Good.None || (!world.Has<Pile>(from) && !world.Has<Stock>(from) && !world.Has<Carrier>(from)))
         {
             return Refusal.WrongPlace;
         }
-        if (world.Get<Hands>(person).Room(act.Good, Body.MostWeight(world.Get<Citizen>(person), world.Now)) == 0)
+        if (IsAway(world, from))
+        {
+            return Refusal.NotReady;
+        }
+        if (Carriers.Room(world, person, act.Good) == 0)
         {
             return Refusal.HandsFull;
         }
@@ -206,13 +219,26 @@ public static class ActionRules
 
     private static Refusal CheckPut(World world, Entity person, Act act, Entity into)
     {
-        if (!world.Has<Stock>(into))
+        if (!world.Has<Stock>(into) && !world.Has<Carrier>(into))
         {
             return Refusal.WrongPlace;
+        }
+        if (IsAway(world, into))
+        {
+            return Refusal.NotReady;
         }
         var holds = Holds(world, person, act);
         return holds != Refusal.None ? holds : Units(world, person, act) > 0 ? Refusal.None : Refusal.NoRoom;
     }
+
+    private static Refusal CheckPoles(World world, Entity person, Entity cart) =>
+        !world.Has<Carrier>(cart) ? Refusal.WrongPlace
+        : IsAway(world, cart) ? Refusal.NotReady
+        : !Body.IsAdult(world.Get<Citizen>(person), world.Now) ? Refusal.TooYoung
+        : world.Get<Hands>(person) != Hands.Empty ? Refusal.HandsFull : Refusal.None;
+
+    // Nobody loads or takes a cart that somebody leads.
+    private static bool IsAway(World world, Entity thing) => world.TryGet<Carrier>(thing, out var carrier) && carrier.Leader != 0;
 
     private static Refusal CheckPlot(World world, Entity person, Deed deed, Entity target)
     {

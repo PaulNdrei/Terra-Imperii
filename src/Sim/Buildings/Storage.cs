@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Buildings;
 
@@ -54,7 +55,14 @@ public static class Storage
     }
 
     public static int Room(World world, Entity entity, Good good) =>
-        world.TryGet<Stock>(entity, out var stock) ? Limit(world, entity, good) - stock.Held[good] : 0;
+        world.TryGet<Stock>(entity, out var stock) ? Limit(world, entity, good) - stock.Held[good]
+        : world.TryGet<Carrier>(entity, out var carrier) ? carrier.Room(good) : 0;
+
+    /// <summary>The units of the good at any place that holds goods: a building, a pile or a cart.</summary>
+    public static int Held(World world, Entity place, Good good) =>
+        world.TryGet<Stock>(place, out var stock) ? stock.Held[good]
+        : world.TryGet<Pile>(place, out var pile) ? (pile.Good == good ? pile.Amount : 0)
+        : world.TryGet<Carrier>(place, out var carrier) ? carrier.Holds(good) : 0;
 
     /// <summary>The building asks for the good, because its work needs it. A store asks for nothing.</summary>
     public static bool Wants(World world, Entity entity, Good good)

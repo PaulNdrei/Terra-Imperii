@@ -22,8 +22,8 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The numbers were the same before and after the civilizations. They changed later, with the zones of materials.
-    // Only the culture, the history and the choices are not in them.
+    // The numbers were the same before and after the civilizations came. The culture, the history and the choices stay out
+    // of them, so only another start or another rule changes them.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -46,12 +46,12 @@ public sealed class CivilizationTests
         }
         Assert.Equal(Civilization.Rome, Culture.Of(world));
         Assert.Single(world.All<Culture>());
-        Assert.Equal(2150104342615316840UL, WithoutCulture());
+        Assert.Equal(8164352439246100270UL, WithoutCulture());
         for (var i = 0; i < 1_500; i++)
         {
             world.Tick();
         }
-        Assert.Equal(15460377893521304277UL, WithoutCulture());
+        Assert.Equal(16778140906528592162UL, WithoutCulture());
     }
 
     [Fact]

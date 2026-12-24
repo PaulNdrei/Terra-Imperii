@@ -17,6 +17,7 @@ using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Trails;
+using Terra.Sim.Transport;
 using Terra.Sim.Water;
 using Terra.Sim.Work;
 using Xunit;
@@ -121,6 +122,19 @@ public sealed class VeilTests
         Assert.False(shown.Has<Citizen>(near));
         Assert.True(shown.Has<Citizen>(far));
         Assert.True(shown.Has<Position>(_person));
+    }
+
+    [Fact]
+    public void A_cart_of_others_is_there_only_while_somebody_looks()
+    {
+        _town.Building(BuildingType.Store, 16, 50).For(_town, _city);
+        _town.Run(1);
+        var cart = Assert.Single(World.All<Carrier>()).Entity;
+        var veil = Begin();
+        Assert.True(veil.First.Has<Carrier>(cart));
+        var shown = Go(veil, 100, 55);
+        Assert.Equal((false, false), (shown.Has<Carrier>(cart), shown.Has<Position>(cart)));
+        Assert.True(Go(veil, 12, 55).Has<Carrier>(cart));
     }
 
     [Fact]

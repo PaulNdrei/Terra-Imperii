@@ -1,6 +1,10 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Terrain;
 using Xunit;
@@ -24,5 +28,26 @@ public sealed class VillageTests
                 Assert.DoesNotContain(buildings, building => building.Covers(cell));
             }
         }
+    }
+
+    // Food for the first days, and wood and stone for the first buildings only.
+    [Theory]
+    [InlineData(Civilization.Rome)]
+    [InlineData(Civilization.Egypt)]
+    public void Each_city_begins_with_only_what_its_first_days_need(Civilization people)
+    {
+        var world = NewGame.Create(GameChoices.Land(7) with { People = people, Neighbor = people }, []);
+        foreach (var city in Ownership.Cities(world))
+        {
+            int Count(Good good) => Pantry.Count(world, city, good);
+            Assert.Equal((24, 24, 24, 0, 60, 14), (Count(Good.Wood), Count(Good.Stone), Count(Good.Grain), Count(Good.Flour), Count(Good.Bread), Count(Good.Tool)));
+
+            // The stone brings water and bread, also with no quarry. A temple must wait for one.
+            int Stones(BuildingType type) => Culture.PeopleOf(world, city).Of(type).Cost[Good.Stone];
+            Assert.InRange(Culture.PeopleOf(world, city).FoodChain.Append(BuildingType.Well).Sum(Stones), 1, Count(Good.Stone));
+            Assert.True(Stones(BuildingType.Temple) > Count(Good.Stone));
+            Assert.Equal(0, Stones(BuildingType.Quarry));
+        }
+        Assert.Equal(2, Ownership.Cities(world).Count);
     }
 }

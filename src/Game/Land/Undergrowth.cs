@@ -35,6 +35,9 @@ internal static class Undergrowth
     public const float TileReach = Slot * TileSlots * 1.42f;
 
     private const float SmallEnd = 130;
+
+    // Metres of free ground around a ford.
+    private const float FordRoom = 2;
     private const float FlowersChange = 62;
     private const float BushEnd = 280;
 
@@ -67,6 +70,9 @@ internal static class Undergrowth
             Look(relief, forest, ((across - TilesOutside) * TileSlots) + (i % TileSlots), ((down - TilesOutside) * TileSlots) + (i / TileSlots), found);
         }
         found.RemoveAll(item => IsCleared(relief, cleared, item.Kind, item.Copy));
+        // Nobody walks through reeds, a bush or a stone on the way over the river.
+        found.RemoveAll(item => relief.IsInFord(item.Copy.Place.X, item.Copy.Place.Z, FordRoom));
+
         var area = Area(across, down);
         found.AddRange(StonesLeft(relief, cleared).Where(stone => area.HasPoint(new(stone.Place.X, stone.Place.Z)))
             .Select(stone => (PlantKind.RiverStone, CopyOf(stone))));

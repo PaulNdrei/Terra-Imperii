@@ -33,15 +33,15 @@ public sealed class LanTests
     public async Task Two_games_find_each_other_and_play_over_TCP()
     {
         using var probe = Beacon.Udp();
-        probe.Bind(new IPEndPoint(IPAddress.Any, 0));
+        probe.Bind(new IPEndPoint(IPAddress.Loopback, 0));
         var port = ((IPEndPoint)probe.LocalEndPoint!).Port;
         probe.Dispose();
-        var door = new TcpDoor(0);
+        var door = new TcpDoor(0, IPAddress.Loopback);
         using var host = new Host(door, "Livia", "1");
         host.Start();
-        using var beacon = new Beacon(host, "1", door.Port, port);
+        using var beacon = new Beacon(host, "1", door.Port, port, IPAddress.Loopback);
         using var clock = new GameClock(NewGame.Create(GameChoices.Land(12), []), GameRules.Systems(), turns: host);
-        using var finder = new Finder(port);
+        using var finder = new Finder(port, only: IPAddress.Loopback);
         var game = await Soon(() => finder.Look() is [var only] ? only : null);
         Assert.Equal(("Livia", "1", 1, false), (game.Name, game.Version, game.Players, game.IsFull));
 
@@ -65,7 +65,7 @@ public sealed class LanTests
     [Fact]
     public async Task The_last_words_arrive_before_the_connection_closes()
     {
-        var door = new TcpDoor(0);
+        var door = new TcpDoor(0, IPAddress.Loopback);
         using var host = new Host(door, "Livia", "2");
         host.Start();
         using var guest = new Guest(await TcpWire.Connect($"127.0.0.1:{door.Port}", TestContext.Current.CancellationToken), "Marcus", "1");
@@ -77,7 +77,7 @@ public sealed class LanTests
     [Fact]
     public async Task Many_bytes_still_arrive_after_the_end()
     {
-        using var door = new TcpDoor(0);
+        using var door = new TcpDoor(0, IPAddress.Loopback);
         using var one = await TcpWire.Connect($"127.0.0.1:{door.Port}", TestContext.Current.CancellationToken);
         using var other = await Soon(door.Accept);
         var sent = 0;
@@ -102,7 +102,7 @@ public sealed class LanTests
     [Fact]
     public async Task A_wrong_address_gives_a_clear_error()
     {
-        using var door = new TcpDoor(0);
+        using var door = new TcpDoor(0, IPAddress.Loopback);
         var port = door.Port;
         door.Dispose();
         foreach (var address in (string[])[$"127.0.0.1:{port}", "", "a:b:c"])
@@ -115,8 +115,8 @@ public sealed class LanTests
     [Fact]
     public void A_second_host_on_one_computer_takes_the_next_port()
     {
-        using var any = new TcpDoor(0);
-        using var next = new TcpDoor(any.Port);
+        using var any = new TcpDoor(0, IPAddress.Loopback);
+        using var next = new TcpDoor(any.Port, IPAddress.Loopback);
         Assert.InRange(next.Port, any.Port + 1, any.Port + 9);
     }
 

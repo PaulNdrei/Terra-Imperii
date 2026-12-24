@@ -29,11 +29,15 @@ public sealed partial class Hud : CanvasLayer
     /// <summary>The panels at the bottom. A message stands above the ones that it would touch.</summary>
     public static IReadOnlyList<PanelBox> Panels { get; set; } = [];
 
+    /// <summary>The right end of an open page that reaches down to the message, or 0. The message stands beside it.</summary>
+    public static float PageEnd { get; set; }
+
     // At the bottom, in the middle. The panels of the play have the other places.
     public override void _Process(double delta)
     {
         var screen = _message.GetViewportRect().Size;
-        var left = (screen.X - _message.Size.X) / 2;
+        var middle = (screen.X - _message.Size.X) / 2;
+        var left = WordPlace.Beside(screen.X, _message.Size.X, PageEnd + Around, screen.X - Around) ?? middle;
         var below = WordPlace.Below(screen.Y, left - Around, left + _message.Size.X + Around, Panels);
         _message.GoTo(new(left, screen.Y - _message.Size.Y - (below > 0 ? below + Around : Edge)));
     }

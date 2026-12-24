@@ -13,6 +13,8 @@ namespace Terra.Game.Interface;
 internal sealed partial class PlayInterface : CanvasLayer
 {
     private const double SecondsBetweenLooks = 0.1;
+    // A page that ends higher than this over the bottom leaves the message its place in the middle.
+    private const float MessageRoom = 70;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -80,7 +82,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         }
         (_sinceLook, _seenSelection, _seenMode) = (0, _play.Selection.Version, _play.Mode);
         _top.Refresh();
-        var width = _top.GetViewportRect().Size.X;
+        var (width, height) = _top.GetViewportRect().Size;
         _top.FitIn(width);
 
         // A new selection closes the page of the city, so the pages come first.
@@ -95,10 +97,12 @@ internal sealed partial class PlayInterface : CanvasLayer
         _wasPageOpen = _play.IsPageOpen;
         Greet();
 
+        var pageFoot = page is null ? 0 : page.Position.Y + (page.Size.Y * page.Scale.Y);
+        Hud.PageEnd = pageFoot > height - MessageRoom ? pageEnd : 0;
         // A panel that fades still counts. The message comes down when the panel is gone.
         Hud.Panels = [.. _hand.Plates.Append(_selection).Append(_commands).Where(plate => plate.Visible)
             .Select(plate => new PanelBox(plate.Position.X, plate.Position.X + plate.Size.X, plate.Position.Y))];
     }
 
-    public override void _ExitTree() => Hud.Panels = [];
+    public override void _ExitTree() => (Hud.Panels, Hud.PageEnd) = ([], 0);
 }

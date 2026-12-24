@@ -39,6 +39,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     // Another person can be faster, so a body never slides back to a place that it left.
     private readonly Dictionary<int, Body> _bodies = [];
     private readonly Strokes _strokes = new(land, crowd);
+    private readonly SiteWays _ways = new(city);
     private readonly List<PersonView> _figures = [];
     private readonly List<(Blow Blow, Vector3 Feet)> _blows = [];
     private readonly Dictionary<int, (int Bed, int Seat)> _atHome = [];
@@ -93,6 +94,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             foreach (var gone in _bodies.Keys.Where(id => !world.Has<Citizen>(new(id))).ToList())
             {
                 _bodies.Remove(gone);
+                _ways.Forget(gone);
             }
         }
     }
@@ -188,14 +190,40 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             (goal, face) = (body.Shift, null);
             motion = motion == Move.Walk ? Move.Walk : Move.Idle;
         }
-        body.Shift = isNew ? goal : body.Shift.MoveToward(goal, ShiftSpeed * step * Math.Max(1, speed));
-        if (body.Shift.DistanceTo(goal) > (Swing.Seconds(motion) > 0 ? Slide : 0) && motion != Move.Walk)
+        var isAround = body.Rise <= 0 && led is null && home is null && _ways.Start(person.Id, motion, doing?.Act.Target ?? 0, now);
+        if (isAround)
+        {
+            var from = body.At ?? (motion == Move.Hammer ? place + goal : _ways.Beside(person.Id, place));
+            var far = (ShiftSpeed + pace) * step * speed;
+            var next = _ways.Next(person.Id, from, motion == Move.Hammer ? place + goal : place, motion == Move.Hammer ? face : null, far);
+            var made = next - from;
+
+            // Legs move only when the body does. A pause keeps the last picture.
+            var goes = far > 0 ? made.LengthSquared() > 1e-6f * far : body.Motion == Move.Walk;
+            body.Shift = next - place;
+            if (goes)
+            {
+                (motion, pace, face) = far > 0 ? (Move.Walk, made.Length() / (step * speed), made) : (Move.Walk, pace, (Vector2?)null);
+            }
+            else if (motion != Move.Hammer)
+            {
+                (motion, face) = motion is Move.Put or Move.Take ? (motion, place - next) : (Move.Idle, (Vector2?)null);
+                high = body.High ?? high;
+            }
+        }
+        else
+        {
+            body.Shift = isNew ? goal : body.Shift.MoveToward(goal, ShiftSpeed * step * Math.Max(1, speed));
+        }
+        if (!isAround && body.Shift.DistanceTo(goal) > (Swing.Seconds(motion) > 0 ? Slide : 0) && motion != Move.Walk)
         {
             // On the way to the work place, inside the building.
             (motion, face) = (Move.Walk, goal - body.Shift);
             pace = ShiftSpeed;
         }
         place += body.Shift;
+        body.At = place;
+        high = isAround && motion == Move.Walk ? land.HeightAt(place.X, place.Y) : high;
         body.High = body.High is { } last ? Mathf.MoveToward(last, high, 4 * step * Math.Max(1, speed)) : high;
         if (face is { } way && way.LengthSquared() > 0.0001f)
         {
@@ -359,6 +387,9 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         public float Rise { get; set; }
 
         public Vector2 Shift { get; set; }
+
+        // The place in the last picture.
+        public Vector2? At { get; set; }
 
         public float? High { get; set; }
 

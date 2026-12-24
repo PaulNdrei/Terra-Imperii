@@ -67,6 +67,7 @@ const second = first[0]
             run("play tests", test("Play")),
             run("update tests", test("Updates")),
             run("network tests", test("Net")),
+            run("computer players", ["bun", "scripts/rivals.ts", "quick"]),
             run("game tests", [dotnet, "test", "test/unit/Game", "--no-build"]),
           ]),
     ])

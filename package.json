@@ -18,6 +18,7 @@
     "site-media": "bun scripts/site-media.ts",
     "benchmark": "bun scripts/benchmark.ts",
     "measure-rules": "bun scripts/measure-rules.ts",
+    "rivals": "bun scripts/rivals.ts",
     "play-test": "bun scripts/play-test.ts",
     "motion": "bun scripts/motion.ts",
     "build": "bun scripts/build.ts",

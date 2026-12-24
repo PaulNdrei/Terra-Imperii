@@ -38,7 +38,8 @@ public static class Ownership
         {
             return city == FirstCity ? all : [];
         }
-        List<(Entity, T)> own = [];
+        // The rules ask this some hundred times in a tick. A list that grows copies itself again and again.
+        List<(Entity, T)> own = new(all.Count);
         foreach (var item in all)
         {
             if (Of(world, item.Entity) == city)

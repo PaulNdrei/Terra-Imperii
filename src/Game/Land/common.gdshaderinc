@@ -7,6 +7,7 @@ global uniform float night;
 
 uniform sampler2D ground_map : repeat_disable, filter_linear;
 // Red is the wood before the last change, green is the wood after it, and blue is the ground with no plants.
+// Alpha is the foam at the stones of the river.
 uniform sampler2D wood_map : repeat_disable, filter_linear;
 uniform sampler2D noise_map : repeat_enable, filter_linear_mipmap;
 

@@ -6,6 +6,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Water;
 using Terra.Sim.Work;
 using Xunit;
@@ -131,11 +132,12 @@ internal sealed class SmallTown
 
     public int Stored(Entity building, Good good) => World.Get<Stock>(building).Held[good];
 
-    /// <summary>Every unit of the good in hands, in buildings and on the ground.</summary>
+    /// <summary>Every unit of the good in hands, on carts, in buildings and on the ground.</summary>
     public int Total(Good good) => TotalOf(World, good);
 
     public static int TotalOf(World world, Good good) =>
         world.All<Hands>().Sum(item => item.Component.Holds(good))
         + world.All<Stock>().Sum(item => item.Component.Held[good])
-        + world.All<Pile>().Where(item => item.Component.Good == good).Sum(item => item.Component.Amount);
+        + world.All<Pile>().Where(item => item.Component.Good == good).Sum(item => item.Component.Amount)
+        + world.All<Carrier>().Sum(item => item.Component.Holds(good));
 }

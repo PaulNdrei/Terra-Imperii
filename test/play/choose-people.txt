@@ -16,8 +16,6 @@ click menu.place.alexandria
 expect chosen:alexandria
 expect option:people=Egypt
 wait 0.5
-click setup.more
-wait 0.5
 click menu.setup.materials.next
 click menu.setup.materials.next
 expect option:materials=scarce

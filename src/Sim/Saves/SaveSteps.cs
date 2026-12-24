@@ -72,7 +72,22 @@ internal static class SaveSteps
         // 16: a traveller says why nobody comes. An old city waits a season for the first one.
         _ => { },
 
-        // 17: the practice of a person is one list by name, so a new trade needs only an empty step.
+        // 17: a city can build in the way of another people that taught it. Before, each order was for the own way,
+        // and the history had only own buildings.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Orders.PlaceBuilding", "Builders", _ => null);
+            saved.AddField("Terra.Sim.Orders.Replace", "Builders", _ => null);
+
+            // A save from before the history has no mark.
+            const string Mark = "Terra.Sim.History.Mark";
+            if (saved.Kinds.Any(kind => kind.Name == Mark))
+            {
+                saved.AddField(Mark, "Builders", _ => null);
+            }
+        },
+
+        // 18: the practice of a person is one list by name, so a new trade needs only an empty step.
         // The row of a good is a table of the rules and never a part of a city, so the saves forget its name.
         saved =>
         {

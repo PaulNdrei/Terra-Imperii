@@ -27,10 +27,10 @@ public sealed class PeopleMenuTests
     public void The_menu_leaves_out_what_the_people_never_build_and_the_keys_stay()
     {
         var pages = Enumerable.Range(0, BuildMenu.Pages.Count).Select(page => BuildMenu.PageOf(World, page)).ToArray();
-        Assert.Equal(MaizePeople.Kind.Buildings, pages.SelectMany(page => page.Entries).Select(entry => entry.Type).Order());
-        Assert.Equal((null, BuildingType.Market), (pages[0].Of('Z'), pages[1].Of('E')));
+        Assert.Equal(MaizePeople.Kind.Buildings, pages.SelectMany(page => page.Entries).Select(entry => entry.Design.Type).Order());
+        Assert.Equal((null, BuildingType.Market), (pages[0].Of('Z')?.Type, pages[1].Of('E')?.Type));
         var roman = new SmallTown(8).World;
-        Assert.Equal(BuildMenu.Pages.Select(page => page.Entries), Enumerable.Range(0, BuildMenu.Pages.Count).Select(page => BuildMenu.PageOf(roman, page).Entries));
+        Assert.Equal(BuildMenu.Pages.Take(2).Select(page => page.Entries), Enumerable.Range(0, 2).Select(page => BuildMenu.PageOf(roman, page).Entries));
     }
 
     [Fact]

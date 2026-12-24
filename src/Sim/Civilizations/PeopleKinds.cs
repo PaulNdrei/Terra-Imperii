@@ -15,6 +15,9 @@ public static class PeopleKinds
         Add(Civilization.Egypt, Egypt.Kind);
     }
 
+    /// <summary>All peoples, in the order of their numbers.</summary>
+    internal static IEnumerable<PeopleKind> Known => All.OfType<PeopleKind>();
+
     public static PeopleKind Of(Civilization civilization) => All[(byte)civilization]
         ?? throw new ArgumentOutOfRangeException(nameof(civilization), civilization, "It has no table of buildings.");
 

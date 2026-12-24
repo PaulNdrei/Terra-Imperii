@@ -39,14 +39,14 @@ public static class Schools
         .Where(item => item.Component.Type == BuildingType.School && Storage.IsReady(world, item.Entity)).Select(item => item.Entity);
 
     /// <summary>What the lessons of the city are about, or null when nothing new is near.</summary>
-    public static PieceKind? Subject(World world, int city)
+    public static BookRow? Subject(World world, int city)
     {
         if (KnowledgeRules.Of(world, city) is not { } known)
         {
             return null;
         }
-        return KnowledgeRules.NextToWish(known) ?? KnowledgeRules.Near(world, known).OrderByDescending(kind => known.Find(kind.Piece)?.Progress ?? 0)
-            .ThenBy(kind => kind.Lessons).ThenBy(kind => kind.Piece).FirstOrDefault();
+        return KnowledgeRules.NextToWish(world, known) ?? KnowledgeRules.Near(world, known).OrderByDescending(row => known.Find(row.Piece)?.Progress ?? 0)
+            .ThenBy(row => row.Lessons).ThenBy(row => row.Piece).FirstOrDefault();
     }
 
     /// <summary>The people who sit in a lesson now.</summary>
@@ -119,9 +119,9 @@ public static class Schools
     internal static void EndLesson(World world, Entity school, Entity teacher)
     {
         var city = Ownership.Of(world, school);
-        if (Subject(world, city) is { } kind)
+        if (Subject(world, city) is { } row)
         {
-            Discovery.Add(world, city, kind, Discovery.Share(kind.Lessons), Way.School, teacher, () => [teacher.Id, .. Pupils(world, school).Select(pupil => pupil.Id)]);
+            Discovery.Add(world, city, row.Piece, Discovery.Share(row.Lessons), Way.School, teacher, () => [teacher.Id, .. Pupils(world, school).Select(pupil => pupil.Id)]);
         }
     }
 }

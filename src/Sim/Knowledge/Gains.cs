@@ -34,6 +34,16 @@ public static class Gains
         return all;
     }
 
+    /// <summary>These people do the work that the gain makes better.</summary>
+    internal static bool IsFor(Gain gain, Civilization people) => PeopleKinds.Of(people) is var kind && gain switch
+    {
+        Gain.None => false,
+        Gain.Grinding => kind.Maker(Good.Flour) is not null,
+        Gain.Bread => kind.Maker(Good.Bread) is not null,
+        Gain.Lessons => kind.Builds(BuildingType.School),
+        _ => true,
+    };
+
     /// <summary>A number of the rules as this city has it.</summary>
     internal static int Of(World world, Entity thing, Gain gain, int number) =>
         number * Percent(world, Ownership.Of(world, thing), gain) / 100;

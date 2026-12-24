@@ -101,6 +101,8 @@ void fragment() {
 	vec3 face = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
 	face *= dot(face, NORMAL) < 0.0 ? -1.0 : 1.0;
 	NORMAL = normalize(mix(normal, face, 0.30 * (1.0 - smoothstep(60.0, 190.0, far))));
+	// The bed goes down in one step beside a ford. A low sun would draw a bright line there, across the whole river.
+	NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), smoothstep(-0.1, 0.25, dry_depth) * 0.9));
 
 	vec3 paint = painted(color);
 	ALBEDO = seen(paint);

@@ -134,14 +134,20 @@ void fragment() {
 	}
 	float rapid = (1.0 - smoothstep(0.25, 0.7, depth)) * (1.0 - beside) * 0.5;
 	float broken = max(stir, rapid);
-	foam = max(foam, smoothstep(0.08, 0.35, broken) * smoothstep(0.40, 0.72, broken + (lines - 0.5) * 2.6 + (waves.x + waves.y) * 0.5) * 0.55 * river);
+	// Without the lines of the flow, the waves break the foam. Else a ford is one pale area.
+	float pieces = living ? (lines - 0.5) * 2.6 + (waves.x + waves.y) * 0.5 : (waves.x + waves.y) * 2.4 - 0.06;
+	foam = max(foam, smoothstep(0.08, 0.35, broken) * smoothstep(0.40, 0.72, broken + pieces) * 0.55 * river);
 
 	vec3 up = normalize(vec3(waves.x, 1.35, waves.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 	color = mix(color, vec3(dot(color, vec3(0.3, 0.5, 0.2))), winter() * 0.3);
 	vec3 body = painted(mix(color, FOAM, foam));
+	// The orange light makes sand of all that is pale. So in the evening the low water hides its bed earlier, and it
+	// takes a colder color.
+	float low_sun = 1.0 - smoothstep(0.05, 0.42, abs(sun_way.y));
+	float evening = low_sun * (1.0 - night);
 	float edge = mix(smoothstep(0.0, 0.03, up_sand), smoothstep(0.0, 0.10, level), river);
-	float clear = 1.0 - exp(-max(mix(up_sand, seen_level, river), 0.0) * mix(0.9, 1.9, river));
+	float clear = 1.0 - exp(-max(mix(up_sand, seen_level, river), 0.0) * mix(0.9 + 3.0 * evening, 1.9 + 1.6 * evening, river));
 	ALPHA = max(mix(0.10, 0.97, clear), foam);
 	ROUGHNESS = mix(0.17 + 0.12 * smoothstep(100.0, 900.0, far), 0.9, foam);
 
@@ -149,8 +155,7 @@ void fragment() {
 	vec3 way = normalize(place - CAMERA_POSITION_WORLD);
 	vec3 surface = normalize(up * vec3(0.6, 1.0, 0.6));
 	vec3 mirror = reflect(way, surface);
-	float low_sun = 1.0 - smoothstep(0.05, 0.42, abs(sun_way.y));
-	SPECULAR = mix(mix(0.34, mix(0.20, 0.32, river), low_sun * (1.0 - night)), 0.1, foam);
+	SPECULAR = mix(mix(0.34, mix(0.20, 0.32, river), evening), 0.1, foam);
 	vec2 light_way = normalize(mix(sun_way.xz, moon_way.xz, night));
 	// The gold lies towards the sun. On the other side, orange over blue is only grey.
 	float to_sun = smoothstep(0.1, 0.95, dot(normalize(way.xz + vec2(0.0001)), light_way));
@@ -171,7 +176,7 @@ void fragment() {
 		float dark = bank_in_mirror(place, mirror) * (1.0 - smoothstep(16.0, 26.0, shore)) * (1.0 - smoothstep(250.0, 600.0, far));
 		above = mix(above, LEAVES * (0.25 + sky_middle * 2.2), dark * 0.95);
 	}
-	ALBEDO = seen(body) * (1.0 - share) * mix(vec3(1.0), mix(vec3(0.50, 0.86, 1.0), vec3(0.40, 1.45, 2.0), river), low_sun * (1.0 - night) * (1.0 - foam));
+	ALBEDO = seen(body) * (1.0 - share) * mix(vec3(1.0), mix(mix(vec3(0.36, 1.15, 1.75), vec3(0.50, 0.86, 1.0), smoothstep(0.3, 3.0, depth)), vec3(0.40, 1.45, 2.0), river), evening * (1.0 - foam));
 	EMISSION = above * share + body * lamp_light(place.xz);
 	ALPHA = max(ALPHA, share) * edge;
 	FOG = haze(place, CAMERA_POSITION_WORLD, mist_at(place, shape * known, 0.0));

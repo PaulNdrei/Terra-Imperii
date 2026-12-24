@@ -40,9 +40,9 @@ internal abstract partial class MenuLayer
 
     private HBoxContainer Loudness(string name, Func<SoundChoice, int> now, Func<SoundChoice, int, SoundChoice> with, Action sample)
     {
-        var label = Style.Text(Texts[$"sounds.{name}"], 17);
+        var label = Style.Text(Texts[$"sounds.{name}"], Style.Lead);
         label.CustomMinimumSize = new(SoundNameWidth, 0);
-        var value = Style.Text(Texts["sounds.value", now(SoundSwitch.Loudness)], 16, Style.SoftInk);
+        var value = Style.Text(Texts["sounds.value", now(SoundSwitch.Loudness)], Style.Lead, Style.SoftInk);
         value.CustomMinimumSize = new(56, 0);
         value.HorizontalAlignment = HorizontalAlignment.Right;
         var slider = new StoneSlider($"sounds.{name}", now(SoundSwitch.Loudness));

@@ -21,7 +21,7 @@ internal abstract partial class MenuLayer
             Texts["menu.letters"],
             [
                 .. buttons,
-                Style.Paragraph(Texts[sizes.All(Letters.HasRoom) ? "letters.help" : "letters.no-room"], PageWidth, 14, Style.SoftInk),
+                Style.Paragraph(Texts[sizes.All(Letters.HasRoom) ? "letters.help" : "letters.no-room"], PageWidth, Style.Body, Style.SoftInk),
                 Choice("menu.back", () => Go(ShowOptions)),
             ]);
     }

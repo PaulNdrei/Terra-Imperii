@@ -21,14 +21,14 @@ internal sealed partial class KeyRow : Button
         AddThemeStyleboxOverride("hover", Style.Box(new Color("fff6e2"), Style.Terracotta, 5, 2));
         AddThemeStyleboxOverride("pressed", Style.Box(new Color("d9b98a"), Style.BronzeDark, 5, 2));
         AddThemeStyleboxOverride("focus", Style.Box(new Color(fill, 0), Style.BronzeLight, 5, 2));
-        var name = Style.Text(words, 15);
+        var name = Style.Text(words, Style.Body);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var box = Style.Box(isWaiting ? Style.Terracotta : new Color(Style.Ink, 0.86f), Style.BronzeLight, 3, 1);
         box.SetContentMarginAll(2);
         box.ContentMarginLeft = box.ContentMarginRight = 9;
         var plate = Style.Quiet(new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter, CustomMinimumSize = new(30, 0) });
         plate.AddThemeStyleboxOverride("panel", box);
-        var letter = Style.Text(key, 14, Style.Marble);
+        var letter = Style.Text(key, Style.Body, Style.Marble);
         letter.HorizontalAlignment = HorizontalAlignment.Center;
         plate.AddChild(letter);
         var row = Style.Row(8, name, plate);

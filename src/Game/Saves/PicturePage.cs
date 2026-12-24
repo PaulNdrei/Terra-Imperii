@@ -45,7 +45,7 @@ internal abstract partial class MenuLayer
         Stay(key);
     }
 
-    private static Label Help(string key) => Style.Paragraph(Texts[key], ChoiceWidth, 14, Style.SoftInk);
+    private static Label Help(string key) => Style.Paragraph(Texts[key], ChoiceWidth, Style.Body, Style.SoftInk);
 
     // All helps are in the same place and only one is visible, so the page never changes its height under the mouse.
     private static MarginContainer Helps(Quality shown)
@@ -70,6 +70,6 @@ internal abstract partial class MenuLayer
             choice.SizeFlagsStretchRatio = 1;
             row.AddChild(choice);
         }
-        return Style.Column(4, Style.Text(Texts[title], 17), row, help);
+        return Style.Column(4, Style.Text(Texts[title], Style.Lead), row, help);
     }
 }

@@ -20,6 +20,7 @@ internal abstract partial class MenuLayer : CanvasLayer
     protected const string RobotKey = "robot";
     protected const float PageWidth = 380;
     private const float PageBorder = 12;
+    private const int PageMargin = 32;
     private const float ListWidth = 720;
     private const float ListHeight = 440;
 
@@ -46,6 +47,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         _all.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _all.MouseFilter = Control.MouseFilterEnum.Stop;
         AddChild(_all);
+        AddBehind();
         _middle.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _all.AddChild(Style.Quiet(_middle));
         _all.Resized += Fit;
@@ -55,6 +57,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         (place.OffsetTop, place.OffsetBottom) = (-106, -66);
         place.AddChild(_message);
         _all.AddChild(place);
+        _all.AddChild(new TipLayer());
     }
 
     // The keys of the city must not work behind a menu. The key of the sound and the one that saves still do.
@@ -147,13 +150,11 @@ internal abstract partial class MenuLayer : CanvasLayer
     protected void Page(string title, params Control[] parts)
     {
         Style.Clear(_middle);
-        var plate = new MarblePlate(true, 22, 5);
+        var plate = new MarblePlate(PageMargin) { IsPage = true };
         var column = Style.Column(10);
         if (title.Length > 0)
         {
-            var name = Style.Text(title, 28, Style.TerracottaDark, true);
-            name.HorizontalAlignment = HorizontalAlignment.Center;
-            column.AddChild(name);
+            column.AddChild(Style.Row(Style.Apart, Style.Text(title, Style.Page, Style.TerracottaDark, true), new Ornament()));
         }
         foreach (var part in parts)
         {
@@ -217,7 +218,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         list.AddChild(inner);
         Page(
             Texts["menu.load"],
-            saves.Count > 0 ? list : Centered(Style.Text(Texts["saves.none"], 16, Style.SoftInk)),
+            saves.Count > 0 ? list : Centered(Style.Text(Texts["saves.none"], Style.Lead, Style.SoftInk)),
             Choice("saves.import", AskImport),
             Choice("menu.back", () => Go(ShowFirst)));
     }
@@ -226,17 +227,17 @@ internal abstract partial class MenuLayer : CanvasLayer
     {
         List<Control> parts =
         [
-            Centered(Style.Text(save.Header is { } header ? $"{SaveWords.When(header)} · {SaveWords.About(Texts, header)}" : Path.GetFileName(save.Path), 17)),
-            Centered(Style.Paragraph(Texts["menu.delete.help"], PageWidth, 14, Style.SoftInk)),
+            Centered(Style.Text(save.Header is { } header ? $"{SaveWords.When(header)} · {SaveWords.About(Texts, header)}" : Path.GetFileName(save.Path), Style.Lead)),
+            Centered(Style.Paragraph(Texts["menu.delete.help"], PageWidth, Style.Body, Style.SoftInk)),
 
             // The first button has the focus, so Enter by mistake keeps the save.
-            Choice("menu.keep", () => Go(ShowLoad), 22),
+            Choice("menu.keep", () => Go(ShowLoad), Style.Part),
             Choice("menu.delete-now", () =>
             {
                 var isGone = Session.Delete(save.Path);
                 Go(ShowLoad);
                 Say(isGone ? "" : Texts["saves.delete-failed"]);
-            }, 19, true),
+            }, Style.Part, true),
         ];
         if (save.Picture.Count > 0)
         {

@@ -22,8 +22,8 @@ internal sealed partial class CreditList : VBoxContainer
         _texts = texts;
         AddThemeConstantOverride("separation", 7);
         var author = Credits.Author;
-        AddChild(Middle(Style.Text(texts[$"credits.for.{author.Id}"], 15, Style.SoftInk)));
-        AddChild(Middle(new WebLink($"credits.{author.Id}", author.Names[0], 30, true)));
+        AddChild(Middle(Style.Text(texts[$"credits.for.{author.Id}"], Style.Body, Style.SoftInk)));
+        AddChild(Middle(new WebLink($"credits.{author.Id}", author.Names[0], Style.Head, true)));
         foreach (var group in Credits.Groups)
         {
             AddChild(Title(texts[$"credits.{group.Id}"]));
@@ -33,7 +33,7 @@ internal sealed partial class CreditList : VBoxContainer
             }
             if (group.HasNote)
             {
-                var note = Style.Paragraph(texts[$"credits.{group.Id}.note"], UseWidth + Gap + SourceWidth, 13, Style.SoftInk);
+                var note = Style.Paragraph(texts[$"credits.{group.Id}.note"], UseWidth + Gap + SourceWidth, Style.Small, Style.SoftInk);
                 note.HorizontalAlignment = HorizontalAlignment.Center;
                 AddChild(note);
             }
@@ -47,14 +47,14 @@ internal sealed partial class CreditList : VBoxContainer
         var names = Style.Row(8, [.. credit.Names.Select((link, at) => new WebLink(at == 0 ? $"credits.{credit.Id}" : $"credits.{credit.Id}.{at + 1}", link))]);
         if (credit.License is { } license)
         {
-            names.AddChild(Style.Text("·", 14, Style.SoftInk));
-            names.AddChild(new WebLink($"credits.{credit.Id}.license", license, 13));
+            names.AddChild(Style.Text("·", Style.Body, Style.SoftInk));
+            names.AddChild(new WebLink($"credits.{credit.Id}.license", license, Style.Small));
         }
         var source = Style.Column(0, names);
         source.CustomMinimumSize = new(SourceWidth, 0);
         if (credit.By is { } by)
         {
-            source.AddChild(Style.Text(_texts["credits.by", by], 13, Style.SoftInk));
+            source.AddChild(Style.Text(_texts["credits.by", by], Style.Small, Style.SoftInk));
         }
         use.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         return Style.Row(Gap, use, source);
@@ -63,7 +63,7 @@ internal sealed partial class CreditList : VBoxContainer
     // A thin line on both sides, so the eye finds each group.
     private static HBoxContainer Title(string text)
     {
-        var title = Style.Row(12, Line(), Style.Text(text, 19, Style.TerracottaDark, true), Line());
+        var title = Style.Row(12, Line(), Style.Text(text, Style.Part, Style.TerracottaDark, true), Line());
         title.CustomMinimumSize = new(0, 40);
         return title;
     }

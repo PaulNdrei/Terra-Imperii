@@ -121,7 +121,7 @@ internal sealed partial class TogetherMenu : MenuLayer
         (_games, _sinceLook) = ([], SecondsBetweenLooks);
         _rows = Style.Column(6);
         _rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        _rows.AddChild(Style.Paragraph(Texts["together.searching"], PageWidth, 15, Style.SoftInk));
+        _rows.AddChild(Style.Paragraph(Texts["together.searching"], PageWidth, Style.Body, Style.SoftInk));
         _list = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, CustomMinimumSize = new(PageWidth, RowHeight) };
         _list.AddChild(_rows);
         var name = Field(Together.Name, PlayerNames.MostLetters);
@@ -142,10 +142,10 @@ internal sealed partial class TogetherMenu : MenuLayer
         address.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         List<Control> parts =
         [
-            Style.Row(12, Style.Text(Texts["together.name"], 16), name),
+            Style.Row(12, Style.Text(Texts["together.name"], Style.Lead), name),
             Heading("together.found"),
             _list,
-            Style.Row(8, address, Choice("together.join", Go, 16)),
+            Style.Row(8, address, Choice("together.join", Go, Style.Name)),
             Heading("together.host"),
         ];
         name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -161,14 +161,14 @@ internal sealed partial class TogetherMenu : MenuLayer
             _finder = null;
             base.Go(ShowNew);
         }));
-        parts.Add(Style.Paragraph(Texts["together.help"], PageWidth, 14, Style.SoftInk));
+        parts.Add(Style.Paragraph(Texts["together.help"], PageWidth, Style.Body, Style.SoftInk));
         parts.Add(Choice("menu.back", Return));
         Page(Texts["menu.together"], [.. parts]);
     }
 
     private static Label Heading(string key)
     {
-        var label = Style.Text(Texts[key], 19, Style.TerracottaDark, true);
+        var label = Style.Text(Texts[key], Style.Part, Style.TerracottaDark, true);
         label.HorizontalAlignment = HorizontalAlignment.Center;
         return label;
     }
@@ -176,7 +176,7 @@ internal sealed partial class TogetherMenu : MenuLayer
     private static LineEdit Field(string text, int most)
     {
         var field = new LineEdit { Text = text, MaxLength = most, CustomMinimumSize = new(0, 36) };
-        field.AddThemeFontSizeOverride("font_size", 16);
+        field.AddThemeFontSizeOverride("font_size", Style.Lead);
         field.AddThemeColorOverride("font_color", Style.Ink);
         field.AddThemeColorOverride("caret_color", Style.Ink);
         field.AddThemeColorOverride("font_placeholder_color", new Color(Style.SoftInk, 0.75f));
@@ -210,7 +210,7 @@ internal sealed partial class TogetherMenu : MenuLayer
         }
         if (games.Count == 0)
         {
-            _rows.AddChild(Style.Paragraph(Texts["together.searching"], PageWidth, 15, Style.SoftInk));
+            _rows.AddChild(Style.Paragraph(Texts["together.searching"], PageWidth, Style.Body, Style.SoftInk));
         }
     }
 
@@ -236,7 +236,7 @@ internal sealed partial class TogetherMenu : MenuLayer
         var attempt = ++_tries;
         _finder?.Dispose();
         _finder = null;
-        _progress = Style.Text(Texts["together.joining"], 17);
+        _progress = Style.Text(Texts["together.joining"], Style.Lead);
         _progress.HorizontalAlignment = HorizontalAlignment.Center;
         Go(() => Page(Texts["menu.together"], _progress, Choice("together.cancel", Back)));
         IWire wire;

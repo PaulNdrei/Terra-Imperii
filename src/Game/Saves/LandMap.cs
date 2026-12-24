@@ -76,6 +76,9 @@ internal sealed partial class LandMap : PanelContainer
     /// <summary>The land of this moment has room for another city. It is true until the land is ready.</summary>
     public bool HasRoom => Now is not { } now || now.Land.Neighbor is not null;
 
+    /// <summary>The facts of the land of this moment. None until the land is ready.</summary>
+    public IReadOnlyList<LandFact> Facts => Now?.Land.Facts ?? [];
+
     private Painted? Now => _painted.GetValueOrDefault(KeyOf(_wish()));
 
     public override void _Process(double delta)
@@ -145,7 +148,7 @@ internal sealed partial class LandMap : PanelContainer
             GD.PushWarning($"The land {key} was not painted: {error}");
             if (IsInstanceValid(this) && IsInsideTree())
             {
-                _painted[key] = new(new(0, [], default, null), new ImageTexture());
+                _painted[key] = new(new(0, [], default, null, []), new ImageTexture());
             }
         }
         finally

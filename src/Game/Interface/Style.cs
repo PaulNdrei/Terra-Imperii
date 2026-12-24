@@ -20,7 +20,28 @@ internal static class Style
     /// </summary>
     public static readonly IReadOnlyList<Color> Lines = [new("1f56b0"), new("d0700a"), new("0f9a80"), new("a8287a")];
 
-    private static Font? _title;
+    // The sizes of the letters. The title font has small letters with thin lines, so it never goes under Name.
+    public const int Small = 15;
+    public const int Body = 16;
+    public const int Lead = 18;
+    public const int Name = 21;
+    public const int Part = 24;
+    public const int Head = 30;
+    public const int Start = 34;
+    public const int Page = 40;
+    public const int Great = 92;
+
+    // The room between things: inside of a line, between lines, between parts, and around a page.
+    public const int Tight = 4;
+    public const int Near = 8;
+    public const int Apart = 16;
+    public const int Wide = 28;
+
+    /// <summary>The corners of a plate and of a button.</summary>
+    public const int Round = 4;
+
+    /// <summary>A shadow of a brown night, never black.</summary>
+    public static readonly Color Shadow = new(0.12f, 0.07f, 0.03f);
 
     // The names are the Roman ones. Another civilization has other colors in the same places.
     public static Color Marble { get; private set; }
@@ -62,6 +83,8 @@ internal static class Style
     /// <summary>The colors of the civilization. A panel keeps them, so this comes before the first panel.</summary>
     public static void Take(Palette colors)
     {
+        // Each text without a font of its own takes this one, also in the windows of the engine.
+        ThemeDB.GetDefaultTheme().DefaultFont = GD.Load<Font>("res://Interface/Fonts/text.tres");
         Marble = new(colors.Ground);
         MarbleShade = new(colors.GroundShade);
         Bronze = new(colors.Border);
@@ -82,26 +105,31 @@ internal static class Style
         Niche = new(colors.Niche);
     }
 
-    /// <summary>Letters with small feet, as on a Roman stone. Each system has one of them.</summary>
-    public static Font Title => _title ??= new SystemFont
-    {
-        FontNames = ["Palatino Linotype", "Book Antiqua", "Palatino", "URW Palladio L", "P052", "Georgia", "serif"],
-        FontWeight = 600,
-        MultichannelSignedDistanceField = false,
-        SubpixelPositioning = TextServer.SubpixelPositioning.Auto,
-    };
+    /// <summary>The titles. It is the same file on each computer, so no text changes its width.</summary>
+    public static Font Title { get; } = GD.Load<Font>("res://Interface/Fonts/title.tres");
 
-    public static Label Text(string text, int size = 15, Color? color = null, bool isTitle = false)
+    /// <summary>The titles from <see cref="Head"/> on. Large letters look heavy with the weight of the small ones.</summary>
+    public static Font GreatTitle { get; } = GD.Load<Font>("res://Interface/Fonts/great.tres");
+
+    /// <summary>A thin line around a plate or between two parts.</summary>
+    public static Color Line => new(Bronze, 0.6f);
+
+    /// <summary>A sign that the player must see on a plate. Plain bronze is too pale for that.</summary>
+    public static Color Accent => Bronze.Lerp(BronzeDark, 0.5f);
+
+    public static Label Text(string text, int size = Body, Color? color = null, bool isTitle = false)
     {
         var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
         label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_color", color ?? Ink);
         if (isTitle)
         {
-            label.AddThemeFontOverride("font", Title);
+            label.AddThemeFontOverride("font", TitleOf(size));
         }
         return label;
     }
+
+    public static Font TitleOf(int size) => size >= Head ? GreatTitle : Title;
 
     /// <summary>Green, amber or red.</summary>
     public static Color Of(Level level) => level switch { Level.Bad => Bad, Level.Low => Care, _ => Good };
@@ -110,7 +138,7 @@ internal static class Style
     public static Sign FaceOf(Level level) => level switch { Level.Bad => Sign.Sad, Level.Low => Sign.Calm, _ => Sign.Happy };
 
     /// <summary>A text that breaks into lines at a width.</summary>
-    public static Label Paragraph(string text, float width, int size = 15, Color? color = null, bool isTitle = false)
+    public static Label Paragraph(string text, float width, int size = Body, Color? color = null, bool isTitle = false)
     {
         var label = Text(text, size, color, isTitle);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -118,7 +146,7 @@ internal static class Style
         return label;
     }
 
-    public static StyleBoxFlat Box(Color fill, Color border, float radius = 5, int width = 1)
+    public static StyleBoxFlat Box(Color fill, Color border, float radius = Round, int width = 1)
     {
         var box = new StyleBoxFlat { BgColor = fill, BorderColor = border, AntiAliasing = true, CornerDetail = 6 };
         box.SetCornerRadiusAll((int)radius);

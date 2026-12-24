@@ -42,26 +42,26 @@ internal sealed partial class SelectionPanel
 
     private VBoxContainer Messenger(int id)
     {
-        var words = Style.Paragraph(MessengerWords.Quote(MessengerWords.Says(World, Texts, id)), SpeechWide - 104, 17);
+        var words = Style.Paragraph(MessengerWords.Quote(MessengerWords.Says(World, Texts, id)), SpeechWide - 104, Style.Lead);
         words.AddThemeFontOverride("font", Style.Title);
         var head = Style.Row(
             12, Framed(Portrait(id), 84),
-            Style.Column(4, Style.Text(Texts["of", PersonWords.Name(World, Texts, id), World.CityName(id)], 18, Style.TerracottaDark, true), words));
+            Style.Column(4, Style.Text(Texts["of", PersonWords.Name(World, Texts, id), World.CityName(id)], Style.Name, Style.TerracottaDark, true), words));
         var list = Style.Column(7, head);
         foreach (var answer in MessengerWords.Answers(World, Texts, id))
         {
-            var result = Style.Column(1, Style.Text(answer.Title, 16, Style.TerracottaDark, true), Style.Paragraph(answer.Obstacle ?? answer.Result, AnswerWide, 13, answer.Obstacle is null ? Style.Ink : Style.Bad));
+            var result = Style.Column(1, Style.Text(answer.Title, Style.Name, Style.TerracottaDark, true), Style.Paragraph(answer.Obstacle ?? answer.Result, AnswerWide, Style.Small, answer.Obstacle is null ? Style.Ink : Style.Bad));
             var effects = Style.Column(1);
             effects.CustomMinimumSize = new(EffectWide, 0);
             effects.Alignment = BoxContainer.AlignmentMode.Center;
             foreach (var effect in answer.Effects)
             {
                 var color = effect.IsGood switch { true => Style.Good, false => Style.Bad, _ => Style.SoftInk };
-                effects.AddChild(Style.Row(5, new Glyph(effect.IsMore ? Sign.Up : Sign.Down, 11, color), Style.Text(effect.Text, 14, color)));
+                effects.AddChild(Style.Row(5, new Glyph(effect.IsMore ? Sign.Up : Sign.Down, 11, color), Style.Text(effect.Text, Style.Body, color)));
             }
             list.AddChild(new WordButton(Style.Row(12, result, effects), () => _play.Reply(id, answer.Choice), answer.Obstacle is not null) { Name = $"Answer{answer.Choice}" });
         }
-        list.AddChild(Style.Text(Texts["messenger.patience"], 13, Style.SoftInk));
+        list.AddChild(Style.Text(Texts["messenger.patience"], Style.Small, Style.SoftInk));
         return list;
     }
 }

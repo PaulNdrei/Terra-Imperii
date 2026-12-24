@@ -1,8 +1,16 @@
 import { expect, test } from "bun:test";
 import { Glob } from "bun";
 
-// These are not things of the world. They are the sky, or signs for the player that must stay clear.
-const outside = ["World/sky", "Play/area", "Play/mark", "Moments/pulse", "Buildings/ghost"];
+// These are not things of the world. They are the sky, or parts of the interface that must stay clear.
+const outside = [
+  "World/sky",
+  "Play/area",
+  "Play/mark",
+  "Moments/pulse",
+  "Buildings/ghost",
+  "Saves/round",
+  "Saves/behind_page",
+];
 // Small things that show only from very near, where the mist is too thin to see.
 const near = ["Life/snowflake", "Life/splash"];
 

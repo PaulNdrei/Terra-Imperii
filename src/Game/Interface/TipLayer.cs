@@ -7,9 +7,11 @@ internal sealed partial class TipLayer : Control
 {
     private const float Wait = 0.22f;
     private const float Width = 290;
-    private static TipLayer? _current;
 
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 12, 7));
+    // The panels have one, and each menu over them has its own.
+    private static readonly List<TipLayer> Layers = [];
+
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12));
     private Func<Tip>? _tip;
     private Control? _over;
     private bool _isNear;
@@ -18,20 +20,20 @@ internal sealed partial class TipLayer : Control
 
     public override void _Ready()
     {
-        _current = this;
+        Layers.Add(this);
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_plate);
         _plate.Visible = false;
     }
 
-    public override void _ExitTree() => _current = null;
+    public override void _ExitTree() => Layers.Remove(this);
 
     /// <summary>Shows the words of a control, or nothing when there are none.</summary>
     /// <param name="isNear">It stays beside the control itself, also over the same plate.</param>
     public static void Show(Func<Tip>? tip, Control over, bool isNear = false)
     {
-        if (_current is not { } layer || (tip is null && layer._over != over))
+        if (Layers.Find(each => each.GetCanvasLayerNode() == over.GetCanvasLayerNode()) is not { } layer || (tip is null && layer._over != over))
         {
             return;
         }
@@ -90,7 +92,7 @@ internal sealed partial class TipLayer : Control
     {
         Style.Clear(_plate);
         var lines = Style.Column(4);
-        var head = Style.Row(10, Style.Text(tip.Title, 17, Style.TerracottaDark, true));
+        var head = Style.Row(10, Style.Text(tip.Title, Style.Name, Style.TerracottaDark, true));
         if (tip.Key.Length > 0)
         {
             var key = Style.Quiet(new PanelContainer());
@@ -98,7 +100,7 @@ internal sealed partial class TipLayer : Control
             box.SetContentMarginAll(3);
             box.ContentMarginLeft = box.ContentMarginRight = 7;
             key.AddThemeStyleboxOverride("panel", box);
-            key.AddChild(Style.Text(tip.Key, 13, Style.Marble));
+            key.AddChild(Style.Text(tip.Key, Style.Small, Style.Marble));
             key.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             head.AddChild(key);
         }
@@ -107,7 +109,7 @@ internal sealed partial class TipLayer : Control
         {
             if (text.Length > 0)
             {
-                lines.AddChild(Style.Paragraph(text, Width, 14, color));
+                lines.AddChild(Style.Paragraph(text, Width, Style.Body, color));
             }
         }
         Add(tip.Body, Style.Ink);

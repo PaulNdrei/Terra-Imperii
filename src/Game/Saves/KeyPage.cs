@@ -39,9 +39,9 @@ internal abstract partial class MenuLayer
         Page(
             Texts["menu.keys"],
             groups,
-            Style.Paragraph(waiting is null ? Texts["keys.help"] : Texts["keys.waiting", Texts[waiting.Words]], width, 15, waiting is null ? Style.SoftInk : Style.TerracottaDark),
+            Style.Paragraph(waiting is null ? Texts["keys.help"] : Texts["keys.waiting", Texts[waiting.Words]], width, Style.Body, waiting is null ? Style.SoftInk : Style.TerracottaDark),
             rows,
-            Style.Paragraph(Texts["keys.fixed"], width, 14, Style.SoftInk),
+            Style.Paragraph(Texts["keys.fixed"], width, Style.Body, Style.SoftInk),
             Style.Row(8, Wide(back), Wide(Choice("menu.back", () => Go(ShowOptions)))));
         if (waiting is not null)
         {
@@ -92,7 +92,7 @@ internal abstract partial class MenuLayer
     {
         _asked = action;
         string Names(IEnumerable<KeyAction> actions) => string.Join(", ", actions.Select(item => Texts[item.Words]));
-        Label Line(string text, Color? color = null) => Style.Paragraph(text, ChoiceWidth, 16, color);
+        Label Line(string text, Color? color = null) => Style.Paragraph(text, ChoiceWidth, Style.Lead, color);
         var (key, old) = (Texts.NameOf(name), Texts.KeyOf(action));
         Page(
             Texts["keys.taken", key],
@@ -100,7 +100,7 @@ internal abstract partial class MenuLayer
             Line(Texts["keys.taken.then"], Style.SoftInk),
             Line(Texts["keys.taken.line", key, Names(swap.Come)], Style.TerracottaDark),
             Line(Texts["keys.taken.line", old, Names(swap.Go)], Style.TerracottaDark),
-            Choice("keys.swap", () => TakeKey(action, name), 22, true),
+            Choice("keys.swap", () => TakeKey(action, name), Style.Part, true),
             Choice("keys.keep", () => LeaveKeys(action)));
     }
 

@@ -6,7 +6,7 @@ namespace Terra.Game.Interface;
 /// <summary>A name with a thin bar below it, for a skill or the progress of a work.</summary>
 internal sealed partial class SkillLine : VBoxContainer
 {
-    private readonly Label _name = Style.Text("", 13, Style.SoftInk);
+    private readonly Label _name = Style.Text("", Style.Small, Style.SoftInk);
     private readonly SeasonBar _bar = new();
 
     public SkillLine()
@@ -48,7 +48,7 @@ internal sealed partial class PartLine : Control
     public override void _Draw() =>
         DrawPolyline(
             _isUpright ? [new(Size.X / 2, 0), new(Size.X / 2, Size.Y)] : [new(0, Size.Y / 2), new(Size.X, Size.Y / 2)],
-            new Color(Style.Bronze, 0.6f), 1.2f, true);
+            Style.Line, 1.2f, true);
 }
 
 /// <summary>An open job.</summary>

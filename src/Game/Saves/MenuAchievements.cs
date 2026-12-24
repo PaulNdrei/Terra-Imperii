@@ -59,7 +59,7 @@ internal abstract partial class MenuLayer
         }
         Page(
             Texts["menu.achievements"],
-            Centered(Style.Text(answer ?? Texts[isAll ? "achievements.all.help" : "achievements.help"], 14, answer is null ? Style.SoftInk : Style.TerracottaDark)),
+            Centered(Style.Text(answer ?? Texts[isAll ? "achievements.all.help" : "achievements.help"], Style.Body, answer is null ? Style.SoftInk : Style.TerracottaDark)),
             new AchievementPage(isAll ? null : city, keeper.Now, Texts),
             Style.Row(10, [.. buttons]));
     }
@@ -68,9 +68,9 @@ internal abstract partial class MenuLayer
     protected void WinPage(IReadOnlyList<Branch> branches, string city, Action goOn, Action showAll) => Page(
         Texts["win.title"],
         new Medal(150, true),
-        Centered(Style.Paragraph(AchievementWords.Win(Texts, city, branches), PageWidth, 17)),
-        Centered(Style.Paragraph(Texts["win.stay"], PageWidth, 15, Style.SoftInk)),
-        Choice("menu.win.go-on", goOn, 24, true),
+        Centered(Style.Paragraph(AchievementWords.Win(Texts, city, branches), PageWidth, Style.Lead)),
+        Centered(Style.Paragraph(Texts["win.stay"], PageWidth, Style.Body, Style.SoftInk)),
+        Choice("menu.win.go-on", goOn, Style.Head, true),
         Choice("menu.achievements", showAll));
 
     private static string Try(Func<string> work)

@@ -29,18 +29,18 @@ internal sealed partial class TopBar : HFlowContainer
     private readonly Dictionary<Good, Label> _goods = [];
     private readonly Dictionary<Good, int> _before = [];
     private readonly Dictionary<Good, Control> _late = [];
-    private readonly Label _date = Style.Text("", 16, Style.Ink, true);
+    private readonly Label _date = Style.Text("", Style.Name, Style.Ink, true);
     private readonly SeasonBar _season = new();
-    private readonly Label _people = Style.Text("", 16);
-    private readonly Label _free = Style.Text("", 16);
-    private readonly Label _idle = Style.Text("", 16);
+    private readonly Label _people = Style.Text("", Style.Lead);
+    private readonly Label _free = Style.Text("", Style.Lead);
+    private readonly Label _idle = Style.Text("", Style.Lead);
     private readonly List<SlotButton> _speeds = [];
-    private readonly Label _food = Style.Text("", 16);
-    private readonly Label _fuel = Style.Text("", 16);
+    private readonly Label _food = Style.Text("", Style.Lead);
+    private readonly Label _fuel = Style.Text("", Style.Lead);
     private readonly Glyph _foodSign = new(Sign.Food, 22);
     private readonly Glyph _fuelSign = new(Sign.Warmth, 22);
     private readonly Glyph _face = new(Sign.Happy, 25);
-    private readonly Label _neighborName = Style.Text("", 16);
+    private readonly Label _neighborName = Style.Text("", Style.Lead);
     private readonly Glyph _neighborFace = new(Sign.Calm, 20);
     private MarblePlate? _neighborPlate;
     private SlotButton? _neighbor;
@@ -166,12 +166,12 @@ internal sealed partial class TopBar : HFlowContainer
 
     private MarblePlate GoodsPlate(IconStudio studio)
     {
-        var plate = new MarblePlate(false, 7, 1);
+        var plate = new MarblePlate(7);
         var row = Style.Row(9);
         // The arms get their place with the screen of combat. Until then, no city has any.
         foreach (var good in GoodKinds.All.Where(good => !GoodKinds.IsArm(good) && Culture.PeopleOf(_play.World).Uses(good)))
         {
-            var amount = Style.Text("0", 16);
+            var amount = Style.Text("0", Style.Lead);
             amount.CustomMinimumSize = new(24, 0);
             _goods[good] = amount;
             var part = TipLayer.For(Style.Row(3, Picture(studio.Of(good), 27), amount), () => GoodTip(good));
@@ -195,7 +195,7 @@ internal sealed partial class TopBar : HFlowContainer
 
     private MarblePlate TimePlate()
     {
-        var plate = new MarblePlate(false, 5, 2);
+        var plate = new MarblePlate(5);
         _date.CustomMinimumSize = new(142, 0);
         _date.HorizontalAlignment = HorizontalAlignment.Center;
         var date = Style.Column(3, _date, _season);
@@ -226,7 +226,7 @@ internal sealed partial class TopBar : HFlowContainer
 
     private MarblePlate PeoplePlate()
     {
-        var plate = new MarblePlate(false, 5, 3);
+        var plate = new MarblePlate(5);
         var row = Style.Row(12);
         row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Person, 22, Style.TerracottaDark), _people), () =>
         {
@@ -251,7 +251,7 @@ internal sealed partial class TopBar : HFlowContainer
     // Three signs that tell the state of the city by their color.
     private MarblePlate HealthPlate()
     {
-        var plate = new MarblePlate(false, 7, 4);
+        var plate = new MarblePlate(7);
         _life = new SlotButton(31, "", _play.ToggleLife, sign: Sign.Chart) { Name = "Life", Tip = () => new(Texts["life.title"], Texts["life.help"], Key: Texts.KeyOf(KeyActions.Life)) };
         _life.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         plate.AddChild(Style.Row(
@@ -280,7 +280,7 @@ internal sealed partial class TopBar : HFlowContainer
     // The sign is the pennant of their houses, so the player knows whom it means.
     private MarblePlate NeighborPlate()
     {
-        var plate = new MarblePlate(false, 5, 5);
+        var plate = new MarblePlate(5);
         _neighbor = new SlotButton(31, "", _play.ToggleRelation, sign: Sign.Pennant) { Name = "Neighbors", Tip = NeighborTip };
         _neighbor.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         plate.AddChild(Style.Row(5, _neighbor, TipLayer.For(Style.Row(5, _neighborName, _neighborFace), NeighborTip)));

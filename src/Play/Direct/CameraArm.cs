@@ -47,6 +47,7 @@ public sealed class CameraArm
 
     private bool _isNew = true;
     private float _aside;
+    private Vector3 _back = Vector3.UnitZ;
 
     /// <summary>From the eyes to the camera, in metres.</summary>
     public float Distance { get; private set; }
@@ -91,8 +92,9 @@ public sealed class CameraArm
         _aside = float.Lerp(_aside, room, Part(ToTheSide));
         var arm = (right * _aside) + (back * behind);
         var whole = arm.Length();
-        var isTurning = _isNew || MathF.Acos(Math.Clamp(Vector3.Dot(Way, arm / whole), -1, 1)) > SlowTurn * seconds;
-        Way = arm / whole;
+        // Only the player turns. The camera can go to the side on its own beside a rock.
+        var isTurning = _isNew || MathF.Acos(Math.Clamp(Vector3.Dot(_back, back), -1, 1)) > SlowTurn * seconds;
+        (Way, _back) = (arm / whole, back);
 
         var straight = free(Way, whole);
         var wish = straight;

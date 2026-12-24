@@ -124,11 +124,14 @@ public sealed class CameraArmTests
         Assert.True(_largest < 0.9f, $"{_largest} m in one picture.");
     }
 
-    [Fact]
-    public void A_body_that_comes_out_of_a_boulder_does_not_make_the_camera_jump()
+    // With a rock at the right shoulder too, the camera also goes to the side. That is not a turn of the player.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(0.1f)]
+    public void A_body_that_comes_out_of_a_boulder_does_not_make_the_camera_jump(float shoulder)
     {
         Begin([]);
-        (Vector3, Vector3)[] boulder = [(new(-2, 0, 0.2f), new(2, 4, 4))];
+        (Vector3, Vector3)[] boulder = [(new(-2, 0, 0.2f), new(2, 4, 4)), (new(shoulder, 0, -4), new(4, 4, 4))];
         for (var i = 0; i < 12; i++)
         {
             var before = _arm.Distance;

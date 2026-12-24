@@ -855,6 +855,7 @@ record Terra.Sim.Water.WaterPlaceKind
   Filling Name Terra.Sim.Water.Filling
   Full Number
   Reach Number
+record Terra.Sim.Work.BareCamp
 record Terra.Sim.Work.Controlled
 enum Terra.Sim.Work.Effort
   Less

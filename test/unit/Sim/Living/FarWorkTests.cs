@@ -47,11 +47,11 @@ public sealed class FarWorkTests
         Assert.Equal(first, town.World.Get<Errand>(digger).Kind);
     }
 
-    // Half of the way back to the food is not half of a day of work.
+    // The food is farther than the work here, but the walk to the work would be for nothing.
     [Fact]
     public void Who_would_arrive_hungry_turns_to_the_food_at_once()
     {
-        var (town, digger) = Digger(Far, Needs.Fresh with { Food = 450, Water = 1000 }, 60, 110);
+        var (town, digger) = Digger(Far, Needs.Fresh with { Food = 450, Water = 1000 }, 60, 100);
         town.Until(() => town.World.Has<Errand>(digger), 10);
         Assert.Equal(ErrandKind.Eat, town.World.Get<Errand>(digger).Kind);
     }
@@ -60,6 +60,7 @@ public sealed class FarWorkTests
     public void Nobody_eats_for_ever_before_a_walk_that_is_longer_than_a_full_stomach()
     {
         var (town, digger) = Digger(380, Needs.Fresh with { Food = 300, Water = 1000 }, 60, size: 400);
+        town.Building(BuildingType.Well, 374, 10);
         town.Until(() => IsDoing(town, digger, Deed.Dig), Day);
     }
 

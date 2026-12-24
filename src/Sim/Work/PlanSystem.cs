@@ -63,6 +63,7 @@ internal sealed class Planner
     private readonly Springs _springs;
     private readonly Pastures _pastures;
     private readonly NeedPlan _needs;
+    private readonly WalkPlan _walks;
     private readonly PastimePlan _pastimes;
     private readonly Dictionary<int, TaskBoard> _boards = [];
 
@@ -70,6 +71,7 @@ internal sealed class Planner
     {
         (_world, _ways, _ledger, _springs, _pastures) = (world, ways, new(world), springs, pastures);
         _needs = new(world, ways, _ledger, springs);
+        _walks = new(world, ways, springs, _needs);
         _pastimes = new(world, ways, trees);
         _own = new(world, ways, _ledger, trees, borders);
     }
@@ -157,7 +159,7 @@ internal sealed class Planner
                 {
                     break;
                 }
-                _world.Set(person, errand = chosen);
+                _world.Set(person, errand = _walks.Before(person, chosen) is { } first ? FirstEmptyHands(person, first) : chosen);
             }
             if (Step(person, errand) is { } act
                 && ActionRules.Start(_world, person, act) == Refusal.None)

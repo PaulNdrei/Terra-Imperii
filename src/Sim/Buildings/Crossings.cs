@@ -45,6 +45,8 @@ public static class Crossings
         {
             first++;
         }
+        // With no water near, the plan stays at the cell, so that the player sees what the answer is about.
+        first = IsWet(first) ? first : 0;
         var last = first;
         while (last - first < most && IsGap(last))
         {

@@ -54,6 +54,10 @@ public sealed class BridgeDraftTests
         Assert.Equal(reason, Drag(new(column, 20), null).Reason);
 
     [Fact]
+    public void A_plan_with_no_water_stays_below_the_pointer() =>
+        Assert.True(Drag(new(20, 20), null).Building.Covers(new(20, 20)));
+
+    [Fact]
     public void A_place_with_no_water_says_why() =>
         Assert.Equal(Refusal.NothingToCross, Drag(new(10, 20), new(14, 20)).Reason);
 

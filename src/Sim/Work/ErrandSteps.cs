@@ -30,10 +30,12 @@ internal static class ErrandSteps
         {
             return null;
         }
-        if (errand.Kind == ErrandKind.Chop && world.Has<Falling>(target))
+        if (errand.Kind == ErrandKind.Chop && !world.Has<Tree>(target))
         {
-            // Nobody walks under a tree that falls. Its logs are the next work.
-            return Act.Wait((int)(world.Get<Stump>(target).Since + Falling.Ticks - world.Now));
+            // Nobody walks under a tree that falls. Its logs are the next work. A person who comes too late has no work here.
+            return world.Has<Falling>(target) && Reach.At(world, world.Get<Position>(person), target)
+                ? Act.Wait((int)(world.Get<Stump>(target).Since + Falling.Ticks - world.Now))
+                : null;
         }
         if (Tool(world, ways, person, errand, hands) is { } tool)
         {

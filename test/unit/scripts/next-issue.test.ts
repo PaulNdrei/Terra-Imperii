@@ -41,6 +41,17 @@ test("the first milestone comes first, then the issue that frees most others, th
   expect(inOrder(list).map((item) => item.number)).toEqual([7, 8, 6, 9, 5]);
 });
 
+test("the priority comes before everything else, and an issue with no label is in the middle", () => {
+  const list = [
+    issue(1, { labels: ["priority: low"], milestone: 1, blocks: 9 }),
+    issue(2, { milestone: 1 }),
+    issue(3, { labels: ["priority: high"], milestone: 2 }),
+    issue(4, { labels: ["priority: medium"], milestone: 1, blocks: 1 }),
+    issue(5, { labels: ["priority: high"], milestone: 1 }),
+  ];
+  expect(inOrder(list).map((item) => item.number)).toEqual([5, 3, 4, 2, 1]);
+});
+
 test("the first of two claims at the same moment wins, and an old claim does not count", () => {
   const at = (minutes: number): string => new Date(minutes * 60_000).toISOString();
   const claims = [

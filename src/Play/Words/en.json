@@ -469,7 +469,7 @@
   "refusal.BlocksAnEntrance": "It would block the door of another building",
   "refusal.FieldInParts": "The field would be in two parts",
   "refusal.TooFarFromTheFarm": "It is too far from the farm",
-  "refusal.TooLarge": "The size of the field is not good",
+  "refusal.TooLarge": "This is too small or too large",
   "refusal.Gone": "It is not there any more",
   "refusal.TooFar": "It is too far away",
   "refusal.HandsFull": "The hands are full",

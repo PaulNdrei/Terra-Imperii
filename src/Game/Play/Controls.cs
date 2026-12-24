@@ -152,7 +152,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
                 }
                 else
                 {
-                    play.Selection.Click(IsRoad(Aim.Target) && isShift ? 0 : Aim.Target, isShift);
+                    play.Selection.Click(IsRoad(Aim.Target) && isShift ? 0 : Aim.Target, isShift, Aim.Below);
                 }
                 break;
         }

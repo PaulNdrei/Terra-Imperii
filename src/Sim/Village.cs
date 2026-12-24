@@ -91,7 +91,7 @@ public static class Village
     // In a dry land, the first people came where a canal already brings the river to the field. It also shows the player how.
     private static void DigCanal(World world, int city)
     {
-        if (CanalRoute.ToDryField(world, city) is { } cells)
+        if (CanalRoute.ToDryFields(world, city).FirstOrDefault() is { } cells)
         {
             foreach (var cell in cells)
             {

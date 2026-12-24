@@ -55,6 +55,27 @@ public sealed class CanalDraftTests
             .ForEach(hut => Assert.Equal(Refusal.BlocksAnEntrance, Draft.Canal(_town.World, new(4, 43), new(21, 43)).Among([hut]).Reason));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_click_on_a_bridge_takes_the_road_and_a_second_click_the_canal(bool isRoadFirst)
+    {
+        int Road() => _town.Building(BuildingType.Road, 12, 30).Id;
+        int Canal() => _town.Building(BuildingType.Canal, 12, 30).Id;
+        var (road, canal) = isRoadFirst ? (Road(), Canal()) : (Canal(), Road()) is var (first, second) ? (second, first) : default;
+        var plot = FlatPlace.All(_town.World)[new(12, 30)];
+        Assert.Equal(new FlatPlace(road, canal), plot);
+        var selection = new Selection();
+        int[] Click()
+        {
+            selection.Click(plot.Top, false, plot.Below);
+            return [.. selection.Items];
+        }
+        Assert.Equal([road], Click());
+        Assert.Equal([canal], Click());
+        Assert.Equal([road], Click());
+    }
+
     [Fact]
     public void The_panel_says_where_the_water_comes_from()
     {

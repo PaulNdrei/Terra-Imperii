@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Water;
@@ -49,8 +50,11 @@ public static class Canals
     public static int? LevelIn(Land land, Cell cell, int from)
     {
         var level = Math.Min(from, HighestLevel(land, cell));
-        return MiddleHeight(land, cell) - level > Deepest ? null : level;
+        return level < LeastLevel(land, cell) ? null : level;
     }
+
+    /// <summary>The lowest water that people can still dig to.</summary>
+    internal static int LeastLevel(Land land, Cell cell) => MiddleHeight(land, cell) - Deepest;
 
     /// <summary>The height of the water in each of these cells that gets some.</summary>
     public static Dictionary<Cell, int> Levels(Land land, CellMarks cells)
@@ -104,6 +108,10 @@ public static class Canals
     /// <summary>The first problem of a planned canal. All its cells must get water, or it would be only a hole.</summary>
     public static Refusal Check(World world, CellList cells, int city = Ownership.FirstCity)
     {
+        if (cells.Count > PlaceCanal.MostCells)
+        {
+            return Refusal.TooLarge;
+        }
         var land = Placement.TheLand(world);
         var all = All(world);
         var isNew = false;

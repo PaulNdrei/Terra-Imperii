@@ -45,28 +45,27 @@ public static class CanalRoute
         goal = ground.Source(goal)?.Cell ?? goal;
         var box = Box.Around(source.Cell, goal, Detour);
         // A canal to a field ends beside it.
-        Func<Cell, bool> isGoal = ground.FieldAt(goal) is { } field ? cell => Canals.Around(cell).Any(field.Has) : cell => cell == goal;
-        return ground.Search([source], isGoal, box, cell => Apart(source.Cell, goal, cell) * OffLine,
+        var goals = new CellMarks(ground.FieldAt(goal) is { } field ? field.SelectMany(Canals.Around) : [goal]);
+        return ground.Search([source], goals, box, cell => Apart(source.Cell, goal, cell) * OffLine,
             cell => (Math.Abs(goal.C - cell.C) + Math.Abs(goal.R - cell.R)) * Step);
     }
 
-    /// <summary>A canal to a field of the city that is too dry, or null when no field needs one or no way exists.</summary>
-    internal static CellList? ToDryField(World world, int city)
+    /// <summary>A canal to each field of the city that is too dry, when a way exists.</summary>
+    internal static IEnumerable<CellList> ToDryFields(World world, int city)
     {
         var climate = Climate.Of(world);
         if (climate.UsualSupply(0) >= Climate.Poor)
         {
-            return null;
+            yield break;
         }
-        var ground = new Ground(world);
+        Ground? ground = null;
         foreach (var (_, field) in Ownership.All<Field>(world, city))
         {
-            if (climate.UsualSupply(field.Water(world)) < Climate.Poor && ground.ToField(field) is { } way)
+            if (climate.UsualSupply(field.Water(world)) < Climate.Poor && (ground ??= new(world)).ToField(field) is { } way)
             {
-                return way;
+                yield return way;
             }
         }
-        return null;
     }
 
     // The distance to the straight line, in cells.
@@ -129,11 +128,16 @@ public static class CanalRoute
         {
             for (var ring = 0; ring <= (IsRiver(near) ? NearBank : 1); ring++)
             {
-                for (var r = -ring; r <= ring; r++)
+                // The sides of the ring come before its corners, so a click opposite a canal finds that canal.
+                for (var off = 0; off <= ring; off++)
                 {
-                    for (var c = -ring; c <= ring; c += Math.Abs(r) == ring ? 1 : Math.Max(1, 2 * ring))
+                    Cell[] places =
+                    [
+                        new(near.C + ring, near.R - off), new(near.C + ring, near.R + off), new(near.C - ring, near.R - off), new(near.C - ring, near.R + off),
+                        new(near.C - off, near.R - ring), new(near.C + off, near.R - ring), new(near.C - off, near.R + ring), new(near.C + off, near.R + ring),
+                    ];
+                    foreach (var cell in places)
                     {
-                        var cell = new Cell(near.C + c, near.R + r);
                         if (LevelAt(cell) is { } level)
                         {
                             return (cell, level);
@@ -151,18 +155,43 @@ public static class CanalRoute
             var land = new CellMarks(field.Cells);
             var (first, last) = (new Cell(land.Min(cell => cell.C), land.Min(cell => cell.R)), new Cell(land.Max(cell => cell.C), land.Max(cell => cell.R)));
             var box = Box.Around(first, last, FarRiver);
-            List<(Cell, int)> sources = [];
-            for (var r = box.North; r <= box.South; r++)
+            return Search(null, new(field.Cells.SelectMany(Canals.Around)), box, _ => 0, _ => 0);
+        }
+
+        /// <summary>
+        /// How high the water must be in each cell, so that it still comes to a goal. A cell that is not here is a dead end.
+        /// It begins at the goals, so it soon ends below a hill, and each cell has one visit.
+        /// </summary>
+        private Dictionary<Cell, int> Needs(CellMarks goals, Box box)
+        {
+            var needs = new Dictionary<Cell, int>();
+            var open = new PriorityQueue<Cell, int>();
+            void See(Cell cell, int after)
             {
-                for (var c = box.West; c <= box.East; c++)
+                if (!box.Has(cell) || needs.ContainsKey(cell) || !IsFree(cell))
                 {
-                    if (LevelAt(new(c, r)) is { } level)
-                    {
-                        sources.Add((new(c, r), level));
-                    }
+                    return;
+                }
+                var need = Math.Max(after, Canals.LeastLevel(_land, cell));
+                if (Canals.HighestLevel(_land, cell) >= need)
+                {
+                    // The lowest need comes first, so the first visit of a cell is the best one.
+                    needs[cell] = need;
+                    open.Enqueue(cell, need);
                 }
             }
-            return Search(sources, cell => Canals.Around(cell).Any(land.Has), box, _ => 0, _ => 0);
+            foreach (var goal in goals)
+            {
+                See(goal, int.MinValue);
+            }
+            while (open.TryDequeue(out var cell, out var need))
+            {
+                foreach (var next in Canals.Around(cell))
+                {
+                    See(next, need);
+                }
+            }
+            return needs;
         }
 
         /// <summary>
@@ -170,19 +199,20 @@ public static class CanalRoute
         /// The cheapest way to a cell can go through a dip, and then the water is too low for the hill behind it. So a cell
         /// keeps each way that is cheaper or higher than its other ones.
         /// </summary>
-        /// <param name="sources">Where the water comes from, and its height.</param>
-        /// <param name="isGoal">The canal can end in this cell.</param>
+        /// <param name="sources">Where the water comes from, and its height. Null means all water in the box.</param>
+        /// <param name="goals">The canal can end in each of these cells.</param>
         /// <param name="box">The search never leaves it.</param>
         /// <param name="extra">An extra cost of a cell.</param>
         /// <param name="left">The least cost from a cell to the goal, so that the search goes there first.</param>
-        public CellList? Search(IReadOnlyList<(Cell Cell, int Level)> sources, Func<Cell, bool> isGoal, Box box, Func<Cell, int> extra, Func<Cell, int> left)
+        public CellList? Search(IReadOnlyList<(Cell Cell, int Level)>? sources, CellMarks goals, Box box, Func<Cell, int> extra, Func<Cell, int> left)
         {
+            var needs = Needs(goals, box);
             List<(Cell Cell, int Cost, int Level, int Before)> ways = [];
             var best = new Dictionary<Cell, List<int>>();
             var open = new PriorityQueue<int, (int Cost, int Order)>();
             void See(Cell cell, int cost, int from, int before)
             {
-                if (!box.Has(cell) || !IsFree(cell) || Canals.LevelIn(_land, cell, from) is not { } level)
+                if (!needs.TryGetValue(cell, out var need) || Canals.LevelIn(_land, cell, from) is not { } level || level < need)
                 {
                     return;
                 }
@@ -204,7 +234,7 @@ public static class CanalRoute
                 open.Enqueue(ways.Count, (cost + left(cell), ways.Count));
                 ways.Add((cell, cost, level, before));
             }
-            foreach (var (cell, level) in sources)
+            foreach (var (cell, level) in sources ?? AllWater(needs.Keys))
             {
                 See(cell, 0, level, -1);
             }
@@ -215,7 +245,7 @@ public static class CanalRoute
                 {
                     continue;
                 }
-                if (isGoal(cell))
+                if (goals.Has(cell))
                 {
                     return New(at);
                 }
@@ -228,16 +258,37 @@ public static class CanalRoute
 
             CellList? New(int end)
             {
-                List<Cell> way = [];
+                // An old canal can bring the water, but only when its water is high enough. A dry canal needs the new part.
+                List<Cell> cells = [];
                 for (var at = end; at >= 0; at = ways[at].Before)
                 {
-                    way.Add(ways[at].Cell);
+                    var (cell, _, level, _) = ways[at];
+                    if (_levels.TryGetValue(cell, out var old) && old >= level)
+                    {
+                        break;
+                    }
+                    if (!_canals.Has(cell))
+                    {
+                        cells.Add(cell);
+                    }
                 }
-                way.Reverse();
-                // The part in an old canal is not new.
-                var cells = way.Skip(way.FindLastIndex(_canals.Has) + 1).ToArray();
-                return cells.Length is 0 or > PlaceCanal.MostCells ? null : new(cells);
+                cells.Reverse();
+                return cells.Count is 0 or > PlaceCanal.MostCells ? null : new(cells);
             }
+        }
+
+        // From west to east in each row, so that each computer sees the same first way of two equal ones.
+        private List<(Cell Cell, int Level)> AllWater(IEnumerable<Cell> cells)
+        {
+            List<(Cell, int)> found = [];
+            foreach (var cell in cells.OrderBy(cell => cell.R).ThenBy(cell => cell.C))
+            {
+                if (LevelAt(cell) is { } level)
+                {
+                    found.Add((cell, level));
+                }
+            }
+            return found;
         }
 
         private bool IsRiver(Cell cell) => _land.GroundAt(cell.Center.X, cell.Center.Z) == Terrain.Ground.River;

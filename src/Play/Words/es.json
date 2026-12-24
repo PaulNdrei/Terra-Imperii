@@ -469,7 +469,7 @@
   "refusal.BlocksAnEntrance": "Taparía la puerta de otro edificio",
   "refusal.FieldInParts": "El campo quedaría partido",
   "refusal.TooFarFromTheFarm": "Está demasiado lejos de la granja",
-  "refusal.TooLarge": "El campo no tiene un buen tamaño",
+  "refusal.TooLarge": "Es demasiado pequeño o demasiado grande",
   "refusal.Gone": "Eso ya no está",
   "refusal.TooFar": "Está demasiado lejos",
   "refusal.HandsFull": "Tiene las manos llenas",

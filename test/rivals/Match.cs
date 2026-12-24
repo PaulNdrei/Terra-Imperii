@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Terra.Sim;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -57,7 +58,9 @@ internal static class Match
             one == other ? [(land, one, one)] : new[] { (land, one, other), (land, other, one) })];
         // The order of the results is the one of the plan, whichever core is ready first.
         var games = new Game?[plan.Length];
-        Parallel.For(0, plan.Length, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
+        // Each core takes one game at a time. In groups, the last core still plays two games when the others are ready.
+        var turns = Partitioner.Create(Enumerable.Range(0, plan.Length), EnumerablePartitionerOptions.NoBuffering);
+        Parallel.ForEach(turns, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
             games[i] = Play(plan[i].Land, plan[i].First, plan[i].Second, years));
         return [.. games.OfType<Game>()];
     }

@@ -62,7 +62,26 @@ public sealed class FormatTests
                 step(saved);
             }
             Assert.Equal([], NameList.Problems(NameList.Of(saved), rules));
+            Opens(saved);
         }
+    }
+
+    // The save with one thing of each kind is older than some names. The list is not, so its sample shows a wrong value of
+    // a step, and a form that changed.
+    [Fact]
+    public void A_sample_of_the_list_opens_only_with_the_right_forms_and_values()
+    {
+        const string Kind = "Terra.Sim.Core.WorkDone";
+        var all = NameList.WithForms(Rules);
+        Assert.Equal(all.Count(kind => !kind.IsEnum && !DataShape.Find(kind.Kind).IsValueType), Opens(NameList.ToSave(all)));
+
+        Assert.ThrowsAny<Exception>(() => Opens(NameList.ToSave([new(Kind, false, ["Amount Text"])])));
+        var saved = NameList.ToSave([new(Kind, false, [])]);
+        saved.AddField(Kind, "Amount", _ => 5L);
+        Assert.Equal(1, Opens(saved));
+        saved = NameList.ToSave([new(Kind, false, [])]);
+        saved.AddField(Kind, "Amount", _ => "five");
+        Assert.ThrowsAny<Exception>(() => Opens(saved));
     }
 
     // A new record, building or good needs no step, but the list must have it. Else nobody finds a later change of it.
@@ -129,6 +148,13 @@ public sealed class FormatTests
         string[] rules = ["enum Good", "  Bread", "  Wood", "record Stock", "  Held Amounts Good", "  Size Number"];
         Assert.Equal(rules, NameList.Write(NameList.Read(rules)));
         Assert.Equal(problems, NameList.Problems(NameList.Read(old.Split('/')), NameList.Read(rules)));
+    }
+
+    // It gives the number of the kinds that the world has. A struct is always a part of a record.
+    private static int Opens(SavedWorld saved)
+    {
+        saved.Stores.RemoveAll(store => DataShape.Find(store.Things[0].Kind.Name).IsValueType);
+        return saved.Build([]).Stores.Count();
     }
 
     private static byte[] Save(string name, int format, Func<World> make) =>

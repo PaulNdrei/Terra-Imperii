@@ -5,22 +5,55 @@ using Xunit;
 namespace Terra.Sim.Tests.Sight;
 
 // The mind of a computer city must ask Outlook about another city. In the files of the mind, the own city is always
-// `city`, so each other name in a question to the world is a look through the fog.
+// `city` or `victim`, so each other name in a question to the world is a look through the fog. This reads the text of the
+// files. It finds the usual ways to look, and not each possible one.
 public sealed partial class OneDoorTests
 {
-    // What the computer cities decide.
+    // What the computer cities decide, feel and send.
     private static readonly string[] Mind =
-        ["Cities/MayorSystem.cs", "Diplomacy/DiplomacySystem.cs", "Diplomacy/LandWatch.cs", "Diplomacy/Market.cs", "Diplomacy/Messages.cs", "Diplomacy/Scouts.cs", "Diplomacy/Topics.cs"];
+    [
+        "Cities/MayorSystem.cs", "Diplomacy/Amends.cs", "Diplomacy/DiplomacySystem.cs", "Diplomacy/Grievance.cs", "Diplomacy/JourneySteps.cs", "Diplomacy/LandWatch.cs",
+        "Diplomacy/Market.cs", "Diplomacy/Messages.cs", "Diplomacy/Outcomes.cs", "Diplomacy/Scouts.cs", "Diplomacy/Topics.cs", "Diplomacy/War.cs",
+    ];
 
     // They know all cities, but they decide nothing for one of them.
     private static readonly string[] Others = ["Cities/City.cs", "Cities/HardTimesSystem.cs", "Diplomacy/RelationDiary.cs", "Knowledge/KnowledgeSystem.cs"];
 
+    // Each look at the truth that is right, with its reason.
+    private static readonly (string File, string Line, string Reason)[] Permitted =
+    [
+        ("Cities/MayorSystem.cs", "Placement.Check(world, place, city) == Refusal.None", "A player also hears why an order fails."),
+        ("Cities/MayorSystem.cs", "Farms.Check(world, place, farm.Field, city)", "A player also hears why an order fails."),
+        ("Diplomacy/Amends.cs", "Grievances.BuildingOf(world, item.Grievance) != null", "It is for the page of the player, who knows the own buildings."),
+        ("Diplomacy/Grievance.cs", "Ownership.All<Building>(world, wrong.Offender)", "It is the truth itself. Each caller has its own line here."),
+        ("Diplomacy/Grievance.cs", "isAtHome ? Believes(world, wrong) : BuildingOf(world, wrong)", "At our door, the messenger hears the truth."),
+        ("Diplomacy/JourneySteps.cs", "&& Grievances.IsSolved(world, journey);", "The messenger or the carrier stands at the door."),
+        ("Diplomacy/JourneySteps.cs", "Store(world, city, store => world.Get<Stock>(store).Held[load.Good] > 0)", "The person takes goods from the store where the journey is."),
+        ("Diplomacy/JourneySteps.cs", "Math.Min(missing, world.Get<Stock>(store).Held[load.Good])", "The person takes goods from the store where the journey is."),
+        ("Diplomacy/JourneySteps.cs", "if (Center(world, journey.Host) is not { } place)", "ToTheKnownDoor brought the person near, and somebody there shows the way."),
+        ("Diplomacy/JourneySteps.cs", "if (Center(world, host) is { } place && (Sights.Of(", "It asks at once if the city knows the place."),
+        ("Diplomacy/JourneySteps.cs", "(Center(world, journey.Host) is { } place ? ErrandSteps", "The messenger or the carrier stands at the door."),
+        ("Diplomacy/JourneySteps.cs", "isOwed && InStores(world, journey.Host", "The messenger or the carrier stands at the door."),
+        ("Diplomacy/JourneySteps.cs", "journey.Gets.Amount == 0 && Store(world, journey.Host", "The messenger or the carrier stands at the door."),
+        ("Diplomacy/JourneySteps.cs", "&& Center(world, journey.Host) is { } place)", "The messenger or the carrier stands at the door."),
+        ("Diplomacy/JourneySteps.cs", "var isFair = journey.Gets.Amount == 0 || InStores(world, journey.Host", "The messenger or the carrier stands at the door."),
+        ("Diplomacy/JourneySteps.cs", "return isFair && Store(world, journey.Host", "The messenger or the carrier stands at the door."),
+        ("Diplomacy/JourneySteps.cs", "if (Center(world, next.Host) is { } store && Reach.At(", "The person writes news only at the store itself."),
+        ("Diplomacy/Messages.cs", "StoreNews.Look(world, city, journey.Host)", "The messenger or the carrier stands at the door."),
+        ("Diplomacy/Outcomes.cs", "JourneySteps.InStores(world, host, journey.Gets.Good)", "The host answers, and knows the own stores."),
+        ("Diplomacy/Outcomes.cs", "choice == Choice.TakeAway && world.TryGet<Grievance>", "The host answers, and takes down the own building."),
+        ("Diplomacy/Outcomes.cs", "NoticeKind.GiftCame, Severity.Info, Ownership.Middle(world, journey.Host)", "The place of a notice for the host."),
+        ("Diplomacy/Outcomes.cs", "NoticeKind.TradeMissed, Severity.Warning, Ownership.Middle(world, journey.Host)", "The place of a notice for the host."),
+    ];
+
     [GeneratedRegex(
         @"\bworld\.All<(Building|Citizen|Needs|Stock|Pile|Household|Hands|Site|Demolition|Owner|Field|Flock|SightMap)>"
-        + @"|\b(Ownership\.(All<\w+>|HasPeople|Middle)|JourneySteps\.(InStores|Store|Center)|Supply\.\w+)\(world, (?!city\b)"
-        + @"|\bPantry\.\w+\(world(, 0)?(\)|, (?!city\b|0\b))"
-        + @"|\bStoreNews\.Look\(world, \w+, (?!city\b)"
-        + @"|\bnew Territory\b|\bPlacement\.Check\((?!.*asKnown)")]
+        + @"|\bworld\.(Get|TryGet|Has)<(Building|Stock|Pile|Household|Site|Demolition|Field|Flock|Heir)>"
+        + @"|\b(Ownership\.(All<\w+>|HasPeople|Middle)|InStores|Store|Center|Supply\.\w+)\(world, (?!(city|victim)\b)"
+        + @"|\bPantry\.\w+\(world(, 0)?(\)|, (?!(city|victim)\b|0\b))"
+        + @"|\bStoreNews\.Look\(world, \w+, (?!(city|victim)\b)"
+        + @"|(?<!Entity\? )\bBuildingOf\(|\bIsSolved\(world, journey\)"
+        + @"|\bnew Territory\b|\bTerritory \w+ = new\b|\bPlacement\.Check\((?!.*asKnown: true)|\bFarms\.Check\((?!.*, true\))")]
     private static partial Regex Peek();
 
     [GeneratedRegex(@"\bAll<City>\(\)")]
@@ -38,6 +71,10 @@ public sealed partial class OneDoorTests
     [InlineData("return Pantry.FuelDays(world, other) < 300;")]
     [InlineData("var held = JourneySteps.InStores(world, payer, good);")]
     [InlineData("private readonly Territory _territory = new Territory();")]
+    [InlineData("private readonly Territory _territory = new();")]
+    [InlineData("return Grievances.BuildingOf(world, wrong) != null;")]
+    [InlineData("var type = world.Get<Building>(entity).Type;")]
+    [InlineData("return world.TryGet<Building>(new(wrong.Place), out var building);")]
     [InlineData("return Placement.Check(world, place, city) == Refusal.None;")]
     public void The_check_sees_a_look_through_the_fog(string line) => Assert.Matches(Peek(), line);
 
@@ -50,11 +87,12 @@ public sealed partial class OneDoorTests
     [Fact]
     public void The_mind_of_a_computer_city_reads_another_city_only_through_the_one_door()
     {
-        var bad = Mind.SelectMany(file => File.ReadLines(Path.Combine(SimFolder(), file)).Select((line, index) => (file, index, line)))
-            // The messenger stands in the store and looks at it.
-            .Where(item => Peek().IsMatch(Comment().Replace(item.line, "")) && !item.line.Contains("StoreNews.Look(world, city, journey.Host)", StringComparison.Ordinal))
-            .Select(item => $"{item.file}:{item.index + 1}: {item.line.Trim()}");
-        Assert.Empty(bad);
+        var looks = Mind.SelectMany(file => File.ReadLines(Path.Combine(SimFolder(), file)).Select(line => (File: file, Line: Comment().Replace(line, "").Trim())))
+            .Where(item => Peek().IsMatch(item.Line)).ToArray();
+        Assert.Equal([], looks.Where(look => !Permitted.Any(item => item.File == look.File && look.Line.Contains(item.Line, StringComparison.Ordinal))));
+
+        // A permission that nobody needs any more must go away.
+        Assert.Equal([], Permitted.Where(item => !looks.Any(look => item.File == look.File && look.Line.Contains(item.Line, StringComparison.Ordinal))));
     }
 
     [Fact]

@@ -70,7 +70,7 @@ Four things to know before you draw the fog (#162):
 - A remembered farm has no field.
 - An order for a remembered building that is gone gets the answer `Gone`. So the player learns something that nobody saw.
 
-**The mind of a computer city asks `Outlook`,** and never the world, about another city. `Outlook` gives its known buildings, the people whom it believes to live there, and the stores as its last traveller saw them (`StoreNews`). With absolute vision it gives the true world. `OneDoorTests` reads the files of the mind and fails when one of them looks in another way.
+**The mind of a computer city asks `Outlook`,** and never the world, about another city. `Outlook` gives its known buildings, the people whom it believes to live there, and the stores as its last traveller saw them (`StoreNews`). With absolute vision it gives the true world. `OneDoorTests` reads the text of the files of the mind and fails when it finds a usual way to look past `Outlook`. It has a list of these files and of each look at the truth that is right, with its reason. It cannot find each possible way, so a new file of the mind or a new kind of question needs its line there.
 
 - `KnownBuilding.Told` says who told the city about a building first: its own eyes, a messenger, a trader, a scout, a guest or a friend. `Rumors` gives it to the page of the relation.
 - `Scouts` sends people to look for the other city, at an old wrong, and at land where the mayor wants to build.

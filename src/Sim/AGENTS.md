@@ -24,7 +24,7 @@ Two computers with the same seed and the same orders must have the same world. L
 - **Look at a village for some days after a change of the plan.** Passed tests did not show a builder who walked in and out for ever, or a well that waited two days for one stone.
 - **Read the people and the things of a city through `Ownership`,** never from `world.All`. A thing with no `Owner` belongs to the first city, the one of the player. In `src/Play` and `src/Game`, use `world.Ours<T>()` and `world.IsForeign(id)`.
 - **Ask `Sights.Of` before a city uses a thing that it does not own.** With fog, the city can remember an old state or know nothing. Give the city to `Placement.Check` and `Farms.Check`, because each city knows another part of the land.
-- **The mind of a computer city asks `Outlook` about another city,** and `KnownBorders` for the borders. `OneDoorTests` fails when it reads the world. Add a new file of the mind to its list.
+- **The mind of a computer city asks `Outlook` about another city,** and `KnownBorders` for the borders. `OneDoorTests` finds the usual ways to read the world instead. Add a new file of the mind to its list, and each true read that is right with its reason.
 - **With absolute vision, the fog must add nothing to the state.** Then old saves and their hashes stay the same.
 - **A neighbor acts on the player only through a `Journey`:** a real person with words or goods. Its mind changes when that person is home (`Outcomes`).
 - **The mayor starts only what the city can pay.** A site that waited for stone stopped all other work once, and the city froze.

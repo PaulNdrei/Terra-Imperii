@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode depth_draw_never, cull_back;
 
 #include "common.gdshaderinc"
+#include "fords.gdshaderinc"
 
 uniform sampler2D flow_map : repeat_disable, filter_linear;
 uniform sampler2D ripple_map : repeat_enable, filter_linear_mipmap;
@@ -60,6 +61,8 @@ void fragment() {
 	float bank = 1.0 - smoothstep(0.10, 0.22, depth + (noise.r - 0.5) * 0.35);
 	float rapid = (1.0 - smoothstep(0.25, 0.75, depth)) * smoothstep(0.10, 0.2, length(waves) * 0.7);
 	foam = max(foam, max(bank * 0.35, rapid * 0.7) * river);
+	float ford = ford_at(place.xz);
+	foam = ford_foam(foam, ford, waves);
 
 	float far = length(VERTEX);
 	vec3 up = vec3(waves.x, 1.0, waves.y) * vec3(0.75, 1.0, 0.75);
@@ -80,5 +83,6 @@ void fragment() {
 	ALBEDO = seen(body) * (1.0 - share);
 	EMISSION = sky_color(normalize(mirror)) * share + body * lamp_light(place.xz);
 	ALPHA = max(ALPHA, share * smoothstep(0.0, 0.05, depth));
+	ALPHA = ford_clear(ALPHA, ford, foam, share, depth);
 	FOG = haze(place, CAMERA_POSITION_WORLD, mist_at(place, shape * known, 0.0));
 }

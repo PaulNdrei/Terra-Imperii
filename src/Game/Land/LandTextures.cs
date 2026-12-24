@@ -17,6 +17,7 @@ internal sealed class LandTextures
         (Shape, Flow) = PaintWater();
         Noise = PaintNoise();
         Ripples = PaintRipples();
+        FordBed = PaintFords();
     }
 
     /// <summary>Red is sand, green is stone, blue is the distance to the water (1 is 16 metres) and alpha is the fertility.</summary>
@@ -36,6 +37,9 @@ internal sealed class LandTextures
 
     public ImageTexture Ripples { get; }
 
+    /// <summary>1 on the stones of a ford, and 0 around it. See `fords.gdshaderinc`.</summary>
+    public ImageTexture FordBed { get; }
+
     /// <summary>Tells all shaders the shape of the land and which area the pictures cover. The mist needs it on every thing.</summary>
     public void Share()
     {
@@ -52,6 +56,7 @@ internal sealed class LandTextures
         material.SetShaderParameter("flow_map", Flow);
         material.SetShaderParameter("noise_map", Noise);
         material.SetShaderParameter("ripple_map", Ripples);
+        material.SetShaderParameter("ford_map", FordBed);
     }
 
     private ImageTexture PaintGround()
@@ -140,6 +145,25 @@ internal sealed class LandTextures
         Distances.Blur(shore, size, 1);
         var bytes = System.Runtime.InteropServices.MemoryMarshal.AsBytes(shape.AsSpan()).ToArray();
         return (Picture(Image.Format.Rgbah, bytes, size), Picture(Image.Format.Rgba8, Bytes(east, south, shore, river), size));
+    }
+
+    private ImageTexture PaintFords()
+    {
+        var size = _relief.Size;
+        var bytes = new byte[size * size];
+        foreach (var ford in _relief.Fords)
+        {
+            var (column, row) = ((int)(ford.Middle.X / Relief.Cell) + Relief.Border, (int)(ford.Middle.Y / Relief.Cell) + Relief.Border);
+            const int around = 12;
+            for (var i = 0; i < (2 * around + 1) * (2 * around + 1); i++)
+            {
+                var (c, r) = (column - around + (i % (2 * around + 1)), row - around + (i / (2 * around + 1)));
+                var at = ford.From(new System.Numerics.Vector2(c - Relief.Border, r - Relief.Border) * Relief.Cell);
+                var share = Mathf.Min((ford.Reach + 2.5f - Mathf.Abs(at.X)) / 2.5f, (ford.Along + 1.5f - Mathf.Abs(at.Y)) / 3);
+                bytes[(r * size) + c] = Math.Max(bytes[(r * size) + c], (byte)(Mathf.Clamp(share, 0, 1) * 255));
+            }
+        }
+        return Picture(Image.Format.R8, bytes, size);
     }
 
     private static ImageTexture PaintNoise()

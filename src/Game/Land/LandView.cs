@@ -39,7 +39,7 @@ public sealed partial class LandView : Node3D
     public float HeightAt(float x, float z) => _relief.HeightAt(x, z);
 
     /// <summary>The height of the ground, or of the water over it.</summary>
-    public float SurfaceAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.DepthAt(x, z), 0);
+    public float SurfaceAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.WaterAt(x, z), 0);
 
     /// <summary>How much the trees in front of a camera hide, for a camera at a place that looks along a way.</summary>
     public float TreesInFront(Vector2 eye, Vector2 way)
@@ -124,7 +124,7 @@ public sealed partial class LandView : Node3D
             material.SetShaderParameter("is_low", true);
             return material;
         }
-        AddChild(_trails = new TrailView(_world, _relief.Land.Columns));
+        AddChild(_trails = new TrailView(_world, _relief.Land.Columns, _relief.Fords));
         TerrainMesh.Build(this, _relief, ground);
         WaterMesh.Build(this, _relief, Material("water"));
         var (foliage, changing, stone) = (Material("foliage"), Material("changing_foliage"), Material("stone"));
@@ -143,5 +143,6 @@ public sealed partial class LandView : Node3D
         AddChild(new Regrowth(_world, forest, watch, foliage));
         AddChild(_outcrops = new Outcrops(_world, _relief, stone));
         AddChild(new GrassCarpet(_relief, grass));
+        AddChild(new FordStones(_relief, stone));
     }
 }

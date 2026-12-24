@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Maps;
 using SimLand = Terra.Sim.Terrain.Land;
 
 namespace Terra.Game.Land;
@@ -18,6 +19,12 @@ internal sealed class Relief
     /// <summary>The depth at a corner with no water near it.</summary>
     private const float Dry = -4f;
 
+    // The rules let people walk through 0.3 m of water. That is only the foot of an adult, and a long tunic hides it. So the
+    // eye gets a deeper bed, up to the knee. The rules do not know it.
+    private const float RulesDepth = 0.3f;
+    private const float WadingDepth = 0.44f;
+    private const float Slope = 6;
+
     private readonly SimLand _land;
     private readonly float[] _height;
     private readonly float[] _depth;
@@ -28,6 +35,7 @@ internal sealed class Relief
     {
         _land = land;
         Size = land.Columns + (2 * Border);
+        Fords = Terra.Play.Maps.Fords.Of(land);
         _toWater = DistanceToWater(land);
         _horizon = HorizonOf(land);
         _height = new float[Size * Size];
@@ -49,6 +57,22 @@ internal sealed class Relief
 
     public SimLand Land => _land;
 
+    /// <summary>The low places of the river, where people cross.</summary>
+    public IReadOnlyList<Ford> Fords { get; }
+
+    /// <summary>The place is in a ford, or this near to it.</summary>
+    public bool IsInFord(float x, float z, float beside)
+    {
+        foreach (var ford in Fords)
+        {
+            if (ford.Holds(new(x, z), beside))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public float Height(int column, int row) =>
         Known(column, row, out var place) ? _height[place] : Shape(column, row).Height;
 
@@ -62,17 +86,23 @@ internal sealed class Relief
             2 * step * Cell,
             Height(column, row - step) - Height(column, row + step)).Normalized();
 
-    public float HeightAt(float x, float z)
+    public float HeightAt(float x, float z) => Blend(Height, x, z);
+
+    /// <summary>The water over a place, and negative on dry ground. It fits the mesh of the water, but <see cref="DepthAt"/> goes in steps.</summary>
+    public float WaterAt(float x, float z) => Blend(Depth, x, z);
+
+    // The two flat triangles of each cell, as the meshes have them.
+    private static float Blend(Func<int, int, float> corner, float x, float z)
     {
         var (column, row) = (Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell));
         var (east, south) = ((x / Cell) - column, (z / Cell) - row);
-        var (northEast, southWest) = (Height(column + 1, row), Height(column, row + 1));
+        var (northEast, southWest) = (corner(column + 1, row), corner(column, row + 1));
         if (east + south <= 1)
         {
-            var northWest = Height(column, row);
+            var northWest = corner(column, row);
             return northWest + ((northEast - northWest) * east) + ((southWest - northWest) * south);
         }
-        var southEast = Height(column + 1, row + 1);
+        var southEast = corner(column + 1, row + 1);
         return southEast + ((southWest - southEast) * (1 - east)) + ((northEast - southEast) * (1 - south));
     }
 
@@ -144,7 +174,34 @@ internal sealed class Relief
     {
         var height = _land.CornerHeight(column, row);
         var water = _land.CornerWater(column, row);
-        return (height / 1000f, water == SimLand.NoWater ? Dry : (water - height) / 1000f);
+        if (water == SimLand.NoWater)
+        {
+            return (height / 1000f, Dry);
+        }
+        var depth = (water - height) / 1000f;
+        var seen = depth > 0 ? Seen(depth, new(column * Cell, row * Cell)) : depth;
+        return ((height / 1000f) + depth - seen, seen);
+    }
+
+    // The depth of the picture. In a ford, the bed goes down faster at the bank and is flat in the middle, so the legs are in
+    // the water from the first steps. Beside it, the rules let the bed fall 1.2 m from one corner to the next. Through
+    // clear water that is a straight line over the river, so here it falls slowly.
+    private float Seen(float depth, System.Numerics.Vector2 place)
+    {
+        foreach (var ford in Fords)
+        {
+            if (!ford.Holds(place, Slope))
+            {
+                continue;
+            }
+            if (depth <= RulesDepth + 0.02f)
+            {
+                return WadingDepth * (1 - Mathf.Pow(1 - Mathf.Min(depth / RulesDepth, 1), 1.7f));
+            }
+            var beyond = Mathf.Abs(ford.From(place).Y) - ford.Along;
+            return Mathf.Lerp(Mathf.Min(depth, WadingDepth + 0.1f), depth, Mathf.SmoothStep(-1, Slope, beyond + (SoftNoise.Hash((int)place.X, (int)place.Y, 243) * 1.6f)));
+        }
+        return depth;
     }
 
     private (float Height, float Depth, float Near) Between(float column, float row)

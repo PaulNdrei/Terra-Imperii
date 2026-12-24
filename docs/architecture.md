@@ -135,7 +135,7 @@ What the parts do:
 
 To see all places, search for `BuildingType.Bakery`.
 
-1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. A new skill needs a step with work in the saves. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
+1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A workplace that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. A new skill needs a step with work in the saves. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
 2. `Sim/Saves/SaveSteps.cs`: a new format.
 3. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
 4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.

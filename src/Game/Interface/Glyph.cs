@@ -23,6 +23,7 @@ internal enum Sign
     Replace,
     Demolish,
     KeepBuilding,
+    ChangeEffort,
     Center,
     TakeControl,
     Warning,
@@ -258,6 +259,10 @@ internal sealed partial class Glyph : Control
             case Sign.Chart:
                 Line(2, new(3, 3), new(3, 21), new(22, 21));
                 Line(2.4f, new(6, 16), new(10.5f, 10), new(15, 13.5f), new(21, 5));
+                break;
+            case Sign.ChangeEffort:
+                Fill(new(7, 3), new(12.5f, 11), new(1.5f, 11));
+                Fill(new(17, 21), new(11.5f, 13), new(22.5f, 13));
                 break;
             case Sign.Up:
                 Fill(new(12, 5), new(19, 17), new(5, 17));

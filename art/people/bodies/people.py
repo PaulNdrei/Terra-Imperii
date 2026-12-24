@@ -2,7 +2,7 @@
 
 from kit.mesh import Skin
 from kit.shade import bake
-from kit.weights import ANKLE, HIPS, KNEE, SHOULDER
+from kit.weights import ANKLE, HIPS, KNEE, SHOULDER, thin
 
 from . import extras, hair
 from .clothes import Shape, add_tunic
@@ -57,7 +57,7 @@ def make(name, level):
     long = shape.hem < KNEE - 0.1
     if shape.hem > DRESS or level < 2:
         # From far, the leg has only two rows of points, and the upper one is over the knee.
-        add_legs(skin, wide, top=(KNEE + 0.03 if lean else KNEE - 0.02) if long else HIPS - 0.06)
+        add_legs(skin, wide * thin(shape.hem), top=(KNEE + 0.03 if lean else KNEE - 0.02) if long else HIPS - 0.06)
     if not only_shadow:
         add_feet(skin, 1.0 if name in ("Man", "OldMan") else 0.92)
     if lean and not only_shadow:

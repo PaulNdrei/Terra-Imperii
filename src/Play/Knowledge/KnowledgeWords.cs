@@ -108,8 +108,8 @@ public static class KnowledgeWords
                 return notice.Count == 1
                     ? texts["notice.Learned.story", Name(texts, last.Piece), Story(world, texts, last), gives]
                     : texts[notice.Key, notice.Count, Name(texts, last.Piece)];
-            case NoticeKind.NewIdea when notice.Count == 1 && world.Has<Citizen>(new(notice.Place)):
-                return texts["notice.NewIdea.name", PersonWords.Name(world, texts, notice.Place)];
+            case NoticeKind.NewIdea:
+                return texts[notice.Count == 1 ? "notice.NewIdea.one" : notice.Key, Name(texts, (Piece)notice.Place), notice.Count];
             case NoticeKind.Forgotten when notice.Count == 1:
                 return texts[Culture.PeopleOf(world).Row((Piece)notice.Place) is null ? "notice.Forgotten.others" : "notice.Forgotten.name", Name(texts, (Piece)notice.Place)];
             case NoticeKind.KnowledgeFades when Memory.AtRisk(world) is [var (piece, person), ..]:

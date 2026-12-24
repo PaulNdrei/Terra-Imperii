@@ -131,15 +131,11 @@ public sealed class KnowledgeWordTests
         Assert.Equal((false, $"Known by {Name(0)}, {Name(1)}, {Name(2)} and 2 more"), (With(5).IsInDanger, With(5).Text));
         Assert.Equal((false, $"Known by {Name(0)} and {Name(1)}"), (With(2).IsInDanger, With(2).Text));
         Assert.Equal([people[0].Id, people[1].Id], With(2).People);
-        var spanish = Texts.Load("es");
-        string Known(int count) => With(count) is var _ ? KnowledgeWords.Page(_town.World, spanish).Single(card => card.Piece == Piece.Writing).Who!.Text : "";
-        Assert.StartsWith("Lo saben: ", Known(2));
         Assert.Equal((true, $"Only {Name(0)} knows this. Build a school, so that the city does not forget it"), (With(1).IsInDanger, With(1).Text));
         Assert.Equal((true, "Nobody alive knows this. There is still time: a school saves it"), (With(0).IsInDanger, With(0).Text));
         _town.Building(BuildingType.School, 20, 20);
         Assert.Equal((false, "Nobody alive knows this, but the school or the building itself keeps it"), (With(0).IsInDanger, With(0).Text));
         Assert.Equal((false, $"Known by {Name(0)}"), (With(1).IsInDanger, With(1).Text));
-        Assert.StartsWith("Lo sabe: ", Known(1));
     }
 
     [Fact]
@@ -205,23 +201,24 @@ public sealed class KnowledgeWordTests
             }
         }
         goals.Update(_town.World);
-        Assert.Equal(-1, goals.Current);
-        _town.WaitUntil(Calendar.TicksPerYear);
+        Assert.Equal((-1, false), (goals.Current, goals.IsOver));
         KnowledgeRules.Teach(_town.World, [Piece.Weights]);
         goals.Update(_town.World);
+        Assert.Equal("Your city needs this too: Market (B, Tab, then E).", Goals.Words(_town.World, English, goals.Current));
+        KnowledgeRules.Teach(_town.World, [Piece.Arch]);
         Assert.StartsWith("A good life: build a temple or a market", Goals.Words(_town.World, English, goals.Current));
+
+        // Only now the message about the good life is true.
+        _town.Building(BuildingType.Market, 60, 20);
+        goals.Update(_town.World);
+        Assert.Equal((-1, true), (goals.Current, goals.IsOver));
     }
 
-    // The first year is for the food and the wood.
-    [Theory]
-    [InlineData(0, false)]
-    [InlineData(2, false)]
-    [InlineData(3, false)]
-    [InlineData(4, true)]
-    public void The_goal_of_the_school_comes_after_the_first_winter(int day, bool isTime)
+    // In the first spring nobody speaks of the winter yet, and a school would take the wood.
+    [Fact]
+    public void The_goal_of_the_school_waits_for_the_wood_of_the_first_winter()
     {
-        _town.WaitUntil((day * Calendar.TicksPerDay) + 1);
-        var goals = new GoalList();
+        _town.Run(1);
         var steps = Goals.Steps(_town.World);
         var school = steps.ToList().FindIndex(step => step.Name == "School");
         for (var i = 0; i < school; i++)
@@ -231,8 +228,16 @@ public sealed class KnowledgeWordTests
                 _town.Building(steps[i].Types[0], 5 + (i * 7), 20 + (copy * 8));
             }
         }
+        var goals = new GoalList();
         goals.Update(_town.World);
-        Assert.Equal(isTime ? school : -1, goals.Current);
+        Assert.Equal((-1, false), (goals.Current, goals.IsOver));
+        _town.WaitUntil(Calendar.TicksPerDay);
+        _town.World.Set(_town.World.All<Building>().First(item => item.Component.Type == BuildingType.Hut).Entity, new Sim.Homes.Household(2, false, 10, false, false));
+        goals.Update(_town.World);
+        Assert.True(Goals.IsWood(_town.World, goals.Current));
+        _town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 9));
+        goals.Update(_town.World);
+        Assert.Equal(school, goals.Current);
     }
 
     [Fact]

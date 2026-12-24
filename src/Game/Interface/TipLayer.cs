@@ -11,15 +11,15 @@ internal sealed partial class TipLayer : Control
     // The panels have one, and each menu over them has its own.
     private static readonly List<TipLayer> Layers = [];
 
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12));
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Name = "Tip" });
     private Func<Tip>? _tip;
     private Control? _over;
     private bool _isNear;
     private Tip? _shown;
     private float _waited;
 
-    /// <summary>A tooltip is on the screen. A robot asks it.</summary>
-    public static bool IsShown => Layers.Exists(layer => layer._plate.IsOpen);
+    /// <summary>The layer whose controls it explains, when it stands above them on a layer of its own.</summary>
+    public CanvasLayer? Over { get; init; }
 
     public override void _Ready()
     {
@@ -36,7 +36,7 @@ internal sealed partial class TipLayer : Control
     /// <param name="isNear">It stays beside the control itself, also over the same plate.</param>
     public static void Show(Func<Tip>? tip, Control over, bool isNear = false)
     {
-        if (Layers.Find(each => each.GetCanvasLayerNode() == over.GetCanvasLayerNode()) is not { } layer || (tip is null && layer._over != over))
+        if (Layers.Find(each => (each.Over ?? each.GetCanvasLayerNode()) == over.GetCanvasLayerNode()) is not { } layer || (tip is null && layer._over != over))
         {
             return;
         }
@@ -91,6 +91,14 @@ internal sealed partial class TipLayer : Control
             // A page is large, so the words stand at the left of their line, or at its right when there is no room.
             var left = over.Position.X - size.X - 12;
             _plate.Position = Style.Inside(new(left < 8 ? over.End.X + 12 : left, over.GetCenter().Y - (size.Y / 2)), size, Size);
+            _plate.IsOpen = true;
+            return;
+        }
+        if (plate is MarblePlate page && page.Size.Y * page.Scale.Y > Size.Y / 2)
+        {
+            // A page of the city begins at the left, so the words go to the right of it when they fit there.
+            var right = over.End.X + 12;
+            _plate.Position = Style.Inside(new(right + size.X > Size.X - 8 ? over.Position.X - size.X - 12 : right, over.GetCenter().Y - (size.Y / 2)), size, Size);
             _plate.IsOpen = true;
             return;
         }

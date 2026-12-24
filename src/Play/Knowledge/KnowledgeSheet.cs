@@ -44,6 +44,7 @@ public sealed record KnowledgeSheet(string Summary, string School, Level Level, 
     {
         "notice.Learned" => KnowledgeRules.Of(world)?.Pieces.Items.Where(item => item.IsKnown).MaxBy(item => item.At)?.Piece,
         "notice.Forgotten" => (Piece?)RuleNotices.Find(world, NoticeKind.Forgotten)?.Place,
+        "notice.NewIdea" => (Piece?)RuleNotices.Find(world, NoticeKind.NewIdea)?.Place,
         "notice.KnowledgeFades" => Memory.AtRisk(world) is [var (piece, _), ..] ? piece.Piece : null,
         _ => null,
     };

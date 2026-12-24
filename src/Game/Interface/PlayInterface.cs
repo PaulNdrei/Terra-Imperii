@@ -67,7 +67,7 @@ internal sealed partial class PlayInterface : CanvasLayer
 
         // Above the card of an achievement, which comes at any moment, also while the player reads a tip.
         var tips = new CanvasLayer { Layer = 3 };
-        tips.AddChild(new TipLayer());
+        tips.AddChild(new TipLayer { Over = this });
         AddChild(tips);
     }
 
@@ -112,6 +112,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _knowledge.Refresh();
         _selection.Refresh();
         var page = ((MarblePlate[])[_relation, _life, _knowledge]).FirstOrDefault(page => page.IsOpen);
+        _words.Cover = page;
         var pageEnd = page is null ? 0 : page.Position.X + (page.Size.X * page.Scale.X);
         _commands.Room = width - (page is not null ? pageEnd : _selection.IsOpen ? _selection.Position.X + _selection.Size.X : 0);
         _commands.Refresh();

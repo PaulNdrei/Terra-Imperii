@@ -80,7 +80,7 @@ internal static class Discovery
         Add(world, known.City, idea.Piece, Idea, Way.Idea, person, () => Best(world, known.City, idea.Skill));
         if (!KnowledgeRules.Knows(world, idea.Piece, known.City))
         {
-            News.Report(world, NoticeKind.NewIdea, Severity.Info, world.Get<Position>(person), person.Id, city: known.City);
+            News.Report(world, NoticeKind.NewIdea, Severity.Info, world.Get<Position>(person), (int)idea.Piece, city: known.City);
         }
     }
 

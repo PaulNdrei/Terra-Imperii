@@ -13,13 +13,7 @@ public sealed class KnowledgeSystem : ISystem
 
     public void Tick(World world)
     {
-        if (world.All<CityKnowledge>().Count <= world.All<City>().Count)
-        {
-            foreach (var city in Ownership.Cities(world).Where(city => KnowledgeRules.Of(world, city) == null))
-            {
-                Begin(world, city);
-            }
-        }
+        Begin(world);
         if (world.Now % Interval != 0)
         {
             return;
@@ -41,6 +35,21 @@ public sealed class KnowledgeSystem : ISystem
                 Memory.Keep(world, known.City);
             }
             Discovery.Think(world, KnowledgeRules.Of(world, known.City)!);
+        }
+    }
+
+    /// <summary>
+    /// Gives its knowledge to each city that has none. The first tick does it, and the opening of a save: the player can
+    /// look at an old city in a pause.
+    /// </summary>
+    public static void Begin(World world)
+    {
+        if (world.All<CityKnowledge>().Count <= world.All<City>().Count)
+        {
+            foreach (var city in Ownership.Cities(world).Where(city => KnowledgeRules.Of(world, city) == null))
+            {
+                Begin(world, city);
+            }
         }
     }
 

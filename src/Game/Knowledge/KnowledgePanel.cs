@@ -22,7 +22,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
     private const float EndWide = 210;
 
     // The part below keeps this height, so the tiles do not move when the player chooses another piece.
-    private const float DetailHigh = 188;
+    private const float DetailHigh = 160;
     private const ulong Milliseconds = 500;
 
     private readonly PlayState _play;
@@ -143,7 +143,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
         _about.CustomMinimumSize = new(Whole - EndWide - Gap, DetailHigh);
         _does.CustomMinimumSize = new(EndWide, 0);
         AddChild(Style.Column(
-            8, Head(), Style.Row((int)Gap, _school, _build), new PartLine(), columns, new PartLine(),
+            8, Head(), Style.Row((int)Gap, _school, _build), new PartLine(), columns, Legend(), new PartLine(),
             Style.Row((int)Gap, _about, _does)));
     }
 
@@ -154,6 +154,18 @@ internal sealed partial class KnowledgePanel : MarblePlate
         var close = new SlotButton(28, "", _play.ToggleKnowledge, sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Knowledge)) };
         close.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         return Style.Row(12, new Glyph(Sign.Knowledge, 30, Style.TerracottaDark), Style.Text(Texts["knowledge.title"], Style.Head, Style.TerracottaDark, true), _summary, close);
+    }
+
+    // The same signs as on the tiles.
+    private HBoxContainer Legend()
+    {
+        var all = Style.Row(6);
+        foreach (var (sign, color, name) in ((Sign, Color, string)[])[(Sign.Done, Style.Good, "known"), (Sign.Knowledge, Style.TerracottaDark, "near"), (Sign.KeepBuilding, Style.BronzeDark, "opens")])
+        {
+            all.AddChild(new Glyph(sign, 16, color) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
+            all.AddChild(Style.Text($"{Texts[$"knowledge.legend.{name}"]}   ", Style.Small, Style.SoftInk));
+        }
+        return all;
     }
 
     // What the piece gives, who knows it, and how to learn it.

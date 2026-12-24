@@ -32,63 +32,34 @@ internal static class Stacks
     // The smallest piece that is almost empty has more than half of the full size, else nobody sees it.
     private const float Emptiest = 0.5f;
 
-    /// <summary>The form of a pile on the ground.</summary>
-    public static Form Loose(Good good) => good switch
-    {
-        Good.Wood => new(5, 1, 5),
-        Good.Stone => new(3, 2, 4),
-        Good.Bread => new(3, 2, 2),
-        Good.Tool => new(1, 3, 6),
-        Good.Spear => new(1, 10, 1),
-        Good.Sword or Good.Sling => new(1, 3, 6),
-        Good.Shield => new(2, 1, 6),
-        Good.Water => new(3, 3, 1),
-        _ => new(3, 2, 2),
-    };
-
-    /// <summary>The room of one unit, with a little air around it. One layer is as high as Y.</summary>
-    public static Vector3 Size(Good good) => good switch
-    {
-        Good.Wood => new(2.04f, Log, Log),
-        Good.Stone => new(0.8f, 0.44f, 0.61f),
-        Good.Bread => new(0.68f, 0.43f, 0.68f),
-        Good.Tool => new(1.02f, 0.06f, 0.37f),
-        Good.Spear => new(2, 0.055f, 0.2f),
-        Good.Sword => new(0.76f, 0.055f, 0.24f),
-        Good.Sling => new(0.42f, 0.045f, 0.28f),
-        Good.Shield => new(0.74f, 0.085f, 0.74f),
-        Good.Water => new(0.47f, 0.62f, 0.44f),
-        _ => new(0.52f, 0.47f, 0.46f),
-    };
-
     /// <summary>The place of each unit. It is empty for no units.</summary>
-    public static IEnumerable<Unit> Of(Good good, int amount, int seed, Form form)
+    public static IEnumerable<Unit> Of(GoodLook look, int amount, int seed, Form form)
     {
-        var slots = Block(good, form).ToArray();
-        var full = PieceUnits(good, form);
+        var slots = Block(look, form).ToArray();
+        var full = PieceUnits(look, form);
         for (var i = 0; i * full < amount; i++)
         {
             var (slot, block) = (slots[i % slots.Length], i / slots.Length);
-            var place = Loosely(good, i, seed, slot + Middle(good, form, block));
-            yield return new(place * Part(good, Math.Min(amount - (i * full), full) / (float)full), block);
+            var place = Loosely(look, i, seed, slot + Middle(look, form, block));
+            yield return new(place * Part(look, Math.Min(amount - (i * full), full) / (float)full), block);
         }
     }
 
     /// <summary>The units that one full piece stands for.</summary>
-    public static int PieceUnits(Good good, Form form) => form.Units > 0 ? form.Units : GoodMeshes.Units(good);
+    public static int PieceUnits(GoodLook look, Form form) => form.Units > 0 ? form.Units : look.Units;
 
     /// <summary>The units of one full block.</summary>
-    public static int Most(Good good, Form form) => Block(good, form).Count() * PieceUnits(good, form);
+    public static int Most(GoodLook look, Form form) => Block(look, form).Count() * PieceUnits(look, form);
 
     /// <summary>Half of the ground below one block.</summary>
-    public static Vector2 Half(Good good, Form form)
+    public static Vector2 Half(GoodLook look, Form form)
     {
-        var size = Size(good);
-        return good == Good.Wood ? new(GoodMeshes.LogLength / 2, Side(form)) : new Vector2(form.Wide * size.X, form.Deep * size.Z) / 2;
+        var size = look.Size;
+        return look.Heap == Heap.Logs ? new(GoodMeshes.LogLength / 2, Side(form)) : new Vector2(form.Wide * size.X, form.Deep * size.Z) / 2;
     }
 
     /// <summary>The middle of a block in the space of the stack.</summary>
-    public static Vector3 Middle(Good good, Form form, int block) => new(block * Length(good, form), 0, 0);
+    public static Vector3 Middle(GoodLook look, Form form, int block) => new(block * Length(look, form), 0, 0);
 
     /// <summary>The posts beside the logs. X and Z are the foot, and Y is the height.</summary>
     public static IEnumerable<(Vector3 Post, int Block)> Posts(int amount, Form form)
@@ -97,13 +68,13 @@ internal static class Stacks
         {
             yield break;
         }
-        var most = Most(Good.Wood, form);
+        var most = Most(GoodLooks.Wood, form);
         var side = Side(form) + (Post / 2) + 0.004f;
         for (var block = 0; block * most < amount; block++)
         {
             for (var i = 0; i < 4; i++)
             {
-                yield return (new((block * Length(Good.Wood, form)) + (i < 2 ? -0.62f : 0.62f), ((form.Layers - 1) * Rise(form)) + 0.36f, i % 2 == 0 ? -side : side), block);
+                yield return (new((block * Length(GoodLooks.Wood, form)) + (i < 2 ? -0.62f : 0.62f), ((form.Layers - 1) * Rise(form)) + 0.36f, i % 2 == 0 ? -side : side), block);
             }
         }
     }
@@ -123,22 +94,20 @@ internal static class Stacks
     private static float Side(Form form) => ((form.Wide - 1) * form.Apart * Log / 2) + GoodMeshes.LogRadius;
 
     // A block of stone that is not full is a flat slab, and a log is shorter. A sack or a basket is smaller.
-    private static Transform3D Part(Good good, float part) => new(
-        Basis.FromScale(good switch
-        {
-            Good.Stone => new(1, part, 1),
-            Good.Wood => new(Mathf.Lerp(Emptiest, 1, part), 1, 1),
-            _ => Vector3.One * Mathf.Lerp(Emptiest, 1, part),
-        }), Vector3.Zero);
+    private static Transform3D Part(GoodLook look, float part) => new(
+        Basis.FromScale(
+            look.IsCut ? new(1, part, 1)
+            : look.Heap == Heap.Logs ? new(Mathf.Lerp(Emptiest, 1, part), 1, 1)
+            : Vector3.One * Mathf.Lerp(Emptiest, 1, part)), Vector3.Zero);
 
-    private static float Length(Good good, Form form) => (good == Good.Wood ? 1 : form.Wide) * Size(good).X;
+    private static float Length(GoodLook look, Form form) => (look.Heap == Heap.Logs ? 1 : form.Wide) * look.Size.X;
 
-    private static IEnumerable<Vector3> Block(Good good, Form form) => good switch
+    private static IEnumerable<Vector3> Block(GoodLook look, Form form) => look.Heap switch
     {
-        _ when form.Bend > 0 => Arc(form, Size(good).X),
-        Good.Wood => Logs(form),
-        Good.Grain or Good.Flour => Sacks(form),
-        _ => Boxes(form.Wide, form.Deep, form.Layers, Size(good)),
+        _ when form.Bend > 0 => Arc(form, look.Size.X),
+        Heap.Logs => Logs(form),
+        Heap.Sacks => Sacks(look, form),
+        _ => Boxes(form.Wide, form.Deep, form.Layers, look.Size),
     };
 
     // Each log lies in the gap of two logs below it. At the side, it lies on one log and against a post.
@@ -164,14 +133,13 @@ internal static class Stacks
     }
 
     // The necks of four sacks leave room for the foot of the next one.
-    private static IEnumerable<Vector3> Sacks(Form form)
+    private static IEnumerable<Vector3> Sacks(GoodLook look, Form form)
     {
-        var size = Size(Good.Grain);
         for (var layer = 0; layer < form.Layers; layer++)
         {
-            foreach (var place in Boxes(form.Wide - layer, form.Deep - layer, 1, size))
+            foreach (var place in Boxes(form.Wide - layer, form.Deep - layer, 1, look.Size))
             {
-                yield return place with { Y = layer * size.Y };
+                yield return place with { Y = layer * look.Size.Y };
             }
         }
     }
@@ -186,17 +154,16 @@ internal static class Stacks
     }
 
     // Hands are not exact. The differences are so small that no unit loses its support or goes into another one.
-    private static Transform3D Loosely(Good good, int i, int seed, Vector3 place)
+    private static Transform3D Loosely(GoodLook look, int i, int seed, Vector3 place)
     {
         float Any(int kind) => SoftNoise.Hash(i, seed, 330 + kind) - 0.5f;
-        if (good == Good.Wood)
+        if (look.Heap == Heap.Logs)
         {
             // The log turns around its own middle, which is one radius over its foot.
             var spin = new Basis(Vector3.Right, Any(0) * Mathf.Tau);
             var radius = new Vector3(0, GoodMeshes.LogRadius, 0);
             return new(spin, place + radius - (spin * radius) + new Vector3(Any(1) * 0.13f, 0, 0));
         }
-        var turn = good switch { Good.Stone or Good.Clothes => 0.05f, Good.Tool or Good.Wool => 0.12f, Good.Spear => 0.03f, Good.Sword or Good.Sling => 0.12f, _ => Mathf.Tau };
-        return new(new Basis(Vector3.Up, Any(2) * turn), place + (new Vector3(Any(0), 0, Any(1)) * 0.03f));
+        return new(new Basis(Vector3.Up, Any(2) * look.Turn), place + (new Vector3(Any(0), 0, Any(1)) * 0.03f));
     }
 }

@@ -313,7 +313,7 @@ public sealed class DutyTests
         World.Set(fresh, new Job(ground.Id, true));
         World.Set(old, new Job(ground.Id, true));
         _arena.Town.Run(60 * Second);
-        Assert.True(World.Get<Skills>(fresh).Fighting > 0);
-        Assert.Equal(100_000, World.Get<Skills>(old).Fighting);
+        Assert.True(World.Get<Skills>(fresh).Practice(Skill.Fighting) > 0);
+        Assert.Equal(100_000, World.Get<Skills>(old).Practice(Skill.Fighting));
     }
 }

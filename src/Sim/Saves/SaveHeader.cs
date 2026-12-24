@@ -42,7 +42,7 @@ public sealed record SaveHeader
     /// <summary>The branches with a win that the player saw. A win that waits shows itself after the load.</summary>
     public string Wins { get; init; } = "";
 
-    /// <summary>The wish that the player follows, or an empty text.</summary>
+    /// <summary>The wish that the player follows, or an empty text. <c>Play/Wishes</c> knows its form.</summary>
     public string Wish { get; init; } = "";
 
     /// <summary>The speed of the time, or 0 for a pause.</summary>

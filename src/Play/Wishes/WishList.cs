@@ -10,9 +10,9 @@ namespace Terra.Play.Wishes;
 /// The wishes that the plate offers after the goals, and the one that the player follows. An offer stays until it is done
 /// or not true any more, so the plate never changes under the mouse without a reason.
 /// </summary>
-/// <param name="kept">The key of the wish that the player followed in the save, or an empty text.</param>
+/// <param name="kept">The state of the wish that the player followed in the save, or an empty text.</param>
 /// <param name="search">Another way to look for the wishes of the people. A test gives one that ends at once.</param>
-public sealed class WishList(string kept = "", Func<World, string, Task<IReadOnlyList<PeopleWish>>>? search = null)
+public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<PeopleWish>>>? search = null)
 {
     public const int Most = 3;
 
@@ -20,7 +20,7 @@ public sealed class WishList(string kept = "", Func<World, string, Task<IReadOnl
     private const int Interval = World.TicksPerSecond;
     private const int SearchInterval = 20 * World.TicksPerSecond;
 
-    private readonly Func<World, string, Task<IReadOnlyList<PeopleWish>>> _look = search ?? LookBeside;
+    private readonly Func<World, Task<IReadOnlyList<PeopleWish>>> _look = search ?? LookBeside;
     private readonly List<PeopleWish> _people = [];
     private readonly List<PeopleWish> _calm = [];
     private readonly List<AchievementWish> _achievements = [];
@@ -29,9 +29,6 @@ public sealed class WishList(string kept = "", Func<World, string, Task<IReadOnl
     private string _kept = kept;
     private string _followed = "";
     private bool _hasSearched;
-    private bool _isCalmSearch;
-    private bool _hasSearchedInCalm;
-    private long? _firstAt;
     private BuildingType[] _blocked = [];
     private long _lookedAt = long.MinValue / 2;
     private long _searchedAt = long.MinValue / 2;
@@ -47,7 +44,7 @@ public sealed class WishList(string kept = "", Func<World, string, Task<IReadOnl
     public bool IsReady => _hasSearched;
 
     /// <summary>For the save.</summary>
-    public string State => _followed.Length > 0 ? _followed : _kept;
+    public string State => _kept.Length > 0 ? _kept : _people.Concat<Wish>(_achievements).FirstOrDefault(wish => wish.Key == _followed)?.State ?? "";
 
     public void Follow(Wish wish) => (_followed, _kept) = (wish.Key, "");
 
@@ -65,7 +62,11 @@ public sealed class WishList(string kept = "", Func<World, string, Task<IReadOnl
             return null;
         }
         _lookedAt = world.Now;
-        _firstAt ??= world.Now;
+        if (PeopleWish.Read(world, _kept) is { } old)
+        {
+            _people.Add(old);
+            (_followed, _kept) = (old.Key, "");
+        }
         JudgeNew(world);
         for (var i = 0; i < _people.Count; i++)
         {
@@ -79,15 +80,10 @@ public sealed class WishList(string kept = "", Func<World, string, Task<IReadOnl
         _calm.Clear();
         _calm.AddRange(_people.Where(wish => !wish.IsQuiet(world)));
         LookAtAchievements(world, texts);
-        if (_kept.Length > 0 && _people.Concat<Wish>(_achievements).Any(wish => wish.Key == _kept))
+        if (_kept.Length > 0)
         {
+            // An achievement. When it is earned or strange, it goes away below.
             (_followed, _kept) = (_kept, "");
-        }
-        else if (_hasSearchedInCalm || world.Now - _firstAt > Calendar.TicksPerDay)
-        {
-            // It came true before the save, or it is not true any more. Later it would only surprise the player. In a
-            // large city somebody is always ill, so a season is long enough to wait for a calm search.
-            _kept = "";
         }
         if (!_people.Concat<Wish>(_achievements).Any(wish => wish.Key == _followed))
         {
@@ -125,18 +121,16 @@ public sealed class WishList(string kept = "", Func<World, string, Task<IReadOnl
         if (_search is { IsCompleted: true } done)
         {
             (_search, _hasSearched) = (null, true);
-            _hasSearchedInCalm |= _isCalmSearch;
             if (done.IsCompletedSuccessfully)
             {
                 Take(world, done.Result);
             }
         }
-        if (_search is null && world.Now - _searchedAt >= SearchInterval && (_people.Count < MostOfPeople || _kept.Length > 0 || _people.Exists(wish => !wish.IsPossible(world))))
+        if (_search is null && world.Now - _searchedAt >= SearchInterval && (_people.Count < MostOfPeople || _people.Exists(wish => !wish.IsPossible(world))))
         {
             _searchedAt = world.Now;
-            _isCalmSearch = !PeopleWishes.HasTrouble(world);
             _blocked = [.. _people.Where(wish => !wish.IsPossible(world)).Select(wish => wish.Build)];
-            _search = _look(world, _kept);
+            _search = _look(world);
         }
     }
 
@@ -164,12 +158,7 @@ public sealed class WishList(string kept = "", Func<World, string, Task<IReadOnl
         }
         foreach (var wish in fresh.Where(wish => !_people.Exists(old => old.Build == wish.Build)))
         {
-            if (wish.Key == _kept)
-            {
-                // The offers show only the first ones, and the player must find this one there.
-                _people.Insert(0, wish);
-            }
-            else if (_people.Count < MostOfPeople)
+            if (_people.Count < MostOfPeople)
             {
                 _people.Add(wish);
             }
@@ -192,9 +181,9 @@ public sealed class WishList(string kept = "", Func<World, string, Task<IReadOnl
     }
 
     // The picture goes on, so the search has a copy of the world for itself.
-    private static Task<IReadOnlyList<PeopleWish>> LookBeside(World world, string kept)
+    private static Task<IReadOnlyList<PeopleWish>> LookBeside(World world)
     {
         var copy = world.Copy([]);
-        return Task.Run(() => PeopleWishes.Find(copy, kept));
+        return Task.Run(() => PeopleWishes.Find(copy));
     }
 }

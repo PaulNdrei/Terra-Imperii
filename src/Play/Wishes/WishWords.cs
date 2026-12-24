@@ -11,11 +11,11 @@ public static class WishWords
     public static string Title(Texts texts, Wish wish) => wish is AchievementWish achievement ? achievement.Line.Name : texts[$"wish.{Build(wish)}"];
 
     /// <summary>One short line: who asks for it, or how far the city is.</summary>
-    public static string Line(Texts texts, Wish wish) => wish switch
+    public static string Line(World world, Texts texts, Wish wish) => wish switch
     {
         AchievementWish { Line: { State.Length: > 0 } line } => line.State,
         AchievementWish { Line: var line } => line.Text,
-        PeopleWish people => texts["wish.homes", people.Homes.Count],
+        PeopleWish people => texts["wish.homes", people.Waiting(world)],
         _ => "",
     };
 
@@ -32,11 +32,15 @@ public static class WishWords
         }
         if (people.Site(world) is not { } site)
         {
-            return texts[$"wish.{people.Build}.words", people.Homes.Count, Speaker(world, texts, people)];
+            return texts[$"wish.{people.Build}.words", people.Waiting(world), Speaker(world, texts, people)];
         }
         var name = texts[$"building.{people.Build}"];
-        var needs = Construction.CanBuild(world, site) ? "" : BuildingWords.StillNeeds(world, texts, site);
-        return needs.Length > 0 ? texts["notice.site-waits", name, needs] : texts["goal.building", name];
+        if (Construction.CanBuild(world, site) || BuildingWords.StillNeeds(world, texts, site).Length == 0)
+        {
+            return texts["goal.building", name];
+        }
+        var (wait, goods) = SiteWords.Waits(world, texts, site);
+        return texts[$"notice.{wait}", name, goods];
     }
 
     /// <summary>The thanks of the people when they have it.</summary>

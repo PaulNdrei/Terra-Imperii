@@ -3,6 +3,7 @@ using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -16,6 +17,9 @@ public abstract record Wish
 {
     /// <summary>The same key means the same wish, also when its numbers change. The save keeps it.</summary>
     public abstract string Key { get; }
+
+    /// <summary>What the save keeps of it.</summary>
+    public virtual string State => Key;
 
     /// <summary>How much of it is done, from 0 to 1.</summary>
     public abstract float Share(World world);
@@ -41,9 +45,12 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
     // The homes look around once in a minute.
     private const int Patience = 700;
 
-    public override string Key => KeyOf(Build);
+    private const string Start = "people:";
 
-    public static string KeyOf(BuildingType build) => $"people:{build}";
+    public override string Key => $"{Start}{Build}";
+
+    /// <summary>The whole wish for the save, because its building can be ready while the families do not use it yet.</summary>
+    public override string State => string.Join('|', Key, Asker, string.Join(',', Place.Column, Place.Row, Place.Turn), string.Join(',', Homes), string.Join(',', Old));
 
     /// <summary>The buildings of this kind that stood here before the wish. They are never the gift.</summary>
     public IReadOnlyList<int> Old { get; init; } = [];
@@ -58,6 +65,26 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
     public int New { get; init; }
 
     private long NewAt { get; init; }
+
+    /// <summary>The wish of a save, or null when the text is not a wish of people.</summary>
+    public static PeopleWish? Read(World world, string state)
+    {
+        var parts = state.Split('|');
+        if (parts.Length != 5 || !parts[0].StartsWith(Start, StringComparison.Ordinal) || !Enum.TryParse<BuildingType>(parts[0][Start.Length..], out var build)
+            || !PeopleWishes.Knows(build) || !int.TryParse(parts[1], out var asker) || Numbers(parts[2]) is not [var column, var row, >= 0 and <= 3 and var turn])
+        {
+            return null;
+        }
+        return new(build, asker, Numbers(parts[3]), Culture.Plan(world, build, column, row, turn)) { Old = Numbers(parts[4]) };
+    }
+
+    // A strange text gives fewer numbers, and never an error.
+    private static int[] Numbers(string text) => [.. text.Split(',').Select(word => int.TryParse(word, out var number) ? number : -1).Where(number => number is >= 0 and < 1_000_000_000)];
+
+    /// <summary>How many homes lack it now. The number goes up and down while the wish waits.</summary>
+    public int Waiting(World world) => Math.Max(1, Build == BuildingType.BrickHouse
+        ? PeopleWishes.CountSimple(world)
+        : Homes.Count(home => world.TryGet<Household>(new(home), out var household) && !PeopleWishes.Has(household, Build)));
 
     /// <summary>Some buildings of this kind are new, and nobody measured the way to them yet.</summary>
     public bool HasUnknown(World world) => Unknown(world).Any();

@@ -29,7 +29,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     private readonly double _every = double.Parse(Arguments.Value("save-every") ?? "300", CultureInfo.InvariantCulture);
     private readonly bool _isByItself = start.Turns is not Guest && (Session.IsForPlayer || Arguments.Value("save-every") is not null);
     private string _savedWins = start.Header.Wins;
-    private string _savedWish = start.Header.Wish;
+    private string _savedWish = start.SavedWish ?? start.Header.Wish;
     private double _played = start.Header.Played;
     private double _sinceSave;
     private Task<byte[]>? _picture;
@@ -125,7 +125,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     }
 
     /// <summary>The city of this moment, for a new scene with another language.</summary>
-    public Start Now() => new(play.World.Copy([]), Header(), File: _saver.FileOf(play.World));
+    public Start Now() => new(play.World.Copy([]), Header(), File: _saver.FileOf(play.World), SavedWish: _savedWish);
 
     // After an error the city may be broken, so it must not replace a good save. A paused city can have new orders,
     // and the player can see a win there.

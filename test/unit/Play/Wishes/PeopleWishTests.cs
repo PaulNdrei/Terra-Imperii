@@ -26,7 +26,7 @@ public sealed class PeopleWishTests
         Assert.Equal(Refusal.None, Placement.Check(town.World, wish.Place, Ownership.FirstCity));
         Assert.DoesNotContain(MoodCause.WaterNear, Mood.Of(town.World, new(wish.Asker)).Reasons.Items.Select(reason => reason.Cause));
         Assert.Contains(PersonWords.Name(town.World, English, wish.Asker), WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
-        Assert.Equal(("Water near home", "4 homes ask for it"), (WishWords.Title(English, wish), WishWords.Line(English, wish)));
+        Assert.Equal(("Water near home", "4 homes ask for it"), (WishWords.Title(English, wish), WishWords.Line(town.World, English, wish)));
 
         // The rules agree: with the well at this place, each of these homes has water near.
         var site = town.Site(wish.Build, wish.Place.Column, wish.Place.Row);
@@ -171,6 +171,17 @@ public sealed class PeopleWishTests
     }
 
     [Fact]
+    public void The_words_count_the_homes_that_lack_it_now()
+    {
+        var town = Quarter(3);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
+        Assert.Equal("3 homes ask for it", WishWords.Line(town.World, English, wish));
+        town.World.Set(town.Building(BuildingType.Hut, 30, 30), new Household(1, false, 0, false, false));
+        Assert.Equal("4 homes ask for it", WishWords.Line(town.World, English, wish));
+        Assert.Contains("4 homes are still simple", WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Homes_far_from_each_other_do_not_make_the_search_long()
     {
         var town = new SmallTown(size: 200);
@@ -290,7 +301,7 @@ public sealed class PeopleWishTests
         {
             foreach (var wish in PeopleWishes.Find(town.World))
             {
-                foreach (var words in (string[])[WishWords.Title(texts, wish), WishWords.Line(texts, wish), WishWords.Words(town.World, texts, wish), WishWords.Thanks(town.World, texts, wish)])
+                foreach (var words in (string[])[WishWords.Title(texts, wish), WishWords.Line(town.World, texts, wish), WishWords.Words(town.World, texts, wish), WishWords.Thanks(town.World, texts, wish)])
                 {
                     Assert.DoesNotMatch(@"wish\.|\{|\[", words);
                 }

@@ -42,13 +42,14 @@ public static class PeopleWishes
     private const int Doors = 8;
 
     /// <summary>At most one wish for each kind of building. It can take longer than one picture, so give it a copy of the world.</summary>
-    /// <param name="world">The world, or a copy.</param>
-    /// <param name="kept">The key of a wish from a save. Its building can be ready while the homes do not use it yet.</param>
-    public static IReadOnlyList<PeopleWish> Find(World world, string kept = "")
+    public static IReadOnlyList<PeopleWish> Find(World world)
     {
         var search = new Search(world);
-        return [.. Kinds.Select(kind => search.Find(kind.Build, kind.Gives, kind.Homes, kept == PeopleWish.KeyOf(kind.Build))).OfType<PeopleWish>()];
+        return [.. Kinds.Select(kind => search.Find(kind.Build, kind.Gives, kind.Homes)).OfType<PeopleWish>()];
     }
+
+    /// <summary>The people can wish for this building.</summary>
+    internal static bool Knows(BuildingType build) => Kinds.Any(kind => kind.Build == build);
 
     internal static bool Has(Household home, BuildingType build) => build switch
     {
@@ -65,15 +66,14 @@ public static class PeopleWishes
         return adults.Length > 0 && adults.All(item => Mood.Of(world, item.Entity).Reasons.Items.Any(reason => Troubles.Contains(reason.Cause)));
     }
 
-    /// <summary>An adult has a worse trouble, so the search can miss a wish that comes back later.</summary>
-    internal static bool HasTrouble(World world) => world.Ours<Citizen>().Any(item =>
-        IsAdult(world, item.Entity) && Mood.Of(world, item.Entity).Reasons.Items.Any(reason => Troubles.Contains(reason.Cause)));
-
     private static bool IsAdult(World world, Entity person) => world.TryGet<Citizen>(person, out var citizen) && Body.IsAdult(citizen, world.Now);
 
     /// <summary>An adult has no comfortable home.</summary>
     internal static bool HasSimpleLife(World world) => world.Ours<Citizen>().Any(item => Body.IsAdult(item.Component, world.Now)
         && !(world.TryGet<Resident>(item.Entity, out var resident) && world.Has<Building>(new(resident.Home)) && IsComfortable(world, new(resident.Home))));
+
+    /// <summary>The families that live in a simple home now.</summary>
+    internal static int CountSimple(World world) => world.Ours<Household>().Count(item => !IsComfortable(world, item.Entity));
 
     /// <summary>The buildings of this kind that people can use now.</summary>
     internal static IEnumerable<(Entity Entity, Building Building)> Ready(World world, BuildingType build) => world.Ours<Building>()
@@ -105,28 +105,18 @@ public static class PeopleWishes
     {
         private readonly Ways _ways = new();
         private readonly Territory _territory = new();
+
         // A door at the road is good, so only the other buildings need a lane.
         private readonly Building[] _buildings = [.. world.All<Building>().Select(item => item.Component).Where(building => !building.Kind.Open)];
         private readonly HashSet<Cell> _trees = [.. world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity)))];
         private readonly ILookup<int, Entity> _people = world.Ours<Resident>().ToLookup(item => item.Component.Home, item => item.Entity);
 
-        public PeopleWish? Find(BuildingType build, MoodCause gives, int least, bool isKept)
+        public PeopleWish? Find(BuildingType build, MoodCause gives, int least)
         {
             (int Home, Building Building, int Asker)[] lack = [.. world.Ours<Household>()
                 .Where(item => build == BuildingType.BrickHouse ? !IsComfortable(world, item.Entity) : !Has(item.Component, build))
                 .Select(item => (item.Entity.Id, world.Get<Building>(item.Entity), Asker(item.Entity.Id, gives)))
                 .Where(item => item.Item3 != 0)];
-
-            foreach (var (entity, building) in isKept ? Ready(world, build).Reverse() : [])
-            {
-                var helped = lack.Where(home => Helps(building, home.Building)).ToArray();
-                if (helped.Length >= least && !(build == BuildingType.BrickHouse && world.Has<Household>(entity)))
-                {
-                    return Make(build, helped[0].Asker, helped, building) is var wish
-                        ? wish with { Old = [.. wish.Old.Where(id => id != entity.Id)], Good = [entity.Id] }
-                        : null;
-                }
-            }
 
             // The homes notice a new building up to a minute later. Nobody asks for a second one in that time.
             var ready = Ready(world, build).Select(item => item.Building).ToArray();
@@ -135,6 +125,7 @@ public static class PeopleWishes
             {
                 return null;
             }
+
             // Around the homes with the most neighbors who lack the same, one building helps the most people.
             var anchors = lack.OrderByDescending(home => lack.Count(other => Metres(home.Building.Middle, other.Building.Middle) <= NearWell))
                 .ThenBy(home => home.Home).Take(MostAnchors);

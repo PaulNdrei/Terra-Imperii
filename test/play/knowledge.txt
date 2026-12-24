@@ -18,6 +18,14 @@ click part:PieceArch
 expect piece:Arch
 expect wish:Bricks
 
+# The panel of a house has the same place as the page, so a click on a house closes the page.
+click Bakery
+expect knowledge:0
+expect is:Building
+key Esc
+key K
+wait 0.5
+
 # The page gives the school to the pointer.
 click part:BuildSchool
 expect knowledge:0

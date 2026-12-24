@@ -34,6 +34,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
     private string _told = "";
     private string _offered = "";
     private ulong _looked;
+    private int[] _selected = [];
     private Piece _shown;
 
     public KnowledgePanel(PlayState play)
@@ -53,13 +54,17 @@ internal sealed partial class KnowledgePanel : MarblePlate
     /// <summary>Changes the words and the tiles in place, so a click never loses its button.</summary>
     public void Refresh()
     {
-        if (_play.IsKnowledgeOpen && _play.Mode == Mode.Leading)
+        // The panel of a new selection has the same place. Without this, a click on a house does nothing.
+        int[] selected = [.. _play.Selection.Items];
+        var isNewSelection = IsOpen && selected.Except(_selected).Any();
+        _selected = selected;
+        if (_play.IsKnowledgeOpen && (_play.Mode == Mode.Leading || isNewSelection))
         {
             _play.ClosePages();
         }
-        var isNew = _play.IsKnowledgeOpen && !Visible;
-        Visible = _play.IsKnowledgeOpen;
-        if (!Visible)
+        var isNew = _play.IsKnowledgeOpen && !IsOpen;
+        IsOpen = _play.IsKnowledgeOpen;
+        if (!IsOpen)
         {
             return;
         }
@@ -129,7 +134,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
         _about.CustomMinimumSize = new(Whole - EndWide - Gap, DetailHigh);
         _does.CustomMinimumSize = new(EndWide, 0);
         AddChild(Style.Column(
-            8, Head(), Style.Row((int)Gap, _school, _build), Style.Quiet(new HSeparator()), columns, Style.Quiet(new HSeparator()),
+            8, Head(), Style.Row((int)Gap, _school, _build), new PartLine(), columns, new PartLine(),
             Style.Row((int)Gap, _about, _does)));
     }
 
@@ -138,7 +143,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
         _summary.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _summary.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var close = new SlotButton(28, "", _play.ToggleKnowledge, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Knowledge)) };
-        close.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        close.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         return Style.Row(12, new Glyph(Sign.Knowledge, 30, Style.TerracottaDark), Style.Text(Texts["knowledge.title"], 24, Style.TerracottaDark, true), _summary, close);
     }
 

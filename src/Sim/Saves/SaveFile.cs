@@ -52,12 +52,20 @@ public static class SaveFile
         {
             throw new SaveException(SaveProblem.Newer);
         }
-        var world = SavedWorld.Of(Part(stream, file.Length));
-        foreach (var step in SaveSteps.All.Skip(header.Format - 1))
+        try
         {
-            step(world);
+            var world = SavedWorld.Of(Part(stream, file.Length));
+            foreach (var step in SaveSteps.All.Skip(header.Format - 1))
+            {
+                step(world);
+            }
+            return world.Build(systems);
         }
-        return world.Build(systems);
+        catch (UnknownNameException error) when (header.Format == SaveSteps.Newest)
+        {
+            // The checksum is good, so nothing broke the name. A newer game wrote it.
+            throw new SaveException(SaveProblem.Newer, error);
+        }
     });
 
     /// <summary>The same city and picture with another header.</summary>
@@ -69,7 +77,10 @@ public static class SaveFile
         return Pack(change(header), picture, Part(stream, file.Length));
     });
 
-    /// <summary>Only a newer version of the game can open it.</summary>
+    /// <summary>
+    /// Only a newer version of the game can open it. The header does not say it for a save with only new names: then
+    /// <see cref="Read"/> finds it.
+    /// </summary>
     public static bool IsNewer(SaveHeader header) => header.Format > SaveSteps.Newest;
 
     internal static byte[] Payload(World world)

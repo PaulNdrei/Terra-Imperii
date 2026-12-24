@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -90,6 +91,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Fuel(world, Add);
         Clothes(world, Add);
         Trees(world, Add);
+        Ground(world, Add);
         Homes(world, people, Add);
         Moods(world, Add);
         Neighbors(world, Add);
@@ -198,6 +200,28 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             var severity = empty.Length == camps.Length ? Severity.Warning : Severity.Info;
             add(NoticeKind.NoTrees, severity, empty[0].Component.Middle, empty.Length, empty[0].Entity.Id);
+        }
+    }
+
+    // Long before the end, so that the player has years to find another place.
+    private static void Ground(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        if (Digging.IsEndless(world))
+        {
+            return;
+        }
+        var places = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => Storage.IsReady(world, item.Entity))
+            .Select(item => (item.Entity, item.Component.Middle, Digging.Under(world, item.Component)?.Deposit)).Where(item => item.Deposit != null).ToArray();
+        var low = places.Where(item => item.Deposit is { IsLow: true, Left: > 0 }).OrderBy(item => item.Deposit!.Left).ThenBy(item => item.Entity.Id).ToArray();
+        var empty = places.Where(item => item.Deposit!.Left == 0).ToArray();
+        if (low.Length > 0)
+        {
+            add(NoticeKind.LittleLeftToDig, Severity.Info, low[0].Middle, low[0].Deposit!.Left, low[0].Entity.Id);
+        }
+        if (empty.Length > 0)
+        {
+            var isLast = places.All(item => item.Deposit!.Left == 0);
+            add(NoticeKind.NothingLeftToDig, isLast ? Severity.Warning : Severity.Info, empty[0].Middle, empty.Length, empty[0].Entity.Id);
         }
     }
 

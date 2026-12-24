@@ -91,6 +91,12 @@ public enum NoticeKind : byte
 
     /// <summary>It lasts like a problem: people will have no warm clothes in the next winter. The count is their number.</summary>
     FewClothes,
+
+    /// <summary>It lasts like a problem: the ground under a quarry is nearly empty. The count is the units that are left.</summary>
+    LittleLeftToDig,
+
+    /// <summary>It lasts like a problem: quarries with nothing in the ground any more. The count is their number.</summary>
+    NothingLeftToDig,
 }
 
 public enum Severity : byte

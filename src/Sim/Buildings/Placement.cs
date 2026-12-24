@@ -1,5 +1,6 @@
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -40,10 +41,11 @@ public static class Placement
             {
                 return ground;
             }
-            if (kind.OnStone && land.GroundAt(cell.Center.X, cell.Center.Z) != Terrain.Ground.Stone)
-            {
-                return Refusal.NeedsStone;
-            }
+        }
+        var digs = Digging.Check(world, land, building);
+        if (digs != Refusal.None)
+        {
+            return digs;
         }
         var (low, high) = land.HeightRange(
             building.Column * Land.CellSize,

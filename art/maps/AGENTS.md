@@ -17,7 +17,7 @@ All places are `[longitude, latitude]`. All lengths and heights of the game are 
 | `cells`                          | The cells of 2 m on each side. It must divide by 4.                                                            |
 | `seed`                           | The small shapes, the forest and the first people come from it.                                                |
 | `city`                           | The first village looks for flat ground near here, 40 to 120 m from the river.                                 |
-| `quarry`                         | The ground with stone. Keep it 200 to 400 m from the city, on land and away from the river.                    |
+| `famous`                         | The famous quarries or mines: a `name`, a `material` (a row of `MaterialKinds.cs`) and a place on land, away from the river. The other zones come by themselves. |
 | `lens`                           | Optional. It makes the ground around a place larger, `magnify` times in its middle, up to `radius`.            |
 | `stretch`                        | Pairs of the real height and the height in the game. Between two pairs, it goes in a straight line.            |
 | `river`                          | The course from the source, or from outside the map, into the sea. Between two places it takes the low ground. |

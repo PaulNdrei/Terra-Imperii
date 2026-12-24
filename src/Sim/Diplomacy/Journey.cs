@@ -31,6 +31,12 @@ public enum Purpose : byte
 
     /// <summary>Somebody of the host struck their people without a war.</summary>
     ComplainOfViolence,
+
+    /// <summary>Their stone ends, and we dig in the next zone or hold it.</summary>
+    AskToDig,
+
+    /// <summary>We began to dig where they dig, and not much is left there.</summary>
+    AskToShare,
 }
 
 /// <summary>What a visitor talks about. Each one is true when the messenger leaves.</summary>
@@ -116,7 +122,8 @@ public sealed record Load(Good Good, int Amount)
 /// <summary>A person on the way for the own city. It is a component of that person, who does nothing else.</summary>
 /// <param name="Host">The city that the person visits.</param>
 /// <param name="Purpose">Why.</param>
-/// <param name="Subject">The grievance of a complaint or a warning, the agreement of a trade, or 0.</param>
+/// <param name="Subject">The grievance of a complaint or a warning, the agreement of a trade, the zone or the quarry of a question about
+/// it, or 0.</param>
 /// <param name="Stage">How far the person is.</param>
 /// <param name="Since">The tick when the stage began.</param>
 /// <param name="Gives">The goods for the other city.</param>
@@ -157,6 +164,8 @@ public sealed record Journey(
         Purpose.WarnOfTrees => [Choice.Pay, Choice.Refuse],
         Purpose.OfferTrade or Purpose.OfferPeace => [Choice.Accept, Choice.Refuse],
         Purpose.AskForFood or Purpose.AskForWood => [Choice.GiveGift, Choice.Refuse],
+        Purpose.AskToDig => [Choice.Accept, Choice.GiveGift, Choice.Refuse],
+        Purpose.AskToShare => [Choice.GiveGift, Choice.TakeAway, Choice.Refuse],
         _ => [],
     };
 

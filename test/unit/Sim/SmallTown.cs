@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
@@ -14,7 +15,8 @@ namespace Terra.Sim.Tests;
 // A small flat land that a test fills by hand. It is much faster than a real map.
 internal sealed class SmallTown
 {
-    public SmallTown(int size = 64, Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null, bool hasKnowledge = false)
+    public SmallTown(int size = 64, Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null, bool hasKnowledge = false,
+        Func<int, int, (int Zone, int Rich)>? zones = null)
     {
         World = new World(1, GameRules.Systems(hasKnowledge));
         var count = (size + 1) * (size + 1);
@@ -30,10 +32,21 @@ internal sealed class SmallTown
             heights[i] = isWet ? 3_000 : height?.Invoke(c, r) ?? 5_000;
             water[i] = isWet ? 4_900 : Land.NoWater;
         }
-        World.Set(World.Create(), new Land(size, size, new Position(size * 1000, size * 1000), heights, water, grounds, fresh));
+        var places = zones is null ? null : Enumerable.Range(0, count).Select(i => zones(i % (size + 1), i / (size + 1))).ToArray();
+        World.Set(World.Create(), new Land(
+            size, size, new Position(size * 1000, size * 1000), heights, water, grounds, fresh, places?.Select(place => place.Zone).ToArray(),
+            places?.Select(place => place.Rich).ToArray()));
     }
 
     public World World { get; }
+
+    /// <summary>The amount of a zone. Its form comes from the constructor.</summary>
+    public Entity Deposit(int zone, int units, Good good = Good.Stone, Position? heart = null)
+    {
+        var entity = World.Create();
+        World.Set(entity, new Deposit(zone, good, units, units, heart ?? At(0, 0)));
+        return entity;
+    }
 
     public static Position At(int c, int r) => new Cell(c, r).Center;
 

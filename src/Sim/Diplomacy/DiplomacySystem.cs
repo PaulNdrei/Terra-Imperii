@@ -91,7 +91,7 @@ public sealed class DiplomacySystem : ISystem
         var isOnTheWay = Ownership.All<Journey>(world, city).Any(item => item.Component.Choices.Count > 0);
         var relation = Relations.Of(world, city, other);
         if (!isOnTheWay && (relation.LastMessage < 0 || world.Now - relation.LastMessage >= Day / 2)
-            && Message(world, city, other, relation) is { } journey && Envoys.Send(world, city, journey))
+            && Message(world, city, other, relation, _territory) is { } journey && Envoys.Send(world, city, journey))
         {
             for (var i = 1; i < Helpers && journey.Purpose == Purpose.BringGift; i++)
             {
@@ -273,7 +273,7 @@ public sealed class DiplomacySystem : ISystem
     }
 
     // The most important word first. The land comes before food, and food before trade.
-    private static Journey? Message(World world, int city, int other, Relation relation)
+    private static Journey? Message(World world, int city, int other, Relation relation, Territory territory)
     {
         var character = Character.Of(world, city);
         Journey Say(Purpose purpose, int subject = 0, Load? gets = null, Load? gives = null) =>
@@ -305,6 +305,11 @@ public sealed class DiplomacySystem : ISystem
         if (relation.Trust > -20 && relation.NextAsk <= world.Now && Help(world, city, other) is { } help)
         {
             return Say(help.Purpose, gets: help.Price.Load) with { Loads = help.Price.Loads };
+        }
+        if (!isFirst && DigTalks.Choose(world, city, other, relation, territory) is { } wish)
+        {
+            var (stones, loads) = Market.Help(world, other, Good.Stone);
+            return Say(wish.Purpose, wish.Subject, stones) with { Loads = loads };
         }
         // A trade feeds more people than a present, so a present comes only when no offer can.
         var offered = Offer();

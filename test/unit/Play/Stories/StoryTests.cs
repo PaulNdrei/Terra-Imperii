@@ -2,6 +2,7 @@ using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Stories;
 using Terra.Play.Words;
+using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
@@ -55,9 +56,9 @@ public sealed class StoryTests
         Assert.Equal(
         [
             "Born in the first winter, daughter of Decimus and Fabia",
-            "Baked bread for 6 years",
-            "Worked as a builder for 3 seasons, and learned it beside Fabia",
-            "Worked in the fields for 1 season",
+            "Has baked bread for 6 years",
+            "Has worked as a builder for 3 seasons, and learned it beside Fabia",
+            "Has worked in the fields for 1 season",
             "Married Decimus",
             "Had a daughter, Fabia",
             "Lost her husband, Decimus",
@@ -65,7 +66,7 @@ public sealed class StoryTests
             "Came to the city in the spring of year 3",
         ], StoryWords.All(World, English, person.Id));
         Assert.Equal("Nació en el primer invierno, hija de Decimus y Fabia", StoryWords.All(World, Spanish, person.Id)[0]);
-        Assert.Equal("Trabajó en la construcción durante 3 estaciones, y aprendió junto a Fabia", StoryWords.All(World, Spanish, person.Id)[2]);
+        Assert.Equal("Ha trabajado en la construcción durante 3 estaciones, y aprendió junto a Fabia", StoryWords.All(World, Spanish, person.Id)[2]);
         Assert.Equal("Year 3: Came to the city in the spring of year 3", StoryWords.WithYears(World, English, person.Id)[^1]);
     }
 
@@ -82,8 +83,8 @@ public sealed class StoryTests
                 World.Set(person, World.Get<Citizen>(person) with { Sex = sex });
                 Assert.All(StoryWords.All(World, texts, person.Id), sentence => Assert.DoesNotContain("story.", sentence, StringComparison.Ordinal));
             }
-            Assert.All(Enum.GetValues<DeathCause>(), cause => Assert.True(texts.Has($"story.death.{cause}")));
-            Assert.All(Enum.GetValues<Skill>().Where(skill => skill != Skill.None), skill => Assert.True(texts.Has($"story.starts.{skill}")));
+            Assert.All(Enum.GetValues<DeathCause>(), cause => Assert.True(texts.Has($"story.death.{cause}") && texts.Has($"story.of.{cause}")));
+            Assert.All(Enum.GetValues<Skill>().Where(skill => skill != Skill.None), skill => Assert.True(texts.Has($"story.starts.{skill}") && texts.Has($"story.{skill}")));
         }
     }
 
@@ -94,7 +95,7 @@ public sealed class StoryTests
             new(LifeEvent.Came, 0), new(LifeEvent.Worked, 1, null, null, Skill.Building, 1, 0), new(LifeEvent.Worked, 2, null, null, Skill.Milling, 8, 9),
             new(LifeEvent.HadChild, 3, Man), new(LifeEvent.LostChild, 3, Man), new(LifeEvent.HadChild, 4, Woman), new(LifeEvent.LostPartner, 5, Man));
         Assert.Equal(
-            ["One of the first people of the city", "Ground grain for 2 years", "Lost her son, Decimus", "Had a daughter, Fabia", "Lost her husband, Decimus"],
+            ["One of the first people of the city", "Has ground grain for 2 years", "Lost her son, Decimus", "Had a daughter, Fabia", "Lost her husband, Decimus"],
             StoryWords.InBrief(World, English, person.Id));
     }
 
@@ -132,7 +133,7 @@ public sealed class StoryTests
         string Name(Entity person) => PersonWords.Name(World, English, person.Id);
         var wedding = Named.Of(World, bride.Id)!;
         Assert.Equal(
-            [$"{Name(father)}. Bakes bread now", $"{Name(son)}. {StoryWords.Say(World, English, son.Id, new(LifeEvent.Married, 0, wedding))}"],
+            [$"{Name(father)} bakes bread now", $"{Name(son)} married {StoryWords.Say(World, English, son.Id, new(LifeEvent.Married, 0, wedding))["Married ".Length..]}"],
             Notices(StoryNews.Key));
         _town.WaitUntil(6_300);
         Assert.Empty(Notices(StoryNews.Key));
@@ -143,7 +144,7 @@ public sealed class StoryTests
     {
         var child = _town.Settler(20, 20, 14);
         World.Set(child, new Followed());
-        Assert.Equal([$"{PersonWords.Name(World, English, child.Id)}. Is an adult now"], Notices(StoryNews.Key));
+        Assert.Equal([$"{PersonWords.Name(World, English, child.Id)} is an adult now"], Notices(StoryNews.Key));
         Deaths.Die(World, child, DeathCause.Cold);
         Assert.Empty(Notices(StoryNews.Key));
         Assert.Single(Notices("notice.DiedOfCold"));
@@ -166,6 +167,23 @@ public sealed class StoryTests
         _town.Run(10);
         Assert.True(World.Has<Position>(World.All<Grave>()[0].Entity));
         Assert.Equal(at, Place());
+    }
+
+    [Fact]
+    public void A_person_on_the_way_to_a_grave_says_so()
+    {
+        var friend = _town.Settler(20, 20);
+        Deaths.Die(World, _town.Settler(22, 20, 80), DeathCause.OldAge);
+        List<string> said = [];
+        for (var i = 0; i < 2_000 && !(World.All<Grave>()[0].Component.IsLaid && !World.Has<Farewell>(friend)); i++)
+        {
+            _town.Run(1);
+            if (World.TryGet<Errand>(friend, out var errand) && errand.Kind == ErrandKind.Mourn && World.Has<Doing>(friend))
+            {
+                said.Add(PersonWords.Doing(World, English, friend.Id));
+            }
+        }
+        Assert.Equal(["Goes to a grave", "Says goodbye at a grave"], said.Distinct());
     }
 
     private (Entity Bride, Entity Groom) Wedding(int c)
@@ -216,8 +234,8 @@ public sealed class StoryTests
     }
 
     [Theory]
-    [InlineData("en", " died of cold after less than a year of life", "Lived less than a year. Died in the first spring")]
-    [InlineData("es", " murió de frío con menos de un año", "Vivió menos de un año. Murió en la primera primavera")]
+    [InlineData("en", " died of cold after less than a year of life", "Lived less than a year. Died of cold in the first spring")]
+    [InlineData("es", " murió de frío con menos de un año", "Vivió menos de un año. Murió de frío en la primera primavera")]
     public void The_grave_of_a_baby_does_not_say_zero_years(string language, string death, string life)
     {
         Deaths.Die(World, _town.Settler(22, 20, 0), DeathCause.Cold);

@@ -173,6 +173,26 @@ public sealed class GraveTests
         }
     }
 
+    // The player sends somebody. Thirst comes first, and then the person still wants to say goodbye.
+    [Fact]
+    public void A_visitor_who_drinks_on_the_way_still_comes_to_the_grave()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Well, 40, 40, 0, (Good.Water, 40));
+        var visitor = town.Settler(38, 36);
+        var grave = Stone(town, new(16, 16));
+        town.World.Set(grave, town.World.Get<Grave>(grave) with { Laid = 1 });
+        town.Order(new Send(visitor.Id, new(ErrandKind.Mourn, grave.Id)));
+        town.Run(20);
+        Assert.Equal(ErrandKind.Mourn, town.World.Get<Errand>(visitor).Kind);
+        town.World.Set(visitor, town.World.Get<Needs>(visitor) with { Water = 100 });
+        town.Until(() => town.World.TryGet<Errand>(visitor, out var errand) && errand.Kind == ErrandKind.Drink, 600);
+        town.Until(() => town.World.TryGet<Doing>(visitor, out var doing) && doing.Act.Deed == Deed.Mourn, 2_000);
+        town.Until(() => !town.World.TryGet<Errand>(visitor, out var errand) || errand.Kind != ErrandKind.Mourn, 600);
+        town.Run(20);
+        Assert.False(town.World.TryGet<Errand>(visitor, out var next) && next.Kind == ErrandKind.Mourn);
+    }
+
     private static int Apart(SmallTown town, Entity person, Position place)
     {
         var at = town.World.Get<Position>(person);

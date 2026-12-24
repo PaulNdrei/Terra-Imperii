@@ -148,8 +148,9 @@ def _wares(b, i, w):
     b.rod((-w / 2, 0.98, 2.3), (w / 2, 0.98, 2.3), 0.025, c.DARK_WOOD, sides=5)
     for k in range(3):
         b.box(-0.7 + k * 0.62, 0.98, 1.72, 0.4, 0.04, 0.58, (c.OCHRE, c.LINEN, c.OCHRE)[k], bevel=0.0, bottom=True)
-    props.barrel(i, w / 2 + 0.45, -0.7, 0, 0.9)
     props.crate(i, -w / 2 - 0.3, -0.85, 0, 0.62, turn=9)
+    # On the side away from the cart, which stands close to the other end.
+    props.barrel(i, -w / 2 - 0.35, 0.35, 0, 0.9)
 
 
 def _square(b):

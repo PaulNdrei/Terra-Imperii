@@ -49,13 +49,13 @@ class Gait:
 # Three walks for women and three for men: calm, quick, and one with weight. A person keeps one for life (`Manners.cs`).
 WALKS = {
     "ManCalm": Gait(step=1.16, foot=0.100, toes=11, sway=0.012, drop=1.5, turn=3, shoulders=12, rock=3.5, swing=8, near=-3, bend=-16),
-    "ManQuick": Gait(step=1.12, foot=0.080, toes=4, sway=0.008, drop=1, turn=6, shoulders=8, rock=1, bounce=0.7, tall=0, chin=2, swing=4, hang=6, near=4, bend=26),
-    "ManHeavy": Gait(step=1.13, foot=0.135, toes=20, sway=0.040, drop=-1.5, turn=2, shoulders=15, rock=8.5, bounce=1.1, knees=0.985, tall=16, chin=3, swing=-1, hang=8, near=-14, bend=-4),
-    "WomanCalm": Gait(step=1.18, foot=0.072, toes=2, sway=0.050, drop=10.5, turn=12.5, shoulders=5, rock=-1.5, bounce=0.8, tall=13, chin=1, swing=-7, hang=11, near=7, bend=-12, out=14),
-    "WomanQuick": Gait(step=1.16, foot=0.070, toes=0, sway=0.028, drop=6, turn=9, shoulders=7, bounce=0.6, tall=4, chin=3, swing=-4, hang=9, near=9, bend=36, out=10),
+    "ManQuick": Gait(step=1.12, foot=0.080, toes=4, sway=0.008, drop=1, turn=6, shoulders=8, rock=1, bounce=0.7, tall=2, chin=2, swing=5, hang=5, near=2, bend=-4),
+    "ManHeavy": Gait(step=1.13, foot=0.114, toes=13, sway=0.024, drop=0, turn=3, shoulders=11, rock=4, knees=0.988, tall=17, chin=3, swing=2, hang=9, near=-6, bend=-6),
+    "WomanCalm": Gait(step=1.18, foot=0.074, toes=2, sway=0.028, drop=5, turn=8, shoulders=6, rock=-0.5, bounce=0.8, tall=12, chin=1, swing=-4, hang=8, near=5, bend=-14, out=6),
+    "WomanQuick": Gait(step=1.16, foot=0.070, toes=0, sway=0.028, drop=6, turn=9, shoulders=6, bounce=0.6, tall=-1, chin=3, swing=-2, hang=9, near=10, bend=4, out=9),
     "WomanProud": Gait(step=1.20, foot=0.080, toes=6, sway=0.042, drop=8, turn=15, shoulders=10, rock=1.5, tall=19, chin=-4, swing=5, hang=13, near=2, bend=-22, out=5),
     "Child": Gait(step=1.04, foot=0.078, toes=3, sway=0.012, drop=3, turn=8, shoulders=14, rock=3, bounce=1.9, kick=1.0, tall=15, chin=-5, swing=17, hang=6, near=-8, bend=-12),
-    "Old": Gait(step=1.26, foot=0.104, toes=14, sway=0.026, drop=2, turn=3, shoulders=4, rock=4.5, bounce=0.5, knees=0.965, kick=0.3, tall=-6, chin=8, swing=-11, hang=-6, near=4, bend=14),
+    "Old": Gait(step=1.17, foot=0.104, toes=6, sway=0.026, drop=2, turn=3, shoulders=4, rock=4.5, bounce=0.5, knees=0.965, kick=0.3, tall=-6, chin=8, swing=1, hang=4, near=2, bend=2),
 }
 RUNS = {
     "Man": Gait(step=0.58, foot=0.080, toes=5, sway=0.008, turn=5, shoulders=9, bounce=0.36, tall=10, near=8, hang=0, bend=0),

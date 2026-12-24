@@ -40,7 +40,7 @@ internal sealed partial class IconStudio : Node
     }
 
     /// <summary>A building as the city makes it.</summary>
-    public Texture2D Of(BuildingType type) => Of(type, CityLook.Civilization);
+    public Texture2D Of(Design design) => Of(design.Type, design.People ?? CityLook.Civilization);
 
     /// <summary>A building of the world, with the look of the people who built it.</summary>
     public Texture2D Of(Building building) => Of(building.Type, building.Builders);

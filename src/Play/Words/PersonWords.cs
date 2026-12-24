@@ -113,8 +113,8 @@ public static class PersonWords
         }
         if (errand.Kind == ErrandKind.Haul)
         {
-            var words = Haul(world, texts, person, errand);
-            return errand.By == 0 ? words : texts["doing.with-cart", words];
+            var haul = Haul(world, texts, person, errand);
+            return errand.By == 0 ? haul : texts["doing.with-cart", haul];
         }
         if (errand.Kind == ErrandKind.Park)
         {
@@ -134,7 +134,10 @@ public static class PersonWords
             ErrandKind.Craft when world.TryGet<Building>(new(errand.To), out var workshop) => $"Craft.{workshop.Type}",
             _ => $"{errand.Kind}",
         };
-        return texts[isOnTheWay ? $"goes.{work}" : $"does.{work}"];
+
+        // An Egyptian villa in a Roman city is still a villa.
+        var words = world.TryGet<Building>(new(errand.To), out var place) && errand.Kind == ErrandKind.Build ? texts.In(place.Builders) : texts;
+        return words[isOnTheWay ? $"goes.{work}" : $"does.{work}"];
     }
 
     // A tool belongs to the workplace that gave it. Else it is the one of the job. A tool from a store is
@@ -157,7 +160,7 @@ public static class PersonWords
         }
         var load = texts[$"units.{errand.Good}", held];
         return errand.To != 0 && world.TryGet<Building>(new(errand.To), out var into)
-            ? texts[world.Has<Site>(new(errand.To)) ? "doing.bring-site" : "doing.bring", load, texts[$"to.{into.Type}"]]
+            ? texts[world.Has<Site>(new(errand.To)) ? "doing.bring-site" : "doing.bring", load, texts.In(into.Builders)[$"to.{into.Type}"]]
             : texts["doing.put"];
     }
 }

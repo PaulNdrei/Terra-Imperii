@@ -1,5 +1,6 @@
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
@@ -31,7 +32,7 @@ public enum Thing : byte
 /// city has another kind too, because the player can only look at it.
 /// </summary>
 /// <param name="HasJobs">People can work in it. The same type can have jobs in one people and none in another.</param>
-public readonly record struct Kind(Thing Thing, BuildingType Type = default, bool IsForeign = false, bool HasJobs = false)
+public readonly record struct Kind(Thing Thing, BuildingType Type = default, bool IsForeign = false, bool HasJobs = false, Civilization Builders = default)
 {
     public bool IsPerson => Thing is Thing.Adult or Thing.Child;
 
@@ -47,7 +48,7 @@ public readonly record struct Kind(Thing Thing, BuildingType Type = default, boo
         }
         if (world.TryGet<Building>(entity, out var building))
         {
-            return new(world.Has<Site>(entity) ? Thing.Site : world.Has<Demolition>(entity) ? Thing.Demolition : Thing.Building, building.Type, world.IsForeign(id), building.Kind.Jobs > 0);
+            return new(world.Has<Site>(entity) ? Thing.Site : world.Has<Demolition>(entity) ? Thing.Demolition : Thing.Building, building.Type, world.IsForeign(id), building.Kind.Jobs > 0, building.Builders);
         }
         return world.Has<Pile>(entity) || world.Has<Carrier>(entity)
             ? new(world.Has<Pile>(entity) ? Thing.Pile : Thing.Cart, default, world.IsForeign(id))

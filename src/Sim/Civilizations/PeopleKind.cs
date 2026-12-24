@@ -1,6 +1,7 @@
 using System.Collections;
 using Terra.Sim.Buildings;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Transport;
 
 namespace Terra.Sim.Civilizations;
@@ -30,16 +31,19 @@ public sealed class PeopleKind
     // One row for each building, so that a question in the middle of a tick makes no new record.
     private readonly BuildingKind[] _kinds;
     private readonly bool[] _builds;
+    private readonly BookRow?[] _rows;
 
     /// <param name="buildings">Everything that these people build.</param>
     /// <param name="towns">The names of the towns that can be a neighbor.</param>
+    /// <param name="book">How they learn each piece that they can find alone.</param>
     /// <param name="carriers">The carts, animals and boats that they have. With none, people carry everything by hand.</param>
-    public PeopleKind(BuildingList buildings, IReadOnlyList<string> towns, params IReadOnlyList<CarrierType> carriers)
+    public PeopleKind(BuildingList buildings, IReadOnlyList<string> towns, IReadOnlyList<BookRow> book, params IReadOnlyList<CarrierType> carriers)
     {
         var types = Enum.GetValues<BuildingType>();
         _builds = [.. types.Select(type => buildings.Find(type) is not null)];
         _kinds = [.. types.Select(type => buildings.Find(type) ?? BuildingKinds.Shared(type))];
-        (Buildings, Towns, Carriers) = ([.. buildings], towns, carriers);
+        (Buildings, Towns, Book, Carriers) = ([.. buildings], towns, book, carriers);
+        _rows = [.. Enum.GetValues<Piece>().Select(piece => book.SingleOrDefault(row => row.Piece == piece))];
         FoodChain = Chain(Maker(Good.Bread) is null ? Good.Grain : Good.Bread);
     }
 
@@ -50,11 +54,17 @@ public sealed class PeopleKind
 
     public IReadOnlyList<CarrierType> Carriers { get; }
 
+    /// <summary>What they can find alone. A piece that is not here comes only from another city.</summary>
+    public IReadOnlyList<BookRow> Book { get; }
+
     /// <summary>
     /// The workplaces between the field and the meal, such as the farm, the mill and the bakery. The last one makes the
     /// food. The well is not one of them, because each city needs it for its people.
     /// </summary>
     public IReadOnlyList<BuildingType> FoodChain { get; }
+
+    /// <summary>How they learn the piece, or null when they cannot find it alone.</summary>
+    public BookRow? Row(Piece piece) => _rows[(int)piece];
 
     public bool Builds(BuildingType type) => _builds[(int)type];
 

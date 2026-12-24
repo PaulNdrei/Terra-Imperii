@@ -72,7 +72,22 @@ internal static class SaveSteps
         // 16: a traveller says why nobody comes. An old city waits a season for the first one.
         _ => { },
 
-        // 17: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
+        // 17: a city can build in the way of another people that taught it. Before, each order was for the own way,
+        // and the history had only own buildings.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Orders.PlaceBuilding", "Builders", _ => null);
+            saved.AddField("Terra.Sim.Orders.Replace", "Builders", _ => null);
+
+            // A save from before the history has no mark.
+            const string Mark = "Terra.Sim.History.Mark";
+            if (saved.Kinds.Any(kind => kind.Name == Mark))
+            {
+                saved.AddField(Mark, "Builders", _ => null);
+            }
+        },
+
+        // 18: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
         saved => saved.AddField("Terra.Sim.Work.Errand", "By", _ => 0L),
     ];
 

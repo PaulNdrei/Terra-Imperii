@@ -1,5 +1,6 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Living;
@@ -33,9 +34,9 @@ internal static class Discovery
         {
             return;
         }
-        foreach (var kind in KnowledgeRules.Near(world, known).Where(kind => kind.Skill == skill && kind.Practice > 0).ToArray())
+        foreach (var row in KnowledgeRules.Near(world, known).Where(row => row.Skill == skill && row.Practice > 0).ToArray())
         {
-            Add(world, city, kind, (int)Math.Min(Learning.Full, (long)Learning.Full * ticks / kind.Practice), Way.Practice, person, () => Best(world, city, skill));
+            Add(world, city, row.Piece, (int)Math.Min(Learning.Full, (long)Learning.Full * ticks / row.Practice), Way.Practice, person, () => Best(world, city, skill));
         }
     }
 
@@ -47,9 +48,11 @@ internal static class Discovery
         {
             return;
         }
-        var wish = KnowledgeRules.NextToWish(known);
-        var next = PieceKinds.All.Where(kind => kind.TradeDays > 0 && theirs.Knows(kind.Piece) && KnowledgeRules.IsNear(known, kind))
-            .OrderByDescending(kind => kind == wish).ThenByDescending(kind => known.Find(kind.Piece)?.Progress ?? 0).ThenBy(kind => kind.TradeDays).ThenBy(kind => kind.Piece).FirstOrDefault();
+        var wish = KnowledgeRules.NextToWish(world, known);
+        var people = Culture.Of(world, city);
+        var next = theirs.Pieces.Items.Where(item => item.IsKnown).Select(item => Books.Row(people, item.Piece))
+            .Where(row => row.TradeDays > 0 && KnowledgeRules.IsNear(known, row) && Books.Helps(people, row.Piece))
+            .OrderByDescending(row => row == wish).ThenByDescending(row => known.Find(row.Piece)?.Progress ?? 0).ThenBy(row => row.TradeDays).ThenBy(row => row.Piece).FirstOrDefault();
         if (next == null)
         {
             return;
@@ -57,7 +60,7 @@ internal static class Discovery
         KnowledgeRules.Change(world, city, knowledge => knowledge with { TradeAt = world.Now });
         // The young ones listen to the strangers, and they live longest.
         var listeners = Youngest(world, city);
-        Add(world, city, next, Share(next.TradeDays), Way.Trade, new(listeners is [var first, ..] ? first : 0), () => listeners);
+        Add(world, city, next.Piece, Share(next.TradeDays), Way.Trade, new(listeners is [var first, ..] ? first : 0), () => listeners);
     }
 
     /// <summary>Now and then, a skilled person sees how the work goes better.</summary>
@@ -69,15 +72,15 @@ internal static class Discovery
         }
         var skilled = Ownership.All<Needs>(world, known.City).Where(item => IsHere(world, known.City, item.Entity.Id))
             .Select(item => (item.Entity, Skills: world.Get<Skills>(item.Entity))).ToArray();
-        var ideas = KnowledgeRules.Near(world, known).Where(kind => kind.Skill != Skill.None)
-            .Select(kind => (Kind: kind, Best: skilled.OrderByDescending(item => item.Skills.Practice(kind.Skill)).FirstOrDefault()))
-            .Where(item => item.Best.Skills?.Level(item.Kind.Skill) >= SkilledLevel).ToArray();
+        var ideas = KnowledgeRules.Near(world, known).Where(row => row.Skill != Skill.None)
+            .Select(row => (Row: row, Best: skilled.OrderByDescending(item => item.Skills.Practice(row.Skill)).FirstOrDefault()))
+            .Where(item => item.Best.Skills?.Level(item.Row.Skill) >= SkilledLevel).ToArray();
         if (ideas.Length == 0)
         {
             return;
         }
         var (idea, (person, _)) = ideas[world.Random.Next(ideas.Length)];
-        Add(world, known.City, idea, Idea, Way.Idea, person, () => Best(world, known.City, idea.Skill));
+        Add(world, known.City, idea.Piece, Idea, Way.Idea, person, () => Best(world, known.City, idea.Skill));
         if (!KnowledgeRules.Knows(world, idea.Piece, known.City))
         {
             News.Report(world, NoticeKind.NewIdea, Severity.Info, world.Get<Position>(person), person.Id, city: known.City);
@@ -88,10 +91,10 @@ internal static class Discovery
     public static int Share(int steps) => (Learning.Full + steps - 1) / steps;
 
     /// <summary>Fills the bar. Only a full one asks for the holders, because that question looks at everybody.</summary>
-    public static void Add(World world, int city, PieceKind kind, int parts, Way by, Entity finder, Func<IReadOnlyList<int>> holders) =>
+    public static void Add(World world, int city, Piece piece, int parts, Way by, Entity finder, Func<IReadOnlyList<int>> holders) =>
         KnowledgeRules.Change(world, city, known =>
         {
-            var before = known.Find(kind.Piece) ?? new(kind.Piece, 0, by, -1, null, Holders.None);
+            var before = known.Find(piece) ?? new(piece, 0, by, -1, null, Holders.None);
             var next = before with { Progress = Math.Min(Learning.Full, before.Progress + parts), By = by };
             if (!next.IsKnown)
             {
@@ -100,7 +103,7 @@ internal static class Discovery
             var who = world.TryGet<Citizen>(finder, out var citizen) ? new Finder(finder.Id, citizen.Sex, Family.Of(world, finder).Father) : null;
             var at = world.TryGet<Position>(finder, out var place) ? place : Ownership.Middle(world, city);
             News.Report(world, NoticeKind.Learned, Severity.Info, at, who?.Person ?? 0, city: city);
-            var study = known.Study == kind.Piece ? Piece.None : known.Study;
+            var study = known.Study == piece ? Piece.None : known.Study;
             return known.With(next with { At = world.Now, Finder = who, Holders = new(holders().Append(who?.Person ?? 0).Where(id => id != 0).Distinct().Order()), LostAt = -1 }) with { Study = study };
         });
 

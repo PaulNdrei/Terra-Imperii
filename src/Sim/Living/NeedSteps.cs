@@ -81,11 +81,11 @@ internal static class NeedSteps
         return springs.Nearest(world, Cell.Of(at), Ownership.Of(world, person)) is { } water && water.Well == default ? Act.WalkTo(water.At.Center) : null;
     }
 
-    private static Act? GoIn(World world, Ways ways, Entity person, Entity home) =>
+    internal static Act? GoIn(World world, Ways ways, Entity person, Entity home) =>
         ErrandSteps.GoTo(world, ways, person, home)
         ?? (Reach.Inside(world, world.Get<Position>(person), home) ? null : Act.Enter(home));
 
-    private static Act? Kindle(World world, Entity home) =>
+    internal static Act? Kindle(World world, Entity home) =>
         Clock.IsWinter(world.Now) && !Hearth.IsLit(world, home) && world.Get<Stock>(home).Held[Good.Wood] > 0
             ? new Act(Deed.Kindle, home.Id)
             : null;

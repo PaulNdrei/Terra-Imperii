@@ -2,6 +2,7 @@ using System.Collections;
 using Terra.Sim.Buildings;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Transport;
 
 namespace Terra.Sim.Civilizations;
@@ -33,6 +34,9 @@ public sealed class PeopleKind
     private readonly bool[] _builds;
     private readonly BookRow?[] _rows;
 
+    // The rows of a bridge, one for each length.
+    private readonly BuildingKind[]?[] _long;
+
     /// <param name="buildings">Everything that these people build.</param>
     /// <param name="towns">The names of the towns that can be a neighbor.</param>
     /// <param name="book">How they learn each piece that they can find alone.</param>
@@ -42,6 +46,9 @@ public sealed class PeopleKind
         var types = Enum.GetValues<BuildingType>();
         _builds = [.. types.Select(type => buildings.Find(type) is not null)];
         _kinds = [.. types.Select(type => buildings.Find(type) ?? BuildingKinds.Shared(type))];
+        _long = [.. _kinds.Select(kind => kind.Deck is { } deck
+            ? Enumerable.Range(1, deck.Most + (2 * deck.Ramp)).Select(kind.Along).ToArray()
+            : null)];
         (Buildings, Towns, Book, Carriers) = ([.. buildings], towns, book, carriers);
         _rows = [.. Enum.GetValues<Piece>().Select(piece => book.SingleOrDefault(row => row.Piece == piece))];
         FoodChain = BestChain();
@@ -56,6 +63,9 @@ public sealed class PeopleKind
 
     /// <summary>What they can find alone. A piece that is not here comes only from another city.</summary>
     public IReadOnlyList<BookRow> Book { get; }
+
+    /// <summary>Where they go in their free time.</summary>
+    public IReadOnlyList<Pastime> Pastimes { get; init; } = PastimeKinds.Shared;
 
     /// <summary>
     /// The workplaces between the field and the meal, such as the farm, the mill and the bakery. The last one makes the
@@ -84,6 +94,10 @@ public sealed class PeopleKind
     /// plan on the screen still has a size when the rules refuse it.
     /// </summary>
     public BuildingKind Of(BuildingType type) => _kinds[(int)type];
+
+    /// <summary>The same for a building of this length. One that is too long has the numbers of the longest.</summary>
+    public BuildingKind Of(BuildingType type, int length) =>
+        length > 0 && _long[(int)type] is { } rows ? rows[Math.Min(length, rows.Length) - 1] : _kinds[(int)type];
 
     /// <summary>The first workplace that makes the good, or null.</summary>
     public BuildingType? Maker(Good good) => Buildings.Select(type => (BuildingType?)type).FirstOrDefault(type => Makes(Of(type!.Value), good));

@@ -61,13 +61,28 @@ public enum Deed : byte
 
     /// <summary>Puts on the warm clothes that are in the hands.</summary>
     Dress,
+
+    // What people do for pleasure. They come after the body, for the same reason.
+
+    /// <summary>Looks at the goods of a market, or shows them.</summary>
+    Browse,
+    Pray,
+
+    /// <summary>Talks with the people around a place.</summary>
+    Talk,
+
+    /// <summary>A child runs and jumps around a place.</summary>
+    Play,
+
+    /// <summary>Sits at the fire at home.</summary>
+    Rest,
 }
 
 /// <summary>One small action. Use the methods to make one: each deed uses only some of the values.</summary>
 /// <param name="Deed">The kind of action.</param>
 /// <param name="Target">The number of an entity, or 0.</param>
 /// <param name="Good">For take and put.</param>
-/// <param name="Amount">For take and put: the units. For wait and guard: the ticks. For a strike: the <see cref="Combat.Attack"/>.</param>
+/// <param name="Amount">For take and put: the units. For wait, guard and all pleasures: the ticks. For a strike: the <see cref="Combat.Attack"/>.</param>
 /// <param name="Place">For a walk or a stride to a place. For combat: the direction, as a place that the person looks at.</param>
 public sealed record Act(Deed Deed, int Target = 0, Good Good = Good.None, int Amount = 0, Position? Place = null)
 {
@@ -105,6 +120,12 @@ public sealed record Act(Deed Deed, int Target = 0, Good Good = Good.None, int A
     public static Act Guard(Position toward, int ticks) => new(Deed.Guard, Amount: ticks, Place: toward);
 
     public static Act Dodge(Position toward) => new(Deed.Dodge, Place: toward);
+
+    /// <summary>Some time at a market, in a temple or at the own fire.</summary>
+    public static Act Visit(Deed deed, Entity building, int ticks) => new(deed, building.Id, Amount: ticks);
+
+    /// <summary>Talks with the people around a place, or plays there.</summary>
+    public static Act Meet(Deed deed, Position middle, int ticks) => new(deed, Amount: ticks, Place: middle);
 
     /// <summary>Work on a tree, a site, a plot or in a workshop.</summary>
     public static Act Work(Deed deed, Entity on) => new(deed, on.Id);

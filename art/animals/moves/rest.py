@@ -24,7 +24,7 @@ def folded(skeleton, leg, x, y, z, heel, fold=0.0, out=0.0):
 
 def lying_of(skeleton):
     """The breast is on the ground, the front feet are under it, and the back legs lie beside the belly."""
-    breast = skeleton.m.place((0, 0, 0.495))[2] / skeleton.tall
+    breast = skeleton.m.place((0, 0, skeleton.m.breast))[2] / skeleton.tall
     n = {"z": 0.018 - breast, "pitch": 1.5, "roll": 5, "twist": -4, "bend": 5, "side": 5, "low": -4, "top": -2, "head": 3, "ears": 16, "back": 2, "lift": 0}
     n |= folded(skeleton, "FL", 0.02, 0.10, 0.060, 168, 128) | folded(skeleton, "FR", 0.00, 0.15, 0.055, 168, 128)
     return n | folded(skeleton, "HL", 0.075, -0.38, 0.050, -62, out=-6) | folded(skeleton, "HR", 0.060, -0.30, 0.045, -62, out=-6)

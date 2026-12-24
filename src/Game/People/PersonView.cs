@@ -87,6 +87,14 @@ public enum Move : byte
     AimBow,
     ReleaseBow,
     Salute,
+
+    // --- Free time.
+
+    /// <summary>Stands with open hands to the sky.</summary>
+    Pray,
+
+    /// <summary>Bends over a table, points at a thing and thinks about it.</summary>
+    Browse,
 }
 
 /// <summary>What the right hand holds.</summary>
@@ -133,6 +141,12 @@ public enum Load : byte
     Block,
     Basket,
     BreadBasket,
+
+    /// <summary>A long thing in the arms. The crowd does not draw it, because it moves with its own place, such as a log of a bridge.</summary>
+    LongInArms,
+
+    /// <summary>A long thing or a rope on the shoulder. The crowd does not draw it.</summary>
+    LongOnShoulder,
 }
 
 /// <summary>One person at one tick of the rules.</summary>

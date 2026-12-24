@@ -96,7 +96,19 @@ internal static class ErrandSteps
                 || (hands.ToolHome == 0 && (errand.Good == hands.Tool || (errand.Good != Good.Tool && !GoodKinds.IsShield(errand.Good) && (GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))))
             : errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish)
                 && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To))));
-        if (hands.Tool == Good.None || keepsTool)
+        return keepsTool ? null : ToolHome(world, ways, person, hands);
+    }
+
+    /// <summary>The first step of who must come with free hands. It is null when they are free.</summary>
+    internal static Act? EmptyHands(World world, Ways ways, Entity person)
+    {
+        var hands = world.Get<Hands>(person);
+        return hands.Load != Good.None ? Act.Drop(hands.Load, hands.Amount) : ToolHome(world, ways, person, hands);
+    }
+
+    private static Act? ToolHome(World world, Ways ways, Entity person, Hands hands)
+    {
+        if (hands.Tool == Good.None)
         {
             return null;
         }

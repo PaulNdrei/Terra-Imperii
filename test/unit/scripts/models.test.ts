@@ -17,7 +17,7 @@ const models = join(root, "src", "Game", "Buildings", "Models");
 const art = join(root, "art", "buildings");
 const all = allModels(art);
 const roads = all.filter((name) => name.startsWith("road-"));
-const names = all.filter((name) => !roads.includes(name));
+const names = all.filter((name) => !name.startsWith("road-") && !name.endsWith("bridge"));
 const small = [
   ...["brick-house", "hut", "market-stalls", "well", "wood-camp"],
   ...["egypt/house", "egypt/market", "egypt/well"],
@@ -68,7 +68,14 @@ const sleepers: Record<string, number> = {
 const towers: Record<string, { top: number; floor: number }> = { "maya/temple": { top: 12.5, floor: 6.3 } };
 
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
-const people: Record<string, number> = { school: 9, baths: 13, theater: 44, "training-ground": 12 };
+const people: Record<string, number> = {
+  school: 9,
+  baths: 13,
+  theater: 44,
+  "training-ground": 12,
+  // Four sellers and eight guests, and nine people who pray. `PastimeKinds` in the rules has the same numbers.
+  ...{ "market-stalls": 12, "egypt/market": 12, temple: 9, "egypt/temple": 9 },
+};
 
 // A good in the building or beside its site, with the form of the stack. art/buildings/AGENTS.md explains it.
 const stock = /^(Stock|Site)[A-Z][A-Za-z]+(_\d+x\d+x\d+(_posts)?(_(apart|each|bend|blocks)\d+)*)?$/;

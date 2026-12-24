@@ -34,6 +34,23 @@ public sealed partial class CartTests
         Assert.Equal(hasBridge ? [44] : [], crossed);
     }
 
+    [Fact]
+    public void A_wooden_bridge_is_too_narrow_for_wheels_so_the_hands_do_the_work()
+    {
+        var town = new SmallTown(ground: (c, _) => c is >= 30 and < 34 ? Ground.River : Ground.Grass);
+        var store = town.Building(BuildingType.Store, 20, 28, 1);
+        Construction.Found(town.World, Crossings.Plan(town.World, BuildingType.Footbridge, new(26, 34), 1), true);
+        town.Run(1);
+        var cart = CartOf(town);
+        Piles.Drop(town.World, SmallTown.At(44, 34), Good.Stone, 8);
+        town.Person(24, 34);
+        town.Until(() =>
+        {
+            Assert.InRange(Cell.Of(town.World.Get<Position>(cart)).C, 0, 27);
+            return town.Stored(store, Good.Stone) == 8;
+        }, 6_000);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

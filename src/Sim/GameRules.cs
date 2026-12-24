@@ -37,7 +37,7 @@ public static class GameRules
         return
         [
             new MapSystem(ways), .. hasKnowledge ? [new KnowledgeSystem()] : Array.Empty<ISystem>(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(ways), new RelationDiary(),
-            new OrderSystem(), new WaterSystem(), new HireSystem(ways),
+            new OrderSystem(ways), new WaterSystem(), new HireSystem(ways),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
             new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new TransportSystem(ways), new FlockSystem(ways), new ForestSystem(),
             new AchievementSystem(), new HistorySystem(), new SightSystem(), new TrailSystem(ways),

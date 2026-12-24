@@ -205,6 +205,56 @@ def cheer():
     return make("Cheer", 1.2, pose_at)
 
 
+def pray():
+    """A Roman prays on the feet, with open hands to the sky. They rise a little with the words and sink again."""
+    seconds = 4.4
+
+    def pose_at(t):
+        word, breath = wave(t, seconds), wave(t, seconds, 2, 0.3)
+        pose = Pose()
+        pose.body(drop=0.012, bend=-3 - 1.5 * word, look=-14 - 4 * word, side=0.8 * wave(t, seconds, 1, 0.25))
+        for side, sign in (("L", 1), ("R", -1)):
+            pose.foot(side, 0.10 * sign, BALL[1], yaw=9 * sign)
+            hand = pose.on("Chest", (0.36 * sign, -0.27, 1.44 + 0.035 * word + 0.008 * breath))
+            pose.touch(side, hand, (0.22 * sign, -0.38, 1), (-0.30 * sign, -0.62, 0.5), elbow=(0.75 * sign, 0.1, -1), curl=14)
+        return pose
+
+    return make("Pray", seconds, pose_at)
+
+
+def browse():
+    """Bends over a table, points at a thing, takes a moment with a hand at the chin, and looks at the next one."""
+    k = Tracks(
+        6.4, True,
+        out=[(0.0, 0.0), (0.7, 0.0), (1.5, 1.0), (2.5, 1.0), (3.4, 0.0), (5.6, 0.0)],
+        chin=[(0.0, 0.0), (2.7, 0.0), (3.7, 1.0), (5.2, 1.0), (6.1, 0.0)],
+        bend=[(0.0, 7), (0.7, 8), (1.6, 17), (2.5, 16), (3.6, 4), (5.2, 3)],
+        twist=[(0.0, 4), (1.6, 7), (2.5, 5), (3.8, -6), (5.2, -8)],
+        look=[(0.0, 22), (1.6, 28), (2.6, 26), (3.8, 14), (5.2, 18)],
+        face=[(0.0, 14), (1.0, 6), (2.4, -4), (3.8, -14), (5.2, -12)],
+        x=[(0.0, 0.012), (1.6, 0.0), (3.8, -0.02), (5.2, -0.02)],
+    )  # fmt: skip
+
+    def pose_at(t):
+        pose = Pose()
+        pose.body(drop=0.014, **k.at(t, "x", "bend", "twist", "look", "face"))
+        for side, sign in (("L", 1), ("R", -1)):
+            pose.foot(side, 0.10 * sign, BALL[1], yaw=10 * sign)
+        chest, out, chin = pose["Chest"], k.out(t), k.chin(t)
+        # The left forearm rests on the belly and carries the right elbow while the hand is at the chin.
+        pose.touch("L", pose.on("Chest", (0.03, -0.215, 1.075)), turned(chest, (-0.95, -0.25, 0.1)), turned(chest, (0.1, 0.9, 0.3)), elbow=turned(chest, (0.8, 0.45, -0.9)), curl=24)
+        rest = pose.on("Chest", (-0.235, -0.175, 0.99))
+        over = pose.on("Chest", (-0.13, -0.47, 1.10))
+        near = pose.on("Head", (-0.035, -0.172, 1.435))
+        spot = rest + (over - rest) * out + (near - rest) * chin + turned(chest, (0, -0.05 * np.sin(np.pi * chin), 0))
+        fingers = np.array((0.15, -0.75, -0.5)) * (1 - out - chin) + np.array((0.12, -1, -0.12)) * out + np.array((0.45, 0.1, 0.9)) * chin
+        palm = np.array((0.9, 0.1, -0.2)) * (1 - out - chin) + np.array((0.55, 0, -0.9)) * out + np.array((0.55, 0.85, -0.15)) * chin
+        pose.touch("R", spot, turned(chest, fingers), turned(chest, palm), elbow=turned(chest, (-0.65, 0.35, -1)), curl=30 + 25 * chin)
+        return pose
+
+    return make("Browse", 6.4, pose_at)
+
+
 def die():
     fall_at, seconds = library("Death01")
 
@@ -220,4 +270,4 @@ def die():
 
 
 def clips():
-    return [*idles(), *walks(), *sitting(), make("Sleep", 4.2, _lying), cheer(), die()]
+    return [*idles(), *walks(), *sitting(), make("Sleep", 4.2, _lying), cheer(), pray(), browse(), die()]

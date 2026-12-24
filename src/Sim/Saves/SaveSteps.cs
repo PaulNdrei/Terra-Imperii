@@ -114,7 +114,10 @@ internal static class SaveSteps
             saved.AddField(Known, "Told", _ => "Eyes");
         },
 
-        // 22: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
+        // 22: bridges. Each older building has the size of its row.
+        saved => saved.AddField("Terra.Sim.Buildings.Building", "Length", _ => 0L),
+
+        // 23: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
         saved => saved.AddField("Terra.Sim.Work.Errand", "By", _ => 0L),
     ];
 

@@ -39,7 +39,7 @@ public sealed class Ways(Travel travel = Travel.Feet)
     private World? _world;
     private CostMap _map = null!;
     private Blocks _blocks = null!;
-    private (long, long, long, long) _seen;
+    private (long, long, long, long, long) _seen;
     private long _cleanedAt;
     private readonly Ways?[] _others = new Ways?[Enum.GetValues<Travel>().Length];
 
@@ -64,6 +64,13 @@ public sealed class Ways(Travel travel = Travel.Feet)
     {
         Refresh(world);
         return from == to || _map.LetsThrough(_map.Index(from), _map.Index(to));
+    }
+
+    /// <summary>The step goes along a bridge, or onto it.</summary>
+    internal bool IsAlongFloor(World world, Cell from, Cell to)
+    {
+        Refresh(world);
+        return _map.IsAlongFloor(_map.Index(from), _map.Index(to));
     }
 
     public bool CanReach(World world, Cell from, Cell goal)
@@ -254,7 +261,7 @@ public sealed class Ways(Travel travel = Travel.Feet)
     {
         // Only wheels care for a tree and its stump.
         var trees = travel == Travel.Feet ? world.Revision<Felling>() : world.Revision<Felling>() + world.Revision<Tree>() + world.Revision<Stump>() + world.Revision<Rotten>();
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), trees);
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), trees, world.Revision<Demolition>() + world.Revision<Barred>());
         if (_world == world && _seen == now)
         {
             return;

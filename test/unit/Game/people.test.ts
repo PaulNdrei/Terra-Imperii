@@ -156,7 +156,8 @@ test("each tool and each load has its model", () => {
     ...namesOf("PersonView.cs", "LeftHand"),
     "String",
   ];
-  expect(models.sort()).toEqual(wanted.filter((name) => name !== "None").sort());
+  // A long thing, such as a log of a bridge, moves with its own place and is no model of the crowd.
+  expect(models.sort()).toEqual(wanted.filter((name) => name !== "None" && !name.startsWith("Long")).sort());
 });
 
 test("the game knows each figure and each option of the models", () => {

@@ -41,6 +41,7 @@ record Terra.Sim.Actions.Act
   Target Number
 enum Terra.Sim.Actions.Deed
   Bake
+  Browse
   Build
   Chop
   Demolish
@@ -57,15 +58,17 @@ enum Terra.Sim.Actions.Deed
   Herd
   Kindle
   Learn
-  LetGo
+  Play
+  Pray
   Put
+  Rest
   Shear
   Sleep
   Sow
   Stride
   Strike
   Take
-  TakePoles
+  Talk
   Teach
   Train
   Wait
@@ -79,9 +82,11 @@ record Terra.Sim.Actions.Stay
   Until Number
 record Terra.Sim.Borders.Heir
   First Number
+record Terra.Sim.Buildings.Barred
 record Terra.Sim.Buildings.Building
   Builders Name Terra.Sim.Civilizations.Civilization
   Column Number
+  Length Number
   Row Number
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
@@ -90,6 +95,7 @@ enum Terra.Sim.Buildings.BuildingType
   BrickHouse
   Canal
   Farm
+  Footbridge
   Hut
   Market
   Mill
@@ -103,6 +109,12 @@ enum Terra.Sim.Buildings.BuildingType
   Weaver
   Well
   WoodCamp
+record Terra.Sim.Buildings.Deck
+  BankRise Number
+  Most Number
+  Ramp Number
+  Rise Number
+  TakesWheels Number
 record Terra.Sim.Buildings.Demolition
   Next Thing Terra.Sim.Buildings.Building
   Since Number
@@ -195,6 +207,7 @@ record Terra.Sim.Core.Position
   X Number
   Z Number
 enum Terra.Sim.Core.Refusal
+  BanksTooDifferent
   BlocksAnEntrance
   CanalNeedsWater
   FieldInParts
@@ -218,13 +231,17 @@ enum Terra.Sim.Core.Refusal
   NotReady
   NotSeen
   NothingThere
+  NothingToCross
+  OnlyWayOver
   OutOfBreath
   OutsideTheMap
   SomethingInTheWay
+  TooCold
   TooFar
   TooFarFromTheFarm
   TooLarge
   TooSteep
+  TooWide
   TooYoung
   TreesInTheWay
   UnderControl
@@ -498,7 +515,6 @@ record Terra.Sim.Forests.Falling
 record Terra.Sim.Forests.Laid
   AlongX Number
   AlongZ Number
-record Terra.Sim.Forests.Rotten
 record Terra.Sim.Forests.Sapling
   Kind Name Terra.Sim.Terrain.TreeKind
   Since Number
@@ -666,9 +682,11 @@ enum Terra.Sim.Moods.MoodCause
   Ill
   LongWalk
   Market
+  MarketFar
   NoWork
   Porridge
   Temple
+  TempleFar
   Thirsty
   Tired
   WarmHome
@@ -747,6 +765,9 @@ record Terra.Sim.Orders.EndAgreement
   Agreement Number
 record Terra.Sim.Orders.EndDuty
   Person Number
+record Terra.Sim.Orders.GoOut
+  Building Number
+  Person Number
 record Terra.Sim.Orders.LeaveJob
   Person Number
 record Terra.Sim.Orders.PendingOrder
@@ -756,6 +777,10 @@ record Terra.Sim.Orders.PendingOrder
 record Terra.Sim.Orders.Perform
   Act Thing Terra.Sim.Actions.Act
   Person Number
+record Terra.Sim.Orders.PlaceBridge
+  From Thing Terra.Sim.Terrain.Cell
+  Turn Number
+  Type Name Terra.Sim.Buildings.BuildingType
 record Terra.Sim.Orders.PlaceBuilding
   Builders Name Terra.Sim.Civilizations.Civilization
   Column Number
@@ -797,6 +822,30 @@ record Terra.Sim.Orders.Study
   Piece Name Terra.Sim.Knowledge.Piece
 record Terra.Sim.Orders.TakeControl
   Person Number
+record Terra.Sim.Pastimes.Joy
+  At Number
+  Cause Name Terra.Sim.Moods.MoodCause
+  Metres Number
+record Terra.Sim.Pastimes.JoyList
+  _items List Thing Terra.Sim.Pastimes.Joy
+record Terra.Sim.Pastimes.Joys
+  Visits Thing Terra.Sim.Pastimes.JoyList
+record Terra.Sim.Pastimes.Pastime
+  At Name Terra.Sim.Buildings.BuildingType
+  Cause Name Terra.Sim.Moods.MoodCause
+  Deed Name Terra.Sim.Actions.Deed
+  FarCause Name Terra.Sim.Moods.MoodCause
+  Hosts Number
+  Joy Number
+  Places Number
+  Weight Number
+record Terra.Sim.Pastimes.Visit
+  At Number
+  ByOrder Number
+  Deed Name Terra.Sim.Actions.Deed
+  Number Number
+  Rounds Number
+  Spot Thing Terra.Sim.Core.Position
 record Terra.Sim.Paths.Detour
   Goal Thing Terra.Sim.Terrain.Cell
   Since Number
@@ -805,9 +854,6 @@ record Terra.Sim.Paths.OldCost
   Cell Number
 record Terra.Sim.Paths.OldCosts
   _cells List Thing Terra.Sim.Paths.OldCost
-enum Terra.Sim.Paths.Travel
-  Feet
-  Wheels
 record Terra.Sim.Paths.WayNews
   Costs Thing Terra.Sim.Paths.OldCosts
   Tick Number
@@ -879,25 +925,6 @@ record Terra.Sim.Trails.WornGround
 record Terra.Sim.Trails.WornPatch
   Number Number
   Wear Numbers
-record Terra.Sim.Transport.Carrier
-  Amount Number
-  Home Number
-  Leader Number
-  Load Name Terra.Sim.Goods.Good
-  Poles Thing Terra.Sim.Core.Position
-  Type Name Terra.Sim.Transport.CarrierType
-record Terra.Sim.Transport.CarrierKind
-  Eats Name Terra.Sim.Goods.Good
-  Loads Number
-  Pace Number
-  Pole Number
-  Puller Name Terra.Sim.Transport.Puller
-  Rest Name Terra.Sim.Buildings.BuildingType
-  Travel Name Terra.Sim.Paths.Travel
-enum Terra.Sim.Transport.CarrierType
-  HandCart
-enum Terra.Sim.Transport.Puller
-  Person
 record Terra.Sim.Water.Channel
   HasWater Number
   Level Number
@@ -923,7 +950,6 @@ enum Terra.Sim.Work.Effort
   Normal
 record Terra.Sim.Work.Errand
   Amount Number
-  By Number
   From Number
   Good Name Terra.Sim.Goods.Good
   Kind Name Terra.Sim.Work.ErrandKind
@@ -940,7 +966,6 @@ enum Terra.Sim.Work.ErrandKind
   Haul
   Herd
   Learn
-  Park
   Sleep
   Sow
   Train

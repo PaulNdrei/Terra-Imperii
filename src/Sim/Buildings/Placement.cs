@@ -1,4 +1,5 @@
 using Terra.Sim.Civilizations;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -61,7 +62,7 @@ public static class Placement
         {
             return others;
         }
-        var things = Things(world, building.Covers);
+        var things = Things(world, building.Covers, asKnown ? city : null);
         return things != Refusal.None || kind.Open ? things : OpenGround.Check(world, land, building, instead, IsHidden);
     }
 
@@ -85,17 +86,21 @@ public static class Placement
     }
 
     /// <summary>Goods on the ground stop a building. Trees do not: people cut them. Rocks do not: the building hides them.</summary>
-    internal static Refusal Things(World world, Func<Cell, bool> covers)
+    internal static Refusal Things(World world, Func<Cell, bool> covers, int? planner = null)
     {
         foreach (var (entity, _) in world.All<Pile>())
         {
-            if (covers(Cell.Of(world.Get<Position>(entity))))
+            if (covers(Cell.Of(world.Get<Position>(entity))) && !IsUnseenPile(world, entity, planner))
             {
                 return Refusal.GoodsInTheWay;
             }
         }
         return Refusal.None;
     }
+
+    /// <summary>The city that plans does not see these goods of others.</summary>
+    internal static bool IsUnseenPile(World world, Entity pile, int? planner) =>
+        planner is { } city && Ownership.Of(world, pile) != city && Sights.IsHidden(world, city, pile.Id);
 
     internal static Land TheLand(World world) => world.All<Land>()[0].Component;
 
@@ -132,7 +137,7 @@ public static class Placement
         return world.TryGet<Field>(entity, out var field) && field.Cells.Any(building.Covers) ? Refusal.SomethingInTheWay : Refusal.None;
     }
 
-    private static bool Overlap(Building a, Building b) =>
+    internal static bool Overlap(Building a, Building b) =>
         a.Column < b.Column + b.Columns && b.Column < a.Column + a.Columns
         && a.Row < b.Row + b.Rows && b.Row < a.Row + a.Rows;
 }

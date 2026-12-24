@@ -28,6 +28,9 @@ public sealed class MayorSystem(Ways ways) : ISystem
     private const int FieldCells = 80;
     private const int LeastField = 40;
 
+    /// <summary>After so many orders that failed, the mayor waits for the next time.</summary>
+    private const int MostTries = 3;
+
     /// <summary>The wood for the next camp.</summary>
     private const int WoodReserve = 6;
 
@@ -55,6 +58,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
     {
         private readonly IReadOnlyList<(Entity Entity, Building Building)> _buildings = Ownership.All<Building>(world, city);
         private readonly PeopleKind _people = Culture.PeopleOf(world, city);
+        private readonly List<Building> _refused = [];
 
         public void Decide()
         {
@@ -91,8 +95,24 @@ public sealed class MayorSystem(Ways ways) : ISystem
         }
 
         // The mayor plans with what the city knows. Before the work begins, somebody looks at a place that nobody saw for a
-        // long time. The other work goes on until then.
-        private bool Found(Building place, Order order) => !Scouts.MustLook(world, city, place.Entrance.Center) && Order(order);
+        // long time, if somebody can go. The other work goes on until then.
+        private bool Found(Building place, Order order)
+        {
+            if (Scouts.IsLooking(world, city, place.Entrance.Center))
+            {
+                return false;
+            }
+            // A player also hears it when an order fails because of a thing that nobody saw, and then takes another place.
+            if (!Vision.Of(world).IsAbsolute && !IsPossible(place, order))
+            {
+                _refused.Add(place);
+                return false;
+            }
+            return Order(order);
+        }
+
+        private bool IsPossible(Building place, Order order) => Placement.Check(world, place, city) == Refusal.None
+            && (order is not PlaceFarm farm || Farms.Check(world, place, farm.Field, city) == Refusal.None);
 
         private bool Order(Order order)
         {
@@ -109,8 +129,21 @@ public sealed class MayorSystem(Ways ways) : ISystem
                 && GoodKinds.All.All(good => good == Good.Wood || cost[good] == 0 || Pantry.Count(world, city, good) >= cost[good]);
         }
 
-        private bool Build(BuildingType type, int from) => CanPay(type)
-            && Near(type, middle, from, Farthest) is { } place && Found(place, new PlaceBuilding(type, place.Column, place.Row, place.Turn));
+        private bool Build(BuildingType type, int from)
+        {
+            for (var i = 0; i < MostTries && CanPay(type) && Near(type, middle, from, Farthest) is { } place; i++)
+            {
+                if (Found(place, new PlaceBuilding(type, place.Column, place.Row, place.Turn)))
+                {
+                    return true;
+                }
+                if (!_refused.Contains(place))
+                {
+                    return false; // Somebody looks at it first.
+                }
+            }
+            return false;
+        }
 
         private bool Farm()
         {
@@ -120,7 +153,14 @@ public sealed class MayorSystem(Ways ways) : ISystem
                     && Farms.Suggest(world, place, FieldCells, city: city, asKnown: true) is { Count: >= LeastField } field && field.All(IsFree)
                     && Farms.Check(world, place, field, city, true) == Refusal.None)
                 {
-                    return Found(place, new PlaceFarm(place.Column, place.Row, place.Turn, field));
+                    if (Found(place, new PlaceFarm(place.Column, place.Row, place.Turn, field)))
+                    {
+                        return true;
+                    }
+                    if (!_refused.Contains(place))
+                    {
+                        return false;
+                    }
                 }
             }
             return false;
@@ -179,7 +219,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
                         // The front looks at the middle.
                         var turn = isSide ? (r < 0 ? 0 : 2) : c < 0 ? 3 : 1;
                         var place = plan with { Column = around.C + c, Row = around.R + r, Turn = turn };
-                        if (HasLane(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city, asKnown: true) == Refusal.None
+                        if (HasLane(place) && !_refused.Any(other => Placement.Overlap(place, other)) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city, asKnown: true) == Refusal.None
                             && CanWalkTo(place.Entrance))
                         {
                             return place;

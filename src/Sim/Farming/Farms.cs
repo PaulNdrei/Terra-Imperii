@@ -42,7 +42,7 @@ public static class Farms
         }
         return all.Count != cells.Count || !Connected(all, cells[0])
             ? Refusal.FieldInParts
-            : Placement.Things(world, all.ContainsKey);
+            : Placement.Things(world, all.ContainsKey, asKnown ? city : null);
     }
 
     /// <summary>
@@ -60,7 +60,10 @@ public static class Farms
         }
         foreach (var (entity, _) in world.All<Goods.Pile>())
         {
-            taken[Cell.Of(world.Get<Position>(entity))] = true;
+            if (!Placement.IsUnseenPile(world, entity, asKnown ? city : null))
+            {
+                taken[Cell.Of(world.Get<Position>(entity))] = true;
+            }
         }
         var open = new PriorityQueue<Cell, long>();
         var order = 0;

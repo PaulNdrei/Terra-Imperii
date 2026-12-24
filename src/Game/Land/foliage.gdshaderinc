@@ -3,6 +3,9 @@
 #include "common.gdshaderinc"
 #include "change.gdshaderinc"
 
+// True for a bush, a flower and high grass, which go away under many feet. A tree stays.
+uniform bool is_low = false;
+
 varying vec3 place;
 varying float leaf;
 varying float cloud;
@@ -52,6 +55,7 @@ void vertex() {
 #else
 	VERTEX *= grown(INSTANCE_CUSTOM.a);
 #endif
+	VERTEX *= is_low ? untrodden(root.xz) : 1.0;
 	float any = any_of(root);
 	float is_limb = step(0.14, UV.y) * step(UV.y, 0.18);
 	float bare = falls * winter() * (1.0 - is_limb);

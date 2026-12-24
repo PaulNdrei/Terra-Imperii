@@ -57,7 +57,10 @@ internal static class SaveSteps
         // 11: a people can refuse a building that it never makes.
         _ => { },
 
-        // 12: a stump, a tree that falls and a young tree. The trees that people cut before left nothing.
+        // 12: the feet of the people wear the grass. In an old city, the paths begin when the player opens it.
+        _ => { },
+
+        // 13: a stump, a tree that falls and a young tree. The trees that people cut before left nothing.
         _ => { },
     ];
 

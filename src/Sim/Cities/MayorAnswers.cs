@@ -1,3 +1,4 @@
+using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Orders;
@@ -18,9 +19,14 @@ internal static class MayorAnswers
         }
     }
 
-    // The best manners come first in the list. The city gives goods only when as much stays for its own people. The last
-    // answer never costs anything.
+    // The best manners come first in the list. The city gives goods only when as much stays for its own people, and it
+    // keeps the only building of a kind. The last answer never costs anything.
     private static Choice Choose(World world, int city, Journey journey) => journey.Choices.FirstOrDefault(
-        choice => !Journey.TakesGoods(choice) || JourneySteps.InStores(world, city, journey.Gets.Good) >= 2 * journey.Price.Amount,
+        choice => choice == Choice.TakeAway ? !IsTheOnlyOne(world, city, journey)
+            : !Journey.TakesGoods(choice) || JourneySteps.InStores(world, city, journey.Gets.Good) >= 2 * journey.Price.Amount,
         journey.Choices[^1]);
+
+    private static bool IsTheOnlyOne(World world, int city, Journey journey) =>
+        world.TryGet<Grievance>(new(journey.Subject), out var wrong) && Grievances.BuildingOf(world, wrong) is { } building
+        && Ownership.All<Building>(world, city).Count(item => item.Component.Type == world.Get<Building>(building).Type) == 1;
 }

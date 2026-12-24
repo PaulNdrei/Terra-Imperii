@@ -16,8 +16,12 @@ public sealed class MayorTests
     private static World Play(Func<int, Mayor?>? leaders, int ticks, (Good, int)[]? ours = null, Action<World>? prepare = null)
     {
         var (town, _, _, _) = Neighbors.Two(ours ?? Rich, Rich);
-        town.Tree(20, 80);
-        town.Tree(70, 80);
+        // Enough for the whole test: a camp without a tree goes away again.
+        for (var i = 0; i < 12; i++)
+        {
+            town.Tree(16 + (2 * (i % 4)), 78 + (2 * (i / 4)));
+            town.Tree(66 + (2 * (i % 4)), 78 + (2 * (i / 4)));
+        }
         prepare?.Invoke(town.World);
         var world = town.World.Copy(GameRules.Systems(false, leaders));
         for (var i = 0; i < ticks; i++)
@@ -69,5 +73,26 @@ public sealed class MayorTests
         MayorAnswers.Give(world, Ownership.FirstCity);
         var order = Assert.Single(world.All<PendingOrder>()).Component;
         Assert.Equal((new AnswerMessenger(messenger.Id, answer), Ownership.FirstCity), (order.Order, order.City));
+    }
+
+    [Theory]
+    [InlineData(1, Purpose.Complain, Choice.Apologize)]
+    [InlineData(2, Purpose.Complain, Choice.TakeAway)]
+    [InlineData(1, Purpose.Warn, Choice.Refuse)]
+    public void A_mayor_does_not_take_away_the_only_building_of_its_kind(int quarries, Purpose purpose, Choice answer)
+    {
+        var world = Play(_ => null, 0, [], before =>
+        {
+            var city = Ownership.Cities(before)[1];
+            var places = Enumerable.Range(0, quarries)
+                .Select(i => Construction.Found(before, new(BuildingType.Quarry, 30, 40 + (12 * i), 0), true, Ownership.FirstCity)).ToArray();
+            var wrong = before.Create();
+            before.Set(wrong, new Grievance(city, Ownership.FirstCity, GrievanceCause.Building, Zone.West, places[0].Id, SmallTown.At(30, 40), 30, Talks.None, 0, 0, true));
+            before.Set(Ownership.All<Terra.Sim.Citizens.Citizen>(before, city)[0].Entity,
+                new Journey(Ownership.FirstCity, purpose, wrong.Id, Stage.Wait, 0, Load.None, new(Good.Wood, 8)));
+        });
+        MayorAnswers.Give(world, Ownership.FirstCity);
+        var order = Assert.IsType<AnswerMessenger>(Assert.Single(world.All<PendingOrder>()).Component.Order);
+        Assert.Equal(answer, order.Choice);
     }
 }

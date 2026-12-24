@@ -53,15 +53,18 @@ public static class CityGoods
     /// <summary>The goods in all ready buildings of any city. Its market shows them.</summary>
     public static Amounts Of(World world, int city)
     {
-        var all = Amounts.Empty;
+        var all = new int[GoodKinds.Count];
         foreach (var (place, stock) in Ownership.All<Stock>(world, city))
         {
             if (Storage.IsReady(world, place))
             {
-                all = GoodKinds.All.Aggregate(all, (sum, good) => sum.With(good, stock.Held[good]));
+                foreach (var good in GoodKinds.All)
+                {
+                    all[(int)good] += stock.Held[good];
+                }
             }
         }
-        return all;
+        return Amounts.Of([.. GoodKinds.All.Select(good => (good, all[(int)good]))]);
     }
 
     /// <summary>What carriers can bring to a new site, without the goods that a workshop keeps for its own work.</summary>

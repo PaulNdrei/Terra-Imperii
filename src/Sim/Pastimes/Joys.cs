@@ -69,7 +69,10 @@ public sealed record Joys(JoyList Visits)
         return (int)(pastime.Joy * fresh * share / 10_000);
     }
 
-    /// <summary>The person was there. A parent takes the small children along, or brings them something.</summary>
+    /// <summary>
+    /// The person was there. A parent takes the children along, or brings them something. A child with no living parent
+    /// goes along with the adults of its home.
+    /// </summary>
     internal static void Remember(World world, Entity person, Joy joy)
     {
         Add(world, person, joy);
@@ -80,7 +83,8 @@ public sealed record Joys(JoyList Visits)
         foreach (var (other, resident) in world.All<Resident>())
         {
             if (resident.Home == home.Home && !Body.IsAdult(world.Get<Citizen>(other), world.Now)
-                && Family.Of(world, other) is var family && (family.Mother == person.Id || family.Father == person.Id))
+                && Family.Of(world, other) is var family && (family.Mother == person.Id || family.Father == person.Id
+                    || (Body.IsAdult(world.Get<Citizen>(person), world.Now) && !world.Has<Citizen>(new(family.Mother)) && !world.Has<Citizen>(new(family.Father)))))
             {
                 Add(world, other, joy);
             }

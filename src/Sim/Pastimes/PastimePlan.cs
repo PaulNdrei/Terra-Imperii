@@ -146,7 +146,7 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
         {
             var place = Meetings.Place(visit);
             return !_meetings.IsOpen(visit) ? null
-                : !Reach.Near(at, place, visit.Deed == Deed.Play ? Game.Reach : 100)
+                : !(visit.Deed == Deed.Play ? Game.IsOnField(at, middle) : Reach.Near(at, place, 100))
                     ? ways.CanReach(world, Cell.Of(at), Cell.Of(place)) ? Act.WalkTo(place) : null
                 : visit.Deed == Deed.Play ? Act.Meet(Deed.Play, middle, Game.Ticks)
                 : Act.Meet(Deed.Talk, middle, ChatTicks);
@@ -158,7 +158,9 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
                 : NeedSteps.GoIn(world, ways, person, building) ?? NeedSteps.Kindle(world, building) ?? Act.Visit(Deed.Rest, building, SitTicks);
         }
         return Visits.Open(world, person, building)?.Deed != visit.Deed ? null
-            : ErrandSteps.GoTo(world, ways, person, building)
+            // Only an order finds somebody with a load or a tool. Nobody prays with a log in the arms.
+            : ErrandSteps.EmptyHands(world, ways, person)
+            ?? ErrandSteps.GoTo(world, ways, person, building)
             ?? Act.Visit(visit.Deed, building, 100 + world.Random.Next(80));
     }
 

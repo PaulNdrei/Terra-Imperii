@@ -45,6 +45,7 @@ public sealed class FreeTimeTests
         }
         _town.Run(1);
         Assert.Equal("order.out-full", new SmartClick(_town.World).At([people[13]], building.Id, _town.World.Get<Position>(building))!.Text);
+        Assert.Equal("order.out-young", new SmartClick(_town.World).At([people[0]], building.Id, _town.World.Get<Position>(building))!.Text);
     }
 
     [Fact]

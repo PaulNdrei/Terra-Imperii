@@ -226,9 +226,11 @@ public sealed class SmartClick(World world)
         {
             return null;
         }
-        var visitors = people.Where(id => Body.Age(world.Get<Citizen>(new(id)), world.Now) >= NeedSystem.InfantAge)
-            .Take(Visits.Free(world, building, pastime)).ToArray();
-        return visitors.Length == 0
+        var walkers = people.Where(id => Body.Age(world.Get<Citizen>(new(id)), world.Now) >= NeedSystem.InfantAge).ToArray();
+        var visitors = walkers.Take(Visits.Free(world, building, pastime)).ToArray();
+        return walkers.Length == 0
+            ? Response.No("order.out-young")
+            : visitors.Length == 0
             ? Response.No("order.out-full")
             : new(Answer.Go, $"order.out.{pastime.Deed}", [.. visitors.Select(id => new GoOut(id, building.Id))]);
     }

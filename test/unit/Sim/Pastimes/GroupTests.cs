@@ -73,6 +73,28 @@ public sealed class GroupTests
         Assert.All((Entity[])[parents.Woman, parents.Man], parent => Assert.NotEqual(Deed.Play, town.Does(parent)));
     }
 
+    // A child that runs has no way around a wall, so it runs only on the ground that the group looked at.
+    [Fact]
+    public void A_child_walks_to_the_game_and_runs_only_on_its_field()
+    {
+        var town = new SmallTown();
+        var middle = SmallTown.At(40, 40);
+        var child = town.Settler(42, 41, 9);
+        town.World.Set(child, new Visit(Deed.Play, 0, 0, 1, middle));
+        var played = 0;
+        for (var i = 0; i < 300; i++)
+        {
+            town.Run(1);
+            var at = Cell.Of(town.World.Get<Position>(child));
+            if (town.Does(child) == Deed.Play)
+            {
+                played++;
+                Assert.True(Math.Abs(at.C - 40) <= 1 && Math.Abs(at.R - 40) <= 1, $"{at} at {i}");
+            }
+        }
+        Assert.True(played > 100);
+    }
+
     [Fact]
     public void A_led_child_plays_only_where_it_stands_and_cannot_run_across_the_land()
     {

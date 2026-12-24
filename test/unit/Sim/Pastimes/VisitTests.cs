@@ -4,7 +4,9 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Orders;
@@ -114,6 +116,7 @@ public sealed class VisitTests
         town.Building(BuildingType.Hut, 20, 20);
         var parents = town.Couple(20, 26);
         var (child, stranger) = (town.Child(22, 26, 3, parents), town.Settler(24, 26, 3));
+        town.World.Set(stranger, new Family(0, 0, parents.Man.Id));
         town.Run(101);
         town.Remembers(parents.Woman, MoodCause.Temple);
         town.Run(101);
@@ -165,6 +168,31 @@ public sealed class VisitTests
         Assert.False(town.World.Has<Errand>(person));
         town.Until(() => town.World.Has<Errand>(person), 1_000);
         Assert.NotNull(Joys.Of(town.World, person, MoodCause.Temple));
+    }
+
+    [Fact]
+    public void Who_gets_an_order_to_go_out_puts_the_load_and_the_tool_away_first()
+    {
+        var (town, temple) = Around(BuildingType.Temple, 1);
+        var person = town.World.All<Needs>()[0].Entity;
+        var quarry = town.Building(BuildingType.Quarry, 26, 62);
+        town.World.Set(person, new Hands(Good.Wood, 1, Good.Tool, quarry.Id));
+        town.Order(new GoOut(person.Id, temple.Id));
+        town.Until(() => town.Does(person) == Deed.Pray, 2_000);
+        Assert.Equal(Hands.Empty, town.World.Get<Hands>(person));
+        Assert.Equal((1, 1), (town.Total(Good.Wood), town.Stored(quarry, Good.Tool)));
+    }
+
+    [Fact]
+    public void A_child_with_no_parent_goes_along_with_the_adults_of_the_home()
+    {
+        var (town, _) = Around(BuildingType.Temple, 1);
+        var woman = town.World.All<Needs>()[0].Entity;
+        town.Until(() => town.World.Has<Resident>(woman), 100);
+        var orphan = town.Settler(24, 51, 9);
+        town.World.Set(orphan, town.World.Get<Resident>(woman));
+        town.Remembers(woman, MoodCause.Temple);
+        Assert.NotNull(Joys.Of(town.World, orphan, MoodCause.Temple));
     }
 
     [Fact]

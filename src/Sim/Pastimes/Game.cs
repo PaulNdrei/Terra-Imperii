@@ -1,5 +1,6 @@
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Pastimes;
 
@@ -15,18 +16,9 @@ internal static class Game
     /// <summary>The ticks of one game: some rounds, and the jumps at its end.</summary>
     public const int Ticks = 170;
 
-    /// <summary>A child this near to its first point is in the game.</summary>
-    public const int Reach = 4_500;
-
     private const int Jumps = 48;
     private const int FirstLane = 800;
     private const int NextLane = 700;
-
-    /// <summary>
-    /// The most millimetres from the middle to a child that begins. A game has no way around a wall or water, so nobody
-    /// uses it for a walk.
-    /// </summary>
-    public const int Field = Reach + FirstLane + ((Lanes - 1) * NextLane);
 
     // Twelve points of a circle, in thousandths.
     private static readonly (int X, int Z)[] Circle =
@@ -37,6 +29,16 @@ internal static class Game
 
     /// <summary>Where a child begins.</summary>
     public static Position Start(Position middle, int lane) => Point(middle, lane, lane * 4);
+
+    /// <summary>
+    /// The child is on the nine cells of the game, which are all free. A child that runs has no way around a wall or
+    /// water, so it walks until here.
+    /// </summary>
+    public static bool IsOnField(Position at, Position middle)
+    {
+        var (here, game) = (Cell.Of(at), Cell.Of(middle));
+        return Math.Abs(here.C - game.C) <= 1 && Math.Abs(here.R - game.R) <= 1;
+    }
 
     /// <summary>One tick. A child runs a quarter faster than it walks.</summary>
     public static void Run(World world, Entity child, Position middle, long left)

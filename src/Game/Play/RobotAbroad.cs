@@ -31,7 +31,7 @@ internal sealed partial class Robot
             "coming" => MessengerWords.Coming(world).Any(person => At(person).DistanceTo(Ground("door:Store")) < number),
             "trust" => number < 0 ? trust <= number : trust >= number,
             "wrongs" => Grievances.Total(world, city, Ownership.FirstCity) is var wrongs && (number == 0 ? wrongs == 0 : wrongs >= number),
-            "gift" => RelationWords.GiftObstacle(world, play.Texts) is null,
+            "gift" => RelationWords.GiftObstacle(world, play.Texts, city) is null,
             "closed" => Relations.Of(world, city, Ownership.FirstCity).Stance == Stance.Closed == (number != 0),
             "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
             "trades" => world.All<Agreement>().Sum(item => item.Component.Done) >= number,
@@ -40,14 +40,31 @@ internal sealed partial class Robot
                 && new Vector2(at.X / 1000f, at.Z / 1000f).DistanceTo(Abroad(["theirs", "0,14"])) < number,
             "foreign" => play.Selection.Items.Count(world.IsForeign) == number,
             "relation" => play.IsRelationOpen == (number != 0),
+            // With fog: we know where they live, our news of the place are old, and what the screen has of them.
+            "met" => NeighborNews.IsMet(play.Whole, city) == (number != 0),
+            "old-news" => (NeighborNews.Place(play.Whole, city) is { } place && NeighborNews.Age(play.Whole, play.Texts, place) is not null) == (number != 0),
+            "near-them" => NeighborNews.Place(play.Whole, city) is { } known && play.Camera.Target.DistanceTo(new(known.X / 1000f, known.Z / 1000f)) < number,
+            "strangers" => world.All<Citizen>().Count(item => world.IsForeign(item.Entity.Id)) is var strangers && (number == 0 ? strangers == 0 : strangers >= number),
+            "their-houses" => world.All<Building>().Count(item => world.IsForeign(item.Entity.Id)) is var houses && (number == 0 ? houses == 0 : houses >= number),
             _ => null,
         };
     }
 
     // `life:Food` (the page of our own city is open there), `life:0`, `effort:WoodCamp:More`, or `traveller` (one of them speaks at the store).
+    // Also `flock:Herd` while the shepherd watches the sheep on the grass, and `flock:home`.
     private bool? Life(string[] parts, int number) => parts[0] == "traveller" ? GrowthWords.Speaker(play.World) is not null
         : parts[0] == "effort" ? $"{play.EffortOf(Enum.Parse<Sim.Buildings.BuildingType>(parts[1]))}" == parts[2]
+        : parts[0] == "flock" ? parts[1] == "home" ? Sim.Herding.Flocks.IsHome(play.World, play.World.All<Sim.Herding.Flock>()[0].Entity) : play.World.All<Sim.Actions.Doing>().Any(item => item.Component.Act.Deed == Sim.Actions.Deed.Herd)
         : parts[0] != "life" ? null : number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];
+
+    // The plate on the left: `hint:0` (the number of the hint), `wishes:3` (at least so many offers) and `wish:1` (the player follows one).
+    private bool? Plate(string[] parts, int number) => parts[0] switch
+    {
+        "hint" => play.Hints.Current == number,
+        "wishes" => play.Wishes.IsReady && play.Wishes.Offers.Count >= number,
+        "wish" => play.Wishes.Followed is not null == (number != 0),
+        _ => null,
+    };
 
     private Vector2 At(int person) => play.World.Get<Sim.Core.Position>(new(person)) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
 

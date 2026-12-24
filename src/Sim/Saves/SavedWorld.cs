@@ -78,6 +78,44 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
         }
     }
 
+    /// <summary>Takes a field away. Else its old value comes back when the record gets a field of this name again.</summary>
+    public void DropField(string kind, string field)
+    {
+        foreach (var known in Of(kind, false))
+        {
+            var at = Find(known, field);
+            foreach (var thing in Things[known])
+            {
+                thing.Values.RemoveAt(at);
+            }
+            known.Fields.RemoveAt(at);
+        }
+    }
+
+    /// <summary>Puts numbers that each had a field into one <see cref="ByNameAttribute"/> field. The names of both are the same.</summary>
+    public void GatherFields(string kind, string field, string names, string[] fields)
+    {
+        foreach (var known in Of(kind, false))
+        {
+            var list = Kinds.FirstOrDefault(other => other.Name == names);
+            if (list is null)
+            {
+                Kinds.Add(list = new(names, true));
+                Things.Add(list, []);
+            }
+            list.Fields.AddRange(fields.Except(list.Fields));
+            foreach (var thing in Things[known])
+            {
+                thing.Values.Add(new SavedAmounts([.. fields.Select(name => (new SavedName(list, Find(list, name)), (long)thing[name]!))]));
+            }
+            known.Fields.Add(field);
+        }
+        foreach (var old in fields)
+        {
+            DropField(kind, old);
+        }
+    }
+
     public void RenameField(string kind, string field, string name) => Rename(kind, false, field, name);
 
     /// <summary>Gives a value of an enum another name, in each record and in each list of amounts.</summary>
@@ -102,12 +140,36 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
         }
     }
 
-    public World Build(IReadOnlyList<ISystem> systems) => World.Restore(systems, Now, NextId, Random, [.. Stores.Select(store =>
-        ComponentStore.Make(DataShape.Find(store.Things[0].Kind.Name), store.Ids, [.. store.Things.Select(thing => Build(thing)!)]))]);
+    /// <summary>The world. A name that the rules do not know throws an <see cref="UnknownNameException"/>.</summary>
+    public World Build(IReadOnlyList<ISystem> systems)
+    {
+        CheckNames();
+        return World.Restore(systems, Now, NextId, Random, [.. Stores.Select(store =>
+            ComponentStore.Make(DataShape.Find(store.Things[0].Kind.Name), store.Ids, [.. store.Things.Select(thing => Build(thing)!)]))]);
+    }
 
     /// <summary>The place of a field or of a value. A wrong name in a step must never be silent.</summary>
     public static int Find(SavedKind kind, string field) =>
         kind.Fields.IndexOf(field) is >= 0 and var at ? at : throw new InvalidDataException($"{kind.Name} has no {field}.");
+
+    // It also looks at the values that the city does not use. A record can keep such a value as a plain number, and then the
+    // game would stop much later.
+    private void CheckNames()
+    {
+        foreach (var kind in Kinds)
+        {
+            var type = DataShape.Find(kind.Name);
+            var strange = kind.IsEnum
+                ? kind.Fields.Except(Enum.GetNames(type)).FirstOrDefault()
+                : DataShape.Of(type).Select(field => field.Name).Except(kind.Fields).FirstOrDefault();
+            if (strange is not null)
+            {
+                throw new UnknownNameException(kind.IsEnum
+                    ? $"{type.Name} has no {strange}. A step must rename it."
+                    : $"{type.Name} has the new field {strange}. An old save needs a step that adds it.");
+            }
+        }
+    }
 
     private void Rename(string kind, bool isEnum, string from, string to)
     {
@@ -140,12 +202,7 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
         var made = RuntimeHelpers.GetUninitializedObject(type);
         foreach (var field in DataShape.Of(type))
         {
-            var at = thing.Kind.Fields.IndexOf(field.Name);
-            if (at < 0)
-            {
-                throw new InvalidDataException($"{type.Name} has the new field {field.Name}. An old save needs a step that adds it.");
-            }
-            field.Info.SetValue(made, Build(field.Form, field.Inner, thing.Values[at]));
+            field.Info.SetValue(made, Build(field.Form, field.Inner, thing[field.Name]));
         }
         return made;
     }
@@ -186,7 +243,7 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
     // Enum.Parse also takes a number, and then the rules get a value that does not exist.
     private static object ToName(Type type, string name) => Enum.IsDefined(type, name)
         ? Enum.Parse(type, name)
-        : throw new InvalidDataException($"{type.Name} has no {name}. A step must rename it.");
+        : throw new InvalidDataException($"{type.Name} has no {name}.");
 
     private static object ToNumber(Type type, long value) =>
         type == typeof(int) ? checked((int)value)

@@ -42,10 +42,12 @@ public sealed class HardTimesSystem : ISystem
     {
         foreach (var (plot, plant) in Ownership.All<Plot>(world, city))
         {
-            world.Set(plot, plant with { SownAt = -1 });
+            world.Set(plot, plant.Clear());
         }
-        LoseHalf(world, city, Good.Grain);
-        LoseHalf(world, city, Good.Bread);
+        foreach (var food in GoodKinds.Foods)
+        {
+            LoseHalf(world, city, food);
+        }
     }
 
     private static void LoseHalf(World world, int city, Good good)

@@ -1,0 +1,78 @@
+using Godot;
+using Terra.Game.Land;
+using Terra.Game.Life;
+using Terra.Game.People;
+
+namespace Terra.Game.Play;
+
+/// <summary>
+/// The waves around the legs of each person in the water, and some drops at each step. It takes the people of the picture,
+/// so it is the same for a family, a messenger and the body that the player leads.
+/// </summary>
+internal sealed partial class Waders : Node3D
+{
+    // The waves come and go with the depth, so nothing jumps at the bank.
+    private const float FirstDepth = 0.02f;
+    private const float FullDepth = 0.14f;
+    private const float Legs = 0.17f;
+
+    // Farther away, the waves are smaller than some pixels.
+    private const float Reach = 130;
+    private const float DropsReach = 45;
+    private const float Drops = 0.26f;
+
+    private readonly LandView _land;
+    private readonly WaterRings _rings = new(16);
+    private readonly Splashes _splashes = new(96);
+    private readonly Dictionary<int, float> _paces = [];
+
+    public Waders(LandView land)
+    {
+        _land = land;
+        AddChild(_rings);
+        AddChild(_splashes);
+    }
+
+    public Waders()
+        : this(null!)
+    {
+    }
+
+    /// <param name="people">The people of this picture.</param>
+    /// <param name="seconds">The time of this picture in the city. It is 0 in a pause.</param>
+    public void Show(IReadOnlyList<PersonView> people, float seconds)
+    {
+        var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? default;
+        var count = 0;
+        foreach (var person in people)
+        {
+            var place = person.Place;
+            if (place.DistanceSquaredTo(eye) > Reach * Reach)
+            {
+                continue;
+            }
+            var surface = _land.WaterAround(place.X, place.Z);
+            var strength = Mathf.SmoothStep(FirstDepth, FullDepth, surface - place.Y) * (1 - Mathf.SmoothStep(Reach * 0.6f, Reach, place.DistanceTo(eye)));
+            if (strength <= 0)
+            {
+                _paces.Remove(person.Id);
+                continue;
+            }
+            var wanted = person.Move is Move.Walk or Move.Run ? 1 : 0;
+            var pace = _paces[person.Id] = Mathf.MoveToward(_paces.GetValueOrDefault(person.Id, wanted), wanted, seconds * 1.6f);
+            var tall = person.Look.Height / 1.7f;
+            _rings.Put(count++, place with { Y = surface }, new(-Mathf.Sin(person.Turn), -Mathf.Cos(person.Turn)), Legs * (0.4f + (tall * 0.6f)) * 1.25f, strength, pace, person.Id);
+        }
+        _rings.Send(count);
+    }
+
+    /// <summary>A foot of a person meets the ground.</summary>
+    public void Step(Vector3 place)
+    {
+        var surface = _land.WaterAround(place.X, place.Z);
+        if (surface - place.Y > FullDepth / 2 && GetViewport().GetCamera3D() is { } camera && camera.GlobalPosition.DistanceSquaredTo(place) < DropsReach * DropsReach)
+        {
+            _splashes.Add(place with { Y = surface }, Drops);
+        }
+    }
+}

@@ -7,12 +7,13 @@ using Terra.Sim.Core;
 namespace Terra.Play.Achievements;
 
 /// <summary>One achievement on the page.</summary>
+/// <param name="Achievement">Which one it is.</param>
 /// <param name="Name">Such as "The first child".</param>
 /// <param name="Text">What to do for it.</param>
 /// <param name="State">How much of it is there, such as "38 of 50 people", or when it was done. It can be empty.</param>
 /// <param name="Share">From 0 to 1.</param>
 /// <param name="IsDone">It stays done, also when the city becomes smaller.</param>
-public sealed record AchievementLine(string Name, string Text, string State, float Share, bool IsDone);
+public sealed record AchievementLine(Achievement Achievement, string Name, string Text, string State, float Share, bool IsDone);
 
 /// <summary>The achievements in words.</summary>
 public static class AchievementWords
@@ -30,7 +31,7 @@ public static class AchievementWords
             var (name, text) = (Name(texts, kind.Achievement), Help(texts, kind.Achievement, Culture.PeopleOf(world)));
             if (earned[kind.Achievement].Select(at => (long?)at).FirstOrDefault() is { } at)
             {
-                return new AchievementLine(name, text, CityWords.Date(texts, at), 1, true);
+                return new AchievementLine(kind.Achievement, name, text, CityWords.Date(texts, at), 1, true);
             }
 
             // The rules look only every 10 seconds, so the count can be full before the achievement comes.
@@ -38,7 +39,7 @@ public static class AchievementWords
 
             // "0 of 1" says nothing.
             var state = needs == 1 ? "" : texts[$"achievement.{kind.Achievement}.progress", Math.Min(has, needs), needs];
-            return new(name, text, state, Math.Clamp(has / (float)needs, 0, 1), false);
+            return new(kind.Achievement, name, text, state, Math.Clamp(has / (float)needs, 0, 1), false);
         })];
     }
 
@@ -49,7 +50,7 @@ public static class AchievementWords
         {
             var first = profile.Of(kind.Achievement);
             return new AchievementLine(
-                Name(texts, kind.Achievement), Help(texts, kind.Achievement, PeopleKinds.Of(Civilization.Rome)),
+                kind.Achievement, Name(texts, kind.Achievement), Help(texts, kind.Achievement, PeopleKinds.Of(Civilization.Rome)),
                 first is null ? "" : texts["achievements.first", Day(first.At), first.City], first is null ? 0 : 1, first is not null);
         }),
     ];

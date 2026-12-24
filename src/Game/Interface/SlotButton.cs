@@ -58,6 +58,9 @@ internal sealed partial class SlotButton : Control
     /// <summary>It has no ground of its own until the mouse comes, because it shares one with the buttons beside it.</summary>
     public bool IsBare { get; init; }
 
+    /// <summary>It stands on the world with no plate below it, so nothing shows through it.</summary>
+    public bool IsAlone { get; init; }
+
     /// <summary>The words of its key. The player can change the key while the button is there.</summary>
     public string KeyName
     {
@@ -118,7 +121,7 @@ internal sealed partial class SlotButton : Control
         var at = new Rect2(Vector2.Zero, Size).Grow(-1);
         if (_isDown || _isActive || _isHovered || !IsBare)
         {
-            var fill = _isDown ? Style.StoneDown : _isActive ? Style.StoneActive : new Color(Style.StoneLight, _isHovered ? 1 : 0.45f);
+            var fill = _isDown ? Style.StoneDown : _isActive ? Style.StoneActive : new Color(Style.StoneLight, _isHovered ? 1 : IsAlone ? 0.95f : 0.45f);
             DrawStyleBox(Style.Box(fill, _isActive || _isHovered ? Style.Terracotta : Style.Line, Style.Round), at);
         }
         if (_picture != null)

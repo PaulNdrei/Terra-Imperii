@@ -21,11 +21,14 @@ internal sealed class ShownBody
 
     public float Direction { get; set; }
 
+    /// <summary>How much of a stranger is there, from 0 to 1. Fog of war takes a stranger away softly.</summary>
+    public float Shown { get; set; }
+
     public Move Motion { get; set; }
 
     public Look? Look { get; set; }
 
-    public int Age { get; set; }
+    public (int Age, bool? IsWarm) Seen { get; set; }
 
     public float Progress { get; set; }
 }

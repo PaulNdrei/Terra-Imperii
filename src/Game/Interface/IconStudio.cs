@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Buildings;
+using Terra.Game.Water;
 using Terra.Game.Goods;
 using Terra.Game.People;
 using Terra.Game.Shell;
@@ -20,6 +21,7 @@ internal sealed partial class IconStudio : Node
     private readonly List<(SubViewport Room, ImageTexture Photo, int Frame)> _open = [];
     private readonly StandardMaterial3D _paint = new() { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1 };
     private readonly ShaderMaterial _road;
+    private readonly ShaderMaterial[] _canal = [];
     private readonly Queue<(int Id, Look Look, ImageTexture Photo)> _portraits = [];
     private ImageTexture? _sitting;
     private Image? _shadow;
@@ -37,6 +39,11 @@ internal sealed partial class IconStudio : Node
     {
         _road = paints.Make("res://Buildings/road.gdshader");
         _road.SetShaderParameter("is_photo", true);
+        _canal = [paints.Make("res://Water/bank.gdshader"), paints.Make("res://Water/canal_water.gdshader")];
+        foreach (var material in _canal)
+        {
+            material.SetShaderParameter("is_photo", true);
+        }
     }
 
     /// <summary>A building as the city makes it.</summary>
@@ -46,9 +53,17 @@ internal sealed partial class IconStudio : Node
     public Texture2D Of(Building building) => Of(building.Type, building.Builders);
 
     private ImageTexture Of(BuildingType type, Civilization builders) => Photo(
-        (type, builders), () => type == BuildingType.Road ? Road() : House(BuildingModel.Of(type, builders)), type == BuildingType.Road ? 0.75f : 0.6f);
+        (type, builders),
+        () => type switch { BuildingType.Road => Road(), BuildingType.Canal => CanalMesh.Photo(_canal), _ => House(BuildingModel.Of(type, builders)) },
+        type is BuildingType.Road or BuildingType.Canal ? 0.75f : 0.6f);
 
-    public Texture2D Of(Good good) => Photo(good, () => Heap(good), good is Good.Water ? 0.2f : 0.55f);
+    /// <summary>A good as the city makes it.</summary>
+    public Texture2D Of(Good good) => Of(good, CityLook.Civilization);
+
+    /// <summary>A good of a people. Two peoples with the same look share the photo.</summary>
+    public Texture2D Of(Good good, Civilization people) => Of(GoodLooks.Of(good, people));
+
+    private ImageTexture Of(GoodLook look) => Photo(look, () => HeapOf(look), look.Tilt);
 
     /// <summary>A person from the chest up.</summary>
     public Texture2D Of(int id, Look look)
@@ -201,21 +216,20 @@ internal sealed partial class IconStudio : Node
         return node;
     }
 
-    private Node3D Heap(Good good)
+    private Node3D HeapOf(GoodLook look)
     {
         var node = new Node3D();
-        if (good is Good.Grain or Good.Flour)
+        if (look.Photo is { } photo)
         {
-            // In the world both are a sack. On a small button, the two sacks would look the same.
-            node.AddChild(new MeshInstance3D { Mesh = good == Good.Grain ? GoodMeshes.Ears() : GoodMeshes.OpenSack(), MaterialOverride = _paint });
+            node.AddChild(new MeshInstance3D { Mesh = GoodLook.Built(photo), MaterialOverride = _paint });
             return node;
         }
-        var count = good switch { Good.Wood => 3, Good.Stone => 1, _ => 1 };
-        foreach (var place in Stacks.Of(good, count * GoodMeshes.Units(good), 5, good == Good.Wood ? new(2, 1, 2) : new(1, 1, 1)))
+        var isLogs = look.Heap == Heap.Logs;
+        foreach (var place in Stacks.Of(look, isLogs ? 3 : look.Units, 5, isLogs ? new(2, 1, 2) : new(1, 1, 1)))
         {
             // One log would be a thin line, so the picture shows a short one.
-            var squeeze = good == Good.Wood ? new Vector3(0.55f, 1, 1) : Vector3.One;
-            node.AddChild(new MeshInstance3D { Mesh = GoodMeshes.Of(good), MaterialOverride = _paint, Transform = place.Place.Scaled(squeeze) });
+            var squeeze = isLogs ? new Vector3(0.55f, 1, 1) : Vector3.One;
+            node.AddChild(new MeshInstance3D { Mesh = look.Mesh, MaterialOverride = _paint, Transform = place.Place.Scaled(squeeze) });
         }
         return node;
     }

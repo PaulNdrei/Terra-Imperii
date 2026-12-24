@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Goods;
 using Terra.Game.Net;
 using Terra.Game.Play;
 using Terra.Play.Cities;
@@ -183,9 +184,8 @@ internal sealed partial class TopBar : HFlowContainer
             amount.CustomMinimumSize = new(24, 0);
             _goods[good] = amount;
             var part = TipLayer.For(Style.Row(3, Picture(studio.Of(good), PictureSide), amount), () => GoodTip(good));
-            if (good is Good.Wool or Good.Clothes)
+            if (GoodLooks.Of(good, Culture.Of(_play.World)).IsLate)
             {
-                // A village knows nothing of wool, and the bar has little room.
                 part.Visible = false;
                 _late[good] = part;
             }
@@ -321,8 +321,11 @@ internal sealed partial class TopBar : HFlowContainer
     }
 
     private Tip NeighborTip() => _play.Neighbor is { } city
-        ? new(RelationWords.Name(_play.World, city), RelationWords.Summary(_play.World, Texts, city), Texts["page.help"], Key: Texts.KeyOf(KeyActions.Neighbors))
+        ? new(NeighborNews.Name(_play.Whole, Texts, city), NeighborNews.Summary(_play.Whole, Texts, city), Texts["page.help"], Key: Texts.KeyOf(KeyActions.Neighbors))
         : new("");
+
+    // Null before the first look, so an opened game has no old news.
+    private bool? _isFound;
 
     private void ShowNeighbor()
     {
@@ -331,8 +334,15 @@ internal sealed partial class TopBar : HFlowContainer
         {
             return;
         }
-        var level = RelationWords.LevelOf(_play.World, city);
-        _neighborName.Text = RelationWords.Name(_play.World, city);
+        var level = RelationWords.LevelOf(_play.Whole, city);
+        _neighborName.Text = NeighborNews.Name(_play.Whole, Texts, city);
+        var isFound = NeighborNews.Place(_play.Whole, city) is not null;
+        if (isFound && _isFound == false)
+        {
+            _play.Say(Texts["said.found", NeighborNews.Name(_play.Whole, Texts, city)]);
+        }
+        _isFound = isFound;
+        _neighborFace.Visible = NeighborNews.IsMet(_play.Whole, city);
         (_neighborFace.Sign, _neighborFace.Color) = (Style.FaceOf(level), Style.Of(level));
         _neighbor!.IsActive = _play.IsRelationOpen;
     }

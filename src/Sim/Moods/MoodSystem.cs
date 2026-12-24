@@ -27,7 +27,7 @@ public sealed class MoodSystem : ISystem
     private const int VeryIll = 400;
 
     // In metres.
-    private const int NearWater = 60;
+    public const int NearWater = 60;
     private const int FarWater = 150;
     private const int LongWalk = 100;
 
@@ -58,13 +58,9 @@ public sealed class MoodSystem : ISystem
         {
             Add(MoodCause.Hungry, needs.Food == 0 ? -50 : -35);
         }
-        else if (needs.LastMeal == Good.Bread)
+        else if (GoodKinds.Of(needs.LastMeal).Meal is { } meal)
         {
-            Add(MoodCause.Bread, 10);
-        }
-        else
-        {
-            Add(MoodCause.Porridge, -5);
+            Add(meal.Cause, meal.Mood);
         }
         if (needs.Sleep < Tired)
         {

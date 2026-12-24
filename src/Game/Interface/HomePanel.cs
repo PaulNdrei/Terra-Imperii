@@ -36,8 +36,10 @@ internal sealed partial class SelectionPanel
             }
         });
         var food = Style.Row(4);
-        food.AddChild(Supply(home, Good.Bread));
-        food.AddChild(Supply(home, Good.Grain));
+        foreach (var good in GoodKinds.Foods)
+        {
+            food.AddChild(Supply(home, good));
+        }
         food.AddChild(Live(Style.Text("", Style.Body, Style.SoftInk), () => World.Has<Building>(home) ? HomeWords.Food(World, Texts, home.Id) : ""));
         var words = Style.Text("", Style.Body);
         _live.Add(() =>

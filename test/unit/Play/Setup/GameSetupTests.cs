@@ -1,6 +1,7 @@
 using Terra.Play.Setup;
 using Terra.Play.Words;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -33,6 +34,26 @@ public sealed class GameSetupTests
         Assert.Throws<ArgumentException>(() => setup[GameSetup.People] = "Atlantis");
     }
 
+    [Theory]
+    [InlineData("known", "all", true, false)]
+    [InlineData("known", "fog", true, true)]
+    [InlineData("explore", "all", false, false)]
+    [InlineData("explore", "fog", false, true)]
+    public void The_map_and_the_view_reach_the_game_together(string map, string sight, bool isMapKnown, bool hasFog)
+    {
+        var setup = New(Rome);
+        (setup[GameSetup.Map], setup[GameSetup.Sight]) = (map, sight);
+        Assert.Equal(new Vision(isMapKnown, hasFog), setup.Choose(12, 0).Vision);
+    }
+
+    [Fact]
+    public void Only_a_real_choice_stays_in_the_memory()
+    {
+        var setup = New(Rome);
+        setup[GameSetup.Sight] = "fog";
+        Assert.Equal(["fog"], setup.Choices.Select(setup.MemoryOf).Where(memory => memory.Length > 0));
+    }
+
     [Fact]
     public void The_surprise_comes_from_the_number_of_a_new_land_and_from_the_luck_on_a_real_place()
     {
@@ -52,7 +73,7 @@ public sealed class GameSetupTests
     public void It_begins_with_the_last_game_and_a_strange_memory_gives_the_first_option()
     {
         var last = new Dictionary<string, string> { [GameSetup.Place] = "naples", [GameSetup.People] = "Atlantis", [GameSetup.Neighbor] = "none" };
-        Assert.Equal(GameChoices.At("naples"), new GameSetup([Rome], key => last[key]).Choose(1, 1));
+        Assert.Equal(GameChoices.At("naples"), new GameSetup([Rome], key => last.GetValueOrDefault(key, "")).Choose(1, 1));
     }
 
     [Fact]

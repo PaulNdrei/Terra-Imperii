@@ -24,6 +24,7 @@ public enum BuildingType : byte
     TrainingGround,
     Sheepfold,
     Weaver,
+    Canal,
 }
 
 /// <summary>What the workers of a building make in it.</summary>
@@ -97,7 +98,7 @@ public static class BuildingKinds
             Jobs = 3,
             Skill = Skill.Farming,
             NeedsTool = true,
-            Gathers = Good.Grain,
+            Gathers = Good.Grain, // A people can have its own crop: see PeopleKind.Grow.
             OutputLimit = 40,
         },
         // Mill
@@ -159,10 +160,15 @@ public static class BuildingKinds
             Recipe = new(Deed.Weave, Amounts.Of((Good.Wool, 1)), Good.Clothes, 1, 20_000),
             OutputLimit = 12,
         },
+        // Canal: one cell. It takes no goods, only the work to dig it.
+        new(1, 1, Amounts.Empty, 6_000, 1_000) { Open = true },
     ];
 
     /// <summary>The numbers of a building as these people make it.</summary>
     public static BuildingKind Of(BuildingType type, Civilization builders) => PeopleKinds.Of(builders).Of(type);
+
+    /// <summary>It lies open on the ground, such as a road. This is the same for each people.</summary>
+    public static bool IsOpen(BuildingType type) => Shared(type).Open;
 
     /// <summary>
     /// The row that a people can take or change. Only their tables read it: a price or a job always belongs to a people.

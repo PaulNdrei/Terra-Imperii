@@ -107,8 +107,11 @@ public enum NoticeKind : byte
     /// <summary>Our messenger is home with a no. The page says what the neighbor wants.</summary>
     DealRefused,
 
-    /// <summary>What a deal needs is not there any more. It is over, and nobody broke a word.</summary>
+    /// <summary>What an accepted deal needs is not there any more, so it did not begin.</summary>
     DealLapsed,
+
+    /// <summary>One part of a deal cannot happen any more, and it is nobody's fault.</summary>
+    PartLapsed,
     WeBrokeADeal,
     TheyBrokeADeal,
 

@@ -1,4 +1,4 @@
-using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -13,10 +13,14 @@ public static class Placement
 {
     /// <param name="world">The world.</param>
     /// <param name="building">The planned building.</param>
-    /// <param name="instead">A building that goes away first, or nothing.</param>
     /// <param name="city">The city that builds. Its people must know how, and they must know the land.</param>
-    public static Refusal Check(World world, Building building, Entity instead = default, int city = Ownership.FirstCity)
+    /// <param name="instead">A building that goes away first, or nothing.</param>
+    public static Refusal Check(World world, Building building, int city, Entity instead = default)
     {
+        if (!Culture.PeopleOf(world, city).Builds(building.Type))
+        {
+            return Refusal.NotOfThisPeople;
+        }
         var known = KnowledgeRules.Check(world, building.Type, city);
         if (known != Refusal.None)
         {

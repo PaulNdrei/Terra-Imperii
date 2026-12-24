@@ -1,6 +1,7 @@
 using Terra.Net.Sharing;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
@@ -244,7 +245,7 @@ public sealed class LockstepTests
         return (from r in Enumerable.Range(-20, 40)
                 from c in Enumerable.Range(-20, 40)
                 let hut = new PlaceBuilding(BuildingType.Hut, start.C + c, start.R + r, 0)
-                where Placement.Check(world, new(hut.Type, hut.Column, hut.Row, hut.Turn)) == Refusal.None
+                where Placement.Check(world, new(hut.Type, hut.Column, hut.Row, hut.Turn), Ownership.FirstCity) == Refusal.None
                 select hut).First();
     }
 }

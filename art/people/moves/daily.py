@@ -36,7 +36,7 @@ def head_up(pose, degrees=8):
 def lower_arms(pose, side, degrees):
     sign = 1 if side == "L" else -1
     turn = times(pose["Chest"], times(around((0, 1, 0), degrees * sign), back(pose["Chest"])))
-    for bone in ("UpperArm", "LowerArm", "Hand", "Fingers"):
+    for bone in ("UpperArm", "LowerArm", "Hand", "Fingers", "Tips", "Thumb"):
         pose[bone + side] = times(turn, pose[bone + side])
 
 
@@ -97,7 +97,7 @@ def _with(base, seconds, change):
 def lean(pose, side=0.0, bend=0.0):
     """Turns the back and the arms, and leaves the legs."""
     turn = euler(bend, 0, side)
-    for name in ("Spine", "Chest", "Neck", "Head", *(b + s for s in "LR" for b in ("Shoulder", "UpperArm", "LowerArm", "Hand", "Fingers"))):
+    for name in ("Spine", "Chest", "Neck", "Head", *(b + s for s in "LR" for b in ("Shoulder", "UpperArm", "LowerArm", "Hand", "Fingers", "Tips", "Thumb"))):
         pose[name] = times(turn if name != "Spine" else euler(bend / 2, 0, side / 2), pose[name])
 
 

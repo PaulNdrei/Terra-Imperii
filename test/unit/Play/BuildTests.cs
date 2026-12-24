@@ -2,6 +2,7 @@ using System.Text.Json;
 using Terra.Play.Build;
 using Terra.Play.Goods;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -58,7 +59,7 @@ public sealed class BuildTests
         Sights.Begin(town.World, new(IsMapKnown: false, HasFog: true));
         var reasons = Enumerable.Range(0, 64 * 64).Where(i => i % 3 == 0)
             .Select(i => Draft.At(town.World, BuildingType.Farm, SmallTown.At(i % 64, i / 64), 0))
-            .Where(draft => Placement.Check(town.World, draft.Building) == Refusal.None).Select(draft => draft.Reason).Distinct().Order().ToArray();
+            .Where(draft => Placement.Check(town.World, draft.Building, Ownership.FirstCity) == Refusal.None).Select(draft => draft.Reason).Distinct().Order().ToArray();
         Assert.Equal([Refusal.None, Refusal.NotSeen], reasons);
     }
 
@@ -185,8 +186,8 @@ public sealed class BuildTests
         {
             root = Path.GetDirectoryName(root)!;
         }
-        foreach (var (type, civilization) in Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Road)
-            .SelectMany(type => Enum.GetValues<Civilization>().Select(civilization => (type, civilization))))
+        foreach (var (type, civilization) in Enum.GetValues<Civilization>()
+            .SelectMany(civilization => PeopleKinds.Of(civilization).Buildings.Select(type => (type, civilization))).Where(item => item.type != BuildingType.Road))
         {
             var file = File.ReadAllBytes(Path.Combine(root, "src", "Game", "Buildings", "Models", $"{ModelNames.Of(type, civilization)}.glb"));
             using var json = JsonDocument.Parse(file.AsMemory(20, BitConverter.ToInt32(file, 12)));

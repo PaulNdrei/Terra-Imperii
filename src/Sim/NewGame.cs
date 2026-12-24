@@ -59,7 +59,7 @@ public static class NewGame
         if (NeighborSite.Find(world) is { } place)
         {
             var city = world.Create();
-            world.Set(city, new City(NeighborSite.Name(seed), place));
+            world.Set(city, new City(NeighborSite.Name(PeopleKinds.Of(neighbor), seed), place));
             world.Set(city, Character.Create(seed));
             Culture.Settle(world, neighbor, city.Id);
             Village.Settle(world, seed, city.Id);

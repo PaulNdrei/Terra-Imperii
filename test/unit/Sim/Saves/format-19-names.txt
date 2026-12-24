@@ -222,6 +222,7 @@ enum Terra.Sim.Core.Refusal
   OutOfBreath
   OutsideTheMap
   SomethingInTheWay
+  TooCold
   TooFar
   TooFarFromTheFarm
   TooLarge

@@ -70,6 +70,10 @@ public static class Visits
         {
             return Refusal.NoRoom;
         }
+        if (Clock.IsNight(world.Now) && WinterWalk.IsTooCold(world, person, WinterWalk.Round))
+        {
+            return Refusal.TooCold;
+        }
         Orders.OrderSystem.Stop(world, person);
         world.Set(person, new Visit(pastime.Deed, building.Id, number, OrderedRounds, ByOrder: true));
         return Refusal.None;

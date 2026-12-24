@@ -56,7 +56,8 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
         {
             return false;
         }
-        if (world.Has<Doing>(person) || (Step(person, visit) is { } act && ActionRules.Start(world, person, act) == Refusal.None))
+        if (!WinterWalk.IsOver(world, ways, person, visit)
+            && (world.Has<Doing>(person) || (Step(person, visit) is { } act && ActionRules.Start(world, person, act) == Refusal.None)))
         {
             return true;
         }
@@ -98,7 +99,7 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
         List<(Pastime? Pastime, Entity Place, int Weight)> choices = [(null, default, FriendWeight)];
         foreach (var pastime in PastimeKinds.Of(Culture.OfThing(world, person)))
         {
-            if (Nearest(person, pastime, from) is { } place)
+            if (Nearest(person, pastime, from) is { } place && WinterWalk.HasTime(world, ways, person, world.Get<Building>(place).Entrance))
             {
                 choices.Add((pastime, place, pastime.Weight + (Misses(person, pastime) ? Wish : 0)));
             }

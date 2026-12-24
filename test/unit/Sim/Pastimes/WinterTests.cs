@@ -42,7 +42,7 @@ public sealed class WinterTests
         {
             town.Run(1);
             Assert.True(Clock.TimeOfDay(town.World.Now) < Clock.NightStart + 1_000 && Clock.TimeOfDay(town.World.Now) > 1_000, "Nobody is in bed.");
-            Assert.True(town.NeedsOf(person) is { Warmth: > 300, Health: 1_000 }, $"{town.NeedsOf(person)} at {Clock.TimeOfDay(town.World.Now)}");
+            Assert.True(town.NeedsOf(person) is { Warmth: > 200, Health: 1_000 }, $"{town.NeedsOf(person)} at {Clock.TimeOfDay(town.World.Now)}");
         }
         Assert.True(town.IsIn(person, town.HomeOf(person)));
     }

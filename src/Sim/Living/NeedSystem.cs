@@ -109,13 +109,16 @@ public sealed class NeedSystem : ISystem
         }
         if (Garment.IsWarm(world, person))
         {
-            return Clock.IsNight(world.Now) ? -WinterNightInClothes : -WinterDayInClothes;
+            return Clock.IsNight(world.Now) ? -ColdOfNight(world, person) : -WinterDayInClothes;
         }
         // A warm meal and dry clothes at home help through the day outside. One late evening must not kill.
-        return Clock.IsNight(world.Now) ? -WinterNight
+        return Clock.IsNight(world.Now) ? -ColdOfNight(world, person)
             : home != default && Hearth.HasFuel(world, home) ? -WinterDay
             : -WinterDayWithNoFuel;
     }
+
+    /// <summary>The warmth that a winter night outside takes in one <see cref="Interval"/>.</summary>
+    internal static int ColdOfNight(World world, Entity person) => Garment.IsWarm(world, person) ? WinterNightInClothes : WinterNight;
 
     private static int Within(int value) => Math.Clamp(value, 0, Needs.Full);
 }

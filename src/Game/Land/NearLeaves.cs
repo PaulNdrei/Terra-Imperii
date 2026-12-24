@@ -3,8 +3,8 @@ using Godot;
 namespace Terra.Game.Land;
 
 /// <summary>
-/// The leaves of a tree or a bush next to the camera. They lie on the faces of the crown like the tiles of a roof, so they never
-/// float, and the plant keeps its outline when its detail changes. Each kind has its own form of leaf.
+/// The leaves of a tree or a bush next to the camera. They lie on the faces of the crown like the tiles of a roof, so they
+/// never float, and the plant keeps its outline when its detail changes. Each kind has its own form of leaf.
 /// </summary>
 internal static class NearLeaves
 {
@@ -30,7 +30,7 @@ internal static class NearLeaves
     /// <param name="Spread">The largest turn to the side, in radians.</param>
     /// <param name="Rise">1 when the leaves point up the crown, and -1 when they hang.</param>
     /// <param name="Below">The part of the leaves that also grows on the lower side.</param>
-    /// <param name="Silver">How much of the pale back of a leaf the wind can show.</param>
+    /// <param name="Silver">The most of the pale back that a leaf shows.</param>
     /// <param name="IsRound">A round leaf has two more triangles than a pointed one.</param>
     public readonly record struct Form(
         float Dense, float Long, float Wide, float Shoulder, float Lift, float Spread, float Rise, float Below = 1, float Silver = 0, bool IsRound = false);
@@ -75,12 +75,13 @@ internal static class NearLeaves
                 count++;
                 var (u, v) = (Mathf.PosMod(count * 0.7548777f, 1), Mathf.PosMod(count * 0.5698403f, 1));
                 (u, v) = u + v > 1 ? (1 - u, 1 - v) : (u, v);
+
                 Vector3 At(IReadOnlyList<Vector3> values) => values[a] + ((values[b] - values[a]) * u) + ((values[c] - values[a]) * v);
                 var place = At(points);
                 if (open(place) is >= 0 and var free)
                 {
                     var color = (colors[a] + ((colors[b] - colors[a]) * u) + ((colors[c] - colors[a]) * v)) * Mathf.Lerp(GapDark, 1.08f, free);
-                    var sway = Mathf.Lerp(sculpt.SwayOf(a), sculpt.SwayOf(b), u);
+                    var sway = (sculpt.SwayOf(a) * (1 - u - v)) + (sculpt.SwayOf(b) * u) + (sculpt.SwayOf(c) * v);
                     var round = At(sculpt.Normals).Normalized();
                     Leaf(sculpt, form, count, place, (face + (round * 0.4f)).Normalized(), round, color, sway, top);
                 }
@@ -88,32 +89,32 @@ internal static class NearLeaves
         }
     }
 
-    private static void Leaf(Sculpt sculpt, Form form, int seed, Vector3 root, Vector3 out1, Vector3 normal, Color color, float sway, float top)
+    private static void Leaf(Sculpt sculpt, Form form, int seed, Vector3 root, Vector3 away, Vector3 normal, Color color, float sway, float top)
     {
         float Any(int layer) => SoftNoise.Hash(seed, 7, layer);
-        if (out1.Y < -0.1f && Any(180) > form.Below)
+        if (away.Y < -0.1f && Any(180) > form.Below)
         {
             return;
         }
 
         // On the top of a crown there is no up and no down, so the leaves go to all sides.
-        var level = Mathf.Abs(out1.Y);
+        var level = Mathf.Abs(away.Y);
         var free = new Vector3(Mathf.Cos(Any(181) * Mathf.Tau), 0, Mathf.Sin(Any(181) * Mathf.Tau));
         var way = (Vector3.Up * form.Rise * (1 - level)) + (free * level * 0.7f);
-        way = (way - (out1 * way.Dot(out1))).Normalized().Rotated(out1, (Any(182) - 0.5f) * 2 * form.Spread);
+        way = (way - (away * way.Dot(away))).Normalized().Rotated(away, (Any(182) - 0.5f) * 2 * form.Spread);
 
         // At the foot of a crown the leaves are shorter, or they look like a skirt.
         var size = form.Long * (0.72f + (Any(183) * 0.56f)) * Mathf.Lerp(0.45f, 1, Mathf.Min(1, sway * 3));
-        var forward = (way + (out1 * form.Lift * (0.6f + (Any(184) * 0.8f)))).Normalized() * size;
+        var forward = (way + (away * form.Lift * (0.6f + (Any(184) * 0.8f)))).Normalized() * size;
         forward *= Mathf.Min(1, (top - root.Y) / Mathf.Max(forward.Y, 0.001f));
-        var side = forward.Cross(out1).Normalized().Rotated(way, (Any(185) - 0.5f) * 0.9f) * size * form.Wide / 2;
+        var side = forward.Cross(away).Normalized().Rotated(way, (Any(185) - 0.5f) * 0.9f) * size * form.Wide / 2;
 
         var tone = 0.88f + (Any(187) * 0.35f);
         var light = color.Lerp(SilverBack, form.Silver * Any(186) * Any(186));
         light = new(light.R * tone, light.G * tone, light.B * tone, 1);
         var dark = new Color(light.R * RootDark, light.G * RootDark, light.B * RootDark, 1);
         var more = Mathf.Min(1, sway + 0.12f);
-        var start = sculpt.Add(root - (out1 * 0.03f), normal, dark, sway);
+        var start = sculpt.Add(root - (away * 0.03f), normal, dark, sway);
         var tip = sculpt.Add(root + forward, normal, light.Lightened(0.06f), more);
         var left = sculpt.Add(root + (forward * form.Shoulder) + side, normal + (side * 0.5f / size), light, more);
         var right = sculpt.Add(root + (forward * form.Shoulder) - side, normal - (side * 0.5f / size), light, more);

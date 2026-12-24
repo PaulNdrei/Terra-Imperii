@@ -81,4 +81,7 @@ public enum Refusal : byte
 
     /// <summary>Without this bridge, people or goods stay on the other bank for ever.</summary>
     OnlyWayOver,
+
+    /// <summary>In winter, the warmth of the person does not last for this walk and the way home.</summary>
+    TooCold,
 }

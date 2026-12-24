@@ -140,7 +140,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
     private void Show(double at)
     {
         var pose = Trip.At(at);
-        camera.Show(View(at));
+        camera.Lead(View(at));
         WorldClock.Shown = new((float)(pose.Hour % 24 / 24), (float)pose.Year, pose.Hour / 24 / 2);
 
         // From the street, the houses are whole. From above, the near ones open as in the game.

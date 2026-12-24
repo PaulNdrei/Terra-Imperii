@@ -2,6 +2,7 @@ using System.Collections;
 using Terra.Sim.Buildings;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Pastimes;
 
 namespace Terra.Sim.Civilizations;
 
@@ -58,6 +59,9 @@ public sealed class PeopleKind
 
     /// <summary>What they can find alone. A piece that is not here comes only from another city.</summary>
     public IReadOnlyList<BookRow> Book { get; }
+
+    /// <summary>Where they go in their free time.</summary>
+    public IReadOnlyList<Pastime> Pastimes { get; init; } = PastimeKinds.Shared;
 
     /// <summary>
     /// The workplaces between the field and the meal, such as the farm, the mill and the bakery. The last one makes the

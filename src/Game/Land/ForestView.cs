@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Shell;
 using Terra.Sim.Terrain;
 using Tree = Terra.Sim.Terrain.Tree;
 using SimWorld = Terra.Sim.Core.World;
@@ -16,8 +17,8 @@ internal sealed partial class ForestView : Node3D
     private static readonly StringName Thinning = "thinning leaves";
     private static readonly StringName Limbs = "limbs";
 
-    // The distances where a tree changes its detail.
-    private static readonly float[] Limits = [48, 105, 225];
+    // The distances where a tree changes its detail. The first two have many leaves, and the most triangles.
+    private static readonly float[] Limits = [NearLeaves.Whole, NearLeaves.End, 105, 225];
 
     // A simple shape makes the shadow, because the sun draws each shadow up to four times. From here it is one ball.
     private const float ShadowLimit = 240;
@@ -28,6 +29,9 @@ internal sealed partial class ForestView : Node3D
     private readonly DetailShape[][][] _details = new DetailShape[Enum.GetValues<TreeShape>().Length][][];
     private readonly DetailShape[][][] _shadows = new DetailShape[Enum.GetValues<TreeShape>().Length][][];
     private readonly Dictionary<(int, int), (long Mark, TreeTile Node)> _tiles = [];
+
+    // The last detail of each tree that is not in a tile any more, by its number.
+    private readonly Dictionary<int, int> _last = [];
     private long _shown = -1;
     private (bool Crown, bool Thinning, bool Limbs) _parts = BareTrees.Shown(0);
 
@@ -47,7 +51,7 @@ internal sealed partial class ForestView : Node3D
             var details = new DetailShape[TreeMeshes.Details][];
             for (var detail = 0; detail < details.Length; detail++)
             {
-                var paint = detail == 0 ? near : material;
+                var paint = detail <= 1 ? near : material;
                 var leaves = new DetailShape(TreeMeshes.Make(shape, detail), paint, changing);
                 details[detail] = BareTrees.Is(shape) && detail < BareTrees.Details
                     ?
@@ -123,6 +127,11 @@ internal sealed partial class ForestView : Node3D
                 {
                     continue;
                 }
+                var left = trees.Select(tree => tree.Id).ToHashSet();
+                foreach (var tree in old.Node.Trees.Where(tree => !left.Contains(tree.Id)))
+                {
+                    _last[tree.Id] = old.Node.DetailOf(tree) ?? 0;
+                }
                 old.Node.QueueFree();
             }
             var node = new TreeTile(this, trees, old.Node);
@@ -140,6 +149,16 @@ internal sealed partial class ForestView : Node3D
     /// <summary>The shapes of one detail: the crown with its trunk, and then the limbs and the thin crown of a
     /// tree that is bare in winter.</summary>
     public DetailShape[] ShapesOf(TreeShape shape, int detail) => _details[(int)shape][detail];
+
+    /// <summary>
+    /// The detail that a tree shows, or the last one that it had when it is gone. The distance alone is not enough,
+    /// because a tree near a limit keeps the detail that it had before.
+    /// </summary>
+    public int DetailOf(PlantedTree tree, float distance)
+    {
+        var shown = _last.Remove(tree.Id, out var last) ? last : _tiles.GetValueOrDefault(TileOf(tree)).Node?.DetailOf(tree);
+        return shown ?? Limits.Count(limit => distance > limit * Picture.Details.PlantReach);
+    }
 
     /// <summary>The simple shape that makes the shadow of a near tree.</summary>
     public Mesh ShadowOf(TreeShape shape) => _shadows[(int)shape][0][0].Mesh;
@@ -182,6 +201,7 @@ internal sealed partial class ForestView : Node3D
     private sealed partial class TreeTile : Node3D
     {
         private readonly Dictionary<TreeShape, DetailCopies[]> _shapes = [];
+        private readonly ForestView _forest = null!;
 
         public TreeTile()
         {
@@ -189,11 +209,16 @@ internal sealed partial class ForestView : Node3D
 
         public TreeTile(ForestView forest, List<PlantedTree> trees, TreeTile? old = null)
         {
+            (_forest, Trees) = (forest, trees);
             foreach (var group in trees.GroupBy(tree => tree.Shape))
             {
                 var parts = _shapes[group.Key] = forest.Copies(group.Key, [.. group.Select(forest.CopyOf)], old?._shapes.GetValueOrDefault(group.Key));
                 Array.ForEach(parts, part => AddChild(part));
             }
         }
+
+        public List<PlantedTree> Trees { get; } = [];
+
+        public int? DetailOf(PlantedTree tree) => _shapes.GetValueOrDefault(tree.Shape)?[0].DetailAt(_forest.CopyOf(tree).Place);
     }
 }

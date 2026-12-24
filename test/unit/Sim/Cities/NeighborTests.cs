@@ -190,6 +190,32 @@ public sealed class NeighborTests
         Assert.Equal(BuildingType.WoodCamp, CampOf(town, city).Type);
     }
 
+    // The trees stand on this bank, and all the ground around them is too steep for a camp.
+    [Fact]
+    public void A_camp_over_the_river_is_better_than_none()
+    {
+        var (town, city) = ByTheRiver((c, r) => 5_000 + (420 * (Math.Clamp(c - 70, 0, 28) + (c > River ? 0 : Math.Max(0, r - 58)))));
+        for (var row = 76; row < 84; row++)
+        {
+            town.Tree(River - 2, row);
+        }
+        Assert.InRange(CampOf(town, city).Column, River + 1, 110);
+    }
+
+    // The whole own bank is too steep for each building.
+    [Fact]
+    public void The_mayor_builds_over_the_river_when_nothing_fits_on_the_own_bank()
+    {
+        const int river = 84;
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 40), (Good.Bread, 60)],
+            ground: (c, r) => c == river && r > 4 ? Ground.River : Ground.Grass,
+            height: (c, r) => 5_000 + (c > river ? 800 * Math.Max(0, r - 5) : 0));
+        town.World.Destroy(Ownership.All<Building>(town.World, city).Single(item => item.Component.Type == BuildingType.Well).Entity);
+        town.Until(() => Has(town, city, BuildingType.Well), 500);
+        var well = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Well);
+        Assert.InRange(well.Column, 0, river - 1);
+    }
+
     private const int River = 98;
 
     // The only way over the river is far in the north.

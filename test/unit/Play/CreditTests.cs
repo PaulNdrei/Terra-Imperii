@@ -16,7 +16,8 @@ public sealed class CreditTests
     {
         var keys = Credits.All.Select(credit => $"credits.for.{credit.Id}")
             .Concat(Credits.Groups.Select(group => $"credits.{group.Id}"))
-            .Concat(Credits.Groups.Where(group => group.HasNote).Select(group => $"credits.{group.Id}.note"));
+            .Concat(Credits.Groups.Where(group => group.HasNote).Select(group => $"credits.{group.Id}.note"))
+            .Append("credits.licenses");
         Assert.Equal([], keys.Where(key => !English.Has(key)));
     }
 

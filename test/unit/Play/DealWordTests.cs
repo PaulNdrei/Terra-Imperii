@@ -12,6 +12,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Sight;
+using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Deals;
 using Xunit;
 
@@ -63,18 +64,66 @@ public sealed class DealWordTests
     {
         var town = new DealTown();
         var draft = new DealDraft(town.City);
-        foreach (var good in GoodKinds.Traded.Where(good => good != Good.Wood).Take(5))
+        for (var place = 1; place <= 5; place++)
         {
-            draft.Change(true, DealPart.Goods(good, 1), 1);
+            draft.Toggle(true, DealPart.Land(place));
         }
         draft.Toggle(true, DealPart.View);
-        Assert.Equal((DealParts.Most, "They will"), (draft.Gives.Items.Count, DealWords.Hint(town.World, English, draft)[..9]));
+        Assert.Equal((DealParts.Most, "They"), (draft.Gives.Items.Count, DealWords.Hint(town.World, English, draft)[..4]));
         var before = draft.Gives;
         draft.Change(true, Wood, 1);
         Assert.Equal(before, draft.Gives);
         Assert.Equal("No more than 6 things fit on one side.", DealWords.Hint(town.World, English, draft));
         draft.Toggle(true, DealPart.View);
-        Assert.Equal("They will", DealWords.Hint(town.World, English, draft)[..9]);
+        Assert.Equal("They", DealWords.Hint(town.World, English, draft)[..4]);
+
+        // Goods of each season must fit in it.
+        draft.Clear();
+        draft.Change(true, Wood, 9);
+        draft.ChangeRhythm();
+        Assert.Equal(DealPart.MostEachSeason, draft.Chosen(true, Wood)!.Loads);
+        Assert.Equal("No more than 4 trips in one season.", DealWords.Hint(town.World, English, draft));
+    }
+
+    [Fact]
+    public void The_page_says_what_a_broken_word_costs()
+    {
+        var town = new DealTown();
+        var paid = town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Tribute(Good.Stone, 1));
+        DealLine Row() => DealWords.Rows(town.World, English, town.City).Single(row => row.Id == paid.Id);
+        Assert.True(Row().IsBreach);
+        town.Until(() => town.World.All<Promise>().All(item => item.Component.Giver != 0), 2 * DealTown.Day);
+
+        // We did our part, so we can let them go.
+        Assert.False(Row().IsBreach);
+        Assert.Contains("nobody is angry", Row().Cost, StringComparison.Ordinal);
+        Assert.DoesNotContain("doors", DealWords.Cost(town.World, English, false), StringComparison.Ordinal);
+        Assert.Contains("doors", DealWords.Cost(town.World, English, true), StringComparison.Ordinal);
+
+        // With one neighbor, nobody else hears of it.
+        Assert.DoesNotContain("other cities", DealWords.Cost(town.World, English, true), StringComparison.Ordinal);
+        town.Town.City(60, 20, "Cumae");
+        Assert.Contains("other cities", DealWords.Cost(town.World, English, true), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_last_end_is_not_always_the_last_row()
+    {
+        var town = new DealTown();
+        town.Agree(0, [DealPart.Goods(Good.Wood, 1)]);
+        town.Agree(town.City, [DealPart.Peace]);
+        var rows = DealWords.Rows(town.World, English, town.City);
+        Assert.True(rows[0].End > rows[1].End);
+        Assert.Equal(rows[0].Until, DealWords.LastEnd(rows));
+    }
+
+    [Fact]
+    public void A_notice_about_a_deal_opens_the_page_with_the_reason()
+    {
+        Terra.Play.Words.Notice Of(NoticeKind kind) => new("", 0, Key: $"notice.{kind}");
+        Assert.All((NoticeKind[])[NoticeKind.DealAgreed, NoticeKind.DealRefused, NoticeKind.DealLapsed, NoticeKind.WarNear], kind =>
+            Assert.True(RelationWords.IsOnThePage(Of(kind)) && RelationWords.IsAboutDeals(Of(kind))));
+        Assert.False(RelationWords.IsAboutDeals(Of(NoticeKind.DoorsClosed)));
     }
 
     [Fact]
@@ -119,7 +168,7 @@ public sealed class DealWordTests
         Assert.Contains("stones for", trade.Name, StringComparison.Ordinal);
         var draft = new DealDraft(town.City);
         draft.Toggle(trade.Trade);
-        Assert.Equal((1, 1, Objection.None), (draft.Gives.Items.Count, draft.Gets.Items.Count, draft.Opinion(town.World)));
+        Assert.Equal((1, 1, Objection.None), (draft.Gives.Items.Count, draft.Gets.Items.Count, draft.Opinion(town.World).Why));
         draft.Toggle(trade.Trade);
         Assert.True(draft.IsEmpty);
     }

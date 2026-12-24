@@ -23,7 +23,7 @@ internal sealed partial class DealPage : MarblePlate
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
-    private (DealParts, DealParts, bool, string?, int) _seen;
+    private (DealParts, DealParts, bool, string?, int, string?) _seen;
     private long _seenAt = long.MinValue;
     private int _asked;
     private string _shape = "";
@@ -56,7 +56,7 @@ internal sealed partial class DealPage : MarblePlate
         var draft = _play.Draft;
 
         // Somebody can be free at any moment, and a deal can end. The player must not wait for these two.
-        var now = (draft.Gives, draft.Gets, draft.IsEachSeason, DealWords.Obstacle(World, Texts, draft), DealWords.Rows(World, Texts, draft.City).Count);
+        var now = (draft.Gives, draft.Gets, draft.IsEachSeason, DealWords.Obstacle(World, Texts, draft), DealWords.Rows(World, Texts, draft.City).Count, draft.Limit);
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (!Input.IsMouseButtonPressed(MouseButton.Left) && (now != _seen || _seenAt == long.MinValue || Math.Abs(World.Now - _seenAt) > TicksBetweenLooks))
         {
@@ -74,11 +74,13 @@ internal sealed partial class DealPage : MarblePlate
     {
         var city = draft.City;
         var rows = DealWords.Rows(World, Texts, city);
+        // A trade that a deal began goes on after it. Its button is on the page of the neighbor.
+        var trades = RelationWords.Deals(World, Texts, city).Where(trade => !trade.IsView).Select(trade => $"{trade.Text}. {trade.State}").ToArray();
         var (ours, theirs) = (DealWords.Options(World, Texts, city, true, draft), DealWords.Options(World, Texts, city, false, draft));
         var (reply, hint) = (DealWords.Reply(World, Texts, city), DealWords.Hint(World, Texts, draft));
         var threat = DealWords.Threat(World, city);
-        var shape = string.Join('|', rows.Select(row => $"{row.Id},{string.Join(',', row.Gives)},{string.Join(',', row.Gets)},{row.Until}")
-            .Concat(ours.Concat(theirs).Select(option => $"{option.Id},{option.Name}"))
+        var shape = string.Join('|', rows.Select(row => $"{row.Id},{string.Join(',', row.Gives)},{string.Join(',', row.Gets)},{row.Until},{row.Cost}")
+            .Concat(trades).Concat(ours.Concat(theirs).Select(option => $"{option.Id},{option.Name}"))
             .Append($"{draft.Gives};{draft.Gets};{draft.IsEachSeason};{reply};{hint};{obstacle};{threat?.LastDay};{_asked}"));
         if (shape == _shape)
         {
@@ -97,7 +99,11 @@ internal sealed partial class DealPage : MarblePlate
         {
             page.AddChild(Running(row, number));
         }
-        if (rows.Count == 0)
+        foreach (var trade in trades)
+        {
+            page.AddChild(Style.Paragraph(trade, (2 * ListWide) + Gap, 13, Style.SoftInk));
+        }
+        if (rows.Count + trades.Length == 0)
         {
             page.AddChild(Style.Text(Texts["deal.running.none"], 13, Style.SoftInk));
         }
@@ -122,7 +128,7 @@ internal sealed partial class DealPage : MarblePlate
     }
 
     // What we give is always on the left, as in the new deal below.
-    private HBoxContainer Running(DealLine row, int number)
+    private Control Running(DealLine row, int number)
     {
         VBoxContainer Of(string title, IReadOnlyList<string> parts, float width)
         {
@@ -135,11 +141,13 @@ internal sealed partial class DealPage : MarblePlate
             return list;
         }
         var isSure = _asked == row.Id;
-        var stop = Words(isSure ? "deal.stop-sure" : "deal.stop", isSure ? Sign.Danger : Sign.Close, () => Stop(row.Id), $"StopDeal{number}");
+        var key = (row.IsBreach ? "deal.stop" : "deal.let-go") + (isSure ? "-sure" : "");
+        var stop = Words(key, isSure ? Sign.Danger : Sign.Close, () => Stop(row.Id), $"StopDeal{number}", row.IsBreach ? $"{Texts[$"{key}.help"]} {row.Cost}" : null);
 
         // The question has more words, and the page must not grow with it.
         stop.CustomMinimumSize = new(StopWide, 0);
-        return Style.Row(14, Of("deal.we-give", row.Gives, 205), Of("deal.we-get", row.Gets, 205), Of("deal.until", [row.Until], 130), stop);
+        var line = Style.Row(14, Of("deal.we-give", row.Gives, 205), Of("deal.we-get", row.Gets, 205), Of("deal.until", [row.Until], 130), stop);
+        return isSure ? Style.Column(2, line, Style.Paragraph(row.Cost, (2 * ListWide) + Gap, 14, row.IsBreach ? Style.Bad : Style.Care)) : line;
     }
 
     // A broken word costs much and nobody can take it back, so it needs a second click.
@@ -233,10 +241,12 @@ internal sealed partial class DealPage : MarblePlate
         var send = new WordButton(Style.Row(6, new Glyph(Sign.Person, 17), Style.Text(Texts["deal.send"], 15)), () => Send(draft, city), obstacle is not null) { Name = "SendDeal" };
         TipLayer.For(send, () => new(Texts["deal.send"], obstacle ?? Texts["deal.send.help"]));
         var isLikely = DealWords.IsLikely(World, draft);
-        var words = Style.Paragraph(obstacle ?? hint, (2 * ListWide) - 190, 15, draft.IsEmpty || (obstacle is null && isLikely is null) ? Style.SoftInk : obstacle is null && isLikely == true ? Style.Good : Style.Care);
+        var shown = draft.Limit is null ? obstacle ?? hint : hint;
+        var words = Style.Paragraph(shown, (2 * ListWide) - 190, 15, draft.IsEmpty || (obstacle is null && isLikely is null) ? Style.SoftInk : obstacle is null && isLikely == true ? Style.Good : Style.Care);
         return Style.Column(
             4,
             Style.Paragraph($"{Texts["deal.we-give"]}: {DealWords.List(World, Texts, draft.Gives, Sim.Cities.Ownership.FirstCity)}. {Texts["deal.we-get"]}: {DealWords.List(World, Texts, draft.Gets, city)}.", (2 * ListWide) + Gap, 14),
+            Style.Paragraph(DealWords.Cost(World, Texts, draft.Has(DealKind.Peace)), (2 * ListWide) + Gap, 13, Style.SoftInk),
             Style.Row(12, words, send));
     }
 
@@ -249,9 +259,9 @@ internal sealed partial class DealPage : MarblePlate
 
     private Label Title(string key) => Style.Text(Texts[key], 17, Style.Ink, true);
 
-    private WordButton Words(string key, Sign sign, Action press, string name)
+    private WordButton Words(string key, Sign sign, Action press, string name, string? help = null)
     {
         var button = new WordButton(Style.Row(6, new Glyph(sign, 17), Style.Text(Texts[key], 14)), press) { Name = name, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        return TipLayer.For(button, () => new(Texts[key], Texts[$"{key}.help"]));
+        return TipLayer.For(button, () => new(Texts[key], help ?? Texts[$"{key}.help"]));
     }
 }

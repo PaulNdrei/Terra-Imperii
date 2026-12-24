@@ -18,7 +18,10 @@ namespace Terra.Play.Diplomacy;
 /// <param name="Gives">What we give, one line for each part, with what is left of it.</param>
 /// <param name="Gets">What we get.</param>
 /// <param name="Until">The end of the last promise.</param>
-public sealed record DealLine(int Id, IReadOnlyList<string> Gives, IReadOnlyList<string> Gets, string Until);
+/// <param name="End">The same as a tick.</param>
+/// <param name="IsBreach">To end it now is to break our word.</param>
+/// <param name="Cost">What it costs to end it now.</param>
+public sealed record DealLine(int Id, IReadOnlyList<string> Gives, IReadOnlyList<string> Gets, string Until, long End, bool IsBreach, string Cost);
 
 /// <summary>One thing that the player can put into a deal.</summary>
 /// <param name="Part">The part. A good has one load.</param>
@@ -44,9 +47,24 @@ public static class DealWords
         {
             var promises = DealRules.PromisesOf(world, item.Entity).Select(promise => promise.Promise).ToArray();
             IReadOnlyList<string> Of(int giver) => [.. promises.Where(promise => promise.Giver == giver).Select(promise => Left(world, texts, promise))];
-            return new DealLine(item.Entity.Id, Of(Ownership.FirstCity), Of(city), CityWords.Date(texts, promises.Max(End)));
+            var isBreach = DealRules.IsBreach(world, item.Entity, Ownership.FirstCity);
+            var end = promises.Max(End);
+            return new DealLine(
+                item.Entity.Id, Of(Ownership.FirstCity), Of(city), CityWords.Date(texts, end), end,
+                isBreach, isBreach ? Cost(world, texts, item.Deal.Has(DealKind.Peace)) : texts["deal.let-go.help"]);
         }),
     ];
+
+    /// <summary>When the last deal is over.</summary>
+    public static string LastEnd(IReadOnlyList<DealLine> rows) => rows.MaxBy(row => row.End)?.Until ?? "";
+
+    /// <summary>What happens to a city that breaks its word.</summary>
+    public static string Cost(World world, Texts texts, bool hasPeace) => string.Join(' ', ((string[])
+    [
+        "deal.cost",
+        .. hasPeace ? ["deal.cost.peace"] : Array.Empty<string>(),
+        .. world.All<City>().Count(item => item.Entity.Id != Ownership.FirstCity) > 1 ? ["deal.cost.others"] : Array.Empty<string>(),
+    ]).Select(key => texts[key]));
 
     /// <summary>All parts of one side in one sentence, such as "6 logs and peace".</summary>
     public static string List(World world, Texts texts, DealParts parts, int giver) => parts.Items.Count == 0 ? texts["deal.part.nothing"]
@@ -92,15 +110,26 @@ public static class DealWords
 
     /// <summary>What the neighbor said to our last deal, or null.</summary>
     public static string? Reply(World world, Texts texts, int city) => DealTalks.LastReply(world, city, Ownership.FirstCity) is not { Why: not Objection.None } reply ? null
-        : reply.IsCounter ? texts["deal.reply.price", RelationWords.Name(world, city), List(world, texts, reply.Gives, Ownership.FirstCity), List(world, texts, reply.Gets, city)]
-        : texts[$"deal.reply.{reply.Why}", RelationWords.Name(world, city)];
+        : reply.IsCounter ? texts[reply.Gets.Items.Count == 0 ? "deal.reply.price.nothing" : "deal.reply.price", RelationWords.Name(world, city), List(world, texts, reply.Gives, Ownership.FirstCity), List(world, texts, reply.Gets, city)]
+        : texts[$"deal.reply.{reply.Why}", RelationWords.Name(world, city), List(world, texts, reply.About, GiverOf(reply.Why, city))];
 
     /// <summary>What they will probably say.</summary>
-    public static string Hint(World world, Texts texts, DealDraft draft) => draft.IsEmpty ? texts["deal.hint.empty"]
-        : IsSecret(world) ? texts["deal.hint.unknown"] : texts[$"deal.hint.{draft.Opinion(world)}"];
+    public static string Hint(World world, Texts texts, DealDraft draft)
+    {
+        if (draft.Limit is { } limit)
+        {
+            return texts[$"deal.limit.{limit}", limit == "loads" ? draft.IsEachSeason ? DealPart.MostEachSeason : DealPart.MostLoads : DealParts.Most];
+        }
+        if (draft.IsEmpty || IsSecret(world))
+        {
+            return texts[draft.IsEmpty ? "deal.hint.empty" : "deal.hint.unknown"];
+        }
+        var verdict = draft.Opinion(world);
+        return texts[$"deal.hint.{verdict.Why}", verdict.About is { } part ? Name(world, texts, part, GiverOf(verdict.Why, draft.City)) : ""];
+    }
 
     /// <summary>They will probably say yes, or null when nobody can know it.</summary>
-    public static bool? IsLikely(World world, DealDraft draft) => IsSecret(world) ? null : draft.Opinion(world) == Objection.None;
+    public static bool? IsLikely(World world, DealDraft draft) => IsSecret(world) ? null : draft.Opinion(world).Why == Objection.None;
 
     /// <summary>Why no messenger can go with the deal now, or null.</summary>
     public static string? Obstacle(World world, Texts texts, DealDraft draft) =>
@@ -118,6 +147,9 @@ public static class DealWords
     /// <summary>When a war begins, and what stops it.</summary>
     public static string Warning(World world, Texts texts, int city, Deal threat) =>
         texts["summary.war-near", RelationWords.Name(world, city), CityWords.Date(texts, threat.LastDay), List(world, texts, threat.GivenBy(Ownership.FirstCity), Ownership.FirstCity)];
+
+    // The neighbor speaks of its own part, or of ours.
+    private static int GiverOf(Objection why, int city) => why is Objection.WeCannot or Objection.Distrust ? city : Ownership.FirstCity;
 
     // In the fog, only a messenger brings home what they think and what they have.
     private static bool IsSecret(World world) => !Vision.Of(world).IsAbsolute;

@@ -47,9 +47,14 @@ public static class RelationWords
 
     private static readonly Good[] Presents = [.. GoodKinds.Traded.OrderBy(good => GoodKinds.Foods.IndexOf(good) is >= 0 and var at ? at : GoodKinds.Count)];
 
+    private static readonly string[] AboutDeals = ["notice.DealAgreed", "notice.DealDone", "notice.DealRefused", "notice.DealLapsed", "notice.WeBrokeADeal", "notice.TheyBrokeADeal", "notice.WarNear"];
+
     // A place on the map does not answer these. The page does.
     private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded",
-        "notice.DealAgreed", "notice.DealDone", "notice.DealRefused", "notice.WeBrokeADeal", "notice.TheyBrokeADeal", "notice.WarNear", "notice.WarBegan"];
+        .. AboutDeals, "notice.WarBegan"];
+
+    /// <summary>A click on this notice opens the page of the deals, with the last answer and what goes on.</summary>
+    public static bool IsAboutDeals(Notice notice) => AboutDeals.Contains(notice.Key);
 
     /// <summary>A click on this notice opens the page of the relation.</summary>
     public static bool IsOnThePage(Notice notice) => OnThePage.Contains(notice.Key);

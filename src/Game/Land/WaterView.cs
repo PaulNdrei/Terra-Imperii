@@ -22,11 +22,6 @@ internal sealed partial class WaterView : Node3D
         WaterMesh.Build(this, relief, material);
     }
 
-    public WaterView()
-        : this(null!, null!, null!)
-    {
-    }
-
     public override void _Process(double delta)
     {
         if (_isLiving != Picture.Details.HasLivingWater)

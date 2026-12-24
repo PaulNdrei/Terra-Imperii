@@ -66,13 +66,13 @@ public sealed class NeighborTests
     {
         var (town, city, ours, _) = Neighbors.Two([(Good.Wood, 40), (Good.Stone, 40)], [(Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 9), (Good.Bread, 60)]);
         town.Tree(70, 80);
-        town.Until(() => Has(town, city, BuildingType.WoodCamp), 1_000);
+        town.Until(() => Has(town, city, BuildingType.WoodCamp), Mayors.Now.Interval);
         var most = 0;
         town.Until(() =>
         {
             most = Math.Max(most, Ownership.All<Site>(town.World, city).Count);
             return Has(town, city, BuildingType.Farm);
-        }, 9_000);
+        }, 9 * Mayors.Now.Interval);
         Assert.Equal(1, most);
         Assert.Equal(3, Ownership.All<Building>(town.World, Ownership.FirstCity).Count + 1);
         Assert.Equal((40, 40), (town.Stored(ours, Good.Wood), town.Stored(ours, Good.Stone)));
@@ -85,7 +85,7 @@ public sealed class NeighborTests
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)]);
         town.Tree(70, 80);
         var blocked = town.Site(BuildingType.Temple, 80, 66).For(town, city);
-        town.Until(() => Has(town, city, BuildingType.WoodCamp), 1_000);
+        town.Until(() => Has(town, city, BuildingType.WoodCamp), Mayors.Now.Interval);
         town.World.Destroy(blocked);
         town.Run(5_000);
         Assert.All(Ownership.All<Building>(town.World, city), item => Assert.NotEqual(BuildingType.Mill, item.Component.Type));

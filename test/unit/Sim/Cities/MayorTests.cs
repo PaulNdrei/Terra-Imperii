@@ -42,9 +42,9 @@ public sealed class MayorTests
     [Fact]
     public void A_mayor_leads_the_first_city_only_when_somebody_asks_for_it()
     {
-        var usual = Play(null, 1_000);
+        var usual = Play(null, Mayors.Now.Interval);
         Assert.Equal((0, 1), (Camps(usual, Ownership.FirstCity), Camps(usual, Ownership.Cities(usual)[1])));
-        var led = Play(city => city == Ownership.FirstCity ? Mayors.Now : null, 1_000);
+        var led = Play(city => city == Ownership.FirstCity ? Mayors.Now : null, Mayors.Now.Interval);
         Assert.Equal((1, 0), (Camps(led, Ownership.FirstCity), Camps(led, Ownership.Cities(led)[1])));
     }
 

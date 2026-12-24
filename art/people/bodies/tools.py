@@ -54,15 +54,14 @@ def hoe():
 def sickle():
     t = Thing("Tool")
     t.rod((0, 0, -0.075), (0, 0, 0.065), 0.016, WOOD)
-    inner, outer = [], []
-    for i in range(8):
-        a = math.radians(-20 + 200 * i / 7)
-        wide = 0.046 * math.sin(math.pi * (0.22 + 0.78 * (1 - i / 7) * 0.9))
-        y, z = -0.125 + math.cos(a) * 0.125, 0.105 + math.sin(a) * 0.150
-        outer.append((y, z))
-        inner.append((-0.125 + math.cos(a) * (0.125 - wide), 0.105 + math.sin(a) * (0.150 - wide)))
-    for i in range(7):
-        t.plate([inner[i + 1], inner[i], outer[i], outer[i + 1]], 0.017, EDGE)
+    middle, wide = [], []
+    for i in range(10):
+        a = math.radians(-20 + 200 * i / 9)
+        # The blade is widest in its middle, and it ends in a point.
+        w = 0.004 if i == 9 else 0.046 * math.sin(math.pi * (0.22 + 0.78 * (1 - i / 9) * 0.9))
+        middle.append((0, -0.125 + math.cos(a) * (0.125 - w / 2), 0.105 + math.sin(a) * (0.150 - w / 2)))
+        wide.append((w, 0.017))
+    t.bar(middle, wide, EDGE, up=(1, 0, 0))
     return t.skin
 
 
@@ -96,9 +95,7 @@ def bread():
 def rope():
     """The rope of a well: it hangs down through the hands."""
     t = Thing("Tool")
-    for i in range(9):
-        z = -0.95 + i * 0.175
-        t.rod((0, 0, z), (0, 0, z + 0.175), 0.012, ROPE if i % 2 else rgb("B79E68"), 5)
+    t.bar([(0, 0, -0.95 + i * 0.175) for i in range(10)], 0.012, lambda i, _: ROPE if i % 2 else rgb("B79E68"), 5)
     return t.skin
 
 
@@ -178,7 +175,7 @@ def amphora():
     t.lathe([(0.045, 0.0), (0.055, 0.02), (0.130, 0.17), (0.155, 0.30), (0.130, 0.40), (0.060, 0.455), (0.048, 0.52), (0.070, 0.545), (0.045, 0.545), (0.040, 0.50)], CLAY, 10, start=True, end=True, crease=(6, 7, 8))
     t.lathe([(0.1565, 0.275), (0.1575, 0.325)], rgb("8F4133"), 10)
     for sign in (1, -1):
-        t.path([(0.050 * sign, 0, 0.515), (0.115 * sign, 0, 0.500), (0.125 * sign, 0, 0.400)], 0.012, CLAY)
+        t.path([(0.050 * sign, 0, 0.510), (0.098 * sign, 0, 0.510), (0.127 * sign, 0, 0.475), (0.127 * sign, 0, 0.395)], 0.012, CLAY, 5)
     return t.skin
 
 

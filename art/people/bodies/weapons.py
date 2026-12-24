@@ -80,9 +80,9 @@ def arrow():
 SMALL = 0.31
 
 
-def _sheet(t, high, low, wide, out, color, inside=False, columns=8):
+def _sheet(t, high, low, wide, out, color, inside=False, columns=10, rows=1):
     """A bent piece of the large shield, `out` metres over its front."""
-    rows = np.linspace(low, high, 3)
+    rows = np.linspace(low, high, rows + 1)
     cells = np.linspace(-wide, wide, columns + 1) if np.isscalar(wide) else np.linspace(*wide, columns + 1)
     rings = [[(bulge(z) + out, y, z) for z in cells] for y in rows]
     t.loft(rings, color, closed=False, flip=not inside)
@@ -91,12 +91,12 @@ def _sheet(t, high, low, wide, out, color, inside=False, columns=8):
 def large_shield():
     t = Thing("HandL")
     high, wide = LARGE_SHIELD
-    _sheet(t, high, -high, wide, 0.0, RED)
-    _sheet(t, high, -high, wide, -0.022, BACK, inside=True)
-    # A border of bronze goes around.
-    path = [(-high, z) for z in np.linspace(-wide, wide, 7)] + [(high, z) for z in np.linspace(wide, -wide, 7)]
-    for (y, z), (v, w) in zip(path, path[1:] + path[:1]):
-        t.rod((bulge(z) - 0.011, y, z), (bulge(w) - 0.011, v, w), 0.021, BRONZE, 6)
+    _sheet(t, high, -high, wide, 0.0, RED, rows=2)
+    _sheet(t, high, -high, wide, -0.022, BACK, inside=True, rows=2)
+    # A border of bronze goes around. It bends at the same points as the front, so it sits on it with no gap.
+    cells = np.linspace(-wide, wide, 11)
+    around = [(y, z) for y, line in ((-high, cells), (high, cells[::-1])) for z in line]
+    t.bar([(bulge(z) - 0.011, y, z) for y, z in around], 0.021, BRONZE, 6, closed=True)
     # A painted frame, and rays from the boss to the corners.
     for y in (high - 0.085, -high + 0.050):
         _sheet(t, y + 0.035, y, wide - 0.050, 0.006, GOLD)
@@ -126,7 +126,7 @@ def _boss(t, x, radius, deep):
 def small_shield():
     """A light round shield."""
     t = Thing("HandL")
-    sides = 18
+    sides = 24
 
     def ring(radius, x):
         return [(x, math.sin(a) * radius, math.cos(a) * radius) for a in (math.tau * i / sides for i in range(sides))]
@@ -136,12 +136,10 @@ def small_shield():
 
     bands = [(SMALL, 0.245, TEAL), (0.245, 0.205, CREAM), (0.205, 0.0, TEAL)]
     for outer, inner, color in bands:
-        rows = [outer, (outer + inner) / 2, max(inner, 0.02)]
+        rows = [outer, inner] if inner else [outer, outer / 2, 0.02]
         t.loft([ring(r, front(r)) for r in rows], color, end=inner == 0, flip=True)
     t.loft([ring(r, front(r) - 0.020) for r in (SMALL, 0.16, 0.02)], BACK, end=True)
-    border = ring(SMALL, front(SMALL) - 0.010)
-    for a, b in zip(border, border[1:] + border[:1]):
-        t.rod(a, b, 0.016, BRONZE, 5)
+    t.bar(ring(SMALL, front(SMALL) - 0.010), 0.016, BRONZE, 5, closed=True)
     _boss(t, 0.078, 0.080, 0.060)
     t.rod((0.0, 0, -0.15), (0.0, 0, 0.15), 0.014, WOOD)
     for z in (-0.145, 0.145):
@@ -158,10 +156,12 @@ FULL_PULL, DEEPER, LOWER = 0.5, 0.9, 0.16
 def bow():
     """A bow of wood and horn with no string. The game draws the string, because the other hand pulls it."""
     t = Thing("HandL")
-    curve = [(0.000, 0.000, 0.019), (0.09, 0.000, 0.019), (0.22, 0.012, 0.018), (0.38, 0.055, 0.015), (0.52, 0.115, 0.012), (TIP, 0.152, 0.010), (BOW + 0.03, 0.140, 0.008)]
+    # The height over the hand, the way to the string, and the radius.
+    limb = [(0.09, 0.000, 0.019), (0.155, 0.004, 0.0185), (0.22, 0.012, 0.018), (0.30, 0.030, 0.0165), (0.38, 0.055, 0.015), (0.45, 0.084, 0.0135), (0.52, 0.115, 0.012), (0.57, 0.140, 0.011), (0.61, 0.153, 0.0095), (BOW + 0.03, 0.143, 0.008)]
+    whole = [(-z, y, r) for z, y, r in limb[::-1]] + limb
+    colors = [DARK] * 2 + [WOOD] * 7 + [LEATHER] + [WOOD] * 7 + [DARK] * 2
+    t.bar([(0, y, z) for z, y, _ in whole], [r for *_, r in whole], lambda row, _: colors[row])
     for sign in (1, -1):
-        for (z, y, r), (v, w, s) in zip(curve, curve[1:]):
-            t.rod((0, y, z * sign), (0, w, v * sign), r, LEATHER if z < 0.05 else DARK if v > BOW else WOOD, 6, s)
         t.rod((0, 0.0, 0.085 * sign), (0, 0.001, 0.105 * sign), 0.0225, ROPE, 6)
     return t.skin
 

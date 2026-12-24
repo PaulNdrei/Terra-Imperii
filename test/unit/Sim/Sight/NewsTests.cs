@@ -238,10 +238,10 @@ public sealed class NewsTests
         var town = new SmallTown(110);
         town.Puppet(20, 20);
         Sights.Begin(town.World, Explore);
-        var farm = Enumerable.Range(20, 60).Select(r => new Building(BuildingType.Farm, 18, r, 0)).Last(place => Placement.Check(town.World, place) == Refusal.None);
+        var farm = Enumerable.Range(20, 60).Select(r => new Building(BuildingType.Farm, 18, r, 0)).Last(place => Placement.Check(town.World, place, Ownership.FirstCity) == Refusal.None);
         var field = Farming.Farms.Suggest(town.World, farm, 80);
         Assert.NotEmpty(field);
-        Assert.Equal(Refusal.None, Farming.Farms.Check(town.World, farm, field));
+        Assert.Equal(Refusal.None, Farming.Farms.Check(town.World, farm, field, Ownership.FirstCity));
     }
 
     [Fact]

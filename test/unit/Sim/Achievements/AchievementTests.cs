@@ -293,7 +293,7 @@ public sealed class AchievementTests
     private static PlaceBuilding Near(World world, Cell start, BuildingType type) =>
         Enumerable.Range(6, 60).SelectMany(ring => Enumerable.Range(-ring, (2 * ring) + 1)
                 .SelectMany(along => (Cell[])[new(start.C + along, start.R + ring), new(start.C + ring, start.R + along), new(start.C - ring, start.R + along)]))
-            .Where(cell => Placement.Check(world, new(type, cell.C, cell.R, 0)) == Refusal.None)
+            .Where(cell => Placement.Check(world, new(type, cell.C, cell.R, 0), Ownership.FirstCity) == Refusal.None)
             .Select(cell => new PlaceBuilding(type, cell.C, cell.R, 0)).First();
 
     private static string Here([CallerFilePath] string here = "") => here;

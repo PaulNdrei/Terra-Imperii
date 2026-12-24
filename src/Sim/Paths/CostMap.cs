@@ -10,7 +10,7 @@ internal sealed class CostMap
 {
     public const int Flat = 10;
     public const int Highest = 40;
-    private const int Road = 6;
+    public const int Road = 6;
     private const int Crop = 16;
     private const int Ford = 26;
 

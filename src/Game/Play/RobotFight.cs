@@ -7,6 +7,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Paths;
 using Terra.Sim.Work;
 
 namespace Terra.Game.Play;
@@ -15,15 +16,18 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     private const float Near = 1.9f;
+    private const float Close = 4;
+    private int _hits;
+    private long _lastHit;
 
-    // `fight 60`: goes to the nearest enemy and strikes with the left button, for at most so many seconds. It holds the shield when an enemy strikes.
-    // `attack 60` clicks an enemy. `recruit 5` selects our best fighters, and `army` our soldiers. `button right 1`: holds a button of the mouse so many seconds.
+    // `fight 60`: goes to the nearest enemy and strikes with the left button, for at most so many seconds. `fight 60 2` ends after two hits. It holds the shield when an enemy strikes.
+    // `attack 60` clicks an enemy. `recruit 5` selects our best fighters, and `army` our soldiers, or `army 1` the healthiest one with a sword or a spear. `button right 1`: holds a button of the mouse so many seconds.
     private async Task<bool> DoFight(string[] words)
     {
         switch (words[0])
         {
             case "fight":
-                await Fight(Number(words[1]));
+                await Fight(Number(words[1]), words.Length > 2 ? (int)Number(words[2]) : int.MaxValue);
                 return true;
             case "attack":
                 // The right button on an enemy. All move, and a tree can come between, so the hand tries again.
@@ -48,7 +52,8 @@ internal sealed partial class Robot
                 await Frames(4);
                 return true;
             case "army":
-                play.Selection.Set([.. play.World.Ours<Duty>().Select(item => item.Entity.Id)]);
+                play.Selection.Set([.. play.World.Ours<Duty>().Where(item => words.Length == 1 || play.World.Get<Hands>(item.Entity).Weapon is Sim.Goods.Good.Sword or Sim.Goods.Good.Spear)
+                    .OrderByDescending(item => FightWords.Health(play.World, item.Entity.Id)).Take(words.Length > 1 ? (int)Number(words[1]) : int.MaxValue).Select(item => item.Entity.Id)]);
                 await Frames(4);
                 return true;
             case "war":
@@ -71,7 +76,7 @@ internal sealed partial class Robot
         }
     }
 
-    // `raid:Gather`, `raid:0` (nobody comes), `soldiers:3`, `foes:1` (so many near our store), `hurt:1` (so many of theirs), `armed:1`, `target:1` and `clear` (a click can meet one of theirs).
+    // `raid:Gather`, `raid:0` (nobody comes), `soldiers:3`, `foes:1` (so many near our store), `hurt:1` (so many of theirs), `armed:1`, `target:1` `hits:1` (blows of the led body) and `clear` (a click can meet one of theirs).
     private bool? War(string[] parts, int number)
     {
         var world = play.World;
@@ -83,27 +88,34 @@ internal sealed partial class Robot
             "armed" => world.Ours<Hands>().Count(item => item.Component.Weapon != Sim.Goods.Good.None) >= number,
             "foes" => FoesNear(Ground("Store"), 90).Count() >= number,
             "hurt" => world.All<Wound>().Count(item => world.IsForeign(item.Entity.Id)) >= number,
+            "hits" => _hits >= number,
             "clear" => FoesNear(Ground("Store"), 90).Any(id => CanClick(new(id))),
             "target" => play.Selection.Items.Count(id => Foes.TargetOf(world, id) > 0) >= number,
-            "ready" when parts.Length > 1 && parts[1] == "fight" => direct.IsInFight,
+            "in-fight" => direct.IsInFight,
             _ => null,
         };
     }
 
-    private IEnumerable<int> FoesNear(Vector2 at, float most) => play.World.All<Duty>().Select(item => item.Entity.Id)
-        .Where(id => Foes.IsFoe(play.World, id) && !play.World.Has<Flight>(new(id)) && At(id).DistanceTo(at) < most).OrderBy(id => At(id).DistanceTo(at));
+    private IEnumerable<int> FoesNear(Vector2 at, float most) => play.World.All<Hands>().Where(item => item.Component.Weapon != Sim.Goods.Good.None)
+        .Select(item => item.Entity.Id).Where(id => Foes.IsFoe(play.World, id) && !play.World.Has<Flight>(new(id)) && At(id).DistanceTo(at) < most).OrderBy(id => At(id).DistanceTo(at));
 
     // From above, one who is behind no tree.
     private Vector2 Foe() => FoesNear(direct.Person != 0 ? direct.Place : Ground("Store"), 500).OrderByDescending(id => direct.Person == 0 && CanClick(new(id))).ToArray() is [var foe, ..]
         ? At(foe)
         : throw new InvalidOperationException("No enemy is here.");
 
-    private async Task Fight(float seconds)
+    private async Task Fight(float seconds, int enough)
     {
         var last = _passed + seconds;
-        while (_passed < last && direct.Person != 0 && FoesNear(direct.Place, 60).FirstOrDefault() is > 0 and var foe)
+        var ways = new Ways();
+        while (_passed < last && _hits < enough && direct.Person != 0)
         {
-            await Aim(At(foe));
+            if (FoesNear(direct.Place, 200).FirstOrDefault() is not (> 0 and var foe))
+            {
+                await Frames(2);
+                continue;
+            }
+            await Aim(At(foe).DistanceTo(direct.Place) > Close ? OnTheWay(ways, At(foe)) : At(foe), true);
             var apart = direct.Place.DistanceTo(At(foe));
             Input.ParseInputEvent(new InputEventKey { Keycode = Key.W, PhysicalKeycode = Key.W, Pressed = apart > Near });
             if (apart <= Near)
@@ -117,7 +129,17 @@ internal sealed partial class Robot
             await Frames(2);
         }
         Input.ParseInputEvent(new InputEventKey { Keycode = Key.W, PhysicalKeycode = Key.W });
-        GD.Print(string.Create(CultureInfo.InvariantCulture, $"FIGHT {seconds - (last - _passed):F1} s, wounded enemies {play.World.All<Wound>().Count(item => play.World.IsForeign(item.Entity.Id))}"));
+        GD.Print(string.Create(CultureInfo.InvariantCulture, $"FIGHT {seconds - (last - _passed):F1} s, {_hits} hits, wounded enemies {play.World.All<Wound>().Count(item => play.World.IsForeign(item.Entity.Id))}"));
+    }
+
+    // A blow of the body itself, and not one of the others who fight beside it.
+    private void CountHits()
+    {
+        if (direct.Person != 0 && Foes.TargetOf(play.World, direct.Person) is > 0 and var foe && play.World.TryGet<Wound>(new(foe), out var wound)
+            && wound.Since > _lastHit && wound.Since >= play.World.Get<Sim.Actions.Doing>(new(direct.Person)).Since)
+        {
+            (_hits, _lastHit) = (_hits + 1, wound.Since);
+        }
     }
 
     private async Task HoldButton(MouseButton button, float seconds)

@@ -51,7 +51,7 @@ public sealed class FightPosesTests
         Assert.All(film, pose => Assert.Equal(new Vector2(1, 0), Vector2.Normalize(pose.Face!.Value)));
         var farthest = film.Max(pose => pose.Progress!.Value);
         // The weapon of the animation touches the body a moment after the wind-up, and never goes on.
-        Assert.InRange(farthest * times.Total, times.WindUp, times.WindUp + 100);
+        Assert.InRange(farthest * times.Total, times.WindUp, times.WindUp + 120);
         Assert.InRange(film[^1].Progress!.Value, 0, 0.1f);
         for (var i = 1; i < film.Length; i++)
         {

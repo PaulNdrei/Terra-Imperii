@@ -97,6 +97,9 @@ public sealed class FightHand(World world, int person)
         return ActionRules.Check(world, _me, act, Millimetres(at)) == Refusal.None ? act : null;
     }
 
+    /// <summary>In a blow, behind the shield or in a dodge.</summary>
+    public bool IsFighting => world.TryGet<Doing>(_me, out var doing) && doing.Act.Deed is Deed.Strike or Deed.Guard or Deed.Dodge;
+
     public bool IsGuarding => world.TryGet<Doing>(_me, out var doing) && doing.Act.Deed == Deed.Guard;
 
     /// <summary>A jump where the feet want to go, or back when they stand.</summary>

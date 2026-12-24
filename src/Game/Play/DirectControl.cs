@@ -298,7 +298,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     {
         var front = _camera.Front;
         Hand = _lead!.Work.Look(puppet.Exact, new(front.X, front.Y));
-        Progress = _lead.Work.Progress();
+        // A blow is no work: the prompt of the fight stays.
+        Progress = _fight is { IsFighting: true } ? null : _lead.Work.Progress();
 
         // To take a log is too short for a move of the camera.
         _isLong = Progress is not null && play.World.TryGet<Doing>(new(puppet.Person), out var doing) && doing.Until == 0;

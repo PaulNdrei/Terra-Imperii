@@ -56,7 +56,7 @@ internal sealed partial class HealthBars(PlayState play, PeopleView people) : Co
 
     private void Add(Camera3D camera, PersonView figure)
     {
-        var head = figure.Place + new Vector3(0, figure.Look.Height + 0.35f, 0);
+        var head = figure.Place + new Vector3(0, figure.Look.Height + 0.22f, 0);
         var share = FightWords.Health(play.World, figure.Id) / 1000f;
         if (share > Whole || !play.World.Has<Wound>(new(figure.Id)) || camera.IsPositionBehind(head) || camera.GlobalPosition.DistanceTo(head) > Farthest)
         {

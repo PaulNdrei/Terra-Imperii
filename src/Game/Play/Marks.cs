@@ -79,7 +79,7 @@ internal sealed partial class Marks : Node3D
             if (isWar && Foes.IsFoe(world, figure.Id))
             {
                 // The rule of the ring is the same as for our people. A bright one is the target of the selection.
-                Ring(figure.Place, radius * (targets.Contains(figure.Id) ? 1.25f : 1), targets.Contains(figure.Id) || figure.Id == Hover ? Foe : Foe with { A = 0.45f });
+                Ring(figure.Place, radius * (targets.Contains(figure.Id) ? 1.25f : 1), targets.Contains(figure.Id) || figure.Id == Hover ? Foe : Foe with { A = 0.7f });
             }
             else if (_play.Selection.Has(figure.Id))
             {

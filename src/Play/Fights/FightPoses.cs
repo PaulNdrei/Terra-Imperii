@@ -27,6 +27,13 @@ public sealed class FightPoses(World world)
 
     /// <summary>In metres. The feet slide by this at most, slowly, in the middle of a blow.</summary>
     private const float MostLean = 0.2f;
+
+    /// <summary>A raised shield is so far before the middle of its body.</summary>
+    private const float ShieldAhead = 0.4f;
+
+    /// <summary>The first pictures of the movement have the arm straight, and the blade would be behind the shield.</summary>
+    private const float BlockedFrom = 0.08f;
+    private const float MostLeanBack = 0.3f;
     private const float Alert = 14;
     private const float Still = 0.05f;
     private const float Fast = 1.6f;
@@ -123,21 +130,28 @@ public sealed class FightPoses(World world)
         {
             (past.Blow, past.Outcome, past.Lean, past.Slip) = (doing.Since, null, 0, 0);
         }
+        var time = (float)(tick - doing.Since) * 1000 * Tick;
         var target = new Entity(doing.Act.Target);
         var isThere = world.TryGet<Position>(target, out var place);
         if (past.Outcome is null && isThere && !weapon.IsThrown)
         {
             // Until the hit, both can still move.
-            var miss = Vector2.Distance(Metres(place!), at) - (AttackTimes.Contact(weapon, attack) / 1000f);
+            var before = IsBehindShield(target, at) ? ShieldAhead : 0;
+            var miss = Vector2.Distance(Metres(place!), at) - before - (AttackTimes.Contact(weapon, attack) / 1000f);
             past.Slip = Math.Clamp(-miss, 0, weapon.Slides / 1000f);
-            past.Lean = miss + past.Slip < 0.6f ? Math.Clamp(miss + past.Slip, -MostLean, MostLean) : 0;
+            past.Lean = miss + past.Slip < 0.6f ? Math.Clamp(miss + past.Slip, before > 0 ? -MostLeanBack : -MostLean, MostLean) : 0;
+        }
+        // A side cut is at the edge of a shield before the rules decide. The shield is up already, so the answer is known.
+        if (past.Outcome is null && !weapon.IsThrown && time >= times.WindUp + TouchOf(MoveOf(attack), true) && IsBehindShield(target, at))
+        {
+            past.Outcome = Outcome.Shield;
         }
         if (past.Outcome is null && world.Now > hitTick)
         {
             past.Outcome = weapon.IsThrown ? Outcome.Air : Met(person, target, hitTick, at, weapon);
         }
-        var time = (float)(tick - doing.Since) * 1000 * Tick;
-        var contact = times.WindUp + Touch;
+        // A cut comes to a shield a little earlier than to the body behind it.
+        var contact = times.WindUp + TouchOf(MoveOf(attack), past.Outcome == Outcome.Shield);
         var share = Math.Clamp(time < contact ? time / contact : (times.Total - time) / (times.Total - contact), 0, 1);
         var smooth = share * share * (3 - (2 * share));
         var face = Metres(isThere ? place! : doing.Act.Place!) - at;
@@ -148,7 +162,7 @@ public sealed class FightPoses(World world)
             return Pose(move, time / times.Total);
         }
         return past.Outcome == Outcome.Shield
-            ? Pose(FightMove.Blocked, (time - contact) / (times.Total - contact))
+            ? Pose(FightMove.Blocked, BlockedFrom + ((1 - BlockedFrom) * (time - contact) / (times.Total - contact)))
             : Pose(move, share * contact / times.Total);
     }
 
@@ -171,6 +185,17 @@ public sealed class FightPoses(World world)
         bool IsHere(Entity other) => target != default ? other == target : Vector2.Distance(Metres(world.Get<Position>(other)), at) * 1000 <= weapon.Reach;
     }
 
+    // A cut from above has the longest way to the body. A cut from the side meets the edge of a shield first.
+    private static float TouchOf(FightMove move, bool isShield) => move switch
+    {
+        FightMove.CutDown => isShield ? 60 : 115,
+        FightMove.CutRight or FightMove.CutLeft => isShield ? -20 : Touch,
+        _ => isShield ? 60 : Touch,
+    };
+
+    private bool IsBehindShield(Entity target, Vector2 at) => world.TryGet<Doing>(target, out var doing) && doing.Act.Deed == Deed.Guard
+        && Metres(world.Get<Position>(target)) is var place && Vector2.Dot(Metres(doing.Act.Place!) - place, at - place) > 0;
+
     private FightPose Guard(Entity person, Past past, Doing doing, double tick, Vector2 at)
     {
         // The automatic fighter and the player hold the shield with many short orders. The arm goes up only one time.
@@ -180,7 +205,7 @@ public sealed class FightPoses(World world)
         }
         past.GuardSeen = Math.Max(tick, 0.001);
         var face = Metres(doing.Act.Place!) - at;
-        if (world.TryGet<Fighter>(person, out var fighter) && fighter.At > past.GuardFrom && (float)(tick - fighter.At) * Tick - (Touch / 1000) is >= 0 and < OnShield and var hit)
+        if (world.TryGet<Fighter>(person, out var fighter) && fighter.At > past.GuardFrom && (float)(tick - fighter.At) * Tick is >= 0 and < OnShield and var hit)
         {
             return new(FightMove.ShieldHit, hit / OnShield, face);
         }

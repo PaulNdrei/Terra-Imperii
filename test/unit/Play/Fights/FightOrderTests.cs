@@ -137,7 +137,7 @@ public sealed class FightOrderTests
         var at = new Vector2(60, 60);
         Assert.Equal(Refusal.None, _arena.Start(me, hand.Guard(at, new(1, 0))!));
         World.Tick();
-        Assert.True(hand.IsGuarding);
+        Assert.True(hand.IsGuarding && hand.IsFighting);
         Assert.Null(hand.Guard(at, new(1, 0)));
         Assert.NotNull(hand.Guard(at, new(0, 1)));
         Assert.Equal(new(60_000, 55_000), hand.Dodge(at, new(0, -1), new(1, 0)).Act!.Place);

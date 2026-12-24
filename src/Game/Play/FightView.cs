@@ -3,6 +3,7 @@ using Terra.Game.Audio;
 using Terra.Game.People;
 using Terra.Play.Fights;
 using Terra.Play.Time;
+using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
@@ -23,6 +24,7 @@ internal sealed class FightView(GameClock clock)
 
     private readonly FightPoses _poses = new(clock.Shown);
     private readonly Dictionary<int, PersonView> _hurt = [];
+    private readonly Dictionary<int, PersonView> _others = [];
     private readonly Dictionary<int, (PersonView View, double Since)> _dead = [];
     private readonly Dictionary<int, Heard> _heard = [];
     private readonly List<PersonView> _all = [];
@@ -74,6 +76,10 @@ internal sealed class FightView(GameClock clock)
         else
         {
             _hurt.Remove(person.Id);
+            if (Foes.AreThere(world))
+            {
+                _others[person.Id] = view;
+            }
             _heard.Remove(person.Id);
         }
     }
@@ -85,7 +91,23 @@ internal sealed class FightView(GameClock clock)
         foreach (var (id, view) in _hurt.Where(item => !world.Has<Citizen>(new(item.Key))).ToArray())
         {
             _hurt.Remove(id);
-            _dead[id] = (view with { Move = Move.Die, Load = Load.None, Slip = 0 }, Now);
+            _dead[id] = (Fallen(view), Now);
+        }
+
+        // One blow can be enough for somebody who was in no fight before.
+        if (_others.Count > 0)
+        {
+            foreach (var (_, doing) in world.All<Doing>())
+            {
+                if (doing.Act.Deed == Deed.Strike && !world.Has<Citizen>(new(doing.Act.Target)) && _others.Remove(doing.Act.Target, out var view))
+                {
+                    _dead[doing.Act.Target] = (Fallen(view), Now);
+                }
+            }
+            if (!Foes.AreThere(world))
+            {
+                _others.Clear();
+            }
         }
         if (world.Now - _cleanedAt > 600)
         {
@@ -110,6 +132,9 @@ internal sealed class FightView(GameClock clock)
         }
         return _all;
     }
+
+    // The arms lie beside the body already, as goods of the rules.
+    private static PersonView Fallen(PersonView view) => view with { Move = Move.Die, Load = Load.None, Tool = Tool.None, Left = LeftHand.None, Slip = 0 };
 
     private readonly record struct Heard(Move Move, float Progress, bool IsBack);
 }

@@ -33,6 +33,7 @@ internal sealed partial class Robot
         var now = Time.GetTicksUsec();
         _frames.Add((now - _lastFrame) / 1000.0);
         _lastFrame = now;
+        CountHits();
     }
 
     // The slowest pictures since the last time, in milliseconds, with the number of each picture.
@@ -44,9 +45,10 @@ internal sealed partial class Robot
     }
 
     // The mouse turns the head of the body that the player leads: X to the right and Y down, in pixels.
-    private async Task Turn(Vector2 pixels)
+    private async Task Turn(Vector2 pixels, bool isFast = false)
     {
-        const int parts = 4;
+        // The game takes a very long way in one picture for a jump of the pointer, and not for a hand.
+        var parts = isFast ? Mathf.CeilToInt(pixels.Length() / 500) : 4;
         for (var i = 0; i < parts; i++)
         {
             Input.ParseInputEvent(new InputEventMouseMotion { Position = _mouse, GlobalPosition = _mouse, Relative = pixels / parts, ScreenRelative = pixels / parts });
@@ -67,13 +69,13 @@ internal sealed partial class Robot
     }
 
     // Turns to a thing.
-    private async Task Aim(Vector2 to)
+    private async Task Aim(Vector2 to, bool isFast = false)
     {
-        for (var i = 0; i < 2; i++)
+        for (var i = 0; i < (isFast ? 1 : 2); i++)
         {
             var way = to - direct.Place;
             var off = Mathf.Wrap(way.AngleTo(direct.Front), -Mathf.Pi, Mathf.Pi);
-            await Turn(new(-off / BodyCamera.Sensitivity, 0));
+            await Turn(new(-off / BodyCamera.Sensitivity, 0), isFast);
         }
     }
 
@@ -90,9 +92,7 @@ internal sealed partial class Robot
                 // The engine lets go of all keys when another window comes to the front.
                 Input.ParseInputEvent(new InputEventKey { Keycode = Key.W, PhysicalKeycode = Key.W, Pressed = true });
             }
-            var here = CellOf(direct.Place);
-            var next = ways.CanReach(play.World, here, CellOf(goal)) ? ways.Next(play.World, here, CellOf(goal)) : here;
-            await Aim(next == here || next == CellOf(goal) ? goal : new(next.Center.X / 1000f, next.Center.Z / 1000f));
+            await Aim(OnTheWay(ways, goal));
         }
         Input.ParseInputEvent(new InputEventKey { Keycode = Key.W, PhysicalKeycode = Key.W });
         await Frames(4);
@@ -100,6 +100,14 @@ internal sealed partial class Robot
         {
             throw new InvalidOperationException($"The body did not come to \"{to}\". It is at {direct.Place}, and the place is {goal}.");
         }
+    }
+
+    // The next place to go to: the goal, or a corner before it.
+    private Vector2 OnTheWay(Ways ways, Vector2 goal)
+    {
+        var here = CellOf(direct.Place);
+        var next = ways.CanReach(play.World, here, CellOf(goal)) ? ways.Next(play.World, here, CellOf(goal)) : here;
+        return next == here || next == CellOf(goal) ? goal : new(next.Center.X / 1000f, next.Center.Z / 1000f);
     }
 
     // Turns the wheel until the key offers this deed, such as `choose Eat`.

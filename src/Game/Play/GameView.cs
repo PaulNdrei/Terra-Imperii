@@ -122,6 +122,10 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
             AddChild(new Robot(script, _play, land, pointer, _direct, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
         }
         (_firstPose, _firstTarget) = (camera.Pose, camera.Target);
+        if (Arguments.Value("duel") is not null && Arguments.Value("lead") is null)
+        {
+            AddChild(new DuelScene(_clock, land));
+        }
         if (start.IsMenu)
         {
             return;
@@ -162,7 +166,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
-            _direct.Start(world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
+            _direct.Start(DuelScene.Mine ?? world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
         }
     }
 

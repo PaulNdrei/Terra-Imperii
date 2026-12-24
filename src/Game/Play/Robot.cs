@@ -30,6 +30,8 @@ namespace Terra.Game.Play;
 /// </summary>
 internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, DirectControl direct, Func<int, Vector3?> shown) : Node
 {
+    private const float FarFromLook = 5; // metres
+
     // A new game is a new scene with a new robot. It goes on with the steps that are left.
     private static Queue<string>? _left;
 
@@ -113,8 +115,17 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 PrintFrames();
                 break;
             case "look":
-                play.Camera.GoTo(Ground(words[1]));
-                await Seconds(0.8f);
+                // An order needs a moment. Then its building stands there, and the nearest free place is somewhere else.
+                for (var tries = 0; tries < 5; tries++)
+                {
+                    var seen = Ground(words[1]);
+                    play.Camera.GoTo(seen);
+                    await Seconds(0.8f);
+                    if (seen.DistanceTo(Ground(words[1])) < FarFromLook)
+                    {
+                        break;
+                    }
+                }
                 break;
             case "view":
                 // `view family 9 40 50`: a thing, then the zoom, the turn and the tilt of `--view=`.

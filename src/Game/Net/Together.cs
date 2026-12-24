@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using Godot;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
@@ -61,10 +62,13 @@ internal static class Together
     public static Start Host(Start city)
     {
         KeepOnly(null);
-        var door = new TcpDoor();
+
+        // Another computer never joins a robot or a picture. So Windows does not ask the person about its firewall.
+        var only = Settings.IsOfPlayer ? null : IPAddress.Loopback;
+        var door = new TcpDoor(only: only);
         var host = new Host(door, Name, Hud.Version, city: city.Header.City);
         host.Start();
-        (_party, _beacon) = (host, new Beacon(host, Hud.Version, door.Port));
+        (_party, _beacon) = (host, new Beacon(host, Hud.Version, door.Port, only: only));
         Address = Finder.OwnAddresses().Select(address => door.Port == TcpWire.Port ? address : string.Create(CultureInfo.InvariantCulture, $"{address}:{door.Port}")).FirstOrDefault("");
         return city with { Turns = host };
     }

@@ -9,7 +9,7 @@ public sealed class WornPictureTests
 {
     private const int Size = 40;
 
-    private static byte[] Paint(int wear, params Cell[] cells) => WornPicture.Paint(
+    private static byte[] Paint(int wear, params Cell[] cells) => new WornPicture(Size).Paint(
         new([.. cells.GroupBy(WornPatch.NumberOf).Select(group =>
         {
             var values = new int[WornPatch.Side * WornPatch.Side];
@@ -18,8 +18,7 @@ public sealed class WornPictureTests
                 values[WornPatch.PlaceOf(cell)] = wear;
             }
             return new WornPatch(group.Key, values);
-        })]),
-        Size);
+        })]));
 
     private static int At(byte[] picture, int c, int r) => picture[(r * Size) + c];
 
@@ -47,9 +46,28 @@ public sealed class WornPictureTests
         {
             values[i] = i / WornPatch.Side == 8 ? 800 : 400;
         }
-        var town = WornPicture.Paint(new([new WornPatch(0, values)]), Size);
+        var town = new WornPicture(Size).Paint(new([new WornPatch(0, values)]));
         Assert.True(At(town, 8, 8) > 2 * At(town, 8, 4), $"{At(town, 8, 8)} and {At(town, 8, 4)}");
         Assert.InRange(At(town, 8, 4), 20, 110);
+    }
+
+    [Fact]
+    public void No_flower_blooms_on_a_path_and_each_one_beside_it_does()
+    {
+        var picture = Paint(WornGround.Most, Row(16));
+        bool Is(float x, float z) => WornPicture.HasFlowers(picture, Size, x, z);
+        Assert.False(Is(33, 33));
+        Assert.True(Is(33, 25));
+        Assert.True(Is(-500, 33) && Is(33, 5_000));
+    }
+
+    [Fact]
+    public void The_painter_forgets_the_last_picture()
+    {
+        var painter = new WornPicture(Size);
+        var first = painter.Paint(new([new WornPatch(0, [.. Enumerable.Repeat(800, WornPatch.Side * WornPatch.Side)])]));
+        Assert.All(painter.Paint(WornGround.None), value => Assert.Equal(0, value));
+        Assert.Contains(first, value => value > 0);
     }
 
     [Fact]

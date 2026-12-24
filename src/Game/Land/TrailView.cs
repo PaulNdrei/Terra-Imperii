@@ -14,16 +14,21 @@ internal sealed partial class TrailView(SimWorld world, int size) : Node
     private const float ChangeSeconds = 6;
     private static readonly StringName Change = "worn_change";
 
+    private readonly WornPicture _painter = new(size);
+    private Task<byte[]>? _work;
     private byte[] _worn = [];
     private byte[] _pixels = [];
     private ImageTexture? _picture;
     private long _seen;
     private float _change = 1;
 
+    /// <summary>No path took the flowers of this place away.</summary>
+    public bool HasFlowers(Vector3 place) => _worn.Length == 0 || WornPicture.HasFlowers(_worn, size, place.X, place.Z);
+
     public override void _Ready()
     {
         _seen = world.Revision<WornGround>();
-        _worn = WornPicture.Paint(WornGround.Of(world), size);
+        _worn = _painter.Paint(WornGround.Of(world));
         _pixels = new byte[_worn.Length * 2];
         _picture = ImageTexture.CreateFromImage(Next(_worn));
         RenderingServer.GlobalShaderParameterSet("worn_map", _picture);
@@ -38,14 +43,22 @@ internal sealed partial class TrailView(SimWorld world, int size) : Node
             _change = Mathf.Min(_change + ((float)delta / ChangeSeconds), 1);
             RenderingServer.GlobalShaderParameterSet(Change, _change);
         }
-        else if (world.Revision<WornGround>() is var now && now != _seen)
+        else if (_work is { IsCompleted: true })
         {
-            _seen = now;
-            _picture!.Update(Next(WornPicture.Paint(WornGround.Of(world), size)));
-            _change = 0;
+            _picture!.Update(Next(_work.GetAwaiter().GetResult()));
+            (_work, _change) = (null, 0);
             RenderingServer.GlobalShaderParameterSet(Change, 0f);
         }
+        else if (_work is null && world.Revision<WornGround>() is var now && now != _seen)
+        {
+            _seen = now;
+            // The wear never changes in place, so a thread can read it while the rules go on.
+            var ground = WornGround.Of(world);
+            _work = Task.Run(() => _painter.Paint(ground));
+        }
     }
+
+    public override void _ExitTree() => _work?.Wait();
 
     // Red is the wear before the change, and green is the wear after it.
     private Image Next(byte[] worn)

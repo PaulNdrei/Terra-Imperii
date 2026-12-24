@@ -16,6 +16,7 @@ public sealed partial class LandView : Node3D
     private readonly LandTextures _textures;
     private List<PlantedTree> _trees;
     private GroundCover? _cover;
+    private TrailView? _trails;
     private Outcrops? _outcrops;
     private ILookup<(int, int), Vector2>? _treesByPlace;
     private Dictionary<int, PlantedTree>? _treesById;
@@ -100,8 +101,8 @@ public sealed partial class LandView : Node3D
         return false;
     }
 
-    /// <summary>The places with flowers in a circle.</summary>
-    internal IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) => _cover?.FlowersNear(place, reach) ?? [];
+    /// <summary>The places with flowers in a circle, without those that a path took away.</summary>
+    internal IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) => _cover?.FlowersNear(place, reach).Where(flower => _trails?.HasFlowers(flower) ?? true) ?? [];
 
     /// <summary>A material that can use `Land/common.gdshaderinc`, because it has the pictures of the land.</summary>
     internal ShaderMaterial Paint(string shader)
@@ -123,7 +124,7 @@ public sealed partial class LandView : Node3D
             material.SetShaderParameter("is_low", true);
             return material;
         }
-        AddChild(new TrailView(_world, _relief.Land.Columns));
+        AddChild(_trails = new TrailView(_world, _relief.Land.Columns));
         TerrainMesh.Build(this, _relief, ground);
         WaterMesh.Build(this, _relief, Material("water"));
         var (foliage, changing, stone) = (Material("foliage"), Material("changing_foliage"), Material("stone"));

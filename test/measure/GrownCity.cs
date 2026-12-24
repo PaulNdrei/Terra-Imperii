@@ -10,6 +10,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
 namespace Terra.Measure;
@@ -34,7 +35,7 @@ internal static class GrownCity
         (BuildingType.Sheepfold, 60), (BuildingType.Weaver, 60),
     ];
 
-    public static World Create(int people)
+    public static World Create(int people, Vision? vision = null)
     {
         var world = NewGame.Create(GameChoices.Land(Seed) with { Neighbor = Civilization.Rome }, GameRules.Systems());
         var random = new SimRandom(Seed);
@@ -60,6 +61,7 @@ internal static class GrownCity
         {
             Fill(world, entity, building.Type);
         }
+        Sights.Begin(world, vision ?? Vision.Absolute);
         return world;
     }
 
@@ -94,7 +96,7 @@ internal static class GrownCity
     private static void AddRoad(World world, Cell cell, bool isReady)
     {
         var road = new Building(BuildingType.Road, cell.C, cell.R, 0);
-        if (Placement.Check(world, road) == Refusal.None)
+        if (Placement.Check(world, road, Ownership.FirstCity) == Refusal.None)
         {
             Construction.Found(world, road, isReady);
         }
@@ -164,7 +166,7 @@ internal static class GrownCity
                 var turn = i / (2 * ring);
                 var (c, r) = turn switch { 0 => (along, -ring), 1 => (ring, along), 2 => (-along, ring), _ => (-ring, -along) };
                 var place = new Building(type, middle.C + c, middle.R + r, turn);
-                if (others.All(other => HasLane(place, other)) && Placement.Check(world, place) == Refusal.None
+                if (others.All(other => HasLane(place, other)) && Placement.Check(world, place, Ownership.FirstCity) == Refusal.None
                     && (type != BuildingType.Farm || Farms.Suggest(world, place, FieldCells).Count >= LeastField))
                 {
                     return place;

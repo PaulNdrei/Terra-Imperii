@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
 using Terra.Sim.Terrain.Generation;
@@ -24,10 +25,8 @@ internal static class NeighborSite
     private const int Nearest = 85;
     private const int Wished = 120;
 
-    // Towns that were neighbors of Rome.
-    private static readonly string[] Names = ["Gabii", "Tibur", "Veii", "Falerii", "Praeneste", "Lavinium", "Ardea", "Caere"];
-
-    public static string Name(ulong seed) => Names[(int)(seed % (ulong)Names.Length)];
+    /// <summary>One of the towns of its people. The same seed always gives the same one.</summary>
+    public static string Name(PeopleKind people, ulong seed) => people.Towns[(int)(seed % (ulong)people.Towns.Count)];
 
     public static Position? Find(World world)
     {

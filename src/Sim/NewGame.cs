@@ -2,6 +2,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain.Generation;
 using Terra.Sim.Terrain.Maps;
 
@@ -35,11 +36,12 @@ public static class NewGame
         if (choices.Neighbor is { } neighbor && NeighborSite.Find(world) is { } site)
         {
             var city = world.Create();
-            world.Set(city, new City(NeighborSite.Name(seed), site));
+            world.Set(city, new City(NeighborSite.Name(PeopleKinds.Of(neighbor), seed), site));
             world.Set(city, Character.Create(seed));
             Culture.Settle(world, neighbor, city.Id);
             Village.Settle(world, seed, city.Id);
         }
+        Sights.Begin(world, choices.Vision);
         return world;
     }
 }

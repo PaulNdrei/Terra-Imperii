@@ -1,6 +1,7 @@
 using Terra.Play.Build;
 using Terra.Sim;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
@@ -44,7 +45,7 @@ public sealed class QuarryGroundTests
         var world = NewGame.Create(GameChoices.Land(seed), []);
         var place = await Nearest(world, world.All<Land>()[0].Component.Start);
         Assert.NotNull(place);
-        Assert.Equal(Refusal.None, Placement.Check(world, place));
+        Assert.Equal(Refusal.None, Placement.Check(world, place, Ownership.FirstCity));
     }
 
     private static async Task<Building?> Nearest(World world, Position from)

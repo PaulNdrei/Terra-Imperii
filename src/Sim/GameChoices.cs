@@ -1,5 +1,6 @@
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Sight;
 
 namespace Terra.Sim.Terrain;
 
@@ -19,6 +20,11 @@ public sealed record GameChoices
 
     /// <summary>The people of the other city, or null for a land with only one city.</summary>
     public Civilization? Neighbor { get; init; }
+
+    /// <summary>
+    /// What the cities see. Until the picture (#162) and the neighbor (#163) follow the fog, a game without a choice has none.
+    /// </summary>
+    public Vision Vision { get; init; } = Vision.Absolute;
 
     /// <summary>A new land, with one Roman city.</summary>
     public static GameChoices Land(ulong number) => new() { Number = number };

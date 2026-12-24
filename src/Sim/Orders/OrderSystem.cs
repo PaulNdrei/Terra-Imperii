@@ -10,6 +10,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -119,6 +120,10 @@ public sealed class OrderSystem : ISystem
         {
             return Refusal.Gone;
         }
+        if (!Sights.Knows(world, city, gift.City))
+        {
+            return Refusal.NotMet;
+        }
         var goods = new Load(gift.Good, gift.Amount);
         if (JourneySteps.InStores(world, city, gift.Good) < gift.Amount)
         {
@@ -155,7 +160,7 @@ public sealed class OrderSystem : ISystem
             return Refusal.WrongPlace;
         }
         var building = Culture.Plan(world, order.Type, order.Column, order.Row, order.Turn, city);
-        var refusal = Placement.Check(world, building, city: city);
+        var refusal = Placement.Check(world, building, city);
         if (refusal == Refusal.None)
         {
             Construction.Found(world, building, false, city);
@@ -166,7 +171,7 @@ public sealed class OrderSystem : ISystem
     private static Refusal Farm(World world, PlaceFarm order, int city)
     {
         var building = Culture.Plan(world, BuildingType.Farm, order.Column, order.Row, order.Turn, city);
-        var refusal = Farms.Check(world, building, order.Field);
+        var refusal = Farms.Check(world, building, order.Field, city);
         if (refusal == Refusal.None)
         {
             Farms.AddField(world, Construction.Found(world, building, false, city), order.Field);
@@ -181,7 +186,7 @@ public sealed class OrderSystem : ISystem
         foreach (var cell in order.Cells)
         {
             var road = Culture.Plan(world, BuildingType.Road, cell.C, cell.R, 0, city);
-            var refusal = Placement.Check(world, road);
+            var refusal = Placement.Check(world, road, city);
             if (refusal == Refusal.None)
             {
                 Construction.Found(world, road, false, city);
@@ -279,7 +284,7 @@ public sealed class OrderSystem : ISystem
         {
             return Refusal.Gone;
         }
-        var refusal = ActionRules.Start(world, person, act);
+        var refusal = Sights.IsHidden(world, Ownership.Of(world, person), act.Target) ? Refusal.NotSeen : ActionRules.Start(world, person, act);
         if (refusal == Refusal.None)
         {
             world.Remove<Errand>(person);

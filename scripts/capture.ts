@@ -15,7 +15,7 @@ const mostSeconds = 150;
 const limits = { triangles: 1_500_000, drawCalls: 1500 };
 const project = join(import.meta.dirname, "..", "src", "Game");
 const words = process.argv.slice(2);
-const options = gameOptions(words);
+const options = gameOptions(words.filter((word) => word.startsWith("--")));
 const names = words.filter((word) => !word.startsWith("--"));
 const file = resolve(names[0] ?? join(import.meta.dirname, "..", "captures", "game.png"));
 mkdirSync(dirname(file), { recursive: true });

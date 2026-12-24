@@ -1,5 +1,6 @@
 // `bun run play`: compiles the C# code and opens the game.
 import { join } from "node:path";
+import { gameOptions } from "./lib/game-options.ts";
 import { importAssets } from "./lib/import-assets.ts";
 import { programPath, toolEnvironment } from "./lib/tools.ts";
 
@@ -11,4 +12,4 @@ if (built !== 0) process.exit(built);
 // Godot plays only imported music and sounds. A fresh copy of the repository has none.
 const godot = programPath("godot");
 importAssets();
-process.exit(run([godot, "--path", project, ...process.argv.slice(2)]));
+process.exit(run([godot, "--path", project, ...gameOptions(process.argv.slice(2))]));

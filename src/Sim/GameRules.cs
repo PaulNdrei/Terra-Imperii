@@ -28,12 +28,14 @@ public static class GameRules
     public static IReadOnlyList<ISystem> Systems() => Systems(KnowledgeRules.IsOn);
 
     /// <summary>The same, with or without the rules of the knowledge. A test turns them on here.</summary>
-    public static IReadOnlyList<ISystem> Systems(bool hasKnowledge)
+    /// <param name="hasKnowledge">The rules of the knowledge are on.</param>
+    /// <param name="leaders">Who leads each city: see <see cref="MayorSystem"/>.</param>
+    public static IReadOnlyList<ISystem> Systems(bool hasKnowledge, Func<int, Mayor?>? leaders = null)
     {
         var ways = new Ways();
         return
         [
-            new MapSystem(ways), .. hasKnowledge ? [new KnowledgeSystem()] : Array.Empty<ISystem>(), new HardTimesSystem(), new MayorSystem(ways), new DiplomacySystem(), new DealSystem(), new RelationDiary(),
+            new MapSystem(ways), .. hasKnowledge ? [new KnowledgeSystem()] : Array.Empty<ISystem>(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(), new DealSystem(), new RelationDiary(),
             new OrderSystem(), new HireSystem(ways),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
             new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new FlockSystem(ways), new ForestSystem(),

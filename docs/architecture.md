@@ -52,8 +52,22 @@ One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` wi
 `Sim/Combat` has the rules of a fight, and no screen shows them yet. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
 
 - The orders are `StartDuty` and `EndDuty`. To give a job to a group, send one order for each person. A neighbor uses them too: `OrderSystem.Give(world, order, city: neighbor)`.
-- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. Nothing in the game calls it yet.
+- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. An ultimatum that nobody meets calls it (`Sim/Deals/DealTalks.Strike`), and a peace ends the war.
 - The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones.
+
+## The deals
+
+`Sim/Deals` has the deals between two cities. A `Deal` has two lists of `DealPart`. After a yes, each part becomes a `Promise`, and the deal ends when all promises are kept. `DealJudge` says what a neighbor thinks of a deal and what it wants in its place. The page asks it too, so the hint and the answer agree. `Proposals` has the wishes of the neighbor.
+
+To add a kind of part:
+
+1. `DealKind` and its row in `DealKinds`: how often it comes and what a broken one costs. A new name needs a new save format.
+2. `DealRules.CanGive` and the beginning, the look and the end in `Promises`.
+3. Its value in `DealJudge`, for both sides.
+4. The words `deal.part.*` and `deal.help.*`, and its option in `Play/Diplomacy/DealWords`.
+5. A test for "agreed", "kept" and "broken" for both sides in `test/unit/Sim/Deals/PromiseTests.cs`, and its bytes in `Net/Messages/OrderFormat` when it has a new field.
+
+`Session.Rules` turns on the knowledge with `--knowledge=1`, so that a robot game can learn by a deal before a player can.
 
 ## What each city sees
 

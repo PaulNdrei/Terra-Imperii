@@ -147,10 +147,11 @@ internal static class Session
         tree.ReloadCurrentScene();
     }
 
-    // The options of `Demo` make the city of a picture or a test.
+    // The options of `Demo` make the city of a picture or a test. `--save=file.terra` opens a save, for a picture of a
+    // city from `bun run rivals watch`.
     private static Start ForOptions()
     {
-        var start = New(OfOptions());
+        var start = Arguments.Value("save") is { } save ? Open(save) : New(OfOptions());
         Demo.Prepare(start.World);
         start = Arguments.Value("shared") is null ? start : Together.Host(start);
 

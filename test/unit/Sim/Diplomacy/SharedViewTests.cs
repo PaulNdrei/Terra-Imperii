@@ -138,6 +138,7 @@ public sealed class SharedViewTests
         Outcomes.Home(town.World, city, person, journey);
         Assert.False(IsShared(town));
         Assert.True(town.World.Get<Grievance>(wrong.Entity).Points < 40);
+        Assert.True(town.Feels(city).Points(RelationCause.Gift) > 0);
     }
 
     // The first look at a shared view told them once that our building was gone, and they forgot that we paid for it.

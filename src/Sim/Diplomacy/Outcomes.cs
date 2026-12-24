@@ -57,9 +57,15 @@ internal static class Outcomes
         }
         else
         {
-            Relations.Thank(world, journey.Host, from, journey.Gives);
-            Amends.Give(world, journey.Host, from, journey.Gives);
+            Present(world, journey.Host, from, journey.Gives);
         }
+    }
+
+    // A present brings trust, and pays for the wrongs on the land.
+    private static void Present(World world, int city, int from, Load goods)
+    {
+        Relations.Thank(world, city, from, goods);
+        Amends.Give(world, city, from, goods);
     }
 
     /// <summary>The messenger or the carrier is home and tells what happened.</summary>
@@ -250,7 +256,7 @@ internal static class Outcomes
             // The doors can close while the messenger walks home. Then the goods are a present, because nobody pays for nothing.
             if (Relations.Of(world, city, journey.Host).Stance == Stance.Closed)
             {
-                Amends.Give(world, city, journey.Host, journey.Gets);
+                Present(world, city, journey.Host, journey.Gets);
             }
             else
             {

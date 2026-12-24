@@ -34,10 +34,10 @@ if (hostPlatform === "windows") {
 }
 
 // Without this check, a changed setting of Godot could bring back the icon and the name of the engine.
-function checkFace(program: string): void {
+function checkFace(program: string, unused: readonly number[] = []): void {
   if (hostPlatform !== "windows") return;
   const icon = readFileSync(join(root, "src", "Game", "icon.ico"));
-  const problems = faceProblems(readFileSync(program), icon);
+  const problems = faceProblems(readFileSync(program), icon, unused);
   if (problems.length > 0) throw new Error(`${program} looks wrong in Windows. ${problems.join(" ")}`);
 }
 
@@ -71,7 +71,8 @@ function exportGame(): void {
   for (const file of [join(game, gameProgram(hostPlatform)), join(code, "Terra.Game.dll")]) {
     if (!existsSync(file)) throw new Error(`Godot did not export ${file}.`);
   }
-  checkFace(join(game, gameProgram(hostPlatform)));
+  // Godot takes only the sizes that it knows. Windows makes this one from the next size.
+  checkFace(join(game, gameProgram(hostPlatform)), [24]);
   // A Linux program holds no icon, so the installer needs it as a file.
   copyFileSync(join(root, "install", "icon.png"), join(game, "icon.png"));
   writeFileSync(join(game, licensesFile), licensesText(noticesOf(root, join(code, "Terra.Game.deps.json"))));

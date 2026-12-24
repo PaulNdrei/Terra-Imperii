@@ -8,13 +8,15 @@ const icon = packIcon([
 
 // Windows fills the place after each key up to the next group of four bytes.
 const word = (key: string, value: string): Buffer => {
-  const name = Buffer.from(`${key}\0`, "utf16le");
+  const name = Buffer.concat([Buffer.from([1, 0]), Buffer.from(`${key}\0`, "utf16le")]);
   return Buffer.concat([name, Buffer.alloc(4 - (name.length % 4)), Buffer.from(`${value}\0`, "utf16le")]);
 };
 
 const program = (name: string, ...pictures: string[]): Buffer =>
   Buffer.concat([
     Buffer.from(`code ${pictures.join(" ")}   `),
+    // Another part of the program can use the same word.
+    Buffer.from("SystemProductName\0BaseBoardProduct\0", "utf16le"),
     word("FileDescription", name),
     word("ProductName", name),
   ]);
@@ -35,6 +37,10 @@ test("a small picture starts with its lowest row, and its colors begin with blue
 
 test("a program with our icon and our name has no problem", () => {
   expect(faceProblems(program("Terra Imperii", "small picture", "large picture"), icon)).toEqual([]);
+});
+
+test("a size that the engine leaves out is no problem", () => {
+  expect(faceProblems(program("Terra Imperii", "large picture"), icon, [16])).toEqual([]);
 });
 
 test("a program with the face of the engine is refused", () => {

@@ -59,7 +59,8 @@ export function bitmapOf(size: number, rgba: Uint8Array): Buffer {
 
 /** A text of the version block, such as `FileDescription`. The task manager shows that one as the name. */
 export function wordOf(program: Buffer, key: string): string | undefined {
-  const name = Buffer.from(`${key}\0`, "utf16le");
+  // The number 1 before the key means "a text". Other parts of a program can hold the same word.
+  const name = Buffer.concat([Buffer.from([1, 0]), Buffer.from(`${key}\0`, "utf16le")]);
   const found = program.indexOf(name);
   if (found < 0) return undefined;
   let start = found + name.length;
@@ -70,9 +71,11 @@ export function wordOf(program: Buffer, key: string): string | undefined {
   return program.toString("utf16le", start, end);
 }
 
-/** What a player would see wrong in the search, the folder or the task manager. */
-export function faceProblems(program: Buffer, icon: Buffer): string[] {
-  const missing = picturesOf(icon).filter((picture) => !program.includes(picture.bytes));
+/** What a player would see wrong in the search, the folder or the task manager. Godot leaves out some `unused` sizes. */
+export function faceProblems(program: Buffer, icon: Buffer, unused: readonly number[] = []): string[] {
+  const missing = picturesOf(icon).filter(
+    ({ size, bytes }) => !unused.includes(size) && !program.includes(bytes),
+  );
   return [
     ...missing.map((picture) => `The icon of ${picture.size} pixels is not in the program.`),
     ...["FileDescription", "ProductName"]

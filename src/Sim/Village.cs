@@ -9,6 +9,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
 
 namespace Terra.Sim;
 
@@ -38,6 +39,8 @@ public static class Village
         Put(world, BuildingType.Hut, new(middle.C - 7, middle.R + 5), 2, city);
         Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 6), 2, city);
         AddFarm(world, city, new(middle.C + 7, middle.R - 3));
+
+        DigCanal(world, city);
 
         List<Entity> people = [];
         for (var i = 0; i < Adults + Children; i++)
@@ -85,6 +88,20 @@ public static class Village
         Clear(world, farm);
         var entity = Construction.Found(world, farm, true, city);
         Farms.AddField(world, entity, Farms.Suggest(world, farm, FieldCells));
+    }
+
+    // In a dry land, the first people came where a canal already brings the river to the field. It also shows the player how.
+    private static void DigCanal(World world, int city)
+    {
+        if (CanalRoute.ToDryFields(world, city).FirstOrDefault() is { } cells)
+        {
+            foreach (var cell in cells)
+            {
+                Clear(world, Culture.Plan(world, BuildingType.Canal, cell.C, cell.R, 0, city));
+            }
+            Canals.Found(world, cells, true, city);
+            WaterSystem.Settle(world);
+        }
     }
 
     /// <summary>A ready building at the nearest place to the wish where it fits.</summary>

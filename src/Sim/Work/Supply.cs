@@ -61,7 +61,7 @@ public static class Supply
 
     /// <summary>In winter nothing grows, but ripe grain still waits.</summary>
     public static bool HasFieldWork(World world, Entity farm) => !Clock.IsWinter(world.Now) || (world.TryGet<Field>(farm, out var field)
-        && Enumerable.Range(0, field.Cells.Count).Any(i => world.Get<Plot>(field.Plot(i)).Stage(world.Now) == PlotStage.Ripe));
+        && Enumerable.Range(0, field.Cells.Count).Any(i => world.Get<Plot>(field.Plot(i)).Stage(world) == PlotStage.Ripe));
 
     /// <summary>
     /// The choice that counts now. Less wood begins when the homes have their logs for the winter: the player wants fewer

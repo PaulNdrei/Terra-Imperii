@@ -46,6 +46,12 @@ public enum NoticeKind : byte
     /// <summary>Only one person knows something, or nobody any more, and no school keeps it. The count is the number of pieces.</summary>
     KnowledgeFades,
 
+    /// <summary>Fields that get too little water in every year. The count is their number.</summary>
+    DryFields,
+
+    /// <summary>It rains little this year, and fields that live from the rain grow slowly. The count is their number.</summary>
+    DryYear,
+
     // These are news. They stay for one day, and the count is the number of people.
     Birth,
 

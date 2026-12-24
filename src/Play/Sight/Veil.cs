@@ -12,6 +12,7 @@ using Terra.Sim.Lives;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Trails;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Sight;
@@ -38,7 +39,7 @@ public sealed class Veil
     // What stays of a building of others. The rest is work, goods and fire, which only somebody who looks can see.
     private static readonly HashSet<Type> OfBuilding =
     [
-        typeof(Position), typeof(Owner), typeof(Building), typeof(Site), typeof(WorkDone), typeof(Demolition), typeof(Field), typeof(Plot), typeof(Heir),
+        typeof(Position), typeof(Owner), typeof(Building), typeof(Site), typeof(WorkDone), typeof(Demolition), typeof(Field), typeof(Plot), typeof(Channel), typeof(Heir),
     ];
 
     private static readonly HashSet<Type> OfWood = [typeof(Position), typeof(Tree), typeof(Stump), typeof(Sapling)];

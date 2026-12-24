@@ -5,6 +5,7 @@ using Terra.Game.Borders;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Game.Falls;
+using Terra.Game.Water;
 using Terra.Game.Farms;
 using Terra.Game.Goods;
 using Terra.Game.Graves;
@@ -25,6 +26,7 @@ using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim;
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
@@ -45,6 +47,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
 
     private CityView _city = null!;
     private FarmsView _farms = null!;
+    private CanalView _canals = null!;
     private RoadView _roads = null!;
     private GraveView _graves = null!;
     private GoodsView _goods = null!;
@@ -78,6 +81,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         AddChild(_farms = new FarmsView(world, land, paints));
         AddChild(_roads = new RoadView(world, land, paints));
         AddChild(_graves = new GraveView(world, land, paints));
+        AddChild(_canals = new CanalView(world, land, paints));
         AddChild(_goods = new GoodsView(world, land, _city, paints));
         AddChild(_smoke = new HearthSmoke(world, _city));
         AddChild(new FlockView(_clock, land, _city));
@@ -105,9 +109,11 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _farms.Covered += land.ClearPlants;
         _roads.Covered += land.ClearPlants;
         _graves.Covered += land.ClearPlants;
+        _canals.Covered += land.ClearPlants;
         _city.Covered += life.LeaveTo;
         _farms.Covered += life.LeaveTo;
         _roads.Covered += life.LeaveTo;
+        _canals.Covered += life.LeaveTo;
         life.Watch(_people.Figures);
         AddChild(new FallsView(_clock, land, life, paints));
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
@@ -195,6 +201,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _direct.Move(delta);
         _people.Show(delta);
         _direct.Look(delta);
+        land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
         _waders.Show(_people.Figures, _clock.IsPaused ? 0 : (float)delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {
@@ -262,6 +269,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _farms.Follow();
         _roads.Follow();
         _graves.Follow();
+        _canals.Follow();
         _goods.Follow();
         _lamps.Follow();
         _smoke.Follow();

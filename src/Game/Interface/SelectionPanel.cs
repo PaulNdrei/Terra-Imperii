@@ -55,7 +55,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             _shape = default;
             return;
         }
-        var shape = (_play.Selection.Version, items.Count == 1 ? $"{Kind.Of(World, items[0])}{MessengerWords.IsWaiting(World, items[0])}" : "", Texts.Chosen);
+        var shape = (_play.Selection.Version, items.Count == 1 ? $"{Kind.Of(World, items[0])}{MessengerWords.IsWaiting(World, items[0])}{Looks.IsWarm(World, items[0])}" : $"{Terra.Sim.Core.Clock.IsWinter(World.Now)}", Texts.Chosen);
         if (shape != _shape)
         {
             _shape = shape;
@@ -243,7 +243,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private Texture2D Portrait(int id)
     {
         var citizen = World.Get<Citizen>(new(id));
-        return _studio.Of(id, Looks.Of(World, id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now)));
+        return _studio.Of(id, Looks.Of(World, id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now), Looks.IsWarm(World, id)));
     }
 
     private Label Live(Label label, Func<string> text)

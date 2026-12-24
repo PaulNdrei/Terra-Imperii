@@ -163,6 +163,10 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             face = Metres(target) - place;
         }
+        else if (deed == Deed.Herd && motion != Move.Walk && world.TryGet<Terra.Sim.Herding.Flock>(new(doing!.Act.Target), out var flock))
+        {
+            face = Metres(flock.At) - place;
+        }
 
         if (motion == Move.Idle && MessengerWords.IsWaiting(world, person.Id) && DoorAt(now) is { } door)
         {

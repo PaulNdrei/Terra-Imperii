@@ -43,6 +43,12 @@ internal sealed partial class KnowledgePanel : MarblePlate
     {
         _play = play;
         Visible = false;
+
+        // When the player never opens the page, nobody would free the parts that it keeps.
+        foreach (var part in Kept)
+        {
+            AddChild(part);
+        }
     }
 
     public KnowledgePanel()
@@ -51,6 +57,8 @@ internal sealed partial class KnowledgePanel : MarblePlate
     }
 
     private Texts Texts => _play.Texts;
+
+    private Control[] Kept => [_summary, _school, _about, _does];
 
     /// <summary>Changes the words and the tiles in place, so a click never loses its button.</summary>
     public void Refresh()
@@ -110,7 +118,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
     private void Build(KnowledgeSheet sheet)
     {
         // These parts live as long as the page, so they leave the old one before it goes away.
-        foreach (var part in (Control[])[_summary, _school, _about, _does])
+        foreach (var part in Kept)
         {
             part.GetParent()?.RemoveChild(part);
         }

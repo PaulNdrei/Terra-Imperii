@@ -9,6 +9,8 @@
 - **Hands and faces of near** are in `bodies/hands.py` and `bodies/face.py`. Only level 0 has them, and the other levels keep the simple forms. `preview.py hands` and `preview.py face Man Woman` show them from very near. The eyes have the slot `EYE`, so that the shader can close them when a person blinks.
 - **Axes:** in a script, a person looks to -y, the left hand is at +x and z is up. In Godot, the person looks to +Z.
 - **A new animation:** move the body, put the feet on the ground, then let the tool lead. `hold` closes a hand around the handle. A key with `"hit"` arrives at full speed and stops at once.
+- **The ways of people:** each row of `moves/gait.py` (walk, run) and `moves/stand.py` (stand, talk, sit) is the way of one kind of person. `src/Game/People/Manners.cs` says who uses which row. A new walk is one row there and one in that table. The build makes its versions with a load and with a long tool.
+- **Feet close together** make the leg come through a long dress. Look at a new walk of a woman in the clothes of each people.
 - **Combat:** `moves/combat/stance.py` holds the stance. A movement gives keys only for the parts that it changes, and the others stay as in the stance. The shield, the fall and the bow are chains: each clip goes on from the one before. `test/unit/people` measures each one: feet, hands, a blade in the body or in the shield, and a bone that turns over between two poses. An elbow that points along its arm causes that last fault.
 - **The times of an attack** are in `moves/combat/attacks.py`, `bow.py` and `steps.py` (the dodge), and in `src/Sim/Combat/AttackTimes.cs`. Change both.
 - **Armor** is a mesh of its own (`bodies/armor.py`), because the bodies are near their limit of triangles.

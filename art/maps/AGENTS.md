@@ -1,6 +1,6 @@
 # The maps of the real Earth
 
-`bun run maps [name]` turns each recipe into `src/Sim/Terrain/Maps/<name>.map`. The game holds the file, so the player downloads nothing. Then the game paints the pictures of all maps into `src/Play/Maps/Pictures`, for the page of a new game. A new place needs a recipe, and its name and one sentence in `src/Play/Words` (`place.<name>`, `place.<name>.help`), and no other code. On another tile of ETOPO, it also needs the hash of that tile.
+`bun run maps [name]` turns each recipe into `src/Sim/Terrain/Maps/<name>.map`. The game holds the file, so the player downloads nothing. Then the game paints the pictures of all maps into `src/Play/Maps/Pictures`, for the page of a new game. A new place needs a recipe, and its name and one sentence in `src/Play/Words` (`place.<name>`, `place.<name>.help`). It also needs a row with its colors in `src/Play/Maps/LandCharacter.cs`, else it looks like the middle of Italy. On another tile of ETOPO, it also needs the hash of that tile.
 
 - **The large sources are never in git.** The script keeps them in `~/.terra-imperii/sources` and checks the hash of each one. A new tile of ETOPO needs its hash in `sources.py`.
 - **The same recipe gives the same bytes on each computer.** Use only plus, minus, times, divide and the square root. A sine, a power or packed data can differ. Do not pack the file: it is small.

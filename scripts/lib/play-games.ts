@@ -36,7 +36,7 @@ export function playedWell(code: number, output: string): boolean {
 }
 
 /** Says why a game ended before its last step, or nothing. `Bun` also calls a program killed that crashed by itself. */
-export function endOf(signal: string | null, seconds: number, mostSeconds: number): string {
+export function endOf(signal: string | number | null, seconds: number, mostSeconds: number): string {
   if (signal === null) return "";
   return signal === "SIGTERM" && seconds >= mostSeconds
     ? `The game was stopped, because it needed more than ${mostSeconds} seconds.`

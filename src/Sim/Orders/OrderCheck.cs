@@ -107,7 +107,7 @@ internal static class OrderCheck
         _ => IsEmpty(load) && part is { Loads: 0, Place: 0, Piece: Piece.None },
     };
 
-    private static bool IsLoad(Load load) => load.Amount > 0 && IsGood(load.Good) && Market.Goods.Contains(load.Good);
+    private static bool IsLoad(Load load) => load.Amount > 0 && IsGood(load.Good) && GoodKinds.Traded.Contains(load.Good);
 
     private static bool IsEmpty(Load load) => load == Load.None;
 

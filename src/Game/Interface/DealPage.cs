@@ -168,7 +168,8 @@ internal sealed partial class DealPage : MarblePlate
     {
         var list = Style.Column(5, Title(isGift ? "deal.we-give" : "deal.we-get"));
         list.CustomMinimumSize = new(ListWide, 0);
-        var goods = Style.Row(7);
+        var goods = new HFlowContainer { CustomMinimumSize = new(ListWide, 0) };
+        goods.AddThemeConstantOverride("h_separation", 7);
         foreach (var option in options.Where(option => option.IsGoods))
         {
             goods.AddChild(Goods(draft, option, isGift));

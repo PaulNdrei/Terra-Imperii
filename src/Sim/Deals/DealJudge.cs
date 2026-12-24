@@ -70,7 +70,7 @@ public static class DealJudge
     /// <summary>The same offer with so many goods more that the city agrees, or null when the other city has not enough.</summary>
     private static DealParts? Price(World world, int judge, int other, DealParts gets, int missing)
     {
-        foreach (var good in Market.Goods.OrderBy(good => Market.Share(world, judge, good)).ThenBy(good => good))
+        foreach (var good in GoodKinds.Traded.OrderBy(good => Market.Share(world, judge, good)).ThenBy(good => good))
         {
             var before = gets.Items.FirstOrDefault(part => part.Kind == DealKind.Goods && part.Load.Good == good);
             var one = Load(world, judge, DealPart.Goods(good, 1).Load);

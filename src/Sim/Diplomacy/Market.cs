@@ -49,18 +49,7 @@ internal static class Market
     /// <summary>A city of usual greed takes a full load for a hundredth of this, in points of a grievance.</summary>
     internal const int PointsForLoad = 800;
 
-    internal static readonly Good[] Goods = [Good.Wood, Good.Stone, Good.Grain, Good.Bread];
-
-    /// <summary>What one unit is worth. A full load of each good is worth about the same, so both hands are full on both ways.</summary>
-    public static int Value(Good good) => good switch
-    {
-        Good.Wood => 6,
-        Good.Stone => 7,
-        Good.Grain or Good.Flour => 4,
-        Good.Bread => 1,
-        Good.Tool => 15,
-        _ => 1,
-    };
+    public static int Value(Good good) => GoodKinds.Of(good).Price;
 
     /// <summary>
     /// The exchange that helps both cities most, or null. The messengers have eyes: they know what the stores of the
@@ -70,7 +59,7 @@ internal static class Market
     {
         var open = world.All<Agreement>().Where(item => item.Component.Carrier == city && item.Component.Partner == partner)
             .Select(item => item.Component).ToArray();
-        var goods = Goods.Select(good => (Good: good, Own: Share(world, city, good), Other: Share(world, partner, good))).ToArray();
+        var goods = GoodKinds.Traded.Select(good => (Good: good, Own: Share(world, city, good), Other: Share(world, partner, good))).ToArray();
         var best = (Give: Good.None, Want: Good.None, Help: LeastHelp - 1);
         foreach (var give in goods)
         {
@@ -147,7 +136,7 @@ internal static class Market
     /// <summary>What a warm friend brings each autumn: the good that we lack most, out of those that it can spare.</summary>
     public static Load? Present(World world, int giver, int friend, int loads)
     {
-        var good = Goods.Where(item => Spare(world, giver, item, 100) >= loads * Most(item)).OrderBy(item => Share(world, friend, item))
+        var good = GoodKinds.Traded.Where(item => Spare(world, giver, item, 100) >= loads * Most(item)).OrderBy(item => Share(world, friend, item))
             .ThenBy(item => item).FirstOrDefault(Good.None);
         return good == Good.None ? null : new(good, Most(good));
     }
@@ -168,7 +157,7 @@ internal static class Market
     {
         var place = world.TryGet<Building>(new(wrong.Place), out var building) ? Grievances.Weight(building.Type) : 0;
         var loads = Math.Clamp((wrong.Points + place) * (50 + Character.Of(world, city).Greed) / PointsForLoad, 1, MostLoads);
-        var good = Goods.OrderByDescending(item => JourneySteps.InStores(world, payer, item) >= loads * Most(item))
+        var good = GoodKinds.Traded.OrderByDescending(item => JourneySteps.InStores(world, payer, item) >= loads * Most(item))
             .ThenBy(item => Share(world, city, item)).ThenBy(item => item).First();
         return (new(good, Most(good)), loads);
     }
@@ -180,10 +169,18 @@ internal static class Market
         return (new(good, Most(good)), Math.Clamp(JourneySteps.InStores(world, giver, good) / Most(good) / 2, 1, MostHelp));
     }
 
+    /// <summary>Food that hungry people can eat at once: the best one that lies in the stores.</summary>
+    public static Load Meals(World world, int giver)
+    {
+        var ready = GoodKinds.Foods.Where(item => GoodKinds.Of(item).Home == HomeUse.EachDay).ToArray();
+        var good = ready.FirstOrDefault(item => JourneySteps.InStores(world, giver, item) >= Most(item), ready[0]);
+        return new(good, Most(good));
+    }
+
     /// <summary>A small present from the fullest shelf.</summary>
     public static Load Present(World world, int giver)
     {
-        var good = Goods.OrderByDescending(item => JourneySteps.InStores(world, giver, item) * 10 / Most(item)).ThenBy(item => item).First();
+        var good = GoodKinds.Traded.OrderByDescending(item => JourneySteps.InStores(world, giver, item) * 10 / Most(item)).ThenBy(item => item).First();
         return new(good, Math.Max(1, Most(good) / 2));
     }
 
@@ -195,7 +192,7 @@ internal static class Market
 
     private static int Level(World world, int city, Good good) => good switch
     {
-        Good.Bread or Good.Grain => Pantry.FoodDays(world, 0, city) * 100 / FoodToSell,
+        _ when IsFood(good) => Pantry.FoodDays(world, 0, city) * 100 / FoodToSell,
         Good.Wood => Pantry.Wood(world, city) * 100 * 100 / WoodToSell / Supply.Usual(world, city, Good.Wood),
         _ => Pantry.Count(world, city, good) * 100 / StoneToSell,
     };

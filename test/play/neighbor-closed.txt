@@ -37,7 +37,7 @@ until gift 90
 speed 1
 key N
 wait 1
-click part:GiftWood
+click part:GiftStone
 key Esc
 speed 20
 until closed:0 90

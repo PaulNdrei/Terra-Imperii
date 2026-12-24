@@ -34,12 +34,12 @@ public sealed class AchievementKind(Achievement achievement, Branch branch, Func
     /// <summary>The buildings that its goal and its text name. It does not exist for a people that lacks one of them.</summary>
     public IReadOnlyList<BuildingType> Names { get; init; } = [];
 
-    /// <summary>The good that it is about, or none. It does not exist for a people that never makes it.</summary>
+    /// <summary>The food that it is about, or none. It does not exist for a people whose way from the field ends with another food.</summary>
     public Good Makes { get; init; }
 
     public Progress Look(World world) => look(world);
 
-    public bool IsFor(PeopleKind people) => Names.All(people.Builds) && (Makes == Good.None || people.Maker(Makes) is not null);
+    public bool IsFor(PeopleKind people) => Names.All(people.Builds) && (Makes == Good.None || (people.Maker(Makes) is { } maker && people.FoodChain is [.., var last] && last == maker));
 }
 
 /// <summary>All achievements. In each branch, the first ones need some minutes, and the last ones some hours.</summary>
@@ -112,9 +112,9 @@ public static class AchievementKinds
     private static int Huts(World world) =>
         Ours<Building>(world).Count(item => item.Component.Type == BuildingType.Hut && !world.Has<Site>(item.Entity));
 
-    // A lesson and a drill are no crafts. And the menu does not offer these yet, so nobody could reach the goal.
+    // A lesson and a drill are no crafts.
     private static BuildingType[] Crafts(PeopleKind people) =>
-        [.. people.Buildings.Where(type => people.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.TrainingGround or BuildingType.Sheepfold or BuildingType.Weaver))];
+        [.. people.Buildings.Where(type => people.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.TrainingGround))];
 
     private static Progress Working(World world, IReadOnlyList<BuildingType> types) => new(types.Count(type => IsWorking(world, type)), types.Count);
 

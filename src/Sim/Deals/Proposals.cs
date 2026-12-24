@@ -55,7 +55,7 @@ internal static class Proposals
         if (relation.Fear >= Afraid && relation.Trust < 0 && !DealRules.HavePeace(world, city, other))
         {
             // It pays for its sleep with what it has most of.
-            var good = Market.Goods.Where(item => Market.Spare(world, city, item, 100) >= Market.Most(item))
+            var good = GoodKinds.Traded.Where(item => Market.Spare(world, city, item, 100) >= Market.Most(item))
                 .OrderByDescending(item => Market.Share(world, city, item)).ThenBy(item => item).FirstOrDefault();
             return good == Good.None ? null : (new([DealPart.Tribute(good, 1)]), new([DealPart.Peace]));
         }

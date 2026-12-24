@@ -63,7 +63,7 @@ public static class DealWords
         var (giver, taker) = isGift ? (Ownership.FirstCity, city) : (city, Ownership.FirstCity);
         List<DealOption> all =
         [
-            .. DealRules.Goods.Select(good => DealPart.Goods(good, 1)).Where(part => DealRules.CanGive(world, giver, taker, part))
+            .. GoodKinds.Traded.Select(good => DealPart.Goods(good, 1)).Where(part => DealRules.CanGive(world, giver, taker, part))
                 .Select(part => Option(part, $"{part.Load.Good}")),
         ];
         if (!DealRules.HavePeace(world, city, Ownership.FirstCity))

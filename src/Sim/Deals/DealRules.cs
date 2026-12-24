@@ -46,9 +46,6 @@ public static class DealRules
         : known.Pieces.Items.Where(item => item.IsKnown && CanTeach(world, giver, taker, item.Piece)
             && !world.All<Promise>().Any(promise => promise.Component.Taker == taker && promise.Component.Part.Piece == item.Piece)).Select(item => item.Piece);
 
-    /// <summary>The goods that a deal can name.</summary>
-    public static IReadOnlyList<Good> Goods => Market.Goods;
-
     /// <summary>The exchange of each day that the neighbor would offer today, or null.</summary>
     public static Agreement? FairTrade(World world, int city, int other)
     {

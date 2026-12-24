@@ -13,6 +13,7 @@ internal sealed class Springs(Ways ways)
     private const int Block = 8;
 
     private readonly List<Cell> _banks = [];
+    private readonly Dictionary<Cell, bool> _floors = [];
     private readonly Dictionary<(int, int), Cell?> _nearest = [];
     private readonly List<(Entity Well, Cell At, int City)> _wells = [];
     private World? _world;
@@ -63,7 +64,7 @@ internal sealed class Springs(Ways ways)
             long dr = bank.R - middle.R;
             var apart = (dc * dc) + (dr * dr);
             // The start decides what is open, not the person who asks: a cache must not depend on who asks first.
-            if (apart < nearest && ways.CanReach(world, start, bank))
+            if (apart < nearest && !_floors.ContainsKey(bank) && ways.CanReach(world, start, bank))
             {
                 (best, nearest) = (bank, apart);
             }
@@ -74,7 +75,7 @@ internal sealed class Springs(Ways ways)
 
     private void Refresh(World world)
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Demolition>());
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Demolition>() + world.Revision<Barred>());
         if (_world == world && _seen == now)
         {
             return;
@@ -97,8 +98,17 @@ internal sealed class Springs(Ways ways)
         (_world, _seen) = (world, now);
         _nearest.Clear();
         _wells.Clear();
+        _floors.Clear();
         foreach (var (entity, building) in world.All<Building>())
         {
+            if (building.Kind.Deck != null)
+            {
+                // Nobody drinks from a bridge.
+                foreach (var cell in building.Cells())
+                {
+                    _floors[cell] = true;
+                }
+            }
             if (building.Type == BuildingType.Well && Storage.IsReady(world, entity))
             {
                 _wells.Add((entity, building.Entrance, Ownership.Of(world, entity)));

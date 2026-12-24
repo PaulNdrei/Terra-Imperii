@@ -21,6 +21,7 @@ public static class Waiting
         {
             PlaceBuilding place => new Draft(Culture.Plan(world, new(place.Type, place.Builders), place.Column, place.Row, place.Turn), new([]), Refusal.None, []),
             PlaceFarm farm => new Draft(Culture.Plan(world, BuildingType.Farm, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),
+            PlaceBridge bridge => new Draft(Crossings.Plan(world, bridge.Type, bridge.From, bridge.Turn), new([]), Refusal.None, []),
             PlaceRoad road => new Draft(Culture.Plan(world, BuildingType.Road, road.Cells[0].C, road.Cells[0].R, 0), road.Cells, Refusal.None, []),
             PlaceCanal canal => new Draft(Culture.Plan(world, BuildingType.Canal, canal.Cells[0].C, canal.Cells[0].R, 0), canal.Cells, Refusal.None, []),
             _ => null,
@@ -59,7 +60,7 @@ public static class Waiting
             : ground.Overlaps(doors) ? draft with { Reason = Refusal.BlocksAnEntrance } : draft;
     }
 
-    private static bool HasDoor(Draft draft) => !draft.IsLine;
+    private static bool HasDoor(Draft draft) => !draft.Building.Kind.Open;
 
     private static bool IsRoad(IReadOnlyList<Draft> waiting, Cell cell) =>
         waiting.Any(other => other.Building.Type == BuildingType.Road && other.Cells.Contains(cell));

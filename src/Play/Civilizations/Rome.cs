@@ -19,6 +19,7 @@ internal static class Rome
             [BuildingType.BrickHouse] = "brick-house",
             [BuildingType.Temple] = "temple",
             [BuildingType.Market] = "market-stalls",
+            [BuildingType.Footbridge] = "footbridge",
             [BuildingType.School] = "school",
             [BuildingType.TrainingGround] = "training-ground",
             [BuildingType.Sheepfold] = "sheepfold",

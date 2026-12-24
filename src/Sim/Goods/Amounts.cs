@@ -27,6 +27,8 @@ public sealed class Amounts : IEquatable<Amounts>
         return new(next);
     }
 
+    public Amounts Times(int count) => new([.. _of.Select(amount => amount * count)]);
+
     public Amounts Minus(Amounts other) => new([.. _of.Select((amount, good) => amount - other._of[good])]);
 
     public bool Equals(Amounts? other) => other != null && _of.AsSpan().SequenceEqual(other._of);

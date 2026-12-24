@@ -48,6 +48,9 @@ internal static partial class Demo
         }
         var wrong = rules.Create();
         rules.Set(wrong, new Grievance(neighbor, Ownership.FirstCity, GrievanceCause.Violence, Zone.Center, 0, Ownership.Middle(rules, neighbor), 60, Talks.Refused, rules.Now));
+        // An army comes only behind closed doors.
+        var known = rules.All<Relation>().FirstOrDefault(item => item.Component.From == neighbor && item.Component.To == Ownership.FirstCity).Entity;
+        rules.Set(known == default ? rules.Create() : known, Relations.Of(rules, neighbor, Ownership.FirstCity) with { Stance = Stance.Closed, Since = rules.Now });
         rules.Set(rules.Create(), new Raid(neighbor, Ownership.FirstCity, wrong.Id, RaidStage.Plan, rules.Now));
         world.Become(rules.Copy([]));
     }

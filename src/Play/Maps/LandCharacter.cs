@@ -3,8 +3,8 @@ using Terra.Sim.Terrain;
 namespace Terra.Play.Maps;
 
 /// <summary>
-/// The colors of the ground of one place, and how dry and how stony it is. So Alexandria is not Latium. The ground of the
-/// game and the cards of the maps both use it.
+/// The colors of the ground of one place, and how dry and how stony it is. So Alexandria is not Latium. The drawn
+/// maps of the page of a new game do not use it: they have the paint of old paper.
 /// </summary>
 /// <param name="Lush">Grass with much water.</param>
 /// <param name="Meadow">Usual grass.</param>

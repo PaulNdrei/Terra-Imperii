@@ -25,8 +25,7 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
 
     // Nobody sees a leaf from farther away.
     private const float Near = 90;
-    private const float Middle = 48;
-    private const float Far = 105;
+    private const int MostDetail = 3;
     private const int LeavesOfTree = 90;
 
     private readonly Dictionary<int, Shown> _shown = [];
@@ -93,7 +92,7 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         var place = new Vector3(tree.X, land.HeightAt(tree.X, tree.Z), tree.Z);
         var far = GetViewport().GetCamera3D()?.GlobalPosition.DistanceTo(place) ?? 0;
         var (butt, crown) = _forms[tree.Shape];
-        var node = new FallingTree(tree, new(falling.AlongX, falling.AlongZ), land, far < Middle ? 0 : far < Far ? 1 : 2, butt, crown, Fells.Lengths(Fells.Logs(stump)));
+        var node = new FallingTree(tree, new(falling.AlongX, falling.AlongZ), land, Math.Min(ForestView.DetailAt(far), MostDetail), butt, crown, Fells.Lengths(Fells.Logs(stump)));
         AddChild(node);
         var logs = new TrunkLogs(node, Fells.Logs(stump), land, _logs);
         AddChild(logs);

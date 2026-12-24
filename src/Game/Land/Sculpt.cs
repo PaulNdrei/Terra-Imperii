@@ -21,10 +21,15 @@ internal sealed class Sculpt
 
     public IReadOnlyList<Vector3> Points => _points;
 
+    public IReadOnlyList<Vector3> Normals => _normals;
+
     public IReadOnlyList<Color> Colors => _colors;
 
     /// <summary>Three numbers of points for each face.</summary>
     public IReadOnlyList<int> Faces => _faces;
+
+    /// <summary>How much the wind moves a point.</summary>
+    public float SwayOf(int point) => _sway[point].X;
 
     public int Add(Vector3 point, Vector3 normal, Color color, float sway = 0, float mark = 0)
     {

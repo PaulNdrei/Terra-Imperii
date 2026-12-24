@@ -25,7 +25,7 @@ internal static class StumpMeshes
 
     public static ArrayMesh Stump(TreeShape shape)
     {
-        var sculpt = TreeMeshes.Shape(shape, 0).Below(Cut);
+        var sculpt = TreeMeshes.Shape(shape, 1).Below(Cut);
         Break(sculpt, shape, 1);
         return sculpt.Build();
     }

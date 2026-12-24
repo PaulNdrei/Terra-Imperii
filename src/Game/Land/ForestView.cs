@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Shell;
 using Terra.Sim.Terrain;
 using Tree = Terra.Sim.Terrain.Tree;
 using SimWorld = Terra.Sim.Core.World;
@@ -15,8 +16,8 @@ internal sealed partial class ForestView : Node3D
     private static readonly StringName Leaves = "leaves";
     private static readonly StringName Limbs = "limbs";
 
-    // The distances where a tree changes its detail.
-    private static readonly float[] Limits = [48, 105, 225];
+    // The distances where a tree changes its detail. The first one has its leaves one by one, and it has the most triangles.
+    private static readonly float[] Limits = [28, 48, 105, 225];
 
     // A simple shape makes the shadow, because the sun draws each shadow up to four times. From here it is one ball.
     private const float ShadowLimit = 240;
@@ -46,10 +47,10 @@ internal sealed partial class ForestView : Node3D
             var details = new DetailShape[TreeMeshes.Details][];
             for (var detail = 0; detail < details.Length; detail++)
             {
-                var paint = detail == 0 ? near : material;
+                var paint = detail <= 1 ? near : material;
                 var leaves = new DetailShape(TreeMeshes.Make(shape, detail), paint, changing);
-                details[detail] = BareTrees.Is(shape) && detail < BareTrees.Details
-                    ? [leaves with { Group = Leaves }, new(BareTrees.Make(shape, detail), paint, changing, Group: Limbs)]
+                details[detail] = BareTrees.Is(shape) && detail <= BareTrees.Details
+                    ? [leaves with { Group = Leaves }, new(BareTrees.Make(shape, Math.Max(detail - 1, 0)), paint, changing, Group: Limbs)]
                     : [leaves];
             }
             _details[(int)shape] = details;
@@ -132,6 +133,9 @@ internal sealed partial class ForestView : Node3D
 
     /// <summary>The shapes of one detail: the crown with its trunk, and the limbs of a tree that is bare in winter.</summary>
     public DetailShape[] ShapesOf(TreeShape shape, int detail) => _details[(int)shape][detail];
+
+    /// <summary>The detail of a tree so far from the camera.</summary>
+    public static int DetailAt(float distance) => Limits.Count(limit => distance > limit * Picture.Details.PlantReach);
 
     /// <summary>The simple shape that makes the shadow of a near tree.</summary>
     public Mesh ShadowOf(TreeShape shape) => _shadows[(int)shape][0][0].Mesh;

@@ -5,7 +5,8 @@ namespace Terra.Game.Land;
 /// <summary>The shapes of the small plants and the stones, from code.</summary>
 internal static class SmallMeshes
 {
-    public static ArrayMesh Bush(int seed)
+    /// <summary>A bush. Next to the camera, it has its leaves one by one.</summary>
+    public static ArrayMesh Bush(int seed, bool isNear = false)
     {
         var sculpt = new Sculpt();
         var (shade, light) = (new Color("3f5a27"), new Color("93a84a"));
@@ -18,6 +19,10 @@ internal static class SmallMeshes
                 var glow = Mathf.Clamp((point.Y * 0.62f) + (normal.Y * 0.25f), 0, 1);
                 return (shade.Lerp(light, glow), normal + new Vector3(0, 0.3f, 0), point.Y * 0.35f);
             });
+        }
+        if (isNear)
+        {
+            NearLeaves.Cover(sculpt, NearLeaves.Bush, point => point.Y < 0.05f || balls.Any(ball => ((point - ball.Center) / new Vector3(1, 0.85f, 1)).Length() < ball.Radius * 0.78f) ? -1 : 0.8f);
         }
         return sculpt.Build();
     }

@@ -8,7 +8,10 @@ namespace Terra.Game.Land;
 /// </summary>
 internal static class BareTrees
 {
-    /// <summary>The details that have an own shape. From farther away, the thin crown of the normal tree is enough.</summary>
+    /// <summary>
+    /// The details that have an own shape. The first one is for the first two of <see cref="TreeMeshes"/>. From farther away,
+    /// the thin crown of the normal tree is enough.
+    /// </summary>
     public const int Details = 2;
 
     /// <summary>The mark of a limb for the shader of the plants.</summary>
@@ -24,7 +27,7 @@ internal static class BareTrees
     public static ArrayMesh Make(TreeShape shape, int detail)
     {
         var sculpt = new Sculpt { LeafMark = Limb };
-        TreeMeshes.Stem(sculpt, shape, detail);
+        TreeMeshes.Stem(sculpt, shape, detail + 1);
         var (foot, wide, high, thick, limbs) = shape == TreeShape.Oak ? (2.7f, 3.0f, 7.6f, 0.21f, 7) : (2.6f, 1.75f, 8.3f, 0.15f, 7);
         for (var i = 0; i < limbs; i++)
         {

@@ -1,0 +1,131 @@
+using Godot;
+
+namespace Terra.Game.Land;
+
+/// <summary>
+/// The leaves of a tree or a bush next to the camera. They lie on the faces of the crown like the tiles of a roof, so they never
+/// float, and the plant keeps its outline when its detail changes. Each kind has its own form of leaf.
+/// </summary>
+internal static class NearLeaves
+{
+    /// <summary>The leaves of a bush.</summary>
+    public static readonly Form Bush = new(34, 0.30f, 0.60f, 0.48f, 0.34f, 1.2f, 1);
+
+    // A leaf is dark where it begins, because the leaves around it hide the sky there. The same is true between two balls
+    // of the crown, and it makes them look like large branches.
+    private const float RootDark = 0.72f;
+    private const float GapDark = 0.70f;
+
+    // A leaf ends at most so far over the crown, so the tree does not grow when it gets its leaves.
+    private const float MostOver = 0.25f;
+
+    private static readonly Color SilverBack = new("cdd4b8");
+
+    /// <summary>The form of the leaves of one kind.</summary>
+    /// <param name="Dense">The leaves on one square metre of the crown.</param>
+    /// <param name="Long">The middle length in metres.</param>
+    /// <param name="Wide">The width as a part of the length.</param>
+    /// <param name="Shoulder">The place of the widest part: 0 is the root and 1 is the tip.</param>
+    /// <param name="Lift">How much the tip stands off from the crown.</param>
+    /// <param name="Spread">The largest turn to the side, in radians.</param>
+    /// <param name="Rise">1 when the leaves point up the crown, and -1 when they hang.</param>
+    /// <param name="Below">The part of the leaves that also grows on the lower side.</param>
+    /// <param name="Silver">How much of the pale back of a leaf the wind can show.</param>
+    /// <param name="IsRound">A round leaf has two more triangles than a pointed one.</param>
+    public readonly record struct Form(
+        float Dense, float Long, float Wide, float Shoulder, float Lift, float Spread, float Rise, float Below = 1, float Silver = 0, bool IsRound = false);
+
+    /// <summary>The leaves of a kind of tree.</summary>
+    public static Form Of(TreeShape shape) => shape switch
+    {
+        TreeShape.Oak => new(6.4f, 0.52f, 0.78f, 0.36f, 0.24f, 1.0f, -1, IsRound: true),
+        TreeShape.Ash => new(13, 0.52f, 0.44f, 0.42f, 0.26f, 0.45f, -1),
+        TreeShape.Olive => new(20, 0.42f, 0.30f, 0.45f, 0.62f, 1.1f, 1, 1, 0.42f),
+        TreeShape.StonePine => new(15, 0.50f, 0.22f, 0.35f, 0.62f, 1.5f, 1, 0.5f),
+        TreeShape.Fir => new(7, 0.60f, 0.24f, 0.35f, 0.10f, 0.3f, -1, 0),
+        _ => new(17, 0.95f, 0.16f, 0.40f, 0.14f, 0.12f, 1),
+    };
+
+    /// <summary>Puts leaves on all faces of a crown.</summary>
+    /// <param name="sculpt">The plant with its trunk and the simple form of its crown.</param>
+    /// <param name="form">The leaves.</param>
+    /// <param name="open">How free a place is: 0 between two balls, 1 on the outside, and below 0 inside, where nobody sees a leaf.</param>
+    public static void Cover(Sculpt sculpt, Form form, Func<Vector3, float> open)
+    {
+        var (faces, points, colors) = (sculpt.Faces.ToArray(), sculpt.Points, sculpt.Colors);
+        var top = points.Max(point => point.Y) + MostOver;
+        var (rest, count) = (0f, 0);
+        for (var i = 0; i < faces.Length; i += 3)
+        {
+            var (a, b, c) = (faces[i], faces[i + 1], faces[i + 2]);
+            if (colors[a].A < 0.5f || colors[b].A < 0.5f || colors[c].A < 0.5f)
+            {
+                continue;
+            }
+
+            // The normals of the points are round, for a soft light. A leaf must follow the face, or it goes into it.
+            var flat = (points[b] - points[a]).Cross(points[c] - points[a]);
+            var face = flat.Normalized() * (flat.Dot(sculpt.Normals[a] + sculpt.Normals[b] + sculpt.Normals[c]) < 0 ? -1 : 1);
+
+            // The part that is too small for one more leaf goes to the next face, so no face stays bare.
+            rest += flat.Length() / 2 * form.Dense;
+            for (; rest >= 1; rest--)
+            {
+                // These two steps fill a square evenly, with no rows. The upper half of the square is folded down.
+                count++;
+                var (u, v) = (Mathf.PosMod(count * 0.7548777f, 1), Mathf.PosMod(count * 0.5698403f, 1));
+                (u, v) = u + v > 1 ? (1 - u, 1 - v) : (u, v);
+                Vector3 At(IReadOnlyList<Vector3> values) => values[a] + ((values[b] - values[a]) * u) + ((values[c] - values[a]) * v);
+                var place = At(points);
+                if (open(place) is >= 0 and var free)
+                {
+                    var color = (colors[a] + ((colors[b] - colors[a]) * u) + ((colors[c] - colors[a]) * v)) * Mathf.Lerp(GapDark, 1.08f, free);
+                    var sway = Mathf.Lerp(sculpt.SwayOf(a), sculpt.SwayOf(b), u);
+                    var round = At(sculpt.Normals).Normalized();
+                    Leaf(sculpt, form, count, place, (face + (round * 0.4f)).Normalized(), round, color, sway, top);
+                }
+            }
+        }
+    }
+
+    private static void Leaf(Sculpt sculpt, Form form, int seed, Vector3 root, Vector3 out1, Vector3 normal, Color color, float sway, float top)
+    {
+        float Any(int layer) => SoftNoise.Hash(seed, 7, layer);
+        if (out1.Y < -0.1f && Any(180) > form.Below)
+        {
+            return;
+        }
+
+        // On the top of a crown there is no up and no down, so the leaves go to all sides.
+        var level = Mathf.Abs(out1.Y);
+        var free = new Vector3(Mathf.Cos(Any(181) * Mathf.Tau), 0, Mathf.Sin(Any(181) * Mathf.Tau));
+        var way = (Vector3.Up * form.Rise * (1 - level)) + (free * level * 0.7f);
+        way = (way - (out1 * way.Dot(out1))).Normalized().Rotated(out1, (Any(182) - 0.5f) * 2 * form.Spread);
+
+        // At the foot of a crown the leaves are shorter, or they look like a skirt.
+        var size = form.Long * (0.72f + (Any(183) * 0.56f)) * Mathf.Lerp(0.45f, 1, Mathf.Min(1, sway * 3));
+        var forward = (way + (out1 * form.Lift * (0.6f + (Any(184) * 0.8f)))).Normalized() * size;
+        forward *= Mathf.Min(1, (top - root.Y) / Mathf.Max(forward.Y, 0.001f));
+        var side = forward.Cross(out1).Normalized().Rotated(way, (Any(185) - 0.5f) * 0.9f) * size * form.Wide / 2;
+
+        var tone = 0.88f + (Any(187) * 0.35f);
+        var light = color.Lerp(SilverBack, form.Silver * Any(186) * Any(186));
+        light = new(light.R * tone, light.G * tone, light.B * tone, 1);
+        var dark = new Color(light.R * RootDark, light.G * RootDark, light.B * RootDark, 1);
+        var more = Mathf.Min(1, sway + 0.12f);
+        var start = sculpt.Add(root - (out1 * 0.03f), normal, dark, sway);
+        var tip = sculpt.Add(root + forward, normal, light.Lightened(0.06f), more);
+        var left = sculpt.Add(root + (forward * form.Shoulder) + side, normal + (side * 0.5f / size), light, more);
+        var right = sculpt.Add(root + (forward * form.Shoulder) - side, normal - (side * 0.5f / size), light, more);
+        if (form.IsRound)
+        {
+            var far = root + (forward * 0.80f);
+            var farLeft = sculpt.Add(far + (side * 0.74f), normal + (side * 0.4f / size), light, more);
+            var farRight = sculpt.Add(far - (side * 0.74f), normal - (side * 0.4f / size), light, more);
+            sculpt.Face(left, farLeft, tip);
+            sculpt.Face(right, tip, farRight);
+        }
+        sculpt.Face(start, tip, left);
+        sculpt.Face(start, right, tip);
+    }
+}

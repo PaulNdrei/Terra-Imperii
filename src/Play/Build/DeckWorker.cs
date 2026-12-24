@@ -18,6 +18,9 @@ internal sealed class DeckWorker
     /// <summary>The person has another task, and only ends the job.</summary>
     public bool Leaves { get; set; }
 
+    /// <summary>The person takes the thing back to where it was.</summary>
+    public bool Returns { get; set; }
+
     /// <summary>The last part of the way.</summary>
     public Vector2 Going { get; set; }
 
@@ -28,7 +31,7 @@ internal sealed class DeckWorker
 
     public DeckWorker Copy()
     {
-        var copy = new DeckWorker { Number = Number, Feet = Feet, Body = Body, Job = Job, Leaves = Leaves, Going = Going, Spot = Spot };
+        var copy = new DeckWorker { Number = Number, Feet = Feet, Body = Body, Job = Job, Leaves = Leaves, Returns = Returns, Going = Going, Spot = Spot };
         copy._way.AddRange(_way);
         return copy;
     }

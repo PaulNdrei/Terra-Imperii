@@ -87,6 +87,8 @@ void fragment() {
 	float beside = 1.0 - smoothstep(1.5, 5.5, shore);
 	float bend = ((noise.r - 0.55) * 2.2 + (noise.a - 0.5) * 1.1) * beside * river;
 	float level = depth + min(bend, 0.12);
+	// The color follows a softer bed, so that a ford has no straight end. The edge of the water follows the true one.
+	float seen_level = mix(12.0, shape.a, known) + min(bend, 0.12);
 
 	vec2 waves = vec2(0.0);
 	if (river > 0.004) {
@@ -102,7 +104,7 @@ void fragment() {
 	float open_sea = smoothstep(3.0, 13.0, depth + (wide.r - 0.5) * 6.0);
 	vec3 color = mix(sea_edge, sea_middle, smoothstep(0.1, 3.2, depth + (noise.g - 0.5) * 1.2));
 	color = mix(color, sea_deep, open_sea);
-	vec3 stream = mix(river_edge, river_deep, smoothstep(0.10, 0.95, level + (noise.g - 0.5) * 0.5 + (wide.g - 0.5) * 0.7));
+	vec3 stream = mix(river_edge, river_deep, smoothstep(0.10, 0.95, seen_level + (noise.g - 0.5) * 0.5 + (wide.g - 0.5) * 0.7));
 	color = mix(color, stream, river);
 	color *= 0.96 + 0.08 * smoothstep(0.3, 0.75, noise.r);
 
@@ -126,7 +128,10 @@ void fragment() {
 	float foam = max(bands * 0.62, lace * (0.55 + 0.4 * smoothstep(0.35, 0.6, noise.b))) * (1.0 - river);
 
 	// Foam at the stones of the river, and on a very low bed.
-	float stir = shape.a * river;
+	float stir = 0.0;
+	if (living && river > 0.004) {
+		stir = textureLod(wood_map, at, 0.0).a * river;
+	}
 	float rapid = (1.0 - smoothstep(0.25, 0.7, depth)) * (1.0 - beside) * 0.5;
 	float broken = max(stir, rapid);
 	foam = max(foam, smoothstep(0.08, 0.35, broken) * smoothstep(0.40, 0.72, broken + (lines - 0.5) * 2.6 + (waves.x + waves.y) * 0.5) * 0.55 * river);
@@ -136,7 +141,7 @@ void fragment() {
 	color = mix(color, vec3(dot(color, vec3(0.3, 0.5, 0.2))), winter() * 0.3);
 	vec3 body = painted(mix(color, FOAM, foam));
 	float edge = mix(smoothstep(0.0, 0.03, up_sand), smoothstep(0.0, 0.10, level), river);
-	float clear = 1.0 - exp(-max(mix(up_sand, level, river), 0.0) * mix(0.9, 1.9, river));
+	float clear = 1.0 - exp(-max(mix(up_sand, seen_level, river), 0.0) * mix(0.9, 1.9, river));
 	ALPHA = max(mix(0.10, 0.97, clear), foam);
 	ROUGHNESS = mix(0.17 + 0.12 * smoothstep(100.0, 900.0, far), 0.9, foam);
 

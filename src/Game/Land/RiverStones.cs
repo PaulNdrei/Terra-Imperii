@@ -14,10 +14,6 @@ internal static class RiverStones
     /// <summary>The top of the shape of a stone, for a size of 1.</summary>
     public const float Top = 0.55f;
 
-    // The rules let people walk through shallow water. A stone stands only beside a deep place, so never in a ford.
-    private const float DeepEnough = 1.05f;
-    private const int DeepCells = 3;
-
     /// <summary>All stones of the known area. The same land always has the same stones.</summary>
     public static List<RiverStone> Find(Relief relief)
     {
@@ -49,23 +45,10 @@ internal static class RiverStones
 
         // Groups with long empty parts between them. The sea has its own shore.
         var group = Mathf.SmoothStep(0.56f, 0.72f, SoftNoise.Smooth(x / 13, z / 13, 222));
-        if (depth is < 0.05f or > 0.45f || height + depth < 0.12f || Any(223) > group * 0.42f || !IsBesideDeep(relief, column, row))
+        if (depth is < 0.05f or > 0.45f || height + depth < 0.12f || Any(223) > group * 0.42f || relief.IsAtFord(x, z) || !Undergrowth.Covers(relief, x, z))
         {
             return null;
         }
         return new(new(x, height, z), (depth + 0.08f + (Any(224) * Any(224) * 0.3f)) / Top, Any(225) * Mathf.Tau);
-    }
-
-    private static bool IsBesideDeep(Relief relief, int column, int row)
-    {
-        for (var i = 0; i < 8; i++)
-        {
-            var way = Vector2.Right.Rotated(i * Mathf.Tau / 8) * DeepCells;
-            if (relief.Depth(column + Mathf.RoundToInt(way.X), row + Mathf.RoundToInt(way.Y)) > DeepEnough)
-            {
-                return true;
-            }
-        }
-        return false;
     }
 }

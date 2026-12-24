@@ -17,7 +17,7 @@ public sealed record WaterLook(string RiverEdge, string RiverDeep, string SeaEdg
     private static readonly Dictionary<string, WaterLook> Places = new()
     {
         // The Nile is brown and green with the earth of its flood, and it makes the sea before the delta milky.
-        ["alexandria"] = new("a9ab6c", "4d7a3e", "a3bfa0", "4b8f8b", "1b5069"),
+        ["alexandria"] = new("b3a56c", "47785c", "a3bfa0", "4b8f8b", "1b5069"),
 
         // Small rivers from bare hills of limestone, and a very clear sea.
         ["athens"] = new("8bad90", "2a7270", "92c8bb", "318a98", "154475"),

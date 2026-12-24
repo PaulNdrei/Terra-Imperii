@@ -18,12 +18,17 @@ internal sealed class Relief
     /// <summary>The depth at a corner with no water near it.</summary>
     public const float Dry = -4f;
 
+    private const float WalkingDepth = 0.45f;
+    private const float MiddleOfRiver = 2.5f;
+    private const float FordRoom = 13;
+
     private readonly SimLand _land;
     private readonly float[] _height;
     private readonly float[] _depth;
     private readonly float[] _toWater;
     private readonly Vector2 _horizon;
     private readonly Lazy<List<RiverStone>> _stones;
+    private readonly Lazy<float[]> _toFord;
 
     public Relief(SimLand land)
     {
@@ -34,6 +39,7 @@ internal sealed class Relief
         _height = new float[Size * Size];
         _depth = new float[Size * Size];
         _stones = new(() => RiverStones.Find(this));
+        _toFord = new(DistanceToFord);
         Parallel.For(0, Size, row =>
         {
             for (var column = 0; column < Size; column++)
@@ -94,6 +100,17 @@ internal sealed class Relief
     /// <summary>The distance in metres to the nearest water of the map.</summary>
     public float WaterDistance(int column, int row) =>
         _toWater[(Math.Clamp(row, 0, _land.Rows) * (_land.Columns + 1)) + Math.Clamp(column, 0, _land.Columns)];
+
+    /// <summary>People can walk through the river here, or enter it from this bank. So nothing may stand in the way.</summary>
+    public bool IsAtFord(float x, float z) => Sample(_toFord.Value, x, z) < FordRoom;
+
+    // Low water far from its bank is a ford, because each other part of the river is deep there. The widest river is 16 m
+    // wide. So this room around the middle of a ford also covers both of its banks, and the size of a stone.
+    private float[] DistanceToFord()
+    {
+        var toBank = Distances.To(Size, Size, i => _depth[i] <= 0);
+        return Distances.To(Size, Size, i => _depth[i] is > 0 and < WalkingDepth && toBank[i] > MiddleOfRiver);
+    }
 
     private bool Known(int column, int row, out int place)
     {

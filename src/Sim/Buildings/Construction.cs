@@ -19,6 +19,7 @@ public static class Construction
         world.Set(entity, building);
         world.Set(entity, building.Middle);
         Ownership.Give(world, entity, city);
+        Crossings.TakeRoads(world, building);
         Fells.Clear(world, building);
         if (ready)
         {

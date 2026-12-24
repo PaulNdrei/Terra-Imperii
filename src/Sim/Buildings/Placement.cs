@@ -33,6 +33,12 @@ public static class Placement
         }
         var land = TheLand(world);
         var kind = building.Kind;
+        if (kind.Deck != null)
+        {
+            return Crossings.Check(world, land, building) is not Refusal.None and var problem ? problem
+                : Others(world, building, instead) is not Refusal.None and var other ? other
+                : Things(world, building.Covers);
+        }
         foreach (var cell in building.Cells())
         {
             var ground = Ground(land, cell);
@@ -109,7 +115,7 @@ public static class Placement
             {
                 continue;
             }
-            if (Overlap(building, other))
+            if (Overlap(building, other) && !Crossings.TakesRoad(building, other))
             {
                 return Refusal.SomethingInTheWay;
             }
@@ -123,6 +129,15 @@ public static class Placement
                 {
                     return Refusal.NoWayIn;
                 }
+            }
+            // A search for a place asks this thousands of times, so only a bridge makes the list of its ends.
+            if (!building.Kind.Open && other.Kind.Deck != null && Crossings.Mouths(other).Any(building.Covers))
+            {
+                return Refusal.BlocksAnEntrance;
+            }
+            if (!other.Kind.Open && building.Kind.Deck != null && Crossings.Mouths(building).Any(other.Covers))
+            {
+                return Refusal.NoWayIn;
             }
             if (world.TryGet<Field>(entity, out var field) && field.Cells.Any(building.Covers))
             {

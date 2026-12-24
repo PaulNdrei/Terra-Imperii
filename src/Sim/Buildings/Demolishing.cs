@@ -32,7 +32,7 @@ public static class Demolishing
             return Refusal.Gone;
         }
         // A farm needs a field and a road has no door: the player places them by hand.
-        if (type is BuildingType.Farm or BuildingType.Road || building.Kind.Open || building.Type == type)
+        if (type is BuildingType.Farm or BuildingType.Road || building.Kind.Open || BuildingKinds.Of(type, building.Builders).Deck != null || building.Type == type)
         {
             return Refusal.WrongPlace;
         }
@@ -48,6 +48,10 @@ public static class Demolishing
         if (world.Has<Site>(entity) || world.Has<Demolition>(entity))
         {
             return Refusal.NotReady;
+        }
+        if (Crossings.PartsTheCity(world, entity))
+        {
+            return Refusal.OnlyWayOver;
         }
         world.Remove<WorkDone>(entity);
         world.Set(entity, new Demolition(world.Now, next));
@@ -76,11 +80,16 @@ public static class Demolishing
     {
         world.Remove<Demolition>(entity);
         world.Remove<WorkDone>(entity);
+        world.Remove<Barred>(entity);
     }
 
     /// <summary>Adds work. It is true when the building is gone.</summary>
     internal static bool Work(World world, Entity entity, int work)
     {
+        if (!Crossings.Closes(world, entity))
+        {
+            return false;
+        }
         var done = Done(world, entity) + work;
         if (done < Work(world, entity))
         {

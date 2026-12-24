@@ -28,6 +28,7 @@ internal static class Egypt
             BuildingType.TrainingGround,
             BuildingType.Sheepfold,
             BuildingType.Weaver,
+            BuildingType.Footbridge,
         },
 
         // The Egyptian names, such as Waset for Thebes.

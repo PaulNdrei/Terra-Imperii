@@ -42,9 +42,18 @@ public static class Reach
         var cell = Cell.Of(place);
         foreach (var (_, building) in world.All<Building>())
         {
-            if (!building.Kind.Open && building.Covers(cell))
+            if (!building.Covers(cell))
+            {
+                continue;
+            }
+            if (!building.Kind.Open)
             {
                 return building.Entrance.Center;
+            }
+            // Below the floor of a bridge is water. Nobody could reach the goods there.
+            if (Crossings.IsOver(building, cell))
+            {
+                return Crossings.Mouths(building).MinBy(mouth => Math.Abs(mouth.C - cell.C) + Math.Abs(mouth.R - cell.R)).Center;
             }
         }
         var open = Beside(world, place);
@@ -82,6 +91,14 @@ public static class Reach
         return new(
             (cell.C * Land.CellSize) + middle + ((((person.Id * 7) % 9) - 4) * 180),
             (cell.R * Land.CellSize) + middle + ((((person.Id * 5) % 9) - 4) * 180));
+    }
+
+    /// <summary>On a narrow floor, everybody keeps to the right. So two people who meet can pass.</summary>
+    internal static Position Lane(Cell from, Cell to, Entity person)
+    {
+        var aside = 350 + (person.Id * 7 % 4 * 70);
+        var middle = to.Center;
+        return new(middle.X - ((to.R - from.R) * aside), middle.Z + ((to.C - from.C) * aside));
     }
 
     /// <summary>The place of a person inside a building.</summary>

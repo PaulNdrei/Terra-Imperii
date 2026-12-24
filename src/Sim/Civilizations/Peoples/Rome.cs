@@ -22,6 +22,7 @@ internal static class Rome
             BuildingType.TrainingGround,
             BuildingType.Sheepfold,
             BuildingType.Weaver,
+            BuildingType.Footbridge,
         ],
 
         // Towns that were neighbors of Rome.

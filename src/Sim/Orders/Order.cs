@@ -26,6 +26,12 @@ public sealed record PlaceRoad(CellList Cells) : Order
     public const int MostCells = 200;
 }
 
+/// <summary>
+/// A bridge over the water in front of a cell. The rules find its two ends, so the player only says from where and to which
+/// side. <see cref="Crossings.Plan"/> shows it.
+/// </summary>
+public sealed record PlaceBridge(BuildingType Type, Cell From, int Turn) : Order;
+
 /// <summary>Takes a site away. It also stops a demolition.</summary>
 public sealed record CancelSite(int Site) : Order;
 

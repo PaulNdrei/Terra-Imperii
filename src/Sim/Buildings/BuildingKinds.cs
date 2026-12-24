@@ -24,6 +24,7 @@ public enum BuildingType : byte
     TrainingGround,
     Sheepfold,
     Weaver,
+    Footbridge,
 }
 
 /// <summary>What the workers of a building make in it.</summary>
@@ -33,6 +34,17 @@ public enum BuildingType : byte
 /// <param name="Amount">The number of units in one batch.</param>
 /// <param name="Work">The work for one batch. An average adult does 100 in a tick.</param>
 public sealed record Recipe(Deed Deed, Amounts In, Good Out, int Amount, int Work);
+
+/// <summary>
+/// A floor over the ground, such as the one of a bridge. The player drags it to its length, and its row gives the cost and
+/// the work of one cell of the length. People come on it only at its two ends.
+/// </summary>
+/// <param name="Most">The most cells of water that it crosses.</param>
+/// <param name="Ramp">The dry cells at each end, where the floor rises from the ground.</param>
+/// <param name="Rise">How much its middle is over its ends, in thousandths of its length.</param>
+/// <param name="BankRise">The largest difference of height between its ends, in millimetres.</param>
+/// <param name="TakesWheels">Carts can use it too.</param>
+public sealed record Deck(int Most, int Ramp, int Rise, int BankRise, bool TakesWheels);
 
 /// <summary>One row of the table of buildings.</summary>
 /// <param name="Width">The cells along the front.</param>
@@ -64,6 +76,12 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
 
     /// <summary>People walk over it.</summary>
     public bool Open { get; init; }
+
+    /// <summary>The floor that people walk on, when it is over the ground.</summary>
+    public Deck? Deck { get; init; }
+
+    /// <summary>The same row for a building of this length.</summary>
+    internal BuildingKind Along(int length) => this with { Depth = length, Cost = Cost.Times(length), Work = Work * length };
 }
 
 public static class BuildingKinds
@@ -159,10 +177,12 @@ public static class BuildingKinds
             Recipe = new(Deed.Weave, Amounts.Of((Good.Wool, 1)), Good.Clothes, 1, 20_000),
             OutputLimit = 12,
         },
+        // Footbridge: two logs carry the boards of 2 m.
+        new(1, 1, Amounts.Of((Good.Wood, 2)), 9_000, 0) { Open = true, Deck = new(10, 1, 45, 700, false) },
     ];
 
     /// <summary>The numbers of a building as these people make it.</summary>
-    public static BuildingKind Of(BuildingType type, Civilization builders) => PeopleKinds.Of(builders).Of(type);
+    public static BuildingKind Of(BuildingType type, Civilization builders, int length = 0) => PeopleKinds.Of(builders).Of(type, length);
 
     /// <summary>
     /// The row that a people can take or change. Only their tables read it: a price or a job always belongs to a people.

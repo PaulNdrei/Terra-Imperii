@@ -23,7 +23,7 @@ public static class BuildMenu
     public const int Columns = 4;
 
     /// <summary>These wait for their page, their controls or their models. With them, they get a key.</summary>
-    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School, BuildingType.TrainingGround, BuildingType.Sheepfold, BuildingType.Weaver];
+    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.Footbridge, BuildingType.School, BuildingType.TrainingGround, BuildingType.Sheepfold, BuildingType.Weaver];
 
     /// <summary>The pages with the buildings of all peoples. A building has the same key everywhere.</summary>
     public static IReadOnlyList<MenuPage> Pages { get; } =

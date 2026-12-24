@@ -14,14 +14,22 @@ public sealed record Building(BuildingType Type, int Column, int Row, int Turn)
     /// <summary>The people who built it. It keeps their look and their size. <see cref="Culture.Plan"/> sets it.</summary>
     public Civilization Builders { get; init; }
 
-    public BuildingKind Kind => BuildingKinds.Of(Type, Builders);
+    /// <summary>The cells from one end to the other, for a building that the player drags to its size. Else it is 0.</summary>
+    public int Length { get; init; }
+
+    public BuildingKind Kind => BuildingKinds.Of(Type, Builders, Length);
 
     public int Columns => Turn % 2 == 0 ? Kind.Width : Kind.Depth;
 
     public int Rows => Turn % 2 == 0 ? Kind.Depth : Kind.Width;
 
-    /// <summary>The cell in front of the door. Everybody goes in and out here. A road is its own entrance.</summary>
-    public Cell Entrance => Kind.Open ? new(Column, Row) : Turn switch
+    /// <summary>
+    /// The cell in front of the door. Everybody goes in and out here. A road is its own entrance, and the one of a bridge is
+    /// its first cell.
+    /// </summary>
+    public Cell Entrance => Kind.Open ? Door : Before;
+
+    private Cell Before => Turn switch
     {
         0 => new(Column + (Columns / 2), Row + Rows),
         1 => new(Column - 1, Row + (Rows / 2)),
@@ -30,12 +38,12 @@ public sealed record Building(BuildingType Type, int Column, int Row, int Turn)
     };
 
     /// <summary>The cell just inside the door.</summary>
-    public Cell Door => Kind.Open ? Entrance : Turn switch
+    public Cell Door => Turn switch
     {
-        0 => new(Entrance.C, Entrance.R - 1),
-        1 => new(Entrance.C + 1, Entrance.R),
-        2 => new(Entrance.C, Entrance.R + 1),
-        _ => new(Entrance.C - 1, Entrance.R),
+        0 => Before with { R = Before.R - 1 },
+        1 => Before with { C = Before.C + 1 },
+        2 => Before with { R = Before.R + 1 },
+        _ => Before with { C = Before.C - 1 },
     };
 
     public Position Middle =>
@@ -45,10 +53,10 @@ public sealed record Building(BuildingType Type, int Column, int Row, int Turn)
         cell.C >= Column && cell.R >= Row && cell.C < Column + Columns && cell.R < Row + Rows;
 
     // The text of the state hash. It names the builders only when they are not Roman, so a Roman city has the same hash as
-    // before the other civilizations.
+    // before the other civilizations. In the same way, only a bridge names its deck and its length.
     public override string ToString() =>
-        $"Building {{ Type = {Type}, Column = {Column}, Row = {Row}, Turn = {Turn}, Kind = {Kind}, Columns = {Columns}, Rows = {Rows}, "
-        + $"Entrance = {Entrance}, Door = {Door}, Middle = {Middle}{(Builders == Civilization.Rome ? "" : $", Builders = {Builders}")} }}";
+        $"Building {{ Type = {Type}, Column = {Column}, Row = {Row}, Turn = {Turn}, Kind = {(Kind.Deck == null ? $"{Kind}".Replace(", Deck = ", "", StringComparison.Ordinal) : Kind)}, Columns = {Columns}, Rows = {Rows}, "
+        + $"Entrance = {Entrance}, Door = {Door}, Middle = {Middle}{(Length == 0 ? "" : $", Length = {Length}")}{(Builders == Civilization.Rome ? "" : $", Builders = {Builders}")} }}";
 
     public IEnumerable<Cell> Cells()
     {

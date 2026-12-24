@@ -68,6 +68,13 @@ internal static class SaveSteps
 
         // 15: what the player chose before the game. An old city does not know it.
         _ => { },
+
+        // 16: bridges. Each older building has the size of its row.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Buildings.Building", "Length", _ => 0L);
+            saved.AddField("Terra.Sim.Buildings.BuildingKind", "Deck", _ => null);
+        },
     ];
 
     /// <summary>The format that this game writes.</summary>

@@ -237,7 +237,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             return !Step(world, person, end, cost);
         }
         var next = ways.Next(world, person, here, goal);
-        Step(world, person, ways.Cost(world, next) == 0 ? next.Center : Reach.Spot(next, person), cost);
+        Step(world, person, ways.Cost(world, next) == 0 ? next.Center : ways.IsAlongFloor(world, here, next) ? Reach.Lane(here, next, person) : Reach.Spot(next, person), cost);
         return true;
     }
 

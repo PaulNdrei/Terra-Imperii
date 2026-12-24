@@ -174,6 +174,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "part" => (Part(parts[1]) is not null) == (number != 0),
             "doing" => At(parts[1]).Any(),
             "parent" => Parents().Any(),
+            "person" => Adults(false).Any(),
             "idle" => CityWords.Idle(world).Count >= number,
             "home" => world.Ours<Resident>().Count >= number,
             // The first plate shows this problem.

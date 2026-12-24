@@ -253,9 +253,11 @@ internal sealed partial class Robot
 
     // Only the ones whom a click finds: a person or a house can be before them. That changes from click to click, so a second
     // click asks for an `other-person`, who is not selected yet. Else it can find the same person again.
-    private Entity Person(bool isOther, int number) => play.World.Ours<Citizen>()
+    private Entity Person(bool isOther, int number) => Adults(isOther).ElementAt(number);
+
+    private IEnumerable<Entity> Adults(bool isOther) => play.World.Ours<Citizen>()
         .Where(item => Body.IsAdult(item.Component, play.World.Now)).Select(item => item.Entity)
-        .Where(person => CanClick(person) && !(isOther && play.Selection.Has(person.Id))).ElementAt(number);
+        .Where(person => CanClick(person) && !(isOther && play.Selection.Has(person.Id)));
 
     // The nearest part of a field that waits for the harvest.
     private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World.Now) == PlotStage.Ripe)

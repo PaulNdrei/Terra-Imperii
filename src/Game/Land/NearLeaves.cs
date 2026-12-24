@@ -125,7 +125,6 @@ internal static class NearLeaves
         forward *= Mathf.Min(1, (((top - root.Y) * RoomUsed) + MostOver) / Mathf.Max(forward.Y, 0.001f));
         var side = forward.Cross(away).Normalized().Rotated(way, (Any(185) - 0.5f) * 0.9f) * size * form.Wide / 2;
 
-        
         // The dark roots and gaps take light away, so the rest is brighter.
         var tone = 1 + ((0.15f + ((Any(187) - 0.5f) * 0.35f)) * form.Depth);
         var light = color.Lerp(SilverBack, form.Silver * Any(186) * Any(186));

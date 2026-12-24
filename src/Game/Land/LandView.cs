@@ -1,6 +1,8 @@
 using Godot;
+using Terra.Game.Water;
 using Terra.Game.World;
 using Terra.Play.Maps;
+using Terra.Play.Water;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 using SimWorld = Terra.Sim.Core.World;
@@ -14,6 +16,7 @@ public sealed partial class LandView : Node3D
     private readonly Relief _relief;
     private readonly GroundKinds _kinds;
     private readonly LandTextures _textures;
+    private readonly DitchHoles _ditches;
     private List<PlantedTree> _trees;
     private GroundCover? _cover;
     private TrailView? _trails;
@@ -29,6 +32,7 @@ public sealed partial class LandView : Node3D
         var look = LandCharacter.Of(_relief.Land);
         _kinds = new GroundKinds(_relief, look);
         _textures = new LandTextures(_relief, _kinds, look);
+        _ditches = new DitchHoles(_relief);
     }
 
     /// <summary>The strength of the winter now, from 0 to 1. Some trees lose their leaves with it.</summary>
@@ -40,11 +44,26 @@ public sealed partial class LandView : Node3D
     /// <summary>The length of each side of the map, in metres.</summary>
     public float MapSize => _relief.MapSize;
 
+    /// <summary>The land of the rules.</summary>
+    internal SimLand Ground => _relief.Land;
+
     /// <summary>The height of the ground, also outside the map.</summary>
     public float HeightAt(float x, float z) => _relief.HeightAt(x, z);
 
     /// <summary>The height of the ground, or of the water over it.</summary>
     public float SurfaceAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.WaterAt(x, z), 0);
+
+    /// <summary>The ground below a foot: also the bed of a canal, or the bridge over it.</summary>
+    public float FloorAt(float x, float z) => _ditches.FloorAt(x, z, _relief.HeightAt(x, z));
+
+    /// <summary>The height of the water around a foot, also in a canal. Without water, it is the ground or lower.</summary>
+    public float WaterAround(float x, float z) => _ditches.WaterAt(x, z) ?? SurfaceAt(x, z);
+
+    /// <summary>The canals changed. The ground gets holes for them.</summary>
+    internal void Dig(ChannelShape shape, HashSet<Cell> bridges) => _ditches.Show(shape, bridges);
+
+    /// <summary>How wet the ground looks.</summary>
+    internal WetGround Wet { get; private set; } = null!;
 
     /// <summary>How much the trees in front of a camera hide, for a camera at a place that looks along a way.</summary>
     public float TreesInFront(Vector2 eye, Vector2 way)
@@ -134,7 +153,7 @@ public sealed partial class LandView : Node3D
         _textures.Share();
         var country = PlantedTrees.OfCountry(_relief);
         ShaderMaterial Material(string name) => Paint($"res://Land/{name}.gdshader");
-        var (ground, grass) = (Material("terrain"), Material("grass"));
+        var (ground, dug, grass) = (Material("terrain"), Material("terrain_ditch"), Material("grass"));
         ShaderMaterial Low(string name)
         {
             var material = Material(name);
@@ -142,7 +161,9 @@ public sealed partial class LandView : Node3D
             return material;
         }
         AddChild(_trails = new TrailView(_world, _relief.Land.Columns, _relief.Fords));
-        TerrainMesh.Build(this, _relief, ground);
+        _ditches.Begin(TerrainMesh.Build(this, _relief, ground), ground, dug);
+        AddChild(Wet = new WetGround(_world, _relief, [ground, dug, grass]));
+        AddChild(new WarmUp(new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = dug }));
         var water = Material("water");
         AddChild(new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
         var (foliage, changing, thinning, stone) = (Material("foliage"), Material("changing_foliage"), Material("thinning_foliage"), Material("stone"));
@@ -150,7 +171,7 @@ public sealed partial class LandView : Node3D
         AddChild(watch);
         AddChild(new WarmUp([.. ((ShaderMaterial[])[changing, thinning]).Select(paint =>
             Scatter.Make(SmallMeshes.Bush(3), paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off))]));
-        _cover = new GroundCover(_relief, _kinds, _trees, country, [ground, grass, water], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")), _textures.FlowWays);
+        _cover = new GroundCover(_relief, _kinds, _trees, country, [ground, dug, grass, water], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")), _textures.FlowWays);
         AddChild(_cover);
         var forest = Forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, thinning, country) { Winter = Winter };
         forest.Changed += () =>

@@ -146,6 +146,13 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
+    name: "canal",
+    // The village of a dry land. Its canal goes from the river to the field, and only the ground near the water is green.
+    options: ["--map=alexandria", "--time=9.5", "--season=0.3"],
+    steps: ["view ground:34,4 92 -62 34", "wait 2"],
+  },
+  {
+    ...picture,
     name: "explore",
     // The paths and the river end where nobody was yet.
     options: ["--vision=explore", "--scene=village", "--play-for=60", "--time=16"],

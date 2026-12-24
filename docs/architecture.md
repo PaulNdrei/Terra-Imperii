@@ -57,6 +57,15 @@ One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` wi
 - `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. Nothing in the game calls it yet.
 - The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones.
 
+## Water
+
+`Sim/Water` says how much water the ground has. `Climate` is a component of the land: the rain of each season and the dry years. `WaterPlaces` is a table of places that make the ground wet, with the way of filling and the distance. A new place, such as a pond with a pump, is one more row there.
+
+- A canal is one building of one cell, and it lies open like a road. `Canals` finds the height of its water from the river. `CanalRoute` finds the way for a drag of the player and for a mayor. `WaterSystem` keeps the result: the `Channel` of each canal and the water of each `Plot`.
+- The growth stays a rule of the clock. A plot remembers what it grew before its water changed (`Kept`).
+- `Play/Water/ChannelShape` makes soft lines from the cells, with the height of the bed and the water. A test proves that the water has no step.
+- `Game/Water` draws it. The mesh of the land never changes: the shader leaves out the ground of a ditch, and `CanalView` puts the ditch there. `ditch.gdshaderinc` has the same lines as `ChannelShape`, so change both. `WetGround` gives the wetness to the shaders of the ground.
+
 ## What each city sees
 
 `Sim/Sight` knows what each city sees now, what it remembers and what it never saw. `Vision` holds the two choices of a game: a known map or a map to explore, and fog of war or absolute vision. A game without it has a known map with absolute vision.
@@ -103,7 +112,8 @@ To add a choice:
 2. `src/Play/Words/en.json` and `es.json`: `place.<name>` and `place.<name>.help`.
 3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and the picture of its card, `src/Play/Maps/Pictures/<name>.jpg`. The page of a new game finds both by the name, so the page needs no other code.
 4. `src/Play/Maps/LandCharacter.cs` and `src/Play/Maps/WaterLook.cs`: a row with the colors of the place. Without one, it looks like the middle of Italy.
-5. `bun run capture <file.png> --map=<name>`: look at it.
+5. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.
+6. `bun run capture <file.png> --map=<name>`: look at it.
 
 ## Add a good
 

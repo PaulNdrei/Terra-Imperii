@@ -40,11 +40,11 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
 
     public bool IsDragging => _start is not null;
 
-    public static bool HasDrag(BuildingType type) => type is BuildingType.Farm or BuildingType.Road;
+    public static bool HasDrag(BuildingType type) => type is BuildingType.Farm or BuildingType.Road or BuildingType.Canal;
 
     public void Rotate(int step) => Turn = Mathf.PosMod(Turn + step, 4);
 
-    /// <summary>The start of a drag, for a field or a road.</summary>
+    /// <summary>The start of a drag, for a field, a road or a canal.</summary>
     public void Begin(Vector2 place) => _start = place;
 
     public void End() => _start = null;
@@ -81,6 +81,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         Draft = (play.Type, _start) switch
         {
             (BuildingType.Road, { } first) => Draft.Road(world, Cell.Of(Millimetres(first)), cell),
+            (BuildingType.Canal, _) => Draft.Canal(world, start ?? cell, cell, drafts),
             (BuildingType.Farm, { } first) when start != cell => Draft.Farm(world, Millimetres(first), Millimetres(_at)),
             (BuildingType.Quarry, _) => play.Stone.Snap(Millimetres(_at), Turn),
             _ when _free is { } good && good.Turn == Turn && Millimetres(_at) is var spot && Math.Abs(spot.X - good.Middle.X) < Magnet && Math.Abs(spot.Z - good.Middle.Z) < Magnet => Draft.At(world, good.Type, good.Middle, good.Turn),
@@ -95,7 +96,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
     }
 
     /// <summary>The middle of what the pointer holds.</summary>
-    public Vector2 Middle => Draft is { } draft && draft.Building.Type != BuildingType.Road ? new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f) : _at;
+    public Vector2 Middle => Draft is { } draft && !draft.IsLine ? new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f) : _at;
 
     private static Position Millimetres(Vector2 place) => new((int)(Mathf.Max(0, place.X) * 1000), (int)(Mathf.Max(0, place.Y) * 1000));
 
@@ -146,7 +147,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
     private Node3D Picture(Draft draft, Color answer)
     {
         var node = new Node3D();
-        if (draft.Building.Type == BuildingType.Road)
+        if (draft.IsLine)
         {
             var bad = draft.Bad.ToHashSet();
             Area(node, draft.Cells.Where(cell => !bad.Contains(cell)), answer, 1.18f);

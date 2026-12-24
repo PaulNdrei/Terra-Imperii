@@ -13,7 +13,7 @@ public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
 
     public bool HasTool => Tool == Good.Tool;
 
-    public bool HasShield => Tool == Good.Shield;
+    public bool HasShield => GoodKinds.IsShield(Tool);
 
     /// <summary>The weapon that is ready, or None. It is a load of one hand, so its owner can carry nothing else.</summary>
     public Good Weapon => GoodKinds.IsWeapon(Load) ? Load : Good.None;
@@ -48,7 +48,7 @@ public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
     }
 
     // These have their own place, beside the load.
-    private static bool IsAside(Good good) => good is Good.Tool or Good.Shield;
+    private static bool IsAside(Good good) => good == Good.Tool || GoodKinds.IsShield(good);
 
     public Hands With(Good good, int change)
     {

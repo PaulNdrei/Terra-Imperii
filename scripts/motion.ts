@@ -3,6 +3,7 @@
 // It needs a graphics card and about one minute for each trip, so `bun run check` leaves it out.
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { gameOptions, motionScene } from "./lib/game-options.ts";
 import { importAssets } from "./lib/import-assets.ts";
 import { giveWay, outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
 
@@ -22,7 +23,7 @@ const mostSeconds = 900;
 const root = join(import.meta.dirname, "..");
 const project = join(root, "src", "Game");
 const words = process.argv.slice(2);
-const options = words.filter((word) => word.startsWith("--"));
+const options = gameOptions(words.filter((word) => word.startsWith("--")));
 const names = words.filter((word) => !word.startsWith("--"));
 const unknown = names.find((name) => !trips.includes(name));
 if (unknown !== undefined) {
@@ -40,7 +41,7 @@ importAssets();
 const godot = outOfSight(programPath("godot"));
 
 // The first option with a name counts, so the options of the person come before these.
-const scene = ["--scene=town", "--citizens=40", "--time=15", "--season=0.1"];
+const scene = motionScene(options);
 let failed = false;
 for (const trip of names.length === 0 ? trips : names) {
   const folder = join(root, "captures", "motion", trip);

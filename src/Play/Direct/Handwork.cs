@@ -271,11 +271,11 @@ public sealed class Handwork(World world, Texts texts, int person)
         var fits = Math.Min(hands.Amount, Storage.Room(world, thing, hands.Load));
         var load = texts[$"good.{hands.Load}"];
         var why = fits > 0 ? null : Storage.Limit(world, thing, hands.Load) > 0
-            ? texts["hand.no-room", texts[$"building.{building.Type}"], load]
-            : texts["hand.no-use", texts[$"building.{building.Type}"], load];
+            ? texts["hand.no-room", BuildingWords.Name(world, texts, building), load]
+            : texts["hand.no-use", BuildingWords.Name(world, texts, building), load];
         var words = Storage.IsStore(world, thing)
             ? texts["hand.store", Units(hands.Load, fits)]
-            : texts["hand.put", Units(hands.Load, fits), texts[$"to.{building.Type}"]];
+            : texts["hand.put", Units(hands.Load, fits), texts.In(building.Builders)[$"to.{building.Type}"]];
         Offer(Act.Put(thing, hands.Load, All), words, why);
     }
 

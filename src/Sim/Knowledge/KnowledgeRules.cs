@@ -23,37 +23,55 @@ public static class KnowledgeRules
     public static bool Knows(World world, Piece piece, int city = Ownership.FirstCity) => Of(world, city)?.Knows(piece) == true;
 
     /// <summary>The city can learn it now: it is new, and all that it needs is known.</summary>
-    public static bool IsNear(CityKnowledge known, PieceKind kind) => !known.Knows(kind.Piece) && kind.Needs.All(known.Knows);
+    public static bool IsNear(CityKnowledge known, BookRow row) => !known.Knows(row.Piece) && row.Needs.All(known.Knows);
 
     /// <summary>The first thing that is missing on the way to the wish of the player, or null.</summary>
-    internal static PieceKind? NextToWish(CityKnowledge known)
+    internal static BookRow? NextToWish(World world, CityKnowledge known)
     {
+        // A wish from an old save can be a piece that this people cannot find alone.
+        var people = Culture.PeopleOf(world, known.City);
         for (var wish = known.Study; wish != Piece.None && !known.Knows(wish);)
         {
-            var kind = PieceKinds.Of(wish);
-            if (IsNear(known, kind))
+            if (people.Row(wish) is not { } row)
             {
-                return kind;
+                return null;
             }
-            wish = kind.Needs.First(need => !known.Knows(need));
+            if (IsNear(known, row))
+            {
+                return row;
+            }
+            wish = row.Needs.First(need => !known.Knows(need));
         }
         return null;
     }
 
     /// <summary>The pieces that the city can find alone and learn now.</summary>
-    public static IEnumerable<PieceKind> Near(World world, CityKnowledge known) =>
-        PieceKinds.Book(Culture.Of(world, known.City)).Where(kind => IsNear(known, kind));
+    public static IEnumerable<BookRow> Near(World world, CityKnowledge known) =>
+        Culture.PeopleOf(world, known.City).Book.Where(row => IsNear(known, row));
 
-    /// <summary>Says if the people of the city know how to make this building.</summary>
-    public static Refusal Check(World world, BuildingType type, int city)
+    /// <summary>Says if the people of the city make this building, and if they know how. A building of others needs its piece.</summary>
+    public static Refusal Check(World world, Design design, int city)
     {
+        var (type, people) = (design.Type, Culture.Of(world, city));
+        var isOwn = design.People is null || design.People == people;
+        if (isOwn && !PeopleKinds.Of(people).Builds(type))
+        {
+            return Refusal.NotOfThisPeople;
+        }
+
+        // First the city, because many ask this and the books take longer.
         if (Of(world, city) is not { } known)
         {
-            // Without the feature, a school has nothing to teach.
-            return type == BuildingType.School ? Refusal.NotKnown : Refusal.None;
+            // Without the feature, a school has nothing to teach, and nobody learns from others.
+            return !isOwn ? Refusal.NotOfThisPeople : type == BuildingType.School ? Refusal.NotKnown : Refusal.None;
         }
-        return PieceKinds.Opener(type) is { } kind && !known.Knows(kind.Piece) ? Refusal.NotKnown : Refusal.None;
+        var openers = Books.Openers(people, type, design.People ?? people);
+        return openers.Count == 0 ? isOwn ? Refusal.None : Refusal.NotOfThisPeople
+            : KnowsOne(known, openers) ? Refusal.None : Refusal.NotKnown;
     }
+
+    // Apart, because a lambda in the check would cost memory also in a city without knowledge.
+    private static bool KnowsOne(CityKnowledge known, IReadOnlyList<PieceKind> pieces) => pieces.Any(kind => known.Knows(kind.Piece));
 
     internal static void Change(World world, int city, Func<CityKnowledge, CityKnowledge> change)
     {
@@ -67,7 +85,7 @@ public static class KnowledgeRules
     internal static Refusal Choose(World world, int city, Piece piece)
     {
         if (Of(world, city) is not { } known || known.Knows(piece)
-            || PieceKinds.Book(Culture.Of(world, city)).All(kind => kind.Piece != piece))
+            || Culture.PeopleOf(world, city).Row(piece) is null)
         {
             return Refusal.WrongPlace;
         }

@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Sim.Civilizations.Peoples;
 
@@ -25,5 +26,6 @@ internal static class Rome
         ],
 
         // Towns that were neighbors of Rome.
-        ["Gabii", "Tibur", "Veii", "Falerii", "Praeneste", "Lavinium", "Ardea", "Caere"]);
+        ["Gabii", "Tibur", "Veii", "Falerii", "Praeneste", "Lavinium", "Ardea", "Caere"],
+        RomanBook.Rows);
 }

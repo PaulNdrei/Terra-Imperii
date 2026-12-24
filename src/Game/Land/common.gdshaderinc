@@ -6,16 +6,30 @@
 global uniform float night;
 
 uniform sampler2D ground_map : repeat_disable, filter_linear;
-// Red is the wood before the last change, green is the wood after it, and blue is the ground with no plants.
-// Alpha is the foam at the stones of the river.
+// What kind of ground this is: `LandTextures.Kinds` explains the four values.
+uniform sampler2D kind_map : repeat_disable, filter_linear;
+// Red is the wood before the last change and green is the wood after it. Blue and alpha are the same for the ground that a
+// building or a road uses, with a soft border around it.
 uniform sampler2D wood_map : repeat_disable, filter_linear;
 uniform sampler2D noise_map : repeat_enable, filter_linear_mipmap;
+
+// The colors of this land. `Play/Maps/LandCharacter.cs` has those of each place.
+uniform vec3 lush_color = vec3(0.39, 0.49, 0.24);
+uniform vec3 meadow_color = vec3(0.56, 0.59, 0.33);
+uniform vec3 dry_color = vec3(0.70, 0.64, 0.44);
+uniform vec3 earth_color = vec3(0.59, 0.48, 0.34);
+uniform vec3 rock_color = vec3(0.67, 0.63, 0.55);
 
 // The share of the ground under trees. After a change, it goes slowly to the new value.
 uniform float wood_change;
 
-float wood_at(vec3 wood) {
+float wood_at(vec4 wood) {
 	return mix(wood.r, wood.g, wood_change);
+}
+
+// The ground beside a building or a road: 1 is on it, and less is near it.
+float verge_at(vec4 wood) {
+	return mix(wood.b, wood.a, wood_change);
 }
 
 // Where people wore the grass away: 0 is fresh grass, and 1 is bare earth. Red is the wear before the last change, and
@@ -65,9 +79,26 @@ float season_green() {
 	return spring() * 0.05 - summer() * 0.13 - autumn() * 0.10 - winter() * 0.05;
 }
 
-// In autumn the grass goes to gold and rust. In winter it is pale and grey.
+// In autumn the trees are the feast, so the grass becomes only a bit dry and golden. In winter it is pale and grey.
 vec3 season_grass(vec3 color, float any) {
-	vec3 rust = mix(vec3(0.76, 0.58, 0.26), vec3(0.68, 0.43, 0.21), smoothstep(0.42, 0.62, any));
-	color = mix(color, rust, autumn() * 0.52);
-	return mix(color, mix(vec3(dot(color, vec3(0.35, 0.5, 0.15))), vec3(0.62, 0.58, 0.44), 0.5), winter() * 0.75);
+	float light = dot(color, vec3(0.35, 0.5, 0.15));
+	vec3 gold = vec3(1.22, 1.03, 0.62) * mix(light, 0.56, 0.35);
+	color = mix(color, gold, autumn() * mix(0.30, 0.52, smoothstep(0.40, 0.62, any)));
+	return mix(color, mix(vec3(light), vec3(0.62, 0.58, 0.44), 0.5), winter() * 0.75);
+}
+
+// The orange light of a low sun takes the green away, and a calm meadow would look like mud. An eye still sees the green.
+vec3 in_low_sun(vec3 color, float part) {
+	float evening = (1.0 - smoothstep(0.05, 0.42, abs(sun_way.y))) * (1.0 - night);
+	return color * mix(vec3(1.0), vec3(0.95, 1.12, 0.84), evening * part * (1.0 - 0.6 * autumn()) * (1.0 - winter()));
+}
+
+// The color of the grass, for the ground and for the blades on it. `high` is the part of the high grass. It has ripe tips, so
+// it is a bit darker and warmer than the short grass.
+vec3 grass_color(float green, float high, float any) {
+	green += season_green();
+	vec3 color = mix(dry_color, meadow_color, smoothstep(0.10, 0.42, green));
+	color = mix(color, lush_color, smoothstep(0.42, 0.86, green));
+	color *= mix(vec3(1.0), vec3(0.98, 0.95, 0.85), high);
+	return in_low_sun(season_grass(color, any), 1.0);
 }

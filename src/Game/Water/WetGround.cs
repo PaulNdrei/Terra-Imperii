@@ -18,6 +18,7 @@ internal sealed partial class WetGround(SimWorld world, Relief relief, ShaderMat
     private const float HelpSeconds = 0.25f;
 
     private byte[] _river = [];
+    private byte[] _fertile = [];
     private byte[] _wet = [];
     private ImageTexture? _map;
     private IReadOnlyList<Cell> _canals = [];
@@ -39,6 +40,7 @@ internal sealed partial class WetGround(SimWorld world, Relief relief, ShaderMat
             var (x, z) = (((i % size) - Relief.Border) * 2_000, ((i / size) - Relief.Border) * 2_000);
             _river[i] = Byte(kind.At(relief.Land.FreshWaterDistance(x, z)));
         });
+        _fertile = Fertile(relief);
         _wet = _river;
         _map = ImageTexture.CreateFromImage(Picture(_wet, _wet));
         Give("wet_map", _map);
@@ -114,13 +116,29 @@ internal sealed partial class WetGround(SimWorld world, Relief relief, ShaderMat
 
     private static byte Byte(int percent) => (byte)(percent * 255 / 100);
 
+    // The green of the grass has more in it than the soil, so the help for a field cannot use it.
+    internal static byte[] Fertile(Relief relief)
+    {
+        var (size, land) = (relief.Size, relief.Land);
+        var fertile = new float[size * size];
+        Parallel.For(0, land.Rows + 1, row =>
+        {
+            for (var column = 0; column <= land.Columns; column++)
+            {
+                fertile[((row + Relief.Border) * size) + column + Relief.Border] = land.FertilityAt(column * 2_000, row * 2_000) / 100f;
+            }
+        });
+        Distances.Blur(fertile, size, 3);
+        return LandTextures.Bytes(fertile);
+    }
+
     private Image Picture(byte[] before, byte[] after)
     {
-        var bytes = new byte[before.Length * 2];
+        var bytes = new byte[before.Length * 3];
         for (var i = 0; i < before.Length; i++)
         {
-            (bytes[i * 2], bytes[(i * 2) + 1]) = (before[i], after[i]);
+            (bytes[i * 3], bytes[(i * 3) + 1], bytes[(i * 3) + 2]) = (before[i], after[i], _fertile[i]);
         }
-        return Image.CreateFromData(relief.Size, relief.Size, false, Image.Format.Rg8, bytes);
+        return Image.CreateFromData(relief.Size, relief.Size, false, Image.Format.Rgb8, bytes);
     }
 }

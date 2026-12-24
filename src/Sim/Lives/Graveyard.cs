@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
+using Terra.Sim.Goods;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -68,6 +69,11 @@ internal sealed class Graveyard
         foreach (var (grave, _) in world.All<Grave>())
         {
             Take(grave);
+        }
+        // Nobody could fetch goods from under a stone.
+        foreach (var (pile, _) in world.All<Pile>())
+        {
+            Take(pile);
         }
     }
 

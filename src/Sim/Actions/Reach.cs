@@ -39,10 +39,15 @@ public static class Reach
         : world.Has<Grave>(target) ? Graveyard.Front(Cell.Of(world.Get<Position>(target)))
         : Beside(world, world.Get<Position>(target));
 
-    /// <summary>Where goods that fall at this place lie: never in a wall or on ground that nobody can reach.</summary>
+    /// <summary>Where goods that fall at this place lie: never in a wall, on a grave or on ground that nobody can reach.</summary>
     internal static Position Ground(World world, Position place)
     {
         var cell = Cell.Of(place);
+        if (Placement.KnownGraves(world, null).Contains(cell))
+        {
+            cell = Graveyard.Front(cell);
+            place = cell.Center;
+        }
         foreach (var (_, building) in world.All<Building>())
         {
             if (!building.Kind.Open && building.Covers(cell))

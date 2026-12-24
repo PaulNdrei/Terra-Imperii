@@ -684,6 +684,7 @@
   "refusal.NotOfThisPeople": "Tu pueblo no hace este tipo de edificio",
   "refusal.OutOfBreath": "Esta persona necesita recuperar el aliento",
   "refusal.NotSeen": "Nadie de la ciudad puede ver qué hay ahí",
+  "refusal.TooCold": "Hace demasiado frío para salir esta noche",
   "refusal.NotMet": "Todavía no sabemos dónde vive esa ciudad",
   "notice.MessengerWaits": "{0} mensajeros esperan respuesta en el almacén",
   "notice.MessengerWaits.one": "Un mensajero espera respuesta en el almacén",

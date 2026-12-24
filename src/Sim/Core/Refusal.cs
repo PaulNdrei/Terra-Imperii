@@ -63,4 +63,7 @@ public enum Refusal : byte
 
     /// <summary>The people of the city never build it. See <c>Sim.Civilizations</c>.</summary>
     NotOfThisPeople,
+
+    /// <summary>The person has too little warmth for a walk in a winter night.</summary>
+    TooCold,
 }

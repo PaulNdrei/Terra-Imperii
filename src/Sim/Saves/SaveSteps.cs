@@ -54,7 +54,10 @@ internal static class SaveSteps
         // 10: what each city sees. An old city has none of it, so it still sees all.
         _ => { },
 
-        // 11: the feet of the people wear the grass. In an old city, the paths begin when the player opens it.
+        // 11: a people can refuse a building that it never makes.
+        _ => { },
+
+        // 12: the feet of the people wear the grass. In an old city, the paths begin when the player opens it.
         _ => { },
     ];
 

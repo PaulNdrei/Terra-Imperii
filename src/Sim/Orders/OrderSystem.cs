@@ -160,7 +160,7 @@ public sealed class OrderSystem : ISystem
             return Refusal.WrongPlace;
         }
         var building = Culture.Plan(world, order.Type, order.Column, order.Row, order.Turn, city);
-        var refusal = Placement.Check(world, building, city: city);
+        var refusal = Placement.Check(world, building, city);
         if (refusal == Refusal.None)
         {
             Construction.Found(world, building, false, city);
@@ -186,7 +186,7 @@ public sealed class OrderSystem : ISystem
         foreach (var cell in order.Cells)
         {
             var road = Culture.Plan(world, BuildingType.Road, cell.C, cell.R, 0, city);
-            var refusal = Placement.Check(world, road, city: city);
+            var refusal = Placement.Check(world, road, city);
             if (refusal == Refusal.None)
             {
                 Construction.Found(world, road, false, city);

@@ -13,8 +13,8 @@ def amphora(part, x, y, z, size=0.8, color=None, handles=True):
     part.face([(x + math.cos(i * math.tau / 8) * 0.1 * s, y + math.sin(i * math.tau / 8) * 0.1 * s, z + 0.97 * s) for i in range(8)], c.SOOT)
     if handles:
         for side in (-1, 1):
-            line = ((0.165, 0.66), (0.185, 0.82), (0.145, 0.9), (0.05, 0.9)) if s >= 0.85 else ((0.17, 0.66), (0.165, 0.9), (0.05, 0.9))
-            part.bar([(x + side * out * s, y, z + up * s) for out, up in line], (0.035 * s, 0.03 * s), lambda *_: shade, up=(0, 1, 0), ends=False)
+            line = ((0.165, 0.66), (0.185, 0.82), (0.145, 0.9), (0.05, 0.9)) if s >= 0.95 else ((0.17, 0.66), (0.165, 0.9), (0.05, 0.9))
+            part.bar([(x + side * out * s, y, z + up * s) for out, up in line], (0.03 * s, 0.035 * s), lambda *_: shade, up=(0, 1, 0), ends=False)
 
 
 def pot(part, x, y, z, size=0.4, color=None, fill=None, sides=8):

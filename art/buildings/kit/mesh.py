@@ -152,7 +152,7 @@ class Part:
         if top:
             self.face(rings[-1], end)
         if bottom:
-            self.face(rings[0][::-1], end)
+            self.face(rings[0][::-1], color(0, 0) if callable(color) else end)
 
     # --- solids ----------------------------------------------------------------------------------
 

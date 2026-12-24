@@ -35,7 +35,7 @@ const needsMusicTests = process.env["CI"] !== undefined && process.platform === 
 if (!fast && python === undefined) {
   // CI installs numpy on Linux. A silent skip there would hide a broken synthesizer.
   console.log(
-    `${needsMusicTests ? "FAIL" : "skip"} music, map and people tests: no Python with numpy (docs/setup.md)`,
+    `${needsMusicTests ? "FAIL" : "skip"} music, map, people and building tests: no Python with numpy (docs/setup.md)`,
   );
   if (needsMusicTests) process.exit(1);
 }

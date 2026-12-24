@@ -111,7 +111,7 @@ def _horse(part, front):
     neck = [(0, front + 0.12, 0.75), (0, front - 0.04, 1.0), (0, front - 0.13, 1.24), (0, front - 0.18, 1.5)]
     part.bar(neck, [(0.31, 0.17), (0.29, 0.17), (0.26, 0.165), (0.24, 0.16)], tone, up=(1, 0, 0))
     part.beam((0, front - 0.06, 1.55), (0, front - 0.5, 1.33), 0.15, 0.19, tone)
-    part.beam((0, front + 0.14, 1.0), (0, front - 0.02, 1.62), 0.06, 0.16, p.PURPLE, up=(1, 0, 0))
+    part.beam((0, front + 0.09, 1.0), (0, front - 0.07, 1.62), 0.07, 0.06, p.PURPLE, up=(1, 0, 0))
     for side in (-1, 1):
         part.beam((side * 0.05, front - 0.1, 1.6), (side * 0.06, front - 0.07, 1.76), 0.04, 0.05, tone)
         part.box(side * 0.075, front - 0.22, 1.49, 0.02, 0.05, 0.05, p.PITCH, bevel=0.0, bottom=True)

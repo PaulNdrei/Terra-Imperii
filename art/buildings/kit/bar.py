@@ -6,6 +6,7 @@
 import math
 
 SHARP = 50  # degrees: a path that turns more than this at one point has a corner there, not a curve
+FOLDED = 120  # degrees: after a turn like this the bar goes back through itself
 
 
 def _add(a, b, size=1.0):
@@ -83,6 +84,8 @@ def rings_along(points, size, sides=6, closed=False, up=None):
         bend = _add(after[i], before[i], -1)
         if half < 1 - 1e-9:
             bend = _unit(bend)
+        if half < math.cos(math.radians(FOLDED / 2)):
+            raise ValueError("The path of a bar folds back.")
         if half < math.cos(math.radians(SHARP / 2)):
             corners.append(i)
         ring = []

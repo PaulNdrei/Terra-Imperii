@@ -40,7 +40,8 @@ def vase(part, x, y, z, size=0.6, kind="amphora", wet=False, sides=None, turn=0.
             with part.placed(x, y, z, turn=turn):
                 bend = [(out * 0.98, low), (out, high), (neck, high)]
                 if s >= 0.95:  # a large vase has a rounder handle
-                    bend[1:2] = [(out, high - 0.09), (out - 0.07, high)]
+                    step = min(0.07, (out - neck) / 2)
+                    bend[1:2] = [(out, high - step * 1.3), (out - step, high)]
                 part.bar([(side * a * s, 0, h * s) for a, h in bend], (0.045 * s, 0.045 * s), tones[-1], up=(0, 1, 0), ends=False)
 
 

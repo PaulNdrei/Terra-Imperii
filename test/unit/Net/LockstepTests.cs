@@ -4,6 +4,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Xunit;
@@ -67,6 +68,24 @@ public sealed class LockstepTests
         Assert.InRange(Table.CountEqual(table.HostComputer, third!), 60, 75);
         Assert.True(table.HostComputer.World.All<Building>().Count > 12);
         Assert.All(table.Guests, guest => Assert.Null(((Guest)guest.Party).TakeDifference()));
+    }
+
+    // A guest who comes late gets the grids with the city, and then makes them alone.
+    [Fact]
+    public void Each_computer_has_the_same_view_of_each_city()
+    {
+        var world = NewGame.Create(12, [], true, vision: new(IsMapKnown: false, HasFog: true));
+        using var table = new Table(world);
+        table.Run(5);
+        var guest = table.Sit();
+        var person = guest.World.All<Citizen>()[0].Entity.Id;
+        var start = guest.World.All<Land>()[0].Component.Start;
+        guest.Clock!.Give(new Perform(person, Act.WalkTo(new Position(start.X + 60_000, start.Z))));
+        var before = $"{guest.World.All<SightMap>()[0]}";
+        table.Run(60);
+        Assert.NotEqual(before, $"{guest.World.All<SightMap>()[0]}");
+        Assert.Equal(2, guest.World.All<SightMap>().Count);
+        Assert.True(Table.CountEqual(table.HostComputer, guest) > 5);
     }
 
     [Fact]

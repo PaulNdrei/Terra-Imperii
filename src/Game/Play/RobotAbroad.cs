@@ -31,7 +31,7 @@ internal sealed partial class Robot
             "coming" => MessengerWords.Coming(world).Any(person => At(person).DistanceTo(Ground("door:Store")) < number),
             "trust" => number < 0 ? trust <= number : trust >= number,
             "wrongs" => Grievances.Total(world, city, Ownership.FirstCity) is var wrongs && (number == 0 ? wrongs == 0 : wrongs >= number),
-            "gift" => RelationWords.GiftObstacle(world, play.Texts) is null,
+            "gift" => RelationWords.GiftObstacle(world, play.Texts, city) is null,
             "closed" => Relations.Of(world, city, Ownership.FirstCity).Stance == Stance.Closed == (number != 0),
             "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
             "trades" => world.All<Agreement>().Sum(item => item.Component.Done) >= number,

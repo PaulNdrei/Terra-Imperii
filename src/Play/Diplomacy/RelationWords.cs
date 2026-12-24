@@ -5,6 +5,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Sight;
 
 namespace Terra.Play.Diplomacy;
 
@@ -150,7 +151,8 @@ public static class RelationWords
     ];
 
     /// <summary>Why nobody can carry a gift now, or null.</summary>
-    public static string? GiftObstacle(World world, Texts texts) => Envoys.CanGo(world, Ownership.FirstCity) ? null : texts["page.gifts.nobody"];
+    public static string? GiftObstacle(World world, Texts texts, int city) =>
+        !Sights.Knows(world, Ownership.FirstCity, city) ? texts["refusal.NotMet"] : Envoys.CanGo(world, Ownership.FirstCity) ? null : texts["page.gifts.nobody"];
 
     // A payment in some trips is no trade. The player cannot end it here, because half a payment settles nothing.
     private static Deal DealOf(Texts texts, int id, Agreement deal) => deal.Owed > 0

@@ -63,7 +63,7 @@ internal sealed partial class RelationPage : MarblePlate
         }
         if (World.Now - _giftsAt > TicksBetweenGifts || World.Now < _giftsAt)
         {
-            (_giftsAt, _gifts, _obstacle) = (World.Now, RelationWords.Gifts(World, Texts, city), RelationWords.GiftObstacle(World, Texts));
+            (_giftsAt, _gifts, _obstacle) = (World.Now, RelationWords.Gifts(World, Texts, city), RelationWords.GiftObstacle(World, Texts, city));
         }
         var isMet = NeighborNews.IsMet(World, city);
         var place = NeighborNews.Place(World, city);

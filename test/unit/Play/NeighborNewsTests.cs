@@ -4,6 +4,8 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Sight;
 using Terra.Sim.Tests;
@@ -101,6 +103,19 @@ public sealed class NeighborNewsTests
         World.Destroy(_hut);
         _town.Run(2 * SightSystem.Round);
         Assert.Equal((true, null), (NeighborNews.IsMet(World, _city), NeighborNews.Place(World, _city)));
+
+        // And no gift can go to a place that nobody knows.
+        Assert.StartsWith("We do not know where", RelationWords.GiftObstacle(World, English, _city), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_messenger_on_the_way_is_a_secret()
+    {
+        Sights.Begin(World, new(true, true));
+        _town.Meet(_city);
+        var messenger = _town.Puppet(90, 55).For(_town, _city);
+        World.Set(messenger, new Journey(Ownership.FirstCity, Purpose.Greet, 0, Stage.Go, 0, new(Good.None, 0), new(Good.None, 0)));
+        Assert.False(NeighborNews.IsMet(World, _city));
     }
 
     [Fact]

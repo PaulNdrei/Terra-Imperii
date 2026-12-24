@@ -71,7 +71,13 @@ internal sealed partial class SightView(SimWorld world, Func<double> ticks) : No
         RenderingServer.GlobalShaderParameterSet(Change, (float)Mathf.Clamp((ticks() - _since) / SightSystem.Round, 0, 1));
     }
 
-    public override void _ExitTree() => _work?.Wait();
+    public override void _ExitTree()
+    {
+        _work?.Wait();
+
+        // The next city can already be there.
+        _now = ReferenceEquals(_now, world) ? null : _now;
+    }
 
     /// <summary>What our people know of a place, for the sounds of the land and the animals. The rules do not know those.</summary>
     public static View At(Vector2 place) =>

@@ -16,8 +16,13 @@ public static class NeighborNews
 {
     private const int Us = Ownership.FirstCity;
 
-    /// <summary>We know one of their houses, or their messenger was here. The second one stays true when that house is gone.</summary>
-    public static bool IsMet(World whole, int city) => Sights.Knows(whole, Us, city) || Relations.Of(whole, city, Us).LastMessage >= 0;
+    /// <summary>
+    /// We know one of their houses, or their messenger was here. The second one stays true when that house is gone. A
+    /// messenger on the way is still a secret.
+    /// </summary>
+    public static bool IsMet(World whole, int city) => Sights.Knows(whole, Us, city)
+        || (Relations.Of(whole, city, Us).LastMessage >= 0
+            && !Ownership.All<Journey>(whole, city).Any(item => item.Component is { Host: Us, Stage: Stage.Load or Stage.Go }));
 
     /// <summary>The city of a person or a thing of others, in a sentence. Before we met them, nobody can tell its name.</summary>
     public static string CityOf(World world, Texts texts, int thing) =>

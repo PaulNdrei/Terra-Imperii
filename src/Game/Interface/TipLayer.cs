@@ -98,7 +98,7 @@ internal sealed partial class TipLayer : Control
             box.SetContentMarginAll(3);
             box.ContentMarginLeft = box.ContentMarginRight = 7;
             key.AddThemeStyleboxOverride("panel", box);
-            key.AddChild(Style.Text(tip.Key, 12, Style.Marble));
+            key.AddChild(Style.Text(tip.Key, 13, Style.Marble));
             key.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             head.AddChild(key);
         }

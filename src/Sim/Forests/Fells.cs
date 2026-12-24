@@ -14,7 +14,11 @@ public static class Fells
     // From the foot of the tree, in millimetres.
     private const int Beside = 1_600;
     private const int HalfLog = 950;
+    private const int Farther = 2_900;
     private const int Room = 1_300;
+
+    // Two piles with this room between their middles never touch, whatever their turns.
+    private const int PileRoom = 2_100;
     private const int Long = 8_000;
     private const int Wide = 1_500;
 
@@ -143,14 +147,14 @@ public static class Fells
     }
 
     // The trunk lies on the line of the fall, and its logs roll to one side of it. So the pile is beside the middle of the
-    // trunk, or a little before or after it. No log is in a stump, a trunk or a crop.
+    // trunk, or a little before or after it. No log is in a stump, a trunk, a crop or an older pile.
     private static Position LogPlace(World world, Entity entity, Falling way, int logs)
     {
         var foot = world.Get<Position>(entity);
         var middle = (Beside / 5) + (HalfLog * Lengths(logs));
-        foreach (var along in (ReadOnlySpan<int>)[middle, middle - 1_200, middle + 1_200])
+        foreach (var side in (ReadOnlySpan<int>)[Beside, -Beside, Farther, -Farther])
         {
-            foreach (var side in (ReadOnlySpan<int>)[Beside, -Beside])
+            foreach (var along in (ReadOnlySpan<int>)[middle, middle - 1_200, middle + 1_200])
             {
                 var place = new Position(
                     foot.X + (((way.AlongX * along) - (way.AlongZ * side)) / 1000),
@@ -168,6 +172,7 @@ public static class Fells
     {
         var cell = Cell.Of(place);
         return Placement.Ground(Placement.TheLand(world), cell) == Refusal.None && !IsUsed(world, cell)
+            && !world.All<Pile>().Any(item => Reach.Near(place, world.Get<Position>(item.Entity), PileRoom))
             && !world.All<Tree>().Any(item => Reach.Near(place, world.Get<Position>(item.Entity), Room))
             && !world.All<Stump>().Any(item => Reach.Near(place, world.Get<Position>(item.Entity), Room));
     }

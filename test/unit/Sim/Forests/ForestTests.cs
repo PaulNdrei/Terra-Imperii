@@ -47,6 +47,20 @@ public sealed class ForestTests
     }
 
     [Fact]
+    public void The_logs_of_each_tree_lie_apart_from_all_other_piles()
+    {
+        var town = new SmallTown();
+        for (var i = 0; i < 12; i++)
+        {
+            Cut(town, 20 + (i % 4 * 4), 20 + (i / 4 * 4));
+            town.Run(Falling.Ticks + 1);
+        }
+        var places = town.World.All<Pile>().Select(item => town.World.Get<Position>(item.Entity)).ToArray();
+        Assert.Equal(12, places.Length);
+        Assert.All(places, place => Assert.Single(places, other => Reach.Near(place, other, 2_000)));
+    }
+
+    [Fact]
     public void The_logs_come_to_the_place_that_the_picture_knew()
     {
         var town = new SmallTown();

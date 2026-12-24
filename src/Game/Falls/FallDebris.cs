@@ -58,9 +58,14 @@ internal sealed partial class FallDebris : Node3D
     }
 
     /// <summary>One cloud of dust goes over the ground.</summary>
-    public void Puff(Vector3 from, Vector3 speed, float size, float power)
+    /// <param name="from">Its place.</param>
+    /// <param name="speed">Its way in the first moment. The air stops it.</param>
+    /// <param name="size">Its size in metres.</param>
+    /// <param name="power">From 0, not visible, to 1.</param>
+    /// <param name="life">The longest time that somebody sees it, in seconds.</param>
+    public void Puff(Vector3 from, Vector3 speed, float size, float power, float life = 2)
     {
-        _clouds[_nextCloud] = new(from, speed, size, power, _random.RandfRange(0, 6), _random.RandfRange(1.1f, 2), 0.001f);
+        _clouds[_nextCloud] = new(from, speed, size, power, _random.RandfRange(0, 6), _random.RandfRange(0.55f, 1) * life, 0.001f);
         _nextCloud = (_nextCloud + 1) % MostClouds;
         _dust.Visible = true;
     }

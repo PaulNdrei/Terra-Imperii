@@ -29,6 +29,9 @@ internal sealed partial class TrunkLogs : Node3D
     private readonly Vector3 _along;
     private Vector3 _aside;
 
+    // Over all the logs of an older pile.
+    private float _top = float.MinValue;
+
     public TrunkLogs()
         : this(null!, 0, null!, null!)
     {
@@ -60,7 +63,9 @@ internal sealed partial class TrunkLogs : Node3D
     public bool HasPlaces { get; private set; }
 
     /// <summary>Gives each log its place in the pile, and the way to it. An empty list leaves the logs where they are.</summary>
-    public void GoTo(IReadOnlyList<Transform3D> places)
+    /// <param name="places">The place of each log, the lower ones first.</param>
+    /// <param name="isOnOthers">Older logs lie there. This is rare: no other ground around the tree was free.</param>
+    public void GoTo(IReadOnlyList<Transform3D> places, bool isOnOthers)
     {
         HasPlaces = true;
         if (places.Count < _pieces.Count)
@@ -75,7 +80,8 @@ internal sealed partial class TrunkLogs : Node3D
 
         // The log that is nearest to the pile goes first and to the farthest place, so no log goes through another one.
         var order = _pieces.OrderByDescending(piece => piece.Side).ThenBy(piece => piece.Length).ToList();
-        var free = places.OrderByDescending(place => Mathf.Snapped(Aside(place.Origin), 0.1f) - (place.Origin.Y * 0.01f)).ToList();
+        _top = isOnOthers ? places.Max(place => place.Origin.Y) + (3 * Radius) : float.MinValue;
+        var free = isOnOthers ? [.. places] : places.OrderByDescending(place => Mathf.Snapped(Aside(place.Origin), 0.1f) - (place.Origin.Y * 0.01f)).ToList();
         _pieces.Clear();
         _pieces.AddRange(order);
         for (var i = 0; i < order.Count; i++)
@@ -102,9 +108,9 @@ internal sealed partial class TrunkLogs : Node3D
     }
 
     /// <summary>The places of the logs that came to rest between two moments.</summary>
-    public IEnumerable<Vector3> Arrived(float before, float now) =>
+    public IEnumerable<Transform3D> Arrived(float before, float now) =>
         _pieces.Where((piece, i) => piece.To is not null && TreeFall.Way(i, _pieces.Count, before) < 0.93f && TreeFall.Way(i, _pieces.Count, now) >= 0.93f)
-            .Select(piece => piece.To!.Value.Origin);
+            .Select(piece => piece.To!.Value);
 
     private void Put(Piece piece, float way, float grown, float open)
     {
@@ -145,7 +151,13 @@ internal sealed partial class TrunkLogs : Node3D
         var ground = _land.HeightAt(place.X, place.Z) + over;
         var seconds = way * TreeFall.RollTime;
         var high = Mathf.Max(start.Y - (4.9f * seconds * seconds), Mathf.Min(ground, start.Y + (seconds * 2)));
-        place.Y = Mathf.Lerp(high, goal.Y, Mathf.SmoothStep(0.55f, 0.95f, way));
+        if (_top > float.MinValue)
+        {
+            // People lift it over the older logs, and then they lay it down.
+            place = start.Lerp(goal, Mathf.SmoothStep(0.25f, 0.75f, way));
+            high = Mathf.Lerp(start.Y, Mathf.Max(_top, start.Y), Mathf.SmoothStep(0, 0.3f, way));
+        }
+        place.Y = _top > float.MinValue ? Mathf.Lerp(high, goal.Y, Mathf.SmoothStep(0.72f, 1, way)) : Mathf.Lerp(high, goal.Y, Mathf.SmoothStep(0.55f, 0.95f, way));
 
         piece.Node.Visible = true;
         piece.Node.Transform = way >= 1 ? end : new(basis, place - (basis.Y * Radius));

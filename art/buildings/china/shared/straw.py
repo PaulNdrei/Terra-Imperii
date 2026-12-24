@@ -49,7 +49,7 @@ def gable(part, x0, y0, x1, y1, z, rise, eave=0.7, side=0.55, layers=5, thick=0.
     ties = max(3, round((b - a) / 1.5))
     for k in range(ties):
         x = a + 0.4 + (b - a - 0.8) * k / (ties - 1)
-        over = [(-0.385, 0.05), (-0.355, 0.22), (-0.18, 0.285), (0.18, 0.285), (0.355, 0.22), (0.385, 0.05)]
+        over = [(-0.385, 0.05), (-0.34, 0.25), (0, 0.31), (0.34, 0.25), (0.385, 0.05)]
         part.bar([(x, middle + s, top + t) for s, t in over], (0.05, 0.06), p.OLD_THATCH[1], up=(1, 0, 0))
     if wall:
         for m, q in (((x0, y1), (x0, y0)), ((x1, y0), (x1, y1))):

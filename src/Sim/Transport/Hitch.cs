@@ -14,8 +14,13 @@ public static class Hitch
     // In percent of the pole.
     private const int Loose = 130;
 
-    // Each part is a bit less than 30 degrees, so these are more than the whole half of the circle.
-    private const int MostParts = 8;
+    // The ground around the wheels has its look at these fixed points, which lie on a square and then move to the circle.
+    // They are less than 3 centimetres apart. Points that began at the leader gave another answer after each step, so a
+    // leader beside a wall went to and fro for ever.
+    private const int PerHalfEdge = 50;
+    private const int Points = 8 * PerHalfEdge;
+    private const int Unit = 1_000_000;
+    private static readonly Position[] Circle = [.. Enumerable.Range(0, Points).Select(OnCircle)];
 
     /// <summary>The place of the wheels after a step of the leader.</summary>
     public static Position Follow(Position wheels, Position leader, int pole) => Toward(leader, wheels, pole);
@@ -53,18 +58,61 @@ public static class Hitch
 
         Position? Turn(int side)
         {
-            var place = Side(wheels, from, side, pace, pole);
-            var at = from;
-            for (var i = 0; i < MostParts && !IsInFront(wheels, at, to); i++)
+            var next = NextPoint(wheels, from, side);
+            var steps = 0;
+            for (var isThere = false; !isThere; steps++)
             {
-                at = Side(wheels, at, side, pole / 2, pole);
-                if (!isFree(at))
+                var at = PointAt(wheels, next + (side * steps), pole);
+                if (steps > Points / 2 || !isFree(at))
                 {
                     return null;
                 }
+                isThere = IsInFront(wheels, at, to);
             }
-            return isFree(place) ? place : null;
+
+            // How many points the step passes. A very short step can lose a millimetre and pass a point backward.
+            var place = Side(wheels, from, side, pace, pole);
+            var passed = side * (NextPoint(wheels, place, side) - next);
+            passed = ((passed % Points) + Points) % Points;
+            passed = passed > Points * 3 / 4 ? 0 : passed;
+            if (passed >= steps)
+            {
+                return PointAt(wheels, next + (side * (steps - 1)), pole);
+            }
+            if (place != from && isFree(place))
+            {
+                return place;
+            }
+
+            // The points are free, but the corner of a wall can be between two of them. Then the step ends at the next one.
+            var point = PointAt(wheels, next + (side * passed), pole);
+            return point != from ? point : PointAt(wheels, next + (side * (passed + 1)), pole);
         }
+    }
+
+    // The first point from here on this side. A leader who stands on a point gets the one after it.
+    private static int NextPoint(Position wheels, Position from, int side)
+    {
+        long x = from.X - wheels.X;
+        long z = from.Z - wheels.Z;
+        var most = Math.Max(1, Math.Max(Math.Abs(x), Math.Abs(z)));
+
+        // The way along the square, from its corner in the north-east to the south, in parts of a point.
+        var along = x == most ? z + most : z == most ? (3 * most) - x : x == -most ? (5 * most) - z : (7 * most) + x;
+        return side > 0 ? (int)(along * PerHalfEdge / most) + 1 : (int)(((along * PerHalfEdge) + most - 1) / most) - 1;
+    }
+
+    private static Position PointAt(Position wheels, int number, int pole)
+    {
+        var point = Circle[((number % Points) + Points) % Points];
+        return new(wheels.X + (int)((long)point.X * pole / Unit), wheels.Z + (int)((long)point.Z * pole / Unit));
+    }
+
+    private static Position OnCircle(int number)
+    {
+        var (edge, at) = Math.DivRem(number, 2 * PerHalfEdge);
+        var (x, z) = edge switch { 0 => (PerHalfEdge, at - PerHalfEdge), 1 => (PerHalfEdge - at, PerHalfEdge), 2 => (-PerHalfEdge, PerHalfEdge - at), _ => (at - PerHalfEdge, -PerHalfEdge) };
+        return Toward(new(0, 0), new(x * Unit, z * Unit), Unit);
     }
 
     // The leader can go straight to this place, and the carrier only follows.

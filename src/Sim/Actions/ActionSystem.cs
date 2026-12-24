@@ -245,6 +245,11 @@ public sealed class ActionSystem(Ways ways) : ISystem
         {
             return false;
         }
+        // An order can end the work with the cart in this tick. The feet go where no wheels can go, so the hands let go first.
+        if (Carriers.Led(world, person) is { } old && !Carriers.MayLead(world, person, old))
+        {
+            Carriers.Release(world, person);
+        }
         var led = Carriers.Led(world, person);
         var roads = Carriers.WaysOf(world, ways, person);
         var goal = act.Target == 0 ? Cell.Of(act.Place!) : Reach.Goal(world, target);

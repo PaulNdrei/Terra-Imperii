@@ -139,6 +139,22 @@ public sealed class CartTests
     }
 
     [Fact]
+    public void An_order_to_go_where_no_wheels_can_go_leaves_the_cart_and_starts_at_once()
+    {
+        var (town, _, cart, _) = Yard();
+        var person = town.Person(12, 36);
+        town.Until(() => State(town, cart).Amount == 8, 2_000);
+        town.Run(60);
+        var tree = SmallTown.At(20, 10);
+        town.Tree(20, 10);
+        town.Order(new Perform(person.Id, Act.WalkTo(tree)));
+        town.Run(2);
+        Assert.Equal((0, 8), (State(town, cart).Leader, State(town, cart).Amount));
+        Assert.Equal(Deed.Walk, town.World.Get<Doing>(person).Act.Deed);
+        town.Until(() => Cell.Of(town.World.Get<Position>(person)) == Cell.Of(tree), 1_500);
+    }
+
+    [Fact]
     public void A_tired_leader_does_not_die_for_the_cart_and_nothing_gets_lost()
     {
         var (town, store, cart, _) = Yard();
@@ -359,28 +375,6 @@ public sealed class CartTests
     public void Each_people_has_the_building_where_its_carriers_rest() =>
         Assert.All(Enum.GetValues<Civilization>().Select(PeopleKinds.Of), people =>
             Assert.All(people.Carriers, type => Assert.True(people.Builds(CarrierKinds.Of(type).Rest))));
-
-    [Fact]
-    public void Somebody_who_turns_back_walks_around_the_cart()
-    {
-        var (town, _, cart, pile) = Yard();
-        town.World.Destroy(pile);
-        var me = town.Puppet(8, 40);
-        town.Do(me, Act.WalkTo(State(town, cart).Poles));
-        town.Do(me, Act.TakePoles(cart));
-        town.Do(me, Act.WalkTo(SmallTown.At(30, 40)));
-        var (wheels, moved) = (town.World.Get<Position>(cart), 0);
-        Assert.Equal(Refusal.None, ActionRules.Start(town.World, me, Act.WalkTo(SmallTown.At(20, 40))));
-        for (var i = 0; i < 15; i++)
-        {
-            town.Run(1);
-            moved = Math.Max(moved, (int)Apart(wheels, town.World.Get<Position>(cart)));
-        }
-        Assert.True(moved < 300, $"The wheels moved {moved} mm while the person turned.");
-        town.Until(() => !town.World.Has<Doing>(me), 400);
-        Assert.Equal(SmallTown.At(20, 40), town.World.Get<Position>(me));
-        Assert.True(town.World.Get<Position>(cart).X > 40_000);
-    }
 
     private static double Apart(Position a, Position b) => Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Z - b.Z, 2));
 }

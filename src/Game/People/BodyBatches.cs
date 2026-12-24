@@ -40,7 +40,7 @@ internal sealed class BodyBatches
     public void Add(Person person, Vector3 place, Spin turn, Vector3 size, int row, float wider)
     {
         var figure = (int)person.View.Look.Figure;
-        var kind = person.Sleeps ? 1 : 0;
+        var kind = person.HasClosedEyes ? 1 : 0;
         if (person.Shown < 1)
         {
             // Near the camera behind a body.

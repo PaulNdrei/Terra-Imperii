@@ -84,8 +84,8 @@ internal sealed class Person
     /// <summary>How much of the body shows, from 0 to 1. It is less near a camera behind a body.</summary>
     public float Shown { get; private set; } = 1;
 
-    /// <summary>The eyes are closed: the person lies in bed.</summary>
-    public bool Sleeps => _clip.Name == "Sleep" && _blend > 0.6f;
+    /// <summary>The person lies in bed, or lies dead at the end of a fall.</summary>
+    public bool HasClosedEyes => HasEyesClosed(_clip, _moment) && _blend > 0.6f;
 
     /// <summary>The number of the last tick with this person.</summary>
     public long Seen { get; set; }
@@ -174,7 +174,7 @@ internal sealed class Person
     /// <summary>Finds the turns of the bones at this moment.</summary>
     public void Shape()
     {
-        Pose.Read(_clip, _moment);
+        Pose.Read(_clip, _moment, Closed(_clip, _to), _models.Clip("WalkTool"));
         Grip = float.Lerp(_clip.Grip.From, _clip.Grip.To, _moment);
         Fights = _clip.Fights ? 1 : 0;
         if (_to.Look.Figure is Figure.OldMan or Figure.OldWoman && _clip.Name is "Idle" or "Walk" or "Talk" or "IdleFold")
@@ -232,6 +232,16 @@ internal sealed class Person
         }
         return false;
     }
+
+    /// <summary>
+    /// A hand closes around each thing that it holds. Only the animations of combat do it themselves, and arms that carry a
+    /// load stay as they are.
+    /// </summary>
+    public static Grips Closed(Clip clip, PersonView view) => clip.Fights || view.Load != Load.None
+        ? Grips.None
+        : (view.Tool != Tool.None ? Grips.Right : Grips.None) | (view.Left != LeftHand.None ? Grips.Left : Grips.None);
+
+    public static bool HasEyesClosed(Clip clip, float moment) => clip.Name == "Sleep" || (clip.Name == "Die" && moment > 0.9f);
 
     private static bool IsLow(Clip clip) => clip.Name is "Sit" or "Eat" or "Sleep";
 

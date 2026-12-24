@@ -3,17 +3,16 @@ using Terra.Game.Land;
 
 namespace Terra.Game.Life;
 
-/// <summary>What an animal does now, for the shader: see `creature.gdshader`. For a sheep, `Bend` is the part of the wool that is gone.</summary>
+/// <summary>What an animal does now, for the shader: see `creature.gdshader`.</summary>
 internal readonly record struct Pose(float Beat, float Strength, float Fold = 0, float Bend = 0);
 
 /// <summary>Animals of one kind. One draw call shows all of them.</summary>
 internal sealed partial class Creatures : MultiMeshInstance3D
 {
-    public Creatures(LandView land, Mesh mesh, int count, bool shadow = false, Vector3 neck = default, bool wool = false)
+    public Creatures(LandView land, Mesh mesh, int count, bool shadow = false, Vector3 neck = default)
     {
         var paint = land.Paint("res://Life/creature.gdshader");
         paint.SetShaderParameter("neck", neck);
-        paint.SetShaderParameter("wool", wool ? 1f : 0f);
         Multimesh = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,

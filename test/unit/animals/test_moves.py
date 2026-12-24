@@ -44,7 +44,7 @@ class Moves(unittest.TestCase):
             with self.subTest(name):
                 frames = np.array([places(pose) for pose in clip.poses])
                 far = np.linalg.norm(np.diff(frames, axis=0), axis=2).max()
-                self.assertLess(far, (0.62 if clip.stride > 3 else 0.20) * clip.poses[0].s.tall)
+                self.assertLess(far, (0.62 if clip.stride > 2 * clip.poses[0].s.tall else 0.20) * clip.poses[0].s.tall)
 
     def test_a_movement_begins_where_the_one_before_ends(self):
         for name, clips in CLIPS.items():

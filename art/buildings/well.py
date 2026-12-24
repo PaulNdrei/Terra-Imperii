@@ -92,8 +92,7 @@ def _bucket(b, x, y, z, full=True):
     b.lathe(x, y, z, [(0.13, 0), (0.17, 0.27)], c.WOOD[1], sides=8, top=False, smooth=False)
     b.lathe(x, y, z + 0.09, [(0.146, 0), (0.158, 0.01), (0.163, 0.05), (0.155, 0.06)], c.IRON, sides=8, top=False)
     b.lathe(x, y, z + 0.2, [(0.16, 0), (0.05, 0.005)], c.WATER if full else c.SOOT, sides=8)
-    b.beam((x - 0.17, y, z + 0.26), (x, y, z + 0.4), 0.025, 0.025, c.IRON, ends=False)
-    b.beam((x, y, z + 0.4), (x + 0.17, y, z + 0.26), 0.025, 0.025, c.IRON, ends=False)
+    b.bar([(x + a, y, z + up) for a, up in ((-0.17, 0.25), (-0.12, 0.355), (0, 0.4), (0.12, 0.355), (0.17, 0.25))], (0.025, 0.025), c.IRON, up=(0, 1, 0), ends=False)
 
 
 def _around(b):

@@ -5,7 +5,7 @@ from importlib import import_module
 from . import sizes
 
 # The file with the function that makes the animal. Its name is the name of the animal in small letters.
-KINDS = {"Stag": "deer", "Doe": "deer", "Fawn": "deer"}
+KINDS = {"Stag": "deer", "Doe": "deer", "Fawn": "deer", "Rabbit": "rabbit", "Kit": "rabbit"}
 LEVELS = 4
 
 

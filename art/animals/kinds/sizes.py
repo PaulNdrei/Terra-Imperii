@@ -6,3 +6,15 @@ STAG = Measures(height=1.20, legs=1.05, neck=0.96, neck_thick=1.22, throat=0.045
 DOE = Measures(legs=1.08, bone=0.92)
 # A young animal has long legs and a short neck.
 FAWN = Measures(height=0.68, length=0.84, legs=1.18, neck=0.76, neck_thick=0.96, head=1.12, bone=1.20, ear=1.28, width=0.98, haunch=0.88, depth=0.92)
+
+# A rabbit that stands on straight legs. It nearly never does: it sits with a round back and hops.
+_RABBIT = {
+    "Hips": (0, 0.330, 0.760), "Loin": (0, 0.150, 0.790), "Spine": (0, -0.010, 0.790), "Chest": (0, -0.160, 0.760),
+    "Neck": (0, -0.380, 0.760), "NeckTop": (0, -0.500, 0.900), "Head": (0, -0.585, 1.030), "Jaw": (0, -0.620, 0.955),
+    "Tail": (0, 0.535, 0.780), "Tail2": (0, 0.560, 0.800), "Tail3": (0, 0.585, 0.815), "Tail4": (0, 0.610, 0.830),
+    "Ear": (0.036, -0.580, 1.070), "FShoulder": (0.055, -0.300, 0.800), "FUpper": (0.090, -0.390, 0.600), "FLower": (0.085, -0.245, 0.455),
+    "FCannon": (0.072, -0.270, 0.180), "FToe": (0.070, -0.280, 0.055), "HUpper": (0.095, 0.350, 0.790), "HLower": (0.130, 0.150, 0.530),
+    "HCannon": (0.100, 0.490, 0.300), "HToe": (0.100, 0.240, 0.060),
+}  # fmt: skip
+RABBIT = Measures(height=0.25, length=0.84, head=1.32, hops=True, cut=(0.36, 0.36), knee=(0.62, 0.40), grain=0.8, apart=0.022, moved=_RABBIT)
+KIT = Measures(height=0.17, head=1.55, length=0.78, ear=0.82, hops=True, cut=(0.36, 0.36), knee=(0.62, 0.40), grain=0.8, apart=0.022, moved=_RABBIT)

@@ -106,7 +106,14 @@ internal sealed partial class RelationPage : MarblePlate
         var page = Style.Column(9, [.. Tabs(city), head, Style.Paragraph(summary, NameWide + 170 + ReasonWide, 17)]);
         if (RelationWords.Ties(World, Texts, city) is { Count: > 0 } ties)
         {
-            page.AddChild(Style.Row(12, [Style.Text(Texts["page.ties"], 13, Style.SoftInk), .. ties.Select(TieSign)]));
+            var row = new HFlowContainer { CustomMinimumSize = new(NameWide + 170 + ReasonWide, 0) };
+            row.AddThemeConstantOverride("h_separation", 12);
+            row.AddThemeConstantOverride("v_separation", 2);
+            foreach (var part in (Control[])[Style.Text(Texts["page.ties"], 13, Style.SoftInk), .. ties.Select(TieSign)])
+            {
+                row.AddChild(part);
+            }
+            page.AddChild(row);
         }
         var known = RelationWords.Character(World, Texts, city);
         page.AddChild(Style.Paragraph(known.Count == 0 ? Texts["page.character.unknown"] : string.Join(". ", known), NameWide + 170 + ReasonWide, 13, Style.SoftInk));

@@ -18,6 +18,8 @@ using Xunit;
 namespace Terra.Net.Tests;
 
 // A raid of the neighbor in a city with two players: one gives orders, and the other one fights in a body.
+// It takes a whole thread for some seconds. The other tests need theirs to send a city, so it waits for its turn.
+[Collection("Lockstep")]
 public sealed class WarTests
 {
     [Fact]

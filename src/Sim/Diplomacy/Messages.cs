@@ -1,0 +1,150 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Diplomacy;
+
+/// <summary>Chooses what a city says to another one now, or that it says nothing.</summary>
+internal static class Messages
+{
+    private const int Day = Calendar.TicksPerDay;
+
+    /// <summary>
+    /// The first messenger arrives between the fifth and the tenth minute: after the first hints, and before the player
+    /// thinks that nobody lives there.
+    /// </summary>
+    private const int FirstVisit = 3_200;
+    private const int TicksForEachCell = 11;
+
+    /// <summary>In hundredths of a day. After a bad harvest, a city asks before its people starve.</summary>
+    private const int HungryCity = 220;
+    private const int ColdCity = 150;
+
+    /// <summary>A hot city with such a bad opinion does not lose time with a complaint.</summary>
+    private const int VeryHot = 75;
+    private const int BadOpinion = -15;
+
+    // The most important word first. The land comes before food, and food before trade.
+    public static Journey? Choose(World world, int city, int other, Relation relation)
+    {
+        var character = Character.Of(world, city);
+        Journey Say(Purpose purpose, int subject = 0, Load? gets = null, Load? gives = null) =>
+            new(other, purpose, subject, gives == null ? Stage.Go : Stage.Load, world.Now, gives ?? Load.None, gets ?? Load.None,
+                Tone: character.Tone(purpose), IsClosed: relation.Stance == Stance.Closed && purpose is Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence);
+
+        var isFirst = relation.LastMessage < 0;
+        if (isFirst && world.Now + (Apart(world, city, other) * TicksForEachCell) < FirstVisit + character.Shyness)
+        {
+            return null;
+        }
+        // Behind closed doors, there is not much to say. A greedy city comes back sooner, for the payment.
+        var isSilent = relation.Stance == Stance.Closed && world.Now - relation.LastMessage < character.Silence;
+        if (!isSilent && Rhythm.CanInterrupt(world, city, other) && AboutLand(world, city, other, relation, character) is { } wrong)
+        {
+            var (price, loads) = Market.Price(world, city, other, wrong.Grievance);
+            return Say(wrong.Purpose, wrong.Subject, price) with { Loads = loads };
+        }
+        if (!Rhythm.IsTurn(world, city, other))
+        {
+            return null;
+        }
+        if (relation.Stance == Stance.Closed)
+        {
+            var isOver = Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
+            return isOver && world.Now - Math.Max(relation.Since, relation.LastMessage) >= character.Delay(Day) ? Say(Purpose.OfferPeace) : null;
+        }
+        // An open city starts with an offer.
+        if (isFirst && (character.Manner != Trait.Open || Offer() is null))
+        {
+            return Say(Purpose.Greet, gets: Market.Present(world, other));
+        }
+        if (relation.Trust > -20 && relation.NextAsk <= world.Now && Help(world, city, other) is { } help)
+        {
+            return Say(help.Purpose, gets: help.Price.Load) with { Loads = help.Price.Loads };
+        }
+        // A trade feeds more people than a present, so a present comes only when no offer can.
+        var offered = Offer();
+        var isGrateful = relation.Reasons.Items.Any(reason => reason.Cause == RelationCause.Helped);
+        if ((offered is null || relation.NextOffer > world.Now) && (relation.Trust >= Relation.Friend || isGrateful) && Market.IsHungry(world, other) && Pantry.FoodDays(world, 0, city) > 2 * HungryCity
+            && world.Now - relation.LastMessage >= Day)
+        {
+            return Say(Purpose.BringGift, gives: new(Good.Bread, Market.Most(Good.Bread)));
+        }
+        var isWarm = relation.Trust >= Relation.Warm;
+        if (isWarm && Clock.SeasonOf(world.Now) == Season.Autumn && world.Now - relation.LastMessage >= Day / 2 && relation.NextPresent <= world.Now
+            && Market.Present(world, city, other, DiplomacySystem.Helpers) is { } present)
+        {
+            return Say(Purpose.BringGift, gives: present);
+        }
+        if (offered is not { } offer)
+        {
+            // Something small, so that the neighbor is alive. Nobody walks each day to people who do not answer.
+            var isQuiet = Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
+            return isQuiet && relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - DiplomacySystem.LastStart) << Math.Min(relation.Ignored, 3)
+                ? Say(Purpose.Visit, gets: Market.Present(world, other)) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
+                : null;
+        }
+        var entity = world.Create();
+        world.Set(entity, offer);
+        return Say(Purpose.OfferTrade, entity.Id) with { Tone = isFirst ? Trait.Open : character.Desire };
+
+        Agreement? Offer() =>
+            relation.Trust > character.LeastTrust && (relation.NextOffer <= world.Now || Market.IsHungry(world, other))
+            && Market.HasTimeFor(world, city, other)
+                ? Market.Offer(world, city, other, relation.Trust)
+                : null;
+    }
+
+    private static (Purpose Purpose, (Load Load, int Loads) Price)? Help(World world, int city, int other) =>
+        Pantry.FoodDays(world, 0, city) < HungryCity && world.Now > Day ? (Purpose.AskForFood, Market.Help(world, other, Good.Bread, Good.Grain))
+        : Clock.SeasonOf(world.Now) == Season.Autumn && Pantry.FuelDays(world, city) < ColdCity
+            ? (Purpose.AskForWood, Market.Help(world, other, Good.Wood))
+        : null;
+
+    private static int Apart(World world, int city, int other)
+    {
+        var (from, to) = (Cell.Of(Ownership.Middle(world, city)), Cell.Of(Ownership.Middle(world, other)));
+        return Math.Max(Math.Abs(from.C - to.C), Math.Abs(from.R - to.R));
+    }
+
+    // A complaint comes first in most cases. A warning comes after bad answers. Trade and fear make the city patient, but
+    // each visit and each empty excuse takes some of that patience away.
+    private static (Purpose Purpose, int Subject, Grievance Grievance)? AboutLand(
+        World world, int city, int other, Relation relation, Character character)
+    {
+        var worst = Grievances.Of(world, city, other)
+            .Where(item => Grievances.IsOpen(world, item.Grievance) && item.Grievance.Talks != Talks.Promised)
+            .OrderByDescending(item => item.Grievance.Points).ThenBy(item => item.Entity.Id).ToArray();
+        var resolve = Grievances.Total(world, city, other) + (Math.Max(0, -relation.Trust) / 2) + (Math.Max(0, relation.Excuses - 2) * 15)
+            - (Math.Max(0, relation.Trust) / 5) - (relation.Fear / 2) - (relation.Trade * (50 + character.Greed) / 200);
+        foreach (var (entity, wrong) in worst)
+        {
+            var waited = world.Now - wrong.Since;
+            bool IsTime(int days) => waited >= character.Delay(days * Day);
+            var isResolute = resolve + (wrong.Asked * 6) >= character.Resolute;
+            bool? warns = wrong.Talks switch
+            {
+                Talks.None => !IsTime(1) ? null : character.Heat >= VeryHot && relation.Trust <= BadOpinion,
+                Talks.Apologized => IsTime(3) ? isResolute && wrong.Asked > 1 : null,
+                Talks.Refused when isResolute => IsTime(2) ? true : null,
+                Talks.Refused => IsTime(5) ? false : null,
+                _ => IsTime(6) ? true : null,
+            };
+            if (warns is { } isWarning)
+            {
+                // The next blow closes the doors, so a warning would only repeat the complaint.
+                if (wrong.Cause == GrievanceCause.Violence)
+                {
+                    return (Purpose.ComplainOfViolence, entity.Id, wrong);
+                }
+                return wrong.Cause == GrievanceCause.Trees
+                    ? (isWarning ? Purpose.WarnOfTrees : Purpose.ComplainOfTrees, entity.Id, wrong)
+                    : (isWarning ? Purpose.Warn : Purpose.Complain, entity.Id, wrong);
+            }
+        }
+        return null;
+    }
+}

@@ -49,7 +49,7 @@ internal static class Lives
 
     private static (Life Own, Life? Other) Play(ulong seed, int years, bool isGood, Effort wood)
     {
-        var world = NewGame.Create(GameChoices.Land(seed) with { Neighbor = Civilization.Rome }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(seed) with { Neighbors = [Civilization.Rome] }, GameRules.Systems());
         var player = new Player(isGood);
         if (wood != Effort.Normal)
         {

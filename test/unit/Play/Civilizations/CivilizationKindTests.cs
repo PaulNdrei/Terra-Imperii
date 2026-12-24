@@ -60,7 +60,7 @@ public sealed class CivilizationKindTests
     [Fact]
     public void The_people_of_a_neighbor_have_the_names_of_their_civilization()
     {
-        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Egypt }, []);
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbors = [Civilization.Egypt] }, []);
         foreach (var (person, citizen) in world.All<Citizen>())
         {
             var names = CivilizationKinds.Of(world.IsForeign(person.Id) ? Civilization.Egypt : Civilization.Rome).Names;

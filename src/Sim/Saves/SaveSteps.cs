@@ -68,6 +68,17 @@ internal static class SaveSteps
 
         // 15: what the player chose before the game. An old city does not know it.
         _ => { },
+
+        // 16: a game can have several neighbors, so the people of the one neighbor became a list.
+        saved =>
+        {
+            const string Choices = "Terra.Sim.Terrain.GameChoices";
+            if (saved.Kinds.Any(kind => kind.Name == Choices))
+            {
+                saved.AddField(Choices, "Neighbors", choices => saved.MakeList(
+                    "Terra.Sim.Civilizations.PeopleList", "_items", choices["Neighbor"] is { } one ? [one] : []));
+            }
+        },
     ];
 
     /// <summary>The format that this game writes.</summary>

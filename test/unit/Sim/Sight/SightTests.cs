@@ -173,7 +173,7 @@ public sealed class SightTests
     {
         var without = GameRules.Systems().Where(system => system is not SightSystem).ToArray();
         Assert.Equal(GameRules.Systems().Count - 1, without.Length);
-        var (plain, chosen) = (NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Rome }, without), NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Rome, Vision = Vision.Absolute }, GameRules.Systems()));
+        var (plain, chosen) = (NewGame.Create(GameChoices.Land(12) with { Neighbors = [Civilization.Rome] }, without), NewGame.Create(GameChoices.Land(12) with { Neighbors = [Civilization.Rome], Vision = Vision.Absolute }, GameRules.Systems()));
         for (var i = 0; i < 200; i++)
         {
             plain.Tick();
@@ -187,7 +187,7 @@ public sealed class SightTests
     [Fact]
     public void A_new_game_with_fog_sees_its_own_village_before_the_first_tick()
     {
-        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Rome, Vision = Explore }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbors = [Civilization.Rome], Vision = Explore }, GameRules.Systems());
         var city = world.All<City>().Single();
         Assert.Equal(View.Seen, Sights.Of(world, Ours, Ownership.Middle(world, Ours)));
         Assert.Equal(View.Unknown, Sights.Of(world, Ours, city.Component.Middle));

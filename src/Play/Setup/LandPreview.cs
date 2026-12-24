@@ -24,7 +24,7 @@ public sealed record LandPreview(int Side, IReadOnlyList<byte> Pixels, Spot Mine
     /// <param name="most">The most pixels on each side. More than one for each cell would tear the rivers and the woods.</param>
     public static LandPreview Of(GameChoices choices, int most)
     {
-        var world = NewGame.Create(choices with { Neighbor = Civilization.Rome }, []);
+        var world = NewGame.Create(choices with { Neighbors = [Civilization.Rome] }, []);
         var land = world.All<Land>()[0].Component;
         Spot At(Position place) => new((double)place.X / (land.Columns * Land.CellSize), (double)place.Z / (land.Rows * Land.CellSize));
         var side = Math.Min(most, land.Columns);

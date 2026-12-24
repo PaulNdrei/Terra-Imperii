@@ -43,6 +43,11 @@ internal static class Market
 
     /// <summary>A trade must help both cities together at least so much, to be worth the walk.</summary>
     private const int LeastHelp = 60;
+    private const int MostAgreements = 3;
+
+    /// <summary>The trades that a city keeps with other neighbors. Most of its people have work at home.</summary>
+    private const int MostAbroad = 2;
+    private const int MostCarriersAbroad = 2;
     private const int MostLoads = 12;
     private const int MostHelp = 4;
 
@@ -68,8 +73,9 @@ internal static class Market
     /// </summary>
     public static Agreement? Offer(World world, int city, int partner, int trust)
     {
-        var open = world.All<Agreement>().Where(item => item.Component.Carrier == city && item.Component.Partner == partner)
-            .Select(item => item.Component).ToArray();
+        // With the eyes of this city, also when the other one sends the carriers.
+        var open = world.All<Agreement>().Select(item => item.Component).Where(deal => deal.IsBetween(city, partner))
+            .Select(deal => deal.Carrier == city ? deal : deal with { Brings = deal.Takes, Takes = deal.Brings }).ToArray();
         var goods = Goods.Select(good => (Good: good, Own: Share(world, city, good), Other: Share(world, partner, good))).ToArray();
         var best = (Give: Good.None, Want: Good.None, Help: LeastHelp - 1);
         foreach (var give in goods)
@@ -107,6 +113,16 @@ internal static class Market
         return offer with { Carriers = Math.Max(1, Party(world, offer).Carriers) };
     }
 
+    /// <summary>The city has people for one more trade with the other one. The offer on the table does not count.</summary>
+    public static bool HasTimeFor(World world, int city, int partner, int offer = 0)
+    {
+        var trades = world.All<Agreement>().Where(item => item.Component.Owed == 0 && item.Entity.Id != offer).Select(item => item.Component).ToArray();
+        return partner == Ownership.FirstCity
+            ? trades.Count(deal => deal.Carrier == city && deal.Partner == partner) < MostAgreements
+            : !trades.Any(deal => deal.IsBetween(city, partner))
+                && trades.Count(deal => deal.Carrier != Ownership.FirstCity && deal.Partner != Ownership.FirstCity && (deal.Carrier == city || deal.Partner == city)) < MostAbroad;
+    }
+
     /// <summary>
     /// The carriers who can go today, or the reason why nobody goes. They leave in each store what its city needs for
     /// itself. Only hungry people give more than that, for food.
@@ -115,7 +131,7 @@ internal static class Market
     {
         var (city, partner) = (deal.Carrier, deal.Partner);
         var people = Ownership.All<Needs>(world, city).Count;
-        var usual = Math.Clamp(people / 10, 2, 7);
+        var usual = partner == Ownership.FirstCity ? Math.Clamp(people / 10, 2, 7) : MostCarriersAbroad;
         if (deal.Owed > 0)
         {
             var owed = Math.Max(1, JourneySteps.InStores(world, partner, deal.Takes.Good) / deal.Takes.Amount / 2);

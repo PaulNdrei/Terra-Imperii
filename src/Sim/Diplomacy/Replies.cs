@@ -1,0 +1,59 @@
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Homes;
+using Terra.Sim.Orders;
+
+namespace Terra.Sim.Diplomacy;
+
+/// <summary>
+/// How a city of the computer answers the messengers of the others. It has the same answers as the player and pays with
+/// its own goods. The answer follows what it feels and its character, so each two cities get a story of their own.
+/// </summary>
+internal static class Replies
+{
+    /// <summary>In hundredths of a day. With less food, a city gives nothing away.</summary>
+    private const int FoodToGive = 400;
+
+    public static void Give(World world, int city)
+    {
+        foreach (var (person, journey) in world.All<Journey>())
+        {
+            if (journey.Host != city || journey is not { Stage: Stage.Wait, Answer: Choice.None })
+            {
+                continue;
+            }
+            foreach (var choice in Wishes(world, city, Ownership.Of(world, person), journey))
+            {
+                if (Outcomes.Answer(world, city, person, choice) == Refusal.None)
+                {
+                    break;
+                }
+            }
+        }
+    }
+
+    /// <summary>The best answer first. The next one counts when the first one is not possible, such as a payment from empty stores.</summary>
+    internal static IReadOnlyList<Choice> Wishes(World world, int city, int guest, Journey journey)
+    {
+        var relation = Relations.Of(world, city, guest);
+        var character = Character.Of(world, city);
+        var isFriend = relation.Trust >= Relation.Friend;
+        var isAngry = relation.Stance == Stance.Closed || relation.Trust <= character.LeastTrust;
+        var canGive = Pantry.FoodDays(world, 0, city) >= FoodToGive;
+        return journey.Purpose switch
+        {
+            Purpose.Greet or Purpose.Visit => isAngry ? [Choice.SendAway] : isFriend && canGive ? [Choice.GiveGift, Choice.Welcome] : [Choice.Welcome],
+            Purpose.AskForFood or Purpose.AskForWood => canGive && !isAngry ? [Choice.GiveGift, Choice.Refuse] : [Choice.Refuse],
+            Purpose.OfferTrade => !isAngry && Market.HasTimeFor(world, city, guest, journey.Subject) ? [Choice.Accept] : [Choice.Refuse],
+            Purpose.OfferPeace => [Choice.Accept],
+
+            // A hot city that does not like them gives a hard answer once. Before the doors close, everybody is careful.
+            Purpose.Complain => isAngry && character.Temper == Trait.Hot ? [Choice.Refuse] : [Choice.TakeAway],
+            Purpose.Warn => [Choice.TakeAway],
+            Purpose.ComplainOfTrees or Purpose.ComplainOfViolence => isAngry && character.Temper == Trait.Hot
+                ? [Choice.Refuse] : [Choice.Pay, Choice.Apologize],
+            Purpose.WarnOfTrees => [Choice.Pay, Choice.Refuse],
+            _ => [],
+        };
+    }
+}

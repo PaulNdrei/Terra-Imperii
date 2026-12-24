@@ -21,13 +21,13 @@ public sealed class NeighborTests
     {
         for (ulong seed = 1; seed <= 6; seed++)
         {
-            HasAFairNeighbor(NewGame.Create(GameChoices.Land(seed) with { Neighbor = Civilization.Rome }, []));
+            HasAFairNeighbor(NewGame.Create(GameChoices.Land(seed) with { Neighbors = [Civilization.Rome] }, []));
         }
     }
 
     [Fact]
     public void A_map_of_a_real_place_has_a_neighbor_too() =>
-        Assert.All(NewGame.Maps, name => HasAFairNeighbor(NewGame.Create(GameChoices.At(name) with { Neighbor = Civilization.Rome }, [])));
+        Assert.All(NewGame.Maps, name => HasAFairNeighbor(NewGame.Create(GameChoices.At(name) with { Neighbors = [Civilization.Rome] }, [])));
 
     private static void HasAFairNeighbor(World world)
     {
@@ -45,7 +45,7 @@ public sealed class NeighborTests
     [Fact]
     public void A_loaded_game_with_a_neighbor_goes_on_in_the_same_way()
     {
-        var world = NewGame.Create(GameChoices.Land(1) with { Neighbor = Civilization.Rome }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(1) with { Neighbors = [Civilization.Rome] }, GameRules.Systems());
         while (world.All<Journey>().Count == 0)
         {
             world.Tick();
@@ -101,7 +101,7 @@ public sealed class NeighborTests
     {
         foreach (var seed in (ulong[])[2, 7, 12])
         {
-            var world = NewGame.Create(GameChoices.Land(seed) with { Neighbor = Civilization.Rome }, []);
+            var world = NewGame.Create(GameChoices.Land(seed) with { Neighbors = [Civilization.Rome] }, []);
             var middle = Ownership.Middle(world, world.All<City>().Single().Entity.Id);
             var near = world.All<Terra.Sim.Terrain.Tree>().Select(item => world.Get<Position>(item.Entity))
                 .Count(at => Math.Abs(at.X - middle.X) < 36_000 && Math.Abs(at.Z - middle.Z) < 36_000);

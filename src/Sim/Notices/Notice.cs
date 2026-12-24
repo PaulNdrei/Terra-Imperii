@@ -3,7 +3,7 @@ using Terra.Sim.Core;
 
 namespace Terra.Sim.Notices;
 
-/// <summary>What the player should know. There is at most one notice of each kind.</summary>
+/// <summary>What the player should know. There is at most one notice of each kind, and news of a neighbor has one for each neighbor.</summary>
 public enum NoticeKind : byte
 {
     // These last as long as the problem.
@@ -56,7 +56,7 @@ public enum NoticeKind : byte
     DiedOfCold,
     DiedInCombat,
 
-    /// <summary>A neighbor brought a present. The count is the number of units.</summary>
+    /// <summary>A neighbor brought a present. The place is the number of that city, as in the next ones. The count is the number of units.</summary>
     GiftCame,
 
     /// <summary>A carrier came, but our store had no goods or no room for the exchange.</summary>
@@ -77,7 +77,7 @@ public enum NoticeKind : byte
     /// <summary>A messenger came about our building or our trees, and the matter is over. The place is the number of that person.</summary>
     MatterSolved,
 
-    /// <summary>It lasts as long as a neighbor keeps its doors closed: no family wants to live here.</summary>
+    /// <summary>It lasts as long as half of the neighbors keep their doors closed: no family wants to live here. The place is one of them.</summary>
     NoFamilies,
 
     /// <summary>The city learned something. The place is the number of the person who brought it, or 0.</summary>
@@ -120,12 +120,16 @@ public sealed record Notice(NoticeKind Kind, Severity Severity, Position At, int
 }
 
 /// <summary>Things that happen once.</summary>
-internal static class News
+public static class News
 {
     private const int Lasts = Calendar.TicksPerDay;
 
+    /// <summary>The place of such news is the number of the neighbor, so the player reads who it was.</summary>
+    public static bool IsOfNeighbor(NoticeKind kind) => kind is NoticeKind.GiftCame or NoticeKind.TradeMissed or NoticeKind.TradeStopped
+        or NoticeKind.TradeWaits or NoticeKind.DoorsClosed or NoticeKind.DoorsOpened;
+
     /// <summary>Tells it. The same news again makes the count higher. Only the first city has news.</summary>
-    public static void Report(World world, NoticeKind kind, Severity severity, Position at, int place = 0, int count = 1, int city = Ownership.FirstCity)
+    internal static void Report(World world, NoticeKind kind, Severity severity, Position at, int place = 0, int count = 1, int city = Ownership.FirstCity)
     {
         if (city != Ownership.FirstCity)
         {
@@ -134,7 +138,7 @@ internal static class News
         var until = world.Now + Lasts;
         foreach (var (entity, notice) in world.All<Notice>())
         {
-            if (notice.Kind == kind)
+            if (notice.Kind == kind && (notice.Place == place || !IsOfNeighbor(kind)))
             {
                 world.Set(entity, notice with { At = at, Place = place, Count = notice.Count + count, Until = until });
                 return;

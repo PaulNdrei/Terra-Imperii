@@ -52,7 +52,7 @@ internal static class Outcomes
         }
         if (journey.Host == Ownership.FirstCity)
         {
-            News.Report(world, NoticeKind.GiftCame, Severity.Info, Ownership.Middle(world, journey.Host), 0, journey.Gives.Amount);
+            News.Report(world, NoticeKind.GiftCame, Severity.Info, Ownership.Middle(world, journey.Host), from, journey.Gives.Amount);
         }
         else
         {
@@ -150,12 +150,12 @@ internal static class Outcomes
                 world.Destroy(entity);
                 if (agreement is { IsAgreed: true, Owed: 0 })
                 {
-                    News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), 0, 1, host);
+                    News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), city, 1, host);
                 }
             }
         }
         Relations.Change(world, city, host, relation => relation with { Stance = Stance.Closed, Since = world.Now });
-        News.Report(world, NoticeKind.DoorsClosed, Severity.Warning, Ownership.Middle(world, city), 0, 1, host);
+        News.Report(world, NoticeKind.DoorsClosed, Severity.Warning, Ownership.Middle(world, city), city, 1, host);
     }
 
     private static void Land(World world, int city, Entity person, Journey journey, Action<RelationCause, int> trust)
@@ -261,6 +261,12 @@ internal static class Outcomes
             Discovery.Trade(world, city, journey.Host);
             Relations.Remember(world, city, journey.Host, RelationPart.Trust, RelationCause.KeptAgreement, 2, 30);
             Relations.Remember(world, city, journey.Host, RelationPart.Trade, RelationCause.Exchanges, 1);
+            if (journey.Host != Ownership.FirstCity)
+            {
+                // The host is glad too. The player decides alone what to feel.
+                Relations.Remember(world, journey.Host, city, RelationPart.Trust, RelationCause.KeptAgreement, 2, 30);
+                Relations.Remember(world, journey.Host, city, RelationPart.Trade, RelationCause.Exchanges, 1);
+            }
             return;
         }
         if (agreement.Owed == 0)
@@ -271,7 +277,7 @@ internal static class Outcomes
         if (missed < MostMissed * agreement.Carriers)
         {
             world.Set(entity, agreement with { Missed = missed });
-            News.Report(world, NoticeKind.TradeMissed, Severity.Warning, Ownership.Middle(world, journey.Host), 0, 1, journey.Host);
+            News.Report(world, NoticeKind.TradeMissed, Severity.Warning, Ownership.Middle(world, journey.Host), city, 1, journey.Host);
             return;
         }
         world.Destroy(entity);
@@ -287,6 +293,6 @@ internal static class Outcomes
         }
         trust(RelationCause.BrokenAgreement, -5);
         Relations.Change(world, city, journey.Host, relation => relation with { NextOffer = world.Now + OfferPause });
-        News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), 0, 1, journey.Host);
+        News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), city, 1, journey.Host);
     }
 }

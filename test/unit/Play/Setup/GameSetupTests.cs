@@ -16,8 +16,8 @@ public sealed class GameSetupTests
     [Fact]
     public void A_player_who_chooses_nothing_gets_a_new_land_with_a_neighbor()
     {
-        Assert.Equal(GameChoices.Land(12) with { Neighbor = Rome }, New(Rome).Choose(12, 0));
-        Assert.Equal(GameChoices.Land(12) with { Neighbor = Egypt }, New(Rome, Egypt).Choose(12, 0));
+        Assert.Equal(GameChoices.Land(12) with { Neighbors = [Rome] }, New(Rome).Choose(12, 0));
+        Assert.Equal(GameChoices.Land(12) with { Neighbors = [Egypt] }, New(Rome, Egypt).Choose(12, 0));
     }
 
     [Fact]
@@ -88,9 +88,9 @@ public sealed class GameSetupTests
     [Fact]
     public void The_preview_shows_where_both_cities_really_start()
     {
-        var choices = GameChoices.Land(12) with { Neighbor = Egypt };
+        var choices = GameChoices.Land(12) with { Neighbors = [Egypt] };
         var world = NewGame.Create(choices, []);
-        var preview = LandPreview.Of(choices with { Neighbor = null }, 40);
+        var preview = LandPreview.Of(choices with { Neighbors = [] }, 40);
         Assert.Equal((40, 40 * 40 * 3), (preview.Side, preview.Pixels.Count));
         var land = world.All<Land>()[0].Component;
         Assert.Equal(land.Columns, LandPreview.Of(choices, 5_000).Side);

@@ -6,7 +6,11 @@ using Terra.Sim.Terrain.Generation;
 
 namespace Terra.Sim.Cities;
 
-/// <summary>Finds the place of a second city: flat grass near fresh water, not too near and not too far.</summary>
+/// <summary>
+/// Finds the places of the other cities: flat grass near fresh water, not too near and not too far from the cities that
+/// are there already. The first place is the best one for one neighbor, and each other place does not change it. So a
+/// player who adds a city keeps the others where they are.
+/// </summary>
 internal static class NeighborSite
 {
     private const int Spacing = 4;
@@ -21,48 +25,79 @@ internal static class NeighborSite
     /// <summary>For each point of fertility. A city on poor soil starved.</summary>
     private const int SoilWorth = 60;
 
-    // The walk between the cities, in cells of the straight line. A quarter of a day there and back.
+    // The walk between two cities, in cells of the straight line. A quarter of a day there and back.
     private const int Nearest = 85;
     private const int Wished = 120;
 
-    /// <summary>One of the towns of its people. The same seed always gives the same one.</summary>
-    public static string Name(PeopleKind people, ulong seed) => people.Towns[(int)(seed % (ulong)people.Towns.Count)];
+    /// <summary>The names of the cities, one for each people. No two cities of a land have the same one.</summary>
+    public static IReadOnlyList<string> Names(IReadOnlyList<Civilization> peoples, ulong seed)
+    {
+        List<string> names = [];
+        foreach (var people in peoples)
+        {
+            var towns = PeopleKinds.Of(people).Towns;
+            var first = (int)(seed % (ulong)towns.Count);
+            names.Add(Enumerable.Range(first, towns.Count).Select(at => towns[at % towns.Count]).FirstOrDefault(name => !names.Contains(name), towns[first]));
+        }
+        return names;
+    }
 
-    public static Position? Find(World world)
+    /// <summary>At most so many places. A small land has room for fewer.</summary>
+    public static IReadOnlyList<Position> Find(World world, int count)
     {
         var land = Placement.TheLand(world);
+        var places = count > 0 ? Candidates(world, land) : [];
+        List<Cell> cities = [Cell.Of(land.Start)];
+        while (cities.Count <= count && Best(places, cities) is { } next)
+        {
+            cities.Add(next);
+        }
+        return [.. cities.Skip(1).Select(cell => cell.Center)];
+    }
+
+    // In millimetres of height: a cell farther away is worth 5 centimetres of slope.
+    private static Cell? Best(IReadOnlyList<(Cell Cell, int Score)> places, IReadOnlyList<Cell> cities)
+    {
+        Cell? best = null;
+        var bestScore = long.MaxValue;
+        foreach (var (cell, land) in places)
+        {
+            var apart = cities.Min(city => Apart(cell, city));
+            var score = land + (Math.Abs(apart - Wished) * 50);
+            if (apart >= Nearest && score < bestScore)
+            {
+                (best, bestScore) = (cell, score);
+            }
+        }
+        return best;
+    }
+
+    private static long Apart(Cell a, Cell b) => WholeMath.Root(((long)(a.C - b.C) * (a.C - b.C)) + ((long)(a.R - b.R) * (a.R - b.R)));
+
+    // Each place where a village can stand, with the price of its land. Less is better.
+    private static List<(Cell Cell, int Score)> Candidates(World world, Land land)
+    {
         var start = Cell.Of(land.Start);
         var reach = new Terrain.Generation.Reach(land);
         var trees = new TreeCount(world, land);
-        Position? best = null;
-        var bestScore = long.MaxValue;
+        List<(Cell, int)> all = [];
         for (var r = Margin; r < land.Rows - Margin; r += Spacing)
         {
             for (var c = Margin; c < land.Columns - Margin; c += Spacing)
             {
-                var apart = WholeMath.Root(((long)(c - start.C) * (c - start.C)) + ((long)(r - start.R) * (r - start.R)));
                 var at = new Cell(c, r).Center;
                 var water = land.FreshWaterDistance(at.X, at.Z);
-                if (apart < Nearest || !reach.At(c, r) || water is < 24_000 or > 220_000 || Rise(land, c, r) is not { } rise)
+                if (Apart(new(c, r), start) < Nearest || !reach.At(c, r) || water is < 24_000 or > 220_000 || Rise(land, c, r) is not { } rise)
                 {
                     continue;
                 }
-                // In millimetres of height: a cell farther away is worth 5 centimetres of slope.
-                // A village inside a forest is hidden from the player, and its people have no place to build.
-                var score = rise + (Math.Abs(apart - Wished) * 50) + (water / 100) + ((100 - Fertility(land, at)) * SoilWorth)
-                    + (trees.Around(c, r) * TreeWeight);
-                // With its own stone, the city has something to sell for many years.
-                if (score - StoneWorth < bestScore && HasStone(land, reach, c, r))
-                {
-                    score -= StoneWorth;
-                }
-                if (score < bestScore)
-                {
-                    (best, bestScore) = (at, score);
-                }
+                // A village inside a forest is hidden from the player, and its people have no place to build. With its own
+                // stone, the city has something to sell for many years.
+                all.Add((new(c, r), rise + (water / 100) + ((100 - Fertility(land, at)) * SoilWorth) + (trees.Around(c, r) * TreeWeight)
+                    - (HasStone(land, reach, c, r) ? StoneWorth : 0)));
             }
         }
-        return best;
+        return all;
     }
 
     // The number of trees in each square, from sums over the whole map.

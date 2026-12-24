@@ -1,20 +1,29 @@
 # options: --menu=1 --size=1280x720 --quality=low
-# A double click opens the page and chooses nothing. The mouse and the arrows choose a land, and the way down to the
-# buttons and up again does not change it.
+# A double click opens the page and chooses nothing. The mouse and the arrows choose a land, and the way to the choices
+# at the right, down to the buttons and up again does not change it.
 double menu.new
 wait 1
 expect chosen:new
 click menu.place.latium
 expect chosen:latium
 click menu.place.carthage
-key Left
-expect chosen:athens
-key Down
 key Up
 expect chosen:athens
+key Right
+expect option:neighbor=Rome
+key Left
+expect option:neighbor=none
+key Right
+expect option:neighbor=Rome
+key Enter
+expect option:neighbor=none
+expect chosen:athens
+click menu.place.naples
+expect chosen:naples
 key Down
 key Enter
 reload
 expect menu:0
-expect place:athens
+expect place:naples
+expect others:none
 expect speed:1

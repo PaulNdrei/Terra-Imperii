@@ -30,14 +30,16 @@ def _shell(skin, face, bottom, *, slot=HAIR, rows=6, sides=(18, 12, 8, 6), out=0
     def point(angle, height, more):
         a = math.radians(angle)
         x, y = np.interp(height, heights, rx) + more, np.interp(height, heights, ry) + more
-        return place(face, (math.sin(a) * x, 0.002 - math.cos(a) * y, height))
+        # The front lies over the brows of the face.
+        return place(face, (math.sin(a) * x, (0.002 if math.cos(a) < 0 else -0.006) - math.cos(a) * y, height))
 
     # The points are close together at the two sides of the face, where the edge goes down.
     angles = [(i + 0.5) * 360 / count for i in range(count)]
     far = [min(a, 360 - a) for a in angles]
 
     def ring(share, more):
-        return [point(a, bottom(f) + (0.256 - bottom(f)) * share, more) for a, f in zip(angles, far)]
+        # Near the top it goes up a little, as the hair below it.
+        return [point(a, bottom(f) + (0.256 - bottom(f)) * share, more) + (0, 0, 0.008 * share**6) for a, f in zip(angles, far)]
 
     def shade(row, side):
         light = 1.0 - stripe * (side % 2)
@@ -45,8 +47,8 @@ def _shell(skin, face, bottom, *, slot=HAIR, rows=6, sides=(18, 12, 8, 6), out=0
 
     rings = ([ring(0, out - 0.020)] if skin.level < 2 else []) + [ring(i / rows, out) for i in range(rows + 1)]
     skin.loft(rings, _hangs, slot, shade)
-    last = [place(face, (math.sin(a) * (0.046 + out), 0.004 - math.cos(a) * (0.054 + out), 0.279 + out)) for a in np.radians(angles)]
-    skin.loft([rings[-1], last], _hangs, slot, shade, end=True)
+    last = [place(face, (math.sin(a) * (0.046 + out), 0.004 - math.cos(a) * (0.054 + out), 0.286 + out)) for a in np.radians(angles)]
+    skin.loft([rings[-1], last, [place(face, (0, 0.004, 0.296 + out))] * count], _hangs, slot, shade)
     return ring
 
 
@@ -56,7 +58,7 @@ def _band_around(skin, face, height, tall, out, slot, color=(1, 1, 1)):
     rings = []
     for h in (height, height + tall):
         x, y = np.interp(h, heights, rx) + out, np.interp(h, heights, ry) + out
-        rings.append([place(face, (math.sin(a) * x, 0.002 - math.cos(a) * y, h)) for a in (math.tau * (i + 0.5) / count for i in range(count))])
+        rings.append([place(face, (math.sin(a) * x, (0.002 if math.cos(a) < 0 else -0.006) - math.cos(a) * y, h)) for a in (math.tau * (i + 0.5) / count for i in range(count))])
     skin.loft(rings, HEAD, slot, color)
 
 

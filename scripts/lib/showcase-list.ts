@@ -136,9 +136,9 @@ export const showcase: readonly Item[] = [
   {
     ...picture,
     name: "lands",
-    // The page of a new city. The picture of the first card needs a moment.
+    // The page of a new game. The large map and its flags need a moment.
     options: ["--menu=1", "--time=16"],
-    steps: ["click menu.new", "wait 2", "click menu.place.athens", "wait 0.5"],
+    steps: ["click menu.new", "wait 2", "click menu.place.athens", "wait 4"],
     width: 1400,
     quality: 72,
     languages: ["en", "es"],

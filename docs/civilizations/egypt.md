@@ -90,6 +90,7 @@ From Deir el-Medina [4], simplified. **Uncertain:** a few may date after 1200 BC
 - **Canaan:** vassal kings asked for protection [11].
 - **Nubia:** conquered, with Egyptian towns [5].
 - **Slavery:** war prisoners worked on buildings and estates [4].
+- **Towns that can be a neighbor in the game:** Waset (Thebes), Iunu (Heliopolis), Khemenu (Hermopolis), Nekheb, Iunet (Dendera), Nekhen, Tjenu (Thinis) [33].
 
 ## 8. Music and ornament
 
@@ -146,3 +147,4 @@ From Deir el-Medina [4], simplified. **Uncertain:** a few may date after 1200 BC
 30. [Camels, Livius](https://www.livius.org/articles/misc/dromedaries-and-camels/). Supports: part 9.
 31. [Shadoof, Wikipedia](https://en.wikipedia.org/wiki/Shadoof). Supports: part 4.
 32. [Lacus Juturnae, Wikipedia](https://en.wikipedia.org/wiki/Lacus_Juturnae). Supports: part 2.
+33. [Towns, Wikipedia](https://en.wikipedia.org/wiki/List_of_ancient_Egyptian_towns_and_cities), and its page of each town. Supports: part 7.

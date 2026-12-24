@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Sim.Terrain;
 
 namespace Terra.Game.Land;
 
@@ -26,7 +27,7 @@ internal sealed partial class GroundCover : Node3D
     private readonly List<Vector2[]> _newAreas = [];
     private float[] _cleared;
     private float[] _wood;
-    private readonly ImageTexture _picture;
+    private ImageTexture? _picture;
     private IReadOnlyList<PlantedTree> _trees;
     private IReadOnlyList<PlantedTree>? _newTrees;
     private Task<Cover>? _work;
@@ -44,10 +45,17 @@ internal sealed partial class GroundCover : Node3D
         (_relief, _country, _painted, _watch, _shapes, _trees) = (relief, country, painted, watch, shapes, trees);
         _cleared = new float[relief.Size * relief.Size];
         _wood = new float[relief.Size * relief.Size];
-        var first = Find(relief, [.. trees, .. country], _wood, _cleared, [], true);
-        _wood = first.Wood;
-        _picture = ImageTexture.CreateFromImage(Image.CreateFromData(relief.Size, relief.Size, false, Image.Format.Rgb8, first.Picture));
-        foreach (var material in painted)
+    }
+
+    // The first picture waits for this. The city is there by now, so no flower stands in a field and then goes away.
+    private void Begin()
+    {
+        var size = _relief.Size;
+        var first = Find(_relief, [.. _newTrees ?? _trees, .. _country], _wood, _cleared, [.. _newAreas], true);
+        (_wood, _cleared, _trees, _newTrees) = (first.Wood, first.Cleared, _newTrees ?? _trees, null);
+        _newAreas.Clear();
+        _picture = ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgb8, first.Picture));
+        foreach (var material in _painted)
         {
             material.SetShaderParameter("wood_map", _picture);
             material.SetShaderParameter("wood_change", 1f);
@@ -72,6 +80,10 @@ internal sealed partial class GroundCover : Node3D
 
     public override void _Process(double delta)
     {
+        if (_picture is null)
+        {
+            Begin();
+        }
         if (_toPlant.TryDequeue(out var next))
         {
             Plant(next.Tile, next.Plants);
@@ -111,7 +123,7 @@ internal sealed partial class GroundCover : Node3D
         {
             material.SetShaderParameter("wood_change", 0f);
         }
-        _picture.Update(Image.CreateFromData(_relief.Size, _relief.Size, false, Image.Format.Rgb8, cover.Picture));
+        _picture!.Update(Image.CreateFromData(_relief.Size, _relief.Size, false, Image.Format.Rgb8, cover.Picture));
         foreach (var tile in cover.Tiles)
         {
             _toPlant.Enqueue(tile);
@@ -188,24 +200,27 @@ internal sealed partial class GroundCover : Node3D
         return false;
     }
 
-    // Marks each corner inside the outline. A line to the east crosses the outline an odd number of times from inside.
-    private static void Fill(Relief relief, float[] cleared, Vector2[] outline)
+    /// <summary>The four corners of a cell in metres, for <see cref="LandView.ClearPlants"/>.</summary>
+    public static Vector2[] Outline(Cell cell)
+    {
+        var (x, z) = (cell.C * Relief.Cell, cell.R * Relief.Cell);
+        return [new(x, z), new(x + Relief.Cell, z), new(x + Relief.Cell, z + Relief.Cell), new(x, z + Relief.Cell)];
+    }
+
+    // A plant reads only the nearest corner, and that one can be this far away and on the other side of the outline.
+    private const float ToCorner = Relief.Cell * 0.7072f;
+
+    // Marks each corner that a plant inside the outline can read.
+    internal static void Fill(Relief relief, float[] cleared, Vector2[] outline)
     {
         var (left, right) = (outline.Min(point => point.X), outline.Max(point => point.X));
         var (top, bottom) = (outline.Min(point => point.Y), outline.Max(point => point.Y));
         int Corner(float length) => Math.Clamp(Mathf.RoundToInt(length / Relief.Cell) + Relief.Border, 0, relief.Size - 1);
-        for (var row = Corner(top); row <= Corner(bottom); row++)
+        for (var row = Corner(top - ToCorner); row <= Corner(bottom + ToCorner); row++)
         {
-            for (var column = Corner(left); column <= Corner(right); column++)
+            for (var column = Corner(left - ToCorner); column <= Corner(right + ToCorner); column++)
             {
-                var (x, z) = ((column - Relief.Border) * Relief.Cell, (row - Relief.Border) * Relief.Cell);
-                var inside = false;
-                for (var i = 0; i < outline.Length; i++)
-                {
-                    var (a, b) = (outline[i], outline[(i + 1) % outline.Length]);
-                    inside ^= a.Y > z != b.Y > z && x < a.X + ((b.X - a.X) * (z - a.Y) / (b.Y - a.Y));
-                }
-                if (inside)
+                if (Outcrops.Touches(outline, new((column - Relief.Border) * Relief.Cell, (row - Relief.Border) * Relief.Cell), ToCorner))
                 {
                     cleared[(row * relief.Size) + column] = 1;
                 }

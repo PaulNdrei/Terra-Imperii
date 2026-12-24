@@ -1,4 +1,7 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -12,12 +15,31 @@ internal sealed class Woods(Ways ways)
     public const int Farthest = 500;
 
     private readonly TreeMap _trees = new();
+    private readonly Territory _territory = new();
 
-    /// <summary>A tree is still near enough. No tree grows again, so a camp without one needs another place.</summary>
-    public bool HasTree(World world, Building camp)
+    /// <summary>For each camp, a tree that was near enough. It changes only the time of an answer, and never the answer.</summary>
+    private readonly Dictionary<int, Entity> _known = [];
+
+    /// <summary>A tree is still near enough. A new tree needs years, so a camp without one needs another place.</summary>
+    public bool HasTree(World world, Entity camp)
     {
-        var door = camp.Entrance;
-        return _trees.Read(world).Any(tree => MayReach(tree.Cell, door) && ways.Distance(world, tree.Cell, door) <= Farthest);
+        var door = world.Get<Building>(camp).Entrance;
+        var isFree = FreeFor(world, camp, _territory);
+        bool IsNear(Cell cell) => MayReach(cell, door) && isFree(cell) && ways.Distance(world, cell, door) <= Farthest;
+        if (_known.TryGetValue(camp.Id, out var known) && world.Has<Tree>(known) && IsNear(Reach.Goal(world, known)))
+        {
+            return true;
+        }
+        var found = _trees.Read(world).FirstOrDefault(tree => IsNear(tree.Cell)).Tree;
+        _known[camp.Id] = found;
+        return found != default;
+    }
+
+    /// <summary>The land where the camp may cut. The trees of a neighbor stay, unless the camp itself stands on that land.</summary>
+    public static Func<Cell, bool> FreeFor(World world, Entity camp, Territory territory)
+    {
+        var (own, host) = (Ownership.Of(world, camp), territory.Host(world, camp));
+        return cell => territory.At(world, cell) is not { } holder || holder == own || holder == host;
     }
 
     public bool CanWalk(World world, Cell from, Cell to) => ways.CanReach(world, from, to);

@@ -1,3 +1,4 @@
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -6,6 +7,7 @@ using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
@@ -118,6 +120,49 @@ public sealed class RivalTests
         town.Answer(Purpose.AskToShare, answer);
         Assert.True(town.Feels(city).Trust > 0);
         Assert.Equal(answer == Choice.TakeAway, !town.World.Has<Building>(ours) || town.World.Has<Demolition>(ours));
+    }
+
+    // Both dig at the ends of a long zone, and the fog lies between them.
+    private static (SmallTown Town, int City, Entity Ours) InTheFog()
+    {
+        var town = new SmallTown(130, (_, r) => r is >= 20 and < 40 ? Ground.Stone : Ground.Grass, zones: (_, r) => r is >= 20 and < 40 ? (1, 60) : (0, 0));
+        var city = town.City(90, 55);
+        town.Deposit(1, 1_000, heart: SmallTown.At(60, 30));
+        var (entity, zone) = town.World.All<Deposit>().Single();
+        town.World.Set(entity, zone with { Left = 400 });
+        town.Building(BuildingType.Store, 14, 50);
+        town.Building(BuildingType.Store, 88, 50).For(town, city);
+        town.Building(BuildingType.Quarry, 100, 28).For(town, city);
+        var ours = town.Building(BuildingType.Quarry, 10, 28);
+        town.Meet(city);
+        Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
+        return (town, city, ours);
+    }
+
+    private static (Purpose Purpose, int Subject)? Wish(SmallTown town, int city) =>
+        DigTalks.Choose(town.World, city, Ownership.FirstCity, Relations.Of(town.World, city, Ownership.FirstCity), new());
+
+    [Fact]
+    public void A_neighbor_speaks_only_about_a_quarry_that_somebody_saw()
+    {
+        var (town, city, ours) = InTheFog();
+        Assert.Null(Wish(town, city));
+        Sights.Tell(town.World, Ownership.FirstCity, city, Teller.Messenger);
+        Assert.Equal((Purpose.AskToShare, ours.Id), Wish(town, city));
+    }
+
+    [Fact]
+    public void A_neighbor_believes_in_our_quarry_until_somebody_sees_that_it_is_gone()
+    {
+        var (town, city, ours) = InTheFog();
+        int? Rival() => DigRights.Around(town.World, city, Good.Stone, new KnownBorders().For(town.World, city)).Single().Rival;
+        Assert.Null(Rival());
+        Sights.Tell(town.World, Ownership.FirstCity, city, Teller.Messenger);
+        Assert.Equal(Ownership.FirstCity, Rival());
+        town.World.Destroy(ours);
+        Assert.Equal(Ownership.FirstCity, Rival());
+        Outlook.HearWhatIsGone(town.World, city, Ownership.FirstCity);
+        Assert.Null(Rival());
     }
 
     // A whole game: the player digs in each zone from the first day, and a mayor leads the other city.

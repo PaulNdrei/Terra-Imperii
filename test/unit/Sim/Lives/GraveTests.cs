@@ -10,6 +10,7 @@ using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Cities;
@@ -61,9 +62,7 @@ public sealed class GraveTests
     public void A_canal_goes_around_a_grave()
     {
         var town = new SmallTown(48, (c, _) => c < 4 ? Ground.River : Ground.Grass);
-        var grave = town.World.Create();
-        town.World.Set(grave, new Grave(new(1, Sex.Male, 0), 0, 0, DeathCause.OldAge, 0, 0, Civilization.Rome, false, 1));
-        town.World.Set(grave, new Cell(15, 10).Center);
+        Stone(town, new(15, 10));
         var way = CanalRoute.Between(town.World, new(4, 10), new(30, 10))!;
         Assert.Equal((Refusal.None, 29), (Canals.Check(town.World, way), way.Count));
     }
@@ -75,11 +74,56 @@ public sealed class GraveTests
         var city = town.City(80, 80);
         town.Building(BuildingType.Hut, 80, 80).For(town, city);
         Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
-        var grave = town.World.Create();
-        town.World.Set(grave, new Grave(new(1, Sex.Male, 0), 0, 0, DeathCause.OldAge, 0, 0, Civilization.Rome, false, 1));
-        town.World.Set(grave, new Cell(11, 11).Center);
+        Stone(town, new(11, 11));
         var hut = new Building(BuildingType.Hut, 10, 10, 0);
         Assert.Equal((Refusal.None, Refusal.GraveInTheWay), (Placement.Check(town.World, hut, city, asKnown: true), Placement.Check(town.World, hut, city)));
+    }
+
+    private static Entity Stone(SmallTown town, Cell at)
+    {
+        var grave = town.World.Create();
+        town.World.Set(grave, new Grave(new(1, Sex.Male, 0), 0, 0, DeathCause.OldAge, 0, 0, Civilization.Rome, false, 1));
+        town.World.Set(grave, at.Center);
+        return grave;
+    }
+
+    [Fact]
+    public void Somebody_who_stands_where_a_grave_appears_can_walk_away_and_nobody_walks_back_in()
+    {
+        var town = new SmallTown();
+        var person = town.Puppet(20, 20);
+        Stone(town, new(20, 20));
+        Assert.True(new Ways().CanReach(town.World, new(20, 20), new(30, 20)));
+        town.Do(person, Act.WalkTo(new Cell(30, 20).Center));
+        Assert.Equal(new Cell(30, 20), Cell.Of(town.World.Get<Position>(person)));
+        var ways = new Ways();
+        Assert.All((Cell[])[new(19, 20), new(21, 20), new(20, 19), new(20, 21)], side => Assert.False(ways.IsOpen(town.World, side, new(20, 20))));
+    }
+
+    [Fact]
+    public void No_building_has_its_entrance_on_a_grave()
+    {
+        var town = new SmallTown();
+        var hut = new Building(BuildingType.Hut, 30, 30, 0);
+        Stone(town, hut.Entrance);
+        Assert.Equal(Refusal.GraveInTheWay, Placement.Check(town.World, hut, Ownership.FirstCity));
+    }
+
+    [Fact]
+    public void A_grave_and_goods_never_have_the_same_place()
+    {
+        Cell First(SmallTown town)
+        {
+            Deaths.Die(town.World, town.Settler(30, 34, 80), DeathCause.OldAge);
+            town.Run(20);
+            return Cell.Of(town.World.Get<Position>(Only(town).Entity));
+        }
+        var usual = First(new());
+        var other = new SmallTown();
+        Piles.Drop(other.World, usual.Center, Good.Wood, 5, Ownership.FirstCity);
+        var place = First(other);
+        Assert.NotEqual(usual, place);
+        Assert.NotEqual(place, Cell.Of(Reach.Ground(other.World, place.Center)));
     }
 
     private static int Apart(SmallTown town, Entity person, Position place)

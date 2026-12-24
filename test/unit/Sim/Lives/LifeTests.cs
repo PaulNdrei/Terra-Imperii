@@ -144,6 +144,35 @@ public sealed class LifeTests
         Assert.Equal(lines.OrderBy(line => line.At), lines);
     }
 
+    [Fact]
+    public void A_full_life_never_counts_too_few_days_of_a_work()
+    {
+        var town = new SmallTown();
+        var person = town.Puppet(20, 20);
+        var who = new Named(99, Sex.Male, 0);
+        town.World.Set(person, new Life(new(
+        [
+            new(LifeEvent.Came, 0), new(LifeEvent.Married, 0, who), .. Enumerable.Range(0, 4).Select(_ => new LifeLine(LifeEvent.HadChild, 0, who)),
+            new(LifeEvent.LostParent, 0, who), new(LifeEvent.LostParent, 0, who),
+        ])));
+        for (var day = 1; day <= 20; day++)
+        {
+            town.WaitUntil(day * Day);
+            foreach (var skill in (Skill[])[Skill.Woodcutting, Skill.Building, Skill.Farming])
+            {
+                LifeBook.Worked(town.World, person, skill, Act.Wait(1));
+            }
+            var lines = Life.Of(town.World, person).Lines;
+            Assert.True(lines.Count <= Life.MostLines);
+            Assert.All(lines.Where(line => line.Event == LifeEvent.Worked), line => Assert.Equal((day, Day), (line.Days, line.At)));
+            Assert.Equal(lines.OrderBy(line => line.At), lines);
+        }
+
+        // All three are real trades now, so the oldest loss made room.
+        Assert.Equal(3, Life.Of(town.World, person).Lines.Count(line => line.Event == LifeEvent.Worked));
+        Assert.Single(Life.Of(town.World, person).Lines, line => line.Event == LifeEvent.LostParent);
+    }
+
     // The issue asks for it: a city of a thousand people stays small and fast to save.
     [Fact]
     public void A_full_life_needs_few_bytes()

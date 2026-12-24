@@ -7,6 +7,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Living;
@@ -152,6 +153,65 @@ public sealed class StoryTests
         Assert.EndsWith("died of cold after 14 years of life", Assert.Single(Notices(StoryNews.Key)), StringComparison.Ordinal);
     }
 
+    private (Entity Bride, Entity Groom) Wedding(int c)
+    {
+        var (bride, groom) = _town.Couple(c, 20, 20);
+        LifeBook.Married(World, bride, groom);
+        News.Report(World, NoticeKind.Wedding, Severity.Info, World.Get<Position>(bride), bride.Id);
+        return (bride, groom);
+    }
+
+    [Fact]
+    public void A_wedding_names_the_couple_and_does_not_hide_another_one()
+    {
+        string Names((Entity Bride, Entity Groom) couple) =>
+            $"{PersonWords.Name(World, English, couple.Bride.Id)} and {PersonWords.Name(World, English, couple.Groom.Id)} got married";
+        var first = Wedding(20);
+        Assert.Equal($"{Names(first)}", Assert.Single(Notices("notice.Wedding")));
+        World.Set(first.Bride, new Followed());
+        Assert.Empty(Notices(StoryNews.Key));
+        var second = Wedding(30);
+        Assert.Equal($"{Names(second)}. In the last day, 1 more couple got married", Assert.Single(Notices("notice.Wedding")));
+        Assert.Single(Notices(StoryNews.Key));
+    }
+
+    [Fact]
+    public void Two_births_in_one_notice_do_not_hide_the_child_of_a_marked_person()
+    {
+        var (mother, father) = _town.Couple(20, 20, 30);
+        World.Set(mother, new Followed());
+        for (var i = 0; i < 2; i++)
+        {
+            var child = _town.Child(20, 22, 0, (mother, father));
+            LifeBook.Born(World, child, mother, father.Id);
+            News.Report(World, NoticeKind.Birth, Severity.Info, World.Get<Position>(child), child.Id);
+        }
+        Assert.Equal(2, Notices(StoryNews.Key).Length);
+    }
+
+    [Fact]
+    public void A_grave_is_nothing_to_select_before_its_stone_is_there()
+    {
+        Deaths.Die(World, _town.Settler(22, 20, 80), DeathCause.OldAge);
+        _town.Run(10);
+        var (grave, its) = World.All<Grave>()[0];
+        Assert.Equal((false, true, Thing.None), (its.IsLaid, World.Has<Position>(grave), Kind.Of(World, grave.Id).Thing));
+        World.Set(grave, its with { Laid = 1 });
+        Assert.Equal(Thing.Grave, Kind.Of(World, grave.Id).Thing);
+    }
+
+    [Theory]
+    [InlineData("en", " died of cold after less than a year of life", "Lived less than a year. Died in the first spring")]
+    [InlineData("es", " murió de frío con menos de un año", "Vivió menos de un año. Murió en la primera primavera")]
+    public void The_grave_of_a_baby_does_not_say_zero_years(string language, string death, string life)
+    {
+        Deaths.Die(World, _town.Settler(22, 20, 0), DeathCause.Cold);
+        var (grave, its) = World.All<Grave>()[0];
+        var texts = Texts.Load(language);
+        Assert.EndsWith(death, StoryWords.Death(World, texts, grave.Id), StringComparison.Ordinal);
+        Assert.Equal(life, StoryWords.Years(texts, its));
+    }
+
     [Fact]
     public void The_button_marks_all_and_then_takes_all_marks_away()
     {
@@ -169,7 +229,7 @@ public sealed class StoryTests
     {
         var friend = _town.Settler(20, 20);
         Deaths.Die(World, _town.Settler(22, 20, 80), DeathCause.OldAge);
-        _town.Run(10);
+        _town.Until(() => World.All<Grave>()[0].Component.IsLaid, 1_500);
         var grave = World.All<Grave>()[0].Entity;
         Assert.Equal(Thing.Grave, Kind.Of(World, grave.Id).Thing);
         var response = new SmartClick(World).At([friend.Id], grave.Id, World.Get<Position>(grave));

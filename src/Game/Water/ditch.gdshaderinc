@@ -3,7 +3,7 @@
 // `ChannelShape` has the same lines, so change both.
 uniform sampler2D ditch_map : repeat_disable, filter_nearest;
 
-const float DITCH_CUT = 0.95;
+const float DITCH_CUT = 1.04;
 
 float line_side(vec2 at, vec2 from, vec2 to) {
 	vec2 way = to - from;

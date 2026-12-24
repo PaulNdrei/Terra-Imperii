@@ -29,7 +29,7 @@ public readonly record struct ChannelPoint(double Side, double Level, bool HasWa
 public sealed class ChannelShape
 {
     /// <summary>The ground of the land ends at this distance from the middle line, and the ditch begins.</summary>
-    public const double Cut = 0.95;
+    public const double Cut = 1.04;
 
     /// <summary>The edge of the bank, where the ditch lies on the ground again.</summary>
     public const double Edge = 1.5;

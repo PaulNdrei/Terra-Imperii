@@ -5,10 +5,12 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Civilizations;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Transport;
 using Terra.Sim.Work;
 using Xunit;
@@ -134,6 +136,36 @@ public sealed class CartTests
         var next = town.Person(20, 40);
         town.Until(() => State(town, cart).Leader == next.Id, 1_000);
         town.Until(() => town.Stored(store, Good.Stone) == 8, 2_000);
+    }
+
+    [Fact]
+    public void A_tired_leader_does_not_die_for_the_cart_and_nothing_gets_lost()
+    {
+        var (town, store, cart, _) = Yard();
+        var home = town.Building(BuildingType.Hut, 40, 10, 0, (Good.Bread, 20), (Good.Wood, 10));
+        var person = town.Settler(12, 36);
+        town.World.Set(person, new Resident(home.Id));
+        town.Until(() => State(town, cart).Amount == 8, 2_000);
+        town.World.Set(person, town.World.Get<Needs>(person) with { Sleep = 20 });
+        town.Until(() => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Sleep, 2_000);
+        Assert.Equal(0, State(town, cart).Leader);
+        town.Until(() => town.Stored(store, Good.Stone) == 8, 2 * Calendar.TicksPerDay);
+        Assert.Equal(8, town.Total(Good.Stone));
+    }
+
+    [Fact]
+    public void A_full_store_takes_what_it_can_and_the_rest_waits_on_the_cart()
+    {
+        var (town, store, cart, _) = Yard();
+        town.Person(12, 36);
+        town.Until(() => State(town, cart).Amount == 8, 2_000);
+        var limit = Storage.Limit(town.World, store, Good.Stone);
+        town.World.Set(store, new Stock(Amounts.Of((Good.Stone, limit - 3))));
+        town.Run(3_000);
+        Assert.Equal(limit, town.Stored(store, Good.Stone));
+        Assert.Equal(limit + 5, town.Total(Good.Stone));
+        town.World.Set(store, new Stock(Amounts.Empty));
+        town.Until(() => town.Stored(store, Good.Stone) == 5, 3_000);
     }
 
     [Fact]

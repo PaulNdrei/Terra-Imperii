@@ -137,6 +137,14 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         var placer = new Placer(_play, land, paints);
         var marks = new Marks(_play, land, _people);
         AddChild(placer);
+        var petals = new Petals(land);
+        AddChild(petals);
+        _play.Granted += place =>
+        {
+            Moments.Moments.Show(Moment.GoodNews, new(place.X, land.SurfaceAt(place.X, place.Y), place.Y));
+            petals.Fall(place);
+            _people.Feast.Begin(place);
+        };
         _play.Turned += turn => placer.Turn = turn;
         AddChild(marks);
         AddChild(new StoneGuide(_play, land));

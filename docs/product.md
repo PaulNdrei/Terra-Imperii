@@ -285,6 +285,9 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - Today there are three branches: welfare, families and crafts. A new branch comes with its part of the game, so the page never shows an empty branch. [A]
 - Each achievement is a count with a goal that stays possible for ever, so a mistake never closes a branch. The page always says what is missing, and no text asks the player to hurry. [A]
 - A complete branch wins the city. The game says it once, and the city goes on. [P for the win, A for the rest]
+- After the first goals, a plate offers up to three wishes: two from the people and the nearest achievement of a branch. The player follows one or none. Nothing has a clock, and a closed plate leaves a small button. [A]
+- A wish of the people comes from a real reason of their mood, and the rules must allow the building at a place that helps them. Today these are water, a market, a temple and a more comfortable home. Hungry, cold or ill people have no such wish, because the warnings speak then. [A]
+- When half of the homes that asked have it, the people nearby cheer, petals fall and somebody says thank you. [A]
 - The profile is a file on the computer of the player, with no account and no internet. It keeps the first time and the city of each achievement. It also takes what an opened city already has, so an old save, or the save of a friend, counts too. [A]
 
 ## Performance

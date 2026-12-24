@@ -74,8 +74,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     /// </summary>
     public event Action<Entity, Move, double, double, Vector3>? Worked;
 
+    public Feast Feast { get; } = new();
+
     public void Show(double delta)
     {
+        Feast.Pass(clock.IsPaused ? 0 : delta);
         var world = clock.Shown;
         var step = (float)delta;
         var speed = clock.IsPaused ? 0 : clock.Speed;
@@ -154,6 +157,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, _atHome[person.Id].Seat);
         var motion = pace > 0.05f ? Move.Walk : seat is null ? Motions.Of(deed, Motions.HasNoAxe(clock.Shown, person.Id)) : deed == Deed.Eat ? Move.Eat : Move.Sit;
 
+        var feast = led is null && home is null && motion is not (Move.Walk or Move.Sleep) ? Feast.From(now) : null;
         if (motion != Move.Hammer)
         {
             _strokes.Leave(person.Id);
@@ -247,6 +251,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             // On the way to the work place, inside the building.
             (motion, face) = (Move.Walk, goal - body.Shift);
             pace = ShiftSpeed;
+        }
+        if (feast is { } toFeast && motion != Move.Walk)
+        {
+            // Only the picture changes: a builder keeps the place at the wall.
+            (motion, face) = (Move.Cheer, toFeast);
         }
         place += body.Shift;
         body.At = place;

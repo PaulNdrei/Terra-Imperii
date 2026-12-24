@@ -9,7 +9,7 @@ using Notice = Terra.Play.Words.Notice;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The first hints and the next goal on the left, and the calm warnings on the right.</summary>
+/// <summary>The first hints, the next goal and then the wishes on the left, and the calm warnings on the right.</summary>
 internal sealed partial class SideNotes : Control
 {
     private const float HintWidth = 270;
@@ -20,6 +20,9 @@ internal sealed partial class SideNotes : Control
 
     private readonly PlayState _play;
     private readonly MarblePlate _hint = new(false, 12, 8);
+    private readonly WishPlate _wishes;
+    private readonly SlotButton _open;
+    private readonly Fade _openFade;
     private readonly NoticeStack _notices;
     private readonly WordStrip _said = new(17, true);
     private string? _shownHint;
@@ -30,13 +33,23 @@ internal sealed partial class SideNotes : Control
     private SeasonBar? _progress;
     private Tween? _fade;
 
-    public SideNotes(PlayState play)
+    public SideNotes(PlayState play, IconStudio studio)
     {
         _play = play;
         _notices = new(play.Texts, play.Help);
+        _wishes = new(play, studio);
+        _open = new(30, "", () => play.HasGoals = true, sign: Sign.Wish)
+        {
+            Name = "WishOpen",
+            Visible = false,
+            Tip = () => new(Texts["wish.open"], Texts["wish.open.help"]),
+        };
+        _openFade = new(_open);
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_hint);
+        AddChild(_wishes);
+        AddChild(_open);
         AddChild(_notices);
         _hint.Visible = false;
         AddChild(_said);
@@ -44,7 +57,7 @@ internal sealed partial class SideNotes : Control
     }
 
     public SideNotes()
-        : this(null!)
+        : this(null!, null!)
     {
     }
 
@@ -65,9 +78,14 @@ internal sealed partial class SideNotes : Control
         ShowHint();
         ShowNotices(pageEnd);
         _notices.IsOpen = _play.Mode != Mode.Leading;
-        _hint.Position = new(Side, Top);
+        _hint.Position = _wishes.Position = _open.Position = new(Side, Top);
         // The pages of the neighbor and of the city take the left side.
-        _hint.IsOpen = _play.Mode != Mode.Leading && !_play.IsPageOpen && _shownHint?.Length > 0;
+        var hasRoom = _play.Mode != Mode.Leading && !_play.IsPageOpen;
+        _hint.IsOpen = hasRoom && _shownHint?.Length > 0;
+        _wishes.Refresh(_play.Hints.Key is null && _play.HasGoals && _goals.Current < 0, hasRoom);
+
+        // A closed plate leaves a small button, so the choice is not for ever.
+        _openFade.IsOpen = hasRoom && _play.Hints.Key is null && !_play.HasGoals;
         if (_play.Problem is { } problem)
         {
             _fade?.Kill();
@@ -129,7 +147,8 @@ internal sealed partial class SideNotes : Control
         Style.Clear(_hint);
         var skip = new SlotButton(20, "", step.Title == "hint.title" ? _play.Hints.Skip : () => _play.HasGoals = false, sign: Sign.Close)
         {
-            Tip = () => new(Texts["hint.skip"]),
+            Name = step.Title == "hint.title" ? "HintSkip" : "GoalClose",
+            Tip = () => new(Texts[step.Title == "hint.title" ? "hint.skip" : "wish.close"]),
         };
         var title = Style.Text(Texts[step.Title], 16, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -179,7 +198,7 @@ internal sealed partial class SideNotes : Control
     // In the middle when no plate is there. Else beside the page, or below the notices when a page leaves no room there.
     private void PlaceWords()
     {
-        var left = Mathf.Max(_pageEnd, _hint.IsOpen ? _hint.Position.X + _hint.Size.X : 0) + Around;
+        var left = Mathf.Max(_pageEnd, _hint.IsOpen || _wishes.IsOpen ? Side + (_wishes.IsOpen ? _wishes : _hint).Size.X : 0) + Around;
         var end = Size.X - Around;
         _said.FitIn(end - left);
         var beside = WordPlace.Beside(Size.X, _said.Size.X, left, _notices.IsOpen && _notices.Size.Y > 0 ? _notices.Position.X - Around : end);

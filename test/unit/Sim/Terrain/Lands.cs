@@ -16,7 +16,7 @@ internal static class Lands
 
     public static World World(ulong seed) => First.Value ? Make(seed) : throw new InvalidOperationException();
 
-    private static World Make(ulong seed) => Worlds.GetOrAdd(seed, key => new(() => NewGame.Create(key, []))).Value;
+    private static World Make(ulong seed) => Worlds.GetOrAdd(seed, key => new(() => NewGame.Create(GameChoices.Land(key), []))).Value;
 
     public static Land Of(ulong seed) => World(seed).All<Land>().Single().Component;
 

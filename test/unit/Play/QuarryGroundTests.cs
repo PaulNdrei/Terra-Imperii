@@ -42,7 +42,7 @@ public sealed class QuarryGroundTests
     [InlineData(2UL)]
     public async Task A_new_game_has_a_place_for_a_quarry(ulong seed)
     {
-        var world = NewGame.Create(seed, []);
+        var world = NewGame.Create(GameChoices.Land(seed), []);
         var place = await Nearest(world, world.All<Land>()[0].Component.Start);
         Assert.NotNull(place);
         Assert.Equal(Refusal.None, Placement.Check(world, place, Ownership.FirstCity));

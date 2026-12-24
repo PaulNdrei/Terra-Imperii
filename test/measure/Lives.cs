@@ -3,6 +3,7 @@ using Calendar = Terra.Sim.Core.Calendar;
 using Terra.Sim;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -48,7 +49,7 @@ internal static class Lives
 
     private static (Life Own, Life? Other) Play(ulong seed, int years, bool isGood, Effort wood)
     {
-        var world = NewGame.Create(seed, GameRules.Systems(), hasNeighbor: true);
+        var world = NewGame.Create(GameChoices.Land(seed) with { Neighbor = Civilization.Rome }, GameRules.Systems());
         var player = new Player(isGood);
         if (wood != Effort.Normal)
         {

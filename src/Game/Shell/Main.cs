@@ -68,6 +68,7 @@ public sealed partial class Main : Node3D
         }
         var land = new LandView(World) { Winter = () => dayLight.Winter, Autumn = () => dayLight.Autumn };
         AddChild(land);
+        dayLight.Ground = land.HeightAt;
         _times.End("land");
         var start = World.All<SimLand>()[0].Component.Start;
         var lamps = new LampLight(dayLight, land.MapSize);

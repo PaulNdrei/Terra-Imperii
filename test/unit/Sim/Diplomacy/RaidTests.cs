@@ -160,6 +160,11 @@ public sealed class RaidTests
             _town.Order(new StartDuty(person.Id, DutyKind.Defend, 0, new([new(24, 53)])));
         }
         _town.Until(() => Wars.IsOn(World, 0, _city), 4 * Day);
+        // This small town cannot feed everybody for so long, and hungry soldiers would lose.
+        foreach (var (person, _) in Ownership.All<Duty>(World, Ownership.FirstCity))
+        {
+            World.Set(person, Needs.Fresh);
+        }
         var fear = _town.Feels(_city).Fear;
         _town.Until(() => Raid == null, Day);
         Assert.True(_town.Feels(_city).Fear >= fear + 25);

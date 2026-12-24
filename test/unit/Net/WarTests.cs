@@ -5,6 +5,7 @@ using Terra.Play.Fights;
 using Terra.Sim.Actions;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
@@ -84,7 +85,7 @@ public sealed class WarTests
     // Everybody has a spear and a shield. The soldiers of the neighbor gather at once.
     private static World Raided()
     {
-        var world = NewGame.Create(12, [], true);
+        var world = NewGame.Create(new() { Number = 12, Neighbor = Civilization.Rome }, []);
         var them = world.All<City>()[0].Entity.Id;
         foreach (var (person, _) in world.All<Citizen>())
         {

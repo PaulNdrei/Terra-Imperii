@@ -3,6 +3,12 @@
 expect menu
 click menu.together
 click together.host-new
+wait 1
+expect chosen:new
+key Esc
+click together.host-new
+wait 1
+click menu.begin
 reload
 expect menu:0
 wheel -4

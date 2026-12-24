@@ -7,6 +7,12 @@ internal sealed class Clip(string name, float seconds, bool loops, float stride,
 {
     public string Name { get; } = name;
 
+    /// <summary>What it shows, such as `Walk`. The versions of one movement have the same kind.</summary>
+    public string Kind { get; init; } = name;
+
+    /// <summary>The kind of person that moves in this way, or null for everybody. See <see cref="Manners"/>.</summary>
+    public string? Who { get; init; }
+
     public float Seconds { get; } = seconds;
 
     public bool Loops { get; } = loops;
@@ -51,6 +57,8 @@ internal static class Bones
     public const int Spine = 1;
     public const int Head = 4;
     public const int LeftHand = 8;
+
+    public const int LeftShoulder = 5;
 
     /// <summary>The left upper arm. The lower arm is the next one.</summary>
     public const int LeftArm = 6;
@@ -120,6 +128,9 @@ internal sealed class Pose
             Places[i] = Vector3.Lerp(clip.Places[a + i], clip.Places[b + i], share);
         }
     }
+
+    /// <summary>Takes the left arm of another clip, from the shoulder to the hand. A large shield needs it in each stand and walk.</summary>
+    public void TakeLeftArm(Clip clip) => clip.Turns.AsSpan(Bones.LeftShoulder, Bones.LeftHand - Bones.LeftShoulder + 1).CopyTo(Turns.AsSpan(Bones.LeftShoulder));
 
     /// <summary>Moves this pose toward another one.</summary>
     public void Blend(Pose other, float share)

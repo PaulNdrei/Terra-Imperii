@@ -91,7 +91,9 @@ void fragment() {
 
 	float white = snow(up.y, place.y, small.r * 0.25 + middle.b * 0.4 + wide.r * 0.35) * (1.0 - smoothstep(0.35, 0.8, forest) * 0.6);
 	white *= 1.0 - path * 0.55;
-	color = mix(color, SNOW, white * (1.0 - smoothstep(-0.9, -0.3, dry_depth)) * (1.0 - beach * 0.7));
+	// The wet bank melts the snow. The way to the water is soft and bent, but the depth has steps as large as a cell.
+	white *= smoothstep(0.6, 3.4, ground.b * 16.0 + brush * 3.0) * (1.0 - smoothstep(-0.25, 0.0, dry_depth));
+	color = mix(color, SNOW, white * (1.0 - beach * 0.7));
 
 	color *= 0.955 + 0.09 * smoothstep(0.36, 0.64, small.g * 0.5 + middle.r * 0.5);
 

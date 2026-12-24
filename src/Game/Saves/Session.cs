@@ -6,6 +6,7 @@ using Terra.Game.Shell;
 using Terra.Play.Benchmark;
 using Terra.Play.Civilizations;
 using Terra.Play.Saves;
+using Terra.Play.Setup;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
@@ -32,6 +33,8 @@ internal static class Session
     /// <summary>The map of the first start. It is a beautiful one.</summary>
     public const ulong FirstMap = 12;
 
+    private const string LastGame = "new-game";
+
     private static Start? _next;
 
     /// <summary>The scene goes away because another city comes, and not because the game closes.</summary>
@@ -47,7 +50,7 @@ internal static class Session
         Settings.IsOfPlayer || Arguments.Value("menu") is not null;
 
     /// <summary>
-    /// The civilizations on the page of a new city. `--civilizations=all` also shows the ones that are not ready, for a
+    /// The civilizations on the page of a new game. `--civilizations=all` also shows the ones that are not ready, for a
     /// picture or a robot.
     /// </summary>
     public static IReadOnlyList<Civilization> Offered { get; } =
@@ -72,20 +75,31 @@ internal static class Session
         return start ?? (Arguments.Value("benchmark") is not null ? ForTrip() : IsForPlayer ? Menu() : ForOptions());
     }
 
-    // A picture or a measure can ask for a land with one city, or for a neighbor of a civilization, with `--neighbor=egypt`.
-    private static string? Neighbor => Arguments.Value("neighbor");
+    /// <summary>What the page of a new game begins with: the choices of the last game, or good ones for the first game.</summary>
+    public static GameSetup Setup() => new(Offered, key => Settings.Text(LastGame, key));
 
-    public static Start New(ulong map, Civilization people = Civilization.Rome) =>
-        New(NewGame.Create(map, [], Neighbor != "0", people, NeighborOf(people, map)));
+    /// <summary>The next page of a new game begins with these choices.</summary>
+    public static void Remember(GameSetup setup) =>
+        Settings.Set(LastGame, write => setup.Choices.ToList().ForEach(choice => write(choice.Key, setup[choice.Key])));
 
-    /// <summary>A new city on a real part of the Earth, such as "latium".</summary>
-    public static Start New(string place, Civilization people = Civilization.Rome) =>
-        New(NewGame.Create(place, [], Neighbor != "0", people, NeighborOf(people, (ulong)place.Sum(letter => letter))));
+    /// <summary>A new city. Nothing else begins a game: the page, the options of a picture and a shared city all make these choices.</summary>
+    public static Start New(GameChoices choices) =>
+        new(NewGame.Create(choices, []), new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
 
-    private static Civilization NeighborOf(Civilization people, ulong number) =>
-        Enum.TryParse<Civilization>(Neighbor, true, out var wished) && Neighbor != "0" ? wished : CivilizationKinds.NeighborOf(people, Offered, number);
+    // `--map=latium` is a real place, and `--seed=2` a new land. `--civilization=egypt` also opens a civilization that is not
+    // ready for a player. `--neighbor=egypt` chooses the people of the other city, and `--neighbor=0` leaves it out.
+    private static GameChoices OfOptions()
+    {
+        var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
+        Civilization? wished = Enum.TryParse<Civilization>(Arguments.Value("neighbor"), true, out var found) ? found : null;
+        var land = Arguments.Value("map") is { } map
+            ? GameChoices.At(map)
+            : GameChoices.Land(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
+        return land with { People = people, Neighbor = NeighborOf(people, land.Number, wished) };
+    }
 
-    private static Start New(SimWorld world) => new(world, new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
+    private static Civilization? NeighborOf(Civilization people, ulong number, Civilization? wished = null) =>
+        Arguments.Value("neighbor") == "0" ? null : wished ?? CivilizationKinds.NeighborOf(people, Offered, number);
 
     /// <summary>
     /// The town of the benchmark, and a neighbor that grew as much as in a long game. It is the same each time.
@@ -93,7 +107,8 @@ internal static class Session
     /// </summary>
     public static Start ForTrip()
     {
-        var world = NewGame.Create(Trip.Map, [], Neighbor != "0", neighbor: NeighborOf(Civilization.Rome, Trip.Map));
+        var land = GameChoices.Land(Trip.Map);
+        var world = NewGame.Create(land with { Neighbor = NeighborOf(land.People, land.Number) }, []);
         Demo.GrowNeighbor(world, Trip.Neighbors);
         Demo.Prepare(world, "town", Trip.People, Trip.SecondsBefore);
         return new(world, new SaveHeader { Speed = 1 }, true, IsTrip: true);
@@ -129,14 +144,10 @@ internal static class Session
         tree.ReloadCurrentScene();
     }
 
-    // `--map=latium` opens a real place. `--seed=2` and the options of `Demo` make the city of a picture or a test.
-    // `--civilization=egypt` also opens a civilization that is not ready for a player.
+    // The options of `Demo` make the city of a picture or a test.
     private static Start ForOptions()
     {
-        var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
-        var start = Arguments.Value("map") is { } map
-            ? New(map, people)
-            : New(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap, people);
+        var start = New(OfOptions());
         Demo.Prepare(start.World);
         DuelScene.Prepare(start.World);
         start = Arguments.Value("shared") is null ? start : Together.Host(start);
@@ -166,5 +177,5 @@ internal static class Session
     // The last city of the player lives behind the menu.
     private static Start Menu() => Folder.OpenNewest([]) is { } save
         ? new(save.World, save.Header with { Speed = 1 }, true)
-        : New(FirstMap) with { IsMenu = true };
+        : New(OfOptions()) with { IsMenu = true };
 }

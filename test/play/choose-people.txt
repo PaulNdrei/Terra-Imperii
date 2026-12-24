@@ -1,14 +1,27 @@
 # options: --menu=1 --civilizations=all --size=1280x720 --quality=low
-# A player chooses the people and the land, and the city has both. The choice of a land does not change the people.
+# The player chooses the people, the neighbor and a real place, and the world follows each one. The next page remembers them.
+# `land-number.txt` chooses the number of a new land.
 click menu.new
 wait 1
-expect chosen:new
-click menu.civilization.Egypt
+click menu.setup.people
+expect option:people=Egypt
+click menu.setup.neighbor.next
+expect option:neighbor=Rome
 click menu.place.alexandria
 expect chosen:alexandria
+expect option:people=Egypt
 wait 0.5
 click menu.begin
 reload
 expect menu:0
 expect place:alexandria
 expect civilization:Egypt
+expect others:Rome
+key Esc
+click menu.to-start
+reload
+click menu.new
+wait 1
+expect chosen:alexandria
+expect option:people=Egypt
+expect option:neighbor=Rome

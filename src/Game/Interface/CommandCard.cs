@@ -183,7 +183,7 @@ internal sealed partial class PageTab : PanelContainer
     {
     }
 
-    public PageTab(string text, bool isOpen, Action press)
+    public PageTab(string text, bool isOpen, Action press, int size = 14)
     {
         _press = press;
         var box = Style.Box(isOpen ? Style.Terracotta : Style.MarbleShade, isOpen ? Style.TerracottaDark : Style.Bronze, 4, 1);
@@ -191,7 +191,7 @@ internal sealed partial class PageTab : PanelContainer
         box.ContentMarginLeft = box.ContentMarginRight = 9;
         AddThemeStyleboxOverride("panel", box);
         MouseDefaultCursorShape = CursorShape.PointingHand;
-        AddChild(Style.Text(text, 14, isOpen ? Style.Marble : Style.SoftInk));
+        AddChild(Style.Text(text, size, isOpen ? Style.Marble : Style.SoftInk));
     }
 
     public override void _GuiInput(InputEvent @event)

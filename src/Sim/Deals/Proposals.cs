@@ -55,7 +55,7 @@ internal static class Proposals
         if (relation.Fear >= Afraid && relation.Trust < 0 && !DealRules.HavePeace(world, city, other))
         {
             // It pays for its sleep with what it has most of.
-            var good = GoodKinds.Traded.Where(item => Market.Spare(world, city, item, 100) >= Market.Most(item))
+            var good = GoodKinds.Traded.Where(item => Market.Spare(world, city, item, 100) >= Market.Most(item) * DealKinds.Payments)
                 .OrderByDescending(item => Market.Share(world, city, item)).ThenBy(item => item).FirstOrDefault();
             return good == Good.None ? null : (new([DealPart.Tribute(good, 1)]), new([DealPart.Peace]));
         }
@@ -86,5 +86,5 @@ internal static class Proposals
 
     // The own part must be there, and the city believes that the other one can say yes.
     private static bool IsPossible(World world, int city, int other, DealParts gives, DealParts gets) =>
-        gives.Items.All(part => DealRules.CanGive(world, city, other, part)) && gets.Items.All(part => DealJudge.Seems(world, city, other, part, isAtHome: true));
+        gives.Items.All(part => DealRules.CanGive(world, city, other, part, gives)) && gets.Items.All(part => DealJudge.Seems(world, city, other, part, gets, isAtHome: true));
 }

@@ -72,7 +72,10 @@ internal static class Incidents
     /// </summary>
     public static void Report(World world, int victim, int offender, Position at, bool isDeath)
     {
-        DealRules.Attacked(world, offender, victim);
+        if (victim == Ownership.FirstCity)
+        {
+            DealRules.Attacked(world, offender, victim);
+        }
         if (victim == Ownership.FirstCity || !world.Has<City>(new(victim)))
         {
             return;
@@ -94,6 +97,8 @@ internal static class Incidents
 
     private static void Suffer(World world, int victim, int offender, Position at, bool isDeath)
     {
+        // Nobody knows of a broken peace before somebody tells it.
+        DealRules.Attacked(world, offender, victim);
         var (entity, known) = Of(world, victim, offender);
         // Nobody paid for the last attack yet, so this one is too much. A paid one is over.
         var isAgain = known is { Talks: not Talks.Settled };

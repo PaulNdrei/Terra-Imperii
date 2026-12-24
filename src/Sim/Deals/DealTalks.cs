@@ -23,7 +23,7 @@ public static class DealTalks
     {
         foreach (var part in gives.Items)
         {
-            if (!DealRules.CanGive(world, city, other, part))
+            if (!DealRules.CanGive(world, city, other, part, gives))
             {
                 return part.Kind is DealKind.Goods or DealKind.Tribute ? Refusal.NothingThere : Refusal.WrongPlace;
             }

@@ -257,6 +257,7 @@ record Terra.Sim.Deals.Deal
   From Number
   Gets Thing Terra.Sim.Deals.DealParts
   Gives Thing Terra.Sim.Deals.DealParts
+  IsCut Number
   LastDay Number
   Since Number
   State Name Terra.Sim.Deals.DealState
@@ -306,6 +307,10 @@ enum Terra.Sim.Deals.Objection
   Useless
   WeCannot
   YouCannot
+record Terra.Sim.Deals.OldWrong
+  Before Thing Terra.Sim.Diplomacy.Grievance
+  Deal Number
+  Wrong Number
 record Terra.Sim.Deals.Promise
   Deal Number
   Due Number
@@ -813,6 +818,7 @@ enum Terra.Sim.Notices.NoticeKind
   NoHome
   NoTrees
   OnForeignLand
+  PartLapsed
   TheyBrokeADeal
   Thirsty
   TradeMissed

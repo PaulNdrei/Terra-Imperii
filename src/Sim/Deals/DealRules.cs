@@ -31,10 +31,18 @@ public static class DealRules
         item.Component.Part.Kind == DealKind.Peace && ((item.Component.Giver == a && item.Component.Taker == b) || (item.Component.Giver == b && item.Component.Taker == a)));
 
     /// <summary>The giver has it now, and the taker can take it.</summary>
-    public static bool CanGive(World world, int giver, int taker, DealPart part) => part.Kind switch
+    /// <param name="world">The world.</param>
+    /// <param name="giver">The city that would promise it.</param>
+    /// <param name="taker">The other city.</param>
+    /// <param name="part">The part.</param>
+    /// <param name="all">All that the giver would promise in this deal. Two parts can need the same goods.</param>
+    public static bool CanGive(World world, int giver, int taker, DealPart part, DealParts? all = null) => part.Kind switch
     {
-        DealKind.Goods or DealKind.Tribute => JourneySteps.InStores(world, giver, part.Load.Good) >= part.Load.Amount * part.Loads,
-        DealKind.Land => IsGuest(world, giver, taker, part.Place) || IsGuest(world, taker, giver, part.Place),
+        DealKind.Goods or DealKind.Tribute => JourneySteps.InStores(world, giver, part.Load.Good) >= Owed(world, giver, part.Load.Good, all ?? new([part]), false),
+        // Nobody promises one place or one peace two times.
+        DealKind.Land => (IsGuest(world, giver, taker, part.Place) || IsGuest(world, taker, giver, part.Place))
+            && !world.All<Promise>().Any(item => item.Component.Part.Kind == DealKind.Land && item.Component.Part.Place == part.Place),
+        DealKind.Peace => !HavePeace(world, giver, taker),
         DealKind.Knowledge => CanTeach(world, giver, taker, part.Piece),
         DealKind.People => Movers.Family(world, giver, taker) != null,
         DealKind.Trade => Market.HasRoom(world, giver, taker),
@@ -44,12 +52,27 @@ public static class DealRules
 
     /// <summary>Both sides still have what they said, so the deal can begin.</summary>
     internal static bool IsPossible(World world, Deal deal) =>
-        deal.Gives.Items.All(part => CanGive(world, deal.From, deal.To, part)) && deal.Gets.Items.All(part => CanGive(world, deal.To, deal.From, part));
+        deal.Gives.Items.All(part => CanGive(world, deal.From, deal.To, part, deal.Gives)) && deal.Gets.Items.All(part => CanGive(world, deal.To, deal.From, part, deal.Gets));
+
+    /// <summary>The amount of a good that the city promised already, and that it would promise with these parts.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="giver">The city.</param>
+    /// <param name="good">The good.</param>
+    /// <param name="parts">The new parts.</param>
+    /// <param name="isWholeYear">Count each payment of a tribute, and not only the next one.</param>
+    internal static int Owed(World world, int giver, Good good, DealParts parts, bool isWholeYear)
+    {
+        int Trips(DealPart part, int left) => isWholeYear || part.Kind != DealKind.Tribute ? left : ((left - 1) % part.Loads) + 1;
+        return parts.Items.Where(part => IsGoods(part) && part.Load.Good == good).Sum(part => part.Load.Amount * Trips(part, part.Loads * (part.Kind == DealKind.Tribute ? DealKinds.Payments : 1)))
+            + world.All<Promise>().Where(item => item.Component.Giver == giver && item.Component.Left > 0 && IsGoods(item.Component.Part) && item.Component.Part.Load.Good == good)
+                .Sum(item => item.Component.Part.Load.Amount * Trips(item.Component.Part, item.Component.Left));
+    }
+
+    private static bool IsGoods(DealPart part) => part.Kind is DealKind.Goods or DealKind.Tribute;
 
     /// <summary>The pieces that one city can teach the other one today, and that nobody promised yet.</summary>
     public static IEnumerable<Piece> Lessons(World world, int giver, int taker) => KnowledgeRules.Of(world, giver) is not { } known ? []
-        : known.Pieces.Items.Where(item => item.IsKnown && CanTeach(world, giver, taker, item.Piece)
-            && !world.All<Promise>().Any(promise => promise.Component.Taker == taker && promise.Component.Part.Piece == item.Piece)).Select(item => item.Piece);
+        : known.Pieces.Items.Where(item => item.IsKnown && CanTeach(world, giver, taker, item.Piece)).Select(item => item.Piece);
 
     /// <summary>The exchange of each day that the neighbor would offer today, or null.</summary>
     public static Agreement? FairTrade(World world, int city, int other)
@@ -82,11 +105,16 @@ public static class DealRules
     internal static void Agree(World world, Entity entity, Deal deal)
     {
         world.Set(entity, deal with { State = DealState.Agreed, Since = world.Now, LastDay = 0 });
-        // Whoever makes a deal forgets the threats of before.
-        ForgetThreats(world, deal.From, deal.To);
+        foreach (var (threat, demand) in Between(world, deal.From, deal.To))
+        {
+            if (demand.State == DealState.Refused && Meets(deal, demand))
+            {
+                world.Destroy(threat);
+            }
+        }
         if (deal.Has(DealKind.Peace))
         {
-            MakePeace(world, deal.From, deal.To);
+            MakePeace(world, entity, deal.From, deal.To);
         }
         if (deal.Gives.Find(DealKind.Trade) is { } gives && deal.Gets.Find(DealKind.Trade) is { } gets)
         {
@@ -109,19 +137,16 @@ public static class DealRules
         EndIfKept(world, entity);
     }
 
-    /// <summary>The war ends and the doors open. The price of the deal pays for the old wrongs.</summary>
-    internal static void MakePeace(World world, int a, int b)
+    // The deal gives all that the last demand wanted, also when nobody speaks of peace.
+    private static bool Meets(Deal deal, Deal demand) => demand.Gets.Items.All(want => deal.GivenBy(demand.To).Items.Any(part => part with { Loads = want.Loads } == want && part.Loads >= want.Loads));
+
+    /// <summary>The war ends and the doors open. The price of the deal pays for the old wrongs. See <see cref="OldWrong"/>.</summary>
+    private static void MakePeace(World world, Entity deal, int a, int b)
     {
         Wars.End(world, a, b);
         foreach (var (victim, offender) in ((int, int)[])[(a, b), (b, a)])
         {
-            foreach (var (entity, wrong) in Grievances.Of(world, victim, offender))
-            {
-                if (wrong.Talks != Talks.Settled)
-                {
-                    world.Set(entity, wrong with { Talks = Talks.Settled, Points = Math.Max(1, wrong.Points / 4), Since = world.Now });
-                }
-            }
+            OldWrongs.Settle(world, deal, victim, offender);
             if (Relations.Of(world, victim, offender).Stance == Stance.Closed)
             {
                 Relations.Change(world, victim, offender, relation => relation with { Stance = Stance.Open, Since = world.Now, NextOffer = 0 });
@@ -143,13 +168,13 @@ public static class DealRules
     {
         var deal = new Entity(world.Get<Promise>(promise).Deal);
         Promises.End(world, promise, world.Get<Promise>(promise));
-        if (PromisesOf(world, deal).Count == 0)
-        {
-            Lapse(world, deal, world.Get<Deal>(deal));
-        }
+        var cut = world.Get<Deal>(deal) with { IsCut = true };
+        world.Set(deal, cut);
+        News.Report(world, NoticeKind.PartLapsed, Severity.Info, MiddleOfNeighbor(world, cut), 0, 1, Reader(cut));
+        EndIfKept(world, deal);
     }
 
-    /// <summary>The deal is over, or it never began. Nobody broke a word.</summary>
+    /// <summary>The deal did not begin. Nobody broke a word.</summary>
     internal static void Lapse(World world, Entity entity, Deal deal)
     {
         world.Destroy(entity);
@@ -177,7 +202,7 @@ public static class DealRules
         var victim = deal.OtherOf(breaker);
         var points = deal.GivenBy(breaker).Items.Append(deal.Gets.Find(DealKind.Peace)).Append(deal.Gives.Find(DealKind.Peace))
             .Max(part => part is null ? 0 : DealKinds.Of(part.Kind).Wrong);
-        Drop(world, entity);
+        Drop(world, entity, breaker);
         foreach (var (city, _) in world.All<City>())
         {
             if (city.Id == victim)
@@ -201,7 +226,8 @@ public static class DealRules
     {
         foreach (var (entity, deal) in Between(world, offender, victim))
         {
-            if (deal.State == DealState.Agreed && deal.Has(DealKind.Peace))
+            // The end of one deal closes the doors, and that ends the other one.
+            if (world.Has<Deal>(entity) && deal.State == DealState.Agreed && deal.Has(DealKind.Peace))
             {
                 Break(world, entity, offender);
             }
@@ -220,8 +246,15 @@ public static class DealRules
         }
     }
 
-    internal static void Drop(World world, Entity entity)
+    /// <summary>The deal ends before its time.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="entity">The deal.</param>
+    /// <param name="breaker">The city that broke it, or null when nobody did. Whoever kept the word owes nothing any more.</param>
+    internal static void Drop(World world, Entity entity, int? breaker = null)
     {
+        int[] debtors = world.TryGet<Deal>(entity, out var deal)
+            ? [.. ((int[])[deal.From, deal.To]).Where(city => (breaker ?? city) == city && OldWrongs.IsUnpaid(world, entity, city))]
+            : [];
         foreach (var (promise, known) in PromisesOf(world, entity))
         {
             Promises.End(world, promise, known);
@@ -234,6 +267,7 @@ public static class DealRules
                 world.Destroy(trade);
             }
         }
+        OldWrongs.Close(world, entity, debtors);
         world.Destroy(entity);
     }
 
@@ -285,9 +319,10 @@ public static class DealRules
         {
             return;
         }
+        OldWrongs.Close(world, entity);
         world.Destroy(entity);
-        // A trade alone says it by its carriers.
-        if (deal.Gives.Items.Concat(deal.Gets.Items).All(part => part.Kind == DealKind.Trade))
+        // A trade alone says it by its carriers. And when a part never came, nobody praises both cities.
+        if (deal.IsCut || deal.Gives.Items.Concat(deal.Gets.Items).All(part => part.Kind == DealKind.Trade))
         {
             return;
         }
@@ -306,7 +341,8 @@ public static class DealRules
 
     private static bool CanTeach(World world, int giver, int taker, Piece piece)
     {
-        if (piece == Piece.None || !KnowledgeRules.Knows(world, piece, giver) || KnowledgeRules.Of(world, taker) is not { } known)
+        if (piece == Piece.None || !KnowledgeRules.Knows(world, piece, giver) || KnowledgeRules.Of(world, taker) is not { } known
+            || world.All<Promise>().Any(item => item.Component.Taker == taker && item.Component.Part.Piece == piece))
         {
             return false;
         }

@@ -2,6 +2,7 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -148,8 +149,11 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         private bool CanPay(BuildingType type)
         {
             var cost = _people.Of(type).Cost;
-            return _people.Builds(type) && Pantry.Wood(world, city) >= cost[Good.Wood] + mayor.WoodReserve
-                && GoodKinds.All.All(good => good == Good.Wood || cost[good] == 0 || Pantry.Count(world, city, good) >= cost[good]);
+            return _people.Builds(type) && IsFree(Good.Wood) && Pantry.Wood(world, city) >= cost[Good.Wood] + mayor.WoodReserve
+                && GoodKinds.All.All(good => good == Good.Wood || cost[good] == 0 || (IsFree(good) && Pantry.Count(world, city, good) >= cost[good]));
+
+            // The goods that a deal gives to another city are not for the own houses. It keeps its own winter wood too, as when it agreed.
+            bool IsFree(Good good) => DealRules.Owed(world, city, good, DealParts.None, true) is var promised && (promised == 0 || Market.Spare(world, city, good, 100) >= promised + cost[good]);
         }
 
         private bool Build(BuildingType type, int from)

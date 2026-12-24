@@ -113,7 +113,8 @@ public enum DealState : byte
 /// <param name="State">How far it is.</param>
 /// <param name="Since">The tick of the last change of the state.</param>
 /// <param name="LastDay">For an ultimatum: the tick when the patience ends. Else 0.</param>
-public sealed record Deal(int From, int To, DealParts Gives, DealParts Gets, DealState State, long Since, long LastDay = 0)
+/// <param name="IsCut">One part could not happen, and it was nobody's fault.</param>
+public sealed record Deal(int From, int To, DealParts Gives, DealParts Gets, DealState State, long Since, long LastDay = 0, bool IsCut = false)
 {
     public bool IsUltimatum => LastDay > 0;
 

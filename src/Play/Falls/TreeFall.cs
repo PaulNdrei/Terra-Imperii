@@ -13,14 +13,23 @@ public sealed class TreeFall
     /// <summary>The crown meets the ground.</summary>
     public const float Lands = 3.65f;
 
-    /// <summary>The leaves go away between these two moments, because people cut the branches.</summary>
+    /// <summary>People cut the branches. First the leaves go away, then the limbs, and the trunk sinks to the ground.</summary>
     public const float BranchesGo = 4.8f;
 
-    /// <summary>The logs lie beside the trunk, and the trunk goes away. The rules make the logs at this moment.</summary>
-    public const float TrunkGoes = 6;
+    /// <summary>Only the trunk is left, and its cuts open.</summary>
+    public const float Bare = 6.2f;
 
-    /// <summary>Nothing is left to show.</summary>
-    public const float Ends = 6.8f;
+    /// <summary>The first log rolls away from the trunk.</summary>
+    public const float Rolls = 6.9f;
+
+    /// <summary>The last log is in its place in the pile. The rules make the pile at this moment, at the same place.</summary>
+    public const float LogsLie = 9.5f;
+
+    /// <summary>Nothing is left to show. The pile was already there for a moment, so nothing blinks.</summary>
+    public const float Ends = LogsLie + 0.1f;
+
+    /// <summary>The time that one log needs for its short way.</summary>
+    public const float RollTime = 1.2f;
 
     private const int Steps = 120;
     private const float Lean = 0.075f;
@@ -29,7 +38,7 @@ public sealed class TreeFall
     private const float Hard = 190;
     private const float Friction = 9;
 
-    private readonly float[] _angles = new float[(int)(TrunkGoes * Steps) + 1];
+    private readonly float[] _angles = new float[(int)(LogsLie * Steps) + 1];
 
     /// <param name="rest">The angle from upright where the crown meets the ground, in radians.</param>
     public TreeFall(float rest)
@@ -50,6 +59,17 @@ public sealed class TreeFall
         var at = Math.Clamp(seconds * Steps, 0, _angles.Length - 1);
         var first = Math.Min((int)at, _angles.Length - 2);
         return _angles[first] + ((_angles[first + 1] - _angles[first]) * (at - first));
+    }
+
+    /// <summary>How far a log is on its way to the pile, from 0 to 1 and with the same speed all the time.</summary>
+    /// <param name="log">The number of the log, in the order in which they go.</param>
+    /// <param name="logs">The number of logs of the tree.</param>
+    /// <param name="seconds">The time after the last blow.</param>
+    public static float Way(int log, int logs, float seconds)
+    {
+        // The last one lies still just before the rules bring the pile.
+        var first = Rolls + (log * (LogsLie - 0.15f - RollTime - Rolls) / Math.Max(1, logs - 1));
+        return Math.Clamp((seconds - first) / RollTime, 0, 1);
     }
 
     // Fills the angles, and gives the moment when the crown meets the ground.

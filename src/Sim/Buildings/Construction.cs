@@ -19,7 +19,7 @@ public static class Construction
         world.Set(entity, building);
         world.Set(entity, building.Middle);
         Ownership.Give(world, entity, city);
-        Fells.Clear(world, building.Covers);
+        Fells.Clear(world, building);
         if (ready)
         {
             Open(world, entity);

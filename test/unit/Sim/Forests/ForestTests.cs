@@ -38,8 +38,66 @@ public sealed class ForestTests
         Assert.False(town.World.Has<Falling>(tree));
         var (pile, logs) = Assert.Single(town.World.All<Pile>());
         Assert.Equal((Good.Wood, 4), (logs.Good, logs.Amount));
-        Assert.False(Reach.Near(town.World.Get<Position>(pile), town.World.Get<Position>(tree), 1_500));
-        Assert.True(Reach.Near(town.World.Get<Position>(pile), town.World.Get<Position>(tree), 2_000));
+
+        // Beside the middle of the trunk, which lies to the south, and with the logs along it.
+        var (foot, place) = (town.World.Get<Position>(tree), town.World.Get<Position>(pile));
+        Assert.InRange(Math.Abs(place.X - foot.X), 1_300, 1_900);
+        Assert.InRange(place.Z - foot.Z, 1_900, 2_500);
+        Assert.True(town.World.Get<Laid>(pile).AlongZ > 900);
+    }
+
+    [Fact]
+    public void The_logs_come_to_the_place_that_the_picture_knew()
+    {
+        var town = new SmallTown();
+        var tree = Cut(town, 20, 20);
+        town.Run(Falling.Ticks - 30);
+        var place = Fells.PilePlace(town.World, tree);
+        town.Run(40);
+        Assert.Equal(place, town.World.Get<Position>(Assert.Single(town.World.All<Pile>()).Entity));
+    }
+
+    [Fact]
+    public void Nobody_goes_to_the_stump_when_another_person_cut_the_tree()
+    {
+        var town = new SmallTown();
+        var tree = town.Tree(20, 20);
+        town.World.Set(tree, new WorkDone(Timber.Work(town.World.Get<Tree>(tree)) - 500));
+        Entity[] people = [town.Person(20, 18), town.Person(50, 20), town.Person(20, 50)];
+        foreach (var person in people)
+        {
+            town.Order(new Send(person.Id, new(ErrandKind.Chop, tree.Id)));
+        }
+        town.Until(() => town.World.Has<Falling>(tree), 3_000);
+        town.Run(3);
+
+        // The last two were on their way.
+        foreach (var person in people.Skip(1))
+        {
+            Assert.False(town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Walk && doing.Act.Target == tree.Id);
+            Assert.False(town.World.TryGet<Errand>(person, out var errand) && errand.To == tree.Id);
+        }
+        town.Run(Falling.Ticks);
+        Assert.DoesNotContain(town.World.All<Errand>(), item => item.Component.Kind == ErrandKind.Chop);
+    }
+
+    [Fact]
+    public void A_new_house_takes_the_young_trees_out_of_its_yard()
+    {
+        var town = new SmallTown();
+        Entity Young(int c, int r)
+        {
+            var young = town.World.Create();
+            town.World.Set(young, SmallTown.At(c, r));
+            town.World.Set(young, new Sapling(TreeKind.Pine, 1000, 0, 0));
+            return young;
+        }
+        var (beside, away, atRoad) = (Young(28, 30), Young(20, 30), Young(41, 50));
+        town.Site(BuildingType.WoodCamp, 30, 30);
+        town.Building(BuildingType.Road, 40, 50);
+        Assert.False(town.World.Has<Position>(beside));
+        Assert.True(town.World.Has<Sapling>(away));
+        Assert.True(town.World.Has<Sapling>(atRoad));
     }
 
     [Fact]

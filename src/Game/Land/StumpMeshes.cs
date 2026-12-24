@@ -8,11 +8,20 @@ internal static class StumpMeshes
     /// <summary>The height of the cut, for a tree of the normal size. The shader of a tree that falls has the same number.</summary>
     public const float Cut = 0.62f;
 
-    private const int Sides = 11;
+    private const float Rough = 0.03f;
+    private const float Slope = 0.03f;
 
     // The alpha is small, so the shader sees wood and not a leaf.
     private static readonly Color Fresh = new("e0bb84", 0.02f);
-    private static readonly Color Heart = new("b98a55", 0.02f);
+    private static readonly Color Year = new("c4965e", 0.02f);
+    private static readonly Color Heart = new("a97a4a", 0.02f);
+
+    // From the rim to the heart. Two rings at almost the same place make a line and not a soft change.
+    private static readonly (float Share, Color Color)[] Rings =
+    [
+        (1, Heart), (0.93f, Heart), (0.91f, Fresh), (0.74f, Fresh), (0.70f, Year), (0.66f, Fresh), (0.50f, Fresh), (0.46f, Year),
+        (0.42f, Fresh), (0.27f, Fresh), (0.23f, Year), (0.19f, Fresh), (0.10f, Heart), (0, Heart),
+    ];
 
     public static ArrayMesh Stump(TreeShape shape)
     {
@@ -29,31 +38,29 @@ internal static class StumpMeshes
         return sculpt.Build();
     }
 
-    // An axe takes the wood from the side, so the middle breaks last and is higher, with some splinters.
+    // Both sides of the cut have the same hills, so they fit. The wood is light, with the rings of the years, and the axe
+    // leaves it a little rough.
     private static void Break(Sculpt sculpt, TreeShape shape, int up)
     {
         var (aside, radius) = TreeMeshes.TrunkAt(shape, Cut);
         var middle = new Vector3(aside.X, Cut, aside.Y);
-        float Any(int i, int layer) => SoftNoise.Hash(i % Sides, (int)shape, layer);
-        Vector3 Ring(int i, float share, float high)
-        {
-            var turn = Mathf.Tau * i / Sides;
-            return middle + new Vector3(Mathf.Cos(turn) * radius * share, high * up, Mathf.Sin(turn) * radius * share);
-        }
+        var sides = TreeMeshes.SidesOf(shape);
         var side = Vector3.Up * up;
-        for (var i = 0; i < Sides; i++)
+        int Wood(int ring, int i)
         {
-            Vector3 Mid(int at) => Ring(at, 0.5f, 0.07f + (Any(at, 170) * 0.09f));
-            int Wood(Vector3 point, Color color) => sculpt.Add(point, side + ((point - middle) * 0.8f), color);
-            var (a, b) = (Wood(Ring(i, 1.03f, -0.01f), Fresh.Darkened(0.12f)), Wood(Ring(i + 1, 1.03f, -0.01f), Fresh.Darkened(0.12f)));
-            var (c, d) = (Wood(Mid(i), Fresh), Wood(Mid(i + 1), Fresh));
-            sculpt.Face(a, b, c);
-            sculpt.Face(b, d, c);
-            sculpt.Face(c, d, Wood(middle + (side * 0.10f), Heart));
-            if (i % 3 == 0)
+            // The rim is the rim of the trunk, corner for corner.
+            var way = Vector3.Forward.Rotated(Vector3.Up, Mathf.Tau * i / sides);
+            var rough = ring == 0 ? 0 : (SoftNoise.Hash((i % sides) + (ring * sides), (int)shape, 170) - 0.4f) * Rough;
+            var point = middle + (way * radius * Rings[ring].Share) + (Vector3.Up * (rough + (Rings[ring].Share * radius * way.X * Slope)));
+            return sculpt.Add(point, side + (way * up * rough * 6), Rings[ring].Color);
+        }
+        for (var ring = 0; ring < Rings.Length - 1; ring++)
+        {
+            for (var i = 0; i < sides; i++)
             {
-                var (from, to) = (Ring(i, 0.42f, 0.06f), Ring(i + 1, 0.42f, 0.06f));
-                sculpt.Face(Wood(from, Heart), Wood(to, Heart), Wood(from.Lerp(to, 0.4f) + (side * (0.1f + (Any(i, 171) * 0.14f))), Fresh));
+                var (a, b, c, d) = (Wood(ring, i), Wood(ring, i + 1), Wood(ring + 1, i), Wood(ring + 1, i + 1));
+                sculpt.Face(a, b, c);
+                sculpt.Face(b, d, c);
             }
         }
     }

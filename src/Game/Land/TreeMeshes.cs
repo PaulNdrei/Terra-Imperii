@@ -75,6 +75,18 @@ internal static class TreeMeshes
         return (new Vector2(bend.X, bend.Z) * share, radius * (at < 0.55f ? foot : Mathf.Lerp(1.03f, 0.8f, share)));
     }
 
+    /// <summary>The color of the trunk.</summary>
+    public static Color BarkOf(TreeShape shape) => shape switch
+    {
+        TreeShape.Oak or TreeShape.Cypress => Bark,
+        TreeShape.Fir => Bark.Darkened(0.1f),
+        TreeShape.StonePine => PineBark,
+        _ => BarkLight,
+    };
+
+    /// <summary>The sides of a trunk near the camera.</summary>
+    public static int SidesOf(TreeShape shape) => shape is TreeShape.Fir or TreeShape.Cypress ? 6 : 8;
+
     private static (float Height, float Radius) Wood(TreeShape shape) => shape switch
     {
         TreeShape.Oak => (3.4f, 0.42f),

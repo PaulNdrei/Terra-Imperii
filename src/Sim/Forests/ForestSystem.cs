@@ -14,9 +14,6 @@ public sealed class ForestSystem : ISystem
     /// <summary>A seed goes this far, in millimetres.</summary>
     internal const int SeedReach = 40_000;
 
-    /// <summary>No tree grows again so near to a building, in cells. Its crown would go through the roof.</summary>
-    internal const int Yard = 3;
-
     // The system looks at one stump and at one young tree each time. With more of them, each one waits a little longer.
     private const int Pause = 20;
 
@@ -71,7 +68,5 @@ public sealed class ForestSystem : ISystem
         }
     }
 
-    private static bool IsNearABuilding(World world, Cell cell) => world.All<Building>().Any(item =>
-        cell.C >= item.Component.Column - Yard && cell.C < item.Component.Column + item.Component.Columns + Yard
-        && cell.R >= item.Component.Row - Yard && cell.R < item.Component.Row + item.Component.Rows + Yard);
+    private static bool IsNearABuilding(World world, Cell cell) => world.All<Building>().Any(item => Fells.IsNear(item.Component, cell));
 }

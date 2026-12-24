@@ -1,5 +1,7 @@
 using Godot;
 using Terra.Game.Audio;
+using Terra.Game.Buildings;
+using Terra.Game.Goods;
 using Terra.Game.Land;
 using Terra.Game.Life;
 using Terra.Game.Moments;
@@ -17,7 +19,7 @@ namespace Terra.Game.Falls;
 /// Shows each tree that falls. The rules say when and to which side, so the picture follows the clock of the game: it stops
 /// in a pause, and it is the same on each computer.
 /// </summary>
-internal sealed partial class FallsView(GameClock clock, LandView land, WildLife life) : Node3D
+internal sealed partial class FallsView(GameClock clock, LandView land, WildLife life, Paints paints) : Node3D
 {
     private const int Most = 24;
 
@@ -31,9 +33,10 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
     private readonly Dictionary<TreeShape, (Mesh Butt, CrownForm Crown)> _forms = [];
     private readonly RandomNumberGenerator _random = new();
     private FallDebris _debris = null!;
+    private ShaderMaterial _logs = null!;
 
     public FallsView()
-        : this(null!, null!, null!)
+        : this(null!, null!, null!, null!)
     {
     }
 
@@ -45,7 +48,10 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
             _forms[shape] = (StumpMeshes.Butt(shape), CrownForm.Of(shape));
         }
         var paint = land.Paint("res://Falls/falling_tree.gdshader");
-        AddChild(new WarmUp(Scatter.Make(_forms[TreeShape.Oak].Butt, paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.On)));
+        _logs = paints.Make("res://Falls/trunk_log.gdshader");
+        AddChild(new WarmUp(
+            Scatter.Make(_forms[TreeShape.Oak].Butt, paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.On),
+            new MeshInstance3D { Mesh = GoodMeshes.Of(Good.Wood), MaterialOverride = _logs }));
     }
 
     public override void _Process(double delta)
@@ -65,10 +71,16 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
             if (now >= TreeFall.Ends)
             {
                 shown.Tree.QueueFree();
+                shown.Logs.QueueFree();
                 _shown.Remove(id);
                 continue;
             }
             shown.Tree.Show(now, land.Winter());
+            if (now >= TreeFall.Bare && !shown.Logs.HasPlaces)
+            {
+                shown.Logs.GoTo(PlacesOf(new(id)));
+            }
+            shown.Logs.Show(now);
             Follow(shown, now);
         }
         _debris.Move(clock.IsPaused ? 0 : (float)delta * Math.Min(clock.Speed, 3));
@@ -80,9 +92,11 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         var place = new Vector3(tree.X, land.HeightAt(tree.X, tree.Z), tree.Z);
         var far = GetViewport().GetCamera3D()?.GlobalPosition.DistanceTo(place) ?? 0;
         var (butt, crown) = _forms[tree.Shape];
-        var node = new FallingTree(tree, new(falling.AlongX, falling.AlongZ), land, far < Middle ? 0 : far < Far ? 1 : 2, butt, crown);
+        var node = new FallingTree(tree, new(falling.AlongX, falling.AlongZ), land, far < Middle ? 0 : far < Far ? 1 : 2, butt, crown, Fells.Lengths(Fells.Logs(stump)));
         AddChild(node);
-        _shown[entity.Id] = new(node, stump.Since) { IsNear = far < Near };
+        var logs = new TrunkLogs(node, Fells.Logs(stump), land, _logs);
+        AddChild(logs);
+        _shown[entity.Id] = new(node, logs, stump.Since) { IsNear = far < Near };
         if (clock.Shown.Now - stump.Since < Terra.Sim.Core.World.TicksPerSecond)
         {
             Moments.Moments.Show(Moment.TreeFalls, place);
@@ -120,9 +134,20 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
                 }
             }
         }
-        if (shown.IsNear && shown.Last < TreeFall.TrunkGoes && now >= TreeFall.TrunkGoes)
+        if (shown.IsNear && now is > TreeFall.BranchesGo and < TreeFall.Bare)
         {
-            Stack(tree);
+            // Leaves fly up from the branches that people cut.
+            shown.Loose += 34 * (now - shown.Last);
+            for (; shown.Loose >= 1; shown.Loose--)
+            {
+                Leaf(tree, Vector3.Up * _random.RandfRange(0.2f, 1.2f), 0.9f);
+            }
+        }
+        foreach (var place in shown.IsNear ? shown.Logs.Arrived(shown.Last, now) : [])
+        {
+            // The ground answers a little to each log.
+            Sounds.PlayAt(Sound.LogDown, place, -5);
+            _debris.Puff(place + (Vector3.Up * 0.1f), Vector3.Up * 0.3f, 1.2f, 0.3f);
         }
         shown.Last = now;
     }
@@ -148,27 +173,22 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         }
     }
 
-    // The logs roll beside the trunk, and the ground answers a little.
-    private void Stack(FallingTree tree)
+    // The places that the logs get in the pile of the rules. They can also join an older pile.
+    private Transform3D[] PlacesOf(Entity entity)
     {
         var world = clock.Shown;
-        var foot = new Vector3(tree.Tree.X, 0, tree.Tree.Z);
-        foreach (var (entity, pile) in world.All<Pile>())
+        if (!world.TryGet<Falling>(entity, out var falling))
         {
-            var at = world.Get<Position>(entity);
-            var place = new Vector3(at.X / 1000f, 0, at.Z / 1000f);
-            if (pile.Good == Good.Wood && place.DistanceTo(foot) < 2.5f)
-            {
-                for (var i = 0; i < 6; i++)
-                {
-                    var way = Vector3.Right.Rotated(Vector3.Up, (i + _random.Randf()) * Mathf.Tau / 6);
-                    var edge = place + (way * 0.7f);
-                    _debris.Puff(edge with { Y = land.HeightAt(edge.X, edge.Z) + 0.3f }, way * 0.8f, 1.6f, 0.5f);
-                }
-                Sounds.PlayAt(Sound.LogDown, place with { Y = land.HeightAt(place.X, place.Z) });
-                return;
-            }
+            // The game went on so fast that the pile already lies there.
+            return [];
         }
+        var at = Fells.PilePlace(world, entity);
+        var (laid, before) = ((Laid?)new Laid(falling.AlongX, falling.AlongZ), 0);
+        if (Piles.Find(world, at, Good.Wood, falling.City) is { } old)
+        {
+            (at, before, laid) = (world.Get<Position>(old), world.Get<Pile>(old).Amount, world.Has<Laid>(old) ? world.Get<Laid>(old) : null);
+        }
+        return [.. LoosePiles.Units(Good.Wood, before + Fells.Logs(world.Get<Stump>(entity)), at, laid, land.HeightAt).Skip(before)];
     }
 
     private void Leaf(FallingTree tree, Vector3 up, float wide)
@@ -197,9 +217,11 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         _ => new Color("77993f"),
     } is var green ? green.Lerp(new Color("d9973a"), autumn) : default;
 
-    private sealed class Shown(FallingTree tree, long since)
+    private sealed class Shown(FallingTree tree, TrunkLogs logs, long since)
     {
         public FallingTree Tree { get; } = tree;
+
+        public TrunkLogs Logs { get; } = logs;
 
         public long Since { get; } = since;
 

@@ -1,5 +1,5 @@
 // The look of every plant with a mesh. A shader that defines NEAR also hides a tree in front of the camera. With FALLING,
-// it is a tree that falls: it has no foot, and first the branches and then the trunk go away.
+// it is a tree that falls: it has no foot, and its branches go away until only the trunk is there.
 #include "common.gdshaderinc"
 #include "change.gdshaderinc"
 
@@ -21,12 +21,16 @@ varying flat float mark;
 #ifdef FALLING
 // The height of the cut. `Land/StumpMeshes.cs` has the same number.
 uniform float cut = 0.62;
+// The part of the leaves that is gone, and the part of the limbs.
 uniform float stripped = 0.0;
-uniform float gone_part = 0.0;
+uniform float trimmed = 0.0;
+// The middle and the radius of the straight trunk that `Falls/TrunkLogs.cs` cuts into logs, and its upper end.
+uniform vec3 core = vec3(0.0, 0.0, 0.3);
+uniform float core_top = 4.0;
 // 1 at the last blow: a tree that was hidden for the camera comes back softly.
 uniform float hides = 0.0;
 varying vec3 spot;
-varying float branch;
+varying float leafy;
 #endif
 
 float any_of(vec3 root) {
@@ -53,14 +57,20 @@ void vertex() {
 	float bare = falls * winter() * (1.0 - is_limb);
 #ifdef FALLING
 	spot = VERTEX;
-	branch = max(step(0.5, COLOR.a), is_limb);
-	// The branches come nearer to the trunk while they go away.
-	VERTEX.xz *= 1.0 - branch * stripped * 0.45;
+	leafy = step(0.5, COLOR.a);
 #endif
 	bare *= step(0.1, leaf);
 	// The crown of a near tree goes away while its limbs grow. A far tree only gets thinner. TreeMeshes gives the marks.
 	float back = max(bare * (UV.y < 0.13 ? 1.0 : 0.26), is_limb * falls * (1.0 - smoothstep(0.0, 0.8, winter())));
 	VERTEX = mix(VERTEX, vec3(0.0, 3.3, 0.0), back);
+#ifdef FALLING
+	// The leaves and the limbs become smaller, until they are in the trunk.
+	vec2 out_of = VERTEX.xz - core.xy;
+	vec2 inside = out_of * min(1.0, core.z * 0.8 / max(length(out_of), 0.001));
+	float part = leafy > 0.5 ? stripped * 0.7 : trimmed;
+	VERTEX.xz = mix(VERTEX.xz, core.xy + inside, part);
+	VERTEX.y = mix(VERTEX.y, min(VERTEX.y, core_top), part);
+#endif
 	vec3 gold = mix(vec3(0.86, 0.62, 0.20), vec3(0.78, 0.34, 0.14), smoothstep(0.35, 0.75, any));
 	float light_part = dot(COLOR.rgb, vec3(0.4, 0.5, 0.1));
 	float turning = falls * leaf * smoothstep(any * 0.45, any * 0.45 + 0.5, autumn());
@@ -99,9 +109,9 @@ void fragment() {
 	}
 #endif
 #ifdef FALLING
-	// The leaves go in groups, not in an even pattern.
-	float group = smoothstep(0.28, 0.72, texture(noise_map, spot.xy * 0.33 + spot.z * 0.21).g) * 0.8 + grain(FRAGCOORD.xy) * 0.2;
-	if ((branch < 0.5 && spot.y < cut) || (branch > 0.5 ? stripped : gone_part) > group) {
+	// Only leaves go in small groups. Wood never gets holes.
+	float group = smoothstep(0.28, 0.72, texture(noise_map, spot.xy * 1.3 + spot.z * 0.9).g) * 0.7 + grain(FRAGCOORD.xy) * 0.3;
+	if (leafy < 0.5 ? spot.y < cut : stripped > group) {
 		discard;
 	}
 #endif

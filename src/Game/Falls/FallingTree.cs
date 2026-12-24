@@ -14,11 +14,13 @@ internal sealed partial class FallingTree : Node3D
     private readonly ShaderMaterial _butt;
     private readonly TreeFall _fall;
     private readonly Vector3 _axis;
+    private readonly float _rest;
+    private readonly Node3D _end = null!;
     private readonly GeometryInstance3D[] _limbs = [];
     private readonly GeometryInstance3D[] _crown = [];
 
     public FallingTree()
-        : this(default, default, null!, 0, null!, null!)
+        : this(default, default, null!, 0, null!, null!, 1)
     {
     }
 
@@ -28,7 +30,8 @@ internal sealed partial class FallingTree : Node3D
     /// <param name="detail">0 is for a tree next to the camera.</param>
     /// <param name="butt">The lower end of the trunk.</param>
     /// <param name="form">The room of the crown.</param>
-    public FallingTree(PlantedTree tree, Vector2 along, LandView land, int detail, Mesh butt, CrownForm form)
+    /// <param name="lengths">The trunk is so many logs long.</param>
+    public FallingTree(PlantedTree tree, Vector2 along, LandView land, int detail, Mesh butt, CrownForm form, int lengths)
     {
         Tree = tree;
         Along = along.Normalized();
@@ -41,10 +44,15 @@ internal sealed partial class FallingTree : Node3D
         _axis = Vector3.Up.Cross(new(Along.X, 0, Along.Y));
         (_wood, _butt) = (land.Paint("res://Falls/falling_tree.gdshader"), land.Paint("res://Falls/falling_tree.gdshader"));
         _butt.SetShaderParameter("cut", -9);
+        Thick = radius;
+        Long = lengths * Goods.GoodMeshes.LogLength;
+        var core = TreeMeshes.TrunkAt(tree.Shape, StumpMeshes.Cut);
+        _wood.SetShaderParameter("core", new Vector3(core.Aside.X, core.Aside.Y, ThickAt(1) / copy.Size.X));
+        _wood.SetShaderParameter("core_top", (cut + (Long * 0.95f)) / copy.Size.Y);
         var own = copy with { Place = copy.Place - Position };
         GeometryInstance3D Part(Mesh mesh, Material paint, GeometryInstance3D.ShadowCastingSetting shadow = GeometryInstance3D.ShadowCastingSetting.Off) =>
             Scatter.Make(mesh, paint, [own], shadow);
-        AddChild(Part(butt, _butt));
+        AddChild(_end = Part(butt, _butt));
 
         // The same shadow as before the last blow, so it does not jump.
         AddChild(Part(land.Forest.ShadowOf(tree.Shape), _wood, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly));
@@ -59,6 +67,15 @@ internal sealed partial class FallingTree : Node3D
         var far = High * 0.75f;
         var slope = Mathf.Atan((land.HeightAt(edge.X + (Along.X * far), edge.Y + (Along.Y * far)) - copy.Place.Y) / far);
         _fall = new TreeFall(Mathf.Clamp((Mathf.Pi / 2) - form.Rise - slope, 0.8f, 2.1f));
+
+        // Without its crown, the trunk goes down until it touches the ground with its lower side.
+        float Down(float share)
+        {
+            var far = Long * share;
+            var ground = land.HeightAt(edge.X + (Along.X * far), edge.Y + (Along.Y * far));
+            return Mathf.Atan((Position.Y - ground - ThickAt(share) + (Thick * 0.7f)) / far);
+        }
+        _rest = (Mathf.Pi / 2) + Mathf.Clamp(Mathf.Min(Down(1), Down(0.6f)), -0.7f, 0.7f);
     }
 
     public PlantedTree Tree { get; }
@@ -72,15 +89,39 @@ internal sealed partial class FallingTree : Node3D
 
     public float Wide { get; }
 
+    /// <summary>The radius of the trunk at the cut.</summary>
+    public float Thick { get; }
+
+    /// <summary>The length of the trunk that becomes logs.</summary>
+    public float Long { get; }
+
+    /// <summary>The radius of the trunk at a part of its length.</summary>
+    public float ThickAt(float share) => Mathf.Lerp(Thick, Mathf.Max(Thick * 0.62f, Goods.GoodMeshes.LogRadius * 1.1f), share);
+
+    /// <summary>The middle of the trunk, so far from the cut, in the space of this tree.</summary>
+    public Vector3 Middle(float far) => (new Vector3(-Along.X, 0, -Along.Y) * Thick * 0.7f) + (Vector3.Up * far);
+
     /// <summary>Shows the tree at a moment after the last blow, in seconds.</summary>
     public void Show(float now, float winter)
     {
-        Basis = new(_axis, _fall.At(now));
-        _wood.SetShaderParameter("stripped", Mathf.SmoothStep(TreeFall.BranchesGo, TreeFall.TrunkGoes, now) * 1.01f);
+        Basis = new(_axis, Mathf.Lerp(_fall.At(now), _rest, Mathf.SmoothStep(TreeFall.BranchesGo + 0.2f, TreeFall.Bare, now)));
+        _wood.SetShaderParameter("stripped", Mathf.SmoothStep(TreeFall.BranchesGo, TreeFall.Bare - 0.4f, now) * 1.01f);
+        _wood.SetShaderParameter("trimmed", Mathf.SmoothStep(TreeFall.BranchesGo + 0.4f, TreeFall.Bare, now));
         foreach (var paint in (ReadOnlySpan<ShaderMaterial>)[_wood, _butt])
         {
             paint.SetShaderParameter("hides", 1 - Mathf.SmoothStep(0, 1.2f, now));
-            paint.SetShaderParameter("gone_part", Mathf.SmoothStep(TreeFall.TrunkGoes, TreeFall.Ends, now) * 1.01f);
+        }
+
+        // The cut end goes softly into the cut end of the first log.
+        _end.Position = Vector3.Up * 0.09f * Mathf.SmoothStep(TreeFall.Bare - 0.5f, TreeFall.Bare, now);
+        if (now >= TreeFall.Bare)
+        {
+            // The logs are the trunk now, and all that is left of the tree is inside them.
+            foreach (var part in GetChildren().OfType<Node3D>())
+            {
+                part.Visible = false;
+            }
+            return;
         }
         foreach (var part in _limbs)
         {

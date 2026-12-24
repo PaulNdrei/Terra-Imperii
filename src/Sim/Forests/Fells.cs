@@ -9,11 +9,11 @@ using Terra.Sim.Terrain;
 namespace Terra.Sim.Forests;
 
 /// <summary>How a tree falls: away from the person, and not on a house. The logs lie beside the stump.</summary>
-internal static class Fells
+public static class Fells
 {
     // From the foot of the tree, in millimetres.
     private const int Beside = 1_600;
-    private const int Onward = 300;
+    private const int HalfLog = 950;
     private const int Room = 1_300;
     private const int Long = 8_000;
     private const int Wide = 1_500;
@@ -22,7 +22,7 @@ internal static class Fells
     private static readonly (int Cos, int Sin)[] Turns = [(1000, 0), (819, 574), (819, -574), (342, 940), (342, -940)];
 
     /// <summary>The last blow. The tree is a stump now, and it falls.</summary>
-    public static void Start(World world, Entity entity, Position person, int city)
+    internal static void Start(World world, Entity entity, Position person, int city)
     {
         var tree = world.Get<Tree>(entity);
         var way = Way(world, entity, person);
@@ -33,16 +33,28 @@ internal static class Fells
         world.Set(entity, new Falling(way.X, way.Z, city));
     }
 
+    /// <summary>The trunk is so many logs long. The thick lengths give two logs, because people split them.</summary>
+    public static int Lengths(int logs) => (logs + 1) / 2;
+
     /// <summary>The logs that the tree of this stump gave, or gives when it lies.</summary>
     public static int Logs(Stump stump) => Timber.Logs(new(stump.Kind, stump.SizePermille, stump.Turn));
 
+    /// <summary>The place where the logs of a tree that falls come to rest. The picture rolls them there.</summary>
+    public static Position PilePlace(World world, Entity entity) =>
+        Reach.Ground(world, LogPlace(world, entity, world.Get<Falling>(entity), Logs(world.Get<Stump>(entity))));
+
     /// <summary>The tree lies, and it is logs now.</summary>
-    public static void End(World world, Entity entity)
+    internal static void End(World world, Entity entity)
     {
         var (stump, falling) = (world.Get<Stump>(entity), world.Get<Falling>(entity));
+        var (logs, place) = (Logs(stump), PilePlace(world, entity));
         world.Remove<Falling>(entity);
-        var logs = Logs(stump);
-        Piles.Drop(world, Reach.Ground(world, LogPlace(world, entity, falling)), Good.Wood, logs, falling.City);
+        var pile = Piles.Drop(world, place, Good.Wood, logs, falling.City);
+        if (world.Get<Pile>(pile).Amount == logs)
+        {
+            // A new pile lies along the trunk that it came from.
+            world.Set(pile, new Laid(falling.AlongX, falling.AlongZ));
+        }
         GoodsLog.Make(world, falling.City, Good.Wood, logs);
         var cell = Cell.Of(world.Get<Position>(entity));
         if (IsUsed(world, cell))
@@ -51,8 +63,22 @@ internal static class Fells
         }
     }
 
-    /// <summary>A building or a field takes this ground. People take the stumps and the young trees out.</summary>
-    public static void Clear(World world, Func<Cell, bool> covers)
+    /// <summary>No tree grows again so near to a building, in cells. Its crown would go through the roof.</summary>
+    internal const int Yard = 3;
+
+    /// <summary>The place is in the building or in its yard.</summary>
+    internal static bool IsNear(Building building, Cell cell) =>
+        cell.C >= building.Column - Yard && cell.C < building.Column + building.Columns + Yard
+        && cell.R >= building.Row - Yard && cell.R < building.Row + building.Rows + Yard;
+
+    /// <summary>A new building takes its ground, and people take the young trees out of its yard. A road or a square has no yard.</summary>
+    internal static void Clear(World world, Building building) =>
+        Clear(world, building.Covers, building.Kind.Open ? building.Covers : cell => IsNear(building, cell));
+
+    /// <summary>A field takes this ground. People take the stumps and the young trees out.</summary>
+    internal static void Clear(World world, Func<Cell, bool> covers) => Clear(world, covers, covers);
+
+    private static void Clear(World world, Func<Cell, bool> covers, Func<Cell, bool> isTooNear)
     {
         foreach (var (entity, _) in world.All<Stump>())
         {
@@ -64,7 +90,7 @@ internal static class Fells
         }
         foreach (var (entity, _) in world.All<Sapling>())
         {
-            if (covers(Cell.Of(world.Get<Position>(entity))))
+            if (isTooNear(Cell.Of(world.Get<Position>(entity))))
             {
                 world.Destroy(entity);
             }
@@ -116,18 +142,23 @@ internal static class Fells
         return harm;
     }
 
-    // The trunk lies on the line of the fall, so the logs lie beside it. No log is in a stump, a trunk or a crop.
-    private static Position LogPlace(World world, Entity entity, Falling way)
+    // The trunk lies on the line of the fall, and its logs roll to one side of it. So the pile is beside the middle of the
+    // trunk, or a little before or after it. No log is in a stump, a trunk or a crop.
+    private static Position LogPlace(World world, Entity entity, Falling way, int logs)
     {
         var foot = world.Get<Position>(entity);
-        foreach (var side in (ReadOnlySpan<int>)[Beside, -Beside])
+        var middle = (Beside / 5) + (HalfLog * Lengths(logs));
+        foreach (var along in (ReadOnlySpan<int>)[middle, middle - 1_200, middle + 1_200])
         {
-            var place = new Position(
-                foot.X + (((way.AlongX * Onward) - (way.AlongZ * side)) / 1000),
-                foot.Z + (((way.AlongZ * Onward) + (way.AlongX * side)) / 1000));
-            if (IsOpen(world, place))
+            foreach (var side in (ReadOnlySpan<int>)[Beside, -Beside])
             {
-                return place;
+                var place = new Position(
+                    foot.X + (((way.AlongX * along) - (way.AlongZ * side)) / 1000),
+                    foot.Z + (((way.AlongZ * along) + (way.AlongX * side)) / 1000));
+                if (IsOpen(world, place))
+                {
+                    return place;
+                }
             }
         }
         return foot;

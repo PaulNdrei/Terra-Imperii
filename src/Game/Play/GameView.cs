@@ -100,7 +100,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _farms.Covered += life.LeaveTo;
         _roads.Covered += life.LeaveTo;
         life.Watch(_people.Figures);
-        AddChild(new FallsView(_clock, land, life));
+        AddChild(new FallsView(_clock, land, life, paints));
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
         AddPlay(paints);
         Follow();

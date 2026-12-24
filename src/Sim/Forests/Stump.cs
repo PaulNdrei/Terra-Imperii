@@ -27,8 +27,13 @@ public sealed record Stump(TreeKind Kind, int SizePermille, int Turn, long Since
 public sealed record Falling(int AlongX, int AlongZ, int City)
 {
     /// <summary>From the last blow to the logs.</summary>
-    public const int Ticks = 6 * World.TicksPerSecond;
+    public const int Ticks = 19 * World.TicksPerSecond / 2;
 }
+
+/// <summary>The way that the logs of a pile lie. A pile without it lies in any way.</summary>
+/// <param name="AlongX">The way of the logs to the east, in thousandths.</param>
+/// <param name="AlongZ">The way of the logs to the south, in thousandths.</param>
+public sealed record Laid(int AlongX, int AlongZ);
 
 /// <summary>A young tree. Nobody can cut it, and a building or a field takes its place. The entity also has a <see cref="Position"/>.</summary>
 /// <param name="Kind">The kind of the tree.</param>

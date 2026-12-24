@@ -166,12 +166,11 @@ export const showcase: readonly Item[] = [
     languages: ["en", "es"],
   },
   {
-    ...loop,
+    ...picture,
     name: "defend",
-    // Two fight with the rules of the game. The loop ends before one of them runs away.
+    // Two people fight with the rules of the game, and one of them holds up the shield.
     options: ["--duel=Fight", "--time=17.2", "--size=1280x720"],
-    steps: ["wait 8.4"],
-    video: { seconds: 7, rate: 1200, mostKilobytes: 1200 },
+    steps: ["wait 2.7"],
   },
   {
     ...picture,

@@ -85,7 +85,7 @@ internal abstract partial class MenuLayer
             foreach (var row in rows)
             {
                 var isAlone = row.Key == GameSetup.Neighbor && !map.HasRoom && Choices().Neighbor is not null;
-                var flag = row.Key != GameSetup.Neighbor ? map.Mine : new Color(Style.Neighbor, isAlone || Choices().Neighbor is null ? 0.3f : 1);
+                var flag = row.Key == GameSetup.People ? map.Mine : new Color(Style.Neighbor, isAlone || Choices().Neighbor is null ? 0.3f : 1);
                 row.Refresh(flag, isAlone ? Texts["setup.neighbor.no-room"] : null);
             }
         }

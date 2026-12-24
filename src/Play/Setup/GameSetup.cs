@@ -1,7 +1,9 @@
 using Terra.Play.Civilizations;
 using Terra.Play.Maps;
 using Terra.Play.Words;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Terrain;
 
 namespace Terra.Play.Setup;
@@ -17,6 +19,8 @@ public sealed class GameSetup
     public const string Place = "place";
     public const string People = "people";
     public const string Neighbor = "neighbor";
+    public const string NeighborSkill = "skill";
+    public const string NeighborTrait = "trait";
 
     private const string Surprise = "surprise";
     private const string Nobody = "none";
@@ -39,6 +43,11 @@ public sealed class GameSetup
                 game with { People = Of(option, offered[(int)(luck % (ulong)offered.Count)]) }),
             new(Neighbor, SetupPart.City, [.. surprise, .. names, Nobody], "civilization", (game, option, luck) =>
                 game with { Neighbor = option == Nobody ? null : Of(option, CivilizationKinds.NeighborOf(game.People, offered, luck)) }),
+            // The usual skill comes first, and an arrow to the left gives the easy one.
+            new(NeighborSkill, SetupPart.City, [$"{RivalSkill.Normal}", $"{RivalSkill.Hard}", $"{RivalSkill.VeryHard}", $"{RivalSkill.Easy}"], "skill", (game, option, _) =>
+                game with { NeighborSkill = Enum.Parse<RivalSkill>(option) }),
+            new(NeighborTrait, SetupPart.More, [Surprise, .. Enum.GetValues<Trait>().Where(trait => trait != Trait.None).Select(trait => $"{trait}")], "trait", (game, option, _) =>
+                game with { NeighborTrait = option == Surprise ? Trait.None : Enum.Parse<Trait>(option) }),
         ];
         _chosen = Choices.ToDictionary(choice => choice.Key, choice => last(choice.Key) is var option && choice.Options.Contains(option) ? option : choice.Options[0]);
     }

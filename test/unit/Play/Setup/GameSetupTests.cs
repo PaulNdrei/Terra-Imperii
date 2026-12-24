@@ -65,7 +65,7 @@ public sealed class GameSetupTests
     public void It_begins_with_the_last_game_and_a_strange_memory_gives_the_first_option()
     {
         var last = new Dictionary<string, string> { [GameSetup.Place] = "naples", [GameSetup.People] = "Atlantis", [GameSetup.Neighbor] = "none" };
-        Assert.Equal(GameChoices.At("naples"), new GameSetup([Rome], key => last[key]).Choose(1, 1));
+        Assert.Equal(GameChoices.At("naples"), new GameSetup([Rome], key => last.GetValueOrDefault(key, "")).Choose(1, 1));
     }
 
     [Fact]

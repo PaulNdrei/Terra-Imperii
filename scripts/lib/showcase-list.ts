@@ -144,6 +144,10 @@ export const showcase: readonly Item[] = [
       "wait 2",
       "click menu.setup.neighbors.next",
       "click menu.setup.neighbors.next",
+      // In the fog, the map does not tell where the neighbors start.
+      "click setup.more",
+      "click menu.setup.sight.next",
+      "click setup.more",
       "click menu.place.athens",
       "wait 4",
     ],
@@ -160,7 +164,7 @@ export const showcase: readonly Item[] = [
       "wait 1",
       "key N",
       "wait 0.5",
-      "click part:CityButton",
+      "click part:SeeCity",
       "wait 1.5",
       // The houses go to the right, beside the page.
       "hold A 0.45",

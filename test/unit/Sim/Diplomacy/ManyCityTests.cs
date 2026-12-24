@@ -81,6 +81,8 @@ public sealed partial class ManyCityTests
     [InlineData(Purpose.AskForFood, -60, Choice.Refuse)]
     [InlineData(Purpose.OfferTrade, 0, Choice.Accept)]
     [InlineData(Purpose.OfferTrade, -60, Choice.Refuse)]
+    [InlineData(Purpose.OfferView, 60, Choice.Pay)]
+    [InlineData(Purpose.OfferView, 0, Choice.Refuse)]
     [InlineData(Purpose.OfferPeace, -60, Choice.Accept)]
     [InlineData(Purpose.Warn, -60, Choice.TakeAway)]
     [InlineData(Purpose.Complain, 0, Choice.TakeAway)]

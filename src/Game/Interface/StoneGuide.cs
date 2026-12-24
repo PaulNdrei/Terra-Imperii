@@ -18,7 +18,7 @@ internal sealed partial class StoneGuide : Node3D
     // The words of a pause come first.
     private const float UnderWords = 32;
 
-    private static readonly (int Least, string Color, float Weight)[] Bands = [(70, "3f9a1e", 1.6f), (45, "8fae1c", 1.3f), (0, "c9a92c", 1)];
+    private static readonly (int Least, string Color, float Weight)[] Bands = [(70, "2f9a1e", 2.2f), (45, "a2c21c", 1.9f), (0, "e0a81c", 1.7f)];
 
     private readonly PlayState _play;
     private readonly LandView _land;

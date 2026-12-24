@@ -46,7 +46,9 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     // Another person can be faster, so a body never slides back to a place that it left.
     private readonly Dictionary<int, ShownBody> _bodies = [];
     private readonly Strokes _strokes = new(land, crowd);
+    private readonly WorkSpots _spots = new(clock);
     private readonly SiteWays _ways = new(city);
+    private readonly DeckWays _deckWays = new(city);
     private readonly List<PersonView> _figures = [];
     private readonly List<(Blow Blow, Vector3 Feet)> _blows = [];
     private readonly HomeShares _atHome = new();
@@ -113,6 +115,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             {
                 _bodies.Remove(gone);
                 _ways.Forget(gone);
+                _deckWays.Forget(gone);
             }
         }
     }
@@ -181,8 +184,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         else if (doing != null && motion != Move.Walk && PlaceOf(doing.Act, now) is { } view)
         {
             var spot = view.Transform * (Swing.Seconds(motion) > 0
-                ? _strokes.At(view, motion, motion == Move.Hammer ? person.Id : NumberOf(person, new(doing.Act.Target)), doing.Act.Target, HeightOf(person.Id), led is { IsAtEyes: true })
-                : Spot(view, person, doing.Act));
+                ? _strokes.At(view, motion, motion == Move.Hammer ? person.Id : _spots.NumberOf(person, new(doing.Act.Target)), doing.Act.Target, HeightOf(person.Id), led is { IsAtEyes: true })
+                : _spots.Of(view, person, doing.Act));
             goal = new Vector2(spot.Origin.X, spot.Origin.Z) - place;
             var look = spot.Basis.Z;
             face = new(look.X, look.Z);
@@ -224,7 +227,14 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             (goal, face) = (body.Shift, null);
             motion = motion == Move.Walk ? Move.Walk : Move.Idle;
         }
-        var isAround = body.Rise <= 0 && led is null && home is null && _ways.Start(person.Id, motion, doing?.Act.Target ?? 0, now);
+        var builder = _deckWays.Of(
+            person.Id, led is not null, motion == Move.Hammer ? doing?.Act.Target ?? 0 : 0, body.At ?? place, place, motion == Move.Idle, body.Motion == Move.Walk, step * speed);
+        if (builder is { } figure)
+        {
+            (body.Shift, high, motion, pace, face) = (figure.Place - place, figure.High ?? land.FloorAt(figure.Place.X, figure.Place.Y), figure.Motion, figure.Pace, figure.Face);
+            goal = body.Shift;
+        }
+        var isAround = body.Rise <= 0 && led is null && home is null && builder is null && _ways.Start(person.Id, motion, doing?.Act.Target ?? 0, now);
         if (isAround)
         {
             var from = body.At ?? (motion == Move.Hammer ? place + goal : _ways.Beside(person.Id, place));
@@ -245,7 +255,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
                 high = body.High ?? high;
             }
         }
-        else
+        else if (builder is null)
         {
             body.Shift = isNew ? goal : body.Shift.MoveToward(goal, ShiftSpeed * step * Math.Max(1, speed));
         }
@@ -262,7 +272,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         }
         place += body.Shift;
         body.At = place;
-        high = isAround && motion == Move.Walk ? land.HeightAt(place.X, place.Y) : high;
+        high = isAround && motion == Move.Walk ? land.FloorAt(place.X, place.Y) : led is not null ? _deckWays.HighOf(person.Id, place) ?? high : high;
         body.High = body.High is { } last ? Mathf.MoveToward(last, high, 4 * step * Math.Max(1, speed)) : high;
         if (face is { } way && way.LengthSquared() > 0.0001f)
         {
@@ -273,7 +283,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
                 motion = Move.Idle;
             }
         }
-        var turned = Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
+        var turned = builder is { Beat: { } strokes } ? strokes * Math.Max(Swing.Seconds(motion), 0.01f) : Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
         Advance(person, body, motion, motion == Move.Walk ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
 
         var wants = (Age: Terra.Sim.Citizens.Body.Age(citizen, world.Now), IsWarm: Looks.IsWarm(world, person.Id));
@@ -284,15 +294,15 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var hands = world.Get<Hands>(person);
 
         // A drink has no jar, and the bread of a meal is in the right hand. A log goes from the arms into the fire.
-        var load = deed is Deed.Eat or Deed.Drink ? Load.None
+        var load = builder is { } carrier ? carrier.Load : deed is Deed.Eat or Deed.Drink ? Load.None
             : deed == Deed.Kindle ? Load.Log
             : Motions.LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load, Culture.OfThing(world, person));
-        float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
+        float? progress = builder is not null ? builder.Value.Beat : motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
             person.Id, new(place.X, body.High.Value, place.Y), body.Direction, body.Look,
-            motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion), motion == Move.Sow ? Load.Basket : load);
+            motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion == Move.Hoe && deed is Deed.Build or Deed.Demolish ? Move.Hammer : motion), motion == Move.Sow ? Load.Basket : load);
     }
 
     private void Advance(Entity person, ShownBody body, Move motion, float pace, float step, float? turned, Vector3 place, bool isAtEyes)
@@ -362,36 +372,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
 
     private static bool IsInside(BuildingView view, Vector2 at) =>
         view.Building.Covers(new((int)(at.X / 2), (int)(at.Y / 2)));
-
-    // Each worker of a workshop has an own place.
-    private Transform3D Spot(BuildingView view, Entity person, Act act)
-    {
-        var deed = act.Deed;
-        if (deed == Deed.Kindle)
-        {
-            return view.Model.Work(0);
-        }
-        if (deed == Deed.Learn)
-        {
-            // The first place is for the teacher.
-            return view.Model.Work(1 + Schools.Pupils(clock.Shown, new(act.Target)).TakeWhile(pupil => pupil != person).Count());
-        }
-        if (deed == Deed.Eat)
-        {
-            // Beside the food, and not all at one point.
-            var aside = (SoftNoise.Hash(person.Id, view.Building.Column, 352) - 0.5f) * 0.8f;
-            return view.Model.Places["Store"] * new Transform3D(Basis.Identity, new(aside, 0, 0.3f));
-        }
-        if (deed is Deed.Take or Deed.Put or Deed.Wait)
-        {
-            return view.Model.Places["Store"];
-        }
-        return view.Model.Work(NumberOf(person, new(act.Target)));
-    }
-
-    // The number of a worker between the others of the same place. A person with no job there comes after them.
-    private int NumberOf(Entity person, Entity place) =>
-        clock.Shown.All<Job>().Where(item => item.Component.Workplace == place.Id).TakeWhile(item => item.Entity != person).Count();
 
     private static Vector2 Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);
 

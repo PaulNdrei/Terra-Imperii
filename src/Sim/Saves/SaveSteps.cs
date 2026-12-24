@@ -113,6 +113,9 @@ internal static class SaveSteps
             saved.AddField(Known, "First", building => building["Id"]);
             saved.AddField(Known, "Told", _ => "Eyes");
         },
+
+        // 22: bridges. Each older building has the size of its row.
+        saved => saved.AddField("Terra.Sim.Buildings.Building", "Length", _ => 0L),
     ];
 
     /// <summary>The format that this game writes.</summary>

@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Water;
 using Terra.Game.Goods;
+using Terra.Play.Build;
 using Terra.Game.People;
 using Terra.Game.Shell;
 using Terra.Play.Pictures;
@@ -95,19 +96,20 @@ internal sealed partial class IconStudio : Node
 
     private ImageTexture Photo(BuildingType type, Civilization builders, bool isAsked) => type switch
     {
-        BuildingType.Road => Ground((type, builders), Road, isAsked),
-        BuildingType.Canal => Ground((type, builders), () => CanalMesh.Photo(_canal), isAsked),
+        BuildingType.Road => Made((type, builders), SignShape.Ground, Road, 0.75f, isAsked),
+        BuildingType.Canal => Made((type, builders), SignShape.Ground, () => CanalMesh.Photo(_canal), 0.75f, isAsked),
+        _ when BuildingKinds.Of(type, builders).Deck is not null => Made((type, builders), SignShape.Building, () => Bridge(ModelNames.Of(type, builders)), 0.6f, isAsked),
         _ => Photo((type, builders), SignShape.Building, _things, () => BuildingModel.IsReady(type, builders), () => _things.Sit(House(BuildingModel.Of(type, builders)), 0.6f), isAsked),
     };
 
     // Code makes these forms, and that takes longer than a frame. So it happens at once, while the game still loads.
-    private ImageTexture Ground(object key, Func<Node3D> make, bool isAsked)
+    private ImageTexture Made(object key, SignShape sign, Func<Node3D> make, float tilt, bool isAsked)
     {
         if (!_photos.ContainsKey(key))
         {
             _made[key] = make();
         }
-        return Photo(key, SignShape.Ground, _things, () => true, () => _things.Sit(_made[key], 0.75f), isAsked);
+        return Photo(key, sign, _things, () => true, () => _things.Sit(_made[key], tilt), isAsked);
     }
 
     private Image SignOf(SignShape shape) => _signs.TryGetValue(shape, out var known) ? known : _signs[shape] = PhotoSign.Of(shape);
@@ -175,6 +177,13 @@ internal sealed partial class IconStudio : Node
         {
             node.AddChild(new MeshInstance3D { Mesh = model.Part(part), MaterialOverride = _paint });
         }
+        return node;
+    }
+
+    private Node3D Bridge(string model)
+    {
+        var node = new Node3D();
+        node.AddChild(new MeshInstance3D { Mesh = DeckMeshes.Photo(DeckPieces.Of(model)), MaterialOverride = _paint });
         return node;
     }
 

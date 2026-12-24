@@ -142,7 +142,7 @@ internal sealed partial class CommandCard : MarblePlate
         return new(
             BuildingWords.Name(Texts, design),
             (design.People is { } people ? Texts.In(people) : Texts)[$"about.{design.Type}"] + (recipe is null ? "" : $"\n{recipe}"),
-            Texts["price", BuildingWords.Price(Texts, kind.Cost)],
+            BuildingWords.Costs(Texts, kind.Cost),
             fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, design) is { } unknown ? $"{unknown}\n{Texts["knowledge.open"]}" : missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
             Texts.KeyOf(action));
     }

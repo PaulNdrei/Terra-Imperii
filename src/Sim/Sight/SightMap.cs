@@ -132,6 +132,13 @@ public sealed record SightMap
     internal SightMap Without(int building) =>
         Find(building) == null ? this : new(Columns, Rows, _parts, [.. _buildings.Where(item => item.Id != building)]);
 
+    /// <summary>The map with these buildings too, in the way in which somebody told of them.</summary>
+    internal SightMap With(IEnumerable<KnownBuilding> buildings)
+    {
+        KnownBuilding[] news = [.. buildings.Where(item => Find(item.Id) == null)];
+        return news.Length == 0 ? this : new(Columns, Rows, _parts, [.. _buildings.Concat(news).OrderBy(item => item.Id)]);
+    }
+
     /// <summary>What the viewer knows about the building, or null.</summary>
     public KnownBuilding? Find(int building)
     {

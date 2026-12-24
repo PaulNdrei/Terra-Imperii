@@ -123,4 +123,51 @@ public sealed class SharedViewTests
         }
         Assert.Equal(town.World.StateHash(), loaded.StateHash());
     }
+
+    [Fact]
+    public void Doors_that_close_while_the_messenger_walks_home_end_the_offer_and_the_goods_are_a_present()
+    {
+        var (town, city, _, _) = Friends();
+        Grievances.CutTree(town.World, city, Ours, SmallTown.At(90, 55));
+        var wrong = Grievances.Of(town.World, city, Ours).Single();
+        town.World.Set(wrong.Entity, wrong.Grievance with { Points = 40 });
+        var journey = new Journey(Ours, Purpose.OfferView, 0, Stage.Return, 0, Load.None, new(Good.Wood, 4), Choice.Pay);
+        var person = Ownership.All<Citizen>(town.World, city)[0].Entity;
+        town.World.Set(person, new Hands(Good.Wood, 4, Good.None, 0));
+        Outcomes.Close(town.World, city, Ours);
+        Outcomes.Home(town.World, city, person, journey);
+        Assert.False(IsShared(town));
+        Assert.True(town.World.Get<Grievance>(wrong.Entity).Points < 40);
+    }
+
+    // The first look at a shared view told them once that our building was gone, and they forgot that we paid for it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_paid_building_stays_paid_when_the_view_is_shared(bool isReady)
+    {
+        var (town, city, _, _) = Friends();
+        town.Site(BuildingType.Temple, 52, 3).For(town, city);
+        var hut = isReady ? town.Building(BuildingType.Hut, 62, 5) : town.Site(BuildingType.Hut, 62, 5);
+        void Passes(int whose)
+        {
+            var person = town.Puppet(66, 9).For(town, whose);
+            town.Run(2 * SightSystem.Round);
+            town.World.Destroy(person);
+            town.Run(SightSystem.Round);
+        }
+        Passes(city);
+        town.Until(() => Grievances.Of(town.World, city, Ours).Count > 0, 400);
+        var (entity, wrong) = Grievances.Of(town.World, city, Ours).Single();
+        town.World.Set(entity, wrong with { Talks = Talks.Settled });
+        Passes(Ours);
+        SharedViews.Begin(town.World, city, Ours);
+        for (var i = 0; i < 400; i++)
+        {
+            town.Run(1);
+            var only = Grievances.Of(town.World, city, Ours).Single().Grievance;
+            Assert.Equal((hut.Id, Talks.Settled), (only.Place, only.Talks));
+        }
+        Assert.Equal(0, town.Feels(city).Points(RelationCause.LandReturned));
+    }
 }

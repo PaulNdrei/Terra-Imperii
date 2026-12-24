@@ -247,7 +247,15 @@ internal static class Outcomes
     {
         if (journey.Answer == Choice.Pay && world.Get<Hands>(person).Amount > 0)
         {
-            SharedViews.Begin(world, city, journey.Host);
+            // The doors can close while the messenger walks home. Then the goods are a present, because nobody pays for nothing.
+            if (Relations.Of(world, city, journey.Host).Stance == Stance.Closed)
+            {
+                Amends.Give(world, city, journey.Host, journey.Gets);
+            }
+            else
+            {
+                SharedViews.Begin(world, city, journey.Host);
+            }
         }
         Rest(world, city, journey, Choice.Pay);
     }

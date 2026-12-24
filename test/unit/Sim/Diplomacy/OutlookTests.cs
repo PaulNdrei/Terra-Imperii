@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
@@ -261,5 +262,49 @@ public sealed class OutlookTests
         Assert.Equal(0, town.World.Get<Agreement>(deal).Missed);
         Assert.True(town.Feels(city).Trust >= trust);
         Assert.DoesNotContain(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.TradeMissed);
+    }
+
+    // A larger house took the place of the hut. Our carrier says that the hut is gone, and what stands there now.
+    [Fact]
+    public void A_new_building_in_the_place_of_the_old_one_keeps_the_doors_closed()
+    {
+        var (town, city) = Two(Fog);
+        var hut = town.Building(BuildingType.Hut, 62, 5);
+        SomebodyPasses(town, city, SmallTown.At(66, 9));
+        town.Until(() => HasWrong(town, city), 400);
+        town.World.Destroy(hut);
+        var house = town.Building(BuildingType.BrickHouse, 62, 5);
+        Relations.Change(town.World, city, Ours, relation => relation with { Stance = Stance.Closed, LastMessage = town.World.Now, Since = town.World.Now });
+        Outcomes.Delivered(town.World, Ours, new(city, Purpose.BringGift, 0, Stage.Deliver, 0, new(Good.Wood, 2), Load.None));
+        Assert.Equal(Stance.Closed, town.Feels(city).Stance);
+        town.Run(400);
+        Assert.Equal(house.Id, Grievances.Of(town.World, city, Ours).Single().Grievance.Place);
+        Assert.Equal(0, town.Feels(city).Points(RelationCause.LandReturned));
+    }
+
+    [Fact]
+    public void A_plan_ignores_goods_of_others_that_nobody_sees()
+    {
+        var (town, city) = Two(Fog);
+        Entity Pile(int c, int r)
+        {
+            var pile = town.World.Create();
+            town.World.Set(pile, SmallTown.At(c, r));
+            town.World.Set(pile, new Pile(Good.Wood, 3, 0));
+            return pile;
+        }
+        Pile(66, 20);
+        var place = new Building(BuildingType.Hut, 65, 19, 0);
+        var farm = new Building(BuildingType.Farm, 65, 24, 0);
+        Refusal Hut(bool asKnown) => Placement.Check(town.World, place, city, asKnown: asKnown);
+        Assert.Equal((Refusal.None, Refusal.GoodsInTheWay), (Hut(true), Hut(false)));
+        var field = Farms.Suggest(town.World, farm, 90, city: city, asKnown: true);
+        Assert.Equal(Refusal.None, Farms.Check(town.World, farm, field, city, true));
+        var hidden = field.First(cell => !farm.Covers(cell) && cell != farm.Entrance);
+        Pile(hidden.C, hidden.R);
+        Assert.Contains(hidden, Farms.Suggest(town.World, farm, 90, city: city, asKnown: true));
+        Assert.Equal((Refusal.None, Refusal.GoodsInTheWay), (Farms.Check(town.World, farm, field, city, true), Farms.Check(town.World, farm, field, city)));
+        Pile(66, 21).For(town, city);
+        Assert.Equal(Refusal.GoodsInTheWay, Hut(true));
     }
 }

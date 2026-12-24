@@ -61,14 +61,14 @@ internal static class Outlook
     /// <summary>The time since the last look at the place, or null for never.</summary>
     public static long? Age(World world, int city, Position place) => world.Now - Sights.LastLook(world, city, place);
 
-    /// <summary>Somebody of the other city is here, and tells which of its buildings are gone.</summary>
+    /// <summary>Somebody of the other city is here, and tells which of its buildings are gone, and what stands there now.</summary>
     public static void HearWhatIsGone(World world, int city, int other)
     {
         foreach (var building in Buildings(world, city, other))
         {
             if (!world.Has<Building>(new(building.Id)))
             {
-                Sights.Forget(world, city, building.Id);
+                Sights.Forget(world, city, building);
             }
         }
     }

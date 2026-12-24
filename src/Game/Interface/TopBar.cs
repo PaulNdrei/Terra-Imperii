@@ -282,6 +282,9 @@ internal sealed partial class TopBar : HFlowContainer
         ? new(NeighborNews.Name(_play.Whole, Texts, city), NeighborNews.Summary(_play.Whole, Texts, city), Texts["page.help"], Key: Texts.KeyOf(KeyActions.Neighbors))
         : new("");
 
+    // Null before the first look, so an opened game has no old news.
+    private bool? _isFound;
+
     private void ShowNeighbor()
     {
         _neighborPlate!.Visible = _play.Neighbor is not null;
@@ -291,6 +294,12 @@ internal sealed partial class TopBar : HFlowContainer
         }
         var level = RelationWords.LevelOf(_play.Whole, city);
         _neighborName.Text = NeighborNews.Name(_play.Whole, Texts, city);
+        var isFound = NeighborNews.Place(_play.Whole, city) is not null;
+        if (isFound && _isFound == false)
+        {
+            _play.Say(Texts["said.found", NeighborNews.Name(_play.Whole, Texts, city)]);
+        }
+        _isFound = isFound;
         _neighborFace.Visible = NeighborNews.IsMet(_play.Whole, city);
         (_neighborFace.Sign, _neighborFace.Color) = (Style.FaceOf(level), Style.Of(level));
         _neighbor!.IsActive = _play.IsRelationOpen;

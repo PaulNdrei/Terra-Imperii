@@ -96,9 +96,9 @@ public sealed class SightPicture
             var view = Sights.Of(world, Ownership.FirstCity, Middle(i));
             (seen[i], known[i]) = (view == View.Seen, view != View.Unknown);
         }
-        var clear = Soft(seen);
+        var (clear, drawn) = (Soft(seen), Soft(known));
         // In a dark forest, a person sees only some steps. And a messenger far away does not look for the city. The player
-        // must find both, so the ground under their feet is always clear.
+        // must find both, so the ground under their feet is always clear. On an empty map, it is empty again when they are gone.
         foreach (var (person, _) in world.Ours<Citizen>())
         {
             var at = world.Get<Position>(person);
@@ -108,12 +108,27 @@ public sealed class SightPicture
                 var (east, south) = ((i % 4) - 1, (i / 4) - 1);
                 if (c + east >= 0 && r + south >= 0 && c + east < Width && r + south < Height)
                 {
-                    ref var corner = ref clear[((r + south) * Width) + c + east];
-                    corner = Math.Max(corner, east is 0 or 1 && south is 0 or 1 ? 1 : Beside);
+                    var corner = ((r + south) * Width) + c + east;
+                    var share = east is 0 or 1 && south is 0 or 1 ? 1 : Beside;
+                    (clear[corner], drawn[corner]) = (Math.Max(clear[corner], share), Math.Max(drawn[corner], share));
                 }
             }
         }
-        return (clear, Soft(known));
+        Close(clear, 0);
+        Close(drawn, Vision.Of(world).IsMapKnown ? 1 : 0);
+        return (clear, drawn);
+    }
+
+    // The land goes on outside the map, with the values of its edge. So the edge is as the land that nobody saw.
+    private void Close(float[] corners, float value)
+    {
+        for (var i = 0; i < corners.Length; i++)
+        {
+            if (i % Width == 0 || i % Width == Width - 1 || i < Width || i >= corners.Length - Width)
+            {
+                corners[i] = value;
+            }
+        }
     }
 
     private Position Middle(int square) => new(

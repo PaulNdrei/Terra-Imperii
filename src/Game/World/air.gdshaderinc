@@ -63,15 +63,15 @@ vec4 veiled(vec4 air, vec2 place, vec2 sight) {
 	float day = dot(sky_low, vec3(0.3, 0.5, 0.2));
 	// Paper is warm by day. At night the eye sees less color, and the sky is blue.
 	float sun = smoothstep(0.1, 0.55, day);
-	vec3 light = mix(vec3(day), sky_low, mix(0.75, 0.12, sun));
+	vec3 light = mix(vec3(day), sky_low, mix(0.45, 0.12, sun));
 	vec2 drift = cloud_drift * vec2(0.0016, 0.0009);
-	float fibers = textureLod(mist_noise, place / vec2(31.0, 19.0), 0.0).g;
+	float fibers = textureLod(mist_noise, place / 23.0, 0.0).g;
 	float clouds = textureLod(mist_noise, place / 390.0 + drift, 0.0).r * 0.6 + textureLod(mist_noise, place / 170.0 - drift, 0.0).b * 0.4;
-	vec3 paper = vec3(0.80, 0.60, 0.35) * (0.90 + 0.16 * fibers);
+	vec3 paper = vec3(0.80, 0.60, 0.35) * (0.93 + 0.11 * fibers);
 	paper = mix(paper, vec3(0.96, 0.82, 0.60), smoothstep(0.30, 0.72, clouds) * 0.6);
 	// Near the known land, the paper is a little darker, as at the edge of a wash of ink.
 	paper *= mix(vec3(1.0), vec3(0.80, 0.68, 0.50), smoothstep(0.0, 0.14, sight.y));
-	paper = mix(vec3(dot(paper, vec3(0.3, 0.5, 0.2))) * vec3(0.90, 0.95, 1.0), paper, 0.3 + 0.7 * sun);
+	paper = mix(vec3(dot(paper, vec3(0.3, 0.5, 0.2))) * vec3(0.90, 0.95, 1.0), paper, 0.6 + 0.4 * sun);
 	vec3 memory = vec3(0.60, 0.55, 0.45);
 	vec3 color = mix(memory, paper, unknown) * light;
 	float amount = mix(pale * 0.52, 1.0, unknown);
@@ -134,7 +134,7 @@ bool is_out_of_sight(vec2 pixel, vec2 place) {
 
 // The size of a plant or a rock: nothing stands on the empty paper. It grows when the land comes on the map.
 float drawn(vec2 root) {
-	return sight_change < 0.0 ? 1.0 : smoothstep(0.45, 0.85, sight_at(root).y);
+	return sight_change < 0.0 ? 1.0 : smoothstep(0.62, 0.92, sight_at(root).y);
 }
 
 vec3 lamp_light(vec2 place) {

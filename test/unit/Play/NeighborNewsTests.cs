@@ -59,7 +59,7 @@ public sealed class NeighborNewsTests
         Assert.False(NeighborNews.IsMet(World, _city));
         Assert.Null(NeighborNews.Place(World, _city));
         Assert.Equal("Neighbor", NeighborNews.Name(World, English, _city));
-        Assert.StartsWith("Todavía no los conoces", NeighborNews.Summary(World, Spanish, _city), StringComparison.Ordinal);
+        Assert.StartsWith("Todavía no los conocemos", NeighborNews.Summary(World, Spanish, _city), StringComparison.Ordinal);
         Go(56);
         Assert.Equal("Veii", NeighborNews.Name(World, English, _city));
         Assert.DoesNotContain("found", NeighborNews.Summary(World, English, _city), StringComparison.Ordinal);
@@ -74,12 +74,33 @@ public sealed class NeighborNewsTests
         // They started somewhere else, but we only know this house.
         Assert.Equal((Hut, null), (NeighborNews.Place(World, _city), Age(English)));
         Go(12);
-        Assert.Equal(("Seen today", "Vista hoy"), (Age(English), Age(Spanish)));
+        Assert.Equal(("Seen today", "Lo vimos hoy"), (Age(English), Age(Spanish)));
         World.Destroy(_hut);
         _town.Run(Calendar.TicksPerDay);
-        Assert.Equal(("Seen yesterday", "Vista ayer"), (Age(English), Age(Spanish)));
+        Assert.Equal(("Seen yesterday", "Lo vimos ayer"), (Age(English), Age(Spanish)));
         _town.Run(Calendar.TicksPerDay);
-        Assert.Equal(("Seen 2 days ago", "Vista hace 2 días"), (Age(English), Age(Spanish)));
+        Assert.Equal(("Seen 2 days ago", "Lo vimos hace 2 días"), (Age(English), Age(Spanish)));
+    }
+
+    [Fact]
+    public void A_stranger_has_no_city_with_a_name_before_we_know_one_of_their_houses()
+    {
+        var stranger = _town.Puppet(14, 55).For(_town, _city);
+        Sights.Begin(World, new(true, true));
+        Assert.Equal("Lives in a city that we do not know", PersonWords.Job(World, English, stranger.Id));
+        Go(56);
+        Assert.Equal("Lives in Veii", PersonWords.Job(World, English, stranger.Id));
+    }
+
+    [Fact]
+    public void Who_talked_to_us_stays_known_when_the_only_house_that_we_saw_is_gone()
+    {
+        Sights.Begin(World, new(true, true));
+        _town.Meet(_city);
+        Go(56);
+        World.Destroy(_hut);
+        _town.Run(2 * SightSystem.Round);
+        Assert.Equal((true, null), (NeighborNews.IsMet(World, _city), NeighborNews.Place(World, _city)));
     }
 
     [Fact]

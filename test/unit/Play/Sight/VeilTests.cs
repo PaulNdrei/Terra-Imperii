@@ -148,6 +148,7 @@ public sealed class VeilTests
             var stranger = Stranger(16, 50 + i);
             World.Set(stranger, new Resident(home.Id));
             World.Set(stranger, new Job(home.Id, false));
+            World.Set(stranger, new Errand((i % 2) == 0 ? ErrandKind.Build : ErrandKind.Craft, home.Id));
             return stranger;
         }).ToList();
         World.Set(World.All<Land>()[0].Entity, new Vision(true, true));
@@ -164,7 +165,38 @@ public sealed class VeilTests
         Assert.Empty(HouseLights.Lit(shown));
         Assert.NotNull(TownEar.Listen(shown));
         var texts = Texts.Load("en");
-        Assert.All(strangers, stranger => Assert.NotEmpty(PersonWords.Doing(shown, texts, stranger.Id)));
+        Assert.All(strangers, stranger => Assert.DoesNotContain(".", PersonWords.Doing(shown, texts, stranger.Id), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_remembered_house_has_no_light_and_no_people_when_we_see_the_owner_somewhere_else()
+    {
+        var home = _town.Building(BuildingType.Hut, 16, 50).For(_town, _city);
+        var stranger = Stranger(16, 55);
+        World.Set(stranger, new Resident(home.Id));
+        var veil = Begin();
+        Assert.True(veil.First.Has<Resident>(stranger));
+        World.Set(stranger, SmallTown.At(98, 55));
+        var shown = Go(veil, 100, 55);
+        Assert.Equal((true, true, false), (shown.Has<Citizen>(stranger), shown.Has<Building>(home), shown.Has<Resident>(stranger)));
+
+        // A new home out of sight, while nothing else changes.
+        var other = _town.Building(BuildingType.Hut, 16, 70).For(_town, _city);
+        World.Set(stranger, new Resident(other.Id));
+        Assert.False(Run(veil, 1).Has<Resident>(stranger));
+    }
+
+    [Fact]
+    public void A_site_does_not_change_any_more_from_the_moment_when_nobody_looks()
+    {
+        var site = _town.Site(BuildingType.Hut, 16, 50).For(_town, _city);
+        var veil = Begin();
+        World.Set(_person, SmallTown.At(100, 55));
+        var shown = Run(veil, SightSystem.Round + 2);
+        World.Remove<Site>(site);
+        var before = shown.Get<Site>(site);
+        Assert.Equal(before, Run(veil, 2).Get<Site>(site));
+        Assert.Equal(before, Run(veil, 3 * Veil.Linger).Get<Site>(site));
     }
 
     [Fact]

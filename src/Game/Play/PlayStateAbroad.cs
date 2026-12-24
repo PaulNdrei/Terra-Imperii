@@ -12,8 +12,8 @@ internal sealed partial class PlayState
     public int? Neighbor { get; } = RelationWords.Neighbor(world);
 
     /// <summary>
-    /// Also what our people do not see. Only the words about the relation read it, through <see cref="NeighborNews"/>, which
-    /// tells no secret.
+    /// Also what our people do not see. Only the words about the relation read it. The name, the place and the age of our news
+    /// must come from <see cref="NeighborNews"/>, which tells no secret.
     /// </summary>
     public SimWorld Whole => clock.Whole;
 

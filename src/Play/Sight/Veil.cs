@@ -21,7 +21,8 @@ namespace Terra.Play.Sight;
 /// </summary>
 /// <remarks>
 /// People, goods and work of others are there only while somebody looks. A building of others stays as it was at the last
-/// look. The trees and the paths also stay so, but a save does not keep that: an opened game begins with the ones of now.
+/// look. The trees and the paths also stay so. A save keeps only the houses, and if each one was ready: an opened game begins
+/// with the trees, the paths, the fields and the progress of the sites of now.
 /// </remarks>
 public sealed class Veil
 {
@@ -59,6 +60,9 @@ public sealed class Veil
     {
         /// <summary>The city knows nothing about it.</summary>
         None,
+
+        /// <summary>Nobody sees the building any more, and the picture gets pale. Its form does not change from now on.</summary>
+        Fading,
 
         /// <summary>The city begins to remember it, so this is the last look.</summary>
         Fresh,
@@ -115,6 +119,10 @@ public sealed class Veil
                 _seenAt.Remove(thing.Id);
                 memories[thing.Id] = known.ContainsKey(thing.Id) ? Next(thing.Id) : Memory.None;
             }
+            else if (_shown.Has<Building>(thing))
+            {
+                memories[thing.Id] = Memory.Fading;
+            }
         }
         foreach (var item in known.Values)
         {
@@ -155,17 +163,20 @@ public sealed class Veil
         {
             return id => id == land ? Taking.Follow : Taking.Leave;
         }
-        // A stranger in sight has a home and a work place. Before we know the house, it is a secret that it is there.
+        // A stranger in sight has a home and a work place. Out of sight, that house has no people, no light and no sound. And
+        // before we know it, it is a secret that it is there.
         if (type == typeof(Resident) || type == typeof(Job))
         {
-            return id => _memories.ContainsKey(id) || HasHiddenHouse(whole, new(id)) ? Taking.Leave : Taking.Follow;
+            return id => (_memories.TryGetValue(id, out var own) && own != Memory.Fading) || HasHiddenHouse(whole, new(id)) ? Taking.Leave : Taking.Follow;
         }
-        var (staysOnBuilding, staysInWood, isFall) = (OfBuilding.Contains(type), OfWood.Contains(type), type == typeof(Falling));
+        var (staysOnBuilding, staysInWood, isFall, isEnd) = (OfBuilding.Contains(type), OfWood.Contains(type), type == typeof(Falling), type == typeof(Demolition));
         return id =>
         {
             if (_memories.TryGetValue(id, out var memory))
             {
-                return !staysOnBuilding || memory == Memory.None ? Taking.Leave : memory == Memory.Fresh ? Taking.Follow : Taking.Keep;
+                return staysOnBuilding && memory is Memory.Fading or Memory.Old ? Taking.Keep
+                    : memory == Memory.Fading || (staysOnBuilding && memory == Memory.Fresh && !isEnd) ? Taking.Follow
+                    : Taking.Leave;
             }
             return (staysInWood || isFall) && IsOldWood(whole, new(id)) ? isFall ? Taking.Leave : Taking.Keep : Taking.Follow;
         };
@@ -174,7 +185,7 @@ public sealed class Veil
     private bool HasHiddenHouse(World whole, Entity person) =>
         (whole.TryGet<Resident>(person, out var resident) && IsHidden(resident.Home)) || (whole.TryGet<Job>(person, out var job) && IsHidden(job.Workplace));
 
-    private bool IsHidden(int house) => _memories.TryGetValue(house, out var memory) && memory == Memory.None;
+    private bool IsHidden(int house) => _memories.TryGetValue(house, out var memory) && memory != Memory.Fading;
 
     // A tree, a stump or a young tree where nobody looks. The first world takes all of them as they are.
     private bool IsOldWood(World whole, Entity thing) =>

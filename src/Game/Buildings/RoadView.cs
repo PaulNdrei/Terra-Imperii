@@ -47,6 +47,7 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
                 }
                 // The old piece lies below the new one until that one is whole.
                 var gone = old.Node;
+                gone.Position += Vector3.Down * 0.01f;
                 gone.CreateTween().TweenCallback(Callable.From(gone.QueueFree)).SetDelay(cells.Count == 0 ? 0 : Seconds);
             }
             var node = new MeshInstance3D

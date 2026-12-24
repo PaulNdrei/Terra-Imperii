@@ -46,6 +46,17 @@ public sealed class SightPictureTests
         }
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 255)]
+    public void The_edge_of_the_map_is_never_clear_because_the_land_goes_on_outside(bool isMapKnown, byte known)
+    {
+        var (town, person, _) = Start(new(isMapKnown, true));
+        town.World.Set(person, SmallTown.At(1, 55));
+        town.Run(2 * SightSystem.Round);
+        Assert.Equal((0, known), At(new(town.World), 0, 55));
+    }
+
     [Fact]
     public void An_edge_that_moves_never_jumps()
     {

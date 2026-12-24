@@ -73,7 +73,7 @@ internal abstract partial class MenuLayer
         void Show()
         {
             var isNew = setup[GameSetup.Place] == GameSetup.NewLand;
-            // The small picture would tell what the large one hides.
+            // The small picture would tell what the large one hides. The cards of the real Earth keep theirs: everybody can know it.
             cards[0].Picture = Choices().Vision.IsMapKnown ? newLand : null;
             cards.ForEach(card => card.IsChosen = card.Place == setup[GameSetup.Place]);
             about.Text = Texts[$"place.{setup[GameSetup.Place]}.help"];

@@ -31,14 +31,14 @@ internal sealed partial class SelectionPanel
         {
             return Passer(id);
         }
-        var city = World.CityName(id);
+        string City() => NeighborNews.CityOf(World, Texts, id);
         if (kind.IsPerson)
         {
-            return Card(Portrait(id), () => Texts["of", PersonWords.Name(World, Texts, id), city], () => World.Has<Citizen>(new(id)) ? PersonWords.Doing(World, Texts, id) : "");
+            return Card(Portrait(id), () => Texts["of", PersonWords.Name(World, Texts, id), City()], () => World.Has<Citizen>(new(id)) ? PersonWords.Doing(World, Texts, id) : "");
         }
         return kind.IsBuilt
-            ? ForeignBuilding(World.Get<Building>(new(id)), city)
-            : Card(_studio.Of(World.Get<Pile>(new(id)).Good), () => Texts["pile"], () => Texts["foreign.building", city]);
+            ? ForeignBuilding(World.Get<Building>(new(id)), City())
+            : Card(_studio.Of(World.Get<Pile>(new(id)).Good), () => Texts["pile"], () => Texts["foreign.building", City()]);
     }
 
     // Somebody who looks for a home.

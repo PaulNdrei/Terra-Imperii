@@ -206,9 +206,19 @@ internal sealed class ComponentStore<T> : ComponentStore
         }
         foreach (var (entity, component) in others.List())
         {
-            if (!ReferenceEquals(Find(entity.Id), component) && taking(entity.Id) == Taking.Follow)
+            if (ReferenceEquals(Find(entity.Id), component))
+            {
+                continue;
+            }
+            // Also with the same answers as before, a new component can get another one, such as a new home.
+            var way = taking(entity.Id);
+            if (way == Taking.Follow)
             {
                 Set(entity.Id, component);
+            }
+            else if (way == Taking.Leave)
+            {
+                Remove(entity.Id);
             }
         }
     }

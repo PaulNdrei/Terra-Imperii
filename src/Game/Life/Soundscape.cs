@@ -33,8 +33,8 @@ public sealed partial class Soundscape(SimWorld world, LandView land, DayLight d
         Add(Sound.River, at => IsKnown(at) && _around.IsRiver(at), () => 1);
         Add(Sound.Sea, at => IsKnown(at) && _around.IsSea(at, 0.3f) && land.DepthAt(at.X, at.Y) < 2.5f, () => 1);
         Add(Sound.WindInTrees, at => IsKnown(at) && land.TreeNear(at, 7), () => 1);
-        Add(Sound.Crickets, at => land.DepthAt(at.X, at.Y) < -0.5f, () => day.Night * (1 - day.Winter));
-        Add(Sound.WinterWind, at => land.DepthAt(at.X, at.Y) < -0.5f, () => day.Winter);
+        Add(Sound.Crickets, at => IsKnown(at) && land.DepthAt(at.X, at.Y) < -0.5f, () => day.Night * (1 - day.Winter));
+        Add(Sound.WinterWind, at => IsKnown(at) && land.DepthAt(at.X, at.Y) < -0.5f, () => day.Winter);
         AddChild(new TownSounds(world, land, _around));
     }
 

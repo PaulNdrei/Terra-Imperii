@@ -1,7 +1,9 @@
+using Terra.Play.Cities;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Sight;
 
 namespace Terra.Play.Diplomacy;
@@ -14,8 +16,12 @@ public static class NeighborNews
 {
     private const int Us = Ownership.FirstCity;
 
-    /// <summary>We know one of their houses, because we saw it or because their messenger spoke of it.</summary>
-    public static bool IsMet(World whole, int city) => Sights.Knows(whole, Us, city);
+    /// <summary>We know one of their houses, or their messenger was here. The second one stays true when that house is gone.</summary>
+    public static bool IsMet(World whole, int city) => Sights.Knows(whole, Us, city) || Relations.Of(whole, city, Us).LastMessage >= 0;
+
+    /// <summary>The city of a person or a thing of others, in a sentence. Before we met them, nobody can tell its name.</summary>
+    public static string CityOf(World world, Texts texts, int thing) =>
+        world.IsOfNeighbor(thing) && !IsMet(world, Ownership.Of(world, new(thing))) ? texts["foreign.unmet"] : world.CityName(thing);
 
     /// <summary>The name of the city, or only the word "Neighbor" before we met them.</summary>
     public static string Name(World whole, Texts texts, int city) =>

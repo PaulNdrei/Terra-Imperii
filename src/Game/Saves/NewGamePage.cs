@@ -103,7 +103,7 @@ internal abstract partial class MenuLayer
             {
                 cards[0].Picture = isKnown ? card : null;
             }
-            facts.Show(map.Facts);
+            facts.Show(map.Facts, isKnown);
             map.Refresh();
             foreach (var row in rows)
             {

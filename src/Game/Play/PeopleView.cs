@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Goods;
 using Terra.Game.People;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
@@ -10,6 +11,7 @@ using Terra.Play.Work;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -247,7 +249,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         // A drink has no jar, and the bread of a meal is in the right hand. A log goes from the arms into the fire.
         var load = deed is Deed.Eat or Deed.Drink ? Load.None
             : deed == Deed.Kindle ? Load.Log
-            : Motions.LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
+            : Motions.LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load, Culture.OfThing(world, person));
         float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;

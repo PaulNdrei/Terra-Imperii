@@ -124,10 +124,8 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
 
         // The neighbor explains at least a half of the change.
         bool IsMost(Func<GoodsLog, Amounts> of) =>
-            Value(of(past.Now.Goods)) - Value(of(past.First.Goods)) is > 0 and var moved && moved * 2 >= Math.Abs((long)change) * past.Now.People * Needs.FoodPerDay / 100;
+            Needs.FoodIn(of(past.Now.Goods)) - Needs.FoodIn(of(past.First.Goods)) is > 0 and var moved && moved * 2 >= Math.Abs((long)change) * past.Now.People * Needs.FoodPerDay / 100;
     }
-
-    private static long Value(Amounts goods) => ((long)goods[Good.Bread] * Needs.FoodIn(Good.Bread)) + ((long)goods[Good.Grain] * Needs.FoodIn(Good.Grain));
 
     private string ComparedDays(int change)
     {

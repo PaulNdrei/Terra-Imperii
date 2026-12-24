@@ -177,9 +177,9 @@ public sealed class AchievementTests
     {
         var world = Empty();
         var person = Person(world);
-        world.Set(person, new Skills(6_000, 6_000, 0, 0, 0, 0));
+        world.Set(person, Skills.None.After(Skill.Woodcutting, 6_000).After(Skill.Quarrying, 6_000));
         Assert.Equal(new Progress(50, 80), Of(world, Achievement.Master));
-        world.Set(person, new Skills(0, 0, 0, 0, 24_000, 0));
+        world.Set(person, Skills.None.After(Skill.Baking, 24_000));
         Assert.True(Of(world, Achievement.Master).IsDone);
     }
 
@@ -261,7 +261,7 @@ public sealed class AchievementTests
                 var person = Their(Person(world, new Mood(100, MoodReasons.None)));
                 world.Set(person, new Job(place.Id, false));
                 world.Set(person, new Resident(place.Id));
-                world.Set(person, new Skills(24_000, 0, 0, 0, 0, 0));
+                world.Set(person, Skills.None.After(Skill.Woodcutting, 24_000));
                 world.Set(place, new Household(3, false, 10, true, true));
             }
         }

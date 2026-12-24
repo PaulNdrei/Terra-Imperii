@@ -73,7 +73,8 @@ public sealed class Beacon : IDisposable
     /// <param name="version">The version of the game.</param>
     /// <param name="port">The port of its door.</param>
     /// <param name="listens">The port for the questions.</param>
-    public Beacon(Host host, string version, int port, int listens = TcpWire.Port)
+    /// <param name="only">Hears only this address of the computer, or all of them without it.</param>
+    public Beacon(Host host, string version, int port, int listens = TcpWire.Port, IPAddress? only = null)
     {
         (_host, _version, _port) = (host, version, port);
 
@@ -81,7 +82,7 @@ public sealed class Beacon : IDisposable
         _socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
         try
         {
-            _socket.Bind(new IPEndPoint(IPAddress.Any, listens));
+            _socket.Bind(new IPEndPoint(only ?? IPAddress.Any, listens));
         }
         catch (SocketException)
         {
@@ -137,14 +138,17 @@ public sealed class Beacon : IDisposable
 }
 
 /// <summary>Asks all computers of the local network for games.</summary>
-public sealed class Finder(int port = TcpWire.Port, TimeProvider? time = null) : IDisposable
+/// <param name="port">The port for the questions.</param>
+/// <param name="time">The clock.</param>
+/// <param name="only">Asks only this address, or all networks without it.</param>
+public sealed class Finder(int port = TcpWire.Port, TimeProvider? time = null, IPAddress? only = null) : IDisposable
 {
     private const double SecondsBetweenQuestions = 1;
     private const double SecondsToForget = 4;
     private const int MostGames = 30;
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
-    private readonly Socket _socket = Beacon.Udp();
+    private readonly Socket _socket = Bound(only);
     private readonly Dictionary<long, (FoundGame Game, long Seen)> _games = [];
     private long? _asked;
 
@@ -154,7 +158,7 @@ public sealed class Finder(int port = TcpWire.Port, TimeProvider? time = null) :
         if (_asked is not { } last || _time.GetElapsedTime(last).TotalSeconds >= SecondsBetweenQuestions)
         {
             _asked = _time.GetTimestamp();
-            foreach (var place in Places())
+            foreach (var place in only is null ? Places() : [only])
             {
                 Ask(place);
             }
@@ -179,6 +183,16 @@ public sealed class Finder(int port = TcpWire.Port, TimeProvider? time = null) :
 
     /// <summary>The addresses of this computer in its local networks. A player can read one to a friend.</summary>
     public static IReadOnlyList<string> OwnAddresses() => [.. Networks().Select(item => $"{item.Address}")];
+
+    private static Socket Bound(IPAddress? only)
+    {
+        var socket = Beacon.Udp();
+        if (only is not null)
+        {
+            socket.Bind(new IPEndPoint(only, 0));
+        }
+        return socket;
+    }
 
     private void Ask(IPAddress place)
     {

@@ -21,7 +21,7 @@ internal static class LifeCharts
                     Bars("died", false, 2, now => LifeSentences.Deaths(now.Log)), Bars("left", false, 3, now => now.Log.Left)])],
             LifePage.Food => [
                 Make("Food", words.Food(), [Line("days", 0, now => now.FoodDays)], unit: 100),
-                Goods(Good.Bread), Goods(Good.Grain), Goods(Good.Wood)],
+                .. GoodKinds.Foods.Select(Goods), Goods(Good.Wood)],
             LifePage.Work => [
                 Make("Work", words.Work(), [Line("workers", 0, now => now.Workers), Line("free", 1, now => now.Free), Line("idle", 2, now => now.Idle)])],
             _ => [Make("Mood", words.Mood(), [Line("mood", 0, now => now.Mood)])],

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Godot;
 using Terra.Game.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 
 namespace Terra.Game.Goods;
@@ -14,7 +15,7 @@ namespace Terra.Game.Goods;
 internal readonly record struct Shelf(Transform3D Place, Form Form, int Blocks, bool OnGround)
 {
     /// <summary>More units have no room, so the picture leaves them out.</summary>
-    public int Most(Good good) => Stacks.Most(good, Form) * Blocks;
+    public int Most(GoodLook look) => Stacks.Most(look, Form) * Blocks;
 }
 
 /// <summary>
@@ -32,15 +33,17 @@ internal sealed partial class StockPlaces
     private readonly Dictionary<(Good Good, bool IsSite), Shelf> _shelves = [];
     private readonly Transform3D _store;
     private readonly Rect2 _ground;
+    private readonly Civilization _builders;
 
     /// <param name="places">The markers of the model on its site.</param>
     /// <param name="ground">The ground that the model covers.</param>
-    public StockPlaces(ModelPlaces places, Rect2 ground)
+    /// <param name="builders">The people who built it. Their own look of a good can have another pile.</param>
+    public StockPlaces(ModelPlaces places, Rect2 ground, Civilization builders)
     {
-        (_store, _ground) = (At(places["Store"].Origin), ground);
+        (_store, _ground, _builders) = (At(places["Store"].Origin), ground, builders);
         foreach (var (name, place) in places.All.Where(item => IsStock(item.Key)))
         {
-            var (good, isSite, form, blocks) = Read(name);
+            var (good, isSite, form, blocks) = Read(name, builders);
             var at = isSite ? BesideWalls(place) : place.Origin;
             _shelves.Add((good, isSite), new(new(place.Basis.Orthonormalized(), at), form, blocks, at.Y < LowestFloor));
         }
@@ -49,15 +52,15 @@ internal sealed partial class StockPlaces
     public Shelf Of(Good good, bool isSite) =>
         _shelves.TryGetValue((good, isSite), out var shelf) ? shelf
         : isSite ? Site(good)
-        : new(_store, Stacks.Loose(good), 1, false);
+        : new(_store, Usual(good, false, _builders), 1, false);
 
     public static bool IsStock(string marker) => marker.StartsWith("Stock", StringComparison.Ordinal) || marker.StartsWith("Site", StringComparison.Ordinal);
 
     /// <summary>
     /// The good and the form of a marker. `StockWood_3x1x8_posts_apart120_blocks4` is wood in the building, in blocks of 3
-    /// wide, 1 deep and 8 high. `SiteStone` is stone beside the site, in the usual form.
+    /// wide, 1 deep and 8 high. `SiteStone` is stone beside the site, in the usual form of the builders.
     /// </summary>
-    public static (Good Good, bool IsSite, Form Form, int Blocks) Read(string marker)
+    public static (Good Good, bool IsSite, Form Form, int Blocks) Read(string marker, Civilization builders)
     {
         if (Mark().Match(marker) is not { Success: true } match || !Enum.TryParse<Good>(match.Groups["good"].Value, out var good))
         {
@@ -65,7 +68,7 @@ internal sealed partial class StockPlaces
         }
         int Number(string name, int usual) => match.Groups[name] is { Success: true } found ? int.Parse(found.Value, CultureInfo.InvariantCulture) : usual;
         var isSite = match.Groups["kind"].Value == "Site";
-        var usual = Usual(good, isSite);
+        var usual = Usual(good, isSite, builders);
         var form = !match.Groups["wide"].Success ? usual : new Form(Number("wide", 1), Number("deep", 1), Number("high", 1), match.Groups["posts"].Success)
         {
             Units = Number("each", 0),
@@ -77,13 +80,13 @@ internal sealed partial class StockPlaces
     [GeneratedRegex(@"^(?<kind>Stock|Site)(?<good>[A-Z][A-Za-z]+)(_(?<wide>\d+)x(?<deep>\d+)x(?<high>\d+)(?<posts>_posts)?(_apart(?<apart>\d+))?(_each(?<each>\d+))?(_bend(?<bend>\d+))?(_blocks(?<blocks>\d+))?)?$")]
     private static partial Regex Mark();
 
-    private static Form Usual(Good good, bool isSite) => isSite && good == Good.Stone ? SiteStone : Stacks.Loose(good);
+    private static Form Usual(Good good, bool isSite, Civilization builders) => isSite && good == Good.Stone ? SiteStone : GoodLooks.Of(good, builders).Loose;
 
     // At the front, where the carriers come from and where no rope is. The stones lie beside the wood.
     private Shelf Site(Good good)
     {
         var x = good == Good.Stone ? Mathf.Max(_ground.End.X - 4.05f, _ground.Position.X + 1.2f) : _ground.End.X - 1.4f;
-        return new(At(new(x, 0, _ground.End.Y + 0.3f)), Usual(good, true), 1, true);
+        return new(At(new(x, 0, _ground.End.Y + 0.3f)), Usual(good, true, _builders), 1, true);
     }
 
     // A smaller model has the same goods beside it. So the way from the corner of its walls stays the same in metres.

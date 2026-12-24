@@ -47,7 +47,7 @@ internal sealed class BuildingModel
         var roof = Fit * _parts["Roof"].GetAabb();
         Height = roof.End.Y;
         Room = new Rect2(roof.Position.X, roof.Position.Z, roof.Size.X, roof.Size.Z).Grow(-Eave);
-        Stock = new(Places, Ground);
+        Stock = new(Places, Ground, builders);
     }
 
     /// <summary>The name of the file, such as "egypt/house".</summary>

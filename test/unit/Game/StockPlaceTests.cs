@@ -34,7 +34,7 @@ public sealed class StockPlaceTests
         {
             foreach (var (good, most) in Limits(type, builders, isSite))
             {
-                Assert.True(stock.Of(good, isSite).Most(good) >= most, $"{most} {good} do not fit. Site: {isSite}.");
+                Assert.True(stock.Of(good, isSite).Most(GoodLooks.Of(good, builders)) >= most, $"{most} {good} do not fit. Site: {isSite}.");
             }
         }
     }
@@ -62,7 +62,7 @@ public sealed class StockPlaceTests
     public void The_goods_stay_on_the_own_ground(BuildingType type, Civilization builders)
     {
         var (half, stock) = (new Vector2(BuildingKinds.Of(type, builders).Width, BuildingKinds.Of(type, builders).Depth), Read(type, builders).Stock);
-        foreach (var (_, box) in Limits(type, builders, false).SelectMany(item => Boxes(stock, item.Good, item.Most, false)))
+        foreach (var (_, box) in Limits(type, builders, false).SelectMany(item => Boxes(stock, builders, item.Good, item.Most, false)))
         {
             Assert.InRange(Math.Abs(box.Middle.X), 0, half.X + 0.1f);
             Assert.InRange(Math.Abs(box.Middle.Z), 0, half.Y + 0.1f);
@@ -72,17 +72,20 @@ public sealed class StockPlaceTests
     [Fact]
     public void The_name_of_a_marker_says_how_the_goods_stand()
     {
-        Assert.Equal((Good.Wood, false, new Form(3, 1, 8, true, 1.2f), 4), StockPlaces.Read("StockWood_3x1x8_posts_apart120_blocks4"));
-        Assert.Equal((Good.Grain, false, new Form(6, 3, 2, Units: 3), 1), StockPlaces.Read("StockGrain_6x3x2_each3"));
-        Assert.Equal((Good.Water, false, new Form(8, 1, 1, Bend: 1.38f), 1), StockPlaces.Read("StockWater_8x1x1_bend138"));
-        Assert.Equal((Good.Wood, true, Stacks.Loose(Good.Wood), 1), StockPlaces.Read("SiteWood"));
+        Assert.Equal((Good.Wood, false, new Form(3, 1, 8, true, 1.2f), 4), StockPlaces.Read("StockWood_3x1x8_posts_apart120_blocks4", Civilization.Rome));
+        Assert.Equal((Good.Grain, false, new Form(6, 3, 2, Units: 3), 1), StockPlaces.Read("StockGrain_6x3x2_each3", Civilization.Rome));
+        Assert.Equal((Good.Water, false, new Form(8, 1, 1, Bend: 1.38f), 1), StockPlaces.Read("StockWater_8x1x1_bend138", Civilization.Rome));
+        Assert.Equal((Good.Wood, true, GoodLooks.Wood.Loose, 1), StockPlaces.Read("SiteWood", Civilization.Rome));
+
+        // Without a form, it is the usual pile of the people who built it.
+        Assert.All(Enum.GetValues<Civilization>(), people => Assert.Equal(GoodLooks.Of(Good.Bread, people).Loose, StockPlaces.Read("StockBread", people).Form));
     }
 
     [Theory]
     [InlineData("StockGold")]
     [InlineData("StockWood_3x1")]
     [InlineData("StockWood_3x1x8_post")]
-    public void A_wrong_name_is_an_error(string marker) => Assert.Contains(marker, Assert.Throws<FormatException>(() => StockPlaces.Read(marker)).Message, StringComparison.Ordinal);
+    public void A_wrong_name_is_an_error(string marker) => Assert.Contains(marker, Assert.Throws<FormatException>(() => StockPlaces.Read(marker, Civilization.Rome)).Message, StringComparison.Ordinal);
 
     [Fact]
     public void A_marker_places_a_good_and_only_the_height_of_the_land_is_the_land()
@@ -94,7 +97,7 @@ public sealed class StockPlaceTests
             ["Store"] = new(Basis.Identity, new(0, 0.2f, 4)),
             ["StockWood_2x1x4_posts"] = new(quarter, new(2, 0, 6)),
             ["StockBread_1x1x2"] = new(Basis.Identity, new(2, 0.1f, 6)),
-        }, fit), new(-5, -5, 10, 10));
+        }, fit), new(-5, -5, 10, 10), Civilization.Rome);
         var (wood, bread, tool) = (stock.Of(Good.Wood, false), stock.Of(Good.Bread, false), stock.Of(Good.Tool, false));
         Assert.True(wood.Place.IsEqualApprox(new(quarter, new(2, 0, 3))), "The place moves with the model, but a log keeps its size.");
         Assert.Equal((true, false), (wood.OnGround, bread.OnGround));
@@ -108,7 +111,7 @@ public sealed class StockPlaceTests
     public void The_goods_of_a_site_keep_their_distance_to_the_walls_when_the_model_is_smaller()
     {
         var markers = new Dictionary<string, Transform3D> { ["Store"] = Transform3D.Identity, ["SiteWood"] = new(Basis.Identity, new(8, 0, 11)) };
-        var small = new StockPlaces(new(markers, new(Basis.FromScale(Vector3.One * 0.5f), Vector3.Zero)), new(-5, -5, 10, 10));
+        var small = new StockPlaces(new(markers, new(Basis.FromScale(Vector3.One * 0.5f), Vector3.Zero)), new(-5, -5, 10, 10), Civilization.Rome);
         Assert.True(small.Of(Good.Wood, true).Place.Origin.IsEqualApprox(new(3, 0, 6)), "It is 2 m left of the corner and 1 m before it.");
     }
 
@@ -125,7 +128,7 @@ public sealed class StockPlaceTests
     private static void Check(BuildingType type, Civilization builders, StockPlaces stock, bool isSite, List<Vector3[]> things)
     {
         List<string> found = [];
-        var all = Limits(type, builders, isSite).SelectMany(item => Boxes(stock, item.Good, item.Most, isSite)).ToList();
+        var all = Limits(type, builders, isSite).SelectMany(item => Boxes(stock, builders, item.Good, item.Most, isSite)).ToList();
         foreach (var (good, box) in all)
         {
             var reach = box.Half.Length();
@@ -139,11 +142,11 @@ public sealed class StockPlaceTests
     }
 
     /// <summary>The goods of a full building, each one as a box.</summary>
-    internal static IEnumerable<(Good Good, Box Box)> Boxes(StockPlaces stock, Good good, int amount, bool isSite)
+    internal static IEnumerable<(Good Good, Box Box)> Boxes(StockPlaces stock, Civilization builders, Good good, int amount, bool isSite)
     {
         var shelf = stock.Of(good, isSite);
         var stack = shelf.OnGround ? shelf.Place.Translated(new(0, Skin, 0)) : shelf.Place;
-        foreach (var unit in Stacks.Of(good, amount, 5, shelf.Form))
+        foreach (var unit in Stacks.Of(GoodLooks.Of(good, builders), amount, 5, shelf.Form))
         {
             var place = stack * unit.Place;
 
@@ -175,7 +178,7 @@ public sealed class StockPlaceTests
         var fit = BuildingModel.Fitted(type, builders, body, model.Box("Roof"), model.Markers);
         var box = fit * body;
         var ground = new Rect2(box.Position.X, box.Position.Z, box.Size.X, box.Size.Z);
-        return (model, fit, ground, new(new(model.Markers, fit), ground));
+        return (model, fit, ground, new(new(model.Markers, fit), ground, builders));
     }
 
     // The rules say it, so a new limit in the rules needs a new place here.

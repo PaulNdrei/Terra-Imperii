@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Terra.Sim.Saves;
 
 namespace Terra.Sim.Tests.Saves;
 
@@ -32,13 +33,7 @@ internal static class Samples
         }
         if (type.IsArray)
         {
-            // The amounts of the goods need one number for each good.
-            var items = Array.CreateInstance(type.GetElementType()!, Goods.GoodKinds.Count);
-            for (var i = 0; i < items.Length; i++)
-            {
-                items.SetValue(Of(type.GetElementType()!, ref number), i);
-            }
-            return items;
+            return List(type, 8, ref number);
         }
         if (type.IsAbstract)
         {
@@ -47,9 +42,22 @@ internal static class Samples
         var thing = RuntimeHelpers.GetUninitializedObject(type);
         foreach (var field in Fields(type))
         {
-            field.SetValue(thing, Of(Nullable.GetUnderlyingType(field.FieldType) ?? field.FieldType, ref number));
+            // A list by name needs one number for each name.
+            field.SetValue(thing, field.GetCustomAttribute<ByNameAttribute>() is { } byName
+                ? List(field.FieldType, Enum.GetValues(byName.Names).Length, ref number)
+                : Of(Nullable.GetUnderlyingType(field.FieldType) ?? field.FieldType, ref number));
         }
         return thing;
+    }
+
+    private static Array List(Type type, int length, ref int number)
+    {
+        var items = Array.CreateInstance(type.GetElementType()!, length);
+        for (var i = 0; i < items.Length; i++)
+        {
+            items.SetValue(Of(type.GetElementType()!, ref number), i);
+        }
+        return items;
     }
 
     public static string Text(object? thing) => thing switch

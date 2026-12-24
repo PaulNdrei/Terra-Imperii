@@ -7,9 +7,10 @@ namespace Terra.Game.Interface;
 /// <summary>The colors, the letters and the boxes of the panels. The colors come from the civilization of the city.</summary>
 internal static class Style
 {
-    public static readonly Color Good = new("5d7a2c");
-    public static readonly Color Care = new("c07f16");
-    public static readonly Color Bad = new("b03a24");
+    // For a text and a small sign. A bar takes a brighter one from BarOf.
+    public static readonly Color Good = new(StateColors.Good);
+    public static readonly Color Care = new(StateColors.Care);
+    public static readonly Color Bad = new(StateColors.Bad);
 
     /// <summary>The color of another city, as on its flags.</summary>
     public static readonly Color Neighbor = new("2f6fb0");
@@ -133,6 +134,9 @@ internal static class Style
 
     /// <summary>Green, amber or red.</summary>
     public static Color Of(Level level) => level switch { Level.Bad => Bad, Level.Low => Care, _ => Good };
+
+    /// <summary>The color of a bar or another large form.</summary>
+    public static Color BarOf(Level level) => new(level switch { Level.Bad => StateColors.BadBar, Level.Low => StateColors.CareBar, _ => StateColors.GoodBar });
 
     /// <summary>A face for a mood.</summary>
     public static Sign FaceOf(Level level) => level switch { Level.Bad => Sign.Sad, Level.Low => Sign.Calm, _ => Sign.Happy };

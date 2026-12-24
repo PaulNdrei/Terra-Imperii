@@ -24,7 +24,7 @@ Only `bun run music` needs this. The finished music is in the repository, so the
 Only `bun run maps` needs this. The finished maps are in the repository.
 
 - **Python 3.10 or newer with numpy,** as for the music. `bun run check` runs the tests of the maps with it too.
-- **.NET and Godot:** the game paints the pictures of the cards.
+- **.NET and Godot:** the game draws the maps and the pictures of the cards.
 - **Network:** `www.ngdc.noaa.gov` and `storage.googleapis.com`. The large files go in `~/.terra-imperii/sources`. Set `TERRA_SOURCES` to use another folder.
 
 ## Cloud machine

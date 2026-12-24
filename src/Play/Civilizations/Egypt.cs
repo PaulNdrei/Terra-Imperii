@@ -1,3 +1,4 @@
+using Terra.Play.Maps.Drawing;
 using Terra.Sim.Buildings;
 
 namespace Terra.Play.Civilizations;
@@ -24,6 +25,7 @@ internal static class Egypt
     {
         Grave = "egypt/grave",
         Clothes = Clothes.Egyptian,
+        Map = MapStyle.Papyrus,
         SpecialGoods = ["Papyrus", "Linen"],
         SpecialKnowledge = ["Shaduf", "FinestLinen", "GreatStoneTemples", "PapyrusSheets"],
     };

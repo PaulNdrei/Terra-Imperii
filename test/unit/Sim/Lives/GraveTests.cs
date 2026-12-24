@@ -10,7 +10,9 @@ using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Water;
 using Terra.Sim.Work;
@@ -64,6 +66,20 @@ public sealed class GraveTests
         town.World.Set(grave, new Cell(15, 10).Center);
         var way = CanalRoute.Between(town.World, new(4, 10), new(30, 10))!;
         Assert.Equal((Refusal.None, 29), (Canals.Check(town.World, way), way.Count));
+    }
+
+    [Fact]
+    public void A_plan_of_a_computer_city_does_not_know_a_grave_in_the_fog()
+    {
+        var town = new SmallTown(96);
+        var city = town.City(80, 80);
+        town.Building(BuildingType.Hut, 80, 80).For(town, city);
+        Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
+        var grave = town.World.Create();
+        town.World.Set(grave, new Grave(new(1, Sex.Male, 0), 0, 0, DeathCause.OldAge, 0, 0, Civilization.Rome, false, 1));
+        town.World.Set(grave, new Cell(11, 11).Center);
+        var hut = new Building(BuildingType.Hut, 10, 10, 0);
+        Assert.Equal((Refusal.None, Refusal.GraveInTheWay), (Placement.Check(town.World, hut, city, asKnown: true), Placement.Check(town.World, hut, city)));
     }
 
     private static int Apart(SmallTown town, Entity person, Position place)

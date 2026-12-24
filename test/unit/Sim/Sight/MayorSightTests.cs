@@ -161,8 +161,8 @@ public sealed class MayorSightTests
         }
         HasFog(town, city);
         WaitsForTheLook(town, city, BuildingType.WoodCamp, 500);
-        town.Run(400);
-        Assert.Null(Find(town, city, BuildingType.WoodCamp));
+        town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, Calendar.TicksPerDay);
+        Assert.True(town.World.Get<Building>(Find(town, city, BuildingType.WoodCamp)!.Value).Column < 98);
     }
 
     // Beside the trees, the own bank is steep. Its flat ground is far away, and the flat ground over the river is near.

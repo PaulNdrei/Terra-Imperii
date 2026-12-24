@@ -48,8 +48,10 @@ public sealed class Mayor(string name)
     public bool DigsCanals { get; init; }
 
     /// <summary>
-    /// The walk from a store to a new building is this much longer than the mayor expects, at most. 10 is one cell of flat
-    /// grass. With 0, the mayor counts only the straight line, and that can lead over a river.
+    /// A new building is only a little farther from the stores on foot than it looks: this much, at most. 10 is one cell of
+    /// flat grass. A camp may be so much farther than its trees, and a building near the middle so much farther than the
+    /// edge of the town. When no place is so near, the mayor takes a farther one. The camp and the quarry also look for the
+    /// shortest walk. With 0, the mayor counts only the straight line, and that can lead over a river.
     /// </summary>
     public int MostDetour { get; init; }
 }

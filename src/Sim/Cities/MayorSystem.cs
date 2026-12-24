@@ -170,7 +170,8 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
         private bool Farm()
         {
-            // The own bank can have room for the building and no soil for its field. So look at all of it before the other bank.
+            // The own bank can have room for the building and no soil for its field. So try some near places first, and then the
+            // same without the limit of the walk. This tries one place for each distance, so it can miss good soil.
             return (mayor.MostDetour > 0 ? Farm(MiddleWalk) : null) ?? Farm(FlowField.NoWay) ?? false;
         }
 
@@ -255,11 +256,12 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                     + (100 * _buildings.Count(other => other.Building.Type == BuildingType.WoodCamp
                         && Math.Abs(other.Building.Column - item.Cell.C) + Math.Abs(other.Building.Row - item.Cell.R) < 2 * Grove))))
                 .OrderBy(item => item.Score).ThenBy(item => item.Cell.R).ThenBy(item => item.Cell.C).Take(3).ToArray();
-            bool Begin(Cell trees, int farthest) => Near(BuildingType.WoodCamp, trees, 0, 12, farthest) is { } place
+            // As with each other building: while somebody looks at the best place, no other one begins.
+            bool Begin(Cell trees, int farthest) => !(mayor.MostDetour > 0 && _isLooking) && Near(BuildingType.WoodCamp, trees, 0, 12, farthest) is { } place
                 && Found(place, new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn));
-            // A camp on the other bank is still better than none, but not while somebody looks at a place on the own bank.
+            // A camp on the other bank is still better than none.
             return (mayor.MostDetour > 0 && best.Any(item => Begin(item.Cell, item.Way + mayor.MostDetour)))
-                || (!(mayor.MostDetour > 0 && _isLooking) && best.Any(item => Begin(item.Cell, FlowField.NoWay)));
+                || best.Any(item => Begin(item.Cell, FlowField.NoWay));
         }
 
         // What the mayor thinks of the way home.
@@ -280,7 +282,8 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         // The longest walk to a store from a place that the mayor calls near.
         private int MiddleWalk => (10 * Farthest) + mayor.MostDetour;
 
-        // A place over the river looks near, so it is only for a city that has no other.
+        // The first place in the squares around the middle, and not the one with the shortest walk. A place over the river
+        // looks near, so it is only for a city that has no other.
         private Building? NearMiddle(BuildingType type, int from) =>
             (mayor.MostDetour == 0 ? null : Near(type, middle, from, Farthest, MiddleWalk)) ?? Near(type, middle, from, Farthest);
 

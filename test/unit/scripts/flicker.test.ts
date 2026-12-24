@@ -68,8 +68,8 @@ test.each(names.filter((name) => name.startsWith("road-")))("no face of %s flick
 // The pieces of one span lie together in the game.
 test.each(bridges)("no face of %s flickers", (name) => {
   for (const number of [1, 2, 3]) {
-    const piles = `Piles${number === 3 ? 1 : number}`;
-    const span = [piles, "Beams", `Floor${number}`, `Rail${number}`];
+    const kind = number === 3 ? 1 : number;
+    const span = [`Piles${kind}`, `Cap${kind}`, "Beams", `Floor${number}`, `Rail${number}`];
     expect(words(flickers(open(name, span), span))).toEqual([]);
   }
   expect(words(flickers(open(name, ["RampFloor", "RampRail", "Heads"])))).toEqual([]);

@@ -47,6 +47,18 @@ One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` wi
 
 `Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. The paths of all cities are in it, and no screen draws the fog yet. The one that will must also hide the paths that the city never saw.
 
+## Bridges and other floors over the ground
+
+A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `Length` in the world. No rule asks for the type, so a new kind of bridge is a new row with a model. `Crossings.Plan` finds the banks from any cell before the water. The order, the plan at the pointer and the tests all use it.
+
+- **The ways**: `CostMap.Pave` puts the floor in the map of the ways. Two bits of each cell say along which axis its floor goes, so people come on it only at its ends. The third value of these bits is free for the floor of a city wall (#248).
+- **The height**: `Floors.HeightAt` in the rules. On the screen, use `LandView.FloorAt` for the feet, and `WaterAt` for the water below a bridge.
+- **The work**: `Play/Build/DeckWork` says which piece stands at each moment, and where the builders stand. In the rules, they stand on the first cell. `Game/Play/DeckWays` brings the body to the end of the floor and back.
+- **The model** has pieces and no fixed size. `Game/Buildings/DeckPieces` bends them along the bridge, and it moves only the points. So a long thing in the model needs many points along its length.
+- **The river**: `LandView.StirAt` makes the foam at a thing that stands in the water.
+
+`--scene=crossing` shows a bridge with homes on the other bank, and `--bridge=400` stops the work there.
+
 ## Combat
 
 `Sim/Combat` has the rules of a fight, and no screen shows them yet. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.

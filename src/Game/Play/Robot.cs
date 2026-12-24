@@ -281,6 +281,11 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Door(world.Ours<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
             case "ripe":
                 return Ripe();
+            case "bank":
+                // `bank:0` and `bank:1` are the two ends of a bridge that nobody has ordered yet.
+                var wanted = DemoBridge.Find(world)!;
+                var cell = number == 0 ? wanted.Entrance : (wanted with { Turn = (wanted.Turn + 2) % 4 }).Entrance;
+                return new(cell.Center.X / 1000f, cell.Center.Z / 1000f);
             case "bridge":
                 // `bridge:-4,2` is a place beside its middle.
                 var bridge = world.Ours<Building>().First(item => item.Component.Kind.Deck != null).Component.Middle;

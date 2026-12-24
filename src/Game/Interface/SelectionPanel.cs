@@ -127,7 +127,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             parts.Add(Home(entity));
         }
-        else if (kind.Type != BuildingType.Road)
+        else if (kind.Thing != Thing.Building || !World.Get<Building>(entity).Kind.Open)
         {
             parts.Add(Stock(entity));
         }

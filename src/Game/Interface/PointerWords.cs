@@ -96,7 +96,8 @@ internal sealed partial class PointerWords : Control
         {
             (_counted, _trees) = (draft, draft.Trees(_play.World));
         }
-        _title.Text = BuildingWords.Name(_play.World, Texts, draft.Building);
+        var name = BuildingWords.Name(_play.World, Texts, draft.Building);
+        _title.Text = draft.Fits && draft.Building.Kind.Deck is not null ? Texts["place.long", name, draft.Building.Length * Terra.Sim.Terrain.Land.CellSize / 1000] : name;
         _state.Text = !draft.Fits ? Texts[Response.KeyOf(draft.Reason)]
             : _placer.Host is { } city ? Texts["place.foreign", RelationWords.Name(_play.World, city)]
             : draft.Bad.Count > 0 ? Texts["place.partly", draft.Bad.Count]
@@ -106,7 +107,7 @@ internal sealed partial class PointerWords : Control
         _state.AddThemeColorOverride("font_color", !draft.Fits ? Style.Bad : _placer.Host is null ? Style.Good : Style.Care);
         var cost = draft.Building.Kind.Cost;
         var all = Terra.Sim.Goods.GoodKinds.All.Aggregate(Terra.Sim.Goods.Amounts.Empty, (sum, good) => sum.With(good, cost[good] * Math.Max(1, draft.Copies)));
-        var missing = BuildMenu.Missing(_play.World, Culture.DesignOf(_play.World, draft.Building), Math.Max(1, draft.Copies));
+        var missing = BuildMenu.Missing(_play.World, cost, Math.Max(1, draft.Copies));
         _price.Text = missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : Texts["price", BuildingWords.Price(Texts, all)];
         _price.AddThemeColorOverride("font_color", missing.Total > 0 ? Style.Terracotta : Style.SoftInk);
         _help.Text = Texts[Placer.HasDrag(type) ? "place.help-drag" : "place.help"];

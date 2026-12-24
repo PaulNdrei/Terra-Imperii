@@ -18,7 +18,7 @@ public sealed record Barred;
 public static class Crossings
 {
     // The player can begin to drag this many cells before the water.
-    private const int Before = 16;
+    private const int Before = 4;
 
     /// <summary>The bridge over the water in front of a cell. Its ends stand on the first dry cells.</summary>
     /// <param name="world">The world.</param>

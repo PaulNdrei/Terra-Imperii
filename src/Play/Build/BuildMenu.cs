@@ -28,12 +28,12 @@ public static class BuildMenu
     public const string LearnedPage = "Learned";
 
     /// <summary>These wait for their page, their controls or their models. With them, they get a key.</summary>
-    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.Footbridge, BuildingType.School, BuildingType.TrainingGround, BuildingType.Sheepfold, BuildingType.Weaver];
+    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School, BuildingType.TrainingGround, BuildingType.Sheepfold, BuildingType.Weaver];
 
     /// <summary>The pages with the buildings of all peoples. A building has the same key everywhere.</summary>
     public static IReadOnlyList<MenuPage> Pages { get; } =
     [
-        // First row: home and streets. Second row: material and grain. Third row: bread.
+        // First row: home and streets. Second row: material, grain and the way over the river. Third row: bread.
         new("Village",
         [
             ('Q', BuildingType.Hut),
@@ -43,6 +43,7 @@ public static class BuildMenu
             ('A', BuildingType.WoodCamp),
             ('S', BuildingType.Quarry),
             ('D', BuildingType.Farm),
+            ('F', BuildingType.Footbridge),
             ('Z', BuildingType.Mill),
             ('X', BuildingType.Bakery),
         ]),
@@ -79,9 +80,11 @@ public static class BuildMenu
     public static BuildingKind KindOf(World world, Design design) => BuildingKinds.Of(design.Type, design.People ?? Culture.Of(world));
 
     /// <summary>The units that the city does not have now. The player can build anyway, and the site waits.</summary>
-    public static Amounts Missing(World world, Design design, int copies = 1)
+    public static Amounts Missing(World world, Design design, int copies = 1) => Missing(world, KindOf(world, design).Cost, copies);
+
+    /// <summary>The same for a plan that has its own price, such as a long bridge.</summary>
+    public static Amounts Missing(World world, Amounts cost, int copies = 1)
     {
-        var cost = KindOf(world, design).Cost;
         var there = Goods.CityGoods.Free(world);
         return GoodKinds.All.Aggregate(
             Amounts.Empty,

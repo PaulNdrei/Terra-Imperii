@@ -178,7 +178,7 @@
   "about.Bakery": "Hornea pan con harina y agua. Necesita un pozo y un molino.",
   "about.Well": "Aquí bebe la gente, y el pan necesita su agua.",
   "about.Road": "La gente anda más deprisa por un camino. Las sendas en la hierba muestran por dónde pasa más. Arrastra para dibujarlo.",
-  "about.Footbridge": "La gente cruza el agua por él, también con carga. Arrastra de una orilla a la otra.",
+  "about.Footbridge": "La gente cruza el agua por él, también con carga. Cada 2 m lleva 2 de madera. Arrastra de una orilla a la otra.",
   "about.BrickHouse": "Un hogar mejor para seis personas. Las hace más felices que un hogar pequeño.",
   "about.BrickHouse@Egypt": "Una villa con jardín para seis personas. Las hace más felices que un hogar pequeño.",
   "about.Temple": "La gente que vive cerca es más feliz.",
@@ -422,6 +422,7 @@
 
   "place.fits": "Aquí cabe bien",
   "place.help": "Clic: construir · [Rotate]: girar · Mayús: varios · Esc: salir",
+  "place.long": "{0}, {1} m de largo",
   "place.help-drag": "Clic y arrastrar · Mayús: varios · Esc: salir",
   "place.trees": "Antes hay que cortar {0} árboles",
   "place.trees.one": "Antes hay que cortar {0} árbol",

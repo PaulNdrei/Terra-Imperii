@@ -178,7 +178,7 @@
   "about.Bakery": "Bakes bread from flour and water. It needs a well and a mill.",
   "about.Well": "People drink here, and bread needs its water.",
   "about.Road": "People walk faster on a road. Paths in the grass show where they walk most. Drag to draw it.",
-  "about.Footbridge": "People cross the water on it, also with loads. Drag from one bank to the other one.",
+  "about.Footbridge": "People cross the water on it, also with loads. Each 2 m takes 2 wood. Drag from one bank to the other one.",
   "about.BrickHouse": "A better home for six people. It makes them happier than a small home.",
   "about.BrickHouse@Egypt": "A villa with a garden, for six people. It makes them happier than a small home.",
   "about.Temple": "People who live near it are happier.",
@@ -422,6 +422,7 @@
 
   "place.fits": "It fits here",
   "place.help": "Click: build · [Rotate]: turn · Shift: several · Esc: leave",
+  "place.long": "{0}, {1} m long",
   "place.help-drag": "Click and drag · Shift: several · Esc: leave",
   "place.trees": "People must cut {0} trees first",
   "place.trees.one": "People must cut {0} tree first",

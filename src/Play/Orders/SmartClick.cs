@@ -34,7 +34,7 @@ public sealed class SmartClick(World world)
         var adults = people.Where(id => Kind.Of(world, id).Thing == Thing.Adult).ToList();
         target = Kind.Owner(world, target);
         var kind = Kind.Of(world, target);
-        var place = kind.Thing is Thing.None || kind is { Thing: Thing.Building, Type: BuildingType.Road }
+        var place = kind.Thing is Thing.None || (kind.Thing == Thing.Building && world.Get<Building>(new(target)).Kind.Open)
             ? Cell.Of(ground)
             : Reach.Goal(world, new(target));
         if (kind.Thing is not (Thing.Adult or Thing.Child or Thing.Stone))

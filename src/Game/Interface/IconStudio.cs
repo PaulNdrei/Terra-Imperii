@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Goods;
+using Terra.Play.Build;
 using Terra.Game.People;
 using Terra.Game.Shell;
 using Terra.Sim.Buildings;
@@ -45,7 +46,7 @@ internal sealed partial class IconStudio : Node
     public Texture2D Of(Building building) => Of(building.Type, building.Builders);
 
     private ImageTexture Of(BuildingType type, Civilization builders) => Photo(
-        (type, builders), () => type == BuildingType.Road ? Road() : House(BuildingModel.Of(type, builders)), type == BuildingType.Road ? 0.75f : 0.6f);
+        (type, builders), () => type == BuildingType.Road ? Road() : BuildingKinds.Of(type, builders).Deck is not null ? Bridge(ModelNames.Of(type, builders)) : House(BuildingModel.Of(type, builders)), type == BuildingType.Road ? 0.75f : 0.6f);
 
     public Texture2D Of(Good good) => Photo(good, () => Heap(good), good is Good.Water ? 0.2f : 0.55f);
 
@@ -177,6 +178,13 @@ internal sealed partial class IconStudio : Node
         {
             node.AddChild(new MeshInstance3D { Mesh = model.Part(part), MaterialOverride = _paint });
         }
+        return node;
+    }
+
+    private Node3D Bridge(string model)
+    {
+        var node = new Node3D();
+        node.AddChild(new MeshInstance3D { Mesh = BridgeView.Photo(DeckPieces.Of(model)), MaterialOverride = _paint });
         return node;
     }
 

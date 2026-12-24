@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -64,7 +65,7 @@ public static class Commands
         Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.LeaveJob, Command.PutDown, Command.Center],
         Thing.Site => [Command.BuildAnother, Command.CancelSite, Command.Center],
         Thing.Demolition => [Command.KeepBuilding, Command.Center],
-        Thing.Building when kind.Type == BuildingType.Road => [Command.BuildAnother, Command.Demolish, Command.Center],
+        Thing.Building when BuildingKinds.Of(kind.Type, Civilization.Rome).Open => [Command.BuildAnother, Command.Demolish, Command.Center],
         Thing.Building when kind.HasJobs =>
             [Command.ShowWorkers, Command.ChangeEffort, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
         Thing.Building => [Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],

@@ -64,6 +64,10 @@ public static class Placement
             return others;
         }
         var things = Things(world, building.Covers, asKnown ? city : null);
+        if (things == Refusal.None && KnownGraves(world, asKnown ? city : null).Contains(building.Entrance))
+        {
+            return Refusal.GraveInTheWay;
+        }
         return things != Refusal.None || kind.Open ? things : OpenGround.Check(world, land, building, instead, IsHidden);
     }
 

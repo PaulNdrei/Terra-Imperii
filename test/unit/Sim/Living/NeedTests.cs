@@ -186,6 +186,20 @@ public sealed class NeedTests
     }
 
     [Fact]
+    public void A_family_that_comes_home_together_burns_one_log_and_not_one_for_each_person()
+    {
+        var town = new SmallTown();
+        var home = town.Building(BuildingType.Hut, 20, 20, 0, (Good.Wood, 6));
+        town.WaitUntil((3 * Day) + Clock.NightStart + 300);
+        for (var i = 0; i < 4; i++)
+        {
+            town.World.Set(town.Settler(20 + i, 23), new Resident(home.Id));
+        }
+        town.Run(600);
+        Assert.Equal(5, town.World.Get<Stock>(home).Held[Good.Wood]);
+    }
+
+    [Fact]
     public void Without_wood_the_winter_kills_the_weak_and_not_before_the_night()
     {
         var (town, _) = Hamlet(1, 2, (Good.Bread, 80));

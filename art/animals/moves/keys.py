@@ -2,7 +2,7 @@
 
 The names: `x`, `y`, `z`, `pitch`, `yaw`, `roll`, `bend`, `side` and `twist` of the trunk, `low`, `top`, `head`, `turn`,
 `look` and `lean` of the neck, `jaw`, `ears`, `earL`, `earR` and `back` of the ears, `lift`, `wag` and `curl` of the tail, and
-for each leg `FL.x`, `FL.y`, `FL.z`, `FL.heel`, `FL.fold` and `FL.out`. All lengths are shares of the height of the animal.
+for each leg `FL.x`, `FL.y`, `FL.z`, `FL.heel`, `FL.fold` and `FL.out`. `HL.sole` lays the long foot of a rabbit flat: see `Pose.foot`. All lengths are shares of the height of the animal.
 """
 
 import numpy as np
@@ -12,7 +12,7 @@ from kit.keys import Track
 from .pose import LEGS, Pose
 
 TRUNK = ("x", "y", "z", "pitch", "yaw", "roll", "bend", "side", "twist")
-FOOT = ("x", "y", "z", "heel", "fold", "out")
+FOOT = ("x", "y", "z", "heel", "fold", "out", "sole")
 
 
 def build(skeleton, numbers):

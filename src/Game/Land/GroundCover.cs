@@ -37,6 +37,7 @@ internal sealed partial class GroundCover : Node3D
     private readonly IReadOnlyDictionary<PlantKind, DetailShape[][]> _shapes;
     private readonly Dictionary<int, Node3D> _tiles = [];
     private readonly Dictionary<int, Vector3[]> _flowers = [];
+    private readonly Dictionary<int, (Vector2 Place, float Radius)[]> _solid = [];
     private readonly Queue<(int Tile, List<(PlantKind Kind, Copy Copy)> Plants)> _toPlant = [];
     private readonly List<Vector2[]> _newAreas = [];
     private readonly Dictionary<object, IReadOnlyList<Vector2>> _stirred = [];
@@ -112,6 +113,12 @@ internal sealed partial class GroundCover : Node3D
         _flowers.Values.Where(tile => new Vector2(tile[0].X, tile[0].Z).DistanceTo(place) < reach + Undergrowth.TileReach)
             .SelectMany(tile => tile)
             .Where(flower => new Vector2(flower.X, flower.Z).DistanceTo(place) < reach);
+
+    /// <summary>The bushes and the stones, as an animal meets them.</summary>
+    public IEnumerable<(Vector2 Place, float Radius)> Solid => _solid.Values.SelectMany(tile => tile);
+
+    /// <summary>Another number after each change of the plants.</summary>
+    public int Changes { get; private set; }
 
     public override void _Process(double delta)
     {
@@ -190,6 +197,8 @@ internal sealed partial class GroundCover : Node3D
         {
             _flowers[tile] = flowers;
         }
+        _solid[tile] = [.. plants.Select(plant => Undergrowth.SolidOf(plant.Kind, plant.Copy)).OfType<(Vector2, float)>()];
+        Changes++;
         AddChild(_tiles[tile] = Undergrowth.Plant(plants, _shapes, _watch));
         Undergrowth.ShowRich(_tiles[tile], _isRich);
     }

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { frameAt, readFrieze, stepsAt } from "../../../scripts/lib/installer-frame.ts";
 import { artProblems, withArt } from "../../../scripts/lib/installer-art.ts";
 
 const root = join(import.meta.dirname, "..", "..", "..");
@@ -29,6 +30,31 @@ describe("the art of the installers", () => {
       "wall: 61 pixels. More than 60 would appear in one jump.",
       "place hut 1 90 0 0: under 180 pixels it disappears before the right side of a wide window.",
     ]);
+  });
+
+  test("a thing with its own time is a fault", () => {
+    const wrong = "color a ffffff 231 1\nsprite hut 1\naa\nplace hut 6 200 0 0";
+    expect(artProblems(wrong)).toEqual([
+      "place hut 6 200 0 0: the beats for one step must be 0, 1, 2, 4 or 8.",
+    ]);
+  });
+
+  test("everything moves by one pixel, on one common beat", () => {
+    const frieze = readFrieze(art);
+    const periods = new Set(frieze.things.map((thing) => thing.period));
+    expect([...periods].sort()).toEqual([0, 1, 2, 4, 8]);
+    for (let beat = 1; beat < 500; beat++)
+      for (const period of periods) {
+        const move = stepsAt(period, beat) - stepsAt(period, beat - 1);
+        expect(move).toBe(period !== 0 && beat % period === 0 ? 1 : 0);
+      }
+    expect(frieze.things.filter((thing) => thing.period === 1).map((thing) => thing.sprite)).toEqual([
+      "chariot",
+    ]);
+    // Between two beats of the road, only the chariot moves. So a picture with no chariot stays the same.
+    const calm = { ...frieze, things: frieze.things.filter((thing) => thing.period !== 1) };
+    for (let beat = 0; beat < 100; beat += 2)
+      expect(frameAt(calm, beat + 1, 120)).toEqual(frameAt(calm, beat, 120));
   });
 
   for (const name of ["install.ps1", "install.sh"] as const) {

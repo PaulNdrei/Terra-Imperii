@@ -112,15 +112,20 @@ const hearCtrlC = [
 ].join("; ");
 
 /** The command as the player types it: the script comes through a pipe. */
-export function installCommand(shell = windows ? "powershell.exe" : "sh", ctrlC = false): string[] {
-  const script = join(root, "install", windows ? "install.ps1" : "install.sh");
+export const installScript = join(root, "install", windows ? "install.ps1" : "install.sh");
+
+export function installCommand(
+  shell = windows ? "powershell.exe" : "sh",
+  ctrlC = false,
+  script = installScript,
+): string[] {
   if (!windows) return ["sh", "-c", `cat '${script}' | ${shell}`];
   const install = `Get-Content -Raw '${script}' | iex`;
   const command = ctrlC ? `${hearCtrlC}; ${install}` : install;
   return [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command];
 }
 
-export type Seen = { at: number; screen: TerminalScreen; sent: number };
+export type Seen = { at: number; screen: TerminalScreen; sent: number; output: string };
 
 export async function runInTerminal(
   release: FakeRelease,
@@ -148,7 +153,7 @@ export async function runInTerminal(
         const text = decoder.decode(bytes, { stream: true });
         output += text;
         screen.write(text);
-        options.look?.({ at: performance.now() - started, screen, sent: release.sent }, terminal);
+        options.look?.({ at: performance.now() - started, screen, sent: release.sent, output }, terminal);
       },
     },
   });

@@ -6,7 +6,7 @@ from="${TERRA_RELEASE_URL:-https://github.com/guplem/Terra-Imperii/releases/late
 root="${TERRA_INSTALL_DIR:-$HOME/.local/share/terra-imperii}"
 zip=terra-imperii-linux-x64.zip
 launcher=terra-imperii-launcher-linux-x64
-work="" child="" worker="" picture=""
+work="" child="" worker="" metronome="" picture=""
 
 # Names the work of this moment: <key> <size in bytes, or 0> <text>. The picture reads it from a file.
 step() {
@@ -67,6 +67,7 @@ tidy() {
   trap '' INT TERM HUP
   # A closed terminal refuses this, and the files must go away also then.
   if [ -n "$picture" ]; then printf '\033[0m\033[?25h' 2> /dev/null || :; fi
+  if [ -n "$metronome" ]; then kill "$metronome" 2> /dev/null || :; fi
   if [ -n "$child" ]; then kill "$child" 2> /dev/null || :; fi
   if [ -n "$worker" ]; then
     kill "$worker" 2> /dev/null || :
@@ -85,9 +86,8 @@ can_draw() {
   command -v awk > /dev/null && { stty size < /dev/tty; } > /dev/null 2>&1
 }
 
-# The program that draws asks this for each picture: <time> <bytes on the disk> <lines> <columns> <end?> <step>.
+# The program that draws asks this at each fourth beat: <time> <bytes on the disk> <lines> <columns> <end?> <step>.
 look='
-sleep 0.06 2> /dev/null || sleep 1
 read -r step < "$TERRA_WORK/step" || step="list 0 Starting"
 case "$step" in
   city*) bytes=$(wc -c < "$TERRA_WORK/$TERRA_ZIP") ;;
@@ -98,6 +98,25 @@ end=0
 if [ -e "$TERRA_WORK/end" ]; then read -r end < "$TERRA_WORK/end"; end="end$end"
 elif ! kill -0 "$TERRA_WORKER"; then end=end1; fi
 echo "$(date +%s)" ${bytes:-0} $(stty size < /dev/tty || echo 0 0) "$end" "$step"
+'
+
+# Everything moves on the beat of this clock, also when one picture needed more time.
+beats() {
+  beat=0
+  while kill -0 "$$" 2> /dev/null; do
+    sleep 0.15 2> /dev/null || sleep 1
+    beat=$((beat + 1))
+    echo "$beat" > "$work/beat"
+    echo "$beat" >&4
+  done
+}
+
+# The program that draws waits here for the next beat. It leaves out the beats that are over, so it never runs after them.
+wait_beat='
+until read -r now < "$TERRA_WORK/beat"; do :; done
+said=$now
+while [ "$said" -le "$now" ]; do read -r said; done < "$TERRA_WORK/beats"
+stty size < /dev/tty || echo 0 0
 '
 
 # `bun run installer-art` writes the lines between the two marks from art/installer/frieze.txt.
@@ -152,21 +171,21 @@ color I 94703f 136 0
 color l 5c8440 64 1
 color L 3b5f30 22 1
 rows AABBCDEFGHSsSaagrrRP
-sprite sun 0
+sprite sun 1
 ..yyyy..
 .yyyyyy.
 yyyyyyyy
 yyyyyyyy
 YyyyyyyY
 YYyyyyYY
-sprite cloud 0
+sprite cloud 1
 ......WWWWW.........
 ...WWWWWWWWWWWW.....
 WWWWWWWWWWWWWWWWWWWW
-sprite wisp 0
+sprite wisp 1
 ...WWWWWW....
 WWWWWWWWWWWWW
-sprite birds 2
+sprite birds 1
 K...K.....
 .K.K..K..K
 ..K....KK.
@@ -174,19 +193,19 @@ K...K.....
 ..........
 KK.KK.K..K
 ..K....KK.
-sprite hills 0
+sprite hills 1
 ..................hhhhhhhhhhhhhhhhhhhhhh..................
 .............hhhhhiiiiiiiiiiiiiiiiiiiiiihhhhh.............
 ........hhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhhhh........
 ...hhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhhhh...
-sprite mount 0
+sprite mount 1
 .................hhhhh..................
 ..............hhhiiiiihhh...............
 ...........hhhiiiiiiiiiiihhh............
 ........hhhiiiiiiiiiiiiiiiiihhh.........
 .....hhhiiiiiiiiiiiiiiiiiiiiiiihhh......
 ..hhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhh...
-sprite aqueduct 0
+sprite aqueduct 1
 OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
 QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
 OQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...Q
@@ -194,7 +213,7 @@ OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
 OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
 OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
 OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
-sprite ship 3
+sprite ship 2
 .......k........
 ...cccccccc.....
 ...mmmmmmmmm....
@@ -218,7 +237,7 @@ kk.....k......ok
 .kkbkbkbkbkbkkk.
 ..kkkkkkkkkkkk..
 .w..w..w..w.....
-sprite boat 0
+sprite boat 1
 ...m....
 ..mmm...
 ..mmmm..
@@ -226,7 +245,7 @@ sprite boat 0
 ...k....
 kkkkkkk.
 .kkkkk..
-sprite glint 1
+sprite glint 2
 ww......www...........ww
 ........................
 ...www.........ww.......
@@ -234,7 +253,7 @@ ww......www...........ww
 .....................www
 ww.........www..........
 .......ww..........www..
-sprite hut 0
+sprite hut 1
 ........o........
 .......oob.......
 ......oooob......
@@ -246,7 +265,7 @@ sprite hut 0
 ...ddkkkddddde...
 ...ddkKKkdddde...
 ...ddkKKkdddde...
-sprite fire 6
+sprite fire 1
 .......
 ...f...
 ..ff...
@@ -270,7 +289,7 @@ kkkkkkk
 .ffzfx.
 .xzzzx.
 kkkkkkk
-sprite smoke 2
+sprite smoke 1
 ..jj..
 .jj...
 ...j..
@@ -278,7 +297,7 @@ sprite smoke 2
 ...jj.
 ..jj..
 ..j...
-sprite pyramid 0
+sprite pyramid 1
 ..................o..................
 .................zzo.................
 ................zzzoo................
@@ -293,7 +312,7 @@ sprite pyramid 0
 ....eeeeeeeeeeeeeeeeeeIIIIIIIIIII....
 ...ddddddddddddddddddddeeeeeeeeeee...
 .ddddddddddddddddddddddeeeeeeeeeeeee.
-sprite obelisk 0
+sprite obelisk 1
 ..o..
 .dde.
 .dde.
@@ -318,7 +337,7 @@ l..lIl..lll
 .....I.....
 .....I.....
 .....II....
-sprite temple 0
+sprite temple 1
 ..............ttttt..............
 ...........ttttmmmtttt...........
 .......ttttmmmmmbmmmmmtttt.......
@@ -334,7 +353,7 @@ ttttttttttttttttttttttttttttttttt
 ..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
 .mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.
 MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-sprite maya 0
+sprite maya 1
 ..............c.c.c..............
 .............cocococ.............
 ............MMMMMMMMM............
@@ -350,7 +369,7 @@ sprite maya 0
 ...nnnnnnnnnnnMMMMMnnIIIIIIIII...
 MMMMMMMMMMMMMMmmmmmMMMeeeeeeeeeee
 nnnnnnnnnnnnnnMMMMMnnnIIIIIIIIIII
-sprite jungle 0
+sprite jungle 1
 ....lll......
 ..lllllll....
 .lllLllllll..
@@ -359,7 +378,7 @@ lllLLlllLlll.
 ..LL.k.LLkLL.
 .....k...k...
 .....k...k...
-sprite olive 0
+sprite olive 1
 ...lll...
 .lllllll.
 lllLlllll
@@ -367,7 +386,7 @@ lllLlllll
 ..LLkLL..
 ....k....
 ...kk....
-sprite cypress 0
+sprite cypress 1
 ..l..
 ..l..
 .llL.
@@ -378,7 +397,7 @@ lllLL
 lllLL
 .lLL.
 ..k..
-sprite column 0
+sprite column 1
 mmmmM
 .mmM.
 .mmM.
@@ -387,7 +406,7 @@ mmmmM
 .mmM.
 .mmM.
 mmmMM
-sprite jar 5
+sprite jar 2
 .ttT.
 ..t..
 .ttT.
@@ -413,7 +432,7 @@ p..p.
 .mmm.
 ..pp.
 ..p..
-sprite jar2 5
+sprite jar2 2
 .bbk.
 ..b..
 .bbk.
@@ -439,7 +458,7 @@ p..p.
 .uuu.
 ..pp.
 ..p..
-sprite basket 5
+sprite basket 2
 .bob.
 kkkkk
 ..X..
@@ -459,7 +478,7 @@ kkkkk
 .vvv.
 ..pp.
 ..p..
-sprite person 5
+sprite person 2
 ..X..
 ..p..
 .ccc.
@@ -475,7 +494,7 @@ p..p.
 .ccc.
 ..pp.
 ..p..
-sprite child 7
+sprite child 1
 .X.
 .p.
 oo.
@@ -487,7 +506,7 @@ p.p
 oo.
 oop
 .p.
-sprite dog 7
+sprite dog 1
 .....k.
 k...kkk
 .kkkk..
@@ -497,7 +516,7 @@ k...kkk
 k...kkk
 .kkkk..
 ..kk...
-sprite oxcart 3
+sprite oxcart 2
 ....ttT.ttT.ttT..............
 .....t...t...t...............
 ....ttT.ttT.ttT..............
@@ -521,7 +540,7 @@ sprite oxcart 3
 .....kbKbKbk.....mMMMMMMMM...
 ......kbbbk......n.n...n.n...
 .......kkk......n...n.n...n..
-sprite chariot 6
+sprite chariot 2
 ............................
 ....X.......................
 ....p...................K.K.
@@ -547,52 +566,54 @@ c...mm.oo...K.NNNNNNNNNNN...
 ..oKKoKKo.....NNN...NNN.....
 ...K.K.K........NN.NN.......
 ....KKK.........N...N.......
-place sun 0 200 68 4
-place cloud 0.6 210 20 1
-place wisp 0.6 210 85 1
-place cloud 0.6 210 140 2
-place wisp 0.6 210 185 4
-place birds 3 230 60 2
-place hills 1 220 30 6
-place mount 1 220 82 4
-place hills 1 220 150 6
-place aqueduct 1 220 95 4
-place glint 2 192 0 10
-place glint 2 192 24 10
-place glint 2 192 48 10
-place glint 2 192 72 10
-place glint 2 192 96 10
-place glint 2 192 120 10
-place glint 2 192 144 10
-place glint 2 192 168 10
-place ship 3.5 230 80 2
-place boat 3.5 230 40 5
-place ship 3.5 230 160 2
-place olive 4.5 240 187 8
-place hut 4.5 240 169 4
-place smoke 4.5 240 173 2
-place fire 4.5 240 159 9
-place palm 4.5 240 139 4
-place pyramid 4.5 240 105 1
-place obelisk 4.5 240 97 3
-place olive 4.5 240 81 8
-place cypress 4.5 240 73 5
-place temple 4.5 240 37 1
-place cypress 4.5 240 29 5
-place column 4.5 240 19 8
-place column 4.5 240 11 8
-place jungle 4.5 240 234 7
-place maya 4.5 240 204 1
-place oxcart 8 200 95 8
-place jar 8 200 86 6
-place jar2 8 200 76 6
-place dog 8 200 132 15
-place child 8 200 140 13
-place person 8 200 150 11
-place basket 8 200 20 9
-place jar 8 200 172 6
-place jar2 8 200 182 6
-place chariot 17 420 5 7
+place sun 0 240 108 4
+place hills 8 240 20 6
+place mount 8 240 74 4
+place hills 8 240 150 6
+place aqueduct 8 240 108 4
+place cloud 8 240 72 1
+place wisp 8 240 128 1
+place cloud 8 240 176 2
+place wisp 8 240 214 4
+place cloud 8 240 22 0
+place glint 4 240 0 10
+place glint 4 240 24 10
+place glint 4 240 48 10
+place glint 4 240 72 10
+place glint 4 240 96 10
+place glint 4 240 120 10
+place glint 4 240 144 10
+place glint 4 240 168 10
+place glint 4 240 192 10
+place glint 4 240 216 10
+place birds 4 240 134 0
+place ship 4 240 113 2
+place boat 4 240 51 5
+place boat 4 240 220 5
+place olive 4 240 230 8
+place jungle 4 240 38 7
+place maya 4 240 3 1
+place cypress 4 240 63 5
+place temple 4 240 69 1
+place cypress 4 240 104 5
+place obelisk 4 240 131 3
+place pyramid 4 240 137 1
+place palm 4 240 177 4
+place hut 4 240 191 4
+place smoke 4 240 198 2
+place fire 4 240 209 9
+place person 2 240 92 11
+place child 2 240 101 13
+place dog 2 240 107 15
+place jar 2 240 142 6
+place jar2 2 240 152 6
+place person 2 240 184 11
+place child 2 240 178 13
+place oxcart 2 240 24 8
+place basket 2 240 10 9
+place jar 2 240 230 6
+place jar2 2 240 220 6
+place chariot 1 240 205 7
 end hills -75 6
 end mount 24 4
 end sun 30 1
@@ -621,9 +642,8 @@ function hex(text, i, n) {
 function code(rgb, small) {
   return rich ? "2;" hex(substr(rgb, 1, 2)) ";" hex(substr(rgb, 3, 2)) ";" hex(substr(rgb, 5, 2)) : "5;" small
 }
-function put(name, x, y, limit, n, i, j, row, from, to, c) {
-  n = pictures[name]
-  n = name SUBSEP (int(clock * rate[name]) % n)
+function put(name, x, y, limit, pose, n, i, j, row, from, to, c) {
+  n = name SUBSEP (pose % pictures[name])
   for (j = 0; j < high[n]; j++) {
     if (y + j < 0 || y + j >= tall) continue
     row = pixel[n, j]
@@ -633,12 +653,16 @@ function put(name, x, y, limit, n, i, j, row, from, to, c) {
   }
 }
 # The last picture comes from the left, up to the column `edge`.
-function scene(edge, i, x, y, a, b, out, fg, bg) {
+function scene(edge, i, steps, x, y, a, b, out, fg, bg) {
   for (y = 0; y < tall; y++) { a = substr(rows, y + 1, 1); for (x = 0; x < wide; x++) cell[y, x] = a }
-  if (edge < wide) for (i = 0; i < places; i++) put(name[i], int(startX[i] + speed[i] * clock) % loop[i] - 60, startY[i], wide)
+  if (edge < wide) for (i = 0; i < places; i++) {
+    # One step is one pixel. A slow thing only waits for more beats, so all steps fall together.
+    steps = period[i] ? int(beat / period[i]) : 0
+    put(name[i], (startX[i] + steps) % loop[i] - 60, startY[i], wide, int(steps / hold[name[i]]))
+  }
   if (edge > 0) {
     for (y = 0; y < tall; y++) { a = substr(rows, y + 1, 1); for (x = 0; x < edge; x++) cell[y, x] = a }
-    for (i = 0; i < ends; i++) put(endName[i], int(wide / 2) + endX[i], endY[i], edge)
+    for (i = 0; i < ends; i++) put(endName[i], int(wide / 2) + endX[i], endY[i], edge, 0)
   }
   for (y = 0; y < tall; y += 2) {
     fg = bg = ""
@@ -662,7 +686,7 @@ function bar(part, width, i, on, out, at) {
     out = (color ? "\033[38;" tint["t"] "m\033[48;" tint["K"] "m" : "") repeat(full, int(on / 2)) (on % 2 ? left : "")
     return out repeat(color ? " " : dots, width - int((on + 1) / 2)) (color ? "\033[0m" : "") sprintf(" %3d%%", part * 100)
   }
-  at = int(clock * 20) % (width + 12) - 12
+  at = beat % (width + 12) - 12
   if (color) out = "\033[38;" tint["t"] "m\033[48;" tint["K"] "m"
   for (i = 0; i < width; i++) out = out (i >= at && i < at + 12 ? full : (color ? " " : dots))
   return out (color ? "\033[0m" : "") "     "
@@ -678,80 +702,100 @@ function expected(line, n, good) {
   return n
 }
 function mega(n) { return int(n / 1000000 + 0.5) }
+# Asks how far the work is, and makes the text and the part of the bar.
+function ask(line, has, i, second, bytes, key, total, now, since) {
+  line = ""
+  look | getline line
+  close(look)
+  split(line, has, " ")
+  if (has[5] !~ /^(0|end[0-9]+)$/) exit 1
+  second = has[1]; bytes = has[2] + 0; ended = has[5]; key = has[6]; total = has[7] + 0
+  size[1] = has[3] + 0; size[2] = has[4] + 0
+  text = line
+  for (i = 0; i < 7; i++) sub(/^[^ ]+ +/, "", text)
+  part = -1; detail = ""
+  if (key == "list") part = 0
+  if (key == "city") {
+    if (!whole) whole = expected()
+    total = whole
+    if (total && bytes > total) bytes = total
+    # It begins when the second changes. A part of a second would show a wrong speed.
+    if (first == "") first = second
+    if (began == "" && second != first) { began = second; past[0] = bytes }
+    # The speed of the last five seconds, not of one lucky moment.
+    now = began == "" ? 0 : second - began
+    # The clock of a computer can jump while it sets itself. Then the speed begins again.
+    if (now < last || now > last + 60) { began = second; now = last = 0; past[0] = bytes }
+    for (; last < now; last++) past[last + 1] = bytes
+    since = now > 5 ? now - 5 : 0
+    if (now > 0) pace = (bytes - past[since]) / (now - since)
+    detail = total ? mega(bytes) " of " mega(total) " MB" : mega(bytes) " MB"
+    if (now > 0) detail = detail "   " (pace < 9950000 ? sprintf("%.1f", pace / 1000000) : mega(pace)) " MB/s"
+    if (total) part = 0.84 * bytes / total
+  }
+  if (key == "launcher") part = 0.84
+  if (key == "check") part = 0.87
+  if (key == "unpack") {
+    if (bytes > total) bytes = total
+    if (total) { part = 0.9 + 0.09 * bytes / total; detail = mega(bytes) " of " mega(total) " MB" }
+  }
+  if (key == "place") part = 0.99
+  if (ended == "end0") {
+    part = 1; detail = ""
+    if ((getline version < (ENVIRON["TERRA_WORK"] "/version")) > 0) version = version " "
+    text = "Terra Imperii " version "is ready. Open it from your applications."
+  }
+}
 $1 == "color" { tint[$2] = code($3, $4); shows[$2] = $5; next }
 $1 == "rows" { rows = $2; tall = length(rows); next }
-$1 == "sprite" { now = $2; rate[now] = $3; pictures[now] = 1; frame = now SUBSEP 0; next }
-$1 == "place" { name[places + 0] = $2; speed[places + 0] = $3; loop[places + 0] = $4; startX[places + 0] = $5; startY[places++] = $6; next }
+$1 == "sprite" { now = $2; hold[now] = $3; pictures[now] = 1; frame = now SUBSEP 0; next }
+$1 == "place" { name[places + 0] = $2; period[places + 0] = $3; loop[places + 0] = $4; startX[places + 0] = $5; startY[places++] = $6; next }
 $1 == "end" { endName[ends + 0] = $2; endX[ends + 0] = $3; endY[ends++] = $4; next }
 $1 == "-" { frame = now SUBSEP pictures[now]++; next }
 NF == 1 && now != "" { pixel[frame, high[frame] + 0] = $1; high[frame]++ }
 END {
   upper = "\342\226\200"; lower = "\342\226\204"; full = "\342\226\210"; left = "\342\226\214"; dots = "\342\226\221"
-  look = ENVIRON["TERRA_LOOK"]
+  look = ENVIRON["TERRA_LOOK"]; waiting = ENVIRON["TERRA_WAIT"]
   headers = ENVIRON["TERRA_WORK"] "/headers"
   printf "\033[?25l"
   while (1) {
-    line = ""
-    look | getline line
-    close(look)
-    split(line, has, " ")
-    if (!(has[5] ~ /^(0|end[0-9]+)$/)) exit 1
-    second = has[1]; bytes = has[2] + 0; ended = has[5]; key = has[6]; size = has[7] + 0
-    text = line
-    for (i = 0; i < 7; i++) sub(/^[^ ]+ +/, "", text)
-    if (has[4] < 24) exit 1
-    big = has[4] >= 60 && has[3] >= 18
-    if (lines && (has[4] != columns || big != was)) {
+    # The numbers change at each fourth beat. That is calm to read, and the work keeps the computer.
+    if (!fresh && ended !~ /^end/) { ask(); fresh = 4 }
+    if (size[2] < 24) exit 1
+    big = size[2] >= 60 && size[1] >= 18
+    if (lines && (size[2] != columns || big != was)) {
       # In a narrower window, each old line can now take more than one line.
-      up = lines * int((wide + has[4] - 1) / has[4])
-      if (up > has[3] - 1) up = has[3] - 1
+      up = lines * int((wide + size[2] - 1) / size[2])
+      if (up > size[1] - 1) up = size[1] - 1
       printf "\033[%dA\r\033[J", up
       lines = 0
     }
-    columns = has[4]; was = big
+    columns = size[2]; was = big
     wide = columns - 1; if (wide > 120) wide = 120
-    clock += 0.08
-    part = -1; detail = ""
-    if (key == "list") part = 0
-    if (key == "city") {
-      if (!size) size = total ? total : (total = expected())
-      if (bytes > size && size) bytes = size
-      # It begins when the second changes. A part of a second would show a wrong speed.
-      if (first == "") first = second
-      if (began == "" && second != first) { began = second; past[0] = bytes }
-      # The speed of the last five seconds, not of one lucky moment.
-      now = began == "" ? 0 : second - began
-      # The clock of a computer can jump while it sets itself. Then the speed begins again.
-      if (now < last || now > last + 60) { began = second; now = last = 0; past[0] = bytes }
-      for (; last < now; last++) past[last + 1] = bytes
-      since = now > 5 ? now - 5 : 0
-      if (now > 0) pace = (bytes - past[since]) / (now - since)
-      detail = size ? mega(bytes) " of " mega(size) " MB" : mega(bytes) " MB"
-      if (now > 0) detail = detail "   " (pace < 9950000 ? sprintf("%.1f", pace / 1000000) : mega(pace)) " MB/s"
-      if (size) part = 0.84 * bytes / size
-    }
-    if (key == "launcher") part = 0.84
-    if (key == "check") part = 0.87
-    if (key == "unpack") {
-      if (bytes > size) bytes = size
-      if (size) { part = 0.9 + 0.09 * bytes / size; detail = mega(bytes) " of " mega(size) " MB" }
-    }
-    if (key == "place") part = 0.99
-    if (ended == "end0") {
-      part = 1; detail = ""
-      if ((getline version < (ENVIRON["TERRA_WORK"] "/version")) > 0) version = version " "
-      text = "Terra Imperii " version "is ready. Open it from your applications."
-    }
     if (ended == "end0") { edge += int(wide / 9) + 1; if (edge > wide || !big) edge = wide }
-    final = ended != "0" && (ended != "end0" || edge == wide)
+    final = ended ~ /^end/ && (ended != "end0" || edge == wide)
     line = sprintf("%-26s %s", text, detail)
     # Only the last sentence may take two lines, because nothing moves above it later.
     out = (big ? scene(edge) "\033[K\n" : "") bar(part, wide - 5) "\033[K\n" (final ? line : substr(line, 1, wide)) "\033[K\n"
+    # The picture is complete before its beat. So it appears exactly on the beat.
+    line = "0 0"
+    waiting | getline line
+    close(waiting)
+    split(line, now_size, " ")
+    if (now_size[1] != size[1] || now_size[2] != size[2]) {
+      # Another window size: this picture does not fit any more.
+      size[1] = now_size[1]; size[2] = now_size[2]
+      if (ended == "end0") edge -= int(wide / 9) + 1
+      continue
+    }
     # The two signs around it ask new terminals to show the whole picture at once.
     printf "%s", "\033[?2026h" (lines ? "\033[" lines "A\r" : "") out "\033[?2026l"
     fflush()
     lines = big ? tall / 2 + 3 : 2
     if (final) exit 0
+    fresh--
+    # While the last picture comes in, the old one stands still.
+    if (ended !~ /^end/) beat++
   }
 }
 '
@@ -762,19 +806,24 @@ main() {
   trap 'exit 130' INT
   trap 'exit 143' TERM HUP
   mkdir -p "$root/versions"
-  if can_draw; then
+  if can_draw && mkfifo "$work/beats" 2> /dev/null; then
     picture=1
+    echo 0 > "$work/beat"
     (
       trap 'echo $? > "$work/end.new"; mv "$work/end.new" "$work/end"' EXIT
       trap 'if [ -n "$child" ]; then kill "$child"; fi; exit 143' TERM
       install_game
     ) < /dev/null > /dev/null 2> "$work/errors" &
     worker=$!
+    # Open for both directions, so no side ever waits for the other one to open it.
+    exec 4<> "$work/beats"
+    beats < /dev/null > /dev/null 2>&1 &
+    metronome=$!
     rich=0
     case "${COLORTERM:-}${WT_SESSION:+truecolor}" in *truecolor* | *24bit*) rich=1 ;; esac
     color=1
     if [ -n "${NO_COLOR:-}" ]; then color=0; fi
-    if ! art | TERRA_WORK="$work" TERRA_ZIP="$zip" TERRA_VERSIONS="$root/versions" TERRA_ID="$$" TERRA_WORKER="$worker" TERRA_LOOK="exec 2> /dev/null$look" LC_ALL=C \
+    if ! art | TERRA_WORK="$work" TERRA_ZIP="$zip" TERRA_VERSIONS="$root/versions" TERRA_ID="$$" TERRA_WORKER="$worker" TERRA_LOOK="exec 2> /dev/null$look" TERRA_WAIT="exec 2> /dev/null$wait_beat" LC_ALL=C \
       awk -v rich="$rich" -v color="$color" "$draw" 2> /dev/null; then
       # The picture failed, but the work goes on.
       printf '\033[0m\033[?25h\n'

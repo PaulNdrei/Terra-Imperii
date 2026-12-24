@@ -40,6 +40,9 @@ export function artProblems(art: string): string[] {
       if (width === undefined) problems.push(`${line}: there is no sprite with this name.`);
       // The scripts begin 60 pixels left of the window and draw at most 120 columns.
       else if (width > 60) problems.push(`${name}: ${width} pixels. More than 60 would appear in one jump.`);
+      // Each period divides the next one, so a slow step always falls together with the fast ones.
+      if (words[0] === "place" && !["0", "1", "2", "4", "8"].includes(words[2] ?? ""))
+        problems.push(`${line}: the beats for one step must be 0, 1, 2, 4 or 8.`);
       if (words[0] === "place" && Number(words[3]) < 180)
         problems.push(`${line}: under 180 pixels it disappears before the right side of a wide window.`);
       continue;

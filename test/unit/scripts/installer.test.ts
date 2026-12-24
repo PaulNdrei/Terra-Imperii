@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { frameAt, readFrieze } from "../../../scripts/lib/installer-frame.ts";
+import { drawnFrames } from "./installer/drawn-frames.ts";
 import {
   FakeRelease,
   installCommand,
@@ -9,6 +11,7 @@ import {
   windows,
 } from "./installer/run-installer.ts";
 
+const root = join(import.meta.dirname, "..", "..", "..");
 // On a full computer, a hidden terminal can need many seconds.
 const limit = 120_000;
 const shells = windows ? ["powershell.exe", "pwsh.exe"].filter((name) => Bun.which(name) !== null) : ["sh"];
@@ -67,6 +70,31 @@ for (const shell of shells) {
         expect(screen.ink + screen.paper).toBe("");
         expect(existsSync(game(from))).toBe(true);
         expect(from.leftovers()).toEqual([]);
+      },
+      limit,
+    );
+
+    test(
+      "draws each beat, one after the other, also when one picture is slow",
+      async () => {
+        const from = await released();
+        const drawn = await drawnFrames(from, shell, 120, 6);
+        const frieze = readFrieze(await Bun.file(join(root, "art", "installer", "frieze.txt")).text());
+        const rgb = (letter: string): string =>
+          `2;${[0, 2, 4].map((at) => parseInt((frieze.colors.get(letter) ?? "").slice(at, at + 2), 16)).join(";")}`;
+        const model = (beat: number): string[] =>
+          frameAt(frieze, beat, 119).map((row) => [...row].map(rgb).join(" "));
+        // The last pictures show how the temple comes in.
+        const same = drawn.findIndex(({ pixels }, beat) => pixels.join() !== model(beat).join());
+        expect(same).toBeGreaterThan(20);
+        const moving = drawn.slice(0, same);
+        // A picture never comes sooner than its beat, not even after a slow one.
+        const time = (moving.at(-1)?.at ?? 0) - (moving[0]?.at ?? 0);
+        expect(time).toBeGreaterThan((same - 1) * 150 + 300);
+        if (windows) {
+          const beats = moving.map(({ at }) => Math.floor(at / 150));
+          expect(new Set(beats).size).toBe(beats.length);
+        }
       },
       limit,
     );

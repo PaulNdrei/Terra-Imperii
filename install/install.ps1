@@ -139,21 +139,21 @@ color I 94703f 136 0
 color l 5c8440 64 1
 color L 3b5f30 22 1
 rows AABBCDEFGHSsSaagrrRP
-sprite sun 0
+sprite sun 1
 ..yyyy..
 .yyyyyy.
 yyyyyyyy
 yyyyyyyy
 YyyyyyyY
 YYyyyyYY
-sprite cloud 0
+sprite cloud 1
 ......WWWWW.........
 ...WWWWWWWWWWWW.....
 WWWWWWWWWWWWWWWWWWWW
-sprite wisp 0
+sprite wisp 1
 ...WWWWWW....
 WWWWWWWWWWWWW
-sprite birds 2
+sprite birds 1
 K...K.....
 .K.K..K..K
 ..K....KK.
@@ -161,19 +161,19 @@ K...K.....
 ..........
 KK.KK.K..K
 ..K....KK.
-sprite hills 0
+sprite hills 1
 ..................hhhhhhhhhhhhhhhhhhhhhh..................
 .............hhhhhiiiiiiiiiiiiiiiiiiiiiihhhhh.............
 ........hhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhhhh........
 ...hhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhhhh...
-sprite mount 0
+sprite mount 1
 .................hhhhh..................
 ..............hhhiiiiihhh...............
 ...........hhhiiiiiiiiiiihhh............
 ........hhhiiiiiiiiiiiiiiiiihhh.........
 .....hhhiiiiiiiiiiiiiiiiiiiiiiihhh......
 ..hhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhh...
-sprite aqueduct 0
+sprite aqueduct 1
 OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
 QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
 OQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...Q
@@ -181,7 +181,7 @@ OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
 OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
 OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
 OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
-sprite ship 3
+sprite ship 2
 .......k........
 ...cccccccc.....
 ...mmmmmmmmm....
@@ -205,7 +205,7 @@ kk.....k......ok
 .kkbkbkbkbkbkkk.
 ..kkkkkkkkkkkk..
 .w..w..w..w.....
-sprite boat 0
+sprite boat 1
 ...m....
 ..mmm...
 ..mmmm..
@@ -213,7 +213,7 @@ sprite boat 0
 ...k....
 kkkkkkk.
 .kkkkk..
-sprite glint 1
+sprite glint 2
 ww......www...........ww
 ........................
 ...www.........ww.......
@@ -221,7 +221,7 @@ ww......www...........ww
 .....................www
 ww.........www..........
 .......ww..........www..
-sprite hut 0
+sprite hut 1
 ........o........
 .......oob.......
 ......oooob......
@@ -233,7 +233,7 @@ sprite hut 0
 ...ddkkkddddde...
 ...ddkKKkdddde...
 ...ddkKKkdddde...
-sprite fire 6
+sprite fire 1
 .......
 ...f...
 ..ff...
@@ -257,7 +257,7 @@ kkkkkkk
 .ffzfx.
 .xzzzx.
 kkkkkkk
-sprite smoke 2
+sprite smoke 1
 ..jj..
 .jj...
 ...j..
@@ -265,7 +265,7 @@ sprite smoke 2
 ...jj.
 ..jj..
 ..j...
-sprite pyramid 0
+sprite pyramid 1
 ..................o..................
 .................zzo.................
 ................zzzoo................
@@ -280,7 +280,7 @@ sprite pyramid 0
 ....eeeeeeeeeeeeeeeeeeIIIIIIIIIII....
 ...ddddddddddddddddddddeeeeeeeeeee...
 .ddddddddddddddddddddddeeeeeeeeeeeee.
-sprite obelisk 0
+sprite obelisk 1
 ..o..
 .dde.
 .dde.
@@ -305,7 +305,7 @@ l..lIl..lll
 .....I.....
 .....I.....
 .....II....
-sprite temple 0
+sprite temple 1
 ..............ttttt..............
 ...........ttttmmmtttt...........
 .......ttttmmmmmbmmmmmtttt.......
@@ -321,7 +321,7 @@ ttttttttttttttttttttttttttttttttt
 ..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
 .mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.
 MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
-sprite maya 0
+sprite maya 1
 ..............c.c.c..............
 .............cocococ.............
 ............MMMMMMMMM............
@@ -337,7 +337,7 @@ sprite maya 0
 ...nnnnnnnnnnnMMMMMnnIIIIIIIII...
 MMMMMMMMMMMMMMmmmmmMMMeeeeeeeeeee
 nnnnnnnnnnnnnnMMMMMnnnIIIIIIIIIII
-sprite jungle 0
+sprite jungle 1
 ....lll......
 ..lllllll....
 .lllLllllll..
@@ -346,7 +346,7 @@ lllLLlllLlll.
 ..LL.k.LLkLL.
 .....k...k...
 .....k...k...
-sprite olive 0
+sprite olive 1
 ...lll...
 .lllllll.
 lllLlllll
@@ -354,7 +354,7 @@ lllLlllll
 ..LLkLL..
 ....k....
 ...kk....
-sprite cypress 0
+sprite cypress 1
 ..l..
 ..l..
 .llL.
@@ -365,7 +365,7 @@ lllLL
 lllLL
 .lLL.
 ..k..
-sprite column 0
+sprite column 1
 mmmmM
 .mmM.
 .mmM.
@@ -374,7 +374,7 @@ mmmmM
 .mmM.
 .mmM.
 mmmMM
-sprite jar 5
+sprite jar 2
 .ttT.
 ..t..
 .ttT.
@@ -400,7 +400,7 @@ p..p.
 .mmm.
 ..pp.
 ..p..
-sprite jar2 5
+sprite jar2 2
 .bbk.
 ..b..
 .bbk.
@@ -426,7 +426,7 @@ p..p.
 .uuu.
 ..pp.
 ..p..
-sprite basket 5
+sprite basket 2
 .bob.
 kkkkk
 ..X..
@@ -446,7 +446,7 @@ kkkkk
 .vvv.
 ..pp.
 ..p..
-sprite person 5
+sprite person 2
 ..X..
 ..p..
 .ccc.
@@ -462,7 +462,7 @@ p..p.
 .ccc.
 ..pp.
 ..p..
-sprite child 7
+sprite child 1
 .X.
 .p.
 oo.
@@ -474,7 +474,7 @@ p.p
 oo.
 oop
 .p.
-sprite dog 7
+sprite dog 1
 .....k.
 k...kkk
 .kkkk..
@@ -484,7 +484,7 @@ k...kkk
 k...kkk
 .kkkk..
 ..kk...
-sprite oxcart 3
+sprite oxcart 2
 ....ttT.ttT.ttT..............
 .....t...t...t...............
 ....ttT.ttT.ttT..............
@@ -508,7 +508,7 @@ sprite oxcart 3
 .....kbKbKbk.....mMMMMMMMM...
 ......kbbbk......n.n...n.n...
 .......kkk......n...n.n...n..
-sprite chariot 6
+sprite chariot 2
 ............................
 ....X.......................
 ....p...................K.K.
@@ -534,52 +534,54 @@ c...mm.oo...K.NNNNNNNNNNN...
 ..oKKoKKo.....NNN...NNN.....
 ...K.K.K........NN.NN.......
 ....KKK.........N...N.......
-place sun 0 200 68 4
-place cloud 0.6 210 20 1
-place wisp 0.6 210 85 1
-place cloud 0.6 210 140 2
-place wisp 0.6 210 185 4
-place birds 3 230 60 2
-place hills 1 220 30 6
-place mount 1 220 82 4
-place hills 1 220 150 6
-place aqueduct 1 220 95 4
-place glint 2 192 0 10
-place glint 2 192 24 10
-place glint 2 192 48 10
-place glint 2 192 72 10
-place glint 2 192 96 10
-place glint 2 192 120 10
-place glint 2 192 144 10
-place glint 2 192 168 10
-place ship 3.5 230 80 2
-place boat 3.5 230 40 5
-place ship 3.5 230 160 2
-place olive 4.5 240 187 8
-place hut 4.5 240 169 4
-place smoke 4.5 240 173 2
-place fire 4.5 240 159 9
-place palm 4.5 240 139 4
-place pyramid 4.5 240 105 1
-place obelisk 4.5 240 97 3
-place olive 4.5 240 81 8
-place cypress 4.5 240 73 5
-place temple 4.5 240 37 1
-place cypress 4.5 240 29 5
-place column 4.5 240 19 8
-place column 4.5 240 11 8
-place jungle 4.5 240 234 7
-place maya 4.5 240 204 1
-place oxcart 8 200 95 8
-place jar 8 200 86 6
-place jar2 8 200 76 6
-place dog 8 200 132 15
-place child 8 200 140 13
-place person 8 200 150 11
-place basket 8 200 20 9
-place jar 8 200 172 6
-place jar2 8 200 182 6
-place chariot 17 420 5 7
+place sun 0 240 108 4
+place hills 8 240 20 6
+place mount 8 240 74 4
+place hills 8 240 150 6
+place aqueduct 8 240 108 4
+place cloud 8 240 72 1
+place wisp 8 240 128 1
+place cloud 8 240 176 2
+place wisp 8 240 214 4
+place cloud 8 240 22 0
+place glint 4 240 0 10
+place glint 4 240 24 10
+place glint 4 240 48 10
+place glint 4 240 72 10
+place glint 4 240 96 10
+place glint 4 240 120 10
+place glint 4 240 144 10
+place glint 4 240 168 10
+place glint 4 240 192 10
+place glint 4 240 216 10
+place birds 4 240 134 0
+place ship 4 240 113 2
+place boat 4 240 51 5
+place boat 4 240 220 5
+place olive 4 240 230 8
+place jungle 4 240 38 7
+place maya 4 240 3 1
+place cypress 4 240 63 5
+place temple 4 240 69 1
+place cypress 4 240 104 5
+place obelisk 4 240 131 3
+place pyramid 4 240 137 1
+place palm 4 240 177 4
+place hut 4 240 191 4
+place smoke 4 240 198 2
+place fire 4 240 209 9
+place person 2 240 92 11
+place child 2 240 101 13
+place dog 2 240 107 15
+place jar 2 240 142 6
+place jar2 2 240 152 6
+place person 2 240 184 11
+place child 2 240 178 13
+place oxcart 2 240 24 8
+place basket 2 240 10 9
+place jar 2 240 230 6
+place jar2 2 240 220 6
+place chariot 1 240 205 7
 end hills -75 6
 end mount 24 4
 end sun 30 1
@@ -605,7 +607,7 @@ $draw = {
     $half = [string][char]0x258C; $dots = [string][char]0x2591
     $color = -not $env:NO_COLOR
     $ink = New-Object 'string[]' 128; $paper = New-Object 'string[]' 128; $shows = New-Object 'bool[]' 128
-    $rate = @{}; $pictures = @{}; $places = @(); $ends = @(); $now = $null
+    $hold = @{}; $pictures = @{}; $places = @(); $ends = @(); $now = $null
     foreach ($line in $art -split '\r?\n') {
         $word = $line -split ' '
         switch -CaseSensitive ($word[0]) {
@@ -615,8 +617,8 @@ $draw = {
                 $ink[$at] = "$escape[38;2;${rgb}m"; $paper[$at] = "$escape[48;2;${rgb}m"; $shows[$at] = $word[4] -eq '1'
             }
             'rows' { $rows = $word[1]; $tall = $rows.Length }
-            'sprite' { $now = $word[1]; $rate[$now] = [int]$word[2]; $pictures[$now] = New-Object Collections.ArrayList; [void]$pictures[$now].Add((New-Object Collections.ArrayList)) }
-            'place' { $places += , @($word[1], [double]::Parse($word[2], [Globalization.CultureInfo]::InvariantCulture), [int]$word[3], [int]$word[4], [int]$word[5]) }
+            'sprite' { $now = $word[1]; $hold[$now] = [int]$word[2]; $pictures[$now] = New-Object Collections.ArrayList; [void]$pictures[$now].Add((New-Object Collections.ArrayList)) }
+            'place' { $places += , @($word[1], [int]$word[2], [int]$word[3], [int]$word[4], [int]$word[5]) }
             'end' { $ends += , @($word[1], [int]$word[2], [int]$word[3]) }
             '-' { [void]$pictures[$now].Add((New-Object Collections.ArrayList)) }
             default {
@@ -627,9 +629,9 @@ $draw = {
             }
         }
     }
-    function Put($name, $x, $y, $limit) {
+    function Put($name, $x, $y, $limit, $pose) {
         $all = $pictures[$name]
-        foreach ($runs in $all[[int][Math]::Floor($clock.Elapsed.TotalSeconds * $rate[$name]) % $all.Count]) {
+        foreach ($runs in $all[$pose % $all.Count]) {
             if ($y -ge 0 -and $y -lt $tall) {
                 foreach ($run in $runs) {
                     $from = $x + $run[0]; $skip = 0; $count = $run[1].Length
@@ -644,10 +646,16 @@ $draw = {
     # The last picture comes from the left, up to the column $edge.
     function Add-Scene($out, $edge) {
         $cells = @(foreach ($letter in $rows.ToCharArray()) { , ([string]$letter * $wide).ToCharArray() })
-        if ($edge -lt $wide) { foreach ($thing in $places) { Put $thing[0] ([int][Math]::Floor($thing[3] + $thing[1] * $clock.Elapsed.TotalSeconds) % $thing[2] - 60) $thing[4] $wide } }
+        if ($edge -lt $wide) {
+            foreach ($thing in $places) {
+                # One step is one pixel. A slow thing only waits for more beats, so all steps fall together.
+                $steps = if ($thing[1]) { [int][Math]::Floor($beat / $thing[1]) } else { 0 }
+                Put $thing[0] (($thing[3] + $steps) % $thing[2] - 60) $thing[4] $wide ([int][Math]::Floor($steps / $hold[$thing[0]]))
+            }
+        }
         if ($edge -gt 0) {
             for ($y = 0; $y -lt $tall; $y++) { [Array]::Copy(([string]$rows[$y] * $edge).ToCharArray(), $cells[$y], $edge) }
-            foreach ($thing in $ends) { Put $thing[0] ([int][Math]::Floor($wide / 2) + $thing[1]) $thing[2] $edge }
+            foreach ($thing in $ends) { Put $thing[0] ([int][Math]::Floor($wide / 2) + $thing[1]) $thing[2] $edge 0 }
         }
         for ($y = 0; $y -lt $tall; $y += 2) {
             $top = $cells[$y]; $under = $cells[$y + 1]; $front = -1; $back = -1
@@ -676,23 +684,63 @@ $draw = {
             $whole = [int][Math]::Floor($on / 2)
             return $tint + $full * $whole + $half * ($on % 2) + $empty * ($width - $whole - $on % 2) + $plain + (' {0,3}%' -f [int][Math]::Floor($part * 100))
         }
-        $at = [int]($clock.Elapsed.TotalSeconds * 20) % ($width + 12) - 12
+        $at = $beat % ($width + 12) - 12
         $from = [Math]::Max(0, $at); $to = [Math]::Min($width, $at + 12)
         return $tint + $empty * $from + $full * ($to - $from) + $empty * ($width - $to) + $plain + '     '
     }
     function Get-Mega($bytes) { [string][Math]::Round($bytes / 1e6) }
 
     $plain = if ($color) { "$escape[0m" } else { '' }
+    # Everything moves on one beat, and nothing between two beats.
+    $length = 150
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $past = New-Object Collections.Queue
-    $lines = 0; $columns = 0; $unpacked = 0L; $measured = -1.0; $edge = 0; $was = $false
+    $lines = 0; $columns = 0; $unpacked = 0L; $edge = 0; $was = $false
+    $beat = 0; $fresh = 0; $ended = $false; $due = 0
     $Host.UI.Write("$escape[?25l")
     while ($true) {
-        $start = $clock.Elapsed.TotalSeconds
-        # First the end, then the rest. In the other order, the last picture could show an older step.
-        $ended = $job.IsCompleted
-        $key = $state.Key; $file = $state.File; $size = $state.Size; $text = $state.Text
-        $done = if ($file -and [IO.File]::Exists($file)) { (New-Object IO.FileInfo $file).Length } else { 0L }
+        # The numbers change at each fourth beat. That is calm to read.
+        if ($fresh -le 0 -and -not $ended) {
+            $fresh = 4
+            $start = $clock.Elapsed.TotalSeconds
+            # First the end, then the rest. In the other order, the last picture could show an older step.
+            $ended = $job.IsCompleted
+            $key = $state.Key; $file = $state.File; $size = $state.Size; $text = $state.Text
+            $done = if ($file -and [IO.File]::Exists($file)) { (New-Object IO.FileInfo $file).Length } else { 0L }
+            $part = -1.0; $detail = ''
+            switch ($key) {
+                'list' { $part = 0 }
+                'city' {
+                    # The speed of the last five seconds, not of one lucky moment.
+                    $past.Enqueue(@($start, $done))
+                    while ($start - $past.Peek()[0] -gt 5) { [void]$past.Dequeue() }
+                    $first = $past.Peek()
+                    $detail = if ($size) { "$(Get-Mega $done) of $(Get-Mega $size) MB" } else { "$(Get-Mega $done) MB" }
+                    if ($start - $first[0] -ge 1) {
+                        $pace = ($done - $first[1]) / 1e6 / ($start - $first[0])
+                        $detail += '   ' + $(if ($pace -lt 9.95) { $pace.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture) } else { [Math]::Round($pace) }) + ' MB/s'
+                    }
+                    if ($size) { $part = 0.84 * [Math]::Min(1.0, $done / $size) }
+                }
+                'launcher' { $part = 0.84 + $(if ($size) { 0.03 * [Math]::Min(1.0, $done / $size) } else { 0 }) }
+                'check' { $part = 0.87 }
+                'unpack' {
+                    $part = 0.9
+                    if ($state.Fresh -and $size) {
+                        if ([IO.Directory]::Exists($state.Fresh)) {
+                            $unpacked = 0L
+                            # A file can disappear between the list and the question, when the work goes on to the next step.
+                            try { foreach ($file in [IO.Directory]::GetFiles($state.Fresh, '*', 'AllDirectories')) { $unpacked += (New-Object IO.FileInfo $file).Length } }
+                            catch { $unpacked = $size }
+                        }
+                        $done = [Math]::Min($size, $unpacked)
+                        $part += 0.09 * $done / $size
+                        $detail = "$(Get-Mega $done) of $(Get-Mega $size) MB"
+                    }
+                }
+                'place' { $part = 0.99 }
+            }
+        }
         $width = [Console]::WindowWidth; $height = [Console]::WindowHeight
         if ($width -lt 24) { throw 'The window is too narrow.' }
         $big = $width -ge 60 -and $height -ge 18
@@ -704,39 +752,6 @@ $draw = {
         }
         $columns = $width; $was = $big
         $wide = [Math]::Min(120, $width - 1)
-        $part = -1.0; $detail = ''
-        switch ($key) {
-            'list' { $part = 0 }
-            'city' {
-                # The speed of the last five seconds, not of one lucky moment.
-                $past.Enqueue(@($start, $done))
-                while ($start - $past.Peek()[0] -gt 5) { [void]$past.Dequeue() }
-                $first = $past.Peek()
-                $detail = if ($size) { "$(Get-Mega $done) of $(Get-Mega $size) MB" } else { "$(Get-Mega $done) MB" }
-                if ($start - $first[0] -ge 1) {
-                    $pace = ($done - $first[1]) / 1e6 / ($start - $first[0])
-                    $detail += '   ' + $(if ($pace -lt 9.95) { $pace.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture) } else { [Math]::Round($pace) }) + ' MB/s'
-                }
-                if ($size) { $part = 0.84 * [Math]::Min(1.0, $done / $size) }
-            }
-            'launcher' { $part = 0.84 + $(if ($size) { 0.03 * [Math]::Min(1.0, $done / $size) } else { 0 }) }
-            'check' { $part = 0.87 }
-            'unpack' {
-                $part = 0.9
-                if ($state.Fresh -and $size) {
-                    if ($start - $measured -gt 0.25 -and [IO.Directory]::Exists($state.Fresh)) {
-                        $measured = $start; $unpacked = 0L
-                        # A file can disappear between the list and the question, when the work goes on to the next step.
-                        try { foreach ($file in [IO.Directory]::GetFiles($state.Fresh, '*', 'AllDirectories')) { $unpacked += (New-Object IO.FileInfo $file).Length } }
-                        catch { $unpacked = $size }
-                    }
-                    $done = [Math]::Min($size, $unpacked)
-                    $part += 0.09 * $done / $size
-                    $detail = "$(Get-Mega $done) of $(Get-Mega $size) MB"
-                }
-            }
-            'place' { $part = 0.99 }
-        }
         $ready = $ended -and $state.Ready
         if ($ready) { $part = 1; $detail = ''; $text = "Terra Imperii $($state.Version) is ready. Open it from the Start menu."; $edge = if ($big) { [Math]::Min($wide, $edge + [int][Math]::Floor($wide / 9) + 1) } else { $wide } }
         $final = $ended -and (-not $ready -or $edge -eq $wide)
@@ -748,11 +763,21 @@ $draw = {
         # Only the last sentence may take two lines, because nothing moves above it later.
         if (-not $final -and $line.Length -gt $wide) { $line = $line.Substring(0, $wide) }
         [void]$out.Append((Get-Bar $part ($wide - 5)) + "$escape[K`n$line$escape[K`n$escape[?2026l")
+        # The picture is complete before its beat. So it appears exactly on the beat.
+        # A late picture waits for the next beat. It leaves out a beat, and nothing jumps.
+        $now = $clock.Elapsed.TotalMilliseconds
+        while ($due -le $now) { $due += $length }
+        # The sleep of Windows can end 16 ms late, so the last part is a short active wait.
+        if ($due - $now -gt 18) { [Threading.Thread]::Sleep([int]($due - $now - 18)) }
+        while ($clock.Elapsed.TotalMilliseconds -lt $due) { [Threading.Thread]::Sleep(0) }
+        # Another window size: this picture does not fit any more.
+        if ([Console]::WindowWidth -ne $width) { continue }
         $Host.UI.Write($out.ToString())
         $lines = if ($big) { $tall / 2 + 3 } else { 2 }
         if ($final) { return }
-        $wait = [int](80 - ($clock.Elapsed.TotalSeconds - $start) * 1000)
-        if ($ended) { Start-Sleep -Milliseconds ([Math]::Max(10, $wait)) } else { [void]$job.AsyncWaitHandle.WaitOne([Math]::Max(10, $wait)) }
+        $fresh--
+        # While the last picture comes in, the old one stands still.
+        if (-not $ended) { $beat++ }
     }
 }
 

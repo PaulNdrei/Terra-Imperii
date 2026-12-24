@@ -62,6 +62,8 @@ class Measures:
     hops: bool = False  # a rabbit moves both back legs together, and its back feet lie flat on the ground
     cut: tuple = (0.500, 0.440)  # where the front and the back legs leave the shell of the trunk
     knee: tuple = (0.645, 0.415)  # the skin of the knee bends between these heights
+    breast: float = 0.495  # the lowest point of the breast, which lies on the ground when the animal rests
+    chin: bool = False  # a thick neck begins at the chin, so there the skin must follow the head, and the breast must not follow the neck
     apart: float = 0.060  # at this distance from the middle, the skin belongs only to the front leg of its side
     grain: float = 1.0  # smaller squares of the skin when it is more than 1
     moved: dict = field(default_factory=dict)  # bones that need another place

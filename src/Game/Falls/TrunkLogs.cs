@@ -52,7 +52,7 @@ internal sealed partial class TrunkLogs : Node3D
         {
             // With an odd number, the thin upper end stays whole.
             var (length, isWhole) = (i / 2, i == logs - 1 && logs % 2 == 1);
-            var node = new MeshInstance3D { Mesh = GoodMeshes.Of(Good.Wood), MaterialOverride = paint, Visible = false };
+            var node = new MeshInstance3D { Mesh = GoodLooks.Wood.Mesh, MaterialOverride = paint, Visible = false };
             node.SetInstanceShaderParameter("bark", new Vector3(bark.R, bark.G, bark.B));
             node.SetInstanceShaderParameter("tint", new Vector3(tint.R, tint.G, tint.B));
             AddChild(node);

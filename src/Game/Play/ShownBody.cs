@@ -25,7 +25,7 @@ internal sealed class ShownBody
 
     public Look? Look { get; set; }
 
-    public int Age { get; set; }
+    public (int Age, bool? IsWarm) Seen { get; set; }
 
     public float Progress { get; set; }
 }

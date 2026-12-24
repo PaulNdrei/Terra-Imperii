@@ -9,5 +9,8 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <NuGetAudit>true</NuGetAudit>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Also in a debug build. The tests play whole years of a city, and without this they need five times as long.
+         A debugger that must show each variable can build with `-p:Optimize=false`. -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
 </Project>

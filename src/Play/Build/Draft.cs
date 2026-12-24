@@ -35,14 +35,14 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     {
         BuildingType.Road => new PlaceRoad(Cells),
         BuildingType.Farm => new PlaceFarm(Building.Column, Building.Row, Building.Turn, Cells),
-        _ => new PlaceBuilding(Building.Type, Building.Column, Building.Row, Building.Turn),
+        _ => new PlaceBuilding(Building.Type, Building.Column, Building.Row, Building.Turn, Building.Builders),
     };
 
     /// <summary>A building with its middle at the pointer.</summary>
-    public static Draft At(World world, BuildingType type, Position spot, int turn)
+    public static Draft At(World world, Design design, Position spot, int turn)
     {
-        var building = Centered(world, type, spot, turn);
-        return type switch
+        var building = Centered(world, design, spot, turn);
+        return design.Type switch
         {
             BuildingType.Road => Road(world, Cell.Of(spot), Cell.Of(spot)),
             BuildingType.Farm => WithField(world, building, Farms.Suggest(world, building, UsualField)),
@@ -99,9 +99,9 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     private static long OffLine(Cell from, Cell to, Cell at) =>
         Math.Abs(((long)(to.C - from.C) * (at.R - from.R)) - ((long)(to.R - from.R) * (at.C - from.C)));
 
-    private static Building Centered(World world, BuildingType type, Position spot, int turn)
+    private static Building Centered(World world, Design design, Position spot, int turn)
     {
-        var shape = Culture.Plan(world, type, 0, 0, turn);
+        var shape = Culture.Plan(world, design, 0, 0, turn);
         int First(int at, int cells) => (int)Math.Round((at / (double)Land.CellSize) - (cells / 2.0));
         return shape with { Column = First(spot.X, shape.Columns), Row = First(spot.Z, shape.Rows) };
     }

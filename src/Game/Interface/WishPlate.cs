@@ -22,7 +22,6 @@ internal sealed partial class WishPlate : MarblePlate
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly List<(string Key, Label Words, SeasonBar Bar)> _lines = [];
-    private readonly Queue<(PeopleWish Wish, string Words)> _next = [];
     private PeopleWish? _granted;
     private string _thanks = "";
     private double _thanksLeft;
@@ -42,33 +41,30 @@ internal sealed partial class WishPlate : MarblePlate
 
     private Texts Texts => _play.Texts;
 
-    public override void _Process(double delta) => _thanksLeft -= Visible ? delta : 0;
+    public override void _Process(double delta) => _thanksLeft -= Visible && !_play.IsMenuOpen ? delta : 0;
 
     /// <summary>Looks at the world again. It is the time of the wishes when the hints and the goals are over.</summary>
     /// <param name="isTime">The plate has something to say.</param>
     /// <param name="hasRoom">No page takes the left side of the screen.</param>
     public void Refresh(bool isTime, bool hasRoom)
     {
-        if (isTime && _play.Wishes.Update(_play.World, Texts) is { } granted)
+        // A wish that comes true waits until the player can read the thanks, and until the thanks before it are over. The
+        // save keeps it in this time.
+        if (isTime && hasRoom && !_play.IsMenuOpen && _thanksLeft <= 0 && _play.Wishes.Update(_play.World, Texts) is { } granted)
         {
             // The words stay as they are, also when the person walks away.
-            _next.Enqueue((granted, WishWords.Thanks(_play.World, Texts, granted)));
+            (_granted, _thanks, _thanksLeft) = (granted, WishWords.Thanks(_play.World, Texts, granted), ThanksStay);
+            if (Arguments.HasPanels)
+            {
+                // A film with no panels shows only the world, so nothing could explain the feast.
+                _play.Grant(granted);
+            }
         }
         Visible = isTime && hasRoom && _play.Wishes.IsReady;
         if (!Visible)
         {
             _shown = isTime ? _shown : null;
             return;
-        }
-        if (_thanksLeft <= 0 && _next.TryDequeue(out var next))
-        {
-            // Two wishes can come true together, and each one has its own feast. It waits for the plate, which explains it.
-            (_granted, _thanks, _thanksLeft) = (next.Wish, next.Words, ThanksStay);
-            if (Arguments.HasPanels)
-            {
-                // A film with no panels shows only the world, so nothing could explain the feast.
-                _play.Grant(next.Wish);
-            }
         }
         var followed = _play.Wishes.Followed;
         var offers = _play.Wishes.Offers;

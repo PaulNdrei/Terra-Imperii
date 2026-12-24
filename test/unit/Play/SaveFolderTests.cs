@@ -227,6 +227,28 @@ public sealed class SaveFolderTests : IDisposable
         Assert.False(first.IsSafe(mine));
     }
 
+    // The wish and the wins do not change the world, so the moment of the file says nothing about them.
+    [Fact]
+    public void A_save_that_fails_does_not_count_the_new_choices_as_saved()
+    {
+        var path = Path.Combine(_path, "disk");
+        using var saver = new Saver(new SaveFolder(path), null);
+        Assert.Null(saver.Saved);
+        saver.Save(SaveKind.Auto, _town.World, Next() with { Wish = "old" }, () => []);
+        saver.Wait();
+        Assert.Equal("old", saver.Saved?.Wish);
+        saver.Save(SaveKind.Own, _town.World, Next() with { Wish = "copy" }, () => [], Path.Combine(_path, "copy.terra"));
+        saver.Wait();
+        Assert.Equal("old", saver.Saved?.Wish);
+
+        // A file has the name of the folder, so the disk refuses.
+        Directory.Delete(path, true);
+        File.WriteAllText(path, "");
+        saver.Save(SaveKind.Auto, _town.World, Next() with { Wish = "new" }, () => []);
+        saver.Wait();
+        Assert.Equal("old", saver.Saved?.Wish);
+    }
+
     [Fact]
     public void A_picture_that_fails_never_costs_the_city()
     {

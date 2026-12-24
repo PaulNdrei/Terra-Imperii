@@ -139,13 +139,13 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         keeper.HeldSpeed = play.Clock.IsPaused ? 0 : play.Clock.Speed;
         play.Clock.IsPaused = true;
         play.Camera.SetProcess(false);
-        Visible = true;
+        (Visible, play.IsMenuOpen) = (true, true);
         Go(page);
     }
 
     private void Close()
     {
-        Visible = false;
+        (Visible, play.IsMenuOpen) = (false, false);
         play.Clock.IsPaused = keeper.HeldSpeed == 0;
         keeper.HeldSpeed = null;
         keeper.ForgetPicture();

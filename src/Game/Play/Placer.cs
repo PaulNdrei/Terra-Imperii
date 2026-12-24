@@ -28,7 +28,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
     private Building? _free;
     private Vector2? _start;
     private Vector2 _at;
-    private (BuildingType, Cell, int, Cell?, long, Building?)? _seen;
+    private (Design, Cell, int, Cell?, long, Building?)? _seen;
 
     /// <summary>What the pointer holds, or null.</summary>
     public Draft? Draft { get; private set; }
@@ -70,7 +70,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         // The check reads every tree, so it runs only after a move or a change of the world.
         var waiting = play.Clock.Waiting;
         var changes = waiting.Count + world.Revision<Building>() + world.Revision<Sim.Terrain.Tree>() + world.Revision<Sim.Goods.Pile>() + world.Revision<PendingOrder>();
-        var now = (play.Type, cell, Turn, start, changes, play.Suggested);
+        var now = (play.Held, cell, Turn, start, changes, play.Suggested);
         if (now == _seen)
         {
             return;
@@ -84,7 +84,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
             (BuildingType.Farm, { } first) when start != cell => Draft.Farm(world, Millimetres(first), Millimetres(_at)),
             (BuildingType.Quarry, _) => play.Stone.Snap(Millimetres(_at), Turn),
             _ when _free is { } good && good.Turn == Turn && Millimetres(_at) is var spot && Math.Abs(spot.X - good.Middle.X) < Magnet && Math.Abs(spot.Z - good.Middle.Z) < Magnet => Draft.At(world, good.Type, good.Middle, good.Turn),
-            _ => Draft.At(world, play.Type, Millimetres(_at), Turn),
+            _ => Draft.At(world, play.Held, Millimetres(_at), Turn),
         };
         Draft = Draft.Among(drafts);
         _shown?.QueueFree();

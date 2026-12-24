@@ -11,6 +11,9 @@ internal sealed partial class PlayState
     /// <summary>The wishes of this city. A save gives the one that the player followed.</summary>
     public WishList Wishes { get; set; } = new();
 
+    /// <summary>The menu covers the city now.</summary>
+    public bool IsMenuOpen { get; set; }
+
     /// <summary>A good place for the building at the pointer, or null. The player can choose another one.</summary>
     public Building? Suggested { get; private set; }
 

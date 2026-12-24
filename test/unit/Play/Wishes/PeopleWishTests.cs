@@ -57,6 +57,24 @@ public sealed class PeopleWishTests
     }
 
     [Fact]
+    public void Open_ground_is_better_than_a_place_with_trees()
+    {
+        var town = Quarter(4);
+        var before = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Market).Place;
+        town.Tree(before.Column, before.Row);
+        var after = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Market).Place;
+        Assert.NotEqual(before, after);
+        Assert.DoesNotContain(new Cell(before.Column, before.Row), after.Cells());
+
+        // With trees everywhere, they must fall first.
+        for (var i = 0; i < 64 * 64; i++)
+        {
+            town.Tree(i % 64, i / 64);
+        }
+        Assert.Contains(PeopleWishes.Find(town.World), item => item.Build == BuildingType.Market);
+    }
+
+    [Fact]
     public void Two_homes_want_a_well_but_not_a_temple_only_for_them()
     {
         Assert.Equal([BuildingType.Well, BuildingType.BrickHouse], PeopleWishes.Find(Quarter(2).World).Select(wish => wish.Build));
@@ -70,6 +88,9 @@ public sealed class PeopleWishTests
         Assert.Equal(BuildingType.BrickHouse, wish.Build);
         var house = town.Building(BuildingType.BrickHouse, 50, 50);
         Assert.False(wish.IsDone(town.World));
+
+        // The new house is empty, so a family will move there. Nobody asks for a second one.
+        Assert.Empty(PeopleWishes.Find(town.World));
         town.World.Set(new(wish.Asker), new Resident(house.Id));
         Describe(town);
         Assert.True(wish.IsDone(town.World));

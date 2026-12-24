@@ -11,6 +11,9 @@ internal sealed partial class PlayState
     /// <summary>The wishes of this city. A save gives the one that the player followed.</summary>
     public WishList Wishes { get; set; } = new();
 
+    /// <summary>A good place for the building at the pointer, or null. The player can choose another one.</summary>
+    public Building? Suggested { get; private set; }
+
     /// <summary>The people got what they asked for, at this place in metres.</summary>
     public event Action<Vector2>? Granted;
 
@@ -24,6 +27,7 @@ internal sealed partial class PlayState
             return;
         }
         Hold(wish.Build);
+        Suggested = wish.Place;
         camera.GoTo(Metres(wish.Place));
         Turned?.Invoke(wish.Place.Turn);
     }

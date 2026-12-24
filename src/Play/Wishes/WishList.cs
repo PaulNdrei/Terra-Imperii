@@ -35,6 +35,9 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     /// <summary>The wish that the player follows, or null.</summary>
     public Wish? Followed => _people.Concat<Wish>(_achievements).FirstOrDefault(wish => wish.Key == _followed);
 
+    /// <summary>The first search is over. Before that, a new offer would come under the mouse of the player.</summary>
+    public bool IsReady => _hasSearched;
+
     /// <summary>For the save.</summary>
     public string State => _followed.Length > 0 ? _followed : _kept;
 

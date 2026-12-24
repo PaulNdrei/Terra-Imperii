@@ -51,7 +51,7 @@ internal sealed partial class Robot
     private bool? Plate(string[] parts, int number) => parts[0] switch
     {
         "hint" => play.Hints.Current == number,
-        "wishes" => play.Wishes.Offers.Count >= number,
+        "wishes" => play.Wishes.IsReady && play.Wishes.Offers.Count >= number,
         "wish" => play.Wishes.Followed is not null == (number != 0),
         _ => null,
     };

@@ -210,7 +210,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     public void Hold(BuildingType type)
     {
-        Type = type;
+        (Type, Suggested) = (type, null);
         Page = Math.Max(0, BuildMenu.Pages.ToList().FindIndex(page => page.Entries.Any(entry => entry.Type == type)));
         SetMode(Mode.Placing);
         if (type == BuildingType.Quarry)

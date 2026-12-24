@@ -14,6 +14,7 @@ internal sealed partial class WishPlate : MarblePlate
 {
     private const float Wide = 270;
     private const float Picture = 44;
+    private const string Offers = "offer ";
     private const double ThanksStay = 14;
 
     private readonly PlayState _play;
@@ -51,7 +52,7 @@ internal sealed partial class WishPlate : MarblePlate
             (_granted, _thanks, _thanksLeft) = (granted, WishWords.Thanks(_play.World, Texts, granted), ThanksStay);
             _play.Grant(granted);
         }
-        Visible = isTime && hasRoom;
+        Visible = isTime && hasRoom && _play.Wishes.IsReady;
         if (!Visible)
         {
             _shown = isTime ? _shown : null;
@@ -60,8 +61,8 @@ internal sealed partial class WishPlate : MarblePlate
         var followed = _play.Wishes.Followed;
         var offers = _play.Wishes.Offers;
         var isThanks = _granted is not null && _thanksLeft > 0;
-        var now = isThanks ? $"thanks {_thanks}" : followed is not null ? $"follow {followed.Key}" : $"offer {string.Join(' ', offers.Select(wish => wish.Key))}";
-        if (now != _shown)
+        var now = isThanks ? $"thanks {_thanks}" : followed is not null ? $"follow {followed.Key}" : $"{Offers}{string.Join(' ', offers.Select(wish => wish.Key))}";
+        if (now != _shown && !IsUnderMouse(now))
         {
             _shown = now;
             Style.Clear(this);
@@ -80,6 +81,10 @@ internal sealed partial class WishPlate : MarblePlate
         }
         ResetSize();
     }
+
+    // The list never changes below the mouse, because a click could then hit another wish.
+    private bool IsUnderMouse(string next) =>
+        next.StartsWith(Offers, StringComparison.Ordinal) && _shown?.StartsWith(Offers, StringComparison.Ordinal) == true && GetGlobalRect().HasPoint(GetGlobalMousePosition());
 
     private VBoxContainer List(IReadOnlyList<Wish> offers)
     {

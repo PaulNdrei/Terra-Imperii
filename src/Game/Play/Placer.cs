@@ -17,9 +17,14 @@ namespace Terra.Game.Play;
 /// </summary>
 internal sealed partial class Placer(PlayState play, LandView land, Paints paints) : Node3D
 {
+    // The building goes to the suggested place from this distance, in millimetres. A hand needs some help.
+    private const int Magnet = 6_000;
+
     private readonly Dictionary<Draft, Node3D> _waiting = [];
     private readonly ForeignLand _foreign = new();
     private Node3D? _shown;
+    private Node3D? _good;
+    private Building? _suggested;
     private Vector2? _start;
     private Vector2 _at;
     private (BuildingType, Cell, int, Cell?, long)? _seen;
@@ -48,6 +53,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
     public override void _Process(double delta)
     {
         ShowWaiting();
+        ShowSuggested();
         if (play.Mode != Mode.Placing)
         {
             (Draft, _seen, _start) = (null, null, null);
@@ -73,6 +79,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
             (BuildingType.Road, { } first) => Draft.Road(world, Cell.Of(Millimetres(first)), cell),
             (BuildingType.Farm, { } first) when start != cell => Draft.Farm(world, Millimetres(first), Millimetres(_at)),
             (BuildingType.Quarry, _) => play.Stone.Snap(Millimetres(_at), Turn),
+            _ when play.Suggested is { } good && Millimetres(_at) is var spot && Math.Abs(spot.X - good.Middle.X) < Magnet && Math.Abs(spot.Z - good.Middle.Z) < Magnet => Draft.At(world, good.Type, good.Middle, good.Turn),
             _ => Draft.At(world, play.Type, Millimetres(_at), Turn),
         };
         Draft = Draft.Among(Waiting.Drafts(play.World, waiting));
@@ -105,26 +112,45 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         }
     }
 
+    // A soft patch on the ground says where the building fits well.
+    private void ShowSuggested()
+    {
+        var next = play.Mode == Mode.Placing ? play.Suggested : null;
+        if (next == _suggested)
+        {
+            return;
+        }
+        _suggested = next;
+        _good?.QueueFree();
+        _good = null;
+        if (next is not null)
+        {
+            AddChild(_good = new Node3D());
+            Area(_good, next.Cells().Append(next.Entrance), new Color("ffd36b"), 1.12f);
+        }
+    }
+
+    private void Area(Node3D node, IEnumerable<Cell> cells, Color color, float spread)
+    {
+        var paint = new ShaderMaterial { Shader = GD.Load<Shader>("res://Play/area.gdshader") };
+        paint.SetShaderParameter("tint", color);
+        node.AddChild(new MeshInstance3D { Mesh = Patch.Over(land, [.. cells], 3, spread, 0.16f), MaterialOverride = paint });
+    }
+
     private Node3D Picture(Draft draft, Color answer)
     {
         var node = new Node3D();
-        void Area(IEnumerable<Cell> cells, Color color, float spread)
-        {
-            var paint = new ShaderMaterial { Shader = GD.Load<Shader>("res://Play/area.gdshader") };
-            paint.SetShaderParameter("tint", color);
-            node.AddChild(new MeshInstance3D { Mesh = Patch.Over(land, [.. cells], 3, spread, 0.16f), MaterialOverride = paint });
-        }
         if (draft.Building.Type == BuildingType.Road)
         {
             var bad = draft.Bad.ToHashSet();
-            Area(draft.Cells.Where(cell => !bad.Contains(cell)), answer, 1.18f);
-            Area(bad, Marks.Refused, 1.05f);
+            Area(node, draft.Cells.Where(cell => !bad.Contains(cell)), answer, 1.18f);
+            Area(node, bad, Marks.Refused, 1.05f);
             return node;
         }
-        Area(draft.Building.Cells().Append(draft.Building.Entrance), answer, 1.12f);
+        Area(node, draft.Building.Cells().Append(draft.Building.Entrance), answer, 1.12f);
         if (draft.Cells.Count > 0)
         {
-            Area(draft.Cells, draft.Fits ? new Color("e9c65a") : answer, 1.32f);
+            Area(node, draft.Cells, draft.Fits ? new Color("e9c65a") : answer, 1.32f);
         }
         var view = new BuildingView(land, paints, draft.Building);
         view.BecomeGhost(answer);

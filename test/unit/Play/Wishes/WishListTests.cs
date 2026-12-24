@@ -18,7 +18,10 @@ public sealed class WishListTests
     {
         var town = PeopleWishTests.Quarter(4);
         var list = List();
+        list.Update(town.World, English);
+        Assert.False(list.IsReady);
         Look(town, list);
+        Assert.True(list.IsReady);
         Assert.Equal(["people:Well", "people:Market"], list.Offers.Take(2).Select(wish => wish.Key));
         var achievement = Assert.IsType<AchievementWish>(list.Offers[2]);
         Assert.InRange(achievement.Share(town.World), 0, 0.99f);

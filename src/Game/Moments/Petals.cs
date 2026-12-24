@@ -10,8 +10,8 @@ namespace Terra.Game.Moments;
 /// </summary>
 internal sealed partial class Petals(LandView land) : MultiMeshInstance3D
 {
-    private const int Most = 160;
-    private const float Around = 11;
+    private const int Most = 260;
+    private const float Around = 9;
     private const float Falls = 1.5f;
     private const float Lies = 4;
     private static readonly Color[] Colors = [new("e8607a"), new("f7d9dc"), new("f2b84b"), new("fbf3e4")];
@@ -31,7 +31,7 @@ internal sealed partial class Petals(LandView land) : MultiMeshInstance3D
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             UseColors = true,
-            Mesh = new BoxMesh { Size = new(0.17f, 0.015f, 0.12f) },
+            Mesh = new BoxMesh { Size = new(0.34f, 0.02f, 0.24f) },
             InstanceCount = Most,
         };
         MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1 };

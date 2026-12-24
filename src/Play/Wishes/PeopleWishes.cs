@@ -73,6 +73,7 @@ public static class PeopleWishes
         private readonly Ways _ways = new();
         private readonly Territory _territory = new();
         private readonly Building[] _buildings = [.. world.All<Building>().Select(item => item.Component)];
+        private readonly HashSet<Cell> _trees = [.. world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity)))];
         private readonly ILookup<int, Entity> _people = world.Ours<Resident>().ToLookup(item => item.Component.Home, item => item.Entity);
 
         public PeopleWish? Find(BuildingType build, MoodCause gives, int least)
@@ -81,7 +82,7 @@ public static class PeopleWishes
                 .Where(item => build == BuildingType.BrickHouse ? !IsComfortable(world, item.Entity) : !Has(item.Component, build))
                 .Select(item => (item.Entity.Id, world.Get<Building>(item.Entity), Asker(item.Entity.Id, gives)))
                 .Where(item => item.Item3 != 0)];
-            if (lack.Length < least)
+            if (lack.Length < least || (build == BuildingType.BrickHouse && HasEmptyComfort()))
             {
                 return null;
             }
@@ -89,20 +90,32 @@ public static class PeopleWishes
             // Around the homes with the most neighbors who lack the same, one building helps the most people.
             var anchors = lack.OrderByDescending(home => lack.Count(other => Metres(home.Building.Middle, other.Building.Middle) <= NearWell))
                 .ThenBy(home => home.Home).Take(MostAnchors);
+            PeopleWish? inForest = null;
             foreach (var anchor in anchors)
             {
-                foreach (var place in Places(build, Cell.Of(anchor.Building.Middle)))
+                foreach (var place in Places(build, Cell.Of(anchor.Building.Middle), place => inForest is null || !HasTree(place)))
                 {
                     var helped = lack.Where(home => Helps(place, home.Building)).ToArray();
                     if (helped.Length >= least)
                     {
                         var speaker = helped.Any(home => home.Home == anchor.Home) ? anchor : helped[0];
-                        return new(build, speaker.Asker, [.. helped.Select(home => home.Home)], place, InComfort(world));
+                        var wish = new PeopleWish(build, speaker.Asker, [.. helped.Select(home => home.Home)], place, InComfort(world));
+                        if (!HasTree(place))
+                        {
+                            return wish;
+                        }
+
+                        // People can cut the trees, but open ground is better.
+                        inForest ??= wish;
                     }
                 }
             }
-            return null;
+            return inForest;
         }
+
+        // A family moves there soon, so nobody needs to build another one.
+        private bool HasEmptyComfort() => world.Ours<Building>().Any(item =>
+            HomeKinds.Of(item.Component.Type) is { Comfort: > 0 } && Storage.IsReady(world, item.Entity) && !world.Has<Household>(item.Entity));
 
         // An adult who lacks this reason and has no worse trouble, or 0.
         private int Asker(int home, MoodCause gives) => _people[home].Where(person =>
@@ -121,7 +134,7 @@ public static class PeopleWishes
         };
 
         // What the player already builds here comes first. Then the free places, the nearest ones first.
-        private IEnumerable<Building> Places(BuildingType build, Cell around)
+        private IEnumerable<Building> Places(BuildingType build, Cell around, Func<Building, bool> isWanted)
         {
             foreach (var (site, building) in world.Ours<Building>())
             {
@@ -139,7 +152,7 @@ public static class PeopleWishes
                     var (side, along) = (i / (2 * ring), (i % (2 * ring)) - ring);
                     var (c, r) = side switch { 0 => (along, -ring), 1 => (ring, along), 2 => (-along, ring), _ => (-ring, -along) };
                     var place = plan with { Column = around.C + c, Row = around.R + r, Turn = side };
-                    if (_buildings.All(other => HasLane(place, other)) && Placement.Check(world, place) == Refusal.None
+                    if (isWanted(place) && _buildings.All(other => HasLane(place, other)) && Placement.Check(world, place) == Refusal.None
                         && IsOurs(Cell.Of(place.Middle))
                         && _ways.CanReach(world, around, place.Entrance))
                     {
@@ -148,6 +161,8 @@ public static class PeopleWishes
                 }
             }
         }
+
+        private bool HasTree(Building place) => place.Cells().Any(_trees.Contains);
 
         private bool IsOurs(Cell cell) => _territory.At(world, cell) is null or Ownership.FirstCity;
 

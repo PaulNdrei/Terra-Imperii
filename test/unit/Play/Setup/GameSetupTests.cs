@@ -92,6 +92,10 @@ public sealed class GameSetupTests
     }
 
     [Fact]
+    public void A_player_who_wanted_no_neighbor_in_an_older_version_still_gets_none() =>
+        Assert.Equal(0, new GameSetup([Rome, Egypt], key => key == GameSetup.NeighborAt(0) ? "none" : "").NeighborCount);
+
+    [Fact]
     public void An_arrow_goes_around_all_options()
     {
         var setup = New(Rome, Egypt);

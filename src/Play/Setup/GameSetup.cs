@@ -60,7 +60,9 @@ public sealed class GameSetup
             new(Map, SetupPart.More, [Known, Explore], "setup.map", (game, option, _) => game with { Vision = game.Vision with { IsMapKnown = option == Known } }),
             new(Sight, SetupPart.More, [Fog, All], "setup.sight", (game, option, _) => game with { Vision = game.Vision with { HasFog = option == Fog } }),
         ];
-        _chosen = Choices.ToDictionary(choice => choice.Key, choice => last(choice.Key) is var option && choice.Options.Contains(option) ? option : choice.Usual);
+        // Older versions had no number, only a neighbor or none.
+        string Last(string key) => last(key) is { Length: 0 } && key == Neighbors && last(NeighborAt(0)) == "none" ? "0" : last(key);
+        _chosen = Choices.ToDictionary(choice => choice.Key, choice => Last(choice.Key) is var option && choice.Options.Contains(option) ? option : choice.Usual);
     }
 
     public IReadOnlyList<SetupChoice> Choices { get; }

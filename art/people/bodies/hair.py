@@ -33,11 +33,17 @@ def cap(skin, face, low, high=None, thick=0.016, rows=4, slot=HAIR, span=180, wa
                 bottom += uneven[i % len(uneven)]
             size = (thick(a) if callable(thick) else thick) + 0.003 * min(skin.level, 2)
             curl = waves * (1 if (i + round(share * rows)) % 2 else -1) if skin.level < 2 else 0
-            points.append(spot(face, angle, bottom + (top - bottom) * share, size * out + curl))
+            point = spot(face, angle, bottom + (top - bottom) * share, size * out + curl)
+            # The hair also has its thickness upward, near the top.
+            points.append(point + (0, 0, 0 if high else 0.008 * share**6 * face.size))
         return points
 
     rings = [ring(0, -0.15)] if skin.level < 2 else []
-    rings += [ring(r / rows, 0.75 if r == 0 else 1.0) for r in range(rows + 1)]
+    shares = [r / rows for r in range(rows + 1)]
+    if skin.level == 0 and not high:
+        # The skull turns in fast near the top, so one more row keeps the skin under the hair.
+        shares.insert(-1, 1 - 0.3 / rows)
+    rings += [ring(share, 0.75 if share == 0 else 1.0) for share in shares]
     if high:
         rings.append(ring(1, -0.1))
 
@@ -51,8 +57,8 @@ def cap(skin, face, low, high=None, thick=0.016, rows=4, slot=HAIR, span=180, wa
         return
     skin.loft(rings, weigh, slot, shade, closed=closed)
     # The crown closes with a low dome.
-    middle = place(face, (0, 0.004, 0.270 + lift))
-    last = [place(face, (math.sin(a) * 0.050, 0.004 - math.cos(a) * 0.056, 0.266 + lift)) for a in np.radians(angles)]
+    middle = place(face, (0, 0.004, 0.278 + lift))
+    last = [place(face, (math.sin(a) * 0.049, 0.004 - math.cos(a) * 0.055, 0.268 + lift)) for a in np.radians(angles)]
     skin.loft([rings[-1], last], weigh, slot, shade)
     for i in range(count):
         skin.patch([last[i], last[(i + 1) % count], middle], weigh, slot, shade(2, i))
@@ -70,37 +76,21 @@ def line(front, side, back):
     return height
 
 
-def locks(skin, face, places):
-    """Loose points of hair. Each is (angle, height, angle of the tip, height of the tip, distance of the tip)."""
-    if skin.level > 0:
-        return
-    for i, (angle, height, tip_angle, tip_height, out) in enumerate(places):
-        a, b = spot(face, angle - 15, height, 0.013), spot(face, angle + 15, height, 0.013)
-        ridge = spot(face, angle, height + 0.006, 0.024)
-        tip = spot(face, tip_angle, tip_height, out)
-        light = 0.95 + 0.05 * (i % 3)
-        skin.patch([ridge, a, tip], HEAD, HAIR, (light,) * 3)
-        skin.patch([b, ridge, tip], HEAD, HAIR, (light * 0.95,) * 3)
-
-
-CROWN = [(15, 0.232, 38, 0.205, 0.029), (85, 0.236, 112, 0.200, 0.028), (150, 0.228, 172, 0.185, 0.027), (215, 0.236, 236, 0.198, 0.029), (290, 0.232, 312, 0.206, 0.029)]
-NECK_LOCKS = [(140, 0.082, 134, 0.040, 0.012), (166, 0.076, 170, 0.034, 0.013), (194, 0.076, 188, 0.036, 0.013), (221, 0.082, 227, 0.041, 0.012)]
+# The left end, the tip, the right end, and the height of the tip.
+FRINGE = [(-52, -39, -31, 0.186), (-40, -20, -13, 0.180), (-22, -6, 2, 0.189), (-8, 13, 24, 0.181), (14, 29, 36, 0.190), (28, 44, 54, 0.183)]
 
 
 def cropped(skin, face):
     cap(skin, face, line(0.205, 0.150, 0.064), thick=0.014, rows=4)
-    locks(skin, face, CROWN + NECK_LOCKS)
     if skin.level == 0:
-        # A fringe of small locks on the forehead, as on the Roman statues.
-        for i in range(6):
-            angle = -40 + 16 * i
-            points = [spot(face, angle - 9, 0.212, 0.016), spot(face, angle + 2, 0.184, 0.010), spot(face, angle + 9, 0.212, 0.016)]
+        # A fringe of locks on the forehead, as on the Roman statues. All are combed to one side.
+        for i, (left, tip, right, low) in enumerate(FRINGE):
+            points = [spot(face, left, 0.215, 0.0150), spot(face, tip, low, 0.010), spot(face, right, 0.215, 0.0150)]
             skin.patch(points, HEAD, HAIR, (0.94, 0.94, 0.94) if i % 2 else (1.04, 1.04, 1.04))
 
 
 def curly(skin, face):
     cap(skin, face, line(0.198, 0.128, 0.050), thick=0.026, rows=5, waves=0.011)
-    locks(skin, face, [(a, h + 0.004, t, u, out + 0.012) for a, h, t, u, out in CROWN])
 
 
 def rim(skin, face):

@@ -16,6 +16,9 @@ public static class Pantry
     /// <summary>The logs that a home burns in one day of winter, with some to spare.</summary>
     public const int LogsPerWinterDay = 5;
 
+    /// <summary>In winter, a home without wood calls louder than the oldest site: a wall can wait, and a cold child cannot.</summary>
+    private const int ColdHome = 3_000;
+
     /// <summary>The most units that a home keeps: food for one day, and wood from autumn to the end of winter.</summary>
     internal static int Limit(Household household, Good good, long now) => GoodKinds.Of(good).Home switch
     {
@@ -42,7 +45,7 @@ public static class Pantry
         var held = world.Get<Stock>(home).Held;
         if (GoodKinds.Of(good).Home == HomeUse.Winter)
         {
-            return held[good] < WinterLogs / 2 ? 800 : 200;
+            return held[good] >= WinterLogs / 2 ? 200 : Clock.IsWinter(world.Now) ? ColdHome : 800;
         }
         var meals = 0;
         foreach (var food in GoodKinds.Foods)
@@ -81,6 +84,13 @@ public static class Pantry
     {
         var need = Ownership.All<Household>(world, city).Count * LogsPerWinterDay;
         return need == 0 ? 0 : Math.Min(100_000, Wood(world, city) * 100 / need);
+    }
+
+    /// <summary>The logs that the homes still need for the winter, or for the rest of it. With enough wood, it is below zero.</summary>
+    public static int MissingFuel(World world, int city = Ownership.FirstCity)
+    {
+        var left = Clock.IsWinter(world.Now) ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
+        return (Ownership.All<Household>(world, city).Count * LogsPerWinterDay * left / Calendar.TicksPerDay) - Wood(world, city);
     }
 
     /// <summary>All the wood that can go into a fire.</summary>

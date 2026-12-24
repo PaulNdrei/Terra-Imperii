@@ -18,12 +18,13 @@ public sealed class SkillTests
         Assert.EndsWith("Fighting = 0, Weaving = 7 }", $"{once.After(Skill.Weaving, 7)}");
     }
 
-    // Until format 10, each trade had its own field.
+    // Until format 15, each trade had its own field.
     [Theory]
     [InlineData(7)]
     [InlineData(8)]
     [InlineData(9)]
     [InlineData(10)]
+    [InlineData(15)]
     public void A_person_of_an_old_save_keeps_the_practice(int format)
     {
         var people = SaveFile.Read(File.ReadAllBytes(Path.Combine(Here(), $"../Saves/format-{format}-town.terra")), []).All<Skills>();

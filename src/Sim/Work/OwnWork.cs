@@ -22,6 +22,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
     private const int LogsNear = 60_000;
 
     private readonly Dictionary<int, int> _logs = [];
+    private readonly Dictionary<(int City, BuildingType Type), bool> _plenty = [];
 
     public Errand? Find(Entity person, Job job)
     {
@@ -29,6 +30,11 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         if (!world.TryGet<Building>(workplace, out var building) || !Storage.IsReady(world, workplace)
             || !ways.CanReach(world, Cell.Of(world.Get<Position>(person)), building.Entrance))
         {
+            return null;
+        }
+        if (building.Type is BuildingType.WoodCamp or BuildingType.Quarry && HasPlenty(Ownership.Of(world, workplace), building.Type))
+        {
+            // The people of the workplace help to carry.
             return null;
         }
         if (building.Type == BuildingType.WoodCamp)
@@ -50,6 +56,11 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         return world.TryGet<Field>(workplace, out var field) ? FindPlot(person, workplace, field) : null;
     }
 
+    // More would only lie in the field. The other goods stop by themselves, when the shelf of the workshop is full.
+    private bool HasPlenty(int city, BuildingType type) => _plenty.TryGetValue((city, type), out var known)
+        ? known
+        : _plenty[(city, type)] = Supply.Of(world, city, type) == SupplyLevel.Plenty;
+
     private Errand? FindTree(Entity person, Entity camp, Building building)
     {
         if (!_logs.TryGetValue(camp.Id, out var logs))
@@ -62,14 +73,12 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         }
         var here = Cell.Of(world.Get<Position>(person));
         var door = building.Entrance;
-        // The trees of a neighbor stay, unless the camp itself stands on that land.
-        var (own, host) = (Ownership.Of(world, camp), territory.Host(world, camp));
-        bool IsFree(Cell cell) => territory.At(world, cell) is not { } holder || holder == own || holder == host;
+        var isFree = Woods.FreeFor(world, camp, territory);
         var (best, tree) = (int.MaxValue, 0);
         foreach (var (entity, cell) in trees.Read(world))
         {
             var (dc, dr) = (Math.Abs(cell.C - door.C), Math.Abs(cell.R - door.R));
-            if (!Woods.MayReach(cell, door) || !IsFree(cell))
+            if (!Woods.MayReach(cell, door) || !isFree(cell))
             {
                 continue;
             }

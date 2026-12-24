@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Diplomacy;
 
@@ -14,8 +15,8 @@ internal static class Market
     /// <summary>A city keeps food for this time before it sells any, in hundredths of a day.</summary>
     private const int FoodToSell = 450;
 
-    /// <summary>A winter has one day, and the wood must also build. In hundredths of a day.</summary>
-    private const int FuelToSell = 180;
+    /// <summary>The part of the usual wood that a city keeps before it sells any, in percent. The cutters stop at the whole of it.</summary>
+    private const int WoodToSell = 75;
     private const int StoneToSell = 30;
 
     /// <summary>Below this, a city is in need: nobody takes its food, and more carriers bring some.</summary>
@@ -186,7 +187,7 @@ internal static class Market
     private static int Level(World world, int city, Good good) => good switch
     {
         _ when IsFood(good) => Pantry.FoodDays(world, 0, city) * 100 / FoodToSell,
-        Good.Wood => Pantry.FuelDays(world, city) * 100 / FuelToSell,
+        Good.Wood => Pantry.Wood(world, city) * 100 * 100 / WoodToSell / Supply.Usual(world, city, Good.Wood),
         _ => Pantry.Count(world, city, good) * 100 / StoneToSell,
     };
 }

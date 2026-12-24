@@ -18,5 +18,17 @@ public static class SaveWords
     public static string About(Texts texts, SaveHeader header) =>
         texts["saves.about", header.People, Played(header.Played)];
 
+    /// <summary>
+    /// The land and the people, such as "Latium · Rome". A save from before the choices has none, and a name from another
+    /// version of the game stays out.
+    /// </summary>
+    public static string Game(Texts texts, SaveHeader header) => string.Join(" · ", ((string[])
+    [
+        header.Land.Length > 0 && header.Land.All(char.IsAsciiDigit) ? texts["saves.land", header.Land] : Known(texts, $"place.{header.Land}"),
+        Known(texts, $"civilization.{header.Civilization}"),
+    ]).Where(text => text.Length > 0));
+
+    private static string Known(Texts texts, string key) => texts.Has(key) ? texts[key] : "";
+
     public static string Problem(Texts texts, SaveProblem problem) => texts[$"saves.{problem}"];
 }

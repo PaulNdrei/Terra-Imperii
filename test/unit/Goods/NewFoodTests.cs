@@ -31,6 +31,10 @@ public sealed class NewFoodTests
         Assert.Equal((Good.Grain, Good.Barley), (GoodKinds.CropOf(Civilization.Rome), GoodKinds.CropOf(Civilization.Egypt)));
         Assert.Equal((Good.Grain, Good.Barley), (Gathers(Civilization.Rome), Gathers(Civilization.Egypt)));
 
+        // Nobody bakes barley here, so the farm alone feeds these people.
+        Assert.Equal([BuildingType.Farm], PeopleKinds.Of(Civilization.Egypt).FoodChain);
+        Assert.Equal([BuildingType.Farm, BuildingType.Mill, BuildingType.Bakery], PeopleKinds.Of(Civilization.Rome).FoodChain);
+
         static Good Gathers(Civilization people) => new Building(BuildingType.Farm, 0, 0, 0) { Builders = people }.Kind.Gathers;
     }
 

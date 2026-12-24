@@ -111,13 +111,16 @@ internal sealed partial class SelectionPanel : MarblePlate
         }
         else
         {
-            if (BuildingWords.Recipe(World, Texts, kind.Type) is { } recipe)
+            if (BuildingWords.Recipe(World, Texts, World.Get<Building>(entity).Kind) is { } recipe)
             {
                 parts.Add(Style.Text(recipe, 14, Style.SoftInk));
             }
-            if (BuildingKinds.Of(kind.Type).Jobs is var jobs and > 0)
+            if (World.Get<Building>(entity).Kind.Jobs is var jobs and > 0)
             {
                 parts.Add(Workers(entity, jobs));
+                var effort = new EffortPicker(_play, kind.Type);
+                _live.Add(effort.Refresh);
+                parts.Add(Style.Row(8, Style.Text(Texts["effort.title"], 13, Style.SoftInk), effort));
             }
         }
         if (kind.Thing == Thing.Building && HomeWords.IsHome(World, id))

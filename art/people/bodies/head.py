@@ -9,10 +9,11 @@ from kit.mesh import FIXED, HAIR, SKIN, ellipse, rgb
 from kit.skeleton import INDEX, REST
 from kit.weights import NECK, fixed
 
+from .face import Drape, add_face
+
 BASE = REST[INDEX["Head"]]
 HEAD = fixed("Head")
 INK = rgb("3A2A22")
-EYE_WHITE = rgb("F6EBDD")
 
 
 @dataclass
@@ -24,6 +25,9 @@ class Face:
     nose: float = 1.0
     lips: tuple = (0.80, 0.52, 0.47)
     old: bool = False
+    chin: float = 1.0
+    lid: float = 0.94  # how open the eyes are
+    iris: tuple = rgb("6B4428")
 
 
 # Height over the chin, half width, half depth, middle in depth, last level that needs the row.
@@ -37,7 +41,28 @@ ROWS = [
     (0.247, 0.080, 0.090, 0.002, 2),
     (0.268, 0.042, 0.048, 0.003, 3),
 ]
+# The same rows of a head that somebody sees from near.
+NEAR_ROWS = (0.0, 0.010, 0.024, 0.040, 0.056, 0.074, 0.094, 0.112, 0.127, 0.142, 0.156, 0.171, 0.190, 0.215, 0.247, 0.268)
+NEAR_SIDES = (0, 9, 19, 30, 42, 56, 74, 96, 122, 150, 180, 210, 238, 264, 286, 304, 318, 330, 341, 351)
 CHIN = BASE[2] - 0.012
+
+
+def bump(face, x, height):
+    """How far the front of the face comes out of the simple egg: brow, cheeks, mouth and chin."""
+
+    def hill(at_x, at_height, wide, high):
+        return math.exp(-(((abs(x) - at_x) / wide) ** 2) - ((height - at_height) / high) ** 2)
+
+    thin = 1.0 if face.old else 0.0
+    return (
+        0.0050 * hill(0.030, 0.168, 0.038, 0.012)
+        - 0.0085 * hill(0.041, 0.138, 0.021, 0.017)
+        + (0.0060 - 0.002 * thin) * hill(0.056, 0.100 + 0.008 * thin, 0.024, 0.020)
+        - 0.0040 * thin * hill(0.062, 0.066, 0.016, 0.022)
+        + 0.0070 * hill(0.0, 0.066, 0.030, 0.020)
+        - 0.0030 * hill(0.0, 0.040, 0.030, 0.008)
+        + 0.0080 * face.chin * hill(0.0, 0.018, 0.028, 0.017)
+    )
 
 
 def width(face, height):
@@ -65,6 +90,9 @@ def place(face, p):
 
 
 def add_head(skin, face):
+    if skin.level == 0:
+        _near_head(skin, face)
+        return
     sides = skin.by_level(12, 9, 6, 4)
     rings = []
     for height, rx, ry, cy in skin.rows(ROWS):
@@ -72,33 +100,44 @@ def add_head(skin, face):
         rings.append([place(face, p) for p in ring])
 
     def shade(row, side):
-        # Warm cheeks and a soft shade under the jaw.
+        # A soft shade under the jaw.
         return (0.93, 0.88, 0.86) if row == 0 and skin.level < 2 else (1.0, 1.0, 1.0)
 
     skin.loft(rings, HEAD, SKIN, shade, start=skin.level < 2, end=True)
-    if skin.level < 2:
-        _features(skin, face)
-
-
-def _features(skin, face):
-    near = skin.level == 0
-    if near:
+    if skin.level == 1:
+        _nose(skin, face)
         for sign in (1, -1):
-            _ear(skin, face, sign)
-    _nose(skin, face)
+            _eye(skin, face, sign)
+
+
+def _near_head(skin, face):
+    rings = []
+    for height in NEAR_ROWS:
+        rx, ry, cy = outline(face, height)
+        ring = []
+        for side in NEAR_SIDES:
+            a = math.radians(side)
+            s, c = math.sin(a), math.cos(a)
+            x = math.copysign(abs(s) ** (2 / 2.25), s) * rx
+            y = cy - math.copysign(abs(c) ** (2 / 2.25), c) * ry
+            ring.append(place(face, (x, y - bump(face, x, height) * max(c, 0) ** 0.5, height)))
+        rings.append(ring)
+    first = len(skin.faces)
+    # The top is round, because an old man has no hair there.
+    rings.append([place(face, (0, ROWS[-1][3], 0.276))] * len(NEAR_SIDES))
+    skin.loft(rings, HEAD, SKIN, (1.0, 1.0, 1.0), start=True)
+    add_face(skin, face, Drape(skin, first, face))
     for sign in (1, -1):
-        _eye(skin, face, sign, near)
-    if near:
-        _mouth(skin, face)
+        _ear(skin, face, sign)
 
 
-def _oval(skin, face, x, height, wide, high, out, color, slot=FIXED, sides=8, lean=0.0):
+def _oval(skin, face, x, height, wide, high, out, color, sides=5):
     points = []
     for i in range(sides):
         a = math.tau * i / sides
-        px = x + math.cos(a) * wide + math.sin(a) * lean
+        px = x + math.cos(a) * wide
         points.append(_front(face, px, height + math.sin(a) * high, out))
-    skin.patch(points, HEAD, slot, color)
+    skin.patch(points, HEAD, FIXED, color)
 
 
 def _front(face, x, height, out):
@@ -109,17 +148,9 @@ def _front(face, x, height, out):
     return place(face, (x, y, height))
 
 
-def _eye(skin, face, sign, near):
+def _eye(skin, face, sign):
     x, e = 0.041 * sign, face.eyes
-    if near:
-        _oval(skin, face, x, 0.137, 0.0175 * e, 0.0150 * e, 0.0030, EYE_WHITE)
-        _oval(skin, face, x - 0.0015 * sign, 0.136, 0.0118 * e, 0.0138 * e, 0.0052, INK)
-        _oval(skin, face, x + 0.003, 0.1415, 0.0032 * e, 0.0038 * e, 0.0066, (1, 1, 1), sides=4)
-        # The eyelid and the eyebrow.
-        lid = [(0.021 * e, 0.0075 * e), (0.013 * e, 0.0195 * e), (-0.013 * e, 0.0195 * e), (-0.021 * e, 0.0075 * e), (0.0, 0.0128 * e)]
-        skin.patch([_front(face, x + a, 0.137 + b, 0.0068) for a, b in lid], HEAD, SKIN, (0.86, 0.76, 0.73))
-    else:
-        _oval(skin, face, x, 0.136, 0.014 * e, 0.017 * e, 0.004, INK, sides=5)
+    _oval(skin, face, x, 0.136, 0.014 * e, 0.017 * e, 0.004, INK)
     b = face.brow
     ends = [(-0.021, 0.002), (0.020, -0.003), (0.024, -0.004 + b * 0.4), (0.002, 0.004 + b), (-0.021, 0.003 + b)]
     if sign < 0:
@@ -143,17 +174,6 @@ def _nose(skin, face):
         ([under, tip, right], dark),
     ):
         skin.patch(points, HEAD, SKIN, color)
-
-
-def _mouth(skin, face):
-    wide = 0.023
-    points = [(-wide, 0.0605), (-wide * 0.45, 0.0485), (wide * 0.45, 0.0485), (wide, 0.0605), (wide * 0.4, 0.0545), (-wide * 0.4, 0.0545)]
-    skin.patch([_front(face, x, h, 0.0030) for x, h in points], HEAD, SKIN, face.lips)
-    if face.old:
-        for sign in (1, -1):
-            fold = [(0.026, 0.078), (0.036, 0.050), (0.039, 0.052), (0.030, 0.079)]
-            points = [_front(face, x * sign, h, 0.0022) for x, h in fold]
-            skin.patch(points if sign > 0 else points[::-1], HEAD, SKIN, (0.80, 0.70, 0.67))
 
 
 def _ear(skin, face, sign):

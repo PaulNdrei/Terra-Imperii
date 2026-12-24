@@ -53,7 +53,8 @@ public static class ActionRules
             case Deed.Walk:
                 return act.Target == 0 && act.Place is { } place
                     ? OnTheMap(world, place)
-                    : world.Has<Position>(target) ? Refusal.None : Refusal.Gone;
+                    // The stump keeps the entity of its tree, but nobody has work there.
+                    : world.Has<Position>(target) && !world.Has<Forests.Stump>(target) ? Refusal.None : Refusal.Gone;
             case Deed.Stride:
                 return world.Has<Controlled>(person) || world.Has<Duty>(person) ? OnTheMap(world, act.Place!) : Refusal.WrongPlace;
             case Deed.Strike or Deed.Guard or Deed.Dodge:

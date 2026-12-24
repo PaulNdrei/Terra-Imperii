@@ -35,8 +35,6 @@ public static class Schools
     private const int SpareLogs = 10;
     private const int ChildRange = 80_000;
 
-    private static readonly Good[] ForALesson = [.. GoodKinds.All.Where(good => BuildingKinds.Of(BuildingType.School).Recipe!.In[good] > 0)];
-
     public static IEnumerable<Entity> Ready(World world, int city) => Ownership.All<Building>(world, city)
         .Where(item => item.Component.Type == BuildingType.School && Storage.IsReady(world, item.Entity)).Select(item => item.Entity);
 
@@ -57,12 +55,12 @@ public static class Schools
 
     /// <summary>Nobody teaches an empty room.</summary>
     internal static bool CanTeach(World world, Entity school) =>
-        !IsShort(world) && Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count > 0;
+        !IsShort(world, school) && Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count > 0;
 
     /// <summary>The school is open, and this person fits in.</summary>
     public static bool HasSeat(World world, Entity school, Entity person) =>
         world.TryGet<Building>(school, out var building) && building.Type == BuildingType.School && Storage.IsReady(world, school)
-        && !IsShort(world) && Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count(pupil => pupil != person) < Seats;
+        && !IsShort(world, school) && Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count(pupil => pupil != person) < Seats;
 
     /// <summary>A school asks for goods only when the city can miss them.</summary>
     public static bool MayTake(World world, Entity school, Good good)
@@ -75,7 +73,7 @@ public static class Schools
     }
 
     /// <summary>A lesson begins only when the city can miss its goods. One that began goes on to its end.</summary>
-    internal static bool MayBegin(World world, Entity school) => ForALesson.All(good => MayTake(world, school, good));
+    internal static bool MayBegin(World world, Entity school) => ForALesson(world, school).All(good => MayTake(world, school, good));
 
     /// <summary>
     /// The people need this good themselves: bread is first for the hungry, and logs for the cold. Then the lessons stop,
@@ -88,7 +86,10 @@ public static class Schools
         return (isFood || good == Good.Wood) && world.All<Notice>().Any(item => item.Component.Kind == warning);
     }
 
-    private static bool IsShort(World world) => ForALesson.Any(good => IsShort(world, good));
+    private static bool IsShort(World world, Entity school) => ForALesson(world, school).Any(good => IsShort(world, good));
+
+    private static IEnumerable<Good> ForALesson(World world, Entity school) =>
+        world.Get<Building>(school).Kind.Recipe is { } lesson ? GoodKinds.All.Where(good => lesson.In[good] > 0) : [];
 
     /// <summary>A free seat for a person with nothing else to do, or null.</summary>
     internal static Errand? Seat(World world, Ways ways, Entity person, Citizen citizen)

@@ -212,6 +212,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
             Left = weapon == 2 ? LeftHand.Bow : place % 3 == 0 ? LeftHand.LargeShield : place % 3 == 1 ? LeftHand.SmallShield : weapon == 0 ? LeftHand.None : LeftHand.LargeShield,
             Drill = Drill.Moves.Contains(move) ? Drill.Of(move, weapon == 1) : null,
             Late = place * 0.37f,
+            Pace = move == Move.Walk ? 1.3f + (place * 0.03f) : 0,
         };
     }
 

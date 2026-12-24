@@ -53,6 +53,23 @@ public sealed class CareTests
         Assert.True(town.Stored(ground, Good.Spear) > 0);
     }
 
+    // Else the city makes weapons with no end: build it, take it down, and again.
+    [Fact]
+    public void A_new_training_ground_makes_only_the_arms_that_the_city_lacks()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.TrainingGround, 40, 40, 0, (Good.Spear, 1));
+        Piles.Drop(town.World, SmallTown.At(10, 10), Good.Spear, 3, 0);
+        town.World.Set(town.Person(5, 5), new Hands(Good.Spear, 1, Good.Shield));
+        var ground = town.Site(BuildingType.TrainingGround, 20, 20);
+        var kind = town.World.Get<Building>(ground).Kind;
+        town.World.Set(ground, new Stock(kind.Cost));
+        Construction.Build(town.World, ground, kind.Work);
+        Assert.Equal(3, town.Stored(ground, Good.Spear));
+        Assert.Equal(4, town.Stored(ground, Good.Sword));
+        Assert.Equal(4, town.Stored(ground, Good.Shield));
+    }
+
     [Theory]
     [InlineData(Good.Sword, 1_000, Attack.CutRight, Attack.Thrust)]
     [InlineData(Good.Sword, 1_500, Attack.Thrust, Attack.CutRight)]

@@ -88,7 +88,7 @@ public static class Construction
         // The builders make the arms too, from what is left of the wood and the stone.
         if (world.Get<Building>(site).Type == BuildingType.TrainingGround)
         {
-            world.Set(site, Storage.FullRack);
+            world.Set(site, Storage.NewRack(world, Ownership.Of(world, site)));
         }
         CityHistory.Built(world, Ownership.Of(world, site), world.Get<Building>(site));
     }

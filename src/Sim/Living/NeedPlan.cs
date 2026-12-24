@@ -25,7 +25,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     private const int Basket = 1_800;
     private const int LogsInHurry = 2;
 
-    private HashSet<int>? _clothed;
+    private List<int>? _clothed;
     private readonly Dictionary<int, List<(Entity From, Good Good, Cell At)>> _sources = [];
 
     /// <summary>The errand for the most urgent need, or null when the person can go on.</summary>
@@ -167,9 +167,9 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     }
 
     // The cities where clothes lie. It runs in each tick, so it makes no object for a stock.
-    private HashSet<int> WithClothes()
+    private List<int> WithClothes()
     {
-        HashSet<int> cities = [];
+        List<int> cities = [];
         foreach (var (entity, stock) in world.All<Stock>())
         {
             foreach (var good in GoodKinds.Worn)

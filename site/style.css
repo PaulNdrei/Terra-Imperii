@@ -32,7 +32,8 @@
   --lift: 0 12px 28px rgb(31 18 8 / 0.3);
   --title: "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif;
   --text: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
-  --side: clamp(1.1rem, 5vw, 5rem);
+  /* On a wide screen the page stays in the middle, because a long line is hard to read. */
+  --side: max(clamp(1.1rem, 5vw, 5rem), (100% - 92rem) / 2);
   color-scheme: light;
 }
 

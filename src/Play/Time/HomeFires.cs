@@ -20,9 +20,10 @@ public static class HomeFires
                 homes.Add(home.Id);
             }
         }
-        foreach (var (_, doing) in world.All<Doing>())
+        foreach (var (person, doing) in world.All<Doing>())
         {
-            if (doing.Act.Deed == Deed.Rest)
+            // On the screen, a stranger has no home while nobody of us looks at that house.
+            if (doing.Act.Deed == Deed.Rest && world.TryGet<Resident>(person, out var resident) && resident.Home == doing.Act.Target)
             {
                 homes.Add(doing.Act.Target);
             }

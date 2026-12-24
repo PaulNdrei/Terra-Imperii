@@ -230,6 +230,7 @@ internal abstract partial class MenuLayer : CanvasLayer
     /// <summary>Shows "Loading", and then the other city. A bad file gives only a message.</summary>
     protected async void Leave(Func<Start?> next, bool isAnother = true)
     {
+        Film.Mark("click");
         _middle.Visible = false;
         Say(Texts["menu.loading"]);
 

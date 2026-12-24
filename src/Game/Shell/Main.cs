@@ -55,6 +55,8 @@ public sealed partial class Main : Node3D
         {
             return;
         }
+        Film.Begin(GetTree());
+        Film.Mark("ready");
         var capture = Arguments.Value("capture");
         var measure = Arguments.Value("measure");
         var hud = new Hud { Visible = !_start.IsTrip };
@@ -93,6 +95,7 @@ public sealed partial class Main : Node3D
         AddChild(_game = new GameView(_start, _veil, land, camera, lamps, life));
         AddChild(new SightView(World, () => _game.Ticks));
         _times.End("city");
+        Film.Mark("built");
         _times.PrintAfterFirstPicture(GetTree());
         if (_start.IsTrip)
         {

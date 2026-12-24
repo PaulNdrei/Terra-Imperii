@@ -54,6 +54,18 @@ public sealed class StartShortcutTests : IDisposable
         Assert.False(StartShortcut.Repair(_root, Shortcut));
     }
 
+    // Windows gives the target in the long form, but the launcher can start with the short one.
+    [Fact]
+    public void A_folder_with_a_short_name_is_the_same_folder()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "a folder with a long name")).FullName;
+        var root = Path.Combine(_root, "AFOLDE~1");
+        Assert.SkipUnless(Directory.Exists(root), "This disk makes no short names.");
+        File.Copy(typeof(StartShortcutTests).Assembly.Location, Path.Combine(folder, "TerraImperii.exe"));
+        PutShortcut(Path.Combine(folder, "TerraImperii.exe"), Path.Combine(folder, "versions", "0.56.0", "TerraImperiiGame.exe") + ",0");
+        Assert.True(StartShortcut.Repair(root, Shortcut));
+    }
+
     [Fact]
     public void A_shortcut_that_the_player_deleted_stays_away()
     {

@@ -41,9 +41,13 @@ public static class StartShortcut
             }
             shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", throwOnError: true)!)!;
             link = shell.GetType().InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, [file])!;
-            var inside = Path.Combine(root, "versions") + Path.DirectorySeparatorChar;
-            if (!Same(Read(link, "TargetPath"), launcher)
-                || !Read(link, "IconLocation").StartsWith(inside, StringComparison.OrdinalIgnoreCase))
+            var target = Read(link, "TargetPath");
+
+            // Windows writes a short path such as `RUNNER~1` in its long form. So it must write ours too, before we compare.
+            link.GetType().InvokeMember("TargetPath", BindingFlags.SetProperty, null, link, [launcher]);
+            var ours = Read(link, "TargetPath");
+            var icon = Read(link, "IconLocation");
+            if (!Same(target, ours) || !(IsInVersions(icon, root) || IsInVersions(icon, Path.GetDirectoryName(ours)!)))
             {
                 return false;
             }
@@ -51,9 +55,9 @@ public static class StartShortcut
             link.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
             return true;
         }
-        catch (Exception error) when (error is COMException or TargetInvocationException or UnauthorizedAccessException or IOException)
+        catch (Exception)
         {
-            // Some computers forbid scripts. The game works with the old icon too.
+            // Some computers forbid this, each in its own way. An icon must never stop the game or its updates.
             return false;
         }
         finally
@@ -65,6 +69,9 @@ public static class StartShortcut
 
     private static bool HasOurFace(string launcher) =>
         System.IO.File.Exists(launcher) && FileVersionInfo.GetVersionInfo(launcher).ProductName == Name;
+
+    private static bool IsInVersions(string icon, string root) =>
+        icon.StartsWith(Path.Combine(root, "versions") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
     private static bool Same(string one, string other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
 

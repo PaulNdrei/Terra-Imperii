@@ -39,6 +39,12 @@ def apron(skin, s):
     shell(skin, s, rows, -62, 62, skirt(belt - 0.03), FIXED, APRON, out=0.016)
 
 
+def _arms(skin, s, end, slot):
+    """From far, the cloth on the arms is too small to see, and each hidden triangle costs time."""
+    if skin.level < 3:
+        shoulder_caps(skin, s, end, slot)
+
+
 def cloak(skin, s):
     """A cloak on the back, closed with a pin on the right shoulder."""
     low = KNEE + 0.10
@@ -51,7 +57,7 @@ def cloak(skin, s):
         (1.350, 0.120, 0.092, 0.018),
     ]
     if skin.level > 1:
-        rows = rows[::2] + rows[-1:]
+        rows = rows[::2] + rows[-1:] if skin.level == 2 else [rows[0], rows[3], rows[-1]]
 
     def weigh(p, _=None):
         """It hangs from the back and follows the legs only a little."""
@@ -65,13 +71,13 @@ def cloak(skin, s):
 
     shell(skin, s, rows, 68, 292, weigh, TRIM, lambda r, i: (0.95 + 0.07 * (i % 2),) * 3, out=0.022)
     # The upper part closes around the neck.
-    sides = skin.by_level(12, 8, 5, 4)
+    sides = skin.by_level(10, 8, 5, 4)
     collar = [ellipse(sides, rx, ry, cy=cy, z=z) for z, rx, ry, cy in ((1.245, 0.186, 0.140, 0.012), (1.312, 0.172, 0.114, 0.024), (1.360, 0.112, 0.092, 0.016), (1.386, 0.080, 0.076, 0.012))]
     for ring in collar[:2]:
         for i, (x, y, z) in enumerate(ring):
             ring[i] = (x, y, z + 0.035 * smooth(0.10, -0.10, y) * (1 if x < 0.05 else 0.4))
-    shoulder_caps(skin, s, SHOULDER + 0.06, TRIM)
-    skin.loft(collar, torso, TRIM, (1.0, 1.0, 1.0))
+    _arms(skin, s, SHOULDER + 0.06, TRIM)
+    skin.loft(collar if skin.level < 3 else collar[1::2], torso, TRIM, (1.0, 1.0, 1.0))
     if skin.level == 0:
         skin.ball((-0.085, -0.075, 1.345), np.array((0.017, 0.012, 0.017)), torso, FIXED, rgb("C99A45"), sides=6, rows=2)
 
@@ -101,7 +107,7 @@ def drape(skin, s, slot=TRIM):
 
 def shawl(skin, s, slot=TRIM):
     """A warm cloth around the shoulders."""
-    sides = skin.by_level(14, 9, 6, 4)
+    sides = skin.by_level(12, 7, 6, 4)
     rings = []
     for z, rx, ry, cy in ((1.140, 0.178, 0.145, 0.006), (1.235, 0.182, 0.138, 0.012), (1.322, 0.168, 0.112, 0.024), (1.384, 0.088, 0.082, 0.012)):
         ring = []
@@ -110,7 +116,7 @@ def shawl(skin, s, slot=TRIM):
             ring.append((x, y, z - point))
         rings.append(ring)
 
-    shoulder_caps(skin, s, SHOULDER + 0.085, slot)
+    _arms(skin, s, SHOULDER + 0.085, slot)
     skin.loft(rings, torso, slot, lambda r, i: (0.94 + 0.07 * (i % 2),) * 3)
 
 

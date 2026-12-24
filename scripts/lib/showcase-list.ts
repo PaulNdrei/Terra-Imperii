@@ -195,6 +195,14 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
+    name: "flock",
+    // The second day, when the sheep eat on the free grass and the shepherd watches them.
+    options: [...town.slice(0, 2), "--play-for=715", "--time=16.8"],
+    steps: ["wait 1", "view flock 10 130 18", "wait 2"],
+    width: 1400,
+  },
+  {
+    ...picture,
     name: "autumn",
     options: [...town, "--time=17.6", "--season=0.62", "--look=-20,0,55,110,22"],
     steps: ["wait 3"],

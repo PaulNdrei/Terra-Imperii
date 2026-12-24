@@ -230,7 +230,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         {
             look = look with { Wear = look.Wear | Wear.Hat };
         }
-        return new Walker { Id = number + 1, Look = look, Move = move, Work = move, Tool = tool, Load = load, Pace = PaceOf(age) };
+        return new Walker { Id = number + 1, Look = look, Move = move, Work = move, Tool = tool, Load = load, Pace = PaceOf(age) * (move == Move.Run ? 1.6f : 1) };
     }
 
     // The speed of the rules, in metres in a second. A pace of the demo would hide a walk with quick legs.

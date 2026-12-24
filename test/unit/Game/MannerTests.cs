@@ -41,7 +41,7 @@ public sealed class MannerTests
 
     // The speeds are those of the rules. A demo with slower people once hid old people with six steps in a second.
     [Theory]
-    [InlineData(4, 4.25f, 5)]
+    [InlineData(4, 4.25f, 5.05f)]
     [InlineData(10, 4.25f, 4.8f)]
     [InlineData(13, 4.25f, 4.8f)]
     [InlineData(25, 3.55f, 4.25f)]

@@ -42,7 +42,7 @@ class Walks(unittest.TestCase):
             with self.subTest(clip.name):
                 self.assertLess(max(pose.miss for pose in clip.poses), 0.02)
 
-    def test_a_walk_and_its_brisk_one_land_the_same_foot_at_the_same_moment(self):
+    def test_a_walk_and_its_brisk_one_have_the_same_foot_in_front(self):
         # The game mixes them, so the left foot must be before the right one at the start of both.
         for clip in WALKS + BRISK:
             with self.subTest(clip.name):

@@ -67,7 +67,7 @@ RUNS = {
 
 def brisk(gait):
     """The same walk on a road, where a person is much faster: upright, with a long step from the hips and more swing of the arms."""
-    return replace(gait, step=max(gait.step * 1.02, 1.07), stay=0.73, tall=gait.tall + 3 if gait.tall < 0 else max(gait.tall, 10) + 1, swing=gait.swing + 5, bend=gait.bend + 6, bounce=gait.bounce * 0.6)
+    return replace(gait, step=max(gait.step * 1.02, 1.17), stay=0.73, tall=gait.tall + 3 if gait.tall < 0 else max(gait.tall, 10) + 1, swing=gait.swing + 5, bend=gait.bend + 6, bounce=gait.bounce * 0.6)
 
 
 def walk(gait, base="Walk_Loop"):

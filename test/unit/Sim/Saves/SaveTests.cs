@@ -17,10 +17,11 @@ public sealed partial class SaveTests
 
     // What the systems remember between two ticks. All of it is a cache: a loaded game starts without it and goes on in
     // the same way. Something that the rules need after a load must be a component, not a new line here.
+    // The rows of `Mayor` are a table of the program. Who leads a city comes from the caller, as the list of systems.
     private static readonly string[] Caches =
     [
         "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._territory", "Eyes.*", "FightSystem.ways", "FlockSystem.ways", "FlowField.*",
-        "HireSystem._woods", "HomeSystem._springs", "MapSystem.ways", "MayorSystem._territory", "MayorSystem._woods", "MigrationSystem.ways",
+        "HireSystem._woods", "HomeSystem._springs", "MapSystem.ways", "Mayor.*", "MayorSystem._leaders", "MayorSystem._territory", "MayorSystem._woods", "MigrationSystem.ways",
         "NoticeSystem._territory", "NoticeSystem._woods", "Pastures.*", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._territory", "PlanSystem._trees", "PlanSystem.ways",
         "SightSystem._eyes",
         "Springs._banks", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",

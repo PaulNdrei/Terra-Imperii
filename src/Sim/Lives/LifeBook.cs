@@ -84,6 +84,24 @@ internal static class LifeBook
         Fit(world, person, lines, life.Rest.Where(old => old != line));
     }
 
+    /// <summary>The player marks this person, or takes the mark away.</summary>
+    public static Refusal Mark(World world, Entity person, bool isOn)
+    {
+        if (!world.Has<Citizen>(person))
+        {
+            return Refusal.Gone;
+        }
+        if (isOn)
+        {
+            world.Set(person, new Followed());
+        }
+        else
+        {
+            world.Remove<Followed>(person);
+        }
+        return Refusal.None;
+    }
+
     // Somebody with more practice who does the same work now, at the same thing or at the same workplace.
     private static Named? Teacher(World world, Entity person, Skill skill, Act act)
     {

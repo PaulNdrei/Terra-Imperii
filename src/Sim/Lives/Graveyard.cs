@@ -44,7 +44,7 @@ internal sealed class Graveyard
         foreach (var (entity, building) in world.All<Building>())
         {
             var field = world.TryGet<Field>(entity, out var its) ? its.Cells : new([]);
-            foreach (var cell in building.Cells().Append(building.Entrance).Concat(field))
+            foreach (var cell in building.Cells().Append(building.Entrance).Concat(Crossings.Mouths(building)).Concat(field))
             {
                 _taken[cell] = true;
             }

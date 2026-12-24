@@ -181,6 +181,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
 
             // So many people of one family are at home now.
             "together" => Together().Max(home => home.Count) >= number,
+            // So many people with a load are on a bridge now.
+            "crossing" => world.Ours<Hands>().Count(item => item.Component.Load != Good.None && world.All<Building>().Any(floor => floor.Component.Kind.Deck != null && Crossings.IsOver(floor.Component, Cell.Of(world.Get<Position>(item.Entity))))) >= number,
             "born" => CityLog.Of(world).Born >= number,
             "left" => CityLog.Of(world).Left >= number,
             "near" => play.Camera.Target.DistanceTo(Ground(parts[1])) < number,
@@ -221,7 +223,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             return MenuButton(text);
         }
         var at = Ground(text);
-        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : text == "grave" ? 0.5f : 1.2f;
+        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.Split(':')[0] is "ground" or "bridge" ? 0 : text == "grave" ? 0.5f : 1.2f;
         var floor = Kinds(text) is Thing.Adult ? _floor : land.SurfaceAt(at.X, at.Y);
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, floor + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
@@ -279,6 +281,15 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Door(world.Ours<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
             case "ripe":
                 return Ripe();
+            case "shore":
+                // `shore:0` and `shore:1` are the two ends of a bridge that nobody has ordered yet.
+                var wanted = DemoBridge.Find(world)!;
+                var cell = number == 0 ? wanted.Entrance : (wanted with { Turn = (wanted.Turn + 2) % 4 }).Entrance;
+                return new(cell.Center.X / 1000f, cell.Center.Z / 1000f);
+            case "bridge":
+                // `bridge:-4,2` is a place beside its middle.
+                var bridge = world.Ours<Building>().First(item => item.Component.Kind.Deck != null).Component.Middle;
+                return new Vector2(bridge.X / 1000f, bridge.Z / 1000f) + (parts.Length > 1 ? Pair(parts[1]) : Vector2.Zero);
             case "quarry" or "bank":
                 return Nature(parts, middle);
             case "place":

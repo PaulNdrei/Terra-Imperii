@@ -55,6 +55,18 @@ One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` wi
 
 `Sim/Herding` knows only the place of a flock and its wool. `Play/Herding` makes twelve sheep from it: they follow the trail of the shepherd, go through the gate one after another, and keep out of walls, fields and water. No rule reads them and no save has them. `Game/Life/FlockView` draws them. `Pen` has the plan of `art/buildings/sheepfold.py` in numbers: change them together.
 
+## Bridges and other floors over the ground
+
+A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `Length` in the world. No rule asks for the type, so a new kind of bridge is a new row with a model. `Crossings.Plan` finds the banks from any cell before the water. The order, the plan at the pointer and the tests all use it.
+
+- **The ways**: `CostMap.Pave` puts the floor in the map of the ways. Two bits of each cell say along which axis its floor goes, so people come on it only at its ends. The third value of these bits is free for the floor of a city wall (#248).
+- **The height**: `Floors.HeightAt` in the rules. On the screen, use `LandView.FloorAt` for the feet, and `WaterAt` for the water below a bridge.
+- **The work**: in the rules, the builders stand on the first cell and only count work. On the screen, `Play/Build/DeckPlan` has one job for each log, pile and group of boards, and `DeckCrew` gives the jobs to the people. `BridgeView` gives the crew as much time as the rules say. A job goes backwards when people take the bridge down. Nothing moves without a person who holds it, and `DeckCrewTests` keep it so. When you change a job, change the work in `BuildingKinds` too, or the people run.
+- **The model** has pieces and no fixed size. `Game/Buildings/DeckPieces` bends them along the bridge, and it moves only the points. So a long thing in the model needs many points along its length.
+- **The river**: `LandView.StirAt` makes the foam at a thing that stands in the water.
+
+`--scene=crossing` shows a bridge with homes on the other bank, and `--bridge=400` stops the work there.
+
 ## Combat
 
 `Sim/Combat` has the rules of a fight, and no screen shows them yet. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
@@ -134,7 +146,7 @@ The rules read a good from its row, and a test names each place that is missing.
 1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the weight, the price, how much it feeds, the mood of the meal, how homes keep it, which peoples grow it, and if people wear it or fight with it. A meal with a new mood needs a `MoodCause` in `Sim/Moods/Mood.cs` and its `mood.*` words. A weapon needs its numbers in `Sim/Combat/Weapons.cs`. `test/unit/Goods` adds such a row and plays with it.
 2. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`, and `life.chart.*` for food. A people can have another word, such as `good.Bread@Egypt` in its own file `en/egypt.json`.
 3. `Game/Goods/GoodLooks.cs`: its row, with the form, the pile, the load of a person, the sound and the picture of the buttons. A people can have its own row.
-4. Each model of a building that keeps it needs a marker with its form, such as `StockBread_4x2x2` (`art/buildings/AGENTS.md`).
+4. Each model of a building that keeps it needs a marker with its form, such as `StockBread_4x2x2` (`art/buildings/AGENTS.md`). A good that a market shows is also in `StockPlaces.OnStalls`, and each market has a marker for it.
 
 A people whose crop is not grain also needs its own words for the sentences that name grain, such as `about.Farm@Egypt`. `CivilizationKinds.CropWords` lists them, and each missing one is a gap of that people. Its field still looks like grain, because `Game/Farms/FieldView.cs` and `crop.gdshader` have only one form. It also needs its own way to bread. The mill takes only grain (`Sim/Buildings/BuildingKinds.cs`).
 
@@ -176,6 +188,18 @@ To see all places, search for `BuildingType.Bakery`.
 5. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 
 6. If the city must learn it first: `Opens` in a row of `PieceKinds`. See the next part.
+
+## Add a place for the free time
+
+People visit it when nothing needs them, and the visit makes them happier.
+
+1. `Sim/Pastimes/Pastime.cs`: one row in `Shared` for all peoples. For one people, such as the baths of Rome, set `Pastimes` in its file of `Sim/Civilizations/Peoples`. The row says how many visitors fit in, how much joy they get and how often they choose it.
+2. The reason of the mood: `Sim/Moods/Mood.cs`, one for near and one for far. Add them at the end.
+3. A new movement needs a `Deed` in `Sim/Actions/Act.cs`, a clip in `art/people/moves/` and a line in `Game/Play/Motions.cs` \*.
+4. The model needs the marker `Work1`, `Work2` and so on, one for each visitor. `IndoorsTests` proves that a body can walk to each one and that nobody stands in another one. A place where people also work needs own places for the workers.
+5. `Play/Words/en.json` and `es.json`: `mood.*`, `goes.*`, `does.*`, `order.out.*` and `hand.*`.
+
+`Sim/Pastimes/PastimePlan.cs` decides who goes where. The rules only know that a visitor is in the building. `Game/Play/VisitorView.cs` walks the body between the tables.
 
 ## Add a piece of knowledge
 

@@ -3,6 +3,7 @@ using Terra.Game.Buildings;
 using Terra.Game.Water;
 using Terra.Game.Goods;
 using Terra.Game.Graves;
+using Terra.Play.Build;
 using Terra.Game.People;
 using Terra.Game.Shell;
 using Terra.Sim.Buildings;
@@ -56,7 +57,7 @@ internal sealed partial class IconStudio : Node
 
     private ImageTexture Of(BuildingType type, Civilization builders) => Photo(
         (type, builders),
-        () => type switch { BuildingType.Road => Road(), BuildingType.Canal => CanalMesh.Photo(_canal), _ => House(BuildingModel.Of(type, builders)) },
+        () => type switch { BuildingType.Road => Road(), BuildingType.Canal => CanalMesh.Photo(_canal), _ when BuildingKinds.Of(type, builders).Deck is not null => Bridge(ModelNames.Of(type, builders)), _ => House(BuildingModel.Of(type, builders)) },
         type is BuildingType.Road or BuildingType.Canal ? 0.75f : 0.6f);
 
     /// <summary>The grave of the people who made it.</summary>
@@ -220,6 +221,13 @@ internal sealed partial class IconStudio : Node
         {
             node.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = _paint });
         }
+        return node;
+    }
+
+    private Node3D Bridge(string model)
+    {
+        var node = new Node3D();
+        node.AddChild(new MeshInstance3D { Mesh = DeckMeshes.Photo(DeckPieces.Of(model)), MaterialOverride = _paint });
         return node;
     }
 

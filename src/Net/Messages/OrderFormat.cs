@@ -94,8 +94,14 @@ internal static class OrderFormat
                 Start(to, 21);
                 Cells(to, canal.Cells);
                 break;
+            case PlaceBridge bridge:
+                Start(to, 22, (int)bridge.Type, bridge.From.C, bridge.From.R, bridge.Turn);
+                break;
+            case GoOut visit:
+                Start(to, 23, visit.Person, visit.Building);
+                break;
             case Follow follow:
-                Start(to, 22, follow.Person, follow.IsOn ? 1 : 0);
+                Start(to, 24, follow.Person, follow.IsOn ? 1 : 0);
                 break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
@@ -128,7 +134,9 @@ internal static class OrderFormat
             19 => new EndDuty(from.Int()),
             20 => new ChooseEffort(Known<BuildingType>(from), Known<Effort>(from)),
             21 => new PlaceCanal(Cells(from)),
-            22 => new Follow(from.Int(), from.Count(1) == 1),
+            22 => new PlaceBridge(Known<BuildingType>(from), new(from.Int(), from.Int()), from.Int()),
+            23 => new GoOut(from.Int(), from.Int()),
+            24 => new Follow(from.Int(), from.Count(1) == 1),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

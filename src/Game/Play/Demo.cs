@@ -22,8 +22,9 @@ namespace Terra.Game.Play;
 /// <summary>
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
-/// many seconds of the game. `--deaths=8` lets the oldest people die first. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a
-/// branch but the first one. `--bring=Quarry` puts three people there.
+/// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
+/// `--deaths=8` lets the oldest people die first. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
+/// `--bring=Quarry` puts three people there.
 /// </summary>
 internal static class Demo
 {
@@ -63,7 +64,7 @@ internal static class Demo
     }
 
     /// <param name="world">A new game.</param>
-    /// <param name="scene">"village", "town" or null.</param>
+    /// <param name="scene">"village", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
     /// <param name="deaths">So many of the oldest people die before that, so the city has graves.</param>
@@ -91,6 +92,10 @@ internal static class Demo
         foreach (var person in rules.Ours<Needs>().Select(item => item.Entity).OrderBy(person => rules.Get<Citizen>(person).Born).Take(deaths).ToList())
         {
             Deaths.Die(rules, person, DeathCause.OldAge);
+        }
+        if (scene == "crossing")
+        {
+            DemoBridge.Order(rules, int.Parse(Arguments.Value("bridge") ?? "1000", CultureInfo.InvariantCulture));
         }
         for (var i = 0; i < seconds * SimWorld.TicksPerSecond; i++)
         {

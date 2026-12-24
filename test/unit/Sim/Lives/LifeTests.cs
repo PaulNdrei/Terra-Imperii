@@ -33,7 +33,7 @@ public sealed class LifeTests
     [Fact]
     public void A_wedding_and_a_birth_are_in_the_lives_of_all_who_were_part_of_it()
     {
-        var (town, store) = Hamlet(1, 0);
+        var (town, store) = Hamlet(3, 0);
         var (woman, man) = (town.Settler(20, 35), town.Settler(22, 35, sex: Sex.Male));
         town.Until(() => Family.Of(town.World, woman).Partner != 0, 600);
         var wedding = town.World.Now - 1;
@@ -42,7 +42,8 @@ public sealed class LifeTests
         var news = town.World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.Wedding).Component;
         Assert.Equal((woman.Id, 1), (news.Place, news.Count));
 
-        for (var i = 0; CityLog.Of(town.World).Born == 0; i++)
+        // A family that comes can have a child too.
+        for (var i = 0; !EventsOf(town, woman).Contains(LifeEvent.HadChild); i++)
         {
             Assert.True(i < 12 * Day);
             if (i % 600 == 0)
@@ -53,7 +54,7 @@ public sealed class LifeTests
             town.World.Set(man, new Mood(10, MoodReasons.None));
             town.World.Tick();
         }
-        var child = town.World.All<Citizen>()[^1].Entity;
+        var child = new Entity(Life.Of(town.World, woman).Lines[^1].Who!.Id);
         var born = Assert.Single(Life.Of(town.World, child).Lines);
         Assert.Equal(new(LifeEvent.Born, town.World.Now - 1, new(man.Id, Sex.Male, 0), new(woman.Id, Sex.Female, 0)), born);
         var name = Named.Of(town.World, child.Id);

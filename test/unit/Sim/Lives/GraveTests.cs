@@ -109,21 +109,42 @@ public sealed class GraveTests
         Assert.Equal(Refusal.GraveInTheWay, Placement.Check(town.World, hut, Ownership.FirstCity));
     }
 
+    private static Cell First(SmallTown town)
+    {
+        Deaths.Die(town.World, town.Settler(30, 34, 80), DeathCause.OldAge);
+        town.Run(20);
+        return Cell.Of(town.World.Get<Position>(Only(town).Entity));
+    }
+
     [Fact]
     public void A_grave_and_goods_never_have_the_same_place()
     {
-        Cell First(SmallTown town)
-        {
-            Deaths.Die(town.World, town.Settler(30, 34, 80), DeathCause.OldAge);
-            town.Run(20);
-            return Cell.Of(town.World.Get<Position>(Only(town).Entity));
-        }
         var usual = First(new());
-        var other = new SmallTown();
-        Piles.Drop(other.World, usual.Center, Good.Wood, 5, Ownership.FirstCity);
-        var place = First(other);
+        var town = new SmallTown();
+        Piles.Drop(town.World, usual.Center, Good.Wood, 5, Ownership.FirstCity);
+        var place = First(town);
         Assert.NotEqual(usual, place);
-        Assert.NotEqual(place, Cell.Of(Reach.Ground(other.World, place.Center)));
+        Assert.NotEqual(place, Cell.Of(Reach.Ground(town.World, place.Center)));
+    }
+
+    [Fact]
+    public void A_grave_never_closes_the_end_of_a_bridge()
+    {
+        // The next grave of a yard lies two cells to the east. Here, a bridge ends there.
+        var town = new SmallTown();
+        var first = First(town);
+        var next = new Cell(first.C + Graveyard.Step, first.R);
+        Construction.Found(town.World, new Building(BuildingType.Footbridge, next.C, next.R - 7, 0) { Length = 7 }, true);
+        Deaths.Die(town.World, town.Settler(32, 34, 80), DeathCause.OldAge);
+        town.Run(20);
+        Assert.Equal(2, town.World.All<Grave>().Count);
+        Assert.DoesNotContain(town.World.All<Grave>(), item => Cell.Of(town.World.Get<Position>(item.Entity)) == next);
+
+        var river = new SmallTown(ground: (c, _) => c is >= 30 and < 34 ? Ground.River : Ground.Grass);
+        var bridge = Crossings.Plan(river.World, BuildingType.Footbridge, new(26, 20), 1);
+        Assert.Equal(Refusal.None, Placement.Check(river.World, bridge, Ownership.FirstCity));
+        Stone(river, Crossings.Mouths(bridge).First());
+        Assert.Equal(Refusal.GraveInTheWay, Placement.Check(river.World, bridge, Ownership.FirstCity));
     }
 
     private static int Apart(SmallTown town, Entity person, Position place)

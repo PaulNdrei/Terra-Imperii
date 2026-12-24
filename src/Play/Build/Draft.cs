@@ -1,9 +1,11 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
 
@@ -21,7 +23,7 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     private const int LeastField = 16;
 
     /// <summary>A road or a canal: many sites of one cell, and no front.</summary>
-    public bool IsLine => Building.Kind.Open;
+    public bool IsLine => Building.Kind is { Open: true, Deck: null };
 
     public bool Fits => Reason == Refusal.None;
 
@@ -39,6 +41,7 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     {
         BuildingType.Road => new PlaceRoad(Cells),
         BuildingType.Canal => new PlaceCanal(Cells),
+        _ when Building.Kind.Deck is not null => new PlaceBridge(Building.Type, Building.Entrance, Building.Turn),
         BuildingType.Farm => new PlaceFarm(Building.Column, Building.Row, Building.Turn, Cells),
         _ => new PlaceBuilding(Building.Type, Building.Column, Building.Row, Building.Turn, Building.Builders),
     };
@@ -54,6 +57,32 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
             BuildingType.Farm => WithField(world, building, Farms.Suggest(world, building, UsualField)),
             _ => new(building, new([]), Placement.Check(world, building, Ownership.FirstCity), []),
         };
+    }
+
+    /// <summary>
+    /// The bridge from one bank to the other one. The builders begin on a bank that the people can reach, so the way of the
+    /// drag does not matter.
+    /// </summary>
+    /// <param name="world">The world.</param>
+    /// <param name="type">A building with a deck.</param>
+    /// <param name="from">The start of the drag, or the cell of the pointer.</param>
+    /// <param name="to">The end of the drag, or null to find the shortest bridge at the pointer.</param>
+    /// <param name="ways">The ways of the people.</param>
+    public static Draft Bridge(World world, BuildingType type, Cell from, Cell? to, Ways ways)
+    {
+        // The number of a turn is the side of the front, and a bridge goes away from its front.
+        int[] turns = to is not { } goal || goal == from ? [0, 1, 2, 3]
+            : Math.Abs(goal.C - from.C) > Math.Abs(goal.R - from.R) ? [goal.C > from.C ? 1 : 3]
+            : [goal.R > from.R ? 2 : 0];
+        var people = Ownership.All<Citizen>(world, Ownership.FirstCity).Select(item => Cell.Of(world.Get<Position>(item.Entity))).DefaultIfEmpty(Cell.Of(world.All<Land>()[0].Component.Start)).First();
+        return turns.Select(turn => Crossings.Plan(world, type, from, turn))
+            .SelectMany(plan => (Building[])[plan, plan with { Turn = (plan.Turn + 2) % 4 }])
+            .Select(plan => new Draft(plan, new([]), Placement.Check(world, plan, Ownership.FirstCity), []))
+            .OrderByDescending(draft => draft.Fits)
+            .ThenBy(draft => draft.Reason == Refusal.NothingToCross)
+            .ThenByDescending(draft => ways.CanReach(world, people, draft.Building.Entrance))
+            .ThenBy(draft => draft.Building.Length)
+            .First();
     }
 
     /// <summary>A farm at the start of the drag. Its front turns to the pointer, and its field grows that way.</summary>

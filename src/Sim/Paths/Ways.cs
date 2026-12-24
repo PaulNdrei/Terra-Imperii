@@ -37,7 +37,7 @@ public sealed class Ways
     private World? _world;
     private CostMap _map = null!;
     private Blocks _blocks = null!;
-    private (long, long, long, long, long) _seen;
+    private (long, long, long, long, long, long) _seen;
     private long _cleanedAt;
 
     // The changes of the map since the start of this cache. A field remembers how many of them it knows.
@@ -58,6 +58,13 @@ public sealed class Ways
     {
         Refresh(world);
         return from == to || _map.LetsThrough(_map.Index(from), _map.Index(to));
+    }
+
+    /// <summary>The step goes along a bridge, or onto it.</summary>
+    internal bool IsAlongFloor(World world, Cell from, Cell to)
+    {
+        Refresh(world);
+        return _map.IsAlongFloor(_map.Index(from), _map.Index(to));
     }
 
     public bool CanReach(World world, Cell from, Cell goal)
@@ -238,7 +245,7 @@ public sealed class Ways
     /// <summary>Reads the changes of the map since the last time.</summary>
     internal void Refresh(World world)
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), world.Revision<Felling>(), world.Revision<Lives.Grave>());
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), world.Revision<Felling>(), world.Revision<Demolition>() + world.Revision<Barred>(), world.Revision<Lives.Grave>());
         if (_world == world && _seen == now)
         {
             return;

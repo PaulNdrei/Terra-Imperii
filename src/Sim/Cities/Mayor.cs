@@ -63,23 +63,23 @@ public static class Mayors
         new("mayor-1"),
         new("mayor-2-easy")
         {
-            Interval = 1_500,
+            Interval = 1_800,
             MostBeds = 70,
             SpareBeds = 4,
             Plans = new() { Wishes = PlanTable.Simple, Forgets = 50, BetterHomesFrom = 4 },
         },
         new("mayor-2-normal")
         {
-            Interval = 900,
+            Interval = 1_000,
             MostBeds = 70,
-            SpareBeds = 6,
-            Plans = new() { Wishes = PlanTable.Usual, DaysAhead = 1, Forgets = 30, RoadFrom = 500, BetterHomesFrom = 3 },
+            SpareBeds = 5,
+            Plans = new() { Wishes = PlanTable.Simple, DaysAhead = 1, Forgets = 35, RoadFrom = 500, BetterHomesFrom = 3 },
         },
         new("mayor-2-hard")
         {
-            Interval = 300,
+            Interval = 500,
             MostBeds = 70,
-            SpareBeds = 9,
+            SpareBeds = 7,
             Plans = new() { Wishes = PlanTable.Usual, DaysAhead = 2, Forgets = 10, RoadFrom = 350, BetterHomesFrom = 2 },
         },
         new("mayor-2-very-hard")

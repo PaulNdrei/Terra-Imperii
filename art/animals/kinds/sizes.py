@@ -20,5 +20,5 @@ _RABBIT = {
     "FCannon": (0.072, -0.270, 0.180), "FToe": (0.070, -0.280, 0.055), "HUpper": (0.095, 0.350, 0.790), "HLower": (0.130, 0.150, 0.530),
     "HCannon": (0.100, 0.490, 0.300), "HToe": (0.100, 0.240, 0.060),
 }  # fmt: skip
-RABBIT = Measures(height=0.25, length=0.84, head=1.32, hops=True, cut=(0.36, 0.36), knee=(0.62, 0.40), grain=0.8, apart=0.022, moved=_RABBIT)
-KIT = Measures(height=0.17, head=1.55, length=0.82, ear=0.82, hops=True, cut=(0.36, 0.36), knee=(0.62, 0.40), grain=0.8, apart=0.022, moved=_RABBIT)
+RABBIT = Measures(height=0.30, length=0.84, head=1.32, hops=True, cut=(0.36, 0.36), knee=(0.62, 0.40), grain=0.8, apart=0.022, moved=_RABBIT)
+KIT = Measures(height=0.20, head=1.55, length=0.82, ear=0.82, hops=True, cut=(0.36, 0.36), knee=(0.62, 0.40), grain=0.8, apart=0.022, moved=_RABBIT)

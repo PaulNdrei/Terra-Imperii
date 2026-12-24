@@ -1,7 +1,8 @@
 """The wild rabbit of Europe and its young one, a kit.
 
-A real one is 35 to 45 cm long and sits about 20 cm high. The back legs are much longer than the front ones, the head is
-round, the eyes are at its sides, and the tail is white below. The colors are those of dry grass.
+A real one is 35 to 45 cm long and sits about 20 cm high. This one is a bit larger, so a player sees it. The back legs
+are much longer than the front ones, the head is round, the eyes are at its sides, and the tail is white below. The
+colors are those of dry grass.
 """
 
 from dataclasses import replace
@@ -16,9 +17,9 @@ from shapes.surface import Tube, smooth, unit
 from .deer import _mix
 from .sizes import KIT, RABBIT
 
-COAT, BACK, BELLY, NAPE = rgb("A58A68"), rgb("6F5A45"), rgb("EFE6D6"), rgb("B27C4E")
+COAT, BACK, BELLY, NAPE = rgb("9C7C56"), rgb("664F3A"), rgb("EFE6D6"), rgb("B27C4E")
 PAW, NOSE, EAR, INSIDE, TIP = rgb("C2A683"), rgb("B77F74"), rgb("8E7355"), rgb("DDB3A0"), rgb("4E3F33")
-YOUNG, YOUNG_BACK = rgb("B09470"), rgb("85694D")
+YOUNG, YOUNG_BACK = rgb("A98A62"), rgb("7A5D42")
 
 FORMS = {
     "TRUNK": [

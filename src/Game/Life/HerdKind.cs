@@ -5,7 +5,7 @@ namespace Terra.Game.Life;
 /// <summary>What makes a deer different from a rabbit. Lengths are metres and speeds are metres in a second.</summary>
 /// <param name="Name">For the robot and for a hunt.</param>
 /// <param name="Models">The model of each animal of the herd.</param>
-/// <param name="Fear">They run away when a person is nearer.</param>
+/// <param name="Fear">They look at a person before this distance, and run away at 80 % of it.</param>
 /// <param name="Shy">They run away when the camera is nearer. A small animal is hard to see, so it lets the player come near.</param>
 /// <param name="Walk">The speed of a calm animal.</param>
 /// <param name="Run">The speed of a flight.</param>

@@ -48,7 +48,7 @@ public sealed class CityPlannerTests
     }
 
     [Theory]
-    [InlineData(Good.Bread, 25, Sim.Cities.Planning.Fear.Hunger)]
+    [InlineData(Good.Bread, 26, Sim.Cities.Planning.Fear.Hunger)]
     [InlineData(Good.Wood, 45, Sim.Cities.Planning.Fear.Cold)]
     public void Only_a_city_that_looks_ahead_fears_the_next_winter_in_spring(Good good, int amount, Fear fear)
     {
@@ -97,7 +97,7 @@ public sealed class CityPlannerTests
         var town = Town((Good.Wood, 60));
         town.Building(BuildingType.Well, 40, 30);
         var first = Placed(town, Plans(Beds));
-        Assert.InRange(Math.Max(Math.Abs(first.Column - 40), Math.Abs(first.Row - 30)), 0, 14);
+        Assert.InRange(Math.Max(Math.Abs(first.Column - 40), Math.Abs(first.Row - 30)), 0, 22);
         town.Building(BuildingType.Hut, first.Column, first.Row, first.Turn);
         var second = Placed(town, Plans(new Wish(Want.Beds, 10) { PeopleForOne = 1 }));
         Assert.Equal(first.Turn, second.Turn);

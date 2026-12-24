@@ -57,7 +57,36 @@ public sealed class Mayor(string name)
 public static class Mayors
 {
     /// <summary>The oldest version comes first.</summary>
-    public static IReadOnlyList<Mayor> All { get; } = [new("mayor-1")];
+    public static IReadOnlyList<Mayor> All { get; } =
+    [
+        new("mayor-1"),
+        new("mayor-2-easy")
+        {
+            Interval = 1_500,
+            SpareBeds = 4,
+            Plans = PlanTable.Usual with { Forgets = 50 },
+        },
+        new("mayor-2-normal")
+        {
+            Interval = 600,
+            SpareBeds = 6,
+            Plans = PlanTable.Usual with { DaysAhead = 1, Forgets = 20, RoadFrom = 500 },
+        },
+        new("mayor-2-hard")
+        {
+            Interval = 300,
+            MostBeds = 70,
+            SpareBeds = 10,
+            Plans = PlanTable.Usual with { DaysAhead = 2, Sites = 2, RoadFrom = 350, BetterHomesFrom = 4 },
+        },
+        new("mayor-2-very-hard")
+        {
+            Interval = 100,
+            MostBeds = 70,
+            SpareBeds = 15,
+            Plans = PlanTable.Usual with { DaysAhead = 4, Sites = 3, RoadFrom = 250, BetterHomesFrom = 2 },
+        },
+    ];
 
     /// <summary>The version that leads the neighbors in the game.</summary>
     public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-1");

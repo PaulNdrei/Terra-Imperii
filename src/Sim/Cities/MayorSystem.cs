@@ -1,5 +1,6 @@
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities.Planning;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
@@ -16,8 +17,9 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Cities;
 
 /// <summary>
-/// Plays a city with the orders of a player: one site at a time, the most urgent need first. It wants to live well and not
-/// to win, so it stops to grow at the size of a small town.
+/// Plays a city with the orders of a player. A mayor with <see cref="Mayor.Plans"/> plans; the first version builds one site
+/// at a time, the most urgent need first. It wants to live well and not to win, so it stops to grow at the size of a small
+/// town.
 /// </summary>
 /// <param name="ways">The ways of this world.</param>
 /// <param name="leaders">
@@ -46,11 +48,19 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             if (_leaders(city) is { } mayor && (world.Now + (city * 7L)) % mayor.Interval == 0 && Ownership.HasPeople(world, city))
             {
                 MayorAnswers.Give(world, city);
-                new Town(world, city, mayor, Cell.Of(Ownership.Middle(world, city)), _territory, _woods).Decide();
+                if (mayor.Plans is { } plans)
+                {
+                    new CityPlanner(world, city, mayor, plans, ways, _woods, _territory).Decide();
+                }
+                else
+                {
+                    new Town(world, city, mayor, Cell.Of(Ownership.Middle(world, city)), _territory, _woods).Decide();
+                }
             }
         }
     }
 
+    // The first version. New ones are measured against it, so it never changes.
     private sealed class Town(World world, int city, Mayor mayor, Cell middle, Territory territory, Woods woods)
     {
         private readonly IReadOnlyList<(Entity Entity, Building Building)> _buildings = Ownership.All<Building>(world, city);

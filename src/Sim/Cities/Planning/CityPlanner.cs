@@ -1,13 +1,194 @@
 using Terra.Sim.Borders;
+using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
+using Terra.Sim.Orders;
 using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Cities.Planning;
 
-/// <summary>Chooses the next order of a city: it gives points to each wish and follows the one on top.</summary>
-internal sealed class CityPlanner(World world, int city, Mayor mayor, Plans plans, Ways ways, Woods woods, Territory territory)
+/// <summary>
+/// Chooses the next order of a city. It gives points to each wish, follows the one on top, and saves its goods for it. A
+/// smaller wish comes first only when it takes nothing away from the large one.
+/// </summary>
+internal sealed class CityPlanner
 {
-    public void Decide() =>
-        throw new NotImplementedException($"{world.Now} {city} {mayor.Name} {plans.Sites} {ways} {woods} {territory}");
+    /// <summary>A building that fitted nowhere can fit later, because trees fall and people take things down.</summary>
+    private const int SearchAgain = Calendar.TicksPerDay;
+
+    private readonly World _world;
+    private readonly int _city;
+    private readonly Mayor _mayor;
+    private readonly Plans _plans;
+    private readonly Ways _ways;
+    private readonly PeopleKind _people;
+    private readonly Outlook _outlook;
+    private readonly Places _places;
+
+    public CityPlanner(World world, int city, Mayor mayor, Plans plans, Ways ways, Woods woods, Territory territory)
+    {
+        (_world, _city, _mayor, _plans, _ways) = (world, city, mayor, plans, ways);
+        _people = Culture.PeopleOf(world, city);
+        _outlook = new(world, city, mayor, plans, woods);
+        _places = new(world, city, _outlook, ways, woods, territory);
+    }
+
+    // The first city has no entity of its own.
+    private Entity Home => _city == Ownership.FirstCity ? _world.All<Land>()[0].Entity : new(_city);
+
+    public void Decide()
+    {
+        var plan = _world.TryGet<CityPlan>(Home, out var known) ? known : CityPlan.None;
+        plan = plan.NoPlaceUntil <= _world.Now ? plan with { NoPlace = 0 } : plan;
+        var next = Follow(plan, out var isDone);
+        if (next != known)
+        {
+            _world.Set(Home, next);
+        }
+        if (!isDone)
+        {
+            Improve();
+        }
+    }
+
+    private CityPlan Follow(CityPlan plan, out bool isDone)
+    {
+        isDone = true;
+        var sites = _outlook.Buildings.Count(item => !item.Building.Kind.Open && !Storage.IsReady(_world, item.Entity));
+        var wishes = Wishes(plan);
+        // A city with no wood dies, so its first camp never waits for another site.
+        if (sites >= _plans.Sites && !wishes.Any(item => item.Want == Want.Wood && !_outlook.Camps.Any()))
+        {
+            return plan;
+        }
+        var kept = Amounts.Empty;
+        CityPlan? saving = null;
+        foreach (var (want, type, _) in wishes)
+        {
+            if (!CanPay(type, kept))
+            {
+                // The city saves only for the wish on top. For two at once, it would wait for ever.
+                if (saving == null)
+                {
+                    saving = plan with { Goal = type, Since = plan.IsSaving && plan.Goal == type ? plan.Since : _world.Now };
+                    kept = _people.Of(type).Cost;
+                }
+                continue;
+            }
+            if (_places.Find(want, type) is { } order)
+            {
+                OrderSystem.Give(_world, order, 0, _city);
+                return saving ?? plan with { Goal = default, Since = -1 };
+            }
+            plan = plan with { NoPlace = plan.NoPlace | Bit(type), NoPlaceUntil = plan.NoPlace == 0 ? _world.Now + SearchAgain : plan.NoPlaceUntil };
+            saving = saving == null ? null : saving with { NoPlace = plan.NoPlace, NoPlaceUntil = plan.NoPlaceUntil };
+        }
+        isDone = saving != null || wishes.Count > 0;
+        return saving ?? plan with { Goal = default, Since = -1 };
+    }
+
+    /// <summary>All that is missing, the most important first.</summary>
+    private List<(Want Want, BuildingType Type, int Points)> Wishes(CityPlan plan)
+    {
+        List<(Want Want, BuildingType Type, int Points)> all = [];
+        foreach (var wish in _plans.Wishes)
+        {
+            foreach (var type in Types(wish.Want))
+            {
+                var has = wish.Want == Want.Wood ? _outlook.Buildings.Count(item => item.Building.Type == type) - Empty.Count
+                    : _outlook.Buildings.Count(item => item.Building.Type == type);
+                if (!IsMissing(wish, has) || (plan.NoPlace & Bit(type)) != 0 || !_people.Builds(type)
+                    || KnowledgeRules.Check(_world, new(type), _city) != Refusal.None
+                    || (_plans.Forgets > 0 && _world.Random.Next(100) < _plans.Forgets))
+                {
+                    continue;
+                }
+                all.Add((wish.Want, type, wish.Points + (has == 0 ? wish.First : 0) + (wish.FearPoints * _outlook.Of(wish.Fear) / 100)
+                    + (plan.IsSaving && plan.Goal == type ? _plans.Loyalty : 0)));
+            }
+        }
+        return [.. all.OrderByDescending(item => item.Points).ThenBy(item => item.Type)];
+    }
+
+    private bool IsMissing(Wish wish, int has)
+    {
+        if (wish.Want == Want.Beds)
+        {
+            return _outlook.Beds < Math.Min(_mayor.MostBeds, _outlook.People + _mayor.SpareBeds);
+        }
+        var people = _outlook.Ahead;
+        return people >= wish.From && has < 1 + (wish.PeopleForOne == 0 ? 0 : people / wish.PeopleForOne)
+            + (wish.MoreFrom > 0 && _outlook.Of(wish.Fear) >= wish.MoreFrom ? 1 : 0);
+    }
+
+    // The buildings that do this for these people. The kitchen of each people is another one.
+    private IEnumerable<BuildingType> Types(Want want) => want switch
+    {
+        Want.Wood => [BuildingType.WoodCamp],
+        Want.Stone => [BuildingType.Quarry],
+        Want.Water => [BuildingType.Well],
+        Want.Field => [BuildingType.Farm],
+        Want.Meals => _people.FoodChain.TakeLast(1).Where(type => type != BuildingType.Farm),
+        Want.Craft => _people.FoodChain.SkipLast(1).Where(type => type != BuildingType.Farm),
+        Want.Shelves => [BuildingType.Store],
+        Want.Beds => [BuildingType.Hut],
+        Want.Market => [BuildingType.Market],
+        Want.Temple => [BuildingType.Temple],
+        Want.School => [BuildingType.School],
+        Want.Wool => _people.Maker(Good.Wool) is { } fold ? [fold] : [],
+        _ => _people.Maker(Good.Clothes) is { } weaver ? [weaver] : [],
+    };
+
+    private List<Entity> Empty => _empty ??= [.. _outlook.Buildings
+        .Where(item => item.Building.Type == BuildingType.WoodCamp && Storage.IsReady(_world, item.Entity) && !_outlook.Camps.Contains(item))
+        .Select(item => item.Entity)];
+
+    private List<Entity>? _empty;
+
+    // A site that waits for goods which the city does not have stops everything else.
+    private bool CanPay(BuildingType type, Amounts kept)
+    {
+        var cost = _people.Of(type).Cost;
+        return GoodKinds.All.All(good => cost[good] == 0 || Supply.Spare(_world, _city, good) >= cost[good] + kept[good]
+            + (good == Good.Wood && type != BuildingType.WoodCamp ? _plans.WoodReserve : 0));
+    }
+
+    /// <summary>Nothing is missing, so the city makes better what it has: old camps go, paths become roads, and huts become houses.</summary>
+    private void Improve()
+    {
+        Order? order = Empty.Count > 0 ? new Demolish(Empty[0].Id) : Road();
+        order ??= BetterHome();
+        if (order != null)
+        {
+            OrderSystem.Give(_world, order, 0, _city);
+        }
+    }
+
+    // One road at a time, and only of stones that no house needs.
+    private PlaceRoad? Road() => _plans.RoadFrom == 0 || Supply.Spare(_world, _city, Good.Stone) < _people.Of(BuildingType.Temple).Cost[Good.Stone]
+        || _outlook.Buildings.Any(item => item.Building.Kind.Open && !Storage.IsReady(_world, item.Entity))
+            ? null
+            : Paving.Find(_world, _city, _outlook.Buildings, _ways, _plans.RoadFrom);
+
+    // The people of the old hut need another bed until the new house is ready.
+    private Replace? BetterHome()
+    {
+        var cost = _people.Of(BuildingType.BrickHouse).Cost;
+        if (_plans.BetterHomesFrom == 0 || !_people.Builds(BuildingType.BrickHouse)
+            || _outlook.Beds - _outlook.People < HomeKinds.Of(BuildingType.Hut)!.Beds
+            || GoodKinds.All.Any(good => Supply.Spare(_world, _city, good) < cost[good] * _plans.BetterHomesFrom))
+        {
+            return null;
+        }
+        var old = _outlook.Buildings.FirstOrDefault(item => item.Building.Type == BuildingType.Hut && Storage.IsReady(_world, item.Entity)
+            && Demolishing.CheckReplace(_world, item.Entity, new(BuildingType.BrickHouse)) == Refusal.None).Entity;
+        return old == default ? null : new Replace(old.Id, BuildingType.BrickHouse);
+    }
+
+    private static long Bit(BuildingType type) => 1L << (int)type;
 }

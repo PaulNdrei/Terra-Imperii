@@ -82,7 +82,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
                 _views[entity.Id] = view = new(land, paints, building, world.IsForeign(entity.Id), !_isFirst);
                 AddChild(view);
                 Covered?.Invoke(Outline(view));
-                if (!_isFirst)
+                if (!_isFirst && !world.IsForeign(entity.Id))
                 {
                     Moments.Moments.Show(Moment.BuildingPlaced, view.Position);
                 }
@@ -94,7 +94,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             {
                 Sounds.PlayAt(Sound.FallingWall, view.Position);
             }
-            if (view.IsReady && !wasReady && !isDown && !_isFirst)
+            if (view.IsReady && !wasReady && !isDown && !_isFirst && !world.IsForeign(entity.Id))
             {
                 Moments.Moments.Show(Moment.BuildingReady, view.Position);
             }

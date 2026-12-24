@@ -3,6 +3,7 @@ using Terra.Net.Sharing;
 using Terra.Net.Wire;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
@@ -23,6 +24,7 @@ public sealed class DamageTests
         new PlaceFarm(4, 5, 1, new([new(7, 7), new(8, 7), new(6, 9)])),
         new PlaceRoad(new([new(int.MaxValue, int.MinValue), new(0, 0)])),
         new PlaceBridge(BuildingType.Footbridge, new(30, 31), 3),
+        new PlaceBuilding(BuildingType.BrickHouse, 4, 5, 1, Civilization.Egypt), new Replace(8, BuildingType.Temple, Civilization.Rome),
         new CancelSite(5), new Demolish(int.MaxValue), new Replace(9, BuildingType.Bakery),
         new AssignJob(1, 2), new LeaveJob(-1),
         new Send(3, new(ErrandKind.Haul, 4, 5, Good.Wood, 6)),
@@ -193,7 +195,7 @@ public sealed class DamageTests
     {
         Order[] orders =
         [
-            new PlaceBuilding((BuildingType)250, 1, 1, 0), new Replace(1, (BuildingType)250), new Perform(1, new((Deed)250)),
+            new PlaceBuilding((BuildingType)250, 1, 1, 0), new Replace(1, (BuildingType)250), new Replace(1, BuildingType.Hut, (Civilization)250), new Perform(1, new((Deed)250)),
             new Send(1, new((ErrandKind)250, 1)), new Perform(1, new(Deed.Take, 1, (Good)250, 1)),
             new AnswerMessenger(1, (Choice)250), new SendGift(1, (Good)250, 1),
         ];

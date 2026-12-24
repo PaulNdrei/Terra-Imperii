@@ -6,6 +6,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 
 namespace Terra.Game.Interface;
@@ -26,6 +27,10 @@ internal sealed partial class SelectionPanel
         {
             return Messenger(id);
         }
+        if (World.TryGet<Traveller>(new(id), out _))
+        {
+            return Passer(id);
+        }
         var city = World.CityName(id);
         if (kind.IsPerson)
         {
@@ -36,9 +41,18 @@ internal sealed partial class SelectionPanel
             : Card(_studio.Of(World.Get<Pile>(new(id)).Good), () => Texts["pile"], () => Texts["foreign.building", city]);
     }
 
-    // Their house has their picture and their word.
+    // Somebody who looks for a home.
+    private HBoxContainer Passer(int id)
+    {
+        string Now(Func<string> words) => World.Has<Traveller>(new(id)) ? words() : "";
+        return Card(
+            Portrait(id), () => Now(() => Texts["traveller.title", PersonWords.Name(World, Texts, id)]), () => Now(() => GrowthWords.Passer(World, Texts, id).Words),
+            Live(Style.Paragraph("", Wide, 14, Style.SoftInk), () => Now(() => GrowthWords.Passer(World, Texts, id).Help)));
+    }
+
+    // Their house has their picture and their word. A group and the messenger use the same name.
     private HBoxContainer ForeignBuilding(Building building, string city) =>
-        Card(_studio.Of(building), () => Texts.In(building.Builders)[$"building.{building.Type}"], () => Texts["foreign.building", city]);
+        Card(_studio.Of(building), () => BuildingWords.Name(World, Texts, building), () => Texts["foreign.building", city]);
 
     private VBoxContainer Messenger(int id)
     {

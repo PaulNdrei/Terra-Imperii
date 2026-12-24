@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
@@ -15,7 +16,12 @@ namespace Terra.Sim.Orders;
 public abstract record Order;
 
 /// <summary>Every building except a farm and a road. Ask <see cref="Placement"/> first to show why it does not fit.</summary>
-public sealed record PlaceBuilding(BuildingType Type, int Column, int Row, int Turn) : Order;
+/// <param name="Type">The type.</param>
+/// <param name="Column">The most western column.</param>
+/// <param name="Row">The most northern row.</param>
+/// <param name="Turn">The side of the front.</param>
+/// <param name="Builders">The people whose way to build it the city learned, or null for the own way. The own people means the same.</param>
+public sealed record PlaceBuilding(BuildingType Type, int Column, int Row, int Turn, Civilization? Builders = null) : Order;
 
 /// <summary>A farm with the cells of its field. <c>Farms.Suggest</c> gives a good shape.</summary>
 public sealed record PlaceFarm(int Column, int Row, int Turn, CellList Field) : Order;
@@ -42,7 +48,10 @@ public sealed record Demolish(int Building) : Order;
 /// People demolish the building and then build the new type in its place. For many buildings, give one order for each:
 /// a building that does not fit gets its own refusal. Ask <see cref="Demolishing.CheckReplace"/> first.
 /// </summary>
-public sealed record Replace(int Building, BuildingType Type) : Order;
+/// <param name="Building">The old building.</param>
+/// <param name="Type">The new type.</param>
+/// <param name="Builders">The people whose way to build it the city learned, or null for the own way. The own people means the same.</param>
+public sealed record Replace(int Building, BuildingType Type, Civilization? Builders = null) : Order;
 
 /// <summary>Gives a job. When the workplace is full, a person whom the player did not choose leaves.</summary>
 public sealed record AssignJob(int Person, int Workplace) : Order;

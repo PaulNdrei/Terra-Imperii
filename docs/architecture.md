@@ -91,9 +91,15 @@ A viewer is the number of a city, or of a person on the way to another city. `Si
 
 **The shaders read one picture of the land:** `Play/Sight/SightPicture` paints how well each place is seen and known, before and after the last look, and `Game/Land/SightView` gives it to `World/air.gdshaderinc`. `air_at` lays the fog over each thing. Use `drawn(root)` for a plant or a rock, and `is_out_of_sight` for an animal.
 
-And before the neighbor thinks with it (#163): a map holds no buildings of its own city and no number of people, and it does not say who told the news.
+**The mind of a computer city asks `Outlook`,** and never the world, about another city. `Outlook` gives its known buildings, the people whom it believes to live there, and the stores as its last traveller saw them (`StoreNews`). With absolute vision it gives the true world. `OneDoorTests` reads the text of the files of the mind and fails when it finds a usual way to look past `Outlook`. It has a list of these files and of each look at the truth that is right, with its reason. It cannot find each possible way, so a new file of the mind or a new kind of question needs its line there.
 
-The mind of the neighbor (#163) still knows all, so absolute vision is the first option of a new game. When the neighbor asks `Sights` too, put `Fog` first in the row `Sight` of `Play/Setup/GameSetup.cs`. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on in a test, and `--vision=fog` in the game.
+- `KnownBuilding.Told` says who told the city about a building first: its own eyes, a messenger, a trader, a scout, a guest or a friend. `Rumors` gives it to the page of the relation.
+- `Scouts` sends people to look for the other city, at an old wrong, and at land where the mayor wants to build.
+- `KnownBorders` gives the borders that a city knows. `Territory` alone gives the true ones, for the player's rules and the picture.
+- `SharedView` is the agreement of two friends to see what the other one sees. `SightSystem` adds the eyes of the friend. It ends after its time, by the order `EndAgreement`, or when the doors close.
+- What happens at the door of the other city is true, because the messenger stands there. What the own city knows changes only when that person is home.
+
+A new game has a known map with fog of war, because the picture and the mind of the neighbor both follow the fog. A test and `bun run capture` have absolute vision without an option. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on in a test, and `--vision=fog` in the game.
 
 ## Play together
 
@@ -116,7 +122,7 @@ To add a choice:
 
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
 2. `src/Play/Words/en.json` and `es.json`: `place.<name>` and `place.<name>.help`.
-3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and the picture of its card, `src/Play/Maps/Pictures/<name>.jpg`. The page of a new game finds both by the name, so the code of the game does not change.
+3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and its pictures in each style of a people, `src/Play/Maps/Pictures/<name>-<style>.webp` and `<name>-<style>-small.webp`. The page of a new game finds them by the name, so the code of the game does not change.
 4. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.
 5. `bun run capture <file.png> --map=<name>`: look at it.
 

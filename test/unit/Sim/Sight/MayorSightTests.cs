@@ -1,7 +1,9 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
@@ -30,7 +32,8 @@ public sealed class MayorSightTests
         {
             town.Until(() => Find(town, city, type) != null, 6_000);
             var middle = town.World.Get<Building>(Find(town, city, type)!.Value).Middle;
-            Assert.Equal((View.Unknown, View.Seen), (Sights.Of(town.World, Ours, middle), Sights.Of(town.World, city, middle)));
+            Assert.Equal(View.Unknown, Sights.Of(town.World, Ours, middle));
+            Assert.NotEqual(View.Unknown, Sights.Of(town.World, city, middle));
         }
     }
 
@@ -96,5 +99,132 @@ public sealed class MayorSightTests
         }
         town.Run(1);
         Assert.All([BuildingType.Farm, BuildingType.Road, BuildingType.Hut], type => Assert.NotNull(Find(town, city, type)));
+    }
+
+    // A neighbor with a forest far in the south, which it saw never.
+    private static (SmallTown Town, int City) FarForest(int trees = 56)
+    {
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)]);
+        for (var i = 0; i < trees; i++)
+        {
+            town.Tree(84 + (i % 8), 101 + (i / 8));
+        }
+        town.Meet(city);
+        Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
+        town.World.Set(new Entity(city), new SightSystem().Story(town.World, Ours, city));
+        return (town, city);
+    }
+
+    private static bool IsLooking(SmallTown town) => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.Look);
+
+    [Fact]
+    public void The_mayor_sends_somebody_to_look_before_the_work_begins_far_away()
+    {
+        var (town, city) = FarForest();
+        town.Until(() => IsLooking(town), 450);
+        Assert.Null(Find(town, city, BuildingType.WoodCamp));
+        town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, Calendar.TicksPerDay);
+        var camp = town.World.Get<Building>(Find(town, city, BuildingType.WoodCamp)!.Value);
+        Assert.True(Outlook.Age(town.World, city, camp.Entrance.Center) < Calendar.TicksPerDay / 2);
+    }
+
+    // Nobody can look: all people sleep badly. A city without wood cannot wait for them.
+    [Fact]
+    public void The_mayor_trusts_the_old_picture_when_nobody_can_go()
+    {
+        var (town, city) = FarForest();
+        foreach (var (person, needs) in Ownership.All<Needs>(town.World, city))
+        {
+            town.World.Set(person, needs with { Health = 600 });
+        }
+        town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, 450);
+        Assert.False(IsLooking(town));
+    }
+
+    [Fact]
+    public void Nobody_waits_for_a_look_in_winter_or_at_a_second_place()
+    {
+        var (town, city) = FarForest();
+        Position first = SmallTown.At(88, 104), second = SmallTown.At(40, 20);
+        Assert.True(Scouts.IsLooking(town.World, city, first));
+        Assert.True(Scouts.IsLooking(town.World, city, first));
+        Assert.False(Scouts.IsLooking(town.World, city, second));
+        Assert.Single(town.World.All<Journey>());
+        town.Run(3 * Calendar.TicksPerDay);
+        Assert.True(Clock.IsWinter(town.World.Now));
+        Assert.False(Scouts.IsLooking(town.World, city, second));
+    }
+
+    // Our goods lie in the first place that the mayor finds, and nobody of that city sees them.
+    [Fact]
+    public void The_mayor_takes_another_place_when_unseen_goods_are_in_the_way()
+    {
+        Building Camp(Position? goods)
+        {
+            var (town, city) = FarForest();
+            if (goods is { } at)
+            {
+                var pile = town.World.Create();
+                town.World.Set(pile, at);
+                town.World.Set(pile, new Pile(Good.Wood, 3, 0));
+            }
+            foreach (var (person, needs) in Ownership.All<Needs>(town.World, city))
+            {
+                town.World.Set(person, needs with { Health = 600 });
+            }
+            town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, 450);
+            return town.World.Get<Building>(Find(town, city, BuildingType.WoodCamp)!.Value);
+        }
+        var usual = Camp(null);
+        Assert.NotEqual((usual.Column, usual.Row), (Camp(usual.Middle).Column, Camp(usual.Middle).Row));
+    }
+
+    // The scout goes to the first forest. Nobody ever looked at the second one in this game, so the camp waits.
+    [Fact]
+    public void The_mayor_builds_at_no_other_unseen_place_while_somebody_goes_to_look()
+    {
+        var (town, city) = FarForest(2);
+        for (var i = 0; i < 2; i++)
+        {
+            town.Tree(84 + i, 8);
+        }
+        town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, Calendar.TicksPerDay);
+        var camp = town.World.Get<Building>(Find(town, city, BuildingType.WoodCamp)!.Value);
+        Assert.True(Outlook.Age(town.World, city, camp.Entrance.Center) < Calendar.TicksPerDay / 2);
+    }
+
+    // Our goods lie on the nearest stone, and nobody of that city sees them.
+    [Fact]
+    public void The_mayor_takes_other_stone_when_unseen_goods_are_in_the_way()
+    {
+        Building? Quarry(Position? goods)
+        {
+            var town = new SmallTown(110, (c, r) => r > 94 ? Ground.Stone : Ground.Grass);
+            var city = town.City(90, 55);
+            town.Building(BuildingType.Store, 14, 50);
+            town.Building(BuildingType.Store, 88, 50, 0, (Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)).For(town, city);
+            town.Building(BuildingType.Well, 94, 50).For(town, city);
+            town.Building(BuildingType.Farm, 78, 40).For(town, city);
+            for (var i = 0; i < 3; i++)
+            {
+                var person = town.Settler(88 + i, 58).For(town, city);
+                town.World.Set(person, Needs.Fresh with { Health = 600 });
+            }
+            if (goods is { } at)
+            {
+                var pile = town.World.Create();
+                town.World.Set(pile, at);
+                town.World.Set(pile, new Pile(Good.Wood, 3, 0));
+            }
+            town.Meet(city);
+            Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
+            town.Run(900);
+            return Find(town, city, BuildingType.Quarry) is { } quarry ? town.World.Get<Building>(quarry) : null;
+        }
+        var usual = Quarry(null);
+        Assert.NotNull(usual);
+        var other = Quarry(usual.Middle);
+        Assert.NotNull(other);
+        Assert.NotEqual((usual.Column, usual.Row), (other.Column, other.Row));
     }
 }

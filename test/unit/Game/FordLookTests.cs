@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Land;
+using Terra.Play.Maps;
 using Terra.Sim.Terrain;
 using Xunit;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -82,8 +83,8 @@ public sealed class FordLookTests
     public void No_plant_stands_in_the_way_through_a_ford()
     {
         var relief = ReliefOf("2");
-        var (side, bare) = (Undergrowth.Tiles(relief), new float[relief.Size * relief.Size]);
-        var plants = Enumerable.Range(0, side * side).AsParallel().SelectMany(tile => Undergrowth.Find(relief, bare, bare, tile % side, tile / side)).ToList();
+        var (side, bare, kinds) = (Undergrowth.Tiles(relief), new float[relief.Size * relief.Size], new GroundKinds(relief, LandCharacter.New));
+        var plants = Enumerable.Range(0, side * side).AsParallel().SelectMany(tile => Undergrowth.Find(relief, kinds, bare, bare, tile % side, tile / side)).ToList();
         Assert.NotEmpty(plants);
         Assert.DoesNotContain(plants, plant => relief.IsInFord(plant.Copy.Place.X, plant.Copy.Place.Z, 1));
     }

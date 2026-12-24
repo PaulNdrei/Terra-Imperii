@@ -91,6 +91,8 @@ The rules exist, but no screen offers them yet. [A]
 - Children grow three times faster than the calendar, so a child is an adult after about three hours at normal speed. An adult follows the calendar. Without this, a player waits nine hours for each new adult. [A]
 - A very unhappy family leaves the city after a day and a half. It stays if the mood becomes bearable before that. The game always shows the reasons. [A]
 - New families come only to a city with free beds, food, a good mood and about two logs for each home. So hunger and cold have a price. [A]
+- The sign of the people shows the four conditions for a new family: beds, food, wood and mood. Its tip and the page of the city give each one with its repair, and the conditions of a birth too. No text says that all is well while no family can come. [A]
+- When two beds stay free for a season and nobody comes, a traveller stops at the store, says what is missing, and goes on. The next one comes two seasons later at the earliest. Such a person belongs to no city, and nobody can command or hurt them. [A]
 - Slavery exists as a historical social status. It brings unrest and the risk of revolt, and a society can end it. [A]
 
 ## Time
@@ -114,6 +116,7 @@ The rules exist, but no screen offers them yet. [A]
 - Farms and animals need water. Rain changes by region. [P]
 - Hunger and cold can cost the player a city. [P]
 - The start is small: two or three huts and a small farm, enough to survive. [P]
+- A number in the top bar counts everything that the city has, also what people carry. So it changes only when somebody makes, uses or gives something. A site says whether the city lacks its goods, or whether they only need to be carried. [A]
 - Work follows what the city needs. New hands go first to what is short, and food comes before all. When nobody is free, people leave the least useful job. A job from the player stays. [A]
 - A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people carry. A quarry stops at 40 stones and one more for each home. [A]
 - One choice for each kind of work: less, normal or more. More gets its people before the others, but each place keeps one, and hunger goes first. It keeps twice the stock. Less leaves one person in each place and keeps half of what the city keeps to build with, but the homes always get their wood for the winter first. No numbers to set. [A]
@@ -235,6 +238,7 @@ The rules exist, but no screen offers them yet. [A]
 - A path only shows where people walk, so the player sees where a stone road is worth its price. Only a road makes a walk faster. [A]
 - The world has small random events: birds leave a tree, a dolphin jumps. [P]
 - Important moments get feedback: camera shake, animation and sound. An achievement feels like a reward. [P]
+- A ring of light over the ground says that a work is ready. The person likes it, but not many at once. [P] So a large ring comes at most each 20 seconds, the others are small and quiet, and a neighbor gives none. [A]
 
 ## Sound
 

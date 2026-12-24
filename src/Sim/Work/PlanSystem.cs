@@ -13,6 +13,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Work;
 
@@ -63,6 +64,7 @@ internal sealed class Planner
     private readonly Springs _springs;
     private readonly Pastures _pastures;
     private readonly NeedPlan _needs;
+    private readonly WalkPlan _walks;
     private readonly PastimePlan _pastimes;
     private readonly Dictionary<int, TaskBoard> _boards = [];
 
@@ -70,6 +72,7 @@ internal sealed class Planner
     {
         (_world, _ways, _ledger, _springs, _pastures) = (world, ways, new(world), springs, pastures);
         _needs = new(world, ways, _ledger, springs);
+        _walks = new(world, ways, springs, _needs);
         _pastimes = new(world, ways, trees);
         _own = new(world, ways, _ledger, trees, borders);
     }
@@ -157,7 +160,7 @@ internal sealed class Planner
                 {
                     break;
                 }
-                _world.Set(person, errand = chosen);
+                _world.Set(person, errand = _walks.Before(person, chosen) is { } first ? FirstEmptyHands(person, first) : chosen);
             }
             if (Step(person, errand) is { } act
                 && ActionRules.Start(_world, person, act) == Refusal.None)
@@ -175,9 +178,16 @@ internal sealed class Planner
         return Turn.Free;
     }
 
-    private Act? Step(Entity person, Errand errand) => errand.Kind >= ErrandKind.Eat
-        ? NeedSteps.Next(_world, _ways, _springs, person, errand)
-        : ErrandSteps.Next(_world, _ways, _pastures, person, errand);
+    private Act? Step(Entity person, Errand errand)
+    {
+        if (errand.By == 0)
+        {
+            Carriers.Release(_world, person);
+        }
+        return errand.Kind >= ErrandKind.Eat
+            ? NeedSteps.Next(_world, _ways, _springs, person, errand)
+            : ErrandSteps.Next(_world, _ways, _pastures, person, errand);
+    }
 
     // A child of this age helps now and then. The others play.
     private bool Helps(Citizen citizen) => Body.IsAdult(citizen, _world.Now)
@@ -204,7 +214,7 @@ internal sealed class Planner
         var isInTheWay = hands.Load != Goods.Good.None && need.Kind != ErrandKind.Drink
             && !(need.Kind is ErrandKind.Eat or ErrandKind.Dress && need.Good == hands.Load);
         return isInTheWay ? Bring(person, hands.Load, hands, here, job)
-            : hands.Tool != Goods.Good.None && need.Kind is (ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm) ? Bring(person, hands.Tool, hands, here, job)
+            : hands.Tool != Goods.Good.None && (need.Kind is ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm || _walks.LeavesTool(person, need)) ? Bring(person, hands.Tool, hands, here, job)
             : need;
     }
 
@@ -219,7 +229,7 @@ internal sealed class Planner
             // Each tool goes back to its own workplace before the next job.
             return Bring(person, Goods.Good.Tool, hands, here, job);
         }
-        var own = hasJob ? _own.Find(person, job!) : null;
+        var own = hasJob && _own.Find(person, job!) is { } found && !_walks.IsForNothing(person, found) ? found : null;
         if (hands.Load != Goods.Good.None)
         {
             // A farmer fills the hands before the way back.

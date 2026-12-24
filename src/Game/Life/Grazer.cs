@@ -12,8 +12,6 @@ internal sealed class Grazer(Habit habit)
     public float Heading { get; set; }
     public float Speed { get; set; }
     public float Size { get; set; } = 1;
-    public float Beat { get; set; }
-    public float Down { get; set; }
     public float Wait { get; set; }
     public Flight Flight { get; } = new();
 

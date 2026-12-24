@@ -56,6 +56,10 @@ public sealed class ForestSystem : ISystem
 
     private static void Sprout(World world, Entity entity, Stump stump)
     {
+        if (!stump.Stands(world.Now) && !world.Has<Rotten>(entity))
+        {
+            world.Set(entity, new Rotten());
+        }
         if (stump.Stands(world.Now) || Clock.IsWinter(world.Now) || world.Has<Falling>(entity))
         {
             return;
@@ -64,6 +68,7 @@ public sealed class ForestSystem : ISystem
         if (!IsNearABuilding(world, Cell.Of(place)) && world.All<Tree>().Any(item => Reach.Near(place, world.Get<Position>(item.Entity), SeedReach)))
         {
             world.Remove<Stump>(entity);
+            world.Remove<Rotten>(entity);
             world.Set(entity, new Sapling(stump.Kind, 750 + world.Random.Next(501), world.Random.Next(360), world.Now));
         }
     }

@@ -41,6 +41,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (is_out_of_sight(FRAGCOORD.xy, place.xz)) {
+		discard;
+	}
 	NORMAL = FRONT_FACING ? normalize(NORMAL) : -normalize(NORMAL);
 	vec3 paint = painted(clamp(COLOR.rgb, 0.0, 1.0));
 	ALBEDO = seen(paint);

@@ -9,11 +9,13 @@ using Terra.Play.Words;
 using Terra.Play.Work;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -31,14 +33,18 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     // A body slides over a shorter way. For a longer one, the feet walk.
     private const float Slide = 0.35f;
 
+    // The rules keep a stranger for two seconds after the last look. See `Veil.Linger`.
+    private const float SecondsToAppear = 1.2f;
+
     // Another person can be faster, so a body never slides back to a place that it left.
     private readonly Dictionary<int, Body> _bodies = [];
     private readonly Strokes _strokes = new(land, crowd);
     private readonly SiteWays _ways = new(city);
     private readonly List<PersonView> _figures = [];
     private readonly List<(Blow Blow, Vector3 Feet)> _blows = [];
-    private readonly Dictionary<int, (int Bed, int Seat)> _atHome = [];
-    private long _sharedAt = -1;
+    private readonly HomeShares _atHome = new();
+    private readonly bool _isVeiled = !Vision.Of(clock.Shown).IsAbsolute;
+    private bool _isFirst = true;
 
     /// <summary>The figures of the last picture, for the pointer and the marks.</summary>
     public IReadOnlyList<PersonView> Figures => _figures;
@@ -68,15 +74,16 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         // The crowd draws one picture behind, so a blow of the last picture is on the screen now.
         _blows.ForEach(blow => Struck?.Invoke(blow.Blow, blow.Feet));
         _blows.Clear();
-        ShareHomes();
+        _atHome.Follow(world);
         foreach (var (person, citizen) in world.All<Citizen>())
         {
             if (!_bodies.TryGetValue(person.Id, out var body))
             {
                 _bodies[person.Id] = body = new() { Direction = person.Id * 2.4f };
             }
-            _figures.Add(Draw(person, citizen, body, step, speed));
+            _figures.Add(Draw(person, citizen, body, step, speed) with { Shown = Appear(person, body, step * speed) });
         }
+        _isFirst = false;
         // The clock already moves the people smoothly between two ticks, also when a tick is slow. So the crowd gets the
         // place of this picture, and a "tick" of the crowd is one picture.
         crowd.Speed = speed;
@@ -104,6 +111,17 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     {
         var now = Metres(clock.Shown.Get<Position>(person));
         return clock.Before.TryGet<Position>(person, out var old) ? Metres(old).Lerp(now, clock.Blend) : now;
+    }
+
+    // Nobody jumps into the picture where our people begin to look, or out of it.
+    private float Appear(Entity person, Body body, float step)
+    {
+        if (!_isVeiled || !clock.Shown.IsForeign(person.Id))
+        {
+            return 1;
+        }
+        var goal = Sights.Of(clock.Shown, Ownership.FirstCity, person) == View.Seen || MessengerWords.IsWaiting(clock.Shown, person.Id) ? 1 : 0;
+        return body.Shown = _isFirst ? goal : Mathf.MoveToward(body.Shown, goal, step / SecondsToAppear);
     }
 
     private PersonView Draw(Entity person, Citizen citizen, Body body, float step, int speed)
@@ -301,26 +319,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             : null;
     }
 
-    // Two people never use one bed place or one stool. The lower number of a person comes first.
-    private void ShareHomes()
-    {
-        var world = clock.Shown;
-        if (_sharedAt == world.Now)
-        {
-            return;
-        }
-        _sharedAt = world.Now;
-        _atHome.Clear();
-        var used = new Dictionary<int, (int Bed, int Seat)>();
-        foreach (var (person, resident) in world.All<Resident>())
-        {
-            var (bed, seat) = used.GetValueOrDefault(resident.Home);
-            _atHome[person.Id] = (bed, seat);
-            var sits = world.TryGet<Doing>(person, out var doing) && doing.Act.Deed is Deed.Eat or Deed.Wait;
-            used[resident.Home] = (bed + 1, sits ? seat + 1 : seat);
-        }
-    }
-
     private static bool IsInside(BuildingView view, Vector2 at) =>
         view.Building.Covers(new((int)(at.X / 2), (int)(at.Y / 2)));
 
@@ -368,6 +366,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         public float? High { get; set; }
 
         public float Direction { get; set; }
+
+        public float Shown { get; set; }
 
         public Move Motion { get; set; }
 

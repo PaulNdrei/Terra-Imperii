@@ -30,6 +30,8 @@ void vertex() {
 	float size = step(0.15, grows) * mix(0.55, 1.35, any) * (0.5 + 0.5 * grows) * (1.0 - smoothstep(reach * 0.55, reach, far));
 	size *= 1.0 - smoothstep(0.06, 0.46, worn_at(root) + (any - 0.5) * 0.16);
 
+	size *= drawn(root);
+
 	float gust = textureLod(noise_map, root / 60.0 - TIME * 0.06, 0.0).g;
 	vec3 blade = VERTEX * size;
 	blade.xz += COLOR.r * size * vec2(0.13, 0.07) * (gust * 2.0 - 0.6 + 0.3 * sin(TIME * 2.6 + root.x * 1.3));

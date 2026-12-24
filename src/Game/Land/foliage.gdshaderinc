@@ -55,7 +55,7 @@ void vertex() {
 #else
 	VERTEX *= grown(INSTANCE_CUSTOM.a);
 #endif
-	VERTEX *= is_low ? untrodden(root.xz) : 1.0;
+	VERTEX *= (is_low ? untrodden(root.xz) : 1.0) * drawn(root.xz);
 	float any = any_of(root);
 	float is_limb = step(0.14, UV.y) * step(UV.y, 0.18);
 	float bare = falls * winter() * (1.0 - is_limb);

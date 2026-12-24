@@ -286,7 +286,10 @@ public sealed partial class Crowd : Node3D
             {
                 _gear.AddArmor(person, seen, seenTurn, size, i, wider);
             }
-            bodies.AddShadow(person, turn, size, i);
+            if (person.View.Shown > 0.5f)
+            {
+                bodies.AddShadow(person, turn, size, i);
+            }
             if (person.Pixels > SmallestTool || isAtEyes)
             {
                 AddTool(person, seen, seenTurn);
@@ -301,7 +304,7 @@ public sealed partial class Crowd : Node3D
     }
 
     // A thing in the hands grows from nothing, so it does not jump out of the hand.
-    private float Grown(Person person, float smallest) => person.View.Id == AtEyes ? 1 : Math.Clamp(((person.Pixels / smallest) - 1) * 3, 0, 1);
+    private float Grown(Person person, float smallest) => person.View.Id == AtEyes ? 1 : person.View.Shown * Math.Clamp(((person.Pixels / smallest) - 1) * 3, 0, 1);
 
     private void AddTool(Person person, Vector3 place, Spin turn)
     {

@@ -11,7 +11,7 @@ varying vec3 place;
 varying float cloud;
 
 void vertex() {
-	VERTEX *= grown(INSTANCE_CUSTOM.a) * (is_low ? untrodden(MODEL_MATRIX[3].xz) : 1.0);
+	VERTEX *= grown(INSTANCE_CUSTOM.a) * (is_low ? untrodden(MODEL_MATRIX[3].xz) : 1.0) * drawn(MODEL_MATRIX[3].xz);
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	cloud = cloud_light(place.xz);
 }

@@ -13,6 +13,7 @@ namespace Terra.Game.Buildings;
 internal sealed partial class RoadView(SimWorld world, LandView land, Paints paints) : Node3D
 {
     private const int Tile = 24;
+    private const float Seconds = 0.7f;
     private readonly ShaderMaterial _stone = paints.Make("res://Buildings/road.gdshader");
     private readonly Dictionary<(int, int, bool IsReady), (int Mark, MeshInstance3D Node)> _tiles = [];
     private (long, long) _seen = (-1, -1);
@@ -26,6 +27,7 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
         {
             return;
         }
+        var isFirst = _seen.Item1 < 0;
         _seen = now;
         var all = world.All<Building>().Where(item => item.Component.Type == BuildingType.Road)
             .Select(item => (Cell: new Cell(item.Component.Column, item.Component.Row), IsReady: !world.Has<Site>(item.Entity)))
@@ -43,7 +45,9 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
                 {
                     continue;
                 }
-                old.Node.QueueFree();
+                // The old piece lies below the new one until that one is whole.
+                var gone = old.Node;
+                gone.CreateTween().TweenCallback(Callable.From(gone.QueueFree)).SetDelay(cells.Count == 0 ? 0 : Seconds);
             }
             var node = new MeshInstance3D
             {
@@ -52,6 +56,11 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             AddChild(node);
+            if (!isFirst)
+            {
+                node.SetInstanceShaderParameter("shown", 0f);
+                node.CreateTween().TweenMethod(Callable.From<float>(part => node.SetInstanceShaderParameter("shown", part)), 0f, 1f, Seconds);
+            }
             _tiles[key] = (mark, node);
             foreach (var cell in cells)
             {

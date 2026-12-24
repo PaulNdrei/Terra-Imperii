@@ -66,6 +66,11 @@ internal sealed class Gear
     {
         var figure = (int)person.View.Look.Figure;
         wider *= ArmorGrows;
+        if (person.View.Shown < 1)
+        {
+            _changing[figure, person.Level.Now]?.Add(place, turn, size, row, person.ArmorBits, wider, 0.26f + ((1 - person.View.Shown) * 0.2f));
+            return;
+        }
         if (person.Level.Before < 0)
         {
             _armor[figure, person.Level.Now]?.Add(place, turn, size, row, person.ArmorBits, wider);

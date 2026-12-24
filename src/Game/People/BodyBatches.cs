@@ -41,6 +41,12 @@ internal sealed class BodyBatches
     {
         var figure = (int)person.View.Look.Figure;
         var kind = person.HasClosedEyes ? 1 : 0;
+        if (person.View.Shown < 1)
+        {
+            // The mark of a detail that goes away, also for a person who comes.
+            _changing[figure, person.Level.Now].Add(place, turn, size, row, person.Bits, wider, kind + 0.26f + ((1 - person.View.Shown) * 0.2f));
+            return;
+        }
         if (person.Level.Before < 0)
         {
             _bodies[figure, person.Level.Now].Add(place, turn, size, row, person.Bits, wider, kind);

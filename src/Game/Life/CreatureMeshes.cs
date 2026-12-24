@@ -9,8 +9,6 @@ namespace Terra.Game.Life;
 /// </summary>
 internal static class CreatureMeshes
 {
-    private const float Leg = 0.3f;
-    private const float Head = 0.6f;
     private const float Wing = 1;
 
     /// <summary>A bird. The span is the distance between the ends of its wings, in metres.</summary>
@@ -18,8 +16,8 @@ internal static class CreatureMeshes
     {
         var sculpt = new Sculpt();
         var size = span / 0.9f;
-        Lump(sculpt, new(0, 0, 0), new Vector3(0.075f, 0.075f, 0.19f) * size, belly, back, 0);
-        Lump(sculpt, new Vector3(0, 0.045f, -0.19f) * size, Vector3.One * 0.062f * size, belly, back, 0);
+        Lump(sculpt, new(0, 0, 0), new Vector3(0.075f, 0.075f, 0.19f) * size, belly, back);
+        Lump(sculpt, new Vector3(0, 0.045f, -0.19f) * size, Vector3.One * 0.062f * size, belly, back);
         var bill = sculpt.Add(new Vector3(0, 0.035f, -0.31f) * size, Vector3.Up, beak);
         var (a, b, c) = (
             sculpt.Add(new Vector3(-0.025f, 0.04f, -0.24f) * size, Vector3.Up, beak),
@@ -27,7 +25,7 @@ internal static class CreatureMeshes
             sculpt.Add(new Vector3(0, 0.065f, -0.24f) * size, Vector3.Up, beak));
         sculpt.Face(bill, a, c);
         sculpt.Face(bill, b, c);
-        Flat(sculpt, size, back, 0, new(0, 0.02f, 0.13f), new(-0.07f, 0.02f, 0.34f), new(0.07f, 0.02f, 0.34f));
+        Flat(sculpt, size, back, new(0, 0.02f, 0.13f), new(-0.07f, 0.02f, 0.34f), new(0.07f, 0.02f, 0.34f));
         for (var side = -1; side <= 1; side += 2)
         {
             // Two pieces for each wing, so that it bends.
@@ -63,57 +61,30 @@ internal static class CreatureMeshes
     public static ArrayMesh Swimmer(Color back, Color belly, float beak, float fin, bool flatTail)
     {
         var sculpt = new Sculpt();
-        Lump(sculpt, new(0, 0, -0.05f), new(0.10f, 0.13f, 0.40f), belly, back, 0, 1);
+        Lump(sculpt, new(0, 0, -0.05f), new(0.10f, 0.13f, 0.40f), belly, back, 1);
         if (beak > 0)
         {
             sculpt.Tube(new(0, -0.02f, -0.36f), new(0, -0.03f, -0.44f - beak), 0.05f, 0.02f, 5, back.Lerp(belly, 0.3f), back.Lerp(belly, 0.4f));
         }
         sculpt.Tube(new(0, 0, 0.22f), new(0, 0, 0.46f), 0.07f, 0.02f, 5, back, back);
-        Flat(sculpt, 1, back, 0, new(0, 0.08f, -0.04f), new(0, 0.08f, 0.14f), new(0, 0.12f + fin, 0.17f));
+        Flat(sculpt, 1, back, new(0, 0.08f, -0.04f), new(0, 0.08f, 0.14f), new(0, 0.12f + fin, 0.17f));
         for (var side = -1; side <= 1; side += 2)
         {
             var end = flatTail ? new Vector3(side * 0.15f, 0, 0.56f) : new Vector3(0, side * 0.13f, 0.58f);
-            Flat(sculpt, 1, back, 0, new(0, 0, 0.42f), new(0, 0, 0.52f), end);
-            Flat(sculpt, 1, back, 0, new(side * 0.07f, -0.05f, -0.16f), new(side * 0.07f, -0.06f, -0.06f), new(side * 0.2f, -0.13f, 0.03f));
+            Flat(sculpt, 1, back, new(0, 0, 0.42f), new(0, 0, 0.52f), end);
+            Flat(sculpt, 1, back, new(side * 0.07f, -0.05f, -0.16f), new(side * 0.07f, -0.06f, -0.06f), new(side * 0.2f, -0.13f, 0.03f));
         }
         return sculpt.Build();
     }
 
-    public static ArrayMesh Rabbit()
+    private static void Lump(Sculpt sculpt, Vector3 center, Vector3 radius, Color low, Color high, int detail = 0)
     {
-        var sculpt = new Sculpt();
-        var (coat, light) = (new Color("9c805f"), new Color("e4d6bd"));
-        Lump(sculpt, new(0, 0.15f, 0.04f), new(0.11f, 0.13f, 0.18f), light, coat, 0);
-        Lump(sculpt, new(0, 0.18f, 0.22f), Vector3.One * 0.05f, light, Colors.White, 0);
-        Lump(sculpt, new(0, 0.26f, -0.15f), new(0.07f, 0.075f, 0.09f), light, coat, Head);
-        for (var side = -1; side <= 1; side += 2)
-        {
-            Marked(sculpt, Head, coat, new(side * 0.01f, 0.31f, -0.14f), new(side * 0.075f, 0.30f, -0.11f), new(side * 0.06f, 0.54f, -0.08f));
-            Limb(sculpt, new(side * 0.05f, 0.12f, -0.09f), new(side * 0.05f, 0, -0.11f), 0.026f, 0.022f, coat, Leg);
-            Limb(sculpt, new(side * 0.07f, 0.12f, 0.12f), new(side * 0.07f, 0.01f, 0.05f), 0.045f, 0.03f, coat, Leg);
-        }
-        return sculpt.Build();
+        sculpt.Lump(center, radius, detail, 0.04f, 3, (_, normal) => (low.Lerp(high, Mathf.Clamp((normal.Y * 0.8f) + 0.6f, 0, 1)), normal, 0));
     }
 
-    private static void Lump(Sculpt sculpt, Vector3 center, Vector3 radius, Color low, Color high, float mark, int detail = 0)
+    private static void Flat(Sculpt sculpt, float size, Color color, params Vector3[] points)
     {
-        sculpt.LeafMark = mark;
-        sculpt.Lump(center, radius, detail, 0.04f, 3, (_, normal) => (low.Lerp(high, Mathf.Clamp((normal.Y * 0.8f) + 0.6f, 0, 1)), normal, mark > 0 ? 1 : 0));
-    }
-
-    private static void Limb(Sculpt sculpt, Vector3 from, Vector3 to, float thick, float thin, Color color, float mark)
-    {
-        sculpt.LeafMark = mark;
-        sculpt.Tube(from, to, thick, thin, 4, color, color.Darkened(0.08f));
-    }
-
-    private static void Flat(Sculpt sculpt, float size, Color color, float mark, params Vector3[] points) =>
-        Marked(sculpt, mark, color, [.. points.Select(point => point * size)]);
-
-    private static void Marked(Sculpt sculpt, float mark, Color color, params Vector3[] points)
-    {
-        sculpt.LeafMark = mark;
-        var places = points.Select(point => sculpt.Add(point, new Vector3(0, 1, 0.01f), color)).ToArray();
+        var places = points.Select(point => sculpt.Add(point * size, new Vector3(0, 1, 0.01f), color)).ToArray();
         sculpt.Face(places[0], places[1], places[2]);
     }
 }

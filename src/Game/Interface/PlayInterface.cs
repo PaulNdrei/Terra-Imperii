@@ -3,6 +3,7 @@ using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.History;
 using Terra.Game.Knowledge;
+using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Diplomacy;
@@ -35,11 +36,12 @@ internal sealed partial class PlayInterface : CanvasLayer
     private double _sinceLook = 1;
     private int _seenSelection = -1;
     private Mode _seenMode;
+    private bool _isHalfDone;
 
-    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, Paints paints, Func<Vector2, float> height)
+    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, Paints paints, PeopleModels models, Func<Vector2, float> height)
     {
         _play = play;
-        _studio = new IconStudio(paints);
+        _studio = new IconStudio(paints, models);
         _top = new TopBar(play, _studio);
         _selection = new SelectionPanel(play, _studio);
         _commands = new CommandCard(play, _studio);
@@ -52,7 +54,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     }
 
     public PlayInterface()
-        : this(null!, null!, null!, null!, null!, _ => 0)
+        : this(null!, null!, null!, null!, null!, null!, _ => 0)
     {
     }
 
@@ -65,9 +67,16 @@ internal sealed partial class PlayInterface : CanvasLayer
             AddChild(part);
         }
 
+        if (Arguments.Value("capture") is null)
+        {
+            // A single picture opens no menu, and a machine with no graphics card needs seconds for each photo.
+            _selection.Prepare();
+            _commands.Prepare();
+        }
+
         // Above the card of an achievement, which comes at any moment, also while the player reads a tip.
         var tips = new CanvasLayer { Layer = 3 };
-        tips.AddChild(new TipLayer { Over = this });
+        tips.AddChild(new TipLayer { IsOfCity = true });
         AddChild(tips);
     }
 
@@ -97,20 +106,36 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         // A click shows its panel at once. The numbers can wait a little.
         _sinceLook += delta;
+        if (_isHalfDone)
+        {
+            RefreshRest();
+            return;
+        }
         if (_sinceLook < SecondsBetweenLooks && _play.Selection.Version == _seenSelection && _play.Mode == _seenMode && _play.IsPageOpen == _wasPageOpen)
         {
             return;
         }
+        _isHalfDone = _play.Selection.Version != _seenSelection;
         (_sinceLook, _seenSelection, _seenMode) = (0, _play.Selection.Version, _play.Mode);
         _top.Refresh();
-        var (width, height) = _top.GetViewportRect().Size;
-        _top.FitIn(width);
+        _top.FitIn(_top.GetViewportRect().Size.X);
 
         // A new selection closes the page of the city, so the pages come first.
         _relation.Refresh();
         _life.Refresh();
         _knowledge.Refresh();
         _selection.Refresh();
+        if (!_isHalfDone)
+        {
+            RefreshRest();
+        }
+    }
+
+    // A new selection makes two large panels new. The second one comes one picture later, so none of them waits for both.
+    private void RefreshRest()
+    {
+        _isHalfDone = false;
+        var (width, height) = _top.GetViewportRect().Size;
         var page = ((MarblePlate[])[_relation, _life, _knowledge]).FirstOrDefault(page => page.IsOpen);
         _words.Cover = page;
         var pageEnd = page is null ? 0 : page.Position.X + (page.Size.X * page.Scale.X);

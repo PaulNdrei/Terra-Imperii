@@ -158,6 +158,10 @@ The rules exist, but no screen offers them yet. [A]
 ## Economy and logistics
 
 - People, animals, carts and ships move goods from place to place. Nothing teleports. [P]
+- Each store has one hand cart, and the player pays nothing for it. The city takes it for a large and far job, and carries the rest by hand. [A]
+- A cart carries one good, about four loads of a strong person. It is slow on grass and faster on a road. It cannot go up a steep hill or through trees. It crosses a canal only on a road over it. The wooden bridge is too narrow for it, so there the people carry by hand. [A]
+- A cart that nobody pulls stays there with its goods, and somebody else brings them in. [A]
+- Rome has the hand cart. Egypt carries by hand until it has donkeys, and the Maya will always do. [A]
 - A remote camp needs supplies, such as food for a quarry. [P]
 - Farms and animals need water. Rain changes by region. [P]
 - Each land has its rain for each season. The first land of a new player has enough. Athens and Carthage are dry in summer, and Alexandria has nearly no rain. [A]

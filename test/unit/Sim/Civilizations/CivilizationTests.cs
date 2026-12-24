@@ -24,7 +24,7 @@ public sealed class CivilizationTests
     }
 
     // The first number is from the game before the civilizations: only the culture, the history and the choices are new. The
-    // second one is from the first game with knowledge, because the first work already teaches.
+    // second one changed with the knowledge, because the first work already teaches, and when each store got a hand cart (#151).
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -56,7 +56,7 @@ public sealed class CivilizationTests
         {
             world.Tick();
         }
-        Assert.Equal(2978378642249042598UL, WithoutCulture());
+        Assert.Equal(12281353661029018431UL, WithoutCulture());
     }
 
     [Fact]

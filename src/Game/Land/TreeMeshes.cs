@@ -3,22 +3,22 @@ using Godot;
 namespace Terra.Game.Land;
 
 /// <summary>
-/// The shapes of the trees, from code. Detail 0 is for trees next to the camera, 3 is for far away, and 4 and 5 are for
-/// a tree that is a few pixels high.
-/// The balls of leaves stay at the same places, so a tree keeps its shape when its detail changes.
+/// The shapes of the trees, from code. Detail 0 is for trees next to the camera, 4 is for far away, and 5 and 6 are for
+/// a tree that is a few pixels high. Details 0 and 1 have many leaves: see <see cref="NearLeaves"/>. The balls of leaves
+/// stay at the same places, so a tree keeps its shape when its detail changes.
 /// </summary>
 internal static class TreeMeshes
 {
-    public const int Details = 6;
+    public const int Details = 7;
 
     /// <summary>A simple shape a little inside the leaves. It makes the shadow of a near tree, and nobody sees it.</summary>
-    public const int Shadow = 6;
+    public const int Shadow = 7;
 
     /// <summary>The detail of a far tree. From far, it also makes the shadow.</summary>
-    public const int Far = 3;
+    public const int Far = 4;
 
-    private const int Tiny = 4;
-    private const int Speck = 5;
+    private const int Tiny = 5;
+    private const int Speck = 6;
 
     // How a part of a tree that is bare in winter changes. The shader of the plants reads these marks.
     private const float NearCrown = 0.12f;
@@ -35,22 +35,23 @@ internal static class TreeMeshes
     {
         // Only an oak and an ash lose their leaves in winter. The mark tells the shader.
         var falls = BareTrees.Is(shape);
-        var sculpt = new Sculpt { LeafMark = !falls ? 0 : detail <= 1 ? NearCrown : FarCrown };
+        var sculpt = new Sculpt { LeafMark = !falls ? 0 : detail <= 2 ? NearCrown : FarCrown };
+        Func<Vector3, float> open = _ => 1;
         switch (shape)
         {
             case TreeShape.Oak:
                 Stem(sculpt, shape, detail);
-                Crown(sculpt, detail, 11, new("37561f"), new("7aa045"), 0.16f,
+                open = Crown(sculpt, detail, 11, new("37561f"), new("7aa045"), 0.16f,
                     [(new(0, 5.6f, 0), 2.3f), (new(1.7f, 4.9f, 0.6f), 1.7f), (new(-1.6f, 5.1f, 0.7f), 1.75f), (new(0.3f, 5.0f, -1.8f), 1.65f), (new(-0.3f, 4.7f, 1.9f), 1.45f), (new(0.5f, 7.0f, 0.2f), 1.6f)]);
                 break;
             case TreeShape.Ash:
                 Stem(sculpt, shape, detail);
-                Crown(sculpt, detail, 23, new("456a2a"), new("93b552"), 0.15f,
+                open = Crown(sculpt, detail, 23, new("456a2a"), new("93b552"), 0.15f,
                     [(new(0, 4.6f, 0), 1.75f), (new(0.7f, 5.9f, 0.3f), 1.6f), (new(-0.7f, 6.4f, -0.2f), 1.5f), (new(0.1f, 7.7f, 0.1f), 1.3f), (new(-0.4f, 5.0f, 1.0f), 1.25f)]);
                 break;
             case TreeShape.Olive:
                 Trunk(sculpt, shape, detail, BarkLight, [new(1.1f, 2.9f, 0.4f), new(-1.0f, 3.0f, -0.4f), new(0.1f, 3.0f, 0.9f)]);
-                Crown(sculpt, detail, 37, new("4d6440"), new("a9b880"), 0.2f,
+                open = Crown(sculpt, detail, 37, new("4d6440"), new("a9b880"), 0.2f,
                     [(new(0.2f, 3.9f, 0), 1.5f), (new(1.4f, 3.3f, 0.5f), 1.2f), (new(-1.3f, 3.5f, -0.4f), 1.3f), (new(0.1f, 3.3f, 1.3f), 1.1f), (new(0.2f, 3.4f, -1.3f), 1.05f)]);
                 break;
             case TreeShape.Fir:
@@ -58,12 +59,16 @@ internal static class TreeMeshes
                 break;
             case TreeShape.StonePine:
                 Trunk(sculpt, shape, detail, PineBark, [new(1.7f, 7.3f, 0.6f), new(-1.6f, 7.4f, 0.3f), new(0.1f, 7.3f, -1.6f)]);
-                Crown(sculpt, detail, 53, new("2f5230"), new("6f9a45"), 0.14f,
+                open = Crown(sculpt, detail, 53, new("2f5230"), new("6f9a45"), 0.14f,
                     [(new(0, 8.2f, 0), 2.1f), (new(1.9f, 7.8f, 0.7f), 1.7f), (new(-1.8f, 7.9f, 0.5f), 1.75f), (new(0.2f, 7.8f, -1.9f), 1.65f), (new(-0.1f, 7.7f, 1.9f), 1.5f)], 0.62f);
                 break;
             default:
                 Cypress(sculpt, detail);
                 break;
+        }
+        if (detail <= 1)
+        {
+            NearLeaves.Cover(sculpt, NearLeaves.Of(shape), open, isFar: detail == 1);
         }
         return sculpt;
     }
@@ -121,7 +126,7 @@ internal static class TreeMeshes
     {
         var (height, radius) = Wood(shape);
         var dark = color.Darkened(0.25f);
-        var sides = detail == 0 ? 8 : detail == 1 ? 6 : detail is Far or Shadow ? 3 : 4;
+        var sides = detail == 0 ? 8 : detail <= 2 ? 6 : detail is Far or Shadow ? 3 : 4;
         var bend = Bend(height, radius);
         if (detail is Tiny or Speck)
         {
@@ -136,7 +141,7 @@ internal static class TreeMeshes
         sculpt.Tube(new(0, -0.5f, 0), new(bend.X * 0.4f, 0.55f, bend.Z * 0.4f), radius * 1.9f, radius, sides, dark, color);
         sculpt.Tube(new(bend.X * 0.36f, 0.3f, bend.Z * 0.36f), bend + new Vector3(0, 0.05f, 0), radius * 1.03f, radius * 0.8f, sides, color, color);
         sculpt.Tube(bend - new Vector3(0, 0.3f, 0), new(0, height, 0), radius * 0.84f, radius * 0.65f, sides, color, dark, 0.1f);
-        foreach (var end in detail <= 1 ? branches : [])
+        foreach (var end in detail <= 2 ? branches : [])
         {
             sculpt.Tube(new(0, height - 0.5f, 0), end, radius * 0.5f, radius * 0.2f, 5, color, dark, 0.2f);
         }
@@ -153,7 +158,8 @@ internal static class TreeMeshes
         }
     }
 
-    private static void Crown(
+    // It returns how free a place on the crown is: see `NearLeaves.Cover`.
+    private static Func<Vector3, float> Crown(
         Sculpt sculpt, int detail, int seed, Color shade, Color light, float bumps, (Vector3 Center, float Radius)[] balls, float flat = 1)
     {
         shade.A = light.A = 1;
@@ -161,7 +167,10 @@ internal static class TreeMeshes
         var high = balls.Max(ball => ball.Center.Y + (ball.Radius * flat));
         var middle = balls.Aggregate(Vector3.Zero, (sum, ball) => sum + ball.Center) / balls.Length;
         middle.Y = Mathf.Lerp(low, high, 0.3f);
-        var used = detail is Far or Tiny or Speck ? Few(balls, flat) : detail is 2 or Shadow ? [.. balls.OrderByDescending(ball => ball.Radius).Take(4)] : balls;
+        var used = detail is Far or Tiny or Speck ? Few(balls, flat) : detail is 3 or Shadow ? [.. balls.OrderByDescending(ball => ball.Radius).Take(4)] : balls;
+
+        // The leaves cover the line between two balls, so less of each ball must go into the next one.
+        var inside = detail <= 1 ? 0.97f : 0.86f;
         for (var i = 0; i < used.Length; i++)
         {
             var own = i;
@@ -177,7 +186,7 @@ internal static class TreeMeshes
             {
                 for (var j = 0; j < used.Length; j++)
                 {
-                    if (j != own && ((point - used[j].Center) / new Vector3(1, flat, 1)).Length() < used[j].Radius * 0.86f)
+                    if (j != own && ((point - used[j].Center) / new Vector3(1, flat, 1)).Length() < used[j].Radius * inside)
                     {
                         return true;
                     }
@@ -185,13 +194,24 @@ internal static class TreeMeshes
                 return false;
             }
             // A ball with fewer faces is a little larger, so that it covers as many pixels.
-            var radius = used[i].Radius * detail switch { <= 1 => 1, Shadow => 0.86f, Tiny => 1.2f, Speck => 1.37f, _ => 1.07f };
-            sculpt.Lump(used[i].Center, new(radius, radius * flat, radius), detail switch { <= 1 => 1, Tiny => Sculpt.Gem, Speck => Sculpt.Chip, _ => 0 }, detail == Shadow ? 0 : bumps, seed + i, Paint, Hidden);
+            var radius = used[i].Radius * detail switch { <= 2 => 1, Shadow => 0.86f, Tiny => 1.2f, Speck => 1.37f, _ => 1.07f };
+            sculpt.Lump(used[i].Center, new(radius, radius * flat, radius), detail switch { <= 2 => 1, Tiny => Sculpt.Gem, Speck => Sculpt.Chip, _ => 0 }, detail == Shadow ? 0 : bumps, seed + i, Paint, Hidden);
         }
-        if (detail <= 1)
+        if (detail == 2)
         {
-            Leaves(sculpt, seed, shade, light, balls, flat, middle, detail);
+            Leaves(sculpt, seed, shade, light, balls, flat, middle);
         }
+        return point =>
+        {
+            // Each place is on one ball. Its distance to the second one says if it is in a gap.
+            var (first, second) = (float.MaxValue, float.MaxValue);
+            foreach (var (center, radius) in balls)
+            {
+                var away = ((point - center) / new Vector3(1, flat, 1)).Length() / radius;
+                (first, second) = away < first ? (away, first) : (first, Mathf.Min(second, away));
+            }
+            return first < 0.8f ? -1 : Mathf.SmoothStep(0.95f, 1.4f, second);
+        };
     }
 
     // Far away, one ball keeps the outline.
@@ -205,9 +225,10 @@ internal static class TreeMeshes
 
     // Small groups of leaves stick out of the crown, so its outline is not a set of balls. More of them hang at the
     // lower edge, because a person sees a tree from below.
-    private static void Leaves(Sculpt sculpt, int seed, Color shade, Color light, (Vector3 Center, float Radius)[] balls, float flat, Vector3 middle, int detail)
+    private static void Leaves(Sculpt sculpt, int seed, Color shade, Color light, (Vector3 Center, float Radius)[] balls, float flat, Vector3 middle)
     {
-        var (count, size) = detail == 0 ? (92, 0.30f) : (34, 0.46f);
+        const int count = 34;
+        const float size = 0.46f;
         var scale = new Vector3(1, flat, 1);
         for (var i = 0; i < balls.Length * count; i++)
         {
@@ -251,10 +272,10 @@ internal static class TreeMeshes
         }
         else if (detail != Speck)
         {
-            sculpt.Tube(new(0, -0.5f, 0), new(0, 2.4f, 0), 0.34f, 0.22f, detail <= 1 ? 6 : 3, Bark.Darkened(0.2f), Bark);
+            sculpt.Tube(new(0, -0.5f, 0), new(0, 2.4f, 0), 0.34f, 0.22f, detail <= 2 ? 6 : 3, Bark.Darkened(0.2f), Bark);
         }
-        var layers = detail == 0 ? 8 : detail == 1 ? 6 : detail == Speck ? 1 : isFar ? 2 : 4;
-        var sides = detail == 0 ? 13 : detail == 1 ? 9 : isFar ? 5 : 6;
+        var layers = detail <= 2 ? 6 : detail == Speck ? 1 : isFar ? 2 : 4;
+        var sides = detail <= 2 ? 9 : isFar ? 5 : 6;
         for (var layer = 0; layer < layers; layer++)
         {
             var part = (float)layer / layers;
@@ -298,9 +319,9 @@ internal static class TreeMeshes
         var (shade, light) = (new Color("24422c"), new Color("5d8246"));
         if (detail != Speck)
         {
-            sculpt.Tube(new(0, -0.5f, 0), new(0, 1.2f, 0), 0.24f, 0.2f, detail <= 1 ? 6 : 3, Bark, Bark);
+            sculpt.Tube(new(0, -0.5f, 0), new(0, 1.2f, 0), 0.24f, 0.2f, detail <= 2 ? 6 : 3, Bark, Bark);
         }
-        var (rings, sides) = detail == 0 ? (14, 11) : detail == 1 ? (9, 8) : detail == Speck ? (2, 3) : detail is Far or Tiny ? (3, 4) : (5, 6);
+        var (rings, sides) = detail <= 2 ? (9, 8) : detail == Speck ? (2, 3) : detail is Far or Tiny ? (3, 4) : (5, 6);
         var before = 0;
         for (var ring = 0; ring <= rings; ring++)
         {

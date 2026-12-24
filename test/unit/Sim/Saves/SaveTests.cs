@@ -20,15 +20,15 @@ public sealed partial class SaveTests
     // The rows of `Mayor` are a table of the program. Who leads a city comes from the caller, as the list of systems.
     private static readonly string[] Caches =
     [
-        "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._territory", "Eyes.*", "FightSystem.ways", "FlockSystem.ways", "FlowField.*",
-        "HireSystem._woods", "HomeSystem._springs", "MapSystem.ways", "Mayor.*", "MayorSystem._leaders", "MayorSystem._territory", "MayorSystem._woods", "MigrationSystem.ways",
-        "NoticeSystem._territory", "NoticeSystem._woods", "Pastures.*", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._territory", "PlanSystem._trees", "PlanSystem.ways",
+        "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._land", "DiplomacySystem.ways", "Eyes.*", "FightSystem.ways", "FlockSystem.ways", "FlowField.*",
+        "HireSystem._woods", "HomeSystem._springs", "KnownBorders.*", "LandWatch._borders", "MapSystem.ways", "Mayor.*", "MayorSystem._borders", "MayorSystem._leaders", "MayorSystem._woods", "MigrationSystem.ways",
+        "NoticeSystem._territory", "NoticeSystem._woods", "OrderSystem.ways", "Pastures.*", "PlanSystem._borders", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._trees", "PlanSystem.ways",
         "SightSystem._eyes",
-        "Springs._banks", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
+        "Springs._banks", "Springs._floors", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
         "Territory.*",
         "TrailSystem.ways", "TravellerSystem.ways", "TreeMap._seen", "TreeMap._trees", "TreeMap._world", "WaterSystem._canals", "WaterSystem._seen", "WaterSystem._world", "WaySystem.ways",
         "Ways._blocks", "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._fresh", "Ways._map", "Ways._pages", "Ways._seen", "Ways._spare", "Ways._told", "Ways._world",
-        "Woods._known", "Woods._territory", "Woods._trees", "Woods.ways",
+        "Woods._borders", "Woods._known", "Woods._trees", "Woods.ways",
     ];
 
     [GeneratedRegex(@"\b(?:All|Get|TryGet|Has|Remove|Set|Revision)<([\w.]+)>\(")]

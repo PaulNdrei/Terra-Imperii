@@ -66,9 +66,12 @@ internal static class SmallMeshes
         return sculpt.Build();
     }
 
+    // The shader makes a blade with this mark golden in autumn. A bush keeps its green.
+    private const float BladeMark = 0.06f;
+
     public static ArrayMesh Reeds()
     {
-        var sculpt = new Sculpt();
+        var sculpt = new Sculpt { LeafMark = BladeMark };
         var (dark, green, head) = (new Color("55702f"), new Color("b3bd62"), new Color("8a5a34"));
         for (var i = 0; i < 20; i++)
         {
@@ -90,7 +93,7 @@ internal static class SmallMeshes
     /// <summary>A tuft of high grass that you can still see from a normal camera height.</summary>
     public static ArrayMesh TallGrass()
     {
-        var sculpt = new Sculpt();
+        var sculpt = new Sculpt { LeafMark = BladeMark };
         var (dark, green) = (new Color("7d8c3c"), new Color("d2cb7c"));
         for (var i = 0; i < 30; i++)
         {

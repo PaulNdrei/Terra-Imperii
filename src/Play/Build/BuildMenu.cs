@@ -56,6 +56,9 @@ public static class BuildMenu
 
             // The key of the road, because the player also draws it. The first page is full.
             ('R', BuildingType.Canal),
+
+            // The player drags it too, from bank to bank.
+            ('A', BuildingType.Footbridge),
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.
@@ -84,9 +87,11 @@ public static class BuildMenu
     public static BuildingKind KindOf(World world, Design design) => BuildingKinds.Of(design.Type, design.People ?? Culture.Of(world));
 
     /// <summary>The units that the city does not have now. The player can build anyway, and the site waits.</summary>
-    public static Amounts Missing(World world, Design design, int copies = 1)
+    public static Amounts Missing(World world, Design design, int copies = 1) => Missing(world, KindOf(world, design).Cost, copies);
+
+    /// <summary>The same for a plan that has its own price, such as a long bridge.</summary>
+    public static Amounts Missing(World world, Amounts cost, int copies = 1)
     {
-        var cost = KindOf(world, design).Cost;
         var there = Goods.CityGoods.Free(world);
         return GoodKinds.All.Aggregate(
             Amounts.Empty,

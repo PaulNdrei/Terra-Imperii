@@ -32,7 +32,7 @@ internal static class Undergrowth
     private const int TilesOutside = 3;
 
     /// <summary>The longest distance between two places of a tile.</summary>
-    public const float TileReach = Slot * TileSlots * 1.42f;
+    public const float TileReach = (Slot * TileSlots * 1.42f) + (2 * PlantGroups.Most);
 
     private const float SmallEnd = 130;
 
@@ -47,9 +47,6 @@ internal static class Undergrowth
     // The group of the scene with the plants that the low quality leaves out.
     private const string Rich = "rich_plants";
 
-    private static readonly Color[] Petals =
-        [new("f4ead2"), new("e8574a"), new("f2c94c"), new("b48ad6"), new("f0a6b8"), new("7f9be0")];
-
     /// <summary>The number of tiles on each side, with the ones outside the map.</summary>
     public static int Tiles(Relief relief) => Mathf.CeilToInt(relief.MapSize / Slot / TileSlots) + (2 * TilesOutside);
 
@@ -62,13 +59,15 @@ internal static class Undergrowth
         Mathf.Min(x, z) >= -TilesOutside * TileSlots * Slot && Mathf.Max(x, z) < (Tiles(relief) - TilesOutside) * TileSlots * Slot;
 
     /// <summary>Finds the plants of a tile. It makes no Godot object, so a thread can call it.</summary>
-    public static List<(PlantKind Kind, Copy Copy)> Find(Relief relief, float[] forest, float[] cleared, int across, int down)
+    public static List<(PlantKind Kind, Copy Copy)> Find(Relief relief, GroundKinds kinds, float[] forest, float[] cleared, int across, int down)
     {
         List<(PlantKind Kind, Copy Copy)> found = [];
+        var (left, top) = ((across - TilesOutside) * TileSlots, (down - TilesOutside) * TileSlots);
         for (var i = 0; i < TileSlots * TileSlots; i++)
         {
-            Look(relief, forest, ((across - TilesOutside) * TileSlots) + (i % TileSlots), ((down - TilesOutside) * TileSlots) + (i / TileSlots), found);
+            Shore(relief, left + (i % TileSlots), top + (i / TileSlots), found);
         }
+        new Meadow(relief, kinds, forest, found).Fill(Area(across, down));
         found.RemoveAll(item => IsCleared(relief, cleared, item.Kind, item.Copy));
         // Nobody walks through reeds, a bush or a stone on the way over the river.
         found.RemoveAll(item => relief.IsInFord(item.Copy.Place.X, item.Copy.Place.Z, FordRoom));
@@ -78,6 +77,9 @@ internal static class Undergrowth
             .Select(stone => (PlantKind.RiverStone, CopyOf(stone))));
         return found;
     }
+
+    /// <summary>A plant of a tile can stand this far outside its area.</summary>
+    public const float Outside = PlantGroups.Most;
 
     /// <summary>The stones of the river that no building and no road has cleared. Their foam asks for the same ones.</summary>
     public static IEnumerable<RiverStone> StonesLeft(Relief relief, float[] cleared) =>
@@ -99,6 +101,13 @@ internal static class Undergrowth
 
     /// <summary>The farthest leaf of a bush from its middle, in metres. A cleared place this near can change a tile.</summary>
     public const float BushReach = 2.6f;
+
+    /// <summary>The bush or the stone as an animal meets it, or null for a plant that it can walk through.</summary>
+    public static (Vector2 Place, float Radius)? SolidOf(PlantKind kind, Copy copy)
+    {
+        var radius = copy.Size.X * (kind is PlantKind.Bush or PlantKind.LowBush ? 1.2f : 1);
+        return kind is PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone or PlantKind.RiverStone && radius > 0.25f ? (new(copy.Place.X, copy.Place.Z), radius) : null;
+    }
 
     // A bush is wide. Its middle can be beside a road while its leaves lie on the stones, so its sides count too. The map
     // of the cleared ground has one value for each two metres, so it can miss the last metre of a road.
@@ -173,78 +182,50 @@ internal static class Undergrowth
         return new(kinds, [Shadow(SmallMeshes.Bush(3)), Shadow(SmallMeshes.BushShadow()), []]);
     }
 
-    private static void Look(Relief relief, float[] forest, int column, int row, List<(PlantKind, Copy)> found)
+    // Reeds and pebbles beside the water, and the few things on a beach.
+    private static void Shore(Relief relief, int column, int row, List<(PlantKind, Copy)> found)
     {
         float Any(int layer) => SoftNoise.Hash(column, row, layer);
         var (x, z) = ((column + Any(200)) * Slot, (row + Any(201)) * Slot);
-        var (c, r) = (Mathf.RoundToInt(x / Relief.Cell), Mathf.RoundToInt(z / Relief.Cell));
-        var depth = relief.DepthAt(x, z);
-        var height = relief.HeightAt(x, z);
-        var chance = Any(202);
+        var (depth, height, chance) = (relief.DepthAt(x, z), relief.HeightAt(x, z), Any(202));
+        void Put(PlantKind kind, float scale, Color tint) => found.Add((kind, new(new(x, height, z), Any(204) * Mathf.Tau, Vector3.One * scale, tint)));
         var size = 0.75f + (Any(203) * 0.6f);
-        void Put(PlantKind kind, float scale, Color tint, Color petal = default) =>
-            found.Add((kind, new(new(x, height, z), Any(204) * Mathf.Tau, Vector3.One * scale, tint, petal)));
-        Color Green()
-        {
-            var value = 0.85f + (Any(205) * 0.28f);
-            return new(value * (0.94f + (Any(206) * 0.2f)), value, value * 0.94f, 0.5f + (Any(207) * 0.5f));
-        }
-        if (depth > -0.9f)
+        if (depth > Wet)
         {
             // Reeds stand in groups along the river, not in the salt water.
             var still = SoftNoise.Smooth(x / 19, z / 19, 210) > 0.42f && height + depth > 0.12f && !relief.IsAtFord(x, z);
             if (still && depth < 0.5f)
             {
-                Put(chance < 0.75f && depth < 0.45f ? PlantKind.Reeds : PlantKind.ThickReeds, size, Green());
+                Put(chance < 0.75f && depth < 0.45f ? PlantKind.Reeds : PlantKind.ThickReeds, size, Green(Any(205), Any(206), Any(207)));
             }
             else if (chance > 0.93f && depth < 0.3f)
             {
                 Put(PlantKind.Pebble, 0.25f + (Any(208) * 0.4f), Colors.White);
             }
-            return;
         }
-        var ground = relief.Land.GroundAt(Mathf.RoundToInt(x * 1000), Mathf.RoundToInt(z * 1000));
-        if (ground == Ground.Stone)
-        {
-            if (chance < 0.2f)
-            {
-                Put(chance < 0.07f ? PlantKind.Stone : PlantKind.Pebble, 0.35f + (Any(208) * 0.8f), Colors.White);
-            }
-            return;
-        }
-        if (ground is Ground.Sand or Ground.Sea || height < 1.6f)
+        else if (IsBeach(relief, x, z))
         {
             if (chance < 0.03f)
             {
                 Put(chance < 0.01f ? PlantKind.Stone : PlantKind.Pebble, 0.2f + (Any(208) * 0.5f), Colors.White);
             }
-            else if (chance < 0.1f && height > 1)
+            else if (height > 1 && chance < 0.45f && SoftNoise.Smooth(x / 13, z / 13, 215) > 0.68f)
             {
-                Put(PlantKind.TallGrass, size, Green());
+                Put(PlantKind.TallGrass, size * 0.9f, Green(Any(205), Any(206), Any(207)));
             }
-            return;
         }
-        var (steep, wood) = (1 - relief.Normal(c, r).Y, Mathf.Min(relief.Sample(forest, x, z), 1));
-        var flowers = Mathf.SmoothStep(0.60f, 0.76f, SoftNoise.Rough(x / 46, z / 46, 211)) * (1 - (wood * 0.8f));
-        var shrubs = 0.012f + (0.16f * Mathf.SmoothStep(0.05f, 0.35f, wood) * (1 - (0.5f * Mathf.SmoothStep(0.5f, 0.9f, wood)))) + (steep * 0.4f);
-        if (chance < shrubs)
-        {
-            Put(Any(209) < 0.5f ? PlantKind.Bush : PlantKind.LowBush, size, Green());
-        }
-        else if (chance < shrubs + (flowers * 0.55f))
-        {
-            var tone = SoftNoise.Smooth(x / 30, z / 30, 212) + ((Any(210) - 0.5f) * 0.35f);
-            Put(PlantKind.Flowers, size * 1.15f, Green(), Petals[Math.Clamp((int)(tone * Petals.Length), 0, Petals.Length - 1)]);
-        }
-        else if (chance > 0.74f - (0.16f * SoftNoise.Smooth(x / 22, z / 22, 213)) - (0.1f * steep))
-        {
-            // Half of the tufts are fresh and green, and the others are dry.
-            var fresh = SoftNoise.Hash(column, row, 214) < 0.55f;
-            Put(PlantKind.TallGrass, size, fresh ? Green() * new Color(0.62f, 0.84f, 0.55f) : Green());
-        }
-        else if (chance > 0.565f - (steep * 0.9f) && chance < 0.578f)
-        {
-            Put(Any(209) < 0.3f + (steep * 4) ? PlantKind.Stone : PlantKind.Pebble, 0.22f + (Any(208) * (0.5f + (steep * 7))), Colors.White);
-        }
+    }
+
+    /// <summary>The ground is wet above this depth of the water. Nothing of a meadow grows there.</summary>
+    public const float Wet = -0.9f;
+
+    public static bool IsBeach(Relief relief, float x, float z) =>
+        relief.Land.GroundAt(Mathf.RoundToInt(x * 1000), Mathf.RoundToInt(z * 1000)) is Ground.Sand or Ground.Sea || relief.HeightAt(x, z) < 1.6f;
+
+    /// <summary>A green that is a little different for each plant, from three random numbers.</summary>
+    public static Color Green(float light, float warm, float strong)
+    {
+        var value = 0.85f + (light * 0.28f);
+        return new(value * (0.94f + (warm * 0.2f)), value, value * 0.94f, 0.5f + (strong * 0.5f));
     }
 }

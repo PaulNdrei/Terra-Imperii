@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Water;
 using Terra.Game.World;
+using Terra.Sim.Buildings;
 using Terra.Play.Maps;
 using Terra.Play.Water;
 using Terra.Sim.Terrain;
@@ -14,6 +15,8 @@ public sealed partial class LandView : Node3D
 {
     private readonly SimWorld _world;
     private readonly Relief _relief;
+    private readonly FloorMap _floors;
+    private readonly GroundKinds _kinds;
     private readonly LandTextures _textures;
     private readonly DitchHoles _ditches;
     private List<PlantedTree> _trees;
@@ -27,8 +30,11 @@ public sealed partial class LandView : Node3D
     {
         _world = world;
         _relief = new Relief(world.All<SimLand>()[0].Component);
+        _floors = new FloorMap(world, _relief.Land);
         _trees = PlantedTrees.OfWorld(world);
-        _textures = new LandTextures(_relief);
+        var look = LandCharacter.Of(_relief.Land);
+        _kinds = new GroundKinds(_relief, look);
+        _textures = new LandTextures(_relief, _kinds, look);
         _ditches = new DitchHoles(_relief);
     }
 
@@ -53,11 +59,17 @@ public sealed partial class LandView : Node3D
     /// <summary>The height of the ground, also outside the map.</summary>
     public float HeightAt(float x, float z) => _relief.HeightAt(x, z);
 
-    /// <summary>The height of the ground, or of the water over it.</summary>
-    public float SurfaceAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.WaterAt(x, z), 0);
+    /// <summary>The height of the ground, of the water over it, or of the floor over both.</summary>
+    public float SurfaceAt(float x, float z) => _floors.HeightAt(x, z) ?? WaterAt(x, z);
 
-    /// <summary>The ground below a foot: also the bed of a canal, or the bridge over it.</summary>
-    public float FloorAt(float x, float z) => _ditches.FloorAt(x, z, _relief.HeightAt(x, z));
+    /// <summary>The height of the ground, or of the water over it, also below a bridge.</summary>
+    public float WaterAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.WaterAt(x, z), 0);
+
+    /// <summary>The height of a floor that is not ready too.</summary>
+    internal float FloorOf(Building bridge, float x, float z) => FloorMap.HeightOn(_relief.Land, bridge, x, z);
+
+    /// <summary>What a foot stands on: the ground, the bed of a canal, or the floor of a bridge over one of them.</summary>
+    public float FloorAt(float x, float z) => _floors.HeightAt(x, z) ?? _ditches.FloorAt(x, z, _relief.HeightAt(x, z));
 
     /// <summary>The height of the water around a foot, also in a canal. Without water, it is the ground or lower.</summary>
     public float WaterAround(float x, float z) => _ditches.WaterAt(x, z) ?? SurfaceAt(x, z);
@@ -93,6 +105,11 @@ public sealed partial class LandView : Node3D
         _cover?.Clear(outline);
         _outcrops?.Clear(outline);
     }
+
+    /// <summary>The river makes foam at these things, such as the piles of a bridge. No places take the foam away.</summary>
+    /// <param name="owner">What stands there. Its new places replace the old ones.</param>
+    /// <param name="places">In metres.</param>
+    internal void StirAt(object owner, IReadOnlyList<Vector2> places) => _cover?.StirAt(owner, places);
 
     /// <summary>A building took the place of this large rock.</summary>
     internal bool IsRockGone(int entity) => _outcrops?.IsGone(entity) ?? false;
@@ -136,9 +153,12 @@ public sealed partial class LandView : Node3D
     /// <summary>The large rocks of the land around a place: see <see cref="Outcrops.Near"/>.</summary>
     internal IEnumerable<Transform3D> RocksNear(Vector2 place, float reach) => _outcrops?.Near(place, reach) ?? [];
 
-    /// <summary>The trunks and the large rocks in a circle, as an animal meets them.</summary>
+    /// <summary>The trunks, the rocks and the bushes in a circle, as an animal meets them.</summary>
     internal IEnumerable<(Vector2 Place, float Radius)> SolidNear(Vector2 place, float reach) =>
-        _trees.Select(tree => tree.TrunkAt(0.5f)).Concat(_outcrops?.Rocks ?? []).Where(thing => thing.Item1.DistanceTo(place) < reach + thing.Item2);
+        _trees.Select(tree => tree.TrunkAt(0.5f)).Concat(_outcrops?.Rocks ?? []).Concat(_cover?.Solid ?? []).Where(thing => thing.Item1.DistanceTo(place) < reach + thing.Item2);
+
+    /// <summary>Another number after each change of the bushes.</summary>
+    internal int PlantChanges => _cover?.Changes ?? 0;
 
     /// <summary>The places with flowers in a circle, without those that a path took away.</summary>
     internal IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) => _cover?.FlowersNear(place, reach).Where(flower => _trails?.HasFlowers(flower) ?? true) ?? [];
@@ -174,7 +194,7 @@ public sealed partial class LandView : Node3D
         AddChild(watch);
         AddChild(new WarmUp([.. ((ShaderMaterial[])[changing, thinning]).Select(paint =>
             Scatter.Make(SmallMeshes.Bush(3), paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off))]));
-        _cover = new GroundCover(_relief, _trees, country, [ground, dug, grass, water], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")), _textures.FlowWays);
+        _cover = new GroundCover(_relief, _kinds, _trees, country, [ground, dug, grass, water], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")), _textures.FlowWays);
         AddChild(_cover);
         var forest = Forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, thinning, country) { Winter = Winter };
         forest.Changed += () =>

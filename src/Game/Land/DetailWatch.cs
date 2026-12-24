@@ -16,8 +16,10 @@ internal sealed partial class DetailWatch(Func<(Vector3 To, float Reach)> light)
     private const float Deepest = 5;
 
     private static readonly StringName Clock = "change_clock";
+    private static readonly StringName NearLook = "near_look";
     private readonly List<DetailCopies> _all = [];
     private float _now;
+    private float _reach;
 
     public DetailWatch()
         : this(() => (Vector3.Up, 0))
@@ -39,16 +41,21 @@ internal sealed partial class DetailWatch(Func<(Vector3 To, float Reach)> light)
         {
             return;
         }
-        var eye = camera.GlobalPosition;
-        var (toLight, reach) = light();
+        var (eye, reach) = (camera.GlobalPosition, Picture.Details.PlantReach);
+        if (reach != _reach)
+        {
+            _reach = reach;
+            RenderingServer.GlobalShaderParameterSet(NearLook, NearLeaves.LookAt(reach));
+        }
+        var (toLight, dark) = light();
         var ahead = -camera.GlobalBasis.Z;
         var space = new ViewSpace(
             [.. camera.GetFrustum().Select(plane => Side(plane.Normal, plane.D))],
-            [Side(ahead, ahead.Dot(eye) + reach), Side(Vector3.Down, Deepest)],
+            [Side(ahead, ahead.Dot(eye) + dark), Side(Vector3.Down, Deepest)],
             new(toLight.X, toLight.Y, toLight.Z));
         foreach (var copies in _all)
         {
-            copies.Follow(new(eye.X, eye.Y, eye.Z), _now, Picture.Details.PlantReach, space);
+            copies.Follow(new(eye.X, eye.Y, eye.Z), _now, reach, space);
         }
     }
 

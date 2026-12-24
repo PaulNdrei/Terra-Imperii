@@ -71,6 +71,9 @@ internal sealed partial class DetailCopies : Node3D
     /// <summary>These copies take the place of older ones, and the changes that run now go on.</summary>
     public void Keep(DetailCopies old) => _group.Keep(old._group);
 
+    /// <summary>The detail that the copy at a place shows now.</summary>
+    public int? DetailAt(Vector3 place) => _group.At(new(place.X, place.Y, place.Z));
+
     /// <summary>Gives a copy another size or tint. Its place stays the same.</summary>
     public void Change(int copy, Copy now)
     {

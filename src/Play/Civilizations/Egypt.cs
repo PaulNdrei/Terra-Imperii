@@ -1,3 +1,4 @@
+using Terra.Play.Maps.Drawing;
 using Terra.Sim.Buildings;
 
 namespace Terra.Play.Civilizations;
@@ -12,6 +13,8 @@ internal static class Egypt
             [BuildingType.Store] = "egypt/granary",
             [BuildingType.Bakery] = "egypt/bakery",
             [BuildingType.Well] = "egypt/well",
+            // Logs over a river look the same everywhere.
+            [BuildingType.Footbridge] = "footbridge",
             [BuildingType.BrickHouse] = "egypt/villa",
             [BuildingType.Temple] = "egypt/temple",
             [BuildingType.Market] = "egypt/market",
@@ -23,6 +26,7 @@ internal static class Egypt
         "egyptian")
     {
         Clothes = Clothes.Egyptian,
+        Map = MapStyle.Papyrus,
         SpecialGoods = ["Papyrus", "Linen"],
         SpecialKnowledge = ["Shaduf", "FinestLinen", "GreatStoneTemples", "PapyrusSheets"],
     };

@@ -46,6 +46,9 @@ public sealed class DetailGroup
 
     public ReadOnlySpan<Detail> Shown => _shown;
 
+    /// <summary>The detail that the copy at a place shows now, or null when no copy is there or nobody looked yet.</summary>
+    public int? At(Vector3 place) => !_isFirst && Array.IndexOf(_places, place) is >= 0 and var copy ? _shown[copy].Now : null;
+
     /// <summary>
     /// Takes the place of an older group, before the first look. A copy at the same place goes on with its detail and with
     /// its change, so a tree that falls does not end the changes of all trees around it.

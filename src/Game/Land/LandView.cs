@@ -31,8 +31,8 @@ public sealed partial class LandView : Node3D
     /// <summary>The strength of the winter now, from 0 to 1. Some trees lose their leaves with it.</summary>
     public Func<float> Winter { get; init; } = () => 0;
 
-    /// <summary>The strength of the autumn now, from 0 to 1. Some trees have golden leaves.</summary>
-    public Func<float> Autumn { get; init; } = () => 0;
+    /// <summary>The gold of the leaves that fall, now, from 0 to 1.</summary>
+    public Func<float> Gilded { get; init; } = () => 0;
 
     /// <summary>The length of each side of the map, in metres.</summary>
     public float MapSize => _relief.MapSize;

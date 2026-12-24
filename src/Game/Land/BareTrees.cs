@@ -4,7 +4,7 @@ namespace Terra.Game.Land;
 
 /// <summary>
 /// An oak or an ash in winter: a trunk, limbs that open to the places of the leaves, and thin twigs. It has a quarter of
-/// the triangles of the tree with leaves. The shader lets the limbs grow while the leaves go away.
+/// the triangles of the tree with leaves. The shader lets the limbs grow inside the leaves, before the leaves go away.
 /// </summary>
 internal static class BareTrees
 {

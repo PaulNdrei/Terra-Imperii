@@ -66,7 +66,7 @@ public sealed partial class Main : Node3D
         {
             CutTrees(int.Parse(count, CultureInfo.InvariantCulture), float.Parse(Arguments.Value("cut-ago") ?? "0", CultureInfo.InvariantCulture));
         }
-        var land = new LandView(World) { Winter = () => dayLight.Winter, Autumn = () => dayLight.Autumn };
+        var land = new LandView(World) { Winter = () => dayLight.Winter, Gilded = () => dayLight.Gilded };
         AddChild(land);
         dayLight.Ground = land.HeightAt;
         _times.End("land");

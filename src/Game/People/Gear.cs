@@ -26,6 +26,7 @@ internal sealed class Gear
     // X is where its sides are, a little behind the hand. The others are half the width and half the height.
     private static readonly Vector3 LargeShield = new(-0.023f, 0.335f, 0.52f);
     private const float OverGround = 0.012f;
+    private const float UnderTheMiddle = 0.06f;
     private const float RollStep = 0.01f;
 
     private readonly Batch?[,] _armor = new Batch?[Enum.GetValues<Figure>().Length, PeopleModels.Levels];
@@ -64,8 +65,26 @@ internal sealed class Gear
 
         // In an attack the shield goes aside. Then the arms can come higher, so that the player sees the blade.
         var aside = Math.Clamp((person.Joints[Bones.LeftHand].Place.X - hips.X - 0.16f) / 0.12f, 0, 1);
-        return new Vector3(-hips.X, 0.11f - (0.17f * raised) + (0.24f * aside), 0.30f - (hips.Z + 0.045f));
+        var high = 0.11f - (0.17f * raised) + (0.24f * aside);
+        var hand = person.Joints[Bones.LeftHand];
+        if (person.View.Left == LeftHand.LargeShield)
+        {
+            high = Math.Min(high, BelowTheEyes(hand.Place.Y + Vector3.Transform(Palm, hand.Turn).Y, WayOf(person)));
+        }
+        return new Vector3(-hips.X, high, 0.30f - (hips.Z + 0.045f));
     }
+
+    /// <summary>
+    /// How far a large shield can go up at most, so that its top stays below the middle of the view. In a wound or a dodge
+    /// the hand comes up, and the player would see only the own shield.
+    /// </summary>
+    /// <param name="hand">The height of the hand in the movement, in metres of the model.</param>
+    /// <param name="way">How the shield is turned.</param>
+    public static float BelowTheEyes(float hand, Spin way) => Crowd.EyeHeight - UnderTheMiddle - hand
+        - (Math.Abs(Vector3.Transform(Vector3.UnitZ, way).Y) * LargeShield.Z) - (Math.Abs(Vector3.Transform(Vector3.UnitY, way).Y) * LargeShield.Y);
+
+    private static Spin WayOf(Person person) =>
+        person.Joints[Bones.LeftHand].Turn * Sits * Spin.CreateFromAxisAngle(Vector3.UnitY, float.DegreesToRadians(-person.Grip));
 
     /// <summary>
     /// Rolls a large shield around its grip until no corner of it is in the ground, or until its long side is flat. The
@@ -111,7 +130,7 @@ internal sealed class Gear
             return;
         }
         var hand = person.Joints[Bones.LeftHand];
-        var way = hand.Turn * Sits * Spin.CreateFromAxisAngle(Vector3.UnitY, float.DegreesToRadians(-person.Grip));
+        var way = WayOf(person);
         var at = hand.Place + Vector3.Transform(Palm, hand.Turn);
         if (person.View.Left != LeftHand.Bow)
         {

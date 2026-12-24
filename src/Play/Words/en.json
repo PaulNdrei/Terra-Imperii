@@ -561,6 +561,7 @@
   "done.KeepBuilding": "The building stays",
   "done.CancelSite": "Site cancelled",
   "done.LeaveJob": "Free now",
+  "done.Hold": "They hold this place",
   "done.PutDown": "It stays here",
   "done.already": "This order is already given",
   "error.rules": "The game had an error and the time stopped.\nClose the game and open it again.\nThe details of the error are in\n{0}",
@@ -1599,6 +1600,7 @@
   "hand.health": "Health",
   "hand.mouse": "Left button",
   "keys.Dodge": "Jump aside in a fight",
+  "attack.help": "Click an enemy or a place · Esc: leave",
   "attack.pick": "Click an enemy, or a place to hold",
   "peace.title.help": "The raid ends at once, and nobody else gets hurt."
 }

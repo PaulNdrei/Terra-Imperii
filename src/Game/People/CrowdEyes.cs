@@ -7,7 +7,7 @@ namespace Terra.Game.People;
 /// <summary>The own arms of the player, when the camera is at the eyes of a person.</summary>
 public sealed partial class Crowd
 {
-    private const float EyeHeight = 1.58f; // of the model
+    internal const float EyeHeight = 1.58f; // of the model
     private const float AimSpeed = 4; // from the look of the player to the work, in parts of a second
 
     // The arms before the eyes are this much higher and farther than in life, in metres.

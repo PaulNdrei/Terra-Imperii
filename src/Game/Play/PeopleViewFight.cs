@@ -19,7 +19,9 @@ internal sealed partial class PeopleView
         {
             face = new(Mathf.Sin(side), Mathf.Cos(side));
         }
-        body.Shift = body.Shift.MoveToward(face.Normalized() * pose.Lean, ShiftSpeed * step);
+        // The eyes of the player stay where they are. A body that goes back would bring the own shield before them.
+        var lean = led is { IsAtEyes: true } ? Math.Max(0, pose.Lean) : pose.Lean;
+        body.Shift = body.Shift.MoveToward(face.Normalized() * lean, ShiftSpeed * step);
         // The next work goes on from here, so nobody jumps after a fight.
         (body.At, body.Rise) = (place + body.Shift, 0);
         var high = Mathf.Max(land.HeightAt(place.X, place.Y), Under(place) ?? float.MinValue);

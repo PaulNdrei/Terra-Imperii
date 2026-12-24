@@ -561,6 +561,7 @@
   "done.KeepBuilding": "El edificio se queda",
   "done.CancelSite": "Obra cancelada",
   "done.LeaveJob": "Queda libre",
+  "done.Hold": "Defienden este lugar",
   "done.PutDown": "Lo deja aquí",
   "done.already": "Ya está mandado",
   "error.rules": "El juego ha tenido un error y el tiempo se ha parado.\nCierra el juego y ábrelo otra vez.\nLos detalles del error están en\n{0}",
@@ -1599,6 +1600,7 @@
   "hand.health": "Salud",
   "hand.mouse": "Botón izquierdo",
   "keys.Dodge": "Esquivar en una lucha",
+  "attack.help": "Haz clic en un enemigo o en un lugar · Esc: salir",
   "attack.pick": "Haz clic en un enemigo o en un lugar que defender",
   "peace.title.help": "El ataque termina enseguida y nadie más sale herido."
 }

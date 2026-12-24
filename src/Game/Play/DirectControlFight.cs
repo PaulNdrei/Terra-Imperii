@@ -64,14 +64,8 @@ internal sealed partial class DirectControl
         }
     }
 
-    private void Shield(bool isUp)
-    {
-        _wantsShield = isUp;
-        if (!isUp && _fight is { IsGuarding: true })
-        {
-            play.Clock.Give(new Perform(Person, Terra.Sim.Actions.Act.Wait(1)));
-        }
-    }
+    // The shield goes down in `KeepFight`: after a short tap, the rules raise it only when the button is already up.
+    private void Shield(bool isUp) => _wantsShield = isUp;
 
     // In each picture, before the body moves.
     private void KeepFight(Puppet puppet, float seconds)
@@ -87,6 +81,10 @@ internal sealed partial class DirectControl
         if (_wantsShield && _toBegin <= 0 && !puppet.IsWaiting && fight.Guard(Exact(Place), Exact(_camera.Front)) is { } guard)
         {
             puppet.Do(guard);
+        }
+        else if (!_wantsShield && _toBegin <= 0 && !puppet.IsWaiting && fight.Lower() is { } lower)
+        {
+            play.Clock.Give(new Perform(Person, lower));
         }
         if (play.World.TryGet<Wound>(new(puppet.Person), out var wound) && wound.Since > _lastWound)
         {

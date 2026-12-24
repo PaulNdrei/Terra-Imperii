@@ -6,6 +6,7 @@ using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
@@ -195,6 +196,41 @@ public sealed class FightOrderTests
         var click = new SmartClick(arena.World);
         var there = new Position(73_000, 61_000);
         Assert.Equal(click.At([me.Id], 0, there)!.Text, click.Attack([me.Id], 0, there)!.Text);
+    }
+
+    // The guard needs a moment in the rules, so a short tap ends before it begins.
+    [Fact]
+    public void A_shield_that_nobody_holds_up_goes_down_one_time()
+    {
+        var me = _arena.Puppet(60_000, 60_000, 0, Good.Sword, Good.Shield);
+        var hand = new FightHand(World, me.Id);
+        Assert.Null(hand.Lower());
+        _arena.Start(me, hand.Guard(new(60, 60), new(1, 0))!);
+        Assert.Equal(Deed.Wait, hand.Lower()!.Deed);
+        Assert.Null(hand.Lower());
+        _arena.Town.Run(4);
+        Assert.NotNull(hand.Lower());
+    }
+
+    [Fact]
+    public void A_stranger_behind_a_house_does_not_stop_a_throw()
+    {
+        Wars.End(World, 0, _arena.Them);
+        _arena.Town.Building(BuildingType.Hut, 30, 28);
+        _arena.Puppet(75_000, 60_000, _arena.Them);
+        Assert.NotNull(new FightHand(World, _arena.Puppet(50_000, 60_000, 0, Good.Sling).Id).Strike(new(50, 60), new(1, 0)).Blow);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("es")]
+    public void Each_order_of_a_button_has_an_answer(string language)
+    {
+        var texts = Texts.Load(language);
+        Assert.All(
+            (Command[])[Command.LeaveJob, Command.PutDown, Command.Demolish, Command.KeepBuilding, Command.CancelSite, Command.Hold],
+            command => Assert.NotEqual($"done.{command}", texts[$"done.{command}"]));
+        Assert.NotEqual(texts["work.help"], texts["attack.help"]);
     }
 
     // A traveller has no city that could answer, and only passes by.

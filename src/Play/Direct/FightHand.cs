@@ -37,6 +37,7 @@ public sealed class FightHand(World world, int person)
 
     private readonly Entity _me = new(person);
     private int _blows;
+    private long _lowered = -10;
 
     /// <summary>The left button is for a blow and not for work: a weapon is in the hand, or an enemy is near.</summary>
     public bool IsReady(Vector2 at) =>
@@ -61,7 +62,7 @@ public sealed class FightHand(World world, int person)
         var (foe, hasStranger) = InFront(at, front, weapon);
         if (foe is null && hasStranger)
         {
-            // A blow with no target meets everybody. Only the button "Attack" can begin a fight in peace.
+            // The rules let this blow hurt nobody. Only the button "Attack" can begin a fight in peace.
             return (null, "order.no-enemy");
         }
         var place = foe is { } other ? PlaceOf(other) : at + (front * (weapon.IsThrown ? 20 : 1.5f));
@@ -103,6 +104,17 @@ public sealed class FightHand(World world, int person)
         return ActionRules.Check(world, _me, act, Millimetres(at)) == Refusal.None ? act : null;
     }
 
+    /// <summary>The order that takes the shield down, or null when it is down or on its way down.</summary>
+    public Act? Lower()
+    {
+        if (!IsGuarding || world.Now - _lowered < 3)
+        {
+            return null;
+        }
+        _lowered = world.Now;
+        return Act.Wait(1);
+    }
+
     /// <summary>In a blow, behind the shield or in a dodge.</summary>
     public bool IsFighting => world.TryGet<Doing>(_me, out var doing) && doing.Act.Deed is Deed.Strike or Deed.Guard or Deed.Dodge;
 
@@ -137,7 +149,8 @@ public sealed class FightHand(World world, int person)
             }
             if (!Targets.IsEnemy(world, city, other))
             {
-                hasStranger = true;
+                // Behind a house, the player perhaps does not know that somebody is there.
+                hasStranger |= CombatSystem.CanFly(world, world.Get<Position>(_me), world.Get<Position>(other));
             }
             else if (apart < least)
             {

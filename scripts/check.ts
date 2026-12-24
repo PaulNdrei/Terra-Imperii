@@ -22,12 +22,16 @@ async function run(name: string, command: string[]): Promise<boolean> {
   return ok;
 }
 
+// Only Windows can run this file. Its own check measures it.
+const windowsOnly = process.platform === "win32" ? [] : ["/p:ExcludeByFile=**/StartShortcut.cs"];
+
 const test = (area: string): string[] => [
   dotnet,
   "test",
   `test/unit/${area}`,
   "--no-build",
   ...coverage,
+  ...windowsOnly,
   `/p:Include=[Terra.${area}]*`,
 ];
 const python = fast ? undefined : pythonWithNumpy();

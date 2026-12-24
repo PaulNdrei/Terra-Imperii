@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Maps;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 
@@ -11,19 +12,24 @@ internal sealed class LandTextures
     private readonly Relief _relief;
     private readonly Vector2[] _flow;
 
-    public LandTextures(Relief relief)
+    private readonly LandCharacter _look;
+
+    public LandTextures(Relief relief, GroundKinds kinds, LandCharacter look)
     {
-        _relief = relief;
-        _flow = new Vector2[relief.Size * relief.Size];
-        Ground = PaintGround();
+        (_relief, _look, _flow) = (relief, look, new Vector2[relief.Size * relief.Size]);
+        Ground = PaintGround(kinds);
+        Kinds = Picture(Image.Format.Rgba8, Mix(kinds.Bare, kinds.High, kinds.Light, kinds.Gravel), relief.Size);
         (Shape, Flow) = PaintWater();
         Noise = PaintNoise();
         Ripples = PaintRipples();
         FordBed = PaintFords();
     }
 
-    /// <summary>Red is sand, green is stone, blue is the distance to the water (1 is 16 metres) and alpha is the fertility.</summary>
+    /// <summary>Red is sand, green is stone, blue is the distance to the water (1 is 16 metres) and alpha is how green the grass is.</summary>
     public ImageTexture Ground { get; }
+
+    /// <summary>Red is dry earth, green is high grass, blue is the light of a ridge or a valley, and alpha is the stones of a hill.</summary>
+    public ImageTexture Kinds { get; }
 
     /// <summary>
     /// Red is the depth of the water in metres, negative on dry ground. Green is the height of the ground. Blue is 1 over a
@@ -59,23 +65,28 @@ internal sealed class LandTextures
     public void Give(ShaderMaterial material)
     {
         material.SetShaderParameter("ground_map", Ground);
+        material.SetShaderParameter("kind_map", Kinds);
         material.SetShaderParameter("flow_map", Flow);
         material.SetShaderParameter("noise_map", Noise);
         material.SetShaderParameter("ripple_map", Ripples);
+        foreach (var (name, color) in (ReadOnlySpan<(string, Tint)>)[("lush", _look.Lush), ("meadow", _look.Meadow), ("dry", _look.Dry), ("earth", _look.Earth), ("rock", _look.Rock)])
+        {
+            material.SetShaderParameter($"{name}_color", new Vector3(color.Red, color.Green, color.Blue) / 255);
+        }
         material.SetShaderParameter("ford_map", FordBed);
     }
 
-    private ImageTexture PaintGround()
+    private ImageTexture PaintGround(GroundKinds kinds)
     {
         var size = _relief.Size;
         var (sand, stone) = (new float[size * size], new float[size * size]);
-        var (bank, fertile) = (new float[size * size], new float[size * size]);
+        var bank = new float[size * size];
         Parallel.For(0, size, row =>
         {
             for (var column = 0; column < size; column++)
             {
                 var place = (row * size) + column;
-                (sand[place], stone[place], fertile[place]) = GroundOf(column - Relief.Border, row - Relief.Border);
+                (sand[place], stone[place]) = GroundOf(column - Relief.Border, row - Relief.Border);
             }
         });
         var toWater = Distances.To(size, size, i => _relief.Depth((i % size) - Relief.Border, (i / size) - Relief.Border) > 0);
@@ -85,25 +96,19 @@ internal sealed class LandTextures
         }
         Distances.Blur(sand, size, 1);
         Distances.Blur(stone, size, 1);
-        Distances.Blur(fertile, size, 3);
         Distances.Blur(bank, size, 1);
-        return Picture(Image.Format.Rgba8, Bytes(sand, stone, bank, fertile), size);
+        return Picture(Image.Format.Rgba8, Mix(Bytes(sand), Bytes(stone), Bytes(bank), kinds.Green), size);
     }
 
-    private (float Sand, float Stone, float Fertile) GroundOf(int column, int row)
+    private (float Sand, float Stone) GroundOf(int column, int row)
     {
         var land = _relief.Land;
-        var (x, z) = (column * SimLand.CellSize, row * SimLand.CellSize);
-        var edge = land.FertilityAt(x, z) / 100f;
         if (column >= 0 && row >= 0 && column <= land.Columns && row <= land.Rows)
         {
-            var ground = land.GroundAt(x, z);
-            return (ground is Terra.Sim.Terrain.Ground.Sand or Terra.Sim.Terrain.Ground.Sea ? 1 : 0, ground == Terra.Sim.Terrain.Ground.Stone ? 1 : 0, edge);
+            var ground = land.GroundAt(column * SimLand.CellSize, row * SimLand.CellSize);
+            return (ground is Terra.Sim.Terrain.Ground.Sand or Terra.Sim.Terrain.Ground.Sea ? 1 : 0, ground == Terra.Sim.Terrain.Ground.Stone ? 1 : 0);
         }
-        var out1 = Math.Max(Math.Max(-column, column - land.Columns), Math.Max(-row, row - land.Rows));
-        var wild = SoftNoise.Rough(column / 90f, row / 90f, 90);
-        var height = _relief.Height(column, row);
-        return (1 - Mathf.SmoothStep(1.2f, 1.9f, height), 0, Mathf.Lerp(edge, wild, Mathf.SmoothStep(0, 60, out1)));
+        return (1 - Mathf.SmoothStep(1.2f, 1.9f, _relief.Height(column, row)), 0);
     }
 
     private (ImageTexture Shape, ImageTexture Flow) PaintWater()
@@ -156,7 +161,7 @@ internal sealed class LandTextures
             (shape[(i * 4) + 2], shape[(i * 4) + 3]) = ((Half)Mathf.Exp(-toRiver[i] / 38), (Half)seen[i]);
         }
         var bytes = System.Runtime.InteropServices.MemoryMarshal.AsBytes(shape.AsSpan()).ToArray();
-        return (Picture(Image.Format.Rgbah, bytes, size), Picture(Image.Format.Rgba8, Bytes(east, south, shore, river), size));
+        return (Picture(Image.Format.Rgbah, bytes, size), Picture(Image.Format.Rgba8, Mix(Bytes(east), Bytes(south), Bytes(shore), Bytes(river)), size));
     }
 
     private ImageTexture PaintFords()
@@ -188,7 +193,7 @@ internal sealed class LandTextures
             image.Convert(Image.Format.L8);
             channels[i] = [.. image.GetData().Select(value => value / 255f)];
         }
-        return Picture(Image.Format.Rgba8, Bytes(channels[0], channels[1], channels[2], channels[3]), NoiseSize, true);
+        return Picture(Image.Format.Rgba8, Mix(Bytes(channels[0]), Bytes(channels[1]), Bytes(channels[2]), Bytes(channels[3])), NoiseSize, true);
     }
 
     private static ImageTexture PaintRipples()
@@ -201,14 +206,25 @@ internal sealed class LandTextures
         return ImageTexture.CreateFromImage(image);
     }
 
-    private static byte[] Bytes(float[] red, float[] green, float[] blue, float[] alpha)
+    /// <summary>The values from 0 to 1 as bytes from 0 to 255.</summary>
+    public static byte[] Bytes(float[] values)
+    {
+        var bytes = new byte[values.Length];
+        for (var i = 0; i < bytes.Length; i++)
+        {
+            bytes[i] = (byte)Mathf.Clamp((values[i] * 255) + 0.5f, 0, 255);
+        }
+        return bytes;
+    }
+
+    // The four lists become the four colors of one picture.
+    private static byte[] Mix(byte[] red, byte[] green, byte[] blue, byte[] alpha)
     {
         var bytes = new byte[red.Length * 4];
-        static byte Byte(float value) => (byte)Mathf.Clamp((value * 255) + 0.5f, 0, 255);
         for (var i = 0; i < red.Length; i++)
         {
-            (bytes[i * 4], bytes[(i * 4) + 1]) = (Byte(red[i]), Byte(green[i]));
-            (bytes[(i * 4) + 2], bytes[(i * 4) + 3]) = (Byte(blue[i]), Byte(alpha[i]));
+            (bytes[i * 4], bytes[(i * 4) + 1]) = (red[i], green[i]);
+            (bytes[(i * 4) + 2], bytes[(i * 4) + 3]) = (blue[i], alpha[i]);
         }
         return bytes;
     }

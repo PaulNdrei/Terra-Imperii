@@ -153,8 +153,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             return;
         }
-        var left = season == Season.Winter ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
-        var missing = (homes.Count * Pantry.LogsPerWinterDay * left / Calendar.TicksPerDay) - Pantry.Wood(world);
+        var missing = Pantry.MissingFuel(world);
         if (missing <= 0)
         {
             return;
@@ -194,7 +193,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     {
         var camps = Ownership.All<Building>(world, Ownership.FirstCity)
             .Where(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity)).ToArray();
-        var empty = camps.Where(item => !_woods.HasTree(world, item.Component)).ToArray();
+        var empty = camps.Where(item => !_woods.HasTree(world, item.Entity)).ToArray();
         if (empty.Length > 0)
         {
             var severity = empty.Length == camps.Length ? Severity.Warning : Severity.Info;

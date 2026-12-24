@@ -21,6 +21,8 @@ internal sealed partial class LifePanel : MarblePlate
     private const float Whole = (2 * Half) + Gap;
     private const float LowChart = 176;
     private const float HighChart = 210;
+    /// <summary>The room for the three buttons of a kind of work.</summary>
+    private const float Choice = 170;
     private const float LeastChart = 128;
     private const float AroundFourCharts = 270;
     private const float AroundGrowth = 510;
@@ -246,10 +248,10 @@ internal sealed partial class LifePanel : MarblePlate
         lines.Clear();
         foreach (var row in rows)
         {
-            var line = new LifeLine(row, width, into != _rows, _play.Follow, Texts["life.go"]);
+            var line = new LifeLine(row, row.Work is null ? width : width - Choice, into != _rows, _play.Follow, Texts["life.go"], _play);
             line.Button.Name = $"{name}{lines.Count}";
             lines.Add(line);
-            into.AddChild(line.Button);
+            into.AddChild(line.Whole);
         }
         if (rows.Count == 0 && into == _rows && _play.LifePage == LifePage.Work)
         {

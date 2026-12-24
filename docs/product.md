@@ -117,6 +117,10 @@ The rules exist, but no screen offers them yet. [A]
 - Hunger and cold can cost the player a city. [P]
 - The start is small: two or three huts and a small farm, enough to survive. [P]
 - A number in the top bar counts everything that the city has, also what people carry. So it changes only when somebody makes, uses or gives something. A site says whether the city lacks its goods, or whether they only need to be carried. [A]
+- Work follows what the city needs. New hands go first to what is short, and food comes before all. When nobody is free, people leave the least useful job. A job from the player stays. [A]
+- A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people carry. A quarry stops at 40 stones and one more for each home. [A]
+- One choice for each kind of work: less, normal or more. More gets its people before the others, but each place keeps one, and hunger goes first. It keeps twice the stock. Less leaves one person in each place and keeps half of what the city keeps to build with, but the homes always get their wood for the winter first. No numbers to set. [A]
+- The game advises another camp only when wood is low, and it never complains about a place whose work nobody needs. [A]
 
 ## Knowledge
 

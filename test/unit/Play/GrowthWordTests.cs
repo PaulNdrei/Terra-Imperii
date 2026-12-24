@@ -8,6 +8,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Living;
@@ -91,13 +92,30 @@ public sealed class GrowthWordTests
         town.World.Set(bakery, new Stock(Amounts.Of((Good.Flour, 8))));
         Says("Build another bakery", BuildingType.Bakery);
 
-        // Nothing grows in winter, so a new field gives nothing before the spring.
+        // In winter the ripe grain still waits for people. After that the field sleeps, and a new one gives nothing before the spring.
         town.WaitUntil(3 * Calendar.TicksPerDay);
         foreach (var (place, _) in town.World.All<Stock>())
         {
             town.World.Set(place, Stock.Empty);
         }
-        Assert.EndsWith(". In spring the fields grow again", GrowthWords.Families(town.World, English)[1].Text);
+        Assert.EndsWith(". Give people work in the farm", WithoutFarmers());
+        foreach (var (plot, plant) in town.World.All<Plot>())
+        {
+            town.World.Set(plot, plant with { SownAt = -1 });
+        }
+        Assert.EndsWith(". In spring the fields grow again", WithoutFarmers());
+
+        string WithoutFarmers()
+        {
+            foreach (var (person, job) in town.World.All<Job>())
+            {
+                if (job.Workplace == farm.Id)
+                {
+                    town.World.Remove<Job>(person);
+                }
+            }
+            return GrowthWords.Families(town.World, English)[1].Text;
+        }
 
         void Hire(Entity place, int person) => town.World.Set(town.World.All<Needs>()[person].Entity, new Job(place.Id, false));
 
@@ -108,6 +126,20 @@ public sealed class GrowthWordTests
             Assert.Equal(build, line.Help!.Build);
             return line.Help.Target;
         }
+    }
+
+    // The player wanted less wood. Then one more camp would get only one person too.
+    [Fact]
+    public void With_less_work_the_repair_is_more_people_and_not_a_second_camp()
+    {
+        var (town, _) = Hamlet(2, 2, (Good.Bread, 80));
+        var camp = town.Building(BuildingType.WoodCamp, 44, 20);
+        town.Tree(44, 12);
+        town.World.Set(town.World.All<Needs>()[0].Entity, new Job(camp.Id, false));
+        town.World.Set(town.World.Create(), new WorkChoice(BuildingType.WoodCamp, Effort.Less));
+        var line = GrowthWords.Families(town.World, English)[2];
+        Assert.EndsWith(". Give more people work in the wood camp", line.Text);
+        Assert.Equal((camp.Id, null), (line.Help!.Target, line.Help.Build));
     }
 
     [Fact]

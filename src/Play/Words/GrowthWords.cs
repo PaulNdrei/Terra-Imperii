@@ -183,8 +183,10 @@ public static class GrowthWords
         // Flour for a day of everybody waits, so the next workplace is too slow, or nobody has it.
         var slow = people.FoodChain.Reverse().Where(type => GoodKinds.All.Any(good =>
             good != Good.Water && Needs.FoodIn(good) == 0 && people.Of(type).Recipe?.In[good] > 0 && CityGoods.Count(world)[(int)good].Total >= eaters));
-        var idle = people.FoodChain.Where(type => !world.Ours<Building>().Any(item =>
-            item.Component.Type == type && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count > 0));
+
+        // A place that has nobody because its field sleeps in winter is not weak.
+        var idle = people.FoodChain.Where(type => !world.Ours<Building>().Any(item => item.Component.Type == type
+            && Storage.IsReady(world, item.Entity) && !EffortWords.LacksPeople(world, item.Entity)));
         foreach (var type in slow.Concat(idle))
         {
             return Workplace(world, texts, type);
@@ -200,9 +202,9 @@ public static class GrowthWords
     private static (string, BuildingType?, int, IReadOnlyList<int>) Workplace(World world, Texts texts, BuildingType type)
     {
         var ready = world.Ours<Building>().Where(item => item.Component.Type == type && Storage.IsReady(world, item.Entity)).ToArray();
-        var empty = ready.FirstOrDefault(item => HireSystem.Workers(world, item.Entity).Count == 0).Entity;
+        var empty = ready.FirstOrDefault(item => EffortWords.LacksPeople(world, item.Entity)).Entity;
         return empty.Id != 0 ? (texts[$"growth.advice.{type}.empty"], null, empty.Id, [])
-            : ready.FirstOrDefault(item => HireSystem.Workers(world, item.Entity).Count < item.Component.Kind.Jobs).Entity is { Id: not 0 } few ? (texts[$"growth.advice.{type}.few"], null, few.Id, [])
+            : ready.FirstOrDefault(item => HireSystem.Workers(world, item.Entity).Count < item.Component.Kind.Jobs && EffortWords.IsNeeded(world, item.Entity)).Entity is { Id: not 0 } few ? (texts[$"growth.advice.{type}.few"], null, few.Id, [])
             : SiteOf(world, other => other == type) is { } site ? (texts[$"growth.advice.{type}.site"], null, site, [])
             : (texts[ready.Length == 0 ? $"growth.advice.{type}.none" : $"growth.advice.{type}.more"], type, 0, []);
     }

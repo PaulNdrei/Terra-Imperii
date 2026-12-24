@@ -57,7 +57,7 @@ public static class LifeWords
         return new([.. families.Select(Row)], [.. GrowthWords.Births(world, texts).Select(Row)], GrowthWords.Outlook(world, texts, families) ?? texts["growth.stands"]);
 
         static LifeRow Row(GrowthLine line) =>
-            new(line.Text, "", line.IsMet || line.Help is null ? Level.Good : Level.Low, line.People.Count > 0 ? null : line.Help, line.People, line.IsMet);
+            new(line.Text, "", line.IsMet || line.Help is null ? Level.Good : Level.Low, line.People.Count > 0 ? null : line.Help, line.People, IsDone: line.IsMet);
     }
 
     // A remark about a building has no key. It is about its work, and the work of some of them is the food or the wood.
@@ -88,8 +88,9 @@ public static class LifeWords
             var places = group.Sum(item => item.Component.Kind.Jobs);
             return new LifeRow(
                 group.Count() == 1 ? texts[$"building.{group.Key}"] : texts["life.many", texts[$"building.{group.Key}"], group.Count()],
-                $"{workers}/{places}", workers == 0 ? Level.Bad : workers < places ? Level.Low : Level.Good, null,
-                [.. group.Select(item => item.Entity.Id)]);
+                $"{workers}/{places}", group.All(item => EffortWords.LacksPeople(world, item.Entity)) ? Level.Bad
+                    : group.Any(item => EffortWords.OpenJobs(world, item.Entity) > 0) ? Level.Low : Level.Good, null,
+                [.. group.Select(item => item.Entity.Id)], group.Key);
         }),
     ];
 

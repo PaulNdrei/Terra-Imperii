@@ -124,6 +124,7 @@ public sealed class MayorTests
         Ownership.All<Building>(world, Ownership.Cities(world)[1]).Select(item => item.Entity).Where(world.Has<Stock>).ToList()
             .ForEach(store => world.Set(store, new Stock(Amounts.Of((Good.Bread, 60)))));
         MayorAnswers.Give(world, Ownership.FirstCity);
-        Assert.Equal(answer, Assert.IsType<AnswerMessenger>(Assert.Single(world.All<PendingOrder>()).Component.Order).Choice);
+        Assert.Equal(answer, Assert.Single(world.All<Journey>()).Component.Answer);
+        Assert.Equal(answer == Choice.Refuse, Assert.Single(world.All<DealReply>()).Component.Why != Objection.None);
     }
 }

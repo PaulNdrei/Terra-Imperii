@@ -81,7 +81,7 @@ public sealed class DealParts(IEnumerable<DealPart> items) : IEquatable<DealPart
 
     public override bool Equals(object? obj) => Equals(obj as DealParts);
 
-    public override int GetHashCode() => _items.Aggregate(0, HashCode.Combine);
+    public override int GetHashCode() => _items.Aggregate(17, (all, part) => (all * 31) + ((int)part.Kind * 16) + part.Loads);
 
     public override string ToString() => string.Join(' ', Items);
 }

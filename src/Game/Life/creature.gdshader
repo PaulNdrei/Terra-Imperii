@@ -8,9 +8,6 @@ render_mode specular_disabled, cull_disabled;
 // The place where the neck starts.
 uniform vec3 neck;
 
-// For a sheep, the last number is not the bend. It says how much of the wool is gone.
-uniform float wool = 0.0;
-
 varying vec3 place;
 varying float cloud;
 
@@ -37,12 +34,8 @@ void vertex() {
 		float down = max(neck.y * 0.86 - VERTEX.y, 0.0);
 		VERTEX.z += sin(beat + side * 1.571) * down * 0.62 * strength;
 		VERTEX.y += max(cos(beat + side * 1.571), 0.0) * down * 0.16 * strength;
-	} else if (UV.y > 0.05) {
-		// The wool, around the middle of the body.
-		vec3 body = vec3(0.0, neck.y, VERTEX.z * 0.86);
-		VERTEX = mix(VERTEX, body + (VERTEX - body) * 0.68, bend * wool);
 	}
-	VERTEX.y -= VERTEX.z * VERTEX.z * bend * (1.0 - wool);
+	VERTEX.y -= VERTEX.z * VERTEX.z * bend;
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	cloud = cloud_light(place.xz);
 }

@@ -9,11 +9,12 @@ namespace Terra.Game.Animals;
 /// A scene to look at the movements of the animals: `--animals=1` shows all, and `--animals=Walk,Eat` only some. Each
 /// movement has one line with each kind. Those that go walk or run in a circle. They stand on the nearest
 /// ground with no building, or at `--animals-at=30,-12`, in metres from the first village.
+/// `--animals-kinds=Ewe,Ram,Lamb` shows other animals.
 /// </summary>
 public sealed partial class AnimalDemo(LandView land, Vector2 center, string acts, Func<Vector2, bool> isBuilt) : Node3D
 {
     private const float Apart = 2.6f;
-    private static readonly string[] Kinds = ["Stag", "Doe", "Fawn"];
+    private static readonly string[] Kinds = (Arguments.Value("animals-kinds") ?? "Stag,Doe,Fawn").Split(',');
     private readonly Act[] _acts = acts == "1" ? Enum.GetValues<Act>() : [.. acts.Split(',').Select(Enum.Parse<Act>)];
     private Vector2 _middle;
     private HerdView? _herd;

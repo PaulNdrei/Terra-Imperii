@@ -17,8 +17,8 @@ from shapes.surface import Tube, smooth, unit
 from .deer import _mix
 from .sizes import EWE, LAMB, RAM
 
-WOOL, SHADE = rgb("F3EAD8"), rgb("D2C2A4")
-FACE, NOSE, LEG, INSIDE = rgb("C9AE90"), rgb("5E473C"), rgb("AE9075"), rgb("DFB7A2")
+WOOL, SHADE = rgb("E9D9BC"), rgb("C0AB87")
+FACE, NOSE, LEG, INSIDE = rgb("A98563"), rgb("4A362D"), rgb("86684E"), rgb("CF9F88")
 HORN, RING, TIP = rgb("B79F78"), rgb("8F774F"), rgb("6A5638")
 CURL = 0.185  # the size of a curl, as a share of the height
 
@@ -130,7 +130,7 @@ def _sheep(measures, level, thick, eye):
     beast.skin.thick = {}
     crown(beast)
     size = CURL * beast.tall
-    beast.body.rough = lambda p: 0.017 * beast.tall * curls(p, size) * wooly(beast, p)
+    beast.body.rough = lambda p: 0.012 * beast.tall * curls(p, size) * wooly(beast, p)
     beast.make()
     points = np.array(beast.skin.points)
     for i, share in enumerate(wooly(beast, points)):

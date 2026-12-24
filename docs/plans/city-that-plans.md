@@ -12,15 +12,15 @@ The person wants a good intelligence for the computer players. Today `mayor-1` b
 
 ## Parts
 
-| Part | Place | What it does |
-| --- | --- | --- |
-| Outlook | `Sim/Cities/Planning` | The city now, and what is likely some days ahead: people, food, winter wood, forest |
-| Wishes | `Sim/Cities/Planning` | A table: for each wish its points, for how many people, and what fear makes it louder |
-| Plan | `Sim/Cities/Planning` | A component of the state. The city saves its goods for the wish on top, until something important changes |
-| Places | `Sim/Cities/Planning` | Homes near a well and in a row, camps near the forest and roads where people walk |
-| Skill | a component of the city | Easy, normal, hard, very hard. Each one is a row of `Mayors` |
-| Character | `Sim/Diplomacy` | The traits that exist also change the points of some wishes |
-| Page of a new game | `Play/Setup` | One choice for the skill, and one behind "More" for the character |
+| Part               | Place                   | What it does                                                                                              |
+| ------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| Outlook            | `Sim/Cities/Planning`   | The city now, and what is likely some days ahead: people, food, winter wood, forest                       |
+| Wishes             | `Sim/Cities/Planning`   | A table: for each wish its points, for how many people, and what fear makes it louder                     |
+| Plan               | `Sim/Cities/Planning`   | A component of the state. The city saves its goods for the wish on top, until something important changes |
+| Places             | `Sim/Cities/Planning`   | Homes near a well and in a row, camps near the forest and roads where people walk                         |
+| Skill              | a component of the city | Easy, normal, hard, very hard. Each one is a row of `Mayors`                                              |
+| Character          | `Sim/Diplomacy`         | The traits that exist also change the points of some wishes                                               |
+| Page of a new game | `Play/Setup`            | One choice for the skill, and one behind "More" for the character                                         |
 
 ## Gaps and answers
 

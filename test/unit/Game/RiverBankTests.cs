@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Godot;
 using Terra.Game.Land;
+using Terra.Play.Maps;
 using Terra.Sim.Terrain;
 using Xunit;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -102,8 +103,8 @@ public sealed class RiverBankTests
         var (x, z) = (land.Stones[0].Place.X, land.Stones[0].Place.Z);
         GroundCover.Fill(land, cleared, [new(x - 25, z - 25), new(x + 25, z - 25), new(x + 25, z + 25), new(x - 25, z + 25)]);
         var after = GroundCover.Foam(land, cleared, flow, []);
-        var side = Undergrowth.Tiles(land);
-        var drawn = Enumerable.Range(0, side * side).SelectMany(tile => Undergrowth.Find(land, cleared, cleared, tile % side, tile / side))
+        var (kinds, side) = (new GroundKinds(land, LandCharacter.New), Undergrowth.Tiles(land));
+        var drawn = Enumerable.Range(0, side * side).SelectMany(tile => Undergrowth.Find(land, kinds, cleared, cleared, tile % side, tile / side))
             .Where(item => item.Kind == PlantKind.RiverStone).Select(item => item.Copy.Place).ToHashSet();
         var alone = land.Stones.Where(stone => !drawn.Any(place => place.DistanceTo(stone.Place) < 12)).ToList();
         Assert.Contains(land.Stones[0], alone);
@@ -116,8 +117,8 @@ public sealed class RiverBankTests
 
     private static List<(PlantKind Kind, Copy Copy)> Plants(Relief land)
     {
-        var (none, side) = (new float[land.Size * land.Size], Undergrowth.Tiles(land));
-        return [.. Enumerable.Range(0, side * side).AsParallel().SelectMany(tile => Undergrowth.Find(land, none, none, tile % side, tile / side))];
+        var (none, kinds, side) = (new float[land.Size * land.Size], new GroundKinds(land, LandCharacter.New), Undergrowth.Tiles(land));
+        return [.. Enumerable.Range(0, side * side).AsParallel().SelectMany(tile => Undergrowth.Find(land, kinds, none, none, tile % side, tile / side))];
     }
 
     private static bool IsOn(HashSet<(int, int)> ways, Vector3 place, float reach)

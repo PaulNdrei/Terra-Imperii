@@ -20,8 +20,8 @@ wait 4
 speed 1
 wait 1
 click bridge
-expect is:Building
 wait 0.5
+expect is:Building
 key X
 expect answer:done.Demolish
 speed 6

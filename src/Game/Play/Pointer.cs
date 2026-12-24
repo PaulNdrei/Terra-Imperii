@@ -124,7 +124,7 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
     {
         var at = world.Get<Position>(entity);
         var (x, z) = (at.X / 1000f, at.Z / 1000f);
-        return new(x, land.HeightAt(x, z), z);
+        return new(x, land.FloorAt(x, z), z);
     }
 
     // The box around a house, in the space of the house.

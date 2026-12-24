@@ -9,12 +9,14 @@ varying vec3 place;
 varying flat float changed;
 #endif
 
-// The numbers of a copy: its row of bones, how much thinner it is for its shadow, and the change of the detail.
+// The numbers of a copy: its row of bones, how much thinner it is for its shadow, the change of the detail, and
+// the part of the wool that is gone. The second UV value is the metres of wool that a point can lose.
 void vertex() {
 #ifdef MIXED
 	changed = INSTANCE_CUSTOM.z;
 #endif
 	cloud = cloud_light(MODEL_MATRIX[3].xz);
+	VERTEX -= NORMAL * UV.y * INSTANCE_CUSTOM.w;
 	follow_bones(CUSTOM0, int(INSTANCE_CUSTOM.x + 0.5), VERTEX, NORMAL);
 	VERTEX -= NORMAL * INSTANCE_CUSTOM.y;
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

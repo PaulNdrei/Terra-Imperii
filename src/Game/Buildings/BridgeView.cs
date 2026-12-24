@@ -26,6 +26,7 @@ internal sealed partial class BridgeView : Node3D
     private readonly LandView _land;
     private readonly Paints _paints;
     private readonly DeckWork _work;
+    private readonly bool _isVeiled;
     private readonly DeckMeshes _meshes;
     private readonly MeshInstance3D _whole = new() { Visible = false };
     private readonly MeshInstance3D _yard;
@@ -43,9 +44,13 @@ internal sealed partial class BridgeView : Node3D
     // The part of the work that is done in the rules, but nobody is there to show it.
     private float _owed;
 
-    public BridgeView(LandView land, Paints paints, Building building)
+    /// <param name="land">The ground.</param>
+    /// <param name="paints">The materials.</param>
+    /// <param name="building">The bridge.</param>
+    /// <param name="isVeiled">It belongs to others, and it hides where nobody of the city has been.</param>
+    public BridgeView(LandView land, Paints paints, Building building, bool isVeiled = false)
     {
-        (_land, _paints, Building) = (land, paints, building);
+        (_land, _paints, Building, _isVeiled) = (land, paints, building, isVeiled);
         _work = new(building);
         _meshes = new(_work, DeckPieces.Of(ModelNames.Of(building.Type, building.Builders)), Place, building.Column + building.Row);
         _ahead = building.Turn switch { 0 => Vector2.Up, 1 => Vector2.Right, 2 => Vector2.Down, _ => Vector2.Left };
@@ -313,7 +318,7 @@ internal sealed partial class BridgeView : Node3D
     private void Paint(MeshInstance3D part, float shown)
     {
         part.Visible = shown > 0;
-        part.MaterialOverride = shown < 1 ? _paints.Fading : _paints.Solid;
+        part.MaterialOverride = _isVeiled ? _paints.Theirs : shown < 1 ? _paints.Fading : _paints.Solid;
         part.SetInstanceShaderParameter("shown", Mathf.Clamp(shown, 0, 1));
         part.SetInstanceShaderParameter("built", 1000f);
         part.SetInstanceShaderParameter("glow", _glow);

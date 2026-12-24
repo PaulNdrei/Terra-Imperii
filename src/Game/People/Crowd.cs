@@ -306,7 +306,10 @@ public sealed partial class Crowd : Node3D
             {
                 _gear.AddArmor(person, seen, seenTurn, size, i, wider);
             }
-            bodies.AddShadow(person, turn, size, i);
+            if (person.View.Shown > 0.5f)
+            {
+                bodies.AddShadow(person, turn, size, i);
+            }
             if (person.Pixels > SmallestTool || isAtEyes)
             {
                 AddTool(person, seen, seenTurn);

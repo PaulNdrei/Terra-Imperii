@@ -33,7 +33,7 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 ## The history of the city
 
-`Sim/History` keeps the past of the first city, as two components of the land. `GoodsLog` counts each good that appears or goes away, at the place where it happens. `HistorySystem` takes a `Sample` in each quarter of a day. All its counts are totals since the start, so a chart takes the difference of two samples. `Play/History` makes the charts and the sentences, and `Game/History` draws them. A new value of the charts is a new field of `Sample`: it needs a new format of the saves.
+`Sim/History` keeps the past of the first city, as two components of the land. `GoodsLog` counts each good that appears or goes away, at the place where it happens. `HistorySystem` takes a `Sample` in each quarter of a day. All its counts are totals since the start, so a chart takes the difference of two samples. `Play/History` makes the charts and the sentences, and `Game/History` draws them. A new value of the charts is a new field of `Sample`: it needs a step in `Sim/Saves/SaveSteps.cs`.
 
 ## The growth of the city
 
@@ -45,7 +45,7 @@ One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` wi
 
 ## The paths in the grass
 
-`Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. The paths of all cities are in it, and no screen draws the fog yet. The one that will must also hide the paths that the city never saw.
+`Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. With fog, `Veil` keeps the paths as they were at the last look.
 
 `Sim/Herding` knows only the place of a flock and its wool. `Play/Herding` makes twelve sheep from it: they follow the trail of the shepherd, go through the gate one after another, and keep out of walls, fields and water. No rule reads them and no save has them. `Game/Life/FlockView` draws them. `Pen` has the plan of `art/buildings/sheepfold.py` in numbers: change them together.
 
@@ -77,16 +77,20 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 
 A viewer is the number of a city, or of a person on the way to another city. `SightMap` is a component of the viewer. The one of the first city is on the land. The city hears the story of a traveller who comes home, and then the map of that person goes away. So a map on a person always means a story that the city waits for. For #23, `SightMap` and `Sights.Of` work for each citizen, but the map that a citizen keeps needs its own component, or `SightSystem` takes it away.
 
-Four things to know before you draw the fog (#162):
+**The screen has one gate: `Play/Sight/Veil`.** It makes the world of `GameClock.Shown` from the whole one, with only what the first city sees and remembers. All views, panels, sounds and the pointer read `Shown`, so a new view cannot tell a secret by mistake. With absolute vision there is no gate, and it costs nothing.
 
-- With fog, `Sights.Remembered` can list a building that `Sights.Of` calls `Unknown` for a moment, because each city looks once in a second. Ask `Sights.Of` for each building before you draw it.
-- The trees and the piles have no memory. Read live, a felled tree also goes away on remembered land.
-- A remembered farm has no field.
-- An order for a remembered building that is gone gets the answer `Gone`. So the player learns something that nobody saw.
+- A stranger is in `Shown` only while somebody looks, and for two seconds more, while the picture gets pale (`Veil.Linger`).
+- A building of others keeps its form, its site and its field from the last look. It has no goods, no fire and no people.
+- A stranger in sight has no `Resident` and no `Job` while nobody looks at the house. A reader of `Shown` must not expect that a target is there.
+- The trees and the paths also stay as they were. A save keeps only the houses of others, and if each one was ready. So an opened game begins with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller also begins so.
+- `GameClock.Whole` has everything. A save reads it, and so do the page of the relation and its button, because the relation is no secret. They ask `Play/Diplomacy/NeighborNews` for the name, the place, the empty houses and the age of our news, and it tells no secret.
+- An order for a remembered building that is gone gets the answer `Gone`. No button gives such an order today. A future one, such as an attack, needs another answer there.
+
+**The shaders read one picture of the land:** `Play/Sight/SightPicture` paints how well each place is seen and known, before and after the last look, and `Game/Land/SightView` gives it to `World/air.gdshaderinc`. `air_at` lays the fog over each thing. Use `drawn(root)` for a plant or a rock, and `is_out_of_sight` for an animal.
 
 And before the neighbor thinks with it (#163): a map holds no buildings of its own city and no number of people, and it does not say who told the news.
 
-Not all of the game asks yet: the screen (#162) and the mind of the neighbor (#163) still know all, so a new game has absolute vision. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on, for example in a test.
+The mind of the neighbor (#163) still knows all, so absolute vision is the first option of a new game. When the neighbor asks `Sights` too, put `Fog` first in the row `Sight` of `Play/Setup/GameSetup.cs`. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on in a test, and `--vision=fog` in the game.
 
 ## Play together
 
@@ -117,10 +121,9 @@ To add a choice:
 The rules read a good from its row, and a test names each place that is missing. A rule about one special thing still names it, such as the fire and its wood.
 
 1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the weight, the price, how much it feeds, the mood of the meal, how homes keep it, which peoples grow it, and if people wear it or fight with it. A meal with a new mood needs a `MoodCause` in `Sim/Moods/Mood.cs` and its `mood.*` words. A weapon needs its numbers in `Sim/Combat/Weapons.cs`. `test/unit/Goods` adds such a row and plays with it.
-2. `Sim/Saves/SaveSteps.cs`: an empty step. Read `src/Sim/AGENTS.md`.
-3. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`, and `life.chart.*` for food. A people can have another word, such as `good.Bread@Egypt`.
-4. `Game/Goods/GoodLooks.cs`: its row, with the form, the pile, the load of a person, the sound and the picture of the buttons. A people can have its own row.
-5. `Game/Goods/StockPlaces.cs`: its forms, and its place in each model that keeps it.
+2. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`, and `life.chart.*` for food. A people can have another word, such as `good.Bread@Egypt`.
+3. `Game/Goods/GoodLooks.cs`: its row, with the form, the pile, the load of a person, the sound and the picture of the buttons. A people can have its own row.
+4. `Game/Goods/StockPlaces.cs`: its forms, and its place in each model that keeps it.
 
 A people whose crop is not grain also needs its own words for the sentences that name grain, such as `about.Farm@Egypt`. `CivilizationKinds.CropWords` lists them, and each missing one is a gap of that people. Its field still looks like grain, because `Game/Farms/FieldView.cs` and `crop.gdshader` have only one form. It also needs its own way to bread. The mill takes only grain (`Sim/Buildings/BuildingKinds.cs`).
 
@@ -128,7 +131,7 @@ A people whose crop is not grain also needs its own words for the sentences that
 
 The rules ask for a work, such as "a store", and never for a Roman store. So the rules do not change. A people is data:
 
-1. `Sim/Civilizations/Civilization.cs`: the name, at the end, and a new format in `Sim/Saves/SaveSteps.cs`.
+1. `Sim/Civilizations/Civilization.cs`: the name, at the end.
 2. `Sim/Civilizations/Peoples/<Name>.cs`: the list of what they build, the names of their towns, and their book: what they learn and how. See "Add a piece of knowledge". Add its line to `PeopleKinds`. A building that is not in the list does not exist for them.
 3. `Play/Civilizations`: one definition for the look and the words, and the list of its gaps.
 
@@ -153,18 +156,17 @@ What the parts do:
 
 To see all places, search for `BuildingType.Bakery`.
 
-1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A workplace that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. A new skill needs only an empty step in the saves. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
-2. `Sim/Saves/SaveSteps.cs`: a new format.
-3. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
-4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
-5. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. A home also needs its places in `Game/Buildings/HomePlaces.cs` \*. Add it to `STREET` in `preview.py` \*.
-6. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
+1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A workplace that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
+2. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
+3. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
+4. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. A home also needs its places in `Game/Buildings/HomePlaces.cs` \*. Add it to `STREET` in `preview.py` \*.
+5. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 
-7. If the city must learn it first: `Opens` in a row of `PieceKinds`. See the next part.
+6. If the city must learn it first: `Opens` in a row of `PieceKinds`. See the next part.
 
 ## Add a piece of knowledge
 
-1. `Sim/Knowledge/Piece.cs`: the name, at the end of the list, and a new format in `Sim/Saves/SaveSteps.cs`.
+1. `Sim/Knowledge/Piece.cs`: the name, at the end of the list.
 2. `Sim/Knowledge/PieceKinds.cs`: what it gives, in one row for all peoples. `Opens = BuildingType.Market` opens the market of each people. `Opens = new(BuildingType.Temple, Civilization.Rome)` also says who invented it. A people with this piece in its own book builds its own temple. A city that heard of it from others builds the Roman one. So peoples can share bricks and the arch, and a building opens with any of its pieces.
 3. The book of each people that can find it alone, such as `Sim/Knowledge/RomanBook.cs`: how they learn it. `Lessons` must not be 0, because the school is the only way that each city has. The row also says what the piece needs, and which work or trade teaches it.
 4. A new kind of gain: `Gain` in `Piece.cs`, `Gains.Shown` (the number that the player reads), and the rule that uses it. For a kind of work, `Gains.OfWork` is that rule. `Gains.IsFor` says which peoples have a use for it. Its text is `gain.<Name>` in `en.json` and `es.json`.
@@ -178,7 +180,6 @@ Tests need the feature on: `new SmallTown(hasKnowledge: true)`.
 
 ## Add an achievement
 
-1. `Sim/Achievements/Achievement.cs`: the name, at the end of its branch. `AchievementKinds.cs`: its row, with a count and a goal that never close for ever. `Names` lists each building of its goal and its text. A people that lacks one does not have the achievement, and can still complete the branch.
-2. `Sim/Saves/SaveSteps.cs`: a new format. Never change a name that a release has, because the saves and the profiles keep the name.
-3. `Play/Words/en.json` and `es.json`: `achievement.<name>`, `.help`, `.done`, and `.progress` when the goal is more than one. A test names the missing ones.
-4. A new branch also needs a name in both files, and a look at the page at 1280x720 \*.
+1. `Sim/Achievements/Achievement.cs`: the name, at the end of its branch. `AchievementKinds.cs`: its row, with a count and a goal that never close for ever. `Names` lists each building of its goal and its text. A people that lacks one does not have the achievement, and can still complete the branch. Never change a name that a release has, because the saves and the profiles keep the name.
+2. `Play/Words/en.json` and `es.json`: `achievement.<name>`, `.help`, `.done`, and `.progress` when the goal is more than one. A test names the missing ones.
+3. A new branch also needs a name in both files, and a look at the page at 1280x720 \*.

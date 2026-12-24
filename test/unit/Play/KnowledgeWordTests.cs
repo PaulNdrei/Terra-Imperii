@@ -183,13 +183,23 @@ public sealed class KnowledgeWordTests
     }
 
     [Fact]
-    public void The_goal_of_a_good_life_says_first_how_to_learn_it()
+    public void The_goal_of_a_good_life_waits_until_the_city_can_build_it()
     {
-        var goal = Goals.Steps(_town.World).ToList().FindIndex(step => step.Name == "GoodLife");
-        _town.Run(1);
-        Assert.Contains("needs one more building: temple or market. First the city must learn the arch or fair weights", Goals.Words(_town.World, English, goal));
+        // All other goals are done. The wishes of the people have their time when there is no goal.
+        var goals = new GoalList();
+        for (var i = 0; i < Goals.Steps(_town.World).Count - 1; i++)
+        {
+            var goal = Goals.Steps(_town.World)[i];
+            for (var copy = 0; copy < goal.Count; copy++)
+            {
+                _town.Building(goal.Types[0], 5 + (i * 7), 20 + (copy * 8));
+            }
+        }
+        goals.Update(_town.World);
+        Assert.Equal(-1, goals.Current);
         KnowledgeRules.Teach(_town.World, [Piece.Weights]);
-        Assert.StartsWith("A good life: build a temple or a market", Goals.Words(_town.World, English, goal));
+        goals.Update(_town.World);
+        Assert.StartsWith("A good life: build a temple or a market", Goals.Words(_town.World, English, goals.Current));
     }
 
     [Fact]

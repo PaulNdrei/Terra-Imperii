@@ -147,9 +147,12 @@ public sealed partial class LandView : Node3D
     /// <summary>The large rocks of the land around a place: see <see cref="Outcrops.Near"/>.</summary>
     internal IEnumerable<Transform3D> RocksNear(Vector2 place, float reach) => _outcrops?.Near(place, reach) ?? [];
 
-    /// <summary>The trunks and the large rocks in a circle, as an animal meets them.</summary>
+    /// <summary>The trunks, the rocks and the bushes in a circle, as an animal meets them.</summary>
     internal IEnumerable<(Vector2 Place, float Radius)> SolidNear(Vector2 place, float reach) =>
-        _trees.Select(tree => tree.TrunkAt(0.5f)).Concat(_outcrops?.Rocks ?? []).Where(thing => thing.Item1.DistanceTo(place) < reach + thing.Item2);
+        _trees.Select(tree => tree.TrunkAt(0.5f)).Concat(_outcrops?.Rocks ?? []).Concat(_cover?.Solid ?? []).Where(thing => thing.Item1.DistanceTo(place) < reach + thing.Item2);
+
+    /// <summary>Another number after each change of the bushes.</summary>
+    internal int PlantChanges => _cover?.Changes ?? 0;
 
     /// <summary>The places with flowers in a circle, without those that a path took away.</summary>
     internal IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) => _cover?.FlowersNear(place, reach).Where(flower => _trails?.HasFlowers(flower) ?? true) ?? [];

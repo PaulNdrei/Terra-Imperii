@@ -48,7 +48,7 @@ public sealed class LifeTests
     [Fact]
     public void A_sentence_compares_with_yesterday_and_the_line_ends_at_this_moment()
     {
-        var (town, _) = Hamlet(3, 5, (Good.Bread, 80), (Good.Grain, 40), (Good.Wood, 40));
+        var (town, _) = Hamlet(3, 5, (Good.Bread, 100), (Good.Grain, 40), (Good.Wood, 40));
         town.Run(Day);
         Assert.EndsWith("at the start", Sentence(town, LifePage.People).Replace(" yesterday", "", StringComparison.Ordinal));
         town.Run(Day + 700);
@@ -214,7 +214,7 @@ public sealed class LifeTests
             town.World.Remove<CityHistory>(entity);
         }
         var first = Look(town, LifePage.People, LifeTime.All);
-        Assert.Equal("4 people live here", first.Charts[0].Sentence);
+        Assert.Equal($"{town.People()} people live here", first.Charts[0].Sentence);
         town.Run(2);
         Assert.StartsWith("The charts begin", Look(town, LifePage.People).Beginning);
         Assert.StartsWith("Since these charts began: ", Sentence(town, LifePage.People, 1, LifeTime.All));

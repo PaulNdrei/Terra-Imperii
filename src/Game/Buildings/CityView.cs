@@ -3,10 +3,10 @@ using Terra.Game.Audio;
 using Terra.Game.Land;
 using Terra.Game.Moments;
 using Terra.Play.Cities;
+using Terra.Play.Time;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
-using Terra.Sim.Homes;
 using Terra.Sim.Sight;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -28,6 +28,8 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     private readonly bool _isVeiled = !Vision.Of(world).IsAbsolute;
     private HashSet<int> _watched = [];
     private bool _isFirst = true;
+    private long _litAt = -1;
+    private HashSet<int> _lit = [];
 
     /// <summary>A building needs its ground free of flowers and grass. The land can listen to it.</summary>
     public event Action<Vector2[]>? Covered;
@@ -169,13 +171,19 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             (bridge.IsHovered, bridge.Speed) = (id == Hovered || IsSelected(id), Speed);
         }
         var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? Vector3.Zero;
+        if (_litAt != world.Now)
+        {
+            (_litAt, _lit) = (world.Now, HomeFires.Lit(world));
+        }
         foreach (var (id, view) in _views)
         {
+            // The stalls of a market have no walls, so its cloth hides nothing and stays.
+            var hasWalls = view.Building.Type != BuildingType.Market;
             var apart = eye.DistanceTo(view.Position + (Vector3.Up * 2));
-            view.IsOpen = OnlyOpen is { } only ? id == only : IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom);
+            view.IsOpen = OnlyOpen is { } only ? id == only : hasWalls && (IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom));
             view.IsHovered = id == Hovered;
             view.Speed = Speed;
-            view.IsLit = Hearth.IsLit(world, new(id));
+            view.IsLit = _lit.Contains(id);
         }
     }
 

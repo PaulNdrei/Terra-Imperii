@@ -203,6 +203,15 @@ public sealed class StockPlaceTests
         {
             world.Set(entity, new Household(home.Beds, true, 0, false, false));
         }
+        if (type == BuildingType.Market && !isSite)
+        {
+            var stock = Read(type, builders).Stock;
+            foreach (var good in StockPlaces.OnStalls)
+            {
+                Assert.True(stock.Has(good), $"The market has no place for {good}.");
+                yield return (good, stock.Of(good, false).Most(GoodLooks.Of(good, builders)));
+            }
+        }
         foreach (var good in GoodKinds.All)
         {
             // A home takes wood only from autumn on.

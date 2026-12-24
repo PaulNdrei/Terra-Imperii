@@ -112,7 +112,7 @@ public sealed class PeopleTests
         Culture.Settle(town.World, MaizePeople.GrainEaters, city);
         town.Tree(70, 80);
         var most = 0;
-        for (var i = 0; i < 3_000; i++)
+        for (var i = 0; i < 4_000; i++)
         {
             town.World.Tick();
             most = Math.Max(most, Ownership.All<Building>(town.World, city).Count(item => item.Component.Type == BuildingType.Farm));

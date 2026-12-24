@@ -139,6 +139,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         keeper.HeldSpeed = play.Clock.IsPaused ? 0 : play.Clock.Speed;
         play.Clock.IsPaused = true;
         play.Camera.SetProcess(false);
+        play.Camera.SetProcessUnhandledInput(false);
         IsOpen = play.IsMenuOpen = true;
         Go(page);
     }
@@ -150,6 +151,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         keeper.HeldSpeed = null;
         keeper.ForgetPicture();
         play.Camera.SetProcess(true);
+        play.Camera.SetProcessUnhandledInput(true);
     }
 
     private void Finish(Action leave)

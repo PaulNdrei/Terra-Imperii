@@ -28,7 +28,7 @@ The Arab writer al-Umari tells how they build. They lay clay about 35 cm high, l
 | Salt and gold house | Weighs gold, cuts salt | Slabs of salt stand at the wall. A camel carries two [1]. Ours: 8×6 m, a bench with scales                                                            | `mud`, `salt`, `gold`       | Money changer. No salt slabs  |
 | Gold camp           | Gold dust              | Shafts and washing bowls at a stream. The gold came from Bure and Bambuk [4]. **Uncertain:** the form                                                 | `wet mud`, `palm wood`      | Gold mine                     |
 | Smithy              | Tools                  | Low clay furnace, bellows, open shed. The king had great forges at Niani [4]. 7×6 m                                                                   | `mud`, `thatch`             | Smithy                        |
-| Weaver and dyer     | Cotton cloth           | Narrow loom in the shade, clay jars in the ground for indigo. 7×5 m                                                                                   | `mud`, `indigo`, `cotton`   | Weaver                        |
+| Weaver and dyer     | Cotton cloth           | Narrow loom in the shade, clay jars in the ground for indigo. Some peoples of the north were known for indigo cloth [2]. 7×5 m                        | `mud`, `indigo`, `cotton`   | Weaver                        |
 | Fish yard           | Dried and smoked fish  | Racks, baskets, landing for dugout boats [1][4]. 8×6 m                                                                                                | `palm wood`, `thatch`       | Fish salting works            |
 | Market              | Trade                  | Women sell millet, rice, milk, chickens and pounded beans [1]. 16×16 m, mats and shade roofs                                                          | `thatch`, `indigo`          | Market                        |
 | Speaking tree       | Griots, news           | A baobab with a ring bench. 6 m wide, our choice                                                                                                      | `mud`, `palm wood`          | Speakers' platform (_rostra_) |
@@ -53,7 +53,7 @@ In the salt town Taghaza, houses and a mosque were of salt blocks with roofs of 
 4. **History by heart:** griots (_jeli_) keep names, deeds and law in song. The craft goes from parent to child [13].
 5. **Rice of its own:** African rice is another plant than the rice of Asia [7][11].
 
-**Learned from others:** Islam, Arabic letters and books, from traders and scholars of the north [1][12].
+**Learned from others:** Islam, Arabic letters and books, from the north. Musa brought scholars home from his journey [3][12].
 
 **What they never had, and what they did instead**
 
@@ -68,41 +68,41 @@ In the salt town Taghaza, houses and a mosque were of salt blocks with roofs of 
 **Clothes and hair.** Most details come from the court.
 
 - **Men:** trousers, a robe, a turban or cap [1]. The cotton is our choice. Workers: a short cloth and a cap, our choice.
-- **Women:** a long wrapped cloth, a second cloth on the shoulders, a head cloth, our choice. Glass beads [1][5].
+- **Women:** a long wrapped cloth, a second cloth on the shoulders, a head cloth, our choice. Glass beads [1][5]. At the court: fine robes, and bands of gold and silver on the head [1].
 - **Friday:** all wear clean white clothes. One who has only an old shirt washes it first [1].
 - **Children:** a short wrap or shirt, our choice.
 - **Old people:** white robe, stick, our choice.
 
 Ibn Battuta says that some servant women and girls wore no clothes [1]. The game shows all people dressed. In the desert town Walata, women were shown more respect than men. They wore no veil and chose their own friends [1].
 
-Cloth: `cotton` `#EFE6D2`, `indigo` `#34466F`, `pale indigo` `#7F93B5`, `mud brown` `#6B4A33`, `red` `#A63A2C`. Red wool was for the court [1]. **Uncertain:** cloth painted with mud (_bogolan_) in this time.
+Cloth: `cotton` `#EFE6D2`, `indigo` `#34466F`, `pale indigo` `#7F93B5`, `mud brown` `#6B4A33`, `red` `#A63A2C`. Young men at the court wore red wool [1]. **Uncertain:** cloth painted with mud (_bogolan_) in this time.
 
 **Skin tones** (our choice): `#8A5A3B`, `#74482E`, `#5E3923`, `#4B2D1C`, `#3A2316`.
 
-**Women.** Few names have a source from the time: Kassi, Bendjou [15]; Sogolon, Sassouma, Namandjé, Kolonkan [14]; Kanku [4]. The others are of Muslim or later use, and are **uncertain** for Mali: Fatima, Aisha, Khadija, Maryam, Hawa, Aminata, Nana, Safiya, Zaynab, Halima, Ruqayya, Hafsa, Sira.
+**Women.** Few names have a source from the time: Kassi, Bendjou [15]; Sogolon, Sassouma, Namandjé, Kolonkan [14]; Kanku [3]. The others are of Muslim or later use, and are **uncertain** for Mali: Fatima, Aisha, Khadija, Maryam, Hawa, Aminata, Nana, Safiya, Zaynab, Halima, Ruqayya, Hafsa, Sira.
 
 **Men:** Sundiata, Uli, Wati, Khalifa, Sakura, Qu, Musa, Maghan, Sulayman, Qanba, Mari, Mahmud [16]; Fakoli, Tiramakhan, Balla, Dankaran [14]; Dugha, Husayn [1].
 
-**Family names** exist: Keita, Konaté, Kouyaté, Traoré, Kanté, Condé, Bereté [2][14], Camara [4]. The name is the clan. It comes after the first name: Balla Kouyaté. Show both. A child takes the father's, our choice. In the west, children belonged to the family of the mother [4].
+**Family names** exist: Keita, Konaté, Kouyaté, Traoré, Kanté, Condé, Bereté [2][14], Camara [4]. The name is the clan. It comes after the first name: Balla Kouyaté. Show both. A person can also carry the name of the mother in front: Kanku Musa may mean "Musa, son of Kanku" [3]. A child takes the father's, our choice. In the west, children belonged to the family of the mother [4].
 
-Smiths, leather workers and griots were born into their craft [17].
+Smiths, leather workers and griots were born into their craft [13][17].
 
-Slaves carried loads, dug salt and served the court [1]. Tell it as a wrong, never as a color of the caravan.
+Slaves dug the salt of Taghaza and served the court [1]. Tell it as a wrong, never as a color of the caravan.
 
 ## 6. Soldiers and weapons
 
-| Soldier     | Weapons and armor                                                                                                     | What is different                                            |
-| ----------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Bowman      | Bow, two quivers, iron-tipped arrows with barbs, knife on the arm [2]. The two quivers are from a 16th century report | Most of the army. He twangs his string to thank the king [1] |
-| Spearman    | Stabbing spear, large shield of reed or hide [2]                                                                      | Stands in front of the bowmen                                |
-| Rider       | Lance, sword, iron or leather helmet, sometimes mail from abroad [18]                                                 | Horses are dear: about 100 mithqals [1]                      |
-| Royal guard | Lance, bow, sword with gold [1]                                                                                       | Stands beside the seat of the king                           |
+| Soldier     | Weapons and armor                                                                                                     | What is different                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Bowman      | Bow, two quivers, iron-tipped arrows with barbs, knife on the arm [2]. The two quivers are from a 16th century report | Most of the foot soldiers [18]. He twangs his string to thank the king [1] |
+| Spearman    | Stabbing spear, large shield of reed or hide [2]                                                                      | Later: one spearman to three bowmen [2]                                    |
+| Rider       | Lance, sword, iron or leather helmet, sometimes mail from abroad [18]                                                 | Horses are dear: about 100 mithqals [1]                                    |
+| Royal guard | Lance, bow [1]. Swords and quivers with gold on feast days [1]                                                        | Stands beside the seat of the king                                         |
 
 The army had about 10,000 riders under Musa [18]. Some arrows had poison [18]. It is a fact for the text, not a special attack.
 
 ## 7. Neighbors
 
-Mali and Morocco were friends: the king held a feast to honor a dead sultan of Morocco [1]. Musa crossed Egypt in 1324 on the way to Mecca. He gave so much gold that its value fell there [3]. The Tuareg and Massufa, people of the desert with a veil on the face, led the caravans [1]. Later the Mossi raided the north. Gao left the empire after a war in the 1370s [2].
+Mali and Morocco were friends: the king held a feast to honor a dead sultan of Morocco [1]. Musa crossed Egypt in 1324 on the way to Mecca. He gave so much gold that its value fell there [3]. The Massufa, people of the desert with a veil on the face, guided the caravans. The slaves who dug the salt were theirs [1]. Later the Mossi raided the north. Gao left the empire after a war in the 1370s [2].
 
 ## 8. Music and ornament
 
@@ -116,7 +116,7 @@ Mali and Morocco were friends: the king held a feast to honor a dead sultan of M
 
 - The great mosque of Djenné of today is from 1907 [9]. Take the way to build, not the exact building.
 - A poet from Spain did not "invent" the mud style. It is a story [3].
-- No university of 25,000 students in this time. The great age of the books is the 16th century, after Mali [12][22].
+- No university of 25,000 students in this time. The great age of its school is the 16th century, after Mali [22].
 - Do not call the people simple or lucky with gold. They had law, justice and safe roads. Ibn Battuta praises that nobody fears a thief [1].
 - No Egypt, no desert only. Most of the land is green in the rain.
 - No masks of the Dogon or Bamana as decoration. Their proof is later (our choice).
@@ -125,8 +125,8 @@ Mali and Morocco were friends: the king held a feast to honor a dead sultan of M
 ## 10. Sources
 
 1. [Travels, Ibn Battuta, Fordham](https://sourcebooks.fordham.edu/source/1354-ibnbattuta.asp). Supports: 1-9.
-2. [Mali Empire, Wikipedia](https://en.wikipedia.org/wiki/Mali_Empire). Supports: 1, 3-7.
-3. [Mansa Musa, Wikipedia](https://en.wikipedia.org/wiki/Mansa_Musa). Supports: 1, 4, 7, 9.
+2. [Mali Empire, Wikipedia](https://en.wikipedia.org/wiki/Mali_Empire). Supports: 1-7.
+3. [Mansa Musa, Wikipedia](https://en.wikipedia.org/wiki/Mansa_Musa). Supports: 1, 4, 5, 7, 9.
 4. [General History of Africa IV, chapter 6, Niane, UNESCO](https://archive.org/details/unesco_general_history_africa_iv). Supports: 1-5.
 5. [Segou and Sorotomo, MacDonald, UCL](https://discovery.ucl.ac.uk/id/eprint/10179068/1/Macdonald_MacDonald_Bamanaya%20is%20so%20difficult%20to%20leave%20behind_Revised%20Version_Dec22.pdf). Supports: 3, 5.
 6. [Togu Missiri, kola and cotton](https://link.springer.com/content/pdf/10.1007/s10437-021-09445-7.pdf). Supports: 2, 3.
@@ -135,8 +135,8 @@ Mali and Morocco were friends: the king held a feast to honor a dead sultan of M
 9. [Great Mosque of Djenné, Wikipedia](https://en.wikipedia.org/wiki/Great_Mosque_of_Djenn%C3%A9). Supports: 2, 4, 9.
 10. [Sudano-Sahelian architecture, Wikipedia](https://en.wikipedia.org/wiki/Sudano-Sahelian_architecture). Supports: 2.
 11. [Djenné-Djenno, Wikipedia](https://en.wikipedia.org/wiki/Djenn%C3%A9-Djenno). Supports: 4.
-12. [Timbuktu Manuscripts, Wikipedia](https://en.wikipedia.org/wiki/Timbuktu_Manuscripts). Supports: 2, 4, 9.
-13. [Griot, Wikipedia](https://en.wikipedia.org/wiki/Griot). Supports: 4, 9.
+12. [Timbuktu Manuscripts, Wikipedia](https://en.wikipedia.org/wiki/Timbuktu_Manuscripts). Supports: 2, 4.
+13. [Griot, Wikipedia](https://en.wikipedia.org/wiki/Griot). Supports: 4, 5, 9.
 14. [Epic of Sundiata, Wikipedia](https://en.wikipedia.org/wiki/Epic_of_Sundiata). Supports: 5.
 15. [Kassi, Wikipedia](<https://en.wikipedia.org/wiki/Kassi_(empress)>). Supports: 5.
 16. [Keita dynasty, Wikipedia](https://en.wikipedia.org/wiki/Keita_dynasty). Supports: 5.

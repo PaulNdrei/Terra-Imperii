@@ -59,5 +59,5 @@ internal sealed partial class HearthSmoke : MultiMeshInstance3D
         }
     }
 
-    private static Vector3 Top(BuildingView view) => view.Transform * HomePlaces.Smoke(view.Model);
+    private static Vector3 Top(BuildingView view) => view.Transform * HomePlaces.Smoke(view.Model.Places, view.Model.Height);
 }

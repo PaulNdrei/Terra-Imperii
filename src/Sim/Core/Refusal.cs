@@ -64,6 +64,12 @@ public enum Refusal : byte
     /// <summary>The people of the city never build it. See <c>Sim.Civilizations</c>.</summary>
     NotOfThisPeople,
 
+    /// <summary>A canal does not touch the river or another canal.</summary>
+    CanalNeedsWater,
+
+    /// <summary>The ground of a canal rises too far above the water that comes to it.</summary>
+    WaterCannotClimb,
+
     /// <summary>In winter, the warmth of the person does not last for this walk and the way home.</summary>
     TooCold,
 }

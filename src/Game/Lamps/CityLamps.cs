@@ -48,7 +48,7 @@ internal sealed class CityLamps(SimWorld world, CityView city, LampLight light)
         if (hasChanged)
         {
             light.Show(_shown.OrderBy(item => item.Key).SelectMany(item =>
-                Lamp.OfBuilding(city.Views[item.Key].Model.Markers, city.Views[item.Key].Transform)
+                Lamp.OfBuilding(city.Views[item.Key].Model.Places.All, city.Views[item.Key].Transform)
                     .Select(lamp => lamp with { Strength = lamp.Strength * item.Value })));
         }
     }

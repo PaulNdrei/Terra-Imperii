@@ -82,7 +82,7 @@ internal sealed partial class GoodsView : Node3D
             var look = GoodLooks.Of(pile.Good, Culture.OfThing(_world, entity));
             _world.TryGet<Laid>(entity, out var laid);
             var isTheirs = _isVeiled && _world.IsForeign(entity.Id);
-            foreach (var place in LoosePiles.Units(look, pile.Amount, _world.Get<Position>(entity), laid, _land.HeightAt))
+            foreach (var place in LoosePiles.Units(look, pile.Amount, _world.Get<Position>(entity), laid, _land.FloorAt))
             {
                 Add(_values[(look, isTheirs)], place);
             }
@@ -98,7 +98,7 @@ internal sealed partial class GoodsView : Node3D
                 {
                     var look = GoodLooks.Of(good, builders);
                     var (first, firstPost) = (_values[(look, isTheirs)].Count, _posts.Count);
-                    var shelf = StockPlaces.Of(view.Model.Rooms, builders, good, isSite);
+                    var shelf = view.Model.Stock.Of(good, isSite);
                     var amount = Math.Min(stock.Held[good], shelf.Most(look));
                     if (shelf.OnGround)
                     {
@@ -166,10 +166,10 @@ internal sealed partial class GoodsView : Node3D
                 continue;
             }
             var all = CityGoods.Of(_world, Ownership.Of(_world, entity));
-            foreach (var good in StockPlaces.OnStalls.Where(good => all[good] > 0))
+            foreach (var good in StockPlaces.OnStalls.Where(good => all[good] > 0 && view.Model.Stock.Has(good)))
             {
                 var look = GoodLooks.Of(good, building.Builders);
-                var shelf = StockPlaces.Of(view.Model.Rooms, building.Builders, good, false);
+                var shelf = view.Model.Stock.Of(good, false);
                 Put(look, Math.Min(all[good], shelf.Most(look)), entity.Id, view.Transform * shelf.Place, shelf.Form, false, _isVeiled && view.IsForeign);
             }
         }

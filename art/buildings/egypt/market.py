@@ -7,6 +7,9 @@ import math
 
 from shared import columns, goods, ground, palette as e, plants, roofs
 
+# The top of a mat on a bench.
+HIGH = 0.455
+
 
 def build(m):
     b = m.body
@@ -41,6 +44,22 @@ def build(m):
             seats.append((x + math.cos(a) * aside - math.sin(a) * before, y + math.sin(a) * aside + math.cos(a) * before, 0.025, turn + 180))
     m.work(*seats)
     m.marker("Store", 0.2, 3.3, 0.025)
+    # The city has these goods, and the game lays them here. An empty table says that there is none.
+    for stall, good, aside in (
+        (stalls[0], "StockBread_2x1x1", -0.7),
+        (stalls[0], "StockGrain_1x1x2", 0.33),
+        (stalls[0], "StockFlour_1x1x2", 0.98),
+        (stalls[3], "StockTool_1x2x3", -0.5),
+        (stalls[3], "StockWater_2x1x1", 0.58),
+    ):
+        _on_table(m, stall, good, aside)
+
+
+def _on_table(m, stall, good, aside):
+    """A place for a good of the city on the table, this far from its middle."""
+    x, y, turn, *_ = stall
+    a, before = math.radians(turn), -0.45
+    m.marker(good, x + math.cos(a) * aside - math.sin(a) * before, y + math.sin(a) * aside + math.cos(a) * before, HIGH, turn)
 
 
 def _front(b, w, color):
@@ -89,7 +108,7 @@ def _bench(b, w, h=0.4):
 
 
 def _food(b, i, w):
-    """The game lays bread, grain and flour on the mat. `StockPlaces` has the places."""
+    """The game lays bread, grain and flour on the mat."""
     _bench(b, w)
     for k in range(4):
         # Leeks and onions in bundles.

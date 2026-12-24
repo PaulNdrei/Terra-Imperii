@@ -56,6 +56,11 @@ window.spanish = {
     "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. El mapa enseña dónde empezáis tú y tu vecino, y tú decides si alguien vive a tu lado.",
   "places.alt":
     "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa grande de Atenas enseña con banderas dónde empezáis tú y tu vecino. A la derecha eliges a tu vecino.",
+  "canal.title": "Lleva el río hasta tu campo",
+  "canal.text":
+    "Cada tierra tiene su propia lluvia, y algunos años son secos. Arrastra una línea desde el río hasta tu campo, y tu gente cava el canal. La tierra seca se vuelve verde a su lado.",
+  "canal.alt":
+    "Un canal de agua azul va de un río ancho a un campo arado. El suelo cerca del agua es verde, y detrás de las chozas es seco y pálido.",
   "explore.title": "Dibuja tu propio mapa",
   "explore.text":
     "Empieza con un mapa vacío y tu gente lo dibujará por donde camine. Con niebla de guerra, solo ves a los demás donde mira tu gente. La ciudad que encontraste queda en tu memoria como la viste por última vez.",

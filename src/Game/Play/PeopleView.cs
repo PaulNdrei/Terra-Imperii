@@ -154,7 +154,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             (now, before, place, pace) = (own.Place, own.Place - own.Speed, own.Place, own.Speed.Length());
         }
         doing = body.Nap.Follow(doing, world.Now, pace > 0.05f);
-        var deed = doing?.Act.Deed ?? Deed.Wait;
+        var deed = doing is { } work ? DigWork.Seen(world, work.Act) : Deed.Wait;
         var home = pace > 0.05f ? null : _homes.Place(person, doing?.Act, now, led is not null);
         var motion = pace > 0.05f ? Move.Walk : home?.Motion ?? Motions.Of(deed, Motions.HasNoAxe(world, person.Id));
 
@@ -166,7 +166,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
 
         Vector2? face = pace > 0.05f ? now - before : null;
         var goal = Vector2.Zero;
-        var high = land.HeightAt(place.X, place.Y);
+        var high = land.FloorAt(place.X, place.Y);
         if (home is { Spot: var seat })
         {
             goal = new Vector2(seat.Origin.X, seat.Origin.Z) - place;
@@ -248,7 +248,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             _ways.Forget(person.Id);
             (motion, face, pace) = (free.Motion, free.Face ?? face, free.Pace);
             body.Shift = goal = free.At - place;
-            high = free.High ?? land.HeightAt(free.At.X, free.At.Y);
+            high = free.High ?? land.FloorAt(free.At.X, free.At.Y);
         }
         else
         {
@@ -267,7 +267,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         }
         place += body.Shift;
         body.At = place;
-        high = isAround && motion == Move.Walk ? land.HeightAt(place.X, place.Y) : high;
+        high = isAround && motion == Move.Walk ? land.FloorAt(place.X, place.Y) : high;
         body.High = body.High is { } last ? Mathf.MoveToward(last, high, 4 * step * Math.Max(1, speed)) : high;
         if (face is { } way && way.LengthSquared() > 0.0001f)
         {
@@ -372,11 +372,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             // Beside the food, and not all at one point.
             var aside = (SoftNoise.Hash(person.Id, view.Building.Column, 352) - 0.5f) * 0.8f;
-            return view.Model.Marker("Store") * new Transform3D(Basis.Identity, new(aside, 0, 0.3f));
+            return view.Model.Places["Store"] * new Transform3D(Basis.Identity, new(aside, 0, 0.3f));
         }
         if (deed is Deed.Take or Deed.Put or Deed.Wait)
         {
-            return view.Model.Marker("Store");
+            return view.Model.Places["Store"];
         }
         return view.Model.Work(NumberOf(person, new(act.Target)));
     }

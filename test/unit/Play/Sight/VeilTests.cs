@@ -16,6 +16,7 @@ using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Trails;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -114,6 +115,23 @@ public sealed class VeilTests
         while (shown.Has<Citizen>(stranger));
         Assert.Equal(0, picture.Pixels[at + 1]);
         Assert.InRange(shown.Now, Veil.Linger, Veil.Linger + (2 * SightSystem.Round));
+    }
+
+    [Fact]
+    public void A_canal_of_others_stays_on_the_screen_when_nobody_looks()
+    {
+        var canal = _town.Building(BuildingType.Canal, 16, 50).For(_town, _city);
+        _town.Run(1);
+        var hidden = _town.Building(BuildingType.Canal, 90, 50).For(_town, _city);
+        _town.Run(1);
+        var veil = Begin();
+        var bed = veil.First.Get<Channel>(canal);
+        Assert.False(veil.First.Has<Channel>(hidden));
+        Assert.Equal(bed, Go(veil, 60, 100).Get<Channel>(canal));
+
+        // The other city fills it up, and we do not know it.
+        World.Destroy(canal);
+        Assert.Equal(bed, Go(veil, 60, 100).Get<Channel>(canal));
     }
 
     [Fact]

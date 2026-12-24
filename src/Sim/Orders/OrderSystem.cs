@@ -14,6 +14,7 @@ using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Orders;
@@ -100,6 +101,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         PlaceBuilding place => Place(world, place, city),
         PlaceFarm farm => Farm(world, farm, city),
         PlaceRoad road => Road(world, road, city),
+        PlaceCanal canal => Canals.Dig(world, canal.Cells, city),
         CancelSite cancel => Construction.Cancel(world, new(cancel.Site)),
         Demolish demolish => Demolishing.Start(world, new(demolish.Building), null),
         Replace replace => Exchange(world, new(replace.Building), new(replace.Type, replace.Builders)),
@@ -172,7 +174,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
 
     private static Refusal Place(World world, PlaceBuilding order, int city)
     {
-        if (order.Type is BuildingType.Farm or BuildingType.Road)
+        if (order.Type == BuildingType.Farm || BuildingKinds.IsOpen(order.Type))
         {
             return Refusal.WrongPlace;
         }

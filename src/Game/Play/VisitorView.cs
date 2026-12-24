@@ -129,7 +129,7 @@ internal sealed class VisitorView(GameClock clock, CityView city)
         {
             visitor.Leaves = true;
             visitor.Goal = place;
-            visitor.Way = view is null ? [] : Route(view, visitor.At, Flat(view.Transform * view.Model.Marker("Door").Origin));
+            visitor.Way = view is null ? [] : Route(view, visitor.At, Flat(view.Transform * view.Model.Places["Door"].Origin));
         }
         if (Follow(visitor, AfterSpeed * step) is { } way)
         {
@@ -220,7 +220,7 @@ internal sealed class VisitorView(GameClock clock, CityView city)
         if (!_indoors.TryGetValue(model.Name, out var way))
         {
             Vector3[] corners = [.. ((string[])["Body", "Interior"]).SelectMany(part => model.Part(part)?.GetFaces() ?? []).Select(corner => model.Fit * corner)];
-            var door = model.Marker("Door").Origin;
+            var door = model.Places["Door"].Origin;
             _indoors[model.Name] = way = Task.Run(() => new Indoors(corners, door));
         }
         return way;

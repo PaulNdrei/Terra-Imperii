@@ -76,7 +76,7 @@ public static class TownEar
         }
         foreach (var (entity, plot) in world.All<Plot>())
         {
-            if (plot.Stage(world.Now) == PlotStage.Ripe)
+            if (plot.Stage(world) == PlotStage.Ripe)
             {
                 places.Add(new(TownSound.Grain, world.Get<Position>(entity), 1));
             }

@@ -22,10 +22,10 @@ public sealed class IndoorsTests
     private static (Indoors Inside, Vector3 Door, Vector3[] Works) Read(BuildingType type, Civilization builders, int places)
     {
         var model = new Glb(ModelNames.Of(type, builders));
-        var fit = BuildingModel.Fitted(type, builders, model.Box("Body"), model.Box("Roof"));
+        var fit = BuildingModel.Fitted(type, builders, model.Box("Body"), model.Box("Roof"), model.Markers);
         Vector3[] corners = [.. ((string[])["Body", "Interior"]).SelectMany(model.Triangles).SelectMany(triangle => triangle).Select(corner => fit * corner)];
-        var door = fit * model.Marker("Door");
-        return (new(corners, door), door, [.. Enumerable.Range(1, places).Select(i => fit * model.Marker($"Work{i}"))]);
+        var door = fit * model.Markers["Door"].Origin;
+        return (new(corners, door), door, [.. Enumerable.Range(1, places).Select(i => fit * model.Markers[$"Work{i}"].Origin)]);
     }
 
     // A place can lie exactly on the line between a free part and one that is not.

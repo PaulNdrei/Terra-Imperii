@@ -83,10 +83,10 @@ public sealed class BodyWorkTests
         _town.World.Set(me, building.Entrance.Center);
         Assert.Equal("Go in: Light the fire", Look(me).Choices[0].Text);
         Press(me);
-        Assert.Equal(["Light the fire", "Sleep", "Sit at the fire"], Words(Look(me)));
+        Assert.Equal(["Light the fire", "Sleep"], Words(Look(me)));
         Press(me);
         Assert.True(Hearth.IsLit(_town.World, home));
-        Assert.Equal("Sleep", Look(me).Choices[0].Text);
+        Assert.Equal(["Sleep", "Sit at the fire"], Words(Look(me)));
         _town.World.Set(home, new Hearth(0));
         Assert.Equal("There is no wood at home. Bring a log", Look(me).Tip);
     }

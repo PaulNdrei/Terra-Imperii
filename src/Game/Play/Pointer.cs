@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Play.Selections;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
@@ -13,8 +14,8 @@ using Tree = Terra.Sim.Terrain.Tree;
 
 namespace Terra.Game.Play;
 
-/// <summary>What is below the pointer: the thing, or 0, and the place on the ground.</summary>
-internal readonly record struct Aim(int Target, Vector3 Ground);
+/// <summary>What is below the pointer: the thing, or 0, the place on the ground, and the canal below a bridge, or 0.</summary>
+internal readonly record struct Aim(int Target, Vector3 Ground, int Below = 0);
 
 /// <summary>Finds the thing below a pixel. It uses the shapes of the picture, because the rules have no height.</summary>
 internal sealed class Pointer(SimWorld world, LandView land, CityView city, PeopleView people)
@@ -24,7 +25,7 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
     // A person far away has only a few pixels, so the pointer gets some help: this part of the distance.
     private const float Help = 0.007f;
 
-    private readonly Dictionary<Cell, int> _plots = [];
+    private Dictionary<Cell, FlatPlace> _flat = [];
     private long _seenFields = -1;
 
     public Aim At(Camera3D camera, Vector2 pixel)
@@ -68,7 +69,8 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
                 See(entity.Id, Ball(from, way, PlaceOf(entity), 1.3f * stone.SizePermille / 1000f));
             }
         }
-        return new(best != 0 ? best : OnGround(ground), ground);
+        var flat = best != 0 ? new(best, 0) : OnGround(ground);
+        return new(flat.Top, ground, flat.Below);
     }
 
     /// <summary>The things in a box of the screen.</summary>
@@ -81,28 +83,14 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
             .Concat(roads.Where(road => IsIn(PlaceOf(road))).Select(road => road.Id));
     }
 
-    private int OnGround(Vector3 ground)
+    private FlatPlace OnGround(Vector3 ground)
     {
         if (_seenFields != world.Revision<Field>() + world.Revision<Building>())
         {
             _seenFields = world.Revision<Field>() + world.Revision<Building>();
-            _plots.Clear();
-            foreach (var (entity, building) in world.All<Building>())
-            {
-                if (building.Kind.Open)
-                {
-                    _plots[new(building.Column, building.Row)] = entity.Id;
-                }
-                if (world.TryGet<Field>(entity, out var field))
-                {
-                    foreach (var cell in field.Cells)
-                    {
-                        _plots[cell] = entity.Id;
-                    }
-                }
-            }
+            _flat = FlatPlace.All(world);
         }
-        return _plots.GetValueOrDefault(new(Mathf.FloorToInt(ground.X / 2), Mathf.FloorToInt(ground.Z / 2)));
+        return _flat.GetValueOrDefault(new(Mathf.FloorToInt(ground.X / 2), Mathf.FloorToInt(ground.Z / 2)));
     }
 
     // The empty paper of the map hides the trees and the rocks, so the pointer does not find them either.

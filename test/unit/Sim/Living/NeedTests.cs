@@ -232,7 +232,7 @@ public sealed class NeedTests
             town.Run(1);
             Assert.False(town.World.Has<Errand>(farmer));
         }
-        Assert.InRange(town.World.Get<Farming.Plot>(plot).Growth(town.World.Now), 10, 40);
+        Assert.InRange(town.World.Get<Farming.Plot>(plot).Growth(town.World), 10, 40);
         Assert.Equal(5, town.World.All<Farming.Plot>().Count(item => item.Component.IsBare));
         town.Run(400);
         Assert.True(town.World.All<Farming.Plot>().Count(item => item.Component.IsBare) < 5);

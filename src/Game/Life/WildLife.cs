@@ -44,6 +44,9 @@ public sealed partial class WildLife(LandView land, DayLight day, int? start = n
         }
     }
 
+    /// <summary>A building, a road or a field covers this place.</summary>
+    public bool IsBuilt(Vector2 at) => _around.Town.Covers(at);
+
     /// <summary>The list of the people of each picture. The animals keep away from them.</summary>
     public void Watch(IReadOnlyList<PersonView> people) => _around.Town.People = people;
 

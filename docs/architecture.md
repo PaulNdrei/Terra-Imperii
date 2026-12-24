@@ -39,6 +39,10 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 `Sim/Families/Growth` has the conditions of a new family and of a birth. The rules (`MigrationSystem`, `LifeSystem`) and the screen (`Play/Words/GrowthWords`) read the same ones. So a new condition goes there, with its words and its repair in `GrowthWords`, and its sign in `Game/Interface/GrowthSigns`. A `Traveller` is a person with no needs and with an `Owner` that is no city.
 
+## The forest
+
+One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` with `Falling`, then `Sapling`, then `Tree` again. `ForestSystem` looks at one stump and one young tree in two seconds, so a large forest costs nothing. `Game/Falls` shows the fall from the clock of the rules, with the curve of `Play/Falls/TreeFall.cs`. The logs roll to `Fells.PilePlace`, and `LoosePiles` gives the place of each log, so the pile of the rules takes their place with no jump. The sound (`falling_tree` in `art/music/synth/work.py`), the curve and `Falling.Ticks` have the same moments: change them together. `Game/Land/Regrowth.cs` draws the stumps and the young trees.
+
 ## The paths in the grass
 
 `Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. The paths of all cities are in it, and no screen draws the fog yet. The one that will must also hide the paths that the city never saw.
@@ -92,7 +96,7 @@ No test finds a forgotten place that has a star (\*). To see all places, search 
 3. `Sim/Saves/SaveSteps.cs`: a new format. Read `src/Sim/AGENTS.md`.
 4. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`. For food, also `HomeWords.cs` and `Game/Interface/HomePanel.cs` \*.
 5. `Game/Goods`: `GoodMeshes.cs` (the form), `Stacks.cs` (the pile) and `StockPlaces.cs` (its place in each model of a building) \*.
-6. `Game/Play/PeopleView.cs`: how a person carries it \*. `Game/Interface/IconStudio.cs`: its picture in the panels \*.
+6. `Game/Play/Motions.cs`: how a person carries it \*. `Game/Interface/IconStudio.cs`: its picture in the panels \*.
 7. A good that grows in a field: the code of the harvest knows only grain today. Search for `Good.Grain` in `Sim/Work` and `Sim/Actions`.
 
 ## Add a civilization
@@ -124,7 +128,7 @@ What the parts do:
 
 To see all places, search for `BuildingType.Bakery`.
 
-1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `PeopleView.MotionOf` \*. A new skill needs a step with work in the saves. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
+1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. A new skill needs a step with work in the saves. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
 2. `Sim/Saves/SaveSteps.cs`: a new format.
 3. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
 4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.

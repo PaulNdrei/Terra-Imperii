@@ -60,7 +60,10 @@ internal static class SaveSteps
         // 12: the feet of the people wear the grass. In an old city, the paths begin when the player opens it.
         _ => { },
 
-        // 13: a traveller says why nobody comes. An old city waits a season for the first one.
+        // 13: a stump, a tree that falls and a young tree. The trees that people cut before left nothing.
+        _ => { },
+
+        // 14: a traveller says why nobody comes. An old city waits a season for the first one.
         _ => { },
     ];
 

@@ -102,6 +102,13 @@ The rules exist, but no screen offers them yet. [A]
 - Warm clothes only give. A person with them feels little cold outside and works longer in the winter evening. A person without them lives as before, so a first village needs none. [A]
 - A shepherd leads a flock to free grass and water, and home in the evening. It eats no field. One sheepfold and one weaver dress about 60 people, and clothes last two years. A flock with no shepherd goes home alone in the evening, and no sheep dies. [A]
 
+## The forest
+
+- A cut tree falls away from the person, and never on a house when another side is free. The leaves and the limbs go away, the trunk comes apart, and its logs roll to a pile beside it. [A]
+- The stump stays for one year. Then a young tree grows at the same place, when another tree is not farther than 40 m. It is a tree again after three years more. So a cut wood comes back from its edges, and no wood takes the open land of a city. A new house takes the young trees out of its yard. [A]
+- Nothing grows again under a building, a road or a field, or so near to a building that the crown would go through the roof. [A]
+- Without an axe, a person hits the tree with a stone. [A]
+
 ## Economy and logistics
 
 - People, animals, carts and ships move goods from place to place. Nothing teleports. [P]

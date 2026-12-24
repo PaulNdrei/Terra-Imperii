@@ -65,7 +65,7 @@ internal sealed partial class Drifters : MultiMeshInstance3D
     public override void _Process(double delta)
     {
         var strength = _strength();
-        Visible = strength > 0.001f || Engine.GetProcessFrames() < DayLight.WarmFrames;
+        Visible = strength > 0.001f || WarmUp.IsOn;
         if (!Visible)
         {
             return;

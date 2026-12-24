@@ -30,7 +30,8 @@ internal sealed partial class WetGround(SimWorld world, Relief relief, ShaderMat
     /// <summary>The player chooses the place of a field or a canal.</summary>
     public bool IsHelp { get; set; }
 
-    public override void _Ready()
+    /// <summary>Looks at the whole land. Another thread does it before the ground is on the screen.</summary>
+    public WetGround Prepare()
     {
         var size = relief.Size;
         var kind = WaterPlaces.Of(WaterPlaceType.River);
@@ -44,6 +45,7 @@ internal sealed partial class WetGround(SimWorld world, Relief relief, ShaderMat
         _wet = _river;
         _map = ImageTexture.CreateFromImage(Picture(_wet, _wet));
         Give("wet_map", _map);
+        return this;
     }
 
     public override void _Process(double delta)

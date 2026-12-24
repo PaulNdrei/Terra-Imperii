@@ -1,0 +1,333 @@
+using Godot;
+using Terra.Game.Audio;
+using Terra.Game.Interface;
+using Terra.Game.Net;
+using Terra.Game.Saves;
+using Terra.Game.Shell;
+using Terra.Play.Loading;
+
+namespace Terra.Game.Curtains;
+
+/// <summary>
+/// The way from one city to another. It lives outside of the scene, with the curtain and the sound, because a new city is a
+/// new scene. The curtain comes in, the new city opens in another thread, the old one goes away in small steps, the new one
+/// is built in small steps, and the curtain leaves. So no picture waits for the whole work.
+/// <para>
+/// A picture, a robot, a measure and a video have no curtain. They do the same steps, all at once. `--curtain=yes` gives a
+/// robot the curtain.
+/// </para>
+/// </summary>
+internal sealed partial class Passage : Node
+{
+    // The work of one picture, in seconds. One step more can come over it.
+    private const double Turn = 0.010;
+
+    // After the build, the first pictures of the city make the shaders ready below the curtain.
+    private const int LeastPictures = 8;
+    private const int MostPictures = 40;
+    private const double Calm = 0.045;
+
+    private const string Section = "loading";
+    private static Passage _current = null!;
+
+    private Curtain _curtain = null!;
+    private LoadingBar _bar = new("");
+    private double _entered;
+    private bool _wantsToQuit;
+    private bool _isReleased;
+
+    /// <summary>The player sees a curtain between two cities.</summary>
+    public static bool HasCurtain { get; } = (Settings.IsOfPlayer || Arguments.Value("curtain") == "yes") && Engine.GetWriteMoviePath().Length == 0;
+
+    /// <summary>A city goes or comes, and the player cannot act.</summary>
+    public static bool IsBusy { get; private set; }
+
+    /// <summary>How many cities came. A robot asks it.</summary>
+    public static int Count { get; private set; }
+
+    private static double Now => Time.GetTicksUsec() / 1e6;
+
+    public override void _Ready()
+    {
+        _current = this;
+        ProcessMode = ProcessModeEnum.Always;
+        GetTree().AutoAcceptQuit = false;
+        if (Film.Of() is { } film)
+        {
+            AddChild(film);
+        }
+        if (((string[])["capture", "measure", "motion", "paint-maps"]).All(tool => Arguments.Value(tool) is null))
+        {
+            AddChild(new GameAudio());
+        }
+        if (HasCurtain)
+        {
+            // The cloth comes before the first city, so it has the colors of Rome.
+            Style.Take(CityLook.Kind.Palette!);
+            AddChild(_curtain = new());
+            _curtain.CloseAtOnce();
+            IsBusy = true;
+        }
+    }
+
+    // While a city goes or comes, no key and no click may reach the menu that the player leaves.
+    public override void _Input(InputEvent @event)
+    {
+        if (IsBusy && !_isReleased)
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest && IsBusy)
+        {
+            _wantsToQuit = true;
+        }
+    }
+
+    /// <summary>
+    /// Begins to leave a city: the curtain comes in while the next city opens in another thread. An error of it, such as a bad
+    /// save, reaches the caller, who then calls <see cref="Stay"/>.
+    /// </summary>
+    /// <param name="open">The next city, or null for the start menu. It runs in another thread.</param>
+    /// <param name="canLeave">Asks if the city of now may go away, such as after its save. False ends the way.</param>
+    public static async Task Go(SceneTree tree, Func<Start?> open, Func<Start?, Task<bool>>? canLeave = null)
+    {
+        if (Closing.HasBegun || IsBusy)
+        {
+            return;
+        }
+        if (!HasCurtain)
+        {
+            var now = open();
+            if (canLeave is null || await canLeave(now))
+            {
+                Session.Prepare(now ?? Session.Menu());
+                tree.ReloadCurrentScene();
+            }
+            return;
+        }
+        await _current.Leave(open, canLeave);
+    }
+
+    /// <summary>The new city does not come. The curtain goes away from the old one.</summary>
+    public static void Stay()
+    {
+        if (IsBusy)
+        {
+            _ = _current.Open(null);
+        }
+    }
+
+    /// <summary>Builds the city of a new scene.</summary>
+    public static void Build(Main main)
+    {
+        if (HasCurtain)
+        {
+            _ = _current.Come(main);
+            return;
+        }
+        using var run = new StepRun(main.Build(), () => Now);
+        run.Finish(RenderingServer.ForceSync);
+        World.WarmUp.Begin();
+        main.Release();
+        Count++;
+    }
+
+    private async Task Leave(Func<Start?> open, Func<Start?, Task<bool>>? canLeave)
+    {
+        IsBusy = true;
+        _isReleased = false;
+        Film.Mark("click");
+        _bar = new(Settings.Text(Section, "times"));
+        Enter(LoadingBar.Rules);
+        _curtain.Begin();
+        var closing = _curtain.Close();
+
+        // The new city opens while the old one still lives behind the curtain.
+        var opening = Task.Run(open);
+        await Until(opening);
+        var start = opening.Result;
+        if (canLeave is not null && !await canLeave(start))
+        {
+            Stay();
+            return;
+        }
+        if (start is null)
+        {
+            // Only now, because the last save of this city can be the one that the menu shows.
+            var menu = Task.Run(Session.Menu);
+            await Until(menu);
+            start = menu.Result;
+        }
+        await Until(closing);
+        Film.Mark("covered");
+        Session.Prepare(start);
+        GetViewport().Disable3D = true;
+        Enter(LoadingBar.Old);
+        if (GetTree().CurrentScene is { } old)
+        {
+            old.ProcessMode = ProcessModeEnum.Disabled;
+            await Picture();
+            await Do(TakeDown(old, 2));
+        }
+        if (await HasQuit())
+        {
+            return;
+        }
+        GetTree().ReloadCurrentScene();
+    }
+
+    // The first scene comes here too, with the curtain already closed.
+    private async Task Come(Main main)
+    {
+        try
+        {
+            main.ProcessMode = ProcessModeEnum.Disabled;
+            main.Visible = false;
+            GetViewport().Disable3D = true;
+            if (Count == 0)
+            {
+                _bar = new(Settings.Text(Section, "times"));
+                Enter(LoadingBar.Rules);
+                _curtain.Begin();
+            }
+            await Do(main.Build(_curtain.Tell));
+            if (await HasQuit())
+            {
+                return;
+            }
+            Film.Mark("built");
+            await WarmUp(main);
+        }
+        catch (Exception error)
+        {
+            // A dark curtain for ever would be worse than a broken city.
+            GD.PushError($"The city was not built: {error}");
+        }
+        Film.Mark("warm");
+        Count++;
+        _bar.Pass(Now - _entered);
+        _bar.End();
+        if (Settings.IsOfPlayer)
+        {
+            Settings.Set(Section, "times", _bar.Memory);
+        }
+        await Open(main);
+    }
+
+    // Shows one part of the city after another below the curtain, so the card prepares them in small groups.
+    private async Task WarmUp(Main main)
+    {
+        Enter(LoadingBar.Picture);
+        List<Node3D> hidden = [.. main.GetChildren().SelectMany(child => child is Node3D ? child.GetChildren().Prepend(child) : [child]).OfType<Node3D>().Where(part => part.Visible && part is not Camera3D)];
+        hidden.ForEach(part => part.Visible = false);
+        main.Visible = true;
+        GetViewport().Disable3D = false;
+        await Picture();
+        foreach (var part in hidden.Where(IsInstanceValid))
+        {
+            part.Visible = true;
+            await Picture();
+        }
+
+        // Now the first pictures with all, until they are as fast as in the game.
+        main.ProcessMode = ProcessModeEnum.Inherit;
+        World.WarmUp.Begin();
+        var last = Now;
+        for (var (i, calm) = (0, 0); i < MostPictures && (i < LeastPictures || calm < 3); i++)
+        {
+            await Picture();
+            var now = Now;
+            calm = now - last < Calm ? calm + 1 : 0;
+            last = now;
+        }
+    }
+
+    // The curtain goes away. From its first moment on, the player can act.
+    private async Task Open(Main? main)
+    {
+        if (main is not null)
+        {
+            await _curtain.Fill();
+        }
+        _isReleased = true;
+        main?.Release();
+        Film.Mark("opens");
+        await _curtain.Open();
+        IsBusy = false;
+        Film.Mark("open");
+        if (_wantsToQuit)
+        {
+            GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest);
+        }
+    }
+
+    private async Task<bool> HasQuit()
+    {
+        if (_wantsToQuit)
+        {
+            await Picture();
+            Closing.Quit(GetTree());
+        }
+        return _wantsToQuit;
+    }
+
+    private async Task Do(IEnumerable<WorkStep> steps)
+    {
+        using var run = new StepRun(steps, () => Now);
+        run.Ended += (part, seconds) =>
+        {
+            Enter(part);
+            Film.Step(part, seconds);
+        };
+        while (!run.Go(Turn))
+        {
+            await Picture();
+        }
+    }
+
+    private async Task Until(Task work)
+    {
+        while (!work.IsCompleted)
+        {
+            await Picture();
+        }
+        await work;
+    }
+
+    private async Task Picture()
+    {
+        _curtain.Share = (float)_bar.Share;
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        var now = Now;
+        _bar.Pass(now - _entered);
+        _entered = now;
+    }
+
+    private void Enter(string part)
+    {
+        _bar.Enter(part);
+        _entered = _entered == 0 ? Now : _entered;
+    }
+
+    // A whole city at once would stop the picture. The last thing that came goes first, as when the engine does it.
+    private static IEnumerable<WorkStep> TakeDown(Node node, int depth)
+    {
+        for (var i = node.GetChildCount() - 1; i >= 0; i--)
+        {
+            var child = node.GetChild(i);
+            if (depth > 0 && child is not CanvasLayer)
+            {
+                foreach (var step in TakeDown(child, depth - 1))
+                {
+                    yield return step;
+                }
+            }
+            child.Free();
+            yield return LoadingBar.Old;
+        }
+    }
+}

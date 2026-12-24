@@ -11,6 +11,9 @@ config/custom_user_dir_name="Terra Imperii"
 boot_splash/bg_color=Color(0.13, 0.10, 0.08, 1)
 boot_splash/show_image=false
 
+[autoload]
+Passage="*res://Curtains/Passage.cs"
+
 [display]
 window/size/viewport_width=1600
 window/size/viewport_width.movie=1920

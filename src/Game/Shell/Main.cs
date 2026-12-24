@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Animals;
 using Terra.Game.Audio;
 using Terra.Game.Benchmark;
@@ -13,6 +14,7 @@ using Terra.Game.Play;
 using Terra.Game.Saves;
 using Terra.Game.Updates;
 using Terra.Game.World;
+using Terra.Play.Loading;
 using Terra.Play.Sight;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
@@ -32,58 +34,74 @@ namespace Terra.Game.Shell;
 public sealed partial class Main : Node3D
 {
     private readonly StartTimes _times = new();
-    private readonly Start _start;
-    private readonly Veil? _veil;
+    private Start _start = null!;
     private GameView? _game;
-
-    public Main()
-    {
-        _times.End("engine");
-        _start = Session.Take();
-        // The land and the views read only what the city sees, from the first picture on.
-        _veil = Veil.Of(_start.World);
-        _start = _start with { World = _veil?.First ?? _start.World };
-        CityLook.Begin(_start.World);
-        _times.End("rules");
-    }
 
     private SimWorld World => _start.World;
 
     public override void _Ready()
     {
-        if (MapPictures.Run(GetTree()))
+        if (!MapPictures.Run(GetTree()))
         {
-            return;
+            Passage.Build(this);
         }
-        Film.Begin(GetTree());
-        Film.Mark("ready");
+    }
+
+    /// <summary>
+    /// Makes the whole city in small steps. Nothing of it moves before all is there, so a part never reads another
+    /// part that is not there yet.
+    /// </summary>
+    /// <param name="tell">Hears which city comes, as soon as somebody knows it.</param>
+    internal IEnumerable<WorkStep> Build(Action<Start>? tell = null)
+    {
+        _times.End("engine");
+        var opening = Task.Run(() =>
+        {
+            // The land and the views read only what the city sees, from the first picture on.
+            var start = Session.Take();
+            var veil = Veil.Of(start.World);
+            return (Whole: start, Start: start with { World = veil?.First ?? start.World }, Veil: veil);
+        });
+        yield return new(LoadingBar.Rules, opening);
+        (var whole, _start, var veil) = opening.Result;
+        tell?.Invoke(whole);
+        CityLook.Begin(_start.World);
+        GameAudio.Follow(CityLook.Kind.Music!);
+        _times.End("rules");
+        yield return LoadingBar.Land;
         var capture = Arguments.Value("capture");
         var measure = Arguments.Value("measure");
         var hud = new Hud { Visible = !_start.IsTrip };
         AddChild(hud);
-        if (capture is null && measure is null && Arguments.Value("motion") is null)
-        {
-            // Before the world, because a thing of the world can sound from its first moment.
-            AddChild(new GameAudio(CityLook.Kind.Music!, key => hud.Say(Language.Texts[key])));
-        }
         AddChild(new Letters());
         AddChild(new Picture((key, quality) => hud.Say(Language.Texts[key, Language.Texts[$"quality.{quality}"]])));
         var dayLight = new DayLight(new WorldClock(() => _game?.Ticks ?? World.Now));
         AddChild(dayLight);
+        yield return LoadingBar.Land;
         if (Arguments.Value("cut-trees") is { } count)
         {
             CutTrees(int.Parse(count, CultureInfo.InvariantCulture), float.Parse(Arguments.Value("cut-ago") ?? "0", CultureInfo.InvariantCulture));
         }
-        var land = new LandView(World) { Winter = () => dayLight.Winter, Gilded = () => dayLight.Gilded };
+        var clock = Task.Run(() => GameView.ClockOf(_start, veil));
+        var reading = Task.Run(() => new LandView(World) { Winter = () => dayLight.Winter, Gilded = () => dayLight.Gilded });
+        yield return new(LoadingBar.Land, reading);
+        var land = reading.Result;
         AddChild(land);
+        foreach (var step in land.Build())
+        {
+            yield return step;
+        }
         dayLight.Ground = land.HeightAt;
         _times.End("land");
         var start = World.All<SimLand>()[0].Component.Start;
         var lamps = new LampLight(dayLight, land.MapSize);
         AddChild(lamps);
+        yield return LoadingBar.Land;
         var life = new WildLife(land, dayLight, _start.IsTrip ? 7 : null);
         AddChild(life);
+        yield return LoadingBar.Land;
         AddChild(new Soundscape(World, land, dayLight));
+        yield return LoadingBar.Land;
         AddChild(new Moments.Moments());
         var flight = Arguments.Value("fly") is { } fly ? Flight.Parse(fly) : null;
         var look = Arguments.Value("look") is { } text ? CameraView.Parse(text) : (CameraView?)null;
@@ -92,10 +110,19 @@ public sealed partial class Main : Node3D
             look is { } near ? near with { X = near.X + (start.X / 1000f), Z = near.Z + (start.Z / 1000f) }
             : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : CameraView.Saved(_start.Header.View, land.MapSize) ?? FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
-        AddChild(_game = new GameView(_start, _veil, land, camera, lamps, life));
+        yield return new(LoadingBar.City, clock);
+        AddChild(_game = new GameView(_start, clock.Result, land, camera, lamps, life));
+        foreach (var step in _game.Build())
+        {
+            yield return step;
+        }
         AddChild(new SightView(World, () => _game.Ticks));
+        yield return LoadingBar.City;
+        foreach (var step in land.Plant())
+        {
+            yield return step;
+        }
         _times.End("city");
-        Film.Mark("built");
         _times.PrintAfterFirstPicture(GetTree());
         if (_start.IsTrip)
         {
@@ -105,9 +132,6 @@ public sealed partial class Main : Node3D
         {
             AddChild(new StartMenu(camera));
         }
-
-        // The city must be on the disk before the window goes away.
-        GetTree().AutoAcceptQuit = false;
         if (Arguments.Value("clear-plants") is { } place)
         {
             // `--clear-plants=x,z,width,depth` shows the ground that a building will have.
@@ -128,29 +152,36 @@ public sealed partial class Main : Node3D
         {
             MotionCheck.StandStill(this, life);
             AddChild(new MotionCheck(land, camera, _game, center, trip, Arguments.Value("motion-folder") ?? "."));
-            return;
+            yield break;
         }
         if (capture is { } file)
         {
             AddChild(new Capture(file));
-            return;
+            yield break;
         }
         if (measure is { } seconds)
         {
             AddChild(new Measure(double.Parse(seconds, CultureInfo.InvariantCulture)));
-            return;
+            yield break;
         }
         if (flight is not null)
         {
             AddChild(new Flight(camera, flight, double.Parse(Arguments.Value("seconds") ?? "20", CultureInfo.InvariantCulture)));
-            return;
+            yield break;
         }
         AddChild(new UpdateChecker());
     }
 
+    /// <summary>The player sees the city, so its time begins.</summary>
+    internal void Release()
+    {
+        _game?.Clock.Release();
+        SoundSwitch.Greet();
+    }
+
     public override void _Notification(int what)
     {
-        if (what == NotificationWMCloseRequest)
+        if (what == NotificationWMCloseRequest && !Passage.IsBusy)
         {
             _game?.Quit();
         }
@@ -158,8 +189,13 @@ public sealed partial class Main : Node3D
 
     // Godot 4.7 can wait for ever while it closes, when materials still wait for their background work: a worker goes to
     // sleep and nothing wakes it. This empty task is the last of that queue. When it is done, the queue is empty.
-    public override void _ExitTree() =>
-        WorkerThreadPool.WaitForTaskCompletion(WorkerThreadPool.AddTask(Callable.From(() => { })));
+    public override void _ExitTree()
+    {
+        if (!Session.IsChanging)
+        {
+            WorkerThreadPool.WaitForTaskCompletion(WorkerThreadPool.AddTask(Callable.From(() => { })));
+        }
+    }
 
     // `--cut-trees=200 --cut-ago=2.5` cuts the nearest trees some years ago, before the first frame. It shows the stumps and
     // the young trees in a picture.

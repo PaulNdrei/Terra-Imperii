@@ -69,7 +69,7 @@ internal static class Session
         return city;
     }
 
-    /// <summary>The game of the scene that begins now.</summary>
+    /// <summary>The game of the scene that begins now. Any thread can call it.</summary>
     public static Start Take()
     {
         var start = _next;
@@ -144,16 +144,11 @@ internal static class Session
         return true;
     }
 
-    /// <summary>Changes the scene. Without a game, it goes to the start menu.</summary>
-    public static void Go(SceneTree tree, Start? next)
+    /// <summary>The next scene has this game. Only <see cref="Terra.Game.Curtains.Passage"/> changes the scene.</summary>
+    public static void Prepare(Start next)
     {
-        if (Closing.HasBegun)
-        {
-            return;
-        }
-        _next = next ?? Menu();
-        Together.KeepOnly(_next.Turns);
-        tree.ReloadCurrentScene();
+        _next = next;
+        Together.KeepOnly(next.Turns);
     }
 
     // The options of `Demo` make the city of a picture or a test. `--save=file.terra` opens a save, for a picture of a
@@ -186,8 +181,8 @@ internal static class Session
         return Path.Combine(own, "saves");
     }
 
-    // The last city of the player lives behind the menu.
-    private static Start Menu() => Folder.OpenNewest([]) is { } save
+    /// <summary>The start menu. The last city of the player lives behind it.</summary>
+    public static Start Menu() => Folder.OpenNewest([]) is { } save
         ? new(save.World, save.Header with { Speed = 1 }, true)
         : New(OfOptions()) with { IsMenu = true };
 }

@@ -122,6 +122,24 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         return IsSafe;
     }
 
+    /// <summary>The same, but the picture goes on while the disk works.</summary>
+    public async Task<bool> FinishSoftly()
+    {
+        for (var i = 0; ; i++)
+        {
+            while (_saver.IsBusy)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+            if (IsSafe || i == TriesAtTheEnd)
+            {
+                return IsSafe;
+            }
+            _picture ??= Photo(() => SmallPicture.Take(GetViewport()));
+            SaveByItself();
+        }
+    }
+
     /// <summary>The city of this moment, for a new scene with another language.</summary>
     public Start Now() => new(play.Clock.Whole.Copy([]), Header(), File: _saver.FileOf(play.Clock.Whole), SavedWish: Saved.Wish);
 

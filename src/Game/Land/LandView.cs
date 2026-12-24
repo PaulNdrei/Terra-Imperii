@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Water;
 using Terra.Game.World;
+using Terra.Play.Loading;
 using Terra.Sim.Buildings;
 using Terra.Play.Maps;
 using Terra.Play.Water;
@@ -21,11 +22,13 @@ public sealed partial class LandView : Node3D
     private readonly DitchHoles _ditches;
     private List<PlantedTree> _trees;
     private GroundCover? _cover;
+    private DetailWatch? _watch;
     private TrailView? _trails;
     private Outcrops? _outcrops;
     private ILookup<(int, int), PlantedTree>? _treesByPlace;
     private Dictionary<int, PlantedTree>? _treesById;
 
+    /// <summary>It reads the whole land, so call it on another thread. Then <see cref="Build"/> makes what the player sees.</summary>
     public LandView(SimWorld world)
     {
         _world = world;
@@ -111,7 +114,7 @@ public sealed partial class LandView : Node3D
     /// <summary>A building took the place of this large rock.</summary>
     internal bool IsRockGone(int entity) => _outcrops?.IsGone(entity) ?? false;
 
-    /// <summary>The shapes of the trees. It is there after the first frame.</summary>
+    /// <summary>The shapes of the trees. It is there when the land is built.</summary>
     internal ForestView Forest { get; private set; } = null!;
 
     /// <summary>The trees of the rules now. After a change it is a new list.</summary>
@@ -168,41 +171,86 @@ public sealed partial class LandView : Node3D
         return material;
     }
 
-    public override void _Ready()
+    /// <summary>
+    /// Makes the ground, the water and the plants, in small steps. The land must be in the scene. The plants need the
+    /// buildings, so <see cref="Plant"/> ends the work.
+    /// </summary>
+    internal IEnumerable<WorkStep> Build()
     {
+        const string part = LoadingBar.Land;
         _textures.Share();
-        var country = PlantedTrees.OfCountry(_relief);
+        yield return part;
         ShaderMaterial Material(string name) => Paint($"res://Land/{name}.gdshader");
-        var (ground, dug, grass) = (Material("terrain"), Material("terrain_ditch"), Material("grass"));
         ShaderMaterial Low(string name)
         {
             var material = Material(name);
             material.SetShaderParameter("is_low", true);
             return material;
         }
-        AddChild(_trails = new TrailView(_world, _relief.Land.Columns, _relief.Fords));
-        _ditches.Begin(TerrainMesh.Build(this, _relief, ground), ground, dug);
-        AddChild(Wet = new WetGround(_world, _relief, [ground, dug, grass]));
-        AddChild(new WarmUp(new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = dug }));
+        var (ground, dug, grass) = (Material("terrain"), Material("terrain_ditch"), Material("grass"));
+        yield return part;
         var water = Material("water");
-        AddChild(new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
-        var (foliage, changing, thinning, stone) = (Material("foliage"), Material("changing_foliage"), Material("thinning_foliage"), Material("stone"));
+        yield return part;
+        var (foliage, near, changing, thinning, stone) = (Material("foliage"), Material("near_foliage"), Material("changing_foliage"), Material("thinning_foliage"), Material("stone"));
+        yield return part;
+
+        // These need only the land, so other threads make them at the same time.
         var watch = new DetailWatch();
+        var shapes = Task.Run(() => Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")));
+        var country = Task.Run(() => PlantedTrees.OfCountry(_relief));
+        var woods = Task.Run(async () => new ForestView(_world, _relief, watch, foliage, near, changing, thinning, await country.ConfigureAwait(false)) { Winter = Winter });
+        var terrain = Task.Run(() => TerrainMesh.Build(_relief, ground));
+        var waters = Task.Run(() => new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
+        var wet = Task.Run(() => new WetGround(_world, _relief, [ground, dug, grass]).Prepare());
+        var trails = Task.Run(() => new TrailView(_world, _relief.Land.Columns, _relief.Fords).Prepare());
+        var rocks = Task.Run(() => new Outcrops(_world, _relief, stone));
+        var carpet = Task.Run(() => new GrassCarpet(_relief, grass));
+        var fords = Task.Run(() => new FordStones(_relief, stone));
+
         AddChild(watch);
+        AddChild(new WarmUp(new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = dug }));
         AddChild(new WarmUp([.. ((ShaderMaterial[])[changing, thinning]).Select(paint =>
             Scatter.Make(SmallMeshes.Bush(3), paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off))]));
-        _cover = new GroundCover(_relief, _kinds, _trees, country, [ground, dug, grass, water], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")), _textures.FlowWays);
+        yield return new(part, trails);
+        AddChild(_trails = trails.Result);
+        yield return new(part, terrain);
+        var made = terrain.Result;
+        AddChild(made.Ground);
+        _ditches.Begin(made.Pieces, ground, dug);
+        yield return new(part, wet);
+        AddChild(Wet = wet.Result);
+        yield return new(part, waters);
+        AddChild(waters.Result);
+        yield return new(part, Task.WhenAll(country, shapes));
+        _cover = new GroundCover(_relief, _kinds, _trees, country.Result, [ground, dug, grass, water], watch, shapes.Result, _textures.FlowWays);
         AddChild(_cover);
-        var forest = Forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, thinning, country) { Winter = Winter };
+        yield return new(part, woods);
+        var forest = Forest = woods.Result;
         forest.Changed += () =>
         {
             (_trees, _treesByPlace, _treesById) = (forest.Trees, null, null);
             _cover.Follow(_trees);
         };
         AddChild(forest);
+        yield return part;
         AddChild(new Regrowth(_world, forest, watch, foliage));
-        AddChild(_outcrops = new Outcrops(_world, _relief, stone));
-        AddChild(new GrassCarpet(_relief, grass));
-        AddChild(new FordStones(_relief, stone));
+        yield return new(part, rocks);
+        AddChild(_outcrops = rocks.Result);
+        yield return new(part, carpet);
+        AddChild(carpet.Result);
+        yield return new(part, fords);
+        AddChild(fords.Result);
+        yield return part;
+        foreach (var step in forest.Begin())
+        {
+            yield return step;
+        }
+        _watch = watch;
     }
+
+    /// <summary>
+    /// Makes the small plants, and gives each plant its detail for the camera. The buildings must be there, so no flower
+    /// stands in a field and then goes away.
+    /// </summary>
+    internal IEnumerable<WorkStep> Plant() => _cover!.Begin().Concat(_watch!.Begin());
 }

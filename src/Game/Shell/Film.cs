@@ -16,6 +16,7 @@ internal sealed partial class Film(string folder, bool hasPictures) : Node
 
     private static Film? _current;
     private readonly List<string> _lines = ["picture,milliseconds,mark"];
+    private readonly List<string> _steps = ["picture,part,milliseconds"];
     private readonly ConcurrentQueue<string> _marks = new();
     private readonly List<Task> _writes = [];
     private int _count;
@@ -25,16 +26,20 @@ internal sealed partial class Film(string folder, bool hasPictures) : Node
     {
     }
 
-    /// <summary>Begins at the first scene, and lives until the program ends.</summary>
-    public static void Begin(SceneTree tree)
+    /// <summary>The one of this program, or null without the option.</summary>
+    public static Film? Of()
     {
         if (_current is null && Arguments.Value("film") is { } folder)
         {
             Directory.CreateDirectory(folder);
-            _current = new Film(folder, Arguments.Value("film-pictures") == "yes") { Name = "Film", ProcessMode = ProcessModeEnum.Always };
-            tree.Root.CallDeferred(Node.MethodName.AddChild, _current);
+            _current = new Film(folder, Arguments.Value("film-pictures") == "yes");
         }
+        return _current;
     }
+
+    /// <summary>A step of the loading ended. The file `steps.csv` shows the long ones.</summary>
+    public static void Step(string part, double seconds) =>
+        _current?._steps.Add(string.Create(CultureInfo.InvariantCulture, $"{_current._count},{part},{seconds * 1000:F1}"));
 
     /// <summary>Writes a word beside the next picture.</summary>
     public static void Mark(string what) => _current?._marks.Enqueue(what);
@@ -46,6 +51,7 @@ internal sealed partial class Film(string folder, bool hasPictures) : Node
         RenderingServer.FramePostDraw -= Take;
         Task.WaitAll([.. _writes]);
         File.WriteAllLines(Path.Combine(folder, "pictures.csv"), _lines);
+        File.WriteAllLines(Path.Combine(folder, "steps.csv"), _steps);
     }
 
     private void Take()

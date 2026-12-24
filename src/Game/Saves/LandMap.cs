@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Interface;
 using Terra.Play.Maps;
 using Terra.Play.Maps.Drawing;
@@ -20,7 +21,7 @@ internal sealed partial class LandMap : PanelContainer
     private const float MarkSide = 44;
 
     // The part of the sheet that the first people see.
-    private const float KnownPart = 0.08f;
+    public const float KnownPart = 0.08f;
 
     // A player who types a number does not want a land for each digit.
     private const double Patience = 0.3;
@@ -188,6 +189,7 @@ internal sealed partial class LandMap : PanelContainer
         // The marks stay when only the style is another one.
         _marks.Modulate = _shown?.Land == key.Land ? _marks.Modulate : Colors.Transparent;
         (_picture.Texture, _picture.Modulate, _shown) = (texture, Colors.Transparent, key);
+        LandSheet.Keep(key.Land.Place, key.Land.Number, key.Style, texture);
         CoverUnknown();
         _marks.QueueRedraw();
     }

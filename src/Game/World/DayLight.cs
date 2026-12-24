@@ -9,9 +9,6 @@ namespace Terra.Game.World;
 /// </summary>
 public sealed partial class DayLight(WorldClock clock) : Node3D
 {
-    /// <summary>In the first frames, everything that appears later in the game shows once with no size or no light.</summary>
-    public const ulong WarmFrames = 8;
-
     private const float MoonLight = 0.5f;
     private static readonly Color MoonColor = new("9cb6ff");
 

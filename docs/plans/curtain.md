@@ -6,7 +6,7 @@
    time of a picture is over (`StepRun`), the bar that learns and never goes back (`LoadingBar`), and the choice of a tip.
 2. `src/Game/Shell/Passage` lives outside of the scene. It holds the curtain and the way: the curtain comes in, the
    world opens in a task, the old scene goes away in pieces, the new one is built in steps, it warms up, the curtain leaves.
-3. `Main`, `LandView` and `GameView` give their work as `IEnumerable<Step>`. A picture, a robot, a measure and a video
+3. `Main`, `LandView` and `GameView` give their work as `IEnumerable<WorkStep>`. A picture, a robot, a measure and a video
    run the same list at once, with no curtain. So there is one way to build a city.
 4. Heavy work without the scene (rules, meshes, pictures, models) runs in tasks. The rest is cut into pieces.
 5. The clock of the rules is held until the curtain opens. A shared city is not held, because the others wait for it.

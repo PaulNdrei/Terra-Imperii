@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Camera;
 using Terra.Game.Play;
 using Terra.Game.Saves;
@@ -76,7 +77,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
         }
         GetViewport().SetInputAsHandled();
         _isLeaving = true;
-        Session.Go(GetTree(), Session.TakeWaiting());
+        _ = Passage.Go(GetTree(), Session.TakeWaiting);
     }
 
     /// <summary>The player wants to go on: Esc, Enter, Space or a click.</summary>

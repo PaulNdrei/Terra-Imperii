@@ -9,13 +9,14 @@ namespace Terra.Game.Animals;
 /// A scene to look at the movements of the animals: `--animals=1` shows all, and `--animals=Walk,Eat` only some. Each
 /// movement has one line with each kind. Those that go walk or run in a circle. They stand on the nearest
 /// ground with no building, or at `--animals-at=30,-12`, in metres from the first village.
-/// `--animals-kinds=Ewe,Ram,Lamb` shows other animals.
+/// `--animals-kinds=Ewe,Ram,Lamb` shows other animals, and `--animals-bare=1` shows them without their wool.
 /// </summary>
 public sealed partial class AnimalDemo(LandView land, Vector2 center, string acts, Func<Vector2, bool> isBuilt) : Node3D
 {
     private const float Apart = 2.6f;
     private static readonly string[] Kinds = (Arguments.Value("animals-kinds") ?? "Stag,Doe,Fawn").Split(',');
     private readonly Act[] _acts = acts == "1" ? Enum.GetValues<Act>() : [.. acts.Split(',').Select(Enum.Parse<Act>)];
+    private readonly float _bare = Arguments.Value("animals-bare") is null ? 0 : 1;
     private Vector2 _middle;
     private HerdView? _herd;
     private double _time;
@@ -60,7 +61,7 @@ public sealed partial class AnimalDemo(LandView land, Vector2 center, string act
                 at = _middle + (new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * wide);
                 heading = angle + (Mathf.Pi / 2);
             }
-            _herd.Set(i, new(new(at.X, land.HeightAt(at.X, at.Y), at.Y), heading, 1, 1, _acts[row], Mathf.PosMod(turns, 1), 0, 0, 0));
+            _herd.Set(i, new(new(at.X, land.HeightAt(at.X, at.Y), at.Y), heading, 1, 1, _acts[row], Mathf.PosMod(turns, 1), 0, 0, 0, _bare));
         }
     }
 

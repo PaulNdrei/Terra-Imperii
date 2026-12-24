@@ -85,7 +85,7 @@ public static class Construction
         world.Remove<WorkDone>(site);
         world.Remove<Stock>(site);
         Open(world, site);
-        CityHistory.Built(world, Ownership.Of(world, site), world.Get<Building>(site).Type);
+        CityHistory.Built(world, Ownership.Of(world, site), world.Get<Building>(site));
     }
 
     /// <summary>Takes a site away. The goods that came stay on the ground. A demolition stops.</summary>

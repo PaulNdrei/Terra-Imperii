@@ -10,9 +10,9 @@ uniform bool is_photo = false;
 
 varying vec3 place;
 
-// The colors of the river, so that nobody sees a border at the mouth.
-const vec3 SHALLOW = vec3(0.38, 0.76, 0.70);
-const vec3 RIVER = vec3(0.17, 0.50, 0.52);
+// The colors of the river of the place, so that nobody sees a border at the mouth.
+uniform vec3 river_edge = vec3(0.53, 0.63, 0.49);
+uniform vec3 river_deep = vec3(0.14, 0.42, 0.39);
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -30,7 +30,7 @@ void fragment() {
 	// Over the river, the water of the river takes its place.
 	float river = is_photo ? 0.0 : smoothstep(0.0, 0.05, texture(shape_map, map_place(place.xz)).r);
 	vec2 waves = moving(place.xz, UV) * 0.7;
-	vec3 color = mix(SHALLOW, RIVER, 0.72) * (0.94 + 0.12 * texture(noise_map, place.xz / 9.0).g);
+	vec3 color = mix(river_edge, river_deep, 0.72) * (0.94 + 0.12 * texture(noise_map, place.xz / 9.0).g);
 	color = mix(color, vec3(dot(color, vec3(0.3, 0.5, 0.2))), winter() * 0.3);
 	vec3 body = painted(color);
 	vec3 up = vec3(waves.x, 1.0, waves.y);

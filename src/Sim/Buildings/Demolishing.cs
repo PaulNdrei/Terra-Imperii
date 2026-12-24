@@ -16,27 +16,30 @@ public static class Demolishing
         world.Has<Demolition>(building) ? (int)(Done(world, building) * 1000L / Work(world, building)) : 0;
 
     /// <summary>
-    /// The building of the new type in the place of the old one. The entrance stays, so that the roads still fit.
+    /// The new building in the place of the old one. The entrance stays, so that the roads still fit.
     /// </summary>
-    public static Building Successor(World world, Building old, BuildingType type, int city = Ownership.FirstCity)
+    public static Building Successor(World world, Building old, Design design, int city = Ownership.FirstCity)
     {
-        var next = Culture.Plan(world, type, 0, 0, old.Turn, city);
+        var next = Culture.Plan(world, design, 0, 0, old.Turn, city);
         return next with { Column = old.Entrance.C - next.Entrance.C, Row = old.Entrance.R - next.Entrance.R };
     }
 
-    /// <summary>Says if a building of this type fits in the place of the old one.</summary>
-    public static Refusal CheckReplace(World world, Entity old, BuildingType type)
+    /// <summary>Says if this building fits in the place of the old one.</summary>
+    public static Refusal CheckReplace(World world, Entity old, Design design)
     {
         if (!world.TryGet<Building>(old, out var building))
         {
             return Refusal.Gone;
         }
+        var city = Ownership.Of(world, old);
+        var next = Successor(world, building, design, city);
+
         // A farm needs a field, and a road or a canal has no door: the player places them by hand.
-        if (type == BuildingType.Farm || BuildingKinds.IsOpen(type) || building.Kind.Open || building.Type == type)
+        if (design.Type == BuildingType.Farm || BuildingKinds.IsOpen(design.Type) || building.Kind.Open || (building.Type, building.Builders) == (next.Type, next.Builders))
         {
             return Refusal.WrongPlace;
         }
-        return Placement.Check(world, Successor(world, building, type, Ownership.Of(world, old)), Ownership.Of(world, old), old);
+        return Placement.Check(world, next, city, old);
     }
 
     internal static Refusal Start(World world, Entity entity, Building? next)
@@ -124,7 +127,7 @@ public static class Demolishing
         }
         else if (city == Ownership.FirstCity)
         {
-            world.Set(world.Create(), new RefusedOrder(world.Now, new Replace(entity.Id, next.Type), refusal));
+            world.Set(world.Create(), new RefusedOrder(world.Now, new Replace(entity.Id, next.Type, next.Builders), refusal));
         }
     }
 

@@ -3,6 +3,7 @@ using Terra.Game.Buildings;
 using Terra.Game.Farms;
 using Terra.Game.Land;
 using Terra.Game.World;
+using Terra.Play.Maps;
 using Terra.Play.Water;
 using Terra.Sim.Buildings;
 using Terra.Sim.Terrain;
@@ -38,6 +39,7 @@ internal sealed partial class CanalView : Node3D
     {
         (_world, _land, _paints) = (world, land, paints);
         (_bank, _water) = (land.Paint("res://Water/bank.gdshader"), land.Paint("res://Water/canal_water.gdshader"));
+        WaterView.Paint(_water, WaterLook.Of(NewGame.MapOf(land.Ground)));
         AddChild(new WarmUp(new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = _bank }, new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = _water }));
     }
 

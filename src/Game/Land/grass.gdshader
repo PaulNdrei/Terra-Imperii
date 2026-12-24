@@ -24,7 +24,7 @@ void vertex() {
 
 	// No grass on sand, stone or wet ground, and only little of it under the trees.
 	float grows = (1.0 - smoothstep(0.25, 0.5, ground.r)) * (1.0 - smoothstep(0.2, 0.45, ground.g));
-	grows *= (1.0 - smoothstep(-0.9, -0.4, shape.r)) * (1.0 - 0.6 * smoothstep(0.3, 0.9, forest));
+	grows *= (1.0 - smoothstep(-0.6, -0.3, shape.r)) * (1.0 - 0.6 * smoothstep(0.3, 0.9, forest));
 	grows *= 1.0 - smoothstep(0.2, 0.5, wood.b);
 	grows *= smoothstep(0.32, 0.52, patches + any * 0.18);
 	float far = distance(vec3(root.x, shape.g, root.y), CAMERA_POSITION_WORLD);

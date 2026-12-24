@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
@@ -25,7 +26,7 @@ internal static class OrderFormat
         switch (order)
         {
             case PlaceBuilding place:
-                Start(to, 1, (int)place.Type, place.Column, place.Row, place.Turn);
+                Start(to, 1, (int)place.Type, place.Column, place.Row, place.Turn, Number(place.Builders));
                 break;
             case PlaceFarm farm:
                 Start(to, 2, farm.Column, farm.Row, farm.Turn);
@@ -42,7 +43,7 @@ internal static class OrderFormat
                 Start(to, 5, demolish.Building);
                 break;
             case Replace replace:
-                Start(to, 6, replace.Building, (int)replace.Type);
+                Start(to, 6, replace.Building, (int)replace.Type, Number(replace.Builders));
                 break;
             case AssignJob assign:
                 Start(to, 7, assign.Person, assign.Workplace);
@@ -103,12 +104,12 @@ internal static class OrderFormat
         var kind = from.Byte();
         return kind switch
         {
-            1 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int()),
+            1 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int(), People(from)),
             2 => new PlaceFarm(from.Int(), from.Int(), from.Int(), Cells(from)),
             3 => new PlaceRoad(Cells(from)),
             4 => new CancelSite(from.Int()),
             5 => new Demolish(from.Int()),
-            6 => new Replace(from.Int(), Known<BuildingType>(from)),
+            6 => new Replace(from.Int(), Known<BuildingType>(from), People(from)),
             7 => new AssignJob(from.Int(), from.Int()),
             8 => new LeaveJob(from.Int()),
             9 => new Send(from.Int(), new(Known<ErrandKind>(from), from.Int(), from.Int(), Known<Good>(from), from.Int())),
@@ -129,6 +130,12 @@ internal static class OrderFormat
     }
 
     private static Act Act(ByteReader from) => new(Known<Deed>(from), from.Int(), Known<Good>(from), from.Int());
+
+    // The number 0 is for the own way of the city.
+    private static int Number(Civilization? people) => people is { } known ? (int)known + 1 : 0;
+
+    private static Civilization? People(ByteReader from) => from.Count(byte.MaxValue + 1) is var number && number == 0 ? null
+        : Enum.IsDefined((Civilization)(number - 1)) ? (Civilization)(number - 1) : throw new DamagedException("This people is not known.");
 
     private static T Known<T>(ByteReader from)
         where T : struct, Enum =>

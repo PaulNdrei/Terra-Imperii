@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Water;
 using Terra.Game.World;
+using Terra.Play.Maps;
 using Terra.Play.Water;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -149,12 +150,13 @@ public sealed partial class LandView : Node3D
         _ditches.Begin(TerrainMesh.Build(this, _relief, ground), ground, dug);
         AddChild(Wet = new WetGround(_world, _relief, [ground, dug, grass]));
         AddChild(new WarmUp(new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = dug }));
-        WaterMesh.Build(this, _relief, Material("water"));
+        var water = Material("water");
+        AddChild(new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
         var (foliage, changing, stone) = (Material("foliage"), Material("changing_foliage"), Material("stone"));
         var watch = new DetailWatch();
         AddChild(watch);
         AddChild(new WarmUp(Scatter.Make(SmallMeshes.Bush(3), changing, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off)));
-        _cover = new GroundCover(_relief, _trees, country, [ground, dug, grass], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")));
+        _cover = new GroundCover(_relief, _trees, country, [ground, dug, grass, water], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")), _textures.FlowWays);
         AddChild(_cover);
         var forest = Forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, country) { Winter = Winter };
         forest.Changed += () =>

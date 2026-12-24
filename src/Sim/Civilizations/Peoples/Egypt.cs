@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Sim.Civilizations.Peoples;
 
@@ -32,5 +33,6 @@ internal static class Egypt
         },
 
         // The Egyptian names, such as Waset for Thebes.
-        ["Waset", "Iunu", "Khemenu", "Nekheb", "Iunet", "Nekhen", "Tjenu"]);
+        ["Waset", "Iunu", "Khemenu", "Nekheb", "Iunet", "Nekhen", "Tjenu"],
+        EgyptianBook.Rows);
 }

@@ -72,7 +72,22 @@ internal static class SaveSteps
         // 16: a traveller says why nobody comes. An old city waits a season for the first one.
         _ => { },
 
-        // 17: rain, canals and the water of each plot. An old city keeps the land where every field has enough.
+        // 17: a city can build in the way of another people that taught it. Before, each order was for the own way,
+        // and the history had only own buildings.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Orders.PlaceBuilding", "Builders", _ => null);
+            saved.AddField("Terra.Sim.Orders.Replace", "Builders", _ => null);
+
+            // A save from before the history has no mark.
+            const string Mark = "Terra.Sim.History.Mark";
+            if (saved.Kinds.Any(kind => kind.Name == Mark))
+            {
+                saved.AddField(Mark, "Builders", _ => null);
+            }
+        },
+
+        // 18: rain, canals and the water of each plot. An old city keeps the land where every field has enough.
         save =>
         {
             save.AddField("Terra.Sim.Farming.Plot", "Water", _ => 100L);

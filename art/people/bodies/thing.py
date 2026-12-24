@@ -4,6 +4,7 @@ import math
 
 import numpy as np
 
+from kit.bar import is_flat, rings_along
 from kit.mesh import FIXED, Skin, ellipse
 
 
@@ -27,9 +28,17 @@ class Thing:
         rings = [[p + (side * math.cos(t) + other * math.sin(t)) * s for t in turn] for p, s in ((a, r), (b, r2 or r))]
         self.loft(rings, color, start=True, end=True, crease=(0, 1))
 
+    def bar(self, points, size, color, sides=6, closed=False, up=None, ends=True):
+        """One bent piece along a path: a rope, a border, a bow. `rings_along` explains the sizes and `up`.
+
+        Use it for each thing that has no joint in the real world. A chain of `rod` shows cracks.
+        """
+        rings, corners = rings_along(points, size, sides, closed, up)
+        ends = ends and not closed
+        self.loft(rings, color, start=ends, end=ends, crease=corners, loop=closed, ribs=is_flat(size))
+
     def path(self, points, r, color, sides=4):
-        for a, b in zip(points, points[1:]):
-            self.rod(a, b, r, color, sides)
+        self.bar(points, r, color, sides)
 
     def lathe(self, profile, color, sides=9, at=(0, 0, 0), **more):
         rings = [ellipse(sides, r, r, at[0], at[1], at[2] + z) for r, z in profile]

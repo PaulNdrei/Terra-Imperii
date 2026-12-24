@@ -4,7 +4,9 @@ using Terra.Game.Land;
 using Terra.Game.World;
 using Terra.Play.Cities;
 using Terra.Play.Details;
+using Terra.Play.Goods;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
@@ -121,6 +123,7 @@ internal sealed partial class GoodsView : Node3D
                 }
             }
         }
+        ShowStalls();
         foreach (var (mesh, places) in before.Where(site => !_world.Has<Site>(new(site.Key)) && _world.Has<Building>(new(site.Key))).SelectMany(site => site.Value).Where(item => item.Places.Length > 0))
         {
             AddChild(new UsedGoods(mesh, places, Values, _paints));
@@ -174,6 +177,25 @@ internal sealed partial class GoodsView : Node3D
     /// <param name="reach">How far to look, in metres.</param>
     public IEnumerable<(Transform3D ToStack, Aabb Room)> Near(Vector3 place, float reach) =>
         _stacks.Where(stack => stack.Room.Grow(reach).HasPoint(stack.ToStack * place) && !stack.Room.HasPoint(stack.ToStack * (place with { Y = 0.1f })));
+
+    // A market has no store. It shows a little of what its city has, and an empty table says that there is none.
+    private void ShowStalls()
+    {
+        foreach (var (entity, building) in _world.All<Building>())
+        {
+            if (building.Type != BuildingType.Market || !_city.Views.TryGetValue(entity.Id, out var view) || !view.IsReady)
+            {
+                continue;
+            }
+            var all = CityGoods.Of(_world, Ownership.Of(_world, entity));
+            foreach (var good in StockPlaces.OnStalls.Where(good => all[good] > 0 && view.Model.Stock.Has(good)))
+            {
+                var look = GoodLooks.Of(good, building.Builders);
+                var shelf = view.Model.Stock.Of(good, false);
+                Put(look, Math.Min(all[good], shelf.Most(look)), entity.Id, view.Transform * shelf.Place, shelf.Form, false, _isVeiled && view.IsForeign);
+            }
+        }
+    }
 
     private void Remember(GoodLook look, int amount, int seed, Transform3D at, Form form)
     {

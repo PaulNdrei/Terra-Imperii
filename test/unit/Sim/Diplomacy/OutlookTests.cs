@@ -110,6 +110,13 @@ public sealed class OutlookTests
                     town.Order(new AnswerMessenger(waiting.Entity.Id, journey.Choices[0]));
                 }
             }
+
+            // People walk around freely, so one of them can really see it after a day. Then it is no secret any more.
+            if (hasFog && i % 200 == 0 && Outlook.Buildings(games[0].Town.World, games[0].City, Ours).Any(item => item.Building.Row == 104))
+            {
+                Assert.True(i > Day, $"The neighbor saw it after {i} ticks.");
+                break;
+            }
             isSame = i % 200 != 0 || State(0) == State(1);
         }
         Assert.Equal(hasFog, isSame);

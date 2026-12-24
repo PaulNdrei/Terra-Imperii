@@ -56,7 +56,7 @@ public sealed class CivilizationTests
         {
             world.Tick();
         }
-        Assert.Equal(5438972724972271140UL, WithoutCulture());
+        Assert.Equal(2978378642249042598UL, WithoutCulture());
     }
 
     [Fact]

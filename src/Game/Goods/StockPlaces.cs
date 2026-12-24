@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 
@@ -14,7 +15,7 @@ namespace Terra.Game.Goods;
 internal readonly record struct Shelf(Transform3D Place, Form Form, int Blocks, bool OnGround)
 {
     /// <summary>More units have no room, so the picture leaves them out.</summary>
-    public int Most(Good good) => Stacks.Most(good, Form) * Blocks;
+    public int Most(GoodLook look) => Stacks.Most(look, Form) * Blocks;
 }
 
 /// <summary>What the places of the goods must know about a building, in the space of its site.</summary>
@@ -39,8 +40,7 @@ internal static class StockPlaces
     private static readonly Form StoreSacks = new(6, 3, 2, Units: 3);
     private static readonly Form StoreBread = new(4, 2, 2);
     private static readonly Form StoreBundles = new(2, 2, 2, Units: 10);
-    private static readonly Form FoldBundles = new(5, 2, 2, Units: 2);
-    private static readonly Form FewClothes = new(3, 1, 1);
+    private static readonly Form FoldBundles = new(3, 2, 2, Units: 4);
     private static readonly Form StoreTools = new(1, 5, 16);
     private static readonly Form CourtWood = new(7, 1, 7, true, Units: 2);
     private static readonly Form CourtStone = new(6, 1, 4, Units: 4);
@@ -83,15 +83,16 @@ internal static class StockPlaces
         Good.Spear => [FewSpears],
         Good.Sword or Good.Sling or Good.Shield => [FewArms],
         Good.Wool => [StoreBundles, FoldBundles, FourPieces],
-        Good.Clothes => [StoreBundles, FewClothes],
+        Good.Clothes => [StoreBundles, FourPieces],
         _ => [],
     };
 
-    public static Shelf Of(Rooms rooms, Good good, bool isSite)
+    /// <param name="builders">The people who built it. Their own look of a good can have another pile.</param>
+    public static Shelf Of(Rooms rooms, Civilization builders, Good good, bool isSite)
     {
         if (isSite)
         {
-            return Site(rooms, good);
+            return Site(rooms, builders, good);
         }
         if (rooms.Type == BuildingType.Market)
         {
@@ -115,7 +116,7 @@ internal static class StockPlaces
             };
             return new(place, HomeWood, 1, true);
         }
-        return Inside(rooms, good);
+        return Inside(rooms, builders, good);
     }
 
     // The two empty tables of `market.py`: food on the one, tools and water on the other one. The numbers of a stall are
@@ -171,7 +172,7 @@ internal static class StockPlaces
     };
 
     // At the front, where the carriers come from and where no rope is. The stones lie beside the wood.
-    private static Shelf Site(Rooms rooms, Good good)
+    private static Shelf Site(Rooms rooms, Civilization builders, Good good)
     {
         // The scaffold of the bakery stands at the right, and the well fills its whole site.
         var (left, front) = rooms.Model switch
@@ -184,11 +185,11 @@ internal static class StockPlaces
         };
         var ground = rooms.Ground;
         var x = good == Good.Stone ? Mathf.Max(ground.End.X - 4.05f, ground.Position.X + 1.2f) : ground.End.X - 1.4f;
-        return new(At(x - left, 0, ground.End.Y + front, 0), good == Good.Stone ? SiteStone : Stacks.Loose(good), 1, true);
+        return new(At(x - left, 0, ground.End.Y + front, 0), good == Good.Stone ? SiteStone : GoodLooks.Of(good, builders).Loose, 1, true);
     }
 
     // These places are in the space of the model, so they stay between its things when the model has another size.
-    private static Shelf Inside(Rooms rooms, Good good)
+    private static Shelf Inside(Rooms rooms, Civilization builders, Good good)
     {
         var (x, y, z, turn, form) = (rooms.Model, good) switch
         {
@@ -203,9 +204,9 @@ internal static class StockPlaces
             ("mill", Good.Flour) => (3.85f, 0.12f, 1.12f, 0, MillFlour),
             ("farm-house", Good.Grain) => (2.95f, 0.06f, -0.3f, Quarter, FarmSacks),
             ("farm-house", Good.Tool) => (2.68f, 0.06f, 2.2f, Quarter, FewTools),
-            ("farm-house", Good.Wool) => (2.95f, 0.06f, -0.3f, Quarter, FoldBundles),
-            ("bakery", Good.Wool) => (3.5f, 0.12f, -2.5f, 0, FourPieces),
-            ("bakery", Good.Clothes) => (3.85f, 0.12f, 1.1f, Quarter, FewClothes),
+            ("sheepfold", Good.Wool) => (-5.15f, 0.13f, -2.46f, 0, FoldBundles),
+            ("weaver", Good.Wool) => (0.82f, 0.13f, -2.2f, 0, FourPieces),
+            ("weaver", Good.Clothes) => (-0.45f, 0.13f, -2.2f, 0, FourPieces),
             ("quarry", Good.Stone) => (0.2f, 0.02f, 3.25f, 0, QuarryStone),
             ("quarry", Good.Tool) => (-2.4f, 0.02f, 3.3f, 0, FewTools),
             ("wood-camp", Good.Tool) => (-0.55f, 0.02f, -0.75f, 0, FewTools),
@@ -223,7 +224,7 @@ internal static class StockPlaces
             ("egypt/bakery", Good.Flour) => (-3.91f, 0.1f, -2.36f, 0, FourPieces),
             ("egypt/bakery", Good.Water) => (-2.23f, 0.1f, -2.46f, 0, FourPieces),
             ("egypt/bakery", Good.Bread) => (-4.41f, 0.1f, 1.7f, 0, BakeryBread),
-            _ => (0, float.NaN, 0, 0, Stacks.Loose(good)),
+            _ => (0, float.NaN, 0, 0, GoodLooks.Of(good, builders).Loose),
         };
         return new(float.IsNaN(y) ? At(rooms.Store.X, rooms.Store.Y, rooms.Store.Z, 0) : new(new Basis(Vector3.Up, turn), rooms.Fit * new Vector3(x, y, z)), form, 1, false);
     }

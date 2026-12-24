@@ -60,13 +60,9 @@ public sealed class MoodSystem : ISystem
         {
             Add(MoodCause.Hungry, needs.Food == 0 ? -50 : -35);
         }
-        else if (needs.LastMeal == Good.Bread)
+        else if (GoodKinds.Of(needs.LastMeal).Meal is { } meal)
         {
-            Add(MoodCause.Bread, 10);
-        }
-        else
-        {
-            Add(MoodCause.Porridge, -5);
+            Add(meal.Cause, meal.Mood);
         }
         if (needs.Sleep < Tired)
         {

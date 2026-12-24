@@ -43,7 +43,7 @@ public sealed class PeopleKind
         _kinds = [.. types.Select(type => buildings.Find(type) ?? BuildingKinds.Shared(type))];
         (Buildings, Towns, Book) = ([.. buildings], towns, book);
         _rows = [.. Enum.GetValues<Piece>().Select(piece => book.SingleOrDefault(row => row.Piece == piece))];
-        FoodChain = Chain(Maker(Good.Bread) is null ? Good.Grain : Good.Bread);
+        FoodChain = BestChain();
     }
 
     /// <summary>In the order of the types.</summary>
@@ -61,7 +61,18 @@ public sealed class PeopleKind
     /// The workplaces between the field and the meal, such as the farm, the mill and the bakery. The last one makes the
     /// food. The well is not one of them, because each city needs it for its people.
     /// </summary>
-    public IReadOnlyList<BuildingType> FoodChain { get; }
+    public IReadOnlyList<BuildingType> FoodChain { get; private set; }
+
+    /// <summary>The table of the peoples says it once, because the row of a good names the peoples who grow it.</summary>
+    internal void Grow(Good crop)
+    {
+        var farm = (int)BuildingType.Farm;
+        if (_kinds[farm].Gathers == BuildingKinds.Shared(BuildingType.Farm).Gathers && _kinds[farm].Gathers != crop)
+        {
+            _kinds[farm] = _kinds[farm] with { Gathers = crop };
+            FoodChain = BestChain();
+        }
+    }
 
     /// <summary>How they learn the piece, or null when they cannot find it alone.</summary>
     public BookRow? Row(Piece piece) => _rows[(int)piece];
@@ -78,11 +89,15 @@ public sealed class PeopleKind
     public BuildingType? Maker(Good good) => Buildings.Select(type => (BuildingType?)type).FirstOrDefault(type => Makes(Of(type!.Value), good));
 
     /// <summary>They eat, drink or wear it, work with it or build with it. The flour of another people is worth nothing to them.</summary>
-    public bool Uses(Good good) => good is Good.Bread or Good.Grain or Good.Water or Good.Tool
-        || (good == Good.Clothes && Maker(good) is not null)
+    public bool Uses(Good good) => good is Good.Water or Good.Tool || GoodKinds.Of(good).Meal is not null
+        || (GoodKinds.Of(good).IsWorn && Maker(good) is not null)
         || Buildings.Any(type => Of(type) is var kind && (kind.Cost[good] > 0 || kind.Recipe?.In[good] > 0));
 
     private static bool Makes(BuildingKind kind, Good good) => kind.Recipe?.Out == good || kind.Gathers == good;
+
+    // The best food that these people make from the field on. Bread is no help when nobody grows its grain.
+    private List<BuildingType> BestChain() =>
+        GoodKinds.Foods.Select(Chain).FirstOrDefault(chain => chain.Contains(BuildingType.Farm)) ?? [];
 
     // The makers of the good and of all that it needs, the first work first.
     private List<BuildingType> Chain(Good good)

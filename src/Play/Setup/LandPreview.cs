@@ -10,7 +10,7 @@ namespace Terra.Play.Setup;
 public readonly record struct Spot(double East, double South);
 
 /// <summary>The land of a game before it begins: its drawing, and where each city starts.</summary>
-/// <param name="Drawing">It draws the land in each style, and says where the water is.</param>
+/// <param name="Drawing">It draws the land in each style, and says what a mark may cover.</param>
 /// <param name="Mine">The first huts of the player.</param>
 /// <param name="Neighbor">Where another city would start, or null for a land with no room for it.</param>
 public sealed record LandPreview(LandDrawing Drawing, Spot Mine, Spot? Neighbor)

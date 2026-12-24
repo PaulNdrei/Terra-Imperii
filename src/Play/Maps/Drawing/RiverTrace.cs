@@ -68,7 +68,7 @@ internal sealed record RiverTrace(IReadOnlyList<Vector2> Line, bool HasSource, b
 
     private static RiverTrace Finish(Land land, List<int> way)
     {
-        const float outside = 0.03f;
+        const float outside = 0.045f;
         var side = land.Columns + 1;
         int WaterAt(int place) => land.CornerWater(place % side, place / side);
         if (WaterAt(way[0]) < WaterAt(way[^1]))

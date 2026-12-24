@@ -19,7 +19,7 @@ public readonly record struct Box(double Left, double Top, double Right, double 
 public readonly record struct MarkPlace(double X, double Y, bool IsBeside, Box Mark, Box Name);
 
 /// <summary>
-/// Finds a place for the mark and the name of each city on the map of a new game. They hide no river, no other city, no
+/// Finds a place for the mark and the name of each city on the map of a new game. They hide no river, no stone, no other city, no
 /// other name and no true place.
 /// </summary>
 public static class MarkPlaces
@@ -43,7 +43,7 @@ public static class MarkPlaces
     // What a place costs. A covered thing costs more than any way.
     private const double Covered = 1_000;
     private const double OffTheLand = 200;
-    private const double OnRiver = 300;
+    private const double OnKept = 300;
     private const double MarkOnSea = 100;
     private const double NameOnSea = 10;
     private const double OtherSide = 4;
@@ -52,8 +52,8 @@ public static class MarkPlaces
     /// <summary>The places, in the order of the cities. The first ones choose first.</summary>
     /// <param name="cities">The true place of each city, and the width of its name.</param>
     /// <param name="side">The side of the map.</param>
-    /// <param name="water">The sea and the rivers of the land.</param>
-    public static IReadOnlyList<MarkPlace> Of(IReadOnlyList<(double X, double Y, double Width)> cities, double side, MapWater water)
+    /// <param name="room">What a mark may cover.</param>
+    public static IReadOnlyList<MarkPlace> Of(IReadOnlyList<(double X, double Y, double Width)> cities, double side, MapRoom room)
     {
         Box[] dots = [.. cities.Select(city => new Box(city.X - Dot - 1, city.Y - Dot - 1, city.X + Dot + 1, city.Y + Dot + 1))];
         List<MarkPlace> places = [];
@@ -64,10 +64,10 @@ public static class MarkPlaces
                 var (mark, name) = (place.Mark, place.Name);
                 var covered = dots.Where((_, i) => i != at || place.IsBeside).Count(dot => dot.Meets(mark) || dot.Meets(name))
                     + places.Count(other => other.Mark.Meets(mark) || other.Mark.Meets(name) || other.Name.Meets(mark) || other.Name.Meets(name));
-                var (onMark, onName) = (In(water, mark, side), In(water, name, side));
+                var (onMark, onName) = (In(room, mark, side), In(room, name, side));
                 return (covered * Covered) + (mark.IsInside(0, side) && name.IsInside(0, side) ? 0 : Covered)
                     + (mark.IsInside(LandDrawing.Rim * side, (1 - LandDrawing.Rim) * side) && name.IsInside(LandDrawing.Rim * side, (1 - LandDrawing.Rim) * side) ? 0 : OffTheLand)
-                    + (onMark.River + onName.River is var river and > 0 ? OnRiver * (1 + river) : 0) + (MarkOnSea * onMark.Sea) + (NameOnSea * onName.Sea)
+                    + (onMark.Kept + onName.Kept is var kept and > 0 ? OnKept * (1 + kept) : 0) + (MarkOnSea * onMark.Sea) + (NameOnSea * onName.Sea)
                     + (place.IsBeside ? Beside : 0) + Math.Sqrt(Math.Pow(place.X - city.X, 2) + Math.Pow(place.Y - city.Y, 2));
             }
             places.Add(Feet(city.X, city.Y)
@@ -77,7 +77,7 @@ public static class MarkPlaces
         return places;
     }
 
-    private static (double River, double Sea) In(MapWater water, Box box, double side) => water.In(box.Left / side, box.Top / side, box.Right / side, box.Bottom / side);
+    private static (double Kept, double Sea) In(MapRoom room, Box box, double side) => room.In(box.Left / side, box.Top / side, box.Right / side, box.Bottom / side);
 
     private static Box MarkAt(double x, double y) => new(x - HalfWidth, y - Height, x + HalfWidth, y + BelowFoot);
 

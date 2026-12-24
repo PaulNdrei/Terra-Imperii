@@ -11,18 +11,18 @@ public sealed class MarkPlaceTests
 {
     // The smallest map of the page, and the widest name in the two languages with its outline.
     private const double Side = 320;
-    private const double Widest = 118;
-    private const double Short = 48;
+    private const double Widest = 120;
+    private const double Short = 50;
 
-    private static IReadOnlyList<MarkPlace> Check((double X, double Y, double Width)[] cities, MapWater water)
+    private static IReadOnlyList<MarkPlace> Check((double X, double Y, double Width)[] cities, MapRoom room)
     {
-        var places = MarkPlaces.Of(cities, Side, water);
+        var places = MarkPlaces.Of(cities, Side, room);
         List<Box> boxes = [.. places.SelectMany(place => (Box[])[place.Mark, place.Name])];
         foreach (var (at, box) in boxes.Index())
         {
             Assert.True(box.IsInside(0, Side), $"{box} leaves the map");
             Assert.DoesNotContain(boxes.Where((_, other) => other != at), box.Meets);
-            Assert.Equal(0, water.In(box.Left / Side, box.Top / Side, box.Right / Side, box.Bottom / Side).River);
+            Assert.Equal(0, room.In(box.Left / Side, box.Top / Side, box.Right / Side, box.Bottom / Side).Kept);
         }
         foreach (var (at, city) in cities.Index())
         {
@@ -35,9 +35,9 @@ public sealed class MarkPlaceTests
     [Fact]
     public void A_mark_stands_on_its_place_with_the_name_below_when_there_is_room()
     {
-        var place = Check([(200, 100, Short)], new LandDrawing(TestLand.Of((_, _) => Ground.Grass)).Water)[0];
+        var place = Check([(200, 100, Short)], new LandDrawing(TestLand.Of((_, _) => Ground.Grass)).Room)[0];
         Assert.Equal((200, 100, false), (place.X, place.Y, place.IsBeside));
-        Assert.Equal((176, 224), (place.Name.Left, place.Name.Right));
+        Assert.Equal((175, 225), (place.Name.Left, place.Name.Right));
         Assert.True(place.Name.Top > 100);
     }
 
@@ -48,7 +48,7 @@ public sealed class MarkPlaceTests
     [InlineData(280, 40, 290, 80)]
     [InlineData(280, 290, 250, 295)]
     public void Nothing_covers_a_river_a_name_or_another_city(double x, double y, double otherX, double otherY) =>
-        Check([(x, y, Short), (otherX, otherY, Widest)], new LandDrawing(TestLand.Coast()).Water);
+        Check([(x, y, Short), (otherX, otherY, Widest)], new LandDrawing(TestLand.Coast()).Room);
 
     [Fact]
     public void The_marks_are_clear_on_each_real_place()
@@ -56,7 +56,7 @@ public sealed class MarkPlaceTests
         foreach (var name in RealPlaces.Names)
         {
             var land = LandPreview.Of(GameChoices.At(name));
-            Check([(land.Mine.East * Side, land.Mine.South * Side, Short), (land.Neighbor!.Value.East * Side, land.Neighbor.Value.South * Side, Widest)], land.Drawing.Water);
+            Check([(land.Mine.East * Side, land.Mine.South * Side, Short), (land.Neighbor!.Value.East * Side, land.Neighbor.Value.South * Side, Widest)], land.Drawing.Room);
         }
     }
 }

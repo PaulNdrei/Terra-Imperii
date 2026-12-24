@@ -13,7 +13,7 @@ internal sealed partial class LandMap : PanelContainer
 {
     // The names of the cities.
     private const int Letters = 21;
-    private const int Outline = 3;
+    private const int Outline = 4;
 
     // The pixels of a mark, for a large screen, and its side on the page.
     private const int MarkPixels = 192;
@@ -231,7 +231,7 @@ internal sealed partial class LandMap : PanelContainer
         var places = MarkPlaces.Of(
             [.. cities.Select(city => (city.Spot.East * side, city.Spot.South * side, Math.Ceiling((double)Style.Title.GetStringSize(city.Name, HorizontalAlignment.Left, -1, Letters).X) + (2 * Outline)))],
             side,
-            land.Drawing.Water);
+            land.Drawing.Room);
         var shown = cities.Zip(places).Take(_wish().Neighbor is null ? 1 : cities.Count).ToArray();
         foreach (var (city, place) in shown)
         {

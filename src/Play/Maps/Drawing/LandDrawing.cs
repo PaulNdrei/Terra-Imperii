@@ -24,11 +24,11 @@ public sealed class LandDrawing
     public LandDrawing(World world)
     {
         _chart = new(world);
-        Water = new(_chart);
+        Room = new(_chart);
     }
 
-    /// <summary>Where the sea and the rivers are.</summary>
-    public MapWater Water { get; }
+    /// <summary>What a mark on the large map may cover.</summary>
+    public MapRoom Room { get; }
 
     /// <summary>The large map, as rows of red, green, blue and cover bytes from the north-west corner. Its worn edge covers less.</summary>
     public byte[] Large(MapStyle style, int side = LargeSide) => Draw(MapLook.Of(style), new(side, false));

@@ -107,11 +107,12 @@ internal static class WaterHand
             var dry = hand.At(hand.Chart.Dry, pixel);
             return (Vector3.Lerp(look.SeaNear, look.River, Math.Clamp((dry - 0.5f) * 2, 0, 1)), Math.Clamp((dry - 0.08f) * 5, 0, 1));
         });
-        var dryPart = line.FindLastIndex(place => hand.At(hand.Chart.Dry, place) >= 0.5f) + 1;
+        // A river can come to the coast from the side, so each bank ends at its own place.
+        int DryPart(List<Vector2> bank) => bank.FindLastIndex(place => hand.At(hand.Chart.Dry, place) >= 0.5f) + 1;
         var pen = hand.Frame.IsSmall ? 1.1f : 1.8f;
-        hand.Sheet.Ink(left[..dryPart], pen, look.Ink, 0.9f, 0.2f, 0.02f);
-        hand.Sheet.Ink(right[..dryPart], pen, look.Ink, 0.9f, 0.2f, 0.02f);
-        for (var i = line.Count / 3; !hand.Frame.IsSmall && i < dryPart - 14; i += (int)hand.Dice.Between(13, 26))
+        hand.Sheet.Ink(left[..DryPart(left)], pen, look.Ink, 0.9f, 0.2f, 0.02f);
+        hand.Sheet.Ink(right[..DryPart(right)], pen, look.Ink, 0.9f, 0.2f, 0.02f);
+        for (var i = line.Count / 3; !hand.Frame.IsSmall && i < DryPart(line) - 14; i += (int)hand.Dice.Between(13, 26))
         {
             hand.Sheet.Ink(line[i..(i + 8)], 0.9f, look.Water, 0.7f, 0.3f, 0.4f);
         }
@@ -123,7 +124,7 @@ internal static class WaterHand
         for (var i = 0; i < grains; i++)
         {
             var place = hand.Anywhere();
-            if (hand.At(hand.Chart.Dry, place) > 0.5f && hand.At(hand.Chart.Sand, place) > 0.35f && hand.Away(hand.Chart.Inland, place) > 4)
+            if (hand.At(hand.Chart.Dry, place) > 0.5f && hand.At(hand.Chart.Sand, place) > 0.35f && hand.Away(hand.Chart.Inland, place) > 4 && hand.Away(hand.Chart.FromRiver, place) > 14)
             {
                 hand.Sheet.Fill(Lines.Circle(place, hand.Dice.Between(0.7f, 1.15f) * hand.Frame.Unit, 6), hand.Look.Ink, 0.6f);
             }

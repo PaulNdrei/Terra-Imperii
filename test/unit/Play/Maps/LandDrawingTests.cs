@@ -98,12 +98,13 @@ public sealed class LandDrawingTests
     }
 
     [Fact]
-    public void The_water_tells_the_sea_from_a_river()
+    public void A_mark_knows_the_sea_the_rivers_and_the_stone()
     {
-        var water = new LandDrawing(TestLand.Coast()).Water;
-        Assert.Equal((0, 1), water.In(0.1, 0.1, 0.2, 0.2));
-        Assert.Equal((0, 0), water.In(0.6, 0.1, 0.8, 0.3));
-        Assert.True(water.In(0.6, 0.45, 0.7, 0.55).River > 0.1);
+        var room = new LandDrawing(TestLand.Of((x, y) => x < 0.3 ? Ground.Sea : Math.Abs(y - 0.5) < 0.02 ? Ground.River : x > 0.7 && x < 0.8 && y > 0.8 && y < 0.9 ? Ground.Stone : Ground.Grass)).Room;
+        Assert.Equal((0, 1), room.In(0.1, 0.1, 0.2, 0.2));
+        Assert.Equal((0, 0), room.In(0.6, 0.1, 0.8, 0.3));
+        Assert.True(room.In(0.6, 0.45, 0.7, 0.55).Kept > 0.1);
+        Assert.True(room.In(0.68, 0.76, 0.76, 0.84).Kept > 0.3);
     }
 
     [Fact]

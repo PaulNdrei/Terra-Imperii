@@ -69,6 +69,7 @@ RECIPES: dict[str, Recipe] = dict([
     single("splash", creatures.splash, 2, -1, 0.2),
     single("small-splash", lambda rng: creatures.splash(rng, 0.35), 3, -6, 0.15),
     single("axe", work.axe, 5, 3, 0.18),
+    placed("stone-on-trunk", work.stone_on_trunk, 5, 1, 0.16),
     single("pick", work.pick, 5, 2, 0.18),
     single("hammer", work.hammer, 5, 2, 0.16),
     single("footstep", work.footstep, 6, -3, 0.06),

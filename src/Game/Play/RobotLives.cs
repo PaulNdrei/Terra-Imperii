@@ -41,24 +41,23 @@ internal sealed partial class Robot
                 }
                 return true;
             case "catch":
-                // A pause, a look and a click. Somebody can walk behind a house before the pause, or a tree can hide the body, so it tries again.
-                for (var last = _passed + Number(words[2]); ;)
+                // The nearest one can be far from the picture, so the camera goes there first. After the pause, a tree or a
+                // house can still hide the body. Then it tries the next one a moment later.
+                for (var (last, turn) = (_passed + Number(words[2]), 0); ; turn++)
                 {
-                    await Until($"meets:{words[1]}", (float)(last - _passed));
+                    await Until($"{words[1]}", (float)(last - _passed));
+                    var all = Candidates(words[1]).ToList();
+                    play.Camera.GoTo(At(all[turn % all.Count].Id));
+                    await Seconds(0.8f);
                     await Pause(true);
                     await Seconds(0.5f);
-                    if (LifePlace(words[1]) is { } place)
+                    if (LifePlace(words[1]) is not null)
                     {
-                        play.Camera.GoTo(place);
-                        await Seconds(0.8f);
-                        if (LifePlace(words[1]) is not null)
+                        await Click("click", Place(words[1]));
+                        await Frames(8);
+                        if (play.Selection.Items is [var only] && play.World.Has<Citizen>(new(only)))
                         {
-                            await Click("click", Place(words[1]));
-                            await Frames(8);
-                            if (play.Selection.Items is [var only] && play.World.Has<Citizen>(new(only)))
-                            {
-                                return true;
-                            }
+                            return true;
                         }
                     }
                     await Pause(false);
@@ -108,24 +107,24 @@ internal sealed partial class Robot
     private Vector2? LifePlace(string what)
     {
         var world = play.World;
-        var found = what switch
-        {
-            "small-child" => world.Ours<Citizen>().Where(item => Body.Age(item.Component, world.Now) < 4 && !world.Has<Followed>(item.Entity) && Said(item.Entity.Id, "Born").Any()).Select(item => item.Entity).OrderBy(Off).FirstOrDefault(CanClick),
-            "told" => Told().OrderBy(Off).FirstOrDefault(CanClick),
-            "grave" => world.All<Grave>().Where(item => item.Component.IsLaid && world.Has<Position>(item.Entity)).Select(item => item.Entity).LastOrDefault(),
-            _ => default,
-        };
+        var found = what == "grave"
+            ? world.All<Grave>().Where(item => item.Component.IsLaid && world.Has<Position>(item.Entity)).Select(item => item.Entity).LastOrDefault()
+            : Candidates(what).FirstOrDefault(CanClick);
         return found.Id == 0 ? null : shown(found.Id) is { } drawn ? new(drawn.X, drawn.Z) : world.Get<Position>(found) is var at ? new(at.X / 1000f, at.Z / 1000f) : null;
     }
 
+    private IEnumerable<Entity> Candidates(string what) => (what == "told" ? Told() : play.World.Ours<Citizen>()
+        .Where(item => Body.Age(item.Component, play.World.Now) < 4 && !play.World.Has<Followed>(item.Entity) && Said(item.Entity.Id, "Born").Any())
+        .Select(item => item.Entity)).OrderBy(Off);
+
     private float Off(Entity person) => At(person.Id).DistanceTo(play.Camera.Target);
 
-    // `meets:small-child` (this place exists), `told`, `followed:3` (so many people have the mark), `aged:15` (one of them has this age), and
+    // `meets:grave` (this place exists), `small-child`, `told`, `followed:3` (so many people have the mark), `aged:15` (one of them has this age), and
     // `reads:Worked`: the open panel says this event of the selected life.
     private bool? Story(string[] parts, int number) => parts[0] switch
     {
         "meets" => LifePlace(parts[1]) is not null,
-        "told" => Told().Any(),
+        "small-child" or "told" => Candidates(parts[0]).Any(),
         "followed" => play.World.Ours<Followed>().Count == number,
         "aged" => play.World.Ours<Followed>().Any(item => Body.Age(play.World.Get<Citizen>(item.Entity), play.World.Now) >= number),
         "reads" => play.Selection.Items is [var only] && Part("Story") is { } story

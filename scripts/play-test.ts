@@ -29,10 +29,13 @@ interface Played {
   output: string;
 }
 
+// One game follows a whole life, and that takes five to ten minutes.
+const MostTime = 900_000;
+
 async function start(script: string, options: string[]): Promise<Played> {
   const game = Bun.spawn(
     [...godot, "--audio-driver", "Dummy", "--path", project, "--", `--robot=${script}`, ...options],
-    { env, timeout: 300_000, stdout: "pipe", stderr: "pipe" },
+    { env, timeout: MostTime, stdout: "pipe", stderr: "pipe" },
   );
   const output = (
     await Promise.all([new Response(game.stdout).text(), new Response(game.stderr).text()])

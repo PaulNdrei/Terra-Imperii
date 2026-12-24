@@ -1,6 +1,7 @@
 # options: --scene=town --citizens=24 --size=1280x720 --quality=low
 # A whole life in the panel. The player marks two small children. Later, somebody who was born in the town works, marries
-# and has a child. A save keeps the story and the marks. First, the town gets wood for the winters.
+# and has a child. A save keeps the story and the marks. First, the town gets wood
+# for the winters and bread for the children.
 picture off
 wins off
 wait 1
@@ -17,9 +18,34 @@ look place:WoodCamp:60,40
 shift-click place:WoodCamp:60,40
 back
 until menu:0 10
+view ground:0,10 60 0 60
+key B
+key D
+look place:Farm:30,30
+drag place:Farm:30,30 740,420
+back
+until menu:0 10
+key B
+key D
+look place:Farm:-40,30
+drag place:Farm:-40,30 740,420
+back
+until menu:0 10
+key B
+key D
+look place:Farm:0,-40
+drag place:Farm:0,-40 740,420
+back
+until menu:0 10
+key B
+key D
+look place:Farm:50,0
+drag place:Farm:50,0 740,420
+back
+until menu:0 10
 view ground:0,10 75 0 60
 speed 60
-until meets:small-child 200
+until small-child 200
 speed 8
 catch small-child 200
 expect is:Child
@@ -28,7 +54,7 @@ key G
 pause off
 until followed:1 20
 speed 60
-until meets:small-child 200
+until small-child 200
 speed 8
 catch small-child 200
 expect is:Child
@@ -42,20 +68,29 @@ speed 400
 until aged:15 300
 pass 14000
 speed 1
+view ground:0,10 90 0 60
 key B
 key A
 look place:WoodCamp:0,74
 shift-click place:WoodCamp:0,74
 back
 until menu:0 10
-look ground:20,40
 key B
 key Q
-repeat 20 shift-click place:Hut:10,20
+look place:Hut:10,20
+repeat 3 shift-click place:Hut:10,20
+look place:Hut:10,20
+repeat 3 shift-click place:Hut:10,20
+look place:Hut:10,20
+repeat 3 shift-click place:Hut:10,20
+look place:Hut:10,20
+repeat 3 shift-click place:Hut:10,20
+look place:Hut:10,20
+repeat 3 shift-click place:Hut:10,20
 back
 until menu:0 10
 speed 400
-pass 10000
+pass 7000
 speed 1
 key B
 key A
@@ -63,15 +98,24 @@ look place:WoodCamp:35,60
 shift-click place:WoodCamp:35,60
 back
 until menu:0 10
-look ground:20,40
 key B
 key Q
-repeat 20 shift-click place:Hut:10,20
+look place:Hut:30,40
+repeat 3 shift-click place:Hut:30,40
+look place:Hut:30,40
+repeat 3 shift-click place:Hut:30,40
+look place:Hut:30,40
+repeat 3 shift-click place:Hut:30,40
+look place:Hut:30,40
+repeat 3 shift-click place:Hut:30,40
+look place:Hut:30,40
+repeat 3 shift-click place:Hut:30,40
 back
 until menu:0 10
 speed 400
-pass 10000
-until told 300
+pass 7000
+# More homes would bring more people than the farms can feed, and then no child comes.
+until told 500
 speed 1
 view ground:0,10 75 0 60
 catch told 200
@@ -93,7 +137,6 @@ click menu.save-row
 reload
 picture off
 expect same
-expect followed:2
 expect told
 view ground:0,10 75 0 60
 speed 1

@@ -64,7 +64,7 @@ internal sealed partial class CartsView : Node3D
                 Paint(cart);
             }
             var (wheels, poles) = PlaceOf(entity, carrier);
-            cart.Move(CartPose.On(wheels, poles, _land.FloorAt));
+            cart.Move(CartPose.On(wheels, poles, _land.BelowWheels(wheels)));
             var before = cart.Shown;
             cart.Shown = _strangers.Of(world, entity, before, delta * speed);
             if (cart.Load(carrier, entity.Id, Culture.OfThing(world, entity)) || cart.Shown != before)

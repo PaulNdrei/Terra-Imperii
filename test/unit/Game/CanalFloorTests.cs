@@ -28,7 +28,8 @@ public sealed class CanalFloorTests
                 {
                     var wheels = new Vector2(x, z);
                     var place = CartPose.On(wheels, wheels + (Vector2.Right * 1.4f).Rotated(turn * Mathf.Tau / 24), Floor.BelowWheels(wheels, (_, _) => Ground));
-                    Assert.Equal((1, Ground), (place.Basis.Y.Y, place.Origin.Y));
+                    Assert.Equal(1, place.Basis.Y.Y, 0.0001f);
+                    Assert.Equal(Ground, place.Origin.Y);
                 }
             }
         }

@@ -108,7 +108,7 @@ public sealed class TransportSystem(Ways ways) : ISystem
                 continue;
             }
             var (door, outside) = (building.Door, building.Entrance);
-            var goal = building.Kind.Open ? Beside(world, roads, Cell.Of(carrier.Poles))?.Center : new Cell((2 * outside.C) - door.C, (2 * outside.R) - door.R).Center;
+            var goal = building.Kind.Open ? Beside(world, roads, Cell.Of(carrier.Poles), carrier.Home)?.Center : new Cell((2 * outside.C) - door.C, (2 * outside.R) - door.R).Center;
             if (goal is null)
             {
                 return;
@@ -120,12 +120,14 @@ public sealed class TransportSystem(Ways ways) : ISystem
         }
     }
 
-    // The nearest cell with free ground on all sides. So the wheels are free too when the poles are there.
-    private static Cell? Beside(World world, Ways roads, Cell from)
+    // The nearest cell with free ground on all sides. So the wheels are free too when the poles are there. The side of the
+    // home comes first: from the other side of the canal, no wheels would come back to it.
+    private static Cell? Beside(World world, Ways roads, Cell from, int home)
     {
+        var isHome = world.TryGet<Building>(new(home), out var building);
         const int far = 3;
         var around = Enumerable.Range(0, ((2 * far) + 1) * ((2 * far) + 1)).Select(i => new Cell(from.C + (i % ((2 * far) + 1)) - far, from.R + (i / ((2 * far) + 1)) - far));
         return around.Where(cell => Enumerable.Range(0, 9).All(i => roads.Cost(world, new(cell.C + (i % 3) - 1, cell.R + (i / 3) - 1)) > 0))
-            .OrderBy(cell => CostMap.Straight(from, cell)).Cast<Cell?>().FirstOrDefault();
+            .OrderBy(cell => isHome && !roads.CanReach(world, building!.Entrance, cell)).ThenBy(cell => CostMap.Straight(from, cell)).Cast<Cell?>().FirstOrDefault();
     }
 }

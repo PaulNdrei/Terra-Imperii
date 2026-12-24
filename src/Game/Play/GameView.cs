@@ -20,6 +20,7 @@ using Terra.Game.Shell;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Play.Orders;
+using Terra.Play.Sight;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim;
@@ -36,12 +37,12 @@ namespace Terra.Game.Play;
 /// The living city: it runs the rules beside the picture, and draws the buildings, the fields, the goods and the
 /// people. Add it after the land and the camera.
 /// </summary>
-public sealed partial class GameView(Start start, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
+public sealed partial class GameView(Start start, Veil? veil, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
 {
     private readonly SimWorld world = start.World;
 
     // A video has a fixed time for each picture, so the rules must wait for the pictures.
-    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed, start.Turns);
+    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed, start.Turns, veil);
 
     private CityView _city = null!;
     private FarmsView _farms = null!;

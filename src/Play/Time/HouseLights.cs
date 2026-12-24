@@ -31,7 +31,7 @@ public static class HouseLights
             See(person, job.Workplace);
         }
         var hour = Clock.TimeOfDay(world.Now);
-        used.RemoveWhere(id => !Storage.IsReady(world, new(id))
+        used.RemoveWhere(id => !world.Has<Building>(new(id)) || !Storage.IsReady(world, new(id))
             || !(awake.Contains(id) || hour < FirstDark + (id * 5 % DarkSteps * DarkStep) || (id % OneStays == 0 && HomeOf(id))));
         return used;
 

@@ -152,6 +152,13 @@ export const showcase: readonly Item[] = [
     steps: ["view ground:34,4 92 -62 34", "wait 2"],
   },
   {
+    ...picture,
+    name: "explore",
+    // The paths and the river end where nobody was yet.
+    options: ["--vision=explore", "--scene=village", "--play-for=60", "--time=16"],
+    steps: ["view ground:4,-4 200 30 36", "wait 6"],
+  },
+  {
     ...loop,
     name: "neighbor",
     // The first messenger of the neighbor comes to the door of our store. A click opens the page with the answers, and she

@@ -82,13 +82,13 @@ public sealed record SightMap
     /// <summary>The map after a look. It is the same object when nothing is new.</summary>
     /// <param name="view">True for each square that the viewer sees now.</param>
     /// <param name="now">The tick.</param>
-    /// <param name="buildings">The buildings of others in these squares.</param>
+    /// <param name="buildings">The buildings of others in these squares, and in those that the viewer saw until now.</param>
     internal SightMap See(bool[] view, long now, IEnumerable<KnownBuilding> buildings)
     {
         var second = Second(now);
         return With(
             (square, look) => view[square] ? InView : look == InView ? second : look,
-            _buildings.Where(item => !view[Square(item.Building.Middle)]).Concat(buildings));
+            _buildings.Where(item => !view[Square(item.Building.Middle)] && !Sees(item.Building.Middle)).Concat(buildings));
     }
 
     /// <summary>The map after somebody told what they saw. For each square, the later look is the true one.</summary>

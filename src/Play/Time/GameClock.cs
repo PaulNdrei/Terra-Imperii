@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Terra.Play.Sight;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
 
@@ -23,8 +24,10 @@ public sealed class GameClock : IDisposable
     private readonly World _rules;
     private readonly bool _hasThread;
     private readonly ITurns? _turns;
+    private readonly Veil? _veil;
+    private World _whole;
     private readonly ConcurrentQueue<Order> _orders = new();
-    private readonly ConcurrentQueue<World> _copies = new();
+    private readonly ConcurrentQueue<(World Whole, World Shown)> _copies = new();
     private readonly ConcurrentQueue<double> _times = new();
     private readonly AutoResetEvent _call = new(false);
     private readonly Thread? _thread;
@@ -41,12 +44,13 @@ public sealed class GameClock : IDisposable
     /// <param name="hasThread">False runs the ticks inside <see cref="Update"/>, for a video or a test.</param>
     /// <param name="speed">The first speed. With 0, the game starts paused, and not one tick runs.</param>
     /// <param name="turns">The other computers of a shared city, or null. Then the speed is always normal, with no pause.</param>
-    public GameClock(World shown, IReadOnlyList<ISystem> systems, bool hasThread = true, int speed = 1, ITurns? turns = null)
+    /// <param name="veil">What the city sees, or null when it sees all. It made the first <paramref name="shown"/>.</param>
+    public GameClock(World shown, IReadOnlyList<ISystem> systems, bool hasThread = true, int speed = 1, ITurns? turns = null, Veil? veil = null)
     {
-        _turns = turns;
+        (_turns, _veil, _whole) = (turns, veil, veil?.Whole ?? shown);
         (_speed, _paused) = turns is null ? (Math.Max(1, speed), speed == 0) : (1, false);
         (Shown, Before, _hasThread) = (shown, shown.Copy([]), hasThread);
-        _rules = shown.Copy(systems);
+        _rules = _whole.Copy(systems);
         turns?.Begin(_rules);
         _newest = shown.Now;
         _shownAt = shown.Now;
@@ -57,8 +61,14 @@ public sealed class GameClock : IDisposable
         }
     }
 
-    /// <summary>The state that the picture moves to.</summary>
+    /// <summary>The state that the picture moves to. It holds only what the city of the player sees or remembers.</summary>
     public World Shown { get; }
+
+    /// <summary>
+    /// The whole state of the same moment, also what the city does not see. It is for a save and for the relation with a
+    /// neighbor. A view, a sound or a notice reads <see cref="Shown"/>.
+    /// </summary>
+    public World Whole => _veil is null ? Shown : _whole;
 
     /// <summary>The state one tick earlier.</summary>
     public World Before { get; private set; }
@@ -144,16 +154,17 @@ public sealed class GameClock : IDisposable
             _shownAt = Math.Max(_shownAt, newest - (MostSecondsLate * World.TicksPerSecond * _speed) - 2);
         }
         var isNew = false;
-        while (_copies.TryPeek(out var next) && (Shown.Now < _shownAt || next.Now == Shown.Now))
+        while (_copies.TryPeek(out var next) && (Shown.Now < _shownAt || next.Shown.Now == Shown.Now))
         {
             _copies.TryDequeue(out _);
-            if (next.Now != Shown.Now)
+            if (next.Shown.Now != Shown.Now)
             {
                 var before = new World(0, []);
                 before.Become(Shown);
                 Before = before;
             }
-            Shown.Become(next);
+            Shown.Become(next.Shown);
+            _whole = next.Whole;
             isNew = true;
         }
         return isNew;
@@ -289,7 +300,8 @@ public sealed class GameClock : IDisposable
 
     private void Show()
     {
-        _copies.Enqueue(_rules.Copy([]));
+        var whole = _rules.Copy([]);
+        _copies.Enqueue((whole, _veil?.Cover(whole) ?? whole));
         Interlocked.Exchange(ref _newest, _rules.Now);
     }
 }

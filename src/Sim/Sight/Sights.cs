@@ -28,7 +28,7 @@ public static class Sights
     }
 
     /// <summary>
-    /// The same for a thing. A city always sees its own people and buildings. The trees and the rocks are a part of the
+    /// The same for a thing. A city always sees its own people, buildings and graves. The trees and the rocks are a part of the
     /// land. A remembered building can be gone: <see cref="Remembered"/> says how it was. People and goods out of sight
     /// are unknown.
     /// </summary>
@@ -43,7 +43,7 @@ public static class Sights
             return Find(world, viewer, thing) is { } gone && Of(world, viewer, gone.Building.Middle) != View.Seen ? View.Remembered : View.Unknown;
         }
         var isBuilding = world.Has<Building>(thing);
-        if ((isBuilding || world.Has<Citizen>(thing)) && Ownership.Of(world, thing) == viewer)
+        if ((isBuilding || world.Has<Citizen>(thing) || world.Has<Lives.Grave>(thing)) && Ownership.Of(world, thing) == viewer)
         {
             return View.Seen;
         }

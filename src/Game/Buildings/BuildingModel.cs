@@ -16,12 +16,14 @@ internal sealed class BuildingModel
     // A model can be a little smaller or larger than its site.
     private const float Smallest = 0.8f;
     private const float Largest = 1.12f;
+    private const float ThinWall = 0.3f;
 
     private static readonly Dictionary<(BuildingType, Civilization), BuildingModel> Known = [];
 
     private readonly Dictionary<string, Mesh> _parts = [];
     private readonly Dictionary<string, Transform3D> _markers = [];
-    private Vector3[]? _faces;
+    private Faces? _faces;
+    private Faces? _walls;
 
     private BuildingModel(BuildingType type, Civilization builders)
     {
@@ -110,29 +112,10 @@ internal sealed class BuildingModel
     /// <summary>How far the walls or the rock are from a place on the site, or null. It looks at each triangle.</summary>
     /// <param name="from">A place on the site.</param>
     /// <param name="way">The direction, 1 long.</param>
-    public float? FarTo(Vector3 from, Vector3 way)
-    {
-        _faces ??= [.. _parts["Body"].GetFaces().Select(corner => Fit * corner)];
-        float? nearest = null;
-        for (var i = 0; i < _faces.Length; i += 3)
-        {
-            var (one, two) = (_faces[i + 1] - _faces[i], _faces[i + 2] - _faces[i]);
-            var across = way.Cross(two);
-            var size = one.Dot(across);
-            if (Mathf.Abs(size) < 1e-7f)
-            {
-                continue;
-            }
-            var to = from - _faces[i];
-            var (u, turned) = (to.Dot(across) / size, to.Cross(one));
-            var (v, far) = (way.Dot(turned) / size, two.Dot(turned) / size);
-            if (u >= 0 && v >= 0 && u + v <= 1 && far > 0 && far < (nearest ?? float.MaxValue))
-            {
-                nearest = far;
-            }
-        }
-        return nearest;
-    }
+    public float? FarTo(Vector3 from, Vector3 way) => (_faces ??= FacesOf("Body")).FarTo(from, way);
+
+    /// <summary>The parts of the walls or the rock that a camera must not go through. A rope or a pole is no wall.</summary>
+    public Faces Walls => _walls ??= (_faces ??= FacesOf("Body")).Thick(ThinWall);
 
     /// <summary>The place of a worker. With more workers than places, two share one.</summary>
     public Transform3D Work(int number) => Marker($"Work{(number % Math.Max(1, Count("Work"))) + 1}");
@@ -147,6 +130,8 @@ internal sealed class BuildingModel
         }
         return count;
     }
+
+    private Faces FacesOf(string part) => new([.. _parts[part].GetFaces().Select(corner => Fit * corner)]);
 
     /// <summary>The turn around the vertical axis for a side of the front: south, west, north or east.</summary>
     public static float Angle(int turn) => turn switch

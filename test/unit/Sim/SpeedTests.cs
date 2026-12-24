@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Reflection;
 using Terra.Measure;
 using Terra.Sim.Core;
 using Xunit;
@@ -31,4 +33,11 @@ public sealed class SpeedTests
         Assert.NotNull(screen);
         Assert.True(bytes < MostBytes, $"{bytes} bytes in a tick. `bun run measure-rules` shows which system makes them.");
     }
+
+    // Without the optimizer, the tests of the rules need five times as long, and the checks on GitHub reach their limit.
+    [Fact]
+    public void The_tests_play_with_code_as_fast_as_that_of_the_game() =>
+        Assert.All(
+            (Assembly[])[typeof(World).Assembly, typeof(SpeedTests).Assembly],
+            code => Assert.False(code.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled ?? false, $"{code.GetName().Name} is slow."));
 }

@@ -3,6 +3,10 @@
 #include "res://Land/change.gdshaderinc"
 #include "res://People/bones.gdshaderinc"
 
+// Metres that a shadow moves to the sun. The light keeps a space against false shadows, and with it the shadow of a small
+// animal begins far from its feet.
+uniform float to_sun = 0.0;
+
 varying float cloud;
 varying vec3 place;
 #ifdef MIXED
@@ -19,6 +23,10 @@ void vertex() {
 	VERTEX -= NORMAL * UV.y * INSTANCE_CUSTOM.w;
 	follow_bones(CUSTOM0, int(INSTANCE_CUSTOM.x + 0.5), VERTEX, NORMAL);
 	VERTEX -= NORMAL * INSTANCE_CUSTOM.y;
+	if (to_sun > 0.0) {
+		// In the pass of the shadows, the eye is the sun.
+		VERTEX += transpose(mat3(MODEL_MATRIX)) * INV_VIEW_MATRIX[2].xyz * to_sun;
+	}
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

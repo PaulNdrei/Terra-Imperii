@@ -1,5 +1,5 @@
 # options: --menu=1 --quality=low
-# In the start menu, only the game leads the camera. The keys, the wheel and the middle button do nothing.
+# In the start menu, only the game leads the camera. The keys and the wheel do nothing.
 wait 2
 watch
 wait 1

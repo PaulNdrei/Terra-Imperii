@@ -94,53 +94,53 @@ echo "$(date +%s)" ${bytes:-0} $(stty size < /dev/tty || echo 0 0) "$end" "$step
 # `bun run installer-art` writes the lines between the two marks from art/installer/frieze.txt.
 art() {
   cat << 'ART'
-color A 355a70 240 0
-color B 41697a 60 0
+color A 355a70 24 0
+color B 41697a 66 0
 color C 517a84 66 0
-color D 66908f 66 0
+color D 66908f 109 0
 color E 86a799 108 0
-color F a9bb9f 145 0
+color F a9bb9f 151 0
 color G cfcba0 187 0
 color H ecd59b 222 0
-color y fff0c0 229 1
+color y fff0c0 230 1
 color Y ffdc8c 222 1
-color W e4e2cd 253 0
+color W e4e2cd 188 0
 color h 86a08c 108 0
-color i 6f8d7c 66 0
+color i 6f8d7c 65 0
 color s 2f6c7a 24 0
-color S 3d8089 66 0
-color w 9fcbc2 151 1
-color a 7f8c4a 101 0
-color g 6c7a3f 65 0
-color q 58672f 239 0
+color S 3d8089 30 0
+color w 9fcbc2 116 1
+color a 7f8c4a 107 0
+color g 6c7a3f 64 0
+color q 58672f 58 0
 color r cfae7c 180 1
 color R b48e5d 137 0
-color P 8a6a43 95 0
-color m f6efe0 255 1
+color P 8a6a43 94 0
+color m f6efe0 230 1
 color M d6c8ae 187 1
-color n 9c8b72 137 0
+color n 9c8b72 138 0
 color t c4572f 166 1
-color T 8a3a20 94 1
-color b a9773a 137 1
+color T 8a3a20 88 1
+color b a9773a 136 1
 color o e6b45c 179 1
-color k 6b4520 58 1
+color k 6b4520 94 1
 color K 33211a 235 0
-color p a9663d 131 1
+color p a9663d 137 1
 color c b02f28 124 1
-color v 93a04a 107 1
-color u 3b6390 60 1
-color f ffb233 215 1
+color v 93a04a 143 1
+color u 3b6390 25 1
+color f ffb233 214 1
 color x f0702a 202 1
 color z fff3a8 229 1
-color j b9b9a8 249 0
-color N 7d3f22 94 1
-color O c9b98a 180 0
-color Q a99c78 144 0
-color d e9c987 186 1
-color e c79a5c 173 1
-color I 94703f 95 0
-color l 5c8440 65 0
-color L 3b5f30 238 0
+color j b9b9a8 250 0
+color N 7d3f22 130 1
+color O c9b98a 144 0
+color Q a99c78 101 0
+color d e9c987 222 1
+color e c79a5c 179 1
+color I 94703f 136 0
+color l 5c8440 64 0
+color L 3b5f30 22 0
 rows AABBCDEFGHSsSaagrrRP
 sprite sun 0
 ..yyyy..
@@ -493,11 +493,11 @@ sprite oxcart 3
 ....ttT.ttT.ttT..............
 ....ttT.ttT.ttT.........K..K.
 ..kbbbbkkkbbbbbk.........KK..
-..kkkkkkkkkkkkkkk.mmmmmmmmmmm
-.....k..k..k....kmmmmmmmmmmKm
-.....kkkokkk.....mmmmmmmmmMpp
-.....k..k..k.....mMMMMMMMM...
-......k.k.k......nn.....nn...
+..kkkkkbKbkkkkkkk.mmmmmmmmmmm
+.....kbbKbbk....kmmmmmmmmmmKm
+.....kKKoKKk.....mmmmmmmmmMpp
+.....kbbKbbk.....mMMMMMMMM...
+......kbKbk......nn.....nn...
 .......kkk.......nn.....nn...
 -
 ....ttT.ttT.ttT..............
@@ -505,11 +505,11 @@ sprite oxcart 3
 ....ttT.ttT.ttT..............
 ....ttT.ttT.ttT.........K..K.
 ..kbbbbkkkbbbbbk.........KK..
-..kkkkkkkkkkkkkkk.mmmmmmmmmmm
-.....k.k.k.k....kmmmmmmmmmmKm
-.....k..o..k.....mmmmmmmmmMpp
-.....k.k.k.k.....mMMMMMMMM...
-......k...k......n.n...n.n...
+..kkkkkbbbkkkkkkk.mmmmmmmmmmm
+.....kbKbKbk....kmmmmmmmmmmKm
+.....kbbobbk.....mmmmmmmmmMpp
+.....kbKbKbk.....mMMMMMMMM...
+......kbbbk......n.n...n.n...
 .......kkk......n...n.n...n..
 sprite chariot 6
 ............................
@@ -724,7 +724,8 @@ END {
       text = "Terra Imperii " version "is ready. Open it from your applications."
     }
     line = sprintf("%-26s %s", text, detail)
-    out = (big ? scene(ended == "end0") "\033[K\n" : "") bar(part, wide - 5) "\033[K\n" substr(line, 1, wide) "\033[K\n"
+    # Only the last sentence may take two lines, because nothing moves above it later.
+    out = (big ? scene(ended == "end0") "\033[K\n" : "") bar(part, wide - 5) "\033[K\n" (ended == "0" ? substr(line, 1, wide) : line) "\033[K\n"
     # The two signs around it ask new terminals to show the whole picture at once.
     printf "%s", "\033[?2026h" (lines ? "\033[" lines "A\r" : "") out "\033[?2026l"
     fflush()

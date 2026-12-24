@@ -1,5 +1,5 @@
 // Runs the real install script in temporary folders, with a small release from a server on this computer.
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -9,7 +9,7 @@ import { assetName, hostPlatform, launcherAsset } from "../../../../scripts/lib/
 import { TerminalScreen } from "./terminal-screen.ts";
 
 const root = join(import.meta.dirname, "..", "..", "..", "..");
-const windows = process.platform === "win32";
+export const windows = process.platform === "win32";
 
 export type ReleaseOptions = {
   megabytes: number;
@@ -31,10 +31,8 @@ export class FakeRelease {
     const game = join(this.work, "game");
     mkdirSync(game);
     mkdirSync(this.temporary);
-    // Pseudo-random bytes, so the zip does not become small.
-    const pack = Buffer.alloc(options.megabytes * 1_000_000);
-    let seed = 1;
-    for (let i = 0; i < pack.length; i++) pack[i] = (seed = (seed * 1103515245 + 12345) & 0x7fffffff) >> 16;
+    // Random bytes, so the zip does not become small.
+    const pack = randomBytes(options.megabytes * 1_000_000);
     writeFileSync(join(game, "game.pck"), pack);
     writeFileSync(join(game, "icon.png"), "icon");
     const zip = join(this.work, assetName(hostPlatform));
@@ -107,12 +105,19 @@ export class FakeRelease {
   }
 }
 
+// A program that starts from another program can inherit "ignore Ctrl+C". A player in a terminal does not have this.
+const hearCtrlC = [
+  `Add-Type -Namespace Test -Name Keys -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(IntPtr handler, bool add);'`,
+  "[void][Test.Keys]::SetConsoleCtrlHandler([IntPtr]::Zero, $false)",
+].join("; ");
+
 /** The command as the player types it: the script comes through a pipe. */
-export function installCommand(shell = windows ? "powershell.exe" : "sh"): string[] {
+export function installCommand(shell = windows ? "powershell.exe" : "sh", ctrlC = false): string[] {
   const script = join(root, "install", windows ? "install.ps1" : "install.sh");
-  return windows
-    ? [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", `Get-Content -Raw '${script}' | iex`]
-    : ["sh", "-c", `cat '${script}' | ${shell}`];
+  if (!windows) return ["sh", "-c", `cat '${script}' | ${shell}`];
+  const install = `Get-Content -Raw '${script}' | iex`;
+  const command = ctrlC ? `${hearCtrlC}; ${install}` : install;
+  return [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command];
 }
 
 export type Seen = { at: number; screen: TerminalScreen; sent: number };

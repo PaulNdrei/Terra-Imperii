@@ -88,8 +88,8 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
 
     private void Show(string words)
     {
-        _plate.Visible = words.Length > 0;
-        if (_words.Text == words)
+        _plate.IsOpen = words.Length > 0;
+        if (words.Length == 0 || _words.Text == words)
         {
             return;
         }

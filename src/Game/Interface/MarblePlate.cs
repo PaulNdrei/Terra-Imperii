@@ -13,13 +13,11 @@ internal partial class MarblePlate : PanelContainer
 {
     private const float Band = 15;
     private const int RoomForNails = 11;
-    private const float OpenSeconds = 0.16f;
-    private const float CloseSeconds = 0.1f;
     private readonly bool _hasBand;
     private readonly bool _hasNails;
     private readonly int _seed;
     private readonly StyleBoxFlat _box;
-    private Tween? _fade;
+    private readonly Fade _fade;
 
     public MarblePlate()
         : this(false)
@@ -29,6 +27,7 @@ internal partial class MarblePlate : PanelContainer
     public MarblePlate(bool hasBand, int margin = 10, int seed = 0)
     {
         (_hasBand, _hasNails, _seed) = (hasBand, margin >= RoomForNails, seed);
+        _fade = new(this);
         var plate = _box = Style.Box(Style.Marble, Style.BronzeDark, 6, 1);
         plate.ShadowColor = new Color(0.12f, 0.07f, 0.03f, 0.35f);
         plate.ShadowSize = 7;
@@ -46,27 +45,14 @@ internal partial class MarblePlate : PanelContainer
     /// </summary>
     public bool IsOpen
     {
-        get;
-        set
-        {
-            if (field == value)
-            {
-                return;
-            }
-            field = value;
-            MouseBehaviorRecursive = value ? MouseBehaviorRecursiveEnum.Inherited : MouseBehaviorRecursiveEnum.Disabled;
-            _fade?.Kill();
-            _fade = CreateTween();
-            if (value)
-            {
-                Modulate = Visible ? Modulate : Colors.Transparent;
-                Visible = true;
-                _fade.TweenProperty(this, "modulate", Colors.White, OpenSeconds);
-                return;
-            }
-            _fade.TweenProperty(this, "modulate", new Color(1, 1, 1, 0), CloseSeconds);
-            _fade.TweenCallback(Callable.From(() => Visible = false));
-        }
+        get => _fade.IsOpen;
+        set => _fade.IsOpen = value;
+    }
+
+    /// <summary>How many times more slowly it fades than a panel that the player asked for.</summary>
+    public float Slowness
+    {
+        set => _fade.Slowness = value;
     }
 
     /// <summary>The room between the frame and what stands at the left and the right end.</summary>

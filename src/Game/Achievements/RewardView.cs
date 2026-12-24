@@ -19,6 +19,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
     private const float Width = 330;
     private const double Stays = 7;
     private const double BeforeWin = 2.5;
+    private const float LeaveSlowness = 6;
 
     private readonly List<Achievement> _waiting = [];
     private MarblePlate? _plate;
@@ -31,7 +32,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
     }
 
     /// <summary>A plate is on the screen. A robot asks it.</summary>
-    public bool IsShowing => _plate is { Visible: true };
+    public bool IsShowing => _plate is { IsOpen: true };
 
     public override void _Ready()
     {
@@ -63,10 +64,10 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
     {
         _sinceReward += delta;
         var isReading = menu.IsOpen || play.IsPageOpen;
-        if (_plate is not null && _plate.Visible == isReading)
+        if (_plate is not null && _plate.IsOpen == isReading)
         {
             // The rest of its time comes after the page.
-            _plate.Visible = !isReading;
+            _plate.IsOpen = !isReading;
             if (isReading)
             {
                 _life?.Pause();
@@ -148,17 +149,20 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         plate.GrowHorizontal = Control.GrowDirection.Both;
         plate.Position = new((plate.GetViewportRect().Size.X - plate.Size.X) / 2, Mathf.Max(Top, TopBar.End + 44));
 
-        plate.Modulate = new Color(1, 1, 1, 0);
+        plate.Visible = false;
+        plate.IsOpen = true;
         medal.Scale = Vector2.One * 0.3f;
         var tween = _life = plate.CreateTween();
-        tween.TweenProperty(plate, "modulate:a", 1f, 0.35f);
-        tween.Parallel().TweenProperty(medal, "scale", Vector2.One, 0.7f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(medal, "scale", Vector2.One, 0.7f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
         tween.TweenInterval(Stays);
-        tween.TweenProperty(plate, "modulate:a", 0f, 0.6f);
         tween.TweenCallback(Callable.From(() =>
         {
-            plate.QueueFree();
+            // It goes more slowly than it hides from a page, because nobody asked for it.
+            plate.Slowness = LeaveSlowness;
+            plate.IsOpen = false;
             (_plate, _life) = (null, null);
         }));
+        tween.TweenInterval(1);
+        tween.TweenCallback(Callable.From(plate.QueueFree));
     }
 }

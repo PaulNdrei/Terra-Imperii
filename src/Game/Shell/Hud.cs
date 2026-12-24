@@ -38,6 +38,7 @@ public sealed partial class Hud : CanvasLayer
     private void Place()
     {
         var screen = _message.GetViewportRect().Size;
+        _message.FitIn(screen.X - PageEnd - (2 * Around));
         var middle = (screen.X - _message.Size.X) / 2;
         var left = WordPlace.Beside(screen.X, _message.Size.X, PageEnd + Around, screen.X - Around) ?? middle;
         var below = WordPlace.Below(screen.Y, left - Around, left + _message.Size.X + Around, Panels);

@@ -17,6 +17,9 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
 {
     private const float Top = 104;
     private const float Width = 330;
+    private const float LeastWidth = 220;
+    private const float AroundWords = 120;
+    private const float SideWidth = 330;
     private const double Stays = 7;
     private const double BeforeWin = 2.5;
     private const float LeaveSlowness = 6;
@@ -134,11 +137,14 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         var texts = play.Texts;
         var (title, text) = AchievementWords.Message(texts, news);
         var medal = new Medal(76, true);
+
+        // Large letters leave a narrow middle, and the hint and the notices at both sides must stay free.
+        var width = Mathf.Clamp(GetViewport().GetVisibleRect().Size.X - (2 * SideWidth) - AroundWords, LeastWidth, Width);
         var words = Style.Column(
             3,
             Style.Text(texts["achievements.reward"], 14, Style.SoftInk),
             Style.Text(title, 24, Style.TerracottaDark, true),
-            Style.Paragraph(text, Width, 15),
+            Style.Paragraph(text, width, 15),
             Style.Text(texts["achievements.where"], 13, Style.SoftInk));
         words.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         var plate = _plate = Style.Quiet(new MarblePlate(true, 14, 7));

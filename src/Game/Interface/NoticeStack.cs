@@ -89,7 +89,7 @@ internal sealed partial class NoticeStack : Control
         Warn(all.Where(notice => notice.Severity == Severity.Danger).Select(notice => notice.Key).ToHashSet());
 
         // The width stays also with no notice, because the last one still fades there.
-        Size = new(Size.X, y);
+        Size = new(Size.X, y + (_hidden.Length > 0 ? _more.Size.Y + Gap : 0));
     }
 
     public override void _Process(double delta)

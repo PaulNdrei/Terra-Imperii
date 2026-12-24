@@ -87,6 +87,9 @@ internal sealed partial class HandPrompt : Control
 
         // The hands and the work fill the middle, so the words have the corners, as in the city.
         _plate.Position = new(Size.X - _plate.Size.X - Edge, Size.Y - _plate.Size.Y - Edge);
+
+        // A long line of work and large letters leave less room, and then the keys take two rows.
+        _help.FitIn(_plate.Position.X - (2 * Edge));
         _help.GoTo(new(Edge, Size.Y - _help.Size.Y - Edge));
     }
 

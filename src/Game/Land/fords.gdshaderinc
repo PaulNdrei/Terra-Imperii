@@ -5,10 +5,10 @@
 uniform sampler2D ford_map : repeat_disable, filter_linear;
 
 // The stones are wet, so they are darker than those on a road.
-const vec3 GRAVEL = vec3(0.70, 0.62, 0.44);
-const vec3 COBBLE = vec3(0.80, 0.77, 0.66);
-const vec3 COBBLE_DARK = vec3(0.50, 0.50, 0.44);
-const vec3 CLEAR_WATER = vec3(0.36, 0.68, 0.64);
+const vec3 GRAVEL = vec3(0.62, 0.55, 0.39);
+const vec3 COBBLE = vec3(0.76, 0.72, 0.59);
+const vec3 COBBLE_DARK = vec3(0.43, 0.43, 0.36);
+const vec3 CLEAR_WATER = vec3(0.33, 0.58, 0.52);
 
 // The edge bends, so that no straight line goes over the river.
 float ford_at(vec2 place) {

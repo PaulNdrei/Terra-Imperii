@@ -171,7 +171,7 @@ internal sealed class LandTextures
             {
                 var (c, r) = (column - around + (i % (2 * around + 1)), row - around + (i / (2 * around + 1)));
                 var at = ford.From(new System.Numerics.Vector2(c - Relief.Border, r - Relief.Border) * Relief.Cell);
-                var share = Mathf.Min((ford.Reach + 2.5f - Mathf.Abs(at.X)) / 2.5f, (ford.Along + 1.5f - Mathf.Abs(at.Y)) / 3);
+                var share = Mathf.Min((ford.Reach + 2.5f - Mathf.Abs(at.X)) / 2.5f, (ford.Along + 3.5f - Mathf.Abs(at.Y)) / 5);
                 bytes[(r * size) + c] = Math.Max(bytes[(r * size) + c], (byte)(Mathf.Clamp(share, 0, 1) * 255));
             }
         }

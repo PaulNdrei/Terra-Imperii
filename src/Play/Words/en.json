@@ -579,7 +579,7 @@
   "goal.Bakery": "Bread for everybody: build a bakery near the mill and the well ([Build], then [Bakery]).",
   "goal.general": "Your city needs this too: {0} ([Build], then {1}).",
   "goal.general.later": "Your city needs this too: {0} ([Build], [NextPage], then {1}).",
-  "goal.Quarry": "The stone runs out. Open a quarry ([Build], then [Quarry]). An arrow leads you to the rock.",
+  "goal.Quarry": "Your first stones pay only for a few buildings. Open a quarry early ([Build], then [Quarry]). An arrow leads you to the rock.",
   "goal.Store": "A second store saves long ways. Put it near the quarry or the forest ([Build], then [Store]).",
   "goal.Homes": "More homes, more families: have {0} homes ([Build], then [Hut]). Now there are {1}. Families come when there are beds, food and wood.",
   "goal.Homes.name": "More homes",

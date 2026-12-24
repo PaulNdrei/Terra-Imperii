@@ -579,7 +579,7 @@
   "goal.Bakery": "Pan para todos: construye una panadería cerca del molino y del pozo ([Build] y luego [Bakery]).",
   "goal.general": "Tu ciudad también necesita esto: {0} ([Build] y luego {1}).",
   "goal.general.later": "Tu ciudad también necesita esto: {0} ([Build], [NextPage] y luego {1}).",
-  "goal.Quarry": "La piedra se acaba. Abre una cantera ([Build] y luego [Quarry]). Una flecha te lleva hasta la roca.",
+  "goal.Quarry": "Las primeras piedras solo dan para unos pocos edificios. Abre pronto una cantera ([Build] y luego [Quarry]). Una flecha te lleva hasta la roca.",
   "goal.Store": "Un segundo almacén ahorra camino. Ponlo cerca de la cantera o del bosque ([Build] y luego [Store]).",
   "goal.Homes": "Más hogares, más familias: ten {0} casas ([Build] y luego [Hut]). Ahora hay {1}. Vienen familias si hay camas, comida y leña.",
   "goal.Homes.name": "Más hogares",

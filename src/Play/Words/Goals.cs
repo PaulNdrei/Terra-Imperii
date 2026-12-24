@@ -40,9 +40,12 @@ public static class Goals
         new("Bakery", 1, BuildingType.Bakery) { Names = [BuildingType.Mill, BuildingType.Well, BuildingType.Bakery] },
     ];
 
+    // Before the food: the stone of the start is nearly gone after these buildings, and the quarry itself needs none.
+    private static readonly Goal[] First = [new("Well", 1, BuildingType.Well), new("Quarry", 1, BuildingType.Quarry)];
+
     private static readonly Goal[] OfLife =
     [
-        new("Quarry", 1, BuildingType.Quarry), new("Store", 2, BuildingType.Store),
+        new("Store", 2, BuildingType.Store),
         new("Homes", 5, BuildingType.Hut, BuildingType.BrickHouse) { Names = [BuildingType.Hut] }, new(Winter, 0),
         new("GoodLife", 1, BuildingType.Temple, BuildingType.Market),
     ];
@@ -58,7 +61,7 @@ public static class Goals
         var food = people.FoodChain.Where(type => type != BuildingType.Farm)
             .Select(type => OfFood.FirstOrDefault(goal => goal.Types.Contains(type)) ?? new($"{type}", 1, type) { IsGeneral = true });
         List<Goal> steps = [];
-        foreach (var goal in food.Prepend(new("Well", 1, BuildingType.Well)).Concat(OfLife))
+        foreach (var goal in First.Concat(food).Concat(OfLife))
         {
             BuildingType[] types = [.. goal.Types.Where(people.Builds)];
 

@@ -90,13 +90,13 @@ public sealed class Ways
     }
 
     /// <summary>
-    /// The next cell on the best way. It is <paramref name="from"/> at the goal. Inside a building, it is the way out.
+    /// The next cell on the best way. It is <paramref name="from"/> at the goal. On closed ground, it is the way out.
     /// </summary>
     public Cell Next(World world, Cell from, Cell goal)
     {
         Refresh(world);
         var start = _map.Index(from);
-        var exit = _map.Exit(start);
+        var exit = _map.WayOut(start);
         return _map.At(exit != start ? exit : Open(world, start, goal) ?? Fresh(world, goal).Next(start));
     }
 
@@ -108,9 +108,9 @@ public sealed class Ways
     {
         Refresh(world);
         var start = _map.Index(from);
-        if (_map.Exit(start) != start)
+        if (_map.WayOut(start) != start)
         {
-            return _map.At(_map.Exit(start));
+            return _map.At(_map.WayOut(start));
         }
         goal = Leading(world, person, start, goal);
         if (world.TryGet<Detour>(person, out var detour))

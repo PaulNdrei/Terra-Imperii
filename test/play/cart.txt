@@ -8,6 +8,7 @@ key T
 expect leading
 wait 1.2
 walk cart 0.9
+aim wheels
 choose TakePoles
 key E
 until pulls 5

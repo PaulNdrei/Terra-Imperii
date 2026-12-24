@@ -24,10 +24,10 @@ internal sealed class Gear
 
     private readonly Batch?[,] _armor = new Batch?[Enum.GetValues<Figure>().Length, PeopleModels.Levels];
     private readonly Batch?[,] _changing = new Batch?[Enum.GetValues<Figure>().Length, PeopleModels.Levels];
-    private readonly Batch?[] _left = new Batch?[Enum.GetValues<LeftHand>().Length];
-    private readonly Batch _string;
+    private readonly Things?[] _left = new Things?[Enum.GetValues<LeftHand>().Length];
+    private readonly Things _string;
 
-    public Gear(Node parent, PeopleModels models, Material skin, Material changing, Material thing)
+    public Gear(Node parent, PeopleModels models, Material skin, Material changing, Material thing, Material fadingThing)
     {
         foreach (var figure in models.Armored)
         {
@@ -39,10 +39,10 @@ internal sealed class Gear
         }
         foreach (var left in Enum.GetValues<LeftHand>().Skip(1))
         {
-            _left[(int)left] = new Batch(parent, models.Thing(left.ToString()), thing);
+            _left[(int)left] = new Things(parent, models.Thing(left.ToString()), thing, fadingThing);
         }
-        _string = new Batch(parent, models.Thing("String"), thing, GeometryInstance3D.ShadowCastingSetting.Off);
-        All = [.. _armor.Cast<Batch?>(), .. _changing.Cast<Batch?>(), .. _left, _string];
+        _string = new Things(parent, models.Thing("String"), thing, fadingThing, GeometryInstance3D.ShadowCastingSetting.Off);
+        All = [.. _armor.Cast<Batch?>(), .. _changing.Cast<Batch?>(), .. _left.OfType<Things>().Append(_string).SelectMany(things => things.All)];
     }
 
     public Batch?[] All { get; }
@@ -66,6 +66,11 @@ internal sealed class Gear
     {
         var figure = (int)person.View.Look.Figure;
         wider *= ArmorGrows;
+        if (person.Shown < 1)
+        {
+            _changing[figure, person.Level.Now]?.Add(place, turn, size, row, person.ArmorBits, wider, Things.MarkOf(person));
+            return;
+        }
         if (person.Level.Before < 0)
         {
             _armor[figure, person.Level.Now]?.Add(place, turn, size, row, person.ArmorBits, wider);
@@ -87,7 +92,7 @@ internal sealed class Gear
         var at = hand.Place + Vector3.Transform(Palm, hand.Turn);
         if (person.View.Left != LeftHand.Bow)
         {
-            things.Add(place + Vector3.Transform(at * person.Scale, turn), turn * way, new Vector3(size));
+            things.Add(person, place + Vector3.Transform(at * person.Scale, turn), turn * way, new Vector3(size));
             return;
         }
 
@@ -95,7 +100,7 @@ internal sealed class Gear
         var middle = person.HasString ? Vector3.Transform(person.Joints[Bones.Tool].Place - at, Spin.Conjugate(way)) : new Vector3(0, 0, -Brace);
         var pull = Math.Clamp((middle.Length() - Brace) / FullPull, 0, 1);
         var bend = new Vector3(1, 1 - (Lower * pull), 1 + (Deeper * pull));
-        things.Add(place + Vector3.Transform(at * person.Scale, turn), turn * way, bend * size);
+        things.Add(person, place + Vector3.Transform(at * person.Scale, turn), turn * way, bend * size);
         foreach (var sign in (ReadOnlySpan<float>)[1, -1])
         {
             // Each half goes up, because a turn from straight up to straight down has no clear axis.
@@ -105,7 +110,7 @@ internal sealed class Gear
             var along = Vector3.Normalize(line);
             var lean = Spin.Normalize(new Spin(Vector3.Cross(Vector3.UnitY, along), 1 + along.Y));
             var from = at + Vector3.Transform(low, way);
-            _string.Add(place + Vector3.Transform(from * person.Scale, turn), turn * way * lean, new Vector3(size, line.Length() * size, size));
+            _string.Add(person, place + Vector3.Transform(from * person.Scale, turn), turn * way * lean, new Vector3(size, line.Length() * size, size));
         }
     }
 }

@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Goods;
 
 namespace Terra.Game.Interface;
 
@@ -7,6 +8,9 @@ internal sealed record Tip(string Title, string Body = "", string Price = "", st
 {
     /// <summary>Conditions with their signs, below the body.</summary>
     public TipList Conditions { get; init; } = new([]);
+
+    /// <summary>What it makes and costs, as signs.</summary>
+    public TipGoods Goods { get; init; } = new([]);
 }
 
 /// <summary>One line of a list in a tooltip: a title, a condition with its sign, or a remark.</summary>
@@ -16,6 +20,14 @@ internal sealed record TipLine(string Text, bool? IsMet = null, bool IsTitle = f
 internal sealed record TipList(IReadOnlyList<TipLine> Lines)
 {
     public bool Equals(TipList? other) => other is not null && Lines.SequenceEqual(other.Lines);
+
+    public override int GetHashCode() => Lines.Count;
+}
+
+/// <summary>The lines of goods in a tooltip. They are equal when they show the same.</summary>
+internal sealed record TipGoods(IReadOnlyList<GoodLine> Lines)
+{
+    public bool Equals(TipGoods? other) => other is not null && Lines.SequenceEqual(other.Lines);
 
     public override int GetHashCode() => Lines.Count;
 }

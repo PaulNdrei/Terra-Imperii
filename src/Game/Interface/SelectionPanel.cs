@@ -4,6 +4,7 @@ using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Goods;
 using Terra.Play.Keys;
 using Terra.Play.Selections;
 using Terra.Play.Words;
@@ -122,6 +123,11 @@ internal sealed partial class SelectionPanel : MarblePlate
     {
         var entity = new Entity(id);
         List<Control> parts = [];
+        var isHome = kind.Thing == Thing.Building && HomeWords.IsHome(World, id);
+        if (!isHome && GoodLines.Inside(World, Texts, entity).Count > 0)
+        {
+            parts.Add(Goods(entity));
+        }
         if (kind.Thing != Thing.Building)
         {
             var bar = new SkillLine();
@@ -131,10 +137,6 @@ internal sealed partial class SelectionPanel : MarblePlate
         }
         else
         {
-            if (BuildingWords.Recipe(World, Texts, World.Get<Building>(entity).Kind) is { } recipe)
-            {
-                parts.Add(Style.Text(recipe, Style.Body, Style.SoftInk));
-            }
             if (World.Get<Building>(entity).Kind.Jobs is var jobs and > 0)
             {
                 parts.Add(Workers(entity, jobs));
@@ -143,13 +145,9 @@ internal sealed partial class SelectionPanel : MarblePlate
                 parts.Add(Style.Row(8, Style.Text(Texts["effort.title"], Style.Small, Style.SoftInk), effort));
             }
         }
-        if (kind.Thing == Thing.Building && HomeWords.IsHome(World, id))
+        if (isHome)
         {
             parts.Add(Home(entity));
-        }
-        else if (!BuildingKinds.IsOpen(kind.Type))
-        {
-            parts.Add(Stock(entity));
         }
         if (World.TryGet<Field>(entity, out var field))
         {
@@ -161,7 +159,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         return Card(
             _studio.Of(building),
             () => BuildingWords.Name(World, Texts, building),
-            () => World.Has<Building>(entity) ? BuildingWords.State(World, Texts, id) : "",
+            () => World.Has<Building>(entity) ? BuildingWords.StateBesideGoods(World, Texts, id) : "",
             [.. parts]);
     }
 
@@ -193,32 +191,17 @@ internal sealed partial class SelectionPanel : MarblePlate
         return row;
     }
 
-    private HBoxContainer Stock(Entity building)
+    // What it needs, makes and keeps. The tip of a sign has its name, and the recipe of the workshop.
+    private GoodTable Goods(Entity building)
     {
-        var row = Style.Row(9);
-        var before = "";
-        _live.Add(() =>
+        var kind = World.Get<Building>(building).Kind;
+        var isReady = Storage.IsReady(World, building);
+        var table = new GoodTable(_studio, Wide, sign => new(sign is null ? Texts["goods.makes"] : TopBar.Capital(sign.Name))
         {
-            var isSite = World.Has<Site>(building);
-            var held = World.TryGet<Stock>(building, out var stock) ? stock.Held : Amounts.Empty;
-            var now = $"{held}|{isSite}";
-            if (now == before)
-            {
-                return;
-            }
-            before = now;
-            Style.Clear(row);
-            foreach (var good in GoodKinds.All)
-            {
-                var limit = World.Has<Building>(building) ? Storage.Limit(World, building, good) : 0;
-                if (held[good] == 0 && (limit == 0 || !isSite))
-                {
-                    continue;
-                }
-                row.AddChild(Style.Row(2, TopBar.Picture(_studio.Of(good), 24), Style.Text(isSite ? $"{held[good]}/{limit}" : $"{held[good]}", Style.Body)));
-            }
+            Goods = new(isReady && GoodLines.Recipe(World, Texts, kind) is { } recipe ? [recipe] : []),
         });
-        return row;
+        _live.Add(() => table.Set(GoodLines.Inside(World, Texts, building)));
+        return table;
     }
 
     private VBoxContainer Many(Selection selection)

@@ -21,6 +21,9 @@ internal sealed partial class TipLayer : Control
     /// <summary>It is the one of the city, for each control with no layer on its own canvas.</summary>
     public bool IsOfCity { get; init; }
 
+    /// <summary>The pictures of the goods. A menu shows no goods and has none.</summary>
+    public IconStudio? Studio { get; init; }
+
     public override void _Ready()
     {
         Layers.Add(this);
@@ -129,6 +132,10 @@ internal sealed partial class TipLayer : Control
         {
             lines.AddChild(line.IsMet is not { } isMet ? Style.Paragraph(line.Text, Width, Style.Body, line.IsTitle ? Style.TerracottaDark : Style.Ink)
                 : Style.Row(6, new Glyph(isMet ? Sign.Done : Sign.Warning, 15, isMet ? Style.Good : Style.Care), Style.Paragraph(line.Text, Width - 21, Style.Body, isMet ? Style.SoftInk : Style.Ink)));
+        }
+        if (tip.Goods.Lines.Count > 0 && Studio is not null)
+        {
+            lines.AddChild(new GoodTable(Studio, Width).With(tip.Goods.Lines));
         }
         Add(tip.Price, Style.SoftInk);
         Add(tip.Missing, Style.Bad);

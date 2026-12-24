@@ -1,0 +1,167 @@
+using Godot;
+using Terra.Play.Goods;
+using Terra.Play.Words;
+
+namespace Terra.Game.Interface;
+
+/// <summary>
+/// Goods as pictures with numbers: a price, a recipe, or what a building holds. Each line can have a word before it, and
+/// all words stand in one column. A line that is too long breaks between two goods.
+/// </summary>
+internal sealed partial class GoodTable : Container
+{
+    private const float PictureSide = 24;
+    private const float WarningSide = 15;
+    private const float BetweenGoods = 11;
+    private const float BetweenLines = 3;
+    private const float AfterTitle = 9;
+
+    private readonly IconStudio _studio;
+    private readonly float _width;
+    private readonly Func<GoodSign?, Tip>? _tip;
+    private readonly List<(Label? Title, List<Control> Parts)> _rows = [];
+    private readonly List<(Label Number, Glyph Warning)> _signs = [];
+    private IReadOnlyList<GoodLine> _lines = [];
+
+    public GoodTable()
+        : this(null!, 0)
+    {
+    }
+
+    /// <param name="studio">It has the pictures.</param>
+    /// <param name="width">The most room for a line.</param>
+    /// <param name="tip">What the mouse says over a sign, or over the words behind the signs. Without it, the mouse goes through.</param>
+    public GoodTable(IconStudio studio, float width, Func<GoodSign?, Tip>? tip = null)
+    {
+        (_studio, _width, _tip) = (studio, width, tip);
+        SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        Style.Quiet(this);
+    }
+
+    public GoodTable With(params IReadOnlyList<GoodLine> lines)
+    {
+        Set(lines);
+        return this;
+    }
+
+    /// <summary>Shows these lines. When only a number changed, the pictures stay, so a tip below the mouse stays too.</summary>
+    public void Set(IReadOnlyList<GoodLine> lines)
+    {
+        if (lines.SequenceEqual(_lines))
+        {
+            return;
+        }
+        var isSame = lines.Select(Shape).SequenceEqual(_lines.Select(Shape));
+        _lines = lines;
+        AccessibilityName = string.Join(". ", lines.Select(line => line.Name));
+        if (!isSame)
+        {
+            Build();
+        }
+        foreach (var (sign, (number, warning)) in lines.SelectMany(line => line.Signs.Concat(line.Into)).Zip(_signs))
+        {
+            number.Text = sign.Number;
+            number.Visible = sign.Number.Length > 0;
+            number.AddThemeColorOverride("font_color", sign.IsMissing ? Style.Care : Style.Ink);
+            warning.Visible = sign.IsMissing;
+        }
+    }
+
+    public override Vector2 _GetMinimumSize() => Place(false);
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationSortChildren)
+        {
+            Place(true);
+        }
+    }
+
+    private static string Shape(GoodLine line) =>
+        $"{line.Title}|{string.Join(',', line.Signs.Select(sign => sign.Good))}|{string.Join(',', line.Into.Select(sign => sign.Good))}|{line.Words}|{line.Level}";
+
+    private void Build()
+    {
+        Style.Clear(this);
+        _rows.Clear();
+        _signs.Clear();
+        foreach (var line in _lines)
+        {
+            var title = line.Title.Length > 0 ? Style.Text(line.Title, Style.Body, Style.SoftInk) : null;
+            List<Control> parts = [.. line.Signs.Select(Sign)];
+            if (line.Into.Count > 0)
+            {
+                parts.Add(new Glyph(Interface.Sign.Right, WarningSide, Style.SoftInk));
+                parts.AddRange(line.Into.Select(Sign));
+            }
+            if (line.Words.Length > 0)
+            {
+                parts.Add(Words(line));
+            }
+            if (title is not null)
+            {
+                AddChild(title);
+            }
+            parts.ForEach(part => AddChild(part));
+            _rows.Add((title, parts));
+        }
+    }
+
+    private HBoxContainer Sign(GoodSign sign)
+    {
+        var number = Style.Text(sign.Number, Style.Body);
+        var warning = new Glyph(Interface.Sign.Warning, WarningSide, Style.Care) { Visible = sign.IsMissing };
+        _signs.Add((number, warning));
+        var part = Style.Row(3, TopBar.Picture(_studio.Of(sign.Good), PictureSide), warning, number);
+        part.Name = $"Good{sign.Good}";
+        return _tip is null ? part : TipLayer.For(part, () => _tip(sign));
+    }
+
+    private Label Words(GoodLine line)
+    {
+        var words = Style.Text(line.Words, Style.Body, line.Level == Level.Good ? Style.SoftInk : Style.Of(line.Level));
+        if (words.GetCombinedMinimumSize().X > _width)
+        {
+            words = Style.Paragraph(line.Words, _width, Style.Body, line.Level == Level.Good ? Style.SoftInk : Style.Of(line.Level));
+        }
+        return _tip is null ? words : TipLayer.For(words, () => _tip(null));
+    }
+
+    // Finds the place of each part. The size and the places come from the same steps, so they always fit.
+    private Vector2 Place(bool isForReal)
+    {
+        var start = _rows.Select(row => row.Title is { } title ? title.GetCombinedMinimumSize().X + AfterTitle : 0).DefaultIfEmpty().Max();
+        var (far, top) = (0f, 0f);
+        foreach (var (title, parts) in _rows)
+        {
+            var high = parts.Select(part => part.GetCombinedMinimumSize().Y).Append(title?.GetCombinedMinimumSize().Y ?? 0).Max();
+            void Put(Control part, Vector2 at)
+            {
+                var size = part.GetCombinedMinimumSize();
+                far = Mathf.Max(far, at.X + size.X);
+                if (isForReal)
+                {
+                    FitChildInRect(part, new(at.X, Mathf.Round(at.Y + ((high - size.Y) / 2)), size));
+                }
+            }
+            if (title is not null)
+            {
+                Put(title, new(0, top));
+            }
+            var x = start;
+            foreach (var part in parts)
+            {
+                var wide = part.GetCombinedMinimumSize().X;
+                if (x > start && x + wide > _width)
+                {
+                    (x, top) = (start, top + high + BetweenLines);
+                }
+                Put(part, new(x, top));
+                x += wide + BetweenGoods;
+            }
+            top += high + BetweenLines;
+        }
+        return new(far, Mathf.Max(0, top - BetweenLines));
+    }
+}

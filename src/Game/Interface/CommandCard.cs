@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Build;
+using Terra.Play.Goods;
 using Terra.Play.Keys;
 using Terra.Play.Knowledge;
 using Terra.Play.Orders;
@@ -151,13 +152,14 @@ internal sealed partial class CommandCard : MarblePlate
         }
         var missing = BuildMenu.Missing(_play.World, design, copies);
         var kind = BuildMenu.KindOf(_play.World, design);
-        var recipe = BuildingWords.Recipe(_play.World, Texts, kind);
         return new(
             BuildingWords.Name(Texts, design),
-            (design.People is { } people ? Texts.In(people) : Texts)[$"about.{design.Type}"] + (recipe is null ? "" : $"\n{recipe}"),
-            BuildingWords.Costs(Texts, kind.Cost),
-            fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, design) is { } unknown ? unknown : missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
-            Texts.KeyOf(action));
+            (design.People is { } people ? Texts.In(people) : Texts)[$"about.{design.Type}"],
+            Missing: fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, design) is { } unknown ? unknown : missing.Total > 0 ? Texts["missing.wait"] : "",
+            Key: Texts.KeyOf(action))
+        {
+            Goods = new([.. new[] { GoodLines.Recipe(_play.World, Texts, kind), GoodLines.Costs(Texts, kind.Cost.Times(copies), missing) }.OfType<GoodLine>()]),
+        };
     }
 
     private int Columns => (int)Mathf.Clamp((Room - Border - 14) / (Slot + Gap), 3, 12);

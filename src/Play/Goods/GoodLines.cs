@@ -88,14 +88,18 @@ public static class GoodLines
         return lines;
     }
 
-    /// <summary>The pantry and the wood of a home. The meaning of these numbers stays in words: see <see cref="HomeWords"/>.</summary>
+    /// <summary>The pantry and the wood of a home. What these numbers mean stays in words, such as "Food for 3 days".</summary>
     public static (GoodLine Food, GoodLine Wood) Home(World world, Texts texts, Entity home)
     {
         var held = world.TryGet<Stock>(home, out var stock) ? stock.Held : Amounts.Empty;
         int Limit(Good good) => world.Has<Building>(home) ? Storage.Limit(world, home, good) : 0;
+        var (fire, level) = world.Has<Building>(home) ? HomeWords.Firewood(world, texts, home.Id) : ("", Level.Good);
         return (
-            new("", [.. GoodKinds.Foods.Where(good => held[good] > 0 || Limit(good) > 0).Select(good => Of(texts, good, held[good], Limit(good)))]),
-            new("", [Of(texts, Good.Wood, held[Good.Wood], Limit(Good.Wood))]));
+            new("", [.. GoodKinds.Foods.Where(good => held[good] > 0 || Limit(good) > 0).Select(good => Of(texts, good, held[good], Limit(good)))])
+            {
+                Words = world.Has<Building>(home) ? HomeWords.Food(world, texts, home.Id) : "",
+            },
+            new("", [Of(texts, Good.Wood, held[Good.Wood], Limit(Good.Wood))]) { Words = fire, Level = level });
     }
 
     /// <summary>What lies on a cart, and how much of it fits.</summary>

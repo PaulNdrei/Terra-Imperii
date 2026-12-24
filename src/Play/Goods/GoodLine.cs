@@ -1,3 +1,4 @@
+using Terra.Play.Words;
 using Terra.Sim.Goods;
 
 namespace Terra.Play.Goods;
@@ -22,6 +23,9 @@ public sealed record GoodLine(string Title, IReadOnlyList<GoodSign> Signs)
     /// <summary>What is no good, such as "1 lesson". It ends the line.</summary>
     public string Words { get; init; } = "";
 
+    /// <summary>Low or bad gives the words a color.</summary>
+    public Level Level { get; init; }
+
     /// <summary>The line as a sentence, for who cannot see the pictures.</summary>
     public string Name
     {
@@ -30,7 +34,7 @@ public sealed record GoodLine(string Title, IReadOnlyList<GoodSign> Signs)
     }
 
     /// <summary>Two lines with the same signs are equal, so the screen draws a line again only after a change.</summary>
-    public bool Equals(GoodLine? other) => other is not null && Title == other.Title && Words == other.Words && Name == other.Name
+    public bool Equals(GoodLine? other) => other is not null && Title == other.Title && Words == other.Words && Level == other.Level && Name == other.Name
         && Signs.SequenceEqual(other.Signs) && Into.SequenceEqual(other.Into);
 
     public override int GetHashCode() => HashCode.Combine(Title, Words, Signs.Count, Into.Count);

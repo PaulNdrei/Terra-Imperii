@@ -147,7 +147,9 @@ internal sealed partial class DealPage : MarblePlate
         // The question has more words, and the page must not grow with it.
         stop.CustomMinimumSize = new(StopWide, 0);
         var line = Style.Row(14, Of("deal.we-give", row.Gives, 205), Of("deal.we-get", row.Gets, 205), Of("deal.until", [row.Until], 130), stop);
-        return isSure ? Style.Column(2, line, Style.Paragraph(row.Cost, (2 * ListWide) + Gap, Style.Body, row.IsBreach ? Style.Bad : Style.Care)) : line;
+
+        // The cost is always there: a line that comes with the question would move the button away from the finger.
+        return Style.Column(2, line, Style.Paragraph(row.Cost, (2 * ListWide) + Gap, Style.Small, isSure ? Style.Bad : Style.SoftInk));
     }
 
     // A broken word costs much and nobody can take it back, so it needs a second click.

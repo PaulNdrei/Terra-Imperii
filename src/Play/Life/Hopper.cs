@@ -12,6 +12,9 @@ public sealed class Hopper(Func<float> chance)
     /// <summary>The length of one hop, in metres.</summary>
     public const float Hop = 0.24f;
 
+    /// <summary>After so many seconds of <see cref="Stop"/>, it stands still.</summary>
+    public const float StopSeconds = 0.36f;
+
     private const float HopSeconds = 0.17f;
     private const float RestSeconds = 0.09f;
     private const float PeckSeconds = 0.34f;
@@ -51,24 +54,11 @@ public sealed class Hopper(Func<float> chance)
     /// <param name="taken">What stands on the ground, and the other birds.</param>
     public void Live(float seconds, Vector2 home, float wide, float room, IReadOnlyList<Round> taken)
     {
-        _time += seconds;
-        if (_hops > 0)
+        if (IsBusy(seconds))
         {
-            var part = Math.Clamp(_time / HopSeconds, 0, 1);
-            (At, Heading, Lift) = (Vector2.Lerp(_from, _to, part), float.Lerp(_headingFrom, _headingTo, part), 4 * part * (1 - part));
-            if (_time > HopSeconds + RestSeconds && --_hops > 0)
+            if (_hops > 0 && _time > HopSeconds + RestSeconds && --_hops > 0)
             {
                 Spring(0, wide > 0, room, taken);
-            }
-            return;
-        }
-        if (_pecks > 0)
-        {
-            Peck = MathF.Pow(MathF.Sin(MathF.PI * Math.Clamp(_time / PeckSeconds, 0, 1)), 0.7f);
-            if (_time > PeckSeconds)
-            {
-                (_time, Peck) = (0, 0);
-                _pecks--;
             }
             return;
         }
@@ -92,6 +82,39 @@ public sealed class Hopper(Func<float> chance)
             turn = Math.Clamp(MathF.IEEERemainder(MathF.Atan2(away.Y, away.X) - Heading, MathF.Tau), -1.6f, 1.6f);
         }
         Spring(turn, wide > 0, room, taken);
+    }
+
+    /// <summary>It heard something: it ends its hop or its bite, and begins nothing new.</summary>
+    public void Stop(float seconds)
+    {
+        if (IsBusy(seconds) && _time > HopSeconds)
+        {
+            _hops = 0;
+        }
+        _pecks = Math.Min(_pecks, 1);
+    }
+
+    // Moves it in its hop or its bite.
+    private bool IsBusy(float seconds)
+    {
+        _time += seconds;
+        if (_hops > 0)
+        {
+            var part = Math.Clamp(_time / HopSeconds, 0, 1);
+            (At, Heading, Lift) = (Vector2.Lerp(_from, _to, part), float.Lerp(_headingFrom, _headingTo, part), 4 * part * (1 - part));
+            return true;
+        }
+        if (_pecks == 0)
+        {
+            return false;
+        }
+        Peck = MathF.Pow(MathF.Max(MathF.Sin(MathF.PI * Math.Clamp(_time / PeckSeconds, 0, 1)), 0), 0.7f);
+        if (_time > PeckSeconds)
+        {
+            (_time, Peck) = (0, 0);
+            _pecks--;
+        }
+        return true;
     }
 
     private void Spring(float turn, bool goes, float room, IReadOnlyList<Round> taken)

@@ -24,6 +24,9 @@ internal sealed partial class Gulls : Node3D
         AddChild(_gulls);
     }
 
+    /// <summary>They circle around this place.</summary>
+    public Vector2 Middle => Surroundings.Flat(_middle);
+
     public override void _Process(double delta)
     {
         var step = (float)delta;

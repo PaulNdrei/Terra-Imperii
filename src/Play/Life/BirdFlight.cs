@@ -55,7 +55,7 @@ public sealed class BirdFlight
         {
             _far[i] = _far[i - 1] + Vector3.Distance(At((i - 1f) / Parts), At((float)i / Parts));
         }
-        _speed = MathF.Min(speed, _far[Parts] / ((StartSeconds + BrakeSeconds) * 0.5f));
+        _speed = Math.Clamp(_far[Parts] / ((StartSeconds + BrakeSeconds) * 0.5f), 0.1f, speed);
         _rhythm = rhythm;
         Seconds = (_far[Parts] / _speed) + ((StartSeconds + BrakeSeconds) / 2);
     }
@@ -71,7 +71,7 @@ public sealed class BirdFlight
         var left = Seconds - time;
         var land = Smooth(1.0f, 0.25f, left);
         var pitch = MathF.Atan2(way.Y, MathF.Sqrt((way.X * way.X) + (way.Z * way.Z)));
-        pitch = float.Lerp(Math.Clamp(pitch, SteepestDown, SteepestUp), 0.75f, land) * Smooth(-FoldSeconds, 0, left);
+        pitch = float.Lerp(Math.Clamp(pitch, SteepestDown, SteepestUp), 0.75f, land) * Smooth(-FoldSeconds, 0, left) * Smooth(0, StartSeconds / 2, time);
         var fold = MathF.Max(Smooth(0.14f, 0, time), Smooth(0, -FoldSeconds, left));
         var flare = MathF.Max(Smooth(0.6f, 0.2f, time), Smooth(1.1f, 0.5f, left));
         var isOpen = Smooth(0.8f, 1.6f, time) * Smooth(1.0f, 1.6f, left);

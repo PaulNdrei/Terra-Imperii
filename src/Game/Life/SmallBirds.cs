@@ -32,6 +32,9 @@ internal sealed partial class SmallBirds : Node3D
     // The speed of the wings, in radians in a second.
     private const float Beats = 26;
 
+    // The shadow of a small body begins at its feet with this, in metres.
+    private const float ToSun = 0.09f;
+
     private static readonly BirdKind Kind = BirdKind.Thrush;
 
     private readonly Surroundings _around;
@@ -39,20 +42,23 @@ internal sealed partial class SmallBirds : Node3D
     private readonly Flock[] _flocks = new Flock[Flocks];
     private readonly List<Round> _taken = [];
     private IReadOnlyList<PlantedTree> _trees = [];
+    private HashSet<int> _known = [];
 
     public SmallBirds(Surroundings around)
     {
         _around = around;
-        _birds = new Creatures(Paint(around.Land, Kind), BirdShape.Build(Kind), Flocks * Birds);
+        var shadow = Paint(around.Land, Kind);
+        shadow.SetShaderParameter("to_sun", ToSun);
+        _birds = new Creatures(Paint(around.Land, Kind), BirdShape.Build(Kind), Flocks * Birds, shadow);
         AddChild(_birds);
         for (var i = 0; i < Flocks; i++)
         {
-            _flocks[i] = new Flock(() => around.Any(0, 1)) { Wait = around.Wait(20 + (i * 15), 80 + (i * 20)) };
+            _flocks[i] = new Flock(() => around.Any(0, 1));
         }
     }
 
-    /// <summary>The places of the flocks that hop in the grass now.</summary>
-    public IEnumerable<Vector2> InGrass => _flocks.Where(flock => flock is { IsThere: true, Tree: null, Flies: false }).Select(flock => Surroundings.Flat(flock.Middle));
+    /// <summary>The places of the flocks that hop in the grass now, or of those that fly to the grass.</summary>
+    public IEnumerable<Vector2> InGrass(bool fly) => _flocks.Where(flock => flock is { IsThere: true, Tree: null } && flock.Flies == fly).Select(flock => Surroundings.Flat(flock.Middle));
 
     public static ShaderMaterial Paint(LandView land, BirdKind kind)
     {
@@ -81,15 +87,12 @@ internal sealed partial class SmallBirds : Node3D
         if (!ReferenceEquals(_trees, _around.Land.Trees))
         {
             _trees = _around.Land.Trees;
-            var known = _trees.Select(tree => tree.Id).ToHashSet();
-            foreach (var flock in _flocks.Where(flock => flock is { Tree: { } tree, Flies: false } && !known.Contains(tree.Id)))
-            {
-                Leave(flock, flock.Middle);
-            }
+            _known = [.. _trees.Select(tree => tree.Id)];
         }
         for (var i = 0; i < Flocks; i++)
         {
             Move(_flocks[i], step);
+            FindTaken(_flocks[i]);
             for (var j = 0; j < Birds; j++)
             {
                 Live(_flocks[i], _flocks[i].Birds[j], step, (i * Birds) + j);
@@ -99,6 +102,11 @@ internal sealed partial class SmallBirds : Node3D
 
     private void Move(Flock flock, float step)
     {
+        flock.Again -= step;
+        if (flock is { IsThere: false, Again: > 0 })
+        {
+            return;
+        }
         if (!flock.IsThere || (!flock.Flies && Surroundings.Flat(flock.Middle).DistanceTo(_around.Focus) > Farthest))
         {
             // Too far to see: they are at another place, near the player.
@@ -109,6 +117,7 @@ internal sealed partial class SmallBirds : Node3D
                 bird.Hopper.Land(new(bird.Seat.X, bird.Seat.Z), _around.Any(0, Mathf.Tau));
             }
             (flock.Shown, flock.Wait) = (_around.Hurry ? 1 : 0, Rest());
+            flock.Again = 1;
             return;
         }
         flock.Shown = Mathf.Min(flock.Shown + (step / GrowSeconds), 1);
@@ -118,6 +127,10 @@ internal sealed partial class SmallBirds : Node3D
             return;
         }
         flock.Wait -= step;
+        if (flock.Again > 0)
+        {
+            return;
+        }
         var isDark = _around.Day.Night > 0.3f;
         if (flock.Middle.DistanceTo(_around.Eye) < (flock.Tree is null ? FearOfEye : FearInTree))
         {
@@ -127,11 +140,14 @@ internal sealed partial class SmallBirds : Node3D
         {
             Leave(flock, _around.OnGround(person));
         }
-        else if (isDark ? flock.Tree is null : flock.Wait < 0)
+        else if (IsGone(flock) || (isDark ? flock.Tree is null : flock.Wait < 0))
         {
             Leave(flock, flock.Middle);
         }
     }
+
+    // People cut the tree, or they build in the grass. That can also happen while the birds fly to it.
+    private bool IsGone(Flock flock) => flock.Tree is { } tree ? !_known.Contains(tree.Id) : _around.Town.Covers(Surroundings.Flat(flock.Middle));
 
     // For pictures, they come soon but stay some seconds.
     private float Rest() => _around.Hurry ? _around.Any(14, 22) : _around.Any(45, 160);
@@ -144,13 +160,17 @@ internal sealed partial class SmallBirds : Node3D
             return;
         }
         var time = flock.Time - bird.Late;
+        if (bird.Goes && time >= 0)
+        {
+            bird.Flight ??= Start(flock, bird);
+        }
         if (bird.Flight is { } flight && time > flight.Seconds + BirdFlight.FoldSeconds)
         {
             var way = flight.Pose(time).Way;
-            (bird.Flight, bird.Seat) = (null, bird.Next);
+            (bird.Goes, bird.Flight, bird.Seat) = (false, null, bird.Next);
             bird.Hopper.Land(new(bird.Seat.X, bird.Seat.Z), Mathf.Atan2(way.Z, way.X));
         }
-        if (bird.Flight is null || time < 0)
+        if (bird.Flight is null)
         {
             Stand(flock, bird, step, index);
             return;
@@ -171,22 +191,35 @@ internal sealed partial class SmallBirds : Node3D
     private void Stand(Flock flock, Bird bird, float step, int index)
     {
         var hopper = bird.Hopper;
-
-        // Until its flight begins, it waits at the old place.
-        if (bird.Flight is null)
+        if (bird.Goes)
         {
-            var isInGrass = flock.Tree is null;
-            _taken.Clear();
-            if (isInGrass)
-            {
-                _taken.AddRange(flock.Solid);
-                _taken.AddRange(flock.Birds.Where(other => other != bird).Select(other => new Round(other.Flight is null ? other.Hopper.At : ToPlain(other.Next), Room)));
-            }
-            hopper.Live(step, ToPlain(flock.Middle), isInGrass ? Wide : 0, Room, _taken);
-            bird.Seat = isInGrass ? new(hopper.At.X, _around.Land.FloorAt(hopper.At.X, hopper.At.Y), hopper.At.Y) : bird.Seat;
+            hopper.Stop(step);
+        }
+        else
+        {
+            hopper.Live(step, ToPlain(flock.Middle), flock.Tree is null ? Wide : 0, Room, _taken);
+        }
+        if (hopper.At != ToPlain(bird.Seat))
+        {
+            bird.Seat = new(hopper.At.X, _around.Land.FloorAt(hopper.At.X, hopper.At.Y), hopper.At.Y);
         }
         var place = bird.Seat + new Vector3(0, Kind.Stands + (hopper.Lift * 0.07f), 0);
         _birds.Set(index, place, Way(hopper.Heading, hopper.Lift * 0.15f), flock.Shown, new(0, 0, 1, -hopper.Peck));
+    }
+
+    // What stands in the grass of a flock, with its birds and the places where the last ones land. A bird does not mind
+    // its own place, because it always goes away from it.
+    private void FindTaken(Flock flock)
+    {
+        _taken.Clear();
+        if (flock is { IsThere: true, Tree: null })
+        {
+            _taken.AddRange(flock.Solid);
+            foreach (var bird in flock.Birds)
+            {
+                _taken.Add(new(bird.Goes ? ToPlain(bird.Next) : bird.Hopper.At, Room));
+            }
+        }
     }
 
     private static Vector3 Way(float heading, float pitch) =>
@@ -195,33 +228,42 @@ internal sealed partial class SmallBirds : Node3D
     // The nearest to the danger goes first, and the others follow at once.
     private void Leave(Flock flock, Vector3 danger)
     {
-        var from = flock.Middle;
+        var (from, wasInGrass) = (flock.Middle, flock.Tree is null);
         if (!Settle(flock, Surroundings.Flat(from), 40, 150))
         {
-            flock.Wait = 5;
+            flock.Again = 2;
             return;
         }
-        var side = _around.Any(2) == 0 ? 1 : -1;
+        flock.Side = _around.Any(2) == 0 ? 1 : -1;
+
+        // From the grass and to the grass, the way must go higher to come over the trees.
+        flock.High = (wasInGrass ? 5 : 0) + (flock.Tree is null ? 3.5f : 0);
         var nearest = flock.Birds.Min(bird => bird.Seat.DistanceTo(danger));
         foreach (var bird in flock.Birds)
         {
-            bird.Late = ((bird.Seat.DistanceTo(danger) - nearest) * 0.09f) + _around.Any(0, 0.35f);
-            bird.Flight = new(ToNumerics(bird.Seat), ToNumerics(bird.Next), side * _around.Any(7, 15), _around.Any(6.5f, 9), Speed * _around.Any(0.92f, 1.08f), _around.Any(0, Mathf.Tau));
+            // Each one ends its hop first.
+            bird.Late = Hopper.StopSeconds + ((bird.Seat.DistanceTo(danger) - nearest) * 0.09f) + _around.Any(0, 0.35f);
+            bird.Goes = true;
         }
         (flock.Time, flock.Wait) = (0, Rest());
         Surroundings.PlayAt(Sound.Wings, from);
     }
 
+    private BirdFlight Start(Flock flock, Bird bird) => new(
+        ToNumerics(bird.Seat), ToNumerics(bird.Next), flock.Side * _around.Any(7, 15), flock.High + _around.Any(6.5f, 9), Speed * _around.Any(0.92f, 1.08f), _around.Any(0, Mathf.Tau));
+
     // Finds a new place and a seat there for each bird. It is false when there is none.
     private bool Settle(Flock flock, Vector2 middle, float near, float far)
     {
         var isDark = _around.Day.Night > 0.3f;
-        if (!isDark && _around.Any(0, 1) < (flock.Tree is null && flock.IsThere ? 0.25f : 0.6f) && _around.Find(middle, near, far, 12, IsMeadow) is { } meadow)
+        if (!isDark && _around.Any(0, 1) < (_around.Hurry ? 0.8f : flock.Tree is null && flock.IsThere ? 0.25f : 0.6f) && _around.Find(middle, near, far, 12, IsMeadow) is { } meadow)
         {
             (flock.Tree, flock.Middle) = (null, _around.OnGround(meadow));
             flock.Solid = [.. _around.Land.SolidNear(meadow, Wide + 2).Select(thing => new Round(new(thing.Place.X, thing.Place.Y), thing.Radius))];
-            Sit(flock, Wide * 0.8f, away => _around.Land.FloorAt(meadow.X + away.X, meadow.Y + away.Y) - flock.Middle.Y);
-            return true;
+            if (Sit(flock, Wide * 0.8f, away => _around.Land.FloorAt(meadow.X + away.X, meadow.Y + away.Y) - flock.Middle.Y))
+            {
+                return true;
+            }
         }
         if (Tree(middle, near, far) is not { } tree)
         {
@@ -236,25 +278,38 @@ internal sealed partial class SmallBirds : Node3D
         return true;
     }
 
-    private void Sit(Flock flock, float wide, Func<Plain, float> high)
+    // Gives each bird a seat. It is false when the place is too full, and then some birds share theirs.
+    private bool Sit(Flock flock, float wide, Func<Plain, float> high)
     {
+        var hasRoom = true;
         List<Round> taken = [.. flock.Solid];
         foreach (var bird in flock.Birds)
         {
-            var place = OwnGround.Find(() => ToPlain(flock.Middle) + Any(wide), Room * 1.2f, taken) ?? (ToPlain(flock.Middle) + Any(wide));
+            var found = OwnGround.Find(() => ToPlain(flock.Middle) + Any(wide), Room * 1.2f, taken);
+            hasRoom &= found is not null;
+            var place = found ?? (ToPlain(flock.Middle) + Any(wide));
             taken.Add(new(place, Room));
             bird.Next = new(place.X, flock.Middle.Y + high(place - ToPlain(flock.Middle)), place.Y);
         }
+        return hasRoom;
     }
 
     private Plain Any(float wide) => _around.Around(Vector2.Zero, 0.1f, wide) is var at ? new(at.X, at.Y) : default;
 
     // Open grass: dry and flat, with no tree near, and far from the people.
-    private bool IsMeadow(Vector2 at) =>
-        _around.Land.DepthAt(at.X, at.Y) < -0.6f
-        && _around.Town.IsFree(at, FearOfPerson * 1.6f)
-        && Mathf.Abs(_around.Land.HeightAt(at.X + 2, at.Y) - _around.Land.HeightAt(at.X - 2, at.Y)) < 0.8f
-        && _trees.All(tree => new Vector2(tree.X, tree.Z).DistanceSquaredTo(at) > 25);
+    private bool IsMeadow(Vector2 at)
+    {
+        var high = _around.Land.HeightAt(at.X, at.Y);
+        for (var i = 0; i < 8; i++)
+        {
+            var edge = at + (Vector2.Right.Rotated(i * Mathf.Tau / 8) * (Wide + 0.6f));
+            if (_around.Land.DepthAt(edge.X, edge.Y) > -0.4f || Mathf.Abs(_around.Land.HeightAt(edge.X, edge.Y) - high) > 0.7f)
+            {
+                return false;
+            }
+        }
+        return _around.Town.IsFree(at, FearOfPerson * 1.6f) && _trees.All(tree => new Vector2(tree.X, tree.Z).DistanceSquaredTo(at) > 25);
+    }
 
     private PlantedTree? Tree(Vector2 middle, float near, float far)
     {
@@ -290,9 +345,16 @@ internal sealed partial class SmallBirds : Node3D
         public float Time { get; set; }
         public float Shown { get; set; }
         public float Wait { get; set; }
+
+        /// <summary>After a search with no result, the seconds until the next one.</summary>
+        public float Again { get; set; }
+
+        /// <summary>The side of the curve that they fly, and how much higher than usual it goes.</summary>
+        public float Side { get; set; }
+        public float High { get; set; }
         public Bird[] Birds { get; } = [.. Enumerable.Range(0, SmallBirds.Birds).Select(_ => new Bird(new(chance)))];
 
-        public bool Flies => Birds.Any(bird => bird.Flight is not null);
+        public bool Flies => Array.Exists(Birds, bird => bird.Goes);
     }
 
     private sealed class Bird(Hopper hopper)
@@ -305,6 +367,8 @@ internal sealed partial class SmallBirds : Node3D
 
         /// <summary>It starts so many seconds after the first one.</summary>
         public float Late { get; set; }
+        /// <summary>It leaves its seat, or it is on the way.</summary>
+        public bool Goes { get; set; }
         public BirdFlight? Flight { get; set; }
     }
 }

@@ -25,6 +25,7 @@ public sealed class BirdTests
         Assert.True(Vector3.Distance(from, flight.Pose(0).Place) < 0.01f);
         Assert.True(Vector3.Distance(to, flight.Pose(flight.Seconds).Place) < 0.01f);
         var before = flight.Pose(0);
+        Assert.Equal(0, before.Pitch, 0.01f);
         for (var time = Step; time < flight.Seconds + BirdFlight.FoldSeconds; time += Step)
         {
             var now = flight.Pose(time);
@@ -57,7 +58,10 @@ public sealed class BirdTests
         var poses = Enumerable.Range(0, (int)(flight.Seconds / Step)).Select(i => flight.Pose(i * Step)).ToList();
         Assert.Contains(poses, pose => pose.Beat < 0.05f);
         Assert.True(poses.Count(pose => pose.Beat > 0.9f) > poses.Count / 3);
-        Assert.True(poses.Max(pose => pose.Roll) - poses.Min(pose => pose.Roll) > 0.1f);
+
+        // It starts to the right of the way and comes back, so all the time it turns to the left.
+        Assert.True(poses.Max(pose => pose.Roll) < 0.01f);
+        Assert.True(poses.Min(pose => pose.Roll) < -0.05f);
     }
 
     [Fact]
@@ -91,6 +95,29 @@ public sealed class BirdTests
         }
         Assert.True(pecks > 0 && hops > 0);
         Assert.All(birds.Zip(starts), pair => Assert.True(Vector2.Distance(pair.First.At, pair.Second) > 0.1f));
+    }
+
+    [Fact]
+    public void A_bird_that_hears_something_ends_its_hop_and_begins_no_other()
+    {
+        var random = new Random(9);
+        for (var i = 0; i < 60; i++)
+        {
+            var bird = new Hopper(random.NextSingle);
+            bird.Land(Vector2.Zero, 0);
+            for (var time = 0f; time < 1.5f + (i * 0.05f); time += Step)
+            {
+                bird.Live(Step, Vector2.Zero, 2, 0.2f, []);
+            }
+            for (var time = 0f; time < Hopper.StopSeconds; time += Step)
+            {
+                bird.Stop(Step);
+            }
+            var at = bird.At;
+            Assert.Equal((0, 0), (bird.Lift, bird.Peck));
+            bird.Stop(1);
+            Assert.Equal((0, 0, at), (bird.Lift, bird.Peck, bird.At));
+        }
     }
 
     [Fact]

@@ -8,7 +8,7 @@ internal readonly record struct Pose(float Beat, float Strength, float Third = 0
 /// <summary>Birds, fish or dolphins of one kind. One draw call shows all of them.</summary>
 internal sealed partial class Creatures : MultiMeshInstance3D
 {
-    public Creatures(Material paint, Mesh mesh, int count)
+    public Creatures(Material paint, Mesh mesh, int count, Material? shadow = null)
     {
         Multimesh = new MultiMesh
         {
@@ -20,6 +20,11 @@ internal sealed partial class Creatures : MultiMeshInstance3D
         MaterialOverride = paint;
         CastShadow = ShadowCastingSetting.Off;
         CustomAabb = new Aabb(Vector3.One * -3000, Vector3.One * 6000);
+        if (shadow is not null)
+        {
+            // The same animals again, only for the sun.
+            AddChild(new MultiMeshInstance3D { Multimesh = Multimesh, MaterialOverride = shadow, CastShadow = ShadowCastingSetting.ShadowsOnly, CustomAabb = CustomAabb });
+        }
         for (var i = 0; i < count; i++)
         {
             Hide(i);

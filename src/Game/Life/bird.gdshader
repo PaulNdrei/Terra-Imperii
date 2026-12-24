@@ -9,6 +9,9 @@ uniform float shoulder;
 uniform float wrist;
 uniform vec3 hip;
 
+// Metres that a shadow moves to the sun: see `animal.gdshaderinc`.
+uniform float to_sun = 0.0;
+
 // How far the body turns up when the bird stands, in radians.
 const float STANDS = 0.42;
 
@@ -56,6 +59,9 @@ void vertex() {
 		float up = fold * STANDS - peck * 0.72;
 		VERTEX = hip + tip(VERTEX - hip, up);
 		NORMAL = tip(NORMAL, up);
+	}
+	if (to_sun > 0.0) {
+		VERTEX += transpose(mat3(MODEL_MATRIX)) * INV_VIEW_MATRIX[2].xyz * to_sun;
 	}
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	cloud = cloud_light(place.xz);

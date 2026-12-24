@@ -49,7 +49,7 @@ public sealed class GoalTests
     public void A_goal_that_waits_for_stone_lets_the_next_one_come()
     {
         AddFood();
-        _town.Building(BuildingType.Quarry, 40, 50);
+        var quarry = _town.Building(BuildingType.Quarry, 40, 50);
         for (var i = 0; i < 5; i++)
         {
             _town.Building(BuildingType.Hut, 40, 4 + (i * 6));
@@ -67,9 +67,24 @@ public sealed class GoalTests
         World.Set(store, new Stock(Amounts.Of((Good.Wood, 60))));
         _town.Site(BuildingType.Temple, 30, 40);
         Assert.Equal(("Store", null), Next());
-        Assert.Equal("Store: the site waits for 4 stones. Your quarry is too slow for it. Choose more work there.", Goals.Words(World, Texts.Load("en"), _goals.Current));
+        Assert.Equal("Store: the site waits for 4 stones. Your quarry gives too little. Choose more work there.", Goals.Words(World, Texts.Load("en"), _goals.Current));
+        World.Destroy(quarry);
+        Assert.Equal("Store: it needs 4 stones. Build a quarry", Goals.Words(World, Texts.Load("en"), _goals.Current));
+        _town.Site(BuildingType.Quarry, 40, 50);
+        Assert.Equal("Store: the site waits for 4 stones. The stone comes when the quarry is ready.", Goals.Words(World, Texts.Load("en"), _goals.Current));
         World.Remove<Site>(site);
         Assert.Equal(("GoodLife", "Store"), Next());
+    }
+
+    // More wood is work for the player, so the plate stays there.
+    [Fact]
+    public void A_site_that_also_lacks_logs_does_not_only_wait()
+    {
+        _town.Building(BuildingType.Well, 4, 4);
+        _town.Building(BuildingType.Quarry, 40, 50);
+        _town.Site(BuildingType.Mill, 4, 12);
+        Assert.Equal(("Mill", null), Next());
+        Assert.Equal("Mill: the site waits for 8 logs and 8 stones", Goals.Words(World, Texts.Load("en"), _goals.Current));
     }
 
     [Fact]

@@ -127,7 +127,7 @@ internal sealed class Player(bool isGood)
         return (from r in Enumerable.Range(0, land.Rows / 2)
                 from c in Enumerable.Range(0, land.Columns / 2)
                 let cell = new Cell(c * 2, r * 2)
-                where land.GroundAt(cell.Center.X, cell.Center.Z) == Ground.Stone 
+                where land.GroundAt(cell.Center.X, cell.Center.Z) == Ground.Stone
                 orderby Apart(cell, middle)
                 let place = new Building(BuildingType.Quarry, cell.C, cell.R, 0)
                 where Placement.Check(world, place, Ownership.FirstCity) == Refusal.None && ways.CanReach(world, middle, place.Entrance)

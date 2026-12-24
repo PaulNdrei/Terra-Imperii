@@ -120,7 +120,9 @@ public static class Goals
             return false;
         }
         var there = SiteWords.There(world);
-        return sites.All(item => SiteWords.Lacks(world, item.Entity, there)[Good.Stone] > 0);
+
+        // A site that also lacks logs does not only wait: the player can get more wood.
+        return sites.All(item => SiteWords.Lacks(world, item.Entity, there) is { Total: > 0 } lacks && lacks.Total == lacks[Good.Stone]);
     }
 
     private static (Entity Entity, Building Component)[] Sites(World world, Goal goal) =>
@@ -158,12 +160,14 @@ public static class Goals
             : texts[$"notice.{wait}", name, goods];
     }
 
-    // What brings the stone. With no quarry, the goal of the quarry says it, and these people can also lack one.
+    // What brings the stone. A quarry that goes away gives none, and its own goal is done and does not come back.
     private static string? StoneAdvice(World world)
     {
         var quarries = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Quarry).ToArray();
-        return quarries.Length == 0 ? null
-            : quarries.Any(item => Storage.IsReady(world, item.Entity)) ? "goal.waits.quarry" : "goal.waits.quarry-site";
+        return quarries.Any(item => Storage.IsReady(world, item.Entity)) ? "goal.waits.quarry"
+            : quarries.Any(item => world.Has<Site>(item.Entity)) ? "goal.waits.quarry-site"
+            : Culture.PeopleOf(world).Builds(BuildingType.Quarry) ? "notice.needs.Quarry"
+            : null;
     }
 
     /// <summary>The short name, for the moment when it is done.</summary>

@@ -27,6 +27,8 @@ internal sealed class Gear
     private static readonly Vector3 LargeShield = new(-0.023f, 0.335f, 0.52f);
     private const float OverGround = 0.012f;
     private const float UnderTheMiddle = 0.14f;
+    private const float FarthestShield = 0.76f;
+    private const float ShieldFront = 0.092f;
     private const float RollStep = 0.01f;
 
     private readonly Batch?[,] _armor = new Batch?[Enum.GetValues<Figure>().Length, PeopleModels.Levels];
@@ -65,12 +67,14 @@ internal sealed class Gear
         // In an attack the shield goes aside. Then the arms can come higher, so that the player sees the blade.
         var (raised, aside) = ShieldOf(person);
         var high = 0.11f - (0.17f * raised) + (0.24f * aside);
+        var far = 0.30f - (hips.Z + 0.045f);
         var hand = person.Joints[Bones.LeftHand];
         if (person.View.Left == LeftHand.LargeShield)
         {
             high = Math.Min(high, BelowTheEyes(hand.Place.Y + Vector3.Transform(Palm, hand.Turn).Y, WayOf(person)));
+            far = Math.Min(far, BeforeTheEnemy(hand.Place.Z + Vector3.Transform(Palm, hand.Turn).Z, WayOf(person)));
         }
-        return new Vector3(-hips.X, high, 0.30f - (hips.Z + 0.045f));
+        return new Vector3(-hips.X, high, far);
     }
 
     /// <summary>
@@ -97,6 +101,15 @@ internal sealed class Gear
     /// <param name="way">How the shield is turned.</param>
     public static float BelowTheEyes(float hand, Spin way) => Crowd.EyeHeight - UnderTheMiddle - hand
         - (Math.Abs(Vector3.Transform(Vector3.UnitZ, way).Y) * LargeShield.Z) - (Math.Abs(Vector3.Transform(Vector3.UnitY, way).Y) * LargeShield.Y);
+
+    /// <summary>
+    /// How far a large shield can go to the front at most, so that it stays before the shield of an enemy. The rules keep
+    /// two enemies with shields 1.4 m apart.
+    /// </summary>
+    /// <param name="hand">How far the hand is before the body in the movement, in metres of the model.</param>
+    /// <param name="way">How the shield is turned.</param>
+    public static float BeforeTheEnemy(float hand, Spin way) => FarthestShield - hand - (Math.Abs(Vector3.Transform(Vector3.UnitX, way).Z) * ShieldFront)
+        - (Math.Abs(Vector3.Transform(Vector3.UnitZ, way).Z) * LargeShield.Z) - (Math.Abs(Vector3.Transform(Vector3.UnitY, way).Z) * LargeShield.Y);
 
     private static Spin WayOf(Person person) =>
         person.Joints[Bones.LeftHand].Turn * Sits * Spin.CreateFromAxisAngle(Vector3.UnitY, float.DegreesToRadians(-person.Grip));

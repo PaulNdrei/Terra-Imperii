@@ -9,6 +9,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Cities.Planning;
@@ -57,7 +58,8 @@ internal sealed class CityPlanner
         var plan = _world.TryGet<CityPlan>(Home, out var known) ? known : CityPlan.None;
         plan = plan.NoPlaceUntil <= _world.Now ? plan with { NoPlace = 0 } : plan;
         Share();
-        var next = Follow(plan, out var isDone);
+        plan = Dig(plan, out var isDone);
+        var next = isDone ? plan : Follow(plan, out isDone);
         if (next != known)
         {
             _world.Set(Home, next);
@@ -67,6 +69,29 @@ internal sealed class CityPlanner
             Improve();
         }
     }
+
+    // A canal costs no goods, so it waits for no wish. But one is enough at a time, because its people also carry the food.
+    private CityPlan Dig(CityPlan plan, out bool isDone)
+    {
+        isDone = false;
+        if (!_mayor.DigsCanals || Climate.Of(_world).UsualSupply(0) >= Climate.Poor || (plan.NoPlace & Bit(BuildingType.Canal)) != 0
+            || _outlook.Buildings.Any(item => item.Building.Type == BuildingType.Canal && !Storage.IsReady(_world, item.Entity)))
+        {
+            return plan;
+        }
+        var canal = CanalRoute.ToDryFields(_world, _city, _places.IsFree).FirstOrDefault(way => Canals.Check(_world, way, _city) == Refusal.None);
+        if (canal == null)
+        {
+            return Without(plan, BuildingType.Canal);
+        }
+        OrderSystem.Give(_world, new PlaceCanal(canal), 0, _city);
+        isDone = true;
+        return plan;
+    }
+
+    // It fits nowhere now, so the city does not look again for a day.
+    private CityPlan Without(CityPlan plan, BuildingType type) =>
+        plan with { NoPlace = plan.NoPlace | Bit(type), NoPlaceUntil = plan.NoPlace == 0 ? _world.Now + SearchAgain : plan.NoPlaceUntil };
 
     // A player does the same with the buttons of the work: more hands for the food until there is enough for new people.
     private void Share()
@@ -111,7 +136,7 @@ internal sealed class CityPlanner
                 OrderSystem.Give(_world, order, 0, _city);
                 return saving ?? plan with { Goal = default, Since = -1 };
             }
-            plan = plan with { NoPlace = plan.NoPlace | Bit(type), NoPlaceUntil = plan.NoPlace == 0 ? _world.Now + SearchAgain : plan.NoPlaceUntil };
+            plan = Without(plan, type);
             saving = saving == null ? null : saving with { NoPlace = plan.NoPlace, NoPlaceUntil = plan.NoPlaceUntil };
         }
         isDone = saving != null || wishes.Count > 0;
@@ -207,7 +232,7 @@ internal sealed class CityPlanner
 
     // One road at a time, and only of stones that no house needs.
     private PlaceRoad? Road() => _plans.RoadFrom == 0 || Supply.Spare(_world, _city, Good.Stone) < Later[Good.Stone] + StonesForRoad
-        || _outlook.Buildings.Any(item => item.Building.Kind.Open && !Storage.IsReady(_world, item.Entity))
+        || _outlook.Buildings.Any(item => item.Building.Type != BuildingType.Canal && item.Building.Kind.Open && !Storage.IsReady(_world, item.Entity))
             ? null
             : Paving.Find(_world, _city, _outlook.Buildings, _ways, _plans.RoadFrom);
 

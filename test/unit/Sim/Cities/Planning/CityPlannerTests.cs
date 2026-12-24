@@ -46,7 +46,7 @@ public sealed class CityPlannerTests
     {
         var ways = new Ways();
         var before = town.World.All<PendingOrder>().Count;
-        new CityPlanner(town.World, city, new Mayor("test"), plans, ways, new Woods(ways), new Territory()).Decide();
+        new CityPlanner(town.World, city, new Mayor("test") { DigsCanals = true }, plans, ways, new Woods(ways), new Territory()).Decide();
         return [.. town.World.All<PendingOrder>().Skip(before).Select(item => item.Component.Order)];
     }
 
@@ -205,19 +205,18 @@ public sealed class CityPlannerTests
         Assert.EndsWith("normal", Mayors.Of(world, city)!.Name, StringComparison.Ordinal);
     }
 
-    // The land gives a field too little rain. A river is near only in the first case.
+    // The land gives a field too little rain, and water never climbs a hill.
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void A_city_digs_to_a_dry_field_or_waits_a_day_when_there_is_no_way(bool hasRiver)
+    [InlineData(5_000, true)]
+    [InlineData(15_000, false)]
+    public void A_city_digs_to_a_dry_field_or_waits_a_day_when_there_is_no_way(int hill, bool digs)
     {
-        var town = new SmallTown(80, (c, _) => hasRiver && c < 4 ? Ground.River : Ground.Grass, climate: new(20, 10, 20, 20, 0, 1));
-        var city = town.City(40, 40);
-        town.Building(BuildingType.Store, 42, 50, 0).For(town, city);
-        town.Settler(40, 45).For(town, city);
-        town.Farm(30, 30, 40).For(town, city);
-        var orders = Decide(town, Plans(), city);
-        Assert.Equal(hasRiver, orders.SingleOrDefault() is PlaceCanal);
-        Assert.Equal(hasRiver ? 0 : 1L << (int)BuildingType.Canal, town.World.TryGet<CityPlan>(new(city), out var plan) ? plan.NoPlace : 0);
+        var town = new SmallTown(80, (c, _) => c < 4 ? Ground.River : Ground.Grass, (c, _) => c is > 20 and < 24 ? hill : 5_000, climate: new(20, 10, 20, 20, 0, 1));
+        var city = town.City(60, 40);
+        town.Building(BuildingType.Store, 62, 60, 0).For(town, city);
+        town.Settler(60, 45).For(town, city);
+        town.Farm(50, 30, 40).For(town, city);
+        Assert.Equal(digs, Decide(town, Plans(), city).SingleOrDefault() is PlaceCanal);
+        Assert.Equal(digs ? 0 : 1L << (int)BuildingType.Canal, town.World.TryGet<CityPlan>(new(city), out var plan) ? plan.NoPlace : 0);
     }
 }

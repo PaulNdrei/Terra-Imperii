@@ -69,6 +69,7 @@ public static class Mayors
         {
             Interval = 1_800,
             MostBeds = 70,
+            DigsCanals = true,
             SpareBeds = 4,
             Plans = new() { Wishes = PlanTable.Simple, Forgets = 50, BetterHomesFrom = 4 },
         },
@@ -76,6 +77,7 @@ public static class Mayors
         {
             Interval = 1_000,
             MostBeds = 70,
+            DigsCanals = true,
             SpareBeds = 5,
             Plans = new() { Wishes = PlanTable.Simple, DaysAhead = 1, Forgets = 35, RoadFrom = 500, BetterHomesFrom = 3 },
         },
@@ -83,6 +85,7 @@ public static class Mayors
         {
             Interval = 500,
             MostBeds = 70,
+            DigsCanals = true,
             SpareBeds = 7,
             Plans = new() { Wishes = PlanTable.Usual, DaysAhead = 2, Forgets = 10, RoadFrom = 350, BetterHomesFrom = 2 },
         },
@@ -90,6 +93,7 @@ public static class Mayors
         {
             Interval = 100,
             MostBeds = 70,
+            DigsCanals = true,
             SpareBeds = 15,
             Plans = new() { Wishes = PlanTable.Early, DaysAhead = 4, Sites = 3, MoreFoodBelow = 500, RoadFrom = 250, BetterHomesFrom = 1 },
         },

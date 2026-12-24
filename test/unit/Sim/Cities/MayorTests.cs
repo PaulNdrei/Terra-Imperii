@@ -66,7 +66,7 @@ public sealed class MayorTests
         town.Farm(50, 30, 40).For(town, city);
         town.Building(BuildingType.Store, 24, 30);
         var world = town.World.Copy(GameRules.Systems(false));
-        for (var i = 0; i < 900; i++)
+        for (var i = 0; i < 2_000; i++)
         {
             world.Tick();
         }
@@ -79,7 +79,8 @@ public sealed class MayorTests
     [Theory]
     [InlineData("mayor-1", false)]
     [InlineData("mayor-2", true)]
-    public void Only_a_new_row_digs_canals(string name, bool digs) =>
+    [InlineData("mayor-3-easy", true)]
+    public void Only_the_first_row_digs_no_canals(string name, bool digs) =>
         Assert.Equal(digs, Mayors.All.Single(mayor => mayor.Name == name).DigsCanals);
 
     [Fact]

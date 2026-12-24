@@ -173,7 +173,8 @@ internal sealed class Places(World world, int city, Outlook outlook, Ways ways, 
     private bool HasLane(Building place) => outlook.Buildings.All(item => item.Building is var other && (other.Kind.Open
         || Gap(place.Column, place.Columns, other.Column, other.Columns) > 0 || Gap(place.Row, place.Rows, other.Row, other.Rows) > 0));
 
-    private bool IsFree(Cell cell) => territory.At(world, cell) is not { } holder || holder == city;
+    /// <summary>The land of nobody else.</summary>
+    public bool IsFree(Cell cell) => territory.At(world, cell) is not { } holder || holder == city;
 
     private static int Apart(Cell a, Cell b) => Math.Max(Math.Abs(a.C - b.C), Math.Abs(a.R - b.R));
 }

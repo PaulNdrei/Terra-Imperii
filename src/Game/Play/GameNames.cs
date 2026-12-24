@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Tree = Terra.Sim.Terrain.Tree;
 
 namespace Terra.Game.Play;
@@ -40,7 +41,8 @@ public sealed partial class GameView
             : world.Has<Citizen>(entity) ? "person"
             : world.Has<StoneOutcrop>(entity) ? "stone"
             : world.Has<Grave>(entity) ? "grave"
-            : world.Has<Pile>(entity) ? "goods" : "thing";
+            : world.Has<Pile>(entity) ? "goods"
+            : world.Has<Carrier>(entity) ? "cart" : "thing";
         var at = world.TryGet<Position>(entity, out var place) ? new Vector2(place.X / 1000f, place.Z / 1000f)
             : _city.Views.TryGetValue(aim.Target, out var view) ? new(view.Position.X, view.Position.Z)
             : new(aim.Ground.X, aim.Ground.Z);

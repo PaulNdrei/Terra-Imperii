@@ -15,6 +15,18 @@ until site:WoodCamp 3
 until idle:1 60
 key .
 expect selected:1
+
+# Each button says what it does while the mouse is over it.
+move button:F
+wait 0.6
+expect part:Tip
+move 800,300
+wait 0.6
+expect part:Tip:0
+move button:B
+wait 0.6
+expect part:Tip
+move 800,300
 key .
 key R
 expect mode:GivingWork

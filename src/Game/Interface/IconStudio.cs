@@ -6,6 +6,7 @@ using Terra.Game.Graves;
 using Terra.Play.Build;
 using Terra.Game.People;
 using Terra.Game.Shell;
+using Terra.Game.Transport;
 using Terra.Play.Pictures;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
@@ -78,6 +79,9 @@ internal sealed partial class IconStudio : Node
         var look = GoodLooks.Of(good, people);
         return Photo(look, SignShape.Good, _things, () => true, () => _things.Sit(HeapOf(look), look.Tilt));
     }
+
+    /// <summary>A hand cart with no load.</summary>
+    public Texture2D OfCart() => Photo("cart", SignShape.Good, _things, () => true, () => _things.Sit(Cart(), 0.45f));
 
     /// <summary>A person from the chest up.</summary>
     public Texture2D Of(int id, Look look)
@@ -186,6 +190,17 @@ internal sealed partial class IconStudio : Node
         foreach (var mesh in meshes)
         {
             node.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = _paint });
+        }
+        return node;
+    }
+
+    private Node3D Cart()
+    {
+        var node = new Node3D();
+        node.AddChild(new MeshInstance3D { Mesh = CartMesh.Body(), MaterialOverride = _paint });
+        foreach (var side in (float[])[-1, 1])
+        {
+            node.AddChild(new MeshInstance3D { Mesh = CartMesh.Wheel(), MaterialOverride = _paint, Position = new(side * CartPose.Track, CartMesh.Radius, 0) });
         }
         return node;
     }

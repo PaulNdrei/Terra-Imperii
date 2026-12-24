@@ -102,6 +102,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             _studio.Of(World.Get<Pile>(new(id)).Good),
             () => World.TryGet<Pile>(new(id), out var pile) ? TopBar.Capital(Texts[$"units.{pile.Good}", pile.Amount]) : "",
             () => Texts["pile"]),
+        { Thing: Thing.Cart } => Cart(id),
         { Thing: Thing.Tree } => Card(_studio.Of(Good.Wood), () => Texts["tree"], () => World.TryGet<Tree>(new(id), out var tree) ? Texts["tree.gives", Texts["units.Wood", Timber.Logs(tree)]] : ""),
         _ => Card(_studio.Of(Good.Stone), () => Texts["stone"], () => Texts["stone.gives"]),
     };

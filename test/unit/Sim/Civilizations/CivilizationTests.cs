@@ -23,8 +23,8 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The two numbers are from the game before the civilizations. Only the culture, the history, the choices, the lives of the people
-    // and the news of a wedding are new.
+    // The numbers were the same before and after the civilizations came. The culture, the history, the choices, the lives of
+    // the people and the news of a wedding stay out of them, so only another start or another rule changes them.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -51,12 +51,12 @@ public sealed class CivilizationTests
         }
         Assert.Equal(Civilization.Rome, Culture.Of(world));
         Assert.Single(world.All<Culture>());
-        Assert.Equal(15104433007336044468UL, WithoutCulture());
+        Assert.Equal(4041273253360067386UL, WithoutCulture());
         for (var i = 0; i < 1_500; i++)
         {
             world.Tick();
         }
-        Assert.Equal(13723690130338488310UL, WithoutCulture());
+        Assert.Equal(502959111756356923UL, WithoutCulture());
     }
 
     [Fact]

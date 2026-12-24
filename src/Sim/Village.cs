@@ -22,9 +22,10 @@ public static class Village
     private const int FieldCells = 40;
     private const int Farthest = 20;
 
-    // For all peoples. A good that nobody of them can use stays away.
+    // For all peoples. A good that nobody of them can use stays away. The stone pays for a well and for the way from the
+    // grain to the bread, also on a land where nobody finds a place for a quarry. A temple must wait for the first quarry.
     private static readonly Amounts Supplies = Amounts.Of(
-        (Good.Wood, 40), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
+        (Good.Wood, 24), (Good.Stone, 24), (Good.Grain, 24), (Good.Bread, 60), (Good.Tool, 14));
 
     internal static void Settle(World world, ulong seed, int city = Ownership.FirstCity)
     {

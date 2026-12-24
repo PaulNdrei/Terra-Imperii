@@ -13,6 +13,7 @@ using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Water;
@@ -125,6 +126,18 @@ public sealed class GraveTests
         var place = First(town);
         Assert.NotEqual(usual, place);
         Assert.NotEqual(place, Cell.Of(Reach.Ground(town.World, place.Center)));
+    }
+
+    // Wheels cannot leave closed ground, so nobody could pull this cart home.
+    [Fact]
+    public void A_grave_never_lies_below_a_cart_that_somebody_left()
+    {
+        var usual = First(new());
+        var town = new SmallTown();
+        var cart = town.World.Create();
+        town.World.Set(cart, usual.Center);
+        town.World.Set(cart, new Carrier(CarrierType.HandCart, 0, 0, Good.None, 0, new Cell(usual.C + 1, usual.R).Center));
+        Assert.NotEqual(usual, First(town));
     }
 
     [Fact]

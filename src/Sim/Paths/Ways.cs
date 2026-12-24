@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Paths;
@@ -9,7 +10,8 @@ namespace Terra.Sim.Paths;
 /// Finds the way for everybody. It is a cache: each answer depends only on the land and the buildings, so it is not
 /// part of the state. The systems of one world share one.
 /// </summary>
-public sealed class Ways
+/// <param name="travel">What goes there. Each kind of travel has its own map of the costs.</param>
+public sealed class Ways(Travel travel = Travel.Feet)
 {
     // A fixed number of fields is a trap: with more goals than that, each walker throws away the field of another one.
     private const int KeepTicks = 300;
@@ -39,10 +41,14 @@ public sealed class Ways
     private Blocks _blocks = null!;
     private (long, long, long, long, long, long) _seen;
     private long _cleanedAt;
+    private readonly Ways?[] _others = new Ways?[Enum.GetValues<Travel>().Length];
 
     // The changes of the map since the start of this cache. A field remembers how many of them it knows.
     private readonly List<(long Tick, List<OldCost> Cells)> _changes = [];
     private int _told;
+
+    /// <summary>The ways for another kind of travel. A world with no cart never pays for the map of the wheels.</summary>
+    public Ways For(Travel other) => other == travel ? this : _others[(int)other] ??= new(other);
 
     /// <summary>The cost of a cell. Flat grass costs 10, and a cost of 20 makes a walker twice as slow.</summary>
     public int Cost(World world, Cell cell)
@@ -120,6 +126,10 @@ public sealed class Ways
             return _map.At(_map.WayOut(start));
         }
         goal = Leading(world, person, start, goal);
+        if (!IsLate)
+        {
+            return _map.At(Known(world, goal).Next(start));
+        }
         if (world.TryGet<Detour>(person, out var detour))
         {
             if (detour.Goal == goal && Beat(_map.Index(goal), world.Now) <= detour.Since)
@@ -181,6 +191,10 @@ public sealed class Ways
         }
     }
 
+    // The people hear late of a new wall, because many of them share the work of the repair. The few carts know it at once,
+    // so their map leaves no news in the state.
+    private bool IsLate => travel == Travel.Feet;
+
     // The next cell on the known way, or null when the way does not exist or a new wall closes it.
     private int? Open(World world, int start, Cell goal, int most = FlowField.NoWay)
     {
@@ -193,7 +207,7 @@ public sealed class Ways
     private FlowField Known(World world, Cell goal)
     {
         var index = _map.Index(goal);
-        var beat = Beat(index, world.Now);
+        var beat = IsLate ? Beat(index, world.Now) : Now;
         if (!_fields.TryGetValue(index, out var field))
         {
             Forget(world.Now);
@@ -245,7 +259,9 @@ public sealed class Ways
     /// <summary>Reads the changes of the map since the last time.</summary>
     internal void Refresh(World world)
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), world.Revision<Felling>(), world.Revision<Demolition>() + world.Revision<Barred>(), world.Revision<Lives.Grave>());
+        // Only wheels care for a tree and its stump.
+        var trees = travel == Travel.Feet ? world.Revision<Felling>() : world.Revision<Felling>() + world.Revision<Tree>() + world.Revision<Stump>() + world.Revision<Rotten>();
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), trees, world.Revision<Demolition>() + world.Revision<Barred>(), world.Revision<Lives.Grave>());
         if (_world == world && _seen == now)
         {
             return;
@@ -257,14 +273,14 @@ public sealed class Ways
             _fresh.Clear();
             _spare.Clear();
             _changes.Clear();
-            _map = new(Placement.TheLand(world));
+            _map = new(Placement.TheLand(world), travel);
         }
         (_world, _seen, _cleanedAt) = (world, now, Math.Min(_cleanedAt, world.Now));
         var changed = _map.Update(world);
         if (isNew)
         {
             _blocks = new(_map);
-            foreach (var (_, news) in world.All<WayNews>())
+            foreach (var (_, news) in IsLate ? world.All<WayNews>() : [])
             {
                 Add(news.Tick, [.. news.Costs.Cells]);
             }

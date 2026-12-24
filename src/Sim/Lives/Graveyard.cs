@@ -7,6 +7,7 @@ using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Lives;
 
@@ -74,6 +75,11 @@ internal sealed class Graveyard
         foreach (var (pile, _) in world.All<Pile>())
         {
             Take(pile);
+        }
+        foreach (var (cart, carrier) in world.All<Carrier>())
+        {
+            Take(cart);
+            _taken[Cell.Of(carrier.Poles)] = true;
         }
     }
 

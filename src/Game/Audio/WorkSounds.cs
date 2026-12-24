@@ -69,7 +69,7 @@ public static class WorkSounds
     {
         Deed.Take or Deed.Put => good == Good.None ? null : GoodLooks.Of(good, people).Down,
         Deed.Drink => Sound.SmallSplash,
-        Deed.Kindle => Sound.LogDown,
+        Deed.Kindle or Deed.TakePoles or Deed.LetGo => Sound.LogDown,
         _ => null,
     };
 

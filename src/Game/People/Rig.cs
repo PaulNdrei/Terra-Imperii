@@ -39,14 +39,20 @@ internal sealed class Rig
         }
         for (var i = 0; i < Bones.Skinned; i++)
         {
-            var (place, turn) = joints[i];
-            var move = place - Vector3.Transform(_rests[i], turn);
-            var x = Vector3.Transform(Vector3.UnitX, turn);
-            var y = Vector3.Transform(Vector3.UnitY, turn);
-            var z = Vector3.Transform(Vector3.UnitZ, turn);
-            ReadOnlySpan<float> rows = [x.X, y.X, z.X, move.X, x.Y, y.Y, z.Y, move.Y, x.Z, y.Z, z.Z, move.Z];
-            rows.CopyTo(floats[(i * 12)..]);
+            Write(joints[i], _rests[i], floats[(i * 12)..]);
         }
+    }
+
+    /// <summary>Writes the three rows of one bone. `rest` is its place in the rest pose.</summary>
+    public static void Write(Joint joint, Vector3 rest, Span<float> floats)
+    {
+        var (place, turn) = joint;
+        var move = place - Vector3.Transform(rest, turn);
+        var x = Vector3.Transform(Vector3.UnitX, turn);
+        var y = Vector3.Transform(Vector3.UnitY, turn);
+        var z = Vector3.Transform(Vector3.UnitZ, turn);
+        ReadOnlySpan<float> rows = [x.X, y.X, z.X, move.X, x.Y, y.Y, z.Y, move.Y, x.Z, y.Z, z.Z, move.Z];
+        rows.CopyTo(floats);
     }
 
     /// <summary>Writes an upper arm that comes from another shoulder to the same elbow.</summary>

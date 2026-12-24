@@ -1,0 +1,174 @@
+using System.Runtime.InteropServices;
+using Godot;
+using Terra.Game.Land;
+using Terra.Game.People;
+using Terra.Game.World;
+using static Godot.GeometryInstance3D;
+using Spin = System.Numerics.Quaternion;
+using Vector3 = System.Numerics.Vector3;
+
+namespace Terra.Game.Animals;
+
+/// <summary>
+/// Draws a herd of animals with bones. Give it what each animal does with <see cref="Set"/> in each picture. An animal
+/// that nobody sees costs nothing.
+/// </summary>
+internal sealed partial class HerdView : Node3D
+{
+    private const float Reach = 6; // metres around the picture, because a shadow comes in from outside
+
+    // The numbers from the animals in the shader: the shadow of a near body is thinner, so it makes no spots on it.
+    private const float Thinner = 0.012f;
+
+    // An animal whose withers are this tall in pixels, or taller, gets the level.
+    private static readonly float[] Pixels = [80, 30, 15];
+
+    private readonly LandView _land;
+    private readonly AnimalBody[] _bodies;
+    private readonly Dictionary<AnimalModel, Batches> _batches;
+    private readonly float[] _rows;
+    private readonly int _width;
+    private readonly Image _image;
+    private readonly ImageTexture _texture;
+
+    /// <summary>`names` has the model of each animal.</summary>
+    public HerdView(LandView land, string[] names)
+    {
+        _land = land;
+        _bodies = [.. names.Select(name => new AnimalBody(AnimalModel.Of(name)))];
+        _width = _bodies.Max(body => body.Model.Parents.Length) * 3;
+        _rows = new float[_width * 4 * names.Length];
+        _image = Image.CreateEmpty(_width, names.Length, false, Image.Format.Rgbaf);
+        _texture = ImageTexture.CreateFromImage(_image);
+        var (skin, changing) = (Paint("animal"), Paint("changing_animal"));
+        _batches = _bodies.Select(body => body.Model).Distinct().ToDictionary(model => model, model => new Batches(this, model, skin, changing));
+        foreach (var paint in new[] { skin, changing })
+        {
+            var one = new MultiMesh
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                UseCustomData = true,
+                Mesh = _bodies[0].Model.Meshes[^1],
+                InstanceCount = 1,
+            };
+            AddChild(new WarmUp(new MultiMeshInstance3D { Multimesh = one, MaterialOverride = paint }));
+        }
+    }
+
+    public AnimalModel ModelOf(int index) => _bodies[index].Model;
+
+    public void Set(int index, AnimalView view) => _bodies[index].View = view;
+
+    public override void _Process(double delta)
+    {
+        if (GetViewport().GetCamera3D() is not { } camera)
+        {
+            return;
+        }
+        var sight = new Sight(camera, GetViewport());
+        foreach (var batches in _batches.Values)
+        {
+            batches.Clear();
+        }
+        var anySeen = false;
+        for (var i = 0; i < _bodies.Length; i++)
+        {
+            var body = _bodies[i];
+            body.Level.Follow(LevelOf(body, sight), (float)delta);
+            if (body.Level.Now < 0)
+            {
+                continue;
+            }
+            anySeen = true;
+            body.Shape((float)delta, _land.HeightAt, _rows.AsSpan(i * _width * 4, _width * 4));
+            _batches[body.Model].Add(body, i);
+        }
+        if (anySeen)
+        {
+            _image.SetData(_width, _bodies.Length, false, Image.Format.Rgbaf, MemoryMarshal.AsBytes(_rows.AsSpan()));
+            _texture.Update(_image);
+        }
+        foreach (var batches in _batches.Values)
+        {
+            batches.Send();
+        }
+    }
+
+    private static int LevelOf(AnimalBody body, Sight sight)
+    {
+        var (view, tall) = (body.View, body.Model.Tall * body.View.Size);
+        var middle = view.Place + new Vector3(0, tall / 2, 0);
+        if (view.Size < 0.01f || view.Shown <= 0 || !sight.Sees(middle, Reach))
+        {
+            return -1;
+        }
+        body.Pixels = sight.PixelsOf(middle, tall);
+        for (var level = 0; level < Pixels.Length; level++)
+        {
+            // An animal near the border keeps the level, so that it does not change at each step of the camera.
+            if (body.Pixels > Pixels[level] * (body.Level.Now == level ? 0.9f : 1))
+            {
+                return level;
+            }
+        }
+        return Pixels.Length;
+    }
+
+    private ShaderMaterial Paint(string name)
+    {
+        var paint = _land.Paint($"res://Animals/{name}.gdshader");
+        paint.SetShaderParameter("bones", _texture);
+        return paint;
+    }
+
+    /// <summary>The copies of one model. A level that nobody has costs no drawing.</summary>
+    private sealed class Batches(Node parent, AnimalModel model, Material skin, Material changing)
+    {
+        private readonly Batch[] _bodies = [.. model.Meshes.Select(mesh => new Batch(parent, mesh, skin, ShadowCastingSetting.Off))];
+        private readonly Batch[] _changing = [.. model.Meshes.Select(mesh => new Batch(parent, mesh, changing, ShadowCastingSetting.Off))];
+
+        // The sun draws each shadow up to four times, so a simple mesh makes it.
+        private readonly Batch[] _shadows = [.. model.Meshes[^2..].Select(mesh => new Batch(parent, mesh, skin, ShadowCastingSetting.ShadowsOnly))];
+
+        private IEnumerable<Batch> All => _bodies.Concat(_changing).Concat(_shadows);
+
+        public void Clear()
+        {
+            foreach (var batch in All)
+            {
+                batch.Clear();
+            }
+        }
+
+        public void Send()
+        {
+            foreach (var batch in All)
+            {
+                batch.Send();
+            }
+        }
+
+        public void Add(AnimalBody body, int row)
+        {
+            var (turn, size, level) = (Spin.CreateFromAxisAngle(Vector3.UnitY, body.View.Heading), new Vector3(body.View.Size), body.Level);
+            if (body.View.Shown < 1)
+            {
+                _changing[level.Now].Add(body.Place, turn, size, row, 0, body.View.Shown);
+                if (body.View.Shown < 0.5f)
+                {
+                    return; // a shadow alone would be strange
+                }
+            }
+            else if (level.Before < 0)
+            {
+                _bodies[level.Now].Add(body.Place, turn, size, row);
+            }
+            else
+            {
+                _changing[level.Now].Add(body.Place, turn, size, row, 0, Math.Max(level.Part, 0.001f));
+                _changing[level.Before].Add(body.Place, turn, size, row, 0, -Math.Max(level.Part, 0.001f));
+            }
+            _shadows[level.Now == 0 ? 0 : 1].Add(body.Place, turn, size, row, level.Now == 0 ? Thinner : 0);
+        }
+    }
+}

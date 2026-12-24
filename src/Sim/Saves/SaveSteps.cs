@@ -5,9 +5,8 @@ namespace Terra.Sim.Saves;
 /// release has.
 /// </summary>
 /// <remarks>
-/// Each new or other name of a record, a field or an enum value needs a new format, so that an old game says "newer" and
-/// not "damaged". A new component or a new good needs only an empty step: <c>_ => { }</c>. A new field or another name
-/// needs a step with work.
+/// Only a change with work needs a step: a new or a lost field, or another name of a record, a field or an enum value. A new
+/// component, building or good needs none: an old game does not know the name, so it says "newer" by itself.
 /// </remarks>
 internal static class SaveSteps
 {
@@ -87,7 +86,7 @@ internal static class SaveSteps
             }
         },
 
-        // 18: the practice of a person is one list by name, so a new trade needs only an empty step.
+        // 18: the practice of a person is one list by name, so a new trade needs no new field.
         // The row of a good is a table of the rules and never a part of a city, so the saves forget its name.
         saved =>
         {
@@ -97,7 +96,7 @@ internal static class SaveSteps
             saved.Drop("Terra.Sim.Goods.GoodKind");
         },
 
-        // 19: each wood camp knows that it has no trees. The rules look again some seconds after the start of an old city.
+        // 19: the last empty step. The games before it call each unknown name "damaged", so they need a higher number.
         _ => { },
     ];
 

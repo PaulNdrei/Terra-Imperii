@@ -123,7 +123,7 @@ def _hill(b):
     for s in (-1, 1):
         for k in range(3):
             y0 = IY1 + 0.02 + k * 0.68
-            b.box(s * 0.26, y0 + 0.33 + (0.0 if s < 0 else 0.0), z - 0.3, 0.2, 0.67, 0.46, p.GRAY, bevel=0.0)
+            b.box(s * 0.26, y0 + 0.33, z - 0.3, 0.2, 0.67, 0.46, p.GRAY, bevel=0.0)
     b.box(0.26, y + 0.1, z - 0.3, 0.2, 0.66, 0.46, p.GRAY, bevel=0.0)
     b.box(-2.22, y + 0.22, z - 0.3, 4.76, 0.26, 0.39, p.WATER[1], bevel=0.0)
     b.box(0, (IY1 + y + 0.3) / 2, z - 0.3, 0.34, y + 0.34 - IY1, 0.385, p.WATER[1], bevel=0.0)

@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Sight;
@@ -105,9 +106,74 @@ public sealed class MayorTests
         Assert.Contains(world.All<Building>(), item => item.Component.Type == BuildingType.Canal);
     }
 
+    // Land 236215: the village stood on thin soil. Its one field fed half of the people, and the city stayed at 7.
+    [Theory]
+    [InlineData("mayor-2", 20, 1)]
+    [InlineData("mayor-3", 20, 2)]
+    [InlineData("mayor-3", 60, 1)]
+    public void A_mayor_begins_another_farm_when_the_soil_of_the_first_one_feeds_too_few(string name, int fertility, int farms)
+    {
+        var town = new SmallTown(80);
+        var city = Village(town, 10);
+        foreach (var (plot, of) in town.World.All<Plot>())
+        {
+            town.World.Set(plot, of with { Fertility = fertility });
+        }
+        Assert.Equal(farms, Farms(After(town, 1_200, name), city));
+    }
+
+    // Each new field on such land feeds nearly nobody, and the city must not cover the land with them.
+    [Fact]
+    public void A_mayor_on_very_thin_soil_stops_at_two_times_the_usual_farms()
+    {
+        var town = new SmallTown(110, height: (c, r) => 5_000 + (400 * ((c + r) % 2)), climate: Climate.Wet);
+        var city = Village(town, 10);
+        Assert.Equal(2, Farms(After(town, 3_000, "mayor-3"), city));
+    }
+
+    [Fact]
+    public void A_mayor_brings_water_to_a_dry_field_before_another_farm()
+    {
+        var town = new SmallTown(80, (c, _) => c < 4 ? Ground.River : Ground.Grass, climate: new(20, 10, 20, 20, 0, 1));
+        var city = Village(town, 5);
+        var world = After(town, 900, "mayor-3");
+        Assert.Equal((1, true), (Farms(world, city), Ownership.All<Building>(world, city).Any(item => item.Component.Type == BuildingType.Canal)));
+            // Without canals, the dry field counts for as little as it gives.
+        Assert.Equal(2, Farms(After(town, 900, new Mayor("no canals") { SoilPerPerson = 130 }), city));
+    }
+
+    private static int Village(SmallTown town, int people)
+    {
+        var city = town.City(60, 40);
+        town.Building(BuildingType.Store, 62, 60, 0, Rich).For(town, city);
+        town.Building(BuildingType.Well, 66, 50).For(town, city);
+        for (var i = 0; i < people; i++)
+        {
+            town.Settler(60 + (i % 5), 44 + (i / 5)).For(town, city);
+        }
+        town.Farm(50, 30, 40).For(town, city);
+        return city;
+    }
+
+    private static World After(SmallTown town, int ticks, string name) => After(town, ticks, Mayors.All.Single(mayor => mayor.Name == name));
+
+    private static World After(SmallTown town, int ticks, Mayor mayor)
+    {
+        var world = town.World.Copy(GameRules.Systems(false, city => city == Ownership.FirstCity ? null : mayor));
+        for (var i = 0; i < ticks; i++)
+        {
+            world.Tick();
+        }
+        return world;
+    }
+
+    private static int Farms(World world, int city) =>
+        Ownership.All<Building>(world, city).Count(item => item.Component.Type == BuildingType.Farm);
+
     [Theory]
     [InlineData("mayor-1", false)]
     [InlineData("mayor-2", true)]
+    [InlineData("mayor-3", true)]
     public void Only_a_new_row_digs_canals(string name, bool digs) =>
         Assert.Equal(digs, Mayors.All.Single(mayor => mayor.Name == name).DigsCanals);
 

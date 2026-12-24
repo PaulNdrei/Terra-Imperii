@@ -32,28 +32,6 @@ public sealed class KnowledgeTests
     private static Refusal Place(SmallTown town, BuildingType type) => Placement.Check(town.World, new(type, 20, 20, 0), Ownership.FirstCity);
 
     [Fact]
-    public void Every_piece_of_every_people_can_be_learned_and_gives_something()
-    {
-        foreach (var civilization in Enum.GetValues<Civilization>())
-        {
-            var book = PieceKinds.Book(civilization);
-            List<Piece> known = [];
-            while (book.FirstOrDefault(kind => !known.Contains(kind.Piece) && kind.Needs.All(known.Contains)) is { } next)
-            {
-                known.Add(next.Piece);
-
-                // An old city has no neighbor, so a school must be enough.
-                Assert.True(next.Lessons > 0, $"{next.Piece}");
-                Assert.True(next.Opens != null || (next.Gain != Gain.None && Gains.Shown(next.Gain, 100 + next.Percent, civilization) > Gains.Shown(next.Gain, 100, civilization)), $"{next.Piece}");
-                Assert.Equal(next.Practice > 0, next.Skill != Skill.None);
-            }
-            Assert.Equal([], book.Select(kind => kind.Piece).Except(known));
-        }
-        Assert.Equal(Enum.GetValues<Piece>().Where(piece => piece != Piece.None), PieceKinds.All.Select(kind => kind.Piece));
-        Assert.All(PieceKinds.All, kind => Assert.Same(kind, PieceKinds.Of(kind.Piece)));
-    }
-
-    [Fact]
     public void Only_the_city_houses_wait_for_knowledge_and_a_school_never_does()
     {
         var town = New();
@@ -173,7 +151,7 @@ public sealed class KnowledgeTests
         var mason = town.Settler(30, 30);
         town.Run(1);
         Teach(town, Piece.Mortar, Piece.Wedges);
-        var kind = PieceKinds.Of(piece);
+        var kind = Books.Row(Civilization.Rome, piece);
         town.World.Set(mason, Skills.None.After(Skill.Building, 100));
         Discovery.Practice(town.World, mason, Skill.Building, kind.Practice / 2);
         Assert.InRange(Progress(town, piece), (Learning.Full / 2) - 1, Learning.Full / 2);

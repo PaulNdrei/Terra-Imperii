@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Notices;
@@ -82,7 +83,8 @@ public static class Memory
         var teachers = Schools.Ready(world, city).SelectMany(school => HireSystem.Workers(world, school)).Select(person => person.Id).ToArray();
         foreach (var item in KnowledgeRules.Of(world, city)!.Pieces.Items.Where(item => item.IsKnown))
         {
-            var skill = PieceKinds.Of(item.Piece).Skill;
+            // Who works long in a trade knows its secrets, also one that came from others.
+            var skill = Books.Row(Culture.Of(world, city), item.Piece).Skill;
             var living = Living(world, city, item);
             var pupils = living.Count >= Enough ? [] : adults.Where(person => !living.Contains(person.Id)
                 && (Family.Of(world, person) is var family && (item.Holders.People.Contains(family.Mother) || item.Holders.People.Contains(family.Father))
@@ -96,6 +98,6 @@ public static class Memory
         }
     }
 
-    private static bool Stands(World world, int city, Piece piece) => PieceKinds.Of(piece).Opens is { } type
-        && Ownership.All<Building>(world, city).Any(item => item.Component.Type == type && !world.Has<Site>(item.Entity));
+    private static bool Stands(World world, int city, Piece piece) => Books.Opens(Culture.Of(world, city), PieceKinds.Of(piece)) is { } design
+        && Ownership.All<Building>(world, city).Any(item => item.Component.Type == design.Type && item.Component.Builders == (design.People ?? Culture.Of(world, city)) && !world.Has<Site>(item.Entity));
 }

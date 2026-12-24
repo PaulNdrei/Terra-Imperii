@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Interface;
+using Terra.Play.Panels;
 
 namespace Terra.Game.Shell;
 
@@ -8,6 +9,7 @@ public sealed partial class Hud : CanvasLayer
 {
     private const float MessageSeconds = 5;
     private const float Edge = 18;
+    private const float Around = 8;
     private readonly WordStrip _message = new(16);
     private Tween? _fade;
 
@@ -24,14 +26,16 @@ public sealed partial class Hud : CanvasLayer
         AddChild(_message);
     }
 
-    /// <summary>The height of the panels that lie in the way of a message, or 0.</summary>
-    public static float Below { get; set; }
+    /// <summary>The panels at the bottom. A message stands above the ones that it would touch.</summary>
+    public static IReadOnlyList<PanelBox> Panels { get; set; } = [];
 
     // At the bottom, in the middle. The panels of the play have the other places.
     public override void _Process(double delta)
     {
         var screen = _message.GetViewportRect().Size;
-        _message.Position = new((screen.X - _message.Size.X) / 2, screen.Y - _message.Size.Y - Edge - Below);
+        var left = (screen.X - _message.Size.X) / 2;
+        var below = WordPlace.Below(screen.Y, left - Around, left + _message.Size.X + Around, Panels);
+        _message.GoTo(new(left, screen.Y - _message.Size.Y - (below > 0 ? below + Around : Edge)));
     }
 
     /// <summary>Shows a short text for some seconds. A new text replaces the old one.</summary>

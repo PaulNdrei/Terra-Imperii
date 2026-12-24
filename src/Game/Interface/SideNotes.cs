@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Play;
 using Terra.Game.Shell;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Notices;
 using Notice = Terra.Play.Words.Notice;
@@ -12,12 +13,13 @@ namespace Terra.Game.Interface;
 internal sealed partial class SideNotes : Control
 {
     private const float HintWidth = 270;
-    private const float NoticeWidth = 262;
+    private const float Side = 14;
+    private const float Around = 10;
     private const float LeastTop = 62;
 
     private readonly PlayState _play;
     private readonly MarblePlate _hint = new(false, 12, 8);
-    private readonly VBoxContainer _notices = Style.Column(6);
+    private readonly NoticeStack _notices;
     private readonly WordStrip _said = new(17, true);
     private string? _shownHint;
     private string _shownPause = "";
@@ -25,20 +27,16 @@ internal sealed partial class SideNotes : Control
     private readonly NoticeList _list = new();
     private Label? _words;
     private SeasonBar? _progress;
-    private readonly List<NoticePlate> _plates = [];
-    private readonly WordStrip _more = new(13) { SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
-    private string[] _hidden = [];
-    private HashSet<string> _dangers = [];
     private Tween? _fade;
 
     public SideNotes(PlayState play)
     {
         _play = play;
+        _notices = new(play.Texts, play.Help);
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_hint);
         AddChild(_notices);
-        _notices.AddChild(TipLayer.For(_more, () => new(Texts["notice.more", _hidden.Length], string.Join('\n', _hidden))));
         _hint.Visible = false;
         AddChild(_said);
         play.Said += Say;
@@ -59,12 +57,13 @@ internal sealed partial class SideNotes : Control
 
     private bool IsPauseText => _said.Text.Length > 0 && _said.Text == _shownPause;
 
-    public void Refresh()
+    /// <param name="pageEnd">The right end of an open page, or 0.</param>
+    public void Refresh(float pageEnd)
     {
         ShowHint();
-        ShowNotices();
-        _notices.Visible = _play.Mode != Mode.Leading;
-        _hint.Position = new(14, Top);
+        ShowNotices(pageEnd);
+        _notices.IsOpen = _play.Mode != Mode.Leading;
+        _hint.Position = new(Side, Top);
         // The pages of the neighbor and of the city take the left side.
         _hint.IsOpen = _play.Mode != Mode.Leading && !_play.IsPageOpen && _shownHint?.Length > 0;
         if (_play.Problem is { } problem)
@@ -86,8 +85,7 @@ internal sealed partial class SideNotes : Control
                 _play.PausedWords = "paused";
             }
         }
-        _said.ResetSize();
-        _said.Position = new((Size.X - _said.Size.X) / 2, Top);
+        PlaceWords(pageEnd);
     }
 
     /// <summary>Shows some words in the middle for a moment.</summary>
@@ -163,40 +161,24 @@ internal sealed partial class SideNotes : Control
 
     private sealed record Step(string Title, string Words, int At, int Count, float? Share, int? Done = null);
 
-    // A plate changes its words in place, so a number that counts down does not make the others jump.
-    private void ShowNotices()
+    private void ShowNotices(float pageEnd)
     {
         // In summer, the goal of the wood already says it, with a bar.
         var hasWoodGoal = _shownHint?.StartsWith("goal.title", StringComparison.Ordinal) == true && _goals.Current >= 0 && Goals.IsWood(_play.World, _goals.Current);
         Notice[] all = [.. _list.Update(_play.World, Texts)
             .Where(notice => !(hasWoodGoal && notice.Severity == Severity.Info && notice.Key == "notice.LittleFuel"))];
-        var shown = all.Take(CityWords.MostNotices).ToArray();
-        while (_plates.Count < shown.Length)
-        {
-            var plate = new NoticePlate(NoticeWidth, _play.Help) { Name = $"Notice{_plates.Count}" };
-            _plates.Add(plate);
-            _notices.AddChild(plate);
-            _notices.MoveChild(_more, -1);
-        }
-        for (var i = 0; i < _plates.Count; i++)
-        {
-            _plates[i].Show(i < shown.Length ? shown[i] : null);
-        }
-        _hidden = [.. all.Skip(shown.Length).Select(notice => notice.Text)];
-        _more.Text = _hidden.Length > 0 ? Texts["notice.more", _hidden.Length] : "";
-        Warn(all.Where(notice => notice.Severity == Severity.Danger).Select(notice => notice.Key).ToHashSet());
-        _notices.ResetSize();
-        _notices.Position = new(Size.X - _notices.Size.X - 14, Top);
+        _notices.Show(all, CityWords.MostNotices, Size.X - Side - Around - pageEnd, count => Texts["notice.more", count]);
+        _notices.Position = new(Size.X - _notices.Size.X - Side, Top);
     }
 
-    // One horn for each new danger, and not again while it goes on.
-    private void Warn(HashSet<string> dangers)
+    // In the middle when no plate is there. Else beside the page, or below the notices when a page leaves no room there.
+    private void PlaceWords(float pageEnd)
     {
-        if (!dangers.IsSubsetOf(_dangers))
-        {
-            Sounds.Play(CityLook.Warning);
-        }
-        _dangers = dangers;
+        var left = Mathf.Max(pageEnd, _hint.IsOpen ? _hint.Position.X + _hint.Size.X : 0) + Around;
+        var end = Size.X - Around;
+        _said.FitIn(end - left);
+        var beside = WordPlace.Beside(Size.X, _said.Size.X, left, _notices.IsOpen && _notices.Size.X > 0 ? _notices.Position.X - Around : end);
+        _said.GoTo(new(beside ?? WordPlace.Beside(Size.X, _said.Size.X, left, end) ?? left, beside is null ? Top + _notices.Size.Y : Top));
     }
 }
 
@@ -226,77 +208,6 @@ internal sealed partial class HintDots : Control
             var at = new Vector2((i * 12) + 6, Size.Y / 2);
             DrawCircle(at, 4, i < _now ? Style.Good : i == _now ? Style.Terracotta : Style.MarbleShade, true, -1, true);
             DrawArc(at, 4, 0, Mathf.Tau, 20, Style.Bronze, 1, true);
-        }
-    }
-}
-
-/// <summary>
-/// One notice. A remark is quiet marble, a warning has an amber sign, and a danger is a red plate with a triangle. A
-/// click goes to the place.
-/// </summary>
-internal sealed partial class NoticePlate : PanelContainer
-{
-    private readonly Action<Notice> _press;
-    private readonly Glyph _sign = new(Sign.News, 18);
-    private readonly Label _text;
-    private Notice? _notice;
-
-    public NoticePlate()
-        : this(100, _ => { })
-    {
-    }
-
-    public NoticePlate(float width, Action<Notice> press)
-    {
-        _press = press;
-        _text = Style.Paragraph("", width, 14);
-        MouseDefaultCursorShape = CursorShape.PointingHand;
-        AddChild(Style.Row(8, _sign, _text));
-        Visible = false;
-    }
-
-    public void Show(Notice? notice)
-    {
-        Visible = notice is not null;
-        if (notice is null || notice == _notice)
-        {
-            _notice = notice;
-            return;
-        }
-        var isNew = _notice is null || (_notice.Key, _notice.Target, _notice.Severity) != (notice.Key, notice.Target, notice.Severity);
-        _notice = notice;
-        _text.Text = notice.Text;
-        if (!isNew)
-        {
-            return;
-        }
-        var isDanger = notice.Severity == Severity.Danger;
-        var (fill, border) = isDanger ? (new Color("9e3320"), new Color("5f1a0f"))
-            : (new Color(Style.Marble, notice.Severity == Severity.Warning ? 0.96f : 0.86f), Style.Bronze);
-        var box = Style.Box(fill, border, 6, isDanger || notice.Severity == Severity.Warning ? 2 : 1);
-        box.SetContentMarginAll(6);
-        box.ContentMarginLeft = box.ContentMarginRight = 10;
-        AddThemeStyleboxOverride("panel", box);
-        _text.AddThemeColorOverride("font_color", isDanger ? Style.Marble : Style.Ink);
-        (_sign.Sign, _sign.Color) = notice.Severity switch
-        {
-            Severity.Danger => (Sign.Danger, new Color("ffd9a0")),
-            Severity.Warning => (Sign.Warning, Style.Care),
-            _ => (Sign.News, Style.Bronze),
-        };
-        Modulate = new Color(1, 1, 1, 0);
-        CreateTween().TweenProperty(this, "modulate:a", 1f, 0.35f);
-    }
-
-    public override void _GuiInput(InputEvent @event)
-    {
-        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } && _notice is not null)
-        {
-            _press(_notice);
-        }
-        if (@event is InputEventMouseButton)
-        {
-            AcceptEvent();
         }
     }
 }

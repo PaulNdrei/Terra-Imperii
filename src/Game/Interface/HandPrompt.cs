@@ -50,6 +50,9 @@ internal sealed partial class HandPrompt : Control
         AddChild(_help);
     }
 
+    /// <summary>The two plates that a message must not touch.</summary>
+    public IEnumerable<Control> Plates => [_plate, _help];
+
     public HandPrompt()
         : this(null!, null!)
     {
@@ -84,7 +87,7 @@ internal sealed partial class HandPrompt : Control
 
         // The hands and the work fill the middle, so the words have the corners, as in the city.
         _plate.Position = new(Size.X - _plate.Size.X - Edge, Size.Y - _plate.Size.Y - Edge);
-        _help.Position = new(Edge, Size.Y - _help.Size.Y - Edge);
+        _help.GoTo(new(Edge, Size.Y - _help.Size.Y - Edge));
     }
 
     public override void _Draw()

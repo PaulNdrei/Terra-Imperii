@@ -59,10 +59,10 @@ public sealed class MayorSystem(Ways ways) : ISystem
         {
             var people = Ownership.All<Needs>(world, city).Count;
             var camps = _buildings.Where(item => item.Building.Type == BuildingType.WoodCamp).ToArray();
-            var empty = camps.FirstOrDefault(item => !woods.HasTree(world, item.Building));
-            var live = camps.Count(item => woods.HasTree(world, item.Building));
+            var empty = camps.FirstOrDefault(item => !woods.HasTree(world, item.Entity));
+            var live = camps.Count(item => woods.HasTree(world, item.Entity));
             var beds = _buildings.Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
-            var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Pantry.FuelDays(world, city) < 150;
+            var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Supply.Spare(world, city, Good.Wood) < Supply.Usual(world, city, Good.Wood) * 3 / 4;
             var isBusy = _buildings.Any(item => !Storage.IsReady(world, item.Entity));
             // Each step is true when it gave an order. A city without wood dies, so a camp never waits for another site.
             _ = ((live == 0 || (isCold && live < 1 + (people / 20)) || (!isBusy && live < 2 && Market.Sells(world, city, Good.Wood))) && Camp())

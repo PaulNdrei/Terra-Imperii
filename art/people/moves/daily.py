@@ -15,6 +15,7 @@ from .stand import SEATS, STANDS, fold, sit, stand, talk
 
 RUN = 4.911 * SCALE
 UP = np.array((0, 0, 1.0))
+POLE = (0.30, 0.04, 0.80)  # to the side, to the back and to the top, from the feet
 
 
 def carry_arms(pose, sway=0.0):
@@ -49,6 +50,12 @@ def tool_on_shoulder(pose):
     pose.hold("R", spot, axis, reach=turned(chest, (0.30, -0.45, 0.85)), elbow=turned(chest, (-0.65, 0.25, -1)), shrug=0.05)
 
 
+def hold_poles(pose):
+    """Both hands at the poles of a cart, beside the hips. `CartMesh` in the game has the poles at the same place."""
+    for side, sign in (("L", 1), ("R", -1)):
+        pose.hold(side, (POLE[0] * sign, POLE[1], POLE[2]), (0, -1, 0), reach=(0.12 * sign, 0.1, -1), elbow=(0.5 * sign, 1, 0))
+
+
 def _with(base, seconds, change):
     pose_at, _ = library(base, seconds, change)
     return pose_at
@@ -65,7 +72,7 @@ def _loaded(gait):
 
 
 def _carrying(way):
-    """The same way to go with each thing that a person carries: nothing, a long tool, and a load on the shoulder or in the arms."""
+    """The same way to go with each thing that a person carries: nothing, a long tool, and a load on the shoulder, in the arms or on a cart."""
 
     def tool(pose, share):
         way(pose, share)
@@ -81,7 +88,13 @@ def _carrying(way):
         carry_arms(pose, 0.006 * wave(share, 1, 2))
         pose.head(-1, 0)
 
-    return tool, shoulder, arms
+    def pull(pose, share):
+        way(pose, share)
+        lean(pose, bend=11)
+        pose.head(1, 0)
+        hold_poles(pose)
+
+    return tool, shoulder, arms, pull
 
 
 def walks():
@@ -90,9 +103,9 @@ def walks():
         # The seconds give each pose a moment of the library, so that no foot is between two of them.
         for start, seconds, row in (("", 40 / 30, gait), ("Brisk", 20 / 30, brisk(gait))):
             loaded = _loaded(row)
-            tool, _, _ = _carrying(walk(row))
-            _, shoulder, arms = _carrying(walk(loaded))
-            for name, change, ours in (("Walk", walk(row), row), ("WalkTool", tool, row), ("CarryShoulder", shoulder, loaded), ("CarryArms", arms, loaded)):
+            tool, *_ = _carrying(walk(row))
+            _, shoulder, arms, pull = _carrying(walk(loaded))
+            for name, change, ours in (("Walk", walk(row), row), ("WalkTool", tool, row), ("CarryShoulder", shoulder, loaded), ("CarryArms", arms, loaded), ("Pull", pull, loaded)):
                 clips.append(make(start + name, seconds, _with("Walk_Loop", seconds, change), stride=STEP * ours.ground).of(who))
     return clips + [make("Run", 0.72, _with("Jog_Fwd_Loop", 0.72, run(gait)), stride=RUN * gait.step).of(who) for who, gait in RUNS.items()]
 
@@ -118,7 +131,7 @@ def idles():
         clips.append(make("Idle", 3.0, _with("Idle_Loop", 3.0, stand(who))).of(who))
         clips.append(make("IdleFold", 3.0, _with("Idle_FoldArms_Loop" if who == "Man" else "Idle_Loop", 3.0, fold(who))).of(who))
         clips.append(make("Talk", 2.93, _with("Idle_Talking_Loop", 2.93, talk(who))).of(who))
-        for name, change in (("IdleTool", tool_on_shoulder), ("HoldArms", carry_arms), ("HoldShoulder", shoulder)):
+        for name, change in (("IdleTool", tool_on_shoulder), ("HoldArms", carry_arms), ("HoldShoulder", shoulder), ("HoldPoles", hold_poles)):
             clips.append(make(name, 3.0, holding(who, change)).of(who))
     return [*clips, make("ShieldArm", 0.1, holding("Man", shield))]
 

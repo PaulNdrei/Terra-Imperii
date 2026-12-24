@@ -20,6 +20,10 @@ internal sealed partial class HerdView : Node3D
     // The shadow of a near body is thinner, so it makes no spots on it. A share of its height.
     private const float Thinner = 0.011f;
 
+    // An animal that is lower than this gets a shadow nearer to the sun, in metres: see `animal.gdshaderinc`.
+    private const float Small = 0.5f;
+    private const float ToSun = 0.08f;
+
     // An animal whose withers are this tall in pixels, or taller, gets the level.
     private static readonly float[] Pixels = [80, 30, 15];
 
@@ -43,8 +47,9 @@ internal sealed partial class HerdView : Node3D
         _rows = new float[_width * 4 * names.Length];
         _image = Image.CreateEmpty(_width, names.Length, false, Image.Format.Rgbaf);
         _texture = ImageTexture.CreateFromImage(_image);
-        var (skin, changing) = (Paint("animal"), Paint("changing_animal"));
-        _batches = _bodies.Select(body => body.Model).Distinct().ToDictionary(model => model, model => new Batches(this, model, skin, changing));
+        var (skin, changing, small) = (Paint("animal"), Paint("changing_animal"), Paint("animal"));
+        small.SetShaderParameter("to_sun", ToSun);
+        _batches = _bodies.Select(body => body.Model).Distinct().ToDictionary(model => model, model => new Batches(this, model, skin, changing, model.Tall < Small ? small : skin));
         foreach (var paint in new[] { skin, changing })
         {
             var one = new MultiMesh
@@ -125,13 +130,13 @@ internal sealed partial class HerdView : Node3D
     }
 
     /// <summary>The copies of one model. A level that nobody has costs no drawing.</summary>
-    private sealed class Batches(Node parent, AnimalModel model, Material skin, Material changing)
+    private sealed class Batches(Node parent, AnimalModel model, Material skin, Material changing, Material shadow)
     {
         private readonly Batch[] _bodies = [.. model.Meshes.Select(mesh => new Batch(parent, mesh, skin, ShadowCastingSetting.Off))];
         private readonly Batch[] _changing = [.. model.Meshes.Select(mesh => new Batch(parent, mesh, changing, ShadowCastingSetting.Off))];
 
         // The sun draws each shadow up to four times, so a simple mesh makes it.
-        private readonly Batch[] _shadows = [.. model.Meshes[^2..].Select(mesh => new Batch(parent, mesh, skin, ShadowCastingSetting.ShadowsOnly))];
+        private readonly Batch[] _shadows = [.. model.Meshes[^2..].Select(mesh => new Batch(parent, mesh, shadow, ShadowCastingSetting.ShadowsOnly))];
 
         private IEnumerable<Batch> All => _bodies.Concat(_changing).Concat(_shadows);
 

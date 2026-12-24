@@ -35,6 +35,12 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 `Sim/History` keeps the past of the first city, as two components of the land. `GoodsLog` counts each good that appears or goes away, at the place where it happens. `HistorySystem` takes a `Sample` in each quarter of a day. All its counts are totals since the start, so a chart takes the difference of two samples. `Play/History` makes the charts and the sentences, and `Game/History` draws them. A new value of the charts is a new field of `Sample`: it needs a step in `Sim/Saves/SaveSteps.cs`.
 
+## Carts, animals and boats
+
+`Sim/Transport/CarrierKinds.cs` has one row for each carrier, and `PeopleKind.Carriers` says who has it. The hand cart is the only row today. `Carrier` is the only component: it holds the load, the leader and the place of the poles. Nobody else keeps a copy, so nothing can get lost when the leader dies. An errand names its carrier in `By`, and the same `Haul`, `Take` and `Put` work with hands and with a cart. `Haulage` chooses between both. `Ways.For(Travel.Wheels)` is a second map of the same land, where steep ground, trees and houses are closed. `Hitch` moves the wheels behind the leader, and the screen uses it too for the person whom the player leads (`Puppet.Wheels`).
+
+`Game/Transport` draws it: `CartMesh` is the form, `CartPose` puts both wheels on the ground, and `CartLoad` places the goods. The hands hold the poles at one place, and `CartMesh.Hand` and `POLE` in `art/people/moves/daily.py` have the same numbers.
+
 ## The growth of the city
 
 `Sim/Families/Growth` has the conditions of a new family and of a birth. The rules (`MigrationSystem`, `LifeSystem`) and the screen (`Play/Words/GrowthWords`) read the same ones. So a new condition goes there, with its words and its repair in `GrowthWords`, and its sign in `Game/Interface/GrowthSigns`. A `Traveller` is a person with no needs and with an `Owner` that is no city.
@@ -134,6 +140,13 @@ To add a choice:
 4. `src/Play/Maps/LandCharacter.cs` and `src/Play/Maps/WaterLook.cs`: a row with the colors of the place. Without one, it looks like the middle of Italy.
 5. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.
 6. `bun run capture <file.png> --map=<name>`: look at it.
+
+## Add a carrier
+
+1. `Sim/Transport/CarrierKinds.cs`: the name, at the end, and its row. A new ground, such as water, is a new `Travel` with its costs in `Sim/Paths/CostMap.cs`. A new puller, such as an ox, needs its rules in `TransportSystem`: today a person pulls everything, and nothing eats \*.
+2. The list of each people that has it, in `Sim/Civilizations/Peoples`.
+3. `Play/Words/en.json` and `es.json`: `cart.<Name>`.
+4. `Game/Transport`: its form and its bed \*. `CartsView` draws each carrier as a hand cart today \*.
 
 ## Add a good
 

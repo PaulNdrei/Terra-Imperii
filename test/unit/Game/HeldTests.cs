@@ -57,4 +57,18 @@ public sealed class HeldTests
         Assert.True(Gear.ShieldBeforeEyes(0.5f, 0).Y < 0);
         Assert.InRange(hand + 0.52f + Gear.BelowTheEyes(hand, way), 1.38f, 1.46f);
     }
+
+    // Two enemies with shields stand 1.4 m apart, and the front of the other shield is 0.48 m before its body. A wound
+    // turns the own shield and pushes it to the front.
+    [Theory]
+    [InlineData(0.55f, 0f)]
+    [InlineData(0.80f, 0.6f)]
+    [InlineData(0.80f, -1.2f)]
+    public void The_own_shield_never_reaches_the_shield_of_the_enemy(float hand, float turned)
+    {
+        // The front of the model goes to the front of the body, and then the shield turns to the side.
+        var way = Spin.CreateFromAxisAngle(Vector3.UnitY, turned - (MathF.PI / 2));
+        var front = new[] { -0.335f, 0.335f }.SelectMany(_ => new[] { -0.52f, 0.52f }, (x, y) => Vector3.Transform(new Vector3(0.092f, x, y), way).Z).Max();
+        Assert.InRange(hand + front + Gear.BeforeTheEnemy(hand, way), 0.6f, 0.8f);
+    }
 }

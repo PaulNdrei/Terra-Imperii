@@ -133,7 +133,7 @@ internal sealed partial class Robot
 
     private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
 
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "small-child" or "told" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
 
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
@@ -147,7 +147,7 @@ internal sealed partial class Robot
     {
         if (!IsTrue(what))
         {
-            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}. {Offers()}");
+            throw new InvalidOperationException($"\"{what}\" is not true. Tick {play.World.Now}{(play.Clock.IsPaused ? " in a pause" : "")}, mode {play.Mode}, selected {play.Selection.Items.Count}. {Offers()}");
         }
     }
 
@@ -190,6 +190,7 @@ internal sealed partial class Robot
             {
                 Check(what);
             }
+            await GoOn();
             await Frames(5);
         }
     }

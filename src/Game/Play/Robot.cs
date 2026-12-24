@@ -136,7 +136,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Seconds(0.8f);
                 break;
             case "speed":
-                Hurry((int)Number(words[1]));
+                // Only the robot is so fast. It saves time in a test.
+                play.Clock.Speed = (int)Number(words[1]);
                 break;
             case "tell":
                 Tell();
@@ -231,7 +232,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             return MenuButton(text);
         }
         var at = Ground(text);
-        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : 1.2f;
+        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : text == "grave" ? 0.5f : 1.2f;
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, land.SurfaceAt(at.X, at.Y) + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
     }
@@ -286,7 +287,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
             case "messenger" or "theirs" or "their-place" or "their-person" or "their-tree":
                 return Abroad(parts);
-            case "newborn" or "told" or "grave":
+            case "small-child" or "told" or "grave":
                 return LifePlace(parts[0]) ?? throw new InvalidOperationException($"No {parts[0]} here.");
             default:
                 var type = Enum.Parse<BuildingType>(parts[0]);

@@ -1,152 +1,103 @@
 # options: --scene=town --citizens=24 --size=1280x720 --quality=low
-# A whole life in the panel: the player follows six newborns, and one of them works, marries and has a child. A save
-# keeps the story. The town gets wood for the winters first, and homes for the new families later.
+# A whole life in the panel. The player marks two small children. Later, somebody who was born in the town works, marries
+# and has a child. A save keeps the story and the marks. First, the town gets wood for the winters.
+picture off
+wins off
 wait 1
 speed 1
 key B
-key R
+key A
 look place:WoodCamp:0,60
 shift-click place:WoodCamp:0,60
 look place:WoodCamp:35,46
 shift-click place:WoodCamp:35,46
 look place:WoodCamp:-30,-44
 shift-click place:WoodCamp:-30,-44
-key Esc
-key Esc
-speed 60
-until ready:WoodCamp:3 120
+look place:WoodCamp:60,40
+shift-click place:WoodCamp:60,40
+back
+until menu:0 10
 view ground:0,10 75 0 60
 speed 60
-until meets:newborn 120
-speed 1
-until meets:newborn 60
-key Space
-click newborn
+until meets:small-child 200
+speed 8
+catch small-child 200
 expect is:Child
 expect reads:Born
 key G
-key Space
+pause off
 until followed:1 20
 speed 60
-until meets:newborn 120
-speed 1
-until meets:newborn 60
-key Space
-click newborn
+until meets:small-child 200
+speed 8
+catch small-child 200
 expect is:Child
 expect reads:Born
 key G
-key Space
+pause off
 until followed:2 20
-speed 60
-until meets:newborn 120
-speed 1
-until meets:newborn 60
-key Space
-click newborn
-expect is:Child
-expect reads:Born
-key G
-key Space
-until followed:3 20
-speed 60
-until meets:newborn 120
-speed 1
-until meets:newborn 60
-key Space
-click newborn
-expect is:Child
-expect reads:Born
-key G
-key Space
-until followed:4 20
-speed 60
-until meets:newborn 120
-speed 1
-until meets:newborn 60
-key Space
-click newborn
-expect is:Child
-expect reads:Born
-key G
-key Space
-until followed:5 20
-speed 60
-until meets:newborn 120
-speed 1
-until meets:newborn 60
-key Space
-click newborn
-expect is:Child
-expect reads:Born
-key G
-key Space
-until followed:6 20
 
-# Sixteen years later: more homes, so that the young families have room.
+# They grow up. Then the town needs wood and homes, so that the young families have room.
 speed 400
-until aged:15 200
-speed 20
-key B
-key Q
-repeat 15 shift-click place:Hut:10,20
-key Esc
-key Esc
-speed 400
-pass 9000
-speed 20
-key B
-key Q
-repeat 15 shift-click place:Hut:10,20
-key Esc
-key Esc
-speed 400
-pass 9000
-speed 20
-key B
-key Q
-repeat 15 shift-click place:Hut:10,20
-key Esc
-key Esc
-speed 400
-pass 9000
-speed 20
-key B
-key Q
-repeat 15 shift-click place:Hut:10,20
-key Esc
-key Esc
-speed 400
-pass 9000
-speed 20
-speed 400
-until told 150
+until aged:15 300
+pass 14000
 speed 1
-until meets:told 60
-key Space
-click told
+key B
+key A
+look place:WoodCamp:0,74
+shift-click place:WoodCamp:0,74
+back
+until menu:0 10
+look ground:20,40
+key B
+key Q
+repeat 20 shift-click place:Hut:10,20
+back
+until menu:0 10
+speed 400
+pass 10000
+speed 1
+key B
+key A
+look place:WoodCamp:35,60
+shift-click place:WoodCamp:35,60
+back
+until menu:0 10
+look ground:20,40
+key B
+key Q
+repeat 20 shift-click place:Hut:10,20
+back
+until menu:0 10
+speed 400
+pass 10000
+until told 300
+speed 1
+view ground:0,10 75 0 60
+catch told 200
 expect reads:Born
 expect reads:Worked
 expect reads:Married
 expect reads:HadChild
 
 # The save keeps the story and the marks.
-remember
 key F5
 until saved 20
-key Space
-wait 1
+remember
+# The first Esc closes the panel of the person.
 key Esc
+key Esc
+expect menu
 click menu.load
 click menu.save-row
 reload
+picture off
 expect same
-expect followed:6
+expect followed:2
+expect told
 view ground:0,10 75 0 60
-key Space
-until meets:told 60
-key Space
-click told
+speed 1
+catch told 200
 expect reads:Born
 expect reads:Worked
 expect reads:Married

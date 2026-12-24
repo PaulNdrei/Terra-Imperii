@@ -86,6 +86,9 @@ internal static class SaveSteps
                 saved.AddField(Mark, "Builders", _ => null);
             }
         },
+
+        // 18: each wood camp knows that it has no trees. The rules look again some seconds after the start of an old city.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

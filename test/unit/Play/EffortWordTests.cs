@@ -8,6 +8,7 @@ using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 using RuleNotice = Terra.Sim.Notices.Notice;
@@ -18,7 +19,7 @@ namespace Terra.Play.Tests;
 public sealed class EffortWordTests
 {
     private static readonly Texts English = Texts.Load("en");
-    private readonly SmallTown _town = new();
+    private readonly SmallTown _town = new(128);
 
     private string[] Lines() => [.. CityWords.AllNotices(_town.World, English).Select(notice => notice.Text)];
 
@@ -98,13 +99,58 @@ public sealed class EffortWordTests
         var camp = _town.Building(BuildingType.WoodCamp, 40, 40);
         Assert.Equal(["Wood camp: nobody works here"], Lines());
         _town.World.Set(_town.World.Create(), new RuleNotice(NoticeKind.NoTrees, Severity.Warning, SmallTown.At(9, 9), camp.Id, 1, 0, 0));
+        _town.World.Set(camp, new BareCamp());
         Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, camp.Id));
         Assert.Equal(["The wood camp has no trees near it. Build another one beside a forest"], Lines());
         Assert.Equal(0, EffortWords.OpenJobs(_town.World, camp));
 
-        // The notice names one camp. With a second empty camp and one that has no trees, one still waits for people.
+        // A second empty camp has trees, so it waits for people.
         _town.Building(BuildingType.WoodCamp, 60, 40);
         Assert.Contains("Wood camp: nobody works here", Lines());
+    }
+
+    // The rules look for the trees here, and not the test: camp A has none, and camp B stands beside a forest.
+    private (Entity Bare, Entity Green) TwoCamps(int sent, int free)
+    {
+        var (bare, green) = (_town.Building(BuildingType.WoodCamp, 8, 8), _town.Building(BuildingType.WoodCamp, 100, 100));
+        for (var i = 0; i < 40; i++)
+        {
+            _town.Tree(98 + (i % 10), 106 + (i / 10));
+        }
+        for (var i = 0; i < sent; i++)
+        {
+            _town.Order(new AssignJob(_town.Settler(8 + i, 16).Id, bare.Id));
+        }
+        for (var i = 0; i < free; i++)
+        {
+            _town.Settler(98 + i, 98);
+        }
+        _town.Run(60);
+        return (bare, green);
+    }
+
+    [Fact]
+    public void A_camp_beside_a_forest_lacks_people_and_not_trees_also_when_the_player_sent_everybody_to_the_camp_without_trees()
+    {
+        var (bare, green) = TwoCamps(sent: 3, free: 0);
+        Assert.Equal("Nobody works here yet", BuildingWords.State(_town.World, English, green.Id));
+        Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, bare.Id));
+        Assert.Equal((3, 0), (EffortWords.OpenJobs(_town.World, green), EffortWords.OpenJobs(_town.World, bare)));
+        Assert.Contains("Wood camp: nobody works here", Lines());
+
+        // The forest still has free jobs, so a third camp would not help.
+        Assert.Contains("The wood camp has no trees near it", Lines());
+    }
+
+    [Fact]
+    public void The_page_of_the_work_counts_the_free_jobs_of_the_camp_with_trees()
+    {
+        var (bare, green) = TwoCamps(sent: 0, free: 2);
+        Assert.Single(HireSystem.Workers(_town.World, green));
+        Assert.Equal((2, 0), (EffortWords.OpenJobs(_town.World, green), EffortWords.OpenJobs(_town.World, bare)));
+        Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, bare.Id));
+        var row = LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single(item => item.Work == BuildingType.WoodCamp);
+        Assert.Equal(Level.Low, row.Level);
     }
 
     [Fact]

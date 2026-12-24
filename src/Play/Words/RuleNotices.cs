@@ -112,7 +112,7 @@ internal static class RuleNotices
         BuildingType? help = kind switch
         {
             NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(type => HomeKinds.Of(type) is not null) ? null : BuildingType.Hut,
-            NoticeKind.NoTrees => IsPlanned(type => type == BuildingType.WoodCamp) ? null : BuildingType.WoodCamp,
+            NoticeKind.NoTrees => IsPlanned(type => type == BuildingType.WoodCamp) || EffortWords.HasFreeCamp(world) ? null : BuildingType.WoodCamp,
             NoticeKind.WaterFar => IsPlanned(type => type == BuildingType.Well) ? null : BuildingType.Well,
             _ => null,
         };

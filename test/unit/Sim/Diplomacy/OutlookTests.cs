@@ -307,4 +307,21 @@ public sealed class OutlookTests
         Pile(66, 21).For(town, city);
         Assert.Equal(Refusal.GoodsInTheWay, Hut(true));
     }
+
+    // The work ends after the last look of the neighbor and before its next thought.
+    [Fact]
+    public void A_kept_promise_is_not_broken_when_the_building_is_just_gone()
+    {
+        var (town, city) = Two(Fog);
+        var hut = town.Building(BuildingType.Hut, 62, 5);
+        town.Puppet(66, 9).For(town, city);
+        town.Until(() => HasWrong(town, city), 400);
+        var (entity, wrong) = Grievances.Of(town.World, city, Ours).Single();
+        town.World.Set(entity, wrong with { Talks = Talks.Promised, IsBuilt = true, Since = town.World.Now });
+        town.World.Destroy(hut);
+        new LandWatch().Look(town.World, city, Ours, false);
+        town.Run(400);
+        Assert.Equal(0, town.Feels(city).Points(RelationCause.BrokenPromise));
+        Assert.True(town.Feels(city).Points(RelationCause.LandReturned) > 0);
+    }
 }

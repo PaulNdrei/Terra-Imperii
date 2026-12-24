@@ -101,6 +101,10 @@ internal sealed class LandWatch
     // Somebody must look: from far, nobody knows if the work goes on.
     private static bool IsBroken(World world, Grievance wrong, KnownBuilding building)
     {
+        if (Outlook.IsGone(world, wrong.Victim, building))
+        {
+            return false;
+        }
         var isLate = world.Now - wrong.Since > PromiseTime;
         return Outlook.IsLeaving(world, wrong.Victim, building) is { } isLeaving
             ? isLate || !isLeaving

@@ -58,6 +58,13 @@ internal static class Outlook
         Sights.Of(world, city, building.Building.Middle) != View.Seen ? null
         : world.TryGet<Demolition>(new(building.Id), out var demolition) && demolition.Next == null;
 
+    /// <summary>
+    /// Somebody of the city looks at the place, and the building is not there any more. The next round of the sight
+    /// removes it from the memory of the city.
+    /// </summary>
+    public static bool IsGone(World world, int city, KnownBuilding building) =>
+        Sights.Of(world, city, building.Building.Middle) == View.Seen && !world.Has<Building>(new(building.Id));
+
     /// <summary>The time since the last look at the place, or null for never.</summary>
     public static long? Age(World world, int city, Position place) => world.Now - Sights.LastLook(world, city, place);
 

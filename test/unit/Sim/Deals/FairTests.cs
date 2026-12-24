@@ -103,6 +103,40 @@ public sealed class FairTests
         Assert.False(Wars.IsOn(town.World, 0, town.City));
     }
 
+    // A yes that nobody can keep does not stop a threat. Doors that are open again do.
+    [Theory]
+    [InlineData(Choice.Accept, false, true)]
+    [InlineData(Choice.Refuse, true, false)]
+    [InlineData(Choice.Refuse, false, true)]
+    public void A_last_demand_ends_only_with_its_reason(Choice answer, bool isOpenAgain, bool isThreat)
+    {
+        var town = new DealTown();
+        Outcomes.Close(town.World, town.City, 0);
+        Assert.True(Envoys.Send(town.World, town.City, DealTalks.Offer(town.World, town.City, 0, Parts(DealPart.Peace), Parts(DealPart.Goods(Good.Stone, 2)), true)!));
+        town.Until(() => town.Town.Messenger(Purpose.Propose) != 0, Day);
+        town.Town.Order(new AnswerMessenger(town.Town.Messenger(Purpose.Propose), answer));
+        town.Run(2);
+        town.World.Set(town.Ours, Stock.Empty);
+        if (isOpenAgain)
+        {
+            Amends.Give(town.World, town.City, 0, new(Good.Stone, 1));
+        }
+        town.Until(() => town.World.All<Journey>().All(item => item.Component.Purpose != Purpose.Propose), Day);
+        Assert.Equal(isThreat, town.World.All<Deal>().Any(item => item.Component.State == DealState.Refused));
+        Assert.False(IsBlamed(town));
+    }
+
+    [Fact]
+    public void A_price_never_has_one_good_in_two_rows()
+    {
+        var town = new DealTown();
+        Wrong(town, 60);
+        var gets = Parts(DealPart.Tribute(Good.Stone, 1));
+        var wants = DealJudge.Of(town.World, town.City, 0, Parts(DealPart.Peace), gets).Wants!;
+        Assert.Equal(wants.Items.Count, wants.Items.Select(part => part.Load.Good).Distinct().Count());
+        Assert.Contains(gets.Items[0], wants.Items);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

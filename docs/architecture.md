@@ -35,6 +35,10 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 `Sim/History` keeps the past of the first city, as two components of the land. `GoodsLog` counts each good that appears or goes away, at the place where it happens. `HistorySystem` takes a `Sample` in each quarter of a day. All its counts are totals since the start, so a chart takes the difference of two samples. `Play/History` makes the charts and the sentences, and `Game/History` draws them. A new value of the charts is a new field of `Sample`: it needs a new format of the saves.
 
+## The growth of the city
+
+`Sim/Families/Growth` has the conditions of a new family and of a birth. The rules (`MigrationSystem`, `LifeSystem`) and the screen (`Play/Words/GrowthWords`) read the same ones. So a new condition goes there, with its words and its repair in `GrowthWords`, and its sign in `Game/Interface/GrowthSigns`. A `Traveller` is a person with no needs and with an `Owner` that is no city.
+
 ## The forest
 
 One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` with `Falling`, then `Sapling`, then `Tree` again. `ForestSystem` looks at one stump and one young tree in two seconds, so a large forest costs nothing. `Game/Falls` shows the fall from the clock of the rules, with the curve of `Play/Falls/TreeFall.cs`. The logs roll to `Fells.PilePlace`, and `LoosePiles` gives the place of each log, so the pile of the rules takes their place with no jump. The sound (`falling_tree` in `art/music/synth/work.py`), the curve and `Falling.Ticks` have the same moments: change them together. `Game/Land/Regrowth.cs` draws the stumps and the young trees.

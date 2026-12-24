@@ -35,7 +35,7 @@ internal sealed class LifeLine
             _value.HorizontalAlignment = HorizontalAlignment.Right;
         }
         _effort = row.Work is { } work ? new EffortPicker(play, work) : null;
-        Button = TipLayer.For(new WordButton(Style.Row(9, first, _text), () => follow(_row)), () => new(_row.Text, help));
+        Button = TipLayer.For(new WordButton(Style.Row(9, first, _text), () => follow(_row)), () => new(_row.Text, _row.IsDone ? "" : help));
         Whole = _effort is null ? Button : Style.Row(5, Button, _effort);
         Show(row);
     }
@@ -49,6 +49,7 @@ internal sealed class LifeLine
     {
         _row = row;
         _text.Text = row.Text;
+        Button.IsPlain = row.IsDone || (row.Things.Count == 0 && row.Notice is null or { Target: 0, Build: null, At: null });
         _effort?.Refresh();
         if (_value is not null)
         {
@@ -57,7 +58,7 @@ internal sealed class LifeLine
         }
         if (_sign is not null)
         {
-            (_sign.Sign, _sign.Color) = (row.Level switch { Level.Bad => Sign.Danger, Level.Low => Sign.Warning, _ => Sign.News }, Style.Of(row.Level));
+            (_sign.Sign, _sign.Color) = row.IsDone ? (Sign.Done, Style.Good) : (row.Level switch { Level.Bad => Sign.Danger, Level.Low => Sign.Warning, _ => Sign.News }, Style.Of(row.Level));
         }
     }
 }

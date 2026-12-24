@@ -69,7 +69,10 @@ internal static class SaveSteps
         // 15: what the player chose before the game. An old city does not know it.
         _ => { },
 
-        // 16: rain, canals and the water of each plot. An old city keeps the land where every field has enough.
+        // 16: a traveller says why nobody comes. An old city waits a season for the first one.
+        _ => { },
+
+        // 17: rain, canals and the water of each plot. An old city keeps the land where every field has enough.
         save =>
         {
             save.AddField("Terra.Sim.Farming.Plot", "Water", _ => 100L);

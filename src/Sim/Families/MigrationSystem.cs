@@ -20,14 +20,6 @@ public sealed class MigrationSystem(Ways ways) : ISystem
     private const int DepartureInterval = 300;
     private const int DepartureOdds = 3;
 
-    /// <summary>Newcomers want food for the whole city for this time, in hundredths of a day.</summary>
-    private const int ArrivalFood = 350;
-
-    /// <summary>
-    /// Newcomers want this many logs for each home. Else they replace the people who froze, and cold costs nothing.
-    /// </summary>
-    private const int ArrivalLogs = 2;
-
     /// <summary>A family goes away when an adult is very unhappy for this time.</summary>
     public const int Patience = Calendar.TicksPerDay * 3 / 2;
 
@@ -62,7 +54,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
             // Nobody leaves without the body that the player leads, and the rules do not take it away.
             var isFedUp = !unit.Any(world.Has<Controlled>) && unit.Any(person => Mood.Of(world, person) is { LowSince: >= 0 } mood
                 && world.Now - mood.LowSince >= Patience);
-            if (!isFedUp || world.Random.Next(DepartureOdds) != 0 || Gate(world, city) is not { } gate)
+            if (!isFedUp || world.Random.Next(DepartureOdds) != 0 || Gate(world, ways, city) is not { } gate)
             {
                 continue;
             }
@@ -95,7 +87,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
             return;
         }
         var children = Math.Min(beds - 2, world.Random.Next(3));
-        if (Pantry.FoodDays(world, 2 + children, city) < ArrivalFood || Gate(world, city) is not { } gate)
+        if (Pantry.FoodDays(world, 2 + children, city) < Growth.ArrivalFood || Gate(world, ways, city) is not { } gate)
         {
             return;
         }
@@ -117,9 +109,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
 
     /// <summary>A couple would come here if it had a home.</summary>
     internal static bool IsGoodPlace(World world, int city) =>
-        Mood.Average(world, city) >= 0
-        && Pantry.FoodDays(world, 2, city) >= ArrivalFood
-        && Pantry.Wood(world, city) >= (Ownership.All<Household>(world, city).Count + 1) * ArrivalLogs;
+        Growth.Families(world, city).All(need => need.IsMet || need.Part == GrowthPart.Beds);
 
     private static Entity Add(World world, Sex sex, int age, Cell gate, Entity home)
     {
@@ -128,8 +118,8 @@ public sealed class MigrationSystem(Ways ways) : ISystem
         return person;
     }
 
-    // The nearest place at the edge of the map with a way to the city.
-    private Cell? Gate(World world, int city)
+    /// <summary>The nearest place at the edge of the map with a way to the city.</summary>
+    internal static Cell? Gate(World world, Ways ways, int city)
     {
         var land = Placement.TheLand(world);
         var start = Cell.Of(Ownership.Middle(world, city));

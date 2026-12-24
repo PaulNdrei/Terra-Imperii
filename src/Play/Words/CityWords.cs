@@ -88,6 +88,10 @@ public static class CityWords
     {
         var coming = MessengerWords.Coming(world)
             .Select(person => new Notice(texts["notice.messenger-comes", world.CityName(person)], person, Key: "notice.messenger-comes"));
+        if (GrowthWords.Speaker(world) is { } speaker)
+        {
+            coming = coming.Append(new(texts["notice.traveller", MessengerWords.Quote(GrowthWords.Says(world, texts, speaker))], speaker, Key: "notice.traveller"));
+        }
         return MessengerWords.Waiting(world) is { } waiting && RuleNotices.Find(world, NoticeKind.MessengerWaits) is null
             ? coming.Append(new(texts["notice.messenger-waits", world.CityName(waiting)], waiting, Key: "notice.MessengerWaits"))
             : coming;
@@ -97,7 +101,7 @@ public static class CityWords
     private static List<Notice> Remarks(World world, Texts texts)
     {
         List<Notice> notices = [];
-        var free = CityGoods.Free(world);
+        Amounts? there = null;
         foreach (var (entity, site) in world.Ours<Site>())
         {
             var type = world.Get<Building>(entity).Type;
@@ -105,7 +109,8 @@ public static class CityWords
             {
                 continue;
             }
-            foreach (var good in GoodKinds.All.Where(good => Storage.Room(world, entity, good) > 0 && free[good] == 0).Take(1))
+            var lacks = SiteWords.Lacks(world, entity, there ??= SiteWords.There(world));
+            foreach (var good in GoodKinds.All.Where(good => lacks[good] > 0).Take(1))
             {
                 var help = Maker(good) is { } maker && Culture.PeopleOf(world).Builds(maker) && !world.Ours<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
 

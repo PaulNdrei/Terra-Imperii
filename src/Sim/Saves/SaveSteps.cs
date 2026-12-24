@@ -50,6 +50,9 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Citizens.Skills", "Herding", _ => 0L);
             saved.AddField("Terra.Sim.Citizens.Skills", "Weaving", _ => 0L);
         },
+
+        // 10: what each city sees. An old city has none of it, so it still sees all.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

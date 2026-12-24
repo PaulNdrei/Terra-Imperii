@@ -12,6 +12,10 @@ internal sealed partial class LandMap : PanelContainer
     // A large screen shows the map larger than the units of the interface.
     private const int MostPixels = 640;
 
+    // The names of the flags.
+    private const int Letters = 17;
+    private const int Outline = 3;
+
     // A player who types a number does not want a land for each digit.
     private const double Patience = 0.3;
 
@@ -156,20 +160,33 @@ internal sealed partial class LandMap : PanelContainer
         {
             return;
         }
+        List<(Spot Spot, Color Color, string Name)> cities = [(now.Land.Mine, Mine, _texts["setup.people"])];
         if (_wish().Neighbor is not null && now.Land.Neighbor is { } other)
         {
-            DrawFlag(other, Style.Neighbor, _texts["setup.neighbor"]);
+            cities.Insert(0, (other, Style.Neighbor, _texts["setup.neighbor"]));
         }
-        DrawFlag(now.Land.Mine, Mine, _texts["setup.people"]);
+        Vector2 FootOf(Spot spot) => new Vector2((float)spot.East, (float)spot.South) * _flags.Size;
+        var names = FlagNames.Of(
+            [.. cities.Select(city => ((double)FootOf(city.Spot).X, (double)FootOf(city.Spot).Y, (double)Style.Title.GetStringSize(city.Name, HorizontalAlignment.Left, -1, Letters).X + (2 * Outline)))],
+            _flags.Size.X);
+        foreach (var city in cities)
+        {
+            DrawFlag(FootOf(city.Spot), city.Color);
+        }
+
+        // After all flags, so nothing covers a name.
+        foreach (var (city, name) in cities.Zip(names))
+        {
+            var at = new Vector2((float)name.Left + Outline, (float)name.Bottom - 5);
+            _flags.DrawStringOutline(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, 2 * Outline, Style.Marble);
+            _flags.DrawString(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, Style.Ink);
+        }
     }
 
-    // The foot of the pole is the exact place.
-    private void DrawFlag(Spot spot, Color color, string name)
+    // The foot of the pole is the exact place. `FlagNames.FlagAt` knows the size.
+    private void DrawFlag(Vector2 foot, Color color)
     {
-        const int letters = 17;
-        const float high = 30;
-        var foot = new Vector2((float)spot.East, (float)spot.South) * _flags.Size;
-        var top = foot - new Vector2(0, high);
+        var top = foot - new Vector2(0, 30);
         _flags.DrawCircle(foot, 6.5f, Style.Marble, true, -1, true);
         _flags.DrawCircle(foot, 4.5f, color, true, -1, true);
         _flags.DrawLine(foot, top, Style.Marble, 5, true);
@@ -177,12 +194,6 @@ internal sealed partial class LandMap : PanelContainer
         Vector2[] cloth = [top, top + new Vector2(24, 2), top + new Vector2(18, 8), top + new Vector2(24, 14), top + new Vector2(0, 16)];
         _flags.DrawColoredPolygon(cloth, color);
         _flags.DrawPolyline([.. cloth, cloth[0]], Style.Marble, 1.5f, true);
-        var width = Style.Title.GetStringSize(name, HorizontalAlignment.Left, -1, letters).X;
-
-        // The name never leaves the map.
-        var at = new Vector2(Mathf.Clamp(foot.X - (width / 2), 6, Mathf.Max(6, _flags.Size.X - width - 6)), foot.Y + 24 > _flags.Size.Y ? top.Y - 6 : foot.Y + 22);
-        _flags.DrawStringOutline(Style.Title, at, name, HorizontalAlignment.Left, -1, letters, 7, Style.Marble);
-        _flags.DrawString(Style.Title, at, name, HorizontalAlignment.Left, -1, letters, Style.Ink);
     }
 
     public static Image ImageOf(int side, byte[] pixels) => Image.CreateFromData(side, side, false, Image.Format.Rgb8, pixels);

@@ -182,6 +182,8 @@ The rules exist, but no screen offers them yet. [A]
 ## Civilizations
 
 - Civilizations are data, not separate code. They differ in units, buildings, knowledge, look, music and interface frame. [P]
+- Each one has personality: it does not have access to all technologies, and it has not the same buildings and weapons. But all share the same architecture, so that a new one is easy to add. [P]
+- What a people does not build does not exist for it: not in the menu, the goals or the achievements. A branch of achievements is complete without the missing ones. [A]
 - Order: Rome first. Then a wide set from the Mediterranean, the rest of Africa, Asia with India, and the Americas. [P]
 - Candidates: Egypt, Greece, Carthage, Kush, Aksum, Persia, China, Maurya India, the Celts, the Maya. [A] Mali, the Aztecs and the Mongols. [P]
 - Each civilization shows its best time. In a free game, peoples who never met can be neighbors. A campaign follows history. [A, approved by the person]

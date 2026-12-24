@@ -78,7 +78,8 @@ def add_tunic(skin, s, trim=True):
     top = [ellipse(sides, rx, ry, cy=cy, z=z, power=2.3) for z, rx, ry, cy in skin.rows(upper)]
     skin.loft(top, torso, CLOTH, end=skin.level > 1)
     if skin.level < 2:
-        neck = [ellipse(sides, 0.0755, 0.0695, cy=0.012, z=1.375), ellipse(sides, 0.055, 0.052, cy=0.012, z=1.366)]
+        # It goes into the neck, so no gap shows.
+        neck = [ellipse(sides, 0.0755, 0.0695, cy=0.012, z=1.375), ellipse(sides, 0.040, 0.038, cy=0.012, z=1.366)]
         skin.loft(neck, torso, TRIM if trim else CLOTH, (0.92, 0.9, 0.9))
     if skin.level < 3:
         _belt(skin, s, sides, belt)

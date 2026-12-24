@@ -104,7 +104,7 @@ def upper(skin, s, *, slot=CLOTH, low=None, high=None, out=0.0, deep=0.0, edge=N
     rings = [folded(ellipse(sides, rx + out, ry + out, cy=cy, z=z, power=2.3), cy, 1, deep if z < 1.33 else 0) for z, rx, ry, cy in rows]
     skin.loft(rings, torso, slot, fold_shade(deep), end=high is None and skin.level > 1)
     if edge is not None and high is None and skin.level < 2:
-        neck = [ellipse(sides, 0.0765 + out, 0.0705 + out, cy=0.012, z=1.374), ellipse(sides, 0.055, 0.052, cy=0.012, z=1.366)]
+        neck = [ellipse(sides, 0.0765 + out, 0.0705 + out, cy=0.012, z=1.374), ellipse(sides, 0.040, 0.038, cy=0.012, z=1.366)]
         skin.loft(neck, torso, edge, (0.92, 0.9, 0.9))
 
 
@@ -168,12 +168,12 @@ def sleeves(skin, s, end, wide=0.0, trim=TRIM, out=0.0):
 def forearms(skin, wide, start):
     """The arms below long sleeves."""
     rows = [(start, 0.040, 0.038, 3), (WRIST - 0.040, 0.031, 0.029, 1), (WRIST + 0.004, 0.028, 0.023, 3)]
-    sides = skin.by_level(8, 6, 4, 3)
+    sides = skin.by_level(9, 6, 4, 3)
     for side in "LR":
         rings = [round_x(sides, x, ARM_Y, ARM_Z, ry * wide, rz * wide) for x, ry, rz in skin.rows(rows)]
         skin.loft(mirror(rings, side), arm(side), SKIN, flip=side == "R", end=skin.level > 1)
         if skin.level < 3:
-            _hand(skin, side, 1.0 + (wide - 1) * 0.6)
+            _hand(skin, side, 1.0 + (wide - 1) * 0.6, mirror(rings, side)[-1])
 
 
 def sash(skin, s, slot=TRIM, tall=0.042, out=0.006, color=(1, 1, 1)):

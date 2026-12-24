@@ -1,6 +1,7 @@
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
@@ -65,6 +66,11 @@ public static class GrowthWords
         }
         // A person who suffers shows more than a place: the panel has the reasons.
         var (advice, build, target, people) = Repair(world, texts, need, who == "birth");
+        if (build is { } type && !Culture.PeopleOf(world).Builds(type))
+        {
+            // These people never make it, so the advice would send the player to look for nothing.
+            (advice, build) = ("", null);
+        }
         var text = $"{texts[key, now, wanted]}{(advice.Length > 0 ? $". {advice}" : "")}";
         return new(need.Part, false, text, new(text, target, build, Severity.Warning, Key: key), people);
     }

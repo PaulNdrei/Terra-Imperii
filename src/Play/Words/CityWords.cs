@@ -4,6 +4,7 @@ using Terra.Play.Goods;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
@@ -111,7 +112,7 @@ public static class CityWords
             var lacks = SiteWords.Lacks(world, entity, there ??= SiteWords.There(world));
             foreach (var good in GoodKinds.All.Where(good => lacks[good] > 0).Take(1))
             {
-                var help = Maker(good) is { } maker && !world.Ours<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
+                var help = Maker(good) is { } maker && Culture.PeopleOf(world).Builds(maker) && !world.Ours<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
 
                 // The camp needs wood itself, so without a first tree nothing goes on.
                 var isStuck = type == BuildingType.WoodCamp && good == Good.Wood && help is null

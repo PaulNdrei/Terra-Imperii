@@ -5,6 +5,7 @@ using Terra.Play.Words;
 using Terra.Sim;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -172,7 +173,7 @@ public sealed class GrowthWordTests
         var town = new SmallTown();
         var store = town.Building(BuildingType.Store, 28, 28, 0, (Good.Stone, 60));
         var site = town.Site(BuildingType.Well, 40, 28);
-        var need = BuildingKinds.Of(BuildingType.Well).Cost[Good.Stone];
+        var need = BuildingKinds.Of(BuildingType.Well, Civilization.Rome).Cost[Good.Stone];
         Assert.Equal($"The city has all of it: {need} stones. Somebody brings it soon", BuildingWords.State(town.World, English, site.Id));
         Assert.Equal($"Well: the city has the {need} stones. Somebody brings them soon", Goals.Words(town.World, English, 0));
         var carrier = town.Person(30, 34);

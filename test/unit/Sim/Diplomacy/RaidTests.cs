@@ -89,7 +89,64 @@ public sealed class RaidTests
     }
 
     [Fact]
-    public void An_ultimatum_with_no_answer_is_a_refusal_and_a_payment_ends_everything()
+    public void An_ultimatum_with_no_answer_is_a_refusal()
+    {
+        Close();
+        Ground();
+        _town.Until(() => World.All<Journey>().Any(item => item.Component.Purpose == Purpose.ThreatenForHarm), 4 * Day);
+        _town.Until(() => Raid != null, 4 * Day);
+        Assert.Equal(_wrong.Id, Raid!.Subject);
+    }
+
+    // The player reads that nobody else gets hurt. So the own people must stop too, also in the middle of a blow.
+    [Fact]
+    public void Peace_stops_our_own_attack_and_there_is_no_new_wrong()
+    {
+        Refuse();
+        _town.Until(() => Wars.IsOn(World, 0, _city), 4 * Day);
+        var foe = Soldiers[0];
+        // On an open field, so that no house stops the stones.
+        var at = SmallTown.At(50, 80);
+        World.Set(foe, at);
+        World.Remove<Duty>(foe);
+        // It stands there and does not run, so everybody can strike.
+        World.Set(foe, new Controlled());
+        Entity[] mine = [.. Enumerable.Range(0, 3).Select(i => Fighter(at with { X = at.X - 1_200, Z = at.Z + (i * 600) - 600 }, Good.Sword)), Fighter(at with { X = at.X - 9_000 }, Good.Sling)];
+        foreach (var person in mine)
+        {
+            _town.Order(new StartDuty(person.Id, DutyKind.Attack, foe.Id, new([])));
+        }
+        _town.Until(() => World.All<Shot>().Count > 0, 600);
+        _town.Order(new GiveIn(_city));
+        _town.Run(1);
+        Assert.False(Wars.IsOn(World, 0, _city));
+        var health = World.Get<Needs>(foe).Health;
+        _town.Run(1_500);
+        Assert.DoesNotContain(World.All<Grievance>(), item => item.Component.Cause == GrievanceCause.Violence);
+        Assert.True(World.Get<Needs>(foe).Health >= health - 20);
+        Assert.All(mine, person => Assert.Equal(DutyKind.Defend, World.Get<Duty>(person).Kind));
+
+        Entity Fighter(Position place, Good weapon)
+        {
+            var person = _town.Settler(24, 50);
+            World.Set(person, place);
+            World.Set(person, new Hands(weapon, 1, Good.None));
+            return person;
+        }
+    }
+
+    [Fact]
+    public void The_first_word_about_a_new_wrong_is_a_complaint_and_not_an_ultimatum()
+    {
+        World.Set(_wrong, World.Get<Grievance>(_wrong) with { Talks = Talks.None, Asked = 0 });
+        Close();
+        Ground();
+        _town.Until(() => World.All<Journey>().Any(item => item.Component.Host == 0), 6 * Day);
+        Assert.Contains(World.All<Journey>().Single(item => item.Component.Host == 0).Component.Purpose, new[] { Purpose.ComplainOfTrees, Purpose.WarnOfTrees });
+    }
+
+    [Fact]
+    public void To_pay_after_an_ultimatum_ends_everything()
     {
         Close();
         Ground();

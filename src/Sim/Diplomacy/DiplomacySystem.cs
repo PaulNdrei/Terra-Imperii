@@ -295,7 +295,8 @@ public sealed class DiplomacySystem : ISystem
         if (!isSilent && AboutLand(world, city, other, relation, character) is { } wrong)
         {
             var (price, loads) = Market.Price(world, city, other, wrong.Grievance);
-            var purpose = !Raids.CanThreaten(world, city, other) ? wrong.Purpose
+            // The first word about a wrong is never a threat, also behind closed doors.
+            var purpose = wrong.Grievance.Asked == 0 || !Raids.CanThreaten(world, city, other) ? wrong.Purpose
                 : wrong.Grievance.Cause == GrievanceCause.Building ? Purpose.Threaten : Purpose.ThreatenForHarm;
             return Say(purpose, wrong.Subject, price) with { Loads = loads };
         }

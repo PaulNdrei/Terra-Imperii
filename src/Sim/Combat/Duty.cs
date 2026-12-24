@@ -129,6 +129,35 @@ internal static class Duties
         return Refusal.None;
     }
 
+    /// <summary>
+    /// The war is over. Who attacked holds the own place now, and no blow or stone of the war comes after it. Else the city
+    /// would begin a new quarrel with no order of the player.
+    /// </summary>
+    public static void StopAttacks(World world, int city, int other)
+    {
+        foreach (var (person, duty) in Ownership.All<Duty>(world, city))
+        {
+            if (duty.Kind == DutyKind.Attack && Ownership.Of(world, new(duty.Target)) == other)
+            {
+                world.Set(person, new Duty(DutyKind.Defend, 0, new([Cell.Of(world.Get<Position>(person))]), 0, world.Now, 0));
+            }
+        }
+        foreach (var (person, _) in Ownership.All<Fighter>(world, city))
+        {
+            if (world.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Strike)
+            {
+                world.Remove<Doing>(person);
+            }
+        }
+        foreach (var (stone, shot) in world.All<Shot>())
+        {
+            if (shot.City == city)
+            {
+                world.Destroy(stone);
+            }
+        }
+    }
+
     /// <summary>The job ends when its target is dead, gone or lost, or when an attacked person runs away.</summary>
     public static bool IsOver(World world, Entity person, Duty duty)
     {

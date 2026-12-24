@@ -1,3 +1,4 @@
+using Terra.Sim;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
@@ -6,11 +7,14 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
+using Terra.Sim.Tests;
 using Xunit;
 
-namespace Terra.Sim.Tests.Living;
+namespace Terra.Play.Tests.Living;
 
 // The first village of a real place, with what a good player builds in the first days. Then nobody helps it.
+// It tests the rules, but it is here because the count of the covered lines makes each long life four times slower. Only
+// `test/unit/Sim` counts the lines of the rules, and its other tests cover them.
 public sealed class RealPlaceTests
 {
     // Rome in each place, and each other people at home and in a strange land.

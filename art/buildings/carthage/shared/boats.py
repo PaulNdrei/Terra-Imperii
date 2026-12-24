@@ -55,8 +55,8 @@ def galley(part, x, y, z, length=13.4, beam=2.5, tilt=0.0, sail=p.PURPLE):
         part.bar([(0, *q) for q in post], [(0.2, 0.13)] * 3 + [(0.18, 0.12), (0.15, 0.11)], lambda k, _: p.PURPLE if k < 2 else p.GOLD, up=(1, 0, 0))
         bend = [(back - 0.1, 2.4), (back + 0.12, 2.64), (back + 0.21, 2.9), (back + 0.13, 3.17), (back - 0.04, 3.32), (back - 0.25, 3.4)]
         part.bar([(0, *q) for q in bend], (0.13, 0.2), p.PURPLE, up=(1, 0, 0))
-        for k in range(4):
-            part.beam((0, back + 0.14 - k * 0.13, 3.05 + k * 0.09), (0, back - 0.45 - k * 0.12, 3.15 + k * 0.12), 0.06, 0.1, p.GOLD if k % 2 else p.BLUE, up=(1, 0, 0))
+        for k, (y0, z0) in enumerate(((0.17, 3.06), (0.08, 3.21), (-0.04, 3.31), (-0.2, 3.38))):
+            part.beam((0, back + y0, z0), (0, back - 0.45 - k * 0.12, 3.15 + k * 0.12), 0.06, 0.1, p.GOLD if k % 2 else p.BLUE, up=(1, 0, 0))
         # Holes for the oars, under a blue line.
         for side in (1, -1):
             for k in range(8):

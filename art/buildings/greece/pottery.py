@@ -143,7 +143,7 @@ def _site(parts):
         a = math.tau * k / 8
         goods.disc(three, x + math.cos(a) * 0.65, y + math.sin(a) * 0.65, 0.70, 0.11, g.SOOT, 6)
         points = [(x + math.cos(a) * r, y + math.sin(a) * r, 0.7 + up) for r, up in ((1.22, 0), (1.18, 0.5), (0.95, 1.02), (0.55, 1.37), (0.05, 1.5))]
-        three.bar(points, (0.05, 0.05), g.PALE_WOOD, up=(-math.sin(a), math.cos(a), 0), ends=False)
+        three.bar(points, (0.05, 0.05), g.PALE_WOOD, up=(-math.sin(a), math.cos(a), 0))
     site.scaffold(two, (WALL, Y1), (-X, Y1), H * 0.5)
     site.bricks(two, -2.0, 2.6)
     for px in (-2.75, -0.45):

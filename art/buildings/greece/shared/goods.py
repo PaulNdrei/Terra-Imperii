@@ -35,7 +35,7 @@ def vase(part, x, y, z, size=0.6, kind="amphora", wet=False, sides=None, turn=0.
     mouth, top = profile[-1] if kind != "krater" else (0.41, 0.88)
     disc(part, x, y, z + (top - 0.05) * s, mouth * 0.96 * s, g.SOOT if not wet else g.WET_CLAY[1], sides)
     if s > 0.3 and kind != "oil":
-        low, high, out, neck = (0.5, 0.84, 0.44, 0.4) if kind == "krater" else (0.62, 0.92, 0.23, 0.1)
+        low, high, out, neck = {"krater": (0.66, 0.84, 0.42, 0.36), "jug": (0.45, 0.84, 0.23, 0.07)}.get(kind, (0.62, 0.92, 0.23, 0.07))
         for side in ((-1, 1) if kind != "jug" else (1,)):
             with part.placed(x, y, z, turn=turn):
                 bend = [(out * 0.98, low), (out, high), (neck, high)]

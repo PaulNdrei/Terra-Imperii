@@ -250,7 +250,7 @@ def garland(part, a, b, sag=0.25, count=9, size=0.11, colors=None):
         q = (q[0], q[1], q[2] - sag * 4 * t * (1 - t))
         part.lump(q[0], q[1], q[2] - size * 0.45, (size, size, size * 0.95), colors[k % len(colors)], sides=5, rough=0.06, small=True)
         line.append(q)
-    part.bar(line, (0.02, 0.02), p.STEM, up=(0, 0, 1), ends=False)
+    part.bar(line, 0.013, p.STEM, sides=3, ends=False)
 
 
 def rug(part, x, y, z, w, d, turn=0.0):

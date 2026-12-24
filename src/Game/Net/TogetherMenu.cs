@@ -8,6 +8,7 @@ using Terra.Net.Messages;
 using Terra.Net.Sharing;
 using Terra.Net.Wire;
 using Terra.Sim.Saves;
+using Terra.Sim.Terrain;
 
 namespace Terra.Game.Net;
 
@@ -35,7 +36,6 @@ internal sealed partial class TogetherMenu : MenuLayer
     public override void _Ready()
     {
         base._Ready();
-        LeaveTop(130);
         Go(ShowFirst);
     }
 
@@ -103,8 +103,20 @@ internal sealed partial class TogetherMenu : MenuLayer
         Go(ShowFirst);
     }
 
+    public override void ShowTitle(bool isShown)
+    {
+        // The start menu behind this one has the title.
+        (GetParent() as MenuLayer)?.ShowTitle(isShown);
+        LeaveTop(isShown ? 130 : 0);
+    }
+
+    protected override (string Title, string Begin) NewWords => ("together.new", "together.new.begin");
+
+    protected override void Begin(GameChoices choices) => Host(() => Session.New(choices));
+
     protected override void ShowFirst()
     {
+        ShowTitle(true);
         _finder ??= new();
         (_games, _sinceLook) = ([], SecondsBetweenLooks);
         _rows = Style.Column(6);
@@ -141,7 +153,14 @@ internal sealed partial class TogetherMenu : MenuLayer
         {
             parts.Add(Choice("together.host-last", () => Host(() => Session.Open(save.Path))));
         }
-        parts.Add(Choice("together.host-new", () => Host(() => Session.New(Session.Folder.Newest is null ? Session.FirstMap : (ulong)Random.Shared.Next(1, 10_000)))));
+        parts.Add(Choice("together.host-new", () =>
+        {
+            // The list of the other cities belongs to the page before.
+            Stop();
+            _finder?.Dispose();
+            _finder = null;
+            base.Go(ShowNew);
+        }));
         parts.Add(Style.Paragraph(Texts["together.help"], PageWidth, 14, Style.SoftInk));
         parts.Add(Choice("menu.back", Return));
         Page(Texts["menu.together"], [.. parts]);

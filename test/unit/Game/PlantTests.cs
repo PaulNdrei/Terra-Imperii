@@ -18,7 +18,7 @@ public sealed class PlantTests
     [MemberData(nameof(Maps))]
     public void No_plant_grows_on_a_plot(string map)
     {
-        var world = ulong.TryParse(map, out var seed) ? NewGame.Create(seed, []) : NewGame.Create(map, []);
+        var world = NewGame.Create(ulong.TryParse(map, out var seed) ? GameChoices.Land(seed) : GameChoices.At(map), []);
         var land = world.All<SimLand>()[0].Component;
         var relief = new Relief(land);
         var plots = Plots(land).ToHashSet();

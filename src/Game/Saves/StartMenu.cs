@@ -50,10 +50,15 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
 
     protected override Start? Current() => null;
 
+    public override void ShowTitle(bool isShown)
+    {
+        _title.Visible = isShown;
+        LeaveTop(isShown ? TitleHeight : 0);
+    }
+
     protected override void ShowFirst()
     {
-        _title.Visible = true;
-        LeaveTop(TitleHeight);
+        ShowTitle(true);
         List<Control> parts = [];
         if (Session.Folder.Newest is { Header: { } header } save)
         {
@@ -80,9 +85,7 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
         parts.Add(Choice("menu.load", () => Go(ShowLoad), 22));
         parts.Add(Choice("menu.achievements", () => Go(() =>
         {
-            // The page needs the whole height of a small screen.
-            _title.Visible = false;
-            LeaveTop(0);
+            ShowTitle(false);
             ShowAchievements(null);
         }), 22));
         parts.Add(Choice("menu.options", () => Go(ShowOptions), 22));

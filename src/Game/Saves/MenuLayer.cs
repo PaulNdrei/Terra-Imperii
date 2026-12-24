@@ -7,6 +7,7 @@ using Terra.Play.Keys;
 using Terra.Play.Saves;
 using Terra.Play.Words;
 using Terra.Sim.Saves;
+using Terra.Sim.Terrain;
 
 namespace Terra.Game.Saves;
 
@@ -16,6 +17,7 @@ namespace Terra.Game.Saves;
 /// </summary>
 internal abstract partial class MenuLayer : CanvasLayer
 {
+    protected const string RobotKey = "robot";
     protected const float PageWidth = 380;
     private const float PageBorder = 12;
     private const float ListWidth = 720;
@@ -73,6 +75,17 @@ internal abstract partial class MenuLayer : CanvasLayer
     protected virtual void Back() => Go(ShowFirst);
 
     protected Control Root => _all;
+
+    /// <summary>A large page needs the whole height of a small screen, so the title over it goes away.</summary>
+    public virtual void ShowTitle(bool isShown)
+    {
+    }
+
+    /// <summary>The words of the page of a new game: its title, and the button that starts it.</summary>
+    protected virtual (string Title, string Begin) NewWords => ("menu.new", "menu.begin");
+
+    /// <summary>The page of a new game calls it. The menu of a shared city also opens the city to the other players.</summary>
+    protected virtual void Begin(GameChoices choices) => Leave(() => Session.New(choices));
 
     /// <summary>Keeps the plate below a title.</summary>
     protected void LeaveTop(float height)
@@ -172,6 +185,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         KeyRow row => row.Key,
         StoneSlider slider => slider.Key,
         WebLink link => link.Key,
+        LineEdit field when field.HasMeta(RobotKey) => field.GetMeta(RobotKey).AsString(),
         _ => null,
     };
 
@@ -362,7 +376,12 @@ internal abstract partial class MenuLayer : CanvasLayer
         return label;
     }
 
-    private static int Other() => Random.Shared.Next(1, 10_000);
+    // Never the same land again.
+    private static ulong Other(ulong now = 0)
+    {
+        var other = (ulong)Random.Shared.Next(1, 10_000);
+        return other == now ? other + 1 : other;
+    }
 }
 
 /// <summary>Another city cannot come. The message is for the player.</summary>

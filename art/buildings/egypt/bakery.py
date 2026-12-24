@@ -36,6 +36,9 @@ def build(m):
     m.marker("Door", X0 + 4.55, Y0 - 1.0, 0)
     m.work((-3.2, 0.95, F, 0), (3.1, 1.55, 0.03, 180), (2.0, -1.35, 0.03, -90), (-1.12, 1.9, F, 180))
     m.marker("Store", -1.3, 0.4, F)
+    m.marker("StockFlour_2x2x1", -3.91, 2.36, F)
+    m.marker("StockWater_2x2x1", -2.23, 2.46, F)
+    m.marker("StockBread_3x1x2", -4.41, -1.7, F)
     _site(m.stages)
 
 

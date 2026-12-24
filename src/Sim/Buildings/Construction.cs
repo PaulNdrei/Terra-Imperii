@@ -66,7 +66,7 @@ public static class Construction
     public static int Allowed(World world, Entity site)
     {
         var kind = world.Get<Building>(site).Kind;
-        return (int)((long)kind.Work * world.Get<Stock>(site).Held.Total / kind.Cost.Total);
+        return kind.Cost.Total == 0 ? kind.Work : (int)((long)kind.Work * world.Get<Stock>(site).Held.Total / kind.Cost.Total);
     }
 
     public static bool CanBuild(World world, Entity site) =>

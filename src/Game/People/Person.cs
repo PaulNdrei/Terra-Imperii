@@ -92,8 +92,9 @@ internal sealed class Person
     /// <summary>The height in the picture, or 0 when nobody sees this person.</summary>
     public float Pixels { get; set; }
 
-    /// <summary>How much of the body shows, from 0 to 1. It is less near a camera behind a body.</summary>
-    public float Shown => Fade.Shown;
+    /// <summary>How much of the body shows, from 0 to 1. It is less near a camera behind a body, and for a stranger on the border of
+    /// what our people see.</summary>
+    public float Shown => Fade.Shown * _to.Shown;
 
     public BodyFade Fade { get; } = new();
 

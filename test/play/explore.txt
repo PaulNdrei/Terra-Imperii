@@ -1,0 +1,44 @@
+# options: --vision=explore --size=1280x720 --quality=low
+# A map to explore with fog: we do not know the neighbor. One of us finds their city and goes home. Then we remember the
+# houses without the people, and the page says how old the news are.
+wait 1.5
+expect met:0
+expect their-houses:0
+expect strangers:0
+key N
+expect relation:1
+click part:SeeCity
+expect relation:1
+key Esc
+
+key Space
+click free-hands
+key Ctrl+1
+look theirs:0,14
+right theirs:0,14
+expect their-houses:0
+key Space
+# On a slow computer, the robot looks only sometimes, and our person does not stay for long. So the time goes not too fast.
+speed 6
+until beside:16 200
+expect met:1
+until strangers:1 60
+until old-news:0 60
+expect their-houses:1
+
+key 1
+look ground:0,8
+right ground:0,8
+speed 20
+until old-news:1 90
+speed 1
+until strangers:0 90
+# The time stops here, because their next messenger can come at any moment.
+key Space
+expect their-houses:1
+key N
+click part:SeeCity
+expect relation:0
+wait 1.5
+expect near-them:10
+expect strangers:0

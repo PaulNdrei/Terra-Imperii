@@ -145,6 +145,20 @@ export const showcase: readonly Item[] = [
     languages: ["en", "es"],
   },
   {
+    ...picture,
+    name: "canal",
+    // The village of a dry land. Its canal goes from the river to the field, and only the ground near the water is green.
+    options: ["--map=alexandria", "--time=9.5", "--season=0.3"],
+    steps: ["view ground:34,4 92 -62 34", "wait 2"],
+  },
+  {
+    ...picture,
+    name: "explore",
+    // The paths and the river end where nobody was yet.
+    options: ["--vision=explore", "--scene=village", "--play-for=60", "--time=16"],
+    steps: ["view ground:4,-4 200 30 36", "wait 6"],
+  },
+  {
     ...loop,
     name: "neighbor",
     // The first messenger of the neighbor comes to the door of our store. A click opens the page with the answers, and she
@@ -172,6 +186,16 @@ export const showcase: readonly Item[] = [
     // Two people fight with the rules of the game, and one of them holds up the shield.
     options: ["--duel=Fight", "--time=17.2", "--size=1280x720"],
     steps: ["wait 2.7"],
+  },
+  {
+    ...picture,
+    name: "wish",
+    // The first wish of the town, just after its goals.
+    options: ["--scene=town", "--play-for=500", "--time=11"],
+    steps: ["click part:HintSkip", "until wishes:3 60", "click part:Wish0", "expect wish:1", "wait 2.5"],
+    width: 1400,
+    quality: 66,
+    languages: ["en", "es"],
   },
   {
     ...picture,

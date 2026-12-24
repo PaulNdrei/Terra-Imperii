@@ -43,8 +43,28 @@ public sealed class CivilizationKindTests
     [MemberData(nameof(All))]
     public void The_page_of_a_new_city_has_a_word_for_each_civilization(Civilization civilization)
     {
-        Assert.NotEmpty(English[$"civilization.{civilization}"]);
-        Assert.NotEmpty(Texts.Load("es")[$"civilization.{civilization}"]);
+        Assert.All(Texts.Languages, language => Assert.True(Texts.Load(language).Has($"civilization.{civilization}"), language));
+    }
+
+    [Fact]
+    public void The_words_of_each_people_are_in_its_own_file()
+    {
+        foreach (var language in Texts.Languages)
+        {
+            Assert.Equal(Enum.GetValues<Civilization>().Select(civilization => $"{language}/{Lower(civilization)}.json").Order(), Texts.PeopleFiles(language));
+            Assert.DoesNotContain(Texts.Read($"{language}.json")!.Keys, key => key.Contains('@', StringComparison.Ordinal) || key.StartsWith("civilization.", StringComparison.Ordinal) || key.StartsWith("learned.", StringComparison.Ordinal));
+            foreach (var civilization in Enum.GetValues<Civilization>())
+            {
+                // A word of its own is for all cities, such as its name. A word that changes another one ends with its name.
+                var keys = Texts.Read($"{language}/{Lower(civilization)}.json")!.Keys;
+                Assert.Contains($"civilization.{civilization}", keys);
+                Assert.All(keys.Where(key => key.StartsWith("learned.", StringComparison.Ordinal)), key => Assert.StartsWith($"learned.{civilization}.", key, StringComparison.Ordinal));
+                var ends = keys.Where(key => key.Contains('@', StringComparison.Ordinal)).ToArray();
+                Assert.All(ends, key => Assert.EndsWith($"@{civilization}", key, StringComparison.Ordinal));
+                Assert.All(ends, key => Assert.True(English.Has(key[..key.IndexOf('@', StringComparison.Ordinal)]), $"{key} changes no word."));
+            }
+        }
+        static string Lower(Civilization civilization) => civilization.ToString().ToLowerInvariant();
     }
 
     [Fact]

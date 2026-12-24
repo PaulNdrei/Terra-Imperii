@@ -72,7 +72,7 @@ public static class Commands
         Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.Attack, Command.Hold, Command.LeaveJob, Command.PutDown, Command.Center],
         Thing.Site => [Command.BuildAnother, Command.CancelSite, Command.Center],
         Thing.Demolition => [Command.KeepBuilding, Command.Center],
-        Thing.Building when kind.Type == BuildingType.Road => [Command.BuildAnother, Command.Demolish, Command.Center],
+        Thing.Building when BuildingKinds.IsOpen(kind.Type) => [Command.BuildAnother, Command.Demolish, Command.Center],
         Thing.Building when kind.HasJobs =>
             [Command.ShowWorkers, Command.ChangeEffort, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
         Thing.Building => [Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],

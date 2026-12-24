@@ -99,7 +99,14 @@ internal static class SaveSteps
         // 19: the last empty step. The games before it call each unknown name "damaged", so they need a higher number.
         _ => { },
 
-        // 20: soldiers of a neighbor who come, and the words before it. An old city has none.
+        // 20: rain, canals and the water of each plot. An old city keeps the land where every field has enough.
+        save =>
+        {
+            save.AddField("Terra.Sim.Farming.Plot", "Water", _ => 100L);
+            save.AddField("Terra.Sim.Farming.Plot", "Kept", _ => 0L);
+        },
+
+        // 21: soldiers of a neighbor who come, and the words before it. An old city has none.
         saved =>
         {
             const string Weapon = "Terra.Sim.Combat.Weapon";

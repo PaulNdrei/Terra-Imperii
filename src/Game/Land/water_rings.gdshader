@@ -25,9 +25,10 @@ void fragment() {
 
 	// The line where the thing cuts the water, and two soft waves that go away from it.
 	float line = (1.0 - smoothstep(0.0, 0.085 + 0.03 * wave, away)) * smoothstep(-0.16, -0.02, away);
-	float ripple = fract(away * 2.6 - TIME * (0.55 + 0.35 * pace) + thing.a + wave * 0.05);
+	// One speed for all: the time times a pace that changes would move the waves many times in one moment.
+	float ripple = fract(away * 2.6 - TIME * 0.75 + thing.a + wave * 0.05);
 	float rings = smoothstep(0.55, 0.78, ripple) * (1.0 - smoothstep(0.80, 1.0, ripple));
-	rings *= smoothstep(0.05, 0.20, away) * (1.0 - smoothstep(0.30, 0.95, away)) * (0.16 + 0.20 * pace);
+	rings *= smoothstep(0.05, 0.20, away) * (1.0 - smoothstep(0.30, 0.95, away)) * (1.0 - smoothstep(0.55, 0.98, length(at))) * (0.16 + 0.20 * pace);
 	if (stands) {
 		vec4 noise = texture(noise_map, vec2(place.x + place.z, place.z - place.x) / 4.0 + TIME * 0.05);
 		float tail = smoothstep(0.0, 0.25, at.y) * (1.0 - smoothstep(0.2, 0.95, at.y)) * (1.0 - smoothstep(thing.r * 0.5, thing.r * 1.5, abs(at.x)));

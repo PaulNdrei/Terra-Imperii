@@ -166,12 +166,12 @@ internal sealed class LandTextures
         foreach (var ford in _relief.Fords)
         {
             var (column, row) = ((int)(ford.Middle.X / Relief.Cell) + Relief.Border, (int)(ford.Middle.Y / Relief.Cell) + Relief.Border);
-            const int around = 12;
+            const int around = 18;
             for (var i = 0; i < (2 * around + 1) * (2 * around + 1); i++)
             {
                 var (c, r) = (column - around + (i % (2 * around + 1)), row - around + (i / (2 * around + 1)));
                 var at = ford.From(new System.Numerics.Vector2(c - Relief.Border, r - Relief.Border) * Relief.Cell);
-                var share = Mathf.Min((ford.Reach + 2.5f - Mathf.Abs(at.X)) / 2.5f, (ford.Along + 3.5f - Mathf.Abs(at.Y)) / 5);
+                var share = Mathf.Min((ford.Reach + 2.5f - Mathf.Abs(at.X)) / 2.5f, (ford.Along + 2.5f + Relief.FordBend(ford, at) - Mathf.Abs(at.Y)) / 4);
                 bytes[(r * size) + c] = Math.Max(bytes[(r * size) + c], (byte)(Mathf.Clamp(share, 0, 1) * 255));
             }
         }

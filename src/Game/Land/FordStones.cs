@@ -4,17 +4,15 @@ using Terra.Play.Maps;
 namespace Terra.Game.Land;
 
 /// <summary>
-/// Large stones that stand in the river along both sides of each ford, with small waves around them. They show the way
+/// Large stones that stand in the river on both sides of each ford, with small waves around them. They show the way
 /// over the river from far. They are only for the eye, so each one stands where the rules let nobody walk.
 /// </summary>
 internal sealed partial class FordStones : Node3D
 {
-    private const float Between = 1.5f;
-    private const float FromFord = 4.5f;
+    private const float FromFord = 9;
 
-    // A stone shows this much over the water, and it stands on the bed.
-    private const float Shown = 0.12f;
-    private const float MostDepth = 0.95f;
+    // The deepest place for a stone. It stands on the bed.
+    private const float MostDepth = 1.15f;
 
     // The parts of the size of the shape: from its middle to its top, to its foot and to its side.
     private const float Top = 0.60f;
@@ -57,13 +55,14 @@ internal sealed partial class FordStones : Node3D
             foreach (var side in (ReadOnlySpan<int>)[-1, 1])
             {
                 var i = 0;
-                for (var across = -ford.Reach + 0.8f; across < ford.Reach - 0.4f; across += Between)
-                {
-                    float Any(int layer) => SoftNoise.Hash((number * 40) + (side * 20) + i, (int)ford.Middle.X, layer);
-                    i++;
+                float Any(int layer) => SoftNoise.Hash((number * 40) + (side * 20) + i, (int)ford.Middle.X, layer);
 
-                    // A row with holes and with stones of each size looks like the work of the river, and not like a wall.
-                    if (Any(244) > 0.24f && Stand(relief, ford, across + ((Any(240) - 0.5f) * 0.9f), side, Any(241), Any(242)) is { } stone)
+                // Some stones touch, then comes a wide hole. One is large and its neighbor is small. So it looks like the
+                // work of the river, and not like a fence.
+                for (var across = (Any(239) * 3) - ford.Reach + 0.8f; across < ford.Reach - 0.4f; across += Any(244) < 0.45f ? 0.9f + Any(240) : 2.6f + (Any(240) * 3.4f))
+                {
+                    i++;
+                    if (Stand(relief, ford, across, side, [Any(241), Any(242), Any(243), Any(245)]) is { } stone && stones.TrueForAll(other => Room(other, stone) > 0))
                     {
                         stones.Add(stone);
                     }
@@ -73,26 +72,34 @@ internal sealed partial class FordStones : Node3D
         return stones;
     }
 
-    // The first place beside the ford where nobody walks and where the bed is not too deep.
-    private static Copy? Stand(Relief relief, Ford ford, float across, int side, float any, float turn)
+    // Two stones may touch, but one never stands in the other one.
+    private static float Room(Copy one, Copy other) =>
+        new Vector2(one.Place.X - other.Place.X, one.Place.Z - other.Place.Z).Length() - ((one.Size.X + other.Size.X) * 0.5f);
+
+    // The first place beside the ford where nobody walks and where the bed is not too deep. Then the stone goes on up or
+    // down the river, in most cases a little and sometimes far.
+    private static Copy? Stand(Relief relief, Ford ford, float across, int side, ReadOnlySpan<float> any)
     {
-        for (var along = ford.Along - 1; along < ford.Along + FromFord; along += 0.25f)
+        Copy? found = null;
+        var more = any[0] * any[0] * 5;
+        for (var along = ford.Along - 1; along < ford.Along + FromFord && more >= 0; along += 0.25f)
         {
-            var at = ford.At(across, side * (along + (any * 2.2f)));
+            var at = ford.At(across, side * along);
             var depth = relief.WaterAt(at.X, at.Y);
-            if (depth is < 0.05f or > MostDepth)
+            if (depth is >= 0.05f and <= MostDepth)
             {
-                continue;
+                var tall = (depth + 0.05f + (any[1] * any[1] * 0.6f)) / (Top + Foot);
+                var wide = Mathf.Max(tall, 0.35f + (any[1] * 0.35f)) * (0.85f + (any[2] * 0.5f));
+                var size = new Vector3(wide * (1 + (any[3] * 0.35f)), tall, wide);
+                if (IsFree(relief, at, size.X * Side))
+                {
+                    var tint = 0.92f + (any[3] * 0.14f);
+                    found = new(new(at.X, relief.HeightAt(at.X, at.Y) + (tall * Foot), at.Y), any[3] * Mathf.Tau, size, new(tint, tint * 0.985f, tint * 0.95f));
+                }
             }
-            var tall = (depth + Shown + (turn * turn * 0.4f)) / (Top + Foot);
-            var size = new Vector3(Mathf.Max(tall, 0.55f) * (1.05f + (any * 0.35f)), tall, Mathf.Max(tall, 0.55f));
-            if (IsFree(relief, at, size.X * Side))
-            {
-                var tint = 0.92f + (turn * 0.14f);
-                return new(new(at.X, relief.HeightAt(at.X, at.Y) + (tall * Foot), at.Y), turn * Mathf.Tau, size, new(tint, tint * 0.985f, tint * 0.95f));
-            }
+            more -= found is null ? 0 : 0.25f;
         }
-        return null;
+        return found;
     }
 
     /// <summary>No person can walk through a circle.</summary>

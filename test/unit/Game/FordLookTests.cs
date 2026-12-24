@@ -31,6 +31,7 @@ public sealed class FordLookTests
                 before = height;
                 var water = relief.WaterAt(at.X, at.Y);
                 Assert.True(water < 0.5f, $"{water} m at {across} of {ford}");
+                Assert.True(Mathf.Abs(across) > ford.Reach - 0.8f || water > 0.05f, $"{water} m at {across} of {ford}");
                 Assert.True(Mathf.Abs(across) > ford.Reach - 2 || water > 0.24f, $"{water} m at {across} of {ford}");
             }
         }
@@ -44,7 +45,7 @@ public sealed class FordLookTests
         var stones = FordStones.Find(relief);
         foreach (var ford in relief.Fords)
         {
-            Assert.InRange(stones.Count(stone => ford.Holds(new(stone.Place.X, stone.Place.Z), 8)), 4, 24);
+            Assert.InRange(stones.Count(stone => ford.Holds(new(stone.Place.X, stone.Place.Z), 11)), 4, 24);
         }
         foreach (var stone in stones)
         {
@@ -55,6 +56,25 @@ public sealed class FordLookTests
             }
             var surface = relief.HeightAt(stone.Place.X, stone.Place.Z) + relief.WaterAt(stone.Place.X, stone.Place.Z);
             Assert.InRange(stone.Place.Y - surface, -0.6f, 0.6f);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Maps))]
+    public void The_edges_of_a_ford_bend_and_its_stones_are_no_fence(string map)
+    {
+        var relief = ReliefOf(map);
+        var stones = FordStones.Find(relief);
+        foreach (var ford in relief.Fords)
+        {
+            foreach (var side in (int[])[-1, 1])
+            {
+                var bends = Enumerable.Range(0, 40).Select(i => Relief.FordBend(ford, new((i / 39f * 2 - 1) * ford.Reach, side))).ToList();
+                Assert.Contains(stones, stone => new System.Numerics.Vector2(stone.Place.X, stone.Place.Z) is var at && ford.Holds(at, 11) && ford.From(at).Y * side > 0);
+                Assert.True(bends.Max() - bends.Min() > 1.5f, $"the edge is straight at {ford}");
+            }
+            var near = stones.Where(stone => ford.Holds(new(stone.Place.X, stone.Place.Z), 11)).ToList();
+            Assert.True(near.Max(stone => stone.Size.X) > near.Min(stone => stone.Size.X) * 1.4f, $"the stones of {ford} have one size");
         }
     }
 

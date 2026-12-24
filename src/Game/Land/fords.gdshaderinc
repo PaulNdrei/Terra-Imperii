@@ -17,7 +17,7 @@ float ford_at(vec2 place) {
 		return 0.0;
 	}
 	vec4 bend = texture(noise_map, place / 13.0);
-	return smoothstep(0.20, 0.72, ford + (bend.r + bend.g - 1.0) * 0.9 * (1.0 - ford * 0.6));
+	return smoothstep(0.20, 0.72, ford + (bend.r + bend.g - 1.0) * 0.9 * (1.0 - ford * 0.6) * smoothstep(0.0, 0.25, ford));
 }
 
 vec2 any_two(vec2 cell) {

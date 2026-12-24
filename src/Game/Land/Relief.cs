@@ -27,6 +27,7 @@ internal sealed class Relief
     private const float RulesDepth = 0.3f;
     private const float WadingDepth = 0.44f;
     private const float Slope = 6;
+    private const float MostBend = 5;
 
     private readonly SimLand _land;
     private readonly float[] _height;
@@ -81,6 +82,21 @@ internal sealed class Relief
             }
         }
         return false;
+    }
+
+    /// <summary>
+    /// How many metres the stones of a ford go up or down the river, past the place where the rules end it. The number goes
+    /// up and down between the banks, so that no straight line goes over the river.
+    /// </summary>
+    /// <param name="at">A place as the ford sees it.</param>
+    public static float FordBend(Ford ford, System.Numerics.Vector2 at)
+    {
+        var (row, layer) = ((ford.Middle.X + ford.Middle.Y) / 7, at.Y < 0 ? 246 : 247);
+        var start = SoftNoise.Hash((int)ford.Middle.X, (int)ford.Middle.Y, layer) * Mathf.Tau;
+
+        // The noise alone is nearly straight in some rivers.
+        var bend = 0.5f + (Mathf.Sin((at.X * 0.72f) + start) * 0.28f) + ((SoftNoise.Smooth(at.X / 2.6f, row, layer + 2) - 0.5f) * 0.6f);
+        return Mathf.Lerp(-1.2f, MostBend, Mathf.Clamp(bend, 0, 1));
     }
 
     /// <summary>The stones that stand in the river.</summary>
@@ -206,7 +222,7 @@ internal sealed class Relief
     {
         foreach (var ford in Fords)
         {
-            if (!ford.Holds(place, Slope))
+            if (!ford.Holds(place, Slope + MostBend))
             {
                 continue;
             }
@@ -214,7 +230,8 @@ internal sealed class Relief
             {
                 return WadingDepth * (1 - Mathf.Pow(1 - Mathf.Min(depth / RulesDepth, 1), 1.7f));
             }
-            var beyond = Mathf.Abs(ford.From(place).Y) - ford.Along;
+            var at = ford.From(place);
+            var beyond = Mathf.Abs(at.Y) - ford.Along - Mathf.Max(FordBend(ford, at), 0);
             return Mathf.Lerp(Mathf.Min(depth, WadingDepth + 0.1f), depth, Mathf.SmoothStep(-1, Slope, beyond + (SoftNoise.Hash((int)place.X, (int)place.Y, 243) * 1.6f)));
         }
         return depth;

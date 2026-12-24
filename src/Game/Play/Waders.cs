@@ -23,7 +23,7 @@ internal sealed partial class Waders : Node3D
 
     private readonly LandView _land;
     private readonly WaterRings _rings = new(16);
-    private readonly Splashes _splashes = new();
+    private readonly Splashes _splashes = new(96);
     private readonly Dictionary<int, float> _paces = [];
 
     public Waders(LandView land)

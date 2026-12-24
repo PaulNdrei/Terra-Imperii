@@ -57,6 +57,12 @@ internal sealed class LandChart
         HashSet<int> wet = [.. Rivers.SelectMany(river => river.Line).Where(place => place.X is >= 0 and < 1 && place.Y is >= 0 and < 1).Select(place => ((int)(place.Y * Fields.Side) * Fields.Side) + (int)(place.X * Fields.Side))];
         FromRiver = Fields.Distance(wet.Contains);
         Zones = MaterialZone.Of(land);
+        Crossings = [.. Rivers.Count == 0 ? [] : Fords.Of(land).Select(ford =>
+        {
+            // The line of a river is softer than the water itself, and the ford is a part of the line.
+            var middle = ford.Middle * 1000 / wide;
+            return (Rivers.SelectMany(river => river.Line).MinBy(place => Vector2.DistanceSquared(place, middle)), ford.Across);
+        })];
         Vector2 At(Position place) => new Vector2(place.X, place.Z) / wide;
         Cities = [At(land.Start), .. world.All<City>().Select(city => At(city.Component.Middle))];
     }
@@ -96,6 +102,9 @@ internal sealed class LandChart
 
     /// <summary>All trees of a wide piece of land, in the same measure.</summary>
     public float[] WoodsAround { get; }
+
+    /// <summary>The low places of the rivers, where people cross, with the direction from bank to bank.</summary>
+    public IReadOnlyList<(Vector2 Middle, Vector2 Across)> Crossings { get; }
 
     /// <summary>The whole land has almost no trees.</summary>
     public bool IsBare { get; }

@@ -1,5 +1,5 @@
 using Godot;
-using Ground = Terra.Sim.Terrain.Ground;
+using Terra.Play.Maps;
 using SimLand = Terra.Sim.Terrain.Land;
 
 namespace Terra.Game.Land;
@@ -19,9 +19,15 @@ internal sealed class Relief
     /// <summary>The depth at a corner with no water near it.</summary>
     public const float Dry = -4f;
 
-    private const float WalkingDepth = 0.45f;
-    private const float MiddleOfRiver = 2.5f;
-    private const float FordRoom = 13;
+    // Metres around a ford with no reeds and no small stones, so that each person sees and reaches it.
+    private const float FordRoom = 7;
+
+    // The rules let people walk through 0.3 m of water. That is only the foot of an adult, and a long tunic hides it. So the
+    // eye gets a deeper bed, up to the knee. The rules do not know it.
+    private const float RulesDepth = 0.3f;
+    private const float WadingDepth = 0.44f;
+    private const float Slope = 6;
+    private const float MostBend = 5;
 
     private readonly SimLand _land;
     private readonly float[] _height;
@@ -29,18 +35,22 @@ internal sealed class Relief
     private readonly float[] _toWater;
     private readonly Vector2 _horizon;
     private readonly Lazy<List<RiverStone>> _stones;
-    private readonly Lazy<float[]> _toFord;
+
+    // Each picture asks for many heights, so these stay and no call makes a new object.
+    private readonly Func<int, int, float> _heightOf;
+    private readonly Func<int, int, float> _depthOf;
 
     public Relief(SimLand land)
     {
         _land = land;
+        (_heightOf, _depthOf) = (Height, Depth);
         Size = land.Columns + (2 * Border);
+        Fords = Terra.Play.Maps.Fords.Of(land);
         _toWater = DistanceToWater(land);
         _horizon = HorizonOf(land);
         _height = new float[Size * Size];
         _depth = new float[Size * Size];
         _stones = new(() => RiverStones.Find(this));
-        _toFord = new(DistanceToFord);
         Parallel.For(0, Size, row =>
         {
             for (var column = 0; column < Size; column++)
@@ -58,6 +68,37 @@ internal sealed class Relief
 
     public SimLand Land => _land;
 
+    /// <summary>The low places of the river, where people cross.</summary>
+    public IReadOnlyList<Ford> Fords { get; }
+
+    /// <summary>The place is in a ford, or this near to it.</summary>
+    public bool IsInFord(float x, float z, float beside)
+    {
+        foreach (var ford in Fords)
+        {
+            if (ford.Holds(new(x, z), beside))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// How many metres the stones of a ford go up or down the river, past the place where the rules end it. The number goes
+    /// up and down between the banks, so that no straight line goes over the river.
+    /// </summary>
+    /// <param name="at">A place as the ford sees it.</param>
+    public static float FordBend(Ford ford, System.Numerics.Vector2 at)
+    {
+        var (row, layer) = ((ford.Middle.X + ford.Middle.Y) / 7, at.Y < 0 ? 246 : 247);
+        var start = SoftNoise.Hash((int)ford.Middle.X, (int)ford.Middle.Y, layer) * Mathf.Tau;
+
+        // The noise alone is nearly straight in some rivers.
+        var bend = 0.5f + (Mathf.Sin((at.X * 0.72f) + start) * 0.28f) + ((SoftNoise.Smooth(at.X / 2.6f, row, layer + 2) - 0.5f) * 0.6f);
+        return Mathf.Lerp(-1.2f, MostBend, Mathf.Clamp(bend, 0, 1));
+    }
+
     /// <summary>The stones that stand in the river.</summary>
     public IReadOnlyList<RiverStone> Stones => _stones.Value;
 
@@ -74,17 +115,23 @@ internal sealed class Relief
             2 * step * Cell,
             Height(column, row - step) - Height(column, row + step)).Normalized();
 
-    public float HeightAt(float x, float z)
+    public float HeightAt(float x, float z) => Blend(_heightOf, x, z);
+
+    /// <summary>The water over a place, and negative on dry ground. It fits the mesh of the water, but <see cref="DepthAt"/> goes in steps.</summary>
+    public float WaterAt(float x, float z) => Blend(_depthOf, x, z);
+
+    // The two flat triangles of each cell, as the meshes have them.
+    private static float Blend(Func<int, int, float> corner, float x, float z)
     {
         var (column, row) = (Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell));
         var (east, south) = ((x / Cell) - column, (z / Cell) - row);
-        var (northEast, southWest) = (Height(column + 1, row), Height(column, row + 1));
+        var (northEast, southWest) = (corner(column + 1, row), corner(column, row + 1));
         if (east + south <= 1)
         {
-            var northWest = Height(column, row);
+            var northWest = corner(column, row);
             return northWest + ((northEast - northWest) * east) + ((southWest - northWest) * south);
         }
-        var southEast = Height(column + 1, row + 1);
+        var southEast = corner(column + 1, row + 1);
         return southEast + ((southWest - southEast) * (1 - east)) + ((northEast - southEast) * (1 - south));
     }
 
@@ -103,23 +150,7 @@ internal sealed class Relief
         _toWater[(Math.Clamp(row, 0, _land.Rows) * (_land.Columns + 1)) + Math.Clamp(column, 0, _land.Columns)];
 
     /// <summary>People can walk through the river here, or enter it from this bank. So nothing may stand in the way.</summary>
-    public bool IsAtFord(float x, float z) => Sample(_toFord.Value, x, z) < FordRoom;
-
-    // Low water far from its bank is a ford, because each other part of the river is deep there. The widest river is 16 m
-    // wide. So this room around the middle of a ford also covers both of its banks, and the size of a stone.
-    private float[] DistanceToFord()
-    {
-        var toBank = Distances.To(Size, Size, i => _depth[i] <= 0);
-        return Distances.To(Size, Size, i => _depth[i] is > 0 and < WalkingDepth && toBank[i] > MiddleOfRiver && IsRiver(i));
-    }
-
-    // The low water of a beach is far from its bank too, but nobody crosses the sea. Nobody walks outside the map.
-    private bool IsRiver(int place)
-    {
-        var (column, row) = ((place % Size) - Border, (place / Size) - Border);
-        return column >= 0 && row >= 0 && column <= _land.Columns && row <= _land.Rows
-            && _land.GroundAt(column * SimLand.CellSize, row * SimLand.CellSize) == Ground.River;
-    }
+    public bool IsAtFord(float x, float z) => IsInFord(x, z, FordRoom);
 
     private bool Known(int column, int row, out int place)
     {
@@ -175,7 +206,35 @@ internal sealed class Relief
     {
         var height = _land.CornerHeight(column, row);
         var water = _land.CornerWater(column, row);
-        return (height / 1000f, water == SimLand.NoWater ? Dry : (water - height) / 1000f);
+        if (water == SimLand.NoWater)
+        {
+            return (height / 1000f, Dry);
+        }
+        var depth = (water - height) / 1000f;
+        var seen = depth > 0 ? Seen(depth, new(column * Cell, row * Cell)) : depth;
+        return ((height / 1000f) + depth - seen, seen);
+    }
+
+    // The depth of the picture. In a ford, the bed goes down faster at the bank and is flat in the middle, so the legs are in
+    // the water from the first steps. Beside it, the rules let the bed fall 1.2 m from one corner to the next. Through
+    // clear water that is a straight line over the river, so here it falls slowly.
+    private float Seen(float depth, System.Numerics.Vector2 place)
+    {
+        foreach (var ford in Fords)
+        {
+            if (!ford.Holds(place, Slope + MostBend))
+            {
+                continue;
+            }
+            if (depth <= RulesDepth + 0.02f)
+            {
+                return WadingDepth * (1 - Mathf.Pow(1 - Mathf.Min(depth / RulesDepth, 1), 1.7f));
+            }
+            var at = ford.From(place);
+            var beyond = Mathf.Abs(at.Y) - ford.Along - Mathf.Max(FordBend(ford, at), 0);
+            return Mathf.Lerp(Mathf.Min(depth, WadingDepth + 0.1f), depth, Mathf.SmoothStep(-1, Slope, beyond + (SoftNoise.Hash((int)place.X, (int)place.Y, 243) * 1.6f)));
+        }
+        return depth;
     }
 
     private (float Height, float Depth, float Near) Between(float column, float row)

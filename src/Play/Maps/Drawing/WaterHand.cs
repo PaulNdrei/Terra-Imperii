@@ -101,6 +101,10 @@ internal static class WaterHand
             Water(hand, Nearer(left), Nearer(right));
         }
         rivers.ForEach(river => Flow(hand, river.Line));
+        foreach (var (middle, across) in hand.Chart.Crossings)
+        {
+            Crossing(hand, hand.Frame.On(middle), across);
+        }
     }
 
     // The middle of the water and both banks, with a point of each at each step.
@@ -138,6 +142,28 @@ internal static class WaterHand
     }
 
     private static int DryPart(MapHand hand, List<Vector2> line) => line.FindLastIndex(place => hand.At(hand.Chart.Dry, place) >= 0.5f) + 1;
+
+    // A bright way over the river, with stones to step on. It is longer than a true ford, so that a person sees it.
+    private static void Crossing(MapHand hand, Vector2 middle, Vector2 across)
+    {
+        const float half = 15, wide = 4.6f;
+        var unit = hand.Frame.Unit * (hand.Frame.IsSmall ? 1.5f : 1);
+        var along = new Vector2(-across.Y, across.X);
+        Vector2 At(float x, float y) => middle + (((across * x) + (along * y)) * unit);
+        hand.Sheet.Fill([At(-half, -wide), At(half, -wide), At(half, wide), At(-half, wide)], hand.Look.Paper, 0.96f);
+        if (hand.Frame.IsSmall)
+        {
+            return;
+        }
+        foreach (var side in (float[])[-wide, wide])
+        {
+            hand.Sheet.Ink(Lines.Even([At(-half, side), At(half, side)], 3 * unit), 1.3f, hand.Look.Ink, 0.85f, 0.2f, 0.1f);
+        }
+        for (var step = -2; step <= 2; step++)
+        {
+            hand.Sheet.Fill(Lines.Circle(At(step * 5.4f, hand.Dice.Between(-1, 1)), hand.Dice.Between(1.5f, 1.9f) * unit, 10), hand.Look.Ink, 0.75f);
+        }
+    }
 
     // Some small lines in the middle of the water.
     private static void Flow(MapHand hand, List<Vector2> line)

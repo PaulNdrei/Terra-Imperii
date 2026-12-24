@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Goods;
 using Terra.Game.Land;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 using Xunit;
 
@@ -17,11 +18,17 @@ public sealed class FlickerTests
     private const float LeastArea = 0.0005f;
     private const float Parallel = 0.995f;
 
-    public static TheoryData<Good> AllGoods => [.. Enum.GetValues<Good>().Where(good => (int)good > 0)];
+    public static TheoryData<Good, Civilization> AllGoods => [.. GoodKinds.All.SelectMany(good =>
+        Enum.GetValues<Civilization>().DistinctBy(people => GoodLooks.Of(good, people)).Select(people => (good, people)))];
 
     [Theory]
     [MemberData(nameof(AllGoods))]
-    public void No_face_of_a_good_flickers(Good good) => Assert.Empty(Flickers(GoodMeshes.Draw(good)));
+    public void No_face_of_a_good_flickers(Good good, Civilization people)
+    {
+        var sculpt = new Sculpt();
+        GoodLooks.Of(good, people).Draw(sculpt);
+        Assert.Empty(Flickers(sculpt));
+    }
 
     [Fact]
     public void No_face_of_the_stakes_flickers() => Assert.Empty(Flickers(Stakes.Draw(new(-4, -3, 8, 6))));

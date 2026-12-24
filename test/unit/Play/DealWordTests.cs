@@ -59,6 +59,39 @@ public sealed class DealWordTests
     }
 
     [Fact]
+    public void A_full_side_takes_nothing_more_and_says_so()
+    {
+        var town = new DealTown();
+        var draft = new DealDraft(town.City);
+        foreach (var good in GoodKinds.Traded.Where(good => good != Good.Wood).Take(5))
+        {
+            draft.Change(true, DealPart.Goods(good, 1), 1);
+        }
+        draft.Toggle(true, DealPart.View);
+        Assert.Equal((DealParts.Most, "They will"), (draft.Gives.Items.Count, DealWords.Hint(town.World, English, draft)[..9]));
+        var before = draft.Gives;
+        draft.Change(true, Wood, 1);
+        Assert.Equal(before, draft.Gives);
+        Assert.Equal("No more than 6 things fit on one side.", DealWords.Hint(town.World, English, draft));
+        draft.Toggle(true, DealPart.View);
+        Assert.Equal("They will", DealWords.Hint(town.World, English, draft)[..9]);
+    }
+
+    [Fact]
+    public void The_words_name_the_part_that_they_do_not_want()
+    {
+        var town = new DealTown(theirs: [(Good.Bread, 90)]);
+        var draft = new DealDraft(town.City);
+        draft.Change(true, Wood, 4);
+        draft.Toggle(false, DealPart.Peace);
+        draft.Change(false, DealPart.Goods(Good.Stone, 1), 1);
+        Assert.Equal("They need this for themselves: 2 stones.", DealWords.Hint(town.World, English, draft));
+        town.Town.Order(draft.Order);
+        town.Until(() => DealTalks.LastReply(town.World, town.City, 0) != null, 3 * DealTown.Day);
+        Assert.Equal($"{RelationWords.Name(town.World, town.City)} said no. They need this for themselves: 2 stones.", DealWords.Reply(town.World, English, town.City));
+    }
+
+    [Fact]
     public void Goods_come_once_or_in_each_season()
     {
         var draft = new DealDraft(7);
@@ -207,15 +240,19 @@ public sealed class DealWordTests
         Assert.Null(DealWords.Reply(town.World, English, town.City));
         var reply = town.World.Create();
         var name = RelationWords.Name(town.World, town.City);
-        town.World.Set(reply, new DealReply(town.City, 0, Objection.TooLittle, new([DealPart.Goods(Good.Wood, 2)]), new([DealPart.Peace]), 5));
+        town.World.Set(reply, new DealReply(town.City, 0, Objection.TooLittle, new([DealPart.Goods(Good.Wood, 2)]), new([DealPart.Peace]), 5, DealParts.None));
         Assert.Equal($"{name} said no. For peace, they want 4 logs.", DealWords.Reply(town.World, English, town.City));
+
+        // We would give the peace, and get nothing.
+        town.World.Set(reply, town.World.Get<DealReply>(reply) with { Gets = DealParts.None });
+        Assert.Equal($"{name} said no. They want 4 logs.", DealWords.Reply(town.World, English, town.City));
 
         // Our messenger still walks home.
         town.World.Set(reply, town.World.Get<DealReply>(reply) with { At = -1 });
         Assert.Null(DealWords.Reply(town.World, English, town.City));
         foreach (var why in Enum.GetValues<Objection>().Where(why => why != Objection.None))
         {
-            town.World.Set(reply, new DealReply(town.City, 0, why, DealParts.None, DealParts.None, 5));
+            town.World.Set(reply, new DealReply(town.City, 0, why, DealParts.None, DealParts.None, 5, new([Wood])));
             Assert.StartsWith($"{name} said no.", DealWords.Reply(town.World, English, town.City), StringComparison.Ordinal);
         }
     }
@@ -227,7 +264,7 @@ public sealed class DealWordTests
         var entity = town.World.Create();
         town.World.Set(entity, Offer(town.City, 0, [DealPart.Peace], [DealPart.Goods(Good.Wood, 2)], DealState.Refused, Calendar.TicksPerDay * 2));
         var name = RelationWords.Name(town.World, town.City);
-        Assert.Equal($"{name} said its last word. War begins in: Autumn, year 1. A deal stops it. They want: 4 logs.", RelationWords.Summary(town.World, English, town.City));
+        Assert.Equal($"{name} said its last word. The last day: Autumn, year 1. Then a war begins. A deal stops it. They want: 4 logs.", RelationWords.Summary(town.World, English, town.City));
         Assert.Equal(Terra.Play.Words.Level.Bad, RelationWords.LevelOf(town.World, town.City));
         town.World.Destroy(entity);
         Wars.Begin(town.World, town.City, 0);

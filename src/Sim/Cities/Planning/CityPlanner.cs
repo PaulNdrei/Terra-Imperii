@@ -113,10 +113,14 @@ internal sealed class CityPlanner
         isDone = true;
         var sites = _prospect.Buildings.Count(item => !item.Building.Kind.Open && !Storage.IsReady(_world, item.Entity) && !IsStuck(item.Entity));
         var wishes = Wishes(plan);
-        // A city with no wood dies, so its first camp never waits for another site.
-        if (sites >= _plans.Sites && !wishes.Any(item => item.Want == Want.Wood && !_prospect.Camps.Any()))
+        if (sites >= _plans.Sites)
         {
-            return plan;
+            // A city with no wood dies, so only its first camp never waits for another site.
+            wishes.RemoveAll(item => item.Want != Want.Wood || _prospect.Camps.Any());
+            if (wishes.Count == 0)
+            {
+                return plan;
+            }
         }
         var kept = Amounts.Empty;
         CityPlan? saving = null;
@@ -254,7 +258,7 @@ internal sealed class CityPlanner
 
     // One road at a time, and only of stones that no house needs.
     private PlaceRoad? Road() => _plans.RoadFrom == 0 || Supply.Spare(_world, _city, Good.Stone) < Later[Good.Stone] + StonesForRoad
-        || _prospect.Buildings.Any(item => item.Building.Type != BuildingType.Canal && item.Building.Kind.Open && !Storage.IsReady(_world, item.Entity))
+        || _prospect.Buildings.Any(item => item.Building.Type == BuildingType.Road && !Storage.IsReady(_world, item.Entity))
             ? null
             : Paving.Find(_world, _city, _prospect.Buildings, _ways, _plans.RoadFrom);
 

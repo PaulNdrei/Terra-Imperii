@@ -113,7 +113,7 @@ public sealed class PeopleTests
         town.World.Set(new Entity(city), new Leadership(RivalSkill.VeryHard));
         town.Tree(70, 80);
         var most = 0;
-        for (var i = 0; i < 3_000; i++)
+        for (var i = 0; i < 4_000; i++)
         {
             town.World.Tick();
             most = Math.Max(most, Ownership.All<Building>(town.World, city).Count(item => item.Component.Type == BuildingType.Farm));

@@ -70,7 +70,7 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
                 continue;
             }
             var site = view.Transform.AffineInverse();
-            if (view.Building.Type is BuildingType.Quarry or BuildingType.Well)
+            if (view.Building.Type is BuildingType.Quarry or BuildingType.Well or BuildingType.Sheepfold)
             {
                 var near = _spare.Count > 0 ? _spare[^1] : new Faces([]);
                 _spare.Remove(near);

@@ -114,7 +114,10 @@ internal static class SaveSteps
             saved.AddField(Known, "Told", _ => "Eyes");
         },
 
-        // 22: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
+        // 22: bridges. Each older building has the size of its row.
+        saved => saved.AddField("Terra.Sim.Buildings.Building", "Length", _ => 0L),
+
+        // 23: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
         saved =>
         {
             // A save from before the choices has none.

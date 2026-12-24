@@ -104,6 +104,12 @@ public sealed class CityPlannerTests
         town.Site(BuildingType.Hut, 40, 50);
         Assert.Empty(Decide(town, Plans(Temple)));
         Assert.Single(Decide(town, With([Temple], sites: 2)));
+        // Only the first camp does not wait. When no forest is near, nothing else takes its turn.
+        Assert.Empty(Decide(town, Plans(new Wish(Want.Wood, 10), Temple)));
+        var forest = Town((Good.Wood, 60), (Good.Stone, 40));
+        forest.Site(BuildingType.Hut, 40, 50);
+        forest.Tree(40, 70);
+        Assert.Equal(BuildingType.WoodCamp, Placed(forest, Plans(new Wish(Want.Wood, 10), Temple)).Type);
     }
 
     // A trade can take the stone that a site still needs. One city waited eight years for it and built no home.

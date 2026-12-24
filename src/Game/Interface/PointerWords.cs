@@ -98,7 +98,8 @@ internal sealed partial class PointerWords : Control
             (_counted, _trees) = (draft, draft.Trees(_play.World));
             _water = draft.Fits && type == BuildingType.Farm ? WaterWords.OfField(_play.World, Texts, draft.Cells) : null;
         }
-        _title.Text = BuildingWords.Name(_play.World, Texts, draft.Building);
+        var name = BuildingWords.Name(_play.World, Texts, draft.Building);
+        _title.Text = draft.Fits && draft.Building.Kind.Deck is not null ? Texts["place.long", name, draft.Building.Length * Terra.Sim.Terrain.Land.CellSize / 1000] : name;
         _state.Text = !draft.Fits ? Texts[Response.KeyOf(draft.Reason)]
             : _placer.Host is { } city ? Texts["place.foreign", RelationWords.Name(_play.World, city)]
             : draft.Bad.Count > 0 ? Texts["place.partly", draft.Bad.Count]
@@ -119,7 +120,7 @@ internal sealed partial class PointerWords : Control
     {
         var isNo = answer == Answer.No;
         var plate = Style.Quiet(new PanelContainer());
-        var box = Style.Box(isNo ? new Color("fbe9df") : new Color(Style.Marble, 0.94f), isNo ? Style.Bad : Style.Bronze, 9, 1);
+        var box = Style.Box(isNo ? new Color("fbe9df") : new Color(Style.Marble, 0.94f), isNo ? Style.Bad : new Color(Style.BronzeDark, 0.55f));
         box.SetContentMarginAll(4);
         box.ContentMarginLeft = box.ContentMarginRight = 10;
         plate.AddThemeStyleboxOverride("panel", box);

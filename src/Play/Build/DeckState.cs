@@ -1,0 +1,88 @@
+using System.Numerics;
+
+namespace Terra.Play.Build;
+
+/// <summary>How far each job of a bridge is, and who does it.</summary>
+internal sealed class DeckState
+{
+    // For each job, the jobs that wait for it.
+    private readonly List<(DeckJob By, DeckWait Wait)>[] _waiting;
+    private readonly DeckJob[] _hauls;
+    private readonly DeckPlan _plan;
+    private readonly bool _isDown;
+
+    public DeckState(DeckPlan plan, bool isDown)
+    {
+        (_plan, _isDown) = (plan, isDown);
+        At = [.. plan.Jobs.Select(job => isDown ? job.Seconds : 0)];
+        (IsDone, Holder) = (new bool[plan.Jobs.Count], new int[plan.Jobs.Count]);
+        _hauls = [.. plan.Jobs.Where(job => job.IsHaul).OrderBy(job => job.Load)];
+        _waiting = [.. plan.Jobs.Select(_ => new List<(DeckJob, DeckWait)>())];
+        foreach (var job in plan.Jobs)
+        {
+            foreach (var wait in job.Waits)
+            {
+                _waiting[wait.Other.Number].Add((job, wait));
+            }
+        }
+    }
+
+    /// <summary>The moment of each job.</summary>
+    public float[] At { get; }
+
+    public bool[] IsDone { get; }
+
+    /// <summary>The person at each job, or 0.</summary>
+    public int[] Holder { get; }
+
+    public void CopyTo(DeckState other)
+    {
+        At.CopyTo(other.At, 0);
+        IsDone.CopyTo(other.IsDone, 0);
+        Holder.CopyTo(other.Holder, 0);
+    }
+
+    public float GoalOf(DeckJob job) => _isDown ? 0 : job.Seconds;
+
+    public float StartOf(DeckJob job) => _isDown ? job.Seconds : 0;
+
+    /// <summary>How far the job can go now. Backwards, a job first needs that the others gave back what they waited for.</summary>
+    public float LimitOf(DeckJob job) => _isDown
+        ? _waiting[job.Number].Where(pair => At[pair.By.Number] > pair.Wait.From).Select(pair => pair.Wait.Moment).Append(0).Max()
+        : job.Waits.Where(wait => At[wait.Other.Number] < wait.Moment).Select(wait => wait.From).Append(job.Seconds).Min();
+
+    /// <summary>The first job that nobody has and that this person can begin.</summary>
+    public DeckJob? Next(DeckWorker worker)
+    {
+        var jobs = _plan.Jobs;
+        for (var i = 0; i < jobs.Count; i++)
+        {
+            var job = jobs[_isDown ? jobs.Count - 1 - i : i];
+            if (!IsDone[job.Number] && Holder[job.Number] == 0 && IsFree(job, worker))
+            {
+                return job;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>A load is out of the wood on the bank. When people take a bridge down, only the last load that came back lies there.</summary>
+    public bool IsOut(DeckJob haul) => At[haul.Number] > 0 || (_isDown && (haul.Load == 0 || !IsDone[_hauls[haul.Load - 1].Number]));
+
+    // Somebody can go there when the work can begin, or when others already do all that comes first.
+    private bool IsFree(DeckJob job, DeckWorker worker)
+    {
+        if (_isDown)
+        {
+            // Nobody takes a thing away while others still need it. The walk can begin before that.
+            var walk = Vector2.Distance(worker.Feet, job.BodyAt(At[job.Number]).Feet) / DeckJob.Fast;
+            return _waiting[job.Number].All(pair => At[pair.By.Number] - pair.Wait.From is var rest
+                && (rest <= 0 || (Holder[pair.By.Number] != 0 && rest < walk && LimitOf(pair.By) <= pair.Wait.From)));
+        }
+        if (job.IsHaul)
+        {
+            return LimitOf(job) != At[job.Number];
+        }
+        return job.Waits.All(wait => At[wait.Other.Number] >= wait.Moment || (Holder[wait.Other.Number] != 0 && At[wait.Other.Number] >= wait.Other.IsOutAt));
+    }
+}

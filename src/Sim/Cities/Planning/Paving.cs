@@ -36,7 +36,7 @@ internal static class Paving
         }
         var worn = WornGround.Of(world).Patches.ToDictionary(patch => patch.Number, patch => patch.Wear);
         int WearOf(Cell cell) => worn.TryGetValue(WornPatch.NumberOf(cell), out var patch) ? patch[WornPatch.PlaceOf(cell)] : 0;
-        var roads = buildings.Where(item => item.Building.Kind.Open).ToDictionary(item => item.Building.Entrance, _ => true);
+        var roads = buildings.Where(item => item.Building.Type == BuildingType.Road).ToDictionary(item => item.Building.Entrance, _ => true);
         var before = Flood(world, store.Entrance, ways, cell => roads.ContainsKey(cell) ? Paved : Grass - (WearOf(cell) * (Grass - 2) / WornGround.Most));
         var best = (Cells: Array.Empty<Cell>(), Wear: wear - 1);
         foreach (var (entity, building) in buildings)

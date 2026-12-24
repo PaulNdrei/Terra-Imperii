@@ -72,7 +72,7 @@ public sealed class NeighborTests
         {
             most = Math.Max(most, Ownership.All<Site>(town.World, city).Count);
             return Has(town, city, BuildingType.Farm);
-        }, 6_000);
+        }, 9_000);
         Assert.Equal(1, most);
         Assert.Equal(3, Ownership.All<Building>(town.World, Ownership.FirstCity).Count + 1);
         Assert.Equal((40, 40), (town.Stored(ours, Good.Wood), town.Stored(ours, Good.Stone)));

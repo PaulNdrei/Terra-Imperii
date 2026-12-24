@@ -39,6 +39,14 @@ public sealed class StockPlaceTests
         }
     }
 
+    [Fact]
+    public void The_goods_of_the_longest_bridge_have_room_beside_it()
+    {
+        var deck = BuildingKinds.Of(BuildingType.Footbridge, Civilization.Rome).Deck!;
+        var cost = BuildingKinds.Of(BuildingType.Footbridge, Civilization.Rome, deck.Most + (2 * deck.Ramp)).Cost;
+        Assert.All(GoodKinds.All.Where(good => cost[good] > 0), good => Assert.True(StockPlaces.OfBridge(Civilization.Rome, good).Most(GoodLooks.Of(good, Civilization.Rome)) >= cost[good]));
+    }
+
     [Theory]
     [MemberData(nameof(AllBuildings))]
     public void No_good_crosses_the_model_or_another_good(BuildingType type, Civilization builders)
@@ -194,6 +202,15 @@ public sealed class StockPlaceTests
         else if (HomeKinds.Of(type) is { } home)
         {
             world.Set(entity, new Household(home.Beds, true, 0, false, false));
+        }
+        if (type == BuildingType.Market && !isSite)
+        {
+            var stock = Read(type, builders).Stock;
+            foreach (var good in StockPlaces.OnStalls)
+            {
+                Assert.True(stock.Has(good), $"The market has no place for {good}.");
+                yield return (good, stock.Of(good, false).Most(GoodLooks.Of(good, builders)));
+            }
         }
         foreach (var good in GoodKinds.All)
         {

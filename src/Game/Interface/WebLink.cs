@@ -21,7 +21,7 @@ internal sealed partial class WebLink : LinkButton
     /// <param name="isTitle">Letters as on a stone.</param>
     public WebLink(string key, CreditLink link, int size = 16, bool isTitle = false)
     {
-        (Key, Text, _address, TooltipText) = (key, link.Name, link.Address, link.Address);
+        (Key, Text, _address, TooltipText) = (key, link.Name, link.Address, link.Tip);
         Theme = _tip ??= Tip();
         FocusMode = FocusModeEnum.All;
         SizeFlagsVertical = SizeFlags.ShrinkCenter;

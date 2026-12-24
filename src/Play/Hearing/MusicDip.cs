@@ -21,8 +21,17 @@ public sealed class MusicDip
     /// <summary>A call still sounds.</summary>
     public bool IsUnderCall => _calls.Count > 0;
 
-    /// <summary>A call begins to sound now.</summary>
-    public void Call(double seconds, float depth) => _calls.Add((_now + seconds, depth));
+    /// <summary>A call begins to sound now. A soft one needs less room, and a silent one none.</summary>
+    /// <param name="seconds">The length of the call.</param>
+    /// <param name="depth">How far the music goes down for a call at its full loudness.</param>
+    /// <param name="loud">The choice of the player for the sounds, from 0 to 100.</param>
+    public void Call(double seconds, float depth, int loud = SoundChoice.Most)
+    {
+        if (loud > 0)
+        {
+            _calls.Add((_now + seconds, depth * loud / SoundChoice.Most));
+        }
+    }
 
     /// <summary>All calls stopped, for example because another city comes.</summary>
     public void EndCalls() => _calls.Clear();

@@ -16,15 +16,13 @@ public sealed class MusicOrder(IReadOnlyList<string> pieces, Func<double> chance
 
     private readonly List<string> _bag = [];
     private string? _last;
+    private (string[] Bag, string? Last) _before = ([], null);
 
     /// <summary>The next piece.</summary>
     /// <param name="hour">The hour of the day in the city, from 0 to 24.</param>
     public string Next(double hour)
     {
-        if (_bag.Count == 0)
-        {
-            _bag.AddRange(pieces);
-        }
+        FillEmpty();
         return Take([.. _bag.Where(piece => piece != _last)], hour);
     }
 
@@ -34,6 +32,7 @@ public sealed class MusicOrder(IReadOnlyList<string> pieces, Func<double> chance
     /// </summary>
     public string Open(double hour, bool isMenu)
     {
+        FillEmpty();
         if (isMenu)
         {
             return _last == Theme ? Next(hour) : Take([Theme], hour);
@@ -44,6 +43,22 @@ public sealed class MusicOrder(IReadOnlyList<string> pieces, Func<double> chance
             _bag.AddRange(pieces);
         }
         return Take([.. _bag.Where(piece => piece != Theme && piece != _last)], hour);
+    }
+
+    /// <summary>The last choice did not play, so it can come again soon.</summary>
+    public void TakeBack()
+    {
+        _bag.Clear();
+        _bag.AddRange(_before.Bag);
+        _last = _before.Last;
+    }
+
+    private void FillEmpty()
+    {
+        if (_bag.Count == 0)
+        {
+            _bag.AddRange(pieces);
+        }
     }
 
     private string Take(IReadOnlyList<string> offered, double hour)
@@ -59,6 +74,7 @@ public sealed class MusicOrder(IReadOnlyList<string> pieces, Func<double> chance
                 break;
             }
         }
+        _before = ([.. _bag], _last);
         _bag.Remove(chosen);
         _last = chosen;
         return chosen;

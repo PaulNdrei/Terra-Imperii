@@ -44,8 +44,7 @@ public sealed partial class Sounds : Node
         AddVoice(player);
         sounds.AddChild(player);
 
-        // Nobody hears a call when the player turned the sounds off. Then the music has nothing to give way to.
-        if (sound.Dip < 0 && SoundSwitch.Loudness.Sounds > 0)
+        if (sound.Dip < 0)
         {
             MusicPlayer.GiveWay(player.Stream.GetLength(), sound.Dip);
         }

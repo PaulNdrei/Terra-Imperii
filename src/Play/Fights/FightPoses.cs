@@ -34,6 +34,9 @@ public sealed class FightPoses(World world)
     /// <summary>The first pictures of the movement have the arm straight, and the blade would be behind the shield.</summary>
     private const float BlockedFrom = 0.08f;
     private const float MostLeanBack = 0.3f;
+
+    /// <summary>The room between two bodies for a weapon that waits and a raised shield.</summary>
+    private const float ReadyRoom = 1.2f;
     private const float Alert = 14;
     private const float Still = 0.05f;
     private const float Fast = 1.6f;
@@ -100,7 +103,8 @@ public sealed class FightPoses(World world)
         {
             return wounded;
         }
-        var foe = FoeNear(person, at);
+        var enemy = Foes.Nearest(world, person, at, Alert);
+        var foe = enemy is { } near ? Metres(world.Get<Position>(near)) : (Vector2?)null;
         if (foe is null && !isFighter)
         {
             return null;
@@ -109,9 +113,14 @@ public sealed class FightPoses(World world)
         if (!isMoving)
         {
             var since = (float)(tick - past.GuardSeen) * Tick;
-            return past.GuardSeen > 0 && since is >= 0 and < Lower ? new(FightMove.LowerShield, since / Lower, face) : new(FightMove.Ready, null, face);
+            return past.GuardSeen > 0 && since is >= 0 and < Lower ? new(FightMove.LowerShield, since / Lower, face)
+                : new(FightMove.Ready, null, face, Back());
         }
         return Way(face, speed);
+
+        // The point of the weapon must not be inside a raised shield while nobody strikes.
+        float Back() => enemy is { } other && world.Get<Hands>(person).Weapon != Good.None && IsBehindShield(other, at)
+            ? -Math.Clamp(ReadyRoom - face!.Value.Length(), 0, MostLeanBack) : 0;
     }
 
     // To the enemy, a fighter runs. To the side or back, the eyes stay on the enemy.
@@ -166,8 +175,9 @@ public sealed class FightPoses(World world)
         {
             return Pose(move, time / times.Total);
         }
+        // After a shield the body stays back, so that the point does not go into it on the way to the next blow.
         return past.Outcome == Outcome.Shield
-            ? Pose(FightMove.Blocked, BlockedFrom + ((1 - BlockedFrom) * (time - contact) / (times.Total - contact)))
+            ? Pose(FightMove.Blocked, BlockedFrom + ((1 - BlockedFrom) * (time - contact) / (times.Total - contact))) with { Lean = past.Lean }
             : Pose(move, share * contact / times.Total);
     }
 

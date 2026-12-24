@@ -156,6 +156,23 @@ public sealed class FightPosesTests
         Assert.Equal(FightMove.Ready, Now(me)!.Value.Move);
     }
 
+    [Theory]
+    [InlineData(1_000, true, -0.2f)]
+    [InlineData(1_300, true, 0f)]
+    [InlineData(1_000, false, 0f)]
+    public void Between_two_blows_the_sword_is_not_inside_the_shield_of_the_other_one(int apart, bool isUp, float lean)
+    {
+        var me = _arena.Puppet(60_000, 60_000, 0, Good.Sword);
+        var foe = _arena.Puppet(60_000 + apart, 60_000, _arena.Them, Good.Sword, Good.Shield);
+        if (isUp)
+        {
+            _arena.Start(foe, Act.Guard(_arena.World.Get<Position>(me), 30));
+        }
+        var pose = Now(me)!.Value;
+        Assert.Equal(FightMove.Ready, pose.Move);
+        Assert.Equal(lean, pose.Lean, 0.01f);
+    }
+
     [Fact]
     public void Somebody_far_from_every_fight_has_no_movement_of_a_fight()
     {

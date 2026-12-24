@@ -15,20 +15,20 @@ void vertex() {
 	vec3 corner = MODEL_MATRIX[3].xyz;
 	vec2 root = corner.xz + UV;
 	vec4 ground = textureLod(ground_map, map_place(root), 0.0);
-	vec3 wood = textureLod(wood_map, map_place(root), 0.0).rgb;
+	vec4 kind = textureLod(kind_map, map_place(root), 0.0);
+	vec4 wood = textureLod(wood_map, map_place(root), 0.0);
 	float forest = wood_at(wood);
 	vec4 shape = textureLod(shape_map, map_place(root), 0.0);
 	float any = fract(COLOR.a * 7.31 + texture(noise_map, root / 3.7).r * 5.0);
-	vec4 wide = mix(textureLod(noise_map, root / 210.0, 0.0), textureLod(noise_map, root.yx / 830.0 + 0.4, 0.0), 0.45);
 	float patches = textureLod(noise_map, root / 13.0, 0.0).g;
 
 	// No grass on sand, stone or wet ground, and only little of it under the trees.
 	float grows = (1.0 - smoothstep(0.25, 0.5, ground.r)) * (1.0 - smoothstep(0.2, 0.45, ground.g));
 	grows *= (1.0 - smoothstep(-0.6, -0.3, shape.r)) * (1.0 - 0.6 * smoothstep(0.3, 0.9, forest));
-	grows *= 1.0 - smoothstep(0.2, 0.5, wood.b);
+	grows *= (1.0 - smoothstep(0.22, 0.6, verge_at(wood))) * (1.0 - 0.8 * smoothstep(0.35, 0.75, kind.r)) * (1.0 - 0.6 * kind.a);
 	grows *= smoothstep(0.32, 0.52, patches + any * 0.18);
 	float far = distance(vec3(root.x, shape.g, root.y), CAMERA_POSITION_WORLD);
-	float size = step(0.15, grows) * mix(0.55, 1.35, any) * (0.5 + 0.5 * grows) * (1.0 - smoothstep(reach * 0.55, reach, far));
+	float size = step(0.15, grows) * mix(0.55, 1.35, any) * mix(0.8, 1.5, kind.g) * (0.5 + 0.5 * grows) * (1.0 - smoothstep(reach * 0.55, reach, far));
 	size *= 1.0 - smoothstep(0.06, 0.46, worn_at(root) + (any - 0.5) * 0.16);
 
 	size *= drawn(root);
@@ -41,11 +41,9 @@ void vertex() {
 
 	place = vec3(root.x, shape.g, root.y);
 	mist = mist_at(place, shape, 0.2);
-	float green = ground.a * 0.75 + (wide.r - 0.5) * 1.25 + 0.10 + season_green();
-	vec3 base = mix(vec3(0.74, 0.68, 0.36), vec3(0.54, 0.64, 0.26), smoothstep(0.12, 0.42, green));
-	base = mix(base, vec3(0.38, 0.55, 0.20), smoothstep(0.42, 0.82, green));
+	vec3 base = grass_color(ground.a, smoothstep(0.12, 0.88, kind.g), any);
 	base = mix(base, vec3(0.33, 0.42, 0.18), smoothstep(0.2, 0.8, forest) * 0.8);
-	base = thirsty(season_grass(base, any), root, any, 1.0);
+	base = thirsty(base, root, any, 1.0);
 	tint = base * mix(0.86, 1.18, COLOR.r) * (0.94 + any * 0.14);
 	tint = mix(tint, SNOW, snow(1.0, place.y, patches * 0.6 + any * 0.4) * (0.4 + 0.6 * COLOR.r));
 	cloud = cloud_light(root);

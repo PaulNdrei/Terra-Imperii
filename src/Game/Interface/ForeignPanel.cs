@@ -6,6 +6,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Transport;
 
@@ -27,6 +28,10 @@ internal sealed partial class SelectionPanel
         {
             return Messenger(id);
         }
+        if (World.TryGet<Traveller>(new(id), out _))
+        {
+            return Passer(id);
+        }
         var city = World.CityName(id);
         if (kind.IsPerson)
         {
@@ -45,6 +50,15 @@ internal sealed partial class SelectionPanel
     {
         string Say(Func<Sim.Core.World, Texts, int, string> words) => World.Has<Carrier>(new(id)) ? words(World, Texts, id) : "";
         return Card(_studio.OfCart(), () => Say(CartWords.Name), () => Say(CartWords.Load), Live(Style.Paragraph("", Wide, 15), () => Say(CartWords.Doing)));
+    }
+
+    // Somebody who looks for a home.
+    private HBoxContainer Passer(int id)
+    {
+        string Now(Func<string> words) => World.Has<Traveller>(new(id)) ? words() : "";
+        return Card(
+            Portrait(id), () => Now(() => Texts["traveller.title", PersonWords.Name(World, Texts, id)]), () => Now(() => GrowthWords.Passer(World, Texts, id).Words),
+            Live(Style.Paragraph("", Wide, 14, Style.SoftInk), () => Now(() => GrowthWords.Passer(World, Texts, id).Help)));
     }
 
     // Their house has their picture and their word.

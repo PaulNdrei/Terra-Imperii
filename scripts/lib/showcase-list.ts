@@ -108,7 +108,8 @@ export const showcase: readonly Item[] = [
   {
     ...loop,
     name: "day",
-    options: ["--scene=village", "--citizens=14", "--play-for=300", "--time=5", "--day-length=16"],
+    // All works are ready by now, so no ring of light takes the eye away from the day.
+    options: ["--scene=village", "--citizens=14", "--play-for=900", "--time=5", "--day-length=16"],
     steps: ["view ground:-2,2 40 35 24", "wait 12"],
     video: { seconds: 12, rate: 900, mostKilobytes: 1450 },
   },

@@ -10,8 +10,11 @@ namespace Terra.Play.Goods;
 /// <summary>Where the units of one good are.</summary>
 public readonly record struct Holding(int Stored, int Workshops, int OnTheGround, int InHands)
 {
-    /// <summary>The number of the top bar: what the city can use. The goods of a building site are already used.</summary>
-    public int Total => Stored + Workshops + OnTheGround;
+    /// <summary>
+    /// The number of the top bar: what the city has. A load on the way counts too. Else the number falls and rises while
+    /// people only carry things. The goods of a building site are already used.
+    /// </summary>
+    public int Total => Stored + Workshops + OnTheGround + InHands;
 }
 
 /// <summary>Counts the goods of the city for the top bar.</summary>

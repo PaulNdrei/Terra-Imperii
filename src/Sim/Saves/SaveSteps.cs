@@ -69,7 +69,10 @@ internal static class SaveSteps
         // 15: what the player chose before the game. An old city does not know it.
         _ => { },
 
-        // 16: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
+        // 16: a traveller says why nobody comes. An old city waits a season for the first one.
+        _ => { },
+
+        // 17: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
         saved => saved.AddField("Terra.Sim.Work.Errand", "By", _ => 0L),
     ];
 

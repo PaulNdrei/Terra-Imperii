@@ -177,6 +177,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
             _isBroken = true;
             Report(failure);
         }
+        _city.Speed = _clock.IsPaused ? 0 : _clock.Speed;
         _direct.Move(delta);
         _people.Show(delta);
         _carts.Show((float)delta);

@@ -100,9 +100,23 @@ export const showcase: readonly Item[] = [
   {
     ...picture,
     name: "market",
-    // The people who have no work now stand at the stalls and talk.
+    // A right click sends the people of the south to the market, so it is full whatever the rules did before.
     options: ["--scene=town", "--citizens=80", "--seed=1", "--play-for=884", "--time=16"],
-    steps: ["view Market 15 25 40", "wait 7"],
+    steps: [
+      "view ground:22,24 75 0 62",
+      "wait 0.5",
+      "drag ground:0,0 ground:50,38",
+      "frames 3",
+      "right Market",
+      "key Esc",
+      "speed 12",
+      "wait 4",
+      "speed 1",
+      "view Market 15 25 40",
+      // Else a ring around the market shows that the mouse is on it.
+      "move 40,300",
+      "wait 7",
+    ],
   },
   {
     ...loop,

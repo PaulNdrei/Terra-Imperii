@@ -2,6 +2,7 @@ using Terra.Play.Build;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
 
 namespace Terra.Play.Hearing;
 
@@ -29,12 +30,22 @@ public static class Footings
     public static Footing Of(World world, Position at, float snow, float water)
     {
         var cell = Cell.Of(at);
+        Footing? ditch = null;
         foreach (var (entity, building) in world.All<Building>())
         {
             if (building.Covers(cell) && !world.Has<Site>(entity) && !world.Has<Demolition>(entity))
             {
-                return Floor(building);
+                if (building.Type != BuildingType.Canal)
+                {
+                    return Floor(building);
+                }
+                // A road can lie over it as a bridge.
+                ditch = world.TryGet<Channel>(entity, out var channel) && channel.HasWater ? Footing.Water : null;
             }
+        }
+        if (ditch is { } wet)
+        {
+            return wet;
         }
         return water > LeastWater ? Footing.Water : snow > LeastSnow ? Footing.Snow : Footing.Earth;
     }

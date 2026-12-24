@@ -106,7 +106,7 @@ public static class CityWords
         {
             var building = world.Get<Building>(entity);
             var type = building.Type;
-            if (type == BuildingType.Road || world.Now - site.Since < SiteWaits || Construction.CanBuild(world, entity) || !Construction.IsClear(world, entity))
+            if (BuildingKinds.IsOpen(type) || world.Now - site.Since < SiteWaits || Construction.CanBuild(world, entity) || !Construction.IsClear(world, entity))
             {
                 continue;
             }

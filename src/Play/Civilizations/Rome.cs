@@ -62,6 +62,8 @@ internal static class Rome
         },
         Frame = Frame.Meander,
         Map = MapStyle.Atlas,
-        Horn = Horn.Cornu,
+
+        // The cornu, a large round horn of bronze.
+        Horn = "horn",
     };
 }

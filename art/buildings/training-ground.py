@@ -40,6 +40,10 @@ def build(m):
         (-3.75, 3.82, 0.034, 0), (-2.85, 3.82, 0.034, 0),
     )  # fmt: skip
     m.marker("Store", 0.4, 3.2, 0.03)
+    m.marker("StockSpear_1x4x1", -3.1, 3.25, 0.05)  # a shaft rolls away from the top of another one, so they lie side by side
+    m.marker("StockShield_1x1x4", -1.6, 3, 0.05)
+    m.marker("StockSword_1x1x4", -0.8, 2.95, 0.05)
+    m.marker("StockSling_1x1x4", -0.15, 3, 0.05)
     _site(m.stages)
 
 

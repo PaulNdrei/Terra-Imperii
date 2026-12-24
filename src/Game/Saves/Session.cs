@@ -23,7 +23,8 @@ namespace Terra.Game.Saves;
 /// <param name="File">The file that has exactly this city, or null for a city that is not on the disk.</param>
 /// <param name="IsTrip">The camera trip of the benchmark goes through it.</param>
 /// <param name="Turns">The other players of a shared city, or null.</param>
-public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null);
+/// <param name="SavedWish">The wish that is on the disk, when the header already has a newer one.</param>
+public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null, string? SavedWish = null);
 
 /// <summary>
 /// Goes from one game to another one. Each game is a new scene, so nothing of the old city can stay. `--menu=1` shows

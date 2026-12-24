@@ -80,7 +80,7 @@ internal sealed partial class GoodsView : Node3D
             var look = GoodLooks.Of(pile.Good, Culture.OfThing(_world, entity));
             _world.TryGet<Laid>(entity, out var laid);
             var isTheirs = _isVeiled && _world.IsForeign(entity.Id);
-            foreach (var place in LoosePiles.Units(look, pile.Amount, _world.Get<Position>(entity), laid, _land.HeightAt))
+            foreach (var place in LoosePiles.Units(look, pile.Amount, _world.Get<Position>(entity), laid, _land.FloorAt))
             {
                 Add(_values[(look, isTheirs)], place);
             }
@@ -96,7 +96,7 @@ internal sealed partial class GoodsView : Node3D
                 {
                     var look = GoodLooks.Of(good, builders);
                     var (first, firstPost) = (_values[(look, isTheirs)].Count, _posts.Count);
-                    var shelf = StockPlaces.Of(view.Model.Rooms, builders, good, isSite);
+                    var shelf = view.Model.Stock.Of(good, isSite);
                     var amount = Math.Min(stock.Held[good], shelf.Most(look));
                     if (shelf.OnGround)
                     {

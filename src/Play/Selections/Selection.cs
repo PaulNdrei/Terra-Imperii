@@ -30,8 +30,9 @@ public sealed class Selection
     /// <summary>The types in the selection, in the order in which they came.</summary>
     public IReadOnlyList<Kind> Types(World world) => [.. _items.Select(id => Kind.Of(world, id)).Distinct()];
 
-    /// <summary>One click. A click on nothing clears. With <paramref name="add"/> it adds, or takes away.</summary>
-    public void Click(int id, bool add)
+    /// <summary>One click. A click on nothing clears. With <paramref name="add"/> it adds, or takes away. A second click on a bridge
+    /// takes the canal <paramref name="below"/> it.</summary>
+    public void Click(int id, bool add, int below = 0)
     {
         if (add)
         {
@@ -42,7 +43,7 @@ public sealed class Selection
             Changed();
             return;
         }
-        Set(id == 0 ? [] : [id]);
+        Set(id == 0 ? [] : [below != 0 && _items is [var one] && one == id ? below : id]);
     }
 
     /// <summary>A box. Adults win over children, people over buildings, and buildings over roads, because the player
@@ -156,7 +157,7 @@ public sealed class Selection
     {
         Thing.Adult => 4,
         Thing.Child => 3,
-        Thing.Building or Thing.Site or Thing.Demolition => kind.Type == Sim.Buildings.BuildingType.Road ? 1 : 2,
+        Thing.Building or Thing.Site or Thing.Demolition => Sim.Buildings.BuildingKinds.IsOpen(kind.Type) ? 1 : 2,
         _ => 0,
     };
 

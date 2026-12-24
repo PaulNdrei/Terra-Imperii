@@ -145,15 +145,13 @@ internal sealed partial class GoodsView : Node3D
     }
 
     /// <summary>
-    /// The goods beside a building are between the eyes and a camera at this place. Nothing stops a body that walks
-    /// into a stack, so that stack does not count: else the camera would end in the head.
+    /// The goods around a place, each as a box over flat ground. Nothing stops a body that walks into a stack, so the one
+    /// around the place does not count: else a camera behind the body would end in the head.
     /// </summary>
-    public bool Hides(Vector3 eyes, Vector3 place)
-    {
-        Vector3 Over(Vector3 at, float high) => at with { Y = high - _land.HeightAt(at.X, at.Z) };
-        var (feet, camera) = (Over(eyes, _land.HeightAt(eyes.X, eyes.Z) + 0.1f), Over(place, place.Y));
-        return _stacks.Any(stack => stack.Room.HasPoint(stack.ToStack * camera) && !stack.Room.HasPoint(stack.ToStack * feet));
-    }
+    /// <param name="place">In metres. Y is the height over the ground.</param>
+    /// <param name="reach">How far to look, in metres.</param>
+    public IEnumerable<(Transform3D ToStack, Aabb Room)> Near(Vector3 place, float reach) =>
+        _stacks.Where(stack => stack.Room.Grow(reach).HasPoint(stack.ToStack * place) && !stack.Room.HasPoint(stack.ToStack * (place with { Y = 0.1f })));
 
     private void Remember(GoodLook look, int amount, int seed, Transform3D at, Form form)
     {

@@ -1,4 +1,6 @@
 using Godot;
+using Terra.Play.Direct;
+using Plain = System.Numerics.Vector3;
 
 namespace Terra.Game.Camera;
 
@@ -6,7 +8,7 @@ namespace Terra.Game.Camera;
 /// The camera at a body that the player leads: behind the shoulder, or at the eyes. It flies from the camera of the
 /// city to the body, and back.
 /// </summary>
-public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector3, bool> isFree) : Node3D
+public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, float, float> free) : Node3D
 {
     private const float FlightSeconds = 1.1f;
     /// <summary>The turn for one pixel of the mouse.</summary>
@@ -19,8 +21,7 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     // In a house, the camera looks over the walls, because the roof is open.
     private const float BehindInside = 5.5f;
     private const float LeastTiltInside = 1.02f;
-    private const float Step = 0.12f;
-    private const float Soft = 9;
+    private const float SecondsToInside = 0.7f;
     private const float FaceSoft = 4;
 
     // During the work, the camera goes to the side, so that the body does not hide its own hands.
@@ -34,8 +35,8 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     private float _turn;
     private float _tilt;
     private float _shownTilt;
-    private float _distance = Behind;
-    private float _aside = Shoulder;
+    private readonly CameraArm _arm = new();
+    private float _over;
     private float _flight;
     private float _work;
     private float _kick;
@@ -46,7 +47,7 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     private float _fromFov;
 
     public BodyCamera()
-        : this(null!, (_, _) => true)
+        : this(null!, (_, most) => most)
     {
     }
 
@@ -54,7 +55,7 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     public bool IsFirstPerson { get; set; }
 
     /// <summary>The camera is at the eyes now, so the head of the body would be in the way.</summary>
-    public bool IsAtEyes => IsFirstPerson && _distance < 0.5f && !_isLeaving && _flight > 0.8f;
+    public bool IsAtEyes => IsFirstPerson && _arm.Distance < 0.5f && !_isLeaving && _flight > 0.8f;
 
     public bool IsActive => _camera.Current;
 
@@ -64,6 +65,15 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     /// <summary>The direction on the ground to the front of the camera. Y is south.</summary>
     public Vector2 Front => new(-Mathf.Sin(_turn), -Mathf.Cos(_turn));
 
+    /// <summary>The direction on the ground from the body to the camera, 1 long.</summary>
+    public Vector3 Back => new(Mathf.Sin(_turn), 0, Mathf.Cos(_turn));
+
+    /// <summary>From the eyes to the camera, in metres, without the way from and to the camera of the city.</summary>
+    public float Distance => _arm.Distance;
+
+    /// <summary>The place of the eyes of a body.</summary>
+    public static Vector3 EyesOf(Vector3 feet, float tall) => feet + (Vector3.Up * tall * 0.93f);
+
     public override void _Ready() => AddChild(_camera);
 
     /// <summary>Leaves the camera of the city and flies to the body.</summary>
@@ -71,7 +81,8 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     {
         (_from, _fromFov) = _camera.Current ? (_camera.GlobalTransform, _camera.Fov) : (city.Eye.GlobalTransform, city.Eye.Fov);
         (_turn, _tilt, _shownTilt) = (city.Pose.X, 0.22f, 0.22f);
-        (_flight, _isLeaving, _work, _distance, _goal) = (0, false, 0, IsFirstPerson ? 0 : Behind, null);
+        (_flight, _isLeaving, _work, _over, _goal) = (0, false, 0, 0, null);
+        _arm.Restart();
         _camera.GlobalTransform = _from;
         _camera.MakeCurrent();
     }
@@ -102,7 +113,7 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
     /// <summary>Follows the body for one picture.</summary>
     /// <param name="feet">The place of the body.</param>
     /// <param name="tall">The height of the body.</param>
-    /// <param name="isInside">The body is in a house.</param>
+    /// <param name="isInside">The camera must look into a house from above.</param>
     /// <param name="isWorking">The hands are at work.</param>
     /// <param name="seconds">The time of the picture.</param>
     public void Follow(Vector3 feet, float tall, bool isInside, bool isWorking, float seconds)
@@ -122,33 +133,29 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
             }
             return;
         }
-        var blend = 1 - Mathf.Exp(-Soft * seconds);
         if (_goal is { } goal)
         {
             _turn = Mathf.Wrap(Mathf.LerpAngle(_turn, goal, 1 - Mathf.Exp(-FaceSoft * seconds)), -Mathf.Pi, Mathf.Pi);
             _tilt = Mathf.Lerp(_tilt, _goalTilt, 1 - Mathf.Exp(-FaceSoft * seconds));
             _goal = Mathf.Abs(Mathf.AngleDifference(_turn, goal)) < 0.01f && Mathf.Abs(_tilt - _goalTilt) < 0.01f ? null : goal;
         }
-        var isOver = isInside && !IsFirstPerson;
-        _shownTilt = Mathf.Lerp(_shownTilt, isOver ? Mathf.Max(_tilt, LeastTiltInside) : _tilt, 1 - Mathf.Exp(-22 * seconds));
-        _work = Mathf.Lerp(_work, isWorking && !isOver && !IsFirstPerson ? 1 : 0, 1 - Mathf.Exp(-3.5f * seconds));
+        _over = Mathf.MoveToward(_over, isInside && !IsFirstPerson ? 1 : 0, seconds / SecondsToInside);
+        var over = Mathf.SmoothStep(0, 1, _over);
+        _shownTilt = Mathf.Lerp(_shownTilt, _tilt, 1 - Mathf.Exp(-22 * seconds));
+        _work = Mathf.Lerp(_work, isWorking && !isInside && !IsFirstPerson ? 1 : 0, 1 - Mathf.Exp(-3.5f * seconds));
         _kick = Mathf.Max(0, _kick - (seconds / KickSeconds));
-        var basis = Basis.FromEuler(new(-_shownTilt - (_kick * _kick * KickTurn), _turn + (_work * WorkTurn), 0));
-        var eyes = feet + (Vector3.Up * tall * 0.93f);
-
-        // Beside the body there can be a wall too.
-        var aside = isOver ? 0 : Mathf.Lerp(Shoulder, WorkShoulder, _work);
-        _aside = Mathf.Lerp(_aside, isOver || IsFirstPerson ? aside : Free(eyes, eyes, basis.X, aside), blend);
-        var pivot = eyes + (basis.X * _aside * Mathf.Min(1, _distance));
-        var wish = IsFirstPerson ? 0 : isOver ? BehindInside : Mathf.Lerp(Behind, WorkBehind, _work);
-
-        // From the whole shoulder, not from the pivot: that one moves with the distance, and the camera would swing.
-        var free = isOver ? wish : Free(eyes, eyes + (basis.X * _aside), basis.Z, wish);
-
-        // A wall pulls the camera near at once. The way back is slow, so that a post does not make it jump.
-        _distance = free < _distance && !IsFirstPerson && !isOver ? Mathf.Lerp(_distance, free, 1 - Mathf.Exp(-30 * seconds)) : Mathf.Lerp(_distance, free, blend);
-        Blend(new(basis, pivot + (basis.Z * _distance)), 62, share);
+        var tilt = Mathf.Lerp(_shownTilt, Mathf.Max(_shownTilt, LeastTiltInside), over);
+        var basis = Basis.FromEuler(new(-tilt - (_kick * _kick * KickTurn), _turn + (_work * WorkTurn), 0));
+        var aside = Mathf.Lerp(Mathf.Lerp(Shoulder, WorkShoulder, _work), 0, over);
+        var behind = Mathf.Lerp(Mathf.Lerp(Behind, WorkBehind, _work), BehindInside, over);
+        _arm.Follow(
+            Plainly(basis.X), Plainly(basis.Z), aside, IsFirstPerson ? 0 : behind,
+            (way, most) => free(new(way.X, way.Y, way.Z), most), seconds);
+        var way = new Vector3(_arm.Way.X, _arm.Way.Y, _arm.Way.Z);
+        Blend(new(basis, EyesOf(feet, tall) + (way * _arm.Distance)), 62, share);
     }
+
+    private static Plain Plainly(Vector3 place) => new(place.X, place.Y, place.Z);
 
     private void Blend(Transform3D to, float fov, float share)
     {
@@ -156,17 +163,5 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, Vector
             new Basis(_from.Basis.GetRotationQuaternion().Slerp(to.Basis.GetRotationQuaternion(), share)),
             _from.Origin.Lerp(to.Origin, share));
         _camera.Fov = Mathf.Lerp(_fromFov, fov, share);
-    }
-
-    private float Free(Vector3 eyes, Vector3 pivot, Vector3 back, float wish)
-    {
-        for (var far = 0f; far < wish; far += Step)
-        {
-            if (!isFree(eyes, pivot + (back * (far + Step))))
-            {
-                return far;
-            }
-        }
-        return wish;
     }
 }

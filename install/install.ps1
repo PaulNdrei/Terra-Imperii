@@ -715,9 +715,9 @@ $draw = {
                     $pace = ($done - $first[1]) / 1e6 / ($start - $first[0])
                     $detail += '   ' + $(if ($pace -lt 9.95) { $pace.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture) } else { [Math]::Round($pace) }) + ' MB/s'
                 }
-                if ($size) { $part = 0.84 * [Math]::Min(1, $done / $size) }
+                if ($size) { $part = 0.84 * [Math]::Min(1.0, $done / $size) }
             }
-            'launcher' { $part = 0.84 + $(if ($size) { 0.03 * [Math]::Min(1, $done / $size) } else { 0 }) }
+            'launcher' { $part = 0.84 + $(if ($size) { 0.03 * [Math]::Min(1.0, $done / $size) } else { 0 }) }
             'check' { $part = 0.87 }
             'unpack' {
                 $part = 0.9

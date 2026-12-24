@@ -708,9 +708,11 @@ END {
     if (key == "city") {
       if (!size) size = total ? total : (total = expected())
       if (bytes > size && size) bytes = size
-      if (began == "") { began = second; past[0] = bytes }
+      # It begins when the second changes. A part of a second would show a wrong speed.
+      if (first == "") first = second
+      if (began == "" && second != first) { began = second; past[0] = bytes }
       # The speed of the last five seconds, not of one lucky moment.
-      now = second - began
+      now = began == "" ? 0 : second - began
       # The clock of a computer can jump while it sets itself. Then the speed begins again.
       if (now < last || now > last + 60) { began = second; now = last = 0; past[0] = bytes }
       for (; last < now; last++) past[last + 1] = bytes

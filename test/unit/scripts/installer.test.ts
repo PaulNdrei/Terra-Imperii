@@ -37,6 +37,7 @@ for (const shell of shells) {
         const pictures = new Set<string>();
         const steps = new Set<string>();
         const tooMuch: string[] = [];
+        const wrongBar: string[] = [];
         const { screen, code } = await runInTerminal(from, {
           command,
           look: ({ screen: now, sent }) => {
@@ -45,6 +46,10 @@ for (const shell of shells) {
             const step = /^(Downloading the city|Checking|Unpacking|Terra Imperii .* ready)/m.exec(text)?.[1];
             if (step !== undefined) steps.add(step);
             const megabytes = /Downloading the city +(\d+) of 6 MB/.exec(text)?.[1];
+            // The download is the first 84 parts of 100 in the bar.
+            const percent = /(\d+)%/.exec(text)?.[1];
+            if (megabytes !== undefined && Math.abs(Number(percent) - Number(megabytes) * 14) > 9)
+              wrongBar.push(`${percent}% at ${megabytes} MB`);
             if (megabytes !== undefined && Number(megabytes) > sent / 1e6 + 0.5) tooMuch.push(megabytes);
           },
         });
@@ -52,6 +57,7 @@ for (const shell of shells) {
         expect(pictures.size).toBeGreaterThan(8);
         expect([...steps][0]).toBe("Downloading the city");
         expect(tooMuch).toEqual([]);
+        expect(wrongBar).toEqual([]);
         expect(screen.text()).toContain("100%");
         expect(screen.text()).toContain("Terra Imperii 0.0.1 is ready.");
         expect(screen.cursorShown).toBe(true);

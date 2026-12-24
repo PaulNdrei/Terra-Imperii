@@ -6,10 +6,11 @@ shader_type canvas_item;
 uniform vec3 known = vec3(0.0, 0.0, -1.0);
 
 void fragment() {
-	vec4 land = texture(TEXTURE, UV);
-	float ragged = 0.010 * sin(atan(UV.y - known.y, UV.x - known.x) * 9.0) + 0.006 * sin(atan(UV.y - known.y, UV.x - known.x) * 23.0);
+	float turn = atan(UV.y - known.y, UV.x - known.x);
+	float ragged = 0.005 * sin(turn * 5.0) + 0.006 * sin(turn * 9.0 + 1.0) + 0.003 * sin(turn * 23.0);
 	float away = distance(UV, known.xy) + ragged - known.z;
 	vec3 paper = vec3(0.86, 0.80, 0.68) - 0.10 * (1.0 - smoothstep(0.0, 0.05, away));
 	float cover = known.z < 0.0 ? 0.0 : smoothstep(-0.012, 0.012, away);
-	COLOR = vec4(mix(land.rgb, paper, cover), land.a) * COLOR;
+	// The color is already the one of the picture.
+	COLOR.rgb = mix(COLOR.rgb, paper, cover);
 }

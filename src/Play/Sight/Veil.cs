@@ -42,6 +42,7 @@ public sealed class Veil
     private static readonly HashSet<Type> OfWood = [typeof(Position), typeof(Tree), typeof(Stump), typeof(Sapling)];
 
     private readonly World _shown = new(0, []);
+    private readonly Dictionary<int, long> _revisions = [];
     private readonly Dictionary<int, long> _seenAt = [];
     private Dictionary<int, Memory> _memories = [];
     private SightMap? _map;
@@ -83,7 +84,7 @@ public sealed class Veil
         var isSame = !_isFirst && ReferenceEquals(map, _map) && memories.Count == _memories.Count
             && memories.All(item => _memories.TryGetValue(item.Key, out var before) && before == item.Value);
         (_memories, _map) = (memories, map);
-        _shown.Follow(whole, type => TakingOf(type, whole, land.Id), isSame);
+        _shown.Follow(whole, _revisions, type => TakingOf(type, whole, land.Id), isSame);
         foreach (var (id, item) in known)
         {
             if (memories.GetValueOrDefault(id) is Memory.Fresh or Memory.Old)

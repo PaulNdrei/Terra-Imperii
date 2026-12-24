@@ -23,9 +23,6 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
     private ComponentStore?[] _stores = new ComponentStore?[32];
     private int _nextId = 1;
 
-    // The revisions of the other world at the last call of Follow.
-    private readonly Dictionary<int, long> _followed = [];
-
     public SimRandom Random { get; private set; } = new(seed);
 
     /// <summary>
@@ -121,9 +118,10 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
     /// revisions rise only for a change that somebody can see here.
     /// </summary>
     /// <param name="whole">The world of the rules.</param>
+    /// <param name="last">The memory of the caller between two calls: the revisions of the whole world. It begins empty.</param>
     /// <param name="taking">What to do with the component of a type and an entity, or null when all of the type follows.</param>
     /// <param name="isSame">True when the answers are the same as in the last call. Then an unchanged list costs nothing.</param>
-    public void Follow(World whole, Func<Type, Func<int, Taking>?> taking, bool isSame)
+    public void Follow(World whole, Dictionary<int, long> last, Func<Type, Func<int, Taking>?> taking, bool isSame)
     {
         (Now, _nextId, Random) = (whole.Now, whole._nextId, new(whole.Random.State));
         if (_stores.Length < whole._stores.Length)
@@ -132,10 +130,10 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
         }
         for (var i = 0; i < whole._stores.Length; i++)
         {
-            if (whole._stores[i] is { } source && !(isSame && _followed.TryGetValue(i, out var seen) && seen == source.Revision))
+            if (whole._stores[i] is { } source && !(isSame && last.TryGetValue(i, out var seen) && seen == source.Revision))
             {
                 (_stores[i] ??= source.Empty()).Follow(source, taking(source.Type) ?? (_ => Taking.Follow), isSame);
-                _followed[i] = source.Revision;
+                last[i] = source.Revision;
             }
         }
     }

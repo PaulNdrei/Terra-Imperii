@@ -118,7 +118,7 @@ internal sealed partial class Jumpers : Node3D
         _splashes.Add(place, jump.Size * 0.75f * strength);
         if (time > 0)
         {
-            Sounds.PlayAt(jump.Sound, place);
+            Surroundings.PlayAt(jump.Sound, place);
         }
     }
 

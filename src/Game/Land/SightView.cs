@@ -1,5 +1,7 @@
 using Godot;
 using Terra.Play.Sight;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
 using Terra.Sim.Sight;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -19,6 +21,8 @@ internal sealed partial class SightView(SimWorld world, Func<double> ticks) : No
     private double _since;
     private long _look;
 
+    private static SimWorld? _now;
+
     public SightView()
         : this(null!, null!)
     {
@@ -27,12 +31,14 @@ internal sealed partial class SightView(SimWorld world, Func<double> ticks) : No
     public override void _Ready()
     {
         // The game before this one can have left its fog.
+        _now = null;
         RenderingServer.GlobalShaderParameterSet(Change, -1f);
         if (Vision.Of(world).IsAbsolute)
         {
             SetProcess(false);
             return;
         }
+        _now = world;
         _look = LookOf(world);
         _picture = new(world);
         _texture = ImageTexture.CreateFromImage(Now(_picture));
@@ -64,6 +70,10 @@ internal sealed partial class SightView(SimWorld world, Func<double> ticks) : No
     }
 
     public override void _ExitTree() => _work?.Wait();
+
+    /// <summary>What our people know of a place, for the sounds of the land and the animals. The rules do not know those.</summary>
+    public static View At(Vector2 place) =>
+        _now is { } now ? Sights.Of(now, Ownership.FirstCity, new Position((int)(place.X * 1000), (int)(place.Y * 1000))) : View.Seen;
 
     // The city looks in the first tick of each round.
     private static long LookOf(SimWorld world) => (world.Now - 1) / SightSystem.Round;

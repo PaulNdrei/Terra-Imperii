@@ -7,7 +7,7 @@ click menu.setup.people
 expect option:people=Egypt
 click menu.setup.neighbor.next
 expect option:neighbor=Rome
-click menu.setup.more
+click setup.more
 expect option:map=known
 click menu.setup.map.next
 click menu.setup.sight.next

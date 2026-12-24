@@ -72,7 +72,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
                 || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
                 || (Has(BuildingType.Farm) < 1 + (people / mayor.PeoplePerFarm) + (Market.Sells(world, city, [.. GoodKinds.Foods]) ? 1 : 0) && Farm())
-                || (CanalRoute.ToDryFields(world, city).FirstOrDefault(way => way.All(IsFree) && Canals.Check(world, way, city) == Refusal.None) is { } canal && Order(new PlaceCanal(canal)))
+                || (mayor.DigsCanals && CanalRoute.ToDryFields(world, city, IsFree).FirstOrDefault(way => Canals.Check(world, way, city) == Refusal.None) is { } canal && Order(new PlaceCanal(canal)))
                 || (Has(BuildingType.Quarry) == 0 && Quarry())
                 || Kitchen(people)
                 || (Has(BuildingType.Store) < 1 + (people / mayor.PeoplePerStore) && Build(BuildingType.Store, 8))

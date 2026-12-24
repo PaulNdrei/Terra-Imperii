@@ -97,6 +97,19 @@ public sealed class CanalRouteTests
     }
 
     [Fact]
+    public void A_way_to_a_field_goes_around_the_land_that_the_city_may_not_use()
+    {
+        var town = Town(climate: Desert);
+        town.Farm(50, 20, 30);
+        var straight = CanalRoute.ToDryFields(town.World, Ownership.FirstCity).First();
+        var middle = straight[straight.Count / 2];
+        bool MayUse(Cell cell) => Math.Abs(cell.C - middle.C) > 3 || Math.Abs(cell.R - middle.R) > 3;
+        var around = CanalRoute.ToDryFields(town.World, Ownership.FirstCity, MayUse).First();
+        Assert.All(around, cell => Assert.True(MayUse(cell)));
+        Assert.Equal(Refusal.None, Canals.Check(town.World, around));
+    }
+
+    [Fact]
     public void A_canal_with_too_many_cells_is_refused_before_the_order()
     {
         var town = new SmallTown(240, (c, _) => c < 4 ? Ground.River : Ground.Grass);

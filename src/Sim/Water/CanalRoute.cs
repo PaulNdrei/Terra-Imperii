@@ -4,6 +4,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Water;
@@ -36,9 +37,10 @@ public static class CanalRoute
     /// <param name="from">One end.</param>
     /// <param name="to">The other end.</param>
     /// <param name="planned">Canals that the world gets before this one, because their orders still wait.</param>
-    public static CellList? Between(World world, Cell from, Cell to, IEnumerable<Cell>? planned = null)
+    /// <param name="city">The city that digs. It must know the land.</param>
+    public static CellList? Between(World world, Cell from, Cell to, IEnumerable<Cell>? planned = null, int city = Ownership.FirstCity)
     {
-        var ground = new Ground(world, planned ?? []);
+        var ground = new Ground(world, city, planned ?? [], null);
         var start = ground.Source(from) ?? ground.Source(to);
         if (start is not { } source)
         {
@@ -55,7 +57,10 @@ public static class CanalRoute
     }
 
     /// <summary>A canal to each field of the city that is too dry, when a way exists.</summary>
-    internal static IEnumerable<CellList> ToDryFields(World world, int city)
+    /// <param name="world">The world.</param>
+    /// <param name="city">The city of the fields.</param>
+    /// <param name="mayUse">The land where the city can dig, or null for all.</param>
+    internal static IEnumerable<CellList> ToDryFields(World world, int city, Func<Cell, bool>? mayUse = null)
     {
         var climate = Climate.Of(world);
         if (climate.UsualSupply(0) >= Climate.Poor)
@@ -65,7 +70,7 @@ public static class CanalRoute
         Ground? ground = null;
         foreach (var (_, field) in Ownership.All<Field>(world, city))
         {
-            if (climate.UsualSupply(field.Water(world)) < Climate.Poor && (ground ??= new(world, [])).ToField(field) is { } way)
+            if (climate.UsualSupply(field.Water(world)) < Climate.Poor && (ground ??= new(world, city, [], mayUse)).ToField(field) is { } way)
             {
                 yield return way;
             }
@@ -90,22 +95,35 @@ public static class CanalRoute
         public int Apart(Cell cell) =>
             Math.Max(0, Math.Max(West - cell.C, cell.C - East)) + Math.Max(0, Math.Max(North - cell.R, cell.R - South));
 
+        public int Count => (East - West + 1) * (South - North + 1);
+
+        public int IndexOf(Cell cell) => ((cell.R - North) * (East - West + 1)) + cell.C - West;
+
+        public Cell CellAt(int index) => new(West + (index % (East - West + 1)), North + (index / (East - West + 1)));
+
         public bool Has(Cell cell) => cell.C >= West && cell.R >= North && cell.C <= East && cell.R <= South;
     }
 
     // What is on the ground now.
     private sealed class Ground
     {
+        private const int DeadEnd = int.MaxValue;
+
         private readonly Land _land;
         private readonly CellMarks _taken = new([]);
-        private readonly CellMarks _trees = new([]);
         private readonly CellMarks _roads = new([]);
         private readonly CellMarks _canals;
         private readonly List<CellMarks> _fields = [];
         private readonly Dictionary<Cell, int> _levels;
+        private readonly Func<Cell, bool> _mayUse;
 
-        public Ground(World world, IEnumerable<Cell> planned)
+        // Most fields that need this have no way at all, and a land has many trees.
+        private readonly Lazy<CellMarks> _trees;
+
+        public Ground(World world, int city, IEnumerable<Cell> planned, Func<Cell, bool>? mayUse)
         {
+            var isMapKnown = Vision.Of(world).IsMapKnown;
+            _mayUse = cell => (isMapKnown || !Sights.IsUnknown(world, city, cell)) && mayUse?.Invoke(cell) != false;
             _land = Placement.TheLand(world);
             _canals = Canals.Staying(world);
             _canals.Add(planned);
@@ -133,7 +151,7 @@ public static class CanalRoute
                 }
             }
             _taken.Add(world.All<Pile>().Select(item => Cell.Of(world.Get<Position>(item.Entity))));
-            _trees.Add(world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity))));
+            _trees = new(() => new(world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity)))));
         }
 
         /// <summary>The nearest cell to this one where a canal can take water, and the height of that water.</summary>
@@ -182,30 +200,37 @@ public static class CanalRoute
         }
 
         /// <summary>
-        /// How high the water must be in each cell, so that it still comes to a goal. A cell that is not here is a dead end.
+        /// How high the water must be in each cell of the box, so that it still comes to a goal, or <see cref="DeadEnd"/>.
         /// It begins at the goals, so it soon ends below a hill, and each cell has one visit.
         /// </summary>
-        private Dictionary<Cell, int> Needs(CellMarks goals, Box box)
+        private int[] Needs(CellMarks goals, Box box)
         {
-            var needs = new Dictionary<Cell, int>();
+            const int unseen = int.MinValue;
+            var needs = new int[box.Count];
+            Array.Fill(needs, unseen);
             var open = new PriorityQueue<Cell, int>();
             void See(Cell cell, int after)
             {
-                if (!box.Has(cell) || needs.ContainsKey(cell) || !IsFree(cell))
+                if (!box.Has(cell) || needs[box.IndexOf(cell)] != unseen)
                 {
                     return;
                 }
-                var need = Math.Max(after, Canals.LeastLevel(_land, cell));
-                if (Canals.HighestLevel(_land, cell) >= need)
+                // The lowest need comes first, so the first visit of a cell is the best one. A cell that is too low for the
+                // first visit is also too low for the others.
+                var need = IsFree(cell) ? Math.Max(after, Canals.LeastLevel(_land, cell)) : DeadEnd;
+                if (need != DeadEnd && Canals.HighestLevel(_land, cell) < need)
                 {
-                    // The lowest need comes first, so the first visit of a cell is the best one.
-                    needs[cell] = need;
+                    need = DeadEnd;
+                }
+                needs[box.IndexOf(cell)] = need;
+                if (need != DeadEnd)
+                {
                     open.Enqueue(cell, need);
                 }
             }
             foreach (var goal in goals)
             {
-                See(goal, int.MinValue);
+                See(goal, unseen);
             }
             while (open.TryDequeue(out var cell, out var need))
             {
@@ -213,6 +238,10 @@ public static class CanalRoute
                 {
                     See(next, need);
                 }
+            }
+            for (var i = 0; i < needs.Length; i++)
+            {
+                needs[i] = needs[i] == unseen ? DeadEnd : needs[i];
             }
             return needs;
         }
@@ -235,11 +264,11 @@ public static class CanalRoute
             var open = new PriorityQueue<int, (int Cost, int Order)>();
             void See(Cell cell, int cost, int from, int before)
             {
-                if (!needs.TryGetValue(cell, out var need) || Canals.LevelIn(_land, cell, from) is not { } level || level < need)
+                if (!box.Has(cell) || needs[box.IndexOf(cell)] is var need && need == DeadEnd || Canals.LevelIn(_land, cell, from) is not { } level || level < need)
                 {
                     return;
                 }
-                cost += _canals.Has(cell) ? 1 : Step + (_trees.Has(cell) ? Tree : 0) + (_roads.Has(cell) ? Road : 0) + extra(cell);
+                cost += _canals.Has(cell) ? 1 : Step + (_trees.Value.Has(cell) ? Tree : 0) + (_roads.Has(cell) ? Road : 0) + extra(cell);
                 if (!best.TryGetValue(cell, out var others))
                 {
                     best[cell] = others = [];
@@ -257,7 +286,7 @@ public static class CanalRoute
                 open.Enqueue(ways.Count, (cost + left(cell), ways.Count));
                 ways.Add((cell, cost, level, before));
             }
-            foreach (var (cell, level) in sources ?? AllWater(needs.Keys))
+            foreach (var (cell, level) in sources ?? AllWater(needs, box))
             {
                 See(cell, 0, level, -1);
             }
@@ -301,12 +330,12 @@ public static class CanalRoute
         }
 
         // From west to east in each row, so that each computer sees the same first way of two equal ones.
-        private List<(Cell Cell, int Level)> AllWater(IEnumerable<Cell> cells)
+        private List<(Cell Cell, int Level)> AllWater(int[] needs, Box box)
         {
             List<(Cell, int)> found = [];
-            foreach (var cell in cells.OrderBy(cell => cell.R).ThenBy(cell => cell.C))
+            for (var i = 0; i < needs.Length; i++)
             {
-                if (LevelAt(cell) is { } level)
+                if (needs[i] != DeadEnd && box.CellAt(i) is var cell && LevelAt(cell) is { } level)
                 {
                     found.Add((cell, level));
                 }
@@ -321,7 +350,7 @@ public static class CanalRoute
             : Canals.RiverBeside(_land, cell);
 
         private bool IsFree(Cell cell) => _canals.Has(cell)
-            || (!_taken.Has(cell) && Placement.Ground(_land, cell) == Refusal.None && Rise(cell) <= BuildingKinds.Shared(BuildingType.Canal).MostRise);
+            || (!_taken.Has(cell) && Placement.Ground(_land, cell) == Refusal.None && Rise(cell) <= BuildingKinds.Shared(BuildingType.Canal).MostRise && _mayUse(cell));
 
         private int Rise(Cell cell)
         {

@@ -1,3 +1,4 @@
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
@@ -54,10 +55,8 @@ public sealed class MayorTests
         Assert.Equal(3, Ownership.All<Building>(careful, Ownership.FirstCity).Count);
     }
 
-    [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public void A_mayor_digs_to_a_dry_field_but_never_through_the_land_of_another_city(bool isOurs, bool isDug)
+    [Fact]
+    public void A_mayor_digs_to_a_dry_field_around_the_land_of_another_city()
     {
         var town = new SmallTown(80, (c, _) => c < 4 ? Ground.River : Ground.Grass, climate: new(20, 10, 20, 20, 0, 1));
         var city = town.City(60, 40);
@@ -65,17 +64,23 @@ public sealed class MayorTests
         town.Building(BuildingType.Well, 66, 50).For(town, city);
         town.Settler(60, 45).For(town, city);
         town.Farm(50, 30, 40).For(town, city);
-        if (isOurs)
-        {
-            town.Building(BuildingType.Store, 24, 30);
-        }
+        town.Building(BuildingType.Store, 24, 30);
         var world = town.World.Copy(GameRules.Systems(false));
         for (var i = 0; i < 900; i++)
         {
             world.Tick();
         }
-        Assert.Equal(isDug, world.All<Building>().Any(item => item.Component.Type == BuildingType.Canal));
+        var canal = world.All<Building>().Where(item => item.Component.Type == BuildingType.Canal).Select(item => item.Component.Entrance).ToArray();
+        Assert.True(canal.Length > 40);
+        var territory = new Territory();
+        Assert.All(canal, cell => Assert.NotEqual(Ownership.FirstCity, territory.At(world, cell)));
     }
+
+    [Theory]
+    [InlineData("mayor-1", false)]
+    [InlineData("mayor-2", true)]
+    public void Only_a_new_row_digs_canals(string name, bool digs) =>
+        Assert.Equal(digs, Mayors.All.Single(mayor => mayor.Name == name).DigsCanals);
 
     [Fact]
     public void The_names_of_the_versions_are_different() =>

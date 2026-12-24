@@ -53,6 +53,9 @@ public sealed partial class LandView : Node3D
     /// <summary>The ground below a foot: also the bed of a canal, or the bridge over it.</summary>
     public float FloorAt(float x, float z) => _ditches.FloorAt(x, z, _relief.HeightAt(x, z));
 
+    /// <summary>The height of the water around a foot, also in a canal. Without water, it is the ground or lower.</summary>
+    public float WaterAround(float x, float z) => _ditches.WaterAt(x, z) ?? SurfaceAt(x, z);
+
     /// <summary>The canals changed. The ground gets holes for them.</summary>
     internal void Dig(ChannelShape shape, HashSet<Cell> bridges) => _ditches.Show(shape, bridges);
 

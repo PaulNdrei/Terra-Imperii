@@ -62,5 +62,11 @@ internal sealed class DitchHoles(Relief relief)
             ? ground
             : (float)(_shape.FloorAt(x, z, ground) ?? ground);
 
+    /// <summary>The height of the water around a foot in a canal, or null outside. A dry canal has it far below.</summary>
+    public float? WaterAt(float x, float z) =>
+        _shape is null || _bridges.Contains(new(Mathf.FloorToInt(x / Relief.Cell), Mathf.FloorToInt(z / Relief.Cell))) ? null
+            : _shape.At(x, z) is { Side: < ChannelShape.Edge } point ? point.HasWater ? (float)point.Level : float.MinValue
+            : null;
+
     private Image Picture(byte[] bytes) => Image.CreateFromData(_columns, _rows, false, Image.Format.R8, bytes);
 }

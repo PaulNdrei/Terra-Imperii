@@ -1,9 +1,12 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Trails;
 using Xunit;
@@ -69,6 +72,54 @@ public sealed class TrailTests
         var beside = store.Cells().Max(cell => cell.R) + 1;
         town.Do(town.Puppet(12, beside), Act.WalkTo(SmallTown.At(28, beside)));
         Assert.True(under.Sum(cell => WornGround.Of(town.World).At(cell)) <= before);
+    }
+
+    [Fact]
+    public void A_path_beside_a_new_road_heals_while_people_walk_on_the_road()
+    {
+        var town = Walked(8);
+        var before = Wear(town);
+        for (var column = 8; column < 33; column++)
+        {
+            town.Building(BuildingType.Road, column, 21);
+        }
+        var person = town.Puppet(10, 21);
+        for (var i = 0; i < 40; i++)
+        {
+            town.Do(person, Act.WalkTo(SmallTown.At(i % 2 == 0 ? 30 : 10, 21)));
+        }
+        Assert.InRange(Wear(town), 0, before / 2);
+        Assert.Equal(0, WornGround.Of(town.World).At(new(20, 21)));
+    }
+
+    [Fact]
+    public void The_feet_beside_a_road_do_not_wear_the_old_path_under_it()
+    {
+        var town = Walked(4);
+        for (var column = 8; column < 33; column++)
+        {
+            town.Building(BuildingType.Road, column, 20);
+        }
+        town.Do(town.Puppet(12, 21), Act.StrideTo(SmallTown.At(28, 21)));
+        Assert.True(Enumerable.Range(13, 14).Sum(column => WornGround.Of(town.World).At(new(column, 21))) > 0);
+    }
+
+    [Fact]
+    public void A_patrol_a_move_order_and_a_family_that_leaves_have_an_aim()
+    {
+        Action<SmallTown, Entity>[] aims =
+        [
+            (town, person) => town.Order(new StartDuty(person.Id, DutyKind.Patrol, 0, new([new(10, 20), new(30, 20)]))),
+            (town, person) => town.Order(new Perform(person.Id, Act.WalkTo(SmallTown.At(30, 20)))),
+            (town, person) => town.World.Set(person, new Leaving(SmallTown.At(30, 20), town.World.Now)),
+        ];
+        Assert.All(aims, aim =>
+        {
+            var town = new SmallTown();
+            aim(town, town.Person(10, 20));
+            town.Run(200);
+            Assert.NotEmpty(WornGround.Of(town.World).Patches);
+        });
     }
 
     [Fact]

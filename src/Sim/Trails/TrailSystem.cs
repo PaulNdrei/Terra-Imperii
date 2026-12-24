@@ -1,7 +1,9 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Families;
 using Terra.Sim.History;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
@@ -45,7 +47,13 @@ public sealed class TrailSystem(Ways ways) : ISystem
             {
                 continue;
             }
-            var cell = Trodden(world, old, Cell.Of(world.Get<Position>(person)), doing.Act);
+            var at = Cell.Of(world.Get<Position>(person));
+            if (IsRoad(world, at))
+            {
+                // Stones do not wear. The old path beside a new road must heal, so it gets none of these steps.
+                continue;
+            }
+            var cell = Trodden(world, old, at, doing.Act);
             var number = WornPatch.NumberOf(cell);
             if (!changed.TryGetValue(number, out var wear))
             {
@@ -80,14 +88,17 @@ public sealed class TrailSystem(Ways ways) : ISystem
         var (best, most) = (at, WearOf(old, at));
         foreach (var side in (ReadOnlySpan<Cell>)[new(Math.Max(0, at.C - south), Math.Max(0, at.R + east)), new(Math.Max(0, at.C + south), Math.Max(0, at.R - east))])
         {
-            // The ground under a new house is still worn, but nobody walks there.
-            if (WearOf(old, side) is var wear && wear > most && ways.Cost(world, side) > 0)
+            // The ground under a new house or a new road is still worn, but nobody wears it any more.
+            if (WearOf(old, side) is var wear && wear > most && ways.Cost(world, side) > 0 && !IsRoad(world, side))
             {
                 (best, most) = (side, wear);
             }
         }
         return best;
     }
+
+    // Only a road is easier than flat grass.
+    private bool IsRoad(World world, Cell cell) => ways.Cost(world, cell) is > 0 and < CostMap.Flat;
 
     // The nearest of the eight directions.
     private static (int East, int South) Heading(int east, int south) => (
@@ -98,9 +109,10 @@ public sealed class TrailSystem(Ways ways) : ISystem
         old.TryGetValue(WornPatch.NumberOf(cell), out var wear) ? wear[WornPatch.PlaceOf(cell)] : 0;
 
     // A stroll goes to any place near the home, and each time to another one. With them, the whole village becomes bare
-    // and no path is clear.
+    // and no path is clear. Each other walk to a place belongs to one of these.
     private static bool IsStroll(World world, Entity person, Act act) => act is { Deed: Deed.Walk, Target: 0 }
-        && !world.Has<Errand>(person) && !world.Has<Journey>(person) && !world.Has<Controlled>(person);
+        && !world.Has<Errand>(person) && !world.Has<Journey>(person) && !world.Has<Controlled>(person)
+        && !world.Has<Duty>(person) && !world.Has<Stay>(person) && !world.Has<Leaving>(person) && !world.Has<Flight>(person);
 
     private static int[] Healed(WornPatch patch) => [.. patch.Wear.Select(worn => worn - ((worn + Part - 1) / Part))];
 }

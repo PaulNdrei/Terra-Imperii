@@ -1,5 +1,8 @@
 using Godot;
 using Terra.Game.Goods;
+using Terra.Game.Land;
+using Terra.Game.People;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 using Xunit;
 
@@ -11,17 +14,20 @@ public sealed class StackTests
     private const float Reach = 2.05f;
     private const float Radius = GoodMeshes.LogRadius;
 
-    /// <summary>Each good with the number of each form that the game uses.</summary>
-    public static TheoryData<Good, int> AllForms
+    /// <summary>Each look of each good with the number of each form that the game uses.</summary>
+    public static TheoryData<Good, Civilization, int> AllForms
     {
         get
         {
-            TheoryData<Good, int> all = [];
+            TheoryData<Good, Civilization, int> all = [];
             foreach (var good in GoodKinds.All)
             {
-                for (var number = 0; number < Forms(good).Count; number++)
+                foreach (var people in Enum.GetValues<Civilization>().DistinctBy(people => GoodLooks.Of(good, people)))
                 {
-                    all.Add(good, number);
+                    for (var number = 0; number < Forms(good, people).Count; number++)
+                    {
+                        all.Add(good, people, number);
+                    }
                 }
             }
             return all;
@@ -30,24 +36,24 @@ public sealed class StackTests
 
     [Theory]
     [MemberData(nameof(AllForms))]
-    public void Each_unit_rests_on_the_ground_or_on_units_below_it(Good good, int number)
+    public void Each_unit_rests_on_the_ground_or_on_units_below_it(Good good, Civilization people, int number)
     {
-        var form = Forms(good)[number];
+        var form = Forms(good, people)[number];
         for (var amount = 1; amount <= 90; amount++)
         {
-            var units = Stacks.Of(good, amount, amount * 7, form).Select(unit => Middle(good, unit)).ToList();
+            var units = Stacks.Of(GoodLooks.Of(good, people), amount, amount * 7, form).Select(unit => Middle(good, unit)).ToList();
             foreach (var unit in units)
             {
-                Assert.True(unit.Y < 0.01f || IsHeld(good, form, unit, units), $"{amount} units: one at {unit} has no support.");
+                Assert.True(unit.Y < 0.01f || IsHeld(good, people, form, unit, units), $"{amount} units: one at {unit} has no support.");
             }
         }
     }
 
     [Theory]
     [MemberData(nameof(AllForms))]
-    public void No_unit_goes_into_another_one_or_out_of_reach(Good good, int number)
+    public void No_unit_goes_into_another_one_or_out_of_reach(Good good, Civilization people, int number)
     {
-        var units = Stacks.Of(good, 90, 3, Forms(good)[number]).Select(unit => Middle(good, unit)).ToList();
+        var units = Stacks.Of(GoodLooks.Of(good, people), 90, 3, Forms(good, people)[number]).Select(unit => Middle(good, unit)).ToList();
         var body = Body(good);
         for (var i = 0; i < units.Count; i++)
         {
@@ -66,16 +72,16 @@ public sealed class StackTests
 
     [Theory]
     [MemberData(nameof(AllForms))]
-    public void Each_new_unit_changes_the_picture_and_moves_no_old_piece(Good good, int number)
+    public void Each_new_unit_changes_the_picture_and_moves_no_old_piece(Good good, Civilization people, int number)
     {
-        var form = Forms(good)[number];
-        var many = Stacks.Of(good, 90, 3, form).ToList();
+        var form = Forms(good, people)[number];
+        var many = Stacks.Of(GoodLooks.Of(good, people), 90, 3, form).ToList();
         for (var amount = 1; amount < 90; amount++)
         {
-            var few = Stacks.Of(good, amount, 3, form).ToList();
+            var few = Stacks.Of(GoodLooks.Of(good, people), amount, 3, form).ToList();
             Assert.Equal(many.Take(few.Count - 1), few.SkipLast(1));
             Assert.True(few[^1].Place.Origin.IsEqualApprox(many[few.Count - 1].Place.Origin), "The last piece is at another place.");
-            Assert.NotEqual(few, Stacks.Of(good, amount + 1, 3, form));
+            Assert.NotEqual(few, Stacks.Of(GoodLooks.Of(good, people), amount + 1, 3, form));
         }
     }
 
@@ -99,7 +105,56 @@ public sealed class StackTests
         }
     }
 
-    private static List<Form> Forms(Good good) => [.. StockPlaces.Forms(good).Append(Stacks.Loose(good)).Distinct()];
+    /// <summary>A new good fails here until it has its row in GoodLooks and its forms in StockPlaces.</summary>
+    [Fact]
+    public void Each_good_has_a_look_a_place_and_a_load()
+    {
+        foreach (var good in GoodKinds.All)
+        {
+            var look = GoodLooks.Of(good, Civilization.Rome);
+            Assert.True(StockPlaces.Forms(good).Any(), $"{good} has no form in StockPlaces.");
+            Assert.Equal(good == Good.Tool || GoodKinds.IsArm(good), look.Load == Load.None);
+            Assert.True(look.Units <= GoodKinds.Of(good).MostInLoad, $"One piece of {good} is more than a load.");
+            foreach (var people in Enum.GetValues<Civilization>())
+            {
+                // The piece fits in its room, or it goes into the next one.
+                var sculpt = new Sculpt();
+                GoodLooks.Of(good, people).Draw(sculpt);
+                var size = GoodLooks.Of(good, people).Size;
+                Assert.All(sculpt.Points, point => Assert.InRange(point.Y, -0.03f, 0.7f));
+                Assert.InRange(sculpt.Points.Max(point => point.X) - sculpt.Points.Min(point => point.X), 0.1f, size.X * 1.15f);
+            }
+        }
+        Assert.NotSame(GoodLooks.Of(Good.Bread, Civilization.Rome), GoodLooks.Of(Good.Bread, Civilization.Egypt));
+        Assert.Same(GoodLooks.Of(Good.Grain, Civilization.Rome), GoodLooks.Of(Good.Grain, Civilization.Egypt));
+    }
+
+    // The wall of the basket ends 0.335 from the middle, and the next basket begins at the height of the layer.
+    [Fact]
+    public void The_flat_bread_stays_in_its_basket_and_below_the_next_one()
+    {
+        var sculpt = new Sculpt();
+        GoodMeshes.FlatBread(sculpt);
+        Assert.All(sculpt.Points, point => Assert.InRange(new Vector2(point.X, point.Z).Length(), 0, 0.335f));
+        Assert.All(sculpt.Points, point => Assert.InRange(point.Y, 0.05f, GoodLooks.Of(Good.Bread, Civilization.Egypt).Size.Y));
+    }
+
+    // The card draws only the front of a face, so an open side shows a hole. A basket can stand with any side to the player.
+    [Fact]
+    public void Each_flat_bread_is_closed_on_all_sides()
+    {
+        foreach (var draw in (Action<Sculpt>[])[GoodMeshes.FlatBread, GoodMeshes.FlatLoaves])
+        {
+            var sculpt = new Sculpt();
+            draw(sculpt);
+            var edges = sculpt.Faces.Chunk(3).SelectMany(face => (int[][])[[face[0], face[1]], [face[1], face[2]], [face[2], face[0]]])
+                .Select(edge => edge.Select(point => sculpt.Points[point].Snapped(0.0001f)).Order(Comparer<Vector3>.Create((a, b) => (a.X, a.Y, a.Z).CompareTo((b.X, b.Y, b.Z)))).ToArray())
+                .CountBy(edge => (edge[0], edge[1]));
+            Assert.All(edges, edge => Assert.Equal(2, edge.Value));
+        }
+    }
+
+    private static List<Form> Forms(Good good, Civilization people) => [.. StockPlaces.Forms(good).Append(GoodLooks.Of(good, people).Loose).Distinct()];
 
     // The middle of the foot. A log turns around its axis, so its own foot can be at the top.
     private static Vector3 Middle(Good good, Unit unit)
@@ -123,7 +178,7 @@ public sealed class StackTests
         _ => new(0.48f, 0.5f, 0.4f),
     };
 
-    private static bool IsHeld(Good good, Form form, Vector3 unit, List<Vector3> units)
+    private static bool IsHeld(Good good, Civilization people, Form form, Vector3 unit, List<Vector3> units)
     {
         if (good == Good.Wood)
         {
@@ -138,7 +193,7 @@ public sealed class StackTests
 
         // The units below hold it when they are on all sides of its middle, or right below it.
         var body = Body(good);
-        var below = units.Where(other => unit.Y - other.Y - Stacks.Size(good).Y is > -0.02f and < 0.02f
+        var below = units.Where(other => unit.Y - other.Y - GoodLooks.Of(good, people).Size.Y is > -0.02f and < 0.02f
             && Math.Abs(other.X - unit.X) < body.X && Math.Abs(other.Z - unit.Z) < body.Z).ToList();
         return below.Any(other => Math.Abs(other.X - unit.X) < body.X / 2 && Math.Abs(other.Z - unit.Z) < body.Z / 2)
             || (below.Any(other => other.X < unit.X && other.Z < unit.Z) && below.Any(other => other.X > unit.X && other.Z > unit.Z));

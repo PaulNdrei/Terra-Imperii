@@ -33,6 +33,10 @@ internal static class Demo
         (BuildingType.Hut, -15, -4, 3), (BuildingType.Quarry, 0, 0, 0),
     ];
 
+    // The scenes show a village that worked for some time. With the goods of a new game, its sites would wait for stone.
+    private static readonly Amounts Saved = Amounts.Of(
+        (Good.Wood, 40), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
+
     // Time for the robot to click a person whom it brought.
     private const int SecondsToStay = 30;
 
@@ -71,6 +75,7 @@ internal static class Demo
         var rules = world.Copy(GameRules.Systems());
         if (scene is "village" or "town")
         {
+            rules.Set(Ownership.All<Building>(rules, Ownership.FirstCity).First(item => item.Component.Type == BuildingType.Store).Entity, new Stock(Saved));
             Order(rules, Village);
             Road(rules, scene == "town" ? 24 : 9);
             rules.Tick();

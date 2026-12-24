@@ -37,7 +37,7 @@ window.spanish = {
     "Un mercado con cuatro toldos de rayas. La gente está junto a las mesas con pan, jarras y telas, y otros van y vienen.",
   "bridge.title": "Alguien lleva cada tronco",
   "bridge.text":
-    "Nada aparece por arte de magia. Para hacer un puente, tu gente lleva cada tronco al río, lo pone de pie en el agua y lo clava a golpes. Después, el primer porteador cruza a la otra orilla.",
+    "Nada aparece por arte de magia. Alguien trae cada tronco y cada piedra, en brazos o con un carro. Para hacer un puente, tu gente pone los troncos de pie en el río y los clava a golpes, uno tras otro.",
   "bridge.alt":
     "Un hombre está en la punta de un puente de madera a medio hacer, pone un tronco largo de pie en el río y lo clava",
   "day.title": "Días, noches y estaciones",

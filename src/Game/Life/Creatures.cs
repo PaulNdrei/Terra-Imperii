@@ -6,13 +6,11 @@ namespace Terra.Game.Life;
 /// <summary>What an animal does now, for the shader: see `creature.gdshader`.</summary>
 internal readonly record struct Pose(float Beat, float Strength, float Fold = 0, float Bend = 0);
 
-/// <summary>Animals of one kind. One draw call shows all of them.</summary>
+/// <summary>Birds, fish or dolphins of one kind. One draw call shows all of them.</summary>
 internal sealed partial class Creatures : MultiMeshInstance3D
 {
-    public Creatures(LandView land, Mesh mesh, int count, bool shadow = false, Vector3 neck = default)
+    public Creatures(LandView land, Mesh mesh, int count)
     {
-        var paint = land.Paint("res://Life/creature.gdshader");
-        paint.SetShaderParameter("neck", neck);
         Multimesh = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
@@ -20,8 +18,8 @@ internal sealed partial class Creatures : MultiMeshInstance3D
             Mesh = mesh,
             InstanceCount = count,
         };
-        MaterialOverride = paint;
-        CastShadow = shadow ? ShadowCastingSetting.On : ShadowCastingSetting.Off;
+        MaterialOverride = land.Paint("res://Life/creature.gdshader");
+        CastShadow = ShadowCastingSetting.Off;
         CustomAabb = new Aabb(Vector3.One * -3000, Vector3.One * 6000);
         for (var i = 0; i < count; i++)
         {

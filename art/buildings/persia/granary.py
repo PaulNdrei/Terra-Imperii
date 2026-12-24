@@ -9,7 +9,7 @@ F = 0.14
 OFFICE = walls.rectangle(-5.7, 0.2, -2.15, 3.9)
 OH = 2.55
 PORCH = -1.75
-DOME = [(3.42, H - 0.04), (3.42, H + 0.16), (3.2, H + 0.75), (2.72, H + 1.5), (2.0, H + 2.2), (1.15, H + 2.72), (0.42, H + 2.95)]
+DOME = [(3.55, H - 0.04), (3.55, H + 0.14), (3.2, H + 0.75), (2.72, H + 1.5), (2.0, H + 2.2), (1.15, H + 2.72), (0.42, H + 2.95)]
 START, END = -52, 62  # degrees: the stair around the wall
 
 
@@ -76,6 +76,10 @@ def _door(b):
         b.box(CX, y + 0.2, 0.26 + k * 0.2, 1.08, 0.07, 0.19, p.PALE_WOOD, bevel=0.0, bottom=True)
     b.box(CX, y - 0.1, 0, 1.5, 0.75, 0.14, p.STONE, bevel=0.03)
     goods.heap(b, CX, y - 0.02, 0.14, 0.95, 0.4, 0.2)
+    # Flat posts stand around the wall, as on each large house of this people.
+    for angle in (-116, -64, 78, 104, 130, 156, 182, 208):
+        with b.placed(*at(angle, R), turn=angle):
+            b.box(0, 0, 0, 0.34, 0.6, H - 0.05, p.PLASTER, bevel=0.024)
     walls.yard_wall(b, [at(74 + 177 * k / 14, R + 0.05) for k in range(15)], 0.5, thick=0.6, step=9)
 
 
@@ -99,29 +103,21 @@ def _measure(part, x, y):
 
 
 def _roof(r):
-    r.lathe(CX, CY, 0, DOME, lambda i, _s: r.pick(p.MUD_PALE if i == 0 else p.MUD, 0.02), sides=20, crease={1}, top=False)
+    r.lathe(CX, CY, 0, DOME, lambda i, _s: r.pick(p.EAVE if i < 2 else p.MUD, 0.02), sides=20, crease={1}, top=False)
     r.lathe(CX, CY, H + 2.88, [(0.55, 0), (0.55, 0.14), (0.42, 0.2), (0.42, 0.34), (0.2, 0.42)], p.MUD_PALE, sides=10, smooth=False)
-    # Steps of brick lead from the stair to the high hatch.
-    angle, turn = END - 4, END + 86
-    for k in range(6):
-        t = (k + 0.3) / 6
-        radius, z = _skin(H + 0.1 + 1.75 * t)
-        with r.placed(*at(angle, radius), turn=turn):
-            r.box(0, 0, z - 0.2, 0.7, 0.56, 0.3, p.MUD_PALE, bevel=0.03)
-    radius, z = _skin(H + 2.1)
-    with r.placed(*at(angle, radius - 0.35), z, turn=turn):
-        r.box(0, 0.1, -0.4, 1.0, 0.95, 1.12, p.MUD_PALE, bevel=0.05)
-        r.box(0, -0.36, -0.05, 0.66, 0.08, 0.68, p.CEDAR, bevel=0.0, bottom=True)
-        for level in (0.1, 0.42):
-            r.box(0, -0.4, level, 0.6, 0.06, 0.07, p.BRONZE, bevel=0.0, bottom=True)
-    # Ends of beams stay in the dome. The workers stand on them when they repair the mud.
-    for row, (level, count) in enumerate(((0.62, 12), (1.42, 9), (2.12, 6))):
-        radius, z = _skin(H + level)
-        for k in range(count):
-            a = 360 * (k + 0.5 * (row % 2)) / count + 20
-            if abs((a - angle + 180) % 360 - 180) > 17:
-                with r.placed(*at(a, radius), turn=a):
-                    r.box(0.06, 0, z - 0.07, 0.42, 0.13, 0.13, p.CEDAR, bevel=0.0, bottom=True)
+    # A ladder leads from the top of the stair to the high hatch, where the grain goes in.
+    angle, sill = END - 4, H + 1.45
+    ground.ladder(r, (*at(angle, 3.86), H - 0.17), (*at(angle, 2.92), sill + 0.35), 0.5, 7)
+    with r.placed(*at(angle, 2.3), sill, turn=angle + 90):
+        r.box(0, 0, -0.14, 1.05, 1.0, 1.1, p.PLASTER, bevel=0.05)
+        r.box(0, -0.5, 0.06, 0.66, 0.08, 0.72, p.CEDAR, bevel=0.0, bottom=True)
+        for level in (0.2, 0.55):
+            r.box(0, -0.54, level, 0.6, 0.06, 0.07, p.BRONZE, bevel=0.0, bottom=True)
+    # The ends of beams under the edge. The stair needs its own side free.
+    for k in range(15):
+        a = 74 + 218 * k / 14
+        with r.placed(*at(a, R + 0.2), turn=a):
+            r.box(0.1, 0, H - 0.17, 0.6, 0.17, 0.15, p.CEDAR, bevel=0.0, bottom=True)
     x0, y0, x1, y1 = -5.7, 0.2, -2.15, 3.9
     roofs.flat(r, x0, y0, x1, y1, OH, (1, 0, 1, 1))
     columns.beam(r, (x0, PORCH), (x1, PORCH), 2.41, 0.2, 0.17)
@@ -129,22 +125,18 @@ def _roof(r):
         r.beam((x0 + 0.25 + k * 0.76, PORCH - 0.35, 2.64), (x0 + 0.25 + k * 0.76, y0, 2.64), 0.1, 0.1, p.CEDAR)
     roofs.floor(r, x0 - 0.1, PORCH - 0.45, x1 + 0.1, y0 - 0.44, 2.79, p.REED, 0.5)
     r.box((x0 + x1) / 2, (PORCH + y0) / 2 - 0.45, 2.69, x1 - x0 + 0.24, y0 - PORCH + 0.02, 0.09, p.REED[1], bevel=0.0, bottom=True)
-    goods.jar(r, -3.0, 3.1, OH + roofs.UP, 0.7)
-    r.box(-4.5, 2.2, OH + roofs.UP, 1.5, 1.9, 0.05, p.REED, bevel=0.0)
-    goods.heap(r, -4.5, 2.2, OH + roofs.UP + 0.05, 1.2, 1.5, 0.16)
-
-
-def _skin(z):
-    """The radius of the dome at the height z."""
-    for (r0, z0), (r1, z1) in zip(DOME, DOME[1:]):
-        if z0 <= z <= z1:
-            return r0 + (r1 - r0) * (z - z0) / (z1 - z0), z
-    return DOME[-1]
+    for k in range(3):
+        goods.jar(r, -5.2 + k * 0.6, 3.5, OH + roofs.UP, 0.7, color=p.CLAY if k % 2 else None)
+    goods.rug(r, -2.95, 2.1, OH + roofs.UP, 1.0, 1.8, signs=2)
+    r.box(-4.5, 1.7, OH + roofs.UP, 1.5, 1.7, 0.05, p.REED, bevel=0.0)
+    goods.heap(r, -4.5, 1.7, OH + roofs.UP + 0.05, 1.2, 1.5, 0.16)
 
 
 def _rooms(i):
     i.lathe(CX, CY, 1.12, [(R - 0.46, 0), (R * 0.6, 0.34), (R * 0.28, 0.66), (0.12, 0.78)], p.GRAIN, sides=16, wobble=0.015)
-    goods.bowl(i, CX - 0.9, CY - 0.9, 1.62, 0.4)
+    goods.basket(i, CX - 0.8, CY - 0.8, 1.68, 0.55, fill=[p.GRAIN[0]], count=0)
+    i.beam((CX + 0.5, CY - 1.3, 1.66), (CX + 1.3, CY - 0.2, 1.72), 0.05, 0.05, p.PALE_WOOD)  # a shovel
+    i.beam((CX + 0.5, CY - 1.3, 1.66), (CX + 0.32, CY - 1.55, 1.63), 0.3, 0.05, p.PALE_WOOD)
     goods.tablets(i, -4.95, 2.4, F, turn=90, w=1.7)
     for k in range(3):
         goods.jar(i, -4.4 + k * 0.72, 3.2, F, 0.85)
@@ -155,7 +147,7 @@ def _rooms(i):
 
 def _site(parts):
     one, two, three = parts
-    ground.marked(one, -5.7, -2.6, 4.9, 4.2, [(-5.4, PORCH), (-2.45, PORCH)], 0.1)
+    ground.marked(one, -5.7, -2.6, 4.9, 4.2, [(-5.4, PORCH), (-2.45, PORCH)], 0.1, bricks=(-5.3, 1.1), pile=(-4.7, 3.1), pit=(-3.9, -0.4))
     one.lathe(CX, CY, 0.02, [(R + 0.1, 0), (R + 0.05, 0.2), (R - 0.5, 0.2), (R - 0.55, 0)], p.STONE, sides=20, smooth=False, top=False)
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, ground.around(-5.7, -3.2, 4.9, 4.2, 0.4), 0.03)

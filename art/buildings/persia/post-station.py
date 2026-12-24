@@ -1,4 +1,4 @@
-"""The post station: a high gate with a running horse, three stalls with fresh horses, beds, bread and wine for the rider."""
+"""The post station: a high gate with painted horses, three stalls with fresh horses, beds, bread and wine for the rider."""
 
 from shared import columns, goods, ground, paint, palette as p, plants, roofs, walls
 
@@ -45,13 +45,17 @@ def _gate(b):
             for level in (0.35, 1.25, 2.1):
                 b.box(0.57, 0, level, 1.08, 0.13, 0.09, p.BRONZE, bevel=0.0, bottom=True)
     b.box(GX, Y0, GH - 0.02, 2 * GW + 1.75, 0.9, 0.24, p.CEDAR, bevel=0.024, bottom=True)
-    # The sign over the gate tells each rider from far what this house is.
-    b.box(GX, Y0, GH + 0.21, 2 * GW + 1.3, 0.5, 1.2, p.BLUE, bevel=0.024)
-    for z in (GH + 0.22, GH + 1.27):
-        b.box(GX, Y0, z, 2 * GW + 1.42, 0.62, 0.13, p.YELLOW, bevel=0.0, bottom=True)
-    paint.horse(b, GX, Y0 - 0.265, GH + 0.72, 0.92)
-    with b.placed(GX, Y0, 0, turn=180):
-        paint.horse(b, 0, -0.265, GH + 0.72, 0.92)
+    # Painted horses walk over the gate, so each rider knows from far what this house is.
+    wide = 2 * GW + 1.5
+    b.box(GX, Y0, GH + 0.21, wide, 0.66, 0.86, p.MUD, bevel=0.0)
+    for turn in (0, 180):
+        with b.placed(GX, Y0, GH + 0.27, turn=turn):
+            b.box(0, -0.33, 0, wide - 0.2, 0.05, 0.74, p.PLASTER, bevel=0.0, bottom=True)
+            for level in (0.0, 0.67):
+                b.box(0, -0.34, level, wide - 0.18, 0.06, 0.07, p.RED, bevel=0.0, bottom=True)
+            for k, coat in enumerate((p.CEDAR[1], p.SOOT, p.RED)):
+                paint.horse(b, -1.2 + k * 1.22, -0.362, 0.33, 0.56, color=coat)
+    roofs.flat(b, GX - wide / 2, Y0 - 0.33, GX + wide / 2, Y0 + 0.33, GH + 1.06, out=0.3, step=0.5)
 
 
 def _stable(b):
@@ -89,20 +93,26 @@ def _yard(b):
     b.box(5.0, -1.95, 0, 1.9, 0.42, 0.42, p.MUD_PALE, bevel=0.05)
     goods.heap(b, 1.6, -3.95, 0.02, 1.7, 1.0, 0.75, color=p.HAY)
     goods.jar(b, 1.35, 0.4, 0.02, 0.85)
-    goods.jar(b, 6.15, 0.35, 0.02, 0.8, color=p.CLAY)
+    goods.jar(b, 4.75, 0.35, 0.02, 0.8, color=p.CLAY)
 
 
 def _roof(r):
     roofs.flat(r, 0.9, 0.7, X, Y1, H, (1, 1, 1, 0))
     roofs.flat(r, -X, FRONT - 0.15, 0.9, Y1, STALL, (1, 0, 1, 1))
     columns.beam(r, (-X + 0.05, FRONT), (0.88, FRONT), STALL - 0.235, 0.26, 0.23)
-    # A small high room to watch the road.
+    # A small high room to watch the road. Its door opens on the roof.
     top, tower = H + roofs.UP, walls.rectangle(4.1, 2.2, 6.6, 4.7)
     plain = dict(w=0.6, h=0.7, z=0.8, bars=0)
-    walls.upper(r, tower, top - 0.01, 1.85, [[walls.window(0.75, **plain), walls.window(1.75, **plain)], [walls.window(1.25, **plain)], [walls.window(1.25, **plain)], [walls.window(1.25, **plain)]])
+    walls.upper(r, tower, top - 0.01, 1.85, [[walls.window(0.75, **plain), walls.window(1.75, **plain)], [walls.window(1.25, **plain)], [walls.window(1.25, **plain)], [walls.door(1.25, 0.8, 1.45, 0.02, leaf=None, step=False)]])
     roofs.flat(r, 4.1, 2.2, 6.6, 4.7, top + 1.84, out=0.34)
-    ground.ladder(r, (3.0, 3.4, top), (4.06, 3.4, top + 2.2), 0.45, 8)
-    goods.rug(r, 2.1, 2.2, top, 1.1, 1.8, signs=2)
+    ground.ladder(r, (6.35, -0.75, 0.02), (6.35, 0.38, 3.75), 0.45, 9)  # from the yard to the roof
+    goods.rug(r, 2.9, 3.6, top, 1.1, 1.8, turn=90, signs=2)
+    # The cloths of the horses dry in the wind.
+    for x in (1.3, 3.7):
+        r.rod((x, 1.5, top), (x, 1.5, top + 1.2), 0.05, p.CEDAR, sides=5)
+    r.rod((1.2, 1.5, top + 1.15), (3.8, 1.5, top + 1.15), 0.03, p.CEDAR, sides=4)
+    for k, tone in enumerate((p.RED, p.CREAM, p.BLUE)):
+        r.box(1.8 + k * 0.7, 1.5, top + 0.4, 0.58, 0.07, 0.8, tone, bevel=0.0, bottom=True)
     for k in range(4):
         r.rod((-6.1, 1.9 + k * 0.62, STALL + roofs.UP + 0.26), (-5.0, 1.9 + k * 0.62, STALL + roofs.UP + 0.26), 0.27, p.HAY, sides=8, end_color=p.HAY[1])
 

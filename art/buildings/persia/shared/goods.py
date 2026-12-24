@@ -126,6 +126,17 @@ def horn(part, x, y, z, size=0.3, turn=0.0, color=p.GOLD):
         part.box(0.6, 0, 0.0, 0.24, 0.2, 0.34, color, bevel=0.0)
 
 
+def balance(part, x, y, z, high=0.8, turn=0.0):
+    """Two pans of bronze on a beam. The treasury weighs its silver."""
+    with part.placed(x, y, z, turn=turn):
+        part.lathe(0, 0, 0, [(0.16, 0), (0.05, 0.07), (0.035, high)], p.BRONZE, sides=6, smooth=False)
+        part.beam((-0.42, 0, high - 0.05), (0.42, 0, high - 0.05), 0.05, 0.06, p.BRONZE)
+        for side in (-1, 1):
+            for k in (-1, 1):
+                part.rod((side * 0.4, 0, high - 0.05), (side * 0.4 + k * 0.13, 0, high * 0.42), 0.012, p.BRONZE, sides=3)
+            part.lathe(side * 0.4, 0, high * 0.36, [(0.07, 0), (0.18, 0.07), (0.14, 0.05)], p.GOLD, sides=8, smooth=False)
+
+
 # --- fire ----------------------------------------------------------------------------------------------
 
 
@@ -147,7 +158,7 @@ def oven(part, x, y, z, size=0.9, turn=0.0, flame=None):
         flames(flame, x, y, z + 0.61 * s, 0.26 * s)
 
 
-def dome_oven(part, x, y, z, size=1.3, turn=0.0, back=True):
+def dome_oven(part, x, y, z, size=1.3, turn=0.0):
     """A large oven of bricks with a round top and a mouth at -y. The bread bakes on its hot floor."""
     s = size
     with part.placed(x, y, z, turn=turn):

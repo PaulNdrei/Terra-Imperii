@@ -8,6 +8,7 @@ from shared import columns, goods, ground, paint, palette as p, roofs, walls
 X, H, F = 9.7, 3.3, 0.2
 COURT = 5.3
 GATE, HIGH = 3.0, 4.35  # half of the width of the gate block, and its height
+CORNER = 4.0  # the height of the rooms in the corners
 CORNERS = walls.rectangle(-X, -X, X, X)
 POSTS = [(x, s * COURT) for s in (-1, 1) for x in (-COURT, -1.75, 1.75, COURT)] + [(s * COURT, y) for s in (-1, 1) for y in (-1.75, 1.75)]
 ALTARS = (-3.15, 0.0, 3.15)
@@ -18,11 +19,11 @@ def build(m):
     b = m.body
     door = walls.door(X, 1.9, 2.6, F, leaves=2, sign=7)
     slots = [walls.window(u, 0.34, 0.8, 1.9) for u in (2.2, 17.2)]
-    walls.enclosure(b, CORNERS, H, [[door], slots, slots, slots], posts=3.3, step=2.4, blinds=[(0, u) for u in (4.4, 15.0, X - 2.1, X + 2.1)])
+    walls.enclosure(b, CORNERS, H, [[door], slots, slots, slots], posts=3.3, post_color=p.PLASTER, step=2.4, blinds=[(0, u) for u in (4.4, 15.0, X - 2.1, X + 2.1)])
     for u in (4.4, 15.0):
-        walls.blind(b, CORNERS[0], CORNERS[1], u, 1.25, 0.6, 1.15)
+        walls.blind(b, CORNERS[0], CORNERS[1], u, 0.6)
     for s in (-1, 1):
-        walls.post(b, CORNERS[0], CORNERS[1], X + s * 2.1, H, wide=1.2, out=0.3)
+        walls.post(b, CORNERS[0], CORNERS[1], X + s * 2.1, H, p.PLASTER, wide=1.2, out=0.3)
     with b.indoors():
         ground.paving(b, -X + 0.35, -X + 0.35, X - 0.35, X - 0.35, F, 1.9, p.EAVE)
         _inner_walls(b)
@@ -51,7 +52,7 @@ def _inner_walls(b):
 
 
 def _altar(b, x, y):
-    """Four steps, a basin with ash, and the fire. People go up at the back."""
+    """Four steps, a basin with ash, and the fire. The steps are the same on each side."""
     for k, (w, h) in enumerate(STEPS):
         b.box(x, y, F, w, w, h, p.PLASTER if k % 2 else p.CREAM, bevel=0.03)
     b.box(x, y, F + 1.43, 1.3, 1.3, 0.2, p.PLASTER, bevel=0.03, bottom=True)
@@ -67,22 +68,27 @@ def _altar(b, x, y):
 def _roof(r):
     c, edge = COURT, COURT - 0.22
     near = roofs.OUT - 0.14  # the sides end under the edge of the front and of the back
-    for s in (-1, 1):  # the front and the back, over the full width, and then the two sides between them
+    for s in (-1, 1):  # the front and the back between the corners, and then the two sides
         y0, y1 = sorted((s * edge, s * X))
-        roofs.flat(r, -X, y0, X, y1, H, (1, 1, 1, 1), step=1.05)
-        x0, x1 = sorted((s * edge, s * X))
+        roofs.flat(r, -edge, y0, edge, y1, H, (1, 0, 1, 0), step=1.05)
+        x0, x1 = y0, y1
         roofs.flat(r, x0, -edge + near, x1, edge - near, H - 0.012, (0, 1, 0, 1), step=1.05)
         columns.beam(r, (-c, s * c), (c, s * c), H - 0.235, 0.3, 0.23)
         columns.beam(r, (s * c, -c), (s * c, c), H - 0.23, 0.3, 0.22)
-    top = H + roofs.UP
-    for a, d in (((-X, -X), (-GATE, -X)), ((GATE, -X), (X, -X)), ((X, -X), (X, X)), ((X, X), (-X, X)), ((-X, X), (-X, -X))):
-        roofs.crown(r, a, d, top - 0.01, size=1.0)
+        for t in (-1, 1):  # the rooms in the corners stand higher, with their own battlements
+            u0, u1 = sorted((t * edge, t * X))
+            box = walls.rectangle(u0, y0, u1, y1)
+            walls.upper(r, box, H, CORNER - H)
+            roofs.flat(r, u0, y0, u1, y1, CORNER, step=1.05)
+            for i in range(4):
+                outer = i in (0 if s < 0 else 2, 1 if t > 0 else 3)
+                roofs.crown(r, box[i], box[(i + 1) % 4], CORNER + roofs.UP - 0.01, count=3 if outer else 2, size=0.95, trim=p.BLUE if i == 0 else None)
     gate = walls.rectangle(-GATE, -X - 0.3, GATE, -6.6)
     walls.upper(r, gate, H, HIGH - H, [[], [], [], []])
     paint.band(r, -GATE + 0.3, GATE - 0.3, -X - 0.32, H + 0.35, 0.5, 9)
     roofs.flat(r, -GATE, -X - 0.3, GATE, -6.6, HIGH)
     for i in (0, 1, 3):  # the side to the court has none
-        roofs.crown(r, gate[i], gate[(i + 1) % 4], HIGH + roofs.UP - 0.01, size=1.0)
+        roofs.crown(r, gate[i], gate[(i + 1) % 4], HIGH + roofs.UP - 0.01, size=1.0, trim=p.BLUE if i == 0 else None)
 
 
 def _rooms(i):
@@ -123,11 +129,10 @@ def _rooms(i):
 def _site(parts):
     one, two, three = parts
     ground.marked(one, -X, -X, X, X, POSTS[::2], 0.15)
-    rooms = [(COURT, H), (-COURT, H)]
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, ground.around(-X, -X, X, X, 0.3), 0.03)
         ground.brick_walls(part, CORNERS, H, share, [(0, X - 1.05, X + 1.05)], bay=2.8, row=0.66)
-        for x, _ in rooms:
+        for x in (COURT, -COURT):
             for s in (-1, 1):
                 a, c = sorted((s * (COURT + 0.2), s * (X - 0.4)))
                 ground.brick_walls(part, [(x + 0.14, a), (x + 0.14, c)], H, share, closed=False, thick=0.28, bay=2.4, row=0.82)

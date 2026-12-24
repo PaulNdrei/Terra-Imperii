@@ -50,33 +50,37 @@ def bracket(part, x, y, z, r, turn=0.0, color=p.CEDAR):
         part.box(0, 0, r * 0.9, r * 6, r * 2, r * 1.1, color, bevel=0.024, bottom=True)
 
 
+BULLS = 4.65  # the height of a capital with bulls, for a column with the radius 1
+
+
 def bulls(part, x, y, z, r, turn=0.0, coat=p.CREAM):
-    """Two kneeling bulls, back to back along x. The beam lies in the saddle between their necks, at z + r * 3.4."""
+    """Two kneeling bulls, back to back. They look away from the beam, and it lies on their backs at z + r * BULLS."""
     part.lathe(x, y, z, [(r * 0.86, 0), (r * 1.2, r * 0.45), (r * 0.95, r * 0.6), (r * 1.3, r * 1.1)], p.YELLOW, sides=7, smooth=False)
     k = r / 0.2
     tone = part.pick(coat, 0.01)
-    with part.placed(x, y, z + r * 1.05, turn=turn, scale=k):
-        part.box(0, 0, 0, 0.72, 0.36, 0.47, tone, bevel=0.0, bottom=True)
+    with part.placed(x, y, z + r * 1.05, turn=turn + 90, scale=k):
+        part.box(0, 0, 0, 0.66, 0.42, 0.72, tone, bevel=0.0, bottom=True)
         for side in (-1, 1):
             with part.placed(0, 0, 0, turn=0 if side > 0 else 180):
-                chest = [[(a, -w, b), (a, w, b), (c, w, d), (c, -w, d)] for a, b, c, d, w in ((0.3, 0.0, 0.3, 0.5, 0.18), (0.55, 0.04, 0.46, 0.62, 0.17), (0.66, 0.24, 0.5, 0.78, 0.11))]
+                chest = [[(a, -w, b), (a, w, b), (c, w, d), (c, -w, d)] for a, b, c, d, w in ((0.3, 0.0, 0.3, 0.7, 0.2), (0.52, 0.04, 0.4, 0.8, 0.19), (0.68, 0.36, 0.42, 0.9, 0.13))]
                 part.loft([ring[::-1] for ring in chest][::-1], lambda *_: tone, smooth=False, bottom=True)
-                part.box(0.52, 0, 0.3, 0.2, 0.37, 0.09, p.BLUE, bevel=0.0, bottom=True)  # a collar
-                with part.placed(0.6, 0, 0.72, roll=38):
-                    part.box(0.13, 0, -0.1, 0.36, 0.2, 0.19, tone, bevel=0.024, bottom=True, taper=0.86)
-                    part.box(0.3, 0, -0.09, 0.05, 0.15, 0.12, p.DARK_STONE, bevel=0.0, bottom=True)
+                part.box(0.5, 0, 0.36, 0.26, 0.4, 0.09, p.BLUE, bevel=0.0, bottom=True)  # a collar
+                with part.placed(0.6, 0, 0.8, roll=52):  # the head looks down at the people
+                    part.box(0.16, 0, -0.13, 0.42, 0.28, 0.24, tone, bevel=0.024, bottom=True, taper=0.86)
+                    part.box(0.37, 0, -0.12, 0.09, 0.23, 0.17, p.DARK_STONE, bevel=0.0, bottom=True)
+                    for s in (-1, 1):
+                        part.box(0.13, s * 0.125, 0.02, 0.07, 0.045, 0.07, p.SOOT, bevel=0.0)
                 for s in (-1, 1):
-                    part.rod((0.55, s * 0.08, 0.82), (0.6, s * 0.2, 0.93), 0.034, p.GOLD, sides=4)
-                    part.rod((0.6, s * 0.2, 0.93), (0.68, s * 0.17, 1.03), 0.032, p.GOLD, sides=4, radius_b=0.008)
-                    part.beam((0.5, s * 0.12, 0.76), (0.5, s * 0.27, 0.74), 0.09, 0.05, tone)
-                    part.beam((0.5, s * 0.13, 0.12), (0.74, s * 0.13, 0.07), 0.09, 0.12, tone)  # a bent leg
-                    part.beam((0.72, s * 0.13, 0.05), (0.52, s * 0.13, -0.06), 0.075, 0.075, tone)
+                    part.rod((0.56, s * 0.1, 0.86), (0.6, s * 0.28, 0.92), 0.045, p.GOLD, sides=4)
+                    part.rod((0.6, s * 0.28, 0.92), (0.68, s * 0.27, 1.07), 0.042, p.GOLD, sides=4, radius_b=0.008)
+                    part.beam((0.55, s * 0.12, 0.78), (0.55, s * 0.33, 0.72), 0.1, 0.05, tone)
+                    part.beam((0.5, s * 0.14, 0.12), (0.78, s * 0.14, 0.1), 0.1, 0.15, tone)  # a bent leg
 
 
 def column(part, x, y, z, h, r=0.15, turn=0.0, rich=False, painted=None, color=p.CEDAR, square=True, sides=10, rows=None):
     """A whole column of the height h. turn 0 means that the beam over it runs along x."""
     foot = base(part, x, y, z, r, square=square)
-    top = r * 3.4 if rich else r * 2
+    top = r * BULLS if rich else r * 2
     shaft(part, x, y, z + foot, h - foot - top, r, color, sides=sides, painted=painted, rows=rows)
     if rich:
         bulls(part, x, y, z + h - top, r, turn)

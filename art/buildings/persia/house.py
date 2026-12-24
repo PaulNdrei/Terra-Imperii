@@ -40,7 +40,7 @@ def _yard(b, flame):
     b.box(-1.5, BACK - 0.95, 0, 4.7, 1.85, 0.09, p.MUD_PALE, bevel=0.03)
     b.box(-3.0, BACK - 0.3, 0.09, 1.7, 0.44, 0.38, p.MUD, bevel=0.05)  # the bench of the porch
     goods.oven(b, -2.95, -3.1, 0.02, 0.95, turn=40, flame=flame)
-    plants.fruit_tree(b, 0.05, -3.2, 0.02, 1.15, fruit=p.FIG, count=6)
+    plants.fruit_tree(b, 0.18, -3.2, 0.02, 0.7, fruit=p.FIG, tall=2.0, count=6)
     goods.jar(b, 0.6, -0.85, 0.09, 0.8)
     goods.jar(b, 0.62, -0.25, 0.09, 0.7, color=p.CLAY)
     goods.basket(b, -2.05, -3.45, 0.02, 0.45, fill=p.BREAD, count=4)
@@ -60,11 +60,12 @@ def _roof(r):
         y = PORCH - 0.3 + k * 0.355
         r.box(-1.52, y + 0.05, 2.512 + k * 0.018, 4.8, 0.36, 0.09, p.REED, bevel=0.0, bottom=True)
     top = H + roofs.UP
-    goods.rug(r, -2.3, 2.7, top, 1.5, 2.1, turn=90, signs=2)
-    r.box(-3.5, 2.7, top, 0.3, 0.8, 0.16, p.WOOL[1], bevel=0.05)
+    # On summer nights the family sleeps on the roof, under a striped cloth.
+    roofs.awning(r, -3.3, 1.9, -1.2, 3.5, top, 1.5, cloth=(p.RED, p.CREAM))
+    goods.rug(r, -2.2, 2.7, top, 1.3, 1.9, turn=90, signs=1)
     r.box(2.5, -2.6, top, 1.9, 1.4, 0.05, p.REED, bevel=0.0)
-    for k in range(20):
-        r.lump(1.85 + (k % 5) * 0.32, -3.05 + (k // 5) * 0.3, top + 0.045, (0.2, 0.2, 0.09), p.FIG if k % 5 < 3 else p.QUINCE, sides=5, small=True)
+    for k in range(12):
+        r.lump(1.9 + (k % 4) * 0.4, -3.0 + (k // 4) * 0.4, top + 0.045, (0.28, 0.28, 0.11), p.FIG if k % 4 < 2 else p.QUINCE, sides=5, small=True)
     goods.pot(r, 3.3, 3.5, top, 0.45)
     goods.pot(r, 2.75, 3.7, top, 0.36, color=p.PALE_CLAY)
 
@@ -75,7 +76,7 @@ def _rooms(i):
         goods.loaf(i, -3.05, 2.1 + k * 0.36, F + 0.62, 0.28, kind=k)
     goods.rug(i, -1.3, 2.6, F, 1.2, 1.9, signs=2)
     goods.stool(i, -0.2, 3.2, F, turn=75, seat=p.BLUE)
-    goods.shelf(i, -1.6, 3.83, F, 1.5, 1.35, goods=lambda q, x, y, z, n: goods.pot(q, x, y, z, 0.25, color=None if n % 3 else p.BLUE))
+    goods.shelf(i, -1.6, 3.83, F, 1.5, 1.35, goods=lambda q, x, y, z, n: goods.pot(q, x, y, z, 0.25, color=None if n % 3 else p.PALE_CLAY))
     goods.jar(i, -3.3, 3.65, F, 0.8)
     for x, tone in ((1.95, p.BLUE), (3.1, p.RED)):
         goods.bed(i, x, 3.0, F, blanket=tone, w=0.88, length=1.8)

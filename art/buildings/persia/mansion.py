@@ -35,7 +35,7 @@ def build(m):
     _rooms(m.interior, m.flame)
     m.marker("Door", 0, Y0 - 1.6, 0)
     m.work((6.5, -1.75, F, 90), (0, 2.3, F, 0), (-6.3, -1.4, F, 0), (0.0, 5.3, F, -90), (-3.0, -5.2, 0.02, 180))
-    m.beds((-7.55, 5.4, F), (7.55, 5.4, F), (-7.6, 1.3, F, 90))
+    m.beds((-7.55, 5.4, F), (7.55, 5.4, F), (-7.45, 1.3, F, 90))
     m.marker("Store", 3.3, 5.5, F)
     _site(m.stages)
 
@@ -84,24 +84,24 @@ def _roof(r):
     plain = dict(w=0.5, h=0.6, z=0.42, bars=1)
     for s in (-1, 1):
         a, c = sorted((s * IN, s * X))
-        roofs.flat(r, a, 0, c, Y1, H, (0, s > 0, 1, s < 0), step=0.85)
+        roofs.flat(r, a, 0, c, Y1, H, (0, s > 0, 1, s < 0), step=0.85, wall=p.PLASTER)
         box = walls.rectangle(a, Y0, c, 0)
         walls.upper(r, box, H, TOWER - H, [[walls.window(1.3, **plain), walls.window(2.6, **plain)]], color=p.PLASTER)
-        roofs.flat(r, a, Y0, c, 0, TOWER, (1, 1, 1, 1), step=0.8)
+        roofs.flat(r, a, Y0, c, 0, TOWER, (1, 1, 1, 1), step=0.8, wall=p.PLASTER)
         paint.band(r, a + 0.25, c - 0.25, Y0 - 0.02, H + 0.02, 0.32, 6)
-    roofs.flat(r, -IN, BACK, IN, Y1, H, (0, 0, 1, 0), step=0.85)
+    roofs.flat(r, -IN, BACK, IN, Y1, H, (0, 0, 1, 0), step=0.85, wall=p.PLASTER)
     wide = dict(plain, w=0.9, z=0.95)
     hall = walls.rectangle(-IN, 0, IN, BACK)
     walls.upper(r, hall, H, HALL - H, [[], [walls.window(2.2, **wide)], [walls.window(u, **wide) for u in (2.4, 7.0)], [walls.window(2.2, **wide)]], color=p.PLASTER)
-    roofs.flat(r, -IN, 0, IN, BACK, HALL, step=0.85)
+    roofs.flat(r, -IN, 0, IN, BACK, HALL, step=0.85, wall=p.PLASTER)
     # The porch: a beam on the backs of the bulls, and a painted board on it.
     columns.beam(r, (-IN + 0.02, FRONT[0][1]), (IN - 0.02, FRONT[0][1]), PORCH, 0.34, 0.24)
-    roofs.flat(r, -IN + 0.01, Y0 + 0.2, IN - 0.01, 0.0, PORCH + 0.24, (1, 0, 0, 0))
+    roofs.flat(r, -IN + 0.01, Y0 + 0.2, IN - 0.01, 0.0, PORCH + 0.24, (1, 0, 0, 0), wall=p.CEDAR[1])
     top = H + roofs.UP
     goods.rug(r, -6.5, 4.6, top, 1.7, 2.6, signs=3)
     for y in (3.6, 5.6):
         r.rod((-7.2, y, top + 0.12), (-5.8, y, top + 0.12), 0.12, p.BLUE, sides=8, end_color=p.YELLOW)
-    roofs.awning(r, 5.5, 2.9, 7.9, 5.6, top, 1.75)
+    roofs.awning(r, 5.5, 2.9, 7.9, 5.6, top, 1.75, cloth=(p.BLUE, p.CREAM))
     goods.rug(r, 6.7, 4.2, top, 1.6, 2.2, color=p.BLUE, inner=p.RED, signs=2)
     goods.table(r, 6.7, 4.2, top + 0.02, 0.9, 0.6, 0.4)
     goods.bowl(r, 6.7, 4.2, top + 0.42, 0.34, fill=p.POMEGRANATE[0])
@@ -122,7 +122,7 @@ def _rooms(i, flame):
     for k in range(4):
         goods.tablet(i, -6.75 + k * 0.28, -2.3, F + 0.7, turn=k * 9)
     goods.tablets(i, -8.0, -1.7, F, turn=90, w=1.5)
-    goods.bed(i, -7.4, 1.3, F, turn=90, blanket=p.GREEN)
+    goods.bed(i, -7.3, 1.3, F, turn=90, blanket=p.GREEN, length=1.7)
     goods.rug(i, -6.6, 2.5, F, 1.9, 0.9)
     goods.bed(i, -7.55, 5.2, F, blanket=p.BLUE)
     goods.rug(i, -6.1, 5.0, F, 1.1, 1.8, color=p.BLUE, inner=p.RED, signs=2)
@@ -147,7 +147,7 @@ def _rooms(i, flame):
 
 def _site(parts):
     one, two, three = parts
-    ground.marked(one, -X, -6.0, X, Y1, [*FRONT, *INNER], 0.19)
+    ground.marked(one, -X, -6.0, X, Y1, [*FRONT, *INNER], 0.19, bricks=(-7.4, 0.6), pile=(5.6, 4.4), pit=(6.4, -0.6))
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, ground.around(-X, -6.0, X, Y1, 0.4), 0.03, soft=1)
         ground.brick_walls(part, CORNERS, H, share, [(2, IN - 0.95, IN + 0.95)], bay=2.4, row=0.62)

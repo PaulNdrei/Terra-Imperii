@@ -101,11 +101,11 @@ def _pavilion(b):
 def _roof(r):
     columns.beam(r, (-PX, FRONT[0][1]), (PX, FRONT[0][1]), PH, 0.32, 0.22)
     paint.lozenges(r, -PX + 0.1, PX - 0.1, FRONT[0][1] - 0.17, PH + 0.02, 0.18, size=0.36)
-    roofs.flat(r, -PX, PY0 + 0.15, PX, PY1, PH + 0.22)
+    roofs.flat(r, -PX, PY0 + 0.15, PX, PY1, PH + 0.22, wall=p.CEDAR[1])
     r.box(0, (PY0 + PY1) / 2 + 1.3, PH - 0.12, 2 * PX, 0.3, 0.35, p.CEDAR, bevel=0.0, bottom=True)
     for s in (-1, 1):
         r.box(s * (PX - 0.16), (PY0 + PY1) / 2 + 0.6, PH - 0.11, 0.3, 2.4, 0.345, p.CEDAR, bevel=0.0, bottom=True)
-    roofs.flat(r, -GATE - 0.6, Y0 - 0.6, GATE + 0.6, Y0 + 0.6, 2.96, out=0.3)
+    roofs.flat(r, -GATE - 0.6, Y0 - 0.6, GATE + 0.6, Y0 + 0.6, 2.96, out=0.3, wall=p.CEDAR[1])
 
 
 def _rooms(i):

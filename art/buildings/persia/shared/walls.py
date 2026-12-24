@@ -35,7 +35,7 @@ def _dress(part, holes, thick):
             form(part, o, thick, **style)
 
 
-def enclosure(part, corners, height, holes, outside=p.MUD, inside=None, thick=THICK, step=1.6, foot=p.MUD_DARK, posts=0.0, blinds=()):
+def enclosure(part, corners, height, holes, outside=p.MUD, inside=None, thick=THICK, step=1.6, foot=p.MUD_DARK, posts=0.0, blinds=(), post_color=None):
     """Outer walls around a room. holes has a list for each side. posts is the distance between the flat posts, or 0 for none.
 
     blinds holds (side, place) of each blind window, so that no post stands before it.
@@ -52,7 +52,7 @@ def enclosure(part, corners, height, holes, outside=p.MUD, inside=None, thick=TH
                     middle = part.frame @ Vector((o.u, thick * 0.7, o.z + o.h / 2))
                     part.windows.append((middle, part.frame.to_3x3() @ Vector((0, -1, 0)), o.w, o.h))
         if posts:
-            _posts(part, a, b, height, [(o.u, o.w) for o in own] + [(u, 0.7) for side, u in blinds if side == i], posts, outside)
+            _posts(part, a, b, height, [(o.u, o.w) for o in own] + [(u, 0.7) for side, u in blinds if side == i], posts, post_color or outside)
 
 
 def _posts(part, a, b, height, taken, step, color):
@@ -71,15 +71,13 @@ def post(part, a, b, u, height, color=p.MUD, wide=0.62, out=0.13, z=0.0):
         part.box(u, -out, 0, wide * 0.5, 0.12, height - 0.2, color, bevel=0.024)
 
 
-def blind(part, a, b, u, z, w=0.5, h=1.0, frame=p.PLASTER, deep=p.MUD_DARK):
-    """A window that is closed: two frames, one in the other, around a dark field."""
+def blind(part, a, b, u, z, w=0.6, h=2.2, rim=p.MUD_PALE, deep=p.MUD_DARK):
+    """A niche with two steps, in the color of its wall. It has no sill and no white frame, so nobody takes it for a window."""
     with part.along(a, b, z):
         for x in (-1, 1):
-            part.box(u + x * (w / 2 + 0.07), 0, 0, 0.14, 0.16, h, frame, bevel=0.0, bottom=True)
-            part.box(u + x * (w / 2 - 0.05), 0, 0, 0.1, 0.09, h, frame, bevel=0.0, bottom=True)
-        part.box(u, 0, h - 0.012, w + 0.42, 0.2, 0.13, frame, bevel=0.0, bottom=True)
-        part.box(u, 0, -0.09, w + 0.36, 0.2, 0.1, frame, bevel=0.0, bottom=True)
-        part.box(u, 0, 0.01, w - 0.18, 0.036, h - 0.03, deep, bevel=0.0, bottom=True)
+            part.box(u + x * w / 2, 0, 0, 0.14, 0.13, h, rim, bevel=0.0, bottom=True)
+        part.box(u, 0, h - 0.012, w + 0.14, 0.14, 0.14, rim, bevel=0.0, bottom=True)
+        part.box(u, 0, 0.01, w - 0.14, 0.036, h - 0.03, deep, bevel=0.0, bottom=True)
 
 
 def partition(part, a, b, height, holes=(), thick=0.28, step=1.8, bands=None):

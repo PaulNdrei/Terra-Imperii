@@ -5,16 +5,16 @@ from kit.palette import rgb
 # Walls and floors
 MUD = rgb("D6B98C")
 MUD_PALE = rgb("DFC69D")
-MUD_DARK = rgb("BF9F72")
+MUD_DARK = rgb("B28E62")
 PLASTER = rgb("EADFC6")
 GRAY_GREEN = rgb("A9B49A")
 GREEN_DARK = rgb("8F9C82")
 RED_FLOOR = [rgb(c) for c in ("A9503F", "A24A3A", "B15745")]
-ROOF = [rgb(c) for c in ("CDB188", "C7AA80", "D3B990")]
+ROOF = [rgb(c) for c in ("BFA278", "B4966C", "C9AE84", "AD9069")]
 EAVE = rgb("E2CCA4")
 CUT = rgb("B8925F")  # the top of a wall, seen when the roof is hidden
 BRICKS = [rgb(c) for c in ("CBA877", "C09C6C", "D5B587", "B99466")]
-EARTH = [rgb(c) for c in ("C8AA7C", "BE9F70", "D0B488")]
+EARTH = [rgb(c) for c in ("B8936A", "AE8860", "C19D74")]
 SOIL = [rgb(c) for c in ("8F6A47", "9A7450")]
 
 # Stone

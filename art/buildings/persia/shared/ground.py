@@ -66,21 +66,26 @@ def ladder(part, foot, head, width=0.46, steps=7):
 # --- the building site -----------------------------------------------------------------------------------
 
 
-def marked(part, x0, y0, x1, y1, bases=(), r=0.15):
-    """Stakes and ropes, bricks that dry in the sun, a pit of mud, and the first stones of the columns."""
+def marked(part, x0, y0, x1, y1, bases=(), r=0.15, bricks=None, pile=None, pit=None):
+    """Stakes and ropes, bricks that dry in the sun, a pit of mud, and the first stones of the columns.
+
+    bricks, pile and pit are their places, for a site where a stone stands in the usual place.
+    """
     yard(part, around(x0, y0, x1, y1, 0.5), 0.03)
     stages.marked(part, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, pile=False, earth=False)
     x, y, w, d = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
+    bx, by = bricks or (x - w * 0.22, y - d * 0.12)
     for i in range(5):
         for j in range(3):
-            part.box(x - w * 0.22 + i * 0.42, y - d * 0.12 + j * 0.3, 0.03, 0.34, 0.2, 0.12, p.BRICKS, bevel=0.0, jitter=0.02)
+            part.box(bx + i * 0.42, by + j * 0.3, 0.03, 0.34, 0.2, 0.12, p.BRICKS, bevel=0.0, jitter=0.02)
+    hx, hy = pile or (x + w * 0.2, y + d * 0.14)
     for k in range(12):
-        part.box(x + w * 0.2 + (k % 4) * 0.36, y + d * 0.14, 0.03 + (k // 4) * 0.16, 0.34, 0.5, 0.15, p.BRICKS, bevel=0.0, jitter=0.015)
-    px, py = x + w * 0.18, y - d * 0.2
+        part.box(hx + (k % 4) * 0.36, hy, 0.03 + (k // 4) * 0.16, 0.34, 0.5, 0.15, p.BRICKS, bevel=0.0, jitter=0.015)
+    px, py = pit or (x + w * 0.18, y - d * 0.2)
     part.lathe(px, py, 0.02, [(0.8, 0), (0.74, 0.15), (0.6, 0.16), (0.52, 0.07)], p.EARTH, sides=11, smooth=False, top=False, wobble=0.04)
     part.lathe(px, py, 0.03, [(0.58, 0.05), (0.15, 0.08)], p.SOIL, sides=11)
-    for bx, by in bases:
-        columns.base(part, bx, by, 0.03, r)
+    for cx, cy in bases:
+        columns.base(part, cx, cy, 0.03, r)
 
 
 def brick_walls(part, corners, height, share=1.0, doors=(), thick=0.4, bay=1.7, row=0.55, closed=True):

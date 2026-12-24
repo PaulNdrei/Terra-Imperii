@@ -56,6 +56,11 @@ window.spanish = {
     "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",
   "visitor.alt":
     "Una mujer de azul llega al almacén y espera en la puerta. Se abre una página con sus palabras y tres respuestas: darles la bienvenida, regalar un tronco o echarlos.",
+  "defend.title": "Defiende tu casa",
+  "defend.text":
+    "Cuando una disputa acaba en pelea, antes te avisa un mensajero. Llama a tu gente y dirígela, o toma tú la espada. También puedes ceder, y los soldados se van a casa.",
+  "defend.alt":
+    "Dos personas luchan con espadas y escudos junto al pueblo. Una ataca y la otra levanta el escudo.",
   "achievements.title": "Gana a tu manera",
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",
@@ -82,7 +87,7 @@ window.spanish = {
   "peoples.text":
     "Del antiguo Egipto a Malí y los aztecas: 3500 años de ciudades, antes de las armas de fuego. Cada pueblo vive, construye y trabaja a su manera.",
   "war.title": "La guerra es una herramienta",
-  "war.text": "Primero se habla y se comercia. Si eso falla, puede haber guerra, pero nunca es la meta.",
+  "war.text": "Primero se habla y se comercia. Si te niegas a todo, pueden venir soldados. Quien responde nunca necesita luchar.",
   "saves.title": "Ciudades guardadas",
   "saves.text": "Cierra el juego y vuelve a la misma ciudad.",
   "year.title": "El mismo pueblo, con otra luz",

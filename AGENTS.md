@@ -28,7 +28,7 @@ Use the `make-change` skill for every change. `bun run next-issue` gives you the
 | `test/measure/`        | A city with many people, and the program that measures the rules in it.                |
 | `docs/architecture.md` | How the parts of `src` work together, and each place of a new good or building.        |
 | `docs/look.md`         | The style, with pictures to compare. Read it before a change that a player sees.       |
-| `docs/civilizations/`  | Facts and sources for ten civilizations. Read one before you make a thing for it.      |
+| `docs/civilizations/`  | Facts and sources for thirteen civilizations. Read one before you make a thing for it. |
 | `docs/setup.md`        | How to prepare a computer or a cloud machine.                                          |
 
 Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only the line `@AGENTS.md`. Read only the one of the folder that you change.

@@ -27,7 +27,7 @@ float blink(int row) {
 	vec3 colors = texelFetch(bones, ivec2(BONE_TEXELS + 1, row), 0).rgb + 3.0 * texelFetch(bones, ivec2(BONE_TEXELS + 2, row), 0).rgb;
 	float own = fract(dot(colors, vec3(12.99, 78.23, 37.72)));
 	float moment = mod(TIME + own * 30.0, 3.4 + own * 2.6);
-	return smoothstep(0.0, 0.05, moment) * (1.0 - smoothstep(0.10, 0.18, moment));
+	return smoothstep(0.0, 0.02, moment) * (1.0 - smoothstep(0.12, 0.15, moment));
 }
 
 void vertex() {

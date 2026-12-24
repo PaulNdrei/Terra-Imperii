@@ -12,6 +12,7 @@ varying float leaf;
 varying float cloud;
 varying vec3 turned;
 varying float mist;
+varying flat vec2 sight;
 // The light of a lamp is on the ground, so the top of a tree gets less of it.
 varying float lamp_part;
 // 1 for a tree that loses its leaves in winter.
@@ -68,7 +69,8 @@ void vertex() {
 #else
 	VERTEX *= grown(INSTANCE_CUSTOM.a);
 #endif
-	VERTEX *= is_low ? untrodden(root.xz) : 1.0;
+	VERTEX *= (is_low ? untrodden(root.xz) : 1.0) * drawn(root.xz);
+	sight = sight_at(root.xz);
 	float any = any_of(root);
 	float is_limb = step(0.14, UV.y) * step(UV.y, 0.18);
 	float bare = falls * winter() * (1.0 - is_limb);
@@ -170,7 +172,7 @@ void fragment() {
 	ALBEDO = seen(paint);
 	ROUGHNESS = 1.0;
 	EMISSION = paint * lamp_light(place.xz) * lamp_part;
-	FOG = haze(place, CAMERA_POSITION_WORLD, mist);
+	FOG = haze_of(place, CAMERA_POSITION_WORLD, mist, sight);
 }
 
 void light() {

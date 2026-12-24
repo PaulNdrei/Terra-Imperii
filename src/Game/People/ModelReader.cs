@@ -35,16 +35,16 @@ internal static class ModelReader
         (T)scene.FindChildren(name, typeof(T).Name, true, false).First();
 
     /// <summary>The numbers that the art script left in the file.</summary>
-    public static Dictionary Facts(Node node)
+    public static Dictionary Facts(Node node, string name = "options")
     {
         foreach (var one in node.FindChildren("*", string.Empty, true, false).Prepend(node))
         {
-            if (one.HasMeta("extras") && one.GetMeta("extras").AsGodotDictionary() is { } facts && facts.ContainsKey("options"))
+            if (one.HasMeta("extras") && one.GetMeta("extras").AsGodotDictionary() is { } facts && facts.ContainsKey(name))
             {
                 return facts;
             }
         }
-        throw new InvalidDataException("A model file does not say what its people can wear. Run `bun run people`.");
+        throw new InvalidDataException($"A model file has no {name}. Run `bun run people` or `bun run animals`.");
     }
 
     /// <summary>`order` gives the number of our bone for each bone of the engine.</summary>

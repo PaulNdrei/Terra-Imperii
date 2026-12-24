@@ -264,7 +264,11 @@ public sealed class PeopleWishTests
     public void Nobody_wishes_for_a_building_that_the_city_must_learn_first()
     {
         var town = Quarter(4, isSkilled: false);
+        var before = GC.GetAllocatedBytesForCurrentThread();
         Assert.Equal([BuildingType.Well], PeopleWishes.Find(town.World).Select(wish => wish.Build));
+
+        // It must not try each place of the quarter, because all of them would be refused.
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1_000_000);
         Learn(town);
         Assert.Contains(BuildingType.Market, PeopleWishes.Find(town.World).Select(wish => wish.Build));
     }

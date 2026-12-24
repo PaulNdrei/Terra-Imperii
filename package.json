@@ -11,6 +11,7 @@
     "blender": "bun scripts/run-tool.ts blender",
     "dotnet": "bun scripts/run-tool.ts dotnet",
     "play": "bun scripts/play.ts",
+    "animals": "bun scripts/run-tool.ts blender -b --factory-startup -P art/animals/build.py --",
     "people": "bun scripts/run-tool.ts blender -b --factory-startup -P art/people/build.py --",
     "capture": "bun scripts/capture.ts",
     "showcase": "bun scripts/showcase.ts",

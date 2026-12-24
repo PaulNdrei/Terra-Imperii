@@ -40,8 +40,8 @@ def lie_down(skeleton, seconds=3.4):
     trunk = ("z", "pitch", "roll", "twist", "bend", "side")
     keys = [
         (0.0, zero | dict.fromkeys(trunk, 0) | STAND),
-        (0.55, {"low": 34, "top": 30, "head": 12, "z": -0.03, "bend": 9, "FL.z": 0, "FL.y": -0.02, "FR.y": 0.03, "FL.heel": 0, "FL.fold": 0, "HL.y": 0.03, "HR.y": -0.035, "HL.heel": 0, "HR.heel": 0}),
-        (0.90, lift("FL", 0.10) | {"z": -0.09, "pitch": 7, "FR.z": 0, "FR.heel": 0, "FR.fold": 0, "FR.y": 0.03}),
+        (0.55, {"low": 34, "top": 30, "head": 12, "z": -0.03, "bend": 9, "FL.z": 0, "FL.y": -0.02, "FR.y": 0.06, "FL.heel": 0, "FL.fold": 0, "HL.y": 0.03, "HR.y": -0.035, "HL.heel": 0, "HR.heel": 0}),
+        (0.90, lift("FL", 0.10) | {"z": -0.09, "pitch": 7, "FR.z": 0, "FR.heel": 0, "FR.fold": 0, "FR.y": 0.06}),
         (1.35, lift("FR", 0.05) | lift("FL", 0.02) | {"z": end["z"] * 0.52, "pitch": 21, "bend": 8, "low": 14, "top": 20, "head": 6, "HL.y": 0.03, "HR.y": -0.035, "HL.z": 0, "HR.z": 0, "HL.heel": 0, "HR.heel": 0, "HL.x": 0, "HR.x": 0, "HL.out": 0, "HR.out": 0, "roll": 1}),
         (1.50, {"HL.z": 0.012, "HR.z": 0, "HL.y": 0.02}),
         (1.70, front | {"HR.z": 0.012, "HR.y": -0.045, "z": end["z"] * 0.62, "pitch": 22}),
@@ -66,19 +66,19 @@ def rest(skeleton, seconds=8.0):
     return make("Rest", seconds, at)
 
 
-def stand_up(skeleton, seconds=2.3):
+def stand_up(skeleton, seconds=2.6):
     start = lying_of(skeleton)
     front = {key: value for key, value in start.items() if key[0] == "F"}
     kneel = {key: value for key, value in front.items() if not key.startswith("FL")}
     keys = [
         (0.0, start),
-        (0.40, front | {"low": 26, "top": 22, "head": 8, "pitch": 5, "z": start["z"] + 0.01, "HL.z": start["HL.z"] + 0.03, "HR.z": start["HR.z"] + 0.03}),
-        (0.62, {"HL.y": 0.0, "HL.z": 0.05, "HL.heel": 0, "HL.x": 0, "HL.out": 0, "HR.y": -0.05, "HR.z": 0.05, "HR.heel": 0, "HR.x": 0, "HR.out": 0, "roll": 2, "twist": 0}),
-        (0.76, {"HL.z": 0, "HR.z": 0, "HL.y": 0.0, "HR.y": -0.05}),
-        (1.20, front | {"z": start["z"] * 0.52, "pitch": 24, "low": 10, "top": 18, "roll": 0, "side": 0, "bend": 8}),
-        (1.55, kneel | {"FL.y": -0.06, "FL.z": 0.05, "FL.heel": 0, "FL.fold": 40, "FL.x": 0, "FL.out": 0, "z": -0.12, "pitch": 10}),
-        (1.70, {"FL.z": 0, "FL.fold": 0, "FL.y": -0.02, "FL.heel": 0}),
-        (1.88, {"FR.z": 0.05, "FR.fold": 40, "FR.heel": 0, "FR.x": 0, "FR.out": 0, "FR.y": 0.03, "z": -0.045, "pitch": 1}),
+        (0.45, front | {"low": 26, "top": 22, "head": 8, "pitch": 7, "z": start["z"] * 0.94, "HL.z": start["HL.z"] + 0.03, "HR.z": start["HR.z"] + 0.03}),
+        (0.85, {"z": start["z"] * 0.72, "pitch": 17, "HL.y": 0.0, "HL.z": 0.05, "HL.heel": 0, "HL.x": 0, "HL.out": 0, "HR.y": -0.05, "HR.z": 0.05, "HR.heel": 0, "HR.x": 0, "HR.out": 0, "roll": 2, "twist": 0}),
+        (1.00, {"HL.z": 0, "HR.z": 0, "HL.y": 0.0, "HR.y": -0.05}),
+        (1.40, front | {"z": start["z"] * 0.52, "pitch": 24, "low": 10, "top": 18, "roll": 0, "side": 0, "bend": 8}),
+        (1.78, kneel | {"FL.y": -0.06, "FL.z": 0.05, "FL.heel": 0, "FL.fold": 40, "FL.x": 0, "FL.out": 0, "z": -0.12, "pitch": 10}),
+        (1.95, {"FL.z": 0, "FL.fold": 0, "FL.y": -0.02, "FL.heel": 0}),
+        (2.15, {"FR.z": 0.05, "FR.fold": 40, "FR.heel": 0, "FR.x": 0, "FR.out": 0, "FR.y": 0.03, "z": -0.045, "pitch": 1}),
         (seconds - 0.25, {"HL.y": 0.0, "HR.y": -0.05, "FR.z": 0, "FR.fold": 0, "FR.y": 0.06}),
         (seconds, {f"{leg}.{key}": 0 for leg in LEGS for key in ("x", "z", "heel", "fold", "out")} | {"side": 0, "roll": 0, "twist": 0, "bend": 0, "pitch": 0} | STAND | {"HL.y": 0.0, "HR.y": -0.05}),
     ]  # fmt: skip

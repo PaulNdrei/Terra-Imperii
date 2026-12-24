@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Animals;
 using Terra.Game.Audio;
 using Terra.Game.Land;
 using Terra.Play.Life;
@@ -7,8 +8,9 @@ using Plain = System.Numerics.Vector2;
 namespace Terra.Game.Life;
 
 /// <summary>
-/// Deer or rabbits at the edge of a wood. They eat, look around and walk. When the camera comes near, they run away
-/// from it and get small behind the trees.
+/// Deer or rabbits at the edge of a wood. They eat, listen, walk and rest, each one in its own time. When the camera or a
+/// person comes near, they lift their heads and look at it. When it comes nearer, they run away and get small behind the
+/// trees.
 /// </summary>
 internal sealed partial class Grazers : Node3D
 {
@@ -21,8 +23,12 @@ internal sealed partial class Grazers : Node3D
     // Only things this near can be in the way of a step.
     private const float Near = 9;
 
+    // An animal looks at a person this much farther than the place where it runs away.
+    private const float Notice = 1.7f;
+
     private readonly Surroundings _around;
-    private readonly Creatures _shapes;
+    private readonly Creatures? _shapes;
+    private readonly HerdView? _bodies;
     private readonly Animal[] _animals;
     private readonly Kind _kind;
     private readonly List<Round> _others = [];
@@ -37,25 +43,33 @@ internal sealed partial class Grazers : Node3D
     public Grazers(Surroundings around, Kind kind)
     {
         (_around, _kind) = (around, kind);
-        _shapes = new Creatures(around.Land, kind.Shape, kind.Count, true, kind.Neck);
-        _animals = new Animal[kind.Count];
-        for (var i = 0; i < kind.Count; i++)
+        if (kind.Models is { } models)
         {
-            _animals[i] = new Animal();
+            var bodies = _bodies = new HerdView(around.Land, models);
+            _animals = [.. models.Select((_, i) => new Animal(new(Chance, bodies.ModelOf(i).TurnOf)))];
+            AddChild(_bodies);
         }
-        AddChild(_shapes);
+        else
+        {
+            _shapes = new Creatures(around.Land, kind.Shape!, kind.Count, true, kind.Neck);
+            _animals = [.. Enumerable.Range(0, kind.Count).Select(_ => new Animal(new(Chance, act => TurnOf(kind, act))))];
+            AddChild(_shapes);
+        }
         around.Herds.Add(this);
     }
 
-    /// <summary>What makes a deer different from a rabbit. Lengths are metres and speeds are metres in a second. `Reach` is from the middle to the nose.</summary>
-    internal sealed record Kind(Mesh Shape, int Count, Vector3 Neck, float Fear, float Walk, float Run, float Steps, float Apart, float Lowest, float Reach, Sound? Flight = null);
+    /// <summary>
+    /// What makes a deer different from a rabbit. Lengths are metres and speeds are metres in a second. `Reach` is from the
+    /// middle to the nose. `Models` has the model of each animal, and without it all have the `Shape`.
+    /// </summary>
+    internal sealed record Kind(int Count, float Fear, float Walk, float Run, float Steps, float Apart, float Lowest, float Reach, float Small, float Large, string[]? Models = null, Mesh? Shape = null, Vector3 Neck = default, Sound? Flight = null);
 
-    public static Kind Deer => new(CreatureMeshes.Deer(), 5, new(0, 0.98f, -0.38f), 20, 0.9f, 9.5f, 4.6f, 4.5f, 1, 0.85f, Sound.Hooves);
+    public static Kind Deer => new(6, 20, 0.95f, 9.5f, 4.6f, 4.5f, 1, 1.15f, 0.94f, 1.06f, ["Stag", "Doe", "Doe", "Fawn", "Doe", "Fawn"], Flight: Sound.Hooves);
 
-    public static Kind Rabbits => new(CreatureMeshes.Rabbit(), 6, new(0, 0.2f, -0.1f), 11, 1.1f, 7, 9, 2.2f, 0.4f, 0.32f);
+    public static Kind Rabbits => new(6, 11, 1.1f, 7, 9, 2.2f, 0.4f, 0.32f, 1, 1.3f, Shape: CreatureMeshes.Rabbit(), Neck: new(0, 0.2f, -0.1f));
 
     /// <summary>The place where the deer eat now. It is null for rabbits.</summary>
-    public Vector2? DeerHome => _kind.Fear >= Deer.Fear ? _home : null;
+    public Vector2? DeerHome => _kind.Models is not null ? _home : null;
 
     /// <summary>Something loud happened. The animals near it run away.</summary>
     public void Frighten(Vector3 place, float reach)
@@ -88,6 +102,10 @@ internal sealed partial class Grazers : Node3D
         {
             Run(eye);
         }
+        else if (_animals[0].Runs <= 0 && _around.Eye.DistanceTo(_around.OnGround(_home.Value)) < _kind.Fear * Notice)
+        {
+            Alarm(eye);
+        }
         _look -= step;
         if (_look < 0)
         {
@@ -95,6 +113,10 @@ internal sealed partial class Grazers : Node3D
             if (_animals[0].Runs <= 0 && _animals.Select(animal => _around.Town.PersonNear(animal.At, _kind.Fear * 0.8f)).FirstOrDefault(person => person is not null) is { } person)
             {
                 Run(person);
+            }
+            else if (_around.Town.PersonNear(_home.Value, _kind.Fear * Notice) is { } far)
+            {
+                Alarm(far);
             }
         }
         FindSolid(_home.Value);
@@ -136,7 +158,7 @@ internal sealed partial class Grazers : Node3D
         }
         foreach (var animal in _animals)
         {
-            var size = _around.Any(1.0f, 1.3f);
+            var size = _around.Any(_kind.Small, _kind.Large);
             var others = Others(animal, home, Range);
             Plain? Any(float far) => OwnGround.Find(() => ToPlain(_around.Around(home, 0.5f, _kind.Apart * far)), _kind.Reach * size, others);
 
@@ -146,7 +168,8 @@ internal sealed partial class Grazers : Node3D
                 (animal.At, animal.Goal, animal.Size) = (ToGodot(place), ToGodot(place), size);
             }
             animal.Heading = _around.Any(0, Mathf.Tau);
-            (animal.Runs, animal.Speed, animal.Wait, animal.Down) = (0, 0, _around.Any(0, 6), _kind.Lowest);
+            (animal.Runs, animal.Speed, animal.Wait, animal.Down) = (0, 0, _around.Any(0, 6), 0);
+            animal.Habit.Begin();
         }
     }
 
@@ -191,6 +214,27 @@ internal sealed partial class Grazers : Node3D
         return _others;
     }
 
+    private float Chance() => _around.Any(0f, 1f);
+
+    // The acts of an animal with no model.
+    private static Turn TurnOf(Kind kind, Act act) => act switch
+    {
+        Act.Walk => new(1, kind.Walk),
+        Act.Gallop or Act.Leap => new(0.5f, kind.Run / 2),
+        _ => new(1),
+    };
+
+    // Each animal hears it at another moment, and then looks for some seconds.
+    private void Alarm(Vector2 from)
+    {
+        foreach (var animal in _animals)
+        {
+            // After a look it eats again for a while, also when the danger stays there.
+            animal.Alarm = animal.Alarm < -14 ? 4 + _around.Any(0f, 1.6f) : animal.Alarm;
+            animal.Danger = from;
+        }
+    }
+
     private static Plain ToPlain(Vector2 v) => new(v.X, v.Y);
 
     private static Vector2 ToGodot(Plain v) => new(v.X, v.Y);
@@ -213,7 +257,7 @@ internal sealed partial class Grazers : Node3D
     private void Live(Animal animal, float step)
     {
         var runs = animal.Runs > 0;
-        if (runs)
+        if (runs && animal.Habit.Runs)
         {
             animal.Runs -= step;
             animal.Size = animal.Runs < 0.8f ? Mathf.MoveToward(animal.Size, 0, step * 1.6f) : animal.Size;
@@ -224,15 +268,21 @@ internal sealed partial class Grazers : Node3D
         {
             (animal.Goal, to) = (animal.At, Vector2.Zero);
         }
-        var speed = runs ? _kind.Run : to.Length() > 0.25f ? _kind.Walk : 0;
-        if (speed == 0)
+        var goes = to.Length() > 0.25f;
+        var wish = runs ? Wish.Flee : animal.Alarm is > 0 and < 4 ? Wish.Listen : goes ? Wish.Go : Wish.Calm;
+        var speed = animal.Habit switch
+        {
+            { Runs: true } => _kind.Run,
+            { Goes: true } when goes => _kind.Walk,
+            _ => 0,
+        };
+        if (!runs && !goes)
         {
             animal.Wait -= step;
             if (animal.Wait < 0 && _home is { } home)
             {
                 animal.Wait = _around.Any(4, 14);
-                animal.Eats = _around.Any(10) < 7;
-                if (_around.Any(3) == 0)
+                if (_around.Any(3) == 0 && animal.Habit.Act != Act.Rest)
                 {
                     // Not where another one stands, and not where it goes.
                     var taken = Others(animal, home, _kind.Apart * 3);
@@ -244,14 +294,15 @@ internal sealed partial class Grazers : Node3D
             }
         }
         animal.Speed = Mathf.MoveToward(animal.Speed, speed, step * (runs ? 22 : 1.6f));
+        var from = animal.At;
         if (animal.Speed > 0.02f && to.LengthSquared() > 0.01f)
         {
             var (room, others) = (_kind.Reach * animal.Size, Others(animal, animal.At, Near));
             var way = ToGodot(OwnGround.Toward(ToPlain(animal.At), ToPlain(animal.Goal), room, others)) - animal.At;
             var wanted = Mathf.Atan2(-way.X, -way.Y);
-            animal.Heading = Mathf.RotateToward(animal.Heading, wanted, step * (runs ? 7 : 1.8f));
-            var wish = animal.At + (new Vector2(-Mathf.Sin(animal.Heading), -Mathf.Cos(animal.Heading)) * animal.Speed * step);
-            var next = ToGodot(OwnGround.Step(ToPlain(animal.At), ToPlain(wish), room, others));
+            animal.Heading = Mathf.RotateToward(animal.Heading, wanted, step * (runs ? 7 : Mathf.Min(1.5f, animal.Speed * 1.7f)));
+            var ahead = animal.At + (new Vector2(-Mathf.Sin(animal.Heading), -Mathf.Cos(animal.Heading)) * animal.Speed * step);
+            var next = ToGodot(OwnGround.Step(ToPlain(animal.At), ToPlain(ahead), room, others));
             if (_around.Land.DepthAt(next.X, next.Y) < -0.3f)
             {
                 animal.At = next;
@@ -260,23 +311,51 @@ internal sealed partial class Grazers : Node3D
                 animal.Runs = runs && _around.Town.Covers(next) ? Mathf.Min(animal.Runs, 0.75f) : animal.Runs;
             }
         }
+        animal.Habit.Live(wish, step, animal.Size > 0.01f ? animal.At.DistanceTo(from) / animal.Size : 0);
+        Watch(animal, step);
         animal.Beat += step * _kind.Steps * (0.6f + (animal.Speed * 0.55f));
-        animal.Down = Mathf.MoveToward(animal.Down, animal.Speed < 0.1f && animal.Eats ? _kind.Lowest : 0, step * (runs ? 4 : 0.9f));
+        animal.Down = Mathf.MoveToward(animal.Down, animal.Habit.Act is Act.Eat or Act.Lower ? _kind.Lowest : 0, step * (runs ? 4 : 0.9f));
+    }
+
+    // The head turns to the danger. The ears search the sounds, each one by itself.
+    private void Watch(Animal animal, float step)
+    {
+        animal.Alarm -= step;
+        var danger = animal.Danger - animal.At;
+        var side = Mathf.Wrap(Mathf.Atan2(-danger.X, -danger.Y) - animal.Heading, -Mathf.Pi, Mathf.Pi);
+        var look = animal.Alarm is > 0 and < 4 && animal.Habit.Act is Act.Listen or Act.Rest ? Mathf.Clamp(side, -1.35f, 1.35f) : 0;
+        animal.Look += (look - animal.Look) * (1 - Mathf.Exp(-step * 5));
+        animal.EarWait -= step;
+        if (animal.EarWait < 0)
+        {
+            animal.EarWait = _around.Any(0.5f, 3.5f);
+            var turn = animal.Habit.Runs ? 0 : _around.Any(-0.35f, 0.75f);
+            animal.EarGoals = _around.Any(2) == 0 ? (turn, animal.EarGoals.Right) : (animal.EarGoals.Left, -turn);
+        }
+        var quick = 1 - Mathf.Exp(-step * 14);
+        animal.Ears = (Mathf.Lerp(animal.Ears.Left, animal.EarGoals.Left, quick), Mathf.Lerp(animal.Ears.Right, animal.EarGoals.Right, quick));
     }
 
     private void Show(int index, Animal animal)
     {
+        if (_bodies is not null)
+        {
+            var at = _around.OnGround(animal.At);
+            _bodies.Set(index, new(new(at.X, at.Y, at.Z), animal.Heading + Mathf.Pi, animal.Size * Mathf.SmoothStep(0, 1, _shown), animal.Habit.Act, animal.Habit.Moment, animal.Look, animal.Ears.Left, animal.Ears.Right));
+            return;
+        }
         var share = Mathf.Clamp(animal.Speed / _kind.Walk, 0, 1) * (animal.Runs > 0 ? 1.5f : 0.75f);
         var place = _around.OnGround(animal.At);
         var way = new Vector3(-Mathf.Sin(animal.Heading), 0, -Mathf.Cos(animal.Heading));
         way.Y = (_around.Land.HeightAt(animal.At.X + way.X, animal.At.Y + way.Z) - place.Y) * 0.7f;
         place.Y += animal.Runs > 0 ? Mathf.Abs(Mathf.Sin(animal.Beat * 0.5f)) * 0.28f * animal.Size : 0;
         var chew = animal.Down * 0.05f * Mathf.Sin(animal.Beat * 1.3f);
-        _shapes.Set(index, place, way, Mathf.Max(animal.Size * Mathf.SmoothStep(0, 1, _shown), 0.001f), new(animal.Beat, share, animal.Down + chew - 0.02f));
+        _shapes!.Set(index, place, way, Mathf.Max(animal.Size * Mathf.SmoothStep(0, 1, _shown), 0.001f), new(animal.Beat, share, animal.Down + chew - 0.02f));
     }
 
-    private sealed class Animal
+    private sealed class Animal(Habit habit)
     {
+        public Habit Habit => habit;
         public Vector2 At { get; set; }
         public Vector2 Goal { get; set; }
         public float Heading { get; set; }
@@ -287,6 +366,15 @@ internal sealed partial class Grazers : Node3D
         public float Wait { get; set; }
         public float Runs { get; set; }
         public Patience Patience { get; } = new();
-        public bool Eats { get; set; } = true;
+
+        /// <summary>Between 4 and 0, the animal looks at the `Danger`. Above 4, it did not hear it yet.</summary>
+        public float Alarm { get; set; } = -15;
+        public Vector2 Danger { get; set; }
+
+        /// <summary>How far the head turns to the left, in radians.</summary>
+        public float Look { get; set; }
+        public (float Left, float Right) Ears { get; set; }
+        public (float Left, float Right) EarGoals { get; set; }
+        public float EarWait { get; set; }
     }
 }

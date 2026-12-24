@@ -40,7 +40,7 @@ def walk(skeleton, name="Walk", seconds=1.45, stride=1.14, low=6.0, nod=3.5):
     def at(t):
         u = t / seconds
         n = {
-            "z": -0.020 + 0.006 * wave(u, 0.10, 2), "pitch": 0.7 * wave(u, 0.0, 2), "yaw": 2.2 * wave(u, 0.13), "side": -4.2 * wave(u, 0.13),
+            "z": -0.024 + 0.006 * wave(u, 0.10, 2), "pitch": 0.7 * wave(u, 0.0, 2), "yaw": 2.2 * wave(u, 0.13), "side": -4.2 * wave(u, 0.13),
             "roll": 1.6 * wave(u, 0.40), "twist": -1.8 * wave(u, 0.40), "x": 0.006 * wave(u, 0.42),
             "low": low + nod * wave(u, 0.62, 2), "top": low * 0.7 + nod * 0.6 * wave(u, 0.56, 2), "head": 3 + nod * 0.5 * wave(u, 0.5, 2),
             "turn": 1.6 * wave(u, 0.6), "ears": 12, "earL": 5 * wave(u, 0.2, 2), "earR": 5 * wave(u, 0.45, 2), "back": 6, "wag": 5 * wave(u, 0.2), "lift": 4,

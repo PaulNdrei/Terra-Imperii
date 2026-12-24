@@ -20,6 +20,7 @@ Use the `make-change` skill for every change. `bun run next-issue` gives you the
 | `art/music/`           | The synthesizer, the scores and the recipes of all music and sounds, in Python.        |
 | `art/maps/`            | The script and the recipes of the maps from the real Earth, in Python.                 |
 | `art/people/`          | The Blender scripts of the people, their tools and their animations.                   |
+| `art/animals/`         | The Blender scripts of the animals with four legs and their movements.                 |
 | `scripts/`             | The build tools and the checks, for Bun.                                               |
 | `install/`             | The install scripts of the player.                                                     |
 | `site/`                | The web page of the game, in plain HTML. It is the showcase of the large features.     |

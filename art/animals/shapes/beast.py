@@ -83,8 +83,8 @@ THIGH = [
 AHEAD = (0, -1, 0)
 # The rings of a leg at each level. Each joint keeps a ring on both sides, so that it bends softly.
 LEG_ROWS = {
-    "F": ([1.35, 1.65, 2, 2.6, 3, 3.4, 4, 5, 5.6, 6, 6.4, 7, 8], [1.4, 2, 3, 4, 5.6, 6, 7, 8], [1.3, 3, 6, 8], [1.2, 3, 8]),
-    "H": ([1.6, 2, 2.5, 3, 3.6, 4, 4.4, 5, 6, 6.6, 7, 7.4, 8, 9], [1.75, 2.4, 3, 4, 5, 6.6, 7, 8, 9], [1.6, 2.6, 4, 7, 9], [1.5, 4, 9]),
+    "F": ([1.35, 1.65, 2, 2.6, 3, 3.4, 4, 5, 5.6, 6, 6.4, 7, 8], [1.15, 2, 3, 4, 5.6, 6, 7, 8], [1.3, 3, 6, 8], [1.2, 3, 8]),
+    "H": ([1.6, 2, 2.5, 3, 3.6, 4, 4.4, 5, 6, 6.6, 7, 7.4, 8, 9], [1.3, 2.4, 3, 4, 5, 6.6, 7, 8, 9], [1.6, 2.6, 4, 7, 9], [1.5, 4, 9]),
 }
 CHAINS = {"F": ("FShoulder", "FUpper", "FLower", "FCannon", "FToe"), "H": ("HUpper", "HLower", "HCannon", "HToe")}
 # The rows of the tables `FRONT` and `HIND` where the leg bends, and how far each bend reaches.
@@ -248,7 +248,7 @@ class Beast:
 
         low, high = m.place((-0.26, -1.15, 0.36)), m.place((0.26, 0.72, 1.0)) + (0, 0, 0.62 * m.neck * h)
         if self.level < 2:
-            points, faces = even_skin(self.body, low, high, h / (21, 12)[self.level], keep)
+            points, faces = even_skin(self.body, low, high, h / (20, 12)[self.level], keep)
         else:
             points, faces = reduced(self.body, *even_skin(self.body, low, high, h / 40, keep), triangles, dense)
         first = len(self.skin.points)

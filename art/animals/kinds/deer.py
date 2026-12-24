@@ -5,20 +5,20 @@ chest is half of the height, and the head is a little more than a third. Here th
 larger and thicker, as with the people.
 """
 
+from dataclasses import replace
+
 import numpy as np
 
 from kit.mesh import FIXED, SKIN, ellipse, rgb
 from shapes import parts
 from shapes.beast import HEAD, Beast
-from shapes.measures import Measures
 from shapes.parts import HEAD_WAY
 from shapes.surface import Tube, smooth, unit
 
-STAG = Measures(height=1.20, legs=1.05, neck=0.96, neck_thick=1.22, throat=0.045, depth=1.05, width=1.06, haunch=1.03, head=1.0, bone=0.99, ear=0.86, muzzle=1.04)
-DOE = Measures(legs=1.08, bone=0.92)
-# A young animal has long legs, a short neck and a round head with a small muzzle.
+from .sizes import DOE, FAWN, STAG
+
+# A young animal has a round head with a small muzzle.
 SMALL_HEAD = [(s, w * 1.17, up * 1.20, low * 1.10) if s < 0.5 else (s, w * 1.04, up * 1.05, low * 0.98) for s, w, up, low in HEAD]
-FAWN = Measures(height=0.68, length=0.84, legs=1.18, neck=0.76, neck_thick=0.96, head=1.12, bone=1.20, ear=1.28, width=0.98, haunch=0.88, depth=0.92, forms={"HEAD": SMALL_HEAD})
 
 COAT, BACK, BELLY, LEG, CREAM = rgb("966B4A"), rgb("6D4A35"), rgb("D6BC97"), rgb("73503A"), rgb("F0E2C8")
 MANE, NOSE, FACE = rgb("5F4231"), rgb("33251F"), rgb("93705A")
@@ -81,7 +81,8 @@ def _head(color, points, normals, beast):
 def tail(beast, long=0.135):
     """Short. It is red on the top and cream below."""
     h = beast.tall
-    base, way = beast.rest["Tail"] + np.array((0, -0.012, 0.0)) * h, unit(np.array((0, 0.50, -1.0)))
+    # From far the rump is flatter, so the tail begins deeper in it.
+    base, way = beast.rest["Tail"] + np.array((0, beast.skin.by_level(-0.012, -0.012, -0.03, -0.055), 0.0)) * h, unit(np.array((0, 0.50, -1.0)))
     rows = [(base + way * t * long * h, w * h, w * 0.7 * h, w * 0.7 * h) for t, w in ((0, 0.026), (0.35, 0.034), (0.75, 0.028), (1, 0.006))]
     tube = Tube(rows, up=(0, 1, 0))
     sides = beast.skin.by_level(7, 5, 3, 3)
@@ -187,7 +188,7 @@ def doe(level):
 
 
 def fawn(level):
-    beast = Beast(FAWN, paint(FAWN_COAT, FAWN_BACK), level).make()
+    beast = Beast(replace(FAWN, forms={"HEAD": SMALL_HEAD}), paint(FAWN_COAT, FAWN_BACK), level).make()
     parts.ear(beast)
     parts.eyes(beast, size=0.104)
     parts.mouth(beast)

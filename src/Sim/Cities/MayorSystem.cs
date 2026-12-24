@@ -36,6 +36,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
     // Looks for a forest: this many trees stand for all of them.
     private const int Samples = 40;
+    private const int BestTrees = 3;
     private const int FarForest = 75;
     private const int Grove = 10;
 
@@ -248,21 +249,30 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 .Where(item => Apart(item.Cell, middle) < FarForest && IsFree(item.Cell)
                     && !Sights.IsUnknown(world, city, item.Cell)).ToArray();
             var trees = found.Select(item => item.Cell).ToArray();
-            var best = found.Where((_, i) => i % Math.Max(1, trees.Length / Samples) == 0)
+            var ranked = found.Where((_, i) => i % Math.Max(1, trees.Length / Samples) == 0)
                 .Select(item => (item.Cell, item.Entity, Way: Way(item.Entity, item.Cell)))
                 .Where(item => item.Way != FlowField.NoWay)
-                .Select(item => (item.Cell, item.Entity, item.Way, Score: (item.Way / 10)
+                .Select(item => (item.Cell, item.Way, Score: (item.Way / 10)
                     - (2 * Math.Min(25, trees.Count(other => Math.Abs(other.C - item.Cell.C) < Grove && Math.Abs(other.R - item.Cell.R) < Grove)))
                     + (100 * _buildings.Count(other => other.Building.Type == BuildingType.WoodCamp
                         && Math.Abs(other.Building.Column - item.Cell.C) + Math.Abs(other.Building.Row - item.Cell.R) < 2 * Grove))))
-                .OrderBy(item => item.Score).ThenBy(item => item.Cell.R).ThenBy(item => item.Cell.C).Take(3).ToArray();
+                .OrderBy(item => item.Score).ThenBy(item => item.Cell.R).ThenBy(item => item.Cell.C).ToArray();
+            if (mayor.MostDetour == 0)
+            {
+                return ranked.Take(BestTrees).Any(item => Begin(item.Cell, FlowField.NoWay));
+            }
+            // A camp on the other bank is still better than none, when its people can walk to a tree. When the best trees have
+            // no place, each decision looks at some others too. All of them at once would stop the game for a moment.
+            var isInReach = woods.InReach(world, found.Select(item => item.Entity).Where(tree => IsFree(Actions.Reach.Goal(world, tree))));
+            var turns = Math.Max(1, (ranked.Length - 1) / BestTrees);
+            var others = ranked.Skip(BestTrees * (1 + (int)(world.Now / mayor.Interval % turns))).Take(BestTrees);
+            return new[] { ranked.Take(BestTrees), others }.Any(some =>
+                some.Any(item => Begin(item.Cell, item.Way + mayor.MostDetour, isInReach)) || some.Any(item => Begin(item.Cell, FlowField.NoWay, isInReach)));
+
             // As with each other building: while somebody looks at the best place, no other one begins.
-            bool Begin(Cell at, Entity tree, int farthest) => !(mayor.MostDetour > 0 && _isLooking)
-                && Near(BuildingType.WoodCamp, at, 0, 12, farthest, mayor.MostDetour > 0 ? Actions.Reach.Goal(world, tree) : null) is { } place
+            bool Begin(Cell at, int farthest, Func<Cell, bool>? isUseful = null) => !(mayor.MostDetour > 0 && _isLooking)
+                && Near(BuildingType.WoodCamp, at, 0, 12, farthest, isUseful) is { } place
                 && Found(place, new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn));
-            // A camp on the other bank is still better than none, when its people can walk to the trees.
-            return (mayor.MostDetour > 0 && best.Any(item => Begin(item.Cell, item.Entity, item.Way + mayor.MostDetour)))
-                || best.Any(item => Begin(item.Cell, item.Entity, FlowField.NoWay));
         }
 
         // What the mayor thinks of the way home.
@@ -289,7 +299,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             (mayor.MostDetour == 0 ? null : Near(type, middle, from, Farthest, MiddleWalk)) ?? Near(type, middle, from, Farthest);
 
         // The nearest place in growing squares, with a lane of one cell to the next building.
-        private Building? Near(BuildingType type, Cell around, int from, int to, int farthest = FlowField.NoWay, Cell? tree = null)
+        private Building? Near(BuildingType type, Cell around, int from, int to, int farthest = FlowField.NoWay, Func<Cell, bool>? isUseful = null)
         {
             var plan = Culture.Plan(world, type, 0, 0, 0, city);
             for (var ring = from; ring < to; ring += 2)
@@ -302,9 +312,8 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                         // The front looks at the middle.
                         var turn = isSide ? (r < 0 ? 0 : 2) : c < 0 ? 3 : 1;
                         var place = plan with { Column = around.C + c, Row = around.R + r, Turn = turn };
-                        if (HasLane(place) && !IsRefused(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city, asKnown: true) == Refusal.None
-                            && CanWalkTo(place.Entrance) && (farthest == FlowField.NoWay || WayHome(place.Entrance) <= farthest)
-                            && (tree is not { } goal || woods.Way(world, goal, place.Entrance) <= Woods.Farthest))
+                        if (HasLane(place) && isUseful?.Invoke(place.Entrance) != false && !IsRefused(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city, asKnown: true) == Refusal.None
+                            && CanWalkTo(place.Entrance) && (farthest == FlowField.NoWay || WayHome(place.Entrance) <= farthest))
                         {
                             return place;
                         }

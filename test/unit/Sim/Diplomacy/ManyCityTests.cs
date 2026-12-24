@@ -211,6 +211,90 @@ public sealed partial class ManyCityTests
         Assert.Equal(4, Carriers(Ownership.FirstCity, Good.Wood));
     }
 
+    // Someone of the other city stands at the door. The answer comes from the whole game, whoever gives it.
+    private static Choice AnswerOf(SmallTown town, int host, int guest, Journey journey)
+    {
+        var messenger = Ownership.All<Citizens.Citizen>(town.World, guest)[0].Entity;
+        town.World.Set(messenger, journey with { Host = host, Stage = Stage.Wait, Since = town.World.Now });
+        var answer = Choice.None;
+        town.Until(() => (answer = town.World.Get<Journey>(messenger).Answer) != Choice.None, 400);
+        return answer;
+    }
+
+    private static Journey Asks(Purpose purpose, Load goods, int subject = 0) => new(0, purpose, subject, Stage.Wait, 0, Load.None, goods);
+
+    [Theory]
+    [InlineData(Purpose.OfferTrade, Choice.Refuse)]
+    [InlineData(Purpose.Visit, Choice.SendAway)]
+    [InlineData(Purpose.AskForFood, Choice.Refuse)]
+    [InlineData(Purpose.OfferView, Choice.Refuse)]
+    public void An_angry_neighbor_answers_so_also_when_its_mayor_thinks_next(Purpose purpose, Choice answer)
+    {
+        var (town, veii, caere) = Three(Fed, Fed);
+        Relations.Remember(town.World, veii, caere, RelationPart.Trust, RelationCause.Insult, -60, 100);
+        town.Until(() => (town.World.Now + (veii * 7) + 5) % Mayors.Now.Interval == 0, Mayors.Now.Interval);
+        var offer = town.World.Create();
+        town.World.Set(offer, new Agreement(caere, veii, new(Good.Bread, 12), new(Good.Bread, 3), 1, false, town.World.Now, 0, 0));
+        Assert.Equal(answer, AnswerOf(town, veii, caere, Asks(purpose, new(Good.Bread, 3), offer.Id)));
+    }
+
+    [Theory]
+    [InlineData(Purpose.Complain, false, Choice.Apologize)]
+    [InlineData(Purpose.Warn, false, Choice.Pay)]
+    [InlineData(Purpose.Complain, true, Choice.TakeAway)]
+    public void A_neighbor_keeps_the_last_building_of_its_kind(Purpose purpose, bool hasMore, Choice answer)
+    {
+        var (town, veii, caere) = Three(Fed, Fed);
+        var quarry = town.Building(BuildingType.Quarry, 80, 44).For(town, caere);
+        if (hasMore)
+        {
+            town.Building(BuildingType.Quarry, 48, 20).For(town, caere);
+        }
+        var wrong = town.World.Create();
+        town.World.Set(wrong, new Grievance(veii, caere, GrievanceCause.Building, Zone.West, quarry.Id, town.World.Get<Building>(quarry).Middle, 30, Talks.None, 0, 0, true));
+        Assert.Equal(answer, AnswerOf(town, caere, veii, Asks(purpose, new(Good.Wood, 2), wrong.Id)));
+        Assert.Equal(answer == Choice.TakeAway, town.World.Has<Demolition>(quarry));
+    }
+
+    [Theory]
+    [InlineData(8, Choice.Refuse)]
+    [InlineData(200, Choice.GiveGift)]
+    public void A_neighbor_gives_wood_only_when_its_own_people_stay_warm(int wood, Choice answer)
+    {
+        var (town, veii, caere) = Three([(Good.Bread, 100), (Good.Wood, wood)], Fed);
+        Assert.Equal(answer, AnswerOf(town, veii, caere, Asks(Purpose.AskForWood, new(Good.Wood, 2))));
+    }
+
+    [Fact]
+    public void Closed_doors_end_the_trade_of_both_cities_but_not_the_debt_of_the_one_that_closes()
+    {
+        var (town, veii, caere) = Three(Fed, Fed);
+        Entity Add(Agreement deal)
+        {
+            var entity = town.World.Create();
+            town.World.Set(entity, deal);
+            return entity;
+        }
+        var trade = Add(new(veii, caere, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, 0, 0, 0));
+        var debt = Add(new(veii, caere, Load.None, new(Good.Stone, 2), 1, true, 0, 0, 0, Owed: 3));
+        Outcomes.Close(town.World, caere, veii);
+        Assert.False(town.World.Has<Agreement>(trade));
+        Assert.True(town.World.Has<Agreement>(debt));
+    }
+
+    [Fact]
+    public void The_trade_with_a_city_that_nobody_lives_in_ends_and_makes_room_for_another_one()
+    {
+        var (town, veii, caere) = Three(Fed, Fed);
+        foreach (var empty in (int[])[town.City(20, 90, "Gabii"), town.City(90, 90, "Ardea")])
+        {
+            town.World.Set(town.World.Create(), new Agreement(veii, empty, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, 0, 0, 0));
+        }
+        Assert.False(Market.HasTimeFor(town.World, veii, caere));
+        town.Run(200);
+        Assert.True(Market.HasTimeFor(town.World, veii, caere));
+    }
+
     [Theory]
     [InlineData("var city = world.All<City>()[0];")]
     [InlineData("var city = world.All<City>().Select(item => item.Entity.Id).First();")]

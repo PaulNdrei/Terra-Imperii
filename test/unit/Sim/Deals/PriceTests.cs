@@ -96,6 +96,22 @@ public sealed class PriceTests
         Assert.False(DealRules.CanGive(town.World, town.City, 0, DealPart.Goods(Good.Stone, 12)) && town.Town.Stored(town.Theirs, Good.Stone) < 14 * Market.Most(Good.Stone));
     }
 
+    // The mayor builds with wood. It must not build with the wood of the others.
+    [Theory]
+    [InlineData(8, 0)]
+    [InlineData(4, 2)]
+    [InlineData(0, 4)]
+    public void A_neighbor_keeps_each_deal_that_it_agrees_to(int once, int eachSeason)
+    {
+        var town = new DealTown(theirs: [(Good.Wood, 70), (Good.Bread, 90), (Good.Stone, 60)]);
+        DealPart[] gives = [.. once > 0 ? [DealPart.Goods(Good.Wood, once)] : Array.Empty<DealPart>(), .. eachSeason > 0 ? [DealPart.Tribute(Good.Wood, eachSeason)] : Array.Empty<DealPart>()];
+        Assert.NotEqual(Objection.WeCannot, DealJudge.Of(town.World, town.City, 0, Parts(gives), DealParts.None).Why);
+        town.Agree(town.City, gives);
+        town.Until(() => town.World.All<Deal>().Count == 0, 10 * Day);
+        Assert.True(town.IsNews(NoticeKind.DealDone));
+        Assert.False(town.IsNews(NoticeKind.TheyBrokeADeal));
+    }
+
     [Fact]
     public void Nobody_sells_the_same_thing_twice()
     {

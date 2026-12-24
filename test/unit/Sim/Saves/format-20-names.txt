@@ -86,6 +86,7 @@ record Terra.Sim.Buildings.Building
 enum Terra.Sim.Buildings.BuildingType
   Bakery
   BrickHouse
+  Canal
   Farm
   Hut
   Market
@@ -193,7 +194,7 @@ record Terra.Sim.Core.Position
   Z Number
 enum Terra.Sim.Core.Refusal
   BlocksAnEntrance
-  DugOut
+  CanalNeedsWater
   FieldInParts
   Gone
   GoodsInTheWay
@@ -226,22 +227,10 @@ enum Terra.Sim.Core.Refusal
   TreesInTheWay
   UnderControl
   Water
+  WaterCannotClimb
   WrongPlace
 record Terra.Sim.Core.WorkDone
   Amount Number
-record Terra.Sim.Deposits.Deposit
-  Good Name Terra.Sim.Goods.Good
-  Heart Thing Terra.Sim.Core.Position
-  Left Number
-  Whole Number
-  Zone Number
-record Terra.Sim.Deposits.DigRight
-  City Number
-  Zone Number
-enum Terra.Sim.Deposits.Materials
-  Endless
-  Plenty
-  Scarce
 record Terra.Sim.Diplomacy.Agreement
   Brings Thing Terra.Sim.Diplomacy.Load
   Carrier Number
@@ -310,8 +299,6 @@ enum Terra.Sim.Diplomacy.Pause
 enum Terra.Sim.Diplomacy.Purpose
   AskForFood
   AskForWood
-  AskToDig
-  AskToShare
   BringGift
   Complain
   ComplainOfTrees
@@ -329,7 +316,6 @@ record Terra.Sim.Diplomacy.Relation
   Ignored Number
   LastMessage Number
   NextAsk Number
-  NextDig Number
   NextOffer Number
   NextPresent Number
   Reasons Thing Terra.Sim.Diplomacy.RelationReasons
@@ -476,7 +462,9 @@ record Terra.Sim.Farming.Field
 record Terra.Sim.Farming.Plot
   Farm Number
   Fertility Number
+  Kept Number
   SownAt Number
+  Water Number
 record Terra.Sim.Forests.Falling
   AlongX Number
   AlongZ Number
@@ -683,6 +671,8 @@ enum Terra.Sim.Notices.NoticeKind
   DiedOfThirst
   DoorsClosed
   DoorsOpened
+  DryFields
+  DryYear
   FamilyCame
   FamilyLeft
   FewClothes
@@ -694,14 +684,12 @@ enum Terra.Sim.Notices.NoticeKind
   Learned
   LittleFood
   LittleFuel
-  LittleLeftToDig
   MatterSolved
   MessengerWaits
   NewIdea
   NoFamilies
   NoHome
   NoTrees
-  NothingLeftToDig
   OnForeignLand
   Thirsty
   TradeMissed
@@ -745,6 +733,8 @@ record Terra.Sim.Orders.PlaceBuilding
   Row Number
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
+record Terra.Sim.Orders.PlaceCanal
+  Cells Thing Terra.Sim.Terrain.CellList
 record Terra.Sim.Orders.PlaceFarm
   Column Number
   Field Thing Terra.Sim.Terrain.CellList
@@ -813,7 +803,6 @@ record Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.GameChoices
-  Materials Name Terra.Sim.Deposits.Materials
   Neighbor Name Terra.Sim.Civilizations.Civilization
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
@@ -833,9 +822,7 @@ record Terra.Sim.Terrain.Land
   _fresh Numbers
   _ground List Name Terra.Sim.Terrain.Ground
   _height Numbers
-  _rich Numbers
   _water Numbers
-  _zone Numbers
 record Terra.Sim.Terrain.StoneOutcrop
   SizePermille Number
   Turn Number
@@ -851,6 +838,24 @@ record Terra.Sim.Trails.WornGround
 record Terra.Sim.Trails.WornPatch
   Number Number
   Wear Numbers
+record Terra.Sim.Water.Channel
+  HasWater Number
+  Level Number
+record Terra.Sim.Water.Climate
+  Autumn Number
+  DryYears Number
+  Seed Number
+  Spring Number
+  Summer Number
+  Winter Number
+enum Terra.Sim.Water.Filling
+  Always
+  Flow
+record Terra.Sim.Water.WaterPlaceKind
+  Filling Name Terra.Sim.Water.Filling
+  Full Number
+  Reach Number
+record Terra.Sim.Work.BareCamp
 record Terra.Sim.Work.Controlled
 enum Terra.Sim.Work.Effort
   Less

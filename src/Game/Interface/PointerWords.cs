@@ -33,6 +33,7 @@ internal sealed partial class PointerWords : Control
 
     private Draft? _counted;
     private int _trees;
+    private string? _water;
 
     public PointerWords(PlayState play, Controls controls, Placer placer, Func<Vector2, float> height)
     {
@@ -101,6 +102,7 @@ internal sealed partial class PointerWords : Control
         if (draft != _counted)
         {
             (_counted, _trees) = (draft, draft.Trees(_play.World));
+            _water = draft.Fits && type == BuildingType.Farm ? WaterWords.OfField(_play.World, Texts, draft.Cells) : null;
         }
         _title.Text = BuildingWords.Name(_play.World, Texts, draft.Building);
         _state.Text = !draft.Fits ? Texts[Response.KeyOf(draft.Reason)]
@@ -113,11 +115,11 @@ internal sealed partial class PointerWords : Control
         var cost = draft.Building.Kind.Cost;
         var all = Terra.Sim.Goods.GoodKinds.All.Aggregate(Terra.Sim.Goods.Amounts.Empty, (sum, good) => sum.With(good, cost[good] * Math.Max(1, draft.Copies)));
         var missing = BuildMenu.Missing(_play.World, Culture.DesignOf(_play.World, draft.Building), Math.Max(1, draft.Copies));
-        _price.Text = missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : Texts["price", BuildingWords.Price(Texts, all)];
+        _price.Text = missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : BuildingWords.Costs(Texts, all);
         _price.AddThemeColorOverride("font_color", missing.Total > 0 ? Style.Terracotta : Style.SoftInk);
         _ground.Text = draft.Fits ? DigWords.Ground(_play.World, Texts, draft.Building) ?? "" : "";
         _left.Text = draft.Fits ? DigWords.Left(_play.World, Texts, draft.Building) ?? "" : "";
-        _help.Text = Texts[Placer.HasDrag(type) ? "place.help-drag" : "place.help"];
+        _help.Text = (_water is null ? "" : $"{_water}\n") + Texts[Placer.HasDrag(type) ? "place.help-drag" : "place.help"];
     }
 
     // A small plate that rises from the place of the order.

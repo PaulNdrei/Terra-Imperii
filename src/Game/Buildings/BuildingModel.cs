@@ -21,13 +21,13 @@ internal sealed class BuildingModel
     private static readonly Dictionary<(BuildingType, Civilization), BuildingModel> Known = [];
 
     private readonly Dictionary<string, Mesh> _parts = [];
-    private readonly Dictionary<string, Transform3D> _markers = [];
     private Faces? _faces;
     private Faces? _walls;
 
     private BuildingModel(BuildingType type, Civilization builders)
     {
         Name = ModelNames.Of(type, builders);
+        var markers = new Dictionary<string, Transform3D>();
         var scene = GD.Load<PackedScene>($"res://Buildings/Models/{Name}.glb").Instantiate<Node3D>();
         foreach (var node in scene.GetChildren().OfType<Node3D>())
         {
@@ -37,18 +37,19 @@ internal sealed class BuildingModel
             }
             else
             {
-                _markers[node.Name] = node.Transform;
+                markers[node.Name] = node.Transform;
             }
         }
         scene.Free();
         var body = _parts["Body"].GetAabb();
-        Fit = Fitted(type, builders, body, _parts["Roof"].GetAabb());
+        Fit = Fitted(type, builders, body, _parts["Roof"].GetAabb(), markers);
+        Places = new(markers, Fit);
         var below = Fit * body;
         Ground = new Rect2(below.Position.X, below.Position.Z, below.Size.X, below.Size.Z);
         var roof = Fit * _parts["Roof"].GetAabb();
         Height = roof.End.Y;
         Room = new Rect2(roof.Position.X, roof.Position.Z, roof.Size.X, roof.Size.Z).Grow(-Eave);
-        Rooms = new(type, Name, Fit, Ground, Marker("Store").Origin);
+        Stock = new(Places, Ground, builders);
     }
 
     /// <summary>The name of the file, such as "egypt/house".</summary>
@@ -62,32 +63,30 @@ internal sealed class BuildingModel
     /// <param name="builders">Who built it. Their site can have another size.</param>
     /// <param name="body">The box of the walls and the things around them.</param>
     /// <param name="roof">The box of the roof. It counts too, else it goes into the roof of a neighbor.</param>
-    public static Transform3D Fitted(BuildingType type, Civilization builders, Aabb body, Aabb roof)
+    /// <param name="markers">
+    /// The markers of the model. `Corner1` and `Corner2` are two opposite corners of the site, for a model that needs a
+    /// free strip beside its walls. Without them, the model fills the site.
+    /// </param>
+    public static Transform3D Fitted(BuildingType type, Civilization builders, Aabb body, Aabb roof, IReadOnlyDictionary<string, Transform3D> markers)
     {
         var kind = BuildingKinds.Of(type, builders);
         var whole = body.Merge(roof);
         var (width, depth) = (kind.Width * SimLand.CellSize / 1000f, kind.Depth * SimLand.CellSize / 1000f);
-        var size = Mathf.Clamp(Mathf.Min(width / whole.Size.X, depth / whole.Size.Z), Smallest, Largest);
-        var middle = whole.GetCenter();
-        var aside = 0f;
-        switch (ModelNames.Of(type, builders))
-        {
-            case "store":
-                // Wood stands at its right side and stone at its left side, so the walls leave a strip free there.
-                (size, aside) = (0.85f, -0.33f + (middle.X * 0.85f));
-                break;
-            case "hut":
-                // The wood for the fire stands at the left.
-                aside = (width / 2) - ((whole.End.X - middle.X) * size);
-                break;
-        }
+        var hasCorners = markers.TryGetValue("Corner1", out var one) & markers.TryGetValue("Corner2", out var two);
+        var size = hasCorners
+            ? width / Mathf.Abs(two.Origin.X - one.Origin.X)
+            : Mathf.Clamp(Mathf.Min(width / whole.Size.X, depth / whole.Size.Z), Smallest, Largest);
+        var middle = hasCorners ? (one.Origin + two.Origin) / 2 : whole.GetCenter();
 
         // The middle of the model goes to the middle of the site.
-        return new(Basis.FromScale(Vector3.One * size), (new Vector3(-middle.X, 0, -middle.Z) * size) + new Vector3(aside, 0, 0));
+        return new(Basis.FromScale(Vector3.One * size), new Vector3(-middle.X, 0, -middle.Z) * size);
     }
 
-    /// <summary>What the places of the goods must know.</summary>
-    public Rooms Rooms { get; }
+    /// <summary>The markers of the model on its site.</summary>
+    public ModelPlaces Places { get; }
+
+    /// <summary>Where its goods lie.</summary>
+    public StockPlaces Stock { get; }
 
     /// <summary>The ground that the building covers, around the middle of the site. Y is south.</summary>
     public Rect2 Ground { get; }
@@ -103,12 +102,6 @@ internal sealed class BuildingModel
     /// <summary>The part, or null when the model has none. A well has no interior.</summary>
     public Mesh? Part(string name) => _parts.GetValueOrDefault(name);
 
-    /// <summary>A place of the model on its site, such as "Door". It is the middle when the model has no such place.</summary>
-    public Transform3D Marker(string name) => _markers.TryGetValue(name, out var place) ? Fit * place : Transform3D.Identity;
-
-    /// <summary>All places of the model on its site, with their names.</summary>
-    public IEnumerable<KeyValuePair<string, Transform3D>> Markers => _markers.Select(item => KeyValuePair.Create(item.Key, Fit * item.Value));
-
     /// <summary>How far the walls or the rock are from a place on the site, or null. It looks at each triangle.</summary>
     /// <param name="from">A place on the site.</param>
     /// <param name="way">The direction, 1 long.</param>
@@ -118,18 +111,7 @@ internal sealed class BuildingModel
     public Faces Walls => _walls ??= (_faces ??= FacesOf("Body")).Thick(ThinWall);
 
     /// <summary>The place of a worker. With more workers than places, two share one.</summary>
-    public Transform3D Work(int number) => Marker($"Work{(number % Math.Max(1, Count("Work"))) + 1}");
-
-    /// <summary>The number of places with this name, such as "Bed" for "Bed1" and "Bed2".</summary>
-    public int Count(string name)
-    {
-        var count = 0;
-        while (_markers.ContainsKey($"{name}{count + 1}"))
-        {
-            count++;
-        }
-        return count;
-    }
+    public Transform3D Work(int number) => Places[$"Work{(number % Math.Max(1, Places.Count("Work"))) + 1}"];
 
     private Faces FacesOf(string part) => new([.. _parts[part].GetFaces().Select(corner => Fit * corner)]);
 

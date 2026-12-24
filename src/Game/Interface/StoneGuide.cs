@@ -5,6 +5,7 @@ using Terra.Game.Play;
 using Terra.Play.Build;
 using Terra.Play.Keys;
 using Terra.Sim.Buildings;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
 namespace Terra.Game.Interface;
@@ -66,7 +67,7 @@ internal sealed partial class StoneGuide : Node3D
         _go.KeyName = _play.Texts.KeyOf(KeyActions.GoToStone);
         var place = _play.Ground.Nearest;
         _arrow.Visible = place is not null;
-        _words.Text = _play.Texts[_play.Ground.IsLooking ? "stone.looking" : "stone.none"];
+        _words.Text = _play.Texts[_play.Ground.IsLooking ? "stone.looking" : Vision.Of(_play.World).IsMapKnown ? "stone.none" : "stone.unknown"];
         if (place is not null)
         {
             var way = new Vector2(place.Middle.X / 1000f, place.Middle.Z / 1000f) - _play.Camera.Target;
@@ -98,6 +99,7 @@ internal sealed partial class StoneGuide : Node3D
             var paint = new ShaderMaterial { Shader = GD.Load<Shader>("res://Play/area.gdshader") };
             paint.SetShaderParameter("tint", new Color(color));
             paint.SetShaderParameter("weight", weight);
+            paint.SetShaderParameter("is_of_land", true);
             _ground.AddChild(new MeshInstance3D { Mesh = Patch.Over(_land, band, 2, 1.12f, 0.2f), MaterialOverride = paint });
         }
     }

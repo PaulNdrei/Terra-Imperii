@@ -25,7 +25,7 @@ def build(m):
         props.cypress(b, x * 1.03, -Y - 1.2, 0, 3.4, 0.85)
     m.marker("Door", 0, -Y - 2.4, 0)
     m.work((-4.3, -6.7, F), (4.4, -6.0, F), (-5.5, 2.2, F, 90), (0, 5.5, F), (1.95, 0, F, 90))
-    m.beds((-5.7, -2.2, F, 90), (5.7, -2.2, F, -90), (5.7, 2.2, F, -90))
+    m.beds((-5.7, -2.2, F + 0.47, 90), (5.7, -2.2, F + 0.47, -90), (5.7, 2.2, F + 0.47, -90))
     m.marker("Store", -4.6, 6.2, F)
     stages.brick_site(m, stages.Shape(walls.rectangle(-X, -Y, X, Y), H, RISE, "none"))
     _site(m.stages[1], m.stages[2])

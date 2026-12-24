@@ -6,7 +6,7 @@ using SimWorld = Terra.Sim.Core.World;
 namespace Terra.Game.Land;
 
 /// <summary>Shows how much people dug out of each zone: the ground turns pale and broken, and the large rocks go away.</summary>
-internal sealed partial class DugView(SimWorld world, ShaderMaterial ground, Outcrops rocks) : Node
+internal sealed partial class DugView(SimWorld world, IReadOnlyList<ShaderMaterial> grounds, Outcrops rocks) : Node
 {
     private const double Pause = 1;
 
@@ -19,8 +19,11 @@ internal sealed partial class DugView(SimWorld world, ShaderMaterial ground, Out
     {
         _seen = world.Revision<Deposit>();
         _picture = ImageTexture.CreateFromImage(Now());
-        ground.SetShaderParameter("dug_map", _picture);
-        ground.SetShaderParameter("dug_length", _painter.Width * Relief.Cell);
+        foreach (var ground in grounds)
+        {
+            ground.SetShaderParameter("dug_map", _picture);
+            ground.SetShaderParameter("dug_length", _painter.Width * Relief.Cell);
+        }
         rocks.Dig(_painter.Used, true);
     }
 

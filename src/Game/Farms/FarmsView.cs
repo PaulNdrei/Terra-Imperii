@@ -1,8 +1,10 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Sight;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Farms;
@@ -43,7 +45,7 @@ internal sealed partial class FarmsView(SimWorld world, LandView land, Paints pa
             var view = new FieldView(land, paints.Make("res://Farms/soil.gdshader"), _plants, _tuft, field, !isFirst);
             _fields[farm.Id] = view;
             AddChild(view);
-            view.Grow(world, field);
+            view.Grow(world, field, TimeOf(farm));
             foreach (var cell in Patch.Covered(field.Cells, FieldView.Spread))
             {
                 Covered?.Invoke(GroundCover.Outline(cell));
@@ -64,10 +66,14 @@ internal sealed partial class FarmsView(SimWorld world, LandView land, Paints pa
         {
             if (world.TryGet<Field>(new Entity(id), out var field))
             {
-                view.Grow(world, field);
+                view.Grow(world, field, TimeOf(new(id)));
             }
         }
     }
+
+    // The plants of others do not grow while nobody looks, because we remember them as they were.
+    private long TimeOf(Entity farm) => Ownership.Of(world, farm) != Ownership.FirstCity && world.TryGet<Position>(farm, out var place)
+        ? Sights.LastLook(world, Ownership.FirstCity, place) ?? world.Now : world.Now;
 
     // Some stalks with an ear. The alpha of the color marks the ear.
     private static ArrayMesh Tuft()

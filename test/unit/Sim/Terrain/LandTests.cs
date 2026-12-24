@@ -19,7 +19,7 @@ public sealed class LandTests
     {
         var world = Lands.World(1).Copy([]);
         world.Remove<GameChoices>(world.All<Land>()[0].Entity);
-        Assert.Equal(2112380897795948886UL, world.StateHash());
+        Assert.Equal(8262128773593545084UL, world.StateHash());
     }
 
     [Fact]

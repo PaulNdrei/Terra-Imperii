@@ -261,7 +261,7 @@ internal sealed partial class Grazers : Node3D
         // Rabbits are too light to hear. A herd that already runs does not start again.
         if (_kind.Flight is { } flight && _home is { } home && IsCalm)
         {
-            Sounds.PlayAt(flight, _around.OnGround(home));
+            Surroundings.PlayAt(flight, _around.OnGround(home));
         }
         foreach (var animal in _animals)
         {
@@ -390,7 +390,7 @@ internal sealed partial class Grazers : Node3D
         var share = Mathf.Clamp(animal.Speed / _kind.Walk, 0, 1) * (animal.Flight.Runs ? 1.5f : 0.75f);
         var place = _around.OnGround(animal.At);
         var way = new Vector3(-Mathf.Sin(animal.Heading), 0, -Mathf.Cos(animal.Heading));
-        way.Y = (_around.Land.HeightAt(animal.At.X + way.X, animal.At.Y + way.Z) - place.Y) * 0.7f;
+        way.Y = (_around.Land.FloorAt(animal.At.X + way.X, animal.At.Y + way.Z) - place.Y) * 0.7f;
         place.Y += animal.Flight.Runs ? Mathf.Abs(Mathf.Sin(animal.Beat * 0.5f)) * 0.28f * animal.Size : 0;
         var chew = animal.Down * 0.05f * Mathf.Sin(animal.Beat * 1.3f);
         _shapes!.Set(index, place, way, Mathf.Max(animal.Size * animal.Flight.Shown * Mathf.SmoothStep(0, 1, _shown), 0.001f), new(animal.Beat, share, animal.Down + chew - 0.02f));

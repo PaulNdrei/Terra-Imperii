@@ -63,7 +63,7 @@ public static class Supply
 
     /// <summary>In winter nothing grows, but ripe grain still waits.</summary>
     public static bool HasFieldWork(World world, Entity farm) => !Clock.IsWinter(world.Now) || (world.TryGet<Field>(farm, out var field)
-        && Enumerable.Range(0, field.Cells.Count).Any(i => world.Get<Plot>(field.Plot(i)).Stage(world.Now) == PlotStage.Ripe));
+        && Enumerable.Range(0, field.Cells.Count).Any(i => world.Get<Plot>(field.Plot(i)).Stage(world) == PlotStage.Ripe));
 
     /// <summary>
     /// The choice that counts now. Less wood begins when the homes have their logs for the winter: the player wants fewer
@@ -97,12 +97,19 @@ public static class Supply
     private static SupplyLevel OfWood(World world, int city)
     {
         var (spare, goal, coming) = (Spare(world, city, Good.Wood), Goal(world, city, Good.Wood), Coming(world, city));
+        var (season, missing) = (Clock.SeasonOf(world.Now), Pantry.MissingFuel(world, city));
         // The homes come before all: a full shelf or a wish for less work must not leave them cold.
-        return Clock.SeasonOf(world.Now) >= Season.Autumn && Pantry.MissingFuel(world, city) > coming ? SupplyLevel.Low
-            : spare + coming >= goal || (spare > 0 && HasNoRoom(world, city, Good.Wood, coming)) ? SupplyLevel.Plenty
+        return season >= Season.Autumn && missing > coming ? SupplyLevel.Low
+            : spare + coming >= goal || (spare > 0 && HasWinterLogs(world, city, spare, coming) && HasNoRoom(world, city, Good.Wood, coming)) ? SupplyLevel.Plenty
             : spare < goal / LowShare ? SupplyLevel.Low
             : SupplyLevel.Fine;
     }
+
+    /// <summary>The homes and the sites have their logs, so no more of them must lie outside. In spring there is still much time.</summary>
+    internal static bool HasWinterLogs(World world, int city) => HasWinterLogs(world, city, Spare(world, city, Good.Wood), Coming(world, city));
+
+    private static bool HasWinterLogs(World world, int city, int spare, int coming) =>
+        Clock.SeasonOf(world.Now) == Season.Spring || Pantry.MissingFuel(world, city) + Pantry.Wood(world, city) <= spare + coming;
 
     // The trees that somebody already goes to cut, and the ones that fall now. Without them, each of ten cutters brings
     // four logs too many.

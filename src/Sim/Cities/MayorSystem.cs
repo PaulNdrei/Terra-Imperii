@@ -12,6 +12,7 @@ using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Cities;
@@ -72,6 +73,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
                 || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
                 || (Has(BuildingType.Farm) < 1 + (people / mayor.PeoplePerFarm) + (Market.Sells(world, city, [.. GoodKinds.Foods]) ? 1 : 0) && Farm())
+                || (mayor.DigsCanals && CanalRoute.ToDryFields(world, city, IsFree).FirstOrDefault(way => Canals.Check(world, way, city) == Refusal.None) is { } canal && Order(new PlaceCanal(canal)))
                 || (_buildings.FirstOrDefault(item => !Digging.HasLeft(world, item.Building)) is { Building: not null } spent && Order(new Demolish(spent.Entity.Id)))
                 || (!DigRights.HasPlace(world, city, Good.Stone) && (Has(BuildingType.Quarry) == 0 || CanPay(BuildingType.Quarry)) && Quarry())
                 || Kitchen(people)

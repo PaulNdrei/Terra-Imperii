@@ -99,7 +99,14 @@ internal static class SaveSteps
         // 19: the last empty step. The games before it call each unknown name "damaged", so they need a higher number.
         _ => { },
 
-        // 20: zones of materials. An old land has none, so its stone never ends.
+        // 20: rain, canals and the water of each plot. An old city keeps the land where every field has enough.
+        save =>
+        {
+            save.AddField("Terra.Sim.Farming.Plot", "Water", _ => 100L);
+            save.AddField("Terra.Sim.Farming.Plot", "Kept", _ => 0L);
+        },
+
+        // 21: zones of materials. An old land has none, so its stone never ends.
         saved =>
         {
             saved.AddField("Terra.Sim.Terrain.Land", "_zone", _ => null);

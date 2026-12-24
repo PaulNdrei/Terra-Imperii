@@ -37,7 +37,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     private const float RiseSeconds = 0.3f;
 
     // Another person can be faster, so a body never slides back to a place that it left.
-    private readonly Dictionary<int, Body> _bodies = [];
+    private readonly Dictionary<int, ShownBody> _bodies = [];
     private readonly Strokes _strokes = new(land, crowd);
     private readonly SiteWays _ways = new(city);
     private readonly List<PersonView> _figures = [];
@@ -111,7 +111,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         return clock.Before.TryGet<Position>(person, out var old) ? Metres(old).Lerp(now, clock.Blend) : now;
     }
 
-    private PersonView Draw(Entity person, Citizen citizen, Body body, float step, int speed)
+    private PersonView Draw(Entity person, Citizen citizen, ShownBody body, float step, int speed)
     {
         var world = clock.Shown;
         var now = Metres(world.Get<Position>(person));
@@ -256,7 +256,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion), motion == Move.Sow ? Load.Basket : load);
     }
 
-    private void Advance(Entity person, Body body, Move motion, float pace, float step, float? turned, Vector3 place, bool isAtEyes)
+    private void Advance(Entity person, ShownBody body, Move motion, float pace, float step, float? turned, Vector3 place, bool isAtEyes)
     {
         if (motion != body.Motion)
         {
@@ -377,30 +377,4 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     private static Vector2 Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);
 
     private sealed record HomeView(int Id, Building Building, BuildingModel Model, Transform3D Transform);
-
-    // What the picture remembers of a person from one frame to the next one.
-    private sealed class Body
-    {
-        public Nap Nap { get; } = new();
-
-        /// <summary>The seconds until a person who slept stands. The body does not turn or slide before.</summary>
-        public float Rise { get; set; }
-
-        public Vector2 Shift { get; set; }
-
-        // The place in the last picture.
-        public Vector2? At { get; set; }
-
-        public float? High { get; set; }
-
-        public float Direction { get; set; }
-
-        public Move Motion { get; set; }
-
-        public Look? Look { get; set; }
-
-        public int Age { get; set; }
-
-        public float Progress { get; set; }
-    }
 }

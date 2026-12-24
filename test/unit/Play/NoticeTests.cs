@@ -133,6 +133,18 @@ public sealed class NoticeTests
         Assert.Equal((40, Level.Bad), (CityState.Of(World).Mood, CityState.Of(World).Face));
     }
 
+    // The rules wrote the missing logs some seconds ago. Now the store has them, and somebody must carry them.
+    [Fact]
+    public void People_who_freeze_do_not_ask_for_logs_that_the_city_has()
+    {
+        _town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, 45));
+        Tell(NoticeKind.LittleFuel, Severity.Danger, 3);
+        Assert.Empty(CityWords.AllNotices(World, English));
+        Tell(NoticeKind.Freezing, Severity.Danger, 16);
+        Assert.Equal("16 people are freezing. Their homes need wood", Assert.Single(CityWords.AllNotices(World, English)).Text);
+        Assert.Equal(Level.Bad, CityState.Of(World).Fuel);
+    }
+
     [Fact]
     public void An_unhappy_person_is_the_target_so_the_player_sees_the_reasons()
     {

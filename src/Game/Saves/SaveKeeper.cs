@@ -122,11 +122,11 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     }
 
     /// <summary>The city of this moment, for a new scene with another language.</summary>
-    public Start Now() => new(play.World.Copy([]), Header(), File: _saver.FileOf(play.World));
+    public Start Now() => new(play.Clock.Whole.Copy([]), Header(), File: _saver.FileOf(play.Clock.Whole));
 
     // After an error the city may be broken, so it must not replace a good save. A paused city can have new orders,
     // and the player can see a win there.
-    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.World) && _savedWins == rewards.Wins);
+    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.Clock.Whole) && _savedWins == rewards.Wins);
 
     private void SaveByItself()
     {
@@ -141,7 +141,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     {
         var picture = _picture ?? Photo(() => SmallPicture.Take(GetViewport()));
         _savedWins = target is null ? rewards.Wins : _savedWins;
-        _saver.Save(kind, play.World, Header(), () => picture.Wait(TimeSpan.FromSeconds(SecondsForPicture)) ? picture.Result : [], target);
+        _saver.Save(kind, play.Clock.Whole, Header(), () => picture.Wait(TimeSpan.FromSeconds(SecondsForPicture)) ? picture.Result : [], target);
     }
 
     // Without a picture, the save is still good.

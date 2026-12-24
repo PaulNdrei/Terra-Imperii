@@ -4,6 +4,7 @@
 // `bun run measure-rules --seeds=20 [--years=4] [--all] [--wood=0]` plays 20 cities instead, and prints how their people lived. With `--wood=0` the player wants less wood from the start, and with 2 more.
 using System.Globalization;
 using Terra.Measure;
+using Terra.Play.Sight;
 using Terra.Sim;
 using Terra.Sim.Core;
 using Terra.Sim.Saves;
@@ -43,11 +44,13 @@ static Result Run(World start, int ticks)
     // The rules run beside the picture, so each tick ends with a copy for the screen. The next tick pays for it.
     // The screen keeps the last two, so their memory lives longer than one tick.
     var shown = new World[2];
+    var veil = Veil.Of(world);
     var copy = new Watch("(copy for screen)", world => shown[world.Now % shown.Length] = world.Copy([]));
+    var cover = new Watch("(what a city sees)", world => shown[world.Now % shown.Length] = veil!.Cover(world.Copy([])));
     var whole = new Watch("whole tick", world =>
     {
         world.Tick();
-        copy.Tick(world);
+        (veil is null ? copy : cover).Tick(world);
     });
     var cleanings = 0;
     for (var i = 0; i < WarmUp + ticks; i++)
@@ -55,7 +58,7 @@ static Result Run(World start, int ticks)
         if (i == WarmUp)
         {
             cleanings = GC.CollectionCount(0);
-            foreach (var watch in (Watch[])[whole, .. systems, copy])
+            foreach (var watch in (Watch[])[whole, .. systems, veil is null ? copy : cover])
             {
                 watch.IsOn = true;
             }
@@ -67,7 +70,7 @@ static Result Run(World start, int ticks)
         whole.Tick(world);
     }
     GC.KeepAlive(shown);
-    return new(GrownCity.People(start), GrownCity.People(world), world.StateHash(), GC.CollectionCount(0) - cleanings, SaveFile.Payload(world).Length, [whole, .. systems, copy]);
+    return new(GrownCity.People(start), GrownCity.People(world), world.StateHash(), GC.CollectionCount(0) - cleanings, SaveFile.Payload(world).Length, [whole, .. systems, veil is null ? copy : cover]);
 }
 
 // Each number is the middle one of all runs.

@@ -5,5 +5,5 @@
     <RuntimeHostConfigurationOption Include="System.GC.LOHThreshold" Value="2000000" />
     <RuntimeHostConfigurationOption Include="System.GC.Concurrent" Value="true" />
   </ItemGroup>
-  <ItemGroup><ProjectReference Include="../../src/Sim/Terra.Sim.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../src/Play/Terra.Play.csproj" /></ItemGroup>
 </Project>

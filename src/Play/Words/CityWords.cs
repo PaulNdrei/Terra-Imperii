@@ -93,7 +93,7 @@ public static class CityWords
     private static IEnumerable<Notice> Visitors(World world, Texts texts)
     {
         var coming = MessengerWords.Coming(world)
-            .Select(person => new Notice(texts["notice.messenger-comes", world.CityName(person)], person, Key: "notice.messenger-comes"));
+            .Select(person => new Notice(texts["notice.messenger-comes", NeighborNews.CityOf(world, texts, person)], person, Key: "notice.messenger-comes"));
         if (GrowthWords.Speaker(world) is { } speaker)
         {
             coming = coming.Append(new(texts["notice.traveller", MessengerWords.Quote(GrowthWords.Says(world, texts, speaker))], speaker, Key: "notice.traveller"));

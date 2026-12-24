@@ -6,6 +6,9 @@ render_mode specular_disabled;
 // The picture of a button shows a clear summer day at each hour.
 uniform bool is_photo = false;
 
+// A new piece of road comes softly over the old one.
+instance uniform float shown : hint_range(0.0, 1.0) = 1.0;
+
 varying vec3 place;
 varying float cloud;
 
@@ -49,7 +52,7 @@ void fragment() {
 	float joint = smoothstep(0.05, 0.05 + 0.10 + far * 0.002, second - nearest);
 	// The last stones at the side stand alone in the earth.
 	float is_stone = joint * step(0.50 + any.x * 0.16, inside);
-	if (inside < 0.42) {
+	if (inside < 0.42 || fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) >= shown) {
 		discard;
 	}
 	vec3 stone = mix(STONE, COOL, any.y * 0.8) * (0.86 + any.x * 0.22) * (0.94 + small.g * 0.12);

@@ -34,6 +34,12 @@ public sealed partial class LandView : Node3D
     /// <summary>The strength of the autumn now, from 0 to 1. Some trees have golden leaves.</summary>
     public Func<float> Autumn { get; init; } = () => 0;
 
+    /// <summary>
+    /// The direction from the ground to the sun or the moon, and the distance from the camera that has shadows. A tree
+    /// beside the picture can throw its shadow into it.
+    /// </summary>
+    public Func<(Vector3 To, float Reach)> Light { get; init; } = () => (Vector3.Up, float.MaxValue);
+
     /// <summary>The length of each side of the map, in metres.</summary>
     public float MapSize => _relief.MapSize;
 
@@ -135,7 +141,7 @@ public sealed partial class LandView : Node3D
         var water = Material("water");
         AddChild(new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
         var (foliage, changing, stone) = (Material("foliage"), Material("changing_foliage"), Material("stone"));
-        var watch = new DetailWatch();
+        var watch = new DetailWatch(Light);
         AddChild(watch);
         AddChild(new WarmUp(Scatter.Make(SmallMeshes.Bush(3), changing, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off)));
         _cover = new GroundCover(_relief, _trees, country, [ground, grass, water], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")), _textures.FlowWays);

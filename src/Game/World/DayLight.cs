@@ -80,6 +80,9 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
     /// <summary>The strength of the autumn now, from 0 to 1.</summary>
     public float Autumn => Seasons.Autumn(Now.Year);
 
+    /// <summary>The direction from the ground to the sun or the moon, and the distance from the camera that has shadows.</summary>
+    public (Vector3 To, float Reach) Light => (_light.GlobalBasis.Z, _light.DirectionalShadowMaxDistance);
+
     /// <summary>The height of the ground at a place.</summary>
     public Func<float, float, float> Ground { get; set; } = (_, _) => 0;
 

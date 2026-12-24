@@ -41,13 +41,7 @@ public sealed class DetailGroup
     public DetailGroup(Vector3[] places, float[] limits)
     {
         (_places, _limits, _shown) = (places, limits, new Detail[places.Length]);
-        var (low, high) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));
-        foreach (var place in places)
-        {
-            (low, high) = (Vector3.Min(low, place), Vector3.Max(high, place));
-        }
-        _middle = (low + high) / 2;
-        _reach = Vector3.Distance(low, high) / 2;
+        (_middle, _reach) = Around(places);
     }
 
     public ReadOnlySpan<Detail> Shown => _shown;
@@ -116,6 +110,17 @@ public sealed class DetailGroup
             Count();
         }
         return isNew;
+    }
+
+    /// <summary>The middle of some places, and a distance from it that has all of them.</summary>
+    internal static (Vector3 Middle, float Reach) Around(Vector3[] places)
+    {
+        var (low, high) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));
+        foreach (var place in places)
+        {
+            (low, high) = (Vector3.Min(low, place), Vector3.Max(high, place));
+        }
+        return ((low + high) / 2, Vector3.Distance(low, high) / 2);
     }
 
     private void Count()

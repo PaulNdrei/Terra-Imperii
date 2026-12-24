@@ -16,14 +16,17 @@ internal sealed record DetailShape(
 
 /// <summary>
 /// Many copies of one thing that stand together. Each copy has its own detail for its distance, and changes softly. The
-/// card gets only the copies that it must draw, so a copy costs its triangles only in the details that show it.
+/// card gets only the copies that it must draw, so a copy costs its triangles only in the details that show it, and only
+/// while it or its shadow is in the picture.
 /// </summary>
 internal sealed partial class DetailCopies : Node3D
 {
     private readonly DetailWatch _watch;
-    private readonly IReadOnlyList<Copy> _copies;
     private readonly DetailShape[][] _details;
     private readonly DetailGroup _group;
+    private readonly SeenCopies _seen;
+    private readonly bool _hasShadow;
+    private readonly float _farthest;
     private readonly Aabb _box;
     private readonly float[] _all;
     private readonly Dictionary<(int Detail, bool Mixed), Drawn> _sets = [];
@@ -34,11 +37,17 @@ internal sealed partial class DetailCopies : Node3D
     /// <param name="details">The shapes of each detail, from near to far. An empty list shows nothing.</param>
     /// <param name="limits">The distances between the details.</param>
     /// <param name="largest">The shape that needs the most room.</param>
-    public DetailCopies(DetailWatch watch, IReadOnlyList<Copy> copies, DetailShape[][] details, float[] limits, Mesh largest)
+    /// <param name="cheap">From this detail on, a copy is so cheap that the card also draws the ones beside the picture.</param>
+    public DetailCopies(DetailWatch watch, IReadOnlyList<Copy> copies, DetailShape[][] details, float[] limits, Mesh largest, int? cheap = null)
     {
-        (_watch, _copies, _details) = (watch, copies, details);
+        (_watch, _details) = (watch, details);
         _group = new([.. copies.Select(copy => new System.Numerics.Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z))], limits);
-        _box = Scatter.Around(copies, largest.GetAabb());
+        var shape = largest.GetAabb();
+        _box = Scatter.Around(copies, shape);
+        var (up, around) = Scatter.Ball(copies, shape);
+        _seen = new([.. copies.Select(copy => new System.Numerics.Vector3(copy.Place.X, copy.Place.Y + up, copy.Place.Z))], around);
+        _hasShadow = details.Any(shapes => shapes.Any(one => one.Shadow != GeometryInstance3D.ShadowCastingSetting.Off));
+        _farthest = limits[(cheap ?? limits.Length) - 1];
         _all = new float[copies.Count * Scatter.Values];
         for (var i = 0; i < copies.Count; i++)
         {
@@ -63,9 +72,11 @@ internal sealed partial class DetailCopies : Node3D
 
     public override void _ExitTree() => _watch.Remove(this);
 
-    public void Follow(System.Numerics.Vector3 eye, float now, float reach)
+    public void Follow(System.Numerics.Vector3 eye, float now, float reach, ViewSpace space)
     {
-        if (!_group.Follow(eye, now, reach) && !_isMoved)
+        var isOther = _group.Follow(eye, now, reach);
+        isOther |= _seen.Follow(_hasShadow ? space.Shadows : space.Picture, eye, _farthest * reach);
+        if (!isOther && !_isMoved)
         {
             return;
         }
@@ -77,6 +88,10 @@ internal sealed partial class DetailCopies : Node3D
         var shown = _group.Shown;
         for (var i = 0; i < shown.Length; i++)
         {
+            if (!_seen[i])
+            {
+                continue;
+            }
             var detail = shown[i];
             Put(i, detail.Now, detail.Changes ? detail.Before : -1, detail.Since + 1);
             if (detail.Changes)
@@ -108,19 +123,24 @@ internal sealed partial class DetailCopies : Node3D
     // The copies that show the same shapes with the same material now.
     private sealed class Drawn
     {
-        private readonly float[] _values;
+        // Few copies of a tile are near at one time, so a set begins small and grows.
+        private const int First = 16;
+
+        private readonly int _most;
+        private float[] _values;
         private readonly MultiMesh[] _many;
         private readonly Node3D _node = new();
         private bool _hadSome = true;
 
         public Drawn(DetailCopies owner, DetailShape[] shapes, bool isMixed)
         {
-            _values = new float[owner._all.Length];
+            _most = owner._all.Length;
+            _values = new float[Math.Min(_most, First * Scatter.Values)];
             _many = new MultiMesh[shapes.Length];
             for (var i = 0; i < shapes.Length; i++)
             {
                 var shape = shapes[i];
-                _many[i] = Scatter.Many(shape.Mesh, owner._copies.Count);
+                _many[i] = Scatter.Many(shape.Mesh, _values.Length / Scatter.Values);
                 _many[i].CustomAabb = owner._box;
                 var part = new MultiMeshInstance3D
                 {
@@ -143,6 +163,10 @@ internal sealed partial class DetailCopies : Node3D
 
         public void Add(ReadOnlySpan<float> copy, float mark)
         {
+            if (Count * Scatter.Values == _values.Length)
+            {
+                Array.Resize(ref _values, Math.Min(_most, _values.Length * 2));
+            }
             var place = _values.AsSpan(Count * Scatter.Values, Scatter.Values);
             copy.CopyTo(place);
             place[^1] = mark;
@@ -159,6 +183,11 @@ internal sealed partial class DetailCopies : Node3D
             _node.Visible = _hadSome;
             foreach (var many in _hadSome ? _many : [])
             {
+                var room = _values.Length / Scatter.Values;
+                if (many.InstanceCount != room)
+                {
+                    many.InstanceCount = room;
+                }
                 RenderingServer.MultimeshSetBuffer(many.GetRid(), _values);
                 many.VisibleInstanceCount = Count;
             }

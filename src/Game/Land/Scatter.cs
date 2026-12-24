@@ -54,6 +54,15 @@ internal static class Scatter
         one.CopyTo(values);
     }
 
+    /// <summary>A ball around each copy, however it turns: the height of its middle over the place, and its radius.</summary>
+    public static (float Up, float Around) Ball(IReadOnlyList<Copy> copies, Aabb shape)
+    {
+        var size = copies.Max(copy => copy.Size[(int)copy.Size.MaxAxisIndex()]);
+        var (low, high) = (shape.Position.Y * size, shape.End.Y * size);
+        var side = size * new Vector2(Mathf.Max(-shape.Position.X, shape.End.X), Mathf.Max(-shape.Position.Z, shape.End.Z)).Length();
+        return ((low + high) / 2, new Vector2(side, (high - low) / 2).Length());
+    }
+
     /// <summary>The room that all copies of a shape need.</summary>
     public static Aabb Around(IReadOnlyList<Copy> copies, Aabb shape)
     {

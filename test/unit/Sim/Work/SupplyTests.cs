@@ -24,10 +24,10 @@ public sealed class SupplyTests
 {
     private const int Day = Calendar.TicksPerDay;
 
-    /// <summary>Three cutters with a forest beside the camp, and a store.</summary>
+    /// <summary>Three cutters with a forest beside the camp, and a store. Nobody can cross the river.</summary>
     private static (SmallTown Town, Entity Camp, Entity Store) Forest(int logs)
     {
-        var town = new SmallTown();
+        var town = new SmallTown(ground: (_, r) => r is 54 or 55 ? Ground.River : Ground.Grass);
         var store = town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, logs));
         var camp = town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.Tool, 3));
         for (var i = 0; i < 80; i++)
@@ -330,19 +330,27 @@ public sealed class SupplyTests
         Live();
         Assert.Equal(SupplyLevel.Fine, Now());
 
-        // The homes have their 100 logs, and a part lies outside.
-        Piles.Drop(town.World, SmallTown.At(12, 18), Good.Wood, 20);
+        // The homes miss two logs, and then a tree with more of them falls.
+        Piles.Drop(town.World, SmallTown.At(12, 18), Good.Wood, 18);
+        Assert.Equal(SupplyLevel.Fine, Now());
+        Fells.Start(town.World, town.Tree(50, 50), SmallTown.At(50, 49), Ownership.FirstCity);
         Assert.Equal(SupplyLevel.Plenty, Now());
         town.Site(BuildingType.Hut, 40, 40);
         Assert.Equal(SupplyLevel.Fine, Now());
         Assert.Equal(80, town.Stored(store, Good.Wood));
     }
 
-    // Nobody can carry the logs away then, so they lie beside the camp.
-    [Fact]
-    public void In_summer_the_cutters_bring_the_logs_that_the_homes_miss_also_when_the_shelf_is_full()
+    // Nobody can carry the logs away then, so they lie beside the camp. The site is behind a river, so it takes none.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void In_summer_the_cutters_bring_the_logs_that_the_homes_miss_also_when_the_shelf_is_full(bool hasFarSite)
     {
         var (town, _, store) = Forest(80);
+        if (hasFarSite)
+        {
+            town.Site(BuildingType.Hut, 40, 56);
+        }
         town.WaitUntil(Day);
         town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 80), (Good.Bread, 80))));
         for (var i = 0; i < 20; i++)
@@ -353,6 +361,50 @@ public sealed class SupplyTests
         town.Run(Day / 2);
         Assert.Equal(80, town.Stored(store, Good.Wood));
         Assert.InRange(town.Total(Good.Wood), 100, 120);
+    }
+
+    // Four logs lie beside the camp, and four homes miss more. In autumn the homes themselves take them.
+    [Theory]
+    [InlineData("store")]
+    [InlineData("site")]
+    [InlineData("home")]
+    public void A_cutter_carries_the_logs_beside_the_camp_before_the_next_tree_when_somebody_takes_them(string taker)
+    {
+        var town = new SmallTown();
+        town.WaitUntil(taker == "home" ? 2 * Day : Day);
+        var camp = town.Building(BuildingType.WoodCamp, 20, 20, 0, (Good.Tool, 3));
+        town.Tree(20, 30);
+        Piles.Drop(town.World, SmallTown.At(26, 20), Good.Wood, 4);
+        for (var i = 0; i < 4; i++)
+        {
+            // These people do nothing on their own, so the cutter is the only one who can carry.
+            var person = town.Puppet(10 + (i * 10), 6);
+            town.World.Set(person, new Resident(town.Building(BuildingType.Hut, 8 + (i * 10), 8).Id));
+        }
+        if (taker == "store")
+        {
+            town.Building(BuildingType.Store, 40, 40);
+        }
+        else if (taker == "site")
+        {
+            town.Site(BuildingType.Hut, 40, 40);
+        }
+        var cutter = town.Person(24, 24);
+        town.World.Set(cutter, new Job(camp.Id, true));
+        town.Until(() => town.World.Has<Errand>(cutter), 20);
+        Assert.Equal(4, town.World.All<Household>().Count);
+        Assert.Equal(ErrandKind.Haul, town.World.Get<Errand>(cutter).Kind);
+    }
+
+    // There is no shelf, and no home asks for its logs yet. So only a few logs lie outside.
+    [Fact]
+    public void A_city_without_a_store_cuts_only_a_few_logs_in_spring()
+    {
+        var (town, _, store) = Forest(0);
+        town.World.Destroy(store);
+        town.Order(new ChooseEffort(BuildingType.WoodCamp, Effort.More));
+        town.Run(Day / 2);
+        Assert.InRange(town.Total(Good.Wood), 4, 16);
     }
 
     [Fact]

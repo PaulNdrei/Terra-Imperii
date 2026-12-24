@@ -68,7 +68,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         {
             _logs[camp.Id] = logs = LogsOnTheGround(building.Middle, Ownership.Of(world, camp));
         }
-        if (logs >= MostLogs && HasPlaceForLogs(Ownership.Of(world, camp)))
+        if (logs >= MostLogs && Ownership.Of(world, camp) is var city && (HasPlaceForLogs(city, building.Entrance) || Supply.HasWinterLogs(world, city)))
         {
             return null;
         }
@@ -99,9 +99,11 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         return tree == 0 ? null : Promise(new(ErrandKind.Chop, tree));
     }
 
-    // With full shelves, and no home or site that takes a log, nobody can carry one. The camp stops when the city has enough.
-    private bool HasPlaceForLogs(int city) => Ownership.All<Stock>(world, city).Any(item => ledger.Room(item.Entity, Good.Wood) > 0
-        && (Storage.IsStore(world, item.Entity) || world.Has<Site>(item.Entity) || world.Has<Household>(item.Entity)));
+    // With full shelves, and no home or site that takes a log, nobody can carry one. Then the camp still cuts what the
+    // homes miss.
+    private bool HasPlaceForLogs(int city, Cell camp) => Ownership.All<Stock>(world, city).Any(item => ledger.Room(item.Entity, Good.Wood) > 0
+        && (Storage.IsStore(world, item.Entity) || world.Has<Site>(item.Entity) || world.Has<Household>(item.Entity))
+        && ways.CanReach(world, camp, Reach.Goal(world, item.Entity)));
 
     private int LogsOnTheGround(Position camp, int city)
     {

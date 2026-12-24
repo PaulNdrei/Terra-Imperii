@@ -19,7 +19,7 @@ window.spanish = {
   "showcase.title": "Lo que ya puedes hacer",
   "person.title": "Cada persona es alguien",
   "person.text":
-    "Haz clic en cualquiera y síguelo. Cada habitante tiene nombre, edad, cara, cuerpo y un oficio que mejora con la práctica.",
+    "Sigue a cualquiera, desde el primer invierno hasta el último. Cada habitante tiene nombre, cara y oficio, y su propia historia: el nacimiento, el trabajo, la boda, los hijos. Cuando una vida termina, la familia va hasta la tumba.",
   "body.title": "Vive como uno más",
   "body.text":
     "Elige a alguien, baja del cielo y mira el pueblo con sus ojos. Pasea por tus calles, lleva un tronco al almacén y crúzate con tus vecinos.",

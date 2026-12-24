@@ -109,11 +109,11 @@ public sealed partial class Main : Node3D
         var center = new Vector2(start.X / 1000f, start.Z / 1000f);
         if (Arguments.Value("people") is { } people)
         {
-            AddChild(new PeopleDemo(land, center, int.Parse(people, CultureInfo.InvariantCulture), Arguments.Value("parade")));
+            AddChild(new PeopleDemo(land, center, int.Parse(people, CultureInfo.InvariantCulture), Arguments.Value("parade"), life.IsBuilt));
         }
         if (Arguments.Value("animals") is { } animals)
         {
-            AddChild(new AnimalDemo(land, center, animals));
+            AddChild(new AnimalDemo(land, center, animals, life.IsBuilt));
         }
         if (Arguments.Value("motion") is { } trip)
         {

@@ -1,3 +1,4 @@
+using Terra.Play.Build;
 using Terra.Play.Maps;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -5,10 +6,12 @@ using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.Notices;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Work;
 using Xunit;
+using Notice = Terra.Play.Words.Notice;
 using RuleNotice = Terra.Sim.Notices.Notice;
 
 namespace Terra.Play.Tests;
@@ -65,16 +68,71 @@ public sealed class DigWordTests
         Assert.StartsWith("The ground is empty. Take the quarry down", BuildingWords.State(town.World, English, quarry.Id), StringComparison.Ordinal);
     }
 
+    private static async Task<Notice> Read(SmallTown town, Texts texts, NoticeKind kind, int count, Entity quarry)
+    {
+        town.World.Set(town.World.Create(), new RuleNotice(kind, Severity.Info, SmallTown.At(6, 28), quarry.Id, count, 0, 0));
+        Notice Now() => CityWords.AllNotices(town.World, texts).Single(notice => notice.Key == $"notice.{kind}");
+        _ = Now();
+        await DigGround.Of(town.World, BuildingType.Quarry).Look();
+        return Now();
+    }
+
     [Theory]
-    [InlineData(NoticeKind.LittleLeftToDig, 120, 1_000, "The ground under the quarry comes to its end: it has 120 stones. The next zone is 110 m to the northeast. Open a quarry there")]
-    [InlineData(NoticeKind.LittleLeftToDig, 120, 0, "The ground under the quarry comes to its end: it has 120 stones. No other zone has much left. A neighbor can bring you some")]
-    [InlineData(NoticeKind.NothingLeftToDig, 1, 1_000, "The ground of the quarry is empty. The next zone is 110 m to the northeast. Open a quarry there")]
-    public void The_notice_names_the_next_zone(NoticeKind kind, int count, int other, string text)
+    [InlineData(NoticeKind.LittleLeftToDig, 120, 1_000, "The ground under the quarry comes to its end: it has 120 stones. The next zone is 80 m to the east. Open a quarry there", true)]
+    [InlineData(NoticeKind.LittleLeftToDig, 120, 0, "The ground under the quarry comes to its end: it has 120 stones. There is no other good place. A neighbor can bring you stone", false)]
+    [InlineData(NoticeKind.NothingLeftToDig, 1, 1_000, "The ground of the quarry is empty. The next zone is 80 m to the east. Open a quarry there", true)]
+    public async Task The_notice_names_the_next_zone(NoticeKind kind, int count, int other, string text, bool builds)
     {
         var (town, _) = Land(120, other);
+        var notice = await Read(town, English, kind, count, town.Building(BuildingType.Quarry, 6, 28));
+        Assert.Equal((text, builds), (notice.Text, notice.Build == BuildingType.Quarry));
+    }
+
+    // The heart of the middle zone is the nearest one, but it lies on a cliff where no quarry fits.
+    [Fact]
+    public async Task The_notice_and_the_guide_lead_to_the_same_zone_and_a_quarry_fits_there()
+    {
+        var town = new SmallTown(
+            ground: (c, _) => c is < 16 or (>= 24 and < 34) or >= 48 ? Ground.Stone : Ground.Grass,
+            height: (c, r) => c is >= 24 and < 34 ? 5_000 + (r % 2 * 4_000) : 5_000,
+            zones: (c, _) => c < 16 ? (1, 10) : c is >= 24 and < 34 ? (2, 100) : c >= 48 ? (3, 100) : (0, 0));
+        foreach (var (zone, left, column) in ((int, int, int)[])[(1, 120, 8), (2, 1_000, 29), (3, 1_000, 56)])
+        {
+            town.World.Set(town.Deposit(zone, 1_000), new Deposit(zone, Good.Stone, left, 1_000, SmallTown.At(column, 30)));
+        }
         var quarry = town.Building(BuildingType.Quarry, 6, 28);
-        town.World.Set(town.World.Create(), new RuleNotice(kind, Severity.Info, SmallTown.At(6, 28), quarry.Id, count, 0, 0));
-        Assert.Equal(text, CityWords.AllNotices(town.World, English).Single(notice => notice.Key == $"notice.{kind}").Text);
+        var notice = await Read(town, English, NoticeKind.LittleLeftToDig, 120, quarry);
+        var ground = DigGround.Of(town.World, BuildingType.Quarry);
+        var place = ground.Nearest!;
+        Assert.Equal(3, Digging.Under(town.World, place)!.Value.Deposit.Zone);
+        Assert.Equal(Refusal.None, Placement.Check(town.World, place, Terra.Sim.Cities.Ownership.FirstCity));
+        var metres = Digging.Apart(town.World.Get<Building>(quarry).Middle, place.Middle);
+        Assert.Contains($"{(metres + 5) / 10 * 10} m to the {English[$"way.{DigWords.Way(town.World.Get<Building>(quarry).Middle, place.Middle)}"]}", notice.Text, StringComparison.Ordinal);
+    }
+
+    // The rich zone lies where nobody was. The message must not tell it.
+    [Theory]
+    [InlineData("en", "The ground of the quarry is empty. We know no other zone. To look for one, select somebody and right-click far away")]
+    [InlineData("es", "El suelo de la cantera está vacío. No conocemos otra zona. Para buscarla, selecciona a alguien y haz clic derecho lejos")]
+    public async Task On_a_map_to_explore_the_notice_says_that_we_must_look_for_the_next_zone(string language, string text)
+    {
+        var zones = (int c, int r) => c < 16 ? (1, 10) : c >= 118 ? (2, 100) : (0, 0);
+        var town = new SmallTown(130, (c, r) => zones(c, r).Item1 > 0 ? Ground.Stone : Ground.Grass, zones: zones);
+        town.World.Set(town.Deposit(1, 1_000), new Deposit(1, Good.Stone, 0, 1_000, SmallTown.At(8, 30)));
+        town.Deposit(2, 1_000, heart: SmallTown.At(124, 30));
+        town.Building(BuildingType.Store, 24, 28);
+        var quarry = town.Building(BuildingType.Quarry, 6, 28);
+        Sights.Begin(town.World, new(IsMapKnown: false, HasFog: true));
+        var notice = await Read(town, Texts.Load(language), NoticeKind.NothingLeftToDig, 1, quarry);
+        Assert.Equal((text, null), (notice.Text, notice.Build));
+    }
+
+    [Fact]
+    public async Task A_neighbor_brings_the_stone_also_in_spanish()
+    {
+        var (town, _) = Land(120, 0);
+        var notice = await Read(town, Texts.Load("es"), NoticeKind.LittleLeftToDig, 120, town.Building(BuildingType.Quarry, 6, 28));
+        Assert.EndsWith("Un vecino te puede traer piedra", notice.Text, StringComparison.Ordinal);
     }
 
     [Theory]

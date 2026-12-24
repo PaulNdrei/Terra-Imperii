@@ -57,6 +57,15 @@ public sealed class DigGroundTests
         Assert.Equal(zone, place.Column < 32 ? 1 : 2);
     }
 
+    // The nearest cells are the poor border, and the good heart is some steps farther.
+    [Fact]
+    public async Task The_way_goes_to_the_good_ground_of_the_zone()
+    {
+        var town = new SmallTown(ground: (c, _) => c >= 30 ? Ground.Stone : Ground.Grass, zones: (c, _) => c >= 44 ? (1, 80) : c >= 30 ? (1, 25) : (0, 0));
+        town.Deposit(1, 1_000, heart: SmallTown.At(50, 30));
+        Assert.InRange((await Nearest(town.World, SmallTown.At(20, 30)))!.Column, 38, 50);
+    }
+
     // Each place of the near zone is full, and there are more of them than one look checks.
     [Fact]
     public async Task A_full_zone_does_not_hide_the_next_one()

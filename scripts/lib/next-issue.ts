@@ -25,11 +25,22 @@ export function stateOf(issue: Issue, now: number): State {
   return issue.openBlockers > 0 ? "blocked" : "free";
 }
 
-/** The milestones in their order, then what frees most other work, then the oldest. */
+export type Priority = "high" | "medium" | "low";
+const ranks: readonly Priority[] = ["high", "medium", "low"];
+
+/** From the labels "priority: high" and "priority: low". Everything else is in the middle. */
+export function priorityOf(issue: Issue): Priority {
+  return ranks.find((rank) => issue.labels.includes(`priority: ${rank}`)) ?? "medium";
+}
+
+/** The most important first. Inside one priority: the milestones in their order, then what frees most other work, then the oldest. */
 export function inOrder(issues: readonly Issue[]): Issue[] {
   return [...issues].sort(
     (a, b) =>
-      (a.milestone ?? Infinity) - (b.milestone ?? Infinity) || b.blocks - a.blocks || a.number - b.number,
+      ranks.indexOf(priorityOf(a)) - ranks.indexOf(priorityOf(b)) ||
+      (a.milestone ?? Infinity) - (b.milestone ?? Infinity) ||
+      b.blocks - a.blocks ||
+      a.number - b.number,
   );
 }
 

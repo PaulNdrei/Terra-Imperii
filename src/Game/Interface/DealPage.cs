@@ -46,8 +46,8 @@ internal sealed partial class DealPage : MarblePlate
     /// <summary>Builds the page again only when a word changed. The rules answer some times in a second, and after each click.</summary>
     public void Refresh()
     {
-        Visible = _play.IsDealsOpen;
-        if (!Visible)
+        IsOpen = _play.IsDealsOpen;
+        if (!IsOpen)
         {
             (_seenAt, _asked) = (long.MinValue, 0);
             return;
@@ -100,14 +100,14 @@ internal sealed partial class DealPage : MarblePlate
         {
             page.AddChild(Style.Text(Texts["deal.running.none"], 13, Style.SoftInk));
         }
-        page.AddChild(Style.Quiet(new HSeparator()));
+        page.AddChild(new PartLine());
         page.AddChild(Style.Row(12, Title("deal.new"), Rhythm(draft)));
         if (reply is not null)
         {
             page.AddChild(Answer(draft, city, reply));
         }
         page.AddChild(Style.Row((int)Gap, List(draft, ours, true), List(draft, theirs, false)));
-        page.AddChild(Style.Quiet(new HSeparator()));
+        page.AddChild(new PartLine());
         page.AddChild(End(draft, city, hint, obstacle));
         AddChild(page);
     }

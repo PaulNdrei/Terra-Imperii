@@ -42,6 +42,7 @@ until part:GiveLand0:0 100
 expect closed:0
 speed 1
 # One click only asks, and the second one breaks the word.
+wait 0.5
 click part:StopDeal0
 wait 0.5
 expect promises:1

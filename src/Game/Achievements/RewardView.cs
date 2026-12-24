@@ -17,8 +17,12 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
 {
     private const float Top = 104;
     private const float Width = 330;
+    private const float LeastWidth = 220;
+    private const float AroundWords = 120;
+    private const float SideWidth = 330;
     private const double Stays = 7;
     private const double BeforeWin = 2.5;
+    private const float LeaveSlowness = 6;
 
     private readonly List<Achievement> _waiting = [];
     private MarblePlate? _plate;
@@ -31,7 +35,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
     }
 
     /// <summary>A plate is on the screen. A robot asks it.</summary>
-    public bool IsShowing => _plate is { Visible: true };
+    public bool IsShowing => _plate is { IsOpen: true };
 
     public override void _Ready()
     {
@@ -62,11 +66,11 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
     public override void _Process(double delta)
     {
         _sinceReward += delta;
-        var isReading = menu.Visible || play.IsPageOpen;
-        if (_plate is not null && _plate.Visible == isReading)
+        var isReading = menu.IsOpen || play.IsPageOpen;
+        if (_plate is not null && _plate.IsOpen == isReading)
         {
             // The rest of its time comes after the page.
-            _plate.Visible = !isReading;
+            _plate.IsOpen = !isReading;
             if (isReading)
             {
                 _life?.Pause();
@@ -133,11 +137,14 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         var texts = play.Texts;
         var (title, text) = AchievementWords.Message(texts, news);
         var medal = new Medal(76, true);
+
+        // Large letters leave a narrow middle, and the hint and the notices at both sides must stay free.
+        var width = Mathf.Clamp(GetViewport().GetVisibleRect().Size.X - (2 * SideWidth) - AroundWords, LeastWidth, Width);
         var words = Style.Column(
             3,
             Style.Text(texts["achievements.reward"], 14, Style.SoftInk),
             Style.Text(title, 24, Style.TerracottaDark, true),
-            Style.Paragraph(text, Width, 15),
+            Style.Paragraph(text, width, 15),
             Style.Text(texts["achievements.where"], 13, Style.SoftInk));
         words.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         var plate = _plate = Style.Quiet(new MarblePlate(true, 14, 7));
@@ -148,17 +155,20 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         plate.GrowHorizontal = Control.GrowDirection.Both;
         plate.Position = new((plate.GetViewportRect().Size.X - plate.Size.X) / 2, Mathf.Max(Top, TopBar.End + 44));
 
-        plate.Modulate = new Color(1, 1, 1, 0);
+        plate.Visible = false;
+        plate.IsOpen = true;
         medal.Scale = Vector2.One * 0.3f;
         var tween = _life = plate.CreateTween();
-        tween.TweenProperty(plate, "modulate:a", 1f, 0.35f);
-        tween.Parallel().TweenProperty(medal, "scale", Vector2.One, 0.7f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(medal, "scale", Vector2.One, 0.7f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
         tween.TweenInterval(Stays);
-        tween.TweenProperty(plate, "modulate:a", 0f, 0.6f);
         tween.TweenCallback(Callable.From(() =>
         {
-            plate.QueueFree();
+            // It goes more slowly than it hides from a page, because nobody asked for it.
+            plate.Slowness = LeaveSlowness;
+            plate.IsOpen = false;
             (_plate, _life) = (null, null);
         }));
+        tween.TweenInterval(1);
+        tween.TweenCallback(Callable.From(plate.QueueFree));
     }
 }

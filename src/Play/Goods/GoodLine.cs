@@ -1,0 +1,37 @@
+using Terra.Sim.Goods;
+
+namespace Terra.Play.Goods;
+
+/// <summary>A picture of a good with its number.</summary>
+/// <param name="Good">The good of the picture.</param>
+/// <param name="Name">The name of the good, for a tip.</param>
+/// <param name="Number">Such as "3", or "2 of 8" when a limit counts. It is empty when only the good itself matters.</param>
+/// <param name="IsMissing">It is not enough. The screen shows a warning sign, so the color is not the only sign.</param>
+public sealed record GoodSign(Good Good, string Name, string Number, bool IsMissing = false);
+
+/// <summary>One line of signs. All panels, tips and messages show goods with it.</summary>
+/// <param name="Title">One word before the signs, such as "Needs", or nothing.</param>
+/// <param name="Signs">The goods.</param>
+public sealed record GoodLine(string Title, IReadOnlyList<GoodSign> Signs)
+{
+    private readonly string? _name;
+
+    /// <summary>What comes out of the first goods, behind an arrow.</summary>
+    public IReadOnlyList<GoodSign> Into { get; init; } = [];
+
+    /// <summary>What is no good, such as "1 lesson". It ends the line.</summary>
+    public string Words { get; init; } = "";
+
+    /// <summary>The line as a sentence, for who cannot see the pictures.</summary>
+    public string Name
+    {
+        get => _name ?? $"{Title}: {string.Join(", ", Signs.Concat(Into).Select(sign => $"{sign.Name} {sign.Number}".TrimEnd()).Concat(Words.Length > 0 ? [Words] : []))}";
+        init => _name = value;
+    }
+
+    /// <summary>Two lines with the same signs are equal, so the screen draws a line again only after a change.</summary>
+    public bool Equals(GoodLine? other) => other is not null && Title == other.Title && Words == other.Words && Name == other.Name
+        && Signs.SequenceEqual(other.Signs) && Into.SequenceEqual(other.Into);
+
+    public override int GetHashCode() => HashCode.Combine(Title, Words, Signs.Count, Into.Count);
+}

@@ -1,4 +1,5 @@
 using Terra.Play.Cities;
+using Terra.Play.Goods;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -27,7 +28,11 @@ public sealed record RelationMeter(
 /// <summary>A trade that goes on, or a payment in some trips.</summary>
 /// <param name="IsWaiting">No carrier comes today. The state says why.</param>
 /// <param name="IsView">It is no trade: the two cities share what they see.</param>
-public sealed record Deal(int Id, Load Brings, Load Takes, string Text, string State, bool CanEnd, bool IsWaiting = false, bool IsView = false);
+public sealed record Deal(int Id, Load Brings, Load Takes, string Text, string State, bool CanEnd, bool IsWaiting = false, bool IsView = false)
+{
+    /// <summary>The goods as signs. The text is the same as a sentence.</summary>
+    public IReadOnlyList<GoodLine> Goods { get; init; } = [];
+}
 
 /// <summary>A gift that one person can carry.</summary>
 /// <param name="Effects">Everything that it changes, such as the trust and the anger about trees.</param>

@@ -21,7 +21,11 @@ public sealed record Effect(string Text, bool? IsGood, bool IsMore);
 /// <param name="Result">What comes of it, in one sentence.</param>
 /// <param name="Effects">The numbers behind it.</param>
 /// <param name="Obstacle">Why it is not possible now, or null.</param>
-public sealed record AnswerCard(Choice Choice, string Title, string Result, IReadOnlyList<Effect> Effects, string? Obstacle);
+public sealed record AnswerCard(Choice Choice, string Title, string Result, IReadOnlyList<Effect> Effects, string? Obstacle)
+{
+    /// <summary>What the player gives, as signs, or null when the answer costs nothing. The title is the same as a sentence.</summary>
+    public GoodLine? Price { get; init; }
+}
 
 /// <summary>Who comes from another city, what they say, and what the player can answer.</summary>
 public static class MessengerWords

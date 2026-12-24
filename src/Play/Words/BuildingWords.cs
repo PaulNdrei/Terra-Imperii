@@ -74,6 +74,9 @@ public static class BuildingWords
             : EffortWords.WhyEmpty(world, texts, entity) ?? Waits(world, texts, entity);
     }
 
+    /// <summary>The state for a panel that shows the goods as signs, so the words do not repeat them.</summary>
+    public static string StateBesideGoods(World world, Texts texts, int id) => State(world, texts, id);
+
     /// <summary>What a site or a workplace waits for, for a person who wants to work there.</summary>
     public static string Waits(World world, Texts texts, Entity entity)
     {

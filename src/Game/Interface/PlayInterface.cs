@@ -62,7 +62,7 @@ internal sealed partial class PlayInterface : CanvasLayer
 
         // Above the card of an achievement, which comes at any moment, also while the player reads a tip.
         var tips = new CanvasLayer { Layer = 3 };
-        tips.AddChild(new TipLayer());
+        tips.AddChild(new TipLayer { IsOfCity = true });
         AddChild(tips);
     }
 

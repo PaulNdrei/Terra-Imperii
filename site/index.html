@@ -18,7 +18,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <title>Terra Imperii: a calm Roman city of real people</title>
@@ -38,6 +38,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="media/icon.svg" type="image/svg+xml" />
     <link rel="preload" as="image" href="media/hero.webp" type="image/webp" />
+    <link rel="preload" as="font" href="letters/cormorant-garamond.woff" type="font/woff" crossorigin />
+    <link rel="preload" as="font" href="letters/alegreya-sans.woff" type="font/woff" crossorigin />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -61,6 +63,7 @@
       </div>
       <div class="plate welcome">
         <h1>Terra Imperii</h1>
+        <div class="ornament"></div>
         <p class="promise" data-t="promise">Build a calm Roman city where every citizen is a real person.</p>
         <p class="actions">
           <a class="button" href="#install" data-t="install">Install for free</a>

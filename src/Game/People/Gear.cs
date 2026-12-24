@@ -22,6 +22,12 @@ internal sealed class Gear
     private static readonly Vector3 Palm = new(0.082f, -0.036f, 0.004f);
     private static readonly Spin Sits = new(0.5f, 0.5f, 0.5f, 0.5f);
 
+    // The large shield of `art/people/kit/measure.py`. In its model, X goes to its front, Y to its side and Z to its top.
+    // X is where its sides are, a little behind the hand. The others are half the width and half the height.
+    private static readonly Vector3 LargeShield = new(-0.023f, 0.335f, 0.52f);
+    private const float OverGround = 0.012f;
+    private const float RollStep = 0.01f;
+
     private readonly Batch?[,] _armor = new Batch?[Enum.GetValues<Figure>().Length, PeopleModels.Levels];
     private readonly Batch?[,] _changing = new Batch?[Enum.GetValues<Figure>().Length, PeopleModels.Levels];
     private readonly Batch?[] _left = new Batch?[Enum.GetValues<LeftHand>().Length];
@@ -61,6 +67,28 @@ internal sealed class Gear
         return new Vector3(-hips.X, 0.11f - (0.17f * raised) + (0.24f * aside), 0.30f - (hips.Z + 0.045f));
     }
 
+    /// <summary>
+    /// Rolls a large shield around its grip until no corner of it is in the ground, or until its long side is flat. The
+    /// hand keeps it, and it stays in its own plane, so it does not come nearer to the body.
+    /// </summary>
+    /// <param name="high">The height of the grip over the ground.</param>
+    /// <param name="way">How the shield is turned.</param>
+    /// <param name="size">The size of the person.</param>
+    public static Spin OverTheGround(float high, Spin way, float size)
+    {
+        var (front, side, top) = (Vector3.Transform(Vector3.UnitX, way).Y, Vector3.Transform(Vector3.UnitY, way).Y, Vector3.Transform(Vector3.UnitZ, way).Y);
+        var space = ((high - OverGround) / size) + (LargeShield.X * front);
+        var steep = MathF.Sqrt((side * side) + (top * top));
+        var lean = MathF.Atan2(Math.Abs(top), Math.Abs(side));
+        var goal = lean;
+        while (goal > 0 && steep * ((MathF.Cos(goal) * LargeShield.Y) + (MathF.Sin(goal) * LargeShield.Z)) > space)
+        {
+            goal -= RollStep;
+        }
+        var roll = (lean - Math.Max(0, goal)) * (side * top < 0 ? -1 : 1);
+        return roll == 0 ? way : way * Spin.CreateFromAxisAngle(Vector3.UnitX, roll);
+    }
+
     /// <summary>`row` is the row of the person in the picture of the bones.</summary>
     public void AddArmor(Person person, Vector3 place, Spin turn, Vector3 size, int row, float wider)
     {
@@ -87,7 +115,8 @@ internal sealed class Gear
         var at = hand.Place + Vector3.Transform(Palm, hand.Turn);
         if (person.View.Left != LeftHand.Bow)
         {
-            things.Add(place + Vector3.Transform(at * person.Scale, turn), turn * way, new Vector3(size));
+            var held = Vector3.Transform(at * person.Scale, turn);
+            things.Add(place + held, person.View.Left == LeftHand.LargeShield && size > 0 ? OverTheGround(held.Y, turn * way, size) : turn * way, new Vector3(size));
             return;
         }
 

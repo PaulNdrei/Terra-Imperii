@@ -4,7 +4,7 @@ namespace Terra.Game.Land;
 
 /// <summary>
 /// An oak or an ash in winter: a trunk, limbs that open to the places of the leaves, and thin twigs. It has a quarter of
-/// the triangles of the tree with leaves. The shader lets the limbs grow while the leaves go away.
+/// the triangles of the tree with leaves. The shader lets the limbs grow inside the leaves, before the leaves go away.
 /// </summary>
 internal static class BareTrees
 {
@@ -20,6 +20,13 @@ internal static class BareTrees
 
     /// <summary>Loses its leaves in winter.</summary>
     public static bool Is(TreeShape shape) => shape is TreeShape.Oak or TreeShape.Ash;
+
+    /// <summary>
+    /// The shapes that a near tree shows at a strength of the winter: the whole crown, the crown that loses its leaves,
+    /// and the limbs. Only the second one leaves points out, because that is slow on Intel Arc.
+    /// </summary>
+    public static (bool Crown, bool Thinning, bool Limbs) Shown(float winter) =>
+        (winter <= 0.005f, winter is > 0.005f and < 0.995f, winter > 0.005f);
 
     public static ArrayMesh Make(TreeShape shape, int detail)
     {

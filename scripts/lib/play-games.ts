@@ -15,7 +15,8 @@ export function playTestOf(text: string): PlayTest {
 
 /**
  * The words after the program of Godot. The time between two pictures is fixed, so the rules and the camera do the same
- * on a slow computer and on a fast one. Only work in the background, such as a search for stone, still needs real time. Two programs that play together (`isShared`) need the real time for the network.
+ * on a slow computer and on a fast one. Only work in the background, such as a search for stone, still needs real time.
+ * Two programs that play together (`isShared`) need the real time for the network.
  */
 export function robotArguments(game: {
   project: string;

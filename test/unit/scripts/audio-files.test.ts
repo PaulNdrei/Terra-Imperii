@@ -5,6 +5,12 @@ import { join } from "node:path";
 const audio = join(import.meta.dirname, "..", "..", "..", "src", "Game", "Audio");
 const code = (name: string): string => readFileSync(join(audio, name), "utf8");
 const sounds = [...code("Sound.cs").matchAll(/ = new\("([a-z-]+)"/g)].map((match) => match[1]!);
+// Each people names its horn, and a horn has two sounds.
+const peoples = join(audio, "..", "..", "Play", "Civilizations");
+const horns = readdirSync(peoples)
+  .filter((file) => file.endsWith(".cs"))
+  .flatMap((file) => [...readFileSync(join(peoples, file), "utf8").matchAll(/\bHorn = "([a-z-]+)"/g)])
+  .flatMap((match) => [`${match[1]}-good-news`, `${match[1]}-warning`]);
 const music = [...code("MusicLibrary.cs").matchAll(/\["([a-z-]+)"\] = \[([^\]]+)\]/g)].flatMap((match) =>
   [...match[2]!.matchAll(/"([a-z-]+)"/g)].map((piece) => `Music/${match[1]}/${piece[1]}.ogg`),
 );
@@ -22,7 +28,8 @@ test("each sound of the game has a file, and each file belongs to a sound", () =
   expect(sounds.length).toBe(code("Sound.cs").match(/static readonly Sound /g)!.length);
   const files = readdirSync(join(audio, "Sounds")).filter((file) => file.endsWith(".ogg"));
   const owners = new Set(files.map((file) => file.replace(/(-\d+)?\.ogg$/, "")));
-  expect([...owners].sort()).toEqual([...sounds].sort());
+  expect(horns.length).toBeGreaterThan(0);
+  expect([...owners].sort()).toEqual([...new Set([...sounds, ...horns])].sort());
   expect(files.filter((file) => !existsSync(join(audio, "Sounds", `${file}.import`)))).toEqual([]);
 });
 

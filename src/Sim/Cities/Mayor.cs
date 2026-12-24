@@ -43,14 +43,17 @@ public sealed class Mayor(string name)
 
     /// <summary>With a smaller part of the usual wood, the wood is short. In percent.</summary>
     public int LittleWood { get; init; } = 75;
+
+    /// <summary>It digs a canal to a field that is too dry.</summary>
+    public bool DigsCanals { get; init; }
 }
 
 /// <summary>All versions of the intelligence. The old ones stay, so that a new one can play against them.</summary>
 public static class Mayors
 {
     /// <summary>The oldest version comes first.</summary>
-    public static IReadOnlyList<Mayor> All { get; } = [new("mayor-1")];
+    public static IReadOnlyList<Mayor> All { get; } = [new("mayor-1"), new("mayor-2") { DigsCanals = true }];
 
     /// <summary>The version that leads the neighbors in the game.</summary>
-    public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-1");
+    public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-2");
 }

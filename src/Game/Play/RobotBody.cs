@@ -17,6 +17,8 @@ using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Water;
+using SimLand = Terra.Sim.Terrain.Land;
 
 namespace Terra.Game.Play;
 
@@ -287,7 +289,7 @@ internal sealed partial class Robot
         .Where(person => CanClick(person) && !(isOther && play.Selection.Has(person.Id)));
 
     // The nearest part of a field that waits for the harvest.
-    private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World.Now) == PlotStage.Ripe)
+    private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World) == PlotStage.Ripe)
         .Select(item => play.World.Get<Position>(item.Entity)).Select(at => new Vector2(at.X / 1000f, at.Z / 1000f))
         .MinBy(at => at.DistanceTo(direct.Place));
 
@@ -322,5 +324,22 @@ internal sealed partial class Robot
         var camera = GetViewport().GetCamera3D();
         var pixel = camera.UnprojectPosition(feet + (Vector3.Up * 0.9f));
         return GetViewport().GetVisibleRect().HasPoint(pixel) && pointer.At(camera, pixel).Target == person.Id;
+    }
+
+    // `quarry` is the nearest stone. `bank:20,30` is the dry ground at the river, as near as possible to that place.
+    private Vector2 Nature(string[] parts, Vector2 middle)
+    {
+        if (parts[0] == "quarry")
+        {
+            return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
+        }
+        var ground = play.World.All<SimLand>()[0].Component;
+        var wish = middle + Pair(parts[1]);
+        var banks = from r in Enumerable.Range(0, ground.Rows)
+                    from c in Enumerable.Range(0, ground.Columns)
+                    let cell = new Cell(c, r)
+                    where Enumerable.Range(0, 4).All(i => ground.CornerWater(c + (i % 2), r + (i / 2)) <= ground.CornerHeight(c + (i % 2), r + (i / 2))) && Canals.RiverBeside(ground, cell) is not null
+                    select new Vector2((c * 2) + 1, (r * 2) + 1);
+        return banks.MinBy(at => at.DistanceTo(wish));
     }
 }

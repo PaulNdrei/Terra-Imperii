@@ -52,7 +52,7 @@ internal sealed partial class Gulls : Node3D
             _call = _around.Any(6, 20);
             if (_shown > 0.6f)
             {
-                Sounds.PlayAt(Sound.Gull, _middle);
+                Surroundings.PlayAt(Sound.Gull, _middle);
             }
         }
     }

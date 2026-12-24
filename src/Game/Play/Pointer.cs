@@ -1,18 +1,21 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Play.Selections;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using SimWorld = Terra.Sim.Core.World;
 using Tree = Terra.Sim.Terrain.Tree;
 
 namespace Terra.Game.Play;
 
-/// <summary>What is below the pointer: the thing, or 0, and the place on the ground.</summary>
-internal readonly record struct Aim(int Target, Vector3 Ground);
+/// <summary>What is below the pointer: the thing, or 0, the place on the ground, and the canal below a bridge, or 0.</summary>
+internal readonly record struct Aim(int Target, Vector3 Ground, int Below = 0);
 
 /// <summary>Finds the thing below a pixel. It uses the shapes of the picture, because the rules have no height.</summary>
 internal sealed class Pointer(SimWorld world, LandView land, CityView city, PeopleView people)
@@ -22,7 +25,7 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
     // A person far away has only a few pixels, so the pointer gets some help: this part of the distance.
     private const float Help = 0.007f;
 
-    private readonly Dictionary<Cell, int> _plots = [];
+    private Dictionary<Cell, FlatPlace> _flat = [];
     private long _seenFields = -1;
 
     public Aim At(Camera3D camera, Vector2 pixel)
@@ -46,7 +49,7 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
         {
             See(entity.Id, Ball(from, way, PlaceOf(entity) + (Vector3.Up * 0.3f), 0.7f + (0.02f * pile.Amount)));
         }
-        foreach (var figure in people.Figures)
+        foreach (var figure in people.Figures.Where(figure => figure.Shown >= 1))
         {
             // A person before a wall or in an open house is what the player wants.
             var hit = Post(from, way, figure.Place, figure.Look.Height, 0.35f);
@@ -54,19 +57,20 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
         }
         if (best == 0)
         {
-            foreach (var (entity, tree) in world.All<Tree>())
+            foreach (var (entity, tree) in world.All<Tree>().Where(item => IsKnown(item.Entity)))
             {
                 // The trunk and the round top.
                 var foot = PlaceOf(entity);
                 var size = tree.SizePermille / 1000f;
                 See(entity.Id, Mathf.Min(Post(from, way, foot, 3 * size, 0.5f), Ball(from, way, foot + (Vector3.Up * 4.2f * size), 1.9f * size)));
             }
-            foreach (var (entity, stone) in world.All<StoneOutcrop>().Where(item => !land.IsRockGone(item.Entity.Id)))
+            foreach (var (entity, stone) in world.All<StoneOutcrop>().Where(item => !land.IsRockGone(item.Entity.Id) && IsKnown(item.Entity)))
             {
                 See(entity.Id, Ball(from, way, PlaceOf(entity), 1.3f * stone.SizePermille / 1000f));
             }
         }
-        return new(best != 0 ? best : OnGround(ground), ground);
+        var flat = best != 0 ? new(best, 0) : OnGround(ground);
+        return new(flat.Top, ground, flat.Below);
     }
 
     /// <summary>The things in a box of the screen.</summary>
@@ -74,34 +78,23 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
     {
         bool IsIn(Vector3 place) => !camera.IsPositionBehind(place) && box.HasPoint(camera.UnprojectPosition(place));
         var roads = world.All<Building>().Where(item => item.Component.Kind.Open).Select(item => item.Entity);
-        return people.Figures.Where(figure => IsIn(figure.Place + (Vector3.Up * 0.9f))).Select(figure => figure.Id)
+        return people.Figures.Where(figure => figure.Shown >= 1 && IsIn(figure.Place + (Vector3.Up * 0.9f))).Select(figure => figure.Id)
             .Concat(city.Views.Where(item => IsIn(item.Value.Position + (Vector3.Up * 1.5f))).Select(item => item.Key))
             .Concat(roads.Where(road => IsIn(PlaceOf(road))).Select(road => road.Id));
     }
 
-    private int OnGround(Vector3 ground)
+    private FlatPlace OnGround(Vector3 ground)
     {
         if (_seenFields != world.Revision<Field>() + world.Revision<Building>())
         {
             _seenFields = world.Revision<Field>() + world.Revision<Building>();
-            _plots.Clear();
-            foreach (var (entity, building) in world.All<Building>())
-            {
-                if (building.Kind.Open)
-                {
-                    _plots[new(building.Column, building.Row)] = entity.Id;
-                }
-                if (world.TryGet<Field>(entity, out var field))
-                {
-                    foreach (var cell in field.Cells)
-                    {
-                        _plots[cell] = entity.Id;
-                    }
-                }
-            }
+            _flat = FlatPlace.All(world);
         }
-        return _plots.GetValueOrDefault(new(Mathf.FloorToInt(ground.X / 2), Mathf.FloorToInt(ground.Z / 2)));
+        return _flat.GetValueOrDefault(new(Mathf.FloorToInt(ground.X / 2), Mathf.FloorToInt(ground.Z / 2)));
     }
+
+    // The empty paper of the map hides the trees and the rocks, so the pointer does not find them either.
+    private bool IsKnown(Entity thing) => Sights.Of(world, Ownership.FirstCity, thing) != View.Unknown;
 
     // Steps over the land until the ray is below it, and then goes back in halves.
     private float Reach(Vector3 from, Vector3 way)

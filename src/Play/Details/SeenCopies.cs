@@ -32,6 +32,9 @@ public sealed class SeenCopies
 
     public bool this[int copy] => _seen[copy];
 
+    /// <summary>The whole group is outside the picture.</summary>
+    public bool IsNone => _all == false;
+
     /// <summary>
     /// Looks at the sides of the picture, or of the space of the shadows. It returns true when another copy is seen now.
     /// A group beyond `farthest` stays whole.

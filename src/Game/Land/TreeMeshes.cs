@@ -121,15 +121,11 @@ internal static class TreeMeshes
     {
         var (height, radius) = Wood(shape);
         var dark = color.Darkened(0.25f);
-        var sides = detail == 0 ? 8 : detail == 1 ? 6 : detail == Far ? 3 : 4;
+        var sides = detail == 0 ? 8 : detail == 1 ? 6 : detail is Far or Shadow ? 3 : 4;
         var bend = Bend(height, radius);
-        if (detail == Speck)
+        if (detail is Tiny or Speck)
         {
-            return;
-        }
-        if (detail == Tiny)
-        {
-            Blades(sculpt, height + 0.8f, radius, dark);
+            Blades(sculpt, detail, height + 0.8f, radius, dark);
             return;
         }
         if (detail == Far)
@@ -146,12 +142,12 @@ internal static class TreeMeshes
         }
     }
 
-    // Two crossed triangles are enough for a trunk that is one pixel wide.
-    private static void Blades(Sculpt sculpt, float height, float radius, Color color)
+    // Two crossed triangles are enough for a trunk that is one pixel wide, and later only one of them.
+    private static void Blades(Sculpt sculpt, int detail, float height, float radius, Color color)
     {
-        foreach (var side in (Vector3[])[Vector3.Right, Vector3.Back])
+        foreach (var side in detail == Speck ? (Vector3[])[Vector3.Right] : [Vector3.Right, Vector3.Back])
         {
-            var normal = side.Cross(Vector3.Up) + Vector3.Up;
+            var normal = side.Cross(Vector3.Up);
             var (a, b) = (sculpt.Add((side * radius * 1.4f) + (Vector3.Down * 0.4f), normal, color), sculpt.Add((side * radius * -1.4f) + (Vector3.Down * 0.4f), normal, color));
             sculpt.Face(a, b, sculpt.Add(new(0, height, 0), normal, color));
         }
@@ -251,7 +247,7 @@ internal static class TreeMeshes
         var isFar = detail is Far or Tiny or Speck;
         if (detail == Tiny)
         {
-            Blades(sculpt, 2.4f, 0.28f, Bark.Darkened(0.1f));
+            Blades(sculpt, detail, 2.4f, 0.28f, Bark.Darkened(0.1f));
         }
         else if (detail != Speck)
         {

@@ -66,7 +66,10 @@ public sealed class SeenCopyTests
         Assert.Equal([false, false], Seen(copies, 2));
         Assert.False(Look(copies, Moved(105)));
 
+        Assert.True(copies.IsNone);
+
         Assert.True(Look(copies, AtNoon));
+        Assert.False(copies.IsNone);
         Assert.Equal([true, true], Seen(copies, 2));
     }
 

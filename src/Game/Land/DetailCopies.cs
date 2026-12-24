@@ -31,6 +31,7 @@ internal sealed partial class DetailCopies : Node3D
     private readonly float[] _all;
     private readonly Dictionary<(int Detail, bool Mixed), Drawn> _sets = [];
     private bool _isMoved;
+    private bool _isShown;
 
     /// <param name="watch">It gives the camera to all groups.</param>
     /// <param name="copies">The places of the copies.</param>
@@ -47,7 +48,7 @@ internal sealed partial class DetailCopies : Node3D
         var (up, around) = Scatter.Ball(copies, shape);
         _seen = new([.. copies.Select(copy => new System.Numerics.Vector3(copy.Place.X, copy.Place.Y + up, copy.Place.Z))], around);
         _hasShadow = details.Any(shapes => shapes.Any(one => one.Shadow != GeometryInstance3D.ShadowCastingSetting.Off));
-        _farthest = limits[(cheap ?? limits.Length) - 1];
+        _farthest = cheap == 0 ? float.NegativeInfinity : limits[(cheap ?? limits.Length) - 1];
         _all = new float[copies.Count * Scatter.Values];
         for (var i = 0; i < copies.Count; i++)
         {
@@ -76,11 +77,16 @@ internal sealed partial class DetailCopies : Node3D
     {
         var isOther = _group.Follow(eye, now, reach);
         isOther |= _seen.Follow(_hasShadow ? space.Shadows : space.Picture, eye, _farthest * reach);
+        if (_seen.IsNone && !_isShown)
+        {
+            // The details of a tile behind the camera change too, but the card needs to know only when somebody sees it.
+            return;
+        }
         if (!isOther && !_isMoved)
         {
             return;
         }
-        _isMoved = false;
+        (_isMoved, _isShown) = (false, !_seen.IsNone);
         foreach (var set in _sets.Values)
         {
             set.Count = 0;

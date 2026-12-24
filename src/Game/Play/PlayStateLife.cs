@@ -1,5 +1,9 @@
 using Terra.Play.History;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Orders;
+using Terra.Sim.Work;
 
 namespace Terra.Game.Play;
 
@@ -38,6 +42,19 @@ internal sealed partial class PlayState
         IsRelationOpen = false;
         IsLifeOpen = false;
         IsKnowledgeOpen = false;
+    }
+
+    /// <summary>How much of this work the player wants, also when the order still waits.</summary>
+    public Effort EffortOf(BuildingType type) => EffortWords.Of(world, clock.Waiting, type);
+
+    public void Choose(BuildingType type, Effort effort)
+    {
+        if (effort == EffortOf(type))
+        {
+            return;
+        }
+        Give([new ChooseEffort(type, effort)]);
+        Say(texts[$"said.effort.{effort}", texts[$"building.{type}"]]);
     }
 
     /// <summary>A click on a line of the page: it goes to the place, or selects the people.</summary>

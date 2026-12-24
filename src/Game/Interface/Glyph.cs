@@ -23,6 +23,7 @@ internal enum Sign
     Replace,
     Demolish,
     KeepBuilding,
+    ChangeEffort,
     Center,
     TakeControl,
     Warning,
@@ -239,7 +240,7 @@ internal sealed partial class Glyph : Control
                 break;
             case Sign.Pennant:
                 Line(2.2f, new(5, 2), new(5, 22));
-                DrawColoredPolygon([new(6, 3), new(21, 4), new(16.5f, 8.5f), new(21, 13), new(6, 14)], Style.Neighbor);
+                DrawColoredPolygon([new(6, 3), new(21, 4), new(16.5f, 8.5f), new(21, 13), new(6, 14)], _color == Style.Ink ? Style.Neighbor : _color);
                 DrawColoredPolygon([new(6, 7), new(18, 7.2f), new(16.5f, 8.5f), new(17.8f, 9.8f), new(6, 10)], Style.Marble);
                 break;
             case Sign.Trust:
@@ -275,6 +276,10 @@ internal sealed partial class Glyph : Control
                 break;
             case Sign.Wish:
                 Fill([.. Enumerable.Range(0, 10).Select(i => new Vector2(12, 12.8f) + (Vector2.FromAngle((-Mathf.Pi / 2) + (i * Mathf.Pi / 5)) * (i % 2 == 0 ? 10 : 4.4f)))]);
+                break;
+            case Sign.ChangeEffort:
+                Fill(new(7, 3), new(12.5f, 11), new(1.5f, 11));
+                Fill(new(17, 21), new(11.5f, 13), new(22.5f, 13));
                 break;
             case Sign.Up:
                 Fill(new(12, 5), new(19, 17), new(5, 17));

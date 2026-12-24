@@ -86,7 +86,7 @@ public static class KnowledgeWords
         }
         var now = Gains.Percent(world, Ownership.FirstCity, kind.Gain);
         var before = KnowledgeRules.Knows(world, kind.Piece) ? now - kind.Percent : now;
-        return texts[$"gain.{kind.Gain}", Gains.Shown(kind.Gain, before), Gains.Shown(kind.Gain, before + kind.Percent)];
+        return texts[$"gain.{kind.Gain}", Gains.Shown(kind.Gain, before, Culture.Of(world)), Gains.Shown(kind.Gain, before + kind.Percent, Culture.Of(world))];
     }
 
     /// <summary>Who brought a piece and how. The words outlive the person.</summary>
@@ -157,7 +157,7 @@ public static class KnowledgeWords
         {
             // Only what is missing: other ways and an old knowledge already filled a part.
             var lessons = Learning.StepsLeft(progress, kind.Lessons);
-            var lesson = BuildingKinds.Of(BuildingType.School).Recipe!.In;
+            var lesson = BuildingKinds.Of(BuildingType.School, Culture.Of(world)).Recipe!.In;
             var price = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, lesson[good] * lessons));
             ways.Add(texts["way.School", lessons, BuildingWords.Price(texts, price)]);
         }

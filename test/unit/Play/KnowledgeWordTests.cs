@@ -1,6 +1,7 @@
 using Terra.Play.Knowledge;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
@@ -33,7 +34,7 @@ public sealed class KnowledgeWordTests
         var (known, near, far) = (Card(Piece.Mortar), Card(Piece.DomeOven), Card(Piece.Arch));
         Assert.Equal((Nearness.Known, Nearness.Near, Nearness.Far), (known.Nearness, near.Nearness, far.Nearness));
         Assert.Equal($"{PersonWords.Name(_town.World, English, baker.Id)} found it at work", known.Story);
-        Assert.Equal((0.25f, "One sack of flour gives 7 loaves, not 6"), (near.Share, near.Gives));
+        Assert.Equal((0.25f, "Each batch gives 7 loaves, not 6"), (near.Share, near.Gives));
         Assert.Equal(["Wedges for stone"], far.Needs);
         Assert.True(far.IsWish);
         Assert.Equal("It opens: Temple", far.Gives);
@@ -77,7 +78,7 @@ public sealed class KnowledgeWordTests
         var name = PersonWords.Name(_town.World, English, baker.Id);
         Discovery.Add(_town.World, 0, PieceKinds.Of(Piece.DomeOven), Learning.Full, Way.Idea, baker, () => [baker.Id]);
         _town.World.Destroy(baker);
-        Assert.Equal([$"New knowledge: The dome oven. It was an idea of {name}. One sack of flour gives 7 loaves, not 6"], News(NoticeKind.Learned));
+        Assert.Equal([$"New knowledge: The dome oven. It was an idea of {name}. Each batch gives 7 loaves, not 6"], News(NoticeKind.Learned));
         Assert.Equal(0, CityWords.Notices(_town.World, English).Single(notice => notice.Key == "notice.Learned").Target);
         Discovery.Add(_town.World, 0, PieceKinds.Of(Piece.Wedges), Learning.Full, Way.Trade, other, () => [other.Id]);
         Assert.StartsWith("The city learned 2 new things. The last one: ", News(NoticeKind.Learned)[0]);
@@ -97,7 +98,7 @@ public sealed class KnowledgeWordTests
         _town.Run(1);
         foreach (var texts in Texts.Languages.Select(Texts.Load))
         {
-            List<string> all = [BuildingWords.State(_town.World, texts, school.Id), BuildingWords.Recipe(_town.World, texts, BuildingType.School)!, PersonWords.Job(_town.World, texts, person.Id)];
+            List<string> all = [BuildingWords.State(_town.World, texts, school.Id), BuildingWords.Recipe(_town.World, texts, BuildingKinds.Of(BuildingType.School, Civilization.Rome))!, PersonWords.Job(_town.World, texts, person.Id)];
             foreach (var card in KnowledgeWords.Page(_town.World, texts))
             {
                 all.AddRange([card.Name, card.Gives, .. card.Ways, .. card.Needs]);
@@ -111,7 +112,7 @@ public sealed class KnowledgeWordTests
             }
             Assert.All(all, text => Assert.DoesNotMatch(@"[a-z]\.[A-Z]|\{|^$", text));
         }
-        Assert.Equal("1 log and 3 loaves → 1 lesson", BuildingWords.Recipe(_town.World, English, BuildingType.School));
+        Assert.Equal("1 log and 3 loaves → 1 lesson", BuildingWords.Recipe(_town.World, English, BuildingKinds.Of(BuildingType.School, Civilization.Rome)));
     }
 
     [Fact]
@@ -184,9 +185,9 @@ public sealed class KnowledgeWordTests
     [Fact]
     public void The_goal_of_a_good_life_says_first_how_to_learn_it()
     {
-        var goal = Goals.Steps.ToList().FindIndex(step => step.Name == "GoodLife");
+        var goal = Goals.Steps(_town.World).ToList().FindIndex(step => step.Name == "GoodLife");
         _town.Run(1);
-        Assert.Contains("must learn the arch or fair weights", Goals.Words(_town.World, English, goal));
+        Assert.Contains("needs one more building: temple or market. First the city must learn the arch or fair weights", Goals.Words(_town.World, English, goal));
         KnowledgeRules.Teach(_town.World, [Piece.Weights]);
         Assert.StartsWith("A good life: build a temple or a market", Goals.Words(_town.World, English, goal));
     }

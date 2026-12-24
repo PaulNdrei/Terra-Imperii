@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .skeleton import INDEX, NAMES, OFFSET, PARENT, REST, grip_offset, length
+from .skeleton import INDEX, NAMES, OFFSET, PARENT, REST, THUMB_CLOSED, THUMB_END, THUMB_WAY, grip_offset, length
 from .turns import NONE, around, back, between, euler, of_axes, times, toward, turned, unit
 
 FRONT, LEFT, UP = np.array((0, -1.0, 0)), np.array((1.0, 0, 0)), np.array((0, 0, 1.0))
@@ -10,6 +10,19 @@ UPPER, LOWER = length("UpperArmL", "LowerArmL"), length("LowerArmL", "HandL")
 THIGH, SHIN = length("ThighL", "ShinL"), length("ShinL", "FootL")
 BALL = REST[INDEX["ToesL"]]
 ANKLE = REST[INDEX["FootL"]]
+
+
+
+def _frame(way, end):
+    way, side = unit(way), unit(np.cross(way, end))
+    return of_axes(way, np.cross(side, way), side)
+
+
+# From the open thumb to the thumb around a handle, for the left hand.
+CLOSED = times(_frame(*THUMB_CLOSED), back(_frame(THUMB_WAY, THUMB_END)))
+
+# The same to the thumb of an empty hand.
+AT_REST = times(_frame((0.90, -0.36, -0.30), (0.98, -0.10, -0.16)), back(_frame(THUMB_WAY, THUMB_END)))
 
 
 def _twist(q, axis):
@@ -116,7 +129,19 @@ class Pose:
 
     def curl(self, side, degrees):
         sign = 1 if side == "L" else -1
-        self["Fingers" + side] = times(self["Hand" + side], around((0, sign, 0), degrees))
+        fingers = times(self["Hand" + side], around((0, sign, 0), degrees * 0.62))
+        self["Fingers" + side] = fingers
+        self["Tips" + side] = times(fingers, around((0, sign, 0), degrees * 0.92))
+        # The thumb closes from the other side, next to the first finger. 95 degrees is a hand around a handle.
+        w, x, y, z = between(NONE, CLOSED, min(degrees / 95, 1.1))
+        self["Thumb" + side] = times(self["Hand" + side], (w, x, y * sign, z * sign))
+
+    def rest(self, side):
+        """An empty hand: the fingers are nearly straight, and the thumb lies near them."""
+        self.curl(side, 15)
+        sign = 1 if side == "L" else -1
+        w, x, y, z = AT_REST
+        self["Thumb" + side] = times(self["Hand" + side], (w, x, y * sign, z * sign))
 
     def hold(self, side, point, axis, reach=None, elbow=None, curl=95, shrug=0.22):
         """Closes the hand around a handle at a point. The thumb is at the side of `axis`."""

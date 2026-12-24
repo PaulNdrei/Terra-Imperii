@@ -84,7 +84,7 @@ public sealed partial class Crowd
         if (_rest == default)
         {
             var (pose, joints) = (new Pose(), new Joint[Bones.Count]);
-            pose.Read(_models.Clip("HoldShoulder"), 0);
+            pose.Read(_models.Clip("HoldShoulderMan"), 0);
             _models.Rig.Solve(pose, joints, new float[Rig.FloatsForBones]);
             _rest = joints[Bones.Load];
         }

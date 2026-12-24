@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
@@ -45,7 +46,7 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
         {
             BuildingType.Road => Road(world, Cell.Of(spot), Cell.Of(spot)),
             BuildingType.Farm => WithField(world, building, Farms.Suggest(world, building, UsualField)),
-            _ => new(building, new([]), Placement.Check(world, building), []),
+            _ => new(building, new([]), Placement.Check(world, building, Ownership.FirstCity), []),
         };
     }
 
@@ -75,7 +76,7 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
             at = dr == 0 || (dc != 0 && OffLine(from, to, stepC) <= OffLine(from, to, stepR)) ? stepC : stepR;
             cells.Add(at);
         }
-        var checks = cells.Select(cell => (cell, Reason: Placement.Check(world, Culture.Plan(world, BuildingType.Road, cell.C, cell.R, 0)))).ToArray();
+        var checks = cells.Select(cell => (cell, Reason: Placement.Check(world, Culture.Plan(world, BuildingType.Road, cell.C, cell.R, 0), Ownership.FirstCity))).ToArray();
         var bad = checks.Where(check => check.Reason != Refusal.None).ToArray();
         return new(
             Culture.Plan(world, BuildingType.Road, from.C, from.R, 0),
@@ -86,8 +87,12 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
 
     private static Draft WithField(World world, Building farm, CellList field)
     {
-        var place = Placement.Check(world, farm);
-        var reason = place != Refusal.None ? place : field.Count < LeastField ? Refusal.NotFertile : Farms.Check(world, farm, field);
+        var place = Placement.Check(world, farm, Ownership.FirstCity);
+        var reason = place != Refusal.None ? place : field.Count < LeastField ? Refusal.NotFertile : Farms.Check(world, farm, field, Ownership.FirstCity);
+        if (reason is Refusal.NotFertile or Refusal.FieldInParts && Farms.EndsAtTheUnknown(world, farm, field))
+        {
+            reason = Refusal.NotSeen;
+        }
         return new(farm, field, reason, []);
     }
 

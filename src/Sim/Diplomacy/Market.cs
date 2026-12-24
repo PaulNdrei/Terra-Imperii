@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Diplomacy;
 
@@ -14,8 +15,8 @@ internal static class Market
     /// <summary>A city keeps food for this time before it sells any, in hundredths of a day.</summary>
     private const int FoodToSell = 450;
 
-    /// <summary>A winter has one day, and the wood must also build. In hundredths of a day.</summary>
-    private const int FuelToSell = 180;
+    /// <summary>The part of the usual wood that a city keeps before it sells any, in percent. The cutters stop at the whole of it.</summary>
+    private const int WoodToSell = 75;
     private const int StoneToSell = 30;
 
     /// <summary>Below this, a city is in need: nobody takes its food, and more carriers bring some.</summary>
@@ -48,7 +49,7 @@ internal static class Market
     /// <summary>A city of usual greed takes a full load for a hundredth of this, in points of a grievance.</summary>
     internal const int PointsForLoad = 800;
 
-    private static readonly Good[] Goods = [Good.Wood, Good.Stone, Good.Grain, Good.Bread];
+    internal static readonly Good[] Goods = [Good.Wood, Good.Stone, Good.Grain, Good.Bread];
 
     /// <summary>What one unit is worth. A full load of each good is worth about the same, so both hands are full on both ways.</summary>
     public static int Value(Good good) => good switch
@@ -69,7 +70,12 @@ internal static class Market
     {
         var open = world.All<Agreement>().Where(item => item.Component.Carrier == city && item.Component.Partner == partner)
             .Select(item => item.Component).ToArray();
-        var goods = Goods.Select(good => (Good: good, Own: Share(world, city, good), Other: Share(world, partner, good))).ToArray();
+        if (Outlook.Stores(world, city, partner) is not { } theirs)
+        {
+            return null; // Nobody knows what they have.
+        }
+        var ours = StoreNews.Look(world, city, city);
+        var goods = Goods.Select(good => (Good: good, Own: Share(ours, good), Other: Share(theirs, good))).ToArray();
         var best = (Give: Good.None, Want: Good.None, Help: LeastHelp - 1);
         foreach (var give in goods)
         {
@@ -78,8 +84,8 @@ internal static class Market
                 var own = give.Own - want.Own;
                 var help = own + want.Other - give.Other + (CanFeed(give.Good) ? MostShare : 0);
                 if ((give.Own >= Enough || CanFeed(give.Good)) && want.Other >= Enough && (own >= -LeastHelp || CanFeed(give.Good)) && help > best.Help
-                    && Spare(world, city, give.Good, CanFeed(give.Good) ? HelpReserve : 100) >= LeastLoads * Most(give.Good)
-                    && Spare(world, partner, want.Good, CanFeed(give.Good) ? HungryReserve : 100) >= LeastLoads * Most(want.Good)
+                    && Spare(ours, give.Good, CanFeed(give.Good) ? HelpReserve : 100) >= LeastLoads * Most(give.Good)
+                    && Spare(theirs, want.Good, CanFeed(give.Good) ? HungryReserve : 100) >= LeastLoads * Most(want.Good)
                     && open.All(deal => deal.Brings.Good != want.Good && deal.Takes.Good != give.Good
                         && (deal.Takes.Good != want.Good || (deal.Brings.Good != give.Good && want.Other >= Plenty))))
                 {
@@ -87,7 +93,7 @@ internal static class Market
                 }
             }
         }
-        bool CanFeed(Good good) => IsFood(good) && IsHungry(world, partner) && Pantry.FoodDays(world, 0, city) >= FoodToHelp;
+        bool CanFeed(Good good) => IsFood(good) && IsHungry(theirs) && ours.FoodDays >= FoodToHelp;
 
         if (best.Give == Good.None)
         {
@@ -113,39 +119,49 @@ internal static class Market
     public static (int Carriers, Pause Pause) Party(World world, Agreement deal)
     {
         var (city, partner) = (deal.Carrier, deal.Partner);
+        if (Outlook.Stores(world, city, partner) is not { } known)
+        {
+            return (0, Pause.WeNeedOurs); // Somebody must go and look first.
+        }
+        var ours = StoreNews.Look(world, city, city);
         var people = Ownership.All<Needs>(world, city).Count;
         var usual = Math.Clamp(people / 10, 2, 7);
         if (deal.Owed > 0)
         {
-            var owed = Math.Max(1, JourneySteps.InStores(world, partner, deal.Takes.Good) / deal.Takes.Amount / 2);
+            var owed = Math.Max(1, known.Held[deal.Takes.Good] / deal.Takes.Amount / 2);
             return (Math.Min(Math.Min(deal.Owed, owed), usual), Pause.None);
         }
-        var isHungry = IsHungry(world, partner);
-        var isUrgent = isHungry && IsFood(deal.Brings.Good) && Pantry.FoodDays(world, 0, city) >= FoodToHelp;
-        var own = Spare(world, city, deal.Brings.Good, isUrgent ? HelpReserve : 100) / deal.Brings.Amount;
+        var isHungry = IsHungry(known);
+        var isUrgent = isHungry && IsFood(deal.Brings.Good) && ours.FoodDays >= FoodToHelp;
+        var own = Spare(ours, deal.Brings.Good, isUrgent ? HelpReserve : 100) / deal.Brings.Amount;
         var theirs = isHungry && IsFood(deal.Takes.Good) ? 0
-            : Spare(world, partner, deal.Takes.Good, isUrgent ? HungryReserve : 100) / deal.Takes.Amount;
+            : Spare(known, deal.Takes.Good, isUrgent ? HungryReserve : 100) / deal.Takes.Amount;
         return own == 0 ? (0, Pause.TheyNeedTheirs)
             : theirs == 0 ? (0, Pause.WeNeedOurs)
             : (Math.Min(Math.Min(own, theirs), isUrgent ? Math.Clamp(people / 4, 3, 16) : usual), Pause.None);
     }
 
     /// <summary>What lies in the stores and is over this part of what the city wants to have.</summary>
-    private static int Spare(World world, int city, Good good, int percent)
+    private static int Spare(StoreNews stores, Good good, int percent)
     {
-        var share = Level(world, city, good);
-        return share <= percent ? 0 : (int)(JourneySteps.InStores(world, city, good) * (long)(share - percent) / share);
+        var share = Level(stores, good);
+        return share <= percent ? 0 : (int)(stores.Held[good] * (long)(share - percent) / share);
     }
 
     /// <summary>What a warm friend brings each autumn: the good that we lack most, out of those that it can spare.</summary>
     public static Load? Present(World world, int giver, int friend, int loads)
     {
-        var good = Goods.Where(item => Spare(world, giver, item, 100) >= loads * Most(item)).OrderBy(item => Share(world, friend, item))
+        var (ours, theirs) = (StoreNews.Look(world, giver, giver), Outlook.Stores(world, giver, friend));
+        var good = Goods.Where(item => Spare(ours, item, 100) >= loads * Most(item)).OrderBy(item => theirs == null ? 0 : Share(theirs, item))
             .ThenBy(item => item).FirstOrDefault(Good.None);
         return good == Good.None ? null : new(good, Most(good));
     }
 
-    public static bool IsHungry(World world, int city) => Pantry.FoodDays(world, 0, city) < LittleFood;
+    public static bool IsHungry(StoreNews stores) => stores.FoodDays < LittleFood;
+
+    /// <summary>The news about the stores of the other city are older than one day, or there are none.</summary>
+    public static bool IsOld(World world, int city, int other) =>
+        !(world.Now - Outlook.Stores(world, city, other)?.Seen <= Calendar.TicksPerDay);
 
     /// <summary>The neighbor sells this, so its mayor makes more of it.</summary>
     public static bool Sells(World world, int city, params Good[] goods) => world.All<Agreement>().Any(item =>
@@ -157,26 +173,40 @@ internal static class Market
     /// The payment for a wrong, in full loads of the good that is most useful here, out of those that the other city
     /// has. It follows the grievance and the value of the place, and a greedy city asks for more.
     /// </summary>
-    public static (Load Load, int Loads) Price(World world, int city, int payer, Grievance wrong)
+    public static (Load Load, int Loads) Price(World world, int city, StoreNews? payer, Grievance wrong)
     {
-        var place = world.TryGet<Building>(new(wrong.Place), out var building) ? Grievances.Weight(building.Type) : 0;
+        var place = Outlook.Building(world, city, wrong.Offender, wrong.Place) is { } known ? Grievances.Weight(known.Building.Type) : 0;
         var loads = Math.Clamp((wrong.Points + place) * (50 + Character.Of(world, city).Greed) / PointsForLoad, 1, MostLoads);
-        var good = Goods.OrderByDescending(item => JourneySteps.InStores(world, payer, item) >= loads * Most(item))
-            .ThenBy(item => Share(world, city, item)).ThenBy(item => item).First();
-        return (new(good, Most(good)), loads);
+        return (Useful(world, city, payer, loads), loads);
+    }
+
+    /// <summary>A friend pays one load for a year of the view, and a warm friend a half.</summary>
+    public static Load PriceOfView(World world, int city, StoreNews? payer)
+    {
+        var load = Useful(world, city, payer, 1);
+        return Relations.Of(world, city, payer?.Of ?? Ownership.FirstCity).Trust >= Relation.Warm ? load with { Amount = Math.Max(1, load.Amount / 2) } : load;
+    }
+
+    // A full load of the good that the city lacks most, out of those that the other one has.
+    private static Load Useful(World world, int city, StoreNews? payer, int loads)
+    {
+        var ours = StoreNews.Look(world, city, city);
+        var good = Goods.OrderByDescending(item => payer?.Held[item] >= loads * Most(item))
+            .ThenBy(item => Share(ours, item)).ThenBy(item => item).First();
+        return new(good, Most(good));
     }
 
     /// <summary>The help that the other city can spare: at most half of what its stores show.</summary>
-    public static (Load Load, int Loads) Help(World world, int giver, params Good[] goods)
+    public static (Load Load, int Loads) Help(StoreNews giver, params Good[] goods)
     {
-        var good = goods.OrderByDescending(item => JourneySteps.InStores(world, giver, item) / Most(item)).First();
-        return (new(good, Most(good)), Math.Clamp(JourneySteps.InStores(world, giver, good) / Most(good) / 2, 1, MostHelp));
+        var good = goods.OrderByDescending(item => giver.Held[item] / Most(item)).First();
+        return (new(good, Most(good)), Math.Clamp(giver.Held[good] / Most(good) / 2, 1, MostHelp));
     }
 
     /// <summary>A small present from the fullest shelf.</summary>
-    public static Load Present(World world, int giver)
+    public static Load Present(StoreNews giver)
     {
-        var good = Goods.OrderByDescending(item => JourneySteps.InStores(world, giver, item) * 10 / Most(item)).ThenBy(item => item).First();
+        var good = Goods.OrderByDescending(item => giver.Held[item] * 10 / Most(item)).ThenBy(item => item).First();
         return new(good, Math.Max(1, Most(good) / 2));
     }
 
@@ -184,12 +214,12 @@ internal static class Market
     public static int Most(Good good) => Hands.Empty.Room(good, 45);
 
     // What the city has, in percent of what it wants to have.
-    private static int Share(World world, int city, Good good) => Math.Min(MostShare, Level(world, city, good));
+    private static int Share(StoreNews stores, Good good) => Math.Min(MostShare, Level(stores, good));
 
-    private static int Level(World world, int city, Good good) => good switch
+    private static int Level(StoreNews stores, Good good) => good switch
     {
-        Good.Bread or Good.Grain => Pantry.FoodDays(world, 0, city) * 100 / FoodToSell,
-        Good.Wood => Pantry.FuelDays(world, city) * 100 / FuelToSell,
-        _ => Pantry.Count(world, city, good) * 100 / StoneToSell,
+        Good.Bread or Good.Grain => stores.FoodDays * 100 / FoodToSell,
+        Good.Wood => stores.Wood * 100 * 100 / WoodToSell / stores.WantedWood,
+        _ => stores.Stone * 100 / StoneToSell,
     };
 }

@@ -13,10 +13,10 @@ public static class Farms
     private const int LeastFertility = 15;
     private const int Farthest = 16;
 
-    /// <summary>Checks the building of the farm and each cell of its field.</summary>
-    public static Refusal Check(World world, Building farm, CellList cells, int city = Ownership.FirstCity)
+    /// <summary>Checks the building of the farm and each cell of its field, for the city that builds it.</summary>
+    public static Refusal Check(World world, Building farm, CellList cells, int city, bool asKnown = false)
     {
-        var place = Placement.Check(world, farm, city: city);
+        var place = Placement.Check(world, farm, city, asKnown: asKnown);
         if (place != Refusal.None)
         {
             return place;
@@ -25,7 +25,7 @@ public static class Farms
         {
             return Refusal.TooLarge;
         }
-        var taken = Taken(world, farm);
+        var taken = Taken(world, farm, asKnown ? city : null);
         var land = Placement.TheLand(world);
         foreach (var cell in cells)
         {
@@ -50,10 +50,10 @@ public static class Farms
     /// It gives fewer cells when there is no more room. With a goal, it grows along the line to that cell, and it
     /// prefers cells of the same height, so that its rows stay level on a hill.
     /// </summary>
-    public static CellList Suggest(World world, Building farm, int count, Cell? toward = null, int city = Ownership.FirstCity)
+    public static CellList Suggest(World world, Building farm, int count, Cell? toward = null, int city = Ownership.FirstCity, bool asKnown = false)
     {
         var land = Placement.TheLand(world);
-        var taken = Taken(world, farm);
+        var taken = Taken(world, farm, asKnown ? city : null);
         foreach (var (entity, _) in world.All<Tree>())
         {
             taken[Cell.Of(world.Get<Position>(entity))] = true;
@@ -136,6 +136,7 @@ public static class Farms
         if (world.Has<Site>(farm))
         {
             Construction.MarkTrees(world, farm, cells.Contains);
+            Forests.Fells.Clear(world, cells.Contains);
         }
     }
 
@@ -157,8 +158,8 @@ public static class Farms
         return land.FertilityAt(cell.Center.X, cell.Center.Z) < LeastFertility ? Refusal.NotFertile : Refusal.None;
     }
 
-    // Each cell that a building, an entrance or a field uses.
-    private static Dictionary<Cell, bool> Taken(World world, Building farm)
+    // Each cell that a building, an entrance or a field uses. With a viewer, only the ones that this city knows.
+    private static Dictionary<Cell, bool> Taken(World world, Building farm, int? viewer)
     {
         var taken = new Dictionary<Cell, bool>();
         void Add(Building building)
@@ -172,6 +173,10 @@ public static class Farms
         Add(farm);
         foreach (var (entity, building) in world.All<Building>())
         {
+            if (viewer is { } city && Sights.IsHidden(world, city, entity.Id))
+            {
+                continue;
+            }
             Add(building);
             if (world.TryGet<Field>(entity, out var field))
             {

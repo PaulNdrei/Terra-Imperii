@@ -2,6 +2,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Diplomacy;
@@ -27,13 +28,50 @@ internal static class Messages
     private const int VeryHot = 75;
     private const int BadOpinion = -15;
 
+    /// <summary>
+    /// The messenger arrives and sees the store. The own city knew only old news, so the messenger chooses here what to
+    /// ask for, and never talks about a lack that is not there.
+    /// </summary>
+    public static Journey AtTheDoor(World world, int city, Journey journey)
+    {
+        if (city == Ownership.FirstCity || Vision.Of(world).IsAbsolute)
+        {
+            return journey;
+        }
+        var stores = StoreNews.Look(world, city, journey.Host);
+        var isWrong = journey.Topic == Topic.Winter && stores.FuelDays >= Topics.EnoughFuel;
+        return WithPrice(world, city, journey, stores) with { Topic = isWrong ? Topic.Daily : journey.Topic };
+    }
+
+    private static Journey WithPrice(World world, int city, Journey journey, StoreNews? stores)
+    {
+        if (Journey.IsAboutLand(journey.Purpose) && world.TryGet<Grievance>(new(journey.Subject), out var wrong))
+        {
+            var (price, loads) = Market.Price(world, city, stores, wrong);
+            return journey with { Gets = price, Loads = loads };
+        }
+        if (stores == null)
+        {
+            return journey;
+        }
+        (Load Load, int Loads)? ask = journey.Purpose switch
+        {
+            Purpose.Greet or Purpose.Visit => (Market.Present(stores), 1),
+            Purpose.AskForFood => Market.Help(stores, Good.Bread, Good.Grain),
+            Purpose.AskForWood => Market.Help(stores, Good.Wood),
+            Purpose.OfferView => (Market.PriceOfView(world, city, stores), 1),
+            _ => null,
+        };
+        return ask is { } goods ? journey with { Gets = goods.Load, Loads = goods.Loads } : journey;
+    }
+
     // The most important word first. The land comes before food, and food before trade.
     public static Journey? Next(World world, int city, int other, Relation relation)
     {
         var character = Character.Of(world, city);
-        Journey Say(Purpose purpose, int subject = 0, Load? gets = null, Load? gives = null) =>
-            new(other, purpose, subject, gives == null ? Stage.Go : Stage.Load, world.Now, gives ?? Load.None, gets ?? Load.None,
-                Tone: character.Tone(purpose), IsClosed: relation.Stance == Stance.Closed && purpose is Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence);
+        Journey Say(Purpose purpose, int subject = 0, Load? gives = null) => WithPrice(world, city, new(
+            other, purpose, subject, gives == null ? Stage.Go : Stage.Load, world.Now, gives ?? Load.None, Load.None,
+            Tone: character.Tone(purpose), IsClosed: relation.Stance == Stance.Closed && purpose is Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence), Outlook.Stores(world, city, other));
 
         var isFirst = relation.LastMessage < 0;
         if (isFirst && world.Now + (Apart(world, city, other) * TicksForEachCell) < FirstVisit + character.Shyness)
@@ -44,8 +82,7 @@ internal static class Messages
         var isSilent = relation.Stance == Stance.Closed && world.Now - relation.LastMessage < character.Silence;
         if (!isSilent && AboutLand(world, city, other, relation, character) is { } wrong)
         {
-            var (price, loads) = Market.Price(world, city, other, wrong.Grievance);
-            return Say(wrong.Purpose, wrong.Subject, price) with { Loads = loads };
+            return Say(wrong.Purpose, wrong.Subject);
         }
         if (relation.Stance == Stance.Closed)
         {
@@ -55,16 +92,16 @@ internal static class Messages
         // An open city starts with an offer.
         if (isFirst && (character.Manner != Trait.Open || Offer() is null))
         {
-            return Say(Purpose.Greet, gets: Market.Present(world, other));
+            return Say(Purpose.Greet);
         }
-        if (relation.Trust > -20 && relation.NextAsk <= world.Now && Help(world, city, other) is { } help)
+        if (relation.Trust > -20 && relation.NextAsk <= world.Now && Help(world, city) is { } help)
         {
-            return Say(help.Purpose, gets: help.Price.Load) with { Loads = help.Price.Loads };
+            return Say(help);
         }
         // A trade feeds more people than a present, so a present comes only when no offer can.
         var offered = Offer();
         var isGrateful = relation.Reasons.Items.Any(reason => reason.Cause == RelationCause.Helped);
-        if ((offered is null || relation.NextOffer > world.Now) && (relation.Trust >= Relation.Friend || isGrateful) && Market.IsHungry(world, other) && Pantry.FoodDays(world, 0, city) > 2 * HungryCity
+        if ((offered is null || relation.NextOffer > world.Now) && (relation.Trust >= Relation.Friend || isGrateful) && Outlook.IsHungry(world, city, other) && Pantry.FoodDays(world, 0, city) > 2 * HungryCity
             && world.Now - relation.LastMessage >= Day)
         {
             return Say(Purpose.BringGift, gives: new(Good.Bread, Market.Most(Good.Bread)));
@@ -79,8 +116,12 @@ internal static class Messages
         {
             // Something small, so that the neighbor is alive. Nobody walks each day to people who do not answer.
             var isQuiet = Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
+            if (relation.Trust >= Relation.Friend && relation.NextOffer <= world.Now && SharedViews.CanOffer(world, city, other))
+            {
+                return Say(Purpose.OfferView);
+            }
             return isQuiet && relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - DiplomacySystem.LastStart) << Math.Min(relation.Ignored, 3)
-                ? Say(Purpose.Visit, gets: Market.Present(world, other)) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
+                ? Say(Purpose.Visit) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
                 : null;
         }
         var entity = world.Create();
@@ -88,21 +129,21 @@ internal static class Messages
         return Say(Purpose.OfferTrade, entity.Id) with { Tone = isFirst ? Trait.Open : character.Desire };
 
         Agreement? Offer() =>
-            relation.Trust > character.LeastTrust && (relation.NextOffer <= world.Now || Market.IsHungry(world, other))
+            relation.Trust > character.LeastTrust && (relation.NextOffer <= world.Now || Outlook.IsHungry(world, city, other))
             && world.All<Agreement>().Count(item => item.Component.Owed == 0 && item.Component.Carrier == city && item.Component.Partner == other) < MostAgreements
                 ? Market.Offer(world, city, other, relation.Trust)
                 : null;
     }
 
-    private static (Purpose Purpose, (Load Load, int Loads) Price)? Help(World world, int city, int other) =>
-        Pantry.FoodDays(world, 0, city) < HungryCity && world.Now > Day ? (Purpose.AskForFood, Market.Help(world, other, Good.Bread, Good.Grain))
+    private static Purpose? Help(World world, int city) =>
+        Pantry.FoodDays(world, 0, city) < HungryCity && world.Now > Day ? Purpose.AskForFood
         : Clock.SeasonOf(world.Now) == Season.Autumn && Pantry.FuelDays(world, city) < ColdCity
-            ? (Purpose.AskForWood, Market.Help(world, other, Good.Wood))
+            ? Purpose.AskForWood
         : null;
 
     private static int Apart(World world, int city, int other)
     {
-        var (from, to) = (Cell.Of(Ownership.Middle(world, city)), Cell.Of(Ownership.Middle(world, other)));
+        var (from, to) = (Cell.Of(Ownership.Middle(world, city)), Cell.Of(Outlook.Middle(world, city, other)));
         return Math.Max(Math.Abs(from.C - to.C), Math.Abs(from.R - to.R));
     }
 

@@ -29,6 +29,7 @@ public sealed class DetailGroup
     private readonly Vector3 _middle;
     private readonly float _reach;
     private bool _isFirst = true;
+    private Dictionary<Vector3, Detail>? _known;
     private int _changing;
 
     // All copies have a detail between these two when nothing changes.
@@ -52,6 +53,22 @@ public sealed class DetailGroup
     public ReadOnlySpan<Detail> Shown => _shown;
 
     /// <summary>
+    /// Takes the place of an older group, before the first look. A copy at the same place goes on with its detail and with
+    /// its change, so a tree that falls does not end the changes of all trees around it.
+    /// </summary>
+    public void Keep(DetailGroup old)
+    {
+        if (!old._isFirst)
+        {
+            _known = [];
+            for (var i = 0; i < old._places.Length; i++)
+            {
+                _known[old._places[i]] = old._shown[i];
+            }
+        }
+    }
+
+    /// <summary>
     /// Looks from the eye. It returns true when the detail of a copy began or ended a change. With a `reach` of 0.5, each
     /// detail changes at half of its usual distance.
     /// </summary>
@@ -64,8 +81,9 @@ public sealed class DetailGroup
             _isFirst = false;
             for (var i = 0; i < _places.Length; i++)
             {
-                _shown[i] = new(Nearest(Away(_places[i])));
+                _shown[i] = _known?.TryGetValue(_places[i], out var shown) == true ? shown : new(Nearest(Away(_places[i])));
             }
+            _known = null;
             Count();
             return true;
         }

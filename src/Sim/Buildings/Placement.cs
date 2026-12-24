@@ -1,4 +1,4 @@
-using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -13,10 +13,15 @@ public static class Placement
 {
     /// <param name="world">The world.</param>
     /// <param name="building">The planned building.</param>
-    /// <param name="instead">A building that goes away first, or nothing.</param>
     /// <param name="city">The city that builds. Its people must know how, and they must know the land.</param>
-    public static Refusal Check(World world, Building building, Entity instead = default, int city = Ownership.FirstCity)
+    /// <param name="instead">A building that goes away first, or nothing.</param>
+    /// <param name="asKnown">A plan: a building that the city does not know stands not in the way. The order itself asks for the truth.</param>
+    public static Refusal Check(World world, Building building, int city, Entity instead = default, bool asKnown = false)
     {
+        if (!Culture.PeopleOf(world, city).Builds(building.Type))
+        {
+            return Refusal.NotOfThisPeople;
+        }
         var known = KnowledgeRules.Check(world, building.Type, city);
         if (known != Refusal.None)
         {
@@ -54,13 +59,14 @@ public static class Placement
         {
             return Refusal.NoWayIn;
         }
-        var others = Others(world, building, instead);
+        bool IsHidden(Entity other) => asKnown && Sights.IsHidden(world, city, other.Id);
+        var others = Others(world, building, instead, IsHidden);
         if (others != Refusal.None)
         {
             return others;
         }
         var things = Things(world, building.Covers);
-        return things != Refusal.None || kind.Open ? things : OpenGround.Check(world, land, building, instead);
+        return things != Refusal.None || kind.Open ? things : OpenGround.Check(world, land, building, instead, IsHidden);
     }
 
     /// <summary>The first problem of one cell with the land itself.</summary>
@@ -97,35 +103,37 @@ public static class Placement
 
     internal static Land TheLand(World world) => world.All<Land>()[0].Component;
 
-    private static Refusal Others(World world, Building building, Entity instead)
+    private static Refusal Others(World world, Building building, Entity instead, Func<Entity, bool> isHidden)
     {
         foreach (var (entity, other) in world.All<Building>())
         {
-            if (entity == instead)
+            var problem = entity == instead ? Refusal.None : Problem(world, building, entity, other);
+            if (problem != Refusal.None && !isHidden(entity))
             {
-                continue;
-            }
-            if (Overlap(building, other))
-            {
-                return Refusal.SomethingInTheWay;
-            }
-            if (!other.Kind.Open && !building.Kind.Open)
-            {
-                if (building.Covers(other.Entrance))
-                {
-                    return Refusal.BlocksAnEntrance;
-                }
-                if (other.Covers(building.Entrance))
-                {
-                    return Refusal.NoWayIn;
-                }
-            }
-            if (world.TryGet<Field>(entity, out var field) && field.Cells.Any(building.Covers))
-            {
-                return Refusal.SomethingInTheWay;
+                return problem;
             }
         }
         return Refusal.None;
+    }
+
+    private static Refusal Problem(World world, Building building, Entity entity, Building other)
+    {
+        if (Overlap(building, other))
+        {
+            return Refusal.SomethingInTheWay;
+        }
+        if (!other.Kind.Open && !building.Kind.Open)
+        {
+            if (building.Covers(other.Entrance))
+            {
+                return Refusal.BlocksAnEntrance;
+            }
+            if (other.Covers(building.Entrance))
+            {
+                return Refusal.NoWayIn;
+            }
+        }
+        return world.TryGet<Field>(entity, out var field) && field.Cells.Any(building.Covers) ? Refusal.SomethingInTheWay : Refusal.None;
     }
 
     private static bool Overlap(Building a, Building b) =>

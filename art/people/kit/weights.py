@@ -35,18 +35,29 @@ def torso(p, _=None):
     }
 
 
-def skirt(top, loose=0.12, long=True):
-    """Cloth around the legs. The front and the back follow both legs, so that it does not open.
+def hangs(hem):
+    """Cloth that ends below the knee hangs from it when a person sits. Shorter cloth lies on the thighs."""
+    return hem < KNEE - 0.05
 
-    Only a long dress follows the lower legs. A tunic that ends at the knee would let the knee come through.
+
+def thin(hem):
+    """Thin shins stay inside long clothes when the person walks."""
+    return 0.72 if hem < KNEE - 0.25 else 0.8 if hangs(hem) else 1.0
+
+
+def skirt(top, long=True):
+    """Cloth around the legs. Each half follows its own leg fully, or the leg of a long step comes through. The middle
+    follows both, so that the cloth does not open.
+
+    Only cloth that `hangs` follows the lower legs. A tunic that ends at the knee would let the knee come through.
     """
 
     def weigh(p, _=None):
-        x, y, z = p
+        x, _, z = p
         if z > top:
             return torso(p)
-        leg = smooth(top, top - 0.17, z) * (0.94 - (0.20 if long else 0.42) * smooth(-0.02, 0.12, y))
-        left = smooth(-loose, loose, x)
+        leg = smooth(top, top - 0.17, z)
+        left = smooth(-0.08, 0.08, x)
         low = smooth(KNEE + 0.07, KNEE - 0.14, z) if long else 0
         return {
             "Hips": 1 - leg,

@@ -4,6 +4,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Sight;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Diplomacy;
 
@@ -16,15 +17,18 @@ namespace Terra.Sim.Diplomacy;
 /// <param name="Seen">The tick.</param>
 /// <param name="Held">The goods in the stores.</param>
 /// <param name="Stone">All the stone of the city.</param>
+/// <param name="Wood">All its wood.</param>
+/// <param name="WantedWood">The wood that it wants to have. See <see cref="Supply.Usual"/>.</param>
 /// <param name="FoodDays">See <see cref="Pantry.FoodDays"/>.</param>
 /// <param name="FuelDays">See <see cref="Pantry.FuelDays"/>.</param>
-public sealed record StoreNews(int City, int Of, long Seen, Amounts Held, int Stone, int FoodDays, int FuelDays)
+public sealed record StoreNews(int City, int Of, long Seen, Amounts Held, int Stone, int Wood, int WantedWood, int FoodDays, int FuelDays)
 {
     /// <summary>The stores as they are now.</summary>
     internal static StoreNews Look(World world, int city, int of) => new(
         city, of, world.Now,
         Amounts.Of([.. Market.Goods.Select(good => (good, JourneySteps.InStores(world, of, good)))]),
-        Pantry.Count(world, of, Good.Stone), Pantry.FoodDays(world, 0, of), Pantry.FuelDays(world, of));
+        Pantry.Count(world, of, Good.Stone), Pantry.Wood(world, of), Supply.Usual(world, of, Good.Wood),
+        Pantry.FoodDays(world, 0, of), Pantry.FuelDays(world, of));
 
     /// <summary>The last news of the city, or null when nobody was ever there.</summary>
     internal static StoreNews? Last(World world, int city, int of) => Find(world, city, of).News;

@@ -10,18 +10,22 @@ internal sealed class Glb
     private readonly JsonElement _root;
     private readonly int _data;
 
-    public Glb(string name)
+    public Glb(string name, string of = "Buildings")
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (!Directory.Exists(Path.Combine(folder.FullName, "src", "Game", "Buildings", "Models")))
         {
             folder = folder.Parent ?? throw new DirectoryNotFoundException("The models are not above the test.");
         }
-        _bytes = File.ReadAllBytes(Path.Combine(folder.FullName, "src", "Game", "Buildings", "Models", $"{name}.glb"));
+        _bytes = File.ReadAllBytes(Path.Combine(folder.FullName, "src", "Game", of, "Models", $"{name}.glb"));
         var length = BitConverter.ToInt32(_bytes, 12);
         _root = JsonDocument.Parse(_bytes.AsMemory(20, length)).RootElement;
         _data = 28 + length;
     }
+
+    /// <summary>A text that the art scripts wrote into the file.</summary>
+    public static string FactOf(string of, string name, string fact) => new Glb(name, of)._root.GetProperty("nodes").EnumerateArray()
+        .Select(node => node.TryGetProperty("extras", out var extras) && extras.TryGetProperty(fact, out var text) ? text.GetString() : null).First(text => text is not null)!;
 
     /// <summary>The place of a marker, such as "Store".</summary>
     public Vector3 Marker(string name) =>

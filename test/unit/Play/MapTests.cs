@@ -32,7 +32,7 @@ public sealed class MapTests
     [Fact]
     public void The_picture_shows_the_sea_the_land_and_the_village_where_they_are()
     {
-        var world = NewGame.Create(12, []);
+        var world = NewGame.Create(GameChoices.Land(12), []);
         var land = world.All<Land>()[0].Component;
         var pixels = LandPainter.Paint(world, Side);
         Assert.Equal(Side * Side * 3, pixels.Length);

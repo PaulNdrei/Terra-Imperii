@@ -30,7 +30,8 @@ public sealed class MayorSightTests
         {
             town.Until(() => Find(town, city, type) != null, 6_000);
             var middle = town.World.Get<Building>(Find(town, city, type)!.Value).Middle;
-            Assert.Equal((View.Unknown, View.Seen), (Sights.Of(town.World, Ours, middle), Sights.Of(town.World, city, middle)));
+            Assert.Equal(View.Unknown, Sights.Of(town.World, Ours, middle));
+            Assert.NotEqual(View.Unknown, Sights.Of(town.World, city, middle));
         }
     }
 

@@ -43,10 +43,9 @@ internal sealed partial class FarmsView(SimWorld world, LandView land, Paints pa
             _fields[farm.Id] = view;
             AddChild(view);
             view.Grow(world, field);
-            foreach (var cell in field.Cells)
+            foreach (var cell in Patch.Covered(field.Cells, FieldView.Spread))
             {
-                var (x, z) = (cell.C * 2f, cell.R * 2f);
-                Covered?.Invoke([new(x, z), new(x + 2, z), new(x + 2, z + 2), new(x, z + 2)]);
+                Covered?.Invoke(GroundCover.Outline(cell));
             }
         }
     }

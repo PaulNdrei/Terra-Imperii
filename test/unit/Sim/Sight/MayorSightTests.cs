@@ -64,7 +64,7 @@ public sealed class MayorSightTests
     {
         var town = new SmallTown(110, (c, _) => c >= stone && c < stone + 12 ? Ground.Stone : Ground.Grass);
         var city = town.City(90, 55);
-        town.Building(BuildingType.Store, 88, 50, 0, (Good.Wood, 140), (Good.Stone, 40), (Good.Bread, 60), (Good.Tool, 9)).For(town, city);
+        town.Building(BuildingType.Store, 88, 50, 0, (Good.Wood, 60), (Good.Stone, 40), (Good.Bread, 60), (Good.Tool, 9)).For(town, city);
         town.Building(BuildingType.Well, 94, 50).For(town, city);
         town.Farm(80, 60, 60).For(town, city);
         town.Building(BuildingType.WoodCamp, 98, 66).For(town, city);

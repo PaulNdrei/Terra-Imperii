@@ -57,6 +57,15 @@ One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` wi
 - `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. Nothing in the game calls it yet.
 - The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones.
 
+## The computer cities
+
+`MayorSystem` gives the orders of a player for each city that has no player. `Mayors` has one row of numbers for each version, and the last four rows are the skills. `Sim/Cities/Planning` decides in this order:
+
+1. `Outlook` says how the city is in some days: people, food, winter wood, the forest and the way to the water. A `Fear` is a number from 0 to 100.
+2. `PlanTable` gives the points of each `Wish`. A fear or the character of the city makes a wish louder. A new building needs a row there and a line in `CityPlanner.Types`, and nothing asks for a mill or a bakery by name.
+3. `CityPlanner` takes the wish on top. When the goods are not there, it saves for it: `CityPlan` keeps the goal in the state.
+4. `Places` compares some allowed places by the walks of the people. `Paving` puts roads on the worn paths.
+
 ## Water
 
 `Sim/Water` says how much water the ground has. `Climate` is a component of the land: the rain of each season and the dry years. `WaterPlaces` is a table of places that make the ground wet, with the way of filling and the distance. A new place, such as a pond with a pump, is one more row there.

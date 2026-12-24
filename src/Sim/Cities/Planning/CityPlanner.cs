@@ -111,7 +111,7 @@ internal sealed class CityPlanner
     private CityPlan Follow(CityPlan plan, out bool isDone)
     {
         isDone = true;
-        var sites = _prospect.Buildings.Count(item => !item.Building.Kind.Open && !Storage.IsReady(_world, item.Entity));
+        var sites = _prospect.Buildings.Count(item => !item.Building.Kind.Open && !Storage.IsReady(_world, item.Entity) && !IsStuck(item.Entity));
         var wishes = Wishes(plan);
         // A city with no wood dies, so its first camp never waits for another site.
         if (sites >= _plans.Sites && !wishes.Any(item => item.Want == Want.Wood && !_prospect.Camps.Any()))
@@ -144,6 +144,10 @@ internal sealed class CityPlanner
         isDone = saving != null || wishes.Count > 0;
         return saving ?? plan with { Goal = default, Since = -1 };
     }
+
+    // A trade or another site can take the goods away. Then the site waits, perhaps for years, and the city goes on without it.
+    private bool IsStuck(Entity building) => _world.TryGet<Site>(building, out var site) && _world.Now - site.Since >= SearchAgain
+        && GoodKinds.All.Any(good => Storage.Room(_world, building, good) > 0 && Supply.Spare(_world, _city, good) < 0);
 
     // Looks for a place and gives the order. Sometimes a person must see the place first, and the goods wait for that.
     private bool Begin(Want want, BuildingType type, out bool isLooking)

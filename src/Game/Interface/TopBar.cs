@@ -9,6 +9,7 @@ using Terra.Play.Keys;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -147,7 +148,7 @@ internal sealed partial class TopBar : HFlowContainer
         var plate = new MarblePlate(false, 7, 1);
         var row = Style.Row(9);
         // The arms get their place with the screen of combat. Until then, no city has any.
-        foreach (var good in GoodKinds.All.Where(good => !GoodKinds.IsArm(good)))
+        foreach (var good in GoodKinds.All.Where(good => !GoodKinds.IsArm(good) && Culture.PeopleOf(_play.World).Uses(good)))
         {
             var amount = Style.Text("0", 16);
             amount.CustomMinimumSize = new(24, 0);

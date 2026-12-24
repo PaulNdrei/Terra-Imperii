@@ -40,13 +40,13 @@ internal sealed class Clip(string name, float seconds, bool loops, float stride,
 /// <summary>The bones of the one skeleton. The names and the order are those of the file.</summary>
 internal static class Bones
 {
-    public const int Count = 25;
+    public const int Count = 29;
 
     /// <summary>The tool and the load are after these, and no skin follows them.</summary>
-    public const int Skinned = 23;
+    public const int Skinned = 27;
 
-    public const int Tool = 23;
-    public const int Load = 24;
+    public const int Tool = 27;
+    public const int Load = 28;
     public const int Hips = 0;
     public const int Spine = 1;
     public const int Head = 4;
@@ -55,9 +55,23 @@ internal static class Bones
     /// <summary>The left upper arm. The lower arm is the next one.</summary>
     public const int LeftArm = 6;
 
-    public const int RightArm = 15;
+    public const int RightArm = 17;
+
+    /// <summary>The fingers, their tips and the thumb come after each other.</summary>
+    public const int LeftFingers = 9;
+
+    public const int RightFingers = 20;
 
     public static readonly int[] Movable = [Hips, Tool, Load];
+}
+
+/// <summary>The hands that must close around a thing, because the animation does not know about it.</summary>
+[Flags]
+internal enum Grips
+{
+    None = 0,
+    Right = 1,
+    Left = 2,
 }
 
 /// <summary>The turns and the places of all the bones, for one person at one moment.</summary>
@@ -66,6 +80,28 @@ internal sealed class Pose
     public Quaternion[] Turns { get; } = new Quaternion[Bones.Count];
 
     public Vector3[] Places { get; } = new Vector3[Bones.Movable.Length];
+
+    /// <summary>
+    /// Reads a clip at a moment, from 0 to 1. The hands of `closed` hold a thing, with the fingers of the right hand of
+    /// `grip`. This is a part of the clip, so a blend from another pose also blends the fingers.
+    /// </summary>
+    public void Read(Clip clip, float moment, Grips closed, Clip grip)
+    {
+        Read(clip, moment);
+        for (var i = 0; i < 3 && closed != Grips.None; i++)
+        {
+            var turn = grip.Turns[Bones.RightFingers + i];
+            if (closed.HasFlag(Grips.Right))
+            {
+                Turns[Bones.RightFingers + i] = turn;
+            }
+            if (closed.HasFlag(Grips.Left))
+            {
+                // The left hand is the mirror of the right one.
+                Turns[Bones.LeftFingers + i] = new Quaternion(turn.X, -turn.Y, -turn.Z, turn.W);
+            }
+        }
+    }
 
     /// <summary>Reads a clip at a moment, from 0 to 1.</summary>
     public void Read(Clip clip, float moment)

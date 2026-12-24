@@ -73,8 +73,9 @@ public sealed class CivilizationKindTests
     {
         var rome = CivilizationKinds.Of(Civilization.Rome);
         var without = rome with { Models = rome.Models.Where(item => item.Key != BuildingType.Temple).ToDictionary() };
-        Assert.Equal(["model.Temple"], CivilizationKinds.Gaps(without));
-        Assert.Equal([], CivilizationKinds.Gaps(without with { NeverBuilds = [BuildingType.Temple] }));
+        Assert.Equal(["model.Temple"], CivilizationKinds.Gaps(without, PeopleKinds.Of(Civilization.Rome)));
+        Assert.Equal([], CivilizationKinds.Gaps(without, new(
+            [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Temple)], ["Rome"])));
     }
 
     [Fact]

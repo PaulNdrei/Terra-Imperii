@@ -22,7 +22,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
     private const float EndWide = 210;
 
     // The part below keeps this height, so the tiles do not move when the player chooses another piece.
-    private const float DetailHigh = 160;
+    private const float DetailHigh = 150;
     private const ulong Milliseconds = 500;
 
     private readonly PlayState _play;
@@ -186,10 +186,12 @@ internal sealed partial class KnowledgePanel : MarblePlate
         }
         _told = told;
         Style.Clear(_about);
-        var small = Style.Paragraph(state, 0, Style.Small, isKnown ? Style.Good : Style.SoftInk);
-        small.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var name = Style.Text(card.Name, Style.Name, Style.TerracottaDark, true);
+
+        // Without its width, the text has one letter in each line for a moment, and the whole page jumps.
+        var small = Style.Paragraph(state, Whole - EndWide - Gap - 10 - name.GetMinimumSize().X, Style.Small, isKnown ? Style.Good : Style.SoftInk);
         small.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _about.AddChild(Style.Row(10, Style.Text(card.Name, Style.Name, Style.TerracottaDark, true), small));
+        _about.AddChild(Style.Row(10, name, small));
         foreach (var (text, color, size) in lines.Where(line => line.Text is { Length: > 0 }))
         {
             _about.AddChild(Style.Paragraph(text!, Whole - EndWide - Gap, size, color));

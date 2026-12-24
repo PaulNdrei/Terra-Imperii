@@ -39,7 +39,7 @@ public static class StoryNews
             {
                 foreach (var text in Lines(world, texts, person, person == followed.Id, told))
                 {
-                    yield return Make(world, person, texts["story.news", PersonWords.Name(world, texts, person), text]);
+                    yield return Make(world, person, texts["story.news", PersonWords.Name(world, texts, person), $"{char.ToLowerInvariant(text[0])}{text[1..]}"]);
                 }
             }
         }

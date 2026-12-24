@@ -29,7 +29,7 @@ public static class StoryWords
     public static IReadOnlyList<string> WithYears(World world, Texts texts, int thing) =>
         [.. Sim.Lives.Life.Of(world, new(thing)).Lines.Select(line => texts["story.year", (line.At / Calendar.TicksPerYear) + 1, Say(world, texts, thing, line)])];
 
-    /// <summary>One line, such as "Baked bread for 6 years, and learned it beside Livia".</summary>
+    /// <summary>One line, such as "Has baked bread for 6 years, and learned it beside Livia".</summary>
     public static string Say(World world, Texts texts, int thing, LifeLine line)
     {
         var names = CivilizationKinds.Of(Culture.OfThing(world, new(thing))).Names;
@@ -40,13 +40,17 @@ public static class StoryWords
             LifeEvent.Born when line is { Who: not null, Other: not null } => texts[$"story.Born.{own}", When(texts, line.At), Of(line.Who), Of(line.Other)],
             LifeEvent.Born => texts["story.Born", When(texts, line.At)],
             LifeEvent.Came => line.At == 0 ? texts["story.first"] : texts["story.Came", When(texts, line.At)],
-            LifeEvent.Worked when line.Who is not null => texts["story.taught", texts[$"story.{line.Skill}", Long(texts, line.Days)], Of(line.Who)],
-            LifeEvent.Worked => texts[$"story.{line.Skill}", Long(texts, line.Days)],
+            LifeEvent.Worked when line.Who is not null => texts["story.taught", Work(world, texts, thing, line), Of(line.Who)],
+            LifeEvent.Worked => Work(world, texts, thing, line),
             LifeEvent.Married => texts["story.Married", Of(line.Who)],
             LifeEvent.HadChild or LifeEvent.LostPartner => texts[$"story.{line.Event}.{line.Who?.Sex}", Of(line.Who)],
             _ => texts[$"story.{line.Event}.{line.Who?.Sex}.{own}", Of(line.Who)],
         };
     }
+
+    // A living person can still do this work, so "Has baked bread" is true in both cases. A grave says "Baked bread".
+    private static string Work(World world, Texts texts, int thing, LifeLine line) =>
+        texts[$"story.{(world.Has<Grave>(new(thing)) ? "" : "has.")}{line.Skill}", Long(texts, line.Days)];
 
     /// <summary>The full name on a grave.</summary>
     public static string NameOn(World world, Texts texts, int grave)
@@ -55,8 +59,8 @@ public static class StoryWords
         return CivilizationKinds.Of(Culture.OfThing(world, new(grave))).Names.Of(texts, name.Id, name.Sex == Sex.Female, name.Father);
     }
 
-    /// <summary>The time of a life, such as "Lived 62 years. Died in the winter of year 3".</summary>
-    public static string Years(Texts texts, Grave grave) => texts["story.lived", Age(texts, grave), When(texts, grave.Died)];
+    /// <summary>The time of a life, such as "Lived 62 years. Died of old age in the winter of year 3".</summary>
+    public static string Years(Texts texts, Grave grave) => texts["story.lived", Age(texts, grave), texts[$"story.of.{grave.Cause}"], When(texts, grave.Died)];
 
     /// <summary>The name, the cause, the age and what the person did, such as for a notice.</summary>
     public static string Death(World world, Texts texts, int thing)

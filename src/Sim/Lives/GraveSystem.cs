@@ -149,6 +149,16 @@ public static class Graves
             || (father != 0 && family.Father == father) || (grave.Mother != 0 && family.Mother == grave.Mother);
     }
 
+    /// <summary>The player sends this person. The wish stays when hunger or thirst comes first.</summary>
+    internal static void Wish(World world, Entity person, Entity grave)
+    {
+        if (!world.TryGet<Farewell>(person, out var old) || old.Grave != grave.Id)
+        {
+            var others = world.All<Farewell>().Where(item => item.Component.Grave == grave.Id).Select(item => item.Component.Place).ToList();
+            world.Set(person, new Farewell(grave.Id, world.Now, Enumerable.Range(0, Places).FirstOrDefault(place => !others.Contains(place), person.Id % Places)));
+        }
+    }
+
     /// <summary>The errand of a person who wants to say goodbye, or null when this is no good moment.</summary>
     internal static Errand? Visit(World world, Ways ways, Entity person) =>
         world.TryGet<Farewell>(person, out var farewell) && !Clock.IsNight(world.Now) && !world.Has<Duty>(person)

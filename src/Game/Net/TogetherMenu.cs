@@ -110,6 +110,8 @@ internal sealed partial class TogetherMenu : MenuLayer
         LeaveTop(isShown ? 130 : 0);
     }
 
+    protected override (string Title, string Begin) NewWords => ("together.new", "together.new.begin");
+
     protected override void Begin(GameChoices choices) => Host(() => Session.New(choices));
 
     protected override void ShowFirst()

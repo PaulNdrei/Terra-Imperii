@@ -991,6 +991,8 @@
   "together.host": "Open your city to others",
   "together.host-last": "Open your last city",
   "together.host-new": "Open a new city",
+  "together.new": "A new city to share",
+  "together.new.begin": "Open the city",
   "together.help": "Up to four players care for one city. All computers need the same local network and the same version of the game.",
   "together.joining": "Going to the city...",
   "together.coming": "The city arrives: {0} %",

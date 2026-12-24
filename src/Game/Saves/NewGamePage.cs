@@ -53,7 +53,7 @@ internal abstract partial class MenuLayer
 
         var about = Centered(Style.Paragraph("", side, 14));
         about.CustomMinimumSize = new(side, AboutHeight);
-        var other = Choice("menu.other-map", () => number.Text = $"{Other()}", 16);
+        var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", 16);
         other.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         var ofNumber = Style.Column(6, Style.Row(12, Middle(Style.Text(Texts["menu.map"], 17)), number), Style.Paragraph(Texts["menu.new.help"], SetupRow.Width, 14, Style.SoftInk));
         var ofPlace = Style.Paragraph(Texts["place.sources"], SetupRow.Width, 14, Style.SoftInk);
@@ -66,7 +66,7 @@ internal abstract partial class MenuLayer
         more = Choice("setup.more", () => (behind.Visible, more.Text) = (!behind.Visible, Texts[behind.Visible ? "setup.more" : "setup.less"]), 16);
         more.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
 
-        var (begin, back) = (Choice("menu.begin", Start, 26, true), Choice("menu.back", () => Go(ShowFirst)));
+        var (begin, back) = (new StoneButton("menu.begin", Texts[NewWords.Begin], Start, 26, true), Choice("menu.back", () => Go(ShowFirst)));
         (begin.CustomMinimumSize, back.CustomMinimumSize) = (new(320, 0), new(160, 0));
 
         void Show()
@@ -85,7 +85,7 @@ internal abstract partial class MenuLayer
             foreach (var row in rows)
             {
                 var isAlone = row.Key == GameSetup.Neighbor && !map.HasRoom && Choices().Neighbor is not null;
-                var flag = row.Key != GameSetup.Neighbor ? map.Mine : new Color(Style.Neighbor, Choices().Neighbor is null ? 0.3f : 1);
+                var flag = row.Key != GameSetup.Neighbor ? map.Mine : new Color(Style.Neighbor, isAlone || Choices().Neighbor is null ? 0.3f : 1);
                 row.Refresh(flag, isAlone ? Texts["setup.neighbor.no-room"] : null);
             }
         }
@@ -119,7 +119,7 @@ internal abstract partial class MenuLayer
         lands.AddChild(Style.Column(LandGap, [.. cards]));
         var last = Style.Row(12, back, begin);
         last.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        Page(Texts["menu.new"], Style.Row(20, lands, Style.Column(8, map, about, other), Style.Column(8, [.. Rows(SetupPart.City), more, behind])), last);
+        Page(Texts[NewWords.Title], Style.Row(20, lands, Style.Column(8, map, about, other), Style.Column(8, [.. Rows(SetupPart.City), more, behind])), last);
         var beside = rows.Select(row => row.Holder).OfType<Control>().FirstOrDefault() ?? more;
         cards.ForEach(card => (card.Holder.FocusNeighborRight, card.Holder.FocusNeighborBottom) = (beside.GetPath(), begin.GetPath()));
         Show();
@@ -147,6 +147,7 @@ internal abstract partial class MenuLayer
             Alignment = HorizontalAlignment.Center,
             CustomMinimumSize = new(150, 0),
         };
+        number.SetMeta(RobotKey, "setup.number");
         number.AddThemeFontSizeOverride("font_size", 20);
         number.AddThemeColorOverride("font_color", Style.Ink);
         number.AddThemeColorOverride("caret_color", Style.Ink);

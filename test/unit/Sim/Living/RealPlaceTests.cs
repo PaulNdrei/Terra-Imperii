@@ -25,7 +25,24 @@ public sealed class RealPlaceTests
     [MemberData(nameof(Cities))]
     public void A_village_of_a_real_place_lives_for_two_years(string name, Civilization civilization)
     {
+        // Around Athens there is little wood, and nobody plays here. In 3 of 64 games the store has no wood left at the end of
+        // a winter, and a hut freezes. It is the same with and without carts (#151). Two such games one after the other are a fault.
+        var world = Play(name, civilization, 0);
+        world = CityLog.Of(world).DiedOfCold == 0 ? world : Play(name, civilization, 1);
+        var log = CityLog.Of(world);
+        Assert.True(world.All<Needs>().Count >= 14, $"{world.All<Needs>().Count} people, {log}");
+        Assert.Equal((0, 0, 0, 0), (log.DiedOfHunger, log.DiedOfThirst, log.DiedOfCold, log.Left));
+        Assert.True(SmallTown.TotalOf(world, Good.Bread) > 0);
+    }
+
+    private static World Play(string name, Civilization civilization, int game)
+    {
         var world = NewGame.Create(GameChoices.At(name) with { People = civilization }, GameRules.Systems());
+        for (var i = 0; i < game; i++)
+        {
+            // Another number, so all chances of this game are different.
+            world.Random.Next(2);
+        }
         var start = Cell.Of(Placement.TheLand(world).Start);
         Entity Put(BuildingType type, int east, int south) => Village.Put(world, type, new(start.C + east, start.R + south), 0);
         Put(BuildingType.Well, 4, 2);
@@ -40,12 +57,6 @@ public sealed class RealPlaceTests
         {
             world.Tick();
         }
-        var log = CityLog.Of(world);
-        Assert.True(world.All<Needs>().Count >= 14, $"{world.All<Needs>().Count} people, {log}");
-        Assert.Equal((0, 0, 0), (log.DiedOfHunger, log.DiedOfThirst, log.Left));
-
-        // Around Athens there is little wood, and nobody plays here. So in one of six games somebody freezes.
-        Assert.InRange(log.DiedOfCold, 0, 1);
-        Assert.True(SmallTown.TotalOf(world, Good.Bread) > 0);
+        return world;
     }
 }

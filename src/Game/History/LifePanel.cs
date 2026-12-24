@@ -116,7 +116,7 @@ internal sealed partial class LifePanel : MarblePlate
         _marks = [];
         var page = Style.Column(8, Head(), Times());
         page.AddChild(_beginning = Style.Paragraph("", Whole, 13, Style.SoftInk));
-        page.AddChild(Style.Line(new HSeparator()));
+        page.AddChild(new PartLine());
         page.AddChild(_legend = Style.Row(6));
         var grid = Style.Quiet(new GridContainer { Columns = 2 });
         grid.AddThemeConstantOverride("h_separation", (int)Gap);
@@ -133,7 +133,7 @@ internal sealed partial class LifePanel : MarblePlate
             grid.AddChild(Wide(Style.Column(5, Style.Text(sheet.RowsTitle, 19, Style.Ink, true), _rows = Style.Column(3))));
         }
         page.AddChild(grid);
-        page.AddChild(Style.Line(new HSeparator()));
+        page.AddChild(new PartLine());
         page.AddChild(_problems = Style.Column(3));
         AddChild(page);
     }

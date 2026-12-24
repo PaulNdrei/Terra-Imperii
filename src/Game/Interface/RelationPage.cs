@@ -112,10 +112,10 @@ internal sealed partial class RelationPage : MarblePlate
         }
         foreach (var (meter, sign) in meters.Zip((Sign[])[Sign.Trust, Sign.Fear, Sign.Trade, Sign.Grievances]))
         {
-            page.AddChild(Style.Line(new HSeparator()));
+            page.AddChild(new PartLine());
             page.AddChild(Row(meter, sign));
         }
-        page.AddChild(Style.Line(new HSeparator()));
+        page.AddChild(new PartLine());
         page.AddChild(Style.Row(24, Trade(deals), Gifts(city)));
         return page;
     }

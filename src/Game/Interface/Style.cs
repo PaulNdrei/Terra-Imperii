@@ -138,14 +138,6 @@ internal static class Style
         return control;
     }
 
-    /// <summary>A thin bronze line between two parts of a plate.</summary>
-    public static T Line<T>(T line)
-        where T : Separator
-    {
-        line.AddThemeStyleboxOverride("separator", new StyleBoxLine { Color = new Color(Bronze, 0.5f), Thickness = 1, Vertical = line is VSeparator });
-        return Quiet(line);
-    }
-
     public static HBoxContainer Row(int gap = 6, params Control[] parts) => Fill(new HBoxContainer(), gap, parts);
 
     public static VBoxContainer Column(int gap = 4, params Control[] parts) => Fill(new VBoxContainer(), gap, parts);

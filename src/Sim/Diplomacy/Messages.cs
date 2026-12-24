@@ -11,8 +11,8 @@ namespace Terra.Sim.Diplomacy;
 internal static class Messages
 {
     /// <summary>
-    /// The first messenger arrives between the fifth and the tenth minute: after the first hints, and before the player
-    /// thinks that nobody lives there.
+    /// With absolute vision, the first messenger usually arrives between the fifth and the tenth minute: after the first
+    /// hints, and before the player thinks that nobody lives there. With fog, the neighbor must find the player first.
     /// </summary>
     private const int FirstVisit = 3_200;
     private const int TicksForEachCell = 11;

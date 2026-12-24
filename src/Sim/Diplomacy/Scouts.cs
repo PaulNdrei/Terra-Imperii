@@ -40,11 +40,11 @@ internal static class Scouts
     /// <summary>Later than this after the start, a searcher begins no new way and goes home to drink and sleep.</summary>
     private const int LongSearch = Day * 2 / 3;
 
-    /// <summary>The time of a person for a cell of the straight line. The food at home is the reserve for detours.</summary>
-    private const int TicksForEachCell = 7;
+    /// <summary>The time of a person for a cell of the straight line, with small detours.</summary>
+    private const int TicksForEachCell = 10;
 
-    /// <summary>The food that a person still has at home.</summary>
-    private const int FoodAtHome = 150;
+    /// <summary>The food that a person still has at home. It is the reserve for long detours and for a drink.</summary>
+    private const int FoodAtHome = 220;
 
     /// <summary>After this time without a look, the news about a place are old.</summary>
     private const int Old = Day / 2;
@@ -209,14 +209,14 @@ internal static class Scouts
     private static bool IsFound(World world, Entity person, Lookout lookout) =>
         Sights.Knows(world, person.Id, lookout.City) || Sights.Knows(world, Ownership.Of(world, person), lookout.City);
 
-    // The food is only enough for the way home. Nobody needs more for it than for the way until here.
-    private static bool IsTired(World world, Entity person) => world.TryGet<Needs>(person, out var needs)
-        && needs.Food < FoodFor(world.Now - world.Get<Journey>(person).Since) + FoodAtHome;
+    // The food is only enough for the way home.
+    private static bool IsTired(World world, Entity person) =>
+        !HasFood(world, person, Distance(Cell.Of(world.Get<Position>(person)), Cell.Of(Ownership.Middle(world, Ownership.Of(world, person)))));
 
     // The food is enough for the way to the next place and from there home.
     private static bool CanCarryOn(World world, Entity? person, Cell? from, Cell next, Cell home) =>
-        person is not { } searcher || from is not { } here || !world.TryGet<Needs>(searcher, out var needs)
-        || needs.Food >= FoodFor((Distance(here, next) + Distance(next, home)) * TicksForEachCell) + FoodAtHome;
+        person is not { } searcher || from is not { } here || HasFood(world, searcher, Distance(here, next) + Distance(next, home));
 
-    private static long FoodFor(long ticks) => ticks * Needs.FoodPerDay / Day;
+    private static bool HasFood(World world, Entity person, int cells) => !world.TryGet<Needs>(person, out var needs)
+        || needs.Food >= FoodAtHome + (cells * TicksForEachCell * Needs.FoodPerDay / Day);
 }

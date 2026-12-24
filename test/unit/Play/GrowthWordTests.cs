@@ -83,10 +83,7 @@ public sealed class GrowthWordTests
     {
         var (town, store) = Hamlet(3, 2, (Good.Bread, 40), (Good.Grain, 20), (Good.Wood, 40));
         town.Run(1);
-        foreach (var (person, _) in town.World.All<Needs>())
-        {
-            town.World.Set(person, new Mood(5, MoodReasons.None));
-        }
+        BeHappy();
         // The people have nothing to do, so the page of the work has its own line.
         Assert.Equal([true, true, false, true], Enum.GetValues<LifePage>().Select(page => Look(page).IsWell));
         Assert.Equal("All is ready: a new family comes soon", Look(LifePage.People).Growth!.Outlook);
@@ -96,7 +93,28 @@ public sealed class GrowthWordTests
         Assert.Equal([true, false, true, true], Look(LifePage.People).Growth!.Families.Select(row => row.IsDone));
         Assert.Null(Look(LifePage.Mood).Growth);
 
+        // In winter nobody travels. The player can repair nothing, but the city does not grow.
+        FillStore();
+        town.WaitUntil(3 * Calendar.TicksPerDay);
+        town.Building(BuildingType.Hut, 14, 44);
+        FillStore();
+        BeHappy();
+        Assert.False(GrowthWords.StandsStill(town.World));
+        Assert.Equal("Nobody travels in winter. New families come again in spring", Look(LifePage.People).Growth!.Outlook);
+        Assert.Empty(Look(LifePage.Mood).Problems);
+        Assert.False(Look(LifePage.Mood).IsWell);
+
         LifeSheet Look(LifePage page) => LifeWords.Of(town.World, English, page, LifeTime.Day);
+
+        void FillStore() => town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 900), (Good.Wood, 900))));
+
+        void BeHappy()
+        {
+            foreach (var (person, _) in town.World.All<Needs>())
+            {
+                town.World.Set(person, new Mood(5, MoodReasons.None));
+            }
+        }
     }
 
     [Fact]

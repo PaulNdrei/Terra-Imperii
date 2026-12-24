@@ -31,7 +31,7 @@ public static class LifeWords
         return new(
             past.First.At, past.Now.At, LifeCharts.Of(world, texts, page, past), past.Axis(texts), Marks(world, texts, past),
             past.IsLate ? texts["life.begins-here"] : "", title, rows, problems,
-            page == LifePage.People ? Growth(world, texts) : null, problems.Count == 0 && !GrowthWords.StandsStill(world));
+            page == LifePage.People ? Growth(world, texts) : null, problems.Count == 0 && !Clock.IsWinter(world.Now) && !GrowthWords.StandsStill(world));
     }
 
     /// <summary>The problems that belong to the page, the most serious first. They are the same as at the side of the screen.</summary>

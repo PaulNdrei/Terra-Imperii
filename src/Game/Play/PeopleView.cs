@@ -152,7 +152,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             (now, before, place, pace) = (own.Place, own.Place - own.Speed, own.Place, own.Speed.Length());
         }
         doing = body.Nap.Follow(doing, world.Now, pace > 0.05f);
-        var deed = doing?.Act.Deed ?? Deed.Wait;
+        var deed = doing is { } work ? DigWork.Seen(world, work.Act) : Deed.Wait;
         var home = pace > 0.05f || deed is not (Deed.Eat or Deed.Sleep or Deed.Wait) ? null : HomeAround(person, doing?.Act, now);
         var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model.Places, _atHome[person.Id].Seat);
         var motion = pace > 0.05f ? Move.Walk : seat is null ? Motions.Of(deed, Motions.HasNoAxe(clock.Shown, person.Id)) : deed == Deed.Eat ? Move.Eat : Move.Sit;
@@ -165,7 +165,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
 
         Vector2? face = pace > 0.05f ? now - before : null;
         var goal = Vector2.Zero;
-        var high = land.HeightAt(place.X, place.Y);
+        var high = land.FloorAt(place.X, place.Y);
         if (home is not null)
         {
             var spot = home.Transform * (deed == Deed.Sleep

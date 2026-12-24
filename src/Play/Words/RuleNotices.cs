@@ -121,6 +121,7 @@ internal static class RuleNotices
         {
             NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(type => HomeKinds.Of(type) is not null) ? null : BuildingType.Hut,
             NoticeKind.NoTrees => IsPlanned(type => type == BuildingType.WoodCamp) || EffortWords.HasFreeCamp(world) ? null : BuildingType.WoodCamp,
+            NoticeKind.DryFields or NoticeKind.DryYear => IsPlanned(type => type == BuildingType.Canal) ? null : BuildingType.Canal,
             NoticeKind.FewClothes => new[] { BuildingType.Sheepfold, BuildingType.Weaver }.Cast<BuildingType?>()
                 .FirstOrDefault(wanted => !world.Ours<Building>().Any(item => item.Component.Type == wanted)),
             NoticeKind.WaterFar => IsPlanned(type => type == BuildingType.Well) ? null : BuildingType.Well,

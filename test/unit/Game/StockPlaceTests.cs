@@ -22,7 +22,7 @@ public sealed class StockPlaceTests
 
     // Each model once: a civilization with a gap builds the Roman one.
     public static TheoryData<BuildingType, Civilization> AllBuildings => [.. Enum.GetValues<Civilization>()
-        .SelectMany(builders => PeopleKinds.Of(builders).Buildings.Select(type => (type, builders))).Where(item => item.type != BuildingType.Road)
+        .SelectMany(builders => PeopleKinds.Of(builders).Buildings.Select(type => (type, builders))).Where(item => !BuildingKinds.IsOpen(item.type))
         .DistinctBy(item => (item.type, ModelNames.Of(item.type, item.builders)))];
 
     [Theory]

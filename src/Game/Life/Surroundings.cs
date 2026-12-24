@@ -89,7 +89,7 @@ internal sealed class Surroundings(LandView land, DayLight day, bool hurry, int?
 
     public bool IsRiver(Vector2 at) => land.DepthAt(at.X, at.Y) > 0.5f && land.SurfaceAt(at.X, at.Y) > 0.12f;
 
-    public Vector3 OnGround(Vector2 at) => new(at.X, land.HeightAt(at.X, at.Y), at.Y);
+    public Vector3 OnGround(Vector2 at) => new(at.X, land.FloorAt(at.X, at.Y), at.Y);
 
     public static Vector2 Flat(Vector3 place) => new(place.X, place.Z);
 }

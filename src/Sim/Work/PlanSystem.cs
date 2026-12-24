@@ -206,7 +206,7 @@ internal sealed class Planner
         var isInTheWay = hands.Load != Goods.Good.None && need.Kind != ErrandKind.Drink
             && !(need.Kind is ErrandKind.Eat or ErrandKind.Dress && need.Good == hands.Load);
         return isInTheWay ? Bring(person, hands.Load, hands, here, job)
-            : hands.Tool != Goods.Good.None && need.Kind is (ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm) ? Bring(person, hands.Tool, hands, here, job)
+            : hands.Tool != Goods.Good.None && (need.Kind is ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm || _walks.LeavesTool(person, need)) ? Bring(person, hands.Tool, hands, here, job)
             : need;
     }
 
@@ -221,7 +221,7 @@ internal sealed class Planner
             // Each tool goes back to its own workplace before the next job.
             return Bring(person, Goods.Good.Tool, hands, here, job);
         }
-        var own = hasJob ? _own.Find(person, job!) : null;
+        var own = hasJob && _own.Find(person, job!) is { } found && !_walks.IsForNothing(person, found) ? found : null;
         if (hands.Load != Goods.Good.None)
         {
             // A farmer fills the hands before the way back.

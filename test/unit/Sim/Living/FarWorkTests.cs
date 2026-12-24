@@ -39,7 +39,9 @@ public sealed class FarWorkTests
     [InlineData(Near, 1000, 600, 60, ErrandKind.Craft)]
     [InlineData(Far, 1000, 1000, 60, ErrandKind.Craft)]
     // The last bread of a hungry city stays until somebody is really hungry.
-    [InlineData(Far, 580, 1000, 2, ErrandKind.Craft)]
+    [InlineData(Far, 640, 1000, 2, ErrandKind.Craft)]
+    // With no food at all, waiting helps nobody.
+    [InlineData(Far, 450, 1000, 0, ErrandKind.Craft)]
     public void The_way_to_the_work_decides_what_comes_first(int quarry, int food, int water, int loaves, ErrandKind first)
     {
         var (town, digger) = Digger(quarry, Needs.Fresh with { Food = food, Water = water }, loaves);
@@ -64,6 +66,43 @@ public sealed class FarWorkTests
         town.Until(() => IsDoing(town, digger, Deed.Dig), Day);
     }
 
+    // The hunger of the evening came first, and then the person walked back in the night, only for the tool.
+    [Fact]
+    public void A_hungry_digger_leaves_the_tool_at_the_far_quarry()
+    {
+        var (town, digger) = Digger(Far, Needs.Fresh with { Food = 450, Water = 1000 }, 60, Far - 2);
+        var quarry = town.World.Get<Job>(digger).Workplace;
+        town.Until(() => town.World.Get<Hands>(digger).HasTool, 200);
+        town.Until(() => town.World.TryGet<Errand>(digger, out var errand) && errand.Kind == ErrandKind.Eat, Day);
+        Assert.False(town.World.Get<Hands>(digger).HasTool);
+        Assert.Equal(1, town.Stored(new(quarry), Good.Tool));
+    }
+
+    [Fact]
+    public void In_a_hungry_city_nobody_walks_to_the_quarry_only_to_turn_back()
+    {
+        var (town, digger) = Digger(Far, Needs.Fresh with { Food = 500, Water = 1000 }, 4);
+        town.Until(() => town.World.TryGet<Errand>(digger, out _), 2_000);
+        Assert.Equal(ErrandKind.Eat, town.World.Get<Errand>(digger).Kind);
+        Assert.InRange(town.NeedsOf(digger).Food, 300, Needs.Low);
+    }
+
+    [Fact]
+    public void Nobody_starts_a_long_walk_to_work_that_ends_after_bedtime()
+    {
+        var (town, digger) = Digger(Far, Needs.Fresh with { Food = 1000, Water = 1000 }, 60);
+        town.World.Remove<Needs>(digger);
+        town.World.Set(digger, new Controlled());
+        town.WaitUntil(Clock.NightStart - 600);
+        town.World.Remove<Controlled>(digger);
+        town.World.Set(digger, Needs.Fresh with { Food = 1000, Water = 1000 });
+        for (var i = 0; i < 600; i++)
+        {
+            town.World.Tick();
+            Assert.False(town.World.TryGet<Errand>(digger, out var errand) && errand.Kind == ErrandKind.Craft);
+        }
+    }
+
     private static bool IsDoing(SmallTown town, Entity person, Deed deed) =>
         town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == deed;
 
@@ -72,7 +111,7 @@ public sealed class FarWorkTests
         var town = new SmallTown(size, (c, _) => c >= quarry ? Ground.Stone : Ground.Grass);
         town.Building(BuildingType.Store, 10, 10, 0, (Good.Bread, loaves));
         town.Building(BuildingType.Well, 18, 10);
-        var place = town.Building(BuildingType.Quarry, quarry, 10);
+        var place = town.Building(BuildingType.Quarry, quarry, 10, 0, (Good.Tool, 1));
         var digger = town.Settler(at, 18, needs: needs);
         town.World.Set(digger, new Job(place.Id, true));
         return (town, digger);

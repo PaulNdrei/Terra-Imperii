@@ -26,7 +26,8 @@ internal readonly record struct Spot(float Growth, float Slope, float Hollow, fl
 
 /// <summary>
 /// The kinds of the ground for each corner of the land. They flow into each other: water runs into a hollow, so it is green,
-/// and the wind and the rain leave a ridge dry and stony. The picture on the card and the small plants both read it.
+/// and the wind and the rain leave a ridge dry and stony. The picture on the card and the small plants both read it. The
+/// lists have bytes, from 0 to 255, because they stay for the whole game.
 /// </summary>
 internal sealed class GroundKinds
 {
@@ -34,10 +35,14 @@ internal sealed class GroundKinds
     private const int Near = 6;
     private const int Far = 24;
 
+    // The relief outside the map repeats the heights of the edge, so each bump there becomes a long ridge. The shape and
+    // the water of the map fade over this many corners, else the ground has long stripes and shows the edge.
+    private const int FadeOutside = 60;
+
     public GroundKinds(Relief relief, LandCharacter look)
     {
         var size = relief.Size;
-        (Green, Bare, High, Gravel, Light) = (new float[size * size], new float[size * size], new float[size * size], new float[size * size], new float[size * size]);
+        var (green, bare, high, gravel, light) = (new float[size * size], new float[size * size], new float[size * size], new float[size * size], new float[size * size]);
         var (near, far) = (new float[size * size], new float[size * size]);
         Parallel.For(0, size, row =>
         {
@@ -58,30 +63,32 @@ internal sealed class GroundKinds
                 var (column, row) = ((i % size) - Relief.Border, (line * 2) - Relief.Border);
                 var (x, z) = (column * Relief.Cell, row * Relief.Cell);
                 var height = Mathf.Max(relief.Height(column, row), 0);
+                var known = 1 - Mathf.SmoothStep(0, FadeOutside, Outside(relief, column, row));
                 var kind = Of(new(
                     look.Growth(Fertile(relief, column, row)),
-                    1 - relief.Normal(column, row).Y,
-                    near[i] - height,
-                    far[i] - height,
+                    (1 - relief.Normal(column, row).Y) * known,
+                    (near[i] - height) * known,
+                    (far[i] - height) * known,
                     look.Stony,
                     SoftNoise.Rough(x / 125, z / 125, 230),
                     SoftNoise.Rough(x / 44, z / 44, 233),
                     SoftNoise.Rough(x / 62, z / 62, 236)));
-                (Green[i], Bare[i], High[i], Gravel[i], Light[i]) = (kind.Green, kind.Bare, kind.High, kind.Gravel, kind.Light);
+                (green[i], bare[i], high[i], gravel[i], light[i]) = (kind.Green, kind.Bare, kind.High, kind.Gravel, kind.Light);
             }
         });
-        foreach (var values in (float[][])[Green, Bare, High, Gravel, Light])
+        foreach (var values in (float[][])[green, bare, high, gravel, light])
         {
             FillBetween(values, size);
         }
 
         // The slope can change at each corner, and the rules give no growth to sand and stone. The kinds still flow into
         // each other.
-        Distances.Blur(Green, size, 2);
-        foreach (var values in (float[][])[Bare, High, Gravel])
+        Distances.Blur(green, size, 2);
+        foreach (var values in (float[][])[bare, high, gravel])
         {
             Distances.Blur(values, size, 1);
         }
+        (Green, Bare, High, Gravel, Light) = (LandTextures.Bytes(green), LandTextures.Bytes(bare), LandTextures.Bytes(high), LandTextures.Bytes(gravel), LandTextures.Bytes(light));
     }
 
     // First the missing corners of each second row, and then the missing rows.
@@ -107,15 +114,15 @@ internal sealed class GroundKinds
         });
     }
 
-    public float[] Green { get; }
+    public byte[] Green { get; }
 
-    public float[] Bare { get; }
+    public byte[] Bare { get; }
 
-    public float[] High { get; }
+    public byte[] High { get; }
 
-    public float[] Gravel { get; }
+    public byte[] Gravel { get; }
 
-    public float[] Light { get; }
+    public byte[] Light { get; }
 
     public static GroundKind Of(Spot spot)
     {
@@ -138,7 +145,11 @@ internal sealed class GroundKinds
     {
         var land = relief.Land;
         var edge = land.FertilityAt(column * SimLand.CellSize, row * SimLand.CellSize) / 100f;
-        var away = Math.Max(Math.Max(-column, column - land.Columns), Math.Max(-row, row - land.Rows));
-        return away <= 0 ? edge : Mathf.Lerp(edge, SoftNoise.Rough(column / 90f, row / 90f, 90), Mathf.SmoothStep(0, 60, away));
+        var away = Outside(relief, column, row);
+        return away == 0 ? edge : Mathf.Lerp(edge, SoftNoise.Rough(column / 90f, row / 90f, 90), Mathf.SmoothStep(0, FadeOutside, away));
     }
+
+    // The corners between this one and the edge of the map. It is 0 inside.
+    private static int Outside(Relief relief, int column, int row) =>
+        Math.Max(0, Math.Max(Math.Max(-column, column - relief.Land.Columns), Math.Max(-row, row - relief.Land.Rows)));
 }

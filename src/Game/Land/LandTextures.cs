@@ -18,7 +18,7 @@ internal sealed class LandTextures
     {
         (_relief, _look, _flow) = (relief, look, new Vector2[relief.Size * relief.Size]);
         Ground = PaintGround(kinds);
-        Kinds = Picture(Image.Format.Rgba8, Bytes(kinds.Bare, kinds.High, kinds.Light, kinds.Gravel), relief.Size);
+        Kinds = Picture(Image.Format.Rgba8, Mix(kinds.Bare, kinds.High, kinds.Light, kinds.Gravel), relief.Size);
         (Shape, Flow) = PaintWater();
         Noise = PaintNoise();
         Ripples = PaintRipples();
@@ -92,7 +92,7 @@ internal sealed class LandTextures
         Distances.Blur(sand, size, 1);
         Distances.Blur(stone, size, 1);
         Distances.Blur(bank, size, 1);
-        return Picture(Image.Format.Rgba8, Bytes(sand, stone, bank, kinds.Green), size);
+        return Picture(Image.Format.Rgba8, Mix(Bytes(sand), Bytes(stone), Bytes(bank), kinds.Green), size);
     }
 
     private (float Sand, float Stone) GroundOf(int column, int row)
@@ -156,7 +156,7 @@ internal sealed class LandTextures
             (shape[(i * 4) + 2], shape[(i * 4) + 3]) = ((Half)Mathf.Exp(-toRiver[i] / 38), (Half)seen[i]);
         }
         var bytes = System.Runtime.InteropServices.MemoryMarshal.AsBytes(shape.AsSpan()).ToArray();
-        return (Picture(Image.Format.Rgbah, bytes, size), Picture(Image.Format.Rgba8, Bytes(east, south, shore, river), size));
+        return (Picture(Image.Format.Rgbah, bytes, size), Picture(Image.Format.Rgba8, Mix(Bytes(east), Bytes(south), Bytes(shore), Bytes(river)), size));
     }
 
     private static ImageTexture PaintNoise()
@@ -169,7 +169,7 @@ internal sealed class LandTextures
             image.Convert(Image.Format.L8);
             channels[i] = [.. image.GetData().Select(value => value / 255f)];
         }
-        return Picture(Image.Format.Rgba8, Bytes(channels[0], channels[1], channels[2], channels[3]), NoiseSize, true);
+        return Picture(Image.Format.Rgba8, Mix(Bytes(channels[0]), Bytes(channels[1]), Bytes(channels[2]), Bytes(channels[3])), NoiseSize, true);
     }
 
     private static ImageTexture PaintRipples()
@@ -182,14 +182,25 @@ internal sealed class LandTextures
         return ImageTexture.CreateFromImage(image);
     }
 
-    private static byte[] Bytes(float[] red, float[] green, float[] blue, float[] alpha)
+    /// <summary>The values from 0 to 1 as bytes from 0 to 255.</summary>
+    public static byte[] Bytes(float[] values)
+    {
+        var bytes = new byte[values.Length];
+        for (var i = 0; i < bytes.Length; i++)
+        {
+            bytes[i] = (byte)Mathf.Clamp((values[i] * 255) + 0.5f, 0, 255);
+        }
+        return bytes;
+    }
+
+    // The four lists become the four colors of one picture.
+    private static byte[] Mix(byte[] red, byte[] green, byte[] blue, byte[] alpha)
     {
         var bytes = new byte[red.Length * 4];
-        static byte Byte(float value) => (byte)Mathf.Clamp((value * 255) + 0.5f, 0, 255);
         for (var i = 0; i < red.Length; i++)
         {
-            (bytes[i * 4], bytes[(i * 4) + 1]) = (Byte(red[i]), Byte(green[i]));
-            (bytes[(i * 4) + 2], bytes[(i * 4) + 3]) = (Byte(blue[i]), Byte(alpha[i]));
+            (bytes[i * 4], bytes[(i * 4) + 1]) = (red[i], green[i]);
+            (bytes[(i * 4) + 2], bytes[(i * 4) + 3]) = (blue[i], alpha[i]);
         }
         return bytes;
     }

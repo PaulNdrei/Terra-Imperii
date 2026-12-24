@@ -16,23 +16,37 @@ internal sealed class Meadow(Relief relief, GroundKinds kinds, float[] forest, L
     private static readonly Color[] Petals =
         [new("f4ead2"), new("e8574a"), new("f2c94c"), new("b48ad6"), new("f0a6b8"), new("7f9be0")];
 
-    // The hard things of the tile: their middle and their radius. Nothing else stands in them.
+    // A hard thing of a tile and one of the next tile can come this near to each other, in areas of a group.
+    private static readonly int Beside = Mathf.CeilToInt(((2 * PlantGroups.Most) + 3) / PlantGroups.Slot);
+
+    // The bushes and the stones: their middle and their radius. Nothing else stands in them.
     private readonly List<(Vector2 Place, float Radius)> _solid = [];
+
+    // The groups of the next tile are here only for their hard things. That tile draws them itself.
+    private bool _isBeside;
 
     /// <summary>Fills an area in metres. Its plants can stand up to <see cref="PlantGroups.Most"/> outside.</summary>
     public void Fill(Rect2 area)
     {
         var (left, top) = (Mathf.RoundToInt(area.Position.X / PlantGroups.Slot), Mathf.RoundToInt(area.Position.Y / PlantGroups.Slot));
         var side = Mathf.RoundToInt(area.Size.X / PlantGroups.Slot);
-
-        // The large things come first, because the small ones go around them.
-        foreach (var plant in (Action<int, int>[])[Shrubs, Stones, Flowers, Grass])
+        void Each(int around, Action<int, int> plant)
         {
-            for (var i = 0; i < side * side; i++)
+            for (var row = -around; row < side + around; row++)
             {
-                plant(left + (i % side), top + (i / side));
+                for (var column = -around; column < side + around; column++)
+                {
+                    _isBeside = row < 0 || column < 0 || row >= side || column >= side;
+                    plant(left + column, top + row);
+                }
             }
         }
+
+        // The large things come first, because the small ones go around them.
+        Each(Beside, Shrubs);
+        Each(Beside, Stones);
+        Each(0, Flowers);
+        Each(0, Grass);
     }
 
     private void Shrubs(int column, int row)
@@ -98,13 +112,15 @@ internal sealed class Meadow(Relief relief, GroundKinds kinds, float[] forest, L
         {
             return;
         }
-        if (_solid.Any(other => other.Place.DistanceTo(member.Place) < other.Radius + radius))
-        {
-            return;
-        }
+        var isFree = !_solid.Any(other => other.Place.DistanceTo(member.Place) < other.Radius + radius);
         if (radius > 0)
         {
+            // Also one with no room counts. Else its place depends on things far away, and two tiles do not agree.
             _solid.Add((member.Place, radius));
+        }
+        if (!isFree || _isBeside)
+        {
+            return;
         }
         found.Add((kind, new(new(x, relief.HeightAt(x, z), z), Any(member, 320) * Mathf.Tau, Vector3.One * size, tint, petal)));
     }

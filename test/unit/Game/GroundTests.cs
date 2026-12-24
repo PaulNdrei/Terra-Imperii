@@ -50,9 +50,9 @@ public sealed class GroundTests
     {
         var (relief, kinds) = Hills.Value;
         var size = relief.Size;
-        foreach (var (name, values) in (ReadOnlySpan<(string, float[])>)[("green", kinds.Green), ("high", kinds.High), ("light", kinds.Light), ("bare", kinds.Bare), ("gravel", kinds.Gravel)])
+        foreach (var (name, values) in (ReadOnlySpan<(string, byte[])>)[("green", kinds.Green), ("high", kinds.High), ("light", kinds.Light), ("bare", kinds.Bare), ("gravel", kinds.Gravel)])
         {
-            var most = Enumerable.Range(0, size - 1).Max(i => Mathf.Abs(values[(700 * size) + i] - values[(700 * size) + i + 1]));
+            var most = Enumerable.Range(0, size - 1).Max(i => Mathf.Abs(values[(700 * size) + i] - values[(700 * size) + i + 1])) / 255f;
             Assert.True(most is > 0.001f and < 0.3f, $"{name}: {most}");
         }
     }
@@ -90,35 +90,22 @@ public sealed class GroundTests
         Assert.Equal(0, line[^1], 5);
     }
 
-    [Fact]
-    public void Stones_and_plants_stand_in_groups_with_empty_ground_between_them()
+    // Rows come from a chance for each square of a grid: then no plant is much nearer to the next one than the grid allows.
+    // The number of neighbours near a plant, against those of a wide circle around it, shows it also on a full hill.
+    [Theory]
+    [InlineData(PlantKind.TallGrass)]
+    [InlineData(PlantKind.Flowers)]
+    [InlineData(PlantKind.Stone, PlantKind.Pebble)]
+    [InlineData(PlantKind.Bush, PlantKind.LowBush)]
+    internal void Stones_and_plants_stand_in_groups_and_not_in_rows(params PlantKind[] kinds)
     {
-        // Against the same number of places with no order, a group has a much nearer neighbour.
-        foreach (var kind in (PlantKind[])[PlantKind.TallGrass, PlantKind.Flowers])
-        {
-            var places = Plants.Value.Where(item => item.Kind == kind).Select(item => new Vector2(item.Copy.Place.X, item.Copy.Place.Z)).ToList();
-            Assert.True(places.Count > 500, $"{places.Count} {kind}");
-            var area = 630f * 630;
-            var near = places.Take(400).Average(place => places.Where(other => other != place).Min(place.DistanceTo));
-            Assert.True(near < 0.5f * Mathf.Sqrt(area / places.Count) * 0.8f, $"{kind}: {near}");
-        }
-    }
-
-    // On a grid, the rest of a place after the step of the grid is the same for many plants. That is what an eye sees as rows.
-    [Fact]
-    public void No_kind_stands_in_rows()
-    {
-        foreach (var kind in Plants.Value.GroupBy(item => item.Kind).Where(kind => kind.Count() > 200))
-        {
-            foreach (var step in (float[])[3, PlantGroups.Slot])
-            {
-                foreach (var along in (Func<Copy, float>[])[copy => copy.Place.X, copy => copy.Place.Z])
-                {
-                    var parts = kind.CountBy(item => (int)(Mathf.PosMod(along(item.Copy), step) / step * 6)).Select(part => part.Value).ToList();
-                    Assert.True(parts.Max() < 1.9f * kind.Count() / 6, $"{kind.Key} at {step}: {string.Join(' ', parts)}");
-                }
-            }
-        }
+        const float near = 4;
+        const float wide = 16;
+        var places = Plants.Value.Where(item => kinds.Contains(item.Kind)).Select(item => new Vector2(item.Copy.Place.X, item.Copy.Place.Z)).ToList();
+        Assert.True(places.Count > 200, $"{places.Count} {kinds[0]}");
+        int Within(float reach) => places.AsParallel().Sum(place => places.Count(other => other.DistanceSquaredTo(place) < reach * reach) - 1);
+        var crowd = Within(near) / (near * near) / (Within(wide) / (wide * wide));
+        Assert.True(crowd > 1.7f, $"{kinds[0]}: {crowd}");
     }
 
     [Fact]
@@ -127,13 +114,14 @@ public sealed class GroundTests
         var relief = Hills.Value.Relief;
         var plants = Plants.Value;
         Assert.All(plants, item => Assert.Equal(relief.HeightAt(item.Copy.Place.X, item.Copy.Place.Z), item.Copy.Place.Y, 0.001f));
-        var tile = Undergrowth.Find(relief, Hills.Value.Kinds, new float[relief.Size * relief.Size], new float[relief.Size * relief.Size], 12, 12);
-        var solid = tile.Where(item => item.Kind is PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone).ToList();
-        foreach (var (_, hard) in solid)
-        {
-            Assert.DoesNotContain(tile, item => item.Copy != hard && item.Kind is not (PlantKind.Pebble or PlantKind.Reeds)
-                && new Vector2(item.Copy.Place.X - hard.Place.X, item.Copy.Place.Z - hard.Place.Z).Length() < hard.Size.X * 0.7f);
-        }
+
+        // This is a square of 10 by 10 tiles, because two tiles find their plants without each other.
+        var ground = plants.Where(item => item.Kind is not (PlantKind.Pebble or PlantKind.Reeds or PlantKind.ThickReeds or PlantKind.RiverStone)).ToList();
+        var crossing = ground.Where(item => item.Kind is PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone).AsParallel()
+            .SelectMany(hard => ground.Where(item => item.Copy != hard.Copy
+                && new Vector2(item.Copy.Place.X - hard.Copy.Place.X, item.Copy.Place.Z - hard.Copy.Place.Z).Length() < hard.Copy.Size.X * 0.7f)
+                .Select(item => $"{item.Kind} at {item.Copy.Place} in {hard.Kind}"));
+        Assert.Empty(crossing);
     }
 
     [Fact]

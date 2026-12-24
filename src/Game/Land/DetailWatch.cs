@@ -10,8 +10,10 @@ namespace Terra.Game.Land;
 internal sealed partial class DetailWatch : Node
 {
     private static readonly StringName Clock = "change_clock";
+    private static readonly StringName NearLook = "near_look";
     private readonly List<DetailCopies> _all = [];
     private float _now;
+    private float _reach;
 
     public DetailWatch()
     {
@@ -30,10 +32,15 @@ internal sealed partial class DetailWatch : Node
         {
             return;
         }
-        var eye = camera.GlobalPosition;
+        var (eye, reach) = (camera.GlobalPosition, Picture.Details.PlantReach);
+        if (reach != _reach)
+        {
+            _reach = reach;
+            RenderingServer.GlobalShaderParameterSet(NearLook, NearLeaves.LookAt(reach));
+        }
         foreach (var copies in _all)
         {
-            copies.Follow(new(eye.X, eye.Y, eye.Z), _now, Picture.Details.PlantReach);
+            copies.Follow(new(eye.X, eye.Y, eye.Z), _now, reach);
         }
     }
 }

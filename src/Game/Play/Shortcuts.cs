@@ -53,12 +53,12 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
             play.Turn(play.Page + 1);
             return true;
         }
-        foreach (var (_, type) in BuildMenu.PageOf(play.World, play.Page).Entries)
+        foreach (var (_, design) in BuildMenu.PageOf(play.World, play.Page).Entries)
         {
-            if (KeyActions.Of(type) == action)
+            if (action is not null && KeyActions.Of(design) == action)
             {
                 play.Use(action);
-                play.Choose(type);
+                play.Choose(design);
                 return true;
             }
         }

@@ -11,6 +11,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Orders;
@@ -58,9 +59,14 @@ internal static class OrderCheck
         {
             return Refusal.NotSeen;
         }
+        if (errand.By != 0 && !FitsCart(world, person, errand))
+        {
+            return Refusal.WrongPlace;
+        }
         var fits = errand.Kind switch
         {
             ErrandKind.Haul => world.Has<Stock>(to) && errand.From != errand.To,
+            ErrandKind.Park => errand.By != 0,
             ErrandKind.Build => world.Has<Site>(to),
             ErrandKind.Demolish => world.Has<Demolition>(to),
             ErrandKind.Chop => world.Has<Tree>(to),
@@ -85,14 +91,21 @@ internal static class OrderCheck
         }
         if (errand.From == 0)
         {
-            return world.Get<Hands>(person).Holds(errand.Good) > 0 ? Refusal.None : Refusal.HandsEmpty;
+            var held = errand.By != 0 ? Storage.Held(world, new(errand.By), errand.Good) : world.Get<Hands>(person).Holds(errand.Good);
+            return held > 0 ? Refusal.None : Refusal.HandsEmpty;
         }
         var from = new Entity(errand.From);
-        var there = world.TryGet<Pile>(from, out var pile)
-            ? (pile.Good == errand.Good ? pile.Amount : 0)
-            : world.TryGet<Stock>(from, out var stock) ? stock.Held[errand.Good] : 0;
-        return !world.Has<Position>(from) ? Refusal.Gone : there > 0 ? Refusal.None : Refusal.NothingThere;
+        return !world.Has<Position>(from) ? Refusal.Gone : Storage.Held(world, from, errand.Good) > 0 ? Refusal.None : Refusal.NothingThere;
     }
+
+    // Our own cart, with nobody else at the poles and with room for this good.
+    private static bool FitsCart(World world, Entity person, Errand errand) =>
+        errand.Kind is ErrandKind.Haul or ErrandKind.Park && errand.From != errand.By
+        && world.TryGet<Carrier>(new(errand.By), out var carrier)
+        && (carrier.Leader == 0 || carrier.Leader == person.Id)
+        && Ownership.Of(world, new(errand.By)) == Ownership.Of(world, person)
+        && (errand.Kind == ErrandKind.Park ? carrier.Load == Good.None && carrier.Home == errand.To
+            : carrier.Load == Good.None || carrier.Load == errand.Good);
 
     private static bool IsErrand(Errand errand) =>
         // Nobody sends a person to eat or to sleep: people decide that alone.

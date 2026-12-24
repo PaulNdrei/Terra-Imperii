@@ -27,6 +27,8 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     private string _kept = kept;
     private string _followed = "";
     private bool _hasSearched;
+    private bool _isCalmSearch;
+    private bool _hasSearchedInCalm;
     private long _lookedAt = long.MinValue / 2;
     private long _searchedAt = long.MinValue / 2;
 
@@ -75,7 +77,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
         {
             (_followed, _kept) = (_kept, "");
         }
-        else if (_hasSearched)
+        else if (_hasSearchedInCalm)
         {
             // It came true before the save, or it is not true any more. Later it would only surprise the player.
             _kept = "";
@@ -92,14 +94,16 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
         if (_search is { IsCompleted: true } done)
         {
             (_search, _hasSearched) = (null, true);
+            _hasSearchedInCalm |= _isCalmSearch;
             if (done.IsCompletedSuccessfully)
             {
                 Take(world, done.Result);
             }
         }
-        if (_search is null && world.Now - _searchedAt >= SearchInterval && (_people.Count < MostOfPeople || _people.Exists(wish => !wish.IsPossible(world))))
+        if (_search is null && world.Now - _searchedAt >= SearchInterval && (_people.Count < MostOfPeople || _kept.Length > 0 || _people.Exists(wish => !wish.IsPossible(world))))
         {
             _searchedAt = world.Now;
+            _isCalmSearch = !PeopleWishes.HasTrouble(world);
             _search = _look(world);
         }
     }

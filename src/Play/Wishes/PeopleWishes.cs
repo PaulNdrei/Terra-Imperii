@@ -38,6 +38,9 @@ public static class PeopleWishes
     // The straight way for a well, in metres. The walk decides later.
     private const int NearWell = MoodSystem.NearWater;
 
+    // The walk goes from door to door, and the straight way from middle to middle. So the walk can be shorter.
+    private const int Doors = 8;
+
     /// <summary>At most one wish for each kind of building. It can take longer than one picture, so give it a copy of the world.</summary>
     public static IReadOnlyList<PeopleWish> Find(World world)
     {
@@ -60,6 +63,10 @@ public static class PeopleWishes
         return adults.Length > 0 && adults.All(item => Mood.Of(world, item.Entity).Reasons.Items.Any(reason => Troubles.Contains(reason.Cause)));
     }
 
+    /// <summary>An adult has a worse trouble, so the search can miss a wish that comes back later.</summary>
+    internal static bool HasTrouble(World world) => world.Ours<Citizen>().Any(item =>
+        IsAdult(world, item.Entity) && Mood.Of(world, item.Entity).Reasons.Items.Any(reason => Troubles.Contains(reason.Cause)));
+
     private static bool IsAdult(World world, Entity person) => world.TryGet<Citizen>(person, out var citizen) && Body.IsAdult(citizen, world.Now);
 
     /// <summary>An adult has no comfortable home.</summary>
@@ -77,7 +84,7 @@ public static class PeopleWishes
     private static bool IsComfortable(World world, Entity home) => HomeKinds.Of(world.Get<Building>(home).Type) is { Comfort: > 0 };
 
     private static bool IsNear(Building place, Building home) =>
-        Metres(place.Middle, home.Middle) <= (place.Type == BuildingType.Well ? NearWell : HomeSystem.ServiceMetres);
+        Metres(place.Middle, home.Middle) <= (place.Type == BuildingType.Well ? NearWell + Doors : HomeSystem.ServiceMetres);
 
     private static int Metres(Position a, Position b) =>
         (int)(Math.Sqrt(Math.Pow(a.X - (double)b.X, 2) + Math.Pow(a.Z - (double)b.Z, 2)) / 1000);
@@ -112,7 +119,8 @@ public static class PeopleWishes
             PeopleWish? inForest = null;
             foreach (var anchor in anchors)
             {
-                foreach (var place in Places(build, Cell.Of(anchor.Building.Middle), place => inForest is null || !HasTree(place)))
+                foreach (var place in Places(build, Cell.Of(anchor.Building.Middle), place =>
+                    (build == BuildingType.BrickHouse || lack.Count(home => IsNear(place, home.Building)) >= least) && (inForest is null || !HasTree(place))))
                 {
                     var helped = lack.Where(home => Helps(place, home.Building)).ToArray();
                     if (helped.Length >= least)
@@ -151,9 +159,13 @@ public static class PeopleWishes
             BuildingType.BrickHouse => true,
             BuildingType.Well => IsNear(place, home)
                 && _ways.CanReach(world, home.Entrance, place.Entrance)
-                && _ways.Distance(world, home.Entrance, place.Entrance) * (long)Land.CellSize / 10_000 <= MoodSystem.NearWater,
+
+                // One map of the ways to a home serves all places. Only a good place needs its own map.
+                && IsShortWalk(place.Entrance, home.Entrance) && IsShortWalk(home.Entrance, place.Entrance),
             _ => IsNear(place, home),
         };
+
+        private bool IsShortWalk(Cell from, Cell to) => _ways.Distance(world, from, to) * (long)Land.CellSize / 10_000 <= MoodSystem.NearWater;
 
         // What the player already builds here comes first. Then the free places, the nearest ones first.
         private IEnumerable<Building> Places(BuildingType build, Cell around, Func<Building, bool> isWanted)

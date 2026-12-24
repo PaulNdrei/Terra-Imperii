@@ -132,6 +132,48 @@ public sealed class PeopleWishTests
         Assert.False(wish.Look(town.World).IsDone(town.World));
     }
 
+    // The walk is a little shorter than the straight way between the middles.
+    [Fact]
+    public void A_well_that_is_near_from_door_to_door_is_the_gift()
+    {
+        var near = 0;
+        for (var away = 24; away < 38; away++)
+        {
+            var town = Quarter(2);
+            var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Well);
+            var home = town.World.Get<Building>(new(wish.Homes[0]));
+            var well = town.Building(BuildingType.Well, home.Column, home.Row + away);
+
+            // The door looks at the homes.
+            town.World.Set(well, town.World.Get<Building>(well) with { Turn = 2 });
+            Describe(town);
+            if (wish.IsDone(town.World))
+            {
+                near++;
+                Assert.Equal(well.Id, wish.Look(town.World).New);
+            }
+        }
+        Assert.InRange(near, 1, 13);
+    }
+
+    [Fact]
+    public void Homes_far_from_each_other_do_not_make_the_search_long()
+    {
+        var town = new SmallTown(size: 200);
+        foreach (var (column, row) in ((int, int)[])[(20, 20), (170, 20), (95, 170)])
+        {
+            var hut = town.Building(BuildingType.Hut, column, row);
+            var person = town.Person(column, row + 5);
+            town.World.Set(person, Sim.Living.Needs.Fresh);
+            town.World.Set(person, new Resident(hut.Id));
+        }
+        Describe(town);
+        town.Run(MoodSystem.Interval + 1);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        Assert.DoesNotContain(PeopleWishes.Find(town.World), wish => wish.Build == BuildingType.Well);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 60_000_000);
+    }
+
     // The last goal is a market or a temple, so the first search comes just after it is ready.
     [Theory]
     [InlineData(BuildingType.Well)]

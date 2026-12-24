@@ -22,6 +22,7 @@ internal sealed partial class WishPlate : MarblePlate
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly List<(string Key, Label Words, SeasonBar Bar)> _lines = [];
+    private readonly Queue<(PeopleWish Wish, string Words)> _next = [];
     private PeopleWish? _granted;
     private string _thanks = "";
     private double _thanksLeft;
@@ -51,11 +52,16 @@ internal sealed partial class WishPlate : MarblePlate
         if (isTime && _play.Wishes.Update(_play.World, Texts) is { } granted)
         {
             // The words stay as they are, also when the person walks away.
-            (_granted, _thanks, _thanksLeft) = (granted, WishWords.Thanks(_play.World, Texts, granted), ThanksStay);
+            _next.Enqueue((granted, WishWords.Thanks(_play.World, Texts, granted)));
+        }
+        if (_thanksLeft <= 0 && _next.TryDequeue(out var next))
+        {
+            // Two wishes can come true together, and each one has its own feast.
+            (_granted, _thanks, _thanksLeft) = (next.Wish, next.Words, ThanksStay);
             if (Arguments.HasPanels)
             {
                 // A film with no panels shows only the world, so nothing could explain the feast.
-                _play.Grant(granted);
+                _play.Grant(next.Wish);
             }
         }
         Visible = isTime && hasRoom && _play.Wishes.IsReady;

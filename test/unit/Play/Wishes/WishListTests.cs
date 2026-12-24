@@ -142,6 +142,24 @@ public sealed class WishListTests
     }
 
     [Fact]
+    public void A_wish_of_a_save_waits_for_the_end_of_a_hard_time()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var list = List("people:Market");
+        var moods = town.World.All<Mood>().ToArray();
+        foreach (var (person, mood) in moods)
+        {
+            town.World.Set(person, mood with { Reasons = new(mood.Reasons.Items.Append(new(MoodCause.Cold, -35))) });
+        }
+        list.Update(town.World, English);
+        list.Update(town.World, English);
+        Assert.Equal((true, null, "people:Market"), (list.IsReady, list.Followed, list.State));
+        town.Run(210);
+        Look(town, list);
+        Assert.Equal("people:Market", list.Followed?.Key);
+    }
+
+    [Fact]
     public void In_a_pause_the_first_search_still_ends()
     {
         var town = PeopleWishTests.Quarter(4);

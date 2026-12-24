@@ -1,45 +1,33 @@
 using Godot;
 using Terra.Game.Interface;
-using Terra.Game.Shell;
-using Terra.Play.Maps;
+using Terra.Play.Setup;
 using Terra.Play.Words;
-using Terra.Sim.Terrain;
 
 namespace Terra.Game.Saves;
 
-/// <summary>One land of the page of a new city: its picture from above, its name and the life there.</summary>
+/// <summary>One land of the list on the page of a new game: a small picture from above, and its name.</summary>
 internal sealed partial class LandCard : PanelContainer
 {
-    public const float Width = 176;
-    public const float Height = 292;
-    public const float Gap = 10;
+    public const float Width = 206;
+    public const float Height = 58;
 
-    private const float Edge = 7;
-    private const float PictureSide = Width - (2 * Edge);
-
-    // A player who types a number does not want a land for each digit.
-    private const double Patience = 0.3;
+    private const float Edge = 5;
+    private const float PictureSide = Height - (2 * Edge);
 
     private readonly StoneButton _button;
     private readonly TextureRect _picture;
     private readonly Panel _frame = Style.Quiet(new Panel());
-    private Func<ulong>? _number;
-    private ulong? _shown;
-    private ulong _wanted;
-    private double _waited;
-    private bool _isPainting;
     private bool _wasPressed;
 
     public LandCard()
-        : this("new", Language.Texts, () => { })
+        : this(GameSetup.NewLand, Shell.Language.Texts, () => { })
     {
     }
 
     /// <param name="place">The name of the map, or "new".</param>
     /// <param name="texts">The words of the player.</param>
-    /// <param name="begin">Starts the city here.</param>
-    /// <param name="picture">The land from above, as a JPG.</param>
-    public LandCard(string place, Texts texts, Action begin, byte[]? picture = null)
+    /// <param name="begin">Starts the game here.</param>
+    public LandCard(string place, Texts texts, Action begin)
     {
         Place = place;
         CustomMinimumSize = new(Width, Height);
@@ -62,10 +50,9 @@ internal sealed partial class LandCard : PanelContainer
                 _button.AcceptEvent();
                 begin();
             }
-            else if ((input.IsActionPressed("ui_left", true) ? -1 : input.IsActionPressed("ui_right", true) ? 1 : 0) is var step and not 0)
+            else if ((input.IsActionPressed("ui_up", true) ? -1 : input.IsActionPressed("ui_down", true) ? 1 : 0) is var step and not 0 && Moved?.Invoke(step) == true)
             {
                 _button.AcceptEvent();
-                Moved?.Invoke(step);
             }
         };
         AddChild(_button);
@@ -77,28 +64,21 @@ internal sealed partial class LandCard : PanelContainer
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             TextureFilter = TextureFilterEnum.LinearWithMipmaps,
         });
-        var image = new Image();
-        if (picture is { Length: > 0 } && image.LoadJpgFromBuffer(picture) == Error.Ok)
-        {
-            _picture.Texture = Smooth(image);
-        }
         var plate = Style.Quiet(new PanelContainer());
         plate.AddThemeStyleboxOverride("panel", Style.Box(Style.MarbleShade, Style.Bronze, 0, 0));
         plate.AddChild(_picture);
         var name = Style.Text(texts[$"place.{place}"], 18, Style.TerracottaDark, true);
-        var about = Style.Paragraph(texts[$"place.{place}.help"], PictureSide, 14);
-        foreach (var label in (Label[])[name, about])
-        {
-            label.HorizontalAlignment = HorizontalAlignment.Center;
-        }
+        name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var inside = Style.Quiet(new MarginContainer());
         foreach (var side in (string[])["left", "right", "top", "bottom"])
         {
             inside.AddThemeConstantOverride($"margin_{side}", (int)Edge);
         }
-        inside.AddChild(Style.Column(4, plate, name, about));
+        inside.AddChild(Style.Row(10, plate, name));
         AddChild(inside);
-        _frame.AddThemeStyleboxOverride("panel", Frame());
+        var box = Style.Box(Colors.Transparent, Style.Terracotta, 6, 4);
+        box.DrawCenter = false;
+        _frame.AddThemeStyleboxOverride("panel", box);
         AddChild(_frame);
         IsChosen = false;
     }
@@ -106,13 +86,18 @@ internal sealed partial class LandCard : PanelContainer
     /// <summary>The player chose this card, with the mouse or with the keys.</summary>
     public event Action? Chosen;
 
-    /// <summary>An arrow goes to the card before (-1) or after (1).</summary>
-    public event Action<int>? Moved;
+    /// <summary>An arrow goes to the card before (-1) or after (1). It is false at the end of the list.</summary>
+    public event Func<int, bool>? Moved;
 
     /// <summary>A click was meant for another page.</summary>
     public event Action? Strayed;
 
     public string Place { get; }
+
+    public Texture2D? Picture
+    {
+        set => _picture.Texture = value;
+    }
 
     /// <summary>The keyboard comes back only to the chosen card, so a way through the page never changes the choice.</summary>
     public bool IsChosen
@@ -121,75 +106,9 @@ internal sealed partial class LandCard : PanelContainer
         set => (_frame.Visible, _button.FocusMode) = (value, value ? FocusModeEnum.All : FocusModeEnum.Click);
     }
 
-    /// <summary>What the arrow down reaches from here.</summary>
-    public Control Below
-    {
-        set => _button.FocusNeighborBottom = value.GetPath();
-    }
+    /// <summary>The part of the card that has the keyboard.</summary>
+    public Control Holder => _button;
 
     /// <summary>Gives the keyboard to this card.</summary>
     public void Hold() => _button.CallDeferred(Control.MethodName.GrabFocus);
-
-    /// <summary>The picture follows a number, and shows the land that the player gets with it.</summary>
-    public void ShowLand(Func<ulong> number) => (_number, _wanted, _waited) = (number, number(), Patience);
-
-    public override void _Process(double delta)
-    {
-        if (_number is null)
-        {
-            return;
-        }
-        var now = _number();
-        (_wanted, _waited) = now == _wanted ? (now, _waited + delta) : (now, 0);
-
-        // The old land is pale while the new one is not ready.
-        var clear = _shown == now ? 1f : 0.35f;
-        _picture.Modulate = new(1, 1, 1, Mathf.MoveToward(_picture.Modulate.A, clear, (float)delta * 4));
-        if (_shown != now && _waited >= Patience && !_isPainting)
-        {
-            _ = Paint(now);
-        }
-    }
-
-    // The land needs about half a second, so another thread makes it.
-    private async Task Paint(ulong number)
-    {
-        _isPainting = true;
-        try
-        {
-            var pixels = await Task.Run(() => LandPainter.Paint(NewGame.Create(number, []), RealPlaces.PictureSide));
-            if (IsInstanceValid(this) && IsInsideTree())
-            {
-                _picture.Texture = Smooth(ImageOf(pixels));
-                _shown = number;
-            }
-        }
-        catch (Exception error)
-        {
-            // The card stays without its picture, and the player can still start.
-            GD.PushWarning($"The land {number} was not painted: {error}");
-            _shown = number;
-        }
-        finally
-        {
-            _isPainting = false;
-        }
-    }
-
-    public static Image ImageOf(byte[] pixels) =>
-        Image.CreateFromData(RealPlaces.PictureSide, RealPlaces.PictureSide, false, Image.Format.Rgb8, pixels);
-
-    // Without the smaller copies, a coast shows steps on a small screen.
-    private static ImageTexture Smooth(Image image)
-    {
-        image.GenerateMipmaps();
-        return ImageTexture.CreateFromImage(image);
-    }
-
-    private static StyleBoxFlat Frame()
-    {
-        var box = Style.Box(Colors.Transparent, Style.Terracotta, 6, 4);
-        box.DrawCenter = false;
-        return box;
-    }
 }

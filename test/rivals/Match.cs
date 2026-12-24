@@ -1,5 +1,6 @@
 using Terra.Sim;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
@@ -17,7 +18,7 @@ internal static class Match
     {
         var clock = new DecisionClock(first, second);
         ISystem[] systems = [.. GameRules.Systems(KnowledgeRules.IsOn, clock.Leader).Select(clock.Of)];
-        var world = NewGame.Create(land, systems, hasNeighbor: true);
+        var world = NewGame.Create(GameChoices.Land(land) with { Neighbor = Civilization.Rome }, systems);
         var cities = Ownership.Cities(world);
         if (cities.Count < 2)
         {

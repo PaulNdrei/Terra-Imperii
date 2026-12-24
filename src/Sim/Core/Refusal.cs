@@ -60,4 +60,7 @@ public enum Refusal : byte
 
     /// <summary>The city does not know where the other city lives.</summary>
     NotMet,
+
+    /// <summary>The people of the city never build it. See <c>Sim.Civilizations</c>.</summary>
+    NotOfThisPeople,
 }

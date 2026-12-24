@@ -20,6 +20,7 @@ public static class Village
     private const int FieldCells = 40;
     private const int Farthest = 20;
 
+    // For all peoples. A good that nobody of them can use stays away.
     private static readonly Amounts Supplies = Amounts.Of(
         (Good.Wood, 40), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
 
@@ -31,7 +32,7 @@ public static class Village
 
         // The store is in the middle, and each front looks at it.
         var store = Put(world, BuildingType.Store, new(middle.C - 2, middle.R - 8), 0, city);
-        world.Set(store, new Stock(Supplies));
+        world.Set(store, new Stock(Useful(Culture.PeopleOf(world, city))));
         Put(world, BuildingType.Hut, new(middle.C - 9, middle.R - 3), 3, city);
         Put(world, BuildingType.Hut, new(middle.C - 7, middle.R + 5), 2, city);
         Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 6), 2, city);
@@ -73,9 +74,12 @@ public static class Village
         return person;
     }
 
+    private static Amounts Useful(PeopleKind people) =>
+        GoodKinds.All.Where(people.Uses).Aggregate(Amounts.Empty, (all, good) => all.With(good, Supplies[good]));
+
     private static void AddFarm(World world, int city, Cell at)
     {
-        var farm = Near(world, Culture.Plan(world, BuildingType.Farm, at.C, at.R, 3, city));
+        var farm = Near(world, Culture.Plan(world, BuildingType.Farm, at.C, at.R, 3, city), city);
         Clear(world, farm);
         var entity = Construction.Found(world, farm, true, city);
         Farms.AddField(world, entity, Farms.Suggest(world, farm, FieldCells));
@@ -84,13 +88,13 @@ public static class Village
     /// <summary>A ready building at the nearest place to the wish where it fits.</summary>
     internal static Entity Put(World world, BuildingType type, Cell at, int turn, int city = Ownership.FirstCity)
     {
-        var place = Near(world, Culture.Plan(world, type, at.C, at.R, turn, city));
+        var place = Near(world, Culture.Plan(world, type, at.C, at.R, turn, city), city);
         Clear(world, place);
         return Construction.Found(world, place, true, city);
     }
 
     // The nearest place where it fits, in growing squares around the wish.
-    private static Building Near(World world, Building wish)
+    private static Building Near(World world, Building wish, int city)
     {
         for (var ring = 0; ring <= Farthest; ring++)
         {
@@ -99,7 +103,7 @@ public static class Village
                 for (var c = -ring; c <= ring; c++)
                 {
                     var place = wish with { Column = wish.Column + c, Row = wish.Row + r };
-                    if (Math.Max(Math.Abs(c), Math.Abs(r)) == ring && Placement.Check(world, place) == Refusal.None)
+                    if (Math.Max(Math.Abs(c), Math.Abs(r)) == ring && Placement.Check(world, place, city) == Refusal.None)
                     {
                         return place;
                     }

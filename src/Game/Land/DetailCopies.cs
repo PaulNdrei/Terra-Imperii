@@ -27,6 +27,7 @@ internal sealed partial class DetailCopies : Node3D
     private readonly Aabb _box;
     private readonly float[] _all;
     private readonly Dictionary<(int Detail, bool Mixed), Drawn> _sets = [];
+    private bool _isMoved;
 
     /// <param name="watch">It gives the camera to all groups.</param>
     /// <param name="copies">The places of the copies.</param>
@@ -48,16 +49,27 @@ internal sealed partial class DetailCopies : Node3D
     /// <summary>Says if the shapes of a group show at this moment.</summary>
     public Func<StringName, bool> IsShown { get; init; } = _ => true;
 
+    /// <summary>These copies take the place of older ones, and the changes that run now go on.</summary>
+    public void Keep(DetailCopies old) => _group.Keep(old._group);
+
+    /// <summary>Gives a copy another size or tint. Its place stays the same.</summary>
+    public void Change(int copy, Copy now)
+    {
+        Scatter.Write(now, _all.AsSpan(copy * Scatter.Values, Scatter.Values));
+        _isMoved = true;
+    }
+
     public override void _EnterTree() => _watch.Add(this);
 
     public override void _ExitTree() => _watch.Remove(this);
 
     public void Follow(System.Numerics.Vector3 eye, float now, float reach)
     {
-        if (!_group.Follow(eye, now, reach))
+        if (!_group.Follow(eye, now, reach) && !_isMoved)
         {
             return;
         }
+        _isMoved = false;
         foreach (var set in _sets.Values)
         {
             set.Count = 0;

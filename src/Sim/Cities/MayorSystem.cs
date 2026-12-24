@@ -54,15 +54,16 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
     private sealed class Town(World world, int city, Mayor mayor, Cell middle, Territory territory, Woods woods)
     {
         private readonly IReadOnlyList<(Entity Entity, Building Building)> _buildings = Ownership.All<Building>(world, city);
+        private readonly PeopleKind _people = Culture.PeopleOf(world, city);
 
         public void Decide()
         {
             var people = Ownership.All<Needs>(world, city).Count;
             var camps = _buildings.Where(item => item.Building.Type == BuildingType.WoodCamp).ToArray();
-            var empty = camps.FirstOrDefault(item => !woods.HasTree(world, item.Building));
-            var live = camps.Count(item => woods.HasTree(world, item.Building));
+            var empty = camps.FirstOrDefault(item => !woods.HasTree(world, item.Entity));
+            var live = camps.Count(item => woods.HasTree(world, item.Entity));
             var beds = _buildings.Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
-            var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Pantry.FuelDays(world, city) < mayor.LittleFuel;
+            var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Supply.Spare(world, city, Good.Wood) < Supply.Usual(world, city, Good.Wood) * mayor.LittleWood / 100;
             var isBusy = _buildings.Any(item => !Storage.IsReady(world, item.Entity));
             // Each step is true when it gave an order. A city without wood dies, so a camp never waits for another site.
             _ = ((live == 0 || (isCold && live < 1 + (people / mayor.PeoplePerCamp)) || (!isBusy && live < 2 && Market.Sells(world, city, Good.Wood))) && Camp())
@@ -71,8 +72,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
                 || (Has(BuildingType.Farm) < 1 + (people / mayor.PeoplePerFarm) + (Market.Sells(world, city, Good.Bread, Good.Grain) ? 1 : 0) && Farm())
                 || (Has(BuildingType.Quarry) == 0 && Quarry())
-                || (Has(BuildingType.Mill) == 0 && Build(BuildingType.Mill, 6))
-                || (Has(BuildingType.Bakery) < 1 + (people / mayor.PeoplePerBakery) && Build(BuildingType.Bakery, 6))
+                || Kitchen(people)
                 || (Has(BuildingType.Store) < 1 + (people / mayor.PeoplePerStore) && Build(BuildingType.Store, 8))
                 || (Has(BuildingType.Well) < 1 + (people / mayor.PeoplePerWell) && Build(BuildingType.Well, 14))
                 || (people > mayor.MarketAbove && Has(BuildingType.Market) == 0 && Build(BuildingType.Market, 5))
@@ -82,18 +82,27 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
         private int Has(BuildingType type) => _buildings.Count(item => item.Building.Type == type);
 
+        // From the grain to the meal. One of each step is enough, and the last step grows with the city.
+        private bool Kitchen(int people)
+        {
+            var chain = _people.FoodChain;
+            return chain.Where(type => type != BuildingType.Farm)
+                .Any(type => Has(type) < (type == chain[^1] ? 1 + (people / mayor.PeoplePerKitchen) : 1) && Build(type, 6));
+        }
+
         private bool Order(Order order)
         {
             OrderSystem.Give(world, order, 0, city);
             return true;
         }
 
-        // A site that waits for goods which the city does not have stops everything else.
+        // A site that waits for goods which the city does not have stops everything else. And a search for the place of a
+        // building that the people never make would look at all the land for nothing.
         private bool CanPay(BuildingType type)
         {
-            var cost = BuildingKinds.Of(type).Cost;
-            return Pantry.Wood(world, city) >= cost[Good.Wood] + mayor.WoodReserve
-                && Pantry.Count(world, city, Good.Stone) >= cost[Good.Stone];
+            var cost = _people.Of(type).Cost;
+            return _people.Builds(type) && Pantry.Wood(world, city) >= cost[Good.Wood] + mayor.WoodReserve
+                && GoodKinds.All.All(good => good == Good.Wood || cost[good] == 0 || Pantry.Count(world, city, good) >= cost[good]);
         }
 
         private bool Build(BuildingType type, int from) => CanPay(type)
@@ -128,7 +137,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                     var place = quarry with { Column = c, Row = r };
                     if (apart < nearest && c >= 0 && r >= 0 && c < land.Columns && r < land.Rows
                         && land.GroundAt(c * Land.CellSize, r * Land.CellSize) == Ground.Stone
-                        && IsFree(new(c, r)) && Placement.Check(world, place, city: city) == Refusal.None && CanWalkTo(place.Entrance))
+                        && IsFree(new(c, r)) && Placement.Check(world, place, city) == Refusal.None && CanWalkTo(place.Entrance))
                     {
                         (best, nearest) = (place, apart);
                     }
@@ -166,7 +175,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                         // The front looks at the middle.
                         var turn = isSide ? (r < 0 ? 0 : 2) : c < 0 ? 3 : 1;
                         var place = plan with { Column = around.C + c, Row = around.R + r, Turn = turn };
-                        if (HasLane(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city: city) == Refusal.None
+                        if (HasLane(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city) == Refusal.None
                             && CanWalkTo(place.Entrance))
                         {
                             return place;

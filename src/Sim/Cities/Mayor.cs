@@ -21,7 +21,8 @@ public sealed class Mayor(string name)
     // For so many people there is one more of each.
     public int PeoplePerFarm { get; init; } = 18;
 
-    public int PeoplePerBakery { get; init; } = 45;
+    /// <summary>The last step from the grain to the meal, such as a bakery.</summary>
+    public int PeoplePerKitchen { get; init; } = 45;
 
     public int PeoplePerStore { get; init; } = 45;
 
@@ -40,8 +41,8 @@ public sealed class Mayor(string name)
     /// <summary>The wood that stays for the next camp.</summary>
     public int WoodReserve { get; init; } = 6;
 
-    /// <summary>Below this, the wood is short. In hundredths of a day of winter.</summary>
-    public int LittleFuel { get; init; } = 150;
+    /// <summary>With a smaller part of the usual wood, the wood is short. In percent.</summary>
+    public int LittleWood { get; init; } = 75;
 }
 
 /// <summary>All versions of the intelligence. The old ones stay, so that a new one can play against them.</summary>

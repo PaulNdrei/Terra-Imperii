@@ -47,6 +47,29 @@ City walls: rammed (beaten) earth. Luoyang's ruins reach 7 m [21] or 10 m [3].
 
 **Learned from others:** Buddhism from India [10]; "foreign bread" (_hubing_) from the northwest [2].
 
+### Later China: gunpowder and fireworks
+
+**The Han did not know gunpowder.** These things are from the Song, AD 960-1279, about 750 years later. The part about the Han stays as it is.
+
+| Thing              | First known                                                                                    | Form                                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Bamboo in the fire | The Han already threw it into a fire for the bang [37]                                         | Green bamboo stalks in a yard fire. No powder                                                                      |
+| Fire arrow         | Perhaps 904, surely by the late 900s [33][34]                                                  | An arrow with a small bag of powder behind the head [32]. A bow or crossbow shoots it. Do not use the later rocket |
+| Bomb of paper      | A recipe book of 1044 [32]                                                                     | Powder with sulfur and saltpeter, in five layers of paper, tied with hemp. A catapult throws it [32]               |
+| Bomb of iron       | 1221 [35]                                                                                      | A ball of cast iron, about 11 cm wide, wall about 1 cm, a small hole for the fuse [36]                             |
+| Firecracker        | Song [37]                                                                                      | Paper tube. In the capital, a bang and smoke opened each act of a show [38]                                        |
+| Fireworks          | Song. In Hangzhou, wheels, shooting stars and water crackers over the West Lake at feasts [39] | Wheels, sparks that run on a line, stars, a wooden frame with many pieces at the Lantern Festival [39]             |
+
+**No guns and no cannons.** The Song also had tubes that spit fire (fire lances) [33]. They are the first step to a gun, so the game leaves them out. A fire arrow is about as strong as another arrow, and a bomb as a catapult stone. The wounds in the reports are real. Do not show them.
+
+**One China, two times** (our choice):
+
+1. The city begins as Han. Its houses, clothes and names stay Han for the whole game.
+2. "Gunpowder" is a late piece in its book of knowledge. It needs paper. Its text says: "The Song found this, long after the Han." So nobody learns a false date.
+3. Before this piece, a feast has bamboo in the fire. After it, the feast has paper crackers and then fireworks.
+4. Fire arrow and bomb are two more small pieces after it. Another people can learn them, as the Mongols did.
+5. Never put fireworks or bombs into a picture that says "Han" or a year before 904.
+
 ## 5. People
 
 **Clothes and hair.** Poor: hemp. Rich: silk. Some wore wool [4].
@@ -94,6 +117,7 @@ The Han beat the Northern Xiongnu in AD 89. By 94, over fifty western kingdoms s
 - No brick Great Wall: rammed earth [3].
 - No clay army, shaved forehead, long braid, tea house (our choice).
 - Porcelain allowed: celadon matures late [24].
+- No gunpowder and no fireworks in the time of the Han. Part 4 tells the time of each.
 - No golden tiles, curled roofs (our choice).
 - Wooden slips stay in use [19].
 - No certain "Roman embassy": the Han writer doubted [10].
@@ -131,3 +155,11 @@ The Han beat the Northern Xiongnu in AD 89. By 94, over fifty western kingdoms s
 29. [Astronomy, UNESCO-IAU](https://web.astronomicalheritage.net/show-theme?idtheme=10). Supports: 2.
 30. [Lloyd, British Academy](https://www.thebritishacademy.ac.uk/documents/2474/105p001-Lloyd.pdf). Supports: 2.
 31. [Hou Han shu 94](https://zh.wikisource.org/wiki/%E5%BE%8C%E6%BC%A2%E6%9B%B8/%E5%8D%B794). Supports: 2.
+32. [Wujing zongyao 12, a war book of 1044](https://zh.wikisource.org/wiki/%E6%AD%A6%E7%B6%93%E7%B8%BD%E8%A6%81/%E5%89%8D%E9%9B%86/%E5%8D%B7%E5%8D%81%E4%BA%8C). Supports: 4.
+33. [Gunpowder weapons in the Song, Wikipedia](https://en.wikipedia.org/wiki/Gunpowder_weapons_in_the_Song_dynasty). Supports: 4.
+34. [Fire arrow, Wikipedia](https://en.wikipedia.org/wiki/Fire_arrow). Supports: 4.
+35. [Thunder crash bomb, Wikipedia](https://en.wikipedia.org/wiki/Thunder_crash_bomb). Supports: 4.
+36. [Iron bombs found in Chongqing](https://engine.scichina.com/doi/pdf/223436BE1107465387DA1C4575768510). Supports: 4.
+37. [Fireworks, Wikipedia](https://en.wikipedia.org/wiki/Fireworks). Supports: 4.
+38. [Dongjing menghua lu 7, on Kaifeng](https://zh.wikisource.org/wiki/%E6%9D%B1%E4%BA%AC%E5%A4%A2%E8%8F%AF%E9%8C%84/%E5%8D%B7%E4%B8%83). Supports: 4.
+39. Wulin jiushi, on Hangzhou, [2](https://zh.wikisource.org/wiki/%E6%AD%A6%E6%9E%97%E8%88%8A%E4%BA%8B/%E5%8D%B7%E4%BA%8C) and [3](https://zh.wikisource.org/wiki/%E6%AD%A6%E6%9E%97%E8%88%8A%E4%BA%8B/%E5%8D%B7%E4%B8%89). Supports: 4.

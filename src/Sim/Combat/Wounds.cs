@@ -1,6 +1,8 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -21,9 +23,16 @@ internal static class Wounds
     /// <summary>With less health than this, a hurt person stays in bed until it is a little better.</summary>
     private const int Badly = 550;
 
-    /// <summary>A soldier decides alone when it is too much. See <see cref="Fear"/>.</summary>
+    /// <summary>In danger, a soldier decides alone when it is too much. See <see cref="Fear"/>.</summary>
     public static bool NeedsBed(World world, Entity person, Needs needs) =>
-        needs.Health < Badly && world.Has<Wound>(person) && !world.Has<Duty>(person);
+        needs.Health < Badly && world.Has<Wound>(person) && !(world.TryGet<Duty>(person, out var duty) && IsInDanger(world, person, duty));
+
+    private static bool IsInDanger(World world, Entity person, Duty duty)
+    {
+        var city = Ownership.Of(world, person);
+        return duty.Kind == DutyKind.Attack || Wars.IsAny(world, city)
+            || world.All<Aggressor>().Any(item => item.Component.Victim == city && item.Component.IsFresh(world));
+    }
 
     /// <summary>A healthy adult lives in the same home and looks after the wound.</summary>
     public static bool HasCare(World world, Entity person) => world.TryGet<Resident>(person, out var home) && world.All<Resident>().Any(other =>

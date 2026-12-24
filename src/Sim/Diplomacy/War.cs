@@ -24,6 +24,8 @@ public static class Wars
         return false;
     }
 
+    internal static bool IsAny(World world, int city) => world.All<War>().Any(item => item.Component.First == city || item.Component.Second == city);
+
     internal static void Begin(World world, int a, int b)
     {
         if (!IsOn(world, a, b))

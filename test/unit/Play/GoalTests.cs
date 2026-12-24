@@ -1,0 +1,75 @@
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Sight;
+using Terra.Sim.Tests;
+using Xunit;
+
+namespace Terra.Play.Tests;
+
+// A new city has little stone, and the rock can be far away. The goals must always name something that the player can do.
+public sealed class GoalTests
+{
+    private readonly SmallTown _town = new();
+    private readonly GoalList _goals = new();
+
+    private World World => _town.World;
+
+    [Fact]
+    public void While_people_walk_to_a_far_quarry_the_goals_go_on_with_the_food()
+    {
+        _town.Building(BuildingType.Well, 4, 4);
+        Assert.Equal(("Quarry", null), Next());
+        var quarry = _town.Site(BuildingType.Quarry, 40, 40);
+        Assert.Equal(("Mill", null), Next());
+        World.Remove<Site>(quarry);
+        Assert.Equal(("Mill", "Quarry"), Next());
+        Assert.Equal(("Mill", null), Next());
+    }
+
+    [Fact]
+    public void A_goal_that_waits_for_stone_lets_the_next_one_come()
+    {
+        foreach (var (type, row) in new[] { (BuildingType.Well, 4), (BuildingType.Quarry, 12), (BuildingType.Mill, 20), (BuildingType.Bakery, 28) })
+        {
+            _town.Building(type, 4, row);
+        }
+        var store = _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60));
+        Assert.Equal(("Store", null), Next());
+        var site = _town.Site(BuildingType.Store, 20, 20);
+        Assert.Equal(("Homes", null), Next());
+
+        // With the stone in the city, the site only needs some time, and the plate says so.
+        World.Set(store, new Stock(Amounts.Of((Good.Wood, 60), (Good.Stone, 4))));
+        Assert.Equal(("Store", null), Next());
+
+        // When all others are done or wait too, the plate says what the first one waits for.
+        World.Set(store, new Stock(Amounts.Of((Good.Wood, 60))));
+        for (var i = 0; i < 5; i++)
+        {
+            _town.Building(BuildingType.Hut, 40, 4 + (i * 6));
+        }
+        Assert.Equal(("GoodLife", null), Next());
+        _town.Site(BuildingType.Temple, 30, 40);
+        Assert.Equal(("Store", null), Next());
+        Assert.StartsWith("Store: the site waits for 4 stones", Goals.Words(World, Texts.Load("en"), _goals.Current), StringComparison.Ordinal);
+        World.Remove<Site>(site);
+        Assert.Equal(("GoodLife", "Store"), Next());
+    }
+
+    // Nobody can show the way to a rock that nobody saw. The stone of the start brings the bread first.
+    [Fact]
+    public void On_a_land_to_explore_the_quarry_comes_after_the_food()
+    {
+        Sights.Begin(World, new Vision(false, true));
+        Assert.Equal(["Well", "Mill", "Bakery", "Quarry", "Store"], Goals.Steps(World).Take(5).Select(goal => goal.Name));
+    }
+
+    private (string? Next, string? Reached) Next()
+    {
+        var reached = _goals.Update(World);
+        var steps = Goals.Steps(World);
+        return (_goals.Current < 0 ? null : steps[_goals.Current].Name, reached < 0 ? null : steps[reached].Name);
+    }
+}

@@ -1,0 +1,18 @@
+# options: --scene=town --play-for=500 --size=1280x720 --quality=low --time=11
+# After the goals, the plate offers wishes. The player follows one, builds it, and closes and opens the plate.
+click part:HintSkip
+until wishes:3 60
+expect wish:0
+click part:Wish0
+expect wish:1
+click part:WishShow
+wait 1.5
+expect mode:Placing
+expect page:1
+key Esc
+click part:WishOthers
+expect wish:0
+click part:WishClose
+expect part:Wish0:0
+click part:WishOpen
+expect part:Wish0

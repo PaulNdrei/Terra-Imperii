@@ -110,9 +110,8 @@ To add a choice:
 
 1. `Sim/Transport/CarrierKinds.cs`: the name, at the end, and its row. A new ground, such as water, is a new `Travel` with its costs in `Sim/Paths/CostMap.cs`. A new puller, such as an ox, needs its rules in `TransportSystem`: today a person pulls everything, and nothing eats \*.
 2. The list of each people that has it, in `Sim/Civilizations/Peoples`.
-3. `Sim/Saves/SaveSteps.cs`: a new format.
-4. `Play/Words/en.json` and `es.json`: `cart.<Name>`.
-5. `Game/Transport`: its form and its bed \*. `CartsView` draws each carrier as a hand cart today \*.
+3. `Play/Words/en.json` and `es.json`: `cart.<Name>`.
+4. `Game/Transport`: its form and its bed \*. `CartsView` draws each carrier as a hand cart today \*.
 
 ## Add a good
 

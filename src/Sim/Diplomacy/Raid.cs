@@ -148,6 +148,17 @@ public static class Raids
         News.Report(world, NoticeKind.SoldiersLeft, Severity.Info, Ownership.Middle(world, raid.City), 0, 1, raid.Victim);
     }
 
+    /// <summary>How far the raid of this soldier is, or null for everybody else.</summary>
+    internal static RaidStage? StageOf(World world, Entity person)
+    {
+        if (!world.Has<Duty>(person))
+        {
+            return null;
+        }
+        var city = Ownership.Of(world, person);
+        return world.All<Raid>().FirstOrDefault(item => item.Component.City == city && item.Component.Stage != RaidStage.Plan).Component?.Stage;
+    }
+
     internal static (Entity Entity, Raid Raid)? Find(World world, int city, int victim)
     {
         foreach (var item in world.All<Raid>())

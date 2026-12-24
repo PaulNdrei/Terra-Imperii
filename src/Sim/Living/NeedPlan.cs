@@ -17,6 +17,9 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     // In the evening, a person eats and drinks a little earlier, and then sleeps through the night.
     private const int EveningFood = 700;
     private const int EveningWater = 600;
+
+    // Soldiers who go to another city find no well and no bread there, and must not turn back for them.
+    private const int DepartureWater = 850;
     private const int Exhausted = 100;
     private const int Chilly = 300;
     private const int Rested = 500;
@@ -57,8 +60,16 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             return new(ErrandKind.Sleep, home.Id);
         }
         var isBedtime = IsBedtime(world, person);
-        return (isBedtime && needs.Water < EveningWater ? Drink(person) : DrinkInTime(person, needs))
-            ?? (needs.Food < (isBedtime ? EveningFood : Needs.Low) ? Eat(person, needs, hands, home) : null)
+        var raid = Diplomacy.Raids.StageOf(world, person);
+        if (raid == Diplomacy.RaidStage.March && !isBedtime)
+        {
+            return null;
+        }
+        // The hands must be free for a meal, so it comes before the weapon.
+        var leaves = raid == Diplomacy.RaidStage.Gather;
+        var eats = isBedtime || (leaves && hands.Weapon == Good.None);
+        return (needs.Water < (leaves ? DepartureWater : isBedtime ? EveningWater : 0) ? Drink(person) : DrinkInTime(person, needs))
+            ?? (needs.Food < (eats ? EveningFood : Needs.Low) ? Eat(person, needs, hands, home) : null)
             ?? Heat(person, needs, home, isBedtime)
             ?? (isBedtime || needs.Sleep < Exhausted ? new Errand(ErrandKind.Sleep, home.Id) : null)
             ?? (now == null ? Dress(person, hands) : null);

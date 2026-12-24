@@ -103,8 +103,8 @@ public static class Grievances
     public static bool IsSolved(World world, Journey journey) => Journey.IsAboutLand(journey.Purpose)
         && !(world.TryGet<Grievance>(new(journey.Subject), out var wrong) && IsStanding(world, wrong));
 
-    // Old anger about trees fades while the messenger walks. That does not end the matter in the middle of the talk.
-    private static bool IsStanding(World world, Grievance wrong) =>
+    // Old anger about trees fades while the messenger walks or the soldiers gather. That does not end the matter in the middle of the talk.
+    internal static bool IsStanding(World world, Grievance wrong) =>
         wrong.Talks != Talks.Settled && (wrong.Cause != GrievanceCause.Building || BuildingOf(world, wrong) != null);
 
     /// <summary>From 0 to 100, for the whole land or for one zone.</summary>

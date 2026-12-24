@@ -15,11 +15,11 @@ public sealed class RaidSystem : ISystem
     /// <summary>Two and a half minutes to see the danger and to answer. The way of the soldiers comes on top.</summary>
     private const int GatherTime = 1_500;
 
-    /// <summary>With the way there. Then the soldiers want to go home before the night.</summary>
-    private const int MarchTime = 3_300;
+    /// <summary>The soldiers begin the way home before the night.</summary>
+    private const int GoHome = Clock.NightStart - 200;
 
-    /// <summary>A raid that begins later than this would end in the night.</summary>
-    private const int LastStart = 1_000;
+    /// <summary>A raid that begins later than this would have too little of the day.</summary>
+    private const int LastStart = 600;
     private const int MostDefenders = 4;
     private const int Alarm = 60_000;
 
@@ -50,7 +50,7 @@ public sealed class RaidSystem : ISystem
             return;
         }
         var time = world.Now - raid.Since;
-        var isOpen = world.TryGet<Grievance>(new(raid.Subject), out var wrong) && Grievances.IsOpen(world, wrong) && wrong.Talks != Talks.Promised;
+        var isOpen = world.TryGet<Grievance>(new(raid.Subject), out var wrong) && Grievances.IsStanding(world, wrong) && wrong.Talks != Talks.Promised;
         switch (raid.Stage)
         {
             case RaidStage.Plan:
@@ -71,7 +71,7 @@ public sealed class RaidSystem : ISystem
                 break;
             case RaidStage.March:
                 var isBeaten = Ownership.All<Duty>(world, raid.City).Count * 2 < raid.Count;
-                if (isBeaten || time >= MarchTime)
+                if (isBeaten || Clock.TimeOfDay(world.Now) >= GoHome)
                 {
                     Raids.End(world, entity, raid, isBeaten);
                 }

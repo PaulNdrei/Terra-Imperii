@@ -145,6 +145,35 @@ public sealed class RaidTests
         Assert.Contains(World.All<Journey>().Single(item => item.Component.Host == 0).Component.Purpose, new[] { Purpose.ComplainOfTrees, Purpose.WarnOfTrees });
     }
 
+    // Else the player reads that soldiers come, and some seconds later that the fight is over.
+    [Fact]
+    public void A_raid_does_not_stop_because_old_anger_fades()
+    {
+        Refuse();
+        _town.Until(() => Raid?.Stage == RaidStage.Gather, 4 * Day);
+        World.Set(_wrong, World.Get<Grievance>(_wrong) with { Points = 5 });
+        _town.Until(() => Raid?.Stage == RaidStage.March, 1_600);
+        Assert.True(Wars.IsOn(World, 0, _city));
+    }
+
+    [Fact]
+    public void Soldiers_eat_and_drink_before_they_leave_and_go_home_before_the_night()
+    {
+        Refuse();
+        _town.Until(() => Raid?.Stage == RaidStage.Gather, 4 * Day);
+        foreach (var person in Soldiers)
+        {
+            World.Set(person, World.Get<Needs>(person) with { Food = 400, Water = 400 });
+        }
+        _town.Until(() => Raid?.Stage == RaidStage.March, 1_600);
+        while (Raid != null)
+        {
+            Assert.DoesNotContain(Soldiers, person => World.TryGet<Errand>(person, out var errand) && errand.Kind is ErrandKind.Eat or ErrandKind.Drink);
+            _town.Run(10);
+        }
+        Assert.InRange(Clock.TimeOfDay(World.Now), 3_500, Clock.NightStart);
+    }
+
     [Fact]
     public void To_pay_after_an_ultimatum_ends_everything()
     {

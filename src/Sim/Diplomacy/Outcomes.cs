@@ -12,7 +12,7 @@ namespace Terra.Sim.Diplomacy;
 internal static class Outcomes
 {
     /// <summary>After an answer, the city waits this long before it offers trade again.</summary>
-    private const int OfferPause = 3 * Calendar.TicksPerDay;
+    internal const int OfferPause = 3 * Calendar.TicksPerDay;
     private const int HelpPause = 4 * Calendar.TicksPerDay;
     private const int MostMissed = 3;
 

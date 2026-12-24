@@ -106,13 +106,13 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         }
 
         private bool Build(BuildingType type, int from) => CanPay(type)
-            && Near(type, middle, from, Farthest) is { } place && Order(new PlaceBuilding(type, place.Column, place.Row, place.Turn));
+            && NearMiddle(type, from) is { } place && Order(new PlaceBuilding(type, place.Column, place.Row, place.Turn));
 
         private bool Farm()
         {
             for (var from = 12; from < Farthest && CanPay(BuildingType.Farm); from += 8)
             {
-                if (Near(BuildingType.Farm, middle, from, Farthest) is { } place
+                if (NearMiddle(BuildingType.Farm, from) is { } place
                     && Farms.Suggest(world, place, FieldCells, city: city) is { Count: >= LeastField } field && field.All(IsFree)
                     && Farms.Check(world, place, field, city) == Refusal.None)
                 {
@@ -127,19 +127,20 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         {
             var land = Placement.TheLand(world);
             Building? best = null;
-            var nearest = FarQuarry;
+            var nearest = int.MaxValue;
             var quarry = Culture.Plan(world, BuildingType.Quarry, 0, 0, 0, city);
             for (var r = middle.R - FarQuarry; r <= middle.R + FarQuarry; r += 3)
             {
                 for (var c = middle.C - FarQuarry; c <= middle.C + FarQuarry; c += 3)
                 {
-                    var apart = Math.Max(Math.Abs(c - middle.C), Math.Abs(r - middle.R));
+                    var apart = Apart(new(c, r), middle);
                     var place = quarry with { Column = c, Row = r };
-                    if (apart < nearest && c >= 0 && r >= 0 && c < land.Columns && r < land.Rows
+                    if (apart < FarQuarry && 10 * apart < nearest && c >= 0 && r >= 0 && c < land.Columns && r < land.Rows
                         && land.GroundAt(c * Land.CellSize, r * Land.CellSize) == Ground.Stone
-                        && IsFree(new(c, r)) && Placement.Check(world, place, city) == Refusal.None && CanWalkTo(place.Entrance))
+                        && IsFree(new(c, r)) && Placement.Check(world, place, city) == Refusal.None && CanWalkTo(place.Entrance)
+                        && (mayor.MostDetour == 0 ? 10 * apart : WayHome(place.Entrance)) is var way && way < nearest)
                     {
-                        (best, nearest) = (place, apart);
+                        (best, nearest) = (place, way);
                     }
                 }
             }
@@ -149,21 +150,27 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         private bool Camp()
         {
             var trees = world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity)))
-                .Where(cell => Math.Max(Math.Abs(cell.C - middle.C), Math.Abs(cell.R - middle.R)) < FarForest && IsFree(cell)
+                .Where(cell => Apart(cell, middle) < FarForest && IsFree(cell)
                     && !Sights.IsUnknown(world, city, cell)).ToArray();
             var best = trees.Where((_, i) => i % Math.Max(1, trees.Length / Samples) == 0)
-                .Select(cell => (Cell: cell, Way: mayor.CampSide == 0 ? 10 * Math.Max(Math.Abs(cell.C - middle.C), Math.Abs(cell.R - middle.R)) : WayHome(cell))).Where(item => item.Way != FlowField.NoWay)
+                .Select(cell => (Cell: cell, Way: Way(cell)))
+                .Where(item => item.Way != FlowField.NoWay)
                 .Select(item => (item.Cell, item.Way, Score: (item.Way / 10)
                     - (2 * Math.Min(25, trees.Count(other => Math.Abs(other.C - item.Cell.C) < Grove && Math.Abs(other.R - item.Cell.R) < Grove)))
                     + (100 * _buildings.Count(other => other.Building.Type == BuildingType.WoodCamp
                         && Math.Abs(other.Building.Column - item.Cell.C) + Math.Abs(other.Building.Row - item.Cell.R) < 2 * Grove))))
                 .OrderBy(item => item.Score).ThenBy(item => item.Cell.R).ThenBy(item => item.Cell.C).Take(3).ToArray();
             // A camp on the other bank is still better than none.
-            var place = (mayor.CampSide == 0 ? null
-                    : best.Select(item => Near(BuildingType.WoodCamp, item.Cell, 0, 12, item.Way + mayor.CampSide)).FirstOrDefault(found => found != null))
+            var place = (mayor.MostDetour == 0 ? null
+                    : best.Select(item => Near(BuildingType.WoodCamp, item.Cell, 0, 12, item.Way + mayor.MostDetour)).FirstOrDefault(found => found != null))
                 ?? best.Select(item => Near(BuildingType.WoodCamp, item.Cell, 0, 12)).FirstOrDefault(found => found != null);
             return place != null && Order(new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn));
         }
+
+        // What the mayor thinks of the way home.
+        private int Way(Cell from) => mayor.MostDetour == 0 ? 10 * Apart(from, middle) : WayHome(from);
+
+        private static int Apart(Cell a, Cell b) => Math.Max(Math.Abs(a.C - b.C), Math.Abs(a.R - b.R));
 
         // The walk of a carrier to the nearest store. The straight line crosses a river, and people do not.
         private int WayHome(Cell from)
@@ -171,6 +178,10 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             var stores = _buildings.Where(item => Storage.IsStore(world, item.Entity)).ToArray();
             return (stores.Length > 0 ? stores : [_buildings[0]]).Min(item => woods.Way(world, from, item.Building.Entrance));
         }
+
+        // A place over the river looks near, so it is only for a city that has no other.
+        private Building? NearMiddle(BuildingType type, int from) =>
+            (mayor.MostDetour == 0 ? null : Near(type, middle, from, Farthest, (10 * Farthest) + mayor.MostDetour)) ?? Near(type, middle, from, Farthest);
 
         // The nearest place in growing squares, with a lane of one cell to the next building.
         private Building? Near(BuildingType type, Cell around, int from, int to, int farthest = FlowField.NoWay)

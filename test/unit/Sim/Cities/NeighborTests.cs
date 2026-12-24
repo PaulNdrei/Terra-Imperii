@@ -120,13 +120,34 @@ public sealed class NeighborTests
         Assert.InRange(CampOf(town, city).Column, River + 1, 110);
     }
 
+    // The logs from the ground of such a farm lay there for two days, because each carrier got thirsty on the way.
+    [Fact]
+    public void The_mayor_puts_a_farm_on_the_bank_of_its_stores()
+    {
+        const int river = 86;
+        var (town, city) = ByTheRiver(river: river);
+        town.Until(() => Has(town, city, BuildingType.Farm), 2_000);
+        var farm = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Farm);
+        Assert.InRange(farm.Column, river + 1, 110);
+    }
+
+    [Fact]
+    public void The_mayor_opens_the_quarry_with_the_shortest_walk()
+    {
+        // The stone over the river is 15 cells away, and the stone on this bank 25.
+        var (town, city) = ByTheRiver(stone: (c, r) => (c > River && r is > 45 and < 65) || (c is > 60 and < 72 && r is > 75 and < 90));
+        town.Until(() => Has(town, city, BuildingType.Quarry), 6_000);
+        var quarry = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Quarry);
+        Assert.InRange(quarry.Column, 0, River - 1);
+    }
+
     private const int River = 98;
 
     // The only way over the river is far in the north.
-    private static (SmallTown Town, int City) ByTheRiver(Func<int, int, int>? height = null)
+    private static (SmallTown Town, int City) ByTheRiver(Func<int, int, int>? height = null, int river = River, Func<int, int, bool>? stone = null)
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)],
-            ground: (c, r) => c == River && r > 4 ? Ground.River : Ground.Grass, height: height);
+            ground: (c, r) => c == river && r > 4 ? Ground.River : stone?.Invoke(c, r) == true ? Ground.Stone : Ground.Grass, height: height);
         return (town, city);
     }
 

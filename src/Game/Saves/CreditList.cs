@@ -45,8 +45,11 @@ internal sealed partial class CreditList : VBoxContainer
 
         // A file and not a web page, because the notices must be there with no network too.
         var licenses = OS.GetExecutablePath().GetBaseDir().PathJoin(Credits.LicensesFile);
-        AddChild(Middle(new WebLink("credits.licenses", new(texts["credits.licenses"], licenses))));
+        AddChild(Middle(End = new WebLink("credits.licenses", new(texts["credits.licenses"], licenses))));
     }
+
+    /// <summary>The last link of the list.</summary>
+    public WebLink End { get; }
 
     private HBoxContainer Row(Credit credit)
     {

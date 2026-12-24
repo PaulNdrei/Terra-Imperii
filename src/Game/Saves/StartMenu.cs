@@ -80,6 +80,10 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
     private void ShowCredits()
     {
         var high = Mathf.Min(PageRoom.Y - TitleHeight - FooterHeight, HighestCredits);
-        Page(Texts["menu.credits"], new ScrollPart(new CreditList(Texts)) { CustomMinimumSize = new(CreditList.Whole + 20, high) }, Footer());
+        var (list, footer) = (new CreditList(Texts), Footer());
+        Page(Texts["menu.credits"], new ScrollPart(list) { CustomMinimumSize = new(CreditList.Whole + 20, high) }, footer);
+
+        // "Back" stands at the left, so the nearest link above it would not be the last one.
+        footer.FindChildren("*", owned: false).OfType<StoneButton>().First().FocusNeighborTop = list.End.GetPath();
     }
 }

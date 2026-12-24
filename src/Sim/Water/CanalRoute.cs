@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Orders;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
@@ -151,6 +152,8 @@ public static class CanalRoute
                 }
             }
             _taken.Add(world.All<Pile>().Select(item => Cell.Of(world.Get<Position>(item.Entity))));
+            // A dead person has no place before the graveyard finds one.
+            _taken.Add(world.All<Grave>().Where(item => world.Has<Position>(item.Entity)).Select(item => Cell.Of(world.Get<Position>(item.Entity))));
             _trees = new(() => new(world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity)))));
         }
 

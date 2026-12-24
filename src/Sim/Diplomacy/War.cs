@@ -1,8 +1,10 @@
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Notices;
+using Terra.Sim.Sight;
 
 namespace Terra.Sim.Diplomacy;
 
@@ -43,6 +45,12 @@ public static class Wars
     }
 }
 
+/// <summary>
+/// What a traveller saw far from home: people of another city struck somebody. It is a component of the traveller, and the
+/// own city hears it at home. When nobody comes home, nobody knows who did it.
+/// </summary>
+public sealed record Tale(int Offender, Position At, bool IsDeath);
+
 /// <summary>An attack without a war. It is an incident with a price, and not the start of a war.</summary>
 internal static class Incidents
 {
@@ -67,6 +75,23 @@ internal static class Incidents
         {
             return;
         }
+        if (Sights.Of(world, victim, at) != View.Seen)
+        {
+            foreach (var (person, _) in Ownership.All<SightMap>(world, victim))
+            {
+                if (world.Has<Citizen>(person) && Sights.Of(world, person.Id, at) == View.Seen)
+                {
+                    var isWorse = world.TryGet<Tale>(person, out var tale) && tale.IsDeath;
+                    world.Set(person, new Tale(offender, at, isDeath || isWorse));
+                }
+            }
+            return;
+        }
+        Suffer(world, victim, offender, at, isDeath);
+    }
+
+    private static void Suffer(World world, int victim, int offender, Position at, bool isDeath)
+    {
         var (entity, known) = Of(world, victim, offender);
         // Nobody paid for the last attack yet, so this one is too much. A paid one is over.
         var isAgain = known is { Talks: not Talks.Settled };
@@ -83,6 +108,24 @@ internal static class Incidents
         {
             Outcomes.Close(world, victim, offender);
         }
+    }
+
+    /// <summary>The traveller is home. The other ones who saw the same have nothing more to say.</summary>
+    public static void Tell(World world, Entity traveller)
+    {
+        if (!world.TryGet<Tale>(traveller, out var tale))
+        {
+            return;
+        }
+        var city = Ownership.Of(world, traveller);
+        foreach (var (person, other) in Ownership.All<Tale>(world, city))
+        {
+            if (other.Offender == tale.Offender)
+            {
+                world.Remove<Tale>(person);
+            }
+        }
+        Suffer(world, city, tale.Offender, tale.At, tale.IsDeath);
     }
 
     private static (Entity Entity, Grievance Grievance) Of(World world, int victim, int offender) =>

@@ -37,7 +37,7 @@ public static class DealRules
         DealKind.Land => IsGuest(world, giver, taker, part.Place) || IsGuest(world, taker, giver, part.Place),
         DealKind.Knowledge => CanTeach(world, giver, taker, part.Piece),
         DealKind.People => Movers.Family(world, giver, taker) != null,
-        DealKind.View => !Vision.Of(world).IsAbsolute,
+        DealKind.View => SharedViews.CanOffer(world, giver, taker),
         _ => true,
     };
 

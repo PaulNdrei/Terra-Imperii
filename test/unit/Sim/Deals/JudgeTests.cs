@@ -8,6 +8,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Sight;
 using Terra.Sim.Tests.Cities;
 using Xunit;
 
@@ -253,4 +254,17 @@ public sealed class JudgeTests
 
     private static void Send(DealTown town, DealParts gives, DealParts gets, bool isUltimatum = false) =>
         Assert.True(Envoys.Send(town.World, town.City, DealTalks.Offer(town.World, town.City, 0, gives, gets, isUltimatum)!));
+
+    // At home, a neighbor counts only with the goods that somebody of it saw. Our messenger says what we have.
+    [Fact]
+    public void With_fog_a_neighbor_asks_for_goods_only_when_it_heard_of_them()
+    {
+        var town = new DealTown();
+        Sights.Begin(town.World, new Vision(true, true));
+        DealParts? Wants(bool isAtHome) => DealJudge.Of(town.World, town.City, 0, new([DealPart.Goods(Good.Stone, 1)]), DealParts.None, isAtHome: isAtHome).Wants;
+        Assert.NotNull(Wants(false));
+        Assert.Null(Wants(true));
+        town.World.Set(town.World.Create(), StoreNews.Look(town.World, town.City, 0));
+        Assert.NotNull(Wants(true));
+    }
 }

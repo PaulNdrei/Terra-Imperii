@@ -52,8 +52,11 @@ public sealed class SightSystem : ISystem
             // Also in the middle of a journey: a person who leaves again at once would take the old story away.
             if (IsHome(world, person))
             {
+                var city = Ownership.Of(world, person);
                 world.Remove<SightMap>(person);
-                Change(world, Ownership.Of(world, person), map => map.Hear(story, world.Now));
+                Change(world, city, map => map.Hear(story, world.Now, city));
+                StoreNews.Tell(world, person);
+                Incidents.Tell(world, person);
             }
             else if (!world.Has<Journey>(person))
             {
@@ -80,27 +83,34 @@ public sealed class SightSystem : ISystem
         {
             _eyes.Add(world.Get<Position>(center), Eyes.Story);
         }
-        return See(world, SightMap.Of(Placement.TheLand(world)), listener);
-    }
-
-    /// <summary>One city tells another one all that it knows, with its own homes.</summary>
-    internal static void Tell(World world, int teller, int listener)
-    {
-        if (Vision.Of(world).IsAbsolute)
-        {
-            return;
-        }
-        var story = new SightSystem().Story(world, teller, listener);
-        Change(world, listener, map => map.Hear(story, world.Now));
-        if (world.TryGet<SightMap>(Sights.Holder(world, teller), out var known))
-        {
-            Change(world, listener, map => map.Hear(known.Without(listener), world.Now));
-        }
+        return See(world, SightMap.Of(Placement.TheLand(world)), listener, _ => Teller.Guest);
     }
 
     private void Look(World world, int city)
     {
         _eyes.Open(world);
+        Add(world, city);
+        bool[]? own = null;
+        foreach (var friend in SharedViews.Friends(world, city))
+        {
+            own ??= [.. _eyes.View];
+            Add(world, friend);
+        }
+        Change(world, city, map => See(world, map, city, square => own?[square] != false ? Teller.Eyes : Teller.Friend));
+        foreach (var (person, journey) in world.All<Journey>())
+        {
+            var home = Ownership.Of(world, person);
+            if (journey.Host == city && home != city && journey.Stage is Stage.Wait or Stage.Deliver or Stage.Collect && !Sights.Knows(world, city, home))
+            {
+                var story = Story(world, home, city);
+                Change(world, city, map => map.Hear(story, world.Now, city));
+            }
+        }
+    }
+
+    // The eyes of one city.
+    private void Add(World world, int city)
+    {
         // Not the lists of Ownership: a large city would make a new one in each look.
         foreach (var (person, _) in world.All<Citizen>())
         {
@@ -114,16 +124,6 @@ public sealed class SightSystem : ISystem
             if (Ownership.Of(world, entity) == city && !building.Kind.Open && !world.Has<Site>(entity))
             {
                 _eyes.AddHouse(building.Middle, world.Now);
-            }
-        }
-        Change(world, city, map => See(world, map, city));
-        foreach (var (person, journey) in world.All<Journey>())
-        {
-            var home = Ownership.Of(world, person);
-            if (journey.Host == city && journey.Stage is Stage.Wait or Stage.Deliver or Stage.Collect && !Sights.Knows(world, city, home))
-            {
-                var story = Story(world, home, city);
-                Change(world, city, map => map.Hear(story, world.Now));
             }
         }
     }
@@ -151,21 +151,29 @@ public sealed class SightSystem : ISystem
     {
         _eyes.Open(world);
         _eyes.AddPerson(world.Get<Position>(person), world.Now);
-        Change(world, person.Id, map => See(world, map, Ownership.Of(world, person)));
+        var teller = world.Get<Journey>(person).Purpose switch
+        {
+            Purpose.Trade => Teller.Trader,
+            Purpose.Look => Teller.Scout,
+            _ => Teller.Messenger,
+        };
+        Change(world, person.Id, map => See(world, map, Ownership.Of(world, person), _ => teller));
+        Scouts.LookUp(world, person);
     }
 
     // The city needs no memory of its own buildings.
-    private SightMap See(World world, SightMap map, int city)
+    private SightMap See(World world, SightMap map, int city, Func<int, Teller> teller)
     {
         var view = _eyes.View;
         List<KnownBuilding> others = [];
         foreach (var (entity, building) in world.All<Building>())
         {
+            var square = map.Square(building.Middle);
             // Between two looks, the screen shows how the world changes. So the memory of a place that goes out of sight is
             // from this moment, and not from the look before.
-            if ((view[map.Square(building.Middle)] || map.Sees(building.Middle)) && Ownership.Of(world, entity) is var owner && owner != city)
+            if ((view[square] || map.Sees(building.Middle)) && Ownership.Of(world, entity) is var owner && owner != city)
             {
-                others.Add(new(entity.Id, owner, building, !world.Has<Site>(entity)));
+                others.Add(Sights.Look(world, entity, owner, building, teller(square)));
             }
         }
         return map.See(view, world.Now, others);

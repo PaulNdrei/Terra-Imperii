@@ -291,6 +291,16 @@ public sealed class PromiseTests
     }
 
     [Fact]
+    public void Friends_who_share_their_view_have_no_news_to_give()
+    {
+        var town = new DealTown();
+        Sights.Begin(town.World, new Vision(true, true));
+        SharedViews.Begin(town.World, town.City, 0);
+        Assert.False(DealRules.CanGive(town.World, 0, town.City, DealPart.View));
+        Assert.False(DealRules.CanGive(town.World, town.City, 0, DealPart.View));
+    }
+
+    [Fact]
     public void Who_ends_a_shared_view_early_breaks_the_word()
     {
         var town = new DealTown();

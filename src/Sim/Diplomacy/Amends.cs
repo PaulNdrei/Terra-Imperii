@@ -21,9 +21,12 @@ public static class Amends
         return Math.Max(1, (points + load - 1) / load);
     }
 
-    /// <summary>Our building still stands on their land, and nobody paid for it. No gift changes that.</summary>
+    /// <summary>
+    /// Our building still stands on their land, and nobody paid for it. No gift changes that. It is the truth: a gift also
+    /// tells them that a building is gone.
+    /// </summary>
     public static bool IsBlocked(World world, int victim, int offender) =>
-        Grievances.Of(world, victim, offender).Any(item => item.Grievance.Cause == GrievanceCause.Building && Grievances.IsOpen(world, item.Grievance));
+        Grievances.Of(world, victim, offender).Any(item => item.Grievance is { Cause: GrievanceCause.Building, Talks: not Talks.Settled } && Grievances.BuildingOf(world, item.Grievance) != null);
 
     /// <summary>The gift is in the store of the city.</summary>
     internal static void Give(World world, int victim, int offender, Load goods)
@@ -32,6 +35,7 @@ public static class Amends
         {
             return;
         }
+        Outlook.HearWhatIsGone(world, victim, offender);
         var worth = Worth(world, victim, goods.Amount * Market.Value(goods.Good));
         foreach (var (entity, wrong) in Debts(world, victim, offender))
         {

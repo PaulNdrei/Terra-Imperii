@@ -34,7 +34,8 @@ public static class DealJudge
     /// <param name="gives">What the neighbor would give.</param>
     /// <param name="gets">What it would get.</param>
     /// <param name="isUltimatum">A bad answer ends in a war.</param>
-    public static Verdict Of(World world, int judge, int other, DealParts gives, DealParts gets, bool isUltimatum = false)
+    /// <param name="isAtHome">No messenger is here to say what the other city has, so the neighbor counts with its own news.</param>
+    public static Verdict Of(World world, int judge, int other, DealParts gives, DealParts gets, bool isUltimatum = false, bool isAtHome = false)
     {
         foreach (var part in gets.Items)
         {
@@ -64,18 +65,23 @@ public static class DealJudge
         var cost = gives.Items.Sum(part => Cost(world, judge, other, part, gets)) * (100 - (Math.Clamp(relation.Trust, -60, 40) / 2)) / 100;
         var missing = cost - gets.Items.Sum(part => Worth(world, judge, other, part)) - (isUltimatum ? relation.Fear * 10 : 0);
         return missing <= 0 && (isUltimatum || gets.Items.Count > 0) ? new(Objection.None)
-            : new(Objection.TooLittle, Price(world, judge, other, gets, Math.Max(1, missing)));
+            : new(Objection.TooLittle, Price(world, judge, other, gets, Math.Max(1, missing), isAtHome));
     }
 
+    /// <summary>The other city can give this, as far as the neighbor knows.</summary>
+    internal static bool Seems(World world, int judge, int other, DealPart part, bool isAtHome) => isAtHome && part.Kind is (DealKind.Goods or DealKind.Tribute)
+        ? Outlook.Stores(world, judge, other) is { } news && news.Held[part.Load.Good] >= part.Load.Amount * part.Loads
+        : DealRules.CanGive(world, other, judge, part);
+
     /// <summary>The same offer with so many goods more that the city agrees, or null when the other city has not enough.</summary>
-    private static DealParts? Price(World world, int judge, int other, DealParts gets, int missing)
+    private static DealParts? Price(World world, int judge, int other, DealParts gets, int missing, bool isAtHome)
     {
         foreach (var good in GoodKinds.Traded.OrderBy(good => Market.Share(world, judge, good)).ThenBy(good => good))
         {
             var before = gets.Items.FirstOrDefault(part => part.Kind == DealKind.Goods && part.Load.Good == good);
             var one = Load(world, judge, DealPart.Goods(good, 1).Load);
             var next = DealPart.Goods(good, (before?.Loads ?? 0) + ((missing + one - 1) / one));
-            if (next.Loads <= DealPart.MostLoads && DealRules.CanGive(world, other, judge, next) && (before != null || gets.Items.Count < DealParts.Most))
+            if (next.Loads <= DealPart.MostLoads && Seems(world, judge, other, next, isAtHome) && (before != null || gets.Items.Count < DealParts.Most))
             {
                 return new(gets.Items.Where(part => part != before).Append(next));
             }

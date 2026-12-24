@@ -10,6 +10,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
+using Terra.Sim.Sight;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
@@ -60,9 +61,10 @@ public sealed partial class WordTests
             .Concat(Enum.GetValues<Gain>().Where(gain => gain != Gain.None).Select(gain => $"gain.{gain}"))
             .Concat(Enum.GetValues<Way>().Select(way => $"knowledge.by.{way}"))
             .Concat(Enum.GetValues<Realm>().Select(realm => $"realm.{realm}"))
-            .Concat(Enum.GetValues<Purpose>().Where(purpose => purpose != Purpose.Visit).SelectMany(purpose => Journey.TonesOf(purpose).Select(tone =>
+            .Concat(Enum.GetValues<Purpose>().Where(purpose => purpose is not (Purpose.Visit or Purpose.Look)).SelectMany(purpose => Journey.TonesOf(purpose).Select(tone =>
                 new Journey(0, purpose, 0, Stage.Wait, 0, Load.None, Load.None, Tone: tone).Key)))
             .Concat(Enum.GetValues<Topic>().Where(topic => topic != Topic.None).Select(topic => $"message.Visit.{topic}"))
+            .Concat(Enum.GetValues<Teller>().Where(teller => teller != Teller.Eyes).Select(teller => $"told.{teller}"))
             .Concat(["message.Warn.Closed", "message.WarnOfTrees.Closed", "message.ComplainOfViolence.Closed", "message.ComplainOfDeal.Closed", "message.Propose.Closed"])
             .Concat(Enum.GetValues<Pause>().Select(pause => $"trade.{pause}"))
             .Concat(Enum.GetValues<Trait>().Where(trait => trait != Trait.None).Select(Character.Key))

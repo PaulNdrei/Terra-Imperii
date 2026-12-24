@@ -43,7 +43,7 @@ internal static class Proposals
         {
             return null;
         }
-        var (load, loads) = Market.Price(world, city, other, wrong);
+        var (load, loads) = Market.Price(world, city, Outlook.Stores(world, city, other), wrong);
         return DealTalks.Offer(world, city, other, new([DealPart.Peace]), new([DealPart.Goods(load.Good, loads)]), true);
     }
 
@@ -63,10 +63,6 @@ internal static class Proposals
         {
             return null;
         }
-        if (DealRules.CanGive(world, city, other, DealPart.View) && relation.Trust >= Relation.Friend)
-        {
-            return (new([DealPart.View]), new([DealPart.View]));
-        }
         var theirs = DealRules.Lessons(world, other, city).Order().Cast<Piece?>().FirstOrDefault();
         if (DealRules.Lessons(world, city, other).Order().Cast<Piece?>().FirstOrDefault() is { } ours)
         {
@@ -82,13 +78,13 @@ internal static class Proposals
     // What the city would say yes to, when the other one asked.
     private static (DealParts Gives, DealParts Gets)? Priced(World world, int city, int other, DealPart gives, DealParts gets)
     {
-        var verdict = DealJudge.Of(world, city, other, new([gives]), gets);
+        var verdict = DealJudge.Of(world, city, other, new([gives]), gets, isAtHome: true);
         return verdict.Why == Objection.None ? (new([gives]), gets)
             : verdict is { Why: Objection.TooLittle, Wants: { } wants } ? (new([gives]), wants)
             : null;
     }
 
-    // The own part must be there, and the other city can say yes.
+    // The own part must be there, and the city believes that the other one can say yes.
     private static bool IsPossible(World world, int city, int other, DealParts gives, DealParts gets) =>
-        gives.Items.All(part => DealRules.CanGive(world, city, other, part)) && gets.Items.All(part => DealRules.CanGive(world, other, city, part));
+        gives.Items.All(part => DealRules.CanGive(world, city, other, part)) && gets.Items.All(part => DealJudge.Seems(world, city, other, part, isAtHome: true));
 }

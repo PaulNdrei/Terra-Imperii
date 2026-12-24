@@ -35,7 +35,7 @@ internal static class Promises
         }
         if (part.Kind == DealKind.View)
         {
-            SightSystem.Tell(world, giver, taker);
+            Sights.Tell(world, giver, taker, Teller.Friend);
         }
     }
 
@@ -53,7 +53,7 @@ internal static class Promises
                 Movers.Send(world, entity, promise);
                 break;
             case DealKind.View when world.Now % Calendar.TicksPerDay < DealSystem.Interval:
-                SightSystem.Tell(world, promise.Giver, promise.Taker);
+                Sights.Tell(world, promise.Giver, promise.Taker, Teller.Friend);
                 break;
         }
         if (!world.Has<Promise>(entity) || world.Now < promise.Due)

@@ -112,6 +112,12 @@ public enum NoticeKind : byte
     /// <summary>The answer to a last demand was no. A war begins on its last day.</summary>
     WarNear,
     WarBegan,
+
+    /// <summary>A neighbor and our city see now what the other one sees.</summary>
+    ViewShared,
+
+    /// <summary>That is over.</summary>
+    ViewEnded,
 }
 
 public enum Severity : byte

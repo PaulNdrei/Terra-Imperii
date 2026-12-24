@@ -276,9 +276,9 @@ internal sealed partial class Robot
 
     private Vector2 Flock() => play.World.All<Sim.Herding.Flock>()[0].Component.At is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
 
-    private Vector2 Deer() =>
-        GetTree().Root.FindChildren("*", owned: false).OfType<Life.Grazers>().Select(group => group.DeerHome).FirstOrDefault(at => at is not null)
-        ?? throw new InvalidOperationException("No deer came.");
+    private Vector2 Herd(string kind) =>
+        GetTree().Root.FindChildren("*", owned: false).OfType<Life.Grazers>().Where(group => group.Kind == kind).Select(group => group.Home).FirstOrDefault(at => at is not null)
+        ?? throw new InvalidOperationException($"No {kind} came.");
 
     // Only the ones whom a click finds: a person or a house can be before them. That changes from click to click, so a second
     // click asks for an `other-person`, who is not selected yet. Else it can find the same person again.

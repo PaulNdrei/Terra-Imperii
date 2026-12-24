@@ -17,6 +17,9 @@ wait 0.2
 key Up
 key Enter
 expect opened:credits.licenses
+key Up
+key Enter
+expect opened:credits.sounds
 click menu.back
 click menu.options
 click menu.language

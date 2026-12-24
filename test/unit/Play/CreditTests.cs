@@ -36,5 +36,12 @@ public sealed class CreditTests
         Assert.Equal([], Links.Select(link => $"[{link.Name}]({link.Address})").Where(link => !document.Contains(link, StringComparison.Ordinal)));
     }
 
+    // The path of an installed game has the name of the player, and a stream or a picture would show it.
+    [Theory]
+    [InlineData("https://godotengine.org/", "https://godotengine.org/")]
+    [InlineData("C:/Users/Livia/TerraImperii/versions/1.0.0/LICENSES.txt", "LICENSES.txt")]
+    public void The_tip_of_a_link_shows_a_web_page_or_only_the_name_of_a_file(string address, string tip) =>
+        Assert.Equal(tip, new CreditLink("Name", address).Tip);
+
     private static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
 }

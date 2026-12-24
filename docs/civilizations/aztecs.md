@@ -28,7 +28,7 @@ Streets are half earth and half water. Canoes go on one half, people on the othe
 | Market                           | Trade                  | Large square with arcades. Each good has its own street. A house for the judges [2]. Ours: 20×20 m                                                                                                  | `lime`, `reed`                       | Market                       |
 | Feather and gold house           | Luxury craft           | Mosaics of feathers, gold, turquoise [1][2]. Ours: 8×7 m, bright light, low tables, cages with birds                                                                                                | `lime`, `turquoise`                  | Workshop. No feather mosaic  |
 | Blade workshop                   | Tools, weapons         | Blades split from volcanic glass (obsidian). Ours: 6×5 m, open side, black chips on the floor                                                                                                       | `reed`, `dark stone`                 | Smithy                       |
-| School                           | All boys, noble pupils | _Telpochcalli_ for common boys, _calmecac_ for nobles and some gifted others [9][10]. Ours: 14×10 m, long hall, yard                                                                                | `lime`, `red`                        | School                       |
+| School                           | All boys, noble pupils | _Telpochcalli_ for common boys, _calmecac_ for nobles and some others [9][10][16]. Ours: 14×10 m, long hall, yard                                                                                   | `lime`, `red`                        | School                       |
 | House of song (_cuicalli_)       | Song and dance         | It stood near the palace [3]. Ours: 14×12 m, a court to dance, a porch                                                                                                                              | `lime`, `red`                        | Theater                      |
 | Twin temple                      | Temple                 | One stepped base, two stairs, two shrines: Tlaloc (rain) at the north, Huitzilopochtli at the south. The real base is 100×80 m [11]. Ours: 20×18 m, 12 m high. One shrine with blue, one with red\* | `lime`, `red`, `water`, `dark stone` | Temple                       |
 | Paper and book house             | Records, maps          | Tribute stood in books of pictures [2]. Ours: 7×6 m, long folded books                                                                                                                              | `lime`, `reed`                       | Record office (_tabularium_) |
@@ -51,17 +51,17 @@ Walls shine with lime. A Spanish soldier says that smooth white stone covered th
 2. **Maize with lime** (_nixtamal_): the husk comes off, and the food gets healthier [7].
 3. **A clean city:** water in pipes, sold by canoe [2]. Most people liked to bathe twice a day [3].
 4. **A dike** that splits a lake into sweet and salt water [3].
-5. **School for every boy** [10]. Girls learned at home and in the temple\*.
+5. **School for every boy** between ten and twenty [16]. Girls learned at home and in the temple\*.
 
 **Learned from others:** the gardens, the calendar and the stepped temple, all older than the Aztecs [1][4]. Copper work came from the west of Mexico [13].
 
 **What they never had, and what they did instead**
 
-| Rome has           | The Aztecs did                                                                                                        |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Animals that carry | Porters with a strap, and canoes [2]. Their only farm animals were turkeys, ducks and dogs [7]                        |
-| Iron               | Blades of volcanic glass, and tools of stone and wood. They had copper, bronze and gold [13], so never say "no metal" |
-| Bread of wheat     | Maize as flat bread, steamed dough and drink [7]                                                                      |
+| Rome has           | The Aztecs did                                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Animals that carry | Porters and canoes [2]. A strap over the forehead holds the load\*. Their only farm animals were turkeys, ducks and dogs [7] |
+| Iron               | Blades of volcanic glass, and tools of stone and wood. They had copper, bronze and gold [13], so never say "no metal"        |
+| Bread of wheat     | Maize as flat bread, steamed dough and drink [7]                                                                             |
 
 They also had no scales in the market: they sold by number and measure [2].
 
@@ -71,16 +71,16 @@ They also had no scales in the market: they sold by number and measure [2].
 
 - **Men:** loincloth (_maxtlatl_), cloak tied on the shoulder (_tilmatli_). Hair to the neck, our choice. A boy has a shaved head until he is ten.
 - **Women:** long blouse without a waist (_huipilli_), wrapped skirt (_cueitl_), sash. Hair in two braids that end as two small horns over the forehead.
-- **Children:** a boy wears a small cloak, a girl a blouse.
+- **Children:** none under three years. From three, a boy wears a small cloak and a girl a blouse. From four, a girl also has a skirt. A boy gets the loincloth at thirteen.
 - **Old people:** white hair, longer cloak, our choice.
 
-Cotton was for high rank. Common people wore cloth of maguey [14]. Few people wore sandals. In front of the ruler, all went barefoot [14].
+Cotton was for high rank [14]. Common people were not allowed to wear it [5]. They wore cloth of maguey [21]. Few people wore sandals. In front of the ruler, all went barefoot [14].
 
 Cloth: `maguey` `#D8CBA6`, `cotton` `#F2EDE1`, `red` `#B23A2E`, `blue` `#3E7F9E`, `yellow` `#D9A93B`, `green` `#5E8C5A`. Undyed for most people. Blue and white cloaks are for the ruler [14].
 
 **Skin tones** (our choice): `#D3A07A`, `#C08A62`, `#A97450`, `#8F5E3F`, `#774B31`.
 
-**Women** [15]: Tiacapan, Teicuh, Tlaco, Xoco (first, second, middle and youngest daughter), Papan, Necahual, Centehua, Mocel, Tlacoehua, Xocoyotl, Coaxoch, Cihuaton, Xochitl, Teyacapan.
+**Women** [15]: Tiacapan, Teicu, Tlaco, Xoco (first, second, middle and youngest daughter), Papan, Necahual, Centehua, Mocel, Tlacoehua, Coaxoch, Cihuaton, Xochitl.
 
 **Men** [1][15]: Yaotl, Tochtli, Tototl, Zolin, Nochhuetl, Matlalihuitl, Acatl, Cuauhtli, Mazatl, Tecolotl, Ocelotl, Molotl, Coatl, Itzcoatl, Tlacaelel. Names such as Moctezuma are for rulers.
 
@@ -126,19 +126,20 @@ Tlaxcala stayed free and was a rival. So were Cholula and Huexotzinco for a time
 2. [Second letter, Cortés, Fordham](https://sourcebooks.fordham.edu/mod/1520cortes.asp). Supports: 1-4.
 3. [Tenochtitlan, Wikipedia](https://en.wikipedia.org/wiki/Tenochtitlan). Supports: 1-4.
 4. [Chinampa, Wikipedia](https://en.wikipedia.org/wiki/Chinampa). Supports: 1-4, 9.
-5. [Houses of Xochimilco, INAH, in Spanish](https://revistas.inah.gob.mx/index.php/arqueologia/article/download/22391/23909). Supports: 2, 3.
+5. [Houses of Xochimilco, INAH, in Spanish](https://revistas.inah.gob.mx/index.php/arqueologia/article/download/22391/23909). Supports: 2, 3, 5.
 6. [Houses in Morelos, Olson, Smith](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/59026CA98C6F5497AE468F5DBCBDE398/S0956536115000334a.pdf). Supports: 2.
 7. [Aztec cuisine, Wikipedia](https://en.wikipedia.org/wiki/Aztec_cuisine). Supports: 2-4.
 8. [Temazcal, Wikipedia](https://en.wikipedia.org/wiki/Temazcal). Supports: 2.
 9. [Calmecac, Wikipedia](https://en.wikipedia.org/wiki/Calmecac). Supports: 2.
-10. [Calpulli, Wikipedia](https://en.wikipedia.org/wiki/Calpulli). Supports: 2, 4.
+10. [Calpulli, Wikipedia](https://en.wikipedia.org/wiki/Calpulli). Supports: 2.
 11. [Templo Mayor, Wikipedia](https://en.wikipedia.org/wiki/Templo_Mayor). Supports: 2, 6, 9.
 12. Memoirs, Bernal Díaz, Gutenberg: [1](https://www.gutenberg.org/ebooks/32474) and [2](https://www.gutenberg.org/ebooks/32475). Supports: 2, 3, 6, 8.
 13. [Metallurgy, Wikipedia](https://en.wikipedia.org/wiki/Metallurgy_in_pre-Columbian_Mesoamerica). Supports: 3, 4.
 14. [Aztec clothing, Wikipedia](https://en.wikipedia.org/wiki/Aztec_clothing). Supports: 5.
 15. [Nahuatl Dictionary, Wired Humanities](https://nahuatl.wired-humanities.org/). One page for each name, such as [Tlaco](https://nahuatl.wired-humanities.org/content/tlaco). Supports: 5.
-16. [Aztec warfare, Wikipedia](https://en.wikipedia.org/wiki/Aztec_warfare). Supports: 6.
+16. [Aztec warfare, Wikipedia](https://en.wikipedia.org/wiki/Aztec_warfare). Supports: 2, 4, 6.
 17. [Macuahuitl, Wikipedia](https://en.wikipedia.org/wiki/Macuahuitl). Supports: 6.
 18. [Merchant guilds, Paris](https://www.frontiersin.org/journals/human-dynamics/articles/10.3389/fhumd.2025.1565877/pdf). Supports: 7.
 19. [Huehuetl, Wikipedia](https://en.wikipedia.org/wiki/Huehuetl). Supports: 8.
 20. [Teponaztli, Wikipedia](https://en.wikipedia.org/wiki/Teponaztli). Supports: 8.
+21. [Tilmàtli, Wikipedia](https://en.wikipedia.org/wiki/Tilm%C3%A0tli). Supports: 5.

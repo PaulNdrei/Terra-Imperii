@@ -82,6 +82,31 @@ public sealed class RaidPeaceTests : RaidTown
         Assert.DoesNotContain(World.All<Grievance>(), item => item.Component.Cause == GrievanceCause.Violence);
     }
 
+    // The people of the neighbor remember who struck them. After the payment, that must not call them to arms.
+    [Theory]
+    [InlineData(200)]
+    [InlineData(300)]
+    public void After_the_payment_nobody_goes_on_with_a_fight_that_began(int gathered)
+    {
+        Refuse();
+        _town.Until(() => Raid?.Stage == RaidStage.Gather, 4 * Day);
+        _town.Run(gathered);
+        var foe = Soldiers[0];
+        var at = World.Get<Position>(foe);
+        Entity[] mine = [.. Enumerable.Range(0, 3).Select(i => Fighter(at with { X = at.X - 3_000, Z = at.Z + (i * 900) }, Good.Sword))];
+        foreach (var person in mine)
+        {
+            _town.Order(new StartDuty(person.Id, DutyKind.Attack, foe.Id, new([])));
+        }
+        _town.Until(() => mine.Any(World.Has<Aggressor>), 300);
+        _town.Order(new GiveIn(_city));
+        _town.Run(1);
+        var health = mine.Select(person => World.Get<Needs>(person).Health).ToArray();
+        _town.Run(700);
+        Assert.Empty(World.All<Militia>());
+        Assert.Equal(health, mine.Select(person => Math.Min(health[Array.IndexOf(mine, person)], World.Get<Needs>(person).Health)));
+    }
+
     // In a network game, a blow can arrive some ticks after the peace.
     [Fact]
     public void A_blow_by_hand_after_the_peace_hurts_nobody()

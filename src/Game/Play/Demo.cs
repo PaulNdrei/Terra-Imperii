@@ -4,6 +4,7 @@ using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Sim;
 using Terra.Sim.Achievements;
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -21,7 +22,7 @@ namespace Terra.Game.Play;
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a
-/// branch but the first one.
+/// branch but the first one. `--bring=Quarry` puts three people there.
 /// </summary>
 internal static class Demo
 {
@@ -31,6 +32,9 @@ internal static class Demo
         (BuildingType.Well, 4, 2, 0), (BuildingType.Mill, 12, -14, 0), (BuildingType.Bakery, 3, -18, 0),
         (BuildingType.Hut, -15, -4, 3), (BuildingType.Quarry, 0, 0, 0),
     ];
+
+    // Time for the robot to click a person whom it brought.
+    private const int SecondsToStay = 30;
 
     public static void Prepare(SimWorld world)
     {
@@ -86,7 +90,22 @@ internal static class Demo
         {
             rules.Tick();
         }
+        if (Arguments.Value("bring") is { } place)
+        {
+            Bring(rules, Enum.Parse<BuildingType>(place));
+        }
         world.Become(rules.Copy([]));
+    }
+
+    // Nobody works at a place when the city has enough of its good, and a robot has no time for a long walk.
+    private static void Bring(SimWorld world, BuildingType type)
+    {
+        var middle = world.All<Building>().First(item => item.Component.Type == type).Component.Middle;
+        foreach (var person in world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Take(3).Select(item => item.Entity).ToArray())
+        {
+            world.Set(person, middle);
+            world.Set(person, new Doing(Act.Wait(SecondsToStay * SimWorld.TicksPerSecond), world.Now, world.Now + (SecondsToStay * SimWorld.TicksPerSecond)));
+        }
     }
 
     /// <summary>The nearest place to a wish where the building fits.</summary>

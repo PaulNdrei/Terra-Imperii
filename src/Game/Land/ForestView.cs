@@ -178,10 +178,10 @@ internal sealed partial class ForestView : Node3D
 
     // A tree of the last near detail costs almost nothing, so the ones beside the picture can stay.
     private DetailCopies Near(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
-        GoOn(old, new(_watch, copies, _details[(int)shape], Limits, Largest(shape), cheap: TreeMeshes.Far) { IsShown = IsShown });
+        GoOn(old, new(_watch, copies, _details[(int)shape], Limits, Largest(shape), cheap: TreeMeshes.Far) { IsShown = IsShown, HasPartner = true });
 
     private DetailCopies Far(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
-        GoOn(old, new(_watch, copies, _far[(int)shape], [FarFrom, SpeckFrom], Largest(shape), cheap: 0));
+        GoOn(old, new(_watch, copies, _far[(int)shape], [FarFrom, SpeckFrom], Largest(shape), cheap: 0) { HasPartner = true });
 
     private DetailCopies NearShadows(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
         GoOn(old, new(_watch, copies, _shadows[(int)shape], [ShadowLimit], Largest(shape)));

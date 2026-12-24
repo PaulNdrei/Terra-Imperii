@@ -62,6 +62,12 @@ internal sealed partial class DetailCopies : Node3D
     /// <summary>Says if the shapes of a group show at this moment.</summary>
     public Func<StringName, bool> IsShown { get; init; } = _ => true;
 
+    /// <summary>
+    /// Another group shows the same copies where this one has an empty detail. So a copy changes to it pixel by pixel, and
+    /// does not go into the ground.
+    /// </summary>
+    public bool HasPartner { get; init; }
+
     /// <summary>These copies take the place of older ones, and the changes that run now go on.</summary>
     public void Keep(DetailCopies old) => _group.Keep(old._group);
 
@@ -121,7 +127,7 @@ internal sealed partial class DetailCopies : Node3D
         {
             return;
         }
-        var isMixed = other >= 0 && _details[other].Length > 0 && shapes[0].Mixed is not null;
+        var isMixed = other >= 0 && (HasPartner || _details[other].Length > 0) && shapes[0].Mixed is not null;
         if (!_sets.TryGetValue((detail, isMixed), out var set))
         {
             _sets[(detail, isMixed)] = set = new Drawn(this, shapes, isMixed);

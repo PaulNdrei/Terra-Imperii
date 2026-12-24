@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Pastimes;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Civilizations;
 
@@ -39,7 +40,8 @@ public sealed class PeopleKind
     /// <param name="buildings">Everything that these people build.</param>
     /// <param name="towns">The names of the towns that can be a neighbor.</param>
     /// <param name="book">How they learn each piece that they can find alone.</param>
-    public PeopleKind(BuildingList buildings, IReadOnlyList<string> towns, IReadOnlyList<BookRow> book)
+    /// <param name="carriers">The carts, animals and boats that they have. With none, people carry everything by hand.</param>
+    public PeopleKind(BuildingList buildings, IReadOnlyList<string> towns, IReadOnlyList<BookRow> book, params IReadOnlyList<CarrierType> carriers)
     {
         var types = Enum.GetValues<BuildingType>();
         _builds = [.. types.Select(type => buildings.Find(type) is not null)];
@@ -47,7 +49,7 @@ public sealed class PeopleKind
         _long = [.. _kinds.Select(kind => kind.Deck is { } deck
             ? Enumerable.Range(1, deck.Most + (2 * deck.Ramp)).Select(kind.Along).ToArray()
             : null)];
-        (Buildings, Towns, Book) = ([.. buildings], towns, book);
+        (Buildings, Towns, Book, Carriers) = ([.. buildings], towns, book, carriers);
         _rows = [.. Enum.GetValues<Piece>().Select(piece => book.SingleOrDefault(row => row.Piece == piece))];
         FoodChain = BestChain();
     }
@@ -56,6 +58,8 @@ public sealed class PeopleKind
     public IReadOnlyList<BuildingType> Buildings { get; }
 
     public IReadOnlyList<string> Towns { get; }
+
+    public IReadOnlyList<CarrierType> Carriers { get; }
 
     /// <summary>What they can find alone. A piece that is not here comes only from another city.</summary>
     public IReadOnlyList<BookRow> Book { get; }

@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Work;
 
@@ -37,18 +38,29 @@ internal sealed class Ledger
 
     public void Add(Errand errand, Hands hands)
     {
+        if (errand.By != 0)
+        {
+            _claims[errand.By] = Claims(errand.By) + 1;
+        }
+        if (errand.Kind == ErrandKind.Park)
+        {
+            return;
+        }
         if (errand.Kind is not (ErrandKind.Haul or ErrandKind.Eat or ErrandKind.Dress))
         {
             _claims[errand.To] = Claims(errand.To) + 1;
             return;
         }
-        var carried = hands.Holds(errand.Good);
+        // The hands take all in one movement. A cart gets its load in several ones, and the rest still lies there.
+        var byCart = errand.By != 0;
+        var carried = byCart ? Storage.Held(_world, new(errand.By), errand.Good) : hands.Holds(errand.Good);
+        var isLoading = errand.From != 0 && (byCart || carried == 0);
         var coming = (errand.To, errand.Good);
-        _coming[coming] = _coming.GetValueOrDefault(coming) + (carried > 0 ? carried : errand.Amount);
-        if (carried == 0 && errand.From != 0)
+        _coming[coming] = _coming.GetValueOrDefault(coming) + (carried > 0 && !isLoading ? carried : errand.Amount);
+        if (isLoading)
         {
             var leaving = (errand.From, errand.Good);
-            _leaving[leaving] = _leaving.GetValueOrDefault(leaving) + errand.Amount;
+            _leaving[leaving] = _leaving.GetValueOrDefault(leaving) + Math.Max(0, errand.Amount - (byCart ? carried : 0));
         }
     }
 
@@ -61,10 +73,11 @@ internal sealed class Ledger
     /// <summary>The units that nobody else takes.</summary>
     public int Available(Entity from, Good good)
     {
-        var there = _world.TryGet<Pile>(from, out var pile)
-            ? (pile.Good == good ? pile.Amount : 0)
-            : _world.TryGet<Stock>(from, out var stock) ? stock.Held[good] : 0;
-        return there - _leaving.GetValueOrDefault((from.Id, good));
+        if (_world.TryGet<Carrier>(from, out var carrier) && (carrier.Leader != 0 || Claims(from.Id) > 0))
+        {
+            return 0;
+        }
+        return Storage.Held(_world, from, good) - _leaving.GetValueOrDefault((from.Id, good));
     }
 
     /// <summary>The room that nobody else fills. The tools of the workers at work keep their place.</summary>

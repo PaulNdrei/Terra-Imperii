@@ -13,6 +13,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 
 namespace Terra.Play.Direct;
 
@@ -32,7 +33,7 @@ public sealed record Hand(IReadOnlyList<Choice> Choices, string Why, bool IsSure
 /// Looks at the things around a body under direct control. The thing in front comes first. The rules say what is
 /// possible, so the key never offers more than they allow.
 /// </summary>
-public sealed class Handwork(World world, Texts texts, int person)
+public sealed partial class Handwork(World world, Texts texts, int person)
 {
     // In millimetres, from the foot of a tree that falls.
     private const int Fall = 4_000;
@@ -65,12 +66,13 @@ public sealed class Handwork(World world, Texts texts, int person)
         (_at, _why, _isFull, _tip) = (at, "", false, "");
         _lacks = Hands.HasTool ? null : _lacks;
         _choices.Clear();
+        _led = Carriers.Led(world, _me);
         var around = Around(front).ToArray();
         _body.Look(at, around);
         _choices.AddRange(_body.Urgent);
         foreach (var thing in around)
         {
-            if (Reach.At(world, at, thing))
+            if (Reach.At(world, at, thing) || IsAtPoles(thing))
             {
                 See(thing);
             }
@@ -98,6 +100,10 @@ public sealed class Handwork(World world, Texts texts, int person)
         if (hands.Tool != Good.None)
         {
             _choices.Add(new(Act.Drop(hands.Tool, 1), texts["hand.drop", MyTool()]));
+        }
+        if (_led != null)
+        {
+            _choices.Add(new(Act.LetGo(), texts["hand.let-go"]));
         }
         if (_body.Ground is { } ground)
         {
@@ -157,6 +163,10 @@ public sealed class Handwork(World world, Texts texts, int person)
             // Who lays the axe down wants the log, not the axe again.
             Add(entity, pile.Good == Good.Tool ? Seen : 0);
         }
+        foreach (var cart in FreeCarts)
+        {
+            Add(cart);
+        }
         foreach (var (entity, _) in world.Ours<Plot>())
         {
             Add(entity);
@@ -175,7 +185,15 @@ public sealed class Handwork(World world, Texts texts, int person)
 
     private void See(Entity thing)
     {
-        if (world.TryGet<Tree>(thing, out _))
+        if (_led is { } cart)
+        {
+            Move(cart, thing);
+        }
+        else if (world.TryGet<Carrier>(thing, out var carrier))
+        {
+            See(thing, carrier);
+        }
+        else if (world.TryGet<Tree>(thing, out _))
         {
             Offer(Act.Work(Deed.Chop, thing), WithTool("hand.Chop", BuildingType.WoodCamp));
         }
@@ -202,7 +220,7 @@ public sealed class Handwork(World world, Texts texts, int person)
         var isReady = Storage.IsReady(world, thing);
         if (hands.Load != Good.None)
         {
-            Put(thing, building, hands);
+            Put(thing, building, hands.Load, hands.Amount);
         }
         if (isReady && kind.NeedsTool && !hands.HasTool && world.Get<Stock>(thing).Held[Good.Tool] > 0)
         {
@@ -266,17 +284,17 @@ public sealed class Handwork(World world, Texts texts, int person)
     private bool IsForSoldier(Entity thing, Good good) =>
         GoodKinds.IsArm(good) && Storage.IsReady(world, thing) && Storage.Limit(world, thing, good) > 0;
 
-    private void Put(Entity thing, Building building, Hands hands)
+    private void Put(Entity thing, Building building, Good good, int amount)
     {
-        var fits = Math.Min(hands.Amount, Storage.Room(world, thing, hands.Load));
-        var load = texts[$"good.{hands.Load}"];
-        var why = fits > 0 ? null : Storage.Limit(world, thing, hands.Load) > 0
+        var fits = Math.Min(amount, Storage.Room(world, thing, good));
+        var load = texts[$"good.{good}"];
+        var why = fits > 0 ? null : Storage.Limit(world, thing, good) > 0
             ? texts["hand.no-room", BuildingWords.Name(world, texts, building), load]
             : texts["hand.no-use", BuildingWords.Name(world, texts, building), load];
         var words = Storage.IsStore(world, thing)
-            ? texts["hand.store", Units(hands.Load, fits)]
-            : texts["hand.put", Units(hands.Load, fits), texts.In(building.Builders)[$"to.{building.Type}"]];
-        Offer(Act.Put(thing, hands.Load, All), words, why);
+            ? texts["hand.store", Units(good, fits)]
+            : texts["hand.put", Units(good, fits), texts.In(building.Builders)[$"to.{building.Type}"]];
+        Offer(Act.Put(thing, good, All), words, why);
     }
 
     private void Take(Entity from, Good good)
@@ -321,7 +339,8 @@ public sealed class Handwork(World world, Texts texts, int person)
             return;
         }
         _isFull |= refusal == Refusal.HandsFull && _choices.Count == 0 && _why.Length == 0;
-        Explain(why ?? (refusal == Refusal.HandsFull ? texts["hand.full", PersonWords.Hands(world, texts, person)] : texts[$"refusal.{refusal}"]));
+        Explain(why ?? (refusal != Refusal.HandsFull ? texts[$"refusal.{refusal}"]
+            : _led is { } cart ? CartFull(cart) : texts["hand.full", PersonWords.Hands(world, texts, person)]));
     }
 
     // Only the first reason counts: it is about the thing in front.
@@ -343,48 +362,7 @@ public sealed class Handwork(World world, Texts texts, int person)
         return texts["hand.slow", texts[key], texts[$"tool.{home}"]];
     }
 
-    // The nearest place with a tool for this work: its own workplace, or a store.
-    private string WhereIs(BuildingType home)
-    {
-        var place = world.Ours<Building>()
-            .Where(item => (item.Component.Type == home || Storage.IsStore(world, item.Entity)) && Storage.IsReady(world, item.Entity)
-                && world.TryGet<Stock>(item.Entity, out var stock) && stock.Held[Good.Tool] > 0)
-            .Select(item => (item.Component.Type, Far: Apart(item.Component.Entrance.Center)))
-            .OrderBy(item => item.Far).Take(1).ToArray();
-        return place is [var (type, far)] ? texts["hand.tool-at", texts[$"tool.{home}"], texts[$"in.{type}"], far] : "";
-    }
-
     private static bool IsFood(Good good) => Needs.FoodIn(good) > 0;
-
-    // All work of a building starts at its door, but the wall can be nearer.
-    private string ToDoor()
-    {
-        var here = Cell.Of(_at);
-        if (world.TryGet<Resident>(_me, out var resident) && world.TryGet<Building>(new(resident.Home), out var home) && home.Covers(here))
-        {
-            // The body is in the own room. There is no door to look for.
-            return "";
-        }
-        foreach (var (entity, building) in world.Ours<Building>())
-        {
-            var isUseful = !building.Kind.Open && (building.Kind.Jobs > 0 || Storage.IsStore(world, entity) || !Storage.IsReady(world, entity) || _body.IsMine(entity));
-            if (isUseful && building.Cells().Any(cell => Apart(cell) < Seen))
-            {
-                return texts[building.Type == BuildingType.Well ? "hand.closer" : "hand.to-door"];
-            }
-        }
-        return "";
-    }
-
-    // From the body to the edge of the cell, in metres.
-    private float Apart(Cell cell)
-    {
-        const int half = Land.CellSize / 2;
-        var (x, z) = (Math.Max(0, Math.Abs(cell.Center.X - _at.X) - half), Math.Max(0, Math.Abs(cell.Center.Z - _at.Z) - half));
-        return new Vector2(x, z).Length() / 1000;
-    }
-
-    private int Apart(Position to) => (int)(new Vector2(to.X - _at.X, to.Z - _at.Z).Length() / 1000);
 
     private string MyTool() => Hands.HasShield ? Units(Hands.Tool, 1) : texts[$"tool.{PersonWords.ToolOf(world, person)?.ToString() ?? "any"}"];
 

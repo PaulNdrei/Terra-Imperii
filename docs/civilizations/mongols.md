@@ -38,7 +38,7 @@ William of Rubruck, a monk, lived among them in 1253-1255. He did not like all t
 
 ## 3. Food and work
 
-**Herds:** horses, sheep, goats, oxen, camels [1]. **Crops at the camp:** none. Yaks and oxen pull the great homes, camels the chests [1]. Lords have villages in the south that send millet and flour. Poor people trade sheep and skins for grain [1]. The bones of the time show that many people ate much millet [6]. **Hunt:** a great ring of riders closes around the game. Marmots, hares, gazelles [1]. **Water:** rivers and wells\*. **Tools:** knives, wool shears\*, ropes of wool and horse hair, needles with thread of sinew [1].
+**Herds:** horses, sheep, goats, oxen, yaks, camels. Yaks and oxen pull the great homes, camels the chests [1]. **Crops at the camp:** none. Lords have villages in the south that send millet and flour. Poor people trade sheep and skins for grain [1]. The bones of the time show that many people ate much millet [6]. **Hunt:** a great ring of riders closes around the game. Marmots, hares, gazelles [1]. **Water:** rivers and wells\*. **Tools:** knives, wool shears\*, ropes of wool and horse hair, needles with thread of sinew [1].
 
 **Dishes.** Summer: milk, and kumis (sour mare's milk). Winter: dried curd in hot water, dried meat, a little millet [1].
 
@@ -56,7 +56,7 @@ William of Rubruck, a monk, lived among them in 1253-1255. He did not like all t
 4. **Winter food from milk:** curd as hard as stone, kept in bags [1].
 5. **Peace for many beliefs:** monks, mullahs and priests spoke before the khan, side by side [1].
 
-**Learned from others:** letters from the Uighurs [1]; tiles, kilns and heated benches in the city from China [4]; gold work from many lands. Chinese builders worked their great war machines [11].
+**Learned from others:** letters from the Uighurs [1]; tiles, kilns and heated benches in the city from China [4]; gold and silver work from foreign smiths, such as the one from Paris [1]. Chinese builders worked their great war machines [11].
 
 **What they never had, and what they did instead**
 
@@ -119,7 +119,7 @@ The Jin of north China fell before 1235 [2]. The war with the Song of the south 
 
 ## 9. Mistakes to avoid
 
-- **No wild barbarians.** They had law, letters, a post, schools of craftsmen and many beliefs. No growling, no raw meat under the saddle.
+- **No wild barbarians.** They had law, letters, a post, workshops and many beliefs. No growling, no raw meat under the saddle.
 - **No angels of peace.** They destroyed great cities. A people can be clever and cruel, as Rome was.
 - No fields and no stone houses in the camp.
 - Not each home stands on a cart. Most common ones are packed\*.

@@ -35,8 +35,9 @@ public sealed class GoalTests
         _town.Building(BuildingType.Well, 4, 4);
         var quarry = _town.Site(BuildingType.Quarry, 40, 40);
         Assert.Equal(("Mill", null), Next());
-        AddFood();
-        Assert.Equal(("Quarry", null), Next());
+        _town.Building(BuildingType.Mill, 4, 12);
+        _town.Building(BuildingType.Bakery, 4, 20);
+        Assert.Equal(("Quarry", "Mill"), Next());
 
         // The good news comes once, also for a goal that waited before.
         World.Remove<Site>(quarry);

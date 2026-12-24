@@ -11,7 +11,7 @@ const vec3 MOSS = vec3(0.31, 0.39, 0.17);
 const vec3 LITTER = vec3(0.42, 0.36, 0.21);
 const vec3 SAND = vec3(0.92, 0.80, 0.56);
 const vec3 WET = vec3(0.68, 0.56, 0.37);
-const vec3 BED = vec3(0.47, 0.50, 0.36);
+const vec3 BED = vec3(0.53, 0.47, 0.32);
 
 // The middle of the piece and the distance where it gets half the corners. With 0, it never does.
 instance uniform vec4 change_at = vec4(0.0);
@@ -106,7 +106,7 @@ void fragment() {
 	float bank = 1.0 - smoothstep(1.2, 5.5, ground.b * 16.0 + brush * 4.0);
 	color = mix(color, mix(earth_color, SAND, max(beach, 0.35)), bank * 0.75);
 	color = mix(color, mix(BED, WET, beach), smoothstep(-0.16, 0.05, dry_depth + brush * 0.08));
-	color = mix(color, vec3(0.16, 0.42, 0.42), smoothstep(0.2, 5.0, dry_depth) * 0.9);
+	color = mix(color, vec3(0.20, 0.38, 0.34), smoothstep(0.2, 5.0, dry_depth) * 0.9);
 
 	float white = snow(up.y, place.y, small.r * 0.25 + middle.b * 0.4 + wide.r * 0.35) * (1.0 - smoothstep(0.35, 0.8, forest) * 0.6);
 	white *= 1.0 - path * 0.55;
@@ -120,6 +120,8 @@ void fragment() {
 	vec3 face = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
 	face *= dot(face, NORMAL) < 0.0 ? -1.0 : 1.0;
 	NORMAL = normalize(mix(normal, face, 0.30 * (1.0 - smoothstep(60.0, 190.0, far))));
+	// The bed goes down in one step beside a ford. A low sun would draw a bright line there, across the whole river.
+	NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), smoothstep(-0.1, 0.25, dry_depth) * 0.9));
 
 	vec3 paint = painted(color);
 	ALBEDO = seen(paint);

@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Shell;
 using Terra.Sim.Terrain;
 
 namespace Terra.Game.Land;
@@ -27,6 +28,8 @@ internal sealed partial class GroundCover : Node3D
     private readonly IReadOnlyList<PlantedTree> _country;
     private readonly ShaderMaterial[] _painted;
     private readonly DetailWatch _watch;
+    private readonly IReadOnlyList<Vector2> _flow;
+    private bool _isRich = true;
     private readonly IReadOnlyDictionary<PlantKind, DetailShape[][]> _shapes;
     private readonly Dictionary<int, Node3D> _tiles = [];
     private readonly Dictionary<int, Vector3[]> _flowers = [];
@@ -35,6 +38,7 @@ internal sealed partial class GroundCover : Node3D
     private float[] _cleared;
     private float[] _wood;
     private ImageTexture? _picture;
+    private ImageTexture? _foam;
     private IReadOnlyList<PlantedTree> _trees;
     private IReadOnlyList<PlantedTree>? _newTrees;
     private Task<Cover>? _work;
@@ -47,10 +51,11 @@ internal sealed partial class GroundCover : Node3D
     /// <param name="painted">The materials that show the wood on the ground.</param>
     /// <param name="watch">It gives the camera to the plants.</param>
     /// <param name="shapes">The shapes of the plants: see <see cref="Undergrowth.Shapes"/>.</param>
+    /// <param name="flow">The direction of the river at each corner. The foam of a stone follows it.</param>
     public GroundCover(
-        Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, ShaderMaterial[] painted, DetailWatch watch, IReadOnlyDictionary<PlantKind, DetailShape[][]> shapes)
+        Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, ShaderMaterial[] painted, DetailWatch watch, IReadOnlyDictionary<PlantKind, DetailShape[][]> shapes, IReadOnlyList<Vector2> flow)
     {
-        (_relief, _kinds, _country, _painted, _watch, _shapes, _trees) = (relief, kinds, country, painted, watch, shapes, trees);
+        (_relief, _kinds, _country, _painted, _watch, _shapes, _trees, _flow) = (relief, kinds, country, painted, watch, shapes, trees, flow);
         _cleared = new float[relief.Size * relief.Size];
         _wood = new float[relief.Size * relief.Size];
     }
@@ -59,13 +64,15 @@ internal sealed partial class GroundCover : Node3D
     private void Begin()
     {
         var size = _relief.Size;
-        var first = Find(_relief, _kinds, [.. _newTrees ?? _trees, .. _country], _wood, _cleared, [.. _newAreas], true);
+        var first = Find(_relief, _kinds, [.. _newTrees ?? _trees, .. _country], _wood, _cleared, [.. _newAreas], _flow, true);
         (_wood, _cleared, _trees, _newTrees) = (first.Wood, first.Cleared, _newTrees ?? _trees, null);
         _newAreas.Clear();
         _picture = ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgba8, first.Picture));
+        _foam = ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.R8, first.Foam));
         foreach (var material in _painted)
         {
             material.SetShaderParameter("wood_map", _picture);
+            material.SetShaderParameter("foam_map", _foam);
             material.SetShaderParameter("wood_change", 1f);
         }
         foreach (var (tile, found) in first.Tiles)
@@ -88,6 +95,14 @@ internal sealed partial class GroundCover : Node3D
 
     public override void _Process(double delta)
     {
+        if (_isRich != Picture.Details.HasLivingWater)
+        {
+            _isRich = Picture.Details.HasLivingWater;
+            foreach (var tile in _tiles.Values)
+            {
+                Undergrowth.ShowRich(tile, _isRich);
+            }
+        }
         if (_picture is null)
         {
             Begin();
@@ -115,10 +130,10 @@ internal sealed partial class GroundCover : Node3D
             _trees = _newTrees ?? _trees;
             PlantedTree[] trees = [.. _trees, .. _country];
             Vector2[][] areas = [.. _newAreas];
-            var (relief, kinds, wood, cleared) = (_relief, _kinds, _wood, _cleared);
+            var (relief, kinds, wood, cleared, flow) = (_relief, _kinds, _wood, _cleared, _flow);
             _newTrees = null;
             _newAreas.Clear();
-            _work = Task.Run(() => Find(relief, kinds, trees, wood, cleared, areas, false));
+            _work = Task.Run(() => Find(relief, kinds, trees, wood, cleared, areas, flow, false));
         }
     }
 
@@ -132,6 +147,7 @@ internal sealed partial class GroundCover : Node3D
             material.SetShaderParameter("wood_change", 0f);
         }
         _picture!.Update(Image.CreateFromData(_relief.Size, _relief.Size, false, Image.Format.Rgba8, cover.Picture));
+        _foam!.Update(Image.CreateFromData(_relief.Size, _relief.Size, false, Image.Format.R8, cover.Foam));
         foreach (var tile in cover.Tiles)
         {
             _toPlant.Enqueue(tile);
@@ -150,10 +166,11 @@ internal sealed partial class GroundCover : Node3D
             _flowers[tile] = flowers;
         }
         AddChild(_tiles[tile] = Undergrowth.Plant(plants, _shapes, _watch));
+        Undergrowth.ShowRich(_tiles[tile], _isRich);
     }
 
     // This runs in a thread. It only reads its input, and it makes new lists.
-    private static Cover Find(Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, float[] before, float[] clearedBefore, Vector2[][] areas, bool all)
+    private static Cover Find(Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, float[] before, float[] clearedBefore, Vector2[][] areas, IReadOnlyList<Vector2> flow, bool all)
     {
         var size = relief.Size;
         var wood = new float[size * size];
@@ -191,7 +208,8 @@ internal sealed partial class GroundCover : Node3D
             .Where(tile => all || IsDifferent(relief, Undergrowth.Area(tile % side, tile / side).Grow(Undergrowth.BushReach + Undergrowth.Outside), before, wood, clearedBefore, cleared))
             .Select(tile => (tile, Undergrowth.Find(relief, kinds, wood, cleared, tile % side, tile / side)))
             .ToList();
-        return new(wood, cleared, picture, tiles);
+        // The foam goes away together with its stone.
+        return new(wood, cleared, picture, [.. Foam(relief, cleared, flow).Select(Byte)], tiles);
     }
 
     /// <summary>1 on a cleared place, and softly less beside it, where feet and tools wear the grass down.</summary>
@@ -206,6 +224,19 @@ internal sealed partial class GroundCover : Node3D
             worn[i] = Mathf.Max(Mathf.Min(worn[i] * 1.5f, MostWorn), cleared[i]);
         }
         return worn;
+    }
+
+    /// <summary>The foam of all stones that still stand in the river.</summary>
+    internal static float[] Foam(Relief relief, float[] cleared, IReadOnlyList<Vector2> flow)
+    {
+        var foam = new float[relief.Size * relief.Size];
+        foreach (var stone in Undergrowth.StonesLeft(relief, cleared))
+        {
+            var at = (new Vector2(stone.Place.X, stone.Place.Z) / Relief.Cell) + new Vector2(Relief.Border, Relief.Border);
+            var corner = (Mathf.RoundToInt(at.Y) * relief.Size) + Mathf.RoundToInt(at.X);
+            WaterShapes.Stir(foam, relief.Size, at, ((stone.Size * 0.8f) + 0.6f) / Relief.Cell, flow[corner]);
+        }
+        return foam;
     }
 
     private static bool IsDifferent(Relief relief, Rect2 area, float[] woodBefore, float[] wood, float[] clearedBefore, float[] cleared)
@@ -253,5 +284,5 @@ internal sealed partial class GroundCover : Node3D
     }
 
     private sealed record Cover(
-        float[] Wood, float[] Cleared, byte[] Picture, List<(int Tile, List<(PlantKind Kind, Copy Copy)> Plants)> Tiles);
+        float[] Wood, float[] Cleared, byte[] Picture, byte[] Foam, List<(int Tile, List<(PlantKind Kind, Copy Copy)> Plants)> Tiles);
 }

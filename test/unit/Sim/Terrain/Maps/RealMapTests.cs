@@ -22,16 +22,6 @@ public sealed class RealMapTests
     [Fact]
     public void The_game_has_its_five_real_places() => Assert.Equal(["alexandria", "athens", "carthage", "latium", "naples"], NewGame.Maps);
 
-    [Theory]
-    [MemberData(nameof(Names))]
-    public void A_land_tells_its_place_by_its_shape(string name) => Assert.Equal(name, NewGame.MapOf(LandOf(name)));
-
-    [Theory]
-    [InlineData(2)]
-    [InlineData(12)]
-    public void A_new_land_is_no_real_place(ulong seed) =>
-        Assert.Null(NewGame.MapOf(NewGame.Create(GameChoices.Land(seed), []).All<Land>().Single().Component));
-
     [Fact]
     public void An_unknown_name_says_which_maps_there_are() =>
         Assert.Contains("carthage, latium", Assert.Throws<ArgumentException>(() => NewGame.Create(GameChoices.At("atlantis"), [])).Message);

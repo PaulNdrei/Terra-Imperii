@@ -28,7 +28,7 @@ internal abstract partial class MenuLayer
         var rows = Style.Quiet(new GridContainer { Columns = KeyColumns });
         rows.AddThemeConstantOverride("h_separation", 12);
         rows.AddThemeConstantOverride("v_separation", 5);
-        foreach (var action in KeyActions.All.Where(action => action.Group == _keyGroup))
+        foreach (var action in KeyActions.All.Where(action => action.Group == _keyGroup && IsShown(action)))
         {
             var key = action == waiting ? Texts["keys.press"] : Texts.KeyOf(action);
             rows.AddChild(new KeyRow(action, Texts[action.Words], key, action == waiting, KeyRowWidth, () => Go(() => ShowKeys(action))) { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
@@ -78,7 +78,7 @@ internal abstract partial class MenuLayer
             Say(IsFixed(name) ? Texts["keys.not-free", Texts.NameOf(name)] : Texts["keys.not-known"]);
             return;
         }
-        if (Keyboard.Choice.Swap(action, name) is { Go.Count: > 0 } swap)
+        if (Keyboard.Choice.Swap(action, name) is var swap && swap.Go.Any(IsShown))
         {
             Go(() => AskSwap(action, name, swap));
             return;
@@ -86,12 +86,15 @@ internal abstract partial class MenuLayer
         TakeKey(action, name);
     }
 
+    // An action of another people still swaps its key, but this player cannot see it.
+    private static bool IsShown(KeyAction action) => KeyActions.IsFor(action, Texts.People);
+
     private static bool IsFixed(string name) => name is "Left" or "Right" or "Up" or "Down" || name.StartsWith("Key", StringComparison.Ordinal);
 
     private void AskSwap(KeyAction action, string name, KeySwap swap)
     {
         _asked = action;
-        string Names(IEnumerable<KeyAction> actions) => string.Join(", ", actions.Select(item => Texts[item.Words]));
+        string Names(IEnumerable<KeyAction> actions) => string.Join(", ", actions.Where(IsShown).Select(item => Texts[item.Words]));
         Label Line(string text, Color? color = null) => Style.Paragraph(text, ChoiceWidth, 16, color);
         var (key, old) = (Texts.NameOf(name), Texts.KeyOf(action));
         Page(

@@ -13,11 +13,8 @@ public static class NewGame
     /// <summary>The names of the maps of real places, for <see cref="GameChoices.Place"/>.</summary>
     public static IReadOnlyList<string> Maps => RealMap.Names;
 
-    /// <summary>
-    /// The name of the real place of a land, or null for a new land. An old save does not know the name, but the
-    /// shape tells it.
-    /// </summary>
-    public static string? MapOf(Land land) => RealMap.Names.FirstOrDefault(name => RealMap.Load(name).Fits(land));
+    /// <summary>The name of the real place that this land shows, or null. A game from before the choices does not know it.</summary>
+    public static string? MapOf(Land land) => RealMap.NameOf(land);
 
     /// <summary>
     /// A world with its land and its first village, and with a neighbor if somebody chose one. The choices decide all of

@@ -81,7 +81,6 @@ def _around(b):
     goods.jar(b, -2.05, -0.2, 0.02, 0.62, fill=p.WATER)
     goods.jar(b, -2.1, 0.45, 0.02, 0.5, lid=True)
     goods.bucket(b, 1.35, -1.35, Z, 0.34)
-    # A carrying pole leans between two buckets on the ground.
     goods.bucket(b, 1.95, -0.75, 0.02, 0.36, fill=p.SOOT)
     # A trough of stone for the ox.
     with b.placed(2.15, 0.75, 0.02, turn=90):

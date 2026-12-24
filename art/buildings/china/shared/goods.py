@@ -219,7 +219,7 @@ def flames(part, x, y, z, size=0.4):
         part.lathe(x + math.cos(a) * size * 0.16, y + math.sin(a) * size * 0.16, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
 
 
-def stove(part, flame, x, y, z, length=1.9, deep=0.85, h=0.62, turn=0.0, pots=2, chimney=1.5, smooth_end=True):
+def stove(part, flame, x, y, z, length=1.9, deep=0.85, h=0.62, turn=0.0, pots=2, chimney=1.5):
     """The clay stove (zao): a long block with a mouth at its front, holes for pots on it, and a chimney at the end.
 
     It lies along x, its mouth looks to -x. The cook stands before its long side (-y).
@@ -250,10 +250,16 @@ def stove(part, flame, x, y, z, length=1.9, deep=0.85, h=0.62, turn=0.0, pots=2,
         before, fire.frame = fire.frame, part.frame
         flames(fire, front + 0.13, 0, 0.05, 0.42)
         fire.frame = before
-        places = [front + 0.55 + (length - 1.05 - 0.25 * bool(chimney)) * k / max(1, pots - 1) for k in range(pots)]
+        first, last = front + 0.42, length / 2 - (0.64 if chimney else 0.5)
+        places = [first + (last - first) * k / max(1, pots - 1) for k in range(pots)]
         for u in places:
             part.lathe(u, 0, h + 0.06, [(0.3, 0), (0.33, 0.07), (0.3, 0.08)], p.IRON, sides=9, smooth=False, top=False)
         return places, h + 0.14
+
+
+def pot(part, x, y, top, fill):
+    """An iron pot that hangs in a ring of the stove. top is the height that `stove` returns."""
+    vat(part, x, y, top - 0.08, 0.34, 0.24, p.IRON, fill=fill)
 
 
 def steamer(part, x, y, z, layers=3, r=0.32, lid=True, buns=True):
@@ -289,19 +295,19 @@ def quern(part, x, y, z, turn=0.0, r=0.42):
         part.rod((0, -r * 0.78, 0.84), (0, -r * 0.78, 1.08), 0.03, p.PALE_WOOD, sides=6)
 
 
-def trip_hammer(part, x, y, z, turn=0.0):
+def trip_hammer(part, x, y, z, turn=0.0, fill=p.MILLET[2]):
     """A beam with a hammer of stone at one end. A person steps on the other end, and it falls into the mortar.
 
     The person stands at -x, the mortar is at +x.
     """
     with part.placed(x, y, z, turn=turn):
         part.lathe(1.05, 0, 0, [(0.36, 0), (0.38, 0.28), (0.27, 0.3), (0.13, 0.12)], p.STONE, sides=9, smooth=False, top=False)
-        disc(part, 1.05, 0, 0.17, 0.2, p.MILLET[2], 8)
+        disc(part, 1.05, 0, 0.17, 0.2, fill, 8)
         for side in (-1, 1):
             part.box(-0.05, side * 0.2, 0, 0.2, 0.12, 0.42, p.DARK_WOOD, bevel=0.0)
         part.rod((-0.05, -0.27, 0.34), (-0.05, 0.27, 0.34), 0.04, p.WOOD, sides=6)
         part.beam((-1.05, 0, 0.13), (1.22, 0, 0.61), 0.15, 0.12, p.WOOD)
-        part.rod((1.05, 0, 0.62), (1.05, 0, 0.28), 0.09, p.STONE[0], sides=7)
+        part.rod((1.05, 0, 0.57), (1.05, 0, 0.28), 0.09, p.STONE[0], sides=7)
         # Two posts with a bar, to hold on.
         for side in (-1, 1):
             part.box(-0.62, side * 0.4, 0, 0.09, 0.09, 1.0, p.WOOD, bevel=0.0)
@@ -320,7 +326,7 @@ def fan(part, x, y, z, turn=0.0):
         part.box(1.056, 0, 0.72, 0.02, 0.4, 0.38, p.SOOT, bevel=0.0, bottom=True)
         part.box(0.45, 0, 1.15, 0.38, 0.38, 0.32, p.WOOD, bevel=0.0, taper=1.55)
         part.face([(0.2, -0.24, 1.478), (0.7, -0.24, 1.478), (0.7, 0.24, 1.478), (0.2, 0.24, 1.478)], p.MILLET[0])
-        part.box(0.45, -0.3, 0.52, 0.3, 0.16, 0.12, p.PALE_WOOD, bevel=0.0, bottom=True)
+        part.box(0.45, -0.3, 0.52, 0.3, 0.16, 0.2, p.PALE_WOOD, bevel=0.0, bottom=True)
         part.rod((-0.3, -0.25, 0.92), (-0.3, -0.4, 0.92), 0.035, p.IRON, sides=6)
         part.beam((-0.3, -0.38, 0.92), (-0.13, -0.38, 1.08), 0.05, 0.04, p.IRON, up=(0, 1, 0))
         part.rod((-0.13, -0.38, 1.08), (-0.13, -0.56, 1.08), 0.03, p.PALE_WOOD, sides=6)
@@ -361,7 +367,7 @@ def firewood(part, x, y, z, length=0.8, across=5, rows=3, turn=0.0):
 def bucket(part, x, y, z, size=0.36, fill=p.WATER, handle=True):
     s = size
     part.lathe(x, y, z, [(0.38 * s, 0), (0.48 * s, 0.85 * s)], p.PALE_WOOD, sides=9, smooth=False, top=False)
-    part.lathe(x, y, z + 0.3 * s, [(0.43 * s, 0), (0.455 * s, 0.1 * s)], p.IRON, sides=9, smooth=False, top=False)
+    part.lathe(x, y, z + 0.3 * s, [(0.41 * s, 0), (0.425 * s, 0), (0.437 * s, 0.1 * s), (0.42 * s, 0.1 * s)], p.IRON, sides=9, smooth=False, top=False)
     disc(part, x, y, z + 0.66 * s, 0.45 * s, fill, 9)
     if handle:
         for side in (-1, 1):

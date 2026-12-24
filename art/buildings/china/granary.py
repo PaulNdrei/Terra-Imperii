@@ -75,7 +75,7 @@ def _stairs(b):
 
 
 def _front(b):
-    # The hatch: a frame, a door that hangs open, and a beam with a rope to lift the baskets.
+    # The hatch: a frame, and a door that hangs open.
     y, z = Y0, F + 1.65
     for x in (-0.55, 0.55):
         b.box(x, y + 0.03, z, 0.13, 0.18, 0.86, p.DARK_WOOD, bevel=0.0, bottom=True)
@@ -85,6 +85,12 @@ def _front(b):
         b.box(0.5, 0, 0, 0.96, 0.05, 0.8, p.WOOD, bevel=0.0, bottom=True)
         for h in (0.1, 0.6):
             b.box(0.5, 0.04, h, 0.9, 0.05, 0.09, p.DARK_WOOD, bevel=0.0, bottom=True)
+    # A beam beside the hatch, with a rope to lift the baskets.
+    b.beam((0.85, y + 0.1, F + 2.07), (0.85, y - 1.05, F + 2.07), 0.1, 0.1, p.WOOD)
+    b.beam((0.85, y - 0.92, F + 1.18), (0.85, y - 0.92, F + 2.06), 0.03, 0.03, p.HEMP, up=(0, 1, 0), ends=False)
+    goods.basket(b, 0.85, y - 0.92, F + 0.65, 0.42, fill=p.MILLET[0])
+    for side in (-1, 1):
+        b.beam((0.85 + side * 0.19, y - 0.92, F + 0.83), (0.85, y - 0.92, F + 1.21), 0.03, 0.03, p.HEMP, up=(0, 1, 0), ends=False)
     # Three holes with boards that slide up. Grain runs into a basket.
     for n, x in enumerate((-0.75, 0.0, 0.75)):
         for side in (-0.23, 0.23):

@@ -93,9 +93,9 @@ def _pigsty(b):
 
 def _rooms(i, flame):
     # The stove stands in the right room, with its mouth to the back wall.
-    places, top = goods.stove(i, flame, 3.45, 1.0, F, length=1.7, deep=0.8, turn=-90, pots=2, chimney=0.7)
-    goods.steamer(i, 3.45, 1.3, top + F, 2, 0.27)
-    goods.vat(i, 3.45, 0.7, top + F - 0.06, 0.24, 0.2, p.IRON, fill=p.MILLET[1])
+    places, top = goods.stove(i, flame, 3.45, 1.0, F, length=1.8, deep=0.8, turn=-90, pots=2, chimney=0.7)
+    goods.steamer(i, 3.45, 1.0 - places[0], top + F, 2, 0.32)
+    goods.pot(i, 3.45, 1.0 - places[1], top + F, p.MILLET[1])
     goods.jar(i, 3.6, 3.65, F, 0.75, lid=True)
     goods.vat(i, 2.75, 3.75, F, 0.32, 0.55, fill=p.WATER)
     goods.basket(i, 1.95, 3.75, F, 0.5, fill=p.LEAF)

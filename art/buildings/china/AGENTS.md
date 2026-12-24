@@ -19,6 +19,9 @@ Read `../AGENTS.md` first: the parts, the markers and the limits are the same. `
 - **Red** belongs on posts, beams and doors. Blue-green is for cloth and paint. Pots are gray, and good vessels are of bronze or lacquer.
 - **Never show** golden tiles, a wall of bricks, a tea house or porcelain with blue paint.
 
+- **Nothing grows or stands through a roof or a terrace.** Two blocks near each other keep their eaves apart. The trees of the shrine stand before its wall.
+- **A pot on the stove** comes from `goods.pot`, at a place that `goods.stove` returns. Then it hangs in its iron ring.
+
 ## Choices of an agent, not facts
 
 - **Court house:** 15 x 18 m. The handbook gives 20 x 26 m. It keeps the hall, the court, the kitchen at the gate and the watchtower. The tower has three roofs and is 8 m high, not 14 m. The pond is ours.

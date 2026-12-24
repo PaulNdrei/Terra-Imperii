@@ -1,4 +1,4 @@
-"""The shrine of the holy mountain: two pillars of stone guard the way, and behind a wall the hall stands before its rocks."""
+"""The shrine of the holy mountain: two pillars of stone guard the way, and behind a wall stands the hall."""
 
 import math
 
@@ -107,11 +107,12 @@ def _yard(b):
     # The post drum (jiangu) with its cloth, and the bells on the other side.
     _drum(b, 4.1, -2.5)
     _bells(b, -4.0, -2.4)
-    # Rocks from the mountain, and old pines that hold on to them.
-    for x, y, size in ((-5.35, -1.15, (1.25, 1.1, 1.9)), (-4.65, -1.2, (0.8, 0.7, 0.8)), (5.5, -0.75, (0.95, 0.9, 1.0)), (-5.6, 6.6, (1.1, 1.3, 2.3)), (5.6, 6.7, (1.0, 1.2, 1.7))):
+    # Before the wall, two old pines hold on to rocks from the mountain. There no roof is over them.
+    for x, y, size in ((-5.75, -5.7, (1.0, 0.9, 0.85)), (-4.35, -5.6, (0.7, 0.6, 0.6)), (5.75, -5.75, (0.9, 0.8, 1.0))):
         plants.rock(b, x, y, 0, size)
-    plants.pine(b, -5.5, -0.25, 0, 1.05)
-    plants.pine(b, 5.45, 0.1, 0, 1.2, seed=8)
+    plants.pine(b, -5.1, -6.2, 0, 0.85)
+    with b.placed(5.1, -6.2, 0, turn=180):
+        plants.pine(b, 0, 0, 0, 0.88, seed=8)
 
 
 def _drum(b, x, y):

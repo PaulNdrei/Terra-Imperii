@@ -30,7 +30,7 @@ STREET = [
     ("mountain-shrine", 1.0, 16.5, 0),
     ("courtyard-house", -18.5, 14.6, 0),
     ("steam-kitchen", 17.6, 9.6, 0),
-    ("farm-home", 32.5, 11.4, 0),
+    ("farm-home", 34.0, 11.4, 0),
     ("silkworm-house", -24.5, -8.4, 180),
     ("well", -12.6, -5.4, 180),
     ("granary", -1.6, -7.6, 180),

@@ -137,15 +137,15 @@ def lines(points, step, margin=0.25):
     return result
 
 
-def ridge(part, a, b, size=0.2, tall=0.3, ends=True):
-    """A thick ridge of stacked tiles. Its two ends rise, and discs close them."""
+def ridge(part, a, b, size=0.2, tall=0.3, ends=True, foot=0.1):
+    """A thick ridge of stacked tiles. Its two ends rise, and discs close them. The foot goes down between the slopes, so no light shines under it."""
     a, b = Vector(a), Vector(b)
     way = (b - a).normalized()
     count = max(1, round((b - a).length / 1.1))
     up, k = tall / 2, tall / 0.3
     for i in range(count):
         q, r = a + (b - a) * (i / count), a + (b - a) * ((i + 1) / count)
-        part.beam(q, r, size, tall, p.RIDGE, ends=False)
+        part.beam(q - Vector((0, 0, foot / 2)), r - Vector((0, 0, foot / 2)), size, tall + foot, p.RIDGE, ends=False)
         part.beam(q + Vector((0, 0, up + 0.03)), r + Vector((0, 0, up + 0.03)), size * 1.35, 0.07, p.TILES, ends=False)
     turn = math.degrees(math.atan2(way.y, way.x))
     for q, side in ((a, -1), (b, 1)):
@@ -154,7 +154,7 @@ def ridge(part, a, b, size=0.2, tall=0.3, ends=True):
                 part.box(side * 0.02, 0, -up - 0.02, 0.1, size * 1.45, tall + 0.1, p.RIDGE, bevel=0.0, bottom=True)
                 continue
             # The end grows to the outside like a fin.
-            fin = [(-0.55 * k, -up), (0.14, -up), (0.14, up + 0.24 * k), (0.02, up + 0.25 * k), (-0.16 * k, up + 0.12 * k), (-0.55 * k, up + 0.068)]
+            fin = [(-0.55 * k, -up - foot), (0.14, -up - foot), (0.14, up + 0.24 * k), (0.02, up + 0.25 * k), (-0.16 * k, up + 0.12 * k), (-0.55 * k, up + 0.068)]
             prism(part, [(x * side, z) for x, z in fin][::side], -size * 0.62, size * 0.62, p.RIDGE)
             with part.placed(side * 0.155, 0, 0.0, turn=90 * side):
                 for z in (-0.03 * k, 0.17 * k):
@@ -245,18 +245,8 @@ def hipped(part, x0, y0, x1, y1, z, rise, eave=0.8, fine=True, col=0.46, row=1.0
     if point and cap:
         part.lathe(p1[0], middle, top - 0.05, [(0.24, 0), (0.26, 0.14), (0.12, 0.2), (0.17, 0.34), (0.03, 0.52)], p.RIDGE, sides=7, smooth=False)
     elif not point:
-        ridge(part, (p1[0] - 0.25, middle, top + 0.08), (p2[0] + 0.25, middle, top + 0.08))
+        ridge(part, (p1[0] - 0.25, middle, top + 0.08), (p2[0] + 0.25, middle, top + 0.08), foot=0.13)
     return slopes
-
-
-def pent(part, x0, y0, x1, y1, z, pitch, eave=0.6, side=0.4, back=0.2, **style):
-    """One slope that falls to the front. z is its height over the front line."""
-    plane = Pitch((x0, y0), 90, pitch, z)
-    one = Slope(plane, [(x0 - side, y0 - eave), (x1 + side, y0 - eave), (x1 + side, y1 + back), (x0 - side, y1 + back)])
-    trim, tails = style.pop("trim", None), style.pop("tails", 0.62)
-    cover(part, one, **style)
-    deck(part, one, tails, trim)
-    return one
 
 
 def lantern(part, x, y, z, w=1.7, d=0.95, h=0.55, rise=0.42):

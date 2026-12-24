@@ -14,7 +14,8 @@ X, Y0, Y1 = 7.35, -8.85, 8.85
 F, UP = 0.13, 0.48  # the floors of the low rooms and of the hall
 TILE = dict(col=0.62, row=2.0)
 HALL = Hall(11.4, 4.6, 2.8, 1.75, z=UP, y=5.6, eave=1.0, side=0.6, bays=5, form="hip", tails=1.6, fine=False, **TILE)
-WING = Hall(6.6, 3.3, 2.5, 1.05, z=F, x=-5.5, y=-0.6, turn=90, eave=0.55, side=0.4, bays=3, fine=False, tails=1.8, wood=p.RED, **TILE)
+# The roof of the wing ends just before the eave of the hall.
+WING = Hall(5.7, 3.3, 2.5, 1.05, z=F, x=-5.5, y=-1.05, turn=90, eave=0.55, side=0.35, bays=3, fine=False, tails=1.8, wood=p.RED, **TILE)
 KITCHEN = Hall(5.6, 3.3, 2.5, 1.05, z=F, x=5.5, y=-5.85, turn=-90, eave=0.55, side=0.4, bays=2, fine=False, tails=1.8, wood=p.RED, **TILE)
 GATE = Hall(3.0, 1.7, 2.75, 0.62, z=0.0, y=Y0 + 0.55, eave=0.55, side=0.35, bays=1, fine=False, tails=0.6, crest=0.24, wood=p.RED, col=0.42, row=1.1)
 TOWER = Hall(3.4, 3.4, 2.75, 1.0, z=F, x=-5.4, y=-6.95, eave=0.6, bays=1, form="hip", fine=False)
@@ -36,7 +37,7 @@ def build(m):
     _side_rooms(m.interior, m.flame)
     m.marker("Door", 0, Y0 - 1.2, 0)
     m.work((5.05, -5.3, F, 90), (0.0, 4.35, UP, 180), (-4.75, -2.1, F, -90), (1.7, -0.6, 0.05, 90))
-    m.beds((-4.75, 6.65, UP), (4.75, 6.65, UP), (-6.1, 1.35, F))
+    m.beds((-4.75, 6.65, UP), (4.75, 6.65, UP), (-6.1, 0.45, F))
     m.marker("Store", 5.0, -7.75, F)
     _site(m)
 
@@ -50,7 +51,7 @@ def _court(b):
     # The free walls between the houses.
     lime = [(0.4, p.EARTH_FOOT), (9, p.LIME)]
     side = X - 0.15
-    for line in ([(-3.62, Y0 + 0.3), (-1.55, Y0 + 0.3)], [(1.55, Y0 + 0.3), (3.8, Y0 + 0.3)], [(side, -3.0), (side, Y1 - 0.15), (-side, Y1 - 0.15), (-side, 2.75)], [(-side, -3.95), (-side, -5.2)]):
+    for line in ([(-3.62, Y0 + 0.3), (-1.55, Y0 + 0.3)], [(1.55, Y0 + 0.3), (3.8, Y0 + 0.3)], [(side, -3.0), (side, Y1 - 0.15), (-side, Y1 - 0.15), (-side, 1.85)], [(-side, -3.95), (-side, -5.2)]):
         walls.yard(b, line, 2.05, 0.28, lime, step=2.6, fine=False)
     # A pond with a stone rim, bamboo, a rock and a table of stone.
     with b.placed(4.3, -0.4, 0):
@@ -85,12 +86,11 @@ def _hall(b):
             furniture.boards(b, -w + 0.27, -d + 0.27, w - 0.27, d - 0.27, 0.007, 0.6, p.WOOD)
         # The posts of the veranda, with their brackets and the beam that carries the eave.
         top = HALL.h - 0.8 * HALL.rise / d - 0.2
-        # The wing stands before the left end, so its wall carries the beam there.
-        for x in (-3.3, -1.35, 1.35, 3.3, 5.5):
+        for x in (-5.5, -3.3, -1.35, 1.35, 3.3, 5.5):
             frame.column(b, x, -d - 0.78, 0, top - 0.5, 0.125)
             frame.bracket(b, x, -d - 0.78, top - 0.5, wide=0.95)
-        b.beam((-3.95, -d - 0.78, top + 0.08), (6.0, -d - 0.78, top + 0.08), 0.17, 0.17, p.RED)
-        for line in ((-3.8, -1.35), (1.35, 5.5)):
+        b.beam((-6.0, -d - 0.78, top + 0.08), (6.0, -d - 0.78, top + 0.08), 0.17, 0.17, p.RED)
+        for line in ((-5.5, -1.35), (1.35, 5.5)):
             frame.rail(b, [(x, -d - 0.78) for x in line], 0, 0.55, posts=2.2, cross=False)
 
 
@@ -106,7 +106,7 @@ def _room(b, one, holes, rail=()):
 
 
 def _wing(b):
-    _room(b, WING, [[walls.lattice(1.1, 1.2, 0.85, 1.05, 5), walls.door(3.3, 1.2, 2.0), walls.lattice(5.5, 1.2, 0.85, 1.05, 5)], [], [], []])
+    _room(b, WING, [[walls.lattice(1.1, 1.2, 0.85, 1.05, 5), walls.door(3.3, 1.2, 2.0), walls.lattice(4.75, 0.9, 0.85, 1.05, 4)], [], [], []])
 
 
 def _kitchen(b):
@@ -206,7 +206,7 @@ def _hall_rooms(i):
 
 def _side_rooms(i, flame):
     # The room of the writer, with a bed for the son and shelves full of rolls of bamboo strips.
-    goods.bed(i, -6.1, 1.35, F, cover=p.GREEN, w=1.1)
+    goods.bed(i, -6.1, 0.45, F, cover=p.GREEN, w=1.1)
     goods.mat(i, -5.9, -2.1, F + 0.006, 1.0, 1.4, turn=0)
     goods.low_table(i, -5.65, -2.1, F, 1.1, 0.45, 0.32, turn=90)
     for k in range(6):
@@ -216,8 +216,8 @@ def _side_rooms(i, flame):
     goods.chest(i, -4.6, -3.35, F, 0.8, color=p.WOOD)
     # The kitchen at the gate.
     places, top = goods.stove(i, flame, 6.35, -5.0, F, 1.9, 0.85, turn=90, pots=2, chimney=0.75)
-    goods.steamer(i, 6.35, -5.0 + places[0], F + top, 3, 0.29)
-    goods.vat(i, 6.35, -5.0 + places[1], F + top - 0.05, 0.25, 0.2, p.IRON, fill=p.MILLET[0])
+    goods.steamer(i, 6.35, -5.0 + places[0], F + top, 3, 0.32)
+    goods.pot(i, 6.35, -5.0 + places[1], F + top, p.MILLET[0])
     goods.table(i, 5.0, -3.75, F, 1.4, 0.6, 0.72)
     for k in range(3):
         goods.bun(i, 4.65 + k * 0.25, -3.8, F + 0.72, 0.19)

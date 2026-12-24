@@ -77,11 +77,11 @@ def _wall(b):
 
 
 def _cook(b):
-    """The large tub on a fire, the pool where the bark gets soft, and the bark itself."""
+    """The large tub on a fire, where the bark gets soft, and the bark itself."""
     x, y = 3.15, -3.1
     b.lathe(x, y, 0.0, [(0.88, 0), (0.8, 0.66)], p.EARTH_WALL, sides=12, smooth=False)
     b.lathe(x, y, 0.65, [(0.74, 0), (0.82, 0.5), (0.72, 0.5), (0.68, 0.3)], p.WOOD, sides=12, smooth=False, top=False)
-    b.lathe(x, y, 0.78, [(0.805, 0), (0.82, 0.08)], p.BAMBOO, sides=12, smooth=False, top=False)
+    b.lathe(x, y, 0.78, [(0.75, 0), (0.772, 0), (0.786, 0.08), (0.76, 0.08)], p.BAMBOO, sides=12, smooth=False, top=False)
     b.lathe(x, y, 1.0, [(0.71, 0), (0.1, 0.03)], p.PULP, sides=12)
     # The mouth of the fire looks to the right.
     b.box(x + 0.72, y, 0, 0.34, 0.72, 0.52, p.EARTH_FOOT, bevel=0.0)
@@ -129,7 +129,7 @@ def _inside(i):
         i.rod((0, -0.82, 0.66), (0, -0.82, 0.42), 0.025, p.HEMP, sides=4)
         i.lump(0, -0.82, 0.12, (0.4, 0.36, 0.34), p.ROCK, sides=7, rough=0.1)
     # The hammer for the bark, beside the tub with the pulp.
-    goods.trip_hammer(i, 1.95, 2.9, F, turn=0)
+    goods.trip_hammer(i, 1.95, 2.9, F, turn=0, fill=p.BARK[0])
     goods.vat(i, 0.35, 3.75, F, 0.36, 0.55, fill=p.PULP)
     goods.vat(i, 1.25, 3.75, F, 0.36, 0.55, fill=p.WATER)
     # Ready paper: flat piles, rolls, and a writer who tries it with ink.

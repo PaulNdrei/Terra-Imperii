@@ -20,6 +20,7 @@ def slope(part, one, wide=0.23, joints=4):
             for j in range(joints):
                 v0 = one.low - (more if j == 0 else 0)
                 a, b = v0 if j == 0 else one.low + long * j / joints, one.low + long * (j + 1) / joints
+                b += 0.05 if j < joints - 1 else 0  # it goes under the next piece, so no light comes in
                 tone = tuple(m * (0.94 + 0.05 * ((j + k) % 3)) for m in shade)
                 f = [(x + s * size * 0.5, a, t * size * 0.55 + 0.012) for s, t in arc]
                 g = [(x + s * size * 0.5, b, t * size * 0.5) for s, t in arc]
@@ -27,8 +28,7 @@ def slope(part, one, wide=0.23, joints=4):
                     quad = [f[m], f[m + 1], g[m + 1], g[m]]
                     turn = [one.u * n.x + one.v * n.y + one.out * n.z for n in (lean[m], lean[m + 1], lean[m + 1], lean[m])]
                     part.face([one.origin + one.u * q[0] + one.v * q[1] + one.out * q[2] for q in quad], tone, turn)
-                if j == 0:
-                    part.face([one.origin + one.u * q[0] + one.v * q[1] + one.out * q[2] for q in f[::-1]], tuple(m * 0.5 for m in shade))
+                part.face([one.origin + one.u * q[0] + one.v * q[1] + one.out * q[2] for q in f[::-1]], tuple(m * (0.72 if j else 0.5) for m in shade))
 
 
 def gable(part, x0, y0, x1, y1, z, rise, eave=0.7, side=0.55, wall=p.LIME, thick=0.28, ends=(True, True)):
@@ -46,6 +46,7 @@ def gable(part, x0, y0, x1, y1, z, rise, eave=0.7, side=0.55, wall=p.LIME, thick
             q = [one.origin + one.u * u + one.v * v + one.out * 0.17 for u in (one.left - 0.05, one.right + 0.05)]
             part.rod(*q, 0.045, p.GREEN_BAMBOO, sides=5)
     top = z + rise + tiles.SLAB + 0.12
+    part.beam((a - 0.1, middle, z + rise + 0.1), (b + 0.1, middle, z + rise + 0.1), 0.3, 0.2, p.DARK_WOOD)
     for s, h in ((-0.17, 0), (0.17, 0), (0, 0.16)):
         part.rod((a - 0.15, middle + s, top + h), (b + 0.15, middle + s, top + h), 0.105, p.BAMBOO, sides=7, end_color=p.SOOT)
     ties = max(3, round((b - a) / 1.6))

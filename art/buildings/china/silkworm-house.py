@@ -53,8 +53,11 @@ def _house(b):
             furniture.paving(b, -W + 0.3, -D + 0.3, W - 0.3, D - 0.3, 0.006, 1.5, colors=p.GROUND)
         # Fresh clay closes each crack, because the worms hate a cold wind.
         with b.along(ring[0], ring[1]):
-            for u, z, w, t in ((3.55, 1.0, 0.14, 0.5), (4.85, 0.75, 0.13, 0.62), (0.42, 0.7, 0.12, 0.45), (6.2, 1.25, 0.12, 0.5)):
-                b.face([(u - w, -0.012, z), (u + w * 0.3, -0.012, z - t * 0.3), (u + w, -0.012, z + t * 0.5), (u + w * 0.2, -0.012, z + t), (u - w * 0.6, -0.012, z + t * 0.7)], p.EARTH_FOOT)
+            for u, z, w, t in ((3.75, 0.95, 0.06, 0.85), (4.75, 0.8, 0.05, 0.7), (0.4, 0.75, 0.05, 0.75), (6.15, 1.1, 0.055, 0.8)):
+                side = 1 if t > 0.76 else -1
+                line = [(u + side * k * w * 1.5, z + t * k / 4 + 0.03 * (k % 2), w * (1 if 0 < k < 4 else 0.35)) for k in (0, 1, 2, 3, 4)]
+                for (a0, z0, w0), (a1, z1, w1) in zip(line, line[1:]):
+                    b.face([(a0 - w0, -0.012, z0), (a0 + w0, -0.012, z0), (a1 + w1, -0.012, z1), (a1 - w1, -0.012, z1)], p.EARTH_FOOT)
 
 
 def _garden(b):

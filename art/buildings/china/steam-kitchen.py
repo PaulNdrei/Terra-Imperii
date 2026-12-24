@@ -71,7 +71,7 @@ def _kitchen(i):
     for n, u in enumerate(places):
         x = 3.45 + u
         if n == 3:
-            goods.vat(i, x, 2.1, F + top - 0.05, 0.3, 0.24, p.IRON, fill=p.WATER)
+            goods.pot(i, x, 2.1, F + top, p.WATER)
         else:
             goods.steamer(i, x, 2.1, F + top, (4, 3, 5)[n], 0.36, lid=n != 1)
     # The table for the dough, with flour and round buns in rows.

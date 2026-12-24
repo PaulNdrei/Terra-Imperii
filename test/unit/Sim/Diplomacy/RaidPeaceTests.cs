@@ -7,6 +7,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
@@ -107,6 +108,30 @@ public sealed class RaidPeaceTests : RaidTown
         Assert.Equal(health, mine.Select(person => Math.Min(health[Array.IndexOf(mine, person)], World.Get<Needs>(person).Health)));
     }
 
+    // The work at the post is over, and a night on the ground heals nobody.
+    [Fact]
+    public void After_the_peace_a_badly_hurt_soldier_goes_to_bed_and_comes_back()
+    {
+        Refuse();
+        _town.Until(() => Wars.IsOn(World, 0, _city), 4 * Day);
+        var home = _town.Building(BuildingType.Hut, 30, 70);
+        var me = Fighter(SmallTown.At(35, 80), Good.Sword);
+        World.Set(me, new Resident(home.Id));
+        _town.Order(new StartDuty(me.Id, DutyKind.Defend, 0, new([new(35, 80)])));
+        _town.Run(1);
+        World.Set(me, World.Get<Needs>(me) with { Health = 450, Food = 1_000, Water = 1_000 });
+        World.Set(me, new Wound(World.Now));
+        _town.Run(100);
+        Assert.False(Lies());
+        _town.Order(new GiveIn(_city));
+        _town.Until(Lies, 600);
+        Assert.True(World.Has<Duty>(me));
+        World.Set(me, World.Get<Needs>(me) with { Health = 900, Sleep = 1_000 });
+        _town.Until(() => Reach.Near(World.Get<Position>(me), SmallTown.At(35, 80), 8_000) && !Lies(), 1_500);
+
+        bool Lies() => World.TryGet<Errand>(me, out var errand) && errand.Kind == ErrandKind.Sleep;
+    }
+
     // In a network game, a blow can arrive some ticks after the peace.
     [Fact]
     public void A_blow_by_hand_after_the_peace_hurts_nobody()
@@ -152,6 +177,24 @@ public sealed class RaidPeaceTests : RaidTown
         World.Set(_wrong, World.Get<Grievance>(_wrong) with { Talks = Talks.Settled, Points = 9 });
         _town.Run(40);
         Assert.False(Wars.IsOn(World, 0, _city));
+    }
+
+    // An army comes only behind closed doors. An old and small wrong has no price, so the present settles nothing.
+    [Theory]
+    [InlineData(RaidStage.Plan)]
+    [InlineData(RaidStage.Gather)]
+    [InlineData(RaidStage.March)]
+    public void A_present_that_opens_the_doors_ends_the_raid(RaidStage stage)
+    {
+        Refuse();
+        _town.Until(() => Raid?.Stage == stage, 4 * Day);
+        World.Set(_wrong, World.Get<Grievance>(_wrong) with { Points = 9 });
+        Amends.Give(World, _city, 0, new(Good.Bread, 12));
+        Assert.Equal(Stance.Open, Relations.Of(World, _city, 0).Stance);
+        _town.Run(40);
+        Assert.Null(Raid);
+        Assert.False(Wars.IsOn(World, 0, _city));
+        Assert.Empty(Soldiers);
     }
 
     [Fact]

@@ -61,6 +61,27 @@ public sealed class RaidTests : RaidTown
         _town.Until(() => Soldiers.Any(person => Aim.Apart(World.Get<Position>(person), store.Entrance.Center) < 12_000), Day);
     }
 
+    // A click on the notice moves the camera, so its place must be one that the player knows.
+    [Fact]
+    public void With_fog_the_notice_shows_no_soldier_that_nobody_sees()
+    {
+        Sights.Begin(World, new(IsMapKnown: true, HasFog: true));
+        _town.Until(() => Outlook.Knows(World, _city, 0), 6 * Day);
+        Refuse();
+        foreach (var kind in (NoticeKind[])[NoticeKind.SoldiersGather, NoticeKind.SoldiersCome])
+        {
+            _town.Until(() => Has(kind), 6 * Day);
+            Assert.DoesNotContain(Soldiers, person => Sights.Of(World, 0, person) == View.Seen);
+            var notice = World.All<Notice>().Single(item => item.Component.Kind == kind).Component;
+            Assert.DoesNotContain(Soldiers, person => person.Id == notice.Place);
+            Assert.DoesNotContain(Soldiers, person => World.Get<Position>(person) == notice.At);
+        }
+        _town.Until(() => Soldiers.Any(person => Sights.Of(World, 0, person) == View.Seen), Day);
+        _town.Run(40);
+        var seen = World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.SoldiersCome).Component;
+        Assert.Contains(Soldiers, person => person.Id == seen.Place && Sights.Of(World, 0, person) == View.Seen);
+    }
+
     [Fact]
     public void An_ultimatum_with_no_answer_is_a_refusal()
     {

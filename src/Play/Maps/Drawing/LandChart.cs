@@ -52,7 +52,7 @@ internal sealed class LandChart
         Sand = Read((x, z) => land.GroundAt(x, z) == Ground.Sand ? 1 : 0);
         (Leaves, Needles) = (Count(TreeKind.Broadleaf), Count(TreeKind.Pine));
         WoodsAround = Fields.Soft([.. Leaves.Zip(Needles, (leaves, needles) => leaves + needles)], 16);
-        IsBare = WoodsAround.Average() < BareLand;
+        IsBare = WoodsAround.Zip(Dry, (woods, dry) => woods * dry).Sum() < BareLand * Dry.Sum();
         Rivers = RiverTrace.Of(land);
         HashSet<int> wet = [.. Rivers.SelectMany(river => river.Line).Where(place => place.X is >= 0 and < 1 && place.Y is >= 0 and < 1).Select(place => ((int)(place.Y * Fields.Side) * Fields.Side) + (int)(place.X * Fields.Side))];
         FromRiver = Fields.Distance(wet.Contains);

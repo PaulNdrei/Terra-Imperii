@@ -7,7 +7,8 @@ namespace Terra.Play.Maps.Drawing;
 /// <param name="Line">The middle of the water.</param>
 /// <param name="HasSource">It begins on this land, and not outside it or in another arm.</param>
 /// <param name="HasMouth">It ends in the sea, in another arm or outside this land. Another river ends in dry ground.</param>
-internal sealed record RiverTrace(IReadOnlyList<Vector2> Line, bool HasSource, bool HasMouth)
+/// <param name="JoinsAnother">It ends in another arm.</param>
+internal sealed record RiverTrace(IReadOnlyList<Vector2> Line, bool HasSource, bool HasMouth, bool JoinsAnother)
 {
     // The ground of a river can have holes, such as a ford, so a step may jump over one corner.
     private const int Jump = 2;
@@ -36,18 +37,47 @@ internal sealed record RiverTrace(IReadOnlyList<Vector2> Line, bool HasSource, b
             }
             var other = Walk(land, [some[^1]], out var back)[^1];
             var way = WayFrom(other, back);
-            List<RiverTrace> arms = [Finish(land, way, [])];
+            List<RiverTrace> arms = [Finish(land, way, [], false)];
 
             // What is still far from each line is another arm. It ends at the nearest line.
             HashSet<int> done = [.. way];
-            while (WayFrom(Walk(land, done, out var toLine)[^1], toLine) is { Count: >= ShortestArm } arm)
+            while (ArmBeside(land, done) is var (arm, isLoop))
             {
-                arms.Add(Finish(land, arm, arms));
+                arms.Add(Finish(land, arm, arms, isLoop));
                 done.UnionWith(arm);
             }
             rivers.AddRange(arms);
         }
         return rivers;
+    }
+
+    // The longest way through water that no line shows yet. Around an island, it goes from one line to another one.
+    private static (List<int> Way, bool IsLoop)? ArmBeside(Land land, HashSet<int> done)
+    {
+        const int meeting = 2 * Jump, apart = 2 * ShortestArm;
+        var side = land.Columns + 1;
+        int Between(int one, int other) => Math.Max(Math.Abs((one % side) - (other % side)), Math.Abs((one / side) - (other / side)));
+        var end = Walk(land, done, out var back)[^1];
+        var arm = WayFrom(end, back);
+
+        // The way across a wide river is not longer than the river is wide.
+        var middle = arm[arm.Count / 2];
+        var toBank = Enumerable.Range(1, side).First(reach => Enumerable.Range(-reach, (2 * reach) + 1).Any(step =>
+            !IsRiver(land, (middle % side) + step, (middle / side) - reach) || !IsRiver(land, (middle % side) + step, (middle / side) + reach)
+            || !IsRiver(land, (middle % side) - reach, (middle / side) + step) || !IsRiver(land, (middle % side) + reach, (middle / side) + step)));
+        if (arm.Count < ShortestArm || arm.Count * Jump < 3 * toBank)
+        {
+            return null;
+        }
+        foreach (var place in back.Keys.Where(place => Between(place, end) <= meeting))
+        {
+            var other = WayFrom(place, back);
+            if (Between(other[^1], arm[^1]) > apart)
+            {
+                return ([.. Enumerable.Reverse(other), .. arm], true);
+            }
+        }
+        return (arm, false);
     }
 
     private static List<int> WayFrom(int place, Dictionary<int, int> back)
@@ -85,8 +115,8 @@ internal sealed record RiverTrace(IReadOnlyList<Vector2> Line, bool HasSource, b
         return places;
     }
 
-    // The way of an arm ends at one of the other arms.
-    private static RiverTrace Finish(Land land, List<int> way, List<RiverTrace> others)
+    // The way of an arm ends at one of the other arms, and a loop also begins at one.
+    private static RiverTrace Finish(Land land, List<int> way, List<RiverTrace> others, bool isLoop)
     {
         const float outside = 0.045f;
         var side = land.Columns + 1;
@@ -96,7 +126,7 @@ internal sealed record RiverTrace(IReadOnlyList<Vector2> Line, bool HasSource, b
         {
             way = [.. Enumerable.Reverse(way)];
         }
-        var (joinsFirst, joinsLast) = (others.Count > 0 && isUphill, others.Count > 0 && !isUphill);
+        var (joinsFirst, joinsLast) = (others.Count > 0 && (isUphill || isLoop), others.Count > 0 && (!isUphill || isLoop));
         List<Vector2> line = [.. way.Select(place => new Vector2(place % side, place / side) / land.Columns)];
         for (var i = 0; i < 3; i++)
         {
@@ -118,13 +148,18 @@ internal sealed record RiverTrace(IReadOnlyList<Vector2> Line, bool HasSource, b
         {
             line.Insert(0, Onward(0, near));
         }
-        if (joinsFirst || joinsLast)
+
+        // The other arm became soft, so its line is not on the cells of the land any more.
+        Vector2 OnAnother(Vector2 end) => others.SelectMany(other => other.Line).MinBy(place => Vector2.DistanceSquared(place, end));
+        if (joinsFirst)
         {
-            // The other arm became soft, so its line is not on the cells of the land any more.
-            var end = joinsFirst ? line[0] : line[^1];
-            line.Insert(joinsFirst ? 0 : line.Count, others.SelectMany(other => other.Line).MinBy(place => Vector2.DistanceSquared(place, end)));
+            line.Insert(0, OnAnother(line[0]));
         }
-        return new(line, !comesFromOutside && !joinsFirst, leaves || joinsLast);
+        if (joinsLast)
+        {
+            line.Add(OnAnother(line[^1]));
+        }
+        return new(line, !comesFromOutside && !joinsFirst, leaves || joinsLast, joinsLast);
     }
 
     private static bool IsNearSea(Land land, Vector2 place)

@@ -69,8 +69,14 @@ internal sealed partial class LandMap : PanelContainer
     /// <summary>A land is ready.</summary>
     public event Action? Finished;
 
-    /// <summary>The small picture of a new land for its card, in the style of this moment. Null until it is ready.</summary>
-    public Texture2D? CardOf(GameChoices wish) => _sheets.GetValueOrDefault((KeyOf(wish), Hand))?.Small;
+    /// <summary>The small picture of a new land for its card, in the style of this moment. It is null for a land that failed.</summary>
+    /// <returns>False while nobody knows it yet.</returns>
+    public bool TryCardOf(GameChoices wish, out Texture2D? card)
+    {
+        var isKnown = _sheets.TryGetValue((KeyOf(wish), Hand), out var sheets);
+        card = sheets?.Small;
+        return isKnown;
+    }
 
     /// <summary>Another land that gets its picture when nothing else waits. Its card in the list shows it.</summary>
     public Func<GameChoices>? Later { get; init; }
@@ -114,7 +120,7 @@ internal sealed partial class LandMap : PanelContainer
         {
             _before.Texture = null;
         }
-        var hasMarks = _shown?.Land == key && _lands.GetValueOrDefault(key) is not null && MarkOf(Mine) is not null && MarkOf(Style.Neighbor) is not null;
+        var hasMarks = _shown?.Land == key && (sheets is not null || !isKnown) && _lands.GetValueOrDefault(key) is not null && MarkOf(Mine) is not null && MarkOf(Style.Neighbor) is not null;
         _marks.Modulate = new(1, 1, 1, hasMarks ? Mathf.MoveToward(_marks.Modulate.A, 1, step) : 0);
 
         var isReady = IsReady(wish);
@@ -206,8 +212,9 @@ internal sealed partial class LandMap : PanelContainer
     {
         if (key.Place.Length == 0)
         {
-            // Each number is another land, so only the last one stays in the memory.
-            foreach (var old in _lands.Keys.Where(old => old.Place.Length == 0 && old != key).ToArray())
+            // Each number is another land, so only the last one stays in the memory, and the one that the player wants now.
+            var wanted = KeyOf(_wish());
+            foreach (var old in _lands.Keys.Where(old => old.Place.Length == 0 && old != key && old != wanted).ToArray())
             {
                 _lands.Remove(old);
                 Enum.GetValues<MapStyle>().ToList().ForEach(each => _sheets.Remove((old, each)));

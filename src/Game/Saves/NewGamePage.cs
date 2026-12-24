@@ -80,7 +80,10 @@ internal abstract partial class MenuLayer
                 cards.Skip(1).ToList().ForEach(card => card.Picture = LandMap.TextureOf(LandMap.Opened(RealPlaces.PictureOf(card.Place, map.Hand))));
             }
             // The first card is the new land. The map draws it, so its picture can come later.
-            cards[0].Picture = map.CardOf(GameChoices.Land(MapOf(number.Text))) ?? cards[0].Picture;
+            if (map.TryCardOf(GameChoices.Land(MapOf(number.Text)), out var card))
+            {
+                cards[0].Picture = card;
+            }
             map.Refresh();
             foreach (var row in rows)
             {

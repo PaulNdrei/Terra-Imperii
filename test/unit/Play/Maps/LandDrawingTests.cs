@@ -91,6 +91,25 @@ public sealed class LandDrawingTests
     }
 
     [Fact]
+    public void A_river_around_an_island_has_no_hole()
+    {
+        bool IsWet(double x, double y) => Math.Abs(Math.Sqrt(Math.Pow(x - 0.5, 2) + Math.Pow(y - 0.5, 2)) - 0.3) < 0.02 || (Math.Abs(y - 0.5) < 0.02 && Math.Abs(x - 0.5) > 0.3);
+        var room = new LandDrawing(TestLand.Of((x, y) => IsWet(x, y) ? Ground.River : Ground.Grass)).Room;
+        Assert.All(Enumerable.Range(0, 24).Select(i => i * Math.Tau / 24), angle =>
+        {
+            var (x, y) = (0.5 + (0.263 * Math.Cos(angle)), 0.5 + (0.263 * Math.Sin(angle)));
+            Assert.NotEqual(0, room.In(x - 0.03, y - 0.03, x + 0.03, y + 0.03).Kept);
+        });
+    }
+
+    [Fact]
+    public void A_wide_river_is_one_line()
+    {
+        var room = new LandDrawing(TestLand.Of((_, y) => Math.Abs(y - 0.5) < 0.2 ? Ground.River : Ground.Grass)).Room;
+        Assert.InRange(room.In(0.1, 0.33, 0.9, 0.67).Kept, 0.05, 0.2);
+    }
+
+    [Fact]
     public void A_land_that_is_not_a_square_has_no_map()
     {
         const int columns = 20, rows = 30, corners = (columns + 1) * (rows + 1);

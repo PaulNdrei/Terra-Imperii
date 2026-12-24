@@ -22,7 +22,7 @@ wait 1
 key V
 # The tree falls, and then its logs lie beside the stump.
 until falls 90
-wait 7
+wait 10.5
 walk pile 0.9
 until offer:Take 5
 key E

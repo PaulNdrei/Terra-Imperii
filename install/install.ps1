@@ -1,51 +1,797 @@
 # Installs Terra Imperii for this user: irm https://github.com/guplem/Terra-Imperii/releases/latest/download/install.ps1 | iex
+# One block, so nothing of it stays in the session of the player.
+& {
 $ErrorActionPreference = 'Stop'
-$ProgressPreference = 'SilentlyContinue'
-# Plain .NET, because Windows PowerShell loses Get-FileHash and Expand-Archive when PowerShell 7 starts it.
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-function Get-Sha256($path) {
-    $file = [IO.File]::OpenRead($path)
-    try { [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($file)).Replace('-', '').ToLower() }
-    finally { $file.Dispose() }
+
+# The whole work. It runs beside the picture, and tells its progress only in $state.
+$install = {
+    param($state)
+    $ErrorActionPreference = 'Stop'
+    # Plain .NET, because Windows PowerShell loses Get-FileHash and Expand-Archive when PowerShell 7 starts it.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    function Get-Sha256($path) {
+        $file = [IO.File]::OpenRead($path)
+        try { [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($file)).Replace('-', '').ToLower() }
+        finally { $file.Dispose() }
+    }
+    function Step($key, $text) {
+        $state.Done = 0L; $state.Size = 0L; $state.Text = $text; $state.Key = $key
+        $state.Steps.Enqueue($text)
+    }
+    # Its own loop, because Invoke-WebRequest does not tell how far it is.
+    function Save-File($name) {
+        $request = [Net.WebRequest]::Create("$from/$name")
+        $state.Request = $request
+        $answer = $request.GetResponse()
+        try {
+            if ($answer.ContentLength -gt 0) { $state.Size = $answer.ContentLength }
+            $in = $answer.GetResponseStream()
+            $out = [IO.File]::Create((Join-Path $work $name))
+            try {
+                $part = New-Object byte[] 262144
+                while (($count = $in.Read($part, 0, $part.Length)) -gt 0) {
+                    $out.Write($part, 0, $count)
+                    $state.Done += $count
+                }
+            }
+            finally { $out.Dispose() }
+        }
+        finally { $answer.Dispose() }
+    }
+    $from = if ($env:TERRA_RELEASE_URL) { $env:TERRA_RELEASE_URL } else { 'https://github.com/guplem/Terra-Imperii/releases/latest/download' }
+    $root = if ($env:TERRA_INSTALL_DIR) { $env:TERRA_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\TerraImperii' }
+    $zip = 'terra-imperii-windows-x64.zip'
+    $launcher = 'terra-imperii-launcher-windows-x64.exe'
+    $work = Join-Path ([IO.Path]::GetTempPath()) ('terra-' + [guid]::NewGuid())
+    $fresh = $null
+    try {
+        New-Item -ItemType Directory -Force $work, (Join-Path $root 'versions') | Out-Null
+        Step 'list' 'Downloading the list of files'
+        Save-File 'SHA256SUMS'
+        $sums = Get-Content (Join-Path $work 'SHA256SUMS')
+        if (@($sums)[0] -notmatch '^# version (\d+\.\d+\.\d+)$') { throw 'The release has no version.' }
+        $version = $Matches[1]
+        $state.Version = $version
+        Step 'city' 'Downloading the city'
+        Save-File $zip
+        Step 'launcher' 'Downloading the launcher'
+        Save-File $launcher
+        Step 'check' 'Checking each file'
+        foreach ($name in $zip, $launcher) {
+            $hash = Get-Sha256 (Join-Path $work $name)
+            if ($sums -notcontains "$hash  $name") { throw "$name is damaged. Try again." }
+        }
+        $target = Join-Path $root "versions\$version"
+        # Always a fresh copy, so this command also repairs a damaged game.
+        $fresh = "$target.$([guid]::NewGuid().ToString('N')).tmp"
+        Step 'unpack' 'Unpacking the city'
+        $list = [IO.Compression.ZipFile]::OpenRead((Join-Path $work $zip))
+        try { foreach ($entry in $list.Entries) { $state.Size += $entry.Length } }
+        finally { $list.Dispose() }
+        # The picture measures this folder, so the unpacking itself is the plain one of Windows.
+        $state.Fresh = $fresh
+        [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $work $zip), $fresh)
+        Step 'place' 'Adding the game to the Start menu'
+        if (Test-Path $target) {
+            try { Remove-Item -Recurse -Force $target }
+            catch { throw 'Close Terra Imperii, then run this command again.' }
+        }
+        Move-Item $fresh $target
+        $program = Join-Path $root 'TerraImperii.exe'
+        Copy-Item (Join-Path $work $launcher) $program -Force
+        if (-not $env:TERRA_NO_SHORTCUT) {
+            $menu = if ($env:TERRA_SHORTCUT_DIR) { $env:TERRA_SHORTCUT_DIR } else { [Environment]::GetFolderPath('Programs') }
+            $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'Terra Imperii.lnk'))
+            $link.TargetPath = $program
+            $link.WorkingDirectory = $root
+            # The launcher stays in its place. An update deletes the folder of an old version.
+            $link.IconLocation = "$program,0"
+            $link.Save()
+        }
+        $state.Ready = $true
+    }
+    finally {
+        foreach ($rest in $work, $fresh) {
+            if ($rest -and (Test-Path $rest)) { Remove-Item -Recurse -Force $rest -ErrorAction SilentlyContinue }
+        }
+    }
 }
-$from = if ($env:TERRA_RELEASE_URL) { $env:TERRA_RELEASE_URL } else { 'https://github.com/guplem/Terra-Imperii/releases/latest/download' }
-$root = if ($env:TERRA_INSTALL_DIR) { $env:TERRA_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\TerraImperii' }
-$zip = 'terra-imperii-windows-x64.zip'
-$launcher = 'terra-imperii-launcher-windows-x64.exe'
-$work = Join-Path ([IO.Path]::GetTempPath()) ('terra-' + [guid]::NewGuid())
-New-Item -ItemType Directory -Force $work, (Join-Path $root 'versions') | Out-Null
+
+# `bun run installer-art` writes these lines from art/installer/frieze.txt.
+$art = @'
+color A 355a70 240 0
+color B 41697a 60 0
+color C 517a84 66 0
+color D 66908f 66 0
+color E 86a799 108 0
+color F a9bb9f 145 0
+color G cfcba0 187 0
+color H ecd59b 222 0
+color y fff0c0 229 1
+color Y ffdc8c 222 1
+color W e4e2cd 253 0
+color h 86a08c 108 0
+color i 6f8d7c 66 0
+color s 2f6c7a 24 0
+color S 3d8089 66 0
+color w 9fcbc2 151 1
+color a 7f8c4a 101 0
+color g 6c7a3f 65 0
+color q 58672f 239 0
+color r cfae7c 180 1
+color R b48e5d 137 0
+color P 8a6a43 95 0
+color m f6efe0 255 1
+color M d6c8ae 187 1
+color n 9c8b72 137 0
+color t c4572f 166 1
+color T 8a3a20 94 1
+color b a9773a 137 1
+color o e6b45c 179 1
+color k 6b4520 58 1
+color K 33211a 235 0
+color p a9663d 131 1
+color c b02f28 124 1
+color v 93a04a 107 1
+color u 3b6390 60 1
+color f ffb233 215 1
+color x f0702a 202 1
+color z fff3a8 229 1
+color j b9b9a8 249 0
+color N 7d3f22 94 1
+color O c9b98a 180 0
+color Q a99c78 144 0
+color d e9c987 186 1
+color e c79a5c 173 1
+color I 94703f 95 0
+color l 5c8440 65 0
+color L 3b5f30 238 0
+rows AABBCDEFGHSsSaagrrRP
+sprite sun 0
+..yyyy..
+.yyyyyy.
+yyyyyyyy
+yyyyyyyy
+YyyyyyyY
+YYyyyyYY
+sprite cloud 0
+......WWWWW.........
+...WWWWWWWWWWWW.....
+WWWWWWWWWWWWWWWWWWWW
+sprite wisp 0
+...WWWWWW....
+WWWWWWWWWWWWW
+sprite birds 2
+K...K.....
+.K.K..K..K
+..K....KK.
+-
+..........
+KK.KK.K..K
+..K....KK.
+sprite hills 0
+..................hhhhhhhhhhhhhhhhhhhhhh..................
+.............hhhhhiiiiiiiiiiiiiiiiiiiiiihhhhh.............
+........hhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhhhh........
+...hhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhhhh...
+sprite mount 0
+.................hhhhh..................
+..............hhhiiiiihhh...............
+...........hhhiiiiiiiiiiihhh............
+........hhhiiiiiiiiiiiiiiiiihhh.........
+.....hhhiiiiiiiiiiiiiiiiiiiiiiihhh......
+..hhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhh...
+sprite aqueduct 0
+OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+OQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...Q
+OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
+OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
+OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
+OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
+sprite ship 3
+.......k........
+...cccccccc.....
+...mmmmmmmmm....
+...cccccccccc...
+...mmmmmmmmm....
+...cccccccc.....
+k......k.......k
+kk.....k......ok
+.kkbkbkbkbkbkkk.
+..kkkkkkkkkkkk..
+..w..w..w..w....
+-
+.......k........
+...cccccccc.....
+...mmmmmmmmm....
+...cccccccccc...
+...mmmmmmmmm....
+...cccccccc.....
+k......k.......k
+kk.....k......ok
+.kkbkbkbkbkbkkk.
+..kkkkkkkkkkkk..
+.w..w..w..w.....
+sprite boat 0
+...m....
+..mmm...
+..mmmm..
+.mmmmm..
+...k....
+kkkkkkk.
+.kkkkk..
+sprite glint 1
+ww......www...........ww
+........................
+...www.........ww.......
+-
+.....................www
+ww.........www..........
+.......ww..........www..
+sprite hut 0
+........o........
+.......oob.......
+......oooob......
+.....ooboobb.....
+...oooobooobbb...
+..oobooobooobbb..
+.oooboooboobbbbb.
+...kdddddddde....
+...ddkkkddddde...
+...ddkKKkdddde...
+...ddkKKkdddde...
+sprite fire 6
+.......
+...f...
+..ff...
+..fzf..
+.xfzfx.
+.xzzzx.
+kkkkkkk
+-
+...x...
+.......
+...f.f.
+..ffz..
+.xfzzf.
+.xzzzx.
+kkkkkkk
+-
+.......
+..x....
+...ff..
+.f.zf..
+.ffzfx.
+.xzzzx.
+kkkkkkk
+sprite smoke 2
+..jj..
+.jj...
+...j..
+-
+...jj.
+..jj..
+..j...
+sprite pyramid 0
+..................o..................
+.................zzo.................
+................zzzoo................
+...............dddddee...............
+.............dddddddeeee.............
+............eeeeeeeeIIIII............
+...........ddddddddddeeeee...........
+.........ddddddddddddeeeeeee.........
+........eeeeeeeeeeeeeIIIIIIII........
+.......dddddddddddddddeeeeeeee.......
+.....dddddddddddddddddeeeeeeeeee.....
+....eeeeeeeeeeeeeeeeeeIIIIIIIIIII....
+...ddddddddddddddddddddeeeeeeeeeee...
+.ddddddddddddddddddddddeeeeeeeeeeeee.
+sprite obelisk 0
+..o..
+.dde.
+.dde.
+.dIe.
+.dde.
+.dIe.
+.dde.
+.dIe.
+.dde.
+.dde.
+ddeee
+ddeee
+sprite palm 1
+..ll...ll..
+.llllllll..
+ll.lLlLlll.
+l..lIl..lll
+...lI.l...l
+....I......
+....I......
+....II.....
+.....I.....
+.....I.....
+.....II....
+sprite temple 0
+..............ttttt..............
+...........ttttmmmtttt...........
+.......ttttmmmmmbmmmmmtttt.......
+....tttmmmmmbmmbbbmmbmmmmmttt....
+ttttttttttttttttttttttttttttttttt
+.mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.
+.MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM.
+..mmMKKmmMKKmmMKKmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+.mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.
+MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+sprite maya 0
+..............c.c.c..............
+.............cocococ.............
+............MMMMMMMMM............
+............tttKKKttt............
+............tttKKKttt............
+.........MMMMMmmmmmeeeee.........
+.........nnnnnMMMMMIIIII.........
+.......MMMMMMMmmmmmMeeeeee.......
+.......nnnnnnnMMMMMnIIIIII.......
+.....MMMMMMMMMmmmmmMeeeeeeee.....
+.....nnnnnnnnnMMMMMnIIIIIIII.....
+...MMMMMMMMMMMmmmmmMMeeeeeeeee...
+...nnnnnnnnnnnMMMMMnnIIIIIIIII...
+MMMMMMMMMMMMMMmmmmmMMMeeeeeeeeeee
+nnnnnnnnnnnnnnMMMMMnnnIIIIIIIIIII
+sprite jungle 0
+....lll......
+..lllllll....
+.lllLllllll..
+lllLLlllLlll.
+.lLLlkllLLlll
+..LL.k.LLkLL.
+.....k...k...
+.....k...k...
+sprite olive 0
+...lll...
+.lllllll.
+lllLlllll
+.lLlllLl.
+..LLkLL..
+....k....
+...kk....
+sprite cypress 0
+..l..
+..l..
+.llL.
+.llL.
+.llL.
+lllLL
+lllLL
+lllLL
+.lLL.
+..k..
+sprite column 0
+mmmmM
+.mmM.
+.mmM.
+.mmM.
+.mmM.
+.mmM.
+.mmM.
+mmmMM
+sprite jar 5
+.ttT.
+..t..
+.ttT.
+.ttT.
+..T..
+..K..
+..p..
+.mmm.
+.mmmp
+.mmm.
+.p.p.
+p..p.
+-
+.ttT.
+..t..
+.ttT.
+.ttT.
+..T..
+..K..
+..p..
+.mmm.
+.mmmp
+.mmm.
+..pp.
+..p..
+sprite jar2 5
+.bbk.
+..b..
+.bbk.
+.bbk.
+..k..
+..K..
+..p..
+.uuu.
+.uuup
+.uuu.
+.p.p.
+p..p.
+-
+.bbk.
+..b..
+.bbk.
+.bbk.
+..k..
+..K..
+..p..
+.uuu.
+.uuup
+.uuu.
+..pp.
+..p..
+sprite basket 5
+.bob.
+kkkkk
+..K..
+..p..
+.vvv.
+.vvvp
+.vvv.
+.p.p.
+p..p.
+-
+.bob.
+kkkkk
+..K..
+..p..
+.vvv.
+.vvvp
+.vvv.
+..pp.
+..p..
+sprite person 5
+..K..
+..p..
+.ccc.
+.cccp
+.ccc.
+.p.p.
+p..p.
+-
+..K..
+..p..
+.ccc.
+.cccp
+.ccc.
+..pp.
+..p..
+sprite child 7
+.K.
+.p.
+oo.
+oop
+p.p
+-
+.K.
+.p.
+oo.
+oop
+.p.
+sprite dog 7
+.....k.
+k...kkk
+.kkkk..
+.k..k..
+-
+.....k.
+k...kkk
+.kkkk..
+..kk...
+sprite oxcart 3
+....ttT.ttT.ttT..............
+.....t...t...t...............
+....ttT.ttT.ttT..............
+....ttT.ttT.ttT.........K..K.
+..kbbbbkkkbbbbbk.........KK..
+..kkkkkkkkkkkkkkk.mmmmmmmmmmm
+.....k..k..k....kmmmmmmmmmmKm
+.....kkkokkk.....mmmmmmmmmMpp
+.....k..k..k.....mMMMMMMMM...
+......k.k.k......nn.....nn...
+.......kkk.......nn.....nn...
+-
+....ttT.ttT.ttT..............
+.....t...t...t...............
+....ttT.ttT.ttT..............
+....ttT.ttT.ttT.........K..K.
+..kbbbbkkkbbbbbk.........KK..
+..kkkkkkkkkkkkkkk.mmmmmmmmmmm
+.....k.k.k.k....kmmmmmmmmmmKm
+.....k..o..k.....mmmmmmmmmMpp
+.....k.k.k.k.....mMMMMMMMM...
+......k...k......n.n...n.n...
+.......kkk......n...n.n...n..
+sprite chariot 6
+............................
+....K.......................
+....p...................K.K.
+.cccmm.................KNNN.
+ccccmppKKKKK..........KNNNNN
+cc..mm......KK.......KNNNN.N
+c...mm.oo...K.NNNNNNNNNNN...
+..otKKKto...K.NNNNNNNNNN....
+..tKKtKKtkkkkkNNNNNNNNNN....
+..oKtotKo.....NN.....NNN....
+...KK.KK.....NN........NNN..
+....KKK.....N.............N.
+-
+............................
+....K.......................
+....p...................K.K.
+.cccmm.................KNNN.
+ccccmppKKKKK..........KNNNNN
+cc..mm......KK.......KNNNN.N
+c...mm.oo...K.NNNNNNNNNNN...
+..otKKKto...K.NNNNNNNNNN....
+..tKtKtKtkkkkkNNNNNNNNNN....
+..oKKoKKo.....NNN...NNN.....
+...K.K.K........NN.NN.......
+....KKK.........N...N.......
+place sun 0 200 68 4
+place cloud 0.6 210 20 1
+place wisp 0.6 210 85 1
+place cloud 0.6 210 140 2
+place wisp 0.6 210 185 4
+place birds 3 230 60 2
+place hills 1 220 30 6
+place mount 1 220 82 4
+place hills 1 220 150 6
+place aqueduct 1 220 95 4
+place glint 2 192 0 10
+place glint 2 192 24 10
+place glint 2 192 48 10
+place glint 2 192 72 10
+place glint 2 192 96 10
+place glint 2 192 120 10
+place glint 2 192 144 10
+place glint 2 192 168 10
+place ship 3.5 230 55 2
+place boat 3.5 230 100 5
+place ship 3.5 230 160 2
+place olive 4.5 240 187 8
+place hut 4.5 240 169 4
+place smoke 4.5 240 173 2
+place fire 4.5 240 159 9
+place palm 4.5 240 139 4
+place pyramid 4.5 240 105 1
+place obelisk 4.5 240 97 3
+place olive 4.5 240 81 8
+place cypress 4.5 240 73 5
+place temple 4.5 240 37 1
+place cypress 4.5 240 29 5
+place column 4.5 240 19 8
+place column 4.5 240 11 8
+place jungle 4.5 240 234 7
+place maya 4.5 240 204 1
+place oxcart 8 200 95 8
+place jar 8 200 62 6
+place jar2 8 200 52 6
+place dog 8 200 132 15
+place child 8 200 140 13
+place person 8 200 150 11
+place basket 8 200 20 9
+place jar 8 200 172 6
+place jar2 8 200 182 6
+place chariot 17 420 30 7
+end hills -75 6
+end sun 30 4
+end mount 24 4
+end ship -58 2
+end boat 46 5
+end column -30 8
+end column 26 8
+end cypress -23 5
+end cypress 19 5
+end temple -16 1
+end jar -38 6
+end person -6 11
+end child 1 13
+end dog 7 15
+end basket 32 9
+'@
+
+# Reads the art, then draws until the work ends. Each picture goes out in one piece, so nothing flickers.
+$draw = {
+    param($state, $job, $art)
+    $escape = [string][char]27
+    $upper = [string][char]0x2580; $lower = [string][char]0x2584; $full = [string][char]0x2588
+    $half = [string][char]0x258C; $dots = [string][char]0x2591
+    $color = -not $env:NO_COLOR
+    $ink = New-Object 'string[]' 128; $paper = New-Object 'string[]' 128; $shows = New-Object 'bool[]' 128
+    $rate = @{}; $pictures = @{}; $places = @(); $ends = @(); $now = $null
+    foreach ($line in $art -split '\r?\n') {
+        $word = $line -split ' '
+        switch -CaseSensitive ($word[0]) {
+            'color' {
+                $rgb = (0, 2, 4 | ForEach-Object { [Convert]::ToInt32($word[2].Substring($_, 2), 16) }) -join ';'
+                $at = [int][char]$word[1]
+                $ink[$at] = "$escape[38;2;${rgb}m"; $paper[$at] = "$escape[48;2;${rgb}m"; $shows[$at] = $word[4] -eq '1'
+            }
+            'rows' { $rows = $word[1]; $tall = $rows.Length }
+            'sprite' { $now = $word[1]; $rate[$now] = [int]$word[2]; $pictures[$now] = New-Object Collections.ArrayList; [void]$pictures[$now].Add((New-Object Collections.ArrayList)) }
+            'place' { $places += , @($word[1], [double]::Parse($word[2], [Globalization.CultureInfo]::InvariantCulture), [int]$word[3], [int]$word[4], [int]$word[5]) }
+            'end' { $ends += , @($word[1], [int]$word[2], [int]$word[3]) }
+            '-' { [void]$pictures[$now].Add((New-Object Collections.ArrayList)) }
+            default {
+                # Each run of pixels: where it starts, and its letters. One copy of a run is much faster than single pixels.
+                $runs = @(foreach ($run in [regex]::Matches($line, '[^.]+')) { , @($run.Index, $run.Value.ToCharArray()) })
+                $all = $pictures[$now]
+                [void]$all[$all.Count - 1].Add($runs)
+            }
+        }
+    }
+    function Put($name, $x, $y) {
+        $all = $pictures[$name]
+        foreach ($runs in $all[[int][Math]::Floor($clock.Elapsed.TotalSeconds * $rate[$name]) % $all.Count]) {
+            if ($y -ge 0 -and $y -lt $tall) {
+                foreach ($run in $runs) {
+                    $from = $x + $run[0]; $skip = 0; $count = $run[1].Length
+                    if ($from -lt 0) { $skip = -$from; $count -= $skip; $from = 0 }
+                    if ($from + $count -gt $wide) { $count = $wide - $from }
+                    if ($count -gt 0) { [Array]::Copy($run[1], $skip, $cells[$y], $from, $count) }
+                }
+            }
+            $y++
+        }
+    }
+    function Add-Scene($out, $last) {
+        $cells = @(foreach ($letter in $rows.ToCharArray()) { , ([string]$letter * $wide).ToCharArray() })
+        if ($last) { foreach ($thing in $ends) { Put $thing[0] ([int][Math]::Floor($wide / 2) + $thing[1]) $thing[2] } }
+        else { foreach ($thing in $places) { Put $thing[0] ([int][Math]::Floor($thing[3] + $thing[1] * $clock.Elapsed.TotalSeconds) % $thing[2] - 60) $thing[4] } }
+        for ($y = 0; $y -lt $tall; $y += 2) {
+            $top = $cells[$y]; $under = $cells[$y + 1]; $front = -1; $back = -1
+            for ($x = 0; $x -lt $wide; $x++) {
+                $a = [int]$top[$x]; $b = [int]$under[$x]
+                if ($color) {
+                    if ($b -ne $back) { [void]$out.Append($paper[$b]); $back = $b }
+                    if ($a -eq $b) { [void]$out.Append(' ') }
+                    else {
+                        if ($a -ne $front) { [void]$out.Append($ink[$a]); $front = $a }
+                        [void]$out.Append($upper)
+                    }
+                }
+                elseif ($shows[$a]) { [void]$out.Append($(if ($shows[$b]) { $full } else { $upper })) }
+                else { [void]$out.Append($(if ($shows[$b]) { $lower } else { ' ' })) }
+            }
+            [void]$out.Append("$plain$escape[K`n")
+        }
+    }
+    # A part below 0 means that nobody knows the size. Then a light moves, and there is no number.
+    function Get-Bar($part, $width) {
+        $empty = if ($color) { ' ' } else { $dots }
+        $tint = if ($color) { $ink[[int][char]'t'] + $paper[[int][char]'K'] } else { '' }
+        if ($part -ge 0) {
+            $on = [int][Math]::Floor($part * $width * 2)
+            $whole = [int][Math]::Floor($on / 2)
+            return $tint + $full * $whole + $half * ($on % 2) + $empty * ($width - $whole - $on % 2) + $plain + (' {0,3}%' -f [int][Math]::Floor($part * 100))
+        }
+        $at = [int]($clock.Elapsed.TotalSeconds * 20) % ($width + 12) - 12
+        $from = [Math]::Max(0, $at); $to = [Math]::Min($width, $at + 12)
+        return $tint + $empty * $from + $full * ($to - $from) + $empty * ($width - $to) + $plain + '     '
+    }
+    function Get-Mega($bytes) { [string][Math]::Round($bytes / 1e6) }
+
+    $plain = if ($color) { "$escape[0m" } else { '' }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $past = New-Object Collections.Queue
+    $lines = 0; $columns = 0; $unpacked = 0L; $measured = -1.0
+    $Host.UI.Write("$escape[?25l")
+    while ($true) {
+        $start = $clock.Elapsed.TotalSeconds
+        # First the end, then the rest. In the other order, the last picture could show an older step.
+        $ended = $job.IsCompleted
+        $key = $state.Key; $done = $state.Done; $size = $state.Size; $text = $state.Text
+        $width = [Console]::WindowWidth; $height = [Console]::WindowHeight
+        if ($width -lt 24) { throw 'The window is too narrow.' }
+        if ($columns -and $width -ne $columns) {
+            # The window has a new width, and its old lines can now take more than one line each.
+            $up = [Math]::Min($height - 1, $lines * ([int][Math]::Floor(($wide + 5) / $width) + 1))
+            $Host.UI.Write("$escape[${up}A$escape[J")
+            $lines = 0
+        }
+        $columns = $width
+        $big = $width -ge 60 -and $height -ge 18
+        $wide = [Math]::Min(120, $width - 1)
+        $part = -1.0; $detail = ''
+        switch ($key) {
+            'list' { $part = 0 }
+            'city' {
+                # The speed of the last five seconds, not of one lucky moment.
+                $past.Enqueue(@($start, $done))
+                while ($start - $past.Peek()[0] -gt 5) { [void]$past.Dequeue() }
+                $first = $past.Peek()
+                $detail = if ($size) { "$(Get-Mega $done) of $(Get-Mega $size) MB" } else { "$(Get-Mega $done) MB" }
+                if ($start - $first[0] -ge 1) {
+                    $pace = ($done - $first[1]) / 1e6 / ($start - $first[0])
+                    $detail += '   ' + $(if ($pace -lt 9.95) { $pace.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture) } else { [Math]::Round($pace) }) + ' MB/s'
+                }
+                if ($size) { $part = 0.84 * [Math]::Min(1, $done / $size) }
+            }
+            'launcher' { $part = 0.84 + $(if ($size) { 0.03 * [Math]::Min(1, $done / $size) } else { 0 }) }
+            'check' { $part = 0.87 }
+            'unpack' {
+                $part = 0.9
+                if ($state.Fresh -and $size) {
+                    if ($start - $measured -gt 0.25 -and [IO.Directory]::Exists($state.Fresh)) {
+                        $measured = $start; $unpacked = 0L
+                        # A file can disappear between the list and the question, when the work goes on to the next step.
+                        try { foreach ($file in [IO.Directory]::GetFiles($state.Fresh, '*', 'AllDirectories')) { $unpacked += (New-Object IO.FileInfo $file).Length } }
+                        catch { $unpacked = $size }
+                    }
+                    $done = [Math]::Min($size, $unpacked)
+                    $part += 0.09 * $done / $size
+                    $detail = "$(Get-Mega $done) of $(Get-Mega $size) MB"
+                }
+            }
+            'place' { $part = 0.99 }
+        }
+        $ready = $ended -and $state.Ready
+        if ($ready) { $part = 1; $detail = ''; $text = "Terra Imperii $($state.Version) is ready. Open it from the Start menu." }
+        # The two signs around it ask new terminals to show the whole picture at once.
+        $out = New-Object Text.StringBuilder "$escape[?2026h"
+        if ($lines) { [void]$out.Append("$escape[${lines}A`r") }
+        if ($big) { Add-Scene $out $ready; [void]$out.Append("$escape[K`n") }
+        $line = ('{0,-26} {1}' -f $text, $detail)
+        if ($line.Length -gt $wide) { $line = $line.Substring(0, $wide) }
+        [void]$out.Append((Get-Bar $part ($wide - 5)) + "$escape[K`n$line$escape[K`n$escape[?2026l")
+        $Host.UI.Write($out.ToString())
+        $lines = if ($big) { $tall / 2 + 3 } else { 2 }
+        if ($ended) { return }
+        $wait = [int](80 - ($clock.Elapsed.TotalSeconds - $start) * 1000)
+        [void]$job.AsyncWaitHandle.WaitOne([Math]::Max(10, $wait))
+    }
+}
+
+$state = [hashtable]::Synchronized(@{
+        Key = 'list'; Text = 'Starting'; Done = 0L; Size = 0L; Fresh = $null; Version = ''; Ready = $false; Request = $null
+        Steps = [Collections.Queue]::Synchronized((New-Object Collections.Queue))
+    })
+$worker = [PowerShell]::Create()
+[void]$worker.AddScript($install.ToString()).AddArgument($state)
+# The picture needs a real console that understands the signs for colors and for the cursor.
+$picture = -not $env:TERRA_PLAIN -and $Host.Name -eq 'ConsoleHost' -and -not [Console]::IsOutputRedirected -and $Host.UI.SupportsVirtualTerminal
+$drawing = $picture
+$job = $worker.BeginInvoke()
 try {
-    Write-Host 'Downloading Terra Imperii...'
-    foreach ($name in 'SHA256SUMS', $zip, $launcher) {
-        Invoke-WebRequest -UseBasicParsing "$from/$name" -OutFile (Join-Path $work $name)
+    if ($drawing) {
+        try { & $draw $state $job $art }
+        # The picture failed, but the work goes on.
+        catch { $drawing = $false; [Console]::Write([string][char]27 + "[0m`n") }
     }
-    $sums = Get-Content (Join-Path $work 'SHA256SUMS')
-    if ($sums[0] -notmatch '^# version (\d+\.\d+\.\d+)$') { throw 'The release has no version.' }
-    $version = $Matches[1]
-    foreach ($name in $zip, $launcher) {
-        $hash = Get-Sha256 (Join-Path $work $name)
-        if ($sums -notcontains "$hash  $name") { throw "$name is damaged. Try again." }
+    if (-not $drawing) {
+        do {
+            $ended = $job.AsyncWaitHandle.WaitOne(200)
+            while ($state.Steps.Count) { Write-Host "$($state.Steps.Dequeue())..." }
+        } until ($ended)
     }
-    $target = Join-Path $root "versions\$version"
-    # Always a fresh copy, so this command also repairs a damaged game.
-    $fresh = "$target.$([guid]::NewGuid().ToString('N')).tmp"
-    [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $work $zip), $fresh)
-    if (Test-Path $target) {
-        try { Remove-Item -Recurse -Force $target }
-        catch { Remove-Item -Recurse -Force $fresh; throw 'Close Terra Imperii, then run this command again.' }
-    }
-    Move-Item $fresh $target
-    $program = Join-Path $root 'TerraImperii.exe'
-    Copy-Item (Join-Path $work $launcher) $program -Force
-    if (-not $env:TERRA_NO_SHORTCUT) {
-        $menu = if ($env:TERRA_SHORTCUT_DIR) { $env:TERRA_SHORTCUT_DIR } else { [Environment]::GetFolderPath('Programs') }
-        $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'Terra Imperii.lnk'))
-        $link.TargetPath = $program
-        $link.WorkingDirectory = $root
-        # The launcher stays in its place. An update deletes the folder of an old version.
-        $link.IconLocation = "$program,0"
-        $link.Save()
-    }
-    Write-Host "Terra Imperii $version is ready. Open it from the Start menu."
+    try { [void]$worker.EndInvoke($job) }
+    # Only the plain words, with no "Exception calling" around them.
+    catch { throw $_.Exception.GetBaseException().Message }
+    if (-not $drawing) { Write-Host "Terra Imperii $($state.Version) is ready. Open it from the Start menu." }
 }
-finally { Remove-Item -Recurse -Force $work }
+finally {
+    # Also after Ctrl+C. The colors and the cursor come back first, because the work can need a moment to stop.
+    if ($picture) { [Console]::Write([string][char]27 + '[0m' + [char]27 + '[?25h') }
+    if (-not $job.IsCompleted) {
+        # A program that waits for the network does not hear the stop, so the request ends too.
+        if ($state.Request) { try { $state.Request.Abort() } catch { } }
+        $worker.Stop()
+    }
+    $worker.Dispose()
+}
+}

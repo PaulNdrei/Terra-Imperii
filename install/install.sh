@@ -1,33 +1,782 @@
 #!/bin/sh
 # Installs Terra Imperii for this user: curl -fsSL https://github.com/guplem/Terra-Imperii/releases/latest/download/install.sh | sh
+# All work is in functions, and the last line starts it. So a script that arrives only in part does nothing.
 set -eu
 from="${TERRA_RELEASE_URL:-https://github.com/guplem/Terra-Imperii/releases/latest/download}"
 root="${TERRA_INSTALL_DIR:-$HOME/.local/share/terra-imperii}"
 zip=terra-imperii-linux-x64.zip
 launcher=terra-imperii-launcher-linux-x64
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-mkdir -p "$root/versions"
-echo "Downloading Terra Imperii..."
-for name in SHA256SUMS "$zip" "$launcher"; do curl -fsSL "$from/$name" -o "$work/$name"; done
-version="$(sed -n '1s/^# version \([0-9.]*\)$/\1/p' "$work/SHA256SUMS")"
-[ -n "$version" ] || { echo "The release has no version." >&2; exit 1; }
-for name in "$zip" "$launcher"; do
-  hash="$(sha256sum "$work/$name" | cut -d' ' -f1)"
-  grep -qx "$hash  $name" "$work/SHA256SUMS" || { echo "$name is damaged. Try again." >&2; exit 1; }
-done
-target="$root/versions/$version"
-# Always a fresh copy, so this command also repairs a damaged game.
-fresh="$target.$$.tmp"
-unzip -q "$work/$zip" -d "$fresh"
-rm -rf "$target"
-mv "$fresh" "$target"
-install -m 755 "$work/$launcher" "$root/TerraImperii"
-if [ -z "${TERRA_NO_SHORTCUT:-}" ]; then
-  menu="${TERRA_SHORTCUT_DIR:-$HOME/.local/share/applications}"
-  mkdir -p "$menu"
-  # Outside the folder of the version, because an update deletes that folder later.
-  cp "$target/icon.png" "$root/TerraImperii.png"
-  printf '[Desktop Entry]\nType=Application\nName=Terra Imperii\nExec="%s"\nIcon=%s\nCategories=Game;\n' "$root/TerraImperii" "$root/TerraImperii.png" > "$menu/terra-imperii.desktop"
-fi
-echo "Terra Imperii $version is ready. Open it from your applications."
+work="" child="" worker="" picture=""
+
+# Names the work of this moment: <key> <size in bytes, or 0> <text>. The picture reads it from a file.
+step() {
+  if [ -z "$picture" ]; then echo "$3..."; return; fi
+  echo "$*" > "$work/step.new"
+  mv "$work/step.new" "$work/step"
+}
+
+# Runs a long program so that Ctrl+C can also stop it.
+run() {
+  "$@" < /dev/null &
+  child=$!
+  wait "$child"
+  child=""
+}
+
+install_game() {
+  step list 0 "Downloading the list of files"
+  run curl -fsSL "$from/SHA256SUMS" -o "$work/SHA256SUMS"
+  version="$(sed -n '1s/^# version \([0-9.]*\)$/\1/p' "$work/SHA256SUMS")"
+  [ -n "$version" ] || { echo "The release has no version." >&2; exit 1; }
+  echo "$version" > "$work/version"
+  step city 0 "Downloading the city"
+  run curl -fsSL -D "$work/headers" "$from/$zip" -o "$work/$zip"
+  step launcher 0 "Downloading the launcher"
+  run curl -fsSL "$from/$launcher" -o "$work/$launcher"
+  step check 0 "Checking each file"
+  for name in "$zip" "$launcher"; do
+    hash="$(sha256sum "$work/$name" | cut -d' ' -f1)"
+    grep -qx "$hash  $name" "$work/SHA256SUMS" || { echo "$name is damaged. Try again." >&2; exit 1; }
+  done
+  target="$root/versions/$version"
+  # Always a fresh copy, so this command also repairs a damaged game.
+  fresh="$target.$$.tmp"
+  size="$(unzip -l "$work/$zip" | awk 'END { print $1 + 0 }')" || size=0
+  step unpack "${size:-0}" "Unpacking the city"
+  run unzip -q "$work/$zip" -d "$fresh"
+  step place 0 "Adding the game to your applications"
+  rm -rf "$target"
+  mv "$fresh" "$target"
+  install -m 755 "$work/$launcher" "$root/TerraImperii"
+  if [ -z "${TERRA_NO_SHORTCUT:-}" ]; then
+    menu="${TERRA_SHORTCUT_DIR:-$HOME/.local/share/applications}"
+    mkdir -p "$menu"
+    # Outside the folder of the version, because an update deletes that folder later.
+    cp "$target/icon.png" "$root/TerraImperii.png"
+    printf '[Desktop Entry]\nType=Application\nName=Terra Imperii\nExec="%s"\nIcon=%s\nCategories=Game;\n' "$root/TerraImperii" "$root/TerraImperii.png" > "$menu/terra-imperii.desktop"
+  fi
+}
+
+# Always runs at the end, also after an error or Ctrl+C.
+tidy() {
+  trap '' INT TERM HUP
+  if [ -n "$picture" ]; then printf '\033[0m\033[?25h'; fi
+  if [ -n "$child" ]; then kill "$child" 2> /dev/null || :; fi
+  if [ -n "$worker" ]; then
+    kill "$worker" 2> /dev/null || :
+    wait "$worker" 2> /dev/null || :
+  fi
+  rm -rf "$work" "$root"/versions/*."$$".tmp
+}
+
+# The picture needs a terminal that moves its cursor and shows the blocks of UTF-8.
+can_draw() {
+  [ -z "${TERRA_PLAIN:-}" ] && [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] || return 1
+  case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in *[Uu][Tt][Ff]8* | *[Uu][Tt][Ff]-8*) ;; *) return 1 ;; esac
+  command -v awk > /dev/null && { stty size < /dev/tty; } > /dev/null 2>&1
+}
+
+# The program that draws asks this for each picture: <time> <bytes on the disk> <lines> <columns> <end?> <step>.
+look='
+sleep 0.06 2> /dev/null || sleep 1
+read -r step < "$TERRA_WORK/step" || step="list 0 Starting"
+case "$step" in
+  city*) bytes=$(wc -c < "$TERRA_WORK/$TERRA_ZIP") ;;
+  unpack*) bytes=$(du -sk "$TERRA_VERSIONS"/*."$TERRA_ID".tmp | cut -f1)000 ;;
+  *) bytes=0 ;;
+esac
+end=0
+if [ -e "$TERRA_WORK/end" ]; then read -r end < "$TERRA_WORK/end"; end="end$end"
+elif ! kill -0 "$TERRA_WORKER"; then end=end1; fi
+echo "$(date +%s)" ${bytes:-0} $(stty size < /dev/tty || echo 0 0) "$end" "$step"
+'
+
+# `bun run installer-art` writes the lines between the two marks from art/installer/frieze.txt.
+art() {
+  cat << 'ART'
+color A 355a70 240 0
+color B 41697a 60 0
+color C 517a84 66 0
+color D 66908f 66 0
+color E 86a799 108 0
+color F a9bb9f 145 0
+color G cfcba0 187 0
+color H ecd59b 222 0
+color y fff0c0 229 1
+color Y ffdc8c 222 1
+color W e4e2cd 253 0
+color h 86a08c 108 0
+color i 6f8d7c 66 0
+color s 2f6c7a 24 0
+color S 3d8089 66 0
+color w 9fcbc2 151 1
+color a 7f8c4a 101 0
+color g 6c7a3f 65 0
+color q 58672f 239 0
+color r cfae7c 180 1
+color R b48e5d 137 0
+color P 8a6a43 95 0
+color m f6efe0 255 1
+color M d6c8ae 187 1
+color n 9c8b72 137 0
+color t c4572f 166 1
+color T 8a3a20 94 1
+color b a9773a 137 1
+color o e6b45c 179 1
+color k 6b4520 58 1
+color K 33211a 235 0
+color p a9663d 131 1
+color c b02f28 124 1
+color v 93a04a 107 1
+color u 3b6390 60 1
+color f ffb233 215 1
+color x f0702a 202 1
+color z fff3a8 229 1
+color j b9b9a8 249 0
+color N 7d3f22 94 1
+color O c9b98a 180 0
+color Q a99c78 144 0
+color d e9c987 186 1
+color e c79a5c 173 1
+color I 94703f 95 0
+color l 5c8440 65 0
+color L 3b5f30 238 0
+rows AABBCDEFGHSsSaagrrRP
+sprite sun 0
+..yyyy..
+.yyyyyy.
+yyyyyyyy
+yyyyyyyy
+YyyyyyyY
+YYyyyyYY
+sprite cloud 0
+......WWWWW.........
+...WWWWWWWWWWWW.....
+WWWWWWWWWWWWWWWWWWWW
+sprite wisp 0
+...WWWWWW....
+WWWWWWWWWWWWW
+sprite birds 2
+K...K.....
+.K.K..K..K
+..K....KK.
+-
+..........
+KK.KK.K..K
+..K....KK.
+sprite hills 0
+..................hhhhhhhhhhhhhhhhhhhhhh..................
+.............hhhhhiiiiiiiiiiiiiiiiiiiiiihhhhh.............
+........hhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhhhh........
+...hhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhhhh...
+sprite mount 0
+.................hhhhh..................
+..............hhhiiiiihhh...............
+...........hhhiiiiiiiiiiihhh............
+........hhhiiiiiiiiiiiiiiiiihhh.........
+.....hhhiiiiiiiiiiiiiiiiiiiiiiihhh......
+..hhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhh...
+sprite aqueduct 0
+OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+OQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...Q
+OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
+OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
+OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
+OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
+sprite ship 3
+.......k........
+...cccccccc.....
+...mmmmmmmmm....
+...cccccccccc...
+...mmmmmmmmm....
+...cccccccc.....
+k......k.......k
+kk.....k......ok
+.kkbkbkbkbkbkkk.
+..kkkkkkkkkkkk..
+..w..w..w..w....
+-
+.......k........
+...cccccccc.....
+...mmmmmmmmm....
+...cccccccccc...
+...mmmmmmmmm....
+...cccccccc.....
+k......k.......k
+kk.....k......ok
+.kkbkbkbkbkbkkk.
+..kkkkkkkkkkkk..
+.w..w..w..w.....
+sprite boat 0
+...m....
+..mmm...
+..mmmm..
+.mmmmm..
+...k....
+kkkkkkk.
+.kkkkk..
+sprite glint 1
+ww......www...........ww
+........................
+...www.........ww.......
+-
+.....................www
+ww.........www..........
+.......ww..........www..
+sprite hut 0
+........o........
+.......oob.......
+......oooob......
+.....ooboobb.....
+...oooobooobbb...
+..oobooobooobbb..
+.oooboooboobbbbb.
+...kdddddddde....
+...ddkkkddddde...
+...ddkKKkdddde...
+...ddkKKkdddde...
+sprite fire 6
+.......
+...f...
+..ff...
+..fzf..
+.xfzfx.
+.xzzzx.
+kkkkkkk
+-
+...x...
+.......
+...f.f.
+..ffz..
+.xfzzf.
+.xzzzx.
+kkkkkkk
+-
+.......
+..x....
+...ff..
+.f.zf..
+.ffzfx.
+.xzzzx.
+kkkkkkk
+sprite smoke 2
+..jj..
+.jj...
+...j..
+-
+...jj.
+..jj..
+..j...
+sprite pyramid 0
+..................o..................
+.................zzo.................
+................zzzoo................
+...............dddddee...............
+.............dddddddeeee.............
+............eeeeeeeeIIIII............
+...........ddddddddddeeeee...........
+.........ddddddddddddeeeeeee.........
+........eeeeeeeeeeeeeIIIIIIII........
+.......dddddddddddddddeeeeeeee.......
+.....dddddddddddddddddeeeeeeeeee.....
+....eeeeeeeeeeeeeeeeeeIIIIIIIIIII....
+...ddddddddddddddddddddeeeeeeeeeee...
+.ddddddddddddddddddddddeeeeeeeeeeeee.
+sprite obelisk 0
+..o..
+.dde.
+.dde.
+.dIe.
+.dde.
+.dIe.
+.dde.
+.dIe.
+.dde.
+.dde.
+ddeee
+ddeee
+sprite palm 1
+..ll...ll..
+.llllllll..
+ll.lLlLlll.
+l..lIl..lll
+...lI.l...l
+....I......
+....I......
+....II.....
+.....I.....
+.....I.....
+.....II....
+sprite temple 0
+..............ttttt..............
+...........ttttmmmtttt...........
+.......ttttmmmmmbmmmmmtttt.......
+....tttmmmmmbmmbbbmmbmmmmmttt....
+ttttttttttttttttttttttttttttttttt
+.mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.
+.MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM.
+..mmMKKmmMKKmmMKKmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+.mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.
+MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+sprite maya 0
+..............c.c.c..............
+.............cocococ.............
+............MMMMMMMMM............
+............tttKKKttt............
+............tttKKKttt............
+.........MMMMMmmmmmeeeee.........
+.........nnnnnMMMMMIIIII.........
+.......MMMMMMMmmmmmMeeeeee.......
+.......nnnnnnnMMMMMnIIIIII.......
+.....MMMMMMMMMmmmmmMeeeeeeee.....
+.....nnnnnnnnnMMMMMnIIIIIIII.....
+...MMMMMMMMMMMmmmmmMMeeeeeeeee...
+...nnnnnnnnnnnMMMMMnnIIIIIIIII...
+MMMMMMMMMMMMMMmmmmmMMMeeeeeeeeeee
+nnnnnnnnnnnnnnMMMMMnnnIIIIIIIIIII
+sprite jungle 0
+....lll......
+..lllllll....
+.lllLllllll..
+lllLLlllLlll.
+.lLLlkllLLlll
+..LL.k.LLkLL.
+.....k...k...
+.....k...k...
+sprite olive 0
+...lll...
+.lllllll.
+lllLlllll
+.lLlllLl.
+..LLkLL..
+....k....
+...kk....
+sprite cypress 0
+..l..
+..l..
+.llL.
+.llL.
+.llL.
+lllLL
+lllLL
+lllLL
+.lLL.
+..k..
+sprite column 0
+mmmmM
+.mmM.
+.mmM.
+.mmM.
+.mmM.
+.mmM.
+.mmM.
+mmmMM
+sprite jar 5
+.ttT.
+..t..
+.ttT.
+.ttT.
+..T..
+..K..
+..p..
+.mmm.
+.mmmp
+.mmm.
+.p.p.
+p..p.
+-
+.ttT.
+..t..
+.ttT.
+.ttT.
+..T..
+..K..
+..p..
+.mmm.
+.mmmp
+.mmm.
+..pp.
+..p..
+sprite jar2 5
+.bbk.
+..b..
+.bbk.
+.bbk.
+..k..
+..K..
+..p..
+.uuu.
+.uuup
+.uuu.
+.p.p.
+p..p.
+-
+.bbk.
+..b..
+.bbk.
+.bbk.
+..k..
+..K..
+..p..
+.uuu.
+.uuup
+.uuu.
+..pp.
+..p..
+sprite basket 5
+.bob.
+kkkkk
+..K..
+..p..
+.vvv.
+.vvvp
+.vvv.
+.p.p.
+p..p.
+-
+.bob.
+kkkkk
+..K..
+..p..
+.vvv.
+.vvvp
+.vvv.
+..pp.
+..p..
+sprite person 5
+..K..
+..p..
+.ccc.
+.cccp
+.ccc.
+.p.p.
+p..p.
+-
+..K..
+..p..
+.ccc.
+.cccp
+.ccc.
+..pp.
+..p..
+sprite child 7
+.K.
+.p.
+oo.
+oop
+p.p
+-
+.K.
+.p.
+oo.
+oop
+.p.
+sprite dog 7
+.....k.
+k...kkk
+.kkkk..
+.k..k..
+-
+.....k.
+k...kkk
+.kkkk..
+..kk...
+sprite oxcart 3
+....ttT.ttT.ttT..............
+.....t...t...t...............
+....ttT.ttT.ttT..............
+....ttT.ttT.ttT.........K..K.
+..kbbbbkkkbbbbbk.........KK..
+..kkkkkkkkkkkkkkk.mmmmmmmmmmm
+.....k..k..k....kmmmmmmmmmmKm
+.....kkkokkk.....mmmmmmmmmMpp
+.....k..k..k.....mMMMMMMMM...
+......k.k.k......nn.....nn...
+.......kkk.......nn.....nn...
+-
+....ttT.ttT.ttT..............
+.....t...t...t...............
+....ttT.ttT.ttT..............
+....ttT.ttT.ttT.........K..K.
+..kbbbbkkkbbbbbk.........KK..
+..kkkkkkkkkkkkkkk.mmmmmmmmmmm
+.....k.k.k.k....kmmmmmmmmmmKm
+.....k..o..k.....mmmmmmmmmMpp
+.....k.k.k.k.....mMMMMMMMM...
+......k...k......n.n...n.n...
+.......kkk......n...n.n...n..
+sprite chariot 6
+............................
+....K.......................
+....p...................K.K.
+.cccmm.................KNNN.
+ccccmppKKKKK..........KNNNNN
+cc..mm......KK.......KNNNN.N
+c...mm.oo...K.NNNNNNNNNNN...
+..otKKKto...K.NNNNNNNNNN....
+..tKKtKKtkkkkkNNNNNNNNNN....
+..oKtotKo.....NN.....NNN....
+...KK.KK.....NN........NNN..
+....KKK.....N.............N.
+-
+............................
+....K.......................
+....p...................K.K.
+.cccmm.................KNNN.
+ccccmppKKKKK..........KNNNNN
+cc..mm......KK.......KNNNN.N
+c...mm.oo...K.NNNNNNNNNNN...
+..otKKKto...K.NNNNNNNNNN....
+..tKtKtKtkkkkkNNNNNNNNNN....
+..oKKoKKo.....NNN...NNN.....
+...K.K.K........NN.NN.......
+....KKK.........N...N.......
+place sun 0 200 68 4
+place cloud 0.6 210 20 1
+place wisp 0.6 210 85 1
+place cloud 0.6 210 140 2
+place wisp 0.6 210 185 4
+place birds 3 230 60 2
+place hills 1 220 30 6
+place mount 1 220 82 4
+place hills 1 220 150 6
+place aqueduct 1 220 95 4
+place glint 2 192 0 10
+place glint 2 192 24 10
+place glint 2 192 48 10
+place glint 2 192 72 10
+place glint 2 192 96 10
+place glint 2 192 120 10
+place glint 2 192 144 10
+place glint 2 192 168 10
+place ship 3.5 230 55 2
+place boat 3.5 230 100 5
+place ship 3.5 230 160 2
+place olive 4.5 240 187 8
+place hut 4.5 240 169 4
+place smoke 4.5 240 173 2
+place fire 4.5 240 159 9
+place palm 4.5 240 139 4
+place pyramid 4.5 240 105 1
+place obelisk 4.5 240 97 3
+place olive 4.5 240 81 8
+place cypress 4.5 240 73 5
+place temple 4.5 240 37 1
+place cypress 4.5 240 29 5
+place column 4.5 240 19 8
+place column 4.5 240 11 8
+place jungle 4.5 240 234 7
+place maya 4.5 240 204 1
+place oxcart 8 200 95 8
+place jar 8 200 62 6
+place jar2 8 200 52 6
+place dog 8 200 132 15
+place child 8 200 140 13
+place person 8 200 150 11
+place basket 8 200 20 9
+place jar 8 200 172 6
+place jar2 8 200 182 6
+place chariot 17 420 30 7
+end hills -75 6
+end sun 30 4
+end mount 24 4
+end ship -58 2
+end boat 46 5
+end column -30 8
+end column 26 8
+end cypress -23 5
+end cypress 19 5
+end temple -16 1
+end jar -38 6
+end person -6 11
+end child 1 13
+end dog 7 15
+end basket 32 9
+ART
+}
+
+# Reads the art, then draws until the work ends. Each picture goes out in one piece, so nothing flickers.
+draw='
+function hex(text, i, n) {
+  n = 0
+  for (i = 1; i <= length(text); i++) n = n * 16 + index("0123456789abcdef", substr(text, i, 1)) - 1
+  return n
+}
+function code(rgb, small) {
+  return rich ? "2;" hex(substr(rgb, 1, 2)) ";" hex(substr(rgb, 3, 2)) ";" hex(substr(rgb, 5, 2)) : "5;" small
+}
+function put(name, x, y, n, i, j, row, from, to, c) {
+  n = pictures[name]
+  n = name SUBSEP (int(clock * rate[name]) % n)
+  for (j = 0; j < high[n]; j++) {
+    if (y + j < 0 || y + j >= tall) continue
+    row = pixel[n, j]
+    from = x < 0 ? 1 - x : 1
+    to = length(row); if (x + to > wide) to = wide - x
+    for (i = from; i <= to; i++) if ((c = substr(row, i, 1)) != ".") cell[y + j, x + i - 1] = c
+  }
+}
+function scene(last, i, x, y, a, b, out, fg, bg) {
+  for (y = 0; y < tall; y++) { a = substr(rows, y + 1, 1); for (x = 0; x < wide; x++) cell[y, x] = a }
+  if (last) for (i = 0; i < ends; i++) put(endName[i], int(wide / 2) + endX[i], endY[i])
+  else for (i = 0; i < places; i++) put(name[i], int(startX[i] + speed[i] * clock) % loop[i] - 60, startY[i])
+  for (y = 0; y < tall; y += 2) {
+    fg = bg = ""
+    for (x = 0; x < wide; x++) {
+      a = cell[y, x]; b = cell[y + 1, x]
+      if (!color) { out = out (shows[a] ? (shows[b] ? full : upper) : (shows[b] ? lower : " ")); continue }
+      if (b != bg) { out = out "\033[48;" tint[b] "m"; bg = b }
+      if (a == b) { out = out " "; continue }
+      if (a != fg) { out = out "\033[38;" tint[a] "m"; fg = a }
+      out = out upper
+    }
+    out = out (color ? "\033[0m" : "") "\033[K\n"
+  }
+  return out
+}
+function repeat(text, n, out) { while (n-- > 0) out = out text; return out }
+# A part below 0 means that nobody knows the size. Then a light moves, and there is no number.
+function bar(part, width, i, on, out, at) {
+  if (part >= 0) {
+    on = int(part * width * 2)
+    out = (color ? "\033[38;" tint["t"] "m\033[48;" tint["K"] "m" : "") repeat(full, int(on / 2)) (on % 2 ? left : "")
+    return out repeat(color ? " " : dots, width - int((on + 1) / 2)) (color ? "\033[0m" : "") sprintf(" %3d%%", part * 100)
+  }
+  at = int(clock * 20) % (width + 12) - 12
+  if (color) out = "\033[38;" tint["t"] "m\033[48;" tint["K"] "m"
+  for (i = 0; i < width; i++) out = out (i >= at && i < at + 12 ? full : (color ? " " : dots))
+  return out (color ? "\033[0m" : "") "     "
+}
+# The size of the city, from the answer of the server. The answers before the last one only point to it.
+function expected(line, n, good) {
+  while ((getline line < headers) > 0) {
+    sub(/\r$/, "", line); line = tolower(line)
+    if (line ~ /^http\//) { split(line, word, " "); good = word[2] == 200; n = 0 }
+    if (good && line ~ /^content-length:/) { sub(/^[^:]*: */, "", line); n = line + 0 }
+  }
+  close(headers)
+  return n
+}
+function mega(n) { return int(n / 1000000 + 0.5) }
+$1 == "color" { tint[$2] = code($3, $4); shows[$2] = $5; next }
+$1 == "rows" { rows = $2; tall = length(rows); next }
+$1 == "sprite" { now = $2; rate[now] = $3; pictures[now] = 1; frame = now SUBSEP 0; next }
+$1 == "place" { name[places + 0] = $2; speed[places + 0] = $3; loop[places + 0] = $4; startX[places + 0] = $5; startY[places++] = $6; next }
+$1 == "end" { endName[ends + 0] = $2; endX[ends + 0] = $3; endY[ends++] = $4; next }
+$1 == "-" { frame = now SUBSEP pictures[now]++; next }
+NF == 1 && now != "" { pixel[frame, high[frame] + 0] = $1; high[frame]++ }
+END {
+  upper = "\342\226\200"; lower = "\342\226\204"; full = "\342\226\210"; left = "\342\226\214"; dots = "\342\226\221"
+  headers = ENVIRON["TERRA_WORK"] "/headers"
+  printf "\033[?25l"
+  while (1) {
+    line = ""
+    look | getline line
+    close(look)
+    split(line, has, " ")
+    if (!(has[5] ~ /^(0|end[0-9]+)$/)) exit 1
+    second = has[1]; bytes = has[2] + 0; ended = has[5]; key = has[6]; size = has[7] + 0
+    text = line
+    for (i = 0; i < 7; i++) sub(/^[^ ]+ +/, "", text)
+    if (columns != "" && has[4] + 0 != columns) {
+      # The window has a new width, and its old lines can now take more than one line each.
+      up = lines * int((wide + 5) / (has[4] > 0 ? has[4] : 1) + 1)
+      if (up > has[3] - 1) up = has[3] - 1
+      if (up > 0) printf "\033[%dA\033[J", up
+      lines = 0
+    }
+    columns = has[4] + 0
+    if (columns < 24) exit 1
+    big = columns >= 60 && has[3] >= 18
+    wide = columns - 1; if (wide > 120) wide = 120
+    clock += 0.08
+    part = -1; detail = ""
+    if (key == "list") part = 0
+    if (key == "city") {
+      if (!size) size = total ? total : (total = expected())
+      if (bytes > size && size) bytes = size
+      if (began == "") { began = second; past[0] = bytes }
+      # The speed of the last five seconds, not of one lucky moment.
+      now = second - began
+      if (!(now in past)) { past[now] = bytes; for (i = now - 1; !(i in past); i--) past[i] = bytes }
+      since = now > 5 ? now - 5 : 0
+      if (now > 0) pace = (bytes - past[since]) / (now - since)
+      detail = size ? mega(bytes) " of " mega(size) " MB" : mega(bytes) " MB"
+      if (now > 0) detail = detail "   " (pace < 9950000 ? sprintf("%.1f", pace / 1000000) : mega(pace)) " MB/s"
+      if (size) part = 0.84 * bytes / size
+    }
+    if (key == "launcher") part = 0.84
+    if (key == "check") part = 0.87
+    if (key == "unpack") {
+      if (bytes > size) bytes = size
+      if (size) { part = 0.9 + 0.09 * bytes / size; detail = mega(bytes) " of " mega(size) " MB" }
+    }
+    if (key == "place") part = 0.99
+    if (ended == "end0") {
+      part = 1; detail = ""
+      if ((getline version < (ENVIRON["TERRA_WORK"] "/version")) > 0) version = version " "
+      text = "Terra Imperii " version "is ready. Open it from your applications."
+    }
+    line = sprintf("%-26s %s", text, detail)
+    out = (big ? scene(ended == "end0") "\033[K\n" : "") bar(part, wide - 5) "\033[K\n" substr(line, 1, wide) "\033[K\n"
+    # The two signs around it ask new terminals to show the whole picture at once.
+    printf "%s", "\033[?2026h" (lines ? "\033[" lines "A\r" : "") out "\033[?2026l"
+    fflush()
+    lines = big ? tall / 2 + 3 : 2
+    if (ended != "0") exit 0
+  }
+}
+'
+
+main() {
+  work="$(mktemp -d)"
+  trap tidy EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM HUP
+  mkdir -p "$root/versions"
+  if can_draw; then
+    picture=1
+    (
+      trap 'echo $? > "$work/end"' EXIT
+      trap 'if [ -n "$child" ]; then kill "$child"; fi; exit 143' TERM
+      install_game
+    ) < /dev/null > /dev/null 2> "$work/errors" &
+    worker=$!
+    rich=0
+    case "${COLORTERM:-}${WT_SESSION:+truecolor}" in *truecolor* | *24bit*) rich=1 ;; esac
+    color=1
+    if [ -n "${NO_COLOR:-}" ]; then color=0; fi
+    if ! art | TERRA_WORK="$work" TERRA_ZIP="$zip" TERRA_VERSIONS="$root/versions" TERRA_ID="$$" TERRA_WORKER="$worker" LC_ALL=C \
+      awk -v look="exec 2> /dev/null$look" -v rich="$rich" -v color="$color" "$draw" 2> /dev/null; then
+      # The picture failed, but the work goes on.
+      printf '\033[0m\033[?25h\n'
+      said=""
+      while [ ! -e "$work/end" ] && kill -0 "$worker" 2> /dev/null; do
+        text="$(cut -d' ' -f3- "$work/step" 2> /dev/null)" || text=""
+        if [ -n "$text" ] && [ "$text" != "$said" ]; then echo "$text..."; said="$text"; fi
+        sleep 1
+      done
+      picture=""
+    fi
+    code=0
+    wait "$worker" || code=$?
+    worker=""
+    if [ "$code" != 0 ]; then
+      cat "$work/errors" >&2
+      echo "Terra Imperii is not installed." >&2
+      exit 1
+    fi
+  else
+    install_game
+  fi
+  # The last picture already says this.
+  if [ -z "$picture" ]; then echo "Terra Imperii $(cat "$work/version") is ready. Open it from your applications."; fi
+}
+
+main

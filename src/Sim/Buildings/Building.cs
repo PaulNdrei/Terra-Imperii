@@ -55,8 +55,11 @@ public sealed record Building(BuildingType Type, int Column, int Row, int Turn)
     // The text of the state hash. It names the builders only when they are not Roman, so a Roman city has the same hash as
     // before the other civilizations. In the same way, only a bridge names its deck and its length.
     public override string ToString() =>
-        $"Building {{ Type = {Type}, Column = {Column}, Row = {Row}, Turn = {Turn}, Kind = {(Kind.Deck == null ? $"{Kind}".Replace(", Deck = ", "", StringComparison.Ordinal) : Kind)}, Columns = {Columns}, Rows = {Rows}, "
+        $"Building {{ Type = {Type}, Column = {Column}, Row = {Row}, Turn = {Turn}, Kind = {(Kind.Deck == null ? Shown(Kind) : Kind)}, Columns = {Columns}, Rows = {Rows}, "
         + $"Entrance = {Entrance}, Door = {Door}, Middle = {Middle}{(Length == 0 ? "" : $", Length = {Length}")}{(Builders == Civilization.Rome ? "" : $", Builders = {Builders}")} }}";
+
+    private static string Shown(BuildingKind kind) => $"{kind}".Replace(", Deck = ", "", StringComparison.Ordinal)
+        .Replace($", Down = {kind.Down}", "", StringComparison.Ordinal);
 
     public IEnumerable<Cell> Cells()
     {

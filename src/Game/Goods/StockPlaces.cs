@@ -74,7 +74,7 @@ internal sealed partial class StockPlaces
         return (good, isSite, match.Groups["apart"].Success ? form with { Apart = Number("apart", 0) / 100f } : form, Number("blocks", 1));
     }
 
-    [GeneratedRegex(@"^(?<kind>Stock|Site)(?<good>[A-Z][a-z]+)(_(?<wide>\d+)x(?<deep>\d+)x(?<high>\d+)(?<posts>_posts)?(_apart(?<apart>\d+))?(_each(?<each>\d+))?(_bend(?<bend>\d+))?(_blocks(?<blocks>\d+))?)?$")]
+    [GeneratedRegex(@"^(?<kind>Stock|Site)(?<good>[A-Z][A-Za-z]+)(_(?<wide>\d+)x(?<deep>\d+)x(?<high>\d+)(?<posts>_posts)?(_apart(?<apart>\d+))?(_each(?<each>\d+))?(_bend(?<bend>\d+))?(_blocks(?<blocks>\d+))?)?$")]
     private static partial Regex Mark();
 
     private static Form Usual(Good good, bool isSite) => isSite && good == Good.Stone ? SiteStone : Stacks.Loose(good);

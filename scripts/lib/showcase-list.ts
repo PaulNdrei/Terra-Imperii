@@ -64,6 +64,16 @@ export const showcase: readonly Item[] = [
     languages: ["en", "es"],
   },
   {
+    ...picture,
+    name: "grave",
+    // The oldest people die first, and their families lay the stones before the picture.
+    options: ["--scene=town", "--citizens=60", "--deaths=8", "--play-for=250", "--time=16.5"],
+    steps: ["until meets:grave 60", "view grave 13 25 27", "wait 1", "click grave", "wait 1"],
+    width: 1400,
+    quality: 66,
+    languages: ["en", "es"],
+  },
+  {
     ...loop,
     name: "body",
     options: [...town, "--time=16.8"],

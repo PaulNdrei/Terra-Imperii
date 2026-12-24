@@ -176,6 +176,18 @@ public sealed class NeighborTests
         Assert.InRange(CampOf(town, city).Row, 60, 90);
     }
 
+    // The quarry too looks for its way from a store, and there is none.
+    [Fact]
+    public void A_city_that_lost_all_its_buildings_begins_again_with_a_camp()
+    {
+        var town = new SmallTown(64, (c, _) => c > 50 ? Ground.Stone : Ground.Grass);
+        var city = town.City(30, 30);
+        town.Settler(30, 30).For(town, city);
+        town.Run(500);
+        town.Tree(40, 40);
+        Assert.Equal(BuildingType.WoodCamp, CampOf(town, city).Type);
+    }
+
     private const int River = 98;
 
     // The only way over the river is far in the north.

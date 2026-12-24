@@ -210,8 +210,11 @@ internal static class Scouts
         Sights.Knows(world, person.Id, lookout.City) || Sights.Knows(world, Ownership.Of(world, person), lookout.City);
 
     // The food is only enough for the way home.
-    private static bool IsTired(World world, Entity person) =>
-        !HasFood(world, person, Distance(Cell.Of(world.Get<Position>(person)), Cell.Of(Ownership.Middle(world, Ownership.Of(world, person)))));
+    private static bool IsTired(World world, Entity person)
+    {
+        var city = Ownership.Of(world, person);
+        return !HasFood(world, person, Distance(Cell.Of(world.Get<Position>(person)), Cell.Of(Ownership.Middle(world, city))));
+    }
 
     // The food is enough for the way to the next place and from there home.
     private static bool CanCarryOn(World world, Entity? person, Cell? from, Cell next, Cell home) =>

@@ -185,7 +185,8 @@ internal sealed partial class Robot
 
     private async Task Until(string what, float seconds)
     {
-        var last = _passed + seconds;
+        var from = _passed;
+        var last = from + seconds;
         while (!IsTrue(what))
         {
             if (_passed > last)
@@ -194,6 +195,9 @@ internal sealed partial class Robot
             }
             await Frames(5);
         }
+
+        // The writer of a script sees how much room its limit leaves.
+        GD.Print(string.Create(CultureInfo.InvariantCulture, $"ROBOT   after {_passed - from:F1} s, tick {play.World.Now}"));
     }
 
     // The middle of the home with the most people inside.

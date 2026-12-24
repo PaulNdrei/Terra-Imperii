@@ -1,5 +1,6 @@
 # The player takes the cart of the first store by hand, puts goods of the store on it, pulls it away and lets it go. The
-# pause keeps the hands of the person empty.
+# pause keeps the hands of the person empty. The simple picture is enough here, and it is fast without a graphics card.
+# options: --quality=low
 key Space
 wheel -4
 wait 1

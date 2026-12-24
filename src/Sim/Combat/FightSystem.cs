@@ -185,17 +185,17 @@ public sealed class FightSystem(Ways ways) : ISystem
         {
             return;
         }
-        var apart = Aim.Apart(me.At, foe.At);
+        var (apart, room) = (Aim.Apart(me.At, foe.At), Elbows.Room(world, person, foe.Entity));
         // Too near, a weapon has no room. Most of the time the fighter strikes all the same: with a step back each time, a
         // shorter weapon would only walk after a longer one, for ever.
-        var isTooNear = !weapon.IsThrown && apart < AttackTimes.Nearest(weapon) - Slack && world.Random.Next(StepsBack) == 0;
+        var isTooNear = !weapon.IsThrown && apart < Math.Max(AttackTimes.Nearest(weapon), room) - Slack && world.Random.Next(StepsBack) == 0;
         if (isTooNear || apart > (weapon.IsThrown ? GoodThrow : AttackTimes.Farthest(weapon) + Slack) || !IsFree(world, weapon, me.At, foe.At))
         {
             Approach(world, me, foe, weapon, apart, doing, bodies);
         }
         else if (Fighting.Breath(world, person) >= Math.Min(weapon.Effort + Reserve, Fighting.MostBreath(world, person)) && world.Random.Next(MostPause) == 0)
         {
-            var attack = AttackTimes.Fitting(weapon, apart) is var fitting ? fitting[world.Random.Next(fitting.Length)] : default;
+            var attack = AttackTimes.Fitting(weapon, Math.Max(apart, room)) is var fitting ? fitting[world.Random.Next(fitting.Length)] : default;
             ActionRules.Start(world, person, Act.Strike(attack, foe.At, foe.Entity));
         }
         else if (doing is not { Act.Deed: Deed.Wait } || doing.Until > world.Now + 1)
@@ -288,7 +288,7 @@ public sealed class FightSystem(Ways ways) : ISystem
             }
             return;
         }
-        var stand = Aim.From(foe.At, me.At).Ahead(foe.At, weapon.IsThrown ? Straight - 400 : AttackTimes.Stand(weapon));
+        var stand = Aim.From(foe.At, me.At).Ahead(foe.At, weapon.IsThrown ? Straight - 400 : Math.Max(AttackTimes.Stand(weapon), Elbows.Room(world, me.Entity, foe.Entity)));
         // No two friends stand in one place: the one with the higher number goes around.
         if (bodies.Any(body => body.City == me.City && body.Entity.Id < me.Entity.Id && Reach.Near(body.At, me.At, Elbow)))
         {

@@ -67,13 +67,15 @@ public sealed class FightHand(World world, int person)
         }
         var place = foe is { } other ? PlaceOf(other) : at + (front * (weapon.IsThrown ? 20 : 1.5f));
         var apart = Vector2.Distance(at, place);
-        var fitting = AttackTimes.Fitting(weapon, (int)(apart * 1000));
+        // Two shields need more room than a cut from the side. Then the blow is a thrust or a cut from above.
+        var room = foe is { } enemy && !weapon.IsThrown ? Elbows.Room(world, _me, enemy) : 0;
+        var fitting = AttackTimes.Fitting(weapon, Math.Max((int)(apart * 1000), room));
         var attack = fitting[_blows % fitting.Length];
         Vector2? from = null;
         if (foe is not null && !weapon.IsThrown)
         {
             // With no exact step of the player, the weapon would stop before the body or go through it.
-            var step = apart - ((AttackTimes.Contact(weapon, attack)) / 1000f);
+            var step = apart - (Math.Max(AttackTimes.Contact(weapon, attack), room) / 1000f);
             step = step < 0 ? Math.Min(0, step + (weapon.Slides / 1000f)) : step;
             from = Math.Abs(step) > Exact && Math.Abs(step) <= LongestStep && apart > 0.05f ? at + (Vector2.Normalize(place - at) * step) : null;
         }

@@ -69,7 +69,8 @@ public sealed class RoomTests
         for (var i = 0; i < 900 && _arena.Alive([me, foe]) == 2; i++)
         {
             _arena.Town.Run(1);
-            least = _arena.Alive([me, foe]) == 2 ? Math.Min(least, Apart(me, foe)) : least;
+            // Who runs away looks for no room.
+            least = _arena.Alive([me, foe]) == 2 && World.All<Flight>().Count == 0 ? Math.Min(least, Apart(me, foe)) : least;
         }
         // Both can take the last step in the same tick.
         Assert.InRange(least, 1_250, 1_600);

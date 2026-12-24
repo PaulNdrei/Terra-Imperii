@@ -56,7 +56,7 @@ internal sealed partial class DuelScene(GameClock clock, LandView land) : Node
         var attack = AttackOf(kind);
         var weapon = attack == Attack.Sling ? Good.Sling : $"{attack}".EndsWith("Spear", StringComparison.Ordinal) ? Good.Spear : Good.Sword;
         var hands = new Hands(weapon, 1, Good.None);
-        var apart = attack == Attack.Sling ? 9_000 : AttackTimes.Contact(Weapons.Of(hands), attack);
+        var apart = attack == Attack.Sling ? 9_000 : kind == "Fight" ? 1_500 : AttackTimes.Contact(Weapons.Of(hands), attack);
         var start = world.All<Terra.Sim.Terrain.Land>()[0].Component.Start;
         var middle = new Position(start.X + 1_000, start.Z + 26_000);
         world.Set(world.Create(), new War(Ownership.FirstCity, them, 0));

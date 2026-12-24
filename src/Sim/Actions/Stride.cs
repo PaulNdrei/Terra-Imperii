@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Paths;
@@ -34,12 +35,13 @@ public static class Stride
     }
 
     /// <summary>
-    /// The place after a short step, shorter than a cell. At a wall, the part of the step along the wall stays.
+    /// The place after a short step, shorter than a cell. At a wall, the part of the step along the wall stays. An enemy
+    /// keeps some room.
     /// </summary>
-    public static Position Slide(World world, Ways ways, Position from, Position to) => Slide(world, ways, from, to, true);
+    public static Position Slide(World world, Ways ways, Entity person, Position from, Position to) => Slide(world, ways, person, from, to, true);
 
     // The search for the trees is slow, and nobody else who walks goes around a trunk.
-    internal static Position Slide(World world, Ways ways, Position from, Position to, bool seesTrees)
+    internal static Position Slide(World world, Ways ways, Entity person, Position from, Position to, bool seesTrees)
     {
         var land = Placement(world);
         to = BeforeRock(world, from, to);
@@ -47,7 +49,9 @@ public static class Stride
         var z = Math.Clamp(to.Z, Girth, (land.Rows * Land.CellSize) - Girth - 1);
         var side = Along(from.X, x, at => IsFree(world, ways, from, new(at, from.Z)));
         var place = new Position(side, Along(from.Z, z, at => IsFree(world, ways, new(side, from.Z), new(side, at))));
-        return seesTrees ? AroundTrees(world, ways, from, place) : place;
+        place = seesTrees ? AroundTrees(world, ways, from, place) : place;
+        var free = Elbows.Around(world, person, from, place);
+        return free == place || IsFree(world, ways, from, free) ? free : from;
     }
 
     // The body slides along the rock. Someone who already stands in it, such as a worker, can only go out.
@@ -114,7 +118,7 @@ public static class Stride
         long dz = to.Z - from.Z;
         var length = WholeMath.Root((dx * dx) + (dz * dz));
         var next = length <= pace ? to : new(from.X + (int)(dx * pace / length), from.Z + (int)(dz * pace / length));
-        var place = Slide(world, ways, from, next, seesTrees);
+        var place = Slide(world, ways, person, from, next, seesTrees);
         world.Set(person, place);
         return place != to && place != from;
     }

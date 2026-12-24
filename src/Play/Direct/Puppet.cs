@@ -128,7 +128,7 @@ public sealed class Puppet
         // After a long picture, the step must still be shorter than a cell.
         var goal = Place + (way * Math.Min(most, pace * brake * seconds));
         var wish = new Position((int)MathF.Round(goal.X * 1000), (int)MathF.Round(goal.Y * 1000));
-        var next = Stride.Slide(_world, _ways, from, wish);
+        var next = Stride.Slide(_world, _ways, _me, from, wish);
 
         // The parts of a millimetre count, or a fast screen would make the body slow.
         Place = new(next.X == wish.X ? goal.X : next.X / 1000f, next.Z == wish.Z ? goal.Y : next.Z / 1000f);

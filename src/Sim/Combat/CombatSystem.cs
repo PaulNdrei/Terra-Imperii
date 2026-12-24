@@ -38,9 +38,6 @@ public sealed class CombatSystem(Ways ways) : ISystem
     private const int ShieldWide = 500;
     private const int BlockEffort = 110;
 
-    /// <summary>Two bodies with their shields need this room.</summary>
-    private const int Elbow = 700;
-
     /// <summary>The practice that a hit gives, in ticks. A real fight teaches more than a drill.</summary>
     private const int Lesson = 30;
 
@@ -102,16 +99,12 @@ public sealed class CombatSystem(Ways ways) : ISystem
         if (tick < ticks && apart > 0)
         {
             var step = Math.Min(AttackTimes.DodgeMillimetres / ticks, apart);
-            var next = Stride.Slide(world, ways, from, Aim.From(from, toward).Ahead(from, step), world.Has<Controlled>(person));
-            var city = Ownership.Of(world, person);
-            // Nobody jumps into the body of an enemy. Who already stands in one can only go out.
-            if (!world.All<Fighter>().Any(item => IsInTheWay(item.Entity)) && !world.All<Controlled>().Any(item => IsInTheWay(item.Entity)))
+            // Nobody jumps into the body or the shield of an enemy, and the direction stays when one is in the way.
+            var next = Aim.From(from, toward).Ahead(from, step);
+            if (Elbows.Around(world, person, from, next) == next)
             {
-                world.Set(person, next);
+                world.Set(person, Stride.Slide(world, ways, person, from, next, world.Has<Controlled>(person)));
             }
-
-            bool IsInTheWay(Entity other) => Ownership.Of(world, other) != city && world.TryGet<Position>(other, out var at)
-                && Aim.Apart(next, at) is var room && room < Elbow && room < Aim.Apart(from, at);
         }
     }
 

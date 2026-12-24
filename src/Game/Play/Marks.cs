@@ -25,7 +25,8 @@ internal sealed partial class Marks : Node3D
     public static readonly Color Refused = new("e2593a");
     private static readonly Color Helper = new(0.72f, 0.88f, 1f, 0.6f);
 
-    private static readonly Color Foe = new(0.95f, 0.25f, 0.16f, 0.95f);
+    // The colors of the copies of a mesh are linear light. Without this, the red is a pale brown.
+    private static readonly Color Foe = new Color(0.95f, 0.25f, 0.16f, 0.95f).SrgbToLinear();
 
     private const float Lift = 0.13f;
     private const float AnswerSeconds = 0.9f;

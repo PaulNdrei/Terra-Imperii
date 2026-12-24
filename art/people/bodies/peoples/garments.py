@@ -5,9 +5,9 @@ import math
 import numpy as np
 
 from kit.mesh import CLOTH, FIXED, SKIN, TRIM, ellipse, rgb
-from kit.weights import ELBOW, KNEE, SHOULDER, WRIST, arm, skirt, torso
+from kit.weights import ELBOW, KNEE, SHOULDER, WRIST, arm, hangs, skirt, torso
 
-from ..clothes import WAIST, sleeve_weights, torso_rows
+from ..clothes import WAIST, close, sleeve_weights, torso_rows
 from ..extras import _around, _below
 from ..limbs import ARM_Y, ARM_Z, _hand, mirror, round_x
 
@@ -64,7 +64,7 @@ def hang(skin, s, top, hem, *, out=0.0, flare=0.0, deep=0.075, slot=CLOTH, steps
     sides = sides or skin.by_level(16, 10, 6, 4)
     deep = deep if skin.level == 0 else 0
     steps = skin.by_level(*steps)
-    weigh = skirt(belt_of(s) - 0.03, long=hem < KNEE - 0.1 if long is None else long)
+    weigh = skirt(belt_of(s) - 0.03, long=hangs(hem) if long is None else long)
 
     def ring(z, more=0.0):
         rx, ry, cy = outline(s, z)
@@ -74,6 +74,8 @@ def hang(skin, s, top, hem, *, out=0.0, flare=0.0, deep=0.075, slot=CLOTH, steps
         return folded(ellipse(sides, rx * slim + far, ry * slim + far, cy=cy, z=z, power=2.2), cy, share, deep)
 
     skin.loft([ring(z) for z in sorted((*_heights(top, hem, steps), *extra))], lambda p, _=None: weigh(p), slot, fold_shade(deep))
+    if hem < KNEE + 0.1:  # not the short cloth over the hips
+        close(skin, ring(hem), weigh, slot)
     if border and skin.level < 3:
         for low, high, look in border if skin.level < 2 else border[:1]:
             _band(skin, [ring(hem + low, 0.004), ring(hem + high, 0.004)], weigh, look)
@@ -196,7 +198,7 @@ def panel(skin, s, low, high, half, *, top, hem, steps=(4, 3, 2, 1), out=0.010, 
     """
     if skin.level > 2:
         return
-    weigh = skirt(belt_of(s) - 0.03, long=low < KNEE - 0.1)
+    weigh = skirt(belt_of(s) - 0.03, long=hangs(hem))
     chest = [row[0] for row in skin.rows(torso_rows(s)[0]) if row[0] > top]
     rows = sorted(z for z in (*_heights(top, hem, skin.by_level(*steps)), *extra, *chest) if low + 0.005 < z < high - 0.005)
     rings = []

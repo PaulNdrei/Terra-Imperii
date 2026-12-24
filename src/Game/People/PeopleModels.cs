@@ -17,7 +17,7 @@ internal sealed class PeopleModels
     private readonly Dictionary<Figure, Wear[]> _pieces = [];
     private readonly Dictionary<Figure, Mesh[]> _armor = [];
     private readonly Dictionary<string, Mesh> _things = [];
-    private readonly Clip[,] _moves;
+    private readonly Dictionary<Manner, ClipSet> _ways;
 
     public PeopleModels()
     {
@@ -34,7 +34,7 @@ internal sealed class PeopleModels
         }
         _clips = ClipReader.Read(Find<AnimationPlayer>(scene), skeleton, order, facts["clips"].AsString());
         scene.Free();
-        _moves = MovesOf(_clips);
+        _ways = Manners.All.ToDictionary(manner => manner, manner => new ClipSet(_clips.Values, manner));
         var tools = GD.Load<PackedScene>("res://People/Models/tools.glb").Instantiate();
         foreach (var node in tools.FindChildren("*", nameof(MeshInstance3D), true, false).Cast<MeshInstance3D>())
         {
@@ -45,10 +45,10 @@ internal sealed class PeopleModels
 
     public Rig Rig { get; }
 
+    /// <summary>An animation that everybody shares.</summary>
     public Clip Clip(string name) => _clips[name];
 
-    /// <summary>The movement with the arms for the things in the hands.</summary>
-    public Clip Clip(Move move, Tool tool, LeftHand left) => _moves[(int)move, left == LeftHand.Bow ? 2 : tool == Tool.Spear ? 1 : 0];
+    public ClipSet Clips(Manner manner) => _ways[manner];
 
     public IEnumerable<Figure> Armored => _armor.Keys;
 
@@ -68,20 +68,4 @@ internal sealed class PeopleModels
 
     /// <summary>The same for the armor, or 0 when a person has none.</summary>
     public int ArmorBits(Look look) => _pieces.TryGetValue(look.Figure, out var pieces) ? BitsOf(look.Wear, pieces) : 0;
-
-    // The file has a name such as `CutRightSpear` only where a spear or a bow needs other arms.
-    private static Clip[,] MovesOf(Dictionary<string, Clip> clips)
-    {
-        string[] weapons = [string.Empty, "Spear", "Bow"];
-        var result = new Clip[Enum.GetValues<Move>().Length, weapons.Length];
-        foreach (var move in Enum.GetValues<Move>())
-        {
-            for (var i = 0; i < weapons.Length; i++)
-            {
-                result[(int)move, i] = clips.TryGetValue(move + weapons[i], out var clip) ? clip : clips[move.ToString()];
-            }
-        }
-        return result;
-    }
-
 }

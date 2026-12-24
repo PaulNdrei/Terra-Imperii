@@ -8,6 +8,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
+using Terra.Sim.Trails;
 using Xunit;
 
 namespace Terra.Sim.Tests.Civilizations;
@@ -38,6 +39,7 @@ public sealed class CivilizationTests
                 copy.Remove<CityHistory>(land);
                 copy.Remove<GameChoices>(land);
                 copy.Remove<GoodsLog>(land);
+                copy.Remove<WornGround>(land);
             }
             return copy.StateHash();
         }

@@ -11,7 +11,8 @@ export function gameOptions(words: readonly string[]): string[] {
   return words.map((word) => {
     if (!word.startsWith(save)) return word;
     const file = resolve(word.slice(save.length));
-    if (statSync(file, { throwIfNoEntry: false })?.isFile() !== true) throw new Error(`There is no save ${file}.`);
+    if (statSync(file, { throwIfNoEntry: false })?.isFile() !== true)
+      throw new Error(`There is no save ${file}.`);
     return save + file;
   });
 }

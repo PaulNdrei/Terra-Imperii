@@ -5,7 +5,7 @@ using Terra.Play.Knowledge;
 namespace Terra.Game.Knowledge;
 
 /// <summary>
-/// One piece of knowledge as a small plate. Its sign says the state too, so the color is never the only sign: a hook is
+/// One piece of knowledge as one line of a list. Its sign says the state too, so the color is never the only sign: a hook is
 /// known, a scroll can be learned now, and an empty place waits for something else. A house at the end means that the
 /// piece opens a building. The tile changes in place, so a click never loses it.
 /// </summary>
@@ -18,7 +18,7 @@ internal sealed partial class PieceTile : PanelContainer
     private const float RowGap = 6;
     private readonly Action<PieceCard> _press;
     private readonly Glyph _sign = new(Sign.None, SignSize) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-    private readonly Label _name = Style.Paragraph("", 0, 13);
+    private readonly Label _name = Style.Paragraph("", 0, Style.Small);
     private readonly SeasonBar _share = new() { CustomMinimumSize = new(60, 5) };
     private readonly Glyph _wish = new(Sign.Wish, EndSize, Style.Terracotta) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
     private PieceCard? _card;
@@ -88,9 +88,10 @@ internal sealed partial class PieceTile : PanelContainer
 
     private void Paint()
     {
-        var isFar = _card?.Nearness == Nearness.Far;
-        var fill = _isChosen ? Style.StoneActive : _isHovered ? Style.StoneLight : isFar ? new Color(Style.MarbleShade, 0.55f) : Style.Stone;
-        var box = Style.Box(fill, _isChosen || _isHovered ? Style.Terracotta : new Color(Style.Bronze, isFar ? 0.5f : 1), 5, _isChosen ? 2 : 1);
+        // A choice has no frame of its own. Only the chosen one and the one below the mouse have a ground.
+        var fill = _isChosen ? new Color(Style.StoneActive, 0.75f) : new Color(Style.StoneLight, _isHovered ? 0.9f : 0);
+        var box = Style.Box(fill, Style.Terracotta, Style.Round, 0);
+        box.BorderWidthLeft = _isChosen ? 4 : 0;
         box.SetContentMarginAll(4);
         box.ContentMarginLeft = box.ContentMarginRight = Around / 2;
         AddThemeStyleboxOverride("panel", box);

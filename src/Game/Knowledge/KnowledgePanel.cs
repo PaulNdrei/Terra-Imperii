@@ -27,8 +27,8 @@ internal sealed partial class KnowledgePanel : MarblePlate
 
     private readonly PlayState _play;
     private readonly Dictionary<Piece, PieceTile> _tiles = [];
-    private readonly Label _summary = Style.Text("", 14, Style.SoftInk);
-    private readonly Label _school = Style.Paragraph("", 0, 15);
+    private readonly Label _summary = Style.Text("", Style.Body, Style.SoftInk);
+    private readonly Label _school = Style.Paragraph("", 0);
     private readonly VBoxContainer _about = Style.Column(6);
     private readonly VBoxContainer _does = Style.Column(6);
     private WordButton? _build;
@@ -39,7 +39,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
     private Piece _shown;
 
     public KnowledgePanel(PlayState play)
-        : base(true, 14, 8)
+        : base(14)
     {
         _play = play;
         Visible = false;
@@ -127,7 +127,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
         var columns = Style.Row((int)Gap);
         foreach (var realm in sheet.Cards.GroupBy(card => card.Realm).OrderBy(group => group.Key))
         {
-            var column = Style.Column(5, Style.Text(Texts[$"realm.{realm.Key}"], 19, Style.Ink, true));
+            var column = Style.Column(5, Style.Text(Texts[$"realm.{realm.Key}"], Style.Name, Style.Ink, true));
             column.CustomMinimumSize = new(PieceTile.Wide, 0);
             foreach (var card in realm)
             {
@@ -151,9 +151,9 @@ internal sealed partial class KnowledgePanel : MarblePlate
     {
         _summary.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _summary.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        var close = new SlotButton(28, "", _play.ToggleKnowledge, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Knowledge)) };
+        var close = new SlotButton(28, "", _play.ToggleKnowledge, sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Knowledge)) };
         close.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        return Style.Row(12, new Glyph(Sign.Knowledge, 30, Style.TerracottaDark), Style.Text(Texts["knowledge.title"], 24, Style.TerracottaDark, true), _summary, close);
+        return Style.Row(12, new Glyph(Sign.Knowledge, 30, Style.TerracottaDark), Style.Text(Texts["knowledge.title"], Style.Head, Style.TerracottaDark, true), _summary, close);
     }
 
     // What the piece gives, who knows it, and how to learn it.
@@ -162,9 +162,9 @@ internal sealed partial class KnowledgePanel : MarblePlate
         var isKnown = card.Nearness == Nearness.Known;
         (string? Text, Color Color, int Size)[] lines =
         [
-            (card.Gives, Style.Ink, 15), (card.Story, Style.SoftInk, 14), (card.Who?.Text, card.Who?.IsInDanger == true ? Style.Care : Style.Ink, 14),
-            (KnowledgeWords.First(Texts, card), Style.TerracottaDark, 14),
-            .. card.Ways.Select(way => ((string?)way, Style.Ink, 14)),
+            (card.Gives, Style.Ink, Style.Body), (card.Story, Style.SoftInk, Style.Small), (card.Who?.Text, card.Who?.IsInDanger == true ? Style.Care : Style.Ink, Style.Small),
+            (KnowledgeWords.First(Texts, card), Style.TerracottaDark, Style.Small),
+            .. card.Ways.Select(way => ((string?)way, Style.Ink, Style.Small)),
         ];
         var state = Texts[$"knowledge.state.{card.Nearness}"] + (!isKnown && card.Share > 0 ? $". {Texts["knowledge.share", (int)(card.Share * 100)]}" : "");
         var told = $"{card.Name}|{state}|{string.Join('|', lines)}";
@@ -174,10 +174,10 @@ internal sealed partial class KnowledgePanel : MarblePlate
         }
         _told = told;
         Style.Clear(_about);
-        var small = Style.Paragraph(state, 0, 13, isKnown ? Style.Good : Style.SoftInk);
+        var small = Style.Paragraph(state, 0, Style.Small, isKnown ? Style.Good : Style.SoftInk);
         small.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         small.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _about.AddChild(Style.Row(10, Style.Text(card.Name, 19, Style.TerracottaDark, true), small));
+        _about.AddChild(Style.Row(10, Style.Text(card.Name, Style.Name, Style.TerracottaDark, true), small));
         foreach (var (text, color, size) in lines.Where(line => line.Text is { Length: > 0 }))
         {
             _about.AddChild(Style.Paragraph(text!, Whole - EndWide - Gap, size, color));
@@ -200,7 +200,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
         }
         else if (card.IsWish)
         {
-            _does.AddChild(Style.Row(6, new Glyph(Sign.Wish, 20, Style.Terracotta), Style.Paragraph(Texts[needsSchool ? "knowledge.wished.later" : "knowledge.wished"], EndWide - 26, 14)));
+            _does.AddChild(Style.Row(6, new Glyph(Sign.Wish, 20, Style.Terracotta), Style.Paragraph(Texts[needsSchool ? "knowledge.wished.later" : "knowledge.wished"], EndWide - 26, Style.Small)));
         }
         else if (card.Nearness != Nearness.Known && card.IsTaught)
         {
@@ -210,7 +210,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
 
     private WordButton Button(string name, Sign sign, string text, Action press, string help = "")
     {
-        var inside = Style.Row(8, new Glyph(sign, 20, Style.TerracottaDark), Style.Text(text, 15));
+        var inside = Style.Row(8, new Glyph(sign, 20, Style.TerracottaDark), Style.Text(text));
         inside.Alignment = BoxContainer.AlignmentMode.Center;
         var button = new WordButton(inside, press) { Name = name, CustomMinimumSize = new(EndWide, 0), SizeFlagsVertical = SizeFlags.ShrinkBegin };
         return help.Length > 0 ? TipLayer.For(button, () => new(text, Texts[help])) : button;

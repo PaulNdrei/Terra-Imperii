@@ -74,7 +74,12 @@ public sealed class LifeLines(IEnumerable<LifeLine> lines) : IReadOnlyList<LifeL
 }
 
 /// <summary>The story of a person, the oldest line first. A person of an old save has none until something happens.</summary>
-public sealed record Life(LifeLines Lines)
+/// <param name="Lines">What the player reads.</param>
+/// <param name="Rest">
+/// Work for which the story has no room, or null. It still counts its days. Else the same work would begin again at one
+/// day later, and the story would say too little.
+/// </param>
+public sealed record Life(LifeLines Lines, LifeLines? Rest = null)
 {
     /// <summary>The save of a large city must stay small, and a player reads no long list.</summary>
     public const int MostLines = 10;

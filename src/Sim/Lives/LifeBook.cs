@@ -58,10 +58,10 @@ internal static class LifeBook
     {
         var life = Life.Of(world, person);
         var today = (int)(world.Now / Calendar.TicksPerDay);
-        var line = life.Lines.FirstOrDefault(line => line.Event == LifeEvent.Worked && line.Skill == skill);
+        var line = life.Lines.Concat(life.Rest ?? new([])).FirstOrDefault(line => line.Event == LifeEvent.Worked && line.Skill == skill);
         if (line is null)
         {
-            Add(world, person, new(LifeEvent.Worked, world.Now, Teacher(world, person, skill, act), null, skill, 1, today));
+            Fit(world, person, [.. life.Lines, new(LifeEvent.Worked, world.Now, Teacher(world, person, skill, act), null, skill, 1, today)], life.Rest);
             return;
         }
         var next = line.Last == today ? line : line with { Days = line.Days + 1, Last = today };
@@ -69,10 +69,19 @@ internal static class LifeBook
         {
             next = next with { Who = Teacher(world, person, skill, act) };
         }
-        if (next != line)
+        if (next == line)
         {
-            world.Set(person, new Life(new(life.Lines.Select(old => old == line ? next : old))));
+            return;
         }
+        if (life.Rest?.Contains(line) != true)
+        {
+            world.Set(person, life with { Lines = new(life.Lines.Select(old => old == line ? next : old)) });
+            return;
+        }
+        // It can be worth a line now.
+        var lines = life.Lines.ToList();
+        lines.Insert(lines.FindLastIndex(old => old.At <= next.At) + 1, next);
+        Fit(world, person, lines, life.Rest.Where(old => old != line));
     }
 
     // Somebody with more practice who does the same work now, at the same thing or at the same workplace.
@@ -101,18 +110,30 @@ internal static class LifeBook
 
     private static void Add(World world, Entity person, LifeLine line)
     {
-        List<LifeLine> lines = [.. Life.Of(world, person).Lines, line];
-        while (lines.Count > Life.MostLines)
-        {
-            lines.Remove(Least(lines[..^1]));
-        }
-        world.Set(person, new Life(new(lines)));
+        var life = Life.Of(world, person);
+        Fit(world, person, [.. life.Lines, line], life.Rest);
     }
 
-    // The line that a player misses least: a short work, then the oldest loss, then the oldest child or wedding. The start
-    // of the life always stays.
+    // The newest event always has room.
+    private static void Fit(World world, Entity person, List<LifeLine> lines, IEnumerable<LifeLine>? rest)
+    {
+        List<LifeLine> kept = [.. rest ?? []];
+        while (lines.Count > Life.MostLines)
+        {
+            var least = Least(lines[^1].Event == LifeEvent.Worked ? lines : lines[..^1]);
+            lines.Remove(least);
+            if (least.Event == LifeEvent.Worked)
+            {
+                kept.Add(least);
+            }
+        }
+        world.Set(person, new Life(new(lines), kept.Count > 0 ? new(kept) : null));
+    }
+
+    // The line that a player misses least: the shortest work, then the oldest loss, then the oldest child or wedding. Of two
+    // works, the later one goes, so that they do not take turns. The start of the life always stays.
     private static LifeLine Least(IReadOnlyList<LifeLine> lines) =>
-        lines.Where(line => line.Event == LifeEvent.Worked && line.Days < RealTrade).MinBy(line => line.Days)
+        lines.Where(line => line.Event == LifeEvent.Worked && line.Days < RealTrade).Reverse().MinBy(line => line.Days)
         ?? lines.FirstOrDefault(line => line.Event >= LifeEvent.LostPartner)
         ?? lines.FirstOrDefault(line => line.Event is LifeEvent.HadChild or LifeEvent.Married)
         ?? lines[^1];

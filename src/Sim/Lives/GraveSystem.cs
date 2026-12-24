@@ -136,7 +136,7 @@ public static class Graves
         world.Set(grave, new Grave(
             Named.Of(world, person.Id)!, world.Get<Citizen>(person).Born, world.Now, cause, family.Partner, family.Mother,
             Civilizations.Culture.OfThing(world, person), world.Has<Followed>(person)));
-        world.Set(grave, Life.Of(world, person));
+        world.Set(grave, Life.Of(world, person) with { Rest = null });
         return grave;
     }
 

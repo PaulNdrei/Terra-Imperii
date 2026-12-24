@@ -154,7 +154,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         doing = body.Nap.Follow(doing, world.Now, pace > 0.05f);
         var deed = doing?.Act.Deed ?? Deed.Wait;
         var home = pace > 0.05f || deed is not (Deed.Eat or Deed.Sleep or Deed.Wait) ? null : HomeAround(person, doing?.Act, now);
-        var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, _atHome[person.Id].Seat);
+        var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model.Places, _atHome[person.Id].Seat);
         var motion = pace > 0.05f ? Move.Walk : seat is null ? Motions.Of(deed, Motions.HasNoAxe(clock.Shown, person.Id)) : deed == Deed.Eat ? Move.Eat : Move.Sit;
 
         var feast = led is null && home is null && motion is not (Move.Walk or Move.Sleep) ? Feast.From(now) : null;
@@ -169,7 +169,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         if (home is not null)
         {
             var spot = home.Transform * (deed == Deed.Sleep
-                ? HomePlaces.Bed(home.Model, _atHome[person.Id].Bed)
+                ? HomePlaces.Bed(home.Model.Places, _atHome[person.Id].Bed)
                 : seat ?? home.Model.Work(0));
             goal = new Vector2(spot.Origin.X, spot.Origin.Z) - place;
             face = new(spot.Basis.Z.X, spot.Basis.Z.Z);
@@ -377,11 +377,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             // Beside the food, and not all at one point.
             var aside = (SoftNoise.Hash(person.Id, view.Building.Column, 352) - 0.5f) * 0.8f;
-            return view.Model.Marker("Store") * new Transform3D(Basis.Identity, new(aside, 0, 0.3f));
+            return view.Model.Places["Store"] * new Transform3D(Basis.Identity, new(aside, 0, 0.3f));
         }
         if (deed is Deed.Take or Deed.Put or Deed.Wait)
         {
-            return view.Model.Marker("Store");
+            return view.Model.Places["Store"];
         }
         return view.Model.Work(NumberOf(person, new(act.Target)));
     }

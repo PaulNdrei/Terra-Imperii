@@ -61,6 +61,8 @@ internal static class Rome
         },
         Grave = "grave",
         Frame = Frame.Meander,
-        Horn = Horn.Cornu,
+
+        // The cornu, a large round horn of bronze.
+        Horn = "horn",
     };
 }

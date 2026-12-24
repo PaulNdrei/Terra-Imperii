@@ -18,12 +18,6 @@ public enum Clothes : byte
     Punic,
 }
 
-/// <summary>The horn that tells good news and danger. Each one has its own sounds.</summary>
-public enum Horn : byte
-{
-    Cornu,
-}
-
 /// <summary>The colors of the panels, as hex codes. Green, amber and red are the same for all.</summary>
 public sealed record Palette
 {
@@ -103,7 +97,11 @@ public sealed record CivilizationKind(IReadOnlyDictionary<BuildingType, string> 
 
     public Frame? Frame { get; init; }
 
-    public Horn? Horn { get; init; }
+    /// <summary>
+    /// The horn that tells good news and danger. Its sounds are the files with this name and the end `-good-news` or
+    /// `-warning`.
+    /// </summary>
+    public string? Horn { get; init; }
 
     /// <summary>The goods that make it special, by their names in <see cref="Sim.Goods.Good"/>. The rules can lack them.</summary>
     public IReadOnlyList<string> SpecialGoods { get; init; } = [];

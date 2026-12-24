@@ -24,15 +24,16 @@ public readonly record struct LandFact(LandTopic Topic, int Level)
     private const int GoodField = 60;
     private static readonly (int Some, int Much) FieldShare = (30, 45);
     private static readonly (int Some, int Much) Trees = (900, 1500);
-    private const int RiverNear = 80_000;
-    private static readonly (long Some, long Near) StoneAway = (250_000, 150_000);
+
+    // The same limits for the river and the stone, so the player can compare them.
+    private static readonly (long Some, long Near) Away = (250_000, 150_000);
 
     /// <summary>The key of its text.</summary>
     public string Words => $"land.{Topic}.{Level}";
 
     /// <summary>Each fact that a land can have.</summary>
     public static IEnumerable<LandFact> All =>
-        Enum.GetValues<LandTopic>().SelectMany(topic => (topic == LandTopic.River ? (int[])[0, 2] : [0, 1, 2]).Select(level => new LandFact(topic, level)));
+        Enum.GetValues<LandTopic>().SelectMany(topic => Enumerable.Range(0, 3).Select(level => new LandFact(topic, level)));
 
     /// <summary>The facts of the land around the first huts, one for each topic.</summary>
     public static IReadOnlyList<LandFact> Of(World world)
@@ -61,12 +62,15 @@ public readonly record struct LandFact(LandTopic Topic, int Level)
         [
             new(LandTopic.Fields, LevelOf(100 * good / Math.Max(1, cells), FieldShare)),
             new(LandTopic.Woods, LevelOf(trees, Trees)),
-            new(LandTopic.River, land.FreshWaterDistance((int)land.Start.X, (int)land.Start.Z) <= RiverNear ? 2 : 0),
-            new(LandTopic.Stone, stone <= StoneAway.Near * StoneAway.Near ? 2 : stone <= StoneAway.Some * StoneAway.Some ? 1 : 0),
+            new(LandTopic.River, NearLevel(Square(land.FreshWaterDistance((int)land.Start.X, (int)land.Start.Z), 0))),
+            new(LandTopic.Stone, NearLevel(stone)),
         ];
     }
 
     private static int LevelOf(int value, (int Some, int Much) limits) => value >= limits.Much ? 2 : value >= limits.Some ? 1 : 0;
+
+    /// <param name="away">The square of the distance.</param>
+    private static int NearLevel(long away) => away <= Away.Near * Away.Near ? 2 : away <= Away.Some * Away.Some ? 1 : 0;
 
     private static long Square(long x, long z) => (x * x) + (z * z);
 }

@@ -17,13 +17,15 @@ internal sealed partial class ScrollPart : MarginContainer
     {
     }
 
+    private readonly ScrollContainer _scroll;
+
     public ScrollPart(Control inside)
     {
         Style.Quiet(this);
         SizeFlagsVertical = SizeFlags.ExpandFill;
         AddThemeConstantOverride("margin_left", -Beside);
         AddThemeConstantOverride("margin_right", -Beside);
-        var scroll = new ScrollContainer
+        var scroll = _scroll = new ScrollContainer
         {
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             VerticalScrollMode = ScrollContainer.ScrollMode.Reserve,
@@ -47,5 +49,16 @@ internal sealed partial class ScrollPart : MarginContainer
         room.AddChild(inside);
         scroll.AddChild(room);
         AddChild(scroll);
+    }
+
+    // A list can have nothing that takes the keyboard, and its end must be possible to read without a mouse.
+    public override void _UnhandledKeyInput(InputEvent @event)
+    {
+        var way = @event.IsActionPressed("ui_page_down", true) ? 1 : @event.IsActionPressed("ui_page_up", true) ? -1 : 0;
+        if (way != 0 && IsVisibleInTree())
+        {
+            _scroll.ScrollVertical += (int)(way * _scroll.Size.Y * 0.8f);
+            GetViewport().SetInputAsHandled();
+        }
     }
 }

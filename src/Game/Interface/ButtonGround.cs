@@ -11,6 +11,9 @@ internal enum ButtonKind
     /// <summary>The most probable choice of a page has the color of the clay. A page has one.</summary>
     Main,
 
+    /// <summary>It takes something away, so it has a red line and red words. It never looks like the way ahead.</summary>
+    Danger,
+
     /// <summary>Only words, until the mouse comes: a way back, or more of the page.</summary>
     Quiet,
 
@@ -75,7 +78,7 @@ internal sealed partial class ButtonGround : Control
             case ButtonKind.Main:
                 DrawMain(at, isDown);
                 break;
-            case ButtonKind.Plain:
+            case ButtonKind.Plain or ButtonKind.Danger:
                 DrawPlain(at, isDown);
                 break;
             default:
@@ -116,8 +119,9 @@ internal sealed partial class ButtonGround : Control
     {
         var strength = _button.Disabled ? 0.35f : 1;
         var fill = isDown ? Style.StoneDown : IsActive ? Style.StoneActive.Lerp(Style.StoneLight, _light * 0.4f) : new Color(Style.StoneLight, 0.45f + (0.55f * _light));
-        var line = IsActive ? Style.Terracotta : Style.Line.Lerp(Style.Terracotta, _light);
-        var box = Style.Box(new Color(fill, fill.A * strength), new Color(line, line.A * strength), _radius);
+        var isDanger = _kind == ButtonKind.Danger;
+        var line = isDanger ? Style.Bad : IsActive ? Style.Terracotta : Style.Line.Lerp(Style.Terracotta, _light);
+        var box = Style.Box(new Color(fill, fill.A * strength), new Color(line, line.A * strength), _radius, isDanger ? 2 : 1);
         if (_light > 0 && !isDown)
         {
             (box.ShadowColor, box.ShadowSize, box.ShadowOffset) = (new Color(Style.Shadow, 0.14f * _light), 5, new(0, 2));

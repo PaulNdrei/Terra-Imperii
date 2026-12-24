@@ -67,15 +67,17 @@ internal abstract partial class MenuLayer
         List<SetupRow> rows = [.. setup.Choices.Where(choice => choice.Part != SetupPart.Map).Select(choice => new SetupRow(setup, choice, Texts, words, high > RoomForHelp))];
         SetupRow[] Rows(SetupPart part) => [.. rows.Where(row => setup.Choices.Single(choice => choice.Key == row.Key).Part == part)];
 
-        var behind = Style.Column(8, [.. Rows(SetupPart.More), help]);
-        behind.Visible = false;
+        // A button for more is there only when a part of the game has a choice for it.
+        var behind = Style.Quiet(new MarginContainer { Visible = false });
+        behind.AddThemeConstantOverride("margin_top", Style.Near);
+        behind.AddChild(Style.Column(Style.Near, [.. Rows(SetupPart.More)]));
         StoneButton more = null!;
         more = new("setup.more", Texts["setup.more"], () =>
         {
             behind.Visible = !behind.Visible;
             (more.Text, more.Sign) = (Texts[behind.Visible ? "setup.less" : "setup.more"], behind.Visible ? Sign.Less : Sign.More);
         }, Style.Name, ButtonKind.Quiet)
-        { IsFlush = true, Sign = Sign.More };
+        { IsFlush = true, Sign = Sign.More, Visible = Rows(SetupPart.More).Length > 0 };
         more.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
 
         var begin = new StoneButton("menu.begin", Texts[NewWords.Begin], Start, Style.Head, true);
@@ -120,7 +122,7 @@ internal abstract partial class MenuLayer
         }
 
         var lands = new ScrollPart(Style.Column(LandGap, [.. cards]));
-        var choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), new PartLine(), more, behind]));
+        var choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), new PartLine(), more, behind, help]));
         var parts = Style.Row(
             Style.Wide,
             Style.Column(Style.Near, lands, BackLink()),
@@ -129,7 +131,7 @@ internal abstract partial class MenuLayer
         parts.CustomMinimumSize = new(0, high);
         map.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         Page(Texts[NewWords.Title], parts);
-        var beside = rows.Select(row => row.Holder).OfType<Control>().FirstOrDefault() ?? more;
+        var beside = rows.Select(row => row.Holder).OfType<Control>().FirstOrDefault() ?? begin;
         cards.ForEach(card => (card.Holder.FocusNeighborRight, card.Holder.FocusNeighborBottom) = (beside.GetPath(), begin.GetPath()));
         Show();
 

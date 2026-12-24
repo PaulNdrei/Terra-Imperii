@@ -32,7 +32,7 @@ internal sealed partial class StoneButton : Button
         MouseDefaultCursorShape = CursorShape.PointingHand;
         AddThemeFontOverride("font", Style.TitleOf(size));
         AddThemeFontSizeOverride("font_size", size);
-        var ink = kind switch { ButtonKind.Main => Style.StoneLight, ButtonKind.Quiet => Style.TerracottaDark, _ => Style.Ink };
+        var ink = kind switch { ButtonKind.Main => Style.StoneLight, ButtonKind.Quiet => Style.TerracottaDark, ButtonKind.Danger => Style.Bad, _ => Style.Ink };
         foreach (var state in (string[])["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"])
         {
             AddThemeColorOverride(state, ink);

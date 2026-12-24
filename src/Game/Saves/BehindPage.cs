@@ -21,16 +21,20 @@ internal abstract partial class MenuLayer
         get => _isShaded;
         set
         {
+            // The player can change the quality on a page, so each page asks for it again.
+            var isSoft = Picture.Choice.Shown != Quality.Low;
+            if (isSoft != _shade.Material is not null)
+            {
+                _shade.Material = isSoft ? new ShaderMaterial { Shader = GD.Load<Shader>("res://Saves/behind_page.gdshader") } : null;
+            }
+
+            // The soft picture covers the sharp one, so nothing of it may shine through.
+            _shade.Color = new(Style.Shadow, isSoft ? 1 : 0.5f);
             if (_isShaded == value)
             {
                 return;
             }
             _isShaded = value;
-            var isSoft = Picture.Choice.Shown != Quality.Low;
-            _shade.Material = isSoft ? new ShaderMaterial { Shader = GD.Load<Shader>("res://Saves/behind_page.gdshader") } : null;
-
-            // The soft picture covers the sharp one, so nothing of it may shine through.
-            _shade.Color = new(Style.Shadow, isSoft ? 1 : 0.5f);
             _shade.Visible = true;
             var tween = _shade.CreateTween();
             tween.TweenProperty(_shade, "modulate:a", value ? 1 : 0, ShadeSeconds);

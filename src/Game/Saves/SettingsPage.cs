@@ -1,7 +1,5 @@
 using Godot;
 using Terra.Game.Interface;
-using Terra.Game.Net;
-using Terra.Game.Shell;
 
 namespace Terra.Game.Saves;
 
@@ -28,15 +26,12 @@ internal abstract partial class MenuLayer
     private void SettingsPage(string topic, Control[] parts, params Control[] others)
     {
         StoneButton Topic(string key, Action page) => new(key, Texts[key], () => TakeTopic(key, page), Style.Part, ButtonKind.Row) { IsActive = key == topic };
-        var language = new StoneButton("menu.language", Texts["menu.language", Texts["menu.language.name"]], ChangeLanguage, Style.Name, ButtonKind.Row);
         var topics = Style.Column(
             Style.Tight,
             Topic("menu.picture", ShowPicture),
             Topic("menu.sounds", ShowSound),
             Topic("menu.keys", () => ShowKeys()),
-            Topic("menu.letters", ShowLetters),
-            new PartLine(),
-            language);
+            Topic("menu.letters", ShowLetters));
         topics.CustomMinimumSize = new(TopicsWidth, 0);
         var high = Mathf.Min(PageRoom.Y - TitleHeight - FooterHeight, HighestSettings);
         var choices = new ScrollPart(Style.Column(Style.Apart, parts)) { CustomMinimumSize = new(SettingsWidth, high) };
@@ -49,22 +44,9 @@ internal abstract partial class MenuLayer
         Stay(key);
     }
 
-    private void ChangeLanguage()
-    {
-        if (Together.IsOn)
-        {
-            // Another language needs a new scene, and the other players do not wait for it.
-            Say(Texts["together.no-language"]);
-            return;
-        }
-        Language.Turn();
-        var current = Current();
-        Leave(() => current, false);
-    }
-
     /// <summary>One of a few choices. The one of this moment has the color.</summary>
-    private static StoneButton Pick(string key, Action take, bool isNow, string why = "") =>
-        new(key, Texts[key], take, Style.Name) { IsActive = isNow, Disabled = why.Length > 0, Why = why };
+    private static StoneButton Pick(string key, string words, Action take, bool isNow, string why = "") =>
+        new(key, words, take, Style.Name) { IsActive = isNow, Disabled = why.Length > 0, Why = why };
 
     /// <summary>A topic with its choices in one row, and a sentence about it.</summary>
     private VBoxContainer Group(string title, Control help, params StoneButton[] choices)

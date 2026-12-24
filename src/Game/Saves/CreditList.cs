@@ -54,7 +54,7 @@ internal sealed partial class CreditList : VBoxContainer
             names.AddChild(Style.Text("·", Style.Body, Style.SoftInk));
             names.AddChild(new WebLink($"credits.{credit.Id}.license", license, Style.Small));
         }
-        var source = Style.Column(0, names);
+        var source = Style.Column(3, names);
         source.CustomMinimumSize = new(SourceWidth, 0);
         if (credit.By is { } by)
         {

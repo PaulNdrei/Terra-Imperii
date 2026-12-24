@@ -18,7 +18,7 @@ public sealed class LandFactTests
     // Measured in the real lands, in a circle of 200 m around the first huts.
     [Theory]
     [InlineData("latium", "Wide fields · Some wood near you · The river is near · Stone is far")]
-    [InlineData("alexandria", "Some good fields · Little wood near you · The river is far · Stone is some way off")]
+    [InlineData("alexandria", "Some good fields · Little wood near you · The river is near · Stone is some way off")]
     [InlineData("athens", "Some good fields · Much wood near you · The river is near · Stone is far")]
     [InlineData("naples", "Few fields · Some wood near you · The river is near · Stone is near")]
     public void The_facts_come_from_the_land(string place, string facts) => Assert.Equal(facts, FactsOf(place));

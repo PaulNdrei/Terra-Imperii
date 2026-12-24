@@ -39,7 +39,7 @@ internal abstract partial class MenuLayer
         Leave(Session.ForTrip);
     }
 
-    private StoneButton Pick(string key, PictureChoice choice, bool isNow) => Pick(key, () => Take(key, choice), isNow);
+    private StoneButton Pick(string key, PictureChoice choice, bool isNow) => Pick(key, Texts[key], () => Take(key, choice), isNow);
 
     private void Take(string key, PictureChoice choice)
     {

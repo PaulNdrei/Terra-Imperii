@@ -40,12 +40,12 @@ internal abstract partial class MenuLayer
 
             // The first button has the focus, so Enter by mistake keeps the save.
             Choice("menu.keep", () => Go(ShowLoad), Style.Part),
-            Choice("menu.delete-now", () =>
+            new StoneButton("menu.delete-now", Texts["menu.delete-now"], () =>
             {
                 var isGone = Session.Delete(save.Path);
                 Go(ShowLoad);
                 Say(isGone ? "" : Texts["saves.delete-failed"]);
-            }, Style.Part, true),
+            }, Style.Part, ButtonKind.Danger),
         ];
         if (save.Picture.Count > 0)
         {

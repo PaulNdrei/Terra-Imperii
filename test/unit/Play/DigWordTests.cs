@@ -64,8 +64,24 @@ public sealed class DigWordTests
     {
         var (town, _) = Land(0);
         var quarry = town.Building(BuildingType.Quarry, 6, 28);
-        Assert.Equal("The ground is empty", DigWords.Left(town.World, English, Poor));
+        // The state says it once. What the quarry made, and how fast, is no news any more.
+        Assert.Equal((null, null, null), (DigWords.Left(town.World, English, Poor), DigWords.Ground(town.World, English, Poor), BuildingWords.Recipe(town.World, English, Poor)));
+        Assert.Equal("Makes 1 stone each time", BuildingWords.Recipe(Land(1).Town.World, English, Poor));
         Assert.StartsWith("The ground is empty. Take the quarry down", BuildingWords.State(town.World, English, quarry.Id), StringComparison.Ordinal);
+    }
+
+    // The end of a zone is years away, so its message comes once in a year. An empty quarry is a word of each day.
+    [Theory]
+    [InlineData(NoticeKind.LittleLeftToDig, Calendar.TicksPerYear, true)]
+    [InlineData(NoticeKind.LittleLeftToDig, Calendar.TicksPerDay, false)]
+    [InlineData(NoticeKind.NothingLeftToDig, Calendar.TicksPerDay, true)]
+    [InlineData(NoticeKind.NothingLeftToDig, Calendar.TicksPerDay / 2, false)]
+    public void A_notice_about_the_ground_comes_back_only_from_time_to_time(NoticeKind kind, int age, bool isShown)
+    {
+        var (town, _) = Land(120);
+        var quarry = town.Building(BuildingType.Quarry, 6, 28);
+        town.World.Set(town.World.Create(), new RuleNotice(kind, Severity.Info, SmallTown.At(6, 28), quarry.Id, 1, town.World.Now - age, 0));
+        Assert.Equal(isShown, CityWords.AllNotices(town.World, English).Any(notice => notice.Key == $"notice.{kind}"));
     }
 
     private static async Task<Notice> Read(SmallTown town, Texts texts, NoticeKind kind, int count, Entity quarry)
@@ -159,6 +175,11 @@ public sealed class DigWordTests
         Assert.True(picture.Refresh(town.World));
         Assert.Equal(30, picture.Used(1));
         Assert.True(At(50).Used > 100 && At(5).Used == 0, $"{At(5)} {At(50)}");
+
+        // The player sees that a rest is still there.
+        town.World.Set(zone, town.World.Get<Deposit>(zone) with { Left = 150 });
+        picture.Refresh(town.World);
+        Assert.True(At(50).Used == 255 && At(5).Used is > 0 and < 200, $"{At(5)} {At(50)}");
 
         town.World.Set(zone, town.World.Get<Deposit>(zone) with { Left = 0 });
         picture.Refresh(town.World);

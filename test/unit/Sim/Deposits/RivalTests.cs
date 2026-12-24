@@ -79,6 +79,7 @@ public sealed class RivalTests
 
     [Theory]
     [InlineData(Choice.Accept)]
+    [InlineData(Choice.GiveGift)]
     [InlineData(Choice.Refuse)]
     public void A_neighbor_with_no_stone_asks_before_it_digs_where_we_dig(Choice answer)
     {
@@ -93,6 +94,10 @@ public sealed class RivalTests
             Assert.True(town.Feels(city).Trust > 0);
             town.Until(() => Theirs(town, city) != null, 2 * Day);
             Assert.Equal(1, ZoneOf(town, Theirs(town, city)!));
+        }
+        else if (answer == Choice.GiveGift)
+        {
+            AssertStoneCame(town, city);
         }
         else
         {
@@ -119,6 +124,10 @@ public sealed class RivalTests
         town.World.Set(entity, zone with { Left = 400 });
         town.Answer(Purpose.AskToShare, answer);
         Assert.True(town.Feels(city).Trust > 0);
+        if (answer == Choice.GiveGift)
+        {
+            AssertStoneCame(town, city);
+        }
         Assert.Equal(answer == Choice.TakeAway, !town.World.Has<Building>(ours) || town.World.Has<Demolition>(ours));
     }
 
@@ -135,6 +144,59 @@ public sealed class RivalTests
         town.World.Destroy(ours);
         town.Until(() => !IsOut(), 3 * Day);
         Assert.Equal(0, town.Feels(city).Points(RelationCause.IgnoredMessenger));
+    }
+
+    // Our store had 60 stones, and nobody of ours needs one.
+    private static void AssertStoneCame(SmallTown town, int city)
+    {
+        int In(int owner) => Ownership.All<Building>(town.World, owner).Where(item => item.Component.Type == BuildingType.Store)
+            .Sum(item => town.World.Get<Stock>(item.Entity).Held[Good.Stone]);
+        Assert.InRange(In(Ownership.FirstCity), 0, 59);
+        Assert.InRange(In(city), 1, 60);
+    }
+
+    // They came to the zone between our two quarries. So they did not dig there first.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_city_that_dug_there_first_is_no_newcomer_with_a_second_quarry(bool wasFirst)
+    {
+        var town = new SmallTown(130, (_, r) => r is >= 20 and < 40 ? Ground.Stone : Ground.Grass, zones: (_, r) => r is >= 20 and < 40 ? (1, 60) : (0, 0));
+        var city = town.City(90, 55);
+        town.World.Set(town.Deposit(1, 1_000), new Deposit(1, Good.Stone, 400, 1_000, SmallTown.At(60, 30)));
+        if (wasFirst)
+        {
+            town.Building(BuildingType.Quarry, 10, 28);
+        }
+        town.Building(BuildingType.Quarry, 100, 28).For(town, city);
+        var second = town.Building(BuildingType.Quarry, 24, 28);
+        town.Meet(city);
+        Assert.Equal(wasFirst ? null : (Purpose.AskToShare, second.Id), Wish(town, city));
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(100, false)]
+    public void An_open_neighbor_still_asks_when_a_careful_one_trusts_us_too_little(int care, bool asks)
+    {
+        var (town, city, _) = InTheFog();
+        Sights.Tell(town.World, Ownership.FirstCity, city, Teller.Messenger);
+        town.World.Set(new Entity(city), new Character(50, 50, care));
+        town.Meet(city, new RelationReason(RelationPart.Trust, RelationCause.RefusedHelp, -20));
+        Assert.Equal(asks, Wish(town, city) != null);
+    }
+
+    [Fact]
+    public void A_hot_neighbor_asks_again_sooner_than_a_patient_one()
+    {
+        long Next(int heat)
+        {
+            var (town, city, _) = InTheFog();
+            town.World.Set(new Entity(city), new Character(heat, 50, 50));
+            DigTalks.Home(town.World, city, new(Ownership.FirstCity, Purpose.AskToDig, 0, Stage.Return, 0, Load.None, Load.None) { Answer = Choice.Refuse }, false, (_, _) => { });
+            return Relations.Of(town.World, city, Ownership.FirstCity).NextDig;
+        }
+        Assert.True(Next(90) < Next(10), $"{Next(90)} {Next(10)}");
     }
 
     // Both dig at the ends of a long zone, and the fog lies between them.

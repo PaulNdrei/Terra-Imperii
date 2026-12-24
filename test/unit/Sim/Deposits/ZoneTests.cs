@@ -73,12 +73,14 @@ public sealed class ZoneTests
         Assert.True(isLong > 25, $"{isLong} of 80 zones are longer than a circle");
     }
 
-    [Fact]
-    public void The_choice_of_the_materials_changes_the_amounts_and_not_the_land()
+    [Theory]
+    [InlineData("")]
+    [InlineData("athens")]
+    public void The_choice_of_the_materials_changes_the_amounts_and_not_the_land(string place)
     {
         (string Land, int[] Units) Of(Materials materials)
         {
-            var world = NewGame.Create(GameChoices.Land(3) with { Materials = materials }, []);
+            var world = NewGame.Create((place == "" ? GameChoices.Land(3) : GameChoices.At(place)) with { Materials = materials }, []);
             return (world.All<Land>().Single().Component.ToString(), [.. world.All<Deposit>().Select(item => item.Component.Left)]);
         }
         var (plenty, scarce) = (Of(Materials.Plenty), Of(Materials.Scarce));

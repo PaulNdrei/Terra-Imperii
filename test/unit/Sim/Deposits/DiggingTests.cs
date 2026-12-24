@@ -81,6 +81,16 @@ public sealed class DiggingTests
         Assert.Equal(Severity.Info, Find(town, NoticeKind.NothingLeftToDig)!.Severity);
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    public void Nobody_gets_a_job_in_an_empty_quarry(int left, bool isNeeded)
+    {
+        var town = Between(left, 1_000);
+        town.Building(BuildingType.Store, 24, 28);
+        Assert.Equal(isNeeded, Supply.IsNeeded(town.World, town.Building(BuildingType.Quarry, 6, 28)));
+    }
+
     [Fact]
     public void With_endless_materials_a_small_zone_gives_for_ever()
     {

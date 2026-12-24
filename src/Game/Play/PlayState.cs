@@ -49,7 +49,7 @@ internal enum Mode
 internal sealed partial class PlayState(SimWorld world, GameClock clock, CityView city, StrategyCamera camera, Texts texts)
 {
     // The search for places takes a moment, so the one of the quarry begins with the game.
-    private readonly Dictionary<BuildingType, DigGround> _grounds = new() { [BuildingType.Quarry] = new(world) };
+    private readonly DigGround _quarries = DigGround.Of(world, BuildingType.Quarry);
     private int _lastIdle;
 
     public SimWorld World => world;
@@ -70,14 +70,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public Hints Hints { get; } = new();
 
     /// <summary>The places for the building in the hand, or for a quarry when it does not dig.</summary>
-    public DigGround Ground
-    {
-        get
-        {
-            var type = Digs ? Type : BuildingType.Quarry;
-            return _grounds.TryGetValue(type, out var ground) ? ground : _grounds[type] = new(world, type);
-        }
-    }
+    public DigGround Ground => Digs ? DigGround.Of(world, Type) : _quarries;
 
     /// <summary>The building in the hand takes something out of the ground.</summary>
     public bool Digs => DigGround.Needs(world, Type);
@@ -235,7 +228,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         SetMode(Mode.Placing);
         if (Digs)
         {
-            Ground.Look(Home is { } home ? world.Get<Position>(home) : world.All<Terra.Sim.Terrain.Land>()[0].Component.Start);
+            Ground.Look();
         }
     }
 
@@ -273,7 +266,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         Hold(type);
         if (Digs)
         {
-            await Ground.Look(world.Get<Position>(Home ?? new(notice.Target)));
+            await Ground.Look();
             GoToStone();
         }
     }

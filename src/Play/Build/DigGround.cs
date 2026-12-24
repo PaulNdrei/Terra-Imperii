@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -26,10 +28,17 @@ public sealed class DigGround
     // In millimetres.
     private const long Magnet = 7_000;
 
+    // In percent of the usual speed.
+    private const int GoodPace = 90;
+
+    private static readonly ConditionalWeakTable<World, Dictionary<BuildingType, DigGround>> All = [];
+
     private readonly World _world;
     private readonly BuildingType _type;
     private readonly Task<IReadOnlyList<Building>>[] _places;
-    private Task<Building?>? _look;
+    private Task<(Building Place, bool IsLow)?>? _look;
+    private (Building Place, bool IsLow)? _found;
+    private (long Buildings, long Time, int Zones) _seen;
 
     public DigGround(World world, BuildingType type = BuildingType.Quarry)
     {
@@ -42,6 +51,15 @@ public sealed class DigGround
         var zones = world.All<Deposit>().Where(item => item.Component.Good == good).Select(item => item.Component.Zone).ToHashSet();
         var ground = Task.Run(() => GroundOf(land, good, zones));
         _places = [.. wishes.Select(wish => Task.Run<IReadOnlyList<Building>>(async () => Search(land, await ground, wish)))];
+    }
+
+    /// <summary>
+    /// The one search of this world. The notices, the plate and the click all read it, so they always lead to the same place.
+    /// </summary>
+    public static DigGround Of(World world, BuildingType type)
+    {
+        var grounds = All.GetOrCreateValue(world);
+        return grounds.TryGetValue(type, out var ground) ? ground : grounds[type] = new(world, type);
     }
 
     /// <summary>The people of the player have such a building, and it stands only on ground with a material.</summary>
@@ -76,25 +94,53 @@ public sealed class DigGround
     }
 
     /// <summary>The place that the last <see cref="Look"/> found, or null.</summary>
-    public Building? Nearest => _look is { IsCompletedSuccessfully: true } ? _look.Result : null;
+    public Building? Nearest => Found?.Place;
+
+    /// <summary>The same place, but null when its zone comes to its end too.</summary>
+    public Building? Next => Found is { IsLow: false } found ? found.Place : null;
 
     public bool IsLooking => _look is { IsCompleted: false };
 
+    /// <summary>At least one look is ready.</summary>
+    public bool HasLooked => _look is { IsCompleted: true } || _found is not null;
+
+    // While a new look runs, the last answer stays, or the words would blink.
+    private (Building Place, bool IsLow)? Found => _look is { IsCompletedSuccessfully: true } ? _look.Result : _found;
+
     /// <summary>
-    /// Looks for the nearest place where the building fits now and where people can walk from here. A zone near its end
-    /// comes after all others. It takes longer than one picture, so it works on a copy of the world.
+    /// Looks for the nearest place where the building fits now and where people can walk from the first store. A zone near
+    /// its end comes after all others, and the poor border of a zone after its good ground. It takes longer than one picture,
+    /// so it works on a copy of the world.
     /// </summary>
-    public Task Look(Position from)
+    /// <param name="from">Another place to begin.</param>
+    public Task Look(Position? from = null)
     {
         if (!IsLooking)
         {
-            var copy = _world.Copy([]);
-            _look = Task.Run(() => Find(copy, from));
+            (_found, _seen) = (Found, Now());
+            var (copy, home) = (_world.Copy([]), from ?? Home());
+            _look = Task.Run(() => Find(copy, home));
         }
         return _look!;
     }
 
-    private Building? Find(World world, Position from)
+    /// <summary>Looks again when the answer can be another one. A notice asks this for as long as it is on the screen.</summary>
+    public void Refresh()
+    {
+        if (_look is null || (!IsLooking && _seen != Now()))
+        {
+            Look();
+        }
+    }
+
+    // The city also sees more land with the time.
+    private (long Buildings, long Time, int Zones) Now() => (
+        _world.Revision<Building>(), _world.Now / (Calendar.TicksPerDay / 8), _world.All<Deposit>().Count(item => !item.Component.IsLow));
+
+    private Position Home() => _world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Store)
+        .Select(item => (Position?)_world.Get<Position>(item.Entity)).FirstOrDefault() ?? _world.All<Land>()[0].Component.Start;
+
+    private (Building Place, bool IsLow)? Find(World world, Position from)
     {
         var ways = new Ways();
         var land = world.All<Land>()[0].Component;
@@ -104,8 +150,10 @@ public sealed class DigGround
             .Where(zone => !empty.Contains(zone.Key))
             .Select(zone => (IsLow: low.Contains(zone.Key), Places: zone.OrderBy(place => Apart(place.Middle, from)).ToArray()))
             .OrderBy(zone => zone.IsLow).ThenBy(zone => Apart(zone.Places[0].Middle, from))
-            .SelectMany(zone => zone.Places.Take(MostChecks))
-            .FirstOrDefault(place => Placement.Check(world, place, Ownership.FirstCity) == Refusal.None && ways.CanReach(world, Cell.Of(from), place.Entrance));
+            .SelectMany(zone => zone.Places.Where(place => Digging.Pace(world, place) >= GoodPace).Take(MostChecks)
+                .Concat(zone.Places.Take(MostChecks)).Select(place => ((Building Place, bool IsLow)?)(place, zone.IsLow)))
+            .FirstOrDefault(found => found is var (place, _) && Placement.Check(world, place, Ownership.FirstCity) == Refusal.None
+                && ways.CanReach(world, Cell.Of(from), place.Entrance));
     }
 
     private static HashSet<int> Empty(World world) =>

@@ -79,12 +79,6 @@ public static class Digging
         return taken;
     }
 
-    /// <summary>The nearest zone of the same material that this city knows and that is not at its end.</summary>
-    public static Deposit? NextTo(World world, Deposit deposit, int city = Ownership.FirstCity) =>
-        world.All<Deposit>().Select(item => item.Component)
-            .Where(other => other.Zone != deposit.Zone && other.Good == deposit.Good && !other.IsLow && IsKnown(world, city, other))
-            .OrderBy(other => Apart(other.Heart, deposit.Heart)).ThenBy(other => other.Zone).FirstOrDefault();
-
     internal static bool IsKnown(World world, int city, Deposit deposit) =>
         Vision.Of(world).IsMapKnown || !Sights.IsUnknown(world, city, Cell.Of(deposit.Heart));
 

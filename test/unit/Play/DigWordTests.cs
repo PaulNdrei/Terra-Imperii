@@ -100,6 +100,7 @@ public sealed class DigWordTests
         {
             town.World.Set(town.Deposit(zone, 1_000), new Deposit(zone, Good.Stone, left, 1_000, SmallTown.At(column, 30)));
         }
+        town.Building(BuildingType.Store, 38, 28);
         var quarry = town.Building(BuildingType.Quarry, 6, 28);
         var notice = await Read(town, English, NoticeKind.LittleLeftToDig, 120, quarry);
         var ground = DigGround.Of(town.World, BuildingType.Quarry);

@@ -1,9 +1,11 @@
+using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
+using Terra.Sim.Sight;
 
 namespace Terra.Play.Words;
 
@@ -39,15 +41,20 @@ public static class DigWords
             : texts["dig.left-years", units, texts["dig.years", years]];
     }
 
-    /// <summary>Where the next zone is, or that there is none.</summary>
-    internal static string Next(World world, Texts texts, Deposit deposit)
+    /// <summary>
+    /// Where the next quarry can stand, or what to do when we know no such place. It is null during the first look. The
+    /// place is the one of the guide, so a click leads to it.
+    /// </summary>
+    internal static string? Next(World world, Texts texts, Building old, Building? next)
     {
-        if (Digging.NextTo(world, deposit) is not { } next)
+        if (next is null)
         {
-            return texts["dig.no-next"];
+            return !DigGround.Of(world, old.Type).HasLooked ? null
+                : Vision.Of(world).IsMapKnown ? texts["dig.no-next", texts[$"good.{old.Kind.Digs}"]]
+                : texts["dig.unknown"];
         }
-        var metres = Math.Max(10, (Digging.Apart(deposit.Heart, next.Heart) + 5) / 10 * 10);
-        return texts["dig.next", metres, texts[$"way.{Way(deposit.Heart, next.Heart)}"]];
+        var metres = Math.Max(10, (Digging.Apart(old.Middle, next.Middle) + 5) / 10 * 10);
+        return texts["dig.next", metres, texts[$"way.{Way(old.Middle, next.Middle)}"]];
     }
 
     /// <summary>One of eight directions, such as "NorthEast".</summary>

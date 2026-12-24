@@ -149,9 +149,9 @@ internal static class Market
     }
 
     /// <summary>What a warm friend brings each autumn: the good that we lack most, out of those that it can spare.</summary>
-    public static Load? Present(World world, int giver, int friend, int loads)
+    public static Load? Present(World world, int city, int friend, int loads)
     {
-        var (ours, theirs) = (StoreNews.Look(world, giver, giver), Outlook.Stores(world, giver, friend));
+        var (ours, theirs) = (StoreNews.Look(world, city, city), Outlook.Stores(world, city, friend));
         var good = Goods.Where(item => Spare(ours, item, 100) >= loads * Most(item)).OrderBy(item => theirs == null ? 0 : Share(theirs, item))
             .ThenBy(item => item).FirstOrDefault(Good.None);
         return good == Good.None ? null : new(good, Most(good));

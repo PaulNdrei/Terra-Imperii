@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
+using Terra.Sim.Sight;
 
 namespace Terra.Sim.Diplomacy;
 
@@ -289,6 +290,10 @@ internal static class Outcomes
             Relations.Remember(world, city, journey.Host, RelationPart.Trust, RelationCause.KeptAgreement, 2, 30);
             Relations.Remember(world, city, journey.Host, RelationPart.Trade, RelationCause.Exchanges, 1);
             return;
+        }
+        if (agreement.Pause == Pause.WeNeedOurs && !Vision.Of(world).IsAbsolute)
+        {
+            return; // The trade waited, and the carrier went only to see if there are goods again.
         }
         if (agreement.Owed == 0)
         {

@@ -20,15 +20,15 @@ internal static class Scouts
     private const int Day = Calendar.TicksPerDay;
 
     /// <summary>The people who search for another city at the same time.</summary>
-    private const int Searchers = 2;
+    private const int Searchers = 3;
 
     /// <summary>In cells. Another city needs its own land, so nobody looks for it nearer than this.</summary>
     private const int Nearest = 60;
-    private const int Usual = 110;
+    private const int Usual = 120;
     private const int Spacing = 12;
 
     /// <summary>In cells. Two searchers go in different directions.</summary>
-    private const int Apart = 70;
+    private const int Apart = 60;
 
     /// <summary>In cells. A new building can stand on the place, and then the person goes to its side.</summary>
     private const int Wide = 12;
@@ -81,7 +81,7 @@ internal static class Scouts
         }
     }
 
-    private static Lookout[] Out(World world, int city) => 
+    private static Lookout[] Out(World world, int city) =>
     [
         .. Ownership.All<Journey>(world, city).Where(item => item.Component.Purpose == Purpose.Look && world.Has<Lookout>(item.Entity))
             .Select(item => world.Get<Lookout>(item.Entity)),
@@ -163,5 +163,5 @@ internal static class Scouts
     }
 
     private static bool SawEnough(World world, Entity person, Lookout lookout) =>
-        Sights.Of(world, person.Id, lookout.Place) == View.Seen || (lookout.IsSearch && Sights.Knows(world, person.Id, lookout.City));
+        lookout.IsSearch ? Sights.Knows(world, person.Id, lookout.City) : Sights.Of(world, person.Id, lookout.Place) == View.Seen;
 }

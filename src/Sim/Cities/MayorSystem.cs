@@ -41,11 +41,12 @@ public sealed class MayorSystem(Ways ways) : ISystem
 
     public void Tick(World world)
     {
-        foreach (var (entity, city) in world.All<City>())
+        foreach (var (entity, start) in world.All<City>())
         {
-            if ((world.Now + (entity.Id * 7L)) % Interval == 0 && Ownership.All<Needs>(world, entity.Id).Count > 0)
+            var city = entity.Id;
+            if ((world.Now + (city * 7L)) % Interval == 0 && Ownership.All<Needs>(world, city).Count > 0)
             {
-                new Town(world, entity.Id, Cell.Of(city.Middle), _borders.For(world, entity.Id), _woods).Decide();
+                new Town(world, city, Cell.Of(start.Middle), _borders.For(world, city), _woods).Decide();
             }
         }
     }

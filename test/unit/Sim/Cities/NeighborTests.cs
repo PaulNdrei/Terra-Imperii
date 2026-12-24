@@ -6,7 +6,9 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Orders;
 using Terra.Sim.Paths;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
@@ -87,6 +89,32 @@ public sealed class NeighborTests
         town.World.Destroy(blocked);
         town.Run(5_000);
         Assert.All(Ownership.All<Building>(town.World, city), item => Assert.NotEqual(BuildingType.Mill, item.Component.Type));
+    }
+
+    // With the fog, the neighbor must first find us. The year stays as calm and as clear as without it.
+    [Fact]
+    public void A_year_with_a_neighbor_in_the_fog_brings_two_or_three_messengers_and_no_closed_doors()
+    {
+        var world = NewGame.Create(GameChoices.Land(1) with { Neighbor = Civilization.Rome, Vision = new(IsMapKnown: true, HasFog: true) }, GameRules.Systems());
+        var city = world.All<City>().Single().Entity.Id;
+        var people = Ownership.All<Citizen>(world, city).Count;
+        List<int> messengers = [];
+        for (var i = 0; i < Calendar.TicksPerYear; i++)
+        {
+            world.Tick();
+            foreach (var (person, journey) in world.All<Journey>())
+            {
+                if (journey is { Host: Ownership.FirstCity, Stage: Stage.Wait, Answer: Choice.None } && i % 50 == 0)
+                {
+                    messengers.Add(i);
+                    OrderSystem.Give(world, new AnswerMessenger(person.Id, journey.Choices[0]));
+                }
+            }
+        }
+        Assert.InRange(messengers.Count, 2, 3);
+        Assert.InRange(messengers[0], 3_000, 6_600);
+        Assert.Equal(Stance.Open, Relations.Of(world, city, Ownership.FirstCity).Stance);
+        Assert.True(Ownership.All<Citizen>(world, city).Count >= people);
     }
 
     private static bool Has(SmallTown town, int city, BuildingType type) =>

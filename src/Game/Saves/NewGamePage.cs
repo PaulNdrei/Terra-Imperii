@@ -73,10 +73,15 @@ internal abstract partial class MenuLayer
         behind.AddThemeConstantOverride("margin_top", Style.Near);
         behind.AddChild(Style.Column(Style.Near, [.. Rows(SetupPart.More)]));
         StoneButton more = null!;
+        ScrollPart choices = null!;
         more = new("setup.more", Texts["setup.more"], () =>
         {
             behind.Visible = !behind.Visible;
             (more.Text, more.Sign) = (Texts[behind.Visible ? "setup.less" : "setup.more"], behind.Visible ? Sign.Less : Sign.More);
+            if (behind.Visible)
+            {
+                choices.MoveTo(more);
+            }
         }, Style.Name, ButtonKind.Quiet)
         { IsFlush = true, Sign = Sign.More, Visible = Rows(SetupPart.More).Length > 0 };
         more.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
@@ -125,7 +130,7 @@ internal abstract partial class MenuLayer
         }
 
         var lands = new ScrollPart(Style.Column(LandGap, [.. cards]));
-        var choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), new PartLine(), more, behind, help]));
+        choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), new PartLine(), more, behind, help]));
         var parts = Style.Row(
             Style.Wide,
             Style.Column(Style.Near, lands, BackLink()),

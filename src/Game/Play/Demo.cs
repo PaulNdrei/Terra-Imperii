@@ -71,7 +71,7 @@ internal static class Demo
         }
         if (scene == "town")
         {
-            Order(rules, [(BuildingType.BrickHouse, -26, -6, 0), (BuildingType.Temple, 24, 0, 0), (BuildingType.Market, 14, 22, 0)]);
+            Order(rules, [(BuildingType.BrickHouse, -26, -6, 0), (BuildingType.Temple, 24, 0, 0), (BuildingType.Market, 14, 22, 0), (BuildingType.Sheepfold, 20, -18, 0), (BuildingType.Weaver, 14, 8, 0)]);
             for (var i = 0; i < 26; i++)
             {
                 var type = (i % 6) switch { 1 => BuildingType.Farm, 3 => BuildingType.Store, 5 => BuildingType.Bakery, _ => BuildingType.Hut };
@@ -191,7 +191,7 @@ internal static class Demo
             if (!world.Get<Building>(site).Kind.Open)
             {
                 var isStore = world.Get<Building>(site).Type == BuildingType.Store;
-                world.Set(site, isStore ? new Stock(Amounts.Of((Good.Wood, 40), (Good.Stone, 30), (Good.Grain, 20), (Good.Bread, 30))) : Stock.Empty);
+                world.Set(site, isStore ? new Stock(Amounts.Of((Good.Wood, 40), (Good.Stone, 30), (Good.Grain, 20), (Good.Bread, 30), (Good.Wool, 24), (Good.Clothes, 40))) : Stock.Empty);
             }
         }
     }

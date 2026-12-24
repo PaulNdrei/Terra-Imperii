@@ -168,23 +168,24 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         add(NoticeKind.LittleFuel, severity, world.Get<Position>(home), missing, home.Id);
     }
 
-    // Advice in summer, and a warning in autumn. The first year has other cares, and in winter it is too late.
+    // Advice, and in autumn a warning for a city that already began with sheep. Nobody must keep them. The first year has other cares, and in winter it is too late.
     private static void Clothes(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
         var makers = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => item.Component.Type is BuildingType.Sheepfold or BuildingType.Weaver).ToArray();
         var season = Clock.SeasonOf(world.Now);
-        // The menu does not offer the two buildings yet, so a city with none of them must not hear of clothes.
-        if (world.Now < Calendar.TicksPerYear || season is Season.Spring or Season.Winter || makers.Length == 0)
+        if (world.Now < Calendar.TicksPerYear || season is Season.Spring or Season.Winter)
         {
             return;
         }
         // Wool with nobody to weave it keeps nobody warm.
         var hasWeaver = makers.Any(item => item.Component.Type == BuildingType.Weaver && Storage.IsReady(world, item.Entity));
-        var ready = Pantry.Count(world, Ownership.FirstCity, Good.Clothes) + (hasWeaver ? Pantry.Count(world, Ownership.FirstCity, Good.Wool) : 0);
+        var ready = GoodKinds.Worn.Sum(good => Pantry.Count(world, Ownership.FirstCity, good)) + (hasWeaver ? Pantry.Count(world, Ownership.FirstCity, Good.Wool) : 0);
         var missing = Garment.Missing(world, Ownership.FirstCity) - ready;
         if (missing > 0)
         {
-            add(NoticeKind.FewClothes, season == Season.Summer ? Severity.Info : Severity.Warning, makers[0].Component.Middle, missing, makers[0].Entity.Id);
+            var isWarning = season == Season.Autumn && makers.Length > 0;
+            var place = makers.Length > 0 ? makers[0].Component.Middle : Placement.TheLand(world).Start;
+            add(NoticeKind.FewClothes, isWarning ? Severity.Warning : Severity.Info, place, missing, makers.Length > 0 ? makers[0].Entity.Id : 0);
         }
     }
 

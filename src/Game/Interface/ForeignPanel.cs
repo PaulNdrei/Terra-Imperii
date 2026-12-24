@@ -6,6 +6,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -39,7 +40,7 @@ internal sealed partial class SelectionPanel
         }
         return kind.IsBuilt
             ? ForeignBuilding(World.Get<Building>(new(id)), city)
-            : Card(_studio.Of(World.Get<Pile>(new(id)).Good), () => Texts["pile"], () => Texts["foreign.building", city]);
+            : Card(_studio.Of(World.Get<Pile>(new(id)).Good, Culture.OfThing(World, new(id))), () => Texts["pile"], () => Texts["foreign.building", city]);
     }
 
     // Somebody who looks for a home.

@@ -124,11 +124,11 @@ public sealed class NeighborSaveTests
         Assert.Contains(world.All<Building>(), item => item.Component.Type == BuildingType.Hut);
     }
 
-    // Format 17 is the last one with a field for only one neighbor.
+    // Format 18 is the last one with a field for only one neighbor.
     [Fact]
     public void The_one_neighbor_of_an_older_game_becomes_a_list()
     {
-        var world = SaveFile.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "../../../Saves/format-17-kinds.terra")), []);
+        var world = SaveFile.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "../../../Saves/format-18-kinds.terra")), []);
         Assert.Single(GameChoices.Of(world)!.Neighbors);
     }
 }

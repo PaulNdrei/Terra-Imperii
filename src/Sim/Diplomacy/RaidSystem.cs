@@ -68,7 +68,8 @@ public sealed class RaidSystem : ISystem
         }
         var time = world.Now - raid.Since;
         // Everybody sees the soldiers, so somebody tells them at once that the matter is over. Else they come for nothing.
-        var isOpen = world.TryGet<Grievance>(new(raid.Subject), out var wrong) && Grievances.IsStanding(world, wrong, false) && wrong.Talks != Talks.Promised;
+        // A present can open the doors and leave a small wrong. No army comes through open doors.
+        var isOpen = Relations.Of(world, raid.City, raid.Victim).Stance == Stance.Closed && world.TryGet<Grievance>(new(raid.Subject), out var wrong) && Grievances.IsStanding(world, wrong, false) && wrong.Talks != Talks.Promised;
         var times = Times(Aim.Apart(Ownership.Middle(world, raid.City), Outlook.Middle(world, raid.City, raid.Victim)));
         switch (raid.Stage)
         {

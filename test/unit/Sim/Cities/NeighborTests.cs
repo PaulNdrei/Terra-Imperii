@@ -190,16 +190,29 @@ public sealed class NeighborTests
         Assert.Equal(BuildingType.WoodCamp, CampOf(town, city).Type);
     }
 
-    // The trees stand on this bank, and all the ground around them is too steep for a camp.
+    // The trees stand on this bank, and all the ground around them is too steep for a camp. The way around the river is short.
     [Fact]
     public void A_camp_over_the_river_is_better_than_none()
+    {
+        var (town, city) = ByTheRiver((c, r) => 5_000 + (c < River && r is > 5 and < 42 ? 420 * Math.Clamp(c - 70, 0, 28) : 0));
+        for (var row = 18; row < 26; row++)
+        {
+            town.Tree(River - 2, row);
+        }
+        Assert.InRange(CampOf(town, city).Column, River + 1, 110);
+    }
+
+    // The way around the river is too long for a woodcutter, and the mayor built one such camp after the other.
+    [Fact]
+    public void No_camp_stands_where_nobody_can_walk_to_its_trees()
     {
         var (town, city) = ByTheRiver((c, r) => 5_000 + (420 * (Math.Clamp(c - 70, 0, 28) + (c > River ? 0 : Math.Max(0, r - 58)))));
         for (var row = 76; row < 84; row++)
         {
             town.Tree(River - 2, row);
         }
-        Assert.InRange(CampOf(town, city).Column, River + 1, 110);
+        town.Run(500);
+        Assert.False(Has(town, city, BuildingType.WoodCamp));
     }
 
     // The whole own bank is too steep for each building.

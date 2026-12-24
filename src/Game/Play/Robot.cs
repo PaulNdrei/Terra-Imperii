@@ -85,7 +85,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         }
         catch (Exception error)
         {
-            GD.PrintErr($"ROBOT failed: {error.Message}");
+            // A step that fails says why. Any other error is a mistake in the code, and its place helps more.
+            GD.PrintErr($"ROBOT failed: {(error is InvalidOperationException or FormatException ? error.Message : error)}");
             Closing.Quit(GetTree(), 1);
         }
     }
@@ -327,14 +328,17 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     {
         for (var i = 0; i < count; i++)
         {
-            if (!IsInsideTree())
-            {
-                // The scene of this robot is gone. The next robot has the steps.
-                await new TaskCompletionSource().Task;
-            }
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await StopWhenGone();
         }
     }
 
-    private async Task Seconds(float seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+    private async Task Seconds(float seconds)
+    {
+        await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        await StopWhenGone();
+    }
+
+    // Each wait ends here, because the scene of this robot can go away in it. Then the next robot has the steps.
+    private Task StopWhenGone() => IsInsideTree() ? Task.CompletedTask : new TaskCompletionSource().Task;
 }

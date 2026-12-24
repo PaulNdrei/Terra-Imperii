@@ -9,8 +9,8 @@ public static class Arguments
     public static bool HasPanels => Value("panels") != "no";
 
     /// <summary>
-    /// `--steady=1` with `--fixed-fps` runs the rules between two pictures and not on a clock of their own. So a slow
-    /// computer plays the same game as a fast one. A video always does it.
+    /// `--steady=1` with `--fixed-fps` runs the rules between two pictures and not on a clock of their own. So the
+    /// rules do the same on a slow computer and on a fast one. A video always does it.
     /// </summary>
     public static bool IsSteady => Value("steady") is not null || Engine.GetWriteMoviePath().Length > 0;
 

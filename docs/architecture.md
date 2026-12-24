@@ -39,7 +39,7 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` with `Falling`, then `Sapling`, then `Tree` again. `ForestSystem` looks at one stump and one young tree in two seconds, so a large forest costs nothing. `Game/Falls` shows the fall from the clock of the rules, with the curve of `Play/Falls/TreeFall.cs`. The logs roll to `Fells.PilePlace`, and `LoosePiles` gives the place of each log, so the pile of the rules takes their place with no jump. The sound (`falling_tree` in `art/music/synth/work.py`), the curve and `Falling.Ticks` have the same moments: change them together. `Game/Land/Regrowth.cs` draws the stumps and the young trees.
 
-A tree has five details (`Game/Land/TreeMeshes.cs`), and `ForestView` has their distances. Only the nearest one has its leaves one by one, from `NearLeaves`: one row says the form of the leaves of each kind. They lie on the faces of the next detail, so the outline stays the same when the detail changes.
+A tree has five details (`Game/Land/TreeMeshes.cs`), and `ForestView` has their distances. The two nearest ones have many leaves, from `NearLeaves`: one row says the form of the leaves of each kind. The leaves lie on the faces of the crown, and the second detail has half of them at the same places. So the outline stays the same when the detail changes.
 
 ## The paths in the grass
 

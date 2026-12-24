@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Terra.Game.Tests;
 
-/// <summary>A tree next to the camera has real leaves, and nobody sees when it gets them.</summary>
+/// <summary>A tree next to the camera has many leaves, and nobody sees when it gets them.</summary>
 public sealed class TreeTests
 {
     // The triangles of a wood that is as dense as the rules allow stay inside the limit of `scripts/capture.ts`.
@@ -14,12 +14,12 @@ public sealed class TreeTests
 
     [Theory]
     [MemberData(nameof(All))]
-    public void Only_the_nearest_detail_has_many_leaves(string name)
+    public void Only_a_near_tree_costs_many_triangles(string name)
     {
         var shape = Enum.Parse<TreeShape>(name);
         var sizes = Enumerable.Range(0, TreeMeshes.Details).Select(detail => TreeMeshes.Shape(shape, detail).Faces.Count / 3).ToArray();
-        Assert.InRange(sizes[0], 2 * sizes[1], MostNear);
-        Assert.InRange(sizes[1], 0, 1000);
+        Assert.InRange(sizes[0], sizes[1], MostNear);
+        Assert.InRange(sizes[1], 0, 1800);
         Assert.InRange(sizes[2], 0, 650);
         Assert.InRange(sizes[3], 0, 110);
         Assert.InRange(sizes[4], 0, 30);
@@ -27,18 +27,23 @@ public sealed class TreeTests
 
     [Theory]
     [MemberData(nameof(All))]
-    public void The_change_to_the_nearest_detail_keeps_the_outline_and_the_color(string name)
+    public void A_tree_keeps_its_outline_and_its_color_when_it_comes_near(string name)
     {
         var shape = Enum.Parse<TreeShape>(name);
-        var (near, next) = (Leaves(shape, 0), Leaves(shape, 1));
+        IsLike(Leaves(shape, 0), Leaves(shape, 1), 0.3f, 0.02f);
+        IsLike(Leaves(shape, 1), Leaves(shape, 2), 0.55f, 0.05f);
+    }
+
+    private static void IsLike(List<(Vector3[] Points, Color Color)> near, List<(Vector3[] Points, Color Color)> next, float room, float tone)
+    {
         foreach (var way in (Vector3[])[Vector3.Up, Vector3.Down, Vector3.Right, Vector3.Left, Vector3.Back, Vector3.Forward])
         {
-            Assert.InRange(near.Max(face => Reach(face, way)) - next.Max(face => Reach(face, way)), -0.5f, 0.5f);
+            Assert.InRange(near.Max(face => Reach(face, way)) - next.Max(face => Reach(face, way)), -room, room);
         }
         var (now, before) = (Average(near), Average(next));
-        Assert.InRange(now.R - before.R, -0.05f, 0.05f);
-        Assert.InRange(now.G - before.G, -0.05f, 0.05f);
-        Assert.InRange(now.B - before.B, -0.05f, 0.05f);
+        Assert.InRange(now.R - before.R, -tone, tone);
+        Assert.InRange(now.G - before.G, -tone, tone);
+        Assert.InRange(now.B - before.B, -tone, tone);
     }
 
     [Fact]

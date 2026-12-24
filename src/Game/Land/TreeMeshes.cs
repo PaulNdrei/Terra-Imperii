@@ -3,8 +3,8 @@ using Godot;
 namespace Terra.Game.Land;
 
 /// <summary>
-/// The shapes of the trees, from code. Detail 0 is for trees next to the camera, and 4 is for far away. Only detail 0 has
-/// its leaves one by one: see <see cref="NearLeaves"/>. The balls of leaves stay at the same places, so a tree keeps its
+/// The shapes of the trees, from code. Detail 0 is for trees next to the camera, and 4 is for far away. Details 0 and
+/// 1 have many leaves: see <see cref="NearLeaves"/>. The balls of leaves stay at the same places, so a tree keeps its
 /// shape when its detail changes.
 /// </summary>
 internal static class TreeMeshes
@@ -60,9 +60,9 @@ internal static class TreeMeshes
                 Cypress(sculpt, detail);
                 break;
         }
-        if (detail == 0)
+        if (detail <= 1)
         {
-            NearLeaves.Cover(sculpt, NearLeaves.Of(shape), open);
+            NearLeaves.Cover(sculpt, NearLeaves.Of(shape), open, isFar: detail == 1);
         }
         return sculpt;
     }
@@ -171,9 +171,9 @@ internal static class TreeMeshes
             var radius = used[i].Radius * (detail <= 2 ? 1 : detail == Shadow ? 0.86f : 1.07f);
             sculpt.Lump(used[i].Center, new(radius, radius * flat, radius), detail <= 2 ? 1 : 0, detail == Shadow ? 0 : bumps, seed + i, Paint, Hidden);
         }
-        if (detail is 1 or 2)
+        if (detail == 2)
         {
-            Leaves(sculpt, seed, shade, light, balls, flat, middle, detail);
+            Leaves(sculpt, seed, shade, light, balls, flat, middle);
         }
         return point =>
         {
@@ -199,9 +199,10 @@ internal static class TreeMeshes
 
     // Small groups of leaves stick out of the crown, so its outline is not a set of balls. More of them hang at the
     // lower edge, because a person sees a tree from below.
-    private static void Leaves(Sculpt sculpt, int seed, Color shade, Color light, (Vector3 Center, float Radius)[] balls, float flat, Vector3 middle, int detail)
+    private static void Leaves(Sculpt sculpt, int seed, Color shade, Color light, (Vector3 Center, float Radius)[] balls, float flat, Vector3 middle)
     {
-        var (count, size) = detail == 1 ? (92, 0.30f) : (34, 0.46f);
+        const int count = 34;
+        const float size = 0.46f;
         var scale = new Vector3(1, flat, 1);
         for (var i = 0; i < balls.Length * count; i++)
         {

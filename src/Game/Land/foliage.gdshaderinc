@@ -130,7 +130,7 @@ void fragment() {
 	float far = length(VERTEX);
 	vec3 face = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
 	face *= dot(face, NORMAL) < 0.0 ? -1.0 : 1.0;
-	NORMAL = normalize(mix(NORMAL, face, 0.32 * (1.0 - smoothstep(50.0, 160.0, far))));
+	NORMAL = normalize(mix(NORMAL, face, mix(0.15, 0.32, smoothstep(25.0, 60.0, far)) * (1.0 - smoothstep(60.0, 160.0, far))));
 
 	// Dabs of light and dark, as from a brush. With large ones, a near crown looks like painted cloth. So they are as small
 	// as leaves there, and also weak next to the camera, where the mesh has its own leaves.

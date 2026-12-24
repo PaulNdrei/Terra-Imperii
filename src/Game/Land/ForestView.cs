@@ -16,8 +16,8 @@ internal sealed partial class ForestView : Node3D
     private static readonly StringName Leaves = "leaves";
     private static readonly StringName Limbs = "limbs";
 
-    // The distances where a tree changes its detail. The first one has its leaves one by one, and it has the most triangles.
-    private static readonly float[] Limits = [28, 48, 105, 225];
+    // The distances where a tree changes its detail. The first two have many leaves, and the most triangles.
+    private static readonly float[] Limits = [25, 48, 105, 225];
 
     // A simple shape makes the shadow, because the sun draws each shadow up to four times. From here it is one ball.
     private const float ShadowLimit = 240;

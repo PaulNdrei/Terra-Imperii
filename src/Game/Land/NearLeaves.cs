@@ -3,7 +3,7 @@ using Godot;
 namespace Terra.Game.Land;
 
 /// <summary>
-/// The leaves of a tree or a bush next to the camera. They lie on the faces of the crown like the tiles of a roof, so they
+/// The leaves of a tree or a bush near the camera. They lie on the faces of the crown like the tiles of a roof, so they
 /// never float, and the plant keeps its outline when its detail changes. Each kind has its own form of leaf.
 /// </summary>
 internal static class NearLeaves
@@ -16,8 +16,14 @@ internal static class NearLeaves
     private const float RootDark = 0.72f;
     private const float GapDark = 0.70f;
 
-    // A leaf ends at most so far over the crown, so the tree does not grow when it gets its leaves.
-    private const float MostOver = 0.25f;
+    // A leaf ends at most so far over the crown, so the tree does not grow when it gets its leaves. Under the top, a leaf
+    // uses only a part of the room over it. If all of them ended at one height, a cypress would look cut.
+    private const float MostOver = 0.2f;
+    private const float RoomUsed = 0.75f;
+
+    // From farther away the leaves are larger, and light and dark are less different, or they look like spots.
+    private const float FarSize = 1.15f;
+    private const float FarDepth = 0.45f;
 
     private static readonly Color SilverBack = new("cdd4b8");
 
@@ -32,8 +38,9 @@ internal static class NearLeaves
     /// <param name="Below">The part of the leaves that also grows on the lower side.</param>
     /// <param name="Silver">The most of the pale back that a leaf shows.</param>
     /// <param name="IsRound">A round leaf has two more triangles than a pointed one.</param>
+    /// <param name="Depth">How different light and dark are: 0 gives all leaves one tone.</param>
     public readonly record struct Form(
-        float Dense, float Long, float Wide, float Shoulder, float Lift, float Spread, float Rise, float Below = 1, float Silver = 0, bool IsRound = false);
+        float Dense, float Long, float Wide, float Shoulder, float Lift, float Spread, float Rise, float Below = 1, float Silver = 0, bool IsRound = false, float Depth = 1);
 
     /// <summary>The leaves of a kind of tree.</summary>
     public static Form Of(TreeShape shape) => shape switch
@@ -50,11 +57,16 @@ internal static class NearLeaves
     /// <param name="sculpt">The plant with its trunk and the simple form of its crown.</param>
     /// <param name="form">The leaves.</param>
     /// <param name="open">How free a place is: 0 between two balls, 1 on the outside, and below 0 inside, where nobody sees a leaf.</param>
-    public static void Cover(Sculpt sculpt, Form form, Func<Vector3, float> open)
+    /// <param name="isFar">
+    /// Leaves out each second leaf and makes the others larger. They stay at the same places, so nobody sees when a tree
+    /// gets the rest.
+    /// </param>
+    public static void Cover(Sculpt sculpt, Form form, Func<Vector3, float> open, bool isFar = false)
     {
         var (faces, points, colors) = (sculpt.Faces.ToArray(), sculpt.Points, sculpt.Colors);
-        var top = points.Max(point => point.Y) + MostOver;
+        var top = points.Max(point => point.Y);
         var (rest, count) = (0f, 0);
+        form = isFar ? form with { Long = form.Long * FarSize, Lift = form.Lift * 0.6f, IsRound = false, Depth = FarDepth } : form;
         for (var i = 0; i < faces.Length; i += 3)
         {
             var (a, b, c) = (faces[i], faces[i + 1], faces[i + 2]);
@@ -73,6 +85,10 @@ internal static class NearLeaves
             {
                 // These two steps fill a square evenly, with no rows. The upper half of the square is folded down.
                 count++;
+                if (isFar && count % 2 == 0)
+                {
+                    continue;
+                }
                 var (u, v) = (Mathf.PosMod(count * 0.7548777f, 1), Mathf.PosMod(count * 0.5698403f, 1));
                 (u, v) = u + v > 1 ? (1 - u, 1 - v) : (u, v);
 
@@ -80,7 +96,7 @@ internal static class NearLeaves
                 var place = At(points);
                 if (open(place) is >= 0 and var free)
                 {
-                    var color = (colors[a] + ((colors[b] - colors[a]) * u) + ((colors[c] - colors[a]) * v)) * Mathf.Lerp(GapDark, 1.08f, free);
+                    var color = (colors[a] + ((colors[b] - colors[a]) * u) + ((colors[c] - colors[a]) * v)) * Mathf.Lerp(1, Mathf.Lerp(GapDark, 1.08f, free), form.Depth);
                     var sway = (sculpt.SwayOf(a) * (1 - u - v)) + (sculpt.SwayOf(b) * u) + (sculpt.SwayOf(c) * v);
                     var round = At(sculpt.Normals).Normalized();
                     Leaf(sculpt, form, count, place, (face + (round * 0.4f)).Normalized(), round, color, sway, top);
@@ -106,13 +122,16 @@ internal static class NearLeaves
         // At the foot of a crown the leaves are shorter, or they look like a skirt.
         var size = form.Long * (0.72f + (Any(183) * 0.56f)) * Mathf.Lerp(0.45f, 1, Mathf.Min(1, sway * 3));
         var forward = (way + (away * form.Lift * (0.6f + (Any(184) * 0.8f)))).Normalized() * size;
-        forward *= Mathf.Min(1, (top - root.Y) / Mathf.Max(forward.Y, 0.001f));
+        forward *= Mathf.Min(1, (((top - root.Y) * RoomUsed) + MostOver) / Mathf.Max(forward.Y, 0.001f));
         var side = forward.Cross(away).Normalized().Rotated(way, (Any(185) - 0.5f) * 0.9f) * size * form.Wide / 2;
 
-        var tone = 0.88f + (Any(187) * 0.35f);
+        
+        // The dark roots and gaps take light away, so the rest is brighter.
+        var tone = 1 + ((0.15f + ((Any(187) - 0.5f) * 0.35f)) * form.Depth);
         var light = color.Lerp(SilverBack, form.Silver * Any(186) * Any(186));
         light = new(light.R * tone, light.G * tone, light.B * tone, 1);
-        var dark = new Color(light.R * RootDark, light.G * RootDark, light.B * RootDark, 1);
+        var shade = Mathf.Lerp(1, RootDark, form.Depth);
+        var dark = new Color(light.R * shade, light.G * shade, light.B * shade, 1);
         var more = Mathf.Min(1, sway + 0.12f);
         var start = sculpt.Add(root - (away * 0.03f), normal, dark, sway);
         var tip = sculpt.Add(root + forward, normal, light.Lightened(0.06f), more);

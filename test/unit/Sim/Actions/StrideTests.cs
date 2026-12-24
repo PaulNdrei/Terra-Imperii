@@ -124,6 +124,28 @@ public sealed class StrideTests
         Assert.Equal(door, Place(town, me));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Nobody_walks_into_the_rock_of_a_quarry_from_outside(int turn)
+    {
+        var town = new SmallTown();
+        var quarry = town.World.Get<Building>(town.Building(BuildingType.Quarry, 30, 30, turn))!;
+        var middle = quarry.Middle;
+        var (awayX, awayZ) = turn switch { 0 => (0, -1), 1 => (1, 0), 2 => (0, 1), _ => (-1, 0) };
+        var inRock = (quarry.Kind.Depth * Land.CellSize / 2) - (Stride.Rock / 2);
+        var me = town.Puppet(10, 10);
+        foreach (var (back, side) in ((int, int)[])[(inRock, 12_000), (inRock, -12_000), (12_000, 0)])
+        {
+            town.World.Set(me, new Position(middle.X + (awayX * back) + (awayZ * side), middle.Z + (awayZ * back) + (awayX * side)));
+            Go(town, me, new(middle.X + (awayX * inRock), middle.Z + (awayZ * inRock)));
+            var place = Place(town, me);
+            Assert.False(quarry.Covers(Cell.Of(place)), $"back {back}, side {side}");
+        }
+    }
+
     [Fact]
     public void It_slides_along_a_wall()
     {

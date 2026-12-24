@@ -89,13 +89,14 @@ public sealed record PictureChoice(Quality Quality = Quality.High, bool IsFullSc
 /// <param name="Pixels">The most pixels of the 3D picture. A larger screen gets a smaller picture that is made larger.</param>
 /// <param name="ShadowReach">The part of the usual distance that has shadows.</param>
 /// <param name="HasSoftCorners">The soft dark in corners and below roofs.</param>
+/// <param name="HasSoftShadowSteps">Near the ground, the shadows of the near things and of the far things blend.</param>
 /// <param name="PlantReach">The part of the usual distance where plants are visible.</param>
 /// <param name="Grass">The part of the short grass near the camera.</param>
-public sealed record PictureDetails(int Pixels, float ShadowReach, bool HasSoftCorners, float PlantReach, float Grass)
+public sealed record PictureDetails(int Pixels, float ShadowReach, bool HasSoftCorners, bool HasSoftShadowSteps, float PlantReach, float Grass)
 {
-    private static readonly PictureDetails High = new(3_000_000, 1, true, 1, 1);
-    private static readonly PictureDetails Medium = new(2_000_000, 0.8f, true, 0.8f, 0.6f);
-    private static readonly PictureDetails Low = new(1_200_000, 0.6f, false, 0.6f, 0.3f);
+    private static readonly PictureDetails High = new(3_000_000, 1, true, true, 1, 1);
+    private static readonly PictureDetails Medium = new(2_000_000, 0.8f, true, true, 0.8f, 0.6f);
+    private static readonly PictureDetails Low = new(1_200_000, 0.6f, false, false, 0.6f, 0.3f);
 
     public static PictureDetails Of(Quality quality) => quality switch
     {

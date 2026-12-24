@@ -10,6 +10,7 @@ expect answer:order.placed
 key Esc
 key Esc
 key N
+wait 0.3
 click part:DealsButton
 wait 0.5
 expect part:GiveLand0
@@ -30,6 +31,7 @@ until peace 200
 speed 1
 # The page says until when, and the house goes away.
 key N
+wait 0.3
 click part:DealsButton
 wait 0.5
 expect promises:1

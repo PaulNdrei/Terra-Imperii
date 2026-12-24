@@ -16,18 +16,18 @@ namespace Terra.Sim.Diplomacy;
 /// <param name="Of">The city with the stores.</param>
 /// <param name="Seen">The tick.</param>
 /// <param name="Held">The goods in the stores.</param>
-/// <param name="Stone">All the stone of the city.</param>
+/// <param name="All">Each traded good in the whole city, also outside the stores.</param>
 /// <param name="Wood">All its wood.</param>
 /// <param name="WantedWood">The wood that it wants to have. See <see cref="Supply.Usual"/>.</param>
 /// <param name="FoodDays">See <see cref="Pantry.FoodDays"/>.</param>
 /// <param name="FuelDays">See <see cref="Pantry.FuelDays"/>.</param>
-public sealed record StoreNews(int City, int Of, long Seen, Amounts Held, int Stone, int Wood, int WantedWood, int FoodDays, int FuelDays)
+public sealed record StoreNews(int City, int Of, long Seen, Amounts Held, Amounts All, int Wood, int WantedWood, int FoodDays, int FuelDays)
 {
     /// <summary>The stores as they are now.</summary>
     internal static StoreNews Look(World world, int city, int of) => new(
         city, of, world.Now,
-        Amounts.Of([.. Market.Goods.Select(good => (good, JourneySteps.InStores(world, of, good)))]),
-        Pantry.Count(world, of, Good.Stone), Pantry.Wood(world, of), Supply.Usual(world, of, Good.Wood),
+        Amounts.Of([.. GoodKinds.Traded.Union(GoodKinds.Foods).Select(good => (good, JourneySteps.InStores(world, of, good)))]),
+        Amounts.Of([.. GoodKinds.Traded.Select(good => (good, Pantry.Count(world, of, good)))]), Pantry.Wood(world, of), Supply.Usual(world, of, Good.Wood),
         Pantry.FoodDays(world, 0, of), Pantry.FuelDays(world, of));
 
     /// <summary>The last news of the city, or null when nobody was ever there.</summary>

@@ -57,7 +57,7 @@ internal static class Messages
         (Load Load, int Loads)? ask = journey.Purpose switch
         {
             Purpose.Greet or Purpose.Visit => (Market.Present(stores), 1),
-            Purpose.AskForFood => Market.Help(stores, Good.Bread, Good.Grain),
+            Purpose.AskForFood => Market.Help(stores, [.. GoodKinds.Foods]),
             Purpose.AskForWood => Market.Help(stores, Good.Wood),
             Purpose.OfferView => (Market.PriceOfView(world, city, stores), 1),
             _ => null,
@@ -104,7 +104,7 @@ internal static class Messages
         if ((offered is null || relation.NextOffer > world.Now) && (relation.Trust >= Relation.Friend || isGrateful) && Outlook.IsHungry(world, city, other) && Pantry.FoodDays(world, 0, city) > 2 * HungryCity
             && world.Now - relation.LastMessage >= Day)
         {
-            return Say(Purpose.BringGift, gives: new(Good.Bread, Market.Most(Good.Bread)));
+            return Say(Purpose.BringGift, gives: Market.Meals(world, city));
         }
         var isWarm = relation.Trust >= Relation.Warm;
         if (isWarm && Clock.SeasonOf(world.Now) == Season.Autumn && world.Now - relation.LastMessage >= Day / 2 && relation.NextPresent <= world.Now

@@ -46,6 +46,7 @@ public sealed partial class WordTests
     {
         var keys = Enum.GetValues<Refusal>().Where(reason => reason != Refusal.None).Select(reason => $"refusal.{reason}")
             .Concat(GoodKinds.All.SelectMany(good => (string[])[$"good.{good}", $"units.{good}", $"units.{good}.one"]))
+            .Concat(GoodKinds.Foods.Select(food => $"life.chart.{food}"))
             .Concat(Enum.GetValues<BuildingType>().SelectMany(type => (string[])[$"building.{type}", $"to.{type}", $"about.{type}", $"state.{type}", $"job.{type}", $"goes.Build.{type}", $"does.Build.{type}"]))
             .Concat(Enum.GetValues<Command>().SelectMany(command => (string[])[$"command.{command}", $"command.{command}.help"]))
             .Concat(EffortWords.All.SelectMany(effort => (string[])[$"effort.{effort}", $"effort.{effort}.help", $"said.effort.{effort}"]))

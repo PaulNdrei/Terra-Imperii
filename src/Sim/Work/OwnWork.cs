@@ -115,8 +115,9 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
     {
         var at = world.Get<Position>(person);
         var hands = world.Get<Hands>(person);
-        var canReap = ledger.Room(farm, Good.Grain) - hands.Holds(Good.Grain) > 0
-            && hands.Room(Good.Grain, Body.MostWeight(world.Get<Citizen>(person), world.Now)) > 0;
+        var crop = world.Get<Building>(farm).Kind.Gathers;
+        var canReap = ledger.Room(farm, crop) - hands.Holds(crop) > 0
+            && hands.Room(crop, Body.MostWeight(world.Get<Citizen>(person), world.Now)) > 0;
         var isWinter = Clock.IsWinter(world.Now);
         var (best, plot, kind) = (long.MaxValue, 0, ErrandKind.Sow);
         for (var i = 0; i < field.Cells.Count; i++)
@@ -129,7 +130,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
                 continue;
             }
             var place = world.Get<Position>(entity);
-            // Ripe grain goes first, and then the seeds.
+            // The ripe crop goes first, and then the seeds.
             var score = (reap ? 0L : 1_000_000) + Math.Abs(place.X - at.X) + Math.Abs(place.Z - at.Z);
             if (score < best)
             {

@@ -87,7 +87,17 @@ internal static class SaveSteps
             }
         },
 
-        // 18: what a neighbor heard about us, the people who look, and the view that two cities share. A known building says
+        // 18: the practice of a person is one list by name, so a new trade needs only an empty step.
+        // The row of a good is a table of the rules and never a part of a city, so the saves forget its name.
+        saved =>
+        {
+            saved.GatherFields(
+                "Terra.Sim.Citizens.Skills", "_practice", "Terra.Sim.Citizens.Skill",
+                ["Woodcutting", "Quarrying", "Farming", "Milling", "Baking", "Building", "Fighting", "Herding", "Weaving"]);
+            saved.Drop("Terra.Sim.Goods.GoodKind");
+        },
+
+        // 19: what a neighbor heard about us, the people who look, and the view that two cities share. A known building says
         // who told of it, and how old its claim to the land is.
         saved =>
         {

@@ -6,26 +6,32 @@ namespace Terra.Game.Life;
 /// <summary>Rings and drops where an animal goes through the water.</summary>
 internal sealed partial class Splashes : MultiMeshInstance3D
 {
-    private const int Most = 16;
     private const int Drops = 14;
     private const float Seconds = 1.6f;
-    private readonly float[] _ages = new float[Most];
+    private readonly float[] _ages;
     private int _next;
 
     public Splashes()
+        : this(16)
     {
+    }
+
+    /// <param name="most">After this number at one time, a new splash takes the place of the oldest one.</param>
+    public Splashes(int most)
+    {
+        _ages = new float[most];
         Multimesh = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             UseCustomData = true,
             Mesh = Shape(),
-            InstanceCount = Most,
+            InstanceCount = most,
         };
         MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://Life/splash.gdshader") };
         CastShadow = ShadowCastingSetting.Off;
         CustomAabb = new Aabb(Vector3.One * -3000, Vector3.One * 6000);
         Array.Fill(_ages, Seconds);
-        for (var i = 0; i < Most; i++)
+        for (var i = 0; i < most; i++)
         {
             Multimesh.SetInstanceCustomData(i, new(1, 0, 0));
         }
@@ -35,7 +41,7 @@ internal sealed partial class Splashes : MultiMeshInstance3D
     {
         Multimesh.SetInstanceTransform(_next, new(Basis.FromScale(Vector3.One * size), place + new Vector3(0, 0.04f, 0)));
         _ages[_next] = 0;
-        _next = (_next + 1) % Most;
+        _next = (_next + 1) % _ages.Length;
         Visible = true;
     }
 
@@ -46,7 +52,7 @@ internal sealed partial class Splashes : MultiMeshInstance3D
             return;
         }
         var some = false;
-        for (var i = 0; i < Most; i++)
+        for (var i = 0; i < _ages.Length; i++)
         {
             if (_ages[i] < Seconds)
             {

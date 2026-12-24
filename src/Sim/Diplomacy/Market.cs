@@ -49,18 +49,7 @@ internal static class Market
     /// <summary>A city of usual greed takes a full load for a hundredth of this, in points of a grievance.</summary>
     internal const int PointsForLoad = 800;
 
-    internal static readonly Good[] Goods = [Good.Wood, Good.Stone, Good.Grain, Good.Bread];
-
-    /// <summary>What one unit is worth. A full load of each good is worth about the same, so both hands are full on both ways.</summary>
-    public static int Value(Good good) => good switch
-    {
-        Good.Wood => 6,
-        Good.Stone => 7,
-        Good.Grain or Good.Flour => 4,
-        Good.Bread => 1,
-        Good.Tool => 15,
-        _ => 1,
-    };
+    public static int Value(Good good) => GoodKinds.Of(good).Price;
 
     /// <summary>
     /// The exchange that helps both cities most, or null. The messengers have eyes: they know what the stores of the
@@ -75,7 +64,7 @@ internal static class Market
             return null; // Nobody knows what they have.
         }
         var ours = StoreNews.Look(world, city, city);
-        var goods = Goods.Select(good => (Good: good, Own: Share(ours, good), Other: Share(theirs, good))).ToArray();
+        var goods = GoodKinds.Traded.Select(good => (Good: good, Own: Share(ours, good), Other: Share(theirs, good))).ToArray();
         var best = (Give: Good.None, Want: Good.None, Help: LeastHelp - 1);
         foreach (var give in goods)
         {
@@ -152,7 +141,7 @@ internal static class Market
     public static Load? Present(World world, int city, int friend, int loads)
     {
         var (ours, theirs) = (StoreNews.Look(world, city, city), Outlook.Stores(world, city, friend));
-        var good = Goods.Where(item => Spare(ours, item, 100) >= loads * Most(item)).OrderBy(item => theirs == null ? 0 : Share(theirs, item))
+        var good = GoodKinds.Traded.Where(item => Spare(ours, item, 100) >= loads * Most(item)).OrderBy(item => theirs == null ? 0 : Share(theirs, item))
             .ThenBy(item => item).FirstOrDefault(Good.None);
         return good == Good.None ? null : new(good, Most(good));
     }
@@ -191,7 +180,7 @@ internal static class Market
     private static Load Useful(World world, int city, StoreNews? payer, int loads)
     {
         var ours = StoreNews.Look(world, city, city);
-        var good = Goods.OrderByDescending(item => payer?.Held[item] >= loads * Most(item))
+        var good = GoodKinds.Traded.OrderByDescending(item => payer?.Held[item] >= loads * Most(item))
             .ThenBy(item => Share(ours, item)).ThenBy(item => item).First();
         return new(good, Most(good));
     }
@@ -203,10 +192,18 @@ internal static class Market
         return (new(good, Most(good)), Math.Clamp(giver.Held[good] / Most(good) / 2, 1, MostHelp));
     }
 
+    /// <summary>Food that hungry people can eat at once: the best one that lies in the stores.</summary>
+    public static Load Meals(World world, int city)
+    {
+        var ready = GoodKinds.Foods.Where(item => GoodKinds.Of(item).Home == HomeUse.EachDay).ToArray();
+        var good = ready.FirstOrDefault(item => JourneySteps.InStores(world, city, item) >= Most(item), ready[0]);
+        return new(good, Most(good));
+    }
+
     /// <summary>A small present from the fullest shelf.</summary>
     public static Load Present(StoreNews giver)
     {
-        var good = Goods.OrderByDescending(item => giver.Held[item] * 10 / Most(item)).ThenBy(item => item).First();
+        var good = GoodKinds.Traded.OrderByDescending(item => giver.Held[item] * 10 / Most(item)).ThenBy(item => item).First();
         return new(good, Math.Max(1, Most(good) / 2));
     }
 
@@ -218,8 +215,8 @@ internal static class Market
 
     private static int Level(StoreNews stores, Good good) => good switch
     {
-        Good.Bread or Good.Grain => stores.FoodDays * 100 / FoodToSell,
+        _ when IsFood(good) => stores.FoodDays * 100 / FoodToSell,
         Good.Wood => stores.Wood * 100 * 100 / WoodToSell / stores.WantedWood,
-        _ => stores.Stone * 100 / StoneToSell,
+        _ => stores.All[good] * 100 / StoneToSell,
     };
 }

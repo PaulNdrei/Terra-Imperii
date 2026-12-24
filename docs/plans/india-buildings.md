@@ -4,16 +4,16 @@
 
 **The form:** half-barrel roofs of thick thatch with a pointed crest, pointed arches in the gables, a row of clay finials on the ridge, railings of posts with three lens-shaped bars, mud and lime walls, much timber.
 
-| Building      | Form                                                              | Markers as                      |
-| ------------- | ----------------------------------------------------------------- | ------------------------------- |
-| `village-home`  | Three long huts around a court, two gables look to the street     | `hut`: 2 beds, fire             |
-| `rich-home`     | Gate between two stores, court, balcony, flat roof with pavilion  | `domus`: 3 beds, fire           |
-| `storehouse`    | High middle roof over two side roofs, rooms for each good         | `store`                         |
-| `shop-street`   | Three open shops with awnings                                     | `market-stalls`                 |
-| `ring-well`     | Shaft of clay rings, brick floor, small curved roof               | `well`                          |
-| `shrine`        | Room under a dome of thatch, porch with an arch, holy tree        | `temple`                        |
-| `weaving-house` | Long hall, looms, cloth that dries outside                        | the weavers of other peoples    |
-| `sugar-house`   | Open shed, press, long fire with pans, heaps of cane              | the nearest one: `bakery`       |
+| Building        | Form                                                             | Markers as                   |
+| --------------- | ---------------------------------------------------------------- | ---------------------------- |
+| `village-home`  | Three long huts around a court, two gables look to the street    | `hut`: 2 beds, fire          |
+| `rich-home`     | Gate between two stores, court, balcony, flat roof with pavilion | `domus`: 3 beds, fire        |
+| `storehouse`    | High middle roof over two side roofs, rooms for each good        | `store`                      |
+| `shop-street`   | Three open shops with awnings                                    | `market-stalls`              |
+| `ring-well`     | Shaft of clay rings, brick floor, small curved roof              | `well`                       |
+| `shrine`        | Room under a dome of thatch, porch with an arch, holy tree       | `temple`                     |
+| `weaving-house` | Long hall, looms, cloth that dries outside                       | the weavers of other peoples |
+| `sugar-house`   | Open shed, press, long fire with pans, heaps of cane             | the nearest one: `bakery`    |
 
 ## Gaps, decided by an agent
 

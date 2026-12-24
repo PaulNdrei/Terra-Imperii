@@ -290,7 +290,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private static PanelContainer Framed(Texture2D picture, float size)
     {
         var frame = Style.Quiet(new PanelContainer());
-        var box = Style.Box(Style.Niche, Style.Bronze, 6, 2);
+        var box = Style.Box(new Color(Style.Niche, 0.6f), Style.Line);
         box.SetContentMarginAll(4);
         frame.AddThemeStyleboxOverride("panel", box);
         frame.SizeFlagsVertical = SizeFlags.ShrinkBegin;

@@ -161,6 +161,20 @@ public sealed class CivilizationKindTests
         }
     }
 
+    // A sign or a bar has a form of its own, so 3 to 1 is enough for it (WCAG 1.4.11).
+    [Fact]
+    public void The_color_of_a_state_is_easy_to_see_on_each_plate()
+    {
+        foreach (var colors in Enum.GetValues<Civilization>().Select(civilization => CivilizationKinds.Of(civilization).Palette).OfType<Palette>())
+        {
+            foreach (var ground in (string[])[colors.Ground, colors.GroundShade, colors.ButtonLight])
+            {
+                Assert.All(StateColors.Texts, color => Assert.True(Contrast(color, ground) >= 4.5, $"{color} on {ground}: {Contrast(color, ground):F2}"));
+                Assert.All(StateColors.Bars, color => Assert.True(Contrast(color, ground) >= 3, $"{color} on {ground}: {Contrast(color, ground):F2}"));
+            }
+        }
+    }
+
     private static double Contrast(string one, string other)
     {
         static double Light(string color)

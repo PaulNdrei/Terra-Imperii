@@ -45,6 +45,8 @@ internal static class Replies
             Purpose.Greet or Purpose.Visit => isAngry ? [Choice.SendAway] : isFriend && canGive ? [Choice.GiveGift, Choice.Welcome] : [Choice.Welcome],
             Purpose.AskForFood or Purpose.AskForWood => canGive && !isAngry ? [Choice.GiveGift, Choice.Refuse] : [Choice.Refuse],
             Purpose.OfferTrade => !isAngry && Market.HasTimeFor(world, city, guest, journey.Subject) ? [Choice.Accept] : [Choice.Refuse],
+            // Two cities that watch the land together. It costs goods, so only a friend says yes.
+            Purpose.OfferView => isFriend && !isAngry ? [Choice.Pay, Choice.Refuse] : [Choice.Refuse],
             Purpose.OfferPeace => [Choice.Accept],
 
             // A hot city that does not like them gives a hard answer once. Before the doors close, everybody is careful.

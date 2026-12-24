@@ -137,7 +137,7 @@ export const showcase: readonly Item[] = [
   {
     ...picture,
     name: "lands",
-    // The page of a new game. The large map and its flags need a moment.
+    // The page of a new game. The large map and its marks need a moment.
     options: ["--menu=1", "--time=16"],
     steps: [
       "click menu.new",

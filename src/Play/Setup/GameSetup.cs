@@ -58,8 +58,7 @@ public sealed class GameSetup
                         : game with { Neighbors = [.. game.Neighbors.Take(place), Of(option, CivilizationKinds.NeighborOf(before, offered, luck)), .. game.Neighbors.Skip(place + 1)] };
                 }) { Topic = "neighbor" }),
             new(Map, SetupPart.More, [Known, Explore], "setup.map", (game, option, _) => game with { Vision = game.Vision with { IsMapKnown = option == Known } }),
-            // The fog becomes the first option when the computer players follow it too (#163).
-            new(Sight, SetupPart.More, [All, Fog], "setup.sight", (game, option, _) => game with { Vision = game.Vision with { HasFog = option == Fog } }),
+            new(Sight, SetupPart.More, [Fog, All], "setup.sight", (game, option, _) => game with { Vision = game.Vision with { HasFog = option == Fog } }),
         ];
         _chosen = Choices.ToDictionary(choice => choice.Key, choice => last(choice.Key) is var option && choice.Options.Contains(option) ? option : choice.Usual);
     }

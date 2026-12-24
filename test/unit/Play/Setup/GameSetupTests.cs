@@ -1,3 +1,4 @@
+using Terra.Play.Maps.Drawing;
 using Terra.Play.Setup;
 using Terra.Play.Words;
 using Terra.Sim.Civilizations;
@@ -12,13 +13,16 @@ public sealed class GameSetupTests
     private const Civilization Rome = Civilization.Rome;
     private const Civilization Egypt = Civilization.Egypt;
 
+    // The person chose it: a known map with fog of war.
+    private static readonly Vision Usual = new(IsMapKnown: true, HasFog: true);
+
     private static GameSetup New(params Civilization[] offered) => new(offered, _ => "");
 
     [Fact]
     public void A_player_who_chooses_nothing_gets_a_new_land_with_a_neighbor()
     {
-        Assert.Equal(GameChoices.Land(12) with { Neighbors = [Rome] }, New(Rome).Choose(12, 0));
-        Assert.Equal(GameChoices.Land(12) with { Neighbors = [Egypt] }, New(Rome, Egypt).Choose(12, 0));
+        Assert.Equal(GameChoices.Land(12) with { Neighbors = [Rome], Vision = Usual }, New(Rome).Choose(12, 0));
+        Assert.Equal(GameChoices.Land(12) with { Neighbors = [Egypt], Vision = Usual }, New(Rome, Egypt).Choose(12, 0));
     }
 
     [Fact]
@@ -28,7 +32,7 @@ public sealed class GameSetupTests
         (setup[GameSetup.Place], setup[GameSetup.People], setup[GameSetup.Neighbors]) = ("latium", "Egypt", "0");
 
         // The number is only for a new land.
-        Assert.Equal(GameChoices.At("latium") with { People = Egypt }, setup.Choose(12, 3));
+        Assert.Equal(GameChoices.At("latium") with { People = Egypt, Vision = Usual }, setup.Choose(12, 3));
         (setup[GameSetup.Neighbors], setup[GameSetup.NeighborAt(0)], setup[GameSetup.NeighborAt(2)]) = ("3", "Egypt", "Rome");
         Assert.Equal([Egypt, Rome, Rome], setup.Choose(12, 3).Neighbors);
         Assert.Equal(3, setup.NeighborCount);
@@ -51,8 +55,8 @@ public sealed class GameSetupTests
     public void Only_a_real_choice_stays_in_the_memory()
     {
         var setup = New(Rome);
-        setup[GameSetup.Sight] = "fog";
-        Assert.Equal(["fog"], setup.Choices.Select(setup.MemoryOf).Where(memory => memory.Length > 0));
+        setup[GameSetup.Sight] = "all";
+        Assert.Equal(["all"], setup.Choices.Select(setup.MemoryOf).Where(memory => memory.Length > 0));
     }
 
     [Fact]
@@ -84,7 +88,7 @@ public sealed class GameSetupTests
     public void It_begins_with_the_last_game_and_a_strange_memory_gives_the_first_option()
     {
         var last = new Dictionary<string, string> { [GameSetup.Place] = "naples", [GameSetup.People] = "Atlantis", [GameSetup.Neighbors] = "0" };
-        Assert.Equal(GameChoices.At("naples"), new GameSetup([Rome], key => last.GetValueOrDefault(key, "")).Choose(1, 1));
+        Assert.Equal(GameChoices.At("naples") with { Vision = Usual }, new GameSetup([Rome], key => last.GetValueOrDefault(key, "")).Choose(1, 1));
     }
 
     [Fact]
@@ -122,12 +126,13 @@ public sealed class GameSetupTests
     {
         var choices = GameChoices.Land(12) with { Neighbors = [Egypt] };
         var world = NewGame.Create(choices, []);
-        var preview = LandPreview.Of(choices with { Neighbors = [] }, 40);
-        Assert.Equal((40, 40 * 40 * 3), (preview.Side, preview.Pixels.Count));
+        var preview = LandPreview.Of(choices with { Neighbors = [] });
         var land = world.All<Land>()[0].Component;
-        Assert.Equal(land.Columns, LandPreview.Of(choices, 5_000).Side);
         var (mine, other) = (land.Start, world.All<Terra.Sim.Cities.City>().Single().Component.Middle);
-        Assert.Equal(mine.X, preview.Mine.East * land.Columns * Land.CellSize, 1.0);
-        Assert.Equal(other.Z, preview.Neighbors[0].South * land.Rows * Land.CellSize, 1.0);
+
+        // The land lies inside the rim of the sheet.
+        double OnLand(double share) => (share - LandDrawing.Rim) / (1 - (2 * LandDrawing.Rim)) * land.Columns * Land.CellSize;
+        Assert.Equal(mine.X, OnLand(preview.Mine.East), 1.0);
+        Assert.Equal(other.Z, OnLand(preview.Neighbors[0].South), 1.0);
     }
 }

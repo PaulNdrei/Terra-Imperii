@@ -60,7 +60,8 @@ public static class CanalRoute
     /// <param name="world">The world.</param>
     /// <param name="city">The city of the fields.</param>
     /// <param name="mayUse">The land where the city can dig, or null for all.</param>
-    internal static IEnumerable<CellList> ToDryFields(World world, int city, Func<Cell, bool>? mayUse = null)
+    /// <param name="asKnown">Only with what the city knows. Something hidden can still be in the way.</param>
+    internal static IEnumerable<CellList> ToDryFields(World world, int city, Func<Cell, bool>? mayUse = null, bool asKnown = false)
     {
         var climate = Climate.Of(world);
         if (climate.UsualSupply(0) >= Climate.Poor)
@@ -70,7 +71,7 @@ public static class CanalRoute
         Ground? ground = null;
         foreach (var (_, field) in Ownership.All<Field>(world, city))
         {
-            if (climate.UsualSupply(field.Water(world)) < Climate.Poor && (ground ??= new(world, city, [], mayUse)).ToField(field) is { } way)
+            if (climate.UsualSupply(field.Water(world)) < Climate.Poor && (ground ??= new(world, city, [], mayUse, asKnown)).ToField(field) is { } way)
             {
                 yield return way;
             }
@@ -120,16 +121,20 @@ public static class CanalRoute
         // Most fields that need this have no way at all, and a land has many trees.
         private readonly Lazy<CellMarks> _trees;
 
-        public Ground(World world, int city, IEnumerable<Cell> planned, Func<Cell, bool>? mayUse)
+        public Ground(World world, int city, IEnumerable<Cell> planned, Func<Cell, bool>? mayUse, bool asKnown = false)
         {
             var isMapKnown = Vision.Of(world).IsMapKnown;
             _mayUse = cell => (isMapKnown || !Sights.IsUnknown(world, city, cell)) && mayUse?.Invoke(cell) != false;
             _land = Placement.TheLand(world);
-            _canals = Canals.Staying(world);
+            _canals = Canals.Staying(world, asKnown ? city : null);
             _canals.Add(planned);
             _levels = Canals.Levels(_land, _canals);
             foreach (var (entity, building) in world.All<Building>())
             {
+                if (asKnown && Sights.IsHidden(world, city, entity.Id))
+                {
+                    continue;
+                }
                 if (building.Kind.Open)
                 {
                     if (building.Type == BuildingType.Road)
@@ -150,7 +155,7 @@ public static class CanalRoute
                     _fields.Add(new(field.Cells));
                 }
             }
-            _taken.Add(world.All<Pile>().Select(item => Cell.Of(world.Get<Position>(item.Entity))));
+            _taken.Add(world.All<Pile>().Where(item => !Placement.IsUnseenPile(world, item.Entity, asKnown ? city : null)).Select(item => Cell.Of(world.Get<Position>(item.Entity))));
             _trees = new(() => new(world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity)))));
         }
 

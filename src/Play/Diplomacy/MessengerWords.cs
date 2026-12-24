@@ -90,10 +90,11 @@ public static class MessengerWords
     public static string Doing(Texts texts, Journey journey) => texts[journey switch
     {
         { Stage: Stage.Wait, Answer: Choice.None } => "journey.waits",
-        { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift } => "journey.home",
+        { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift or Purpose.Look } => "journey.home",
         { Stage: Stage.Wait or Stage.Return or Stage.Collect, Choices.Count: > 0 } => "journey.answer",
         { Purpose: Purpose.Trade } => "journey.trade",
         { Purpose: Purpose.BringGift } => "journey.gift",
+        { Purpose: Purpose.Look } => "journey.look",
         _ => "journey.message",
     }];
 

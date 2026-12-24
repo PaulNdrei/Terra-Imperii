@@ -20,10 +20,10 @@ internal static class Rhythm
             return world.Now >= Day && Clock.TimeOfDay(world.Now) <= DiplomacySystem.LastStart
                 && Silence(world, relation => relation.From == city && relation.To != Ownership.FirstCity) >= Day;
         }
-        var others = Ownership.Cities(world).Where(each => each != city && each != Ownership.FirstCity && Ownership.HasPeople(world, each)).ToArray();
+        var others = Ownership.Cities(world).Where(each => each != city && each != Ownership.FirstCity && Ownership.HasPeople(world, each) && Outlook.Knows(world, each, other)).ToArray();
 
-        // Food for hungry people never waits for good manners.
-        if (others.Length == 0 || Market.IsHungry(world, other))
+        // A city that did not find them yet takes no turn. Food for hungry people never waits for good manners.
+        if (others.Length == 0 || Outlook.IsHungry(world, city, other))
         {
             return CanInterrupt(world, city, other);
         }

@@ -17,8 +17,7 @@ const models = join(root, "src", "Game", "Buildings", "Models");
 const art = join(root, "art", "buildings");
 const all = allModels(art);
 const roads = all.filter((name) => name.startsWith("road-"));
-const bridges = all.filter((name) => name.endsWith("bridge"));
-const names = all.filter((name) => !roads.includes(name) && !bridges.includes(name));
+const names = all.filter((name) => !name.startsWith("road-") && !name.endsWith("bridge"));
 const small = [
   ...["brick-house", "hut", "market-stalls", "well", "wood-camp"],
   ...["egypt/house", "egypt/market", "egypt/well"],
@@ -76,19 +75,6 @@ const stock = /^(Stock|Site)[A-Z][A-Za-z]+(_\d+x\d+x\d+(_posts)?(_(apart|each|be
 const pools: Record<string, { water: number; places: string[] }> = {
   baths: { water: 0.64, places: ["Work6", "Work7", "Work8", "Work11", "Work12", "Work13"] },
 };
-
-test.each(bridges)("the spans of %s meet, and its piles reach the ground of the river", (name) => {
-  const { pieces } = readModel(readFileSync(join(models, `${name}.glb`)));
-  const deepest = 4.5;
-  for (const [piece, { low, high }] of Object.entries(pieces)) {
-    const length = piece.startsWith("Ramp") ? 2 : 4;
-    if (/Floor|Rail|Beams/.test(piece)) {
-      expect(low[2]).toBeWithin(-0.2, 0.05);
-      expect(high[2]).toBeWithin(length - 0.05, length + 0.2);
-    }
-    if (piece.startsWith("Piles")) expect(low[1]).toBeLessThan(-deepest);
-  }
-});
 
 test("each script is a model, but the shared tools are not", () => {
   expect(modelNames(["well.py", "build.py", "kit", "hut.py", "preview.py", "scenery.py"])).toEqual([

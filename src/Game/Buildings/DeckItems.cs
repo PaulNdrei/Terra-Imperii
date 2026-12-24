@@ -9,13 +9,15 @@ namespace Terra.Game.Buildings;
 /// </summary>
 internal sealed partial class DeckItems : Node3D
 {
+    private const float FadeSeconds = 0.5f;
+
     private static readonly Color Hemp = new("b59a6a");
 
     private readonly DeckWork _work;
     private readonly DeckCrew _crew;
     private readonly DeckMeshes _meshes;
     private readonly Func<Vector3, Vector3> _place;
-    private readonly Dictionary<DeckItem, (MeshInstance3D Part, Transform3D Back)> _parts = [];
+    private readonly Dictionary<DeckItem, Thing> _parts = [];
     private readonly Dictionary<DeckPiece, MeshInstance3D> _pieces = [];
     private readonly Dictionary<int, MeshInstance3D> _ropes = [];
 
@@ -29,15 +31,16 @@ internal sealed partial class DeckItems : Node3D
     }
 
     /// <summary>Calls this for each mesh, to give it its look.</summary>
-    public required Action<MeshInstance3D> Paint { get; init; }
+    public required Action<MeshInstance3D, float> Paint { get; init; }
 
     /// <summary>Puts each thing where the crew has it.</summary>
-    public void Follow()
+    /// <param name="seconds">The time since the last picture, or 0 when all things are where they are from the start.</param>
+    public void Follow(float seconds)
     {
         foreach (var piece in _work.Pieces)
         {
             var items = _crew.Items.Where(item => item.Part == piece.Part && item.Span == piece.Span);
-            var isWhole = items.All(_crew.IsPlaced);
+            var isWhole = items.All(_crew.IsPlaced) && items.All(IsClear);
             if (isWhole && !_pieces.ContainsKey(piece))
             {
                 _pieces[piece] = Add(_meshes.Of(piece));
@@ -48,7 +51,7 @@ internal sealed partial class DeckItems : Node3D
             }
             foreach (var item in items)
             {
-                Set(item, isWhole ? null : _crew.PoseOf(item));
+                Set(item, isWhole ? null : _crew.PoseOf(item), seconds);
             }
         }
         foreach (var person in _crew.People.Concat(_ropes.Keys).ToHashSet())
@@ -57,22 +60,43 @@ internal sealed partial class DeckItems : Node3D
         }
     }
 
-    private void Set(DeckItem item, DeckPose? pose)
+    // No thing of the bridge is on its way out of the picture or into it.
+    private bool IsClear(DeckItem item) => !_parts.TryGetValue(item, out var thing) || !thing.Part.Visible || thing.Shown >= 1;
+
+    private void Set(DeckItem item, DeckPose? pose, float seconds)
     {
-        if (pose is not { } now)
+        if (!_parts.TryGetValue(item, out var thing))
         {
-            if (_parts.TryGetValue(item, out var hidden))
+            if (pose is null)
             {
-                hidden.Part.Visible = false;
+                return;
             }
+            _parts[item] = thing = new(Add(_meshes.Of(item)), Frame(item, _crew.Plan.Rest(item)).AffineInverse());
+            thing.Part.Visible = false;
+        }
+
+        // When nobody has it in the hands, it comes softly: the player builds alone, or took the body of a carrier away.
+        var isFar = thing.Pose is { } last && pose is { } to && System.Numerics.Vector3.Distance(last.Tail, to.Tail) > 1 + (8 * seconds);
+        var goes = thing.Part.Visible && isFar && !_crew.IsMoving(item) && seconds > 0;
+        var before = thing.Shown;
+        thing.Shown = goes ? thing.Shown - (seconds / FadeSeconds) : thing.Part.Visible ? Math.Min(thing.Shown + (seconds / FadeSeconds), 1)
+            : seconds > 0 && !_crew.IsMoving(item) ? 0 : 1;
+        if (goes && thing.Shown > 0)
+        {
+            Paint(thing.Part, thing.Shown);
             return;
         }
-        if (!_parts.TryGetValue(item, out var known))
+        thing.Pose = pose;
+        thing.Part.Visible = pose is not null;
+        if (pose is { } now)
         {
-            _parts[item] = known = (Add(_meshes.Of(item)), Frame(item, _crew.Plan.Rest(item)).AffineInverse());
+            thing.Shown = Math.Max(thing.Shown, 0);
+            thing.Part.Transform = Frame(item, now) * thing.Back;
+            if (before != thing.Shown)
+            {
+                Paint(thing.Part, Math.Max(thing.Shown, 0.01f));
+            }
         }
-        known.Part.Visible = true;
-        known.Part.Transform = Frame(item, now) * known.Back;
     }
 
     // A thing keeps its form, so its frame comes from its two ends.
@@ -129,7 +153,18 @@ internal sealed partial class DeckItems : Node3D
     {
         var part = new MeshInstance3D { Mesh = mesh };
         AddChild(part);
-        Paint(part);
+        Paint(part, 1);
         return part;
+    }
+
+    private sealed class Thing(MeshInstance3D part, Transform3D back)
+    {
+        public MeshInstance3D Part { get; } = part;
+
+        public Transform3D Back { get; } = back;
+
+        public DeckPose? Pose { get; set; }
+
+        public float Shown { get; set; } = 1;
     }
 }

@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Transport;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
@@ -30,14 +31,15 @@ internal sealed partial class Marks : Node3D
     private readonly PlayState _play;
     private readonly LandView _land;
     private readonly PeopleView _people;
+    private readonly CartsView _carts;
     private readonly ShaderMaterial _ring = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly ShaderMaterial _band = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly MultiMesh _rings = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = Quad(), InstanceCount = 512 };
     private readonly Dictionary<int, MeshInstance3D> _outlines = [];
 
-    public Marks(PlayState play, LandView land, PeopleView people)
+    public Marks(PlayState play, LandView land, PeopleView people, CartsView carts)
     {
-        (_play, _land, _people) = (play, land, people);
+        (_play, _land, _people, _carts) = (play, land, people, carts);
         _band.SetShaderParameter("is_band", true);
         AddChild(new MultiMeshInstance3D
         {
@@ -84,10 +86,18 @@ internal sealed partial class Marks : Node3D
                 Ring(figure.Place, radius, Helper);
             }
         }
+        foreach (var (id, place) in _carts.Places)
+        {
+            // The place of the picture: the rules move a cart only ten times in a second.
+            if (id == Hover || _play.Selection.Has(id))
+            {
+                Ring(place.Origin, 1.25f, _play.Selection.Has(id) ? Selected : Hovered);
+            }
+        }
         foreach (var id in _play.Selection.Items.Append(Hover).Where(id => id != 0).Distinct())
         {
             var kind = Kind.Of(world, id);
-            if (kind.Thing is Thing.Tree or Thing.Pile or Thing.Cart or Thing.Stone || kind is { IsBuilt: true, Type: BuildingType.Road })
+            if (kind.Thing is Thing.Tree or Thing.Pile or Thing.Stone || kind is { IsBuilt: true, Type: BuildingType.Road })
             {
                 var at = world.Get<Position>(new(id));
                 Ring(new(at.X / 1000f, 0, at.Z / 1000f), 1.25f, _play.Selection.Has(id) ? Selected : Hovered);

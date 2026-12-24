@@ -129,7 +129,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         var keeper = new SaveKeeper(_play, start, rewards);
         AddChild(keeper);
         var placer = new Placer(_play, land, paints);
-        var marks = new Marks(_play, land, _people);
+        var marks = new Marks(_play, land, _people, _carts);
         AddChild(placer);
         _play.Turned += turn => placer.Turn = turn;
         AddChild(marks);

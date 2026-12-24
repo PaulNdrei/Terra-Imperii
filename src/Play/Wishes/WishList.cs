@@ -74,7 +74,8 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
         }
 
         // With no new building, only the people changed, and there is nothing to thank for.
-        var granted = _people.FirstOrDefault(wish => wish.New != 0 && wish.IsDone(world));
+        // Hungry or cold people do not feast, so their thanks wait.
+        var granted = _people.FirstOrDefault(wish => wish.New != 0 && wish.IsDone(world) && !wish.IsQuiet(world));
         _people.RemoveAll(wish => wish == granted || (wish.New == 0 && !wish.HasUnknown(world) && wish.IsDone(world)) || wish.IsGone(world));
         TakeSearch(world);
         _calm.Clear();

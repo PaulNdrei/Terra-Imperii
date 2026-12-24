@@ -136,13 +136,29 @@ public sealed class WishListTests
         Assert.Null(list.Followed);
         Assert.Empty(list.Offers.OfType<PeopleWish>());
         Assert.Equal(well.State, list.State);
+
+        // It comes true now, but cold people do not feast.
+        var place = ((PeopleWish)well).Place;
+        town.World.Set(town.Building(place.Type, place.Column, place.Row), place);
+        foreach (var (home, household) in town.World.All<Household>())
+        {
+            town.World.Set(home, household with { WaterMetres = 5 });
+        }
+        for (var i = 0; i < 2; i++)
+        {
+            town.Run(10);
+            foreach (var (person, mood) in moods)
+            {
+                town.World.Set(person, mood with { Reasons = new(mood.Reasons.Items.Append(new(MoodCause.Cold, -35))) });
+            }
+            Assert.Null(list.Update(town.World, English));
+        }
         foreach (var (person, mood) in moods)
         {
             town.World.Set(person, mood);
         }
         town.Run(10);
-        list.Update(town.World, English);
-        Assert.Equal(well.Key, list.Followed?.Key);
+        Assert.Equal(well.Key, list.Update(town.World, English)?.Key);
     }
 
     [Fact]

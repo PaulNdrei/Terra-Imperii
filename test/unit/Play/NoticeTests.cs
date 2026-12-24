@@ -59,13 +59,15 @@ public sealed class NoticeTests
     }
 
     // The advice is for a quiet moment. It must not stay in the corner for the whole game.
-    [Fact]
-    public void The_advice_about_full_homes_shows_two_minutes_of_each_day()
+    [Theory]
+    [InlineData(NoticeKind.HomesFull)]
+    [InlineData(NoticeKind.FewClothes)]
+    public void Advice_that_a_player_can_ignore_shows_two_minutes_of_each_day(NoticeKind kind)
     {
         bool Shows(long since)
         {
             var notice = World.Create();
-            World.Set(notice, new RuleNotice(NoticeKind.HomesFull, Severity.Info, SmallTown.At(9, 9), 0, 4, World.Now - since, 0));
+            World.Set(notice, new RuleNotice(kind, Severity.Info, SmallTown.At(9, 9), 0, 4, World.Now - since, 0));
             var isThere = CityWords.AllNotices(World, English).Count == 1;
             World.Destroy(notice);
             return isThere;
@@ -92,6 +94,18 @@ public sealed class NoticeTests
         list.Update(World, English);
         _town.Building(BuildingType.Bakery, 10, 30);
         Assert.DoesNotContain("Bakery: nobody works here", list.Update(World, English).Select(notice => notice.Text));
+    }
+
+    [Fact]
+    public void The_notice_about_clothes_says_what_to_build_next()
+    {
+        string Text() => CityWords.AllNotices(World, English).Single(notice => notice.Key == "notice.FewClothes").Text;
+        Tell(NoticeKind.FewClothes, Severity.Warning, 3);
+        Assert.EndsWith(English["notice.help.Sheepfold"], Text());
+        _town.Building(BuildingType.Sheepfold, 10, 30);
+        Assert.EndsWith(English["notice.help.Weaver"], Text());
+        _town.Building(BuildingType.Weaver, 30, 30);
+        Assert.DoesNotContain("Build", Text());
     }
 
     [Fact]

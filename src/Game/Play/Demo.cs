@@ -4,6 +4,7 @@ using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Sim;
 using Terra.Sim.Achievements;
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -23,7 +24,8 @@ namespace Terra.Game.Play;
 /// `--scene=hamlet` gives the same ones ready and two full stores, with nothing learned,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a
-/// branch but the first one. `--knows=Mortar,Arch` gives a scene some knowledge.
+/// branch but the first one. `--bring=Quarry` puts three people there. `--knows=Mortar,Arch` gives a scene some
+/// knowledge.
 /// </summary>
 internal static class Demo
 {
@@ -33,6 +35,9 @@ internal static class Demo
         (BuildingType.Well, 4, 2, 0), (BuildingType.Mill, 12, -14, 0), (BuildingType.Bakery, 3, -18, 0),
         (BuildingType.Hut, -15, -4, 3), (BuildingType.Quarry, 0, 0, 0),
     ];
+
+    // Time for the robot to click a person whom it brought.
+    private const int SecondsToStay = 30;
 
     public static void Prepare(SimWorld world)
     {
@@ -87,7 +92,7 @@ internal static class Demo
             // A town of this size learned its large buildings long ago.
             BuildingType[] large = [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market];
             KnowledgeRules.Teach(rules, large.Select(type => KnowledgeRules.Lacks(rules, type)).OfType<PieceKind>().Select(kind => kind.Piece));
-            Order(rules, [(BuildingType.BrickHouse, -26, -6, 0), (BuildingType.Temple, 24, 0, 0), (BuildingType.Market, 14, 22, 0)]);
+            Order(rules, [(BuildingType.BrickHouse, -26, -6, 0), (BuildingType.Temple, 24, 0, 0), (BuildingType.Market, 14, 22, 0), (BuildingType.Sheepfold, 20, -18, 0), (BuildingType.Weaver, 14, 8, 0)]);
             for (var i = 0; i < 26; i++)
             {
                 var type = (i % 6) switch { 1 => BuildingType.Farm, 3 => BuildingType.Store, 5 => BuildingType.Bakery, _ => BuildingType.Hut };
@@ -104,7 +109,22 @@ internal static class Demo
         {
             rules.Tick();
         }
+        if (Arguments.Value("bring") is { } place)
+        {
+            Bring(rules, Enum.Parse<BuildingType>(place));
+        }
         world.Become(rules.Copy([]));
+    }
+
+    // Nobody works at a place when the city has enough of its good, and a robot has no time for a long walk.
+    private static void Bring(SimWorld world, BuildingType type)
+    {
+        var middle = world.All<Building>().First(item => item.Component.Type == type).Component.Middle;
+        foreach (var person in world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Take(3).Select(item => item.Entity).ToArray())
+        {
+            world.Set(person, middle);
+            world.Set(person, new Doing(Act.Wait(SecondsToStay * SimWorld.TicksPerSecond), world.Now, world.Now + (SecondsToStay * SimWorld.TicksPerSecond)));
+        }
     }
 
     /// <summary>The nearest place to a wish where the building fits.</summary>
@@ -211,7 +231,7 @@ internal static class Demo
             if (!world.Get<Building>(site).Kind.Open)
             {
                 var isStore = world.Get<Building>(site).Type == BuildingType.Store;
-                world.Set(site, isStore ? new Stock(Amounts.Of((Good.Wood, 40), (Good.Stone, 30), (Good.Grain, 20), (Good.Bread, 30))) : Stock.Empty);
+                world.Set(site, isStore ? new Stock(Amounts.Of((Good.Wood, 40), (Good.Stone, 30), (Good.Grain, 20), (Good.Bread, 30), (Good.Wool, 24), (Good.Clothes, 40))) : Stock.Empty);
             }
         }
     }

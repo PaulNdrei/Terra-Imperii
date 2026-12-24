@@ -1,11 +1,13 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Moods;
@@ -79,6 +81,7 @@ public sealed class MoodSystem : ISystem
             Add(MoodCause.Ill, needs.Health < VeryIll ? -25 : -10);
         }
         AddHome(world, person, needs, Add);
+        AddVisits(world, person, Add);
         AddWork(world, person, idle, Add);
         if (world.TryGet<Grief>(person, out var grief))
         {
@@ -124,17 +127,21 @@ public sealed class MoodSystem : ISystem
         {
             add(MoodCause.WarmHome, 10);
         }
-        if (household.HasTemple)
-        {
-            add(MoodCause.Temple, 15);
-        }
-        if (household.HasMarket)
-        {
-            add(MoodCause.Market, 10);
-        }
         if (LivesWithFamily(world, person, resident))
         {
             add(MoodCause.WithFamily, 5);
+        }
+    }
+
+    // A temple that nobody of the home enters gives nothing. The visit counts, and it fades.
+    private static void AddVisits(World world, Entity person, Action<MoodCause, int> add)
+    {
+        foreach (var pastime in PastimeKinds.Of(Culture.OfThing(world, person)))
+        {
+            if (pastime.Joy > 0 && Joys.Of(world, person, pastime.Cause) is { } joy && Joys.Value(joy, pastime, world.Now) is var value and > 0)
+            {
+                add(joy.Metres > Joys.Near ? pastime.FarCause : pastime.Cause, value);
+            }
         }
     }
 

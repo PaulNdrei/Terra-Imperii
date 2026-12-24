@@ -91,8 +91,8 @@ def add_tunic(skin, s, trim=True):
 
 def close(skin, hem, weigh, slot=CLOTH):
     """A floor of cloth inside the lower border, so nobody sees under the clothes of a person who sits. The legs go through it."""
-    if skin.level > 2:
-        return  # some pixels
+    if skin.level > 2 or hem[0][2] < KNEE - 0.25:
+        return  # a person of some pixels, or a dress to the ankles, which hangs down before the legs
     middle = np.mean(hem, axis=0) + (0, 0, 0.03)
     ring = [middle + (np.array(p) - middle) * 0.93 for p in hem]
     # Each point moves with its point of the border. With its own weights it would come out of the cloth in a step.

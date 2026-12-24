@@ -80,13 +80,18 @@ test("each move of the game has its animation", () => {
 // `Manners.cs` says which people use which version. Each version exists, and somebody uses it.
 test("each kind of person has each of its own animations", () => {
   const code = readFileSync(join(people, "Manners.cs"), "utf8");
-  const manners = [...code.matchAll(/new\("(\w+)", "(\w+)", [\d.]+f?\)/g)].map(([, walk, rest]) => [walk!, rest!]);
+  const manners = [...code.matchAll(/new\("(\w+)", "(\w+)", [\d.]+f?\)/g)].map(([, walk, rest]) => [
+    walk!,
+    rest!,
+  ]);
   const versions = Object.values(JSON.parse(facts.clips!) as Record<string, { kind?: string; who?: string }>)
     .filter((clip) => clip.who !== undefined)
     .map((clip) => `${clip.kind} ${clip.who}`);
   const wanted = manners.flatMap(([walk, rest]) => [
     ...["Walk", "WalkTool", "CarryShoulder", "CarryArms"].map((kind) => `${kind} ${walk}`),
-    ...["Idle", "IdleFold", "Talk", "Sit", "IdleTool", "HoldArms", "HoldShoulder"].map((kind) => `${kind} ${rest}`),
+    ...["Idle", "IdleFold", "Talk", "Sit", "IdleTool", "HoldArms", "HoldShoulder"].map(
+      (kind) => `${kind} ${rest}`,
+    ),
     ...["Run", "RunTool", "RunShoulder", "RunArms"].map((kind) => `${kind} ${rest}`),
   ]);
   expect(versions.sort()).toEqual([...new Set(wanted)].sort());

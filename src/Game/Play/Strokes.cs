@@ -64,7 +64,7 @@ internal sealed class Strokes(LandView land, Crowd crowd)
             _walls[(model, motion, isAtEyes)] = walls = motion == Move.Hammer ? Walls(view.Model, high) : Rocks(view.Model, high);
         }
 
-        var wall = walls[motion == Move.Hammer ? PlaceOf(worker, site, walls) : worker % walls.Length]!.Value;
+        var wall = walls[motion == Move.Hammer ? PlaceOf(worker, site, walls, !view.IsReady && !view.IsDown) : worker % walls.Length]!.Value;
         var edge = crowd.Hit(motion, height, isAtEyes).Edge;
         var back = isAtEyes && motion == Move.DigStone ? PickInView : 0;
         return wall * new Transform3D(Basis.Identity, new(-edge.X, 0, Stance.Bite - edge.Z - back));
@@ -80,7 +80,7 @@ internal sealed class Strokes(LandView land, Crowd crowd)
         return feet + new Vector3(edge.X, edge.Y, edge.Z).Rotated(Vector3.Up, direction);
     }
 
-    private int PlaceOf(int person, int site, Transform3D?[] places)
+    private int PlaceOf(int person, int site, Transform3D?[] places, bool isSite)
     {
         if (_builders.TryGetValue(person, out var own) && own.Site == site && own.Place < places.Length && places[own.Place] is not null)
         {
@@ -90,6 +90,9 @@ internal sealed class Strokes(LandView land, Crowd crowd)
         // Steps of the golden ratio: the builders spread around the house. Then the next free place.
         var first = (int)(person * 0.618034 % 1 * places.Length);
         var open = Enumerable.Range(first, places.Length).Select(i => i % places.Length).Where(i => places[i] is not null).ToArray();
+
+        // The goods of a site lie at its front, and that side is the first one.
+        open = isSite && open.Any(i => i >= PlacesOnSide) ? [.. open.Where(i => i >= PlacesOnSide)] : open;
         var place = open.FirstOrDefault(i => !_builders.Any(other => other.Key != person && other.Value == (site, i)), open[0]);
         _builders[person] = (site, place);
         return place;

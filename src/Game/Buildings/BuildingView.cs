@@ -34,6 +34,9 @@ internal sealed partial class BuildingView : Node3D
     // On flat ground, a house needs no base: the feet of its walls go into the earth.
     private const float LeastBase = 0.3f;
 
+    // A building that our people find comes softly, as a whole.
+    private const float FoundSeconds = 1.6f;
+
     private readonly Paints _paints;
     private readonly MeshInstance3D _body = new();
     private readonly MeshInstance3D _roof = new();
@@ -53,6 +56,9 @@ internal sealed partial class BuildingView : Node3D
     private readonly StageChange _change = new();
     private bool _isSettled;
     private float _ground;
+    private float _found = 1;
+    private bool _isForgotten;
+    private float _yardShown = 1;
     private float _staked;
     private float _glow;
     private float _burning;
@@ -61,7 +67,7 @@ internal sealed partial class BuildingView : Node3D
 
     public BuildingView(LandView land, Paints paints, Building building, bool isForeign = false, bool isNew = false)
     {
-        (_paints, Building) = (paints, building);
+        (_paints, Building, IsForeign) = (paints, building, isForeign);
         _ground = _staked = isNew ? 0 : 1;
         Model = BuildingModel.Of(building.Type, building.Builders);
         var middle = building.Middle;
@@ -93,6 +99,8 @@ internal sealed partial class BuildingView : Node3D
     }
 
     public Building Building { get; }
+
+    public bool IsForeign { get; }
 
     public BuildingModel Model { get; }
 
@@ -152,6 +160,12 @@ internal sealed partial class BuildingView : Node3D
         }
     }
 
+    /// <summary>It stands since a long time, but our people see it now for the first time.</summary>
+    public void BecomeFound() => _found = 0;
+
+    /// <summary>It went away while nobody looked, and now somebody looks. So nobody sees how the walls fall.</summary>
+    public void BecomeForgotten() => (IsGone, _isForgotten, _hasStakes, IsOpen, IsHovered, IsLit) = (true, true, false, false, false, false);
+
     /// <summary>The rules know this building no more. What is left of it goes away softly, and then this node too.</summary>
     public void Leave()
     {
@@ -182,6 +196,7 @@ internal sealed partial class BuildingView : Node3D
         {
             _staked = _hasStakes ? 1 : 0;
         }
+        Find((float)delta);
         if (!_isSettled)
         {
             _change.Follow((float)delta * Speed);
@@ -223,6 +238,20 @@ internal sealed partial class BuildingView : Node3D
         }
     }
 
+    private void Find(float seconds)
+    {
+        var goal = _isForgotten ? 0f : 1f;
+        if (_found != goal)
+        {
+            _found = Mathf.MoveToward(_found, goal, seconds / FoundSeconds);
+            DrawStages();
+        }
+        if (_isForgotten && _found <= 0)
+        {
+            QueueFree();
+        }
+    }
+
     // The feet of the people keep the ground around a house bare. The floors of the models begin 46 mm over the land, so
     // this ground stays well below them.
     private static MeshInstance3D Yard(LandView land, Paints paints, Building building) => new()
@@ -254,14 +283,15 @@ internal sealed partial class BuildingView : Node3D
     // The bare earth comes first and goes last.
     private void DrawGround(float seconds)
     {
-        var goal = IsGone && _change.IsDone ? 0f : 1f;
-        if (_ground == goal && goal > 0 && _yard.Visible)
+        var goal = IsGone && !_isForgotten && _change.IsDone ? 0f : 1f;
+        if (_ground == goal && goal > 0 && _yard.Visible && _yardShown == _found)
         {
             return;
         }
         _ground = Mathf.MoveToward(_ground, goal, seconds / GroundSeconds);
-        _yard.Visible = _ground > 0;
-        _yard.SetInstanceShaderParameter("shown", _ground);
+        _yardShown = _found;
+        _yard.Visible = _ground * _found > 0;
+        _yard.SetInstanceShaderParameter("shown", _ground * _found);
         SetPart(_base, _ground);
         SetPart(_pennant, _ground);
         if (IsGone && _ground <= 0)
@@ -285,6 +315,7 @@ internal sealed partial class BuildingView : Node3D
     /// <param name="goes">Another part comes in its place.</param>
     private void SetPart(MeshInstance3D part, float shown, float stands = 1, bool goes = false)
     {
+        shown *= _found;
         part.Visible = shown > 0 && stands > 0;
         var isSoft = shown < 1 || stands < 1 || goes;
         var paint = isSoft ? _paints.Fading : _paints.Solid;

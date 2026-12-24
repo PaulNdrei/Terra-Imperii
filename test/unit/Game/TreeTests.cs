@@ -26,7 +26,7 @@ public sealed class TreeTests
 
         // Far away, the second detail has small groups of leaves instead, and it is as heavy as the one before it.
         Assert.InRange(sizes[0], sizes[1] * 2, 1800);
-        Assert.InRange(sizes[1], 280, 650);
+        Assert.InRange(sizes[1], 280, 700);
         Assert.InRange(sizes[2], 0, 650);
         Assert.InRange(sizes[3], 0, 110);
         Assert.InRange(sizes[4], 0, 30);
@@ -48,8 +48,8 @@ public sealed class TreeTests
         var shape = Enum.Parse<TreeShape>(name);
         var near = TreeMeshes.Shape(shape, 0).Points.ToHashSet();
 
-        // The last points of the mesh are the leaves. Each one is a tip and two corners.
-        var tips = TreeMeshes.Shape(shape, 1).Points.Reverse().Chunk(3).Take(100).Select(leaf => leaf[2]).ToList();
+        // The last points of the mesh are the leaves. Each one is a tip and two corners, and a round one also has a root.
+        var tips = TreeMeshes.Shape(shape, 1).Points.Reverse().Chunk(shape == TreeShape.Oak ? 4 : 3).Take(100).Select(leaf => leaf[^1]).ToList();
         Assert.Equal(100, tips.Distinct().Count());
         Assert.All(tips, tip => Assert.Contains(tip, near));
     }

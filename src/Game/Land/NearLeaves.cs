@@ -21,7 +21,7 @@ internal static class NearLeaves
     private const float MostOver = 0.2f;
     private const float RoomUsed = 0.75f;
 
-    // A little farther away, each leaf is a single triangle. It is wider, so it covers the same. Light and dark are less
+    // A little farther away, a pointed leaf is a single triangle. It is wider, so it covers the same. Light and dark are less
     // different, or they look like spots.
     private const float FarWide = 1.25f;
     private const float FarDepth = 0.75f;
@@ -47,7 +47,7 @@ internal static class NearLeaves
     /// <summary>The leaves of a kind of tree.</summary>
     public static Form Of(TreeShape shape) => shape switch
     {
-        TreeShape.Oak => new(3.0f, 0.80f, 0.96f, 0.28f, 0.20f, 1.0f, -1, 0.40f, IsRound: true),
+        TreeShape.Oak => new(3.0f, 0.80f, 0.96f, 0.28f, 0.20f, 1.0f, -1, 0.36f, IsRound: true),
         TreeShape.Ash => new(5.4f, 0.72f, 0.46f, 0.42f, 0.24f, 0.45f, -1, 0.52f),
         TreeShape.Olive => new(7.8f, 0.58f, 0.46f, 0.42f, 0.32f, 1.1f, 1, 0.45f, Silver: 0.36f),
         TreeShape.StonePine => new(6.0f, 0.62f, 0.34f, 0.35f, 0.50f, 1.5f, 1, 0.45f, Below: 0.5f),
@@ -68,7 +68,11 @@ internal static class NearLeaves
         var (faces, points, colors) = (sculpt.Faces.ToArray(), sculpt.Points, sculpt.Colors.ToArray());
         var top = points.Max(point => point.Y);
         var (rest, count) = (0f, 0);
-        form = isFar ? form with { Wide = form.Wide * FarWide, Depth = FarDepth } : form;
+        if (isFar)
+        {
+            // A round leaf stays as wide as it is, and it is less light: one large square on a smooth crown looks wrong.
+            form = form.IsRound ? form with { Shoulder = 0.5f, Depth = FarDepth / 2 } : form with { Wide = form.Wide * FarWide, Depth = FarDepth };
+        }
         var under = Mathf.Lerp(1, InsideDark, form.Depth);
         sculpt.Tone(color => color.A < 0.5f ? color : new(color.R * under, color.G * under, color.B * under, color.A));
         for (var i = 0; i < faces.Length; i += 3)
@@ -137,7 +141,7 @@ internal static class NearLeaves
         var dark = new Color(light.R * shade, light.G * shade, light.B * shade, 1);
         var more = Mathf.Min(1, sway + 0.12f);
         var tip = sculpt.Add(root + forward, normal, light.Lightened(0.06f), more);
-        if (isFar)
+        if (isFar && !form.IsRound)
         {
             // It begins on the crown, or it would float. Two of its three points are dark, so they are less dark.
             var foot = root - (away * 0.03f);
@@ -145,10 +149,10 @@ internal static class NearLeaves
             sculpt.Face(sculpt.Add(foot + side, normal, half, sway), sculpt.Add(foot - side, normal, half, sway), tip);
             return;
         }
-        var low = form.IsRound ? dark.Lerp(light, 0.3f) : light;
+        var low = form.IsRound && !isFar ? dark.Lerp(light, 0.6f) : light;
         var left = sculpt.Add(root + (forward * form.Shoulder) + side, normal + (side * 0.5f / size), low, more);
         var right = sculpt.Add(root + (forward * form.Shoulder) - side, normal - (side * 0.5f / size), low, more);
-        if (form.IsRound)
+        if (form.IsRound && !isFar)
         {
             var far = root + (forward * 0.78f);
             var farLeft = sculpt.Add(far + (side * 0.76f), normal + (side * 0.4f / size), light, more);

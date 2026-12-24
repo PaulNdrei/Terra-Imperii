@@ -133,7 +133,7 @@ void fragment() {
 	float edge = 0.32 * (1.0 - smoothstep(50.0, 160.0, far));
 #ifdef NEAR
 	// Only the nearest trees have leaves of their own. This part ends before they change to the next detail.
-	float near = is_low ? 0.0 : 1.0 - smoothstep(24.0, 40.0, far);
+	float near = is_low ? 0.0 : 1.0 - smoothstep(20.0, 34.0, far);
 	edge *= 1.0 - near * 0.5;
 #endif
 	NORMAL = normalize(mix(NORMAL, face, edge));

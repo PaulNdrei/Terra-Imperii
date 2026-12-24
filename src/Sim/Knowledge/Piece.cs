@@ -1,8 +1,8 @@
 namespace Terra.Sim.Knowledge;
 
 /// <summary>
-/// One piece of knowledge. The saves keep the name, so it never changes. What a piece needs, costs and gives is in the
-/// table of a civilization, such as <see cref="RomanBook"/>.
+/// One piece of knowledge. The saves keep the name, so it never changes. <see cref="PieceKinds"/> says what
+/// a piece gives, and the book of each people says how it learns the piece.
 /// </summary>
 public enum Piece : byte
 {
@@ -35,6 +35,12 @@ public enum Piece : byte
     Weights,
     Accounts,
     Herbs,
+
+    // From Egypt
+    Shaduf,
+    WalledGarden,
+    GreatStoneTemples,
+    PapyrusSheets,
 }
 
 /// <summary>The four families of the knowledge.</summary>

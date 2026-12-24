@@ -48,30 +48,32 @@ public sealed class KnowledgeSystem : ISystem
     // knows what it can tell others, and what its mayor builds.
     private static void Begin(World world, int city)
     {
-        var built = Ownership.All<Building>(world, city).SelectMany(item => (BuildingType[])[item.Component.Type,
-            .. world.TryGet<Demolition>(item.Entity, out var demolition) && demolition.Next is { } next ? [next.Type] : Array.Empty<BuildingType>()]).ToArray();
+        var built = Ownership.All<Building>(world, city).SelectMany(item => (Building[])[item.Component,
+            .. world.TryGet<Demolition>(item.Entity, out var demolition) && demolition.Next is { } next ? [next] : Array.Empty<Building>()]);
+        var people = Culture.Of(world, city);
         List<Piece> known = [];
-        foreach (var kind in PieceKinds.Book(Culture.Of(world, city)))
+        foreach (var kind in built.SelectMany(building => Books.Openers(people, building.Type, building.Builders).Take(1)))
         {
-            if ((kind.Opens is { } type && built.Contains(type)) || (city != Ownership.FirstCity && (kind.TradeDays > 0 || kind.Opens != null)))
-            {
-                Learn(kind);
-            }
+            Learn(kind.Piece);
+        }
+        foreach (var row in PeopleKinds.Of(people).Book.Where(row => city != Ownership.FirstCity && (row.TradeDays > 0 || Books.Opens(people, row.Kind) is not null)))
+        {
+            Learn(row.Piece);
         }
         var holders = new Holders(Discovery.Youngest(world, city).Order());
         world.Set(world.Create(), new CityKnowledge(city, new([.. known.Order().Select(piece =>
             new Learning(piece, Learning.Full, Way.Old, world.Now, null, holders))])));
 
-        void Learn(PieceKind kind)
+        void Learn(Piece piece)
         {
-            if (known.Contains(kind.Piece))
+            if (known.Contains(piece))
             {
                 return;
             }
-            known.Add(kind.Piece);
-            foreach (var need in kind.Needs)
+            known.Add(piece);
+            foreach (var need in Books.Row(people, piece).Needs)
             {
-                Learn(PieceKinds.Of(need));
+                Learn(need);
             }
         }
     }

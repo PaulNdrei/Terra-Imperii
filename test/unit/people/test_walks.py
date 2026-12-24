@@ -14,6 +14,7 @@ from kit.pose import BALL  # noqa: E402
 from moves import daily  # noqa: E402
 
 CLIPS = daily.clips()
+RUNS = [clip for clip in CLIPS if clip.facts.get("kind") in ("Run", "RunTool", "RunShoulder", "RunArms")]
 WALKS = [clip for clip in CLIPS if clip.facts.get("kind") in ("Walk", "WalkTool", "CarryShoulder", "CarryArms")]
 STANDS = [clip for clip in CLIPS if clip.facts.get("kind", clip.name) in ("Idle", "IdleFold", "Talk", "IdleTool", "HoldArms", "HoldShoulder")]
 
@@ -37,9 +38,17 @@ class Walks(unittest.TestCase):
                 self.assertAlmostEqual(min(pose.place("Toes" + side)[2] for pose in clip.poses for side in "LR"), BALL[2], delta=0.003)
 
     def test_a_hand_reaches_its_load(self):
-        for clip in WALKS + STANDS:
+        for clip in WALKS + RUNS + STANDS:
             with self.subTest(clip.name):
                 self.assertLess(max(pose.miss for pose in clip.poses), 0.02)
+
+    def test_a_walk_and_its_run_land_the_same_foot_at_the_same_moment(self):
+        # The game mixes them, so the left foot must be before the right one at the start of both.
+        for clip in WALKS + RUNS:
+            with self.subTest(clip.name):
+                start, middle = clip.poses[0], clip.poses[(len(clip.poses) - 1) // 2]
+                self.assertLess(start.place("FootL")[1], start.place("FootR")[1] - 0.2)
+                self.assertLess(middle.place("FootR")[1], middle.place("FootL")[1] - 0.2)
 
     def test_no_bone_turns_over_between_two_poses(self):
         for clip in CLIPS:

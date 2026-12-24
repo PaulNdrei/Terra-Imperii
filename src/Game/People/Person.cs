@@ -16,11 +16,14 @@ internal sealed class Person
     private const float TurnSpeed = 11;
     private const float Teleport = 4;
     private const float StillSpeed = 0.06f;
+    private const float PaceSpeed = 3; // from the walk to the run, in parts of a second
 
     private readonly PeopleModels _models;
     private readonly Pose _before = new();
     private readonly float _rate;
+    private readonly Pose _runs = new();
     private ClipSet _ways;
+    private Manner _manner;
     private PersonView _from;
     private PersonView _to;
     private Clip _clip;
@@ -31,6 +34,9 @@ internal sealed class Person
     private float _blend = 1;
     private float _blendSeconds = BlendSeconds;
     private float _still;
+    private float _pace;
+    private float _hurry;
+    private bool _hasShield;
     private float _shownTurn;
 
     public Person(PersonView view, PeopleModels models)
@@ -40,8 +46,10 @@ internal sealed class Person
         var random = (uint)view.Id * 2654435761u;
         Chance = ChanceOf(view.Id);
         _rate = 0.93f + (0.14f * ((random >> 5) & 255) / 255);
-        _ways = models.Clips(Manners.Of(view.Look.Figure, view.Id));
+        _manner = Manners.Of(view.Look.Figure, view.Id);
+        _ways = models.Clips(_manner);
         _clip = NextClip();
+        _hasShield = HasShield;
         _moment = FirstMoment(_clip);
         (Bits, ArmorBits) = (models.Bits(view.Look), models.ArmorBits(view.Look));
     }
@@ -106,7 +114,8 @@ internal sealed class Person
         if (view.Look != _to.Look)
         {
             (Bits, ArmorBits) = (_models.Bits(view.Look), _models.ArmorBits(view.Look));
-            _ways = _models.Clips(Manners.Of(view.Look.Figure, view.Id));
+            _manner = Manners.Of(view.Look.Figure, view.Id);
+            _ways = _models.Clips(_manner);
         }
         _startsAgain |= view.Move == _to.Move && view.Progress < _to.Progress && _clip.Fights && !_clip.Loops;
         _from = _to;
@@ -140,6 +149,12 @@ internal sealed class Person
         {
             Change(next);
         }
+        else if (HasShield != _hasShield)
+        {
+            Remember();
+        }
+        _hasShield = HasShield;
+        Hurry(way / tickSeconds, step);
         _blend = Math.Min(1, _blend + (step / _blendSeconds));
         Steps = false;
         if (_to.Progress is { } progress)
@@ -154,7 +169,8 @@ internal sealed class Person
             // The feet follow the way that the body really made, so they never slide, and they stop when a tick is late.
             var made = new Vector2(Place.X - before.X, Place.Z - before.Z).Length();
             var last = _moment;
-            _moment += made / (_clip.Stride * Scale);
+            var stride = _ways.RunFor(_clip) is { } run ? float.Lerp(_clip.Stride, run.Stride, _hurry) : _clip.Stride;
+            _moment += made / (stride * Scale);
 
             // The left heel lands at the start of each walk, and the right one in the middle.
             Steps = MathF.Floor(_moment * 2) > MathF.Floor(last * 2);
@@ -167,13 +183,32 @@ internal sealed class Person
         }
     }
 
+    // A picture can come between two ticks, so the speed that counts is a soft one.
+    private void Hurry(float speed, float step)
+    {
+        if (_ways.RunFor(_clip) is not { } run)
+        {
+            (_pace, _hurry) = (0, 0);
+            return;
+        }
+        _pace = _pace == 0 ? speed : float.Lerp(speed, _pace, MathF.Exp(-PaceSpeed * step));
+        var wanted = _to.Move == Move.Run ? 1 : Manners.Hurry(_pace / Scale, _clip.Stride, run.Stride, _manner.Steps);
+        _hurry = float.Lerp(wanted, _hurry, MathF.Exp(-PaceSpeed * step));
+    }
+
     /// <summary>Finds the turns of the bones at this moment.</summary>
     public void Shape()
     {
-        Pose.Read(_clip, _moment, Closed(_clip, _to), _models.Clip("IdleTool"));
+        var (closed, fist) = (Closed(_clip, _to), _ways["IdleTool"]);
+        Pose.Read(_clip, _moment, closed, fist);
+        if (_hurry > 0.01f && _ways.RunFor(_clip) is { } run)
+        {
+            _runs.Read(run, _moment, closed, fist);
+            Pose.Blend(_runs, _hurry);
+        }
         Grip = float.Lerp(_clip.Grip.From, _clip.Grip.To, _moment);
         Fights = _clip.Fights ? 1 : 0;
-        if (_to.Left == LeftHand.LargeShield && _to.Load == Load.None && !_clip.Fights)
+        if (_hasShield)
         {
             Pose.TakeLeftArm(_models.Clip("ShieldArm"));
         }
@@ -188,20 +223,30 @@ internal sealed class Person
         Across += (across - Across) * Math.Min(1, _blend * 0.5f);
     }
 
-    private void Change(Clip next)
+    private bool HasShield => _to.Left == LeftHand.LargeShield && _to.Load == Load.None && !_clip.Fights;
+
+    // The next poses begin softly at the pose of now.
+    private void Remember()
     {
         for (var i = 0; i < Bones.Count; i++)
         {
             _before.Turns[i] = Pose.Turns[i];
         }
         Pose.Places.CopyTo(_before.Places, 0);
-        (_gripBefore, _fightBefore, _startsAgain) = (Grip, Fights, false);
+        (_gripBefore, _fightBefore) = (Grip, Fights);
+        _blendSeconds = BlendSeconds;
+        _blend = Level.Now < 0 ? 1 : 0;
+    }
+
+    private void Change(Clip next)
+    {
+        Remember();
+        _startsAgain = false;
         _blendSeconds = BlendTo(next);
 
         // From one walk to another, the legs go on at the same moment.
         _moment = _clip.Stride > 0 && next.Stride > 0 && next.Loops && _clip.Loops ? _moment : _to.Progress is null ? FirstMoment(next) : 0;
         _clip = next;
-        _blend = Level.Now < 0 ? 1 : 0;
     }
 
     // Two persons who begin at once do not move like copies. A step of combat begins with its first foot.
@@ -259,7 +304,7 @@ internal sealed class Person
         var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe or Tool.Spear;
         if (walks)
         {
-            return _to.Move == Move.Run ? "Run" : longTool ? "WalkTool" : "Walk";
+            return longTool ? "WalkTool" : "Walk";
         }
         if (longTool)
         {

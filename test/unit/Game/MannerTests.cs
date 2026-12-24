@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Terra.Game.People;
+using Terra.Sim.Citizens;
 using Xunit;
 
 namespace Terra.Game.Tests;
@@ -6,6 +8,8 @@ namespace Terra.Game.Tests;
 /// <summary>A person keeps one walk, and neighbors do not walk like copies.</summary>
 public sealed class MannerTests
 {
+    private static readonly Dictionary<string, float> Strides = ReadStrides();
+
     [Fact]
     public void Women_and_men_never_have_the_same_way()
     {
@@ -35,6 +39,52 @@ public sealed class MannerTests
         Assert.NotEqual(Manners.Of(Figure.OldMan, 7), Manners.Of(Figure.Man, 7));
     }
 
+    // The speeds are those of the rules. A demo with slower people once hid old people with six steps in a second.
+    [Theory]
+    [InlineData(4, 4.25f, 4.25f)]
+    [InlineData(10, 4.25f, 4.25f)]
+    [InlineData(13, 4.25f, 4.25f)]
+    [InlineData(25, 3.55f, 3.55f)]
+    [InlineData(55, 3.05f, 3.35f)]
+    [InlineData(75, 3.05f, 3.05f)]
+    public void Nobody_takes_quick_little_steps(int age, float onGrass, float onRoad)
+    {
+        const long Now = 1_000_000_000;
+        const float Road = 10 / 6f;
+        var pace = Body.Pace(new Citizen(Sex.Male, Body.BornFor(age, Now), 50, 50, 50), Hands.Empty, Now) * Terra.Sim.Core.World.TicksPerSecond / 1000f;
+        foreach (var isMale in new[] { true, false })
+        {
+            var figure = LookParts.FigureOf(isMale, age);
+            var scale = LookParts.HeightOf(figure, age) / Person.ModelHeight;
+            foreach (var manner in Enumerable.Range(1, 60).Select(id => Manners.Of(figure, id)).Distinct())
+            {
+                foreach (var (walk, run) in new[] { ("Walk", "Run"), ("WalkTool", "RunTool"), ("CarryShoulder", "RunShoulder"), ("CarryArms", "RunArms") })
+                {
+                    Assert.InRange(Steps(pace, walk, run), 1.5f, onGrass);
+                    Assert.InRange(Steps(pace * Road, walk, run), 1.5f, walk[0] == 'W' ? onRoad : onRoad + 0.2f); // with a light load
+                }
+
+                float Steps(float speed, string walk, string run)
+                {
+                    var (near, far) = (Strides[walk + manner.Walk], Strides[run + manner.Rest]);
+                    return 2 * speed / scale / float.Lerp(near, far, Manners.Hurry(speed / scale, near, far, manner.Steps));
+                }
+            }
+        }
+    }
+
+    // On grass a normal person walks, and does not run.
+    [Fact]
+    public void The_walks_are_long_enough_for_grass()
+    {
+        foreach (var way in Manners.All)
+        {
+            var (age, scale) = way.Rest switch { "Child" => (10, 0.78f), "Old" => (55, 0.94f), "Woman" => (25, 0.947f), _ => (25, 1f) };
+            var pace = Body.Pace(new Citizen(Sex.Male, Body.BornFor(age, 1_000_000_000), 50, 50, 50), Hands.Empty, 1_000_000_000) / 100f;
+            Assert.InRange(Manners.Hurry(pace / scale, Strides["Walk" + way.Walk], Strides["Run" + way.Rest], way.Steps), 0, 0.03f);
+        }
+    }
+
     // A family or a group of workers has numbers near each other.
     [Fact]
     public void Two_people_with_near_numbers_have_another_walk_or_land_their_feet_at_other_moments()
@@ -47,5 +97,12 @@ public sealed class MannerTests
                 Assert.True(MathF.Min(apart, 0.5f - apart) > 0.025f || Manners.Of(Figure.Man, id) != Manners.Of(Figure.Man, other), $"{id} and {other}");
             }
         }
+    }
+
+    // The metres of one turn of each animation, from the model file.
+    private static Dictionary<string, float> ReadStrides()
+    {
+        var clips = Glb.FactOf("People", "people", "clips");
+        return JsonDocument.Parse(clips).RootElement.EnumerateObject().ToDictionary(clip => clip.Name, clip => clip.Value.GetProperty("stride").GetSingle());
     }
 }

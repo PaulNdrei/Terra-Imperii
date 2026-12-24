@@ -64,35 +64,45 @@ def _loaded(gait):
     return replace(gait, step=gait.step * 0.94, tall=max(gait.tall, 6), shoulders=gait.shoulders * 0.3, turn=gait.turn * 0.6, rock=gait.rock * 0.6, sway=gait.sway * 0.8, drop=gait.drop * 0.6)
 
 
+def _carrying(way):
+    """The same way to go with each thing that a person carries: nothing, a long tool, and a load on the shoulder or in the arms."""
+
+    def tool(pose, share):
+        way(pose, share)
+        tool_on_shoulder(pose)
+
+    def shoulder(pose, share):
+        way(pose, share)
+        lean(pose, side=4, bend=3)
+        carry_shoulder(pose)
+
+    def arms(pose, share):
+        way(pose, share)
+        carry_arms(pose, 0.006 * wave(share, 1, 2))
+        pose.head(-1, 0)
+
+    return tool, shoulder, arms
+
+
 def walks():
     clips = []
-    for who, gait in WALKS.items():
-        free, loaded = walk(gait), walk(_loaded(gait))
-        seconds = 40 / 30  # as in the library, so that no foot is between two of its moments
-
-        def shoulder(pose, share, loaded=loaded):
-            loaded(pose, share)
-            lean(pose, side=4, bend=3)
-            carry_shoulder(pose)
-
-        def tool(pose, share, free=free):
-            free(pose, share)
-            tool_on_shoulder(pose)
-
-        def arms(pose, share, loaded=loaded):
-            loaded(pose, share)
-            carry_arms(pose, 0.006 * wave(share, 1, 2))
-            pose.head(-1, 0)
-
-        for kind, change, ours in (("Walk", free, gait), ("WalkTool", tool, gait), ("CarryShoulder", shoulder, _loaded(gait)), ("CarryArms", arms, _loaded(gait))):
-            clips.append(make(kind, seconds, _with("Walk_Loop", seconds, change), stride=STEP * ours.step).of(who))
-    return clips + [make("Run", 0.72, _with("Jog_Fwd_Loop", 0.72, run(gait)), stride=RUN * gait.step).of(who) for who, gait in RUNS.items()]
+    for rows, way, base, seconds, stride, names in (
+        (WALKS, walk, "Walk_Loop", 40 / 30, STEP, ("Walk", "WalkTool", "CarryShoulder", "CarryArms")),  # as in the library, so that no foot is between two of its moments
+        (RUNS, run, "Jog_Fwd_Loop", 0.72, RUN, ("Run", "RunTool", "RunShoulder", "RunArms")),
+    ):
+        for who, gait in rows.items():
+            free, loaded = way(gait), way(_loaded(gait))
+            tool, _, _ = _carrying(free)
+            _, shoulder, arms = _carrying(loaded)
+            for name, change, ours in zip(names, (free, tool, shoulder, arms), (gait, gait, _loaded(gait), _loaded(gait))):
+                clips.append(make(name, seconds, _with(base, seconds, change), stride=stride * ours.step).of(who))
+    return clips
 
 
 def idles():
-    def holding(change):
+    def holding(who, change):
         def held(pose, share):
-            stand("Man")(pose, share)
+            stand(who)(pose, share)
             change(pose)
 
         return _with("Idle_Loop", 3.0, held)
@@ -110,12 +120,9 @@ def idles():
         clips.append(make("Idle", 3.0, _with("Idle_Loop", 3.0, stand(who))).of(who))
         clips.append(make("IdleFold", 3.0, _with("Idle_FoldArms_Loop" if who == "Man" else "Idle_Loop", 3.0, fold(who))).of(who))
         clips.append(make("Talk", 2.93, _with("Idle_Talking_Loop", 2.93, talk(who))).of(who))
-    return clips + [
-        make("IdleTool", 3.0, holding(tool_on_shoulder)),
-        make("HoldArms", 3.0, holding(carry_arms)),
-        make("HoldShoulder", 3.0, holding(shoulder)),
-        make("ShieldArm", 0.1, holding(shield)),
-    ]
+        for name, change in (("IdleTool", tool_on_shoulder), ("HoldArms", carry_arms), ("HoldShoulder", shoulder)):
+            clips.append(make(name, 3.0, holding(who, change)).of(who))
+    return [*clips, make("ShieldArm", 0.1, holding("Man", shield))]
 
 
 def sitting():

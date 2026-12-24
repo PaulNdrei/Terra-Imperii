@@ -2,13 +2,14 @@ using Godot;
 using Terra.Game.Land;
 using Terra.Game.Shell;
 using Terra.Play.Civilizations;
+using Terra.Sim.Citizens;
 
 namespace Terra.Game.People;
 
 /// <summary>
 /// A scene to look at the people and to measure them: `--people=1000`. They walk, carry and work around the start with
 /// no rules. `--parade=1` puts them in rows, one row for each move. `--parade=fight` shows only combat, and
-/// `--parade=CutRight,Fall` only some moves. `--parade=street` is a street where they pass each other and talk. `--eyes=1` looks from the eyes of the first person, and `--aside=2.5` from
+/// `--parade=CutRight,Fall` only some moves. `--parade=street` is a street where they pass each other and talk. They walk as fast as in the rules, and `--on=road` is as fast as on a road. `--eyes=1` looks from the eyes of the first person, and `--aside=2.5` from
 /// that many metres at their side. `--person=9` takes the ninth one for both. `--arms=spear` gives everybody a spear. `--looks=egypt` (or greece, carthage, people)
 /// gives them the clothes of another people.
 /// </summary>
@@ -212,7 +213,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
             Left = weapon == 2 ? LeftHand.Bow : place % 3 == 0 ? LeftHand.LargeShield : place % 3 == 1 ? LeftHand.SmallShield : weapon == 0 ? LeftHand.None : LeftHand.LargeShield,
             Drill = Drill.Moves.Contains(move) ? Drill.Of(move, weapon == 1) : null,
             Late = place * 0.37f,
-            Pace = move == Move.Walk ? 1.3f + (place * 0.03f) : 0,
+            Pace = move == Move.Walk ? PaceOf(25) : 0,
         };
     }
 
@@ -229,7 +230,15 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         {
             look = look with { Wear = look.Wear | Wear.Hat };
         }
-        return new Walker { Id = number + 1, Look = look, Move = move, Work = move, Tool = tool, Load = load, Pace = _random.RandfRange(1.1f, 2.0f) * look.Height / 1.7f * (move == Move.Run ? 2 : 1) };
+        return new Walker { Id = number + 1, Look = look, Move = move, Work = move, Tool = tool, Load = load, Pace = PaceOf(age) };
+    }
+
+    // The speed of the rules, in metres in a second. A pace of the demo would hide a walk with quick legs.
+    private float PaceOf(int age)
+    {
+        const long Now = 1_000_000_000;
+        var citizen = new Citizen(Sex.Male, Body.BornFor(age, Now), 50, _random.RandiRange(35, 65), 50);
+        return Body.Pace(citizen, Hands.Empty, Now) * Terra.Sim.Core.World.TicksPerSecond / 1000f * (Arguments.Value("on") == "road" ? 10 / 6f : 1);
     }
 
     private Vector2 DryPlace()

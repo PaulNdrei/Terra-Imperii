@@ -34,9 +34,11 @@ public sealed partial class MusicPlayer : Node
     private Func<double>? _hour;
     private bool _isMenu;
 
-    /// <summary>The file and the second of the piece that plays now, or null in a silence. For a test.</summary>
-    public static (string Piece, float Second)? Now =>
-        _current is { _player: { Playing: true } player } ? (player.Stream.ResourcePath, player.GetPlaybackPosition()) : null;
+    /// <summary>The file of the piece that plays now, or null in a silence. For a test.</summary>
+    public static string? Piece => _current is { _player: { Playing: true } player } ? player.Stream.ResourcePath : null;
+
+    /// <summary>How many times the music of a people began anew, and did not only go on. For a test.</summary>
+    public static int Openings { get; private set; }
 
     /// <summary>
     /// The scene of a city begins. The same people keeps its piece or its silence. For another one, the current piece fades
@@ -110,6 +112,7 @@ public sealed partial class MusicPlayer : Node
         }
         _civilization = civilization;
         _isOpening = true;
+        Openings++;
         TakeLoaded();
         _fade?.Kill();
         _pause.Stop();

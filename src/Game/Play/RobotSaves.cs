@@ -19,7 +19,7 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     private static (long Tick, ulong Hash) _remembered;
-    private static (string Piece, float Second)? _music;
+    private static int _openings;
 
     private async Task<bool> DoSave(string[] words)
     {
@@ -27,7 +27,7 @@ internal sealed partial class Robot
         {
             case "remember":
                 _remembered = (play.World.Now, play.Clock.Whole.StateHash());
-                _music = MusicPlayer.Now;
+                _openings = MusicPlayer.Openings;
                 return true;
             case "disk":
                 Disk(words[1] == "full");
@@ -84,10 +84,10 @@ internal sealed partial class Robot
         "key-of" => play.Texts.KeyOf(KeyActions.Named(key.Split('=')[0])!) == key.Split('=')[1],
         "letters" => Letters.Choice.ToString() == key,
         "loud" => SoundSwitch.Loudness.Music == number,
-        "music" => (MusicPlayer.Now?.Piece ?? "none").Contains(key, StringComparison.Ordinal),
+        "music" => (MusicPlayer.Piece ?? "none").Contains(key, StringComparison.Ordinal),
 
-        // The piece of `remember` still plays, and did not begin again.
-        "same-music" => MusicPlayer.Now is { } now && _music is { } before && now.Piece == before.Piece && now.Second > before.Second,
+        // The music goes on since `remember`. Its piece can be over on a slow computer.
+        "same-music" => MusicPlayer.Openings == _openings,
         "lowered" => AudioBuses.IsMusicLowered == (number > 0),
         "quality" => Picture.Choice.Shown.ToString() == key,
         "limit" => Engine.MaxFps == number,

@@ -1,8 +1,6 @@
 # options: --menu=1 --size=640x360
 # The theme opens the start menu. The music goes on in the new city and after a load, and never begins again there.
-# All of it must happen within one piece, so the window is small and fast.
 until music:roman/theme 20
-wait 2
 remember
 click menu.new
 click menu.begin

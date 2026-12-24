@@ -51,7 +51,7 @@ public sealed class HandworkTests
         var me = _town.Puppet(22, 22);
         Assert.Equal("Practice with weapons", Look(me).Choices[0].Text);
         Press(me);
-        Assert.True(_town.World.Get<Skills>(me).Fighting > 0);
+        Assert.True(_town.World.Get<Skills>(me).Practice(Skill.Fighting) > 0);
     }
 
     [Fact]

@@ -19,6 +19,7 @@ public static class LandPainter
     private static readonly Tint Turquoise = new(38, 152, 172);
     private static readonly Tint Deep = new(20, 92, 142);
     private static readonly Tint River = new(48, 138, 160);
+    private static readonly Tint Crossing = new(246, 226, 176);
     private static readonly Tint Roof = new(188, 76, 44);
     private static readonly Tint Marble = new(250, 244, 230);
 
@@ -39,6 +40,7 @@ public static class LandPainter
         }
         Trees(world, land, picture, side);
         RiverLine(land, picture, side);
+        Crossings(land, picture, side);
         Village(land, picture, side);
         var bytes = new byte[picture.Length * 3];
         for (var i = 0; i < picture.Length; i++)
@@ -134,6 +136,27 @@ public static class LandPainter
                 if (land.GroundAt(at.X, at.Z) == Ground.River)
                 {
                     picture[Pixel(land, at, side)] = River;
+                }
+            }
+        }
+    }
+
+    // A short bright line over the river, as on a map of paper. It is longer than a true ford, so that a person sees it.
+    private static void Crossings(Land land, Tint[] picture, int side)
+    {
+        var scale = side * 1000f / (land.Columns * Land.CellSize);
+        var (half, wide) = (side / 80f, side / 260f);
+        foreach (var ford in Fords.Of(land))
+        {
+            var middle = ford.Middle * scale;
+            for (var row = Math.Max(0, (int)(middle.Y - half - 2)); row <= Math.Min(side - 1, (int)(middle.Y + half + 2)); row++)
+            {
+                for (var column = Math.Max(0, (int)(middle.X - half - 2)); column <= Math.Min(side - 1, (int)(middle.X + half + 2)); column++)
+                {
+                    var at = (ford with { Middle = middle }).From(new(column + 0.5f, row + 0.5f));
+                    var away = MathF.Max(MathF.Abs(at.X) - half, MathF.Abs(at.Y) - wide);
+                    var place = (row * side) + column;
+                    picture[place] = Tint.Mix(Crossing, picture[place], away + 0.5f);
                 }
             }
         }

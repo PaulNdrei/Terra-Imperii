@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode specular_disabled;
 
 #include "common.gdshaderinc"
+#include "fords.gdshaderinc"
 
 varying vec3 place;
 varying float cloud;
@@ -109,6 +110,7 @@ void fragment() {
 	color = mix(color, mix(earth_color, SAND, max(beach, 0.35)), bank * 0.75);
 	color = mix(color, mix(BED, WET, beach), smoothstep(-0.16, 0.05, dry_depth + brush * 0.08));
 	color = mix(color, vec3(0.20, 0.38, 0.34), smoothstep(0.2, 5.0, dry_depth) * 0.9);
+	color = ford_bed(color, place.xz, smoothstep(-0.22, 0.06, dry_depth + brush * 0.10), dry_depth, far);
 
 	float white = snow(up.y, place.y, small.r * 0.25 + middle.b * 0.4 + wide.r * 0.35) * (1.0 - smoothstep(0.35, 0.8, forest) * 0.6);
 	white *= 1.0 - path * 0.55;

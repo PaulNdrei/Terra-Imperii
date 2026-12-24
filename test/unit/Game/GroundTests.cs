@@ -52,7 +52,8 @@ public sealed class GroundTests
         var size = relief.Size;
         foreach (var (name, values) in (ReadOnlySpan<(string, byte[])>)[("green", kinds.Green), ("high", kinds.High), ("light", kinds.Light), ("bare", kinds.Bare), ("gravel", kinds.Gravel)])
         {
-            var most = Enumerable.Range(0, size - 1).Max(i => Mathf.Abs(values[(700 * size) + i] - values[(700 * size) + i + 1])) / 255f;
+            var most = Enumerable.Range(0, (size - 1) * (size - 1)).Where(i => i % size < size - 1)
+                .Max(i => Math.Max(Math.Abs(values[i] - values[i + 1]), Math.Abs(values[i] - values[i + size]))) / 255f;
             Assert.True(most is > 0.001f and < 0.3f, $"{name}: {most}");
         }
     }

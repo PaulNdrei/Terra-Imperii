@@ -2,7 +2,7 @@
 
 `people` shows all of them, `faces` their heads, `face Man` one head and `hands` a hand from very near, `levels` the levels of detail, `armor` the soldiers,
 `armor-levels` their levels, `weapons` what they hold, and `move` a row of frames of each named animation. `--side=40` turns the people, and `--who=Woman` chooses the person.
-`--looks=egypt` shows another people, and `groups` shows all the peoples together.
+`--looks=egypt` shows another people, and `groups` shows all the peoples together (`--winter=1` in warm clothes).
 """
 
 import math
@@ -61,6 +61,8 @@ OTHER_LOOKS = {
     },
 }
 OPTIONS = dict(rome.OPTIONS)
+# What a person wears in winter: the first one that the figure has, as in `WearRules`.
+WARM = ("Cloak", "Shawl", "Drape")
 _people = "rome"
 
 
@@ -246,14 +248,15 @@ def show_levels(words, option):
 
 
 def show_groups(words, option):
-    """All the figures of each people, in one row for each."""
+    """All the figures of each people, in one row for each. `--winter=1` gives them their warm clothes."""
     names = words or ["rome", *peoples.PEOPLES]
     scene(len(OPTIONS) * 0.95, len(names) * 1.95, 1500)
     pose = standing()
     for r, people in enumerate(names):
         choose(people)
         for i, name in enumerate(OPTIONS):
-            draw_person(name, (0.47 + i * 0.95, 0, (len(names) - 1 - r) * 1.95 + 0.08), float(option.get("side", 25)), pose, level=int(option.get("level", 0)))
+            options = [*(o for o in LOOKS[name][4] if o not in WARM), next(o for o in WARM if o in OPTIONS[name])] if "winter" in option else None
+            draw_person(name, (0.47 + i * 0.95, 0, (len(names) - 1 - r) * 1.95 + 0.08), float(option.get("side", 25)), pose, level=int(option.get("level", 0)), options=options)
     render(option.get("file", "groups.png"))
 
 

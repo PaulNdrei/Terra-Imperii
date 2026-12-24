@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode depth_draw_never, cull_back;
 
 #include "common.gdshaderinc"
+#include "fords.gdshaderinc"
 
 global uniform vec3 moon_way;
 uniform sampler2D flow_map : repeat_disable, filter_linear;
@@ -139,6 +140,8 @@ void fragment() {
 	// Without the lines of the flow, the waves break the foam. Else a ford is one pale area.
 	float pieces = living ? (lines - 0.5) * 2.6 + (waves.x + waves.y) * 0.5 : (waves.x + waves.y) * 2.4 - 0.06;
 	foam = max(foam, smoothstep(0.08, 0.35, broken) * smoothstep(0.40, 0.72, broken + pieces) * 0.55 * river);
+	float ford = ford_at(place.xz);
+	foam = ford_foam(foam, ford, waves);
 
 	vec3 up = normalize(vec3(waves.x, 1.35, waves.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
@@ -181,5 +184,6 @@ void fragment() {
 	ALBEDO = seen(body) * (1.0 - share) * mix(vec3(1.0), mix(mix(vec3(0.36, 1.15, 1.75), vec3(0.50, 0.86, 1.0), smoothstep(0.3, 3.0, depth)), vec3(0.40, 1.45, 2.0), river), evening * (1.0 - foam));
 	EMISSION = above * share + body * lamp_light(place.xz);
 	ALPHA = max(ALPHA, share) * edge;
+	ALPHA = ford_clear(ALPHA, ford, foam, share, depth);
 	FOG = haze(place, CAMERA_POSITION_WORLD, mist_at(place, shape * known, 0.0));
 }

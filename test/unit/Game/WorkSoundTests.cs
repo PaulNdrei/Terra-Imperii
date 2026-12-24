@@ -3,8 +3,10 @@ using Terra.Game.Play;
 using Terra.Play.Hearing;
 using Terra.Play.Time;
 using Terra.Sim.Actions;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 using Xunit;
+using GoodLooks = Terra.Game.Goods.GoodLooks;
 
 namespace Terra.Game.Tests;
 
@@ -16,7 +18,7 @@ public sealed class WorkSoundTests
     private static IEnumerable<Sound> SoundsOf(Deed deed) =>
     [
         .. WorkSounds.Strokes(deed).Concat(WorkSounds.Batch(deed)).Select(cue => cue.Sound),
-        .. GoodKinds.All.Select(good => WorkSounds.Touch(deed, good)).OfType<Sound>(),
+        .. GoodKinds.All.Select(good => WorkSounds.Touch(deed, good, Civilization.Rome)).OfType<Sound>(),
         .. TownEar.Of(deed) is { } place ? [WorkSounds.Places[place]] : Array.Empty<Sound>(),
         .. deed is Deed.Walk or Deed.Enter or Deed.Stride ? Enum.GetValues<Footing>().Select(WorkSounds.Of) : [],
     ];
@@ -74,7 +76,14 @@ public sealed class WorkSoundTests
     [Fact]
     public void Each_good_each_ground_and_each_place_has_its_sound()
     {
-        Assert.All(GoodKinds.All, good => Assert.NotNull(WorkSounds.Touch(Deed.Put, good)));
+        foreach (var people in Enum.GetValues<Civilization>())
+        {
+            Assert.All(GoodKinds.All, good => Assert.Equal((GoodLooks.Of(good, people).Down, GoodLooks.Of(good, people).Down), (WorkSounds.Touch(Deed.Take, good, people), WorkSounds.Touch(Deed.Put, good, people))));
+
+            // Without looking, the player hears if it is wood, stone, a sack, bread, water or a tool.
+            Good[] each = [Good.Wood, Good.Stone, Good.Grain, Good.Bread, Good.Water, Good.Tool];
+            Assert.Equal(each.Length, each.Select(good => GoodLooks.Of(good, people).Down.Name).Distinct().Count());
+        }
         var grounds = Enum.GetValues<Footing>();
         Assert.Equal(grounds.Length, grounds.Select(WorkSounds.Of).Distinct().Count());
 

@@ -6,15 +6,15 @@
 
 ## The gaps, and what an agent decided
 
-| Gap | Answer |
-| --- | --- |
-| The sign of this people | Homes with round ends and steep palm straw on low white platforms. Red stucco with giant masks for the holy place. |
-| The pyramid is 12 m high, and the test allows 10 m | A list in the test holds the highest top of the few buildings that are a tower. The first entry is `maya/temple`. |
-| Its rooms are 6 m over the ground, and the test wants a place of work under 2 m | The same list holds the height of its floor. The test still walks up the whole stair. |
-| The use of the round store is uncertain | It holds maize. The `AGENTS.md` of the folder says that this is our choice. |
-| Three buildings have no Roman model | The reservoir takes the markers of the well. The kiln takes those of a workshop. |
-| The royal tomb under the temple | Nobody sees it, so the model does not show it. |
-| Bees, dogs and turkeys | All are of the period. They stand at the homes. |
+| Gap                                                                             | Answer                                                                                                             |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| The sign of this people                                                         | Homes with round ends and steep palm straw on low white platforms. Red stucco with giant masks for the holy place. |
+| The pyramid is 12 m high, and the test allows 10 m                              | A list in the test holds the highest top of the few buildings that are a tower. The first entry is `maya/temple`.  |
+| Its rooms are 6 m over the ground, and the test wants a place of work under 2 m | The same list holds the height of its floor. The test still walks up the whole stair.                              |
+| The use of the round store is uncertain                                         | It holds maize. The `AGENTS.md` of the folder says that this is our choice.                                        |
+| Three buildings have no Roman model                                             | The reservoir takes the markers of the well. The kiln takes those of a workshop.                                   |
+| The royal tomb under the temple                                                 | Nobody sees it, so the model does not show it.                                                                     |
+| Bees, dogs and turkeys                                                          | All are of the period. They stand at the homes.                                                                    |
 
 ## Order
 

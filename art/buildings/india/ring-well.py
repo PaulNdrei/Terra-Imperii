@@ -30,7 +30,7 @@ def build(m):
 
 
 def _floor(b):
-    """Bricks around the shaft in two rings, and a gutter that takes the water to the trough."""
+    """Bricks around the shaft in two rings."""
     for ring, (r0, r1, count) in enumerate(((R + 0.1, 1.12, 14), (1.13, 1.6, 20))):
         for k in range(count):
             a, c = (math.tau * (k + m) / count + ring * 0.1 for m in (0.02, 0.98))

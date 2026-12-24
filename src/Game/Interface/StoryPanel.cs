@@ -29,17 +29,17 @@ internal sealed partial class SelectionPanel
             }
             before = now;
             Style.Clear(list);
-            var title = Style.Text(Texts["story"], 15, Style.TerracottaDark, true);
+            var title = Style.Text(Texts["story"], Style.Name, Style.TerracottaDark, true);
             list.AddChild(TipLayer.For(
-                isFollowed ? Style.Row(6, title, new Glyph(Sign.Follow, 15, Style.TerracottaDark)) : Style.Row(6, title),
+                isFollowed ? Style.Row(6, title, new Glyph(Sign.Follow, 18, Style.TerracottaDark)) : Style.Row(6, title),
                 () => new(Texts["story"], string.Join('\n', StoryWords.WithYears(World, Texts, id)))));
             foreach (var line in lines)
             {
-                list.AddChild(Style.Paragraph(line, StoryWide, 14));
+                list.AddChild(Style.Paragraph(line, StoryWide, Style.Small));
             }
             if (lines.Count == 0)
             {
-                list.AddChild(Style.Text(Texts["story.none"], 14, Style.SoftInk));
+                list.AddChild(Style.Text(Texts["story.none"], Style.Small, Style.SoftInk));
             }
         });
         return list;

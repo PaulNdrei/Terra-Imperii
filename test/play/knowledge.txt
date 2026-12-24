@@ -4,6 +4,9 @@
 wait 1
 key B
 key Tab
+wait 0.5
+move button:Q
+until part:Tip 3
 key Q
 expect mode:Menu
 expect piece:Bricks

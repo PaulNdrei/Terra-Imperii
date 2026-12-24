@@ -197,10 +197,15 @@ public sealed class KnowledgeWordTests
             }
         }
         goals.Update(_town.World);
-        Assert.Equal(-1, goals.Current);
+        Assert.Equal((-1, false), (goals.Current, goals.IsOver));
         KnowledgeRules.Teach(_town.World, [Piece.Weights]);
         goals.Update(_town.World);
         Assert.StartsWith("A good life: build a temple or a market", Goals.Words(_town.World, English, goals.Current));
+
+        // Only now the message about the good life is true.
+        _town.Building(BuildingType.Market, 60, 20);
+        goals.Update(_town.World);
+        Assert.Equal((-1, true), (goals.Current, goals.IsOver));
     }
 
     [Fact]

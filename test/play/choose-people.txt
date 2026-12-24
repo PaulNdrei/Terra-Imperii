@@ -10,6 +10,8 @@ expect option:neighbor=Rome
 click setup.more
 expect option:map=known
 click menu.setup.map.next
+# The facts would tell what the paper hides.
+expect says:land.unknown
 click menu.setup.sight.next
 expect option:sight=fog
 click menu.place.alexandria

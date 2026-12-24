@@ -5,7 +5,7 @@ using Terra.Play.Words;
 
 namespace Terra.Game.Saves;
 
-/// <summary>One land of the list on the page of a new game: a small round picture, and its name.</summary>
+/// <summary>One land of the list on the page of a new game: a small round map, and its name.</summary>
 internal sealed partial class LandCard : PanelContainer
 {
     public const float Width = 200;
@@ -91,6 +91,7 @@ internal sealed partial class LandCard : PanelContainer
 
     public Texture2D? Picture
     {
+        get => _picture.Texture;
         set => _picture.Texture = value;
     }
 

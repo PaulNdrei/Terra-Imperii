@@ -70,6 +70,10 @@ internal sealed partial class TipLayer : Control
             Fill(now);
         }
         _plate.ResetSize();
+
+        // A long list of conditions with very large letters can be higher than the screen. Nothing of it may be cut.
+        _plate.Scale = Vector2.One * Mathf.Min(1, (Size.Y - 12) / _plate.Size.Y);
+        var size = _plate.Size * _plate.Scale;
         var over = _over.GetGlobalRect();
         var isLow = over.GetCenter().Y > Size.Y / 2;
 
@@ -83,8 +87,8 @@ internal sealed partial class TipLayer : Control
         {
             over = new Rect2(over.Position.X, around.GetGlobalRect().Position.Y, over.Size.X, around.Size.Y);
         }
-        var place = new Vector2(over.GetCenter().X - (_plate.Size.X / 2), isLow ? over.Position.Y - _plate.Size.Y - 8 : over.End.Y + 8);
-        _plate.Position = Style.Inside(place, _plate.Size, Size);
+        var place = new Vector2(over.GetCenter().X - (size.X / 2), isLow ? over.Position.Y - size.Y - 8 : over.End.Y + 8);
+        _plate.Position = Style.Inside(place, size, Size);
         _plate.IsOpen = true;
     }
 
@@ -113,6 +117,11 @@ internal sealed partial class TipLayer : Control
             }
         }
         Add(tip.Body, Style.Ink);
+        foreach (var line in tip.Conditions.Lines)
+        {
+            lines.AddChild(line.IsMet is not { } isMet ? Style.Paragraph(line.Text, Width, line.IsTitle ? 15 : 14, line.IsTitle ? Style.TerracottaDark : Style.Ink)
+                : Style.Row(6, new Glyph(isMet ? Sign.Done : Sign.Warning, 15, isMet ? Style.Good : Style.Care), Style.Paragraph(line.Text, Width - 21, 14, isMet ? Style.SoftInk : Style.Ink)));
+        }
         Add(tip.Price, Style.SoftInk);
         Add(tip.Missing, Style.Bad);
         _plate.AddChild(lines);

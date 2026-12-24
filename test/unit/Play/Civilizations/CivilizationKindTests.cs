@@ -6,6 +6,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
+using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -76,6 +77,17 @@ public sealed class CivilizationKindTests
         Assert.Equal(["model.Temple"], CivilizationKinds.Gaps(without, PeopleKinds.Of(Civilization.Rome)));
         Assert.Equal([], CivilizationKinds.Gaps(without, new(
             [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Temple)], ["Rome"], [])));
+    }
+
+    // The words of the mill and of the grain itself stay, because no other crop goes there.
+    [Fact]
+    public void A_people_with_another_crop_needs_its_own_words_for_each_sentence_about_grain()
+    {
+        var aboutGrain = English.Keys.Where(key => English[key].Contains("grain", StringComparison.OrdinalIgnoreCase)
+            && !key.Contains("Mill", StringComparison.Ordinal) && !key.Contains("Grain", StringComparison.Ordinal) && key != "hand.Grind");
+        Assert.Equal(CivilizationKinds.CropWords.Order(), aboutGrain.Order());
+        Assert.Empty(CivilizationKinds.WordGaps(Civilization.Egypt, Good.Grain));
+        Assert.Equal(CivilizationKinds.CropWords.Select(key => $"word.{key}@Egypt"), CivilizationKinds.WordGaps(Civilization.Egypt, Good.Bread));
     }
 
     [Fact]

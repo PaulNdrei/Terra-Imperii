@@ -15,7 +15,7 @@ public sealed class RealMapTests
     public static TheoryData<string> Names => [.. NewGame.Maps];
 
     // No test changes this world.
-    private static World WorldOf(string name) => Worlds.GetOrAdd(name, key => new(() => NewGame.Create(key, []))).Value;
+    private static World WorldOf(string name) => Worlds.GetOrAdd(name, key => new(() => NewGame.Create(GameChoices.At(key), []))).Value;
 
     private static Land LandOf(string name) => WorldOf(name).All<Land>().Single().Component;
 
@@ -24,12 +24,12 @@ public sealed class RealMapTests
 
     [Fact]
     public void An_unknown_name_says_which_maps_there_are() =>
-        Assert.Contains("carthage, latium", Assert.Throws<ArgumentException>(() => NewGame.Create("atlantis", [])).Message);
+        Assert.Contains("carthage, latium", Assert.Throws<ArgumentException>(() => NewGame.Create(GameChoices.At("atlantis"), [])).Message);
 
     [Theory]
     [MemberData(nameof(Names))]
     public void The_same_name_gives_the_same_world(string name) =>
-        Assert.Equal(WorldOf(name).StateHash(), NewGame.Create(name, []).StateHash());
+        Assert.Equal(WorldOf(name).StateHash(), NewGame.Create(GameChoices.At(name), []).StateHash());
 
     // Places in metres from the north-west corner. Rome is in the middle, and one metre is about 65 real ones.
     [Fact]

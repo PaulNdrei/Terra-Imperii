@@ -13,10 +13,10 @@ public static class Farms
     private const int LeastFertility = 15;
     private const int Farthest = 16;
 
-    /// <summary>Checks the building of the farm and each cell of its field.</summary>
-    public static Refusal Check(World world, Building farm, CellList cells, int city = Ownership.FirstCity)
+    /// <summary>Checks the building of the farm and each cell of its field, for the city that builds it.</summary>
+    public static Refusal Check(World world, Building farm, CellList cells, int city)
     {
-        var place = Placement.Check(world, farm, city: city);
+        var place = Placement.Check(world, farm, city);
         if (place != Refusal.None)
         {
             return place;
@@ -136,6 +136,7 @@ public static class Farms
         if (world.Has<Site>(farm))
         {
             Construction.MarkTrees(world, farm, cells.Contains);
+            Forests.Fells.Clear(world, cells.Contains);
         }
     }
 

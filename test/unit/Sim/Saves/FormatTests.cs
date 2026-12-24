@@ -11,7 +11,7 @@ namespace Terra.Sim.Tests.Saves;
 public sealed class FormatTests
 {
     // Before this one, each new name had its own format. So the save with one thing of each kind has all names.
-    private const int FirstWithNames = 11;
+    private const int FirstWithNames = 16;
 
     // The rows of tables, and what a system works with inside one tick. No city has them, so they can change with no step.
     // Add a new record here only when it never comes into a world. The old files have some of these names, so none goes away.

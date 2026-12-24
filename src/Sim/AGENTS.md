@@ -16,11 +16,11 @@ Two computers with the same seed and the same orders must have the same world. L
 - **An order can come from another computer.** Give each new order and each new value a check in `OrderCheck`, and a row in `BadOrderTests`. It also needs its bytes in `src/Net/Messages/OrderFormat.cs`.
 - **Drop goods with `Reach.Ground`.** A pile in a wall or on a steep cell is lost.
 - **The plan, an order and direct control start the same `Act`.** Put a new rule of the body in `ActionRules`, not in `Planner`.
-- **Goods appear or go away only in `ActionSystem`, `NeedRules`, `Construction`, `Demolishing` and `HardTimesSystem`.** `TownTests` and `CityTests` count them. Tell `GoodsLog` at the same place, because the page of the city shows it. `HistoryTests` finds a forgotten one.
+- **Goods appear or go away only in `ActionSystem`, `Fells`, `NeedRules`, `Construction`, `Demolishing` and `HardTimesSystem`.** `TownTests` and `CityTests` count them. Tell `GoodsLog` at the same place, because the page of the city shows it. `HistoryTests` finds a forgotten one.
 - **A person with no `Needs` never eats or sleeps.** Tests of the work use such people, so they stay small. `Settlers` makes people with needs.
 - **An errand for the body can end the errand of the work, but never the other way.** `NeedPlan` must keep an errand that it gave until it ends. Else a cold person walks between the bed and the wood for ever.
 - **Choose a well or a store by the real walk (`Closest`),** not by the straight line. A well across the river killed people who walked past the bank.
-- **After a change of a number in `NeedSystem`, play 20 seeds for some years** with a good player and a careless one. Deaths come from long walks and late evenings, and no small test shows them.
+- **After a change of the needs or of the work, play 20 seeds for some years** with a good player and a careless one: `bun run measure-rules --seeds=20 --years=5`, on `main` and on your branch. Deaths come from long walks and late evenings, and no small test shows them.
 - **Look at a village for some days after a change of the plan.** Passed tests did not show a builder who walked in and out for ever, or a well that waited two days for one stone.
 - **Read the people and the things of a city through `Ownership`,** never from `world.All`. A thing with no `Owner` belongs to the first city, the one of the player. In `src/Play` and `src/Game`, use `world.Ours<T>()` and `world.IsForeign(id)`.
 - **Ask `Sights.Of` before a city uses a thing that it does not own.** With fog, the city can remember an old state or know nothing. Give the city to `Placement.Check` and `Farms.Check`, because each city knows another part of the land.
@@ -28,7 +28,9 @@ Two computers with the same seed and the same orders must have the same world. L
 - **A neighbor acts on the player only through a `Journey`:** a real person with words or goods. Its mind changes when that person is home (`Outcomes`).
 - **The mayor starts only what the city can pay.** A site that waited for stone stopped all other work once, and the city froze.
 - **The save reads each record by itself.** A new record, building, good or other value needs nothing: an old game does not know the name and says "newer". Only a new field, another name or another form needs a step in `Saves/SaveSteps.cs`. A test names each forgotten one. Run the tests, and commit the files that they change in `test/unit/Sim/Saves`. In a conflict there, take the files of `main`, put your step last, and run the tests again.
+- **The work follows `Work/Supply.cs`.** It says what is low and what is plenty. `Openings` gives the hands, the camps and quarries stop, and the advice reads the same answer. A new workplace needs its line in `Supply.Of`.
 - **Kinds are data.** A civilization, a unit, a building and a good are entries in a table. The screen, the texts and the saves need them too: `docs/architecture.md` lists each place.
+- **Ask the people of the city what they build and what it costs:** `Culture.PeopleOf(world, city)`. Never think of a mill when you need flour or bread: ask `FoodChain` or `Maker`.
 - **Make a building of the city with `Culture.Plan`,** and never with `new Building`. Else an Egyptian city builds a Roman house on a site of the wrong size.
 - **One folder for each feature.** A feature reads another one only through its public components.
 - When you change a rule on purpose, the fixed hash in `WorldTests` can change. Check the reason before you write the new value.

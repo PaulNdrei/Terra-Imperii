@@ -9,7 +9,7 @@ namespace Terra.Game.People;
 /// <summary>Reads the skeleton and the meshes of a model file, and prepares them for the shader of the crowd.</summary>
 internal static class ModelReader
 {
-    private static readonly string[] Limbs = ["Shoulder", "UpperArm", "LowerArm", "Hand", "Fingers", "Thigh", "Shin", "Foot", "Toes"];
+    private static readonly string[] Limbs = ["Shoulder", "UpperArm", "LowerArm", "Hand", "Fingers", "Tips", "Thumb", "Thigh", "Shin", "Foot", "Toes"];
 
     /// <summary>The options of a person, as the bits that the shader reads.</summary>
     public static int BitsOf(Wear wear, Wear[] options)

@@ -195,6 +195,7 @@ enum Terra.Sim.Core.Refusal
   NotFertile
   NotKnown
   NotMet
+  NotOfThisPeople
   NotOurs
   NotReady
   NotSeen
@@ -430,6 +431,23 @@ record Terra.Sim.Farming.Plot
   Farm Number
   Fertility Number
   SownAt Number
+record Terra.Sim.Forests.Falling
+  AlongX Number
+  AlongZ Number
+  City Number
+record Terra.Sim.Forests.Laid
+  AlongX Number
+  AlongZ Number
+record Terra.Sim.Forests.Sapling
+  Kind Name Terra.Sim.Terrain.TreeKind
+  Since Number
+  SizePermille Number
+  Turn Number
+record Terra.Sim.Forests.Stump
+  Kind Name Terra.Sim.Terrain.TreeKind
+  Since Number
+  SizePermille Number
+  Turn Number
 record Terra.Sim.Goods.Amounts
   _of Amounts Terra.Sim.Goods.Good
 enum Terra.Sim.Goods.Good
@@ -650,6 +668,9 @@ record Terra.Sim.Orders.AssignJob
   Workplace Number
 record Terra.Sim.Orders.CancelSite
   Site Number
+record Terra.Sim.Orders.ChooseEffort
+  Effort Name Terra.Sim.Work.Effort
+  Type Name Terra.Sim.Buildings.BuildingType
 record Terra.Sim.Orders.Demolish
   Building Number
 record Terra.Sim.Orders.EndAgreement
@@ -736,6 +757,12 @@ record Terra.Sim.Terrain.Cell
   R Number
 record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
+record Terra.Sim.Terrain.GameChoices
+  Neighbor Name Terra.Sim.Civilizations.Civilization
+  Number Number
+  People Name Terra.Sim.Civilizations.Civilization
+  Place Text
+  Vision Thing Terra.Sim.Sight.Vision
 enum Terra.Sim.Terrain.Ground
   Grass
   River
@@ -761,7 +788,16 @@ record Terra.Sim.Terrain.Tree
 enum Terra.Sim.Terrain.TreeKind
   Broadleaf
   Pine
+record Terra.Sim.Trails.WornGround
+  Patches List Thing Terra.Sim.Trails.WornPatch
+record Terra.Sim.Trails.WornPatch
+  Number Number
+  Wear Numbers
 record Terra.Sim.Work.Controlled
+enum Terra.Sim.Work.Effort
+  Less
+  More
+  Normal
 record Terra.Sim.Work.Errand
   Amount Number
   From Number
@@ -787,3 +823,6 @@ enum Terra.Sim.Work.ErrandKind
 record Terra.Sim.Work.Job
   ByOrder Number
   Workplace Number
+record Terra.Sim.Work.WorkChoice
+  Effort Name Terra.Sim.Work.Effort
+  Type Name Terra.Sim.Buildings.BuildingType

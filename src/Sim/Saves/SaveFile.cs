@@ -1,8 +1,10 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Terra.Sim.Core;
+using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Saves;
 
@@ -21,7 +23,13 @@ public static class SaveFile
     private static readonly byte[] Mark = "TERRASAV"u8.ToArray();
 
     public static byte[] Write(World world, SaveHeader header, byte[] picture) =>
-        Pack(header with { Format = SaveSteps.Newest }, picture, Payload(world));
+        Pack(Named(header with { Format = SaveSteps.Newest }, GameChoices.Of(world)), picture, Payload(world));
+
+    private static SaveHeader Named(SaveHeader header, GameChoices? choices) => choices is null ? header : header with
+    {
+        Land = choices.Place.Length > 0 ? choices.Place : choices.Number.ToString(CultureInfo.InvariantCulture),
+        Civilization = choices.People.ToString(),
+    };
 
     /// <summary>The header and the picture, without the world. So a long list opens fast.</summary>
     public static (SaveHeader Header, byte[] Picture) ReadHeader(Stream file) => Try(() =>

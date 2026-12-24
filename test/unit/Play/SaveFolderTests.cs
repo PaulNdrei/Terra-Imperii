@@ -34,6 +34,14 @@ public sealed class SaveFolderTests : IDisposable
 
     private SavedGame Shown(FileMark mark) => _folder.List().Single(save => save.Path == mark.Path);
 
+    [Theory]
+    [InlineData("latium", "Rome", "Latium · Rome")]
+    [InlineData("4711", "Rome", "New land 4711 · Rome")]
+    [InlineData("", "", "")]
+    [InlineData("atlantis", "Atlantis", "")]
+    public void The_list_names_the_land_and_the_people_of_a_save(string land, string people, string words) =>
+        Assert.Equal(words, SaveWords.Game(Texts.Load("en"), new SaveHeader { Land = land, Civilization = people }));
+
     [Fact]
     public void An_empty_computer_has_no_saves() => Assert.Empty(_folder.List());
 

@@ -21,7 +21,10 @@ internal static class TreeMeshes
     private static readonly Color BarkLight = new("94704f", 0);
     private static readonly Color PineBark = new("84523a", 0);
 
-    public static ArrayMesh Make(TreeShape shape, int detail)
+    public static ArrayMesh Make(TreeShape shape, int detail) => Shape(shape, detail).Build();
+
+    /// <summary>The points and the faces of a tree, for a mesh that is only a part of it.</summary>
+    public static Sculpt Shape(TreeShape shape, int detail)
     {
         // Only an oak and an ash lose their leaves in winter. The mark tells the shader.
         var falls = BareTrees.Is(shape);
@@ -55,7 +58,7 @@ internal static class TreeMeshes
                 Cypress(sculpt, detail);
                 break;
         }
-        return sculpt.Build();
+        return sculpt;
     }
 
     /// <summary>The place of the middle of a trunk and its radius at a height, for a tool that hits it.</summary>
@@ -71,6 +74,18 @@ internal static class TreeMeshes
         var foot = Mathf.Lerp(1.9f, 1, Mathf.Clamp((at + 0.5f) / 1.05f, 0, 1));
         return (new Vector2(bend.X, bend.Z) * share, radius * (at < 0.55f ? foot : Mathf.Lerp(1.03f, 0.8f, share)));
     }
+
+    /// <summary>The color of the trunk.</summary>
+    public static Color BarkOf(TreeShape shape) => shape switch
+    {
+        TreeShape.Oak or TreeShape.Cypress => Bark,
+        TreeShape.Fir => Bark.Darkened(0.1f),
+        TreeShape.StonePine => PineBark,
+        _ => BarkLight,
+    };
+
+    /// <summary>The sides of a trunk near the camera.</summary>
+    public static int SidesOf(TreeShape shape) => shape is TreeShape.Fir or TreeShape.Cypress ? 6 : 8;
 
     private static (float Height, float Radius) Wood(TreeShape shape) => shape switch
     {

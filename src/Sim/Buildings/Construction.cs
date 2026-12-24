@@ -1,5 +1,6 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Terrain;
@@ -18,6 +19,7 @@ public static class Construction
         world.Set(entity, building);
         world.Set(entity, building.Middle);
         Ownership.Give(world, entity, city);
+        Fells.Clear(world, building);
         if (ready)
         {
             Open(world, entity);

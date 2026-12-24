@@ -4,6 +4,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
@@ -60,12 +61,12 @@ public sealed class HistoryTests
                 town.Order(new CancelSite(site.Id));
             }
             var plots = world.All<Plot>();
-            var trees = world.All<Tree>().ToDictionary(item => item.Entity, item => item.Component);
+            var trees = world.All<Falling>().ToDictionary(item => item.Entity, item => Fells.Logs(world.Get<Stump>(item.Entity)));
             var loaves = world.All<Hands>().Where(item => world.TryGet<Doing>(item.Entity, out var doing) && doing.Act.Deed == Deed.Eat)
                 .ToDictionary(item => item.Entity, item => item.Component.Amount);
             world.Tick();
             harvested += plots.Count(plot => !plot.Component.IsBare && world.Get<Plot>(plot.Entity).IsBare);
-            logs += trees.Where(tree => !world.Has<Tree>(tree.Key)).Sum(tree => Timber.Logs(tree.Value));
+            logs += trees.Where(tree => !world.Has<Falling>(tree.Key)).Sum(tree => tree.Value);
             eaten += loaves.Where(item => world.TryGet<Hands>(item.Key, out var hands) && !world.Has<Leaving>(item.Key) && hands.Amount < item.Value)
                 .Sum(item => item.Value - world.Get<Hands>(item.Key).Amount);
             if (tick % Quarter != 0 || tick == 0)

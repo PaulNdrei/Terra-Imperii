@@ -196,7 +196,7 @@ The rules exist, but no screen offers them yet. [A]
 - **Replace tool:** select one or many buildings, then choose the new type. Workers demolish and build again on the same site. A building that does not fit is skipped, and the game says why. [P]
 - The key K opens the page of the knowledge. It shows the four families, and for one piece what it gives, how to learn it and who knows it. The city knows from the first minute what it can learn. [A]
 - A click on a building that waits for knowledge opens this page at its piece. A click on a message about knowledge does the same. [A]
-- The first steps ask for a school after the first winter, and not before. The school is a help and never a duty. [A]
+- The first steps ask for a school when the city has five homes and enough wood for the first winter. The school is a help and never a duty. [A]
 - The first houses, the farm, the well, the mill, the bakery, the store and the school need no knowledge. The brick house, the temple of stone and the market need it. [A] From the timber house on, knowledge opens each better building. People learn the first pieces from their work, with no school. [A] (#346)
 - About 24 pieces in four families: earth, stone, hands and people. A piece opens a building or improves work, and the texts always show both numbers. There is no hidden bonus. [A]
 - Something new comes about every 10 to 15 minutes to a player who builds a school in the first hour. [A]

@@ -1208,7 +1208,7 @@
   "said.wish": "La escuela enseñará: {0}",
   "knowledge.show": "Mostrar",
   "knowledge.show.help": "Selecciona a estas personas y va allí.",
-  "knowledge.who": "Lo sabe: {0}",
+  "knowledge.who": "Quién lo sabe: {0}",
   "knowledge.who.more": "Lo saben {0} y {1} más",
   "knowledge.who.last": "Solo {0} sabe esto. Construye una escuela, para que la ciudad no lo olvide",
   "knowledge.who.nobody": "Nadie vivo sabe esto. Aún hay tiempo: una escuela lo salva",

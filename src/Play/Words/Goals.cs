@@ -163,6 +163,9 @@ public sealed class GoalList
     /// <summary>The number of goals that are done.</summary>
     public int Done => _done.Count;
 
+    /// <summary>Nothing is left. A goal that waits for knowledge is not over, so nobody says yet that the life is good.</summary>
+    public bool IsOver { get; private set; }
+
     /// <summary>Looks at the world. It gives the goal that the player reached now, or -1.</summary>
     public int Update(World world)
     {
@@ -208,6 +211,7 @@ public sealed class GoalList
             }
         }
         Current = next;
+        IsOver = next < 0 && !Enumerable.Range(0, Goals.Steps(world).Count).Any(step => !_done.Contains(step) && Goals.MustLearn(world, step));
         return reached;
     }
 }

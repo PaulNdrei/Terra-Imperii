@@ -287,7 +287,7 @@ internal sealed partial class TopBar : HFlowContainer
         var plate = new MarblePlate(0) { CustomMinimumSize = new(0, High) };
         _life = new SlotButton(ButtonSide, "", _play.ToggleLife, sign: Sign.Chart) { Name = "Life", Tip = () => new(Texts["life.title"], Texts["life.help"], Key: Texts.KeyOf(KeyActions.Life)) };
         _life.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _knowledge = new SlotButton(31, "", _play.ToggleKnowledge, sign: Sign.Knowledge) { Name = "Knowledge", Tip = () => new(Texts["knowledge.title"], Texts["knowledge.help"], Key: Texts.KeyOf(KeyActions.Knowledge)) };
+        _knowledge = new SlotButton(ButtonSide, "", _play.ToggleKnowledge, sign: Sign.Knowledge) { Name = "Knowledge", Tip = () => new(Texts["knowledge.title"], Texts["knowledge.help"], Key: Texts.KeyOf(KeyActions.Knowledge)) };
         _knowledge.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         plate.AddChild(Style.Row(
             11,

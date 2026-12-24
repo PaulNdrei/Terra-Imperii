@@ -67,11 +67,11 @@ public sealed class PeopleMenuTests
     [Fact]
     public void The_goals_ask_for_stone_after_the_well_and_then_for_the_place_where_these_people_cook()
     {
-        Assert.Equal(["Well", "Quarry", "Market", "Store", "Homes", "Winter"], Goals.Steps(World).Select(goal => goal.Name));
-        Assert.Equal(["Well", "Quarry", "Mill", "Bakery", "Store", "Homes", "Winter", "GoodLife"], Goals.Steps(new SmallTown(8).World).Select(goal => goal.Name));
+        Assert.Equal(["Well", "Quarry", "Market", "Homes", "Store", "Winter"], Goals.Steps(World).Select(goal => goal.Name));
+        Assert.Equal(["Well", "Quarry", "Mill", "Bakery", "Homes", "Store", "Winter", "GoodLife"], Goals.Steps(new SmallTown(8).World).Select(goal => goal.Name));
         var english = Texts.Load("en");
         Assert.Equal("Your city needs this too: Market (B, Tab, then E).", Goals.Words(World, english, 2));
-        Assert.Equal(("Market", "More homes"), (Goals.Name(World, english, 2), Goals.Name(World, english, 4)));
+        Assert.Equal(("Market", "More homes"), (Goals.Name(World, english, 2), Goals.Name(World, english, 3)));
         Assert.False(Goals.IsDone(World, 2));
         _town.Building(BuildingType.Market, 20, 20);
         Assert.True(Goals.IsDone(World, 2));

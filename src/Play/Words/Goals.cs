@@ -46,8 +46,9 @@ public static class Goals
 
     private static readonly Goal[] OfLife =
     [
-        new("Store", 2, BuildingType.Store),
-        new("Homes", 5, BuildingType.Hut, BuildingType.BrickHouse) { Names = [BuildingType.Hut] }, new(Winter, 0),
+        // A hut needs no stone, so it comes before the store.
+        new("Homes", 5, BuildingType.Hut, BuildingType.BrickHouse) { Names = [BuildingType.Hut] },
+        new("Store", 2, BuildingType.Store), new(Winter, 0),
         new("GoodLife", 1, BuildingType.Temple, BuildingType.Market),
     ];
 
@@ -56,8 +57,8 @@ public static class Goals
 
     /// <summary>The goals of the people of this city. They never name a building that these people lack.</summary>
     /// <remarks>
-    /// The quarry comes before the food, because the few stones of the start are nearly gone after the food and it needs
-    /// none. On a land to explore, somebody must find the rock first, so there the food comes before it.
+    /// The quarry comes before the food, because the few stones of the start are nearly gone after the food. A quarry
+    /// needs no stone. On a land to explore, somebody must find the rock first, so there the food comes before it.
     /// </remarks>
     public static IReadOnlyList<Goal> Steps(World world) => Vision.Of(world).IsMapKnown
         ? OnAMap.GetValue(Culture.PeopleOf(world), people => Make(people, true))
@@ -95,26 +96,35 @@ public static class Goals
         : Ready(world, goal) >= goal.Count;
 
     /// <summary>
-    /// The player did their part, and only time helps: people walk to a far quarry, or a site waits until the quarry gives
-    /// its stone. Until then, the player can do the next goal.
+    /// The player did their part, and only time helps: people walk to a far quarry, or the sites wait until the quarry
+    /// gives its stone. Until then, the player can do the next goal.
     /// </summary>
     internal static bool IsWaiting(World world, int step)
     {
-        var goal = Steps(world)[step];
-        var sites = world.Ours<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
-        if (sites.Length == 0)
+        if (Steps(world)[step].Name != Quarry.Name)
+        {
+            return IsWaitingForStone(world, Steps(world)[step]);
+        }
+
+        // The stone of the start pays for the food only. More homes would take the logs and the hands of the quarry.
+        var chain = Culture.PeopleOf(world).FoodChain;
+        return Sites(world, Steps(world)[step]).Length > 0 && Steps(world).Any(other =>
+            other.Types.Any(chain.Contains) && Ready(world, other) < other.Count && !IsWaitingForStone(world, other));
+    }
+
+    private static bool IsWaitingForStone(World world, Goal goal)
+    {
+        var sites = Sites(world, goal);
+        if (sites.Length == 0 || Ready(world, goal) + sites.Length < goal.Count)
         {
             return false;
-        }
-        if (goal.Name == Quarry.Name)
-        {
-            // The stone of the start pays for the food only. More homes would take the logs and the hands of the quarry.
-            var chain = Culture.PeopleOf(world).FoodChain;
-            return Steps(world).Any(other => other.Types.Any(chain.Contains) && Ready(world, other) < other.Count);
         }
         var there = SiteWords.There(world);
         return sites.All(item => SiteWords.Lacks(world, item.Entity, there)[Good.Stone] > 0);
     }
+
+    private static (Entity Entity, Building Component)[] Sites(World world, Goal goal) =>
+        [.. world.Ours<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity))];
 
     /// <summary>What the player should do now for this goal: place it, wait for it, or bring people to it.</summary>
     public static string Words(World world, Texts texts, int step)
@@ -128,7 +138,7 @@ public static class Goals
             var key = hasTrees && camps.Any(item => !world.Has<Site>(item.Entity)) ? "goal.Winter" : camps.Any(item => world.Has<Site>(item.Entity)) ? "goal.Winter.site" : "goal.Winter.camp";
             return texts[key, Logs(world), Pantry.LogsPerWinterDay, Spare(world)];
         }
-        var sites = world.Ours<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
+        var sites = Sites(world, goal);
         if (sites.Length == 0)
         {
             return goal.IsGeneral
@@ -143,7 +153,17 @@ public static class Goals
             return texts["goal.building", name];
         }
         var (wait, goods) = SiteWords.Waits(world, texts, site);
-        return texts[$"notice.{wait}", name, goods];
+        return wait == "site-waits" && IsWaitingForStone(world, goal) && StoneAdvice(world) is { } advice
+            ? texts[advice, name, goods]
+            : texts[$"notice.{wait}", name, goods];
+    }
+
+    // What brings the stone. With no quarry, the goal of the quarry says it, and these people can also lack one.
+    private static string? StoneAdvice(World world)
+    {
+        var quarries = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Quarry).ToArray();
+        return quarries.Length == 0 ? null
+            : quarries.Any(item => Storage.IsReady(world, item.Entity)) ? "goal.waits.quarry" : "goal.waits.quarry-site";
     }
 
     /// <summary>The short name, for the moment when it is done.</summary>
@@ -231,7 +251,7 @@ public sealed class GoalList
                 _done.Add(i);
 
                 // The plate showed another goal while this one waited, but it is still good news.
-                reached = _waiting.Remove(i) && reached < 0 ? i : reached;
+                reached = reached < 0 && _waiting.Remove(i) ? i : reached;
             }
             else if (next < 0 && !_done.Contains(i))
             {

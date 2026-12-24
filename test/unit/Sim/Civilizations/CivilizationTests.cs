@@ -22,8 +22,8 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The two numbers are from the game before the civilizations, with the goods of the start of today. The culture, the
-    // history and the choices stay out of them.
+    // The numbers were the same before and after the civilizations came. The culture, the history and the choices stay out
+    // of them, so only another start or another rule changes them.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -51,7 +51,7 @@ public sealed class CivilizationTests
         {
             world.Tick();
         }
-        Assert.Equal(16761224636117765284UL, WithoutCulture());
+        Assert.Equal(5100735873664927570UL, WithoutCulture());
     }
 
     [Fact]

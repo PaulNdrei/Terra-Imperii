@@ -164,9 +164,9 @@ The rules exist, but no screen offers them yet. [A]
 - A zone is rich in its heart and poor at its border. The richness changes only the speed, from about 80% to 145% of the usual one. The player reads the number before the building stands. [A]
 - The zones that the city knows shine softly while such a building is in the hand, green where they are rich. [A]
 - The ground shows its state: the large rocks go away one by one, and pale cuts and holes grow from the heart to the border. [A]
-- A calm message comes when a fifth of a zone is left, and another one at its end. Both name the next zone. The panel says what is left and for about how many years. [A]
+- A calm message comes when a fifth of a zone is left, and another one at its end. Both name the next zone where a quarry fits, and a click goes there. When we know no such zone, they say to look for one, and never tell a hidden one. The panel says what is left and for about how many years. [A]
 - Nobody is stuck: a neighbor with stone sells it, and a quarry that people take down gives a part of its price back. [A]
-- A neighbor chooses its place with the same rules. It speaks before it feels a wrong: it asks to dig where we dig, or for a part of the stone when we came to its zone later and little is left. With fog, it knows only the quarries that somebody saw. A messenger who finds our quarry gone goes home in peace. [A]
+- A neighbor chooses its place with the same rules. It speaks before it feels a wrong: it asks to dig where we dig, or for a part of the stone when we came to its zone later and little is left. With fog, it knows only the quarries that somebody saw. A messenger who finds our quarry gone goes home in peace. Its character decides the words, how much trust it needs to ask, and how soon it asks again. [A]
 
 ## Economy and logistics
 

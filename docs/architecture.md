@@ -143,7 +143,8 @@ A zone is a `Deposit` in `src/Sim/Deposits`: its good, what is left and its hear
 2. A building with a recipe of the deed `Dig` for this good ("Add a building"). Then the shining ground, the texts of the plan and the panel, and the end of a zone work.
 3. A ground with another look: `Ground` in `Sim/Terrain`, and its color in `Game/Land/terrain.gdshaderinc` \*.
 4. Its sign on the drawn map: `Material` and `MaterialOf` in `Play/Maps/Drawing/MaterialZone.cs`, and its form in `LandHand.cs`. Then `bun run maps --pictures`.
-5. The mayor and the talks look only for stone today. Search for `Good.Stone` in `MayorSystem.cs`, `DigTalks.cs` and `RuleNotices.cs` \*.
+5. The mayor and the talks look only for stone today. Search for `Good.Stone` in `MayorSystem.cs`, `DigTalks.cs` and `Messages.cs` \*.
+6. Some texts name only the quarry and its stone \*: `stone.*`, `state.dug-out`, `notice.LittleLeftToDig` and `notice.NothingLeftToDig`.
 
 A real place can name its famous zones in its recipe (`art/maps/AGENTS.md`).
 

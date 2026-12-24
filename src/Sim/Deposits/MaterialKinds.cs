@@ -14,8 +14,8 @@ internal readonly record struct Habitat(int Lowest, int Highest, int Flattest, i
 internal readonly record struct ZoneSize(int Corners, int Walk, int Heart, int Edge);
 
 /// <summary>
-/// One row of the table of materials. To add one, write a row and a building whose recipe digs the good. The land, the
-/// rules and the screen then work.
+/// One row of the table of materials. A row and a building whose recipe digs the good are enough for the land and for
+/// digging. `docs/architecture.md` lists what else needs a line: its sign on the map, the mayor, the talks and some texts.
 /// </summary>
 internal sealed class MaterialKind
 {

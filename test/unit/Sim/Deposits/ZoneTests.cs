@@ -91,7 +91,7 @@ public sealed class ZoneTests
 
     // Clay is only a row here. A good of the game stands for it, and its people dig it in the building of the quarry.
     [Fact]
-    public void A_second_material_needs_only_a_row_of_data()
+    public void The_land_and_the_digging_need_only_a_row_for_a_second_material()
     {
         var clay = new MaterialKind
         {

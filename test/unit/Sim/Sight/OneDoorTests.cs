@@ -13,7 +13,7 @@ public sealed partial class OneDoorTests
     private static readonly string[] Mind =
     [
         "Cities/MayorAnswers.cs", "Cities/MayorSystem.cs", "Diplomacy/Amends.cs", "Diplomacy/DiplomacySystem.cs", "Diplomacy/Grievance.cs", "Diplomacy/JourneySteps.cs", "Diplomacy/LandWatch.cs",
-        "Diplomacy/Market.cs", "Diplomacy/Messages.cs", "Diplomacy/Outcomes.cs", "Diplomacy/Scouts.cs", "Diplomacy/Topics.cs", "Diplomacy/War.cs",
+        "Diplomacy/Market.cs", "Diplomacy/Messages.cs", "Diplomacy/Outcomes.cs", "Diplomacy/Replies.cs", "Diplomacy/Rhythm.cs", "Diplomacy/Scouts.cs", "Diplomacy/Topics.cs", "Diplomacy/War.cs",
     ];
 
     // They know all cities, but they decide nothing for one of them.

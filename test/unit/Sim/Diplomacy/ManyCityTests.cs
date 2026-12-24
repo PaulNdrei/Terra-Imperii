@@ -21,7 +21,7 @@ public sealed partial class ManyCityTests
     private const int Day = Calendar.TicksPerDay;
     private static readonly (Good, int)[] Fed = [(Good.Bread, 100), (Good.Wood, 60)];
 
-    [GeneratedRegex(@"All<City>\(\)(?:\s*\[|\s*is \[|[^;{}]*\.(?:First|Single|Last)(?:OrDefault)?\()")]
+    [GeneratedRegex(@"(?:All<City>\(\)|Ownership\.Cities\([\w.]+\))(?:\.Skip\(1\))?(?:\s*\[|\s*is \[|[^;{}]*\.(?:First|Single|Last)(?:OrDefault)?\()")]
     private static partial Regex OnlyOne();
 
     // Ours is in the west, Veii in the east and Caere between them in the north.
@@ -167,6 +167,56 @@ public sealed partial class ManyCityTests
         Assert.All(world.All<City>(), city => Assert.True(Ownership.All<Citizens.Citizen>(world, city.Entity.Id).Count >= 14));
         Assert.Equal(9, world.All<Relation>().Count);
     }
+
+    [Fact]
+    public void For_a_city_of_the_computer_the_player_is_a_neighbor_too()
+    {
+        var (town, veii, caere) = Three(Fed, Fed);
+        var gabii = town.City(20, 90, "Gabii");
+        town.Settler(20, 92).For(town, gabii);
+        void Close(int city) => Relations.Change(town.World, city, veii, relation => relation with { Stance = Stance.Closed });
+        Close(caere);
+        Assert.False(Relations.IsShunned(town.World, veii));
+        Close(gabii);
+        Assert.True(Relations.IsShunned(town.World, veii));
+    }
+
+    [Fact]
+    public void Two_neighbors_have_one_trade_and_a_city_has_time_for_only_two_of_them()
+    {
+        var (town, veii, caere) = Three(Fed, Fed);
+        var (gabii, ardea) = (town.City(20, 90, "Gabii"), town.City(90, 90, "Ardea"));
+        void Trade(int carrier, int partner) =>
+            town.World.Set(town.World.Create(), new Agreement(carrier, partner, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, 0, 0, 0));
+        Trade(caere, veii);
+        Assert.False(Market.HasTimeFor(town.World, veii, caere));
+        Trade(veii, Ownership.FirstCity);
+        Assert.True(Market.HasTimeFor(town.World, veii, gabii));
+        Trade(gabii, veii);
+        Assert.False(Market.HasTimeFor(town.World, veii, ardea));
+        Assert.True(Market.HasTimeFor(town.World, veii, Ownership.FirstCity));
+    }
+
+    [Fact]
+    public void Only_two_carriers_walk_to_another_neighbor_and_more_to_us()
+    {
+        var (town, veii, caere) = Three(Fed, [(Good.Bread, 100), (Good.Stone, 200)]);
+        for (var i = 0; i < 40; i++)
+        {
+            town.Settler(80 + (i % 20), 62 + (i / 20)).For(town, veii);
+        }
+        int Carriers(int partner, Good good) =>
+            Market.Party(town.World, new(veii, partner, Load.None, new(good, 2), 1, true, 0, 0, 0, Owed: 9)).Carriers;
+        Assert.Equal(2, Carriers(caere, Good.Stone));
+        Assert.Equal(4, Carriers(Ownership.FirstCity, Good.Wood));
+    }
+
+    [Theory]
+    [InlineData("var city = world.All<City>()[0];")]
+    [InlineData("var city = world.All<City>().Select(item => item.Entity.Id).First();")]
+    [InlineData("var city = Ownership.Cities(world)[1];")]
+    [InlineData("var city = Ownership.Cities(world).Skip(1).FirstOrDefault();")]
+    public void The_check_finds_code_that_takes_the_first_neighbor(string line) => Assert.Matches(OnlyOne(), line);
 
     // One neighbor is only a small list. Code that takes the first city would forget the others.
     [Fact]

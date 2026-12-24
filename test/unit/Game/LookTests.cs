@@ -3,6 +3,7 @@ using System.Text.Json;
 using Godot;
 using Terra.Game.People;
 using Terra.Play.Civilizations;
+using Terra.Sim.Terrain;
 using Xunit;
 
 namespace Terra.Game.Tests;
@@ -14,6 +15,9 @@ public sealed class LookTests
     private const Wear Hair = Wear.Cropped | Wear.Curly | Wear.Bald | Wear.Bun | Wear.HighBun | Wear.Braid | Wear.Pigtails | Wear.Bob | Wear.Wig | Wear.LongWig | Wear.SideLock | Wear.HairCloth;
 
     public static TheoryData<Clothes> All => [.. Enum.GetValues<Clothes>()];
+
+    [Fact]
+    public void Each_neighbor_of_a_full_land_has_clothes_of_its_own() => Assert.Equal(GameChoices.MostNeighbors, Livery.Count);
 
     [Theory]
     [MemberData(nameof(All))]

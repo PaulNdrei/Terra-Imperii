@@ -135,10 +135,29 @@ def _bound(skeleton, name, seconds, stride, stands, lands, keys, lift, reach):
                 n[f"{leg}.z"] += max(n["z"] + 0.16, 0) * min(foot["z"] / 0.04, 1)
             if i == 1:
                 share = (u - lands[leg]) % 1
-                n[f"{leg}.sole"] = _sole(share / stands[1]) if share < stands[1] else _sole_back((share - stands[1]) / (1 - stands[1]))
+                n[f"{leg}.sole"] = _sole(share / stands[1]) if share < stands[1] else _sole_back((share - stands[1]) / (1 - stands[1]), runs=stride > 3)
+        for leg in ("HL", "HR"):
+            if n[f"{leg}.z"] > 0.02:
+                n[f"{leg}.z"] = _below(skeleton, n, leg)
         return build(skeleton, n)
 
     return make(name, seconds, at, stride=stride * skeleton.tall)
+
+
+def _below(skeleton, n, leg):
+    """The height of a foot in the air that keeps the knee below the hip. A higher foot folds the thigh over the back."""
+
+    def is_low(z):
+        pose = build(skeleton, n | {f"{leg}.z": z})
+        return pose.place("HLower" + leg[1])[2] < pose.place("HUpper" + leg[1])[2] - 0.10 * skeleton.tall
+
+    low, high = 0.02, n[f"{leg}.z"]
+    if is_low(high):
+        return high
+    for _ in range(7):
+        middle = (low + high) / 2
+        low, high = (middle, high) if is_low(middle) else (low, middle)
+    return low
 
 
 PUSHED = 40.0  # the foot stands on the toes
@@ -149,9 +168,9 @@ def _sole(share):
     return FLAT + (PUSHED - FLAT) * s * s * (3 - 2 * s)
 
 
-def _sole_back(share):
-    """In the air the foot goes back to flat, but first it hangs behind."""
-    return Track([(0, PUSHED), (0.25, PUSHED + 22), (0.75, FLAT * 0.7), (1, FLAT)])(share)
+def _sole_back(share, runs):
+    """In the air the foot goes back to flat. In a run it first hangs behind."""
+    return Track([(0, PUSHED), (0.25, PUSHED + 22), (0.75, FLAT * 0.7), (1, FLAT)] if runs else [(0, PUSHED), (0.35, FLAT * 0.6), (0.7, FLAT * 0.9), (1, FLAT)])(share)
 
 
 def walk(skeleton, name="Walk", seconds=0.62):

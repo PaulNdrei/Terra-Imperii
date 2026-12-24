@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
@@ -32,7 +33,7 @@ public static class Placement
         if (kind.Deck != null)
         {
             return Crossings.Check(world, land, building) is not Refusal.None and var problem ? problem
-                : Others(world, building, instead) is not Refusal.None and var other ? other
+                : Others(world, building, instead, city) is not Refusal.None and var other ? other
                 : Things(world, building.Covers);
         }
         foreach (var cell in building.Cells())
@@ -60,7 +61,7 @@ public static class Placement
         {
             return Refusal.NoWayIn;
         }
-        var others = Others(world, building, instead);
+        var others = Others(world, building, instead, city);
         if (others != Refusal.None)
         {
             return others;
@@ -103,7 +104,7 @@ public static class Placement
 
     internal static Land TheLand(World world) => world.All<Land>()[0].Component;
 
-    private static Refusal Others(World world, Building building, Entity instead)
+    private static Refusal Others(World world, Building building, Entity instead, int city)
     {
         foreach (var (entity, other) in world.All<Building>())
         {
@@ -112,7 +113,7 @@ public static class Placement
                 continue;
             }
             // A road over a canal is a small bridge.
-            if (Overlap(building, other) && !Crossings.TakesRoad(building, other)
+            if (Overlap(building, other) && !(Crossings.TakesRoad(building, other) && Ownership.Of(world, entity) == city)
                 && (building.Type, other.Type) is not ((BuildingType.Road, BuildingType.Canal) or (BuildingType.Canal, BuildingType.Road)))
             {
                 return Refusal.SomethingInTheWay;
@@ -139,6 +140,14 @@ public static class Placement
             }
             // Houses and canals keep away from the ends of a bridge.
             // A search for a place asks this thousands of times, so only a bridge makes the list of its ends.
+            if (building.Kind.Deck != null && !other.Kind.Open && building.Covers(other.Entrance))
+            {
+                return Refusal.BlocksAnEntrance;
+            }
+            if (other.Kind.Deck != null && !building.Kind.Open && other.Covers(building.Entrance))
+            {
+                return Refusal.NoWayIn;
+            }
             if ((!building.Kind.Open || building.Type == BuildingType.Canal) && other.Kind.Deck != null && Crossings.Mouths(other).Any(building.Covers))
             {
                 return Refusal.BlocksAnEntrance;

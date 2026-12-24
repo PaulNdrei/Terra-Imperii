@@ -1,6 +1,8 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -43,6 +45,47 @@ public sealed class BridgeAndCanalTests
         Canals.Found(town.World, way, true, 0);
         Assert.True(new Ways().IsOpen(town.World, new(27, Row), new(28, Row)));
         Assert.True(new Ways().IsOpen(town.World, new(30, Row), new(31, Row)));
+    }
+
+    [Fact]
+    public void A_house_and_a_bridge_do_not_share_the_ground_of_a_door()
+    {
+        // The door of this hut opens to the south, on the first cell of the bridge.
+        var plan = Planned(WithRiver());
+        var door = new Building(BuildingType.Hut, 0, 0, 0).Entrance;
+        var hut = new Building(BuildingType.Hut, 28 - door.C, Row - door.R, 0);
+        var first = WithRiver();
+        first.Building(hut.Type, hut.Column, hut.Row);
+        Assert.Equal(Refusal.BlocksAnEntrance, Placement.Check(first.World, plan, Ownership.FirstCity));
+    }
+
+    [Fact]
+    public void A_bridge_gives_the_stone_of_its_road_back_and_never_takes_a_road_of_others()
+    {
+        var town = WithRiver();
+        var road = Construction.Found(town.World, new(BuildingType.Road, 28, Row, 0), false);
+        town.World.Set(road, new Stock(Amounts.Of((Good.Stone, 1))));
+        Assert.Equal(Refusal.None, Placement.Check(town.World, Planned(town), Ownership.FirstCity));
+        Construction.Found(town.World, Planned(town), true);
+        Assert.False(town.World.Has<Building>(road));
+        Assert.Equal(1, town.Total(Good.Stone));
+
+        var other = WithRiver();
+        Construction.Found(other.World, new(BuildingType.Road, 28, Row, 0), true, 7);
+        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(other.World, Planned(other), Ownership.FirstCity));
+    }
+
+    [Fact]
+    public void Nobody_takes_a_bridge_down_from_above_the_water()
+    {
+        var town = WithRiver();
+        var bridge = Construction.Found(town.World, Planned(town), true);
+        Assert.False(Reach.Inside(town.World, SmallTown.At(31, Row), bridge));
+        Assert.False(Reach.At(town.World, SmallTown.At(31, Row), bridge));
+        Assert.True(Reach.Inside(town.World, SmallTown.At(28, Row), bridge));
+        town.Person(31, Row);
+        town.Order(new Demolish(bridge.Id));
+        town.Until(() => !town.World.Has<Building>(bridge), 9_000);
     }
 
     [Fact]

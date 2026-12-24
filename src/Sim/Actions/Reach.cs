@@ -16,14 +16,17 @@ public static class Reach
         if (world.TryGet<Building>(target, out var building))
         {
             var cell = Cell.Of(from);
-            return cell == building.Entrance || building.Covers(cell);
+            return cell == building.Entrance || Covers(building, cell);
         }
         return world.TryGet<Position>(target, out var place)
             && (Near(from, place, Arm) || (Cell.Of(from) is var here && here != Cell.Of(place) && here == Beside(world, place)));
     }
 
     public static bool Inside(World world, Position from, Entity target) =>
-        world.TryGet<Building>(target, out var building) && building.Covers(Cell.Of(from));
+        world.TryGet<Building>(target, out var building) && Covers(building, Cell.Of(from));
+
+    // Who works on a bridge stands on its bank. Over the water, a person would keep it from closing.
+    private static bool Covers(Building building, Cell cell) => building.Covers(cell) && !Crossings.IsOver(building, cell);
 
     public static bool Near(Position a, Position b, int distance)
     {

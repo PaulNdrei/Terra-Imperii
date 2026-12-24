@@ -137,7 +137,11 @@ public static class Crossings
         {
             if (other.Type == BuildingType.Road && building.Covers(other.Entrance))
             {
-                world.Destroy(entity);
+                // The stone of a road that nobody built yet lies on the ground then.
+                if (Construction.Cancel(world, entity) != Refusal.None)
+                {
+                    world.Destroy(entity);
+                }
             }
         }
     }

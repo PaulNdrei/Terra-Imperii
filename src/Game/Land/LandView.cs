@@ -50,9 +50,6 @@ public sealed partial class LandView : Node3D
     /// <summary>The height of the ground, also outside the map.</summary>
     public float HeightAt(float x, float z) => _relief.HeightAt(x, z);
 
-    /// <summary>The height of the ground, or of the floor over it, such as a bridge. The feet of a person are there.</summary>
-    public float FloorAt(float x, float z) => _floors.HeightAt(x, z) ?? _relief.HeightAt(x, z);
-
     /// <summary>The height of the ground, of the water over it, or of the floor over both.</summary>
     public float SurfaceAt(float x, float z) => _floors.HeightAt(x, z) ?? WaterAt(x, z);
 
@@ -62,8 +59,8 @@ public sealed partial class LandView : Node3D
     /// <summary>The height of a floor that is not ready too.</summary>
     internal float FloorOf(Building bridge, float x, float z) => FloorMap.HeightOn(_relief.Land, bridge, x, z);
 
-    /// <summary>The ground below a foot: also the bed of a canal, or the bridge over it.</summary>
-    public float FloorAt(float x, float z) => _ditches.FloorAt(x, z, _relief.HeightAt(x, z));
+    /// <summary>What a foot stands on: the ground, the bed of a canal, or the floor of a bridge over one of them.</summary>
+    public float FloorAt(float x, float z) => _floors.HeightAt(x, z) ?? _ditches.FloorAt(x, z, _relief.HeightAt(x, z));
 
     /// <summary>The height of the water around a foot, also in a canal. Without water, it is the ground or lower.</summary>
     public float WaterAround(float x, float z) => _ditches.WaterAt(x, z) ?? SurfaceAt(x, z);

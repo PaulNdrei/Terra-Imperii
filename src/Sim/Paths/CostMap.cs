@@ -129,6 +129,9 @@ internal sealed class CostMap
         // No field asks for so old a cost.
         past.RemoveAll(change => change.Tick < tick - Ways.NewsTicks);
         past.Add((tick, before));
+
+        // After a load, an old floor comes only from here.
+        _hasFloors |= before > CostBits;
         _changedAt[cell] = tick;
     }
 

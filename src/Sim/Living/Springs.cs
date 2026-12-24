@@ -75,7 +75,7 @@ internal sealed class Springs(Ways ways)
 
     private void Refresh(World world)
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Demolition>());
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Demolition>() + world.Revision<Barred>());
         if (_world == world && _seen == now)
         {
             return;

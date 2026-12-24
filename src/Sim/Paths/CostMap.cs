@@ -11,7 +11,8 @@ public enum Travel : byte
 {
     Feet,
 
-    /// <summary>Wheels stay out of water, trees and houses, and off steep land. They like a road much more than feet do.</summary>
+    /// <summary>Wheels stay out of water, trees and houses, and off steep land. They like a road much more than feet do.
+    /// People wade through a canal, but wheels need a bridge: a road over it.</summary>
     Wheels,
 }
 
@@ -23,6 +24,9 @@ internal sealed class CostMap
     private const int Road = 6;
     private const int Crop = 16;
     private const int Ford = 26;
+
+    /// <summary>Down into the water of a canal and up again. A road over it is a bridge.</summary>
+    private const int Ditch = 30;
 
     // For the wheels: soft grass, and the steepest land, in millimetres from the lowest corner of a cell to the highest one.
     public const int Rolling = 14;
@@ -142,7 +146,11 @@ internal sealed class CostMap
             if (building.Kind.Open)
             {
                 var road = Index(building.Entrance);
-                next[road] = world.Has<Site>(entity) ? next[road] : (byte)Road;
+                next[road] = world.Has<Site>(entity) ? next[road]
+                    : building.Type == BuildingType.Road ? (byte)Road
+                    : next[road] == Road ? next[road]
+                    : _travel == Travel.Wheels ? (byte)0
+                    : (byte)Math.Max(next[road], (byte)Ditch);
                 continue;
             }
             if (!Construction.IsClear(world, entity))

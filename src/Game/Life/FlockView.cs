@@ -66,9 +66,9 @@ internal sealed partial class FlockView(GameClock clock, LandView land, CityView
 
         // Wool goes in one cut and comes back slowly, but never in one picture.
         look.Bare = look.Bare < 0 ? bare : Mathf.MoveToward(look.Bare, bare, step);
-        var place = new Vector3(sheep.At.X, land.HeightAt(sheep.At.X, sheep.At.Y), sheep.At.Y);
+        var place = new Vector3(sheep.At.X, land.FloorAt(sheep.At.X, sheep.At.Y), sheep.At.Y);
         var way = new Vector3(sheep.Ahead.X, 0, sheep.Ahead.Y);
-        way.Y = (land.HeightAt(place.X + way.X, place.Z + way.Z) - place.Y) * 0.8f;
+        way.Y = (land.FloorAt(place.X + way.X, place.Z + way.Z) - place.Y) * 0.8f;
         place.Y = group.Pen.Covers(sheep.At) ? Mathf.Max(place.Y, group.Floor) : place.Y;
         var chew = look.Down * 0.05f * Mathf.Sin((look.Beat * 2) + number);
         var share = Mathf.Clamp(sheep.Speed / 1.6f, 0, 1.15f);

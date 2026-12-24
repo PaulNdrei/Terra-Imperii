@@ -91,26 +91,41 @@ public sealed class TransportSystem(Ways ways) : ISystem
         Ownership.Give(world, entity, city);
     }
 
-    // A house can go up where a cart stands. People pull it out through the door, so nothing is lost.
+    // A house can go up where a cart stands. People pull it out through the door, so nothing is lost. They also pull it out
+    // of a new canal.
     private void MakeRoom(World world, Entity entity, Carrier carrier)
     {
         var wheels = world.Get<Position>(entity);
-        if (ways.Cost(world, Cell.Of(carrier.Poles)) > 0 && ways.Cost(world, Cell.Of(wheels)) > 0)
+        var roads = ways.For(carrier.Kind.Travel);
+        if (roads.Cost(world, Cell.Of(carrier.Poles)) > 0 && roads.Cost(world, Cell.Of(wheels)) > 0)
         {
             return;
         }
         foreach (var (_, building) in world.All<Building>())
         {
-            if (building.Kind.Open || (!building.Covers(Cell.Of(carrier.Poles)) && !building.Covers(Cell.Of(wheels))))
+            if (building.Type == BuildingType.Road || (!building.Covers(Cell.Of(carrier.Poles)) && !building.Covers(Cell.Of(wheels))))
             {
                 continue;
             }
             var (door, outside) = (building.Door, building.Entrance);
-            var goal = new Cell((2 * outside.C) - door.C, (2 * outside.R) - door.R).Center;
+            var goal = building.Kind.Open ? Beside(world, roads, Cell.Of(carrier.Poles))?.Center : new Cell((2 * outside.C) - door.C, (2 * outside.R) - door.R).Center;
+            if (goal is null)
+            {
+                return;
+            }
             var poles = Hitch.Toward(carrier.Poles, goal, Push);
             world.Set(entity, Hitch.Follow(wheels, poles, carrier.Kind.Pole));
             world.Set(entity, carrier with { Poles = poles });
             return;
         }
+    }
+
+    // The nearest cell with free ground on all sides. So the wheels are free too when the poles are there.
+    private static Cell? Beside(World world, Ways roads, Cell from)
+    {
+        const int far = 3;
+        var around = Enumerable.Range(0, ((2 * far) + 1) * ((2 * far) + 1)).Select(i => new Cell(from.C + (i % ((2 * far) + 1)) - far, from.R + (i / ((2 * far) + 1)) - far));
+        return around.Where(cell => Enumerable.Range(0, 9).All(i => roads.Cost(world, new(cell.C + (i % 3) - 1, cell.R + (i / 3) - 1)) > 0))
+            .OrderBy(cell => CostMap.Straight(from, cell)).Cast<Cell?>().FirstOrDefault();
     }
 }

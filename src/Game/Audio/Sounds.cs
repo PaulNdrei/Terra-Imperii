@@ -4,7 +4,7 @@ using Terra.Play.Hearing;
 namespace Terra.Game.Audio;
 
 /// <summary>
-/// Plays the sounds. Any code can call it: `Sounds.Play(Sound.HornWarning)` for the whole screen, or
+/// Plays the sounds. Any code can call it: `Sounds.Play(Sound.Achievement)` for the whole screen, or
 /// `Sounds.PlayAt(Sound.Axe, place)` for a place in the world. It stays silent during a capture.
 /// </summary>
 public sealed partial class Sounds : Node

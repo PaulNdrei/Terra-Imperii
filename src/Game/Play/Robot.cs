@@ -185,7 +185,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "born" => CityLog.Of(world).Born >= number,
             "left" => CityLog.Of(world).Left >= number,
             "near" => play.Camera.Target.DistanceTo(Ground(parts[1])) < number,
-            "hint" => play.Hints.Current == number,
             "site" => Count(world.Has<Site>) >= number,
             "down" => Count(world.Has<Demolition>) is var down && (number == 0 ? down == 0 : down >= number),
             "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
@@ -193,7 +192,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "workers" => world.Ours<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
             "steady" => _jumps == 0,
             "clear" => _heads == 0,
-            _ when (InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            _ when (InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Plate(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -281,8 +280,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Door(world.Ours<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
             case "ripe":
                 return Ripe();
-            case "quarry":
-                return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
+            case "quarry" or "bank":
+                return Nature(parts, middle);
             case "place":
                 // The nearest place where a building fits, such as `place:WoodCamp:-20,14`.
                 var wish = Pair(parts[2]);

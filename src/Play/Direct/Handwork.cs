@@ -198,7 +198,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         }
         else if (world.TryGet<Plot>(thing, out var plot))
         {
-            var isRipe = plot.Stage(world.Now) == PlotStage.Ripe;
+            var isRipe = plot.Stage(world) == PlotStage.Ripe;
             var deed = isRipe ? Deed.Harvest : Deed.Sow;
             Offer(Act.Work(deed, thing), WithTool($"hand.{deed}", BuildingType.Farm), isRipe || plot.IsBare ? null : texts["hand.grows"]);
         }

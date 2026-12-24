@@ -57,7 +57,6 @@ enum Terra.Sim.Actions.Deed
   Herd
   Kindle
   Learn
-  LetGo
   Put
   Shear
   Sleep
@@ -65,7 +64,6 @@ enum Terra.Sim.Actions.Deed
   Stride
   Strike
   Take
-  TakePoles
   Teach
   Train
   Wait
@@ -88,6 +86,7 @@ record Terra.Sim.Buildings.Building
 enum Terra.Sim.Buildings.BuildingType
   Bakery
   BrickHouse
+  Canal
   Farm
   Hut
   Market
@@ -195,6 +194,7 @@ record Terra.Sim.Core.Position
   Z Number
 enum Terra.Sim.Core.Refusal
   BlocksAnEntrance
+  CanalNeedsWater
   FieldInParts
   Gone
   GoodsInTheWay
@@ -227,6 +227,7 @@ enum Terra.Sim.Core.Refusal
   TreesInTheWay
   UnderControl
   Water
+  WaterCannotClimb
   WrongPlace
 record Terra.Sim.Core.WorkDone
   Amount Number
@@ -461,7 +462,9 @@ record Terra.Sim.Farming.Field
 record Terra.Sim.Farming.Plot
   Farm Number
   Fertility Number
+  Kept Number
   SownAt Number
+  Water Number
 record Terra.Sim.Forests.Falling
   AlongX Number
   AlongZ Number
@@ -469,7 +472,6 @@ record Terra.Sim.Forests.Falling
 record Terra.Sim.Forests.Laid
   AlongX Number
   AlongZ Number
-record Terra.Sim.Forests.Rotten
 record Terra.Sim.Forests.Sapling
   Kind Name Terra.Sim.Terrain.TreeKind
   Since Number
@@ -669,6 +671,8 @@ enum Terra.Sim.Notices.NoticeKind
   DiedOfThirst
   DoorsClosed
   DoorsOpened
+  DryFields
+  DryYear
   FamilyCame
   FamilyLeft
   FewClothes
@@ -729,6 +733,8 @@ record Terra.Sim.Orders.PlaceBuilding
   Row Number
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
+record Terra.Sim.Orders.PlaceCanal
+  Cells Thing Terra.Sim.Terrain.CellList
 record Terra.Sim.Orders.PlaceFarm
   Column Number
   Field Thing Terra.Sim.Terrain.CellList
@@ -770,9 +776,6 @@ record Terra.Sim.Paths.OldCost
   Cell Number
 record Terra.Sim.Paths.OldCosts
   _cells List Thing Terra.Sim.Paths.OldCost
-enum Terra.Sim.Paths.Travel
-  Feet
-  Wheels
 record Terra.Sim.Paths.WayNews
   Costs Thing Terra.Sim.Paths.OldCosts
   Tick Number
@@ -835,25 +838,24 @@ record Terra.Sim.Trails.WornGround
 record Terra.Sim.Trails.WornPatch
   Number Number
   Wear Numbers
-record Terra.Sim.Transport.Carrier
-  Amount Number
-  Home Number
-  Leader Number
-  Load Name Terra.Sim.Goods.Good
-  Poles Thing Terra.Sim.Core.Position
-  Type Name Terra.Sim.Transport.CarrierType
-record Terra.Sim.Transport.CarrierKind
-  Eats Name Terra.Sim.Goods.Good
-  Loads Number
-  Pace Number
-  Pole Number
-  Puller Name Terra.Sim.Transport.Puller
-  Rest Name Terra.Sim.Buildings.BuildingType
-  Travel Name Terra.Sim.Paths.Travel
-enum Terra.Sim.Transport.CarrierType
-  HandCart
-enum Terra.Sim.Transport.Puller
-  Person
+record Terra.Sim.Water.Channel
+  HasWater Number
+  Level Number
+record Terra.Sim.Water.Climate
+  Autumn Number
+  DryYears Number
+  Seed Number
+  Spring Number
+  Summer Number
+  Winter Number
+enum Terra.Sim.Water.Filling
+  Always
+  Flow
+record Terra.Sim.Water.WaterPlaceKind
+  Filling Name Terra.Sim.Water.Filling
+  Full Number
+  Reach Number
+record Terra.Sim.Work.BareCamp
 record Terra.Sim.Work.Controlled
 enum Terra.Sim.Work.Effort
   Less
@@ -861,7 +863,6 @@ enum Terra.Sim.Work.Effort
   Normal
 record Terra.Sim.Work.Errand
   Amount Number
-  By Number
   From Number
   Good Name Terra.Sim.Goods.Good
   Kind Name Terra.Sim.Work.ErrandKind
@@ -878,7 +879,6 @@ enum Terra.Sim.Work.ErrandKind
   Haul
   Herd
   Learn
-  Park
   Sleep
   Sow
   Train

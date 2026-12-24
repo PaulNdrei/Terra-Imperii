@@ -7,6 +7,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -15,7 +16,8 @@ namespace Terra.Sim.Tests;
 // A small flat land that a test fills by hand. It is much faster than a real map.
 internal sealed class SmallTown
 {
-    public SmallTown(int size = 64, Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null, bool hasKnowledge = false)
+    public SmallTown(int size = 64, Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null, bool hasKnowledge = false,
+        Climate? climate = null)
     {
         World = new World(1, GameRules.Systems(hasKnowledge));
         var count = (size + 1) * (size + 1);
@@ -31,7 +33,21 @@ internal sealed class SmallTown
             heights[i] = isWet ? 3_000 : height?.Invoke(c, r) ?? 5_000;
             water[i] = isWet ? 4_900 : Land.NoWater;
         }
-        World.Set(World.Create(), new Land(size, size, new Position(size * 1000, size * 1000), heights, water, grounds, fresh));
+        if (climate != null)
+        {
+            // Only a town with its own rain asks how far the river is. In all others, each field has enough water.
+            var wet = Enumerable.Range(0, count).Where(i => grounds[i] == Ground.River).Select(i => (C: i % (size + 1), R: i / (size + 1))).ToArray();
+            for (var i = 0; i < count; i++)
+            {
+                fresh[i] = wet.Length == 0 ? 1_000_000 : wet.Min(at => Math.Max(Math.Abs(at.C - (i % (size + 1))), Math.Abs(at.R - (i / (size + 1))))) * Land.CellSize;
+            }
+        }
+        var land = World.Create();
+        if (climate != null)
+        {
+            World.Set(land, climate);
+        }
+        World.Set(land, new Land(size, size, new Position(size * 1000, size * 1000), heights, water, grounds, fresh));
     }
 
     public World World { get; }

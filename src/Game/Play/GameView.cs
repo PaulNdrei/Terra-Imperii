@@ -5,6 +5,7 @@ using Terra.Game.Borders;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Game.Falls;
+using Terra.Game.Water;
 using Terra.Game.Farms;
 using Terra.Game.Goods;
 using Terra.Game.Interface;
@@ -20,10 +21,12 @@ using Terra.Game.Transport;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Play.Orders;
+using Terra.Play.Sight;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim;
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
@@ -35,15 +38,16 @@ namespace Terra.Game.Play;
 /// The living city: it runs the rules beside the picture, and draws the buildings, the fields, the goods and the
 /// people. Add it after the land and the camera.
 /// </summary>
-public sealed partial class GameView(Start start, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
+public sealed partial class GameView(Start start, Veil? veil, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
 {
     private readonly SimWorld world = start.World;
 
     // A video has a fixed time for each picture, so the rules must wait for the pictures.
-    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed, start.Turns);
+    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed, start.Turns, veil);
 
     private CityView _city = null!;
     private FarmsView _farms = null!;
+    private CanalView _canals = null!;
     private RoadView _roads = null!;
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
@@ -76,6 +80,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         AddChild(_city = new CityView(world, land, paints));
         AddChild(_farms = new FarmsView(world, land, paints));
         AddChild(_roads = new RoadView(world, land, paints));
+        AddChild(_canals = new CanalView(world, land, paints));
         AddChild(_goods = new GoodsView(world, land, _city, paints));
         AddChild(_smoke = new HearthSmoke(world, _city));
         AddChild(new FlockView(_clock, land, _city));
@@ -103,9 +108,11 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _city.Covered += land.ClearPlants;
         _farms.Covered += land.ClearPlants;
         _roads.Covered += land.ClearPlants;
+        _canals.Covered += land.ClearPlants;
         _city.Covered += life.LeaveTo;
         _farms.Covered += life.LeaveTo;
         _roads.Covered += life.LeaveTo;
+        _canals.Covered += life.LeaveTo;
         life.Watch(_people.Figures);
         AddChild(new FallsView(_clock, land, life, paints));
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
@@ -135,6 +142,14 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         var placer = new Placer(_play, land, paints);
         var marks = new Marks(_play, land, _people, _carts);
         AddChild(placer);
+        var petals = new Petals(land);
+        AddChild(petals);
+        _play.Granted += place =>
+        {
+            Moments.Moments.Show(Moment.GoodNews, new(place.X, land.SurfaceAt(place.X, place.Y), place.Y));
+            petals.Fall(place);
+            _people.Feast.Begin(place);
+        };
         _play.Turned += turn => placer.Turn = turn;
         AddChild(marks);
         AddChild(new StoneGuide(_play, land));
@@ -184,8 +199,9 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _city.Speed = _clock.IsPaused ? 0 : _clock.Speed;
         _direct.Move(delta);
         _people.Show(delta);
-        _carts.Show((float)delta);
+        _carts.Show((float)delta, _clock.IsPaused ? 0 : _clock.Speed);
         _direct.Look(delta);
+        land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
         _waders.Show(_people.Figures, _clock.IsPaused ? 0 : (float)delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {
@@ -252,6 +268,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _city.Follow();
         _farms.Follow();
         _roads.Follow();
+        _canals.Follow();
         _goods.Follow();
         _lamps.Follow();
         _smoke.Follow();

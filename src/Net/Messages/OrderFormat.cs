@@ -90,6 +90,10 @@ internal static class OrderFormat
             case ChooseEffort choose:
                 Start(to, 20, (int)choose.Type, (int)choose.Effort);
                 break;
+            case PlaceCanal canal:
+                Start(to, 21);
+                Cells(to, canal.Cells);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -120,6 +124,7 @@ internal static class OrderFormat
             18 => new StartDuty(from.Int(), Known<DutyKind>(from), from.Int(), Cells(from)),
             19 => new EndDuty(from.Int()),
             20 => new ChooseEffort(Known<BuildingType>(from), Known<Effort>(from)),
+            21 => new PlaceCanal(Cells(from)),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

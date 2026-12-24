@@ -146,7 +146,9 @@ public sealed class SightSystem : ISystem
         List<KnownBuilding> others = [];
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (view[map.Square(building.Middle)] && Ownership.Of(world, entity) is var owner && owner != city)
+            // Between two looks, the screen shows how the world changes. So the memory of a place that goes out of sight is
+            // from this moment, and not from the look before.
+            if ((view[map.Square(building.Middle)] || map.Sees(building.Middle)) && Ownership.Of(world, entity) is var owner && owner != city)
             {
                 others.Add(new(entity.Id, owner, building, !world.Has<Site>(entity)));
             }

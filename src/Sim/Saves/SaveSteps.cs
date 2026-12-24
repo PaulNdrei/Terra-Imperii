@@ -99,7 +99,14 @@ internal static class SaveSteps
         // 19: the last empty step. The games before it call each unknown name "damaged", so they need a higher number.
         _ => { },
 
-        // 20: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
+        // 20: rain, canals and the water of each plot. An old city keeps the land where every field has enough.
+        save =>
+        {
+            save.AddField("Terra.Sim.Farming.Plot", "Water", _ => 100L);
+            save.AddField("Terra.Sim.Farming.Plot", "Kept", _ => 0L);
+        },
+
+        // 21: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
         saved => saved.AddField("Terra.Sim.Work.Errand", "By", _ => 0L),
     ];
 

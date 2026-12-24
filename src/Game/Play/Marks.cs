@@ -97,7 +97,7 @@ internal sealed partial class Marks : Node3D
         foreach (var id in _play.Selection.Items.Append(Hover).Where(id => id != 0).Distinct())
         {
             var kind = Kind.Of(world, id);
-            if (kind.Thing is Thing.Tree or Thing.Pile or Thing.Stone || kind is { IsBuilt: true, Type: BuildingType.Road })
+            if (kind.Thing is Thing.Tree or Thing.Pile or Thing.Stone || kind is { IsBuilt: true, Type: BuildingType.Road or BuildingType.Canal })
             {
                 var at = world.Get<Position>(new(id));
                 Ring(new(at.X / 1000f, 0, at.Z / 1000f), 1.25f, _play.Selection.Has(id) ? Selected : Hovered);
@@ -150,7 +150,7 @@ internal sealed partial class Marks : Node3D
     // A flat ring that leans as the ground does.
     private Transform3D OnGround(Vector3 place, float radius)
     {
-        var high = Mathf.Max(_land.SurfaceAt(place.X, place.Z), place.Y);
+        var high = Mathf.Max(_land.WaterAround(place.X, place.Z), Mathf.Max(_land.FloorAt(place.X, place.Z), place.Y));
         var (east, south) = (
             _land.SurfaceAt(place.X + 0.7f, place.Z) - _land.SurfaceAt(place.X - 0.7f, place.Z),
             _land.SurfaceAt(place.X, place.Z + 0.7f) - _land.SurfaceAt(place.X, place.Z - 0.7f));

@@ -64,7 +64,7 @@ public sealed class TownTests
             var before = world.All<Plot>();
             world.Tick();
             harvested += before.Where((plot, index) => !plot.Component.IsBare && world.All<Plot>()[index].Component.IsBare).Count();
-            ripe = Math.Max(ripe, before.Count(plot => plot.Component.Stage(world.Now) == PlotStage.Ripe));
+            ripe = Math.Max(ripe, before.Count(plot => plot.Component.Stage(world) == PlotStage.Ripe));
             if (i % 50 != 0)
             {
                 continue;

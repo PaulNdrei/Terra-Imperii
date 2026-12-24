@@ -29,11 +29,13 @@ internal sealed partial class CartsView : Node3D
     private readonly ArrayMesh _wheel = CartMesh.Wheel();
     private readonly Dictionary<int, Cart> _carts = [];
     private readonly Appearance _near = new(Range);
+    private readonly StrangerFade _strangers;
     private float _shown = 1;
 
     public CartsView(GameClock clock, LandView land, PeopleView people, Paints paints)
     {
         (_clock, _land, _people, _paints) = (clock, land, people, paints);
+        _strangers = new(clock.Shown);
         AddChild(new WarmUp(
             new MeshInstance3D { Mesh = _wheel, MaterialOverride = paints.Solid }, new MeshInstance3D { Mesh = _wheel, MaterialOverride = paints.Fading }));
     }
@@ -43,11 +45,13 @@ internal sealed partial class CartsView : Node3D
     {
     }
 
-    /// <summary>The carts of this picture, for the pointer and the marks.</summary>
-    public IEnumerable<(int Id, Transform3D Place)> Places => _carts.Select(item => (item.Key, item.Value.Place));
+    /// <summary>The carts that the player can choose now, for the pointer and the marks.</summary>
+    public IEnumerable<(int Id, Transform3D Place)> Places => _carts.Where(item => item.Value.Shown >= 1).Select(item => (item.Key, item.Value.Place));
 
     /// <summary>Call it after the people have their places.</summary>
-    public void Show(float delta)
+    /// <param name="delta">The time of the picture.</param>
+    /// <param name="speed">How fast the time of the game goes, or 0 in a pause.</param>
+    public void Show(float delta, int speed)
     {
         var world = _clock.Shown;
         Fade(delta);
@@ -60,12 +64,15 @@ internal sealed partial class CartsView : Node3D
                 Paint(cart);
             }
             var (wheels, poles) = PlaceOf(entity, carrier);
-            cart.Move(CartPose.On(wheels, poles, _land.HeightAt));
-            if (cart.Load(carrier, entity.Id, Culture.OfThing(world, entity)))
+            cart.Move(CartPose.On(wheels, poles, _land.FloorAt));
+            var before = cart.Shown;
+            cart.Shown = _strangers.Of(world, entity, before, delta * speed);
+            if (cart.Load(carrier, entity.Id, Culture.OfThing(world, entity)) || cart.Shown != before)
             {
                 Paint(cart);
             }
         }
+        _strangers.EndPicture();
         foreach (var gone in _carts.Keys.Where(id => !world.Has<Carrier>(new(id))).ToArray())
         {
             _carts[gone].Node.QueueFree();
@@ -107,10 +114,12 @@ internal sealed partial class CartsView : Node3D
 
     private void Paint(Cart cart)
     {
+        var shown = Mathf.Min(_shown, cart.Shown);
+        cart.Node.Visible = shown > 0;
         foreach (var part in cart.Node.GetChildren().OfType<GeometryInstance3D>())
         {
-            part.MaterialOverride = _shown < 1 ? _paints.Fading : _paints.Solid;
-            part.SetInstanceShaderParameter("shown", _shown);
+            part.MaterialOverride = shown < 1 ? _paints.Fading : _paints.Solid;
+            part.SetInstanceShaderParameter("shown", shown);
         }
     }
 
@@ -137,6 +146,9 @@ internal sealed partial class CartsView : Node3D
         public Node3D Node { get; } = new();
 
         public Transform3D Place { get; private set; }
+
+        /// <summary>How much the city sees of it, from 0 to 1.</summary>
+        public float Shown { get; set; }
 
         public void Move(Transform3D place)
         {

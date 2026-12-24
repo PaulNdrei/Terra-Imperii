@@ -33,18 +33,18 @@ internal sealed partial class SelectionPanel
         {
             return Passer(id);
         }
-        var city = World.CityName(id);
+        string City() => NeighborNews.CityOf(World, Texts, id);
         if (kind.IsPerson)
         {
-            return Card(Portrait(id), () => Texts["of", PersonWords.Name(World, Texts, id), city], () => World.Has<Citizen>(new(id)) ? PersonWords.Doing(World, Texts, id) : "");
+            return Card(Portrait(id), () => Texts["of", PersonWords.Name(World, Texts, id), City()], () => World.Has<Citizen>(new(id)) ? PersonWords.Doing(World, Texts, id) : "");
         }
         if (kind.Thing == Thing.Cart)
         {
-            return Card(_studio.OfCart(), () => World.Has<Carrier>(new(id)) ? CartWords.Name(World, Texts, id) : "", () => Texts["foreign.building", city]);
+            return Card(_studio.OfCart(), () => World.Has<Carrier>(new(id)) ? CartWords.Name(World, Texts, id) : "", () => Texts["foreign.building", City()]);
         }
         return kind.IsBuilt
-            ? ForeignBuilding(World.Get<Building>(new(id)), city)
-            : Card(_studio.Of(World.Get<Pile>(new(id)).Good, Culture.OfThing(World, new(id))), () => Texts["pile"], () => Texts["foreign.building", city]);
+            ? ForeignBuilding(World.Get<Building>(new(id)), City())
+            : Card(_studio.Of(World.Get<Pile>(new(id)).Good, Culture.OfThing(World, new(id))), () => Texts["pile"], () => Texts["foreign.building", City()]);
     }
 
     private HBoxContainer Cart(int id)
@@ -64,7 +64,8 @@ internal sealed partial class SelectionPanel
 
     // Their house has their picture and their word. A group and the messenger use the same name.
     private HBoxContainer ForeignBuilding(Building building, string city) =>
-        Card(_studio.Of(building), () => BuildingWords.Name(World, Texts, building), () => Texts["foreign.building", city]);
+        Card(_studio.Of(building), () => BuildingWords.Name(World, Texts, building), () => NeighborNews.Age(_play.Whole, Texts, building.Middle) is { } age
+            ? $"{Texts["foreign.building", city]} {age}." : Texts["foreign.building", city]);
 
     private VBoxContainer Messenger(int id)
     {

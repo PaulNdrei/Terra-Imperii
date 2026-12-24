@@ -19,6 +19,9 @@ internal sealed partial class LandMap : PanelContainer
     private const int MarkPixels = 192;
     private const float MarkSide = 44;
 
+    // The part of the sheet that the first people see.
+    private const float KnownPart = 0.08f;
+
     // A player who types a number does not want a land for each digit.
     private const double Patience = 0.3;
 
@@ -32,6 +35,8 @@ internal sealed partial class LandMap : PanelContainer
     private readonly Dictionary<(Color Color, MapStyle Style), Texture2D?> _markPictures = [];
     private readonly TextureRect _before = Sheet();
     private readonly TextureRect _picture = Sheet();
+    private readonly ShaderMaterial _coverBefore = Cover();
+    private readonly ShaderMaterial _cover = Cover();
     private readonly Control _marks;
     private readonly Texts _texts;
     private readonly Func<GameChoices> _wish;
@@ -58,6 +63,7 @@ internal sealed partial class LandMap : PanelContainer
         AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
         _marks = Style.Quiet(new Control());
         _marks.Draw += DrawMarks;
+        (_before.Material, _picture.Material) = (_coverBefore, _cover);
         AddChild(_before);
         AddChild(_picture);
         AddChild(_marks);
@@ -138,8 +144,28 @@ internal sealed partial class LandMap : PanelContainer
         }
     }
 
-    /// <summary>The neighbor came or went.</summary>
-    public void Refresh() => _marks.QueueRedraw();
+    /// <summary>The neighbor came or went, or the player chose another view.</summary>
+    public void Refresh()
+    {
+        _marks.QueueRedraw();
+        CoverUnknown();
+    }
+
+    private static ShaderMaterial Cover()
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Saves/unknown_land.gdshader") };
+        material.SetShaderParameter("rim", (float)LandDrawing.Rim);
+        return material;
+    }
+
+    // On a map to explore, the player knows only the land around the first huts. All land stays covered until that place
+    // is ready.
+    private void CoverUnknown()
+    {
+        var land = _shown is { } shown ? _lands.GetValueOrDefault(shown.Land) : null;
+        _cover.SetShaderParameter("paper", new Color(LandDrawing.PaperOf(_shown?.Style ?? Hand)));
+        _cover.SetShaderParameter("known", _wish().Vision.IsMapKnown ? new Vector3(0, 0, -1) : land is null ? Vector3.Zero : new Vector3((float)land.Mine.East, (float)land.Mine.South, KnownPart));
+    }
 
     // The new sheet comes over the old one. A quick player waits for the end of the last change, so nothing jumps.
     private void Show((Key Land, MapStyle Style) key, Texture2D texture)
@@ -151,10 +177,15 @@ internal sealed partial class LandMap : PanelContainer
         if (_picture.Texture is not null)
         {
             (_before.Texture, _before.Modulate) = (_picture.Texture, _picture.Modulate);
+            foreach (var part in (StringName[])["paper", "known"])
+            {
+                _coverBefore.SetShaderParameter(part, _cover.GetShaderParameter(part));
+            }
         }
         // The marks stay when only the style is another one.
         _marks.Modulate = _shown?.Land == key.Land ? _marks.Modulate : Colors.Transparent;
         (_picture.Texture, _picture.Modulate, _shown) = (texture, Colors.Transparent, key);
+        CoverUnknown();
         _marks.QueueRedraw();
     }
 
@@ -244,7 +275,8 @@ internal sealed partial class LandMap : PanelContainer
             [.. cities.Select(city => (city.Spot.East * side, city.Spot.South * side, Math.Ceiling((double)Style.Title.GetStringSize(city.Name, HorizontalAlignment.Left, -1, Letters).X) + (2 * Outline)))],
             side,
             land.Drawing.Room);
-        var shown = cities.Zip(places).Take(_wish().Neighbor is null ? 1 : cities.Count).ToArray();
+        // Our people do not know yet where the others live, so only absolute vision shows it.
+        var shown = cities.Zip(places).Take(_wish() is { Neighbor: not null, Vision.IsAbsolute: true } ? cities.Count : 1).ToArray();
         foreach (var (city, place) in shown)
         {
             if (place.IsBeside)

@@ -9,6 +9,6 @@ public enum MapStyle : byte
     /// <summary>Thin paint on papyrus: lines of ink follow the coast far into a pale sea, and a running wave goes around.</summary>
     Papyrus,
 
-    /// <summary>Brown ink on parchment with only a breath of color, and a scale around it. No people uses it yet: it waits for the map of the known land (#162).</summary>
+    /// <summary>Brown ink on parchment with only a breath of color, and a scale around it. No people uses it yet: it waits for the map of the explored land (#278).</summary>
     Ink,
 }

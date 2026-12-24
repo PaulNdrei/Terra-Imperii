@@ -80,9 +80,11 @@ internal abstract partial class MenuLayer
                 cards.Skip(1).ToList().ForEach(card => card.Picture = LandMap.TextureOf(LandMap.Opened(RealPlaces.PictureOf(card.Place, map.Hand))));
             }
             // The first card is the new land. The map draws it, so its picture can come later.
-            if (map.TryCardOf(GameChoices.Land(MapOf(number.Text)), out var card))
+            // On a map to explore, it would tell what the large one hides. The cards of the real Earth keep theirs: everybody can know it.
+            var isKnown = Choices().Vision.IsMapKnown;
+            if (map.TryCardOf(GameChoices.Land(MapOf(number.Text)), out var card) || !isKnown)
             {
-                cards[0].Picture = card;
+                cards[0].Picture = isKnown ? card : null;
             }
             map.Refresh();
             foreach (var row in rows)

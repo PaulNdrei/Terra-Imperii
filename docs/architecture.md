@@ -115,9 +115,9 @@ To add a choice:
 The rules read a good from its row, and a test names each place that is missing. A rule about one special thing still names it, such as the fire and its wood.
 
 1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the weight, the price, how much it feeds, the mood of the meal, how homes keep it, which peoples grow it, and if people wear it or fight with it. A meal with a new mood needs a `MoodCause` in `Sim/Moods/Mood.cs` and its `mood.*` words. A weapon needs its numbers in `Sim/Combat/Weapons.cs`. `test/unit/Goods` adds such a row and plays with it.
-2. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`, and `life.chart.*` for food. A people can have another word, such as `good.Bread@Egypt`.
+2. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`, and `life.chart.*` for food. A people can have another word, such as `good.Bread@Egypt` in its own file `en/egypt.json`.
 3. `Game/Goods/GoodLooks.cs`: its row, with the form, the pile, the load of a person, the sound and the picture of the buttons. A people can have its own row.
-4. `Game/Goods/StockPlaces.cs`: its forms, and its place in each model that keeps it.
+4. Each model of a building that keeps it needs a marker with its form, such as `StockBread_4x2x2` (`art/buildings/AGENTS.md`).
 
 A people whose crop is not grain also needs its own words for the sentences that name grain, such as `about.Farm@Egypt`. `CivilizationKinds.CropWords` lists them, and each missing one is a gap of that people. Its field still looks like grain, because `Game/Farms/FieldView.cs` and `crop.gdshader` have only one form. It also needs its own way to bread. The mill takes only grain (`Sim/Buildings/BuildingKinds.cs`).
 
@@ -127,7 +127,9 @@ The rules ask for a work, such as "a store", and never for a Roman store. So the
 
 1. `Sim/Civilizations/Civilization.cs`: the name, at the end.
 2. `Sim/Civilizations/Peoples/<Name>.cs`: the list of what they build, the names of their towns, and their book: what they learn and how. See "Add a piece of knowledge". Add its line to `PeopleKinds`. A building that is not in the list does not exist for them.
-3. `Play/Civilizations`: one definition for the look and the words, and the list of its gaps.
+3. `Play/Civilizations`: one definition for the look and the names, and the list of its gaps.
+4. `Play/Words/en/<name>.json` and `es/<name>.json`: its words. `Texts.Load` joins them with the shared ones.
+5. The markers in each model: where its goods, beds and seats are. `StockPlaces` and `HomePlaces` in `Game` read them.
 
 Three rules keep the systems few:
 
@@ -153,7 +155,7 @@ To see all places, search for `BuildingType.Bakery`.
 1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A workplace that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
 2. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
 3. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
-4. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. A home also needs its places in `Game/Buildings/HomePlaces.cs` \*. Add it to `STREET` in `preview.py` \*.
+4. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. It needs a marker for each good that it keeps, and a home also for its mats, seats and smoke (`art/buildings/AGENTS.md`). Add it to `STREET` in `preview.py` \*.
 5. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 
 6. If the city must learn it first: `Opens` in a row of `PieceKinds`. See the next part.
@@ -164,13 +166,20 @@ To see all places, search for `BuildingType.Bakery`.
 2. `Sim/Knowledge/PieceKinds.cs`: what it gives, in one row for all peoples. `Opens = BuildingType.Market` opens the market of each people. `Opens = new(BuildingType.Temple, Civilization.Rome)` also says who invented it. A people with this piece in its own book builds its own temple. A city that heard of it from others builds the Roman one. So peoples can share bricks and the arch, and a building opens with any of its pieces.
 3. The book of each people that can find it alone, such as `Sim/Knowledge/RomanBook.cs`: how they learn it. `Lessons` must not be 0, because the school is the only way that each city has. The row also says what the piece needs, and which work or trade teaches it.
 4. A new kind of gain: `Gain` in `Piece.cs`, `Gains.Shown` (the number that the player reads), and the rule that uses it. For a kind of work, `Gains.OfWork` is that rule. `Gains.IsFor` says which peoples have a use for it. Its text is `gain.<Name>` in `en.json` and `es.json`.
-5. `Play/Words/en.json` and `es.json`: its name, such as `piece.Mortar`, and `learned.<People>.<Type>` for the building of one people. The rest of its text comes from the table (`Play/Knowledge/KnowledgeWords.cs`).
+5. `Play/Words/en.json` and `es.json`: its name, such as `piece.Mortar`. The files of a people, such as `en/rome.json`, have `learned.<People>.<Type>` for its building. The rest of its text comes from the table (`Play/Knowledge/KnowledgeWords.cs`).
 
 A piece that is not in the book of a people comes to it only by trade. Then it has the row of the people that it comes from: `Books.Row` finds it. So a piece that another people lacks needs `TradeDays`, and so does each piece on the way to it. `BookTests` checks this, and it also refuses a row that gives nothing to its people.
 
 **A learned building** is a `Design`: a type and the people whose building it is. Ask `BuildingWords.Name` for its name and `Culture.Plan` for the building. The city keeps its own building of the same type, and the learned one is on the third page of the menu. An order has the people in `Builders`. The own people and null mean the same: the own way.
 
 Tests need the feature on: `new SmallTown(hasKnowledge: true)`.
+
+## Add a wish of the people
+
+`Play/Wishes` finds what comes after the goals. A wish changes nothing in the world, so it is not a rule, and the save keeps only its key in the header.
+
+1. `Play/Wishes/PeopleWishes.cs`: a row in `Kinds` (the building, the reason of the mood that it gives, and how many homes must ask), its line in `Has` and in `Helps`. The search asks `Placement.Check`, so a people never wishes for a building that it does not know.
+2. `Play/Words/en.json` and `es.json`: `wish.<building>`, `.words` and `.thanks`. `PeopleWishTests` names a missing one.
 
 ## Add an achievement
 

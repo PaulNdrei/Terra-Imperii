@@ -17,17 +17,11 @@ internal static class CityLook
     /// <summary>The definition, with the Roman thing in each gap.</summary>
     public static CivilizationKind Kind { get; private set; } = CivilizationKinds.Filled(Civilization.Rome);
 
-    public static Sound GoodNews => Kind.Horn switch
-    {
-        Horn.Cornu => Sound.HornGoodNews,
-        _ => throw new NotSupportedException($"{Kind.Horn} has no sound."),
-    };
+    /// <summary>The horn of the city tells good news.</summary>
+    public static Sound GoodNews => new($"{Kind.Horn}-good-news");
 
-    public static Sound Warning => Kind.Horn switch
-    {
-        Horn.Cornu => Sound.HornWarning,
-        _ => throw new NotSupportedException($"{Kind.Horn} has no sound."),
-    };
+    /// <summary>The horn of the city tells danger.</summary>
+    public static Sound Warning => new($"{Kind.Horn}-warning");
 
     /// <summary>Call it before the first panel, because a panel keeps its words and its colors.</summary>
     public static void Begin(SimWorld world)

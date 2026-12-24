@@ -96,7 +96,7 @@ internal sealed partial class GoodsView : Node3D
                 {
                     var look = GoodLooks.Of(good, builders);
                     var (first, firstPost) = (_values[(look, isTheirs)].Count, _posts.Count);
-                    var shelf = StockPlaces.Of(view.Model.Rooms, builders, good, isSite);
+                    var shelf = view.Model.Stock.Of(good, isSite);
                     var amount = Math.Min(stock.Held[good], shelf.Most(look));
                     if (shelf.OnGround)
                     {

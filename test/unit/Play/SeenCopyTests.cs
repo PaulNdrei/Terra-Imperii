@@ -112,4 +112,18 @@ public sealed class SeenCopyTests
         Assert.Equal(isSeen, copies[0]);
         Assert.True(copies[1]);
     }
+
+    [Fact]
+    public void AFarThingWithAShadowStaysInThePicture()
+    {
+        // No shadow is visible beyond z = 50, but the rock itself is.
+        var space = new ViewSpace(Walls, [new Vector4(0, 0, 1, 50)], Vector3.UnitY);
+        var (rock, shadow) = (new SeenCopies([new(0, 0, 100)], Around), new SeenCopies([new(0, 0, 100)], Around));
+
+        rock.Follow(space.Both, Vector3.Zero, Farthest);
+        shadow.Follow(space.Shadows, Vector3.Zero, Farthest);
+
+        Assert.True(rock[0]);
+        Assert.False(shadow[0]);
+    }
 }

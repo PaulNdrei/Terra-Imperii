@@ -25,6 +25,7 @@ internal sealed partial class DetailCopies : Node3D
     private readonly DetailShape[][] _details;
     private readonly DetailGroup _group;
     private readonly SeenCopies _seen;
+    private readonly bool _isShadow;
     private readonly bool _hasShadow;
     private readonly float _farthest;
     private readonly Aabb _box;
@@ -47,7 +48,9 @@ internal sealed partial class DetailCopies : Node3D
         _box = Scatter.Around(copies, shape);
         var (up, around) = Scatter.Ball(copies, shape);
         _seen = new([.. copies.Select(copy => new System.Numerics.Vector3(copy.Place.X, copy.Place.Y + up, copy.Place.Z))], around);
-        _hasShadow = details.Any(shapes => shapes.Any(one => one.Shadow != GeometryInstance3D.ShadowCastingSetting.Off));
+        var shadows = details.SelectMany(shapes => shapes).Select(one => one.Shadow).ToHashSet();
+        _isShadow = shadows.SetEquals([GeometryInstance3D.ShadowCastingSetting.ShadowsOnly]);
+        _hasShadow = !shadows.SetEquals([GeometryInstance3D.ShadowCastingSetting.Off]);
         _farthest = cheap == 0 ? float.NegativeInfinity : limits[(cheap ?? limits.Length) - 1];
         _all = new float[copies.Count * Scatter.Values];
         for (var i = 0; i < copies.Count; i++)
@@ -76,7 +79,7 @@ internal sealed partial class DetailCopies : Node3D
     public void Follow(System.Numerics.Vector3 eye, float now, float reach, ViewSpace space)
     {
         var isOther = _group.Follow(eye, now, reach);
-        isOther |= _seen.Follow(_hasShadow ? space.Shadows : space.Picture, eye, _farthest * reach);
+        isOther |= _seen.Follow(_isShadow ? space.Shadows : _hasShadow ? space.Both : space.Picture, eye, _farthest * reach);
         if (_seen.IsNone && !_isShown)
         {
             // The details of a tile behind the camera change too, but the card needs to know only when somebody sees it.

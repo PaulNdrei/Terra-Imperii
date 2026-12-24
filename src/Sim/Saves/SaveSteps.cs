@@ -62,6 +62,12 @@ internal static class SaveSteps
 
         // 13: a stump, a tree that falls and a young tree. The trees that people cut before left nothing.
         _ => { },
+
+        // 14: the player can choose more or less of a kind of work. In an old city, each choice is normal.
+        _ => { },
+
+        // 15: what the player chose before the game. An old city does not know it.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

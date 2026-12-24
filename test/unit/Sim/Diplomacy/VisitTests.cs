@@ -1,4 +1,5 @@
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Orders;
@@ -25,7 +26,7 @@ public sealed class VisitTests
 
     private static List<string> Year(int seed)
     {
-        var world = NewGame.Create(RealMap.Load("latium"), (ulong)seed, GameRules.Systems(), true);
+        var world = NewGame.Create(GameChoices.At("latium") with { Number = (ulong)seed, Neighbor = Civilization.Rome }, GameRules.Systems());
         var city = world.All<City>().Single().Entity.Id;
 
         // They want no trade and no help, so they come only to talk.

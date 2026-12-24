@@ -244,7 +244,7 @@ public sealed class AchievementTests
     [Fact]
     public void The_city_of_a_neighbor_earns_nothing_for_the_player()
     {
-        var world = NewGame.Create(12, []);
+        var world = NewGame.Create(GameChoices.Land(12), []);
         var before = AchievementKinds.All.Select(kind => kind.Look(world)).ToArray();
         var city = world.Create();
         world.Set(city, new City("Gabii", new(0, 0)));
@@ -275,7 +275,7 @@ public sealed class AchievementTests
     [Fact]
     public void A_new_village_reaches_its_first_three_achievements_with_normal_play()
     {
-        var world = NewGame.Create(12, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(12), GameRules.Systems());
         var start = Cell.Of(world.All<Land>()[0].Component.Start);
         foreach (var type in (BuildingType[])[BuildingType.WoodCamp, BuildingType.Well, BuildingType.Hut, BuildingType.Mill, BuildingType.Bakery])
         {

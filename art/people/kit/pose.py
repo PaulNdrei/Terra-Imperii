@@ -21,6 +21,9 @@ def _frame(way, end):
 # From the open thumb to the thumb around a handle, for the left hand.
 CLOSED = times(_frame(*THUMB_CLOSED), back(_frame(THUMB_WAY, THUMB_END)))
 
+# The same to the thumb of an empty hand.
+AT_REST = times(_frame((0.90, -0.36, -0.30), (0.98, -0.10, -0.16)), back(_frame(THUMB_WAY, THUMB_END)))
+
 
 def _twist(q, axis):
     """The part of a turn that goes around an axis."""
@@ -131,6 +134,13 @@ class Pose:
         self["Tips" + side] = times(fingers, around((0, sign, 0), degrees * 0.92))
         # The thumb closes from the other side, next to the first finger. 95 degrees is a hand around a handle.
         w, x, y, z = between(NONE, CLOSED, min(degrees / 95, 1.1))
+        self["Thumb" + side] = times(self["Hand" + side], (w, x, y * sign, z * sign))
+
+    def rest(self, side):
+        """An empty hand: the fingers are nearly straight, and the thumb lies near them."""
+        self.curl(side, 15)
+        sign = 1 if side == "L" else -1
+        w, x, y, z = AT_REST
         self["Thumb" + side] = times(self["Hand" + side], (w, x, y * sign, z * sign))
 
     def hold(self, side, point, axis, reach=None, elbow=None, curl=95, shrug=0.22):

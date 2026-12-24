@@ -7,6 +7,7 @@ using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 
 namespace Terra.Game.Interface;
 
@@ -73,7 +74,7 @@ internal sealed partial class CommandCard : MarblePlate
     private VBoxContainer Menu()
     {
         var isChange = _play.Mode == Mode.Replacing;
-        var page = BuildMenu.Pages[_play.Page];
+        var page = BuildMenu.PageOf(_play.World, _play.Page);
         var grid = Style.Quiet(new GridContainer { Columns = BuildMenu.Columns });
         grid.AddThemeConstantOverride("h_separation", 6);
         grid.AddThemeConstantOverride("v_separation", 6);
@@ -95,6 +96,10 @@ internal sealed partial class CommandCard : MarblePlate
         for (var i = 0; i < BuildMenu.Pages.Count; i++)
         {
             var number = i;
+            if (BuildMenu.PageOf(_play.World, number).Entries.Count == 0)
+            {
+                continue;
+            }
             tabs.AddChild(TipLayer.For(
                 new PageTab(Texts[$"menu.{BuildMenu.Pages[i].Name}"], i == _play.Page, () => _play.Turn(number)) { Name = $"Page{i}" },
                 () => new(Texts["menu.page"], Texts["menu.page.help"], Key: Texts.KeyOf(KeyActions.NextPage))));
@@ -117,11 +122,12 @@ internal sealed partial class CommandCard : MarblePlate
                 : Texts["replace.fits", change.Fits.Count, change.Fits.Count + change.Refused.Count];
         }
         var missing = BuildMenu.Missing(_play.World, type, copies);
-        var recipe = BuildingWords.Recipe(_play.World, Texts, type);
+        var kind = Culture.PeopleOf(_play.World).Of(type);
+        var recipe = BuildingWords.Recipe(_play.World, Texts, kind);
         return new(
             Texts[$"building.{type}"],
             Texts[$"about.{type}"] + (recipe is null ? "" : $"\n{recipe}"),
-            Texts["price", BuildingWords.Price(Texts, BuildingKinds.Of(type).Cost)],
+            Texts["price", BuildingWords.Price(Texts, kind.Cost)],
             fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, type) is { } unknown ? unknown : missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
             Texts.KeyOf(KeyActions.Of(type)));
     }

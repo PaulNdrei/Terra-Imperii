@@ -22,6 +22,7 @@ internal static class Egypt
             ["Kha", "Sennedjem", "Khabekhenet", "Ramose", "Neferhotep", "Nebnefer", "Pashed", "Qaha", "Huy", "Baki", "Harnefer", "Amenemope", "Nakhtamun", "Qen", "Nebre", "Khonsu", "Piay", "Nakhtmin", "Irynefer", "Neferabu"]),
         "egyptian")
     {
+        Clothes = Clothes.Egyptian,
         SpecialGoods = ["Papyrus", "Linen"],
         SpecialKnowledge = ["Shaduf", "FinestLinen", "GreatStoneTemples", "PapyrusSheets"],
     };

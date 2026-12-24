@@ -28,8 +28,8 @@ public sealed class CivilizationKindTests
             Civilization.Rome => [],
             Civilization.Egypt =>
             [
-                "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill", "model.School", "model.TrainingGround",
-                "cities", "clothes", "palette", "frame", "horn",
+                "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill", "model.School", "model.TrainingGround", "model.Sheepfold", "model.Weaver",
+                "cities", "palette", "frame", "horn",
                 "good.Papyrus", "good.Linen",
                 "knowledge.Shaduf", "knowledge.FinestLinen", "knowledge.GreatStoneTemples", "knowledge.PapyrusSheets",
             ],
@@ -73,8 +73,9 @@ public sealed class CivilizationKindTests
     {
         var rome = CivilizationKinds.Of(Civilization.Rome);
         var without = rome with { Models = rome.Models.Where(item => item.Key != BuildingType.Temple).ToDictionary() };
-        Assert.Equal(["model.Temple"], CivilizationKinds.Gaps(without));
-        Assert.Equal([], CivilizationKinds.Gaps(without with { NeverBuilds = [BuildingType.Temple] }));
+        Assert.Equal(["model.Temple"], CivilizationKinds.Gaps(without, PeopleKinds.Of(Civilization.Rome)));
+        Assert.Equal([], CivilizationKinds.Gaps(without, new(
+            [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Temple)], ["Rome"])));
     }
 
     [Fact]
@@ -84,7 +85,7 @@ public sealed class CivilizationKindTests
         Assert.Equal(("egypt/house", "mill"), (egypt.Models[BuildingType.Hut], egypt.Models[BuildingType.Mill]));
         Assert.Equal(rome.Models.Keys.Order(), egypt.Models.Keys.Order());
         Assert.Equal("egyptian", egypt.Music);
-        Assert.Equal((rome.Clothes, rome.Palette, rome.Frame, rome.Horn), (egypt.Clothes, egypt.Palette, egypt.Frame, egypt.Horn));
+        Assert.Equal((Clothes.Egyptian, rome.Palette, rome.Frame, rome.Horn), (egypt.Clothes, egypt.Palette, egypt.Frame, egypt.Horn));
     }
 
     [Fact]

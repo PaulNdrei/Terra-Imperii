@@ -1,0 +1,237 @@
+"""The parts that the clothes of several peoples share. All of them follow the Roman body, so armor fits over them."""
+
+import math
+
+import numpy as np
+
+from kit.mesh import CLOTH, FIXED, SKIN, TRIM, ellipse, rgb
+from kit.weights import ELBOW, KNEE, SHOULDER, WRIST, arm, skirt, torso
+
+from ..clothes import WAIST, sleeve_weights, torso_rows
+from ..extras import _around, _below
+from ..limbs import ARM_Y, ARM_Z, _hand, mirror, round_x
+
+GOLD = rgb("D9AE5C")
+
+
+def belt_of(s):
+    return WAIST + s.high_belt
+
+
+def hip_rows(skin, s):
+    """Two more rows near the hips. Without them the cloth comes through armor when a fighter lifts a leg."""
+    return skin.by_level((belt_of(s) - 0.045, belt_of(s) - 0.09), ())
+
+
+def outline(s, z):
+    """Half width, half depth and middle of the Roman clothes at a height."""
+    belt = belt_of(s)
+    if z >= belt - 0.012:
+        return _around(s, z)
+    if z <= belt - 0.014:
+        return _below(s, z)
+    return _around(s, belt - 0.012)
+
+
+def folded(ring, cy, share, deep):
+    """Each second point goes in, so the cloth hangs in folds."""
+    return [(x * (1 - deep * share * (i % 2)), cy + (y - cy) * (1 - deep * share * (i % 2)), z) for i, (x, y, z) in enumerate(ring)]
+
+
+def fold_shade(deep):
+    def shade(row, side):
+        light = 1 - 1.1 * deep * (side % 2)
+        return (light, light * 0.99, light)
+
+    return shade
+
+
+def _heights(top, hem, steps):
+    """The rows of hanging cloth. More of them are near the top, where the hips are round."""
+    return [hem + (top - hem) * (i / steps) ** 0.85 for i in range(steps + 1)]
+
+
+def _spread(z, loose, hem):
+    return max(0.0, (loose - z) / (loose - hem))
+
+
+def hang(skin, s, top, hem, *, out=0.0, flare=0.0, deep=0.075, slot=CLOTH, steps=(4, 3, 2, 1), border=None, sides=None, narrow=1.0, long=None, extra=(), loose=None):
+    """Cloth that hangs from `top` to `hem`, around both legs. `flare` is in metres at the hem.
+
+    `long` cloth follows the knees. Cloth over a long robe needs it too, or the robe comes through.
+    `extra` gives more rows, and the flare begins at `loose`, or at `top`.
+    """
+    sides = sides or skin.by_level(16, 10, 6, 4)
+    deep = deep if skin.level == 0 else 0
+    steps = skin.by_level(*steps)
+    weigh = skirt(belt_of(s) - 0.03, long=hem < KNEE - 0.1 if long is None else long)
+
+    def ring(z, more=0.0):
+        rx, ry, cy = outline(s, z)
+        share = (top - z) / (top - hem)
+        slim = 1 + (narrow - 1) * share
+        far = out + more + flare * _spread(z, top if loose is None else loose, hem)
+        return folded(ellipse(sides, rx * slim + far, ry * slim + far, cy=cy, z=z, power=2.2), cy, share, deep)
+
+    skin.loft([ring(z) for z in sorted((*_heights(top, hem, steps), *extra))], lambda p, _=None: weigh(p), slot, fold_shade(deep))
+    if border and skin.level < 3:
+        for low, high, look in border if skin.level < 2 else border[:1]:
+            _band(skin, [ring(hem + low, 0.004), ring(hem + high, 0.004)], weigh, look)
+
+
+def _band(skin, rings, weigh, look):
+    """A border: `TRIM` for one color, or "squares" for a row of squares with the cloth between them."""
+    if look != "squares":
+        skin.loft(rings, weigh, look)
+        return
+    if skin.level > 0:
+        return
+    low, high = rings
+    count = len(low)
+    for i in range(count):
+        a, b, c, d = (np.array(p) for p in (low[i], low[(i + 1) % count], high[(i + 1) % count], high[i]))
+        points = [a + (b - a) * 0.22, a + (b - a) * 0.78, d + (c - d) * 0.78, d + (c - d) * 0.22]
+        skin.patch(points, weigh, TRIM)
+
+
+def upper(skin, s, *, slot=CLOTH, low=None, high=None, out=0.0, deep=0.0, edge=None):
+    """The part over the belt, from `low` to `high`. Without `high` it closes around the neck."""
+    sides = skin.by_level(16, 10, 6, 4)
+    deep = deep if skin.level == 0 else 0
+    low = belt_of(s) - 0.012 if low is None else low
+    rows = [row for row in skin.rows(torso_rows(s)[0]) if row[0] > low + 0.02 and (high is None or row[0] < high - 0.012)]
+    rows = [(low, *outline(s, low)), *rows] + ([(high, *outline(s, high))] if high else [])
+    rings = [folded(ellipse(sides, rx + out, ry + out, cy=cy, z=z, power=2.3), cy, 1, deep if z < 1.33 else 0) for z, rx, ry, cy in rows]
+    skin.loft(rings, torso, slot, fold_shade(deep), end=high is None and skin.level > 1)
+    if edge is not None and high is None and skin.level < 2:
+        neck = [ellipse(sides, 0.0765 + out, 0.0705 + out, cy=0.012, z=1.374), ellipse(sides, 0.040, 0.038, cy=0.012, z=1.366)]
+        skin.loft(neck, torso, edge, (0.92, 0.9, 0.9))
+
+
+def bare_chest(skin, s, low=None):
+    """The skin of the upper body, with a line below the chest."""
+    upper(skin, s, slot=SKIN, low=low)
+    if skin.level == 0 and low is None:
+        for sign in (1, -1):
+            # The line under the chest muscle.
+            points = [(x * sign, *_front(s, x, z, 0.0025)) for x, z in ((0.012, 1.172), (0.050, 1.160), (0.092, 1.176), (0.050, 1.167))]
+            skin.patch(points if sign > 0 else points[::-1], torso, SKIN, (0.80, 0.70, 0.67))
+
+
+def _front(s, x, z, out, back=False):
+    """Depth and height of the point of the chest, or of the back, over x."""
+    rx, ry, cy = outline(s, z)
+    part = min(abs(x) / (rx + out), 1)
+    deep = (ry + out) * (1 - part**2.3) ** (1 / 2.3)
+    return (cy + deep if back else cy - deep), z
+
+
+def bare_shoulders(skin, s, wide):
+    """The skin from the chest to the arm. It ends inside the arm."""
+    sides = skin.by_level(9, 6, 4, 3)
+    rows = [
+        (0.100 * s.shoulders, 0.046, 0.043, -0.006, 3),
+        (SHOULDER - 0.024, 0.061, 0.053, -0.003, 1),
+        (SHOULDER + 0.028, 0.058, 0.060, -0.003, 0),
+        (SHOULDER + 0.105, 0.0465 * wide, 0.0485 * wide, 0.0, 3),
+    ]
+    for side in "LR":
+        rings = [round_x(sides, x, ARM_Y - 0.004, ARM_Z + dz, ry, rz) for x, ry, rz, dz in skin.rows(rows)]
+        skin.loft(mirror(rings, side), sleeve_weights(side), SKIN, flip=side == "R")
+
+
+def sleeves(skin, s, end, wide=0.0, trim=TRIM, out=0.0):
+    """Sleeves of any length. `wide` is how much they open at the end, in metres."""
+    sides = skin.by_level(9, 6, 4, 3)
+    x_elbow = ELBOW
+    rows = [(0.105 * s.shoulders, 0.048, 0.044, -0.006, 3), (SHOULDER - 0.022, 0.066, 0.056, -0.002, 1), (SHOULDER + 0.035, 0.069, 0.063, -0.003, 0)]
+    if end > x_elbow:
+        rows += [(x_elbow - 0.055, 0.058, 0.060, -0.006, 1), (x_elbow, 0.056, 0.058, -0.008, 2), (x_elbow + 0.055, 0.058, 0.061, -0.010, 1)]
+    last = (0.060 + wide, 0.062 + wide) if end > x_elbow else (0.072 + wide, 0.074 + wide)
+    rows.append((end, *last, -0.012, 3))
+    for side in "LR":
+        rings = [round_x(sides, x, ARM_Y - 0.006, ARM_Z + dz, ry + out, rz + out) for x, ry, rz, dz in skin.rows(rows)]
+        if skin.level == 0:
+            rings.append(round_x(sides, end - 0.014, ARM_Y - 0.004, ARM_Z - 0.008, last[0] - 0.014, last[1] - 0.014))
+        count = len(rings)
+
+        def shade(row, _, count=count):
+            return (0.62, 0.55, 0.57) if skin.level == 0 and row == count - 2 else (1, 1, 1)
+
+        weigh = sleeve_weights(side)
+        skin.loft(mirror(rings, side), weigh, CLOTH, shade, flip=side == "R", crease=(count - 2,) if skin.level == 0 else ())
+        if trim is not None and skin.level < 2:
+            band = [round_x(sides, x, ARM_Y - 0.006, ARM_Z - 0.012, last[0] + out + 0.0025, last[1] + out + 0.0025) for x in (end - 0.030, end + 0.001)]
+            skin.loft(mirror(band, side), weigh, trim, flip=side == "R")
+
+
+def forearms(skin, wide, start):
+    """The arms below long sleeves."""
+    rows = [(start, 0.040, 0.038, 3), (WRIST - 0.040, 0.031, 0.029, 1), (WRIST + 0.004, 0.028, 0.023, 3)]
+    sides = skin.by_level(9, 6, 4, 3)
+    for side in "LR":
+        rings = [round_x(sides, x, ARM_Y, ARM_Z, ry * wide, rz * wide) for x, ry, rz in skin.rows(rows)]
+        skin.loft(mirror(rings, side), arm(side), SKIN, flip=side == "R", end=skin.level > 1)
+        if skin.level < 3:
+            _hand(skin, side, 1.0 + (wide - 1) * 0.6, mirror(rings, side)[-1])
+
+
+def sash(skin, s, slot=TRIM, tall=0.042, out=0.006, color=(1, 1, 1)):
+    """A belt of cloth."""
+    if skin.level > 2:
+        return
+    belt = belt_of(s)
+    sides = skin.by_level(16, 10, 6)
+    rows = [(-0.032, 0.0), (-0.012, 0.005), (tall - 0.030, 0.0)] if skin.level == 0 else [(-0.032, 0.002), (tall - 0.030, 0.002)]
+    rings = []
+    for up, more in rows:
+        rx, ry, cy = outline(s, belt + up)
+        rings.append(ellipse(sides, rx + out + more, ry + out + more, cy=cy, z=belt + up, power=2.2))
+    skin.loft(rings, torso, slot, color)
+
+
+def panel(skin, s, low, high, half, *, top, hem, steps=(4, 3, 2, 1), out=0.010, slot=TRIM, flare=0.0, points=5, extra=(), loose=None):
+    """A flat strip down the front, `half` metres to each side. It lies over the cloth that `hang` made
+    with the same `top`, `hem`, `steps`, `flare`, `extra` and `loose`, and it has the same rows, so that the cloth never comes through.
+    """
+    if skin.level > 2:
+        return
+    weigh = skirt(belt_of(s) - 0.03, long=low < KNEE - 0.1)
+    chest = [row[0] for row in skin.rows(torso_rows(s)[0]) if row[0] > top]
+    rows = sorted(z for z in (*_heights(top, hem, skin.by_level(*steps)), *extra, *chest) if low + 0.005 < z < high - 0.005)
+    rings = []
+    for z in (low, *rows, high):
+        more = out + flare * _spread(z, top if loose is None else loose, hem)
+        rings.append([(x, *_front(s, x, z, more)) for x in np.linspace(-half, half, points)])
+    skin.loft(rings, lambda p, _=None: weigh(p), slot, closed=False)
+
+
+def himation(skin, s, low=0.60, slot=TRIM, over=0.0, long=False):
+    """A long cloth over the left shoulder and around the body. The right arm is free."""
+    sides = skin.by_level(16, 10, 6, 4)
+    rings = []
+    for share, out in ((0.0, 0.040), (0.3, 0.042), (0.6, 0.040), (0.82, 0.034), (1.0, 0.020)) if skin.level < 2 else ((0.0, 0.040), (1.0, 0.030)):
+        out += over * (1 - share)
+        ring = []
+        for i in range(sides):
+            a = math.tau * i / sides
+            left = 0.5 + 0.5 * math.sin(a)
+            bottom, top = low + 0.10 * left, 1.00 + 0.365 * left**0.8
+            z = bottom + (top - bottom) * share
+            rx, ry, cy = outline(s, z)
+            if z > 1.30:
+                rx = max(rx, 0.150)
+            fold = 0.010 * (i % 2) if skin.level == 0 and share < 1 else 0
+            ring.append((math.sin(a) * (rx + out - fold), cy - math.cos(a) * (ry + out - fold), z))
+        rings.append(ring)
+    weigh = skirt(belt_of(s) - 0.03, long=long)
+    skin.loft(rings, lambda p, _=None: weigh(p), slot, lambda r, i: (0.93 + 0.08 * (i % 2),) * 3)
+
+
+def pins(skin, s):
+    """A round pin on each shoulder that holds the cloth."""
+    if skin.level > 0:
+        return
+    for sign in (1, -1):
+        x = 0.098 * s.shoulders
+        skin.ball((x * sign, -0.034, 1.352), np.array((0.015, 0.012, 0.015)), torso, FIXED, GOLD, sides=6, rows=2)

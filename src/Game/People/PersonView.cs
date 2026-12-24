@@ -103,6 +103,9 @@ public enum Tool : byte
 
     /// <summary>The rope of a well. A person who draws water gets it with no other tool.</summary>
     Rope,
+
+    /// <summary>In the closed hand of a person who has no axe.</summary>
+    Stone,
     Gladius,
     TrainingSword,
     Spear,

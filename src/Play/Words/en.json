@@ -645,6 +645,7 @@
   "hand.to-door": "Go to the door",
   "hand.to-well": "Step up to the well",
   "paused.leading": "Paused. [Pause]: go on",
+  "hand.falls": "The tree falls",
   "hand.nothing": "Nothing to do here",
   "hand.busy": "At work. Walk to stop",
   "hand.more": "Wheel: {0}",

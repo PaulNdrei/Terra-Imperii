@@ -1,4 +1,5 @@
 using Terra.Sim.Core;
+using Terra.Sim.Forests;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
@@ -43,12 +44,12 @@ public static class Stride
     // The body slides around a trunk. Someone who already stands in one can only go out.
     private static Position AroundTrees(World world, Ways ways, Position from, Position to)
     {
-        foreach (var (entity, tree) in world.All<Tree>())
+        foreach (var (entity, size) in Trunks(world))
         {
             var trunk = world.Get<Position>(entity);
             long dx = to.X - trunk.X;
             long dz = to.Z - trunk.Z;
-            var wide = Trunk * tree.SizePermille / 1000;
+            var wide = Trunk * size / 1000;
             if (Math.Abs(dx) >= wide || Math.Abs(dz) >= wide)
             {
                 continue;
@@ -78,6 +79,10 @@ public static class Stride
         }
         return true;
     }
+
+    private static IEnumerable<(Entity Entity, int Size)> Trunks(World world) =>
+        world.All<Tree>().Select(item => (item.Entity, item.Component.SizePermille))
+            .Concat(world.All<Stump>().Where(item => item.Component.Stands(world.Now)).Select(item => (item.Entity, item.Component.SizePermille)));
 
     /// <summary>One tick of the way. It is false at the end, or at a wall.</summary>
     internal static bool Go(World world, Ways ways, Entity person, Position to, bool seesTrees)

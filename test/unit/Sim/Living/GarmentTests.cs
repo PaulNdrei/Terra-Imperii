@@ -75,14 +75,17 @@ public sealed class GarmentTests
     [Fact]
     public void In_a_winter_people_with_clothes_work_more_hours_outside()
     {
-        int Hours(bool hasClothes)
+        // One village has a lot of luck in it: the ways of its workers change the result by 3 percent. So eight villages count,
+        // with the wood camp and the wood at other places.
+        const int villages = 8;
+        int Hours(bool hasClothes, int village)
         {
             var (town, _) = Hamlet(2, 4, (Good.Bread, 80), (Good.Wood, 40), (Good.Tool, 8));
             town.WaitUntil((3 * Day) - 200);
-            var camp = town.Building(BuildingType.WoodCamp, 44, 40, 0, (Good.Tool, 3));
+            var camp = town.Building(BuildingType.WoodCamp, 44 + (village % 4), 40, 0, (Good.Tool, 3));
             for (var i = 0; i < 200; i++)
             {
-                town.Tree(44 + (i % 18), 46 + (i / 18));
+                town.Tree(44 + (i % 18), 46 + (village / 4) + (i / 18));
             }
             var workers = town.World.All<Needs>().Take(3).Select(item => item.Entity).ToArray();
             foreach (var worker in workers)
@@ -101,9 +104,10 @@ public sealed class GarmentTests
             }
             return work;
         }
-        var (warm, bare) = (Hours(true), Hours(false));
-        // Between 9 and 19 percent in twelve games. The rest of the time is sleep and food.
-        Assert.True(warm > bare * 21 / 20, $"{warm} ticks with clothes, {bare} without");
+        var (warm, bare) = (Enumerable.Range(0, villages).Sum(i => Hours(true, i)), Enumerable.Range(0, villages).Sum(i => Hours(false, i)));
+
+        // The mean of 24 villages is 11 percent.
+        Assert.True(warm > bare * 108 / 100, $"{warm} ticks with clothes, {bare} without");
     }
 
     [Fact]

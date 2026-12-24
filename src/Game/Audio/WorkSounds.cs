@@ -31,6 +31,8 @@ public static class WorkSounds
     // The game asks for these at each picture, so nothing is made again.
     private static readonly IReadOnlyList<Cue> Hammering = [new(Sound.Hammer, new())];
 
+    private static readonly IReadOnlyList<Cue> WithStone = [new(Sound.StoneOnTrunk, new())];
+
     private static readonly Dictionary<Deed, IReadOnlyList<Cue>> InMotion = new()
     {
         [Deed.Chop] = [new(Sound.Axe, new())],
@@ -54,8 +56,8 @@ public static class WorkSounds
         [Deed.DrawWater] = [new(Sound.Bucket, new(0.06f)), new(Sound.JarFills, new(0.8f))],
     };
 
-    /// <summary>The sounds of the strokes. They follow the motion of the body.</summary>
-    public static IReadOnlyList<Cue> Strokes(Deed deed) => InMotion.GetValueOrDefault(deed, []);
+    /// <summary>The sounds of the strokes. They follow the motion of the body. Without an axe, a stone hits the tree.</summary>
+    public static IReadOnlyList<Cue> Strokes(Deed deed, bool hasStone = false) => hasStone && deed == Deed.Chop ? WithStone : InMotion.GetValueOrDefault(deed, []);
 
     /// <summary>The sounds that follow the work for one unit, and not the body: the bucket goes down, and the jar fills.</summary>
     public static IReadOnlyList<Cue> Batch(Deed deed) => InBatch.GetValueOrDefault(deed, []);

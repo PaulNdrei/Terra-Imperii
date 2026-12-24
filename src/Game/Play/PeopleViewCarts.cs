@@ -1,12 +1,10 @@
 using Godot;
-using Terra.Game.People;
 using Terra.Sim.Core;
-using Terra.Sim.Goods;
 using Terra.Sim.Transport;
 
 namespace Terra.Game.Play;
 
-// What people carry: in the arms, on the shoulder or with a cart.
+// Who pulls a cart, and where it stands behind them.
 internal sealed partial class PeopleView
 {
     // For each leader, the way of the cart: from the wheels to the poles.
@@ -25,15 +23,4 @@ internal sealed partial class PeopleView
             }
         }
     }
-
-    private static Load LoadOf(Good good) => good switch
-    {
-        Good.Wood => Load.Log,
-        Good.Stone => Load.Block,
-        Good.Grain or Good.Flour or Good.Wool => Load.Sack,
-        Good.Clothes => Load.Basket,
-        Good.Water => Load.Amphora,
-        Good.Bread => Load.BreadBasket,
-        _ => Load.None,
-    };
 }

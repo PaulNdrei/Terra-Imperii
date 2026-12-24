@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -69,6 +70,7 @@ public sealed class TownTests
                 continue;
             }
             var standing = world.All<Tree>().Sum(tree => Timber.Logs(tree.Component));
+            standing += world.All<Falling>().Sum(tree => Fells.Logs(world.Get<Stump>(tree.Entity)));
             var built = world.Has<Site>(site) ? 0 : BuildingKinds.Of(BuildingType.Hut, Civilization.Rome).Cost[Good.Wood];
             Assert.Equal(logs, standing + town.Total(Good.Wood) + built);
             Assert.Equal(10, town.Total(Good.Tool));
@@ -119,6 +121,7 @@ public sealed class TownTests
         Assert.True(town.World.Get<Hands>(person).HasTool);
         Assert.Equal(2, town.Stored(camp, Good.Tool));
         town.Until(() => !town.World.Has<Tree>(tree), 600);
+        town.Run(Falling.Ticks);
         Assert.Equal(4, town.World.All<Pile>().Single().Component.Amount);
         town.Until(() => town.Stored(camp, Good.Tool) == 3, 600);
         Assert.False(town.World.Get<Hands>(person).HasTool);

@@ -1,0 +1,132 @@
+using Godot;
+using Terra.Game.Audio;
+using Terra.Game.Land;
+using Terra.Game.People;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Goods;
+
+namespace Terra.Game.Goods;
+
+/// <summary>How the units of a good lie on each other.</summary>
+internal enum Heap : byte
+{
+    /// <summary>In layers, each unit right above another one.</summary>
+    Boxes,
+
+    /// <summary>Along X, each one in the gap of two others.</summary>
+    Logs,
+
+    /// <summary>The foot of a sack stands between the necks of four others.</summary>
+    Sacks,
+}
+
+/// <summary>
+/// Everything that the player sees and hears of a good. The foot of the thing is at zero, and it lies along X.
+/// </summary>
+/// <param name="draw">Makes one piece from code.</param>
+/// <param name="size">The room of one piece, with a little air around it. One layer is as high as Y.</param>
+/// <param name="loose">The form of a pile on the ground.</param>
+/// <param name="load">What a person carries.</param>
+/// <param name="down">The sound when the hands take it or put it down.</param>
+internal sealed class GoodLook(Action<Sculpt> draw, Vector3 size, Form loose, Load load, Sound down)
+{
+    private ArrayMesh? _mesh;
+
+    public Action<Sculpt> Draw => draw;
+
+    public Vector3 Size => size;
+
+    public Form Loose => loose;
+
+    public Load Load => load;
+
+    public Sound Down => down;
+
+    public Heap Heap { get; init; }
+
+    /// <summary>The units that one piece stands for.</summary>
+    public int Units { get; init; } = 1;
+
+    /// <summary>The most turn of a piece around the up axis. Nobody sees the turn of a round thing.</summary>
+    public float Turn { get; init; } = Mathf.Tau;
+
+    /// <summary>A piece that is not full is a flat slab and not a smaller thing.</summary>
+    public bool IsCut { get; init; }
+
+    /// <summary>The thing on a small button, when the piece of the world does not say enough there.</summary>
+    public Action<Sculpt>? Photo { get; init; }
+
+    /// <summary>How far the camera of the photo looks down.</summary>
+    public float Tilt { get; init; } = 0.55f;
+
+    /// <summary>The bar at the top shows it only after the city has some.</summary>
+    public bool IsLate { get; init; }
+
+    public ArrayMesh Mesh => _mesh ??= Built(draw);
+
+    public static ArrayMesh Built(Action<Sculpt> draw)
+    {
+        var sculpt = new Sculpt();
+        draw(sculpt);
+        return sculpt.Build();
+    }
+}
+
+/// <summary>
+/// One row for each good. A people can have its own row for a good, and then its city shows that one. A test finds a good
+/// with no row.
+/// </summary>
+internal static class GoodLooks
+{
+    private const float Log = GoodMeshes.LogRadius * 2;
+    private static readonly Vector3 Soft = new(0.52f, 0.47f, 0.46f);
+    private static readonly Color Linen = new("dcc79b");
+    private static readonly Color White = new("efe9da");
+
+    private static readonly Dictionary<Good, GoodLook> Shared = new()
+    {
+        [Good.Wood] = new(GoodMeshes.Log, new(2.04f, Log, Log), new(5, 1, 5), Load.Log, Sound.LogDown) { Heap = Heap.Logs },
+        [Good.Stone] = new(GoodMeshes.StoneBlock, new(0.8f, 0.44f, 0.61f), new(3, 2, 4), Load.Block, Sound.StoneDown) { Turn = 0.05f, IsCut = true },
+
+        // In the world both are a sack. On a small button, the two sacks would look the same.
+        [Good.Grain] = Sack(Linen, new("e8b64c"), GoodMeshes.Ears),
+        [Good.Flour] = Sack(White, new("fffdf4"), GoodMeshes.OpenSack),
+        [Good.Bread] = Basket(GoodMeshes.RomanBread),
+        [Good.Water] = new(GoodMeshes.Jar, new(0.47f, 0.62f, 0.44f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Tilt = 0.2f },
+
+        // It has its own place in the hands, and it is no load.
+        [Good.Tool] = new(GoodMeshes.Tool, new(1.02f, 0.06f, 0.37f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
+
+        // The arms of a soldier. The body holds them, so they are no load either.
+        [Good.Spear] = new(ArmMeshes.Spear, new(2, 0.055f, 0.2f), new(1, 10, 1), Load.None, Sound.Tool) { Turn = 0.03f },
+        [Good.Sword] = new(ArmMeshes.Sword, new(0.76f, 0.055f, 0.24f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
+        [Good.Sling] = new(ArmMeshes.Sling, new(0.42f, 0.045f, 0.28f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
+        [Good.Shield] = new(ArmMeshes.Shield, new(0.74f, 0.085f, 0.74f), new(2, 1, 6), Load.None, Sound.Tool),
+
+        // A village knows nothing of wool, and the bar at the top has little room.
+        [Good.Wool] = new(GoodMeshes.Bundle, Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Turn = 0.12f, IsLate = true },
+        [Good.Clothes] = new(GoodMeshes.Folded, Soft, new(3, 2, 2), Load.Basket, Sound.SackDown) { Units = 5, Turn = 0.05f, IsLate = true },
+    };
+
+    private static readonly Dictionary<(Civilization, Good), GoodLook> Own = new()
+    {
+        [(Civilization.Egypt, Good.Bread)] = Basket(GoodMeshes.FlatBread, GoodMeshes.FlatLoaves),
+    };
+
+    /// <summary>The log of a tree, before any people has it. All logs have this size, because the trunks break into them.</summary>
+    public static GoodLook Wood => Shared[Good.Wood];
+
+    /// <summary>How this people makes the good. Always ask for the people, or its own row does nothing.</summary>
+    public static GoodLook Of(Good good, Civilization people) => Own.TryGetValue((people, good), out var own) ? own
+        : Shared.TryGetValue(good, out var look) ? look
+        : throw new NotSupportedException($"{good} has no look. Give it a row in {nameof(GoodLooks)}.");
+
+    /// <summary>A sack of any crop or meal.</summary>
+    /// <param name="content">The color of what the open neck shows.</param>
+    private static GoodLook Sack(Color cloth, Color content, Action<Sculpt> photo) =>
+        new(sculpt => GoodMeshes.Sack(sculpt, cloth, content), Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Heap = Heap.Sacks, Photo = photo };
+
+    /// <summary>A basket with six units of a food.</summary>
+    private static GoodLook Basket(Action<Sculpt> content, Action<Sculpt>? photo = null) =>
+        new(sculpt => GoodMeshes.Basket(sculpt, content), new(0.68f, 0.43f, 0.68f), new(3, 2, 2), Load.BreadBasket, Sound.BasketDown) { Units = 6, Photo = photo };
+}

@@ -5,6 +5,7 @@ using Terra.Game.World;
 using Terra.Play.Cities;
 using Terra.Play.Details;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
@@ -13,7 +14,7 @@ using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Goods;
 
-/// <summary>Draws all goods on the ground and in the buildings. One draw call for each good.</summary>
+/// <summary>Draws all goods on the ground and in the buildings. One draw call for each look of a good.</summary>
 internal sealed partial class GoodsView : Node3D
 {
     private const float Range = 240;
@@ -22,8 +23,8 @@ internal sealed partial class GoodsView : Node3D
     private readonly SimWorld _world;
     private readonly LandView _land;
     private readonly CityView _city;
-    private readonly Dictionary<(Good Good, bool IsTheirs), MultiMesh> _many = [];
-    private readonly Dictionary<(Good Good, bool IsTheirs), List<float>> _values = [];
+    private readonly Dictionary<(GoodLook Look, bool IsTheirs), MultiMesh> _many = [];
+    private readonly Dictionary<(GoodLook Look, bool IsTheirs), List<float>> _values = [];
     private readonly List<(Transform3D ToStack, Aabb Room)> _stacks = [];
     private readonly MultiMesh _manyPosts = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Stacks.OnePost() };
     private readonly List<float> _posts = [];
@@ -41,17 +42,18 @@ internal sealed partial class GoodsView : Node3D
         (_world, _land, _city, _paints) = (world, land, city, paints);
         // With fog, the goods of others go away softly where nobody looks. Only they have that dearer paint.
         _isVeiled = !Vision.Of(world).IsAbsolute;
+        var looks = GoodKinds.All.SelectMany(good => Enum.GetValues<Civilization>().Select(people => GoodLooks.Of(good, people))).Distinct().ToList();
         foreach (var isTheirs in _isVeiled ? (bool[])[false, true] : [false])
         {
-            foreach (var good in GoodKinds.All)
+            foreach (var look in looks)
             {
-                _values[(good, isTheirs)] = [];
-                _many[(good, isTheirs)] = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodMeshes.Of(good) };
-                AddChild(new MultiMeshInstance3D { Multimesh = _many[(good, isTheirs)], MaterialOverride = isTheirs ? paints.Theirs : paints.Solid });
+                _values[(look, isTheirs)] = [];
+                _many[(look, isTheirs)] = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = look.Mesh };
+                AddChild(new MultiMeshInstance3D { Multimesh = _many[(look, isTheirs)], MaterialOverride = isTheirs ? paints.Theirs : paints.Solid });
             }
         }
         AddChild(new MultiMeshInstance3D { Multimesh = _manyPosts, MaterialOverride = paints.Solid });
-        var one = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodMeshes.Of(Good.Wood), InstanceCount = 1 };
+        var one = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodLooks.Wood.Mesh, InstanceCount = 1 };
         AddChild(new WarmUp(
             new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fading },
             new MultiMeshInstance3D { Multimesh = one, MaterialOverride = paints.Fading }));
@@ -75,11 +77,12 @@ internal sealed partial class GoodsView : Node3D
         _sites = [];
         foreach (var (entity, pile) in _world.All<Pile>())
         {
+            var look = GoodLooks.Of(pile.Good, Culture.OfThing(_world, entity));
             _world.TryGet<Laid>(entity, out var laid);
             var isTheirs = _isVeiled && _world.IsForeign(entity.Id);
-            foreach (var place in LoosePiles.Units(pile.Good, pile.Amount, _world.Get<Position>(entity), laid, _land.HeightAt))
+            foreach (var place in LoosePiles.Units(look, pile.Amount, _world.Get<Position>(entity), laid, _land.HeightAt))
             {
-                Add(_values[(pile.Good, isTheirs)], place);
+                Add(_values[(look, isTheirs)], place);
             }
         }
         foreach (var (entity, stock) in _world.All<Stock>())
@@ -88,19 +91,22 @@ internal sealed partial class GoodsView : Node3D
             {
                 var isSite = _world.Has<Site>(entity);
                 var isTheirs = _isVeiled && view.IsForeign;
+                var builders = _world.Get<Building>(entity).Builders;
                 foreach (var good in GoodKinds.All.Where(good => stock.Held[good] > 0))
                 {
-                    var (first, firstPost) = (_values[(good, isTheirs)].Count, _posts.Count);
-                    var shelf = StockPlaces.Of(view.Model.Rooms, good, isSite);
+                    var look = GoodLooks.Of(good, builders);
+                    var (first, firstPost) = (_values[(look, isTheirs)].Count, _posts.Count);
+                    var shelf = StockPlaces.Of(view.Model.Rooms, builders, good, isSite);
+                    var amount = Math.Min(stock.Held[good], shelf.Most(look));
                     if (shelf.OnGround)
                     {
-                        Remember(good, Math.Min(stock.Held[good], shelf.Most(good)), entity.Id, view.Transform * shelf.Place, shelf.Form);
+                        Remember(look, amount, entity.Id, view.Transform * shelf.Place, shelf.Form);
                     }
-                    Put(good, Math.Min(stock.Held[good], shelf.Most(good)), entity.Id, view.Transform * shelf.Place, shelf.Form, shelf.OnGround, isTheirs);
+                    Put(look, amount, entity.Id, view.Transform * shelf.Place, shelf.Form, shelf.OnGround, isTheirs);
                     if (isSite)
                     {
                         _sites.TryAdd(entity.Id, []);
-                        _sites[entity.Id].Add((_many[(good, isTheirs)].Mesh, [.. _values[(good, isTheirs)].Skip(first)]));
+                        _sites[entity.Id].Add((_many[(look, isTheirs)].Mesh, [.. _values[(look, isTheirs)].Skip(first)]));
                         _sites[entity.Id].Add((_manyPosts.Mesh, [.. _posts.Skip(firstPost)]));
                     }
                 }
@@ -110,9 +116,9 @@ internal sealed partial class GoodsView : Node3D
         {
             AddChild(new UsedGoods(mesh, places, Values, _paints));
         }
-        foreach (var (good, values) in _values)
+        foreach (var (look, values) in _values)
         {
-            Show(_many[good], values);
+            Show(_many[look], values);
         }
         Show(_manyPosts, _posts);
     }
@@ -149,30 +155,30 @@ internal sealed partial class GoodsView : Node3D
         return _stacks.Any(stack => stack.Room.HasPoint(stack.ToStack * camera) && !stack.Room.HasPoint(stack.ToStack * feet));
     }
 
-    private void Remember(Good good, int amount, int seed, Transform3D at, Form form)
+    private void Remember(GoodLook look, int amount, int seed, Transform3D at, Form form)
     {
         // The size of the largest unit, and a little air for the edge of the picture. The place of a unit is its foot.
-        var size = good == Good.Wood ? new Vector3(2.4f, 0.5f, 0.8f) : new Vector3(1.3f, 0.7f, 1.3f);
+        var size = look.Heap == Heap.Logs ? new Vector3(2.4f, 0.5f, 0.8f) : new Vector3(1.3f, 0.7f, 1.3f);
         var foot = new Vector3(size.X / 2, 0, size.Z / 2);
-        var units = Stacks.Of(good, amount, seed, form).Select(unit => new Aabb((unit.Place.Origin with { Y = Mathf.Max(0, unit.Place.Origin.Y - 0.2f) }) - foot, size)).ToArray();
+        var units = Stacks.Of(look, amount, seed, form).Select(unit => new Aabb((unit.Place.Origin with { Y = Mathf.Max(0, unit.Place.Origin.Y - 0.2f) }) - foot, size)).ToArray();
         if (units.Length > 0)
         {
             _stacks.Add(((at with { Origin = at.Origin with { Y = 0 } }).AffineInverse(), units.Aggregate((one, other) => one.Merge(other))));
         }
     }
 
-    private void Put(Good good, int amount, int seed, Transform3D at, Form form, bool onGround, bool isTheirs)
+    private void Put(GoodLook look, int amount, int seed, Transform3D at, Form form, bool onGround, bool isTheirs)
     {
-        var (half, known) = (Stacks.Half(good, form), new Dictionary<int, Transform3D>());
+        var (half, known) = (Stacks.Half(look, form), new Dictionary<int, Transform3D>());
         Transform3D Under(int block) =>
             !onGround ? at
             : known.TryGetValue(block, out var foot) ? foot
-            : known[block] = Footing.Under(at, Stacks.Middle(good, form, block), half, _land.HeightAt);
-        foreach (var unit in Stacks.Of(good, amount, seed, form))
+            : known[block] = Footing.Under(at, Stacks.Middle(look, form, block), half, _land.HeightAt);
+        foreach (var unit in Stacks.Of(look, amount, seed, form))
         {
-            Add(_values[(good, isTheirs)], Under(unit.Block) * unit.Place);
+            Add(_values[(look, isTheirs)], Under(unit.Block) * unit.Place);
         }
-        if (good == Good.Wood)
+        if (look.Heap == Heap.Logs)
         {
             foreach (var (post, block) in Stacks.Posts(amount, form))
             {

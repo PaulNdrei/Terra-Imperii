@@ -6,7 +6,7 @@ using Terra.Sim.Work;
 
 namespace Terra.Game.Interface;
 
-/// <summary>Three small buttons for a kind of work: less, normal or more. The one of now has the color of clay.</summary>
+/// <summary>Three small buttons for a kind of work: less, normal or more. The one of now has the color of a chosen button.</summary>
 internal sealed partial class EffortPicker : HBoxContainer
 {
     private readonly PlayState _play;
@@ -18,7 +18,7 @@ internal sealed partial class EffortPicker : HBoxContainer
         (_play, _type) = (play, type);
         Style.Quiet(this);
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        AddThemeConstantOverride("separation", 2);
+        AddThemeConstantOverride("separation", 0);
         Refresh();
     }
 
@@ -26,6 +26,9 @@ internal sealed partial class EffortPicker : HBoxContainer
         : this(null!, default)
     {
     }
+
+    // One soft ground for the three.
+    public override void _Draw() => DrawStyleBox(Style.Box(new Color(Style.StoneLight, 0.45f), Style.Line), new Rect2(Vector2.Zero, Size));
 
     public void Refresh()
     {

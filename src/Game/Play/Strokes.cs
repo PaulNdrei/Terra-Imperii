@@ -4,6 +4,7 @@ using Terra.Game.Land;
 using Terra.Game.People;
 using Terra.Play.Work;
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 
 namespace Terra.Game.Play;
 
@@ -65,6 +66,12 @@ internal sealed class Strokes(LandView land, Crowd crowd)
         }
 
         var wall = walls[motion == Move.Hammer ? PlaceOf(worker, site, walls, !view.IsReady && !view.IsDown) : worker % walls.Length]!.Value;
+        return Before(wall, motion, height, isAtEyes);
+    }
+
+    // The place of a body whose tool hits this wall. The Z of the wall goes into it.
+    private Transform3D Before(Transform3D wall, Move motion, float height, bool isAtEyes)
+    {
         var edge = crowd.Hit(motion, height, isAtEyes).Edge;
         var back = isAtEyes && motion == Move.DigStone ? PickInView : 0;
         return wall * new Transform3D(Basis.Identity, new(-edge.X, 0, Stance.Bite - edge.Z - back));

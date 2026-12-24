@@ -77,9 +77,11 @@ record Terra.Sim.Actions.Stay
   Until Number
 record Terra.Sim.Borders.Heir
   First Number
+record Terra.Sim.Buildings.Barred
 record Terra.Sim.Buildings.Building
   Builders Name Terra.Sim.Civilizations.Civilization
   Column Number
+  Length Number
   Row Number
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
@@ -88,6 +90,7 @@ enum Terra.Sim.Buildings.BuildingType
   BrickHouse
   Canal
   Farm
+  Footbridge
   Hut
   Market
   Mill
@@ -101,6 +104,12 @@ enum Terra.Sim.Buildings.BuildingType
   Weaver
   Well
   WoodCamp
+record Terra.Sim.Buildings.Deck
+  BankRise Number
+  Most Number
+  Ramp Number
+  Rise Number
+  TakesWheels Number
 record Terra.Sim.Buildings.Demolition
   Next Thing Terra.Sim.Buildings.Building
   Since Number
@@ -111,10 +120,6 @@ record Terra.Sim.Buildings.Site
 record Terra.Sim.Cities.City
   Middle Thing Terra.Sim.Core.Position
   Name Text
-record Terra.Sim.Cities.NeighborSite+Plan
-  Nearest Number
-  Pull Number
-  Wished Number
 record Terra.Sim.Cities.Owner
   City Number
 record Terra.Sim.Citizens.Citizen
@@ -149,8 +154,6 @@ enum Terra.Sim.Civilizations.Civilization
   Rome
 record Terra.Sim.Civilizations.Culture
   Civilization Name Terra.Sim.Civilizations.Civilization
-record Terra.Sim.Civilizations.PeopleList
-  _items List Name Terra.Sim.Civilizations.Civilization
 record Terra.Sim.Combat.Aggressor
   Last Number
   Victim Number
@@ -199,6 +202,7 @@ record Terra.Sim.Core.Position
   X Number
   Z Number
 enum Terra.Sim.Core.Refusal
+  BanksTooDifferent
   BlocksAnEntrance
   CanalNeedsWater
   FieldInParts
@@ -222,6 +226,8 @@ enum Terra.Sim.Core.Refusal
   NotReady
   NotSeen
   NothingThere
+  NothingToCross
+  OnlyWayOver
   OutOfBreath
   OutsideTheMap
   SomethingInTheWay
@@ -229,6 +235,7 @@ enum Terra.Sim.Core.Refusal
   TooFarFromTheFarm
   TooLarge
   TooSteep
+  TooWide
   TooYoung
   TreesInTheWay
   UnderControl
@@ -759,6 +766,10 @@ record Terra.Sim.Orders.PendingOrder
 record Terra.Sim.Orders.Perform
   Act Thing Terra.Sim.Actions.Act
   Person Number
+record Terra.Sim.Orders.PlaceBridge
+  From Thing Terra.Sim.Terrain.Cell
+  Turn Number
+  Type Name Terra.Sim.Buildings.BuildingType
 record Terra.Sim.Orders.PlaceBuilding
   Builders Name Terra.Sim.Civilizations.Civilization
   Column Number
@@ -844,7 +855,7 @@ record Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.GameChoices
-  Neighbors Thing Terra.Sim.Civilizations.PeopleList
+  Neighbor Name Terra.Sim.Civilizations.Civilization
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
   Place Text

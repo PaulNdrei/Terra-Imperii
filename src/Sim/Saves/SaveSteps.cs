@@ -114,7 +114,10 @@ internal static class SaveSteps
             saved.AddField(Known, "Told", _ => "Eyes");
         },
 
-        // 22: a game can have several neighbors, so the people of the one neighbor became a list.
+        // 22: bridges. Each older building has the size of its row.
+        saved => saved.AddField("Terra.Sim.Buildings.Building", "Length", _ => 0L),
+
+        // 23: a game can have several neighbors, so the people of the one neighbor became a list.
         saved =>
         {
             const string Choices = "Terra.Sim.Terrain.GameChoices";

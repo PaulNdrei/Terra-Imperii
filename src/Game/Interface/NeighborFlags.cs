@@ -13,7 +13,6 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class NeighborFlags : MarblePlate
 {
-    private const float FlagSize = 31;
     private readonly PlayState _play;
     private readonly List<(SlotButton Flag, Glyph Face)> _signs = [];
 
@@ -23,10 +22,11 @@ internal sealed partial class NeighborFlags : MarblePlate
     private string _shape = "";
 
     public NeighborFlags(PlayState play)
-        : base(5)
+        : base(0)
     {
         _play = play;
         Visible = false;
+        CustomMinimumSize = new(0, TopBar.High);
     }
 
     public NeighborFlags()
@@ -86,9 +86,9 @@ internal sealed partial class NeighborFlags : MarblePlate
         var row = Style.Row(cities.Count == 1 ? 5 : 7);
         foreach (var (place, city) in cities.Index())
         {
-            var flag = new SlotButton(FlagSize, "", () => _play.ToggleRelation(city), flag: CityFlag.Of(_play.World, city)) { Name = place == 0 ? "Neighbors" : $"Neighbors{place + 1}", Tip = () => TipOf(city) };
+            var flag = new SlotButton(TopBar.ButtonSide, "", () => _play.ToggleRelation(city), flag: CityFlag.Of(_play.World, city)) { Name = place == 0 ? "Neighbors" : $"Neighbors{place + 1}", Tip = () => TipOf(city) };
             flag.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            var face = new Glyph(Sign.Calm, cities.Count == 1 ? 20 : 17);
+            var face = new Glyph(Sign.Calm, cities.Count == 1 ? TopBar.SignSide : 18);
             _signs.Add((flag, face));
             var state = Style.Row(5, face);
             if (cities.Count == 1)

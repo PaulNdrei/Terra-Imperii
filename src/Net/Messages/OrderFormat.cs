@@ -94,6 +94,9 @@ internal static class OrderFormat
                 Start(to, 21);
                 Cells(to, canal.Cells);
                 break;
+            case PlaceBridge bridge:
+                Start(to, 22, (int)bridge.Type, bridge.From.C, bridge.From.R, bridge.Turn);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -125,6 +128,7 @@ internal static class OrderFormat
             19 => new EndDuty(from.Int()),
             20 => new ChooseEffort(Known<BuildingType>(from), Known<Effort>(from)),
             21 => new PlaceCanal(Cells(from)),
+            22 => new PlaceBridge(Known<BuildingType>(from), new(from.Int(), from.Int()), from.Int()),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

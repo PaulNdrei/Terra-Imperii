@@ -13,7 +13,7 @@ namespace Terra.Game.People;
 /// that many metres at their side. `--person=9` takes the ninth one for both. `--arms=spear` gives everybody a spear. `--looks=egypt` (or greece, carthage, people)
 /// gives them the clothes of another people.
 /// </summary>
-public sealed partial class PeopleDemo(LandView land, Vector2 center, int count, string? parade) : Node3D
+public sealed partial class PeopleDemo(LandView land, Vector2 center, int count, string? parade, Func<Vector2, bool> isBuilt) : Node3D
 {
     private const float Tick = 0.1f;
     private const float StreetLong = 26;
@@ -33,7 +33,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     private double _time;
 
     public PeopleDemo()
-        : this(null!, default, 0, null)
+        : this(null!, default, 0, null, _ => false)
     {
     }
 
@@ -151,6 +151,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         var views = new List<PersonView>(_people.Count);
         foreach (var person in _people)
         {
+            LeaveBuilding(person);
             person.Step(this, (float)seconds);
             person.Shown = person.Place;
             float? progress = person.Move switch
@@ -185,7 +186,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     {
         var move = _isStreet ? _shown[number % _shown.Length] : _random.Randf() < 0.5f ? Move.Walk : _random.Randf() < 0.06f ? Move.Run : Jobs[number % Jobs.Length];
         var person = Make(number, move);
-        person.Place = person.Goal = _isStreet ? center + new Vector2(((number * 0.382f % 1) - 0.5f) * StreetLong, Lane(number)) : DryPlace();
+        person.Place = person.Goal = _isStreet ? center + new Vector2(((number * 0.382f % 1) - 0.5f) * StreetLong, Lane(number)) : FreePlace(null);
         person.Turn = _random.Randf() * Mathf.Tau;
         return person;
     }
@@ -193,7 +194,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     // Each person has an own lane, so that nobody walks through another one.
     private float Lane(int number) => ((number + 0.5f) / count * 11) - 5.5f;
 
-    private Vector2 NextGoal(Walker walker) => !_isStreet ? DryPlace()
+    private Vector2 NextGoal(Walker walker) => !_isStreet ? FreePlace(walker.Place)
         : center + new Vector2(walker.Place.X > center.X ? -StreetLong / 2 : StreetLong / 2, Lane(walker.Id - 1));
 
     /// <summary>A soldier with a sword, a spear or a bow, by the place in the row.</summary>
@@ -241,19 +242,35 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         return Body.Pace(citizen, Hands.Empty, Now) * Terra.Sim.Core.World.TicksPerSecond / 1000f * (Arguments.Value("on") == "road" ? 10 / 6f : 1);
     }
 
-    private Vector2 DryPlace()
+    // Dry ground with no building, also on the way to it. The demo has no rules, so nobody knows the floor of a house.
+    private Vector2 FreePlace(Vector2? from)
     {
         var radius = 6 + (Mathf.Sqrt(count) * 1.5f);
-        for (var i = 0; i < 40; i++)
+        for (var i = 0; i < 200; i++)
         {
             var angle = _random.Randf() * Mathf.Tau;
             var place = center + (new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius * Mathf.Sqrt(_random.Randf()));
-            if (land.SurfaceAt(place.X, place.Y) - land.HeightAt(place.X, place.Y) < 0.01f)
+            if (land.SurfaceAt(place.X, place.Y) - land.HeightAt(place.X, place.Y) < 0.01f && !IsBuiltBetween(from ?? place, place))
             {
                 return place;
             }
         }
-        return center;
+        return from ?? center;
+    }
+
+    private bool IsBuiltBetween(Vector2 from, Vector2 to)
+    {
+        var steps = Mathf.CeilToInt(from.DistanceTo(to)) + 1;
+        return Enumerable.Range(0, steps + 1).Any(i => isBuilt(from.Lerp(to, (float)i / steps)));
+    }
+
+    // The buildings can come after the people, so a person who stands in one gets another place.
+    private void LeaveBuilding(Walker walker)
+    {
+        if (!_isStreet && parade is null && isBuilt(walker.Place))
+        {
+            walker.Place = walker.Goal = FreePlace(null);
+        }
     }
 
     private sealed class Walker

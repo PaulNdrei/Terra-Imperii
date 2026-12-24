@@ -27,6 +27,7 @@ Many agents build parts of the game. You look at the whole. The question is alwa
    - Correct what is no longer true, and take out what is done already.
    - Join two issues that need the same system. Split one that is too large for one agent.
    - Close one that nobody needs now, with the reason in a comment.
+   - Keep the priorities true (`create-issue` says how). Look at what the person asked for last, and at what a player misses most. Lower one when you raise one.
    - Set and remove blocks in GitHub, so that the shared base comes before what stands on it.
    - When an agent works on the issue already, change nothing in it. Write a comment.
    - A wish of the person stays in the issue in its own words. Only the person can drop it.

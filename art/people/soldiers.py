@@ -3,6 +3,7 @@
 import numpy as np
 from bodies.armor import PIECES, WEARERS, make_armor
 from bodies.weapons import BRACE, DEEPER, FULL_PULL, LEFT, LOWER, TIP, WEAPONS, make_weapon
+from kit.pose import Pose
 from kit.turns import back, times, toward, turned
 from preview import LOOKS, choose, draw, draw_person, render, scene, standing
 
@@ -17,14 +18,15 @@ def shaded(skin, bits=(0,)):
 
 def draw_soldier(name, at, turn, pose, pieces, level=0, skin=None):
     """A person with armor. The same clothes go away as in the game."""
-    from preview import posed
+    from kit.stage import posed
+    from preview import RESTS
 
     usual = [o for o in LOOKS[name][4] if (not pieces or o not in WIDE) and ("Helmet" not in pieces or o in HAIRLESS)]
     draw_person(name, at, turn, pose, level, options=usual, skin=skin)
     if not pieces:
         return
     armor = _armor.get((name, level)) or _armor.setdefault((name, level), make_armor(name, level))
-    points, normals = posed(armor, pose)
+    points, normals = posed(armor, pose or Pose(), RESTS)
     draw(points, normals, shaded(armor, [PIECES.index(p) + 1 for p in pieces]), at, turn, LOOKS[name][5])
 
 

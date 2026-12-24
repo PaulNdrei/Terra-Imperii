@@ -92,6 +92,7 @@ public sealed class GoalTests
     {
         AddFood();
         _town.Building(BuildingType.Quarry, 40, 50);
+        _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60));
         for (var i = 0; i < 3; i++)
         {
             _town.Building(BuildingType.Hut, 40, 4 + (i * 6));
@@ -107,6 +108,7 @@ public sealed class GoalTests
     public void Food_that_waits_for_stone_does_not_send_the_player_past_the_quarry()
     {
         _town.Building(BuildingType.Well, 4, 4);
+        _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60));
         _town.Site(BuildingType.Mill, 4, 12);
         _town.Site(BuildingType.Bakery, 4, 20);
         Assert.Equal(("Quarry", null), Next());

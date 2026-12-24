@@ -4,6 +4,7 @@ using Terra.Sim.Achievements;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Homes;
+using Terra.Sim.Moods;
 using Terra.Sim.Tests;
 using Xunit;
 
@@ -111,6 +112,47 @@ public sealed class WishListTests
         wish = wish.Look(town.World);
         Assert.Equal((0, market.Id), (wish.New, Assert.Single(wish.Old)));
         Assert.Equal(0, wish.Look(town.World).New);
+    }
+
+    [Fact]
+    public void In_a_hard_time_the_wishes_are_quiet_and_come_back_later()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var list = List();
+        Look(town, list);
+        var well = list.Offers[0];
+        list.Follow(well);
+        town.Run(10);
+        var moods = town.World.All<Mood>().ToArray();
+        foreach (var (person, mood) in moods)
+        {
+            town.World.Set(person, mood with { Reasons = new(mood.Reasons.Items.Append(new(MoodCause.Cold, -35))) });
+        }
+        list.Update(town.World, English);
+        Assert.Null(list.Followed);
+        Assert.Empty(list.Offers.OfType<PeopleWish>());
+        Assert.Equal(well.Key, list.State);
+        foreach (var (person, mood) in moods)
+        {
+            town.World.Set(person, mood);
+        }
+        town.Run(10);
+        list.Update(town.World, English);
+        Assert.Equal(well.Key, list.Followed?.Key);
+    }
+
+    [Fact]
+    public void In_a_pause_the_first_search_still_ends()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var search = new TaskCompletionSource<IReadOnlyList<PeopleWish>>();
+        var list = new WishList("people:Market", _ => search.Task);
+        list.Update(town.World, English);
+        list.Update(town.World, English);
+        Assert.False(list.IsReady);
+        search.SetResult(PeopleWishes.Find(town.World));
+        list.Update(town.World, English);
+        Assert.Equal((true, "people:Market"), (list.IsReady, list.Followed?.Key));
     }
 
     [Fact]

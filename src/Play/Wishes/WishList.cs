@@ -21,6 +21,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
 
     private readonly Func<World, Task<IReadOnlyList<PeopleWish>>> _look = search ?? LookBeside;
     private readonly List<PeopleWish> _people = [];
+    private readonly List<PeopleWish> _calm = [];
     private readonly List<AchievementWish> _achievements = [];
     private Task<IReadOnlyList<PeopleWish>>? _search;
     private string _kept = kept;
@@ -30,10 +31,11 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     private long _searchedAt = long.MinValue / 2;
 
     /// <summary>Up to three wishes. The people come first.</summary>
-    public IReadOnlyList<Wish> Offers => [.. _people.Take(MostOfPeople), .. _achievements.Take(Most - Math.Min(_people.Count, MostOfPeople))];
+    public IReadOnlyList<Wish> Offers => [.. _calm.Take(MostOfPeople), .. _achievements.Take(Most - Math.Min(_calm.Count, MostOfPeople))];
 
     /// <summary>The wish that the player follows, or null.</summary>
-    public Wish? Followed => _people.Concat<Wish>(_achievements).FirstOrDefault(wish => wish.Key == _followed);
+    /// <remarks>It is also null while the people of the wish have a worse trouble. Then it comes back.</remarks>
+    public Wish? Followed => _calm.Concat<Wish>(_achievements).FirstOrDefault(wish => wish.Key == _followed);
 
     /// <summary>The first search is over. Before that, a new offer would come under the mouse of the player.</summary>
     public bool IsReady => _hasSearched;
@@ -51,7 +53,8 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     /// </summary>
     public PeopleWish? Update(World world, Texts texts)
     {
-        if (world.Now - _lookedAt < Interval)
+        // During a pause the time stands still, but the search ends.
+        if (world.Now - _lookedAt < Interval && _search is not { IsCompleted: true })
         {
             return null;
         }
@@ -60,9 +63,13 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
         {
             _people[i] = _people[i].Look(world);
         }
-        var granted = _people.FirstOrDefault(wish => wish.IsDone(world));
-        _people.RemoveAll(wish => wish == granted || wish.IsGone(world));
+
+        // With no new building, only the people changed, and there is nothing to thank for.
+        var granted = _people.FirstOrDefault(wish => wish.New != 0 && wish.IsDone(world));
+        _people.RemoveAll(wish => wish == granted || (wish.New == 0 && wish.IsDone(world)) || wish.IsGone(world));
         TakeSearch(world);
+        _calm.Clear();
+        _calm.AddRange(_people.Where(wish => !wish.IsQuiet(world)));
         LookAtAchievements(world, texts);
         if (_kept.Length > 0 && _people.Concat<Wish>(_achievements).Any(wish => wish.Key == _kept))
         {
@@ -73,7 +80,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
             // It came true before the save, or it is not true any more. Later it would only surprise the player.
             _kept = "";
         }
-        if (Followed is null)
+        if (!_people.Concat<Wish>(_achievements).Any(wish => wish.Key == _followed))
         {
             _followed = "";
         }

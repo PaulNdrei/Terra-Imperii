@@ -53,8 +53,14 @@ public static class PeopleWishes
         _ => false,
     };
 
-    /// <summary>The families that live in a comfortable home.</summary>
-    internal static int InComfort(World world) => world.Ours<Household>().Count(item => IsComfortable(world, item.Entity));
+    /// <summary>None of the adults in these homes is free of the worse troubles. It is false when nobody lives there.</summary>
+    internal static bool AreAllInTrouble(World world, IReadOnlyList<int> homes)
+    {
+        var adults = world.Ours<Resident>().Where(item => homes.Contains(item.Component.Home) && IsAdult(world, item.Entity)).ToArray();
+        return adults.Length > 0 && adults.All(item => Mood.Of(world, item.Entity).Reasons.Items.Any(reason => Troubles.Contains(reason.Cause)));
+    }
+
+    private static bool IsAdult(World world, Entity person) => world.TryGet<Citizen>(person, out var citizen) && Body.IsAdult(citizen, world.Now);
 
     /// <summary>An adult has no comfortable home.</summary>
     internal static bool HasSimpleLife(World world) => world.Ours<Citizen>().Any(item => Body.IsAdult(item.Component, world.Now)
@@ -91,6 +97,10 @@ public static class PeopleWishes
                 .Where(item => build == BuildingType.BrickHouse ? !IsComfortable(world, item.Entity) : !Has(item.Component, build))
                 .Select(item => (item.Entity.Id, world.Get<Building>(item.Entity), Asker(item.Entity.Id, gives)))
                 .Where(item => item.Item3 != 0)];
+
+            // The homes notice a new building up to a minute later. Nobody asks for a second one in that time.
+            var ready = Ready(world, build).Select(item => item.Building).ToArray();
+            lack = build == BuildingType.BrickHouse ? lack : [.. lack.Where(home => !ready.Any(place => Helps(place, home.Building)))];
             if (lack.Length < least || (build == BuildingType.BrickHouse && HasEmptyComfort()))
             {
                 return null;
@@ -108,9 +118,9 @@ public static class PeopleWishes
                     if (helped.Length >= least)
                     {
                         var speaker = helped.Any(home => home.Home == anchor.Home) ? anchor : helped[0];
-                        var wish = new PeopleWish(build, speaker.Asker, [.. helped.Select(home => home.Home)], place, InComfort(world))
+                        var wish = new PeopleWish(build, speaker.Asker, [.. helped.Select(home => home.Home)], place)
                         {
-                            Old = [.. Ready(world, build).Select(item => item.Entity.Id)],
+                            Old = [.. world.Ours<Building>().Where(item => item.Component.Type == build && !world.Has<Site>(item.Entity)).Select(item => item.Entity.Id)],
                         };
                         if (!HasTree(place))
                         {
@@ -131,7 +141,7 @@ public static class PeopleWishes
 
         // An adult who lacks this reason and has no worse trouble, or 0.
         private int Asker(int home, MoodCause gives) => _people[home].Where(person =>
-            world.TryGet<Citizen>(person, out var citizen) && Body.IsAdult(citizen, world.Now) && !world.Has<Leaving>(person)
+            IsAdult(world, person) && !world.Has<Leaving>(person)
             && Mood.Of(world, person).Reasons.Items is { Count: > 0 } reasons
             && !reasons.Any(reason => reason.Cause == gives || Troubles.Contains(reason.Cause))).Select(person => person.Id).FirstOrDefault();
 

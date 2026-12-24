@@ -36,15 +36,14 @@ public sealed record AchievementWish(AchievementLine Line) : Wish
 /// <param name="Asker">The person who speaks for them.</param>
 /// <param name="Homes">The homes that lack it. A building at <paramref name="Place"/> helps each of them.</param>
 /// <param name="Place">A place where it fits. The player can choose another one.</param>
-/// <param name="Before">The families that lived in a comfortable home when the wish came.</param>
-public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int> Homes, Building Place, int Before) : Wish
+public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int> Homes, Building Place) : Wish
 {
     // The homes look around once in a minute.
     private const int Patience = 700;
 
     public override string Key => $"people:{Build}";
 
-    /// <summary>The ready buildings of this kind that did not help these homes.</summary>
+    /// <summary>The buildings of this kind that are not the gift: they stood before, or they did not help these homes.</summary>
     public IReadOnlyList<int> Old { get; init; } = [];
 
     /// <summary>The building that is ready for them, while the families do not use it yet, or 0.</summary>
@@ -55,17 +54,16 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
     /// <summary>The same wish after a look at the world. A new building gets time, because families need a moment to use it.</summary>
     public PeopleWish Look(World world)
     {
-        var next = Before > PeopleWishes.InComfort(world) ? this with { Before = PeopleWishes.InComfort(world) } : this;
         var ready = PeopleWishes.Ready(world, Build).Where(item => !Old.Contains(item.Entity.Id) && PeopleWishes.CanHelp(world, item.Building, Homes))
-            .Select(item => item.Entity.Id).LastOrDefault();
+            .OrderBy(item => Build == BuildingType.BrickHouse && world.Has<Household>(item.Entity)).Select(item => item.Entity.Id).LastOrDefault();
         if (ready != New)
         {
-            return next with { New = ready, NewAt = world.Now };
+            return this with { New = ready, NewAt = world.Now };
         }
         var isUsed = Build != BuildingType.BrickHouse || world.Has<Household>(new(ready));
 
         // It stands too far from most of these homes, so they still wish for one.
-        return ready != 0 && isUsed && world.Now - NewAt > Patience ? next with { Old = [.. Old, ready], New = 0 } : next;
+        return ready != 0 && isUsed && world.Now - NewAt > Patience ? this with { Old = [.. Old, ready], New = 0 } : this;
     }
 
     /// <summary>Enough homes have it. A player who chooses another place helps other homes, so half of them is enough.</summary>
@@ -77,6 +75,9 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
         ? New == 0 && Site(world) is null && !PeopleWishes.HasSimpleLife(world)
         : !Homes.Any(home => world.Has<Household>(new(home)));
 
+    /// <summary>Everybody who asked is hungry, cold or ill now. The warnings speak then, and the wish comes back later.</summary>
+    public bool IsQuiet(World world) => PeopleWishes.AreAllInTrouble(world, Homes);
+
     /// <summary>The person who speaks. When the first one is gone, a neighbor speaks. It is 0 when nobody is left.</summary>
     public int Speaker(World world) => Lives(world, Asker)
         ? Asker
@@ -87,8 +88,8 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
         .Where(item => item.Component.Type == Build && world.Has<Site>(item.Entity) && PeopleWishes.CanHelp(world, item.Component, Homes))
         .OrderByDescending(item => Built(world, item.Entity)).Select(item => (Entity?)item.Entity).FirstOrDefault();
 
-    /// <summary>The newest ready building that helps these homes, or null.</summary>
-    public Building? Gift(World world) => PeopleWishes.Ready(world, Build).LastOrDefault(item => PeopleWishes.CanHelp(world, item.Building, Homes)).Building;
+    /// <summary>The ready building that the people wished for, or null.</summary>
+    public Building? Gift(World world) => world.TryGet<Building>(new(New), out var building) ? building : null;
 
     /// <summary>The building can stand there now, it already grows, or it is ready.</summary>
     public bool IsPossible(World world) => New != 0 || Site(world) is not null || Placement.Check(world, Place, Ownership.FirstCity) == Refusal.None;
@@ -108,7 +109,7 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
         Build == BuildingType.BrickHouse ? 1 : Math.Max(1, (Homes.Count(home => world.Has<Household>(new(home))) + 1) / 2);
 
     private int Served(World world) => Build == BuildingType.BrickHouse
-        ? PeopleWishes.InComfort(world) - Before
+        ? PeopleWishes.Ready(world, Build).Count(item => !Old.Contains(item.Entity.Id) && world.Has<Household>(item.Entity))
         : Homes.Count(home => world.TryGet<Household>(new(home), out var household) && PeopleWishes.Has(household, Build));
 
     private static bool Lives(World world, int person) => world.Has<Citizen>(new(person)) && !world.Has<Leaving>(new(person));

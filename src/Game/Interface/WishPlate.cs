@@ -1,8 +1,10 @@
 using Godot;
 using Terra.Game.Achievements;
 using Terra.Game.Play;
+using Terra.Game.Shell;
 using Terra.Play.Wishes;
 using Terra.Play.Words;
+using Terra.Sim.Homes;
 
 namespace Terra.Game.Interface;
 
@@ -50,7 +52,11 @@ internal sealed partial class WishPlate : MarblePlate
         {
             // The words stay as they are, also when the person walks away.
             (_granted, _thanks, _thanksLeft) = (granted, WishWords.Thanks(_play.World, Texts, granted), ThanksStay);
-            _play.Grant(granted);
+            if (Arguments.HasPanels)
+            {
+                // A film with no panels shows only the world, so nothing could explain the feast.
+                _play.Grant(granted);
+            }
         }
         Visible = isTime && hasRoom && _play.Wishes.IsReady;
         if (!Visible)
@@ -171,7 +177,8 @@ internal sealed partial class WishPlate : MarblePlate
         if (wish is PeopleWish people)
         {
             // The player sees at once who asks, and where.
-            _play.GoTo([.. people.Homes]);
+            var speaker = people.Speaker(_play.World);
+            _play.GoTo(_play.World.TryGet<Resident>(new(speaker), out var resident) && resident.Home != 0 ? [resident.Home] : [speaker]);
         }
     }
 }

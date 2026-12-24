@@ -113,13 +113,36 @@ public sealed class PeopleWishTests
             town.World.Tick();
         }
         var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
-        Assert.Equal(1, wish.Before);
         town.World.Destroy(house);
-        wish = wish.Look(town.World);
-        Assert.Equal(0, wish.Before);
         town.World.Set(family, new Resident(town.Building(BuildingType.BrickHouse, 40, 50).Id));
         Describe(town);
         Assert.True(wish.IsDone(town.World));
+    }
+
+    [Fact]
+    public void A_brick_house_that_a_family_leaves_and_takes_again_is_no_gift()
+    {
+        var town = Quarter(4);
+        var house = town.Building(BuildingType.BrickHouse, 40, 40);
+        town.World.Set(house, new Household(1, false, 0, false, false));
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
+        town.World.Remove<Household>(house);
+        Assert.Equal(0, wish.Look(town.World).New);
+        town.World.Set(house, new Household(1, false, 0, false, false));
+        Assert.False(wish.Look(town.World).IsDone(town.World));
+    }
+
+    // The last goal is a market or a temple, so the first search comes just after it is ready.
+    [Theory]
+    [InlineData(BuildingType.Well)]
+    [InlineData(BuildingType.Market)]
+    [InlineData(BuildingType.Temple)]
+    public void Nobody_asks_for_a_building_that_is_just_ready(BuildingType type)
+    {
+        var town = Quarter(4);
+        var place = PeopleWishes.Find(town.World).First(item => item.Build == type).Place;
+        town.World.Set(town.Building(type, place.Column, place.Row), place);
+        Assert.DoesNotContain(PeopleWishes.Find(town.World), item => item.Build == type);
     }
 
     // The player gives the order "Replace", so the hut of the family goes away before its better home is ready.

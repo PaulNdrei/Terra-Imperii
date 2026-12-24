@@ -256,12 +256,12 @@ public sealed class DiplomacyWordTests
     [Fact]
     public void The_page_says_when_nobody_can_carry_a_gift()
     {
-        var (town, _, _, _) = Neighbors.Two(Full, Fed);
-        Assert.Null(RelationWords.GiftObstacle(town.World, English));
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        Assert.Null(RelationWords.GiftObstacle(town.World, English, city));
         foreach (var (person, needs) in Ownership.All<Needs>(town.World, Ownership.FirstCity))
         {
             town.World.Set(person, needs with { Sleep = 200 });
         }
-        Assert.StartsWith("Nobody is free and rested now", RelationWords.GiftObstacle(town.World, English), StringComparison.Ordinal);
+        Assert.StartsWith("Nobody is free and rested now", RelationWords.GiftObstacle(town.World, English, city), StringComparison.Ordinal);
     }
 }

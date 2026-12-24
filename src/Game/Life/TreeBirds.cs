@@ -155,7 +155,7 @@ internal sealed partial class TreeBirds : Node3D
         Sit(next, flock.Next);
         flock.Side = _around.Any(2) == 0 ? 1 : -1;
         flock.Length = (flock.From.DistanceTo(flock.To) + 35) / Speed;
-        Sounds.PlayAt(Sound.Wings, flock.From);
+        Surroundings.PlayAt(Sound.Wings, flock.From);
     }
 
     private PlantedTree? Tree(Vector2 middle, float near, float far)

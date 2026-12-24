@@ -21,6 +21,8 @@ internal sealed partial class RelationPage : MarblePlate
     private const float NameWide = 210;
     private const float ReasonWide = 330;
     private const float SideWide = 350;
+    private const int PointsWide = 30;
+    private const int PointsGap = 7;
     private const int MostReasons = 3;
     private const int TicksBetweenGifts = 40;
     private const long Never = -TicksBetweenGifts - 1;
@@ -46,7 +48,7 @@ internal sealed partial class RelationPage : MarblePlate
 
     private Texts Texts => _play.Texts;
 
-    private Sim.Core.World World => _play.World;
+    private Sim.Core.World World => _play.Whole;
 
     /// <summary>Builds the page again only when a word or a number changed.</summary>
     public void Refresh()
@@ -55,26 +57,29 @@ internal sealed partial class RelationPage : MarblePlate
         {
             _play.IsRelationOpen = false;
         }
-        Visible = _play.IsRelationOpen;
-        if (!Visible || _play.Neighbor is not { } city)
+        IsOpen = _play.IsRelationOpen;
+        if (!IsOpen || _play.Neighbor is not { } city)
         {
             _giftsAt = Never;
             return;
         }
         if (World.Now - _giftsAt > TicksBetweenGifts || World.Now < _giftsAt)
         {
-            (_giftsAt, _gifts, _obstacle) = (World.Now, RelationWords.Gifts(World, Texts, city), RelationWords.GiftObstacle(World, Texts));
+            (_giftsAt, _gifts, _obstacle) = (World.Now, RelationWords.Gifts(World, Texts, city), RelationWords.GiftObstacle(World, Texts, city));
         }
+        var isMet = NeighborNews.IsMet(World, city);
+        var place = NeighborNews.Place(World, city);
+        var age = place is null ? null : NeighborNews.Age(World, Texts, place);
         var meters = RelationWords.Meters(World, Texts, city);
         var deals = RelationWords.Deals(World, Texts, city);
-        var summary = RelationWords.Summary(World, Texts, city);
+        var summary = NeighborNews.Summary(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
-            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append(_obstacle).Concat(RelationWords.Character(World, Texts, city)));
+            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append(_obstacle).Append($"{isMet}{place is null}{age}{MessengerWords.Waiting(World)}").Concat(RelationWords.Character(World, Texts, city)));
         if (shape != _shape)
         {
             _shape = shape;
             Style.Clear(this);
-            AddChild(Page(city, summary, meters, deals));
+            AddChild(isMet ? Page(city, summary, See(place is not null, age), meters, deals) : Unmet(summary));
         }
         ResetSize();
         var screen = GetViewportRect().Size;
@@ -87,33 +92,63 @@ internal sealed partial class RelationPage : MarblePlate
         Position = new(Side, Mathf.Max(top, (screen.Y - size.Y) * 0.36f));
     }
 
-    private VBoxContainer Page(int city, string summary, IReadOnlyList<RelationMeter> meters, IReadOnlyList<Deal> deals)
+    // We never saw them, so the relation has no words yet.
+    private VBoxContainer Unmet(string summary)
+    {
+        var title = Style.Text(Texts["setup.neighbor"], 25, Style.TerracottaDark, true);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var page = Style.Column(9, Style.Row(12, new Glyph(Sign.Pennant, 38), title, See(false, null), Close()), Style.Paragraph(summary, NameWide + ReasonWide, 17));
+        AddTalk(page);
+        return page;
+    }
+
+    // The camera goes to the place as we know it, so the player reads how old that is.
+    private VBoxContainer See(bool isKnown, string? age)
+    {
+        var see = Words("page.city", Sign.Center, () =>
+        {
+            _play.IsRelationOpen = false;
+            _play.VisitNeighbor();
+        }, "SeeCity", isKnown ? null : Texts["refusal.NotMet"]);
+        var column = Style.Column(1, see);
+        column.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        if (age is not null)
+        {
+            var words = Style.Text(age, 13, Style.SoftInk);
+            words.HorizontalAlignment = HorizontalAlignment.Center;
+            column.AddChild(words);
+        }
+        return column;
+    }
+
+    private SlotButton Close() =>
+        new(28, "", _play.ToggleRelation, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+
+    private void AddTalk(VBoxContainer page)
+    {
+        if (MessengerWords.Waiting(World) is not null)
+        {
+            page.AddChild(Style.Row(0, Words("page.messenger", Sign.Person, _play.Talk, "TalkButton")));
+        }
+    }
+
+    private VBoxContainer Page(int city, string summary, Control see, IReadOnlyList<RelationMeter> meters, IReadOnlyList<Deal> deals)
     {
         var level = RelationWords.LevelOf(World, city);
         var (stance, isClosed) = RelationWords.StanceOf(World, Texts, city);
         var title = Style.Column(0, Style.Text(RelationWords.Name(World, city), 25, Style.TerracottaDark, true), Style.Text(stance, 13, isClosed ? Style.Bad : Style.SoftInk));
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var close = new SlotButton(28, "", _play.ToggleRelation, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)) };
-        close.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        var see = Words("page.city", Sign.Center, () =>
-        {
-            _play.IsRelationOpen = false;
-            _play.VisitNeighbor();
-        });
-        var head = Style.Row(12, new Glyph(Sign.Pennant, 38), title, new Glyph(Style.FaceOf(level), 30, Style.Of(level)), see, close);
+        var head = Style.Row(12, new Glyph(Sign.Pennant, 38), title, new Glyph(Style.FaceOf(level), 30, Style.Of(level)), see, Close());
         var page = Style.Column(9, head, Style.Paragraph(summary, NameWide + 170 + ReasonWide, 17));
         var known = RelationWords.Character(World, Texts, city);
         page.AddChild(Style.Paragraph(known.Count == 0 ? Texts["page.character.unknown"] : string.Join(". ", known), NameWide + 170 + ReasonWide, 13, Style.SoftInk));
-        if (MessengerWords.Waiting(World) is not null)
-        {
-            page.AddChild(Style.Row(0, Words("page.messenger", Sign.Person, _play.Talk, "TalkButton")));
-        }
+        AddTalk(page);
         foreach (var (meter, sign) in meters.Zip((Sign[])[Sign.Trust, Sign.Fear, Sign.Trade, Sign.Grievances]))
         {
-            page.AddChild(Style.Quiet(new HSeparator()));
+            page.AddChild(new PartLine());
             page.AddChild(Row(meter, sign));
         }
-        page.AddChild(Style.Quiet(new HSeparator()));
+        page.AddChild(new PartLine());
         page.AddChild(Style.Row(24, Trade(deals), Gifts(city)));
         return page;
     }
@@ -137,7 +172,8 @@ internal sealed partial class RelationPage : MarblePlate
         }
         if (meter.Reasons.Count == 0)
         {
-            reasons.AddChild(Style.Text(Texts["page.no-reasons"], 13, Style.SoftInk));
+            // Below the words of the other reasons, which stand behind their points.
+            reasons.AddChild(Style.Row(0, new Control { CustomMinimumSize = new(PointsWide + PointsGap, 0), MouseFilter = MouseFilterEnum.Ignore }, Style.Text(Texts["page.no-reasons"], 13, Style.SoftInk)));
         }
         else if (meter.Reasons.Count > MostReasons)
         {
@@ -152,9 +188,9 @@ internal sealed partial class RelationPage : MarblePlate
     {
         var isGood = meter.Name == "Grievances" ? reason.Points < 0 : reason.Points > 0;
         var points = Style.Text(Signed(reason.Points), 13, meter.Name == "Fear" ? Style.SoftInk : isGood ? Style.Good : Style.Bad);
-        points.CustomMinimumSize = new(30, 0);
+        points.CustomMinimumSize = new(PointsWide, 0);
         points.HorizontalAlignment = HorizontalAlignment.Right;
-        var line = Style.Row(7, points, Style.Paragraph(reason.Text, ReasonWide - 37, 13));
+        var line = Style.Row(PointsGap, points, Style.Paragraph(reason.Text, ReasonWide - PointsWide - PointsGap, 13));
         if (reason.At is not { } at)
         {
             return line;
@@ -212,10 +248,10 @@ internal sealed partial class RelationPage : MarblePlate
         _play.Say(Texts["sent.gift"]);
     }
 
-    private WordButton Words(string key, Sign sign, Action press, string name = "")
+    private WordButton Words(string key, Sign sign, Action press, string name = "", string? obstacle = null)
     {
-        var button = new WordButton(Style.Row(6, new Glyph(sign, 17), Style.Text(Texts[key], 14)), press) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        TipLayer.For(button, () => new(Texts[key], Texts[$"{key}.help"]));
+        var button = new WordButton(Style.Row(6, new Glyph(sign, 17), Style.Text(Texts[key], 14)), press, obstacle is not null) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        TipLayer.For(button, () => new(Texts[key], obstacle ?? Texts[$"{key}.help"]));
         if (name.Length > 0)
         {
             button.Name = name;

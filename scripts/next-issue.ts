@@ -2,7 +2,7 @@
 // `bun run next-issue 86`: takes this one, or says why not.
 // `bun run next-issue --list`: shows the state of each open issue, and takes none.
 // `bun run next-issue 86 --release`: gives an issue back that you do not finish.
-import { claimMark, firstClaim, inOrder, stateOf, type Issue } from "./lib/next-issue.ts";
+import { claimMark, firstClaim, inOrder, priorityOf, stateOf, type Issue } from "./lib/next-issue.ts";
 import { github } from "./lib/github.ts";
 
 const words = process.argv.slice(2);
@@ -57,7 +57,7 @@ const state = (issue: Issue) => stateOf(issue, Date.now());
 if (words.includes("--list")) {
   for (const kind of ["free", "taken", "quiet", "blocked", "later", "person"] as const)
     for (const issue of issues.filter((one) => state(one) === kind))
-      console.log(`${kind.padEnd(8)} #${issue.number} ${issue.title}`);
+      console.log(`${kind.padEnd(8)} ${priorityOf(issue).padEnd(6)} #${issue.number} ${issue.title}`);
   process.exit(0);
 }
 

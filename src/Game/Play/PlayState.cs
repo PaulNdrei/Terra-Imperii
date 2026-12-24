@@ -99,6 +99,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>The key of the text that the screen shows while the time stops.</summary>
     public string PausedWords { get; set; } = "paused";
 
+    /// <summary>The menu of the play lies over the city, so the city says nothing about its pause.</summary>
+    public bool IsMenuOpen { get; set; }
+
     /// <summary>Esc with nothing to go back from.</summary>
     public event Action? MenuAsked;
 
@@ -213,7 +216,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     public void Hold(Design design)
     {
-        Held = design;
+        (Held, Suggested) = (design, null);
         Page = Math.Max(0, BuildMenu.Pages.ToList().FindIndex(page => page.Entries.Any(entry => entry.Design == design)));
         SetMode(Mode.Placing);
         if (Type == BuildingType.Quarry)

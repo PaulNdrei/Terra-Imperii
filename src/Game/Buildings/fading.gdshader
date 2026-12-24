@@ -7,6 +7,8 @@ render_mode specular_disabled;
 instance uniform float built = 1000.0;
 // The part that goes away is this much smaller, so that it never lies in one plane with the part that comes.
 instance uniform float inward = 0.0;
+// Goods of others: they are there only while somebody looks.
+uniform bool is_theirs = false;
 
 // The border of a part that grows is soft and not straight, as if each stone came by itself.
 bool is_not_built(vec2 pixel) {
@@ -22,7 +24,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (is_hidden(FRAGCOORD.xy) || is_not_built(FRAGCOORD.xy)) {
+	if (is_hidden(FRAGCOORD.xy) || is_not_built(FRAGCOORD.xy) || (is_theirs && is_out_of_sight(FRAGCOORD.xy, place.xz))) {
 		discard;
 	}
 	vec3 way = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;

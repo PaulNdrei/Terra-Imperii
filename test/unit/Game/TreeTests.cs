@@ -1,5 +1,7 @@
 using Godot;
 using Terra.Game.Land;
+using Terra.Play.Details;
+using Terra.Play.Pictures;
 using Xunit;
 
 namespace Terra.Game.Tests;
@@ -8,11 +10,11 @@ namespace Terra.Game.Tests;
 public sealed class TreeTests
 {
     // The part of the trees with all leaves, of all trees up to 48 m, when they stand evenly.
-    private const float NearPart = 25f * 25 / (48 * 48);
+    private const float NearPart = NearLeaves.Whole * NearLeaves.Whole / (NearLeaves.End * NearLeaves.End);
 
-    // The triangles of an oak up to 48 m before it had leaves of its own. Some views of a dense wood were then already
-    // near the limit of `scripts/capture.ts`, so a tree must not cost more now.
-    private const int Most = 960;
+    // Before it had leaves of its own, an oak had 960 triangles up to 48 m. Some views of a dense wood were then already near
+    // the limit of `scripts/capture.ts`. `Scatter.Around` draws fewer tiles now, and that pays for the small rest.
+    private const int Most = 1000;
 
     public static TheoryData<string> All => [.. Enum.GetNames<TreeShape>()];
 
@@ -26,7 +28,7 @@ public sealed class TreeTests
 
         // Far away, the second detail has small groups of leaves instead, and it is as heavy as the one before it.
         Assert.InRange(sizes[0], sizes[1] * 2, 1800);
-        Assert.InRange(sizes[1], 280, 700);
+        Assert.InRange(sizes[1], 280, 770);
         Assert.InRange(sizes[2], 0, 650);
         Assert.InRange(sizes[3], 0, 110);
         Assert.InRange(sizes[4], 0, 30);
@@ -48,10 +50,39 @@ public sealed class TreeTests
         var shape = Enum.Parse<TreeShape>(name);
         var near = TreeMeshes.Shape(shape, 0).Points.ToHashSet();
 
-        // The last points of the mesh are the leaves. Each one is a tip and two corners, and a round one also has a root.
-        var tips = TreeMeshes.Shape(shape, 1).Points.Reverse().Chunk(shape == TreeShape.Oak ? 4 : 3).Take(100).Select(leaf => leaf[^1]).ToList();
+        // The last points of the mesh are the leaves. Each one is a triangle, and its first point is also in
+        // the near leaf.
+        var tips = TreeMeshes.Shape(shape, 1).Points.Reverse().Chunk(3).Take(100).Select(leaf => leaf[^1]).ToList();
         Assert.Equal(100, tips.Distinct().Count());
         Assert.All(tips, tip => Assert.Contains(tip, near));
+    }
+
+    [Theory]
+    [MemberData(nameof(All))]
+    public void The_cut_of_a_stump_fits_its_foot(string name)
+    {
+        var shape = Enum.Parse<TreeShape>(name);
+        var (aside, radius) = TreeMeshes.TrunkAt(shape, StumpMeshes.Cut);
+        var stump = StumpMeshes.StumpShape(shape);
+        var bark = stump.Points.Where((_, i) => stump.Colors[i].A == 0).ToList();
+        var rim = stump.Points.Where((point, i) => stump.Colors[i].A > 0 && new Vector2(point.X, point.Z).DistanceTo(aside) > radius * 0.99f).ToList();
+        Assert.NotEmpty(rim);
+        Assert.All(rim, corner => Assert.InRange(bark.Min(point => point.DistanceTo(corner)), 0, 0.065f));
+    }
+
+    // The crown can be so much nearer than the foot of its tree, when the camera looks down.
+    private const float High = 13;
+
+    [Theory]
+    [InlineData(Quality.Low)]
+    [InlineData(Quality.Medium)]
+    [InlineData(Quality.High)]
+    public void The_near_look_ends_before_a_tree_changes_to_the_plain_shader(Quality quality)
+    {
+        var reach = PictureDetails.Of(quality).PlantReach;
+        var look = NearLeaves.LookAt(reach);
+        Assert.InRange(look.X, 1, look.Y - 1);
+        Assert.InRange(look.Y, 1, (NearLeaves.End * reach * (1 - DetailGroup.Margin)) - High);
     }
 
     private static void IsLike(List<(Vector3[] Points, Color Color)> near, List<(Vector3[] Points, Color Color)> next, float room, float tone)

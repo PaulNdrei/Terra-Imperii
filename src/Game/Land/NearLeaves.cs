@@ -8,6 +8,10 @@ namespace Terra.Game.Land;
 /// </summary>
 internal static class NearLeaves
 {
+    /// <summary>Up to here a tree has all its leaves, and up to the end it has the simple ones, in metres.</summary>
+    public const float Whole = 25;
+    public const float End = 48;
+
     // A leaf is dark where it begins, because the leaves around it hide the sky there. The same is true between two balls
     // of the crown, and it makes them look like large branches.
     private const float RootDark = 0.72f;
@@ -25,6 +29,10 @@ internal static class NearLeaves
     // different, or they look like spots.
     private const float FarWide = 1.25f;
     private const float FarDepth = 0.75f;
+
+    // The place of the outer corners of a round leaf, and their part of its width.
+    private const float RoundEnd = 0.78f;
+    private const float RoundWide = 0.76f;
 
     private static readonly Color SilverBack = new("cdd4b8");
 
@@ -47,13 +55,25 @@ internal static class NearLeaves
     /// <summary>The leaves of a kind of tree.</summary>
     public static Form Of(TreeShape shape) => shape switch
     {
-        TreeShape.Oak => new(3.0f, 0.80f, 0.96f, 0.28f, 0.20f, 1.0f, -1, 0.36f, IsRound: true),
-        TreeShape.Ash => new(5.4f, 0.72f, 0.46f, 0.42f, 0.24f, 0.45f, -1, 0.52f),
+        TreeShape.Oak => new(2.95f, 0.76f, 0.98f, 0.28f, 0.22f, 1.0f, -1, 0.86f, IsRound: true),
+        TreeShape.Ash => new(7.0f, 0.60f, 0.50f, 0.42f, 0.22f, 0.45f, -1, 0.60f),
         TreeShape.Olive => new(7.8f, 0.58f, 0.46f, 0.42f, 0.32f, 1.1f, 1, 0.45f, Silver: 0.36f),
         TreeShape.StonePine => new(6.0f, 0.62f, 0.34f, 0.35f, 0.50f, 1.5f, 1, 0.45f, Below: 0.5f),
         TreeShape.Fir => new(4.4f, 0.78f, 0.31f, 0.35f, 0.10f, 0.3f, -1, 0.55f, Below: 0),
         _ => new(9.5f, 1.2f, 0.21f, 0.40f, 0.12f, 0.12f, 1, 0.70f),
     };
+
+    /// <summary>
+    /// The distances where the soft look of a near crown begins to go away, and where it is gone. A lower quality of the
+    /// picture changes the trees nearer. When a tree gets the plain shader, no point of its crown may still have this look,
+    /// or it changes in one step. The top of a tree can be much nearer than its foot, so the end has some room.
+    /// </summary>
+    /// <param name="reach">The part of the usual distance where plants change.</param>
+    public static Vector2 LookAt(float reach)
+    {
+        var end = Mathf.Min(28 * reach, (End * reach) - 15);
+        return new(end * 0.6f, end);
+    }
 
     /// <summary>Puts leaves on all faces of a crown.</summary>
     /// <param name="sculpt">The plant with its trunk and the simple form of its crown.</param>
@@ -70,8 +90,8 @@ internal static class NearLeaves
         var (rest, count) = (0f, 0);
         if (isFar)
         {
-            // A round leaf stays as wide as it is, and it is less light: one large square on a smooth crown looks wrong.
-            form = form.IsRound ? form with { Shoulder = 0.5f, Depth = FarDepth / 2 } : form with { Wide = form.Wide * FarWide, Depth = FarDepth };
+            // A round leaf keeps its corners.
+            form = form with { Wide = form.IsRound ? form.Wide : form.Wide * FarWide, Depth = form.IsRound ? 0.45f : FarDepth };
         }
         var under = Mathf.Lerp(1, InsideDark, form.Depth);
         sculpt.Tone(color => color.A < 0.5f ? color : new(color.R * under, color.G * under, color.B * under, color.A));
@@ -140,8 +160,16 @@ internal static class NearLeaves
         var shade = Mathf.Lerp(1, RootDark, form.Depth);
         var dark = new Color(light.R * shade, light.G * shade, light.B * shade, 1);
         var more = Mathf.Min(1, sway + 0.12f);
+        if (isFar && form.IsRound)
+        {
+            // A fan: it is thin at its root and wide at its end, so it looks round and not like a thorn.
+            var end = root + (forward * RoundEnd);
+            var (one, two) = (sculpt.Add(end + (side * RoundWide), normal, light, more), sculpt.Add(end - (side * RoundWide), normal, light, more));
+            sculpt.Face(one, two, sculpt.Add(root - (away * 0.03f), normal, dark, sway));
+            return;
+        }
         var tip = sculpt.Add(root + forward, normal, light.Lightened(0.06f), more);
-        if (isFar && !form.IsRound)
+        if (isFar)
         {
             // It begins on the crown, or it would float. Two of its three points are dark, so they are less dark.
             var foot = root - (away * 0.03f);
@@ -149,14 +177,14 @@ internal static class NearLeaves
             sculpt.Face(sculpt.Add(foot + side, normal, half, sway), sculpt.Add(foot - side, normal, half, sway), tip);
             return;
         }
-        var low = form.IsRound && !isFar ? dark.Lerp(light, 0.6f) : light;
+        var low = form.IsRound ? dark.Lerp(light, 0.6f) : light;
         var left = sculpt.Add(root + (forward * form.Shoulder) + side, normal + (side * 0.5f / size), low, more);
         var right = sculpt.Add(root + (forward * form.Shoulder) - side, normal - (side * 0.5f / size), low, more);
-        if (form.IsRound && !isFar)
+        if (form.IsRound)
         {
-            var far = root + (forward * 0.78f);
-            var farLeft = sculpt.Add(far + (side * 0.76f), normal + (side * 0.4f / size), light, more);
-            var farRight = sculpt.Add(far - (side * 0.76f), normal - (side * 0.4f / size), light, more);
+            var far = root + (forward * RoundEnd);
+            var farLeft = sculpt.Add(far + (side * RoundWide), normal + (side * 0.4f / size), light, more);
+            var farRight = sculpt.Add(far - (side * RoundWide), normal - (side * 0.4f / size), light, more);
             sculpt.Face(left, farLeft, tip);
             sculpt.Face(left, tip, farRight);
             sculpt.Face(left, farRight, right);

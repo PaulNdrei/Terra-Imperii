@@ -38,6 +38,10 @@ change_clock={
 "type": "float",
 "value": 0.0
 }
+near_look={
+"type": "vec2",
+"value": Vector2(16.8, 28)
+}
 season={
 "type": "float",
 "value": 0.15

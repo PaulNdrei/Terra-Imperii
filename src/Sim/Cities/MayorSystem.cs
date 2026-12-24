@@ -16,20 +16,19 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Cities;
 
 /// <summary>
-/// Plays each neighbor with the orders of a player: one site at a time, the most urgent need first. It wants to live
-/// well and not to win, so it stops to grow at the size of a small town.
+/// Plays a city with the orders of a player: one site at a time, the most urgent need first. It wants to live well and not
+/// to win, so it stops to grow at the size of a small town.
 /// </summary>
-public sealed class MayorSystem(Ways ways) : ISystem
+/// <param name="ways">The ways of this world.</param>
+/// <param name="leaders">
+/// The mayor of each city, or null for a city that a player leads. Without it, a mayor leads each neighbor.
+/// </param>
+public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : ISystem
 {
-    private const int Interval = 400;
-    private const int MostBeds = 66;
     private const int Farthest = 44;
     private const int FarQuarry = 80;
     private const int FieldCells = 80;
     private const int LeastField = 40;
-
-    /// <summary>The wood for the next camp.</summary>
-    private const int WoodReserve = 6;
 
     // Looks for a forest: this many trees stand for all of them.
     private const int Samples = 40;
@@ -38,19 +37,21 @@ public sealed class MayorSystem(Ways ways) : ISystem
 
     private readonly Territory _territory = new();
     private readonly Woods _woods = new(ways);
+    private readonly Func<int, Mayor?> _leaders = leaders ?? (city => city == Ownership.FirstCity ? null : Mayors.Now);
 
     public void Tick(World world)
     {
-        foreach (var (entity, city) in world.All<City>())
+        foreach (var city in Ownership.Cities(world))
         {
-            if ((world.Now + (entity.Id * 7L)) % Interval == 0 && Ownership.All<Needs>(world, entity.Id).Count > 0)
+            if (_leaders(city) is { } mayor && (world.Now + (city * 7L)) % mayor.Interval == 0 && Ownership.HasPeople(world, city))
             {
-                new Town(world, entity.Id, Cell.Of(city.Middle), _territory, _woods).Decide();
+                MayorAnswers.Give(world, city);
+                new Town(world, city, mayor, Cell.Of(Ownership.Middle(world, city)), _territory, _woods).Decide();
             }
         }
     }
 
-    private sealed class Town(World world, int city, Cell middle, Territory territory, Woods woods)
+    private sealed class Town(World world, int city, Mayor mayor, Cell middle, Territory territory, Woods woods)
     {
         private readonly IReadOnlyList<(Entity Entity, Building Building)> _buildings = Ownership.All<Building>(world, city);
         private readonly PeopleKind _people = Culture.PeopleOf(world, city);
@@ -62,21 +63,21 @@ public sealed class MayorSystem(Ways ways) : ISystem
             var empty = camps.FirstOrDefault(item => !woods.HasTree(world, item.Entity));
             var live = camps.Count(item => woods.HasTree(world, item.Entity));
             var beds = _buildings.Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
-            var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Supply.Spare(world, city, Good.Wood) < Supply.Usual(world, city, Good.Wood) * 3 / 4;
+            var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Supply.Spare(world, city, Good.Wood) < Supply.Usual(world, city, Good.Wood) * mayor.LittleWood / 100;
             var isBusy = _buildings.Any(item => !Storage.IsReady(world, item.Entity));
             // Each step is true when it gave an order. A city without wood dies, so a camp never waits for another site.
-            _ = ((live == 0 || (isCold && live < 1 + (people / 20)) || (!isBusy && live < 2 && Market.Sells(world, city, Good.Wood))) && Camp())
+            _ = ((live == 0 || (isCold && live < 1 + (people / mayor.PeoplePerCamp)) || (!isBusy && live < 2 && Market.Sells(world, city, Good.Wood))) && Camp())
                 || isBusy
                 || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
                 || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
-                || (Has(BuildingType.Farm) < 1 + (people / 18) + (Market.Sells(world, city, Good.Bread, Good.Grain) ? 1 : 0) && Farm())
+                || (Has(BuildingType.Farm) < 1 + (people / mayor.PeoplePerFarm) + (Market.Sells(world, city, Good.Bread, Good.Grain) ? 1 : 0) && Farm())
                 || (Has(BuildingType.Quarry) == 0 && Quarry())
                 || Kitchen(people)
-                || (Has(BuildingType.Store) < 1 + (people / 45) && Build(BuildingType.Store, 8))
-                || (Has(BuildingType.Well) < 1 + (people / 30) && Build(BuildingType.Well, 14))
-                || (people > 40 && Has(BuildingType.Market) == 0 && Build(BuildingType.Market, 5))
-                || (people > 45 && Has(BuildingType.Temple) == 0 && Build(BuildingType.Temple, 5))
-                || (beds < Math.Min(MostBeds, people + 5) && ((people > 40 && Build(BuildingType.BrickHouse, 5)) || Build(BuildingType.Hut, 5)));
+                || (Has(BuildingType.Store) < 1 + (people / mayor.PeoplePerStore) && Build(BuildingType.Store, 8))
+                || (Has(BuildingType.Well) < 1 + (people / mayor.PeoplePerWell) && Build(BuildingType.Well, 14))
+                || (people > mayor.MarketAbove && Has(BuildingType.Market) == 0 && Build(BuildingType.Market, 5))
+                || (people > mayor.TempleAbove && Has(BuildingType.Temple) == 0 && Build(BuildingType.Temple, 5))
+                || (beds < Math.Min(mayor.MostBeds, people + mayor.SpareBeds) && ((people > mayor.BrickHouseAbove && Build(BuildingType.BrickHouse, 5)) || Build(BuildingType.Hut, 5)));
         }
 
         private int Has(BuildingType type) => _buildings.Count(item => item.Building.Type == type);
@@ -86,7 +87,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
         {
             var chain = _people.FoodChain;
             return chain.Where(type => type != BuildingType.Farm)
-                .Any(type => Has(type) < (type == chain[^1] ? 1 + (people / 45) : 1) && Build(type, 6));
+                .Any(type => Has(type) < (type == chain[^1] ? 1 + (people / mayor.PeoplePerKitchen) : 1) && Build(type, 6));
         }
 
         private bool Order(Order order)
@@ -100,7 +101,7 @@ public sealed class MayorSystem(Ways ways) : ISystem
         private bool CanPay(BuildingType type)
         {
             var cost = _people.Of(type).Cost;
-            return _people.Builds(type) && Pantry.Wood(world, city) >= cost[Good.Wood] + WoodReserve
+            return _people.Builds(type) && Pantry.Wood(world, city) >= cost[Good.Wood] + mayor.WoodReserve
                 && GoodKinds.All.All(good => good == Good.Wood || cost[good] == 0 || Pantry.Count(world, city, good) >= cost[good]);
         }
 

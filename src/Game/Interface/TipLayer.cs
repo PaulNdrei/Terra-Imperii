@@ -11,7 +11,7 @@ internal sealed partial class TipLayer : Control
     // The panels have one, and each menu over them has its own.
     private static readonly List<TipLayer> Layers = [];
 
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12));
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Name = "Tip" });
     private Func<Tip>? _tip;
     private Control? _over;
     private bool _isNear;

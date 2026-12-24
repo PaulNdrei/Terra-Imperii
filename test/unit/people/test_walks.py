@@ -14,8 +14,8 @@ from kit.pose import BALL  # noqa: E402
 from moves import daily  # noqa: E402
 
 CLIPS = daily.clips()
-RUNS = [clip for clip in CLIPS if clip.facts.get("kind") in ("Run", "RunTool", "RunShoulder", "RunArms")]
 WALKS = [clip for clip in CLIPS if clip.facts.get("kind") in ("Walk", "WalkTool", "CarryShoulder", "CarryArms")]
+BRISK = [clip for clip in CLIPS if clip.facts.get("kind", "").startswith("Brisk")]
 STANDS = [clip for clip in CLIPS if clip.facts.get("kind", clip.name) in ("Idle", "IdleFold", "Talk", "IdleTool", "HoldArms", "HoldShoulder")]
 
 
@@ -27,24 +27,24 @@ def figure(clip):
 
 class Walks(unittest.TestCase):
     def test_a_foot_on_the_ground_does_not_slide(self):
-        for clip in WALKS:
+        for clip in WALKS + BRISK:
             with self.subTest(clip.name):
-                self.assertGreater(measure.stands(clip), 0.85)  # or `slide` would look at nothing
+                self.assertGreater(measure.stands(clip), 0.65 if clip in BRISK else 0.85)  # or `slide` would look at nothing
                 self.assertLess(measure.slide(clip), 0.5)
 
     def test_no_foot_goes_into_the_ground_or_floats(self):
-        for clip in WALKS + STANDS:
+        for clip in WALKS + BRISK + STANDS:
             with self.subTest(clip.name):
                 self.assertAlmostEqual(min(pose.place("Toes" + side)[2] for pose in clip.poses for side in "LR"), BALL[2], delta=0.003)
 
     def test_a_hand_reaches_its_load(self):
-        for clip in WALKS + RUNS + STANDS:
+        for clip in WALKS + BRISK + STANDS:
             with self.subTest(clip.name):
                 self.assertLess(max(pose.miss for pose in clip.poses), 0.02)
 
-    def test_a_walk_and_its_run_land_the_same_foot_at_the_same_moment(self):
+    def test_a_walk_and_its_brisk_one_land_the_same_foot_at_the_same_moment(self):
         # The game mixes them, so the left foot must be before the right one at the start of both.
-        for clip in WALKS + RUNS:
+        for clip in WALKS + BRISK:
             with self.subTest(clip.name):
                 start, middle = clip.poses[0], clip.poses[(len(clip.poses) - 1) // 2]
                 self.assertLess(start.place("FootL")[1], start.place("FootR")[1] - 0.2)

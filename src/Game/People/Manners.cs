@@ -1,9 +1,9 @@
 namespace Terra.Game.People;
 
 /// <summary>The own way of a person to move. The names are those of the rows in `art/people/moves/gait.py` and `stand.py`.</summary>
-/// <param name="Walk">The walk, also with a load or a long tool.</param>
-/// <param name="Rest">How the person stands, talks, sits and runs, also with a load or a long tool.</param>
-/// <param name="Steps">The most steps in a second that look calm. Above it, the walk goes softly to the run, which has longer steps.</param>
+/// <param name="Walk">The walk, also with a load or a long tool, and the brisk walk of a road.</param>
+/// <param name="Rest">How the person stands, talks, sits and runs.</param>
+/// <param name="Steps">The most steps in a second that look calm. Above it, the steps grow softly to those of the brisk walk.</param>
 internal readonly record struct Manner(string Walk, string Rest, float Steps);
 
 /// <summary>Which people use which version. The number of a person chooses, so a person keeps the same walk until the age changes it.</summary>
@@ -32,12 +32,12 @@ internal static class Manners
         return ways[(int)((spot * (uint)ways.Length) >> 16)];
     }
 
-    /// <summary>How much of the run a person needs at a speed, from 0 (only the walk) to 1.</summary>
+    /// <summary>How much of the brisk walk a person needs at a speed, from 0 (only the calm walk) to 1.</summary>
     /// <param name="pace">Metres in a second, for a person of the height of the model.</param>
     /// <param name="walk">The metres of one turn of the walk, which has two steps.</param>
-    /// <param name="run">The same of the run.</param>
+    /// <param name="brisk">The same of the brisk walk.</param>
     /// <param name="steps">The most steps in a second.</param>
-    public static float Hurry(float pace, float walk, float run, float steps) => Math.Clamp(((2 * pace / steps) - walk) / (run - walk), 0, 1);
+    public static float Hurry(float pace, float walk, float brisk, float steps) => Math.Clamp(((2 * pace / steps) - walk) / (brisk - walk), 0, 1);
 
     /// <summary>
     /// The moment of a walk where a person begins, from 0 to 0.5. A foot lands at 0 and at 0.5, so two persons with near

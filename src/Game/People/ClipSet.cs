@@ -5,11 +5,11 @@ internal sealed class ClipSet
 {
     // The file has a name such as `CutRightSpear` only where a spear or a bow needs other arms.
     private static readonly string[] Weapons = [string.Empty, "Spear", "Bow"];
-    private static readonly (string Walk, string Run)[] Runs = [("Walk", "Run"), ("WalkTool", "RunTool"), ("CarryShoulder", "RunShoulder"), ("CarryArms", "RunArms")];
+    private static readonly string[] Walks = ["Walk", "WalkTool", "CarryShoulder", "CarryArms"];
     private readonly Dictionary<string, Clip> _byKind = [];
     private readonly Clip[,] _moves = new Clip[Enum.GetValues<Move>().Length, Weapons.Length];
 
-    private readonly Dictionary<Clip, Clip> _runs = [];
+    private readonly Dictionary<Clip, Clip> _brisk = [];
 
     public ClipSet(IReadOnlyCollection<Clip> clips, Manner manner)
     {
@@ -17,9 +17,9 @@ internal sealed class ClipSet
         {
             _byKind.Add(clip.Kind, clip);
         }
-        foreach (var (walk, run) in Runs)
+        foreach (var walk in Walks)
         {
-            _runs.Add(_byKind[walk], _byKind[run]);
+            _brisk.Add(_byKind[walk], _byKind["Brisk" + walk]);
         }
         foreach (var move in Enum.GetValues<Move>())
         {
@@ -30,8 +30,8 @@ internal sealed class ClipSet
         }
     }
 
-    /// <summary>The run with the same things in the hands as this walk, or null when the clip is not a walk.</summary>
-    public Clip? RunFor(Clip walk) => _runs.GetValueOrDefault(walk);
+    /// <summary>The brisk walk with the same things in the hands as this walk, or null when the clip is not a walk.</summary>
+    public Clip? BriskFor(Clip walk) => _brisk.GetValueOrDefault(walk);
 
     /// <summary>A kind, such as `Walk` or `HoldArms`.</summary>
     public Clip this[string kind] => _byKind[kind];

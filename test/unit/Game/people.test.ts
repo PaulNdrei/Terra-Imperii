@@ -60,9 +60,10 @@ const chosenByCrowd = [
   "CarryArms",
   "CarryShoulder",
   "ShieldArm",
-  "RunTool",
-  "RunShoulder",
-  "RunArms",
+  "BriskWalk",
+  "BriskWalkTool",
+  "BriskCarryShoulder",
+  "BriskCarryArms",
 ];
 
 test("each move of the game has its animation", () => {
@@ -88,11 +89,13 @@ test("each kind of person has each of its own animations", () => {
     .filter((clip) => clip.who !== undefined)
     .map((clip) => `${clip.kind} ${clip.who}`);
   const wanted = manners.flatMap(([walk, rest]) => [
-    ...["Walk", "WalkTool", "CarryShoulder", "CarryArms"].map((kind) => `${kind} ${walk}`),
-    ...["Idle", "IdleFold", "Talk", "Sit", "IdleTool", "HoldArms", "HoldShoulder"].map(
+    ...["Walk", "WalkTool", "CarryShoulder", "CarryArms"].flatMap((kind) => [
+      `${kind} ${walk}`,
+      `Brisk${kind} ${walk}`,
+    ]),
+    ...["Idle", "IdleFold", "Talk", "Sit", "IdleTool", "HoldArms", "HoldShoulder", "Run"].map(
       (kind) => `${kind} ${rest}`,
     ),
-    ...["Run", "RunTool", "RunShoulder", "RunArms"].map((kind) => `${kind} ${rest}`),
   ]);
   expect(versions.sort()).toEqual([...new Set(wanted)].sort());
 });

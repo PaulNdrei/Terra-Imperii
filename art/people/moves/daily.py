@@ -10,7 +10,7 @@ from kit.pose import BALL, Pose
 from kit.skeleton import SCALE
 from kit.turns import around, euler, times, turned
 
-from .gait import RUNS, STEP, WALKS, run, turn_chest, walk
+from .gait import RUNS, STEP, WALKS, brisk, run, turn_chest, walk
 from .stand import SEATS, STANDS, fold, sit, stand, talk
 
 RUN = 4.911 * SCALE
@@ -86,17 +86,15 @@ def _carrying(way):
 
 def walks():
     clips = []
-    for rows, way, base, seconds, stride, names in (
-        (WALKS, walk, "Walk_Loop", 40 / 30, STEP, ("Walk", "WalkTool", "CarryShoulder", "CarryArms")),  # as in the library, so that no foot is between two of its moments
-        (RUNS, run, "Jog_Fwd_Loop", 0.72, RUN, ("Run", "RunTool", "RunShoulder", "RunArms")),
-    ):
-        for who, gait in rows.items():
-            free, loaded = way(gait), way(_loaded(gait))
-            tool, _, _ = _carrying(free)
-            _, shoulder, arms = _carrying(loaded)
-            for name, change, ours in zip(names, (free, tool, shoulder, arms), (gait, gait, _loaded(gait), _loaded(gait))):
-                clips.append(make(name, seconds, _with(base, seconds, change), stride=stride * ours.step).of(who))
-    return clips
+    for who, gait in WALKS.items():
+        # The seconds give each pose a moment of the library, so that no foot is between two of them.
+        for start, seconds, row in (("", 40 / 30, gait), ("Brisk", 20 / 30, brisk(gait))):
+            loaded = _loaded(row)
+            tool, _, _ = _carrying(walk(row))
+            _, shoulder, arms = _carrying(walk(loaded))
+            for name, change, ours in (("Walk", walk(row), row), ("WalkTool", tool, row), ("CarryShoulder", shoulder, loaded), ("CarryArms", arms, loaded)):
+                clips.append(make(start + name, seconds, _with("Walk_Loop", seconds, change), stride=STEP * ours.ground).of(who))
+    return clips + [make("Run", 0.72, _with("Jog_Fwd_Loop", 0.72, run(gait)), stride=RUN * gait.step).of(who) for who, gait in RUNS.items()]
 
 
 def idles():

@@ -41,12 +41,12 @@ public sealed class MannerTests
 
     // The speeds are those of the rules. A demo with slower people once hid old people with six steps in a second.
     [Theory]
-    [InlineData(4, 4.25f, 4.25f)]
-    [InlineData(10, 4.25f, 4.25f)]
-    [InlineData(13, 4.25f, 4.25f)]
-    [InlineData(25, 3.55f, 3.55f)]
-    [InlineData(55, 3.05f, 3.35f)]
-    [InlineData(75, 3.05f, 3.05f)]
+    [InlineData(4, 4.25f, 5)]
+    [InlineData(10, 4.25f, 4.8f)]
+    [InlineData(13, 4.25f, 4.8f)]
+    [InlineData(25, 3.55f, 4.25f)]
+    [InlineData(55, 3.05f, 3.8f)]
+    [InlineData(75, 3.05f, 3.8f)]
     public void Nobody_takes_quick_little_steps(int age, float onGrass, float onRoad)
     {
         const long Now = 1_000_000_000;
@@ -58,22 +58,22 @@ public sealed class MannerTests
             var scale = LookParts.HeightOf(figure, age) / Person.ModelHeight;
             foreach (var manner in Enumerable.Range(1, 60).Select(id => Manners.Of(figure, id)).Distinct())
             {
-                foreach (var (walk, run) in new[] { ("Walk", "Run"), ("WalkTool", "RunTool"), ("CarryShoulder", "RunShoulder"), ("CarryArms", "RunArms") })
+                foreach (var walk in new[] { "Walk", "WalkTool", "CarryShoulder", "CarryArms" })
                 {
-                    Assert.InRange(Steps(pace, walk, run), 1.5f, onGrass);
-                    Assert.InRange(Steps(pace * Road, walk, run), 1.5f, walk[0] == 'W' ? onRoad : onRoad + 0.2f); // with a light load
+                    Assert.InRange(Steps(pace, walk), 1.5f, onGrass);
+                    Assert.InRange(Steps(pace * Road, walk), 1.5f, walk[0] == 'W' ? onRoad : onRoad + 0.3f); // with a light load
                 }
 
-                float Steps(float speed, string walk, string run)
+                float Steps(float speed, string walk)
                 {
-                    var (near, far) = (Strides[walk + manner.Walk], Strides[run + manner.Rest]);
+                    var (near, far) = (Strides[walk + manner.Walk], Strides["Brisk" + walk + manner.Walk]);
                     return 2 * speed / scale / float.Lerp(near, far, Manners.Hurry(speed / scale, near, far, manner.Steps));
                 }
             }
         }
     }
 
-    // On grass a normal person walks, and does not run.
+    // The brisk walk is for a road.
     [Fact]
     public void The_walks_are_long_enough_for_grass()
     {
@@ -81,7 +81,7 @@ public sealed class MannerTests
         {
             var (age, scale) = way.Rest switch { "Child" => (10, 0.78f), "Old" => (55, 0.94f), "Woman" => (25, 0.947f), _ => (25, 1f) };
             var pace = Body.Pace(new Citizen(Sex.Male, Body.BornFor(age, 1_000_000_000), 50, 50, 50), Hands.Empty, 1_000_000_000) / 100f;
-            Assert.InRange(Manners.Hurry(pace / scale, Strides["Walk" + way.Walk], Strides["Run" + way.Rest], way.Steps), 0, 0.03f);
+            Assert.InRange(Manners.Hurry(pace / scale, Strides["Walk" + way.Walk], Strides["BriskWalk" + way.Walk], way.Steps), 0, 0.03f);
         }
     }
 

@@ -16,12 +16,12 @@ internal sealed class Person
     private const float TurnSpeed = 11;
     private const float Teleport = 4;
     private const float StillSpeed = 0.06f;
-    private const float PaceSpeed = 3; // from the walk to the run, in parts of a second
+    private const float PaceSpeed = 3; // from the calm walk to the brisk one, in parts of a second
 
     private readonly PeopleModels _models;
     private readonly Pose _before = new();
     private readonly float _rate;
-    private readonly Pose _runs = new();
+    private readonly Pose _fast = new();
     private ClipSet _ways;
     private Manner _manner;
     private PersonView _from;
@@ -169,7 +169,7 @@ internal sealed class Person
             // The feet follow the way that the body really made, so they never slide, and they stop when a tick is late.
             var made = new Vector2(Place.X - before.X, Place.Z - before.Z).Length();
             var last = _moment;
-            var stride = _ways.RunFor(_clip) is { } run ? float.Lerp(_clip.Stride, run.Stride, _hurry) : _clip.Stride;
+            var stride = _ways.BriskFor(_clip) is { } brisk ? float.Lerp(_clip.Stride, brisk.Stride, _hurry) : _clip.Stride;
             _moment += made / (stride * Scale);
 
             // The left heel lands at the start of each walk, and the right one in the middle.
@@ -186,13 +186,13 @@ internal sealed class Person
     // A picture can come between two ticks, so the speed that counts is a soft one.
     private void Hurry(float speed, float step)
     {
-        if (_ways.RunFor(_clip) is not { } run)
+        if (_ways.BriskFor(_clip) is not { } brisk)
         {
             (_pace, _hurry) = (0, 0);
             return;
         }
         _pace = _pace == 0 ? speed : float.Lerp(speed, _pace, MathF.Exp(-PaceSpeed * step));
-        var wanted = _to.Move == Move.Run ? 1 : Manners.Hurry(_pace / Scale, _clip.Stride, run.Stride, _manner.Steps);
+        var wanted = Manners.Hurry(_pace / Scale, _clip.Stride, brisk.Stride, _manner.Steps);
         _hurry = float.Lerp(wanted, _hurry, MathF.Exp(-PaceSpeed * step));
     }
 
@@ -201,10 +201,10 @@ internal sealed class Person
     {
         var (closed, fist) = (Closed(_clip, _to), _ways["IdleTool"]);
         Pose.Read(_clip, _moment, closed, fist);
-        if (_hurry > 0.01f && _ways.RunFor(_clip) is { } run)
+        if (_hurry > 0.01f && _ways.BriskFor(_clip) is { } brisk)
         {
-            _runs.Read(run, _moment, closed, fist);
-            Pose.Blend(_runs, _hurry);
+            _fast.Read(brisk, _moment, closed, fist);
+            Pose.Blend(_fast, _hurry);
         }
         Grip = float.Lerp(_clip.Grip.From, _clip.Grip.To, _moment);
         Fights = _clip.Fights ? 1 : 0;
@@ -304,7 +304,7 @@ internal sealed class Person
         var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe or Tool.Spear;
         if (walks)
         {
-            return longTool ? "WalkTool" : "Walk";
+            return _to.Move == Move.Run ? "Run" : longTool ? "WalkTool" : "Walk";
         }
         if (longTool)
         {

@@ -1,6 +1,6 @@
 """How a person walks and runs. Clips of the library are the base, and a `Gait` gives them the way of one kind of person."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -38,6 +38,12 @@ class Gait:
     near: float = 0  # the arms hang nearer to the body
     bend: float = -10  # the elbows bend more
     out: float = 0  # the lower arms point away from the body
+    stay: float = 1  # how long a foot stands, as a share of the library. Below 1 the ground goes by faster, with the same legs
+
+    @property
+    def ground(self):
+        """The ground of one turn, as a share of the one of the library."""
+        return self.step / self.stay
 
 
 # Three walks for women and three for men: calm, quick, and one with weight. A person keeps one for life (`Manners.cs`).
@@ -51,7 +57,6 @@ WALKS = {
     "Child": Gait(step=1.04, foot=0.078, toes=3, sway=0.012, drop=3, turn=8, shoulders=14, rock=3, bounce=1.9, kick=1.0, tall=15, chin=-5, swing=17, hang=6, near=-8, bend=-12),
     "Old": Gait(step=1.26, foot=0.104, toes=14, sway=0.026, drop=2, turn=3, shoulders=4, rock=4.5, bounce=0.5, knees=0.965, kick=0.3, tall=-6, chin=8, swing=-11, hang=-6, near=4, bend=14),
 }
-# An easy run. On a road a person is too fast for a walk, so the game goes softly from the walk to it.
 RUNS = {
     "Man": Gait(step=0.58, foot=0.080, toes=5, sway=0.008, turn=5, shoulders=9, bounce=0.36, tall=10, near=8, hang=0, bend=0),
     "Woman": Gait(step=0.56, foot=0.082, toes=2, sway=0.022, drop=5, turn=10, shoulders=7, bounce=0.3, kick=0.75, tall=12, near=11, hang=4, bend=10, out=12),
@@ -60,17 +65,28 @@ RUNS = {
 }
 
 
+def brisk(gait):
+    """The same walk on a road, where a person is much faster: upright, with a long step from the hips and more swing of the arms."""
+    return replace(gait, step=max(gait.step * 1.02, 1.07), stay=0.73, tall=gait.tall + 3 if gait.tall < 0 else max(gait.tall, 10) + 1, swing=gait.swing + 5, bend=gait.bend + 6, bounce=gait.bounce * 0.6)
+
+
 def walk(gait, base="Walk_Loop"):
     """Gives the change of one pose of a walk of the library. The left heel lands at 0, and the right one at 0.5."""
     raw, _ = library(base, 1.0)
     steady = _steady(raw)
-    limit = np.array([_highest(raw(i / COUNT), i / COUNT, gait, steady) for i in range(COUNT)])
+    # Each foot has its own time: it stands a shorter part of the turn, and flies the rest.
+    times_of = {side: _hasty(steady[side][1], gait.stay) for side in "LR"}
+
+    def feet_at(share):
+        return {side: (raw(times_of[side](share)), times_of[side](share)) for side in "LR"} if gait.stay != 1 else None
+
+    limit = np.array([_highest(raw(i / COUNT), i / COUNT, gait, steady, feet_at(i / COUNT)) for i in range(COUNT)])
     near = np.arange(-6, 7)
     shares = np.exp(-((near / 1.8) ** 2))
     soft = sum(np.roll(limit, k) * w for k, w in zip(near, shares)) / shares.sum()
     soft = soft.mean() + (soft - soft.mean()) * gait.bounce
     heights = soft - max(0, (soft - limit).max())
-    return lambda pose, share: _change(pose, share, gait, float(np.interp(share * COUNT, range(COUNT + 1), [*heights, heights[0]])), steady)
+    return lambda pose, share: _change(pose, share, gait, float(np.interp(share * COUNT, range(COUNT + 1), [*heights, heights[0]])), steady, feet_at(share))
 
 
 def _steady(raw):
@@ -88,8 +104,24 @@ def _steady(raw):
         free = np.linspace(move[-1], move[0], COUNT - count + 2)[1:-1]  # on the way to the next step, it comes back
         shift = np.empty(COUNT)
         shift[order] = np.concatenate((move, free))
-        result[side] = np.append(shift, shift[0])
+        result[side] = np.append(shift, shift[0]), (first / COUNT, count / COUNT)
     return result
+
+
+def _hasty(stands, stay):
+    """From the moment of the walk to the moment of the library for one foot, when the foot stands only `stay` of its time."""
+    start, long = stands
+    middle, before, after = start + long / 2, long / 2 * stay, long / 2
+
+    def moment(share):
+        far = (share - middle + 0.5) % 1 - 0.5  # from the middle of the time on the ground
+        if abs(far) <= before:
+            far = far / stay
+        else:
+            far = np.sign(far) * (after + (abs(far) - before) * (0.5 - after) / (0.5 - before))
+        return float((middle + far) % 1)
+
+    return moment
 
 
 def run(gait):
@@ -151,15 +183,15 @@ def _hips(pose, share, gait, height):
     return on_left, left_front
 
 
-def _highest(pose, share, gait, steady):
+def _highest(pose, share, gait, steady, own=None):
     pose = pose.copy()
-    feet = _feet(pose, share, gait, steady)
+    feet = _feet(pose, share, gait, steady, own)
     _hips(pose, share, gait, 0)
     return highest(pose, feet, gait.knees)
 
 
-def _change(pose, share, gait, height, steady):
-    feet = _feet(pose, share, gait, steady)
+def _change(pose, share, gait, height, steady, own=None):
+    feet = _feet(pose, share, gait, steady, own)
     lean = leaning(pose)
     on_left, left_front = _hips(pose, share, gait, height)
     turn_chest(pose, euler(lean - gait.tall, gait.shoulders * left_front, gait.rock * on_left))
@@ -172,12 +204,13 @@ def _change(pose, share, gait, height, steady):
         plant(pose, side, *feet[side])
 
 
-def _feet(pose, share, gait, steady):
-    """The ankle, the way of the knee and the turns of the foot, for each side."""
+def _feet(body, moment, gait, steady, own):
+    """The ankle, the way of the knee and the turns of the foot, for each side. `own` gives a foot another moment than the body."""
     feet = {}
     for side, sign in (("L", 1), ("R", -1)):
+        pose, share = own[side] if own else (body, moment)
         ankle, ball = pose.place("Foot" + side), pose.place("Toes" + side)
-        exact = float(np.interp(share * COUNT, range(COUNT + 1), steady[side])) if steady else 0
+        exact = float(np.interp(share * COUNT, range(COUNT + 1), steady[side][0])) if steady else 0
         out = around(UP, gait.toes * sign)
         # The free foot goes around the other leg, and not through it.
         free = min(max((ball[2] - 0.03) / 0.12, 0), 1)

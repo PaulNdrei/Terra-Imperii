@@ -9,6 +9,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
 namespace Terra.Measure;
@@ -30,9 +31,10 @@ internal static class GrownCity
     [
         (BuildingType.Store, 45), (BuildingType.Well, 30), (BuildingType.Bakery, 45), (BuildingType.Mill, 90),
         (BuildingType.Market, 150), (BuildingType.Temple, 150), (BuildingType.Farm, 20), (BuildingType.WoodCamp, 30),
+        (BuildingType.Sheepfold, 60), (BuildingType.Weaver, 60),
     ];
 
-    public static World Create(int people)
+    public static World Create(int people, Vision? vision = null)
     {
         var world = NewGame.Create(Seed, GameRules.Systems(), hasNeighbor: true);
         var random = new SimRandom(Seed);
@@ -58,6 +60,7 @@ internal static class GrownCity
         {
             Fill(world, entity, building.Type);
         }
+        Sights.Begin(world, vision ?? Vision.Absolute);
         return world;
     }
 

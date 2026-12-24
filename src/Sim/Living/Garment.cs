@@ -1,0 +1,31 @@
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+
+namespace Terra.Sim.Living;
+
+/// <summary>
+/// The warm clothes on the body of a person. They help outside in winter, and never replace the fire at home. A person
+/// without them lives as before, so nobody dies because a city has no sheep.
+/// </summary>
+/// <param name="Until">The tick when they are worn out.</param>
+public sealed record Garment(long Until)
+{
+    public const int Lasts = 2 * Calendar.TicksPerYear;
+
+    /// <summary>A person in warm clothes works for this time after the winter sunset, in ticks.</summary>
+    internal const int LongerDay = 600;
+
+    /// <summary>The people of the city who will have no warm clothes at the end of this year. The mother keeps a baby warm.</summary>
+    public static int Missing(World world, int city)
+    {
+        var end = ((world.Now / Calendar.TicksPerYear) + 1) * Calendar.TicksPerYear;
+        return Ownership.All<Needs>(world, city).Count(item => Wears(world, item.Entity) && !world.Has<Leaving>(item.Entity)
+            && !(world.TryGet<Garment>(item.Entity, out var garment) && garment.Until >= end));
+    }
+
+    public static bool Wears(World world, Entity person) => Body.Age(world.Get<Citizen>(person), world.Now) >= NeedSystem.InfantAge;
+
+    public static bool IsWarm(World world, Entity person) => world.TryGet<Garment>(person, out var garment) && garment.Until > world.Now;
+}

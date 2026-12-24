@@ -5,6 +5,7 @@ using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
+using Terra.Sim.Herding;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
@@ -13,6 +14,7 @@ using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
+using Terra.Sim.Sight;
 using Terra.Sim.Work;
 
 namespace Terra.Sim;
@@ -31,8 +33,8 @@ public static class GameRules
             new MapSystem(ways), .. hasKnowledge ? [new KnowledgeSystem()] : Array.Empty<ISystem>(), new HardTimesSystem(), new MayorSystem(ways), new DiplomacySystem(), new RelationDiary(),
             new OrderSystem(), new HireSystem(),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
-            new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways),
-            new AchievementSystem(), new HistorySystem(),
+            new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new FlockSystem(ways),
+            new AchievementSystem(), new HistorySystem(), new SightSystem(),
             new WaySystem(ways),
         ];
     }

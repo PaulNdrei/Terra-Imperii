@@ -46,13 +46,12 @@ def pillar(part, x, y, z, h, r=0.13, color=None, foot=True, fine=True):
     part.box(x, y, z + h - r, r * 3.4, r * 3.4, r, p.TIMBER, bevel=0.0, bottom=True)
 
 
-def post(part, x, y, z, h, size=0.15, color=None, brace=0.0, turn=0.0, stone=True):
-    """A plain post on a flat stone. brace adds two short arms along x that carry the beam."""
-    with part.placed(x, y, z, turn=turn):
-        if stone:
-            part.box(0, 0, 0, size * 2.1, size * 2.1, 0.1, p.STONE, bevel=0.0)
-        part.box(0, 0, 0.09 if stone else 0, size, size, h - (0.09 if stone else 0), color or p.TIMBER, bevel=0.0)
-        for side in (-1, 1) if brace else ():
+def post(part, x, y, z, h, size=0.15, color=None, brace=0.0, arms=(-1, 1)):
+    """A plain post on a flat stone. brace adds short arms along x that carry the beam, on the sides of `arms`."""
+    with part.placed(x, y, z):
+        part.box(0, 0, 0, size * 2.1, size * 2.1, 0.1, p.STONE, bevel=0.0)
+        part.box(0, 0, 0.09, size, size, h - 0.09, color or p.TIMBER, bevel=0.0)
+        for side in arms if brace else ():
             part.beam((side * size * 0.3, 0, h - brace), (side * brace, 0, h - 0.05), size * 0.62, size * 0.62, color or p.TIMBER)
 
 

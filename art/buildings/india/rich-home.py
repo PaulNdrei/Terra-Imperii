@@ -18,7 +18,7 @@ SIDE = walls.THICK - 0.065  # a wall of the rooms stands 2 cm before the wall of
 ROOF = 0.24  # the thickness of a flat roof
 GATE = 1.15  # half of the passage
 DECK = F + H + ROOF
-UPPER = Hut(2.9, 4.0, 2.1, 1.5, z=DECK, y=Y0 + 1.6, turn=-90, eave=0.38, side=0.4, prow=0.4, drop=0.25, layers=6, cell=0.8, windows=(0.8, 1.15), wall=p.LIME, bays=(1, 2))
+UPPER = Hut(2.9, 4.0, 2.1, 1.5, z=DECK, y=Y0 + 1.6, turn=-90, eave=0.38, side=0.4, prow=0.4, drop=0.25, layers=6, cell=0.8, windows=(0.8, 1.15), finials=2, wall=p.LIME, bays=(1, 1))
 PAVILION = Hut(3.5, 2.5, 2.05, 1.25, z=DECK, x=3.9, y=4.1, eave=0.36, side=0.3, prow=0.3, drop=0.22, layers=5, cell=0.8, wall=None, finials=2, tips=2, bays=(1, 1))
 OUTER = walls.rectangle(-X, Y0, X, Y1)
 COURT = [(-CX, CY0), (-CX, CY1), (CX, CY1), (CX, CY0)]  # it turns right, so its walls look into the court
@@ -75,12 +75,12 @@ def _gate(b):
     y = Y0 + 0.13
     for s in (-1, 1):
         b.box(s * GATE, y, F, 0.2, 0.42, 2.45, p.RED, bevel=0.0)
-        with b.placed(s * (GATE - 0.1), Y0 + 0.36, F + 0.02, turn=90 if s < 0 else -90):
+        with b.placed(s * (GATE - 0.1), Y0 + 0.31, F + 0.02, turn=90 if s < 0 else -90):
             for k in range(3):
                 b.box(-s * (0.18 + k * 0.33), 0, 0, 0.32, 0.07, 2.3, p.RED, bevel=0.0, bottom=True)
             for z in (0.4, 1.75):
                 b.box(-s * 0.51, 0, z, 0.94, 0.11, 0.12, p.COPPER, bevel=0.0, bottom=True)
-        lotus(b, s * 1.77, Y0 - 0.03, F + 1.55, 0.3, color=p.LOTUS, ground=p.BLUE)
+        lotus(b, s * 1.77, Y0 - 0.02, F + 1.55, 0.3, color=p.LOTUS, ground=p.BLUE)
     b.box(0, y, F + 2.42, 2.7, 0.44, 0.24, p.RED, bevel=0.0, bottom=True)
     b.box(0, (Y0 + CY0) / 2 - 0.1, 0, GATE * 2 - 0.02, CY0 - Y0 + 0.6, F - 0.004, p.SANDSTONE[0], bevel=0.0)
     b.box(0, Y0 - 0.62, 0, 2.0, 0.3, 0.07, p.SANDSTONE, bevel=0.0)
@@ -94,8 +94,8 @@ def _court(b):
     for x, y in ((-1.6, -0.75), (-1.05, -1.1), (-1.35, -1.35)):
         disc(b, x, y, 0.182, 0.2, p.LEAF[1], 7)
         b.lathe(x + 0.04, y, 0.18, [(0.03, 0), (0.12, 0.09), (0.03, 0.15)], p.LOTUS, sides=7, smooth=False)
-    goods.pot(b, 2.9, 1.75, F - 0.01, 0.5)
-    b.lump(2.9, 1.75, F + 0.36, (0.62, 0.62, 0.7), p.LEAF, sides=8, rough=0.2)
+    goods.pot(b, 2.9, 1.75, 0.04, 0.5)
+    b.lump(2.9, 1.75, 0.4, (0.62, 0.62, 0.7), p.LEAF, sides=8, rough=0.2)
     # The ladder to the roof, and the goods that came today.
     frame.ladder(b, (-2.75, -1.5, 0.04), (-2.75, CY0 + 0.16, DECK + 0.6), 0.5, 10)
     goods.bench(b, 2.8, -1.35, 0.04, 0.75, 1.5, 0.32)
@@ -120,8 +120,8 @@ def _terrace(r):
         r.box((x0 + x1) / 2, (y0 + y1) / 2, low, x1 - x0, y1 - y0, ROOF - 0.02, p.TIMBER[0], bevel=0.0, bottom=True)
         furniture.paving(r, x0 + 0.02, y0 + 0.02, x1 - 0.02, y1 - 0.02, z, 1.7, colors=p.TERRACE)
     # The ends of the beams show under the roof.
-    for k in range(17):
-        x = -X + 0.3 + (X * 2 - 0.6) * k / 16
+    for k in range(14):
+        x = -X + 0.3 + (X * 2 - 0.6) * k / 13
         for y in (Y0 - 0.19, Y1 + 0.19):
             r.box(x, y, low + 0.03, 0.13, 0.24, 0.14, p.DARK_TIMBER, bevel=0.0, bottom=True)
     wall = [(9, p.LIME)]
@@ -129,7 +129,9 @@ def _terrace(r):
     with top:
         walls.yard(r, [(-2.02, Y0 + 0.06), (-X + 0.05, Y0 + 0.06), (-X + 0.05, Y1 - 0.05), (X - 0.05, Y1 - 0.05), (X - 0.05, Y0 + 0.06), (2.02, Y0 + 0.06)][::-1], 0.5, 0.22, wall, 3.0, p.RED[0])
     a, c = CX + 0.1, CY1 - 1.38 + 0.1
-    frame.railing(r, [(2.02, CY0 - 0.1), (a, CY0 - 0.1), (a, c + 0.02), (-a, c + 0.02), (-a, CY0 - 0.1), (-2.02, CY0 - 0.1)], DECK - 0.015, 0.62, step=1.1, bars=2)
+    frame.railing(r, [(2.02, CY0 - 0.1), (a, CY0 - 0.1), (a, c + 0.02), (-a, c + 0.02), (-a, CY0 - 0.1), (-3.16, CY0 - 0.1)], DECK - 0.015, 0.62, step=1.1, bars=2)
+    # The gap is the way from the ladder to the roof.
+    frame.railing(r, [(-2.34, CY0 - 0.1), (-2.02, CY0 - 0.1)], DECK - 0.015, 0.62, step=1.1, bars=2)
     # Life on the roof: seeds that dry, pots and a bed for hot nights.
     goods.mat(r, -4.9, -4.4, DECK - 0.01, 1.7, 1.2, turn=5)
     r.lump(-4.9, -4.4, DECK, (1.2, 0.8, 0.12), p.SPICE[0], sides=9, rough=0.1, small=True)
@@ -149,11 +151,11 @@ def _upper(r):
         for turn, half, at in ((0, d, (-1.3, 0.0, 1.3)), (90, w, (-0.7, 0.7)), (180, d, (-1.1, 1.1)), (-90, w, (-0.7, 0.7))):
             for x in at:
                 with r.placed(turn=turn), r.placed(x, -half, 0):
-                    # The middle one is the way to the balcony.
-                    if turn or x:
-                        vault.gable_window(r, 0.72, 1.0, z=0.95)
+                    # One door leads to the balcony, and one to the terrace beside the ladder.
+                    if (turn, x) in ((0, 0.0), (-90, 0.7)):
+                        vault.gable_door(r, 1.0, 1.75)
                     else:
-                        vault.gable_window(r, 1.05, 1.0, z=0.12, tall=1.7)
+                        vault.gable_window(r, 0.72, 1.0, z=0.95)
     UPPER.roof(r)
     y = Y0 - 0.55
     r.box(0, y + 0.05, DECK - 0.17, 4.3, 1.1, 0.15, p.TIMBER, bevel=0.0, bottom=True)
@@ -179,7 +181,7 @@ def _pavilion(r):
 
 
 def _stores(i):
-    for k, (x, y) in enumerate(((-5.9, -5.3), (-5.05, -5.35), (-5.95, -4.45))):
+    for k, (x, y) in enumerate(((-5.84, -5.24), (-4.92, -5.28), (-5.84, -4.28))):
         goods.store_jar(i, x, y, F, 0.95 if k % 2 else 1.05, lid=k != 1, fill=p.RICE)
     goods.sack(i, -4.2, -5.35, F, 0.62, fill=p.GRAIN)
     goods.sack(i, -3.5, -5.4, F, 0.62)
@@ -208,14 +210,14 @@ def _hall(i):
     goods.chest(i, -4.35, 5.4, F, 0.75)
     goods.cot(i, 5.2, 4.2, F, cover=p.GOLD, rich=True, w=1.2)
     goods.chest(i, 3.6, 5.4, F, 0.95)
-    # A harp with a bent neck leans in the corner.
+    # A harp with a bent neck and seven strings stands beside the bed.
     with i.placed(3.05, 4.3, F, turn=20):
         i.lump(0, 0, 0, (0.5, 0.26, 0.24), p.RED, sides=8, rough=0.03, small=True)
         line = [(0.18, 0.14), (0.42, 0.3), (0.52, 0.62), (0.44, 0.98)]
         for (a, c), (d, e) in zip(line, line[1:]):
             i.rod((a, 0, c), (d, 0, e), 0.03, p.TIMBER, sides=5)
-        for k in range(5):
-            i.beam((-0.16 + k * 0.07, 0, 0.2), (0.44 + k * 0.018, 0, 0.94 - k * 0.12), 0.012, 0.012, p.COTTON, up=(0, 1, 0), ends=False)
+        for k in range(7):
+            i.beam((-0.16 + k * 0.047, 0, 0.2), (0.44 + k * 0.012, 0, 0.94 - k * 0.08), 0.012, 0.012, p.COTTON, up=(0, 1, 0), ends=False)
 
 
 def _wings(i, flame):
@@ -225,7 +227,7 @@ def _wings(i, flame):
     goods.mortar(i, -4.2, 1.45, F, pestle=False)
     goods.store_jar(i, -5.9, 1.65, F, 0.85, lid=False, fill=p.WATER)
     goods.firewood(i, -5.7, -2.0, F, 0.7, 4, 3, turn=90)
-    goods.shelf(i, -4.1, -2.35, F, 1.2, 1.1, 0.34, 2, lambda q, x, y, z, n: goods.bowl(q, x, y, z, 0.26), 0.44, turn=180)
+    goods.shelf(i, -4.2, -2.35, F, 1.2, 1.1, 0.34, 2, lambda q, x, y, z, n: goods.bowl(q, x, y, z, 0.26), 0.44, turn=180)
     # The room of the letters: a low desk, and leaves of palm with writing.
     goods.mat(i, 4.85, -0.95, F + 0.006, 0.9, 1.0)
     goods.bench(i, 5.65, -0.95, F, 0.5, 1.2, 0.32)

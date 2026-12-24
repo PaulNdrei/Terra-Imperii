@@ -35,10 +35,12 @@ def _huts(b):
             w, d = hut.w / 2, hut.d / 2
             with b.placed(z=-F):
                 floor(b, -w - 0.3, -d - 0.3, w + 0.3, d + 0.3, F - 0.005)
-            walls.house(b, hut.corners, hut.h, [[walls.door(w + DOORS[hut], 1.2, 1.95)], [], [], []], step=2.0)
+            # The windows look into the court, so their light shows from the street at night.
+            windows = [walls.arch(u, 0.7, 0.8, 0.95, bars=1) for u in (1.2, 4.6)] if hut is BACK else []
+            walls.house(b, hut.corners, hut.h, [[walls.door(w + DOORS[hut], 1.2, 1.95), *windows], [], [], []], step=2.0)
     # Painted lotus flowers on the two gables that look to the street.
     for hut in (LEFT, RIGHT):
-        y = hut.y - hut.w / 2 - 0.03
+        y = hut.y - hut.w / 2 - 0.02
         lotus(b, hut.x, y, F + 1.28, 0.42, color=p.LIME, ground=p.RED[0])
         for k in (-1, 1):
             lotus(b, hut.x + k * 0.86, y, F + 1.28, 0.24, color=p.LOTUS, heart=p.RED[0])
@@ -54,27 +56,27 @@ def _court(b, i):
     # The low wall to the street, and the cow of the family.
     walls.yard(b, [(-2.0, FRONT), (-0.75, FRONT)], 0.85)
     walls.yard(b, [(0.95, FRONT), (2.0, FRONT)], 0.85)
-    plants.zebu(b, 0.9, -2.35, 0.02, 160, 0.72, lies=True)
+    plants.zebu(i, 0.9, -2.35, 0.02, 160, 0.72, lies=True)
 
 
 def _rooms(i, flame):
     # The room for sleep and for guests at the back.
     goods.cot(i, -2.1, 3.35, F, cover=p.BLUE)
     goods.chest(i, -0.55, 4.25, F, 0.85)
-    goods.mat(i, 0.7, 3.75, F + 0.004, 1.3, 0.85)
+    goods.mat(i, 0.7, 3.75, F - 0.007, 1.3, 0.85)
     for x, fill in ((0.45, p.RICE), (0.95, p.SPICE[0])):
-        goods.bowl(i, x, 3.75, F + 0.022, 0.24, fill=fill, foot=0.14)
+        goods.bowl(i, x, 3.75, F + 0.012, 0.24, fill=fill, foot=0.14)
     goods.shelf(i, 2.4, 3.35, F, 1.3, 1.1, 0.34, 2, lambda q, x, y, z, n: goods.pot(q, x, y, z, 0.3, p.CLAY if n % 2 else p.BLACK, sides=6), 0.36, turn=-90)
     # The kitchen on the right, with the rice of the year.
     goods.stove(i, flame, 4.25, -0.6, F, turn=-90)
-    goods.store_jar(i, 4.65, -2.95, F, 0.95)
-    goods.store_jar(i, 3.75, -3.1, F, 0.8, lid=False, fill=p.RICE)
-    goods.sack(i, 4.7, -2.05, F, 0.6, fill=p.GRAIN)
-    goods.pot(i, 4.6, 0.2, F, 0.42, fill=p.WATER, ring=True)
+    goods.store_jar(i, 4.44, -2.98, F, 0.95)
+    goods.store_jar(i, 3.6, -3.06, F, 0.8, lid=False, fill=p.RICE)
+    goods.sack(i, 4.58, -2.05, F, 0.6, fill=p.GRAIN)
+    goods.pot(i, 4.6, 0.08, F, 0.42, fill=p.WATER, ring=True)
     # The left hut: a bed, and the baskets of the cotton.
     goods.cot(i, -3.95, -2.55, F, cover=p.RED[0])
     goods.basket(i, -4.55, -0.1, F, 0.6, fill=p.COTTON, heaped=0.32)
-    goods.basket(i, -3.9, 0.1, F, 0.5, fill=p.COTTON, heaped=0.3)
+    goods.basket(i, -3.88, 0.05, F, 0.5, fill=p.COTTON, heaped=0.3)
     goods.stool(i, -4.6, -0.85, F)
 
 

@@ -59,9 +59,9 @@ def _porch(b):
         b.lathe(x + s * 0.55, y, F + 0.92, [(0.08, 0), (0.23, 0.07), (0.21, 0.075)], p.COPPER, sides=9, smooth=False, bottom=True)
     b.lathe(x - 0.55, y, F + 0.96, [(0.15, 0), (0.04, 0.12)], p.GRAIN, sides=7)
     b.box(x + 0.55, y, F + 0.96, 0.14, 0.14, 0.1, p.STONE, bevel=0.02)
-    for x, fill in ((2.3, p.GRAIN), (2.95, None), (2.6, None)):
+    for x, fill in ((2.15, p.GRAIN), (2.76, None), (2.6, None)):
         goods.sack(b, x, -1.62 if x != 2.6 else -2.2, F, 0.62, fill=fill)
-    for k, x in enumerate((-2.4, -3.05, -4.9)):
+    for k, x in enumerate((-2.62, -1.82, -4.9)):
         goods.store_jar(b, x, -1.6, F, (0.95, 0.85, 1.0)[k])
     goods.basket(b, 4.7, -1.65, F, 0.6, fill=p.HUSK[0])
 
@@ -110,8 +110,8 @@ def _grain(i):
 
 def _oil(i):
     """Jars of oil stand in two rows on rings of straw. Honey and pepper lie on the shelf."""
-    for n, (x, y) in enumerate(((-1.3, 3.75), (-0.45, 3.8), (0.45, 3.75), (1.3, 3.8), (-1.35, 2.85), (1.35, 2.85))):
-        goods.store_jar(i, x, y, F, 1.05 if n < 4 else 0.9, lid=n % 3 != 1, fill=p.OIL)
+    for n, (x, y) in enumerate(((-1.36, 3.7), (-0.45, 3.68), (0.45, 3.7), (1.36, 3.68), (-1.36, 2.85), (1.36, 2.85))):
+        goods.store_jar(i, x, y, F, 0.9, lid=n % 3 != 1, fill=p.OIL)
     goods.shelf(i, -1.55, 0.7, F, 1.5, 1.2, 0.36, 3, lambda q, x, y, z, n: goods.pot(q, x, y, z, 0.28, p.BLACK if n % 3 == 0 else p.CLAY, lid=n % 2 == 0, sides=6), 0.34, turn=90)
     goods.sack(i, 1.4, 0.9, F, 0.6, fill=p.SPICE[2])
     goods.sack(i, 1.4, 0.2, F, 0.56, fill=p.SPICE[0])
@@ -143,9 +143,10 @@ def _site(m):
             part.box(x, PORCH, 0, 0.16, 0.16, 2.6, p.TIMBER, bevel=0.0)
         if share == 1:
             part.beam((-W - 0.2, PORCH, 2.66), (W + 0.2, PORCH, 2.66), 0.17, 0.16, p.TIMBER)
+            # The posts of the high roof stand on the floor, between the brick walls.
             for s in (-1, 1):
                 for k in range(5):
-                    part.box(-w + 0.3 + (w * 2 - 0.6) * k / 4, NAVE.y + s * 1.55, F + H - 0.1, 0.15, 0.15, TOP - H + 0.12, p.TIMBER, bevel=0.0)
+                    part.box(-w + 0.34 + (w * 2 - 0.68) * k / 4, NAVE.y + s * 1.55, F, 0.15, 0.15, TOP + 0.02, p.TIMBER, bevel=0.0)
                 part.beam((-w, NAVE.y + s * 1.55, F + TOP), (w, NAVE.y + s * 1.55, F + TOP), 0.15, 0.14, p.TIMBER)
             with part.placed(0, NAVE.y, F + TOP):
                 vault.ribs(part, NAVE.w, NAVE.d, NAVE.rise, step=1.6, **NAVE.style)

@@ -6,7 +6,7 @@ from shared import frame, goods, palette as p, vault, walls
 from shared.hut import Hut, floor, ground, site
 
 F = 0.16
-HALL = Hut(10.4, 4.6, 2.5, 2.0, z=F, y=1.55, eave=0.5, side=0.45, prow=0.45, drop=0.32, layers=7, cell=0.8, gaps=((3.65, 0.75),), windows=(1.25, 1.25), finials=3)
+HALL = Hut(10.4, 4.6, 2.5, 2.0, z=F, y=1.55, eave=0.5, side=0.45, prow=0.45, drop=0.32, layers=7, cell=0.8, front=(-5.08, -1.75, 1.65, 5.08), windows=(1.25, 1.25), finials=3)
 W, D = HALL.w / 2, HALL.d / 2
 WALL = 1.75  # to the right of this place the front is closed
 FRONT = HALL.y - D
@@ -36,8 +36,8 @@ def _hall(b):
         holes = [[walls.door(1.9, 1.2, 2.0)], [walls.arch(2.3, 0.8, 0.95, 1.0)], [walls.arch(u, 0.8, 0.95, 1.0) for u in (1.6, 5.2, 8.6)], [walls.arch(2.3, 0.8, 0.95, 1.0)]]
         walls.open_house(b, [(WALL, -D), (W, -D), (W, D), (-W, D), (-W, -D)], HALL.h, holes, step=1.8)
         walls.inner(b, (WALL + 0.12, -D + 0.02), (WALL + 0.12, D - 0.24), HALL.h - 0.01, [walls.gap(3.2, 1.0, 2.05)])
-        for x in (-W + 0.1, -1.75, WALL - 0.1):
-            frame.post(b, x, -D + 0.1, 0, HALL.h - 0.16, 0.17, brace=0.5)
+        for x, arms in ((-W + 0.1, (1,)), (-1.75, (-1, 1)), (WALL - 0.1, (-1,))):
+            frame.post(b, x, -D + 0.1, 0, HALL.h - 0.16, 0.17, brace=0.5, arms=arms)
         b.beam((-W, -D + 0.1, HALL.h - 0.09), (WALL + 0.2, -D + 0.1, HALL.h - 0.09), 0.18, 0.17, p.TIMBER)
 
 
@@ -71,7 +71,7 @@ def loom(part, x, y, z, cloth=p.COTTON, stripe=p.RED[0], done=0.42):
 
 def _looms(i):
     for x, cloth, stripe in ((-3.35, p.COTTON, p.RED[0]), (0.0, p.COTTON, p.BLUE)):
-        goods.mat(i, x, 1.5, F + 0.004, 1.0, 0.75)
+        goods.mat(i, x, 1.5, F - 0.008, 1.0, 0.75)
         loom(i, x, 0.0, F, cloth, stripe)
         goods.basket(i, x + 0.95, 1.35, F, 0.42, fill=p.COTTON, things=[p.COTTON, stripe], count=6)
     # Balls of thread in a rack at the back wall.

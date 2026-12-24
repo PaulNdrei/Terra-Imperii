@@ -209,18 +209,6 @@ def mortar(part, x, y, z, r=0.27, h=0.5, pestle=True, fill=p.RICE):
         part.rod((x - 0.02, y, z + h * 0.8), (x + 0.24, y + 0.05, z + h * 0.8 + 1.15), 0.04, p.PALE_TIMBER, sides=6, end_color=p.IRON)
 
 
-def tool(part, x, y, z, kind="hoe", turn=0.0, tilt=12.0, length=1.4):
-    """A tool that leans to the back (+y). Put a wall or a rail behind it."""
-    with part.placed(x, y, z, turn=turn, tilt=-tilt):
-        part.rod((0, 0, 0), (0, 0, length), 0.028, p.PALE_TIMBER, sides=5)
-        if kind == "hoe":
-            part.beam((0, 0.03, length - 0.05), (0, -0.24, length - 0.13), 0.17, 0.035, p.IRON)
-        elif kind == "broom":
-            part.lathe(0, 0, length - 0.05, [(0.04, 0), (0.12, 0.34)], p.OLD_THATCH, sides=6, smooth=False)
-        elif kind == "paddle":
-            part.box(0, 0, length - 0.05, 0.16, 0.04, 0.32, p.PALE_TIMBER, bevel=0.0, bottom=True)
-
-
 def ladle(part, x, y, z, turn=0.0, length=0.9):
     """A long spoon that rests in a pan. z is the height of the juice, and its handle goes up to +y."""
     with part.placed(x, y, z, turn=turn):
@@ -250,7 +238,7 @@ def hung(part, a, b, z, colors, drop=0.8, wide=0.6, stripe=None):
                 part.box(u, side * 0.055, -tall, wide, 0.03, tall + 0.03, shade, bevel=0.0, bottom=True)
                 if stripe:
                     part.box(u, side * 0.055, -tall + 0.07, wide + 0.006, 0.042, 0.07, stripe, bevel=0.0, bottom=True)
-            part.box(u, 0, 0.012, wide, 0.14, 0.03, shade, bevel=0.0)
+            part.box(u, 0, -0.004, wide, 0.14, 0.034, shade, bevel=0.0)
 
 
 def garland(part, a, b, sag=0.25, count=9, size=0.11, colors=None):

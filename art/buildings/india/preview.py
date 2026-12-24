@@ -75,6 +75,17 @@ def palm(part, x, y, tall):
             part.face([(u, -v, -0.012) for u, v in fan[::-1]], tuple(q * 0.85 for q in shade))
 
 
+def rice(part, x, y):
+    """A tuft of young rice: thin leaves that lean out."""
+    for k in range(6):
+        a, long = k * 1.047 + part.rng.uniform(-0.2, 0.2), part.rng.uniform(0.45, 0.62)
+        u, v = math.cos(a), math.sin(a)
+        points = [(x - v * 0.045, y + u * 0.045, 0.16), (x + v * 0.045, y - u * 0.045, 0.16), (x + u * 0.24, y + v * 0.24, 0.16 + long)]
+        shade = part.pick(p.CANE_LEAF, 0.05)
+        part.face(points, shade)
+        part.face(points[::-1], shade)
+
+
 def land():
     """Meadows, a road of earth, flooded fields of rice, and a field of cane."""
     part = Part(random.Random(11))
@@ -93,10 +104,10 @@ def land():
         for row in range(2):
             y0 = -18.4 - row * 7.6
             part.box(x0 + wide / 2, y0 - 3.4, 0, wide + 0.7, 7.2, 0.16, p.MUD_FOOT, bevel=0.05)
-            part.face([(x0, y0 - 6.7, 0.17), (x0 + wide, y0 - 6.7, 0.17), (x0 + wide, y0 - 0.1, 0.17), (x0, y0 - 0.1, 0.17)], p.WATER)
+            part.face([(x0, y0 - 6.7, 0.17), (x0 + wide, y0 - 6.7, 0.17), (x0 + wide, y0 - 0.1, 0.17), (x0, y0 - 0.1, 0.17)], (0.40, 0.56, 0.55))
             for k in range(7):
                 for n in range(round(wide / 0.8)):
-                    part.lathe(x0 + 0.5 + n * 0.8 + r.uniform(-0.08, 0.08), y0 - 0.7 - k * 0.9, 0.17, [(0.07, 0), (0.24, 0.42)], p.CANE_LEAF, sides=5, smooth=False)
+                    rice(part, x0 + 0.5 + n * 0.8 + r.uniform(-0.08, 0.08), y0 - 0.7 - k * 0.9)
     for k in range(9):
         for n in range(4):
             plants.cane(part, 5 + k * 1.5, -15.2 - n * 1.5, 0, 4, 2.7, seed=k * 9 + n)
@@ -116,7 +127,7 @@ def street():
         if (tools.MODELS / "india" / f"{name}.glb").exists():
             tools.load(f"india/{name}", x, y, turn)
     land()
-    people([(-2, 2.4), (-0.9, 1.8), (6, 1.0), (-9.5, 2.4), (8.6, 4.4), (10.4, 4.2), (13.0, 4.3), (-20, 3.4), (20, 2.2), (-1.8, -1.0), (-14.2, -2.6), (-28, 1.2), (-4.0, 5.4), (-3.2, 6.0), (30, 0.8), (36, 2.6), (39.6, 4.6), (19, 0.9)])
+    people([(-2, 2.4), (-0.9, 1.8), (6, 1.0), (-9.5, 2.4), (8.6, 4.4), (10.4, 4.2), (13.0, 4.3), (-20, 3.4), (20, 2.2), (-1.8, -1.0), (-13.0, -0.6), (-28, 1.2), (-4.0, 5.4), (-3.2, 6.0), (30, 0.8), (36, 2.6), (39.6, 4.6), (19, 0.9)])
     sun = s.objects["Sun"]
     sun.rotation_euler = (math.radians(54), 0, math.radians(-50))
     sun.data.color, sun.data.energy = (1.0, 0.84, 0.64), 3.5

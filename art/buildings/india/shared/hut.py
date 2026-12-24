@@ -17,13 +17,13 @@ class Hut:
     """A block around its own middle. x and y place it, turn is in degrees. The ridge follows its width.
 
     gaps holds (middle, half) of each door of the front, where the site has no post. bays is the number of spaces
-    between the posts along the width and along the depth.
+    between the posts along the width and along the depth. front holds the places of the front posts when they are not even.
     """
 
-    def __init__(self, w, d, h, rise, z=0.0, x=0.0, y=0.0, turn=0.0, gaps=(), bays=None, **roof):
+    def __init__(self, w, d, h, rise, z=0.0, x=0.0, y=0.0, turn=0.0, gaps=(), bays=None, front=None, **roof):
         self.w, self.d, self.h, self.rise, self.z = w, d, h, rise, z
         self.x, self.y, self.turn, self.style = x, y, turn, roof
-        self.gaps, self.bays = gaps, bays
+        self.gaps, self.bays, self.front = gaps, bays, front
 
     def at(self, part):
         return part.placed(self.x, self.y, self.z, turn=self.turn)
@@ -42,6 +42,8 @@ class Hut:
         w, d = self.w / 2 - 0.12, self.d / 2 - 0.12
         long = [(-w + 2 * w * k / across, s * d) for k in range(across + 1) for s in (-1, 1)]
         long = [(x, y) for x, y in long if y > 0 or not any(abs(x - at) < half for at, half in self.gaps)]
+        if self.front:
+            long = [(x, y) for x, y in long if y > 0] + [(x, -d) for x in self.front]
         return long + [(s * w, -d + 2 * d * k / deep) for k in range(1, deep) for s in (-1, 1)]
 
     def posts(self, part):
@@ -158,7 +160,7 @@ def timber(part, x, y, length=2.6, count=4, turn=8.0):
         for row in range(2):
             for k in range(count - row):
                 u = (k - (count - row - 1) / 2) * 0.27
-                part.rod((u, -length / 2 + part.rng.uniform(-0.1, 0.1), 0.215 + row * 0.225), (u, length / 2, 0.215 + row * 0.225), 0.12, p.TIMBER, sides=7, end_color=p.PALE_TIMBER[1])
+                part.rod((u, -length / 2 + part.rng.uniform(-0.1, 0.1), 0.215 + row * 0.198), (u, length / 2, 0.215 + row * 0.198), 0.12, p.TIMBER, sides=7, end_color=p.PALE_TIMBER[1])
 
 
 def clay_heap(part, x, y, size=1.3):

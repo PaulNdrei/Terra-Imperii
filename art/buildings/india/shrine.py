@@ -65,7 +65,7 @@ def _room(b):
                 b.box(0, 0.03, 0, 0.2, 0.2, H, p.RED, bevel=0.0)
                 b.beam((-0.02, 0.06, H - 0.02), (SIDE + 0.02, 0.06, H - 0.02), 0.2, 0.18, p.RED)
                 if 2 < k < 6:
-                    lotus(b, SIDE / 2, -0.03, 1.45, 0.46, color=p.LOTUS, ground=p.BLUE)
+                    lotus(b, SIDE / 2, -0.02, 1.45, 0.46, color=p.LOTUS, ground=p.BLUE)
         with b.along(CORNERS[0], CORNERS[1]):
             # The inner arch of the door.
             line = [(SIDE / 2 + x, z) for x, z in ogee(0.575, 0.6, foot=1.6)]

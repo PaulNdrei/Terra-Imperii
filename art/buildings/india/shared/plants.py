@@ -18,7 +18,7 @@ def banyan(part, x, y, z=0.0, size=1.0, seed=3, color=None, roots=True, heads=7)
             wide = 2.0 if d else 2.3
             part.lump(q[0], q[1], q[2] - 0.35, (wide, wide, 1.25), color or p.LEAF, sides=8, rough=0.15, vary=0.05, small=True)
             if roots and d and k % 2 == 0:
-                part.rod((q[0] * 0.92, q[1] * 0.92, 0), (q[0] * 0.86, q[1] * 0.86, 2.2), 0.045, p.BARK, sides=5, radius_b=0.03)
+                part.rod((q[0] * 0.8, q[1] * 0.8, 0), (q[0] * 0.72, q[1] * 0.72, 2.3), 0.055, p.BARK, sides=5, radius_b=0.03)
 
 
 def banana(part, x, y, z=0.0, size=1.0, leaves=7, seed=5):
@@ -70,10 +70,10 @@ def bundle(part, x, y, z, length=1.7, turn=0.0, count=7, r=0.045):
             part.rod((s * length - 0.03, 0, r * 2.7), (s * length + 0.03, 0, r * 2.7), r * 3.0, p.OLD_THATCH, sides=8)
 
 
-def zebu(part, x, y, z, turn=0.0, size=1.0, lies=False, color=None, seed=4, cloth=None):
+def zebu(part, x, y, z, turn=0.0, size=1.0, lies=False, seed=4):
     """The humped ox or cow. It looks to +x. A lying one has its legs under it."""
-    with part.placed(x, y, z - (0.44 * size if lies else 0), turn=turn, scale=size), part.seeded(seed):
-        shade = part.pick(color or p.ZEBU, 0.02)
+    with part.placed(x, y, z - (0.5 * size if lies else 0), turn=turn, scale=size), part.seeded(seed):
+        shade = part.pick(p.ZEBU, 0.02)
         dark = tuple(v * 0.72 for v in shade)
         body = ((-0.82, 0.1, 0.95), (-0.76, 0.23, 0.93), (-0.4, 0.3, 0.88), (0.1, 0.32, 0.86), (0.5, 0.28, 0.9), (0.72, 0.18, 1.0), (0.98, 0.13, 1.16), (1.06, 0.11, 1.2))
         part.loft([[(u, math.cos(k * math.tau / 8) * r, h + math.sin(k * math.tau / 8) * r * 1.12) for k in range(8)] for u, r, h in body], lambda *_: shade, bottom=True)
@@ -88,11 +88,13 @@ def zebu(part, x, y, z, turn=0.0, size=1.0, lies=False, color=None, seed=4, clot
             part.rod((1.06, s * 0.17, 1.51), (1.1, s * 0.13, 1.68), 0.024, p.BLACK, sides=5, radius_b=0.008)
             for u in (-0.58, 0.42):
                 if lies:
-                    part.beam((u - 0.14, s * 0.2, 0.56), (u + 0.36, s * 0.23, 0.56), 0.15, 0.24, shade)
+                    # The upper leg is under the belly, and the lower one is folded beside it.
+                    back = u < 0
+                    part.lump(u, s * 0.24, 0.48, (0.5 if back else 0.36, 0.2, 0.36 if back else 0.28), shade, sides=7, rough=0.02, smooth=True, small=True)
+                    part.rod((u - 0.05, s * 0.33, 0.565), (u + 0.36, s * 0.3, 0.55), 0.065, shade, sides=6, radius_b=0.045)
+                    part.rod((u + 0.35, s * 0.3, 0.55), (u + 0.43, s * 0.295, 0.548), 0.05, p.BLACK, sides=6, radius_b=0.04)
                 else:
                     part.beam((u, s * 0.17, 0.75), (u + 0.02, s * 0.17, 0.0), 0.12, 0.13, shade, up=(1, 0, 0))
                     part.box(u + 0.02, s * 0.17, 0, 0.135, 0.14, 0.09, p.BLACK, bevel=0.0)
         part.rod((-0.8, 0, 1.08), (-0.92, 0.02, 0.62), 0.022, dark, sides=4)
         part.lump(-0.92, 0.02, 0.5, (0.08, 0.08, 0.16), p.BLACK, sides=5, small=True)
-        if cloth:
-            part.loft([[(u, math.cos(math.pi * k / 6) * 0.345, 0.88 + math.sin(math.pi * k / 6) * 0.4) for k in range(7)] for u in (-0.45, 0.12)], lambda *_: cloth, top=False, closed=False)

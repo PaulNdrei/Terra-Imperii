@@ -15,6 +15,7 @@ TOP = 2.6 + 1.75 * vault.TOP  # the crest of the shed
 VENT = Hut(3.8, 1.3, 0.75, 0.62, z=TOP - 0.2, x=1.6, y=Y, eave=0.24, side=0.25, prow=0.2, drop=0.14, layers=4, cell=0.8, finials=2, wall=None, tips=2, thick=0.13, crest=0.09)
 FIRE = (1.85, 2.2)  # the middle of the long stove
 PRESS = (-2.6, 0.9)
+POSTS = [(W - 0.12) * k / 3 for k in (-3, -1, 1, 3)]  # as the site places them
 
 
 def build(m):
@@ -30,20 +31,20 @@ def build(m):
     _goods(m.interior)
     m.marker("Door", -0.3, -4.1, 0)
     m.work((1.4, 1.05, 0.05, 180), (-4.05, 1.85, 0.05, 90), (2.9, 1.05, 0.05, 180), (2.5, -2.6, 0.02, -90))
-    m.marker("Store", -1.2, 2.7, 0.05)
+    m.marker("Store", -1.2, 2.45, 0.05)
     _site(m)
 
 
 def _posts():
-    return [(x, Y + s * (D - 0.12)) for x in (-W + 0.12, -1.6, 1.6, W - 0.12) for s in (-1, 1)]
+    return [(x, Y + s * (D - 0.12)) for x in POSTS for s in (-1, 1)]
 
 
 def _shed(b):
     for x, y in _posts():
-        frame.post(b, x, y, 0.04, 2.5, 0.19, brace=0.5)
+        frame.post(b, x, y, 0.04, 2.5, 0.19, brace=0.5, arms=[s for s in (-1, 1) if abs(x + s) < W])
     for s in (-1, 1):
         b.beam((-W - 0.15, Y + s * (D - 0.12), 2.6), (W + 0.15, Y + s * (D - 0.12), 2.6), 0.19, 0.18, p.TIMBER)
-    for x in (-W + 0.12, -1.6, 1.6, W - 0.12):
+    for x in POSTS:
         b.beam((x, Y - D - 0.1, 2.76), (x, Y + D + 0.1, 2.76), 0.17, 0.17, p.TIMBER)
 
 
@@ -108,14 +109,14 @@ def _long_fire(b):
             disc(b, u, 0, h + 0.165, 0.43, tone, 12)
             for n in range(4):
                 a = n * 2.4 + k
-                b.lump(u + math.cos(a) * 0.2, y * 0 + math.sin(a) * 0.2, h + 0.15, (0.12, 0.12, 0.045), p.COTTON if k == 0 else p.GOLD, sides=5, small=True)
+                b.lump(u + math.cos(a) * 0.2, math.sin(a) * 0.2, h + 0.15, (0.12, 0.12, 0.045), p.COTTON if k == 0 else p.GOLD, sides=5, small=True)
         goods.ladle(b, -1.3, 0.1, h + 0.19, turn=-150)
         goods.ladle(b, 0.72, 0.05, h + 0.19, turn=160)
 
 
 def _yard(b):
     """Cane waits in bundles, and brown cakes of sugar dry on mats."""
-    for k, (x, y, z) in enumerate(((-4.0, -2.15, 0.02), (-4.05, -2.5, 0.02), (-4.0, -2.85, 0.02), (-4.02, -2.33, 0.27), (-3.98, -2.68, 0.27))):
+    for k, (x, y, z) in enumerate(((-4.0, -2.15, 0.02), (-4.05, -2.5, 0.02), (-4.0, -2.85, 0.02), (-4.02, -2.33, 0.215), (-3.98, -2.68, 0.215))):
         plants.bundle(b, x, y, z, 1.9, turn=(3, -2, 2, -3, 4)[k])
     for k, x in enumerate((-4.7, -4.1, -3.5, -2.9)):
         plants.cane(b, x, -3.75 - 0.1 * (k % 2), 0, 4, 2.5, seed=20 + k)
@@ -133,15 +134,16 @@ def _yard(b):
 def _goods(i):
     z = 0.05
     for x, fill in ((-0.35, p.JUICE), (-0.95, None), (-1.55, p.JUICE)):
-        goods.store_jar(i, x, 3.45, z, 0.8, lid=fill is None, fill=fill)
+        goods.store_jar(i, x, 3.2, z, 0.8, lid=fill is None, fill=fill)
     goods.firewood(i, -0.35, 0.4, z, 0.8, 5, 3, turn=90)
-    goods.shelf(i, 2.4, 3.55, z, 2.2, 1.1, 0.4, 2, _cone, 0.3)
+    goods.shelf(i, 2.95, 3.55, z, 2.2, 1.1, 0.4, 2, _cone, 0.3)
     goods.basket(i, 4.3, 0.2, z, 0.6, fill=p.SUGAR[1], things=p.SUGAR, count=7)
     goods.basket(i, 4.35, -0.55, z, 0.55, fill=p.SUGAR[0], things=p.SUGAR, count=7)
     goods.pot(i, -3.9, 3.2, z, 0.5, fill=p.WATER, ring=True)
     # Short pieces of cane beside the press.
-    for k in range(6):
-        i.rod((-2.2 + k * 0.1, -0.75, z + 0.05 + 0.08 * (k % 2)), (-2.25 + k * 0.1, 0.0, z + 0.05 + 0.08 * (k % 2)), 0.045, p.CANE, sides=5, end_color=p.JUICE)
+    for k in range(7):
+        x, up = (-2.2 + k * 0.095, 0.045) if k < 4 else (-2.1525 + (k - 4) * 0.095, 0.122)
+        i.rod((x, -0.75, z + up), (x - 0.05, 0.0, z + up), 0.045, p.CANE, sides=5, end_color=p.JUICE)
 
 
 def _cone(part, x, y, z, n):
@@ -152,12 +154,12 @@ def _cone(part, x, y, z, n):
 
 def _site(m):
     def frame_of_shed(part, share):
-        for x in (-W + 0.12, -1.6, 1.6, W - 0.12):
+        for x in POSTS:
             part.beam((x, Y - D - 0.1, 2.76), (x, Y + D + 0.1, 2.76), 0.17, 0.17, p.TIMBER)
         x, y = FIRE
         for r in range(1 if share < 1 else 3):
             for k in range(6):
                 if share == 1 or k % 3:
-                    part.box(x - 1.8 + k * 0.72, y, 0.05 + r * 0.19, 0.7, 0.96 - 0.03 * (r % 2), 0.18, p.BRICK, bevel=0.0)
+                    part.box(x - 1.8 + k * 0.72, y, 0.03 + r * 0.19, 0.7, 0.96 - 0.03 * (r % 2), 0.18, p.BRICK, bevel=0.0)
 
     site(m, [SHED], base=(-W, -2.4, W, Y + D), extra=frame_of_shed)

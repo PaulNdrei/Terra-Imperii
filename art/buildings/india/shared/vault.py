@@ -147,9 +147,13 @@ def _straw(part, section, half, prow, sign, layers, cell, thick, upto=99):
                 part.face([*lip, spot(b, t1, thick - 0.02), spot(a, t1, thick - 0.02)][::flip], shade, [way(low), way(high), way(t1), way(t1)][::flip])
                 part.face([spot(a, low, foot), spot(b, high, foot), lip[1], lip[0]][::flip], tuple(v * 0.74 for v in shade))
             for s in (-1, 1):
-                # The edge goes a little under the mats, so that no light comes in over the bent beam.
-                points = [spot(s, t0, -0.05), spot(s, t0, lips[0]), spot(s, t1, thick - 0.02), spot(s, t1, -0.05)]
-                part.face(points[:: s * -flip], tuple(v * 0.86 for v in part.pick(p.OLD_THATCH, 0.04)))
+                # The edge goes a little under the mats, so that no light comes in over the bent beam. The roof bends
+                # sharply over the eave, so the edges of the first two rows follow it in three pieces.
+                pieces, shade = 3 if n < 2 else 1, tuple(v * 0.86 for v in part.pick(p.OLD_THATCH, 0.04))
+                rows = [(t0 + (t1 - t0) * k / pieces, lips[0] + (thick - 0.02 - lips[0]) * k / pieces) for k in range(pieces + 1)]
+                for (a, low), (b, high) in zip(rows, rows[1:]):
+                    points = [spot(s, a, -0.05), spot(s, a, low), spot(s, b, high), spot(s, b, -0.05)]
+                    part.face(points[:: s * -flip], shade)
 
 
 def _deck(part, section, half, prow, layers):
@@ -207,14 +211,10 @@ def _gable(part, section, color, thick, layers):
     part.box(0, 0.0, -0.09, section.half * 2 + 0.16, 0.16, 0.17, p.TIMBER, bevel=0.0, bottom=True)
 
 
-def gable_window(part, size, rise, z=None, tall=0.0, color=p.DARK_TIMBER):
-    """A pointed arch with bars and a small railing. It looks to -y. It is a dark field, not a hole.
-
-    tall is the whole height without the point, for an arch as high as a door.
-    """
+def gable_window(part, size, rise, z=None, color=p.DARK_TIMBER):
+    """A pointed arch with bars and a small railing. It looks to -y. It is a dark field, not a hole."""
     foot = rise * 0.22 if z is None else z
-    half, arch = size / 2, size * 0.62
-    low = max(size * 0.2, tall - arch)
+    half, arch, low = size / 2, size * 0.62, size * 0.2
     line = [(x, h + foot) for x, h in ogee(half, arch, size > 1.0, low)]
     prism(part, line, -0.03, 0.05, p.SOOT)
     strip(part, line, 0.11, -0.12, 0.05, p.TIMBER)
@@ -222,6 +222,19 @@ def gable_window(part, size, rise, z=None, tall=0.0, color=p.DARK_TIMBER):
         part.box(k * half * 0.5, -0.045, foot, 0.05, 0.05, low + arch * (1.02 if k == 0 else 0.86), color, bevel=0.0)
     part.box(0, -0.06, foot - 0.09, size + 0.34, 0.2, 0.1, p.TIMBER, bevel=0.0, bottom=True)
     part.box(0, -0.055, foot + low, size, 0.06, 0.06, color, bevel=0.0, bottom=True)
+
+
+def gable_door(part, size, tall):
+    """A door under a pointed arch, with two leaves that stand open to the front (-y). The room behind it is a dark field."""
+    half, arch = size / 2, size * 0.62
+    line = ogee(half, arch, foot=tall - arch)
+    prism(part, line, -0.03, 0.05, p.SOOT)
+    strip(part, line, 0.11, -0.12, 0.05, p.TIMBER)
+    for s in (-1, 1):
+        with part.placed(s * half, -0.09, 0.03, turn=s * 105):
+            part.box(-s * half / 2, 0, 0, half, 0.05, tall - arch, p.RED, bevel=0.0, bottom=True)
+            for z in (0.2, tall - arch - 0.3):
+                part.box(-s * half / 2, 0, z, half - 0.04, 0.08, 0.09, p.DARK_TIMBER, bevel=0.0, bottom=True)
 
 
 def kalasha(part, x, y, z, size=0.4, color=None):
@@ -240,7 +253,7 @@ def pent(part, x0, x1, y, z, deep, fall, layers=4, cell=0.8, thick=0.16):
         part.face(points, p.OLD_THATCH[0])
         for k in range(max(2, round(half * 2 / 1.1)) + 1):
             x = -half + 0.1 + (half * 2 - 0.2) * k / max(2, round(half * 2 / 1.1))
-            part.beam((x, -deep + 0.05, z - fall - 0.06), (x, 0, z - 0.09), 0.09, 0.1, p.TIMBER)
+            part.beam((x, -deep + 0.05, z - fall - 0.05), (x, 0, z - 0.05), 0.09, 0.1, p.TIMBER)
 
 
 def ribs(part, w, d, rise, eave=0.45, side=0.4, prow=0.3, drop=0.3, step=1.1, straw=0, **_):
@@ -251,8 +264,9 @@ def ribs(part, w, d, rise, eave=0.45, side=0.4, prow=0.3, drop=0.3, step=1.1, st
     for k in range(count + 1):
         with part.placed(-w / 2 + 0.06 + (w - 0.12) * k / count, 0, 0, turn=90):
             strip(part, line, 0.12, -0.05, 0.05, p.PALE_TIMBER)
-    for k, (u, z) in enumerate(section.ring(6, 0.035)):
+    for k, (u, z) in enumerate(section.ring(6, 0.022)):
         far = _reach(section, half, prow, z) - 0.1
+        z -= 0.0 if u else 0.03  # the pole on the crest lies in the point of the beams
         part.rod((-far, u, z), (far, u, z), 0.04, p.BAMBOO, sides=5)
     if straw:
         _straw(part, section, half, prow, -1, 7, 1.0, 0.16, straw)
@@ -293,7 +307,7 @@ def dome(part, x, y, z, radius, rise, eave=0.55, drop=0.32, sides=8, spin=22.5, 
                 a, b, c, d = corner(k, n / layers, 0), corner(k + split, n / layers, 0), corner(k + split, min(0.999, (n + 1) / layers), 0), corner(k, min(0.999, (n + 1) / layers), 0)
                 part.face([a, b, c, d], p.OLD_THATCH[2])
                 part.face([d, c, b, a], p.OLD_THATCH[0])
-        top = rise * TOP + thick
+        top = rise * TOP + thick - 0.04
         part.lathe(0, 0, top - 0.24, [(0.5, 0), (0.42, 0.2), (0.24, 0.32)], p.THATCH, sides=8, smooth=False)
         if finial:
             part.lathe(0, 0, top + 0.04, [(0.2, 0), (0.16, 0.12), (0.34, 0.36), (0.32, 0.56), (0.12, 0.72), (0.2, 0.84), (0.09, 0.96), (0.02, 1.35)], lambda *_: p.GOLD, sides=9)

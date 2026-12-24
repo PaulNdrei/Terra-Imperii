@@ -57,20 +57,22 @@ def _rice(i):
     goods.bench(i, x - 0.3, y - 0.72, 0.02, 1.6, 0.5, 0.42)
     for k in range(4):
         goods.bowl(i, x - 0.9 + k * 0.4, y - 0.72, 0.44, 0.24, fill=(p.RICE, p.RICE, p.SPICE[0], p.RICE)[k], foot=0.1)
-    goods.sack(i, x - 0.85, y + 3.0, F, 0.62, fill=p.RICE)
-    goods.sack(i, x - 0.2, y + 2.98, F, 0.6)
-    goods.store_jar(i, x + 0.7, y + 2.95, F, 0.8, lid=False, fill=p.WATER)
-    goods.firewood(i, x + 0.8, y + 2.25, F, 0.55, 4, 3, turn=90)
+    goods.sack(i, x - 0.82, y + 2.8, F, 0.62, fill=p.RICE)
+    goods.sack(i, x - 0.2, y + 2.8, F, 0.6)
+    goods.store_jar(i, x + 0.72, y + 2.74, F, 0.8, lid=False, fill=p.WATER)
+    goods.firewood(i, x + 0.8, y + 1.85, F, 0.55, 4, 3, turn=90)
 
 
 def _cloth(i):
     """White cotton and red, blue and gold veils. New cloth hangs on a pole, and the rest lies in rolls."""
     x, y = CLOTH.x, CLOTH.y - CLOTH.w / 2
     i.box(x - 0.42, y + 0.5, F, 1.8, 0.8, 0.34, p.TIMBER, bevel=0.02)
-    for k in range(4):
-        i.rod((x - 1.1 + k * 0.45, y + 0.22, F + 0.43), (x - 1.1 + k * 0.45, y + 0.8, F + 0.43), 0.09, p.CLOTH[k], sides=7)
-    for k in range(3):
-        i.rod((x - 0.875 + k * 0.45, y + 0.25, F + 0.575), (x - 0.875 + k * 0.45, y + 0.77, F + 0.575), 0.085, p.CLOTH[(k + 2) % 4], sides=7)
+    # Two heaps of rolls. The upper rolls lie in the gaps between the lower ones.
+    for n, u in enumerate((-1.13, -0.4)):
+        for k in range(3):
+            i.rod((x + u + k * 0.19, y + 0.22, F + 0.43), (x + u + k * 0.19, y + 0.8, F + 0.43), 0.09, p.CLOTH[(k + n) % 4], sides=7)
+        for k in range(2):
+            i.rod((x + u + 0.095 + k * 0.19, y + 0.25, F + 0.575), (x + u + 0.095 + k * 0.19, y + 0.77, F + 0.575), 0.085, p.CLOTH[(k + n + 3) % 4], sides=7)
     i.rod((x - 1.35, y + 3.1, F + 2.1), (x + 1.35, y + 3.1, F + 2.1), 0.035, p.BAMBOO, sides=5)
     for s in (-1, 1):
         i.box(x + s * 1.3, y + 3.1, F, 0.08, 0.08, 2.14, p.DARK_TIMBER, bevel=0.0)
@@ -90,10 +92,10 @@ def _spice(i):
         i.lathe(x - 0.96 + (k % 3) * 0.24, y + 0.24 + (k // 3) * 0.21, F + 0.36, [(0.11, 0), (0.1, 0.06), (0.04, 0.11)], p.SUGAR, sides=6)
     goods.basket(i, x - 0.12, y + 0.62, F + 0.36, 0.36, fill=p.MANGO[2], things=p.MANGO, count=6)
     goods.basket(i, x + 0.08, y + 0.3, F + 0.36, 0.36, fill=p.GARLAND[0], things=p.GARLAND, count=6)
-    goods.garland(i, (x - 1.2, y - 0.03, F + 2.12), (x + 1.2, y - 0.03, F + 2.12), 0.18, 9)
+    goods.garland(i, (x - 1.12, y + 0.2, F + 2.1), (x + 1.12, y + 0.2, F + 2.1), 0.18, 9)
     goods.shelf(i, x + 0.95, y + 2.2, F, 1.4, 1.25, 0.34, 3, lambda q, u, v, z, n: goods.pot(q, u, v, z, 0.28, p.CLAY if n % 3 else p.BLACK, lid=n % 2 == 0, sides=6), 0.33, turn=-90)
-    goods.store_jar(i, x - 0.85, y + 3.0, F, 0.85)
-    goods.sack(i, x - 0.1, y + 3.0, F, 0.58)
+    goods.store_jar(i, x - 0.74, y + 2.72, F, 0.85)
+    goods.sack(i, x - 0.05, y + 2.8, F, 0.58)
 
 
 def _site(m):

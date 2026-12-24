@@ -55,10 +55,10 @@ def sickle():
     t = Thing("Tool")
     t.rod((0, 0, -0.075), (0, 0, 0.065), 0.016, WOOD)
     middle, wide = [], []
-    for i in range(10):
-        a = math.radians(-20 + 200 * i / 9)
+    for i in range(14):
+        a = math.radians(-20 + 200 * i / 13)
         # The blade is widest in its middle, and it ends in a point.
-        w = 0.004 if i == 9 else 0.046 * math.sin(math.pi * (0.22 + 0.78 * (1 - i / 9) * 0.9))
+        w = 0.004 if i == 13 else 0.046 * math.sin(math.pi * (0.22 + 0.78 * (1 - i / 13) * 0.9))
         middle.append((0, -0.125 + math.cos(a) * (0.125 - w / 2), 0.105 + math.sin(a) * (0.150 - w / 2)))
         wide.append((w, 0.017))
     t.bar(middle, wide, EDGE, up=(1, 0, 0))
@@ -80,8 +80,9 @@ def bucket():
 
     t.loft([ring(-0.42, 0.100), ring(-0.36, 0.108), ring(-0.17, 0.130)], lambda r, i: PALE if i % 2 else WOOD, start=True, flip=True)
     t.loft([ring(-0.172, 0.118), ring(-0.36, 0.098)], DARK, end=True, flip=True)
-    for y, r in ((-0.225, 0.132), (-0.375, 0.115)):
-        t.loft([ring(y, r), ring(y + 0.022, r + 0.002)], IRON, flip=True)
+    # Each hoop begins and ends on the wood, so no gap shows below it.
+    for y, low, high in ((-0.225, 0.1235, 0.126), (-0.375, 0.106, 0.1085)):
+        t.loft([ring(y, low), ring(y, low + 0.007), ring(y + 0.022, high + 0.007), ring(y + 0.022, high)], IRON, flip=True, crease=(1, 2))
     t.path([(0, -0.18, -0.128), (0, -0.05, -0.085), (0, 0.0, -0.035), (0, 0.0, 0.035), (0, -0.05, 0.085), (0, -0.18, 0.128)], 0.008, ROPE)
     return t.skin
 
@@ -172,10 +173,10 @@ def bread_basket():
 def amphora():
     """A jar with water, wine or oil."""
     t = Thing("Load")
-    t.lathe([(0.045, 0.0), (0.055, 0.02), (0.130, 0.17), (0.155, 0.30), (0.130, 0.40), (0.060, 0.455), (0.048, 0.52), (0.070, 0.545), (0.045, 0.545), (0.040, 0.50)], CLAY, 10, start=True, end=True, crease=(6, 7, 8))
-    t.lathe([(0.1565, 0.275), (0.1575, 0.325)], rgb("8F4133"), 10)
+    shape = [(0.045, 0.0), (0.055, 0.02), (0.130, 0.17), (0.150, 0.272), (0.155, 0.30), (0.148, 0.328), (0.130, 0.40), (0.060, 0.455), (0.048, 0.52), (0.070, 0.545), (0.045, 0.545), (0.040, 0.50)]
+    t.lathe(shape, lambda row, _: rgb("8F4133") if row in (3, 4) else CLAY, 10, start=True, end=True, crease=(8, 9, 10))
     for sign in (1, -1):
-        t.path([(0.050 * sign, 0, 0.510), (0.098 * sign, 0, 0.510), (0.127 * sign, 0, 0.475), (0.127 * sign, 0, 0.395)], 0.012, CLAY, 5)
+        t.path([(x * sign, 0, z) for x, z in ((0.050, 0.508), (0.084, 0.512), (0.110, 0.502), (0.126, 0.479), (0.130, 0.446), (0.126, 0.395))], 0.012, CLAY, 5)
     return t.skin
 
 

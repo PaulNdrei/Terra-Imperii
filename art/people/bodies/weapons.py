@@ -126,7 +126,7 @@ def _boss(t, x, radius, deep):
 def small_shield():
     """A light round shield."""
     t = Thing("HandL")
-    sides = 24
+    sides = 32
 
     def ring(radius, x):
         return [(x, math.sin(a) * radius, math.cos(a) * radius) for a in (math.tau * i / sides for i in range(sides))]
@@ -134,10 +134,9 @@ def small_shield():
     def front(radius):
         return 0.080 - 0.035 * (radius / SMALL) ** 2
 
-    bands = [(SMALL, 0.245, TEAL), (0.245, 0.205, CREAM), (0.205, 0.0, TEAL)]
+    bands = [(SMALL, 0.245, TEAL), (0.245, 0.205, CREAM), (0.205, 0.070, TEAL)]  # the boss hides the middle
     for outer, inner, color in bands:
-        rows = [outer, inner] if inner else [outer, outer / 2, 0.02]
-        t.loft([ring(r, front(r)) for r in rows], color, end=inner == 0, flip=True)
+        t.loft([ring(r, front(r)) for r in (outer, inner)], color, flip=True)
     t.loft([ring(r, front(r) - 0.020) for r in (SMALL, 0.16, 0.02)], BACK, end=True)
     t.bar(ring(SMALL, front(SMALL) - 0.010), 0.016, BRONZE, 5, closed=True)
     _boss(t, 0.078, 0.080, 0.060)

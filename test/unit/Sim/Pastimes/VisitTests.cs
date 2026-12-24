@@ -196,6 +196,21 @@ public sealed class VisitTests
     }
 
     [Fact]
+    public void Who_looks_at_a_stall_finishes_that_before_new_work()
+    {
+        var (town, market) = Around(BuildingType.Market, 1);
+        bool Looks(Entity person) => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Browse;
+        town.Until(() => town.World.All<Visit>().Any(item => Looks(item.Entity)), 2_000);
+        var visitor = town.World.All<Visit>().First(item => Looks(item.Entity)).Entity;
+        var end = town.World.Get<Doing>(visitor).Until;
+        town.Building(BuildingType.Store, 24, 24, 0, (Good.Wood, 60));
+        town.Site(BuildingType.Hut, 34, 24);
+        town.Run((int)(end - town.World.Now) - 1);
+        Assert.True(Looks(visitor));
+        town.Until(() => town.World.All<Errand>().Any(item => item.Entity == visitor), 400);
+    }
+
+    [Fact]
     public void Idle_people_stay_idle_at_the_market_at_noon_but_not_in_the_evening()
     {
         var town = new SmallTown();

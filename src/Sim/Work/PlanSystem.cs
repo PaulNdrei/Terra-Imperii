@@ -36,8 +36,10 @@ public sealed class PlanSystem(Ways ways) : ISystem
         }
         foreach (var (person, citizen) in world.All<Citizen>())
         {
-            // A visitor looks for work now and then, so nothing waits for the end of a prayer.
-            var isFree = !world.Has<Doing>(person) || ((world.Now + person.Id) % PastimePlan.LookForWork == 0 && world.Has<Visit>(person));
+            // Who is on the way looks for work now and then. Who is there finishes one look or one prayer first: a crowd
+            // that turns around at the door is not calm.
+            var isFree = !world.TryGet<Doing>(person, out var doing) || ((world.Now + person.Id) % PastimePlan.LookForWork == 0
+                && world.Has<Visit>(person) && (doing.Act.Deed is not (Deed.Browse or Deed.Pray) || Visits.Open(world, person, new(doing.Act.Target)) is null));
             if (isFree && !world.Has<Controlled>(person) && !Fighting.IsBusy(world, person))
             {
                 planner ??= new(world, ways, _trees, _springs, _territory, _pastures);

@@ -29,7 +29,7 @@ public sealed class MoodSystem : ISystem
     private const int VeryIll = 400;
 
     // In metres.
-    private const int NearWater = 60;
+    public const int NearWater = 60;
     private const int FarWater = 150;
     private const int LongWalk = 100;
 

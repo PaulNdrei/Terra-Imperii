@@ -56,6 +56,11 @@ window.spanish = {
     "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. El mapa enseña dónde empezáis tú y tu vecino, y tú decides si alguien vive a tu lado.",
   "places.alt":
     "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa grande de Atenas enseña con banderas dónde empezáis tú y tu vecino. A la derecha eliges a tu vecino.",
+  "explore.title": "Dibuja tu propio mapa",
+  "explore.text":
+    "Empieza con un mapa vacío y tu gente lo dibujará por donde camine. Con niebla de guerra, solo ves a los demás donde mira tu gente. La ciudad que encontraste queda en tu memoria como la viste por última vez.",
+  "explore.alt":
+    "Un pueblo pequeño sobre tierra verde. A su alrededor, el mapa todavía es papel vacío de bordes suaves.",
   "visitor.title": "Alguien llama a la puerta",
   "visitor.text":
     "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",
@@ -65,6 +70,11 @@ window.spanish = {
   "flock.text":
     "Un pastor lleva el rebaño a la hierba fresca y lo trae a casa antes de la noche. En primavera las ovejas dan su lana, y con ella se teje ropa de abrigo. En invierno ves quién lleva ya una capa.",
   "flock.alt": "Un pastor guía doce ovejas blancas por la hierba, junto al pueblo.",
+  "wish.title": "Siempre hay un próximo deseo",
+  "wish.text":
+    "Cuando tu ciudad tiene pan y un hogar cálido para todos, su gente te cuenta lo que sueña: un pozo, un mercado, una casa mejor. Sigue un deseo o ninguno. Cuando se cumple, lo celebran.",
+  "wish.alt":
+    "Una ciudad junto a un río. Un panel dice que a una mujer le gustaría tener un mercado cerca de casa, con una barra de progreso y dos botones: enséñame y otros deseos.",
   "achievements.title": "Gana a tu manera",
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",

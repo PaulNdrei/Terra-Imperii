@@ -33,9 +33,9 @@ public static class PersonWords
         {
             return texts["job.traveller"];
         }
-        if (world.CityName(person) is { Length: > 0 } city)
+        if (world.IsOfNeighbor(person))
         {
-            return texts["job.foreign", city];
+            return texts["job.foreign", NeighborNews.CityOf(world, texts, person)];
         }
         if (!Body.IsAdult(citizen, world.Now))
         {

@@ -92,7 +92,7 @@ internal sealed partial class FieldView : Node3D
     }
 
     /// <summary>Gives each plant the growth of its plot.</summary>
-    public void Grow(SimWorld world, Field field)
+    public void Grow(SimWorld world, Field field, long now)
     {
         var growth = new float[field.Cells.Count];
         for (var i = 0; i < growth.Length; i++)
@@ -100,7 +100,7 @@ internal sealed partial class FieldView : Node3D
             var plot = world.Get<Plot>(field.Plot(i));
 
             // Seeds in the ground show as very small plants, so that the player sees the work.
-            growth[i] = plot.IsBare ? 0 : 0.03f + (plot.Growth(world.Now) * 0.00097f);
+            growth[i] = plot.IsBare ? 0 : 0.03f + (plot.Growth(now) * 0.00097f);
         }
         for (var i = 0; i < _plotOf.Length; i++)
         {

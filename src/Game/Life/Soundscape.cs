@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Land;
 using Terra.Game.World;
+using Terra.Sim.Sight;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Life;
@@ -29,11 +30,11 @@ public sealed partial class Soundscape(SimWorld world, LandView land, DayLight d
     public override void _Ready()
     {
         _around.Look(GetViewport().GetCamera3D());
-        Add(Sound.River, _around.IsRiver, () => 1);
-        Add(Sound.Sea, at => _around.IsSea(at, 0.3f) && land.DepthAt(at.X, at.Y) < 2.5f, () => 1);
-        Add(Sound.WindInTrees, at => land.TreeNear(at, 7), () => 1);
-        Add(Sound.Crickets, at => land.DepthAt(at.X, at.Y) < -0.5f, () => day.Night * (1 - day.Winter));
-        Add(Sound.WinterWind, at => land.DepthAt(at.X, at.Y) < -0.5f, () => day.Winter);
+        Add(Sound.River, at => IsKnown(at) && _around.IsRiver(at), () => 1);
+        Add(Sound.Sea, at => IsKnown(at) && _around.IsSea(at, 0.3f) && land.DepthAt(at.X, at.Y) < 2.5f, () => 1);
+        Add(Sound.WindInTrees, at => IsKnown(at) && land.TreeNear(at, 7), () => 1);
+        Add(Sound.Crickets, at => IsKnown(at) && land.DepthAt(at.X, at.Y) < -0.5f, () => day.Night * (1 - day.Winter));
+        Add(Sound.WinterWind, at => IsKnown(at) && land.DepthAt(at.X, at.Y) < -0.5f, () => day.Winter);
         AddChild(new TownSounds(world, land, _around));
     }
 
@@ -66,6 +67,9 @@ public sealed partial class Soundscape(SimWorld world, LandView land, DayLight d
         _voices.Add((voice, isGood, strength));
     }
 
+    // The empty paper of the map tells nothing, so it is silent too.
+    private static bool IsKnown(Vector2 at) => SightView.At(at) != View.Unknown;
+
     // The blackbird sings most at dawn and in the evening. In winter only few birds sing.
     private void Sing(float step)
     {
@@ -81,7 +85,7 @@ public sealed partial class Soundscape(SimWorld world, LandView land, DayLight d
         {
             if (_around.Any(3) == 0 && _around.Find(_around.Focus, 10, 70, 20, at => land.TreeNear(at, 6)) is { } owl)
             {
-                Sounds.PlayAt(Sound.Owl, _around.OnGround(owl) + new Vector3(0, 6, 0));
+                Surroundings.PlayAt(Sound.Owl, _around.OnGround(owl) + new Vector3(0, 6, 0));
             }
             return;
         }
@@ -89,7 +93,7 @@ public sealed partial class Soundscape(SimWorld world, LandView land, DayLight d
         {
             var any = _around.Any(10);
             var bird = isEdge && any < 6 ? Sound.Blackbird : any < 7 ? Sound.Sparrow : any < 9 ? Sound.Blackbird : Sound.Dove;
-            Sounds.PlayAt(bird, _around.OnGround(tree) + new Vector3(0, 6, 0));
+            Surroundings.PlayAt(bird, _around.OnGround(tree) + new Vector3(0, 6, 0));
         }
     }
 }

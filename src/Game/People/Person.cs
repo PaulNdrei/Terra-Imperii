@@ -20,6 +20,7 @@ internal sealed class Person
     private readonly PeopleModels _models;
     private readonly Pose _before = new();
     private readonly float _rate;
+    private ClipSet _ways;
     private PersonView _from;
     private PersonView _to;
     private Clip _clip;
@@ -37,10 +38,11 @@ internal sealed class Person
         (_models, _from, _to, _shownTurn) = (models, view, view, view.Turn);
         Place = Plain(view.Place);
         var random = (uint)view.Id * 2654435761u;
-        Chance = (random >> 8) / (float)(1 << 24);
+        Chance = ChanceOf(view.Id);
         _rate = 0.93f + (0.14f * ((random >> 5) & 255) / 255);
+        _ways = models.Clips(Manners.Of(view.Look.Figure, view.Id));
         _clip = NextClip();
-        _moment = _clip.Loops ? Chance : 0;
+        _moment = FirstMoment(_clip);
         (Bits, ArmorBits) = (models.Bits(view.Look), models.ArmorBits(view.Look));
     }
 
@@ -93,7 +95,7 @@ internal sealed class Person
     public bool Steps { get; private set; }
 
     /// <summary>The load is on the shoulder now, and not on the way to it.</summary>
-    public bool IsOnShoulder => OnShoulder && _clip.Name is ("CarryShoulder" or "HoldShoulder");
+    public bool IsOnShoulder => OnShoulder && _clip.Kind is ("CarryShoulder" or "HoldShoulder");
 
     /// <summary>People carry this load on the shoulder.</summary>
     public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora;
@@ -104,6 +106,7 @@ internal sealed class Person
         if (view.Look != _to.Look)
         {
             (Bits, ArmorBits) = (_models.Bits(view.Look), _models.ArmorBits(view.Look));
+            _ways = _models.Clips(Manners.Of(view.Look.Figure, view.Id));
         }
         _startsAgain |= view.Move == _to.Move && view.Progress < _to.Progress && _clip.Fights && !_clip.Loops;
         _from = _to;
@@ -167,12 +170,12 @@ internal sealed class Person
     /// <summary>Finds the turns of the bones at this moment.</summary>
     public void Shape()
     {
-        Pose.Read(_clip, _moment, Closed(_clip, _to), _models.Clip("WalkTool"));
+        Pose.Read(_clip, _moment, Closed(_clip, _to), _models.Clip("IdleTool"));
         Grip = float.Lerp(_clip.Grip.From, _clip.Grip.To, _moment);
         Fights = _clip.Fights ? 1 : 0;
-        if (_to.Look.Figure is Figure.OldMan or Figure.OldWoman && _clip.Name is "Idle" or "Walk" or "Talk" or "IdleFold")
+        if (_to.Left == LeftHand.LargeShield && _to.Load == Load.None && !_clip.Fights)
         {
-            Stoop();
+            Pose.TakeLeftArm(_models.Clip("ShieldArm"));
         }
         if (_blend < 1)
         {
@@ -196,14 +199,17 @@ internal sealed class Person
         _blendSeconds = BlendTo(next);
 
         // From one walk to another, the legs go on at the same moment.
-        _moment = _clip.Stride > 0 && next.Stride > 0 && next.Loops && _clip.Loops ? _moment : next.Loops && next.Stride == 0 && _to.Progress is null ? Chance : 0;
+        _moment = _clip.Stride > 0 && next.Stride > 0 && next.Loops && _clip.Loops ? _moment : _to.Progress is null ? FirstMoment(next) : 0;
         _clip = next;
         _blend = Level.Now < 0 ? 1 : 0;
     }
 
+    // Two persons who begin at once do not move like copies. A step of combat begins with its first foot.
+    private float FirstMoment(Clip clip) => !clip.Loops ? 0 : clip.Stride == 0 ? Chance : clip.Fights ? 0 : Manners.FirstStep(Chance);
+
     private float BlendTo(Clip next)
     {
-        if (IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Name != "Eat" && _clip.Name != "Eat"))
+        if (IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Kind != "Eat" && _clip.Kind != "Eat"))
         {
             return SlowBlendSeconds;
         }
@@ -234,18 +240,14 @@ internal sealed class Person
         ? Grips.None
         : (view.Tool != Tool.None ? Grips.Right : Grips.None) | (view.Left != LeftHand.None ? Grips.Left : Grips.None);
 
-    public static bool HasEyesClosed(Clip clip, float moment) => clip.Name == "Sleep" || (clip.Name == "Die" && moment > 0.9f);
+    public static float ChanceOf(int id) => (((uint)id * 2654435761u) >> 8) / (float)(1 << 24);
 
-    private static bool IsLow(Clip clip) => clip.Name is "Sit" or "Eat" or "Sleep";
+    public static bool HasEyesClosed(Clip clip, float moment) => clip.Kind == "Sleep" || (clip.Kind == "Die" && moment > 0.9f);
 
-    private void Stoop()
-    {
-        Pose.Turns[Bones.Spine] = Quaternion.CreateFromAxisAngle(Vector3.UnitX, 0.17f) * Pose.Turns[Bones.Spine];
-        Pose.Turns[Bones.Head] = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -0.12f) * Pose.Turns[Bones.Head];
-    }
+    private static bool IsLow(Clip clip) => clip.Kind is "Sit" or "Eat" or "Sleep";
 
     private Clip NextClip(double now = 0) =>
-        _to.Move is Move.Walk or Move.Run or Move.Idle or Move.IdleFold ? _models.Clip(ClipName(now)) : _models.Clip(_to.Move, _to.Tool, _to.Left);
+        _to.Move is Move.Walk or Move.Run or Move.Idle or Move.IdleFold ? _ways[ClipName(now)] : _ways.Of(_to.Move, _to.Tool, _to.Left);
 
     private string ClipName(double now)
     {
@@ -269,9 +271,9 @@ internal sealed class Person
             return "Idle";
         }
 
-        // A person who waits folds the arms now and then.
+        // A person who waits stands in a second way now and then.
         var turn = (int)((now + (Chance * 97)) / 13);
-        var folds = _to.Move == Move.IdleFold || (_to.Move == Move.Idle && _to.Tool == Tool.None && ((turn * 31) + (int)(Chance * 1000)) % 4 == 0);
+        var folds = _to.Move == Move.IdleFold || (_to.Move == Move.Idle && _to.Tool == Tool.None && ((turn * 31) + (int)(Chance * 1000)) % 3 == 0);
         return folds ? "IdleFold" : "Idle";
     }
 

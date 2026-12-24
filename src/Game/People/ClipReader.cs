@@ -31,8 +31,11 @@ internal static class ClipReader
         var frames = Mathf.RoundToInt(animation.Length * FramesPerSecond) + 1;
         var fights = fact.Value.TryGetProperty("grip", out var grip);
         float Share(string name) => fact.Value.TryGetProperty(name, out var share) ? share.GetSingle() : 2;
+        string? Word(string name) => fact.Value.TryGetProperty(name, out var word) ? word.GetString() : null;
         var clip = new Clip(fact.Name, (float)animation.Length, fact.Value.GetProperty("loop").GetBoolean(), fact.Value.GetProperty("stride").GetSingle(), frames)
         {
+            Kind = Word("kind") ?? fact.Name,
+            Who = Word("who"),
             Fights = fights,
             Grip = fights ? (grip[0].GetSingle(), grip[1].GetSingle()) : default,
             Arrow = Share("arrow"),

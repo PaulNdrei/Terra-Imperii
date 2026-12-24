@@ -52,15 +52,32 @@ function trianglesOf(name: string, file = body): number {
   );
 }
 
+const chosenByCrowd = ["IdleTool", "WalkTool", "HoldArms", "HoldShoulder", "CarryArms", "CarryShoulder", "ShieldArm"];
+
 test("each move of the game has its animation", () => {
-  const clips = body.animations!.map((animation) => animation.name);
-  const chosen = ["IdleTool", "WalkTool", "HoldArms", "HoldShoulder", "CarryArms", "CarryShoulder"];
+  const clips = JSON.parse(facts.clips!) as Record<string, { kind?: string }>;
+  const names = Object.keys(clips).sort();
+  expect(body.animations!.map((animation) => animation.name).sort()).toEqual(names);
+  const kinds = [...new Set(names.map((name) => clips[name]!.kind ?? name))];
   // A spear or a bow has its own arms in some moves of combat. The crowd finds them by the end of the name.
   const moves = namesOf("PersonView.cs", "Move");
-  const armed = clips.filter((name) => !moves.includes(name) && /(Spear|Bow)$/.test(name));
+  const armed = kinds.filter((name) => !moves.includes(name) && /(Spear|Bow)$/.test(name));
   for (const name of armed) expect(moves).toContain(name.replace(/(Spear|Bow)$/, ""));
-  expect(clips.sort()).toEqual([...moves, ...chosen, ...armed].sort());
-  expect(Object.keys(JSON.parse(facts.clips!) as object).sort()).toEqual(clips);
+  expect(kinds.sort()).toEqual([...moves, ...chosenByCrowd, ...armed].sort());
+});
+
+// `Manners.cs` says which people use which version. Each version exists, and somebody uses it.
+test("each kind of person has each of its own animations", () => {
+  const code = readFileSync(join(people, "Manners.cs"), "utf8");
+  const manners = [...code.matchAll(/new\("(\w+)", "(\w+)"\)/g)].map(([, walk, rest]) => [walk!, rest!]);
+  const versions = Object.values(JSON.parse(facts.clips!) as Record<string, { kind?: string; who?: string }>)
+    .filter((clip) => clip.who !== undefined)
+    .map((clip) => `${clip.kind} ${clip.who}`);
+  const wanted = manners.flatMap(([walk, rest]) => [
+    ...["Walk", "WalkTool", "CarryShoulder", "CarryArms"].map((kind) => `${kind} ${walk}`),
+    ...["Idle", "IdleFold", "Talk", "Sit", "Run"].map((kind) => `${kind} ${rest}`),
+  ]);
+  expect(versions.sort()).toEqual([...new Set(wanted)].sort());
 });
 
 // The build measures the hit on the poses. The effects of the game wait for a whole number of `Progress`.

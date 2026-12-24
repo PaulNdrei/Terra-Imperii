@@ -1,4 +1,4 @@
-"""How a person walks. One walk of the library is the base, and a `Gait` gives it the way of one kind of person."""
+"""How a person walks and runs. Clips of the library are the base, and a `Gait` gives them the way of one kind of person."""
 
 from dataclasses import dataclass
 
@@ -6,10 +6,13 @@ import numpy as np
 
 from kit.clip import library
 from kit.pose import BALL, SHIN, THIGH
+from kit.skeleton import SCALE
 from kit.turns import NONE, around, back, between, euler, times, turned
 
 FORWARD, UP, LEFT = np.array((0, -1.0, 0)), np.array((0, 0, 1.0)), np.array((1.0, 0, 0))
 ARM = ("Shoulder", "UpperArm", "LowerArm", "Hand", "Fingers", "Tips", "Thumb")
+COUNT = 40  # moments of one turn of the walk of the library
+STEP = 1.3 * SCALE  # metres in one turn of it
 
 
 @dataclass(frozen=True)
@@ -18,37 +21,119 @@ class Gait:
 
     step: float  # the length of the step, as a share of the one of the library
     foot: float  # from the middle line to each foot
-    toes: float  # the toes point out
-    sway: float  # the hips go over the foot that stands
-    drop: float  # the hip of the free leg goes down
-    turn: float  # the hips turn with the leg
-    shoulders: float  # the shoulders turn against the hips
-    rock: float  # the chest leans over the foot that stands
-    bounce: float  # up and down, as a share of the library
-    tall: float  # the back is straighter than in the library
-    chin: float  # the head looks down
-    swing: float  # the arms swing more than in the library
-    hang: float  # the arms hang more to the back
-    near: float  # the arms hang nearer to the body
-    bend: float  # the elbows bend more
-    out: float  # the lower arms point away from the body
+    toes: float = 5  # the toes point out
+    sway: float = 0.02  # the hips go over the foot that stands
+    drop: float = 2  # the hip of the free leg goes down
+    turn: float = 4  # the hips turn with the leg
+    shoulders: float = 7  # the shoulders turn against the hips
+    rock: float = 0  # the chest leans over the foot that stands
+    bounce: float = 1  # up and down, as a share of what the legs need
+    knees: float = 0.992  # how straight the leg that stands is. 1 is a stick
+    kick: float = 0.55  # how high the free foot goes, as a share of the library
+    tall: float = 9  # the back is straighter than in the library. Below 0 it bends to the front
+    chin: float = 5  # the head looks down
+    swing: float = 0  # the arms swing more than in the library
+    hang: float = 3  # the arms hang more to the back
+    near: float = 0  # the arms hang nearer to the body
+    bend: float = -10  # the elbows bend more
+    out: float = 0  # the lower arms point away from the body
 
 
-MAN = Gait(step=1.10, foot=0.100, toes=11, sway=0.012, drop=1.5, turn=3, shoulders=12, rock=3.5, bounce=1.0, tall=9, chin=5, swing=8, hang=3, near=-3, bend=-16, out=0)
-WOMAN = Gait(step=0.90, foot=0.064, toes=2, sway=0.040, drop=8.5, turn=10, shoulders=5, rock=-1.5, bounce=0.8, tall=13, chin=1, swing=-7, hang=11, near=7, bend=-12, out=14)
-COUNT = 40  # moments of one turn, for the height of the hips
-REACH = (THIGH + SHIN) * 0.996  # a leg that stands is nearly straight, and never quite
+# Three walks for women and three for men: calm, quick, and one with weight. A person keeps one for life (`Manners.cs`).
+WALKS = {
+    "ManCalm": Gait(step=1.10, foot=0.100, toes=11, sway=0.012, drop=1.5, turn=3, shoulders=12, rock=3.5, swing=8, near=-3, bend=-16),
+    "ManQuick": Gait(step=0.94, foot=0.080, toes=4, sway=0.008, drop=1, turn=6, shoulders=8, rock=1, bounce=0.7, tall=0, chin=2, swing=4, hang=6, near=4, bend=26),
+    "ManHeavy": Gait(step=0.96, foot=0.135, toes=20, sway=0.040, drop=-1.5, turn=2, shoulders=15, rock=8.5, bounce=1.1, knees=0.985, tall=16, chin=3, swing=-1, hang=8, near=-14, bend=-4),
+    "WomanCalm": Gait(step=0.90, foot=0.064, toes=2, sway=0.050, drop=10.5, turn=12.5, shoulders=5, rock=-1.5, bounce=0.8, tall=13, chin=1, swing=-7, hang=11, near=7, bend=-12, out=14),
+    "WomanQuick": Gait(step=0.78, foot=0.062, toes=0, sway=0.028, drop=6, turn=9, shoulders=7, bounce=0.6, tall=4, chin=3, swing=-4, hang=9, near=9, bend=36, out=10),
+    "WomanProud": Gait(step=0.95, foot=0.076, toes=6, sway=0.042, drop=8, turn=15, shoulders=10, rock=1.5, tall=19, chin=-4, swing=5, hang=13, near=2, bend=-22, out=5),
+    "Child": Gait(step=0.80, foot=0.078, toes=3, sway=0.012, drop=3, turn=8, shoulders=14, rock=3, bounce=1.9, kick=1.0, tall=15, chin=-5, swing=17, hang=6, near=-8, bend=-12),
+    "Old": Gait(step=0.58, foot=0.092, toes=14, sway=0.026, drop=2, turn=3, shoulders=4, rock=4.5, bounce=0.5, knees=0.965, kick=0.3, tall=-6, chin=8, swing=-11, hang=-6, near=4, bend=14),
+}
+RUNS = {
+    "Man": Gait(step=0.62, foot=0.080, toes=5, sway=0.008, turn=5, shoulders=9, tall=4, near=8, hang=0, bend=0),
+    "Woman": Gait(step=0.46, foot=0.082, toes=2, sway=0.022, drop=5, turn=10, shoulders=7, kick=0.75, tall=9, near=11, hang=4, bend=10, out=12),
+    "Child": Gait(step=0.50, foot=0.075, sway=0.010, turn=8, shoulders=13, rock=3, kick=0.85, tall=9, chin=-2, swing=10, near=-4, hang=0, bend=-10),
+    "Old": Gait(step=0.40, foot=0.090, toes=12, sway=0.020, turn=3, shoulders=4, rock=3, knees=0.975, kick=0.4, tall=-4, chin=6, swing=-12, near=8, hang=0, bend=0),
+}
 
 
-def walk(gait):
-    """Gives the change of one pose of `Walk_Loop`. The left heel lands at 0, and the right one at 0.5."""
-    raw, _ = library("Walk_Loop", 1.0)
-    limit = np.array([_highest(raw(i / COUNT), i / COUNT, gait) for i in range(COUNT)])
-    around_ = np.arange(-6, 7)
-    soft = sum(np.roll(limit, k) * w for k, w in zip(around_, np.exp(-((around_ / 1.8) ** 2)))) / np.exp(-((around_ / 1.8) ** 2)).sum()
+def walk(gait, base="Walk_Loop"):
+    """Gives the change of one pose of a walk of the library. The left heel lands at 0, and the right one at 0.5."""
+    raw, _ = library(base, 1.0)
+    steady = _steady(raw)
+    limit = np.array([_highest(raw(i / COUNT), i / COUNT, gait, steady) for i in range(COUNT)])
+    near = np.arange(-6, 7)
+    shares = np.exp(-((near / 1.8) ** 2))
+    soft = sum(np.roll(limit, k) * w for k, w in zip(near, shares)) / shares.sum()
     soft = soft.mean() + (soft - soft.mean()) * gait.bounce
     heights = soft - max(0, (soft - limit).max())
-    return lambda pose, share: _change(pose, share, gait, float(np.interp(share * COUNT, range(COUNT + 1), [*heights, heights[0]])))
+    return lambda pose, share: _change(pose, share, gait, float(np.interp(share * COUNT, range(COUNT + 1), [*heights, heights[0]])), steady)
+
+
+def _steady(raw):
+    """How far each foot must move at each moment, so that it goes back at one speed while it stands. The library is not exact."""
+    result = {}
+    for side in "LR":
+        balls = np.array([raw(i / COUNT).place("Toes" + side) for i in range(COUNT)])
+        down = balls[:, 2] < 0.0235
+        first = next(i for i in range(COUNT) if down[i] and not down[i - 1])
+        order = (np.arange(COUNT) + first) % COUNT
+        count = int(np.argmin(down[order]))  # moments on the ground, one after the other
+        even = STEP * np.arange(count) / COUNT
+        move = even - balls[order[:count], 1]
+        move -= move.mean()
+        free = np.linspace(move[-1], move[0], COUNT - count + 2)[1:-1]  # on the way to the next step, it comes back
+        shift = np.empty(COUNT)
+        shift[order] = np.concatenate((move, free))
+        result[side] = np.append(shift, shift[0])
+    return result
+
+
+def run(gait):
+    """The same for a run. Both feet fly for a moment, so the hips keep the height of the library."""
+    return lambda pose, share: _change(pose, share, gait, min(pose.hips[2], _highest(pose, share, gait, None)), None)
+
+
+def highest(pose, feet, knees):
+    """How far the hips must go up, so that no leg is straighter than `knees`. Below 0, they must go down."""
+    tops = []
+    for side in "LR":
+        hip, ankle = pose.place("Thigh" + side), feet[side][0]
+        flat = np.hypot(*(hip - ankle)[:2])
+        tops.append(ankle[2] + max(((THIGH + SHIN) * knees) ** 2 - flat**2, 0) ** 0.5 - hip[2])
+    return min(tops)
+
+
+def plant(pose, side, ankle, knee, foot_turn, toes_turn):
+    """Brings the ankle exactly to its place. The shin of the rest pose leans a little, so one try misses by some centimetres."""
+    goal = ankle
+    for _ in range(4):
+        pose.leg(side, goal, knee, foot_turn, toes_turn)
+        goal = goal + ankle - pose.place("Foot" + side)
+
+
+def turn_chest(pose, turn, side_bones=ARM):
+    """Gives the chest a new turn. The arms and the shoulders go with it."""
+    moved = times(turn, back(pose["Chest"]))
+    pose["Chest"] = turn
+    pose["Spine"] = between(pose["Hips"], turn, 0.45)
+    for side in "LR":
+        for bone in side_bones:
+            pose[bone + side] = times(moved, pose[bone + side])
+
+
+def turn_arm(pose, side, axis, degrees, first="UpperArm"):
+    """Turns an arm around an axis of the chest, from this bone to the fingers."""
+    q = times(pose["Chest"], times(around(axis, degrees), back(pose["Chest"])))
+    for bone in ARM[ARM.index(first) :]:
+        pose[bone + side] = times(q, pose[bone + side])
+
+
+def leaning(pose):
+    """The degrees that the chest leans to the front."""
+    up = turned(pose["Chest"], UP)
+    return float(np.degrees(np.arctan2(-up[1], up[2])))
 
 
 def _hips(pose, share, gait, height):
@@ -59,59 +144,40 @@ def _hips(pose, share, gait, height):
     return on_left, left_front
 
 
-def _highest(pose, share, gait):
-    """The highest place of the hips where both feet still reach their places."""
-    feet = _feet(pose, gait)
+def _highest(pose, share, gait, steady):
+    pose = pose.copy()
+    feet = _feet(pose, share, gait, steady)
     _hips(pose, share, gait, 0)
-    tops = []
-    for side in "LR":
-        hip, ankle = pose.place("Thigh" + side), feet[side][0]
-        flat = np.hypot(*(hip - ankle)[:2])
-        tops.append(ankle[2] + max(REACH**2 - flat**2, 0) ** 0.5 - hip[2])
-    return min(tops)
+    return highest(pose, feet, gait.knees)
 
 
-def _change(pose, share, gait, height):
-    feet = _feet(pose, gait)
-    chest = pose["Chest"].copy()
-    lean = np.degrees(np.arctan2(-turned(chest, UP)[1], turned(chest, UP)[2]))
+def _change(pose, share, gait, height, steady):
+    feet = _feet(pose, share, gait, steady)
+    lean = leaning(pose)
     on_left, left_front = _hips(pose, share, gait, height)
-    pose["Chest"] = euler(lean - gait.tall, gait.shoulders * left_front, gait.rock * on_left)
-    pose["Spine"] = between(pose["Hips"], pose["Chest"], 0.45)
+    turn_chest(pose, euler(lean - gait.tall, gait.shoulders * left_front, gait.rock * on_left))
     pose.head(gait.chin, 0)
-
-    moved = times(pose["Chest"], back(chest))
     for side, sign in (("L", 1), ("R", -1)):
-        for bone in ARM:
-            pose[bone + side] = times(moved, pose[bone + side])
-        _arm(pose, side, sign, left_front * sign, gait)
-        pose.leg(side, *feet[side])
+        turn_arm(pose, side, (0, 1, 0), gait.near * sign)
+        turn_arm(pose, side, LEFT, gait.hang + gait.swing * left_front * sign)
+        turn_arm(pose, side, LEFT, -gait.bend, "LowerArm")
+        turn_arm(pose, side, (0, 1, 0), -gait.out * sign, "LowerArm")
+        plant(pose, side, *feet[side])
 
 
-def _arm(pose, side, sign, behind, gait):
-    def turn(axis, degrees, bones):
-        q = times(pose["Chest"], times(around(axis, degrees), back(pose["Chest"])))
-        for bone in bones:
-            pose[bone + side] = times(q, pose[bone + side])
-
-    turn((0, 1, 0), gait.near * sign, ARM[1:])
-    turn(LEFT, gait.hang + gait.swing * behind, ARM[1:])
-    turn(LEFT, -gait.bend, ARM[2:])
-    turn((0, 1, 0), -gait.out * sign, ARM[2:])
-
-
-def _feet(pose, gait):
+def _feet(pose, share, gait, steady):
     """The ankle, the way of the knee and the turns of the foot, for each side."""
     feet = {}
     for side, sign in (("L", 1), ("R", -1)):
         ankle, ball = pose.place("Foot" + side), pose.place("Toes" + side)
+        exact = float(np.interp(share * COUNT, range(COUNT + 1), steady[side])) if steady else 0
         out = around(UP, gait.toes * sign)
-        # The free foot goes around the other leg, and not through it. It does not go as high as in the library.
+        # The free foot goes around the other leg, and not through it.
         free = min(max((ball[2] - 0.03) / 0.12, 0), 1)
-        high = ball[2] - 0.45 * max(ball[2] - 0.045, 0)
-        flatter = between(NONE, pose["Foot" + side], 1 - 0.35 * free)
+        high = ball[2] - (1 - gait.kick) * max(ball[2] - 0.045, 0)
+        flatter = between(NONE, pose["Foot" + side], 1 - 0.78 * (1 - gait.kick) * free)
         lift = times(flatter, back(pose["Foot" + side]))
-        there = np.array((sign * (gait.foot + 0.022 * free), BALL[1] + (ball[1] - BALL[1]) * gait.step, high))
+        there = np.array((sign * (gait.foot + 0.022 * free), BALL[1] + (ball[1] + exact - BALL[1]) * gait.step, high))
         knee = turned(around(UP, gait.toes * 0.6 * sign), FORWARD)
         feet[side] = (there + turned(times(out, lift), ankle - ball), knee, times(out, flatter), times(out, times(lift, pose["Toes" + side])))
     return feet

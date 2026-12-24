@@ -8,7 +8,7 @@ namespace Terra.Game.People;
 /// <summary>
 /// A scene to look at the people and to measure them: `--people=1000`. They walk, carry and work around the start with
 /// no rules. `--parade=1` puts them in rows, one row for each move. `--parade=fight` shows only combat, and
-/// `--parade=CutRight,Fall` only some moves. `--eyes=1` looks from the eyes of the first person, and `--aside=2.5` from
+/// `--parade=CutRight,Fall` only some moves. `--parade=street` is a street where they pass each other and talk. `--eyes=1` looks from the eyes of the first person, and `--aside=2.5` from
 /// that many metres at their side. `--person=9` takes the ninth one for both. `--arms=spear` gives everybody a spear. `--looks=egypt` (or greece, carthage, people)
 /// gives them the clothes of another people.
 /// </summary>
@@ -21,6 +21,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     private readonly List<Walker> _people = [];
     private readonly RandomNumberGenerator _random = new() { Seed = 7 };
     private readonly Move[] _shown = MovesOf(parade);
+    private readonly bool _isStreet = parade == "street";
     private Camera3D? _lens;
 
     // The person of the camera.
@@ -45,7 +46,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         }
         for (var i = 0; i < count; i++)
         {
-            _people.Add(parade is not null ? InRow(i) : Somewhere(i));
+            _people.Add(parade is not null && !_isStreet ? InRow(i) : Somewhere(i));
         }
         if (Arguments.Value("eyes") is not null || Arguments.Value("aside") is not null)
         {
@@ -96,6 +97,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     {
         null or "1" => Enum.GetValues<Move>(),
         "fight" => [.. Drill.Moves],
+        "street" => [Move.Walk, Move.Walk, Move.Walk, Move.Walk, Move.Talk, Move.Idle],
         _ => [.. parade.Split(',').Select(Enum.Parse<Move>)],
     };
 
@@ -179,7 +181,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
 
     private Walker Somewhere(int number)
     {
-        var move = _random.Randf() < 0.5f ? Move.Walk : _random.Randf() < 0.06f ? Move.Run : Jobs[number % Jobs.Length];
+        var move = _isStreet ? _shown[number % _shown.Length] : _random.Randf() < 0.5f ? Move.Walk : _random.Randf() < 0.06f ? Move.Run : Jobs[number % Jobs.Length];
         var person = Make(number, move);
         person.Place = person.Goal = DryPlace();
         person.Turn = _random.Randf() * Mathf.Tau;
@@ -201,19 +203,19 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
             Work = move,
             Tool = weapon switch { 0 => place % 3 == 2 ? Tool.TrainingSword : Tool.Gladius, 1 => Tool.Spear, _ => Tool.None },
             Left = weapon == 2 ? LeftHand.Bow : place % 3 == 0 ? LeftHand.LargeShield : place % 3 == 1 ? LeftHand.SmallShield : weapon == 0 ? LeftHand.None : LeftHand.LargeShield,
-            Drill = Drill.Of(move, weapon == 1),
+            Drill = Drill.Moves.Contains(move) ? Drill.Of(move, weapon == 1) : null,
             Late = place * 0.37f,
         };
     }
 
     private Walker Make(int number, Move move)
     {
-        if (Drill.Moves.Contains(move))
+        if (Drill.Moves.Contains(move) || Arguments.Value("arms") is not null)
         {
             return MakeFighter(number, move);
         }
         var age = _random.RandiRange(0, 9) switch { 0 or 1 => _random.RandiRange(4, 13), 2 => _random.RandiRange(56, 80), _ => _random.RandiRange(15, 54) };
-        var (tool, load) = HeldFor(move, number);
+        var (tool, load) = _isStreet && number % 4 != 0 ? (Tool.None, Load.None) : HeldFor(move, number);
         var look = Looks.Of(_dressed, number, number % 2 == 0, age);
         if (move is Move.Hoe or Move.Harvest or Move.Sow && number % 3 != 0)
         {
@@ -224,6 +226,10 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
 
     private Vector2 DryPlace()
     {
+        if (_isStreet)
+        {
+            return center + new Vector2(_random.RandfRange(-15, 15), _random.RandfRange(-3.5f, 3.5f));
+        }
         var radius = 6 + (Mathf.Sqrt(count) * 1.5f);
         for (var i = 0; i < 40; i++)
         {

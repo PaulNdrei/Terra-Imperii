@@ -24,7 +24,7 @@ namespace Terra.Game.Play;
 /// Turns the people of the rules into the people of the picture: the place between two ticks, the side to look at, and the motion.
 /// A worker in a building goes to a work place of the model, because the rules only know that the person is inside.
 /// </summary>
-internal sealed class PeopleView(GameClock clock, LandView land, CityView city, Crowd crowd, FightView fights)
+internal sealed partial class PeopleView(GameClock clock, LandView land, CityView city, Crowd crowd, FightView fights)
 {
     private const float TurnSpeed = 9;
     private const float ShiftSpeed = 3.2f;
@@ -239,29 +239,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         return new(
             person.Id, new(place.X, body.High.Value, place.Y), body.Direction, clothes,
             motion == Move.Ready ? Held.MotionOf(pose!.Value.Move) : motion, motion == Move.Ready ? pose!.Value.Progress : progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion), motion == Move.Sow ? Load.Basket : load, Held.LeftOf(world, person, hands));
-    }
-
-    // Everything of a fight comes from the rules, so the body keeps nothing of its work.
-    private PersonView Fight(Entity person, Citizen citizen, Body body, FightPose pose, Vector2 place, Vector2 way, float step, LedBody? led)
-    {
-        _strokes.Leave(person.Id);
-        (body.Motion, body.Progress) = (Move.Ready, 0);
-        var face = pose.Face is { } front ? new Vector2(front.X, front.Y) : way;
-        if (led is { Direction: { } side })
-        {
-            face = new(Mathf.Sin(side), Mathf.Cos(side));
-        }
-        body.Shift = body.Shift.MoveToward(face.Normalized() * pose.Lean, ShiftSpeed * step);
-        var high = Mathf.Max(land.HeightAt(place.X, place.Y), Under(place) ?? float.MinValue);
-        body.High = body.High is { } last ? Mathf.MoveToward(last, high, 4 * step) : high;
-        if (face.LengthSquared() > 0.0001f)
-        {
-            body.Direction = Mathf.LerpAngle(body.Direction, Mathf.Atan2(face.X, face.Y), 1 - Mathf.Exp(-TurnSpeed * step));
-        }
-        var (world, motion, hands) = (clock.Shown, Held.MotionOf(pose.Move), clock.Shown.Get<Hands>(person));
-        return new(
-            person.Id, new(place.X + body.Shift.X, body.High.Value, place.Y + body.Shift.Y), body.Direction, LookOf(person, citizen, body), motion, pose.Progress,
-            Motions.ToolOf(world, person, motion), motion == Move.Run ? Motions.LoadOf(hands.Load) : Load.None, Held.LeftOf(world, person, hands), pose.Slip);
     }
 
     private Look LookOf(Entity person, Citizen citizen, Body body)

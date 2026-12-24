@@ -1,0 +1,34 @@
+using Godot;
+using Terra.Game.People;
+using Terra.Play.Fights;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+
+namespace Terra.Game.Play;
+
+/// <summary>The body of a person in a fight. All other people are in the main part of this class.</summary>
+internal sealed partial class PeopleView
+{
+    // Everything of a fight comes from the rules, so the body keeps nothing of its work.
+    private PersonView Fight(Entity person, Citizen citizen, Body body, FightPose pose, Vector2 place, Vector2 way, float step, LedBody? led)
+    {
+        _strokes.Leave(person.Id);
+        (body.Motion, body.Progress) = (Move.Ready, 0);
+        var face = pose.Face is { } front ? new Vector2(front.X, front.Y) : way;
+        if (led is { Direction: { } side })
+        {
+            face = new(Mathf.Sin(side), Mathf.Cos(side));
+        }
+        body.Shift = body.Shift.MoveToward(face.Normalized() * pose.Lean, ShiftSpeed * step);
+        var high = Mathf.Max(land.HeightAt(place.X, place.Y), Under(place) ?? float.MinValue);
+        body.High = body.High is { } last ? Mathf.MoveToward(last, high, 4 * step) : high;
+        if (face.LengthSquared() > 0.0001f)
+        {
+            body.Direction = Mathf.LerpAngle(body.Direction, Mathf.Atan2(face.X, face.Y), 1 - Mathf.Exp(-TurnSpeed * step));
+        }
+        var (world, motion, hands) = (clock.Shown, Held.MotionOf(pose.Move), clock.Shown.Get<Hands>(person));
+        return new(
+            person.Id, new(place.X + body.Shift.X, body.High.Value, place.Y + body.Shift.Y), body.Direction, LookOf(person, citizen, body), motion, pose.Progress,
+            Motions.ToolOf(world, person, motion), motion == Move.Run ? Motions.LoadOf(hands.Load) : Load.None, Held.LeftOf(world, person, hands), pose.Slip);
+    }
+}

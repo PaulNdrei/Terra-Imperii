@@ -24,6 +24,8 @@ public sealed class PeopleTests
     [MemberData(nameof(All))]
     public void Each_people_can_build_its_first_village_and_make_its_food(Civilization civilization)
     {
+        // The runner keeps only the number of a people, so this test asks for the people of the tests itself.
+        _ = MaizePeople.Kind;
         var people = PeopleKinds.Of(civilization);
 
         // The first village, the first hints and the mayor use these. A people without one of them needs a new rule.

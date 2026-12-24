@@ -1,15 +1,31 @@
 using Godot;
 using Terra.Game.Farms;
 using Terra.Game.Land;
+using Terra.Play.Build;
 using Terra.Play.Details;
 using Terra.Sim.Buildings;
 
 namespace Terra.Game.Buildings;
 
-/// <summary>One building on the screen, from the first stakes to the ready house.</summary>
+/// <summary>
+/// One building on the screen, from the first stakes to the ready house. Nothing of it appears or goes away in one
+/// picture: <see cref="StageChange"/> says how much of each part stands.
+/// </summary>
 internal sealed partial class BuildingView : Node3D
 {
     private const float FadeSeconds = 0.35f;
+
+    // The bare earth, the base and the stakes of a new site.
+    private const float GroundSeconds = 0.7f;
+
+    private const int Whole = 4;
+
+    // The border of a part that grows is soft, so it begins below the ground and ends over the top. See `fading.gdshader`.
+    private const float Soft = 0.7f;
+    private const float Inward = 0.012f;
+
+    // A pennant is higher than its house.
+    private const float Everything = 1000;
 
     // Farther than this, nobody can see a pot on a shelf.
     private const float InteriorRange = 95;
@@ -24,6 +40,9 @@ internal sealed partial class BuildingView : Node3D
     private readonly MeshInstance3D _interior = new();
     private readonly MeshInstance3D _flame = new() { Visible = false };
     private readonly MeshInstance3D _stage = new();
+    private readonly MeshInstance3D _stageBefore = new();
+    private readonly MeshInstance3D _yard;
+    private readonly MeshInstance3D _pennant = new();
     private readonly MeshInstance3D _stakes = new();
     private readonly MeshInstance3D _base = new();
     private readonly Appearance _inside = new(InteriorRange);
@@ -31,13 +50,19 @@ internal sealed partial class BuildingView : Node3D
     private bool _hasStakes = true;
     private int _stageShown = -1;
     private float _roofShown = 1;
-    private float _rise = 1;
+    private readonly StageChange _change = new();
+    private bool _isSettled;
+    private float _ground;
+    private float _staked;
     private float _glow;
+    private float _burning;
+    private float _furnished;
     private bool _isFirst = true;
 
-    public BuildingView(LandView land, Paints paints, Building building, bool isForeign = false)
+    public BuildingView(LandView land, Paints paints, Building building, bool isForeign = false, bool isNew = false)
     {
         (_paints, Building) = (paints, building);
+        _ground = _staked = isNew ? 0 : 1;
         Model = BuildingModel.Of(building.Type, building.Builders);
         var middle = building.Middle;
         var turned = new Transform3D(new Basis(Vector3.Up, BuildingModel.Angle(building.Turn)), new(middle.X / 1000f, 0, middle.Z / 1000f));
@@ -47,22 +72,22 @@ internal sealed partial class BuildingView : Node3D
         {
             _base.Mesh = Masonry.Base(land, Transform, walls, Model.Places["Door"].Origin);
         }
-        AddChild(Yard(land, paints, building));
+        AddChild(_yard = Yard(land, paints, building));
         _stakes.Mesh = Stakes.Around(Model.Ground);
         (_body.Mesh, _roof.Mesh, _interior.Mesh) = (Model.Part("Body"), Model.Part("Roof"), Model.Part("Interior"));
         _flame.Mesh = Model.Part("Flame");
-        foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _flame, _stage, _stakes, _base])
+        foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _flame, _stage, _stageBefore, _stakes, _base, _pennant])
         {
             part.MaterialOverride = paints.Solid;
             AddChild(part);
         }
-        foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _flame, _stage])
+        foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _flame, _stage, _stageBefore])
         {
             part.Transform = Model.Fit;
         }
         if (isForeign)
         {
-            AddChild(new MeshInstance3D { Mesh = Pennant.At(Model.Ground, Model.Height), MaterialOverride = paints.Solid });
+            _pennant.Mesh = Pennant.At(Model.Ground, Model.Height);
         }
         _interior.CastShadow = _flame.CastShadow = _stakes.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
@@ -79,13 +104,22 @@ internal sealed partial class BuildingView : Node3D
     /// <summary>The fire of the home burns.</summary>
     public bool IsLit { get; set; }
 
-    public bool IsReady => _stageShown == 4;
+    public bool IsReady => _stageShown == Whole;
+
+    /// <summary>It is ready, and the picture shows it too: nothing of the site is left.</summary>
+    public bool IsWhole => IsReady && _change.IsDone;
 
     /// <summary>How much of it stands, from 0 to 4.</summary>
     public int Stage => _stageShown;
 
     /// <summary>People take it down.</summary>
     public bool IsDown { get; private set; }
+
+    /// <summary>The speed of the game, or 0 in a pause: the walls wait for the people who make them.</summary>
+    public int Speed { get; set; } = 1;
+
+    /// <summary>The rules know it no more, and what is left of it goes away.</summary>
+    public bool IsGone { get; private set; }
 
     /// <summary>Shows the building at a part of its work, from 0 to 1000. A demolition goes the other way.</summary>
     public void Show(int progress, bool isDown = false)
@@ -99,21 +133,32 @@ internal sealed partial class BuildingView : Node3D
             < 340 => 1,
             < 700 => 2,
             < 1000 => 3,
-            _ => 4,
+            _ => Whole,
         };
         if (stage == _stageShown)
         {
             return;
         }
 
-        // A new part grows out of the ground. A building that was there at the start of the game does not.
-        _rise = _stageShown < 0 || isDown ? 1 : 0;
         _stageShown = stage;
         _hasStakes = isDown || stage == 0;
-        _stage.Visible = stage is 1 or 2 or 3;
-        _stage.Mesh = _stage.Visible ? Model.Part($"Stage{stage}") : null;
-        _body.Visible = _roof.Visible = stage == 4;
-        SetRoof(_roofShown);
+        _change.Go(stage);
+        _isSettled = false;
+        DrawStages();
+        if (_isFirst && IsInsideTree())
+        {
+            // The first picture comes before the first process of a new node, and a new site must not show whole in it.
+            _Process(0);
+        }
+    }
+
+    /// <summary>The rules know this building no more. What is left of it goes away softly, and then this node too.</summary>
+    public void Leave()
+    {
+        (IsGone, Speed) = (true, Math.Max(1, Speed));
+        (_hasStakes, IsOpen, IsHovered, IsLit) = (false, false, false, false);
+        _change.Go(StageChange.None);
+        _isSettled = false;
     }
 
     /// <summary>Shows the ready building as a see-through shape in the color of an answer.</summary>
@@ -133,29 +178,45 @@ internal sealed partial class BuildingView : Node3D
     public override void _Process(double delta)
     {
         var step = (float)delta / FadeSeconds;
-        if (_rise < 1)
+        if (_isFirst && _ground > 0)
         {
-            _rise = Mathf.Min(1, _rise + (step * 0.6f));
-            var grown = 1 - Mathf.Pow(1 - _rise, 3);
-            var shape = Model.Fit.ScaledLocal(new Vector3(1, Mathf.Lerp(0.72f, 1, grown), 1));
-            _stage.Transform = _body.Transform = _roof.Transform = _interior.Transform = shape;
+            _staked = _hasStakes ? 1 : 0;
         }
+        if (!_isSettled)
+        {
+            _change.Follow((float)delta * Speed);
+            DrawStages();
+            _isSettled = _change.IsDone;
+        }
+        DrawGround((float)delta);
         var far = GetViewport().GetCamera3D() is { } camera ? camera.GlobalPosition.DistanceTo(GlobalPosition) : 0;
         var inside = _inside.Follow(far, (float)delta);
-        SetPart(_interior, IsReady, inside);
-        SetPart(_flame, IsLit && IsReady, inside);
-        SetPart(_stakes, _hasStakes, _small.Follow(far, (float)delta));
-        var roof = IsOpen && IsReady ? 0f : 1f;
+
+        // The planks and the stones of the site lay where the beds come, so they go first.
+        var furnished = _change is { Now: Whole, Before: StageChange.None } && !IsGone ? 1f : 0f;
+        _furnished = _isFirst ? furnished : Mathf.MoveToward(_furnished, furnished, step * Math.Max(1, Speed));
+        SetPart(_interior, Mathf.Min(_furnished, inside));
+        var burning = IsLit && Stands(Whole) >= 1 ? 1f : 0f;
+        _burning = _isFirst ? burning : Mathf.MoveToward(_burning, burning, step);
+        SetPart(_flame, Mathf.Min(_burning, inside));
+
+        // The first stage has its own stakes. These ones wait until they stand.
+        var isStaked = _hasStakes || (!IsGone && _change is { Before: 0, Risen: < 1 });
+        _staked = Mathf.MoveToward(_staked, isStaked ? 1 : 0, step);
+        SetPart(_stakes, Mathf.Min(_staked, _small.Follow(far, (float)delta)));
+
+        // An open roof does not come back while the walls below it go away.
+        var roof = IsOpen && IsReady ? 0f : IsGone || (_change.Now != Whole && Stands(Whole) > 0) ? _roofShown : 1f;
         if (_roofShown != roof)
         {
             SetRoof(_isFirst ? roof : Mathf.MoveToward(_roofShown, roof, step));
         }
-        _isFirst = false;
+        _isFirst &= delta <= 0;
         var glow = IsHovered ? 1f : 0f;
         if (_glow != glow)
         {
             _glow = Mathf.MoveToward(_glow, glow, step * 2.5f);
-            foreach (var part in (MeshInstance3D[])[_body, _roof, _stage, _stakes, _base])
+            foreach (var part in (MeshInstance3D[])[_body, _roof, _stage, _stageBefore, _stakes, _base])
             {
                 part.SetInstanceShaderParameter("glow", _glow);
             }
@@ -172,20 +233,67 @@ internal sealed partial class BuildingView : Node3D
         TopLevel = true,
     };
 
+    // How much of a stage stands now, from 0 to 1.
+    private float Stands(int stage) => stage == _change.Now ? _change.Risen : stage == _change.Before ? _change.Left : 0;
+
+    private void DrawStages()
+    {
+        DrawStage(_stage, _change.Now);
+        DrawStage(_stageBefore, _change.Before);
+        SetPart(_body, 1, Stands(Whole), _change.Before == Whole);
+        SetRoof(_roofShown);
+    }
+
+    private void DrawStage(MeshInstance3D part, int stage)
+    {
+        var isThere = stage is 1 or 2 or 3;
+        part.Mesh = isThere ? Model.Part($"Stage{stage}") : null;
+        SetPart(part, isThere ? 1 : 0, Stands(stage), stage == _change.Before);
+    }
+
+    // The bare earth comes first and goes last.
+    private void DrawGround(float seconds)
+    {
+        var goal = IsGone && _change.IsDone ? 0f : 1f;
+        if (_ground == goal && goal > 0 && _yard.Visible)
+        {
+            return;
+        }
+        _ground = Mathf.MoveToward(_ground, goal, seconds / GroundSeconds);
+        _yard.Visible = _ground > 0;
+        _yard.SetInstanceShaderParameter("shown", _ground);
+        SetPart(_base, _ground);
+        SetPart(_pennant, _ground);
+        if (IsGone && _ground <= 0)
+        {
+            QueueFree();
+        }
+    }
+
+    // Each stage grows in its own height. The walls and the roof of the ready building are one thing.
+    private float Top(MeshInstance3D part) => (part == _stage || part == _stageBefore) && part.Mesh is { } mesh ? (Model.Fit * mesh.GetAabb()).End.Y : Model.Height;
+
     private void SetRoof(float shown)
     {
         _roofShown = shown;
-        SetPart(_roof, IsReady, shown);
+        SetPart(_roof, shown, Stands(Whole), _change.Before == Whole);
     }
 
-    private void SetPart(MeshInstance3D part, bool isThere, float shown)
+    /// <param name="part">The part.</param>
+    /// <param name="shown">How much of its points show, from 0 to 1.</param>
+    /// <param name="stands">How much of it stands, from the ground up.</param>
+    /// <param name="goes">Another part comes in its place.</param>
+    private void SetPart(MeshInstance3D part, float shown, float stands = 1, bool goes = false)
     {
-        part.Visible = isThere && shown > 0;
-        var paint = shown < 1 ? _paints.Fading : _paints.Solid;
-        if (part.Visible && (shown < 1 || part.MaterialOverride != paint))
+        part.Visible = shown > 0 && stands > 0;
+        var isSoft = shown < 1 || stands < 1 || goes;
+        var paint = isSoft ? _paints.Fading : _paints.Solid;
+        if (part.Visible && (isSoft || part.MaterialOverride != paint))
         {
             part.MaterialOverride = paint;
             part.SetInstanceShaderParameter("shown", shown);
+            part.SetInstanceShaderParameter("built", stands < 1 ? Mathf.Lerp(-Soft, Top(part) + Soft, stands) : Everything);
+            part.SetInstanceShaderParameter("inward", goes ? Inward : 0);
         }
     }
 }

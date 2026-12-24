@@ -34,7 +34,7 @@ def build(m):
     m.marker("Seat2", 1.05, -1.3, 0.05, 217.2)
     m.marker("StockWood_2x1x4_posts", -3.3, -0.918, 0, 90)
     m.marker("StockBread_1x1x2_each12", -1.55, -1.15, 0.05)
-    m.marker("StockGrain_1x1x1_each7", -1.02, 1.4, 0.05)
+    m.marker("StockGrain_1x1x1_each7", -0.8, 1.38, 0.05)
     _site(m.stages, corners)
 
 
@@ -151,9 +151,10 @@ def _room(i, flame):
     i.lathe(0, 0.05, 0.52, [(0.08, 0), (0.2, 0.1), (0.2, 0.22), (0.23, 0.26)], c.IRON, sides=8, bottom=True)
     furniture.straw_bed(i, -1.55, 0.35, 0.04, blanket=c.RED)
     furniture.straw_bed(i, 1.55, 0.35, 0.04, blanket=c.TEAL)
-    furniture.shelf(i, 0.05, 1.58, 0.04, w=1.5, h=1.3, d=0.3, rows=3, goods=lambda p, x, y, z: props.jar(p, x, y, z, 0.27))
-    props.basket(i, 1.05, 1.35, 0.04, 0.42)
-    # The corner beside the shelf and the one beside the door stay free: the game puts the grain and the bread there.
+    # The heads of the sleepers lie at both sides of the shelf, so only the grain stands beside it.
+    furniture.shelf(i, 0.36, 1.58, 0.04, w=1.3, h=1.3, d=0.3, rows=3, goods=lambda p, x, y, z: props.jar(p, x, y, z, 0.27))
+    props.basket(i, 1.8, -1.15, 0.04, 0.42)
+    # The place at the left of the shelf and the corner beside the door stay free: the game puts the grain and the bread there.
     furniture.stool(i, 1.05, -1.3, 0.04)
     furniture.stool(i, -0.9, -1.35, 0.04)
     for k in range(4):

@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Land;
+using Terra.Play.Life;
 
 namespace Terra.Game.Life;
 
@@ -16,6 +17,9 @@ internal sealed partial class TreeBirds : Node3D
     private const float Farthest = 280;
     private const float Speed = 10.5f;
     private const float GrowSeconds = 0.8f;
+
+    // Half of the ground that one bird needs, from the beak to the tail.
+    private const float Room = 0.2f;
 
     private readonly Surroundings _around;
     private readonly Creatures _birds;
@@ -74,9 +78,9 @@ internal sealed partial class TreeBirds : Node3D
             }
             flock.Tree = home;
             flock.From = Perch(home);
+            Sit(home, flock.Seats);
             for (var i = 0; i < Birds; i++)
             {
-                flock.Seats[i] = Seat(home);
                 flock.Late[i] = _around.Any(0, 0.7f);
             }
             flock.Shown = _around.Hurry ? 1 : 0;
@@ -92,6 +96,7 @@ internal sealed partial class TreeBirds : Node3D
         if (flock.Flies && flock.Time > flock.Length + 1.2f)
         {
             (flock.Flies, flock.From, flock.Time) = (false, flock.To, 0);
+            flock.Next.CopyTo(flock.Seats, 0);
             flock.Wait = _around.Wait(45, 160);
         }
         for (var i = 0; i < Birds; i++)
@@ -135,7 +140,7 @@ internal sealed partial class TreeBirds : Node3D
         var open = Mathf.Sin(part * Mathf.Pi);
         var turn = (bird * 2.4f) + (part * 5);
         var away = new Vector3(Mathf.Cos(turn), Mathf.Sin((bird * 1.7f) + (part * 9)) * 0.45f, Mathf.Sin(turn)) * (1.4f + (bird * 0.32f)) * open;
-        return place + away + flock.Seats[bird].Lerp(flock.Seats[(bird + 3) % Birds], part);
+        return place + away + flock.Seats[bird].Lerp(flock.Next[bird], part);
     }
 
     private void Leave(Flock flock)
@@ -147,6 +152,7 @@ internal sealed partial class TreeBirds : Node3D
             return;
         }
         (flock.Tree, flock.To, flock.Flies, flock.Time) = (next, Perch(next), true, 0);
+        Sit(next, flock.Next);
         flock.Side = _around.Any(2) == 0 ? 1 : -1;
         flock.Length = (flock.From.DistanceTo(flock.To) + 35) / Speed;
         Sounds.PlayAt(Sound.Wings, flock.From);
@@ -169,11 +175,18 @@ internal sealed partial class TreeBirds : Node3D
 
     private Vector3 Perch(PlantedTree tree) => new(tree.X, _around.Land.HeightAt(tree.X, tree.Z) + tree.Top, tree.Z);
 
-    private Vector3 Seat(PlantedTree tree)
+    // Each bird has its own place. The top of a fir is steep, so the birds there sit one below the other.
+    private void Sit(PlantedTree tree, Vector3[] seats)
     {
-        var wide = tree.Shape is TreeShape.Fir or TreeShape.Cypress ? 0.25f : 1.5f;
-        var at = _around.Around(Vector2.Zero, 0.1f, wide);
-        return new(at.X, 0.12f - (at.LengthSquared() * 0.28f), at.Y);
+        var isSteep = tree.Shape is TreeShape.Fir or TreeShape.Cypress;
+        List<Round> taken = [];
+        for (var i = 0; i < seats.Length; i++)
+        {
+            System.Numerics.Vector2 Any() => _around.Around(Vector2.Zero, 0.1f, isSteep ? 0.9f : 1.5f) is var at ? new(at.X, at.Y) : default;
+            var place = OwnGround.Find(Any, Room, taken) ?? Any();
+            taken.Add(new(place, Room));
+            seats[i] = new(place.X, 0.12f - (isSteep ? place.Length() * 3 : place.LengthSquared() * 0.28f), place.Y);
+        }
     }
 
     private sealed class Flock
@@ -188,6 +201,9 @@ internal sealed partial class TreeBirds : Node3D
         public float Side { get; set; } = 1;
         public float Wait { get; set; }
         public Vector3[] Seats { get; } = new Vector3[Birds];
+
+        // The places in the tree to which they fly.
+        public Vector3[] Next { get; } = new Vector3[Birds];
         public float[] Late { get; } = new float[Birds];
     }
 }

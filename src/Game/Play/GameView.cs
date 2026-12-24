@@ -197,6 +197,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _direct.Move(delta);
         _people.Show(delta);
         _direct.Look(delta);
+        _play.Follow(_people, (float)delta);
         land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
         _waders.Show(_people.Figures, _clock.IsPaused ? 0 : (float)delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))

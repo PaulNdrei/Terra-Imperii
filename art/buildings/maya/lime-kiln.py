@@ -26,7 +26,7 @@ def build(m):
     _shed(m)
     _work(b)
     m.marker("Door", 0.4, -4.4, 0)
-    m.work((X + 1.3, Y - R - 0.65, 0.02, 200), (2.6, -0.95, 0.02, 0), (3.0, 0.98, 0.16, 180))
+    m.work((X + 1.3, Y - R - 0.35, 0.02, 204), (2.6, -0.58, 0.02, 0), (3.0, 0.98, 0.16, 180))
     m.marker("Store", 4.3, 0.15, 0.02)
     _site(m)
 
@@ -121,7 +121,7 @@ def _work(b):
     goods.pack(b, -3.35, -2.35, 0.02, 0.6, fill=p.LIMESTONE[0], turn=30)
     # The stump with the axe.
     b.rod((0.8, 1.2, 0), (0.8, 1.2, 0.42), 0.24, p.BARK, sides=9, end_color=p.CUT_WOOD)
-    home.axe(b, 0.8, 0.79, 0.02, turn=0, tilt=18)
+    home.axe(b, 0.8, 0.815, 0.02, turn=0, tilt=18)
     ground.plaster_pit(b, 0.95, -0.55, 0.62)
 
 

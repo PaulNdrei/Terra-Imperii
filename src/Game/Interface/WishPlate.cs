@@ -41,7 +41,7 @@ internal sealed partial class WishPlate : MarblePlate
 
     private Texts Texts => _play.Texts;
 
-    public override void _Process(double delta) => _thanksLeft -= Visible && !_play.IsMenuOpen ? delta : 0;
+    public override void _Process(double delta) => _thanksLeft -= IsOpen && !_play.IsMenuOpen ? delta : 0;
 
     /// <summary>Looks at the world again. It is the time of the wishes when the hints and the goals are over.</summary>
     /// <param name="isTime">The plate has something to say.</param>
@@ -60,8 +60,8 @@ internal sealed partial class WishPlate : MarblePlate
                 _play.Grant(granted);
             }
         }
-        Visible = isTime && hasRoom && _play.Wishes.IsReady;
-        if (!Visible)
+        IsOpen = isTime && hasRoom && _play.Wishes.IsReady;
+        if (!IsOpen)
         {
             _shown = isTime ? _shown : null;
             return;
@@ -75,9 +75,12 @@ internal sealed partial class WishPlate : MarblePlate
             _shown = now;
             Style.Clear(this);
             _lines.Clear();
-            AddChild(isThanks ? Thanks(_granted!) : followed is not null ? Following(followed) : List(offers));
-            Modulate = new Color(1, 1, 1, 0);
-            CreateTween().TweenProperty(this, "modulate:a", 1f, 0.35f);
+            var parts = isThanks ? Thanks(_granted!) : followed is not null ? Following(followed) : List(offers);
+            AddChild(parts);
+
+            // Only the words are new. The plate stays, because a plate that goes and comes back would blink.
+            parts.Modulate = Colors.Transparent;
+            parts.CreateTween().TweenProperty(parts, "modulate", Colors.White, 0.35f);
         }
         foreach (var (key, words, bar) in _lines)
         {

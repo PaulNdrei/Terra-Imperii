@@ -18,7 +18,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
     public override void _Ready()
     {
         base._Ready();
-        Visible = false;
+        (IsOpen, Visible) = (false, false);
         var shade = new ColorRect { Color = new Color(0.1f, 0.06f, 0.03f, 0.35f) };
         shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         Root.AddChild(Style.Quiet(shade));
@@ -26,7 +26,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         play.MenuAsked += Open;
         play.Said += text =>
         {
-            if (Visible)
+            if (IsOpen)
             {
                 Say(text);
             }
@@ -77,6 +77,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
                     Choice(Together.IsGuest ? "together.leave" : "together.close", () => Leave(() => null)),
                     Style.Paragraph(Texts[Together.IsGuest ? "together.leave.help" : "together.close.help"], PageWidth, 14, Style.SoftInk),
                     .. Together.IsGuest || Together.Address.Length == 0 ? (Control[])[] : [Style.Paragraph(Texts["together.invite", Together.Address], PageWidth, 14)],
+                    Centered(Style.Text(Hud.NameWithVersion, 13, Style.SoftInk)),
                 ]);
             return;
         }
@@ -89,14 +90,15 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
             Choice("menu.achievements", () => To(() => ShowAchievements(play.World))),
             Choice("menu.options", () => To(ShowOptions)),
             Choice("menu.to-start", () => Leave(() => null)),
-            Choice("menu.save-quit", Quit));
+            Choice("menu.save-quit", Quit),
+            Centered(Style.Text(Hud.NameWithVersion, 13, Style.SoftInk)));
     }
 
     // The page of a win opens by itself. A key or a click that was meant for the city must not close it before the player
     // reads it.
     public override void _Input(InputEvent @event)
     {
-        if (Visible && _deaf > 0 && @event is (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
+        if (IsOpen && _deaf > 0 && @event is (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -113,7 +115,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
     /// <summary>Stops the time and shows a win. It is false when the menu is already open.</summary>
     public bool ShowWin(IReadOnlyList<Branch> branches, string city)
     {
-        if (Visible)
+        if (IsOpen)
         {
             return false;
         }
@@ -131,7 +133,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
 
     private void Open(Action page)
     {
-        if (Visible)
+        if (IsOpen)
         {
             return;
         }
@@ -139,13 +141,13 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         keeper.HeldSpeed = play.Clock.IsPaused ? 0 : play.Clock.Speed;
         play.Clock.IsPaused = true;
         play.Camera.SetProcess(false);
-        (Visible, play.IsMenuOpen) = (true, true);
+        IsOpen = play.IsMenuOpen = true;
         Go(page);
     }
 
     private void Close()
     {
-        (Visible, play.IsMenuOpen) = (false, false);
+        IsOpen = play.IsMenuOpen = false;
         play.Clock.IsPaused = keeper.HeldSpeed == 0;
         keeper.HeldSpeed = null;
         keeper.ForgetPicture();

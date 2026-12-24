@@ -34,27 +34,49 @@ public sealed partial class CartTests
         Assert.Equal(hasBridge ? [44] : [], crossed);
     }
 
-    [Fact]
-    public void A_cart_comes_out_of_a_new_canal_and_stays_there()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void A_cart_comes_out_of_a_new_canal_to_the_side_of_its_store(int turn)
     {
-        var (town, _, cart, _) = Yard();
-        var column = Cell.Of(town.World.Get<Position>(cart)).C;
-        Dig(town, column);
-        town.Run(200);
-        var (wheels, poles) = (town.World.Get<Position>(cart), State(town, cart).Poles);
-        Assert.NotEqual(column, Cell.Of(wheels).C);
-        Assert.NotEqual(column, Cell.Of(poles).C);
-        town.Run(50);
-        Assert.Equal((wheels, poles), (town.World.Get<Position>(cart), State(town, cart).Poles));
+        foreach (var isAlong in (bool[])[true, false])
+        {
+            // The canal goes over the whole land, so the store has only one side.
+            var town = new SmallTown();
+            var store = town.Building(BuildingType.Store, 28, 28, turn);
+            town.Run(1);
+            var cart = CartOf(town);
+            var wheels = Cell.Of(town.World.Get<Position>(cart));
+            var door = town.World.Get<Building>(store).Entrance;
+            if (isAlong ? wheels.C == door.C : wheels.R == door.R)
+            {
+                continue;
+            }
+            Dig(town, isAlong ? wheels.C : wheels.R, isAlong);
+            town.Run(200);
+            var left = (town.World.Get<Position>(cart), State(town, cart).Poles);
+            Assert.All((Cell[])[Cell.Of(left.Item1), Cell.Of(left.Poles)], cell => Assert.NotEqual(isAlong ? wheels.C : wheels.R, isAlong ? cell.C : cell.R));
+            town.Run(50);
+            Assert.Equal(left, (town.World.Get<Position>(cart), State(town, cart).Poles));
+
+            // It is still the cart of the store.
+            var side = isAlong ? Math.Sign(door.C - wheels.C) : Math.Sign(door.R - wheels.R);
+            Piles.Drop(town.World, isAlong ? SmallTown.At(door.C + (side * 25), door.R) : SmallTown.At(door.C, door.R + (side * 25)), Good.Stone, 8);
+            town.Person(door.C, door.R);
+            town.Until(() => State(town, cart).Leader != 0, 600);
+        }
     }
 
-    private static void Dig(SmallTown town, int column)
+    private static void Dig(SmallTown town, int number, bool isAlong = true)
     {
-        for (var r = 0; r < 64; r++)
+        for (var i = 0; i < 64; i++)
         {
-            if (town.World.All<Building>().All(item => !item.Component.Covers(new(column, r))))
+            var cell = isAlong ? new Cell(number, i) : new Cell(i, number);
+            if (town.World.All<Building>().All(item => !item.Component.Covers(cell)))
             {
-                town.Building(BuildingType.Canal, column, r);
+                town.Building(BuildingType.Canal, cell.C, cell.R);
             }
         }
     }

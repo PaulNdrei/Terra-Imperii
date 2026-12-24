@@ -28,8 +28,19 @@ public sealed class Following
     /// <summary>The camera follows exactly these.</summary>
     public bool Is(IReadOnlyList<int> things) => IsOn && _things.Count == things.Count && things.All(_things.Contains);
 
-    /// <summary>It is true when somebody died or went away.</summary>
-    public bool DropGone(World world) => _things.RemoveAll(id => Kind.Of(world, id).Thing == Thing.None) > 0;
+    /// <summary>It is true when somebody died or went away. With no person left, it ends.</summary>
+    public bool DropGone(World world)
+    {
+        if (_things.RemoveAll(id => Kind.Of(world, id).Thing == Thing.None) == 0)
+        {
+            return false;
+        }
+        if (!CanWalk(world, _things))
+        {
+            Stop();
+        }
+        return true;
+    }
 
     /// <summary>The buttons for this selection. The way out stays there with nothing selected.</summary>
     public IReadOnlyList<Command> Commands(World world, IReadOnlyList<int> selected) =>
@@ -47,9 +58,10 @@ public sealed class Following
         return (texts[command], texts[$"{command}.help"] + now);
     }
 
-    public string Name(World world, Texts texts) => _things.Count == 1
-        ? PersonWords.Name(world, texts, _things[0])
-        : _things.All(id => Kind.Of(world, id).IsPerson) ? texts["many.Adult", _things.Count] : texts["many.things", _things.Count];
+    /// <summary>The people only. A house beside them in the selection does not walk.</summary>
+    public string Name(World world, Texts texts) => _things.Where(id => Kind.Of(world, id).IsPerson).ToArray() is [var only]
+        ? PersonWords.Name(world, texts, only)
+        : texts["many.Adult", _things.Count(id => Kind.Of(world, id).IsPerson)];
 
     private static bool CanWalk(World world, IReadOnlyList<int> things) => things.Any(id => Kind.Of(world, id).IsPerson);
 }

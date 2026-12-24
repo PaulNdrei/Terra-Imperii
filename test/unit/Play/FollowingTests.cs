@@ -43,6 +43,17 @@ public sealed class FollowingTests
     }
 
     [Fact]
+    public void A_house_beside_the_last_person_does_not_keep_it_on()
+    {
+        var (person, hut) = (_town.Person(5, 5), _town.Building(BuildingType.Hut, 20, 20).Id);
+        _following.Begin(_town.World, [person.Id, hut]);
+        Assert.Equal(PersonWords.Name(_town.World, English, person.Id), _following.Name(_town.World, English));
+        _town.World.Destroy(person);
+        Assert.True(_following.DropGone(_town.World));
+        Assert.False(_following.IsOn);
+    }
+
+    [Fact]
     public void The_buttons_offer_the_way_out_also_with_nothing_selected()
     {
         var (person, hut) = (_town.Person(5, 5).Id, _town.Building(BuildingType.Hut, 20, 20).Id);

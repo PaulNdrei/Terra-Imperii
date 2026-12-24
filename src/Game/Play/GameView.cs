@@ -113,12 +113,12 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         life.Watch(_people.Figures);
         AddChild(new FallsView(_clock, land, life, paints));
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
-        AddPlay(paints);
+        AddPlay(paints, crowd);
         Follow();
     }
 
     // The control and the panels. A panel comes after the controls, so it gets each click first.
-    private void AddPlay(Paints paints)
+    private void AddPlay(Paints paints, Crowd crowd)
     {
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
@@ -126,7 +126,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         var pointer = _pointer = new Pointer(world, land, _city, _people);
         if (Arguments.Value("robot") is { } script)
         {
-            AddChild(new Robot(script, _play, land, pointer, _direct, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
+            AddChild(new Robot(script, _play, land, pointer, _direct, crowd.PlaceOf));
         }
         (_firstPose, _firstTarget) = (camera.Pose, camera.Target);
         if (start.IsMenu)

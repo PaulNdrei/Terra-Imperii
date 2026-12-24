@@ -21,6 +21,8 @@ internal sealed partial class RelationPage : MarblePlate
     private const float NameWide = 210;
     private const float ReasonWide = 330;
     private const float SideWide = 350;
+    private const int PointsWide = 30;
+    private const int PointsGap = 7;
     private const int MostReasons = 3;
     private const int TicksBetweenGifts = 40;
     private const long Never = -TicksBetweenGifts - 1;
@@ -55,8 +57,8 @@ internal sealed partial class RelationPage : MarblePlate
         {
             _play.IsRelationOpen = false;
         }
-        Visible = _play.IsRelationOpen;
-        if (!Visible || _play.Neighbor is not { } city)
+        IsOpen = _play.IsRelationOpen;
+        if (!IsOpen || _play.Neighbor is not { } city)
         {
             _giftsAt = Never;
             return;
@@ -120,7 +122,7 @@ internal sealed partial class RelationPage : MarblePlate
     }
 
     private SlotButton Close() =>
-        new(28, "", _play.ToggleRelation, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)), SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        new(28, "", _play.ToggleRelation, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)), SizeFlagsVertical = SizeFlags.ShrinkCenter };
 
     private void AddTalk(VBoxContainer page)
     {
@@ -143,10 +145,10 @@ internal sealed partial class RelationPage : MarblePlate
         AddTalk(page);
         foreach (var (meter, sign) in meters.Zip((Sign[])[Sign.Trust, Sign.Fear, Sign.Trade, Sign.Grievances]))
         {
-            page.AddChild(Style.Quiet(new HSeparator()));
+            page.AddChild(new PartLine());
             page.AddChild(Row(meter, sign));
         }
-        page.AddChild(Style.Quiet(new HSeparator()));
+        page.AddChild(new PartLine());
         page.AddChild(Style.Row(24, Trade(deals), Gifts(city)));
         return page;
     }
@@ -170,7 +172,8 @@ internal sealed partial class RelationPage : MarblePlate
         }
         if (meter.Reasons.Count == 0)
         {
-            reasons.AddChild(Style.Text(Texts["page.no-reasons"], 13, Style.SoftInk));
+            // Below the words of the other reasons, which stand behind their points.
+            reasons.AddChild(Style.Row(0, new Control { CustomMinimumSize = new(PointsWide + PointsGap, 0), MouseFilter = MouseFilterEnum.Ignore }, Style.Text(Texts["page.no-reasons"], 13, Style.SoftInk)));
         }
         else if (meter.Reasons.Count > MostReasons)
         {
@@ -185,9 +188,9 @@ internal sealed partial class RelationPage : MarblePlate
     {
         var isGood = meter.Name == "Grievances" ? reason.Points < 0 : reason.Points > 0;
         var points = Style.Text(Signed(reason.Points), 13, meter.Name == "Fear" ? Style.SoftInk : isGood ? Style.Good : Style.Bad);
-        points.CustomMinimumSize = new(30, 0);
+        points.CustomMinimumSize = new(PointsWide, 0);
         points.HorizontalAlignment = HorizontalAlignment.Right;
-        var line = Style.Row(7, points, Style.Paragraph(reason.Text, ReasonWide - 37, 13));
+        var line = Style.Row(PointsGap, points, Style.Paragraph(reason.Text, ReasonWide - PointsWide - PointsGap, 13));
         if (reason.At is not { } at)
         {
             return line;

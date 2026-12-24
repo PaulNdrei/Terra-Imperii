@@ -23,6 +23,9 @@ public sealed record Plans
     /// <summary>The food that the city wants to have, in hundredths of a day.</summary>
     public int FoodDays { get; init; } = 450;
 
+    /// <summary>With less food than this, more people work for the food, in hundredths of a day. With 0, never.</summary>
+    public int MoreFoodBelow { get; init; }
+
     /// <summary>The logs that stay for the next camp.</summary>
     public int WoodReserve { get; init; } = 6;
 

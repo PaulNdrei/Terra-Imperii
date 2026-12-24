@@ -1,4 +1,5 @@
 using Terra.Sim.Cities.Planning;
+using Terra.Sim.Core;
 
 namespace Terra.Sim.Cities;
 
@@ -63,31 +64,39 @@ public static class Mayors
         new("mayor-2-easy")
         {
             Interval = 1_500,
+            MostBeds = 70,
             SpareBeds = 4,
-            Plans = PlanTable.Usual with { Forgets = 50 },
+            Plans = new() { Wishes = PlanTable.Simple, Forgets = 50, BetterHomesFrom = 4 },
         },
         new("mayor-2-normal")
         {
-            Interval = 600,
+            Interval = 900,
+            MostBeds = 70,
             SpareBeds = 6,
-            Plans = PlanTable.Usual with { DaysAhead = 1, Forgets = 20, RoadFrom = 500 },
+            Plans = new() { Wishes = PlanTable.Usual, DaysAhead = 1, Forgets = 30, RoadFrom = 500, BetterHomesFrom = 3 },
         },
         new("mayor-2-hard")
         {
             Interval = 300,
             MostBeds = 70,
-            SpareBeds = 10,
-            Plans = PlanTable.Usual with { DaysAhead = 2, Sites = 2, RoadFrom = 350, BetterHomesFrom = 4 },
+            SpareBeds = 9,
+            Plans = new() { Wishes = PlanTable.Usual, DaysAhead = 2, Forgets = 10, RoadFrom = 350, BetterHomesFrom = 2 },
         },
         new("mayor-2-very-hard")
         {
             Interval = 100,
             MostBeds = 70,
             SpareBeds = 15,
-            Plans = PlanTable.Usual with { DaysAhead = 4, Sites = 3, RoadFrom = 250, BetterHomesFrom = 2 },
+            Plans = new() { Wishes = PlanTable.Early, DaysAhead = 4, Sites = 3, MoreFoodBelow = 500, RoadFrom = 250, BetterHomesFrom = 1 },
         },
     ];
 
-    /// <summary>The version that leads the neighbors in the game.</summary>
-    public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-1");
+    /// <summary>One version for each skill, the easiest first.</summary>
+    public static IReadOnlyList<Mayor> Skills { get; } = [.. All.TakeLast(4)];
+
+    /// <summary>The version of the usual skill.</summary>
+    public static Mayor Now { get; } = Skills[(int)RivalSkill.Normal];
+
+    /// <summary>Who leads the city in the game, or null for the city of a player.</summary>
+    public static Mayor? Of(World world, int city) => city < 0 ? Now : world is null ? Now : null;
 }

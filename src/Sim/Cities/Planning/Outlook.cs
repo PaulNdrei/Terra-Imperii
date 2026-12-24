@@ -38,12 +38,17 @@ internal sealed class Outlook(World world, int city, Mayor mayor, Plans plans, W
     /// <summary>The people who will soon live here, in the beds that are ready or on a site.</summary>
     public int Ahead => People + Math.Clamp(Beds - People, 0, plans.DaysAhead * NewcomersInADay);
 
+    /// <summary>For how long the food lasts, also for the people who will come. In hundredths of a day.</summary>
+    public int FoodDays => _foodDays ??= Pantry.FoodDays(world, Ahead - People, city);
+
+    private int? _foodDays;
+
     private int Homes => Buildings.Count(item => HomeKinds.Of(item.Building.Type) != null);
 
     /// <summary>From 0 to 100. The city asks some of them many times, so it looks only once.</summary>
     public int Of(Fear fear) => _fears[(int)fear] >= 0 ? _fears[(int)fear] : _fears[(int)fear] = fear switch
     {
-        Fear.Hunger => Lack(Pantry.FoodDays(world, Ahead - People, city), plans.FoodDays + (WintersAhead * WinterFood)),
+        Fear.Hunger => Lack(FoodDays, plans.FoodDays + (WintersAhead * WinterFood)),
         Fear.Cold => Lack(Supply.Spare(world, city, Good.Wood), ForBuilding + WinterLogs),
         Fear.BareForest => Camps.Any() ? Camps.Max(TreesAreFew) : 100,
         Fear.NoStone => Lack(Supply.Spare(world, city, Good.Stone), ForBuilding),

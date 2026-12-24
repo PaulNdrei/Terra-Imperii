@@ -1,23 +1,32 @@
 namespace Terra.Sim.Cities.Planning;
 
-/// <summary>The wishes of a small town that wants to live well.</summary>
+/// <summary>The wishes of a small town that wants to live well. All tables have the same rows. Only some numbers differ.</summary>
 internal static class PlanTable
 {
-    public static Plans Usual { get; } = new()
-    {
-        Wishes =
-        [
-            new(Want.Wood, 40) { First = 100, Fear = Fear.Cold, FearPoints = 60, PeopleForOne = 45, MoreFrom = 50 },
-            new(Want.Water, 45) { First = 60, Fear = Fear.FarWater, FearPoints = 20, PeopleForOne = 30 },
-            new(Want.Field, 60) { First = 40, Fear = Fear.Hunger, FearPoints = 60, PeopleForOne = 16 },
-            new(Want.Craft, 65) { Fear = Fear.Hunger, FearPoints = 20, PeopleForOne = 90 },
-            new(Want.Meals, 64) { Fear = Fear.Hunger, FearPoints = 20, PeopleForOne = 45 },
-            new(Want.Stone, 50) { Fear = Fear.NoStone, FearPoints = 40 },
-            new(Want.Beds, 35) { Fear = Fear.FullHomes, FearPoints = 40 },
-            new(Want.Shelves, 45) { PeopleForOne = 45 },
-            new(Want.Market, 50) { From = 35 },
-            new(Want.Temple, 48) { From = 35 },
-            new(Want.School, 40) { From = 25 },
-        ],
-    };
+    /// <summary>First a safe life, and the temple and the market when the town has a good size.</summary>
+    public static IReadOnlyList<Wish> Usual { get; } = Of(comfort: 50, comfortFrom: 30, moreWood: 50);
+
+    /// <summary>Comfort comes late.</summary>
+    public static IReadOnlyList<Wish> Simple { get; } = Of(comfort: 50, comfortFrom: 40, moreWood: 50);
+
+    /// <summary>Comfort comes early, because new families like a happy city. A second camp waits, because its people can build.</summary>
+    public static IReadOnlyList<Wish> Early { get; } = Of(comfort: 70, comfortFrom: 25, moreWood: 80);
+
+    private static IReadOnlyList<Wish> Of(int comfort, int comfortFrom, int moreWood) =>
+    [
+        new(Want.Wood, 40) { First = 100, Fear = Fear.Cold, FearPoints = 60, PeopleForOne = 45, MoreFrom = moreWood },
+        new(Want.Wood, 45) { Fear = Fear.BareForest, FearPoints = 60, PeopleForOne = 45, MoreFrom = 50 },
+        new(Want.Water, 45) { First = 60, Fear = Fear.FarWater, FearPoints = 20, PeopleForOne = 30 },
+        new(Want.Field, 60) { First = 40, Fear = Fear.Hunger, FearPoints = 60, PeopleForOne = 16 },
+        new(Want.Craft, 65) { First = 50, Fear = Fear.Hunger, FearPoints = 20, PeopleForOne = 90 },
+        new(Want.Meals, 64) { First = 50, Fear = Fear.Hunger, FearPoints = 20, PeopleForOne = 45 },
+        new(Want.Stone, 50) { Fear = Fear.NoStone, FearPoints = 40 },
+        new(Want.Beds, 35) { Fear = Fear.FullHomes, FearPoints = 40 },
+        new(Want.Shelves, 45) { PeopleForOne = 45 },
+        new(Want.Market, comfort) { From = comfortFrom },
+        new(Want.Temple, comfort - 2) { From = comfortFrom },
+        new(Want.School, 40) { From = 25 },
+        new(Want.Wool, 22) { From = 55 },
+        new(Want.Clothes, 20) { From = 55 },
+    ];
 }

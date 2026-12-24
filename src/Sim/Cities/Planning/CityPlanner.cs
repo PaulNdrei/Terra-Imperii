@@ -21,6 +21,8 @@ internal sealed class CityPlanner
     /// <summary>A building that fitted nowhere can fit later, because trees fall and people take things down.</summary>
     private const int SearchAgain = Calendar.TicksPerDay;
 
+    private const int StonesForRoad = 10;
+
     private readonly World _world;
     private readonly int _city;
     private readonly Mayor _mayor;
@@ -45,6 +47,7 @@ internal sealed class CityPlanner
     {
         var plan = _world.TryGet<CityPlan>(Home, out var known) ? known : CityPlan.None;
         plan = plan.NoPlaceUntil <= _world.Now ? plan with { NoPlace = 0 } : plan;
+        Share();
         var next = Follow(plan, out var isDone);
         if (next != known)
         {
@@ -53,6 +56,20 @@ internal sealed class CityPlanner
         if (!isDone)
         {
             Improve();
+        }
+    }
+
+    // A player does the same with the buttons of the work: more hands for the food until there is enough for new people.
+    private void Share()
+    {
+        if (_plans.MoreFoodBelow == 0)
+        {
+            return;
+        }
+        var effort = _outlook.FoodDays < _plans.MoreFoodBelow ? Effort.More : Effort.Normal;
+        foreach (var type in _people.FoodChain.Append(BuildingType.Well).Where(type => _people.Of(type).Jobs > 0 && Efforts.Of(_world, _city, type) != effort))
+        {
+            OrderSystem.Give(_world, new ChooseEffort(type, effort), 0, _city);
         }
     }
 
@@ -136,7 +153,7 @@ internal sealed class CityPlanner
         Want.Meals => _people.FoodChain.TakeLast(1).Where(type => type != BuildingType.Farm),
         Want.Craft => _people.FoodChain.SkipLast(1).Where(type => type != BuildingType.Farm),
         Want.Shelves => [BuildingType.Store],
-        Want.Beds => [BuildingType.Hut],
+        Want.Beds => [CanSpareAHouse ? BuildingType.BrickHouse : BuildingType.Hut],
         Want.Market => [BuildingType.Market],
         Want.Temple => [BuildingType.Temple],
         Want.School => [BuildingType.School],
@@ -169,8 +186,15 @@ internal sealed class CityPlanner
         }
     }
 
+    // The goods for one of each building that the city will still want. Without a quarry, its stones never come back.
+    private Amounts Later => _later ??= _plans.Wishes.Where(wish => wish.Want != Want.Beds).SelectMany(wish => Types(wish.Want)).Distinct()
+        .Where(type => _people.Builds(type) && KnowledgeRules.Check(_world, new(type), _city) == Refusal.None && _outlook.Buildings.All(item => item.Building.Type != type))
+        .Aggregate(Amounts.Empty, (all, type) => GoodKinds.All.Aggregate(all, (sum, good) => sum.With(good, sum[good] + _people.Of(type).Cost[good])));
+
+    private Amounts? _later;
+
     // One road at a time, and only of stones that no house needs.
-    private PlaceRoad? Road() => _plans.RoadFrom == 0 || Supply.Spare(_world, _city, Good.Stone) < _people.Of(BuildingType.Temple).Cost[Good.Stone]
+    private PlaceRoad? Road() => _plans.RoadFrom == 0 || Supply.Spare(_world, _city, Good.Stone) < Later[Good.Stone] + StonesForRoad
         || _outlook.Buildings.Any(item => item.Building.Kind.Open && !Storage.IsReady(_world, item.Entity))
             ? null
             : Paving.Find(_world, _city, _outlook.Buildings, _ways, _plans.RoadFrom);
@@ -178,10 +202,7 @@ internal sealed class CityPlanner
     // The people of the old hut need another bed until the new house is ready.
     private Replace? BetterHome()
     {
-        var cost = _people.Of(BuildingType.BrickHouse).Cost;
-        if (_plans.BetterHomesFrom == 0 || !_people.Builds(BuildingType.BrickHouse)
-            || _outlook.Beds - _outlook.People < HomeKinds.Of(BuildingType.Hut)!.Beds
-            || GoodKinds.All.Any(good => Supply.Spare(_world, _city, good) < cost[good] * _plans.BetterHomesFrom))
+        if (!CanSpareAHouse || _outlook.Beds - _outlook.People < HomeKinds.Of(BuildingType.Hut)!.Beds)
         {
             return null;
         }
@@ -189,6 +210,13 @@ internal sealed class CityPlanner
             && Demolishing.CheckReplace(_world, item.Entity, new(BuildingType.BrickHouse)) == Refusal.None).Entity;
         return old == default ? null : new Replace(old.Id, BuildingType.BrickHouse);
     }
+
+    /// <summary>A house has more beds than a hut, and its people are happier. But a city without a quarry keeps its stones for the wells.</summary>
+    private bool CanSpareAHouse => _canSpareAHouse ??= _plans.BetterHomesFrom > 0 && _people.Builds(BuildingType.BrickHouse)
+        && _people.Of(BuildingType.BrickHouse).Cost is var cost
+        && GoodKinds.All.All(good => cost[good] == 0 || Supply.Spare(_world, _city, good) >= Later[good] + (cost[good] * _plans.BetterHomesFrom));
+
+    private bool? _canSpareAHouse;
 
     private static long Bit(BuildingType type) => 1L << (int)type;
 }

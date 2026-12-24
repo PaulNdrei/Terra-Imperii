@@ -1,3 +1,5 @@
+using Terra.Sim.Diplomacy;
+
 namespace Terra.Sim.Cities.Planning;
 
 /// <summary>What a building does for the city. The table of its people says which building that is.</summary>
@@ -59,6 +61,9 @@ public sealed record Wish(Want Want, int Points)
 
     /// <summary>These points come on top while the city has none at all.</summary>
     public int First { get; init; }
+
+    /// <summary>A city with this trait wants it more, and earlier.</summary>
+    public Trait Taste { get; init; }
 
     public Fear Fear { get; init; }
 

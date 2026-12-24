@@ -4,11 +4,13 @@ using Terra.Sim.Cities;
 using Terra.Sim.Cities.Planning;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Civilizations;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Trails;
 using Terra.Sim.Work;
 using Xunit;
@@ -27,11 +29,11 @@ public sealed class CityPlannerTests
     private static Plans Plans(params Wish[] wishes) => new() { Wishes = wishes, WoodReserve = 0 };
 
     /// <summary>One look at the city, and the orders that come from it.</summary>
-    private static Order[] Decide(SmallTown town, Plans plans)
+    private static Order[] Decide(SmallTown town, Plans plans, int city = Ownership.FirstCity)
     {
         var ways = new Ways();
         var before = town.World.All<PendingOrder>().Count;
-        new CityPlanner(town.World, Ownership.FirstCity, new Mayor("test"), plans, ways, new Woods(ways), new Territory()).Decide();
+        new CityPlanner(town.World, city, new Mayor("test"), plans, ways, new Woods(ways), new Territory()).Decide();
         return [.. town.World.All<PendingOrder>().Skip(before).Select(item => item.Component.Order)];
     }
 
@@ -128,5 +130,66 @@ public sealed class CityPlannerTests
         var town = Town((Good.Wood, 60), (Good.Stone, 60));
         MaizePeople.Settle(town);
         Assert.Equal(BuildingType.Market, Placed(town, Plans(new Wish(Want.Meals, 50), new Wish(Want.Craft, 60))).Type);
+    }
+
+    [Fact]
+    public void A_city_with_little_food_puts_more_hands_to_the_food_until_there_is_enough()
+    {
+        var plans = Plans() with { MoreFoodBelow = 500 };
+        var hungry = Decide(Town((Good.Bread, 1)), plans).Cast<ChooseEffort>().ToArray();
+        Assert.All(hungry, order => Assert.Equal(Effort.More, order.Effort));
+        Assert.Contains(hungry, order => order.Type == BuildingType.Farm);
+        Assert.Empty(Decide(Town((Good.Bread, 80)), plans));
+    }
+
+    [Fact]
+    public void A_hut_becomes_a_house_only_when_enough_stone_stays_for_the_later_wishes()
+    {
+        // The temple needs 30 stones, and the house 12.
+        var wishes = new[] { Temple with { From = 50 } };
+        Assert.Empty(Improve(40, wishes));
+        Assert.IsType<Replace>(Assert.Single(Improve(44, wishes)));
+        Assert.IsType<Replace>(Assert.Single(Improve(14)));
+
+        static Order[] Improve(int stone, params Wish[] wishes)
+        {
+            var town = Town((Good.Wood, 60), (Good.Stone, stone));
+            town.Building(BuildingType.Hut, 40, 40);
+            town.Building(BuildingType.Hut, 40, 48);
+            return Decide(town, Plans(wishes) with { BetterHomesFrom = 1 });
+        }
+    }
+
+    [Fact]
+    public void A_proud_city_wants_its_temple_earlier_than_a_greedy_one()
+    {
+        var wishes = Plans(Temple with { Points = 45, From = 10, Taste = Trait.Proud }, new Wish(Want.Market, 50));
+        Assert.Equal((BuildingType.Market, BuildingType.Temple), (First(greed: 100), First(greed: 0)));
+
+        BuildingType First(int greed)
+        {
+            var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 60)]);
+            town.World.Set(new Entity(city), new Character(50, greed, 50));
+            for (var i = 0; i < 3; i++)
+            {
+                town.Settler(84 + i, 60).For(town, city);
+            }
+            return Assert.IsType<PlaceBuilding>(Assert.Single(Decide(town, wishes, city))).Type;
+        }
+    }
+
+    [Theory]
+    [InlineData(RivalSkill.Easy, "easy")]
+    [InlineData(RivalSkill.VeryHard, "very-hard")]
+    public void The_choice_of_the_game_says_how_well_the_neighbor_plans(RivalSkill skill, string name)
+    {
+        var world = NewGame.Create(GameChoices.Land(1) with { Neighbor = Civilization.Rome, NeighborSkill = skill, NeighborTrait = Trait.Proud }, GameRules.Systems());
+        var city = Ownership.Cities(world)[1];
+        Assert.EndsWith(name, Mayors.Of(world, city)!.Name, StringComparison.Ordinal);
+        Assert.Null(Mayors.Of(world, Ownership.FirstCity));
+        Assert.InRange(Character.Of(world, city).Greed, 0, 20);
+        // A city from before the skills is a normal one.
+        world.Remove<Leadership>(new(city));
+        Assert.EndsWith("normal", Mayors.Of(world, city)!.Name, StringComparison.Ordinal);
     }
 }

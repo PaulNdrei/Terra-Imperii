@@ -1,5 +1,7 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Sight;
 
 namespace Terra.Sim.Terrain;
@@ -20,6 +22,12 @@ public sealed record GameChoices
 
     /// <summary>The people of the other city, or null for a land with only one city.</summary>
     public Civilization? Neighbor { get; init; }
+
+    /// <summary>How well the other city plans.</summary>
+    public RivalSkill NeighborSkill { get; init; } = RivalSkill.Normal;
+
+    /// <summary>The clearest trait of the other city, or none to leave it to the seed.</summary>
+    public Trait NeighborTrait { get; init; }
 
     /// <summary>
     /// What the cities see. Until the picture (#162) and the neighbor (#163) follow the fog, a game without a choice has none.

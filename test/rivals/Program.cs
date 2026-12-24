@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using Terra.Rivals;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Saves;
 
@@ -10,7 +11,7 @@ using Terra.Sim.Saves;
 const int LeagueLands = 1_001;
 const int QuickLands = 10;
 const int QuickYears = 3;
-string[] options = ["--lands=", "--years=", "--from=", "--save=", "--file="];
+string[] options = ["--lands=", "--years=", "--from=", "--save=", "--file=", "--people="];
 
 string[] words = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ordinal))];
 try
@@ -27,6 +28,8 @@ try
         "quick" => Quick(),
         "watch" => WatchOne(),
         "league" => PlayLeague(),
+        "robot" => AgainstRobot(),
+        "skills" => Skills(),
         _ => Compare(),
     };
 }
@@ -59,6 +62,29 @@ int Compare()
     return 0;
 }
 
+// The place of the player, one time with the mayor and one time with the robot.
+int AgainstRobot()
+{
+    var mayor = MayorOf(1) ?? Mayors.All[^1];
+    var (lands, years) = (Lands(1), Years());
+    Story[] all = [.. Match.PlayRobot(lands, mayor, years, People()).Select(game => game.Cities[0])];
+    Console.WriteLine($"{mayor.Name} and a robot that plays like a person, each in the place of the player on {all.Length / 2} lands (from {lands[0]}) for {years} years.\n");
+    Console.WriteLine(Table.Of([(mayor.Name, [.. all.Where(city => city.Mayor == mayor.Name)]), (Match.Robot, [.. all.Where(city => city.Mayor == Match.Robot)])]));
+    return 0;
+}
+
+// Each skill against the one below. The goal is a win on 70 of 100 lands.
+int Skills()
+{
+    var skills = Mayors.Skills;
+    for (var i = 1; i < skills.Count; i++)
+    {
+        var score = Score.Of(Play(Lands(1), skills[i], skills[i - 1], Years()), skills[i].Name);
+        Console.WriteLine(Verdict(skills[i], skills[i - 1], score));
+    }
+    return 0;
+}
+
 int Quick()
 {
     var (lands, years) = (Lands(1, QuickLands), Number("years", QuickYears));
@@ -81,7 +107,7 @@ int WatchOne()
         throw new ArgumentException("Give the number of a land, such as `bun run rivals watch 17`.");
     }
     var first = MayorOf(2) ?? Mayors.All[^1];
-    var game = Match.Play(land, first, MayorOf(3) ?? first, Years(), world =>
+    var game = Match.Play(land, first, MayorOf(3) ?? first, Years(), People(), world =>
     {
         if (Option("save") is not { } file)
         {
@@ -144,9 +170,9 @@ int PlayLeague()
     return 0;
 }
 
-static Game[] Play(ulong[] lands, Mayor one, Mayor other, int years)
+Game[] Play(ulong[] lands, Mayor one, Mayor other, int years)
 {
-    var games = Match.PlayAll(lands, one, other, years);
+    var games = Match.PlayAll(lands, one, other, years, People());
     if (lands.Except(games.Select(game => game.Land)).ToArray() is { Length: > 0 } missing)
     {
         Console.WriteLine($"Without a place for a second city, so nobody played there: {string.Join(", ", missing)}.");
@@ -177,6 +203,9 @@ string? Option(string name) =>
 
 int Number(string name, int usual) => Option(name) is not { } text ? usual
     : int.Parse(text, CultureInfo.InvariantCulture) is > 0 and var number ? number : throw new ArgumentException($"--{name} must be more than 0.");
+
+Civilization People() => Option("people") is not { } name ? Civilization.Rome
+    : Enum.TryParse<Civilization>(name, out var people) && Enum.IsDefined(people) ? people : throw new ArgumentException($"There is no people {name}.");
 
 int Years() => Number("years", 5);
 

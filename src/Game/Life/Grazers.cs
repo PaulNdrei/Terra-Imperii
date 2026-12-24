@@ -93,11 +93,11 @@ internal sealed partial class Grazers : Node3D
             return;
         }
         var eye = Surroundings.Flat(_around.Eye);
-        if (_around.Eye.Y - _around.Land.HeightAt(eye.X, eye.Y) < _kind.Fear && IsCalm && _animals.Any(animal => !animal.Flight.IsOver && animal.At.DistanceTo(eye) < _kind.Fear))
+        if (_around.Eye.Y - _around.Land.HeightAt(eye.X, eye.Y) < _kind.Shy && IsCalm && _animals.Any(animal => !animal.Flight.IsOver && animal.At.DistanceTo(eye) < _kind.Shy))
         {
             Run(eye);
         }
-        else if (IsCalm && _around.Eye.DistanceTo(_around.OnGround(_home.Value)) < _kind.Fear * Notice)
+        else if (IsCalm && _around.Eye.DistanceTo(_around.OnGround(_home.Value)) < _kind.Shy * Notice)
         {
             Alarm(eye);
         }

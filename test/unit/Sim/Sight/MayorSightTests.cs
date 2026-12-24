@@ -15,6 +15,8 @@ namespace Terra.Sim.Tests.Sight;
 public sealed class MayorSightTests
 {
     private const int Ours = Ownership.FirstCity;
+    // It thinks often and forgets nothing, so the tests are short.
+    private static readonly Leadership Busy = new(RivalSkill.VeryHard);
     private static readonly Vision Explore = new(IsMapKnown: false, HasFog: true);
 
     private static Entity? Find(SmallTown town, int city, BuildingType type) =>
@@ -25,6 +27,7 @@ public sealed class MayorSightTests
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 9), (Good.Bread, 60)]);
         town.Tree(80, 80);
+        town.World.Set(new Entity(city), Busy);
         Sights.Begin(town.World, Explore);
         foreach (var type in (BuildingType[])[BuildingType.WoodCamp, BuildingType.Farm])
         {
@@ -46,6 +49,7 @@ public sealed class MayorSightTests
         {
             town.Tree(43 + (i % 8), 101 + (i / 8));
         }
+        town.World.Set(new Entity(city), Busy);
         Sights.Begin(town.World, hasFog ? Explore : Vision.Absolute);
         town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, 1_000);
         Assert.Equal(hasFog, town.World.Get<Building>(Find(town, city, BuildingType.WoodCamp)!.Value).Column > 70);
@@ -60,7 +64,7 @@ public sealed class MayorSightTests
     {
         var town = new SmallTown(110, (c, _) => c >= stone && c < stone + 12 ? Ground.Stone : Ground.Grass);
         var city = town.City(90, 55);
-        town.Building(BuildingType.Store, 88, 50, 0, (Good.Wood, 60), (Good.Stone, 40), (Good.Bread, 60), (Good.Tool, 9)).For(town, city);
+        town.Building(BuildingType.Store, 88, 50, 0, (Good.Wood, 140), (Good.Stone, 40), (Good.Bread, 60), (Good.Tool, 9)).For(town, city);
         town.Building(BuildingType.Well, 94, 50).For(town, city);
         town.Farm(80, 60, 60).For(town, city);
         town.Building(BuildingType.WoodCamp, 98, 66).For(town, city);
@@ -70,6 +74,7 @@ public sealed class MayorSightTests
             town.Settler(88 + i, 58).For(town, city);
         }
         town.Puppet(20, 55);
+        town.World.Set(new Entity(city), Busy);
         Sights.Begin(town.World, hasFog ? Explore : Vision.Absolute);
         town.Run(9_000);
         Assert.Equal(hasQuarry, Find(town, city, BuildingType.Quarry) != null);
@@ -79,6 +84,7 @@ public sealed class MayorSightTests
     public void An_order_asks_the_view_of_the_city_that_gives_it()
     {
         var (town, city, _, _) = Neighbors.Two([], []);
+        town.World.Set(new Entity(city), Busy);
         Sights.Begin(town.World, Explore);
         var field = Farming.Farms.Suggest(town.World, new(BuildingType.Farm, 88, 64, 0), 40, city: city);
         Assert.Equal(40, field.Count);

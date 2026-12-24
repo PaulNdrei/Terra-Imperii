@@ -9,7 +9,7 @@ internal sealed partial class TipLayer : Control
     private const float Width = 290;
     private static TipLayer? _current;
 
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 11, 7));
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 12, 7));
     private Func<Tip>? _tip;
     private Control? _over;
     private bool _isNear;
@@ -36,7 +36,7 @@ internal sealed partial class TipLayer : Control
             return;
         }
         (layer._tip, layer._over, layer._isNear, layer._shown, layer._waited) = (tip, over, isNear, null, 0);
-        layer._plate.Visible = false;
+        layer._plate.IsOpen = false;
     }
 
     /// <summary>Gives a tooltip to a control that is no button.</summary>
@@ -53,7 +53,7 @@ internal sealed partial class TipLayer : Control
     {
         if (_tip is null || _over is null || !IsInstanceValid(_over) || !_over.IsVisibleInTree())
         {
-            (_tip, _plate.Visible) = (null, false);
+            (_tip, _plate.IsOpen) = (null, false);
             return;
         }
         _waited += (float)delta;
@@ -87,7 +87,7 @@ internal sealed partial class TipLayer : Control
         }
         var place = new Vector2(over.GetCenter().X - (size.X / 2), isLow ? over.Position.Y - size.Y - 8 : over.End.Y + 8);
         _plate.Position = Style.Inside(place, size, Size);
-        _plate.Visible = true;
+        _plate.IsOpen = true;
     }
 
     private void Fill(Tip tip)
@@ -102,7 +102,7 @@ internal sealed partial class TipLayer : Control
             box.SetContentMarginAll(3);
             box.ContentMarginLeft = box.ContentMarginRight = 7;
             key.AddThemeStyleboxOverride("panel", box);
-            key.AddChild(Style.Text(tip.Key, 12, Style.Marble));
+            key.AddChild(Style.Text(tip.Key, 13, Style.Marble));
             key.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             head.AddChild(key);
         }

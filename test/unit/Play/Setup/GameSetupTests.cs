@@ -3,6 +3,7 @@ using Terra.Play.Words;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -33,6 +34,26 @@ public sealed class GameSetupTests
         setup[GameSetup.Neighbor] = "Egypt";
         Assert.Equal(Egypt, setup.Choose(12, 3).Neighbor);
         Assert.Throws<ArgumentException>(() => setup[GameSetup.People] = "Atlantis");
+    }
+
+    [Theory]
+    [InlineData("known", "all", true, false)]
+    [InlineData("known", "fog", true, true)]
+    [InlineData("explore", "all", false, false)]
+    [InlineData("explore", "fog", false, true)]
+    public void The_map_and_the_view_reach_the_game_together(string map, string sight, bool isMapKnown, bool hasFog)
+    {
+        var setup = New(Rome);
+        (setup[GameSetup.Map], setup[GameSetup.Sight]) = (map, sight);
+        Assert.Equal(new Vision(isMapKnown, hasFog), setup.Choose(12, 0).Vision);
+    }
+
+    [Fact]
+    public void Only_a_real_choice_stays_in_the_memory()
+    {
+        var setup = New(Rome);
+        setup[GameSetup.Sight] = "fog";
+        Assert.Equal(["fog"], setup.Choices.Select(setup.MemoryOf).Where(memory => memory.Length > 0));
     }
 
     [Fact]

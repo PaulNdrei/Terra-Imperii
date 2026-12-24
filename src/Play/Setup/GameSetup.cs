@@ -21,9 +21,15 @@ public sealed class GameSetup
     public const string Neighbor = "neighbor";
     public const string NeighborSkill = "skill";
     public const string NeighborTrait = "trait";
+    public const string Map = "map";
+    public const string Sight = "sight";
 
     private const string Surprise = "surprise";
     private const string Nobody = "none";
+    private const string Known = "known";
+    private const string Explore = "explore";
+    private const string All = "all";
+    private const string Fog = "fog";
 
     private readonly Dictionary<string, string> _chosen;
 
@@ -48,6 +54,9 @@ public sealed class GameSetup
                 game with { NeighborSkill = Enum.Parse<RivalSkill>(option) }),
             new(NeighborTrait, SetupPart.More, [Surprise, .. Enum.GetValues<Trait>().Where(trait => trait != Trait.None).Select(trait => $"{trait}")], "trait", (game, option, _) =>
                 game with { NeighborTrait = option == Surprise ? Trait.None : Enum.Parse<Trait>(option) }),
+            new(Map, SetupPart.More, [Known, Explore], "setup.map", (game, option, _) => game with { Vision = game.Vision with { IsMapKnown = option == Known } }),
+            // The fog becomes the first option when the computer players follow it too (#163).
+            new(Sight, SetupPart.More, [All, Fog], "setup.sight", (game, option, _) => game with { Vision = game.Vision with { HasFog = option == Fog } }),
         ];
         _chosen = Choices.ToDictionary(choice => choice.Key, choice => last(choice.Key) is var option && choice.Options.Contains(option) ? option : choice.Options[0]);
     }
@@ -62,6 +71,12 @@ public sealed class GameSetup
             ? value
             : throw new ArgumentException($"The choice {key} has no {value}.", nameof(value));
     }
+
+    /// <summary>
+    /// What the next game should remember of a choice. The first option is no memory, so when another option becomes the
+    /// first one, a player who never chose gets it too.
+    /// </summary>
+    public string MemoryOf(SetupChoice choice) => this[choice.Key] is var option && option == choice.Options[0] ? "" : option;
 
     /// <summary>The option some places after the one of this moment. After the last one comes the first one.</summary>
     public void Turn(SetupChoice choice, int step)

@@ -110,6 +110,7 @@ public sealed class PeopleTests
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 9), (Good.Bread, bread)]);
         Culture.Settle(town.World, MaizePeople.GrainEaters, city);
+        town.World.Set(new Entity(city), new Leadership(RivalSkill.VeryHard));
         town.Tree(70, 80);
         var most = 0;
         for (var i = 0; i < 3_000; i++)

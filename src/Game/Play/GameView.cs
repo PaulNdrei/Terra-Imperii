@@ -19,6 +19,7 @@ using Terra.Game.Shell;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Play.Orders;
+using Terra.Play.Sight;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim;
@@ -34,18 +35,19 @@ namespace Terra.Game.Play;
 /// The living city: it runs the rules beside the picture, and draws the buildings, the fields, the goods and the
 /// people. Add it after the land and the camera.
 /// </summary>
-public sealed partial class GameView(Start start, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
+public sealed partial class GameView(Start start, Veil? veil, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
 {
     private readonly SimWorld world = start.World;
 
     // A video has a fixed time for each picture, so the rules must wait for the pictures.
-    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed, start.Turns);
+    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed, start.Turns, veil);
 
     private CityView _city = null!;
     private FarmsView _farms = null!;
     private RoadView _roads = null!;
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
+    private Waders _waders = null!;
     private PlayState _play = null!;
     private DirectControl _direct = null!;
     private Pointer _pointer = null!;
@@ -89,6 +91,8 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         var sounds = new PeopleSounds(_clock, land);
         _people.Worked += sounds.Work;
         crowd.Stepped += sounds.Step;
+        AddChild(_waders = new Waders(land));
+        crowd.Stepped += (_, place) => _waders.Step(place);
         _people.Struck += (blow, place) =>
         {
             chips.Fly(blow, place.Y);
@@ -129,6 +133,14 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         var placer = new Placer(_play, land, paints);
         var marks = new Marks(_play, land, _people);
         AddChild(placer);
+        var petals = new Petals(land);
+        AddChild(petals);
+        _play.Granted += place =>
+        {
+            Moments.Moments.Show(Moment.GoodNews, new(place.X, land.SurfaceAt(place.X, place.Y), place.Y));
+            petals.Fall(place);
+            _people.Feast.Begin(place);
+        };
         _play.Turned += turn => placer.Turn = turn;
         AddChild(marks);
         AddChild(new StoneGuide(_play, land));
@@ -179,6 +191,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _direct.Move(delta);
         _people.Show(delta);
         _direct.Look(delta);
+        _waders.Show(_people.Figures, _clock.IsPaused ? 0 : (float)delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {
             _play.Hints.CameraMoved();

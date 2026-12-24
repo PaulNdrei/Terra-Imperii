@@ -16,19 +16,30 @@ public static class Piles
     public static Entity Drop(World world, Position at, Good good, int amount, int city = Ownership.FirstCity)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
-        foreach (var (entity, pile) in Ownership.All<Pile>(world, city))
+        if (Find(world, at, good, city) is { } old)
         {
-            if (pile.Good == good && Cell.Of(world.Get<Position>(entity)) == Cell.Of(at))
-            {
-                world.Set(entity, pile with { Amount = pile.Amount + amount });
-                return entity;
-            }
+            var pile = world.Get<Pile>(old);
+            world.Set(old, pile with { Amount = pile.Amount + amount });
+            return old;
         }
         var created = world.Create();
         world.Set(created, at);
         world.Set(created, new Pile(good, amount, world.Now));
         Ownership.Give(world, created, city);
         return created;
+    }
+
+    /// <summary>The pile that new goods at this place join, or null.</summary>
+    public static Entity? Find(World world, Position at, Good good, int city)
+    {
+        foreach (var (entity, pile) in Ownership.All<Pile>(world, city))
+        {
+            if (pile.Good == good && Cell.Of(world.Get<Position>(entity)) == Cell.Of(at))
+            {
+                return entity;
+            }
+        }
+        return null;
     }
 
     public static void Take(World world, Entity entity, int amount)

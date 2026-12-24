@@ -38,7 +38,7 @@ def olive(part, x, y, z=0.0, tall=2.8, wide=1.9, seed=1, sides=7):
     with part.seeded(seed):
         r = part.rng
         bend, fork = (x + 0.16, y - 0.05, z + tall * 0.24), (x - 0.04, y + 0.06, z + tall * 0.5)
-        part.bar([(x, y, z - 0.08), (x + 0.03, y, z + tall * 0.06), bend, (x + 0.09, y, z + tall * 0.38), fork], [0.18, 0.165, 0.135, 0.11, 0.085], p.BARK)
+        part.bar([(x, y, z - 0.05), (x + 0.03, y, z + tall * 0.06), bend, (x + 0.09, y, z + tall * 0.38), fork], [0.18, 0.165, 0.135, 0.11, 0.085], p.BARK)
         for i in range(4):
             a, far = i * 2.2 + r.uniform(-0.3, 0.3), wide * (0.26 if i else 0.0)
             size = wide * (0.74 if i == 0 else 0.6)

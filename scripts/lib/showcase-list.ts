@@ -4,6 +4,14 @@
 // src/Game/Play/Robot.cs), and Godot writes a video with a fixed step for each picture. A picture is the last moment of
 // that video. A loop is its last `seconds`, and its end fades into its start.
 
+/** The last `seconds` of a game of its own, for the trailer. */
+export interface Scene {
+  readonly at: number;
+  readonly seconds: number;
+  readonly options: readonly string[];
+  readonly steps: readonly string[];
+}
+
 export interface Item {
   readonly name: string;
   readonly kind: "picture" | "loop" | "trailer";
@@ -11,6 +19,11 @@ export interface Item {
   readonly options: readonly string[];
   /** What the robot does: it goes to the view and waits for the right moment. */
   readonly steps: readonly string[];
+  /**
+   * For a trailer: short scenes of other games. Each one lies over the trip from the second `at`. Two of them follow each
+   * other softly when the next one begins half a second before the end of the last one.
+   */
+  readonly scenes?: readonly Scene[];
   /** A second program plays in the same city. These are its options and its steps. */
   readonly guest?: { readonly options: readonly string[]; readonly steps: readonly string[] };
   /** The width of the picture, or of the first picture of a video. */

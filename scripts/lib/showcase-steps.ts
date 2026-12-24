@@ -2,6 +2,7 @@
 import type { Item } from "./showcase-list.ts";
 
 export const fadeSeconds = 0.8;
+const sceneFadeSeconds = 0.5;
 const lastFrame = 1 / 30;
 
 /** The words for Godot. Each picture of the video is the same part of a second, also on a slow computer. */
@@ -49,13 +50,52 @@ export function loopWords(item: Item, movie: string, length: number, to: string)
   ];
 }
 
-/** The trip, without the dark seconds in which the game loads, and with a soft start and end of the sound. */
-export function trailerWords(item: Item, movie: string, to: string): string[] {
+/** A film of a scene, and its place in the trailer. */
+export interface FilmedScene {
+  readonly file: string;
+  /** The length of the whole film. The trailer shows its last `seconds`. */
+  readonly length: number;
+  readonly at: number;
+  readonly seconds: number;
+}
+
+/** The part that puts each scene over the trip. A scene that begins before the end of the last one covers it. */
+function sceneFilter(scenes: readonly FilmedScene[]): string {
+  const parts = ["[0:v]setpts=PTS-STARTPTS,scale=1280:-2:flags=lanczos[trip0]"];
+  for (const [i, { at, seconds }] of scenes.entries()) {
+    const next = scenes[i + 1];
+    const isCovered = next !== undefined && next.at < at + seconds;
+    const end = isCovered
+      ? ""
+      : `,fade=t=out:st=${(seconds - sceneFadeSeconds).toFixed(2)}:d=${sceneFadeSeconds}:alpha=1`;
+    parts.push(
+      `[${i + 1}:v]setpts=PTS-STARTPTS,scale=1280:-2:flags=lanczos,format=yuva420p,fade=t=in:d=${sceneFadeSeconds}:alpha=1${end},setpts=PTS+${at}/TB[scene${i}]`,
+      `[trip${i}][scene${i}]overlay=eof_action=pass[trip${i + 1}]`,
+    );
+  }
+  return `${parts.join(";")};[trip${scenes.length}]format=yuv420p[v]`;
+}
+
+/**
+ * The trip, without the dark seconds in which the game loads, and with a soft start and end of the sound. The scenes lie
+ * over the picture, and the sound of the trip goes on below them.
+ */
+export function trailerWords(
+  item: Item,
+  movie: string,
+  to: string,
+  scenes: readonly FilmedScene[] = [],
+): string[] {
   const { rate } = item.video!;
+  const films = scenes.flatMap(({ file, length, seconds }) => {
+    const start = length - lastFrame - seconds;
+    if (start < 0) throw new Error(`The scene ${file} has only ${length.toFixed(1)} s. It is too short.`);
+    return ["-ss", start.toFixed(3), "-i", file];
+  });
   return [
-    ...["-ss", "3", "-i", movie],
+    ...["-ss", "3", "-i", movie, ...films],
+    ...["-filter_complex", sceneFilter(scenes), "-map", "[v]", "-map", "0:a"],
     ...["-af", "afade=t=in:d=1,afade=t=out:st=57:d=2,loudnorm=I=-18:TP=-2", "-ar", "48000"],
-    ...["-vf", "scale=1280:-2:flags=lanczos", "-pix_fmt", "yuv420p"],
     ...["-c:v", "libx264", "-preset", "slow", "-crf", "23"],
     ...["-maxrate", `${rate}k`, "-bufsize", `${rate * 2}k`],
     ...["-c:a", "aac", "-b:a", "128k", "-map_metadata", "-1", "-movflags", "+faststart", to],

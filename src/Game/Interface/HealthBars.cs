@@ -4,6 +4,7 @@ using Terra.Game.People;
 using Terra.Play.Cities;
 using Terra.Play.Fights;
 using Terra.Sim.Combat;
+using Terra.Sim.Core;
 
 namespace Terra.Game.Interface;
 
@@ -62,7 +63,26 @@ internal sealed partial class HealthBars(PlayState play, PeopleView people) : Co
         {
             return;
         }
+        if (IsCovered(camera.GlobalPosition, head, figure))
+        {
+            return;
+        }
         var at = camera.UnprojectPosition(head);
         _bars.Add((new(at.X - (Wide / 2), at.Y - High, Wide, High), Mathf.Clamp(share, 0.04f, 1), play.World.IsForeign(figure.Id)));
     }
+
+    // From above, all bars show: the player leads the whole fight. Near the people, a bar over a wall or over the face of
+    // somebody else looks like a thing of the world.
+    private bool IsCovered(Vector3 eye, Vector3 head, PersonView figure)
+    {
+        if (play.Mode != Mode.Leading)
+        {
+            return false;
+        }
+        var (from, to) = (new Position((int)(eye.X * 1000), (int)(eye.Z * 1000)), play.World.Get<Position>(new(figure.Id)));
+        return (people.Led is { IsAtEyes: true } led && led.Person == figure.Id) || !CombatSystem.CanFly(play.World, from, to)
+            || people.Figures.Any(other => other.Id != figure.Id && BarSight.IsBehind(Plain(eye), Plain(head), Plain(other.Place), other.Look.Height));
+    }
+
+    private static System.Numerics.Vector3 Plain(Vector3 at) => new(at.X, at.Y, at.Z);
 }

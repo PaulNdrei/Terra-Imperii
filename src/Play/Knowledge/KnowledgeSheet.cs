@@ -12,7 +12,7 @@ using NoticeKind = Terra.Sim.Notices.NoticeKind;
 namespace Terra.Play.Knowledge;
 
 /// <summary>The whole page of the knowledge, ready to draw.</summary>
-/// <param name="Summary">How much the city knows, and what comes next.</param>
+/// <param name="Summary">How much the city knows.</param>
 /// <param name="School">What the school does now, or what a school would give.</param>
 /// <param name="Level">Low when the school waits for the player.</param>
 /// <param name="NeedsSchool">The city has no school and no site of one.</param>

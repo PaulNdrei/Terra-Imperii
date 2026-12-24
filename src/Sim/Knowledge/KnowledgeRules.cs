@@ -123,11 +123,12 @@ public static class KnowledgeRules
     // There is one for each city, so a list of two is faster than a table.
     private static (Entity Entity, CityKnowledge Knowledge)? Find(World world, int city)
     {
-        foreach (var (entity, knowledge) in world.All<CityKnowledge>())
+        var all = world.All<CityKnowledge>();
+        for (var i = 0; i < all.Count; i++)
         {
-            if (knowledge.City == city)
+            if (all[i].Component.City == city)
             {
-                return (entity, knowledge);
+                return all[i];
             }
         }
         return null;

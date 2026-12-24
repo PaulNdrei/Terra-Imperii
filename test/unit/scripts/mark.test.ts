@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { markFiles } from "../../../scripts/lib/mark/files.ts";
 import { pixelsOf } from "../../../scripts/lib/mark/png.ts";
 import { smallPixels } from "../../../scripts/lib/mark/small.ts";
-import { picturesOf } from "../../../scripts/lib/program-face.ts";
+import { bitmapOf, picturesOf } from "../../../scripts/lib/program-face.ts";
 
 const root = join(import.meta.dirname, "..", "..", "..");
 
@@ -51,6 +51,29 @@ test("the small mark shows three separate columns, each as wide as the others", 
     expect(widths, `${size} pixels`).toHaveLength(3);
     expect(new Set(widths).size, `${size} pixels`).toBe(1);
   }
+});
+
+// Godot gives Windows only the picture of 16 pixels and the largest one. Windows shrinks the largest one for the task bar.
+test("the window in Windows never gets the rich coin, which is only a spot in the task bar", () => {
+  const settings = readFileSync(join(root, "src", "Game", "project.godot"), "utf8");
+  const name = /windows_native_icon="res:\/\/([^"]+)"/.exec(settings)?.[1] ?? "";
+  expect(readFileSync(join(root, "src", "Game", "export_presets.cfg"), "utf8")).toContain(
+    `include_filter="${name}"`,
+  );
+  const file = markFiles().find(({ path }) => path === `src/Game/${name}`);
+  const pictures = picturesOf(file?.bytes ?? Buffer.alloc(6));
+  expect(pictures.map(({ size }) => size)).toEqual([16, 48]);
+  for (const { size, bytes } of pictures)
+    expect(Buffer.from(bytes).equals(bitmapOf(size, smallPixels(size)))).toBe(true);
+});
+
+test("the roof is sharp at 16 pixels: each row is wider than the row above, with no grey end", () => {
+  const pixels = smallPixels(16);
+  const widths = [2, 3, 4, 5].map((row) => {
+    const greens = Array.from({ length: 16 }, (_, x) => pixels[(row * 16 + x) * 4 + 1]!);
+    return greens.slice(1, 15).filter((green) => green > 220).length;
+  });
+  expect(widths).toEqual([2, 6, 10, 12]);
 });
 
 test("the page and the README show the mark from files that exist", () => {

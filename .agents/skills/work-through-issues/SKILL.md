@@ -9,11 +9,12 @@ You coordinate. Sub-agents do the work, so that nothing of one issue stays in yo
 
 ## The loop
 
+0. **Review first, when a pull request waits for it.** `gh api "repos/{owner}/{repo}/issues?labels=needs-review&state=open" --jq '.[]|"\(.number) \(.title)"'` lists the finished ones whose author could not start a second agent. Take the oldest that you did not write and that has no fresh claim. Write the comment `<!-- review-claim -->`, and read "Review the work" in the skill `make-change`. Write your findings in the pull request, most serious first, or say that it is clean. Then take the label off. The author corrects the findings, joins `main` and turns on auto-merge. Do one review for each issue that you take, not more.
 1. **Take an issue:** `bun run next-issue`. Note its number. Take one issue at a time.
 2. **Start from the newest `main`.** When the session may push only to one named branch, use that branch again: `git fetch origin && git checkout -B <branch> origin/main`. Do this only when its last PR merged.
 3. **Start one new sub-agent for the issue** (Opus). Tell it only this: the number, "the issue is already taken for you", the branch, and "follow the skill `make-change` until the PR merges, and push after each finished step". Do not repeat the text of the issue.
    - **Start it in the foreground, and wait for it.** A sub-agent in the background can lose the shell and the file tools, and a cloud machine goes to sleep when its session is idle.
-4. **No merge without a review by another agent.** The sub-agent starts its own reviewers. Tell it: "when you cannot start one, stop before step 10 of `make-change`, and report". Then start a reviewer yourself with the issue and the PR, and send its findings to the author, who finishes.
+4. **No merge without a review by another agent.** The sub-agent starts its own reviewers. Tell it: "when you cannot start one, stop before step 10 of `make-change`, and report". Then start a reviewer yourself with the issue and the PR, and send its findings to the author, who finishes. **When you cannot start one either,** add the label `needs-review` to the PR. Another session gives the review, and you give one to another PR in return. Look at your PR again after your next issue.
 5. **Check the end yourself** with short commands: the PR merged, the issue is closed, and the label `auto-developing` is gone.
    - **The PR did not merge:** send the sub-agent back once with the exact reason. When that does not help, write in the PR what is missing. Leave the issue taken, because its work is in that PR.
    - **With only one branch for the session,** an open PR holds that branch. Do not put another issue on it: stop.

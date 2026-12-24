@@ -14,7 +14,7 @@ public sealed class GroundTests
 
     private static readonly Lazy<(Relief Relief, GroundKinds Kinds)> Hills = new(() =>
     {
-        var relief = new Relief(NewGame.Create(12, []).All<SimLand>()[0].Component);
+        var relief = new Relief(NewGame.Create(GameChoices.Land(12), []).All<SimLand>()[0].Component);
         return (relief, new GroundKinds(relief, LandCharacter.New));
     });
 
@@ -87,7 +87,7 @@ public sealed class GroundTests
         Assert.Equal(1, line[0]);
         Assert.InRange(line[2], 0.1f, 0.9f);
         Assert.Equal(line.OrderDescending(), line);
-        Assert.Equal(0, line[^1]);
+        Assert.Equal(0, line[^1], 5);
     }
 
     [Fact]

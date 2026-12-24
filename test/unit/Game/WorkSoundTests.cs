@@ -34,12 +34,19 @@ public sealed class WorkSoundTests
         foreach (var cue in WorkSounds.Strokes(deed))
         {
             // The crowd must show the same moment as the ear, so the motion runs on the clock of the sounds.
-            var length = Swing.Cycle(PeopleView.MotionOf(deed));
+            var length = Swing.Cycle(Motions.Of(deed));
             Assert.True(length > 0);
             var falls = Enumerable.Range(0, 1000).Count(i => cue.Beat.Falls(0.4 + (i / 100.0), 0.41 + (i / 100.0), length));
             Assert.Equal(10 * cue.Beat.Times, falls);
         }
         Assert.All(WorkSounds.Batch(deed), cue => Assert.True(cue.Beat.Falls(0, 0.99)));
+    }
+
+    [Fact]
+    public void A_stone_on_a_trunk_does_not_sound_like_an_axe()
+    {
+        Assert.NotEqual(WorkSounds.Strokes(Deed.Chop).Single().Sound, WorkSounds.Strokes(Deed.Chop, true).Single().Sound);
+        Assert.Equal(WorkSounds.Strokes(Deed.Build), WorkSounds.Strokes(Deed.Build, true));
     }
 
     /// <summary>A practiced farmer is faster than the motion. Without a sound in each action, the field would fall silent.</summary>
@@ -48,7 +55,7 @@ public sealed class WorkSoundTests
     [InlineData(Deed.Harvest)]
     public void Each_plot_has_its_sound_at_each_pace_and_speed(Deed deed)
     {
-        var motion = PeopleView.MotionOf(deed);
+        var motion = Motions.Of(deed);
         var length = Swing.Cycle(motion);
         foreach (var ticks in Enumerable.Range(8, 100))
         {

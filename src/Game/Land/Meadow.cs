@@ -58,7 +58,7 @@ internal sealed class Meadow(Relief relief, GroundKinds kinds, float[] forest, L
         foreach (var member in PlantGroups.Of(column, row, 260, Chance, (3, 9), 2.7f))
         {
             var any = Any(member, 268);
-            var size = member.Size * (0.55f + (Any(new(member.Place, 0, 0), 269) * 0.45f));
+            var size = member.Size * (0.55f + (Any(member, 269) * 0.45f));
 
             // A stone that lies long in the grass is a bit warm and not blue.
             var light = 0.88f + (any * 0.14f);

@@ -24,10 +24,11 @@ void vertex() {
 	// No grass on sand, stone or wet ground, and only little of it under the trees.
 	float grows = (1.0 - smoothstep(0.25, 0.5, ground.r)) * (1.0 - smoothstep(0.2, 0.45, ground.g));
 	grows *= (1.0 - smoothstep(-0.9, -0.4, shape.r)) * (1.0 - 0.6 * smoothstep(0.3, 0.9, forest));
-	grows *= (1.0 - smoothstep(0.22, 0.6, worn_at(wood))) * (1.0 - 0.8 * smoothstep(0.35, 0.75, kind.r)) * (1.0 - 0.6 * kind.a);
+	grows *= (1.0 - smoothstep(0.22, 0.6, verge_at(wood))) * (1.0 - 0.8 * smoothstep(0.35, 0.75, kind.r)) * (1.0 - 0.6 * kind.a);
 	grows *= smoothstep(0.32, 0.52, patches + any * 0.18);
 	float far = distance(vec3(root.x, shape.g, root.y), CAMERA_POSITION_WORLD);
 	float size = step(0.15, grows) * mix(0.55, 1.35, any) * mix(0.8, 1.5, kind.g) * (0.5 + 0.5 * grows) * (1.0 - smoothstep(reach * 0.55, reach, far));
+	size *= 1.0 - smoothstep(0.06, 0.46, worn_at(root) + (any - 0.5) * 0.16);
 
 	float gust = textureLod(noise_map, root / 60.0 - TIME * 0.06, 0.0).g;
 	vec3 blade = VERTEX * size;

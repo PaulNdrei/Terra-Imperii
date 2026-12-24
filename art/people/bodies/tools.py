@@ -15,6 +15,8 @@ IRON, EDGE = rgb("6E7074"), rgb("B4B8BA")
 CLAY, STRAW, GRAIN, SACK = rgb("C4683F"), rgb("CFA44E"), rgb("E2B850"), rgb("CDB180")
 BLOCK, BREAD, ROPE, BARK = rgb("DCCDAE"), rgb("C98A45"), rgb("C9B27C"), rgb("7B563B")
 
+FLINT = rgb("8F887C")
+
 
 class Thing:
     """A small mesh with one bone."""
@@ -114,6 +116,13 @@ def sickle():
         inner.append((-0.125 + math.cos(a) * (0.125 - wide), 0.105 + math.sin(a) * (0.150 - wide)))
     for i in range(7):
         t.plate([inner[i + 1], inner[i], outer[i], outer[i + 1]], 0.017, EDGE)
+    return t.skin
+
+
+def stone():
+    """A sharp stone in the closed hand, for a person with no axe. Its edge is before the fingers."""
+    t = Thing("Tool")
+    t.loft([[(x * w, y, z * w) for x, z in ((-0.034, -0.050), (0.030, -0.062), (0.044, 0.006), (0.024, 0.066), (-0.030, 0.052), (-0.046, -0.004))] for y, w in ((0.030, 0.55), (-0.010, 1.0), (-0.060, 0.95), (-0.105, 0.34))], lambda r, i: tuple(c * (0.86 + 0.09 * ((r + i) % 3)) for c in FLINT), flat=True, start=True, end=True)
     return t.skin
 
 
@@ -226,7 +235,7 @@ def amphora():
     return t.skin
 
 
-TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Rope": rope}
+TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Rope": rope, "Stone": stone}
 LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket}
 SHOULDER = ("Log", "Sack", "Amphora")
 

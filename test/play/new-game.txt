@@ -1,0 +1,12 @@
+# options: --menu=1 --civilizations=all --size=1280x720 --quality=low
+# One click on the page of a new game starts a good game: a new land, and a neighbor of another people.
+click menu.new
+wait 1
+expect chosen:new
+click menu.begin
+reload
+expect menu:0
+expect place:none
+expect civilization:Rome
+expect others:Egypt
+expect speed:1

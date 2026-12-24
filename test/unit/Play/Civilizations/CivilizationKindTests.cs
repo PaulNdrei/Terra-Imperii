@@ -28,8 +28,8 @@ public sealed class CivilizationKindTests
             Civilization.Rome => [],
             Civilization.Egypt =>
             [
-                "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill", "model.School", "model.TrainingGround",
-                "cities", "clothes", "palette", "frame", "horn",
+                "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill", "model.School", "model.TrainingGround", "model.Sheepfold", "model.Weaver",
+                "cities", "palette", "frame", "horn",
                 "good.Papyrus", "good.Linen",
                 "knowledge.Shaduf", "knowledge.FinestLinen", "knowledge.GreatStoneTemples", "knowledge.PapyrusSheets",
             ],
@@ -60,7 +60,7 @@ public sealed class CivilizationKindTests
     [Fact]
     public void The_people_of_a_neighbor_have_the_names_of_their_civilization()
     {
-        var world = NewGame.Create(12, [], true, neighbor: Civilization.Egypt);
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Egypt }, []);
         foreach (var (person, citizen) in world.All<Citizen>())
         {
             var names = CivilizationKinds.Of(world.IsForeign(person.Id) ? Civilization.Egypt : Civilization.Rome).Names;
@@ -73,8 +73,9 @@ public sealed class CivilizationKindTests
     {
         var rome = CivilizationKinds.Of(Civilization.Rome);
         var without = rome with { Models = rome.Models.Where(item => item.Key != BuildingType.Temple).ToDictionary() };
-        Assert.Equal(["model.Temple"], CivilizationKinds.Gaps(without));
-        Assert.Equal([], CivilizationKinds.Gaps(without with { NeverBuilds = [BuildingType.Temple] }));
+        Assert.Equal(["model.Temple"], CivilizationKinds.Gaps(without, PeopleKinds.Of(Civilization.Rome)));
+        Assert.Equal([], CivilizationKinds.Gaps(without, new(
+            [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Temple)], ["Rome"])));
     }
 
     [Fact]
@@ -84,7 +85,7 @@ public sealed class CivilizationKindTests
         Assert.Equal(("egypt/house", "mill"), (egypt.Models[BuildingType.Hut], egypt.Models[BuildingType.Mill]));
         Assert.Equal(rome.Models.Keys.Order(), egypt.Models.Keys.Order());
         Assert.Equal("egyptian", egypt.Music);
-        Assert.Equal((rome.Clothes, rome.Palette, rome.Frame, rome.Horn), (egypt.Clothes, egypt.Palette, egypt.Frame, egypt.Horn));
+        Assert.Equal((Clothes.Egyptian, rome.Palette, rome.Frame, rome.Horn), (egypt.Clothes, egypt.Palette, egypt.Frame, egypt.Horn));
     }
 
     [Fact]
@@ -113,7 +114,7 @@ public sealed class CivilizationKindTests
     [Fact]
     public void An_Egyptian_has_one_name_and_a_child_has_the_name_of_its_father()
     {
-        var egypt = NewGame.Create(12, [], civilization: Civilization.Egypt);
+        var egypt = NewGame.Create(GameChoices.Land(12) with { People = Civilization.Egypt }, []);
         var (child, family) = egypt.All<Family>().First(item => item.Component.Father != 0);
         var father = PersonWords.Name(egypt, English, family.Father);
         Assert.DoesNotContain(' ', father);

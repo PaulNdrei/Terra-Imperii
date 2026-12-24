@@ -50,7 +50,7 @@ void fragment() {
 	kind = mix(vec4(0.15, 0.3, 0.5, 0.1), kind, known);
 	vec4 wood_here = texture(wood_map, map_place(bent));
 	float forest = mix(smoothstep(0.38, 0.68, wide.g + brush * 0.1) * 0.45, wood_at(wood_here), known);
-	float worn = worn_at(wood_here) * known;
+	float verge = verge_at(wood_here) * known;
 	float dry_depth = mix(-4.0, shape.r, known);
 
 	vec3 normal = normalize(NORMAL);
@@ -65,6 +65,7 @@ void fragment() {
 	float tufts = smoothstep(0.46, 0.64, small.g * 0.6 + middle.a * 0.4);
 	color *= 1.0 - tufts * mix(0.17, 0.07, smoothstep(0.2, 0.7, green)) * close;
 	vec3 soil = earth_color * (0.93 + small.r * 0.14);
+	vec3 thin = mix(dry_color, meadow_color, 0.5) * 0.96;
 
 	// Dry earth looks through the thin grass.
 	float bare = smoothstep(0.36, 0.72, kind.r + brush * 0.8);
@@ -88,9 +89,15 @@ void fragment() {
 	color *= mix(1.0, 0.68 + kind.b * 0.58 - kind.b * kind.b * 0.10, 0.6 + 0.4 * smoothstep(60.0, 400.0, far));
 
 	// Feet and tools wear the grass beside a building or a road: first it is thin, and then there is only earth.
-	float trodden = smoothstep(0.26, 0.62, worn + brush * 0.7);
-	color = mix(color, mix(dry_color, meadow_color, 0.5) * 0.96, smoothstep(0.02, 0.30, worn + brush * 0.25) * 0.45);
+	float trodden = smoothstep(0.26, 0.62, verge + brush * 0.7);
+	color = mix(color, thin, smoothstep(0.08, 0.40, verge + brush * 0.25) * 0.45);
 	color = mix(color, soil, trodden * 0.85);
+
+	// The same where many people walk, with a clear path. The sides bend a little.
+	float worn = worn_at(place.xz + (middle.gb - 0.5) * 2.0 + (small.rb - 0.5) * 1.6);
+	float path = smoothstep(0.23, 0.55, worn + brush * 0.16);
+	color = mix(color, thin, smoothstep(0.04, 0.30, worn + brush * 0.06) * 0.5);
+	color = mix(color, soil, path * 0.9);
 
 	float beach = smoothstep(0.4, 0.6, ground.r + brush * 0.25);
 	color = mix(color, SAND * (0.95 + small.r * 0.1), beach * (1.0 - cliff * 0.6));
@@ -102,7 +109,10 @@ void fragment() {
 	color = mix(color, vec3(0.16, 0.42, 0.42), smoothstep(0.2, 5.0, dry_depth) * 0.9);
 
 	float white = snow(up.y, place.y, small.r * 0.25 + middle.b * 0.4 + wide.r * 0.35) * (1.0 - smoothstep(0.35, 0.8, forest) * 0.6);
-	color = mix(color, SNOW, white * (1.0 - smoothstep(-0.9, -0.3, dry_depth)) * (1.0 - beach * 0.7));
+	white *= 1.0 - path * 0.55;
+	// The wet bank melts the snow. The way to the water is soft and bent, but the depth has steps as large as a cell.
+	white *= smoothstep(0.6, 3.4, ground.b * 16.0 + brush * 3.0) * (1.0 - smoothstep(-0.25, 0.0, dry_depth));
+	color = mix(color, SNOW, white * (1.0 - beach * 0.7));
 
 	color *= 0.955 + 0.09 * smoothstep(0.36, 0.64, small.g * 0.5 + middle.r * 0.5);
 

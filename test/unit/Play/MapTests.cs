@@ -32,10 +32,10 @@ public sealed class MapTests
     [Fact]
     public void Each_real_place_has_its_own_ground_and_a_new_land_has_the_usual_one()
     {
-        LandCharacter Of(string name) => LandCharacter.Of(NewGame.Create(name, []).All<Land>()[0].Component);
+        LandCharacter Of(string name) => LandCharacter.Of(NewGame.Create(GameChoices.At(name), []).All<Land>()[0].Component);
         var all = RealPlaces.Names.Select(Of).ToList();
         Assert.Equal(all.Count, all.Append(LandCharacter.New).Distinct().Count() - 1);
-        Assert.Same(LandCharacter.New, LandCharacter.Of(NewGame.Create(12, []).All<Land>()[0].Component));
+        Assert.Same(LandCharacter.New, LandCharacter.Of(NewGame.Create(GameChoices.Land(12), []).All<Land>()[0].Component));
         // Behind the green beside the Nile, the land is dry.
         var (nile, tiber) = (all[RealPlaces.Names.ToList().IndexOf("alexandria")], all[0]);
         Assert.Equal(1, nile.Growth(1));
@@ -46,7 +46,7 @@ public sealed class MapTests
     [Fact]
     public void No_ground_has_a_loud_color()
     {
-        foreach (var look in RealPlaces.Names.Select(name => LandCharacter.Of(NewGame.Create(name, []).All<Land>()[0].Component)))
+        foreach (var look in RealPlaces.Names.Select(name => LandCharacter.Of(NewGame.Create(GameChoices.At(name), []).All<Land>()[0].Component)))
         {
             Assert.All((Tint[])[look.Lush, look.Meadow, look.Dry, look.Earth, look.Rock], color =>
             {
@@ -59,7 +59,7 @@ public sealed class MapTests
     [Fact]
     public void The_picture_shows_the_sea_the_land_and_the_village_where_they_are()
     {
-        var world = NewGame.Create(12, []);
+        var world = NewGame.Create(GameChoices.Land(12), []);
         var land = world.All<Land>()[0].Component;
         var pixels = LandPainter.Paint(world, Side);
         Assert.Equal(Side * Side * 3, pixels.Length);

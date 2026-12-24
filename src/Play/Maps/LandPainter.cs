@@ -4,7 +4,7 @@ using Terra.Sim.Terrain;
 namespace Terra.Play.Maps;
 
 /// <summary>
-/// Paints the whole land of a world from above, north up, in the colors of the game. The cards of a new city show it. It
+/// Paints the whole land of a world from above, north up, in the colors of the game. The page of a new game shows it. It
 /// reads the real land, so a picture never promises a coast that the player does not get.
 /// </summary>
 public static class LandPainter

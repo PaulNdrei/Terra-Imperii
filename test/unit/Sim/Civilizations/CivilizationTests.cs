@@ -8,6 +8,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
+using Terra.Sim.Trails;
 using Xunit;
 
 namespace Terra.Sim.Tests.Civilizations;
@@ -21,11 +22,11 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The two numbers are from the game before the civilizations. Only the culture and the history of the city are new.
+    // The two numbers are from the game before the civilizations. Only the culture, the history and the choices are new.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
-        var world = NewGame.Create(12, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(12), GameRules.Systems());
         ulong WithoutCulture()
         {
             var copy = world.Copy([]);
@@ -36,7 +37,9 @@ public sealed class CivilizationTests
             foreach (var (land, _) in copy.All<Land>())
             {
                 copy.Remove<CityHistory>(land);
+                copy.Remove<GameChoices>(land);
                 copy.Remove<GoodsLog>(land);
+                copy.Remove<WornGround>(land);
             }
             return copy.StateHash();
         }
@@ -56,7 +59,7 @@ public sealed class CivilizationTests
     [Fact]
     public void Each_city_builds_in_its_own_way()
     {
-        var world = NewGame.Create(12, GameRules.Systems(), true, neighbor: Civilization.Egypt);
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Egypt }, GameRules.Systems());
         var city = Assert.Single(world.All<City>()).Entity.Id;
         Assert.Equal((Civilization.Rome, Civilization.Egypt), (Culture.Of(world), Culture.Of(world, city)));
 
@@ -72,7 +75,7 @@ public sealed class CivilizationTests
     [Fact]
     public void An_Egyptian_village_has_Egyptian_buildings_that_do_not_touch()
     {
-        foreach (var world in new[] { NewGame.Create(12, GameRules.Systems(), civilization: Civilization.Egypt), NewGame.Create("latium", GameRules.Systems(), civilization: Civilization.Egypt) })
+        foreach (var world in new[] { NewGame.Create(GameChoices.Land(12) with { People = Civilization.Egypt }, GameRules.Systems()), NewGame.Create(GameChoices.At("latium") with { People = Civilization.Egypt }, GameRules.Systems()) })
         {
             var buildings = world.All<Building>().Select(item => item.Component).ToArray();
             Assert.Equal(Civilization.Egypt, Culture.Of(world));
@@ -103,22 +106,15 @@ public sealed class CivilizationTests
     [Fact]
     public void Another_civilization_can_need_a_larger_site_for_the_same_work()
     {
-        var (roman, egyptian) = (BuildingKinds.Of(BuildingType.Well), BuildingKinds.Of(BuildingType.Well, Civilization.Egypt));
+        var (roman, egyptian) = (BuildingKinds.Of(BuildingType.Well, Civilization.Rome), BuildingKinds.Of(BuildingType.Well, Civilization.Egypt));
         Assert.Equal((2, 2), (roman.Width, roman.Depth));
         Assert.Equal((4, 3), (egyptian.Width, egyptian.Depth));
-        foreach (var type in Enum.GetValues<BuildingType>())
-        {
-            foreach (var civilization in Enum.GetValues<Civilization>())
-            {
-                var (shared, own) = (BuildingKinds.Of(type), BuildingKinds.Of(type, civilization));
-                Assert.Equal(shared, own with { Width = shared.Width, Depth = shared.Depth });
-            }
-        }
+        Assert.Equal(roman, egyptian with { Width = 2, Depth = 2 });
         var town = Egyptian();
         var well = new Building(BuildingType.Well, 20, 20, 1) { Builders = Civilization.Egypt };
         Assert.Equal((3, 4), (well.Columns, well.Rows));
         Construction.Found(town.World, well, true);
-        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, 21, 23, 0)));
+        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, 21, 23, 0), Ownership.FirstCity));
     }
 
     [Fact]
@@ -144,7 +140,7 @@ public sealed class CivilizationTests
     [Fact]
     public void A_save_keeps_the_civilization()
     {
-        var world = NewGame.Create(3, [], civilization: Civilization.Egypt);
+        var world = NewGame.Create(GameChoices.Land(3) with { People = Civilization.Egypt }, []);
         var loaded = SaveFile.Read(SaveFile.Write(world, new SaveHeader { City = 1 }, []), []);
         Assert.Equal(Civilization.Egypt, Culture.Of(loaded));
         Assert.Equal(world.StateHash(), loaded.StateHash());

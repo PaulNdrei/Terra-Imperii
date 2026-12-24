@@ -27,8 +27,25 @@ float wood_at(vec4 wood) {
 	return mix(wood.r, wood.g, wood_change);
 }
 
-float worn_at(vec4 wood) {
+// The ground beside a building or a road: 1 is on it, and less is near it.
+float verge_at(vec4 wood) {
 	return mix(wood.b, wood.a, wood_change);
+}
+
+// Where people wore the grass away: 0 is fresh grass, and 1 is bare earth. Red is the wear before the last change, and
+// green the one after it. See `Land/TrailView.cs`.
+global uniform sampler2D worn_map : repeat_disable, filter_linear;
+global uniform float worn_change;
+global uniform float worn_length;
+
+float worn_at(vec2 place) {
+	vec2 worn = textureLod(worn_map, place / worn_length, 0.0).rg;
+	return mix(worn.r, worn.g, worn_change);
+}
+
+// The size of a small plant or stone: many feet take it away.
+float untrodden(vec2 root) {
+	return 1.0 - smoothstep(0.22, 0.50, worn_at(root));
 }
 
 vec3 painted(vec3 color) {

@@ -119,6 +119,7 @@ public sealed class RaidTests
         _town.Until(() => World.All<Shot>().Count > 0, 600);
         _town.Order(new GiveIn(_city));
         _town.Run(1);
+        Assert.Empty(World.All<Shot>());
         Assert.False(Wars.IsOn(World, 0, _city));
         var health = World.Get<Needs>(foe).Health;
         _town.Run(1_500);
@@ -126,13 +127,134 @@ public sealed class RaidTests
         Assert.True(World.Get<Needs>(foe).Health >= health - 20);
         Assert.All(mine, person => Assert.Equal(DutyKind.Defend, World.Get<Duty>(person).Kind));
 
-        Entity Fighter(Position place, Good weapon)
+    }
+
+    private Entity Fighter(Position place, Good weapon)
+    {
+        var person = _town.Settler(24, 50);
+        World.Set(person, place);
+        World.Set(person, new Hands(weapon, 1, Good.Shield));
+        return person;
+    }
+
+    // A raider who only stands there.
+    private Entity Target(Position at)
+    {
+        var foe = Soldiers[0];
+        World.Set(foe, at);
+        World.Remove<Duty>(foe);
+        World.Set(foe, new Controlled());
+        return foe;
+    }
+
+    [Fact]
+    public void Peace_stops_a_soldier_on_the_way_to_the_enemy()
+    {
+        Refuse();
+        _town.Until(() => Wars.IsOn(World, 0, _city), 4 * Day);
+        var foe = Target(SmallTown.At(70, 80));
+        var me = Fighter(SmallTown.At(25, 80), Good.Sword);
+        _town.Order(new StartDuty(me.Id, DutyKind.Attack, foe.Id, new([])));
+        _town.Run(30);
+        var start = World.Get<Position>(me);
+        _town.Order(new GiveIn(_city));
+        _town.Run(200);
+        Assert.InRange(Aim.Apart(start, World.Get<Position>(me)), 0, 8_000);
+    }
+
+    [Fact]
+    public void To_pay_while_the_soldiers_gather_also_stops_our_attack()
+    {
+        Refuse();
+        _town.Until(() => Raid?.Stage == RaidStage.Gather, 4 * Day);
+        var foe = Target(SmallTown.At(50, 80));
+        var me = Fighter(SmallTown.At(40, 80), Good.Sword);
+        _town.Order(new StartDuty(me.Id, DutyKind.Attack, foe.Id, new([])));
+        _town.Run(5);
+        _town.Order(new GiveIn(_city));
+        _town.Run(400);
+        Assert.Equal(DutyKind.Defend, World.Get<Duty>(me).Kind);
+        Assert.DoesNotContain(World.All<Grievance>(), item => item.Component.Cause == GrievanceCause.Violence);
+    }
+
+    // In a network game, a blow can arrive some ticks after the peace.
+    [Fact]
+    public void A_blow_by_hand_after_the_peace_hurts_nobody()
+    {
+        Refuse();
+        _town.Until(() => Wars.IsOn(World, 0, _city), 4 * Day);
+        var at = SmallTown.At(50, 80);
+        var foe = Target(at);
+        var me = Fighter(at with { X = at.X - 1_000 }, Good.Sword);
+        World.Set(me, new Controlled());
+        _town.Order(new GiveIn(_city));
+        _town.Run(1);
+        var health = World.Get<Needs>(foe).Health;
+        World.Set(foe, new Controlled());
+        World.Set(foe, at);
+        _town.Order(new Perform(me.Id, Act.Strike(Attack.CutRight, at, foe)));
+        for (var i = 0; i < 12; i++)
         {
-            var person = _town.Settler(24, 50);
-            World.Set(person, place);
-            World.Set(person, new Hands(weapon, 1, Good.None));
-            return person;
+            World.Set(foe, at);
+            _town.Run(1);
         }
+        Assert.Equal(health, World.Get<Needs>(foe).Health);
+        Assert.DoesNotContain(World.All<Grievance>(), item => item.Component.Cause == GrievanceCause.Violence);
+    }
+
+    [Fact]
+    public void Somebody_who_made_good_the_wrong_in_another_way_does_not_pay_again()
+    {
+        Refuse();
+        _town.Until(() => Wars.IsOn(World, 0, _city), 4 * Day);
+        World.Set(_wrong, World.Get<Grievance>(_wrong) with { Talks = Talks.Settled, Points = 9 });
+        _town.Order(new GiveIn(_city));
+        _town.Run(1);
+        Assert.DoesNotContain(World.All<Agreement>(), item => item.Component.Owed > 0);
+        Assert.Null(Raid);
+    }
+
+    [Fact]
+    public void A_wrong_that_is_solved_ends_the_march()
+    {
+        Refuse();
+        _town.Until(() => Wars.IsOn(World, 0, _city), 4 * Day);
+        World.Set(_wrong, World.Get<Grievance>(_wrong) with { Talks = Talks.Settled, Points = 9 });
+        _town.Run(40);
+        Assert.False(Wars.IsOn(World, 0, _city));
+    }
+
+    [Fact]
+    public void People_who_defend_their_home_are_not_sent_away_with_a_raid()
+    {
+        Refuse();
+        World.Set(World.Create(), new Militia(_city));
+        var me = _town.Settler(80, 60);
+        World.Set(me, new Controlled());
+        for (var i = 0; i < Day; i += 20)
+        {
+            World.Set(me, new Aggressor(_city, World.Now));
+            for (var tick = 0; tick < 20; tick++)
+            {
+                World.Set(me, Needs.Fresh);
+                _town.Run(1);
+            }
+            Assert.Equal(RaidStage.Plan, Raid!.Stage);
+        }
+    }
+
+    // The longest way that a review measured is 347 m, with 2,047 ticks.
+    [Theory]
+    [InlineData(160_000)]
+    [InlineData(260_000)]
+    [InlineData(347_000)]
+    public void Soldiers_have_time_to_arrive_before_they_go_home(int apart)
+    {
+        var (last, gather) = RaidSystem.Times(apart);
+        var way = apart / 1_000 * 59 / 10;
+        Assert.True(last >= 100);
+        Assert.True(last + gather + way + 600 <= Clock.NightStart - 200);
+        Assert.True(gather + way >= 2_400);
     }
 
     [Fact]
@@ -163,9 +285,10 @@ public sealed class RaidTests
         _town.Until(() => Raid?.Stage == RaidStage.Gather, 4 * Day);
         foreach (var person in Soldiers)
         {
-            World.Set(person, World.Get<Needs>(person) with { Food = 400, Water = 400 });
+            World.Set(person, World.Get<Needs>(person) with { Food = 600, Water = 700 });
         }
         _town.Until(() => Raid?.Stage == RaidStage.March, 1_600);
+        Assert.All(Soldiers, person => Assert.True(World.Get<Needs>(person) is { Food: >= 600, Water: >= 800 }));
         while (Raid != null)
         {
             Assert.DoesNotContain(Soldiers, person => World.TryGet<Errand>(person, out var errand) && errand.Kind is ErrandKind.Eat or ErrandKind.Drink);

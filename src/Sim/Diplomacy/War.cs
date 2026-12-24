@@ -37,8 +37,6 @@ public static class Wars
             if ((war.First == a && war.Second == b) || (war.First == b && war.Second == a))
             {
                 world.Destroy(entity);
-                Duties.StopAttacks(world, a, b);
-                Duties.StopAttacks(world, b, a);
             }
         }
     }

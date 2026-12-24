@@ -99,7 +99,8 @@ public static class Raids
             return Refusal.Gone;
         }
         var subject = new Entity(known.Raid.Subject);
-        if (world.TryGet<Grievance>(subject, out var wrong))
+        // Somebody who made it good in another way does not pay again.
+        if (world.TryGet<Grievance>(subject, out var wrong) && Grievances.IsStanding(world, wrong) && wrong.Talks != Talks.Promised)
         {
             if (wrong.Cause == GrievanceCause.Building)
             {
@@ -129,6 +130,9 @@ public static class Raids
         {
             Duties.End(world, person);
         }
+        // Our people can attack the soldiers before the war begins. So it does not depend on the war.
+        Duties.StopAttacks(world, raid.Victim, raid.City);
+        Duties.StopAttacks(world, raid.City, raid.Victim);
         if (raid.Stage == RaidStage.Plan)
         {
             return;

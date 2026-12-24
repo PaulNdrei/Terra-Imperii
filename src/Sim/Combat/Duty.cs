@@ -130,7 +130,7 @@ internal static class Duties
     }
 
     /// <summary>
-    /// The war is over. Who attacked holds the own place now, and no blow or stone of the war comes after it. Else the city
+    /// The quarrel is over. Who attacked holds the own place now, and a stone in the air falls. Else the city
     /// would begin a new quarrel with no order of the player.
     /// </summary>
     public static void StopAttacks(World world, int city, int other)
@@ -140,12 +140,7 @@ internal static class Duties
             if (duty.Kind == DutyKind.Attack && Ownership.Of(world, new(duty.Target)) == other)
             {
                 world.Set(person, new Duty(DutyKind.Defend, 0, new([Cell.Of(world.Get<Position>(person))]), 0, world.Now, 0));
-            }
-        }
-        foreach (var (person, _) in Ownership.All<Fighter>(world, city))
-        {
-            if (world.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Strike)
-            {
+                // Else the way to the enemy goes on.
                 world.Remove<Doing>(person);
             }
         }

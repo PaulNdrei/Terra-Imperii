@@ -18,10 +18,27 @@ public sealed class RaidSystem : ISystem
     /// <summary>The soldiers begin the way home before the night.</summary>
     private const int GoHome = Clock.NightStart - 200;
 
-    /// <summary>A raid that begins later than this would have too little of the day.</summary>
-    private const int LastStart = 600;
+    /// <summary>The time at the other city that makes the way worth it.</summary>
+    private const int Visit = 800;
+    private const int LeastGather = 600;
+
+    /// <summary>With a shorter way than this, the gathering does not need to be shorter.</summary>
+    private const int NormalWay = 1_300;
     private const int MostDefenders = 4;
     private const int Alarm = 60_000;
+
+    /// <summary>
+    /// The last time of the day when a raid can begin, and how long it gathers. Far away, the soldiers leave earlier. The
+    /// player has the same time to answer, because the way is longer.
+    /// </summary>
+    /// <param name="apart">The way between the two cities as a straight line, in millimetres.</param>
+    internal static (int LastStart, int Gather) Times(int apart)
+    {
+        // Real ways around water and hills took up to 6 ticks for each metre.
+        var way = apart / 1_000 * 6;
+        var gather = Math.Clamp(GatherTime - (way - NormalWay), LeastGather, GatherTime);
+        return (Math.Max(5 * Interval, GoHome - gather - way - Visit), gather);
+    }
 
     public void Tick(World world)
     {
@@ -51,22 +68,24 @@ public sealed class RaidSystem : ISystem
         }
         var time = world.Now - raid.Since;
         var isOpen = world.TryGet<Grievance>(new(raid.Subject), out var wrong) && Grievances.IsStanding(world, wrong) && wrong.Talks != Talks.Promised;
+        var times = Times(Aim.Apart(Ownership.Middle(world, raid.City), Ownership.Middle(world, raid.Victim)));
         switch (raid.Stage)
         {
+            case RaidStage.Gather or RaidStage.March when !isOpen:
+                Raids.End(world, entity, raid, false);
+                break;
             case RaidStage.Plan:
                 if (!isOpen)
                 {
                     world.Destroy(entity);
                 }
-                else if (!Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) < LastStart)
+                // Who defends the own home does not go away.
+                else if (!Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) < times.LastStart && world.All<Militia>().All(item => item.Component.City != raid.City))
                 {
                     Gather(world, entity, raid);
                 }
                 break;
-            case RaidStage.Gather when !isOpen:
-                Raids.End(world, entity, raid, false);
-                break;
-            case RaidStage.Gather when time >= GatherTime:
+            case RaidStage.Gather when time >= times.Gather:
                 March(world, entity, raid);
                 break;
             case RaidStage.March:

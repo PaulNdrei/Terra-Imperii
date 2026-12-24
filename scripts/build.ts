@@ -1,15 +1,26 @@
 // `bun run build [--version X.Y.Z] [--only game|launcher]`: exports the game for this system and puts three files in `dist`:
 // the zip of the game, the launcher, and the license notices of both. An export for the other system runs on that system.
-import { mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+  copyFileSync,
+  existsSync,
+} from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
   assetName,
+  codeFolder,
   gameProgram,
   hostPlatform,
   launcherAsset,
   launcherProgram,
   licensesAsset,
+  programFolder,
   withVersion,
 } from "./lib/build-plan.ts";
 import { importAssets } from "./lib/import-assets.ts";
@@ -58,11 +69,26 @@ function exportGame(): void {
     writeFileSync(settings, original);
   }
   // Godot can end with code 0 after a failed C# build. The files show the truth.
-  const code = join(game, `data_Terra.Game_${hostPlatform === "linux" ? "linuxbsd" : hostPlatform}_x86_64`);
+  const code = join(game, codeFolder(hostPlatform));
   for (const file of [join(game, gameProgram(hostPlatform)), join(code, "Terra.Game.dll")]) {
     if (!existsSync(file)) throw new Error(`Godot did not export ${file}.`);
   }
+  if (hostPlatform === "macos") keepAppleSilicon();
   writeFileSync(join(game, licensesFile), licensesText(noticesOf(root, join(code, "Terra.Game.deps.json"))));
+}
+
+// Godot has only one template for macOS, for both processors of a Mac. Without the parts for Intel the download is much
+// smaller. This breaks the signature, and a Mac starts no program without one, so sign it again. "-" needs no certificate.
+function keepAppleSilicon(): void {
+  const app = join(game, gameProgram("macos"));
+  const folder = join(game, programFolder("macos"));
+  for (const name of readdirSync(folder)) {
+    const program = join(folder, name);
+    run(["lipo", program, "-thin", "arm64", "-output", `${program}.arm64`]);
+    renameSync(`${program}.arm64`, program);
+  }
+  rmSync(join(app, "Contents", "Resources", "data_Terra.Game_macos_x86_64"), { recursive: true });
+  run(["codesign", "--force", "--sign", "-", app]);
 }
 
 function zipGame(): void {
@@ -74,7 +100,7 @@ function zipGame(): void {
 
 function publishLauncher(): void {
   const out = join(dist, "launcher");
-  const runtime = hostPlatform === "windows" ? "win-x64" : "linux-x64";
+  const runtime = { windows: "win-x64", linux: "linux-x64", macos: "osx-arm64" }[hostPlatform];
   run([programPath("dotnet"), "publish", "src/Launcher", "-c", "Release", "-r", runtime, "-o", out]);
   copyFileSync(join(out, launcherProgram(hostPlatform)), join(dist, launcherAsset(hostPlatform)));
 }

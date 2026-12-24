@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { assetName, hostPlatform, launcherAsset, launcherProgram } from "./lib/build-plan.ts";
+import { assetName, hostPlatform, launcherAsset, launcherProgram, programFolder } from "./lib/build-plan.ts";
 import { leaksOf } from "./lib/capture-log.ts";
 import { licensesFile } from "./lib/licenses.ts";
 import { checksumsText, signChecksums } from "./lib/release-files.ts";
@@ -31,7 +31,10 @@ function makeRelease(version: string): void {
   const game = join(work, `game-${version}`);
   mkdirSync(folder, { recursive: true });
   cpSync(join(dist, "game"), game, { recursive: true });
-  writeFileSync(join(game, "override.cfg"), `[application]\nconfig/version="${version}"\n`);
+  writeFileSync(
+    join(game, programFolder(hostPlatform), "override.cfg"),
+    `[application]\nconfig/version="${version}"\n`,
+  );
   const zip = join(folder, assetName(hostPlatform));
   const command = windows
     ? [`${process.env["SystemRoot"]}\\System32\\tar.exe`, "-a", "-cf", zip, "*"]
@@ -91,6 +94,7 @@ function hasNotices(name: string): boolean {
     "Copyright (c) .NET Foundation and Contributors",
     "License notice for zlib",
     ...(windows ? ["MICROSOFT .NET LIBRARY"] : []),
+    ...(hostPlatform === "macos" ? ["MoltenVK"] : []),
   ].every((notice) => text.includes(notice));
 }
 

@@ -1,5 +1,5 @@
-// `bun run build [--version X.Y.Z] [--only game|launcher]`: exports the game for this system and puts two files in `dist`:
-// the zip of the game with its license notices, and the launcher. An export for the other system runs on that system.
+// `bun run build [--version X.Y.Z] [--only game|launcher]`: exports the game for this system and puts three files in `dist`:
+// the zip of the game, the launcher, and the license notices of both. An export for the other system runs on that system.
 import { mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -9,6 +9,7 @@ import {
   hostPlatform,
   launcherAsset,
   launcherProgram,
+  licensesAsset,
   withVersion,
 } from "./lib/build-plan.ts";
 import { importAssets } from "./lib/import-assets.ts";
@@ -85,6 +86,7 @@ if (values.only !== "launcher") {
   exportGame();
   rmSync(join(dist, assetName(hostPlatform)), { force: true });
   zipGame();
+  copyFileSync(join(game, licensesFile), join(dist, licensesAsset(hostPlatform)));
 }
 if (values.only !== "game") publishLauncher();
 console.log(`Built ${values.version} for ${hostPlatform} in ${dist}.`);

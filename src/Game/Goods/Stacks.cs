@@ -68,13 +68,13 @@ internal static class Stacks
         {
             yield break;
         }
-        var most = Most(GoodLooks.Of(Good.Wood), form);
+        var most = Most(GoodLooks.Wood, form);
         var side = Side(form) + (Post / 2) + 0.004f;
         for (var block = 0; block * most < amount; block++)
         {
             for (var i = 0; i < 4; i++)
             {
-                yield return (new((block * Length(GoodLooks.Of(Good.Wood), form)) + (i < 2 ? -0.62f : 0.62f), ((form.Layers - 1) * Rise(form)) + 0.36f, i % 2 == 0 ? -side : side), block);
+                yield return (new((block * Length(GoodLooks.Wood, form)) + (i < 2 ? -0.62f : 0.62f), ((form.Layers - 1) * Rise(form)) + 0.36f, i % 2 == 0 ? -side : side), block);
             }
         }
     }

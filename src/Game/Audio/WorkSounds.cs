@@ -1,5 +1,6 @@
 using Terra.Play.Hearing;
 using Terra.Sim.Actions;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 using GoodLooks = Terra.Game.Goods.GoodLooks;
 
@@ -64,9 +65,9 @@ public static class WorkSounds
     public static IReadOnlyList<Cue> Batch(Deed deed) => InBatch.GetValueOrDefault(deed, []);
 
     /// <summary>The one sound of a short action, when the hands meet the thing. It is null for all other work.</summary>
-    public static Sound? Touch(Deed deed, Good good) => deed switch
+    public static Sound? Touch(Deed deed, Good good, Civilization people) => deed switch
     {
-        Deed.Take or Deed.Put => good == Good.None ? null : GoodLooks.Of(good).Down,
+        Deed.Take or Deed.Put => good == Good.None ? null : GoodLooks.Of(good, people).Down,
         Deed.Drink => Sound.SmallSplash,
         Deed.Kindle => Sound.LogDown,
         _ => null,

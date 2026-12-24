@@ -246,7 +246,7 @@ public sealed class Handwork(World world, Texts texts, int person)
             return [];
         }
         var wanted = world.Ours<Building>().Select(item => item.Entity).Where(place => place != thing).ToArray();
-        return GoodKinds.All.Where(good => stock.Held[good] > 0 && (Storage.Offers(world, thing, good) || IsForSoldier(thing, good)) && (Hands.Load == Good.None || good == Good.Shield))
+        return GoodKinds.All.Where(good => stock.Held[good] > 0 && (Storage.Offers(world, thing, good) || IsForSoldier(thing, good)) && (Hands.Load == Good.None || GoodKinds.IsShield(good)))
             .OrderByDescending(good => _body.IsHungry && IsFood(good))
             .ThenByDescending(good => good == Good.Tool && _lacks is not null)
             .ThenByDescending(good => good != Good.Tool && wanted.Any(place => Storage.Wants(world, place, good) && Storage.Room(world, place, good) > 0))
@@ -375,7 +375,7 @@ public sealed class Handwork(World world, Texts texts, int person)
 
     private int Apart(Position to) => (int)(new Vector2(to.X - _at.X, to.Z - _at.Z).Length() / 1000);
 
-    private string MyTool() => Hands.HasShield ? Units(Good.Shield, 1) : texts[$"tool.{PersonWords.ToolOf(world, person)?.ToString() ?? "any"}"];
+    private string MyTool() => Hands.HasShield ? Units(Hands.Tool, 1) : texts[$"tool.{PersonWords.ToolOf(world, person)?.ToString() ?? "any"}"];
 
     private string Units(Good good, int amount) => texts[$"units.{good}", amount];
 

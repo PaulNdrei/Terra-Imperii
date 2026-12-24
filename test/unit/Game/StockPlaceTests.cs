@@ -34,7 +34,7 @@ public sealed class StockPlaceTests
         {
             foreach (var (good, most) in Limits(type, builders, isSite))
             {
-                Assert.True(StockPlaces.Of(rooms, good, isSite).Most(GoodLooks.Of(good, builders)) >= most, $"{most} {good} do not fit. Site: {isSite}.");
+                Assert.True(StockPlaces.Of(rooms, builders, good, isSite).Most(GoodLooks.Of(good, builders)) >= most, $"{most} {good} do not fit. Site: {isSite}.");
             }
         }
     }
@@ -97,7 +97,7 @@ public sealed class StockPlaceTests
 
     private static IEnumerable<(Good Good, Box Box)> Boxes(Rooms rooms, Civilization builders, Good good, int amount, bool isSite)
     {
-        var shelf = StockPlaces.Of(rooms, good, isSite);
+        var shelf = StockPlaces.Of(rooms, builders, good, isSite);
         var stack = shelf.OnGround ? shelf.Place.Translated(new(0, Skin, 0)) : shelf.Place;
         foreach (var unit in Stacks.Of(GoodLooks.Of(good, builders), amount, 5, shelf.Form))
         {

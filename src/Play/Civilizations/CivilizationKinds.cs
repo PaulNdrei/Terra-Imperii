@@ -1,3 +1,4 @@
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
@@ -20,6 +21,13 @@ public static class CivilizationKinds
         Civilization[] others = [.. offered.Where(other => other != people)];
         return others.Length == 0 ? people : others[number % (ulong)others.Length];
     }
+
+    /// <summary>The sentences that name grain, although each people has its own crop. The mill and its words are only for grain.</summary>
+    public static IReadOnlyList<string> CropWords { get; } =
+    [
+        "about.Farm", "goes.Harvest", "does.Harvest", "hand.Harvest", "hand.grows", "state.farm-ripe", "state.farm-grows",
+        "gain.Barn", "home.pantry.help", "top.food.help", "life.why.no-farm",
+    ];
 
     /// <summary>The definition as it is, with its gaps.</summary>
     public static CivilizationKind Of(Civilization civilization) => civilization switch
@@ -46,7 +54,12 @@ public static class CivilizationKinds
     }
 
     /// <summary>What it still lacks, such as "model.Mill". A road needs no model: the ground shows it.</summary>
-    public static IReadOnlyList<string> Gaps(Civilization civilization) => Gaps(Of(civilization), PeopleKinds.Of(civilization));
+    public static IReadOnlyList<string> Gaps(Civilization civilization) =>
+        [.. Gaps(Of(civilization), PeopleKinds.Of(civilization)), .. WordGaps(civilization, GoodKinds.CropOf(civilization))];
+
+    /// <summary>The words that a people still needs in some language, when its fields give another crop than grain.</summary>
+    public static IReadOnlyList<string> WordGaps(Civilization civilization, Good crop) => crop == Good.Grain ? []
+        : [.. CropWords.Select(key => $"{key}@{civilization}").Where(key => Texts.Languages.Any(language => !Texts.Load(language).Has(key))).Select(key => $"word.{key}")];
 
     public static IReadOnlyList<string> Gaps(CivilizationKind kind, PeopleKind people)
     {

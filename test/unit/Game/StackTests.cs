@@ -111,7 +111,7 @@ public sealed class StackTests
     {
         foreach (var good in GoodKinds.All)
         {
-            var look = GoodLooks.Of(good);
+            var look = GoodLooks.Of(good, Civilization.Rome);
             Assert.True(StockPlaces.Forms(good).Any(), $"{good} has no form in StockPlaces.");
             Assert.Equal(good == Good.Tool || GoodKinds.IsArm(good), look.Load == Load.None);
             Assert.True(look.Units <= GoodKinds.Of(good).MostInLoad, $"One piece of {good} is more than a load.");
@@ -125,8 +125,18 @@ public sealed class StackTests
                 Assert.InRange(sculpt.Points.Max(point => point.X) - sculpt.Points.Min(point => point.X), 0.1f, size.X * 1.15f);
             }
         }
-        Assert.NotSame(GoodLooks.Of(Good.Bread), GoodLooks.Of(Good.Bread, Civilization.Egypt));
-        Assert.Same(GoodLooks.Of(Good.Bread), GoodLooks.Of(Good.Bread, Civilization.Rome));
+        Assert.NotSame(GoodLooks.Of(Good.Bread, Civilization.Rome), GoodLooks.Of(Good.Bread, Civilization.Egypt));
+        Assert.Same(GoodLooks.Of(Good.Grain, Civilization.Rome), GoodLooks.Of(Good.Grain, Civilization.Egypt));
+    }
+
+    // The wall of the basket ends 0.335 from the middle, and the next basket begins at the height of the layer.
+    [Fact]
+    public void The_flat_bread_stays_in_its_basket_and_below_the_next_one()
+    {
+        var sculpt = new Sculpt();
+        GoodMeshes.FlatBread(sculpt);
+        Assert.All(sculpt.Points, point => Assert.InRange(new Vector2(point.X, point.Z).Length(), 0, 0.335f));
+        Assert.All(sculpt.Points, point => Assert.InRange(point.Y, 0.05f, GoodLooks.Of(Good.Bread, Civilization.Egypt).Size.Y));
     }
 
     private static List<Form> Forms(Good good, Civilization people) => [.. StockPlaces.Forms(good).Append(GoodLooks.Of(good, people).Loose).Distinct()];

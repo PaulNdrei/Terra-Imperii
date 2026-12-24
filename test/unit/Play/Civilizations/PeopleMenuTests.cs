@@ -58,6 +58,7 @@ public sealed class PeopleMenuTests
     {
         Assert.Equal(Amounts.Of((Good.Wood, 6)), BuildMenu.Missing(World, BuildingType.Hut));
         Assert.Equal("1 sack of grain and 1 jar of water → 5 loaves", BuildingWords.Recipe(World, Texts.Load("en"), MaizePeople.Kind.Of(BuildingType.Market)));
+        Assert.Equal("Makes bread", BuildingWords.Recipe(World, Texts.Load("en"), MaizePeople.Kind.Of(BuildingType.Farm) with { Gathers = Good.Bread }));
         var market = Construction.Found(World, Culture.Plan(World, BuildingType.Market, 20, 20, 0), true);
         var roman = _town.Building(BuildingType.Market, 40, 40);
         Assert.Equal((true, false), (Kind.Of(World, market.Id).HasJobs, Kind.Of(World, roman.Id).HasJobs));

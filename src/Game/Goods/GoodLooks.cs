@@ -113,11 +113,12 @@ internal static class GoodLooks
         [(Civilization.Egypt, Good.Bread)] = Basket(GoodMeshes.FlatBread),
     };
 
-    /// <summary>How this people makes the good.</summary>
-    public static GoodLook Of(Good good, Civilization people) => Own.TryGetValue((people, good), out var own) ? own : Of(good);
+    /// <summary>The log of a tree, before any people has it. All logs have this size, because the trunks break into them.</summary>
+    public static GoodLook Wood => Shared[Good.Wood];
 
-    public static GoodLook Of(Good good) => Shared.TryGetValue(good, out var look)
-        ? look
+    /// <summary>How this people makes the good. Always ask for the people, or its own row does nothing.</summary>
+    public static GoodLook Of(Good good, Civilization people) => Own.TryGetValue((people, good), out var own) ? own
+        : Shared.TryGetValue(good, out var look) ? look
         : throw new NotSupportedException($"{good} has no look. Give it a row in {nameof(GoodLooks)}.");
 
     /// <summary>A sack of any crop or meal.</summary>

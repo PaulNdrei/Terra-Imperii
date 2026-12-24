@@ -3,6 +3,7 @@ using Terra.Game.Play;
 using Terra.Play.Hearing;
 using Terra.Play.Time;
 using Terra.Sim.Actions;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 using Xunit;
 
@@ -16,7 +17,7 @@ public sealed class WorkSoundTests
     private static IEnumerable<Sound> SoundsOf(Deed deed) =>
     [
         .. WorkSounds.Strokes(deed).Concat(WorkSounds.Batch(deed)).Select(cue => cue.Sound),
-        .. GoodKinds.All.Select(good => WorkSounds.Touch(deed, good)).OfType<Sound>(),
+        .. GoodKinds.All.Select(good => WorkSounds.Touch(deed, good, Civilization.Rome)).OfType<Sound>(),
         .. TownEar.Of(deed) is { } place ? [WorkSounds.Places[place]] : Array.Empty<Sound>(),
         .. deed is Deed.Walk or Deed.Enter or Deed.Stride ? Enum.GetValues<Footing>().Select(WorkSounds.Of) : [],
     ];
@@ -74,7 +75,7 @@ public sealed class WorkSoundTests
     [Fact]
     public void Each_good_each_ground_and_each_place_has_its_sound()
     {
-        Assert.All(GoodKinds.All, good => Assert.NotNull(WorkSounds.Touch(Deed.Put, good)));
+        Assert.All(GoodKinds.All, good => Assert.NotNull(WorkSounds.Touch(Deed.Put, good, Civilization.Rome)));
         var grounds = Enum.GetValues<Footing>();
         Assert.Equal(grounds.Length, grounds.Select(WorkSounds.Of).Distinct().Count());
 

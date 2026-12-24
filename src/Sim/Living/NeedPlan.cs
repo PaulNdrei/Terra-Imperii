@@ -146,16 +146,25 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         {
             return null;
         }
-        if (hands.Load == Good.Clothes)
+        if (GoodKinds.Of(hands.Load).IsWorn)
         {
-            return new(ErrandKind.Dress, 0, 0, Good.Clothes, 1);
+            return new(ErrandKind.Dress, 0, 0, hands.Load, 1);
         }
         // Most cities have none for a long time, so the look at all of them comes once in a tick.
-        _clothed ??= [.. world.All<Stock>().Where(item => item.Component.Held[Good.Clothes] > 0).Select(item => Ownership.Of(world, item.Entity)),
-            .. world.All<Pile>().Where(item => item.Component.Good == Good.Clothes).Select(item => Ownership.Of(world, item.Entity))];
-        return _clothed.Contains(Ownership.Of(world, person)) && Find(person, Good.Clothes, Cell.Of(world.Get<Position>(person))) is { } source
-            ? Promise(person, new(ErrandKind.Dress, 0, source.Id, Good.Clothes, 1))
-            : null;
+        _clothed ??= [.. world.All<Stock>().Where(item => GoodKinds.Worn.Any(good => item.Component.Held[good] > 0)).Select(item => Ownership.Of(world, item.Entity)),
+            .. world.All<Pile>().Where(item => GoodKinds.Of(item.Component.Good).IsWorn).Select(item => Ownership.Of(world, item.Entity))];
+        if (!_clothed.Contains(Ownership.Of(world, person)))
+        {
+            return null;
+        }
+        foreach (var good in GoodKinds.Worn)
+        {
+            if (Find(person, good, Cell.Of(world.Get<Position>(person))) is { } source)
+            {
+                return Promise(person, new(ErrandKind.Dress, 0, source.Id, good, 1));
+            }
+        }
+        return null;
     }
 
     private Errand Promise(Entity person, Errand errand)

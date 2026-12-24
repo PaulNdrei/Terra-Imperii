@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 
@@ -78,11 +79,12 @@ internal static class StockPlaces
         _ => [],
     };
 
-    public static Shelf Of(Rooms rooms, Good good, bool isSite)
+    /// <param name="builders">The people who built it. Their own look of a good can have another pile.</param>
+    public static Shelf Of(Rooms rooms, Civilization builders, Good good, bool isSite)
     {
         if (isSite)
         {
-            return Site(rooms, good);
+            return Site(rooms, builders, good);
         }
         if (rooms.Type == BuildingType.Store)
         {
@@ -102,7 +104,7 @@ internal static class StockPlaces
             };
             return new(place, HomeWood, 1, true);
         }
-        return Inside(rooms, good);
+        return Inside(rooms, builders, good);
     }
 
     // Wood and stone are too heavy for the floor. They stand in the strips beside the walls, inside the own site. The
@@ -134,7 +136,7 @@ internal static class StockPlaces
     };
 
     // At the front, where the carriers come from and where no rope is. The stones lie beside the wood.
-    private static Shelf Site(Rooms rooms, Good good)
+    private static Shelf Site(Rooms rooms, Civilization builders, Good good)
     {
         // The scaffold of the bakery stands at the right, and the well fills its whole site.
         var (left, front) = rooms.Model switch
@@ -147,11 +149,11 @@ internal static class StockPlaces
         };
         var ground = rooms.Ground;
         var x = good == Good.Stone ? Mathf.Max(ground.End.X - 4.05f, ground.Position.X + 1.2f) : ground.End.X - 1.4f;
-        return new(At(x - left, 0, ground.End.Y + front, 0), good == Good.Stone ? SiteStone : GoodLooks.Of(good).Loose, 1, true);
+        return new(At(x - left, 0, ground.End.Y + front, 0), good == Good.Stone ? SiteStone : GoodLooks.Of(good, builders).Loose, 1, true);
     }
 
     // These places are in the space of the model, so they stay between its things when the model has another size.
-    private static Shelf Inside(Rooms rooms, Good good)
+    private static Shelf Inside(Rooms rooms, Civilization builders, Good good)
     {
         var (x, y, z, turn, form) = (rooms.Model, good) switch
         {
@@ -186,7 +188,7 @@ internal static class StockPlaces
             ("egypt/bakery", Good.Flour) => (-3.91f, 0.1f, -2.36f, 0, FourPieces),
             ("egypt/bakery", Good.Water) => (-2.23f, 0.1f, -2.46f, 0, FourPieces),
             ("egypt/bakery", Good.Bread) => (-4.41f, 0.1f, 1.7f, 0, BakeryBread),
-            _ => (0, float.NaN, 0, 0, GoodLooks.Of(good).Loose),
+            _ => (0, float.NaN, 0, 0, GoodLooks.Of(good, builders).Loose),
         };
         return new(float.IsNaN(y) ? At(rooms.Store.X, rooms.Store.Y, rooms.Store.Z, 0) : new(new Basis(Vector3.Up, turn), rooms.Fit * new Vector3(x, y, z)), form, 1, false);
     }

@@ -96,15 +96,15 @@ To add a choice:
 
 ## Add a good
 
-The rules read a good only from its row, and a test names each place that is missing on the screen.
+The rules read a good from its row, and a test names each place that is missing. A rule about one special thing still names it, such as the fire and its wood.
 
-1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the weight, the price, how much it feeds, the mood of the meal, how homes keep it, and which peoples grow it. `test/unit/Goods` adds such a row and plays with it.
+1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the weight, the price, how much it feeds, the mood of the meal, how homes keep it, which peoples grow it, and if people wear it or fight with it. A meal with a new mood needs a `MoodCause` in `Sim/Moods/Mood.cs` and its `mood.*` words. A weapon needs its numbers in `Sim/Combat/Weapons.cs`. `test/unit/Goods` adds such a row and plays with it.
 2. `Sim/Saves/SaveSteps.cs`: an empty step. Read `src/Sim/AGENTS.md`.
 3. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`, and `life.chart.*` for food. A people can have another word, such as `good.Bread@Egypt`.
 4. `Game/Goods/GoodLooks.cs`: its row, with the form, the pile, the load of a person, the sound and the picture of the buttons. A people can have its own row.
 5. `Game/Goods/StockPlaces.cs`: its forms, and its place in each model that keeps it.
 
-A people whose crop is not grain also needs its own way to bread. The mill takes only grain (`Sim/Buildings/BuildingKinds.cs`).
+A people whose crop is not grain also needs its own words for the sentences that name grain, such as `about.Farm@Egypt`. `CivilizationKinds.CropWords` lists them, and each missing one is a gap of that people. It also needs its own way to bread. The mill takes only grain (`Sim/Buildings/BuildingKinds.cs`).
 
 ## Add a civilization
 

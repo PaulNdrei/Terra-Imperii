@@ -41,7 +41,7 @@ internal sealed partial class GoodsView : Node3D
             AddChild(new MultiMeshInstance3D { Multimesh = _many[look], MaterialOverride = paints.Solid });
         }
         AddChild(new MultiMeshInstance3D { Multimesh = _manyPosts, MaterialOverride = paints.Solid });
-        var one = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodLooks.Of(Good.Wood).Mesh, InstanceCount = 1 };
+        var one = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodLooks.Wood.Mesh, InstanceCount = 1 };
         AddChild(new WarmUp(
             new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fading },
             new MultiMeshInstance3D { Multimesh = one, MaterialOverride = paints.Fading }));
@@ -77,7 +77,7 @@ internal sealed partial class GoodsView : Node3D
                 var builders = _world.Get<Building>(entity).Builders;
                 foreach (var good in GoodKinds.All.Where(good => stock.Held[good] > 0))
                 {
-                    var shelf = StockPlaces.Of(view.Model.Rooms, good, _world.Has<Site>(entity));
+                    var shelf = StockPlaces.Of(view.Model.Rooms, builders, good, _world.Has<Site>(entity));
                     var look = GoodLooks.Of(good, builders);
                     var amount = Math.Min(stock.Held[good], shelf.Most(look));
                     if (shelf.OnGround)

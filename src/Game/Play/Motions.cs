@@ -4,6 +4,7 @@ using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using SimWorld = Terra.Sim.Core.World;
@@ -71,5 +72,5 @@ internal static class Motions
     private static Deed? DeedOf(SimWorld world, Entity person) => world.TryGet<Doing>(person, out var doing) ? doing.Act.Deed : null;
 
     /// <summary>What the arms carry.</summary>
-    public static Load LoadOf(Good good) => good == Good.None ? Load.None : GoodLooks.Of(good).Load;
+    public static Load LoadOf(Good good, Civilization people) => good == Good.None ? Load.None : GoodLooks.Of(good, people).Load;
 }

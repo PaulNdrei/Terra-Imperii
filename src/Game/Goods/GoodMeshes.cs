@@ -159,7 +159,7 @@ internal static class GoodMeshes
         {
             float Any(int kind) => SoftNoise.Hash(i, 6, 350 + kind) - 0.5f;
             var lean = new Basis(Vector3.Up, Any(0) * 0.12f) * new Basis(Vector3.Back, 0.95f) * new Basis(Vector3.Up, Any(1) * Mathf.Tau);
-            Flatbread(sculpt, new(lean, new((i - 2.5f) * 0.078f, 0.27f + (Any(2) * 0.03f), Any(3) * 0.05f)));
+            Flatbread(sculpt, new(lean, new((i - 2.5f) * 0.065f, 0.24f + (Any(2) * 0.02f), Any(3) * 0.04f)));
         }
     }
 
@@ -167,7 +167,7 @@ internal static class GoodMeshes
     private static void Flatbread(Sculpt sculpt, Transform3D at)
     {
         const int sides = 14;
-        (float Wide, float High, Color Paint)[] rings = [(0.2f, 0, Baked.Darkened(0.25f)), (0.225f, 0.018f, Baked), (0.17f, 0.042f, Flat), (0.08f, 0.04f, Flat.Lightened(0.12f))];
+        (float Wide, float High, Color Paint)[] rings = [(0.17f, 0, Baked.Darkened(0.25f)), (0.19f, 0.018f, Baked), (0.145f, 0.042f, Flat), (0.07f, 0.04f, Flat.Lightened(0.12f))];
         var all = rings.Select((ring, high) => Enumerable.Range(0, sides).Select(i =>
         {
             var way = Vector3.Right.Rotated(Vector3.Up, -Mathf.Tau * i / sides);

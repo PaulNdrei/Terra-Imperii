@@ -159,6 +159,14 @@ public static class GoodKinds
 
     public static ImmutableArray<Good> Traded { get; } = [.. All.Where(good => Of(good).IsTraded)];
 
+    /// <summary>What a person can put on.</summary>
+    public static ImmutableArray<Good> Worn { get; } = [.. All.Where(good => Of(good).IsWorn)];
+
+    /// <summary>The weapons, the best one first: the order of the names.</summary>
+    public static ImmutableArray<Good> Weapons { get; } = [.. All.Where(IsWeapon)];
+
+    public static ImmutableArray<Good> Shields { get; } = [.. All.Where(IsShield)];
+
     public static GoodKind Of(Good good) => Kinds[(int)good];
 
     /// <summary>What the farms of a people grow.</summary>
@@ -184,4 +192,7 @@ public static class GoodKinds
     public static bool IsArm(Good good) => Of(good).Arm != Arm.None;
 
     public static bool IsWeapon(Good good) => Of(good).Arm == Arm.Weapon;
+
+    /// <summary>It takes the place of the tool in the hand.</summary>
+    public static bool IsShield(Good good) => Of(good).Arm == Arm.Shield;
 }

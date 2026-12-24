@@ -31,8 +31,8 @@ public sealed partial class LandView : Node3D
     /// <summary>The strength of the winter now, from 0 to 1. Some trees lose their leaves with it.</summary>
     public Func<float> Winter { get; init; } = () => 0;
 
-    /// <summary>The strength of the autumn now, from 0 to 1. Some trees have golden leaves.</summary>
-    public Func<float> Autumn { get; init; } = () => 0;
+    /// <summary>The gold of the leaves that fall, now, from 0 to 1.</summary>
+    public Func<float> Gilded { get; init; } = () => 0;
 
     /// <summary>The length of each side of the map, in metres.</summary>
     public float MapSize => _relief.MapSize;
@@ -142,13 +142,14 @@ public sealed partial class LandView : Node3D
         TerrainMesh.Build(this, _relief, ground);
         var water = Material("water");
         AddChild(new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
-        var (foliage, changing, stone) = (Material("foliage"), Material("changing_foliage"), Material("stone"));
+        var (foliage, changing, thinning, stone) = (Material("foliage"), Material("changing_foliage"), Material("thinning_foliage"), Material("stone"));
         var watch = new DetailWatch();
         AddChild(watch);
-        AddChild(new WarmUp(Scatter.Make(SmallMeshes.Bush(3), changing, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off)));
+        AddChild(new WarmUp([.. ((ShaderMaterial[])[changing, thinning]).Select(paint =>
+            Scatter.Make(SmallMeshes.Bush(3), paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off))]));
         _cover = new GroundCover(_relief, _trees, country, [ground, grass, water], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")), _textures.FlowWays);
         AddChild(_cover);
-        var forest = Forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, country) { Winter = Winter };
+        var forest = Forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, thinning, country) { Winter = Winter };
         forest.Changed += () =>
         {
             (_trees, _treesByPlace, _treesById) = (forest.Trees, null, null);

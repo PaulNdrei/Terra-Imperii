@@ -1,12 +1,9 @@
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
 
-// Every animal. The code gives the place and four numbers, and this shader moves the wings, the legs and the head.
-// The numbers: the time of the movement, its strength, how much a wing is folded or a head is down, and the bend.
+// Birds, fish and dolphins. The code gives the place and four numbers: the time of the movement, its strength, how much
+// a wing is folded, and the bend.
 #include "res://Land/common.gdshaderinc"
-
-// The place where the neck starts.
-uniform vec3 neck;
 
 varying vec3 place;
 varying float cloud;
@@ -24,16 +21,6 @@ void vertex() {
 		VERTEX.y += reach * sin(angle);
 		// A closed wing lies along the body.
 		VERTEX = mix(VERTEX, vec3(side * reach * 0.22, VERTEX.y * 0.4, VERTEX.z * 0.7 + UV.x * reach * 0.75), fold);
-	} else if (UV.y > 0.5) {
-		float angle = fold * 1.75;
-		vec3 from = VERTEX - neck;
-		VERTEX = neck + vec3(from.x, from.y * cos(angle) + from.z * sin(angle), from.z * cos(angle) - from.y * sin(angle));
-	} else if (UV.y > 0.2) {
-		// The legs that are across from each other move together.
-		float side = sign(VERTEX.x * VERTEX.z);
-		float down = max(neck.y * 0.86 - VERTEX.y, 0.0);
-		VERTEX.z += sin(beat + side * 1.571) * down * 0.62 * strength;
-		VERTEX.y += max(cos(beat + side * 1.571), 0.0) * down * 0.16 * strength;
 	}
 	VERTEX.y -= VERTEX.z * VERTEX.z * bend;
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

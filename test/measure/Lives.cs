@@ -8,6 +8,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -25,29 +26,34 @@ internal static class Lives
     /// <summary>The first year shows a village. The wood of a city is only interesting after it.</summary>
     private const int Beginning = Calendar.TicksPerYear;
 
-    public static void Print(int seeds, int years, bool hasAll)
+    public static void Print(int seeds, int years, bool hasAll, Effort wood)
     {
         Console.WriteLine($"{seeds} cities, {years} years. The numbers of the people are sums, and the others are means of all cities.");
         Console.WriteLine();
-        Console.WriteLine("| Player | City | People | Came | Born | Left | Hunger | Thirst | Cold | Most logs | Mean logs | Oldest pile, days | Days with little food, % | Farmers then, % |");
-        Console.WriteLine("| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
+        Console.WriteLine("| Player | City | People | Came | Born | Left | Hunger | Thirst | Cold | Most logs | Mean logs | Oldest pile, days | Oldest of all | Days with little food, % | Farmers then, % |");
+        Console.WriteLine("| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
         foreach (var isGood in (bool[])[true, false])
         {
-            var lives = Enumerable.Range(1, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years, isGood)).ToArray();
+            var lives = Enumerable.Range(1, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years, isGood, wood)).ToArray();
             var player = isGood ? "good" : "careless";
             Row(player, "own", [.. lives.Select(item => item.Own)]);
             Row(player, "neighbor", [.. lives.Where(item => item.Other != null).Select(item => item.Other!)]);
             for (var i = 0; hasAll && i < lives.Length; i++)
             {
                 Row(player, $"seed {i + 1}", [lives[i].Own]);
+                Row(player, $"neighbor {i + 1}", lives[i].Other is { } other ? [other] : []);
             }
         }
     }
 
-    private static (Life Own, Life? Other) Play(ulong seed, int years, bool isGood)
+    private static (Life Own, Life? Other) Play(ulong seed, int years, bool isGood, Effort wood)
     {
         var world = NewGame.Create(seed, GameRules.Systems(), hasNeighbor: true);
         var player = new Player(isGood);
+        if (wood != Effort.Normal)
+        {
+            OrderSystem.Give(world, new ChooseEffort(BuildingType.WoodCamp, wood));
+        }
         var own = new Life(Ownership.FirstCity);
         var other = world.All<City>().Select(item => new Life(item.Entity.Id)).FirstOrDefault();
         while (world.Now < (long)years * Calendar.TicksPerYear)
@@ -70,7 +76,7 @@ internal static class Lives
         var places = lives.Sum(life => life.FarmPlaces);
         Console.WriteLine($"| {player} | {city} | {lives.Sum(life => life.People)} | {Sum(log => log.Arrived)} | {Sum(log => log.Born)} | {Sum(log => log.Left)} | "
             + $"{Sum(log => log.DiedOfHunger)} | {Sum(log => log.DiedOfThirst)} | {Sum(log => log.DiedOfCold)} | {Mean(life => life.MostLogs)} | {Mean(life => life.MeanLogs)} | "
-            + $"{Mean(life => life.OldestPile / (double)Calendar.TicksPerDay, "0.0")} | {Mean(life => life.HungryShare)} | {(places == 0 ? "" : $"{lives.Sum(life => life.Farmers) * 100 / places}")} |");
+            + $"{Mean(life => life.OldestPile / (double)Calendar.TicksPerDay, "0.0")} | {lives.Select(life => life.OldestPile / (double)Calendar.TicksPerDay).DefaultIfEmpty(0).Max().ToString("0.0", CultureInfo.InvariantCulture)} | {Mean(life => life.HungryShare)} | {(places == 0 ? "" : $"{lives.Sum(life => life.Farmers) * 100 / places}")} |");
     }
 
     /// <summary>What the program saw of one city.</summary>

@@ -20,7 +20,7 @@ internal sealed class Woods(Ways ways)
     /// <summary>For each camp, a tree that was near enough. It changes only the time of an answer, and never the answer.</summary>
     private readonly Dictionary<int, Entity> _known = [];
 
-    /// <summary>A tree is still near enough. No tree grows again, so a camp without one needs another place.</summary>
+    /// <summary>A tree is still near enough. A new tree needs years, so a camp without one needs another place.</summary>
     public bool HasTree(World world, Entity camp)
     {
         var door = world.Get<Building>(camp).Entrance;

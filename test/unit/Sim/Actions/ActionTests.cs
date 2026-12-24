@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -27,11 +28,12 @@ public sealed class ActionTests
         town.Do(me, Act.Take(camp, Good.Tool, 1));
         town.Do(me, Act.WalkTo(tree));
         town.Do(me, Act.Work(Deed.Chop, tree));
+        town.Run(Falling.Ticks);
         var pile = town.World.All<Pile>().Single().Entity;
+        town.Do(me, Act.WalkTo(pile));
         // An axe in one hand leaves no room for a log, which needs two.
         Assert.Equal(Refusal.HandsFull, ActionRules.Check(town.World, me, Act.Take(pile, Good.Wood, 1)));
         town.Do(me, Act.Drop(Good.Tool, 1));
-        town.Do(me, Act.WalkTo(pile));
         town.Do(me, Act.Take(pile, Good.Wood, 1));
         town.Do(me, Act.WalkTo(store));
         town.Do(me, Act.Put(store, Good.Wood, 1));

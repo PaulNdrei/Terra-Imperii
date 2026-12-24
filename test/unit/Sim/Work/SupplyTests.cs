@@ -5,9 +5,12 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Civilizations;
 using Terra.Sim.Tests.Living;
@@ -222,24 +225,103 @@ public sealed class SupplyTests
         Assert.False(town.World.Has<Pile>(far));
     }
 
-    // The town of the report had 80 to 97 people, 815 spare logs and almost empty stores.
+    // The town of the report had 80 to 97 people, 815 spare logs in the open field and almost empty stores.
     [Fact]
-    public void A_town_of_ninety_people_fills_its_empty_shelves_and_keeps_few_spare_logs()
+    public void A_town_of_ninety_people_carries_its_mountain_of_logs_home_and_cuts_no_more()
+    {
+        var world = GrownCity.Create(90);
+        var city = Ownership.FirstCity;
+        foreach (var (entity, stock) in Ownership.All<Stock>(world, city))
+        {
+            world.Set(entity, new Stock(stock.Held.With(Good.Wood, -stock.Held[Good.Wood])));
+        }
+        var door = Ownership.All<Building>(world, city).First(item => item.Component.Type == BuildingType.WoodCamp).Component.Entrance;
+        var ways = new Ways();
+        for (var i = 0; Supply.Spare(world, city, Good.Wood) < 815; i++)
+        {
+            var cell = new Cell(door.C - 30 + (i % 20 * 3), door.R - 30 + (i / 20 * 3));
+            if (ways.CanReach(world, door, cell) && !world.All<Building>().Any(item => item.Component.Covers(cell)))
+            {
+                Piles.Drop(world, cell.Center, Good.Wood, 4, city);
+            }
+        }
+        var start = Supply.Spare(world, city, Good.Wood);
+        for (var i = 0; i < Day; i++)
+        {
+            world.Tick();
+            // Only a site can ask for a tree less.
+            Assert.DoesNotContain(Ownership.All<Errand>(world, city), item => item.Component.Kind == ErrandKind.Chop && !world.Has<Felling>(new(item.Component.To)) && world.Has<Tree>(new(item.Component.To)));
+        }
+        Assert.True(Supply.Spare(world, city, Good.Wood) <= start);
+        var stores = Ownership.All<Building>(world, city).Where(item => Storage.IsStore(world, item.Entity)).ToArray();
+        Assert.All(stores, store => Assert.InRange(Storage.Room(world, store.Entity, Good.Wood), 0, 10));
+    }
+
+    [Fact]
+    public void A_town_of_ninety_people_without_wood_cuts_what_it_needs_and_leaves_no_pile_for_two_days()
     {
         var world = GrownCity.Create(90);
         foreach (var (entity, stock) in Ownership.All<Stock>(world, Ownership.FirstCity))
         {
             world.Set(entity, new Stock(stock.Held.With(Good.Wood, -stock.Held[Good.Wood])));
         }
-        var most = 0;
-        for (var i = 0; i < 2 * Day; i++)
+        var (most, oldest) = (0, 0L);
+        for (var i = 0; i < 3 * Day; i++)
         {
             world.Tick();
-            most = i % 100 == 0 ? Math.Max(most, Supply.Spare(world, Ownership.FirstCity, Good.Wood)) : most;
+            if (i % 100 == 0)
+            {
+                most = Math.Max(most, Supply.Spare(world, Ownership.FirstCity, Good.Wood));
+                oldest = Math.Max(oldest, Ownership.All<Pile>(world, Ownership.FirstCity).Select(item => world.Now - item.Component.Since).DefaultIfEmpty(0).Max());
+            }
         }
         Assert.InRange(most, 100, 150);
-        var waits = Ownership.All<Pile>(world, Ownership.FirstCity).Select(item => world.Now - item.Component.Since).DefaultIfEmpty(0).Max();
-        Assert.InRange(waits, 0, Day);
+        Assert.InRange(oldest, 1, 2 * Day);
+    }
+
+    [Fact]
+    public void Less_wood_means_fewer_logs_to_build_with_and_never_a_cold_home()
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 10, 10);
+        town.Order(new ChooseEffort(BuildingType.WoodCamp, Effort.Less));
+        town.Run(1);
+        void AddHomes(int count, int row)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                town.World.Set(town.Building(BuildingType.Hut, 5 + (i * 6), row), new Household(4, false, 0, false, false));
+            }
+        }
+        SupplyLevel With(int logs)
+        {
+            town.World.Set(store, new Stock(Amounts.Of((Good.Wood, logs))));
+            return Supply.Of(town.World, Ownership.FirstCity, BuildingType.WoodCamp);
+        }
+        AddHomes(10, 20);
+        Assert.Equal(SupplyLevel.Fine, With(60));
+        Assert.Equal(Effort.Less, Supply.EffortNow(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
+        _ = With(49);
+        Assert.Equal(Effort.Normal, Supply.EffortNow(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
+        Assert.Equal(SupplyLevel.Plenty, With(70));
+
+        // A full shelf is no excuse in autumn, while the homes still miss logs.
+        while (Clock.SeasonOf(town.World.Now) != Season.Autumn)
+        {
+            town.World.Tick();
+        }
+        AddHomes(10, 30);
+        AddHomes(10, 40);
+        Assert.Equal(SupplyLevel.Low, With(Storage.Limit(town.World, store, Good.Wood)));
+    }
+
+    [Fact]
+    public void The_logs_of_a_tree_that_falls_count_already()
+    {
+        var (town, _, _) = Forest(37);
+        Assert.Equal(SupplyLevel.Fine, Supply.Of(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
+        Fells.Start(town.World, town.World.All<Tree>()[0].Entity, SmallTown.At(38, 45), Ownership.FirstCity);
+        Assert.Equal(SupplyLevel.Plenty, Supply.Of(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
     }
 
     // They have no mill and no bakery. The cooks of the market make the food, so they come with the farmers before the wood.

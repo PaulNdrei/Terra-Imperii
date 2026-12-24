@@ -1,7 +1,9 @@
 using Terra.Play.History;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -41,7 +43,11 @@ public sealed class EffortWordTests
     {
         var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 45));
         var camp = _town.Building(BuildingType.WoodCamp, 40, 40);
+        Assert.Equal("The city has enough wood", BuildingWords.State(_town.World, English, camp.Id));
+        var cutter = _town.Person(41, 47);
+        _town.World.Set(cutter, new Job(camp.Id, true));
         Assert.Equal("The city has enough wood. The people help to carry", BuildingWords.State(_town.World, English, camp.Id));
+        _town.World.Destroy(cutter);
         Assert.Empty(Lines());
         Assert.Equal(Level.Good, LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single().Level);
 
@@ -53,6 +59,52 @@ public sealed class EffortWordTests
         Assert.Equal(["Wood camp: nobody works here"], Lines());
         var row = LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single();
         Assert.Equal((Level.Bad, BuildingType.WoodCamp), (row.Level, row.Work));
+    }
+
+    [Fact]
+    public void A_place_of_food_that_nobody_needs_is_no_problem()
+    {
+        var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Bread, 80));
+        var bakery = _town.Building(BuildingType.Bakery, 40, 40);
+        var well = _town.Building(BuildingType.Well, 50, 40);
+        _town.World.Set(_town.Person(10, 10), Needs.Fresh);
+        Assert.Equal("The city has enough food", BuildingWords.State(_town.World, English, bakery.Id));
+        Assert.Equal("Nobody needs more of this work now", BuildingWords.State(_town.World, English, well.Id));
+        Assert.Equal(0, EffortWords.OpenJobs(_town.World, bakery));
+        Assert.DoesNotContain(Lines(), line => line.Contains("nobody works here", StringComparison.Ordinal));
+
+        _town.World.Set(store, new Stock(Amounts.Empty));
+        Assert.Contains("Bakery: nobody works here", Lines());
+    }
+
+    [Fact]
+    public void An_empty_farm_is_a_problem_only_while_something_grows()
+    {
+        var farm = _town.Farm(20, 20, 30);
+        Assert.Equal(["Farm: nobody works here"], Lines());
+        while (!Clock.IsWinter(_town.World.Now))
+        {
+            _town.World.Tick();
+        }
+        Assert.Equal("The field sleeps until spring", BuildingWords.State(_town.World, English, farm.Id));
+        Assert.Equal(0, EffortWords.OpenJobs(_town.World, farm));
+        Assert.Empty(Lines());
+        Assert.Equal(Level.Good, LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single().Level);
+    }
+
+    [Fact]
+    public void An_empty_camp_with_no_trees_asks_for_trees_and_not_for_people()
+    {
+        var camp = _town.Building(BuildingType.WoodCamp, 40, 40);
+        Assert.Equal(["Wood camp: nobody works here"], Lines());
+        _town.World.Set(_town.World.Create(), new RuleNotice(NoticeKind.NoTrees, Severity.Warning, SmallTown.At(9, 9), camp.Id, 1, 0, 0));
+        Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, camp.Id));
+        Assert.Equal(["The wood camp has no trees near it. Build another one beside a forest"], Lines());
+        Assert.Equal(0, EffortWords.OpenJobs(_town.World, camp));
+
+        // The notice names one camp. With a second empty camp and one that has no trees, one still waits for people.
+        _town.Building(BuildingType.WoodCamp, 60, 40);
+        Assert.Contains("Wood camp: nobody works here", Lines());
     }
 
     [Fact]
@@ -88,7 +140,7 @@ public sealed class EffortWordTests
     public void The_help_names_the_stock_only_where_the_choice_changes_one()
     {
         Assert.EndsWith("The city keeps twice as much stone.", EffortWords.Help(English, BuildingType.Quarry, Effort.More));
-        Assert.EndsWith("The city keeps half as much wood.", EffortWords.Help(English, BuildingType.WoodCamp, Effort.Less));
+        Assert.EndsWith("The city keeps fewer logs to build with. The homes always get theirs.", EffortWords.Help(English, BuildingType.WoodCamp, Effort.Less));
         Assert.Equal(English["effort.More.help"], EffortWords.Help(English, BuildingType.Farm, Effort.More));
         Assert.Equal(English["effort.Normal.help"], EffortWords.Help(English, BuildingType.WoodCamp, Effort.Normal));
     }

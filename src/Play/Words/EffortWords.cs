@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
 
@@ -25,7 +26,9 @@ public static class EffortWords
     public static string Help(Texts texts, BuildingType type, Effort effort)
     {
         var help = texts[$"effort.{effort}.help"];
-        return Made(type) is { } good && effort != Effort.Normal ? $"{help} {texts[$"effort.{effort}.stock", texts[$"good.{good}"]]}" : help;
+        return Made(type) is not { } good || effort == Effort.Normal ? help
+            : good == Good.Wood && effort == Effort.Less ? $"{help} {texts["effort.Less.wood"]}"
+            : $"{help} {texts[$"effort.{effort}.stock", texts[$"good.{good}"]]}";
     }
 
     /// <summary>
@@ -39,8 +42,8 @@ public static class EffortWords
     public static int OpenJobs(World world, Entity workplace)
     {
         var building = world.Get<Building>(workplace);
-        var jobs = Efforts.Of(world, Ownership.FirstCity, building.Type) == Effort.Less ? Math.Min(1, building.Kind.Jobs) : building.Kind.Jobs;
-        return Enough(world, building.Type) is null ? Math.Max(0, jobs - HireSystem.Workers(world, workplace).Count) : 0;
+        var jobs = Supply.EffortNow(world, Ownership.FirstCity, building.Type) == Effort.Less ? Math.Min(1, building.Kind.Jobs) : building.Kind.Jobs;
+        return IsNeeded(world, workplace) ? Math.Max(0, jobs - HireSystem.Workers(world, workplace).Count) : 0;
     }
 
     /// <summary>A workplace with nobody, although the city could use its work.</summary>
@@ -48,14 +51,38 @@ public static class EffortWords
     {
         var building = world.Get<Building>(workplace);
         return building.Kind.Jobs > 0 && Storage.IsReady(world, workplace) && HireSystem.Workers(world, workplace).Count == 0
-            && Enough(world, building.Type) is null;
+            && IsNeeded(world, workplace);
     }
+
+    /// <summary>Why it is fine that nobody works in this place now, or null when it has people or lacks them.</summary>
+    internal static string? WhyEmpty(World world, Texts texts, Entity workplace)
+    {
+        if (HireSystem.Workers(world, workplace).Count > 0 || IsNeeded(world, workplace))
+        {
+            return null;
+        }
+        var type = world.Get<Building>(workplace).Type;
+        return Enough(world, type) is { } good ? texts["state.enough", texts[$"good.{good}"]]
+            : HasNoTrees(world, workplace) ? texts["state.no-trees"]
+            : type == BuildingType.Farm && !Supply.HasFieldWork(world, workplace) ? texts["state.farm-winter"]
+            : Supply.MakesFood(world, Ownership.FirstCity, type) ? texts["state.enough-food"]
+            : texts["state.not-needed"];
+    }
+
+    private static bool IsNeeded(World world, Entity workplace) => Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace);
+
+    // The notice names one camp and counts the others. People go to a camp with trees first, so the empty camps are the
+    // ones without trees, as long as the notice counts so many.
+    private static bool HasNoTrees(World world, Entity camp) =>
+        world.Get<Building>(camp).Type == BuildingType.WoodCamp && RuleNotices.Find(world, NoticeKind.NoTrees) is { } notice
+        && (notice.Place == camp.Id || world.Ours<Building>().Count(item => item.Component.Type == BuildingType.WoodCamp
+            && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count == 0) <= notice.Count);
 
     /// <summary>Another camp is good advice only when the city needs its wood.</summary>
     internal static bool NeedsCamp(World world)
     {
         var level = Supply.Of(world, Ownership.FirstCity, BuildingType.WoodCamp);
-        var isLast = RuleNotices.Find(world, Terra.Sim.Notices.NoticeKind.NoTrees) is { Severity: Terra.Sim.Notices.Severity.Warning };
+        var isLast = RuleNotices.Find(world, NoticeKind.NoTrees) is { Severity: Severity.Warning };
         return level == SupplyLevel.Low || (isLast && level == SupplyLevel.Fine);
     }
 

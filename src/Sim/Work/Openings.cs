@@ -1,8 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
-using Terra.Sim.Farming;
-using Terra.Sim.Living;
 
 namespace Terra.Sim.Work;
 
@@ -69,7 +67,7 @@ internal sealed class Openings
             }
             if (!known.TryGetValue(building.Type, out var now))
             {
-                known[building.Type] = now = (Supply.Of(world, city, building.Type), Efforts.Of(world, city, building.Type));
+                known[building.Type] = now = (Supply.Of(world, city, building.Type), Supply.EffortNow(world, city, building.Type));
             }
             _all.Add(new(entity, building, workers.GetValueOrDefault(entity.Id) ?? [])
             {
@@ -127,11 +125,7 @@ internal sealed class Openings
         : _hasWork[place.Entity.Id] = place.Building.Type switch
         {
             BuildingType.WoodCamp => _woods.HasTree(_world, place.Entity),
-            // In winter nothing grows, but ripe grain still waits.
-            BuildingType.Farm => !Clock.IsWinter(_world.Now) || HasRipe(place.Entity),
+            BuildingType.Farm => Supply.HasFieldWork(_world, place.Entity),
             _ => true,
         };
-
-    private bool HasRipe(Entity farm) => _world.TryGet<Field>(farm, out var field)
-        && Enumerable.Range(0, field.Cells.Count).Any(i => _world.Get<Plot>(field.Plot(i)).Stage(_world.Now) == PlotStage.Ripe);
 }

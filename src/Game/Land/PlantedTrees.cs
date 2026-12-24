@@ -53,11 +53,17 @@ internal static class PlantedTrees
         List<PlantedTree> trees = [];
         foreach (var (entity, tree) in world.All<Tree>())
         {
-            var place = world.Get<Position>(entity);
-            var (x, z) = (place.X / 1000f, place.Z / 1000f);
-            trees.Add(new(entity.Id, x, z, ShapeOf(tree.Kind, x, z), tree.SizePermille / 1000f, Mathf.DegToRad(tree.Turn)));
+            trees.Add(Of(world, entity, tree));
         }
         return trees;
+    }
+
+    /// <summary>The look of a tree at the place of this entity. A stump keeps the look of its tree.</summary>
+    public static PlantedTree Of(SimWorld world, Entity entity, Tree tree)
+    {
+        var place = world.Get<Position>(entity);
+        var (x, z) = (place.X / 1000f, place.Z / 1000f);
+        return new(entity.Id, x, z, ShapeOf(tree.Kind, x, z), tree.SizePermille / 1000f, Mathf.DegToRad(tree.Turn));
     }
 
     /// <summary>Woods past the edge of the map. They are only a view, so nobody can cut them.</summary>

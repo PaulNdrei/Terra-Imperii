@@ -39,7 +39,8 @@ public static class BuildingWords
         {
             return texts[$"state.{building.Type}"];
         }
-        return EffortWords.LacksPeople(world, entity) ? texts["state.no-workers"] : Waits(world, texts, entity);
+        return EffortWords.LacksPeople(world, entity) ? texts["state.no-workers"]
+            : EffortWords.WhyEmpty(world, texts, entity) ?? Waits(world, texts, entity);
     }
 
     /// <summary>What a site or a workplace waits for, for a person who wants to work there.</summary>
@@ -56,7 +57,7 @@ public static class BuildingWords
         }
         if (EffortWords.Enough(world, building.Type) is { } enough)
         {
-            return texts["state.enough", texts[$"good.{enough}"]];
+            return texts[HireSystem.Workers(world, entity).Count > 0 ? "state.enough.carry" : "state.enough", texts[$"good.{enough}"]];
         }
         if (world.TryGet<Flock>(entity, out var flock) && Storage.Room(world, entity, Good.Wool) >= Flocks.WoolOfASheep && !Storage.CanCraft(world, entity))
         {

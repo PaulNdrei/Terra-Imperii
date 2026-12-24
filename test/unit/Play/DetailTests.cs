@@ -24,6 +24,20 @@ public sealed class DetailTests
     }
 
     [Fact]
+    public void ANewGroupGoesOnWithTheChangesOfTheOldOne()
+    {
+        var old = Line(0, 5);
+        old.Follow(Eye(10), 0);
+        old.Follow(Eye(70), 1);
+        var group = Line(5, 9);
+        group.Keep(old);
+
+        Assert.True(group.Follow(Eye(70), 1.1f));
+
+        Assert.Equal([new(1, 0, 1), new(1)], group.Shown.ToArray());
+    }
+
+    [Fact]
     public void AChangeShowsBothDetailsForAMoment()
     {
         var group = Line(0);

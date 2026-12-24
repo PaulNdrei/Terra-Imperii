@@ -38,7 +38,7 @@ William of Rubruck, a monk, lived among them in 1253-1255. He did not like all t
 
 ## 3. Food and work
 
-**Herds:** horses, sheep, goats, oxen, yaks, camels. Yaks and oxen pull the great homes, camels the chests [1]. **Crops at the camp:** none. Lords have villages in the south that send millet and flour. Poor people trade sheep and skins for grain [1]. The bones of the time show that many people ate much millet [6]. **Hunt:** a great ring of riders closes around the game. Marmots, hares, gazelles [1]. **Water:** rivers and wells\*. **Tools:** knives, wool shears\*, ropes of wool and horse hair, needles with thread of sinew [1].
+**Herds:** horses, sheep, goats, oxen, yaks, camels. Yaks and oxen pull the great homes, camels the chests [1]. **Crops at the camp:** Rubruck names none. Lords have villages in the south that send millet and flour. Poor people trade sheep and skins for grain [1]. Some people in the Mongol land also grew millet, as the bones of the time suggest [6]. **Hunt:** a great ring of riders closes around the game. Marmots, hares, gazelles [1]. **Water:** rivers and wells\*. **Tools:** knives, wool shears\*, ropes of wool and horse hair, needles with thread of sinew [1].
 
 **Dishes.** Summer: milk, and kumis (sour mare's milk). Winter: dried curd in hot water, dried meat, a little millet [1].
 
@@ -55,24 +55,25 @@ William of Rubruck, a monk, lived among them in 1253-1255. He did not like all t
 3. **The bow of three materials:** wood or bamboo, horn and sinew, with birch bark against rain. A ring of leather, bone or horn protects the thumb [10].
 4. **Winter food from milk:** curd as hard as stone, kept in bags [1].
 5. **Peace for many beliefs:** monks, mullahs and priests spoke before the khan, side by side [1].
+6. **The stirrup.** Men of the camp make it [1]. Rome did not have it\*. The Mongols did not invent it\*.
 
-**Learned from others:** letters from the Uighurs [1]; tiles, kilns and heated benches in the city from China [4]; gold and silver work from foreign smiths, such as the one from Paris [1]. Chinese builders worked their great war machines [11].
+**Learned from others:** letters from the Uighurs [1]; tiles, kilns and heated benches in the city from China [4]; gold and silver work from foreign smiths, such as the one from Paris [1]. Many of the craftsmen were captives [4]. Chinese builders worked their great war machines [11].
 
 **What they never had, and what they did instead**
 
-| Rome has            | The Mongols did                                                                                                               |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| A home in one place | Homes of felt, on carts or packed [1]. Only a few, and many foreigners, lived in Karakorum all year [4]                       |
-| A store building    | Chests that stay on their carts, also at a river [1]. Karakorum had real stores [1]                                           |
-| Fields at the home  | Herds. Grain came from far villages and by trade [1]. Around Karakorum there were some fields, worked by Chinese soldiers [4] |
+| Rome has            | The Mongols did                                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A home in one place | Homes of felt, on carts or packed on animals [1][12]. Only a few, and many foreigners, lived in Karakorum all year [4]                                                                                  |
+| A store building    | Chests that stay on their carts, also at a river [1]. Karakorum had real stores [1]                                                                                                                     |
+| Fields at the home  | Herds. Grain came from villages in the south and by trade [1]. Some millet grew in the Mongol land too [6], and a farm colony at Karakorum began in 1283 [4]. The camp itself has no field (our choice) |
 
 ## 5. People
 
 **Clothes and hair** [1].
 
 - **Men:** long gown that closes at the right side, trousers, boots, belt, fur or felt cap. The top of the head is shaved. A lock falls on the forehead, and the side hair is in braids behind the ears.
-- **Women:** a wider gown, belt, boots. They ride with a leg on each side, as men do.
-- **Married, rich women:** a tall hat (_boqta_) of bark with silk and feathers, up to a cubit high (about 45 cm) or more. It is for feasts and rank, not for work (our choice).
+- **Women:** girls dress as the men do, a little longer. A married woman wears a wide, long gown and shaves the front half of her head. All ride with a leg on each side.
+- **Married, rich women:** a tall hat (_boqta_) of bark with silk, square on top, a cubit high (about 45 cm) or more. A tuft of quills with peacock feathers stands on it, as high again. The hair is inside the hat. It is for feasts and rank, not for work (our choice).
 - **Children:** as the adults, one braid, our choice.
 - **Old people:** thick fur gown, stick, our choice.
 
@@ -82,7 +83,7 @@ Cloth: `blue` `#3D6C93`, `red` `#B5402F`, `brown` `#7B5236`, `ochre` `#C9973F`, 
 
 **Skin tones** (our choice): `#EFCBA4`, `#E0B388`, `#CD9A6C`, `#B58055`, `#996843`.
 
-**Women** [3][13][14]: Hö'elün, Börte, Temülün, Qojin, Checheyigen, Alaqa, Tümelün, Sorghaghtani, Töregene, Chotan, Alan, Barqujin, Yesui, Yesugen, Khulan, Chabi.
+**Women** [3][13][14]: Hö'elün, Börte, Temülün, Qojin, Checheyigen, Alaqa, Tümelün, Sorghaghtani, Töregene, Chotan, Alan, Yesui, Yesugen, Khulan, Chabi.
 
 **Men** [3][14][15]: Temüjin, Yesügei, Qasar, Hachiun, Temüge, Belgutei, Jochi, Chagatai, Ögedei, Tolui, Möngke, Kublai, Hülegü, Jamukha, Toghrul, Jebe, Münglig.
 
@@ -107,7 +108,7 @@ All fight on horses, with stirrups [1]. Ordinary fighters had little armor: Rubr
 
 ## 7. Neighbors
 
-The Jin of north China fell before 1235 [2]. The war with the Song of the south took far longer: one siege lasted from 1268 to 1273 [11]. The Uighurs joined early and gave their letters [1]. Persian and Central Asian traders ran a street in Karakorum [1]. Envoys came from the pope and from France [1][12]. The forest peoples of Siberia paid with goods [18]. The peace on the roads let goods cross all Asia. Traders paid less tax, and they could use the post [18].
+The Jin of north China fell before 1235 [2]. The war with the Song of the south took far longer: one siege lasted from 1268 to 1273 [11]. The Uighurs joined early and gave their letters [1]. Persian and Central Asian traders ran a street in Karakorum [1]. Envoys came from the pope and from France [1][12]. The forest peoples of Siberia paid with goods [18]. The peace on the roads let goods cross all Asia. At first, traders paid no tax and could use the post [18]. Möngke (1251-1259) ended both [8][18].
 
 ## 8. Music and ornament
 
@@ -122,7 +123,7 @@ The Jin of north China fell before 1235 [2]. The war with the Song of the south 
 - **No wild barbarians.** They had law, letters, a post, workshops and many beliefs. No growling, no raw meat under the saddle.
 - **No angels of peace.** They destroyed great cities. A people can be clever and cruel, as Rome was.
 - No fields and no stone houses in the camp.
-- Not each home stands on a cart. Most common ones are packed\*.
+- Not each home stands on a cart. Some are taken apart and carried on animals [12].
 - No horned helmets, no fur bikinis, no long mustache as a joke.
 - The people live today, and homes of felt are still in use [19].
 
@@ -133,13 +134,13 @@ The Jin of north China fell before 1235 [2]. The war with the Song of the south 
 3. [Börte, Wikipedia](https://en.wikipedia.org/wiki/B%C3%B6rte). Supports: 5.
 4. [Karakorum, Bemmann, Reichert](https://link.springer.com/content/pdf/10.1007/s41826-020-00039-x.pdf). Supports: 2, 4.
 5. [Workshops of Karakorum, Reichert](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/E562432CD03349E4D8A761D25592DBD6/S0026749X23000343a.pdf). Supports: 2.
-6. [Diet in Mongolia, Scientific Reports](https://www.nature.com/articles/s41598-020-60194-0.pdf). Supports: 3.
+6. [Diet in Mongolia, Scientific Reports](https://www.nature.com/articles/s41598-020-60194-0.pdf). Supports: 3, 4.
 7. [Yam, Wikipedia](<https://en.wikipedia.org/wiki/Yam_(route)>). Supports: 2, 4.
-8. [Paiza, Wikipedia](https://en.wikipedia.org/wiki/Paiza). Supports: 4, 6.
+8. [Paiza, Wikipedia](https://en.wikipedia.org/wiki/Paiza). Supports: 4, 6, 7.
 9. [Travels, Marco Polo, Yule, Gutenberg](https://www.gutenberg.org/ebooks/10636). Supports: 2, 8.
 10. [Mongol bow, Wikipedia](https://en.wikipedia.org/wiki/Mongol_bow). Supports: 4.
 11. [Military, Wikipedia](https://en.wikipedia.org/wiki/Military_of_the_Mongol_Empire). Supports: 4, 6, 7.
-12. [Voyage, Carpini, printed by Hakluyt](https://archive.org/details/textsversionsofj00hakluoft). Supports: 1, 2, 6, 7.
+12. [Voyage, Carpini, printed by Hakluyt](https://archive.org/details/textsversionsofj00hakluoft). Supports: 1, 2, 4, 6, 7, 9.
 13. [Women, Wikipedia](https://en.wikipedia.org/wiki/Women_in_the_Mongol_Empire). Supports: 5.
 14. [Genghis Khan, Wikipedia](https://en.wikipedia.org/wiki/Genghis_Khan). Supports: 1, 5.
 15. [Secret History, Wikipedia](https://en.wikipedia.org/wiki/The_Secret_History_of_the_Mongols). Supports: 5.

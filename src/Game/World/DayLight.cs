@@ -72,6 +72,9 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
     /// <summary>0 with no snow, and 1 in the middle of the winter.</summary>
     public float Winter => Seasons.Winter(Now.Year);
 
+    /// <summary>The strength of the autumn now, from 0 to 1.</summary>
+    public float Autumn => Seasons.Autumn(Now.Year);
+
     public override void _Ready()
     {
         AddChild(_light);

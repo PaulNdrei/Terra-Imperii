@@ -8,6 +8,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Orders;
@@ -84,6 +85,9 @@ public sealed class HandworkTests
         Assert.Equal("Chop the tree (slow without an axe)", Look(me).Choices[0].Text);
         Press(me);
         Assert.False(_town.World.Has<Tree>(tree));
+        Assert.Equal("The tree falls", Look(me).Why);
+        _town.Run(Falling.Ticks);
+        Go(me, Cell.Of(_town.World.Get<Position>(_town.World.All<Pile>().Single().Entity)));
         Assert.Equal("Take 2 logs", Look(me).Choices[0].Text);
         Press(me);
         Go(me, _town.World.Get<Building>(store)!.Entrance);

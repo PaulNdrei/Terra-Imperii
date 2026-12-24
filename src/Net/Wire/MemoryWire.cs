@@ -37,24 +37,31 @@ public sealed class MemoryWire : IWire
         }
         Sent += bytes.Length;
         _last = Math.Max(_last, _now() + Delay());
-        _other._coming.Enqueue((_last, bytes.ToArray()));
+        // A guest sends the number of its world from another thread.
+        lock (_other._coming)
+        {
+            _other._coming.Enqueue((_last, bytes.ToArray()));
+        }
     }
 
     public int Read(Span<byte> into)
     {
-        if (_isFinished || !_coming.TryPeek(out var next) || next.At > _now())
+        lock (_coming)
         {
-            return 0;
+            if (_isFinished || !_coming.TryPeek(out var next) || next.At > _now())
+            {
+                return 0;
+            }
+            var count = Math.Min(into.Length, next.Bytes.Length - _read);
+            next.Bytes.AsSpan(_read, count).CopyTo(into);
+            _read += count;
+            if (_read == next.Bytes.Length)
+            {
+                _coming.Dequeue();
+                _read = 0;
+            }
+            return count;
         }
-        var count = Math.Min(into.Length, next.Bytes.Length - _read);
-        next.Bytes.AsSpan(_read, count).CopyTo(into);
-        _read += count;
-        if (_read == next.Bytes.Length)
-        {
-            _coming.Dequeue();
-            _read = 0;
-        }
-        return count;
     }
 
     public void Finish() => _isFinished = true;

@@ -26,7 +26,7 @@ internal sealed partial class ForestView : Node3D
     private readonly DetailWatch _watch;
     private readonly DetailShape[][][] _details = new DetailShape[Enum.GetValues<TreeShape>().Length][][];
     private readonly DetailShape[][][] _shadows = new DetailShape[Enum.GetValues<TreeShape>().Length][][];
-    private readonly Dictionary<(int, int), (long Mark, Node3D Node)> _tiles = [];
+    private readonly Dictionary<(int, int), (long Mark, TreeTile Node)> _tiles = [];
     private long _shown = -1;
     private bool _hasLeaves = true;
     private bool _hasLimbs = true;
@@ -61,7 +61,7 @@ internal sealed partial class ForestView : Node3D
         }
         foreach (var tile in country.GroupBy(tree => (Mathf.FloorToInt(tree.X / (2 * Tile)), Mathf.FloorToInt(tree.Z / (2 * Tile)))))
         {
-            AddChild(Plant([.. tile]));
+            AddChild(new TreeTile(this, [.. tile]));
         }
     }
 
@@ -118,7 +118,7 @@ internal sealed partial class ForestView : Node3D
                 }
                 old.Node.QueueFree();
             }
-            var node = Plant(trees);
+            var node = new TreeTile(this, trees, old.Node);
             AddChild(node);
             _tiles[key] = (mark, node);
         }
@@ -130,20 +130,33 @@ internal sealed partial class ForestView : Node3D
 
     private static (int, int) TileOf(PlantedTree tree) => (Mathf.FloorToInt(tree.X / Tile), Mathf.FloorToInt(tree.Z / Tile));
 
-    private Node3D Plant(List<PlantedTree> trees)
+    /// <summary>The shapes of one detail: the crown with its trunk, and the limbs of a tree that is bare in winter.</summary>
+    public DetailShape[] ShapesOf(TreeShape shape, int detail) => _details[(int)shape][detail];
+
+    /// <summary>The simple shape that makes the shadow of a near tree.</summary>
+    public Mesh ShadowOf(TreeShape shape) => _shadows[(int)shape][0][0].Mesh;
+
+    /// <summary>
+    /// Trees of one shape: first the ones that the eye sees, then their shadows. They go on with the changes of the older
+    /// copies whose place they take.
+    /// </summary>
+    public DetailCopies[] Copies(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies[]? old = null)
     {
-        var node = new Node3D();
-        foreach (var group in trees.GroupBy(tree => tree.Shape))
+        var largest = _details[(int)shape][0][0].Mesh;
+        DetailCopies[] made =
+        [
+            new(_watch, copies, _details[(int)shape], Limits, largest) { IsShown = part => part == Leaves ? _hasLeaves : _hasLimbs },
+            new(_watch, copies, _shadows[(int)shape], [ShadowLimit], largest),
+        ];
+        for (var i = 0; i < made.Length && old is not null; i++)
         {
-            var copies = group.Select(CopyOf).ToList();
-            var largest = _details[(int)group.Key][0][0].Mesh;
-            node.AddChild(new DetailCopies(_watch, copies, _details[(int)group.Key], Limits, largest) { IsShown = part => part == Leaves ? _hasLeaves : _hasLimbs });
-            node.AddChild(new DetailCopies(_watch, copies, _shadows[(int)group.Key], [ShadowLimit], largest));
+            made[i].Keep(old[i]);
         }
-        return node;
+        return made;
     }
 
-    private Copy CopyOf(PlantedTree tree)
+    /// <summary>The place, the size and the tint of a tree.</summary>
+    public Copy CopyOf(PlantedTree tree)
     {
         var (column, row) = (Mathf.FloorToInt(tree.X * 5), Mathf.FloorToInt(tree.Z * 5));
         var (light, warm) = (SoftNoise.Hash(column, row, 140), SoftNoise.Hash(column, row, 141));
@@ -155,5 +168,24 @@ internal sealed partial class ForestView : Node3D
             tree.Turn,
             new Vector3(1, tree.Stretch, 1) * tree.Size,
             tint);
+    }
+
+    // The trees of one square of the land.
+    private sealed partial class TreeTile : Node3D
+    {
+        private readonly Dictionary<TreeShape, DetailCopies[]> _shapes = [];
+
+        public TreeTile()
+        {
+        }
+
+        public TreeTile(ForestView forest, List<PlantedTree> trees, TreeTile? old = null)
+        {
+            foreach (var group in trees.GroupBy(tree => tree.Shape))
+            {
+                var parts = _shapes[group.Key] = forest.Copies(group.Key, [.. group.Select(forest.CopyOf)], old?._shapes.GetValueOrDefault(group.Key));
+                Array.ForEach(parts, part => AddChild(part));
+            }
+        }
     }
 }

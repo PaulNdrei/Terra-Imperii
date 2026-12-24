@@ -208,7 +208,10 @@ internal sealed class Table : IDisposable
     {
         for (var end = Time.Seconds + most; !isTrue();)
         {
-            Assert.True(Time.Seconds < end, $"This did not become true in {most} seconds of the test: {what}. {Tell()}");
+            if (Time.Seconds >= end)
+            {
+                Assert.Fail($"This did not become true in {most} seconds of the test: {what}. {Tell()}");
+            }
             Move();
         }
     }

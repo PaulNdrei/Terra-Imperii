@@ -1,7 +1,7 @@
 using Terra.Play.Diplomacy;
-using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
 
@@ -10,11 +10,17 @@ internal sealed partial class PlayState
 {
     private int _chosen;
 
-    /// <summary>The other cities that we know.</summary>
-    public IReadOnlyList<int> Neighbors => RelationWords.Neighbors(world);
+    /// <summary>The other cities that we know: see <see cref="NeighborNews.Known"/>.</summary>
+    public IReadOnlyList<int> Neighbors => NeighborNews.Known(Whole);
 
     /// <summary>The neighbor of the page: the last one that the player opened, or the first one. It is null for a city that is alone.</summary>
     public int? Neighbor => Neighbors is { Count: > 0 } known ? known.Contains(_chosen) ? _chosen : known[0] : null;
+
+    /// <summary>
+    /// Also what our people do not see. Only the words about the relation read it. The name, the place and the age of our news
+    /// must come from <see cref="NeighborNews"/>, which tells no secret.
+    /// </summary>
+    public SimWorld Whole => clock.Whole;
 
     /// <summary>The page about the neighbor is on the screen.</summary>
     public bool IsRelationOpen
@@ -64,8 +70,14 @@ internal sealed partial class PlayState
         Selection.Click(0, false);
     }
 
-    /// <summary>Moves the camera to another city.</summary>
-    public void Visit(int city) => LookAt(Ownership.Middle(world, city));
+    /// <summary>Moves the camera to another city, where we last saw it.</summary>
+    public void Visit(int city)
+    {
+        if (NeighborNews.Place(Whole, city) is { } place)
+        {
+            LookAt(place);
+        }
+    }
 
     public void LookAt(Position at) => camera.GoTo(new(at.X / 1000f, at.Z / 1000f));
 }

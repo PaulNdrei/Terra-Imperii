@@ -3,11 +3,13 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 using RuleNotice = Terra.Sim.Notices.Notice;
@@ -18,7 +20,7 @@ namespace Terra.Play.Tests;
 public sealed class EffortWordTests
 {
     private static readonly Texts English = Texts.Load("en");
-    private readonly SmallTown _town = new();
+    private readonly SmallTown _town = new(128);
 
     private string[] Lines() => [.. CityWords.AllNotices(_town.World, English).Select(notice => notice.Text)];
 
@@ -98,13 +100,105 @@ public sealed class EffortWordTests
         var camp = _town.Building(BuildingType.WoodCamp, 40, 40);
         Assert.Equal(["Wood camp: nobody works here"], Lines());
         _town.World.Set(_town.World.Create(), new RuleNotice(NoticeKind.NoTrees, Severity.Warning, SmallTown.At(9, 9), camp.Id, 1, 0, 0));
+        _town.World.Set(camp, new BareCamp());
         Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, camp.Id));
         Assert.Equal(["The wood camp has no trees near it. Build another one beside a forest"], Lines());
         Assert.Equal(0, EffortWords.OpenJobs(_town.World, camp));
 
-        // The notice names one camp. With a second empty camp and one that has no trees, one still waits for people.
+        // A second empty camp has trees, so it waits for people.
         _town.Building(BuildingType.WoodCamp, 60, 40);
         Assert.Contains("Wood camp: nobody works here", Lines());
+    }
+
+    // The rules look for the trees here, and not the test: camp A has none, and camp B stands beside a forest.
+    private (Entity Bare, Entity Green) TwoCamps(int sent, int free)
+    {
+        var (bare, green) = (_town.Building(BuildingType.WoodCamp, 8, 8), _town.Building(BuildingType.WoodCamp, 100, 100));
+        for (var i = 0; i < 40; i++)
+        {
+            _town.Tree(98 + (i % 10), 106 + (i / 10));
+        }
+        for (var i = 0; i < sent; i++)
+        {
+            _town.Order(new AssignJob(_town.Settler(8 + i, 16).Id, bare.Id));
+        }
+        for (var i = 0; i < free; i++)
+        {
+            _town.Settler(98 + i, 98);
+        }
+        _town.Run(60);
+        return (bare, green);
+    }
+
+    [Fact]
+    public void A_camp_beside_a_forest_lacks_people_and_not_trees_also_when_the_player_sent_everybody_to_the_camp_without_trees()
+    {
+        var (bare, green) = TwoCamps(sent: 3, free: 0);
+        Assert.Equal("Nobody works here yet", BuildingWords.State(_town.World, English, green.Id));
+        Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, bare.Id));
+        Assert.Equal((3, 0), (EffortWords.OpenJobs(_town.World, green), EffortWords.OpenJobs(_town.World, bare)));
+        Assert.Contains("Wood camp: nobody works here", Lines());
+
+        // The forest still has free jobs, so a third camp would not help.
+        Assert.Contains("The wood camp has no trees near it", Lines());
+    }
+
+    // The notice names only the first one.
+    [Fact]
+    public void Each_of_two_camps_without_trees_says_so_also_with_people_in_it()
+    {
+        Entity[] camps = [_town.Building(BuildingType.WoodCamp, 8, 8), _town.Building(BuildingType.WoodCamp, 40, 8)];
+        foreach (var camp in camps)
+        {
+            _town.Order(new AssignJob(_town.Settler(20, 20).Id, camp.Id));
+        }
+        _town.Run(60);
+        Assert.All(camps, camp => Assert.Single(HireSystem.Workers(_town.World, camp)));
+        Assert.All(camps, camp => Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, camp.Id)));
+    }
+
+    [Fact]
+    public void The_page_of_the_work_counts_the_free_jobs_of_the_camp_with_trees()
+    {
+        var (bare, green) = TwoCamps(sent: 0, free: 2);
+        Assert.Single(HireSystem.Workers(_town.World, green));
+        Assert.Equal((2, 0), (EffortWords.OpenJobs(_town.World, green), EffortWords.OpenJobs(_town.World, bare)));
+        Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, bare.Id));
+        var row = LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single(item => item.Work == BuildingType.WoodCamp);
+        Assert.Equal(Level.Low, row.Level);
+    }
+
+    // A city with 20 homes and one full store. The trees that somebody cuts now count for the camp, so they count here too.
+    [Fact]
+    public void The_camp_never_says_enough_wood_while_a_notice_asks_for_more_logs()
+    {
+        _town.WaitUntil(Calendar.TicksPerDay);
+        _town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, 80), (Good.Bread, 80));
+        var camp = _town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.Tool, 3));
+        for (var i = 0; i < 80; i++)
+        {
+            _town.Tree(38 + (i % 10), 46 + (i / 10));
+        }
+        for (var i = 0; i < 20; i++)
+        {
+            var hut = _town.Building(BuildingType.Hut, 4 + (i % 10 * 11), 80 + (i / 10 * 12));
+            _town.World.Set(_town.Settler(36 + i, 38), new Resident(hut.Id));
+        }
+        var (asked, enough) = (0, 0);
+        for (var i = 0; i < Calendar.TicksPerDay / 2; i++)
+        {
+            _town.Run(1);
+            var isAsked = Lines().Any(line => line.Contains("more logs for the winter", StringComparison.Ordinal));
+            var isEnough = BuildingWords.State(_town.World, English, camp.Id).StartsWith("The city has enough wood", StringComparison.Ordinal);
+            Assert.False(isAsked && isEnough, $"Both after {i} ticks.");
+
+            // The bar at the top has the color of the message.
+            Assert.Equal(isAsked ? Level.Low : Level.Good, CityState.Of(_town.World).Fuel);
+            (asked, enough) = (asked + (isAsked ? 1 : 0), enough + (isEnough ? 1 : 0));
+        }
+
+        // The player heard of the logs, and the camp brought them.
+        Assert.True(asked > 0 && enough > 0, $"{asked}, {enough}");
     }
 
     [Fact]

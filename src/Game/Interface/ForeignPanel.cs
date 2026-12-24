@@ -33,14 +33,14 @@ internal sealed partial class SelectionPanel
         {
             return Passer(id);
         }
-        var city = World.CityName(id);
+        string City() => NeighborNews.CityOf(World, Texts, id);
         if (kind.IsPerson)
         {
-            return Card(Portrait(id), () => Texts["of", PersonWords.Name(World, Texts, id), city], () => World.Has<Citizen>(new(id)) ? PersonWords.Doing(World, Texts, id) : "");
+            return Card(Portrait(id), () => Texts["of", PersonWords.Name(World, Texts, id), City()], () => World.Has<Citizen>(new(id)) ? PersonWords.Doing(World, Texts, id) : "");
         }
         return kind.IsBuilt
-            ? ForeignBuilding(World.Get<Building>(new(id)), city)
-            : Card(_studio.Of(World.Get<Pile>(new(id)).Good, Culture.OfThing(World, new(id))), () => Texts["pile"], () => Texts["foreign.building", city]);
+            ? ForeignBuilding(World.Get<Building>(new(id)), City())
+            : Card(_studio.Of(World.Get<Pile>(new(id)).Good, Culture.OfThing(World, new(id))), () => Texts["pile"], () => Texts["foreign.building", City()]);
     }
 
     // Somebody who looks for a home.
@@ -54,7 +54,8 @@ internal sealed partial class SelectionPanel
 
     // Their house has their picture and their word. A group and the messenger use the same name.
     private HBoxContainer ForeignBuilding(Building building, string city) =>
-        Card(_studio.Of(building), () => BuildingWords.Name(World, Texts, building), () => Texts["foreign.building", city]);
+        Card(_studio.Of(building), () => BuildingWords.Name(World, Texts, building), () => NeighborNews.Age(_play.Whole, Texts, building.Middle) is { } age
+            ? $"{Texts["foreign.building", city]} {age}." : Texts["foreign.building", city]);
 
     private VBoxContainer Messenger(int id)
     {
@@ -63,7 +64,7 @@ internal sealed partial class SelectionPanel
         var head = Style.Row(
             12, Framed(Portrait(id), 84),
             Style.Column(
-                4, Style.Row(6, new FlagSign(CityFlag.Of(World, Ownership.Of(World, new(id))), 20), Style.Text(Texts["of", PersonWords.Name(World, Texts, id), World.CityName(id)], 18, Style.TerracottaDark, true)), words));
+                4, Style.Row(6, new FlagSign(CityFlag.Of(World, Ownership.Of(World, new(id))), 20), Style.Text(Texts["of", PersonWords.Name(World, Texts, id), NeighborNews.CityOf(World, Texts, id)], 18, Style.TerracottaDark, true)), words));
         var list = Style.Column(7, head);
         foreach (var answer in MessengerWords.Answers(World, Texts, id))
         {

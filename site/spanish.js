@@ -56,6 +56,16 @@ window.spanish = {
     "Tus vecinos también comercian, discuten y se hacen amigos entre ellos. Cada pueblo tiene su bandera en los tejados, en el mapa y en su página, así que siempre sabes quién viene de visita.",
   "neighbors.alt":
     "Una página sobre un vecino. Una fila de banderas cambia entre tres pueblos. Debajo, unas banderas pequeñas dicen cómo se lleva este pueblo con los demás. Detrás de la página, sus casas llevan las mismas banderas.",
+  "canal.title": "Lleva el río hasta tu campo",
+  "canal.text":
+    "Cada tierra tiene su propia lluvia, y algunos años son secos. Arrastra una línea desde el río hasta tu campo, y tu gente cava el canal. La tierra seca se vuelve verde a su lado.",
+  "canal.alt":
+    "Un canal de agua azul va de un río ancho a un campo arado. El suelo cerca del agua es verde, y detrás de las chozas es seco y pálido.",
+  "explore.title": "Dibuja tu propio mapa",
+  "explore.text":
+    "Empieza con un mapa vacío y tu gente lo dibujará por donde camine. Con niebla de guerra, solo ves a los demás donde mira tu gente. La ciudad que encontraste queda en tu memoria como la viste por última vez.",
+  "explore.alt":
+    "Un pueblo pequeño sobre tierra verde. A su alrededor, el mapa todavía es papel vacío de bordes suaves.",
   "visitor.title": "Alguien llama a la puerta",
   "visitor.text":
     "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",
@@ -65,6 +75,11 @@ window.spanish = {
   "flock.text":
     "Un pastor lleva el rebaño a la hierba fresca y lo trae a casa antes de la noche. En primavera las ovejas dan su lana, y con ella se teje ropa de abrigo. En invierno ves quién lleva ya una capa.",
   "flock.alt": "Un pastor guía doce ovejas blancas por la hierba, junto al pueblo.",
+  "wish.title": "Siempre hay un próximo deseo",
+  "wish.text":
+    "Cuando tu ciudad tiene pan y un hogar cálido para todos, su gente te cuenta lo que sueña: un pozo, un mercado, una casa mejor. Sigue un deseo o ninguno. Cuando se cumple, lo celebran.",
+  "wish.alt":
+    "Una ciudad junto a un río. Un panel dice que a una mujer le gustaría tener un mercado cerca de casa, con una barra de progreso y dos botones: enséñame y otros deseos.",
   "achievements.title": "Gana a tu manera",
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",

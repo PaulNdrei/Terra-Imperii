@@ -129,13 +129,13 @@ internal sealed partial class SlotButton : Control
             // A long name gets smaller letters, so it never leaves the button.
             var font = GetThemeDefaultFont();
             float Wide(int letters) => Mathf.Max(17, font.GetStringSize(_key, HorizontalAlignment.Left, -1, letters).X + 8);
-            var size = 12;
+            var size = 13;
             while (size > 7 && Wide(size) > Size.X - 4)
             {
                 size--;
             }
             var width = Mathf.Min(Wide(size), Size.X - 4);
-            DrawStyleBox(Style.Box(new Color(Style.Ink, 0.86f), Style.BronzeLight, 3, 1), new Rect2(Size.X - width - 2, Size.Y - 19, width, 17));
+            DrawStyleBox(Style.Box(new Color(Style.Ink, 0.86f), Style.BronzeLight, 3, 1), new Rect2(Size.X - width - 2, Size.Y - 20, width, 18));
             DrawString(font, new(Size.X - width - 2, Size.Y - 6), _key, HorizontalAlignment.Center, width, size, Style.Marble);
         }
     }

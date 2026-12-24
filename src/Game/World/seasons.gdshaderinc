@@ -10,6 +10,11 @@ float winter() {
 	return smoothstep(0.73, 0.85, season) * (1.0 - smoothstep(0.92, 1.0, season));
 }
 
+// The gold of the leaves that fall. They keep it until the last one is gone, and in spring the new ones are green.
+float gilded() {
+	return season < 0.88 ? smoothstep(0.46, 0.60, season) : 0.0;
+}
+
 float spring() {
 	return 1.0 - smoothstep(0.14, 0.34, season) + smoothstep(0.92, 1.0, season);
 }

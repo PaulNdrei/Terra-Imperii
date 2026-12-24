@@ -5,6 +5,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain.Generation;
 using Terra.Sim.Terrain.Maps;
+using Terra.Sim.Water;
 
 namespace Terra.Sim.Terrain;
 
@@ -34,6 +35,7 @@ public static class NewGame
             LandGenerator.Fill(world, seed);
         }
         world.Set(world.All<Land>()[0].Entity, choices);
+        world.Set(world.All<Land>()[0].Entity, Climate.For(place is null ? null : choices.Place, seed));
         Culture.Settle(world, choices.People);
         Village.Settle(world, seed);
         // All places before the first hut, so that a village never changes the place of the next one.

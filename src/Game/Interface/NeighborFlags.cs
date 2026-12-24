@@ -16,6 +16,9 @@ internal sealed partial class NeighborFlags : MarblePlate
     private const float FlagSize = 31;
     private readonly PlayState _play;
     private readonly List<(SlotButton Flag, Glyph Face)> _signs = [];
+
+    // The cities that we found. It is null before the first look, so an opened game has no old news.
+    private HashSet<int>? _found;
     private Label? _name;
     private string _shape = "";
 
@@ -54,12 +57,25 @@ internal sealed partial class NeighborFlags : MarblePlate
             _shape = shape;
             Build(cities);
         }
+        _name?.Text = NeighborNews.Name(_play.Whole, Texts, cities[0]);
+        SayFound();
         foreach (var (city, sign) in cities.Zip(_signs))
         {
-            var level = RelationWords.LevelOf(_play.World, city);
+            var level = RelationWords.LevelOf(_play.Whole, city);
+            sign.Face.Visible = NeighborNews.IsMet(_play.Whole, city);
             (sign.Face.Sign, sign.Face.Color) = (Style.FaceOf(level), Style.Of(level));
             sign.Flag.IsActive = _play.IsRelationOpen && _play.Neighbor == city;
         }
+    }
+
+    private void SayFound()
+    {
+        int[] found = [.. _play.Neighbors.Where(city => NeighborNews.Place(_play.Whole, city) is not null)];
+        foreach (var city in found.Where(city => _found?.Contains(city) == false))
+        {
+            _play.Say(Texts["said.found", NeighborNews.Name(_play.Whole, Texts, city)]);
+        }
+        _found = [.. found];
     }
 
     private void Build(IReadOnlyList<int> cities)
@@ -77,7 +93,7 @@ internal sealed partial class NeighborFlags : MarblePlate
             var state = Style.Row(5, face);
             if (cities.Count == 1)
             {
-                _name = Style.Text(RelationWords.Name(_play.World, city), 16);
+                _name = Style.Text(NeighborNews.Name(_play.Whole, Texts, city), 16);
                 _name.Visible = !IsNarrow;
                 state.AddChild(_name);
                 state.MoveChild(_name, 0);
@@ -88,5 +104,5 @@ internal sealed partial class NeighborFlags : MarblePlate
     }
 
     private Tip TipOf(int city) =>
-        new(RelationWords.Name(_play.World, city), RelationWords.Summary(_play.World, Texts, city), Texts["page.help"], Key: Texts.KeyOf(KeyActions.Neighbors));
+        new(NeighborNews.Name(_play.Whole, Texts, city), NeighborNews.Summary(_play.Whole, Texts, city), Texts["page.help"], Key: Texts.KeyOf(KeyActions.Neighbors));
 }

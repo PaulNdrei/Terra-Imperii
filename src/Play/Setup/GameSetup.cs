@@ -25,6 +25,12 @@ public sealed class GameSetup
 
     /// <summary>One neighbor gives the calm start that we know best.</summary>
     private const int UsualNeighbors = 1;
+    public const string Map = "map";
+    public const string Sight = "sight";
+    private const string Known = "known";
+    private const string Explore = "explore";
+    private const string All = "all";
+    private const string Fog = "fog";
 
     private readonly Dictionary<string, string> _chosen;
 
@@ -51,6 +57,9 @@ public sealed class GameSetup
                     return place >= game.Neighbors.Count ? game
                         : game with { Neighbors = [.. game.Neighbors.Take(place), Of(option, CivilizationKinds.NeighborOf(before, offered, luck)), .. game.Neighbors.Skip(place + 1)] };
                 }) { Topic = "neighbor" }),
+            new(Map, SetupPart.More, [Known, Explore], "setup.map", (game, option, _) => game with { Vision = game.Vision with { IsMapKnown = option == Known } }),
+            // The fog becomes the first option when the computer players follow it too (#163).
+            new(Sight, SetupPart.More, [All, Fog], "setup.sight", (game, option, _) => game with { Vision = game.Vision with { HasFog = option == Fog } }),
         ];
         _chosen = Choices.ToDictionary(choice => choice.Key, choice => last(choice.Key) is var option && choice.Options.Contains(option) ? option : choice.Usual);
     }
@@ -71,6 +80,12 @@ public sealed class GameSetup
             ? value
             : throw new ArgumentException($"The choice {key} has no {value}.", nameof(value));
     }
+
+    /// <summary>
+    /// What the next game should remember of a choice. The usual option is no memory, so when another option becomes the
+    /// usual one, a player who never chose gets it too.
+    /// </summary>
+    public string MemoryOf(SetupChoice choice) => this[choice.Key] is var option && option == choice.Usual ? "" : option;
 
     /// <summary>The option some places after the one of this moment. After the last one comes the first one.</summary>
     public void Turn(SetupChoice choice, int step)

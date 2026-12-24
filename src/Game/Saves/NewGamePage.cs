@@ -44,11 +44,12 @@ internal abstract partial class MenuLayer
         var pictures = RealPlaces.Names.ToDictionary(name => name, PictureOf);
         var map = new LandMap(side, Texts, Choices, name => pictures.GetValueOrDefault(name)) { Later = () => GameChoices.Land(MapOf(number.Text)) };
         List<LandCard> cards = [.. setup.Choices.Single(choice => choice.Part == SetupPart.Map).Options.Select(place => new LandCard(place, Texts, Start) { Picture = pictures.GetValueOrDefault(place) })];
+        Texture2D? newLand = null;
         map.Finished += (land, picture) =>
         {
             if (land.Place.Length == 0)
             {
-                cards[0].Picture = picture;
+                newLand = picture;
             }
         };
 
@@ -73,6 +74,8 @@ internal abstract partial class MenuLayer
         void Show()
         {
             var isNew = setup[GameSetup.Place] == GameSetup.NewLand;
+            // The small picture would tell what the large one hides. The cards of the real Earth keep theirs: everybody can know it.
+            cards[0].Picture = Choices().Vision.IsMapKnown ? newLand : null;
             cards.ForEach(card => card.IsChosen = card.Place == setup[GameSetup.Place]);
             about.Text = Texts[$"place.{setup[GameSetup.Place]}.help"];
             (ofNumber.Visible, ofPlace.Visible) = (isNew, !isNew);

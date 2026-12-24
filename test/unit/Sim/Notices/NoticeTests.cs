@@ -239,6 +239,13 @@ public sealed class NoticeTests
         town.Building(BuildingType.WoodCamp, 140, 150);
         town.Run(100);
         Assert.Equal((Severity.Info, 1), (Find(town, NoticeKind.NoTrees)!.Severity, Find(town, NoticeKind.NoTrees)!.Count));
+
+        // Each camp knows its own trees, also when a young one grows up.
+        Assert.Equal([camp], town.World.All<BareCamp>().Select(item => item.Entity));
+        town.Tree(40, 30);
+        town.Run(100);
+        Assert.Empty(town.World.All<BareCamp>());
+        Assert.Null(Find(town, NoticeKind.NoTrees));
     }
 
     [Fact]

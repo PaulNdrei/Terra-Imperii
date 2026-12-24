@@ -72,12 +72,12 @@ public static class EffortWords
     /// <summary>The city can use more of this work, and the place can give it.</summary>
     internal static bool IsNeeded(World world, Entity workplace) => Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace);
 
-    // The notice names one camp and counts the others. People go to a camp with trees first, so the empty camps are the
-    // ones without trees, as long as the notice counts so many.
-    private static bool HasNoTrees(World world, Entity camp) =>
-        world.Get<Building>(camp).Type == BuildingType.WoodCamp && RuleNotices.Find(world, NoticeKind.NoTrees) is { } notice
-        && (notice.Place == camp.Id || world.Ours<Building>().Count(item => item.Component.Type == BuildingType.WoodCamp
-            && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count == 0) <= notice.Count);
+    /// <summary>The people of this camp have nothing to cut.</summary>
+    internal static bool HasNoTrees(World world, Entity camp) => world.Has<BareCamp>(camp);
+
+    /// <summary>A wood camp with trees waits for people, so another camp would not bring more wood.</summary>
+    internal static bool HasFreeCamp(World world) => world.Ours<Building>().Any(item =>
+        item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity) && OpenJobs(world, item.Entity) > 0);
 
     /// <summary>Another camp is good advice only when the city needs its wood.</summary>
     internal static bool NeedsCamp(World world)

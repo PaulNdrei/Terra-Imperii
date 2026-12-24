@@ -58,7 +58,7 @@ public sealed class DiplomacyWordTests
         town.Run(2);
         Assert.Null(MessengerWords.Waiting(town.World));
         Assert.DoesNotContain(CityWords.AllNotices(town.World, English), notice => notice.Text.Contains("waits for your answer", StringComparison.Ordinal));
-        Assert.StartsWith("Your answer is on its way to Veii", RelationWords.Summary(town.World, English, RelationWords.Neighbors(town.World).Single()), StringComparison.Ordinal);
+        Assert.StartsWith("Your answer is on its way to Veii", RelationWords.Summary(town.World, English, NeighborNews.Known(town.World).Single()), StringComparison.Ordinal);
         Assert.Equal("Goes home with the answer", PersonWords.Doing(town.World, English, person));
     }
 
@@ -81,7 +81,7 @@ public sealed class DiplomacyWordTests
     public void The_page_shows_each_part_with_its_reasons_and_its_change()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        Assert.Equal((city, "Veii"), (RelationWords.Neighbors(town.World).Single(), RelationWords.Name(town.World, city)));
+        Assert.Equal((city, "Veii"), (NeighborNews.Known(town.World).Single(), RelationWords.Name(town.World, city)));
         Assert.StartsWith("You do not know each other", RelationWords.Summary(town.World, English, city), StringComparison.Ordinal);
         town.Building(BuildingType.Quarry, 68, 53);
         town.Answer(Purpose.Greet, Choice.Welcome);
@@ -259,13 +259,13 @@ public sealed class DiplomacyWordTests
     [Fact]
     public void The_page_says_when_nobody_can_carry_a_gift()
     {
-        var (town, _, _, _) = Neighbors.Two(Full, Fed);
-        Assert.Null(RelationWords.GiftObstacle(town.World, English));
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        Assert.Null(RelationWords.GiftObstacle(town.World, English, city));
         foreach (var (person, needs) in Ownership.All<Needs>(town.World, Ownership.FirstCity))
         {
             town.World.Set(person, needs with { Sleep = 200 });
         }
-        Assert.StartsWith("Nobody is free and rested now", RelationWords.GiftObstacle(town.World, English), StringComparison.Ordinal);
+        Assert.StartsWith("Nobody is free and rested now", RelationWords.GiftObstacle(town.World, English, city), StringComparison.Ordinal);
     }
 
     // Ours, Veii and Caere.
@@ -282,7 +282,7 @@ public sealed class DiplomacyWordTests
     public void Each_neighbor_has_its_own_page_and_says_how_it_is_with_the_others()
     {
         var (town, veii, caere) = Three();
-        Assert.Equal([veii, caere], RelationWords.Neighbors(town.World));
+        Assert.Equal([veii, caere], NeighborNews.Known(town.World));
         Assert.Equal("Caere: not met yet", Assert.Single(RelationWords.Ties(town.World, English, veii)).Text);
         string Tie(Relation relation)
         {

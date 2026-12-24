@@ -22,6 +22,9 @@ internal sealed partial class TopBar : HFlowContainer
 {
     private const float Edge = 6;
     private const float LeastShare = 0.9f;
+    private const float WideSides = 13;
+    private const float NarrowSides = 9;
+    private PlayerSigns? _players;
     private readonly PlayState _play;
     private readonly Dictionary<Good, Label> _goods = [];
     private readonly Dictionary<Good, int> _before = [];
@@ -56,6 +59,16 @@ internal sealed partial class TopBar : HFlowContainer
         AddChild(PeoplePlate());
         AddChild(HealthPlate());
         AddChild(_neighbors = new(play));
+        PlaceEnds();
+    }
+
+    // The first and the last thing of a plate must not touch its frame.
+    private void PlaceEnds()
+    {
+        foreach (var plate in GetChildren().OfType<MarblePlate>())
+        {
+            plate.Sides = _isNarrow ? NarrowSides : WideSides;
+        }
     }
 
     /// <summary>Where the free part of the screen begins, in the middle.</summary>
@@ -101,21 +114,28 @@ internal sealed partial class TopBar : HFlowContainer
     }
 
     /// <summary>
-    /// Puts the bar in the middle. On a narrow screen, the name of the neighbor goes away and the plates come closer. If
-    /// that is not enough, the bar gets a little smaller. Large letters must stay large, so then there are two rows.
+    /// Puts the bar in the middle. On a narrow screen, the name of the neighbor goes away and the plates come closer.
+    /// Then the long names of the players lose their end. If that is not enough, the bar gets a little smaller. Large
+    /// letters must stay large, so then there are two rows.
     /// </summary>
     public void FitIn(float width)
     {
         var room = width - (2 * Edge);
         Narrow(false);
+        _players?.Lengthen();
         if (OneRow() > room)
         {
             Narrow(true);
+        }
+        if (OneRow() > room)
+        {
+            _players?.Shorten(OneRow() - room);
         }
         var share = Mathf.Min(1, room / OneRow());
         if (share < LeastShare)
         {
             Narrow(false);
+            _players?.Lengthen();
             share = 1;
         }
         Scale = Vector2.One * share;
@@ -140,6 +160,7 @@ internal sealed partial class TopBar : HFlowContainer
         _isNarrow = isNarrow;
         _neighbors.IsNarrow = isNarrow;
         AddThemeConstantOverride("h_separation", isNarrow ? 3 : 8);
+        PlaceEnds();
     }
 
     private MarblePlate GoodsPlate(IconStudio studio)
@@ -175,7 +196,12 @@ internal sealed partial class TopBar : HFlowContainer
         var plate = new MarblePlate(false, 5, 2);
         _date.CustomMinimumSize = new(142, 0);
         _date.HorizontalAlignment = HorizontalAlignment.Center;
-        var row = Style.Row(4, Style.Column(1, _date, _season));
+
+        // The longest season in Spanish needs air too, on both sides.
+        _date.AddThemeStyleboxOverride("normal", new StyleBoxEmpty { ContentMarginLeft = 5, ContentMarginRight = 5 });
+        var date = Style.Column(3, _date, _season);
+        date.Alignment = BoxContainer.AlignmentMode.Center;
+        var row = Style.Row(4, date);
         row.AddChild(new Control { CustomMinimumSize = new(3, 0), MouseFilter = MouseFilterEnum.Ignore });
         void Add(Sign sign, Action press, Func<Tip> tip)
         {
@@ -193,7 +219,7 @@ internal sealed partial class TopBar : HFlowContainer
         {
             // Nobody changes the time of a shared city, so the players have the place of its buttons.
             _speeds.ForEach(button => button.Visible = false);
-            row.AddChild(new PlayerSigns(party, Texts));
+            row.AddChild(_players = new PlayerSigns(party, Texts));
         }
         plate.AddChild(row);
         return plate;

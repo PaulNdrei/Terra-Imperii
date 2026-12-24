@@ -20,6 +20,7 @@ internal static class Egypt
             // The shaduf and its garden belong to the well.
             { BuildingType.Well, shared => shared with { Width = 4, Depth = 3 } },
             BuildingType.Road,
+            BuildingType.Canal,
 
             // A villa with its walled garden.
             { BuildingType.BrickHouse, shared => shared with { Width = 7, Depth = 9 } },

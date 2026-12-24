@@ -137,7 +137,9 @@ public sealed class NeighborTests
     private static bool Has(SmallTown town, int city, BuildingType type) =>
         Ownership.All<Building>(town.World, city).Any(item => item.Component.Type == type);
 
-    private static IEnumerable<BuildingType> Kinds(World world, int city) => Ownership.All<Building>(world, city).Select(item => item.Component.Type);
+    // Only a village far from the river of a dry land needs a canal.
+    private static IEnumerable<BuildingType> Kinds(World world, int city) =>
+        Ownership.All<Building>(world, city).Select(item => item.Component.Type).Where(type => type != BuildingType.Canal);
 
     private static Cell Door(World world, int city) => Ownership.All<Building>(world, city)[0].Component.Entrance;
 

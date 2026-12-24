@@ -35,6 +35,8 @@ def build(m):
     m.marker("Door", X0 + 2.15, Y0 - 1.0, 0)
     m.work((-2.35, 0.62, F, 180), (0.25, -0.3, F, 60))
     m.marker("Store", 0.4, 1.6, F)
+    m.marker("StockWool_2x2x1", 0.82, 2.2, 0.13)
+    m.marker("StockClothes_2x2x1", -0.45, 2.2, 0.13)
     stages.brick_site(m, stages.Shape(corners, H, 1.65, door=(0, 2.15)))
 
 

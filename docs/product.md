@@ -97,6 +97,8 @@ The rules exist, but no screen offers them yet. [A]
 
 - One day takes 10 minutes at normal speed. Each season is one day, so a year has four days and takes 40 minutes. [A]
 - People sleep at night. In winter nothing grows, and homes burn wood. [A]
+- Warm clothes only give. A person with them feels little cold outside and works longer in the winter evening. A person without them lives as before, so a first village needs none. [A]
+- A shepherd leads a flock to free grass and water, and home in the evening. It eats no field. One sheepfold and one weaver dress about 60 people, and clothes last two years. A flock with no shepherd goes home alone in the evening, and no sheep dies. [A]
 
 ## Economy and logistics
 
@@ -168,6 +170,7 @@ The rules exist, but no screen offers them yet. [A]
 - Candidates: Egypt, Greece, Carthage, Kush, Aksum, Persia, China, Maurya India, the Celts, the Maya. [A] Mali, the Aztecs and the Mongols. [P]
 - Each civilization shows its best time. In a free game, peoples who never met can be neighbors. A campaign follows history. [A, approved by the person]
 - What joins them is the way of life: people, animals, water and wind move everything, and hands do the work and the fight. [A, approved by the person]
+- Clothes, hair and hats show the people from far: white linen and black wigs in Egypt, folds and patterned borders in Greece, long robes and caps in Carthage. A neighbor of any people still wears blue and green. [A]
 - **No guns and no cannons.** Early gunpowder can be the mark of a civilization that knew it, such as fire arrows or a bomb from a catapult. It is about as strong as a bow, a crossbow or a catapult. China has fireworks. [P]
 - A later time is not an advantage by itself. Knowledge such as the stirrup costs work, and others can learn it. [A, approved by the person]
 - No medieval Europe with knights and castles for now. It would take away the ancient mood. [A, approved by the person]

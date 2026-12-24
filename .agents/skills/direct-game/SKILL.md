@@ -16,6 +16,7 @@ Many agents build parts of the game. You look at the whole. The question is alwa
 2. **Look at one part in depth.** Take the one that nobody looked at for the longest time, or the one that changed most:
    - **Play:** is it fun, calm and clear? Does the player always have something to wish for, and know why something does not work?
    - **Look:** pictures and ten in a row. Nothing jumps, floats or crosses.
+   - **Finish:** in every round, look at five new pictures as a strict art director. Find the one thing that looks least professional: strange light, a flat surface, a hard edge, missing detail, a color that shouts. Make it an issue, or repair it here when it needs a graphics card. The quality must rise a little in each round, at the same speed.
    - **Civilizations:** does each one play in its own way? It must miss some buildings, technologies and weapons of the others, and have its own.
    - **Architecture:** is a new civilization, good or building only data? Can two systems become one? Is there an exception that nobody needs?
    - **Speed:** the benchmark on the computer of the person.

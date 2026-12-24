@@ -66,9 +66,8 @@ def lean(part, x0, y0, x1, y1, z0, z1, rows=4, cell=0.3, poles=True):
                 x = (k / count - 0.5) * (wide - 0.3)
                 part.rod((x, -0.12, -0.07), (x, length, -0.07), 0.05, p.STICKS, sides=5, end_color=p.PALE_WOOD[0])
         # One dark face under the whole roof, so no light shows between the bundles.
-        low = [(-wide / 2, 0.0, -0.02), (wide / 2, 0.0, -0.02), (wide / 2, length, -0.02), (-wide / 2, length, -0.02)]
-        part.face(low[::-1], p.OLD_THATCH[2])
-        part.face([(u, v, 0.004) for u, v, _ in low], p.OLD_THATCH[0])
+        half = wide / 2 + 0.025
+        part.face([(-half, length + 0.03, -0.02), (half, length + 0.03, -0.02), (half, 0.0, -0.02), (-half, 0.0, -0.02)], p.OLD_THATCH[2])
         count = max(4, round(wide / cell))
         for row in range(rows):
             _straw_row(part, wide, length * row / rows, length * (row + 1) / rows, count, row, rows)
@@ -88,10 +87,11 @@ def _straw_row(part, wide, a, b, count, row, rows):
     def line(y, z, share):
         return [((k / count - 0.5) * wide, y + falls[k] * share, z) for k in range(count + 1)]
 
-    first = 0.0 if row else 1.0  # the lowest edge hangs free, so a person sees its under side
-    rings = [line(a - 0.02 - 0.06 * first, -0.012, 0.6), line(a - 0.1, 0.075, 1.0), line(a + 0.03, 0.135, 0.5), line(b + 0.03, 0.05, 0.0)]
+    rings = [line(a - 0.02 if row else a - 0.08, -0.02, 0.6), line(a - 0.1, 0.075, 1.0), line(a + 0.03, 0.135, 0.5), line(b + 0.03, 0.05, 0.0)]
+    if row == 0:  # the lowest edge hangs free, so a person sees its under side
+        part.loft([line(0.0, -0.02, 0.0), rings[0]], p.OLD_THATCH[2], smooth=False, closed=False, top=False)
     part.loft(rings, lambda n, s: tuple(v * (0.7, 0.92, 1.0)[min(n, 2)] for v in tones[s]), closed=False, top=False, crease={1})
-    for k, flip in ((0, -1), (-1, 1)):  # the cut straw at the two ends
-        part.face([ring[k] for ring in rings][::flip], tuple(v * 0.8 for v in p.OLD_THATCH[0]))
+    for k, flip in ((0, 1), (-1, -1)):  # the cut straw at the two ends
+        part.face([*(ring[k] for ring in rings), (rings[0][k][0], b + 0.03, -0.02)][::flip], tuple(v * 0.8 for v in p.OLD_THATCH[0]))
     if row == rows - 1:
-        part.face([rings[3][0], rings[3][-1], (wide / 2, b + 0.03, -0.02), (-wide / 2, b + 0.03, -0.02)][::-1], p.OLD_THATCH[1])
+        part.face([rings[3][0], rings[3][-1], (wide / 2, b + 0.03, -0.02), (-wide / 2, b + 0.03, -0.02)], p.OLD_THATCH[1])

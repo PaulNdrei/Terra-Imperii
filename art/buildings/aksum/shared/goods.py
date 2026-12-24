@@ -14,14 +14,14 @@ def jar(part, x, y, z, size=0.8, color=None, lid=False, sides=9):
     if lid:
         part.lathe(x, y, z + s - 0.005, [(0.27 * s, 0), (0.28 * s, 0.05), (0.24 * s, 0.075)], p.GRAY, sides=7, smooth=False, wobble=0.05, bottom=True)
     else:
-        part.lathe(x, y, z + 0.93 * s, [(0.19 * s, 0), (0.04 * s, 0.01)], p.SOOT, sides=sides)
+        part.lathe(x, y, z + 0.985 * s, [(0.217 * s, 0), (0.04 * s, 0.006)], p.SOOT, sides=sides)
 
 
 def pot(part, x, y, z, size=0.32, color=None, fill=None, sides=7):
     """A cooking pot, black from the fire or red."""
     s, shade = size, part.pick(color or p.BLACK_CLAY)
     part.lathe(x, y, z, [(0.26 * s, 0), (0.5 * s, 0.34 * s), (0.42 * s, 0.68 * s), (0.44 * s, 0.86 * s)], lambda *_: shade, sides=sides, top=False)
-    part.lathe(x, y, z + 0.72 * s, [(0.42 * s, 0), (0.1 * s, 0.04 * s if fill else 0.01)], lambda *_: fill or p.SOOT, sides=sides)
+    part.lathe(x, y, z + 0.84 * s, [(0.437 * s, 0), (0.1 * s, 0.04 * s if fill else 0.004)], lambda *_: fill or p.SOOT, sides=sides)
 
 
 def basket(part, x, y, z, size=0.5, fill=None, stripe=p.RED, lid=False):
@@ -31,7 +31,7 @@ def basket(part, x, y, z, size=0.5, fill=None, stripe=p.RED, lid=False):
     if lid:
         part.lathe(x, y, z + 0.5 * s, [(0.57 * s, 0), (0.42 * s, 0.24 * s), (0.2 * s, 0.5 * s), (0.05 * s, 0.68 * s)], lambda k, _s: tones[k % 3], sides=10, smooth=False)
     else:
-        part.lathe(x, y, z + 0.44 * s, [(0.5 * s, 0), (0.28 * s, 0.13 * s if fill else 0.004), (0.05 * s, 0.17 * s if fill else 0.008)], fill or p.OLD_THATCH[1], sides=10, smooth=False)
+        part.lathe(x, y, z + 0.5 * s, [(0.526 * s, 0), (0.28 * s, 0.13 * s if fill else 0.004), (0.05 * s, 0.17 * s if fill else 0.008)], fill or p.OLD_THATCH[1], sides=10, smooth=False)
 
 
 def sack(part, x, y, z, size=0.6, open_top=None):
@@ -97,12 +97,18 @@ def mill(part, x, y, z, turn=0.0, flour=p.FLOUR):
         heap(part, 0, 0.38, 0.6, 0.3, 0.12, 0.06, flour)
 
 
-def trough(part, x, y, z, w=1.3, d=0.62, h=0.46, turn=0.0, fill=p.WATER[1]):
-    """A trough from one block of stone."""
+def trough(part, x, y, z, w=1.3, d=0.62, h=0.46, turn=0.0, fill=p.WATER[1], notch=0.0):
+    """A trough from one block of stone. notch is the width of a cut in its right end, where the water runs over."""
     with part.placed(x, y, z, turn=turn):
         for s in (-1, 1):
             part.box(0, s * (d - 0.13) / 2, 0, w, 0.13, h, p.GRAY, bevel=0.024)
-            part.box(s * (w - 0.14) / 2, 0, 0, 0.14, d - 0.264, h - 0.012, p.GRAY[0], bevel=0.0)
+            if s < 0 or not notch:
+                part.box(s * (w - 0.14) / 2, 0, 0, 0.14, d - 0.264, h - 0.012, p.GRAY[0], bevel=0.0)
+        if notch:
+            side = (d - 0.264 - notch) / 2
+            for s in (-1, 1):
+                part.box((w - 0.14) / 2, s * (notch + side) / 2, 0, 0.14, side, h - 0.012, p.GRAY[0], bevel=0.0)
+            part.box((w - 0.14) / 2, 0, 0, 0.139, notch, h * 0.72 - 0.03, p.GRAY[0], bevel=0.0)
         part.box(0, 0, 0, w - 0.29, d - 0.27, h * 0.72, fill, bevel=0.0)
 
 
@@ -118,7 +124,7 @@ def tusk(part, x, y, z, length=1.7, turn=0.0, bend=62.0, thick=0.085, lie=True, 
         ring = []
         for i in range(sides):
             b = math.tau * i / sides
-            out, side = math.cos(b) * r, math.sin(b) * r
+            out, side = math.cos(b) * r, math.sin(b) * r + (thick - r if lie else 0)  # a lying one touches the ground up to its tip
             ring.append((radius * (1 - math.cos(a)) - math.cos(a) * out, side, radius * math.sin(a) + math.sin(a) * out))
         rings.append(ring[::-1])
     tone = tuple(v * 0.8 for v in shade)
@@ -250,12 +256,12 @@ def cloth(part, x, y, z, w=0.46, d=0.34, colors=(p.COTTON[0], p.RED, p.COTTON[1]
         part.box(x + part.rng.uniform(-0.015, 0.015), y, z + k * 0.075, w - k * 0.02, d - k * 0.015, 0.072, tone, bevel=0.0)
 
 
-def hide(part, x, y, z, w=1.3, d=1.7, turn=0.0, color=None, thick=0.03):
-    """The skin of an animal, flat on the ground."""
+def hide(part, x, y, z, w=1.3, d=1.7, turn=0.0, color=None, thick=0.03, back=False):
+    """The skin of an animal, flat on the ground. back closes its other side, when it hangs."""
     outline = [(0.0, -0.5), (0.2, -0.42), (0.5, -0.5), (0.42, -0.2), (0.4, 0.2), (0.52, 0.46), (0.2, 0.4), (0.0, 0.5), (-0.2, 0.4), (-0.52, 0.46), (-0.4, 0.2), (-0.42, -0.2), (-0.5, -0.5), (-0.2, -0.42)]
     with part.placed(x, y, z, turn=turn):
         shade = part.pick(color or p.HIDE)
-        part.loft([[(u * w, v * d, h) for u, v in outline] for h in (0, thick)], lambda *_: shade, smooth=False)
+        part.loft([[(u * w, v * d, h) for u, v in outline] for h in (0, thick)], lambda *_: shade, smooth=False, bottom=back)
 
 
 def spear(part, a, b):

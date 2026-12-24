@@ -129,10 +129,10 @@ def marked(part, x0, y0, x1, y1, pile=None, beams=None, out=0.45, turn=90.0):
 
 
 def stones(part, x, y, count=11, color=p.RUBBLE, z=0.02):
-    """Rough stones from the hill, in a low heap."""
+    """Rough stones from the hill, in a low heap. The last three lie on the middle of the others."""
     for k in range(count):
-        a, far = k * 2.4, 0.3 * math.sqrt(k)
-        up = 0.0 if k > 3 else 0.2
+        n = k - count + 3
+        a, far, up = (k * 2.4, 0.33 * math.sqrt(k), 0.0) if n < 0 else (n * 2.1 + 0.8, 0.24, 0.2)
         part.box(x + math.cos(a) * far, y + math.sin(a) * far, z + up * 0.98, part.rng.uniform(0.38, 0.55), part.rng.uniform(0.3, 0.42), 0.21, color, bevel=0.0, jitter=0.03, bottom=up > 0)
 
 
@@ -178,7 +178,7 @@ def layers(part, corners, height, share=1.0, doors=(), thick=0.42, bay=1.5, row=
                         z, high = low + tall * k / rows, tall / rows
                         beam = any(z <= w < z + high for w in wood)
                         shift = 0.0 if beam else 0.03 if k % 2 else 0.018
-                        part.box(start + (i + 0.5) * step, thick / 2, z, step - 0.01, thick - shift * 2, high - 0.008, p.BEAM if beam else color, bevel=0.0)
+                        part.box(start + (i + 0.5) * step, thick / 2, z, step - 0.01, thick - shift * 2, high - 0.008, p.BEAM if beam else color, bevel=0.0, bottom=k > 0)
 
 
 def beams(part, x0, y0, x1, y1, z, share=0.5, step=0.75):

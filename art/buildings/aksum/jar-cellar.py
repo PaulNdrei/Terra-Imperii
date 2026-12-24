@@ -88,7 +88,7 @@ def _rooms(i):
         i.lathe(x, y, z, [(0.52, 0), (0.46, 0.05), (0.42, 0.055)], p.MUD_DARK, sides=11, smooth=False, top=False)
         i.lathe(x, y, z, [(0.43, 0), (0.36, 0.12), (0.25, 0.2), (0.24, 0.3), (0.3, 0.36)], lambda *_, shade=shade: shade, sides=11, top=False)
         if k in FILL:
-            i.lathe(x, y, z + 0.27, [(0.26, 0), (0.06, 0.07)], FILL[k], sides=11, smooth=False)
+            i.lathe(x, y, z + 0.345, [(0.295, 0), (0.06, 0.07)], FILL[k], sides=11, smooth=False)
         else:
             i.lathe(x, y, z + 0.355, [(0.36, 0), (0.38, 0.05), (0.33, 0.085)], p.GRAY, sides=8, smooth=False, wobble=0.04, bottom=True)
     i.lathe(-1.95, 1.18, z, [(0.36, 0), (0.38, 0.05), (0.33, 0.085)], p.GRAY, sides=8, smooth=False, wobble=0.04)

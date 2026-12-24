@@ -20,7 +20,7 @@ def stela(part, x, y, z, h, w=0.8, d=0.45, turn=0.0, lean=0.0, smooth=True, band
             soft = 0.12 if smooth else 0.25
             ring = [(-a + a * soft, -b), (a - a * soft, -b), (a, -b + b * soft), (a, b - b * soft), (a - a * soft, b), (-a + a * soft, b), (-a, b - b * soft), (-a, -b + b * soft)]
             rings.append([(u + r.uniform(-rough, rough), v + r.uniform(-rough, rough), h * t + (r.uniform(-rough, rough) if t else 0)) for u, v in ring])
-        part.loft(rings, lambda _r, _s: part.pick(shade, 0.018 if smooth else 0.05), smooth=False)
+        part.loft(rings, lambda _r, _s: part.pick(shade, 0.018 if smooth else 0.05), smooth=False, bottom=True)
         for n in range(bands):
             up = h * (0.24 + 0.2 * n)
             wide, front = w * (1 - 0.055 * (0.24 + 0.2 * n) / 0.3), d / 2 * (1 - 0.012 * (0.24 + 0.2 * n) / 0.3)

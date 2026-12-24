@@ -9,13 +9,14 @@ ROOM = walls.rectangle(-4.1, 0.1, -0.1, 3.7)
 SX0, SX1, SY0, SY1 = -0.1, 4.1, -0.5, 3.5  # the open side
 LOW, HIGH = 2.3, 3.25
 YARD = -3.3
+DOORS = [(0, 2.03, 3.47), (1, 1.0, 2.1)]  # the ways through the foot of the room
 MUD = [p.MUD, p.MUD_PALE]
 
 
 def build(m):
     b = m.body
     ground.yard(b, [(-4.4, 0.4), (-4.4, YARD - 0.2), (-1.0, YARD - 0.7), (2.6, YARD - 0.5), (4.5, YARD + 0.6), (4.5, 3.8), (-0.4, 3.9)], 0.022, soft=1)
-    walls.foot(b, ROOM, [(0.08, 0.36)], top=p.GRAY)
+    walls.foot(b, ROOM, [(0.08, 0.36)], top=p.GRAY, doors=DOORS)
     walls.enclosure(b, ROOM, H, [[walls.door(2.75)], [walls.gap(1.55, 1.1, 2.05, F)], [walls.window(2.0)], [walls.window(1.8)]], stones=MUD, beams=(2.24,), heads=0.8, stone=2.2, course=0.8, corner=MUD, inside=[(9, p.MUD_PALE)])
     with b.indoors():
         roofs.floor(b, ROOM[0][0] + 0.35, ROOM[0][1] + 0.35, ROOM[2][0] - 0.35, ROOM[2][1] - 0.35, F, p.FLOOR)
@@ -44,7 +45,7 @@ def _shed(b):
         goods.griddle(b, x, 2.05, 0.09, size=0.95, high=0.5, lid=False, bread=k == 0)
     # The cover of the second plate leans on the wall, and its bread lies ready.
     goods.griddle(b, 2.07, 2.45, 0.09, size=0.62, high=0.36, lid=True, bread=False)
-    goods.breads(b, 3.0, 2.05, 0.655, 1, 0.9, tray=False)
+    goods.breads(b, 3.0, 2.05, 0.64, 1, 0.9, tray=False)
     goods.jar(b, 0.3, 1.45, 0.09, 0.74)
     goods.jar(b, 3.78, 1.15, 0.09, 0.66, color=p.CLAY[2])
 
@@ -71,7 +72,7 @@ def _roof(r):
     # Chimney pots: old jars without a bottom let the smoke of the room out.
     for x, y, size in ((-3.2, 2.9, 0.62), (-2.6, 3.05, 0.5)):
         r.lathe(x, y, top - 0.02, [(0.34 * size, 0), (0.42 * size, 0.3 * size), (0.26 * size, 0.8 * size), (0.32 * size, size)], p.CLAY, sides=9, top=False)
-        r.lathe(x, y, top + size * 0.8, [(0.28 * size, 0), (0.05, 0.004)], p.SOOT, sides=9)
+        r.lathe(x, y, top + size * 0.95, [(0.305 * size, 0), (0.05, 0.004)], p.SOOT, sides=9)
     goods.mat(r, -2.0, 1.35, top, 2.2, 1.5, stripe=p.VIOLET)
     goods.heap(r, -2.0, 1.35, top + 0.02, 1.6, 1.0, 0.16, p.GRAIN)
 
@@ -100,7 +101,7 @@ def _site(parts):
         one.box(2.6 + (k % 3) * 0.42, 0.4 + (k // 3) * 0.32, 0.03, 0.34, 0.22, 0.13, MUD, bevel=0.0, jitter=0.02)
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, ground.around(-4.1, -0.7, 4.1, 3.7, 0.5), 0.02)
-        walls.foot(part, ROOM, [(0.08, 0.36)], top=p.GRAY)
+        walls.foot(part, ROOM, [(0.08, 0.36)], top=p.GRAY, doors=DOORS)
         ground.layers(part, ROOM, H, share, [(0, 2.12, 3.38), (1, 1.0, 2.1)], color=MUD, wood=(2.2,), row=0.45)
         part.box((SX0 + SX1) / 2 + 0.05, (SY0 + SY1) / 2, 0, SX1 - SX0 - 0.1, SY1 - SY0, 0.09, p.MUD_PALE, bevel=0.03)
         for x in (0.25, 2.05, 3.9):

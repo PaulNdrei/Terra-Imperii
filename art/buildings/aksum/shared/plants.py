@@ -43,7 +43,17 @@ def olive(part, x, y, z=0.0, tall=2.8, wide=1.9, seed=1, sides=7):
         for i in range(4):
             a, far = i * 2.2 + r.uniform(-0.3, 0.3), wide * (0.26 if i else 0.0)
             size = wide * (0.74 if i == 0 else 0.6)
-            part.lump(fork[0] + math.cos(a) * far, fork[1] + math.sin(a) * far, z + tall * (0.44 if i else 0.52), (size, size, tall * 0.46), p.OLIVE, sides=sides, rough=0.16, vary=0.07)
+            _bush(part, fork[0] + math.cos(a) * far, fork[1] + math.sin(a) * far, z + tall * (0.44 if i else 0.52), size, tall * 0.46, sides)
+
+
+def _bush(part, x, y, z, wide, tall, sides):
+    """A round cloud of leaves. People look up at it, so it is closed below."""
+    r, rings = part.rng, []
+    for up, out in ((0.0, 0.86), (0.38, 1.0), (0.75, 0.72), (1.0, 0.26)):
+        spin = r.uniform(0, 0.5)
+        far = [wide / 2 * out * r.uniform(0.84, 1.16) for _ in range(sides)]
+        rings.append([(x + math.cos(spin + math.tau * i / sides) * far[i], y + math.sin(spin + math.tau * i / sides) * far[i], z + tall * (up + r.uniform(-0.05, 0.05))) for i in range(sides)])
+    part.loft(rings, p.OLIVE, smooth=False, vary=0.07, bottom=True)
 
 
 def _crown(part, x, y, z, size, thick, sides, color):
@@ -78,14 +88,13 @@ def grass(part, x, y, z=0.0, size=0.5, blades=6, color=None):
 
 
 def ears(part, x, y, z, size=0.45, color=p.CROP):
-    """One bundle of grain: broad blades that lean out, and three heavy golden heads over them."""
+    """One bundle of grain: broad blades that lean out, and three heavy golden heads on their tips."""
     turn = part.rng.uniform(0, 2)
     for i in range(3):
         a = turn + i * math.tau / 3
-        _blade(part, x, y, z, a, size * 0.5, size * 0.8, 0.12, part.pick(color, 0.07))
-        a += 1.0
-        head = (x + math.cos(a) * size * 0.2, y + math.sin(a) * size * 0.2, z + size * 0.62)
-        part.rod(head, (x + math.cos(a) * size * 0.36, y + math.sin(a) * size * 0.36, z + size * 1.12), size * 0.1, p.GRAIN, sides=3, radius_b=size * 0.03)
+        _blade(part, x, y, z, a, size * 0.4, size * 0.86, 0.09, part.pick(color, 0.07))
+        neck, tip = ((x + math.cos(a) * size * out, y + math.sin(a) * size * out, z + size * up) for out, up in ((0.34, 0.73), (0.5, 1.12)))
+        part.rod(neck, tip, size * 0.08, p.GRAIN, sides=3, radius_b=size * 0.025)
 
 
 def euphorbia(part, x, y, z=0.0, tall=3.0, seed=1):

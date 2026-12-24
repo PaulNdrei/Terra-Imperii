@@ -17,7 +17,7 @@ GATE = 1.56  # here the tips of the tusks meet
 def build(m):
     b = m.body
     ground.yard(b, [(-4.4, Y0), (-4.2, -3.6), (-1.6, -4.5), (2.0, -4.8), (4.6, -4.8), (4.5, 4.0), (-4.4, 4.0)], 0.022, soft=1)
-    walls.foot(b, CORNERS, [(0.09, 0.42)], stones=p.RUBBLE, top=p.GRAY)
+    walls.foot(b, CORNERS, [(0.09, 0.42)], stones=p.RUBBLE, top=p.GRAY, doors=[(0, 3.23, 4.77)])
     walls.enclosure(b, CORNERS, H, [[walls.window(1.55, 1.5, 0.95, 1.1, bars=False), walls.door(4.0, 1.2, leaves=2), walls.window(6.4)], [walls.window(2.6)], [walls.window(2.0), walls.window(6.0)], [walls.window(2.6)]], stones=MUD, beams=(2.36,), heads=0.72, stone=2.4, course=0.75, corner=MUD, inside=[(9, p.LIME)])
     with b.indoors():
         roofs.floor(b, -X + 0.35, Y0 + 0.35, X - 0.35, Y1 - 0.35, F, p.FLOOR)
@@ -114,7 +114,7 @@ def _site(parts):
     x0, x1, y = PORCH
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, ground.around(-X, Y0, X, Y1, 0.6), 0.02)
-        walls.foot(part, CORNERS, [(0.09, 0.42)], stones=p.RUBBLE, top=p.GRAY)
+        walls.foot(part, CORNERS, [(0.09, 0.42)], stones=p.RUBBLE, top=p.GRAY, doors=[(0, 3.23, 4.77)])
         ground.inside(part, -X, Y0, X, Y1)
         ground.layers(part, CORNERS, H, share, [(0, 3.35, 4.65)], color=MUD, wood=(2.3,), row=0.45)
         for x in (x0 + 0.15, x1 - 0.12):

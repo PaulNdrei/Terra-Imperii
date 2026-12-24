@@ -30,7 +30,7 @@ def cone(part, x, y, z, r, rise, eave=0.5, layers=4, points=24, colors=None, top
         tone = (0.6, 0.86, 1.0)
         part.loft(rings, lambda k, s, tone=tone, shades=shades: tuple(tone[min(k, 2)] * v for v in shades[s]), smooth=False, top=n == layers - 1)
     tip = low + (rise + eave * slope) * 0.955
-    part.lathe(x, y, tip, [(wide * 0.075 + 0.07, 0), (wide * 0.06 + 0.07, 0.09), (0.1, 0.24)], p.ROPE, sides=9, smooth=False)
+    part.lathe(x, y, tip, [(wide * 0.045, 0), (wide * 0.075 + 0.07, 0.01), (wide * 0.06 + 0.07, 0.09), (0.1, 0.24)], p.ROPE, sides=9, smooth=False)
     if top == "pot":
         # An old pot closes the tip, so the rain does not follow the pole.
         part.lathe(x, y, tip + 0.18, [(0.13, 0), (0.23, 0.1), (0.21, 0.24), (0.1, 0.33), (0.13, 0.4)], p.CLAY[0], sides=9)

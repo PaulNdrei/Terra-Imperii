@@ -44,8 +44,8 @@ def _door(b):
 
 def _yard(b):
     ground.dry_wall(b, FENCE, 0.85, 0.44, rows=3, step=0.6)
-    ground.terrace(b, [(3.05, -3.5), (4.85, -3.1), (4.95, -1.0), (3.05, -1.0)], 0.36, rows=2, gap=0.48)
-    ground.terrace(b, [(3.05, -0.78), (4.95, -0.78), (4.7, 1.5), (3.05, 1.9)], 0.72, rows=3, gap=0.48)
+    ground.terrace(b, [(3.05, -3.5), (4.85, -3.1), (4.95, -1.0), (3.05, -1.0)], 0.36, rows=2, gap=0.42)
+    ground.terrace(b, [(3.05, -0.78), (4.95, -0.78), (4.7, 1.5), (3.05, 1.9)], 0.72, rows=3, gap=0.42)
     goods.mill(b, -2.75, -2.6, 0.02, turn=140, flour=p.TEFF[1])
     goods.basket(b, -1.65, -3.35, 0.02, 0.5, fill=p.TEFF[0])
     goods.jar(b, 1.75, -2.55, 0.02, 0.82)

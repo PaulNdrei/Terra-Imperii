@@ -201,10 +201,11 @@ def partition(part, a, b, height, holes=(), thick=0.26, bands=None):
         dress(part, holes, thick)
 
 
-def foot(part, corners, steps, stones=p.GRAY, top=p.PALE_GRAY, stone=0.8, corner=p.PALE_GRAY, open=False):
+def foot(part, corners, steps, stones=p.GRAY, top=p.PALE_GRAY, stone=0.8, corner=p.PALE_GRAY, open=False, doors=()):
     """A stepped foot under a wall. steps holds (how far it stands out, its height), from the lowest one.
 
     open also draws the inner side, for a building site with no walls and no floor on the foot yet.
+    doors holds (side, from, to): there the foot leaves the way free.
     """
     low = 0.0
     for k, (out, high) in enumerate(steps):
@@ -213,15 +214,21 @@ def foot(part, corners, steps, stones=p.GRAY, top=p.PALE_GRAY, stone=0.8, corner
         for i in range(len(line)):
             a, b = line[i], line[(i + 1) % len(line)]
             c, d = inner[i], inner[(i + 1) % len(line)]
-            count = max(1, round((high - low) / 0.26))
+            count, length = max(1, round((high - low) / 0.26)), math.dist(a, b)
             cuts = [(low + (high - low) * n / count, low + (high - low) * (n + 1) / count, 0.0, False) for n in range(count)]
+            holes = [kit.Opening((start + end) / 2 + out, end - start, high + 1, -0.5) for side, start, end in doors if side == i]
             with part.along(a, b):
-                stone_face(part, math.dist(a, b), cuts, [], (0, 0), stones, stone, 0, corner)
+                stone_face(part, length, cuts, holes, (0, 0), stones, stone, 0, corner)
             if open and k == len(steps) - 1:
                 part.face([(*d, 0), (*c, 0), (*c, high), (*d, high)], part.pick(stones, 0.03))
-            pieces = max(1, round(math.dist(a, b) / 1.1))
-            for n in range(pieces):
-                s, t = n / pieces, (n + 1) / pieces
-                at = [Vector(u).lerp(Vector(v), q) for u, v, q in ((a, b, s), (a, b, t), (c, d, t), (c, d, s))]
-                part.face([(q.x, q.y, high) for q in at], part.pick(top, 0.03))
+            for start, end in _spans(length, holes, high):
+                pieces = max(1, round((end - start) / 1.1))
+                for n in range(pieces):
+                    s, t = ((start + (end - start) * v / pieces) / length for v in (n, n + 1))
+                    at = [Vector(u).lerp(Vector(v), q) for u, v, q in ((a, b, s), (a, b, t), (c, d, t), (c, d, s))]
+                    part.face([(q.x, q.y, high) for q in at], part.pick(top, 0.03))
+                for at, flip in ((start, -1), (end, 1)):
+                    if 0 < at < length:  # the end of the foot beside a door
+                        e, f = Vector(a).lerp(Vector(b), at / length), Vector(c).lerp(Vector(d), at / length)
+                        part.face([(*e, low), (*f, low), (*f, high), (*e, high)][::flip], part.pick(stones, 0.03))
         low = high

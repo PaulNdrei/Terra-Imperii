@@ -8,8 +8,8 @@ from shared import goods, ground, palette as p, plants, roofs
 
 RX, RY = 6.9, 6.0
 GATE = 0.21  # half of the gap in the fence, in radians
-HUTS = [(-3.3, 1.5, 14), (2.8, 2.1, -16)]
-HW, HD, HH = 1.75, 3.1, 2.75  # half of the width, the depth and the height of a hut
+HUTS = [(-3.0, 1.35, 14), (2.5, 1.85, -16)]
+HW, HD, HH = 1.75, 2.8, 2.75  # half of the width, the depth and the height of a hut
 WATCH = (4.55, -2.2)
 FLOOR = 2.75
 
@@ -33,7 +33,7 @@ def build(m):
     _hide(b)
     m.marker("Door", 0, -RY - 1.2, 0)
     m.work((-0.35, -2.75, 0.022, 180), (-3.45, -1.55, 0.022, 43), (2.35, -2.95, 0.022, 0), (4.35, 0.5, 0.022, 108))
-    m.marker("Store", 0.2, -1.75, 0.022)
+    m.marker("Store", 0.2, -1.95, 0.022)
     _site(m.stages)
 
 
@@ -41,10 +41,10 @@ def _fence(part, share=1.0, low=False):
     """A wall of dry thorn branches. Hands push them into each other, with the thorns to the outside."""
     r, count = part.rng, 38
     ends = -math.pi / 2 + GATE, -math.pi / 2 + GATE + (math.tau - 2 * GATE) * share
-    rings, points = [], int(count * 1.3 * share)
+    rings, points = [], int(count * 1.2 * share)
     for k in range(points + 1):  # the low mass of the branches, as one ragged bank
         a, thick = ends[0] + (ends[1] - ends[0]) * k / points, 0.46 if 0 < k < points else 0.3
-        shape = [(1.0, 0.0), (0.6, 0.2), (-0.1, 0.34), (-0.65, 0.18), (-1.0, 0.0)]
+        shape = [(1.0, 0.0), (0.6, 0.13), (-0.1, 0.24), (-0.65, 0.12), (-1.0, 0.0)]
         rings.append([(math.cos(a) * (RX + u * thick * r.uniform(0.5, 1.5)), math.sin(a) * (RY + u * thick * r.uniform(0.5, 1.5)), v * r.uniform(0.35, 1.5)) for u, v in shape[::-1]])
     part.loft(rings, lambda _r, _s: part.pick(p.DRY, 0.12), smooth=False, closed=False, bottom=True)
     for k in range(int(count * share)):
@@ -52,7 +52,7 @@ def _fence(part, share=1.0, low=False):
         with part.placed(math.cos(a) * RX, math.sin(a) * RY, 0, turn=math.degrees(math.atan2(math.cos(a) * RX, -math.sin(a) * RY))):
             way = 1 if k % 2 else -1
             part.rod((-way * 0.6, r.uniform(-0.2, 0.2), 0.06), (way * 0.6, r.uniform(-0.3, 0.2), r.uniform(0.7, 1.15)), 0.05, p.THORNS, sides=3, radius_b=0.012)
-            for n in range(2 if low else 4 + k % 2):  # thin twigs cross each other along the fence, and some stand out of it
+            for n in range(2 if low else 4):  # thin twigs cross each other along the fence, and some stand out of it
                 lean = (math.pi if n % 2 else 0.0) + r.uniform(-0.7, 0.7)
                 plants.thorn(part, r.uniform(-0.5, 0.5), r.uniform(-0.25, 0.25), 0.08, lean, r.uniform(0.5, 1.1), r.uniform(0.45, 1.1), p.THORNS)
 
@@ -64,12 +64,12 @@ def _gate(b):
     b.rod((-1.5, y, 2.4), (1.5, y, 2.4), 0.075, p.BEAM, sides=6, end_color=p.PALE_WOOD[0])
     for s in (-1, 1):
         b.lathe(s * 1.08, y, 2.31, [(0.12, 0), (0.135, 0.09), (0.12, 0.18)], p.ROPE, sides=7, top=False, smooth=False)
-    goods.shield(b, 0, y - 0.1, 1.98, 0.66)
-    for s in (-1, 1):  # two spears cross behind the shield
-        goods.spear(b, (s * 0.72, y - 0.05 - 0.05 * s, 1.95), (-s * 0.72, y - 0.05 - 0.05 * s, 2.95))
+    goods.shield(b, 0, y - 0.127, 1.98, 0.66)
+    for s in (-1, 1):  # two spears cross between the beam and the shield
+        goods.spear(b, (s * 0.72, y - 0.084 - 0.022 * s, 1.95), (-s * 0.72, y - 0.084 - 0.022 * s, 2.95))
     with b.placed(1.02, y - 0.04, 0, turn=62):  # a gate of branches stands open
-        for k in range(5):
-            b.rod((0.1 + k * 0.42, 0, 0.03), (0.1 + k * 0.42 + b.rng.uniform(-0.1, 0.1), 0, b.rng.uniform(1.15, 1.45)), 0.035, p.STICKS, sides=5)
+        for k in range(4):
+            b.rod((0.1 + k * 0.56, 0, 0.03), (0.1 + k * 0.56 + b.rng.uniform(-0.1, 0.1), 0, b.rng.uniform(1.15, 1.45)), 0.035, p.STICKS, sides=5)
         for z in (0.35, 0.95):
             b.rod((0.0, -0.05, z), (1.9, -0.05, z + 0.05), 0.04, p.STICKS, sides=5)
 
@@ -90,12 +90,14 @@ def _straw(r):
             roofs.lean(r, -long / 2, -HW - 0.12, long / 2, -0.02, 0.0, HH + 0.06, rows=3, cell=0.5, poles=False)
     # A bundle of grass closes the ridge, and the back is round, so the hut does not look like a tent.
     r.rod((0, -long / 2 - 0.04, HH + 0.14), (0, long / 2 - 0.1, HH + 0.14), 0.17, p.OLD_THATCH, sides=7)
-    y, count, rings = HD / 2 + 0.27, 7, []
-    for share, up in ((1.06, 0.0), (0.72, 0.36), (0.76, 0.34), (0.38, 0.7), (0.42, 0.68), (0.04, 1.06)):
-        rings.append([(math.cos(math.pi * k / count) * HW * share, y + math.sin(math.pi * k / count) * 1.0 * share, HH * up + (r.rng.uniform(-0.06, 0.05) if up else 0.0)) for k in range(count + 1)])
-    tones = [r.pick([p.THATCH[0], p.THATCH[1]], 0.05) for _ in range(count)]
+    y, count, rings = HD / 2 + 0.27, 6, []
+    for share, up, ragged in ((1.06, 0.0, 0.0), (0.72, 0.36, 0.0), (0.76, 0.34, 0.045), (0.38, 0.7, 0.0), (0.42, 0.68, 0.045), (0.04, 1.06, 0.0)):
+        arc = [(math.cos(math.pi * k / count) * HW * share, y + math.sin(math.pi * k / count) * 0.65 * share, HH * up + r.rng.uniform(-ragged, 0)) for k in range(count + 1)]
+        under = max(0.02, (HW + 0.12) * (1 - HH * up / (HH + 0.06)) - (0.04 if ragged else 0.12))  # its two ends go under the straw of the sides
+        rings.append([(under, y - 0.3, HH * up), *arc, (-under, y - 0.3, HH * up)])
+    tones = [r.pick([p.THATCH[0], p.THATCH[1]], 0.05) for _ in range(count + 2)]
     r.loft(rings, lambda _r, s: tones[s], smooth=False, closed=False, top=False)
-    inner = [[(math.cos(math.pi * k / count) * HW * share, y + math.sin(math.pi * k / count) * share, HH * up) for k in range(count + 1)][::-1] for share, up in ((0.96, 0.02), (0.02, 0.97))]
+    inner = [[(math.cos(math.pi * k / count) * HW * share, y + math.sin(math.pi * k / count) * 0.6 * share, HH * up) for k in range(count + 1)][::-1] for share, up in ((0.96, 0.0), (0.02, 0.97))]
     r.loft(inner, p.OLD_THATCH[2], smooth=False, closed=False, top=False)
 
 
@@ -110,11 +112,11 @@ def _room(i):
 
 def _heap(b):
     """The tusks lie on two beams, away from the wet ground."""
-    x, y = 0.2, -0.15
-    goods.hide(b, x, y, 0.022, 2.8, 2.5, turn=8, color=p.HIDE[2], thick=0.02)
+    x, y = 0.15, -0.5
+    goods.hide(b, x, y, 0.022, 2.4, 2.2, turn=8, color=p.HIDE[2], thick=0.02)
     for s in (-1, 1):
         b.box(x, y + s * 0.5, 0.045, 1.95, 0.15, 0.15, p.BEAM, bevel=0.0)
-    goods.tusk_pile(b, x, y, 0.19, rows=(4, 3, 2), length=2.0, thick=0.14, sides=5, pieces=3)
+    goods.tusk_pile(b, x, y, 0.19, rows=(4, 3, 2), length=1.8, thick=0.14, sides=5, pieces=3)
     goods.tusk(b, x + 1.2, y - 0.9, 0.04, 1.7, turn=-30, thick=0.1, sides=5, pieces=4)
 
 
@@ -179,7 +181,7 @@ def _hide(b):
             b.rod((-1.1, 0, 1.0 + s * 0.85), (1.1, 0, 1.0 + s * 0.85), 0.04, p.STICKS, sides=5)
         b.rod((0, 1.15, 0.2), (0, 0.04, 1.84), 0.045, p.STICKS, sides=5)  # it holds the frame from behind
         with b.placed(0, 0, 1.0, tilt=90):
-            goods.hide(b, 0, 0, -0.015, 1.45, 1.28, color=p.HIDE[0])
+            goods.hide(b, 0, 0, -0.015, 1.45, 1.28, color=p.HIDE[0], back=True)
         for s in (-1, 1):
             for t in (-1, 1):
                 b.beam((s * 0.68, 0, 1.0 + t * 0.62), (s * 0.95, 0, 1.0 + t * 0.85), 0.022, 0.022, p.ROPE, ends=False)

@@ -107,15 +107,17 @@ def _outlet(b):
         b.box(4.35 + s * 0.17, Y0 - 0.55, 0.715, 0.1, 0.9, 0.12, p.PALE_GRAY, bevel=0.0)
     b.box(4.35, Y0 - 0.55, 0.715, 0.24, 0.89, 0.05, p.WATER[1], bevel=0.0)
     b.box(4.35, Y0 - 1.02, 0.36, 0.22, 0.05, 0.4, p.WATER[1], bevel=0.0)
-    goods.trough(b, 4.35, Y0 - 1.35, 0.02, 1.7, 0.9, 0.6)
-    # What runs over goes through a stone channel into the soil of the terrace.
+    goods.trough(b, 4.35, Y0 - 1.35, 0.02, 1.7, 0.9, 0.6, notch=0.18)
+    # What runs over goes through the notch and a stone channel into the soil of the terrace. The water never climbs.
     y = Y0 - 1.35
-    b.box(5.62, y, 0.36, 0.84, 0.34, 0.09, p.PALE_GRAY, bevel=0.0, bottom=True)
+    b.box(5.12, y, 0.42, 0.18, 0.178, 0.03, p.WATER[1], bevel=0.0)
+    b.box(5.62, y, 0.3, 0.84, 0.34, 0.08, p.PALE_GRAY, bevel=0.0, bottom=True)
     for s in (-1, 1):
-        b.box(5.62, y + s * 0.13, 0.445, 0.84, 0.08, 0.1, p.PALE_GRAY, bevel=0.0)
-    b.box(5.62, y, 0.445, 0.83, 0.18, 0.045, p.WATER[1], bevel=0.0)
-    ground.terrace(b, [(5.75, -7.1), (7.75, -6.9), (7.95, -4.6), (5.75, -4.6)], 0.34, rows=2)
-    ground.terrace(b, [(6.75, -4.35), (8.3, -4.35), (8.45, -1.4), (6.75, -1.4)], 0.62, rows=2)
+        b.box(5.62, y + s * 0.13, 0.375, 0.84, 0.08, 0.1, p.PALE_GRAY, bevel=0.0)
+    b.box(5.625, y, 0.375, 0.85, 0.178, 0.045, p.WATER[1], bevel=0.0)
+    b.box(6.06, y, 0.14, 0.04, 0.17, 0.27, p.WATER[1], bevel=0.0)
+    ground.terrace(b, [(5.75, -7.1), (7.75, -6.9), (7.95, -4.6), (5.75, -4.6)], 0.22, rows=2, gap=0.4)
+    ground.terrace(b, [(6.75, -4.35), (8.3, -4.35), (8.45, -1.4), (6.75, -1.4)], 0.62, rows=2, gap=0.4)
     plants.olive(b, 7.5, 1.6, 0, 2.9, 2.0, seed=3)
     plants.juniper(b, -7.3, 0.9, 0, 4.4, 1.9, seed=2)
     for x, y in ((-6.9, -0.6), (-6.9, -2.3), (7.0, 0.0)):

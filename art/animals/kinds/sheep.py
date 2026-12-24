@@ -125,6 +125,12 @@ def horns(beast):
         skin.loft(rings, lambda *_: {"Head": 1.0}, FIXED, shade, flip=beast._turned(rings), end=True)
 
 
+def slope(body, points, step):
+    """The way out of the body at each point, 1 long."""
+    ways = np.stack([body.distance(points + axis * step) - body.distance(points - axis * step) for axis in np.eye(3)], axis=1)
+    return ways / np.maximum(np.linalg.norm(ways, axis=1), 1e-9)[:, None]
+
+
 def _sheep(measures, level, thick, eye):
     beast = Beast(replace(measures, forms=FORMS), paint, level)
     beast.skin.thick = {}
@@ -133,9 +139,12 @@ def _sheep(measures, level, thick, eye):
     beast.body.rough = lambda p: 0.012 * beast.tall * curls(p, size) * wooly(beast, p)
     beast.make()
     points = np.array(beast.skin.points)
+    # A thin part, such as the top of a leg, loses only a part of its own thickness.
+    away = slope(beast.body, points, 0.004 * beast.tall)
+    deep = np.max([-beast.body.distance(points - away * k * 0.03 * beast.tall) for k in range(1, 7)], axis=0)
     for i, share in enumerate(wooly(beast, points)):
         if share > 0:
-            beast.skin.thick[i] = float(share) * thick * beast.tall
+            beast.skin.thick[i] = float(share * min(thick * beast.tall, max(deep[i], 0) * 0.42))
     parts.ear(beast, long=0.175, wide=0.058, out=(1.0, 0.18, -0.12), inside=INSIDE, outside=FACE)
     parts.eyes(beast, along=0.36, angle=106, size=eye, lid=rgb("7A5F4B"))
     parts.mouth(beast)

@@ -67,7 +67,7 @@ internal sealed partial class FlockView(GameClock clock, LandView land, CityView
     private static Habit HabitOf(AnimalModel model, int seed)
     {
         var random = new Random(seed);
-        var habit = new Habit(random.NextSingle, model.TurnOf);
+        var habit = new Habit(random.NextSingle, model.TurnOf, leaps: false);
         habit.Begin();
         return habit;
     }
@@ -82,7 +82,7 @@ internal sealed partial class FlockView(GameClock clock, LandView land, CityView
         var metres = look.At is { } before ? Flat.Distance(before, sheep.At) : 0;
         look.At = sheep.At;
         look.Runs = sheep.Speed > (look.Runs ? Walks : Runs);
-        var wish = look.Runs ? Wish.Flee : sheep.Goes ? Wish.Go : sheep.Rests ? Wish.Rest : Wish.Calm;
+        var wish = look.Runs ? Wish.Flee : sheep.Goes ? Wish.Go : sheep.Rests ? Wish.Rest : sheep.Eats ? Wish.Eat : Wish.Calm;
         look.Habit.Live(wish, step, metres / size);
         sheep.MayGo = look.Habit.Goes || look.Habit.Act is Act.Stand or Act.Listen;
         group.Shapes.Set(number, new(new(sheep.At.X, land.FloorAt(sheep.At.X, sheep.At.Y), sheep.At.Y), Mathf.Atan2(sheep.Ahead.X, sheep.Ahead.Y), size, 1, look.Habit.Act, look.Habit.Moment, 0, 0, 0, look.Bare));

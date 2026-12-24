@@ -24,6 +24,9 @@ public enum Wish
     Listen,
     Flee,
 
+    /// <summary>It keeps its head at the grass.</summary>
+    Eat,
+
     /// <summary>It lies down when nothing else is wanted.</summary>
     Rest,
 }
@@ -37,7 +40,8 @@ public readonly record struct Turn(float Seconds, float Stride = 0);
 /// </summary>
 /// <param name="chance">Gives a number from 0 to 1.</param>
 /// <param name="turn">The length of each act.</param>
-public sealed class Habit(Func<float> chance, Func<Act, Turn> turn)
+/// <param name="leaps">Some turns of its run are leaps. An animal that can stop at any moment has none, else it stops in the air.</param>
+public sealed class Habit(Func<float> chance, Func<Act, Turn> turn, bool leaps = true)
 {
     // How much faster a frightened animal stands up or lifts its head.
     private const float Haste = 2;
@@ -93,7 +97,7 @@ public sealed class Habit(Func<float> chance, Func<Act, Turn> turn)
         (Wish.Flee, Act.Rest or Act.LieDown) => Act.StandUp,
 
         // The two turns have the same first moment, so one can follow the other.
-        (Wish.Flee, Act.Gallop or Act.Leap) => isOver ? chance() < 0.24f ? Act.Leap : Act.Gallop : null,
+        (Wish.Flee, Act.Gallop or Act.Leap) => isOver ? leaps && chance() < 0.24f ? Act.Leap : Act.Gallop : null,
         (Wish.Flee, _) => Act.Gallop,
         (_, Act.Leap) => isOver ? Act.Gallop : null,
         (_, Act.LieDown) => isOver ? Act.Rest : null,
@@ -105,6 +109,9 @@ public sealed class Habit(Func<float> chance, Func<Act, Turn> turn)
         (Wish.Listen, Act.Rest) => null, // it only turns the ears
         (Wish.Listen, _) => Act.Listen,
         (_, Act.Walk or Act.Gallop) => Act.Stand,
+        (Wish.Eat, Act.Eat) => null,
+        (Wish.Eat, Act.Rest) => Act.StandUp,
+        (Wish.Eat, _) => Act.Lower,
         (Wish.Rest, Act.Eat) => Act.Raise,
         (Wish.Rest, Act.Rest) => null,
         (Wish.Rest, _) => Act.LieDown,

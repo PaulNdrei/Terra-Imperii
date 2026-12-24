@@ -196,7 +196,7 @@ public sealed class Herd
     private void Walk(Sheep sheep, Vector2 goal, Vector2 middle, Pen pen, Func<Vector2, bool> isFree, float step)
     {
         var far = Vector2.Distance(sheep.At, goal);
-        sheep.Goes = far > (sheep.Goes ? NearEnough : FarEnough);
+        sheep.Goes = far > (sheep.Goes ? NearEnough : FarEnough) && !(far < Apart + 0.3f && _sheep.Any(other => other != sheep && !other.MayGo && Vector2.Distance(other.At, goal) < Apart));
         if (!sheep.MayGo)
         {
             sheep.Speed = 0;
@@ -284,7 +284,7 @@ public sealed class Herd
         }
         sheep.Wait = Any(4, 12);
         sheep.Eats = Any(0, 1) < (isHome ? 0.35f : 0.75f);
-        sheep.Rests = isHome && !sheep.Eats && Any(0, 1) < 0.7f;
+        sheep.Rests = isHome && !sheep.Eats && Any(0, 1) < 0.35f;
         if (!isHome && Any(0, 1) < 0.4f)
         {
             var place = sheep.Place + (Turned(Vector2.UnitX, Any(0, MathF.Tau)) * Any(0.8f, 1.6f));
@@ -304,9 +304,36 @@ public sealed class Herd
                 {
                     continue;
                 }
-                var push = (far < 0.01f ? Vector2.UnitX : way / far) * MathF.Min((Apart - far) / 2, 0.8f * step);
-                _sheep[i].At = _sheep[i].MayGo && isFree(_sheep[i].At + push) ? _sheep[i].At + push : _sheep[i].At;
-                _sheep[j].At = _sheep[j].MayGo && isFree(_sheep[j].At - push) ? _sheep[j].At - push : _sheep[j].At;
+                way = far < 0.01f ? Vector2.UnitX : way / far;
+                if (_sheep[i].MayGo != _sheep[j].MayGo)
+                {
+                    GoAround(_sheep[i].MayGo ? _sheep[i] : _sheep[j], _sheep[i].MayGo ? way : -way, Apart - far, isFree, step);
+                    continue;
+                }
+                if (!_sheep[i].MayGo)
+                {
+                    continue;
+                }
+                var push = way * MathF.Min((Apart - far) / 2, 0.8f * step);
+                _sheep[i].At = isFree(_sheep[i].At + push) ? _sheep[i].At + push : _sheep[i].At;
+                _sheep[j].At = isFree(_sheep[j].At - push) ? _sheep[j].At - push : _sheep[j].At;
+            }
+        }
+    }
+
+    // One that lies does not move, so the other one takes the whole way, and goes to the side where it looks.
+    private static void GoAround(Sheep sheep, Vector2 away, float deep, Func<Vector2, bool> isFree, float step)
+    {
+        var side = new Vector2(-away.Y, away.X);
+        side *= Vector2.Dot(side, sheep.Ahead) < 0 ? -1 : 1;
+        var most = (0.8f + sheep.Speed) * step;
+        var out1 = away * MathF.Min(deep, most);
+        foreach (var to in (Vector2[])[out1 + (side * sheep.Speed * step * 0.7f), out1, side * most])
+        {
+            if (isFree(sheep.At + to))
+            {
+                sheep.At += to;
+                return;
             }
         }
     }

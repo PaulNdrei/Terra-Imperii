@@ -60,6 +60,34 @@ public sealed class HabitTests
     }
 
     [Fact]
+    public void An_animal_that_wants_to_eat_eats_and_goes_on()
+    {
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var habit = Make(seed);
+            habit.Begin();
+            for (var i = 0; i < 60 * 12; i++)
+            {
+                habit.Live(Wish.Eat, Step, 0);
+            }
+            Assert.Equal(Act.Eat, habit.Act);
+        }
+    }
+
+    [Fact]
+    public void A_heavy_animal_runs_and_never_leaps()
+    {
+        var random = new Random(3);
+        var habit = new Habit(random.NextSingle, _ => new(1, 2), leaps: false);
+        for (var i = 0; i < 3000; i++)
+        {
+            habit.Live(Wish.Flee, Step, 0.1f);
+            Assert.NotEqual(Act.Leap, habit.Act);
+        }
+        Assert.Equal(Act.Gallop, habit.Act);
+    }
+
+    [Fact]
     public void An_animal_that_wants_to_rest_lies_down_and_stays_there()
     {
         for (var seed = 0; seed < 20; seed++)

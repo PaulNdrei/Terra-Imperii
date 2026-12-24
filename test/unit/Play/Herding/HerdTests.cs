@@ -121,6 +121,24 @@ public sealed class HerdTests
     }
 
     [Fact]
+    public void A_sheep_walks_around_the_ones_that_lie()
+    {
+        var (herd, pen, nearest) = (new Herd(12, 5), new Pen(Matrix3x2.Identity, default, 14, 12), float.MaxValue);
+        herd.Move(default, pen, new UsedGround(), Step);
+        foreach (var sheep in herd.Sheep.Where((_, i) => i % 2 == 0))
+        {
+            sheep.MayGo = false;
+        }
+        for (var i = 0; i < 2400; i++)
+        {
+            herd.Move(new(MathF.Sin(i / 200f) * 30, 0), pen, new UsedGround(), Step);
+            nearest = MathF.Min(nearest, herd.Sheep.Where(one => one.MayGo).Min(one => herd.Sheep.Where(other => !other.MayGo).Min(other => Vector2.Distance(one.At, other.At))));
+        }
+        // A sheep is 0.4 m wide, so two can pass side by side.
+        Assert.InRange(nearest, 0.55f, 2);
+    }
+
+    [Fact]
     public void In_the_pen_some_sheep_lie_down()
     {
         var (herd, pen, rested) = (new Herd(12, 5), new Pen(Matrix3x2.Identity, default, 14, 12), 0);

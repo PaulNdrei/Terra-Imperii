@@ -69,6 +69,15 @@ internal static class Neighbors
     public static void Meet(this SmallTown town, int city, params RelationReason[] reasons) =>
         town.World.Set(town.World.Create(), new Relation(city, Ownership.FirstCity, new(reasons), LastMessage: 0));
 
+    /// <summary>All people of a city are fresh, so that a messenger can go at the first chance. Their free time is luck.</summary>
+    public static void Refresh(this SmallTown town, int city)
+    {
+        foreach (var (person, _) in Ownership.All<Needs>(town.World, city))
+        {
+            town.World.Set(person, Needs.Fresh);
+        }
+    }
+
     public static Relation Feels(this SmallTown town, int city) => Relations.Of(town.World, city, Ownership.FirstCity);
 
     public static int Points(this Relation relation, RelationCause cause) =>

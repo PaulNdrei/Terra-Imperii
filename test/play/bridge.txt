@@ -1,0 +1,29 @@
+# The player drags a bridge from bank to bank, the city builds it, and a person walks over it and back. Then the city
+# takes it down again.
+key Space
+view shore:0 34 25 42
+wait 1
+key B
+key Tab
+key A
+expect mode:Placing
+drag shore:0 shore:1
+expect mode:Normal
+wait 0.5
+key Space
+speed 6
+until site:Footbridge 20
+until doing:Build 200
+until ready:Footbridge 400
+# The builders leave the floor first. Else the click takes one of them.
+wait 4
+speed 1
+wait 1
+click bridge
+wait 0.5
+expect is:Building
+key X
+expect answer:done.Demolish
+speed 6
+until down:Footbridge 60
+until down:Footbridge:0 400

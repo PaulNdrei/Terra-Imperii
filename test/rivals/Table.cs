@@ -73,7 +73,7 @@ internal static class Table
     }
 
     /// <summary>The lands with the worst cities and one land from the middle, and how to look at them.</summary>
-    public static string WorstOf(IReadOnlyList<Game> games, string? mayor = null)
+    public static string WorstOf(IReadOnlyList<Game> games, int years, string? mayor = null)
     {
         var lands = games.SelectMany(game => game.Cities.Where(city => mayor == null || city.Mayor == mayor).Select(city => (Game: game, City: city)))
             .GroupBy(item => item.City.Land).Select(land => land.MinBy(item => item.City.Points)).OrderBy(item => item.City.Points).ToArray();
@@ -83,7 +83,7 @@ internal static class Table
             shown.Add(("In the middle", lands[lands.Length / 2]));
         }
         return "Look at these first:\n" + string.Concat(shown.Select(line => (Name: line.Item1, line.item.Game, line.item.City)).Select(item =>
-            $"- {item.Name}: `bun run rivals watch {item.City.Land} {item.Game.Cities[0].Mayor} {item.Game.Cities[1].Mayor}`: place {item.City.Place + 1} ends with {item.City.People} people. Early deaths: "
+            $"- {item.Name}: `bun run rivals watch {item.City.Land} {item.Game.Cities[0].Mayor} {item.Game.Cities[1].Mayor} --years={years}`: place {item.City.Place + 1} ends with {item.City.People} people. Early deaths: "
             + $"{item.City.EarlyDeaths}{(item.City.Died is { } day ? $". It died out on day {day}" : "")}.\n"));
     }
 

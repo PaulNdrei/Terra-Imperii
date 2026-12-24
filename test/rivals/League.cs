@@ -61,7 +61,7 @@ internal sealed record Rank(string Name, int Strength, int Lands);
 internal static class League
 {
     public const int Start = 1_000;
-    private static readonly JsonSerializerOptions Form = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private static readonly JsonSerializerOptions Form = new() { WriteIndented = true, NewLine = "\n", PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     public static IReadOnlyList<Rank> Read(string file) => JsonSerializer.Deserialize<Rank[]>(File.ReadAllText(file), Form) ?? [];
 

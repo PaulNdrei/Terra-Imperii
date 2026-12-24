@@ -26,6 +26,7 @@ internal sealed class CityWatch(World world, int city, int place)
     private readonly Dictionary<int, Agreement> _deals = [];
     private CityLog _log = CityLog.Of(world, city);
     private bool _isQuiet = true;
+    private long _lookedAt;
     private int _made;
     private int _broken;
     private int _complaints;
@@ -40,6 +41,7 @@ internal sealed class CityWatch(World world, int city, int place)
         LookAtTravellers();
         LookAtSites();
         LookAtDeals();
+        _lookedAt = world.Now;
         // The start of the game ends no day.
         if (world.Now == 0)
         {
@@ -149,10 +151,12 @@ internal sealed class CityWatch(World world, int city, int place)
                 continue;
             }
             _deals.Remove(id);
-            // A deal with no missed visit ended because one side had nothing more to give, and that is nobody's fault.
-            // The partner breaks it when the carriers came for nothing, and the carriers' city when it closes its doors.
-            int? breaker = Relations.Of(world, deal.Carrier, deal.Partner).Stance == Stance.Closed ? deal.Carrier
-                : deal.Missed > 0 ? deal.Partner
+            // Most deals end because one side has nothing more to give, also after a missed visit, and that is nobody's
+            // fault. The carriers' city breaks one when it closes its doors, and the partner when the carriers came for
+            // nothing too often. Then the carriers' city makes no offer for some days.
+            var relation = Relations.Of(world, deal.Carrier, deal.Partner);
+            int? breaker = relation.Stance == Stance.Closed ? deal.Carrier
+                : deal.Missed > 0 && relation.NextOffer >= _lookedAt + Outcomes.OfferPause ? deal.Partner
                 : null;
             _broken += breaker == city ? 1 : 0;
             _events.Add(breaker == null ? "a deal ends" : breaker == city ? "breaks a deal" : "the other city breaks a deal");

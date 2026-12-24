@@ -64,6 +64,8 @@ public sealed class LeagueTests
         Rank[] ranks = [new("mayor-1", 1_000, 0), new("mayor-2", 1_100, 100)];
         League.Write(file, ranks);
         Assert.Equal(ranks, League.Read(file));
+        // The check of the text format wants this on Windows too.
+        Assert.DoesNotContain("\r", File.ReadAllText(file), StringComparison.Ordinal);
         File.Delete(file);
     }
 }

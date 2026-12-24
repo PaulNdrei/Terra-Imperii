@@ -54,14 +54,15 @@ int Compare()
     {
         Console.WriteLine(Verdict(one, other, Score.Of(games, one.Name)));
     }
-    Console.WriteLine(Table.WorstOf(games, one.Name));
+    Console.WriteLine(Table.WorstOf(games, years, one.Name));
     TellTime(all);
     return 0;
 }
 
 int Quick()
 {
-    var games = Play(Lands(1, QuickLands), Mayors.Now, Mayors.Now, QuickYears);
+    var lands = Lands(1, QuickLands);
+    var games = Play(lands, Mayors.Now, Mayors.Now, QuickYears);
     var dead = games.SelectMany(game => game.Cities).Where(city => city.Died != null).ToArray();
     foreach (var city in dead)
     {
@@ -69,7 +70,8 @@ int Quick()
     }
     var fewest = games.SelectMany(game => game.Cities).MinBy(city => city.People)!;
     Console.WriteLine($"{Mayors.Now.Name}: {games.Length} lands, {QuickYears} years, {dead.Length} cities died out. The smallest one has {fewest.People} people (land {fewest.Land}, place {fewest.Place + 1}).");
-    return dead.Length == 0 ? 0 : 1;
+    // A land that nobody played proves nothing.
+    return dead.Length == 0 && games.Length == lands.Length ? 0 : 1;
 }
 
 int WatchOne()
@@ -91,7 +93,7 @@ int WatchOne()
         foreach (var (city, place) in Ownership.Cities(world).Select((city, place) => (city, place)))
         {
             var at = Ownership.Middle(world, city);
-            Console.WriteLine($"For a picture of place {place + 1}: bun run capture captures/rivals-{land}-{place + 1}.png --save={Path.GetFullPath(file)} --view={at.X / 1000},{at.Z / 1000},60,20,35");
+            Console.WriteLine($"For a picture of place {place + 1}: bun run capture captures/rivals-{land}-{place + 1}.png \"--save={Path.GetFullPath(file)}\" --view={at.X / 1000},{at.Z / 1000},60,20,35");
         }
     }) ?? throw new ArgumentException($"Land {land} has no place for a second city.");
     Console.WriteLine(Table.Diary(game));
@@ -105,6 +107,11 @@ int PlayLeague()
     var known = League.Read(file);
     var mayor = MayorOf(1) ?? Mayors.All[^1];
     var older = League.Older(mayor);
+    if (older.Count == 0 && known.All(rank => rank.Name != mayor.Name))
+    {
+        known = [.. known, new(mayor.Name, League.Start, 0)];
+        League.Write(file, known);
+    }
     if (older.Count > 0)
     {
         var (lands, years) = (Lands(LeagueLands), Years());

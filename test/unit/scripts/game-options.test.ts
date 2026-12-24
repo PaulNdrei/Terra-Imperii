@@ -1,13 +1,18 @@
 import { expect, test } from "bun:test";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { gameOptions, motionScene } from "../../../scripts/lib/game-options.ts";
 
 test("the game gets the whole path of a save, and all other options as they are", () => {
-  expect(gameOptions(["--", "--save=city.terra", "--seed=2"])).toEqual([
+  const save = relative(process.cwd(), import.meta.path);
+  expect(gameOptions(["--", `--save=${save}`, "--seed=2"])).toEqual([
     "--",
-    `--save=${resolve("city.terra")}`,
+    `--save=${resolve(import.meta.path)}`,
     "--seed=2",
   ]);
+});
+
+test("a save that is not there stops the script before the game waits for it", () => {
+  expect(() => gameOptions(["--save=no-such-city.terra"])).toThrow("There is no save");
 });
 
 test("the check of the motion builds no town in a save", () => {

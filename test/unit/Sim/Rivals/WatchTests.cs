@@ -69,7 +69,7 @@ public sealed class WatchTests
     }
 
     [Fact]
-    public void A_deal_is_kept_until_somebody_comes_for_nothing()
+    public void Only_the_other_city_that_gives_up_after_missed_visits_makes_a_broken_deal()
     {
         Entity Deal(int missed)
         {
@@ -77,7 +77,9 @@ public sealed class WatchTests
             _world.Set(entity, new Agreement(_city, 0, new(Good.Wood, 4), new(Good.Bread, 4), 1, true, 0, 3, missed));
             return entity;
         }
-        Entity[] ended = [Deal(0), Deal(2)];
+        // One end with no missed visit, and one after a missed visit when both had nothing more to give: nobody's fault.
+        Entity[] ended = [Deal(0), Deal(1)];
+        var broken = Deal(2);
         Deal(0);
         _watch.Look();
         _ours.Look();
@@ -85,11 +87,14 @@ public sealed class WatchTests
         {
             _world.Destroy(deal);
         }
-        var story = After(1);
+        After(1);
+        _world.Destroy(broken);
+        Relations.Change(_world, _city, Ownership.FirstCity, relation => relation with { NextOffer = _world.Now + Outcomes.OfferPause });
+        var story = After(2);
         // Our city had no goods for the carriers, so the other one kept its word.
-        Assert.Equal((3, 3), (story.DealsMade, story.DealsKept));
+        Assert.Equal((4, 4), (story.DealsMade, story.DealsKept));
         var ours = _ours.Tell("mayor-1", 1);
-        Assert.Equal((3, 2), (ours.DealsMade, ours.DealsKept));
+        Assert.Equal((4, 3), (ours.DealsMade, ours.DealsKept));
     }
 
     [Fact]
@@ -125,5 +130,12 @@ public sealed class WatchTests
         var table = Table.Of([("mayor-1", [story]), ("mayor-2", [story with { DealsMade = 3 }])]);
         Assert.Contains("mayor-2", table.Split('\n')[0], StringComparison.Ordinal);
         Assert.Contains(" 3.0 / 0 |", table, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_command_for_a_bad_land_plays_as_many_years_as_the_table()
+    {
+        var story = After(1);
+        Assert.Contains("`bun run rivals watch 1 mayor-1 mayor-1 --years=2`", Table.WorstOf([new(1, [story, story], [])], 2), StringComparison.Ordinal);
     }
 }

@@ -122,15 +122,6 @@ public sealed class MayorTests
         Assert.Equal(farms, Farms(After(town, 1_200, name), city));
     }
 
-    // Each new field on such land feeds nearly nobody, and the city must not cover the land with them.
-    [Fact]
-    public void A_mayor_on_very_thin_soil_stops_at_two_times_the_usual_farms()
-    {
-        var town = new SmallTown(110, height: (c, r) => 5_000 + (400 * ((c + r) % 2)), climate: Climate.Wet);
-        var city = Village(town, 10);
-        Assert.Equal(2, Farms(After(town, 3_000, "mayor-3"), city));
-    }
-
     [Fact]
     public void A_mayor_brings_water_to_a_dry_field_before_another_farm()
     {
@@ -138,8 +129,15 @@ public sealed class MayorTests
         var city = Village(town, 5);
         var world = After(town, 900, "mayor-3");
         Assert.Equal((1, true), (Farms(world, city), Ownership.All<Building>(world, city).Any(item => item.Component.Type == BuildingType.Canal)));
-            // Without canals, the dry field counts for as little as it gives.
-        Assert.Equal(2, Farms(After(town, 900, new Mayor("no canals") { SoilPerPerson = 130 }), city));
+        }
+
+    // Without canals, each dry field feeds nearly nobody. The city must not cover the land with them.
+    [Fact]
+    public void A_mayor_stops_at_two_times_the_usual_farms()
+    {
+        var town = new SmallTown(80, (c, _) => c < 4 ? Ground.River : Ground.Grass, climate: new(20, 10, 20, 20, 0, 1));
+        var city = Village(town, 17);
+        Assert.Equal(2, Farms(After(town, 4_000, new Mayor("no canals") { SoilPerPerson = 130 }), city));
     }
 
     private static int Village(SmallTown town, int people)

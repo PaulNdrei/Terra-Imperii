@@ -5,7 +5,7 @@
   "building.BrickHouse@Egypt": "Villa",
   "to.Hut@Egypt": "a la casa",
   "to.BrickHouse@Egypt": "a la villa",
-  "about.BrickHouse@Egypt": "Una villa con jardín para seis personas. Las hace más felices que una casa.",
+  "about.BrickHouse@Egypt": "Una villa con jardín para seis personas. Las hace más felices que un hogar pequeño.",
   "goes.Build.Hut@Egypt": "Va a construir una casa",
   "goes.Build.BrickHouse@Egypt": "Va a construir una villa",
   "does.Build.Hut@Egypt": "Construye una casa",
@@ -18,5 +18,9 @@
   "achievement.CityOfBrick.help@Egypt": "15 villas y ninguna casa pequeña. Cambia las últimas por villas.",
   "achievement.CityOfBrick.done@Egypt": "Encontraste casas pequeñas y las hiciste ciudad de villas.",
   "growth.advice.large-home@Egypt": "Una villa tiene una cama más",
-  "growth.advice.Mood.near@Egypt": "Construye una casa cerca del trabajo"
+  "growth.advice.Mood.near@Egypt": "Construye una casa cerca del trabajo",
+  "learned.Egypt.BrickHouse": "Villa egipcia",
+  "learned.Egypt.BrickHouse.inside": "villa egipcia",
+  "learned.Egypt.Temple": "Templo egipcio",
+  "learned.Egypt.Temple.inside": "templo egipcio"
 }

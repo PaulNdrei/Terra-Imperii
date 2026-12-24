@@ -31,7 +31,7 @@ public sealed class CivilizationKindTests
                 "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill", "model.School", "model.TrainingGround", "model.Sheepfold", "model.Weaver",
                 "cities", "palette", "frame", "horn",
                 "good.Papyrus", "good.Linen",
-                "knowledge.Shaduf", "knowledge.FinestLinen", "knowledge.GreatStoneTemples", "knowledge.PapyrusSheets",
+                "knowledge.FinestLinen",
             ],
             _ => throw new NotSupportedException($"Write the gaps of {civilization} here."),
         };
@@ -51,12 +51,13 @@ public sealed class CivilizationKindTests
         foreach (var language in Texts.Languages)
         {
             Assert.Equal(Enum.GetValues<Civilization>().Select(civilization => $"{language}/{Lower(civilization)}.json").Order(), Texts.PeopleFiles(language));
-            Assert.DoesNotContain(Texts.Read($"{language}.json")!.Keys, key => key.Contains('@', StringComparison.Ordinal) || key.StartsWith("civilization.", StringComparison.Ordinal));
+            Assert.DoesNotContain(Texts.Read($"{language}.json")!.Keys, key => key.Contains('@', StringComparison.Ordinal) || key.StartsWith("civilization.", StringComparison.Ordinal) || key.StartsWith("learned.", StringComparison.Ordinal));
             foreach (var civilization in Enum.GetValues<Civilization>())
             {
                 // A word of its own is for all cities, such as its name. A word that changes another one ends with its name.
                 var keys = Texts.Read($"{language}/{Lower(civilization)}.json")!.Keys;
                 Assert.Contains($"civilization.{civilization}", keys);
+                Assert.All(keys.Where(key => key.StartsWith("learned.", StringComparison.Ordinal)), key => Assert.StartsWith($"learned.{civilization}.", key, StringComparison.Ordinal));
                 var ends = keys.Where(key => key.Contains('@', StringComparison.Ordinal)).ToArray();
                 Assert.All(ends, key => Assert.EndsWith($"@{civilization}", key, StringComparison.Ordinal));
                 Assert.All(ends, key => Assert.True(English.Has(key[..key.IndexOf('@', StringComparison.Ordinal)]), $"{key} changes no word."));
@@ -94,7 +95,7 @@ public sealed class CivilizationKindTests
         var without = rome with { Models = rome.Models.Where(item => item.Key != BuildingType.Temple).ToDictionary() };
         Assert.Equal(["model.Temple"], CivilizationKinds.Gaps(without, PeopleKinds.Of(Civilization.Rome)));
         Assert.Equal([], CivilizationKinds.Gaps(without, new(
-            [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Temple)], ["Rome"])));
+            [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Temple)], ["Rome"], [])));
     }
 
     [Fact]

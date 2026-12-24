@@ -122,12 +122,13 @@ To add a choice:
 
 ## Add a material in the ground
 
-A zone is a `Deposit` in `src/Sim/Deposits`: its good, what is left and its heart. The land knows the zone and the richness of each corner (`Land.ZoneAt`, `Land.RichnessAt`). `Digging` answers all questions about a place: how fast, how much, and where next. `DigRights` says which zones a city can use, and `DigTalks` what a neighbor asks.
+A zone is a `Deposit` in `src/Sim/Deposits`: its good, what is left and its heart. The land knows the zone and the richness of each corner (`Land.ZoneAt`, `Land.RichnessAt`). `Digging` answers all questions about a place: how fast, how much, and where next. `DigRights` says which zones a city can use, and `DigTalks` what a neighbor asks. Both know only the quarries of others that somebody saw.
 
 1. `Sim/Deposits/MaterialKinds.cs`: one row with the good, the ground that shows it, where nature puts it, and the sizes of its zones.
 2. A building with a recipe of the deed `Dig` for this good ("Add a building"). Then the shining ground, the texts of the plan and the panel, and the end of a zone work.
-3. A ground with another look: `Ground` in `Sim/Terrain`, and its color in `Game/Land/terrain.gdshader` \*.
-4. The mayor and the talks look only for stone today. Search for `Good.Stone` in `MayorSystem.cs`, `DigTalks.cs` and `RuleNotices.cs` \*.
+3. A ground with another look: `Ground` in `Sim/Terrain`, and its color in `Game/Land/terrain.gdshaderinc` \*.
+4. Its sign on the drawn map: `Material` and `MaterialOf` in `Play/Maps/Drawing/MaterialZone.cs`, and its form in `LandHand.cs`. Then `bun run maps --pictures`.
+5. The mayor and the talks look only for stone today. Search for `Good.Stone` in `MayorSystem.cs`, `DigTalks.cs` and `RuleNotices.cs` \*.
 
 A real place can name its famous zones in its recipe (`art/maps/AGENTS.md`).
 

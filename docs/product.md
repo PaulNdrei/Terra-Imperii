@@ -122,7 +122,7 @@ The rules exist, but no screen offers them yet. [A]
 - The ground shows its state: the large rocks go away one by one, and pale cuts and holes grow from the heart to the border. [A]
 - A calm message comes when a fifth of a zone is left, and another one at its end. Both name the next zone. The panel says what is left and for about how many years. [A]
 - Nobody is stuck: a neighbor with stone sells it, and a quarry that people take down gives a part of its price back. [A]
-- A neighbor chooses its place with the same rules. It speaks before it feels a wrong: it asks to dig where we dig, or for a part of the stone when we came to its zone later and little is left. [A]
+- A neighbor chooses its place with the same rules. It speaks before it feels a wrong: it asks to dig where we dig, or for a part of the stone when we came to its zone later and little is left. With fog, it knows only the quarries that somebody saw. A messenger who finds our quarry gone goes home in peace. [A]
 
 ## Economy and logistics
 

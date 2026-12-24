@@ -32,7 +32,7 @@ window.spanish = {
     "Una cabaña con el tejado abierto en una noche de invierno. Una familia duerme alrededor del fuego y fuera hay nieve.",
   "carry.title": "Alguien lleva cada piedra",
   "carry.text":
-    "Nada aparece por arte de magia. Si un muro necesita diez piedras, alguien camina con diez piedras, y después alguien levanta el muro.",
+    "Nada aparece por arte de magia. Si un muro necesita diez piedras, alguien trae diez piedras, en brazos o con un carro, y después alguien levanta el muro.",
   "carry.alt": "Varias personas llevan troncos y piedras a una obra y levantan los muros",
   "day.title": "Días, noches y estaciones",
   "day.text":

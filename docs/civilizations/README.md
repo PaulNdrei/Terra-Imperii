@@ -40,12 +40,13 @@ A civilization is one definition in `src/Play/Civilizations/<Name>.cs`, its line
 | Frame of the panels   | `Frame` in the definition, and its drawing in `src/Game/Interface/MarblePlate.cs`                                                                                                                                                                                       | Yes                                                 |
 | Music                 | `Music` in the definition: its name in `src/Game/Audio/MusicLibrary.cs`                                                                                                                                                                                                 | Yes                                                 |
 | Horn                  | `Horn` in the definition, and its two sounds in `src/Game/Shell/CityLook.cs`                                                                                                                                                                                            | Yes                                                 |
+| Animals and vehicles  | The last words of `Peoples/<Name>.cs`: each carrier of `src/Sim/Transport/CarrierKinds.cs` that they have. A people with none carries all by hand                                                                                                                       | No, the hands stay                                  |
 | Special goods         | `SpecialGoods` in the definition. The rules get the good by "Add a good" in `docs/architecture.md`                                                                                                                                                                      | Yes, until the rules have it                        |
 | Special knowledge     | `SpecialKnowledge` in the definition. The rules get it by "Add a piece of knowledge" in `docs/architecture.md`                                                                                                                                                          | Yes, until the rules have it                        |
 
 These things are Roman for all, and no civilization can define them yet: the form of the goods, such as the round loaf (`src/Game/Goods/GoodMeshes.cs`), and the letters of the titles (`Style.Title`).
 
-These kinds do not exist in the game yet. Whoever makes one of them moves it into the table: units and weapons, animals and vehicles, and the character of a neighbor.
+These kinds do not exist in the game yet. Whoever makes one of them moves it into the table: units and weapons, and the character of a neighbor.
 
 ## Compare all ten
 

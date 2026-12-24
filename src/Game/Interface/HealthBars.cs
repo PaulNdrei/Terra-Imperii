@@ -17,6 +17,7 @@ internal sealed partial class HealthBars(PlayState play, PeopleView people) : Co
     private const float Whole = 0.97f;
     private const float Near = 12;
     private const float Over = 0.22f;
+    private const float Bent = 0.1f;
 
     private readonly List<(Rect2 Box, float Share, bool IsForeign)> _bars = [];
 
@@ -61,7 +62,7 @@ internal sealed partial class HealthBars(PlayState play, PeopleView people) : Co
     {
         // A fighter bends the knees, and from near the bar would float far over the head.
         var near = Mathf.Clamp(1 - (camera.GlobalPosition.DistanceTo(figure.Place) / Near), 0, 1);
-        var head = figure.Place + new Vector3(0, figure.Look.Height + Mathf.Lerp(Over, 0, near), 0);
+        var head = figure.Place + new Vector3(0, figure.Look.Height + Mathf.Lerp(Over, figure.Move is >= Move.Ready and < Move.Salute ? -Bent : 0, near), 0);
         var share = FightWords.Health(play.World, figure.Id) / 1000f;
         if (share > Whole || !play.World.Has<Wound>(new(figure.Id)) || camera.IsPositionBehind(head) || camera.GlobalPosition.DistanceTo(head) > Farthest)
         {

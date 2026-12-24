@@ -94,6 +94,10 @@ public static class CityWords
     {
         var coming = MessengerWords.Coming(world)
             .Select(person => new Notice(texts["notice.messenger-comes", world.CityName(person)], person, Key: "notice.messenger-comes"));
+        if (GrowthWords.Speaker(world) is { } speaker)
+        {
+            coming = coming.Append(new(texts["notice.traveller", MessengerWords.Quote(GrowthWords.Says(world, texts, speaker))], speaker, Key: "notice.traveller"));
+        }
         return MessengerWords.Waiting(world) is { } waiting && RuleNotices.Find(world, NoticeKind.MessengerWaits) is null
             ? coming.Append(new(texts["notice.messenger-waits", world.CityName(waiting)], waiting, Key: "notice.MessengerWaits"))
             : coming;
@@ -103,15 +107,17 @@ public static class CityWords
     private static List<Notice> Remarks(World world, Texts texts)
     {
         List<Notice> notices = [];
-        var free = CityGoods.Free(world);
+        Amounts? there = null;
         foreach (var (entity, site) in world.Ours<Site>())
         {
-            var type = world.Get<Building>(entity).Type;
+            var building = world.Get<Building>(entity);
+            var type = building.Type;
             if (type == BuildingType.Road || world.Now - site.Since < SiteWaits || Construction.CanBuild(world, entity) || !Construction.IsClear(world, entity))
             {
                 continue;
             }
-            foreach (var good in GoodKinds.All.Where(good => Storage.Room(world, entity, good) > 0 && free[good] == 0).Take(1))
+            var lacks = SiteWords.Lacks(world, entity, there ??= SiteWords.There(world));
+            foreach (var good in GoodKinds.All.Where(good => lacks[good] > 0).Take(1))
             {
                 var help = Maker(good) is { } maker && Culture.PeopleOf(world).Builds(maker) && !world.Ours<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
 
@@ -119,14 +125,14 @@ public static class CityWords
                 var isStuck = type == BuildingType.WoodCamp && good == Good.Wood && help is null
                     && !world.Ours<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity));
                 notices.Add(new(
-                    texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", texts[$"building.{type}"], texts[$"good.{good}"]], entity.Id, help));
+                    texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help));
             }
         }
         foreach (var (entity, building) in world.Ours<Building>())
         {
             if (EffortWords.LacksPeople(world, entity))
             {
-                notices.Add(new(texts["notice.no-workers", texts[$"building.{building.Type}"]], entity.Id));
+                notices.Add(new(texts["notice.no-workers", BuildingWords.Name(world, texts, building)], entity.Id));
             }
             else if (Storage.IsStore(world, entity))
             {

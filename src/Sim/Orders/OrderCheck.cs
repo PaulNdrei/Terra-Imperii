@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
@@ -26,12 +27,12 @@ internal static class OrderCheck
     /// <summary>The form of the order: no missing part, no unknown value and no senseless number.</summary>
     public static Refusal Form(Order? order) => order switch
     {
-        PlaceBuilding place => Known(place.Type) && IsTurn(place.Turn) ? Refusal.None : Refusal.Malformed,
+        PlaceBuilding place => Known(place.Type) && IsPeople(place.Builders) && IsTurn(place.Turn) ? Refusal.None : Refusal.Malformed,
         PlaceFarm farm => farm.Field != null && IsTurn(farm.Turn) ? Refusal.None : Refusal.Malformed,
         PlaceRoad { Cells.Count: > 0 } road => road.Cells.Count > PlaceRoad.MostCells ? Refusal.TooLarge : Refusal.None,
         Send { Errand: { } errand } => IsErrand(errand) ? Refusal.None : Refusal.Malformed,
         Perform { Act: { } act } => IsAct(act) ? Refusal.None : Refusal.Malformed,
-        Replace replace => Known(replace.Type) ? Refusal.None : Refusal.Malformed,
+        Replace replace => Known(replace.Type) && IsPeople(replace.Builders) ? Refusal.None : Refusal.Malformed,
         AnswerMessenger answer => Known(answer.Choice) && answer.Choice != Choice.None ? Refusal.None : Refusal.Malformed,
         SendGift gift => IsGood(gift.Good) && GoodKinds.Of(gift.Good).Stored && gift.Amount > 0 && gift.Amount <= Market.Most(gift.Good)
             ? Refusal.None
@@ -111,6 +112,8 @@ internal static class OrderCheck
 
     private static bool Known<T>(T value)
         where T : struct, Enum => Enum.IsDefined(value);
+
+    private static bool IsPeople(Civilization? people) => people is not { } known || Known(known);
 
     private static bool IsTurn(int turn) => turn is >= 0 and <= 3;
 

@@ -1,5 +1,7 @@
 using Godot;
 using Terra.Game.World;
+using Terra.Play.Maps;
+using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -104,6 +106,10 @@ public sealed partial class LandView : Node3D
     /// <summary>It gives the camera to all groups of copies.</summary>
     internal DetailWatch Watch { get; } = new();
 
+    /// <summary>The trunks and the large rocks in a circle, as an animal meets them.</summary>
+    internal IEnumerable<(Vector2 Place, float Radius)> SolidNear(Vector2 place, float reach) =>
+        _trees.Select(tree => tree.TrunkAt(0.5f)).Concat(_outcrops?.Rocks ?? []).Where(thing => thing.Item1.DistanceTo(place) < reach + thing.Item2);
+
     /// <summary>The places with flowers in a circle, without those that a path took away.</summary>
     internal IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) => _cover?.FlowersNear(place, reach).Where(flower => _trails?.HasFlowers(flower) ?? true) ?? [];
 
@@ -129,11 +135,12 @@ public sealed partial class LandView : Node3D
         }
         AddChild(_trails = new TrailView(_world, _relief.Land.Columns));
         TerrainMesh.Build(this, _relief, ground);
-        WaterMesh.Build(this, _relief, Material("water"));
+        var water = Material("water");
+        AddChild(new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
         var (foliage, changing, stone) = (Material("foliage"), Material("changing_foliage"), Material("stone"));
         AddChild(Watch);
         AddChild(new WarmUp(Scatter.Make(SmallMeshes.Bush(3), changing, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off)));
-        _cover = new GroundCover(_relief, _trees, country, [ground, grass], Watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")));
+        _cover = new GroundCover(_relief, _trees, country, [ground, grass, water], Watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")), _textures.FlowWays);
         AddChild(_cover);
         var forest = Forest = new ForestView(_world, _relief, Watch, foliage, Material("near_foliage"), changing, country) { Winter = Winter };
         forest.Changed += () =>

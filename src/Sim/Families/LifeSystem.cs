@@ -15,17 +15,12 @@ public sealed class LifeSystem : ISystem
 {
     private const int BirthInterval = 600;
     private const int WeddingInterval = 500;
-    private const int WeddingAge = 16;
+    internal const int WeddingAge = 16;
     private const int LastWeddingAge = 45;
     private const int MostAgeApart = 12;
-    private const int LastBirthAge = 42;
-    private const int BirthPause = Calendar.TicksPerYear;
 
     // One chance in this many, at each turn. A year has 40 turns.
     private const int BirthOdds = 60;
-
-    /// <summary>The city needs food for this time before a child comes, in hundredths of a day.</summary>
-    private const int BirthFood = 280;
 
     internal const int OldAge = 54;
     private const int DeathOdds = 4_000;
@@ -58,7 +53,7 @@ public sealed class LifeSystem : ISystem
                 GrowOld(world, person);
             }
             else if (CanBear(world, person)
-                && (hasFood ??= Pantry.FoodDays(world, 0, city) >= BirthFood) && world.Random.Next(BirthOdds) == 0)
+                && (hasFood ??= Pantry.FoodDays(world, 0, city) >= Growth.BirthFood) && world.Random.Next(BirthOdds) == 0)
             {
                 Bear(world, person, city);
             }
@@ -74,19 +69,10 @@ public sealed class LifeSystem : ISystem
         }
     }
 
-    private static bool CanBear(World world, Entity person)
-    {
-        var citizen = world.Get<Citizen>(person);
-        var family = Family.Of(world, person);
-        return citizen.Sex == Sex.Female && family.Partner != 0
-            && Body.Age(citizen, world.Now) is >= WeddingAge and <= LastBirthAge
-            && (family.LastBirth == long.MinValue || world.Now - family.LastBirth >= BirthPause)
-            && world.TryGet<Resident>(person, out var home)
-            && world.TryGet<Resident>(new(family.Partner), out var other) && other == home
-            && world.TryGet<Household>(new(home.Home), out var household)
-            && household.People < HomeKinds.Of(world.Get<Buildings.Building>(new(home.Home)).Type)!.Beds
-            && Mood.Of(world, person).Value >= 0 && Mood.Of(world, new(family.Partner)).Value >= 0;
-    }
+    private static bool CanBear(World world, Entity person) =>
+        Growth.IsYoungWife(world, person)
+        && Growth.HasRested(world, person)
+        && Growth.HasBedForChild(world, person) && Growth.AreHappy(world, person);
 
     private static void Bear(World world, Entity mother, int city)
     {

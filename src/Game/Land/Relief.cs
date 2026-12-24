@@ -1,4 +1,5 @@
 using Godot;
+using Ground = Terra.Sim.Terrain.Ground;
 using SimLand = Terra.Sim.Terrain.Land;
 
 namespace Terra.Game.Land;
@@ -16,13 +17,19 @@ internal sealed class Relief
     public const int Border = 320;
 
     /// <summary>The depth at a corner with no water near it.</summary>
-    private const float Dry = -4f;
+    public const float Dry = -4f;
+
+    private const float WalkingDepth = 0.45f;
+    private const float MiddleOfRiver = 2.5f;
+    private const float FordRoom = 13;
 
     private readonly SimLand _land;
     private readonly float[] _height;
     private readonly float[] _depth;
     private readonly float[] _toWater;
     private readonly Vector2 _horizon;
+    private readonly Lazy<List<RiverStone>> _stones;
+    private readonly Lazy<float[]> _toFord;
 
     public Relief(SimLand land)
     {
@@ -32,6 +39,8 @@ internal sealed class Relief
         _horizon = HorizonOf(land);
         _height = new float[Size * Size];
         _depth = new float[Size * Size];
+        _stones = new(() => RiverStones.Find(this));
+        _toFord = new(DistanceToFord);
         Parallel.For(0, Size, row =>
         {
             for (var column = 0; column < Size; column++)
@@ -48,6 +57,9 @@ internal sealed class Relief
     public float MapSize => _land.Columns * Cell;
 
     public SimLand Land => _land;
+
+    /// <summary>The stones that stand in the river.</summary>
+    public IReadOnlyList<RiverStone> Stones => _stones.Value;
 
     public float Height(int column, int row) =>
         Known(column, row, out var place) ? _height[place] : Shape(column, row).Height;
@@ -89,6 +101,25 @@ internal sealed class Relief
     /// <summary>The distance in metres to the nearest water of the map.</summary>
     public float WaterDistance(int column, int row) =>
         _toWater[(Math.Clamp(row, 0, _land.Rows) * (_land.Columns + 1)) + Math.Clamp(column, 0, _land.Columns)];
+
+    /// <summary>People can walk through the river here, or enter it from this bank. So nothing may stand in the way.</summary>
+    public bool IsAtFord(float x, float z) => Sample(_toFord.Value, x, z) < FordRoom;
+
+    // Low water far from its bank is a ford, because each other part of the river is deep there. The widest river is 16 m
+    // wide. So this room around the middle of a ford also covers both of its banks, and the size of a stone.
+    private float[] DistanceToFord()
+    {
+        var toBank = Distances.To(Size, Size, i => _depth[i] <= 0);
+        return Distances.To(Size, Size, i => _depth[i] is > 0 and < WalkingDepth && toBank[i] > MiddleOfRiver && IsRiver(i));
+    }
+
+    // The low water of a beach is far from its bank too, but nobody crosses the sea. Nobody walks outside the map.
+    private bool IsRiver(int place)
+    {
+        var (column, row) = ((place % Size) - Border, (place / Size) - Border);
+        return column >= 0 && row >= 0 && column <= _land.Columns && row <= _land.Rows
+            && _land.GroundAt(column * SimLand.CellSize, row * SimLand.CellSize) == Ground.River;
+    }
 
     private bool Known(int column, int row, out int place)
     {

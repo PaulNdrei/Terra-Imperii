@@ -51,7 +51,7 @@ public static class StoryNews
         {
             yield return texts["story.adult"];
         }
-        foreach (var line in Life.Of(world, new(person)).Lines.Where(line => IsNew(world, line.At)))
+        foreach (var line in Sim.Lives.Life.Of(world, new(person)).Lines.Where(line => IsNew(world, line.At)))
         {
             // Each of the two parents and of the two partners has the line, and the player reads it once. The death of a
             // relative is news of the followed person only, else the whole family says it.
@@ -59,7 +59,7 @@ public static class StoryNews
             {
                 LifeEvent.Married or LifeEvent.HadChild => !told.Contains(line.Who!.Id),
                 LifeEvent.LostPartner or LifeEvent.LostParent or LifeEvent.LostChild => isFollowed && !told.Contains(line.Who!.Id),
-                LifeEvent.Worked => line.Days == 1 && Life.Of(world, new(person)).Lines.Count(other => other.Event == LifeEvent.Worked) == 1,
+                LifeEvent.Worked => line.Days == 1 && Sim.Lives.Life.Of(world, new(person)).Lines.Count(other => other.Event == LifeEvent.Worked) == 1,
                 _ => false,
             };
             if (!isWanted)

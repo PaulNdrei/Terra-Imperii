@@ -41,6 +41,10 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` finds the place, `GraveSystem` invites the family, and `Game/Graves` draws it.
 
+## The growth of the city
+
+`Sim/Families/Growth` has the conditions of a new family and of a birth. The rules (`MigrationSystem`, `LifeSystem`) and the screen (`Play/Words/GrowthWords`) read the same ones. So a new condition goes there, with its words and its repair in `GrowthWords`, and its sign in `Game/Interface/GrowthSigns`. A `Traveller` is a person with no needs and with an `Owner` that is no city.
+
 ## The forest
 
 One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` with `Falling`, then `Sapling`, then `Tree` again. `ForestSystem` looks at one stump and one young tree in two seconds, so a large forest costs nothing. `Game/Falls` shows the fall from the clock of the rules, with the curve of `Play/Falls/TreeFall.cs`. The logs roll to `Fells.PilePlace`, and `LoosePiles` gives the place of each log, so the pile of the rules takes their place with no jump. The sound (`falling_tree` in `art/music/synth/work.py`), the curve and `Falling.Ticks` have the same moments: change them together. `Game/Land/Regrowth.cs` draws the stumps and the young trees.
@@ -117,7 +121,7 @@ No test finds a forgotten place that has a star (\*). To see all places, search 
 The rules ask for a work, such as "a store", and never for a Roman store. So the rules do not change. A people is data:
 
 1. `Sim/Civilizations/Civilization.cs`: the name, at the end, and a new format in `Sim/Saves/SaveSteps.cs`.
-2. `Sim/Civilizations/Peoples/<Name>.cs`: the list of what they build, and the names of their towns. Add its line to `PeopleKinds`. A building that is not in the list does not exist for them.
+2. `Sim/Civilizations/Peoples/<Name>.cs`: the list of what they build, the names of their towns, and their book: what they learn and how. See "Add a piece of knowledge". Add its line to `PeopleKinds`. A building that is not in the list does not exist for them.
 3. `Play/Civilizations`: one definition for the look and the words, and the list of its gaps.
 
 Three rules keep the systems few:
@@ -148,16 +152,21 @@ To see all places, search for `BuildingType.Bakery`.
 5. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. A home also needs its places in `Game/Buildings/HomePlaces.cs` \*. Add it to `STREET` in `preview.py` \*.
 6. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 
-7. If the city must learn it first: `Opens` in a row of the knowledge. See the next part.
+7. If the city must learn it first: `Opens` in a row of `PieceKinds`. See the next part.
 
 ## Add a piece of knowledge
 
 1. `Sim/Knowledge/Piece.cs`: the name, at the end of the list, and a new format in `Sim/Saves/SaveSteps.cs`.
-2. `Sim/Knowledge/RomanBook.cs`: its row. `Lessons` must not be 0, because the school is the only way that each city has. The table says what the piece needs, which work or trade teaches it, and what it gives.
-3. A new kind of gain: `Gain` in `Piece.cs`, `Gains.Shown` (the number that the player reads), and the rule that uses it. For a kind of work, `Gains.OfWork` is that rule. Its text is `gain.<Name>` in `en.json` and `es.json`.
-4. `Play/Words/en.json` and `es.json`: its name, such as `piece.Mortar`. The rest of its text comes from the table (`Play/Knowledge/KnowledgeWords.cs`).
+2. `Sim/Knowledge/PieceKinds.cs`: what it gives, in one row for all peoples. `Opens = BuildingType.Market` opens the market of each people. `Opens = new(BuildingType.Temple, Civilization.Rome)` also says who invented it. A people with this piece in its own book builds its own temple. A city that heard of it from others builds the Roman one. So peoples can share bricks and the arch, and a building opens with any of its pieces.
+3. The book of each people that can find it alone, such as `Sim/Knowledge/RomanBook.cs`: how they learn it. `Lessons` must not be 0, because the school is the only way that each city has. The row also says what the piece needs, and which work or trade teaches it.
+4. A new kind of gain: `Gain` in `Piece.cs`, `Gains.Shown` (the number that the player reads), and the rule that uses it. For a kind of work, `Gains.OfWork` is that rule. `Gains.IsFor` says which peoples have a use for it. Its text is `gain.<Name>` in `en.json` and `es.json`.
+5. `Play/Words/en.json` and `es.json`: its name, such as `piece.Mortar`, and `learned.<People>.<Type>` for the building of one people. The rest of its text comes from the table (`Play/Knowledge/KnowledgeWords.cs`).
 
-Another civilization with its own pieces gets its own table, and its line in `PieceKinds.Book`. Tests need the feature on: `new SmallTown(hasKnowledge: true)`.
+A piece that is not in the book of a people comes to it only by trade. Then it has the row of the people that it comes from: `Books.Row` finds it. So a piece that another people lacks needs `TradeDays`, and so does each piece on the way to it. `BookTests` checks this, and it also refuses a row that gives nothing to its people.
+
+**A learned building** is a `Design`: a type and the people whose building it is. Ask `BuildingWords.Name` for its name and `Culture.Plan` for the building. The city keeps its own building of the same type, and the learned one is on the third page of the menu. An order has the people in `Builders`. The own people and null mean the same: the own way.
+
+Tests need the feature on: `new SmallTown(hasKnowledge: true)`.
 
 ## Add an achievement
 

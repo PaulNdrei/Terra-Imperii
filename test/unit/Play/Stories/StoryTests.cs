@@ -31,7 +31,7 @@ public sealed class StoryTests
     private Entity Person(params LifeLine[] lines)
     {
         var person = _town.Settler(20, 20, 30);
-        World.Set(person, new Life(new(lines)));
+        World.Set(person, new Sim.Lives.Life(new(lines)));
         return person;
     }
 
@@ -123,8 +123,8 @@ public sealed class StoryTests
         LifeBook.Married(World, son, bride);
         World.Set(son, World.Get<Family>(son) with { Partner = bride.Id });
         World.Set(bride, new Family(son.Id, 0, 0));
-        World.Set(stranger, new Life(new([new(LifeEvent.Worked, World.Now, null, null, Skill.Baking, 1)])));
-        World.Set(father, World.Get<Life>(son) with { Lines = new([new(LifeEvent.Worked, World.Now, null, null, Skill.Baking, 1)]) });
+        World.Set(stranger, new Sim.Lives.Life(new([new(LifeEvent.Worked, World.Now, null, null, Skill.Baking, 1)])));
+        World.Set(father, World.Get<Sim.Lives.Life>(son) with { Lines = new([new(LifeEvent.Worked, World.Now, null, null, Skill.Baking, 1)]) });
         Assert.Empty(Notices(StoryNews.Key));
         World.Set(mother, new Followed());
         World.Set(son, new Followed());

@@ -35,12 +35,13 @@ public enum KeyTime
     /// <summary>The first page of the menu of buildings is open. Each next page is the next bit.</summary>
     FirstPage = 32,
     SecondPage = 64,
+    ThirdPage = 128,
 
     /// <summary>The player is one of the people.</summary>
-    Body = 128,
+    Body = 256,
 
     City = People | Site | Demolition | House,
-    Pages = FirstPage | SecondPage,
+    Pages = FirstPage | SecondPage | ThirdPage,
 
     /// <summary>All moments with the camera of the city.</summary>
     Above = City | Placing | Pages,

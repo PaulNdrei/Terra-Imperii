@@ -120,7 +120,7 @@ public sealed class CivilizationTests
         var well = new Building(BuildingType.Well, 20, 20, 1) { Builders = Civilization.Egypt };
         Assert.Equal((3, 4), (well.Columns, well.Rows));
         Construction.Found(town.World, well, true);
-        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, 21, 23, 0), Ownership.FirstCity));
+        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, Culture.Plan(town.World, BuildingType.Hut, 21, 23, 0), Ownership.FirstCity));
     }
 
     [Fact]

@@ -21,13 +21,13 @@ public sealed class BuildTests
     [Fact]
     public void Each_building_is_in_the_menu_with_its_own_key_of_the_grid()
     {
-        Assert.Equal(Enum.GetValues<BuildingType>().Except(BuildMenu.NotYet).Order(), BuildMenu.Pages.SelectMany(page => page.Entries).Select(entry => entry.Type).Order());
+        Assert.Equal(Enum.GetValues<BuildingType>().Except(BuildMenu.NotYet).Order(), BuildMenu.Pages.SelectMany(page => page.Entries).Where(entry => entry.Design.People is null).Select(entry => entry.Design.Type).Order());
         Assert.All(BuildMenu.Pages, page =>
         {
             Assert.Equal(page.Entries.Count, page.Entries.Select(entry => entry.Key).Distinct().Count());
             Assert.All(page.Entries, entry => Assert.Contains(entry.Key, BuildMenu.Keys));
         });
-        Assert.Equal((BuildingType.Hut, BuildingType.BrickHouse), (BuildMenu.Pages[0].Of('Q'), BuildMenu.Pages[1].Of('Q')));
+        Assert.Equal((BuildingType.Hut, BuildingType.BrickHouse), (BuildMenu.Pages[0].Of('Q')?.Type, BuildMenu.Pages[1].Of('Q')?.Type));
         Assert.Null(BuildMenu.Pages[0].Of('G'));
     }
 
@@ -39,7 +39,7 @@ public sealed class BuildTests
         var draft = Draft.At(_town.World, BuildingType.WoodCamp, new(62_500, 60_500), turn);
         Assert.Equal(new Building(BuildingType.WoodCamp, column, row, turn), draft.Building);
         Assert.True(draft.Fits);
-        Assert.Equal(new PlaceBuilding(BuildingType.WoodCamp, draft.Building.Column, draft.Building.Row, turn), draft.Order);
+        Assert.Equal(new PlaceBuilding(BuildingType.WoodCamp, draft.Building.Column, draft.Building.Row, turn, Civilization.Rome), draft.Order);
     }
 
     [Fact]

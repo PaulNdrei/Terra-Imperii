@@ -15,7 +15,7 @@ public sealed class KeyTextTests
         var texts = Texts.Load("en");
         Assert.Contains("(B, then E)", texts["goal.Well"], StringComparison.Ordinal);
         Assert.Contains("Press Space", texts["saves.paused"], StringComparison.Ordinal);
-        texts.Chosen = KeyChoice.Default.With(KeyActions.Build, "J").With(KeyActions.Of(BuildingType.Well), "Kp7").With(KeyActions.Pause, "Semicolon");
+        texts.Chosen = KeyChoice.Default.With(KeyActions.Build, "J").With(KeyActions.Of(BuildingType.Well)!, "Kp7").With(KeyActions.Pause, "Semicolon");
         texts.Printed = key => key == "Semicolon" ? "ñ" : key;
         Assert.Contains("(J, then Pad 7)", texts["goal.Well"], StringComparison.Ordinal);
         Assert.Contains("Press ñ", texts["saves.paused"], StringComparison.Ordinal);

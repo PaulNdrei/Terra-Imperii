@@ -100,7 +100,7 @@ public sealed class OrderSystem : ISystem
         PlaceRoad road => Road(world, road, city),
         CancelSite cancel => Construction.Cancel(world, new(cancel.Site)),
         Demolish demolish => Demolishing.Start(world, new(demolish.Building), null),
-        Replace replace => Exchange(world, new(replace.Building), replace.Type),
+        Replace replace => Exchange(world, new(replace.Building), new(replace.Type, replace.Builders)),
         AssignJob assign => Assign(world, new(assign.Person), new(assign.Workplace)),
         LeaveJob leave => Leave(world, new(leave.Person)),
         Send send => SendTo(world, new(send.Person), send.Errand),
@@ -191,7 +191,7 @@ public sealed class OrderSystem : ISystem
         {
             return Refusal.WrongPlace;
         }
-        var building = Culture.Plan(world, order.Type, order.Column, order.Row, order.Turn, city);
+        var building = Culture.Plan(world, new(order.Type, order.Builders), order.Column, order.Row, order.Turn, city);
         var refusal = Placement.Check(world, building, city);
         if (refusal == Refusal.None)
         {
@@ -229,11 +229,11 @@ public sealed class OrderSystem : ISystem
         return placed ? Refusal.None : last;
     }
 
-    private static Refusal Exchange(World world, Entity old, BuildingType type)
+    private static Refusal Exchange(World world, Entity old, Design design)
     {
-        var refusal = Demolishing.CheckReplace(world, old, type);
+        var refusal = Demolishing.CheckReplace(world, old, design);
         return refusal == Refusal.None
-            ? Demolishing.Start(world, old, Demolishing.Successor(world, world.Get<Building>(old), type, Ownership.Of(world, old)))
+            ? Demolishing.Start(world, old, Demolishing.Successor(world, world.Get<Building>(old), design, Ownership.Of(world, old)))
             : refusal;
     }
 

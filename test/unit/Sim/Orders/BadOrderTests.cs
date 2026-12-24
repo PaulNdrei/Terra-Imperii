@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
@@ -24,6 +25,9 @@ public sealed class BadOrderTests
     public static TheoryData<string, Order> Bad() => new()
     {
         { "unknown building", new PlaceBuilding((BuildingType)200, 20, 20, 0) },
+        { "building of an unknown people", new PlaceBuilding(BuildingType.Hut, 20, 20, 0, (Civilization)250) },
+        { "replacement of an unknown people", new Replace(Store, BuildingType.Hut, (Civilization)250) },
+        { "building that nobody taught", new PlaceBuilding(BuildingType.BrickHouse, 20, 20, 0, Civilization.Egypt) },
         { "unknown turn", new PlaceBuilding(BuildingType.Hut, 20, 20, 4) },
         { "negative turn", new PlaceBuilding(BuildingType.Hut, 20, 20, -1) },
         { "place far outside", new PlaceBuilding(BuildingType.Hut, int.MaxValue, int.MinValue, 0) },

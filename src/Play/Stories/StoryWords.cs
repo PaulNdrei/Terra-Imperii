@@ -15,19 +15,19 @@ public static class StoryWords
 
     /// <summary>The whole life, the oldest line first. The thing is a person or a grave.</summary>
     public static IReadOnlyList<string> All(World world, Texts texts, int thing) =>
-        [.. Life.Of(world, new(thing)).Lines.Select(line => Say(world, texts, thing, line))];
+        [.. Sim.Lives.Life.Of(world, new(thing)).Lines.Select(line => Say(world, texts, thing, line))];
 
     /// <summary>The start, the main work and the newest lines, in the order in which they happened.</summary>
     public static IReadOnlyList<string> InBrief(World world, Texts texts, int thing)
     {
-        var life = Life.Of(world, new(thing));
+        var life = Sim.Lives.Life.Of(world, new(thing));
         var chosen = life.Lines.Take(1).Append(life.MainWork).Concat(life.Lines.Reverse()).OfType<LifeLine>().Distinct().Take(MostShown).ToArray();
         return [.. life.Lines.Where(chosen.Contains).Select(line => Say(world, texts, thing, line))];
     }
 
     /// <summary>The same with the year before each line, for the tip.</summary>
     public static IReadOnlyList<string> WithYears(World world, Texts texts, int thing) =>
-        [.. Life.Of(world, new(thing)).Lines.Select(line => texts["story.year", (line.At / Calendar.TicksPerYear) + 1, Say(world, texts, thing, line)])];
+        [.. Sim.Lives.Life.Of(world, new(thing)).Lines.Select(line => texts["story.year", (line.At / Calendar.TicksPerYear) + 1, Say(world, texts, thing, line)])];
 
     /// <summary>One line, such as "Baked bread for 6 years, and learned it beside Livia".</summary>
     public static string Say(World world, Texts texts, int thing, LifeLine line)
@@ -63,7 +63,7 @@ public static class StoryWords
     {
         var grave = world.Get<Grave>(new(thing));
         var end = texts[$"story.death.{grave.Cause}", NameOn(world, texts, thing), texts["story.years", grave.Age]];
-        return Life.Of(world, new(thing)).MainWork is { } work ? $"{end}. {Say(world, texts, thing, work with { Who = null })}" : end;
+        return Sim.Lives.Life.Of(world, new(thing)).MainWork is { } work ? $"{end}. {Say(world, texts, thing, work with { Who = null })}" : end;
     }
 
     private static Sex SexOf(World world, int thing) =>

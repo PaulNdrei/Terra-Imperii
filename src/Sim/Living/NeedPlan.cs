@@ -46,7 +46,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             return needs.Water < Needs.Urgent ? Drink(person) : null;
         }
         var urgent = (needs.Water < Needs.Urgent ? Drink(person) : null)
-            ?? (needs.Food < Needs.Urgent ? Eat(person, needs, hands, home) : null)
+            ?? (needs.Food < Needs.Urgent ? Eat(person) : null)
             ?? (needs.Warmth < Needs.Urgent && !Hearth.HasFuel(world, home) ? Heat(person, needs, home, false) : null);
         if (urgent != null || now?.Kind is ErrandKind.Sleep or ErrandKind.Warm)
         {
@@ -60,7 +60,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             return null;
         }
         return (isBedtime && needs.Water < EveningWater ? Drink(person) : DrinkInTime(person, needs))
-            ?? (needs.Food < (isBedtime ? EveningFood : Needs.Low) ? Eat(person, needs, hands, home) : null)
+            ?? (needs.Food < (isBedtime ? EveningFood : Needs.Low) ? Eat(person) : null)
             ?? Heat(person, needs, home, isBedtime)
             ?? (isBedtime || needs.Sleep < Exhausted ? new Errand(ErrandKind.Sleep, home.Id) : null)
             ?? (now == null ? Dress(person, hands) : null);
@@ -101,12 +101,17 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         return needs.Water < Math.Max(Needs.Low, Needs.Urgent + (water.Cost / 6)) ? new(ErrandKind.Drink, water.Well.Id) : null;
     }
 
-    private Errand? Eat(Entity person, Needs needs, Hands hands, Entity home)
+    private Errand? Eat(Entity person) => Meal(person) is not { } meal ? null : meal.From == 0 ? meal : Promise(person, meal);
+
+    /// <summary>The next meal of this person, which nobody promised yet, or null when there is no food.</summary>
+    internal Errand? Meal(Entity person)
     {
+        var (needs, hands) = (world.Get<Needs>(person), world.Get<Hands>(person));
         if (needs.Appetite(hands.Load) > 0)
         {
             return new(ErrandKind.Eat, 0, 0, hands.Load, hands.Amount);
         }
+        var home = world.TryGet<Resident>(person, out var resident) ? new Entity(resident.Home) : default;
         var here = Cell.Of(world.Get<Position>(person));
         var isAtHome = home != default && world.TryGet<Building>(home, out var building)
             && ways.CanReach(world, here, building.Entrance);
@@ -118,12 +123,12 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             }
             if (isAtHome && ledger.Available(home, good) > 0)
             {
-                return Promise(person, new(ErrandKind.Eat, 0, home.Id, good, Math.Min(needs.Appetite(good), ledger.Available(home, good))));
+                return new(ErrandKind.Eat, 0, home.Id, good, Math.Min(needs.Appetite(good), ledger.Available(home, good)));
             }
             if (Find(person, good, here) is { } source)
             {
                 var most = isAtHome && GoodKinds.Of(good).Home == HomeUse.EachDay ? Basket / Needs.FoodIn(good) : needs.Appetite(good);
-                return Promise(person, new(ErrandKind.Eat, 0, source.Id, good, Math.Min(most, ledger.Available(source, good))));
+                return new(ErrandKind.Eat, 0, source.Id, good, Math.Min(most, ledger.Available(source, good)));
             }
         }
         return null;
@@ -197,7 +202,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         return cities;
     }
 
-    private Errand Promise(Entity person, Errand errand)
+    internal Errand Promise(Entity person, Errand errand)
     {
         ledger.Add(errand, world.Get<Hands>(person) with { Load = Good.None, Amount = 0 });
         return errand;

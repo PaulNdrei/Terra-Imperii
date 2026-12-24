@@ -52,6 +52,9 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
     private readonly VisitorView _visitors = new(clock, city);
     private readonly StrangerFade _strangers = new(clock.Shown);
 
+    /// <summary>The models of the people, for a second crowd.</summary>
+    public PeopleModels Models => crowd.Models;
+
     /// <summary>The figures of the last picture, for the pointer and the marks.</summary>
     public IReadOnlyList<PersonView> Figures => _figures;
 

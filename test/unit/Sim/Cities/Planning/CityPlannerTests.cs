@@ -204,4 +204,20 @@ public sealed class CityPlannerTests
         world.Remove<Leadership>(new(city));
         Assert.EndsWith("normal", Mayors.Of(world, city)!.Name, StringComparison.Ordinal);
     }
+
+    // The land gives a field too little rain. A river is near only in the first case.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_city_digs_to_a_dry_field_or_waits_a_day_when_there_is_no_way(bool hasRiver)
+    {
+        var town = new SmallTown(80, (c, _) => hasRiver && c < 4 ? Ground.River : Ground.Grass, climate: new(20, 10, 20, 20, 0, 1));
+        var city = town.City(40, 40);
+        town.Building(BuildingType.Store, 42, 50, 0).For(town, city);
+        town.Settler(40, 45).For(town, city);
+        town.Farm(30, 30, 40).For(town, city);
+        var orders = Decide(town, Plans(), city);
+        Assert.Equal(hasRiver, orders.SingleOrDefault() is PlaceCanal);
+        Assert.Equal(hasRiver ? 0 : 1L << (int)BuildingType.Canal, town.World.TryGet<CityPlan>(new(city), out var plan) ? plan.NoPlace : 0);
+    }
 }

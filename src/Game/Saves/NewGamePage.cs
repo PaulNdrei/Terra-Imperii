@@ -42,14 +42,6 @@ internal abstract partial class MenuLayer
 
         var map = new LandMap(side, Texts, Choices) { Later = () => GameChoices.Land(MapOf(number.Text)) };
         List<LandCard> cards = [.. setup.Choices.Single(choice => choice.Part == SetupPart.Map).Options.Select(place => new LandCard(place, Texts, Start))];
-        map.Finished += (land, picture) =>
-        {
-            if (land.Place.Length == 0 && picture is not null)
-            {
-                cards[0].Picture = picture;
-            }
-        };
-
         var about = Centered(Style.Paragraph("", side, 14));
         about.CustomMinimumSize = new(side, AboutHeight);
         var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", 16);
@@ -84,10 +76,11 @@ internal abstract partial class MenuLayer
             (map.Mine, map.Hand) = (new(people.Palette!.Band), people.Map!.Value);
             if (hand != map.Hand)
             {
-                // The new land gets its picture from the map, when it is ready.
                 hand = map.Hand;
-                cards.Where(card => card.Place != GameSetup.NewLand).ToList().ForEach(card => card.Picture = LandMap.TextureOf(LandMap.Opened(RealPlaces.PictureOf(card.Place, map.Hand))));
+                cards.Skip(1).ToList().ForEach(card => card.Picture = LandMap.TextureOf(LandMap.Opened(RealPlaces.PictureOf(card.Place, map.Hand))));
             }
+            // The first card is the new land. The map draws it, so its picture can come later.
+            cards[0].Picture = map.CardOf(GameChoices.Land(MapOf(number.Text))) ?? cards[0].Picture;
             map.Refresh();
             foreach (var row in rows)
             {
@@ -96,7 +89,7 @@ internal abstract partial class MenuLayer
                 row.Refresh(flag, isAlone ? Texts["setup.neighbor.no-room"] : null);
             }
         }
-        map.Finished += (_, _) => Show();
+        map.Finished += Show;
         rows.ForEach(row => row.Changed += Show);
         foreach (var (at, card) in cards.Index())
         {

@@ -76,13 +76,19 @@ internal static class PaperHand
     private static void Sea(MapHand hand, Vector2 pixel, int at, float cloud)
     {
         var far = Math.Clamp((hand.Away(hand.Chart.Offshore, pixel) / 120) + (cloud * 0.12f), 0, 1);
+        if (hand.Frame.IsSmall)
+        {
+            hand.Sheet.Lay(at, Vector3.Lerp(hand.Look.SeaNear, hand.Look.SeaOfCard, far), 0.92f);
+            return;
+        }
         hand.Sheet.Lay(at, Vector3.Lerp(hand.Look.SeaNear, hand.Look.SeaFar, far * far * (3 - (2 * far))), float.Lerp(hand.Look.SeaCover.Near, hand.Look.SeaCover.Far, far) * (1 + (cloud * 0.1f)));
     }
 
     private static void Ground(MapHand hand, Vector2 pixel, int at, float cloud)
     {
         var (look, chart) = (hand.Look, hand.Chart);
-        var hill = Math.Clamp(((hand.At(chart.Height, pixel) - 9) / 26) + (cloud * 0.25f), 0, 1);
+        // A high plain is not a slope.
+        var hill = Math.Clamp(((hand.At(chart.Height, pixel) - 9) / 26) + (cloud * 0.25f), 0, 1) * Math.Clamp(hand.At(chart.Rough, pixel) / 2, 0, 1);
         hand.Sheet.Lay(at, look.Slope, hill * 0.55f * look.Paint);
 
         // The edge of the green strays, as the edge of wet paint does. The paint dries darker there.

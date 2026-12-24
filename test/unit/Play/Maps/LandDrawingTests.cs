@@ -1,4 +1,5 @@
 using Terra.Play.Maps.Drawing;
+using Terra.Sim.Core;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -41,30 +42,61 @@ public sealed class LandDrawingTests
     public void The_same_land_gives_the_same_drawing() =>
         Assert.Equal(new LandDrawing(TestLand.Coast()).Large(MapStyle.Atlas, Side), new LandDrawing(TestLand.Coast()).Large(MapStyle.Atlas, Side));
 
-    // A player can choose any region of the Earth later, so no form of land may stop the hand.
+    // A player can choose any region of the Earth later, so no form of land may stop the hand, in no style.
     [Theory]
     [InlineData("plain")]
     [InlineData("mountains")]
     [InlineData("desert")]
     [InlineData("sea")]
     [InlineData("islands")]
-    [InlineData("rivers")]
     [InlineData("wood")]
-    public void Each_kind_of_land_gets_a_whole_map(string kind)
+    public void Each_kind_of_land_looks_like_itself(string kind)
     {
-        var world = kind switch
+        LandDrawing Draw(string of) => new(of switch
         {
             "mountains" => TestLand.Of((_, _) => Ground.Grass, (x, y) => (int)(400 * (1 + Math.Sin(x * 20)) * (1 + Math.Cos(y * 17)))),
             "desert" => TestLand.Of((_, _) => Ground.Sand),
             "sea" => TestLand.Of((_, _) => Ground.Sea),
             "islands" => TestLand.Of((x, y) => Math.Sin(x * 30) * Math.Sin(y * 30) > 0.5 ? Ground.Grass : Ground.Sea),
-            "rivers" => TestLand.Of((x, y) => Math.Abs(y - 0.3) < 0.02 || (Math.Abs(y - 0.7) < 0.02 && x is > 0.2 and < 0.8) ? Ground.River : Ground.Grass),
             "wood" => TestLand.Of((_, _) => Ground.Grass, null, (_, _) => true),
             _ => TestLand.Of((_, _) => Ground.Grass),
-        };
-        var drawing = new LandDrawing(world);
-        Assert.Equal(255, At(drawing.Large(MapStyle.Atlas, Side), 0.5, 0.5).Cover);
-        Assert.Equal(255, At(drawing.Small(MapStyle.Atlas, Side), 0.5, 0.5).Cover);
+        });
+        var (land, blank) = (Draw(kind), Draw(kind == "plain" ? "sea" : "plain"));
+
+        // The pixels inside the border that are clearly not as on the other land.
+        static int Differ(byte[] one, byte[] other) => Enumerable.Range(0, Side * Side).Count(at =>
+            at % Side is > 20 and < 180 && at / Side is > 20 and < 180 && Enumerable.Range(0, 3).Sum(part => Math.Abs(one[(4 * at) + part] - other[(4 * at) + part])) > 40);
+        Assert.All(Enum.GetValues<MapStyle>(), style =>
+        {
+            var differ = Differ(land.Large(style, Side), blank.Large(style, Side));
+            Assert.True(differ > 150, $"{style}: {differ}");
+            Assert.Equal(Side * Side * 4, land.Small(style, Side).Length);
+        });
+    }
+
+    [Theory]
+    [InlineData(0.5, 0.3)]
+    [InlineData(0.5, 0.7)]
+    [InlineData(0.15, 0.5)]
+    public void Each_arm_of_a_river_has_water(double x, double y)
+    {
+        // It comes from the west, parts in two, and both arms leave in the east.
+        bool IsWet(double column, double row) =>
+            (column <= 0.3 && Math.Abs(row - 0.5) < 0.03) || (column >= 0.27 && column <= 0.33 && row is > 0.28 and < 0.72) || (column >= 0.3 && (Math.Abs(row - 0.3) < 0.03 || Math.Abs(row - 0.7) < 0.03));
+        var drawing = new LandDrawing(TestLand.Of((column, row) => IsWet(column, row) ? Ground.River : Ground.Grass));
+        Assert.Contains(Enumerable.Range(-12, 25).Select(i => At(drawing.Small(MapStyle.Atlas, Side), x, y + (i * 0.005))), river => river.Blue > river.Red + 20);
+
+        // The other side of the land has no water, also where the river leaves the map.
+        Assert.Equal(0, drawing.Room.In(0.08, 0.65, 0.12, 0.8).Kept);
+    }
+
+    [Fact]
+    public void A_land_that_is_not_a_square_has_no_map()
+    {
+        const int columns = 20, rows = 30, corners = (columns + 1) * (rows + 1);
+        var world = new World(1, []);
+        world.Set(world.Create(), new Land(columns, rows, new Position(0, 0), new int[corners], new int[corners], new Ground[corners], new int[corners]));
+        Assert.Throws<ArgumentException>(() => new LandDrawing(world));
     }
 
     [Fact]

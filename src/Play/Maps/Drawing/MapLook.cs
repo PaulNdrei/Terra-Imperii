@@ -28,6 +28,7 @@ internal sealed record MapLook
             Ink = Color("43291c"),
             SeaNear = Color("7fa9a6"),
             SeaFar = Color("55858f"),
+            SeaOfCard = Color("55858f"),
             SeaCover = (0.9f, 0.9f),
             Water = Color("dbe5d8"),
             WaterLines = [new(8, 1.5f, 0.75f), new(18, 1.5f, 0.6f)],
@@ -52,6 +53,7 @@ internal sealed record MapLook
             Ink = Color("4a2c1a"),
             SeaNear = Color("9fc3bb"),
             SeaFar = Color("c3d0b4"),
+            SeaOfCard = Color("7fb0ae"),
             SeaCover = (0.75f, 0.35f),
             Water = Color("425f63"),
             WaterLines = Wide(0.85f),
@@ -76,6 +78,7 @@ internal sealed record MapLook
             Ink = Color("54331f"),
             SeaNear = Color("c9d2c0"),
             SeaFar = Color("e6dcc0"),
+            SeaOfCard = Color("b3c5b9"),
             SeaCover = (0.6f, 0.27f),
             Water = Color("5a6868"),
             WaterLines = Wide(0.8f),
@@ -105,6 +108,9 @@ internal sealed record MapLook
     public required Vector3 SeaNear { get; init; }
 
     public required Vector3 SeaFar { get; init; }
+
+    /// <summary>The sea in a picture for a card. It is stronger, because a small picture has no room for lines of water.</summary>
+    public required Vector3 SeaOfCard { get; init; }
 
     /// <summary>How much of the paper the paint of the sea covers, at the coast and far from it.</summary>
     public required (float Near, float Far) SeaCover { get; init; }

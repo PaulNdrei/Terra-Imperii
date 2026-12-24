@@ -5,18 +5,21 @@ namespace Terra.Play.Maps.Drawing;
 
 /// <summary>A river as one line from its source to its mouth, in places from 0 to 1.</summary>
 /// <param name="Line">The middle of the water.</param>
-/// <param name="HasSource">It begins on this land, and not outside it.</param>
-/// <param name="HasMouth">It ends in the sea or outside this land. Another river ends in dry ground.</param>
+/// <param name="HasSource">It begins on this land, and not outside it or in another arm.</param>
+/// <param name="HasMouth">It ends in the sea, in another arm or outside this land. Another river ends in dry ground.</param>
 internal sealed record RiverTrace(IReadOnlyList<Vector2> Line, bool HasSource, bool HasMouth)
 {
     // The ground of a river can have holes, such as a ford, so a step may jump over one corner.
     private const int Jump = 2;
     private const int Shortest = 40;
 
+    // The steps from the middle of one arm to the end of another one. A wide part of the water is not an arm.
+    private const int ShortestArm = 12;
+
     public static List<RiverTrace> Of(Land land)
     {
         var side = land.Columns + 1;
-        var isSeen = new bool[side * side];
+        var isSeen = new bool[side * (land.Rows + 1)];
         List<RiverTrace> rivers = [];
         for (var at = 0; at < isSeen.Length; at++)
         {
@@ -25,30 +28,46 @@ internal sealed record RiverTrace(IReadOnlyList<Vector2> Line, bool HasSource, b
                 continue;
             }
             // The place that is the farthest from any other place is one end, and the farthest from there is the other end.
-            var some = Walk(land, at, out _);
+            var some = Walk(land, [at], out _);
             some.ForEach(place => isSeen[place] = true);
-            if (some.Count >= Shortest)
+            if (some.Count < Shortest)
             {
-                var other = Walk(land, some[^1], out var back)[^1];
-                List<int> way = [];
-                for (var place = other; place >= 0; place = back[place])
-                {
-                    way.Add(place);
-                }
-                rivers.Add(Finish(land, way));
+                continue;
             }
+            var other = Walk(land, [some[^1]], out var back)[^1];
+            var way = WayFrom(other, back);
+            List<RiverTrace> arms = [Finish(land, way, [])];
+
+            // What is still far from each line is another arm. It ends at the nearest line.
+            HashSet<int> done = [.. way];
+            while (WayFrom(Walk(land, done, out var toLine)[^1], toLine) is { Count: >= ShortestArm } arm)
+            {
+                arms.Add(Finish(land, arm, arms));
+                done.UnionWith(arm);
+            }
+            rivers.AddRange(arms);
         }
         return rivers;
+    }
+
+    private static List<int> WayFrom(int place, Dictionary<int, int> back)
+    {
+        List<int> way = [];
+        for (; place >= 0; place = back[place])
+        {
+            way.Add(place);
+        }
+        return way;
     }
 
     private static bool IsRiver(Land land, int column, int row) =>
         column >= 0 && row >= 0 && column <= land.Columns && row <= land.Rows && land.GroundAt(column * Land.CellSize, row * Land.CellSize) == Ground.River;
 
-    private static List<int> Walk(Land land, int from, out Dictionary<int, int> back)
+    private static List<int> Walk(Land land, IEnumerable<int> from, out Dictionary<int, int> back)
     {
         var side = land.Columns + 1;
-        back = new() { [from] = -1 };
-        List<int> places = [from];
+        List<int> places = [.. from];
+        back = places.ToDictionary(place => place, _ => -1);
         for (var i = 0; i < places.Count; i++)
         {
             for (var row = -Jump; row <= Jump; row++)
@@ -66,15 +85,18 @@ internal sealed record RiverTrace(IReadOnlyList<Vector2> Line, bool HasSource, b
         return places;
     }
 
-    private static RiverTrace Finish(Land land, List<int> way)
+    // The way of an arm ends at one of the other arms.
+    private static RiverTrace Finish(Land land, List<int> way, List<RiverTrace> others)
     {
         const float outside = 0.045f;
         var side = land.Columns + 1;
         int WaterAt(int place) => land.CornerWater(place % side, place / side);
-        if (WaterAt(way[0]) < WaterAt(way[^1]))
+        var isUphill = WaterAt(way[0]) < WaterAt(way[^1]);
+        if (isUphill)
         {
-            way.Reverse();
+            way = [.. Enumerable.Reverse(way)];
         }
+        var (joinsFirst, joinsLast) = (others.Count > 0 && isUphill, others.Count > 0 && !isUphill);
         List<Vector2> line = [.. way.Select(place => new Vector2(place % side, place / side) / land.Columns)];
         for (var i = 0; i < 3; i++)
         {
@@ -82,19 +104,27 @@ internal sealed record RiverTrace(IReadOnlyList<Vector2> Line, bool HasSource, b
         }
         bool IsAtEdge(Vector2 place) => Vector2.Min(place, Vector2.One - place) is var room && MathF.Min(room.X, room.Y) < 0.015f;
         Vector2 Onward(int end, int before) => line[end] + (Vector2.Normalize(line[end] - line[before]) * outside);
-        var hasSource = !IsAtEdge(line[0]);
+        // In a delta, an arm can go from one mouth to another one.
+        bool IsOpen(Vector2 end) => IsAtEdge(end) || IsNearSea(land, end);
+        var comesFromOutside = !joinsFirst && IsOpen(line[0]);
         var near = Math.Min(8, line.Count - 1);
-        var hasMouth = IsAtEdge(line[^1]) || IsNearSea(land, line[^1]);
-        if (hasMouth)
+        var leaves = !joinsLast && IsOpen(line[^1]);
+        if (leaves)
         {
             // The last piece leaves the land. The sea takes its color away.
             line.Add(Onward(line.Count - 1, line.Count - 1 - near));
         }
-        if (!hasSource)
+        if (comesFromOutside)
         {
             line.Insert(0, Onward(0, near));
         }
-        return new(line, hasSource, hasMouth);
+        if (joinsFirst || joinsLast)
+        {
+            // The other arm became soft, so its line is not on the cells of the land any more.
+            var end = joinsFirst ? line[0] : line[^1];
+            line.Insert(joinsFirst ? 0 : line.Count, others.SelectMany(other => other.Line).MinBy(place => Vector2.DistanceSquared(place, end)));
+        }
+        return new(line, !comesFromOutside && !joinsFirst, leaves || joinsLast);
     }
 
     private static bool IsNearSea(Land land, Vector2 place)

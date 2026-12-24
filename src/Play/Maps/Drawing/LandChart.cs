@@ -11,9 +11,16 @@ internal sealed class LandChart
     // The middle land has one tree for this many square metres. A wood has more.
     private const float MetresOfTree = 70;
 
+    // A land with fewer trees than this share of the middle land is a desert.
+    private const float BareLand = 0.25f;
+
     public LandChart(World world)
     {
         var land = world.All<Land>()[0].Component;
+        if (land.Columns != land.Rows)
+        {
+            throw new ArgumentException($"A map is a square, and this land has {land.Columns} x {land.Rows} cells.", nameof(world));
+        }
         var wide = (float)land.Columns * Land.CellSize;
         float[] Read(Func<int, int, float> value) => [.. Enumerable.Range(0, Fields.Side * Fields.Side).Select(at =>
         {
@@ -45,8 +52,9 @@ internal sealed class LandChart
         Sand = Read((x, z) => land.GroundAt(x, z) == Ground.Sand ? 1 : 0);
         (Leaves, Needles) = (Count(TreeKind.Broadleaf), Count(TreeKind.Pine));
         WoodsAround = Fields.Soft([.. Leaves.Zip(Needles, (leaves, needles) => leaves + needles)], 16);
+        IsBare = WoodsAround.Average() < BareLand;
         Rivers = RiverTrace.Of(land);
-        HashSet<int> wet = [.. Rivers.SelectMany(river => river.Line).Select(place => ((int)(place.Y * Fields.Side) * Fields.Side) + (int)(place.X * Fields.Side))];
+        HashSet<int> wet = [.. Rivers.SelectMany(river => river.Line).Where(place => place.X is >= 0 and < 1 && place.Y is >= 0 and < 1).Select(place => ((int)(place.Y * Fields.Side) * Fields.Side) + (int)(place.X * Fields.Side))];
         FromRiver = Fields.Distance(wet.Contains);
         Zones = MaterialZone.Of(land);
         Vector2 At(Position place) => new Vector2(place.X, place.Z) / wide;
@@ -88,6 +96,9 @@ internal sealed class LandChart
 
     /// <summary>All trees of a wide piece of land, in the same measure.</summary>
     public float[] WoodsAround { get; }
+
+    /// <summary>The whole land has almost no trees.</summary>
+    public bool IsBare { get; }
 
     public IReadOnlyList<RiverTrace> Rivers { get; }
 

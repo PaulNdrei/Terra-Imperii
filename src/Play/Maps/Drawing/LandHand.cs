@@ -24,10 +24,7 @@ internal sealed class LandHand(MapHand hand)
     public void Draw()
     {
         var (chart, unit) = (hand.Chart, hand.Frame.Unit);
-        foreach (var city in chart.Cities)
-        {
-            _taken.Add((hand.Frame.On(city) - new Vector2(0, 6 * unit), new Vector2(26, 18) * unit));
-        }
+        // The stones come first, because no city may hide them. The mark of the city makes room.
         foreach (var zone in chart.Zones)
         {
             var (at, room) = (hand.Frame.On(zone.Middle), new Vector2(24, 16) * _sign);
@@ -40,13 +37,20 @@ internal sealed class LandHand(MapHand hand)
                 });
             }
         }
+        foreach (var city in chart.Cities)
+        {
+            _taken.Add((hand.Frame.On(city) - new Vector2(0, 6 * unit), new Vector2(26, 18) * unit));
+        }
         Hills();
         Woods();
         if (!_isSmall)
         {
             Grass();
         }
-        Dunes();
+        if (chart.IsBare)
+        {
+            Dunes();
+        }
         foreach (var (_, draw) in _signs.OrderBy(sign => sign.Row))
         {
             draw();
@@ -115,17 +119,20 @@ internal sealed class LandHand(MapHand hand)
         }
     }
 
+    // Green grass on the good fields, and some dry grass on the other open land.
     private void Grass()
     {
-        const int tries = 700;
+        const int tries = 1_100;
         var (chart, unit) = (hand.Chart, hand.Frame.Unit);
         for (var i = 0; i < tries; i++)
         {
             var foot = hand.Anywhere();
-            var isOpen = hand.At(chart.Fertile, foot) > 0.55f && hand.At(chart.Height, foot) < 14 && hand.At(chart.Leaves, foot) + hand.At(chart.Needles, foot) < 1.3f;
-            if (isOpen && IsOnLand(foot, new Vector2(12, 8) * unit, 12) && IsFree(foot, new Vector2(11, 7) * unit))
+            var isGreen = hand.At(chart.Fertile, foot) > 0.55f;
+            var isOpen = (hand.At(chart.Height, foot) < 14 || hand.At(chart.Rough, foot) < LeastRough) && hand.At(chart.Leaves, foot) + hand.At(chart.Needles, foot) < 1.3f;
+            var room = (isGreen ? new Vector2(11, 7) : new Vector2(24, 15)) * unit;
+            if (isOpen && (isGreen || !chart.IsBare) && IsOnLand(foot, new Vector2(12, 8) * unit, 12) && IsFree(foot, room))
             {
-                Take(foot, new Vector2(9, 7) * unit, 0, () => PlantForms.Grass(hand, foot));
+                Take(foot, room * 0.9f, 0, () => PlantForms.Grass(hand, foot, isGreen));
             }
         }
     }

@@ -12,10 +12,7 @@ internal static class WaterHand
         {
             hand.Sheet.Ink(hand.On(line), hand.Frame.IsSmall ? 2.1f : 3.1f, hand.Look.Ink, 0.95f, 0.7f, 0.004f);
         }
-        foreach (var river in hand.Chart.Rivers)
-        {
-            River(hand, river);
-        }
+        Rivers(hand);
         if (!hand.Frame.IsSmall)
         {
             Beach(hand);
@@ -87,9 +84,28 @@ internal static class WaterHand
         return grown * hand.Frame.Unit * (river.HasSource ? Thin(share) : 1) * (river.HasMouth ? 1 : Thin(1 - share));
     }
 
-    private static void River(MapHand hand, RiverTrace river)
+    private static void Rivers(MapHand hand)
     {
-        var (look, unit) = (hand.Look, hand.Frame.Unit);
+        List<(List<Vector2> Line, List<Vector2> Left, List<Vector2> Right)> rivers = [.. hand.Chart.Rivers.Select(river => Sides(hand, river))];
+        foreach (var (line, left, right) in rivers)
+        {
+            Water(hand, left, right);
+            Banks(hand, line, left, right);
+        }
+
+        // Where two arms meet, no bank may cross the water of the other one.
+        foreach (var (line, left, right) in rivers.Skip(rivers.Count > 1 ? 0 : 1))
+        {
+            const float inside = 0.75f;
+            List<Vector2> Nearer(List<Vector2> bank) => [.. bank.Zip(line, (side, middle) => Vector2.Lerp(middle, side, inside))];
+            Water(hand, Nearer(left), Nearer(right));
+        }
+    }
+
+    // The middle of the water and both banks, with a point of each at each step.
+    private static (List<Vector2> Line, List<Vector2> Left, List<Vector2> Right) Sides(MapHand hand, RiverTrace river)
+    {
+        var unit = hand.Frame.Unit;
         var line = Lines.Even(hand.On(river.Line), 4 * unit * (hand.Frame.IsSmall ? 2 : 1));
         List<Vector2> left = [], right = [];
         for (var i = 0; i < line.Count; i++)
@@ -100,21 +116,28 @@ internal static class WaterHand
             left.Add(middle + (new Vector2(-way.Y, way.X) * half));
             right.Add(middle - (new Vector2(-way.Y, way.X) * half));
         }
+        return (line, left, right);
+    }
 
-        // At the mouth, the water covers the line of the coast, takes the color of the sea and ends in it.
+    // At the mouth, the water covers the line of the coast, takes the color of the sea and ends in it.
+    private static void Water(MapHand hand, List<Vector2> left, List<Vector2> right) =>
         hand.Sheet.Fill([.. left, .. Enumerable.Reverse(right)], pixel =>
         {
             var dry = hand.At(hand.Chart.Dry, pixel);
-            return (Vector3.Lerp(look.SeaNear, look.River, Math.Clamp((dry - 0.5f) * 2, 0, 1)), Math.Clamp((dry - 0.08f) * 5, 0, 1));
+            return (Vector3.Lerp(hand.Look.SeaNear, hand.Look.River, Math.Clamp((dry - 0.5f) * 2, 0, 1)), Math.Clamp((dry - 0.08f) * 5, 0, 1));
         });
+
+    private static void Banks(MapHand hand, List<Vector2> line, List<Vector2> left, List<Vector2> right)
+    {
         // A river can come to the coast from the side, so each bank ends at its own place.
         int DryPart(List<Vector2> bank) => bank.FindLastIndex(place => hand.At(hand.Chart.Dry, place) >= 0.5f) + 1;
-        var pen = hand.Frame.IsSmall ? 1.1f : 1.8f;
-        hand.Sheet.Ink(left[..DryPart(left)], pen, look.Ink, 0.9f, 0.2f, 0.02f);
-        hand.Sheet.Ink(right[..DryPart(right)], pen, look.Ink, 0.9f, 0.2f, 0.02f);
+        foreach (var bank in (List<Vector2>[])[left, right])
+        {
+            hand.Sheet.Ink(bank[..DryPart(bank)], hand.Frame.IsSmall ? 1.1f : 1.8f, hand.Look.Ink, 0.9f, 0.2f, 0.02f);
+        }
         for (var i = line.Count / 3; !hand.Frame.IsSmall && i < DryPart(line) - 14; i += (int)hand.Dice.Between(13, 26))
         {
-            hand.Sheet.Ink(line[i..(i + 8)], 0.9f, look.Water, 0.7f, 0.3f, 0.4f);
+            hand.Sheet.Ink(line[i..(i + 8)], 0.9f, hand.Look.Water, 0.7f, 0.3f, 0.4f);
         }
     }
 

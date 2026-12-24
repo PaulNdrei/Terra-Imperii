@@ -1,6 +1,6 @@
 // `bun run maps [name ...]`: builds the maps of the real Earth from the recipes in `art/maps/recipes`, or only the
-// named ones. Then the game paints the pictures of all maps for the page of a new game. The first time, it downloads
-// the sources. docs/setup.md says what it needs. `--pictures` only paints: use it after a change of the drawing.
+// named ones. Then the game draws the pictures of all maps for the page of a new game. The first time, it downloads
+// the sources. docs/setup.md says what it needs. `--pictures` only draws: use it after a change of the drawing.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
@@ -23,7 +23,7 @@ if (!process.argv.includes("--pictures")) {
   if (result.exitCode !== 0) process.exit(result.exitCode);
 }
 
-// The game holds the maps, so it needs a build before it can paint them.
+// The game holds the maps, so it needs a build before it can draw them.
 const project = join(import.meta.dirname, "..", "src", "Game");
 const pictures = join(import.meta.dirname, "..", "src", "Play", "Maps", "Pictures");
 mkdirSync(pictures, { recursive: true });

@@ -28,11 +28,11 @@ internal sealed partial class LandMap : PanelContainer
 
     // Null is a land that failed, or a sheet that nobody made.
     private readonly Dictionary<Key, LandPreview?> _lands = [];
-    private readonly Dictionary<(Key Land, MapStyle Style), Texture2D?> _sheets = [];
-    private readonly Dictionary<(Color Color, MapStyle Style), Texture2D?> _marks = [];
+    private readonly Dictionary<(Key Land, MapStyle Style), Sheets?> _sheets = [];
+    private readonly Dictionary<(Color Color, MapStyle Style), Texture2D?> _markPictures = [];
     private readonly TextureRect _before = Sheet();
     private readonly TextureRect _picture = Sheet();
-    private readonly Control _flags;
+    private readonly Control _marks;
     private readonly Texts _texts;
     private readonly Func<GameChoices> _wish;
     private (Key Land, MapStyle Style)? _shown;
@@ -56,15 +56,21 @@ internal sealed partial class LandMap : PanelContainer
 
         // The sheet has its own worn edge and its shadow, so it needs no frame.
         AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
-        _flags = Style.Quiet(new Control());
-        _flags.Draw += DrawMarks;
+        _marks = Style.Quiet(new Control());
+        _marks.Draw += DrawMarks;
         AddChild(_before);
         AddChild(_picture);
-        AddChild(_flags);
+        AddChild(_marks);
     }
 
-    /// <summary>A land is ready, with the small picture of a new one for its card.</summary>
-    public event Action<GameChoices, Texture2D?>? Finished;
+    /// <summary>The place that the player sees clearly. Null while the sheet changes.</summary>
+    public string? Drawn => _before.Texture is null && _picture.Modulate.A >= 1 ? _shown?.Land.Place : null;
+
+    /// <summary>A land is ready.</summary>
+    public event Action? Finished;
+
+    /// <summary>The small picture of a new land for its card, in the style of this moment. Null until it is ready.</summary>
+    public Texture2D? CardOf(GameChoices wish) => _sheets.GetValueOrDefault((KeyOf(wish), Hand))?.Small;
 
     /// <summary>Another land that gets its picture when nothing else waits. Its card in the list shows it.</summary>
     public Func<GameChoices>? Later { get; init; }
@@ -76,7 +82,7 @@ internal sealed partial class LandMap : PanelContainer
         set
         {
             field = value;
-            _flags.QueueRedraw();
+            _marks.QueueRedraw();
         }
     }
 
@@ -93,20 +99,23 @@ internal sealed partial class LandMap : PanelContainer
         var wish = _wish();
         var key = KeyOf(wish);
         (_wanted, _waited) = key == _wanted ? (key, _waited + delta) : (key, _shown is null || wish.Place.Length > 0 ? Patience : 0);
-        if (_sheets.GetValueOrDefault((key, Hand)) is { } sheet)
+        var isKnown = _sheets.TryGetValue((key, Hand), out var sheets);
+        if (sheets is not null)
         {
-            Show((key, Hand), sheet);
+            Show((key, Hand), sheets.Large);
         }
 
-        // The old sheet is pale while the new one is not ready.
+        // The old sheet is pale while the new one is not ready, and it goes away when the new one failed. A change that began
+        // goes to its end first, because the next one waits for it.
         var step = (float)delta * Speed;
-        _picture.Modulate = new(1, 1, 1, Mathf.MoveToward(_picture.Modulate.A, _shown == (key, Hand) ? 1 : Pale, step));
+        var clear = _before.Texture is not null || _shown == (key, Hand) ? 1 : isKnown && sheets is null ? 0 : Pale;
+        _picture.Modulate = new(1, 1, 1, Mathf.MoveToward(_picture.Modulate.A, clear, step));
         if (_picture.Modulate.A >= 1)
         {
             _before.Texture = null;
         }
         var hasMarks = _shown?.Land == key && _lands.GetValueOrDefault(key) is not null && MarkOf(Mine) is not null && MarkOf(Style.Neighbor) is not null;
-        _flags.Modulate = new(1, 1, 1, hasMarks ? Mathf.MoveToward(_flags.Modulate.A, 1, step) : 0);
+        _marks.Modulate = new(1, 1, 1, hasMarks ? Mathf.MoveToward(_marks.Modulate.A, 1, step) : 0);
 
         var isReady = IsReady(wish);
         if (!_isPainting && !isReady && _waited >= Patience)
@@ -124,7 +133,7 @@ internal sealed partial class LandMap : PanelContainer
     }
 
     /// <summary>The neighbor came or went.</summary>
-    public void Refresh() => _flags.QueueRedraw();
+    public void Refresh() => _marks.QueueRedraw();
 
     // The new sheet comes over the old one. A quick player waits for the end of the last change, so nothing jumps.
     private void Show((Key Land, MapStyle Style) key, Texture2D texture)
@@ -138,9 +147,9 @@ internal sealed partial class LandMap : PanelContainer
             (_before.Texture, _before.Modulate) = (_picture.Texture, _picture.Modulate);
         }
         // The marks stay when only the style is another one.
-        _flags.Modulate = _shown?.Land == key.Land ? _flags.Modulate : Colors.Transparent;
+        _marks.Modulate = _shown?.Land == key.Land ? _marks.Modulate : Colors.Transparent;
         (_picture.Texture, _picture.Modulate, _shown) = (texture, Colors.Transparent, key);
-        _flags.QueueRedraw();
+        _marks.QueueRedraw();
     }
 
     // A real place has its sheets in the game already, so only its cities wait for the land.
@@ -155,7 +164,7 @@ internal sealed partial class LandMap : PanelContainer
             var image = await Task.Run(() => Opened(RealPlaces.MapOf(place, style)));
             if (IsInstanceValid(this) && IsInsideTree())
             {
-                _sheets[(new(place, 0), style)] = TextureOf(image);
+                _sheets[(new(place, 0), style)] = TextureOf(image) is { } large ? new(large, null) : null;
             }
         }
         finally
@@ -169,36 +178,31 @@ internal sealed partial class LandMap : PanelContainer
     {
         _isPainting = true;
         var key = KeyOf(wish);
-        var known = _lands.GetValueOrDefault(key);
+        var land = _lands.GetValueOrDefault(key);
+        Sheets? sheets = null;
         try
         {
-            var (land, large, small) = await Task.Run(() =>
+            land ??= await Task.Run(() => LandPreview.Of(wish));
+            if (wish.Place.Length == 0)
             {
-                var land = known ?? LandPreview.Of(wish);
-                return wish.Place.Length > 0 ? (land, null, null) : (land, Smooth(ImageOf(land.Drawing.Large(style))), Smooth(ImageOf(land.Drawing.Small(style))));
-            });
-            if (IsInstanceValid(this) && IsInsideTree())
-            {
-                Keep(key, land, style, large);
-                Finished?.Invoke(wish, TextureOf(small));
+                var (large, small) = await Task.Run(() => (Smooth(ImageOf(land.Drawing.Large(style))), Smooth(ImageOf(land.Drawing.Small(style)))));
+                sheets = new(ImageTexture.CreateFromImage(large), ImageTexture.CreateFromImage(small));
             }
         }
         catch (Exception error)
         {
             // The page stays without the picture, and the player can still start.
             GD.PushWarning($"The land {key} was not drawn: {error}");
-            if (IsInstanceValid(this) && IsInsideTree())
-            {
-                Keep(key, known, style, null);
-            }
         }
-        finally
+        _isPainting = false;
+        if (IsInstanceValid(this) && IsInsideTree())
         {
-            _isPainting = false;
+            Keep(key, land, style, sheets);
+            Finished?.Invoke();
         }
     }
 
-    private void Keep(Key key, LandPreview? land, MapStyle style, Image? sheet)
+    private void Keep(Key key, LandPreview? land, MapStyle style, Sheets? sheets)
     {
         if (key.Place.Length == 0)
         {
@@ -208,10 +212,10 @@ internal sealed partial class LandMap : PanelContainer
                 _lands.Remove(old);
                 Enum.GetValues<MapStyle>().ToList().ForEach(each => _sheets.Remove((old, each)));
             }
-            _sheets[(key, style)] = TextureOf(sheet);
+            _sheets[(key, style)] = sheets;
         }
         _lands[key] = land;
-        _flags.QueueRedraw();
+        _marks.QueueRedraw();
     }
 
     private void DrawMarks()
@@ -220,7 +224,7 @@ internal sealed partial class LandMap : PanelContainer
         {
             return;
         }
-        var side = _flags.Size.X;
+        var side = _marks.Size.X;
         var paper = new Color(LandDrawing.PaperOf(Hand));
         List<(Spot Spot, Color Color, string Name)> cities = [(land.Mine, Mine, _texts["setup.people"])];
         if (land.Neighbor is { } other)
@@ -247,10 +251,10 @@ internal sealed partial class LandMap : PanelContainer
             {
                 continue;
             }
-            _flags.DrawTextureRect(mark, new((float)place.X - (MarkSide / 2), (float)place.Y - (MarkSide * CityMark.FootShare), MarkSide, MarkSide), false);
+            _marks.DrawTextureRect(mark, new((float)place.X - (MarkSide / 2), (float)place.Y - (MarkSide * CityMark.FootShare), MarkSide, MarkSide), false);
             var at = new Vector2((float)place.Name.Left + Outline, (float)place.Name.Bottom - 7);
-            _flags.DrawStringOutline(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, 2 * Outline, paper);
-            _flags.DrawString(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, Style.Ink);
+            _marks.DrawStringOutline(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, 2 * Outline, paper);
+            _marks.DrawString(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, Style.Ink);
         }
     }
 
@@ -260,19 +264,19 @@ internal sealed partial class LandMap : PanelContainer
         // The mark comes later, so it covers the end of the line.
         var to = new Vector2((float)place.X, (float)(place.Mark.Top + place.Mark.Bottom) / 2);
         var dot = (float)MarkPlaces.Dot;
-        _flags.DrawLine(from, to, paper, 3.5f, true);
-        _flags.DrawLine(from, to, Style.Ink, 1.3f, true);
-        _flags.DrawCircle(from, dot + 1.5f, paper, true, -1, true);
-        _flags.DrawCircle(from, dot, Style.Ink, true, -1, true);
-        _flags.DrawCircle(from, dot - 1.2f, color, true, -1, true);
+        _marks.DrawLine(from, to, paper, 3.5f, true);
+        _marks.DrawLine(from, to, Style.Ink, 1.3f, true);
+        _marks.DrawCircle(from, dot + 1.5f, paper, true, -1, true);
+        _marks.DrawCircle(from, dot, Style.Ink, true, -1, true);
+        _marks.DrawCircle(from, dot - 1.2f, color, true, -1, true);
     }
 
     // Null until another thread has drawn it. The marks and the names wait for each other.
     private Texture2D? MarkOf(Color color)
     {
-        if (!_marks.TryGetValue((color, Hand), out var mark))
+        if (!_markPictures.TryGetValue((color, Hand), out var mark))
         {
-            _marks[(color, Hand)] = null;
+            _markPictures[(color, Hand)] = null;
             _ = DrawMark(color, Hand);
         }
         return mark;
@@ -283,8 +287,8 @@ internal sealed partial class LandMap : PanelContainer
         var image = await Task.Run(() => Smooth(ImageOf(CityMark.Draw(MarkPixels, color.ToHtml(false), style))));
         if (IsInstanceValid(this) && IsInsideTree())
         {
-            _marks[(color, style)] = TextureOf(image);
-            _flags.QueueRedraw();
+            _markPictures[(color, style)] = TextureOf(image);
+            _marks.QueueRedraw();
         }
     }
 
@@ -318,4 +322,7 @@ internal sealed partial class LandMap : PanelContainer
     private static Key KeyOf(GameChoices choices) => new(choices.Place, choices.Number);
 
     private readonly record struct Key(string Place, ulong Number);
+
+    // A real place has the small one in the game.
+    private sealed record Sheets(Texture2D Large, Texture2D? Small);
 }

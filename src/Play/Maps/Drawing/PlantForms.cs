@@ -48,9 +48,9 @@ internal static class PlantForms
         }
     }
 
-    public static void Grass(MapHand hand, Vector2 foot)
+    public static void Grass(MapHand hand, Vector2 foot, bool isGreen)
     {
-        var color = Vector3.Lerp(hand.Look.Ink, hand.Look.LeafShade, 0.6f);
+        var color = isGreen ? Vector3.Lerp(hand.Look.Ink, hand.Look.LeafShade, 0.6f) : Vector3.Lerp(hand.Look.Shade, hand.Look.Slope, 0.3f);
         for (var blade = -1; blade <= 1; blade++)
         {
             var tip = new Vector2(blade * 4.2f, -6.5f + (MathF.Abs(blade) * 2));

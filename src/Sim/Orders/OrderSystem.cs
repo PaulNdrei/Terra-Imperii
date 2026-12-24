@@ -10,6 +10,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -118,6 +119,10 @@ public sealed class OrderSystem : ISystem
         if (gift.City == city || !Ownership.Cities(world).Contains(gift.City))
         {
             return Refusal.Gone;
+        }
+        if (!Sights.Knows(world, city, gift.City))
+        {
+            return Refusal.NotMet;
         }
         var goods = new Load(gift.Good, gift.Amount);
         if (JourneySteps.InStores(world, city, gift.Good) < gift.Amount)
@@ -279,7 +284,7 @@ public sealed class OrderSystem : ISystem
         {
             return Refusal.Gone;
         }
-        var refusal = ActionRules.Start(world, person, act);
+        var refusal = Sights.IsHidden(world, Ownership.Of(world, person), act.Target) ? Refusal.NotSeen : ActionRules.Start(world, person, act);
         if (refusal == Refusal.None)
         {
             world.Remove<Errand>(person);

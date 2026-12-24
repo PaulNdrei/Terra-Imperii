@@ -89,6 +89,10 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     {
         var place = Placement.Check(world, farm, Ownership.FirstCity);
         var reason = place != Refusal.None ? place : field.Count < LeastField ? Refusal.NotFertile : Farms.Check(world, farm, field, Ownership.FirstCity);
+        if (reason is Refusal.NotFertile or Refusal.FieldInParts && Farms.EndsAtTheUnknown(world, farm, field))
+        {
+            reason = Refusal.NotSeen;
+        }
         return new(farm, field, reason, []);
     }
 

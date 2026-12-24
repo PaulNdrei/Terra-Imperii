@@ -51,7 +51,10 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Citizens.Skills", "Weaving", _ => 0L);
         },
 
-        // 10: a people can refuse a building that it never makes.
+        // 10: what each city sees. An old city has none of it, so it still sees all.
+        _ => { },
+
+        // 11: a people can refuse a building that it never makes.
         _ => { },
     ];
 

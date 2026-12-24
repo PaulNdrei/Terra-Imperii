@@ -32,6 +32,8 @@ internal sealed partial class Robot
     private int _watched;
     private int _jumps;
     private int _heads;
+    private CameraView _way;
+    private bool _isPulled;
 
     // The seconds of the game. A video is slower than a real clock, so a limit must not count real seconds.
     private double _passed;
@@ -69,7 +71,8 @@ internal sealed partial class Robot
             case "watch":
                 // From now on, `expect steady` says that the camera behind the body never jumped, and `expect clear` that no
                 // head filled the picture.
-                (_jumps, _heads) = (0, 0);
+                // `expect led` says that the camera of a menu stayed on its way.
+                (_jumps, _heads, _way, _isPulled) = (0, 0, play.Camera.Shown, false);
                 return true;
             default:
                 return false;
@@ -79,6 +82,10 @@ internal sealed partial class Robot
     // The camera can come nearer or go farther in each picture, but only at a speed that the eye can follow.
     private void Watch(double delta)
     {
+        // Only the menu may turn it, and slowly. Everything else stays.
+        var (now, seen) = (play.Camera.View, play.Camera.Shown);
+        _isPulled |= new Vector2(seen.X - _way.X, seen.Z - _way.Z).Length() > 0.05f || Mathf.Abs((seen.Zoom / _way.Zoom) - 1) > 0.001f
+            || Mathf.Abs(seen.Tilt - _way.Tilt) > 0.001f || Mathf.Abs(seen.Turn - now.Turn) > 0.005f;
         var step = direct.Person == _watched ? Mathf.Abs(direct.CameraDistance - _distance) : 0;
         (_watched, _distance) = (direct.Person, direct.CameraDistance);
         if (step > (FastestCamera * delta) + 0.05)

@@ -114,15 +114,35 @@ until menu:0 10
 key B
 key Q
 look place:Hut:10,20
-repeat 3 shift-click place:Hut:10,20
+shift-click place:Hut:10,20
 look place:Hut:10,20
-repeat 3 shift-click place:Hut:10,20
+shift-click place:Hut:10,20
 look place:Hut:10,20
-repeat 3 shift-click place:Hut:10,20
+shift-click place:Hut:10,20
 look place:Hut:10,20
-repeat 3 shift-click place:Hut:10,20
+shift-click place:Hut:10,20
 look place:Hut:10,20
-repeat 3 shift-click place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
 back
 until menu:0 10
 speed 400
@@ -137,15 +157,35 @@ until menu:0 10
 key B
 key Q
 look place:Hut:30,40
-repeat 3 shift-click place:Hut:30,40
+shift-click place:Hut:30,40
 look place:Hut:30,40
-repeat 3 shift-click place:Hut:30,40
+shift-click place:Hut:30,40
 look place:Hut:30,40
-repeat 3 shift-click place:Hut:30,40
+shift-click place:Hut:30,40
 look place:Hut:30,40
-repeat 3 shift-click place:Hut:30,40
+shift-click place:Hut:30,40
 look place:Hut:30,40
-repeat 3 shift-click place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
 back
 until menu:0 10
 speed 400

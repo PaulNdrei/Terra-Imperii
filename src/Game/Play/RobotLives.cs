@@ -13,7 +13,7 @@ internal sealed partial class Robot
 {
     private bool _closesWins;
 
-    // `repeat 15 shift-click place:Hut:10,20` does one step so many times, and `pass 10000` waits for so many ticks of the rules.
+    // `pass 10000` waits for so many ticks of the rules.
     // `catch told 60` stops the time and selects somebody of `LifePlace`.
     // `pause on` presses the key of the pause until the time stands still, and `pause off` until it runs.
     // `wins off` closes the page of a win when it opens during a wait.
@@ -23,12 +23,6 @@ internal sealed partial class Robot
     {
         switch (words[0])
         {
-            case "repeat":
-                for (var i = 0; i < Number(words[1]); i++)
-                {
-                    await Do(words[2..]);
-                }
-                return true;
             case "pass":
                 for (var end = play.World.Now + (long)Number(words[1]); play.World.Now < end;)
                 {

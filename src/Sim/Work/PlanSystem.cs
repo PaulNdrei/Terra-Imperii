@@ -11,6 +11,7 @@ using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 
 namespace Terra.Sim.Work;
@@ -26,9 +27,20 @@ public sealed class PlanSystem(Ways ways) : ISystem
     public void Tick(World world)
     {
         Planner? planner = null;
+        foreach (var (person, _) in world.All<Visit>())
+        {
+            if (Visits.IsOver(world, person))
+            {
+                world.Remove<Visit>(person);
+            }
+        }
         foreach (var (person, citizen) in world.All<Citizen>())
         {
-            if (!world.Has<Doing>(person) && !world.Has<Controlled>(person) && !Fighting.IsBusy(world, person))
+            // Who is on the way looks for work now and then. Who is there finishes one look or one prayer first: a crowd
+            // that turns around at the door is not calm.
+            var isFree = !world.TryGet<Doing>(person, out var doing) || ((world.Now + person.Id) % PastimePlan.LookForWork == 0
+                && world.Has<Visit>(person) && (doing.Act.Deed is not (Deed.Browse or Deed.Pray) || Visits.Open(world, person, new(doing.Act.Target)) is null));
+            if (isFree && !world.Has<Controlled>(person) && !Fighting.IsBusy(world, person))
             {
                 planner ??= new(world, ways, _trees, _springs, _borders, _pastures);
                 planner.Next(person, citizen);
@@ -51,12 +63,16 @@ internal sealed class Planner
     private readonly Springs _springs;
     private readonly Pastures _pastures;
     private readonly NeedPlan _needs;
+    private readonly WalkPlan _walks;
+    private readonly PastimePlan _pastimes;
     private readonly Dictionary<int, TaskBoard> _boards = [];
 
     public Planner(World world, Ways ways, TreeMap trees, Springs springs, KnownBorders borders, Pastures pastures)
     {
         (_world, _ways, _ledger, _springs, _pastures) = (world, ways, new(world), springs, pastures);
         _needs = new(world, ways, _ledger, springs);
+        _walks = new(world, ways, springs, _needs);
+        _pastimes = new(world, ways, trees);
         _own = new(world, ways, _ledger, trees, borders);
     }
 
@@ -69,11 +85,34 @@ internal sealed class Planner
 
     public void Next(Entity person, Citizen citizen)
     {
+        switch (Plan(person, citizen))
+        {
+            case Turn.Free when !_pastimes.Day(person, citizen):
+                Leisure.Start(_world, _ways, person);
+                break;
+            case Turn.Busy:
+                _world.Remove<Visit>(person);
+                break;
+        }
+    }
+
+    private enum Turn : byte
+    {
+        /// <summary>Something needs the person.</summary>
+        Busy,
+
+        /// <summary>The person goes on with a visit.</summary>
+        Visits,
+        Free,
+    }
+
+    private Turn Plan(Entity person, Citizen citizen)
+    {
         if (_world.TryGet<Leaving>(person, out var leaving)
             && ActionRules.Start(_world, person, Act.WalkTo(leaving.Exit)) == Refusal.None)
         {
             _world.Remove<Errand>(person);
-            return;
+            return Turn.Busy;
         }
         if (_world.TryGet<Traveller>(person, out var traveller))
         {
@@ -82,7 +121,7 @@ internal sealed class Planner
             {
                 ActionRules.Start(_world, person, Act.Wait(JourneyPause));
             }
-            return;
+            return Turn.Busy;
         }
         if (JourneySteps.Next(_world, _ways, _springs, person) is { } trip)
         {
@@ -91,7 +130,7 @@ internal sealed class Planner
             {
                 ActionRules.Start(_world, person, Act.Wait(JourneyPause));
             }
-            return;
+            return Turn.Busy;
         }
         // An errand can end at once, for example when another person was faster. Then the person looks again.
         for (var i = 0; i < 4; i++)
@@ -99,25 +138,33 @@ internal sealed class Planner
             var isBusy = _world.TryGet<Errand>(person, out var errand);
             if (_needs.Choose(person, isBusy ? errand : null) is { } need)
             {
+                if (need.Kind == ErrandKind.Sleep && !isBusy && _pastimes.Evening(person, citizen))
+                {
+                    return Turn.Visits;
+                }
                 _world.Set(person, errand = FirstEmptyHands(person, need));
             }
             else if (!isBusy)
             {
+                if (_world.TryGet<Visit>(person, out var visit) && visit.ByOrder && _pastimes.GoOn(person))
+                {
+                    return Turn.Visits;
+                }
                 if (Duties.Next(_world, _ways, person) is { } duty)
                 {
                     ActionRules.Start(_world, person, duty);
-                    return;
+                    return Turn.Busy;
                 }
                 if (!Helps(citizen) || Choose(person) is not { } chosen || !IsAllowed(person, citizen, chosen))
                 {
                     break;
                 }
-                _world.Set(person, errand = chosen);
+                _world.Set(person, errand = _walks.Before(person, chosen) is { } first ? FirstEmptyHands(person, first) : chosen);
             }
             if (Step(person, errand) is { } act
                 && ActionRules.Start(_world, person, act) == Refusal.None)
             {
-                return;
+                return Turn.Busy;
             }
             _world.Remove<Errand>(person);
         }
@@ -125,9 +172,9 @@ internal sealed class Planner
             && ActionRules.Start(_world, person, go) == Refusal.None)
         {
             _world.Set(person, seat);
-            return;
+            return Turn.Busy;
         }
-        Leisure.Start(_world, _ways, person);
+        return Turn.Free;
     }
 
     private Act? Step(Entity person, Errand errand) => errand.Kind >= ErrandKind.Eat
@@ -159,7 +206,7 @@ internal sealed class Planner
         var isInTheWay = hands.Load != Goods.Good.None && need.Kind != ErrandKind.Drink
             && !(need.Kind is ErrandKind.Eat or ErrandKind.Dress && need.Good == hands.Load);
         return isInTheWay ? Bring(person, hands.Load, hands, here, job)
-            : hands.Tool != Goods.Good.None && need.Kind is (ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm) ? Bring(person, hands.Tool, hands, here, job)
+            : hands.Tool != Goods.Good.None && (need.Kind is ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm || _walks.LeavesTool(person, need)) ? Bring(person, hands.Tool, hands, here, job)
             : need;
     }
 
@@ -174,7 +221,7 @@ internal sealed class Planner
             // Each tool goes back to its own workplace before the next job.
             return Bring(person, Goods.Good.Tool, hands, here, job);
         }
-        var own = hasJob ? _own.Find(person, job!) : null;
+        var own = hasJob && _own.Find(person, job!) is { } found && !_walks.IsForNothing(person, found) ? found : null;
         if (hands.Load != Goods.Good.None)
         {
             // A farmer fills the hands before the way back.

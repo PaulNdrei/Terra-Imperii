@@ -114,7 +114,10 @@ internal static class SaveSteps
             saved.AddField(Known, "Told", _ => "Eyes");
         },
 
-        // 22: zones of materials. An old land has none, so its stone never ends.
+        // 22: bridges. Each older building has the size of its row.
+        saved => saved.AddField("Terra.Sim.Buildings.Building", "Length", _ => 0L),
+
+        // 23: zones of materials. An old land has none, so its stone never ends.
         saved =>
         {
             saved.AddField("Terra.Sim.Terrain.Land", "_zone", _ => null);

@@ -26,7 +26,7 @@ public sealed partial class Crowd : Node3D
 
     // A person this tall in pixels, or taller, gets the level.
     private static readonly float[] Pixels = [105, 34, 24];
-    private readonly PeopleModels _models = new();
+    private readonly PeopleModels _models;
     private readonly Dictionary<int, Person> _byId = [];
     private readonly List<Person> _people = [];
     private readonly Dictionary<Clothes, BodyBatches> _bodies = [];
@@ -47,6 +47,16 @@ public sealed partial class Crowd : Node3D
     private double _passed;
     private double _step;
     private long _tick;
+
+    public Crowd()
+        : this(new PeopleModels())
+    {
+    }
+
+    /// <summary>A second crowd shares the models of the first one. To read them takes long.</summary>
+    internal Crowd(PeopleModels models) => _models = models;
+
+    internal PeopleModels Models => _models;
 
     /// <summary>The seconds of play between two ticks of the rules.</summary>
     public float TickSeconds { get; set; } = 0.1f;
@@ -78,7 +88,7 @@ public sealed partial class Crowd : Node3D
         {
             _tools[(int)tool] = new Things(this, _models.Thing(tool.ToString()), _thing, _fadingThing);
         }
-        foreach (var load in Enum.GetValues<Load>().Skip(1))
+        foreach (var load in Enum.GetValues<Load>().Where(load => load is not (Load.None or Load.LongInArms or Load.LongOnShoulder)))
         {
             _loads[(int)load] = new Things(this, _models.Thing(load.ToString()), _thing, _fadingThing);
             _farLoads[(int)load] = new Things(this, _models.Thing(load.ToString()), _thing, _fadingThing, GeometryInstance3D.ShadowCastingSetting.Off);

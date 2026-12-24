@@ -25,6 +25,7 @@ public enum BuildingType : byte
     Sheepfold,
     Weaver,
     Canal,
+    Footbridge,
 }
 
 /// <summary>What the workers of a building make in it.</summary>
@@ -34,6 +35,17 @@ public enum BuildingType : byte
 /// <param name="Amount">The number of units in one batch.</param>
 /// <param name="Work">The work for one batch. An average adult does 100 in a tick.</param>
 public sealed record Recipe(Deed Deed, Amounts In, Good Out, int Amount, int Work);
+
+/// <summary>
+/// A floor over the ground, such as the one of a bridge. The player drags it to its length, and its row gives the cost and
+/// the work of one cell of the length. People come on it only at its two ends.
+/// </summary>
+/// <param name="Most">The most cells of water that it crosses.</param>
+/// <param name="Ramp">The dry cells at each end, where the floor rises from the ground.</param>
+/// <param name="Rise">How much its middle is over its ends, in thousandths of its length.</param>
+/// <param name="BankRise">The largest difference of height between its ends, in millimetres.</param>
+/// <param name="TakesWheels">Carts can use it too.</param>
+public sealed record Deck(int Most, int Ramp, int Rise, int BankRise, bool TakesWheels);
 
 /// <summary>One row of the table of buildings.</summary>
 /// <param name="Width">The cells along the front.</param>
@@ -66,6 +78,15 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
 
     /// <summary>People walk over it.</summary>
     public bool Open { get; init; }
+
+    /// <summary>The floor that people walk on, when it is over the ground.</summary>
+    public Deck? Deck { get; init; }
+
+    /// <summary>The work to take it down, in thousandths of the work to build it.</summary>
+    public int Down { get; init; } = 500;
+
+    /// <summary>The same row for a building of this length.</summary>
+    internal BuildingKind Along(int length) => this with { Depth = length, Cost = Cost.Times(length), Work = Work * length };
 }
 
 public static class BuildingKinds
@@ -162,10 +183,20 @@ public static class BuildingKinds
         },
         // Canal: one cell. It takes no goods, only the work to dig it.
         new(1, 1, Amounts.Empty, 6_000, 1_000) { Open = true },
+        // Footbridge: two logs carry the boards of 2 m. Four builders need less than a minute and a half for a river of
+        // 12 m. This is the time in which `DeckCrew` can carry each log and board to its place at a brisk walk.
+        new(1, 1, Amounts.Of((Good.Wood, 2)), 50_000, 0)
+        {
+            Open = true,
+            Deck = new(10, 1, 45, 700, false),
+
+            // People carry each log back over the floor that gets shorter, so fewer of them can work at the same time.
+            Down = 1_200,
+        },
     ];
 
     /// <summary>The numbers of a building as these people make it.</summary>
-    public static BuildingKind Of(BuildingType type, Civilization builders) => PeopleKinds.Of(builders).Of(type);
+    public static BuildingKind Of(BuildingType type, Civilization builders, int length = 0) => PeopleKinds.Of(builders).Of(type, length);
 
     /// <summary>It lies open on the ground, such as a road. This is the same for each people.</summary>
     public static bool IsOpen(BuildingType type) => Shared(type).Open;

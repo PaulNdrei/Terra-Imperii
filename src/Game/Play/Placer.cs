@@ -4,8 +4,10 @@ using Terra.Game.Farms;
 using Terra.Game.Land;
 using Terra.Play.Build;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -22,6 +24,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
 
     private readonly Dictionary<Draft, Node3D> _waiting = [];
     private readonly ForeignLand _foreign = new();
+    private readonly Ways _ways = new();
     private Node3D? _shown;
     private Node3D? _good;
     private Building? _suggested;
@@ -40,7 +43,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
 
     public bool IsDragging => _start is not null;
 
-    public static bool HasDrag(BuildingType type) => type is BuildingType.Farm or BuildingType.Road or BuildingType.Canal;
+    public static bool HasDrag(BuildingType type) => type is BuildingType.Farm or BuildingType.Road or BuildingType.Canal || BuildingKinds.Of(type, Civilization.Rome).Deck is not null;
 
     public void Rotate(int step) => Turn = Mathf.PosMod(Turn + step, 4);
 
@@ -83,6 +86,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
             (BuildingType.Road, { } first) => Draft.Road(world, Cell.Of(Millimetres(first)), cell),
             (BuildingType.Canal, _) => Draft.Canal(world, start ?? cell, cell, drafts),
             (BuildingType.Farm, { } first) when start != cell => Draft.Farm(world, Millimetres(first), Millimetres(_at)),
+            _ when Culture.PeopleOf(world).Of(play.Type).Deck is not null => Draft.Bridge(world, play.Type, start ?? cell, start is null ? null : cell, _ways),
             _ when play.Digs => play.Ground.Snap(Millimetres(_at), Turn),
             _ when _free is { } good && good.Turn == Turn && Millimetres(_at) is var spot && Math.Abs(spot.X - good.Middle.X) < Magnet && Math.Abs(spot.Z - good.Middle.Z) < Magnet => Draft.At(world, good.Type, good.Middle, good.Turn),
             _ => Draft.At(world, play.Held, Millimetres(_at), Turn),
@@ -152,6 +156,15 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
             var bad = draft.Bad.ToHashSet();
             Area(node, draft.Cells.Where(cell => !bad.Contains(cell)), answer, 1.18f);
             Area(node, bad, Marks.Refused, 1.05f);
+            return node;
+        }
+        if (draft.Building.Kind.Deck is not null)
+        {
+            // The colored ground is where the bridge stands on the banks.
+            Area(node, draft.Building.Cells().Where(over => !Crossings.IsOver(draft.Building, over)), answer, 1.25f);
+            var bridge = new BridgeView(land, paints, draft.Building);
+            bridge.BecomeGhost(answer);
+            node.AddChild(bridge);
             return node;
         }
         Area(node, draft.Building.Cells().Append(draft.Building.Entrance), answer, 1.12f);

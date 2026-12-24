@@ -30,6 +30,7 @@ internal static class OrderCheck
         PlaceFarm farm => farm.Field != null && IsTurn(farm.Turn) ? Refusal.None : Refusal.Malformed,
         PlaceRoad { Cells.Count: > 0 } road => road.Cells.Count > PlaceRoad.MostCells ? Refusal.TooLarge : Refusal.None,
         PlaceCanal { Cells.Count: > 0 } canal => canal.Cells.Count > PlaceCanal.MostCells ? Refusal.TooLarge : Refusal.None,
+        PlaceBridge bridge => Known(bridge.Type) && IsTurn(bridge.Turn) ? Refusal.None : Refusal.Malformed,
         Send { Errand: { } errand } => IsErrand(errand) ? Refusal.None : Refusal.Malformed,
         Perform { Act: { } act } => IsAct(act) ? Refusal.None : Refusal.Malformed,
         Replace replace => Known(replace.Type) && IsPeople(replace.Builders) ? Refusal.None : Refusal.Malformed,
@@ -40,7 +41,7 @@ internal static class OrderCheck
         Study study => Known(study.Piece) && study.Piece != Piece.None ? Refusal.None : Refusal.Malformed,
         ChooseEffort choose => Known(choose.Type) && Known(choose.Effort) ? Refusal.None : Refusal.Malformed,
         StartDuty duty => Duties.IsWell(duty) ? Refusal.None : Refusal.Malformed,
-        EndDuty or CancelSite or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
+        EndDuty or GoOut or CancelSite or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
         _ => Refusal.Malformed,
     };
 
@@ -106,6 +107,8 @@ internal static class OrderCheck
         Deed.Dodge => act.Place != null && act.Target == 0,
         Deed.Stride => act.Place != null && act.Target == 0,
         Deed.Take or Deed.Put or Deed.Eat => IsGood(act.Good) && IsAmount(act.Amount),
+        Deed.Talk or Deed.Play => act.Place != null && act.Target == 0 && act.Amount is > 0 and <= Calendar.TicksPerDay,
+        Deed.Browse or Deed.Pray or Deed.Rest => act.Amount is > 0 and <= Calendar.TicksPerDay,
         _ => true,
     };
 

@@ -32,6 +32,13 @@ public static class Placement
         }
         var land = TheLand(world);
         var kind = building.Kind;
+        bool IsHidden(Entity other) => asKnown && Sights.IsHidden(world, city, other.Id);
+        if (kind.Deck != null)
+        {
+            return Crossings.Check(world, land, building) is not Refusal.None and var problem ? problem
+                : Others(world, building, instead, IsHidden, city) is not Refusal.None and var other ? other
+                : Things(world, building.Covers, asKnown ? city : null);
+        }
         foreach (var cell in building.Cells())
         {
             var ground = Ground(land, cell);
@@ -58,8 +65,7 @@ public static class Placement
         {
             return Refusal.NoWayIn;
         }
-        bool IsHidden(Entity other) => asKnown && Sights.IsHidden(world, city, other.Id);
-        var others = Others(world, building, instead, IsHidden);
+        var others = Others(world, building, instead, IsHidden, city);
         if (others != Refusal.None)
         {
             return others;
@@ -106,11 +112,11 @@ public static class Placement
 
     internal static Land TheLand(World world) => world.All<Land>()[0].Component;
 
-    private static Refusal Others(World world, Building building, Entity instead, Func<Entity, bool> isHidden)
+    private static Refusal Others(World world, Building building, Entity instead, Func<Entity, bool> isHidden, int city)
     {
         foreach (var (entity, other) in world.All<Building>())
         {
-            var problem = entity == instead ? Refusal.None : Problem(world, building, entity, other);
+            var problem = entity == instead ? Refusal.None : Problem(world, building, entity, other, city);
             if (problem != Refusal.None && !isHidden(entity))
             {
                 return problem;
@@ -119,10 +125,11 @@ public static class Placement
         return Refusal.None;
     }
 
-    private static Refusal Problem(World world, Building building, Entity entity, Building other)
+    private static Refusal Problem(World world, Building building, Entity entity, Building other, int city)
     {
         // A road over a canal is a small bridge.
-        if (Overlap(building, other) && (building.Type, other.Type) is not ((BuildingType.Road, BuildingType.Canal) or (BuildingType.Canal, BuildingType.Road)))
+        if (Overlap(building, other) && !(Crossings.TakesRoad(building, other) && Ownership.Of(world, entity) == city)
+            && (building.Type, other.Type) is not ((BuildingType.Road, BuildingType.Canal) or (BuildingType.Canal, BuildingType.Road)))
         {
             return Refusal.SomethingInTheWay;
         }
@@ -145,6 +152,24 @@ public static class Placement
             {
                 return Refusal.NoWayIn;
             }
+        }
+        // Houses and canals keep away from the ends of a bridge. A search for a place asks this thousands of times, so only a
+        // bridge makes the list of its ends.
+        if (building.Kind.Deck != null && !other.Kind.Open && building.Covers(other.Entrance))
+        {
+            return Refusal.BlocksAnEntrance;
+        }
+        if (other.Kind.Deck != null && !building.Kind.Open && other.Covers(building.Entrance))
+        {
+            return Refusal.NoWayIn;
+        }
+        if (other.Kind.Deck != null && (!building.Kind.Open || building.Type == BuildingType.Canal) && Crossings.Mouths(other).Any(building.Covers))
+        {
+            return Refusal.BlocksAnEntrance;
+        }
+        if (building.Kind.Deck != null && (!other.Kind.Open || other.Type == BuildingType.Canal) && Crossings.Mouths(building).Any(other.Covers))
+        {
+            return Refusal.NoWayIn;
         }
         return world.TryGet<Field>(entity, out var field) && field.Cells.Any(building.Covers) ? Refusal.SomethingInTheWay : Refusal.None;
     }

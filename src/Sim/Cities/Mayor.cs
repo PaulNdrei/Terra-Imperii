@@ -44,6 +44,9 @@ public sealed class Mayor(string name)
     /// <summary>With a smaller part of the usual wood, the wood is short. In percent.</summary>
     public int LittleWood { get; init; } = 75;
 
+    /// <summary>It digs a canal to a field that is too dry.</summary>
+    public bool DigsCanals { get; init; }
+
     /// <summary>
     /// The walk from a store to a new building is this much longer than the mayor expects, at most. 10 is one cell of flat
     /// grass. With 0, the mayor counts only the straight line, and that can lead over a river.
@@ -55,8 +58,13 @@ public sealed class Mayor(string name)
 public static class Mayors
 {
     /// <summary>The oldest version comes first.</summary>
-    public static IReadOnlyList<Mayor> All { get; } = [new("mayor-1"), new("mayor-2") { MostDetour = 200 }];
+    public static IReadOnlyList<Mayor> All { get; } =
+    [
+        new("mayor-1"),
+        new("mayor-2") { DigsCanals = true },
+        new("mayor-3") { DigsCanals = true, MostDetour = 200 },
+    ];
 
     /// <summary>The version that leads the neighbors in the game.</summary>
-    public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-2");
+    public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-3");
 }

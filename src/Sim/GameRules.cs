@@ -17,6 +17,7 @@ using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Trails;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 
 namespace Terra.Sim;
@@ -35,7 +36,7 @@ public static class GameRules
         return
         [
             new MapSystem(ways), .. hasKnowledge ? [new KnowledgeSystem()] : Array.Empty<ISystem>(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(), new RelationDiary(),
-            new OrderSystem(), new HireSystem(ways),
+            new OrderSystem(), new WaterSystem(), new HireSystem(ways),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
             new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new FlockSystem(ways), new ForestSystem(),
             new AchievementSystem(), new HistorySystem(), new SightSystem(), new TrailSystem(ways),

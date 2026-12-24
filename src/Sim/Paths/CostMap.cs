@@ -14,6 +14,9 @@ internal sealed class CostMap
     private const int Crop = 16;
     private const int Ford = 26;
 
+    /// <summary>Down into the water of a canal and up again. A road over it is a bridge.</summary>
+    private const int Ditch = 30;
+
     // A closed ring around the map, so that no step needs to look for the edge.
     private const int Ring = 1;
 
@@ -126,7 +129,10 @@ internal sealed class CostMap
             if (building.Kind.Open)
             {
                 var road = Index(building.Entrance);
-                next[road] = world.Has<Site>(entity) ? next[road] : (byte)Road;
+                next[road] = world.Has<Site>(entity) ? next[road]
+                    : building.Type == BuildingType.Road ? (byte)Road
+                    : next[road] == Road ? next[road]
+                    : (byte)Math.Max(next[road], (byte)Ditch);
                 continue;
             }
             if (!Construction.IsClear(world, entity))

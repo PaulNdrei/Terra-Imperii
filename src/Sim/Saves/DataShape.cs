@@ -39,7 +39,7 @@ internal static class DataShape
     public static Type Find(string name) =>
         typeof(DataShape).Assembly.GetType(name) is { IsAbstract: false } type && !typeof(Core.ISystem).IsAssignableFrom(type)
             ? type
-            : throw new InvalidDataException($"The rules have no {name}. A step must rename or drop it.");
+            : throw new UnknownNameException($"The rules have no {name}. A step must rename or drop it.");
 
     public static (Form Form, Type Inner) FormOf(Type type)
     {

@@ -94,6 +94,27 @@ public sealed class BadSaveTests : IDisposable
         Assert.InRange(Refuses(), 0, 1_000_000);
     }
 
+    // Each pair takes two bytes in the file and none in the memory. So only its number can stop it.
+    [Fact]
+    public void The_names_at_the_end_have_a_limit()
+    {
+        // One empty store list, and then the enum "A" with no values, again and again.
+        Numbers(0, 9, 1, 0);
+        _bytes.WriteByte(1);
+        Numbers(1).Text("A").Numbers(0);
+        for (var i = 0; i < 1_000; i++)
+        {
+            _bytes.WriteByte(1);
+            Numbers(1);
+        }
+        using var packed = new MemoryStream();
+        using (var stream = new BrotliStream(packed, CompressionLevel.Fastest, true))
+        {
+            stream.Write(_bytes.ToArray());
+        }
+        Assert.Throws<InvalidDataException>(() => SavedWorld.Of(packed.ToArray()));
+    }
+
     [Fact]
     public void A_file_that_grows_when_it_opens_stops_at_the_limit()
     {

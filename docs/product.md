@@ -219,7 +219,8 @@ The rules exist, but no screen offers them yet. [A]
 - **No guns and no cannons.** Early gunpowder can be the mark of a civilization that knew it, such as fire arrows or a bomb from a catapult. It is about as strong as a bow, a crossbow or a catapult. China has fireworks. [P]
 - A later time is not an advantage by itself. Knowledge such as the stirrup costs work, and others can learn it. [A, approved by the person]
 - No medieval Europe with knights and castles for now. It would take away the ancient mood. [A, approved by the person]
-- One handbook for each candidate holds the facts and the sources. `docs/civilizations/README.md` compares the first ten and proposes the order. [A] Mali, the Aztecs and the Mongols have none yet. They come last, and the Mongols after the others, because their homes move. [A, approved by the person]
+- One handbook for each candidate holds the facts and the sources. `docs/civilizations/README.md` compares all thirteen and proposes the order. [A] Mali, the Aztecs and the Mongols come last, and the Mongols after the others, because their homes move. [A, approved by the person]
+- China stays the Han for the whole game. Gunpowder and fireworks are late pieces of its knowledge, and their text names the Tang and the Song. [A]
 
 ## Maps
 

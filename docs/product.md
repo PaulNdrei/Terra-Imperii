@@ -228,6 +228,11 @@ The rules exist, but no screen offers them yet. [A]
 - Three kinds: procedural, prepared, and made from a real part of the Earth. [P]
 - Real maps use ETOPO 2022 for height and RESOLVE Ecoregions 2017 for biomes. Show the credit for both in the game and in the README. [P]
 - Campaigns by region on large maps: North America, South America, Europe, the Mediterranean with North Africa, Africa, and regions of Asia. Place the important cities of the time. [P]
+- The page of a new game shows the land as a beautiful map drawn by hand in the ancient world, in place of a picture from above. The game draws each land by itself, also a region of the Earth that a player selects later. [P]
+- Each people draws the map in its own style, and the person likes all three. [P] Rome paints a deep sea with small waves and a red meander. Egypt has a pale sea with long lines beside the coast and a running wave around the map. A third style in brown ink waits for the map of the explored land (#278). [A]
+- Each style shows ochre mountains from the side, small trees, a green plain, and stones where the land is rich in stone. A small bright way over the river shows each ford. [A] All of it comes from the data of the land, so it stays a true map. A ship and a rose of the winds stand only in empty sea. [A]
+- The mark of a city is a small temple with roofs and a flag in the color of the city. It stands on the true place. When it would cover a river, stone or another city there, it stands beside them, and a dot with a fine line shows the true place. [A]
+- The picture of a save stays the picture of the player's own city, because the map of a land is the same for each save. [A]
 - One compressed map of the whole world is a wish. Try it after the regions work. [P]
 
 ## The start of a game

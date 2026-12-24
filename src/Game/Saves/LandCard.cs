@@ -5,7 +5,7 @@ using Terra.Play.Words;
 
 namespace Terra.Game.Saves;
 
-/// <summary>One land of the list on the page of a new game: a small round picture, and its name.</summary>
+/// <summary>One land of the list on the page of a new game: a small round map, and its name.</summary>
 internal sealed partial class LandCard : PanelContainer
 {
     public const float Width = 200;
@@ -74,7 +74,12 @@ internal sealed partial class LandCard : PanelContainer
         _picture.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _name = Style.Text(texts[$"place.{place}"], Style.Part, Style.Ink, true);
         _name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        AddChild(Style.Row(14, _picture, _name));
+
+        // An empty round place for a land that the player does not know.
+        var seat = Style.Quiet(new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter });
+        seat.AddThemeStyleboxOverride("panel", Style.Box(Style.Hollow, Style.Hollow, (int)PictureSide / 2, 0));
+        seat.AddChild(_picture);
+        AddChild(Style.Row(14, seat, _name));
         IsChosen = false;
     }
 
@@ -91,6 +96,7 @@ internal sealed partial class LandCard : PanelContainer
 
     public Texture2D? Picture
     {
+        get => _picture.Texture;
         set => _picture.Texture = value;
     }
 

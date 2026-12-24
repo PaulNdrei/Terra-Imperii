@@ -944,6 +944,7 @@
   "place.alexandria": "Alejandría",
   "place.alexandria.help": "Tierra llana, verde junto al Nilo y seca más allá. Casi nunca llueve: los canales alimentan los campos.",
   "place.sources": "Un lugar real de la Tierra, reducido para el juego. Alturas: ETOPO 2022, NOAA. Plantas: RESOLVE Ecoregions 2017 (CC BY 4.0). Hemos cambiado los dos.",
+  "land.unknown": "Tu gente aún no conoce esta tierra.",
   "land.Fields.0": "Pocos campos",
   "land.Fields.1": "Algunos campos buenos",
   "land.Fields.2": "Campos amplios",

@@ -1,3 +1,4 @@
+using Terra.Play.Maps.Drawing;
 using Terra.Play.Setup;
 using Terra.Play.Words;
 using Terra.Sim.Civilizations;
@@ -111,12 +112,13 @@ public sealed class GameSetupTests
     {
         var choices = GameChoices.Land(12) with { Neighbor = Egypt };
         var world = NewGame.Create(choices, []);
-        var preview = LandPreview.Of(choices with { Neighbor = null }, 40);
-        Assert.Equal((40, 40 * 40 * 3), (preview.Side, preview.Pixels.Count));
+        var preview = LandPreview.Of(choices with { Neighbor = null });
         var land = world.All<Land>()[0].Component;
-        Assert.Equal(land.Columns, LandPreview.Of(choices, 5_000).Side);
         var (mine, other) = (land.Start, world.All<Terra.Sim.Cities.City>().Single().Component.Middle);
-        Assert.Equal(mine.X, preview.Mine.East * land.Columns * Land.CellSize, 1.0);
-        Assert.Equal(other.Z, preview.Neighbor!.Value.South * land.Rows * Land.CellSize, 1.0);
+
+        // The land lies inside the rim of the sheet.
+        double OnLand(double share) => (share - LandDrawing.Rim) / (1 - (2 * LandDrawing.Rim)) * land.Columns * Land.CellSize;
+        Assert.Equal(mine.X, OnLand(preview.Mine.East), 1.0);
+        Assert.Equal(other.Z, OnLand(preview.Neighbor!.Value.South), 1.0);
     }
 }

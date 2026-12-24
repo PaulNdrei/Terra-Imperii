@@ -99,7 +99,14 @@ internal static class SaveSteps
         // 19: the last empty step. The games before it call each unknown name "damaged", so they need a higher number.
         _ => { },
 
-        // 20: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
+        // 20: rain, canals and the water of each plot. An old city keeps the land where every field has enough.
+        save =>
+        {
+            save.AddField("Terra.Sim.Farming.Plot", "Water", _ => 100L);
+            save.AddField("Terra.Sim.Farming.Plot", "Kept", _ => 0L);
+        },
+
+        // 21: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
         saved =>
         {
             // A save from before the choices has none.

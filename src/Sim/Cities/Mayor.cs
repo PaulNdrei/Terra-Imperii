@@ -52,6 +52,9 @@ public sealed class Mayor(string name)
 
     /// <summary>With a smaller part of the usual wood, the wood is short. In percent.</summary>
     public int LittleWood { get; init; } = 75;
+
+    /// <summary>It digs a canal to a field that is too dry.</summary>
+    public bool DigsCanals { get; init; }
 }
 
 /// <summary>All versions of the intelligence. The old ones stay, so that a new one can play against them.</summary>
@@ -61,28 +64,29 @@ public static class Mayors
     public static IReadOnlyList<Mayor> All { get; } =
     [
         new("mayor-1"),
-        new("mayor-2-easy")
+        new("mayor-2") { DigsCanals = true },
+        new("mayor-3-easy")
         {
             Interval = 1_800,
             MostBeds = 70,
             SpareBeds = 4,
             Plans = new() { Wishes = PlanTable.Simple, Forgets = 50, BetterHomesFrom = 4 },
         },
-        new("mayor-2-normal")
+        new("mayor-3-normal")
         {
             Interval = 1_000,
             MostBeds = 70,
             SpareBeds = 5,
             Plans = new() { Wishes = PlanTable.Simple, DaysAhead = 1, Forgets = 35, RoadFrom = 500, BetterHomesFrom = 3 },
         },
-        new("mayor-2-hard")
+        new("mayor-3-hard")
         {
             Interval = 500,
             MostBeds = 70,
             SpareBeds = 7,
             Plans = new() { Wishes = PlanTable.Usual, DaysAhead = 2, Forgets = 10, RoadFrom = 350, BetterHomesFrom = 2 },
         },
-        new("mayor-2-very-hard")
+        new("mayor-3-very-hard")
         {
             Interval = 100,
             MostBeds = 70,

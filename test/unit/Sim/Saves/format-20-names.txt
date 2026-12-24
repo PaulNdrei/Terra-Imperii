@@ -86,6 +86,7 @@ record Terra.Sim.Buildings.Building
 enum Terra.Sim.Buildings.BuildingType
   Bakery
   BrickHouse
+  Canal
   Farm
   Hut
   Market
@@ -110,20 +111,8 @@ record Terra.Sim.Buildings.Site
 record Terra.Sim.Cities.City
   Middle Thing Terra.Sim.Core.Position
   Name Text
-record Terra.Sim.Cities.Leadership
-  Skill Name Terra.Sim.Cities.RivalSkill
 record Terra.Sim.Cities.Owner
   City Number
-record Terra.Sim.Cities.Planning.CityPlan
-  Goal Name Terra.Sim.Buildings.BuildingType
-  NoPlace Number
-  NoPlaceUntil Number
-  Since Number
-enum Terra.Sim.Cities.RivalSkill
-  Easy
-  Hard
-  Normal
-  VeryHard
 record Terra.Sim.Citizens.Citizen
   Born Number
   Fitness Number
@@ -205,6 +194,7 @@ record Terra.Sim.Core.Position
   Z Number
 enum Terra.Sim.Core.Refusal
   BlocksAnEntrance
+  CanalNeedsWater
   FieldInParts
   Gone
   GoodsInTheWay
@@ -237,6 +227,7 @@ enum Terra.Sim.Core.Refusal
   TreesInTheWay
   UnderControl
   Water
+  WaterCannotClimb
   WrongPlace
 record Terra.Sim.Core.WorkDone
   Amount Number
@@ -471,7 +462,9 @@ record Terra.Sim.Farming.Field
 record Terra.Sim.Farming.Plot
   Farm Number
   Fertility Number
+  Kept Number
   SownAt Number
+  Water Number
 record Terra.Sim.Forests.Falling
   AlongX Number
   AlongZ Number
@@ -678,6 +671,8 @@ enum Terra.Sim.Notices.NoticeKind
   DiedOfThirst
   DoorsClosed
   DoorsOpened
+  DryFields
+  DryYear
   FamilyCame
   FamilyLeft
   FewClothes
@@ -738,6 +733,8 @@ record Terra.Sim.Orders.PlaceBuilding
   Row Number
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
+record Terra.Sim.Orders.PlaceCanal
+  Cells Thing Terra.Sim.Terrain.CellList
 record Terra.Sim.Orders.PlaceFarm
   Column Number
   Field Thing Terra.Sim.Terrain.CellList
@@ -807,8 +804,6 @@ record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.GameChoices
   Neighbor Name Terra.Sim.Civilizations.Civilization
-  NeighborSkill Name Terra.Sim.Cities.RivalSkill
-  NeighborTrait Name Terra.Sim.Diplomacy.Trait
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
   Place Text
@@ -843,6 +838,23 @@ record Terra.Sim.Trails.WornGround
 record Terra.Sim.Trails.WornPatch
   Number Number
   Wear Numbers
+record Terra.Sim.Water.Channel
+  HasWater Number
+  Level Number
+record Terra.Sim.Water.Climate
+  Autumn Number
+  DryYears Number
+  Seed Number
+  Spring Number
+  Summer Number
+  Winter Number
+enum Terra.Sim.Water.Filling
+  Always
+  Flow
+record Terra.Sim.Water.WaterPlaceKind
+  Filling Name Terra.Sim.Water.Filling
+  Full Number
+  Reach Number
 record Terra.Sim.Work.BareCamp
 record Terra.Sim.Work.Controlled
 enum Terra.Sim.Work.Effort

@@ -22,6 +22,7 @@ test("every thing of the world stands in the mist", async () => {
     // Two shaders of one look share their body in one of these files.
     for (const body of [
       "Land/foliage.gdshaderinc",
+      "Land/terrain.gdshaderinc",
       "People/people.gdshaderinc",
       "Animals/animal.gdshaderinc",
       "People/thing.gdshaderinc",

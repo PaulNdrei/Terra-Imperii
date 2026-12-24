@@ -249,19 +249,20 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                     && !Sights.IsUnknown(world, city, item.Cell)).ToArray();
             var trees = found.Select(item => item.Cell).ToArray();
             var best = found.Where((_, i) => i % Math.Max(1, trees.Length / Samples) == 0)
-                .Select(item => (item.Cell, Way: Way(item.Entity, item.Cell)))
+                .Select(item => (item.Cell, item.Entity, Way: Way(item.Entity, item.Cell)))
                 .Where(item => item.Way != FlowField.NoWay)
-                .Select(item => (item.Cell, item.Way, Score: (item.Way / 10)
+                .Select(item => (item.Cell, item.Entity, item.Way, Score: (item.Way / 10)
                     - (2 * Math.Min(25, trees.Count(other => Math.Abs(other.C - item.Cell.C) < Grove && Math.Abs(other.R - item.Cell.R) < Grove)))
                     + (100 * _buildings.Count(other => other.Building.Type == BuildingType.WoodCamp
                         && Math.Abs(other.Building.Column - item.Cell.C) + Math.Abs(other.Building.Row - item.Cell.R) < 2 * Grove))))
                 .OrderBy(item => item.Score).ThenBy(item => item.Cell.R).ThenBy(item => item.Cell.C).Take(3).ToArray();
             // As with each other building: while somebody looks at the best place, no other one begins.
-            bool Begin(Cell trees, int farthest) => !(mayor.MostDetour > 0 && _isLooking) && Near(BuildingType.WoodCamp, trees, 0, 12, farthest) is { } place
+            bool Begin(Cell at, Entity tree, int farthest) => !(mayor.MostDetour > 0 && _isLooking)
+                && Near(BuildingType.WoodCamp, at, 0, 12, farthest, mayor.MostDetour > 0 ? Actions.Reach.Goal(world, tree) : null) is { } place
                 && Found(place, new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn));
-            // A camp on the other bank is still better than none.
-            return (mayor.MostDetour > 0 && best.Any(item => Begin(item.Cell, item.Way + mayor.MostDetour)))
-                || best.Any(item => Begin(item.Cell, FlowField.NoWay));
+            // A camp on the other bank is still better than none, when its people can walk to the trees.
+            return (mayor.MostDetour > 0 && best.Any(item => Begin(item.Cell, item.Entity, item.Way + mayor.MostDetour)))
+                || best.Any(item => Begin(item.Cell, item.Entity, FlowField.NoWay));
         }
 
         // What the mayor thinks of the way home.
@@ -288,7 +289,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             (mayor.MostDetour == 0 ? null : Near(type, middle, from, Farthest, MiddleWalk)) ?? Near(type, middle, from, Farthest);
 
         // The nearest place in growing squares, with a lane of one cell to the next building.
-        private Building? Near(BuildingType type, Cell around, int from, int to, int farthest = FlowField.NoWay)
+        private Building? Near(BuildingType type, Cell around, int from, int to, int farthest = FlowField.NoWay, Cell? tree = null)
         {
             var plan = Culture.Plan(world, type, 0, 0, 0, city);
             for (var ring = from; ring < to; ring += 2)
@@ -302,7 +303,8 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                         var turn = isSide ? (r < 0 ? 0 : 2) : c < 0 ? 3 : 1;
                         var place = plan with { Column = around.C + c, Row = around.R + r, Turn = turn };
                         if (HasLane(place) && !IsRefused(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city, asKnown: true) == Refusal.None
-                            && CanWalkTo(place.Entrance) && (farthest == FlowField.NoWay || WayHome(place.Entrance) <= farthest))
+                            && CanWalkTo(place.Entrance) && (farthest == FlowField.NoWay || WayHome(place.Entrance) <= farthest)
+                            && (tree is not { } goal || woods.Way(world, goal, place.Entrance) <= Woods.Farthest))
                         {
                             return place;
                         }

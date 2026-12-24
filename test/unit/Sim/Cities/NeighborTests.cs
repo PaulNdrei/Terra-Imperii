@@ -194,7 +194,7 @@ public sealed class NeighborTests
     [Fact]
     public void A_camp_over_the_river_is_better_than_none()
     {
-        var (town, city) = ByTheRiver((c, r) => 5_000 + (c < River && r is > 5 and < 42 ? 420 * Math.Clamp(c - 70, 0, 28) : 0));
+        var (town, city) = ByTheRiver((c, r) => 5_000 + (c > River ? 0 : 800 * Math.Clamp(Math.Min(c - 74, Math.Min(r - 4, 56 - r)), 0, 24)));
         for (var row = 18; row < 26; row++)
         {
             town.Tree(River - 2, row);

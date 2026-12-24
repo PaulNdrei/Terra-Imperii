@@ -20,7 +20,8 @@ internal static class PastimeRules
             case Deed.Talk:
                 return Refusal.None;
             case Deed.Play:
-                return Body.IsAdult(world.Get<Citizen>(person), world.Now) || act.Place == null ? Refusal.WrongPlace : Refusal.None;
+                return Body.IsAdult(world.Get<Citizen>(person), world.Now) || act.Place is not { } middle ? Refusal.WrongPlace
+                    : Reach.Near(at, middle, Game.Field) ? Refusal.None : Refusal.TooFar;
             case Deed.Rest:
                 return world.TryGet<Resident>(person, out var resident) && resident.Home == act.Target && Reach.Inside(world, at, target)
                     ? Refusal.None

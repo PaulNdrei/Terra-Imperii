@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
+using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Terrain;
@@ -70,6 +71,26 @@ public sealed class GroupTests
         }
         Assert.True(together > 300, $"All three played for {together} ticks.");
         Assert.All((Entity[])[parents.Woman, parents.Man], parent => Assert.NotEqual(Deed.Play, town.Does(parent)));
+    }
+
+    [Fact]
+    public void A_led_child_plays_only_where_it_stands_and_cannot_run_across_the_land()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Hut, 30, 30);
+        var child = town.Child(30, 36, 9, town.Couple(28, 36));
+        town.World.Set(child, new Controlled());
+        var from = town.World.Get<Position>(child);
+
+        town.Order(new Perform(child.Id, Act.Meet(Deed.Play, SmallTown.At(60, 60), 1_000)));
+        town.Run(50);
+
+        Assert.Equal(Refusal.TooFar, town.World.All<RefusedOrder>()[^1].Component.Reason);
+        Assert.Equal(from, town.World.Get<Position>(child));
+
+        town.Order(new Perform(child.Id, Act.Meet(Deed.Play, from, 1_000)));
+        town.Run(50);
+        Assert.Equal(Deed.Play, town.Does(child));
     }
 
     [Fact]

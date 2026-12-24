@@ -22,6 +22,12 @@ internal static class Game
     private const int FirstLane = 800;
     private const int NextLane = 700;
 
+    /// <summary>
+    /// The most millimetres from the middle to a child that begins. A game has no way around a wall or water, so nobody
+    /// uses it for a walk.
+    /// </summary>
+    public const int Field = Reach + FirstLane + ((Lanes - 1) * NextLane);
+
     // Twelve points of a circle, in thousandths.
     private static readonly (int X, int Z)[] Circle =
     [

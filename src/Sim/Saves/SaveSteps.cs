@@ -56,6 +56,13 @@ internal static class SaveSteps
 
         // 11: a people can refuse a building that it never makes.
         _ => { },
+
+        // 12: a city can build in the way of another people that taught it. Before, each order was for the own way.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Orders.PlaceBuilding", "Builders", _ => null);
+            saved.AddField("Terra.Sim.Orders.Replace", "Builders", _ => null);
+        },
     ];
 
     /// <summary>The format that this game writes.</summary>

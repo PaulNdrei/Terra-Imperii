@@ -78,13 +78,6 @@ function drawWreath(relief: Relief): void {
       for (const lean of [-1, 1]) {
         drawLeaf(relief, x, y, along + lean * 0.6, 0.215 * young, 0.09 * young, 0.055);
       }
-      if (pair % 2 === 1 || pair === pairs - 1) continue;
-      const [berryX, berryY] = place(turn + 0.12, middle - 0.098);
-      relief.raise(disc(berryX, berryY, 0.019), around(berryX, berryY, 0.03), {
-        height: 0.05,
-        slope: 0.019,
-        from: ground,
-      });
     }
     const [tipX, tipY] = place(2.84, middle);
     drawLeaf(relief, tipX, tipY, side > 0 ? Math.PI + 0.12 : -0.12, 0.15, 0.062, 0.055);

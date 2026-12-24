@@ -30,8 +30,10 @@ export function markFiles(): MarkFile[] {
   const whole = pictures.at(-1)!.bytes;
   const file = (path: string, bytes: Buffer | string): MarkFile => ({ path, bytes: Buffer.from(bytes) });
   return [
-    // The program, its shortcut and its window in Windows.
+    // The program and its shortcut in Windows.
     file("src/Game/icon.ico", packIcon(pictures)),
+    // The window in Windows. Godot takes only 16 pixels and the largest picture, so no rich coin may be in it.
+    file("src/Game/window.ico", packIcon(pictures.filter(({ size }) => size === 16 || size === 48))),
     // The window in Linux, which each desktop makes smaller.
     file("src/Game/icon.svg", smallDrawing(48)),
     // The menu of Linux.

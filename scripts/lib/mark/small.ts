@@ -14,7 +14,8 @@ type Part =
       readonly paint: Paint;
     };
 
-const gold: Paint = { from: "#ffe29a", to: "#b97f35" };
+// Darker than the light on the large coin, so the edge stays clear on a white task bar.
+const gold: Paint = { from: "#eab552", to: "#a0672a" };
 const red: Paint = { from: "#7c2c17", to: "#a54727" };
 const light: Paint = { from: "#fff3cf", to: "#f0c878" };
 const shadow: Paint = { from: "#d9a45c", to: "#b06f32" };
@@ -33,6 +34,8 @@ interface Temple {
   readonly baseWidth: number;
   readonly column: number;
   readonly gap: number;
+  /** How wide each row of the roof is, from the top. At 16 pixels a slope is a grey lump, but steps are sharp. */
+  readonly steps?: readonly number[];
   /** From 32 pixels there is room for a hollow in the roof, and for lines of shadow below the roof and on the steps. */
   readonly hollow?: { readonly top: number; readonly bottom: number; readonly width: number };
   readonly lines?: readonly number[];
@@ -50,6 +53,7 @@ const temples: Record<number, Temple> = {
     baseWidth: 10,
     column: 2,
     gap: 1,
+    steps: [2, 6, 10],
   },
   24: {
     edge: 1.5,
@@ -93,8 +97,8 @@ const temples: Record<number, Temple> = {
   },
 };
 
-/** The parts from the back to the front, for a picture of this size. */
-function partsFor(size: number): Part[] {
+/** The parts from the back to the front. An SVG also shows at other sizes, and there `steps` would look like stairs. */
+function partsFor(size: number, canStep: boolean): Part[] {
   const temple = temples[size];
   if (temple === undefined) throw new Error(`The small mark has no drawing for ${size} pixels.`);
   const unit = 16 / size;
@@ -120,13 +124,17 @@ function partsFor(size: number): Part[] {
     gap,
     hollow,
     lines = [],
+    steps,
   } = temple;
-  const beamWidth = column * 3 + gap * 2 + 2;
+  // Wide eaves say "a roof" where the slope has only three rows.
+  const beamWidth = steps === undefined ? column * 3 + gap * 2 + 2 : roofWidth;
   const roof = roofWidth / 2;
   return [
     { kind: "disc", radius: 8, paint: gold },
     { kind: "disc", radius: 8 - edge * unit, paint: red },
-    shape(light, [0, top], [roof, eaves], [-roof, eaves]),
+    ...(steps !== undefined && canStep
+      ? steps.map((width, row) => block(0, width, top + row, top + row + 1))
+      : [shape(light, [0, top], [roof, eaves], [-roof, eaves])]),
     block(0, beamWidth, eaves, beam),
     ...[-1, 0, 1].map((side) => block(side * (column + gap), column, beam, floor)),
     block(0, baseWidth, floor, bottom),
@@ -138,7 +146,7 @@ function partsFor(size: number): Part[] {
 }
 
 export function smallDrawing(size: number): string {
-  const parts = partsFor(size);
+  const parts = partsFor(size, false);
   const name = (paint: Paint): string => Object.entries(paints).find(([, each]) => each === paint)![0];
   const slopes = Object.entries(paints).map(
     ([id, { from, to }]) =>
@@ -162,7 +170,7 @@ const inside = (part: Part, x: number, y: number): boolean =>
 
 /** The same drawing as pixels: four numbers for each, from the top left. */
 export function smallPixels(size: number): Uint8Array {
-  const parts = partsFor(size);
+  const parts = partsFor(size, true);
   const samples = 8;
   const pixels = new Uint8Array(size * size * 4);
   const channel = (color: string, at: number): number =>

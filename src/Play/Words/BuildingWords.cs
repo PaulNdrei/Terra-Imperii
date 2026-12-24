@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Work;
@@ -56,6 +57,12 @@ public static class BuildingWords
         if (EffortWords.Enough(world, building.Type) is { } enough)
         {
             return texts["state.enough", texts[$"good.{enough}"]];
+        }
+        if (world.TryGet<Flock>(entity, out var flock) && Storage.Room(world, entity, Good.Wool) >= Flocks.WoolOfASheep && !Storage.CanCraft(world, entity))
+        {
+            return flock.Fleece < Flocks.FullFleece && Flocks.HasNoGrass(world, entity) ? texts["state.sheep-no-grass"]
+                : flock.Fleece < Flocks.FullFleece && Flocks.IsThirsty(world, flock) ? texts["state.sheep-dry"]
+                : texts[Flocks.IsHome(world, entity) ? "state.sheep-home" : "state.sheep-out", texts["units.Wool", Flocks.Wool(flock)]];
         }
         if (building.Kind.Recipe is not { } recipe)
         {

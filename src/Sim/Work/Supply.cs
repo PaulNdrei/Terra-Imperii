@@ -37,7 +37,7 @@ public static class Supply
     private const int LittleFood = 300;
     private const int MuchFood = 800;
 
-    /// <summary>How the city stands with what these workplaces make. A place with no goods, such as a school, is always fine.</summary>
+    /// <summary>How the city stands with what these workplaces make. All others, such as a school or a weaver, are always fine: they get their first person early.</summary>
     public static SupplyLevel Of(World world, int city, BuildingType type) => type switch
     {
         BuildingType.WoodCamp => OfWood(world, city),

@@ -44,7 +44,14 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
         },
 
-        // 9: the player can choose more or less of a kind of work. In an old city, each choice is normal.
+        // 9: sheep, wool and warm clothes. Nobody has practice in these two trades yet.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Citizens.Skills", "Herding", _ => 0L);
+            saved.AddField("Terra.Sim.Citizens.Skills", "Weaving", _ => 0L);
+        },
+
+        // 10: the player can choose more or less of a kind of work. In an old city, each choice is normal.
         _ => { },
     ];
 

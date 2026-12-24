@@ -33,7 +33,7 @@ public sealed record CityFlag(
         new("8a3f8f", "d08ad6", [0, 0.06, 0.18, 0.34, 0.5, 0.66, 0.82, 0.94, 1], [0, 1], Round, (row, _) => row is > 0.18 and < 0.34 or > 0.66 and < 0.82),
 
         // Three teeth, and the lower half is light.
-        new("1f9ea3", "6fe3e2", [0, 1 / 6.0, 1 / 3.0, 0.5, 2 / 3.0, 5 / 6.0, 1], [0, 1], Teeth, (row, _) => row > 0.5),
+        new("17a78f", "62e6cc", [0, 1 / 6.0, 1 / 3.0, 0.5, 2 / 3.0, 5 / 6.0, 1], [0, 1], Teeth, (row, _) => row > 0.5),
     ];
 
     /// <summary>How many flags there are.</summary>

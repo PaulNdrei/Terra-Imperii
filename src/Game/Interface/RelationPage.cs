@@ -101,7 +101,7 @@ internal sealed partial class RelationPage : MarblePlate
         {
             _play.IsRelationOpen = false;
             _play.Visit(city);
-        });
+        }, "CityButton");
         var head = Style.Row(12, new FlagSign(CityFlag.Of(World, city), 38), title, new Glyph(Style.FaceOf(level), 30, Style.Of(level)), see, close);
         var page = Style.Column(9, [.. Tabs(city), head, Style.Paragraph(summary, NameWide + 170 + ReasonWide, 17)]);
         if (RelationWords.Ties(World, Texts, city) is { Count: > 0 } ties)

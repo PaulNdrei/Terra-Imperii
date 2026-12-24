@@ -492,11 +492,11 @@ place jar 2 240 142 6
 place jar2 2 240 152 6
 place person 2 240 184 11
 place child 2 240 178 13
-place oxcart 2 240 24 8
-place basket 2 240 10 9
-place jar 2 240 230 6
-place jar2 2 240 220 6
-place chariot 1 240 205 7
+place oxcart 2 240 212 8
+place basket 2 240 36 9
+place jar 2 240 16 6
+place jar2 2 240 6 6
+place chariot 1 240 28 7
 end hills -75 6
 end mount 24 4
 end sun 30 1

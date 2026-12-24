@@ -37,7 +37,7 @@ if [ -n "${TERRA_NO_SHORTCUT:-}" ]; then
   :
 elif [ "$system" = Darwin ]; then
   # A small app that only starts the launcher, so the game is in the applications and in Spotlight.
-  app="$HOME/Applications/Terra Imperii.app/Contents"
+  app="${TERRA_SHORTCUT_DIR:-$HOME/Applications}/Terra Imperii.app/Contents"
   mkdir -p "$app/MacOS" "$app/Resources"
   cp "$target/TerraImperiiGame.app/Contents/Resources/icon.icns" "$app/Resources/icon.icns"
   printf '#!/bin/sh\nexec "%s"\n' "$root/TerraImperii" > "$app/MacOS/start"
@@ -56,7 +56,10 @@ elif [ "$system" = Darwin ]; then
 </dict></plist>
 PLIST
 else
-  mkdir -p "$HOME/.local/share/applications"
-  printf '[Desktop Entry]\nType=Application\nName=Terra Imperii\nExec="%s"\nCategories=Game;\n' "$root/TerraImperii" > "$HOME/.local/share/applications/terra-imperii.desktop"
+  menu="${TERRA_SHORTCUT_DIR:-$HOME/.local/share/applications}"
+  mkdir -p "$menu"
+  # Outside the folder of the version, because an update deletes that folder later.
+  cp "$target/icon.png" "$root/TerraImperii.png"
+  printf '[Desktop Entry]\nType=Application\nName=Terra Imperii\nExec="%s"\nIcon=%s\nCategories=Game;\n' "$root/TerraImperii" "$root/TerraImperii.png" > "$menu/terra-imperii.desktop"
 fi
 echo "Terra Imperii $version is ready. Open it from your applications."

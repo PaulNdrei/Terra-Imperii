@@ -39,6 +39,22 @@ public sealed class HeldTests
     {
         var way = Spin.CreateFromAxisAngle(Vector3.UnitX, roll - (MathF.PI / 2));
         var top = new[] { -0.335f, 0.335f }.SelectMany(_ => new[] { -0.52f, 0.52f }, (x, y) => Vector3.Transform(new Vector3(0, x, y), way).Y).Max();
-        Assert.InRange(hand + top + Gear.BelowTheEyes(hand, way), 1.4f, 1.57f);
+        Assert.InRange(hand + top + Gear.BelowTheEyes(hand, way), 1.38f, 1.46f);
+    }
+
+    // The player must see the arm and the weapon of the enemy, to know when to block. In the stance, the hand of the
+    // enemy is 1.18 m before the eyes, 1.02 m high and 0.29 m to the left, and the blade goes up from there.
+    [Fact]
+    public void The_own_shield_leaves_the_weapon_of_the_enemy_free_until_it_goes_up()
+    {
+        const float hand = 0.98f;
+        var way = Spin.CreateFromAxisAngle(Vector3.UnitX, -(MathF.PI / 2));
+        var top = hand + 0.11f + Gear.ShieldBeforeEyes(0, 0).Y + 0.52f;
+        const float sight = 1.58f - ((1.58f - 1.06f) * (0.65f / 1.18f));
+        Assert.InRange(top, sight - 0.1f, sight + 0.03f);
+        Assert.Equal(Vector3.Zero, Gear.ShieldBeforeEyes(1, 0));
+        Assert.Equal(Vector3.Zero, Gear.ShieldBeforeEyes(0, 1));
+        Assert.True(Gear.ShieldBeforeEyes(0.5f, 0).Y < 0);
+        Assert.InRange(hand + 0.52f + Gear.BelowTheEyes(hand, way), 1.38f, 1.46f);
     }
 }

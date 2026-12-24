@@ -126,6 +126,8 @@ The rules exist, but no screen offers them yet. [A]
 ## From the hut to the rich city
 
 - The start is small: two or three huts and a small farm, enough to survive. The village has few goods, and nothing that pays a large building. [P] The food lasts until the first harvest. [A] (#305)
+- For now, the 24 logs and 24 stones of the start pay for a wood camp, a quarry, a well, a mill and a bakery. A neighbor begins with the same. [A] (#305)
+- The goals do not stop at a site that only waits. The quarry comes directly after the well, or after the bread on a land to explore. While people build the quarry, the goals go on with the food. While a site waits for stone, the next goal comes. [A] (#305)
 - The tools of the start are minimal, and none is good. From the first moment, people can easily make simple tools of wood. All work is possible with them, and who wants more output makes better tools. [P] Bare hands always work too, only slowly. [A] (#338)
 - The first buildings of almost all peoples are of mud, wood and straw. Then come brick and stone. [P] (#340)
 - There are more than two stages. [P] Rome has five: straw and mud, timber and clay, brick, cut stone and iron, the rich city. A stage is a name and never a gate. [A] (#340, #346, #352, #356)

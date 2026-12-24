@@ -64,7 +64,8 @@ internal sealed partial class HealthBars(PlayState play, PeopleView people) : Co
         var near = Mathf.Clamp(1 - (camera.GlobalPosition.DistanceTo(figure.Place) / Near), 0, 1);
         var head = figure.Place + new Vector3(0, figure.Look.Height + Mathf.Lerp(Over, figure.Move is >= Move.Ready and < Move.Salute ? -Bent : 0, near), 0);
         var share = FightWords.Health(play.World, figure.Id) / 1000f;
-        if (share > Whole || !play.World.Has<Wound>(new(figure.Id)) || camera.IsPositionBehind(head) || camera.GlobalPosition.DistanceTo(head) > Farthest)
+        // Nobody sees a stranger in the fog, and no bar tells of one.
+        if (figure.Shown < 0.5f || share > Whole || !play.World.Has<Wound>(new(figure.Id)) || camera.IsPositionBehind(head) || camera.GlobalPosition.DistanceTo(head) > Farthest)
         {
             return;
         }

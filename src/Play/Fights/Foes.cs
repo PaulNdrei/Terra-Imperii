@@ -6,6 +6,7 @@ using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Sight;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Fights;
@@ -16,8 +17,9 @@ public static class Foes
     /// <summary>Somebody can be in a fight now. In peace, all questions of this folder cost nothing.</summary>
     public static bool AreThere(World world) => world.All<War>().Count > 0 || world.All<Aggressor>().Count > 0;
 
-    /// <summary>The adult of another city is an open enemy of our people.</summary>
-    public static bool IsFoe(World world, int person) => IsFoe(world, Ownership.FirstCity, new(person));
+    /// <summary>The adult of another city is an open enemy of our people, and somebody of ours sees this person now.</summary>
+    public static bool IsFoe(World world, int person) =>
+        IsFoe(world, Ownership.FirstCity, new(person)) && Sights.Of(world, Ownership.FirstCity, new Entity(person)) == View.Seen;
 
     /// <summary>The nearest enemy who can hurt this person, or null. A person who runs hurts nobody.</summary>
     /// <param name="world">The world.</param>

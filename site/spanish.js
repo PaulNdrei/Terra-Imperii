@@ -56,6 +56,11 @@ window.spanish = {
     "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",
   "visitor.alt":
     "Una mujer de azul llega al almacén y espera en la puerta. Se abre una página con sus palabras y tres respuestas: darles la bienvenida, regalar un tronco o echarlos.",
+  "wish.title": "Siempre hay un próximo deseo",
+  "wish.text":
+    "Cuando tu ciudad tiene pan y un hogar cálido para todos, su gente te cuenta lo que sueña: un pozo, un mercado, una casa mejor. Sigue un deseo o ninguno. Cuando se cumple, lo celebran.",
+  "wish.alt":
+    "Una ciudad junto a un río. Un panel dice que a una mujer le gustaría tener un mercado cerca de casa, con una barra de progreso y dos botones: enséñame y otros deseos.",
   "achievements.title": "Gana a tu manera",
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",

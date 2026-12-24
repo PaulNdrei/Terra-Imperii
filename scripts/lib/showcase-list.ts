@@ -167,6 +167,16 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
+    name: "wish",
+    // The first wish of the town, just after its goals.
+    options: ["--scene=town", "--play-for=500", "--time=11"],
+    steps: ["click part:HintSkip", "until wishes:3 60", "click part:Wish0", "expect wish:1", "wait 2.5"],
+    width: 1400,
+    quality: 66,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
     name: "achievements",
     options: [...town.slice(0, 2), "--play-for=1500", "--time=16.5", "--look=-8,2,40,40,24"],
     steps: ["wait 1", "key Esc", "click menu.achievements", "wait 0.5"],

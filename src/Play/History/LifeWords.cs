@@ -32,7 +32,7 @@ public static class LifeWords
         return new(
             past.First.At, past.Now.At, LifeCharts.Of(world, texts, page, past), past.Axis(texts), Marks(world, texts, past),
             past.IsLate ? texts["life.begins-here"] : "", title, rows, problems,
-            page == LifePage.People ? Growth(world, texts) : null, problems.Count == 0 && !Clock.IsWinter(world.Now) && !GrowthWords.StandsStill(world));
+            page == LifePage.People ? Growth(world, texts) : null, problems.Count == 0 && GrowthWords.IsWell(world));
     }
 
     /// <summary>The problems that belong to the page, the most serious first. They are the same as at the side of the screen.</summary>
@@ -57,7 +57,7 @@ public static class LifeWords
         return new([.. families.Select(Row)], [.. GrowthWords.Births(world, texts).Select(Row)], GrowthWords.Outlook(world, texts, families) ?? texts["growth.stands"]);
 
         static LifeRow Row(GrowthLine line) =>
-            new(line.Text, "", line.IsMet ? Level.Good : Level.Low, line.People.Count > 0 ? null : line.Help, line.People, line.IsMet);
+            new(line.Text, "", line.IsMet || line.Help is null ? Level.Good : Level.Low, line.People.Count > 0 ? null : line.Help, line.People, line.IsMet);
     }
 
     // A remark about a building has no key. It is about its work, and the work of some of them is the food or the wood.

@@ -83,11 +83,32 @@ public sealed class GrowthTests
         }
         var door = town.World.Get<Building>(store).Entrance.Center;
         var at = town.World.Get<Position>(person);
-        Assert.InRange(Math.Abs(at.X - door.X) + Math.Abs(at.Z - door.Z), 0, 4_000);
+
+        // Beside the door and not on it, because the carriers and the messengers stand there, and the player must see who speaks.
+        Assert.InRange(Math.Abs(at.X - door.X) + Math.Abs(at.Z - door.Z), 3_000, 8_000);
         Keep(town, store, Traveller.Stands - 10);
         Assert.True(town.World.Get<Traveller>(person).Speaks(town.World));
+        Assert.False(Clock.IsNight(town.World.Now));
         Keep(town, store, 2_500);
         Assert.False(town.World.Has<Position>(person));
+    }
+
+    // The walk to the store can take 2,000 ticks, and nobody can see a traveller who speaks in the dark.
+    [Fact]
+    public void A_traveller_begins_early_enough_to_speak_by_day()
+    {
+        var (town, store) = Hamlet(0, 2, (Good.Bread, 80));
+        Keep(town, store, 1_000, 0);
+        for (var i = 0; i < 3; i++)
+        {
+            town.Building(BuildingType.Hut, 22 + (i * 5), 44, 2);
+        }
+        for (var i = 0; town.World.All<Traveller>().Count == 0; i++)
+        {
+            Assert.True(i < 2 * Day);
+            Keep(town, store, 1, 0);
+        }
+        Assert.InRange(Clock.TimeOfDay(town.World.Now), 0, Clock.NightStart - Traveller.Stands - 2_000);
     }
 
     // For a moment nobody could come. That starts the season again, but it does not end the rest of two seasons.

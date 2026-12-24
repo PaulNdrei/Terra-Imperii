@@ -22,7 +22,7 @@ namespace Terra.Play.Words;
 /// <param name="Part">Which one.</param>
 /// <param name="IsMet">The city has it.</param>
 /// <param name="Text">The condition with its numbers. A missing one also says how to repair it.</param>
-/// <param name="Help">What a click on it does, as with a notice. A done one has nothing to repair.</param>
+/// <param name="Help">What a click on it does, as with a notice. A done one has nothing to repair, and a couple that rests has not either.</param>
 /// <param name="People">The people who show the problem, for a click. It is empty when a place or a building helps.</param>
 public sealed record GrowthLine(GrowthPart Part, bool IsMet, string Text, Notice? Help, IReadOnlyList<int> People);
 
@@ -45,6 +45,10 @@ public static class GrowthWords
     /// <summary>No new family can come, so no text may say that all is well.</summary>
     public static bool StandsStill(World world) =>
         Relations.IsShunned(world, Ownership.FirstCity) || Growth.Families(world).Any(need => !need.IsMet);
+
+    /// <summary>Families can come and a child can be born, so a page may say that all is well.</summary>
+    public static bool IsWell(World world) =>
+        !Clock.IsWinter(world.Now) && !StandsStill(world) && Growth.Births(world).All(need => need.IsMet);
 
     /// <summary>The traveller who stands at the store now, or null.</summary>
     public static int? Speaker(World world) =>
@@ -74,6 +78,11 @@ public static class GrowthWords
         {
             return new(need.Part, true, texts[$"{key}.done", now, wanted], null, []);
         }
+        if (need is { Part: GrowthPart.Couple, Person: not 0 })
+        {
+            // Every young couple had a child in this year. That is good news, and only time helps.
+            return new(need.Part, false, texts[$"{key}.rests"], null, []);
+        }
         // A person who suffers shows more than a place: the panel has the reasons.
         var (advice, build, target, people) = Repair(world, texts, need, who == "birth");
         if (build is { } type && (!Culture.PeopleOf(world).Builds(type) || KnowledgeRules.Check(world, type, Ownership.FirstCity) != Refusal.None))
@@ -94,9 +103,7 @@ public static class GrowthWords
             case GrowthPart.Food:
                 return Food(world, texts);
             case GrowthPart.Wood:
-                return RuleNotices.Find(world, NoticeKind.NoTrees) is { Severity: Severity.Warning } empty
-                    ? (texts["growth.advice.trees"], BuildingType.WoodCamp, empty.Place, [])
-                    : Workplace(world, texts, BuildingType.WoodCamp);
+                return Wood(world, texts);
             case GrowthPart.Mood:
                 return Mood(world, texts, isBirth ? need.Person : 0);
             default:
@@ -117,14 +124,54 @@ public static class GrowthWords
         FamilyUnits.All(world, Ownership.FirstCity).First(unit => unit.Any(member => member.Id == person)).Count
             >= world.Ours<Resident>().Count(item => item.Component.Home == home);
 
-    // The strongest bad reason of everybody, or of one couple.
+    private static (string, BuildingType?, int, IReadOnlyList<int>) Wood(World world, Texts texts) =>
+        RuleNotices.Find(world, NoticeKind.NoTrees) is { Severity: Severity.Warning } empty
+            ? (texts["growth.advice.trees"], BuildingType.WoodCamp, empty.Place, [])
+            : Workplace(world, texts, BuildingType.WoodCamp);
+
+    // The strongest bad reason of everybody, or of one couple, and what helps against it.
     private static (string, BuildingType?, int, IReadOnlyList<int>) Mood(World world, Texts texts, int mother)
     {
         var couple = mother == 0 ? [] : new[] { mother, Family.Of(world, new(mother)).Partner };
         var asked = HistorySystem.Moods(world).Where(item => mother == 0 || couple.Contains(item.Entity.Id)).ToArray();
         var worst = asked.SelectMany(item => item.Component.Reasons.Items.Where(reason => reason.Value < 0).Select(reason => (item.Entity.Id, Reason: reason)))
             .GroupBy(item => item.Reason.Cause).MinBy(group => group.Sum(item => item.Reason.Value));
-        return worst is null ? ("", null, mother, []) : (texts["growth.advice.Mood", texts[new MoodReason(worst.Key, 0).Key]], null, 0, [.. worst.Select(item => item.Id)]);
+        if (worst is null)
+        {
+            return ("", null, mother, []);
+        }
+        var (advice, build, target, _) = Comfort(world, texts, worst.Key);
+        var words = texts["growth.advice.Mood", texts[new MoodReason(worst.Key, 0).Key], advice];
+
+        // The people show the problem only when no place shows the repair.
+        return build is null && target == 0 ? (words, null, 0, [.. worst.Select(item => item.Id)]) : (words, build, target, []);
+    }
+
+    private static (string, BuildingType?, int, IReadOnlyList<int>) Comfort(World world, Texts texts, MoodCause cause)
+    {
+        bool Has(GrowthPart part) => Growth.Families(world).First(need => need.Part == part).IsMet;
+        switch (cause)
+        {
+            case MoodCause.Hungry when Has(GrowthPart.Food):
+            case MoodCause.Cold when Has(GrowthPart.Wood):
+                return (texts["growth.advice.Mood.carry"], null, 0, []);
+            case MoodCause.Hungry or MoodCause.Porridge:
+                return Food(world, texts);
+            case MoodCause.Cold:
+                return Wood(world, texts);
+            case MoodCause.Thirsty or MoodCause.WaterFar:
+                return SiteOf(world, type => type == BuildingType.Well) is { } well
+                    ? (texts["growth.advice.Mood.well-site"], null, well, [])
+                    : (texts["growth.advice.Mood.well"], BuildingType.Well, 0, []);
+            case MoodCause.Homeless:
+                return SiteOf(world, type => HomeKinds.Of(type) is not null) is { } site
+                    ? (texts["growth.advice.home-site"], null, site, [])
+                    : (texts["notice.help.Hut"], BuildingType.Hut, 0, []);
+            case MoodCause.LongWalk or MoodCause.Tired:
+                return (texts["growth.advice.Mood.near"], BuildingType.Hut, 0, []);
+            default:
+                return (texts[$"growth.advice.Mood.{cause}"], null, 0, []);
+        }
     }
 
     // The weakest workplace between the field and the meal. One more farm is the answer only when all the others work.
@@ -142,17 +189,20 @@ public static class GrowthWords
         {
             return Workplace(world, texts, type);
         }
-        return GoodsLog.Of(world).Made[Good.Grain] == 0
-            ? (texts["growth.advice.harvest"], null, world.Ours<Building>().First(item => item.Component.Type == BuildingType.Farm).Entity.Id, [])
+        var isFirst = GoodsLog.Of(world).Made[Good.Grain] == 0;
+        return isFirst || Clock.IsWinter(world.Now)
+            ? (texts[isFirst ? "growth.advice.harvest" : "growth.advice.spring"], null, world.Ours<Building>().First(item => item.Component.Type == BuildingType.Farm).Entity.Id, [])
             : Workplace(world, texts, BuildingType.Farm);
     }
 
-    // A workplace that nobody built, that is not ready, that has nobody, or that is too small.
+    // A workplace that has nobody, that has free places, that is not ready, that nobody built, or that is too small. The
+    // free places come before a new building, because the free people already have work there and more of them are not free.
     private static (string, BuildingType?, int, IReadOnlyList<int>) Workplace(World world, Texts texts, BuildingType type)
     {
         var ready = world.Ours<Building>().Where(item => item.Component.Type == type && Storage.IsReady(world, item.Entity)).ToArray();
         var empty = ready.FirstOrDefault(item => HireSystem.Workers(world, item.Entity).Count == 0).Entity;
         return empty.Id != 0 ? (texts[$"growth.advice.{type}.empty"], null, empty.Id, [])
+            : ready.FirstOrDefault(item => HireSystem.Workers(world, item.Entity).Count < item.Component.Kind.Jobs).Entity is { Id: not 0 } few ? (texts[$"growth.advice.{type}.few"], null, few.Id, [])
             : SiteOf(world, other => other == type) is { } site ? (texts[$"growth.advice.{type}.site"], null, site, [])
             : (texts[ready.Length == 0 ? $"growth.advice.{type}.none" : $"growth.advice.{type}.more"], type, 0, []);
     }

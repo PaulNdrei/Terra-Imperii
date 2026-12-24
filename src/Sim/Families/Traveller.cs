@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
@@ -39,6 +40,9 @@ public sealed class TravellerSystem(Ways ways) : ISystem
 {
     private const int Interval = 600;
     private const int Rest = 50;
+
+    // The walk to the store takes up to 2,000 ticks, and the words must be over before the night: nobody sees them in the dark.
+    private const int LatestStart = Clock.NightStart - Traveller.Stands - 2_000;
 
     /// <summary>A traveller with a closed way does not stay for ever.</summary>
     private const int Longest = 3 * Calendar.TicksPerDay;
@@ -83,9 +87,9 @@ public sealed class TravellerSystem(Ways ways) : ISystem
         }
         var missing = needs.FirstOrDefault(need => !need.IsMet);
 
-        // Nobody travels in winter, and nobody begins a walk so late that the store sleeps at the end of it.
+        // Nobody travels in winter, and nobody begins a walk so late that it is dark at the store.
         if (world.Now - empty.Since < Calendar.TicksPerDay || world.Now < empty.Next || missing.IsMet || Clock.IsWinter(world.Now)
-            || Clock.TimeOfDay(world.Now) > Calendar.TicksPerDay / 3 || world.All<Traveller>().Count > 0
+            || Clock.TimeOfDay(world.Now) > LatestStart || world.All<Traveller>().Count > 0
             || MigrationSystem.Gate(world, ways, city) is not { } gate)
         {
             return;
@@ -106,9 +110,19 @@ public sealed class TravellerSystem(Ways ways) : ISystem
     {
         if (traveller.Stood < 0)
         {
-            if (JourneySteps.Center(world, Ownership.FirstCity) is { } place && ErrandSteps.GoTo(world, ways, person, place) is { } walk)
+            if (JourneySteps.Center(world, Ownership.FirstCity) is { } store)
             {
-                return walk;
+                if (Beside(world, ways, store) is not { } spot)
+                {
+                    if (ErrandSteps.GoTo(world, ways, person, store) is { } walk)
+                    {
+                        return walk;
+                    }
+                }
+                else if (Terrain.Cell.Of(world.Get<Position>(person)) != spot)
+                {
+                    return Act.WalkTo(spot.Center);
+                }
             }
 
             // The city had some minutes to change. The words are about what is missing now, and without a reason nobody speaks.
@@ -118,5 +132,23 @@ public sealed class TravellerSystem(Ways ways) : ISystem
                 : traveller with { Reason = missing.Part, Stood = world.Now });
         }
         return traveller.Speaks(world) ? Act.Wait(Rest) : Act.WalkTo(traveller.Exit);
+    }
+
+    // A free place some steps to the side of the door. On the door itself, the carriers and a messenger hide the traveller.
+    private static Terrain.Cell? Beside(World world, Ways ways, Entity store)
+    {
+        var (land, building) = (Placement.TheLand(world), world.Get<Building>(store));
+        var (door, middle) = (building.Entrance, Terrain.Cell.Of(building.Middle));
+        var isFront = Math.Abs(door.R - middle.R) >= Math.Abs(door.C - middle.C);
+        var (c, r) = isFront ? (0, Math.Sign(door.R - middle.R)) : (Math.Sign(door.C - middle.C), 0);
+        foreach (var side in (ReadOnlySpan<int>)[2, -2])
+        {
+            var cell = new Terrain.Cell(door.C + c + (r * side), door.R + r + (c * side));
+            if (land.Has(cell) && ways.Cost(world, cell) > 0)
+            {
+                return cell;
+            }
+        }
+        return null;
     }
 }

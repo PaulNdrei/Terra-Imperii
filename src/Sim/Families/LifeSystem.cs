@@ -17,7 +17,6 @@ public sealed class LifeSystem : ISystem
     internal const int WeddingAge = 16;
     private const int LastWeddingAge = 45;
     private const int MostAgeApart = 12;
-    private const int BirthPause = Calendar.TicksPerYear;
 
     // One chance in this many, at each turn. A year has 40 turns.
     private const int BirthOdds = 60;
@@ -71,7 +70,7 @@ public sealed class LifeSystem : ISystem
 
     private static bool CanBear(World world, Entity person) =>
         Growth.IsYoungWife(world, person)
-        && (Family.Of(world, person).LastBirth is var last && (last == long.MinValue || world.Now - last >= BirthPause))
+        && Growth.HasRested(world, person)
         && Growth.HasBedForChild(world, person) && Growth.AreHappy(world, person);
 
     private static void Bear(World world, Entity mother, int city)

@@ -230,7 +230,7 @@ internal sealed partial class TopBar : HFlowContainer
     private TipList GrowthTip()
     {
         var families = GrowthWords.Families(_play.World, Texts);
-        static TipLine Line(GrowthLine line) => new(line.Text, line.IsMet);
+        static TipLine Line(GrowthLine line) => new(line.Text, line is { IsMet: false, Help: null } ? null : line.IsMet);
         return new([
             new(Texts["growth.title.family"], IsTitle: true), .. families.Select(Line), .. GrowthWords.Outlook(_play.World, Texts, families) is { } next ? (TipLine[])[new(next)] : [],
             new(Texts["growth.title.birth"], IsTitle: true), .. GrowthWords.Births(_play.World, Texts).Select(Line),
@@ -260,6 +260,8 @@ internal sealed partial class TopBar : HFlowContainer
         {
             if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
             {
+                // The page has the same words, so the tip would only cover it.
+                TipLayer.Show(null, sign);
                 _play.OpenLife(page);
             }
         };

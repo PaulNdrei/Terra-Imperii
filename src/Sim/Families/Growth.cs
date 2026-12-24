@@ -23,7 +23,7 @@ public enum GrowthPart : byte
 /// <param name="Part">The condition.</param>
 /// <param name="Now">What the city has. Food is in hundredths of a day.</param>
 /// <param name="Wanted">The least that is enough.</param>
-/// <param name="Person">For a birth: a mother who shows the problem, or 0.</param>
+/// <param name="Person">For a birth: a mother who shows the problem, or 0. For the couple, it means that all of them have a small child.</param>
 public readonly record struct GrowthNeed(GrowthPart Part, int Now, int Wanted, int Person = 0)
 {
     public bool IsMet => Now >= Wanted;
@@ -50,6 +50,7 @@ public static class Growth
     internal const int BirthFood = 280;
 
     private const int LastBirthAge = 42;
+    private const int BirthPause = Calendar.TicksPerYear;
 
     /// <summary>The conditions of a new family, in the order beds, food, wood, mood. Food counts the new couple too.</summary>
     public static IReadOnlyList<GrowthNeed> Families(World world, int city = Ownership.FirstCity) =>
@@ -79,13 +80,15 @@ public static class Growth
         {
             return [new(GrowthPart.Couple, 0, 1), food];
         }
-        var withBed = mothers.FindAll(mother => HasBedForChild(world, mother));
-        var asked = withBed.Count > 0 ? withBed : mothers;
+        var ready = mothers.FindAll(mother => HasRested(world, mother));
+        var isRest = ready.Count == 0;
+        var withBed = (isRest ? mothers : ready).FindAll(mother => HasBedForChild(world, mother));
+        var asked = withBed.Count > 0 ? withBed : isRest ? mothers : ready;
         var happy = asked.Count(mother => AreHappy(world, mother));
         return
         [
-            new(GrowthPart.Couple, mothers.Count, 1),
-            new(GrowthPart.Beds, withBed.Count, 1, withBed.Count > 0 ? 0 : mothers[0].Id),
+            new(GrowthPart.Couple, isRest ? 0 : mothers.Count, 1, isRest ? mothers[0].Id : 0),
+            new(GrowthPart.Beds, withBed.Count, 1, withBed.Count > 0 ? 0 : asked[0].Id),
             food,
             new(GrowthPart.Mood, happy, 1, happy > 0 ? 0 : asked[0].Id),
         ];
@@ -100,6 +103,10 @@ public static class Growth
             && !world.Has<Leaving>(person)
             && Body.Age(citizen, world.Now) is >= LifeSystem.WeddingAge and <= LastBirthAge;
     }
+
+    /// <summary>The last child of the woman is a year old, or she has none.</summary>
+    internal static bool HasRested(World world, Entity mother) =>
+        Family.Of(world, mother).LastBirth is var last && (last == long.MinValue || world.Now - last >= BirthPause);
 
     /// <summary>The couple lives together, and the home has a free bed.</summary>
     internal static bool HasBedForChild(World world, Entity mother) =>

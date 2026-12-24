@@ -38,7 +38,7 @@ public sealed class GrowthWordTests
         }
         var lines = GrowthWords.Families(town.World, English);
         Assert.Equal(
-            ["No home has two free beds. Build a hut", $"Little food: for {CityWords.Days(English, Pantry())} days with the new family, and 3.5 are needed. Build a farm", "Little wood: 3 of 4 logs. Build a wood camp", "People are unhappy. What hurts most: Has nothing to do"],
+            ["No home has two free beds. Build a hut", $"Little food: for {CityWords.Days(English, Pantry())} days with the new family, and 3.5 are needed. Build a farm", "Little wood to welcome more people: 3 of 4 logs. Build a wood camp", "People are unhappy. What hurts most: Has nothing to do. Give them work"],
             Missing(lines));
         Assert.Equal([BuildingType.Hut, BuildingType.Farm, BuildingType.WoodCamp, null], lines.Select(line => line.Help!.Build));
         Assert.Equal(4, lines[^1].People.Count);
@@ -63,7 +63,8 @@ public sealed class GrowthWordTests
     public void The_repair_for_food_names_the_workplace_that_is_missing_and_not_always_the_farm()
     {
         var (town, _) = Hamlet(1, 3, (Good.Bread, 1), (Good.Wood, 40));
-        Hire(town.Farm(12, 20, 20), 0);
+        var farm = town.Farm(12, 20, 20);
+        Hire(farm, 0);
         Says("Build a mill", BuildingType.Mill);
         Hire(town.Building(BuildingType.Mill, 44, 20), 1);
         Says("Build a bakery", BuildingType.Bakery);
@@ -77,11 +78,26 @@ public sealed class GrowthWordTests
         // Everybody works, and the first harvest is not in yet. So one more farm would help nobody.
         Says("The first harvest is still in the field", null);
         town.World.Set(town.World.All<Land>()[0].Entity, GoodsLog.Empty with { Made = Amounts.Of((Good.Grain, 20)) });
+
+        // A second farm gets nobody while the first one still has free places.
+        Assert.Equal(farm.Id, Says("Give more people work in the farm", null));
+        for (var i = town.World.Get<Building>(farm).Kind.Jobs; i > 1; i--)
+        {
+            town.World.Set(town.Person(20 + i, 26), new Job(farm.Id, false));
+        }
         Says("Build another farm", BuildingType.Farm);
 
         // Flour for everybody waits for an oven.
         town.World.Set(bakery, new Stock(Amounts.Of((Good.Flour, 8))));
         Says("Build another bakery", BuildingType.Bakery);
+
+        // Nothing grows in winter, so a new field gives nothing before the spring.
+        town.WaitUntil(3 * Calendar.TicksPerDay);
+        foreach (var (place, _) in town.World.All<Stock>())
+        {
+            town.World.Set(place, Stock.Empty);
+        }
+        Assert.EndsWith(". In spring the fields grow again", GrowthWords.Families(town.World, English)[1].Text);
 
         void Hire(Entity place, int person) => town.World.Set(town.World.All<Needs>()[person].Entity, new Job(place.Id, false));
 
@@ -97,8 +113,61 @@ public sealed class GrowthWordTests
     [Fact]
     public void Each_workplace_of_the_food_of_each_people_has_a_repair() =>
         Assert.All(
-            from people in Enum.GetValues<Civilization>() from type in PeopleKinds.Of(people).FoodChain from state in "none site empty more".Split(' ') select $"growth.advice.{type}.{state}",
+            from people in Enum.GetValues<Civilization>() from type in PeopleKinds.Of(people).FoodChain from state in "none site empty few more".Split(' ') select $"growth.advice.{type}.{state}",
             key => Assert.True(English.Has(key), key));
+
+    // Each reason that hurts has something that helps. When nothing can help, the words say so.
+    [Theory]
+    [InlineData(MoodCause.Hungry, 1, "Build a farm", BuildingType.Farm)]
+    [InlineData(MoodCause.Hungry, 80, "The city has enough. Leave more people free to carry it", null)]
+    [InlineData(MoodCause.Porridge, 80, "Build a farm", BuildingType.Farm)]
+    [InlineData(MoodCause.Cold, 1, "Build a wood camp", BuildingType.WoodCamp)]
+    [InlineData(MoodCause.Cold, 80, "The city has enough. Leave more people free to carry it", null)]
+    [InlineData(MoodCause.Thirsty, 80, "Build a well near the homes", BuildingType.Well)]
+    [InlineData(MoodCause.WaterFar, 80, "Build a well near the homes", BuildingType.Well)]
+    [InlineData(MoodCause.Homeless, 80, "Build a hut", BuildingType.Hut)]
+    [InlineData(MoodCause.LongWalk, 80, "Build a hut near the work", BuildingType.Hut)]
+    [InlineData(MoodCause.Tired, 80, "Build a hut near the work", BuildingType.Hut)]
+    [InlineData(MoodCause.Ill, 80, "Food, water and a warm home heal them", null)]
+    [InlineData(MoodCause.Grief, 80, "Only time helps", null)]
+    public void Each_reason_of_a_bad_mood_has_its_repair(MoodCause cause, int goods, string repair, BuildingType? build)
+    {
+        var (town, _) = Hamlet(1, 2, (Good.Bread, goods), (Good.Wood, goods));
+        town.Run(1);
+        foreach (var (person, _) in town.World.All<Needs>())
+        {
+            town.World.Set(person, new Mood(-8, new([new(cause, -8)])));
+        }
+        foreach (var line in new[] { GrowthWords.Families(town.World, English)[^1], GrowthWords.Births(town.World, English)[^1] })
+        {
+            Assert.Equal(GrowthPart.Mood, line.Part);
+            Assert.EndsWith($". {repair}", line.Text);
+            Assert.Equal(build, line.Help!.Build);
+
+            // A click goes to the repair, or to the people when no place helps.
+            Assert.Equal(build is null, line.People.Count > 0);
+        }
+    }
+
+    // Nobody has a child each season. It is no problem, so nothing asks for a repair.
+    [Fact]
+    public void After_a_birth_the_couple_rests_and_the_page_does_not_promise_a_child()
+    {
+        var (town, _) = Hamlet(2, 1, (Good.Bread, 80), (Good.Wood, 40));
+        town.Run(1);
+        var woman = town.World.All<Family>().Single(item => town.World.Get<Citizen>(item.Entity).Sex == Sex.Female);
+        foreach (var (person, _) in town.World.All<Needs>())
+        {
+            town.World.Set(person, new Mood(5, MoodReasons.None));
+        }
+        Assert.All(GrowthWords.Births(town.World, English), line => Assert.True(line.IsMet));
+        Assert.True(LifeWords.Of(town.World, English, LifePage.Mood, LifeTime.Day).IsWell);
+        town.World.Set(woman.Entity, woman.Component with { LastBirth = 0 });
+        var rest = Assert.Single(GrowthWords.Births(town.World, English), line => !line.IsMet);
+        Assert.Equal(("Each young couple had a child less than a year ago. The next one comes later", null), (rest.Text, rest.Help));
+        Assert.All(Enum.GetValues<LifePage>(), page => Assert.False(LifeWords.Of(town.World, English, page, LifeTime.Day).IsWell));
+        Assert.Equal(Level.Good, LifeWords.Of(town.World, English, LifePage.People, LifeTime.Day).Growth!.Births[0].Level);
+    }
 
     // A family of five fills a hut alone. One more hut would not help it.
     [Theory]
@@ -221,7 +290,7 @@ public sealed class GrowthWordTests
         var site = town.Site(BuildingType.Well, 40, 28);
         var need = BuildingKinds.Of(BuildingType.Well, Civilization.Rome).Cost[Good.Stone];
         Assert.Equal($"The city has all of it: {need} stones. Somebody brings it soon", BuildingWords.State(town.World, English, site.Id));
-        Assert.Equal($"Well: the city has the {need} stones. Somebody brings them soon", Goals.Words(town.World, English, 0));
+        Assert.Equal($"Well: the city has the {need} stones. Only the walk to the site is missing", Goals.Words(town.World, English, 0));
         var carrier = town.Person(30, 34);
         town.World.Set(carrier, new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, 2));
         Assert.Equal("On the way: 2 stones. The city has the rest too", BuildingWords.State(town.World, English, site.Id));

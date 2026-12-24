@@ -67,7 +67,7 @@ public sealed record GrowthSheet(IReadOnlyList<LifeRow> Families, IReadOnlyList<
 /// <param name="Beginning">Why the charts have no older past, or nothing.</param>
 /// <param name="RowsTitle">The words above the rows, or nothing.</param>
 /// <param name="Growth">Only on the page of the people.</param>
-/// <param name="IsWell">There is no problem, and new families can come. Only then the page says so.</param>
+/// <param name="IsWell">There is no problem, a new family can come and a child can be born. Only then the page says so.</param>
 public sealed record LifeSheet(
     long From, long To, IReadOnlyList<Chart> Charts, IReadOnlyList<AxisWord> Axis, IReadOnlyList<EventMark> Marks,
     string Beginning, string RowsTitle, IReadOnlyList<LifeRow> Rows, IReadOnlyList<LifeRow> Problems,

@@ -8,25 +8,25 @@ namespace Terra.Game.Saves;
 /// <summary>The page of the loudness. A slider works at once, and lets its channel sound when the player lets go.</summary>
 internal abstract partial class MenuLayer
 {
-    private const float SoundNameWidth = 190;
+    private const float SoundNameWidth = 170;
 
     // A key moves a slider in steps. The sample waits until the last one.
     private const double SecondsToSample = 0.4;
 
     protected void ShowSound()
     {
-        Page(
-            Texts["menu.sounds"],
+        SettingsPage("menu.sounds",
+        [
             Loudness("All", choice => choice.All, (choice, loud) => choice with { All = loud }, () => Sounds.Play(Sound.HornGoodNews)),
             Loudness("Music", choice => choice.Music, (choice, loud) => choice with { Music = loud }, MusicPlayer.Sample),
             Loudness("Sounds", choice => choice.Sounds, (choice, loud) => choice with { Sounds = loud }, () => Sounds.Play(Sound.Hammer)),
             Loudness("Nature", choice => choice.Nature, (choice, loud) => choice with { Nature = loud }, () => Sounds.Play(Sound.Blackbird)),
             Style.Row(
-                8,
-                Wide(new StoneButton("menu.music", Texts["menu.music", IsOn(SoundSwitch.IsMusicOff)], () => Mute("menu.music", SoundSwitch.TurnMusic))),
-                Wide(new StoneButton("menu.sound", Texts["menu.sound", IsOn(SoundSwitch.IsAllOff)], () => Mute("menu.sound", SoundSwitch.TurnAll)))),
+                Style.Near,
+                new StoneButton("menu.music", Texts["menu.music", IsOn(SoundSwitch.IsMusicOff)], () => Mute("menu.music", SoundSwitch.TurnMusic), Style.Name),
+                new StoneButton("menu.sound", Texts["menu.sound", IsOn(SoundSwitch.IsAllOff)], () => Mute("menu.sound", SoundSwitch.TurnAll), Style.Name)),
             Help("sounds.help"),
-            Choice("menu.back", () => Go(ShowOptions)));
+        ]);
     }
 
     private static string IsOn(bool isOff) => Texts[isOff ? "menu.off" : "menu.on"];
@@ -88,7 +88,10 @@ internal abstract partial class MenuLayer
                 SoundSwitch.Keep();
             }
         };
-        return Style.Row(10, label, slider, value);
+        var row = Style.Row(10, label, slider, value);
+        row.CustomMinimumSize = new(ChoicesWidth, 0);
+        row.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        return row;
     }
 
     // The slider in the hand must stay, so only the words of the two buttons change.

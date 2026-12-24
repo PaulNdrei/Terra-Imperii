@@ -377,7 +377,10 @@ internal sealed partial class SeasonBar : Control
 
     public override void _Draw()
     {
-        DrawStyleBox(Style.Box(Style.HollowDark, Style.Bronze, 2, 1), new Rect2(Vector2.Zero, Size));
-        DrawStyleBox(Style.Box(Style.Terracotta, Style.TerracottaDark, 2, 0), new Rect2(1, 1, Mathf.Max(3, (Size.X - 2) * _share), Size.Y - 2));
+        DrawStyleBox(Style.Box(Style.HollowDark, Style.HollowDark, 2, 0), new Rect2(Vector2.Zero, Size));
+        if (_share > 0)
+        {
+            DrawStyleBox(Style.Box(Style.Terracotta, Style.Terracotta, 2, 0), new Rect2(0, 0, Mathf.Max(3, Size.X * _share), Size.Y));
+        }
     }
 }

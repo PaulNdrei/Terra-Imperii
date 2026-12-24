@@ -109,5 +109,5 @@ internal sealed partial class LandCard : PanelContainer
     public Control Holder => _button;
 
     /// <summary>Gives the keyboard to this card.</summary>
-    public void Hold() => _button.CallDeferred(Control.MethodName.GrabFocus);
+    public void Hold() => _button.CallDeferred(Control.MethodName.GrabFocus, !MenuLayer.IsByKey);
 }

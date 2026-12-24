@@ -11,8 +11,11 @@ internal enum ButtonKind
     /// <summary>The most probable choice of a page has the color of the clay. A page has one.</summary>
     Main,
 
-    /// <summary>Only words, until the mouse comes.</summary>
+    /// <summary>Only words, until the mouse comes: a way back, or more of the page.</summary>
     Quiet,
+
+    /// <summary>One line of a list. It looks quiet too, but its words begin at the left and have the color of a text.</summary>
+    Row,
 }
 
 /// <summary>
@@ -39,7 +42,7 @@ internal sealed partial class ButtonGround : Control
         ShowBehindParent = true;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         button.Draw += QueueRedraw;
-        button.AddChild(this);
+        button.AddChild(this, false, InternalMode.Front);
     }
 
     /// <summary>It is the chosen one of a few buttons.</summary>
@@ -79,10 +82,11 @@ internal sealed partial class ButtonGround : Control
                 DrawQuiet(at, isDown);
                 break;
         }
-        if (_button.HasFocus())
+        if (_button.HasFocus(true))
         {
+            // The player used a key, so the ring shows where the keyboard is. After the mouse, the engine hides it.
             // Around a plate, the ring has a gap. A row of a list has its ring inside, because the list cuts the outside.
-            var gap = _kind == ButtonKind.Quiet ? 0 : 3;
+            var gap = _kind is ButtonKind.Quiet or ButtonKind.Row ? 0 : 3;
             var ring = Style.Box(Colors.Transparent, Style.BronzeDark, _radius + gap, 2);
             ring.DrawCenter = false;
             DrawStyleBox(ring, at.Grow(gap));

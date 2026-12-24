@@ -59,7 +59,7 @@ internal sealed partial class AchievementPage : HBoxContainer
         var name = Style.Text(line.Name, Style.Body);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var state = Style.Text(line.State, Style.Small, line.IsDone ? Style.Good : Style.Ink);
-        var column = line.IsDone ? Style.Column(1, name, state) : Style.Column(1, Style.Row(8, name, state), Style.Paragraph(line.Text, words, Style.Small, Style.SoftInk));
+        var column = line.IsDone ? Style.Column(1, name, state) : Style.Column(1, Style.Row(8, name, state), Style.Sentence(line.Text, words, Style.Small, Style.SoftInk));
         if (line.State.Length > 0 && !line.IsDone)
         {
             column.AddChild(new SeasonBar { Share = line.Share });

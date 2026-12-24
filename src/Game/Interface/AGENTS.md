@@ -4,8 +4,9 @@ Read `docs/look.md` first. The thinking and the texts of a panel are in `src/Pla
 
 - **Never choose a color, a font or a box here.** Take them from `Style.cs`.
 - **The look is a museum** (`docs/product.md`): one calm sheet, one fine line, much room, and choices without boxes. Never put a frame in a frame. Separate two parts with room, or with one `PartLine`.
-- **`MarblePlate` is the ground of each panel.** `MenuLayer.Page` (in `Saves`) makes a page of a menu, with its title and one `Ornament`. `ScrollPart` holds a part that can be longer than its room.
-- **A button has a `ButtonKind`:** `Main` for the one most probable choice of a page, `Plain` for one of a few, `Quiet` for words such as "Back". `ButtonGround` draws all its states. A button that is not possible says why in `Why`.
+- **`MarblePlate` is the ground of each panel.** `MenuLayer.Page` (in `Saves`) makes a page of a menu, with its title and one `Ornament`. Its last part is `Footer`, with the way back. Only a page has the fine line inside. `ScrollPart` holds a part that can be longer than its room.
+- **A button has a `ButtonKind`:** `Main` for the one most probable choice of a page, `Plain` for one of a few, `Quiet` for words such as "Back", `Row` for one line of a list. `ButtonGround` draws all its states. A button that is not possible says why in `Why`. The ring of the keyboard shows only after a key: give `GrabFocus` the value `!MenuLayer.IsByKey`.
+- **`Style.Sentence` is for a text of two lines or more.** It balances the lines, so no word stands alone.
 - **Open and close a plate with `IsOpen`,** not with `Visible`. It fades for a moment, and a plate that closes takes no click. Ask `IsOpen` too. A menu has the same property. `Fade` does it for other parts.
 - **Words over the world** (a message, the pause, the keys of a led body) stand on a `WordStrip`. An outline alone is hard to read over grass. `GoTo` glides out of the way of a panel, and `WordPlace` in `src/Play/Panels` finds the place.
 - **Letters:** use the names of the sizes in `Style`, never a number. The title font has thin lines, so it stays at `Name` or larger. Texts use `Ink`, and less important ones `SoftInk`. Both fonts are files in `Fonts`, and a test finds a letter that they lack. Green, amber and red come from `Style.Of(level)`, and only for a state.

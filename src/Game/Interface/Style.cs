@@ -146,6 +146,64 @@ internal static class Style
         return label;
     }
 
+    /// <summary>A sentence on a page. No word stands alone on its last line, because the lines get about the same length.</summary>
+    public static Label Sentence(string text, float width, int size = Body, Color? color = null)
+    {
+        var label = Paragraph(text, width, size, color);
+        label.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        Say(label, text, width);
+        return label;
+    }
+
+    /// <summary>Changes the words of a <see cref="Sentence"/>.</summary>
+    /// <param name="width">The whole room.</param>
+    public static void Say(Label label, string text, float width)
+    {
+        label.Text = text;
+        var (font, size) = (label.GetThemeFont("font"), label.GetThemeFontSize("font_size"));
+        float High(float wide) => font.GetMultilineStringSize(text, HorizontalAlignment.Left, wide, size).Y;
+        var (least, most) = (width / 2, width);
+        var high = High(width);
+        if (high > High(100_000) * 1.5f)
+        {
+            // The narrowest room with the same number of lines.
+            for (var i = 0; i < 9; i++)
+            {
+                var middle = (least + most) / 2;
+                (least, most) = High(middle) > high ? (middle, most) : (least, middle);
+            }
+        }
+        label.CustomMinimumSize = new(Mathf.Min(width, Mathf.Ceil(most) + 1), label.CustomMinimumSize.Y);
+    }
+
+    /// <summary>The name of a key on a small pale plate.</summary>
+    public static PanelContainer KeyChip(string key, bool isStrong = false)
+    {
+        var box = Box(isStrong ? Terracotta : new Color(StoneLight, 0.8f), isStrong ? TerracottaDark : new Color(BronzeDark, 0.45f), 3);
+        (box.ContentMarginLeft, box.ContentMarginRight, box.ContentMarginTop, box.ContentMarginBottom) = (8, 8, 1, 2);
+        var chip = Quiet(new PanelContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, CustomMinimumSize = new(30, 0) });
+        chip.AddThemeStyleboxOverride("panel", box);
+        var words = Text(key, Small, isStrong ? StoneLight : SoftInk);
+        words.HorizontalAlignment = HorizontalAlignment.Center;
+        chip.AddChild(words);
+        return chip;
+    }
+
+    /// <summary>A place to write in.</summary>
+    public static LineEdit Field(string text, int most, float width = 0)
+    {
+        var field = new LineEdit { Text = text, MaxLength = most, CustomMinimumSize = new(width, 38) };
+        field.AddThemeFontSizeOverride("font_size", Lead);
+        field.AddThemeColorOverride("font_color", Ink);
+        field.AddThemeColorOverride("caret_color", Ink);
+        field.AddThemeColorOverride("font_placeholder_color", SoftInk);
+        var box = Box(Paper, Line);
+        (box.ContentMarginLeft, box.ContentMarginRight) = (10, 10);
+        field.AddThemeStyleboxOverride("normal", box);
+        field.AddThemeStyleboxOverride("focus", Box(new Color(1, 1, 1, 0), BronzeDark, Round, 2));
+        return field;
+    }
+
     public static StyleBoxFlat Box(Color fill, Color border, float radius = Round, int width = 1)
     {
         var box = new StyleBoxFlat { BgColor = fill, BorderColor = border, AntiAliasing = true, CornerDetail = 6 };

@@ -3,8 +3,8 @@ using Godot;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The ground of each panel and of each page: a sheet with one fine line inside of its edge. Code draws it, so it is
-/// sharp on each screen.
+/// The ground of each panel and of each page: a calm sheet with a soft edge. Code draws it, so it is sharp on each
+/// screen.
 /// </summary>
 internal partial class MarblePlate : PanelContainer
 {
@@ -62,7 +62,8 @@ internal partial class MarblePlate : PanelContainer
         }
     }
 
-    // A calm sheet with quiet light from above, and one fine line. The parts of a panel need no other frame.
+    // A calm sheet with quiet light from above. Only a page has a fine line inside: on a small panel, it would be a frame
+    // in a frame.
     public override void _Draw()
     {
         var inner = new Rect2(Vector2.Zero, Size).Grow(-1.5f);
@@ -70,8 +71,11 @@ internal partial class MarblePlate : PanelContainer
         var middle = inner.Position.Y + (inner.Size.Y * 0.4f);
         DrawPolygon([inner.Position, new(inner.End.X, inner.Position.Y), new(inner.End.X, middle), new(inner.Position.X, middle)], [light, light, new Color(light, 0), new Color(light, 0)]);
         DrawPolygon([new(inner.Position.X, middle), new(inner.End.X, middle), inner.End, new(inner.Position.X, inner.End.Y)], [new Color(shade, 0), new Color(shade, 0), shade, shade]);
-        var line = Style.Box(Colors.Transparent, Style.Line, 2);
-        line.DrawCenter = false;
-        DrawStyleBox(line, new Rect2(Vector2.Zero, Size).Grow(IsPage ? -11 : -4));
+        if (IsPage)
+        {
+            var line = Style.Box(Colors.Transparent, Style.Line, 2);
+            line.DrawCenter = false;
+            DrawStyleBox(line, new Rect2(Vector2.Zero, Size).Grow(-11));
+        }
     }
 }

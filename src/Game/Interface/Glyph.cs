@@ -54,6 +54,8 @@ internal enum Sign
     Chart,
     Left,
     Right,
+    More,
+    Less,
 
     /// <summary>What a land has: grain, a tree and rock. The river is the sign of the water.</summary>
     Fields,
@@ -272,6 +274,12 @@ internal sealed partial class Glyph : Control
                 break;
             case Sign.Right:
                 Line(2.4f, new(9, 5), new(16, 12), new(9, 19));
+                break;
+            case Sign.More:
+                Line(2.4f, new(5, 9), new(12, 16), new(19, 9));
+                break;
+            case Sign.Less:
+                Line(2.4f, new(5, 15), new(12, 8), new(19, 15));
                 break;
             case Sign.Fields:
                 Line(1.8f, new(12, 22), new(12, 7));

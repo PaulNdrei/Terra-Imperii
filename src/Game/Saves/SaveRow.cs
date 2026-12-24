@@ -21,7 +21,7 @@ internal sealed partial class SaveRow : HBoxContainer
     {
         var texts = Language.Texts;
         AddThemeConstantOverride("separation", 8);
-        var row = new StoneButton("menu.save-row", "", open) { Disabled = save.Problem is not null, CustomMinimumSize = new(0, Height), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var row = new StoneButton("menu.save-row", "", open, Style.Lead, ButtonKind.Row) { Disabled = save.Problem is not null, CustomMinimumSize = new(0, Height), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         AddChild(row);
         var title = save.Header is { } header ? SaveWords.When(header) : Path.GetFileName(save.Path);
         var words = Style.Column(3, Style.Text(title, Style.Part, Style.Ink, true));
@@ -45,10 +45,10 @@ internal sealed partial class SaveRow : HBoxContainer
         row.AddChild(inside);
         if (save.Problem is null)
         {
-            var send = new StoneButton("menu.export-row", texts["menu.export"], export, Style.Name) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            var send = new StoneButton("menu.export-row", texts["menu.export"], export, Style.Name, ButtonKind.Quiet) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
             AddChild(send);
         }
-        AddChild(new StoneButton("menu.delete-row", texts["menu.delete"], delete, Style.Name) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
+        AddChild(new StoneButton("menu.delete-row", texts["menu.delete"], delete, Style.Name, ButtonKind.Quiet) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
     }
 
     /// <summary>The small picture of a save, or an empty plate.</summary>

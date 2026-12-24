@@ -5,7 +5,10 @@ namespace Terra.Game.Interface;
 /// <summary>A wide button of a menu. The arrows and Enter also work. <see cref="ButtonGround"/> draws its states.</summary>
 internal sealed partial class StoneButton : Button
 {
+    private const float Edge = 14;
     private readonly ButtonGround _ground;
+    private Glyph? _sign;
+    private bool _isFlush;
 
     public StoneButton()
         : this("", "", () => { })
@@ -35,7 +38,11 @@ internal sealed partial class StoneButton : Button
             AddThemeColorOverride(state, ink);
         }
         AddThemeColorOverride("font_disabled_color", new Color(Style.SoftInk, 0.65f));
-        Pad(14);
+        if (kind == ButtonKind.Row)
+        {
+            Alignment = HorizontalAlignment.Left;
+        }
+        Pad();
         AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
         _ground = new(this, kind, radius);
         Pressed += press;
@@ -53,10 +60,33 @@ internal sealed partial class StoneButton : Button
     {
         init
         {
-            Pad(value ? 0 : 14);
+            _isFlush = value;
             _ground.OffsetLeft = value ? -10 : 0;
+            Pad();
         }
     }
+
+    /// <summary>A small sign before the words, such as an arrow for a way back.</summary>
+    public Sign Sign
+    {
+        set
+        {
+            if (_sign is null)
+            {
+                _sign = new Glyph(value, SignSide, GetThemeColor("font_color"));
+                AddChild(_sign, false, InternalMode.Back);
+                _sign.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterLeft);
+                (_sign.OffsetLeft, _sign.OffsetRight) = (Left, Left + SignSide);
+                (_sign.OffsetTop, _sign.OffsetBottom) = (1 - (SignSide / 2), 1 + (SignSide / 2));
+                Pad();
+            }
+            _sign.Sign = value;
+        }
+    }
+
+    private float Left => _isFlush ? 0 : Edge;
+
+    private float SignSide => Mathf.Round(GetThemeFontSize("font_size") * 0.62f);
 
     /// <summary>It is the chosen one of a few buttons.</summary>
     public bool IsActive
@@ -66,12 +96,13 @@ internal sealed partial class StoneButton : Button
     }
 
     // The words go down with the button. The title font stands a little low in its line.
-    private void Pad(float left)
+    private void Pad()
     {
+        var left = Left + (_sign is null ? 0 : SignSide + 6);
         foreach (var state in (string[])["normal", "hover", "pressed", "disabled"])
         {
             var isDown = state == "pressed";
-            AddThemeStyleboxOverride(state, new StyleBoxEmpty { ContentMarginLeft = left, ContentMarginRight = 14, ContentMarginTop = isDown ? 2 : 0, ContentMarginBottom = isDown ? 0 : 2 });
+            AddThemeStyleboxOverride(state, new StyleBoxEmpty { ContentMarginLeft = left, ContentMarginRight = Edge, ContentMarginTop = isDown ? 2 : 0, ContentMarginBottom = isDown ? 0 : 2 });
         }
     }
 }

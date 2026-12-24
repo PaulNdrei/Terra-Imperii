@@ -159,13 +159,13 @@ internal sealed partial class LifePanel : MarblePlate
         }
         if (sheet.Growth is not null)
         {
-            grid.AddChild(Wide(Style.Column(3, Style.Text(Texts["growth.title.family"], 19, Style.Ink, true), _families = Style.Column(2))));
-            grid.AddChild(Wide(Style.Column(3, Style.Text(Texts["growth.title.birth"], 19, Style.Ink, true), _births = Style.Column(2))));
+            grid.AddChild(Wide(Style.Column(3, Style.Text(Texts["growth.title.family"], Style.Part, Style.Ink, true), _families = Style.Column(2))));
+            grid.AddChild(Wide(Style.Column(3, Style.Text(Texts["growth.title.birth"], Style.Part, Style.Ink, true), _births = Style.Column(2))));
         }
         page.AddChild(grid);
         if (sheet.Growth is not null)
         {
-            page.AddChild(_outlook = Style.Paragraph("", Whole, 14, Style.SoftInk));
+            page.AddChild(_outlook = Style.Paragraph("", Whole, Style.Body, Style.SoftInk));
         }
         page.AddChild(_end = new PartLine());
         page.AddChild(_problems = Style.Column(3));

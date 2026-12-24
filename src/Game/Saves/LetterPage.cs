@@ -1,30 +1,20 @@
-using Godot;
 using Terra.Game.Interface;
 using Terra.Game.Shell;
 using Terra.Play.Pictures;
 
 namespace Terra.Game.Saves;
 
-/// <summary>The page of the size of the letters. The page itself shows the size at once.</summary>
+/// <summary>The topic of the size of the letters. The page itself shows the size at once.</summary>
 internal abstract partial class MenuLayer
 {
-    protected void ShowLetters()
-    {
-        var sizes = Enum.GetValues<LetterSize>();
-        var buttons = sizes.Select(size =>
-        {
-            var button = Choice($"letters.{size}", () => TakeLetters(size), 22, Letters.Shown == size);
-            button.Disabled = !Letters.HasRoom(size);
-            return button;
-        });
-        Page(
-            Texts["menu.letters"],
-            [
-                .. buttons,
-                Style.Paragraph(Texts[sizes.All(Letters.HasRoom) ? "letters.help" : "letters.no-room"], PageWidth, Style.Body, Style.SoftInk),
-                Choice("menu.back", () => Go(ShowOptions)),
-            ]);
-    }
+    protected void ShowLetters() => SettingsPage(
+        "menu.letters",
+        [
+            Group(
+                "menu.letters",
+                Help(Enum.GetValues<LetterSize>().All(Letters.HasRoom) ? "letters.help" : "letters.no-room"),
+                [.. Enum.GetValues<LetterSize>().Select(size => Pick($"letters.{size}", () => TakeLetters(size), Letters.Shown == size, Letters.HasRoom(size) ? "" : Texts["letters.no-room"]))]),
+        ]);
 
     private void TakeLetters(LetterSize size)
     {

@@ -47,7 +47,7 @@ internal sealed partial class SelectionPanel
         string Now(Func<string> words) => World.Has<Traveller>(new(id)) ? words() : "";
         return Card(
             Portrait(id), () => Now(() => Texts["traveller.title", PersonWords.Name(World, Texts, id)]), () => Now(() => GrowthWords.Passer(World, Texts, id).Words),
-            Live(Style.Paragraph("", Wide, 14, Style.SoftInk), () => Now(() => GrowthWords.Passer(World, Texts, id).Help)));
+            Live(Style.Paragraph("", Wide, Style.Body, Style.SoftInk), () => Now(() => GrowthWords.Passer(World, Texts, id).Help)));
     }
 
     // Their house has their picture and their word.

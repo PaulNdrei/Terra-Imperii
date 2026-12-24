@@ -10,6 +10,10 @@ internal sealed partial class CreditList : VBoxContainer
     private const float UseWidth = 310;
     private const float SourceWidth = 370;
     private const int Gap = 18;
+
+    /// <summary>The width of the list.</summary>
+    public const float Whole = UseWidth + Gap + SourceWidth;
+
     private readonly Texts _texts;
 
     public CreditList()
@@ -33,7 +37,7 @@ internal sealed partial class CreditList : VBoxContainer
             }
             if (group.HasNote)
             {
-                var note = Style.Paragraph(texts[$"credits.{group.Id}.note"], UseWidth + Gap + SourceWidth, Style.Small, Style.SoftInk);
+                var note = Style.Paragraph(texts[$"credits.{group.Id}.note"], Whole, Style.Small, Style.SoftInk);
                 note.HorizontalAlignment = HorizontalAlignment.Center;
                 AddChild(note);
             }

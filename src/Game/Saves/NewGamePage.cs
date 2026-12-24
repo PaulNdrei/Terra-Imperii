@@ -18,19 +18,16 @@ internal abstract partial class MenuLayer
     // The page is wide, and it leaves the city visible around it. The map takes the room that the other parts leave.
     private const float WidestPage = 1330;
     private const float HighestPage = 700;
-    private const float AroundPage = 12;
     private const float SmallestMap = 320;
     private const float LargestMap = 600;
     private const float SmallestSide = 340;
-    private const float TitleHeight = 58;
     private const float RoomForHelp = 540;
     private const int LandGap = 4;
     private const float AboutLine = 24;
 
     protected void ShowNew()
     {
-        ShowTitle(false);
-        var room = _all.Size - (Vector2.One * 2 * (AroundPage + PageMargin));
+        var room = PageRoom;
         var (wide, high) = (Mathf.Min(room.X, WidestPage), Mathf.Min(room.Y, HighestPage) - TitleHeight);
         var side = Mathf.Clamp(Mathf.Min(high, wide - LandCard.Width - SmallestSide - (2 * Style.Wide)), SmallestMap, LargestMap);
 
@@ -61,30 +58,35 @@ internal abstract partial class MenuLayer
         };
 
         var name = Style.Text("", high > RoomForHelp ? Style.Page : Style.Head, Style.Ink, true);
-        var about = Style.Paragraph("", words, Style.Lead);
+        var about = Style.Sentence("", words, Style.Lead);
         about.CustomMinimumSize = new(words, 2 * AboutLine);
         var facts = new LandFacts(Texts, words);
         var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", Style.Name);
         var ofNumber = Style.Row(12, Middle(Style.Text(Texts["menu.map"], Style.Lead)), number, other);
-        var help = Style.Paragraph("", words, Style.Small, Style.SoftInk);
+        var help = Style.Sentence("", words, Style.Small, Style.SoftInk);
         List<SetupRow> rows = [.. setup.Choices.Where(choice => choice.Part != SetupPart.Map).Select(choice => new SetupRow(setup, choice, Texts, words, high > RoomForHelp))];
         SetupRow[] Rows(SetupPart part) => [.. rows.Where(row => setup.Choices.Single(choice => choice.Key == row.Key).Part == part)];
 
         var behind = Style.Column(8, [.. Rows(SetupPart.More), help]);
         behind.Visible = false;
         StoneButton more = null!;
-        more = new("setup.more", Texts["setup.more"], () => (behind.Visible, more.Text) = (!behind.Visible, Texts[behind.Visible ? "setup.more" : "setup.less"]), Style.Name, ButtonKind.Quiet) { IsFlush = true };
+        more = new("setup.more", Texts["setup.more"], () =>
+        {
+            behind.Visible = !behind.Visible;
+            (more.Text, more.Sign) = (Texts[behind.Visible ? "setup.less" : "setup.more"], behind.Visible ? Sign.Less : Sign.More);
+        }, Style.Name, ButtonKind.Quiet)
+        { IsFlush = true, Sign = Sign.More };
         more.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
 
         var begin = new StoneButton("menu.begin", Texts[NewWords.Begin], Start, Style.Head, true);
-        var back = new StoneButton("menu.back", Texts["menu.back"], () => Go(ShowFirst), Style.Part, ButtonKind.Quiet) { SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin, IsFlush = true };
 
         void Show()
         {
             var isNew = setup[GameSetup.Place] == GameSetup.NewLand;
             cards.ForEach(card => card.IsChosen = card.Place == setup[GameSetup.Place]);
-            (name.Text, about.Text) = (Texts[$"place.{setup[GameSetup.Place]}"], Texts[$"place.{setup[GameSetup.Place]}.help"]);
-            help.Text = Texts[isNew ? "menu.new.help" : "place.sources"];
+            name.Text = Texts[$"place.{setup[GameSetup.Place]}"];
+            Style.Say(about, Texts[$"place.{setup[GameSetup.Place]}.help"], words);
+            Style.Say(help, Texts[isNew ? "menu.new.help" : "place.sources"], words);
             ofNumber.Visible = isNew;
             facts.Show(map.Facts);
             map.Mine = ColorOf(setup[GameSetup.People]);
@@ -121,7 +123,7 @@ internal abstract partial class MenuLayer
         var choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), new PartLine(), more, behind]));
         var parts = Style.Row(
             Style.Wide,
-            Style.Column(Style.Near, lands, back),
+            Style.Column(Style.Near, lands, BackLink()),
             map,
             Style.Column(Style.Near, name, about, facts, ofNumber, choices, begin));
         parts.CustomMinimumSize = new(0, high);
@@ -147,19 +149,9 @@ internal abstract partial class MenuLayer
 
     private static LineEdit NumberField()
     {
-        var number = new LineEdit
-        {
-            Text = $"{(Session.Folder.Newest is null ? Session.FirstMap : Other())}",
-            MaxLength = 9,
-            Alignment = HorizontalAlignment.Center,
-            CustomMinimumSize = new(110, 0),
-        };
+        var number = Style.Field($"{(Session.Folder.Newest is null ? Session.FirstMap : Other())}", 9, 110);
+        number.Alignment = HorizontalAlignment.Center;
         number.SetMeta(RobotKey, "setup.number");
-        number.AddThemeFontSizeOverride("font_size", Style.Lead);
-        number.AddThemeColorOverride("font_color", Style.Ink);
-        number.AddThemeColorOverride("caret_color", Style.Ink);
-        number.AddThemeStyleboxOverride("normal", Style.Box(Style.Paper, Style.Line));
-        number.AddThemeStyleboxOverride("focus", Style.Box(new Color(1, 1, 1, 0), Style.BronzeDark, Style.Round, 2));
         number.TextChanged += text =>
         {
             var digits = string.Concat(text.Where(char.IsAsciiDigit));

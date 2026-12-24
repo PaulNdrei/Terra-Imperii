@@ -20,6 +20,7 @@ internal sealed partial class SetupRow : VBoxContainer
     private readonly GameSetup _setup = null!;
     private readonly SetupChoice _choice = null!;
     private readonly Texts _texts = null!;
+    private readonly float _width;
     private readonly Seal? _seal;
     private readonly StoneButton? _option;
     private readonly Label _whose = null!;
@@ -37,7 +38,7 @@ internal sealed partial class SetupRow : VBoxContainer
     /// <param name="hasHelp">The page has the room for a sentence about the option. Else it is only in the tip.</param>
     public SetupRow(GameSetup setup, SetupChoice choice, Texts texts, float width, bool hasHelp)
     {
-        (_setup, _choice, _texts) = (setup, choice, texts);
+        (_setup, _choice, _texts, _width) = (setup, choice, texts, width);
         Style.Quiet(this);
         AddThemeConstantOverride("separation", 2);
         AddChild(new PartLine());
@@ -80,12 +81,12 @@ internal sealed partial class SetupRow : VBoxContainer
         if (hasHelp)
         {
             // The sentence has always the same room, so the page never moves under the mouse.
-            _help = Style.Paragraph("", width, Style.Body, Style.SoftInk);
+            _help = Style.Sentence("", width, Style.Body, Style.SoftInk);
             _help.CustomMinimumSize = new(width, 46);
             AddChild(_help);
             return;
         }
-        TipLayer.For(_option ?? all, () => new(_only.Text, _setup.HelpOf(_choice, _texts)), true);
+        TipLayer.For(_option ?? all, () => new(_only.Text, _setup.HelpOf(_choice, _texts)));
     }
 
     /// <summary>The player chose another option.</summary>
@@ -109,7 +110,7 @@ internal sealed partial class SetupRow : VBoxContainer
         _whose.AddThemeColorOverride("font_color", problem is null ? Style.SoftInk : Style.Bad);
         if (_help is not null)
         {
-            _help.Text = _setup.HelpOf(_choice, _texts);
+            Style.Say(_help, _setup.HelpOf(_choice, _texts), _width);
         }
         if (_seal is not null)
         {

@@ -38,6 +38,20 @@ public sealed class CrownTests
         }
     }
 
+    [Theory]
+    [InlineData(nameof(TreeShape.Oak))]
+    [InlineData(nameof(TreeShape.Ash))]
+    public void The_large_faces_go_in_clumps_and_not_as_single_triangles(string shape)
+    {
+        // Detail 1 has fewer small leaves. A small leaf has five points with one end, and a large face has three.
+        var faces = TreeMeshes.Shape(Enum.Parse<TreeShape>(shape), 1).Ends.Where(end => end != default)
+            .GroupBy(end => end).Where(part => part.Count() == 3).Select(part => part.Key).ToList();
+        var pairs = from a in faces from b in faces where a != b select (Far: a.Place.DistanceTo(b.Place), Apart: Math.Abs(a.Moment - b.Moment));
+        var all = pairs.ToList();
+
+        Assert.True(all.Where(pair => pair.Far < 0.8f).Average(pair => pair.Apart) < all.Average(pair => pair.Apart) * 0.7f);
+    }
+
     [Fact]
     public void A_far_tree_and_a_green_tree_share_the_points_of_their_faces()
     {

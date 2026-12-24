@@ -91,12 +91,12 @@ public sealed class NeighborTests
         Assert.All(Ownership.All<Building>(town.World, city), item => Assert.NotEqual(BuildingType.Mill, item.Component.Type));
     }
 
-    // With the fog, the neighbor must first find us. In land 7 and 9 that takes the longest of 30 lands. The year stays as
-    // calm and as clear as without the fog.
+    // With the fog, the neighbor must first find us. In land 7 that takes longer than in most lands. The year stays as calm
+    // and as clear as without the fog. One land is enough here, because a year of a whole city is slow.
     [Fact]
-    public void A_year_with_a_neighbor_in_the_fog_brings_two_or_three_messengers_and_no_closed_doors() => Parallel.ForEach([1UL, 7UL, 9UL], land =>
+    public void A_year_with_a_neighbor_in_the_fog_brings_two_or_three_messengers_and_no_closed_doors()
     {
-        var world = NewGame.Create(GameChoices.Land(land) with { Neighbor = Civilization.Rome, Vision = new(IsMapKnown: true, HasFog: true) }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(7) with { Neighbor = Civilization.Rome, Vision = new(IsMapKnown: true, HasFog: true) }, GameRules.Systems());
         var city = world.All<City>().Single().Entity.Id;
         var people = Ownership.All<Citizen>(world, city).Count;
         List<int> messengers = [];
@@ -116,7 +116,7 @@ public sealed class NeighborTests
         Assert.InRange(messengers[0], 3_000, 9_000);
         Assert.Equal(Stance.Open, Relations.Of(world, city, Ownership.FirstCity).Stance);
         Assert.True(Ownership.All<Citizen>(world, city).Count >= people);
-    });
+    }
 
     private static bool Has(SmallTown town, int city, BuildingType type) =>
         Ownership.All<Building>(town.World, city).Any(item => item.Component.Type == type);

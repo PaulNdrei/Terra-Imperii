@@ -159,13 +159,13 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             high = Mathf.Max(high, floor);
         }
-        else if (doing is { Act.Target: > 0 } && motion != Move.Walk && world.TryGet<Position>(new(doing.Act.Target), out var target))
-        {
-            face = Metres(target) - place;
-        }
         else if (deed == Deed.Herd && motion != Move.Walk && world.TryGet<Terra.Sim.Herding.Flock>(new(doing!.Act.Target), out var flock))
         {
             face = Metres(flock.At) - place;
+        }
+        else if (doing is { Act.Target: > 0 } && motion != Move.Walk && world.TryGet<Position>(new(doing.Act.Target), out var target))
+        {
+            face = Metres(target) - place;
         }
 
         if (motion == Move.Idle && MessengerWords.IsWaiting(world, person.Id) && DoorAt(now) is { } door)

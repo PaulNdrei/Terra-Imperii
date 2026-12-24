@@ -55,7 +55,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             _shape = default;
             return;
         }
-        var shape = (_play.Selection.Version, items.Count == 1 ? $"{Kind.Of(World, items[0])}{MessengerWords.IsWaiting(World, items[0])}{Looks.IsWarm(World, items[0])}" : $"{Terra.Sim.Core.Clock.IsWinter(World.Now)}", Texts.Chosen);
+        var shape = (_play.Selection.Version, items.Count == 1 ? $"{Kind.Of(World, items[0])}{MessengerWords.IsWaiting(World, items[0])}{Looks.IsWarm(World, items[0])}" : string.Concat(items.Take(MostFaces).Select(id => Looks.IsWarm(World, id))), Texts.Chosen);
         if (shape != _shape)
         {
             _shape = shape;
@@ -146,7 +146,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         _live.Add(() =>
         {
             var workers = HireSystem.Workers(World, building);
-            var now = string.Join(',', workers.Select(worker => worker.Id));
+            var now = string.Join(',', workers.Select(worker => $"{worker.Id}{Looks.IsWarm(World, worker.Id)}"));
             if (now == before && row.GetChildCount() > 0)
             {
                 return;

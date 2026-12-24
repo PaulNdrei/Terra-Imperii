@@ -25,8 +25,9 @@ const small = [
   ...["carthage/house", "carthage/market"],
   ...["greece/house", "greece/stoa"],
   ...["kush/hut", "kush/house"],
+  ...["china/farm-home", "china/well"],
 ];
-const roomless = ["well", "egypt/well", "celts/well", "kush/hafir"];
+const roomless = ["well", "egypt/well", "celts/well", "kush/hafir", "china/well"];
 const withRooms = names.filter((name) => !roomless.includes(name));
 // The fire of a home can go out, so its flames are a part of their own.
 const withFlame = [
@@ -34,6 +35,7 @@ const withFlame = [
   ...["carthage/house", "carthage/mansion", "greece/house", "greece/porch-house"],
   ...["celts/house", "celts/hall"],
   ...["kush/hut", "kush/house"],
+  ...["china/farm-home", "china/courtyard-house"],
 ];
 const sleepers: Record<string, number> = {
   ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
@@ -42,6 +44,7 @@ const sleepers: Record<string, number> = {
   ...{ "greece/house": 2, "greece/porch-house": 3 },
   ...{ "celts/house": 2, "celts/hall": 3 },
   ...{ "kush/hut": 2, "kush/house": 2 },
+  ...{ "china/farm-home": 2, "china/courtyard-house": 3 },
 };
 
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
@@ -82,6 +85,13 @@ test("the first Greek set has its eight buildings", () => {
     ["bakery", "house", "oil-press", "porch-house", "pottery", "stoa", "store", "temple"].map(
       (name) => `greece/${name}`,
     ),
+  );
+});
+
+test("the first Chinese set has its eight buildings", () => {
+  const names = ["courtyard-house", "farm-home", "granary", "mountain-shrine", "paper-workshop"];
+  expect(all.filter((name) => name.startsWith("china/")).sort()).toEqual(
+    [...names, "silkworm-house", "steam-kitchen", "well"].map((name) => `china/${name}`),
   );
 });
 

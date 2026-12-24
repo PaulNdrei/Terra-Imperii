@@ -121,6 +121,11 @@ public sealed partial class Main : Node3D
         {
             AddChild(new AnimalDemo(land, center, animals, life.IsBuilt));
         }
+        if (Arguments.Value("fliers") is { } fliers)
+        {
+            var away = fliers.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+            AddChild(new Life.FlierDemo(land, center + new Vector2(away[0], away[1])));
+        }
         if (Arguments.Value("motion") is { } trip)
         {
             MotionCheck.StandStill(this, life);

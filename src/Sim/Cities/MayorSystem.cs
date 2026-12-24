@@ -65,6 +65,8 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             var beds = _buildings.Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
             var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Supply.Spare(world, city, Good.Wood) < Supply.Usual(world, city, Good.Wood) * mayor.LittleWood / 100;
             var isBusy = _buildings.Any(item => !Storage.IsReady(world, item.Entity));
+            // The training ground is a rule of the quarrel (`Raids`) and no skill, so it has no number in `Mayor`: without it,
+            // an old version could never send soldiers, and the versions would differ in danger and not in how they lead.
             // Each step is true when it gave an order. A city without wood dies, so a camp never waits for another site.
             _ = ((live == 0 || (isCold && live < 1 + (people / mayor.PeoplePerCamp)) || (!isBusy && live < 2 && Market.Sells(world, city, Good.Wood))) && Camp())
                 || isBusy

@@ -33,7 +33,7 @@ internal static class NeedRules
                     ? Refusal.HandsEmpty
                     : needs.Appetite(act.Good) > 0 && act.Amount > 0 ? Refusal.None : Refusal.NotReady;
             case Deed.Dress:
-                return world.Get<Hands>(person).Holds(Good.Clothes) == 0 ? Refusal.HandsEmpty
+                return !GoodKinds.Of(world.Get<Hands>(person).Load).IsWorn ? Refusal.HandsEmpty
                     : Garment.IsWarm(world, person) ? Refusal.NotReady : Refusal.None;
             case Deed.Drink when act.Target == 0:
                 return Springs.IsWater(world, at) ? Refusal.None : Refusal.NothingThere;
@@ -93,8 +93,9 @@ internal static class NeedRules
                 world.Set(person, needs with { Water = Needs.Full });
                 break;
             case Deed.Dress:
-                world.Set(person, world.Get<Hands>(person).With(Good.Clothes, -1));
-                GoodsLog.Use(world, Ownership.Of(world, person), Good.Clothes, 1);
+                var clothes = world.Get<Hands>(person);
+                world.Set(person, clothes.With(clothes.Load, -1));
+                GoodsLog.Use(world, Ownership.Of(world, person), clothes.Load, 1);
                 world.Set(person, new Garment(world.Now + Garment.Lasts));
                 break;
             case Deed.Kindle:

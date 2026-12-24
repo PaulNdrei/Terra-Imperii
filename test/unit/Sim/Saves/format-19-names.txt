@@ -126,16 +126,19 @@ record Terra.Sim.Citizens.Hands
 enum Terra.Sim.Citizens.Sex
   Female
   Male
+enum Terra.Sim.Citizens.Skill
+  Baking
+  Building
+  Farming
+  Fighting
+  Herding
+  Milling
+  None
+  Quarrying
+  Weaving
+  Woodcutting
 record Terra.Sim.Citizens.Skills
-  Baking Number
-  Building Number
-  Farming Number
-  Fighting Number
-  Herding Number
-  Milling Number
-  Quarrying Number
-  Weaving Number
-  Woodcutting Number
+  _practice Amounts Terra.Sim.Citizens.Skill
 enum Terra.Sim.Civilizations.Civilization
   Egypt
   Rome

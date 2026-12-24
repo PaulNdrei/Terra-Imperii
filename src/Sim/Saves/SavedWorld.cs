@@ -92,6 +92,30 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
         }
     }
 
+    /// <summary>Puts numbers that each had a field into one <see cref="ByNameAttribute"/> field. The names of both are the same.</summary>
+    public void GatherFields(string kind, string field, string names, string[] fields)
+    {
+        foreach (var known in Of(kind, false))
+        {
+            var list = Kinds.FirstOrDefault(other => other.Name == names);
+            if (list is null)
+            {
+                Kinds.Add(list = new(names, true));
+                Things.Add(list, []);
+            }
+            list.Fields.AddRange(fields.Except(list.Fields));
+            foreach (var thing in Things[known])
+            {
+                thing.Values.Add(new SavedAmounts([.. fields.Select(name => (new SavedName(list, Find(list, name)), (long)thing[name]!))]));
+            }
+            known.Fields.Add(field);
+        }
+        foreach (var old in fields)
+        {
+            DropField(kind, old);
+        }
+    }
+
     public void RenameField(string kind, string field, string name) => Rename(kind, false, field, name);
 
     /// <summary>Gives a value of an enum another name, in each record and in each list of amounts.</summary>

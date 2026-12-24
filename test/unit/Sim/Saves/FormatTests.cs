@@ -11,15 +11,15 @@ namespace Terra.Sim.Tests.Saves;
 public sealed class FormatTests
 {
     // Before this one, each new name had its own format. So the save with one thing of each kind has all names.
-    private const int FirstWithNames = 18;
+    private const int FirstWithNames = 19;
 
     // The rows of tables, and what a system works with inside one tick. No city has them, so they can change with no step.
     // Add a new record here only when it never comes into a world. The old files have some of these names, so none goes away.
     private static readonly string[] NeverSaved =
     [
-        "Terra.Sim.Buildings.BuildingKind", "Terra.Sim.Buildings.Recipe", "Terra.Sim.Citizens.Skill",
+        "Terra.Sim.Buildings.BuildingKind", "Terra.Sim.Buildings.Recipe",
         "Terra.Sim.Combat.FightSystem+Body", "Terra.Sim.Combat.Weapon", "Terra.Sim.Core.Entity", "Terra.Sim.Diplomacy.Forecast",
-        "Terra.Sim.Goods.GoodKind", "Terra.Sim.Homes.HomeKind",
+        "Terra.Sim.Homes.HomeKind",
     ];
 
     private static bool IsLocal => Environment.GetEnvironmentVariable("CI") is null;
@@ -34,10 +34,7 @@ public sealed class FormatTests
     {
         using var stream = new MemoryStream(Save($"format-{format}-kinds", format, OneOfEach));
         SaveFile.ReadHeader(stream);
-        var saved = SavedWorld.Of(SaveFile.Part(stream, (int)stream.Length));
-        saved.Stores.RemoveAll(store => NeverSaved.Contains(store.Things[0].Kind.Name));
-        saved.Kinds.RemoveAll(kind => NeverSaved.Contains(kind.Name));
-        return saved;
+        return SavedWorld.Of(SaveFile.Part(stream, (int)stream.Length));
     }
 
     // A step sees all names of the format before it. So it finds there each name that it wants, or the name is wrong.
@@ -60,6 +57,8 @@ public sealed class FormatTests
                     Assert.True(saved != olds[^1] || step != SaveSteps.All[format - 1] || saved.Unknown.Count == 0,
                         $"The step to format {format + 1} wants a name that format {format} does not have: {string.Join(", ", saved.Unknown)}");
                 }
+                saved.Stores.RemoveAll(store => NeverSaved.Contains(store.Things[0].Kind.Name));
+                saved.Kinds.RemoveAll(kind => NeverSaved.Contains(kind.Name));
                 Assert.Equal([], NameList.Problems(NameList.Of(saved), rules));
                 Assert.InRange(Opens(saved), 21, int.MaxValue);
             }

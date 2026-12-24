@@ -12,13 +12,18 @@ export function gameWords(item: Item, movie: string, script: string, language: s
   if (item.kind === "trailer") return [...words.slice(2), "--size=1920x1080", ...item.options];
   // An item for each language shows the panels. Any other one shows only the world.
   const panels = language === undefined ? ["--panels=no"] : [`--language=${language}`];
-  return [...words, `--robot=${script}`, ...panels, ...item.options];
+  const size = item.isMiddle === true ? ["--size=1920x1080"] : [];
+  return [...words, `--robot=${script}`, ...panels, ...size, ...item.options];
 }
 
+/** Two thirds of a large film are as sharp as a normal film, and the things in the middle are nearer. */
+const middle = "crop=1280:720";
+
 export function pictureWords(item: Item, from: string, at: number, to: string): string[] {
+  const size = `scale=${item.width}:-2:flags=lanczos`;
   return [
     ...["-ss", at.toFixed(3), "-i", from, "-frames:v", "1"],
-    ...["-vf", `scale=${item.width}:-2:flags=lanczos`],
+    ...["-vf", item.isMiddle === true ? `${middle},${size}` : size],
     ...["-c:v", "libwebp", "-quality", `${item.quality}`, "-compression_level", "6", to],
   ];
 }
@@ -37,7 +42,7 @@ export function loopWords(item: Item, movie: string, length: number, to: string)
   if (start < 0)
     throw new Error(`The game gave ${length.toFixed(1)} s for the loop ${item.name}. It is too short.`);
   const filter = [
-    `[0:v]scale=1280:720:flags=lanczos,fps=24,split[a][b]`,
+    `[0:v]${item.isMiddle === true ? middle : "scale=1280:720:flags=lanczos"},fps=24,split[a][b]`,
     `[a]trim=0:${fadeSeconds},setpts=PTS-STARTPTS[start]`,
     `[b]trim=${fadeSeconds}:${(seconds + fadeSeconds).toFixed(2)},setpts=PTS-STARTPTS[rest]`,
     `[rest][start]xfade=transition=fade:duration=${fadeSeconds}:offset=${(seconds - fadeSeconds).toFixed(2)},format=yuv420p[v]`,

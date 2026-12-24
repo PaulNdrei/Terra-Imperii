@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { showcase } from "../../../scripts/lib/showcase-list.ts";
 import { change, contrast } from "../../../scripts/lib/showcase-look.ts";
 import { refusal } from "../../../scripts/lib/showcase-publish.ts";
-import { loopWords, trailerWords } from "../../../scripts/lib/showcase-steps.ts";
+import { gameWords, loopWords, pictureWords, trailerWords } from "../../../scripts/lib/showcase-steps.ts";
 import { assetName, checksum, downloadMedia, writeChecksums } from "../../../scripts/lib/site-media.ts";
 
 test("a small noise is no change for the eye, and another picture is", () => {
@@ -27,6 +27,13 @@ test("a loop takes the end of the video, and refuses a video that is too short",
   expect(() => loopWords(loop, "game.avi", 5, "family.mp4")).toThrow("too short");
 });
 
+test("an entry of the middle films a larger picture and cuts it to the size of the page", () => {
+  const land = { ...showcase.find(({ name }) => name === "land")!, isMiddle: true };
+  expect(gameWords(land, "game.avi", "robot.txt", undefined)).toContain("--size=1920x1080");
+  expect(pictureWords(land, "game.avi", 3, "land.webp").join(" ")).toContain("crop=1280:720,scale=1280");
+  expect(loopWords(land, "game.avi", 20, "land.mp4").join(" ")).toContain("[0:v]crop=1280:720,fps");
+});
+
 test("the scenes of the trailer lie over the trip, and nobody sees the trip between two of them", () => {
   const trailer = showcase.find(({ kind }) => kind === "trailer")!;
   const scenes = [
@@ -42,7 +49,9 @@ test("the scenes of the trailer lie over the trip, and nobody sees the trip betw
   expect(filter.match(/fade=t=out/g)).toHaveLength(1);
   // The sound is the one of the trip.
   expect(words.join(" ")).toContain("-map 0:a");
-  expect(() => trailerWords(trailer, "trip.avi", "t.mp4", [{ ...scenes[0]!, length: 4 }])).toThrow("too short");
+  expect(() => trailerWords(trailer, "trip.avi", "t.mp4", [{ ...scenes[0]!, length: 4 }])).toThrow(
+    "too short",
+  );
 });
 
 test("only a clean copy of main can publish, after a sheet", () => {

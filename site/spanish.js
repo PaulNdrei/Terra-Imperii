@@ -22,27 +22,28 @@ window.spanish = {
     "Haz clic en cualquiera y síguelo. Cada habitante tiene nombre, edad, cara, cuerpo y un oficio que mejora con la práctica.",
   "body.title": "Vive como uno más",
   "body.text":
-    "Elige a alguien, baja del cielo y mira el pueblo con sus ojos. Pasea por tus calles, lleva un tronco al almacén y crúzate con tus vecinos.",
+    "Elige a alguien, baja del cielo y mira el mundo con sus ojos. Pasea por tus calles, lleva un tronco al almacén o cruza el puente que hicieron tus vecinos.",
   "body.alt":
-    "Una persona con un tronco al hombro camina entre dos cabañas, por una calle de piedra que lleva al almacén",
+    "Una persona cruza un puente de madera con barandilla, hacia las cabañas que hay bajo los árboles de la otra orilla",
   "family.title": "Una familia junto al fuego",
   "family.text":
     "La gente vive junta, tiene hijos y se hace mayor. Pasa hambre, sed, sueño y frío, así que una noche de invierno pide fuego y leña suficiente.",
   "family.alt":
-    "Una cabaña con el tejado abierto en una noche de invierno. Una familia duerme alrededor del fuego y fuera hay nieve.",
+    "Una cabaña con el tejado abierto en una noche de invierno. Dos personas duermen, las demás están sentadas cerca del fuego y fuera hay nieve.",
   "market.title": "Después del trabajo, la gente vive",
   "market.text":
     "En su tiempo libre, la gente va al mercado, reza en el templo o charla junto al pozo, y los niños juegan. Ir al mercado o al templo la hace más feliz, así que un mercado cerca de las casas vale su sitio.",
   "market.alt":
     "Un mercado con cuatro toldos de rayas. La gente está junto a las mesas con pan, jarras y telas, y otros van y vienen.",
-  "carry.title": "Alguien lleva cada piedra",
-  "carry.text":
-    "Nada aparece por arte de magia. Si un muro necesita diez piedras, alguien camina con diez piedras, y después alguien levanta el muro.",
-  "carry.alt": "Varias personas llevan troncos y piedras a una obra y levantan los muros",
+  "bridge.title": "Alguien lleva cada tronco",
+  "bridge.text":
+    "Nada aparece por arte de magia. Para hacer un puente, tu gente lleva cada tronco al río, lo pone de pie en el agua y lo clava a golpes. Después, el primer porteador cruza a la otra orilla.",
+  "bridge.alt":
+    "Un hombre está en la punta de un puente de madera a medio hacer, pone un tronco largo de pie en el río y lo clava",
   "day.title": "Días, noches y estaciones",
   "day.text":
     "La niebla se va, las sombras giran y las lámparas se encienden al anochecer. Cada estación cambia la tierra y el trabajo.",
-  "day.alt": "La misma aldea del amanecer a la noche. Las sombras giran y las lámparas se encienden.",
+  "day.alt": "El mismo pueblo del amanecer a la noche. Las sombras giran y las lámparas se encienden.",
   "together.title": "Jugar juntos",
   "together.text":
     "Abre tu ciudad a la red de casa y pueden entrar hasta tres amigos. Todos la construís y cuidáis de las mismas personas.",
@@ -60,12 +61,12 @@ window.spanish = {
   "canal.text":
     "Cada tierra tiene su propia lluvia, y algunos años son secos. Arrastra una línea desde el río hasta tu campo, y tu gente cava el canal. La tierra seca se vuelve verde a su lado.",
   "canal.alt":
-    "Un canal de agua azul va de un río ancho a un campo arado. El suelo cerca del agua es verde, y detrás de las chozas es seco y pálido.",
+    "Un canal va del río a un campo arado y a una aldea pequeña junto al mar. El suelo cerca del agua es verde, y el de detrás es seco y pálido.",
   "explore.title": "Dibuja tu propio mapa",
   "explore.text":
     "Empieza con un mapa vacío y tu gente lo dibujará por donde camine. Con niebla de guerra, solo ves a los demás donde mira tu gente. La ciudad que encontraste queda en tu memoria como la viste por última vez.",
   "explore.alt":
-    "Un pueblo pequeño sobre tierra verde. A su alrededor, el mapa todavía es papel vacío de bordes suaves.",
+    "Un pueblo con un río sobre tierra verde. A su alrededor, el mapa todavía es papel vacío de bordes suaves.",
   "visitor.title": "Alguien llama a la puerta",
   "visitor.text":
     "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",
@@ -74,12 +75,13 @@ window.spanish = {
   "flock.title": "De la oveja a la capa",
   "flock.text":
     "Un pastor lleva el rebaño a la hierba fresca y lo trae a casa antes de la noche. En primavera las ovejas dan su lana, y con ella se teje ropa de abrigo. En invierno ves quién lleva ya una capa.",
-  "flock.alt": "Un pastor guía doce ovejas blancas por la hierba, junto al pueblo.",
+  "flock.alt":
+    "Un pastor vigila las ovejas blancas en la hierba, junto al pueblo. Detrás están el templo y los campos de trigo maduro.",
   "wish.title": "Siempre hay un próximo deseo",
   "wish.text":
     "Cuando tu ciudad tiene pan y un hogar cálido para todos, su gente te cuenta lo que sueña: un pozo, un mercado, una casa mejor. Sigue un deseo o ninguno. Cuando se cumple, lo celebran.",
   "wish.alt":
-    "Una ciudad junto a un río. Un panel dice que a una mujer le gustaría tener un mercado cerca de casa, con una barra de progreso y dos botones: enséñame y otros deseos.",
+    "Un pueblo junto a un río. Un panel dice que una mujer y sus vecinos llevan el agua desde lejos y desean un pozo cerca de casa, con dos botones: enséñame y otros deseos.",
   "achievements.title": "Gana a tu manera",
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",

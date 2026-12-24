@@ -126,6 +126,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "glide":
                 await Glide(Ground(words[1]), Number(words[2]), Number(words[3]), Number(words[4]), Number(words[5]));
                 break;
+            case "roofs":
+                // `roofs closed` keeps every roof for a film from near, as the trip of the benchmark does. `roofs open` ends it.
+                play.City.OnlyOpen = words[1] == "closed" ? 0 : null;
+                break;
             case "speed":
                 // Only the robot is so fast. It saves time in a test.
                 play.Clock.Speed = (int)Number(words[1]);

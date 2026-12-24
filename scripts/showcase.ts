@@ -30,7 +30,7 @@ const project = join(root, "src", "Game");
 const results = join(root, "captures", "showcase");
 const mostSeconds = 1800;
 const leastContrast = 8;
-const posterOfTrailer = 41.5; // seconds: the town at dusk
+const posterOfTrailer = 46; // seconds: the town at dusk
 // Two runs of the same game are almost equal. A new mist changes about 9 of 100 points, so the limit is far below that.
 const leastChange = 0.02;
 
@@ -96,7 +96,12 @@ function film(item: Item, language?: string): string {
 /** The games of the short scenes in the trailer. They have the size of the trip. */
 function filmScenes(item: Item): FilmedScene[] {
   return (item.scenes ?? []).map(({ at, seconds, options, steps }, i) => {
-    const file = film({ ...item, ...{ name: `${item.name}-${i}`, kind: "loop" }, options: ["--size=1920x1080", ...options], steps });
+    const file = film({
+      ...item,
+      ...{ name: `${item.name}-${i}`, kind: "loop" },
+      options: ["--size=1920x1080", ...options],
+      steps,
+    });
     return { file, length: secondsOf(file), at, seconds };
   });
 }

@@ -47,6 +47,8 @@ One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` wi
 
 `Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. The paths of all cities are in it, and no screen draws the fog yet. The one that will must also hide the paths that the city never saw.
 
+`Sim/Herding` knows only the place of a flock and its wool. `Play/Herding` makes twelve sheep from it: they follow the trail of the shepherd, go through the gate one after another, and keep out of walls, fields and water. No rule reads them and no save has them. `Game/Life/FlockView` draws them. `Pen` has the plan of `art/buildings/sheepfold.py` in numbers: change them together.
+
 ## Combat
 
 `Sim/Combat` has the rules of a fight. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
@@ -102,15 +104,15 @@ To add a choice:
 
 ## Add a good
 
-No test finds a forgotten place that has a star (\*). To see all places, search for `Good.Bread`.
+The rules read a good from its row, and a test names each place that is missing. A rule about one special thing still names it, such as the fire and its wood.
 
-1. `Sim/Goods/Good.cs`: the name, its row, and the number of goods \*.
-2. A good that homes keep: `Sim/Homes/Pantry.cs` and `Sim/Homes/HomeSystem.cs` \*. Food also: `Sim/Living/Needs.cs`, `Sim/Living/NeedPlan.cs`, `Sim/Moods/MoodSystem.cs` and `Play/Direct/BodyWork.cs` \*.
-3. `Sim/Saves/SaveSteps.cs`: a new format. Read `src/Sim/AGENTS.md`.
-4. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`. For food, also `HomeWords.cs` and `Game/Interface/HomePanel.cs` \*.
-5. `Game/Goods`: `GoodMeshes.cs` (the form), `Stacks.cs` (the pile) and `StockPlaces.cs` (its place in each model of a building) \*.
-6. `Game/Play/Motions.cs`: how a person carries it \*. `Game/Interface/IconStudio.cs`: its picture in the panels \*.
-7. A good that grows in a field: the code of the harvest knows only grain today. Search for `Good.Grain` in `Sim/Work` and `Sim/Actions`.
+1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the weight, the price, how much it feeds, the mood of the meal, how homes keep it, which peoples grow it, and if people wear it or fight with it. A meal with a new mood needs a `MoodCause` in `Sim/Moods/Mood.cs` and its `mood.*` words. A weapon needs its numbers in `Sim/Combat/Weapons.cs`. `test/unit/Goods` adds such a row and plays with it.
+2. `Sim/Saves/SaveSteps.cs`: an empty step. Read `src/Sim/AGENTS.md`.
+3. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`, and `life.chart.*` for food. A people can have another word, such as `good.Bread@Egypt`.
+4. `Game/Goods/GoodLooks.cs`: its row, with the form, the pile, the load of a person, the sound and the picture of the buttons. A people can have its own row.
+5. `Game/Goods/StockPlaces.cs`: its forms, and its place in each model that keeps it.
+
+A people whose crop is not grain also needs its own words for the sentences that name grain, such as `about.Farm@Egypt`. `CivilizationKinds.CropWords` lists them, and each missing one is a gap of that people. Its field still looks like grain, because `Game/Farms/FieldView.cs` and `crop.gdshader` have only one form. It also needs its own way to bread. The mill takes only grain (`Sim/Buildings/BuildingKinds.cs`).
 
 ## Add a civilization
 
@@ -141,7 +143,7 @@ What the parts do:
 
 To see all places, search for `BuildingType.Bakery`.
 
-1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A workplace that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. A new skill needs a step with work in the saves. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
+1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A workplace that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. A new skill needs only an empty step in the saves. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
 2. `Sim/Saves/SaveSteps.cs`: a new format.
 3. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
 4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.

@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Goods;
 using Terra.Game.People;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
@@ -11,6 +12,7 @@ using Terra.Play.Work;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -177,6 +179,10 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         {
             high = Mathf.Max(high, floor);
         }
+        else if (deed == Deed.Herd && motion != Move.Walk && world.TryGet<Terra.Sim.Herding.Flock>(new(doing!.Act.Target), out var flock))
+        {
+            face = Metres(flock.At) - place;
+        }
         else if (doing is { Act.Target: > 0 } && motion != Move.Walk && world.TryGet<Position>(new(doing.Act.Target), out var target))
         {
             face = Metres(target) - place;
@@ -253,23 +259,13 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         // A drink has no jar, and the bread of a meal is in the right hand. A log goes from the arms into the fire.
         var load = deed is Deed.Eat or Deed.Drink ? Load.None
             : deed == Deed.Kindle ? Load.Log
-            : Motions.LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
+            : Motions.LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load, Culture.OfThing(world, person));
         float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
             person.Id, new(place.X, body.High.Value, place.Y), body.Direction, clothes,
             motion == Move.Ready ? Held.MotionOf(pose!.Value.Move) : motion, motion == Move.Ready ? pose!.Value.Progress : progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion), motion == Move.Sow ? Load.Basket : load, Held.LeftOf(world, person, hands));
-    }
-
-    private Look LookOf(Entity person, Citizen citizen, ShownBody body)
-    {
-        var age = Terra.Sim.Citizens.Body.Age(citizen, clock.Shown.Now);
-        if (body.Look is null || body.Age != age)
-        {
-            (body.Age, body.Look) = (age, Looks.Of(clock.Shown, person.Id, citizen.Sex == Sex.Male, age));
-        }
-        return body.Look;
     }
 
     private void Advance(Entity person, ShownBody body, Move motion, float pace, float step, float? turned, Vector3 place, bool isAtEyes)

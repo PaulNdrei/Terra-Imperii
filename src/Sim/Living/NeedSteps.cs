@@ -58,12 +58,12 @@ internal static class NeedSteps
 
     private static Act? Dress(World world, Ways ways, Entity person, Errand errand)
     {
-        if (world.Get<Hands>(person).Holds(Good.Clothes) > 0)
+        if (GoodKinds.Of(world.Get<Hands>(person).Load).IsWorn)
         {
             return Garment.IsWarm(world, person) ? null : new Act(Deed.Dress);
         }
         var from = new Entity(errand.From);
-        return errand.From == 0 ? null : ErrandSteps.GoTo(world, ways, person, from) ?? Act.Take(from, Good.Clothes, 1);
+        return errand.From == 0 ? null : ErrandSteps.GoTo(world, ways, person, from) ?? Act.Take(from, errand.Good, 1);
     }
 
     private static Act? Drink(World world, Ways ways, Springs springs, Entity person, Errand errand)

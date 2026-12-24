@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.People;
 using Terra.Play.Fights;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 
 namespace Terra.Game.Play;
@@ -33,6 +34,18 @@ internal sealed partial class PeopleView
         var (world, motion, hands) = (clock.Shown, Held.MotionOf(pose.Move), clock.Shown.Get<Hands>(person));
         return new(
             person.Id, new(place.X + body.Shift.X, body.High.Value, place.Y + body.Shift.Y), body.Direction, LookOf(person, citizen, body), motion, pose.Progress,
-            Motions.ToolOf(world, person, motion), motion == Move.Run ? Motions.LoadOf(hands.Load) : Load.None, Held.LeftOf(world, person, hands), pose.Slip);
+            Motions.ToolOf(world, person, motion), motion == Move.Run ? Motions.LoadOf(hands.Load, Culture.OfThing(world, person)) : Load.None, Held.LeftOf(world, person, hands), pose.Slip);
+    }
+
+    // People and fighters look the same, so both parts of this class ask here.
+    private Look LookOf(Entity person, Citizen citizen, ShownBody body)
+    {
+        var world = clock.Shown;
+        var wants = (Age: Terra.Sim.Citizens.Body.Age(citizen, world.Now), IsWarm: Looks.IsWarm(world, person.Id));
+        if (body.Look is null || body.Seen != wants)
+        {
+            (body.Seen, body.Look) = (wants, Looks.Of(world, person.Id, citizen.Sex == Sex.Male, wants.Age, wants.IsWarm));
+        }
+        return body.Look;
     }
 }

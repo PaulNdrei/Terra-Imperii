@@ -56,7 +56,7 @@ public sealed class WarTests
             }
         }
         Assert.True(hits > 100);
-        Assert.Contains(host.World.All<Skills>(), item => item.Component.Fighting > 0);
+        Assert.Contains(host.World.All<Skills>(), item => item.Component.Practice(Skill.Fighting) > 0);
         Assert.NotEmpty(host.World.All<Wound>());
         Assert.InRange(Table.CountEqual(host, guest), 60, 75);
         Assert.Null(((Guest)guest.Party).TakeDifference());

@@ -365,7 +365,7 @@ public sealed class RaidTests
         for (var i = 0; i < 8; i++)
         {
             var person = _town.Settler(24, 50 + i);
-            World.Set(person, Skills.None with { Fighting = 20_000 });
+            World.Set(person, Skills.None.After(Skill.Fighting, 20_000));
             _town.Order(new StartDuty(person.Id, DutyKind.Defend, 0, new([new(24, 53)])));
         }
         _town.Until(() => Wars.IsOn(World, 0, _city), 4 * Day);

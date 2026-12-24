@@ -61,6 +61,10 @@ window.spanish = {
     "Cuando una disputa acaba en pelea, antes te avisa un mensajero. Llama a tu gente y dirígela, o toma tú la espada. También puedes ceder, y los soldados se van a casa.",
   "defend.alt":
     "Dos personas luchan con espadas y escudos junto al pueblo. Una ataca y la otra levanta el escudo.",
+  "flock.title": "De la oveja a la capa",
+  "flock.text":
+    "Un pastor lleva el rebaño a la hierba fresca y lo trae a casa antes de la noche. En primavera las ovejas dan su lana, y con ella se teje ropa de abrigo. En invierno ves quién lleva ya una capa.",
+  "flock.alt": "Un pastor guía doce ovejas blancas por la hierba, junto al pueblo.",
   "achievements.title": "Gana a tu manera",
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",

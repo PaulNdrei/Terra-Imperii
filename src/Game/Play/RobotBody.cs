@@ -208,6 +208,8 @@ internal sealed partial class Robot
         return new(middle.X / 1000f, middle.Z / 1000f);
     }
 
+    private Vector2 Flock() => play.World.All<Sim.Herding.Flock>()[0].Component.At is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
+
     private Vector2 Deer() =>
         GetTree().Root.FindChildren("*", owned: false).OfType<Life.Grazers>().Select(group => group.DeerHome).FirstOrDefault(at => at is not null)
         ?? throw new InvalidOperationException("No deer came.");

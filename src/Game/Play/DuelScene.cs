@@ -66,7 +66,7 @@ internal sealed partial class DuelScene(GameClock clock, LandView land) : Node
             world.Set(person, middle with { X = middle.X + x });
             world.Set(person, new Citizen(Sex.Male, world.Now - (25 * Terra.Sim.Core.Calendar.TicksPerYear), 100, 100, 100));
             world.Set(person, held);
-            world.Set(person, Skills.None with { Fighting = 6_000 });
+            world.Set(person, Skills.None.After(Skill.Fighting, 6_000));
             world.Set(person, Needs.Fresh with { Health = health });
             world.Set(person, new Controlled());
             if (city != Ownership.FirstCity)

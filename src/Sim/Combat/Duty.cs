@@ -280,10 +280,8 @@ internal static class Duties
             {
                 continue;
             }
-            var found = hands.Weapon == Good.None
-                ? (stock.Held[Good.Spear] > 0 ? Good.Spear : stock.Held[Good.Sword] > 0 ? Good.Sword : stock.Held[Good.Sling] > 0 ? Good.Sling : Good.None)
-                : Good.None;
-            found = found == Good.None && !hands.HasShield && stock.Held[Good.Shield] > 0 ? Good.Shield : found;
+            var found = hands.Weapon == Good.None ? GoodKinds.Weapons.FirstOrDefault(arm => stock.Held[arm] > 0) : Good.None;
+            found = found == Good.None && !hands.HasShield ? GoodKinds.Shields.FirstOrDefault(arm => stock.Held[arm] > 0) : found;
             if (found != Good.None && ways.Distance(world, at, Reach.Goal(world, ground)) is var way && way < nearest)
             {
                 (best, nearest, good) = (ground, way, found);
@@ -294,7 +292,7 @@ internal static class Duties
             return null;
         }
         // The tool leaves the hand for the shield, and the workers find it on the ground.
-        return good == Good.Shield && hands.HasTool ? Act.Drop(Good.Tool, 1)
+        return GoodKinds.IsShield(good) && hands.HasTool ? Act.Drop(Good.Tool, 1)
             : ErrandSteps.GoTo(world, ways, person, best) ?? Act.Take(best, good, 1);
     }
 }

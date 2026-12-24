@@ -44,7 +44,7 @@ internal static partial class Demo
         }
         foreach (var (person, _) in rules.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, rules.Now)).Take(soldiers))
         {
-            rules.Set(person, Skills.None with { Fighting = Practice });
+            rules.Set(person, Skills.None.After(Skill.Fighting, Practice));
         }
         var wrong = rules.Create();
         rules.Set(wrong, new Grievance(neighbor, Ownership.FirstCity, GrievanceCause.Violence, Zone.Center, 0, Ownership.Middle(rules, neighbor), 60, Talks.Refused, rules.Now));

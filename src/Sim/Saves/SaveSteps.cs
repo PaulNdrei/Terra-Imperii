@@ -87,7 +87,17 @@ internal static class SaveSteps
             }
         },
 
-        // 18: soldiers of a neighbor who come, and the words before it. An old city has none.
+        // 18: the practice of a person is one list by name, so a new trade needs only an empty step.
+        // The row of a good is a table of the rules and never a part of a city, so the saves forget its name.
+        saved =>
+        {
+            saved.GatherFields(
+                "Terra.Sim.Citizens.Skills", "_practice", "Terra.Sim.Citizens.Skill",
+                ["Woodcutting", "Quarrying", "Farming", "Milling", "Baking", "Building", "Fighting", "Herding", "Weaving"]);
+            saved.Drop("Terra.Sim.Goods.GoodKind");
+        },
+
+        // 19: soldiers of a neighbor who come, and the words before it. An old city has none.
         saved =>
         {
             const string Weapon = "Terra.Sim.Combat.Weapon";

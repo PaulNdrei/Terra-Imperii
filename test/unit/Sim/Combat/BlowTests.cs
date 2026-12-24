@@ -31,6 +31,11 @@ public sealed class BlowTests
         Assert.True(World.Get<Position>(me).X < 61_200);
     }
 
+    // Else a new weapon would hit like a fist.
+    [Fact]
+    public void Each_weapon_has_its_own_row() =>
+        Assert.Equal(GoodKinds.Weapons.Length, GoodKinds.Weapons.Select(arm => Weapons.Of(Hands.Empty.With(arm, 1))).Append(Weapons.Of(Hands.Empty)).Distinct().Count() - 1);
+
     [Fact]
     public void A_blow_hurts_at_its_moment_and_nobody_can_stop_in_the_middle_of_it()
     {

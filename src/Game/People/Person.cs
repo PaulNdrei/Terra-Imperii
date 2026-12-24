@@ -113,7 +113,7 @@ internal sealed class Person
     public bool IsOnShoulder => OnShoulder && _clip.Kind is ("CarryShoulder" or "HoldShoulder");
 
     /// <summary>People carry this load on the shoulder.</summary>
-    public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora;
+    public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora or Load.LongOnShoulder;
 
     /// <summary>The next tick of the rules.</summary>
     public void Next(PersonView view)

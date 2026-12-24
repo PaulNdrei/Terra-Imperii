@@ -52,6 +52,12 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     /// <summary>False while the letters mean something else, such as the buildings of a menu. The arrows always work.</summary>
     public bool HasLetters { get; set; } = true;
 
+    /// <summary>
+    /// The game leads the camera, such as in the start menu or on a trip. Then no key and no wheel moves it. A new city has a
+    /// new camera, so the player has it back there.
+    /// </summary>
+    public bool IsLed { get; private set; }
+
     private readonly Camera3D _camera = new() { Fov = 42, Near = 0.2f, Far = 9000 };
     private Vector2 _focus = new(start.X, start.Z);
     private float _zoom = start.Zoom;
@@ -59,6 +65,9 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     private float _tilt = start.Tilt;
     private Vector3 _shownFocus;
     private Vector3 _shownView;
+
+    /// <summary>What the picture shows now. It follows <see cref="View"/> a little later.</summary>
+    internal CameraView Shown => new(_shownFocus.X, _shownFocus.Z, Mathf.Exp(_shownView.Z), _shownView.X, _shownView.Y);
 
     /// <summary>Where the player looks now.</summary>
     public CameraView View => new(_focus.X, _focus.Y, _zoom, _turn, _tilt);
@@ -76,6 +85,10 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (IsLed)
+        {
+            return;
+        }
         switch (@event)
         {
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }:
@@ -98,16 +111,32 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
             return;
         }
         var step = (float)delta;
+        if (!IsLed)
+        {
+            Steer(step);
+        }
+        var blend = 1 - Mathf.Exp(-Snap * step);
+        _shownFocus = _shownFocus.Lerp(Focus, blend);
+        _shownView = _shownView.Lerp(Angles, blend);
+        Place();
+    }
+
+    // Asks for the keys that are down, so no menu can keep them away.
+    private void Steer(float step)
+    {
         var letters = HasLetters ? 1 : 0;
         var side = Mathf.Clamp((letters * Keyboard.Axis(KeyActions.CameraRight, KeyActions.CameraLeft)) + Keyboard.Arrows.X, -1, 1);
         var back = Mathf.Clamp((letters * Keyboard.Axis(KeyActions.CameraBack, KeyActions.CameraAhead)) + Keyboard.Arrows.Y, -1, 1);
         _turn += letters * Keyboard.Axis(KeyActions.TurnRight, KeyActions.TurnLeft) * 1.8f * step;
         var move = new Vector3(side, 0, back).Rotated(Vector3.Up, _turn) * _zoom * 0.9f * step;
         _focus = (_focus + new Vector2(move.X, move.Z)).Clamp(Vector2.Zero, Vector2.One * land.MapSize);
-        var blend = 1 - Mathf.Exp(-Snap * step);
-        _shownFocus = _shownFocus.Lerp(Focus, blend);
-        _shownView = _shownView.Lerp(Angles, blend);
-        Place();
+    }
+
+    /// <summary>The game goes to a view, softly, and takes the camera from the player.</summary>
+    public void Lead(CameraView view)
+    {
+        IsLed = true;
+        Show(view);
     }
 
     /// <summary>Goes to a view, softly.</summary>

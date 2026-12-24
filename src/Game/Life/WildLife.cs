@@ -53,7 +53,7 @@ public sealed partial class WildLife(LandView land, DayLight day, int? start = n
     public override void _Ready()
     {
         _birds = new TreeBirds(_around);
-        _grazers = [new Grazers(_around, Grazers.Deer), new Grazers(_around, Grazers.Rabbits)];
+        _grazers = [new Grazers(_around, HerdKind.Deer), new Grazers(_around, HerdKind.Rabbits)];
         AddChild(_birds);
         AddChild(new Gulls(_around));
         AddChild(new Jumpers(_around));

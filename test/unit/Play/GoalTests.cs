@@ -28,6 +28,19 @@ public sealed class GoalTests
         Assert.Equal(("Mill", null), Next());
     }
 
+    // More homes would take the logs and the hands of the quarry, and nothing goes on without its stone.
+    [Fact]
+    public void After_the_food_the_goals_wait_for_the_quarry()
+    {
+        _town.Building(BuildingType.Well, 4, 4);
+        _town.Building(BuildingType.Mill, 4, 12);
+        _town.Building(BuildingType.Bakery, 4, 20);
+        var quarry = _town.Site(BuildingType.Quarry, 40, 40);
+        Assert.Equal(("Quarry", null), Next());
+        World.Remove<Site>(quarry);
+        Assert.Equal(("Store", "Quarry"), Next());
+    }
+
     [Fact]
     public void A_goal_that_waits_for_stone_lets_the_next_one_come()
     {

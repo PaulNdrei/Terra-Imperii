@@ -102,9 +102,15 @@ public static class Goals
     {
         var goal = Steps(world)[step];
         var sites = world.Ours<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
-        if (sites.Length == 0 || goal.Name == Quarry.Name)
+        if (sites.Length == 0)
         {
-            return sites.Length > 0;
+            return false;
+        }
+        if (goal.Name == Quarry.Name)
+        {
+            // The stone of the start pays for the food only. More homes would take the logs and the hands of the quarry.
+            var chain = Culture.PeopleOf(world).FoodChain;
+            return Steps(world).Any(other => other.Types.Any(chain.Contains) && Ready(world, other) < other.Count);
         }
         var there = SiteWords.There(world);
         return sites.All(item => SiteWords.Lacks(world, item.Entity, there)[Good.Stone] > 0);

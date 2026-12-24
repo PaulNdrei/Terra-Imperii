@@ -22,8 +22,9 @@ internal static class NeighborSite
     private const int SoilWorth = 60;
 
     /// <summary>
-    /// The sum of the fertility of the free cells around the village. The poorest neighbor of 1,500 lands has 61,000 and
-    /// grows to a small town. With much less, its fields have no room between the buildings.
+    /// The sum of the fertility of the free cells around the village. The poorest neighbor of 1,500 lands has 59,000 and
+    /// grows to a small town. With much less, its fields have no room between the buildings. It does not count the rain, so
+    /// a new dry map needs a look at the place of its neighbor.
     /// </summary>
     private const int LeastSoil = 50_000;
     private const int FarField = 44;

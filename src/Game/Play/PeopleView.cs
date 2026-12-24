@@ -127,7 +127,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var motion = pace > 0.05f ? Move.Walk : seat is null ? Motions.Of(deed, Motions.HasNoAxe(clock.Shown, person.Id)) : deed == Deed.Eat ? Move.Eat : Move.Sit;
 
         var feast = led is null && home is null && motion is not (Move.Walk or Move.Sleep) ? Feast.From(now) : null;
-        motion = feast is null ? motion : Move.Cheer;
         if (motion != Move.Hammer)
         {
             _strokes.Leave(person.Id);
@@ -169,7 +168,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             face = Metres(target) - place;
         }
 
-        face = feast ?? face;
+        if (feast is { } toFeast)
+        {
+            // Only the picture changes: a builder keeps the place at the wall.
+            (motion, face) = (Move.Cheer, toFeast);
+        }
         if (motion == Move.Idle && MessengerWords.IsWaiting(world, person.Id) && DoorAt(now) is { } door)
         {
             // The messenger looks from the door to the people, and not at the wall.

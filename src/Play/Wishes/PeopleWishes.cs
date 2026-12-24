@@ -56,6 +56,14 @@ public static class PeopleWishes
     /// <summary>The families that live in a comfortable home.</summary>
     internal static int InComfort(World world) => world.Ours<Household>().Count(item => IsComfortable(world, item.Entity));
 
+    /// <summary>An adult has no comfortable home.</summary>
+    internal static bool HasSimpleLife(World world) => world.Ours<Citizen>().Any(item => Body.IsAdult(item.Component, world.Now)
+        && !(world.TryGet<Resident>(item.Entity, out var resident) && world.Has<Building>(new(resident.Home)) && IsComfortable(world, new(resident.Home))));
+
+    /// <summary>The buildings of this kind that people can use now.</summary>
+    internal static IEnumerable<(Entity Entity, Building Building)> Ready(World world, BuildingType build) => world.Ours<Building>()
+        .Where(item => item.Component.Type == build && Storage.IsReady(world, item.Entity)).Select(item => (item.Entity, item.Component));
+
     /// <summary>A building here is near enough to some of the homes. A better home can stand anywhere.</summary>
     internal static bool CanHelp(World world, Building place, IReadOnlyList<int> homes) =>
         place.Type == BuildingType.BrickHouse || homes.Any(home => world.TryGet<Building>(new(home), out var building) && IsNear(place, building));
@@ -72,7 +80,8 @@ public static class PeopleWishes
     {
         private readonly Ways _ways = new();
         private readonly Territory _territory = new();
-        private readonly Building[] _buildings = [.. world.All<Building>().Select(item => item.Component)];
+        // A door at the road is good, so only the other buildings need a lane.
+        private readonly Building[] _buildings = [.. world.All<Building>().Select(item => item.Component).Where(building => !building.Kind.Open)];
         private readonly HashSet<Cell> _trees = [.. world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity)))];
         private readonly ILookup<int, Entity> _people = world.Ours<Resident>().ToLookup(item => item.Component.Home, item => item.Entity);
 
@@ -99,7 +108,10 @@ public static class PeopleWishes
                     if (helped.Length >= least)
                     {
                         var speaker = helped.Any(home => home.Home == anchor.Home) ? anchor : helped[0];
-                        var wish = new PeopleWish(build, speaker.Asker, [.. helped.Select(home => home.Home)], place, InComfort(world));
+                        var wish = new PeopleWish(build, speaker.Asker, [.. helped.Select(home => home.Home)], place, InComfort(world))
+                        {
+                            Old = [.. Ready(world, build).Select(item => item.Entity.Id)],
+                        };
                         if (!HasTree(place))
                         {
                             return wish;

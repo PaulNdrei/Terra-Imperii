@@ -56,6 +56,10 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
             return null;
         }
         _lookedAt = world.Now;
+        for (var i = 0; i < _people.Count; i++)
+        {
+            _people[i] = _people[i].Look(world);
+        }
         var granted = _people.FirstOrDefault(wish => wish.IsDone(world));
         _people.RemoveAll(wish => wish == granted || wish.IsGone(world));
         TakeSearch(world);

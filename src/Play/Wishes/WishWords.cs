@@ -26,6 +26,10 @@ public static class WishWords
         {
             return wish is AchievementWish { Line: var line } ? line.State.Length > 0 ? $"{line.Text} {line.State}." : line.Text : "";
         }
+        if (people.New != 0)
+        {
+            return texts["wish.ready", texts[$"building.{people.Build}"]];
+        }
         if (people.Site(world) is not { } site)
         {
             return texts[$"wish.{people.Build}.words", people.Homes.Count, Speaker(world, texts, people)];

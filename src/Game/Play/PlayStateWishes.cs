@@ -20,6 +20,11 @@ internal sealed partial class PlayState
     /// <summary>Goes to the place where the wish can come true, and gives the player the building.</summary>
     public void Show(PeopleWish wish)
     {
+        if (wish.New != 0)
+        {
+            ShowGift(wish);
+            return;
+        }
         if (wish.Site(world) is { } site)
         {
             Selection.Set([site.Id]);

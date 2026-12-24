@@ -39,13 +39,43 @@ public sealed record AchievementWish(AchievementLine Line) : Wish
 /// <param name="Before">The families that lived in a comfortable home when the wish came.</param>
 public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int> Homes, Building Place, int Before) : Wish
 {
+    // The homes look around once in a minute.
+    private const int Patience = 700;
+
     public override string Key => $"people:{Build}";
+
+    /// <summary>The ready buildings of this kind that did not help these homes.</summary>
+    public IReadOnlyList<int> Old { get; init; } = [];
+
+    /// <summary>The building that is ready for them, while the families do not use it yet, or 0.</summary>
+    public int New { get; init; }
+
+    private long NewAt { get; init; }
+
+    /// <summary>The same wish after a look at the world. A new building gets time, because families need a moment to use it.</summary>
+    public PeopleWish Look(World world)
+    {
+        var next = Before > PeopleWishes.InComfort(world) ? this with { Before = PeopleWishes.InComfort(world) } : this;
+        var ready = PeopleWishes.Ready(world, Build).Where(item => !Old.Contains(item.Entity.Id) && PeopleWishes.CanHelp(world, item.Building, Homes))
+            .Select(item => item.Entity.Id).LastOrDefault();
+        if (ready != New)
+        {
+            return next with { New = ready, NewAt = world.Now };
+        }
+        var isUsed = Build != BuildingType.BrickHouse || world.Has<Household>(new(ready));
+
+        // It stands too far from most of these homes, so they still wish for one.
+        return ready != 0 && isUsed && world.Now - NewAt > Patience ? next with { Old = [.. Old, ready], New = 0 } : next;
+    }
 
     /// <summary>Enough homes have it. A player who chooses another place helps other homes, so half of them is enough.</summary>
     public bool IsDone(World world) => Served(world) >= Needed(world);
 
     /// <summary>Nobody who asked for it lives here any more.</summary>
-    public bool IsGone(World world) => !Homes.Any(home => world.Has<Household>(new(home)));
+    /// <remarks>A better home can take the place of the old one, so there only the people count.</remarks>
+    public bool IsGone(World world) => Build == BuildingType.BrickHouse
+        ? New == 0 && Site(world) is null && !PeopleWishes.HasSimpleLife(world)
+        : !Homes.Any(home => world.Has<Household>(new(home)));
 
     /// <summary>The person who speaks. When the first one is gone, a neighbor speaks. It is 0 when nobody is left.</summary>
     public int Speaker(World world) => Lives(world, Asker)
@@ -58,16 +88,19 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
         .OrderByDescending(item => Built(world, item.Entity)).Select(item => (Entity?)item.Entity).FirstOrDefault();
 
     /// <summary>The newest ready building that helps these homes, or null.</summary>
-    public Building? Gift(World world) => world.Ours<Building>()
-        .LastOrDefault(item => item.Component.Type == Build && Storage.IsReady(world, item.Entity) && PeopleWishes.CanHelp(world, item.Component, Homes)).Component;
+    public Building? Gift(World world) => PeopleWishes.Ready(world, Build).LastOrDefault(item => PeopleWishes.CanHelp(world, item.Building, Homes)).Building;
 
-    /// <summary>The building can stand there now, or it already grows.</summary>
-    public bool IsPossible(World world) => Site(world) is not null || Placement.Check(world, Place, Ownership.FirstCity) == Refusal.None;
+    /// <summary>The building can stand there now, it already grows, or it is ready.</summary>
+    public bool IsPossible(World world) => New != 0 || Site(world) is not null || Placement.Check(world, Place, Ownership.FirstCity) == Refusal.None;
 
     // The last step is the family that has it, so a site never fills the bar.
     public override float Share(World world)
     {
         var served = Math.Clamp(Served(world) / (float)Needed(world), 0, 1);
+        if (New != 0)
+        {
+            return Math.Max(served, 0.9f);
+        }
         return Site(world) is { } site ? Math.Max(served, Built(world, site) * 0.9f) : served;
     }
 

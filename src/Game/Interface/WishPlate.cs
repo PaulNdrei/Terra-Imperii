@@ -108,9 +108,14 @@ internal sealed partial class WishPlate : MarblePlate
         _lines.Add((wish.Key, words, bar));
         var text = Style.Quiet(Style.Column(2, Style.Paragraph(WishWords.Title(Texts, wish), width, 15), words, bar));
         return TipLayer.For(
-            new WordButton(Style.Quiet(Style.Row(9, PictureOf(wish), text)), () => Follow(wish)) { Name = $"Wish{number}" },
-            () => new(WishWords.Title(Texts, wish), WishWords.Words(_play.World, Texts, wish)));
+            new WordButton(Style.Quiet(Style.Row(9, PictureOf(wish), text)), () => Follow(Now(wish))) { Name = $"Wish{number}" },
+            () => new(WishWords.Title(Texts, wish), WishWords.Words(_play.World, Texts, Now(wish))));
     }
+
+    // The wish can get another place while the plate stays the same.
+    private Wish Now(Wish wish) => _play.Wishes.Followed is { } followed && followed.Key == wish.Key
+        ? followed
+        : _play.Wishes.Offers.FirstOrDefault(offer => offer.Key == wish.Key) ?? wish;
 
     private VBoxContainer Following(Wish wish)
     {
@@ -120,9 +125,9 @@ internal sealed partial class WishPlate : MarblePlate
         var name = Style.Paragraph(WishWords.Title(Texts, wish), Wide - Picture - 10, 17);
         name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var buttons = Style.Row(8);
-        if (wish is PeopleWish people)
+        if (wish is PeopleWish)
         {
-            buttons.AddChild(Button("wish.show", "WishShow", () => _play.Show(people)));
+            buttons.AddChild(Button("wish.show", "WishShow", () => _play.Show((PeopleWish)Now(wish))));
         }
         buttons.AddChild(Button("wish.others", "WishOthers", () => _play.Wishes.Leave()));
         return Style.Column(7, Head("wish.followed"), Style.Row(10, PictureOf(wish), name), words, bar, buttons);

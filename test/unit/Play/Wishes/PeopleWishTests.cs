@@ -99,6 +99,60 @@ public sealed class PeopleWishTests
         Assert.Empty(PeopleWishes.Find(town.World));
     }
 
+    [Fact]
+    public void A_lost_brick_house_does_not_make_the_next_one_worth_nothing()
+    {
+        var town = Quarter(4);
+        var house = town.Building(BuildingType.BrickHouse, 40, 40);
+        var family = town.World.All<Resident>()[0].Entity;
+        town.World.Set(family, new Resident(house.Id));
+
+        // Only until the first family lives there, because the neighbors would follow.
+        while (!town.World.Has<Household>(house))
+        {
+            town.World.Tick();
+        }
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
+        Assert.Equal(1, wish.Before);
+        town.World.Destroy(house);
+        wish = wish.Look(town.World);
+        Assert.Equal(0, wish.Before);
+        town.World.Set(family, new Resident(town.Building(BuildingType.BrickHouse, 40, 50).Id));
+        Describe(town);
+        Assert.True(wish.IsDone(town.World));
+    }
+
+    // The player gives the order "Replace", so the hut of the family goes away before its better home is ready.
+    [Fact]
+    public void A_family_whose_hut_becomes_a_brick_house_keeps_its_wish()
+    {
+        var town = Quarter(1);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
+        town.World.Destroy(new(wish.Homes[0]));
+        Assert.False(wish.IsGone(town.World));
+        var site = town.Site(BuildingType.BrickHouse, 30, 30);
+        Assert.False(wish.IsGone(town.World));
+        town.World.Remove<Site>(site);
+        wish = wish.Look(town.World);
+        Assert.Equal(site.Id, wish.New);
+        Describe(town);
+        Assert.True(wish.IsDone(town.World));
+    }
+
+    [Fact]
+    public void A_road_beside_the_place_is_no_problem()
+    {
+        var town = Quarter(4);
+        var before = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Market).Place;
+        for (var row = before.Row - 1; row <= before.Row + before.Rows; row++)
+        {
+            town.Building(BuildingType.Road, before.Column - 1, row);
+            town.Building(BuildingType.Road, before.Column + before.Columns, row);
+        }
+        Assert.Equal(Refusal.None, Placement.Check(town.World, before, Ownership.FirstCity));
+        Assert.Equal(before, PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Market).Place);
+    }
+
     [Theory]
     [InlineData(BuildingType.Well)]
     [InlineData(BuildingType.Market)]

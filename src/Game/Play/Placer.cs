@@ -25,9 +25,10 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
     private Node3D? _shown;
     private Node3D? _good;
     private Building? _suggested;
+    private Building? _free;
     private Vector2? _start;
     private Vector2 _at;
-    private (BuildingType, Cell, int, Cell?, long)? _seen;
+    private (BuildingType, Cell, int, Cell?, long, Building?)? _seen;
 
     /// <summary>What the pointer holds, or null.</summary>
     public Draft? Draft { get; private set; }
@@ -53,9 +54,10 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
     public override void _Process(double delta)
     {
         ShowWaiting();
-        ShowSuggested();
         if (play.Mode != Mode.Placing)
         {
+            _free = null;
+            ShowSuggested();
             (Draft, _seen, _start) = (null, null, null);
             _shown?.QueueFree();
             _shown = null;
@@ -68,25 +70,28 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         // The check reads every tree, so it runs only after a move or a change of the world.
         var waiting = play.Clock.Waiting;
         var changes = waiting.Count + world.Revision<Building>() + world.Revision<Sim.Terrain.Tree>() + world.Revision<Sim.Goods.Pile>() + world.Revision<PendingOrder>();
-        var now = (play.Type, cell, Turn, start, changes);
+        var now = (play.Type, cell, Turn, start, changes, play.Suggested);
         if (now == _seen)
         {
             return;
         }
         _seen = now;
+        var drafts = Waiting.Drafts(world, waiting);
+        _free = play.Suggested is { } wished && Draft.At(world, wished.Type, wished.Middle, wished.Turn).Among(drafts).Fits ? wished : null;
         Draft = (play.Type, _start) switch
         {
             (BuildingType.Road, { } first) => Draft.Road(world, Cell.Of(Millimetres(first)), cell),
             (BuildingType.Farm, { } first) when start != cell => Draft.Farm(world, Millimetres(first), Millimetres(_at)),
             (BuildingType.Quarry, _) => play.Stone.Snap(Millimetres(_at), Turn),
-            _ when play.Suggested is { } good && Millimetres(_at) is var spot && Math.Abs(spot.X - good.Middle.X) < Magnet && Math.Abs(spot.Z - good.Middle.Z) < Magnet => Draft.At(world, good.Type, good.Middle, good.Turn),
+            _ when _free is { } good && good.Turn == Turn && Millimetres(_at) is var spot && Math.Abs(spot.X - good.Middle.X) < Magnet && Math.Abs(spot.Z - good.Middle.Z) < Magnet => Draft.At(world, good.Type, good.Middle, good.Turn),
             _ => Draft.At(world, play.Type, Millimetres(_at), Turn),
         };
-        Draft = Draft.Among(Waiting.Drafts(play.World, waiting));
+        Draft = Draft.Among(drafts);
         _shown?.QueueFree();
         Host = _foreign.Host(world, Draft);
         _shown = Picture(Draft, !Draft.Fits ? Marks.Refused : Host is null ? Marks.Fits : Marks.Risky);
         AddChild(_shown);
+        ShowSuggested();
     }
 
     /// <summary>The middle of what the pointer holds.</summary>
@@ -115,7 +120,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
     // A soft patch on the ground says where the building fits well.
     private void ShowSuggested()
     {
-        var next = play.Mode == Mode.Placing ? play.Suggested : null;
+        var next = play.Mode == Mode.Placing ? _free : null;
         if (next == _suggested)
         {
             return;

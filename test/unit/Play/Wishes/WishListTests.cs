@@ -64,13 +64,53 @@ public sealed class WishListTests
         list.Follow(well);
         town.World.Set(town.Building(well.Build, well.Place.Column, well.Place.Row), well.Place);
         PeopleWishTests.Describe(town);
-        Assert.Same(well, list.Update(town.World, English));
+        Assert.Equal(well.Key, list.Update(town.World, English)?.Key);
         Assert.Null(list.Followed);
         town.Run(10);
         Assert.Null(list.Update(town.World, English));
         town.Run(200);
         Look(town, list);
         Assert.Equal(["people:Market", "people:Temple"], list.Offers.Take(2).Select(wish => wish.Key));
+    }
+
+    // The homes look around once in a minute, so a new building stands there for a while before they use it.
+    [Fact]
+    public void A_ready_building_keeps_its_wish_until_the_families_use_it()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var list = List();
+        Look(town, list);
+        var well = (PeopleWish)list.Offers[0];
+        list.Follow(well);
+        town.World.Set(town.Building(well.Build, well.Place.Column, well.Place.Row), well.Place);
+        town.Run(200);
+        Look(town, list);
+        var ready = Assert.IsType<PeopleWish>(list.Followed);
+        Assert.Equal(well.Place, ready.Place);
+        Assert.Equal((true, 0.9f), (ready.IsPossible(town.World), ready.Share(town.World)));
+        Assert.Contains("it is ready", WishWords.Words(town.World, English, ready), StringComparison.Ordinal);
+        PeopleWishTests.Describe(town);
+        Assert.Equal(well.Key, list.Update(town.World, English)?.Key);
+    }
+
+    [Fact]
+    public void A_building_that_helps_too_few_homes_does_not_hold_the_wish_for_ever()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Market);
+
+        // It does not help enough homes, but only the homes know it.
+        var market = town.Building(BuildingType.Market, 12, 20);
+        wish = wish.Look(town.World);
+        Assert.Equal(market.Id, wish.New);
+        town.World.Destroy(market);
+        Assert.Equal(0, wish.Look(town.World).New);
+        market = town.Building(BuildingType.Market, 12, 20);
+        wish = wish.Look(town.World);
+        town.Run(701);
+        wish = wish.Look(town.World);
+        Assert.Equal((0, market.Id), (wish.New, Assert.Single(wish.Old)));
+        Assert.Equal(0, wish.Look(town.World).New);
     }
 
     [Fact]

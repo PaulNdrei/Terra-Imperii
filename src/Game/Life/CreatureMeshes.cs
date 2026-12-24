@@ -9,8 +9,6 @@ namespace Terra.Game.Life;
 /// </summary>
 internal static class CreatureMeshes
 {
-    private const float Leg = 0.3f;
-    private const float Head = 0.6f;
     private const float Wing = 1;
 
     /// <summary>A bird. The span is the distance between the ends of its wings, in metres.</summary>
@@ -79,32 +77,10 @@ internal static class CreatureMeshes
         return sculpt.Build();
     }
 
-    public static ArrayMesh Rabbit()
-    {
-        var sculpt = new Sculpt();
-        var (coat, light) = (new Color("9c805f"), new Color("e4d6bd"));
-        Lump(sculpt, new(0, 0.15f, 0.04f), new(0.11f, 0.13f, 0.18f), light, coat, 0);
-        Lump(sculpt, new(0, 0.18f, 0.22f), Vector3.One * 0.05f, light, Colors.White, 0);
-        Lump(sculpt, new(0, 0.26f, -0.15f), new(0.07f, 0.075f, 0.09f), light, coat, Head);
-        for (var side = -1; side <= 1; side += 2)
-        {
-            Marked(sculpt, Head, coat, new(side * 0.01f, 0.31f, -0.14f), new(side * 0.075f, 0.30f, -0.11f), new(side * 0.06f, 0.54f, -0.08f));
-            Limb(sculpt, new(side * 0.05f, 0.12f, -0.09f), new(side * 0.05f, 0, -0.11f), 0.026f, 0.022f, coat, Leg);
-            Limb(sculpt, new(side * 0.07f, 0.12f, 0.12f), new(side * 0.07f, 0.01f, 0.05f), 0.045f, 0.03f, coat, Leg);
-        }
-        return sculpt.Build();
-    }
-
     private static void Lump(Sculpt sculpt, Vector3 center, Vector3 radius, Color low, Color high, float mark, int detail = 0)
     {
         sculpt.LeafMark = mark;
         sculpt.Lump(center, radius, detail, 0.04f, 3, (_, normal) => (low.Lerp(high, Mathf.Clamp((normal.Y * 0.8f) + 0.6f, 0, 1)), normal, mark > 0 ? 1 : 0));
-    }
-
-    private static void Limb(Sculpt sculpt, Vector3 from, Vector3 to, float thick, float thin, Color color, float mark)
-    {
-        sculpt.LeafMark = mark;
-        sculpt.Tube(from, to, thick, thin, 4, color, color.Darkened(0.08f));
     }
 
     private static void Flat(Sculpt sculpt, float size, Color color, float mark, params Vector3[] points) =>

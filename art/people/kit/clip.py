@@ -21,6 +21,12 @@ class Clip:
         self.way = (0.0, -1.0)  # where the person goes in a walk
         self.facts = {}  # what else the game must know, such as the times of an attack
 
+    def of(self, who):
+        """This clip is the way of one kind of person. The others of the same kind have the same `kind`."""
+        self.facts |= {"kind": self.name, "who": who}
+        self.name += who
+        return self
+
     @property
     def seconds(self):
         return (len(self.poses) - 1) / FPS
@@ -68,7 +74,7 @@ def library(name, seconds=None, change=None):
         pose.turn = np.array([unit(q) for q in a * (1 - share) + b * share])
         pose.hips = hips[i] * (1 - share) + hips[i + 1] * share
         for side in "LR":
-            pose.curl(side, 48)
+            pose.rest(side)
         if change:
             change(pose, t / seconds)
         return pose

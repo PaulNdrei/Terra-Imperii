@@ -9,7 +9,7 @@ import numpy as np
 
 from kit.mesh import FIXED, Skin, ellipse, rgb, smooth
 from kit.shade import bake
-from kit.weights import KNEE, SHOULDER, skirt, torso
+from kit.weights import SHOULDER, hangs, skirt, torso
 
 from .clothes import WAIST, sleeve_weights, torso_rows
 from .extras import _below
@@ -40,7 +40,7 @@ def _shirt(skin, s, low, out, color, flare=0.0):
         rx, ry, cy = _below(s, z)
         wide = out + flare * (1 - i / steps)
         rings.append(ellipse(sides, rx + wide, ry + wide, cy=cy, z=z, power=2.2))
-    weigh_low = skirt(WAIST + s.high_belt - 0.03, long=s.hem < KNEE - 0.1)
+    weigh_low = skirt(WAIST + s.high_belt - 0.03, long=hangs(s.hem))
     rings += [ellipse(sides, rx + out, ry + out, cy=cy, z=z, power=2.3) for z, rx, ry, cy in skin.rows(upper)]
     skin.loft(rings, lambda p, _=None: weigh_low(p), FIXED, color)
 
@@ -74,7 +74,7 @@ def leather(skin, s):
     _belt(skin, s, out + 0.012)
     if skin.level > 1:
         return
-    weigh = skirt(belt - 0.03, long=s.hem < KNEE - 0.1)
+    weigh = skirt(belt - 0.03, long=hangs(s.hem))
     count = skin.by_level(18, 10)
     for i in range(count):
         a, half = math.tau * (i + 0.5) / count, math.tau * 0.44 / count

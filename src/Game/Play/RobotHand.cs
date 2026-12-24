@@ -1,0 +1,93 @@
+using Godot;
+
+namespace Terra.Game.Play;
+
+/// <summary>The mouse and the keyboard of the robot.</summary>
+internal sealed partial class Robot
+{
+    private async Task Move(Vector2 to, bool isDown = false)
+    {
+        var from = _mouse;
+        // A short way is quick, so a `move` and then a `click` hit a person who walks.
+        var steps = isDown || from.DistanceTo(to) > 40 ? 6 : 1;
+        for (var i = 1; i <= steps; i++)
+        {
+            var next = from.Lerp(to, i / (float)steps);
+            Send(new InputEventMouseMotion { Relative = next - _mouse, ButtonMask = isDown ? MouseButtonMask.Left : 0 }, next);
+            await Frames(1);
+        }
+    }
+
+    private async Task Click(string kind, Vector2 at)
+    {
+        await Move(at);
+        var button = kind == "right" ? MouseButton.Right : MouseButton.Left;
+        var isShift = kind == "shift-click";
+        void Button(bool pressed, bool isDouble = false) =>
+            Send(new InputEventMouseButton { ButtonIndex = button, Pressed = pressed, DoubleClick = isDouble, ShiftPressed = isShift }, at);
+        Button(true);
+        await Frames(2);
+        Button(false);
+        if (kind == "double")
+        {
+            await Frames(2);
+            Button(true, true);
+            await Frames(2);
+            Button(false);
+        }
+        await Frames(3);
+    }
+
+    private async Task Wheel(int steps)
+    {
+        for (var i = 0; i < Math.Abs(steps); i++)
+        {
+            var button = steps > 0 ? MouseButton.WheelUp : MouseButton.WheelDown;
+            Send(new InputEventMouseButton { ButtonIndex = button, Pressed = true }, _mouse);
+            Send(new InputEventMouseButton { ButtonIndex = button }, _mouse);
+            await Frames(2);
+        }
+        await Seconds(0.5f);
+    }
+
+    private async Task Press(string text, int frames, float seconds = 0)
+    {
+        var parts = text.Split('+');
+        var key = parts[^1] switch
+        {
+            "." => Key.Period,
+            "Esc" => Key.Escape,
+            var digit when digit.Length == 1 && char.IsDigit(digit[0]) => Key.Key0 + (digit[0] - '0'),
+            var name => Enum.Parse<Key>(name),
+        };
+        InputEventKey Event(bool pressed) => new()
+        {
+            Keycode = key,
+            PhysicalKeycode = key,
+
+            // A field for a number wants the sign.
+            Unicode = parts is [{ Length: 1 } sign] && char.IsDigit(sign[0]) ? sign[0] : 0,
+            Pressed = pressed,
+            CtrlPressed = parts.Contains("Ctrl"),
+            ShiftPressed = parts.Contains("Shift"),
+            AltPressed = parts.Contains("Alt"),
+        };
+        Input.ParseInputEvent(Event(true));
+        await Frames(frames);
+        if (seconds > 0)
+        {
+            await Seconds(seconds);
+        }
+        Input.ParseInputEvent(Event(false));
+        await Frames(4);
+    }
+
+    // The system gives pixels of the window, and the game counts in its own units.
+    private void Send(InputEventMouse move, Vector2 at)
+    {
+        _mouse = at;
+        var pixel = GetViewport().GetScreenTransform() * at;
+        (move.Position, move.GlobalPosition) = (pixel, pixel);
+        Input.ParseInputEvent(move);
+    }
+}

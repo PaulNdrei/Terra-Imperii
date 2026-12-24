@@ -44,18 +44,17 @@ def hidden(jewel, cloth):
     worst = 0.0
     a, u, v = cloth[:, 0], cloth[:, 1] - cloth[:, 0], cloth[:, 2] - cloth[:, 0]
     for corners, n in zip(jewel, normal):
-        h = np.cross(n, v)
-        size = (u * h).sum(1)
-        ok = np.abs(size) > 1e-12
-        with np.errstate(divide="ignore", invalid="ignore"):
-            for p in shares @ corners:
-                s = p - a
-                x = (s * h).sum(1) / size
-                q = np.cross(s, u)
-                y = (q @ n) / size
-                far = (v * q).sum(1) / size
-                hit = ok & (x >= 0) & (y >= 0) & (x + y <= 1) & (far > 0) & (far < DEEP)
-                worst = max(worst, far[hit].max(initial=0.0))
+        middle = corners.mean(0)
+        near = np.linalg.norm(cloth - middle, axis=2).min(1) < 0.15
+        first, one, two = a[near], u[near], v[near]
+        h = np.cross(n, two)
+        size = (one * h).sum(1)
+        size = np.where(np.abs(size) > 1e-12, size, np.inf)
+        s = (shares @ corners)[:, None] - first
+        q = np.cross(s, one)
+        x, y, far = (s * h).sum(2) / size, q @ n / size, (q * two).sum(2) / size
+        hit = np.isfinite(size) & (x >= 0) & (y >= 0) & (x + y <= 1) & (far > 0) & (far < DEEP)
+        worst = max(worst, far[hit].max(initial=0.0))
     return worst
 
 

@@ -37,6 +37,12 @@ public enum Move : byte
     /// <summary>Pushes the beam of a mill, at the height of the chest.</summary>
     Grind,
 
+    /// <summary>Walks between the two poles of a cart, with a hand at each one.</summary>
+    Pull,
+
+    /// <summary>Stands between the poles.</summary>
+    HoldPoles,
+
     // --- Combat. The crowd takes the arms of a sword, a spear or a bow from the things in the hands.
 
     /// <summary>The stance: ready to fight. Most movements of combat begin and end in it.</summary>

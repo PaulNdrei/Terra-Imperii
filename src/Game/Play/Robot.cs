@@ -218,7 +218,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "steady" => _jumps == 0,
             "clear" => _heads == 0,
             "led" => !_isPulled,
-            _ when (InBody(parts, number) ?? Life(parts, number) ?? Plate(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            _ when (InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Plate(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -254,6 +254,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             Thing.Adult => 0.9f,
             Thing.Tree => 1.5f,
+            _ when text == "wheels" => 0.7f,
             _ => text.Split(':')[0] is "ground" or "place" or "theirs" or "their-place" or "bridge" or "shore" or "bank" ? 0 : 1.2f,
         };
         var floor = Kinds(text) is Thing.Adult ? _floor : land.SurfaceAt(at.X, at.Y);
@@ -285,8 +286,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(parts[0] == "carrier" ? Carrier(parts[1]) : Person(parts[0] == "other-person", number));
             case "free-hands":
                 return Of(world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
-            case "deer" or "flock":
-                return parts[0] == "deer" ? Deer() : Flock();
+            case "deer" or "rabbits":
+                return Herd(parts[0]);
+            case "flock":
+                return Flock();
             case "family":
                 return FullHome();
             case "doing":
@@ -329,7 +332,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 var wish = Pair(parts[2]);
                 var draft = Demo.Near(world, Enum.Parse<BuildingType>(parts[1]), (int)wish.X, (int)wish.Y, 0) ?? throw new InvalidOperationException("Nothing fits.");
                 return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
-            case "traveller" or "messenger" or "theirs" or "their-place" or "their-person" or "their-tree":
+            case "traveller" or "messenger" or "theirs" or "their-place" or "their-person" or "their-tree" or "cart" or "wheels":
                 return Abroad(parts);
             default:
                 var type = Enum.Parse<BuildingType>(parts[0]);

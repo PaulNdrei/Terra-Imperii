@@ -100,7 +100,7 @@ def show_moves(words, option):
     rows = 2 if "rows" in option else 1
     scene(half * wide, len(clips) * rows * high, int(option.get("width", 1900)))
     for r, clip in enumerate(clips):
-        print(f"MOVE {clip.name}: {clip.seconds:.2f} s, slide {slide(clip):.1f} cm, a foot misses by {missed(clip):.1f} cm")
+        print(f"MOVE {clip.name}: {clip.seconds:.2f} s, slide {slide(clip):.1%} of the height, a foot misses by {missed(clip):.1%}")
         last = len(clip.poses) - 1
         for i in range(count):
             row = r * rows + i // half

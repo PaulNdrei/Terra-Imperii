@@ -4,11 +4,14 @@ render_mode specular_disabled;
 #include "common.gdshaderinc"
 #include "change.gdshaderinc"
 
+// True for a small stone, which goes away under many feet. A large rock of the rules stays.
+uniform bool is_low = false;
+
 varying vec3 place;
 varying float cloud;
 
 void vertex() {
-	VERTEX *= grown(INSTANCE_CUSTOM.a);
+	VERTEX *= grown(INSTANCE_CUSTOM.a) * (is_low ? untrodden(MODEL_MATRIX[3].xz) : 1.0);
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	cloud = cloud_light(place.xz);
 }

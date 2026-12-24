@@ -25,14 +25,17 @@ public sealed class RealPlaceTests
     [MemberData(nameof(Cities))]
     public void A_village_of_a_real_place_lives_for_two_years(string name, Civilization civilization)
     {
-        // Around Athens there is little wood, and nobody plays here. In 3 of 64 games the store has no wood left at the end of
-        // a winter, and a hut freezes. It is the same with and without carts (#151). Two such games one after the other are a fault.
-        var world = Play(name, civilization, 0);
-        world = CityLog.Of(world).DiedOfCold == 0 ? world : Play(name, civilization, 1);
-        var log = CityLog.Of(world);
-        Assert.True(world.All<Needs>().Count >= 14, $"{world.All<Needs>().Count} people, {log}");
-        Assert.Equal((0, 0, 0, 0), (log.DiedOfHunger, log.DiedOfThirst, log.DiedOfCold, log.Left));
-        Assert.True(SmallTown.TotalOf(world, Good.Bread) > 0);
+        // Around Athens there is little wood, and nobody plays here. In few games the store has no wood left at the end of a
+        // winter, and a hut freezes, with and without carts (#151). So one of eight games there can have bad luck.
+        var games = Enumerable.Range(0, name == "athens" ? 8 : 1).AsParallel().Select(game => Play(name, civilization, game)).ToArray();
+        Assert.All(games, world =>
+        {
+            var log = CityLog.Of(world);
+            Assert.True(world.All<Needs>().Count >= 14, $"{world.All<Needs>().Count} people, {log}");
+            Assert.Equal((0, 0, 0), (log.DiedOfHunger, log.DiedOfThirst, log.Left));
+            Assert.True(SmallTown.TotalOf(world, Good.Bread) > 0);
+        });
+        Assert.InRange(games.Count(world => CityLog.Of(world).DiedOfCold > 0), 0, games.Length / 8);
     }
 
     private static World Play(string name, Civilization civilization, int game)

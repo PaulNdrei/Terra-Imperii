@@ -29,7 +29,7 @@ Use the `make-change` skill for every change. `bun run next-issue` gives you the
 | `test/rivals/`         | Whole games that the computer plays against itself, and the strength of each version.  |
 | `docs/architecture.md` | How the parts of `src` work together, and each place of a new good or building.        |
 | `docs/look.md`         | The style, with pictures to compare. Read it before a change that a player sees.       |
-| `docs/civilizations/`  | Facts and sources for ten civilizations. Read one before you make a thing for it.      |
+| `docs/civilizations/`  | Facts and sources for thirteen civilizations. Read one before you make a thing for it. |
 | `docs/setup.md`        | How to prepare a computer or a cloud machine.                                          |
 
 Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only the line `@AGENTS.md`. Read only the one of the folder that you change.
@@ -57,6 +57,7 @@ Use `bun run dotnet`, `bun run godot` and `bun run blender`.
 
 ## Rules
 
+- **Push each step.** Commit and push the failing test, then the code that passes it, on your own branch. Somebody must be able to delete your copy at any moment and lose almost nothing.
 - **Test first.** Write a test that fails, then the code that passes it. Test behavior, and keep each test fast. Do not test the same thing twice. `check` needs 85% of the lines in tests.
 - **Keep files small.** `check` refuses a code file with more than 400 lines. Split it by concern.
 - **Put a rule of play in `src/Sim`,** never in `src/Game`. Then a test can prove it with no screen.

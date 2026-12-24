@@ -4,9 +4,17 @@
 wait 1
 key B
 key Tab
+
+# The closed building says why, before any click.
+move button:Q
+wait 1
+expect tip:1
 key Q
 expect mode:Menu
 expect piece:Bricks
+move part:Wish
+wait 1
+expect tip:1
 click part:Wish
 expect study:Bricks
 key K

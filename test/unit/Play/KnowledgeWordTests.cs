@@ -2,6 +2,7 @@ using Terra.Play.Knowledge;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
@@ -107,7 +108,7 @@ public sealed class KnowledgeWordTests
             {
                 foreach (var count in (int[])[1, 3])
                 {
-                    all.Add(KnowledgeWords.Say(_town.World, texts, new(kind, Severity.Info, new(0, 0), kind == NoticeKind.NewIdea ? person.Id : 1, count, 0, 1)));
+                    all.Add(KnowledgeWords.Say(_town.World, texts, new(kind, Severity.Info, new(0, 0), 1, count, 0, 1)));
                 }
             }
             Assert.All(all, text => Assert.DoesNotMatch(@"[a-z]\.[A-Z]|\{|^$", text));
@@ -130,11 +131,15 @@ public sealed class KnowledgeWordTests
         Assert.Equal((false, $"Known by {Name(0)}, {Name(1)}, {Name(2)} and 2 more"), (With(5).IsInDanger, With(5).Text));
         Assert.Equal((false, $"Known by {Name(0)} and {Name(1)}"), (With(2).IsInDanger, With(2).Text));
         Assert.Equal([people[0].Id, people[1].Id], With(2).People);
+        var spanish = Texts.Load("es");
+        string Known(int count) => With(count) is var _ ? KnowledgeWords.Page(_town.World, spanish).Single(card => card.Piece == Piece.Writing).Who!.Text : "";
+        Assert.StartsWith("Lo saben: ", Known(2));
         Assert.Equal((true, $"Only {Name(0)} knows this. Build a school, so that the city does not forget it"), (With(1).IsInDanger, With(1).Text));
         Assert.Equal((true, "Nobody alive knows this. There is still time: a school saves it"), (With(0).IsInDanger, With(0).Text));
         _town.Building(BuildingType.School, 20, 20);
         Assert.Equal((false, "Nobody alive knows this, but the school or the building itself keeps it"), (With(0).IsInDanger, With(0).Text));
         Assert.Equal((false, $"Known by {Name(0)}"), (With(1).IsInDanger, With(1).Text));
+        Assert.StartsWith("Lo sabe: ", Known(1));
     }
 
     [Fact]
@@ -179,6 +184,9 @@ public sealed class KnowledgeWordTests
         Assert.Equal(Piece.Wedges, Of(NoticeKind.KnowledgeFades));
         Sim.Notices.News.Report(_town.World, NoticeKind.Forgotten, Sim.Notices.Severity.Warning, new(0, 0), (int)Piece.Herbs);
         Assert.Equal(Piece.Herbs, Of(NoticeKind.Forgotten));
+        Sim.Notices.News.Report(_town.World, NoticeKind.NewIdea, Sim.Notices.Severity.Info, new(0, 0), (int)Piece.DomeOven);
+        Assert.Equal(Piece.DomeOven, Of(NoticeKind.NewIdea));
+        Assert.Contains("A good idea at work. Closer now: The dome oven", CityWords.AllNotices(_town.World, English).Select(notice => notice.Text));
         Assert.Null(KnowledgeSheet.Of(_town.World, new("x", 0, null, Sim.Notices.Severity.Info, null, "notice.NoHome")));
     }
 
@@ -198,9 +206,33 @@ public sealed class KnowledgeWordTests
         }
         goals.Update(_town.World);
         Assert.Equal(-1, goals.Current);
+        _town.WaitUntil(Calendar.TicksPerYear);
         KnowledgeRules.Teach(_town.World, [Piece.Weights]);
         goals.Update(_town.World);
         Assert.StartsWith("A good life: build a temple or a market", Goals.Words(_town.World, English, goals.Current));
+    }
+
+    // The first year is for the food and the wood.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(2, false)]
+    [InlineData(3, false)]
+    [InlineData(4, true)]
+    public void The_goal_of_the_school_comes_after_the_first_winter(int day, bool isTime)
+    {
+        _town.WaitUntil((day * Calendar.TicksPerDay) + 1);
+        var goals = new GoalList();
+        var steps = Goals.Steps(_town.World);
+        var school = steps.ToList().FindIndex(step => step.Name == "School");
+        for (var i = 0; i < school; i++)
+        {
+            for (var copy = 0; copy < steps[i].Count; copy++)
+            {
+                _town.Building(steps[i].Types[0], 5 + (i * 7), 20 + (copy * 8));
+            }
+        }
+        goals.Update(_town.World);
+        Assert.Equal(isTime ? school : -1, goals.Current);
     }
 
     [Fact]

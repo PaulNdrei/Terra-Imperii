@@ -4,6 +4,7 @@ using Terra.Play.Words;
 using Terra.Sim;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Tests;
@@ -65,6 +66,17 @@ public sealed class SaverTests : IDisposable
         Assert.True(saver.IsSafe(world));
         File.Delete(file);
         Assert.False(saver.IsSafe(world));
+    }
+
+    // The player can open the page of the knowledge in a pause, before the first tick.
+    [Fact]
+    public void An_old_city_knows_what_it_built_as_soon_as_it_is_open()
+    {
+        _town.Building(BuildingType.BrickHouse, 5, 5);
+        Assert.Null(KnowledgeRules.Of(_town.World));
+        var (_, world, _) = SaveFolder.Open(_folder.Write(SaveKind.Own, _town.World, Next(), []).Path, []);
+        Assert.True(KnowledgeRules.Knows(world, Piece.Bricks));
+        Assert.Equal(Refusal.NotKnown, KnowledgeRules.Check(world, BuildingType.Temple, 0));
     }
 
     // The player started the game twice and opened the same city in both.

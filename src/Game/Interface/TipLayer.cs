@@ -18,6 +18,9 @@ internal sealed partial class TipLayer : Control
     private Tip? _shown;
     private float _waited;
 
+    /// <summary>A tooltip is on the screen. A robot asks it.</summary>
+    public static bool IsShown => Layers.Exists(layer => layer._plate.IsOpen);
+
     public override void _Ready()
     {
         Layers.Add(this);

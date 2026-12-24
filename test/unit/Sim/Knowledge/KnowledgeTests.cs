@@ -180,7 +180,7 @@ public sealed class KnowledgeTests
             Discovery.Think(town.World, KnowledgeRules.Of(town.World)!);
         }
         Assert.Equal(Learning.Full / 4, Progress(town, Piece.DomeOven));
-        Assert.Equal(baker.Id, town.World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.NewIdea).Component.Place);
+        Assert.Equal((int)Piece.DomeOven, town.World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.NewIdea).Component.Place);
         Think();
         var oven = KnowledgeRules.Of(town.World)!.Find(Piece.DomeOven)!;
         Assert.Equal((Way.Idea, baker.Id, true), (oven.By, oven.Finder!.Person, oven.IsKnown));

@@ -73,9 +73,10 @@ internal sealed partial class Robot
         };
     }
 
-    // The plate on the left: `hint:0` (the number of the hint), `wishes:3` (at least so many offers) and `wish:1` (the player follows one).
+    // The words beside the pointer: `tip:1` (some are there), and the plate on the left: `hint:0` (the number of the hint), `wishes:3` (at least so many offers) and `wish:1` (the player follows one).
     private bool? Plate(string[] parts, int number) => parts[0] switch
     {
+        "tip" => Interface.TipLayer.IsShown == (number != 0),
         "hint" => play.Hints.Current == number,
         "wishes" => play.Wishes.IsReady && play.Wishes.Offers.Count >= number,
         "wish" => play.Wishes.Followed is not null == (number != 0),

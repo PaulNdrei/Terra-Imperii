@@ -98,6 +98,8 @@ The rules exist, but no screen offers them yet. [A]
 - One day takes 10 minutes at normal speed. Each season is one day, so a year has four days and takes 40 minutes. [A]
 - People sleep at night. In winter nothing grows, and homes burn wood. [A]
 - Warm clothes only give. A person with them feels little cold outside and works longer in the winter evening. A person without them lives as before, so a first village needs none. [A]
+- In winter, a person with warm clothes wears a cloak or a shawl of their people, so the player sees who has none. In the other seasons all wear their usual clothes. [A]
+- The notice about clothes comes in autumn, and only as a warning when the city has a weaver. A city with no sheep gets it as a piece of advice. [A]
 - A shepherd leads a flock to free grass and water, and home in the evening. It eats no field. One sheepfold and one weaver dress about 60 people, and clothes last two years. A flock with no shepherd goes home alone in the evening, and no sheep dies. [A]
 
 ## The forest

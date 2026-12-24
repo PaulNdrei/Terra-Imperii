@@ -47,9 +47,9 @@ internal sealed partial class PlayState
     }
 
     // A building that nobody knows fits nowhere. So the page tells how to learn it, in place of a red shape at the pointer.
-    private bool OpenIfUnknown(BuildingType type)
+    private bool OpenIfUnknown(Design design)
     {
-        if (KnowledgeRules.Check(world, type, Ownership.FirstCity) != Refusal.NotKnown || PieceKinds.Opener(type) is not { } kind)
+        if (KnowledgeRules.Lacks(world, design) is not { } kind)
         {
             return false;
         }

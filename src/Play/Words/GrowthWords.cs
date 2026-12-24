@@ -95,10 +95,10 @@ public static class GrowthWords
             // These people never make it. The advice would send the player to look for nothing.
             (advice, build) = ("", null);
         }
-        else if (build is { } wish && KnowledgeRules.Check(world, wish, Ownership.FirstCity) == Refusal.NotKnown)
+        else if (build is { } wish && KnowledgeRules.Lacks(world, wish) is { } lack)
         {
             // A click then opens the page of the knowledge at this piece.
-            advice = $"{advice}. {texts["growth.advice.learn", KnowledgeWords.Name(texts, PieceKinds.Opener(wish)!.Piece)]}";
+            advice = $"{advice}. {texts["growth.advice.learn", KnowledgeWords.Name(texts, lack.Piece)]}";
         }
         var text = $"{texts[key, now, wanted]}{(advice.Length > 0 ? $". {advice}" : "")}";
         return new(need.Part, false, text, new(text, target, build, Severity.Warning, Key: key), people);

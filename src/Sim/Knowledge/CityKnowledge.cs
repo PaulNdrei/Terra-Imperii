@@ -13,11 +13,13 @@ public sealed record CityKnowledge(int City, Learnings Pieces, Piece Study = Pie
     /// <summary>The state of a piece, or null when nobody ever heard of it.</summary>
     public Learning? Find(Piece piece)
     {
-        foreach (var item in Pieces.Items)
+        // Many ask this, and a walk with `foreach` would take memory each time.
+        var items = Pieces.Items;
+        for (var i = 0; i < items.Count; i++)
         {
-            if (item.Piece == piece)
+            if (items[i].Piece == piece)
             {
-                return item;
+                return items[i];
             }
         }
         return null;

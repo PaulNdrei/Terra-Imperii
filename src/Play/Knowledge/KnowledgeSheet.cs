@@ -2,6 +2,7 @@ using Terra.Play.Cities;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -36,7 +37,7 @@ public sealed record KnowledgeSheet(string Summary, string School, Level Level, 
     /// <summary>The piece that the page shows first: the wish, or what the school teaches.</summary>
     public static Piece First(World world) =>
         KnowledgeRules.Of(world) is { Study: not Piece.None and var wish } ? wish
-        : Schools.Subject(world, Ownership.FirstCity)?.Piece ?? PieceKinds.All[0].Piece;
+        : Schools.Subject(world, Ownership.FirstCity)?.Piece ?? PieceKinds.All.First(kind => Culture.PeopleOf(world).Row(kind.Piece) is not null).Piece;
 
     /// <summary>The piece of a message, or null when the message is about something else.</summary>
     public static Piece? Of(World world, Notice notice) => notice.Key switch

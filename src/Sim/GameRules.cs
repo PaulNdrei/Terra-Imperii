@@ -24,12 +24,13 @@ namespace Terra.Sim;
 public static class GameRules
 {
     /// <summary>All systems of one world, in the order in which they run. Each world needs its own list.</summary>
-    public static IReadOnlyList<ISystem> Systems()
+    /// <param name="leaders">Who leads each city: see <see cref="MayorSystem"/>.</param>
+    public static IReadOnlyList<ISystem> Systems(Func<int, Mayor?>? leaders = null)
     {
         var ways = new Ways();
         return
         [
-            new MapSystem(ways), new KnowledgeSystem(), new HardTimesSystem(), new MayorSystem(ways), new DiplomacySystem(), new RelationDiary(),
+            new MapSystem(ways), new KnowledgeSystem(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(), new RelationDiary(),
             new OrderSystem(), new HireSystem(ways),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
             new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new FlockSystem(ways), new ForestSystem(),

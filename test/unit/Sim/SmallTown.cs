@@ -87,7 +87,7 @@ internal sealed class SmallTown
     {
         // The first tick gives the city its knowledge.
         Run(1);
-        KnowledgeRules.Teach(World, [PieceKinds.Opener(type)!.Piece]);
+        KnowledgeRules.Teach(World, [KnowledgeRules.Lacks(World, type)!.Piece]);
     }
 
     public void Order(Order order) => OrderSystem.Give(World, order);

@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -61,7 +62,7 @@ public sealed class KnowledgeHoldersTests
         var teacher = _town.Settler(30, 30);
         var child = _town.Settler(31, 30, 8);
         _town.Run(1);
-        Discovery.Add(_town.World, 0, PieceKinds.Of(Piece.Writing), Learning.Full, Way.School, teacher, () => [teacher.Id, child.Id]);
+        Discovery.Add(_town.World, 0, Piece.Writing, Learning.Full, Way.School, teacher, () => [teacher.Id, child.Id]);
         Memory.PassOn(_town.World, 0);
         Assert.Equal([teacher.Id, child.Id], Find(Piece.Writing).Holders.People);
         Assert.Empty(Memory.AtRisk(_town.World));
@@ -78,7 +79,7 @@ public sealed class KnowledgeHoldersTests
         }
         var beginner = _town.Settler(34, 32);
         _town.Run(1);
-        Discovery.Practice(_town.World, beginner, Skill.Baking, PieceKinds.Of(Piece.DomeOven).Practice);
+        Discovery.Practice(_town.World, beginner, Skill.Baking, Books.Row(Civilization.Rome, Piece.DomeOven).Practice);
         Assert.Equal(beginner.Id, Find(Piece.DomeOven).Finder!.Person);
         Assert.Contains(beginner.Id, Find(Piece.DomeOven).Holders.People);
     }

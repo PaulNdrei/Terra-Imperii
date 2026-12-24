@@ -85,7 +85,8 @@ internal static class Demo
         if (scene == "town")
         {
             // A town of this size learned its large buildings long ago.
-            KnowledgeRules.Teach(rules, [Piece.Bricks, Piece.Arch, Piece.Weights]);
+            BuildingType[] large = [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market];
+            KnowledgeRules.Teach(rules, large.Select(type => KnowledgeRules.Lacks(rules, type)).OfType<PieceKind>().Select(kind => kind.Piece));
             Order(rules, [(BuildingType.BrickHouse, -26, -6, 0), (BuildingType.Temple, 24, 0, 0), (BuildingType.Market, 14, 22, 0)]);
             for (var i = 0; i < 26; i++)
             {

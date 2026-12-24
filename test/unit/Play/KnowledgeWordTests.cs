@@ -76,11 +76,11 @@ public sealed class KnowledgeWordTests
         var other = _town.Settler(31, 30);
         _town.Run(1);
         var name = PersonWords.Name(_town.World, English, baker.Id);
-        Discovery.Add(_town.World, 0, PieceKinds.Of(Piece.DomeOven), Learning.Full, Way.Idea, baker, () => [baker.Id]);
+        Discovery.Add(_town.World, 0, Piece.DomeOven, Learning.Full, Way.Idea, baker, () => [baker.Id]);
         _town.World.Destroy(baker);
         Assert.Equal([$"New knowledge: The dome oven. It was an idea of {name}. Each batch gives 7 loaves, not 6"], News(NoticeKind.Learned));
         Assert.Equal(0, CityWords.Notices(_town.World, English).Single(notice => notice.Key == "notice.Learned").Target);
-        Discovery.Add(_town.World, 0, PieceKinds.Of(Piece.Wedges), Learning.Full, Way.Trade, other, () => [other.Id]);
+        Discovery.Add(_town.World, 0, Piece.Wedges, Learning.Full, Way.Trade, other, () => [other.Id]);
         Assert.StartsWith("The city learned 2 new things. The last one: ", News(NoticeKind.Learned)[0]);
         _town.Run(100);
         Assert.Contains("Nobody alive knows this: The dome oven", News(NoticeKind.KnowledgeFades)[0]);
@@ -164,7 +164,7 @@ public sealed class KnowledgeWordTests
         Know(new Learning(Piece.Mortar, Learning.Full - 1, Way.School, -1, null, Holders.None));
         Assert.Equal((Level.Good, "The school teaches: Lime mortar. One lesson is left. The homes need the bread first. Another farm or bakery helps."), (Sheet().Level, Sheet().School));
         Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null, Holders.None))]);
-        Assert.Equal(("The city knows 20 of 20 things.", "The city knows all that is near. The school keeps it."), (Sheet().Summary, Sheet().School));
+        Assert.Equal(("The city knows 24 of 24 things.", "The city knows all that is near. The school keeps it."), (Sheet().Summary, Sheet().School));
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed class KnowledgeWordTests
         var person = _town.Settler(30, 30);
         _town.Run(1);
         Piece? Of(NoticeKind kind) => KnowledgeSheet.Of(_town.World, CityWords.AllNotices(_town.World, English).Single(notice => notice.Key == $"notice.{kind}"));
-        Discovery.Add(_town.World, 0, PieceKinds.Of(Piece.Wedges), Learning.Full, Way.Practice, person, () => [person.Id]);
+        Discovery.Add(_town.World, 0, Piece.Wedges, Learning.Full, Way.Practice, person, () => [person.Id]);
         Assert.Equal(Piece.Wedges, Of(NoticeKind.Learned));
         _town.Run(100);
         Assert.Equal(Piece.Wedges, Of(NoticeKind.KnowledgeFades));

@@ -188,7 +188,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
         {
             _does.AddChild(Style.Row(6, new Glyph(Sign.Wish, 20, Style.Terracotta), Style.Paragraph(Texts[needsSchool ? "knowledge.wished.later" : "knowledge.wished"], EndWide - 26, 14)));
         }
-        else if (card.Nearness != Nearness.Known)
+        else if (card.Nearness != Nearness.Known && card.IsTaught)
         {
             _does.AddChild(Button("Wish", Sign.Wish, Texts["knowledge.wish"], () => _play.Wish(card.Piece), "knowledge.wish.help"));
         }

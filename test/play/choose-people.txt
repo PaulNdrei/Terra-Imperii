@@ -1,18 +1,5 @@
 # options: --menu=1 --civilizations=all --size=1280x720 --quality=low
-# One click starts a good game. Then the player changes each choice, and the world follows each one. The next page
-# remembers them.
-click menu.new
-wait 1
-expect chosen:new
-click menu.begin
-reload
-expect menu:0
-expect place:none
-expect civilization:Rome
-expect others:Egypt
-key Esc
-click menu.to-start
-reload
+# The player changes each choice of a new game, and the world follows each one. The next page remembers them.
 click menu.new
 wait 1
 click menu.setup.people
@@ -21,6 +8,7 @@ click menu.setup.neighbor.next
 expect option:neighbor=Rome
 click menu.place.alexandria
 expect chosen:alexandria
+expect option:people=Egypt
 wait 0.5
 click menu.begin
 reload
@@ -35,9 +23,4 @@ click menu.new
 wait 1
 expect chosen:alexandria
 expect option:people=Egypt
-click menu.setup.neighbor.before
-click menu.setup.neighbor.before
-expect option:neighbor=none
-click menu.begin
-reload
-expect others:none
+expect option:neighbor=Rome

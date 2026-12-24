@@ -7,12 +7,16 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Goods;
 using Terra.Sim.History;
+using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
 using Xunit;
 
 namespace Terra.Play.Tests.Civilizations;
@@ -137,6 +141,36 @@ public sealed class LearnedBuildingTests
         string[] marks = [.. LifeWords.Of(World, English, LifePage.People, LifeTime.Day).Marks.Select(mark => mark.Text)];
         Assert.Contains(marks, text => text.Contains("Egyptian villa", StringComparison.Ordinal));
         Assert.Contains(marks, text => text.Contains("Brick house", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_goal_of_a_site_names_the_villa()
+    {
+        Construction.Found(World, Culture.Plan(World, Villa, 30, 30, 0), false);
+        var step = Enumerable.Range(0, Goals.Steps(World).Count).First(number => Goals.Steps(World)[number].Types.Contains(BuildingType.BrickHouse));
+        Assert.StartsWith("Egyptian villa", Goals.Words(World, English, step));
+    }
+
+    [Fact]
+    public void A_full_family_gets_no_advice_to_build_a_home_that_the_city_does_not_know()
+    {
+        _town.Building(BuildingType.Hut, 20, 28);
+        _town.Building(BuildingType.Store, 34, 28, 0, (Good.Bread, 80), (Good.Wood, 20));
+        var couple = _town.Couple(24, 35);
+        for (var i = 0; i < 3; i++)
+        {
+            _town.Child(26 + i, 36, 5 + i, couple);
+        }
+        _town.Until(() => World.All<Resident>().Count == 5, Calendar.TicksPerDay);
+        Assert.Equal(("No young couple has a free bed at home", null), Beds());
+
+        // The villa of others does not open the own house, so the words must not name it.
+        Teach(Piece.WalledGarden);
+        Assert.Equal(("No young couple has a free bed at home", null), Beds());
+        Teach(Piece.Bricks);
+        Assert.Equal(("No young couple has a free bed at home. A brick house has one more bed", BuildingType.BrickHouse), Beds());
+
+        (string, BuildingType?) Beds() => GrowthWords.Births(World, English).Single(line => line.Part == GrowthPart.Beds) is var line ? (line.Text, line.Help!.Build) : default;
     }
 
     [Fact]

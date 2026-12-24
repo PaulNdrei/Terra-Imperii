@@ -153,8 +153,12 @@ public static class BuildingWords
         {
             return texts["state.site", Construction.Progress(world, site) / 10];
         }
-        var needs = StillNeeds(world, texts, site);
-        return needs.Length > 0 ? texts["state.site-waits", needs] : texts["state.site", Construction.Progress(world, site) / 10];
+        if (StillNeeds(world, texts, site).Length > 0)
+        {
+            var (key, goods) = SiteWords.Waits(world, texts, site);
+            return texts[$"state.{key}", goods];
+        }
+        return texts["state.site", Construction.Progress(world, site) / 10];
     }
 
     private static string Farm(World world, Texts texts, Field field)

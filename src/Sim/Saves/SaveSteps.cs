@@ -69,7 +69,10 @@ internal static class SaveSteps
         // 15: what the player chose before the game. An old city does not know it.
         _ => { },
 
-        // 16: a city can build in the way of another people that taught it. Before, each order was for the own way,
+        // 16: a traveller says why nobody comes. An old city waits a season for the first one.
+        _ => { },
+
+        // 17: a city can build in the way of another people that taught it. Before, each order was for the own way,
         // and the history had only own buildings.
         saved =>
         {

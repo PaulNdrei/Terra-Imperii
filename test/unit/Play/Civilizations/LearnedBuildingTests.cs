@@ -54,6 +54,40 @@ public sealed class LearnedBuildingTests
     }
 
     [Fact]
+    public void An_open_menu_sees_that_the_city_learned_or_forgot_a_building_of_others()
+    {
+        var before = BuildMenu.Learned(World);
+        Teach(Piece.Bricks);
+        Assert.Equal(before, BuildMenu.Learned(World));
+        Teach(Piece.WalledGarden);
+        var villa = BuildMenu.Learned(World);
+        Assert.NotEqual(before, villa);
+        Teach(Piece.GreatStoneTemples);
+        Assert.NotEqual(villa, BuildMenu.Learned(World));
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("es")]
+    public void The_text_of_a_better_home_is_true_in_a_city_of_each_people(string language)
+    {
+        // Each people has another word for its small home, and the text of a learned house comes from its own people.
+        var texts = Texts.Load(language);
+        string[] small = [.. PeopleKinds.Known.Select((_, people) => texts.In((Civilization)people)["building.Hut"]).Distinct()];
+        Assert.All((Civilization[])[Civilization.Rome, Civilization.Egypt], people => Assert.All(small, word =>
+            Assert.DoesNotContain($" {word}.", texts.In(people)["about.BrickHouse"], StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Fact]
+    public void The_page_of_the_keys_leaves_out_what_the_own_people_never_learns_from_others()
+    {
+        KeyAction villa = KeyActions.Of(Villa)!, house = KeyActions.Of(new Design(BuildingType.BrickHouse, Civilization.Rome))!;
+        Assert.True(KeyActions.IsFor(villa, Civilization.Rome) && KeyActions.IsFor(house, Civilization.Egypt));
+        Assert.False(KeyActions.IsFor(villa, Civilization.Egypt) || KeyActions.IsFor(house, Civilization.Rome));
+        Assert.All(KeyActions.All.Where(action => action.At != KeyTime.ThirdPage), action => Assert.True(KeyActions.IsFor(action, Civilization.Rome)));
+    }
+
+    [Fact]
     public void The_plan_the_order_and_the_change_keep_the_Egyptian_way()
     {
         Teach(Piece.WalledGarden);

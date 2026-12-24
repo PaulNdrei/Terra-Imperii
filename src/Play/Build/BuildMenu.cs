@@ -25,7 +25,7 @@ public static class BuildMenu
     public const int Columns = 4;
 
     /// <summary>The page with the buildings of other peoples.</summary>
-    public const string Learned = "Learned";
+    public const string LearnedPage = "Learned";
 
     /// <summary>These wait for their page, their controls or their models. With them, they get a key.</summary>
     public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School, BuildingType.TrainingGround, BuildingType.Sheepfold, BuildingType.Weaver];
@@ -54,7 +54,7 @@ public static class BuildMenu
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.
-        new(Learned, [.. Keys.Zip(PieceKinds.All.Select(kind => kind.Opens).OfType<Design>().Where(design => design.People is not null))]),
+        new(LearnedPage, [.. Keys.Zip(PieceKinds.All.Select(kind => kind.Opens).OfType<Design>().Where(design => design.People is not null))]),
     ];
 
     /// <summary>A page with only what this city builds: all of its own people, and of others only what it learned.</summary>
@@ -67,6 +67,9 @@ public static class BuildMenu
 
     /// <summary>The key of the text about the pages. It speaks of other peoples only after the city learned from one.</summary>
     public static string PagesHelp(World world) => PageOf(world, Pages.Count - 1).Entries.Count > 0 ? "menu.page.help.learned" : "menu.page.help";
+
+    /// <summary>What the city learned from others. An open menu draws itself again when this changes.</summary>
+    public static string Learned(World world) => string.Join(',', PageOf(world, Pages.Count - 1).Entries.Select(entry => entry.Design));
 
     /// <summary>This page, or the next one with a building for the people of this city. After the last page comes the first one.</summary>
     public static int Next(World world, int page) =>

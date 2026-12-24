@@ -53,19 +53,25 @@ public static class KnowledgeRules
     public static Refusal Check(World world, Design design, int city)
     {
         var (type, people) = (design.Type, Culture.Of(world, city));
-        var builders = design.People ?? people;
-        var openers = Books.Openers(people, type, builders);
-        if (builders == people ? !PeopleKinds.Of(people).Builds(type) : openers.Count == 0 || Of(world, city) is null)
+        var isOwn = design.People is null || design.People == people;
+        if (isOwn && !PeopleKinds.Of(people).Builds(type))
         {
             return Refusal.NotOfThisPeople;
         }
+
+        // First the city, because many ask this and the books take longer.
         if (Of(world, city) is not { } known)
         {
-            // Without the feature, a school has nothing to teach.
-            return type == BuildingType.School ? Refusal.NotKnown : Refusal.None;
+            // Without the feature, a school has nothing to teach, and nobody learns from others.
+            return !isOwn ? Refusal.NotOfThisPeople : type == BuildingType.School ? Refusal.NotKnown : Refusal.None;
         }
-        return openers.Count > 0 && !openers.Any(kind => known.Knows(kind.Piece)) ? Refusal.NotKnown : Refusal.None;
+        var openers = Books.Openers(people, type, design.People ?? people);
+        return openers.Count == 0 ? isOwn ? Refusal.None : Refusal.NotOfThisPeople
+            : KnowsOne(known, openers) ? Refusal.None : Refusal.NotKnown;
     }
+
+    // Apart, because a lambda in the check would cost memory also in a city without knowledge.
+    private static bool KnowsOne(CityKnowledge known, IReadOnlyList<PieceKind> pieces) => pieces.Any(kind => known.Knows(kind.Piece));
 
     internal static void Change(World world, int city, Func<CityKnowledge, CityKnowledge> change)
     {

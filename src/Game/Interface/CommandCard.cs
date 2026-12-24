@@ -50,8 +50,13 @@ internal sealed partial class CommandCard : MarblePlate
     public void Refresh()
     {
         var isMenu = _play.Mode is Mode.Menu or Mode.Placing or Mode.Replacing;
+        if (isMenu)
+        {
+            // The city can forget the last building of the open page.
+            _play.Turn(_play.Page);
+        }
         var commands = isMenu ? [] : Commands.Shared(_play.World, _play.Selection.Active(_play.World));
-        var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{string.Join(',', commands)}|{Columns}";
+        var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{(isMenu ? BuildMenu.Learned(_play.World) : "")}|{string.Join(',', commands)}|{Columns}";
         if (shape != _shape || _shownKeys != Texts.Chosen)
         {
             (_shape, _shownKeys) = (shape, Texts.Chosen);

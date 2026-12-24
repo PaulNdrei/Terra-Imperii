@@ -2,6 +2,7 @@ using Terra.Play.Build;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Knowledge;
 
 namespace Terra.Play.Keys;
@@ -72,6 +73,10 @@ public static class KeyActions
 
     /// <summary>The key of a building in the menu, or null when it is on no page.</summary>
     public static KeyAction? Of(Design design) => OfBuildings.GetValueOrDefault(design);
+
+    /// <summary>Says if a city of this people can ever use the action. It never learns its own building from others.</summary>
+    public static bool IsFor(KeyAction action, Civilization people) =>
+        !OfBuildings.Any(item => item.Value == action && item.Key.People == people);
 
     public static KeyAction? Named(string name) => ByName.GetValueOrDefault(name);
 

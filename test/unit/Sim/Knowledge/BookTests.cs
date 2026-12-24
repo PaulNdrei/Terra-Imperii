@@ -204,6 +204,18 @@ public sealed class BookTests
     }
 
     [Fact]
+    public void A_city_without_knowledge_pays_nothing_for_the_question_who_builds_what()
+    {
+        var world = new SmallTown().World;
+        KnowledgeRules.Check(world, BuildingType.BrickHouse, Ownership.FirstCity);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var answer = KnowledgeRules.Check(world, BuildingType.BrickHouse, Ownership.FirstCity);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(Refusal.None, answer);
+        Assert.Equal(Refusal.NotOfThisPeople, KnowledgeRules.Check(world, new(BuildingType.BrickHouse, Civilization.Egypt), Ownership.FirstCity));
+    }
+
+    [Fact]
     public void An_old_wish_for_a_piece_of_others_does_not_reach_the_school()
     {
         var town = new SmallTown(hasKnowledge: true);

@@ -36,9 +36,9 @@ internal sealed partial class SelectionPanel
             : Card(_studio.Of(World.Get<Pile>(new(id)).Good), () => Texts["pile"], () => Texts["foreign.building", city]);
     }
 
-    // Their house has their picture and their word.
+    // Their house has their picture and their word. A group and the messenger use the same name.
     private HBoxContainer ForeignBuilding(Building building, string city) =>
-        Card(_studio.Of(building), () => Texts.In(building.Builders)[$"building.{building.Type}"], () => Texts["foreign.building", city]);
+        Card(_studio.Of(building), () => BuildingWords.Name(World, Texts, building), () => Texts["foreign.building", city]);
 
     private VBoxContainer Messenger(int id)
     {

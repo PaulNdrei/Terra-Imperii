@@ -52,7 +52,7 @@ public sealed class SmartClick(World world)
         }
         adults = [.. adults.OrderBy(id => Apart(PlaceOf(id), place.Center)).ThenBy(id => id)];
         var isWork = kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile
-            || (kind.Thing == Thing.Building && BuildingKinds.Of(kind.Type).Jobs > 0);
+            || kind is { Thing: Thing.Building, HasJobs: true };
         if (isWork && kind.IsForeign)
         {
             return Response.No(Refusal.NotOurs);
@@ -81,7 +81,7 @@ public sealed class SmartClick(World world)
         target = Kind.Owner(world, target);
         var kind = Kind.Of(world, target);
         return selected.Count == 0 ? null
-            : FightClick.Chosen(world, adults, target, kind.IsBuilt && !BuildingKinds.Of(kind.Type).Open ? Reach.Goal(world, new(target)) : Cell.Of(ground));
+            : FightClick.Chosen(world, adults, target, kind.IsBuilt && !world.Get<Building>(new(target)).Kind.Open ? Reach.Goal(world, new(target)) : Cell.Of(ground));
     }
 
     // A site on trees needs an empty ground first, so all its people cut.

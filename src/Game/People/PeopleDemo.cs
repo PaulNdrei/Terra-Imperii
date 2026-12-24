@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Land;
 using Terra.Game.Shell;
+using Terra.Play.Civilizations;
 
 namespace Terra.Game.People;
 
@@ -8,17 +9,23 @@ namespace Terra.Game.People;
 /// A scene to look at the people and to measure them: `--people=1000`. They walk, carry and work around the start with
 /// no rules. `--parade=1` puts them in rows, one row for each move. `--parade=fight` shows only combat, and
 /// `--parade=CutRight,Fall` only some moves. `--eyes=1` looks from the eyes of the first person, and `--aside=2.5` from
-/// that many metres at their side. `--arms=spear` gives everybody a spear.
+/// that many metres at their side. `--person=9` takes the ninth one for both. `--arms=spear` gives everybody a spear. `--looks=egypt` (or greece, carthage, people)
+/// gives them the clothes of another people.
 /// </summary>
 public sealed partial class PeopleDemo(LandView land, Vector2 center, int count, string? parade) : Node3D
 {
     private const float Tick = 0.1f;
     private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind];
+    private readonly Clothes _dressed = Looks.OfPicture(Arguments.Value("looks"), CityLook.Kind.Clothes!.Value);
     private readonly Crowd _crowd = new();
     private readonly List<Walker> _people = [];
     private readonly RandomNumberGenerator _random = new() { Seed = 7 };
     private readonly Move[] _shown = MovesOf(parade);
     private Camera3D? _lens;
+
+    // The person of the camera.
+    private static int Number => int.Parse(Arguments.Value("person") ?? "1", System.Globalization.CultureInfo.InvariantCulture);
+
     private double _passed;
     private double _time;
 
@@ -43,7 +50,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         if (Arguments.Value("eyes") is not null || Arguments.Value("aside") is not null)
         {
             AddChild(_lens = new Camera3D { Fov = 62, Near = 0.06f, Far = 9000 });
-            _crowd.AtEyes = Arguments.Value("eyes") is null ? 0 : 1;
+            _crowd.AtEyes = Arguments.Value("eyes") is null ? 0 : Number;
             _crowd.IsNear = true;
         }
         Step(Tick);
@@ -95,7 +102,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     /// <summary>The camera of a body that the player leads, or one at the side of the first person.</summary>
     private void Look(Camera3D lens)
     {
-        var first = _people[0];
+        var first = _people[Number - 1];
         var at = first.Shown;
         var feet = new Vector3(at.X, land.HeightAt(at.X, at.Y), at.Y);
         var front = new Vector3(Mathf.Sin(first.Turn), 0, Mathf.Cos(first.Turn));
@@ -180,11 +187,11 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     }
 
     /// <summary>A soldier with a sword, a spear or a bow, by the place in the row.</summary>
-    private static Walker MakeFighter(int number, Move move)
+    private Walker MakeFighter(int number, Move move)
     {
         var place = number % 10;
         var weapon = Drill.IsForBow(move) ? 2 : Arguments.Value("arms") == "spear" ? 1 : Drill.IsForHand(move) ? place / 3 % 2 : place / 3 % 3;
-        var look = Looks.Of(Shell.CityLook.Kind.Clothes!.Value, number, number % 4 != 3, 20 + (number * 7 % 30));
+        var look = Looks.Of(_dressed, number, number % 4 != 3, 20 + (number * 7 % 30));
         look = look with { Wear = look.Wear | (weapon == 2 ? Wear.Leather | Wear.Quiver : number % 3 == 1 ? Wear.Leather | Wear.Helmet : Wear.Mail | Wear.Helmet) };
         return new Walker
         {
@@ -207,7 +214,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         }
         var age = _random.RandiRange(0, 9) switch { 0 or 1 => _random.RandiRange(4, 13), 2 => _random.RandiRange(56, 80), _ => _random.RandiRange(15, 54) };
         var (tool, load) = HeldFor(move, number);
-        var look = Looks.Of(Shell.CityLook.Kind.Clothes!.Value, number, number % 2 == 0, age);
+        var look = Looks.Of(_dressed, number, number % 2 == 0, age);
         if (move is Move.Hoe or Move.Harvest or Move.Sow && number % 3 != 0)
         {
             look = look with { Wear = look.Wear | Wear.Hat };

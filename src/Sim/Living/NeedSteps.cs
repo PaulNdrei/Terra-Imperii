@@ -22,6 +22,7 @@ internal static class NeedSteps
         var home = new Entity(errand.To);
         return errand.Kind switch
         {
+            ErrandKind.Dress => Dress(world, ways, person, errand),
             ErrandKind.Eat => Eat(world, ways, person, errand, needs),
             ErrandKind.Drink => needs.Water >= Needs.Full * 9 / 10 ? null : Drink(world, ways, springs, person, errand),
             ErrandKind.Sleep => !NeedPlan.StaysInBed(world, person, needs) ? null
@@ -53,6 +54,16 @@ internal static class NeedSteps
         var isHome = world.TryGet<Resident>(person, out var resident) && resident.Home == errand.From;
         return (isHome ? GoIn(world, ways, person, from) : ErrandSteps.GoTo(world, ways, person, from))
             ?? Act.Take(from, errand.Good, errand.Amount);
+    }
+
+    private static Act? Dress(World world, Ways ways, Entity person, Errand errand)
+    {
+        if (world.Get<Hands>(person).Holds(Good.Clothes) > 0)
+        {
+            return Garment.IsWarm(world, person) ? null : new Act(Deed.Dress);
+        }
+        var from = new Entity(errand.From);
+        return errand.From == 0 ? null : ErrandSteps.GoTo(world, ways, person, from) ?? Act.Take(from, Good.Clothes, 1);
     }
 
     private static Act? Drink(World world, Ways ways, Springs springs, Entity person, Errand errand)

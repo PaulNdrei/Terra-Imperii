@@ -196,7 +196,7 @@ internal static class Stacks
             var radius = new Vector3(0, GoodMeshes.LogRadius, 0);
             return new(spin, place + radius - (spin * radius) + new Vector3(Any(1) * 0.13f, 0, 0));
         }
-        var turn = good switch { Good.Stone => 0.05f, Good.Tool => 0.12f, Good.Spear => 0.03f, Good.Sword or Good.Sling => 0.12f, _ => Mathf.Tau };
+        var turn = good switch { Good.Stone or Good.Clothes => 0.05f, Good.Tool or Good.Wool => 0.12f, Good.Spear => 0.03f, Good.Sword or Good.Sling => 0.12f, _ => Mathf.Tau };
         return new(new Basis(Vector3.Up, Any(2) * turn), place + (new Vector3(Any(0), 0, Any(1)) * 0.03f));
     }
 }

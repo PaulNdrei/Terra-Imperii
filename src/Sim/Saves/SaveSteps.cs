@@ -44,7 +44,26 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
         },
 
-        // 9: soldiers of a neighbor who come, and the words before it. An old city has none.
+        // 9: sheep, wool and warm clothes. Nobody has practice in these two trades yet.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Citizens.Skills", "Herding", _ => 0L);
+            saved.AddField("Terra.Sim.Citizens.Skills", "Weaving", _ => 0L);
+        },
+
+        // 10: what each city sees. An old city has none of it, so it still sees all.
+        _ => { },
+
+        // 11: a people can refuse a building that it never makes.
+        _ => { },
+
+        // 12: the feet of the people wear the grass. In an old city, the paths begin when the player opens it.
+        _ => { },
+
+        // 13: a stump, a tree that falls and a young tree. The trees that people cut before left nothing.
+        _ => { },
+
+        // 14: soldiers of a neighbor who come, and the words before it. An old city has none.
         saved =>
         {
             const string Weapon = "Terra.Sim.Combat.Weapon";

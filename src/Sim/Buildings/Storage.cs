@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 
@@ -88,9 +89,14 @@ public static class Storage
     /// <summary>The building is open: nobody builds it or takes it down.</summary>
     public static bool IsReady(World world, Entity entity) => !world.Has<Site>(entity) && !world.Has<Demolition>(entity);
 
-    /// <summary>The goods for one batch are here, and the batch has room. A lesson also needs pupils.</summary>
+    /// <summary>The goods for one batch are here, and the batch has room. A lesson also needs pupils, and wool needs a sheep.</summary>
     public static bool CanCraft(World world, Entity entity) =>
-        HasGoods(world, entity) && (world.Get<Building>(entity).Kind.Recipe!.Deed != Deed.Teach || Schools.CanTeach(world, entity));
+        HasGoods(world, entity) && world.Get<Building>(entity).Kind.Recipe!.Deed switch
+        {
+            Deed.Teach => Schools.CanTeach(world, entity),
+            Deed.Shear => Flocks.CanShear(world, entity),
+            _ => true,
+        };
 
     internal static bool HasGoods(World world, Entity entity)
     {

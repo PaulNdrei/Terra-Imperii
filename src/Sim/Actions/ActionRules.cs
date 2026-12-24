@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
@@ -52,13 +53,16 @@ public static class ActionRules
             case Deed.Walk:
                 return act.Target == 0 && act.Place is { } place
                     ? OnTheMap(world, place)
-                    : world.Has<Position>(target) ? Refusal.None : Refusal.Gone;
+                    // The stump keeps the entity of its tree, but nobody has work there.
+                    : world.Has<Position>(target) && !world.Has<Forests.Stump>(target) ? Refusal.None : Refusal.Gone;
             case Deed.Stride:
                 return world.Has<Controlled>(person) || world.Has<Duty>(person) ? OnTheMap(world, act.Place!) : Refusal.WrongPlace;
             case Deed.Strike or Deed.Guard or Deed.Dodge:
                 return Fighting.Check(world, person, act, from);
             case Deed.Put when act.Target == 0:
                 return Holds(world, person, act);
+            case Deed.Herd:
+                return Flocks.CheckHerd(world, person, target, from);
             case >= Deed.Eat:
                 return NeedRules.Check(world, person, act, from);
         }
@@ -155,6 +159,7 @@ public static class ActionRules
             Deed.Learn => Schools.SitTicks,
             Deed.Train => Drills.Ticks,
             Deed.Strike or Deed.Guard or Deed.Dodge => Fighting.Ticks(act),
+            Deed.Herd => Flocks.WatchTicks,
             >= Deed.Eat => NeedRules.Ticks(act),
             _ => 0,
         };

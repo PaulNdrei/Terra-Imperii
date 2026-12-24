@@ -1,4 +1,4 @@
-// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1]`: the time and the new memory of each system in one tick.
+// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1] [--fog]`: the time and the new memory of each system in one tick.
 // Compare only runs on the same machine.
 using System.Globalization;
 using Terra.Measure;
@@ -18,7 +18,7 @@ int[] sizes = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ord
 foreach (var size in sizes.Length > 0 ? sizes : [100, 300, 1_000])
 {
     // To build the city takes longer than to run it, so all runs start from one.
-    var city = GrownCity.Create(size);
+    var city = GrownCity.Create(size, args.Contains("--fog") ? new(false, true) : null);
     var results = Enumerable.Range(0, runs).Select(_ => Run(city, ticks)).ToArray();
     Print(results);
 }

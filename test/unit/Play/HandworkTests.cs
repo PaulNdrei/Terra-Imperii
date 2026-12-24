@@ -4,9 +4,11 @@ using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Orders;
@@ -83,6 +85,9 @@ public sealed class HandworkTests
         Assert.Equal("Chop the tree (slow without an axe)", Look(me).Choices[0].Text);
         Press(me);
         Assert.False(_town.World.Has<Tree>(tree));
+        Assert.Equal("The tree falls", Look(me).Why);
+        _town.Run(Falling.Ticks);
+        Go(me, Cell.Of(_town.World.Get<Position>(_town.World.All<Pile>().Single().Entity)));
         Assert.Equal("Take 2 logs", Look(me).Choices[0].Text);
         Press(me);
         Go(me, _town.World.Get<Building>(store)!.Entrance);
@@ -198,7 +203,7 @@ public sealed class HandworkTests
     [InlineData(BuildingType.Bakery, "Bake bread")]
     public void Each_workshop_has_its_work(BuildingType type, string words)
     {
-        var place = _town.Building(type, 20, 20, 0, [.. BuildingKinds.Of(type).Recipe!.In.Total == 0 ? [] : GoodKinds.All.Select(good => (good, BuildingKinds.Of(type).Recipe!.In[good]))]);
+        var place = _town.Building(type, 20, 20, 0, [.. BuildingKinds.Of(type, Civilization.Rome).Recipe!.In.Total == 0 ? [] : GoodKinds.All.Select(good => (good, BuildingKinds.Of(type, Civilization.Rome).Recipe!.In[good]))]);
         var me = _town.Puppet(10, 10);
         Go(me, _town.World.Get<Building>(place)!.Door);
         Assert.Equal(words, Look(me).Choices[0].Text);

@@ -68,7 +68,7 @@ def library(name, seconds=None, change=None):
         pose.turn = np.array([unit(q) for q in a * (1 - share) + b * share])
         pose.hips = hips[i] * (1 - share) + hips[i + 1] * share
         for side in "LR":
-            pose.curl(side, 70)
+            pose.curl(side, 48)
         if change:
             change(pose, t / seconds)
         return pose

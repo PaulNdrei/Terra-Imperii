@@ -19,6 +19,9 @@ public sealed record Culture(Civilization Civilization)
     /// <summary>The civilization of a person or of a building, by the city that owns it.</summary>
     public static Civilization OfThing(World world, Entity thing) => Of(world, Ownership.Of(world, thing));
 
+    /// <summary>What the people of a city build, and how.</summary>
+    public static PeopleKind PeopleOf(World world, int city = Ownership.FirstCity) => PeopleKinds.Of(Of(world, city));
+
     /// <summary>A building as the people of the city make it. A building keeps this look also when the city changes.</summary>
     public static Building Plan(World world, BuildingType type, int column, int row, int turn, int city = Ownership.FirstCity) =>
         new(type, column, row, turn) { Builders = Of(world, city) };

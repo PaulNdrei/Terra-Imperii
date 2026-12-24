@@ -11,7 +11,7 @@ using Terra.Sim.Work;
 
 namespace Terra.Sim.Living;
 
-/// <summary>Decides when a person stops the work to eat, drink, sleep or get warm.</summary>
+/// <summary>Decides when a person stops the work to eat, drink, sleep, get warm or dress.</summary>
 internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs springs)
 {
     // In the evening, a person eats and drinks a little earlier, and then sleeps through the night.
@@ -26,12 +26,13 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     private const int Basket = 12;
     private const int LogsInHurry = 2;
 
+    private int[]? _clothed;
     private readonly Dictionary<int, List<(Entity From, Good Good, Cell At)>> _sources = [];
 
     /// <summary>The errand for the most urgent need, or null when the person can go on.</summary>
     public Errand? Choose(Entity person, Errand? now)
     {
-        if (!world.TryGet<Needs>(person, out var needs) || now?.Kind is ErrandKind.Eat or ErrandKind.Drink)
+        if (!world.TryGet<Needs>(person, out var needs) || now?.Kind is ErrandKind.Eat or ErrandKind.Drink or ErrandKind.Dress)
         {
             return null;
         }
@@ -59,18 +60,21 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         return (isBedtime && needs.Water < EveningWater ? Drink(person) : DrinkInTime(person, needs))
             ?? (needs.Food < (isBedtime ? EveningFood : Needs.Low) ? Eat(person, needs, hands, home) : null)
             ?? Heat(person, needs, home, isBedtime)
-            ?? (isBedtime || needs.Sleep < Exhausted ? new(ErrandKind.Sleep, home.Id) : null);
+            ?? (isBedtime || needs.Sleep < Exhausted ? new Errand(ErrandKind.Sleep, home.Id) : null)
+            ?? (now == null ? Dress(person, hands) : null);
     }
 
     /// <summary>Not everybody goes to bed at the same moment.</summary>
     public static bool IsBedtime(World world, Entity person) =>
-        Clock.IsNight(world.Now) && Clock.TimeOfDay(world.Now) >= Bedtime(person);
+        Clock.IsNight(world.Now) && Clock.TimeOfDay(world.Now) >= Bedtime(world, person);
 
     /// <summary>It is true once in a winter night. A walk to work ends then, because who starts a long one at sunset freezes.</summary>
     public static bool IsColdBedtimeNow(World world, Entity person) =>
-        Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) - Bedtime(person) is >= 0 and < NeedSystem.Interval;
+        Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) - Bedtime(world, person) is >= 0 and < NeedSystem.Interval;
 
-    private static int Bedtime(Entity person) => Clock.NightStart + (person.Id % 7 * 40);
+    // With warm clothes, the walk home in the dark is no danger, so the winter day is longer.
+    private static int Bedtime(World world, Entity person) =>
+        Clock.NightStart + (person.Id % 7 * 40) + (Clock.IsWinter(world.Now) && Garment.IsWarm(world, person) ? Garment.LongerDay : 0);
 
     /// <summary>A person sleeps until the morning, and longer after a bad night.</summary>
     public static bool StaysInBed(World world, Entity person, Needs needs) =>
@@ -140,6 +144,25 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
                 : null;
     }
 
+    // Between two pieces of work, a person without warm clothes takes some, in any season.
+    private Errand? Dress(Entity person, Hands hands)
+    {
+        if (Garment.IsWarm(world, person) || !Garment.Wears(world, person))
+        {
+            return null;
+        }
+        if (hands.Load == Good.Clothes)
+        {
+            return new(ErrandKind.Dress, 0, 0, Good.Clothes, 1);
+        }
+        // Most cities have none for a long time, so the look at all of them comes once in a tick.
+        _clothed ??= [.. world.All<Stock>().Where(item => item.Component.Held[Good.Clothes] > 0).Select(item => Ownership.Of(world, item.Entity)),
+            .. world.All<Pile>().Where(item => item.Component.Good == Good.Clothes).Select(item => Ownership.Of(world, item.Entity))];
+        return _clothed.Contains(Ownership.Of(world, person)) && Find(person, Good.Clothes, Cell.Of(world.Get<Position>(person))) is { } source
+            ? Promise(person, new(ErrandKind.Dress, 0, source.Id, Good.Clothes, 1))
+            : null;
+    }
+
     private Errand Promise(Entity person, Errand errand)
     {
         ledger.Add(errand, world.Get<Hands>(person) with { Load = Good.None, Amount = 0 });
@@ -174,7 +197,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             {
                 continue;
             }
-            foreach (var good in (ReadOnlySpan<Good>)[Good.Bread, Good.Grain, Good.Wood])
+            foreach (var good in (ReadOnlySpan<Good>)[Good.Bread, Good.Grain, Good.Wood, Good.Clothes])
             {
                 if (stock.Held[good] > 0 && Storage.Offers(world, entity, good))
                 {

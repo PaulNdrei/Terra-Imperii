@@ -106,7 +106,15 @@ internal static class SaveSteps
             save.AddField("Terra.Sim.Farming.Plot", "Kept", _ => 0L);
         },
 
-        // 21: bridges. Each older building has the size of its row.
+        // 21: a known building says who told of it, and how old its claim to the land is.
+        saved =>
+        {
+            const string Known = "Terra.Sim.Sight.KnownBuilding";
+            saved.AddField(Known, "First", building => building["Id"]);
+            saved.AddField(Known, "Told", _ => "Eyes");
+        },
+
+        // 22: bridges. Each older building has the size of its row.
         saved => saved.AddField("Terra.Sim.Buildings.Building", "Length", _ => 0L),
     ];
 

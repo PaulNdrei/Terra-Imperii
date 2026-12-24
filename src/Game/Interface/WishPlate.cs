@@ -156,7 +156,7 @@ internal sealed partial class WishPlate : MarblePlate
     {
         var name = Style.Text(Texts[title], Style.Name, Style.TerracottaDark, true);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var close = new SlotButton(20, "", () => _play.HasGoals = false, sign: Sign.Close) { Name = "WishClose", Tip = () => new(Texts["wish.close"]) };
+        var close = new SlotButton(24, "", () => _play.HasGoals = false, sign: Sign.Close) { IsBare = true, Name = "WishClose", Tip = () => new(Texts["wish.close"]) };
         return Style.Row(8, TipLayer.For(name, () => new(Texts["wish.title"], Texts["wish.title.help"])), close);
     }
 

@@ -32,10 +32,13 @@ public sealed partial class Hud : CanvasLayer
     /// <summary>The right end of an open page that reaches down to the message, or 0. The message stands beside it.</summary>
     public static float PageEnd { get; set; }
 
+    public override void _Process(double delta) => Place();
+
     // At the bottom, in the middle. The panels of the play have the other places.
-    public override void _Process(double delta)
+    private void Place()
     {
         var screen = _message.GetViewportRect().Size;
+        _message.FitIn(screen.X - PageEnd - (2 * Around));
         var middle = (screen.X - _message.Size.X) / 2;
         var left = WordPlace.Beside(screen.X, _message.Size.X, PageEnd + Around, screen.X - Around) ?? middle;
         var below = WordPlace.Below(screen.Y, left - Around, left + _message.Size.X + Around, Panels);
@@ -48,6 +51,7 @@ public sealed partial class Hud : CanvasLayer
         _fade?.Kill();
         _message.Text = text;
         _message.Modulate = Colors.White;
+        Place();
         _fade = CreateTween();
         _fade.TweenInterval(MessageSeconds);
         _fade.TweenProperty(_message, "modulate:a", 0f, 1f);

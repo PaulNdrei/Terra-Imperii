@@ -87,10 +87,9 @@ internal sealed partial class NoticeStack : Control
         _more.Text = _hidden.Length > 0 ? more(_hidden.Length) : "";
         _more.GoTo(new(Size.X - _more.Size.X, y));
         Warn(all.Where(notice => notice.Severity == Severity.Danger).Select(notice => notice.Key).ToHashSet());
-        if (all.Count == 0)
-        {
-            Size = Vector2.Zero;
-        }
+
+        // The width stays also with no notice, because the last one still fades there.
+        Size = new(Size.X, y + (_hidden.Length > 0 ? _more.Size.Y + Gap : 0));
     }
 
     public override void _Process(double delta)

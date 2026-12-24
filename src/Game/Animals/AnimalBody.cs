@@ -21,6 +21,9 @@ internal sealed class AnimalBody
     private readonly int _count;
     private readonly Joint[] _joints;
     private readonly Quaternion[] _turns;
+
+    // The movement alone, without the look and the ears. The next blend begins here, or it would add them two times.
+    private readonly Quaternion[] _plain;
     private readonly Quaternion[] _before;
     private readonly (int Bone, float Share)[] _look;
     private readonly (int Left, int Right) _ears;
@@ -34,7 +37,7 @@ internal sealed class AnimalBody
     {
         Model = model;
         _count = model.Parents.Length;
-        (_joints, _turns, _before) = (new Joint[_count], new Quaternion[_count], new Quaternion[_count]);
+        (_joints, _turns, _plain, _before) = (new Joint[_count], new Quaternion[_count], new Quaternion[_count], new Quaternion[_count]);
         _look = [.. Look.Select(part => (model.Bone(part.Bone), part.Share))];
         _ears = (model.Bone("EarL"), model.Bone("EarR"));
         _legs = [.. AnimalModel.Legs.Select(leg => new Leg(Bone(leg, "Upper"), Bone(leg, "Lower"), Bone(leg, "Cannon"), Bone(leg, "Toe")))];
@@ -56,6 +59,7 @@ internal sealed class AnimalBody
     public void Shape(float step, Func<float, float, float> ground, Span<float> rows)
     {
         Read(step);
+        _plain.CopyTo(_turns, 0);
         Turn(_look, View.Look);
         Turn([(_ears.Left, 1)], View.LeftEar);
         Turn([(_ears.Right, 1)], View.RightEar);
@@ -73,7 +77,7 @@ internal sealed class AnimalBody
         if (_act != View.Act)
         {
             _blend = _act is null ? 1 : 0;
-            _turns.CopyTo(_before, 0);
+            _plain.CopyTo(_before, 0);
             _hipsBefore = _hips;
             _act = View.Act;
         }
@@ -86,7 +90,7 @@ internal sealed class AnimalBody
         for (var i = 0; i < _count; i++)
         {
             var turn = Quaternion.Lerp(clip.Turns[(first * _count) + i], clip.Turns[((first + 1) * _count) + i], share);
-            _turns[i] = soft < 1 ? Quaternion.Slerp(_before[i], turn, soft) : turn;
+            _plain[i] = soft < 1 ? Quaternion.Slerp(_before[i], turn, soft) : turn;
         }
         _hips = Vector3.Lerp(_hipsBefore, Vector3.Lerp(clip.Hips[first], clip.Hips[first + 1], share), soft);
     }

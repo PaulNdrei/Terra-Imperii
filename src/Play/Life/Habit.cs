@@ -39,6 +39,9 @@ public sealed class Habit(Func<float> chance, Func<Act, Turn> turn)
     // How much faster a frightened animal stands up or lifts its head.
     private const float Haste = 2;
 
+    // Before this part of the way down, an animal that lies down still stands on its legs.
+    private const float OnLegs = 0.3f;
+
     private float _left;
 
     public Act Act { get; private set; } = Act.Stand;
@@ -83,6 +86,7 @@ public sealed class Habit(Func<float> chance, Func<Act, Turn> turn)
     private Act? Next(Wish wish, bool isOver) => (wish, Act) switch
     {
         (_, Act.StandUp) => isOver ? wish == Wish.Flee ? Act.Gallop : Act.Stand : null,
+        (Wish.Flee, Act.LieDown) when Moment < OnLegs => Act.Gallop,
         (Wish.Flee, Act.Rest or Act.LieDown) => Act.StandUp,
 
         // The two turns have the same first moment, so one can follow the other.

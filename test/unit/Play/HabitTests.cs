@@ -19,7 +19,7 @@ public sealed class HabitTests
         [Act.Walk] = [Act.Stand, Act.Listen, Act.Gallop],
         [Act.Gallop] = [Act.Leap, Act.Stand, Act.Walk, Act.Listen],
         [Act.Leap] = [Act.Gallop],
-        [Act.LieDown] = [Act.Rest, Act.StandUp],
+        [Act.LieDown] = [Act.Rest, Act.StandUp, Act.Gallop],
         [Act.Rest] = [Act.StandUp],
         [Act.StandUp] = [Act.Stand, Act.Gallop],
     };
@@ -57,6 +57,21 @@ public sealed class HabitTests
             }
             Assert.InRange(time, 0, limit);
         }
+    }
+
+    [Theory]
+    [InlineData(0.2f, Act.Gallop)]
+    [InlineData(1.8f, Act.StandUp)]
+    public void An_animal_that_only_begins_to_lie_down_runs_at_once(float seconds, Act next)
+    {
+        var habit = Make(3);
+        while (habit.Act != Act.LieDown)
+        {
+            habit.Live(Wish.Calm, Step, 0);
+        }
+        habit.Live(Wish.Calm, seconds, 0);
+        habit.Live(Wish.Flee, Step, 0);
+        Assert.Equal(next, habit.Act);
     }
 
     [Fact]

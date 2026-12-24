@@ -79,30 +79,6 @@ internal static class CreatureMeshes
         return sculpt.Build();
     }
 
-    public static ArrayMesh Deer()
-    {
-        var sculpt = new Sculpt();
-        var (coat, light, dark) = (new Color("a8703f"), new Color("dcc09a"), new Color("6b4630"));
-        Lump(sculpt, new(0, 0.86f, 0.02f), new(0.19f, 0.23f, 0.46f), light, coat, 0, 1);
-        Lump(sculpt, new(0, 0.92f, -0.30f), new(0.17f, 0.21f, 0.22f), light, coat, 0);
-        Lump(sculpt, new(0, 0.92f, 0.46f), new(0.06f, 0.09f, 0.08f), light, light, 0);
-        sculpt.LeafMark = Head;
-        Limb(sculpt, new(0, 0.98f, -0.40f), new(0, 1.36f, -0.60f), 0.105f, 0.07f, coat, Head);
-        Lump(sculpt, new(0, 1.42f, -0.70f), new(0.075f, 0.08f, 0.15f), light, coat, Head);
-        for (var side = -1; side <= 1; side += 2)
-        {
-            Marked(sculpt, Head, coat, new(side * 0.05f, 1.47f, -0.62f), new(side * 0.05f, 1.42f, -0.57f), new(side * 0.19f, 1.54f, -0.57f));
-            Limb(sculpt, new(side * 0.04f, 1.48f, -0.63f), new(side * 0.14f, 1.74f, -0.56f), 0.018f, 0.012f, dark, Head);
-            Limb(sculpt, new(side * 0.10f, 1.62f, -0.59f), new(side * 0.13f, 1.72f, -0.72f), 0.013f, 0.006f, dark, Head);
-            foreach (var z in (float[])[-0.32f, 0.34f])
-            {
-                Limb(sculpt, new(side * 0.10f, 0.80f, z), new(side * 0.10f, 0.40f, z + 0.03f), 0.065f, 0.032f, coat, Leg);
-                Limb(sculpt, new(side * 0.10f, 0.41f, z + 0.03f), new(side * 0.10f, 0, z), 0.030f, 0.026f, dark, Leg);
-            }
-        }
-        return sculpt.Build();
-    }
-
     public static ArrayMesh Rabbit()
     {
         var sculpt = new Sculpt();

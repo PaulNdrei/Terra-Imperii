@@ -93,6 +93,15 @@ internal sealed partial class Grazers : Node3D
         _shown = _around.Hurry && !isFar ? 1 : Mathf.MoveToward(_shown, isFar ? 0 : 1, step / ComeSeconds);
         if (_home is null || (isFar && _shown <= 0))
         {
+            if (_home is not null)
+            {
+                // The last picture of the herd shows nothing of it.
+                for (var i = 0; i < _animals.Length; i++)
+                {
+                    Show(i, _animals[i]);
+                }
+                _home = null;
+            }
             _search -= step;
             if (_search < 0)
             {
@@ -102,7 +111,7 @@ internal sealed partial class Grazers : Node3D
             return;
         }
         var eye = Surroundings.Flat(_around.Eye);
-        if (_around.Eye.Y - _around.Land.HeightAt(eye.X, eye.Y) < _kind.Fear && IsCalm && _animals.Any(animal => animal.At.DistanceTo(eye) < _kind.Fear))
+        if (_around.Eye.Y - _around.Land.HeightAt(eye.X, eye.Y) < _kind.Fear && IsCalm && _animals.Any(animal => !animal.Flight.IsOver && animal.At.DistanceTo(eye) < _kind.Fear))
         {
             Run(eye);
         }
@@ -114,7 +123,7 @@ internal sealed partial class Grazers : Node3D
         if (_look < 0)
         {
             _look = 0.4f;
-            if (IsCalm && _animals.Select(animal => _around.Town.PersonNear(animal.At, _kind.Fear * 0.8f)).FirstOrDefault(person => person is not null) is { } person)
+            if (IsCalm && _animals.Where(animal => !animal.Flight.IsOver).Select(animal => _around.Town.PersonNear(animal.At, _kind.Fear * 0.8f)).FirstOrDefault(person => person is not null) is { } person)
             {
                 Run(person);
             }
@@ -257,6 +266,7 @@ internal sealed partial class Grazers : Node3D
         foreach (var animal in _animals)
         {
             animal.Flight.Start();
+            animal.IsStuck = false;
             animal.Away = (animal.At - from).Normalized().Rotated(_around.Any(-0.22f, 0.22f));
             animal.Turns = 0;
         }
@@ -281,11 +291,13 @@ internal sealed partial class Grazers : Node3D
         animal.Turns = 0.3f;
         if (Flight.Way(ToPlain(animal.At), ToPlain(animal.Away), at => _around.Land.DepthAt(at.X, at.Y) < -0.5f && !_around.Town.Covers(ToGodot(at))) is { } way)
         {
-            animal.Goal = animal.At + (ToGodot(way) * 27);
+            (animal.Goal, animal.IsStuck) = (animal.At + (ToGodot(way) * 27), false);
         }
         else
         {
+            // Water or houses are on all sides. It stands and looks while it fades.
             animal.Flight.Hide();
+            (animal.Goal, animal.IsStuck) = (animal.At, true);
         }
     }
 
@@ -298,11 +310,15 @@ internal sealed partial class Grazers : Node3D
             (animal.Goal, to) = (animal.At, Vector2.Zero);
         }
         var goes = to.Length() > 0.25f;
-        var wish = runs ? Wish.Flee : animal.Alarm is > 0 and < 4 ? Wish.Listen : goes ? Wish.Go : Wish.Calm;
+        var hears = animal.Alarm is > 0 and < 4;
+
+        // The legs go on until the body stands, or the feet would slide.
+        var brakes = !runs && animal.Habit.Goes && animal.Speed > 0.05f;
+        var wish = runs ? (animal.IsStuck ? Wish.Listen : Wish.Flee) : brakes ? Wish.Go : hears ? Wish.Listen : goes ? Wish.Go : Wish.Calm;
         var speed = animal.Habit switch
         {
             { Runs: true } => _kind.Run,
-            { Goes: true } when goes => _kind.Walk,
+            { Goes: true } when goes && !hears => _kind.Walk,
             _ => 0,
         };
         if (!runs && !goes)
@@ -323,6 +339,7 @@ internal sealed partial class Grazers : Node3D
             }
         }
         animal.Speed = Mathf.MoveToward(animal.Speed, speed, step * (runs ? 22 : 1.6f));
+        animal.Speed = to.LengthSquared() > 0.01f ? animal.Speed : 0;
         var from = animal.At;
         if (animal.Speed > 0.02f && to.LengthSquared() > 0.01f)
         {

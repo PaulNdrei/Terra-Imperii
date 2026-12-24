@@ -42,14 +42,17 @@ internal sealed partial class HerdView : Node3D
         _texture = ImageTexture.CreateFromImage(_image);
         var (skin, changing) = (Paint("animal"), Paint("changing_animal"));
         _batches = _bodies.Select(body => body.Model).Distinct().ToDictionary(model => model, model => new Batches(this, model, skin, changing));
-        var one = new MultiMesh
+        foreach (var paint in new[] { skin, changing })
         {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            UseCustomData = true,
-            Mesh = _bodies[0].Model.Meshes[^1],
-            InstanceCount = 1,
-        };
-        AddChild(new WarmUp(new MultiMeshInstance3D { Multimesh = one, MaterialOverride = changing }));
+            var one = new MultiMesh
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                UseCustomData = true,
+                Mesh = _bodies[0].Model.Meshes[^1],
+                InstanceCount = 1,
+            };
+            AddChild(new WarmUp(new MultiMeshInstance3D { Multimesh = one, MaterialOverride = paint }));
+        }
     }
 
     public AnimalModel ModelOf(int index) => _bodies[index].Model;

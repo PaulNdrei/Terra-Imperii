@@ -41,6 +41,7 @@ record Terra.Sim.Actions.Act
   Target Number
 enum Terra.Sim.Actions.Deed
   Bake
+  Browse
   Build
   Chop
   Demolish
@@ -57,13 +58,17 @@ enum Terra.Sim.Actions.Deed
   Herd
   Kindle
   Learn
+  Play
+  Pray
   Put
+  Rest
   Shear
   Sleep
   Sow
   Stride
   Strike
   Take
+  Talk
   Teach
   Train
   Wait
@@ -77,9 +82,11 @@ record Terra.Sim.Actions.Stay
   Until Number
 record Terra.Sim.Borders.Heir
   First Number
+record Terra.Sim.Buildings.Barred
 record Terra.Sim.Buildings.Building
   Builders Name Terra.Sim.Civilizations.Civilization
   Column Number
+  Length Number
   Row Number
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
@@ -88,6 +95,7 @@ enum Terra.Sim.Buildings.BuildingType
   BrickHouse
   Canal
   Farm
+  Footbridge
   Hut
   Market
   Mill
@@ -101,6 +109,12 @@ enum Terra.Sim.Buildings.BuildingType
   Weaver
   Well
   WoodCamp
+record Terra.Sim.Buildings.Deck
+  BankRise Number
+  Most Number
+  Ramp Number
+  Rise Number
+  TakesWheels Number
 record Terra.Sim.Buildings.Demolition
   Next Thing Terra.Sim.Buildings.Building
   Since Number
@@ -193,6 +207,7 @@ record Terra.Sim.Core.Position
   X Number
   Z Number
 enum Terra.Sim.Core.Refusal
+  BanksTooDifferent
   BlocksAnEntrance
   CanalNeedsWater
   FieldInParts
@@ -216,13 +231,17 @@ enum Terra.Sim.Core.Refusal
   NotReady
   NotSeen
   NothingThere
+  NothingToCross
+  OnlyWayOver
   OutOfBreath
   OutsideTheMap
   SomethingInTheWay
+  TooCold
   TooFar
   TooFarFromTheFarm
   TooLarge
   TooSteep
+  TooWide
   TooYoung
   TreesInTheWay
   UnderControl
@@ -294,8 +313,6 @@ record Terra.Sim.Diplomacy.Lookout
   City Number
   IsSearch Number
   Place Thing Terra.Sim.Core.Position
-record Terra.Sim.Diplomacy.Militia
-  City Number
 enum Terra.Sim.Diplomacy.Pause
   NobodyCanGo
   None
@@ -314,23 +331,10 @@ enum Terra.Sim.Diplomacy.Purpose
   OfferPeace
   OfferTrade
   OfferView
-  Threaten
-  ThreatenForHarm
   Trade
   Visit
   Warn
   WarnOfTrees
-record Terra.Sim.Diplomacy.Raid
-  City Number
-  Count Number
-  Since Number
-  Stage Name Terra.Sim.Diplomacy.RaidStage
-  Subject Number
-  Victim Number
-enum Terra.Sim.Diplomacy.RaidStage
-  Gather
-  March
-  Plan
 record Terra.Sim.Diplomacy.Relation
   Excuses Number
   From Number
@@ -372,7 +376,6 @@ enum Terra.Sim.Diplomacy.RelationCause
   SentAway
   Threat
   Visits
-  War
   Welcome
 record Terra.Sim.Diplomacy.RelationMark
   Fear Number
@@ -679,9 +682,11 @@ enum Terra.Sim.Moods.MoodCause
   Ill
   LongWalk
   Market
+  MarketFar
   NoWork
   Porridge
   Temple
+  TempleFar
   Thirsty
   Tired
   WarmHome
@@ -731,9 +736,6 @@ enum Terra.Sim.Notices.NoticeKind
   NoHome
   NoTrees
   OnForeignLand
-  SoldiersCome
-  SoldiersGather
-  SoldiersLeft
   Thirsty
   TradeMissed
   TradeStopped
@@ -763,8 +765,9 @@ record Terra.Sim.Orders.EndAgreement
   Agreement Number
 record Terra.Sim.Orders.EndDuty
   Person Number
-record Terra.Sim.Orders.GiveIn
-  City Number
+record Terra.Sim.Orders.GoOut
+  Building Number
+  Person Number
 record Terra.Sim.Orders.LeaveJob
   Person Number
 record Terra.Sim.Orders.PendingOrder
@@ -774,6 +777,10 @@ record Terra.Sim.Orders.PendingOrder
 record Terra.Sim.Orders.Perform
   Act Thing Terra.Sim.Actions.Act
   Person Number
+record Terra.Sim.Orders.PlaceBridge
+  From Thing Terra.Sim.Terrain.Cell
+  Turn Number
+  Type Name Terra.Sim.Buildings.BuildingType
 record Terra.Sim.Orders.PlaceBuilding
   Builders Name Terra.Sim.Civilizations.Civilization
   Column Number
@@ -815,6 +822,30 @@ record Terra.Sim.Orders.Study
   Piece Name Terra.Sim.Knowledge.Piece
 record Terra.Sim.Orders.TakeControl
   Person Number
+record Terra.Sim.Pastimes.Joy
+  At Number
+  Cause Name Terra.Sim.Moods.MoodCause
+  Metres Number
+record Terra.Sim.Pastimes.JoyList
+  _items List Thing Terra.Sim.Pastimes.Joy
+record Terra.Sim.Pastimes.Joys
+  Visits Thing Terra.Sim.Pastimes.JoyList
+record Terra.Sim.Pastimes.Pastime
+  At Name Terra.Sim.Buildings.BuildingType
+  Cause Name Terra.Sim.Moods.MoodCause
+  Deed Name Terra.Sim.Actions.Deed
+  FarCause Name Terra.Sim.Moods.MoodCause
+  Hosts Number
+  Joy Number
+  Places Number
+  Weight Number
+record Terra.Sim.Pastimes.Visit
+  At Number
+  ByOrder Number
+  Deed Name Terra.Sim.Actions.Deed
+  Number Number
+  Rounds Number
+  Spot Thing Terra.Sim.Core.Position
 record Terra.Sim.Paths.Detour
   Goal Thing Terra.Sim.Terrain.Cell
   Since Number

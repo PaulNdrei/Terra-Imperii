@@ -14,6 +14,12 @@ internal sealed partial class PeopleView
     private PersonView Fight(Entity person, Citizen citizen, ShownBody body, FightPose pose, Vector2 place, Vector2 way, float step, LedBody? led)
     {
         _strokes.Leave(person.Id);
+        _visitors.Forget(person.Id);
+        if (led is null)
+        {
+            _ways.Forget(person.Id);
+            _deckWays.Forget(person.Id);
+        }
         (body.Motion, body.Progress) = (Move.Ready, 0);
         var face = pose.Face is { } front ? new Vector2(front.X, front.Y) : way;
         if (led is { Direction: { } side })
@@ -25,7 +31,7 @@ internal sealed partial class PeopleView
         body.Shift = body.Shift.MoveToward(face.Normalized() * lean, ShiftSpeed * step);
         // The next work goes on from here, so nobody jumps after a fight.
         (body.At, body.Rise) = (place + body.Shift, 0);
-        var high = Mathf.Max(land.HeightAt(place.X, place.Y), Under(place) ?? float.MinValue);
+        var high = Mathf.Max(land.FloorAt(place.X, place.Y), Under(place) ?? (led is null ? null : _deckWays.HighOf(person.Id, place)) ?? float.MinValue);
         body.High = body.High is { } last ? Mathf.MoveToward(last, high, 4 * step) : high;
         if (face.LengthSquared() > 0.0001f)
         {

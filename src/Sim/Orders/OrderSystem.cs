@@ -10,6 +10,8 @@ using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Pastimes;
+using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
@@ -18,7 +20,7 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Orders;
 
 /// <summary>Does each order at its tick, in the order in which they came.</summary>
-public sealed class OrderSystem : ISystem
+public sealed class OrderSystem(Ways ways) : ISystem
 {
     private const int RefusalStays = 5 * World.TicksPerSecond;
 
@@ -69,6 +71,7 @@ public sealed class OrderSystem : ISystem
             AssignJob assign => Has(assign.Person) && Has(assign.Workplace),
             LeaveJob leave => Has(leave.Person),
             Send send => Has(send.Person),
+            GoOut visit => Has(visit.Person) && Has(visit.Building),
             Perform perform => Has(perform.Person),
             TakeControl take => Has(take.Person),
             ReleaseControl release => Has(release.Person),
@@ -86,24 +89,27 @@ public sealed class OrderSystem : ISystem
     {
         AssignJob assign => world.Has<Leaving>(new(assign.Person)),
         Send send => world.Has<Leaving>(new(send.Person)),
+        GoOut visit => world.Has<Leaving>(new(visit.Person)),
         Perform perform => world.Has<Leaving>(new(perform.Person)),
         TakeControl take => world.Has<Leaving>(new(take.Person)),
         StartDuty duty => world.Has<Leaving>(new(duty.Person)),
         _ => false,
     };
 
-    private static Refusal Do(World world, Order order, int city) => order switch
+    private Refusal Do(World world, Order order, int city) => order switch
     {
         PlaceBuilding place => Place(world, place, city),
         PlaceFarm farm => Farm(world, farm, city),
         PlaceRoad road => Road(world, road, city),
         PlaceCanal canal => Canals.Dig(world, canal.Cells, city),
+        PlaceBridge bridge => Bridge(world, bridge, city),
         CancelSite cancel => Construction.Cancel(world, new(cancel.Site)),
         Demolish demolish => Demolishing.Start(world, new(demolish.Building), null),
         Replace replace => Exchange(world, new(replace.Building), new(replace.Type, replace.Builders)),
         AssignJob assign => Assign(world, new(assign.Person), new(assign.Workplace)),
         LeaveJob leave => Leave(world, new(leave.Person)),
         Send send => SendTo(world, new(send.Person), send.Errand),
+        GoOut visit => Visits.Send(world, ways, new(visit.Person), new(visit.Building)),
         Perform perform => Act(world, new(perform.Person), perform.Act),
         TakeControl take => Control(world, new(take.Person)),
         ReleaseControl release => Release(world, new(release.Person)),
@@ -188,6 +194,21 @@ public sealed class OrderSystem : ISystem
         if (refusal == Refusal.None)
         {
             Construction.Found(world, building, false, city);
+        }
+        return refusal;
+    }
+
+    private static Refusal Bridge(World world, PlaceBridge order, int city)
+    {
+        if (Culture.PeopleOf(world, city).Of(order.Type).Deck == null)
+        {
+            return Refusal.WrongPlace;
+        }
+        var bridge = Crossings.Plan(world, order.Type, order.From, order.Turn, city);
+        var refusal = Placement.Check(world, bridge, city);
+        if (refusal == Refusal.None)
+        {
+            Construction.Found(world, bridge, false, city);
         }
         return refusal;
     }
@@ -366,5 +387,6 @@ public sealed class OrderSystem : ISystem
         world.Remove<Doing>(person);
         world.Remove<Stay>(person);
         world.Remove<Journey>(person);
+        world.Remove<Visit>(person);
     }
 }

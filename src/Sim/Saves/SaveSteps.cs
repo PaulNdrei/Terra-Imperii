@@ -114,7 +114,10 @@ internal static class SaveSteps
             saved.AddField(Known, "Told", _ => "Eyes");
         },
 
-        // 22: soldiers of a neighbor who come, and the words before it. An old city has none.
+        // 22: bridges. Each older building has the size of its row.
+        saved => saved.AddField("Terra.Sim.Buildings.Building", "Length", _ => 0L),
+
+        // 23: soldiers of a neighbor who come, and the words before it. An old city has none.
         saved =>
         {
             const string Weapon = "Terra.Sim.Combat.Weapon";

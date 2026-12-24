@@ -1,7 +1,7 @@
 """Renders the animals in captures/: `bun run blender -b --factory-startup -P art/animals/preview.py -- <what> [names]`.
 
 `sheet` shows each animal from the side, the front and three quarters beside a person, `head` its head from near, and
-`levels` the levels of detail and `move` ten moments of a movement. The people come from `art/people/preview.py`.
+`levels` the levels of detail (`--size=5` for a small animal) and `move` ten moments of a movement. The people come from `art/people/preview.py`.
 """
 
 import sys
@@ -17,7 +17,7 @@ sys.dont_write_bytecode = True
 from kinds import KINDS, LEVELS, make, measures_of  # noqa: E402
 from kit.stage import draw, floor, posed, render, scene  # noqa: E402
 
-from moves import MOVES  # noqa: E402
+from moves import all_clips  # noqa: E402
 from moves.keys import missed, slide  # noqa: E402
 from moves.pose import Skeleton  # noqa: E402
 
@@ -54,13 +54,14 @@ def draw_man(at, turn=25, name="Man"):
 def show_sheet(words, option):
     names = words or list(KINDS)
     row = 2.5
+    big = float(option.get("size", 1))
     wide, high = 6.9, row * len(names)
     scene(wide, high, 1700, up=float(option.get("up", 8)))
     for r, name in enumerate(names):
         z = high - row * (r + 1) + 0.12
         for x, turn in ((1.0, 90), (2.75, 0), (4.35, 50)):
             floor(x, z, 1.5)
-            draw_beast(name, (x, 0, z), turn)
+            draw_beast(name, (x, 0, z), turn, size=big)
         floor(6.1, z, 1.2)
         draw_man((6.1, 0, z), name=("Man", "Woman", "Girl")[r % 3])
     render(option.get("file", "animals.png"))
@@ -92,7 +93,7 @@ def show_moves(words, option):
     """`move Walk Eat --who=Stag --side=90 --frames=10`: ten moments of each movement, from the left to the right."""
     who, count, side = option.get("who", "Doe"), int(option.get("frames", 10)), float(option.get("side", 90))
     skeleton = Skeleton(measures_of(who))
-    clips = [clip for clip in (move(skeleton) for move in MOVES) if not words or clip.name in words]
+    clips = [clip for clip in all_clips(skeleton) if not words or clip.name in words]
     size = skeleton.tall / 1.08
     wide, high = 1.75 * size, 1.95 * size
     half = (count + 1) // 2 if "rows" in option else count

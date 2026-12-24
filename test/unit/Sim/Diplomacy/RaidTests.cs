@@ -132,7 +132,7 @@ public sealed class RaidTests : RaidTown
         _town.Until(() => Raid?.Stage == RaidStage.Gather, 4 * Day);
         foreach (var person in Soldiers)
         {
-            World.Set(person, World.Get<Needs>(person) with { Food = 600, Water = 700 });
+            World.Set(person, World.Get<Needs>(person) with { Food = 500, Water = 700 });
         }
         _town.Until(() => Raid?.Stage == RaidStage.March, 1_600);
         Assert.All(Soldiers, person => Assert.True(World.Get<Needs>(person) is { Food: >= 600, Water: >= 800 }));

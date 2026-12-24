@@ -130,6 +130,7 @@ public sealed class FightPosesTests
     {
         var me = _arena.Person(60_000, 60_000);
         var foe = _arena.Puppet(61_200, 60_000, _arena.Them, Good.Sword, practice: 20_000);
+        Assert.Equal(Refusal.None, _arena.Start(me, Act.Wait(100)));
         _arena.Hit(foe, me, Attack.CutDown);
         Assert.True(_arena.World.Has<Flight>(me));
         Assert.Equal(FightMove.Run, _poses.Of(me, _arena.World.Now, Vector2.Zero, new(2, 0))!.Value.Move);

@@ -78,7 +78,7 @@ public sealed partial class Crowd : Node3D
         {
             _tools[(int)tool] = new Things(this, _models.Thing(tool.ToString()), _thing, _fadingThing);
         }
-        foreach (var load in Enum.GetValues<Load>().Skip(1))
+        foreach (var load in Enum.GetValues<Load>().Where(load => load is not (Load.None or Load.LongInArms or Load.LongOnShoulder)))
         {
             _loads[(int)load] = new Things(this, _models.Thing(load.ToString()), _thing, _fadingThing);
             _farLoads[(int)load] = new Things(this, _models.Thing(load.ToString()), _thing, _fadingThing, GeometryInstance3D.ShadowCastingSetting.Off);

@@ -28,6 +28,10 @@ public static class PersonWords
     {
         var entity = new Entity(person);
         var citizen = world.Get<Citizen>(entity);
+        if (world.Has<Traveller>(entity))
+        {
+            return texts["job.traveller"];
+        }
         if (world.CityName(person) is { Length: > 0 } city)
         {
             return texts["job.foreign", city];
@@ -75,6 +79,10 @@ public static class PersonWords
         {
             return texts["doing.leaves"];
         }
+        if (world.TryGet<Traveller>(entity, out var traveller))
+        {
+            return texts[traveller.Stood < 0 ? "doing.traveller.comes" : traveller.Speaks(world) ? "doing.traveller.rests" : "doing.traveller.goes"];
+        }
         if (world.TryGet<Journey>(entity, out var journey))
         {
             return MessengerWords.Doing(texts, journey);
@@ -116,7 +124,10 @@ public static class PersonWords
             ErrandKind.Craft when world.TryGet<Building>(new(errand.To), out var workshop) => $"Craft.{workshop.Type}",
             _ => $"{errand.Kind}",
         };
-        return texts[isOnTheWay ? $"goes.{work}" : $"does.{work}"];
+
+        // An Egyptian villa in a Roman city is still a villa.
+        var words = world.TryGet<Building>(new(errand.To), out var place) && errand.Kind == ErrandKind.Build ? texts.In(place.Builders) : texts;
+        return words[isOnTheWay ? $"goes.{work}" : $"does.{work}"];
     }
 
     // A tool belongs to the workplace that gave it. Else it is the one of the job. A tool from a store is
@@ -137,7 +148,7 @@ public static class PersonWords
         }
         var load = texts[$"units.{errand.Good}", held];
         return errand.To != 0 && world.TryGet<Building>(new(errand.To), out var into)
-            ? texts[world.Has<Site>(new(errand.To)) ? "doing.bring-site" : "doing.bring", load, texts[$"to.{into.Type}"]]
+            ? texts[world.Has<Site>(new(errand.To)) ? "doing.bring-site" : "doing.bring", load, texts.In(into.Builders)[$"to.{into.Type}"]]
             : texts["doing.put"];
     }
 }

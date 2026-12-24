@@ -28,18 +28,36 @@ public static class LifeWords
             LifePage.Mood => (texts["life.reasons"], Reasons(world, texts, past)),
             _ => ("", []),
         };
+        var problems = Problems(world, texts, page);
         return new(
             past.First.At, past.Now.At, LifeCharts.Of(world, texts, page, past), past.Axis(texts), Marks(world, texts, past),
-            past.IsLate ? texts["life.begins-here"] : "", title, rows, Problems(world, texts, page));
+            past.IsLate ? texts["life.begins-here"] : "", title, rows, problems,
+            page == LifePage.People ? Growth(world, texts) : null, problems.Count == 0 && GrowthWords.IsWell(world));
     }
 
     /// <summary>The problems that belong to the page, the most serious first. They are the same as at the side of the screen.</summary>
     public static IReadOnlyList<LifeRow> Problems(World world, Texts texts, LifePage page)
     {
         var rows = CityWords.AllNotices(world, texts).Where(notice => Pages(world, notice).Contains(page)).Take(MostProblems)
-            .Select(notice => new LifeRow(notice.Text, "", LevelOf(notice.Severity), notice, []));
+            .Select(notice => new LifeRow(notice.Text, "", LevelOf(notice.Severity), notice, [])).ToArray();
         var idle = page == LifePage.Work ? CityWords.Idle(world) : [];
+        if (rows.Length + idle.Count == 0 && page != LifePage.People && GrowthWords.StandsStill(world))
+        {
+            // The page of the people shows each condition. The others only say that the city waits for something.
+            var families = GrowthWords.Families(world, texts);
+            var missing = families.FirstOrDefault(line => !line.IsMet);
+            return [new(missing is null ? GrowthWords.Outlook(world, texts, families)! : texts["life.stands", missing.Text], "", Level.Low, missing is { People.Count: 0 } ? missing.Help : null, missing?.People ?? [])];
+        }
         return [.. rows, .. idle.Count == 0 ? [] : (LifeRow[])[new(texts["life.idle", idle.Count], "", Level.Good, null, idle)]];
+    }
+
+    private static GrowthSheet Growth(World world, Texts texts)
+    {
+        var families = GrowthWords.Families(world, texts);
+        return new([.. families.Select(Row)], [.. GrowthWords.Births(world, texts).Select(Row)], GrowthWords.Outlook(world, texts, families) ?? texts["growth.stands"]);
+
+        static LifeRow Row(GrowthLine line) =>
+            new(line.Text, "", line.IsMet || line.Help is null ? Level.Good : Level.Low, line.People.Count > 0 ? null : line.Help, line.People, IsDone: line.IsMet);
     }
 
     // A remark about a building has no key. It is about its work, and the work of some of them is the food or the wood.
@@ -64,15 +82,15 @@ public static class LifeWords
     // One line for each type of workplace. A click selects the buildings, and their panel shows the people.
     private static LifeRow[] Workplaces(World world, Texts texts) =>
     [
-        .. world.Ours<Building>().Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).GroupBy(item => item.Component.Type).OrderBy(group => group.Key).Select(group =>
+        .. world.Ours<Building>().Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).GroupBy(item => (item.Component.Type, item.Component.Builders)).OrderBy(group => group.Key).Select(group =>
         {
             var workers = group.Sum(item => HireSystem.Workers(world, item.Entity).Count);
             var places = group.Sum(item => item.Component.Kind.Jobs);
             return new LifeRow(
-                group.Count() == 1 ? texts[$"building.{group.Key}"] : texts["life.many", texts[$"building.{group.Key}"], group.Count()],
+                Many(texts, BuildingWords.Name(world, texts, group.Key.Type, group.Key.Builders), group.Count()),
                 $"{workers}/{places}", group.All(item => EffortWords.LacksPeople(world, item.Entity)) ? Level.Bad
                     : group.Any(item => EffortWords.OpenJobs(world, item.Entity) > 0) ? Level.Low : Level.Good, null,
-                [.. group.Select(item => item.Entity.Id)], group.Key);
+                [.. group.Select(item => item.Entity.Id)], group.Key.Type);
         }),
     ];
 
@@ -98,9 +116,11 @@ public static class LifeWords
     [
         .. (CityHistory.Of(world)?.Marks.Items ?? []).Where(mark => mark.Until >= past.First.At).Select(mark => new EventMark(
             mark.Kind, Math.Max(mark.At, past.First.At), mark.Until,
-            $"{CityWords.Date(texts, mark.At)}: {(mark.Kind == MarkKind.Built ? Building(texts, mark) : texts[$"life.mark.{mark.Kind}", mark.Count])}")),
+            $"{CityWords.Date(texts, mark.At)}: {(mark.Kind == MarkKind.Built ? Building(world, texts, mark) : texts[$"life.mark.{mark.Kind}", mark.Count])}")),
     ];
 
-    private static string Building(Texts texts, Mark mark) =>
-        texts["life.mark.Built", mark.Count == 1 ? texts[$"building.{mark.Type}"] : texts["life.many", texts[$"building.{mark.Type}"], mark.Count]];
+    private static string Building(World world, Texts texts, Mark mark) =>
+        texts["life.mark.Built", Many(texts, BuildingWords.Name(world, texts, mark.Type, mark.Builders ?? Culture.Of(world)), mark.Count)];
+
+    private static string Many(Texts texts, string name, int count) => count == 1 ? name : texts["life.many", name, count];
 }

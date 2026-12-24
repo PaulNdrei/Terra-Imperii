@@ -14,6 +14,9 @@ public static class OwnCity
 
     public static bool IsForeign(this World world, int thing) => Ownership.Of(world, new(thing)) != Ownership.FirstCity;
 
+    /// <summary>It belongs to another city on the map. A traveller belongs to none.</summary>
+    public static bool IsOfNeighbor(this World world, int thing) => world.CityName(thing).Length > 0;
+
     /// <summary>The name of the city that owns the thing, or an empty text for our own.</summary>
     public static string CityName(this World world, int thing) =>
         world.TryGet<City>(new(Ownership.Of(world, new(thing))), out var city) ? city.Name : "";

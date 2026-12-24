@@ -17,7 +17,10 @@ internal sealed class Relief
     public const int Border = 320;
 
     /// <summary>The depth at a corner with no water near it.</summary>
-    private const float Dry = -4f;
+    public const float Dry = -4f;
+
+    // Metres around a ford with no reeds and no small stones, so that each person sees and reaches it.
+    private const float FordRoom = 7;
 
     // The rules let people walk through 0.3 m of water. That is only the foot of an adult, and a long tunic hides it. So the
     // eye gets a deeper bed, up to the knee. The rules do not know it.
@@ -30,6 +33,7 @@ internal sealed class Relief
     private readonly float[] _depth;
     private readonly float[] _toWater;
     private readonly Vector2 _horizon;
+    private readonly Lazy<List<RiverStone>> _stones;
 
     // Each picture asks for many heights, so these stay and no call makes a new object.
     private readonly Func<int, int, float> _heightOf;
@@ -45,6 +49,7 @@ internal sealed class Relief
         _horizon = HorizonOf(land);
         _height = new float[Size * Size];
         _depth = new float[Size * Size];
+        _stones = new(() => RiverStones.Find(this));
         Parallel.For(0, Size, row =>
         {
             for (var column = 0; column < Size; column++)
@@ -77,6 +82,9 @@ internal sealed class Relief
         }
         return false;
     }
+
+    /// <summary>The stones that stand in the river.</summary>
+    public IReadOnlyList<RiverStone> Stones => _stones.Value;
 
     public float Height(int column, int row) =>
         Known(column, row, out var place) ? _height[place] : Shape(column, row).Height;
@@ -124,6 +132,9 @@ internal sealed class Relief
     /// <summary>The distance in metres to the nearest water of the map.</summary>
     public float WaterDistance(int column, int row) =>
         _toWater[(Math.Clamp(row, 0, _land.Rows) * (_land.Columns + 1)) + Math.Clamp(column, 0, _land.Columns)];
+
+    /// <summary>People can walk through the river here, or enter it from this bank. So nothing may stand in the way.</summary>
+    public bool IsAtFord(float x, float z) => IsInFord(x, z, FordRoom);
 
     private bool Known(int column, int row, out int place)
     {

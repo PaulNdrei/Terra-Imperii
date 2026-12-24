@@ -198,10 +198,10 @@ public sealed class HistoryTests
     {
         var town = new SmallTown();
         town.Run(1);
-        CityHistory.Built(town.World, 0, BuildingType.Hut);
-        CityHistory.Built(town.World, 0, BuildingType.Hut);
-        CityHistory.Built(town.World, 0, BuildingType.Road);
-        CityHistory.Built(town.World, 5, BuildingType.Mill);
+        CityHistory.Built(town.World, 0, new(BuildingType.Hut, 1, 1, 0));
+        CityHistory.Built(town.World, 0, new(BuildingType.Hut, 1, 1, 0));
+        CityHistory.Built(town.World, 0, new(BuildingType.Road, 1, 1, 0));
+        CityHistory.Built(town.World, 5, new(BuildingType.Mill, 1, 1, 0));
         Assert.Equal(new Mark(MarkKind.Built, 1, 1, BuildingType.Hut, 2), Assert.Single(Of(town).Marks.Items));
     }
 

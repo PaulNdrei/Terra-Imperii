@@ -9,9 +9,11 @@ internal enum PlantKind
     LowBush,
     Flowers,
     Reeds,
+    ThickReeds,
     TallGrass,
     Stone,
     Pebble,
+    RiverStone,
 }
 
 /// <summary>
@@ -34,6 +36,9 @@ internal static class Undergrowth
     private const float FlowersChange = 62;
     private const float BushEnd = 280;
 
+    // The group of the scene with the plants that the low quality leaves out.
+    private const string Rich = "rich_plants";
+
     private static readonly Color[] Petals =
         [new("f4ead2"), new("e8574a"), new("f2c94c"), new("b48ad6"), new("f0a6b8"), new("7f9be0")];
 
@@ -44,6 +49,10 @@ internal static class Undergrowth
     public static Rect2 Area(int across, int down) => new(
         new Vector2(across - TilesOutside, down - TilesOutside) * TileSlots * Slot, Vector2.One * TileSlots * Slot);
 
+    /// <summary>A tile covers this place. The land goes on much farther, but nothing small stands there.</summary>
+    public static bool Covers(Relief relief, float x, float z) =>
+        Mathf.Min(x, z) >= -TilesOutside * TileSlots * Slot && Mathf.Max(x, z) < (Tiles(relief) - TilesOutside) * TileSlots * Slot;
+
     /// <summary>Finds the plants of a tile. It makes no Godot object, so a thread can call it.</summary>
     public static List<(PlantKind Kind, Copy Copy)> Find(Relief relief, float[] forest, float[] cleared, int across, int down)
     {
@@ -53,11 +62,32 @@ internal static class Undergrowth
             Look(relief, forest, ((across - TilesOutside) * TileSlots) + (i % TileSlots), ((down - TilesOutside) * TileSlots) + (i / TileSlots), found);
         }
         found.RemoveAll(item => IsCleared(relief, cleared, item.Kind, item.Copy));
-
         // Nobody walks through reeds, a bush or a stone on the way over the river.
         found.RemoveAll(item => relief.IsInFord(item.Copy.Place.X, item.Copy.Place.Z, FordRoom));
+
+        var area = Area(across, down);
+        found.AddRange(StonesLeft(relief, cleared).Where(stone => area.HasPoint(new(stone.Place.X, stone.Place.Z)))
+            .Select(stone => (PlantKind.RiverStone, CopyOf(stone))));
         return found;
     }
+
+    /// <summary>The stones of the river that no building and no road has cleared. Their foam asks for the same ones.</summary>
+    public static IEnumerable<RiverStone> StonesLeft(Relief relief, float[] cleared) =>
+        relief.Stones.Where(stone => !IsCleared(relief, cleared, PlantKind.RiverStone, CopyOf(stone)));
+
+    /// <summary>The low quality leaves these out, so that the living bank costs nothing there.</summary>
+    public static bool IsRich(PlantKind kind) => kind is PlantKind.RiverStone or PlantKind.ThickReeds;
+
+    /// <summary>Shows or hides the rich plants of a tile that <see cref="Plant"/> made.</summary>
+    public static void ShowRich(Node3D tile, bool isShown)
+    {
+        foreach (var plants in tile.GetChildren().OfType<Node3D>().Where(child => child.IsInGroup(Rich)))
+        {
+            plants.Visible = isShown;
+        }
+    }
+
+    private static Copy CopyOf(RiverStone stone) => new(stone.Place, stone.Turn, Vector3.One * stone.Size, Colors.White, default);
 
     /// <summary>The farthest leaf of a bush from its middle, in metres. A cleared place this near can change a tile.</summary>
     public const float BushReach = 2.6f;
@@ -69,7 +99,7 @@ internal static class Undergrowth
         var reach = kind switch
         {
             PlantKind.Bush or PlantKind.LowBush => (1.15f * copy.Size.X) + 1,
-            PlantKind.Stone => copy.Size.X + 1,
+            PlantKind.Stone or PlantKind.RiverStone => copy.Size.X + 1,
             _ => 0,
         };
         for (var i = 0; i < (reach > 0 ? 9 : 1); i++)
@@ -91,12 +121,17 @@ internal static class Undergrowth
         {
             float[] limits = group.Key switch
             {
-                PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone => [BushEnd],
+                PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone or PlantKind.RiverStone => [BushEnd],
                 PlantKind.Flowers => [FlowersChange, SmallEnd],
                 _ => [SmallEnd],
             };
             var details = shapes[group.Key];
-            node.AddChild(new DetailCopies(watch, [.. group.Select(item => item.Copy)], details, limits, details[0][0].Mesh));
+            var plants = new DetailCopies(watch, [.. group.Select(item => item.Copy)], details, limits, details[0][0].Mesh);
+            if (IsRich(group.Key))
+            {
+                plants.AddToGroup(Rich);
+            }
+            node.AddChild(plants);
         }
         return node;
     }
@@ -112,8 +147,10 @@ internal static class Undergrowth
             [PlantKind.LowBush] = Large(SmallMeshes.Bush(14), plants),
             [PlantKind.Flowers] = [[new(SmallMeshes.Flowers(), plants, changing)], [new(SmallMeshes.Flowers(isFar: true), plants, changing)], []],
             [PlantKind.Reeds] = Small(SmallMeshes.Reeds(), plants),
+            [PlantKind.ThickReeds] = Small(SmallMeshes.Reeds(), plants),
             [PlantKind.TallGrass] = Small(SmallMeshes.TallGrass(), plants),
             [PlantKind.Stone] = Large(SmallMeshes.Rock(5, 1, 7), stone),
+            [PlantKind.RiverStone] = Large(SmallMeshes.Rock(5, 1, 7), stone),
             [PlantKind.Pebble] = Small(SmallMeshes.Rock(8, 0, 4), stone),
         };
     }
@@ -137,10 +174,10 @@ internal static class Undergrowth
         if (depth > -0.9f)
         {
             // Reeds stand in groups along the river, not in the salt water.
-            var still = SoftNoise.Smooth(x / 19, z / 19, 210) > 0.42f && height + depth > 0.12f;
-            if (still && depth < 0.45f && chance < 0.75f)
+            var still = SoftNoise.Smooth(x / 19, z / 19, 210) > 0.42f && height + depth > 0.12f && !relief.IsAtFord(x, z);
+            if (still && depth < 0.5f)
             {
-                Put(PlantKind.Reeds, size, Green());
+                Put(chance < 0.75f && depth < 0.45f ? PlantKind.Reeds : PlantKind.ThickReeds, size, Green());
             }
             else if (chance > 0.93f && depth < 0.3f)
             {

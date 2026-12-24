@@ -9,10 +9,12 @@ internal sealed class LandTextures
 {
     private const int NoiseSize = 256;
     private readonly Relief _relief;
+    private readonly Vector2[] _flow;
 
     public LandTextures(Relief relief)
     {
         _relief = relief;
+        _flow = new Vector2[relief.Size * relief.Size];
         Ground = PaintGround();
         (Shape, Flow) = PaintWater();
         Noise = PaintNoise();
@@ -25,7 +27,8 @@ internal sealed class LandTextures
 
     /// <summary>
     /// Red is the depth of the water in metres, negative on dry ground. Green is the height of the ground. Blue is 1 over a
-    /// river and goes to 0 far from it, and the mist uses it.
+    /// river and goes to 0 far from it, and the mist uses it. Alpha is the depth that gives the water
+    /// its color: see <see cref="WaterShapes.SeenBed"/>.
     /// </summary>
     public ImageTexture Shape { get; }
 
@@ -39,6 +42,9 @@ internal sealed class LandTextures
 
     /// <summary>1 on the stones of a ford, and 0 around it. See `fords.gdshaderinc`.</summary>
     public ImageTexture FordBed { get; }
+
+    /// <summary>The direction of the river at each corner, or zero.</summary>
+    public IReadOnlyList<Vector2> FlowWays => _flow;
 
     /// <summary>Tells all shaders the shape of the land and which area the pictures cover. The mist needs it on every thing.</summary>
     public void Share()
@@ -103,16 +109,14 @@ internal sealed class LandTextures
     private (ImageTexture Shape, ImageTexture Flow) PaintWater()
     {
         var size = _relief.Size;
-        var shape = new Half[size * size * 4];
-        var wet = new bool[size * size];
+        var (depth, height, wet) = (new float[size * size], new float[size * size], new bool[size * size]);
         for (var i = 0; i < wet.Length; i++)
         {
             var (column, row) = ((i % size) - Relief.Border, (i / size) - Relief.Border);
-            var depth = _relief.Depth(column, row);
-            wet[i] = depth > 0;
-            shape[i * 4] = (Half)depth;
-            shape[(i * 4) + 1] = (Half)_relief.Height(column, row);
+            (depth[i], height[i]) = (_relief.Depth(column, row), _relief.Height(column, row));
+            wet[i] = depth[i] > 0;
         }
+        WaterShapes.ContinueShore(depth, height, size);
         var shore = Distances.To(size, size, i => !wet[i]);
 
         // A river is never as wide as the sea, so its flow goes to the nearest wide water.
@@ -135,14 +139,22 @@ internal sealed class LandTextures
         Distances.Blur(south, size, 3);
         Distances.Blur(river, size, 1);
         var toRiver = Distances.To(size, size, i => river[i] > 0.3f);
+        var inside = new float[wet.Length];
         for (var i = 0; i < wet.Length; i++)
         {
-            shape[(i * 4) + 2] = (Half)Mathf.Exp(-toRiver[i] / 38);
-            var flow = new Vector2(east[i], south[i]).Normalized();
+            inside[i] = river[i] > 0.5f ? Mathf.SmoothStep(2, 7, shore[i]) : 0;
+            var flow = _flow[i] = new Vector2(east[i], south[i]).Normalized();
             (east[i], south[i]) = ((flow.X * 0.5f) + 0.5f, (flow.Y * 0.5f) + 0.5f);
             shore[i] = Mathf.Min(shore[i] / 64, 1);
         }
         Distances.Blur(shore, size, 1);
+        var seen = WaterShapes.SeenBed(depth, inside, size);
+        var shape = new Half[size * size * 4];
+        for (var i = 0; i < wet.Length; i++)
+        {
+            (shape[i * 4], shape[(i * 4) + 1]) = ((Half)depth[i], (Half)height[i]);
+            (shape[(i * 4) + 2], shape[(i * 4) + 3]) = ((Half)Mathf.Exp(-toRiver[i] / 38), (Half)seen[i]);
+        }
         var bytes = System.Runtime.InteropServices.MemoryMarshal.AsBytes(shape.AsSpan()).ToArray();
         return (Picture(Image.Format.Rgbah, bytes, size), Picture(Image.Format.Rgba8, Bytes(east, south, shore, river), size));
     }

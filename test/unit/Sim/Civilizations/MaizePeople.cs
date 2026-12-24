@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Sim.Tests.Civilizations;
 
@@ -34,7 +35,8 @@ internal static class MaizePeople
                 BuildingType.Well,
                 BuildingType.Road,
             },
-            ["Grain Field"]));
+            ["Grain Field"],
+            [new(Piece.SeedRows, 5)]));
     }
 
     public static PeopleKind Kind { get; } = new(
@@ -57,7 +59,8 @@ internal static class MaizePeople
                 }
             },
         },
-        ["Maize Hill", "Green Valley"]);
+        ["Maize Hill", "Green Valley"],
+        [new(Piece.SeedRows, 5) { TradeDays = 2 }, new(Piece.Weights, 4)]);
 
     /// <summary>The city of the player, or another one, becomes a city of this people.</summary>
     public static void Settle(SmallTown town) => Culture.Settle(town.World, Civilization);

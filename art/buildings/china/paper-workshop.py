@@ -102,7 +102,7 @@ def _cook(b):
     for k, shade in enumerate((p.HEMP, p.BLUE_GREEN, p.HEMP, p.RED[0], p.CLOTH[5])):
         a = k * 1.35
         b.lump(0.95 + math.cos(a) * 0.13, -4.2 + math.sin(a) * 0.13, 0.26, (0.26, 0.2, 0.17), shade, sides=5, rough=0.25, small=True)
-    plants.bamboo(b, 5.0, -1.1, 0, 7, 3.7, 0.7, seed=9)
+    plants.bamboo(b, 5.2, -1.6, 0, 7, 2.2, 0.6, seed=9)
 
 
 def _inside(i):

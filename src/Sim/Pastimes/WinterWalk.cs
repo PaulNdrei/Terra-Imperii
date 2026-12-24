@@ -1,5 +1,4 @@
 using Terra.Sim.Buildings;
-using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -60,7 +59,5 @@ internal static class WinterWalk
         world.TryGet<Resident>(person, out var resident) && world.TryGet<Building>(new(resident.Home), out var home) ? home.Entrance : null;
 
     private static long Ticks(World world, Ways ways, Entity person, Cell from, Cell? to) =>
-        to is not { } door || ways.Distance(world, from, door) is var cost && cost == int.MaxValue
-            ? 0
-            : (long)cost * Land.CellSize / CostMap.Flat / Body.Pace(world.Get<Citizen>(person), world.Get<Hands>(person), world.Now);
+        to is { } door ? WayTime.Ticks(world, ways, person, from, door) ?? 0 : 0;
 }

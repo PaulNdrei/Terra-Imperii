@@ -161,7 +161,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         // The box of the mouse belongs to the city. Without this, it would wait for the player and follow the mouse.
         _play.Led += _ => controls.Cancel();
         AddChild(new Shortcuts(_play, placer, controls));
-        AddChild(new PlayInterface(_play, controls, placer, _direct, paints, place => land.SurfaceAt(place.X, place.Y)));
+        AddChild(new PlayInterface(_play, controls, placer, _direct, paints, _people.Models, place => land.SurfaceAt(place.X, place.Y)));
         _play.Answered += (answer, _, _) =>
         {
             // One horn is enough when a player tries a few places.

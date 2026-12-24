@@ -26,7 +26,7 @@ internal static class BareTrees
     /// and the limbs. Only the second one leaves points out, because that is slow on Intel Arc.
     /// </summary>
     public static (bool Crown, bool Thinning, bool Limbs) Shown(float winter) =>
-        (winter < 0.995f, false, winter > 0.005f);
+        (winter <= 0.005f, winter is > 0.005f and < 0.995f, winter > 0.005f);
 
     public static ArrayMesh Make(TreeShape shape, int detail)
     {

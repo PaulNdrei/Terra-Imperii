@@ -45,6 +45,12 @@ public sealed record DealPart(DealKind Kind, Load Load, int Loads = 0, int Place
     /// <summary>More loads would not fit in a year.</summary>
     public const int MostLoads = 12;
 
+    /// <summary>A small city carries this in two days, so that each payment fits in its season.</summary>
+    public const int MostEachSeason = 4;
+
+    /// <summary>The most loads of goods that come once or in each season.</summary>
+    public static int MostOf(DealKind kind) => kind == DealKind.Tribute ? MostEachSeason : MostLoads;
+
     public static DealPart Peace { get; } = new(DealKind.Peace, Load.None);
 
     public static DealPart Family { get; } = new(DealKind.People, Load.None);
@@ -126,7 +132,7 @@ public sealed record Deal(int From, int To, DealParts Gives, DealParts Gets, Dea
 /// <param name="Giver">The city that promised it.</param>
 /// <param name="Taker">The other city.</param>
 /// <param name="Part">What it promised.</param>
-/// <param name="Left">The loads that are still missing, or the times that are left.</param>
+/// <param name="Left">The loads that are still missing. For a family: 1 until the first of them is there.</param>
 /// <param name="Next">For a tribute: the tick of the next payment.</param>
 /// <param name="Due">On this tick, a promise with an end must be kept, and a lasting one is over.</param>
 /// <param name="Land">The number of the <see cref="Grant"/>, or 0.</param>
@@ -184,7 +190,8 @@ public enum Objection : byte
 /// <param name="Gives">What the listener would give.</param>
 /// <param name="Gets">What the listener would get.</param>
 /// <param name="At">The tick of the answer.</param>
-public sealed record DealReply(int City, int Listener, Objection Why, DealParts Gives, DealParts Gets, long At)
+/// <param name="About">The one part that they do not want, or cannot give. With another reason, it is empty.</param>
+public sealed record DealReply(int City, int Listener, Objection Why, DealParts Gives, DealParts Gets, long At, DealParts About)
 {
     /// <summary>The neighbor names another price.</summary>
     public bool IsCounter => Why != Objection.None && Gives.Items.Count > 0;

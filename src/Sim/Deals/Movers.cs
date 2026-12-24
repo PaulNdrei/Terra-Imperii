@@ -23,14 +23,18 @@ internal static class Movers
     /// <summary>
     /// The family that would go, or null. It is the one that likes its city least, and the other city has a home for it.
     /// </summary>
-    public static IReadOnlyList<Entity>? Family(World world, int giver, int taker)
+    public static IReadOnlyList<Entity>? Family(World world, int giver, int taker) => Unit(world, giver, new HomeList(world, taker).LargestRoom);
+
+    /// <summary>A family would go, but the other city has no home for it now.</summary>
+    public static bool HasNoRoom(World world, int giver, int taker) => Family(world, giver, taker) == null && Unit(world, giver, int.MaxValue) != null;
+
+    private static IReadOnlyList<Entity>? Unit(World world, int giver, int beds)
     {
         var units = FamilyUnits.All(world, giver);
         if (units.Sum(unit => unit.Count) < LeastPeople)
         {
             return null;
         }
-        var beds = new HomeList(world, taker).LargestRoom;
         return units.Where(unit => unit.Count >= 2 && unit.Count <= beds && unit.All(person => IsFree(world, person)) && unit.Any(person => IsAdult(world, person)))
             .OrderBy(unit => unit.Sum(person => Mood.Of(world, person).Value) / unit.Count).ThenBy(unit => unit[0].Id).FirstOrDefault();
     }
@@ -53,6 +57,12 @@ internal static class Movers
             {
                 Envoys.Send(world, known.Giver, new(known.Taker, Purpose.Teach, promise.Id, Stage.Go, world.Now, Load.None, Load.None));
             }
+            return;
+        }
+        // Somebody of them lives there now, and the others lost the way. Nobody sends a second family.
+        if (known.Left == 0)
+        {
+            DealRules.Keep(world, promise);
             return;
         }
         foreach (var person in Family(world, known.Giver, known.Taker) ?? [])
@@ -90,6 +100,10 @@ internal static class Movers
         if (world.All<Journey>().All(item => item.Component.Subject != entity.Id))
         {
             DealRules.Keep(world, entity);
+        }
+        else
+        {
+            world.Set(entity, promise with { Left = 0 });
         }
     }
 

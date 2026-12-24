@@ -18,7 +18,6 @@ internal static class Messages
     private const int FirstVisit = 3_200;
     private const int TicksForEachCell = 11;
     private const int Day = Calendar.TicksPerDay;
-    private const int MostAgreements = 3;
 
     /// <summary>In hundredths of a day. After a bad harvest, a city asks before its people starve.</summary>
     private const int HungryCity = 220;
@@ -131,7 +130,7 @@ internal static class Messages
 
         Agreement? Offer() =>
             relation.Trust > character.LeastTrust && (relation.NextOffer <= world.Now || Outlook.IsHungry(world, city, other))
-            && world.All<Agreement>().Count(item => item.Component.Owed == 0 && item.Component.Carrier == city && item.Component.Partner == other) < MostAgreements
+            && Market.HasRoom(world, city, other)
                 ? Market.Offer(world, city, other, relation.Trust)
                 : null;
     }

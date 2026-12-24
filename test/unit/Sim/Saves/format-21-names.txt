@@ -220,6 +220,7 @@ enum Terra.Sim.Core.Refusal
   NothingThere
   OutOfBreath
   OutsideTheMap
+  PeaceGoesOn
   SomethingInTheWay
   TooFar
   TooFarFromTheFarm
@@ -259,6 +260,7 @@ record Terra.Sim.Deals.DealPart
 record Terra.Sim.Deals.DealParts
   _items List Thing Terra.Sim.Deals.DealPart
 record Terra.Sim.Deals.DealReply
+  About Thing Terra.Sim.Deals.DealParts
   At Number
   City Number
   Gets Thing Terra.Sim.Deals.DealParts
@@ -761,6 +763,7 @@ enum Terra.Sim.Notices.NoticeKind
   Birth
   DealAgreed
   DealDone
+  DealLapsed
   DealRefused
   DiedInCombat
   DiedOfAge

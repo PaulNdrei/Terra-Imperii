@@ -33,8 +33,10 @@ public static class Wars
         }
     }
 
+    /// <summary>Each peace comes through here. It ends the war, and also the threat of one.</summary>
     internal static void End(World world, int a, int b)
     {
+        DealRules.ForgetThreats(world, a, b);
         foreach (var (entity, war) in world.All<War>())
         {
             if ((war.First == a && war.Second == b) || (war.First == b && war.Second == a))

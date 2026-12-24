@@ -37,9 +37,14 @@ public static class DealRules
         DealKind.Land => IsGuest(world, giver, taker, part.Place) || IsGuest(world, taker, giver, part.Place),
         DealKind.Knowledge => CanTeach(world, giver, taker, part.Piece),
         DealKind.People => Movers.Family(world, giver, taker) != null,
+        DealKind.Trade => Market.HasRoom(world, giver, taker),
         DealKind.View => SharedViews.CanOffer(world, giver, taker),
         _ => true,
     };
+
+    /// <summary>Both sides still have what they said, so the deal can begin.</summary>
+    internal static bool IsPossible(World world, Deal deal) =>
+        deal.Gives.Items.All(part => CanGive(world, deal.From, deal.To, part)) && deal.Gets.Items.All(part => CanGive(world, deal.To, deal.From, part));
 
     /// <summary>The pieces that one city can teach the other one today, and that nobody promised yet.</summary>
     public static IEnumerable<Piece> Lessons(World world, int giver, int taker) => KnowledgeRules.Of(world, giver) is not { } known ? []
@@ -50,7 +55,7 @@ public static class DealRules
     public static Agreement? FairTrade(World world, int city, int other)
     {
         var trust = Relations.Of(world, city, other).Trust;
-        return trust > Character.Of(world, city).LeastTrust ? Market.Offer(world, city, other, trust) : null;
+        return trust > Character.Of(world, city).LeastTrust && Market.HasRoom(world, city, other) ? Market.Offer(world, city, other, trust) : null;
     }
 
     /// <summary>The buildings of the owner that stand on the land of the host.</summary>
@@ -78,13 +83,7 @@ public static class DealRules
     {
         world.Set(entity, deal with { State = DealState.Agreed, Since = world.Now, LastDay = 0 });
         // Whoever makes a deal forgets the threats of before.
-        foreach (var (other, old) in Between(world, deal.From, deal.To))
-        {
-            if (old.State == DealState.Refused)
-            {
-                world.Destroy(other);
-            }
-        }
+        ForgetThreats(world, deal.From, deal.To);
         if (deal.Has(DealKind.Peace))
         {
             MakePeace(world, deal.From, deal.To);
@@ -93,8 +92,11 @@ public static class DealRules
         {
             // The people of a neighbor carry. The player has other work for the own ones.
             var isOurs = deal.From == Ownership.FirstCity;
+            var (carrier, partner) = isOurs ? (deal.To, deal.From) : (deal.From, deal.To);
             world.Set(world.Create(), new Agreement(
-                isOurs ? deal.To : deal.From, isOurs ? deal.From : deal.To, isOurs ? gets.Load : gives.Load, isOurs ? gives.Load : gets.Load, 1, true, world.Now, 0, 0));
+                carrier, partner, isOurs ? gets.Load : gives.Load, isOurs ? gives.Load : gets.Load, 1, true, world.Now, 0, 0, Reason: entity.Id));
+            // As after each trade, the neighbor waits before it offers the next one.
+            Relations.Change(world, carrier, partner, relation => relation with { NextOffer = Math.Max(relation.NextOffer, world.Now + Calendar.TicksPerDay) });
         }
         foreach (var giver in (int[])[deal.From, deal.To])
         {
@@ -134,6 +136,36 @@ public static class DealRules
         var deal = new Entity(world.Get<Promise>(promise).Deal);
         Promises.End(world, promise, world.Get<Promise>(promise));
         EndIfKept(world, deal);
+    }
+
+    /// <summary>A part cannot come any more, and it is nobody's fault. Nobody gets trust or blame for it.</summary>
+    internal static void Forget(World world, Entity promise)
+    {
+        var deal = new Entity(world.Get<Promise>(promise).Deal);
+        Promises.End(world, promise, world.Get<Promise>(promise));
+        if (PromisesOf(world, deal).Count == 0)
+        {
+            Lapse(world, deal, world.Get<Deal>(deal));
+        }
+    }
+
+    /// <summary>The deal is over, or it never began. Nobody broke a word.</summary>
+    internal static void Lapse(World world, Entity entity, Deal deal)
+    {
+        world.Destroy(entity);
+        News.Report(world, NoticeKind.DealLapsed, Severity.Info, MiddleOfNeighbor(world, deal), 0, 1, Reader(deal));
+    }
+
+    /// <summary>The last demands of the two cities are old words now.</summary>
+    internal static void ForgetThreats(World world, int a, int b)
+    {
+        foreach (var (entity, deal) in Between(world, a, b))
+        {
+            if (deal.State == DealState.Refused)
+            {
+                world.Destroy(entity);
+            }
+        }
     }
 
     /// <summary>
@@ -194,10 +226,25 @@ public static class DealRules
         {
             Promises.End(world, promise, known);
         }
+        // Its trade was a part of the price.
+        foreach (var (trade, agreement) in world.All<Agreement>())
+        {
+            if (agreement.Owed == 0 && agreement.Reason == entity.Id)
+            {
+                world.Destroy(trade);
+            }
+        }
         world.Destroy(entity);
     }
 
-    /// <summary>The player stops a deal. When the own part is not done or the peace is not over, this breaks it.</summary>
+    /// <summary>
+    /// The city still has something to do or to keep, so to end the deal is to break the word. The peace binds both. Who did
+    /// all and only waits for the other side can let it go.
+    /// </summary>
+    public static bool IsBreach(World world, Entity entity, int city) =>
+        PromisesOf(world, entity).Any(item => item.Promise.Giver == city || item.Promise.Part.Kind == DealKind.Peace);
+
+    /// <summary>The player stops a deal. See <see cref="IsBreach"/>.</summary>
     internal static Refusal End(World world, Entity entity, int city)
     {
         if (!world.TryGet<Deal>(entity, out var deal) || (deal.From != city && deal.To != city))
@@ -208,7 +255,14 @@ public static class DealRules
         {
             return Refusal.NotReady;
         }
-        Break(world, entity, city);
+        if (IsBreach(world, entity, city))
+        {
+            Break(world, entity, city);
+        }
+        else
+        {
+            Drop(world, entity);
+        }
         return Refusal.None;
     }
 

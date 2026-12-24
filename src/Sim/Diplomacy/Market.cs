@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -46,8 +47,15 @@ internal static class Market
     private const int MostLoads = 12;
     private const int MostHelp = 4;
 
+    /// <summary>The trades of each day with one partner.</summary>
+    private const int MostAgreements = 3;
+
     /// <summary>A city of usual greed takes a full load for a hundredth of this, in points of a grievance.</summary>
     internal const int PointsForLoad = 800;
+
+    /// <summary>The carriers have time for one trade more between the two cities.</summary>
+    public static bool HasRoom(World world, int a, int b) => world.All<Agreement>().Count(item => item.Component is { Owed: 0 } trade
+        && ((trade.Carrier == a && trade.Partner == b) || (trade.Carrier == b && trade.Partner == a))) < MostAgreements;
 
     public static int Value(Good good) => GoodKinds.Of(good).Price;
 
@@ -109,7 +117,8 @@ internal static class Market
     {
         var (city, partner) = (deal.Carrier, deal.Partner);
         var people = Ownership.All<Needs>(world, city).Count;
-        var usual = Math.Clamp(people / 10, 2, 7);
+        // A promise has a last day, so more people go.
+        var usual = world.Has<Promise>(new(deal.Reason)) ? CarriersOfPromises(people) : Math.Clamp(people / 10, 2, 7);
         if (deal is { Owed: > 0, Takes.Amount: 0 })
         {
             // The own people bring what the city promised in a deal.
@@ -135,6 +144,9 @@ internal static class Market
             : theirs == 0 ? (0, Pause.WeNeedOurs)
             : (Math.Min(Math.Min(own, theirs), isUrgent ? Math.Clamp(people / 4, 3, 16) : usual), Pause.None);
     }
+
+    /// <summary>So many people of a city of this size carry the goods of a deal on one day.</summary>
+    internal static int CarriersOfPromises(int people) => Math.Clamp(people / 4, 3, 16);
 
     /// <summary>What the city itself can spare.</summary>
     internal static int Spare(World world, int city, Good good, int percent) => Spare(StoreNews.Look(world, city, city), good, percent);

@@ -150,6 +150,7 @@ public sealed class JudgeTests
         }
         else
         {
+            Outcomes.Close(town.World, town.City, 0);
             Send(town, Parts(DealPart.Peace), Parts(DealPart.Goods(Good.Stone, 6)), true);
             town.Town.Answer(Purpose.Propose, Choice.Refuse);
         }

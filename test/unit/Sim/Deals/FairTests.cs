@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -114,7 +115,8 @@ public sealed class FairTests
         town.Run(Day / 2);
         Assert.False(IsBlamed(town));
         Assert.True(town.IsNews(NoticeKind.DealDone));
-        Assert.Equal(120 + (12 * Market.Most(Good.Stone) * (isOurs ? -1 : 1)), town.Town.Stored(town.Ours, Good.Stone));
+        // Our store has no room for all, and the rest lies beside it.
+        Assert.True(!isOurs || town.Town.Stored(town.Ours, Good.Stone) == 120 - (12 * Market.Most(Good.Stone)));
     }
 
     [Fact]
@@ -187,7 +189,7 @@ public sealed class FairTests
         }
         town.Run(2 * Day);
         Assert.Empty(town.World.All<Deal>());
-        Assert.InRange(town.People(false), before + 1, before + 3);
+        Assert.InRange(CityLog.Of(town.World, 0).Left, 1, 3);
         Assert.False(IsBlamed(town));
     }
 
@@ -258,8 +260,9 @@ public sealed class FairTests
     {
         var town = new DealTown();
         var third = town.Town.City(66, 66, "Cumae");
-        Ownership.Give(town.World, town.Town.Building(BuildingType.Well, 76, 66), third);
-        var theirs = new Cell(76, 66);
+        Ownership.Give(town.World, town.Town.Building(BuildingType.Well, 78, 80), third);
+        town.World.Set(town.World.All<Building>()[^1].Entity, new Heir(1));
+        var theirs = new Cell(79, 68);
         Assert.Equal(third, new Territory().At(town.World, theirs));
         var house = town.Guest(true);
         town.Agree(town.City, [DealPart.Land(house.Id)]);

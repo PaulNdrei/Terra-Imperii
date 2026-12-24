@@ -106,6 +106,9 @@ public enum NoticeKind : byte
 
     /// <summary>Our messenger is home with a no. The page says what the neighbor wants.</summary>
     DealRefused,
+
+    /// <summary>What a deal needs is not there any more. It is over, and nobody broke a word.</summary>
+    DealLapsed,
     WeBrokeADeal,
     TheyBrokeADeal,
 

@@ -75,4 +75,7 @@ public enum Refusal : byte
 
     /// <summary>The two cities have as many deals as the page can show. See <c>Sim.Deals</c>.</summary>
     EnoughDeals,
+
+    /// <summary>The city promised peace, so it cannot threaten the other one.</summary>
+    PeaceGoesOn,
 }

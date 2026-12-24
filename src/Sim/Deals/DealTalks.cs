@@ -46,6 +46,11 @@ public static class DealTalks
         {
             return Refusal.MessengerOnTheWay;
         }
+        // Nobody threatens a city that has the own word. Who wants to do it breaks the peace first, and pays for that.
+        if (isUltimatum && DealRules.HavePeace(world, city, other))
+        {
+            return Refusal.PeaceGoesOn;
+        }
         if (DealRules.Between(world, city, other).Count(item => item.Deal.State == DealState.Agreed) >= DealRules.Most)
         {
             return Refusal.EnoughDeals;
@@ -88,7 +93,7 @@ public static class DealTalks
         }
         var verdict = DealJudge.Of(world, deal.To, deal.From, deal.Gets, deal.Gives, deal.IsUltimatum);
         var known = FindReply(world, deal.To, deal.From);
-        world.Set(known?.Entity ?? world.Create(), new DealReply(deal.To, deal.From, verdict.Why, verdict.Wants ?? DealParts.None, deal.Gets, -1));
+        world.Set(known?.Entity ?? world.Create(), new DealReply(deal.To, deal.From, verdict.Why, verdict.Wants ?? DealParts.None, deal.Gets, -1, verdict.About is { } part ? new([part]) : DealParts.None));
         world.Set(messenger, journey with { Answer = verdict.Why == Objection.None ? Choice.Accept : Choice.Refuse });
     }
 
@@ -104,12 +109,21 @@ public static class DealTalks
         {
             world.Set(known.Entity, known.Reply with { At = world.Now });
         }
-        if (journey.Answer == Choice.Accept)
+        // On the way home, a house or the goods can go away. Then there is nothing to begin, and nobody broke a word.
+        var isPossible = DealRules.IsPossible(world, deal);
+        if (journey.Answer == Choice.Accept && isPossible)
         {
             DealRules.Agree(world, entity, deal);
             return;
         }
-        if (deal.IsUltimatum)
+        if (journey.Answer == Choice.Accept && !deal.IsUltimatum)
+        {
+            DealRules.Lapse(world, entity, deal);
+            return;
+        }
+        // The doors of a neighbor can be open again before its messenger is home. Then the threat has no reason.
+        var isOld = deal.From != Ownership.FirstCity && Relations.Of(world, deal.From, deal.To).Stance == Stance.Open;
+        if (deal.IsUltimatum && !isOld)
         {
             world.Set(entity, deal with { State = DealState.Refused, Since = world.Now });
             News.Report(world, NoticeKind.WarNear, Severity.Danger, DealRules.MiddleOfNeighbor(world, deal), 0, 1, DealRules.Reader(deal));

@@ -59,7 +59,7 @@ internal static class Proposals
                 .OrderByDescending(item => Market.Share(world, city, item)).ThenBy(item => item).FirstOrDefault();
             return good == Good.None ? null : (new([DealPart.Tribute(good, 1)]), new([DealPart.Peace]));
         }
-        if (relation.Trust < Kind)
+        if (relation.Trust < Kind || !Outlook.KnowsLife(world, city, other))
         {
             return null;
         }

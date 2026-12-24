@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Living;
 using Terra.Sim.Sight;
 
 namespace Terra.Sim.Deals;
@@ -19,13 +20,14 @@ internal static class Promises
         {
             DealKind.Goods => part.Loads,
             DealKind.Tribute => part.Loads * DealKinds.Payments,
+            DealKind.People => 1,
             _ => 0,
         };
         // The host gives the place of a guest for ever. An owner takes the building away.
         var land = part.Kind == DealKind.Land && Ownership.Of(world, new(part.Place)) == taker
             ? GiveLand(world, giver, taker, world.Get<Building>(new(part.Place)).Middle)
             : 0;
-        var promise = new Promise(deal.Id, giver, taker, part, left, world.Now, Deadline(world.Now), land);
+        var promise = new Promise(deal.Id, giver, taker, part, left, world.Now, Deadline(world.Now, DaysFor(world, giver, taker, part)), land);
         world.Set(world.Create(), promise.IsLasting ? promise with { Due = world.Now + Calendar.TicksPerYear } : promise);
         if (part.Kind == DealKind.Land && land == 0)
         {
@@ -56,21 +58,33 @@ internal static class Promises
                 Sights.Tell(world, promise.Giver, promise.Taker, Teller.Friend);
                 break;
         }
-        if (!world.Has<Promise>(entity) || world.Now < promise.Due)
+        // One of the family is there already, so the others come too.
+        var isArriving = promise is { Part.Kind: DealKind.People, Left: 0 };
+        if (!world.Has<Promise>(entity) || world.Now < promise.Due || isArriving)
         {
             return;
         }
-        // Nobody did anything against a lasting promise. And when their carriers do not come for our goods, that is their fault.
-        var isOver = promise.IsLasting || (promise.Giver == Ownership.FirstCity && promise.Left > 0);
-        if (isOver)
+        if (promise.IsLasting)
         {
             DealRules.Keep(world, entity);
+        }
+        else if (IsNobodysFault(world, promise))
+        {
+            DealRules.Forget(world, entity);
         }
         else
         {
             DealRules.Break(world, new(promise.Deal), promise.Giver);
         }
     }
+
+    // Their carriers did not come for our goods, or the other city has no home for the family that would go.
+    private static bool IsNobodysFault(World world, Promise promise) => promise.Part.Kind switch
+    {
+        DealKind.Goods or DealKind.Tribute => promise.Giver == Ownership.FirstCity,
+        DealKind.People => Movers.HasNoRoom(world, promise.Giver, promise.Taker),
+        _ => false,
+    };
 
     /// <summary>The deal is over. A house that still stands there is an open matter again.</summary>
     public static void End(World world, Entity entity, Promise promise)
@@ -106,7 +120,9 @@ internal static class Promises
         // The next payment of a tribute is on another day.
         var isPaid = promise.Part.Kind == DealKind.Tribute && left % promise.Part.Loads == 0;
         var next = isPaid ? Tomorrow(world.Now) : promise.Next;
-        world.Set(entity, promise with { Left = left, Next = next, Due = isPaid ? Deadline(next) : promise.Due });
+        // While the goods come, nobody counts the days.
+        var due = isPaid ? Deadline(next, DaysFor(world, promise.Giver, promise.Taker, promise.Part)) : Math.Max(promise.Due, Deadline(world.Now));
+        world.Set(entity, promise with { Left = left, Next = next, Due = due });
     }
 
     /// <summary>The carriers came many times, and the goods were never there.</summary>
@@ -119,10 +135,10 @@ internal static class Promises
     }
 
     /// <summary>After enough days in which people travel. In winter nobody does.</summary>
-    public static long Deadline(long now)
+    public static long Deadline(long now, int least = DealKinds.DaysToKeep)
     {
         var end = now;
-        for (var days = DealKinds.DaysToKeep; days > 0;)
+        for (var days = least; days > 0;)
         {
             end += Calendar.TicksPerDay;
             days -= Clock.IsWinter(end) ? 0 : 1;
@@ -132,6 +148,13 @@ internal static class Promises
 
     /// <summary>Somebody can begin a walk to the other city now, and is home before the night.</summary>
     public static bool IsTimeToGo(World world) => !Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) <= LastStart;
+
+    // Many loads need more than one walk of the carriers.
+    private static int DaysFor(World world, int giver, int taker, DealPart part)
+    {
+        var carriers = Market.CarriersOfPromises(Ownership.All<Needs>(world, giver == Ownership.FirstCity ? taker : giver).Count);
+        return DealKinds.DaysToKeep + Math.Max(0, (part.Loads - 1) / carriers);
+    }
 
     private static long Tomorrow(long now)
     {

@@ -31,6 +31,14 @@ public sealed partial class OneDoorTests
         ("Deals/DealJudge.cs", "new HomeList(world, judge).LargestRoom", "The judge asks about the own homes."),
         ("Deals/DealJudge.cs", "Ownership.All<Needs>(world, judge)", "The judge counts the own people."),
         ("Deals/DealJudge.cs", "(world.TryGet<Building>(new(building), out var place)", "The deal names this building, and it stands on the land of one of the two."),
+        ("Deals/DealJudge.cs", "DealKind.Land when world.Has<Site>(new(part.Place))", "The deal names this building, and it stands on the own land."),
+        ("Deals/DealJudge.cs", "DealRules.CanGive(world, other, judge, part)", "The messenger stands at the door and says what the other city has. At home, Seems asks the news."),
+        ("Deals/DealJudge.cs", "DealRules.CanGive(world, judge, other, part)", "The messenger also says if the other city can take it."),
+        ("Deals/Proposals.cs", "DealRules.Lessons(world, other, city)", "Outlook.KnowsLife comes before it."),
+        ("Deals/Proposals.cs", "DealRules.Lessons(world, city, other)", "Outlook.KnowsLife comes before it."),
+        ("Deals/Proposals.cs", "DealRules.CanGive(world, city, other, DealPart.Family)", "Outlook.KnowsLife comes before it."),
+        ("Deals/Proposals.cs", "DealRules.CanGive(world, city, other, part)", "The own part. Only a family looks at the others, and Outlook.KnowsLife comes before it."),
+        ("Deals/DealTalks.cs", "DealRules.CanGive(world, city, other, part)", "A player also hears why an order fails."),
         ("Deals/DealTalks.cs", "!Ownership.HasPeople(world, other)", "A player also hears why an order fails."),
         ("Diplomacy/Amends.cs", "Grievances.BuildingOf(world, item.Grievance) != null", "It is for the page of the player, who knows the own buildings."),
         ("Diplomacy/Grievance.cs", "Ownership.All<Building>(world, wrong.Offender)", "It is the truth itself. Each caller has its own line here."),
@@ -62,6 +70,7 @@ public sealed partial class OneDoorTests
         + @"|\bStoreNews\.Look\(world, \w+, (?!(city|victim)\b)"
         + @"|(?<!Entity\? )\bBuildingOf\(|\bIsSolved\(world, journey\)"
         + @"|\bnew Territory\b|\bTerritory \w+ = new\b|\bPlacement\.Check\((?!.*asKnown: true)|\bFarms\.Check\((?!.*, true\))"
+        + @"|\b(DealRules\.(CanGive|Lessons)|Movers\.Family)\(world, "
         + @"|\bCanals\.Check\((?!.*asKnown: true)|\bCanalRoute\.\w+\((?!.*asKnown: true)")]
     private static partial Regex Peek();
 
@@ -86,6 +95,7 @@ public sealed partial class OneDoorTests
     [InlineData("return world.TryGet<Building>(new(wrong.Place), out var building);")]
     [InlineData("return Placement.Check(world, place, city) == Refusal.None;")]
     [InlineData("return Canals.Check(world, way, city) == Refusal.None;")]
+    [InlineData("var theirs = DealRules.Lessons(world, other, city);")]
     [InlineData("var ways = CanalRoute.ToDryFields(world, city, IsFree);")]
     public void The_check_sees_a_look_through_the_fog(string line) => Assert.Matches(Peek(), line);
 

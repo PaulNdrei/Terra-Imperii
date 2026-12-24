@@ -14,7 +14,8 @@ namespace Terra.Sim.Deals;
 /// <summary>What a neighbor thinks of a deal.</summary>
 /// <param name="Why">Why it says no, or None.</param>
 /// <param name="Wants">What it would want to get in place of the offer, or null when no other price helps.</param>
-public sealed record Verdict(Objection Why, DealParts? Wants = null);
+/// <param name="About">The one part that is the reason, or null when it is the whole price.</param>
+public sealed record Verdict(Objection Why, DealParts? Wants = null, DealPart? About = null);
 
 /// <summary>
 /// How a neighbor counts. Each part has a value in points, as the grievances: a full load of goods pays for about 8 of them.
@@ -27,6 +28,9 @@ public static class DealJudge
     private const int FullLoad = 12;
     private const int BadWinter = 300;
     private const int SmallCity = 14;
+
+    /// <summary>A trade of each day goes on for long, so a bad one costs the difference on each of these days.</summary>
+    private const int TradeDays = 12;
 
     /// <param name="world">The world.</param>
     /// <param name="judge">The neighbor.</param>
@@ -41,14 +45,14 @@ public static class DealJudge
         {
             if (Problem(world, judge, other, part) is not Objection.None and var why)
             {
-                return new(why);
+                return new(why, About: part);
             }
         }
         foreach (var part in gives.Items)
         {
             if (Doubt(world, judge, other, part, isUltimatum) is not Objection.None and var why)
             {
-                return new(why);
+                return new(why, About: part);
             }
         }
         var relation = Relations.Of(world, judge, other);
@@ -56,15 +60,27 @@ public static class DealJudge
         if (gives.Find(DealKind.Trade) is { } daily && DealRules.FairTrade(world, judge, other) is { } fair && fair.Brings == daily.Load && gets.Find(DealKind.Trade)?.Load == fair.Takes)
         {
             (gives, gets) = (new(gives.Items.Where(part => part != daily)), new(gets.Items.Where(part => part.Kind != DealKind.Trade)));
-            if (gives.Items.Count == 0)
-            {
-                return new(Objection.None);
-            }
         }
-        // A friend pays less, and somebody who broke a word pays more. In a danger, peace is worth more than goods.
-        var cost = gives.Items.Sum(part => Cost(world, judge, other, part, gets)) * (100 - (Math.Clamp(relation.Trust, -60, 40) / 2)) / 100;
-        var missing = cost - gets.Items.Sum(part => Worth(world, judge, other, part)) - (isUltimatum ? relation.Fear * 10 : 0);
-        return missing <= 0 && (isUltimatum || gets.Items.Count > 0) ? new(Objection.None)
+        // A friend pays less, and somebody who broke a word pays more.
+        int Priced(int points) => points * (100 - (Math.Clamp(relation.Trust, -60, 40) / 2)) / 100;
+        var worth = gets.Items.Sum(part => Worth(world, judge, other, part));
+        var cost = Priced(gives.Items.Sum(part => Cost(world, judge, other, part)));
+        if (gives.Find(DealKind.Trade) is { } ours && gets.Find(DealKind.Trade) is { } theirs)
+        {
+            // They can end a good trade tomorrow, so it pays for no other part.
+            var balance = Load(world, judge, theirs.Load) - Priced(Load(world, judge, ours.Load));
+            cost += Math.Max(0, -balance) * TradeDays;
+        }
+        var wrongs = 0;
+        if (gives.Find(DealKind.Peace) != null || gets.Find(DealKind.Peace) != null)
+        {
+            // It binds both cities and it settles the old wrongs, whoever gives it. So it has one price on both sides.
+            wrongs = Priced(Wrongs(world, judge, other, gets));
+            worth += wrongs == 0 ? Calm(world, judge, other) : 0;
+        }
+        // In a danger, a city gives goods away. But nobody can wash an attack away with a threat.
+        var missing = Math.Max(0, cost - (isUltimatum ? relation.Fear * 10 : 0)) + wrongs - worth;
+        return missing <= 0 && (isUltimatum || gets.Items.Count > 0 || gives.Items.All(part => part.Kind == DealKind.Peace)) ? new(Objection.None)
             : new(Objection.TooLittle, Price(world, judge, other, gets, Math.Max(1, missing), isAtHome));
     }
 
@@ -78,6 +94,11 @@ public static class DealJudge
     {
         foreach (var good in GoodKinds.Traded.OrderBy(good => Market.Share(world, judge, good)).ThenBy(good => good))
         {
+            // One row of the page is one good, so nothing comes once and also in each season.
+            if (gets.Items.Any(part => part.Kind == DealKind.Tribute && part.Load.Good == good))
+            {
+                continue;
+            }
             var before = gets.Items.FirstOrDefault(part => part.Kind == DealKind.Goods && part.Load.Good == good);
             var one = Load(world, judge, DealPart.Goods(good, 1).Load);
             var next = DealPart.Goods(good, (before?.Loads ?? 0) + ((missing + one - 1) / one));
@@ -94,7 +115,6 @@ public static class DealJudge
     {
         DealKind.People when new HomeList(world, judge).LargestRoom < 2 || Pantry.FoodDays(world, 4, judge) < BadWinter => Objection.NoHome,
         DealKind.Knowledge when KnowledgeRules.Of(world, judge) is not { } known || known.Knows(part.Piece) || !Books.Helps(Culture.Of(world, judge), part.Piece) => Objection.Useless,
-        DealKind.Trade or DealKind.Peace => Objection.None,
         _ => DealRules.CanGive(world, other, judge, part) ? Objection.None : Objection.YouCannot,
     };
 
@@ -106,7 +126,7 @@ public static class DealJudge
         {
             // Not from what the own people need.
             DealKind.Goods or DealKind.Tribute => (Market.Spare(world, judge, part.Load.Good, 100) >= part.Load.Amount * part.Loads, -100),
-            DealKind.Trade => (Market.Spare(world, judge, part.Load.Good, 100) >= part.Load.Amount, Character.Of(world, judge).LeastTrust),
+            DealKind.Trade => (DealRules.CanGive(world, judge, other, part) && Market.Spare(world, judge, part.Load.Good, 100) >= part.Load.Amount, Character.Of(world, judge).LeastTrust),
             DealKind.People => (Ownership.All<Needs>(world, judge).Count >= SmallCity && DealRules.CanGive(world, judge, other, part), 10),
             DealKind.Knowledge => (DealRules.CanGive(world, judge, other, part), 0),
             DealKind.View => (DealRules.CanGive(world, judge, other, part), 10),
@@ -115,29 +135,34 @@ public static class DealJudge
         return !can ? Objection.WeCannot : trust < least && !isUltimatum ? Objection.Distrust : Objection.None;
     }
 
-    // In tenths of a point.
+    // The old wrongs are the price of peace. Land that comes back pays for its own wrong. In tenths of a point.
+    private static int Wrongs(World world, int judge, int other, DealParts gets) => 10 * Grievances.Of(world, judge, other)
+        .Where(item => Grievances.IsOpen(world, item.Grievance) && !gets.Items.Any(back => back.Kind == DealKind.Land && back.Place == item.Grievance.Place && item.Grievance.Place != 0))
+        .Sum(item => item.Grievance.Points);
+
+    // A calm neighbor is worth something, and more to a city that is afraid.
+    private static int Calm(World world, int judge, int other) => DealRules.HavePeace(world, judge, other) ? 0
+        : 20 + (Relations.Of(world, judge, other).Fear * 4) + (Wars.IsOn(world, judge, other) ? 300 : 0);
+
+    // In tenths of a point. The trade and the peace have their own count above.
     private static int Worth(World world, int judge, int other, DealPart part) => part.Kind switch
     {
         DealKind.Goods => Load(world, judge, part.Load) * part.Loads,
         DealKind.Tribute => Load(world, judge, part.Load) * part.Loads * DealKinds.Payments,
-        DealKind.Trade => Load(world, judge, part.Load),
-        // A calm neighbor is worth something, and more to a city that is afraid.
-        DealKind.Peace => 20 + (Relations.Of(world, judge, other).Fear * 4) + (Wars.IsOn(world, judge, other) ? 300 : 0),
+        DealKind.Trade or DealKind.Peace => 0,
+        // Somebody can begin a new site there on each day, for nothing.
+        DealKind.Land when world.Has<Site>(new(part.Place)) => 0,
         DealKind.Land => LandPoints(world, judge, other, part.Place) * 10,
         DealKind.Knowledge => 60 + (Books.Row(Culture.Of(world, judge), part.Piece).Lessons * 10),
         DealKind.People => 200,
         _ => 60,
     };
 
-    private static int Cost(World world, int judge, int other, DealPart part, DealParts gets) => part.Kind switch
+    private static int Cost(World world, int judge, int other, DealPart part) => part.Kind switch
     {
         DealKind.Goods => Load(world, judge, part.Load) * part.Loads,
         DealKind.Tribute => Load(world, judge, part.Load) * part.Loads * DealKinds.Payments,
-        DealKind.Trade => Load(world, judge, part.Load),
-        // The old wrongs are the price of peace. Land that comes back pays for its own wrong.
-        DealKind.Peace => 10 * Grievances.Of(world, judge, other)
-            .Where(item => Grievances.IsOpen(world, item.Grievance) && !gets.Items.Any(back => back.Kind == DealKind.Land && back.Place == item.Grievance.Place && item.Grievance.Place != 0))
-            .Sum(item => item.Grievance.Points),
+        DealKind.Trade or DealKind.Peace => 0,
         DealKind.Land => 100 + (LandPoints(world, judge, other, part.Place) * 20),
         DealKind.Knowledge => 60 + (Books.Row(Culture.Of(world, other), part.Piece).Lessons * 10),
         DealKind.People => 300,

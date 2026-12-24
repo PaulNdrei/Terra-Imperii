@@ -25,8 +25,16 @@ def build(m):
     _room(m.interior, m.flame)
     m.marker("Door", 0, -D - 0.9, 0)
     m.work((0.0, -0.95, 0.05, 180), (-2.1, -D - 1.75, 0, 180))
-    m.beds((-1.55, 0.45, 0.05), (1.55, 0.45, 0.05))
+    m.beds((-1.55, 0.45, 0.19), (1.55, 0.45, 0.19))
     m.marker("Store", 0.0, 1.05, 0.05)
+    m.marker("Corner1", -3.692, -4.384, 0)  # the wood stands in the free strip at the left
+    m.marker("Corner2", 3.24, 2.548, 0)
+    m.marker("Mat1", 0, -0.85, 0.05, 90)
+    m.marker("Seat1", -0.9, -1.35, 0.05, 148.5)
+    m.marker("Seat2", 1.05, -1.3, 0.05, 217.2)
+    m.marker("StockWood_2x1x4_posts", -3.3, -0.918, 0, 90)
+    m.marker("StockBread_1x1x2_each12", -1.55, -1.15, 0.05)
+    m.marker("StockGrain_1x1x1_each7", -0.8, 1.38, 0.05)
     _site(m.stages, corners)
 
 

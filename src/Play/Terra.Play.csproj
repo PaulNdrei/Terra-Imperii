@@ -6,6 +6,9 @@
     <ProjectReference Include="../Sim/Terra.Sim.csproj" />
     <!-- The texts are inside the program, so an export can never forget them. -->
     <EmbeddedResource Include="Words/*.json" LogicalName="%(Filename)%(Extension)" />
+    <!-- The words of each people, such as `en/egypt.json`. -->
+    <EmbeddedResource Include="Words/en/*.json" LogicalName="en/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Words/es/*.json" LogicalName="es/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Maps/Pictures/*.jpg" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

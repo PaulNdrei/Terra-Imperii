@@ -1,5 +1,7 @@
 using System.Text;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Sim.Saves;
 
@@ -9,6 +11,12 @@ namespace Terra.Sim.Saves;
 /// </summary>
 internal sealed class WorldWriter(Stream stream)
 {
+    /// <summary>
+    /// The enums with a value that some record keeps as a plain number: the act of a strike, and the notice of a lost piece
+    /// of knowledge. Each save has their names, so an old game sees a new one also when only a number has it.
+    /// </summary>
+    public static readonly IReadOnlyList<Type> PlainNumbers = [typeof(Attack), typeof(Piece)];
+
     private readonly Dictionary<Type, int> _kinds = [];
 
     public void Write(World world)
@@ -28,6 +36,11 @@ internal sealed class WorldWriter(Stream stream)
                 before = id;
                 Thing(component);
             }
+        }
+        foreach (var type in PlainNumbers)
+        {
+            stream.WriteByte(1);
+            Names(type);
         }
     }
 

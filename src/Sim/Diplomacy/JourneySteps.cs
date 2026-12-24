@@ -7,6 +7,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Paths;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -20,8 +21,14 @@ internal static class JourneySteps
     private const int LongestStage = Calendar.TicksPerDay;
     private const int Rest = 50;
 
+    /// <summary>So near to a building of the other city, its people show the way.</summary>
+    private const int Guided = 24_000;
+
     /// <summary>With less water than this, a traveller drinks before the way home.</summary>
     private const int Thirsty = 700;
+
+    /// <summary>The cost of 20 cells of grass. So far, somebody who looks leaves the way for water. Nobody else has any for them.</summary>
+    private const int Detour = 200;
 
     /// <summary>The next action, or null when the journey is over.</summary>
     public static Act? Next(World world, Ways ways, Springs springs, Entity person)
@@ -42,6 +49,8 @@ internal static class JourneySteps
             var act = journey.Stage switch
             {
                 Stage.Load => Load(world, ways, person, journey),
+                Stage.Go when journey.Purpose == Purpose.Look => Drink(world, ways, springs, person, journey, Detour)
+                    ?? Scouts.Next(world, ways, person) ?? Turn(world, person, journey with { Stage = Stage.Return }),
                 Stage.Go => Go(world, ways, springs, person, journey),
                 Stage.Wait => Wait(world, ways, person, journey),
                 Stage.Deliver => Drink(world, ways, springs, person, journey) ?? Deliver(world, ways, person, journey),
@@ -58,8 +67,11 @@ internal static class JourneySteps
 
     // The land became free while the messenger stood there, or while the payment went home.
     private static bool IsForNothing(World world, Journey journey) =>
-        (journey is { Stage: Stage.Wait, Answer: Choice.None } || (journey.Answer == Choice.Pay && journey.Stage is Stage.Wait or Stage.Collect or Stage.Return))
-        && Grievances.IsSolved(world, journey);
+        journey.Stage == Stage.Return
+            // Far from the place, the messenger knows only what the own city knows.
+            ? journey.Answer == Choice.Pay && Grievances.IsSolved(world, journey, true)
+            : ((journey.Stage == Stage.Wait && journey.Answer is Choice.None or Choice.Pay) || (journey.Answer == Choice.Pay && journey.Stage == Stage.Collect))
+                && Grievances.IsSolved(world, journey);
 
     // The messenger brings a payment back to our store, and goes home with good news. Accept is no answer to a complaint:
     // here it says that the matter is over.
@@ -134,6 +146,10 @@ internal static class JourneySteps
 
     private static Act? Go(World world, Ways ways, Springs springs, Entity person, Journey journey)
     {
+        if (ToTheKnownDoor(world, ways, person, journey.Host) is { } way)
+        {
+            return way;
+        }
         if (Center(world, journey.Host) is not { } place)
         {
             return Turn(world, person, journey with { Stage = Stage.Return });
@@ -145,7 +161,21 @@ internal static class JourneySteps
         // reason to go to the water of the others.
         return (hasWords && walk is not { Target: 0 } ? Drink(world, ways, springs, person, journey) : null)
             ?? walk
-            ?? Turn(world, person, journey with { Stage = hasWords ? Stage.Wait : Stage.Deliver });
+            ?? Turn(world, person, (hasWords ? Messages.AtTheDoor(world, Ownership.Of(world, person), journey) : journey) with { Stage = hasWords ? Stage.Wait : Stage.Deliver });
+    }
+
+    // The city can have a new store that the messenger never saw. Then the way goes to the last place that the own people
+    // know, and somebody there shows the rest.
+    private static Act? ToTheKnownDoor(World world, Ways ways, Entity person, int host)
+    {
+        var city = Ownership.Of(world, person);
+        if (Center(world, host) is { } place && (Sights.Of(world, city, place) != View.Unknown || Sights.Of(world, person.Id, place) != View.Unknown))
+        {
+            return null;
+        }
+        return Outlook.Door(world, city, host) is { } door && !Reach.Near(world.Get<Position>(person), door.Building.Entrance.Center, Guided)
+            ? Scouts.Toward(world, ways, person, door.Building.Entrance.Center)
+            : null;
     }
 
     // The messenger stays at the door all the time. The water of the last drink is enough for it, and the player who
@@ -164,7 +194,7 @@ internal static class JourneySteps
     private static Act? Drink(World world, Ways ways, Springs springs, Entity person, Journey journey, int most = int.MaxValue)
     {
         var at = Cell.Of(world.Get<Position>(person));
-        if (!world.TryGet<Needs>(person, out var needs) || needs.Water >= Thirsty || springs.Nearest(world, at, journey.Host) is not { } water
+        if (!world.TryGet<Needs>(person, out var needs) || needs.Water >= Thirsty || springs.Nearest(world, at, journey.Host, Ownership.Of(world, person)) is not { } water
             || water.Cost > most)
         {
             return null;
@@ -214,6 +244,7 @@ internal static class JourneySteps
             return Drink(world, ways, springs, person, journey, toHome) ?? walk;
         }
         world.Remove<Journey>(person);
+        world.Remove<Lookout>(person);
         Outcomes.Home(world, city, person, journey);
         return null;
     }
@@ -221,6 +252,10 @@ internal static class JourneySteps
     private static Act? Turn(World world, Entity person, Journey next)
     {
         world.Set(person, next with { Since = world.Now });
+        if (Center(world, next.Host) is { } store && Reach.At(world, world.Get<Position>(person), store))
+        {
+            StoreNews.Note(world, person, next.Host);
+        }
         return null;
     }
 

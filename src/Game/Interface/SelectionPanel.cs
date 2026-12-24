@@ -10,6 +10,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -49,8 +50,10 @@ internal sealed partial class SelectionPanel : MarblePlate
     public void Refresh()
     {
         var items = _play.Selection.Items;
-        Visible = items.Count > 0;
-        if (!Visible)
+
+        // One of the people sees the city, not its panels. A page of the city takes the same place.
+        IsOpen = items.Count > 0 && _play.Mode != Mode.Leading && !_play.IsPageOpen;
+        if (items.Count == 0)
         {
             _shape = default;
             return;
@@ -127,9 +130,15 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             parts.Add(Home(entity));
         }
-        else if (kind.Type != BuildingType.Road)
+        else if (!BuildingKinds.IsOpen(kind.Type))
         {
             parts.Add(Stock(entity));
+        }
+        if (World.TryGet<Field>(entity, out var field))
+        {
+            var water = Style.Text("", 14, Style.SoftInk);
+            _live.Add(() => water.Text = WaterWords.OfField(World, Texts, field.Cells));
+            parts.Add(water);
         }
         var building = World.Get<Building>(entity);
         return Card(
@@ -216,7 +225,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             row.AddChild(Style.Text($"+{items.Count - MostFaces}", 14, Style.SoftInk));
         }
-        return Style.Column(6, row, faces, Style.Text(Texts["many.help"], 12, Style.SoftInk));
+        return Style.Column(6, row, faces, Style.Text(Texts["many.help"], 13, Style.SoftInk));
     }
 
     private string NameOf(Kind kind, int count) => kind.Thing switch

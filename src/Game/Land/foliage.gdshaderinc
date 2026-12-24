@@ -1,5 +1,6 @@
 // The look of every plant with a mesh. A shader that defines NEAR also hides a tree in front of the camera. With FALLING,
-// it is a tree that falls: it has no foot, and its branches go away until only the trunk is there.
+// it is a tree that falls: it has no foot, and its branches go away until only the trunk is there. With THINS, it is a
+// near crown that loses its leaves in small groups.
 #include "common.gdshaderinc"
 #include "change.gdshaderinc"
 
@@ -15,6 +16,7 @@ varying float leaf;
 varying float cloud;
 varying vec3 turned;
 varying float mist;
+varying flat vec2 sight;
 // The light of a lamp is on the ground, so the top of a tree gets less of it.
 varying float lamp_part;
 // 1 for a tree that loses its leaves in winter.
@@ -36,8 +38,20 @@ uniform vec3 core = vec3(0.0, 0.0, 0.3);
 uniform float core_top = 4.0;
 // 1 at the last blow: a tree that was hidden for the camera comes back softly.
 uniform float hides = 0.0;
-varying vec3 spot;
 varying float leafy;
+#endif
+#if defined(FALLING) || defined(THINS)
+// The place in the tree and its side, and the part of the leaves that the winter takes.
+varying vec3 spot;
+varying vec3 spot_side;
+varying float thin;
+
+// The winter takes the leaves in groups. It lays the pattern on each side of the crown, so that no group gets long.
+bool is_bare(vec3 at, vec3 way, vec2 pixel) {
+	vec3 side = abs(way);
+	vec2 around = side.y > max(side.x, side.z) ? at.xz : side.x > side.z ? at.zy : at.xy;
+	return thin > smoothstep(0.25, 0.75, texture(noise_map, around * 0.42).g) * 0.8 + grain(pixel) * 0.2;
+}
 #endif
 
 float any_of(vec3 root) {
@@ -59,17 +73,24 @@ void vertex() {
 #else
 	VERTEX *= grown(INSTANCE_CUSTOM.a);
 #endif
-	VERTEX *= is_low ? untrodden(root.xz) : 1.0;
+	VERTEX *= (is_low ? untrodden(root.xz) : 1.0) * drawn(root.xz);
+	sight = sight_at(root.xz);
 	float any = any_of(root);
 	float is_limb = step(0.14, UV.y) * step(UV.y, 0.18);
 	float bare = falls * winter() * (1.0 - is_limb);
 #ifdef FALLING
-	spot = VERTEX;
 	leafy = step(0.5, COLOR.a);
 #endif
 	bare *= step(0.1, leaf);
-	// The crown of a near tree goes away while its limbs grow. A far tree only gets thinner. TreeMeshes gives the marks.
-	float back = max(bare * (UV.y < 0.13 ? 1.0 : 0.26), is_limb * falls * (1.0 - smoothstep(0.0, 0.8, winter())));
+	// The limbs of a near tree grow first, inside its crown. Then the crown gets more and more holes, and stays at its
+	// place. A far tree has no limbs, so its crown shrinks a little. TreeMeshes gives the marks.
+	float is_far = step(0.13, UV.y);
+#if defined(FALLING) || defined(THINS)
+	spot = VERTEX;
+	spot_side = NORMAL;
+	thin = bare * (1.0 - is_far) * 1.01;
+#endif
+	float back = max(bare * is_far * 0.26, is_limb * falls * (1.0 - smoothstep(0.0, 0.3, winter())));
 	VERTEX = mix(VERTEX, vec3(0.0, 3.3, 0.0), back);
 #ifdef FALLING
 	// The leaves and the limbs become smaller, until they are in the trunk.
@@ -81,7 +102,7 @@ void vertex() {
 #endif
 	vec3 gold = mix(vec3(0.86, 0.62, 0.20), vec3(0.78, 0.34, 0.14), smoothstep(0.35, 0.75, any));
 	float light_part = dot(COLOR.rgb, vec3(0.4, 0.5, 0.1));
-	float turning = falls * leaf * smoothstep(any * 0.45, any * 0.45 + 0.5, autumn());
+	float turning = falls * leaf * smoothstep(any * 0.45, any * 0.45 + 0.5, gilded());
 	COLOR.rgb = mix(COLOR.rgb, gold * (0.35 + light_part * 1.35), turning);
 	COLOR.rgb = mix(COLOR.rgb, vec3(0.56, 0.48, 0.42) * (0.5 + light_part), bare);
 	COLOR.rgb = mix(COLOR.rgb, vec3(light_part) * vec3(0.96, 1.0, 0.92), leaf * winter() * 0.28 * (1.0 - falls));
@@ -120,6 +141,11 @@ void fragment() {
 	// Only leaves go in small groups. Wood never gets holes.
 	float group = smoothstep(0.28, 0.72, texture(noise_map, spot.xy * 1.3 + spot.z * 0.9).g) * 0.7 + grain(FRAGCOORD.xy) * 0.3;
 	if (leafy < 0.5 ? spot.y < cut : stripped > group) {
+		discard;
+	}
+#endif
+#if defined(FALLING) || defined(THINS)
+	if (is_bare(spot, spot_side, FRAGCOORD.xy)) {
 		discard;
 	}
 #endif
@@ -162,7 +188,7 @@ void fragment() {
 	ALBEDO = seen(paint);
 	ROUGHNESS = 1.0;
 	EMISSION = paint * lamp_light(place.xz) * lamp_part;
-	FOG = haze(place, CAMERA_POSITION_WORLD, mist);
+	FOG = haze_of(place, CAMERA_POSITION_WORLD, mist, sight);
 }
 
 void light() {

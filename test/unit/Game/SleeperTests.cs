@@ -26,23 +26,27 @@ public sealed class SleeperTests
     [MemberData(nameof(AllHomes))]
     public void Nothing_goes_through_a_sleeper(BuildingType type, Civilization builders)
     {
-        var (model, rooms) = StockPlaceTests.Read(type, builders);
-        var beds = Enumerable.Range(1, model.Count("Bed")).Select(bed => rooms.Fit * model.Place($"Bed{bed}")).ToArray();
+        var (model, fit, _, stock) = StockPlaceTests.Read(type, builders);
+        var places = new ModelPlaces(model.Markers, fit);
+
+        // The marker of a bed is at the top of its mattress, and a thing of the bed is measured from the floor.
+        var floor = places["Store"].Origin.Y;
+        var beds = Enumerable.Range(1, places.Count("Bed")).Select(bed => places[$"Bed{bed}"]).Select(bed => bed with { Origin = bed.Origin with { Y = floor } }).ToArray();
         var things = ((string[])["Body", "Interior", "Flame"])
-            .SelectMany(part => Pieces([.. StockPlaceTests.Placed(model, rooms, part)])).Where(piece => !beds.Any(bed => IsOf(bed, piece))).SelectMany(piece => piece).ToList();
-        var goods = StockPlaceTests.Limits(type, builders, false).SelectMany(item => StockPlaceTests.Boxes(rooms, builders, item.Good, item.Most, false)).ToList();
+            .SelectMany(part => Pieces([.. StockPlaceTests.Placed(model, fit, part)])).Where(piece => !beds.Any(bed => IsOf(bed, piece))).SelectMany(piece => piece).ToList();
+        var goods = StockPlaceTests.Limits(type, builders, false).SelectMany(item => StockPlaceTests.Boxes(stock, builders, item.Good, item.Most, false)).ToList();
         List<string> found = [];
         for (var number = 0; number < HomeKinds.Of(type)!.Beds; number++)
         {
-            foreach (var (part, box) in Lying(model, rooms.Model, rooms.Fit, number))
+            foreach (var (part, box) in Lying(places, number))
             {
                 found.AddRange(things.Where(box.Crosses).Take(1).Select(thing => $"The {part} of person {number} meets the model at {(thing[0] + thing[1] + thing[2]) / 3:0.00}"));
                 found.AddRange(goods.Where(good => box.Crosses(good.Box)).Take(1).Select(good => $"The {part} of person {number} meets {good.Good}"));
-                found.AddRange(Enumerable.Range(0, number).Where(other => Lying(model, rooms.Model, rooms.Fit, other).Any(theirs => box.Crosses(theirs.Box)))
+                found.AddRange(Enumerable.Range(0, number).Where(other => Lying(places, other).Any(theirs => box.Crosses(theirs.Box)))
                     .Select(other => $"The {part} of person {number} meets person {other}"));
             }
         }
-        Assert.True(found.Count == 0, $"{rooms.Model}\n{string.Join("\n", found)}");
+        Assert.True(found.Count == 0, $"{ModelNames.Of(type, builders)}\n{string.Join("\n", found)}");
     }
 
     // A mattress, a blanket or a pillow: a low thing with its middle on the middle line of the bed. A body sinks into it.
@@ -85,10 +89,10 @@ public sealed class SleeperTests
         return [.. faces.GroupBy(face => Root(Corner(face[0]))).Select(piece => piece.ToList())];
     }
 
-    private static IEnumerable<(string Part, Box Box)> Lying(Glb model, string name, Transform3D fit, int number)
+    private static IEnumerable<(string Part, Box Box)> Lying(ModelPlaces places, int number)
     {
         // A person has the own size, also in a home that is a little smaller.
-        var place = HomePlaces.Bed(name, model.Count("Bed"), fit, marker => fit * model.Place(marker), number).Orthonormalized();
+        var place = HomePlaces.Bed(places, number).Orthonormalized();
         return Body.Select(part => (part.Part, new Box(place * new Transform3D(Basis.Identity, part.Middle), part.Half)));
     }
 }

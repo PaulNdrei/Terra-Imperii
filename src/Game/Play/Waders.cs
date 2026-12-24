@@ -51,7 +51,7 @@ internal sealed partial class Waders : Node3D
             {
                 continue;
             }
-            var surface = _land.SurfaceAt(place.X, place.Z);
+            var surface = _land.WaterAround(place.X, place.Z);
             var strength = Mathf.SmoothStep(FirstDepth, FullDepth, surface - place.Y) * (1 - Mathf.SmoothStep(Reach * 0.6f, Reach, place.DistanceTo(eye)));
             if (strength <= 0)
             {
@@ -69,7 +69,7 @@ internal sealed partial class Waders : Node3D
     /// <summary>A foot of a person meets the ground.</summary>
     public void Step(Vector3 place)
     {
-        var surface = _land.SurfaceAt(place.X, place.Z);
+        var surface = _land.WaterAround(place.X, place.Z);
         if (surface - place.Y > FullDepth / 2 && GetViewport().GetCamera3D() is { } camera && camera.GlobalPosition.DistanceSquaredTo(place) < DropsReach * DropsReach)
         {
             _splashes.Add(place with { Y = surface }, Drops);

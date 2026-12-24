@@ -210,17 +210,17 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         var place = tree.At(Mathf.Lerp(tree.Low, tree.High, share), out1 * tree.Wide * _random.RandfRange(0.3f, 0.9f) * (1 - (share * 0.5f)));
         var ground = land.HeightAt(place.X, place.Z);
         place.Y = Mathf.Max(place.Y, ground + 0.2f);
-        _debris.Drop(place, up + (out1 * _random.RandfRange(0.1f, wide)), ground, ColorOf(tree.Tree.Shape, isBare ? land.Autumn() : 0));
+        _debris.Drop(place, up + (out1 * _random.RandfRange(0.1f, wide)), ground, ColorOf(tree.Tree.Shape, isBare ? land.Gilded() : 0));
     }
 
-    private static Color ColorOf(TreeShape shape, float autumn) => shape switch
+    private static Color ColorOf(TreeShape shape, float gold) => shape switch
     {
         TreeShape.Olive => new Color("8b9c68"),
         TreeShape.Fir or TreeShape.Cypress => new Color("3f6236"),
         TreeShape.StonePine => new Color("55803c"),
         TreeShape.Oak => new Color("5f8436"),
         _ => new Color("77993f"),
-    } is var green ? green.Lerp(new Color("d9973a"), autumn) : default;
+    } is var green ? green.Lerp(new Color("d9973a"), gold) : default;
 
     private sealed class Shown(FallingTree tree, TrunkLogs logs, long since)
     {

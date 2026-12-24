@@ -2,6 +2,7 @@ name: Checks
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -15,6 +16,8 @@ permissions:
 
 jobs:
   code:
+    # A draft is work in progress, so it does not hold the machines.
+    if: ${{ !github.event.pull_request.draft }}
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -43,6 +46,8 @@ jobs:
 
   # The life of an installed game: export, install, start, signed update, start again.
   game:
+    # A draft is work in progress, so it does not hold the machines.
+    if: ${{ !github.event.pull_request.draft }}
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -58,6 +63,8 @@ jobs:
 
   # A picture of the real game. Mesa draws it with the processor, because the machine has no graphics card.
   picture:
+    # A draft is work in progress, so it does not hold the machines.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -86,15 +93,17 @@ jobs:
       - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.0 git /repo --no-banner --redact --verbose
 
   # The ruleset "Requirements for merge" needs this job by its name. Add each new job to `needs`,
-  # and never rename this job.
+  # and never rename this job. A draft gets another name in place of a skipped job, because GitHub takes a skipped job as
+  # passed. So a draft can never merge.
   check:
-    name: check
+    name: ${{ github.event.pull_request.draft && 'draft' || 'check' }}
     if: always()
     needs: [code, game, picture, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every job passed
+        if: ${{ !github.event.pull_request.draft }}
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |

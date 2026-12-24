@@ -60,6 +60,8 @@ internal static class Rome
             Niche = "d9c7a3",
         },
         Frame = Frame.Meander,
-        Horn = Horn.Cornu,
+
+        // The cornu, a large round horn of bronze.
+        Horn = "horn",
     };
 }

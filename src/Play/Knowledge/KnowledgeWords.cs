@@ -51,14 +51,16 @@ public static class KnowledgeWords
 
     public static string Name(Texts texts, Piece piece) => texts[$"piece.{piece}"];
 
-    // The own building has its short name, also when only this people has it.
-    private static string Name(World world, Texts texts, Design design) =>
-        BuildingWords.Name(texts, design.People == Culture.Of(world) ? design.Type : design);
-
     /// <summary>Why the city cannot make this building and how it can learn it, or null when it knows how.</summary>
     public static string? Missing(World world, Texts texts, Design design)
     {
-        if (KnowledgeRules.Of(world) is not { } known || Books.Opener(Culture.Of(world), design.Type, design.People ?? Culture.Of(world)) is not { } kind || known.Knows(kind.Piece))
+        if (KnowledgeRules.Of(world) is not { } known)
+        {
+            return null;
+        }
+        // One piece is enough, so the text names the one that comes first.
+        var openers = Books.Openers(Culture.Of(world), design.Type, design.People ?? Culture.Of(world));
+        if (openers.Any(kind => known.Knows(kind.Piece)) || openers.MaxBy(kind => known.Find(kind.Piece)?.Progress ?? 0) is not { } kind)
         {
             return null;
         }
@@ -70,9 +72,9 @@ public static class KnowledgeWords
     /// <summary>What the piece gives. A gain counts from what the city has now.</summary>
     public static string Gives(World world, Texts texts, PieceKind kind)
     {
-        if (kind.Opens is { } design)
+        if (Books.Opens(Culture.Of(world), kind) is { } design)
         {
-            return texts["knowledge.opens", Name(world, texts, design)];
+            return texts["knowledge.opens", BuildingWords.Name(texts, design)];
         }
         var now = Gains.Percent(world, Ownership.FirstCity, kind.Gain);
         var before = KnowledgeRules.Knows(world, kind.Piece) ? now - kind.Percent : now;
@@ -96,14 +98,14 @@ public static class KnowledgeWords
         {
             case NoticeKind.Learned when known.Where(item => item.IsKnown).MaxBy(item => item.At) is { } last:
                 var kind = PieceKinds.Of(last.Piece);
-                var gives = kind.Opens is { } design ? texts["knowledge.now", Name(world, texts, design)] : Gives(world, texts, kind);
+                var gives = Books.Opens(Culture.Of(world), kind) is { } design ? texts["knowledge.now", BuildingWords.Name(texts, design)] : Gives(world, texts, kind);
                 return notice.Count == 1
                     ? texts["notice.Learned.story", Name(texts, last.Piece), Story(world, texts, last), gives]
                     : texts[notice.Key, notice.Count, Name(texts, last.Piece)];
             case NoticeKind.NewIdea when notice.Count == 1 && world.Has<Citizen>(new(notice.Place)):
                 return texts["notice.NewIdea.name", PersonWords.Name(world, texts, notice.Place)];
             case NoticeKind.Forgotten when notice.Count == 1:
-                return texts["notice.Forgotten.name", Name(texts, (Piece)notice.Place)];
+                return texts[Culture.PeopleOf(world).Row((Piece)notice.Place) is null ? "notice.Forgotten.others" : "notice.Forgotten.name", Name(texts, (Piece)notice.Place)];
             case NoticeKind.KnowledgeFades when Memory.AtRisk(world) is [var (piece, person), ..]:
                 // The most urgent one has its name, so that the player knows what to do.
                 var urgent = person == 0 ? texts["notice.KnowledgeFades.nobody", Name(texts, piece.Piece)]

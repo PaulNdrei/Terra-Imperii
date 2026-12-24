@@ -75,7 +75,7 @@ public static class Commands
         Command.LeaveJob => selected.Any(id => world.Has<Job>(new(id))),
         Command.PutDown => selected.Any(id => world.TryGet<Hands>(new(id), out var hands) && hands.Load != Good.None),
         Command.ShowWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),
-        Command.BuildAnother => selected.Select(id => Kind.Of(world, id).Type).Distinct().Count() == 1,
+        Command.BuildAnother => selected.Select(id => Kind.Of(world, id)).Select(kind => (kind.Type, kind.Builders)).Distinct().Count() == 1,
         _ => true,
     };
 }

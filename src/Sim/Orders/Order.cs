@@ -20,7 +20,7 @@ public abstract record Order;
 /// <param name="Column">The most western column.</param>
 /// <param name="Row">The most northern row.</param>
 /// <param name="Turn">The side of the front.</param>
-/// <param name="Builders">The people whose way to build it the city learned, or null for the own way.</param>
+/// <param name="Builders">The people whose way to build it the city learned, or null for the own way. The own people means the same.</param>
 public sealed record PlaceBuilding(BuildingType Type, int Column, int Row, int Turn, Civilization? Builders = null) : Order;
 
 /// <summary>A farm with the cells of its field. <c>Farms.Suggest</c> gives a good shape.</summary>
@@ -44,7 +44,7 @@ public sealed record Demolish(int Building) : Order;
 /// </summary>
 /// <param name="Building">The old building.</param>
 /// <param name="Type">The new type.</param>
-/// <param name="Builders">The people whose way to build it the city learned, or null for the own way.</param>
+/// <param name="Builders">The people whose way to build it the city learned, or null for the own way. The own people means the same.</param>
 public sealed record Replace(int Building, BuildingType Type, Civilization? Builders = null) : Order;
 
 /// <summary>Gives a job. When the workplace is full, a person whom the player did not choose leaves.</summary>

@@ -128,14 +128,14 @@ To see all places, search for `BuildingType.Bakery`.
 ## Add a piece of knowledge
 
 1. `Sim/Knowledge/Piece.cs`: the name, at the end of the list, and a new format in `Sim/Saves/SaveSteps.cs`.
-2. `Sim/Knowledge/PieceKinds.cs`: what it gives, in one row for all peoples. `Opens = BuildingType.Market` opens the market of each people. `Opens = new(BuildingType.Temple, Civilization.Egypt)` opens the Egyptian temple, also in a city of others.
+2. `Sim/Knowledge/PieceKinds.cs`: what it gives, in one row for all peoples. `Opens = BuildingType.Market` opens the market of each people. `Opens = new(BuildingType.Temple, Civilization.Rome)` also says who invented it. A people with this piece in its own book builds its own temple. A city that heard of it from others builds the Roman one. So peoples can share bricks and the arch, and a building opens with any of its pieces.
 3. The book of each people that can find it alone, such as `Sim/Knowledge/RomanBook.cs`: how they learn it. `Lessons` must not be 0, because the school is the only way that each city has. The row also says what the piece needs, and which work or trade teaches it.
 4. A new kind of gain: `Gain` in `Piece.cs`, `Gains.Shown` (the number that the player reads), and the rule that uses it. For a kind of work, `Gains.OfWork` is that rule. `Gains.IsFor` says which peoples have a use for it. Its text is `gain.<Name>` in `en.json` and `es.json`.
 5. `Play/Words/en.json` and `es.json`: its name, such as `piece.Mortar`, and `learned.<People>.<Type>` for the building of one people. The rest of its text comes from the table (`Play/Knowledge/KnowledgeWords.cs`).
 
-A piece that is not in the book of a people comes to it only by trade. Then it has the row of the people that it comes from: `Books.Row` finds it. So a piece with `TradeDays` must not need one with none, or no other people can reach it. `BookTests` checks this, and it also refuses a row that gives nothing to its people.
+A piece that is not in the book of a people comes to it only by trade. Then it has the row of the people that it comes from: `Books.Row` finds it. So a piece that another people lacks needs `TradeDays`, and so does each piece on the way to it. `BookTests` checks this, and it also refuses a row that gives nothing to its people.
 
-**A learned building** is a `Design`: a type and the people whose building it is. Ask `BuildingWords.Name` for its name and `Culture.Plan` for the building. The city keeps its own building of the same type, and the learned one is on the third page of the menu. An order has the people in `Builders`, or null for the own way.
+**A learned building** is a `Design`: a type and the people whose building it is. Ask `BuildingWords.Name` for its name and `Culture.Plan` for the building. The city keeps its own building of the same type, and the learned one is on the third page of the menu. An order has the people in `Builders`. The own people and null mean the same: the own way.
 
 Tests need the feature on: `new SmallTown(hasKnowledge: true)`.
 

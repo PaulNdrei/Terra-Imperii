@@ -52,11 +52,11 @@ public sealed class KnowledgeSystem : ISystem
             .. world.TryGet<Demolition>(item.Entity, out var demolition) && demolition.Next is { } next ? [next] : Array.Empty<Building>()]);
         var people = Culture.Of(world, city);
         List<Piece> known = [];
-        foreach (var kind in built.Select(building => Books.Opener(people, building.Type, building.Builders)).OfType<PieceKind>())
+        foreach (var kind in built.SelectMany(building => Books.Openers(people, building.Type, building.Builders).Take(1)))
         {
             Learn(kind.Piece);
         }
-        foreach (var row in PeopleKinds.Of(people).Book.Where(row => city != Ownership.FirstCity && (row.TradeDays > 0 || row.Kind.Opens is not null)))
+        foreach (var row in PeopleKinds.Of(people).Book.Where(row => city != Ownership.FirstCity && (row.TradeDays > 0 || Books.Opens(people, row.Kind) is not null)))
         {
             Learn(row.Piece);
         }

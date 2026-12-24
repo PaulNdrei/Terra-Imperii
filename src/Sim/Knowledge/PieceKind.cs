@@ -12,8 +12,9 @@ public sealed class PieceKind(Piece piece, Realm realm)
     public Realm Realm => realm;
 
     /// <summary>
-    /// The building that nobody can start without it, or null. With a people, it is the building of this people, and a
-    /// city of another one builds it in the same way. Without one, each people has its own.
+    /// The building that it opens, or null, and the people who invented it. A people with the piece in its own book builds
+    /// it in its own way, and a city that learned it from others builds it as the inventors do. Without inventors, only the
+    /// own way exists. Several pieces can open one building. See <see cref="Books.Opens"/>.
     /// </summary>
     public Design? Opens { get; init; }
 

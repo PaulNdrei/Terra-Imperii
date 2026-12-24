@@ -64,12 +64,12 @@ public static class LifeWords
     // One line for each type of workplace. A click selects the buildings, and their panel shows the people.
     private static LifeRow[] Workplaces(World world, Texts texts) =>
     [
-        .. world.Ours<Building>().Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).GroupBy(item => item.Component.Type).OrderBy(group => group.Key).Select(group =>
+        .. world.Ours<Building>().Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).GroupBy(item => (item.Component.Type, item.Component.Builders)).OrderBy(group => group.Key).Select(group =>
         {
             var workers = group.Sum(item => HireSystem.Workers(world, item.Entity).Count);
             var places = group.Sum(item => item.Component.Kind.Jobs);
             return new LifeRow(
-                group.Count() == 1 ? texts[$"building.{group.Key}"] : texts["life.many", texts[$"building.{group.Key}"], group.Count()],
+                Many(texts, BuildingWords.Name(world, texts, group.Key.Type, group.Key.Builders), group.Count()),
                 $"{workers}/{places}", workers == 0 ? Level.Bad : workers < places ? Level.Low : Level.Good, null,
                 [.. group.Select(item => item.Entity.Id)]);
         }),
@@ -97,9 +97,11 @@ public static class LifeWords
     [
         .. (CityHistory.Of(world)?.Marks.Items ?? []).Where(mark => mark.Until >= past.First.At).Select(mark => new EventMark(
             mark.Kind, Math.Max(mark.At, past.First.At), mark.Until,
-            $"{CityWords.Date(texts, mark.At)}: {(mark.Kind == MarkKind.Built ? Building(texts, mark) : texts[$"life.mark.{mark.Kind}", mark.Count])}")),
+            $"{CityWords.Date(texts, mark.At)}: {(mark.Kind == MarkKind.Built ? Building(world, texts, mark) : texts[$"life.mark.{mark.Kind}", mark.Count])}")),
     ];
 
-    private static string Building(Texts texts, Mark mark) =>
-        texts["life.mark.Built", mark.Count == 1 ? texts[$"building.{mark.Type}"] : texts["life.many", texts[$"building.{mark.Type}"], mark.Count]];
+    private static string Building(World world, Texts texts, Mark mark) =>
+        texts["life.mark.Built", Many(texts, BuildingWords.Name(world, texts, mark.Type, mark.Builders ?? Culture.Of(world)), mark.Count)];
+
+    private static string Many(Texts texts, string name, int count) => count == 1 ? name : texts["life.many", name, count];
 }

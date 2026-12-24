@@ -1,11 +1,15 @@
 using Terra.Play.Build;
+using Terra.Play.History;
 using Terra.Play.Keys;
 using Terra.Play.Knowledge;
+using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
@@ -33,13 +37,20 @@ public sealed class LearnedBuildingTests
     public void The_menu_gets_one_more_page_after_the_first_building_of_others()
     {
         Assert.Empty(BuildMenu.PageOf(World, 2).Entries);
+        Assert.Equal("menu.page.help", BuildMenu.PagesHelp(World));
         Assert.Equal(0, BuildMenu.Next(World, 2));
         Teach(Piece.WalledGarden, Piece.Bricks);
+
+        Assert.True(English.Has(BuildMenu.PagesHelp(World)) && BuildMenu.PagesHelp(World) != "menu.page.help");
 
         // The bricks are Roman, so they stay on the page of the city.
         Assert.Equal([Villa], BuildMenu.PageOf(World, 2).Entries.Select(entry => entry.Design));
         Assert.Equal(2, BuildMenu.Next(World, 2));
         Assert.Equal(KeyTime.ThirdPage, KeyActions.Of(Villa)!.At);
+
+        // One page has 11 places. With more buildings, the menu needs another page.
+        Assert.Equal(PieceKinds.All.Select(kind => kind.Opens).OfType<Design>().Where(design => design.People is not null), BuildMenu.Pages[2].Entries.Select(entry => entry.Design));
+        Assert.DoesNotContain(BuildMenu.Pages[2].Entries, entry => entry.Key == BuildMenu.Keys[^1]);
     }
 
     [Fact]
@@ -63,12 +74,43 @@ public sealed class LearnedBuildingTests
         Assert.Equal("Egyptian villa", BuildingWords.Name(World, English, villa));
         Assert.Equal("Brick house", BuildingWords.Name(World, English, Culture.Plan(World, BuildingType.BrickHouse, 30, 30, 0)));
 
+        // In the middle of a sentence, only the name of a people keeps its capital letter.
+        Assert.Equal("Egyptian villa", BuildingWords.NameInside(World, English, villa));
+        Assert.Equal("villa egipcia", BuildingWords.NameInside(World, Texts.Load("es"), villa));
+        Assert.Equal("brick house", BuildingWords.NameInside(World, English, villa with { Builders = Civilization.Rome }));
+
         // Nobody can learn a hut, so an old Egyptian house has only its own name.
         Assert.Equal("House", BuildingWords.Name(World, English, Culture.Plan(World, new(BuildingType.Hut, Civilization.Egypt), 30, 30, 0)));
         foreach (var texts in Texts.Languages.Select(Texts.Load))
         {
             Assert.All(BuildMenu.Pages[2].Entries, entry => Assert.True(texts.Has(BuildingWords.KeyOf(entry.Design)), BuildingWords.KeyOf(entry.Design)));
+            Assert.All(BuildMenu.Pages[2].Entries, entry => Assert.Equal(
+                texts[BuildingWords.KeyOf(entry.Design)], texts[$"{BuildingWords.KeyOf(entry.Design)}.inside"], ignoreCase: true));
         }
+    }
+
+    [Fact]
+    public void A_group_and_the_history_name_the_villa_and_not_the_own_house()
+    {
+        var villa = Construction.Found(World, Culture.Plan(World, Villa, 30, 30, 0), true);
+        var house = _town.Building(BuildingType.BrickHouse, 10, 10);
+        Assert.NotEqual(Kind.Of(World, villa.Id), Kind.Of(World, house.Id));
+        Assert.DoesNotContain(Command.BuildAnother, Commands.Shared(World, [villa.Id, house.Id]));
+        _town.Run(2 * CityHistory.Interval);
+        CityHistory.Built(World, 0, World.Get<Building>(villa));
+        CityHistory.Built(World, 0, World.Get<Building>(house));
+        _town.Run(3 * CityHistory.Interval);
+        string[] marks = [.. LifeWords.Of(World, English, LifePage.People, LifeTime.Day).Marks.Select(mark => mark.Text)];
+        Assert.Contains(marks, text => text.Contains("Egyptian villa", StringComparison.Ordinal));
+        Assert.Contains(marks, text => text.Contains("Brick house", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_forgotten_piece_of_others_comes_back_only_by_trade()
+    {
+        string Say(Piece piece) => KnowledgeWords.Say(World, English, new(NoticeKind.Forgotten, Severity.Warning, new(0, 0), (int)piece, 1, 0, 1));
+        Assert.Contains("learn it again", Say(Piece.Mortar));
+        Assert.Contains("trade", Say(Piece.Shaduf));
     }
 
     [Fact]

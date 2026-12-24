@@ -28,9 +28,14 @@ public static class KnowledgeRules
     /// <summary>The first thing that is missing on the way to the wish of the player, or null.</summary>
     internal static BookRow? NextToWish(World world, CityKnowledge known)
     {
+        // A wish from an old save can be a piece that this people cannot find alone.
+        var people = Culture.PeopleOf(world, known.City);
         for (var wish = known.Study; wish != Piece.None && !known.Knows(wish);)
         {
-            var row = Books.Row(Culture.Of(world, known.City), wish);
+            if (people.Row(wish) is not { } row)
+            {
+                return null;
+            }
             if (IsNear(known, row))
             {
                 return row;
@@ -49,8 +54,8 @@ public static class KnowledgeRules
     {
         var (type, people) = (design.Type, Culture.Of(world, city));
         var builders = design.People ?? people;
-        var opener = Books.Opener(people, type, builders);
-        if (builders == people ? !PeopleKinds.Of(people).Builds(type) : opener is null || Of(world, city) is null)
+        var openers = Books.Openers(people, type, builders);
+        if (builders == people ? !PeopleKinds.Of(people).Builds(type) : openers.Count == 0 || Of(world, city) is null)
         {
             return Refusal.NotOfThisPeople;
         }
@@ -59,7 +64,7 @@ public static class KnowledgeRules
             // Without the feature, a school has nothing to teach.
             return type == BuildingType.School ? Refusal.NotKnown : Refusal.None;
         }
-        return opener is not null && !known.Knows(opener.Piece) ? Refusal.NotKnown : Refusal.None;
+        return openers.Count > 0 && !openers.Any(kind => known.Knows(kind.Piece)) ? Refusal.NotKnown : Refusal.None;
     }
 
     internal static void Change(World world, int city, Func<CityKnowledge, CityKnowledge> change)

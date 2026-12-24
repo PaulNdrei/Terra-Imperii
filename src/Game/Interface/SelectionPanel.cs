@@ -219,7 +219,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private string NameOf(Kind kind, int count) => kind.Thing switch
     {
         Thing.Adult or Thing.Child or Thing.Site or Thing.Demolition => Texts[$"many.{kind.Thing}", count],
-        Thing.Building => $"{Texts[$"building.{kind.Type}"]} ×{count}",
+        Thing.Building => $"{BuildingWords.Name(World, Texts, kind.Type, kind.Builders)} ×{count}",
         _ => Texts["many.things", count],
     };
 
@@ -235,7 +235,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             Tip = () => Kind.Of(World, id).IsPerson
                 ? new(PersonWords.Name(World, Texts, id), kin.Length > 0 ? kin : PersonWords.Doing(World, Texts, id), PersonWords.Job(World, Texts, id))
                 : World.TryGet<Building>(new(id), out var building) ? new(BuildingWords.Name(World, Texts, building), BuildingWords.State(World, Texts, id))
-                : new(Texts[$"building.{kind.Type}"], ""),
+                : new(BuildingWords.Name(World, Texts, kind.Type, kind.Builders), ""),
         };
     }
 

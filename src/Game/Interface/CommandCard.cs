@@ -100,7 +100,7 @@ internal sealed partial class CommandCard : MarblePlate
             }
             tabs.AddChild(TipLayer.For(
                 new PageTab(Texts[$"menu.{BuildMenu.Pages[i].Name}"], i == _play.Page, () => _play.Turn(number)) { Name = $"Page{i}" },
-                () => new(Texts["menu.page"], Texts["menu.page.help"], Key: Texts.KeyOf(KeyActions.NextPage))));
+                () => new(Texts["menu.page"], Texts[BuildMenu.PagesHelp(_play.World)], Key: Texts.KeyOf(KeyActions.NextPage))));
         }
         var title = Style.Text(Texts[isChange ? "command.replace" : "command.build"], 17, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;

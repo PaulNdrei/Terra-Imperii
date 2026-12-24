@@ -65,6 +65,9 @@ public static class BuildMenu
             : Culture.PeopleOf(world).Builds(entry.Design.Type))],
     };
 
+    /// <summary>The key of the text about the pages. It speaks of other peoples only after the city learned from one.</summary>
+    public static string PagesHelp(World world) => PageOf(world, Pages.Count - 1).Entries.Count > 0 ? "menu.page.help.learned" : "menu.page.help";
+
     /// <summary>This page, or the next one with a building for the people of this city. After the last page comes the first one.</summary>
     public static int Next(World world, int page) =>
         Enumerable.Range(page, Pages.Count).Select(number => number % Pages.Count).First(number => PageOf(world, number).Entries.Count > 0);

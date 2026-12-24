@@ -20,13 +20,13 @@ internal static class RomanBook
         new(Piece.Mortar, 10) { Skill = Skill.Building, Practice = 6_000, TradeDays = 5 },
         new(Piece.Bricks, 12, Piece.Mortar) { Skill = Skill.Building, Practice = 6_000, TradeDays = 6 },
         new(Piece.Arch, 18, Piece.Mortar, Piece.Wedges) { Skill = Skill.Building, Practice = 30_000, TradeDays = 8 },
-        new(Piece.Crane, 24, Piece.Arch, Piece.WellPulley),
+        new(Piece.Crane, 24, Piece.Arch, Piece.WellPulley) { TradeDays = 10 },
 
         new(Piece.AxeHeads, 8) { Skill = Skill.Woodcutting, Practice = 14_000 },
-        new(Piece.FrameSaw, 12, Piece.AxeHeads) { Skill = Skill.Woodcutting, Practice = 36_000 },
+        new(Piece.FrameSaw, 12, Piece.AxeHeads) { Skill = Skill.Woodcutting, Practice = 36_000, TradeDays = 5 },
         new(Piece.DomeOven, 10) { Skill = Skill.Baking, Practice = 10_000 },
         new(Piece.Millstones, 10) { Skill = Skill.Milling, Practice = 10_000, TradeDays = 5 },
-        new(Piece.WaterWheel, 24, Piece.Millstones, Piece.WellPulley),
+        new(Piece.WaterWheel, 24, Piece.Millstones, Piece.WellPulley) { TradeDays = 10 },
         new(Piece.WellPulley, 10) { TradeDays = 6 },
 
         new(Piece.Writing, 10) { TradeDays = 6 },

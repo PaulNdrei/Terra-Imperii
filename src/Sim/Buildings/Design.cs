@@ -8,7 +8,4 @@ namespace Terra.Sim.Buildings;
 public readonly record struct Design(BuildingType Type, Civilization? People = null)
 {
     public static implicit operator Design(BuildingType type) => new(type);
-
-    /// <summary>A building of the world is of this design. One with no people fits each way to build it.</summary>
-    public bool Fits(BuildingType type, Civilization builders) => Type == type && (People is null || People == builders);
 }

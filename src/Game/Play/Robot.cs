@@ -194,6 +194,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "workers" => world.Ours<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
             "steady" => _jumps == 0,
             "clear" => _heads == 0,
+            "led" => !_isPulled,
             _ when (InBody(parts, number) ?? Life(parts, number) ?? Plate(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };

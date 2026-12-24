@@ -25,6 +25,7 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
         base._Ready();
         var view = camera.View;
         _view = view with { Zoom = Mathf.Clamp(view.Zoom, 45, 110), Tilt = Mathf.Clamp(view.Tilt, 0.28f, 0.6f) };
+        camera.Lead(_view);
         var version = new WordStrip(Style.Small) { Text = Hud.NameWithVersion };
         Root.AddChild(version);
         version.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 14);
@@ -35,9 +36,8 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
 
     public override void _Process(double delta)
     {
-        // It also holds the camera when somebody presses an arrow.
         _view = _view with { Turn = _view.Turn + (TurnInSecond * (float)delta) };
-        camera.Show(_view);
+        camera.Lead(_view);
     }
 
     protected override Start? Current() => null;

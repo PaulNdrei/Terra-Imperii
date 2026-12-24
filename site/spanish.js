@@ -19,7 +19,7 @@ window.spanish = {
   "showcase.title": "Lo que ya puedes hacer",
   "person.title": "Cada persona es alguien",
   "person.text":
-    "Sigue a cualquiera, desde el primer invierno hasta el último. Cada habitante tiene nombre, cara y oficio, y su propia historia: el nacimiento, el trabajo, la boda, los hijos.",
+    "Recuerda a cualquiera, desde el primer invierno hasta el último. Cada habitante tiene nombre, cara y oficio, y su propia historia: el nacimiento, el trabajo, la boda, los hijos.",
   "grave.title": "Nadie cae en el olvido",
   "grave.text":
     "Cuando una vida termina, la familia va hasta la tumba y se despide. La lápida se queda para siempre, y sigue contando quién vivió allí contigo.",

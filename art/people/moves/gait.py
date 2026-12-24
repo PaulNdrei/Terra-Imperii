@@ -55,7 +55,7 @@ WALKS = {
     "WomanQuick": Gait(step=1.16, foot=0.070, toes=0, sway=0.028, drop=6, turn=9, shoulders=6, bounce=0.6, tall=-1, chin=3, swing=-2, hang=9, near=10, bend=4, out=9),
     "WomanProud": Gait(step=1.20, foot=0.080, toes=6, sway=0.042, drop=8, turn=15, shoulders=10, rock=1.5, tall=19, chin=-4, swing=5, hang=13, near=2, bend=-22, out=5),
     "Child": Gait(step=1.04, foot=0.078, toes=3, sway=0.012, drop=3, turn=8, shoulders=14, rock=3, bounce=1.9, kick=1.0, tall=15, chin=-5, swing=17, hang=6, near=-8, bend=-12),
-    "Old": Gait(step=1.17, foot=0.104, toes=6, sway=0.026, drop=2, turn=3, shoulders=4, rock=4.5, bounce=0.5, knees=0.965, kick=0.3, tall=-6, chin=8, swing=1, hang=4, near=2, bend=2),
+    "Old": Gait(step=1.26, foot=0.104, toes=6, sway=0.026, drop=2, turn=3, shoulders=4, rock=4.5, bounce=0.5, knees=0.965, kick=0.3, tall=-6, chin=8, swing=1, hang=4, near=2, bend=2),
 }
 RUNS = {
     "Man": Gait(step=0.58, foot=0.080, toes=5, sway=0.008, turn=5, shoulders=9, bounce=0.36, tall=10, near=8, hang=0, bend=0),

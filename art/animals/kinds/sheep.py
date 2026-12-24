@@ -86,7 +86,7 @@ def tail(beast, long=0.36):
     base, way = beast.rest["Tail"] + np.array((0, -0.055, 0.01)) * h, unit(np.array((0, 0.30, -1.0)))
     rows = [(base + way * t * long * h, *([w * h] * 3)) for t, w in ((0, 0.040), (0.25, 0.058), (0.6, 0.060), (0.88, 0.046), (1, 0.010))]
     tube = Tube(rows, up=(0, 1, 0))
-    sides = beast.skin.by_level(8, 6, 4, 3)
+    sides = beast.skin.by_level(7, 6, 4, 3)
     steps = beast.skin.by_level(np.linspace(0, 4, 9), np.linspace(0, 4, 5), (0, 1, 3, 4), (0, 2, 4))
     rings = [[tube.ring(r, sides)[0] + w for w in tube.ring(r, sides)[1]] for r in steps]
     first = len(beast.skin.points)
@@ -109,8 +109,8 @@ def horns(beast):
         line.append((0.050 + 0.150 * s**0.85, far * np.sin(turn), far * np.cos(turn), 0.056 * (1 - s) ** 0.75 + 0.006))
     for sign in (1, -1):
         tube = Tube([(middle + np.array((x * sign, y, z)) * h, w * 0.85 * h, w * h, w * h) for x, y, z, w in line], up=(sign, 0, 0))
-        sides = skin.by_level(8, 6, 4, 3)
-        steps = np.linspace(0, count - 1, skin.by_level(38, 19, 10, 6))
+        sides = skin.by_level(7, 6, 4, 3)
+        steps = np.linspace(0, count - 1, skin.by_level(26, 15, 9, 6))
         rings = []
         for number, step in enumerate(steps):
             at, ways = tube.ring(step, sides)

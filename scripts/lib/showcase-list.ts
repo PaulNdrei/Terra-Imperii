@@ -98,6 +98,13 @@ export const showcase: readonly Item[] = [
     video: { seconds: 7, rate: 800, mostKilobytes: 900 },
   },
   {
+    ...picture,
+    name: "market",
+    // The people who have no work now stand at the stalls and talk.
+    options: ["--scene=town", "--citizens=80", "--seed=1", "--play-for=884", "--time=16"],
+    steps: ["view Market 15 25 40", "wait 7"],
+  },
+  {
     ...loop,
     name: "carry",
     options: ["--scene=village", "--citizens=24", "--play-for=130", "--time=16"],

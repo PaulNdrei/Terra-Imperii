@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
@@ -117,5 +118,48 @@ public sealed class RivalTests
         town.Answer(Purpose.AskToShare, answer);
         Assert.True(town.Feels(city).Trust > 0);
         Assert.Equal(answer == Choice.TakeAway, !town.World.Has<Building>(ours) || town.World.Has<Demolition>(ours));
+    }
+
+    // A whole game: the player digs in each zone from the first day, and a mayor leads the other city.
+    [Fact]
+    public void In_a_real_game_with_scarce_stone_the_neighbor_asks_before_anything_worse()
+    {
+        var world = NewGame.Create(GameChoices.Land(3) with { Neighbor = Civilization.Rome, Materials = Materials.Scarce }, GameRules.Systems());
+        var city = world.All<City>().Single().Entity.Id;
+        foreach (var (_, zone) in world.All<Deposit>().ToArray())
+        {
+            Construction.Found(world, PlaceIn(world, zone), true);
+        }
+        Journey? question = null;
+        while (question is null && world.Now < 4 * Calendar.TicksPerYear)
+        {
+            world.Tick();
+            foreach (var (person, journey) in world.All<Journey>().Where(item => item.Component.Stage == Stage.Wait).ToArray())
+            {
+                question ??= journey.Purpose == Purpose.AskToDig ? journey : null;
+                OrderSystem.Give(world, new AnswerMessenger(person.Id, Journey.ChoicesOf(journey.Purpose)[0]));
+            }
+            Assert.DoesNotContain(world.All<Grievance>(), item => item.Component.Victim == city);
+            Assert.True(Relations.Of(world, city, Ownership.FirstCity).Stance == Stance.Open);
+        }
+        Assert.NotNull(question);
+        Assert.DoesNotContain(Ownership.All<Building>(world, city), item => item.Component.Type == BuildingType.Quarry);
+
+        // Our answer opened the zone, so now it digs beside us.
+        var mine = world.Get<Deposit>(new(question!.Subject)).Zone;
+        while (Ownership.All<Building>(world, city).All(item => item.Component.Type != BuildingType.Quarry))
+        {
+            Assert.True(world.Now < 6 * Calendar.TicksPerYear, "It never built a quarry.");
+            world.Tick();
+        }
+        Assert.Equal(mine, Digging.Under(world, Ownership.All<Building>(world, city).Single(item => item.Component.Type == BuildingType.Quarry).Component)!.Value.Deposit.Zone);
+    }
+
+    private static Building PlaceIn(World world, Deposit zone)
+    {
+        var heart = Cell.Of(zone.Heart);
+        return Enumerable.Range(0, 41 * 41).Select(i => new Building(BuildingType.Quarry, heart.C - 20 + (i % 41), heart.R - 20 + (i / 41), 0))
+            .OrderBy(place => Digging.Apart(place.Middle, zone.Heart))
+            .First(place => Digging.Under(world, place)?.Deposit.Zone == zone.Zone && Placement.Check(world, place, Ownership.FirstCity) == Refusal.None);
     }
 }

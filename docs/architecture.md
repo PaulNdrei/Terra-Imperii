@@ -98,6 +98,17 @@ To add a choice:
 3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and the picture of its card, `src/Play/Maps/Pictures/<name>.jpg`. The page of a new game finds both by the name, so the code of the game does not change.
 4. `bun run capture <file.png> --map=<name>`: look at it.
 
+## Add a material in the ground
+
+A zone is a `Deposit` in `src/Sim/Deposits`: its good, what is left and its heart. The land knows the zone and the richness of each corner (`Land.ZoneAt`, `Land.RichnessAt`). `Digging` answers all questions about a place: how fast, how much, and where next. `DigRights` says which zones a city can use, and `DigTalks` what a neighbor asks.
+
+1. `Sim/Deposits/MaterialKinds.cs`: one row with the good, the ground that shows it, where nature puts it, and the sizes of its zones.
+2. A building with a recipe of the deed `Dig` for this good ("Add a building"). Then the shining ground, the texts of the plan and the panel, and the end of a zone work.
+3. A ground with another look: `Ground` in `Sim/Terrain`, and its color in `Game/Land/terrain.gdshader` \*.
+4. The mayor and the talks look only for stone today. Search for `Good.Stone` in `MayorSystem.cs`, `DigTalks.cs` and `RuleNotices.cs` \*.
+
+A real place can name its famous zones in its recipe (`art/maps/AGENTS.md`).
+
 ## Add a good
 
 No test finds a forgotten place that has a star (\*). To see all places, search for `Good.Bread`.

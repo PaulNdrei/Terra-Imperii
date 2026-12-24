@@ -131,8 +131,7 @@ def poles(part, points, z0, z1, holes=(), every=0.2, size=0.055, ties=(0.3, 0.8)
         piece = outline.cut(line, a, b)
         for t in ties:
             z = z0 + (z1 - z0) * t
-            for u, v in zip(outline.offset(piece, -size * 0.9), outline.offset(piece, -size * 0.9)[1:]):
-                part.beam((*u, z), (*v, z), 0.05, 0.07, p.ROPE, ends=False)
+            part.bar([(*q, z) for q in outline.offset(piece, -size * 0.9)], (0.05, 0.07), p.ROPE, up=(0, 0, 1))
 
 
 def posts(part, places, z0, z1, r=0.09, fork=False, color=None):

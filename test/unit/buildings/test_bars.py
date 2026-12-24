@@ -22,9 +22,9 @@ WOOD = (0.5, 0.4, 0.3)
 HOOP = [Vector((math.cos(a), 0.4 * math.sin(2 * a), math.sin(a))) for a in (math.tau * i / 16 for i in range(16))]
 
 
-def bar(points, size, **more):
+def bar(points, size, color=WOOD, **more):
     part = Part(random.Random(1))
-    part.bar(points, size, WOOD, **more)
+    part.bar(points, size, color, **more)
     return part
 
 
@@ -80,6 +80,16 @@ class Bars(unittest.TestCase):
     def test_a_bar_along_its_own_top_is_an_error(self):
         with self.assertRaises(ValueError):
             rings_along([(0, 0, 0), (0, 0, 1)], (0.1, 0.1), up=(0, 0, 1))
+
+    def test_a_path_that_folds_back_is_an_error(self):
+        with self.assertRaises(ValueError):
+            rings_along([(0, 0, 0), (1, 0, 0), (0.2, 0.1, 0)], 0.1)
+
+    def test_each_end_has_the_color_of_its_own_ring(self):
+        tones = [(0.1, 0, 0), (0.2, 0, 0), (0.3, 0, 0)]
+        faces = bar([(0, 0, 0), (0, 0, 1), (0, 0, 2)], 0.1, color=lambda ring, _: tones[ring]).faces
+        ends = {face.points[0][2]: face.colors[0] for face in faces if len(face.points) == 6}
+        self.assertEqual(ends, {0: tones[0], 2: tones[2]})
 
 
 if __name__ == "__main__":

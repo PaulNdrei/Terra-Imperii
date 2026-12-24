@@ -62,7 +62,7 @@ public static class RelationWords
     {
         var relation = Relations.Of(world, city, Ownership.FirstCity);
         var name = Name(world, city);
-        var open = Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Place != 0 && item.Grievance.Talks != Talks.Settled);
+        var open = Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Talks != Talks.Settled && Grievances.BuildingOf(world, item.Grievance) != null);
         return !Ownership.HasPeople(world, city) ? texts["summary.empty", name]
             : MessengerWords.Waiting(world) is not null ? texts["summary.waits", name]
             : MessengerWords.IsAnswerOnTheWay(world) ? texts["summary.answer", name]
@@ -180,7 +180,7 @@ public static class RelationWords
     {
         RelationCause.Larger when !Vision.Of(world).IsAbsolute => texts["relation.Larger.seen"],
         RelationCause.BuildsClose when Rumors.LastClose(world, city, Ownership.FirstCity) is { } last =>
-            $"{texts[reason.Key]}. {Told(texts, last, texts["told.building", BuildingWords.Name(world, texts, last.Building).ToLowerInvariant()])}",
+            $"{texts[reason.Key]}. {Told(texts, last, texts["told.building", BuildingWords.NameInside(world, texts, last.Building)])}",
         _ => texts[reason.Key],
     };
 

@@ -273,8 +273,10 @@ public sealed class DiplomacyWordTests
         string Reason(string meter) => RelationWords.Meters(town.World, English, city).Single(item => item.Name == meter).Reasons[0].Text;
         Assert.StartsWith("Quarry northwest of their city. Their traders told them about it.", Reason("Grievances"), StringComparison.Ordinal);
         Assert.Equal("You build close to them. Their traders told them about your quarry", Reason("Fear"));
+        Assert.Equal("One of our buildings stands on their land, and they do not like it.", RelationWords.Summary(town.World, English, city));
         town.World.Destroy(quarry);
         Assert.EndsWith("They did not see yet that it is gone", Reason("Grievances"), StringComparison.Ordinal);
+        Assert.Equal("All is quiet.", RelationWords.Summary(town.World, English, city));
     }
 
     [Fact]

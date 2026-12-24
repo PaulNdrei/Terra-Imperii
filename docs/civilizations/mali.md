@@ -106,7 +106,7 @@ Mali and Morocco were friends: the king held a feast to honor a dead sultan of M
 
 ## 8. Music and ornament
 
-**Instruments:** balafon (wooden keys over calabashes) [1][19]; lute with two or more strings (_ngoni_) [1][20]; drums, trumpets and bugles [1]. Women sing with the griot and play small bows [1]. **Uncertain:** the kora, a harp with 21 strings. Its age has no proof [21]. Do not use it.
+**Instruments:** balafon (wooden keys over calabashes) [1][19]; lute with two or more strings (_ngoni_) [1][20]; drums, trumpets and bugles [1]. Women sing with the griot and play with bows [1]. **Uncertain:** the kora, a harp with 21 strings. Its page names the 14th century, but without proof [21]. Do not use it.
 
 **Horn of the city:** a trumpet with drums. Ibn Battuta heard both when the king sat down [1]. **Uncertain:** the form. Our choice: a side-blown horn of ivory color, two low notes, then a roll of drums.
 

@@ -68,7 +68,7 @@ City walls: rammed (beaten) earth. Luoyang's ruins reach 7 m [21] or 10 m [3].
 2. "Gunpowder" is a late piece in its book of knowledge. It needs paper. Its text says: "The Tang found this powder, long after the Han. The Song made weapons and fireworks of it." So nobody learns a false date.
 3. Before this piece, a feast has bamboo in the fire. After it, the feast has paper crackers and then fireworks.
 4. Fire arrow and bomb are two more small pieces after it. Another people can learn them, as the Mongols did.
-5. Never put fireworks or bombs into a picture that says "Han" or a year before 904.
+5. Never put any of this into a picture that says "Han". Show no fire arrow before 904, and no fireworks or bombs before the Song (960).
 
 ## 5. People
 

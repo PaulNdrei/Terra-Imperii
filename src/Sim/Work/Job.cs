@@ -24,6 +24,12 @@ public enum ErrandKind : byte
     /// <summary>Sit in a lesson of a school.</summary>
     Learn,
 
+    /// <summary>Practice with weapons in a training ground.</summary>
+    Train,
+
+    /// <summary>Lead the sheep of a sheepfold to the grass and home.</summary>
+    Herd,
+
     // For the body, and not for the work.
 
     /// <summary>Take food at one place and eat it.</summary>
@@ -37,6 +43,9 @@ public enum ErrandKind : byte
 
     /// <summary>Sit at the fire at home.</summary>
     Warm,
+
+    /// <summary>Take warm clothes at one place and put them on.</summary>
+    Dress,
 }
 
 /// <summary>

@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 
@@ -12,6 +13,9 @@ public static class Storage
 {
     /// <summary>A workshop keeps the goods for this many batches.</summary>
     private const int Batches = 4;
+
+    /// <summary>The most units of each weapon, and of the shield, in a training ground.</summary>
+    private const int Rack = 4;
 
     /// <summary>The most units of the good that the building or the site takes.</summary>
     public static int Limit(World world, Entity entity, Good good)
@@ -32,6 +36,10 @@ public static class Storage
         if (kind.ShelfLimit > 0)
         {
             return GoodKinds.Of(good).Stored ? Gains.Of(world, entity, Gain.Shelves, kind.ShelfLimit) : 0;
+        }
+        if (GoodKinds.IsArm(good))
+        {
+            return world.Get<Building>(entity).Type == BuildingType.TrainingGround ? Rack : 0;
         }
         if (good == Good.Tool)
         {
@@ -78,9 +86,14 @@ public static class Storage
     /// <summary>The building is open: nobody builds it or takes it down.</summary>
     public static bool IsReady(World world, Entity entity) => !world.Has<Site>(entity) && !world.Has<Demolition>(entity);
 
-    /// <summary>The goods for one batch are here, and the batch has room. A lesson also needs pupils.</summary>
+    /// <summary>The goods for one batch are here, and the batch has room. A lesson also needs pupils, and wool needs a sheep.</summary>
     public static bool CanCraft(World world, Entity entity) =>
-        HasGoods(world, entity) && (world.Get<Building>(entity).Kind.Recipe!.Deed != Deed.Teach || Schools.CanTeach(world, entity));
+        HasGoods(world, entity) && world.Get<Building>(entity).Kind.Recipe!.Deed switch
+        {
+            Deed.Teach => Schools.CanTeach(world, entity),
+            Deed.Shear => Flocks.CanShear(world, entity),
+            _ => true,
+        };
 
     internal static bool HasGoods(World world, Entity entity)
     {

@@ -42,12 +42,12 @@ public sealed class CivilizationTests
         }
         Assert.Equal(Civilization.Rome, Culture.Of(world));
         Assert.Single(world.All<Culture>());
-        Assert.Equal(8304301137597899816UL, WithoutCulture());
+        Assert.Equal(13209362370734310434UL, WithoutCulture());
         for (var i = 0; i < 1_500; i++)
         {
             world.Tick();
         }
-        Assert.Equal(2487164607345729630UL, WithoutCulture());
+        Assert.Equal(1431640807828071112UL, WithoutCulture());
     }
 
     [Fact]
@@ -103,22 +103,15 @@ public sealed class CivilizationTests
     [Fact]
     public void Another_civilization_can_need_a_larger_site_for_the_same_work()
     {
-        var (roman, egyptian) = (BuildingKinds.Of(BuildingType.Well), BuildingKinds.Of(BuildingType.Well, Civilization.Egypt));
+        var (roman, egyptian) = (BuildingKinds.Of(BuildingType.Well, Civilization.Rome), BuildingKinds.Of(BuildingType.Well, Civilization.Egypt));
         Assert.Equal((2, 2), (roman.Width, roman.Depth));
         Assert.Equal((4, 3), (egyptian.Width, egyptian.Depth));
-        foreach (var type in Enum.GetValues<BuildingType>())
-        {
-            foreach (var civilization in Enum.GetValues<Civilization>())
-            {
-                var (shared, own) = (BuildingKinds.Of(type), BuildingKinds.Of(type, civilization));
-                Assert.Equal(shared, own with { Width = shared.Width, Depth = shared.Depth });
-            }
-        }
+        Assert.Equal(roman, egyptian with { Width = 2, Depth = 2 });
         var town = Egyptian();
         var well = new Building(BuildingType.Well, 20, 20, 1) { Builders = Civilization.Egypt };
         Assert.Equal((3, 4), (well.Columns, well.Rows));
         Construction.Found(town.World, well, true);
-        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, 21, 23, 0)));
+        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, 21, 23, 0), Ownership.FirstCity));
     }
 
     [Fact]

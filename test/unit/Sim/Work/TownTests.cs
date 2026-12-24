@@ -1,6 +1,8 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -66,7 +68,7 @@ public sealed class TownTests
                 continue;
             }
             var standing = world.All<Tree>().Sum(tree => Timber.Logs(tree.Component));
-            var built = world.Has<Site>(site) ? 0 : BuildingKinds.Of(BuildingType.Hut).Cost[Good.Wood];
+            var built = world.Has<Site>(site) ? 0 : BuildingKinds.Of(BuildingType.Hut, Civilization.Rome).Cost[Good.Wood];
             Assert.Equal(logs, standing + town.Total(Good.Wood) + built);
             Assert.Equal(10, town.Total(Good.Tool));
             // Six loaves come from one sack of flour, and one sack of flour from one of grain.
@@ -171,7 +173,7 @@ public sealed class TownTests
             },
             4_000);
         Assert.Equal(12, town.Total(Good.Wood));
-        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, 41, 41, 0)));
+        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, 41, 41, 0), Ownership.FirstCity));
     }
 
     [Fact]

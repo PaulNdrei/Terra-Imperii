@@ -1,6 +1,7 @@
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
@@ -28,9 +29,6 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     private const int Relief = 40;
 
     private const int FarWater = 150;
-
-    /// <summary>Before these, a new city has more important things to do than to grow.</summary>
-    private static readonly BuildingType[] FirstSteps = [BuildingType.Well, BuildingType.Mill, BuildingType.Bakery];
 
     /// <summary>One bad morning is not worth a message.</summary>
     private const int BadDay = Calendar.TicksPerDay / 2;
@@ -90,6 +88,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Water(world, people, Add);
         Cold(world, people, Add);
         Fuel(world, Add);
+        Clothes(world, Add);
         Trees(world, Add);
         Homes(world, people, Add);
         Moods(world, Add);
@@ -170,6 +169,26 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         add(NoticeKind.LittleFuel, severity, world.Get<Position>(home), missing, home.Id);
     }
 
+    // Advice in summer, and a warning in autumn. The first year has other cares, and in winter it is too late.
+    private static void Clothes(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var makers = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => item.Component.Type is BuildingType.Sheepfold or BuildingType.Weaver).ToArray();
+        var season = Clock.SeasonOf(world.Now);
+        // The menu does not offer the two buildings yet, so a city with none of them must not hear of clothes.
+        if (world.Now < Calendar.TicksPerYear || season is Season.Spring or Season.Winter || makers.Length == 0)
+        {
+            return;
+        }
+        // Wool with nobody to weave it keeps nobody warm.
+        var hasWeaver = makers.Any(item => item.Component.Type == BuildingType.Weaver && Storage.IsReady(world, item.Entity));
+        var ready = Pantry.Count(world, Ownership.FirstCity, Good.Clothes) + (hasWeaver ? Pantry.Count(world, Ownership.FirstCity, Good.Wool) : 0);
+        var missing = Garment.Missing(world, Ownership.FirstCity) - ready;
+        if (missing > 0)
+        {
+            add(NoticeKind.FewClothes, season == Season.Summer ? Severity.Info : Severity.Warning, makers[0].Component.Middle, missing, makers[0].Entity.Id);
+        }
+    }
+
     // The people of such a camp wait for ever, and the player sees only that the wood does not grow.
     private void Trees(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
@@ -197,13 +216,17 @@ public sealed class NoticeSystem(Ways ways) : ISystem
             var isDanger = homeless.Any(item => IsFreezing(item.Needs));
             add(NoticeKind.NoHome, isDanger ? Severity.Danger : Severity.Warning, world.Get<Position>(homeless[0].Entity), homeless.Length, 0);
         }
-        else if (!Clock.IsWinter(world.Now) && FirstSteps.All(type => IsReady(world, type))
+        else if (!Clock.IsWinter(world.Now) && HasFirstSteps(world)
             && new HomeList(world, Ownership.FirstCity).LargestRoom < 2 && MigrationSystem.IsGoodPlace(world, Ownership.FirstCity)
             && !Relations.IsShunned(world, Ownership.FirstCity))
         {
             add(NoticeKind.HomesFull, Severity.Info, Placement.TheLand(world).Start, people.Length, 0);
         }
     }
+
+    // Water and bread: before these, a new city has more important things to do than to grow. It starts with a farm.
+    private static bool HasFirstSteps(World world) => Culture.PeopleOf(world).FoodChain
+        .Where(type => type != BuildingType.Farm).Prepend(BuildingType.Well).All(type => IsReady(world, type));
 
     private void Neighbors(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
@@ -216,7 +239,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
             {
                 // After these, silence closes the doors.
                 Purpose.Warn or Purpose.WarnOfTrees => Severity.Danger,
-                Purpose.Complain or Purpose.ComplainOfTrees => Severity.Warning,
+                Purpose.Complain or Purpose.ComplainOfTrees or Purpose.ComplainOfViolence => Severity.Warning,
                 _ => Severity.Info,
             };
             add(NoticeKind.MessengerWaits, severity, world.Get<Position>(person), waiting.Length, person.Id);

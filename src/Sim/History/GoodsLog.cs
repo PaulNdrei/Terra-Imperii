@@ -57,7 +57,8 @@ public sealed record GoodsLog(Amounts Made, Amounts Used, Amounts Got, Amounts G
 
     internal static void Pass(World world, int from, int to, Good good, int amount)
     {
-        if (from == to)
+        // Soldiers pick up the arms of the dead. That is no trade, and no chart shows them.
+        if (from == to || GoodKinds.IsArm(good))
         {
             return;
         }

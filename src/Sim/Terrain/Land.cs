@@ -49,6 +49,8 @@ public sealed partial record Land
     public bool IsWhole => Columns > 0 && Rows > 0 && (Columns + 1L) * (Rows + 1L) is var count
         && _height?.Length == count && _water?.Length == count && _ground?.Length == count && _fresh?.Length == count;
 
+    public bool Has(Cell cell) => cell.C >= 0 && cell.R >= 0 && cell.C < Columns && cell.R < Rows;
+
     public int CornerHeight(int c, int r) => _height[Corner(c, r)];
 
     /// <summary>

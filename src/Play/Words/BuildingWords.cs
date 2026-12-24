@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Work;
@@ -53,6 +54,12 @@ public static class BuildingWords
         {
             return Farm(world, texts, field);
         }
+        if (world.TryGet<Flock>(entity, out var flock) && Storage.Room(world, entity, Good.Wool) >= Flocks.WoolOfASheep && !Storage.CanCraft(world, entity))
+        {
+            return flock.Fleece < Flocks.FullFleece && Flocks.HasNoGrass(world, entity) ? texts["state.sheep-no-grass"]
+                : flock.Fleece < Flocks.FullFleece && Flocks.IsThirsty(world, flock) ? texts["state.sheep-dry"]
+                : texts[Flocks.IsHome(world, entity) ? "state.sheep-home" : "state.sheep-out", texts["units.Wool", Flocks.Wool(flock)]];
+        }
         if (building.Kind.Recipe is not { } recipe)
         {
             if (RuleNotices.Find(world, NoticeKind.NoTrees)?.Place == entity.Id)
@@ -91,9 +98,8 @@ public static class BuildingWords
         string.Join(texts["and"], GoodKinds.All.Where(good => cost[good] > 0).Select(good => texts[$"units.{good}", cost[good]]));
 
     /// <summary>What a workshop makes from what, or null when it makes nothing.</summary>
-    public static string? Recipe(World world, Texts texts, BuildingType type)
+    public static string? Recipe(World world, Texts texts, BuildingKind kind)
     {
-        var kind = BuildingKinds.Of(type);
         if (kind.Recipe is not { } recipe)
         {
             return kind.Gathers == Good.None ? null : texts["recipe.gathers", texts[$"good.{kind.Gathers}"]];

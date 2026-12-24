@@ -35,6 +35,33 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 `Sim/History` keeps the past of the first city, as two components of the land. `GoodsLog` counts each good that appears or goes away, at the place where it happens. `HistorySystem` takes a `Sample` in each quarter of a day. All its counts are totals since the start, so a chart takes the difference of two samples. `Play/History` makes the charts and the sentences, and `Game/History` draws them. A new value of the charts is a new field of `Sample`: it needs a new format of the saves.
 
+## Combat
+
+`Sim/Combat` has the rules of a fight, and no screen shows them yet. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
+
+- The orders are `StartDuty` and `EndDuty`. To give a job to a group, send one order for each person. A neighbor uses them too: `OrderSystem.Give(world, order, city: neighbor)`.
+- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. Nothing in the game calls it yet.
+- The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones.
+
+## What each city sees
+
+`Sim/Sight` knows what each city sees now, what it remembers and what it never saw. `Vision` holds the two choices of a game: a known map or a map to explore, and fog of war or absolute vision. A game without it has a known map with absolute vision.
+
+**Ask `Sights`, and never read the things of another city from the world.** `Sights.Of(world, viewer, place or thing)` gives `Unknown`, `Remembered` or `Seen`. `Sights.Remembered` gives the buildings of others as they were at the last look, also those that are gone now. `Sights.LastLook` says how old the news is, and `Sights.Knows` says if a city knows where another one lives.
+
+A viewer is the number of a city, or of a person on the way to another city. `SightMap` is a component of the viewer. The one of the first city is on the land. The city hears the story of a traveller who comes home, and then the map of that person goes away. So a map on a person always means a story that the city waits for. For #23, `SightMap` and `Sights.Of` work for each citizen, but the map that a citizen keeps needs its own component, or `SightSystem` takes it away.
+
+Four things to know before you draw the fog (#162):
+
+- With fog, `Sights.Remembered` can list a building that `Sights.Of` calls `Unknown` for a moment, because each city looks once in a second. Ask `Sights.Of` for each building before you draw it.
+- The trees and the piles have no memory. Read live, a felled tree also goes away on remembered land.
+- A remembered farm has no field.
+- An order for a remembered building that is gone gets the answer `Gone`. So the player learns something that nobody saw.
+
+And before the neighbor thinks with it (#163): a map holds no buildings of its own city and no number of people, and it does not say who told the news.
+
+Not all of the game asks yet: the screen (#162) and the mind of the neighbor (#163) still know all, so a new game has absolute vision. `NewGame.Create(..., vision: new(IsMapKnown: true, HasFog: true))` turns the fog on, for example in a test.
+
 ## Play together
 
 `src/Net` sends only orders, never the world. `GameClock` gets its orders from an `ITurns` (`Sim/Orders`), and it runs a tick only when all orders of the tick are here. `Host` and `Guest` in `Net/Sharing` are the two kinds of `ITurns`. `Game/Net/Together` keeps the connection from one scene to the next one. Each other change of the scene ends it, and so does the start menu.
@@ -62,11 +89,24 @@ No test finds a forgotten place that has a star (\*). To see all places, search 
 
 ## Add a civilization
 
-The rules ask for a work, such as "a store", and never for a Roman store. So the rules do not change.
+The rules ask for a work, such as "a store", and never for a Roman store. So the rules do not change. A people is data:
 
-- `Sim/Civilizations`: `Culture` is the component of the city, and `Building.Builders` says who built a building. Make each new building with `Culture.Plan`, so that it has the look and the size of the city.
-- `Play/Civilizations`: one definition for each civilization, and the list of its gaps.
-- Each city has its own `Culture`, also a neighbor. Ask for the one of a city, or with `Culture.OfThing` for the one of a person or a building.
+1. `Sim/Civilizations/Civilization.cs`: the name, at the end, and a new format in `Sim/Saves/SaveSteps.cs`.
+2. `Sim/Civilizations/Peoples/<Name>.cs`: the list of what they build, and the names of their towns. Add its line to `PeopleKinds`. A building that is not in the list does not exist for them.
+3. `Play/Civilizations`: one definition for the look and the words, and the list of its gaps.
+
+Three rules keep the systems few:
+
+- **Same work, other look:** the same type and the same good, with another model and word. Maize is `Grain` with the word and the form of maize.
+- **Same work, other way:** the same type, and its entry changes the shared row. This people grinds and cooks in the market: `{ BuildingType.Market, shared => shared with { Jobs = 1, Recipe = ... } }`.
+- **New work:** a new type or a new good. The others do not have it, and their files do not change.
+
+`PeopleKind.FoodChain` finds the way from the field to the meal in the recipes. The mayor, the goals, the notices and the achievements ask it, and never for a mill or a bakery. `PeopleTests` says what each people needs: a hut, a store, a wood camp, a quarry, a farm, a well and a road. `test/unit/Sim/Civilizations/MaizePeople.cs` is a whole example.
+
+What the parts do:
+
+- `Culture` is the component of the city, and `Building.Builders` says who built a building. Make each new building with `Culture.Plan`, so that it has the look and the size of the city.
+- Each city has its own `Culture`, also a neighbor. Ask for the one of a city, or with `Culture.OfThing` for the one of a person or a building. `Culture.PeopleOf` gives what the people of a city build, with their prices.
 - `Game/Saves/NewCityPage.cs` offers each civilization with no gap.
 - `Game/Shell/CityLook.cs` gives the definition to the screen when a scene begins.
 
@@ -76,9 +116,9 @@ The rules ask for a work, such as "a store", and never for a Roman store. So the
 
 To see all places, search for `BuildingType.Bakery`.
 
-1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `PeopleView.MotionOf` \*. A new skill needs a step with work in the saves.
+1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `PeopleView.MotionOf` \*. A new skill needs a step with work in the saves. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
 2. `Sim/Saves/SaveSteps.cs`: a new format.
-3. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. The other civilizations then have a gap: add it to the list in `CivilizationKindTests`.
+3. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
 4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
 5. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. A home also needs its places in `Game/Buildings/HomePlaces.cs` \*. Add it to `STREET` in `preview.py` \*.
 6. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
@@ -96,7 +136,7 @@ Another civilization with its own pieces gets its own table, and its line in `Pi
 
 ## Add an achievement
 
-1. `Sim/Achievements/Achievement.cs`: the name, at the end of its branch. `AchievementKinds.cs`: its row, with a count and a goal that never close for ever.
+1. `Sim/Achievements/Achievement.cs`: the name, at the end of its branch. `AchievementKinds.cs`: its row, with a count and a goal that never close for ever. `Names` lists each building of its goal and its text. A people that lacks one does not have the achievement, and can still complete the branch.
 2. `Sim/Saves/SaveSteps.cs`: a new format. Never change a name that a release has, because the saves and the profiles keep the name.
 3. `Play/Words/en.json` and `es.json`: `achievement.<name>`, `.help`, `.done`, and `.progress` when the goal is more than one. A test names the missing ones.
 4. A new branch also needs a name in both files, and a look at the page at 1280x720 \*.

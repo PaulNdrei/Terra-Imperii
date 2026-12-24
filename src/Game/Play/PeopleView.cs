@@ -79,8 +79,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
 
         // The clock already moves the people smoothly between two ticks, also when a tick is slow. So the crowd gets the
         // place of this picture, and a "tick" of the crowd is one picture.
-        crowd.Speed = speed;
-        crowd.TickSeconds = Mathf.Max(0.0001f, step * speed);
+        (crowd.Speed, crowd.TickSeconds) = (speed, Mathf.Max(0.0001f, step * speed));
         crowd.AtEyes = Led is { IsAtEyes: true } led ? led.Person : 0;
         (crowd.IsNear, crowd.IsBehind) = Camera;
         crowd.Show(_figures);
@@ -352,15 +351,15 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         Deed.Chop => Move.Chop,
         Deed.Build or Deed.Demolish => Move.Hammer,
         Deed.Sow => Move.Sow,
-        Deed.Harvest => Move.Harvest,
+        Deed.Harvest or Deed.Shear => Move.Harvest,
         Deed.Dig => Move.DigStone,
         Deed.Grind => Move.Grind,
-        Deed.Bake => Move.Knead,
+        Deed.Bake or Deed.Weave => Move.Knead,
         Deed.DrawWater => Move.DrawWater,
         Deed.Teach => Move.Talk,
         Deed.Learn => Move.Sit,
         Deed.Take or Deed.Drink => Move.Take,
-        Deed.Put or Deed.Kindle => Move.Put,
+        Deed.Put or Deed.Kindle or Deed.Dress => Move.Put,
         Deed.Sleep => Move.Sleep,
         _ => Move.Idle,
     };
@@ -369,7 +368,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     {
         Good.Wood => Load.Log,
         Good.Stone => Load.Block,
-        Good.Grain or Good.Flour => Load.Sack,
+        Good.Grain or Good.Flour or Good.Wool => Load.Sack,
+        Good.Clothes => Load.Basket,
         Good.Water => Load.Amphora,
         Good.Bread => Load.BreadBasket,
         _ => Load.None,

@@ -3,9 +3,11 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
+using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
@@ -19,15 +21,16 @@ public sealed class PlanSystem(Ways ways) : ISystem
     private readonly TreeMap _trees = new();
     private readonly Springs _springs = new(ways);
     private readonly Territory _territory = new();
+    private readonly Pastures _pastures = new(ways);
 
     public void Tick(World world)
     {
         Planner? planner = null;
         foreach (var (person, citizen) in world.All<Citizen>())
         {
-            if (!world.Has<Doing>(person) && !world.Has<Controlled>(person))
+            if (!world.Has<Doing>(person) && !world.Has<Controlled>(person) && !Fighting.IsBusy(world, person))
             {
-                planner ??= new(world, ways, _trees, _springs, _territory);
+                planner ??= new(world, ways, _trees, _springs, _territory, _pastures);
                 planner.Next(person, citizen);
             }
         }
@@ -46,12 +49,13 @@ internal sealed class Planner
     private readonly Ledger _ledger;
     private readonly OwnWork _own;
     private readonly Springs _springs;
+    private readonly Pastures _pastures;
     private readonly NeedPlan _needs;
     private readonly Dictionary<int, TaskBoard> _boards = [];
 
-    public Planner(World world, Ways ways, TreeMap trees, Springs springs, Territory territory)
+    public Planner(World world, Ways ways, TreeMap trees, Springs springs, Territory territory, Pastures pastures)
     {
-        (_world, _ways, _ledger, _springs) = (world, ways, new(world), springs);
+        (_world, _ways, _ledger, _springs, _pastures) = (world, ways, new(world), springs, pastures);
         _needs = new(world, ways, _ledger, springs);
         _own = new(world, ways, _ledger, trees, territory);
     }
@@ -90,6 +94,11 @@ internal sealed class Planner
             }
             else if (!isBusy)
             {
+                if (Duties.Next(_world, _ways, person) is { } duty)
+                {
+                    ActionRules.Start(_world, person, duty);
+                    return;
+                }
                 if (!Helps(citizen) || Choose(person) is not { } chosen || !IsAllowed(person, citizen, chosen))
                 {
                     break;
@@ -103,7 +112,7 @@ internal sealed class Planner
             }
             _world.Remove<Errand>(person);
         }
-        if (Schools.Seat(_world, _ways, person, citizen) is { } seat && ErrandSteps.Next(_world, _ways, person, seat) is { } go
+        if (Schools.Seat(_world, _ways, person, citizen) is { } seat && ErrandSteps.Next(_world, _ways, _pastures, person, seat) is { } go
             && ActionRules.Start(_world, person, go) == Refusal.None)
         {
             _world.Set(person, seat);
@@ -114,7 +123,7 @@ internal sealed class Planner
 
     private Act? Step(Entity person, Errand errand) => errand.Kind >= ErrandKind.Eat
         ? NeedSteps.Next(_world, _ways, _springs, person, errand)
-        : ErrandSteps.Next(_world, _ways, person, errand);
+        : ErrandSteps.Next(_world, _ways, _pastures, person, errand);
 
     // A child of this age helps now and then. The others play.
     private bool Helps(Citizen citizen) => Body.IsAdult(citizen, _world.Now)
@@ -139,9 +148,9 @@ internal sealed class Planner
         var job = _world.TryGet<Job>(person, out var own) ? own : null;
         var here = Terrain.Cell.Of(_world.Get<Position>(person));
         var isInTheWay = hands.Load != Goods.Good.None && need.Kind != ErrandKind.Drink
-            && !(need.Kind == ErrandKind.Eat && need.Good == hands.Load);
+            && !(need.Kind is ErrandKind.Eat or ErrandKind.Dress && need.Good == hands.Load);
         return isInTheWay ? Bring(person, hands.Load, hands, here, job)
-            : hands.HasTool && need.Kind is (ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm) ? Bring(person, Goods.Good.Tool, hands, here, job)
+            : hands.Tool != Goods.Good.None && need.Kind is (ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm) ? Bring(person, hands.Tool, hands, here, job)
             : need;
     }
 
@@ -166,7 +175,7 @@ internal sealed class Planner
         {
             return own;
         }
-        return hands.HasTool ? Bring(person, Goods.Good.Tool, hands, here, job) : Board(person).Best(person, at, job);
+        return hands.Tool != Goods.Good.None ? Bring(person, hands.Tool, hands, here, job) : Board(person).Best(person, at, job);
     }
 
     // The goods in the hands go to the own workplace, to a place that needs them, to a store, or to the ground.

@@ -1,5 +1,6 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 
 namespace Terra.Sim.Achievements;
@@ -22,16 +23,17 @@ public sealed class AchievementSystem : ISystem
         }
         KeepSafeTime(world);
         var known = world.All<Earned>().Select(item => item.Component.Achievement).ToArray();
+        var people = Culture.PeopleOf(world);
         foreach (var kind in AchievementKinds.All)
         {
-            if (!known.Contains(kind.Achievement) && kind.Look(world).IsDone)
+            if (!known.Contains(kind.Achievement) && kind.IsFor(people) && kind.Look(world).IsDone)
             {
                 world.Set(world.Create(), new Earned(kind.Achievement, world.Now));
             }
         }
         foreach (var branch in Enum.GetValues<Branch>())
         {
-            if (!world.All<Won>().Any(item => item.Component.Branch == branch) && AchievementKinds.Of(branch).All(kind => Earned.Has(world, kind.Achievement)))
+            if (!world.All<Won>().Any(item => item.Component.Branch == branch) && AchievementKinds.Of(world, branch).All(kind => Earned.Has(world, kind.Achievement)))
             {
                 world.Set(world.Create(), new Won(branch, world.Now));
             }

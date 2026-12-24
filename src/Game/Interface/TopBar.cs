@@ -9,6 +9,7 @@ using Terra.Play.Keys;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -24,6 +25,7 @@ internal sealed partial class TopBar : HFlowContainer
     private readonly PlayState _play;
     private readonly Dictionary<Good, Label> _goods = [];
     private readonly Dictionary<Good, int> _before = [];
+    private readonly Dictionary<Good, Control> _late = [];
     private readonly Label _date = Style.Text("", 16, Style.Ink, true);
     private readonly SeasonBar _season = new();
     private readonly Label _people = Style.Text("", 16);
@@ -76,6 +78,9 @@ internal sealed partial class TopBar : HFlowContainer
                 Blink(label, now > before);
             }
             _before[good] = now;
+
+            // They stay when the last one is gone, so that the bar does not jump.
+            _late.GetValueOrDefault(good)?.SetVisible(_late[good].Visible || now > 0);
         }
         _date.Text = CityWords.Date(Texts, world.Now);
         _season.Share = CityWords.SeasonShare(world.Now);
@@ -142,12 +147,20 @@ internal sealed partial class TopBar : HFlowContainer
     {
         var plate = new MarblePlate(false, 7, 1);
         var row = Style.Row(9);
-        foreach (var good in GoodKinds.All)
+        // The arms get their place with the screen of combat. Until then, no city has any.
+        foreach (var good in GoodKinds.All.Where(good => !GoodKinds.IsArm(good) && Culture.PeopleOf(_play.World).Uses(good)))
         {
             var amount = Style.Text("0", 16);
             amount.CustomMinimumSize = new(24, 0);
             _goods[good] = amount;
-            row.AddChild(TipLayer.For(Style.Row(3, Picture(studio.Of(good), 27), amount), () => GoodTip(good)));
+            var part = TipLayer.For(Style.Row(3, Picture(studio.Of(good), 27), amount), () => GoodTip(good));
+            if (good is Good.Wool or Good.Clothes)
+            {
+                // A village knows nothing of wool, and the bar has little room.
+                part.Visible = false;
+                _late[good] = part;
+            }
+            row.AddChild(part);
         }
         plate.AddChild(row);
         return plate;

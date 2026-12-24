@@ -3,12 +3,14 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -69,6 +71,8 @@ public sealed class OrderSystem : ISystem
             Perform perform => Has(perform.Person),
             TakeControl take => Has(take.Person),
             ReleaseControl release => Has(release.Person),
+            StartDuty duty => Has(duty.Person),
+            EndDuty duty => Has(duty.Person),
             _ => true,
         };
 
@@ -83,6 +87,7 @@ public sealed class OrderSystem : ISystem
         Send send => world.Has<Leaving>(new(send.Person)),
         Perform perform => world.Has<Leaving>(new(perform.Person)),
         TakeControl take => world.Has<Leaving>(new(take.Person)),
+        StartDuty duty => world.Has<Leaving>(new(duty.Person)),
         _ => false,
     };
 
@@ -100,6 +105,8 @@ public sealed class OrderSystem : ISystem
         Perform perform => Act(world, new(perform.Person), perform.Act),
         TakeControl take => Control(world, new(take.Person)),
         ReleaseControl release => Release(world, new(release.Person)),
+        StartDuty duty => Duties.Start(world, new(duty.Person), duty),
+        EndDuty duty => Duties.End(world, new(duty.Person)),
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
         SendGift gift => Gift(world, gift, city),
         EndAgreement end => End(world, new(end.Agreement), city),
@@ -112,6 +119,10 @@ public sealed class OrderSystem : ISystem
         if (gift.City == city || !Ownership.Cities(world).Contains(gift.City))
         {
             return Refusal.Gone;
+        }
+        if (!Sights.Knows(world, city, gift.City))
+        {
+            return Refusal.NotMet;
         }
         var goods = new Load(gift.Good, gift.Amount);
         if (JourneySteps.InStores(world, city, gift.Good) < gift.Amount)
@@ -149,7 +160,7 @@ public sealed class OrderSystem : ISystem
             return Refusal.WrongPlace;
         }
         var building = Culture.Plan(world, order.Type, order.Column, order.Row, order.Turn, city);
-        var refusal = Placement.Check(world, building, city: city);
+        var refusal = Placement.Check(world, building, city);
         if (refusal == Refusal.None)
         {
             Construction.Found(world, building, false, city);
@@ -160,7 +171,7 @@ public sealed class OrderSystem : ISystem
     private static Refusal Farm(World world, PlaceFarm order, int city)
     {
         var building = Culture.Plan(world, BuildingType.Farm, order.Column, order.Row, order.Turn, city);
-        var refusal = Farms.Check(world, building, order.Field);
+        var refusal = Farms.Check(world, building, order.Field, city);
         if (refusal == Refusal.None)
         {
             Farms.AddField(world, Construction.Found(world, building, false, city), order.Field);
@@ -175,7 +186,7 @@ public sealed class OrderSystem : ISystem
         foreach (var cell in order.Cells)
         {
             var road = Culture.Plan(world, BuildingType.Road, cell.C, cell.R, 0, city);
-            var refusal = Placement.Check(world, road);
+            var refusal = Placement.Check(world, road, city);
             if (refusal == Refusal.None)
             {
                 Construction.Found(world, road, false, city);
@@ -273,11 +284,17 @@ public sealed class OrderSystem : ISystem
         {
             return Refusal.Gone;
         }
-        var refusal = ActionRules.Start(world, person, act);
+        var refusal = Sights.IsHidden(world, Ownership.Of(world, person), act.Target) ? Refusal.NotSeen : ActionRules.Start(world, person, act);
         if (refusal == Refusal.None)
         {
             world.Remove<Errand>(person);
             world.Remove<Stay>(person);
+            world.Remove<Flight>(person);
+            // A soldier who does one movement by hand keeps the job. A soldier who gets other work does not.
+            if (act.Deed is not (Deed.Strike or Deed.Guard or Deed.Dodge or Deed.Stride))
+            {
+                world.Remove<Duty>(person);
+            }
 
             // A body under direct control stays for as long as the player wants.
             if (act is { Deed: Deed.Walk, Target: 0 } && !world.Has<Controlled>(person))
@@ -317,8 +334,10 @@ public sealed class OrderSystem : ISystem
     }
 
     // The goods stay in the hands. The plan finds a place for them.
-    private static void Stop(World world, Entity person)
+    internal static void Stop(World world, Entity person)
     {
+        world.Remove<Duty>(person);
+        world.Remove<Flight>(person);
         world.Remove<Errand>(person);
         world.Remove<Doing>(person);
         world.Remove<Stay>(person);

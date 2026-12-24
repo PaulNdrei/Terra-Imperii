@@ -1,11 +1,14 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -33,7 +36,8 @@ internal static class OrderCheck
             ? Refusal.None
             : Refusal.Malformed,
         Study study => Known(study.Piece) && study.Piece != Piece.None ? Refusal.None : Refusal.Malformed,
-        CancelSite or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
+        StartDuty duty => Duties.IsWell(duty) ? Refusal.None : Refusal.Malformed,
+        EndDuty or CancelSite or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
         _ => Refusal.Malformed,
     };
 
@@ -45,6 +49,11 @@ internal static class OrderCheck
         {
             return Refusal.Gone;
         }
+        var city = Ownership.Of(world, person);
+        if (Sights.IsHidden(world, city, errand.To) || Sights.IsHidden(world, city, errand.From))
+        {
+            return Refusal.NotSeen;
+        }
         var fits = errand.Kind switch
         {
             ErrandKind.Haul => world.Has<Stock>(to) && errand.From != errand.To,
@@ -52,7 +61,9 @@ internal static class OrderCheck
             ErrandKind.Demolish => world.Has<Demolition>(to),
             ErrandKind.Chop => world.Has<Tree>(to),
             ErrandKind.Craft => Storage.IsReady(world, to) && world.TryGet<Building>(to, out var building) && building.Kind.Recipe != null,
+            ErrandKind.Train => Drills.HasPlace(world, to, person),
             ErrandKind.Learn => Schools.HasSeat(world, to, person),
+            ErrandKind.Herd => Storage.IsReady(world, to) && Herding.Flocks.NeedsShepherd(world, to),
             _ => world.Has<Plot>(to),
         };
         if (!fits)
@@ -87,6 +98,9 @@ internal static class OrderCheck
     {
         Deed.Wait => act.Amount is > 0 and <= Calendar.TicksPerDay,
         Deed.Walk => act.Place == null || act.Target == 0,
+        Deed.Strike => act.Place != null && act.Amount is >= 0 and <= byte.MaxValue && Known((Attack)act.Amount),
+        Deed.Guard => act.Place != null && act.Target == 0 && act.Amount is > 0 and <= Calendar.TicksPerDay,
+        Deed.Dodge => act.Place != null && act.Target == 0,
         Deed.Stride => act.Place != null && act.Target == 0,
         Deed.Take or Deed.Put or Deed.Eat => IsGood(act.Good) && IsAmount(act.Amount),
         _ => true,

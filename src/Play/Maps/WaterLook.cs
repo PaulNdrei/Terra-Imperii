@@ -11,18 +11,18 @@ namespace Terra.Play.Maps;
 /// <param name="SeaDeep">The open sea.</param>
 public sealed record WaterLook(string RiverEdge, string RiverDeep, string SeaEdge, string SeaMiddle, string SeaDeep)
 {
-    private static readonly WaterLook Usual = new("8a9c74", "33654f", "8dc0ae", "37898f", "17486a");
+    private static readonly WaterLook Usual = new("86a07c", "236a64", "8dc0ae", "37898f", "17486a");
 
     // A place that is not here has the usual water.
     private static readonly Dictionary<string, WaterLook> Places = new()
     {
         // The Nile is brown and green with the earth of its flood, and it makes the sea before the delta milky.
-        ["alexandria"] = new("a5a677", "4f6d52", "a3bfa0", "4b8f8b", "1b5069"),
+        ["alexandria"] = new("a9ab6c", "4d7a3e", "a3bfa0", "4b8f8b", "1b5069"),
 
         // Small rivers from bare hills of limestone, and a very clear sea.
-        ["athens"] = new("8dab88", "35705f", "92c8bb", "318a98", "154475"),
-        ["carthage"] = new("9a9f7c", "4a6853", "9bc4ac", "3d8d8f", "1a4e6c"),
-        ["naples"] = new("88a280", "326754", "88bfb4", "318493", "154570"),
+        ["athens"] = new("8bad90", "2a7270", "92c8bb", "318a98", "154475"),
+        ["carthage"] = new("9aa67a", "3a7257", "9bc4ac", "3d8d8f", "1a4e6c"),
+        ["naples"] = new("85a588", "256b66", "88bfb4", "318493", "154570"),
     };
 
     /// <summary>The water of a real place, or the usual one for a land with no name.</summary>

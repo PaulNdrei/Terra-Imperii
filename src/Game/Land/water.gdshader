@@ -136,7 +136,7 @@ void fragment() {
 	color = mix(color, vec3(dot(color, vec3(0.3, 0.5, 0.2))), winter() * 0.3);
 	vec3 body = painted(mix(color, FOAM, foam));
 	float edge = mix(smoothstep(0.0, 0.03, up_sand), smoothstep(0.0, 0.10, level), river);
-	float clear = 1.0 - exp(-max(mix(up_sand, level, river), 0.0) * mix(0.9, 1.7, river));
+	float clear = 1.0 - exp(-max(mix(up_sand, level, river), 0.0) * mix(0.9, 1.9, river));
 	ALPHA = max(mix(0.10, 0.97, clear), foam);
 	ROUGHNESS = mix(0.17 + 0.12 * smoothstep(100.0, 900.0, far), 0.9, foam);
 
@@ -145,26 +145,28 @@ void fragment() {
 	vec3 surface = normalize(up * vec3(0.6, 1.0, 0.6));
 	vec3 mirror = reflect(way, surface);
 	float low_sun = 1.0 - smoothstep(0.05, 0.42, abs(sun_way.y));
-	SPECULAR = mix(mix(0.34, 0.20, low_sun * (1.0 - night)), 0.1, foam);
+	SPECULAR = mix(mix(0.34, mix(0.20, 0.32, river), low_sun * (1.0 - night)), 0.1, foam);
+	vec2 light_way = normalize(mix(sun_way.xz, moon_way.xz, night));
+	// The gold lies towards the sun. On the other side, orange over blue is only grey.
+	float to_sun = smoothstep(0.1, 0.95, dot(normalize(way.xz + vec2(0.0001)), light_way));
 	// A person expects the gold of the horizon also in a view from above, where the true mirror shows the dark top.
-	mirror.y = abs(mirror.y) * (1.0 - 0.35 * low_sun) + 0.05;
+	mirror.y = abs(mirror.y) * (1.0 - 0.4 * low_sun * to_sun) + 0.05;
 	// At sunset and at night, each small wave takes the light on one side. So the water glows, and it stays blue between
 	// the waves. From above, a water that is all gold looks like a road of earth.
-	vec2 light_way = normalize(mix(sun_way.xz, moon_way.xz, night));
 	float side = smoothstep(-0.12, 0.34, dot(waves, light_way) + (lines - 0.5) * 0.5);
 	side *= side;
-	float share = 0.05 + max(low_sun, night * 0.6) * (0.03 + 0.26 * side) + 0.68 * pow(1.0 - clamp(dot(-way, surface), 0.0, 1.0), 4.0);
+	float share = 0.05 + max(low_sun, night * 0.6) * side * mix(0.28, 0.02 + 0.28 * to_sun, river) * (1.0 - 0.6 * smoothstep(150.0, 450.0, far)) + 0.68 * pow(1.0 - clamp(dot(-way, surface), 0.0, 1.0), 4.0);
 	share *= 1.0 - foam * 0.8;
 	mirror = normalize(mirror);
 	vec3 above = sky_color(mirror);
-	float gold = low_sun * sky_glow.a * (0.04 + 0.96 * side) * (1.0 - 0.75 * river * smoothstep(120.0, 420.0, far));
+	float gold = low_sun * sky_glow.a * mix(1.0, 0.05 + 0.95 * to_sun, 0.45 + 0.55 * river) * (0.04 + 0.96 * side) * (1.0 - 0.75 * smoothstep(120.0, 420.0, far));
 	above = mix(above, sky_glow.rgb * vec3(1.5, 2.1, 1.6), gold);
 	above *= mix(1.0, 0.3 + side * 1.9, night * 0.8);
 	if (living && shore < 26.0) {
 		float dark = bank_in_mirror(place, mirror) * (1.0 - smoothstep(16.0, 26.0, shore)) * (1.0 - smoothstep(250.0, 600.0, far));
 		above = mix(above, LEAVES * (0.25 + sky_middle * 2.2), dark * 0.95);
 	}
-	ALBEDO = seen(body) * (1.0 - share) * mix(vec3(1.0), mix(vec3(0.50, 0.86, 1.0), vec3(0.45, 1.35, 1.75), river), low_sun * (1.0 - night) * (1.0 - foam));
+	ALBEDO = seen(body) * (1.0 - share) * mix(vec3(1.0), mix(vec3(0.50, 0.86, 1.0), vec3(0.40, 1.45, 2.0), river), low_sun * (1.0 - night) * (1.0 - foam));
 	EMISSION = above * share + body * lamp_light(place.xz);
 	ALPHA = max(ALPHA, share) * edge;
 	FOG = haze(place, CAMERA_POSITION_WORLD, mist_at(place, shape * known, 0.0));

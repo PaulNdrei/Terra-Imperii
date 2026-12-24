@@ -244,6 +244,7 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - Sometimes a neighbor has a bad harvest, or a storm takes its wood. It asks for help, and remembers for years who helped and who refused. A city with empty stores has a good excuse. The player's own city has no such bad luck yet. [A]
 - Nobody takes or works in another city. A guest may drink at a well. [A]
 - The neighbor has a mayor who gives the orders of a player. The town stops growing at about 70 people, because it wants to live well and not to win. [A]
+- On thin soil, the mayor plants more fields: he counts the people that the soil feeds. He stops at two times the usual farms, because more fields take too many hands. [A] (#287)
 - A mark on the ground under the pointer, and a band in the panel, show whose a thing is. No flag is as large as a house. A few banners hang where a real city had them, also in our own city. [P] The mark has the color of that city, and red is only for an enemy. The pennants of today go away. [A] (#360)
 - The screen counts only our city. A click on a thing of another city shows a panel with no orders. [A]
 - The neighbor wears blue and green, and each of its buildings has a blue pennant. [A]

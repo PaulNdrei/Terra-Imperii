@@ -13,25 +13,24 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class HandPrompt : Control
 {
-    private const float FromBelow = 104;
-    private const float BarWidth = 220;
+    private const float Edge = 14;
 
     private readonly PlayState _play;
     private readonly DirectControl _direct;
-    private readonly MarblePlate _plate = new(false, 9, 11);
+    private readonly MarblePlate _plate = new(false, 13, 11) { Visible = false };
     private readonly Label _key = Style.Text("", 17, Style.Marble, true);
     private readonly PanelContainer _keyBox = new();
     private readonly Label _main = Style.Text("", 18, Style.Ink, true);
     private readonly Label _why = Style.Text("", 14, Style.SoftInk);
     private readonly Label _tip = Style.Text("", 15, Style.TerracottaDark);
     private readonly Label _more = Style.Text("", 13, Style.SoftInk);
-    private readonly Label _help = Style.Text("", 14, Style.Marble);
+    private readonly WordStrip _help = new(14);
+    private readonly SeasonBar _done = new() { Visible = false };
     private readonly HBoxContainer _needs = Style.Row(12);
     private readonly NeedLine _health = new(Sign.Trust);
     private readonly NeedLine _breath = new(Sign.Breath);
     private readonly HBoxContainer _fight;
     private string _shownNeeds = "";
-    private float? _progress;
     private float _sinceStart;
 
     public HandPrompt(PlayState play, DirectControl direct)
@@ -44,7 +43,7 @@ internal sealed partial class HandPrompt : Control
         _keyBox.AddThemeStyleboxOverride("panel", box);
         _keyBox.AddChild(_key);
         _keyBox.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        foreach (var label in (Label[])[_why, _tip, _more, _help])
+        foreach (var label in (Label[])[_why, _tip, _more])
         {
             label.HorizontalAlignment = HorizontalAlignment.Center;
         }
@@ -52,14 +51,14 @@ internal sealed partial class HandPrompt : Control
         row.Alignment = BoxContainer.AlignmentMode.Center;
         _fight = Style.Row(18, Style.Row(5, Style.Text(play?.Texts["hand.health"] ?? "", 13, Style.SoftInk), _health), Style.Row(5, Style.Text(play?.Texts["hand.breath"] ?? "", 13, Style.SoftInk), _breath));
         _fight.Alignment = BoxContainer.AlignmentMode.Center;
-        _plate.AddChild(Style.Column(2, row, _why, _tip, _more, Style.Quiet(_fight), Style.Quiet(_needs)));
+        _plate.AddChild(Style.Column(2, row, _done, _why, _tip, _more, Style.Quiet(_fight), Style.Quiet(_needs)));
         _needs.Alignment = BoxContainer.AlignmentMode.Center;
         AddChild(Style.Quiet(_plate));
-        _help.AddThemeColorOverride("font_outline_color", new Color(Style.Ink, 0.85f));
-        _help.AddThemeConstantOverride("outline_size", 6);
         AddChild(_help);
-        Visible = false;
     }
+
+    /// <summary>The two plates that a message must not touch.</summary>
+    public IEnumerable<Control> Plates => [_plate, _help];
 
     public HandPrompt()
         : this(null!, null!)
@@ -70,9 +69,11 @@ internal sealed partial class HandPrompt : Control
     {
         var isLeading = _play.Mode == Mode.Leading;
         _sinceStart = isLeading ? _sinceStart + (float)delta : 0;
-        Visible = isLeading && _sinceStart > 0.5f;
-        if (!Visible)
+        _plate.IsOpen = isLeading && _sinceStart > 0.5f;
+        QueueRedraw();
+        if (!_plate.IsOpen)
         {
+            _help.Text = "";
             return;
         }
         var texts = _play.Texts;
@@ -84,9 +85,9 @@ internal sealed partial class HandPrompt : Control
             ShowFight(texts, fight);
             return;
         }
-        _progress = _direct.Progress;
         var pick = _direct.Pick;
-        var isBusy = _progress is not null;
+        var isBusy = _direct.Progress is not null;
+        (_done.Visible, _done.Share) = (isBusy, _direct.Progress ?? 0);
         _key.Text = texts.KeyOf(KeyActions.Work);
         _keyBox.Visible = !isBusy && pick >= 0;
         Say(_main, isBusy ? Busy(texts) : pick >= 0 ? hand.Choices[pick].Text : hand.Why.Length > 0 ? hand.Why : texts["hand.nothing"]);
@@ -95,14 +96,14 @@ internal sealed partial class HandPrompt : Control
         var others = isBusy ? [] : hand.Choices.Where((_, i) => i != pick).Select(choice => choice.Text).Take(3).ToArray();
         Say(_more, others.Length > 0 ? texts["hand.more", string.Join(" · ", others)] : "");
         ShowNeeds();
-        Say(_help, texts["control.help"]);
+        _help.Text = texts["control.help"];
         Place();
     }
 
     // In a fight, only the blow, the health and the breath matter.
     private void ShowFight(Texts texts, FightHand fight)
     {
-        (_progress, _key.Text, _keyBox.Visible) = (null, texts["hand.mouse"], true);
+        (_done.Visible, _key.Text, _keyBox.Visible) = (false, texts["hand.mouse"], true);
         Say(_main, texts[fight.HasSling ? "hand.throw" : "hand.fight"]);
         foreach (var label in (Label[])[_why, _tip, _more])
         {
@@ -112,31 +113,28 @@ internal sealed partial class HandPrompt : Control
         _health.Set(health, health < 0.5f ? Level.Bad : health < 0.8f ? Level.Low : Level.Good);
         _breath.Set(fight.Breath, fight.Breath < 0.25f ? Level.Bad : fight.Breath < 0.5f ? Level.Low : Level.Good);
         ShowNeeds();
-        Say(_help, texts[fight.HasSling ? "control.sling" : "control.fight"]);
+        _help.Text = texts[fight.HasSling ? "control.sling" : "control.fight"];
         Place();
     }
 
     private void Place()
     {
         _plate.ResetSize();
-        _plate.Position = new((Size.X - _plate.Size.X) / 2, Size.Y - _plate.Size.Y - FromBelow);
-        _help.ResetSize();
-        _help.Position = new((Size.X - _help.Size.X) / 2, Size.Y - _help.Size.Y - 58);
-        QueueRedraw();
+
+        // The hands and the work fill the middle, so the words have the corners, as in the city.
+        _plate.Position = new(Size.X - _plate.Size.X - Edge, Size.Y - _plate.Size.Y - Edge);
+
+        // A long line of work and large letters leave less room, and then the keys take two rows.
+        _help.FitIn(_plate.Position.X - (2 * Edge));
+        _help.GoTo(new(Edge, Size.Y - _help.Size.Y - Edge));
     }
 
     public override void _Draw()
     {
-        if (_direct.IsFirstPerson)
+        if (_plate.IsOpen && _direct.IsFirstPerson)
         {
             DrawCircle(Size / 2, 3.4f, new Color(Style.Ink, 0.5f), true, -1, true);
             DrawCircle(Size / 2, 2.1f, new Color(Style.Marble, 0.95f), true, -1, true);
-        }
-        if (_progress is { } share)
-        {
-            var bar = new Rect2((Size.X - BarWidth) / 2, Size.Y - FromBelow + 5, BarWidth, 8);
-            DrawStyleBox(Style.Box(new Color(Style.Ink, 0.6f), Style.BronzeDark, 4), bar);
-            DrawStyleBox(Style.Box(Style.BronzeLight, Style.Bronze, 4), bar with { Size = new(Mathf.Max(8, BarWidth * share), 8) });
         }
     }
 

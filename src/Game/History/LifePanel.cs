@@ -37,7 +37,7 @@ internal sealed partial class LifePanel : MarblePlate
     private VBoxContainer? _families;
     private VBoxContainer? _births;
     private Label? _outlook;
-    private HSeparator? _end;
+    private PartLine? _end;
     private bool _isWell;
     private VBoxContainer? _rows;
     private VBoxContainer? _problems;
@@ -69,15 +69,15 @@ internal sealed partial class LifePanel : MarblePlate
     {
         // The panel of a new selection has the same place. Without this, a click on a house does nothing.
         int[] selected = [.. _play.Selection.Items];
-        var isNewSelection = Visible && selected.Except(_selected).Any();
+        var isNewSelection = IsOpen && selected.Except(_selected).Any();
         _selected = selected;
         if (_play.IsLifeOpen && (_play.Mode == Mode.Leading || isNewSelection))
         {
             _play.ClosePages();
         }
-        var isNew = _play.IsLifeOpen && !Visible;
-        Visible = _play.IsLifeOpen;
-        if (!Visible)
+        var isNew = _play.IsLifeOpen && !IsOpen;
+        IsOpen = _play.IsLifeOpen;
+        if (!IsOpen)
         {
             return;
         }
@@ -141,7 +141,7 @@ internal sealed partial class LifePanel : MarblePlate
         _marks = [];
         var page = Style.Column(8, Head(), Times());
         page.AddChild(_beginning = Style.Paragraph("", Whole, 13, Style.SoftInk));
-        page.AddChild(Style.Quiet(new HSeparator()));
+        page.AddChild(new PartLine());
         page.AddChild(_legend = Style.Row(6));
         var grid = Style.Quiet(new GridContainer { Columns = 2 });
         grid.AddThemeConstantOverride("h_separation", (int)Gap);
@@ -167,7 +167,7 @@ internal sealed partial class LifePanel : MarblePlate
         {
             page.AddChild(_outlook = Style.Paragraph("", Whole, 14, Style.SoftInk));
         }
-        page.AddChild(_end = Style.Quiet(new HSeparator()));
+        page.AddChild(_end = new PartLine());
         page.AddChild(_problems = Style.Column(3));
         AddChild(page);
     }
@@ -177,7 +177,7 @@ internal sealed partial class LifePanel : MarblePlate
         var title = Style.Text(Texts["life.title"], 24, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var close = new SlotButton(28, "", _play.ToggleLife, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Life)) };
-        close.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        close.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         return Style.Row(10, new Glyph(Sign.Chart, 30, Style.TerracottaDark), title, close);
     }
 

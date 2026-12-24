@@ -5,6 +5,7 @@ using Terra.Game.History;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Diplomacy;
+using Terra.Play.Panels;
 
 namespace Terra.Game.Interface;
 
@@ -12,7 +13,8 @@ namespace Terra.Game.Interface;
 internal sealed partial class PlayInterface : CanvasLayer
 {
     private const double SecondsBetweenLooks = 0.1;
-    private const float HalfMessage = 220;
+    // A page that ends higher than this over the bottom leaves the message its place in the middle.
+    private const float MessageRoom = 70;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -87,25 +89,27 @@ internal sealed partial class PlayInterface : CanvasLayer
         }
         (_sinceLook, _seenSelection, _seenMode) = (0, _play.Selection.Version, _play.Mode);
         _top.Refresh();
-        var width = _top.GetViewportRect().Size.X;
+        var (width, height) = _top.GetViewportRect().Size;
         _top.FitIn(width);
-        _selection.Refresh();
+
+        // A new selection closes the page of the city, so the pages come first.
         _relation.Refresh();
         _life.Refresh();
-        MarblePlate? page = _relation.Visible ? _relation : _life.Visible ? _life : null;
-        _commands.Room = width - (page is not null ? page.Position.X + (page.Size.X * page.Scale.X) : _selection.Visible ? _selection.Position.X + _selection.Size.X : 0);
+        _selection.Refresh();
+        MarblePlate? page = _relation.IsOpen ? _relation : _life.IsOpen ? _life : null;
+        var pageEnd = page is null ? 0 : page.Position.X + (page.Size.X * page.Scale.X);
+        _commands.Room = width - (page is not null ? pageEnd : _selection.IsOpen ? _selection.Position.X + _selection.Size.X : 0);
         _commands.Refresh();
-        _notes.Refresh();
+        _notes.Refresh(pageEnd);
         _wasPageOpen = _play.IsPageOpen;
         Greet();
 
-        // One of the people sees the city, not its panels.
-        var isLeading = _play.Mode == Mode.Leading;
-        (_selection.Visible, _commands.Visible) = (_selection.Visible && !isLeading && !_play.IsPageOpen, !isLeading);
-        Hud.Below = Math.Max(
-            _selection.Visible && _selection.Position.X + _selection.Size.X > (width / 2) - HalfMessage ? _selection.Size.Y : 0,
-            _commands.Visible && _commands.Position.X < (width / 2) + HalfMessage ? _commands.Size.Y : 0);
+        var pageFoot = page is null ? 0 : page.Position.Y + (page.Size.Y * page.Scale.Y);
+        Hud.PageEnd = pageFoot > height - MessageRoom ? pageEnd : 0;
+        // A panel that fades still counts. The message comes down when the panel is gone.
+        Hud.Panels = [.. _hand.Plates.Append(_selection).Append(_commands).Where(plate => plate.Visible)
+            .Select(plate => new PanelBox(plate.Position.X, plate.Position.X + plate.Size.X, plate.Position.Y))];
     }
 
-    public override void _ExitTree() => Hud.Below = 0;
+    public override void _ExitTree() => (Hud.Panels, Hud.PageEnd) = ([], 0);
 }

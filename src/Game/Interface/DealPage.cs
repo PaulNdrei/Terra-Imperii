@@ -29,7 +29,7 @@ internal sealed partial class DealPage : MarblePlate
     private string _shape = "";
 
     public DealPage(PlayState play, IconStudio studio)
-        : base(true, 14, 7)
+        : base(14)
     {
         (_play, _studio) = (play, studio);
         Visible = false;
@@ -92,7 +92,7 @@ internal sealed partial class DealPage : MarblePlate
         if (threat is not null)
         {
             var give = Words("deal.give-in", Sign.Danger, () => draft.Take(threat.GivenBy(Sim.Cities.Ownership.FirstCity), threat.GivenBy(city)), "GiveIn");
-            page.AddChild(Style.Row(10, Style.Paragraph(DealWords.Warning(World, Texts, city, threat), (2 * ListWide) - 190, 15, Style.Bad), give));
+            page.AddChild(Style.Row(10, Style.Paragraph(DealWords.Warning(World, Texts, city, threat), (2 * ListWide) - 190, Style.Body, Style.Bad), give));
         }
         page.AddChild(Title("deal.running"));
         foreach (var (row, number) in rows.Select((row, number) => (row, number)))
@@ -101,11 +101,11 @@ internal sealed partial class DealPage : MarblePlate
         }
         foreach (var trade in trades)
         {
-            page.AddChild(Style.Paragraph(trade, (2 * ListWide) + Gap, 13, Style.SoftInk));
+            page.AddChild(Style.Paragraph(trade, (2 * ListWide) + Gap, Style.Small, Style.SoftInk));
         }
         if (rows.Count + trades.Length == 0)
         {
-            page.AddChild(Style.Text(Texts["deal.running.none"], 13, Style.SoftInk));
+            page.AddChild(Style.Text(Texts["deal.running.none"], Style.Small, Style.SoftInk));
         }
         page.AddChild(new PartLine());
         page.AddChild(Style.Row(12, Title("deal.new"), Rhythm(draft)));
@@ -121,9 +121,9 @@ internal sealed partial class DealPage : MarblePlate
 
     private HBoxContainer Head(int city)
     {
-        var title = Style.Text(Texts["deal.title", RelationWords.Name(World, city)], 25, Style.TerracottaDark, true);
+        var title = Style.Text(Texts["deal.title", RelationWords.Name(World, city)], Style.Head, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var close = new SlotButton(28, "", _play.ToggleRelation, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)) };
+        var close = new SlotButton(28, "", _play.ToggleRelation, sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)) };
         return Style.Row(12, new Glyph(Sign.Pennant, 34), title, Words("deal.back", Sign.Pennant, _play.CloseDeals, "DealBack"), close);
     }
 
@@ -132,11 +132,11 @@ internal sealed partial class DealPage : MarblePlate
     {
         VBoxContainer Of(string title, IReadOnlyList<string> parts, float width)
         {
-            var list = Style.Column(0, Style.Text(Texts[title], 13, Style.SoftInk));
+            var list = Style.Column(0, Style.Text(Texts[title], Style.Small, Style.SoftInk));
             list.CustomMinimumSize = new(width, 0);
             foreach (var part in parts.DefaultIfEmpty(Texts["deal.part.nothing"]))
             {
-                list.AddChild(Style.Paragraph(part, width, 15));
+                list.AddChild(Style.Paragraph(part, width, Style.Body));
             }
             return list;
         }
@@ -147,7 +147,7 @@ internal sealed partial class DealPage : MarblePlate
         // The question has more words, and the page must not grow with it.
         stop.CustomMinimumSize = new(StopWide, 0);
         var line = Style.Row(14, Of("deal.we-give", row.Gives, 205), Of("deal.we-get", row.Gets, 205), Of("deal.until", [row.Until], 130), stop);
-        return isSure ? Style.Column(2, line, Style.Paragraph(row.Cost, (2 * ListWide) + Gap, 14, row.IsBreach ? Style.Bad : Style.Care)) : line;
+        return isSure ? Style.Column(2, line, Style.Paragraph(row.Cost, (2 * ListWide) + Gap, Style.Body, row.IsBreach ? Style.Bad : Style.Care)) : line;
     }
 
     // A broken word costs much and nobody can take it back, so it needs a second click.
@@ -168,7 +168,7 @@ internal sealed partial class DealPage : MarblePlate
 
     private HBoxContainer Answer(DealDraft draft, int city, string words)
     {
-        var line = Style.Row(10, new Glyph(Sign.Person, 22), Style.Paragraph(words, (2 * ListWide) - 190, 15, Style.Care));
+        var line = Style.Row(10, new Glyph(Sign.Person, 22), Style.Paragraph(words, (2 * ListWide) - 190, Style.Body, Style.Care));
         if (DealTalks.LastReply(World, city, Sim.Cities.Ownership.FirstCity) is { IsCounter: true } reply)
         {
             line.AddChild(Words("deal.take-price", Sign.Done, () => draft.Take(reply.Gives, reply.Gets), "TakePrice"));
@@ -207,11 +207,11 @@ internal sealed partial class DealPage : MarblePlate
         var amount = draft.Chosen(isGift, option.Part) is { } part ? part.Load.Amount * part.Loads : 0;
         var more = TipLayer.For(
             new WordButton(
-                Style.Row(5, TopBar.Picture(_studio.Of(option.Part.Load.Good), 28), Style.Text(amount == 0 ? "+" : $"{amount}", 16, amount == 0 ? Style.SoftInk : Style.Good)),
+                Style.Row(5, TopBar.Picture(_studio.Of(option.Part.Load.Good), 28), Style.Text(amount == 0 ? "+" : $"{amount}", Style.Body, amount == 0 ? Style.SoftInk : Style.Good)),
                 () => draft.Change(isGift, option.Part, 1))
             { Name = option.Id },
             () => new(option.Name, option.Text));
-        var less = new WordButton(Style.Text("−", 14), () => draft.Change(isGift, option.Part, -1)) { Name = $"Less{option.Id}", IsPlain = amount == 0 };
+        var less = new WordButton(Style.Text("−", Style.Body), () => draft.Change(isGift, option.Part, -1)) { Name = $"Less{option.Id}", IsPlain = amount == 0 };
         less.Modulate = amount == 0 ? Colors.Transparent : Colors.White;
         return Style.Column(3, more, less);
     }
@@ -220,7 +220,7 @@ internal sealed partial class DealPage : MarblePlate
     {
         var isIn = draft.Chosen(isGift, option.Part) is not null;
         var button = new WordButton(
-            Style.Row(7, new Glyph(isIn ? Sign.Done : Sign.None, 16, Style.Good), Style.Paragraph(option.Name, ListWide - 60, 14, isIn ? Style.Good : Style.Ink)),
+            Style.Row(7, new Glyph(isIn ? Sign.Done : Sign.None, 16, Style.Good), Style.Paragraph(option.Name, ListWide - 60, Style.Body, isIn ? Style.Good : Style.Ink)),
             () =>
             {
                 if (option.Trade is { } trade)
@@ -238,15 +238,15 @@ internal sealed partial class DealPage : MarblePlate
 
     private VBoxContainer End(DealDraft draft, int city, string hint, string? obstacle)
     {
-        var send = new WordButton(Style.Row(6, new Glyph(Sign.Person, 17), Style.Text(Texts["deal.send"], 15)), () => Send(draft, city), obstacle is not null) { Name = "SendDeal" };
+        var send = new WordButton(Style.Row(6, new Glyph(Sign.Person, 17), Style.Text(Texts["deal.send"], Style.Body)), () => Send(draft, city), obstacle is not null) { Name = "SendDeal" };
         TipLayer.For(send, () => new(Texts["deal.send"], obstacle ?? Texts["deal.send.help"]));
         var isLikely = DealWords.IsLikely(World, draft);
         var shown = draft.Limit is null ? obstacle ?? hint : hint;
-        var words = Style.Paragraph(shown, (2 * ListWide) - 190, 15, draft.IsEmpty || (obstacle is null && isLikely is null) ? Style.SoftInk : obstacle is null && isLikely == true ? Style.Good : Style.Care);
+        var words = Style.Paragraph(shown, (2 * ListWide) - 190, Style.Body, draft.IsEmpty || (obstacle is null && isLikely is null) ? Style.SoftInk : obstacle is null && isLikely == true ? Style.Good : Style.Care);
         return Style.Column(
             4,
-            Style.Paragraph($"{Texts["deal.we-give"]}: {DealWords.List(World, Texts, draft.Gives, Sim.Cities.Ownership.FirstCity)}. {Texts["deal.we-get"]}: {DealWords.List(World, Texts, draft.Gets, city)}.", (2 * ListWide) + Gap, 14),
-            Style.Paragraph(DealWords.Cost(World, Texts, draft.Has(DealKind.Peace)), (2 * ListWide) + Gap, 13, Style.SoftInk),
+            Style.Paragraph($"{Texts["deal.we-give"]}: {DealWords.List(World, Texts, draft.Gives, Sim.Cities.Ownership.FirstCity)}. {Texts["deal.we-get"]}: {DealWords.List(World, Texts, draft.Gets, city)}.", (2 * ListWide) + Gap, Style.Body),
+            Style.Paragraph(DealWords.Cost(World, Texts, draft.Has(DealKind.Peace)), (2 * ListWide) + Gap, Style.Small, Style.SoftInk),
             Style.Row(12, words, send));
     }
 
@@ -257,11 +257,11 @@ internal sealed partial class DealPage : MarblePlate
         draft.Clear();
     }
 
-    private Label Title(string key) => Style.Text(Texts[key], 17, Style.Ink, true);
+    private Label Title(string key) => Style.Text(Texts[key], Style.Name, Style.Ink, true);
 
     private WordButton Words(string key, Sign sign, Action press, string name, string? help = null)
     {
-        var button = new WordButton(Style.Row(6, new Glyph(sign, 17), Style.Text(Texts[key], 14)), press) { Name = name, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var button = new WordButton(Style.Row(6, new Glyph(sign, 17), Style.Text(Texts[key], Style.Body)), press) { Name = name, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         return TipLayer.For(button, () => new(Texts[key], help ?? Texts[$"{key}.help"]));
     }
 }

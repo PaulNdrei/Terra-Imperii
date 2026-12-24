@@ -122,70 +122,21 @@ key Esc
 expect leading:0
 wait 1.2
 
-# Into a home, out of it backwards, and all around with the wall behind.
-key Space
+# Into the own home, and out of it backwards. There the camera stands high over the walls, and comes down again.
 view family 24 0 65
 click person
 expect is:Adult
 key T
 expect leading
 wait 1.5
-aim my-home
+walk my-home 0.6
+aim my-room
 watch
-hold W 1.5
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
-turn 110,0
+hold W 4
 turn 110,0
 turn 110,0
 expect steady
-aim my-home
-watch
-hold W 2.5
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-turn -110,0
-hold S 2
+hold S 5
 expect steady
 key Esc
 expect leading:0

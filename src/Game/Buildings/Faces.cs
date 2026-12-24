@@ -6,6 +6,10 @@ namespace Terra.Game.Buildings;
 /// <param name="corners">Three corners for each triangle.</param>
 internal sealed class Faces(Vector3[] corners)
 {
+    // Eyes can be nearer to a wall than a camera likes. Then a part of the way is still free, so the camera does not fall
+    // into the eyes at once.
+    private const float MostShare = 0.8f;
+
     /// <summary>How far the nearest triangle is, or null.</summary>
     /// <param name="from">The start of the line.</param>
     /// <param name="way">The direction, 1 long.</param>
@@ -100,7 +104,8 @@ internal sealed class Faces(Vector3[] corners)
             if (room > 0)
             {
                 // A line that touches a wall from the side must stop earlier than one that goes straight to it.
-                far = Mathf.Max(0, far - (room * one.Cross(two).Length() / Mathf.Abs(size)));
+                var apart = far * -size / one.Cross(two).Length();
+                far *= 1 - Mathf.Min(room / apart, MostShare);
             }
             nearest = Mathf.Min(far, nearest ?? float.MaxValue);
         }

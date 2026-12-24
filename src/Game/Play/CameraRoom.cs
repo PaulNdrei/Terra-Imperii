@@ -20,6 +20,7 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
     private const float Room = 0.3f;
     private const float RoomAtRock = 0.15f;
     private const float Trunk = 0.6f;
+    private const float HeightOfCamera = 2;
     private const float TallTrunk = 5;
 
     // The rules let a body come nearer to a thing than the camera likes. Then this part of the way is still free.
@@ -48,7 +49,9 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
         var place = new Vector2(eyes.X, eyes.Z);
         foreach (var tree in land.TreesNear(place, Reach))
         {
-            _trunks.Add((tree, Mathf.Min(Trunk, tree.DistanceTo(place) * NearShare)));
+            // The trunk of an old oak is wide, and it leans.
+            var (trunk, radius) = tree.TrunkAt(HeightOfCamera);
+            _trunks.Add((trunk, Mathf.Min(Mathf.Max(Trunk, radius + Room), trunk.DistanceTo(place) * NearShare)));
         }
         foreach (var rock in land.RocksNear(place, Reach))
         {

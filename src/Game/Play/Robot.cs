@@ -275,6 +275,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return world.All<Pile>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
             case "my-home":
                 return Door(world.Get<Building>(new(world.Get<Resident>(new(direct.Person)).Home)));
+            case "my-room":
+                var room = world.Get<Building>(new(world.Get<Resident>(new(direct.Person)).Home)).Middle;
+                return new(room.X / 1000f, room.Z / 1000f);
             case "my-tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
             case "door":

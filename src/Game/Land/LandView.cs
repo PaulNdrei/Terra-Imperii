@@ -17,7 +17,7 @@ public sealed partial class LandView : Node3D
     private List<PlantedTree> _trees;
     private GroundCover? _cover;
     private Outcrops? _outcrops;
-    private ILookup<(int, int), Vector2>? _treesByPlace;
+    private ILookup<(int, int), PlantedTree>? _treesByPlace;
     private Dictionary<int, PlantedTree>? _treesById;
 
     public LandView(SimWorld world)
@@ -85,18 +85,18 @@ public sealed partial class LandView : Node3D
     /// <summary>A tree stands within this distance of a place.</summary>
     internal bool TreeNear(Vector2 place, float reach) => TreesNear(place, reach).Any();
 
-    /// <summary>The places of the trees within this distance of a place.</summary>
-    internal IEnumerable<Vector2> TreesNear(Vector2 place, float reach)
+    /// <summary>The trees within this distance of a place.</summary>
+    internal IEnumerable<PlantedTree> TreesNear(Vector2 place, float reach)
     {
         static int At(float length) => Mathf.FloorToInt(length / 8);
-        _treesByPlace ??= _trees.Select(tree => new Vector2(tree.X, tree.Z)).ToLookup(tree => (At(tree.X), At(tree.Y)));
+        _treesByPlace ??= _trees.ToLookup(tree => (At(tree.X), At(tree.Z)));
         for (var row = At(place.Y - reach); row <= At(place.Y + reach); row++)
         {
             for (var column = At(place.X - reach); column <= At(place.X + reach); column++)
             {
                 foreach (var tree in _treesByPlace[(column, row)])
                 {
-                    if (tree.DistanceSquaredTo(place) < reach * reach)
+                    if (place.DistanceSquaredTo(new(tree.X, tree.Z)) < reach * reach)
                     {
                         yield return tree;
                     }

@@ -66,6 +66,19 @@ public static class Stride
         return to;
     }
 
+    /// <summary>A body can stand here and touches no wall.</summary>
+    public static bool HasRoom(World world, Ways ways, Position at)
+    {
+        for (var i = 0; i < 4; i++)
+        {
+            if (ways.Cost(world, Cell.Of(new(at.X + (i % 2 == 0 ? -Girth : Girth), at.Z + (i < 2 ? -Girth : Girth)))) <= 0)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /// <summary>One tick of the way. It is false at the end, or at a wall.</summary>
     internal static bool Go(World world, Ways ways, Entity person, Position to, bool seesTrees)
     {

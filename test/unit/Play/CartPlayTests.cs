@@ -172,6 +172,40 @@ public sealed class CartPlayTests
         Assert.InRange(puppet.Exact.X - puppet.Wheels!.X, 1_390, 1_410);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Who_turns_back_walks_around_the_cart_and_does_not_push_it(bool hasWall)
+    {
+        if (hasWall)
+        {
+            // It stands on the side that is a little shorter.
+            _town.Building(BuildingType.Hut, 28, 26);
+        }
+        var me = _town.Puppet(30, 30);
+        Leave(29, 30);
+        var wheels = _town.World.Get<Position>(_cart);
+        _town.World.Set(_cart, Cart with { Leader = me.Id, Poles = new(wheels.X + 1_400, wheels.Z) });
+        _town.World.Set(me, Cart.Poles);
+        var puppet = new Puppet(_town.World, me.Id);
+        for (var i = 0; i < 400; i++)
+        {
+            var rules = _town.World.Get<Position>(me);
+            foreach (var act in puppet.Update(new(-1, 0), 0.02f, new(rules.X / 1000f, rules.Z / 1000f)))
+            {
+                OrderSystem.Give(_town.World, new Perform(me.Id, act));
+            }
+            if (i % 5 == 0)
+            {
+                _town.Run(1);
+            }
+            Assert.True(puppet.Exact.X < puppet.Wheels!.X || Math.Abs(puppet.Wheels.X - wheels.X) < 100, "The cart goes backward.");
+        }
+        Assert.True(puppet.Exact.X < wheels.X - 3_000);
+        Assert.InRange(puppet.Wheels!.X - puppet.Exact.X, 1_390, 1_410);
+        Assert.True(_town.World.Get<Position>(_cart).X > _town.World.Get<Position>(me).X);
+    }
+
     [Fact]
     public void The_player_reads_what_is_on_a_cart_and_the_city_counts_it()
     {

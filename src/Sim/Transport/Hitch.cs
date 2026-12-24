@@ -14,6 +14,9 @@ public static class Hitch
     // In percent of the pole.
     private const int Loose = 130;
 
+    // Each part is a bit less than 30 degrees, so these are more than the whole half of the circle.
+    private const int MostParts = 8;
+
     /// <summary>The place of the wheels after a step of the leader.</summary>
     public static Position Follow(Position wheels, Position leader, int pole) => Toward(leader, wheels, pole);
 
@@ -36,27 +39,45 @@ public static class Hitch
     /// The next place of a leader who wants to go back past the own carrier: some steps around it, while the wheels turn on
     /// the spot. It is null when the leader can go straight, or when there is no room to turn.
     /// </summary>
-    internal static Position? Around(Position wheels, Position from, Position to, int pace, int pole, Func<Position, bool> isFree)
+    public static Position? Around(Position wheels, Position from, Position to, int pace, int pole, Func<Position, bool> isFree)
     {
-        long poleX = from.X - wheels.X;
-        long poleZ = from.Z - wheels.Z;
-        long wayX = to.X - from.X;
-        long wayZ = to.Z - from.Z;
-        long endX = to.X - wheels.X;
-        long endZ = to.Z - wheels.Z;
         // A goal beside the carrier is inside the circle, and nobody finds it on the circle.
-        if ((poleX * wayX) + (poleZ * wayZ) >= 0 || (endX * endX) + (endZ * endZ) <= (long)pole * pole)
+        if (IsInFront(wheels, from, to) || Reach.Near(wheels, to, pole))
         {
             return null;
         }
-        var length = Math.Max(1, WholeMath.Root((poleX * poleX) + (poleZ * poleZ)));
-        // The shorter side of the circle.
-        var side = (poleX * wayZ) - (poleZ * wayX) >= 0 ? 1 : -1;
-        var step = new Position(
-            from.X - (int)(side * poleZ * pace / length),
-            from.Z + (int)(side * poleX * pace / length));
-        var place = Toward(wheels, step, pole);
-        return isFree(place) ? place : null;
+        // The shorter side of the circle, or the other one when a wall stands there.
+        long cross = ((long)(from.X - wheels.X) * (to.Z - from.Z)) - ((long)(from.Z - wheels.Z) * (to.X - from.X));
+        var shorter = cross >= 0 ? 1 : -1;
+        return Turn(shorter) ?? Turn(-shorter);
+
+        Position? Turn(int side)
+        {
+            var place = Side(wheels, from, side, pace, pole);
+            var at = from;
+            for (var i = 0; i < MostParts && !IsInFront(wheels, at, to); i++)
+            {
+                at = Side(wheels, at, side, pole / 2, pole);
+                if (!isFree(at))
+                {
+                    return null;
+                }
+            }
+            return isFree(place) ? place : null;
+        }
+    }
+
+    // The leader can go straight to this place, and the carrier only follows.
+    private static bool IsInFront(Position wheels, Position leader, Position to) =>
+        ((long)(leader.X - wheels.X) * (to.X - leader.X)) + ((long)(leader.Z - wheels.Z) * (to.Z - leader.Z)) >= 0;
+
+    // A step along the circle around the wheels.
+    private static Position Side(Position wheels, Position from, int side, int step, int pole)
+    {
+        long x = from.X - wheels.X;
+        long z = from.Z - wheels.Z;
+        var length = Math.Max(1, WholeMath.Root((x * x) + (z * z)));
+        return Toward(wheels, new(from.X - (int)(side * z * step / length), from.Z + (int)(side * x * step / length)), pole);
     }
 
     /// <summary>The place at this distance from the first one, on the line to the second one.</summary>

@@ -2,39 +2,6 @@ using System.Numerics;
 
 namespace Terra.Play.Herding;
 
-/// <summary>One sheep of the picture.</summary>
-public sealed class Sheep
-{
-    public Vector2 At { get; internal set; }
-
-    /// <summary>The way that it looks.</summary>
-    public Vector2 Ahead { get; internal set; } = Vector2.UnitY;
-
-    /// <summary>In metres of a second.</summary>
-    public float Speed { get; internal set; }
-
-    /// <summary>The head is down, to eat or to drink.</summary>
-    public bool Eats { get; internal set; }
-
-    internal Vector2 Place { get; set; }
-
-    internal float Lag { get; set; }
-
-    internal float Wait { get; set; }
-
-    /// <summary>It wants to go to another place.</summary>
-    public bool Goes { get; internal set; }
-
-    /// <summary>It lies down in the yard.</summary>
-    public bool Rests { get; internal set; }
-
-    /// <summary>The picture says it: an animal that lies or eats does not go before it stands.</summary>
-    public bool MayGo { get; set; } = true;
-
-    /// <summary>The number of the point on the way of the flock where it goes, or -1.</summary>
-    internal int Point { get; set; } = -1;
-}
-
 /// <summary>
 /// The sheep of one sheepfold in the picture. The rules know only the middle of the flock. Here each sheep has its own
 /// place around it, walks there with its own pace, and keeps out of walls, trees and water.
@@ -43,6 +10,9 @@ public sealed class Herd
 {
     // In metres and seconds.
     private const float Apart = 1;
+
+    /// <summary>The room for a body with its neck down, between two places on the grass.</summary>
+    private const float Room = 1.5f;
     private const float FastestWalk = 4.2f;
     private const float Growth = 3;
     private const float TurnSpeed = 5;
@@ -196,7 +166,8 @@ public sealed class Herd
     private void Walk(Sheep sheep, Vector2 goal, Vector2 middle, Pen pen, Func<Vector2, bool> isFree, float step)
     {
         var far = Vector2.Distance(sheep.At, goal);
-        sheep.Goes = far > (sheep.Goes ? NearEnough : FarEnough) && !(far < Apart + 0.3f && _sheep.Any(other => other != sheep && !other.MayGo && Vector2.Distance(other.At, goal) < Apart));
+        Look(sheep, pen.Covers(goal) ? sheep.At : goal, step);
+        sheep.Goes = sheep.Stays <= 0 && far > (sheep.Goes ? NearEnough : FarEnough) && !(far < Apart + 0.3f && _sheep.Any(other => other != sheep && !other.MayGo && Vector2.Distance(other.At, goal) < Apart));
         if (!sheep.MayGo)
         {
             sheep.Speed = 0;
@@ -288,35 +259,62 @@ public sealed class Herd
         if (!isHome && Any(0, 1) < 0.4f)
         {
             var place = sheep.Place + (Turned(Vector2.UnitX, Any(0, MathF.Tau)) * Any(0.8f, 1.6f));
-            sheep.Place = place.Length() > 3.6f ? place * (3.6f / place.Length()) : place;
+            place = place.Length() > 3.6f ? place * (3.6f / place.Length()) : place;
+            sheep.Place = _sheep.All(other => other == sheep || Vector2.Distance(other.Place, place) > Room) ? place : sheep.Place;
+        }
+    }
+
+    // Two that want the same place would push each other for ever, in the middle of a step.
+    private static void Look(Sheep sheep, Vector2 goal, float step)
+    {
+        sheep.Stays = MathF.Max(0, sheep.Stays - step);
+        var (at, seconds) = sheep.Mark;
+        if (!sheep.Goes || !sheep.MayGo)
+        {
+            sheep.Mark = (sheep.At, 0);
+        }
+        else if (seconds < 0.7f)
+        {
+            sheep.Mark = (at, seconds + step);
+        }
+        else
+        {
+            sheep.Mark = (sheep.At, 0);
+            if (Vector2.Distance(at, sheep.At) < 0.15f)
+            {
+                // Near its place, it takes this one.
+                sheep.Stays = 2.5f;
+                sheep.Place += Vector2.Distance(sheep.At, goal) < 2 ? sheep.At - goal : default;
+            }
         }
     }
 
     private void Part(Func<Vector2, bool> isFree, float step)
     {
-        for (var i = 0; i < _sheep.Length; i++)
+        // The ones that lie come last, so that nobody pushes another one into them.
+        foreach (var lies in (bool[])[false, true])
         {
-            for (var j = 0; j < i; j++)
+            for (var i = 0; i < _sheep.Length; i++)
             {
-                var way = _sheep[i].At - _sheep[j].At;
-                var far = way.Length();
-                if (far >= Apart)
+                for (var j = 0; j < i; j++)
                 {
-                    continue;
+                    var (one, other) = _sheep[i].MayGo ? (_sheep[i], _sheep[j]) : (_sheep[j], _sheep[i]);
+                    var way = one.At - other.At;
+                    var far = way.Length();
+                    if (far >= Apart || !one.MayGo || other.MayGo == lies)
+                    {
+                        continue;
+                    }
+                    way = far < 0.01f ? Vector2.UnitX : way / far;
+                    if (lies)
+                    {
+                        GoAround(one, way, Apart - far, isFree, step);
+                        continue;
+                    }
+                    var push = way * MathF.Min((Apart - far) / 2, 0.8f * step);
+                    one.At = isFree(one.At + push) ? one.At + push : one.At;
+                    other.At = isFree(other.At - push) ? other.At - push : other.At;
                 }
-                way = far < 0.01f ? Vector2.UnitX : way / far;
-                if (_sheep[i].MayGo != _sheep[j].MayGo)
-                {
-                    GoAround(_sheep[i].MayGo ? _sheep[i] : _sheep[j], _sheep[i].MayGo ? way : -way, Apart - far, isFree, step);
-                    continue;
-                }
-                if (!_sheep[i].MayGo)
-                {
-                    continue;
-                }
-                var push = way * MathF.Min((Apart - far) / 2, 0.8f * step);
-                _sheep[i].At = isFree(_sheep[i].At + push) ? _sheep[i].At + push : _sheep[i].At;
-                _sheep[j].At = isFree(_sheep[j].At - push) ? _sheep[j].At - push : _sheep[j].At;
             }
         }
     }

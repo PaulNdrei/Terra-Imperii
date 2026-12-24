@@ -129,13 +129,42 @@ public sealed class HerdTests
         {
             sheep.MayGo = false;
         }
-        for (var i = 0; i < 2400; i++)
+        for (var i = 0; i < 7200; i++)
         {
-            herd.Move(new(MathF.Sin(i / 200f) * 30, 0), pen, new UsedGround(), Step);
+            herd.Move(new(MathF.Sin(i / 600f) * 30, 0), pen, new UsedGround(), Step / 3);
             nearest = MathF.Min(nearest, herd.Sheep.Where(one => one.MayGo).Min(one => herd.Sheep.Where(other => !other.MayGo).Min(other => Vector2.Distance(one.At, other.At))));
         }
         // A sheep is 0.4 m wide, so two can pass side by side.
         Assert.InRange(nearest, 0.55f, 2);
+    }
+
+    [Fact]
+    public void On_the_grass_each_sheep_has_room_and_none_stops_in_a_step()
+    {
+        for (var number = 0; number < 8; number++)
+        {
+            var (herd, pen, near, looks) = (new Herd(12, number), new Pen(Matrix3x2.Identity, default, 14, 12), 0, 0);
+            var (marks, went, stuck) = (new Vector2[12], new bool[12], 0);
+            for (var i = 0; i < 4000; i++)
+            {
+                // Each half minute the flock goes to other grass.
+                herd.Move(new(40 + (i / 900 * 5), 40), pen, new UsedGround(), Step);
+                if (i % 30 != 0)
+                {
+                    continue;
+                }
+                for (var k = 0; k < 12; k++)
+                {
+                    var one = herd.Sheep[k];
+                    stuck += one.Goes && went[k] && Vector2.Distance(one.At, marks[k]) < 0.05f ? 1 : 0;
+                    (marks[k], went[k]) = (one.At, one.Goes);
+                    near += herd.Sheep.Count(other => other != one && !one.Goes && !other.Goes && Vector2.Distance(one.At, other.At) < 1.1f);
+                    looks++;
+                }
+            }
+            Assert.InRange(stuck / (float)looks, 0, 0.002f);
+            Assert.InRange(near / (float)looks, 0, 0.03f);
+        }
     }
 
     [Fact]

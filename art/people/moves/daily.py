@@ -10,6 +10,7 @@ from kit.turns import around, back, euler, times, turned
 
 STRIDE = 1.3 * SCALE  # metres in one turn of the walks of the library
 RUN = 4.911 * SCALE
+POLE = (0.30, 0.04, 0.80)  # to the side, to the back and to the top, from the feet
 FORWARD, UP = np.array((0, -1.0, 0)), np.array((0, 0, 1.0))
 
 
@@ -89,6 +90,12 @@ def tool_on_shoulder(pose):
     pose.hold("R", spot, axis, reach=turned(chest, (0.30, -0.45, 0.85)), elbow=turned(chest, (-0.65, 0.25, -1)), shrug=0.05)
 
 
+def hold_poles(pose, sway=0.0):
+    """Both hands at the poles of a cart, beside the hips. `CartMesh` in the game has the poles at the same place."""
+    for side, sign in (("L", 1), ("R", -1)):
+        pose.hold(side, (POLE[0] * sign, POLE[1], POLE[2] + sway), (0, -1, 0), reach=(0.12 * sign, 0.1, -1), elbow=(0.5 * sign, 1, 0))
+
+
 def _with(base, seconds, change):
     pose_at, _ = library(base, seconds, change)
     return pose_at
@@ -117,6 +124,12 @@ def walks():
         pose.head(-3, 0)
         carry_arms(pose, 0.006 * wave(share, 1, 2))
 
+    def pull(pose, share):
+        longer(pose, 0.92)
+        lean(pose, bend=11)
+        pose.head(1, 0)
+        hold_poles(pose)
+
     def run(pose, _):
         longer(pose, 0.6)
         for side in "LR":
@@ -129,6 +142,7 @@ def walks():
         make("WalkTool", seconds, _with("Walk_Loop", seconds, tool), stride=stride),
         make("CarryShoulder", seconds, _with("Walk_Loop", seconds, shoulder), stride=stride),
         make("CarryArms", 1.6, _with("Walk_Carry_Loop", 1.6, arms), stride=STRIDE * 1.05),
+        make("Pull", 1.5, _with("Walk_Loop", 1.5, pull), stride=STRIDE * 0.92),
         make("Run", 0.72, _with("Jog_Fwd_Loop", 0.72, run), stride=RUN * 0.6),
     ]
 
@@ -154,6 +168,10 @@ def idles():
         stand(pose, share)
         tool_on_shoulder(pose)
 
+    def with_poles(pose, share):
+        stand(pose, share)
+        hold_poles(pose)
+
     def with_shoulder(pose, share):
         stand(pose, share)
         lean(pose, side=4)
@@ -164,6 +182,7 @@ def idles():
         make("IdleFold", 3.0, _with("Idle_FoldArms_Loop", 3.0, fold)),
         make("Talk", 2.93, _with("Idle_Talking_Loop", 2.93, talk)),
         make("IdleTool", 3.0, _with("Idle_Loop", 3.0, with_tool)),
+        make("HoldPoles", 3.0, _with("Idle_Loop", 3.0, with_poles)),
         make("HoldArms", 3.0, _with("Idle_Loop", 3.0, with_arms)),
         make("HoldShoulder", 3.0, _with("Idle_Loop", 3.0, with_shoulder)),
     ]

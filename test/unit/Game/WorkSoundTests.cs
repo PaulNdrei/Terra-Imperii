@@ -42,6 +42,13 @@ public sealed class WorkSoundTests
         Assert.All(WorkSounds.Batch(deed), cue => Assert.True(cue.Beat.Falls(0, 0.99)));
     }
 
+    [Fact]
+    public void A_stone_on_a_trunk_does_not_sound_like_an_axe()
+    {
+        Assert.NotEqual(WorkSounds.Strokes(Deed.Chop).Single().Sound, WorkSounds.Strokes(Deed.Chop, true).Single().Sound);
+        Assert.Equal(WorkSounds.Strokes(Deed.Build), WorkSounds.Strokes(Deed.Build, true));
+    }
+
     /// <summary>A practiced farmer is faster than the motion. Without a sound in each action, the field would fall silent.</summary>
     [Theory]
     [InlineData(Deed.Sow)]

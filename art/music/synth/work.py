@@ -37,6 +37,15 @@ def axe(rng) -> np.ndarray:
     return fade(join(0.75 * trunk, 0.85 * bite, 0.75 * split, 0.08 * blade, 0.12 * chips), 0.0012, 0.05)
 
 
+def stone_on_trunk(rng) -> np.ndarray:
+    """A stone in the hand hits a living trunk: a dull knock and a dry click. It has no blade, so no wood splits."""
+    trunk = _struck(rng, [104, 176, 291, 438, 640], [0.9, 1.0, 0.7, 0.4, 0.2], [38, 42, 52, 70, 95])
+    stone = _struck(rng, [980, 1610, 2480], [1, 0.6, 0.25], [85, 110, 140], 0.4)
+    knock = burst(rng, 0.05, 0.005, 780, 0.9)
+    bark = _later(_crumbs(rng, 4, 0.22, 700, 1900), 0.06)
+    return fade(join(0.8 * trunk, 0.22 * stone, 0.55 * knock, 0.07 * bark), 0.0014, 0.05)
+
+
 def pick(rng) -> np.ndarray:
     """An iron pick on stone: a hard crack, a short ring of the iron, and gravel."""
     rock = _struck(rng, [190, 420, 910, 1480], [1, 0.8, 0.5, 0.3], [60, 70, 90, 110], 0.3)

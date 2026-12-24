@@ -14,6 +14,7 @@ using Terra.Game.Saves;
 using Terra.Game.Updates;
 using Terra.Game.World;
 using Terra.Play.Sight;
+using Terra.Play.Time;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Terrain;
@@ -62,7 +63,7 @@ public sealed partial class Main : Node3D
         if (capture is null && measure is null && Arguments.Value("motion") is null)
         {
             // Before the world, because a thing of the world can sound from its first moment.
-            AddChild(new GameAudio(CityLook.Kind.Music!, key => hud.Say(Language.Texts[key])));
+            AddChild(new GameAudio(CityLook.Kind.Music!, _start.IsMenu, () => DayHour.At(_game?.Ticks ?? World.Now), key => hud.Say(Language.Texts[key])));
         }
         AddChild(new Letters());
         AddChild(new Picture((key, quality) => hud.Say(Language.Texts[key, Language.Texts[$"quality.{quality}"]])));

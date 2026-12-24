@@ -1,0 +1,26 @@
+# options: --menu=1 --size=1280x720
+# The theme opens the start menu. The music goes on in the new city and after a load, and never begins again there.
+until music:roman/theme 20
+wait 2
+remember
+click menu.new
+click menu.begin
+reload
+expect menu:0
+expect same-music
+key F5
+until saved 20
+remember
+key Esc
+click menu.load
+click menu.save-row
+reload
+expect same-music
+key Esc
+expect menu
+
+# The music goes away under the settings of the sound, and comes back.
+key M
+expect same-music
+key M
+expect same-music

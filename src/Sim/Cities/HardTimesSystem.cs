@@ -44,8 +44,10 @@ public sealed class HardTimesSystem : ISystem
         {
             world.Set(plot, plant.Clear());
         }
-        LoseHalf(world, city, Good.Grain);
-        LoseHalf(world, city, Good.Bread);
+        foreach (var food in GoodKinds.Foods)
+        {
+            LoseHalf(world, city, food);
+        }
     }
 
     private static void LoseHalf(World world, int city, Good good)

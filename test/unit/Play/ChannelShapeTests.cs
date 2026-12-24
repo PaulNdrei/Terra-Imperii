@@ -37,6 +37,15 @@ public sealed class ChannelShapeTests
     }
 
     [Fact]
+    public void A_second_mouth_turns_the_water_around()
+    {
+        // The canal goes away from the river, and then a second end comes back to it.
+        Assert.Equal(Ways.East, Shape(Flat, Row(4, 10, 10)).FlowOf(new(7, 10)));
+        Cell[] around = [.. Row(4, 14, 10), .. Enumerable.Range(11, 6).Select(r => new Cell(14, r)), .. Row(4, 13, 16)];
+        Assert.Equal((Ways.South, Ways.North), (Shape(Flat, around).FlowOf(new(14, 11)), Shape(Flat, around).FlowOf(new(14, 15))));
+    }
+
+    [Fact]
     public void A_stair_of_cells_is_one_straight_ditch()
     {
         var stair = Enumerable.Range(0, 12).Select(i => new Cell(4 + ((i + 1) / 2), 10 + (i / 2))).ToArray();

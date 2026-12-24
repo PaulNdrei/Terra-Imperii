@@ -81,6 +81,10 @@ public sealed class ChannelShape
 
     public double LevelOf(Cell cell) => _parts.TryGetValue(cell, out var part) ? part.Level : 0;
 
+    /// <summary>The sides to which the water goes. A new mouth can turn it around with no change of its height.</summary>
+    public Ways FlowOf(Cell cell) => !_parts.TryGetValue(cell, out var part) ? Ways.None
+        : Sides.Where(side => _parts.TryGetValue(Beside(cell, side), out var next) && next.Order > part.Order).Aggregate(Ways.None, (all, side) => all | side.Way);
+
     /// <summary>The nearest part of the ditch, or null when none is near.</summary>
     public ChannelPoint? At(double x, double z)
     {

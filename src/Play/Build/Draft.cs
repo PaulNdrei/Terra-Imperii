@@ -85,10 +85,15 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     /// A canal between the river and another place. It finds its own way along the hill and around houses. When there is
     /// none, the straight line shows the player where the problem is.
     /// </summary>
-    public static Draft Canal(World world, Cell from, Cell to)
+    /// <param name="world">The world.</param>
+    /// <param name="from">One end.</param>
+    /// <param name="to">The other end.</param>
+    /// <param name="waiting">The plans that wait. A canal can go on from one of them.</param>
+    public static Draft Canal(World world, Cell from, Cell to, IReadOnlyList<Draft>? waiting = null)
     {
-        var cells = CanalRoute.Between(world, from, to) ?? new(Line(from, to));
-        return new(Culture.Plan(world, BuildingType.Canal, cells[0].C, cells[0].R, 0), cells, Canals.Check(world, cells), []);
+        Cell[] planned = [.. (waiting ?? []).Where(draft => draft.Building.Type == BuildingType.Canal).SelectMany(draft => draft.Cells)];
+        var cells = CanalRoute.Between(world, from, to, planned) ?? new(Line(from, to));
+        return new(Culture.Plan(world, BuildingType.Canal, cells[0].C, cells[0].R, 0), cells, Canals.Check(world, cells, planned: planned), []);
     }
 
     private static List<Cell> Line(Cell from, Cell to)

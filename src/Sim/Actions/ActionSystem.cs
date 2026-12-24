@@ -125,9 +125,11 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 world.Set(target, world.Get<Plot>(target).Sow(world.Now));
                 break;
             case Deed.Harvest:
-                world.Set(target, world.Get<Plot>(target).Clear());
-                world.Set(person, hands.With(Good.Grain, 1));
-                GoodsLog.Make(world, Ownership.Of(world, person), Good.Grain, 1);
+                var plot = world.Get<Plot>(target);
+                var crop = plot.Crop(world);
+                world.Set(target, plot.Clear());
+                world.Set(person, hands.With(crop, 1));
+                GoodsLog.Make(world, Ownership.Of(world, person), crop, 1);
                 break;
             case Deed.Learn or Deed.Train:
                 // One lesson or one drill, and then the person looks for other work.

@@ -4,6 +4,8 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Living;
 using Xunit;
 
 namespace Terra.Sim.Tests.Cities;
@@ -50,6 +52,29 @@ public sealed class MayorTests
         Assert.Equal(1, Camps(careful, Ownership.FirstCity));
         // It keeps all its wood for camps, so nothing else begins.
         Assert.Equal(3, Ownership.All<Building>(careful, Ownership.FirstCity).Count);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void A_mayor_digs_to_a_dry_field_but_never_through_the_land_of_another_city(bool isOurs, bool isDug)
+    {
+        var town = new SmallTown(80, (c, _) => c < 4 ? Ground.River : Ground.Grass, climate: new(20, 10, 20, 20, 0, 1));
+        var city = town.City(60, 40);
+        town.Building(BuildingType.Store, 62, 60, 0, Rich).For(town, city);
+        town.Building(BuildingType.Well, 66, 50).For(town, city);
+        town.Settler(60, 45).For(town, city);
+        town.Farm(50, 30, 40).For(town, city);
+        if (isOurs)
+        {
+            town.Building(BuildingType.Store, 24, 30);
+        }
+        var world = town.World.Copy(GameRules.Systems(false));
+        for (var i = 0; i < 900; i++)
+        {
+            world.Tick();
+        }
+        Assert.Equal(isDug, world.All<Building>().Any(item => item.Component.Type == BuildingType.Canal));
     }
 
     [Fact]

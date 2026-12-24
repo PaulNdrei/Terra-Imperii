@@ -1,4 +1,6 @@
+using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
 
@@ -38,7 +40,7 @@ public enum PlotStage : byte
 /// <param name="SownAt">The tick since which it grows with this water, or -1 for bare ground.</param>
 public sealed record Plot(int Farm, int Fertility, long SownAt)
 {
-    /// <summary>Grain on the best land is ripe after this time.</summary>
+    /// <summary>A crop on the best land is ripe after this time.</summary>
     private const int BestGrowth = Calendar.TicksPerDay * 3 / 4;
     private const int Grown = 1000;
 
@@ -47,6 +49,9 @@ public sealed record Plot(int Farm, int Fertility, long SownAt)
 
     /// <summary>What was already grown at <see cref="SownAt"/>, when the water changed after the seeds.</summary>
     public int Kept { get; init; }
+
+    /// <summary>What a harvest here gives.</summary>
+    public Good Crop(World world) => world.Get<Building>(new(Farm)).Kind.Gathers;
 
     public bool IsBare => SownAt < 0;
 

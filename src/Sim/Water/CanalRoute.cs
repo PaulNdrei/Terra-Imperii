@@ -32,9 +32,13 @@ public static class CanalRoute
     /// The canal between two places, or null when there is no way. One of them must be at the river or at a canal, and it
     /// does not matter which one.
     /// </summary>
-    public static CellList? Between(World world, Cell from, Cell to)
+    /// <param name="world">The world.</param>
+    /// <param name="from">One end.</param>
+    /// <param name="to">The other end.</param>
+    /// <param name="planned">Canals that the world gets before this one, because their orders still wait.</param>
+    public static CellList? Between(World world, Cell from, Cell to, IEnumerable<Cell>? planned = null)
     {
-        var ground = new Ground(world);
+        var ground = new Ground(world, planned ?? []);
         var start = ground.Source(from) ?? ground.Source(to);
         if (start is not { } source)
         {
@@ -46,8 +50,8 @@ public static class CanalRoute
         var box = Box.Around(source.Cell, goal, Detour);
         // A canal to a field ends beside it.
         var goals = new CellMarks(ground.FieldAt(goal) is { } field ? field.SelectMany(Canals.Around) : [goal]);
-        return ground.Search([source], goals, box, cell => Apart(source.Cell, goal, cell) * OffLine,
-            cell => (Math.Abs(goal.C - cell.C) + Math.Abs(goal.R - cell.R)) * Step);
+        var end = Box.Around(new(goals.Min(cell => cell.C), goals.Min(cell => cell.R)), new(goals.Max(cell => cell.C), goals.Max(cell => cell.R)), 0);
+        return ground.Search([source], goals, box, cell => Apart(source.Cell, goal, cell) * OffLine, ground.LeastCost(end));
     }
 
     /// <summary>A canal to each field of the city that is too dry, when a way exists.</summary>
@@ -61,7 +65,7 @@ public static class CanalRoute
         Ground? ground = null;
         foreach (var (_, field) in Ownership.All<Field>(world, city))
         {
-            if (climate.UsualSupply(field.Water(world)) < Climate.Poor && (ground ??= new(world)).ToField(field) is { } way)
+            if (climate.UsualSupply(field.Water(world)) < Climate.Poor && (ground ??= new(world, [])).ToField(field) is { } way)
             {
                 yield return way;
             }
@@ -82,6 +86,10 @@ public static class CanalRoute
         public static Box Around(Cell a, Cell b, int margin) =>
             new(Math.Min(a.C, b.C) - margin, Math.Min(a.R, b.R) - margin, Math.Max(a.C, b.C) + margin, Math.Max(a.R, b.R) + margin);
 
+        /// <summary>The steps from a cell to this box.</summary>
+        public int Apart(Cell cell) =>
+            Math.Max(0, Math.Max(West - cell.C, cell.C - East)) + Math.Max(0, Math.Max(North - cell.R, cell.R - South));
+
         public bool Has(Cell cell) => cell.C >= West && cell.R >= North && cell.C <= East && cell.R <= South;
     }
 
@@ -96,10 +104,11 @@ public static class CanalRoute
         private readonly List<CellMarks> _fields = [];
         private readonly Dictionary<Cell, int> _levels;
 
-        public Ground(World world)
+        public Ground(World world, IEnumerable<Cell> planned)
         {
             _land = Placement.TheLand(world);
-            _canals = Canals.All(world);
+            _canals = Canals.Staying(world);
+            _canals.Add(planned);
             _levels = Canals.Levels(_land, _canals);
             foreach (var (entity, building) in world.All<Building>())
             {
@@ -108,6 +117,10 @@ public static class CanalRoute
                     if (building.Type == BuildingType.Road)
                     {
                         _roads.Add(building.Entrance);
+                    }
+                    else if (!_canals.Has(building.Entrance))
+                    {
+                        _taken.Add(building.Entrance);
                     }
                     continue;
                 }
@@ -146,6 +159,16 @@ public static class CanalRoute
                 }
             }
             return null;
+        }
+
+        /// <summary>
+        /// The least cost from a cell to a place, so that the search goes there first. The steps in an old canal cost nearly
+        /// nothing, so no way is surely dearer than the one from the canal that is nearest to the place.
+        /// </summary>
+        public Func<Cell, int> LeastCost(Box end)
+        {
+            var most = _canals.Select(end.Apart).DefaultIfEmpty(int.MaxValue / Step).Min();
+            return cell => Math.Min(end.Apart(cell), most) * Step;
         }
 
         public CellMarks? FieldAt(Cell cell) => _fields.FirstOrDefault(field => field.Has(cell));

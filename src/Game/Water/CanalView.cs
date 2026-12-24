@@ -88,7 +88,7 @@ internal sealed partial class CanalView : Node3D
         {
             var cells = tiles.GetValueOrDefault(key, []);
             var mark = cells.SelectMany(Patch.Around).Distinct().Where(shape.Has)
-                .Aggregate(cells.Count, (all, cell) => HashCode.Combine(all, cell, shape.WaysOf(cell), shape.LevelOf(cell), ready.GetValueOrDefault(cell)));
+                .Aggregate(cells.Count, (all, cell) => HashCode.Combine(all, cell, shape.WaysOf(cell), shape.FlowOf(cell), shape.LevelOf(cell), ready.GetValueOrDefault(cell)));
             mark = cells.Where(roads.Contains).Aggregate(mark, HashCode.Combine);
             if (_tiles.TryGetValue(key, out var old))
             {

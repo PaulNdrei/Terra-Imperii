@@ -51,6 +51,11 @@ public sealed class CanalDraftTests
         Assert.Equal((true, 0), (Draft.Road(_town.World, new(10, 26), new(10, 34)).Among(waiting) is var road && road.Fits, road.Bad.Count));
         Assert.Equal(Refusal.SomethingInTheWay, Draft.At(_town.World, BuildingType.Hut, SmallTown.At(15, 30), 0).Among(waiting).Reason);
         Assert.Equal(Refusal.SomethingInTheWay, Draft.Canal(_town.World, new(4, 30), new(20, 30)).Among(waiting).Reason);
+
+        // The next canal can go on from the waiting one.
+        var next = Draft.Canal(_town.World, new(30, 30), new(40, 30), waiting).Among(waiting);
+        Assert.Equal((true, new Cell(31, 30), 10), (next.Fits, next.Cells[0], next.Cells.Count));
+        Assert.Equal(Refusal.CanalNeedsWater, Draft.Canal(_town.World, new(30, 30), new(40, 30)).Reason);
         Waiting.Drafts(_town.World, [new PlaceBuilding(BuildingType.Hut, 20, 40, 0)]).ToList()
             .ForEach(hut => Assert.Equal(Refusal.BlocksAnEntrance, Draft.Canal(_town.World, new(4, 43), new(21, 43)).Among([hut]).Reason));
     }
@@ -104,6 +109,6 @@ public sealed class CanalDraftTests
         _town.World.Set(_town.World.All<Sim.Citizens.Citizen>()[0].Entity, Sim.Living.Needs.Fresh);
         _town.Run(100);
         var notice = CityWords.Notices(_town.World, English).Single(notice => notice.Build == BuildingType.Canal);
-        Assert.Equal("A field is too dry, so the grain grows very slowly. Dig a canal from the river to it", notice.Text);
+        Assert.Equal("A field is too dry, so the plants grow very slowly. Dig a canal from the river to it", notice.Text);
     }
 }

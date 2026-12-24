@@ -68,15 +68,16 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
             return;
         }
         _seen = now;
+        var plans = Waiting.Drafts(world, waiting);
         Draft = (play.Type, _start) switch
         {
             (BuildingType.Road, { } first) => Draft.Road(world, Cell.Of(Millimetres(first)), cell),
-            (BuildingType.Canal, { } first) => Draft.Canal(world, Cell.Of(Millimetres(first)), cell),
+            (BuildingType.Canal, _) => Draft.Canal(world, start ?? cell, cell, plans),
             (BuildingType.Farm, { } first) when start != cell => Draft.Farm(world, Millimetres(first), Millimetres(_at)),
             (BuildingType.Quarry, _) => play.Stone.Snap(Millimetres(_at), Turn),
             _ => Draft.At(world, play.Held, Millimetres(_at), Turn),
         };
-        Draft = Draft.Among(Waiting.Drafts(play.World, waiting));
+        Draft = Draft.Among(plans);
         _shown?.QueueFree();
         Host = _foreign.Host(world, Draft);
         _shown = Picture(Draft, !Draft.Fits ? Marks.Refused : Host is null ? Marks.Fits : Marks.Risky);

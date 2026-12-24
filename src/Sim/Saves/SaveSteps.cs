@@ -87,7 +87,17 @@ internal static class SaveSteps
             }
         },
 
-        // 18: rain, canals and the water of each plot. An old city keeps the land where every field has enough.
+        // 18: the practice of a person is one list by name, so a new trade needs only an empty step.
+        // The row of a good is a table of the rules and never a part of a city, so the saves forget its name.
+        saved =>
+        {
+            saved.GatherFields(
+                "Terra.Sim.Citizens.Skills", "_practice", "Terra.Sim.Citizens.Skill",
+                ["Woodcutting", "Quarrying", "Farming", "Milling", "Baking", "Building", "Fighting", "Herding", "Weaving"]);
+            saved.Drop("Terra.Sim.Goods.GoodKind");
+        },
+
+        // 19: rain, canals and the water of each plot. An old city keeps the land where every field has enough.
         save =>
         {
             save.AddField("Terra.Sim.Farming.Plot", "Water", _ => 100L);

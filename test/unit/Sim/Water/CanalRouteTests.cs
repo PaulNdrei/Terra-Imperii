@@ -52,6 +52,30 @@ public sealed class CanalRouteTests
     }
 
     [Fact]
+    public void A_route_branches_from_an_old_canal_and_not_beside_it()
+    {
+        // The old canal goes three cells to the north first, so the way along it looks longer in the beginning.
+        var town = Town();
+        Canals.Found(town.World, new([.. Enumerable.Range(17, 4).Reverse().Select(r => new Cell(4, r)), .. Row(5, 30, 17)]), true, 0);
+        Assert.Equal(13, CanalRoute.Between(town.World, new(4, 20), new(30, 30))!.Count);
+    }
+
+    [Fact]
+    public void A_canal_that_goes_away_brings_no_water_to_a_new_one()
+    {
+        var town = Town();
+        Canals.Found(town.World, Row(4, 20, 10), true, 0);
+        Assert.Equal(Refusal.None, Canals.Check(town.World, Row(21, 30, 10)));
+        var gone = town.World.All<Building>().Single(item => item.Component.Entrance == new Cell(12, 10)).Entity;
+        town.World.Set(gone, new Demolition(0, null));
+        Assert.Equal(Refusal.CanalNeedsWater, Canals.Check(town.World, Row(21, 30, 10)));
+        Assert.Equal(Refusal.SomethingInTheWay, Canals.Check(town.World, Row(12, 12, 10)));
+        var way = CanalRoute.Between(town.World, new(11, 10), new(30, 10))!;
+        Assert.DoesNotContain(new Cell(12, 10), way);
+        Assert.Equal(Refusal.None, Canals.Check(town.World, way));
+    }
+
+    [Fact]
     public void A_dry_field_behind_a_broken_canal_gets_its_water_back()
     {
         var town = Broken(48, Desert);

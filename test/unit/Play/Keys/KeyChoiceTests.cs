@@ -36,10 +36,10 @@ public sealed class KeyChoiceTests
         Assert.Equal([KeyActions.Rotate], swap.Come);
         Assert.Equal([KeyActions.GoToStone], swap.Go);
 
-        // To go home works also while the pointer holds a building, so the key F of that moment must leave too.
+        // To go home works also while the pointer holds a building, so the keys F of that moment and of the menu must leave too.
         swap = KeyChoice.Default.Swap(KeyActions.Home, "F");
         Assert.Equal([KeyActions.Home], swap.Come);
-        Assert.Equal([Center, KeyActions.GoToStone, KeyActions.Of(BuildingType.Canal)!], swap.Go);
+        Assert.Equal([Center, KeyActions.GoToStone, KeyActions.All.Single(action => action.Name == "Sheepfold")], swap.Go);
         var choice = KeyChoice.Default.With(KeyActions.Home, "F");
         Assert.Equal(("F", "H", "H"), (choice[KeyActions.Home], choice[Center], choice[KeyActions.GoToStone]));
     }
@@ -50,7 +50,7 @@ public sealed class KeyChoiceTests
         // The pause works always. When it gets R, all that had R must leave R.
         var swap = KeyChoice.Default.Swap(GiveWork, "Space");
         Assert.Equal([KeyActions.Pause], swap.Go);
-        Assert.Equal([GiveWork, ShowWorkers, KeyActions.Rotate, KeyActions.Of(BuildingType.Road)!], swap.Come);
+        Assert.Equal([GiveWork, ShowWorkers, KeyActions.Rotate, KeyActions.Of(BuildingType.Road)!, KeyActions.Of(BuildingType.Canal)!], swap.Come);
         AssertNoneCollide(KeyChoice.Default.With(GiveWork, "Space"));
     }
 

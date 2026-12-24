@@ -105,15 +105,24 @@ public static class Canals
     public static CellMarks All(World world) =>
         new(world.All<Building>().Where(item => item.Component.Type == BuildingType.Canal).Select(item => item.Component.Entrance));
 
+    /// <summary>The canals that can bring water to a new one. A canal that people take away soon has none.</summary>
+    internal static CellMarks Staying(World world) =>
+        new(world.All<Building>().Where(item => item.Component.Type == BuildingType.Canal && !world.Has<Demolition>(item.Entity)).Select(item => item.Component.Entrance));
+
     /// <summary>The first problem of a planned canal. All its cells must get water, or it would be only a hole.</summary>
-    public static Refusal Check(World world, CellList cells, int city = Ownership.FirstCity)
+    /// <param name="world">The world.</param>
+    /// <param name="cells">The cells of the plan.</param>
+    /// <param name="city">The city that digs.</param>
+    /// <param name="planned">Canals that the world gets before this one, because their orders still wait.</param>
+    public static Refusal Check(World world, CellList cells, int city = Ownership.FirstCity, IEnumerable<Cell>? planned = null)
     {
         if (cells.Count > PlaceCanal.MostCells)
         {
             return Refusal.TooLarge;
         }
         var land = Placement.TheLand(world);
-        var all = All(world);
+        var all = Staying(world);
+        all.Add(planned ?? []);
         var isNew = false;
         foreach (var cell in cells)
         {

@@ -3,7 +3,8 @@
 view ground:80,15 120 0 60
 wait 1
 key B
-key F
+key Tab
+key R
 expect mode:Placing
 drag bank:114,30 ground:62,24
 expect mode:Normal

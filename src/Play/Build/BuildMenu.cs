@@ -27,13 +27,13 @@ public static class BuildMenu
     /// <summary>The page with the buildings of other peoples.</summary>
     public const string LearnedPage = "Learned";
 
-    /// <summary>These wait for their page, their controls or their models. With them, they get a key.</summary>
-    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School, BuildingType.TrainingGround, BuildingType.Sheepfold, BuildingType.Weaver];
+    /// <summary>These wait for their page or their controls. With them, they get a key.</summary>
+    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School, BuildingType.TrainingGround];
 
     /// <summary>The pages with the buildings of all peoples. A building has the same key everywhere.</summary>
     public static IReadOnlyList<MenuPage> Pages { get; } =
     [
-        // First row: home and streets. Second row: material, grain and its water. Third row: bread.
+        // First row: home and streets. Second row: material, grain and sheep. Third row: bread and clothes.
         new("Village",
         [
             ('Q', BuildingType.Hut),
@@ -43,15 +43,19 @@ public static class BuildMenu
             ('A', BuildingType.WoodCamp),
             ('S', BuildingType.Quarry),
             ('D', BuildingType.Farm),
-            ('F', BuildingType.Canal),
+            ('F', BuildingType.Sheepfold),
             ('Z', BuildingType.Mill),
             ('X', BuildingType.Bakery),
+            ('C', BuildingType.Weaver),
         ]),
         new("City",
         [
             ('Q', BuildingType.BrickHouse),
             ('W', BuildingType.Temple),
             ('E', BuildingType.Market),
+
+            // The key of the road, because the player also draws it. The first page is full.
+            ('R', BuildingType.Canal),
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.

@@ -123,7 +123,7 @@ internal sealed partial class SlotButton : Control
             // A long name gets smaller letters, so it never leaves the button.
             var font = GetThemeDefaultFont();
             float Wide(int letters) => Mathf.Max(17, font.GetStringSize(_key, HorizontalAlignment.Left, -1, letters).X + 8);
-            var size = 13;
+            var size = Style.Small;
             while (size > 7 && Wide(size) > Size.X - 4)
             {
                 size--;

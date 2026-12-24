@@ -17,13 +17,13 @@ internal sealed partial class HandPrompt : Control
 
     private readonly PlayState _play;
     private readonly DirectControl _direct;
-    private readonly MarblePlate _plate = new(false, 13, 11) { Visible = false };
-    private readonly Label _key = Style.Text("", 17, Style.Marble, true);
+    private readonly MarblePlate _plate = new(13) { Visible = false };
+    private readonly Label _key = Style.Text("", Style.Name, Style.Marble, true);
     private readonly PanelContainer _keyBox = new();
-    private readonly Label _main = Style.Text("", 18, Style.Ink, true);
-    private readonly Label _why = Style.Text("", 14, Style.SoftInk);
-    private readonly Label _tip = Style.Text("", 15, Style.TerracottaDark);
-    private readonly Label _more = Style.Text("", 13, Style.SoftInk);
+    private readonly Label _main = Style.Text("", Style.Name, Style.Ink, true);
+    private readonly Label _why = Style.Text("", Style.Body, Style.SoftInk);
+    private readonly Label _tip = Style.Text("", Style.Body, Style.TerracottaDark);
+    private readonly Label _more = Style.Text("", Style.Small, Style.SoftInk);
     private readonly WordStrip _help = new(14);
     private readonly SeasonBar _done = new() { Visible = false };
     private readonly HBoxContainer _needs = Style.Row(12);
@@ -49,7 +49,7 @@ internal sealed partial class HandPrompt : Control
         }
         var row = Style.Row(9, Style.Quiet(_keyBox), _main);
         row.Alignment = BoxContainer.AlignmentMode.Center;
-        _fight = Style.Row(18, Style.Row(5, Style.Text(play?.Texts["hand.health"] ?? "", 13, Style.SoftInk), _health), Style.Row(5, Style.Text(play?.Texts["hand.breath"] ?? "", 13, Style.SoftInk), _breath));
+        _fight = Style.Row(18, Style.Row(5, Style.Text(play?.Texts["hand.health"] ?? "", Style.Small, Style.SoftInk), _health), Style.Row(5, Style.Text(play?.Texts["hand.breath"] ?? "", Style.Small, Style.SoftInk), _breath));
         _fight.Alignment = BoxContainer.AlignmentMode.Center;
         _plate.AddChild(Style.Column(2, row, _done, _why, _tip, _more, Style.Quiet(_fight), Style.Quiet(_needs)));
         _needs.Alignment = BoxContainer.AlignmentMode.Center;
@@ -159,7 +159,7 @@ internal sealed partial class HandPrompt : Control
         foreach (var need in needs)
         {
             var color = Style.Of(need.Share <= 0 ? Level.Bad : Level.Low);
-            _needs.AddChild(Style.Row(5, new Glyph(Enum.Parse<Sign>(need.Name), 18, color), Style.Text(_play.Texts[$"hand.need.{need.Name}"], 14, Style.Ink)));
+            _needs.AddChild(Style.Row(5, new Glyph(Enum.Parse<Sign>(need.Name), 18, color), Style.Text(_play.Texts[$"hand.need.{need.Name}"], Style.Body, Style.Ink)));
         }
         _needs.Visible = needs.Count > 0;
     }

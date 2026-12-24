@@ -25,7 +25,7 @@ internal sealed partial class CommandCard : MarblePlate
     private KeyChoice? _shownKeys;
 
     public CommandCard(PlayState play, IconStudio studio)
-        : base(true, 11, 5)
+        : base(11)
     {
         (_play, _studio) = (play, studio);
         play.KeyUsed += action =>
@@ -98,7 +98,7 @@ internal sealed partial class CommandCard : MarblePlate
             grid.AddChild(button);
         }
         grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: "Esc") });
-        var tabs = Style.Row(4, Style.Text(Texts.KeyOf(KeyActions.NextPage), 13, Style.SoftInk));
+        var tabs = Style.Row(4, Style.Text(Texts.KeyOf(KeyActions.NextPage), Style.Small, Style.SoftInk));
         for (var i = 0; i < BuildMenu.Pages.Count; i++)
         {
             var number = i;
@@ -110,7 +110,7 @@ internal sealed partial class CommandCard : MarblePlate
                 new PageTab(Texts[$"menu.{BuildMenu.Pages[i].Name}"], i == _play.Page, () => _play.Turn(number)) { Name = $"Page{i}" },
                 () => new(Texts["menu.page"], Texts[BuildMenu.PagesHelp(_play.World)], Key: Texts.KeyOf(KeyActions.NextPage))));
         }
-        var title = Style.Text(Texts[isChange ? "command.replace" : "command.build"], 17, Style.TerracottaDark, true);
+        var title = Style.Text(Texts[isChange ? "command.replace" : "command.build"], Style.Name, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         return Style.Column(6, Style.Row(8, title, tabs), grid);
     }

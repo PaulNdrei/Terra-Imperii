@@ -1,4 +1,5 @@
 using Godot;
+using Ground = Terra.Sim.Terrain.Ground;
 using SimLand = Terra.Sim.Terrain.Land;
 
 namespace Terra.Game.Land;
@@ -109,7 +110,15 @@ internal sealed class Relief
     private float[] DistanceToFord()
     {
         var toBank = Distances.To(Size, Size, i => _depth[i] <= 0);
-        return Distances.To(Size, Size, i => _depth[i] is > 0 and < WalkingDepth && toBank[i] > MiddleOfRiver);
+        return Distances.To(Size, Size, i => _depth[i] is > 0 and < WalkingDepth && toBank[i] > MiddleOfRiver && IsRiver(i));
+    }
+
+    // The low water of a beach is far from its bank too, but nobody crosses the sea. Nobody walks outside the map.
+    private bool IsRiver(int place)
+    {
+        var (column, row) = ((place % Size) - Border, (place / Size) - Border);
+        return column >= 0 && row >= 0 && column <= _land.Columns && row <= _land.Rows
+            && _land.GroundAt(column * SimLand.CellSize, row * SimLand.CellSize) == Ground.River;
     }
 
     private bool Known(int column, int row, out int place)

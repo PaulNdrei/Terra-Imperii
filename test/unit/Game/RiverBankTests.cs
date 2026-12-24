@@ -58,14 +58,24 @@ public sealed class RiverBankTests
         Assert.True(alone * 10 < reeds.Count, $"{alone} of {reeds.Count} reeds are alone.");
     }
 
-    // The low quality must cost no more than before the stones and the thick groups of reeds.
-    [Fact]
-    public void The_low_quality_leaves_out_the_stones_of_the_river_and_the_thick_reeds()
+    // The number is the count of the reeds before some of them became thick. The low quality must not cost more than that.
+    // On a real map most reeds grow at the coast, where nobody crosses the water, so a ford takes only a few away.
+    [Theory]
+    [InlineData("alexandria", 824)]
+    [InlineData("athens", 721)]
+    [InlineData("carthage", 638)]
+    [InlineData("latium", 705)]
+    [InlineData("naples", 356)]
+    [InlineData("1", 441)]
+    [InlineData("2", 376)]
+    [InlineData("3", 404)]
+    [InlineData("5", 325)]
+    [InlineData("12", 405)]
+    public void The_low_quality_keeps_its_reeds_and_gets_no_more(string name, int before)
     {
-        var plants = Plants(ReliefOf("12"));
-        Assert.All([PlantKind.RiverStone, PlantKind.ThickReeds], kind => Assert.True(Undergrowth.IsRich(kind)));
-        Assert.Equal(ReliefOf("12").Stones.Count, plants.Count(item => item.Kind == PlantKind.RiverStone));
-        Assert.InRange(plants.Count(item => item.Kind == PlantKind.Reeds), 100, ReedsBefore);
+        var plants = Plants(ReliefOf(name)).Where(item => !Undergrowth.IsRich(item.Kind)).ToList();
+        Assert.InRange(plants.Count(item => IsReed(item.Kind)), before * 4 / 5, before);
+        Assert.DoesNotContain(plants, item => item.Kind == PlantKind.RiverStone);
     }
 
     [Fact]
@@ -77,22 +87,19 @@ public sealed class RiverBankTests
         var before = GroundCover.Foam(land, cleared, flow);
         Assert.All(land.Stones, stone => Assert.True(FoamAt(before, stone) > 0.2f));
 
-        // A road beside the water touches the first stone.
-        var gone = land.Stones[0];
-        var (x, z) = (gone.Place.X, gone.Place.Z);
-        GroundCover.Fill(land, cleared, [new(x - 2, z - 2), new(x + 2, z - 2), new(x + 2, z + 2), new(x - 2, z + 2)]);
+        // A building takes the first stone and all the others of its group.
+        var (x, z) = (land.Stones[0].Place.X, land.Stones[0].Place.Z);
+        GroundCover.Fill(land, cleared, [new(x - 25, z - 25), new(x + 25, z - 25), new(x + 25, z + 25), new(x - 25, z + 25)]);
         var after = GroundCover.Foam(land, cleared, flow);
         var side = Undergrowth.Tiles(land);
         var drawn = Enumerable.Range(0, side * side).SelectMany(tile => Undergrowth.Find(land, cleared, cleared, tile % side, tile / side))
             .Where(item => item.Kind == PlantKind.RiverStone).Select(item => item.Copy.Place).ToHashSet();
-        Assert.DoesNotContain(gone.Place, drawn);
-        Assert.InRange(drawn.Count, land.Stones.Count / 2, land.Stones.Count - 1);
-        Assert.All(land.Stones.Where(stone => !drawn.Any(place => place.DistanceTo(stone.Place) < 12)), stone => Assert.Equal(0, FoamAt(after, stone)));
+        var alone = land.Stones.Where(stone => !drawn.Any(place => place.DistanceTo(stone.Place) < 12)).ToList();
+        Assert.Contains(land.Stones[0], alone);
+        Assert.All(alone, stone => Assert.Equal(0, FoamAt(after, stone)));
+        Assert.True(drawn.Count >= land.Stones.Count / 2, $"{drawn.Count} of {land.Stones.Count} stones are left.");
         Assert.All(land.Stones.Where(stone => drawn.Contains(stone.Place)), stone => Assert.True(FoamAt(after, stone) > 0.2f));
     }
-
-    // The reeds of this land before they stood in groups.
-    private const int ReedsBefore = 405;
 
     private static bool IsReed(PlantKind kind) => kind is PlantKind.Reeds or PlantKind.ThickReeds;
 

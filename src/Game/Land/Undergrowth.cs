@@ -168,10 +168,10 @@ internal static class Undergrowth
         if (depth > -0.9f)
         {
             // Reeds stand in groups along the river, not in the salt water.
-            var still = SoftNoise.Smooth(x / 17, z / 17, 210) > 0.48f && height + depth > 0.12f && !relief.IsAtFord(x, z);
+            var still = SoftNoise.Smooth(x / 19, z / 19, 210) > 0.42f && height + depth > 0.12f && !relief.IsAtFord(x, z);
             if (still && depth < 0.5f)
             {
-                Put(chance < 0.85f ? PlantKind.Reeds : PlantKind.ThickReeds, size, Green());
+                Put(chance < 0.75f && depth < 0.45f ? PlantKind.Reeds : PlantKind.ThickReeds, size, Green());
             }
             else if (chance > 0.93f && depth < 0.3f)
             {

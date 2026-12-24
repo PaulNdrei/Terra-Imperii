@@ -3,7 +3,9 @@ namespace Terra.Sim.Saves;
 /// <summary>What the list of saves shows. It has nothing about the computer or the name of the player.</summary>
 public sealed record SaveHeader
 {
-    /// <summary>The number of the format of the world. See <see cref="SaveSteps"/>.</summary>
+    /// <summary>
+    /// The number of the format of the world. See <see cref="SaveSteps"/>. A newer game with only new names has the same one.
+    /// </summary>
     public int Format { get; init; }
 
     /// <summary>A random number that all saves of one city share. The turning files of two cities never mix.</summary>
@@ -86,6 +88,9 @@ public sealed class SaveException(SaveProblem problem, Exception? cause = null) 
 {
     public SaveProblem Problem => problem;
 }
+
+/// <summary>A save has a name that the rules do not know, or it lacks one that they need.</summary>
+internal sealed class UnknownNameException(string message) : Exception(message);
 
 /// <summary>
 /// An array with one number for each value of an enum. The save writes the names, so a new good in the middle of the list

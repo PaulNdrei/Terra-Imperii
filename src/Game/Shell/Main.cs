@@ -13,6 +13,7 @@ using Terra.Game.Play;
 using Terra.Game.Saves;
 using Terra.Game.Updates;
 using Terra.Game.World;
+using Terra.Play.Sight;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Terrain;
@@ -32,12 +33,16 @@ public sealed partial class Main : Node3D
 {
     private readonly StartTimes _times = new();
     private readonly Start _start;
+    private readonly Veil? _veil;
     private GameView? _game;
 
     public Main()
     {
         _times.End("engine");
         _start = Session.Take();
+        // The land and the views read only what the city sees, from the first picture on.
+        _veil = Veil.Of(_start.World);
+        _start = _start with { World = _veil?.First ?? _start.World };
         CityLook.Begin(_start.World);
         _times.End("rules");
     }
@@ -85,7 +90,8 @@ public sealed partial class Main : Node3D
             look is { } near ? near with { X = near.X + (start.X / 1000f), Z = near.Z + (start.Z / 1000f) }
             : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : CameraView.Saved(_start.Header.View, land.MapSize) ?? FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
-        AddChild(_game = new GameView(_start, land, camera, lamps, life));
+        AddChild(_game = new GameView(_start, _veil, land, camera, lamps, life));
+        AddChild(new SightView(World, () => _game.Ticks));
         _times.End("city");
         _times.PrintAfterFirstPicture(GetTree());
         if (_start.IsTrip)

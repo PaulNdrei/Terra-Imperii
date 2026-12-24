@@ -45,7 +45,7 @@ One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` wi
 
 ## The paths in the grass
 
-`Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. The paths of all cities are in it, and no screen draws the fog yet. The one that will must also hide the paths that the city never saw.
+`Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. With fog, `Veil` keeps the paths as they were at the last look.
 
 `Sim/Herding` knows only the place of a flock and its wool. `Play/Herding` makes twelve sheep from it: they follow the trail of the shepherd, go through the gate one after another, and keep out of walls, fields and water. No rule reads them and no save has them. `Game/Life/FlockView` draws them. `Pen` has the plan of `art/buildings/sheepfold.py` in numbers: change them together.
 
@@ -65,12 +65,16 @@ One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` wi
 
 A viewer is the number of a city, or of a person on the way to another city. `SightMap` is a component of the viewer. The one of the first city is on the land. The city hears the story of a traveller who comes home, and then the map of that person goes away. So a map on a person always means a story that the city waits for. For #23, `SightMap` and `Sights.Of` work for each citizen, but the map that a citizen keeps needs its own component, or `SightSystem` takes it away.
 
-Four things to know before you draw the fog (#162):
+**The screen has one gate: `Play/Sight/Veil`.** It makes the world of `GameClock.Shown` from the whole one, with only what the first city sees and remembers. All views, panels, sounds and the pointer read `Shown`, so a new view cannot tell a secret by mistake. With absolute vision there is no gate, and it costs nothing.
 
-- With fog, `Sights.Remembered` can list a building that `Sights.Of` calls `Unknown` for a moment, because each city looks once in a second. Ask `Sights.Of` for each building before you draw it.
-- The trees and the piles have no memory. Read live, a felled tree also goes away on remembered land.
-- A remembered farm has no field.
-- An order for a remembered building that is gone gets the answer `Gone`. So the player learns something that nobody saw.
+- A stranger is in `Shown` only while somebody looks, and for two seconds more, while the picture gets pale (`Veil.Linger`).
+- A building of others keeps its form, its site and its field from the last look. It has no goods, no fire and no people.
+- A stranger in sight has no `Resident` and no `Job` while nobody looks at the house. A reader of `Shown` must not expect that a target is there.
+- The trees and the paths also stay as they were. A save keeps only the houses of others, and if each one was ready. So an opened game begins with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller also begins so.
+- `GameClock.Whole` has everything. A save reads it, and so do the page of the relation and its button, because the relation is no secret. They ask `Play/Diplomacy/NeighborNews` for the name, the place, the empty houses and the age of our news, and it tells no secret.
+- An order for a remembered building that is gone gets the answer `Gone`. No button gives such an order today. A future one, such as an attack, needs another answer there.
+
+**The shaders read one picture of the land:** `Play/Sight/SightPicture` paints how well each place is seen and known, before and after the last look, and `Game/Land/SightView` gives it to `World/air.gdshaderinc`. `air_at` lays the fog over each thing. Use `drawn(root)` for a plant or a rock, and `is_out_of_sight` for an animal.
 
 **The mind of a computer city asks `Outlook`,** and never the world, about another city. `Outlook` gives its known buildings, the people whom it believes to live there, and the stores as its last traveller saw them (`StoreNews`). With absolute vision it gives the true world. `OneDoorTests` reads the text of the files of the mind and fails when it finds a usual way to look past `Outlook`. It has a list of these files and of each look at the truth that is right, with its reason. It cannot find each possible way, so a new file of the mind or a new kind of question needs its line there.
 
@@ -80,7 +84,7 @@ Four things to know before you draw the fog (#162):
 - `SharedView` is the agreement of two friends to see what the other one sees. `SightSystem` adds the eyes of the friend. It ends after its time, by the order `EndAgreement`, or when the doors close.
 - What happens at the door of the other city is true, because the messenger stands there. What the own city knows changes only when that person is home.
 
-Not all of the game asks yet: the screen (#162) still knows all, so a new game has absolute vision. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on, for example in a test.
+A new game has a known map with fog of war, because the picture and the mind of the neighbor both follow the fog. A test and `bun run capture` have absolute vision without an option. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on in a test, and `--vision=fog` in the game.
 
 ## Play together
 

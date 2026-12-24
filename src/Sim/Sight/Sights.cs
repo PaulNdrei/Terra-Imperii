@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Sight;
@@ -29,9 +30,9 @@ public static class Sights
     }
 
     /// <summary>
-    /// The same for a thing. A city always sees its own people and buildings. The trees and the rocks are a part of the
-    /// land. A remembered building can be gone: <see cref="Remembered"/> says how it was. People and goods out of sight
-    /// are unknown.
+    /// The same for a thing. A city always knows its own people, buildings and goods. The trees and the rocks are a part of the
+    /// land. A remembered building can be gone: <see cref="Remembered"/> says how it was. People and goods of others
+    /// out of sight are unknown.
     /// </summary>
     public static View Of(World world, int viewer, Entity thing)
     {
@@ -44,7 +45,7 @@ public static class Sights
             return Find(world, viewer, thing) is { } gone && Of(world, viewer, gone.Building.Middle) != View.Seen ? View.Remembered : View.Unknown;
         }
         var isBuilding = world.Has<Building>(thing);
-        if ((isBuilding || world.Has<Citizen>(thing)) && Ownership.Of(world, thing) == viewer)
+        if ((isBuilding || world.Has<Citizen>(thing) || world.Has<Pile>(thing)) && Ownership.Of(world, thing) == viewer)
         {
             return View.Seen;
         }

@@ -1,6 +1,7 @@
 using Terra.Play.Setup;
 using Terra.Play.Words;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -11,13 +12,16 @@ public sealed class GameSetupTests
     private const Civilization Rome = Civilization.Rome;
     private const Civilization Egypt = Civilization.Egypt;
 
+    // The person chose it: a known map with fog of war.
+    private static readonly Vision Usual = new(IsMapKnown: true, HasFog: true);
+
     private static GameSetup New(params Civilization[] offered) => new(offered, _ => "");
 
     [Fact]
     public void A_player_who_chooses_nothing_gets_a_new_land_with_a_neighbor()
     {
-        Assert.Equal(GameChoices.Land(12) with { Neighbor = Rome }, New(Rome).Choose(12, 0));
-        Assert.Equal(GameChoices.Land(12) with { Neighbor = Egypt }, New(Rome, Egypt).Choose(12, 0));
+        Assert.Equal(GameChoices.Land(12) with { Neighbor = Rome, Vision = Usual }, New(Rome).Choose(12, 0));
+        Assert.Equal(GameChoices.Land(12) with { Neighbor = Egypt, Vision = Usual }, New(Rome, Egypt).Choose(12, 0));
     }
 
     [Fact]
@@ -27,10 +31,30 @@ public sealed class GameSetupTests
         (setup[GameSetup.Place], setup[GameSetup.People], setup[GameSetup.Neighbor]) = ("latium", "Egypt", "none");
 
         // The number is only for a new land.
-        Assert.Equal(GameChoices.At("latium") with { People = Egypt }, setup.Choose(12, 3));
+        Assert.Equal(GameChoices.At("latium") with { People = Egypt, Vision = Usual }, setup.Choose(12, 3));
         setup[GameSetup.Neighbor] = "Egypt";
         Assert.Equal(Egypt, setup.Choose(12, 3).Neighbor);
         Assert.Throws<ArgumentException>(() => setup[GameSetup.People] = "Atlantis");
+    }
+
+    [Theory]
+    [InlineData("known", "all", true, false)]
+    [InlineData("known", "fog", true, true)]
+    [InlineData("explore", "all", false, false)]
+    [InlineData("explore", "fog", false, true)]
+    public void The_map_and_the_view_reach_the_game_together(string map, string sight, bool isMapKnown, bool hasFog)
+    {
+        var setup = New(Rome);
+        (setup[GameSetup.Map], setup[GameSetup.Sight]) = (map, sight);
+        Assert.Equal(new Vision(isMapKnown, hasFog), setup.Choose(12, 0).Vision);
+    }
+
+    [Fact]
+    public void Only_a_real_choice_stays_in_the_memory()
+    {
+        var setup = New(Rome);
+        setup[GameSetup.Sight] = "all";
+        Assert.Equal(["all"], setup.Choices.Select(setup.MemoryOf).Where(memory => memory.Length > 0));
     }
 
     [Fact]
@@ -52,7 +76,7 @@ public sealed class GameSetupTests
     public void It_begins_with_the_last_game_and_a_strange_memory_gives_the_first_option()
     {
         var last = new Dictionary<string, string> { [GameSetup.Place] = "naples", [GameSetup.People] = "Atlantis", [GameSetup.Neighbor] = "none" };
-        Assert.Equal(GameChoices.At("naples"), new GameSetup([Rome], key => last[key]).Choose(1, 1));
+        Assert.Equal(GameChoices.At("naples") with { Vision = Usual }, new GameSetup([Rome], key => last.GetValueOrDefault(key, "")).Choose(1, 1));
     }
 
     [Fact]

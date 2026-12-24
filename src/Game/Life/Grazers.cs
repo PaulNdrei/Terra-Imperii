@@ -261,7 +261,7 @@ internal sealed partial class Grazers : Node3D
         // Rabbits are too light to hear. A herd that already runs does not start again.
         if (_kind.Flight is { } flight && _home is { } home && IsCalm)
         {
-            Sounds.PlayAt(flight, _around.OnGround(home));
+            Surroundings.PlayAt(flight, _around.OnGround(home));
         }
         foreach (var animal in _animals)
         {

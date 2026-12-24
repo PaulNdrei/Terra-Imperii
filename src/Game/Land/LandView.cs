@@ -17,7 +17,7 @@ public sealed partial class LandView : Node3D
     private GroundCover? _cover;
     private TrailView? _trails;
     private Outcrops? _outcrops;
-    private ILookup<(int, int), Vector2>? _treesByPlace;
+    private ILookup<(int, int), PlantedTree>? _treesByPlace;
     private Dictionary<int, PlantedTree>? _treesById;
 
     public LandView(SimWorld world)
@@ -41,7 +41,7 @@ public sealed partial class LandView : Node3D
     public float HeightAt(float x, float z) => _relief.HeightAt(x, z);
 
     /// <summary>The height of the ground, or of the water over it.</summary>
-    public float SurfaceAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.DepthAt(x, z), 0);
+    public float SurfaceAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.WaterAt(x, z), 0);
 
     /// <summary>How much the trees in front of a camera hide, for a camera at a place that looks along a way.</summary>
     public float TreesInFront(Vector2 eye, Vector2 way)
@@ -86,22 +86,30 @@ public sealed partial class LandView : Node3D
         (_treesById ??= _trees.ToDictionary(tree => tree.Id)).TryGetValue(id, out var tree) ? tree : null;
 
     /// <summary>A tree stands within this distance of a place.</summary>
-    internal bool TreeNear(Vector2 place, float reach)
+    internal bool TreeNear(Vector2 place, float reach) => TreesNear(place, reach).Any();
+
+    /// <summary>The trees within this distance of a place.</summary>
+    internal IEnumerable<PlantedTree> TreesNear(Vector2 place, float reach)
     {
         static int At(float length) => Mathf.FloorToInt(length / 8);
-        _treesByPlace ??= _trees.Select(tree => new Vector2(tree.X, tree.Z)).ToLookup(tree => (At(tree.X), At(tree.Y)));
+        _treesByPlace ??= _trees.ToLookup(tree => (At(tree.X), At(tree.Z)));
         for (var row = At(place.Y - reach); row <= At(place.Y + reach); row++)
         {
             for (var column = At(place.X - reach); column <= At(place.X + reach); column++)
             {
-                if (_treesByPlace[(column, row)].Any(tree => tree.DistanceSquaredTo(place) < reach * reach))
+                foreach (var tree in _treesByPlace[(column, row)])
                 {
-                    return true;
+                    if (place.DistanceSquaredTo(new(tree.X, tree.Z)) < reach * reach)
+                    {
+                        yield return tree;
+                    }
                 }
             }
         }
-        return false;
     }
+
+    /// <summary>The large rocks of the land around a place: see <see cref="Outcrops.Near"/>.</summary>
+    internal IEnumerable<Transform3D> RocksNear(Vector2 place, float reach) => _outcrops?.Near(place, reach) ?? [];
 
     /// <summary>The trunks and the large rocks in a circle, as an animal meets them.</summary>
     internal IEnumerable<(Vector2 Place, float Radius)> SolidNear(Vector2 place, float reach) =>
@@ -130,7 +138,7 @@ public sealed partial class LandView : Node3D
             material.SetShaderParameter("is_low", true);
             return material;
         }
-        AddChild(_trails = new TrailView(_world, _relief.Land.Columns));
+        AddChild(_trails = new TrailView(_world, _relief.Land.Columns, _relief.Fords));
         TerrainMesh.Build(this, _relief, ground);
         var water = Material("water");
         AddChild(new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
@@ -150,5 +158,6 @@ public sealed partial class LandView : Node3D
         AddChild(new Regrowth(_world, forest, watch, foliage));
         AddChild(_outcrops = new Outcrops(_world, _relief, stone));
         AddChild(new GrassCarpet(_relief, grass));
+        AddChild(new FordStones(_relief, stone));
     }
 }

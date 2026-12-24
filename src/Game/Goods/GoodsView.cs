@@ -26,6 +26,9 @@ internal sealed partial class GoodsView : Node3D
     private readonly List<(Transform3D ToStack, Aabb Room)> _stacks = [];
     private readonly MultiMesh _manyPosts = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Stacks.OnePost() };
     private readonly List<float> _posts = [];
+
+    // What lies on each site, so that it can go away softly when the building is ready.
+    private Dictionary<int, List<(Mesh Mesh, float[] Places)>> _sites = [];
     private readonly Paints _paints;
     private readonly Appearance _near = new(Range);
     private float _shown = 1;
@@ -61,6 +64,8 @@ internal sealed partial class GoodsView : Node3D
         }
         _posts.Clear();
         _stacks.Clear();
+        var before = _sites;
+        _sites = [];
         foreach (var (entity, pile) in _world.All<Pile>())
         {
             var look = GoodLooks.Of(pile.Good, Culture.OfThing(_world, entity));
@@ -74,19 +79,31 @@ internal sealed partial class GoodsView : Node3D
         {
             if (_city.Views.TryGetValue(entity.Id, out var view))
             {
+                var isSite = _world.Has<Site>(entity);
                 var builders = _world.Get<Building>(entity).Builders;
                 foreach (var good in GoodKinds.All.Where(good => stock.Held[good] > 0))
                 {
-                    var shelf = StockPlaces.Of(view.Model.Rooms, builders, good, _world.Has<Site>(entity));
                     var look = GoodLooks.Of(good, builders);
+                    var (first, firstPost) = (_values[look].Count, _posts.Count);
+                    var shelf = StockPlaces.Of(view.Model.Rooms, builders, good, isSite);
                     var amount = Math.Min(stock.Held[good], shelf.Most(look));
                     if (shelf.OnGround)
                     {
                         Remember(look, amount, entity.Id, view.Transform * shelf.Place, shelf.Form);
                     }
                     Put(look, amount, entity.Id, view.Transform * shelf.Place, shelf.Form, shelf.OnGround);
+                    if (isSite)
+                    {
+                        _sites.TryAdd(entity.Id, []);
+                        _sites[entity.Id].Add((_many[look].Mesh, [.. _values[look].Skip(first)]));
+                        _sites[entity.Id].Add((_manyPosts.Mesh, [.. _posts.Skip(firstPost)]));
+                    }
                 }
             }
+        }
+        foreach (var (mesh, places) in before.Where(site => !_world.Has<Site>(new(site.Key)) && _world.Has<Building>(new(site.Key))).SelectMany(site => site.Value).Where(item => item.Places.Length > 0))
+        {
+            AddChild(new UsedGoods(mesh, places, Values, _paints));
         }
         foreach (var (look, values) in _values)
         {
@@ -109,7 +126,7 @@ internal sealed partial class GoodsView : Node3D
         }
         _shown = shown;
         Visible = shown > 0;
-        foreach (var part in GetChildren().OfType<MultiMeshInstance3D>())
+        foreach (var part in GetChildren().OfType<MultiMeshInstance3D>().Where(part => part is not UsedGoods))
         {
             part.MaterialOverride = shown < 1 ? _paints.Fading : _paints.Solid;
             part.SetInstanceShaderParameter("shown", shown);

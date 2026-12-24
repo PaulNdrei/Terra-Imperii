@@ -45,9 +45,9 @@ export interface Item {
 const town = ["--scene=town", "--citizens=100", "--play-for=60"];
 const crossing = ["--scene=crossing", "--bridge=350", "--citizens=16", "--time=16"];
 // The second day, when the sheep eat on the free grass and the shepherd watches them.
-const flock = ["--scene=town", "--citizens=100", "--play-for=715", "--time=16.8"];
+const flock = ["--scene=town", "--citizens=100", "--play-for=718", "--time=16"];
 // The work of the day is over, so people come from the whole town.
-const market = ["--scene=town", "--citizens=100", "--seed=1", "--play-for=368", "--time=16.5"];
+const market = ["--scene=town", "--citizens=100", "--seed=1", "--play-for=400", "--time=16.5"];
 // The night of the first winter.
 const winterNight = ["--play-for=2195"];
 // The plate of the first steps covers the town.
@@ -68,19 +68,25 @@ export const showcase: readonly Item[] = [
         at: 25,
         seconds: 5.5,
         options: crossing,
-        steps: ["view bridge 16 292 20", "until doing:Build 200", "wait 4", "glide bridge 12.5 306 18 8.5"],
+        steps: [
+          "roofs closed",
+          "view bridge 16 292 20",
+          "until doing:Build 200",
+          "wait 4",
+          "glide bridge 12.5 306 18 8.5",
+        ],
       },
       {
         at: 30,
         seconds: 5,
         options: flock,
-        steps: ["wait 1", "view flock 13 58 13", "wait 1", "glide flock 10.5 72 13 6"],
+        steps: ["roofs closed", "wait 6", "view flock 13 52 13", "wait 1", "glide flock 10 66 13 6"],
       },
       {
         at: 34.5,
         seconds: 5,
         options: market,
-        steps: ["view Market 15 0 24", "wait 14", "glide Market 12.5 14 22 6"],
+        steps: ["roofs closed", "view Market 15.5 332 17", "wait 14", "glide Market 12.5 345 18 6"],
       },
       {
         at: 39,
@@ -99,7 +105,7 @@ export const showcase: readonly Item[] = [
         at: 50,
         seconds: 5,
         options: winterNight,
-        steps: ["until together:4 300", "view family 7.5 14 52", "wait 3", "glide family 6 24 56 6"],
+        steps: ["until together:4 300", "view family 7.4 10 62", "wait 1", "glide family 6 22 64 6"],
       },
     ],
     width: 1280,
@@ -162,14 +168,14 @@ export const showcase: readonly Item[] = [
     ...loop,
     name: "family",
     options: winterNight,
-    steps: ["until together:4 300", "view family 6.2 20 56", "wait 11"],
+    steps: ["until together:4 300", "view family 6.1 20 64", "wait 10"],
     video: { seconds: 7, rate: 800, mostKilobytes: 900 },
   },
   {
     ...loop,
     name: "market",
     options: market,
-    steps: ["view Market 13.5 8 24", "wait 21"],
+    steps: ["roofs closed", "view Market 13.5 340 18", "wait 20"],
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
   },
   {
@@ -184,7 +190,7 @@ export const showcase: readonly Item[] = [
     ...loop,
     name: "day",
     options: ["--scene=town", "--citizens=80", "--play-for=900", "--time=5", "--day-length=16"],
-    steps: ["view ground:0,0 56 350 19", "wait 12"],
+    steps: ["roofs closed", "view ground:0,0 56 350 19", "wait 12"],
     video: { seconds: 12, rate: 900, mostKilobytes: 1450 },
   },
   {
@@ -244,8 +250,10 @@ export const showcase: readonly Item[] = [
       "until coming:30 200",
       "speed 1",
       ...noPlate,
-      "view door:Store 13 -40 19",
+      "view door:Store 12 0 18",
       "until messenger:Greet 40",
+      // An achievement can cover the middle for a moment.
+      "wait 5",
       "move messenger",
       "click messenger",
       // Else a ring around the store shows that the mouse is on it.
@@ -294,7 +302,7 @@ export const showcase: readonly Item[] = [
     ...loop,
     name: "flock",
     options: flock,
-    steps: ["wait 1", "view flock 11.5 66 14", "wait 11"],
+    steps: ["roofs closed", "wait 1", "view flock 10.5 60 14", "wait 11"],
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
   },
   {
@@ -320,7 +328,7 @@ export const showcase: readonly Item[] = [
     ...picture,
     name: "people",
     options: [...town, "--time=9.5"],
-    steps: ["wait 14", "view ground:2,2 13 300 13", "wait 3"],
+    steps: ["roofs closed", "wait 24", "view ground:0,-1 14 60 13", "wait 3"],
   },
   {
     ...picture,

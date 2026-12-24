@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Play;
+using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Keys;
 using Terra.Play.Knowledge;
@@ -22,6 +23,7 @@ internal sealed partial class CommandCard : MarblePlate
     private readonly IconStudio _studio;
     private readonly Dictionary<KeyAction, SlotButton> _buttons = [];
     private string _shape = "";
+    private string? _learned;
     private KeyChoice? _shownKeys;
 
     public CommandCard(PlayState play, IconStudio studio)
@@ -43,6 +45,21 @@ internal sealed partial class CommandCard : MarblePlate
     {
     }
 
+    /// <summary>
+    /// Builds the menu and the buttons of a group one time while the game loads, and removes them. The first time takes
+    /// much longer than the next ones, so the player must not wait for it.
+    /// </summary>
+    public void Prepare()
+    {
+        foreach (var part in (Control[])[Menu(), Row(Enum.GetValues<Command>())])
+        {
+            AddChild(part);
+            ResetSize();
+            part.Free();
+        }
+        _buttons.Clear();
+    }
+
     /// <summary>The width beside the panel of the selection. With large letters, the buttons need two rows.</summary>
     public float Room { get; set; } = float.MaxValue;
 
@@ -57,8 +74,14 @@ internal sealed partial class CommandCard : MarblePlate
             // The city can forget the last building of the open page.
             _play.Turn(_play.Page);
         }
+        var learned = BuildMenu.Learned(_play.World);
+        if (learned != _learned && Arguments.Value("capture") is null)
+        {
+            _learned = learned;
+            _studio.Prepare(Enumerable.Range(0, BuildMenu.Pages.Count).SelectMany(page => BuildMenu.PageOf(_play.World, page).Entries).Select(entry => entry.Design));
+        }
         var commands = isMenu ? [] : Commands.Shared(_play.World, _play.Selection.Active(_play.World));
-        var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{(isMenu ? BuildMenu.Learned(_play.World) : "")}|{string.Join(',', commands)}|{Columns}";
+        var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{(isMenu ? learned : "")}|{string.Join(',', commands)}|{Columns}";
         if (shape != _shape || _shownKeys != Texts.Chosen)
         {
             (_shape, _shownKeys) = (shape, Texts.Chosen);

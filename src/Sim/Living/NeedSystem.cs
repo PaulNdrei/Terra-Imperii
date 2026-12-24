@@ -20,9 +20,9 @@ public sealed class NeedSystem : ISystem
     private const int OldAge = 55;
 
     // The changes of one turn.
-    private const int Hunger = 5;
+    internal const int Hunger = 5;
     private const int ChildHunger = 3;
-    private const int Thirst = 8;
+    internal const int Thirst = 8;
     private const int Tiredness = 6;
     private const int SleepInBed = 22;
     private const int SleepOnGround = 11;

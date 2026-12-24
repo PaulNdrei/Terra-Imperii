@@ -79,7 +79,10 @@ public static class Raids
         }
     }
 
-    /// <summary>The healthy people who can go. Nobody takes so many that a small city has no chance.</summary>
+    /// <summary>
+    /// The healthy people who can go. Nobody takes so many that a small city has no chance. This protects the other city, so
+    /// it counts its true people, also through the fog.
+    /// </summary>
     internal static IReadOnlyList<Entity> Party(World world, int city, int victim)
     {
         var most = Math.Min(Math.Min(Adults(world, city).Count() / 4, Adults(world, victim).Count() / 3), MostParty);
@@ -100,7 +103,7 @@ public static class Raids
         }
         var subject = new Entity(known.Raid.Subject);
         // Somebody who made it good in another way does not pay again.
-        if (world.TryGet<Grievance>(subject, out var wrong) && Grievances.IsStanding(world, wrong) && wrong.Talks != Talks.Promised)
+        if (world.TryGet<Grievance>(subject, out var wrong) && Grievances.IsStanding(world, wrong, false) && wrong.Talks != Talks.Promised)
         {
             if (wrong.Cause == GrievanceCause.Building)
             {
@@ -113,7 +116,7 @@ public static class Raids
             else
             {
                 // Their carriers come for it. When the goods are not there, the wrong is open again.
-                var (load, loads) = Market.Price(world, city, victim, wrong);
+                var (load, loads) = Market.Price(world, city, StoreNews.Look(world, city, victim), wrong);
                 world.Set(world.Create(), new Agreement(city, victim, Load.None, load, 1, true, world.Now, 0, 0, loads, subject.Id));
                 world.Set(subject, wrong with { Talks = Talks.Settled, Points = Math.Max(1, wrong.Points / 4), Since = world.Now });
             }

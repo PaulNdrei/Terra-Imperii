@@ -89,7 +89,8 @@ public sealed class LockstepTests
         var before = $"{guest.World.All<SightMap>()[0]}";
         table.Run(60);
         Assert.NotEqual(before, $"{guest.World.All<SightMap>()[0]}");
-        Assert.Equal(2, guest.World.All<SightMap>().Count);
+        // People on the way to the other city keep a story of their own.
+        Assert.Equal(2, guest.World.All<SightMap>().Count(item => !guest.World.Has<Citizen>(item.Entity)));
         Assert.True(Table.CountEqual(table.HostComputer, guest) > 5);
     }
 

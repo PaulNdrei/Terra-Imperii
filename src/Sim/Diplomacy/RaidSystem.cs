@@ -67,8 +67,9 @@ public sealed class RaidSystem : ISystem
             return;
         }
         var time = world.Now - raid.Since;
-        var isOpen = world.TryGet<Grievance>(new(raid.Subject), out var wrong) && Grievances.IsStanding(world, wrong) && wrong.Talks != Talks.Promised;
-        var times = Times(Aim.Apart(Ownership.Middle(world, raid.City), Ownership.Middle(world, raid.Victim)));
+        // Everybody sees the soldiers, so somebody tells them at once that the matter is over. Else they come for nothing.
+        var isOpen = world.TryGet<Grievance>(new(raid.Subject), out var wrong) && Grievances.IsStanding(world, wrong, false) && wrong.Talks != Talks.Promised;
+        var times = Times(Aim.Apart(Ownership.Middle(world, raid.City), Outlook.Middle(world, raid.City, raid.Victim)));
         switch (raid.Stage)
         {
             case RaidStage.Gather or RaidStage.March when !isOpen:
@@ -111,7 +112,7 @@ public sealed class RaidSystem : ISystem
 
     private static void March(World world, Entity entity, Raid raid)
     {
-        var goal = JourneySteps.Center(world, raid.Victim) is { } store ? Reach.Goal(world, store) : Cell.Of(Ownership.Middle(world, raid.Victim));
+        var goal = Outlook.Door(world, raid.City, raid.Victim)?.Building.Entrance ?? Cell.Of(Outlook.Middle(world, raid.City, raid.Victim));
         Send(world, [.. Ownership.All<Duty>(world, raid.City).Select(item => item.Entity)], DutyKind.Advance, goal);
         world.Set(entity, raid with { Stage = RaidStage.March, Since = world.Now });
         Wars.Begin(world, raid.City, raid.Victim);

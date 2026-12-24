@@ -154,12 +154,12 @@ public sealed class NewsTests
     {
         var land = new SmallTown(64).World.All<Land>()[0].Component;
         var everywhere = Enumerable.Repeat(true, 256).ToArray();
-        KnownBuilding Hut(int id) => new(id, 7, new(BuildingType.Hut, 8 * id, 8, 0), true);
+        KnownBuilding Hut(int id) => new(id, 7, new(BuildingType.Hut, 8 * id, 8, 0), true, id);
         var old = SightMap.Of(land).See(everywhere, 100, [Hut(1), Hut(2)]).See(new bool[256], 100, [Hut(1), Hut(2)]);
         var late = SightMap.Of(land).See(everywhere, 900, [Hut(2), Hut(3)]).See(new bool[256], 900, [Hut(2), Hut(3)]);
         // The hut 1 is gone in the later look, and the hut 3 is new.
-        Assert.Equal([2, 3], old.Hear(late, 1_000).Buildings.Select(item => item.Id));
-        Assert.Same(late, late.Hear(old, 1_000));
+        Assert.Equal([2, 3], old.Hear(late, 1_000, Ours).Buildings.Select(item => item.Id));
+        Assert.Same(late, late.Hear(old, 1_000, Ours));
     }
 
     [Fact]
@@ -248,7 +248,7 @@ public sealed class NewsTests
     public void A_loaded_game_goes_on_with_the_same_view_for_each_city_and_traveller()
     {
         var (town, city, _) = Two(Explore);
-        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Stage == Stage.Go && town.World.Has<SightMap>(item.Entity)), 2 * Day);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.Greet, Stage: Stage.Go } && town.World.Has<SightMap>(item.Entity)), 2 * Day);
         town.Run(3);
         var loaded = SaveFile.Read(SaveFile.Write(town.World, new SaveHeader(), []), GameRules.Systems());
         Assert.Equal(town.World.All<SightMap>().Select(item => $"{item}"), loaded.All<SightMap>().Select(item => $"{item}"));

@@ -6,6 +6,8 @@ render_mode depth_draw_never, cull_back;
 
 global uniform vec3 moon_way;
 uniform sampler2D flow_map : repeat_disable, filter_linear;
+// The foam at the stones of the river, from `GroundCover`.
+uniform sampler2D foam_map : repeat_disable, filter_linear;
 uniform sampler2D ripple_map : repeat_enable, filter_linear_mipmap;
 
 // The colors of the place, from `Terra.Play.Maps.WaterLook`.
@@ -60,7 +62,7 @@ float bank_in_mirror(vec3 from, vec3 way) {
 	for (int i = 0; i < 3; i++) {
 		vec2 at = map_place(from.xz + over * reach);
 		vec4 land = textureLod(shape_map, at, 0.0);
-		float trees = wood_at(textureLod(wood_map, at, 0.0).rgb);
+		float trees = wood_at(textureLod(wood_map, at, 0.0));
 		float top = land.g + smoothstep(0.15, 0.7, trees) * 6.5 + (land.r < 0.0 ? 0.5 : 0.0);
 		dark = max(dark, smoothstep(-0.3, 0.9, (top - from.y) - rise * reach) * (1.0 - float(i) * 0.15));
 		reach *= 2.3;
@@ -131,7 +133,7 @@ void fragment() {
 	// Foam at the stones of the river, and on a very low bed.
 	float stir = 0.0;
 	if (living && river > 0.004) {
-		stir = textureLod(wood_map, at, 0.0).a * river;
+		stir = textureLod(foam_map, at, 0.0).r * river;
 	}
 	float rapid = (1.0 - smoothstep(0.25, 0.7, depth)) * (1.0 - beside) * 0.5;
 	float broken = max(stir, rapid);

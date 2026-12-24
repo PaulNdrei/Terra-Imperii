@@ -106,7 +106,15 @@ internal static class SaveSteps
             save.AddField("Terra.Sim.Farming.Plot", "Kept", _ => 0L);
         },
 
-        // 21: soldiers of a neighbor who come, and the words before it. An old city has none.
+        // 21: a known building says who told of it, and how old its claim to the land is.
+        saved =>
+        {
+            const string Known = "Terra.Sim.Sight.KnownBuilding";
+            saved.AddField(Known, "First", building => building["Id"]);
+            saved.AddField(Known, "Told", _ => "Eyes");
+        },
+
+        // 22: soldiers of a neighbor who come, and the words before it. An old city has none.
         saved =>
         {
             const string Weapon = "Terra.Sim.Combat.Weapon";

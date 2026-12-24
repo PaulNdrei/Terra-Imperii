@@ -138,11 +138,16 @@ internal sealed class Relief
     public float DepthAt(float x, float z) => Depth(Mathf.RoundToInt(x / Cell), Mathf.RoundToInt(z / Cell));
 
     /// <summary>The value of the nearest corner, from a list with one value for each corner of the known area.</summary>
-    public float Sample(float[] values, float x, float z)
+    public float Sample(float[] values, float x, float z) => values[Nearest(x, z)];
+
+    /// <summary>The same for a list that has 255 in place of 1.</summary>
+    public float Sample(byte[] values, float x, float z) => values[Nearest(x, z)] / 255f;
+
+    private int Nearest(float x, float z)
     {
         var column = Math.Clamp(Mathf.RoundToInt(x / Cell) + Border, 0, Size - 1);
         var row = Math.Clamp(Mathf.RoundToInt(z / Cell) + Border, 0, Size - 1);
-        return values[(row * Size) + column];
+        return (row * Size) + column;
     }
 
     /// <summary>The distance in metres to the nearest water of the map.</summary>

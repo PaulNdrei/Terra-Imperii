@@ -104,7 +104,7 @@ The rules read a good from its row, and a test names each place that is missing.
 4. `Game/Goods/GoodLooks.cs`: its row, with the form, the pile, the load of a person, the sound and the picture of the buttons. A people can have its own row.
 5. `Game/Goods/StockPlaces.cs`: its forms, and its place in each model that keeps it.
 
-A people whose crop is not grain also needs its own words for the sentences that name grain, such as `about.Farm@Egypt`. `CivilizationKinds.CropWords` lists them, and each missing one is a gap of that people. It also needs its own way to bread. The mill takes only grain (`Sim/Buildings/BuildingKinds.cs`).
+A people whose crop is not grain also needs its own words for the sentences that name grain, such as `about.Farm@Egypt`. `CivilizationKinds.CropWords` lists them, and each missing one is a gap of that people. Its field still looks like grain, because `Game/Farms/FieldView.cs` and `crop.gdshader` have only one form. It also needs its own way to bread. The mill takes only grain (`Sim/Buildings/BuildingKinds.cs`).
 
 ## Add a civilization
 

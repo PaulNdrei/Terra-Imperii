@@ -163,6 +163,15 @@ internal static class GoodMeshes
         }
     }
 
+    /// <summary>For the button: the loaves show their round face, because a basket from the side looks like a plain block there.</summary>
+    public static void FlatLoaves(Sculpt sculpt)
+    {
+        foreach (var (at, turn, lean) in ((Vector3, float, float)[])[(new(0.13f, 0.31f, -0.12f), 1.3f, 1), (new(-0.03f, 0.17f, 0.1f), 0, 0.8f)])
+        {
+            Flatbread(sculpt, new(new Basis(Vector3.Up, 0.6f) * new Basis(Vector3.Right, lean) * new Basis(Vector3.Up, turn), at));
+        }
+    }
+
     // Thin at the rim and a little higher in the middle, with dark places from the heat.
     private static void Flatbread(Sculpt sculpt, Transform3D at)
     {
@@ -175,6 +184,10 @@ internal static class GoodMeshes
             return sculpt.Add(at * ((way * ring.Wide) + new Vector3(0, ring.High, 0)), at.Basis * (high < 2 ? way + (Vector3.Up * high * 0.6f) : Vector3.Up + (way * 0.15f)), isDark ? ring.Paint.Lerp(Baked, 0.55f) : ring.Paint);
         }).ToArray()).ToArray();
         var top = sculpt.Add(at * new Vector3(0, 0.046f, 0), at.Basis.Y, Flat);
+
+        // The bottom has its own points, because its light comes from the other side.
+        var under = Enumerable.Range(0, sides).Select(i => sculpt.Add(sculpt.Points[all[0][i]], -at.Basis.Y, Baked)).ToArray();
+        var middle = sculpt.Add(at.Origin, -at.Basis.Y, Baked.Lightened(0.15f));
         for (var i = 0; i < sides; i++)
         {
             var next = (i + 1) % sides;
@@ -184,6 +197,7 @@ internal static class GoodMeshes
                 sculpt.Face(all[ring - 1][i], all[ring - 1][next], all[ring][next]);
             }
             sculpt.Face(top, all[^1][i], all[^1][next]);
+            sculpt.Face(middle, under[i], under[next]);
         }
     }
 

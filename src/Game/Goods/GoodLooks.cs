@@ -110,7 +110,7 @@ internal static class GoodLooks
 
     private static readonly Dictionary<(Civilization, Good), GoodLook> Own = new()
     {
-        [(Civilization.Egypt, Good.Bread)] = Basket(GoodMeshes.FlatBread),
+        [(Civilization.Egypt, Good.Bread)] = Basket(GoodMeshes.FlatBread, GoodMeshes.FlatLoaves),
     };
 
     /// <summary>The log of a tree, before any people has it. All logs have this size, because the trunks break into them.</summary>
@@ -127,6 +127,6 @@ internal static class GoodLooks
         new(sculpt => GoodMeshes.Sack(sculpt, cloth, content), Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Heap = Heap.Sacks, Photo = photo };
 
     /// <summary>A basket with six units of a food.</summary>
-    private static GoodLook Basket(Action<Sculpt> content) =>
-        new(sculpt => GoodMeshes.Basket(sculpt, content), new(0.68f, 0.43f, 0.68f), new(3, 2, 2), Load.BreadBasket, Sound.BasketDown) { Units = 6 };
+    private static GoodLook Basket(Action<Sculpt> content, Action<Sculpt>? photo = null) =>
+        new(sculpt => GoodMeshes.Basket(sculpt, content), new(0.68f, 0.43f, 0.68f), new(3, 2, 2), Load.BreadBasket, Sound.BasketDown) { Units = 6, Photo = photo };
 }

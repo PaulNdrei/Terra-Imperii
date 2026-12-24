@@ -107,7 +107,7 @@ public sealed class StackTests
 
     /// <summary>A new good fails here until it has its row in GoodLooks and its forms in StockPlaces.</summary>
     [Fact]
-    public void Each_good_has_a_look_a_place_a_load_and_a_sound()
+    public void Each_good_has_a_look_a_place_and_a_load()
     {
         foreach (var good in GoodKinds.All)
         {
@@ -137,6 +137,21 @@ public sealed class StackTests
         GoodMeshes.FlatBread(sculpt);
         Assert.All(sculpt.Points, point => Assert.InRange(new Vector2(point.X, point.Z).Length(), 0, 0.335f));
         Assert.All(sculpt.Points, point => Assert.InRange(point.Y, 0.05f, GoodLooks.Of(Good.Bread, Civilization.Egypt).Size.Y));
+    }
+
+    // The card draws only the front of a face, so an open side shows a hole. A basket can stand with any side to the player.
+    [Fact]
+    public void Each_flat_bread_is_closed_on_all_sides()
+    {
+        foreach (var draw in (Action<Sculpt>[])[GoodMeshes.FlatBread, GoodMeshes.FlatLoaves])
+        {
+            var sculpt = new Sculpt();
+            draw(sculpt);
+            var edges = sculpt.Faces.Chunk(3).SelectMany(face => (int[][])[[face[0], face[1]], [face[1], face[2]], [face[2], face[0]]])
+                .Select(edge => edge.Select(point => sculpt.Points[point].Snapped(0.0001f)).Order(Comparer<Vector3>.Create((a, b) => (a.X, a.Y, a.Z).CompareTo((b.X, b.Y, b.Z)))).ToArray())
+                .CountBy(edge => (edge[0], edge[1]));
+            Assert.All(edges, edge => Assert.Equal(2, edge.Value));
+        }
     }
 
     private static List<Form> Forms(Good good, Civilization people) => [.. StockPlaces.Forms(good).Append(GoodLooks.Of(good, people).Loose).Distinct()];

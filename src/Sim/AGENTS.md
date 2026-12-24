@@ -28,8 +28,10 @@ Two computers with the same seed and the same orders must have the same world. L
 - **With absolute vision, the fog must add nothing to the state.** Then old saves and their hashes stay the same.
 - **A neighbor acts on the player only through a `Journey`:** a real person with words or goods. Its mind changes when that person is home (`Outcomes`).
 - **The mayor starts only what the city can pay.** A site that waited for stone stopped all other work once, and the city froze.
+- **A version of the mayor is a row in `Cities/Mayor.cs`.** An old row never plays in another way, because new versions are measured against it. Give new code a number that leaves the old rows as they were, and compare with `bun run rivals`.
 - **The save reads the fields of each record by itself.** But each new or other name (a record, a field, an enum value) needs a new format: add a step in `Saves/SaveSteps.cs`, and an empty one for a new component or a new good. Then an old game says "newer" and not "damaged". Run the tests, and commit the two new files of the format. Never write again the file of a format that a release has. Another branch can take your number first: after a merge of `main`, put your step last and make your two files again.
 - **The work follows `Work/Supply.cs`.** It says what is low and what is plenty. `Openings` gives the hands, the camps and quarries stop, and the advice reads the same answer. A new workplace needs its line in `Supply.Of`.
+- **Before version 1.0, do no extra work for old saves** (`docs/product.md`). A change may end them, when the game then says that the save is too old.
 - **Kinds are data.** A civilization, a unit, a building and a good are entries in a table. The screen, the texts and the saves need them too: `docs/architecture.md` lists each place.
 - **Ask the people of the city what they build and what it costs:** `Culture.PeopleOf(world, city)`. Never think of a mill when you need flour or bread: ask `FoodChain` or `Maker`.
 - **Make a building of the city with `Culture.Plan`,** and never with `new Building`. Else an Egyptian city builds a Roman house on a site of the wrong size.

@@ -15,7 +15,7 @@ FENCE = [(-1.0, -4.2), (-2.95, -3.95), (-4.05, -2.7), (-4.1, -0.7), (-3.8, 1.0)]
 def build(m):
     b = m.body
     ground.yard(b, [(-3.9, -1.0), (-4.0, -3.7), (-1.0, -4.7), (1.6, -4.5), (3.4, -3.6), (3.6, 1.6), (0.6, 3.1), (-3.0, 2.6)], 0.024)
-    thatch.round_wall(b, 0, 0, R, H, GATE, p.MUD)
+    thatch.round_wall(b, 0, 0, R, H, GATE, p.MUD, windows=(5, 20))
     with b.indoors():
         ground.round_floor(b, 0, 0, R - 0.06, F)
     _door(b)
@@ -76,7 +76,7 @@ def _site(parts):
     ground.wood(one, -0.9, 0.2, 2.2, 4)
     for part, share in ((two, 0.55), (three, 1.0)):
         ground.round_floor(part, 0, 0, R + 0.9, 0.03, p.EARTH, rings=3)
-        thatch.round_wall(part, 0, 0, R, H, GATE, p.MUD, share=share, points=22)
+        thatch.round_wall(part, 0, 0, R, H, GATE, p.MUD, share=share, points=26 if share == 1 else 22, windows=(5, 20) if share == 1 else ())
         ground.terrace(part, [(3.05, -3.5), (4.85, -3.1), (4.95, -1.0), (3.05, -1.0)], 0.36, rows=2, grow=False)
     ground.heaps(two, -0.4, 0.4)
     for s in (-1, 1):

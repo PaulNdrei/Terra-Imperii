@@ -38,7 +38,6 @@ DRY = [rgb(c) for c in ("6E5D47", "63533F", "786650", "6A6146")]  # cut branches
 IVORY = [rgb(c) for c in ("EFE2C2", "E8D8B4", "F4EACF")]
 IVORY_DARK = rgb("CDB68A")
 GOLD = rgb("D9AE4F")
-BRONZE = rgb("B0813F")
 IRON = rgb("5F6266")
 CLAY = [rgb(c) for c in ("B4573D", "A84F37", "C0654A")]
 BLACK_CLAY = [rgb(c) for c in ("4B3D37", "554640")]

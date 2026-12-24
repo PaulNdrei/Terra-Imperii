@@ -102,11 +102,13 @@ def land():
         far, tall = r.uniform(150, 210), r.uniform(26, 50)
         x, y, w = math.cos(a) * far * 1.2, math.sin(a) * far + 10, tall * r.uniform(0.9, 1.5)
         part.lathe(x, y, 0, [(w * 1.9, 0), (w * 1.25, tall * 0.45), (w * 1.0, tall * 0.56), (w * 0.92, tall * 0.94), (w * 0.8, tall)], lambda n, _s: part.pick(CLIFF if n != 0 else LAND + CLIFF, 0.04), sides=11, smooth=False, wobble=0.12)
-    for n, (x, y, tall) in enumerate([(-22.5, 5.6, 5), (-6.4, 21, 5.4), (9.6, 21.5, 5.8), (31.5, 9, 5), (5.8, -4.8, 4.4), (-17.8, -13, 4.8), (17.6, -13.5, 4.6), (-43, 4, 5.4), (30.5, 22, 5.6), (43, -9, 5)]):
-        plants.juniper(part, x, y, 0, tall, tall * 0.42, seed=n + 3)
+    for n, (x, y, tall) in enumerate([(-6.4, 21, 5.4), (9.6, 21.5, 5.8), (5.8, -4.6, 4.2), (-43, 4, 5.4), (30.5, 22, 5.6)]):
+        plants.juniper(part, x, y, 0, tall, tall * 0.5, seed=n + 3)
+    for n, (x, y, tall) in enumerate([(-23.5, 11.5, 3.8), (31.8, 9, 3.8), (-17.4, -12.6, 3.6), (17.8, -12.6, 3.4), (42, -8, 3.8)]):
+        plants.olive(part, x, y, 0, tall, tall * 0.8, seed=n + 2)
     for n, (x, y, tall) in enumerate([(-30.5, -13, 5), (-44, -6, 5.2), (31.5, -15, 4.8), (46, 11, 5.4), (-21.5, 21, 5.2), (13, -19, 4.6)]):
         plants.acacia(part, x, y, 0, tall, tall * 0.62, seed=n + 2)
-    for n, (x, y) in enumerate([(-17, 2.0 + 4), (10.4, 5.2), (-36, 1), (32, -2)]):
+    for n, (x, y) in enumerate([(-21.6, 7.4), (10.4, 5.2), (-36, 1), (32, -2)]):
         plants.euphorbia(part, x, y, 0, 3.6, seed=n + 1)
     for _ in range(170):
         x, y = r.uniform(-50, 50), r.uniform(-24, 24)
@@ -118,7 +120,7 @@ def land():
 
 
 def people():
-    places = [(-26, 0.8), (-19, 1.2), (-12.6, 1.9), (-13.8, 1.3), (-6, 0.7), (-1.5, 2.2), (1.6, 3.4), (0.2, 3.0), (7.4, 1.2), (13, 2.8), (17.8, 2.6), (24.6, 1.4), (28, 2.2), (11, -12.4), (21.6, -12.2), (-9.4, -13), (-1.2, -13.2), (-22.6, -11.6), (-31.4, 5.6)]
+    places = [(-26, 0.8), (-19, 1.2), (-11.0, 3.4), (-20.4, 2.4), (-6, 0.7), (-1.5, 2.2), (1.6, 3.4), (0.2, 3.0), (7.4, 1.2), (13, 2.8), (17.8, 2.6), (24.6, 1.4), (28, 2.2), (11, -12.4), (21.6, -12.2), (-9.4, -13), (-1.2, -13.2), (-22.6, -11.6), (-31.4, 5.6)]
     for i, (x, y) in enumerate(places):
         tools.person(x, y, tunic=p.WOOL[i % len(p.WOOL)])
     for made in bpy.data.materials:
@@ -140,7 +142,7 @@ def street():
     sun = s.objects["Sun"]
     sun.rotation_euler = (math.radians(54), 0, math.radians(-50))
     sun.data.color, sun.data.energy = (1.0, 0.85, 0.66), 3.4
-    tools.camera((0.5, 12.0, 0), 84, side=-10, up=23, lens=40)
+    tools.camera((-1.0, 9.5, 0), 98, side=-8, up=24, lens=40)
     tools.render("aksum/street.png", 1600, 1000)
     bpy.data.objects.remove(s.camera)
     tools.camera((-3.0, 7.0, 2.4), 17, side=-62, up=1.5, lens=22)

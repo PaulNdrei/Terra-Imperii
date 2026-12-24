@@ -8,15 +8,14 @@ WOOD, EDGE, RISE = 0.13, 0.08, 0.13
 UP = WOOD + EDGE + RISE - 0.05  # from the top of the walls to the floor of the roof
 
 
-def flat(part, rooms, corners, z, heads=0.62, out=0.26, open=(), color=None, spouts=(), ceiling=True, slab=0.8):
+def flat(part, rooms, corners, z, heads=0.62, out=0.26, color=None, spouts=(), ceiling=True, slab=0.8):
     """A roof on walls with the height z. rooms are rectangles that fill the outline `corners`.
 
-    open lists the sides that touch a higher wall, so they have no edge. spouts holds (side, place) of the pipes for the rain.
+    spouts holds (side, place) of the pipes for the rain.
     """
     for x0, y0, x1, y1 in rooms if ceiling else ():
         part.face([(x0, y0, z + 0.02), (x0, y1, z + 0.02), (x1, y1, z + 0.02), (x1, y0, z + 0.02)], part.pick(p.BEAM[1]))
-    sides = [i for i in range(len(corners)) if i not in open]
-    for i in sides:
+    for i in range(len(corners)):
         a, b = corners[i], corners[(i + 1) % len(corners)]
         length = math.dist(a, b)
         with part.along(a, b, z):

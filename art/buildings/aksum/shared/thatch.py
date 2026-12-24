@@ -2,6 +2,8 @@
 
 import math
 
+from mathutils import Vector
+
 from . import palette as p
 
 
@@ -49,8 +51,11 @@ def poles(part, x, y, z, r, rise, count=12, eave=0.4, rings=3):
             part.beam(at[0], at[1], 0.045, 0.045, p.ROPE, ends=False)
 
 
-def round_wall(part, x, y, r, h, gate, color, foot=p.GRAY, thick=0.3, points=26, foot_high=0.42, turn=-90.0, inner=p.MUD_PALE, share=1.0, posts=True):
-    """A round wall of mud on a foot of stones. gate is the width of the door, which looks to `turn` (degrees)."""
+def round_wall(part, x, y, r, h, gate, color, foot=p.GRAY, thick=0.3, points=26, foot_high=0.42, turn=-90.0, inner=p.MUD_PALE, share=1.0, posts=True, windows=(), sill=(1.2, 1.68)):
+    """A round wall of mud on a foot of stones. gate is the width of the door, which looks to `turn` (degrees).
+
+    windows holds the numbers of the pieces of the wall with a small window, and sill its low and high edge.
+    """
     half = gate / 2 / r
     start, span = math.radians(turn) + half, math.tau - half * 2
     way = [(math.cos(start + span * i / points), math.sin(start + span * i / points)) for i in range(points + 1)]
@@ -60,15 +65,30 @@ def round_wall(part, x, y, r, h, gate, color, foot=p.GRAY, thick=0.3, points=26,
     def ring(k, level):
         return [(x + a * k, y + b * k, level if level < h else top) for (a, b), top in zip(way, ragged)]
 
-    part.loft([ring(r, z) for z in (0.02, h * 0.5 * share, h)], lambda _r, s: tones[s], closed=False, top=False)
+    levels = [0.02, *(sill if windows else (h * 0.5 * share,)), h]
+
+    def skin(k, color, flip):
+        rows = [ring(k, z) for z in levels]
+        for n in range(len(levels) - 1):
+            for i in range(points):
+                if i in windows and n == 1:
+                    continue
+                quad = [rows[n][i], rows[n][i + 1], rows[n + 1][i + 1], rows[n + 1][i]]
+                sides = [Vector((*way[j], 0)) * flip for j in (i, i + 1, i + 1, i)]
+                part.face(quad[::flip], color(i), sides[::flip])
+
+    skin(r, lambda i: tones[i], 1)
     with part.indoors():
-        part.loft([[*reversed(ring(r - thick, z))] for z in (0.02, h * 0.5 * share, h)], inner, closed=False, top=False)
+        shade = part.pick(inner, 0.02)
+        skin(r - thick, lambda _i: shade, -1)
         out, near = ring(r, h), ring(r - thick, h)
         for i in range(points):
             part.face([out[i], out[i + 1], near[i + 1], near[i]], p.CUT)
         for i, flip in ((0, -1), (points, 1)):
             (a, b), t = way[i], ragged[i]
             part.face([(x + a * r, y + b * r, 0.02), (x + a * (r - thick), y + b * (r - thick), 0.02), (x + a * (r - thick), y + b * (r - thick), t), (x + a * r, y + b * r, t)][::flip], tones[0])
+    for i in windows:
+        _window(part, x, y, r, way[i], way[i + 1], sill, thick, tones[i])
     rows = 2
     for row in range(rows):  # the foot of stones
         a, b = foot_high * row / rows, foot_high * (row + 1) / rows - 0.01
@@ -85,3 +105,23 @@ def round_wall(part, x, y, r, h, gate, color, foot=p.GRAY, thick=0.3, points=26,
     for i in range(3, points - 1, 5) if posts else ():  # the posts show in the mud
         a, b = way[i]
         part.rod((x + a * (r - 0.01), y + b * (r - 0.01), foot_high - 0.05), (x + a * (r - 0.01), y + b * (r - 0.01), ragged[i] - 0.01), 0.075, p.BEAM, sides=5)
+
+
+def _window(part, x, y, r, one, two, sill, thick, color):
+    """The hole of a small window in a round wall, with a frame of sticks and a bar."""
+    (low, high), way = sill, (Vector(one) + Vector(two)).normalized()
+    wide = (Vector(two) - Vector(one)).length * r
+    turn = math.degrees(math.atan2(way.y, way.x)) + 90
+    far = r * (Vector(one) + Vector(two)).length / 2
+    with part.placed(x + way.x * far, y + way.y * far, 0, turn=turn):  # -y looks out
+        a, inner = wide / 2, wide / 2 * (r - thick) / r
+        for s in (-1, 1):
+            side = [(s * a, 0, low), (s * inner, thick, low), (s * inner, thick, high), (s * a, 0, high)]
+            part.face(side[:: 1 if s < 0 else -1], color)
+        part.face([(-a, 0, low), (a, 0, low), (inner, thick, low), (-inner, thick, low)], color)
+        part.face([(-a, 0, high), (-inner, thick, high), (inner, thick, high), (a, 0, high)], color)
+        for z in (low, high):
+            part.box(0, 0.02, z - 0.05, wide + 0.26, 0.2, 0.1, p.BEAM, bevel=0.0, bottom=True)
+        for s in (-1, 0, 1):
+            part.box(s * a, 0.02, low + 0.04, 0.09 if s else 0.055, 0.15 if s else 0.055, high - low - 0.08, p.BEAM, bevel=0.0)
+        part.windows.append((part.frame @ Vector((0, thick * 0.7, (low + high) / 2)), part.frame.to_3x3() @ Vector((0, -1, 0)), wide, high - low))

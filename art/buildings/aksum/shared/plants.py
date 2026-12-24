@@ -10,11 +10,11 @@ def juniper(part, x, y, z=0.0, tall=4.2, wide=1.9, seed=1, sides=8):
     with part.seeded(seed):
         r = part.rng
         part.rod((x, y, z - 0.02), (x, y, z + tall * 0.3), 0.13, p.BARK, sides=6)
-        for k, (size, low, high) in enumerate(((1.0, 0.14, 0.52), (0.76, 0.38, 0.76), (0.46, 0.62, 1.0))):
+        for k, (size, low, high) in enumerate(((1.0, 0.16, 0.6), (0.84, 0.4, 0.82), (0.56, 0.62, 1.0))):
             grow = [r.uniform(0.8, 1.15) for _ in range(sides)]
             tones = [part.pick(p.JUNIPER, 0.06) for _ in range(sides)]
             rings = []
-            for out, up in ((0.6, 0.0), (1.0, 0.16), (0.55, 0.62), (0.08, 1.0)):
+            for out, up in ((0.6, 0.0), (1.0, 0.16), (0.7, 0.62), (0.2, 1.0)):
                 rings.append([(x + math.cos(math.tau * i / sides + k) * wide / 2 * size * out * grow[i], y + math.sin(math.tau * i / sides + k) * wide / 2 * size * out * grow[i], z + tall * (low + (high - low) * up) - (0.12 * grow[i] if out == 1.0 else 0)) for i in range(sides)])
             part.loft(rings, lambda n, s, tones=tones: tuple(v * (0.72, 0.95, 1.08, 1.1)[n] for v in tones[s]), smooth=False, bottom=True)
 

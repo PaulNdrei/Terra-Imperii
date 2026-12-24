@@ -31,8 +31,7 @@ def basket(part, x, y, z, size=0.5, fill=None, stripe=p.RED, lid=False):
     if lid:
         part.lathe(x, y, z + 0.5 * s, [(0.57 * s, 0), (0.42 * s, 0.24 * s), (0.2 * s, 0.5 * s), (0.05 * s, 0.68 * s)], lambda k, _s: tones[k % 3], sides=10, smooth=False)
     else:
-        heap = tuple(v * 1.0 for v in fill) if fill else p.OLD_THATCH[1]
-        part.lathe(x, y, z + 0.44 * s, [(0.5 * s, 0), (0.28 * s, 0.13 * s if fill else 0.004), (0.05 * s, 0.17 * s if fill else 0.008)], heap, sides=10, smooth=False)
+        part.lathe(x, y, z + 0.44 * s, [(0.5 * s, 0), (0.28 * s, 0.13 * s if fill else 0.004), (0.05 * s, 0.17 * s if fill else 0.008)], fill or p.OLD_THATCH[1], sides=10, smooth=False)
 
 
 def sack(part, x, y, z, size=0.6, open_top=None):

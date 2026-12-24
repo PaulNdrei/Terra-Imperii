@@ -59,6 +59,21 @@ public sealed class HabitTests
         }
     }
 
+    [Fact]
+    public void An_animal_that_wants_to_rest_lies_down_and_stays_there()
+    {
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var habit = Make(seed);
+            habit.Begin();
+            for (var i = 0; i < 60 * 12; i++)
+            {
+                habit.Live(Wish.Rest, Step, 0);
+            }
+            Assert.Equal(Act.Rest, habit.Act);
+        }
+    }
+
     [Theory]
     [InlineData(0.2f, Act.Gallop)]
     [InlineData(1.8f, Act.StandUp)]

@@ -103,6 +103,36 @@ public sealed class HerdTests
     }
 
     [Fact]
+    public void A_sheep_that_lies_stays_until_it_stands()
+    {
+        var (herd, pen) = (new Herd(12, 5), new Pen(Matrix3x2.Identity, default, 14, 12));
+        herd.Move(new(40, 40), pen, new UsedGround(), Step);
+        var sheep = herd.Sheep[2];
+        (sheep.MayGo, var at) = (false, sheep.At);
+        for (var i = 0; i < 200; i++)
+        {
+            herd.Move(new(40 + (i * 0.05f), 40), pen, new UsedGround(), Step);
+        }
+        Assert.Equal(at, sheep.At);
+        Assert.True(sheep.Goes);
+        sheep.MayGo = true;
+        herd.Move(new(50, 40), pen, new UsedGround(), Step);
+        Assert.NotEqual(at, sheep.At);
+    }
+
+    [Fact]
+    public void In_the_pen_some_sheep_lie_down()
+    {
+        var (herd, pen, rested) = (new Herd(12, 5), new Pen(Matrix3x2.Identity, default, 14, 12), 0);
+        for (var i = 0; i < 1200; i++)
+        {
+            herd.Move(default, pen, new UsedGround(), Step);
+            rested += herd.Sheep.Count(sheep => sheep.Rests);
+        }
+        Assert.InRange(rested / 1200f, 2, 9);
+    }
+
+    [Fact]
     public void On_the_grass_the_sheep_stand_apart_and_some_eat()
     {
         var (herd, pen) = (new Herd(12, 5), new Pen(Matrix3x2.Identity, default, 14, 12));

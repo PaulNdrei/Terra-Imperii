@@ -23,6 +23,9 @@ public enum Wish
     Go,
     Listen,
     Flee,
+
+    /// <summary>It lies down when nothing else is wanted.</summary>
+    Rest,
 }
 
 /// <summary>The seconds of one turn of an act, and the metres that it covers, or 0 for an act at one place.</summary>
@@ -102,6 +105,9 @@ public sealed class Habit(Func<float> chance, Func<Act, Turn> turn)
         (Wish.Listen, Act.Rest) => null, // it only turns the ears
         (Wish.Listen, _) => Act.Listen,
         (_, Act.Walk or Act.Gallop) => Act.Stand,
+        (Wish.Rest, Act.Eat) => Act.Raise,
+        (Wish.Rest, Act.Rest) => null,
+        (Wish.Rest, _) => Act.LieDown,
         (_, Act.Eat) => _left <= 0 ? Act.Raise : null,
         (_, Act.Rest) => _left <= 0 ? Act.StandUp : null,
         _ => _left <= 0 ? Idle() : null,

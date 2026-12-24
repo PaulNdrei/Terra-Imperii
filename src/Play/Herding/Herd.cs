@@ -22,7 +22,14 @@ public sealed class Sheep
 
     internal float Wait { get; set; }
 
-    internal bool Goes { get; set; }
+    /// <summary>It wants to go to another place.</summary>
+    public bool Goes { get; internal set; }
+
+    /// <summary>It lies down in the yard.</summary>
+    public bool Rests { get; internal set; }
+
+    /// <summary>The picture says it: an animal that lies or eats does not go before it stands.</summary>
+    public bool MayGo { get; set; } = true;
 
     /// <summary>The number of the point on the way of the flock where it goes, or -1.</summary>
     internal int Point { get; set; } = -1;
@@ -35,7 +42,7 @@ public sealed class Sheep
 public sealed class Herd
 {
     // In metres and seconds.
-    private const float Apart = 0.8f;
+    private const float Apart = 1;
     private const float FastestWalk = 4.2f;
     private const float Growth = 3;
     private const float TurnSpeed = 5;
@@ -190,6 +197,11 @@ public sealed class Herd
     {
         var far = Vector2.Distance(sheep.At, goal);
         sheep.Goes = far > (sheep.Goes ? NearEnough : FarEnough);
+        if (!sheep.MayGo)
+        {
+            sheep.Speed = 0;
+            return;
+        }
         var wanted = sheep.Goes ? Math.Clamp(far * 0.9f, 0.5f, FastestWalk) : 0;
         sheep.Speed += Math.Clamp(wanted - sheep.Speed, -Growth * step * 2, Growth * step);
         if (!sheep.Goes)
@@ -272,6 +284,7 @@ public sealed class Herd
         }
         sheep.Wait = Any(4, 12);
         sheep.Eats = Any(0, 1) < (isHome ? 0.35f : 0.75f);
+        sheep.Rests = isHome && !sheep.Eats && Any(0, 1) < 0.7f;
         if (!isHome && Any(0, 1) < 0.4f)
         {
             var place = sheep.Place + (Turned(Vector2.UnitX, Any(0, MathF.Tau)) * Any(0.8f, 1.6f));
@@ -292,8 +305,8 @@ public sealed class Herd
                     continue;
                 }
                 var push = (far < 0.01f ? Vector2.UnitX : way / far) * MathF.Min((Apart - far) / 2, 0.8f * step);
-                _sheep[i].At = isFree(_sheep[i].At + push) ? _sheep[i].At + push : _sheep[i].At;
-                _sheep[j].At = isFree(_sheep[j].At - push) ? _sheep[j].At - push : _sheep[j].At;
+                _sheep[i].At = _sheep[i].MayGo && isFree(_sheep[i].At + push) ? _sheep[i].At + push : _sheep[i].At;
+                _sheep[j].At = _sheep[j].MayGo && isFree(_sheep[j].At - push) ? _sheep[j].At - push : _sheep[j].At;
             }
         }
     }

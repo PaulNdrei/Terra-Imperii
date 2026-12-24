@@ -126,7 +126,7 @@ def _treasure(i):
     x, y, turn, hx, hy = RIGHT
     with i.placed(x, y, F, turn=turn):
         home.mat(i, 0, -0.42, 0, 2.5, 1.1)
-        home.skin(i, -0.72, -0.44, 0.024, 0.95, 0.8, turn=12)
+        home.skin(i, -0.72, -0.44, 0.0135, 0.95, 0.8, turn=12)
         home.cloth(i, 0.05, -0.68, 0.02, 0.44, 0.34, 4)
         home.cloth(i, 0.05, -0.2, 0.02, 0.44, 0.34, 3, (p.BLUE_GREEN, p.COTTON[0], p.OCHRE))
         goods.bowl(i, 0.52, -0.74, 0.02, 0.27, color=p.CREAM, fill=p.JADE)

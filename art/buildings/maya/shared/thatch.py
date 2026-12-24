@@ -111,7 +111,7 @@ class Roof:
     def _knot(self, part):
         """The leaves meet in a knot, and a pot upside down keeps the rain out."""
         z = self.high
-        part.lathe(self.cx, self.cy, z - 0.2, [(0.42, 0), (0.36, 0.14), (0.2, 0.22), (0.18, 0.32)], p.STRAW, sides=9, smooth=False)
+        part.lathe(self.cx, self.cy, z - 0.2, [(0.2, 0), (0.37, 0.1), (0.2, 0.22), (0.18, 0.32)], p.STRAW, sides=9, smooth=False)
         part.lathe(self.cx, self.cy, z + 0.08, [(0.27, 0), (0.24, 0.05), (0.29, 0.2), (0.2, 0.34), (0.08, 0.4)], p.CLAY[1], sides=9, bottom=True)
 
     def frame(self, part, every=2, battens=3, color=None):

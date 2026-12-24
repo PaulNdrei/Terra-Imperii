@@ -18,10 +18,8 @@ DOOR = walls.Hole(0, 1.2, 0, 2.05)
 
 
 def _base(b):
-    ground.tier(b, LOW, 0, 0.3)
-    ground.furniture.ground(b, outline.offset(LOW, 0.02, closed=True), 0.3, color=p.FLOOR, soft=0, rings=4)
-    ground.tier(b, HIGH, 0.3, F)
-    ground.furniture.ground(b, outline.offset(HIGH, 0.02, closed=True), F, color=p.FLOOR, soft=0, rings=3)
+    ground.platform(b, LOW, 0.3)
+    ground.platform(b, HIGH, F, base=0.3, rings=3)
     for y, z in ((CY - R - 1.5, 0.15), (CY - R - 0.82, 0.45)):
         b.box(0, y, 0, 1.7, 0.42, z, p.LIME, bevel=0.03)
 

@@ -74,8 +74,8 @@ def _kitchen(i):
     goods.bowl(i, 0.05, CY + 0.32, F, 0.36, color=p.CLAY[1], fill=p.BURNED[0])
     # Two people grind side by side, and the dough waits in a bowl.
     goods.metate(i, -1.35, CY + 0.0, F)
-    goods.metate(i, -2.1, CY + 0.0, F)
-    goods.bowl(i, -1.72, CY - 0.3, F, 0.32, fill=p.DOUGH)
+    goods.metate(i, -2.23, CY + 0.0, F)
+    goods.bowl(i, -1.79, CY - 0.3, F, 0.3, fill=p.DOUGH)
     goods.pot(i, -0.72, CY + 0.15, F, 0.46, color=p.CLAY[0], fill=p.MAIZE[1])
     # The low table for the food that is ready.
     for x in (-2.0, -0.5):
@@ -92,9 +92,10 @@ def _kitchen(i):
     goods.basket(i, -1.15, CY + HY - 0.48, F, 0.46, fill=p.CHILI)
     goods.jar(i, -1.85, CY + HY - 0.55, F, 0.74)
     goods.jar(i, 2.2, CY - 1.25, F, 0.56, band=p.RED[0])
-    # Chili and maize hang from the beam over the wall at the back.
+    # Maize hangs from a pole that lies on the beams.
+    i.rod((-HX, CY + HY - 0.36, TOP + 0.19), (HX, CY + HY - 0.36, TOP + 0.19), 0.04, p.WOOD, sides=6)
     for k, x in enumerate((-2.0, -1.45, -0.9, 0.35)):
-        goods.braid(i, x, CY + HY - 0.17, TOP, 0.62 + 0.12 * (k % 2))
+        goods.braid(i, x, CY + HY - 0.36, TOP + 0.2, 0.62 + 0.12 * (k % 2))
 
 
 def _shelf(part, x, y, z, n):

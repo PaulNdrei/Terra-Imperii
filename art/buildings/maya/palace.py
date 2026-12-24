@@ -84,8 +84,8 @@ def _court(b):
 
 def _throne(i, flame):
     y = CY + HY - T
-    home.bench(i, 0.0, y - 0.55, F + 0.01, 2.9, 1.05, 0.42)
-    with i.placed(0, y - 1.075, F + 0.01):
+    home.bench(i, 0.0, y - 0.57, F + 0.01, 2.9, 1.05, 0.42)
+    with i.placed(0, y - 1.095, F + 0.01):
         vault.mat(i, -1.3, 1.3, 0.05, 0.19, band=0.05, disc=None)
     home.hanging(i, 0.0, y - 0.05, F + 1.95, 1.9, 0.95, base=p.CREAM)
     walls.pole(i, -1.05, 1.05, y - 0.05, F + 1.96)
@@ -180,6 +180,6 @@ def _scaffold(part):
     for k in range(9):
         x = -HX + 0.5 + (2 * HX - 1.0) * k / 8
         for s in (-1, 1):
-            part.rod((x, CY + s * (HY - 0.3), F + H + 0.02), (x, CY + s * 0.1, F + H + 1.0), 0.05, p.PALE_WOOD, sides=5)
+            part.rod((x, CY + s * (HY - 0.3), F + H + 0.02), (x, CY + s * 0.03, F + H + 1.0), 0.05, p.PALE_WOOD, sides=5)
         part.rod((x, CY - HY + 0.2, F + H + 0.05), (x, CY + HY - 0.2, F + H + 0.05), 0.055, p.WOOD, sides=5)
     part.rod((-HX + 0.3, CY, F + H + 1.02), (HX - 0.3, CY, F + H + 1.02), 0.055, p.WOOD, sides=5)

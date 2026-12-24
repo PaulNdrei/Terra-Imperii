@@ -57,7 +57,7 @@ def pack(part, x, y, z, size=0.55, fill=None, turn=0.0):
         part.lathe(0, 0, 0, [(0.26 * s, 0), (0.36 * s, 0.5 * s), (0.42 * s, 1.0 * s)], p.BASKET, sides=8, smooth=False, top=False)
         part.lathe(0, 0, 0.92 * s, [(0.4 * s, 0), (0.1 * s, 0.14 * s)], lambda *_: fill or p.BASKET[1], sides=8)
         for side in (-1, 1):
-            part.beam((side * 0.2 * s, -0.36 * s, 0.3 * s), (side * 0.16 * s, -0.47 * s, 0.86 * s), 0.05, 0.02, p.RED[0], ends=False)
+            part.beam((side * 0.18 * s, -0.24 * s, 0.3 * s), (side * 0.16 * s, -0.45 * s, 0.86 * s), 0.05, 0.02, p.RED[0], ends=False)
         part.beam((-0.18 * s, -0.47 * s, 0.86 * s), (0.18 * s, -0.47 * s, 0.86 * s), 0.02, 0.08, p.RED[0])
 
 
@@ -132,21 +132,21 @@ def hearth(part, flame, x, y, z, fill=None, size=0.52, pan=True):
     """Three stones hold a round pot over the fire. All Maya homes have this hearth."""
     for i in range(3):
         a = i * math.tau / 3 + 0.5
-        part.lump(x + math.cos(a) * 0.29, y + math.sin(a) * 0.29, z - 0.02, (0.25, 0.25, 0.27), p.DARK_STONE, sides=7, small=True, rough=0.1)
+        part.lump(x + math.cos(a) * 0.29, y + math.sin(a) * 0.29, z - 0.02, (0.31, 0.31, 0.32), p.DARK_STONE, sides=7, small=True, rough=0.1)
     part.lathe(x, y, z, [(0.34, 0.006), (0.1, 0.04)], p.ASH[0], sides=9)
     for i in range(3):
         a = i * math.tau / 3 + 1.55
         part.rod((x + math.cos(a) * 0.62, y + math.sin(a) * 0.62, z + 0.05), (x + math.cos(a) * 0.1, y + math.sin(a) * 0.1, z + 0.06), 0.042, p.BARK, sides=5, end_color=p.EMBER)
     flames(flame, x, y, z + 0.05, 0.12)
     if pan:
-        pot(part, x, y, z + 0.215, size, color=p.CHARCOAL[1], fill=fill)
+        pot(part, x, y, z + 0.19, size, color=p.CHARCOAL[1], fill=fill)
 
 
 def burner(part, x, y, z, size=0.6, lit=True):
     """A stand of clay with a small face, for the smoke of tree resin."""
     s = size
     part.lathe(x, y, z, [(0.3 * s, 0), (0.2 * s, 0.1 * s), (0.18 * s, 0.62 * s), (0.36 * s, 0.82 * s), (0.4 * s, 1.0 * s)], lambda r, _s: p.RED[0] if r == 3 else p.CLAY[2], sides=9, smooth=False, top=False)
-    part.lathe(x, y, z + 0.9 * s, [(0.36 * s, 0), (0.1 * s, 0.06 * s)], p.CHARCOAL, sides=9)
+    part.lathe(x, y, z + 0.9 * s, [(0.385 * s, 0), (0.1 * s, 0.06 * s)], p.CHARCOAL, sides=9)
     for side in (-1, 1):
         part.box(x + side * 0.075 * s, y - 0.185 * s, z + 0.4 * s, 0.06 * s, 0.05 * s, 0.06 * s, p.CREAM, bevel=0.0, bottom=True)
         part.box(x + side * 0.22 * s, y - 0.06 * s, z + 0.34 * s, 0.09 * s, 0.09 * s, 0.14 * s, p.JADE, bevel=0.0, bottom=True)

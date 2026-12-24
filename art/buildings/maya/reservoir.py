@@ -147,7 +147,7 @@ def _gate(b):
 def _around(b):
     y = CY - HY
     ground.yard(b, [(-3.6, y + 0.3), (-4.2, y - 1.4), (-2.2, y - 2.6), (0.6, y - 2.6), (2.4, y - 1.4), (1.8, y + 0.3)], 0.024, soft=1)
-    for x, v, z, size in ((-2.95, y - 0.75, 0.02, 0.82), (-3.45, y - 1.35, 0.02, 0.66), (0.75, y - 0.95, 0.02, 0.74), (0.75, y + 0.85, DAM, 0.62)):
+    for x, v, z, size in ((-3.16, y - 0.7, 0.02, 0.82), (-3.6, y - 1.4, 0.02, 0.66), (0.75, y - 0.95, 0.02, 0.74), (0.75, y + 0.85, DAM, 0.62)):
         goods.jar(b, x, v, z, size, band=p.CREAM if size > 0.7 else p.RED[0])
     home.turkey(b, 1.4, y - 1.3, 0.02, turn=35)
     for k in range(6):
@@ -155,7 +155,7 @@ def _around(b):
     # Reeds stand in the shallow water on the right side.
     for k in range(6):
         plants.grass(b, 4.75 - 0.1 * (k % 3), CY + 1.15 + k * 0.2, 0.7, 0.9, blades=4, color=p.LEAF)
-    for x, v in ((-6.9, 1.9), (-7.2, -3.3), (6.6, -4.6), (-5.3, 3.4)):
+    for x, v in ((-7.6, 1.9), (-7.7, -3.4), (6.9, -5.2), (-6.0, 4.1)):
         plants.agave(b, x, v, 0, 0.62, 9)
 
 

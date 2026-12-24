@@ -56,12 +56,12 @@ def _patio(b):
     goods.metate(b, -2.35, -3.05, 0.02)
     goods.basket(b, -3.1, -3.0, 0.02, 0.44, fill=p.MAIZE)
     goods.bowl(b, -1.8, -3.2, 0.02, 0.3, fill=p.DOUGH)
-    goods.jar(b, 1.35, -0.98, F, 0.72)
-    goods.jar(b, 1.95, -0.92, F, 0.56, band=p.RED[0])
+    goods.jar(b, 1.35, -1.17, F, 0.72)
+    goods.jar(b, 1.98, -1.1, F, 0.56, band=p.RED[0])
     home.hive(b, 3.35, -2.75, 0.02, turn=-24)
     home.turkey(b, 1.5, -3.6, 0.02, turn=50)
-    home.dog(b, -1.35, -0.95, F, turn=65)
-    home.wood_pile(b, -2.75, CY - HY - 0.14, F, length=0.7, across=4, rows=3, turn=90)
+    home.dog(b, -1.35, -1.2, F, turn=65)
+    home.wood_pile(b, -2.75, CY - HY - 0.33, F, length=0.7, across=4, rows=3, turn=90)
 
 
 def _room(i, flame):
@@ -72,7 +72,7 @@ def _room(i, flame):
     goods.bowl(i, 1.25, CY - 0.45, F, 0.3, fill=p.MAIZE[0])
     home.rack(i, 1.55, CY + 1.62, F, 1.25, 1.2, 0.36, 3, _pots)
     goods.basket(i, 0.6, CY + 1.55, F, 0.5, fill=p.SQUASH, small=0.4, count=4)
-    goods.jar(i, 3.25, CY - 0.75, F, 0.6)
+    goods.jar(i, 3.0, CY - 0.72, F, 0.56)
     home.mat(i, 0.0, CY - 0.55, F, 1.5, 0.9)
     goods.tamales(i, 0.0, CY - 0.5, F + 0.02, 0.4)
     # A pole from wall to wall, over the heads, keeps the maize of the year away from the mice.
@@ -96,7 +96,7 @@ def _site(m, roof):
     ground.pegs(one, BASE, every=2)
     ground.stones(one, -1.6, CY - 0.4)
     home.wood_pile(one, 1.3, CY, 0.03, length=2.4, across=6, rows=3, turn=80, radius=0.075)
-    ground.plaster_pit(one, 2.9, CY - 0.9, 0.6)
+    ground.plaster_pit(one, 3.2, CY - 0.9, 0.6)
     ground.rubble(two, BASE, F)
     walls.poles(two, POLES, F * 0.7, F + H, [DOOR, BACK], every=0.4, size=0.05, ties=(0.3, 0.62, 0.95), sides=5)
     ground.plaster_pit(two, 1.6, -3.0, 0.6)

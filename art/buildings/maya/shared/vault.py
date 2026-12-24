@@ -65,13 +65,6 @@ def mat(part, x0, x1, z, h, band=0.12, back=p.CREAM, one=p.DARK_RED, disc=p.JADE
                 _plate(part, [(u + math.cos(n * math.tau / 6) * k, v + math.sin(n * math.tau / 6) * k) for n in range(6)], disc, -0.018)
 
 
-def band(part, x0, x1, z0, z1, color, y=-0.012):
-    count = max(1, round((x1 - x0) / 1.4))
-    for i in range(count):
-        a, b = x0 + (x1 - x0) * i / count, x0 + (x1 - x0) * (i + 1) / count
-        _plate(part, [(a, z0), (b, z0), (b, z1), (a, z1)], color, y)
-
-
 def discs(part, x0, x1, z, r, count, color=p.CREAM, inner=p.JADE, sides=8):
     """A row of round discs of stucco, each with a middle of jade color."""
     for i in range(count):

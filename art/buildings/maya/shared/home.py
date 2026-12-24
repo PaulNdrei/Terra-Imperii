@@ -37,7 +37,7 @@ def bench(part, x, y, z, w, d, h=0.42, spots=True, cushion=p.RED[0], turn=0.0):
         part.box(0, 0.0, h * 0.62, w + 0.06, d + 0.06, h * 0.3, p.RED, bevel=0.0, bottom=True)
         mat(part, 0, 0, h, w - 0.2, d - 0.16, trim=p.JADE)
         if spots:
-            skin(part, w * 0.1, -0.02, h + 0.024, min(1.3, w * 0.55), d * 0.62)
+            skin(part, w * 0.1, -0.02, h + 0.0135, min(1.3, w * 0.55), d * 0.62)
         if cushion:
             part.box(-w * 0.32, d * 0.12, h + 0.02, 0.5, 0.42, 0.13, cushion, bevel=0.05)
 
@@ -93,7 +93,7 @@ def stick(part, x, y, z, turn=0.0, tilt=10.0, length=1.5):
         part.rod((0, 0, 0), (0, 0, 0.21), 0.008, p.CHARCOAL[0], sides=6, radius_b=0.03)
 
 
-def wood_pile(part, x, y, z, length=0.9, across=5, rows=3, turn=0.0, radius=0.065, stakes=True):
+def wood_pile(part, x, y, z, length=0.9, across=5, rows=3, turn=0.0, radius=0.065):
     """Thin firewood in rows. It lies in the direction y, and each row rests on the one below."""
     with part.placed(x, y, z, turn=turn):
         for row in range(rows):

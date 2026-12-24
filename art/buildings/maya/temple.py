@@ -3,6 +3,8 @@
 It is 12 m high, more than any other building. The forest and the city must look small below it.
 """
 
+from kit import furniture
+
 from shared import goods, ground, home, mask, outline, palette as p, vault, walls
 
 CY = 1.5  # the middle of the pyramid
@@ -38,7 +40,7 @@ def _tiers(part, count=STEPS, plain=False):
             inner = _square(half - INSET - 0.05, 0.9)
             part.loft([[(x, y, z + TALL) for x, y in edge], [(x, y, z + TALL) for x, y in inner]], p.LIMESTONE if plain else p.LIME, smooth=False, top=False)
         else:
-            ground.furniture.ground(part, edge, z + TALL, color=p.LIMESTONE if plain else p.FLOOR, soft=0, rings=3)
+            furniture.ground(part, edge, z + TALL, color=p.LIMESTONE if plain else p.FLOOR, soft=0, rings=3)
 
 
 def build(m):
@@ -157,7 +159,7 @@ def _site(parts):
         walls.door_frame(three, DOOR.w, DOOR.high, T)
     for k in range(5):
         x = -HX + 0.4 + (2 * HX - 0.8) * k / 4
-        three.rod((x, HOUSE_Y - HY - 0.2, F + H + 0.06), (x, HOUSE_Y + HY + 0.2, F + H + 0.06), 0.06, p.WOOD, sides=5)
+        three.rod((x, HOUSE_Y - HY - 0.2, F + H + 0.045), (x, HOUSE_Y + HY + 0.2, F + H + 0.045), 0.06, p.WOOD, sides=5)
     ground.stones(three, -4.4, FOOT + 0.7, across=3)
 
 

@@ -1,7 +1,5 @@
 """Yards of earth, white platforms, stairs, and the steps of a Maya building site."""
 
-import math
-
 from kit import furniture
 
 from . import outline, palette as p
@@ -13,10 +11,6 @@ def yard(part, points, z=0.02, color=None, soft=2, stones=False):
     furniture.ground(part, points, z, color=color or p.EARTH, soft=soft)
     if not stones:
         part.faces[start:] = [face for face in part.faces[start:] if not face.loose]
-
-
-def round_yard(part, x, y, rx, ry, z=0.02, color=None, count=12):
-    yard(part, [(x + math.cos(math.tau * i / count) * rx, y + math.sin(math.tau * i / count) * ry) for i in range(count)], z, color)
 
 
 def floor(part, x0, y0, x1, y1, z, color=None, size=1.2):
@@ -48,9 +42,9 @@ def tier(part, points, z0, z1, body=p.LIME, edge=p.RED, foot=None, lean=0.07, li
     return [(x, y) for x, y, _ in rings[-1]]
 
 
-def platform(part, points, z, top=p.FLOOR, rings=4, **style):
-    """A low white platform with a red edge. A smooth white floor lies on it."""
-    line = tier(part, points, 0.0, z, **style)
+def platform(part, points, z, top=p.FLOOR, rings=4, base=0.0, **style):
+    """A low white platform with a red edge. A smooth white floor lies on it. base is the height where it begins."""
+    line = tier(part, points, base, z, **style)
     furniture.ground(part, line, z, color=top, soft=0, rings=rings)
 
 
@@ -82,7 +76,7 @@ def pegs(part, points, every=1):
         part.beam((*a, 0.5), (*b, 0.5), 0.028, 0.028, p.COTTON[0], ends=False)
 
 
-def stones(part, x, y, z=0.03, across=3, rows=2, high=2, size=0.42, color=None):
+def stones(part, x, y, z=0.0, across=3, rows=2, high=2, size=0.42, color=None):
     """Blocks of limestone that wait."""
     for k in range(high):
         for i in range(across - (k > 0)):
@@ -98,11 +92,11 @@ def rubble(part, points, z, color=None):
     for k in range(count):
         (x, y), turn = outline.at(line, around * (k + 0.5) / count)
         with part.placed(x, y, 0, turn=turn):
-            part.box(0, 0.2, 0, around / count - 0.03, 0.4, z * part.rng.uniform(0.86, 1.0), color or p.LIMESTONE, bevel=0.03)
-    furniture.ground(part, outline.offset(points, 0.3, closed=True), z * 0.8, color=p.DARK_STONE, soft=0, rings=3)
+            part.box(0, 0.2, 0, around / count - 0.03, 0.4, z * part.rng.uniform(0.92, 1.0), color or p.LIMESTONE, bevel=0.03)
+    furniture.ground(part, outline.offset(points, 0.3, closed=True), z - 0.012, color=p.DARK_STONE, soft=0, rings=3)
 
 
 def plaster_pit(part, x, y, size=0.75):
     """Wet lime in a ring of earth."""
-    part.lathe(x, y, 0.02, [(size, 0), (size * 0.9, 0.15), (size * 0.76, 0.16), (size * 0.68, 0.05)], p.DARK_EARTH, sides=11, smooth=False, top=False, wobble=0.05)
+    part.lathe(x, y, 0.0, [(size, 0), (size * 0.9, 0.15), (size * 0.76, 0.16), (size * 0.68, 0.05)], p.DARK_EARTH, sides=11, smooth=False, top=False, wobble=0.05)
     part.lathe(x, y, 0.03, [(size * 0.74, 0.07), (size * 0.2, 0.09)], p.BURNED, sides=11)

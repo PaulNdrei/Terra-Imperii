@@ -10,6 +10,7 @@ from shared import goods, ground, home, outline, palette as p, thatch, walls
 X, Y, R = -2.1, 0.5, 2.5  # the middle of the pile and its radius
 HOLE = 0.42
 LOG = 0.085
+STEP = LOG * 1.8  # from one row to the next one
 ROWS = 7
 SHED = (3.55, 1.75)
 SX, SY, H = 1.75, 1.3, 2.45
@@ -31,21 +32,30 @@ def build(m):
 
 
 def _pile(part, rows):
-    """Logs like the spokes of a wheel. Each row lies in the gaps of the row below, so the air can go in."""
+    """Logs like the spokes of a wheel, then a row of logs across them, and so on. The gaps let the air go in."""
     for row in range(rows):
-        count = 26
-        z = LOG + row * LOG * 1.72
+        z = LOG + row * STEP
+        if row % 2:
+            for sides, far in ((9, 2.2), (7, 1.42), (6, 0.8)):
+                for k in range(sides):
+                    a, half = math.tau * (k + 0.25 * row) / sides, far * math.sin(math.pi / sides) * 0.97
+                    middle = far * math.cos(math.pi / sides)
+                    x, y = X + math.cos(a) * middle, Y + math.sin(a) * middle
+                    u, v = -math.sin(a) * half, math.cos(a) * half
+                    part.rod((x - u, y - v, z), (x + u, y + v, z), LOG * part.rng.uniform(1.0, 1.08), p.BARK, sides=5, end_color=p.CUT_WOOD)
+            continue
+        count = 28
         for k in range(count):
-            a = math.tau * (k + 0.5 * (row % 2)) / count
-            far = R - 0.035 * row + part.rng.uniform(-0.09, 0.06)
-            near = HOLE + (0.0 if k % 2 else 0.75)  # near the middle there is no room for all of them
+            a = math.tau * (k + 0.125 * row) / count
+            far = R - 0.03 * row + part.rng.uniform(-0.09, 0.06)
+            near = HOLE + (0.0 if k % 2 else 0.65)  # near the middle there is no room for all of them
             u, v = math.cos(a), math.sin(a)
-            part.rod((X + u * far, Y + v * far, z), (X + u * near, Y + v * near, z), LOG * part.rng.uniform(1.02, 1.15), p.BARK, sides=5, end_color=p.CUT_WOOD, radius_b=LOG * 0.85)
+            part.rod((X + u * far, Y + v * far, z), (X + u * near, Y + v * near, z), LOG * part.rng.uniform(1.02, 1.15), p.BARK, sides=5, end_color=p.CUT_WOOD, radius_b=LOG * 0.95)
 
 
 def _stones(b):
     """Broken limestone, as large as a fist or a head. The stones around the hole are white already."""
-    z = LOG * 2 + (ROWS - 1) * LOG * 1.72 - 0.05
+    z = LOG * 2 + (ROWS - 1) * STEP - 0.05
     b.lathe(X, Y, z, [(R - 0.42, 0), (R - 0.66, 0.1), (1.25, 0.24), (HOLE + 0.32, 0.3), (HOLE + 0.02, 0.26), (HOLE, 0.0)], lambda r, _s: b.pick(p.LIMESTONE if r < 2 else p.BURNED, 0.04), sides=16, smooth=False, wobble=0.05, top=False)
     b.lathe(X, Y, z - 0.6, [(HOLE + 0.02, 0), (0.1, 0.05)], p.EMBER, sides=9)
     for row, (r, up, count, size) in enumerate(((R - 0.45, 0.04, 26, 0.48), (1.72, 0.13, 22, 0.5), (1.4, 0.22, 17, 0.5), (1.06, 0.3, 13, 0.46), (0.72, 0.33, 9, 0.4))):
@@ -53,7 +63,7 @@ def _stones(b):
             a = math.tau * (k + 0.37 * row) / count + b.rng.uniform(-0.07, 0.07)
             s = size * b.rng.uniform(0.78, 1.25)
             b.lump(X + math.cos(a) * r, Y + math.sin(a) * r, z + up - 0.06, (s, s * 0.9, s * 0.72), p.LIMESTONE if row < 2 or (row == 2 and k % 2) else p.BURNED, sides=6, small=True, rough=0.22)
-    goods.flames(b, X, Y, z - 0.35, 0.42)
+    goods.flames(b, X, Y, z - 0.57, 0.5)
 
 
 def _burned(b):
@@ -99,7 +109,7 @@ def _shed(m):
 
 def _work(b):
     # Green wood waits on the left, and stones wait before the pile. A person breaks them with a ball of chert.
-    home.wood_pile(b, 1.05, 2.45, 0.02, length=1.7, across=7, rows=4, turn=85, radius=LOG)
+    home.wood_pile(b, 0.92, 2.58, 0.02, length=1.55, across=7, rows=4, turn=85, radius=LOG)
     for k in range(13):
         a, d = k * 2.4, 0.62 * math.sqrt(k / 13)
         b.lump(-0.35 + math.cos(a) * d, -3.05 + math.sin(a) * d * 0.7, 0.0, (0.36, 0.33, 0.27), p.LIMESTONE, sides=6, small=True)
@@ -109,7 +119,7 @@ def _work(b):
     goods.pack(b, -3.35, -2.35, 0.02, 0.6, fill=p.LIMESTONE[0], turn=30)
     # The stump with the axe.
     b.rod((0.35, 1.05, 0), (0.35, 1.05, 0.42), 0.24, p.BARK, sides=9, end_color=p.CUT_WOOD)
-    home.axe(b, 0.35, 0.72, 0.02, turn=0, tilt=18)
+    home.axe(b, 0.35, 0.64, 0.02, turn=0, tilt=18)
     ground.plaster_pit(b, 0.95, -0.55, 0.62)
 
 
@@ -140,4 +150,4 @@ def _site(m):
                 roof.frame(part, every=2, battens=3, color=p.PALE_WOOD)
                 roof.straw(part, 4, upto=0.5)
     ground.stones(two, 2.4, -2.2, across=4, rows=2)
-    home.wood_pile(three, 1.05, 2.45, 0.03, length=1.7, across=6, rows=3, turn=85, radius=LOG)
+    home.wood_pile(three, 0.92, 2.58, 0.03, length=1.55, across=6, rows=3, turn=85, radius=LOG)

@@ -16,7 +16,7 @@ using Xunit;
 namespace Terra.Sim.Tests.Cities.Planning;
 
 // Our city has a store with two people, and a well. See Neighbors.Two.
-public sealed class PlannerTests
+public sealed class CityPlannerTests
 {
     private static readonly Wish Temple = new(Want.Temple, 90);
     private static readonly Wish Beds = new(Want.Beds, 10);
@@ -31,7 +31,7 @@ public sealed class PlannerTests
     {
         var ways = new Ways();
         var before = town.World.All<PendingOrder>().Count;
-        new Planner(town.World, Ownership.FirstCity, new Mayor("test"), plans, ways, new Woods(ways), new Territory()).Decide();
+        new CityPlanner(town.World, Ownership.FirstCity, new Mayor("test"), plans, ways, new Woods(ways), new Territory()).Decide();
         return [.. town.World.All<PendingOrder>().Skip(before).Select(item => item.Component.Order)];
     }
 

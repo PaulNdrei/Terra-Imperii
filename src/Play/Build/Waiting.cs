@@ -19,7 +19,7 @@ public static class Waiting
     [
         .. orders.Select(order => order switch
         {
-            PlaceBuilding place => new Draft(Culture.Plan(world, place.Type, place.Column, place.Row, place.Turn), new([]), Refusal.None, []),
+            PlaceBuilding place => new Draft(Culture.Plan(world, new(place.Type, place.Builders), place.Column, place.Row, place.Turn), new([]), Refusal.None, []),
             PlaceFarm farm => new Draft(Culture.Plan(world, BuildingType.Farm, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),
             PlaceRoad road => new Draft(Culture.Plan(world, BuildingType.Road, road.Cells[0].C, road.Cells[0].R, 0), road.Cells, Refusal.None, []),
             _ => null,

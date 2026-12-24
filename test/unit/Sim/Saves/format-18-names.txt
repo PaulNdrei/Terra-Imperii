@@ -516,6 +516,7 @@ record Terra.Sim.History.GoodsLog
   Used Thing Terra.Sim.Goods.Amounts
 record Terra.Sim.History.Mark
   At Number
+  Builders Name Terra.Sim.Civilizations.Civilization
   Count Number
   Kind Name Terra.Sim.History.MarkKind
   Type Name Terra.Sim.Buildings.BuildingType
@@ -583,14 +584,18 @@ enum Terra.Sim.Knowledge.Piece
   Crane 10
   DomeOven 13
   FrameSaw 12
+  GreatStoneTemples 23
   Herbs 20
   Millstones 14
   Mortar 7
   None 0
+  PapyrusSheets 24
   Plough 3
   SeedRows 1
+  Shaduf 21
   Sickle 2
   ThreshingFloor 4
+  WalledGarden 22
   WaterWheel 15
   Wedges 6
   Weights 18
@@ -713,6 +718,7 @@ record Terra.Sim.Orders.Perform
   Act Thing Terra.Sim.Actions.Act
   Person Number
 record Terra.Sim.Orders.PlaceBuilding
+  Builders Name Terra.Sim.Civilizations.Civilization
   Column Number
   Row Number
   Turn Number
@@ -731,6 +737,7 @@ record Terra.Sim.Orders.RefusedOrder
 record Terra.Sim.Orders.ReleaseControl
   Person Number
 record Terra.Sim.Orders.Replace
+  Builders Name Terra.Sim.Civilizations.Civilization
   Building Number
   Type Name Terra.Sim.Buildings.BuildingType
 record Terra.Sim.Orders.Send

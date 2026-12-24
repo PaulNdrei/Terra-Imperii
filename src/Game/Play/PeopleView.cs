@@ -150,7 +150,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             var spot = view.Transform * (Swing.Seconds(motion) > 0
                 ? _strokes.At(view, motion, motion == Move.Hammer ? person.Id : NumberOf(person, new(doing.Act.Target)), doing.Act.Target, HeightOf(person.Id), led is { IsAtEyes: true })
-                : Spot(view, person, deed));
+                : Spot(view, person, doing.Act));
             goal = new Vector2(spot.Origin.X, spot.Origin.Z) - place;
             var look = spot.Basis.Z;
             face = new(look.X, look.Z);
@@ -181,7 +181,8 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         }
 
         var isNew = body.Look is null;
-        body.Rise = body.Motion == Move.Sleep && motion != Move.Sleep && led is null ? RiseSeconds : body.Rise - (step * speed);
+        var leavesBed = motion != Move.Sleep || (!isNew && body.Shift.DistanceTo(goal) > 0.01f);
+        body.Rise = body.Motion == Move.Sleep && leavesBed && led is null ? RiseSeconds : body.Rise - (step * speed);
         if (body.Rise > 0)
         {
             (goal, face) = (body.Shift, null);
@@ -200,7 +201,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             var wanted = Mathf.Atan2(way.X, way.Y);
             body.Direction = isNew ? wanted : Mathf.LerpAngle(body.Direction, wanted, 1 - Mathf.Exp(-TurnSpeed * step * Math.Max(1, speed)));
-            if (motion == Move.Sleep && Math.Abs(Mathf.AngleDifference(body.Direction, wanted)) > LiesWithin)
+            if (motion == Move.Sleep && home is not null && Math.Abs(Mathf.AngleDifference(body.Direction, wanted)) > LiesWithin)
             {
                 motion = Move.Idle;
             }
@@ -316,8 +317,9 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         view.Building.Covers(new((int)(at.X / 2), (int)(at.Y / 2)));
 
     // Each worker of a workshop has an own place.
-    private Transform3D Spot(BuildingView view, Entity person, Deed deed)
+    private Transform3D Spot(BuildingView view, Entity person, Act act)
     {
+        var deed = act.Deed;
         if (deed == Deed.Kindle)
         {
             return view.Model.Work(0);
@@ -325,7 +327,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         if (deed == Deed.Learn)
         {
             // The first place is for the teacher.
-            return view.Model.Work(1 + Schools.Pupils(clock.Shown, new(clock.Shown.Get<Doing>(person).Act.Target)).TakeWhile(pupil => pupil != person).Count());
+            return view.Model.Work(1 + Schools.Pupils(clock.Shown, new(act.Target)).TakeWhile(pupil => pupil != person).Count());
         }
         if (deed == Deed.Eat)
         {
@@ -337,7 +339,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             return view.Model.Marker("Store");
         }
-        return view.Model.Work(NumberOf(person, new(clock.Shown.Get<Doing>(person).Act.Target)));
+        return view.Model.Work(NumberOf(person, new(act.Target)));
     }
 
     // The number of a worker between the others of the same place. A person with no job there comes after them.

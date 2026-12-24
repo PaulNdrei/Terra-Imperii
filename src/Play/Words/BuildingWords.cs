@@ -102,9 +102,8 @@ public static class BuildingWords
         string.Join(texts["and"], GoodKinds.All.Where(good => cost[good] > 0).Select(good => texts[$"units.{good}", cost[good]]));
 
     /// <summary>What a workshop makes from what, or null when it makes nothing.</summary>
-    public static string? Recipe(World world, Texts texts, BuildingType type)
+    public static string? Recipe(World world, Texts texts, BuildingKind kind)
     {
-        var kind = BuildingKinds.Of(type);
         if (kind.Recipe is not { } recipe)
         {
             return kind.Gathers == Good.None ? null : texts["recipe.gathers", texts[$"good.{kind.Gathers}"]];

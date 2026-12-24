@@ -2,12 +2,14 @@ using Terra.Measure;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Civilizations;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
@@ -238,5 +240,25 @@ public sealed class SupplyTests
         Assert.InRange(most, 100, 150);
         var waits = Ownership.All<Pile>(world, Ownership.FirstCity).Select(item => world.Now - item.Component.Since).DefaultIfEmpty(0).Max();
         Assert.InRange(waits, 0, Day);
+    }
+
+    // They have no mill and no bakery. The cooks of the market make the food, so they come with the farmers before the wood.
+    [Fact]
+    public void A_people_that_cooks_in_the_market_sends_its_hungry_hands_there()
+    {
+        var town = new SmallTown();
+        MaizePeople.Settle(town);
+        var market = Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Market, 20, 20, 0), true);
+        town.Building(BuildingType.WoodCamp, 40, 40);
+        for (var i = 0; i < 3; i++)
+        {
+            town.Person(30 + i, 30);
+        }
+        Assert.Equal(SupplyLevel.Low, Supply.Of(town.World, Ownership.FirstCity, BuildingType.Market));
+        Assert.Equal(SupplyLevel.Fine, Supply.Of(town.World, Ownership.FirstCity, BuildingType.Mill));
+        town.Order(new ChooseEffort(BuildingType.Market, Effort.More));
+        town.Run(20);
+        Assert.Empty(town.World.All<RefusedOrder>());
+        Assert.Equal(1, Workers(town, market));
     }
 }

@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -71,7 +72,7 @@ internal sealed class Player(bool isGood)
             (BuildingType.Hut, beds < Math.Min(MostPeople, people + 5)),
         ];
         var next = wishes.FirstOrDefault(item => item.IsMissing && !_impossible.Contains(item.Type));
-        var cost = BuildingKinds.Of(next.Type).Cost;
+        var cost = Culture.PeopleOf(world).Of(next.Type).Cost;
         return next.IsMissing && Pantry.Wood(world) >= cost[Sim.Goods.Good.Wood] + Reserve
             && Pantry.Count(world, Ownership.FirstCity, Sim.Goods.Good.Stone) >= cost[Sim.Goods.Good.Stone] ? next.Type : null;
     }
@@ -128,7 +129,7 @@ internal sealed class Player(bool isGood)
                 where land.GroundAt(cell.Center.X, cell.Center.Z) == Ground.Stone && Apart(cell, middle) < 110
                 orderby Apart(cell, middle)
                 let place = new Building(BuildingType.Quarry, cell.C, cell.R, 0)
-                where Placement.Check(world, place) == Refusal.None && ways.CanReach(world, middle, place.Entrance)
+                where Placement.Check(world, place, Ownership.FirstCity) == Refusal.None && ways.CanReach(world, middle, place.Entrance)
                 select place).FirstOrDefault();
     }
 

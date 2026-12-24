@@ -43,13 +43,14 @@ internal sealed class Openings
     }
 
     private readonly World _world;
+    private readonly int _city;
     private readonly Woods _woods;
     private readonly List<Workplace> _all = [];
     private readonly Dictionary<int, bool> _hasWork = [];
 
     public Openings(World world, int city, Woods woods)
     {
-        (_world, _woods) = (world, woods);
+        (_world, _city, _woods) = (world, city, woods);
         var workers = new Dictionary<int, List<Entity>>();
         foreach (var (person, job) in world.All<Job>())
         {
@@ -114,7 +115,7 @@ internal sealed class Openings
         {
             return Rank.FirstOfShort;
         }
-        return place.IsShort && place.Building.Type is (BuildingType.Farm or BuildingType.Mill or BuildingType.Bakery) ? Rank.Food
+        return place.IsShort && Supply.MakesFood(_world, _city, place.Building.Type) ? Rank.Food
             : isFirst ? Rank.FirstHand
             : place.IsShort || place.Effort == Effort.More ? Rank.Wanted
             : Rank.Usual;

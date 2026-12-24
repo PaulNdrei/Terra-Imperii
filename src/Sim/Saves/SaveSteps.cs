@@ -51,7 +51,13 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Citizens.Skills", "Weaving", _ => 0L);
         },
 
-        // 10: the player can choose more or less of a kind of work. In an old city, each choice is normal.
+        // 10: what each city sees. An old city has none of it, so it still sees all.
+        _ => { },
+
+        // 11: a people can refuse a building that it never makes.
+        _ => { },
+
+        // 12: the player can choose more or less of a kind of work. In an old city, each choice is normal.
         _ => { },
     ];
 

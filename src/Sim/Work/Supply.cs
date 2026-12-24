@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -42,9 +43,12 @@ public static class Supply
     {
         BuildingType.WoodCamp => OfWood(world, city),
         BuildingType.Quarry => OfStone(world, city),
-        BuildingType.Farm or BuildingType.Mill or BuildingType.Bakery or BuildingType.Well => OfFood(world, city, type),
+        _ when type == BuildingType.Well || MakesFood(world, city, type) => OfFood(world, city, type),
         _ => SupplyLevel.Fine,
     };
+
+    /// <summary>It is a step between the field and the meal of these people.</summary>
+    public static bool MakesFood(World world, int city, BuildingType type) => Culture.PeopleOf(world, city).FoodChain.Contains(type);
 
     /// <summary>What a city wants to have of wood or stone when each site has its goods, without a choice of the player.</summary>
     public static int Usual(World world, int city, Good good)

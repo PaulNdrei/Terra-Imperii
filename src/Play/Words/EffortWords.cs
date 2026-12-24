@@ -69,7 +69,8 @@ public static class EffortWords
             : texts["state.not-needed"];
     }
 
-    private static bool IsNeeded(World world, Entity workplace) => Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace);
+    /// <summary>The city can use more of this work, and the place can give it.</summary>
+    internal static bool IsNeeded(World world, Entity workplace) => Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace);
 
     // The notice names one camp and counts the others. People go to a camp with trees first, so the empty camps are the
     // ones without trees, as long as the notice counts so many.

@@ -425,6 +425,10 @@ record Terra.Sim.Families.CityLog
   DiedOfHunger Number
   DiedOfThirst Number
   Left Number
+record Terra.Sim.Families.EmptyBeds
+  Arrived Number
+  Next Number
+  Since Number
 record Terra.Sim.Families.Family
   Father Number
   LastBirth Number
@@ -432,9 +436,20 @@ record Terra.Sim.Families.Family
   Partner Number
 record Terra.Sim.Families.Grief
   Since Number
+enum Terra.Sim.Families.GrowthPart
+  Beds
+  Couple
+  Food
+  Mood
+  Wood
 record Terra.Sim.Families.Leaving
   Exit Thing Terra.Sim.Core.Position
   Since Number
+record Terra.Sim.Families.Traveller
+  Came Number
+  Exit Thing Terra.Sim.Core.Position
+  Reason Name Terra.Sim.Families.GrowthPart
+  Stood Number
 record Terra.Sim.Farming.Field
   Cells Thing Terra.Sim.Terrain.CellList
   FirstPlot Number

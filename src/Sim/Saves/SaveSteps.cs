@@ -68,7 +68,10 @@ internal static class SaveSteps
         // 15: what the player chose before the game. An old city does not know it.
         _ => { },
 
-        // 16: the last empty step. The games before it call each unknown name "damaged", so they need a higher number.
+        // 16: a traveller says why nobody comes. An old city waits a season for the first one.
+        _ => { },
+
+        // 17: the last empty step. The games before it call each unknown name "damaged", so they need a higher number.
         _ => { },
     ];
 

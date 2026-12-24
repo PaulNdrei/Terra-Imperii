@@ -50,7 +50,7 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         _logs = paints.Make("res://Falls/trunk_log.gdshader");
         AddChild(new WarmUp(
             Scatter.Make(_forms[TreeShape.Oak].Butt, paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.On),
-            new MeshInstance3D { Mesh = GoodMeshes.Of(Good.Wood), MaterialOverride = _logs }));
+            new MeshInstance3D { Mesh = GoodLooks.Wood.Mesh, MaterialOverride = _logs }));
     }
 
     public override void _Process(double delta)
@@ -193,7 +193,7 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         {
             (at, before, laid) = (world.Get<Position>(old), world.Get<Pile>(old).Amount, world.Has<Laid>(old) ? world.Get<Laid>(old) : null);
         }
-        return ([.. LoosePiles.Units(Good.Wood, before + Fells.Logs(world.Get<Stump>(entity)), at, laid, land.HeightAt).Skip(before)], before > 0);
+        return ([.. LoosePiles.Units(GoodLooks.Wood, before + Fells.Logs(world.Get<Stump>(entity)), at, laid, land.HeightAt).Skip(before)], before > 0);
     }
 
     private void Leaf(FallingTree tree, Vector3 up, float wide)

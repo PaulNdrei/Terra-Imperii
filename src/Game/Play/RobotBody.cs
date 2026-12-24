@@ -28,6 +28,7 @@ internal sealed partial class Robot
     private float _distance;
     private int _watched;
     private int _jumps;
+    private int _heads;
 
     // The seconds of the game. A video is slower than a real clock, so a limit must not count real seconds.
     private double _passed;
@@ -63,8 +64,9 @@ internal sealed partial class Robot
                 await Choose(words[1]);
                 return true;
             case "watch":
-                // From now on, `expect steady` says that the camera behind the body never jumped.
-                _jumps = 0;
+                // From now on, `expect steady` says that the camera behind the body never jumped, and `expect clear` that no
+                // head filled the picture.
+                (_jumps, _heads) = (0, 0);
                 return true;
             default:
                 return false;
@@ -80,6 +82,11 @@ internal sealed partial class Robot
         {
             _jumps++;
             GD.Print($"ROBOT   the camera jumped {step:F2} m, to {_distance:F2} m from the eyes. The body is at {direct.Place}.");
+        }
+        if (direct.IsInHead)
+        {
+            _heads++;
+            GD.Print($"ROBOT   a head filled the picture. The camera is {_distance:F2} m from the eyes.");
         }
     }
 

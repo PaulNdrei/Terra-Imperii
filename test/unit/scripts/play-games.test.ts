@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { playTestOf } from "../../../scripts/lib/play-games.ts";
+import { playedWell, playTestOf, robotArguments } from "../../../scripts/lib/play-games.ts";
 
 test("a line `restart` begins another game", () => {
   const { games } = playTestOf("key B\nrestart\nkey H\nrestart # no step\n");
@@ -13,4 +13,24 @@ test("a script can have options of the game", () => {
     "--size=1280x720",
   ]);
   expect(playTestOf("key B").options).toEqual([]);
+});
+
+test("a robot plays the same game on each computer, so the time of its pictures is fixed", () => {
+  const words = robotArguments({ project: "Game", script: "a.txt", options: ["--menu=1"], isShared: false });
+  const split = words.indexOf("--");
+  expect(words.slice(0, split)).toContain("--fixed-fps");
+  expect(words.slice(split + 1)).toEqual(["--robot=a.txt", "--menu=1", "--steady=1"]);
+});
+
+test("two programs talk to each other in real time", () => {
+  const words = robotArguments({ project: "Game", script: "a.txt", options: [], isShared: true });
+  expect(words).not.toContain("--fixed-fps");
+  expect(words).not.toContain("--steady=1");
+});
+
+test("a game is good only when it ends with no error", () => {
+  expect(playedWell(0, "ROBOT done")).toBe(true);
+  expect(playedWell(1, "ROBOT done")).toBe(false);
+  expect(playedWell(0, "ROBOT expect menu")).toBe(false);
+  expect(playedWell(0, "ERROR: System.Exception\nROBOT done")).toBe(false);
 });

@@ -1,6 +1,7 @@
 # The Godot project
 
 - This project reads the world and sends orders to it. It never changes the world in another way.
+- **A robot game has a steady time.** `play-test` gives `--fixed-fps 30` and `--steady=1`. Then the rules run between the pictures, and each computer plays the same game. The robot shows the land only for a moment after each step, because that saves most of the time. A `shot` still works.
 - Build scenes in C#. A `.tscn` file holds only what the engine needs, because agents merge code better than scenes.
 - Physics is only visual. The rules never read it.
 - **The target is 30 FPS on Intel Arc integrated graphics.** Draw many equal things with `MultiMesh`. A crowd uses animation in the shader, not one skeleton for each person.

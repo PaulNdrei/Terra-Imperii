@@ -142,11 +142,14 @@ internal sealed partial class Robot
     private string Offers() =>
         play.Mode != Mode.Leading ? "" : $"The body at {direct.Place} can {string.Join(", ", direct.Hand.Choices.Select(choice => choice.Act))}. \"{direct.Hand.Why}\"";
 
+    // The things that a click found, so a failed game tells what was in the way.
+    private string Selected() => string.Concat(play.Selection.Items.Take(3).Select(item => $", {Kind.Of(play.World, item).Thing} {item}"));
+
     private void Check(string what)
     {
         if (!IsTrue(what))
         {
-            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}. {Offers()}");
+            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}{Selected()}. {Offers()}");
         }
     }
 

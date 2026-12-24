@@ -33,6 +33,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     // A new game is a new scene with a new robot. It goes on with the steps that are left.
     private static Queue<string>? _left;
 
+    // The shadows and the light need some pictures to settle.
+    private const int FramesOfShot = 12;
+
+    private readonly bool _isSteady = Arguments.Value("steady") is not null;
     private readonly bool _isNext = _left is not null;
     private readonly Queue<string> _steps = _left ??= new(File.ReadAllLines(file).Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0));
     private Vector2 _mouse;
@@ -63,6 +67,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         try
         {
             await Frames(20);
+            GetViewport().Disable3D = _isSteady;
             if (_isNext && _steps.TryPeek(out var first) && first == "reload")
             {
                 // The scene changed before the last robot could wait for it.
@@ -73,6 +78,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             {
                 GD.Print($"ROBOT {step}");
                 await Do(step.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+                await Draw(1);
             }
             GD.Print("ROBOT done");
             Closing.Quit(GetTree());
@@ -82,6 +88,23 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             GD.PrintErr($"ROBOT failed: {error.Message}");
             Closing.Quit(GetTree(), 1);
         }
+    }
+
+    // The land needs most of the time of a computer with no graphics card, and nobody looks at a steady game. So it shows
+    // the land only for a moment after each step. That still finds an error of the drawing.
+    private async Task Draw(int count, string? file = null)
+    {
+        GetViewport().Disable3D = false;
+        if (_isSteady)
+        {
+            await Frames(count);
+        }
+        if (file is not null)
+        {
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            GetViewport().GetTexture().GetImage().SavePng(file);
+        }
+        GetViewport().Disable3D = _isSteady;
     }
 
     private async Task Do(string[] words)
@@ -144,8 +167,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 Tell();
                 break;
             case "shot":
-                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-                GetViewport().GetTexture().GetImage().SavePng(words[1]);
+                await Draw(FramesOfShot, words[1]);
                 break;
             case "expect":
                 await Frames(8);
@@ -233,7 +255,14 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             return MenuButton(text);
         }
         var at = Ground(text);
-        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : 1.2f;
+
+        // A place on the land has no height. A pixel above it shows the land some metres behind it, where a building may not fit.
+        var high = Kinds(text) switch
+        {
+            Thing.Adult => 0.9f,
+            Thing.Tree => 1.5f,
+            _ => text.Split(':')[0] is "ground" or "place" or "theirs" or "their-place" ? 0 : 1.2f,
+        };
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, land.SurfaceAt(at.X, at.Y) + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
     }

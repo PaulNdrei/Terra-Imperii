@@ -8,7 +8,7 @@ key Q
 expect mode:Menu
 expect piece:Bricks
 click part:Wish
-expect wish:Bricks
+expect study:Bricks
 key K
 expect knowledge:0
 key Esc
@@ -16,7 +16,7 @@ key K
 expect piece:Bricks
 click part:PieceArch
 expect piece:Arch
-expect wish:Bricks
+expect study:Bricks
 
 # The panel of a house has the same place as the page, so a click on a house closes the page.
 click Bakery

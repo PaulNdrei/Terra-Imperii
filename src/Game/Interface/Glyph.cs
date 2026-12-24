@@ -56,7 +56,7 @@ internal enum Sign
     /// <summary>A scroll that is half open.</summary>
     Knowledge,
 
-    /// <summary>A star: the player wants it.</summary>
+    /// <summary>A star for a wish: the next one of the people, or the next lesson of the school.</summary>
     Wish,
 }
 
@@ -275,7 +275,7 @@ internal sealed partial class Glyph : Control
                 DrawLine(new(8, 15.5f), new(13, 15.5f), Style.Marble, 1.7f, true);
                 break;
             case Sign.Wish:
-                Fill([.. Enumerable.Range(0, 10).Select(i => new Vector2(12, 12.8f) + (Vector2.FromAngle((-Mathf.Pi / 2) + (i * Mathf.Pi / 5)) * (i % 2 == 0 ? 10 : 4.4f)))]);
+                Fill([.. Enumerable.Range(0, 10).Select(i => new Vector2(12, 12.6f) + (Vector2.FromAngle((i * Mathf.Pi / 5) - (Mathf.Pi / 2)) * (i % 2 == 0 ? 10 : 4.4f)))]);
                 break;
             case Sign.ChangeEffort:
                 Fill(new(7, 3), new(12.5f, 11), new(1.5f, 11));

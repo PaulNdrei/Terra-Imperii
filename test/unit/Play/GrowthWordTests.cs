@@ -54,7 +54,7 @@ public sealed class GrowthWordTests
         town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, 20))));
         lines = GrowthWords.Families(town.World, English);
         Assert.Equal([false, true, true, false], lines.Select(line => line.IsMet));
-        Assert.Equal("Enough wood: 20 logs", lines[2].Text);
+        Assert.Equal("Enough wood to welcome a family: 20 logs", lines[2].Text);
 
         int Pantry() => Growth.Families(town.World)[1].Now;
     }

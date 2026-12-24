@@ -58,7 +58,7 @@ internal sealed partial class Robot
         : parts[0] == "flock" ? parts[1] == "home" ? Sim.Herding.Flocks.IsHome(play.World, play.World.All<Sim.Herding.Flock>()[0].Entity) : play.World.All<Sim.Actions.Doing>().Any(item => item.Component.Act.Deed == Sim.Actions.Deed.Herd)
         : parts[0] != "life" ? null : number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];
 
-    // `knowledge:1` (the page is open), `piece:Bricks` (it shows this one), `wish:Bricks` and `knows:Mortar`.
+    // `knowledge:1` (the page is open), `piece:Bricks` (it shows this one), `study:Bricks` (the school teaches it next) and `knows:Mortar`.
     private bool? Knowledge(string[] parts, int number)
     {
         Piece Named() => Enum.Parse<Piece>(parts[1]);
@@ -67,11 +67,20 @@ internal sealed partial class Robot
         {
             "knowledge" => play.IsKnowledgeOpen == (number != 0),
             "piece" => play.IsKnowledgeOpen && play.Piece == Named(),
-            "wish" => known?.Study == Named(),
+            "study" => known?.Study == Named(),
             "knows" => known?.Knows(Named()) == true,
             _ => null,
         };
     }
+
+    // The plate on the left: `hint:0` (the number of the hint), `wishes:3` (at least so many offers) and `wish:1` (the player follows one).
+    private bool? Plate(string[] parts, int number) => parts[0] switch
+    {
+        "hint" => play.Hints.Current == number,
+        "wishes" => play.Wishes.IsReady && play.Wishes.Offers.Count >= number,
+        "wish" => play.Wishes.Followed is not null == (number != 0),
+        _ => null,
+    };
 
     private Vector2 At(int person) => play.World.Get<Sim.Core.Position>(new(person)) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
 

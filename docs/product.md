@@ -120,9 +120,9 @@ The rules exist, but no screen offers them yet. [A]
 - The start is small: two or three huts and a small farm, enough to survive. [P]
 - A number in the top bar counts everything that the city has, also what people carry. So it changes only when somebody makes, uses or gives something. A site says whether the city lacks its goods, or whether they only need to be carried. [A]
 - Work follows what the city needs. New hands go first to what is short, and food comes before all. When nobody is free, people leave the least useful job. A job from the player stays. [A]
-- A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people carry. A quarry stops at 40 stones and one more for each home. [A]
+- A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people carry. A full store stops them too, but from summer on only when the homes and the sites have their logs. So some logs can lie outside before the winter. A quarry stops at 40 stones and one more for each home. [A]
 - One choice for each kind of work: less, normal or more. More gets its people before the others, but each place keeps one, and hunger goes first. It keeps twice the stock. Less leaves one person in each place and keeps half of what the city keeps to build with, but the homes always get their wood for the winter first. No numbers to set. [A]
-- The game advises another camp only when wood is low, and it never complains about a place whose work nobody needs. [A]
+- The game advises another camp only when wood is low and no camp with trees has free jobs, and it never complains about a place whose work nobody needs. [A]
 
 ## Knowledge
 
@@ -284,6 +284,9 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - Today there are three branches: welfare, families and crafts. A new branch comes with its part of the game, so the page never shows an empty branch. [A]
 - Each achievement is a count with a goal that stays possible for ever, so a mistake never closes a branch. The page always says what is missing, and no text asks the player to hurry. [A]
 - A complete branch wins the city. The game says it once, and the city goes on. [P for the win, A for the rest]
+- After the first goals, a plate offers up to three wishes: two from the people and the nearest achievement of a branch. The player follows one or none. Nothing has a clock, and a closed plate leaves a small button. [A]
+- A wish of the people comes from a real reason of their mood, and the rules must allow the building at a place that helps them. Today these are water, a market, a temple and a more comfortable home. Hungry, cold or ill people have no such wish, because the warnings speak then. [A]
+- When half of the homes that asked have it, the people nearby cheer, petals fall and somebody says thank you. [A]
 - The profile is a file on the computer of the player, with no account and no internet. It keeps the first time and the city of each achievement. It also takes what an opened city already has, so an old save, or the save of a friend, counts too. [A]
 
 ## Performance

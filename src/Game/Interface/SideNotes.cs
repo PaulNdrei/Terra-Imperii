@@ -15,6 +15,7 @@ internal sealed partial class SideNotes : Control
     private const float HintWidth = 270;
     private const float Side = 14;
     private const float Around = 10;
+    private float _pageEnd;
     private const float LeastTop = 62;
 
     private readonly PlayState _play;
@@ -60,6 +61,7 @@ internal sealed partial class SideNotes : Control
     /// <param name="pageEnd">The right end of an open page, or 0.</param>
     public void Refresh(float pageEnd)
     {
+        _pageEnd = pageEnd;
         ShowHint();
         ShowNotices(pageEnd);
         _notices.IsOpen = _play.Mode != Mode.Leading;
@@ -85,7 +87,7 @@ internal sealed partial class SideNotes : Control
                 _play.PausedWords = "paused";
             }
         }
-        PlaceWords(pageEnd);
+        PlaceWords();
     }
 
     /// <summary>Shows some words in the middle for a moment.</summary>
@@ -98,6 +100,9 @@ internal sealed partial class SideNotes : Control
         _fade.TweenInterval(2.2);
         _fade.TweenProperty(_said, "modulate:a", 0f, 0.6f);
         _fade.TweenCallback(Callable.From(() => _said.Text = ""));
+
+        // The next refresh can be some pictures away, and the words must not stand at the place of the last ones until then.
+        PlaceWords();
     }
 
     // The hints come first. After them, the same plate shows the next goal. The plate is new only for a new step, so a
@@ -172,12 +177,12 @@ internal sealed partial class SideNotes : Control
     }
 
     // In the middle when no plate is there. Else beside the page, or below the notices when a page leaves no room there.
-    private void PlaceWords(float pageEnd)
+    private void PlaceWords()
     {
-        var left = Mathf.Max(pageEnd, _hint.IsOpen ? _hint.Position.X + _hint.Size.X : 0) + Around;
+        var left = Mathf.Max(_pageEnd, _hint.IsOpen ? _hint.Position.X + _hint.Size.X : 0) + Around;
         var end = Size.X - Around;
         _said.FitIn(end - left);
-        var beside = WordPlace.Beside(Size.X, _said.Size.X, left, _notices.IsOpen && _notices.Size.X > 0 ? _notices.Position.X - Around : end);
+        var beside = WordPlace.Beside(Size.X, _said.Size.X, left, _notices.IsOpen && _notices.Size.Y > 0 ? _notices.Position.X - Around : end);
         _said.GoTo(new(beside ?? WordPlace.Beside(Size.X, _said.Size.X, left, end) ?? left, beside is null ? Top + _notices.Size.Y : Top));
     }
 }

@@ -69,6 +69,8 @@ jobs:
       - run: xvfb-run -s "-screen 0 1920x1080x24" bun run capture
       # The wood has the most triangles, so this view shows first when the land becomes too heavy.
       - run: xvfb-run -s "-screen 0 1920x1080x24" bun run capture captures/wood.png --seed=3 --view=330,560,8,0,2
+      # In the first map, this view has the most near trees with all their leaves.
+      - run: xvfb-run -s "-screen 0 1920x1080x24" bun run capture captures/near-wood.png --size=1600x900 --view=337,499,22,300,22
       - uses: actions/upload-artifact@v7
         with:
           name: picture

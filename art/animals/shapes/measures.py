@@ -1,0 +1,101 @@
+"""The measures of an animal with four legs, and the places of its bones.
+
+All of them have one skeleton: deer and horses, and also dogs and cats. The back bends in three places and the tail has
+four bones, for the animals that need it. The toe bone moves a hoof or a paw. The numbers below are those of a doe that is 1 high at the withers (the highest point of
+the shoulders). x is to the left side, -y is the front and z is up. `Measures` changes them into another animal.
+"""
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+# name: (parent, place). The names of the legs begin with F (front) or H (hind).
+_CENTER = {
+    "Hips": (None, (0, 0.350, 0.860)),
+    "Loin": ("Hips", (0, 0.190, 0.868)),
+    "Spine": ("Loin", (0, 0.020, 0.865)),
+    "Chest": ("Spine", (0, -0.170, 0.845)),
+    "Neck": ("Chest", (0, -0.435, 0.820)),
+    "NeckTop": ("Neck", (0, -0.590, 1.060)),
+    "Head": ("NeckTop", (0, -0.700, 1.285)),
+    "Jaw": ("Head", (0, -0.735, 1.205)),
+    "Tail": ("Hips", (0, 0.574, 0.905)),
+    "Tail2": ("Tail", (0, 0.604, 0.868)),
+    "Tail3": ("Tail2", (0, 0.622, 0.832)),
+    "Tail4": ("Tail3", (0, 0.634, 0.798)),
+}
+_SIDE = {
+    "Ear": ("Head", (0.036, -0.714, 1.308)),
+    "FShoulder": ("Chest", (0.060, -0.375, 0.920)),
+    "FUpper": ("FShoulder", (0.100, -0.465, 0.690)),
+    "FLower": ("FUpper", (0.092, -0.262, 0.570)),
+    "FCannon": ("FLower", (0.080, -0.285, 0.325)),
+    "FToe": ("FCannon", (0.076, -0.283, 0.090)),
+    "HUpper": ("Hips", (0.075, 0.375, 0.790)),
+    "HLower": ("HUpper", (0.108, 0.235, 0.565)),
+    "HCannon": ("HLower", (0.080, 0.480, 0.375)),
+    "HToe": ("HCannon", (0.078, 0.452, 0.090)),
+}
+ELBOW = 0.570
+_HEAD = np.array(_CENTER["Head"][1])
+_NECK = np.array(_CENTER["Neck"][1])
+
+
+@dataclass
+class Measures:
+    """`height` is in metres. The other numbers compare with a doe of the same height."""
+
+    height: float = 1.08
+    length: float = 1.0  # of the trunk
+    legs: float = 1.0  # the height of the elbow
+    depth: float = 1.0  # of the chest
+    width: float = 1.0
+    haunch: float = 1.0
+    neck: float = 1.0  # its length
+    neck_thick: float = 1.0
+    throat: float = 0.0  # more hair under the neck
+    head: float = 1.0
+    bone: float = 1.0  # the thickness of the legs
+    ear: float = 1.0
+    muzzle: float = 1.0
+    tail: float = 1.0  # its length
+    moved: dict = field(default_factory=dict)  # bones that need another place
+    forms: dict = field(default_factory=dict)  # tables that replace those of `beast.py`, such as "HEAD"
+
+    def place(self, p):
+        """From the numbers of the doe to metres."""
+        x, y, z = p
+        elbow = ELBOW * self.legs
+        z = z * self.legs if z < ELBOW else elbow + (z - ELBOW) * (1 - elbow) / (1 - ELBOW)
+        return np.array((x * self.width, y * self.length, z)) * self.height
+
+    def bones(self):
+        """name: (parent, place in metres). A bone comes after its parent."""
+        result = {}
+
+        def add(name, parent, spot):
+            spot = np.array(self.moved.get(name, spot), float)
+            if name in ("NeckTop", "Head", "Jaw") or name.startswith("Ear"):
+                base = self.place(_NECK)
+                poll = base + (_HEAD - _NECK) * self.neck * self.height
+                if name == "NeckTop":
+                    at = base + (spot - _NECK) * self.neck * self.height
+                else:
+                    at = poll + (spot - _HEAD) * self.head * self.height
+            elif name.startswith("Tail"):
+                start = np.array(_CENTER["Tail"][1])
+                at = self.place(start) + (spot - start) * self.tail * self.height
+            else:
+                at = self.place(spot)
+            result[name] = (parent, at)
+
+        for name, (parent, spot) in _CENTER.items():
+            add(name, parent, spot)
+        for side, sign in (("L", 1), ("R", -1)):
+            for name, (parent, spot) in _SIDE.items():
+                above = parent if parent in _CENTER else parent + side
+                add(name + side, above, np.array(spot) * (sign, 1, 1))
+        return result
+
+
+NAMES = list(Measures().bones())

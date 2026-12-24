@@ -3,6 +3,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -96,6 +97,20 @@ public sealed class PeopleWishTests
         Describe(town);
         Assert.True(wish.IsDone(town.World));
         Assert.Empty(PeopleWishes.Find(town.World));
+    }
+
+    [Theory]
+    [InlineData(BuildingType.Well)]
+    [InlineData(BuildingType.Market)]
+    [InlineData(BuildingType.Temple)]
+    [InlineData(BuildingType.BrickHouse)]
+    public void Another_people_wishes_for_its_own_building(BuildingType type)
+    {
+        var town = Quarter(4);
+        town.World.Set(town.World.All<Land>()[0].Entity, new Culture(Civilization.Egypt));
+        var wish = Assert.Single(PeopleWishes.Find(town.World), item => item.Build == type);
+        Assert.Equal(Civilization.Egypt, wish.Place.Builders);
+        Assert.True(wish.IsPossible(town.World));
     }
 
     [Fact]

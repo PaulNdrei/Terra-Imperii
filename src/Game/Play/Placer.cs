@@ -126,14 +126,15 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         if (next is not null)
         {
             AddChild(_good = new Node3D());
-            Area(_good, next.Cells().Append(next.Entrance), new Color("ffd36b"), 1.12f);
+            Area(_good, next.Cells().Append(next.Entrance), new Color("ffc02e"), 1.12f, 2);
         }
     }
 
-    private void Area(Node3D node, IEnumerable<Cell> cells, Color color, float spread)
+    private void Area(Node3D node, IEnumerable<Cell> cells, Color color, float spread, float weight = 1)
     {
         var paint = new ShaderMaterial { Shader = GD.Load<Shader>("res://Play/area.gdshader") };
         paint.SetShaderParameter("tint", color);
+        paint.SetShaderParameter("weight", weight);
         node.AddChild(new MeshInstance3D { Mesh = Patch.Over(land, [.. cells], 3, spread, 0.16f), MaterialOverride = paint });
     }
 

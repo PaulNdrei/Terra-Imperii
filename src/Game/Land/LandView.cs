@@ -18,6 +18,7 @@ public sealed partial class LandView : Node3D
     private readonly LandTextures _textures;
     private List<PlantedTree> _trees;
     private GroundCover? _cover;
+    private TrailView? _trails;
     private Outcrops? _outcrops;
     private ILookup<(int, int), Vector2>? _treesByPlace;
     private Dictionary<int, PlantedTree>? _treesById;
@@ -102,8 +103,8 @@ public sealed partial class LandView : Node3D
         return false;
     }
 
-    /// <summary>The places with flowers in a circle.</summary>
-    internal IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) => _cover?.FlowersNear(place, reach) ?? [];
+    /// <summary>The places with flowers in a circle, without those that a path took away.</summary>
+    internal IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) => _cover?.FlowersNear(place, reach).Where(flower => _trails?.HasFlowers(flower) ?? true) ?? [];
 
     /// <summary>A material that can use `Land/common.gdshaderinc`, because it has the pictures of the land.</summary>
     internal ShaderMaterial Paint(string shader)
@@ -119,6 +120,13 @@ public sealed partial class LandView : Node3D
         var country = PlantedTrees.OfCountry(_relief);
         ShaderMaterial Material(string name) => Paint($"res://Land/{name}.gdshader");
         var (ground, grass) = (Material("terrain"), Material("grass"));
+        ShaderMaterial Low(string name)
+        {
+            var material = Material(name);
+            material.SetShaderParameter("is_low", true);
+            return material;
+        }
+        AddChild(_trails = new TrailView(_world, _relief.Land.Columns));
         TerrainMesh.Build(this, _relief, ground);
         var water = Material("water");
         AddChild(new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
@@ -126,7 +134,7 @@ public sealed partial class LandView : Node3D
         var watch = new DetailWatch();
         AddChild(watch);
         AddChild(new WarmUp(Scatter.Make(SmallMeshes.Bush(3), changing, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off)));
-        _cover = new GroundCover(_relief, _trees, country, [ground, grass, water], watch, Undergrowth.Shapes(foliage, changing, stone));
+        _cover = new GroundCover(_relief, _trees, country, [ground, grass, water], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")));
         AddChild(_cover);
         var forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, country) { Winter = Winter };
         forest.Changed += () =>

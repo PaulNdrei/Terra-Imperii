@@ -69,6 +69,11 @@ void fragment() {
 	float bare = smoothstep(0.075, 0.15, steep + brush * 0.05) * (1.0 - 0.6 * smoothstep(700.0, 1800.0, far));
 	float stone = smoothstep(0.35, 0.6, ground.g + brush * 0.3);
 	color = mix(color, DRY_EARTH * (0.92 + small.r * 0.16), bare * (0.45 + 0.4 * middle.g));
+	// First the grass is thin and dry, and then a soft path of earth. The sides bend a little.
+	float worn = worn_at(place.xz + (middle.gb - 0.5) * 2.0 + (small.rb - 0.5) * 1.6);
+	float path = smoothstep(0.23, 0.55, worn + brush * 0.16);
+	color = mix(color, DRY, smoothstep(0.04, 0.30, worn + brush * 0.06) * 0.5);
+	color = mix(color, mix(EARTH, DRY_EARTH, 0.45) * (0.90 + small.r * 0.2), path * 0.9);
 	float layer = sin((place.y + middle.r * 6.0 + wide.b * 9.0 + small.g * 0.9) * 2.4);
 	vec3 rock = mix(ROCK, ROCK_DARK, smoothstep(0.0, 0.8, layer) * (0.05 + middle.g * 0.32) * (1.0 - smoothstep(120.0, 380.0, far)) + smoothstep(0.015, 0.11, steep) * 0.25);
 	rock *= 0.92 + small.r * 0.18;
@@ -85,6 +90,7 @@ void fragment() {
 	color = mix(color, vec3(0.20, 0.38, 0.34), smoothstep(0.2, 5.0, dry_depth) * 0.9);
 
 	float white = snow(up.y, place.y, small.r * 0.25 + middle.b * 0.4 + wide.r * 0.35) * (1.0 - smoothstep(0.35, 0.8, forest) * 0.6);
+	white *= 1.0 - path * 0.55;
 	color = mix(color, SNOW, white * (1.0 - smoothstep(-0.65, -0.15, dry_depth + brush * 0.5)) * (1.0 - beach * 0.7));
 
 	color *= 0.955 + 0.09 * smoothstep(0.36, 0.64, small.g * 0.5 + middle.r * 0.5);

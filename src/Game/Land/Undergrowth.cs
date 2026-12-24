@@ -49,10 +49,10 @@ internal static class Undergrowth
         {
             Look(relief, forest, ((across - TilesOutside) * TileSlots) + (i % TileSlots), ((down - TilesOutside) * TileSlots) + (i / TileSlots), found);
         }
-        found.RemoveAll(item => IsCleared(relief, cleared, item.Kind, item.Copy));
         var area = Area(across, down);
         found.AddRange(relief.Stones.Where(stone => area.HasPoint(new(stone.Place.X, stone.Place.Z)))
             .Select(stone => (PlantKind.Stone, new Copy(stone.Place, stone.Turn, Vector3.One * stone.Size, Colors.White, default))));
+        found.RemoveAll(item => IsCleared(relief, cleared, item.Kind, item.Copy));
         return found;
     }
 

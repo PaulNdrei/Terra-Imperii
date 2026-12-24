@@ -58,6 +58,48 @@ public sealed class GrowthWordTests
         int Pantry() => Growth.Families(town.World)[1].Now;
     }
 
+    // The way from the field to the bread has three workplaces, and the first weak one is the reason for the hunger.
+    [Fact]
+    public void The_repair_for_food_names_the_workplace_that_is_missing_and_not_always_the_farm()
+    {
+        var (town, _) = Hamlet(1, 3, (Good.Bread, 1), (Good.Wood, 40));
+        Hire(town.Farm(12, 20, 20), 0);
+        Says("Build a mill", BuildingType.Mill);
+        Hire(town.Building(BuildingType.Mill, 44, 20), 1);
+        Says("Build a bakery", BuildingType.Bakery);
+        var site = town.Site(BuildingType.Bakery, 44, 30);
+        Assert.Equal(site.Id, Says("Finish the bakery", null));
+        town.World.Destroy(site);
+        var bakery = town.Building(BuildingType.Bakery, 44, 40);
+        Assert.Equal(bakery.Id, Says("Give people work in the bakery", null));
+        Hire(bakery, 2);
+
+        // Everybody works, and the first harvest is not in yet. So one more farm would help nobody.
+        Says("The first harvest is still in the field", null);
+        town.World.Set(town.World.All<Land>()[0].Entity, GoodsLog.Empty with { Made = Amounts.Of((Good.Grain, 20)) });
+        Says("Build another farm", BuildingType.Farm);
+
+        // Flour for everybody waits for an oven.
+        town.World.Set(bakery, new Stock(Amounts.Of((Good.Flour, 8))));
+        Says("Build another bakery", BuildingType.Bakery);
+
+        void Hire(Entity place, int person) => town.World.Set(town.World.All<Needs>()[person].Entity, new Job(place.Id, false));
+
+        int Says(string repair, BuildingType? build)
+        {
+            var line = GrowthWords.Families(town.World, English)[1];
+            Assert.EndsWith($". {repair}", line.Text);
+            Assert.Equal(build, line.Help!.Build);
+            return line.Help.Target;
+        }
+    }
+
+    [Fact]
+    public void Each_workplace_of_the_food_of_each_people_has_a_repair() =>
+        Assert.All(
+            from people in Enum.GetValues<Civilization>() from type in PeopleKinds.Of(people).FoodChain from state in "none site empty more".Split(' ') select $"growth.advice.{type}.{state}",
+            key => Assert.True(English.Has(key), key));
+
     // A family of five fills a hut alone. One more hut would not help it.
     [Theory]
     [InlineData(3, "No young couple has a free bed at home. A brick house has one more bed", BuildingType.BrickHouse)]
@@ -127,14 +169,18 @@ public sealed class GrowthWordTests
         town.World.Set(person, new Sim.Cities.Owner(person.Id));
         town.World.Set(person, new Traveller(GrowthPart.Food, SmallTown.At(0, 0), 0));
         Assert.Empty(CityWords.AllNotices(town.World, English));
+        Assert.Equal(("Walks to the store", ""), GrowthWords.Passer(town.World, English, person.Id));
         Assert.Equal(("Looks for a home", "Walks to the store"), (PersonWords.Job(town.World, English, person.Id), PersonWords.Doing(town.World, English, person.Id)));
         town.World.Set(person, new Traveller(GrowthPart.Food, SmallTown.At(0, 0), 0, 0));
         var notice = Assert.Single(CityWords.AllNotices(town.World, English));
         Assert.Equal(("A traveller at the store: “Good land, but little bread.”", person.Id), (notice.Text, notice.Target));
         Assert.True(Kind.Of(town.World, person.Id).IsForeign);
-        Assert.StartsWith("Little food", GrowthWords.Remedy(town.World, English, person.Id));
+        var (words, help) = GrowthWords.Passer(town.World, English, person.Id);
+        Assert.Equal("“Good land, but little bread.”", words);
+        Assert.StartsWith("Little food", help);
         Assert.Equal(0, CityState.Of(town.World).People);
         town.WaitUntil(Traveller.Stands);
+        Assert.Equal(("Goes on to another place", ""), GrowthWords.Passer(town.World, English, person.Id));
         Assert.Equal("Goes on to another place", PersonWords.Doing(town.World, English, person.Id));
         Assert.DoesNotContain(CityWords.AllNotices(town.World, English), item => item.Key == "notice.traveller");
     }
@@ -178,12 +224,16 @@ public sealed class GrowthWordTests
         Assert.Equal($"Well: the city has the {need} stones. Somebody brings them soon", Goals.Words(town.World, English, 0));
         var carrier = town.Person(30, 34);
         town.World.Set(carrier, new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, 2));
+        Assert.Equal("On the way: 2 stones. The city has the rest too", BuildingWords.State(town.World, English, site.Id));
+        Assert.Equal("Well: 2 stones on the way, and the city has the rest too", Goals.Words(town.World, English, 0));
+        town.World.Set(town.Person(31, 34), new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, need));
         Assert.Equal($"On the way: {need} stones", BuildingWords.State(town.World, English, site.Id));
+        Assert.Equal($"Well: {need} stones on the way", Goals.Words(town.World, English, 0));
 
         // The last two stones are in the hands of the carrier, and two sites cannot have the same ones.
         town.World.Set(store, new Stock(Amounts.Of((Good.Stone, need - 2))));
         town.World.Set(carrier, new Hands(Good.Stone, 2, Good.None));
-        Assert.Equal($"Well: {need} stones on the way", Goals.Words(town.World, English, 0));
+        Assert.StartsWith("On the way", BuildingWords.State(town.World, English, site.Id));
         var second = town.Site(BuildingType.Well, 48, 28);
         Assert.Equal($"The site waits for {need} stones", BuildingWords.State(town.World, English, second.Id));
         town.World.Set(store, new Stock(Amounts.Of((Good.Stone, 1))));

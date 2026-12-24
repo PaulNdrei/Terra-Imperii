@@ -1,12 +1,17 @@
 using Terra.Play.Cities;
+using Terra.Play.Diplomacy;
+using Terra.Play.Goods;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
+using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
+using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Work;
@@ -48,11 +53,16 @@ public static class GrowthWords
     /// <summary>The words of a traveller.</summary>
     public static string Says(World world, Texts texts, int person) => texts[$"traveller.{world.Get<Traveller>(new(person)).Reason}"];
 
-    /// <summary>What repairs the reason of the traveller, or that it is good already.</summary>
-    public static string Remedy(World world, Texts texts, int person)
+    /// <summary>
+    /// The panel of a traveller. Only at the store the person says the reason, with its repair below. On the way there
+    /// nobody knows it yet, and after that the city can have repaired it: then the panel says what the person does.
+    /// </summary>
+    public static (string Words, string Help) Passer(World world, Texts texts, int person)
     {
-        var reason = world.Get<Traveller>(new(person)).Reason;
-        return Families(world, texts).First(line => line.Part == reason).Text;
+        var traveller = world.Get<Traveller>(new(person));
+        return traveller.Speaks(world)
+            ? (MessengerWords.Quote(Says(world, texts, person)), Families(world, texts).First(line => line.Part == traveller.Reason).Text)
+            : (PersonWords.Doing(world, texts, person), "");
     }
 
     private static GrowthLine Line(World world, Texts texts, GrowthNeed need, string who)
@@ -66,9 +76,9 @@ public static class GrowthWords
         }
         // A person who suffers shows more than a place: the panel has the reasons.
         var (advice, build, target, people) = Repair(world, texts, need, who == "birth");
-        if (build is { } type && !Culture.PeopleOf(world).Builds(type))
+        if (build is { } type && (!Culture.PeopleOf(world).Builds(type) || KnowledgeRules.Check(world, type, Ownership.FirstCity) != Refusal.None))
         {
-            // These people never make it, so the advice would send the player to look for nothing.
+            // These people never make it, or do not know how. The advice would send the player to look for nothing.
             (advice, build) = ("", null);
         }
         var text = $"{texts[key, now, wanted]}{(advice.Length > 0 ? $". {advice}" : "")}";
@@ -82,7 +92,7 @@ public static class GrowthWords
             case GrowthPart.Couple:
                 return (texts["growth.advice.Couple"], null, 0, []);
             case GrowthPart.Food:
-                return Workplace(world, texts, BuildingType.Farm);
+                return Food(world, texts);
             case GrowthPart.Wood:
                 return RuleNotices.Find(world, NoticeKind.NoTrees) is { Severity: Severity.Warning } empty
                     ? (texts["growth.advice.trees"], BuildingType.WoodCamp, empty.Place, [])
@@ -115,6 +125,26 @@ public static class GrowthWords
         var worst = asked.SelectMany(item => item.Component.Reasons.Items.Where(reason => reason.Value < 0).Select(reason => (item.Entity.Id, Reason: reason)))
             .GroupBy(item => item.Reason.Cause).MinBy(group => group.Sum(item => item.Reason.Value));
         return worst is null ? ("", null, mother, []) : (texts["growth.advice.Mood", texts[new MoodReason(worst.Key, 0).Key]], null, 0, [.. worst.Select(item => item.Id)]);
+    }
+
+    // The weakest workplace between the field and the meal. One more farm is the answer only when all the others work.
+    private static (string, BuildingType?, int, IReadOnlyList<int>) Food(World world, Texts texts)
+    {
+        var people = Culture.PeopleOf(world);
+        var eaters = world.Ours<Needs>().Count;
+
+        // Flour for a day of everybody waits, so the next workplace is too slow, or nobody has it.
+        var slow = people.FoodChain.Reverse().Where(type => GoodKinds.All.Any(good =>
+            good != Good.Water && Needs.FoodIn(good) == 0 && people.Of(type).Recipe?.In[good] > 0 && CityGoods.Count(world)[(int)good].Total >= eaters));
+        var idle = people.FoodChain.Where(type => !world.Ours<Building>().Any(item =>
+            item.Component.Type == type && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count > 0));
+        foreach (var type in slow.Concat(idle))
+        {
+            return Workplace(world, texts, type);
+        }
+        return GoodsLog.Of(world).Made[Good.Grain] == 0
+            ? (texts["growth.advice.harvest"], null, world.Ours<Building>().First(item => item.Component.Type == BuildingType.Farm).Entity.Id, [])
+            : Workplace(world, texts, BuildingType.Farm);
     }
 
     // A workplace that nobody built, that is not ready, that has nobody, or that is too small.

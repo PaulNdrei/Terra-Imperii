@@ -39,13 +39,26 @@ public static class SiteWords
 
     /// <summary>
     /// The end of the key and the goods, for a site that nobody can build yet: <c>site-waits</c> for a real lack,
-    /// <c>site-comes</c> when somebody carries the goods, and <c>site-soon</c> when they lie ready.
+    /// <c>site-comes</c> when somebody carries all of them, <c>site-part</c> for the goods that somebody carries while
+    /// the others lie ready, and <c>site-soon</c> when all lie ready.
     /// </summary>
     public static (string Key, string Goods) Waits(World world, Texts texts, Entity site)
     {
         var lacks = Lacks(world, site, There(world));
-        return lacks.Total > 0 ? ("site-waits", BuildingWords.Price(texts, lacks))
-            : (world.Ours<Errand>().Any(item => item.Component is { Kind: ErrandKind.Haul } errand && errand.To == site.Id) ? "site-comes" : "site-soon",
-                BuildingWords.StillNeeds(world, texts, site));
+        if (lacks.Total > 0)
+        {
+            return ("site-waits", BuildingWords.Price(texts, lacks));
+        }
+        var loads = world.Ours<Errand>().Select(item => item.Component).Where(errand => errand.Kind == ErrandKind.Haul && errand.To == site.Id).ToArray();
+        var (comes, isAll) = (Amounts.Empty, true);
+        foreach (var good in GoodKinds.All)
+        {
+            var room = Storage.Room(world, site, good);
+            var load = Math.Min(room, loads.Where(errand => errand.Good == good).Sum(errand => errand.Amount));
+            isAll &= load == room;
+            comes = load > 0 ? comes.With(good, load) : comes;
+        }
+        return comes.Total == 0 ? ("site-soon", BuildingWords.StillNeeds(world, texts, site))
+            : (isAll ? "site-comes" : "site-part", BuildingWords.Price(texts, comes));
     }
 }

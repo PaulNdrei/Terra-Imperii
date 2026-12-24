@@ -4,6 +4,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.History;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Work;
@@ -27,10 +28,11 @@ public sealed record Traveller(GrowthPart Reason, Position Exit, long Came, long
     public bool Speaks(World world) => Stood >= 0 && world.Now - Stood < Stands;
 }
 
-/// <summary>Beds are free, and nobody comes. It exists only while that is true.</summary>
-/// <param name="Since">The tick when it began. After a traveller it is one season later, so the same words come less often.</param>
+/// <summary>Since when beds are free and nobody comes.</summary>
+/// <param name="Since">The tick when it began, or -1 while no family could come.</param>
 /// <param name="Arrived">The people who had come to the city at that moment.</param>
-public sealed record EmptyBeds(long Since, int Arrived);
+/// <param name="Next">No traveller comes before this tick, so the same words do not come all the time. It stays when the beds fill for a moment.</param>
+public sealed record EmptyBeds(long Since, int Arrived, long Next = 0);
 
 /// <summary>Sends a traveller when beds stay free for a season. Only the first city has a player who listens.</summary>
 public sealed class TravellerSystem(Ways ways) : ISystem
@@ -60,26 +62,29 @@ public sealed class TravellerSystem(Ways ways) : ISystem
     private void Look(World world)
     {
         const int city = Ownership.FirstCity;
-        var known = world.All<EmptyBeds>();
+
+        // On the land, as the other memory of the first city. An entity of its own would move the numbers of all later ones.
+        var keeper = CityHistory.Keeper(world);
+        var isKnown = world.TryGet<EmptyBeds>(keeper, out var empty);
         var needs = Growth.Families(world, city);
         if (!Ownership.HasPeople(world, city) || Relations.IsShunned(world, city) || !needs[0].IsMet)
         {
-            foreach (var (entity, _) in known)
+            if (isKnown && empty!.Since >= 0)
             {
-                world.Destroy(entity);
+                world.Set(keeper, empty with { Since = -1 });
             }
             return;
         }
         var arrived = CityLog.Of(world, city).Arrived;
-        if (known.Count == 0 || known[0].Component.Arrived != arrived)
+        if (!isKnown || empty!.Since < 0 || empty.Arrived != arrived)
         {
-            world.Set(known.Count == 0 ? world.Create() : known[0].Entity, new EmptyBeds(world.Now, arrived));
+            world.Set(keeper, new EmptyBeds(world.Now, arrived, isKnown ? empty!.Next : 0));
             return;
         }
         var missing = needs.FirstOrDefault(need => !need.IsMet);
 
         // Nobody travels in winter, and nobody begins a walk so late that the store sleeps at the end of it.
-        if (world.Now - known[0].Component.Since < Calendar.TicksPerDay || missing.IsMet || Clock.IsWinter(world.Now)
+        if (world.Now - empty.Since < Calendar.TicksPerDay || world.Now < empty.Next || missing.IsMet || Clock.IsWinter(world.Now)
             || Clock.TimeOfDay(world.Now) > Calendar.TicksPerDay / 3 || world.All<Traveller>().Count > 0
             || MigrationSystem.Gate(world, ways, city) is not { } gate)
         {
@@ -93,7 +98,7 @@ public sealed class TravellerSystem(Ways ways) : ISystem
         // The person comes from the same land, so the name and the clothes are those of the city.
         world.Set(person, new Culture(Culture.Of(world, city)));
         world.Set(person, new Traveller(missing.Part, gate.Center, world.Now));
-        world.Set(known[0].Entity, new EmptyBeds(world.Now + Calendar.TicksPerDay, arrived));
+        world.Set(keeper, empty with { Next = world.Now + (2 * Calendar.TicksPerDay) });
     }
 
     /// <summary>The next action of a traveller.</summary>

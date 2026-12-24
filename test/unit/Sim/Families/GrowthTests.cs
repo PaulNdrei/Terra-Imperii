@@ -88,10 +88,37 @@ public sealed class GrowthTests
         Assert.True(town.World.Get<Traveller>(person).Speaks(town.World));
         Keep(town, store, 2_500);
         Assert.False(town.World.Has<Position>(person));
+    }
 
-        // The next one waits for two seasons, so the same words do not come all the time.
-        Assert.Equal(0, CityLog.Of(town.World).Arrived);
-        Assert.True(town.World.All<EmptyBeds>().Single().Component.Since > town.World.Now - Day);
+    // For a moment nobody could come. That starts the season again, but it does not end the rest of two seasons.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_next_traveller_comes_two_seasons_later_at_the_earliest(bool isInterrupted)
+    {
+        var (town, store) = Hamlet(4, 2, (Good.Bread, 80));
+        for (var i = 0; town.World.All<Traveller>().Count == 0; i++)
+        {
+            Assert.True(i < 2 * Day);
+            Keep(town, store, 1, 0);
+        }
+        var (first, came) = (town.World.All<Traveller>()[0].Entity, town.World.Now);
+        if (isInterrupted)
+        {
+            var doors = Shun(town);
+            Keep(town, store, 900, 0);
+            town.World.Destroy(doors);
+        }
+        while (town.World.Now < came + (2 * Day))
+        {
+            Keep(town, store, 100, 0);
+            Assert.DoesNotContain(town.World.All<Traveller>(), item => item.Entity != first);
+        }
+        for (var i = 0; town.World.All<Traveller>().Count == 0; i++)
+        {
+            Assert.True(i < 2 * Day);
+            Keep(town, store, 100, 0);
+        }
     }
 
     // The player had some minutes to repair it while the traveller was on the way.
@@ -145,11 +172,13 @@ public sealed class GrowthTests
         }
     }
 
-    private static void Shun(SmallTown town)
+    private static Entity Shun(SmallTown town)
     {
         var city = town.World.Create();
         town.World.Set(city, new City("Veii", SmallTown.At(5, 5)));
         town.World.Set(town.Settler(5, 5), new Owner(city.Id));
-        town.World.Set(town.World.Create(), new Relation(city.Id, Ownership.FirstCity, RelationReasons.None, Stance.Closed, 0, 0));
+        var doors = town.World.Create();
+        town.World.Set(doors, new Relation(city.Id, Ownership.FirstCity, RelationReasons.None, Stance.Closed, 0, 0));
+        return doors;
     }
 }

@@ -87,7 +87,7 @@ internal abstract partial class MenuLayer
             map.Mine = ColorOf(setup[GameSetup.People]);
             map.Refresh();
             var isFull = map.Room is { } room && room < setup.NeighborCount;
-            foreach (var row in Rows(SetupPart.City))
+            foreach (var row in rows.Except(Rows(SetupPart.Neighbor)))
             {
                 row.Refresh(CityFlag.Ours(map.Mine.ToHtml(false)), !isFull || row.Key != GameSetup.Neighbors ? null
                     : map.Room == 0 ? Texts["setup.neighbors.no-room"] : Texts["setup.neighbors.room", map.Room!.Value]);

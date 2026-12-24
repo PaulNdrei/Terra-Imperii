@@ -194,8 +194,10 @@ enum Terra.Sim.Core.Refusal
   None
   NotFertile
   NotKnown
+  NotMet
   NotOurs
   NotReady
+  NotSeen
   NothingThere
   OutOfBreath
   OutsideTheMap
@@ -714,6 +716,21 @@ record Terra.Sim.Paths.WayNews
 record Terra.Sim.Paths.Waypoint
   At Thing Terra.Sim.Terrain.Cell
   Goal Thing Terra.Sim.Terrain.Cell
+record Terra.Sim.Sight.KnownBuilding
+  Building Thing Terra.Sim.Buildings.Building
+  City Number
+  Id Number
+  IsReady Number
+record Terra.Sim.Sight.SightMap
+  Columns Number
+  Rows Number
+  _buildings List Thing Terra.Sim.Sight.KnownBuilding
+  _parts List Thing Terra.Sim.Sight.SightPart
+record Terra.Sim.Sight.SightPart
+  Looks Numbers
+record Terra.Sim.Sight.Vision
+  HasFog Number
+  IsMapKnown Number
 record Terra.Sim.Terrain.Cell
   C Number
   R Number

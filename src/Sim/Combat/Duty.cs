@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -108,6 +109,10 @@ internal static class Duties
         {
             return Refusal.Gone;
         }
+        if (Sights.IsHidden(world, Ownership.Of(world, person), order.Target))
+        {
+            return Refusal.NotSeen;
+        }
         // Nobody fights a wall: no rule says yet what a weapon does to it.
         return order.Kind == DutyKind.Attack ? Targets.Check(world, person, target)
             : target != person && (world.Has<Citizen>(target) || world.Has<Building>(target)) ? Refusal.None
@@ -142,6 +147,10 @@ internal static class Duties
             return false;
         }
         var isHidden = duty.Kind == DutyKind.Attack && FightSystem.IsIndoors(world, place);
+        if (Vision.Of(world).HasFog)
+        {
+            return IsLost(world, person, duty, !isHidden && Sights.Of(world, Ownership.Of(world, person), target) == View.Seen);
+        }
         // Who eats, sleeps or fetches a weapon does not look for anybody.
         var isBack = !world.Has<Errand>(person) && !IsAtArms(world, person);
         if (Sees() || (duty.Seen > 0 && !isBack))
@@ -153,6 +162,17 @@ internal static class Duties
         return duty.Seen > 0 ? world.Now - duty.Seen > Lost : world.Now - duty.Since > Search;
 
         bool Sees() => !isHidden && Reach.Near(world.Get<Position>(person), place, Sight);
+    }
+
+    // With fog, the whole city looks for the stranger, and not only the soldier. So a soldier who sleeps gets no more time,
+    // and nobody searches for a day: the city saw the stranger when it gave the order.
+    private static bool IsLost(World world, Entity person, Duty duty, bool isSeen)
+    {
+        if (isSeen)
+        {
+            world.Set(person, duty with { Seen = world.Now });
+        }
+        return !isSeen && world.Now - Math.Max(duty.Seen, duty.Since) > Lost;
     }
 
     private static bool IsAtArms(World world, Entity person) => world.TryGet<Doing>(person, out var doing)

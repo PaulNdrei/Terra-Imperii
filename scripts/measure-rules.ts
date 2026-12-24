@@ -1,6 +1,6 @@
-// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1]`: the time and the new memory of each system of the
+// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1] [--fog]`: the time and the new memory of each system of the
 // rules, in a grown city of 100, 300 and 1,000 people. It needs only .NET, so a cloud machine can run it.
-// It runs a whole day. Compare only runs on the same machine, in turns, with `--runs=5`: then each number is the middle one. The hash proves that a faster rule is still the same rule.
+// With `--fog`, each city sees only a part of the land. It runs a whole day. Compare only runs on the same machine, in turns, with `--runs=5`: then each number is the middle one. The hash proves that a faster rule is still the same rule.
 import { join } from "node:path";
 import { programPath, toolEnvironment } from "./lib/tools.ts";
 

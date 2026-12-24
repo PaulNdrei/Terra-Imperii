@@ -50,7 +50,10 @@ internal static class SaveSteps
             saved.AddField("Terra.Sim.Citizens.Skills", "Weaving", _ => 0L);
         },
 
-        // 10: the last empty step. The games before it call each unknown name "damaged", so they need a higher number.
+        // 10: what each city sees. An old city has none of it, so it still sees all.
+        _ => { },
+
+        // 11: the last empty step. The games before it call each unknown name "damaged", so they need a higher number.
         _ => { },
     ];
 

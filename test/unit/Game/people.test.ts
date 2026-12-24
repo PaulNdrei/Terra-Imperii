@@ -52,7 +52,15 @@ function trianglesOf(name: string, file = body): number {
   );
 }
 
-const chosenByCrowd = ["IdleTool", "WalkTool", "HoldArms", "HoldShoulder", "CarryArms", "CarryShoulder", "ShieldArm"];
+const chosenByCrowd = [
+  "IdleTool",
+  "WalkTool",
+  "HoldArms",
+  "HoldShoulder",
+  "CarryArms",
+  "CarryShoulder",
+  "ShieldArm",
+];
 
 test("each move of the game has its animation", () => {
   const clips = JSON.parse(facts.clips!) as Record<string, { kind?: string }>;

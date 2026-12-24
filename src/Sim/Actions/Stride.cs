@@ -53,9 +53,9 @@ public static class Stride
     // The body slides along the rock. Someone who already stands in it, such as a worker, can only go out.
     private static Position BeforeRock(World world, Position from, Position to)
     {
-        foreach (var (_, building) in world.All<Building>())
+        foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Type != BuildingType.Quarry || !building.Covers(Cell.Of(from)))
+            if (building.Type != BuildingType.Quarry || !building.Covers(Cell.Of(from)) || IsOnlyPlanned(world, entity))
             {
                 continue;
             }
@@ -71,6 +71,9 @@ public static class Stride
         }
         return to;
     }
+
+    // The rock shows with the first work.
+    private static bool IsOnlyPlanned(World world, Entity building) => world.Has<Site>(building) && Construction.Progress(world, building) <= 0;
 
     // The body slides around a trunk. Someone who already stands in one can only go out.
     private static Position AroundTrees(World world, Ways ways, Position from, Position to)

@@ -124,6 +124,26 @@ public sealed class StrideTests
         Assert.Equal(door, Place(town, me));
     }
 
+    [Fact]
+    public void A_quarry_has_no_rock_before_the_work_starts()
+    {
+        var town = new SmallTown();
+        var site = town.Site(BuildingType.Quarry, 30, 30);
+        var quarry = town.World.Get<Building>(site)!;
+        var (door, middle) = (quarry.Door.Center, quarry.Middle);
+        var rock = middle.Z - (quarry.Kind.Depth * Land.CellSize / 2) + Stride.Rock;
+        var me = town.Puppet(10, 10);
+        town.World.Set(me, door);
+        Go(town, me, new(door.X, rock - 2_000));
+        Assert.Equal(rock - 2_000, Place(town, me).Z);
+
+        // The first blows show the rock.
+        town.World.Set(site, new WorkDone(quarry.Kind.Work / 2));
+        town.World.Set(me, door);
+        Go(town, me, new(door.X, rock - 2_000));
+        Assert.Equal(rock, Place(town, me).Z);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

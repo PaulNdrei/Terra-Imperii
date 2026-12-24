@@ -1,0 +1,55 @@
+using Terra.Play.Words;
+using Terra.Sim.Core;
+
+namespace Terra.Play.Selections;
+
+/// <summary>Whom the camera follows. It is not the selection: the player can look at a building on the way.</summary>
+public sealed class Following
+{
+    private readonly List<int> _things = [];
+
+    public IReadOnlyList<int> Things => _things;
+
+    public bool IsOn => _things.Count > 0;
+
+    /// <summary>It is false when nothing of these can walk. Then nobody is followed.</summary>
+    public bool Begin(World world, IReadOnlyList<int> things)
+    {
+        Stop();
+        if (CanWalk(world, things))
+        {
+            _things.AddRange(things);
+        }
+        return IsOn;
+    }
+
+    public void Stop() => _things.Clear();
+
+    /// <summary>The camera follows exactly these.</summary>
+    public bool Is(IReadOnlyList<int> things) => IsOn && _things.Count == things.Count && things.All(_things.Contains);
+
+    /// <summary>It is true when somebody died or went away.</summary>
+    public bool DropGone(World world) => _things.RemoveAll(id => Kind.Of(world, id).Thing == Thing.None) > 0;
+
+    /// <summary>The buttons for this selection. The way out stays there with nothing selected.</summary>
+    public IReadOnlyList<Command> Commands(World world, IReadOnlyList<int> selected) =>
+        selected.Count == 0 && IsOn ? [Command.Center] : Selections.Commands.Shared(world, selected);
+
+    /// <summary>What the button of <see cref="Command.Center"/> says.</summary>
+    public (string Title, string Body) Words(World world, Texts texts, IReadOnlyList<int> selected)
+    {
+        if (IsOn && (selected.Count == 0 || Is(selected)))
+        {
+            return (texts["command.Follow"], texts["command.Follow.on", Name(world, texts)]);
+        }
+        var command = CanWalk(world, selected) ? "command.Follow" : "command.Center";
+        var now = IsOn ? $"\n{texts["command.Follow.now", Name(world, texts)]}" : "";
+        return (texts[command], texts[$"{command}.help"] + now);
+    }
+
+    public string Name(World world, Texts texts) => _things.Count == 1
+        ? PersonWords.Name(world, texts, _things[0])
+        : _things.All(id => Kind.Of(world, id).IsPerson) ? texts["many.Adult", _things.Count] : texts["many.things", _things.Count];
+
+    private static bool CanWalk(World world, IReadOnlyList<int> things) => things.Any(id => Kind.Of(world, id).IsPerson);
+}

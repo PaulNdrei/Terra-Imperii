@@ -29,14 +29,14 @@ public sealed class AttentionTests
                 both += one.Target == 2 && two.Target == 1 ? 1 : 0;
                 widest = one.Target == 2 ? side : widest;
             }
-            Assert.InRange(both * Picture, 0.7f, 2.2f);
-            Assert.InRange(widest, 1.2f, 2.1f); // the head follows the other one to the side
+            Assert.InRange(both * Picture, 1.2f, 1.5f);
+            Assert.InRange(widest, 1.9f, 2.1f); // the head follows the other one to the side
             Assert.Equal((0, 0), (one.Target, two.Target));
         }
     }
 
     [Theory]
-    [InlineData(Interest.Passer, 2.5f)]
+    [InlineData(Interest.Passer, 2.45f)]
     [InlineData(Interest.Talker, 4.7f)]
     [InlineData(Interest.Player, 3.3f)]
     public void Nobody_stares(Interest interest, float longest)
@@ -79,7 +79,7 @@ public sealed class AttentionTests
     [Fact]
     public void A_look_ends_when_the_other_one_is_gone_or_behind()
     {
-        foreach (Somebody[] later in (Somebody[][])[[], [Passer with { Side = 2.4f }], [Passer with { Metres = 12 }]])
+        foreach (Somebody[] later in (Somebody[][])[[], [Passer with { Side = 2.15f }], [Passer with { Metres = 12 }]])
         {
             var person = Rested(0.5f);
             person.Follow([Passer], Picture);

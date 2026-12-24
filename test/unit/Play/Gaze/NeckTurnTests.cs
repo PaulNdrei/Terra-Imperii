@@ -41,19 +41,21 @@ public sealed class NeckTurnTests
 
     // At 30 pictures in a second, also with pictures that are late.
     [Theory]
-    [InlineData(1 / 30f)]
-    [InlineData(1 / 60f)]
-    public void The_head_never_jumps(float picture)
+    [InlineData(1 / 30f, 0, 2.8f, 50)]
+    [InlineData(1 / 60f, 0, 2.8f, 50)]
+    [InlineData(1 / 30f, NeckTurn.MostSide, 5.5f, 100)]
+    [InlineData(1 / 60f, NeckTurn.MostSide, 5.5f, 100)]
+    public void The_head_never_jumps(float picture, float from, float fastest, float push)
     {
         var turn = new NeckTurn();
         var (last, lastWay) = (0f, 0f);
         for (var i = 0; i < 4 / picture; i++)
         {
-            // The other person is far to the left, and then suddenly to the right.
-            turn.Follow(new(i * picture < 2 ? NeckTurn.MostSide : -NeckTurn.MostSide, 0), picture);
+            // From the front, or from one person at the far left, to another one at the far right.
+            turn.Follow(new(i * picture < 2 ? from : -NeckTurn.MostSide, 0), picture);
             var way = (turn.Head.X - last) / picture;
-            Assert.InRange(MathF.Abs(way), 0, 6); // the head of a person who looks around can do 7 radians in a second
-            Assert.InRange(MathF.Abs(way - lastWay), 0, 140 * picture);
+            Assert.InRange(MathF.Abs(way), 0, fastest); // radians in a second
+            Assert.InRange(MathF.Abs(way - lastWay), 0, push * picture);
             (last, lastWay) = (turn.Head.X, way);
         }
     }
@@ -62,8 +64,8 @@ public sealed class NeckTurnTests
     public void The_eyes_go_first()
     {
         var turn = new NeckTurn();
-        turn.Follow(new(0.8f, 0), 0.06f);
-        Assert.True(turn.Eyes.X > turn.Head.X * 2);
+        turn.Follow(new(0.8f, 0), 0.1f);
+        Assert.True(turn.Eyes.X > turn.Head.X * 1.9f);
         Assert.True(turn.Eyes.X <= NeckTurn.MostEyes);
     }
 

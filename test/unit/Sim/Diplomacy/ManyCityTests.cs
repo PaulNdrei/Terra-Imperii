@@ -21,7 +21,7 @@ public sealed partial class ManyCityTests
     private const int Day = Calendar.TicksPerDay;
     private static readonly (Good, int)[] Fed = [(Good.Bread, 100), (Good.Wood, 60)];
 
-    [GeneratedRegex(@"All<City>\(\)(?:\s*\[|\s*is \[|[^;{}]*\.(?:First|Single|Last))")]
+    [GeneratedRegex(@"All<City>\(\)(?:\s*\[|\s*is \[|[^;{}]*\.(?:First|Single|Last)(?:OrDefault)?\()")]
     private static partial Regex OnlyOne();
 
     // Ours is in the west, Veii in the east and Caere between them in the north.

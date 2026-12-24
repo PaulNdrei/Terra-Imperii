@@ -145,6 +145,15 @@ export const showcase: readonly Item[] = [
     languages: ["en", "es"],
   },
   {
+    ...picture,
+    name: "zones",
+    // A quarry in the hand over the rich heart of a zone, so the ground shines and the plate says the speed.
+    options: ["--time=16", "--neighbor=0", "--size=1280x720"],
+    steps: ["wait 1", "key B", "key S", "view ground:256,152 100 20 46", "move ground:256,152", "wait 3"],
+    width: 1400,
+    languages: ["en", "es"],
+  },
+  {
     ...loop,
     name: "neighbor",
     // The first messenger of the neighbor comes to the door of our store. A click opens the page with the answers, and she

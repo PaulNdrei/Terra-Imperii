@@ -65,6 +65,11 @@ internal static class NeighborSite
         {
             return [];
         }
+        if (count == 1)
+        {
+            // The most common game does not wait for the plan of the others.
+            return [first.Center];
+        }
         (Cell, int Soil, int)[] good = [.. places.Where(place => place.Soil >= LeastSoil)];
 
         // Always the plan for the most cities, and then the first ones of it. So a player who adds a city on the page of a

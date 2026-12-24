@@ -94,7 +94,7 @@ export const showcase: readonly Item[] = [
     name: "family",
     // The night of the first winter.
     options: ["--play-for=2195"],
-    steps: ["until together:5 100", "view family 6.2 120 50", "wait 9"],
+    steps: ["until together:5 100", "view family 6.2 120 50", "wait 13"],
     video: { seconds: 7, rate: 800, mostKilobytes: 900 },
   },
   {

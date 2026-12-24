@@ -6,7 +6,7 @@
 
 ![The town at sunset, beside the sea](site/media/hero.webp)
 
-Each person has a name, an age, a body and a trade. Someone carries each log and each stone by hand. People live in families, and they get hungry, cold and tired. You can become anyone in the town and work with your own hands. The town goes through the day, the night and the seasons, and nobody rushes you.
+Each person has a name, an age, a body and a trade. Someone carries each log and each stone, by hand or with a cart. People live in families, and they get hungry, cold and tired. You can become anyone in the town and work with your own hands. The town goes through the day, the night and the seasons, and nobody rushes you.
 
 | ![One citizen is selected, and a panel shows who he is](site/media/citizen-en.webp) |    ![A baker works in a bakery with an open roof](site/media/bakery.webp)    |
 | :---------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |

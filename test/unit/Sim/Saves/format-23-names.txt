@@ -58,6 +58,7 @@ enum Terra.Sim.Actions.Deed
   Herd
   Kindle
   Learn
+  LetGo
   Play
   Pray
   Put
@@ -68,6 +69,7 @@ enum Terra.Sim.Actions.Deed
   Stride
   Strike
   Take
+  TakePoles
   Talk
   Teach
   Train
@@ -125,10 +127,6 @@ record Terra.Sim.Buildings.Site
 record Terra.Sim.Cities.City
   Middle Thing Terra.Sim.Core.Position
   Name Text
-record Terra.Sim.Cities.NeighborSite+Plan
-  Nearest Number
-  Pull Number
-  Wished Number
 record Terra.Sim.Cities.Owner
   City Number
 record Terra.Sim.Citizens.Citizen
@@ -163,8 +161,6 @@ enum Terra.Sim.Civilizations.Civilization
   Rome
 record Terra.Sim.Civilizations.Culture
   Civilization Name Terra.Sim.Civilizations.Civilization
-record Terra.Sim.Civilizations.PeopleList
-  _items List Name Terra.Sim.Civilizations.Civilization
 record Terra.Sim.Combat.Aggressor
   Last Number
   Victim Number
@@ -521,6 +517,7 @@ record Terra.Sim.Forests.Falling
 record Terra.Sim.Forests.Laid
   AlongX Number
   AlongZ Number
+record Terra.Sim.Forests.Rotten
 record Terra.Sim.Forests.Sapling
   Kind Name Terra.Sim.Terrain.TreeKind
   Since Number
@@ -860,6 +857,9 @@ record Terra.Sim.Paths.OldCost
   Cell Number
 record Terra.Sim.Paths.OldCosts
   _cells List Thing Terra.Sim.Paths.OldCost
+enum Terra.Sim.Paths.Travel
+  Feet
+  Wheels
 record Terra.Sim.Paths.WayNews
   Costs Thing Terra.Sim.Paths.OldCosts
   Tick Number
@@ -896,7 +896,7 @@ record Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.GameChoices
-  Neighbors Thing Terra.Sim.Civilizations.PeopleList
+  Neighbor Name Terra.Sim.Civilizations.Civilization
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
   Place Text
@@ -931,6 +931,25 @@ record Terra.Sim.Trails.WornGround
 record Terra.Sim.Trails.WornPatch
   Number Number
   Wear Numbers
+record Terra.Sim.Transport.Carrier
+  Amount Number
+  Home Number
+  Leader Number
+  Load Name Terra.Sim.Goods.Good
+  Poles Thing Terra.Sim.Core.Position
+  Type Name Terra.Sim.Transport.CarrierType
+record Terra.Sim.Transport.CarrierKind
+  Eats Name Terra.Sim.Goods.Good
+  Loads Number
+  Pace Number
+  Pole Number
+  Puller Name Terra.Sim.Transport.Puller
+  Rest Name Terra.Sim.Buildings.BuildingType
+  Travel Name Terra.Sim.Paths.Travel
+enum Terra.Sim.Transport.CarrierType
+  HandCart
+enum Terra.Sim.Transport.Puller
+  Person
 record Terra.Sim.Water.Channel
   HasWater Number
   Level Number
@@ -956,6 +975,7 @@ enum Terra.Sim.Work.Effort
   Normal
 record Terra.Sim.Work.Errand
   Amount Number
+  By Number
   From Number
   Good Name Terra.Sim.Goods.Good
   Kind Name Terra.Sim.Work.ErrandKind
@@ -972,6 +992,7 @@ enum Terra.Sim.Work.ErrandKind
   Haul
   Herd
   Learn
+  Park
   Sleep
   Sow
   Train

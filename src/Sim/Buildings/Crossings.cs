@@ -155,7 +155,7 @@ public static class Crossings
         {
             return false;
         }
-        var map = new CostMap(Placement.TheLand(world));
+        var map = new CostMap(Placement.TheLand(world), Travel.Feet);
         map.Update(world, bridge);
         Cell[] mouths = [.. Mouths(building)];
         var near = Around(map, map.Index(mouths[0]));

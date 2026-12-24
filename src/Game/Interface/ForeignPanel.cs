@@ -10,6 +10,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Transport;
 
 namespace Terra.Game.Interface;
 
@@ -38,9 +39,19 @@ internal sealed partial class SelectionPanel
         {
             return Card(Portrait(id), () => Texts["of", PersonWords.Name(World, Texts, id), City()], () => World.Has<Citizen>(new(id)) ? PersonWords.Doing(World, Texts, id) : "");
         }
+        if (kind.Thing == Thing.Cart)
+        {
+            return Card(_studio.OfCart(), () => World.Has<Carrier>(new(id)) ? CartWords.Name(World, Texts, id) : "", () => Texts["foreign.building", City()]);
+        }
         return kind.IsBuilt
             ? ForeignBuilding(World.Get<Building>(new(id)), City())
             : Card(_studio.Of(World.Get<Pile>(new(id)).Good, Culture.OfThing(World, new(id))), () => Texts["pile"], () => Texts["foreign.building", City()]);
+    }
+
+    private HBoxContainer Cart(int id)
+    {
+        string Say(Func<Sim.Core.World, Texts, int, string> words) => World.Has<Carrier>(new(id)) ? words(World, Texts, id) : "";
+        return Card(_studio.OfCart(), () => Say(CartWords.Name), () => Say(CartWords.Load), Live(Style.Paragraph("", Wide, 15), () => Say(CartWords.Doing)));
     }
 
     // Somebody who looks for a home.

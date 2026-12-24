@@ -20,8 +20,7 @@ internal sealed class DitchHoles(Relief relief)
     private Material? _whole;
     private ShaderMaterial? _dug;
     private ImageTexture? _map;
-    private ChannelShape? _shape;
-    private HashSet<Cell> _bridges = [];
+    private CanalFloor? _floor;
 
     public void Begin(List<TerrainMesh.Piece> pieces, Material whole, ShaderMaterial dug)
     {
@@ -31,7 +30,7 @@ internal sealed class DitchHoles(Relief relief)
 
     public void Show(ChannelShape shape, HashSet<Cell> bridges)
     {
-        (_shape, _bridges) = (shape, bridges);
+        _floor = new(shape, bridges);
         var bytes = new byte[_columns * _rows];
         var tiles = new HashSet<(int, int)>();
         const int tile = 16;
@@ -57,15 +56,15 @@ internal sealed class DitchHoles(Relief relief)
     }
 
     /// <summary>The height below a foot.</summary>
-    public float FloorAt(float x, float z, float ground) =>
-        _shape is null || _bridges.Contains(new(Mathf.FloorToInt(x / Relief.Cell), Mathf.FloorToInt(z / Relief.Cell)))
-            ? ground
-            : (float)(_shape.FloorAt(x, z, ground) ?? ground);
+    public float FloorAt(float x, float z, float ground) => _floor?.At(x, z, ground) ?? ground;
+
+    /// <summary>The heights below a cart with its middle at this place.</summary>
+    public Func<float, float, float> BelowWheels(Vector2 middle) => _floor?.BelowWheels(middle, relief.HeightAt) ?? relief.HeightAt;
 
     /// <summary>The height of the water around a foot in a canal, or null outside. A dry canal has it far below.</summary>
     public float? WaterAt(float x, float z) =>
-        _shape is null || _bridges.Contains(new(Mathf.FloorToInt(x / Relief.Cell), Mathf.FloorToInt(z / Relief.Cell))) ? null
-            : _shape.At(x, z) is { Side: < ChannelShape.Edge } point ? point.HasWater ? (float)point.Level : float.MinValue
+        _floor is null || _floor.IsBridge(x, z) ? null
+            : _floor.Shape.At(x, z) is { Side: < ChannelShape.Edge } point ? point.HasWater ? (float)point.Level : float.MinValue
             : null;
 
     private Image Picture(byte[] bytes) => Image.CreateFromData(_columns, _rows, false, Image.Format.R8, bytes);

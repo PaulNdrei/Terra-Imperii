@@ -62,8 +62,12 @@ internal sealed partial class PlayInterface : CanvasLayer
             AddChild(part);
         }
 
-        _selection.Prepare();
-        _commands.Prepare();
+        if (Arguments.Value("capture") is null)
+        {
+            // A single picture opens no menu, and a machine with no graphics card needs seconds for each photo.
+            _selection.Prepare();
+            _commands.Prepare();
+        }
 
         // Above the card of an achievement, which comes at any moment, also while the player reads a tip.
         var tips = new CanvasLayer { Layer = 3 };

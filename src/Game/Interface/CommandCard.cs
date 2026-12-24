@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Play;
+using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Keys;
 using Terra.Play.Knowledge;
@@ -74,7 +75,7 @@ internal sealed partial class CommandCard : MarblePlate
             _play.Turn(_play.Page);
         }
         var learned = BuildMenu.Learned(_play.World);
-        if (learned != _learned)
+        if (learned != _learned && Arguments.Value("capture") is null)
         {
             _learned = learned;
             _studio.Prepare(Enumerable.Range(0, BuildMenu.Pages.Count).SelectMany(page => BuildMenu.PageOf(_play.World, page).Entries).Select(entry => entry.Design));

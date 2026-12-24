@@ -49,6 +49,9 @@ internal sealed partial class IconStudio : Node
         _people = new PersonRoom(models);
     }
 
+    /// <summary>Some photos still wait, so a panel can show a gray sign.</summary>
+    public bool IsBusy => _open is not null || _queue.Count > 0;
+
     public override void _Ready()
     {
         AddChild(_things);

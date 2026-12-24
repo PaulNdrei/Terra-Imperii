@@ -5,6 +5,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 
 namespace Terra.Play.Diplomacy;
@@ -84,6 +85,11 @@ public static class MessengerWords
         };
     }
 
+    /// <summary>What a trade brings and takes, below the words of the messenger. It is empty for all other messages.</summary>
+    public static IReadOnlyList<GoodLine> Goods(World world, Texts texts, int person) =>
+        world.TryGet<Journey>(new(person), out var journey) && journey.Purpose == Purpose.OfferTrade && world.TryGet<Agreement>(new(journey.Subject), out var offer)
+            ? GoodLines.Trade(texts, offer.Brings, offer.Takes) : [];
+
     /// <summary>The words as speech. A question has its own sign at the end.</summary>
     public static string Quote(string words) => words.EndsWith('?') || words.EndsWith('!') ? $"“{words}”" : $"“{words}.”";
 
@@ -111,7 +117,10 @@ public static class MessengerWords
                 texts[$"choice.{choice}", Units(texts, journey.Price)],
                 texts[$"result.{journey.Purpose}.{choice}" + (journey.IsClosed ? ".Closed" : "")],
                 Effects(texts, Forecast.Of(world, new(person), choice)),
-                Obstacle(world, texts, journey, choice))),
+                Obstacle(world, texts, journey, choice))
+            {
+                Price = Price(world, texts, journey, choice),
+            }),
         ];
     }
 
@@ -151,6 +160,22 @@ public static class MessengerWords
         choice is Choice.GiveGift or Choice.Pay && CityGoods.Count(world)[(int)journey.Gets.Good].Stored < journey.Price.Amount
             ? texts["choice.not-enough"]
             : null;
+
+    // The words of the answer without the goods, such as "Pay", and then their signs.
+    private static GoodLine? Price(World world, Texts texts, Journey journey, Choice choice)
+    {
+        if (choice is not (Choice.GiveGift or Choice.Pay) || journey.Price is not { Amount: > 0 } price)
+        {
+            return null;
+        }
+        var cost = Amounts.Of((price.Good, price.Amount));
+        var missing = Math.Max(0, price.Amount - CityGoods.Count(world)[(int)price.Good].Stored);
+        return GoodLines.Costs(texts, cost, Amounts.Of((price.Good, missing))) with
+        {
+            Title = texts[$"choice.{choice}", ""].TrimEnd(),
+            Name = texts[$"choice.{choice}", Units(texts, price)],
+        };
+    }
 
     private static bool IsNear(Position at, Position middle)
     {

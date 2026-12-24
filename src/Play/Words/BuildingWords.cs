@@ -75,7 +75,8 @@ public static class BuildingWords
     }
 
     /// <summary>The state for a panel that shows the goods as signs, so the words do not repeat them.</summary>
-    public static string StateBesideGoods(World world, Texts texts, int id) => State(world, texts, id);
+    public static string StateBesideGoods(World world, Texts texts, int id) =>
+        world.Has<Site>(new(id)) ? Site(world, texts, new(id), true) : State(world, texts, id);
 
     /// <summary>What a site or a workplace waits for, for a person who wants to work there.</summary>
     public static string Waits(World world, Texts texts, Entity entity)
@@ -154,7 +155,7 @@ public static class BuildingWords
         return recipe.In.Total == 0 ? texts["recipe.free", made] : texts["recipe", Price(texts, recipe.In), made];
     }
 
-    private static string Site(World world, Texts texts, Entity site)
+    private static string Site(World world, Texts texts, Entity site, bool isBesideGoods = false)
     {
         if (!Construction.IsClear(world, site))
         {
@@ -167,7 +168,7 @@ public static class BuildingWords
         if (StillNeeds(world, texts, site).Length > 0)
         {
             var (key, goods) = SiteWords.Waits(world, texts, site);
-            return texts[$"state.{key}", goods];
+            return isBesideGoods ? texts[$"state.{key}.beside"] : texts[$"state.{key}", goods];
         }
         return texts["state.site", Construction.Progress(world, site) / 10];
     }

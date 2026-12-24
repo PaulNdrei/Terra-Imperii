@@ -147,7 +147,7 @@ public sealed class PeopleWordTests
 
     [Theory]
     [InlineData(0, 0, "It comes in autumn", Level.Good)]
-    [InlineData(2, 3, "Wood for the winter: there is room for 6", Level.Low)]
+    [InlineData(2, 3, "It fills up for the winter", Level.Low)]
     [InlineData(2, 6, "Ready for the winter", Level.Good)]
     [InlineData(3, 0, "There is no wood: the home is cold", Level.Bad)]
     [InlineData(3, 2, "There is wood for the fire", Level.Good)]

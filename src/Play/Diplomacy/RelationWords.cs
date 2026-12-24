@@ -171,13 +171,19 @@ public static class RelationWords
     // A payment in some trips is no trade. The player cannot end it here, because half a payment settles nothing.
     private static Deal DealOf(Texts texts, int id, Agreement deal) => deal.Owed > 0
         ? new(id, deal.Brings, deal.Takes, texts["deal.owed", MessengerWords.Units(texts, deal.Takes with { Amount = deal.Takes.Amount * deal.Owed })], texts["deal.loads", deal.Owed], false)
+        {
+            Goods = [.. new[] { GoodLines.Of(texts, "goods.owed", deal.Takes with { Amount = deal.Takes.Amount * deal.Owed }) }.OfType<GoodLine>()],
+        }
         : new(
             id, deal.Brings, deal.Takes,
             texts["deal", MessengerWords.Units(texts, deal.Brings), MessengerWords.Units(texts, deal.Takes)],
             deal.Pause != Pause.None ? texts[deal.PauseKey]
                 : deal.Missed > 0 ? texts["deal.missed", deal.Missed]
                 : texts["deal.done", deal.Done],
-            true, deal.Pause != Pause.None);
+            true, deal.Pause != Pause.None)
+        {
+            Goods = GoodLines.Trade(texts, deal.Brings, deal.Takes),
+        };
 
     private static int Step(int value) => value < Some ? 0 : value < Much ? 1 : 2;
 

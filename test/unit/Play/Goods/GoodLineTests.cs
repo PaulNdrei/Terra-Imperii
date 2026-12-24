@@ -77,12 +77,13 @@ public sealed class GoodLineTests
     [Fact]
     public void A_site_shows_all_its_goods_and_warns_only_about_those_that_the_city_lacks()
     {
-        _town.Building(BuildingType.Store, 40, 20, 0, (Good.Wood, 20));
+        var store = _town.Building(BuildingType.Store, 40, 20, 0, (Good.Wood, 20));
         var site = _town.Site(BuildingType.Bakery, 20, 20);
         World.Set(site, new Stock(Amounts.Of((Good.Wood, 2), (Good.Stone, 5))));
         Assert.Equal(["Needs: Wood 2 of 6, !Stone 5 of 8"], Inside(site));
+        World.Set(site, Stock.Empty);
         Assert.Equal("The city lacks goods for this site", BuildingWords.StateBesideGoods(World, English, site.Id));
-        World.Set(site, new Stock(Amounts.Of((Good.Wood, 2), (Good.Stone, 8))));
+        World.Set(store, new Stock(Amounts.Of((Good.Wood, 20), (Good.Stone, 8))));
         Assert.Equal("The city has all of it. Somebody brings it soon", BuildingWords.StateBesideGoods(World, English, site.Id));
     }
 

@@ -12,7 +12,6 @@ varying float cloud;
 const vec3 EARTH = vec3(0.60, 0.46, 0.30);
 const vec3 DARK = vec3(0.45, 0.34, 0.22);
 const vec3 MUD = vec3(0.36, 0.32, 0.21);
-const vec3 GRASS = vec3(0.50, 0.58, 0.25);
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -29,7 +28,7 @@ void fragment() {
 	vec3 color = mix(EARTH, DARK, smoothstep(0.3, 0.8, tiny.g * 0.6 + small.b * 0.4) * 0.6);
 	color = mix(MUD, color, smoothstep(-0.04, 0.22, UV.y + (small.g - 0.5) * 0.12));
 	// Green plants stand along the water.
-	color = mix(color, season_grass(GRASS, small.b), smoothstep(0.98, 1.16, UV.x + (tiny.r - 0.5) * 0.3) * 0.85);
+	color = mix(color, season_grass(mix(meadow_color, lush_color, 0.5), small.b), smoothstep(0.98, 1.16, UV.x + (tiny.r - 0.5) * 0.3) * 0.85);
 	color *= 0.90 + small.r * 0.2;
 	vec3 way = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	// The top of the bank is soft ground, so the snow lies there as beside it.

@@ -98,5 +98,6 @@ public static class Mayors
     public static Mayor Now { get; } = Skills[(int)RivalSkill.Normal];
 
     /// <summary>Who leads the city in the game, or null for the city of a player.</summary>
-    public static Mayor? Of(World world, int city) => city < 0 ? Now : world is null ? Now : null;
+    public static Mayor? Of(World world, int city) => city == Ownership.FirstCity ? null
+        : Skills[(int)(world.TryGet<Leadership>(new(city), out var leader) ? leader.Skill : RivalSkill.Normal)];
 }

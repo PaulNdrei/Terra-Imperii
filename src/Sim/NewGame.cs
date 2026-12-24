@@ -40,7 +40,8 @@ public static class NewGame
         {
             var city = world.Create();
             world.Set(city, new City(NeighborSite.Name(PeopleKinds.Of(neighbor), seed), site));
-            world.Set(city, Character.Create(seed));
+            world.Set(city, Character.Create(seed).With(choices.NeighborTrait));
+            world.Set(city, new Leadership(choices.NeighborSkill));
             Culture.Settle(world, neighbor, city.Id);
             Village.Settle(world, seed, city.Id);
         }

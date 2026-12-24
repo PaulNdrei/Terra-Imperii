@@ -21,12 +21,25 @@ namespace Terra.Sim.Tests.Cities.Planning;
 public sealed class CityPlannerTests
 {
     private static readonly Wish Temple = new(Want.Temple, 90);
+    private static readonly Wish LateTemple = new(Want.Temple, 90) { From = 50 };
     private static readonly Wish Beds = new(Want.Beds, 10);
     private static readonly Wish Shelves = new(Want.Shelves, 10) { PeopleForOne = 1 };
 
     private static SmallTown Town(params (Good, int)[] goods) => Neighbors.Two(goods, []).Town;
 
-    private static Plans Plans(params Wish[] wishes) => new() { Wishes = wishes, WoodReserve = 0 };
+    private static Plans Plans(params Wish[] wishes) => With(wishes);
+
+    private static Plans With(Wish[] wishes, int daysAhead = 0, int forgets = 0, int sites = 1, int moreFood = 0, int houses = 0, int roads = 0) => new()
+    {
+        Wishes = wishes,
+        WoodReserve = 0,
+        DaysAhead = daysAhead,
+        Forgets = forgets,
+        Sites = sites,
+        MoreFoodBelow = moreFood,
+        BetterHomesFrom = houses,
+        RoadFrom = roads,
+    };
 
     /// <summary>One look at the city, and the orders that come from it.</summary>
     private static Order[] Decide(SmallTown town, Plans plans, int city = Ownership.FirstCity)
@@ -46,7 +59,7 @@ public sealed class CityPlannerTests
     private static int Fear(SmallTown town, Fear fear, int daysAhead)
     {
         var woods = new Woods(new Ways());
-        return new Outlook(town.World, Ownership.FirstCity, new Mayor("test"), Plans() with { DaysAhead = daysAhead }, woods).Of(fear);
+        return new Outlook(town.World, Ownership.FirstCity, new Mayor("test"), With([], daysAhead: daysAhead), woods).Of(fear);
     }
 
     [Theory]
@@ -87,10 +100,10 @@ public sealed class CityPlannerTests
     public void A_forgetful_city_does_nothing_and_a_busy_one_waits()
     {
         var town = Town((Good.Wood, 60), (Good.Stone, 40));
-        Assert.Empty(Decide(town, Plans(Beds) with { Forgets = 100 }));
+        Assert.Empty(Decide(town, With([Beds], forgets: 100)));
         town.Site(BuildingType.Hut, 40, 50);
         Assert.Empty(Decide(town, Plans(Temple)));
-        Assert.Single(Decide(town, Plans(Temple) with { Sites = 2 }));
+        Assert.Single(Decide(town, With([Temple], sites: 2)));
     }
 
     [Fact]
@@ -116,10 +129,10 @@ public sealed class CityPlannerTests
         var patches = Enumerable.Range(0, 4).Select(i => new WornPatch(
             WornPatch.NumberOf(new(i * WornPatch.Side, row)),
             [.. Enumerable.Range(0, WornPatch.Side * WornPatch.Side).Select(place => place / WornPatch.Side == row % WornPatch.Side ? 800 : 0)])).ToArray();
-        Assert.Empty(Decide(town, Plans() with { RoadFrom = 300 }));
+        Assert.Empty(Decide(town, With([], roads: 300)));
         town.World.Set(town.World.Create(), new WornGround(patches));
         Assert.Empty(Decide(town, Plans()));
-        var road = Assert.IsType<PlaceRoad>(Assert.Single(Decide(town, Plans() with { RoadFrom = 300 })));
+        var road = Assert.IsType<PlaceRoad>(Assert.Single(Decide(town, With([], roads: 300))));
         Assert.InRange(road.Cells.Count, 10, 40);
         Assert.InRange(road.Cells.Count(cell => cell.R == row), road.Cells.Count * 3 / 4, road.Cells.Count);
     }
@@ -135,7 +148,7 @@ public sealed class CityPlannerTests
     [Fact]
     public void A_city_with_little_food_puts_more_hands_to_the_food_until_there_is_enough()
     {
-        var plans = Plans() with { MoreFoodBelow = 500 };
+        var plans = With([], moreFood: 500);
         var hungry = Decide(Town((Good.Bread, 1)), plans).Cast<ChooseEffort>().ToArray();
         Assert.All(hungry, order => Assert.Equal(Effort.More, order.Effort));
         Assert.Contains(hungry, order => order.Type == BuildingType.Farm);
@@ -146,9 +159,8 @@ public sealed class CityPlannerTests
     public void A_hut_becomes_a_house_only_when_enough_stone_stays_for_the_later_wishes()
     {
         // The temple needs 30 stones, and the house 12.
-        var wishes = new[] { Temple with { From = 50 } };
-        Assert.Empty(Improve(40, wishes));
-        Assert.IsType<Replace>(Assert.Single(Improve(44, wishes)));
+        Assert.Empty(Improve(40, LateTemple));
+        Assert.IsType<Replace>(Assert.Single(Improve(44, LateTemple)));
         Assert.IsType<Replace>(Assert.Single(Improve(14)));
 
         static Order[] Improve(int stone, params Wish[] wishes)
@@ -156,14 +168,14 @@ public sealed class CityPlannerTests
             var town = Town((Good.Wood, 60), (Good.Stone, stone));
             town.Building(BuildingType.Hut, 40, 40);
             town.Building(BuildingType.Hut, 40, 48);
-            return Decide(town, Plans(wishes) with { BetterHomesFrom = 1 });
+            return Decide(town, With(wishes, houses: 1));
         }
     }
 
     [Fact]
     public void A_proud_city_wants_its_temple_earlier_than_a_greedy_one()
     {
-        var wishes = Plans(Temple with { Points = 45, From = 10, Taste = Trait.Proud }, new Wish(Want.Market, 50));
+        var wishes = Plans(new Wish(Want.Temple, 45) { From = 10, Taste = Trait.Proud }, new Wish(Want.Market, 50));
         Assert.Equal((BuildingType.Market, BuildingType.Temple), (First(greed: 100), First(greed: 0)));
 
         BuildingType First(int greed)

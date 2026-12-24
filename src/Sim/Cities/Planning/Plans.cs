@@ -2,16 +2,16 @@ namespace Terra.Sim.Cities.Planning;
 
 /// <summary>
 /// How a city plans: a table of wishes, and the numbers that make a good or a careless leader. All cities use the same
-/// orders and see the same things. Only these numbers are different.
+/// orders and see the same things. Only these numbers are different. It is a table of the rules and no part of a save, so it is no record.
 /// </summary>
-public sealed record Plans
+public sealed class Plans
 {
     public required IReadOnlyList<Wish> Wishes { get; init; }
 
     /// <summary>So many days the city looks ahead. With 0, it sees only today.</summary>
     public int DaysAhead { get; init; }
 
-    /// <summary>How often a wish does not come to mind, in percent of all looks. A new player forgets things too.</summary>
+    /// <summary>How often a wish does not come to mind, in percent of all looks. A new player forgets things too. But nobody forgets the only camp.</summary>
     public int Forgets { get; init; }
 
     /// <summary>The sites that people work on at the same time.</summary>

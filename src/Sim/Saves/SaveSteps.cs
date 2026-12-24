@@ -96,6 +96,18 @@ internal static class SaveSteps
                 ["Woodcutting", "Quarrying", "Farming", "Milling", "Baking", "Building", "Fighting", "Herding", "Weaving"]);
             saved.Drop("Terra.Sim.Goods.GoodKind");
         },
+
+        // 19: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
+        saved =>
+        {
+            // A save from before the choices has none.
+            const string Choices = "Terra.Sim.Terrain.GameChoices";
+            if (saved.Kinds.Any(kind => kind.Name == Choices))
+            {
+                saved.AddField(Choices, "NeighborSkill", _ => "Normal");
+                saved.AddField(Choices, "NeighborTrait", _ => "None");
+            }
+        },
     ];
 
     /// <summary>The format that this game writes.</summary>

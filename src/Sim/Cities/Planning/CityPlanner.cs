@@ -2,6 +2,7 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
@@ -23,12 +24,19 @@ internal sealed class CityPlanner
 
     private const int StonesForRoad = 10;
 
+    /// <summary>What the clearest character adds to the points of a wish that it likes.</summary>
+    private const int TastePoints = 20;
+
+    /// <summary>And with how many people less it already wants it.</summary>
+    private const int TastePeople = 10;
+
     private readonly World _world;
     private readonly int _city;
     private readonly Mayor _mayor;
     private readonly Plans _plans;
     private readonly Ways _ways;
     private readonly PeopleKind _people;
+    private readonly Character _character;
     private readonly Outlook _outlook;
     private readonly Places _places;
 
@@ -36,6 +44,7 @@ internal sealed class CityPlanner
     {
         (_world, _city, _mayor, _plans, _ways) = (world, city, mayor, plans, ways);
         _people = Culture.PeopleOf(world, city);
+        _character = Character.Of(world, city);
         _outlook = new(world, city, mayor, plans, woods);
         _places = new(world, city, _outlook, ways, woods, territory);
     }
@@ -113,6 +122,8 @@ internal sealed class CityPlanner
     private List<(Want Want, BuildingType Type, int Points)> Wishes(CityPlan plan)
     {
         List<(Want Want, BuildingType Type, int Points)> all = [];
+        // Its own luck: the numbers of the world stay for the people, so a forgetful city changes nobody else.
+        var luck = new SimRandom(((ulong)_world.Now << 20) + (ulong)_city);
         foreach (var wish in _plans.Wishes)
         {
             foreach (var type in Types(wish.Want))
@@ -121,11 +132,12 @@ internal sealed class CityPlanner
                     : _outlook.Buildings.Count(item => item.Building.Type == type);
                 if (!IsMissing(wish, has) || (plan.NoPlace & Bit(type)) != 0 || !_people.Builds(type)
                     || KnowledgeRules.Check(_world, new(type), _city) != Refusal.None
-                    || (_plans.Forgets > 0 && _world.Random.Next(100) < _plans.Forgets))
+                    || (luck.Next(100) < _plans.Forgets && !(wish.Want == Want.Wood && has == 0)))
                 {
                     continue;
                 }
                 all.Add((wish.Want, type, wish.Points + (has == 0 ? wish.First : 0) + (wish.FearPoints * _outlook.Of(wish.Fear) / 100)
+                    + (TastePoints * _character.Strength(wish.Taste) / 100)
                     + (plan.IsSaving && plan.Goal == type ? _plans.Loyalty : 0)));
             }
         }
@@ -139,7 +151,7 @@ internal sealed class CityPlanner
             return _outlook.Beds < Math.Min(_mayor.MostBeds, _outlook.People + _mayor.SpareBeds);
         }
         var people = _outlook.Ahead;
-        return people >= wish.From && has < 1 + (wish.PeopleForOne == 0 ? 0 : people / wish.PeopleForOne)
+        return people >= wish.From - (TastePeople * _character.Strength(wish.Taste) / 100) && has < 1 + (wish.PeopleForOne == 0 ? 0 : people / wish.PeopleForOne)
             + (wish.MoreFrom > 0 && _outlook.Of(wish.Fear) >= wish.MoreFrom ? 1 : 0);
     }
 

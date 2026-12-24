@@ -44,6 +44,9 @@ internal sealed class Places(World world, int city, Outlook outlook, Ways ways, 
     private const int OnAPath = 12;
 
     private readonly Cell _middle = Cell.Of(Ownership.Middle(world, city));
+    // The goods go to the store, and the middle of a city can lie under a house.
+    private readonly Cell _door = outlook.Buildings.OrderBy(item => Storage.IsStore(world, item.Entity) ? 0 : 1)
+        .Select(item => (Cell?)item.Building.Entrance).FirstOrDefault() ?? Cell.Of(Ownership.Middle(world, city));
     private readonly WornGround _worn = WornGround.Of(world);
 
     /// <summary>The order that builds it in the best place, or null when it fits nowhere.</summary>
@@ -118,7 +121,7 @@ internal sealed class Places(World world, int city, Outlook outlook, Ways ways, 
             {
                 var place = quarry with { Column = c, Row = r };
                 if (Apart(new(c, r), _middle) * CostMap.Flat < least && land.GroundAt(c * Land.CellSize, r * Land.CellSize) == Ground.Stone
-                    && Fits(place) && ways.Distance(world, place.Entrance, _middle) is var walk && walk < least)
+                    && Fits(place) && ways.Distance(world, place.Entrance, _door) is var walk && walk < least)
                 {
                     (best, least) = (place, walk);
                 }
@@ -133,7 +136,7 @@ internal sealed class Places(World world, int city, Outlook outlook, Ways ways, 
         var trees = world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity)))
             .Where(cell => Apart(cell, _middle) < FarForest && IsFree(cell) && !Sights.IsUnknown(world, city, cell)).ToArray();
         return trees.Where((_, i) => i % Math.Max(1, trees.Length / Samples) == 0)
-            .Select(cell => (Cell: cell, Walk: ways.Distance(world, cell, _middle)))
+            .Select(cell => (Cell: cell, Walk: ways.Distance(world, cell, _door)))
             .Where(item => item.Walk != FlowField.NoWay)
             .OrderBy(item => (item.Walk / CostMap.Flat)
                 - (2 * Math.Min(DenseGrove, trees.Count(other => Apart(other, item.Cell) < Grove)))
@@ -164,7 +167,7 @@ internal sealed class Places(World world, int city, Outlook outlook, Ways ways, 
     }
 
     private bool Fits(Building place) => IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city) == Refusal.None
-        && woods.CanWalk(world, _middle, place.Entrance);
+        && woods.CanWalk(world, _door, place.Entrance);
 
     // One free cell on each side, so that nobody walks around a long wall of houses.
     private bool HasLane(Building place) => outlook.Buildings.All(item => item.Building is var other && (other.Kind.Open

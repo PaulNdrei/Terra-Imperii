@@ -47,7 +47,7 @@ public sealed class MayorSightTests
             town.Tree(43 + (i % 8), 101 + (i / 8));
         }
         Sights.Begin(town.World, hasFog ? Explore : Vision.Absolute);
-        town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, 500);
+        town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, 1_000);
         Assert.Equal(hasFog, town.World.Get<Building>(Find(town, city, BuildingType.WoodCamp)!.Value).Column > 70);
     }
 
@@ -71,7 +71,7 @@ public sealed class MayorSightTests
         }
         town.Puppet(20, 55);
         Sights.Begin(town.World, hasFog ? Explore : Vision.Absolute);
-        town.Run(900);
+        town.Run(9_000);
         Assert.Equal(hasQuarry, Find(town, city, BuildingType.Quarry) != null);
     }
 

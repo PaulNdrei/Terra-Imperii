@@ -39,13 +39,12 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
     private readonly Territory _territory = new();
     private readonly Woods _woods = new(ways);
-    private readonly Func<int, Mayor?> _leaders = leaders ?? (city => city == Ownership.FirstCity ? null : Mayors.Now);
 
     public void Tick(World world)
     {
         foreach (var city in Ownership.Cities(world))
         {
-            if (_leaders(city) is { } mayor && (world.Now + (city * 7L)) % mayor.Interval == 0 && Ownership.HasPeople(world, city))
+            if ((leaders is null ? Mayors.Of(world, city) : leaders(city)) is { } mayor && (world.Now + (city * 7L)) % mayor.Interval == 0 && Ownership.HasPeople(world, city))
             {
                 MayorAnswers.Give(world, city);
                 if (mayor.Plans is { } plans)

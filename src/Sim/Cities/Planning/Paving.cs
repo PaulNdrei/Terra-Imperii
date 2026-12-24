@@ -36,8 +36,8 @@ internal static class Paving
         }
         var worn = WornGround.Of(world).Patches.ToDictionary(patch => patch.Number, patch => patch.Wear);
         int WearOf(Cell cell) => worn.TryGetValue(WornPatch.NumberOf(cell), out var patch) ? patch[WornPatch.PlaceOf(cell)] : 0;
-        HashSet<Cell> roads = [.. buildings.Where(item => item.Building.Kind.Open).Select(item => item.Building.Entrance)];
-        var before = Flood(world, store.Entrance, ways, cell => roads.Contains(cell) ? Paved : Grass - (WearOf(cell) * (Grass - 2) / WornGround.Most));
+        var roads = buildings.Where(item => item.Building.Kind.Open).ToDictionary(item => item.Building.Entrance, _ => true);
+        var before = Flood(world, store.Entrance, ways, cell => roads.ContainsKey(cell) ? Paved : Grass - (WearOf(cell) * (Grass - 2) / WornGround.Most));
         var best = (Cells: Array.Empty<Cell>(), Wear: wear - 1);
         foreach (var (entity, building) in buildings)
         {
@@ -56,7 +56,7 @@ internal static class Paving
             }
             // The part that is next to the roads comes first, so that a road never begins in the grass.
             way.Reverse();
-            var open = way.Where(cell => !roads.Contains(cell)).Take(MostCells).ToArray();
+            var open = way.Where(cell => !roads.ContainsKey(cell)).Take(MostCells).ToArray();
             var mean = open.Length < LeastCells ? 0 : open.Sum(WearOf) / open.Length;
             if (mean > best.Wear && open.All(cell => IsAllowed(world, city, cell)))
             {

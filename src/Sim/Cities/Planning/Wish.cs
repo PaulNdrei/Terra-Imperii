@@ -49,10 +49,14 @@ public enum Fear : byte
 /// <summary>
 /// One row of the wishes of a city. The plan reads only these numbers, so a new building needs a row and no new code.
 /// </summary>
-/// <param name="Want">What the city wants.</param>
-/// <param name="Points">How much the city wants it when one is missing and nobody is afraid.</param>
-public sealed record Wish(Want Want, int Points)
+/// <param name="want">What the city wants.</param>
+/// <param name="points">How much the city wants it when one is missing and nobody is afraid.</param>
+public sealed class Wish(Want want, int points)
 {
+    public Want Want => want;
+
+    public int Points => points;
+
     /// <summary>The city wants none before it has so many people.</summary>
     public int From { get; init; }
 

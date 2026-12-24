@@ -1,3 +1,5 @@
+using Terra.Sim.Diplomacy;
+
 namespace Terra.Sim.Cities.Planning;
 
 /// <summary>The wishes of a small town that wants to live well. All tables have the same rows. Only some numbers differ.</summary>
@@ -17,14 +19,14 @@ internal static class PlanTable
         new(Want.Wood, 40) { First = 100, Fear = Fear.Cold, FearPoints = 60, PeopleForOne = 45, MoreFrom = moreWood },
         new(Want.Wood, 45) { Fear = Fear.BareForest, FearPoints = 60, PeopleForOne = 45, MoreFrom = 50 },
         new(Want.Water, 45) { First = 60, Fear = Fear.FarWater, FearPoints = 20, PeopleForOne = 30 },
-        new(Want.Field, 60) { First = 40, Fear = Fear.Hunger, FearPoints = 60, PeopleForOne = 16 },
+        new(Want.Field, 60) { First = 80, Fear = Fear.Hunger, FearPoints = 60, PeopleForOne = 16, Taste = Trait.Careful },
         new(Want.Craft, 65) { First = 50, Fear = Fear.Hunger, FearPoints = 20, PeopleForOne = 90 },
         new(Want.Meals, 64) { First = 50, Fear = Fear.Hunger, FearPoints = 20, PeopleForOne = 45 },
-        new(Want.Stone, 50) { Fear = Fear.NoStone, FearPoints = 40 },
+        new(Want.Stone, 50) { Fear = Fear.NoStone, FearPoints = 40, Taste = Trait.Greedy },
         new(Want.Beds, 35) { Fear = Fear.FullHomes, FearPoints = 40 },
-        new(Want.Shelves, 45) { PeopleForOne = 45 },
-        new(Want.Market, comfort) { From = comfortFrom },
-        new(Want.Temple, comfort - 2) { From = comfortFrom },
+        new(Want.Shelves, 45) { PeopleForOne = 45, Taste = Trait.Greedy },
+        new(Want.Market, comfort) { From = comfortFrom, Taste = Trait.Open },
+        new(Want.Temple, comfort - 2) { From = comfortFrom, Taste = Trait.Proud },
         new(Want.School, 40) { From = 25 },
         new(Want.Wool, 22) { From = 55 },
         new(Want.Clothes, 20) { From = 55 },

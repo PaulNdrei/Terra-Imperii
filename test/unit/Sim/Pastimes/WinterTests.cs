@@ -81,4 +81,40 @@ public sealed class WinterTests
         Assert.Equal(Refusal.TooCold, town.World.All<RefusedOrder>()[^1].Component.Reason);
         Assert.False(town.World.Has<Visit>(person));
     }
+
+    // The visit is set here, so that no check of the order stops it at the start.
+    [Theory]
+    [InlineData(200, 25)]
+    [InlineData(250, 25)]
+    [InlineData(140, 70)]
+    public void Who_gets_cold_on_the_way_turns_around_at_once(int metres, int age)
+    {
+        var (town, person, market) = Winter(BuildingType.Market, metres, Clock.NightStart + 10, age, Needs.Fresh with { Warmth = 700 });
+        town.World.Set(person, new Visit(Deed.Browse, market.Id, 5, 5, ByOrder: true));
+        var least = Needs.Full;
+        while (town.Does(person) != Deed.Sleep)
+        {
+            town.Run(1);
+            least = Math.Min(least, town.NeedsOf(person).Warmth);
+            Assert.True(Clock.IsNight(town.World.Now), "Nobody is in bed.");
+        }
+        Assert.InRange(least, 200, 350);
+        Assert.Equal(1_000, town.NeedsOf(person).Health);
+    }
+
+    [Theory]
+    [InlineData(40, 700, true)]
+    [InlineData(40, 1_000, true)]
+    [InlineData(140, 700, false)]
+    [InlineData(200, 700, false)]
+    [InlineData(250, 1_000, false)]
+    public void An_order_in_a_winter_night_is_refused_or_the_person_arrives(int metres, int warmth, bool arrives)
+    {
+        var (town, person, temple) = Winter(BuildingType.Temple, metres, Clock.NightStart + 10, needs: Needs.Fresh with { Warmth = warmth });
+        town.Order(new GoOut(person.Id, temple.Id));
+        town.Run(1);
+        Assert.Equal(arrives ? [] : [Refusal.TooCold], town.World.All<RefusedOrder>().Select(item => item.Component.Reason));
+        town.Run(1_500);
+        Assert.Equal(arrives, Joys.Of(town.World, person, Terra.Sim.Moods.MoodCause.Temple) != null);
+    }
 }

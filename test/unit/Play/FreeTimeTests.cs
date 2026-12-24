@@ -131,4 +131,26 @@ public sealed class FreeTimeTests
         _town.World.Set(stranger, new Resident(house.Id));
         Assert.Equal([house.Id], HomeFires.Lit(_town.World));
     }
+
+    [Theory]
+    [InlineData(0, false, true)]
+    [InlineData(3 * Calendar.TicksPerDay, false, false)]
+    [InlineData(3 * Calendar.TicksPerDay, true, true)]
+    public void A_led_body_sits_only_at_a_real_fire_and_in_winter_that_takes_a_log(int now, bool isLit, bool sits)
+    {
+        _town.Run(now + 10);
+        var home = _town.Building(BuildingType.Hut, 20, 20);
+        var me = _town.Puppet(21, 21);
+        _town.World.Set(me, Needs.Fresh);
+        _town.World.Set(me, new Resident(home.Id));
+        if (isLit)
+        {
+            _town.World.Set(home, new Hearth(_town.World.Now + 500));
+        }
+        Assert.Equal(sits, Look(me).Choices.Any(choice => choice.Act.Deed == Deed.Rest));
+
+        // The picture, the smoke and the sound ask the same.
+        _town.World.Set(me, new Doing(Act.Visit(Deed.Rest, home, 80), 0, 80));
+        Assert.Equal(sits, HomeFires.Lit(_town.World).Contains(home.Id));
+    }
 }

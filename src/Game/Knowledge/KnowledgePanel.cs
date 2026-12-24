@@ -189,7 +189,8 @@ internal sealed partial class KnowledgePanel : MarblePlate
         var name = Style.Text(card.Name, Style.Name, Style.TerracottaDark, true);
 
         // Without its width, the text has one letter in each line for a moment, and the whole page jumps.
-        var small = Style.Paragraph(state, Whole - EndWide - Gap - 10 - name.GetMinimumSize().X, Style.Small, isKnown ? Style.Good : Style.SoftInk);
+        var wide = Mathf.Ceil(Style.TitleOf(Style.Name).GetStringSize(card.Name, fontSize: Style.Name).X);
+        var small = Style.Paragraph(state, Whole - EndWide - Gap - 12 - wide, Style.Small, isKnown ? Style.Good : Style.SoftInk);
         small.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _about.AddChild(Style.Row(10, name, small));
         foreach (var (text, color, size) in lines.Where(line => line.Text is { Length: > 0 }))

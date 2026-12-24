@@ -20,7 +20,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
 {
     private readonly TreeMap _trees = new();
     private readonly Springs _springs = new(ways);
-    private readonly Territory _territory = new();
+    private readonly KnownBorders _borders = new();
     private readonly Pastures _pastures = new(ways);
 
     public void Tick(World world)
@@ -30,7 +30,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
         {
             if (!world.Has<Doing>(person) && !world.Has<Controlled>(person) && !Fighting.IsBusy(world, person))
             {
-                planner ??= new(world, ways, _trees, _springs, _territory, _pastures);
+                planner ??= new(world, ways, _trees, _springs, _borders, _pastures);
                 planner.Next(person, citizen);
             }
         }
@@ -53,11 +53,11 @@ internal sealed class Planner
     private readonly NeedPlan _needs;
     private readonly Dictionary<int, TaskBoard> _boards = [];
 
-    public Planner(World world, Ways ways, TreeMap trees, Springs springs, Territory territory, Pastures pastures)
+    public Planner(World world, Ways ways, TreeMap trees, Springs springs, KnownBorders borders, Pastures pastures)
     {
         (_world, _ways, _ledger, _springs, _pastures) = (world, ways, new(world), springs, pastures);
         _needs = new(world, ways, _ledger, springs);
-        _own = new(world, ways, _ledger, trees, territory);
+        _own = new(world, ways, _ledger, trees, borders);
     }
 
     // The common work of the own city.

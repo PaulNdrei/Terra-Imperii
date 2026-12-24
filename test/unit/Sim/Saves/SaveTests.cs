@@ -37,16 +37,16 @@ public sealed partial class SaveTests
     private static Assembly Rules => typeof(World).Assembly;
 
     // The records of the save itself are not a part of a world.
-    private static Type[] Records =>
+    internal static Type[] Records =>
         [.. Rules.GetTypes().Where(type => type.GetMethod("<Clone>$") != null && !type.IsAbstract && type.Namespace != typeof(SaveFile).Namespace)];
 
     public static TheoryData<string> RecordNames => [.. Records.Select(type => type.FullName!)];
 
-    private static byte[] Written(World world) => SaveFile.Write(world, Header, [1, 2, 3]);
+    internal static byte[] Written(World world) => SaveFile.Write(world, Header, [1, 2, 3]);
 
     private static World Again(World world) => SaveFile.Read(Written(world), GameRules.Systems());
 
-    private static SmallTown Town()
+    internal static SmallTown Town()
     {
         var town = new SmallTown();
         town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 40), (Good.Stone, 20), (Good.Tool, 8));
@@ -279,7 +279,7 @@ public sealed partial class SaveTests
 
         // A name that the rules do not have is an error, and never a wrong building.
         saved.RenameValue(typeof(BuildingType).FullName!, "Bakery", "Oven");
-        Assert.Throws<InvalidDataException>(() => saved.Build([]));
+        Assert.Throws<UnknownNameException>(() => saved.Build([]));
     }
 
     [Fact]
@@ -295,97 +295,8 @@ public sealed partial class SaveTests
         Assert.Equal(["Terra.Sim.Nothing"], saved.Unknown);
     }
 
-    // Each name that a save can have: the records with their fields, and the enums with all their values.
-    private static string[] Names(SavedWorld saved, bool hasForms) =>
-    [
-        .. saved.Kinds.SelectMany(kind => kind.Fields.Select((field, i) => $"{kind.Name}.{field}{(hasForms && !kind.IsEnum ? $" {kind.Forms[i]}" : "")}").Append(kind.Name))
-            .Distinct().Order(StringComparer.Ordinal),
-    ];
-
-    private static SavedWorld Opened(byte[] file, int format)
-    {
-        using var stream = new MemoryStream(file);
-        SaveFile.ReadHeader(stream);
-        var saved = SavedWorld.Of(SaveFile.Part(stream, file.Length));
-        foreach (var step in SaveSteps.All.Skip(format - 1))
-        {
-            step(saved);
-        }
-        return saved;
-    }
-
-    // An old save has any of the names, not only the ones that a test uses. And an old game must see that a new save is
-    // newer. So the names of the rules are exactly the ones of the newest format.
-    [Fact]
-    public void Each_name_of_the_rules_is_in_the_newest_format_and_each_old_name_still_has_a_meaning()
-    {
-        var now = SavedWorld.Of(SaveFile.Payload(OneOfEach()));
-        for (var format = 1; format <= SaveSteps.Newest; format++)
-        {
-            var saved = Opened(Kept($"format-{format}-kinds", format, OneOfEach), format);
-            Assert.Equal([], saved.Unknown);
-            var isNewest = format == SaveSteps.Newest;
-            var names = Names(now, isNewest);
-            Assert.True(!isNewest || Names(saved, true).SequenceEqual(names), $"""
-                The rules have other names than format {format}. Add a step to SaveSteps (an empty one for a new component or a new value), and run the tests again.
-                Only in the save: {string.Join(", ", Names(saved, isNewest).Except(names))}
-                Only in the rules: {string.Join(", ", names.Except(Names(saved, isNewest)))}
-                """);
-
-            // A field can go away without a step. A record or a value of an enum cannot.
-            Assert.Equal([], saved.Kinds.Select(kind => kind.Name).Except(now.Kinds.Select(kind => kind.Name)));
-            Assert.Equal([], saved.Kinds.Where(kind => kind.IsEnum).SelectMany(kind => kind.Fields.Select(value => $"{kind.Name}.{value}")).Except(names));
-        }
-    }
-
-    // Each format has two files here, and they open for ever: a small town, and one thing of each kind of record. When
-    // a test fails after a change of a component, add a step to SaveSteps. The next run then writes the files of the new
-    // format, and you commit them. Never write an old file again.
-    [Fact]
-    public void The_saves_of_all_formats_still_open()
-    {
-        for (var format = 1; format <= SaveSteps.Newest; format++)
-        {
-            var kinds = SaveFile.Read(Kept($"format-{format}-kinds", format, OneOfEach), []);
-            Assert.True(kinds.Stores.Count() > 20);
-            var world = SaveFile.Read(Kept($"format-{format}-town", format, () =>
-            {
-                var town = Town();
-                town.Run(300);
-                return town.World;
-            }), GameRules.Systems());
-            Assert.Equal(9, world.All<Citizens.Citizen>().Count);
-            for (var i = 0; i < 2_000; i++)
-            {
-                world.Tick();
-            }
-            Assert.Contains(world.All<Building>(), item => item.Component.Type == BuildingType.WoodCamp && !world.Has<Site>(item.Entity));
-        }
-    }
-
-    private static byte[] Kept(string name, int format, Func<World> make)
-    {
-        var file = Path.Combine(Here(), $"{name}.terra");
-        if (!File.Exists(file))
-        {
-            Assert.True(format == SaveSteps.Newest && Environment.GetEnvironmentVariable("CI") is null, $"{file} is missing.");
-            File.WriteAllBytes(file, Written(make()));
-        }
-        return File.ReadAllBytes(file);
-    }
-
-    private static World OneOfEach()
-    {
-        var (world, number) = (new World(1, []), 0);
-        foreach (var type in Records.Where(type => type.IsClass))
-        {
-            Put(world, Samples.Of(type, ref number));
-        }
-        return world;
-    }
-
-    private static void Put(World world, object component) =>
+    internal static void Put(World world, object component) =>
         typeof(World).GetMethod(nameof(World.Set))!.MakeGenericMethod(component.GetType()).Invoke(world, [world.Create(), component]);
 
-    private static string Here([CallerFilePath] string here = "") => Path.GetDirectoryName(here)!;
+    internal static string Here([CallerFilePath] string here = "") => Path.GetDirectoryName(here)!;
 }

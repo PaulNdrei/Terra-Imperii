@@ -22,6 +22,15 @@ describe("the art of the installers", () => {
     ]);
   });
 
+  test("a sprite that is too wide and a loop that is too short are faults", () => {
+    const wide = "a".repeat(61);
+    const wrong = `color a ffffff 231 1\nsprite wall 0\n${wide}\nsprite hut 0\naa\nplace wall 1 200 0 0\nplace hut 1 90 0 0`;
+    expect(artProblems(wrong)).toEqual([
+      "wall: 61 pixels. More than 60 would appear in one jump.",
+      "place hut 1 90 0 0: under 180 pixels it disappears before the right side of a wide window.",
+    ]);
+  });
+
   for (const name of ["install.ps1", "install.sh"] as const) {
     const script = read("install", name);
 

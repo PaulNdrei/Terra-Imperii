@@ -13,6 +13,8 @@ step() {
   if [ -z "$picture" ]; then echo "$3..."; return; fi
   echo "$*" > "$work/step.new"
   mv "$work/step.new" "$work/step"
+  # When the picture fails, the plain lines come from here.
+  echo "$3..." >> "$work/steps"
 }
 
 # Runs a long program so that Ctrl+C can also stop it.
@@ -26,7 +28,7 @@ run() {
 install_game() {
   step list 0 "Downloading the list of files"
   run curl -fsSL "$from/SHA256SUMS" -o "$work/SHA256SUMS"
-  version="$(sed -n '1s/^# version \([0-9.]*\)$/\1/p' "$work/SHA256SUMS")"
+  version="$(sed -n '1s/^# version \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' "$work/SHA256SUMS")"
   [ -n "$version" ] || { echo "The release has no version." >&2; exit 1; }
   echo "$version" > "$work/version"
   step city 0 "Downloading the city"
@@ -45,8 +47,11 @@ install_game() {
   step unpack "${size:-0}" "Unpacking the city"
   run unzip -q "$work/$zip" -d "$fresh"
   step place 0 "Adding the game to your applications"
-  rm -rf "$target"
+  # The old game stays complete until the new one stands in its place. `tidy` puts it back or deletes it.
+  if [ -e "$target" ]; then mv "$target" "$target.old.$$.tmp"; fi
   mv "$fresh" "$target"
+  # Another installer was faster, so `mv` put our copy inside of its equal copy.
+  rm -rf "$target/${fresh##*/}"
   install -m 755 "$work/$launcher" "$root/TerraImperii"
   if [ -z "${TERRA_NO_SHORTCUT:-}" ]; then
     menu="${TERRA_SHORTCUT_DIR:-$HOME/.local/share/applications}"
@@ -67,6 +72,9 @@ tidy() {
     kill "$worker" 2> /dev/null || :
     wait "$worker" 2> /dev/null || :
   fi
+  for old in "$root"/versions/*.old."$$".tmp; do
+    if [ -e "$old" ] && [ ! -e "${old%.old."$$".tmp}" ]; then mv "$old" "${old%.old."$$".tmp}" || :; fi
+  done
   rm -rf "$work" "$root"/versions/*."$$".tmp
 }
 
@@ -770,11 +778,13 @@ main() {
       awk -v rich="$rich" -v color="$color" "$draw" 2> /dev/null; then
       # The picture failed, but the work goes on.
       printf '\033[0m\033[?25h\n'
-      said=""
-      while [ ! -e "$work/end" ] && kill -0 "$worker" 2> /dev/null; do
-        text="$(cut -d' ' -f3- "$work/step" 2> /dev/null)" || text=""
-        if [ -n "$text" ] && [ "$text" != "$said" ]; then echo "$text..."; said="$text"; fi
-        sleep 1
+      shown=0 ended=""
+      while [ -z "$ended" ]; do
+        # First the end, then the lines. In the other order, the last lines could be missing.
+        if [ -e "$work/end" ] || ! kill -0 "$worker" 2> /dev/null; then ended=1; else sleep 1; fi
+        cp "$work/steps" "$work/said" 2> /dev/null || continue
+        tail -n "+$((shown + 1))" "$work/said"
+        shown=$(($(wc -l < "$work/said")))
       done
       picture=""
     fi

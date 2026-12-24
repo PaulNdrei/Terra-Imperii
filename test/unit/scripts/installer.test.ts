@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, readdirSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   FakeRelease,
@@ -16,7 +16,7 @@ const block = /[\u2580\u2584]/;
 
 let release: FakeRelease | undefined;
 async function released(options: Partial<ReleaseOptions> = {}): Promise<FakeRelease> {
-  release = new FakeRelease({ megabytes: 6, milliseconds: 2500, ...options });
+  release = new FakeRelease({ megabytes: 6, milliseconds: 4000, ...options });
   await release.start();
   return release;
 }
@@ -38,6 +38,7 @@ for (const shell of shells) {
         const steps = new Set<string>();
         const tooMuch: string[] = [];
         const wrongBar: string[] = [];
+        let numbers = 0;
         const { screen, code } = await runInTerminal(from, {
           command,
           look: ({ screen: now, sent }) => {
@@ -46,6 +47,7 @@ for (const shell of shells) {
             const step = /^(Downloading the city|Checking|Unpacking|Terra Imperii .* ready)/m.exec(text)?.[1];
             if (step !== undefined) steps.add(step);
             const megabytes = /Downloading the city +(\d+) of 6 MB/.exec(text)?.[1];
+            if (megabytes !== undefined) numbers++;
             // The download is the first 84 parts of 100 in the bar.
             const percent = /(\d+)%/.exec(text)?.[1];
             if (megabytes !== undefined && Math.abs(Number(percent) - Number(megabytes) * 14) > 9)
@@ -56,6 +58,7 @@ for (const shell of shells) {
         expect(code).toBe(0);
         expect(pictures.size).toBeGreaterThan(8);
         expect([...steps][0]).toBe("Downloading the city");
+        expect(numbers).toBeGreaterThan(5);
         expect(tooMuch).toEqual([]);
         expect(wrongBar).toEqual([]);
         expect(screen.text()).toContain("100%");
@@ -118,6 +121,7 @@ for (const shell of shells) {
         const lines = screen.lines();
         const fault = lines.findIndex((line) => line.includes("is damaged. Try again."));
         expect(code).not.toBe(0);
+        expect(lines.findLastIndex((line) => block.test(line))).toBeGreaterThanOrEqual(0);
         expect(fault).toBeGreaterThan(lines.findLastIndex((line) => block.test(line)));
         expect(screen.cursorShown).toBe(true);
         expect(readdirSync(join(from.installed, "versions"))).toEqual([]);
@@ -150,6 +154,23 @@ for (const shell of shells) {
     );
 
     test(
+      "repairs a damaged game",
+      async () => {
+        const from = await released({ milliseconds: 100 });
+        mkdirSync(join(from.installed, "versions", "0.0.1"), { recursive: true });
+        writeFileSync(join(from.installed, "versions", "0.0.1", "old.txt"), "old");
+        const child = Bun.spawn(command, { env: from.env, stdout: "ignore", stderr: "ignore" });
+        expect(await child.exited).toBe(0);
+        expect(readdirSync(join(from.installed, "versions", "0.0.1")).sort()).toEqual([
+          "game.pck",
+          "icon.png",
+        ]);
+        expect(from.leftovers()).toEqual([]);
+      },
+      limit,
+    );
+
+    test(
       "writes plain lines with no control signs into a file",
       async () => {
         const from = await released({ milliseconds: 100 });
@@ -170,6 +191,34 @@ for (const shell of shells) {
     );
   });
 }
+
+test.if(windows)(
+  "a game that is open stays complete",
+  async () => {
+    const from = await released({ milliseconds: 100 });
+    const old = join(from.installed, "versions", "0.0.1");
+    mkdirSync(old, { recursive: true });
+    const names = ["a.txt", "b.txt", "z.txt"];
+    for (const name of names) writeFileSync(join(old, name), "old");
+    const open = openSync(join(old, "z.txt"), "r");
+    try {
+      // With no `-Command`, as in a window of "Run". A program must read the failure here too.
+      const [shell = "", ...rest] = installCommand();
+      const child = Bun.spawn([shell, ...rest.filter((word) => word !== "-Command")], {
+        env: from.env,
+        stdout: "ignore",
+        stderr: "pipe",
+      });
+      expect(await new Response(child.stderr).text()).toContain("Close Terra Imperii");
+      expect(await child.exited).toBe(1);
+      expect(readdirSync(old).sort()).toEqual(names);
+      expect(from.leftovers()).toEqual([]);
+    } finally {
+      closeSync(open);
+    }
+  },
+  limit,
+);
 
 test.if(windows)(
   "a player at the prompt reads plain words, and nothing stays in the session",

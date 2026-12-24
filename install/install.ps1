@@ -43,7 +43,7 @@ $install = {
     New-Item -ItemType Directory -Force $work, (Join-Path $root 'versions') | Out-Null
     Step 'list' 'Downloading the list of files'
     Save-File 'SHA256SUMS'
-    $sums = Get-Content (Join-Path $work 'SHA256SUMS')
+    $sums = Get-Content -LiteralPath (Join-Path $work 'SHA256SUMS')
     if (@($sums)[0] -notmatch '^# version (\d+\.\d+\.\d+)$') { throw 'The release has no version.' }
     $version = $Matches[1]
     $state.Version = $version
@@ -67,13 +67,15 @@ $install = {
     $state.Fresh = $fresh
     [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $work $zip), $fresh)
     Step 'place' 'Adding the game to the Start menu'
-    if (Test-Path $target) {
-        try { Remove-Item -Recurse -Force $target }
+    # The old game stays complete until the new one stands in its place. The end of the script puts it back or deletes it.
+    if ([IO.Directory]::Exists($target)) {
+        $state.Target = $target; $state.Old = "$target.old.$([guid]::NewGuid().ToString('N')).tmp"
+        try { [IO.Directory]::Move($target, $state.Old) }
         catch { throw 'Close Terra Imperii, then run this command again.' }
     }
-    Move-Item $fresh $target
+    [IO.Directory]::Move($fresh, $target)
     $program = Join-Path $root 'TerraImperii.exe'
-    Copy-Item (Join-Path $work $launcher) $program -Force
+    [IO.File]::Copy((Join-Path $work $launcher), $program, $true)
     if (-not $env:TERRA_NO_SHORTCUT) {
         $menu = if ($env:TERRA_SHORTCUT_DIR) { $env:TERRA_SHORTCUT_DIR } else { [Environment]::GetFolderPath('Programs') }
         $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'Terra Imperii.lnk'))
@@ -755,7 +757,7 @@ $draw = {
 }
 
 $state = [hashtable]::Synchronized(@{
-        Key = 'list'; Text = 'Starting'; File = $null; Size = 0L; Work = $null; Fresh = $null; Version = ''; Ready = $false; Request = $null; Stream = $null
+        Key = 'list'; Text = 'Starting'; File = $null; Size = 0L; Work = $null; Fresh = $null; Target = $null; Old = $null; Version = ''; Ready = $false; Request = $null; Stream = $null
         Steps = [Collections.Queue]::Synchronized((New-Object Collections.Queue))
     })
 $worker = [PowerShell]::Create()
@@ -780,9 +782,11 @@ try {
     catch {
         # Only the plain words, with no "Exception calling" around them.
         $reason = $_.Exception.GetBaseException().Message + ' Terra Imperii is not installed.'
+        # The words can come from a server, so no control sign goes to the terminal.
+        $reason = $reason -replace '[\x00-\x1f\x7f-\x9f]', ' '
         # A program that starts this needs a real error. A player at the prompt needs only the words.
         # Never `exit`: it would close the window of the player.
-        if ([Environment]::GetCommandLineArgs() -match '^[-/](c|com\w*|cwa|f|fi\w*|e|ec|en\w*)$') { throw $reason }
+        if ([Environment]::GetCommandLineArgs() -match '^[-/](c|com\w*|cwa|f|fi\w*|e|ec|en\w*)$|\|\s*(iex|Invoke-Expression)') { throw $reason }
         $Host.UI.WriteErrorLine($reason)
         return
     }
@@ -800,7 +804,10 @@ finally {
     }
     $worker.Dispose()
     # Here and not in the work, because a stopped program does not always end its own cleaning.
-    foreach ($rest in $state.Work, $state.Fresh) {
+    if ($state.Old -and [IO.Directory]::Exists($state.Old) -and -not [IO.Directory]::Exists($state.Target)) {
+        try { [IO.Directory]::Move($state.Old, $state.Target) } catch { }
+    }
+    foreach ($rest in $state.Work, $state.Fresh, $state.Old) {
         if ($rest -and [IO.Directory]::Exists($rest)) { try { [IO.Directory]::Delete($rest, $true) } catch { } }
     }
 }

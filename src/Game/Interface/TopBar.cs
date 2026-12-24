@@ -200,6 +200,9 @@ internal sealed partial class TopBar : HFlowContainer
         var plate = new MarblePlate(false, 5, 2);
         _date.CustomMinimumSize = new(142, 0);
         _date.HorizontalAlignment = HorizontalAlignment.Center;
+
+        // The longest season in Spanish needs air too, on both sides.
+        _date.AddThemeStyleboxOverride("normal", new StyleBoxEmpty { ContentMarginLeft = 5, ContentMarginRight = 5 });
         var date = Style.Column(3, _date, _season);
         date.Alignment = BoxContainer.AlignmentMode.Center;
         var row = Style.Row(4, date);

@@ -38,19 +38,19 @@ public sealed class SkillTests
         {
             saved.AddField(typeof(Skills).FullName!, $"{trade}", _ => 100L + (int)trade);
         }
-        SaveSteps.All[14](saved);
+        SaveSteps.All[15](saved);
         var skills = saved.Build([]).All<Skills>().Single().Component;
         Assert.Equal(9, trades.Length);
         Assert.All(trades, trade => Assert.Equal(100 + (int)trade, skills.Practice(trade)));
     }
 
-    // Until format 15, each trade had its own field.
+    // Until format 16, each trade had its own field.
     [Theory]
     [InlineData(7)]
     [InlineData(8)]
     [InlineData(9)]
     [InlineData(10)]
-    [InlineData(15)]
+    [InlineData(16)]
     public void A_person_of_an_old_save_keeps_the_practice(int format)
     {
         var people = SaveFile.Read(File.ReadAllBytes(Path.Combine(Here(), $"../Saves/format-{format}-town.terra")), []).All<Skills>();

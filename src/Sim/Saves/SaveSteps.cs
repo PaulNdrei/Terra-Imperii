@@ -69,7 +69,10 @@ internal static class SaveSteps
         // 15: what the player chose before the game. An old city does not know it.
         _ => { },
 
-        // 16: the practice of a person is one list by name, so a new trade needs only an empty step.
+        // 16: a traveller says why nobody comes. An old city waits a season for the first one.
+        _ => { },
+
+        // 17: the practice of a person is one list by name, so a new trade needs only an empty step.
         // The row of a good is a table of the rules and never a part of a city, so the saves forget its name.
         saved =>
         {

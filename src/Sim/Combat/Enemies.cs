@@ -33,7 +33,8 @@ public static class Targets
         {
             return world.Has<Position>(target) ? Refusal.WrongPlace : Refusal.Gone;
         }
-        return Ownership.Of(world, target) == Ownership.Of(world, person) ? Refusal.WrongPlace
+        // A traveller has no city that could answer, and no body that a weapon can meet.
+        return Ownership.Of(world, target) == Ownership.Of(world, person) || world.Has<Families.Traveller>(target) ? Refusal.WrongPlace
             : !Body.IsAdult(citizen, world.Now) ? Refusal.TooYoung
             : Refusal.None;
     }

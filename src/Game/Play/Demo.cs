@@ -23,7 +23,7 @@ namespace Terra.Game.Play;
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
-/// `--deaths=8` lets the oldest people die first. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
+/// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
 /// `--bring=Quarry` puts three people there.
 /// </summary>
 internal static class Demo
@@ -67,7 +67,7 @@ internal static class Demo
     /// <param name="scene">"village", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
-    /// <param name="deaths">So many of the oldest people die before that, so the city has graves.</param>
+    /// <param name="deaths">So many of the oldest people die after that, and the rules run until each one has a stone.</param>
     public static void Prepare(SimWorld world, string? scene, int people, double seconds, int deaths = 0)
     {
         AddPeople(world, people, Ownership.FirstCity);
@@ -89,10 +89,6 @@ internal static class Demo
             }
             Finish(rules);
         }
-        foreach (var person in rules.Ours<Needs>().Select(item => item.Entity).OrderBy(person => rules.Get<Citizen>(person).Born).Take(deaths).ToList())
-        {
-            Deaths.Die(rules, person, DeathCause.OldAge);
-        }
         if (scene == "crossing")
         {
             DemoBridge.Order(rules, int.Parse(Arguments.Value("bridge") ?? "1000", CultureInfo.InvariantCulture));
@@ -101,11 +97,26 @@ internal static class Demo
         {
             rules.Tick();
         }
+        Bury(rules, deaths);
         if (Arguments.Value("bring") is { } place)
         {
             Bring(rules, Enum.Parse<BuildingType>(place));
         }
         world.Become(rules.Copy([]));
+    }
+
+    // The one with the longest story dies last, so a robot finds that grave first.
+    private static void Bury(SimWorld world, int deaths)
+    {
+        foreach (var person in world.Ours<Needs>().Select(item => item.Entity).OrderBy(person => world.Get<Citizen>(person).Born).Take(deaths)
+            .OrderBy(person => Sim.Lives.Life.Of(world, person).Lines.Count).ToList())
+        {
+            Deaths.Die(world, person, DeathCause.Cold);
+        }
+        while (world.All<Sim.Lives.Grave>().Any(item => item.Component.Laid == 0))
+        {
+            world.Tick();
+        }
     }
 
     // Nobody works at a place when the city has enough of its good, and a robot has no time for a long walk.

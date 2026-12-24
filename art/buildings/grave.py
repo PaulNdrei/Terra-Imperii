@@ -36,12 +36,12 @@ def _mound(p):
             p.lump(x + r.uniform(-0.06, 0.06), y + r.uniform(-0.06, 0.06), 0.23, (0.06, 0.06, 0.05), c.rgb("7E5A9B"), sides=5, small=True)
 
 
-def _slab(p, wide, thick, low, high, color, front=0.0):
+def _slab(p, wide, thick, low, high, color, steps=8):
     """A stone with a round top. The points go around its front."""
     half, spring = wide / 2, high - wide / 2
     edge = [(-half, low), (half, low), (half, spring)]
-    edge += [(math.cos(math.pi * i / 8) * half, spring + math.sin(math.pi * i / 8) * half) for i in range(1, 8)] + [(-half, spring)]
-    y0, y1 = BACK - thick / 2 - front, BACK + thick / 2
+    edge += [(math.cos(math.pi * i / steps) * half, spring + math.sin(math.pi * i / steps) * half) for i in range(1, steps)] + [(-half, spring)]
+    y0, y1 = BACK - thick / 2, BACK + thick / 2
     p.face([(x, y0, z) for x, z in edge], color)
     p.face([(x, y1, z) for x, z in reversed(edge)], color)
     for (x, z), (u, v) in zip(edge, edge[1:] + edge[:1]):
@@ -65,6 +65,9 @@ def _stone(p):
 
 
 def _far(p):
-    p.box(0, -0.06, -0.1, 0.94, 1.2, 0.22, c.EARTH[2], bevel=0.0, taper=0.7)
-    p.box(0, BACK, -0.1, WIDE + 0.24, THICK + 0.2, 0.24, c.STONE[1], bevel=0.0)
-    p.box(0, BACK, 0.1, WIDE, THICK, TALL - 0.16, c.MARBLE[0], bevel=0.0, taper=0.92)
+    """From the usual height: a low, dark bed with a pale edge, and a stone with a round top."""
+    ring = lambda k, z: [(math.cos(math.tau * i / 7) * 0.5 * k, -0.06 + math.sin(math.tau * i / 7) * 0.62 * k, z) for i in range(7)]
+    p.loft([ring(1.14, -0.1), ring(0.8, 0.12)], c.ROCK[1], top=False)
+    # The leaves and flowers are gone from here, so the earth takes their shade.
+    p.loft([ring(0.92, 0.11), ring(0.5, 0.17)], tuple(part * 0.7 for part in c.EARTH[2]))
+    _slab(p, WIDE, THICK, 0.0, TALL, c.MARBLE[0], steps=4)

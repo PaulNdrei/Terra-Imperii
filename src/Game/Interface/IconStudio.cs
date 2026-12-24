@@ -22,6 +22,7 @@ internal sealed partial class IconStudio : Node
     private readonly ShaderMaterial _road;
     private readonly Queue<(int Id, Look Look, ImageTexture Photo)> _portraits = [];
     private ImageTexture? _sitting;
+    private Image? _shadow;
     private int _waited;
     private SubViewport? _booth;
     private Crowd? _sitter;
@@ -56,7 +57,9 @@ internal sealed partial class IconStudio : Node
         {
             return known;
         }
-        var photo = Shadow();
+        
+        // Each person needs a texture of their own, because the real picture takes its place later.
+        var photo = ImageTexture.CreateFromImage(_shadow ??= Shadow());
         _portraits.Enqueue((id, look, photo));
         return _photos[look] = photo;
     }
@@ -124,7 +127,7 @@ internal sealed partial class IconStudio : Node
     private static ImageTexture Empty() => ImageTexture.CreateFromImage(Image.CreateEmpty(Pixels, Pixels, true, Image.Format.Rgba8));
 
     // The soft form of a person, until the real picture comes. Many people need some moments, and an empty box looks broken.
-    private static ImageTexture Shadow()
+    private static Image Shadow()
     {
         var image = Image.CreateEmpty(Pixels, Pixels, true, Image.Format.Rgba8);
         for (var y = 0; y < Pixels; y++)
@@ -138,7 +141,7 @@ internal sealed partial class IconStudio : Node
             }
         }
         image.GenerateMipmaps();
-        return ImageTexture.CreateFromImage(image);
+        return image;
     }
 
     private static SubViewport Room()

@@ -5,7 +5,7 @@ using Terra.Sim.Goods;
 
 namespace Terra.Game.Goods;
 
-/// <summary>One unit of each good, from code. For bread, it is a basket of six loaves. The foot of the thing is at zero, and it lies along X.</summary>
+/// <summary>One unit of each good, from code. For bread, it is a basket of six loaves, and for clothes a pile of five. The foot of the thing is at zero, and it lies along X.</summary>
 internal static class GoodMeshes
 {
     public const float LogLength = 1.9f;
@@ -19,7 +19,7 @@ internal static class GoodMeshes
     private static readonly Dictionary<Good, ArrayMesh> Known = [];
 
     /// <summary>The units that one mesh stands for.</summary>
-    public static int Units(Good good) => good == Good.Bread ? 6 : 1;
+    public static int Units(Good good) => good switch { Good.Bread => 6, Good.Clothes => 5, _ => 1 };
 
     public static ArrayMesh Of(Good good) => Known.TryGetValue(good, out var mesh) ? mesh : Known[good] = Draw(good).Build();
 
@@ -42,6 +42,12 @@ internal static class GoodMeshes
                 break;
             case Good.Bread:
                 Basket(sculpt);
+                break;
+            case Good.Wool:
+                Bundle(sculpt);
+                break;
+            case Good.Clothes:
+                Folded(sculpt);
                 break;
             case Good.Water:
                 Jar(sculpt);
@@ -93,6 +99,35 @@ internal static class GoodMeshes
                 sculpt.Face(edge[i], edge[(i + 1) % 4], ring[i]);
                 sculpt.Face(edge[(i + 1) % 4], ring[(i + 1) % 4], ring[i]);
             }
+        }
+    }
+
+    // The fleeces are rolled, and two ropes hold them.
+    private static void Bundle(Sculpt sculpt)
+    {
+        var (light, dark, rope) = (new Color("f4ead6"), new Color("cdbd9f"), new Color("8a5a34"));
+        sculpt.Lump(new(0, 0.225f, 0), new(0.235f, 0.225f, 0.195f), 2, 0.13f, 7, (point, normal) =>
+            (dark.Lerp(light, Mathf.Clamp(point.Y * 2.6f, 0, 1)), normal, 0));
+        foreach (var side in (float[])[-0.09f, 0.09f])
+        {
+            const int sides = 10;
+            for (var i = 0; i < sides; i++)
+            {
+                Vector3 At(int step) => new(side, 0.225f + (Mathf.Sin(Mathf.Tau * step / sides) * 0.222f), Mathf.Cos(Mathf.Tau * step / sides) * 0.193f);
+                sculpt.Tube(At(i), At(i + 1), 0.013f, 0.013f, 4, rope, rope);
+            }
+        }
+    }
+
+    // Tunics and cloaks in the colors of wool, each one folded.
+    private static void Folded(Sculpt sculpt)
+    {
+        Color[] cloth = [new("a9674a"), new("e0d0ae"), new("7a93a3"), new("8e7358"), new("b95540")];
+        for (var i = 0; i < cloth.Length; i++)
+        {
+            var (foot, half) = (i * 0.088f, new Vector2(0.21f - (i % 2 * 0.012f), 0.17f - (i % 3 * 0.01f)));
+            Buildings.Masonry.BoxOf(sculpt, new(-half.X, foot, -half.Y), new(half.X, foot + 0.05f, half.Y), cloth[i].Darkened(0.12f));
+            Buildings.Masonry.BoxOf(sculpt, new(-half.X + 0.008f, foot + 0.05f, -half.Y + 0.01f), new(half.X - 0.008f, foot + 0.086f, half.Y - 0.004f), cloth[i]);
         }
     }
 

@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
@@ -7,6 +8,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -47,6 +49,11 @@ internal static class OrderCheck
         {
             return Refusal.Gone;
         }
+        var city = Ownership.Of(world, person);
+        if (Sights.IsHidden(world, city, errand.To) || Sights.IsHidden(world, city, errand.From))
+        {
+            return Refusal.NotSeen;
+        }
         var fits = errand.Kind switch
         {
             ErrandKind.Haul => world.Has<Stock>(to) && errand.From != errand.To,
@@ -56,6 +63,7 @@ internal static class OrderCheck
             ErrandKind.Craft => Storage.IsReady(world, to) && world.TryGet<Building>(to, out var building) && building.Kind.Recipe != null,
             ErrandKind.Train => Drills.HasPlace(world, to, person),
             ErrandKind.Learn => Schools.HasSeat(world, to, person),
+            ErrandKind.Herd => Storage.IsReady(world, to) && Herding.Flocks.NeedsShepherd(world, to),
             _ => world.Has<Plot>(to),
         };
         if (!fits)

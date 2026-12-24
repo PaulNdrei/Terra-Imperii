@@ -148,11 +148,11 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         {
             // The ground answers a little to each log, low and along its whole length.
             Sounds.PlayAt(Sound.LogDown, place.Origin, -5);
-            for (var i = 0; i < 6; i++)
+            for (var i = 0; i < 5; i++)
             {
                 var side = (place.Basis.X with { Y = 0 }).Normalized().Cross(i % 2 == 0 ? Vector3.Up : Vector3.Down);
-                var at = (place * new Vector3(((i / 2) - 1) * 0.7f, 0, 0)) + (side * 0.12f);
-                _debris.Puff(at, side * _random.RandfRange(0.3f, 0.7f), 0.36f, 0.34f, 0.6f);
+                var at = (place * new Vector3(_random.RandfRange(-0.95f, 0.95f), 0, 0)) + (side * 0.12f);
+                _debris.Puff(at, side * _random.RandfRange(0.3f, 0.7f), _random.RandfRange(0.4f, 0.75f), 0.2f, 0.7f);
             }
         }
         shown.Last = now;

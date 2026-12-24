@@ -4,6 +4,7 @@ using Terra.Game.Play;
 using Terra.Play.Keys;
 using Terra.Play.Knowledge;
 using Terra.Play.Words;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Knowledge;
 
 namespace Terra.Game.Knowledge;
@@ -122,7 +123,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
             column.CustomMinimumSize = new(PieceTile.Wide, 0);
             foreach (var card in realm)
             {
-                var tile = new PieceTile(PieceKinds.Of(card.Piece).Opens is not null, chosen => _play.OpenKnowledge(chosen.Piece)) { Name = $"Piece{card.Piece}" };
+                var tile = new PieceTile(Books.Opens(Culture.Of(_play.World), PieceKinds.Of(card.Piece)) is not null, chosen => _play.OpenKnowledge(chosen.Piece)) { Name = $"Piece{card.Piece}" };
                 _tiles[card.Piece] = tile;
                 column.AddChild(tile);
             }

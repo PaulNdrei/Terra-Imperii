@@ -7,7 +7,7 @@ using Terra.Sim.Terrain;
 namespace Terra.Sim.Transport;
 
 /// <summary>Where an empty carrier stands: beside the wall of its building, and never before a door.</summary>
-internal static class Rests
+public static class Rests
 {
     // In cells. The poles are this far from the door, so the wheels behind them leave the door free too.
     private const int FromDoor = 3;
@@ -25,12 +25,12 @@ internal static class Rests
     }
 
     /// <summary>The cart can roll home from where it stands.</summary>
-    public static bool CanPark(World world, Ways ways, Entity entity) =>
+    internal static bool CanPark(World world, Ways ways, Entity entity) =>
         world.TryGet<Carrier>(entity, out var carrier) && carrier.Leader == 0 && world.TryGet<Building>(new(carrier.Home), out var home)
         && Find(world, ways, home, carrier.Kind.Travel, entity) is { } place && ways.For(carrier.Kind.Travel).CanReach(world, Cell.Of(carrier.Poles), place);
 
     /// <summary>The free place for the poles that is nearest to the door, or null when there is no room.</summary>
-    public static Cell? Find(World world, Ways ways, Building home, Travel travel, Entity self = default)
+    internal static Cell? Find(World world, Ways ways, Building home, Travel travel, Entity self = default)
     {
         var roads = ways.For(travel);
         List<Cell> closed = [];

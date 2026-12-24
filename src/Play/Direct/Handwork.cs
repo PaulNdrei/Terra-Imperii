@@ -12,6 +12,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 
 namespace Terra.Play.Direct;
 
@@ -31,7 +32,7 @@ public sealed record Hand(IReadOnlyList<Choice> Choices, string Why, bool IsSure
 /// Looks at the things around a body under direct control. The thing in front comes first. The rules say what is
 /// possible, so the key never offers more than they allow.
 /// </summary>
-public sealed class Handwork(World world, Texts texts, int person)
+public sealed partial class Handwork(World world, Texts texts, int person)
 {
     // Metres. The rules have the exact reach. Farther things only get the words "come closer".
     private const float Seen = 3.5f;
@@ -60,12 +61,13 @@ public sealed class Handwork(World world, Texts texts, int person)
         (_at, _why, _isFull, _tip) = (at, "", false, "");
         _lacks = Hands.HasTool ? null : _lacks;
         _choices.Clear();
+        _led = Carriers.Led(world, _me);
         var around = Around(front).ToArray();
         _body.Look(at, around);
         _choices.AddRange(_body.Urgent);
         foreach (var thing in around)
         {
-            if (Reach.At(world, at, thing))
+            if (Reach.At(world, at, thing) || IsAtPoles(thing))
             {
                 See(thing);
             }
@@ -89,6 +91,10 @@ public sealed class Handwork(World world, Texts texts, int person)
         if (hands.Tool != Good.None)
         {
             _choices.Add(new(Act.Drop(hands.Tool, 1), texts["hand.drop", MyTool()]));
+        }
+        if (_led != null)
+        {
+            _choices.Add(new(Act.LetGo(), texts["hand.let-go"]));
         }
         if (_body.Ground is { } ground)
         {
@@ -148,6 +154,10 @@ public sealed class Handwork(World world, Texts texts, int person)
             // Who lays the axe down wants the log, not the axe again.
             Add(entity, pile.Good == Good.Tool ? Seen : 0);
         }
+        foreach (var cart in FreeCarts)
+        {
+            Add(cart);
+        }
         foreach (var (entity, _) in world.Ours<Plot>())
         {
             Add(entity);
@@ -166,7 +176,15 @@ public sealed class Handwork(World world, Texts texts, int person)
 
     private void See(Entity thing)
     {
-        if (world.TryGet<Tree>(thing, out _))
+        if (_led is { } cart)
+        {
+            Move(cart, thing);
+        }
+        else if (world.TryGet<Carrier>(thing, out var carrier))
+        {
+            See(thing, carrier);
+        }
+        else if (world.TryGet<Tree>(thing, out _))
         {
             Offer(Act.Work(Deed.Chop, thing), WithTool("hand.Chop", BuildingType.WoodCamp));
         }
@@ -193,7 +211,7 @@ public sealed class Handwork(World world, Texts texts, int person)
         var isReady = Storage.IsReady(world, thing);
         if (hands.Load != Good.None)
         {
-            Put(thing, building, hands);
+            Put(thing, building, hands.Load, hands.Amount);
         }
         if (isReady && kind.NeedsTool && !hands.HasTool && world.Get<Stock>(thing).Held[Good.Tool] > 0)
         {
@@ -253,17 +271,17 @@ public sealed class Handwork(World world, Texts texts, int person)
     private bool IsForSoldier(Entity thing, Good good) =>
         GoodKinds.IsArm(good) && Storage.IsReady(world, thing) && Storage.Limit(world, thing, good) > 0;
 
-    private void Put(Entity thing, Building building, Hands hands)
+    private void Put(Entity thing, Building building, Good good, int amount)
     {
-        var fits = Math.Min(hands.Amount, Storage.Room(world, thing, hands.Load));
-        var load = texts[$"good.{hands.Load}"];
-        var why = fits > 0 ? null : Storage.Limit(world, thing, hands.Load) > 0
+        var fits = Math.Min(amount, Storage.Room(world, thing, good));
+        var load = texts[$"good.{good}"];
+        var why = fits > 0 ? null : Storage.Limit(world, thing, good) > 0
             ? texts["hand.no-room", texts[$"building.{building.Type}"], load]
             : texts["hand.no-use", texts[$"building.{building.Type}"], load];
         var words = Storage.IsStore(world, thing)
-            ? texts["hand.store", Units(hands.Load, fits)]
-            : texts["hand.put", Units(hands.Load, fits), texts[$"to.{building.Type}"]];
-        Offer(Act.Put(thing, hands.Load, All), words, why);
+            ? texts["hand.store", Units(good, fits)]
+            : texts["hand.put", Units(good, fits), texts[$"to.{building.Type}"]];
+        Offer(Act.Put(thing, good, All), words, why);
     }
 
     private void Take(Entity from, Good good)
@@ -306,7 +324,8 @@ public sealed class Handwork(World world, Texts texts, int person)
             return;
         }
         _isFull |= refusal == Refusal.HandsFull && _choices.Count == 0 && _why.Length == 0;
-        Explain(why ?? (refusal == Refusal.HandsFull ? texts["hand.full", PersonWords.Hands(world, texts, person)] : texts[$"refusal.{refusal}"]));
+        Explain(why ?? (refusal != Refusal.HandsFull ? texts[$"refusal.{refusal}"]
+            : _led is { } cart ? CartFull(cart) : texts["hand.full", PersonWords.Hands(world, texts, person)]));
     }
 
     // Only the first reason counts: it is about the thing in front.

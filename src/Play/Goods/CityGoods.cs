@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Transport;
 
 namespace Terra.Play.Goods;
 
@@ -38,6 +39,10 @@ public static class CityGoods
         {
             ground[(int)pile.Good] += pile.Amount;
         }
+        foreach (var (_, carrier) in world.Ours<Carrier>())
+        {
+            ground[(int)carrier.Load] += carrier.Amount;
+        }
         foreach (var (_, held) in world.Ours<Hands>())
         {
             hands[(int)held.Load] += held.Amount;
@@ -57,6 +62,8 @@ public static class CityGoods
                 free = free.With(good, stock.Held[good]);
             }
         }
+        free = world.Ours<Carrier>().Where(item => item.Component is { Leader: 0, Amount: > 0 })
+            .Aggregate(free, (all, item) => all.With(item.Component.Load, item.Component.Amount));
         return world.Ours<Pile>().Aggregate(free, (all, item) => all.With(item.Component.Good, item.Component.Amount));
     }
 }

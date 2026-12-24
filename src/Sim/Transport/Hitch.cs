@@ -1,4 +1,7 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Core;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Transport;
 
@@ -8,8 +11,26 @@ namespace Terra.Sim.Transport;
 /// </summary>
 public static class Hitch
 {
+    // In percent of the pole.
+    private const int Loose = 130;
+
     /// <summary>The place of the wheels after a step of the leader.</summary>
     public static Position Follow(Position wheels, Position leader, int pole) => Toward(leader, wheels, pole);
+
+    /// <summary>
+    /// The same, but the wheels go along a wall and not through its corner. A cart that hangs too far behind its leader
+    /// comes free, because a bad corner must never hold it for ever.
+    /// </summary>
+    public static Position Behind(World world, Ways roads, Position wheels, Position leader, int pole)
+    {
+        var goal = Follow(wheels, leader, pole);
+        if (roads.IsOpen(world, Cell.Of(wheels), Cell.Of(goal)))
+        {
+            return goal;
+        }
+        var place = Stride.Slide(world, roads, wheels, goal, false);
+        return Reach.Near(place, leader, pole * Loose / 100) ? place : goal;
+    }
 
     /// <summary>
     /// The next place of a leader who wants to go back past the own carrier: some steps around it, while the wheels turn on

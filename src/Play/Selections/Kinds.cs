@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 
 namespace Terra.Play.Selections;
 
@@ -20,6 +21,7 @@ public enum Thing : byte
     /// <summary>People take this building down.</summary>
     Demolition,
     Pile,
+    Cart,
     Tree,
     Stone,
 }
@@ -47,8 +49,8 @@ public readonly record struct Kind(Thing Thing, BuildingType Type = default, boo
         {
             return new(world.Has<Site>(entity) ? Thing.Site : world.Has<Demolition>(entity) ? Thing.Demolition : Thing.Building, building.Type, world.IsForeign(id), building.Kind.Jobs > 0);
         }
-        return world.Has<Pile>(entity)
-            ? new(Thing.Pile, default, world.IsForeign(id))
+        return world.Has<Pile>(entity) || world.Has<Carrier>(entity)
+            ? new(world.Has<Pile>(entity) ? Thing.Pile : Thing.Cart, default, world.IsForeign(id))
             : new(world.Has<Tree>(entity) ? Thing.Tree
             : world.Has<StoneOutcrop>(entity) ? Thing.Stone
             : Thing.None);

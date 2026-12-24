@@ -10,6 +10,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -47,6 +48,10 @@ public static class PersonWords
 
     public static string Hands(World world, Texts texts, int person)
     {
+        if (Carriers.Led(world, new(person)) != null)
+        {
+            return texts["hands.cart"];
+        }
         var hands = world.Get<Hands>(new(person));
         var load = hands.Load == Good.None ? "" : texts[$"units.{hands.Load}", hands.Amount];
         var tool = hands.HasShield ? texts["units.Shield", 1] : hands.HasTool ? texts[$"tool.{ToolOf(world, person)?.ToString() ?? "any"}"] : "";
@@ -100,7 +105,12 @@ public static class PersonWords
         }
         if (errand.Kind == ErrandKind.Haul)
         {
-            return Haul(world, texts, person, errand);
+            var words = Haul(world, texts, person, errand);
+            return errand.By == 0 ? words : texts["doing.with-cart", words];
+        }
+        if (errand.Kind == ErrandKind.Park)
+        {
+            return texts["goes.Park"];
         }
         if (errand.Kind >= ErrandKind.Eat)
         {
@@ -130,7 +140,9 @@ public static class PersonWords
 
     private static string Haul(World world, Texts texts, int person, Errand errand)
     {
-        var held = world.Get<Hands>(new(person)).Holds(errand.Good);
+        // A full cart that still stands on the road is not on the way yet.
+        var isLoading = errand.By != 0 && (errand.From != 0 || Carriers.Led(world, new(person)) == null);
+        var held = isLoading ? 0 : Carriers.Holds(world, new(person), errand.Good);
         if (held == 0)
         {
             return texts["doing.fetch", texts[$"good.{errand.Good}"]];

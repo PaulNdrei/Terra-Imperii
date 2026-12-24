@@ -44,7 +44,7 @@ public sealed class TransportSystem(Ways ways) : ISystem
             }
             else if (world.Get<Position>(leader) is var at && at != carrier.Poles)
             {
-                world.Set(entity, Hitch.Follow(world.Get<Position>(entity), at, carrier.Kind.Pole));
+                world.Set(entity, Hitch.Behind(world, ways.For(carrier.Kind.Travel), world.Get<Position>(entity), at, carrier.Kind.Pole));
                 world.Set(entity, carrier with { Poles = at });
             }
         }

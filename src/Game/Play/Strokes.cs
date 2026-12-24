@@ -69,21 +69,6 @@ internal sealed class Strokes(LandView land, Crowd crowd)
         return Before(wall, motion, height, isAtEyes);
     }
 
-    /// <summary>The place on a bridge where the hammer of this person meets a post or a board, and the motion for it.</summary>
-    public (Transform3D Place, Move Motion) At(BridgeView bridge, int person, int site, float height, bool isAtEyes)
-    {
-        if (!_builders.TryGetValue(person, out var own) || own.Site != site)
-        {
-            var free = Enumerable.Range(0, Construction.MostBuilders).FirstOrDefault(i => !_builders.Any(other => other.Key != person && other.Value == (site, i)));
-            _builders[person] = own = (site, free);
-        }
-        var (place, isBoard) = bridge.Work(own.Place);
-
-        // A board lies at the feet, so the hammer comes down as a hoe does.
-        var motion = isBoard ? Move.Hoe : Move.Hammer;
-        return (Before(place, motion, height, isAtEyes), motion);
-    }
-
     // The place of a body whose tool hits this wall. The Z of the wall goes into it.
     private Transform3D Before(Transform3D wall, Move motion, float height, bool isAtEyes)
     {

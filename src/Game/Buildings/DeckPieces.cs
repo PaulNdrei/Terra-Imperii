@@ -52,17 +52,19 @@ internal sealed class DeckPieces
         private readonly List<Color> _colors = [];
         private readonly List<int> _faces = [];
 
+        /// <summary>Says if a face belongs to the mesh, from its place: to the side, and along the bridge. Null takes all.</summary>
+        public Func<float, float, bool>? IsPart { get; init; }
+
         /// <summary>Lays a piece along the bridge. With an end before the start, the piece turns around.</summary>
         /// <param name="name">The piece.</param>
         /// <param name="from">Where its start is, in metres from the front end.</param>
         /// <param name="to">Where its end is.</param>
         /// <param name="length">The length of the piece in the model.</param>
-        /// <param name="until">The piece ends here, in metres from the front end. A floor grows with it, board by board.</param>
-        public void Lay(string name, float from, float to, float length, float until = float.MaxValue)
+        public void Lay(string name, float from, float to, float length)
         {
             var turn = Mathf.Sign(to - from);
             var stretch = (to - from) / length;
-            Add(name, point => place(point.X * turn, from + (point.Z * stretch), point.Y), turn, true, z => from + (z * stretch) < until);
+            Add(name, point => place(point.X * turn, from + (point.Z * stretch), point.Y), turn, true, at => (at.X * turn, from + (at.Z * stretch)));
         }
 
         /// <summary>Puts a piece that stands upright, such as a post. It keeps its form.</summary>
@@ -71,7 +73,7 @@ internal sealed class DeckPieces
             var foot = place(0, along, 0);
             var (side, ahead) = (place(1, along, 0) - foot, place(0, along + 0.1f, 0) - foot);
             (side, ahead) = ((side with { Y = 0 }).Normalized() * turn, (ahead with { Y = 0 }).Normalized() * turn);
-            Add(name, point => foot + (side * point.X) + (ahead * point.Z) + (Vector3.Up * point.Y), turn, false);
+            Add(name, point => foot + (side * point.X) + (ahead * point.Z) + (Vector3.Up * point.Y), turn, false, at => (at.X * turn, along + (at.Z * turn)));
         }
 
         public ArrayMesh Build()
@@ -87,7 +89,7 @@ internal sealed class DeckPieces
             return mesh;
         }
 
-        private void Add(string name, Func<Vector3, Vector3> move, int turn, bool isBent, Func<float, bool>? isThere = null)
+        private void Add(string name, Func<Vector3, Vector3> move, int turn, bool isBent, Func<Vector3, (float Lateral, float Along)> onBridge)
         {
             var (points, normals, colors, faces) = pieces._pieces[name];
             var (first, zero) = (_points.Count, place(0, 0, 0));
@@ -109,7 +111,8 @@ internal sealed class DeckPieces
             _colors.AddRange(colors);
             for (var i = 0; i < faces.Length; i += 3)
             {
-                if (isThere?.Invoke((points[faces[i]].Z + points[faces[i + 1]].Z + points[faces[i + 2]].Z) / 3) ?? true)
+                var (lateral, along) = onBridge((points[faces[i]] + points[faces[i + 1]] + points[faces[i + 2]]) / 3);
+                if (IsPart?.Invoke(lateral, along) ?? true)
                 {
                     _faces.AddRange([first + faces[i], first + faces[i + 1], first + faces[i + 2]]);
                 }

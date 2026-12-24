@@ -1,84 +1,83 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.People;
+using Terra.Play.Build;
 
 namespace Terra.Game.Play;
 
+/// <summary>What the body of a builder on a bridge does in this picture.</summary>
+internal readonly record struct DeckFigure(Vector2 Place, float High, Move Motion, Load Load, float Pace, Vector2? Face, float? Beat);
+
 /// <summary>
-/// The way of a builder on a bridge that is not ready. In the rules, the builder stands at its first cell, on the bank. The
-/// picture shows the builder at the last posts, so the body must go there and come back on the floor, and never through the
-/// air over the river.
+/// The builders of a bridge. In the rules, a builder stands at its first cell, on the bank. The picture shows the builder
+/// with the logs and the boards, so the crew of the bridge has the body until the person comes back to the bank.
 /// </summary>
 internal sealed class DeckWays(CityView city)
 {
-    // Up to here, a builder is on the bank. In metres from the front end.
-    private const float Bank = 1.1f;
-
-    // Between the rails.
-    private const float Aside = 0.6f;
-
     private readonly Dictionary<int, BridgeView> _on = [];
 
-    /// <summary>The bridge on which this person works, or from which the person still comes back. Else null.</summary>
+    /// <summary>The body of this person on a bridge, or null for a person who does not build one.</summary>
     /// <param name="person">The number of the person.</param>
+    /// <param name="isLed">The player has the body of this person.</param>
     /// <param name="target">The building of the work, or 0 for a person who does not hammer.</param>
     /// <param name="at">The place of the body in the last picture.</param>
     /// <param name="rules">The place in the rules.</param>
-    public BridgeView? Of(int person, int target, Vector2 at, Vector2 rules)
+    /// <param name="waits">The person does nothing now in the rules.</param>
+    /// <param name="walked">The body walked in the last picture.</param>
+    /// <param name="seconds">The time since the last picture, or 0 in a pause.</param>
+    public DeckFigure? Of(int person, bool isLed, int target, Vector2 at, Vector2 rules, bool waits, bool walked, float seconds)
     {
-        if (city.Bridges.TryGetValue(target, out var bridge) && Mathf.Abs(bridge.Local(rules).X) < 1.1f && bridge.Local(rules).Y is > -0.1f and < 2.1f)
+        if (isLed)
         {
-            return _on[person] = bridge;
+            if (_on.Remove(person, out var left) && GodotObject.IsInstanceValid(left))
+            {
+                left.Drop(person);
+            }
+            return null;
         }
-        if (!_on.TryGetValue(person, out var last))
+        if (city.Bridges.TryGetValue(target, out var bridge) && IsAtWork(bridge, rules))
+        {
+            if (_on.TryGetValue(person, out var other) && other != bridge && GodotObject.IsInstanceValid(other))
+            {
+                other.Drop(person);
+            }
+            _on[person] = bridge;
+            bridge.Join(person, at);
+        }
+        else if (!_on.TryGetValue(person, out bridge))
         {
             return null;
         }
-        if (!GodotObject.IsInstanceValid(last) || last.Local(at).Y < Bank + 0.05f)
+        else if (GodotObject.IsInstanceValid(bridge) && !(waits && IsAtWork(bridge, rules)))
+        {
+            bridge.Quit(person);
+        }
+        if (!GodotObject.IsInstanceValid(bridge) || bridge.BodyOf(person) is not { } body)
         {
             _on.Remove(person);
             return null;
         }
-        return last;
+        var made = body.At - at;
+        var pace = seconds > 0 ? made.Length() / seconds : 0;
+        var walks = seconds > 0 ? pace > 0.15f : walked;
+        var load = body.Hands switch
+        {
+            DeckHands.Hold or DeckHands.Down => Load.LongInArms,
+            DeckHands.Shoulder or DeckHands.Rope => Load.LongOnShoulder,
+            _ => Load.None,
+        };
+        var motion = walks ? Move.Walk : body.Hands switch
+        {
+            DeckHands.Hammer when body.Beat is not null => Move.Hammer,
+
+            // A board lies at the feet, so the hammer comes down as a hoe does.
+            DeckHands.Nail when body.Beat is not null => Move.Hoe,
+            DeckHands.Down => Move.Put,
+            _ => Move.Idle,
+        };
+        return new(body.At, bridge.StandAt(body.At), motion, load, pace, body.Face ?? (walks && pace > 0 ? made : null), walks ? null : motion == Move.Put ? 0.5f : body.Beat);
     }
 
-    /// <summary>What the body of a builder does in this picture.</summary>
-    /// <param name="bridge">The bridge.</param>
-    /// <param name="from">The place in the last picture.</param>
-    /// <param name="rules">The place in the rules.</param>
-    /// <param name="post">The place at the posts or the boards, with its Z to them, and the motion there. Null for a person who does not build.</param>
-    /// <param name="motion">The motion in the rules.</param>
-    /// <param name="walked">The body walked in the last picture.</param>
-    /// <param name="pace">The longest way in a second, in metres.</param>
-    /// <param name="seconds">The time since the last picture, or 0 in a pause.</param>
-    public static (Vector2 Place, Move Motion, float Pace, Vector2? Face) Next(
-        BridgeView bridge, Vector2 from, Vector2 rules, (Transform3D Place, Move Motion)? post, Move motion, bool walked, float pace, float seconds)
-    {
-        // Between two actions, the builder waits at the posts.
-        var stays = post is null && motion == Move.Idle && bridge.Local(rules) is { Y: > -0.1f and < 2.1f };
-        var next = stays ? from : Step(bridge, from, post is { } spot ? new(spot.Place.Origin.X, spot.Place.Origin.Z) : null, pace * seconds);
-        var made = next - from;
-        if (seconds <= 0 && walked)
-        {
-            return (next, Move.Walk, pace, null);
-        }
-        return made.LengthSquared() > 1e-6f ? (next, Move.Walk, made.Length() / seconds, made)
-            : post is { } wall ? (next, wall.Motion, 0, new(wall.Place.Basis.Z.X, wall.Place.Basis.Z.Z))
-            : (next, Move.Idle, 0, null);
-    }
-
-    private static Vector2 Step(BridgeView bridge, Vector2 from, Vector2? work, float far)
-    {
-        var here = bridge.Local(from);
-        var goal = work is { } place ? bridge.Local(place) : new(Mathf.Clamp(here.X, -Aside, Aside), Bank - 0.1f);
-        for (var i = 0; i < 3 && far > 0; i++)
-        {
-            // From the side of the bank, the body first goes to the middle of the first boards.
-            var isBeside = Mathf.Abs(here.X) > Aside + 0.35f || here.Y < 0;
-            var next = isBeside && goal.Y > Bank ? new(0, 0.4f) : goal;
-            var made = here.DistanceTo(next);
-            (here, far) = (here.MoveToward(next, far), far - made);
-        }
-        return bridge.World(here.X, here.Y);
-    }
+    // In the rules, the builders stand at the first cell of the bridge.
+    private static bool IsAtWork(BridgeView bridge, Vector2 rules) => bridge.Local(rules) is { X: > -1.1f and < 1.1f, Y: > -0.1f and < 2.1f };
 }

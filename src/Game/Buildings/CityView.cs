@@ -121,7 +121,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             }
         }
         var (wasReady, isDown) = (view.IsReady, world.Has<Demolition>(entity));
-        view.Show(isDown ? 1000 - Demolishing.Progress(world, entity) : Construction.Progress(world, entity));
+        view.Show(isDown ? 1000 - Demolishing.Progress(world, entity) : Construction.Progress(world, entity), isDown);
         if (view.IsReady && !wasReady && !isDown && !_isFirst)
         {
             Moments.Moments.Show(Moment.BuildingReady, view.Position + (Vector3.Up * 5));

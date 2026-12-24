@@ -190,7 +190,7 @@ internal sealed partial class IconStudio : Node
     private Node3D Bridge(string model)
     {
         var node = new Node3D();
-        node.AddChild(new MeshInstance3D { Mesh = BridgeView.Photo(DeckPieces.Of(model)), MaterialOverride = _paint });
+        node.AddChild(new MeshInstance3D { Mesh = DeckMeshes.Photo(DeckPieces.Of(model)), MaterialOverride = _paint });
         return node;
     }
 

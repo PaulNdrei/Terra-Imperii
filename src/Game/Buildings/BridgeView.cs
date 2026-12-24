@@ -8,30 +8,17 @@ using Terra.Sim.Terrain;
 namespace Terra.Game.Buildings;
 
 /// <summary>
-/// One bridge on the screen, from the first posts to the ready one. The logs come out of the floor, the boards lie down one
-/// by one, and the piles come from above and go into the bed of the river with each stroke.
+/// One bridge on the screen, from the first log to the ready one. The people bring each thing in their hands to its place.
 /// </summary>
 internal sealed partial class BridgeView : Node3D
 {
     private const float FadeSeconds = 0.6f;
-    private const float SpanLength = 4;
-    private const float RampLength = 2;
 
     // The form of the posts in `footbridge.py`: from the middle, over the floor and below it, and how far the foot goes out.
     private const float Side = 1.09f;
-    private const float Post = 0.12f;
     private const float Top = 1.1f;
     private const float Deep = 4.6f;
     private const float Foot = 0.42f;
-
-    // A pile comes from this high, and stands on the bed of the river when so much of it is still too high.
-    private const float FromAbove = 6;
-    private const float OnBed = 2.1f;
-    private const float Coming = 0.3f;
-    private const int Strokes = 4;
-
-    // The builders stand this far behind the end of the floor to nail a board.
-    private const float BehindEdge = 0.15f;
 
     // The snow of a thing counts from its origin, and the floor of a bridge must have some.
     private const float Below = 4;
@@ -39,13 +26,8 @@ internal sealed partial class BridgeView : Node3D
     private readonly LandView _land;
     private readonly Paints _paints;
     private readonly DeckWork _work;
-    private readonly DeckPieces _pieces;
-    private readonly Dictionary<DeckPiece, MeshInstance3D> _parts = [];
-
-    // The boards that the mesh of each floor has.
-    private readonly Dictionary<DeckPiece, int> _boards = [];
+    private readonly DeckMeshes _meshes;
     private readonly MeshInstance3D _whole = new() { Visible = false };
-    private readonly MeshInstance3D _heads = new() { Visible = false };
     private readonly MeshInstance3D _yard;
     private readonly Vector2 _front;
     private readonly Vector2 _ahead;
@@ -54,11 +36,18 @@ internal sealed partial class BridgeView : Node3D
     private float _left = 1;
     private float _glow;
     private int _piles;
+    private DeckCrew? _crew;
+    private DeckItems? _items;
+    private bool _isDown;
+
+    // The part of the work that is done in the rules, but nobody is there to show it.
+    private float _owed;
 
     public BridgeView(LandView land, Paints paints, Building building)
     {
         (_land, _paints, Building) = (land, paints, building);
-        (_work, _pieces) = (new(building), DeckPieces.Of(ModelNames.Of(building.Type, building.Builders)));
+        _work = new(building);
+        _meshes = new(_work, DeckPieces.Of(ModelNames.Of(building.Type, building.Builders)), Place, building.Column + building.Row);
         _ahead = building.Turn switch { 0 => Vector2.Up, 1 => Vector2.Right, 2 => Vector2.Down, _ => Vector2.Left };
         var middle = new Vector2(building.Middle.X, building.Middle.Z) / 1000;
         _front = middle - (_ahead * _work.Length / 2);
@@ -74,10 +63,7 @@ internal sealed partial class BridgeView : Node3D
             TopLevel = true,
         };
         _whole.MaterialOverride = paints.Solid;
-        var heads = new DeckPieces.Weld(_pieces, Place);
-        heads.Stand("Heads", 0, 1);
-        _heads.Mesh = heads.Build();
-        foreach (var part in (MeshInstance3D[])[_yard, _whole, _heads])
+        foreach (var part in (MeshInstance3D[])[_yard, _whole])
         {
             AddChild(part);
         }
@@ -95,14 +81,23 @@ internal sealed partial class BridgeView : Node3D
     /// <summary>The rules know it no more, and what is left of it goes away.</summary>
     public bool IsGone { get; private set; }
 
-    /// <summary>Shows the bridge at a part of its work, from 0 to 1000. A demolition goes the other way.</summary>
-    public void Show(int progress)
+    /// <summary>Shows the bridge at a part of its work, from 0 to 1000.</summary>
+    /// <param name="progress">How much of the bridge stands.</param>
+    /// <param name="isDown">People take it down.</param>
+    public void Show(int progress, bool isDown = false)
     {
         var isFirst = _progress < 0;
         _progress = progress / 1000f;
         if (isFirst)
         {
             _shown = _progress;
+        }
+        if (_progress < 1 && (_crew is null || _isDown != isDown))
+        {
+            Begin(isDown);
+        }
+        if (isFirst)
+        {
             Draw();
         }
     }
@@ -134,29 +129,37 @@ internal sealed partial class BridgeView : Node3D
     public Vector2 World(float lateral, float along) => _front + (_ahead.Orthogonal() * lateral) + (_ahead * along);
 
     /// <summary>The height for the feet of a builder: on the floor that already lies, or on the ground.</summary>
-    public float StandAt(Vector2 at) => Local(at).Y is var along && along >= 0 && along <= _work.FloorTo(_shown) + 0.1f
+    public float StandAt(Vector2 at) => Local(at).Y is var along && along >= 0 && along <= (IsReady || _crew is null ? _work.Length : _crew.FloorTo) + 0.4f
         ? _land.FloorOf(Building, at.X, at.Y)
         : _land.HeightAt(at.X, at.Y);
 
-    /// <summary>
-    /// What a builder hits, with its Z to that thing. There are four places: two at the end of the floor and two at the
-    /// posts before. At the end, the people nail the boards, and then hit the piles.
-    /// </summary>
-    public (Transform3D Place, bool IsBoard) Work(int number)
+    /// <summary>A person comes to work here.</summary>
+    /// <param name="person">The number of the person.</param>
+    /// <param name="at">The place of the body now.</param>
+    public void Join(int person, Vector2 at)
     {
-        var last = _work.PostsAt(_shown);
-        var side = number % 2 == 0 ? 1 : -1;
-        if (number < 2 && _work.NailsAt(_shown) is { } boards)
+        if (!IsReady && _crew is not null)
         {
-            var edge = World(side * Side * 0.5f, boards - BehindEdge);
-            return (Facing(_ahead, edge), true);
+            var here = Local(at);
+            _crew.Join(person, new(here.X, here.Y));
         }
+    }
 
-        // At the first posts, two people stand inside and two outside.
-        var isOutside = number >= 2 && last == 0;
-        var along = number >= 2 && !isOutside ? _work.PostsBefore(last) : last;
-        var at = World(side * (Side + (isOutside ? Post : -Post)), Mathf.Max(along, 0.05f));
-        return (Facing(_ahead.Orthogonal() * side * (isOutside ? -1 : 1), at), false);
+    /// <summary>The person has another task, and goes back to the bank after the own piece.</summary>
+    public void Quit(int person) => _crew?.Leave(person);
+
+    /// <summary>The player takes the body of this person.</summary>
+    public void Drop(int person) => _crew?.Drop(person);
+
+    /// <summary>What the body of a builder does now, or null for a person who is not on the bridge.</summary>
+    public (Vector2 At, Vector2? Face, DeckHands Hands, float? Beat)? BodyOf(int person)
+    {
+        if (_crew?.People.Contains(person) != true)
+        {
+            return null;
+        }
+        var body = _crew.At(person);
+        return (World(body.Feet.X, body.Feet.Y), body.Face is { } face ? (_ahead.Orthogonal() * face.X) + (_ahead * face.Y) : null, body.Hands, body.Beat);
     }
 
     /// <summary>The stack of the wood that the carriers bring, beside the way to the bridge. More blocks go away from the water.</summary>
@@ -178,30 +181,6 @@ internal sealed partial class BridgeView : Node3D
     /// <summary>The four corners of the ground below the stack.</summary>
     public Vector2[] StoreGround => [World(-4.4f, -4.6f), World(-2, -4.6f), World(-2, 2.1f), World(-4.4f, 2.1f)];
 
-    /// <summary>A bridge over flat water, for a photo.</summary>
-    public static ArrayMesh Photo(DeckPieces pieces)
-    {
-        const float end = SpanLength + (2 * RampLength);
-        var weld = new DeckPieces.Weld(pieces, (lateral, along, high) =>
-            new(-lateral, high + (0.9f * Mathf.Sin(Mathf.Pi * Mathf.Clamp(along / end, 0, 1))), (end / 2) - along));
-        weld.Lay("Beams", 0, RampLength, SpanLength);
-        weld.Lay("Beams", RampLength, end - RampLength, SpanLength);
-        weld.Lay("Beams", end - RampLength, end, SpanLength);
-        weld.Lay("RampFloor", 0, RampLength, RampLength);
-        weld.Lay("Floor1", RampLength, end - RampLength, SpanLength);
-        weld.Lay("RampFloor", end, end - RampLength, RampLength);
-        weld.Lay("RampRail", 0, RampLength, RampLength);
-        weld.Lay("Rail1", RampLength, end - RampLength, SpanLength);
-        weld.Lay("RampRail", end, end - RampLength, RampLength);
-        weld.Stand("Heads", 0, 1);
-        weld.Stand("Heads", end, -1);
-        foreach (var along in (float[])[RampLength, end - RampLength])
-        {
-            weld.Stand("Cap1", along, 1);
-        }
-        return weld.Build();
-    }
-
     public override void _Process(double delta)
     {
         if (IsGone)
@@ -213,22 +192,73 @@ internal sealed partial class BridgeView : Node3D
                 QueueFree();
             }
         }
-        else if (_shown != _progress)
+        else if (_crew is not null)
         {
-            // The rules count the work in small steps, and a pile must not jump with them.
+            var before = Done;
             _shown = Mathf.Lerp(_shown, _progress, 1 - Mathf.Exp(-5 * (float)delta * Speed));
             _shown = Mathf.Abs(_shown - _progress) < 0.0005f ? _progress : _shown;
-            Draw();
+            Work(_crew, before < 1 ? Mathf.Clamp((Done - before) / (1 - before), 0, 1) : 0, (float)delta * Speed);
         }
         var glow = IsHovered ? 1f : 0f;
         if (_glow != glow)
         {
             _glow = Mathf.MoveToward(_glow, glow, (float)delta * 7);
-            foreach (var part in _parts.Values.Append(_whole).Append(_heads))
+            foreach (var part in Parts)
             {
                 part.SetInstanceShaderParameter("glow", _glow);
             }
         }
+    }
+
+    private float Done => _isDown ? 1 - _shown : _shown;
+
+    private IEnumerable<MeshInstance3D> Parts => (_items?.GetChildren().OfType<MeshInstance3D>() ?? []).Append(_whole);
+
+    private void Begin(bool isDown)
+    {
+        _items?.QueueFree();
+        (_isDown, _owed, _piles) = (isDown, 0, -1);
+        _crew = new(_work, isDown, Bed);
+        if (Done > 0)
+        {
+            _crew.Skip(Done);
+        }
+        _items = new(_work, _crew, _meshes, at => Place(at.X, at.Z, at.Y)) { Paint = part => Paint(part, _left) };
+        AddChild(_items);
+    }
+
+    // The rules only say how much is done. The crew needs some seconds for it, so it gets that part of the seconds that it
+    // still needs. In this way, the last board lies at the moment at which the bridge is ready.
+    private void Work(DeckCrew crew, float share, float seconds)
+    {
+        _owed = 1 - ((1 - _owed) * (1 - share));
+        if (IsReady && _owed <= 0)
+        {
+            foreach (var person in crew.People)
+            {
+                crew.Leave(person);
+            }
+        }
+        if (crew.HasWorkers)
+        {
+            crew.Pass(_owed * crew.SecondsLeft(), seconds);
+            _owed = 0;
+        }
+        else
+        {
+            crew.Pass(0, seconds);
+
+            // The player builds alone and has no way on the unfinished floor, so each thing comes when its work is done.
+            _owed = _owed > 0.02f && crew.Skip(_owed) ? 0 : _owed;
+        }
+        Draw();
+    }
+
+    // The height of the ground below a place of the floor.
+    private float Bed(float along)
+    {
+        var (left, right) = (World(-Side - Foot, along), World(Side + Foot, along));
+        return ((_land.HeightAt(left.X, left.Y) + _land.HeightAt(right.X, right.Y)) / 2) - _land.FloorOf(Building, left.X, left.Y);
     }
 
     private void Draw()
@@ -237,25 +267,26 @@ internal sealed partial class BridgeView : Node3D
         var isWhole = _shown >= 1;
         if (isWhole)
         {
-            _whole.Mesh ??= Whole();
+            _whole.Mesh ??= _meshes.Whole();
         }
         Paint(_whole, isWhole ? _left : 0);
-        Paint(_heads, isWhole ? 0 : Mathf.Min(_left, _shown * 40));
         _yard.SetInstanceShaderParameter("shown", Mathf.Min(_left, _shown * 40));
-        foreach (var piece in _work.Pieces)
+        if (_items is not null)
         {
-            var done = _work.Done(piece, _shown);
-            if (done > 0 && !isWhole && !_parts.ContainsKey(piece))
+            _items.Visible = !isWhole;
+            if (!isWhole && !IsGone)
             {
-                _parts[piece] = new() { Mesh = Mesh(piece) };
-                AddChild(_parts[piece]);
+                _items.Follow();
             }
-            if (_parts.TryGetValue(piece, out var part))
+            if (_left < 1)
             {
-                Set(part, piece, isWhole ? 0 : done);
+                foreach (var part in Parts.Where(part => part != _whole && part.Visible))
+                {
+                    Paint(part, _left);
+                }
             }
         }
-        var piles = _work.Pieces.Count(piece => piece.Part == DeckPart.Piles && _work.Done(piece, _shown) > Coming);
+        var piles = StandingPiles().Count();
         if (piles != _piles && !IsGone)
         {
             _piles = piles;
@@ -263,46 +294,20 @@ internal sealed partial class BridgeView : Node3D
         }
     }
 
-    // Where a piece is on its way to its place.
-    private void Set(MeshInstance3D part, DeckPiece piece, float done)
+    // The piles that stand in the bed of the river, also while people still hit them.
+    private IEnumerable<(int Side, float Along)> StandingPiles()
     {
-        var shown = done > 0 ? _left : 0;
-        switch (piece.Part)
+        foreach (var piece in _work.Pieces.Where(piece => piece.Part == DeckPart.Piles))
         {
-            case DeckPart.Beams:
-                // The people push the logs out below the floor. The floor is bent and a log is not, so it goes lower on its way.
-                part.Position = (Place(0, piece.From, 0) - Place(0, piece.To, 0) + (Vector3.Down * 0.4f)) * (1 - Mathf.SmoothStep(0, 1, done));
-                break;
-            case DeckPart.Floor:
-                var all = _work.Boards(piece);
-                var boards = Mathf.FloorToInt(done * all);
-                if (boards > 0 && boards != _boards.GetValueOrDefault(piece, all))
+            for (var side = 0; side < 2; side++)
+            {
+                var pose = _shown >= 1 || _crew is null ? null : _crew.PoseOf(new(DeckPart.Piles, piece.Span, side));
+                if (_shown >= 1 || (pose is { } now && Mathf.Abs(now.Front.Z - now.Tail.Z) < 0.5f))
                 {
-                    part.Mesh = Mesh(piece, boards < all ? _work.FloorTo(_shown) : float.MaxValue);
-                    _boards[piece] = boards;
+                    yield return ((side * 2) - 1, piece.To);
                 }
-                shown = boards > 0 ? shown : 0;
-                break;
-            case DeckPart.Piles:
-                part.Position = Vector3.Up * TooHigh(done);
-                shown = Mathf.Min(shown, done / Coming * 3);
-                break;
-            case DeckPart.Cap or DeckPart.Rail:
-                shown = Mathf.Min(shown, done);
-                break;
+            }
         }
-        Paint(part, shown);
-    }
-
-    // A pile comes down to the bed of the river. Then each stroke brings it deeper: fast at first, and then it stays.
-    private static float TooHigh(float done)
-    {
-        if (done < Coming)
-        {
-            return Mathf.Lerp(FromAbove, OnBed, Mathf.SmoothStep(0, 1, done / Coming));
-        }
-        var strokes = (done - Coming) / (1 - Coming) * Strokes;
-        return OnBed * (1 - ((Mathf.Floor(strokes) + Mathf.SmoothStep(0, 0.35f, strokes - Mathf.Floor(strokes))) / Strokes));
     }
 
     private void Paint(MeshInstance3D part, float shown)
@@ -314,69 +319,18 @@ internal sealed partial class BridgeView : Node3D
         part.SetInstanceShaderParameter("glow", _glow);
     }
 
-    private ArrayMesh Whole()
-    {
-        var weld = new DeckPieces.Weld(_pieces, Place);
-        foreach (var piece in _work.Pieces)
-        {
-            Put(weld, piece);
-        }
-        weld.Stand("Heads", 0, 1);
-        return weld.Build();
-    }
-
-    private ArrayMesh Mesh(DeckPiece piece, float until = float.MaxValue)
-    {
-        var weld = new DeckPieces.Weld(_pieces, Place);
-        Put(weld, piece, until);
-        return weld.Build();
-    }
-
-    private void Put(DeckPieces.Weld weld, DeckPiece piece, float until = float.MaxValue)
-    {
-        var (part, span, from, to) = piece;
-        var number = span + Building.Column + Building.Row;
-        var isRamp = _work.IsRamp(span);
-        var length = isRamp ? RampLength : SpanLength;
-
-        // The model of a ramp begins on the bank.
-        var (start, end) = _work.IsLast(span) ? (to, from) : (from, to);
-        switch (part)
-        {
-            case DeckPart.Piles or DeckPart.Cap:
-                weld.Stand(_pieces.Pick($"{part}", number), to, 1);
-                break;
-            case DeckPart.Beams:
-                weld.Lay("Beams", from, to, SpanLength);
-                break;
-            case DeckPart.Floor:
-                weld.Lay(isRamp ? "RampFloor" : _pieces.Pick("Floor", number), start, end, length, until);
-                break;
-            default:
-                weld.Lay(isRamp ? "RampRail" : _pieces.Pick("Rail", number), start, end, length);
-                if (_work.IsLast(span))
-                {
-                    weld.Stand("Heads", to, -1);
-                }
-                break;
-        }
-    }
-
     // The river makes foam at the piles that stand in it.
     private void Stir()
     {
         List<Vector2> places = [];
-        foreach (var piece in _work.Pieces.Where(piece => piece.Part == DeckPart.Piles && _work.Done(piece, _shown) > Coming))
+        foreach (var (side, along) in StandingPiles())
         {
-            foreach (var side in (int[])[-1, 1])
+            var post = World(side * Side, along);
+            var (water, top) = (_land.WaterAt(post.X, post.Y), _land.FloorOf(Building, post.X, post.Y) + Top);
+            var at = World(side * (Side + (Foot * (top - water) / (Top + Deep))), along);
+            if (_land.DepthAt(at.X, at.Y) > 0)
             {
-                var post = World(side * Side, piece.To);
-                var (water, top) = (_land.WaterAt(post.X, post.Y), _land.FloorOf(Building, post.X, post.Y) + Top);
-                var at = World(side * (Side + (Foot * (top - water) / (Top + Deep))), piece.To);
-                if (_land.DepthAt(at.X, at.Y) > 0)
-                {
-                    places.Add(at);
-                }
+                places.Add(at);
             }
         }
         _land.StirAt(this, places);
@@ -386,8 +340,9 @@ internal sealed partial class BridgeView : Node3D
     private Vector3 Place(float lateral, float along, float high)
     {
         var at = World(lateral, along);
-        return new Vector3(at.X, _land.FloorOf(Building, at.X, at.Y) + high, at.Y) - Position;
-    }
 
-    private Transform3D Facing(Vector2 way, Vector2 at) => new(new Basis(Vector3.Up, Mathf.Atan2(way.X, way.Y)), new(at.X, StandAt(at), at.Y));
+        // Before the first board, a thing lies on the ground.
+        var floor = along < 0 ? _land.HeightAt(at.X, at.Y) : _land.FloorOf(Building, at.X, at.Y);
+        return new Vector3(at.X, floor + high, at.Y) - Position;
+    }
 }

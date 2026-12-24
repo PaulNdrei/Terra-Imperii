@@ -24,10 +24,7 @@ public enum DeckPart
 /// <param name="To">The far end. Piles stand there.</param>
 public readonly record struct DeckPiece(DeckPart Part, int Span, float From, float To);
 
-/// <summary>
-/// How a bridge grows from the first bank to the other one. The builders push the logs out from the floor that stands, lay
-/// the boards, and then hit the piles into the river at the end of this new floor. So each work is near their hands.
-/// </summary>
+/// <summary>The parts of a bridge: where each span begins, and what stands there when the bridge is ready.</summary>
 public sealed class DeckWork
 {
     // The length that a span would like to have.
@@ -36,9 +33,6 @@ public sealed class DeckWork
     // The boards of the pieces "Floor" and "RampFloor" in `footbridge.py`.
     private const int SpanBoards = 15;
     private const int RampBoards = 7;
-
-    // When each part begins and ends, counted in spans. The rail comes behind the people.
-    private static readonly (float From, float To)[] Times = [(0, 0.12f), (0.12f, 0.5f), (0.5f, 0.9f), (0.9f, 1), (1.05f, 1.45f)];
 
     private readonly float[] _ends;
 
@@ -51,73 +45,43 @@ public sealed class DeckWork
         _ends = [0, .. Enumerable.Range(0, count + 1).Select(i => ramp + ((Length - (2 * ramp)) * i / count)), Length];
         Pieces =
         [
-            .. Enumerable.Range(0, _ends.Length - 1).SelectMany(span => Enum.GetValues<DeckPart>().Select(part => new DeckPiece(part, span, _ends[span], _ends[span + 1])))
+            .. Enumerable.Range(0, Spans).SelectMany(span => Enum.GetValues<DeckPart>().Select(part => new DeckPiece(part, span, _ends[span], _ends[span + 1])))
                 .Where(piece => piece.Part is not (DeckPart.Piles or DeckPart.Cap) || !IsLast(piece.Span)),
         ];
     }
 
     public float Length { get; }
 
+    public int Spans => _ends.Length - 1;
+
     /// <summary>All pieces of the ready bridge.</summary>
     public IReadOnlyList<DeckPiece> Pieces { get; }
 
+    /// <summary>The ends of the spans, in metres from the front end.</summary>
+    public IReadOnlyList<float> Ends => _ends;
+
     public bool IsRamp(int span) => span == 0 || IsLast(span);
 
-    public bool IsLast(int span) => span == _ends.Length - 2;
+    public bool IsLast(int span) => span == Spans - 1;
 
     /// <summary>The boards of a span.</summary>
-    public int Boards(DeckPiece floor) => IsRamp(floor.Span) ? RampBoards : SpanBoards;
+    public int Boards(int span) => IsRamp(span) ? RampBoards : SpanBoards;
 
-    /// <summary>How much of this piece is made, from 0 to 1.</summary>
-    /// <param name="piece">The piece.</param>
-    /// <param name="progress">The part of the whole work, from 0 to 1.</param>
-    public float Done(DeckPiece piece, float progress)
+    /// <summary>The far end of the last board that lies, in metres.</summary>
+    /// <param name="isThere">Says if a board of a span lies there.</param>
+    public float FloorTo(Func<int, int, bool> isThere)
     {
-        var (from, to) = Times[(int)piece.Part];
-        var now = (progress * (_ends.Length - 2 + Times[^1].To)) - piece.Span;
-        return progress >= 1 ? 1 : Math.Clamp((now - from) / (to - from), 0, 1);
-    }
-
-    /// <summary>The far end of the last board, in metres. It is 0 before the first one.</summary>
-    public float FloorTo(float progress)
-    {
-        var end = 0f;
-        foreach (var piece in Pieces)
+        for (var span = 0; span < Spans; span++)
         {
-            if (piece.Part == DeckPart.Floor && Done(piece, progress) is var done and > 0)
+            var boards = Boards(span);
+            for (var board = 0; board < boards; board++)
             {
-                var boards = Boards(piece);
-                end = Math.Max(end, piece.From + ((piece.To - piece.From) * MathF.Floor(boards * done) / boards));
+                if (!isThere(span, board))
+                {
+                    return Ends[span] + ((Ends[span + 1] - Ends[span]) * board / boards);
+                }
             }
         }
-        return end;
+        return Length;
     }
-
-    /// <summary>
-    /// Where people nail the boards now, in metres, or null while they work at the posts. They nail some boards from one
-    /// place, because nobody walks after each board.
-    /// </summary>
-    public float? NailsAt(float progress)
-    {
-        const int stops = 3;
-        foreach (var piece in Pieces)
-        {
-            if (piece.Part == DeckPart.Floor && Done(piece, progress) is >= 1f / stops and < 1 and var done)
-            {
-                // The last board that lies there. The floor is never shorter than the place of the feet.
-                return Math.Min(piece.From + ((piece.To - piece.From) * MathF.Floor(done * stops) / stops), FloorTo(progress));
-            }
-        }
-        return null;
-    }
-
-    /// <summary>The last posts that a builder can touch from the floor, in metres. The first ones stand on the bank.</summary>
-    public float PostsAt(float progress)
-    {
-        var floor = FloorTo(progress);
-        return _ends[..^1].Where(end => end <= floor).Max();
-    }
-
-    /// <summary>The posts before these, or the first ones.</summary>
-    public float PostsBefore(float at) => _ends.Where(end => end < at).DefaultIfEmpty(0).Max();
 }

@@ -75,18 +75,20 @@ internal sealed partial class GoodsView : Node3D
         }
         foreach (var (entity, stock) in _world.All<Stock>())
         {
-            if (_city.Views.TryGetValue(entity.Id, out var view))
+            var bridge = _city.Bridges.GetValueOrDefault(entity.Id);
+            if (_city.Views.TryGetValue(entity.Id, out var view) || bridge is not null)
             {
                 var isSite = _world.Has<Site>(entity);
                 foreach (var good in GoodKinds.All.Where(good => stock.Held[good] > 0))
                 {
                     var (first, firstPost) = (_values[good].Count, _posts.Count);
-                    var shelf = StockPlaces.Of(view.Model.Rooms, good, isSite);
+                    var shelf = view is null ? StockPlaces.OfBridge(good) : StockPlaces.Of(view.Model.Rooms, good, isSite);
+                    var place = (view?.Transform ?? bridge!.Store) * shelf.Place;
                     if (shelf.OnGround)
                     {
-                        Remember(good, Math.Min(stock.Held[good], shelf.Most(good)), entity.Id, view.Transform * shelf.Place, shelf.Form);
+                        Remember(good, Math.Min(stock.Held[good], shelf.Most(good)), entity.Id, place, shelf.Form);
                     }
-                    Put(good, Math.Min(stock.Held[good], shelf.Most(good)), entity.Id, view.Transform * shelf.Place, shelf.Form, shelf.OnGround);
+                    Put(good, Math.Min(stock.Held[good], shelf.Most(good)), entity.Id, place, shelf.Form, shelf.OnGround);
                     if (isSite)
                     {
                         _sites.TryAdd(entity.Id, []);

@@ -194,6 +194,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
 
             // So many people of one family are at home now.
             "together" => Together().Max(home => home.Count) >= number,
+            // So many people with a load are on a bridge now.
+            "crossing" => world.Ours<Hands>().Count(item => item.Component.Load != Good.None && world.All<Building>().Any(floor => floor.Component.Kind.Deck != null && Crossings.IsOver(floor.Component, Cell.Of(world.Get<Position>(item.Entity))))) >= number,
             "born" => CityLog.Of(world).Born >= number,
             "left" => CityLog.Of(world).Left >= number,
             "near" => play.Camera.Target.DistanceTo(Ground(parts[1])) < number,
@@ -279,6 +281,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Door(world.Ours<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
             case "ripe":
                 return Ripe();
+            case "bridge":
+                // `bridge:-4,2` is a place beside its middle.
+                var bridge = world.Ours<Building>().First(item => item.Component.Kind.Deck != null).Component.Middle;
+                return new Vector2(bridge.X / 1000f, bridge.Z / 1000f) + (parts.Length > 1 ? Pair(parts[1]) : Vector2.Zero);
             case "quarry":
                 return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
             case "place":

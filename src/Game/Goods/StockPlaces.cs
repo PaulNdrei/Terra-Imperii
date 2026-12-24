@@ -105,6 +105,9 @@ internal static class StockPlaces
         return Inside(rooms, good);
     }
 
+    /// <summary>Beside the way to a bridge that people build. The place is in the space of its stack.</summary>
+    public static Shelf OfBridge(Good good) => new(At(0, 0, 0, 0), good == Good.Stone ? SiteStone : Stacks.Loose(good), good == Good.Wood ? 2 : 1, true);
+
     // Wood and stone are too heavy for the floor. They stand in the strips beside the walls, inside the own site. The
     // rest stays dry inside, in the bays at the two sides of the way through the middle.
     private static Shelf Store(Good good, float floor) => good switch

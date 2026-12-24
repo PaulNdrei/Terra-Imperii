@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.World;
+using Terra.Sim.Buildings;
 using SimLand = Terra.Sim.Terrain.Land;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -10,6 +11,7 @@ public sealed partial class LandView : Node3D
 {
     private readonly SimWorld _world;
     private readonly Relief _relief;
+    private readonly FloorMap _floors;
     private readonly LandTextures _textures;
     private List<PlantedTree> _trees;
     private GroundCover? _cover;
@@ -22,6 +24,7 @@ public sealed partial class LandView : Node3D
     {
         _world = world;
         _relief = new Relief(world.All<SimLand>()[0].Component);
+        _floors = new FloorMap(world, _relief.Land);
         _trees = PlantedTrees.OfWorld(world);
         _textures = new LandTextures(_relief);
     }
@@ -38,8 +41,17 @@ public sealed partial class LandView : Node3D
     /// <summary>The height of the ground, also outside the map.</summary>
     public float HeightAt(float x, float z) => _relief.HeightAt(x, z);
 
-    /// <summary>The height of the ground, or of the water over it.</summary>
-    public float SurfaceAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.DepthAt(x, z), 0);
+    /// <summary>The height of the ground, or of the floor over it, such as a bridge. The feet of a person are there.</summary>
+    public float FloorAt(float x, float z) => _floors.HeightAt(x, z) ?? _relief.HeightAt(x, z);
+
+    /// <summary>The height of the ground, of the water over it, or of the floor over both.</summary>
+    public float SurfaceAt(float x, float z) => _floors.HeightAt(x, z) ?? WaterAt(x, z);
+
+    /// <summary>The height of the ground, or of the water over it, also below a bridge.</summary>
+    public float WaterAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.DepthAt(x, z), 0);
+
+    /// <summary>The height of a floor that is not ready too.</summary>
+    internal float FloorOf(Building bridge, float x, float z) => FloorMap.HeightOn(_relief.Land, bridge, x, z);
 
     /// <summary>How much the trees in front of a camera hide, for a camera at a place that looks along a way.</summary>
     public float TreesInFront(Vector2 eye, Vector2 way)

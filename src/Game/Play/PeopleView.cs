@@ -35,6 +35,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     private readonly Dictionary<int, Body> _bodies = [];
     private readonly Strokes _strokes = new(land, crowd);
     private readonly SiteWays _ways = new(city);
+    private readonly DeckWays _deckWays = new(city);
     private readonly List<PersonView> _figures = [];
     private readonly List<(Blow Blow, Vector3 Feet)> _blows = [];
     private readonly Dictionary<int, (int Bed, int Seat)> _atHome = [];
@@ -132,7 +133,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
 
         Vector2? face = pace > 0.05f ? now - before : null;
         var goal = Vector2.Zero;
-        var high = land.HeightAt(place.X, place.Y);
+        var high = land.FloorAt(place.X, place.Y);
         if (home is not null)
         {
             var spot = home.Transform * (deed == Deed.Sleep
@@ -176,7 +177,14 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             face = new(Mathf.Sin(side), Mathf.Cos(side));
         }
 
-        var isAround = led is null && home is null && _ways.Start(person.Id, motion, doing?.Act.Target ?? 0, now);
+        var bridge = led is null ? _deckWays.Of(person.Id, motion == Move.Hammer ? doing?.Act.Target ?? 0 : 0, body.At ?? place, place) : null;
+        if (bridge is not null)
+        {
+            Transform3D? post = motion == Move.Hammer && city.Bridges.GetValueOrDefault(doing?.Act.Target ?? 0) == bridge ? _strokes.At(bridge, person.Id, doing!.Act.Target, HeightOf(person.Id), false) : null;
+            (goal, motion, pace, face) = DeckWays.Next(bridge, body.At ?? place, place, post, motion, body.Motion == Move.Walk, ShiftSpeed + pace, step * speed);
+            (body.Shift, high) = (goal - place, bridge.StandAt(goal));
+        }
+        var isAround = led is null && home is null && bridge is null && _ways.Start(person.Id, motion, doing?.Act.Target ?? 0, now);
         if (isAround)
         {
             var from = body.At ?? (motion == Move.Hammer ? place + goal : _ways.Beside(person.Id, place));
@@ -197,7 +205,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
                 high = body.High ?? high;
             }
         }
-        else
+        else if (bridge is null)
         {
             body.Shift = body.Shift.MoveToward(goal, ShiftSpeed * step * Math.Max(1, speed));
         }
@@ -209,7 +217,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         }
         place += body.Shift;
         body.At = place;
-        high = isAround && motion == Move.Walk ? land.HeightAt(place.X, place.Y) : high;
+        high = isAround && motion == Move.Walk ? land.FloorAt(place.X, place.Y) : high;
         body.High = body.High is { } last ? Mathf.MoveToward(last, high, 4 * step * Math.Max(1, speed)) : high;
         if (face is { } way && way.LengthSquared() > 0.0001f)
         {

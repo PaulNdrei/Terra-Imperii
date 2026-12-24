@@ -89,7 +89,10 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
             {
                 if (building.Kind.Open)
                 {
-                    _plots[new(building.Column, building.Row)] = entity.Id;
+                    foreach (var cell in building.Cells())
+                    {
+                        _plots[cell] = entity.Id;
+                    }
                 }
                 if (world.TryGet<Field>(entity, out var field))
                 {
@@ -131,7 +134,7 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
     {
         var at = world.Get<Position>(entity);
         var (x, z) = (at.X / 1000f, at.Z / 1000f);
-        return new(x, land.HeightAt(x, z), z);
+        return new(x, land.FloorAt(x, z), z);
     }
 
     // The box around a house, in the space of the house.

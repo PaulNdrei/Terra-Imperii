@@ -22,7 +22,7 @@ public sealed class StockPlaceTests
 
     // Each model once: a civilization with a gap builds the Roman one.
     public static TheoryData<BuildingType, Civilization> AllBuildings => [.. Enum.GetValues<Civilization>()
-        .SelectMany(builders => PeopleKinds.Of(builders).Buildings.Select(type => (type, builders))).Where(item => item.type != BuildingType.Road)
+        .SelectMany(builders => PeopleKinds.Of(builders).Buildings.Select(type => (type, builders))).Where(item => !BuildingKinds.Of(item.type, item.builders).Open)
         .DistinctBy(item => (item.type, ModelNames.Of(item.type, item.builders)))];
 
     [Theory]
@@ -37,6 +37,14 @@ public sealed class StockPlaceTests
                 Assert.True(StockPlaces.Of(rooms, good, isSite).Most(good) >= most, $"{most} {good} do not fit. Site: {isSite}.");
             }
         }
+    }
+
+    [Fact]
+    public void The_goods_of_the_longest_bridge_have_room_beside_it()
+    {
+        var deck = BuildingKinds.Of(BuildingType.Footbridge, Civilization.Rome).Deck!;
+        var cost = BuildingKinds.Of(BuildingType.Footbridge, Civilization.Rome, deck.Most + (2 * deck.Ramp)).Cost;
+        Assert.All(GoodKinds.All.Where(good => cost[good] > 0), good => Assert.True(StockPlaces.OfBridge(good).Most(good) >= cost[good]));
     }
 
     [Theory]

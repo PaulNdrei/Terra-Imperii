@@ -18,6 +18,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     private const float CloseFrom = 32;
 
     private readonly Dictionary<int, BuildingView> _views = [];
+    private readonly Dictionary<int, BridgeView> _bridges = [];
     private (long, long, long) _seen = (-1, -1, -1);
     private bool _isFirst = true;
 
@@ -25,6 +26,8 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     public event Action<Vector2[]>? Covered;
 
     public IReadOnlyDictionary<int, BuildingView> Views => _views;
+
+    public IReadOnlyDictionary<int, BridgeView> Bridges => _bridges;
 
     /// <summary>The things below the pointer and in the selection, which get light and an open roof.</summary>
     public int Hovered { get; set; }
@@ -58,8 +61,18 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             _views[gone].Leave();
             _views.Remove(gone);
         }
+        foreach (var gone in _bridges.Keys.Where(id => !world.Has<Building>(new(id))).ToList())
+        {
+            _bridges[gone].Leave();
+            _bridges.Remove(gone);
+        }
         foreach (var (entity, building) in world.All<Building>())
         {
+            if (building.Kind.Deck != null)
+            {
+                Follow(entity, building);
+                continue;
+            }
             if (building.Kind.Open)
             {
                 continue;
@@ -89,8 +102,38 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
         _isFirst = false;
     }
 
+    private void Follow(Entity entity, Building bridge)
+    {
+        var place = new Vector3(bridge.Entrance.Center.X / 1000f, 0, bridge.Entrance.Center.Z / 1000f);
+        place.Y = land.HeightAt(place.X, place.Z);
+        if (!_bridges.TryGetValue(entity.Id, out var view))
+        {
+            _bridges[entity.Id] = view = new(land, paints, bridge);
+            AddChild(view);
+            Covered?.Invoke(view.Outline(1.4f));
+            if (world.Has<Site>(entity))
+            {
+                Covered?.Invoke(view.StoreGround);
+            }
+            if (!_isFirst)
+            {
+                Moments.Moments.Show(Moment.BuildingPlaced, place);
+            }
+        }
+        var (wasReady, isDown) = (view.IsReady, world.Has<Demolition>(entity));
+        view.Show(isDown ? 1000 - Demolishing.Progress(world, entity) : Construction.Progress(world, entity), isDown);
+        if (view.IsReady && !wasReady && !isDown && !_isFirst)
+        {
+            Moments.Moments.Show(Moment.BuildingReady, view.Position + (Vector3.Up * 5));
+        }
+    }
+
     public override void _Process(double delta)
     {
+        foreach (var (id, bridge) in _bridges)
+        {
+            (bridge.IsHovered, bridge.Speed) = (id == Hovered || IsSelected(id), Speed);
+        }
         var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? Vector3.Zero;
         foreach (var (id, view) in _views)
         {

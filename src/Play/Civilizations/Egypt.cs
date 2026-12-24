@@ -12,6 +12,8 @@ internal static class Egypt
             [BuildingType.Store] = "egypt/granary",
             [BuildingType.Bakery] = "egypt/bakery",
             [BuildingType.Well] = "egypt/well",
+            // Logs over a river look the same everywhere.
+            [BuildingType.Footbridge] = "footbridge",
             [BuildingType.BrickHouse] = "egypt/villa",
             [BuildingType.Temple] = "egypt/temple",
             [BuildingType.Market] = "egypt/market",

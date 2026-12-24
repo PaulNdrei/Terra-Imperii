@@ -43,9 +43,10 @@ internal sealed partial class Robot
         };
     }
 
-    // `life:Food` (the page of our own city is open there) and `life:0`.
-    private bool? Life(string[] parts, int number) =>
-        parts[0] != "life" ? null : number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];
+    // `life:Food` (the page of our own city is open there), `life:0`, or `effort:WoodCamp:More`.
+    private bool? Life(string[] parts, int number) => parts[0] == "effort"
+        ? $"{play.EffortOf(Enum.Parse<Sim.Buildings.BuildingType>(parts[1]))}" == parts[2]
+        : parts[0] != "life" ? null : number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];
 
     // The plate on the left: `hint:0` (the number of the hint), `wishes:3` (at least so many offers) and `wish:1` (the player follows one).
     private bool? Plate(string[] parts, int number) => parts[0] switch

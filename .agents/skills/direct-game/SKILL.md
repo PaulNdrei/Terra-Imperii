@@ -11,11 +11,13 @@ Many agents build parts of the game. You look at the whole. The question is alwa
 
 1. **See what is new** since the last round: merged PRs, releases, open PRs, free and blocked issues.
    - A PR that stands still or has a conflict: find out why, and tell the person which session to wake. Finish it yourself only when the person says so, or when `bun run next-issue <number>` gives you its issue, after 12 quiet hours.
+   - A PR with the label `needs-review`: start the reviewer that its author could not start. Begin with the one that blocks the most work.
    - A new release: a real installed copy must update and open.
    - Nothing new: stop here. A round with no news costs almost nothing.
 2. **Look at one part in depth.** Take the one that nobody looked at for the longest time, or the one that changed most:
    - **Play:** is it fun, calm and clear? Does the player always have something to wish for, and know why something does not work?
    - **Look:** pictures and ten in a row. Nothing jumps, floats or crosses.
+   - **Finish:** in every round, look at five new pictures as a strict art director. Find the one thing that looks least professional: strange light, a flat surface, a hard edge, missing detail, a color that shouts. Make it an issue, or repair it here when it needs a graphics card. The quality must rise a little in each round, at the same speed.
    - **Civilizations:** does each one play in its own way? It must miss some buildings, technologies and weapons of the others, and have its own.
    - **Architecture:** is a new civilization, good or building only data? Can two systems become one? Is there an exception that nobody needs?
    - **Speed:** the benchmark on the computer of the person.

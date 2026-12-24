@@ -97,6 +97,15 @@ The rules exist, but no screen offers them yet. [A]
 
 - One day takes 10 minutes at normal speed. Each season is one day, so a year has four days and takes 40 minutes. [A]
 - People sleep at night. In winter nothing grows, and homes burn wood. [A]
+- Warm clothes only give. A person with them feels little cold outside and works longer in the winter evening. A person without them lives as before, so a first village needs none. [A]
+- A shepherd leads a flock to free grass and water, and home in the evening. It eats no field. One sheepfold and one weaver dress about 60 people, and clothes last two years. A flock with no shepherd goes home alone in the evening, and no sheep dies. [A]
+
+## The forest
+
+- A cut tree falls away from the person, and never on a house when another side is free. The leaves and the limbs go away, the trunk comes apart, and its logs roll to a pile beside it. [A]
+- The stump stays for one year. Then a young tree grows at the same place, when another tree is not farther than 40 m. It is a tree again after three years more. So a cut wood comes back from its edges, and no wood takes the open land of a city. A new house takes the young trees out of its yard. [A]
+- Nothing grows again under a building, a road or a field, or so near to a building that the crown would go through the roof. [A]
+- Without an axe, a person hits the tree with a stone. [A]
 
 ## Economy and logistics
 
@@ -105,6 +114,10 @@ The rules exist, but no screen offers them yet. [A]
 - Farms and animals need water. Rain changes by region. [P]
 - Hunger and cold can cost the player a city. [P]
 - The start is small: two or three huts and a small farm, enough to survive. [P]
+- Work follows what the city needs. New hands go first to what is short, and food comes before all. When nobody is free, people leave the least useful job. A job from the player stays. [A]
+- A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people carry. A quarry stops at 40 stones and one more for each home. [A]
+- One choice for each kind of work: less, normal or more. More gets its people before the others, but each place keeps one, and hunger goes first. It keeps twice the stock. Less leaves one person in each place and keeps half of what the city keeps to build with, but the homes always get their wood for the winter first. No numbers to set. [A]
+- The game advises another camp only when wood is low, and it never complains about a place whose work nobody needs. [A]
 
 ## Knowledge
 
@@ -161,13 +174,29 @@ The rules exist, but no screen offers them yet. [A]
 - A messenger speaks in the panel of the selection, and each answer shows its likely result before the click. The time goes on. [A]
 - The key N opens the page of the relation. Each part shows its value, its meaning, its last days and its reasons. The page also shows the traits that the player learned, and the payments that are still open. [A]
 
+## What a city sees
+
+- A game starts with a known map or with a map to explore, and with fog of war or with absolute vision. A known map with fog of war is the normal choice. [P]
+- The computer players must not know where things are when the fog hides them. [P]
+- Until the picture and the computer players follow the fog, a new game has absolute vision. [P]
+- A place is unknown, remembered or seen. A city remembers the land and the buildings as they were. It sees people, animals and goods only while somebody looks. [A]
+- A known map shows the land, but not the buildings of others. [A]
+- The people and the ready buildings of a city are its eyes. A person sees 64 m, in a forest 24 m, and on a hill up to 128 m. A building sees 48 m, or more on a hill. At night it is half. [A]
+- A messenger or a trader tells what they saw when they are home again. If other work stops them on the way, they look for the city again at once, but the story of the way waits until they are home. A messenger of another city tells us where that city lives. [A]
+- Nobody can build on unknown land, work on a hidden thing or send a present to a city that we never met. Everybody can walk into the unknown. [A]
+- The game can refuse a building on remembered land, because something new stands there. So the player learns that something is there. [A]
+- With fog, a soldier loses a stranger whom nobody of the city sees for 20 seconds, also when the soldier sleeps. [A]
+
 ## Civilizations
 
 - Civilizations are data, not separate code. They differ in units, buildings, knowledge, look, music and interface frame. [P]
+- Each one has personality: it does not have access to all technologies, and it has not the same buildings and weapons. But all share the same architecture, so that a new one is easy to add. [P]
+- What a people does not build does not exist for it: not in the menu, the goals or the achievements. A branch of achievements is complete without the missing ones. [A]
 - Order: Rome first. Then a wide set from the Mediterranean, the rest of Africa, Asia with India, and the Americas. [P]
 - Candidates: Egypt, Greece, Carthage, Kush, Aksum, Persia, China, Maurya India, the Celts, the Maya. [A] Mali, the Aztecs and the Mongols. [P]
 - Each civilization shows its best time. In a free game, peoples who never met can be neighbors. A campaign follows history. [A, approved by the person]
 - What joins them is the way of life: people, animals, water and wind move everything, and hands do the work and the fight. [A, approved by the person]
+- Clothes, hair and hats show the people from far: white linen and black wigs in Egypt, folds and patterned borders in Greece, long robes and caps in Carthage. A neighbor of any people still wears blue and green. [A]
 - **No guns and no cannons.** Early gunpowder can be the mark of a civilization that knew it, such as fire arrows or a bomb from a catapult. It is about as strong as a bow, a crossbow or a catapult. China has fireworks. [P]
 - A later time is not an advantage by itself. Knowledge such as the stirrup costs work, and others can learn it. [A, approved by the person]
 - No medieval Europe with knights and castles for now. It would take away the ancient mood. [A, approved by the person]
@@ -179,6 +208,15 @@ The rules exist, but no screen offers them yet. [A]
 - Real maps use ETOPO 2022 for height and RESOLVE Ecoregions 2017 for biomes. Show the credit for both in the game and in the README. [P]
 - Campaigns by region on large maps: North America, South America, Europe, the Mediterranean with North Africa, Africa, and regions of Asia. Place the important cities of the time. [P]
 - One compressed map of the whole world is a wish. Try it after the regions work. [P]
+
+## The start of a game
+
+- A page sets up the game before it starts: the map, the number of players and the civilizations. [P]
+- The choices about what the player sees belong there too: a known map or a map to explore, and fog of war or absolute vision. **A known map with fog of war is the choice at the start.** [P]
+- The page shows only what works today. A new choice comes with its part of the game, so the two choices of the view wait for the picture of the fog. [A]
+- One click starts a good game, and the page remembers the choices of the last one. It does not remember the number of a new land, so each new game is another land. [A]
+- "Surprise me" can choose a civilization. It appears when there are two or more. [A]
+- Friends who play together begin a new city on the same page. [A]
 
 ## Look
 
@@ -193,6 +231,8 @@ The rules exist, but no screen offers them yet. [A]
 - Everything makes physical sense. Nothing floats, sinks or goes through another thing. [P]
 - Agents check the game in motion, with many pictures in a row, and not only in single pictures. [P]
 
+- The ground remembers the people: many feet make the grass thin, and then a soft path. It heals in about a year when nobody uses it. [A]
+- A path only shows where people walk, so the player sees where a stone road is worth its price. Only a road makes a walk faster. [A]
 - The world has small random events: birds leave a tree, a dolphin jumps. [P]
 - Important moments get feedback: camera shake, animation and sound. An achievement feels like a reward. [P]
 

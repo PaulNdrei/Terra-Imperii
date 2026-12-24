@@ -1,8 +1,10 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
+using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
@@ -29,7 +31,15 @@ public sealed class AchievementKind(Achievement achievement, Branch branch, Func
 
     public Branch Branch => branch;
 
+    /// <summary>The buildings that its goal and its text name. It does not exist for a people that lacks one of them.</summary>
+    public IReadOnlyList<BuildingType> Names { get; init; } = [];
+
+    /// <summary>The good that it is about, or none. It does not exist for a people that never makes it.</summary>
+    public Good Makes { get; init; }
+
     public Progress Look(World world) => look(world);
+
+    public bool IsFor(PeopleKind people) => Names.All(people.Builds) && (Makes == Good.None || people.Maker(Makes) is not null);
 }
 
 /// <summary>All achievements. In each branch, the first ones need some minutes, and the last ones some hours.</summary>
@@ -42,17 +52,12 @@ public static class AchievementKinds
     private const int FullDays = 6;
     private const int SmallestCityOfBrick = 15;
 
-    private static readonly BuildingType[] Bread = [BuildingType.Farm, BuildingType.Mill, BuildingType.Bakery];
-    // A lesson and a drill are no crafts. And the menu does not offer these yet, so nobody could reach the goal.
-    private static readonly BuildingType[] Workplaces =
-        [.. Enum.GetValues<BuildingType>().Where(type => BuildingKinds.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.TrainingGround))];
-
     public static IReadOnlyList<AchievementKind> All { get; } =
     [
         new(Achievement.FreshWater, Branch.Welfare, world => new(Ours<Household>(world).Count(item => item.Component.WaterMetres <= NearWater), 4)),
         new(Achievement.SafeYear, Branch.Welfare, world => new((int)((world.Now - SafeSince(world)) / Calendar.TicksPerDay), Calendar.DaysPerYear)),
         new(Achievement.RoofForAll, Branch.Welfare, world => new(Ours<Resident>(world).Count, 20)),
-        new(Achievement.GoodLife, Branch.Welfare, world => new(Ours<Household>(world).Count(item => item.Component is { HasTemple: true, HasMarket: true }), 5)),
+        new(Achievement.GoodLife, Branch.Welfare, world => new(Ours<Household>(world).Count(item => item.Component is { HasTemple: true, HasMarket: true }), 5)) { Names = [BuildingType.Temple, BuildingType.Market] },
         new(Achievement.FullStores, Branch.Welfare, world => new(Pantry.FoodDays(world) / 100, FullDays)),
         new(Achievement.HappyPeople, Branch.Welfare, world => new(Happy(world), 30)),
         new(Achievement.HappyCity, Branch.Welfare, world => new(Happy(world), 75)),
@@ -65,17 +70,21 @@ public static class AchievementKinds
         new(Achievement.TenChildren, Branch.Families, world => new(CityLog.Of(world).Born, 10)),
         new(Achievement.City, Branch.Families, world => new(People(world), 100)),
 
-        new(Achievement.FirstCamp, Branch.Crafts, world => new(IsWorking(world, BuildingType.WoodCamp) ? 1 : 0, 1)),
-        new(Achievement.OwnBread, Branch.Crafts, world => new(Bread.Count(type => IsWorking(world, type)), Bread.Length)),
-        new(Achievement.AllCrafts, Branch.Crafts, world => new(Workplaces.Count(type => IsWorking(world, type)), Workplaces.Length)),
-        new(Achievement.PavedRoads, Branch.Crafts, world => new(Ready(world, BuildingType.Road), 50)),
+        new(Achievement.FirstCamp, Branch.Crafts, world => new(IsWorking(world, BuildingType.WoodCamp) ? 1 : 0, 1)) { Names = [BuildingType.WoodCamp] },
+        new(Achievement.OwnBread, Branch.Crafts, world => Working(world, Culture.PeopleOf(world).FoodChain)) { Makes = Good.Bread },
+        new(Achievement.AllCrafts, Branch.Crafts, world => Working(world, Crafts(Culture.PeopleOf(world)))),
+        new(Achievement.PavedRoads, Branch.Crafts, world => new(Ready(world, BuildingType.Road), 50)) { Names = [BuildingType.Road] },
         new(Achievement.Master, Branch.Crafts, world => new(BestLevel(world) / 10, MasterLevel / 10)),
-        new(Achievement.BrickHomes, Branch.Crafts, world => new(Ready(world, BuildingType.BrickHouse), 5)),
+        new(Achievement.BrickHomes, Branch.Crafts, world => new(Ready(world, BuildingType.BrickHouse), 5)) { Names = [BuildingType.BrickHouse] },
         new(Achievement.CityOfBrick, Branch.Crafts, world =>
-            new(Ready(world, BuildingType.BrickHouse), Math.Max(SmallestCityOfBrick, Huts(world) + Ready(world, BuildingType.BrickHouse)))),
+            new(Ready(world, BuildingType.BrickHouse), Math.Max(SmallestCityOfBrick, Huts(world) + Ready(world, BuildingType.BrickHouse)))) { Names = [BuildingType.Hut, BuildingType.BrickHouse] },
     ];
 
-    /// <summary>The achievements of a branch, the easy ones first.</summary>
+    /// <summary>The achievements of a branch that this city can get, the easy ones first.</summary>
+    public static IEnumerable<AchievementKind> Of(World world, Branch branch) =>
+        Of(branch).Where(kind => kind.IsFor(Culture.PeopleOf(world)));
+
+    /// <summary>The achievements of a branch for all peoples, the easy ones first.</summary>
     public static IEnumerable<AchievementKind> Of(Branch branch) => All.Where(kind => kind.Branch == branch);
 
     public static AchievementKind Of(Achievement achievement) => All[(int)achievement];
@@ -102,6 +111,12 @@ public static class AchievementKinds
     // A hut counts until it is gone. An order to demolish it is not enough, because the player can take that back.
     private static int Huts(World world) =>
         Ours<Building>(world).Count(item => item.Component.Type == BuildingType.Hut && !world.Has<Site>(item.Entity));
+
+    // A lesson and a drill are no crafts. And the menu does not offer these yet, so nobody could reach the goal.
+    private static BuildingType[] Crafts(PeopleKind people) =>
+        [.. people.Buildings.Where(type => people.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.TrainingGround or BuildingType.Sheepfold or BuildingType.Weaver))];
+
+    private static Progress Working(World world, IReadOnlyList<BuildingType> types) => new(types.Count(type => IsWorking(world, type)), types.Count);
 
     private static bool IsWorking(World world, BuildingType type) => Ours<Building>(world).Any(item =>
         item.Component.Type == type && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count > 0);

@@ -1,4 +1,5 @@
 using Terra.Play.Words;
+using Terra.Sim.Buildings;
 using Terra.Sim.History;
 
 namespace Terra.Play.History;
@@ -54,7 +55,8 @@ public sealed record Chart(string Name, string Title, string Sentence, Level Lev
 /// <param name="Value">A short number before the text, or nothing.</param>
 /// <param name="Notice">The click helps as the same notice on the screen does.</param>
 /// <param name="Things">The click selects these people or buildings, and goes there.</param>
-public sealed record LifeRow(string Text, string Value, Level Level, Notice? Notice, IReadOnlyList<int> Things);
+/// <param name="Work">The kind of work whose choice stands beside the line, or null.</param>
+public sealed record LifeRow(string Text, string Value, Level Level, Notice? Notice, IReadOnlyList<int> Things, BuildingType? Work = null);
 
 /// <summary>Everything on one page.</summary>
 /// <param name="Beginning">Why the charts have no older past, or nothing.</param>

@@ -14,7 +14,8 @@ public sealed record Moment(float Shake, float Reach, float Seconds, Color Color
 
     public static readonly Moment BuildingPlaced = new(0.15f, 9, 0.9f, Gold); // The click of the player already gives the sound.
     public static readonly Moment BuildingReady = new(0.3f, 20, 1.8f, Gold, Sound.BuildingReady);
-    public static readonly Moment TreeFalls = new(0.2f, 0, 0.8f, Gold, Sound.FallingTree);
+    public static readonly Moment TreeFalls = new(0, 0, 0, Gold, Sound.FallingTree); // The sound has the cracks, the fall and the ground.
+    public static readonly Moment TreeLands = new(0.2f, 0, 0.8f, Gold);
     public static readonly Moment RoadReady = new(0, 14, 1.4f, Gold, Sound.BuildingReady);
     public static readonly Moment Achievement = new(0.4f, 60, 2.8f, Gold, Sound.Achievement, IsForAll: true);
     public static Moment GoodNews => new(0, 30, 2, Gold, CityLook.GoodNews, IsForAll: true);

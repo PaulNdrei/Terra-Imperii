@@ -1,6 +1,7 @@
 using System.Globalization;
 using Terra.Play.Words;
 using Terra.Sim.Achievements;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 
 namespace Terra.Play.Achievements;
@@ -25,9 +26,9 @@ public static class AchievementWords
     public static IReadOnlyList<AchievementLine> City(World world, Texts texts, Branch branch)
     {
         var earned = world.All<Earned>().ToLookup(item => item.Component.Achievement, item => item.Component.At);
-        return [.. AchievementKinds.Of(branch).Select(kind =>
+        return [.. AchievementKinds.Of(world, branch).Select(kind =>
         {
-            var (name, text) = (Name(texts, kind.Achievement), texts[$"achievement.{kind.Achievement}.help"]);
+            var (name, text) = (Name(texts, kind.Achievement), Help(texts, kind.Achievement, Culture.PeopleOf(world)));
             if (earned[kind.Achievement].Select(at => (long?)at).FirstOrDefault() is { } at)
             {
                 return new AchievementLine(kind.Achievement, name, text, CityWords.Date(texts, at), 1, true);
@@ -49,10 +50,14 @@ public static class AchievementWords
         {
             var first = profile.Of(kind.Achievement);
             return new AchievementLine(
-                kind.Achievement, Name(texts, kind.Achievement), texts[$"achievement.{kind.Achievement}.help"],
+                kind.Achievement, Name(texts, kind.Achievement), Help(texts, kind.Achievement, PeopleKinds.Of(Civilization.Rome)),
                 first is null ? "" : texts["achievements.first", Day(first.At), first.City], first is null ? 0 : 1, first is not null);
         }),
     ];
+
+    // The value {0} is the way from the field to the meal, because each people has its own.
+    private static string Help(Texts texts, Achievement achievement, PeopleKind people) =>
+        texts[$"achievement.{achievement}.help", string.Join(", ", people.FoodChain.Select(type => texts[$"building.{type}"].ToLowerInvariant()))];
 
     /// <summary>The title and the text of the message for one achievement, or for many that came together.</summary>
     public static (string Title, string Text) Message(Texts texts, IReadOnlyList<Achievement> news) => news is [var only]

@@ -78,6 +78,18 @@ sky_glow={
 "type": "vec4",
 "value": Vector4(1, 0.8, 0.56, 0.75)
 }
+worn_map={
+"type": "sampler2D",
+"value": ""
+}
+worn_change={
+"type": "float",
+"value": 1.0
+}
+worn_length={
+"type": "float",
+"value": 1.0
+}
 shape_map={
 "type": "sampler2D",
 "value": ""

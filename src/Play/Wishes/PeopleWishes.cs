@@ -152,7 +152,7 @@ public static class PeopleWishes
                     var (side, along) = (i / (2 * ring), (i % (2 * ring)) - ring);
                     var (c, r) = side switch { 0 => (along, -ring), 1 => (ring, along), 2 => (-along, ring), _ => (-ring, -along) };
                     var place = plan with { Column = around.C + c, Row = around.R + r, Turn = side };
-                    if (isWanted(place) && _buildings.All(other => HasLane(place, other)) && Placement.Check(world, place) == Refusal.None
+                    if (isWanted(place) && _buildings.All(other => HasLane(place, other)) && Placement.Check(world, place, Ownership.FirstCity) == Refusal.None
                         && IsOurs(Cell.Of(place.Middle))
                         && _ways.CanReach(world, around, place.Entrance))
                     {

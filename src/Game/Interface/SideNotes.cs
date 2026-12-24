@@ -167,15 +167,15 @@ internal sealed partial class SideNotes : Control
         var reached = _goals.Update(_play.World);
         if (reached >= 0)
         {
-            Say(Texts[_goals.Current < 0 ? "goal.all" : "goal.done", Goals.Name(Texts, reached)]);
+            Say(Texts[_goals.Current < 0 ? "goal.all" : "goal.done", Goals.Name(_play.World, Texts, reached)]);
             Sounds.Play(CityLook.GoodNews);
         }
         if (_goals.Current is not (>= 0 and var goal))
         {
             return null;
         }
-        float? share = Goals.IsWood(goal) || Goals.Steps[goal].Count > 1 ? Goals.Share(_play.World, goal) : null;
-        return new("goal.title", Goals.Words(_play.World, Texts, goal), goal, Goals.Steps.Count, share, _goals.Done);
+        float? share = Goals.IsWood(_play.World, goal) || Goals.Steps(_play.World)[goal].Count > 1 ? Goals.Share(_play.World, goal) : null;
+        return new("goal.title", Goals.Words(_play.World, Texts, goal), goal, Goals.Steps(_play.World).Count, share, _goals.Done);
     }
 
     private sealed record Step(string Title, string Words, int At, int Count, float? Share, int? Done = null);
@@ -184,7 +184,7 @@ internal sealed partial class SideNotes : Control
     private void ShowNotices()
     {
         // In summer, the goal of the wood already says it, with a bar.
-        var hasWoodGoal = _shownHint?.StartsWith("goal.title", StringComparison.Ordinal) == true && _goals.Current >= 0 && Goals.IsWood(_goals.Current);
+        var hasWoodGoal = _shownHint?.StartsWith("goal.title", StringComparison.Ordinal) == true && _goals.Current >= 0 && Goals.IsWood(_play.World, _goals.Current);
         Notice[] all = [.. _list.Update(_play.World, Texts)
             .Where(notice => !(hasWoodGoal && notice.Severity == Severity.Info && notice.Key == "notice.LittleFuel"))];
         var shown = all.Take(CityWords.MostNotices).ToArray();

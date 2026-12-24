@@ -25,6 +25,15 @@ public sealed record SaveHeader
 
     public int People { get; init; }
 
+    /// <summary>
+    /// The real place, such as "latium", or the number of a new land. It is empty for a game from before the choices. The
+    /// names are texts, because an old game must also read the header of a new one.
+    /// </summary>
+    public string Land { get; init; } = "";
+
+    /// <summary>The civilization of the player, such as "Rome", or empty.</summary>
+    public string Civilization { get; init; } = "";
+
     /// <summary>Where the camera was, and the hints that are done. The rules do not know them.</summary>
     public string View { get; init; } = "";
 
@@ -52,6 +61,8 @@ public sealed record SaveHeader
         SavedAt = Math.Clamp(SavedAt, 0, Latest),
         Played = Math.Clamp(Played, 0, Latest),
         People = Math.Max(0, People),
+        Land = Land ?? "",
+        Civilization = Civilization ?? "",
         View = View ?? "",
         Hints = Hints ?? "",
         Wins = Wins ?? "",

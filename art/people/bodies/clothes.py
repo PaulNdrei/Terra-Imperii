@@ -6,11 +6,12 @@ from dataclasses import dataclass
 import numpy as np
 
 from kit.mesh import CLOTH, FIXED, SKIN, TRIM, ellipse, rgb, smooth
-from kit.weights import KNEE, SHOULDER, arm, skirt, torso
+from kit.weights import KNEE, SHOULDER, arm, hangs, skirt, torso
 
 from .limbs import ARM_Y, ARM_Z, mirror, round_x
 
 WAIST = 0.945
+FLOOR = (0.80, 0.77, 0.78)  # the light on the cloth between the knees
 
 
 @dataclass
@@ -71,19 +72,33 @@ def add_tunic(skin, s, trim=True):
         fold = 0.93 if folds and side % 2 else 1.0
         return (fold, fold * 0.99, fold)
 
-    weigh = skirt(belt - 0.03, long=s.hem < KNEE - 0.1)
+    weigh = skirt(belt - 0.03, long=hangs(s.hem))
     skin.loft(rings, weigh, CLOTH, shade)
+    close(skin, rings[0], weigh)
     if trim and skin.level < 2:
         _hem(skin, rings[:2], weigh)
     top = [ellipse(sides, rx, ry, cy=cy, z=z, power=2.3) for z, rx, ry, cy in skin.rows(upper)]
     skin.loft(top, torso, CLOTH, end=skin.level > 1)
     if skin.level < 2:
-        neck = [ellipse(sides, 0.0755, 0.0695, cy=0.012, z=1.375), ellipse(sides, 0.055, 0.052, cy=0.012, z=1.366)]
+        # It goes into the neck, so no gap shows.
+        neck = [ellipse(sides, 0.0755, 0.0695, cy=0.012, z=1.375), ellipse(sides, 0.040, 0.038, cy=0.012, z=1.366)]
         skin.loft(neck, torso, TRIM if trim else CLOTH, (0.92, 0.9, 0.9))
     if skin.level < 3:
         _belt(skin, s, sides, belt)
     if s.sleeve > 0:
         _sleeves(skin, s, trim)
+
+
+def close(skin, hem, weigh, slot=CLOTH):
+    """A floor of cloth inside the lower border, so nobody sees under the clothes of a person who sits. The legs go through it."""
+    if skin.level > 2 or hem[0][2] < KNEE - 0.25:
+        return  # a person of some pixels, or a dress to the ankles, which hangs down before the legs
+    middle = np.mean(hem, axis=0) + (0, 0, 0.03)
+    ring = [middle + (np.array(p) - middle) * 0.93 for p in hem]
+    # Each point moves with its point of the border. With its own weights it would come out of the cloth in a step.
+    follow = {tuple(inside): weigh(p) for inside, p in zip(ring, hem)} | {tuple(middle): weigh(middle)}
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        skin.patch([middle, b, a], lambda p: follow[tuple(p)], slot, FLOOR)
 
 
 def _hem(skin, rings, weigh):

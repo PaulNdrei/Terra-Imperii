@@ -55,8 +55,7 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
             _tiles[key] = (mark, node);
             foreach (var cell in cells)
             {
-                var (x, z) = (cell.C * 2f, cell.R * 2f);
-                Covered?.Invoke([new(x, z), new(x + 2, z), new(x + 2, z + 2), new(x, z + 2)]);
+                Covered?.Invoke(GroundCover.Outline(cell));
             }
         }
     }

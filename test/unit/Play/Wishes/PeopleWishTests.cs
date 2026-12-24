@@ -1,6 +1,7 @@
 using Terra.Play.Wishes;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -21,7 +22,7 @@ public sealed class PeopleWishTests
     {
         var town = Quarter(4);
         var wish = Assert.Single(PeopleWishes.Find(town.World), item => item.Build == BuildingType.Well);
-        Assert.Equal(Refusal.None, Placement.Check(town.World, wish.Place));
+        Assert.Equal(Refusal.None, Placement.Check(town.World, wish.Place, Ownership.FirstCity));
         Assert.DoesNotContain(MoodCause.WaterNear, Mood.Of(town.World, new(wish.Asker)).Reasons.Items.Select(reason => reason.Cause));
         Assert.Contains(PersonWords.Name(town.World, English, wish.Asker), WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
         Assert.Equal(("Water near home", "4 homes ask for it"), (WishWords.Title(English, wish), WishWords.Line(English, wish)));
@@ -32,7 +33,7 @@ public sealed class PeopleWishTests
         Assert.True(wish.IsPossible(town.World));
         Assert.Contains("the site waits for", WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
         Assert.Equal(0, wish.Share(town.World));
-        town.World.Set(site, new Stock(BuildingKinds.Of(wish.Build).Cost));
+        town.World.Set(site, new Stock(wish.Place.Kind.Cost));
         Assert.Equal(0.45f, wish.Share(town.World), 2);
         town.World.Remove<Site>(site);
         Describe(town);

@@ -1,6 +1,7 @@
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
@@ -61,7 +62,7 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
         .LastOrDefault(item => item.Component.Type == Build && Storage.IsReady(world, item.Entity) && PeopleWishes.CanHelp(world, item.Component, Homes)).Component;
 
     /// <summary>The building can stand there now, or it already grows.</summary>
-    public bool IsPossible(World world) => Site(world) is not null || Placement.Check(world, Place) == Refusal.None;
+    public bool IsPossible(World world) => Site(world) is not null || Placement.Check(world, Place, Ownership.FirstCity) == Refusal.None;
 
     // The last step is the family that has it, so a site never fills the bar.
     public override float Share(World world)

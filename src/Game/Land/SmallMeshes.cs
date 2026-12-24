@@ -22,6 +22,14 @@ internal static class SmallMeshes
         return sculpt.Build();
     }
 
+    /// <summary>One flat ball in the place of a bush. It makes the shadow from far.</summary>
+    public static ArrayMesh BushShadow()
+    {
+        var sculpt = new Sculpt();
+        sculpt.Lump(new(0.05f, 0.45f, 0), new(1.1f, 0.68f, 1.1f), 0, 0, 0, (_, normal) => (Colors.White, normal, 0));
+        return sculpt.Build();
+    }
+
     /// <summary>A group of flowers. Its petals have the mark 1, so they take the petal color of the copy. The middle has 0.5. From far, a flower needs fewer points.</summary>
     public static ArrayMesh Flowers(bool isFar = false)
     {

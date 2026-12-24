@@ -16,6 +16,11 @@ internal enum PlantKind
     RiverStone,
 }
 
+/// <summary>The shapes of the plants, from near to far.</summary>
+/// <param name="Kinds">What the eye sees of each kind.</param>
+/// <param name="BushShadows">The shapes that make the shadow of a bush.</param>
+internal sealed record PlantShapes(IReadOnlyDictionary<PlantKind, DetailShape[][]> Kinds, DetailShape[][] BushShadows);
+
 /// <summary>
 /// Bushes, flowers, reeds, high grass and stones. They are only for the eye: the rules do not know them. Their places
 /// come from the ground, so they do not move when the player opens the same land again.
@@ -32,6 +37,9 @@ internal static class Undergrowth
     private const float SmallEnd = 130;
     private const float FlowersChange = 62;
     private const float BushEnd = 280;
+
+    // From here, a simple ball makes the shadow of a bush.
+    private const float BushShadowChange = 40;
 
     // The group of the scene with the plants that the low quality leaves out.
     private const string Rich = "rich_plants";
@@ -107,8 +115,10 @@ internal static class Undergrowth
         return false;
     }
 
+    private static bool IsBush(PlantKind kind) => kind is PlantKind.Bush or PlantKind.LowBush;
+
     /// <summary>Draws the plants of a tile.</summary>
-    public static Node3D Plant(List<(PlantKind Kind, Copy Copy)> found, IReadOnlyDictionary<PlantKind, DetailShape[][]> shapes, DetailWatch watch)
+    public static Node3D Plant(List<(PlantKind Kind, Copy Copy)> found, PlantShapes shapes, DetailWatch watch)
     {
         var node = new Node3D();
         foreach (var group in found.GroupBy(item => item.Kind))
@@ -119,7 +129,7 @@ internal static class Undergrowth
                 PlantKind.Flowers => [FlowersChange, SmallEnd],
                 _ => [SmallEnd],
             };
-            var details = shapes[group.Key];
+            var details = shapes.Kinds[group.Key];
             var plants = new DetailCopies(watch, [.. group.Select(item => item.Copy)], details, limits, details[0][0].Mesh);
             if (IsRich(group.Key))
             {
@@ -127,18 +137,25 @@ internal static class Undergrowth
             }
             node.AddChild(plants);
         }
+
+        // All bushes throw almost the same shadow, so they share the draw calls for it.
+        if (found.Where(item => IsBush(item.Kind)).Select(item => item.Copy).ToList() is { Count: > 0 } bushes)
+        {
+            node.AddChild(new DetailCopies(watch, bushes, shapes.BushShadows, [BushShadowChange, BushEnd], shapes.BushShadows[0][0].Mesh));
+        }
         return node;
     }
 
     /// <summary>The shapes of each kind, from near to far. The last detail is empty: the plant went into the ground.</summary>
-    public static Dictionary<PlantKind, DetailShape[][]> Shapes(Material plants, Material changing, Material stone)
+    public static PlantShapes Shapes(Material plants, Material changing, Material stone)
     {
         DetailShape[][] Large(Mesh mesh, Material material) => [[new(mesh, material, Shadow: GeometryInstance3D.ShadowCastingSetting.On)], []];
         DetailShape[][] Small(Mesh mesh, Material material) => [[new(mesh, material)], []];
-        return new()
+        DetailShape[] Shadow(Mesh mesh) => [new(mesh, plants, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)];
+        Dictionary<PlantKind, DetailShape[][]> kinds = new()
         {
-            [PlantKind.Bush] = Large(SmallMeshes.Bush(3), plants),
-            [PlantKind.LowBush] = Large(SmallMeshes.Bush(14), plants),
+            [PlantKind.Bush] = Small(SmallMeshes.Bush(3), plants),
+            [PlantKind.LowBush] = Small(SmallMeshes.Bush(14), plants),
             [PlantKind.Flowers] = [[new(SmallMeshes.Flowers(), plants, changing)], [new(SmallMeshes.Flowers(isFar: true), plants, changing)], []],
             [PlantKind.Reeds] = Small(SmallMeshes.Reeds(), plants),
             [PlantKind.ThickReeds] = Small(SmallMeshes.Reeds(), plants),
@@ -147,6 +164,7 @@ internal static class Undergrowth
             [PlantKind.RiverStone] = Large(SmallMeshes.Rock(5, 1, 7), stone),
             [PlantKind.Pebble] = Small(SmallMeshes.Rock(8, 0, 4), stone),
         };
+        return new(kinds, [Shadow(SmallMeshes.Bush(3)), Shadow(SmallMeshes.BushShadow()), []]);
     }
 
     private static void Look(Relief relief, float[] forest, int column, int row, List<(PlantKind, Copy)> found)

@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Goods;
 using Terra.Game.People;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
@@ -10,6 +11,7 @@ using Terra.Play.Work;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -173,6 +175,10 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         {
             high = Mathf.Max(high, floor);
         }
+        else if (deed == Deed.Herd && motion != Move.Walk && world.TryGet<Terra.Sim.Herding.Flock>(new(doing!.Act.Target), out var flock))
+        {
+            face = Metres(flock.At) - place;
+        }
         else if (doing is { Act.Target: > 0 } && motion != Move.Walk && world.TryGet<Position>(new(doing.Act.Target), out var target))
         {
             face = Metres(target) - place;
@@ -248,17 +254,17 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         var turned = Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
         Advance(person, body, motion, motion is Move.Walk or Move.Pull ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
 
-        if (body.Look is null || body.Age != Terra.Sim.Citizens.Body.Age(citizen, world.Now))
+        var wants = (Age: Terra.Sim.Citizens.Body.Age(citizen, world.Now), IsWarm: Looks.IsWarm(world, person.Id));
+        if (body.Look is null || body.Seen != wants)
         {
-            body.Age = Terra.Sim.Citizens.Body.Age(citizen, world.Now);
-            body.Look = Looks.Of(world, person.Id, citizen.Sex == Sex.Male, body.Age);
+            (body.Seen, body.Look) = (wants, Looks.Of(world, person.Id, citizen.Sex == Sex.Male, wants.Age, wants.IsWarm));
         }
         var hands = world.Get<Hands>(person);
 
         // A drink has no jar, and the bread of a meal is in the right hand. A log goes from the arms into the fire.
         var load = deed is Deed.Eat or Deed.Drink ? Load.None
             : deed == Deed.Kindle ? Load.Log
-            : Motions.LoadOf(doing != null && (motion == Move.Take || (pulls && motion == Move.Put)) ? doing.Act.Good : hands.Load);
+            : Motions.LoadOf(doing != null && (motion == Move.Take || (pulls && motion == Move.Put)) ? doing.Act.Good : hands.Load, Culture.OfThing(world, person));
         float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;

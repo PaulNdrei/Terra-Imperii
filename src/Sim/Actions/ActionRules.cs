@@ -248,7 +248,7 @@ public static class ActionRules
         {
             return Refusal.NotReady;
         }
-        return world.Get<Hands>(person).Room(Good.Grain, Body.MostWeight(world.Get<Citizen>(person), world.Now)) > 0
+        return world.Get<Hands>(person).Room(plot.Crop(world), Body.MostWeight(world.Get<Citizen>(person), world.Now)) > 0
             ? Refusal.None
             : Refusal.HandsFull;
     }

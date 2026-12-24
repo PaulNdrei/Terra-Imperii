@@ -22,11 +22,11 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     private const int Rested = 500;
     private const int WarmAgain = 700;
 
-    /// <summary>A person who fetches food takes some for the family too.</summary>
-    private const int Basket = 12;
+    /// <summary>A person who fetches food takes some for the family too: twelve loaves.</summary>
+    private const int Basket = 1_800;
     private const int LogsInHurry = 2;
 
-    private int[]? _clothed;
+    private List<int>? _clothed;
     private readonly Dictionary<int, List<(Entity From, Good Good, Cell At)>> _sources = [];
 
     /// <summary>The errand for the most urgent need, or null when the person can go on.</summary>
@@ -110,7 +110,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         var here = Cell.Of(world.Get<Position>(person));
         var isAtHome = home != default && world.TryGet<Building>(home, out var building)
             && ways.CanReach(world, here, building.Entrance);
-        foreach (var good in (ReadOnlySpan<Good>)[Good.Bread, Good.Grain])
+        foreach (var good in GoodKinds.Foods)
         {
             if (needs.Appetite(good) == 0)
             {
@@ -122,7 +122,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             }
             if (Find(person, good, here) is { } source)
             {
-                var most = isAtHome && good == Good.Bread ? Basket : needs.Appetite(good);
+                var most = isAtHome && GoodKinds.Of(good).Home == HomeUse.EachDay ? Basket / Needs.FoodIn(good) : needs.Appetite(good);
                 return Promise(person, new(ErrandKind.Eat, 0, source.Id, good, Math.Min(most, ledger.Available(source, good))));
             }
         }
@@ -153,16 +153,48 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         {
             return null;
         }
-        if (hands.Load == Good.Clothes)
+        if (GoodKinds.Of(hands.Load).IsWorn)
         {
-            return new(ErrandKind.Dress, 0, 0, Good.Clothes, 1);
+            return new(ErrandKind.Dress, 0, 0, hands.Load, 1);
         }
         // Most cities have none for a long time, so the look at all of them comes once in a tick.
-        _clothed ??= [.. world.All<Stock>().Where(item => item.Component.Held[Good.Clothes] > 0).Select(item => Ownership.Of(world, item.Entity)),
-            .. world.All<Pile>().Where(item => item.Component.Good == Good.Clothes).Select(item => Ownership.Of(world, item.Entity))];
-        return _clothed.Contains(Ownership.Of(world, person)) && Find(person, Good.Clothes, Cell.Of(world.Get<Position>(person))) is { } source
-            ? Promise(person, new(ErrandKind.Dress, 0, source.Id, Good.Clothes, 1))
-            : null;
+        _clothed ??= WithClothes();
+        if (!_clothed.Contains(Ownership.Of(world, person)))
+        {
+            return null;
+        }
+        foreach (var good in GoodKinds.Worn)
+        {
+            if (Find(person, good, Cell.Of(world.Get<Position>(person))) is { } source)
+            {
+                return Promise(person, new(ErrandKind.Dress, 0, source.Id, good, 1));
+            }
+        }
+        return null;
+    }
+
+    // The cities where clothes lie. It runs in each tick, so it makes no object for a stock.
+    private List<int> WithClothes()
+    {
+        List<int> cities = [];
+        foreach (var (entity, stock) in world.All<Stock>())
+        {
+            foreach (var good in GoodKinds.Worn)
+            {
+                if (stock.Held[good] > 0)
+                {
+                    cities.Add(Ownership.Of(world, entity));
+                }
+            }
+        }
+        foreach (var (entity, pile) in world.All<Pile>())
+        {
+            if (GoodKinds.Of(pile.Good).IsWorn)
+            {
+                cities.Add(Ownership.Of(world, entity));
+            }
+        }
+        return cities;
     }
 
     private Errand Promise(Entity person, Errand errand)
@@ -199,9 +231,9 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             {
                 continue;
             }
-            foreach (var good in (ReadOnlySpan<Good>)[Good.Bread, Good.Grain, Good.Wood, Good.Clothes])
+            foreach (var good in GoodKinds.All)
             {
-                if (stock.Held[good] > 0 && Storage.Offers(world, entity, good))
+                if ((GoodKinds.Of(good).Home != HomeUse.None || GoodKinds.Of(good).IsWorn) && stock.Held[good] > 0 && Storage.Offers(world, entity, good))
                 {
                     all.Add((entity, good, world.Get<Building>(entity).Entrance));
                 }

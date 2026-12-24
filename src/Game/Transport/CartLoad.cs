@@ -1,7 +1,5 @@
 using Godot;
 using Terra.Game.Goods;
-using Terra.Sim.Goods;
-using Terra.Sim.Transport;
 
 namespace Terra.Game.Transport;
 
@@ -24,19 +22,19 @@ internal static class CartLoad
     /// <summary>From the space of a stack to the one of the cart. The logs lie along the way.</summary>
     public static Transform3D Bed { get; } = new(new Basis(Vector3.Up, -Mathf.Pi / 2).Scaled(Vector3.One * Size), new(0, Floor, Middle));
 
-    public static Form FormOf(Good good, CarrierType cart)
+    /// <param name="most">The units of the good that the cart can take.</param>
+    public static Form FormOf(GoodLook look, int most)
     {
-        var size = Stacks.Size(good) * Size;
-        var most = CarrierKinds.Of(cart).Capacity(good);
-        if (good == Good.Wood)
+        var size = look.Size * Size;
+        if (look.Heap == Heap.Logs)
         {
             return new(4, 1, 3);
         }
         var form = new Form(Math.Max(1, (int)(Long / size.X)), Math.Max(1, (int)(Wide / size.Z)), size.Y < 0.1f ? 6 : 2);
-        var room = Stacks.Most(good, form);
-        return room >= most ? form : form with { Units = Stacks.PieceUnits(good, form) * (int)Math.Ceiling((double)most / room) };
+        var room = Stacks.Most(look, form);
+        return room >= most ? form : form with { Units = Stacks.PieceUnits(look, form) * (int)Math.Ceiling((double)most / room) };
     }
 
-    public static Transform3D[] Places(Good good, int amount, int seed, CarrierType cart) =>
-        [.. Stacks.Of(good, amount, seed, FormOf(good, cart)).Select(unit => Bed * unit.Place)];
+    public static Transform3D[] Places(GoodLook look, int amount, int seed, int most) =>
+        [.. Stacks.Of(look, amount, seed, FormOf(look, most)).Select(unit => Bed * unit.Place)];
 }

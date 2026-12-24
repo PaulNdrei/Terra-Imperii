@@ -6,6 +6,7 @@ using Terra.Game.Play;
 using Terra.Game.World;
 using Terra.Play.Details;
 using Terra.Play.Time;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Transport;
@@ -60,7 +61,7 @@ internal sealed partial class CartsView : Node3D
             }
             var (wheels, poles) = PlaceOf(entity, carrier);
             cart.Move(CartPose.On(wheels, poles, _land.HeightAt));
-            if (cart.Load(carrier, entity.Id))
+            if (cart.Load(carrier, entity.Id, Culture.OfThing(world, entity)))
             {
                 Paint(cart);
             }
@@ -149,7 +150,7 @@ internal sealed partial class CartsView : Node3D
         }
 
         /// <summary>It is true when the load is another one than in the last picture.</summary>
-        public bool Load(Carrier carrier, int seed)
+        public bool Load(Carrier carrier, int seed, Civilization people)
         {
             if (_load == (carrier.Load, carrier.Amount))
             {
@@ -161,8 +162,9 @@ internal sealed partial class CartsView : Node3D
                 _goods.Multimesh = null;
                 return true;
             }
-            var places = CartLoad.Places(carrier.Load, carrier.Amount, seed, carrier.Type);
-            var many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodMeshes.Of(carrier.Load), InstanceCount = places.Length };
+            var look = GoodLooks.Of(carrier.Load, people);
+            var places = CartLoad.Places(look, carrier.Amount, seed, carrier.Kind.Capacity(carrier.Load));
+            var many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = look.Mesh, InstanceCount = places.Length };
             for (var i = 0; i < places.Length; i++)
             {
                 many.SetInstanceTransform(i, places[i]);

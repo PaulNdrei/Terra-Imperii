@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Goods;
 using Terra.Game.Transport;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
 using Terra.Sim.Transport;
 using Xunit;
@@ -48,13 +49,14 @@ public sealed class CartTests
     [Fact]
     public void A_full_load_of_each_good_lies_on_the_bed()
     {
-        foreach (var good in GoodKinds.All)
+        foreach (var (good, people) in GoodKinds.All.SelectMany(good => Enum.GetValues<Civilization>().Select(people => (good, people))))
         {
-            var form = CartLoad.FormOf(good, CarrierType.HandCart);
+            var look = GoodLooks.Of(good, people);
             var most = CarrierKinds.Of(CarrierType.HandCart).Capacity(good);
-            Assert.True(Stacks.Most(good, form) >= most, $"{good} does not fit.");
-            var half = Stacks.Size(good) / 2;
-            foreach (var place in CartLoad.Places(good, most, 3, CarrierType.HandCart))
+            var form = CartLoad.FormOf(look, most);
+            Assert.True(Stacks.Most(look, form) >= most, $"{good} does not fit.");
+            var half = look.Size / 2;
+            foreach (var place in CartLoad.Places(look, most, 3, most))
             {
                 Assert.True(place.Origin.Y >= CartLoad.Floor - 0.001f, $"{good} is in the floor.");
                 Assert.True(place.Origin.Y < CartLoad.Floor + 0.75f, $"{good} is too high.");

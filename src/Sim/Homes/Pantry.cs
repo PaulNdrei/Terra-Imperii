@@ -21,11 +21,11 @@ public static class Pantry
     private const int ColdHome = 3_000;
 
     /// <summary>The most units that a home keeps: food for one day, and wood from autumn to the end of winter.</summary>
-    internal static int Limit(Household household, Good good, long now) => good switch
+    internal static int Limit(Household household, Good good, long now) => GoodKinds.Of(good).Home switch
     {
-        Good.Bread => household.People * Needs.FoodPerDay / Needs.FoodIn(Good.Bread),
-        Good.Grain => household.EatsGrain ? household.People + 1 : 0,
-        Good.Wood => Clock.SeasonOf(now) >= Season.Autumn ? WinterLogs : 0,
+        HomeUse.EachDay => household.People * Needs.FoodPerDay / Needs.FoodIn(good),
+        HomeUse.WorseTimes => household.EatsGrain ? household.People + 1 : 0,
+        HomeUse.Winter => Clock.SeasonOf(now) >= Season.Autumn ? WinterLogs : 0,
         _ => 0,
     };
 
@@ -33,7 +33,7 @@ public static class Pantry
     internal static bool Wants(Household household, Good good, int held, long now)
     {
         var limit = Limit(household, good, now);
-        return limit > 0 && (good == Good.Wood ? held < limit : held <= limit / 2);
+        return limit > 0 && (GoodKinds.Of(good).Home == HomeUse.Winter ? held < limit : held <= limit / 2);
     }
 
     /// <summary>How much louder than other needs a home calls, in the cost of a way.</summary>
@@ -44,9 +44,16 @@ public static class Pantry
             return 0;
         }
         var held = world.Get<Stock>(home).Held;
-        return good == Good.Wood
-            ? (held[Good.Wood] >= WinterLogs / 2 ? 200 : Clock.IsWinter(world.Now) ? ColdHome : 800)
-            : held[Good.Bread] + held[Good.Grain] < household.People ? 600 : 0;
+        if (GoodKinds.Of(good).Home == HomeUse.Winter)
+        {
+            return held[good] >= WinterLogs / 2 ? 200 : Clock.IsWinter(world.Now) ? ColdHome : 800;
+        }
+        var meals = 0;
+        foreach (var food in GoodKinds.Foods)
+        {
+            meals += held[food];
+        }
+        return meals < household.People ? 600 : 0;
     }
 
     /// <summary>The own home, if it has room for these goods.</summary>
@@ -90,8 +97,15 @@ public static class Pantry
     /// <summary>All the wood that can go into a fire.</summary>
     public static int Wood(World world, int city = Ownership.FirstCity) => Count(world, city, Good.Wood);
 
-    private static long Food(World world, int city) =>
-        ((long)Count(world, city, Good.Bread) * Needs.FoodIn(Good.Bread)) + ((long)Count(world, city, Good.Grain) * Needs.FoodIn(Good.Grain));
+    private static long Food(World world, int city)
+    {
+        var food = 0L;
+        foreach (var good in GoodKinds.Foods)
+        {
+            food += (long)Count(world, city, good) * Needs.FoodIn(good);
+        }
+        return food;
+    }
 
     /// <summary>All units of the good in the city that are not part of a site.</summary>
     internal static int Count(World world, int city, Good good)

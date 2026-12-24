@@ -31,6 +31,7 @@ public sealed class PeopleWishTests
         // The rules agree: with the well at this place, each of these homes has water near.
         var site = town.Site(wish.Build, wish.Place.Column, wish.Place.Row);
         town.World.Set(site, wish.Place);
+        wish = wish.Look(town.World);
         Assert.True(wish.IsPossible(town.World));
         Assert.Contains("the site waits for", WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
         Assert.Equal(0, wish.Share(town.World));
@@ -154,6 +155,19 @@ public sealed class PeopleWishTests
             }
         }
         Assert.InRange(near, 1, 13);
+    }
+
+    [Fact]
+    public void A_well_behind_a_river_is_no_answer()
+    {
+        // The well is only some metres away, but nobody can walk there.
+        var town = Quarter(4, (_, r) => r is >= 26 and <= 28 ? Ground.River : Ground.Grass);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Well);
+        var site = town.Site(BuildingType.Well, 15, 31);
+        wish = wish.Look(town.World);
+        Assert.Null(wish.Site(town.World));
+        town.World.Remove<Site>(site);
+        Assert.Equal(0, wish.Look(town.World).New);
     }
 
     [Fact]

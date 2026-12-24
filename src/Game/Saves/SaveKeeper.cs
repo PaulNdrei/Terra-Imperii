@@ -29,6 +29,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     private readonly double _every = double.Parse(Arguments.Value("save-every") ?? "300", CultureInfo.InvariantCulture);
     private readonly bool _isByItself = start.Turns is not Guest && (Session.IsForPlayer || Arguments.Value("save-every") is not null);
     private string _savedWins = start.Header.Wins;
+    private string _savedWish = start.Header.Wish;
     private double _played = start.Header.Played;
     private double _sinceSave;
     private Task<byte[]>? _picture;
@@ -128,7 +129,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
 
     // After an error the city may be broken, so it must not replace a good save. A paused city can have new orders,
     // and the player can see a win there.
-    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.World) && _savedWins == rewards.Wins);
+    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.World) && _savedWins == rewards.Wins && _savedWish == play.Wishes.State);
 
     private void SaveByItself()
     {
@@ -142,7 +143,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     private void Write(SaveKind kind, string? target)
     {
         var picture = _picture ?? Photo(() => SmallPicture.Take(GetViewport()));
-        _savedWins = target is null ? rewards.Wins : _savedWins;
+        (_savedWins, _savedWish) = target is null ? (rewards.Wins, play.Wishes.State) : (_savedWins, _savedWish);
         _saver.Save(kind, play.World, Header(), () => picture.Wait(TimeSpan.FromSeconds(SecondsForPicture)) ? picture.Result : [], target);
     }
 

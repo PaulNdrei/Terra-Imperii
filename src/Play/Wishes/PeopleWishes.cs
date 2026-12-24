@@ -77,9 +77,19 @@ public static class PeopleWishes
     internal static IEnumerable<(Entity Entity, Building Building)> Ready(World world, BuildingType build) => world.Ours<Building>()
         .Where(item => item.Component.Type == build && Storage.IsReady(world, item.Entity)).Select(item => (item.Entity, item.Component));
 
-    /// <summary>A building here is near enough to some of the homes. A better home can stand anywhere.</summary>
-    internal static bool CanHelp(World world, Building place, IReadOnlyList<int> homes) =>
-        place.Type == BuildingType.BrickHouse || homes.Any(home => world.TryGet<Building>(new(home), out var building) && IsNear(place, building));
+    /// <summary>How many of the homes a building here serves. A better home can stand anywhere.</summary>
+    internal static int CountHelped(World world, Building place, IReadOnlyList<int> homes)
+    {
+        if (place.Type == BuildingType.BrickHouse)
+        {
+            return homes.Count;
+        }
+        var ways = new Ways();
+        return homes.Count(home => world.TryGet<Building>(new(home), out var building) && IsNear(place, building)
+            && (place.Type != BuildingType.Well || (ways.CanReach(world, building.Entrance, place.Entrance) && Walk(world, ways, building.Entrance, place.Entrance) <= NearWell)));
+    }
+
+    private static long Walk(World world, Ways ways, Cell from, Cell to) => ways.Distance(world, from, to) * (long)Land.CellSize / 10_000;
 
     private static bool IsComfortable(World world, Entity home) => HomeKinds.Of(world.Get<Building>(home).Type) is { Comfort: > 0 };
 
@@ -165,7 +175,7 @@ public static class PeopleWishes
             _ => IsNear(place, home),
         };
 
-        private bool IsShortWalk(Cell from, Cell to) => _ways.Distance(world, from, to) * (long)Land.CellSize / 10_000 <= MoodSystem.NearWater;
+        private bool IsShortWalk(Cell from, Cell to) => Walk(world, _ways, from, to) <= NearWell;
 
         // What the player already builds here comes first. Then the free places, the nearest ones first.
         private IEnumerable<Building> Places(BuildingType build, Cell around, Func<Building, bool> isWanted)

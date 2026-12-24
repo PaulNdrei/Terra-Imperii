@@ -1,6 +1,7 @@
 using Terra.Play.Achievements;
 using Terra.Play.Words;
 using Terra.Sim.Achievements;
+using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 
 namespace Terra.Play.Wishes;
@@ -29,6 +30,8 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     private bool _hasSearched;
     private bool _isCalmSearch;
     private bool _hasSearchedInCalm;
+    private long? _firstAt;
+    private BuildingType[] _blocked = [];
     private long _lookedAt = long.MinValue / 2;
     private long _searchedAt = long.MinValue / 2;
 
@@ -61,6 +64,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
             return null;
         }
         _lookedAt = world.Now;
+        _firstAt ??= world.Now;
         for (var i = 0; i < _people.Count; i++)
         {
             _people[i] = _people[i].Look(world);
@@ -77,9 +81,10 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
         {
             (_followed, _kept) = (_kept, "");
         }
-        else if (_hasSearchedInCalm)
+        else if (_hasSearchedInCalm || world.Now - _firstAt > Calendar.TicksPerDay)
         {
-            // It came true before the save, or it is not true any more. Later it would only surprise the player.
+            // It came true before the save, or it is not true any more. Later it would only surprise the player. In a
+            // large city somebody is always ill, so a season is long enough to wait for a calm search.
             _kept = "";
         }
         if (!_people.Concat<Wish>(_achievements).Any(wish => wish.Key == _followed))
@@ -104,6 +109,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
         {
             _searchedAt = world.Now;
             _isCalmSearch = !PeopleWishes.HasTrouble(world);
+            _blocked = [.. _people.Where(wish => !wish.IsPossible(world)).Select(wish => wish.Build)];
             _search = _look(world);
         }
     }
@@ -111,7 +117,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     private void Take(World world, IReadOnlyList<PeopleWish> found)
     {
         // The world went on during the search.
-        var fresh = found.Where(wish => !wish.IsDone(world) && !wish.IsGone(world) && wish.IsPossible(world)).ToList();
+        var fresh = found.Select(wish => wish.Look(world)).Where(wish => !wish.IsDone(world) && !wish.IsGone(world) && wish.IsPossible(world)).ToList();
 
         // Something took the place, so the wish gets another place, or it goes away.
         for (var i = _people.Count - 1; i >= 0; i--)
@@ -124,14 +130,20 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
             {
                 _people[i] = other;
             }
-            else
+            else if (_blocked.Contains(_people[i].Build))
             {
+                // A search that began before the place was taken does not know it, so the next search decides then.
                 _people.RemoveAt(i);
             }
         }
         foreach (var wish in fresh.Where(wish => !_people.Exists(old => old.Build == wish.Build)))
         {
-            if (_people.Count < MostOfPeople || wish.Key == _kept)
+            if (wish.Key == _kept)
+            {
+                // The offers show only the first ones, and the player must find this one there.
+                _people.Insert(0, wish);
+            }
+            else if (_people.Count < MostOfPeople)
             {
                 _people.Add(wish);
             }

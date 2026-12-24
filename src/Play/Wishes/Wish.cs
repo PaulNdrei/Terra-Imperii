@@ -43,8 +43,14 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
 
     public override string Key => $"people:{Build}";
 
-    /// <summary>The buildings of this kind that are not the gift: they stood before, or they did not help these homes.</summary>
+    /// <summary>The buildings of this kind that stood here before the wish. They are never the gift.</summary>
     public IReadOnlyList<int> Old { get; init; } = [];
+
+    /// <summary>The sites and the ready buildings that will help enough of these homes.</summary>
+    public IReadOnlyList<int> Good { get; init; } = [];
+
+    /// <summary>The new buildings that help too few of these homes. Several of them together can still be the gift.</summary>
+    public IReadOnlyList<int> Small { get; init; } = [];
 
     /// <summary>The building that is ready for them, while the families do not use it yet, or 0.</summary>
     public int New { get; init; }
@@ -54,7 +60,19 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
     /// <summary>The same wish after a look at the world. A new building gets time, because families need a moment to use it.</summary>
     public PeopleWish Look(World world)
     {
-        var ready = PeopleWishes.Ready(world, Build).Where(item => !Old.Contains(item.Entity.Id) && PeopleWishes.CanHelp(world, item.Building, Homes))
+        var unknown = world.Ours<Building>().Where(item => item.Component.Type == Build && !Old.Contains(item.Entity.Id) && !Good.Contains(item.Entity.Id) && !Small.Contains(item.Entity.Id))
+            .Select(item => (item.Entity.Id, IsGood: PeopleWishes.CountHelped(world, item.Component, Homes) >= Needed(world))).ToArray();
+        if (unknown.Length > 0)
+        {
+            // The walk is slow to measure, so each building is measured only once.
+            return (this with
+            {
+                Good = [.. Good, .. unknown.Where(item => item.IsGood).Select(item => item.Id)],
+                Small = [.. Small, .. unknown.Where(item => !item.IsGood).Select(item => item.Id)],
+            }).Look(world);
+        }
+        var isDone = IsDone(world);
+        var ready = PeopleWishes.Ready(world, Build).Where(item => Good.Contains(item.Entity.Id) || (isDone && Small.Contains(item.Entity.Id)))
             .OrderBy(item => Build == BuildingType.BrickHouse && world.Has<Household>(item.Entity)).Select(item => item.Entity.Id).LastOrDefault();
         if (ready != New)
         {
@@ -63,7 +81,7 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
         var isUsed = Build != BuildingType.BrickHouse || world.Has<Household>(new(ready));
 
         // It stands too far from most of these homes, so they still wish for one.
-        return ready != 0 && isUsed && world.Now - NewAt > Patience ? this with { Old = [.. Old, ready], New = 0 } : this;
+        return ready != 0 && isUsed && world.Now - NewAt > Patience ? this with { Small = [.. Small, ready], Good = [.. Good.Where(id => id != ready)], New = 0 } : this;
     }
 
     /// <summary>Enough homes have it. A player who chooses another place helps other homes, so half of them is enough.</summary>
@@ -85,7 +103,7 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
 
     /// <summary>The site of the player that will help these homes, or null.</summary>
     public Entity? Site(World world) => world.Ours<Building>()
-        .Where(item => item.Component.Type == Build && world.Has<Site>(item.Entity) && PeopleWishes.CanHelp(world, item.Component, Homes))
+        .Where(item => item.Component.Type == Build && world.Has<Site>(item.Entity) && Good.Contains(item.Entity.Id))
         .OrderByDescending(item => Built(world, item.Entity)).Select(item => (Entity?)item.Entity).FirstOrDefault();
 
     /// <summary>The ready building that the people wished for, or null.</summary>

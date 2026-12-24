@@ -170,11 +170,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             face = Metres(target) - place;
         }
 
-        if (feast is { } toFeast)
-        {
-            // Only the picture changes: a builder keeps the place at the wall.
-            (motion, face) = (Move.Cheer, toFeast);
-        }
         if (motion == Move.Idle && MessengerWords.IsWaiting(world, person.Id) && DoorAt(now) is { } door)
         {
             // The messenger looks from the door to the people, and not at the wall.
@@ -215,6 +210,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             // On the way to the work place, inside the building.
             (motion, face) = (Move.Walk, goal - body.Shift);
             pace = ShiftSpeed;
+        }
+        if (feast is { } toFeast && motion != Move.Walk)
+        {
+            // Only the picture changes: a builder keeps the place at the wall.
+            (motion, face) = (Move.Cheer, toFeast);
         }
         place += body.Shift;
         body.At = place;

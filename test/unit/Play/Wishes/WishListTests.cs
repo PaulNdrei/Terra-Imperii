@@ -100,7 +100,7 @@ public sealed class WishListTests
         var town = PeopleWishTests.Quarter(4);
         var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Market);
 
-        // It does not help enough homes, but only the homes know it.
+        // It looks near, but the homes do not use it.
         var market = town.Building(BuildingType.Market, 12, 20);
         wish = wish.Look(town.World);
         Assert.Equal(market.Id, wish.New);
@@ -109,8 +109,12 @@ public sealed class WishListTests
         market = town.Building(BuildingType.Market, 12, 20);
         wish = wish.Look(town.World);
         town.Run(701);
+        foreach (var (home, household) in town.World.All<Household>())
+        {
+            town.World.Set(home, household with { HasMarket = false });
+        }
         wish = wish.Look(town.World);
-        Assert.Equal((0, market.Id), (wish.New, Assert.Single(wish.Old)));
+        Assert.Equal((0, market.Id), (wish.New, Assert.Single(wish.Small)));
         Assert.Equal(0, wish.Look(town.World).New);
     }
 
@@ -157,6 +161,44 @@ public sealed class WishListTests
         town.Run(210);
         Look(town, list);
         Assert.Equal("people:Market", list.Followed?.Key);
+    }
+
+    [Fact]
+    public void A_wish_of_a_save_is_one_of_the_offers()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var list = List("people:Temple");
+        Look(town, list);
+        list.Leave();
+        Assert.Contains("people:Temple", list.Offers.Select(wish => wish.Key));
+    }
+
+    // The player builds at the good place while the search still looks at the world of a moment before.
+    [Fact]
+    public void An_old_search_does_not_take_the_wish_away()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var market = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Market);
+        List<TaskCompletionSource<IReadOnlyList<PeopleWish>>> searches = [];
+        var list = new WishList("", _ =>
+        {
+            searches.Add(new());
+            return searches[^1].Task;
+        });
+        list.Update(town.World, English);
+        searches[0].SetResult([market]);
+        town.Run(210);
+        Look(town, list);
+        list.Follow(Assert.Single(list.Offers.OfType<PeopleWish>()));
+        town.World.Set(town.Building(BuildingType.Store, market.Place.Column, market.Place.Row), market.Place with { Type = BuildingType.Store });
+        searches[1].SetResult([market]);
+        Look(town, list);
+        Assert.Equal("people:Market", list.Followed?.Key);
+        town.Run(210);
+        list.Update(town.World, English);
+        searches[2].SetResult([]);
+        Look(town, list);
+        Assert.Null(list.Followed);
     }
 
     [Fact]

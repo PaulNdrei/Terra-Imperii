@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
@@ -29,7 +30,7 @@ public sealed class ForestSiteTests
         var site = town.World.All<Site>().Single().Entity;
         town.Until(() => !town.World.Has<Site>(site), 4_000);
         Assert.Equal([false, false, true], trees.Select(tree => town.World.Has<Tree>(tree)));
-        Assert.Equal(8, town.Total(Good.Wood) + BuildingKinds.Of(BuildingType.WoodCamp).Cost[Good.Wood]);
+        Assert.Equal(8, town.Total(Good.Wood) + BuildingKinds.Of(BuildingType.WoodCamp, Civilization.Rome).Cost[Good.Wood]);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 """Renders people and animations in captures/: `bun run blender -b -P art/people/preview.py -- <what> [names]`.
 
-`people` shows all of them, `faces` their heads, `levels` the levels of detail, `armor` the soldiers,
+`people` shows all of them, `faces` their heads, `face Man` one head and `hands` a hand from very near, `levels` the levels of detail, `armor` the soldiers,
 `armor-levels` their levels, `weapons` what they hold, and `move` a row of frames of each named animation. `--side=40` turns the people, and `--who=Woman` chooses the person.
 `--looks=egypt` shows another people, and `groups` shows all the peoples together.
 """
@@ -263,7 +263,11 @@ if __name__ == "__main__":
     words = [w for w in words if not w.startswith("--")]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     choose(option.get("looks", "rome"))
-    if words[0] == "move":
+    if words[0] in ("hands", "face"):
+        import closeup
+
+        {"hands": closeup.show_hands, "face": closeup.show_face}[words[0]](words[1:], option)
+    elif words[0] == "move":
         from sheets import show_moves
 
         show_moves(words[1:], option)

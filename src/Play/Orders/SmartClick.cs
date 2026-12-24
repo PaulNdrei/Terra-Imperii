@@ -48,7 +48,7 @@ public sealed class SmartClick(World world)
         }
         adults = [.. adults.OrderBy(id => Apart(PlaceOf(id), place.Center)).ThenBy(id => id)];
         var isWork = kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile
-            || (kind.Thing == Thing.Building && BuildingKinds.Of(kind.Type).Jobs > 0);
+            || kind is { Thing: Thing.Building, HasJobs: true };
         if (isWork && kind.IsForeign)
         {
             return Response.No(Refusal.NotOurs);

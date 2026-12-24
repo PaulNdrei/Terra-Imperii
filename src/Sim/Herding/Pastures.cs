@@ -31,7 +31,7 @@ internal sealed class Pastures(Ways ways)
     /// <summary>So long a shepherd waits who finds no grass. A person with nothing to do waits for a shorter time.</summary>
     internal const int Pause = 100;
 
-    private readonly Territory _territory = new();
+    private readonly KnownBorders _borders = new();
     private readonly Springs _springs = new(ways);
 
     /// <summary>The next action of the shepherd, or null when the flock needs nobody.</summary>
@@ -89,7 +89,8 @@ internal sealed class Pastures(Ways ways)
     {
         var land = Placement.TheLand(world);
         var used = Used(world, door);
-        bool IsFree(Cell cell) => IsGrass(land, cell) && !used.ContainsKey(cell) && (_territory.At(world, cell) is not { } holder || holder == city);
+        var territory = _borders.For(world, city);
+        bool IsFree(Cell cell) => IsGrass(land, cell) && !used.ContainsKey(cell) && (territory.At(world, cell) is not { } holder || holder == city);
         List<Cell> good = [];
         for (var r = door.R - Farthest; r <= door.R + Farthest; r += 2)
         {

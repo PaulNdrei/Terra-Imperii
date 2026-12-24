@@ -23,6 +23,8 @@ internal static class CanalMesh
     public static (ArrayMesh Banks, ArrayMesh Water) Make(ChannelShape shape, IEnumerable<Cell> cells, Func<float, float, float> ground, HashSet<Cell> roads)
     {
         var (banks, water) = (new Sheet(), new Sheet());
+        // Up to four squares share a corner, and the search of its line is the slow part.
+        var known = new Dictionary<(int, int), ChannelPoint?>();
         Span<int> bank = stackalloc int[4];
         Span<int> wave = stackalloc int[4];
         foreach (var cell in cells)
@@ -35,7 +37,11 @@ internal static class CanalMesh
                 for (var corner = 0; corner < 4; corner++)
                 {
                     var (x, z) = (corners[corner].Item1 * Cell / Steps, corners[corner].Item2 * Cell / Steps);
-                    if (shape.At(x, z) is not { } point)
+                    if (!known.TryGetValue(corners[corner], out var found))
+                    {
+                        known[corners[corner]] = found = shape.At(x, z);
+                    }
+                    if (found is not { } point)
                     {
                         (nearest, isWet) = (double.MaxValue, false);
                         break;

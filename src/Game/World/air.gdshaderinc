@@ -54,7 +54,7 @@ vec3 sky_color(vec3 way) {
 // Lays the fog of war below the air. Land that nobody looks at is pale. Land that nobody knows is empty paper with a soft
 // mist, and the ink of the map ends before it. It is no weather: it has no height, and it lies on each thing in the same way.
 vec4 veiled(vec4 air, vec2 place, vec2 sight) {
-	float unknown = 1.0 - smoothstep(0.10, 0.75, sight.y);
+	float unknown = 1.0 - smoothstep(0.12, 0.80, sight.y);
 	float pale = 1.0 - smoothstep(0.02, 0.85, sight.x);
 	if (pale <= 0.0) {
 		return air;
@@ -70,7 +70,7 @@ vec4 veiled(vec4 air, vec2 place, vec2 sight) {
 	vec3 paper = vec3(0.80, 0.60, 0.35) * (0.93 + 0.11 * fibers);
 	paper = mix(paper, vec3(0.96, 0.82, 0.60), smoothstep(0.30, 0.72, clouds) * 0.6);
 	// Near the known land, the paper is a little darker, as at the edge of a wash of ink.
-	paper *= mix(vec3(1.0), vec3(0.80, 0.68, 0.50), smoothstep(0.0, 0.14, sight.y));
+	paper *= mix(vec3(1.0), vec3(0.84, 0.74, 0.58), smoothstep(0.0, 0.32, sight.y));
 	paper = mix(vec3(dot(paper, vec3(0.3, 0.5, 0.2))) * vec3(0.90, 0.95, 1.0), paper, 0.6 + 0.4 * sun);
 	vec3 memory = vec3(0.60, 0.55, 0.45);
 	vec3 color = mix(memory, paper, unknown) * light;

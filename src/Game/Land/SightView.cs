@@ -18,7 +18,7 @@ internal sealed partial class SightView(SimWorld world, Func<double> ticks) : No
     private SightPicture? _picture;
     private ImageTexture? _texture;
     private Task<bool>? _work;
-    private double _since;
+    private double _since = double.NegativeInfinity;
     private long _look;
 
     private static SimWorld? _now;
@@ -49,17 +49,19 @@ internal sealed partial class SightView(SimWorld world, Func<double> ticks) : No
 
     public override void _Process(double delta)
     {
-        if (_work is { IsCompleted: true })
+        // A look can be ready early. The change before it must end first, or the picture jumps.
+        var over = ticks() - _since - SightSystem.Round;
+        if (_work is { IsCompleted: true } && over >= 0)
         {
             var isNew = _work.GetAwaiter().GetResult();
             _work = null;
             if (isNew)
             {
                 _texture!.Update(Now(_picture!));
-                _since = ticks();
+                _since = over < SightSystem.Round / 10.0 ? _since + SightSystem.Round : ticks();
             }
         }
-        else if (_work is null && LookOf(world) is var look && look != _look)
+        if (_work is null && LookOf(world) is var look && look != _look)
         {
             _look = look;
             // The screen changes its world in each tick, so the thread gets a copy.

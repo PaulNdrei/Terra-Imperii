@@ -14,6 +14,7 @@ public sealed partial class LandView : Node3D
 {
     private readonly SimWorld _world;
     private readonly Relief _relief;
+    private readonly GroundKinds _kinds;
     private readonly LandTextures _textures;
     private readonly DitchHoles _ditches;
     private List<PlantedTree> _trees;
@@ -28,7 +29,9 @@ public sealed partial class LandView : Node3D
         _world = world;
         _relief = new Relief(world.All<SimLand>()[0].Component);
         _trees = PlantedTrees.OfWorld(world);
-        _textures = new LandTextures(_relief);
+        var look = LandCharacter.Of(_relief.Land);
+        _kinds = new GroundKinds(_relief, look);
+        _textures = new LandTextures(_relief, _kinds, look);
         _ditches = new DitchHoles(_relief);
     }
 
@@ -168,7 +171,7 @@ public sealed partial class LandView : Node3D
         AddChild(watch);
         AddChild(new WarmUp([.. ((ShaderMaterial[])[changing, thinning]).Select(paint =>
             Scatter.Make(SmallMeshes.Bush(3), paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off))]));
-        _cover = new GroundCover(_relief, _trees, country, [ground, dug, grass, water], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")), _textures.FlowWays);
+        _cover = new GroundCover(_relief, _kinds, _trees, country, [ground, dug, grass, water], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")), _textures.FlowWays);
         AddChild(_cover);
         var forest = Forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, thinning, country) { Winter = Winter };
         forest.Changed += () =>

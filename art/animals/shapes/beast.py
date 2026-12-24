@@ -166,6 +166,9 @@ class Beast:
         """
         row = self.legs[leg].near(points)[0] / Tube.STEPS
         after = [smooth(at - soft, at + soft, row) for at, soft in JOINTS[leg[0]]]
+        if leg[0] == "H":
+            # Behind the knee the nearest row jumps, so there the height tells the bone.
+            after[0] = smooth(self.m.place((0, 0, 0.645))[2], self.m.place((0, 0, 0.415))[2], points[:, 2])
         names = [name + leg[1] for name in CHAINS[leg[0]]]
         if leg[0] == "F":
             joint = self.rest["FUpper" + leg[1]][2]

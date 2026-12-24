@@ -6,9 +6,9 @@ using Terra.Play.Life;
 namespace Terra.Game.Animals;
 
 /// <summary>
-/// What the drawing knows of an animal. `Look` turns the head to the left, in radians. The ears turn by themselves.
+/// What the drawing knows of an animal. `Shown` is from 0 to 1, for one that comes or goes softly. `Look` turns the head to the left, in radians. The ears turn by themselves.
 /// </summary>
-internal readonly record struct AnimalView(Vector3 Place, float Heading, float Size, Act Act, float Moment, float Look, float LeftEar, float RightEar);
+internal readonly record struct AnimalView(Vector3 Place, float Heading, float Size, float Shown, Act Act, float Moment, float Look, float LeftEar, float RightEar);
 
 /// <summary>The pose of one animal at this moment.</summary>
 internal sealed class AnimalBody

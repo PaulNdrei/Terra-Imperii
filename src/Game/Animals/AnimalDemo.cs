@@ -45,7 +45,7 @@ public sealed partial class AnimalDemo(LandView land, Vector2 center, string act
                 at = center + (new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * wide);
                 heading = angle + (Mathf.Pi / 2);
             }
-            _herd.Set(i, new(new(at.X, land.HeightAt(at.X, at.Y), at.Y), heading, 1, _acts[row], Mathf.PosMod(turns, 1), 0, 0, 0));
+            _herd.Set(i, new(new(at.X, land.HeightAt(at.X, at.Y), at.Y), heading, 1, 1, _acts[row], Mathf.PosMod(turns, 1), 0, 0, 0));
         }
     }
 }

@@ -95,7 +95,7 @@ internal sealed partial class HerdView : Node3D
     {
         var (view, tall) = (body.View, body.Model.Tall * body.View.Size);
         var middle = view.Place + new Vector3(0, tall / 2, 0);
-        if (view.Size < 0.01f || !sight.Sees(middle, Reach))
+        if (view.Size < 0.01f || view.Shown <= 0 || !sight.Sees(middle, Reach))
         {
             return -1;
         }
@@ -148,7 +148,15 @@ internal sealed partial class HerdView : Node3D
         public void Add(AnimalBody body, int row)
         {
             var (turn, size, level) = (Spin.CreateFromAxisAngle(Vector3.UnitY, body.View.Heading), new Vector3(body.View.Size), body.Level);
-            if (level.Before < 0)
+            if (body.View.Shown < 1)
+            {
+                _changing[level.Now].Add(body.Place, turn, size, row, 0, body.View.Shown);
+                if (body.View.Shown < 0.5f)
+                {
+                    return; // a shadow alone would be strange
+                }
+            }
+            else if (level.Before < 0)
             {
                 _bodies[level.Now].Add(body.Place, turn, size, row);
             }

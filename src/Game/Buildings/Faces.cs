@@ -104,14 +104,42 @@ internal sealed class Faces(Vector3[] corners)
             {
                 continue;
             }
-            if (room > 0)
+            if (room > 0 && far * (1 - MostShare) < (nearest ?? float.MaxValue))
             {
-                // A line that touches a wall from the side must stop earlier than one that goes straight to it.
-                var apart = far * -size / one.Cross(two).Length();
-                far *= 1 - Mathf.Min(room / apart, MostShare);
+                far = Before(i, from, way, far, room);
             }
             nearest = Mathf.Min(far, nearest ?? float.MaxValue);
         }
         return nearest;
+    }
+
+    // The last place on the line that is still this far from the triangle. A line that touches a wall from the side must stop
+    // earlier than one that goes straight to it.
+    private float Before(int i, Vector3 from, Vector3 way, float far, float room)
+    {
+        var (near, end) = (far * (1 - MostShare), far);
+        for (var step = 0; step < 8; step++)
+        {
+            var middle = (near + end) / 2;
+            (near, end) = Apart(i, from + (way * middle)) > room ? (middle, end) : (near, middle);
+        }
+        return near;
+    }
+
+    private float Apart(int i, Vector3 place)
+    {
+        var (a, b, c) = (_corners[i], _corners[i + 1], _corners[i + 2]);
+        var up = (b - a).Cross(c - a);
+        var isOver = (b - a).Cross(place - a).Dot(up) >= 0 && (c - b).Cross(place - b).Dot(up) >= 0 && (a - c).Cross(place - c).Dot(up) >= 0;
+        return isOver
+            ? Mathf.Abs((place - a).Dot(up)) / up.Length()
+            : Mathf.Min(ToSide(a, b, place), Mathf.Min(ToSide(b, c, place), ToSide(c, a, place)));
+    }
+
+    private static float ToSide(Vector3 start, Vector3 end, Vector3 place)
+    {
+        var side = end - start;
+        var share = Mathf.Clamp((place - start).Dot(side) / Mathf.Max(side.LengthSquared(), 1e-9f), 0, 1);
+        return place.DistanceTo(start + (side * share));
     }
 }

@@ -48,6 +48,16 @@ public sealed class FaceTests
     }
 
     [Fact]
+    public void A_line_along_a_wall_goes_almost_to_its_edge()
+    {
+        // The eyes are nearly in the plane of the wall, but the wall begins 1.45 m away.
+        var wall = new Faces([new(1.45f, 0, 0), new(1.45f, 9, 0), new(9, 0, 0)]);
+        var way = new Vector3(2, 0, -0.01f).Normalized();
+        Assert.InRange(wall.FarTo(new(0, 1, 0.01f), way)!.Value, 1.9f, 2.1f);
+        Assert.InRange(wall.FarTo(new(0, 1, 0.01f), way, Room)!.Value, 1.25f, 1.35f);
+    }
+
+    [Fact]
     public void Only_the_near_triangles_stay()
     {
         var from = new Vector3(-1, 0.6f, 0);

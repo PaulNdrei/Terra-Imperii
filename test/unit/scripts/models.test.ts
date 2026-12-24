@@ -28,8 +28,17 @@ const small = [
   ...["persia/house"],
   ...["china/farm-home", "china/well"],
   ...["india/village-home", "india/ring-well", "india/shop-street"],
+  ...["aksum/hut", "aksum/town-house", "aksum/tusk-camp"],
 ];
-const roomless = ["well", "egypt/well", "celts/well", "kush/hafir", "china/well", "india/ring-well"];
+const roomless = [
+  "well",
+  "egypt/well",
+  "celts/well",
+  "kush/hafir",
+  "china/well",
+  "india/ring-well",
+  "aksum/reservoir",
+];
 const withRooms = names.filter((name) => !roomless.includes(name));
 // The fire of a home can go out, so its flames are a part of their own.
 const withFlame = [
@@ -40,6 +49,7 @@ const withFlame = [
   ...["persia/house", "persia/mansion"],
   ...["china/farm-home", "china/courtyard-house"],
   ...["india/village-home", "india/rich-home"],
+  ...["aksum/hut", "aksum/town-house"],
 ];
 const sleepers: Record<string, number> = {
   ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
@@ -52,6 +62,7 @@ const sleepers: Record<string, number> = {
   ...{ "persia/house": 2, "persia/mansion": 3, "persia/post-station": 3 },
   ...{ "china/farm-home": 2, "china/courtyard-house": 3 },
   ...{ "india/village-home": 2, "india/rich-home": 3 },
+  ...{ "aksum/hut": 2, "aksum/town-house": 2 },
 };
 
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
@@ -120,6 +131,13 @@ test("the first Indian set has its eight buildings", () => {
   );
 });
 
+test("the first Aksumite set has its eight buildings", () => {
+  const names = ["bread-kitchen", "holy-place", "hut", "ivory-workshop", "jar-cellar", "reservoir"];
+  expect(all.filter((name) => name.startsWith("aksum/")).sort()).toEqual(
+    [...names, "town-house", "tusk-camp"].map((name) => `aksum/${name}`),
+  );
+});
+
 test("no name builds every model, and an unknown name is an error", () => {
   expect(pickModels(["hut", "well"], [])).toEqual(["hut", "well"]);
   expect(pickModels(["hut", "well"], ["well"])).toEqual(["well"]);
@@ -141,6 +159,18 @@ test.each(names)("%s fits the game", (name) => {
   expectStages(model);
   // A wrong mark means: run `bun run models` and commit the result.
   expect(model.sources).toBe(sourcesMark(sourcesOf(name)));
+});
+
+// It does not know which thing is the hearth, so it does not see a fire on a table.
+test.each(withFlame)("the fire of %s lies on something, and no floor is over it", (name) => {
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  const flame = trianglesOf(bytes, ["Flame"]);
+  const [body, things] = [trianglesOf(bytes, ["Body"]), trianglesOf(bytes, ["Body", "Interior"])];
+  expect(fireFaults(flame, body, things)).toEqual([]);
+  // The same fire at two heights over its place: at most one of them can find a new support, such as a pot.
+  const moved = (up: number) => flame.map((v, i) => (i % 3 === 1 ? v + up : v));
+  const faults = [0.3, 0.7].flatMap((up) => fireFaults(moved(up), body, things));
+  expect(faults).toContain("in the air");
 });
 
 test.each(names)("a person can walk to each place of work of %s", (name) => {
@@ -238,6 +268,38 @@ function topBelow(places: Float32Array, x: number, z: number, most: number): num
     if (u >= 0 && v >= 0 && u + v <= 1 && y < most) top = Math.max(top, y);
   }
   return top;
+}
+
+/** What is wrong with a fire. Each of its flames is a few triangles, and the lowest point of a triangle can be high. */
+function fireFaults(flame: ArrayLike<number>, body: ArrayLike<number>, things: ArrayLike<number>): string[] {
+  const faults = new Set<string>();
+  const points = Array.from({ length: flame.length / 3 }, (_, i) => [0, 1, 2].map((k) => flame[i * 3 + k]!));
+  for (const [x, y, z] of points as [number, number, number][]) {
+    // A floor has large faces. The lid of an oven is small.
+    if (facesAt(body, x, z, 0.3).some((height) => height > y && height < y + 0.5))
+      faults.add("under a floor");
+    const lowest = Math.min(
+      ...points.filter((p) => Math.hypot(p[0]! - x, p[2]! - z) < 0.5).map((p) => p[1]!),
+    );
+    if (y > lowest + 0.01) continue;
+    const under = facesAt(things, x, z, 0).filter((height) => height < y + 0.05);
+    if (y - Math.max(0, ...under) > 0.12) faults.add("in the air");
+  }
+  return [...faults];
+}
+
+/** The heights of the faces over and under a point that look up and have at least this area, in square metres. */
+function facesAt(triangles: ArrayLike<number>, x: number, z: number, area: number): number[] {
+  const found: number[] = [];
+  for (let i = 0; i < triangles.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = Array.from({ length: 9 }, (_, k) => triangles[i + k]!);
+    const double = (bz! - az!) * (cx! - ax!) - (bx! - ax!) * (cz! - az!);
+    if (double < Math.max(1e-6, area * 2)) continue; // it is small, or it looks down or to a side
+    const u = ((bz! - az!) * (x - ax!) - (bx! - ax!) * (z - az!)) / double;
+    const v = ((z - az!) * (cx! - ax!) - (x - ax!) * (cz! - az!)) / double;
+    if (u >= 0 && v >= 0 && u + v <= 1) found.push(ay! + (cy! - ay!) * u + (by! - ay!) * v);
+  }
+  return found;
 }
 
 function sourcesOf(name: string): Record<string, string> {

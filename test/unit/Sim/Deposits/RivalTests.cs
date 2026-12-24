@@ -122,6 +122,21 @@ public sealed class RivalTests
         Assert.Equal(answer == Choice.TakeAway, !town.World.Has<Building>(ours) || town.World.Has<Demolition>(ours));
     }
 
+    [Fact]
+    public void A_messenger_who_finds_our_quarry_gone_goes_home_with_no_hard_feelings()
+    {
+        var (town, city) = Two(1_000, 0);
+        town.Building(BuildingType.Quarry, 53, 21).For(town, city);
+        var ours = town.Building(BuildingType.Quarry, 45, 35);
+        var (entity, zone) = town.World.All<Deposit>().Single();
+        town.World.Set(entity, zone with { Left = 400 });
+        bool IsOut() => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.AskToShare);
+        town.Until(IsOut, 3 * Day);
+        town.World.Destroy(ours);
+        town.Until(() => !IsOut(), 3 * Day);
+        Assert.Equal(0, town.Feels(city).Points(RelationCause.IgnoredMessenger));
+    }
+
     // Both dig at the ends of a long zone, and the fog lies between them.
     private static (SmallTown Town, int City, Entity Ours) InTheFog()
     {

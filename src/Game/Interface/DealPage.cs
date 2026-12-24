@@ -128,7 +128,7 @@ internal sealed partial class DealPage : MarblePlate
     }
 
     // What we give is always on the left, as in the new deal below.
-    private Control Running(DealLine row, int number)
+    private VBoxContainer Running(DealLine row, int number)
     {
         VBoxContainer Of(string title, IReadOnlyList<string> parts, float width)
         {

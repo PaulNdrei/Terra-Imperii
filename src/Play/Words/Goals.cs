@@ -8,6 +8,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Notices;
+using Terra.Sim.Sight;
 
 namespace Terra.Play.Words;
 
@@ -40,8 +41,8 @@ public static class Goals
         new("Bakery", 1, BuildingType.Bakery) { Names = [BuildingType.Mill, BuildingType.Well, BuildingType.Bakery] },
     ];
 
-    // Before the food: the stone of the start is nearly gone after these buildings, and the quarry itself needs none.
-    private static readonly Goal[] First = [new("Well", 1, BuildingType.Well), new("Quarry", 1, BuildingType.Quarry)];
+    private static readonly Goal Well = new("Well", 1, BuildingType.Well);
+    private static readonly Goal Quarry = new("Quarry", 1, BuildingType.Quarry);
 
     private static readonly Goal[] OfLife =
     [
@@ -50,18 +51,25 @@ public static class Goals
         new("GoodLife", 1, BuildingType.Temple, BuildingType.Market),
     ];
 
-    private static readonly ConditionalWeakTable<PeopleKind, IReadOnlyList<Goal>> Known = [];
+    private static readonly ConditionalWeakTable<PeopleKind, IReadOnlyList<Goal>> OnAMap = [];
+    private static readonly ConditionalWeakTable<PeopleKind, IReadOnlyList<Goal>> ToExplore = [];
 
     /// <summary>The goals of the people of this city. They never name a building that these people lack.</summary>
-    public static IReadOnlyList<Goal> Steps(World world) => Known.GetValue(Culture.PeopleOf(world), Make);
+    /// <remarks>
+    /// The quarry comes before the food, because the few stones of the start are nearly gone after the food and it needs
+    /// none. On a land to explore, somebody must find the rock first, so there the food comes before it.
+    /// </remarks>
+    public static IReadOnlyList<Goal> Steps(World world) => Vision.Of(world).IsMapKnown
+        ? OnAMap.GetValue(Culture.PeopleOf(world), people => Make(people, true))
+        : ToExplore.GetValue(Culture.PeopleOf(world), people => Make(people, false));
 
-    private static List<Goal> Make(PeopleKind people)
+    private static List<Goal> Make(PeopleKind people, bool isStoneFirst)
     {
         // The village starts with a farm.
         var food = people.FoodChain.Where(type => type != BuildingType.Farm)
             .Select(type => OfFood.FirstOrDefault(goal => goal.Types.Contains(type)) ?? new($"{type}", 1, type) { IsGeneral = true });
         List<Goal> steps = [];
-        foreach (var goal in First.Concat(food).Concat(OfLife))
+        foreach (var goal in isStoneFirst ? [Well, Quarry, .. food, .. OfLife] : (Goal[])[Well, .. food, Quarry, .. OfLife])
         {
             BuildingType[] types = [.. goal.Types.Where(people.Builds)];
 
@@ -85,6 +93,22 @@ public static class Goals
     public static bool IsDone(World world, int step) => Steps(world)[step] is var goal && goal.Name == Winter
         ? Spare(world) >= Logs(world)
         : Ready(world, goal) >= goal.Count;
+
+    /// <summary>
+    /// The player did their part, and only time helps: people walk to a far quarry, or a site waits until the quarry gives
+    /// its stone. Until then, the player can do the next goal.
+    /// </summary>
+    internal static bool IsWaiting(World world, int step)
+    {
+        var goal = Steps(world)[step];
+        var sites = world.Ours<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
+        if (sites.Length == 0 || goal.Name == Quarry.Name)
+        {
+            return sites.Length > 0;
+        }
+        var there = SiteWords.There(world);
+        return sites.All(item => SiteWords.Lacks(world, item.Entity, there)[Good.Stone] > 0);
+    }
 
     /// <summary>What the player should do now for this goal: place it, wait for it, or bring people to it.</summary>
     public static string Words(World world, Texts texts, int step)
@@ -150,6 +174,7 @@ public static class Goals
 public sealed class GoalList
 {
     private readonly HashSet<int> _done = [];
+    private readonly HashSet<int> _waiting = [];
     private bool _hasSaidWood;
     private bool _hasLooked;
 
@@ -164,6 +189,7 @@ public sealed class GoalList
     {
         var reached = Current >= 0 && !Goals.IsWood(world, Current) && Goals.IsDone(world, Current) ? Current : -1;
         var next = -1;
+        var late = -1;
 
         // What is done at the first look is old: a loaded game must not give its good news again.
         var isOld = !_hasLooked;
@@ -197,13 +223,24 @@ public sealed class GoalList
             else if (Goals.IsDone(world, i))
             {
                 _done.Add(i);
+
+                // The plate showed another goal while this one waited, but it is still good news.
+                reached = _waiting.Remove(i) && reached < 0 ? i : reached;
             }
             else if (next < 0 && !_done.Contains(i))
             {
-                next = i;
+                if (Goals.IsWaiting(world, i))
+                {
+                    _waiting.Add(i);
+                    late = late < 0 ? i : late;
+                }
+                else
+                {
+                    next = i;
+                }
             }
         }
-        Current = next;
+        Current = next < 0 ? late : next;
         return reached;
     }
 }

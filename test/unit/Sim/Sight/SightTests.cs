@@ -73,6 +73,7 @@ public sealed class SightTests
         var pile = town.World.Create();
         town.World.Set(pile, SmallTown.At(12, 52));
         town.World.Set(pile, new Pile(Good.Wood, 3, 0));
+        pile.For(town, city);
         View[] All() => [.. new[] { tree, hut, stranger, pile }.Select(thing => Sights.Of(town.World, Ours, thing))];
         town.Run(SightSystem.Round);
         Assert.Equal([View.Seen, View.Seen, View.Seen, View.Seen], All());
@@ -80,6 +81,8 @@ public sealed class SightTests
         Move(town, person, 100, 55);
         Assert.Equal([View.Remembered, View.Remembered, View.Unknown, View.Unknown], All());
         Assert.Equal(View.Seen, Sights.Of(town.World, Ours, person));
+        town.World.Remove<Owner>(pile);
+        Assert.Equal(View.Seen, Sights.Of(town.World, Ours, pile));
     }
 
     [Fact]

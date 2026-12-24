@@ -1,5 +1,18 @@
 namespace Terra.Sim.Core;
 
+/// <summary>What a world that shows only a part of another one does with a component.</summary>
+public enum Taking : byte
+{
+    /// <summary>It is the same as in the whole world.</summary>
+    Follow,
+
+    /// <summary>It stays as it was, also when the whole world changes or loses it.</summary>
+    Keep,
+
+    /// <summary>It is not there.</summary>
+    Leave,
+}
+
 /// <summary>All components of one type, in the order of the entity numbers.</summary>
 internal abstract class ComponentStore
 {
@@ -18,6 +31,8 @@ internal abstract class ComponentStore
     public abstract string Name { get; }
 
     public abstract int Place { get; }
+
+    public abstract Type Type { get; }
 
     public abstract int Count { get; protected set; }
 
@@ -51,6 +66,15 @@ internal abstract class ComponentStore
     public abstract ComponentStore Copy();
 
     public abstract IEnumerable<(int Id, object Component)> Items();
+
+    /// <summary>An empty store of the same type.</summary>
+    public abstract ComponentStore Empty();
+
+    /// <summary>
+    /// Takes over the components of another store, but only where the answer for the number is <see cref="Taking.Follow"/>.
+    /// The revision rises only when something here is new. With the same answers as before, it asks only for what changed.
+    /// </summary>
+    public abstract void Follow(ComponentStore source, Func<int, Taking> taking, bool isSame);
 }
 
 /// <summary>
@@ -74,6 +98,8 @@ internal sealed class ComponentStore<T> : ComponentStore
     public override int Place => Kind;
 
     public override string Name => typeof(T).FullName!;
+
+    public override Type Type => typeof(T);
 
     public T? Find(int id)
     {
@@ -161,6 +187,28 @@ internal sealed class ComponentStore<T> : ComponentStore
                 {
                     yield return (first + i, item);
                 }
+            }
+        }
+    }
+
+    public override ComponentStore Empty() => new ComponentStore<T>();
+
+    public override void Follow(ComponentStore source, Func<int, Taking> taking, bool isSame)
+    {
+        var others = (ComponentStore<T>)source;
+        foreach (var (entity, _) in List())
+        {
+            var isGone = others.Find(entity.Id) == null;
+            if ((isGone || !isSame) && taking(entity.Id) is var way && (way == Taking.Leave || (isGone && way == Taking.Follow)))
+            {
+                Remove(entity.Id);
+            }
+        }
+        foreach (var (entity, component) in others.List())
+        {
+            if (!ReferenceEquals(Find(entity.Id), component) && taking(entity.Id) == Taking.Follow)
+            {
+                Set(entity.Id, component);
             }
         }
     }

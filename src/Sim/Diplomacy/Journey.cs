@@ -31,6 +31,16 @@ public enum Purpose : byte
 
     /// <summary>Somebody of the host struck their people without a war.</summary>
     ComplainOfViolence,
+
+    /// <summary>The host broke a deal.</summary>
+    ComplainOfDeal,
+
+    /// <summary>A deal that the subject names. With closed doors, it is the last demand before a war.</summary>
+    Propose,
+
+    // With no words, for a promise of a deal.
+    Teach,
+    Settle,
 }
 
 /// <summary>What a visitor talks about. Each one is true when the messenger leaves.</summary>
@@ -116,7 +126,7 @@ public sealed record Load(Good Good, int Amount)
 /// <summary>A person on the way for the own city. It is a component of that person, who does nothing else.</summary>
 /// <param name="Host">The city that the person visits.</param>
 /// <param name="Purpose">Why.</param>
-/// <param name="Subject">The grievance of a complaint or a warning, the agreement of a trade, or 0.</param>
+/// <param name="Subject">The grievance of a complaint or a warning, the agreement of a trade, the deal or its promise, or 0.</param>
 /// <param name="Stage">How far the person is.</param>
 /// <param name="Since">The tick when the stage began.</param>
 /// <param name="Gives">The goods for the other city.</param>
@@ -143,7 +153,8 @@ public sealed record Journey(
     public static IReadOnlyList<Trait> TonesOf(Purpose purpose) => purpose switch
     {
         Purpose.Greet => [Trait.Open, Trait.Careful],
-        Purpose.Complain or Purpose.ComplainOfTrees or Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence => [Trait.Patient, Trait.Hot],
+        Purpose.Complain or Purpose.ComplainOfTrees or Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence
+            or Purpose.ComplainOfDeal => [Trait.Patient, Trait.Hot],
         Purpose.OfferTrade => [Trait.Open, Trait.Proud, Trait.Greedy],
         _ => [Trait.None],
     };
@@ -153,16 +164,17 @@ public sealed record Journey(
         Purpose.Greet or Purpose.Visit => [Choice.Welcome, Choice.GiveGift, Choice.SendAway],
         Purpose.Complain => [Choice.TakeAway, Choice.Apologize, Choice.Refuse],
         Purpose.Warn => [Choice.TakeAway, Choice.Pay, Choice.Refuse],
-        Purpose.ComplainOfTrees or Purpose.ComplainOfViolence => [Choice.Pay, Choice.Apologize, Choice.Refuse],
+        Purpose.ComplainOfTrees or Purpose.ComplainOfViolence or Purpose.ComplainOfDeal => [Choice.Pay, Choice.Apologize, Choice.Refuse],
         Purpose.WarnOfTrees => [Choice.Pay, Choice.Refuse],
-        Purpose.OfferTrade or Purpose.OfferPeace => [Choice.Accept, Choice.Refuse],
+        Purpose.OfferTrade or Purpose.OfferPeace or Purpose.Propose => [Choice.Accept, Choice.Refuse],
         Purpose.AskForFood or Purpose.AskForWood => [Choice.GiveGift, Choice.Refuse],
         _ => [],
     };
 
     /// <summary>It is about a <see cref="Grievance"/>.</summary>
     internal static bool IsAboutLand(Purpose purpose) =>
-        purpose is Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees or Purpose.ComplainOfViolence;
+        purpose is Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees or Purpose.ComplainOfViolence
+            or Purpose.ComplainOfDeal;
 
     /// <summary>With this answer, the person takes the goods home.</summary>
     internal static bool TakesGoods(Choice answer) => answer is Choice.GiveGift or Choice.Pay;
@@ -180,8 +192,8 @@ public sealed record Journey(
 /// <param name="IsAgreed">The partner said yes. Until then, it is only an offer.</param>
 /// <param name="Next">No trip starts before this tick.</param>
 /// <param name="Done">The number of good exchanges.</param>
-/// <param name="Owed">The loads that the partner still owes for a payment or a gift, or 0 for a trade.</param>
-/// <param name="Reason">The grievance that the payment settles, or 0.</param>
+/// <param name="Owed">The loads that one side still owes for a payment, a gift or a deal, or 0 for a trade.</param>
+/// <param name="Reason">The grievance that the payment settles, the promise of a deal, or 0.</param>
 /// <param name="Pause">Why nobody goes today.</param>
 /// <param name="Missed">The visits in a row for which the partner had no goods or no room.</param>
 public sealed record Agreement(

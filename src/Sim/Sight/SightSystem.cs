@@ -83,6 +83,21 @@ public sealed class SightSystem : ISystem
         return See(world, SightMap.Of(Placement.TheLand(world)), listener);
     }
 
+    /// <summary>One city tells another one all that it knows, with its own homes.</summary>
+    internal static void Tell(World world, int teller, int listener)
+    {
+        if (Vision.Of(world).IsAbsolute)
+        {
+            return;
+        }
+        var story = new SightSystem().Story(world, teller, listener);
+        Change(world, listener, map => map.Hear(story, world.Now));
+        if (world.TryGet<SightMap>(Sights.Holder(world, teller), out var known))
+        {
+            Change(world, listener, map => map.Hear(known.Without(listener), world.Now));
+        }
+    }
+
     private void Look(World world, int city)
     {
         _eyes.Open(world);

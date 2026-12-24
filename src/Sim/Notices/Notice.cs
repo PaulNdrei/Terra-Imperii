@@ -91,6 +91,21 @@ public enum NoticeKind : byte
 
     /// <summary>It lasts like a problem: people will have no warm clothes in the next winter. The count is their number.</summary>
     FewClothes,
+
+    /// <summary>We and a neighbor agreed on a deal.</summary>
+    DealAgreed,
+
+    /// <summary>Both sides did all that a deal says.</summary>
+    DealDone,
+
+    /// <summary>Our messenger is home with a no. The page says what the neighbor wants.</summary>
+    DealRefused,
+    WeBrokeADeal,
+    TheyBrokeADeal,
+
+    /// <summary>The answer to a last demand was no. A war begins on its last day.</summary>
+    WarNear,
+    WarBegan,
 }
 
 public enum Severity : byte

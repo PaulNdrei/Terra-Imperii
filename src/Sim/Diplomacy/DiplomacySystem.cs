@@ -4,6 +4,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -96,6 +97,10 @@ public sealed class DiplomacySystem : ISystem
             for (var i = 1; i < Helpers && journey.Purpose == Purpose.BringGift; i++)
             {
                 Envoys.Send(world, city, journey);
+            }
+            if (journey.Purpose == Purpose.Propose)
+            {
+                Proposals.Remember(world, city, other);
             }
             Relations.Change(world, city, other, known => known with
             {
@@ -290,7 +295,7 @@ public sealed class DiplomacySystem : ISystem
         if (!isSilent && AboutLand(world, city, other, relation, character) is { } wrong)
         {
             var (price, loads) = Market.Price(world, city, other, wrong.Grievance);
-            return Say(wrong.Purpose, wrong.Subject, price) with { Loads = loads };
+            return Proposals.LastDemand(world, city, other, relation, wrong.Grievance) ?? Say(wrong.Purpose, wrong.Subject, price) with { Loads = loads };
         }
         if (relation.Stance == Stance.Closed)
         {
@@ -325,7 +330,7 @@ public sealed class DiplomacySystem : ISystem
             // Something small, so that the neighbor is alive. Nobody walks each day to people who do not answer.
             var isQuiet = Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
             return isQuiet && relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - LastStart) << Math.Min(relation.Ignored, 3)
-                ? Say(Purpose.Visit, gets: Market.Present(world, other)) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
+                ? Proposals.Choose(world, city, other, relation) ?? Say(Purpose.Visit, gets: Market.Present(world, other)) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
                 : null;
         }
         var entity = world.Create();
@@ -377,9 +382,9 @@ public sealed class DiplomacySystem : ISystem
             if (warns is { } isWarning)
             {
                 // The next blow closes the doors, so a warning would only repeat the complaint.
-                if (wrong.Cause == GrievanceCause.Violence)
+                if (wrong.Cause is GrievanceCause.Violence or GrievanceCause.BrokenDeal)
                 {
-                    return (Purpose.ComplainOfViolence, entity.Id, wrong);
+                    return (wrong.Cause == GrievanceCause.Violence ? Purpose.ComplainOfViolence : Purpose.ComplainOfDeal, entity.Id, wrong);
                 }
                 return wrong.Cause == GrievanceCause.Trees
                     ? (isWarning ? Purpose.WarnOfTrees : Purpose.ComplainOfTrees, entity.Id, wrong)

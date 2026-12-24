@@ -63,4 +63,10 @@ public enum Refusal : byte
 
     /// <summary>The people of the city never build it. See <c>Sim.Civilizations</c>.</summary>
     NotOfThisPeople,
+
+    /// <summary>A messenger with another deal is not home yet.</summary>
+    MessengerOnTheWay,
+
+    /// <summary>The two cities have as many deals as the page can show. See <c>Sim.Deals</c>.</summary>
+    EnoughDeals,
 }

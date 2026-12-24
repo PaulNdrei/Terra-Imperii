@@ -1,11 +1,12 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Notices;
 
 namespace Terra.Sim.Diplomacy;
 
-/// <summary>Two cities fight each other. It is the component of its own entity. Nothing in the game starts one yet.</summary>
+/// <summary>Two cities fight each other. It is the component of its own entity. An ultimatum that nobody met begins it.</summary>
 public sealed record War(int First, int Second, long Since);
 
 public static class Wars
@@ -61,6 +62,7 @@ internal static class Incidents
     /// </summary>
     public static void Report(World world, int victim, int offender, Position at, bool isDeath)
     {
+        DealRules.Attacked(world, offender, victim);
         if (victim == Ownership.FirstCity || !world.Has<City>(new(victim)))
         {
             return;

@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -20,6 +21,9 @@ internal static class OrderFormat
 {
     /// <summary>More cells than a road across the whole map.</summary>
     public const int MostCells = 1_000;
+
+    /// <summary>More parts than the rules accept.</summary>
+    private const int MostParts = 20;
 
     public static void Write(ByteWriter to, Order order)
     {
@@ -90,6 +94,14 @@ internal static class OrderFormat
             case ChooseEffort choose:
                 Start(to, 20, (int)choose.Type, (int)choose.Effort);
                 break;
+            case ProposeDeal deal:
+                Start(to, 21, deal.City, deal.IsUltimatum ? 1 : 0);
+                Parts(to, deal.Gives);
+                Parts(to, deal.Gets);
+                break;
+            case EndDeal end:
+                Start(to, 22, end.Deal);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -120,11 +132,26 @@ internal static class OrderFormat
             18 => new StartDuty(from.Int(), Known<DutyKind>(from), from.Int(), Cells(from)),
             19 => new EndDuty(from.Int()),
             20 => new ChooseEffort(Known<BuildingType>(from), Known<Effort>(from)),
+            21 => Deal(from.Int(), from.Count(1) == 1, from),
+            22 => new EndDeal(from.Int()),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }
 
     private static Act Act(ByteReader from) => new(Known<Deed>(from), from.Int(), Known<Good>(from), from.Int());
+
+    private static ProposeDeal Deal(int city, bool isUltimatum, ByteReader from) => new(city, Parts(from), Parts(from), isUltimatum);
+
+    private static void Parts(ByteWriter to, DealParts parts) => to.List(parts.Items, part =>
+    {
+        foreach (var number in (int[])[(int)part.Kind, (int)part.Load.Good, part.Load.Amount, part.Loads, part.Place, (int)part.Piece])
+        {
+            to.Number(number);
+        }
+    });
+
+    private static DealParts Parts(ByteReader from) => new(from.List(MostParts, () =>
+        new DealPart(Known<DealKind>(from), new(Known<Good>(from), from.Int()), from.Int(), from.Int(), Known<Piece>(from))));
 
     // The number 0 is for the own way of the city.
     private static int Number(Civilization? people) => people is { } known ? (int)known + 1 : 0;

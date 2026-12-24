@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
@@ -110,6 +111,8 @@ public sealed class OrderSystem : ISystem
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
         SendGift gift => Gift(world, gift, city),
         EndAgreement end => End(world, new(end.Agreement), city),
+        ProposeDeal deal => DealTalks.Propose(world, city, deal.City, deal.Gives, deal.Gets, deal.IsUltimatum),
+        EndDeal end => DealRules.End(world, new(end.Deal), city),
         ChooseEffort choose => Choose(world, city, choose),
         Study study => KnowledgeRules.Choose(world, city, study.Piece),
         _ => throw new NotSupportedException(order.ToString()),

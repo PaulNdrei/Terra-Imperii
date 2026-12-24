@@ -3,6 +3,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Cities;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Forests;
@@ -32,7 +33,7 @@ public static class GameRules
         var ways = new Ways();
         return
         [
-            new MapSystem(ways), .. hasKnowledge ? [new KnowledgeSystem()] : Array.Empty<ISystem>(), new HardTimesSystem(), new MayorSystem(ways), new DiplomacySystem(), new RelationDiary(),
+            new MapSystem(ways), .. hasKnowledge ? [new KnowledgeSystem()] : Array.Empty<ISystem>(), new HardTimesSystem(), new MayorSystem(ways), new DiplomacySystem(), new DealSystem(), new RelationDiary(),
             new OrderSystem(), new HireSystem(ways),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
             new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new FlockSystem(ways), new ForestSystem(),

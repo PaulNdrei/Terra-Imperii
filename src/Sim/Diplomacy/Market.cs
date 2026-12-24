@@ -49,7 +49,7 @@ internal static class Market
     /// <summary>A city of usual greed takes a full load for a hundredth of this, in points of a grievance.</summary>
     internal const int PointsForLoad = 800;
 
-    private static readonly Good[] Goods = [Good.Wood, Good.Stone, Good.Grain, Good.Bread];
+    internal static readonly Good[] Goods = [Good.Wood, Good.Stone, Good.Grain, Good.Bread];
 
     /// <summary>What one unit is worth. A full load of each good is worth about the same, so both hands are full on both ways.</summary>
     public static int Value(Good good) => good switch
@@ -116,6 +116,12 @@ internal static class Market
         var (city, partner) = (deal.Carrier, deal.Partner);
         var people = Ownership.All<Needs>(world, city).Count;
         var usual = Math.Clamp(people / 10, 2, 7);
+        if (deal is { Owed: > 0, Takes.Amount: 0 })
+        {
+            // The own people bring what the city promised in a deal.
+            var ready = JourneySteps.InStores(world, city, deal.Brings.Good) / deal.Brings.Amount;
+            return ready == 0 ? (0, Pause.TheyNeedTheirs) : (Math.Min(Math.Min(deal.Owed, ready), usual), Pause.None);
+        }
         if (deal.Owed > 0)
         {
             var owed = Math.Max(1, JourneySteps.InStores(world, partner, deal.Takes.Good) / deal.Takes.Amount / 2);
@@ -132,7 +138,7 @@ internal static class Market
     }
 
     /// <summary>What lies in the stores and is over this part of what the city wants to have.</summary>
-    private static int Spare(World world, int city, Good good, int percent)
+    internal static int Spare(World world, int city, Good good, int percent)
     {
         var share = Level(world, city, good);
         return share <= percent ? 0 : (int)(JourneySteps.InStores(world, city, good) * (long)(share - percent) / share);
@@ -185,7 +191,7 @@ internal static class Market
     public static int Most(Good good) => Hands.Empty.Room(good, 45);
 
     // What the city has, in percent of what it wants to have.
-    private static int Share(World world, int city, Good good) => Math.Min(MostShare, Level(world, city, good));
+    internal static int Share(World world, int city, Good good) => Math.Min(MostShare, Level(world, city, good));
 
     private static int Level(World world, int city, Good good) => good switch
     {

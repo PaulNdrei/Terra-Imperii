@@ -103,6 +103,9 @@ public sealed record SightMap
                 .Concat(other._buildings.Where(item => IsNews(Square(item.Building.Middle)))));
     }
 
+    /// <summary>The same map, but nobody has to tell a city about its own buildings.</summary>
+    internal SightMap Without(int city) => new(Columns, Rows, _parts, [.. _buildings.Where(item => item.City != city)]);
+
     /// <summary>A short text for the state hash.</summary>
     public override string ToString()
     {

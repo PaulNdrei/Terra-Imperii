@@ -86,6 +86,9 @@ internal static class SaveSteps
                 saved.AddField(Mark, "Builders", _ => null);
             }
         },
+
+        // 18: deals with a neighbor. An old city has none.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Borders;
@@ -10,10 +11,13 @@ public sealed record Heir(int First);
 
 /// <summary>
 /// The land of each city. Each building holds the free land around it, the oldest building first. So a new building on
-/// foreign land takes nothing away: it stands there as a guest. It is a cache: only the buildings decide.
+/// foreign land takes nothing away: it stands there as a guest. Only a <see cref="Grant"/> goes before them. It is a cache.
 /// </summary>
 public sealed class Territory
 {
+    /// <summary>The land that a building keeps in the middle of a present of land, in cells.</summary>
+    private const int Yard = 3;
+
     private World? _world;
     private long _seen;
     private int _columns;
@@ -49,7 +53,7 @@ public sealed class Territory
 
     private void Refresh(World world)
     {
-        var now = world.Revision<Building>();
+        var now = world.Revision<Building>() + world.Revision<Grant>();
         if (_world == world && _seen == now)
         {
             return;
@@ -57,6 +61,18 @@ public sealed class Territory
         var land = Placement.TheLand(world);
         (_world, _seen, _columns, _rows) = (world, now, land.Columns, land.Rows);
         _cells = new int[_columns * _rows];
+        foreach (var (entity, grant) in world.All<Grant>())
+        {
+            // What the giver had there before stays on its own land.
+            foreach (var (old, building) in world.All<Building>())
+            {
+                if (Age(world, old) < entity.Id && Ownership.Of(world, old) == grant.From)
+                {
+                    Claim(Cell.Of(building.Middle), Yard, grant.From + 1);
+                }
+            }
+            Claim(Cell.Of(grant.Middle), Grant.Radius, grant.To + 1);
+        }
         // A new building has a higher number than all others. One that replaces another keeps the age of the first.
         foreach (var (entity, building) in world.All<Building>().OrderBy(item => Age(world, item.Entity)))
         {

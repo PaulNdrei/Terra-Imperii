@@ -29,6 +29,9 @@ public enum GrievanceCause : byte
 
     /// <summary>The other city struck or killed people without a war.</summary>
     Violence,
+
+    /// <summary>The other city broke a deal.</summary>
+    BrokenDeal,
 }
 
 /// <summary>How far the talks about one grievance are.</summary>
@@ -69,7 +72,7 @@ public static class Grievances
     private const int Center = 30_000;
     private const int MostTrees = 40;
 
-    /// <summary>Up to so many points, the trees or the blows are nothing. The city speaks only about more.</summary>
+    /// <summary>Up to so many points, the trees, the blows or the words are nothing. The city speaks only about more.</summary>
     internal const int FewTrees = 9;
 
     public static IReadOnlyList<(Entity Entity, Grievance Grievance)> Of(World world, int victim, int offender) =>

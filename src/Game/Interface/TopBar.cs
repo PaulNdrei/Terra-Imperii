@@ -24,6 +24,7 @@ internal sealed partial class TopBar : HFlowContainer
     private const float LeastShare = 0.9f;
     private const float WideSides = 13;
     private const float NarrowSides = 9;
+    private PlayerSigns? _players;
     private readonly PlayState _play;
     private readonly Dictionary<Good, Label> _goods = [];
     private readonly Dictionary<Good, int> _before = [];
@@ -114,21 +115,28 @@ internal sealed partial class TopBar : HFlowContainer
     }
 
     /// <summary>
-    /// Puts the bar in the middle. On a narrow screen, the name of the neighbor goes away and the plates come closer. If
-    /// that is not enough, the bar gets a little smaller. Large letters must stay large, so then there are two rows.
+    /// Puts the bar in the middle. On a narrow screen, the name of the neighbor goes away and the plates come closer.
+    /// Then the long names of the players lose their end. If that is not enough, the bar gets a little smaller. Large
+    /// letters must stay large, so then there are two rows.
     /// </summary>
     public void FitIn(float width)
     {
         var room = width - (2 * Edge);
         Narrow(false);
+        _players?.Lengthen();
         if (OneRow() > room)
         {
             Narrow(true);
+        }
+        if (OneRow() > room)
+        {
+            _players?.Shorten(OneRow() - room);
         }
         var share = Mathf.Min(1, room / OneRow());
         if (share < LeastShare)
         {
             Narrow(false);
+            _players?.Lengthen();
             share = 1;
         }
         Scale = Vector2.One * share;
@@ -210,7 +218,7 @@ internal sealed partial class TopBar : HFlowContainer
         {
             // Nobody changes the time of a shared city, so the players have the place of its buttons.
             _speeds.ForEach(button => button.Visible = false);
-            row.AddChild(new PlayerSigns(party, Texts));
+            row.AddChild(_players = new PlayerSigns(party, Texts));
         }
         plate.AddChild(row);
         return plate;

@@ -140,7 +140,9 @@ internal sealed partial class Robot
     {
         var goal = Ground(to);
         var ways = new Ways();
-        var last = _passed + 60;
+
+        // A body walks two metres in a second, and a home can be 220 metres away.
+        var last = _passed + 240;
         while (direct.Place.DistanceTo(goal) > near && _passed < last)
         {
             if (!Input.IsPhysicalKeyPressed(Key.W))

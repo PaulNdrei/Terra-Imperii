@@ -19,7 +19,7 @@ internal sealed partial class SideNotes : Control
     private const float LeastTop = 62;
 
     private readonly PlayState _play;
-    private readonly MarblePlate _hint = new(false, 12, 8);
+    private readonly MarblePlate _hint = new(12);
     private readonly WishPlate _wishes;
     private readonly SlotButton _open;
     private readonly Fade _openFade;
@@ -150,9 +150,9 @@ internal sealed partial class SideNotes : Control
             Name = step.Title == "hint.title" ? "HintSkip" : "GoalClose",
             Tip = () => new(Texts[step.Title == "hint.title" ? "hint.skip" : "wish.close"]),
         };
-        var title = Style.Text(Texts[step.Title], 16, Style.TerracottaDark, true);
+        var title = Style.Text(Texts[step.Title], Style.Name, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _words = Style.Paragraph(step.Words, HintWidth, 15);
+        _words = Style.Paragraph(step.Words, HintWidth, Style.Body);
         _progress = new SeasonBar { Share = step.Share ?? 0, Visible = step.Share is not null };
         _hint.AddChild(Style.Column(7, Style.Row(8, title, new HintDots(step.Done ?? step.At, step.Count), skip), _words, _progress));
         _hint.ResetSize();

@@ -31,6 +31,7 @@ public sealed partial class OneDoorTests
         ("Diplomacy/Amends.cs", "Grievances.BuildingOf(world, item.Grievance) != null", "It is for the page of the player, who knows the own buildings."),
         ("Diplomacy/Grievance.cs", "Ownership.All<Building>(world, wrong.Offender)", "It is the truth itself. Each caller has its own line here."),
         ("Diplomacy/Grievance.cs", "isAtHome ? Believes(world, wrong) : BuildingOf(world, wrong)", "At our door, the messenger hears the truth."),
+        ("Diplomacy/Grievance.cs", "? !world.Has<Building>(new(journey.Subject))", "At our door, the messenger hears the truth."),
         ("Diplomacy/JourneySteps.cs", "&& Grievances.IsSolved(world, journey);", "The messenger or the carrier stands at the door."),
         ("Diplomacy/JourneySteps.cs", "Store(world, city, store => world.Get<Stock>(store).Held[load.Good] > 0)", "The person takes goods from the store where the journey is."),
         ("Diplomacy/JourneySteps.cs", "Math.Min(missing, world.Get<Stock>(store).Held[load.Good])", "The person takes goods from the store where the journey is."),

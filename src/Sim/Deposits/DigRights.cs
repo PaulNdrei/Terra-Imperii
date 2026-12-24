@@ -27,7 +27,10 @@ public static class DigRights
     /// <summary>In metres. A walk of a quarter of a day is the most that a stone is worth.</summary>
     private const int Farthest = 280;
 
-    /// <summary>The zones in reach of the city that are not at their end.</summary>
+    /// <summary>
+    /// The zones in reach of the city that are not at their end. What is left is the truth, also in the fog: an order to dig in
+    /// empty ground fails, and the mayor would hear it then.
+    /// </summary>
     internal static IReadOnlyList<ZoneClaim> Around(World world, int city, Good good, Territory territory)
     {
         var middle = Ownership.Middle(world, city);

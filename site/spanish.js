@@ -50,7 +50,7 @@ window.spanish = {
   "places.text":
     "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. El mapa enseña dónde empezáis tú y tu vecino, y tú decides si alguien vive a tu lado.",
   "places.alt":
-    "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa grande de Atenas enseña con banderas dónde empezáis tú y tu vecino. A la derecha eliges a tu vecino.",
+    "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa grande de Atenas enseña con banderas dónde empezáis tú y tu vecino. A la derecha eliges a tu vecino y lo bien que planea.",
   "visitor.title": "Alguien llama a la puerta",
   "visitor.text":
     "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",
@@ -81,7 +81,7 @@ window.spanish = {
     "Elige, da órdenes y usa atajos de teclado, como en los clásicos de estrategia. Cambia las teclas, el sonido y el tamaño de las letras. Acércate a un tejado y se abre.",
   "neighbor.title": "Un vecino con ideas propias",
   "neighbor.text":
-    "Otro pueblo vive cerca de ti. Manda mensajeros, ofrece comercio y cuida sus fronteras. Si respondes bien, puede ser tu amigo.",
+    "Otro pueblo vive cerca de ti. Manda mensajeros, ofrece comercio y cuida sus fronteras. Si respondes bien, puede ser tu amigo. Tú eliges lo bien que planea, de fácil a muy difícil.",
   "peoples.title": "Muchos pueblos",
   "peoples.text":
     "Del antiguo Egipto a Malí y los aztecas: 3500 años de ciudades, antes de las armas de fuego. Cada pueblo vive, construye y trabaja a su manera.",

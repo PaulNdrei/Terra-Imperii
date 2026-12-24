@@ -41,7 +41,7 @@ catch (Exception error) when (error is ArgumentException or FormatException or O
 
 int Compare()
 {
-    var one = MayorOf(0) ?? Mayors.All[^1];
+    var one = MayorOf(0) ?? Mayors.Now;
     var other = MayorOf(1) ?? one;
     var (lands, years) = (Lands(1), Years());
     var games = Play(lands, one, other, years);
@@ -65,7 +65,7 @@ int Compare()
 // The place of the player, one time with the mayor and one time with the robot.
 int AgainstRobot()
 {
-    var mayor = MayorOf(1) ?? Mayors.All[^1];
+    var mayor = MayorOf(1) ?? Mayors.Now;
     var (lands, years) = (Lands(1), Years());
     Story[] all = [.. Match.PlayRobot(lands, mayor, years, People()).Select(game => game.Cities[0])];
     Console.WriteLine($"{mayor.Name} and a robot that plays like a person, each in the place of the player on {all.Length / 2} lands (from {lands[0]}) for {years} years.\n");
@@ -106,7 +106,7 @@ int WatchOne()
     {
         throw new ArgumentException("Give the number of a land, such as `bun run rivals watch 17`.");
     }
-    var first = MayorOf(2) ?? Mayors.All[^1];
+    var first = MayorOf(2) ?? Mayors.Now;
     var game = Match.Play(land, first, MayorOf(3) ?? first, Years(), People(), world =>
     {
         if (Option("save") is not { } file)
@@ -131,7 +131,7 @@ int PlayLeague()
 {
     var file = Option("file") ?? throw new ArgumentException("The league needs --file=league.json.");
     var known = League.Read(file);
-    var mayor = MayorOf(1) ?? Mayors.All[^1];
+    var mayor = MayorOf(1) ?? Mayors.Now;
     var older = League.Older(mayor);
     if (older.Count == 0 && known.All(rank => rank.Name != mayor.Name))
     {

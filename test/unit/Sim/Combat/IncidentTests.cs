@@ -38,12 +38,16 @@ public sealed class IncidentTests
         World.Remove<Doing>(_me);
         World.Remove<Fighter>(_me);
         World.Set(_me, new Position(at.X - 900, at.Z));
+        // Only the order to attack begins a fight in peace, and it ends when the other one runs away.
+        World.Remove<Flight>(victim);
+        World.Set(_me, new Duty(DutyKind.Attack, victim.Id, new([]), 0, World.Now, 0));
         var refusal = ActionRules.Start(World, _me, Act.Strike(Attack.CutLeft, at, victim));
         for (var i = 0; i < 6; i++)
         {
             World.Set(victim, at);
             World.Tick();
         }
+        World.Remove<Duty>(_me);
         return refusal;
     }
 

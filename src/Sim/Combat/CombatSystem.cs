@@ -7,6 +7,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Combat;
 
@@ -36,6 +37,9 @@ public sealed class CombatSystem(Ways ways) : ISystem
     private const int BlowWide = 707;
     private const int ShieldWide = 500;
     private const int BlockEffort = 110;
+
+    /// <summary>Two bodies with their shields need this room.</summary>
+    private const int Elbow = 700;
 
     /// <summary>The practice that a hit gives, in ticks. A real fight teaches more than a drill.</summary>
     private const int Lesson = 30;
@@ -98,7 +102,16 @@ public sealed class CombatSystem(Ways ways) : ISystem
         if (tick < ticks && apart > 0)
         {
             var step = Math.Min(AttackTimes.DodgeMillimetres / ticks, apart);
-            world.Set(person, Stride.Slide(world, ways, from, Aim.From(from, toward).Ahead(from, step), world.Has<Work.Controlled>(person)));
+            var next = Stride.Slide(world, ways, from, Aim.From(from, toward).Ahead(from, step), world.Has<Controlled>(person));
+            var city = Ownership.Of(world, person);
+            // Nobody jumps into the body of an enemy. Who already stands in one can only go out.
+            if (!world.All<Fighter>().Any(item => IsInTheWay(item.Entity)) && !world.All<Controlled>().Any(item => IsInTheWay(item.Entity)))
+            {
+                world.Set(person, next);
+            }
+
+            bool IsInTheWay(Entity other) => Ownership.Of(world, other) != city && world.TryGet<Position>(other, out var at)
+                && Aim.Apart(next, at) is var room && room < Elbow && room < Aim.Apart(from, at);
         }
     }
 
@@ -108,6 +121,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
         var weapon = Weapons.Of(world.Get<Hands>(person));
         var city = Ownership.Of(world, person);
         var aim = Aim.From(from, act.Place!);
+        var ordered = Targets.IsOrdered(world, person, act.Target) ? act.Target : 0;
         if (weapon.IsThrown)
         {
             var most = Scatter * (1_000 - (Fighting.Level(world, person) * 2 / 3)) / 1_000;
@@ -115,7 +129,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
             var (x, z) = (aim.X + (aim.Side.X * miss / Aim.One), aim.Z + (aim.Side.Z * miss / Aim.One));
             var stone = world.Create();
             world.Set(stone, from);
-            world.Set(stone, new Shot(person.Id, city, act.Target, Fighting.Power(world, person), x, z, weapon.Reach + ShotStep));
+            world.Set(stone, new Shot(person.Id, city, ordered, Fighting.Power(world, person), x, z, weapon.Reach + ShotStep));
             return;
         }
         var (best, nearest) = (default(Entity), int.MaxValue);
@@ -129,7 +143,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
             // The chosen person comes first, and then the nearest one.
             var apart = other.Id == act.Target ? -1 : Aim.Apart(from, place);
             if (apart < nearest && (place == from || aim.Along(Aim.From(from, place)) >= BlowWide)
-                && Targets.CanMeet(world, city, act.Target, other) && Targets.IsClear(world, ways, from, place))
+                && Targets.CanMeet(world, city, ordered, other) && Targets.IsClear(world, ways, from, place))
             {
                 (best, nearest) = (other, apart);
             }
@@ -177,7 +191,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
         (int)Math.Clamp((((long)(place.X - from.X) * aim.X) + ((long)(place.Z - from.Z) * aim.Z)) / Aim.One, int.MinValue, int.MaxValue);
 
     /// <summary>No house stands between the two places, so a stone can fly there.</summary>
-    internal static bool CanFly(World world, Position from, Position to) =>
+    public static bool CanFly(World world, Position from, Position to) =>
         Aim.Apart(from, to) is var apart && Free(world, Aim.From(from, to), from, apart) == apart;
 
     private static int Free(World world, Aim aim, Position from, int most)

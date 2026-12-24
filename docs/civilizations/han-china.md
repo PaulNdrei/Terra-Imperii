@@ -49,23 +49,23 @@ City walls: rammed (beaten) earth. Luoyang's ruins reach 7 m [21] or 10 m [3].
 
 ### Later China: gunpowder and fireworks
 
-**The Han did not know gunpowder.** These things are from the Song, AD 960-1279, about 750 years later. The part about the Han stays as it is.
+**The Han did not know gunpowder.** The first known recipe is from the Tang, in AD 808 [40]. The weapons and fireworks below are mostly from the Song, AD 960-1279, about 750 years after the Han. The part about the Han stays as it is.
 
-| Thing              | First known                                                                                    | Form                                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Bamboo in the fire | The Han already threw it into a fire for the bang [37]                                         | Green bamboo stalks in a yard fire. No powder                                                                      |
-| Fire arrow         | Perhaps 904, surely by the late 900s [33][34]                                                  | An arrow with a small bag of powder behind the head [32]. A bow or crossbow shoots it. Do not use the later rocket |
-| Bomb of paper      | A recipe book of 1044 [32]                                                                     | Powder with sulfur and saltpeter, in five layers of paper, tied with hemp. A catapult throws it [32]               |
-| Bomb of iron       | 1221 [35]                                                                                      | A ball of cast iron, about 11 cm wide, wall about 1 cm, a small hole for the fuse [36]                             |
-| Firecracker        | Song [37]                                                                                      | Paper tube. In the capital, a bang and smoke opened each act of a show [38]                                        |
-| Fireworks          | Song. In Hangzhou, wheels, shooting stars and water crackers over the West Lake at feasts [39] | Wheels, sparks that run on a line, stars, a wooden frame with many pieces at the Lantern Festival [39]             |
+| Thing              | First known                                                                                              | Form                                                                                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bamboo in the fire | The Han already threw it into a fire for the bang [37]                                                   | Green bamboo stalks in a yard fire. No powder                                                                                                                  |
+| Fire arrow         | Perhaps 904, surely by the late 900s [33][34]                                                            | An arrow with a small bag of powder behind the head [32]. A bow or crossbow shoots it. Do not use the later rocket                                             |
+| Bomb of paper      | A recipe book of 1044 [32]                                                                               | Powder with sulfur and saltpeter, in five layers of paper, tied with hemp. A catapult throws it [32]. It burns and smokes, but does not tear things apart [40] |
+| Bomb of iron       | 1221. The Jin of the north used it against the Song [35]. The Song had it later in the same century [36] | A ball of cast iron, about 11 cm wide, wall about 1 cm, a small hole for the fuse [36]                                                                         |
+| Firecracker        | Song [37]                                                                                                | Paper tube. In the capital, a bang and smoke opened each act of a show [38]                                                                                    |
+| Fireworks          | Song. In Hangzhou, wheels, shooting stars and water crackers over the West Lake at feasts [39]           | Wheels, sparks that run on a line, stars, more than a hundred sets at the Lantern Festival [39]. A wooden frame is our choice                                  |
 
 **No guns and no cannons.** The Song also had tubes that spit fire (fire lances) [33]. They are the first step to a gun, so the game leaves them out. A fire arrow is about as strong as another arrow, and a bomb as a catapult stone. The wounds in the reports are real. Do not show them.
 
 **One China, two times** (our choice):
 
 1. The city begins as Han. Its houses, clothes and names stay Han for the whole game.
-2. "Gunpowder" is a late piece in its book of knowledge. It needs paper. Its text says: "The Song found this, long after the Han." So nobody learns a false date.
+2. "Gunpowder" is a late piece in its book of knowledge. It needs paper. Its text says: "The Tang found this powder, long after the Han. The Song made weapons and fireworks of it." So nobody learns a false date.
 3. Before this piece, a feast has bamboo in the fire. After it, the feast has paper crackers and then fireworks.
 4. Fire arrow and bomb are two more small pieces after it. Another people can learn them, as the Mongols did.
 5. Never put fireworks or bombs into a picture that says "Han" or a year before 904.
@@ -163,3 +163,4 @@ The Han beat the Northern Xiongnu in AD 89. By 94, over fifty western kingdoms s
 37. [Fireworks, Wikipedia](https://en.wikipedia.org/wiki/Fireworks). Supports: 4.
 38. [Dongjing menghua lu 7, on Kaifeng](https://zh.wikisource.org/wiki/%E6%9D%B1%E4%BA%AC%E5%A4%A2%E8%8F%AF%E9%8C%84/%E5%8D%B7%E4%B8%83). Supports: 4.
 39. Wulin jiushi, on Hangzhou, [2](https://zh.wikisource.org/wiki/%E6%AD%A6%E6%9E%97%E8%88%8A%E4%BA%8B/%E5%8D%B7%E4%BA%8C) and [3](https://zh.wikisource.org/wiki/%E6%AD%A6%E6%9E%97%E8%88%8A%E4%BA%8B/%E5%8D%B7%E4%B8%89). Supports: 4.
+40. [Gunpowder, Wikipedia](https://en.wikipedia.org/wiki/Gunpowder). Supports: 4.

@@ -2,6 +2,7 @@ using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -76,14 +77,14 @@ public sealed class CityWordTests
         var goals = new GoalList();
         var site = town.Site(BuildingType.Well, 10, 10);
         Assert.StartsWith("Well: the site waits for", Goals.Words(town.World, English, 0), StringComparison.Ordinal);
-        town.World.Set(site, new Stock(BuildingKinds.Of(BuildingType.Well).Cost));
+        town.World.Set(site, new Stock(BuildingKinds.Of(BuildingType.Well, Civilization.Rome).Cost));
         Assert.StartsWith("Well: work in progress", Goals.Words(town.World, English, 0), StringComparison.Ordinal);
         Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
-        for (var i = 0; i < Goals.Steps.Count; i++)
+        for (var i = 0; i < Goals.Steps(town.World).Count; i++)
         {
-            var goal = Goals.Steps[i];
+            var goal = Goals.Steps(town.World)[i];
             Assert.True(English.Has($"goal.{goal.Name}"));
-            Assert.DoesNotContain("goal.", Goals.Name(English, i), StringComparison.Ordinal);
+            Assert.DoesNotContain("goal.", Goals.Name(town.World, English, i), StringComparison.Ordinal);
             if (goal.Count == 0)
             {
                 continue;
@@ -96,7 +97,7 @@ public sealed class CityWordTests
             Assert.Equal(1, Goals.Share(town.World, i));
             Assert.Equal(i, goals.Update(town.World));
         }
-        Assert.Equal((-1, Goals.Steps.Count - 1), (goals.Current, goals.Done));
+        Assert.Equal((-1, Goals.Steps(town.World).Count - 1), (goals.Current, goals.Done));
     }
 
     [Fact]
@@ -104,7 +105,7 @@ public sealed class CityWordTests
     {
         var town = new SmallTown();
         var goals = new GoalList();
-        var wood = Enumerable.Range(0, Goals.Steps.Count).Single(Goals.IsWood);
+        var wood = Enumerable.Range(0, Goals.Steps(town.World).Count).Single(step => Goals.IsWood(town.World, step));
         Household(town);
         goals.Update(town.World);
         Assert.Equal(0, goals.Current);

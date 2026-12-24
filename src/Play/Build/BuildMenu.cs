@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 
@@ -24,6 +25,7 @@ public static class BuildMenu
     /// <summary>These wait for their page, their controls or their models. With them, they get a key.</summary>
     public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School, BuildingType.TrainingGround, BuildingType.Sheepfold, BuildingType.Weaver];
 
+    /// <summary>The pages with the buildings of all peoples. A building has the same key everywhere.</summary>
     public static IReadOnlyList<MenuPage> Pages { get; } =
     [
         // First row: home and streets. Second row: material and grain. Third row: bread.
@@ -47,10 +49,20 @@ public static class BuildMenu
         ]),
     ];
 
+    /// <summary>A page with only what the people of this city build. The other places stay empty.</summary>
+    public static MenuPage PageOf(World world, int page) => Pages[page] with
+    {
+        Entries = [.. Pages[page].Entries.Where(entry => Culture.PeopleOf(world).Builds(entry.Type))],
+    };
+
+    /// <summary>This page, or the next one with a building for the people of this city. After the last page comes the first one.</summary>
+    public static int Next(World world, int page) =>
+        Enumerable.Range(page, Pages.Count).Select(number => number % Pages.Count).First(number => PageOf(world, number).Entries.Count > 0);
+
     /// <summary>The units that the city does not have now. The player can build anyway, and the site waits.</summary>
     public static Amounts Missing(World world, BuildingType type, int copies = 1)
     {
-        var cost = BuildingKinds.Of(type).Cost;
+        var cost = Culture.PeopleOf(world).Of(type).Cost;
         var there = Goods.CityGoods.Free(world);
         return GoodKinds.All.Aggregate(
             Amounts.Empty,

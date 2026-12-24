@@ -54,7 +54,10 @@ internal static class SaveSteps
         // 10: what each city sees. An old city has none of it, so it still sees all.
         _ => { },
 
-        // 11: a stump, a tree that falls and a young tree. The trees that people cut before left nothing.
+        // 11: a people can refuse a building that it never makes.
+        _ => { },
+
+        // 12: a stump, a tree that falls and a young tree. The trees that people cut before left nothing.
         _ => { },
     ];
 

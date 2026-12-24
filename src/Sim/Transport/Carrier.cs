@@ -39,11 +39,13 @@ public static class Carriers
     /// <summary>The carrier that this person leads, or null.</summary>
     public static Entity? Led(World world, Entity person)
     {
-        foreach (var (entity, carrier) in world.All<Carrier>())
+        // Everybody asks this in each step, so a `foreach` over the list would be much new memory.
+        var all = world.All<Carrier>();
+        for (var i = 0; i < all.Count; i++)
         {
-            if (carrier.Leader == person.Id)
+            if (all[i].Component.Leader == person.Id)
             {
-                return entity;
+                return all[i].Entity;
             }
         }
         return null;

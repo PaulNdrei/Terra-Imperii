@@ -6,7 +6,7 @@ and draws with `clothes`, `feet` and `option`.
 
 from kit.mesh import Skin
 from kit.shade import bake
-from kit.weights import ELBOW, HIPS, KNEE
+from kit.weights import ELBOW, HIPS, KNEE, thin
 
 from .. import hair
 from ..head import add_head, add_neck
@@ -41,8 +41,7 @@ def make(people, name, level):
     (forearms if start > ELBOW else add_arms)(skin, wide, start)
     hem = folk.HEMS[name]
     if hem > DRESS or level < 2:
-        # Thin shins stay inside a long robe when the person walks.
-        add_legs(skin, wide * (0.85 if hem < KNEE - 0.25 else 1), top=_leg_top(hem, lean))
+        add_legs(skin, wide * thin(hem), top=_leg_top(hem, lean))
     if not only_shadow:
         folk.feet(skin, 1.0 if name in ("Man", "OldMan") else 0.92)
     if lean and not only_shadow:

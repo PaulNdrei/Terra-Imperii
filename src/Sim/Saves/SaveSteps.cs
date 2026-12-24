@@ -63,7 +63,13 @@ internal static class SaveSteps
         // 13: a stump, a tree that falls and a young tree. The trees that people cut before left nothing.
         _ => { },
 
-        // 14: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
+        // 14: the player can choose more or less of a kind of work. In an old city, each choice is normal.
+        _ => { },
+
+        // 15: what the player chose before the game. An old city does not know it.
+        _ => { },
+
+        // 16: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
         saved => saved.AddField("Terra.Sim.Work.Errand", "By", _ => 0L),
     ];
 

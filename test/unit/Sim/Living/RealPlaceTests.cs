@@ -25,7 +25,7 @@ public sealed class RealPlaceTests
     [MemberData(nameof(Cities))]
     public void A_village_of_a_real_place_lives_for_two_years(string name, Civilization civilization)
     {
-        var world = NewGame.Create(name, GameRules.Systems(), civilization: civilization);
+        var world = NewGame.Create(GameChoices.At(name) with { People = civilization }, GameRules.Systems());
         var start = Cell.Of(Placement.TheLand(world).Start);
         Entity Put(BuildingType type, int east, int south) => Village.Put(world, type, new(start.C + east, start.R + south), 0);
         Put(BuildingType.Well, 4, 2);

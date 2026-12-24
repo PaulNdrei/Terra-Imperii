@@ -57,7 +57,7 @@ public sealed class TransportSystem(Ways ways) : ISystem
         var own = Ownership.All<Carrier>(world, city);
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
-            if (building.Type != kind.Rest || !Storage.IsReady(world, entity) || own.Any(item => item.Component.Type == type && item.Component.Home == entity.Id))
+            if (building.Type != kind.Rest || !Storage.IsReady(world, entity) || HasOne(own, type, entity))
             {
                 continue;
             }
@@ -75,6 +75,10 @@ public sealed class TransportSystem(Ways ways) : ISystem
             }
         }
     }
+
+    // Apart, because its question is new memory, and most buildings are no resting place.
+    private static bool HasOne(IReadOnlyList<(Entity Entity, Carrier Component)> own, CarrierType type, Entity home) =>
+        own.Any(item => item.Component.Type == type && item.Component.Home == home.Id);
 
     // It looks away from the door, as if somebody just left it there.
     private static void Create(World world, int city, CarrierType type, Entity home, Building building, Cell place)

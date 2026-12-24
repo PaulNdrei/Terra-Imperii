@@ -119,6 +119,9 @@ internal sealed partial class SelectionPanel : MarblePlate
             if (World.Get<Building>(entity).Kind.Jobs is var jobs and > 0)
             {
                 parts.Add(Workers(entity, jobs));
+                var effort = new EffortPicker(_play, kind.Type);
+                _live.Add(effort.Refresh);
+                parts.Add(Style.Row(8, Style.Text(Texts["effort.title"], 13, Style.SoftInk), effort));
             }
         }
         if (kind.Thing == Thing.Building && HomeWords.IsHome(World, id))

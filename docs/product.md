@@ -118,6 +118,10 @@ The rules exist, but no screen offers them yet. [A]
 - Farms and animals need water. Rain changes by region. [P]
 - Hunger and cold can cost the player a city. [P]
 - The start is small: two or three huts and a small farm, enough to survive. [P]
+- Work follows what the city needs. New hands go first to what is short, and food comes before all. When nobody is free, people leave the least useful job. A job from the player stays. [A]
+- A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people carry. A quarry stops at 40 stones and one more for each home. [A]
+- One choice for each kind of work: less, normal or more. More gets its people before the others, but each place keeps one, and hunger goes first. It keeps twice the stock. Less leaves one person in each place and keeps half of what the city keeps to build with, but the homes always get their wood for the winter first. No numbers to set. [A]
+- The game advises another camp only when wood is low, and it never complains about a place whose work nobody needs. [A]
 
 ## Knowledge
 
@@ -208,6 +212,15 @@ The rules exist, but no screen offers them yet. [A]
 - Real maps use ETOPO 2022 for height and RESOLVE Ecoregions 2017 for biomes. Show the credit for both in the game and in the README. [P]
 - Campaigns by region on large maps: North America, South America, Europe, the Mediterranean with North Africa, Africa, and regions of Asia. Place the important cities of the time. [P]
 - One compressed map of the whole world is a wish. Try it after the regions work. [P]
+
+## The start of a game
+
+- A page sets up the game before it starts: the map, the number of players and the civilizations. [P]
+- The choices about what the player sees belong there too: a known map or a map to explore, and fog of war or absolute vision. **A known map with fog of war is the choice at the start.** [P]
+- The page shows only what works today. A new choice comes with its part of the game, so the two choices of the view wait for the picture of the fog. [A]
+- One click starts a good game, and the page remembers the choices of the last one. It does not remember the number of a new land, so each new game is another land. [A]
+- "Surprise me" can choose a civilization. It appears when there are two or more. [A]
+- Friends who play together begin a new city on the same page. [A]
 
 ## Look
 

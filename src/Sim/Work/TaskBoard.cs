@@ -23,6 +23,10 @@ internal sealed class TaskBoard
     private const int OwnPlace = 400;
     private const int OldestPile = 400;
     private const int OldestSite = 2_000;
+
+    /// <summary>After this time in the open, a pile soon calls louder than each other chore, so that nothing lies there for two days.</summary>
+    private const int OldPile = Calendar.TicksPerDay * 3 / 4;
+    private const int Forgotten = 4_000;
     private const int FullShelf = 300;
     private const int EmptyStore = 300;
     private const int HalfShelf = 40;
@@ -213,7 +217,8 @@ internal sealed class TaskBoard
         foreach (var source in _sources[(int)offer.Good])
         {
             var start = Reach(source);
-            var apart = Apart(start, goal);
+            // An old pile goes first, also when the shelf of the store is nearer. Else it lies there for ever.
+            var apart = Apart(start, goal) - Late(source);
             if (apart < best && _ledger.Available(source, offer.Good) > 0 && _ways.CanReach(_world, start, goal))
             {
                 (best, offer.From, offer.Start) = (apart, source, start);
@@ -266,7 +271,7 @@ internal sealed class TaskBoard
     {
         if (_world.TryGet<Pile>(from, out var pile))
         {
-            return (int)Math.Min(OldestPile, (_world.Now - pile.Since) / 5);
+            return (int)Math.Min(OldestPile, (_world.Now - pile.Since) / 5) + Late(from);
         }
         if (_world.Has<Carrier>(from))
         {
@@ -276,6 +281,10 @@ internal sealed class TaskBoard
         var held = _world.Get<Stock>(from).Held[good];
         return held * FullShelf / Math.Max(1, Storage.Limit(_world, from, good));
     }
+
+    // Zero for a new pile and for a shelf.
+    private int Late(Entity from) =>
+        _world.TryGet<Pile>(from, out var pile) ? (int)Math.Clamp(_world.Now - pile.Since - OldPile, 0, Forgotten) : 0;
 
     private Errand? Accept(Offer offer, Entity person)
     {

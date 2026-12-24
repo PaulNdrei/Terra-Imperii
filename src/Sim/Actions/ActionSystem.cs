@@ -256,27 +256,31 @@ public sealed class ActionSystem(Ways ways) : ISystem
         var cost = Math.Max(CostMap.Flat / 2, roads.Cost(world, here) is 0 ? CostMap.Flat : roads.Cost(world, here));
         if (here == goal)
         {
-            var end = act.Target == 0 ? act.Place! : isBuilding || goal != Cell.Of(world.Get<Position>(target)) ? Spot(goal) : world.Get<Position>(target);
-            return !Pull(end);
+            var end = act.Target == 0 ? act.Place! : isBuilding || goal != Cell.Of(world.Get<Position>(target)) ? Spot(goal, person, led) : world.Get<Position>(target);
+            return !Pull(world, roads, person, led, end, cost);
         }
         var next = roads.Next(world, person, here, goal);
-        Pull(roads.Cost(world, next) == 0 ? next.Center : Spot(next));
+        Pull(world, roads, person, led, roads.Cost(world, next) == 0 ? next.Center : Spot(next, person, led), cost);
         return true;
-
-        // A cart needs the middle of a cell, because beside it can be a wall.
-        Position Spot(Cell cell) => led == null ? Reach.Spot(cell, person) : cell.Center;
-
-        // Somebody who turns back with a cart first goes around it.
-        bool Pull(Position to)
-        {
-            if (led is { } cart && Hitch.Around(world.Get<Position>(cart), from, to, Carriers.Pace(world, person, cost), world.Get<Carrier>(cart).Kind.Pole, at => roads.Cost(world, Cell.Of(at)) > 0) is { } side)
-            {
-                world.Set(person, side);
-                return false;
-            }
-            return Step(world, person, to, cost);
-        }
     }
+
+    // A cart needs the middle of a cell, because beside it can be a wall.
+    private static Position Spot(Cell cell, Entity person, Entity? led) => led == null ? Reach.Spot(cell, person) : cell.Center;
+
+    private static bool Pull(World world, Ways roads, Entity person, Entity? led, Position to, int cost)
+    {
+        if (led is { } cart && Turn(world, roads, person, cart, to, cost) is { } side)
+        {
+            world.Set(person, side);
+            return false;
+        }
+        return Step(world, person, to, cost);
+    }
+
+    // Somebody who turns back with a cart first goes around it. It stays apart, because its question about the ground is
+    // new memory, and most walkers have no cart.
+    private static Position? Turn(World world, Ways roads, Entity person, Entity cart, Position to, int cost) =>
+        Hitch.Around(world.Get<Position>(cart), world.Get<Position>(person), to, Carriers.Pace(world, person, cost), world.Get<Carrier>(cart).Kind.Pole, at => roads.Cost(world, Cell.Of(at)) > 0);
 
     /// <summary>One step in a straight line. It is true at the end of the line.</summary>
     private static bool Step(World world, Entity person, Position to, int cost)

@@ -37,7 +37,7 @@ def show_moves(words, option):
     choose(option.get("looks", "rome"))  # this module has its own copy of `preview`
     count, who, side = int(option.get("frames", 10)), option.get("who", "Man"), float(option.get("side", 40))
     clips = {clip.name: clip for clip in all_clips()}
-    names = [w for w in words if w in clips] or list(clips)
+    names = [name for name, clip in clips.items() if {name, clip.facts.get("kind")} & set(words)] or list(clips)
     fights = {clip.name for clip in combat.clips()} & set(names)
     wide, high = float(option.get("wide", 1.25)), float(option.get("high", 2.0))
     scene(count * wide, len(names) * high, int(option.get("width", 1700)))
@@ -56,7 +56,7 @@ def show_moves(words, option):
                 draw_fighter(who, at, side, pose, clip, i / (count if clip.loop else count - 1), option, skin)
                 continue
             draw_person(who, at, side, pose, skin=skin)
-            held = option.get("hold", HELD.get(name))
+            held = option.get("hold", HELD.get(clip.facts.get("kind", name)))
             if held and (held in TOOLS or (held in LOADS and pose.load)):
                 draw_thing(held, pose, at, side, size)
     render(option.get("file", "move.png"))

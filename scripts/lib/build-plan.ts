@@ -13,6 +13,11 @@ export function launcherAsset(platform: Platform): string {
     : "terra-imperii-launcher-linux-x64";
 }
 
+/** The launcher is a file of its own in a release, so its notices must be there too, and not only in the zip. */
+export function licensesAsset(platform: Platform): string {
+  return `terra-imperii-licenses-${platform}-x64.txt`;
+}
+
 export function gameProgram(platform: Platform): string {
   return platform === "windows" ? "TerraImperiiGame.exe" : "TerraImperiiGame.x86_64";
 }

@@ -53,6 +53,9 @@ public static class BuildMenu
             ('Q', BuildingType.BrickHouse),
             ('W', BuildingType.Temple),
             ('E', BuildingType.Market),
+
+            // The key of the road, because the player also draws it. The first page is full.
+            ('R', BuildingType.Canal),
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.

@@ -68,6 +68,9 @@ internal static class SaveSteps
 
         // 15: what the player chose before the game. An old city does not know it.
         _ => { },
+
+        // 16: a traveller says why nobody comes. An old city waits a season for the first one.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

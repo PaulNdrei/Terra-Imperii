@@ -107,7 +107,9 @@ public static class Goals
         var sites = world.Ours<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
         if (sites.Length == 0)
         {
-            return goal.IsGeneral ? General(texts, goal.Types) : texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
+            // With only the market learned, the text must not send the player to a temple that is closed.
+            BuildingType[] open = [.. goal.Names.Where(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) != Refusal.NotKnown)];
+            return goal.IsGeneral ? General(texts, goal.Types) : open.Length > 0 && open.Length < goal.Names.Count ? General(texts, open) : texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
         }
         var (site, building) = sites[0];
         var needs = sites.Any(item => Construction.CanBuild(world, item.Entity)) ? "" : BuildingWords.StillNeeds(world, texts, site);

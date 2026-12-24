@@ -1645,5 +1645,7 @@
   "deal.hint.WeCannot": "They need it for themselves.",
   "deal.hint.Distrust": "They do not trust us enough for this.",
   "deal.hint.Useless": "They have no use for it.",
-  "deal.hint.NoHome": "They have no home or food for a family."
+  "deal.hint.NoHome": "They have no home or food for a family.",
+  "deal.stop-sure": "Really break it?",
+  "deal.stop-sure.help": "Click again. They owe us nothing any more, and all neighbors hear that we broke our word."
 }

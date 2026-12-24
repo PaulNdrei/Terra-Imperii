@@ -18,7 +18,7 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     // `messenger:Greet` (somebody waits with it), `coming:30` (a messenger walks, and is so many metres from our store), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
-    // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `promises:1` (deals that go on), `peace`,
+    // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `can-send` (a messenger can take the new deal), `promises:1` (deals that go on), `peace`,
     // `answered:TooLittle` (what they said to our last deal), `knows:Roads`, `trades:2` and `relation:1` (the page is open).
     private bool? Neighbor(string[] parts, int number)
     {
@@ -37,6 +37,7 @@ internal sealed partial class Robot
             "gift" => RelationWords.GiftObstacle(world, play.Texts) is null,
             "closed" => Relations.Of(world, city, Ownership.FirstCity).Stance == Stance.Closed == (number != 0),
             "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
+            "can-send" => DealWords.Obstacle(world, play.Texts, play.Draft) is null,
             "promises" => DealWords.Rows(world, play.Texts, city).Count == number,
             "peace" => DealRules.HavePeace(world, city, Ownership.FirstCity) == (number != 0),
             "answered" => DealTalks.LastReply(world, city, Ownership.FirstCity) is { } reply && $"{reply.Why}" == parts[1],

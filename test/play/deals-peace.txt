@@ -1,5 +1,5 @@
 # options: --size=1280x720 --quality=low
-# A house of ours stands on their land, and they want it away. A deal gives the land back and buys the peace.
+# A house of ours stands on their land. Before they complain, a deal gives the land back and buys the peace.
 wait 1.5
 look theirs:0,6
 wait 1
@@ -7,30 +7,43 @@ key B
 key Q
 click their-place:Hut:8,8
 expect answer:order.placed
-speed 40
-until messenger:Complain 120
-speed 1
-key N
-click part:TalkButton
-wait 1
-click part:AnswerRefuse
-speed 40
-until wrongs 90
-until gift 90
-speed 1
+key Esc
+key Esc
 key N
 click part:DealsButton
 wait 0.5
+expect part:GiveLand0
 click part:GiveLand0
 click part:GetPeace
 click part:GiveStone
-wait 0.5
-shot deals-peace.png
+speed 40
+until can-send 90
+speed 1
+wait 0.3
 click part:SendDeal
 key Esc
 key Esc
+expect relation:0
+expect peace:0
 speed 40
 until peace 200
+speed 1
+# The page says until when, and the house goes away.
+key N
+click part:DealsButton
+wait 0.5
+expect promises:1
+expect part:StopDeal0
+expect part:GetPeace:0
+speed 40
+until part:GiveLand0:0 100
 expect closed:0
-until down:Hut 60
-until down:Hut:0 100
+speed 1
+# One click only asks, and the second one breaks the word.
+click part:StopDeal0
+wait 0.5
+expect promises:1
+click part:StopDeal0
+until promises:0 5
+expect peace:0
+expect trust:-5

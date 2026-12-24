@@ -57,7 +57,8 @@ public static class DealWords
     /// <param name="texts">The words.</param>
     /// <param name="city">The neighbor.</param>
     /// <param name="isGift">We give it.</param>
-    public static IReadOnlyList<DealOption> Options(World world, Texts texts, int city, bool isGift)
+    /// <param name="draft">The deal so far. What is in it stays in the list, so the player can always take it out.</param>
+    public static IReadOnlyList<DealOption> Options(World world, Texts texts, int city, bool isGift, DealDraft? draft = null)
     {
         var (giver, taker) = isGift ? (Ownership.FirstCity, city) : (city, Ownership.FirstCity);
         List<DealOption> all =
@@ -79,6 +80,8 @@ public static class DealWords
         all.AddRange(guests.Select((guest, i) => Option(DealPart.Land(guest.Id), $"Land{i}")));
         all.AddRange(DealRules.Lessons(world, giver, taker).OrderBy(piece => Books.Opens(Culture.Of(world, taker), PieceKinds.Of(piece)) is null).ThenBy(piece => piece).Take(MostLessons).Select((piece, i) => Option(DealPart.Teach(piece), $"Teach{i}")));
         all.AddRange(((DealPart[])[DealPart.Family, DealPart.View]).Where(part => DealRules.CanGive(world, giver, taker, part)).Select(part => Option(part, $"{part.Kind}")));
+        var others = draft?.Side(isGift).Items.Where(part => part.Kind != DealKind.Trade && !all.Any(option => draft.Chosen(isGift, option.Part) == part)) ?? [];
+        all.AddRange(others.Select((part, i) => Option(part.Kind == DealKind.Tribute ? DealPart.Goods(part.Load.Good, 1) : part, $"Other{i}")));
         return all;
 
         DealOption Option(DealPart part, string id) =>

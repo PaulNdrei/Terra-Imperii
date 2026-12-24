@@ -22,8 +22,9 @@ internal sealed partial class DealPage : MarblePlate
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
-    private (DealParts, DealParts, bool) _seen;
+    private (DealParts, DealParts, bool, string?) _seen;
     private long _seenAt = long.MinValue;
+    private int _asked;
     private string _shape = "";
 
     public DealPage(PlayState play, IconStudio studio)
@@ -48,15 +49,18 @@ internal sealed partial class DealPage : MarblePlate
         Visible = _play.IsDealsOpen;
         if (!Visible)
         {
-            _seenAt = long.MinValue;
+            (_seenAt, _asked) = (long.MinValue, 0);
             return;
         }
         var draft = _play.Draft;
-        var now = (draft.Gives, draft.Gets, draft.IsEachSeason);
-        if (now != _seen || _seenAt == long.MinValue || Math.Abs(World.Now - _seenAt) > TicksBetweenLooks)
+
+        // Somebody can be free at any moment, and then the player must not wait for the button.
+        var now = (draft.Gives, draft.Gets, draft.IsEachSeason, DealWords.Obstacle(World, Texts, draft));
+        // A new page takes the button away below a finger that is still down, and the click gets lost.
+        if (!Input.IsMouseButtonPressed(MouseButton.Left) && (now != _seen || _seenAt == long.MinValue || Math.Abs(World.Now - _seenAt) > TicksBetweenLooks))
         {
             (_seen, _seenAt) = (now, World.Now);
-            Look(draft);
+            Look(draft, now.Item4);
         }
         ResetSize();
         var screen = GetViewportRect().Size;
@@ -65,16 +69,16 @@ internal sealed partial class DealPage : MarblePlate
         Position = new(Side, Mathf.Max(top, (screen.Y - (Size.Y * Scale.Y)) * 0.36f));
     }
 
-    private void Look(DealDraft draft)
+    private void Look(DealDraft draft, string? obstacle)
     {
         var city = draft.City;
         var rows = DealWords.Rows(World, Texts, city);
-        var (ours, theirs) = (DealWords.Options(World, Texts, city, true), DealWords.Options(World, Texts, city, false));
-        var (reply, hint, obstacle) = (DealWords.Reply(World, Texts, city), DealWords.Hint(World, Texts, draft), DealWords.Obstacle(World, Texts, draft));
+        var (ours, theirs) = (DealWords.Options(World, Texts, city, true, draft), DealWords.Options(World, Texts, city, false, draft));
+        var (reply, hint) = (DealWords.Reply(World, Texts, city), DealWords.Hint(World, Texts, draft));
         var threat = DealWords.Threat(World, city);
         var shape = string.Join('|', rows.Select(row => $"{row.Id},{string.Join(',', row.Gives)},{string.Join(',', row.Gets)},{row.Until}")
             .Concat(ours.Concat(theirs).Select(option => $"{option.Id},{option.Name}"))
-            .Append($"{draft.Gives};{draft.Gets};{draft.IsEachSeason};{reply};{hint};{obstacle};{threat?.LastDay}"));
+            .Append($"{draft.Gives};{draft.Gets};{draft.IsEachSeason};{reply};{hint};{obstacle};{threat?.LastDay};{_asked}"));
         if (shape == _shape)
         {
             return;
@@ -129,8 +133,19 @@ internal sealed partial class DealPage : MarblePlate
             }
             return list;
         }
-        var stop = Words("deal.stop", Sign.Close, () => _play.Give([new EndDeal(row.Id)]), $"StopDeal{number}");
+        var isSure = _asked == row.Id;
+        var stop = Words(isSure ? "deal.stop-sure" : "deal.stop", isSure ? Sign.Danger : Sign.Close, () => Stop(row.Id), $"StopDeal{number}");
         return Style.Row(14, Of("deal.we-give", row.Gives, 235), Of("deal.we-get", row.Gets, 235), Of("deal.until", [row.Until], 130), stop);
+    }
+
+    // A broken word costs much and nobody can take it back, so it needs a second click.
+    private void Stop(int deal)
+    {
+        if (_asked == deal)
+        {
+            _play.Give([new EndDeal(deal)]);
+        }
+        (_asked, _seenAt) = (_asked == deal ? 0 : deal, long.MinValue);
     }
 
     private WordButton Rhythm(DealDraft draft)

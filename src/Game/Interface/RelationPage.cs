@@ -71,7 +71,9 @@ internal sealed partial class RelationPage : MarblePlate
         var summary = RelationWords.Summary(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
             .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append($"{running.Count},{(running.Count > 0 ? running[^1].Until : "")}").Append(_obstacle).Concat(RelationWords.Character(World, Texts, city)));
-        if (shape != _shape)
+
+        // A new page takes the button away below a finger that is still down, and the click gets lost.
+        if (shape != _shape && !Input.IsMouseButtonPressed(MouseButton.Left))
         {
             _shape = shape;
             Style.Clear(this);

@@ -10,28 +10,31 @@ wait 1
 click part:AnswerWelcome
 speed 40
 until trust:4 60
-until gift 120
 speed 1
 key N
 click part:DealsButton
 wait 0.5
 expect knows:Weights:0
 click part:GetTeach0
+speed 40
+until can-send 90
+speed 1
+wait 0.3
 click part:SendDeal
 speed 40
 until answered:TooLittle 120
-until gift 120
 speed 1
 wait 0.5
-shot deals-price.png
 click part:TakePrice
-wait 0.5
+speed 40
+until can-send 90
+speed 1
+wait 0.3
 click part:SendDeal
 speed 40
 until promises:1 120
 speed 1
 wait 0.5
-shot deals-running.png
 key Esc
 expect relation:1
 key Esc

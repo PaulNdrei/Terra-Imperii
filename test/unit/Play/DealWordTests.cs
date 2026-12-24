@@ -23,7 +23,7 @@ public sealed class DealWordTests
 
     private static readonly DealKind[] Named = [DealKind.Trade, DealKind.Peace, DealKind.Knowledge, DealKind.People, DealKind.View];
 
-    private static readonly string[] Buttons = ["deal.back", "deal.stop", "deal.once", "deal.season", "deal.send", "deal.take-price", "deal.give-in", "page.make-deal"];
+    private static readonly string[] Buttons = ["deal.back", "deal.stop", "deal.stop-sure", "deal.once", "deal.season", "deal.send", "deal.take-price", "deal.give-in", "page.make-deal"];
 
     private static readonly DealPart Wood = DealPart.Goods(Good.Wood, 1);
 
@@ -112,6 +112,23 @@ public sealed class DealWordTests
         {
             Assert.True(known.Knows(Option(town, false, "GetTeach0").Part.Piece));
         }
+    }
+
+    [Fact]
+    public void What_is_in_the_deal_can_always_go_out_again()
+    {
+        var town = new DealTown();
+        var house = town.Guest(true);
+        var draft = new DealDraft(town.City);
+        draft.Toggle(true, DealPart.Land(house.Id));
+        draft.Change(true, Wood, 1);
+        draft.ChangeRhythm();
+        town.World.Destroy(house);
+        town.World.Set(town.Ours, Stock.Empty);
+        var options = DealWords.Options(town.World, English, town.City, true, draft);
+        Assert.Equal((1, 1), (options.Count(option => option.IsGoods), options.Count(option => option.Name == "A piece of land")));
+        Assert.All(options.Where(option => option.Id.StartsWith("GiveOther", StringComparison.Ordinal)), option => Assert.NotNull(draft.Chosen(true, option.Part)));
+        Assert.DoesNotContain(DealWords.Options(town.World, English, town.City, true), option => option.IsGoods);
     }
 
     [Fact]

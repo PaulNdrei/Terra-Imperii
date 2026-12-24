@@ -238,6 +238,7 @@ The rules exist, but no screen offers them yet. [A]
 - A path only shows where people walk, so the player sees where a stone road is worth its price. Only a road makes a walk faster. [A]
 - The world has small random events: birds leave a tree, a dolphin jumps. [P]
 - Important moments get feedback: camera shake, animation and sound. An achievement feels like a reward. [P]
+- A ring of light over the ground says that a work is ready. The person likes it, but not many at once. [P] So a large ring comes at most each 20 seconds, the others are small and quiet, and a neighbor gives none. [A]
 
 ## Sound
 

@@ -55,7 +55,7 @@ internal sealed partial class RelationPage : MarblePlate
         {
             _play.IsRelationOpen = false;
         }
-        Visible = _play.IsRelationOpen;
+        Visible = _play.IsRelationOpen && !_play.IsDealsOpen;
         if (!Visible || _play.Neighbor is not { } city)
         {
             _giftsAt = Never;
@@ -67,14 +67,15 @@ internal sealed partial class RelationPage : MarblePlate
         }
         var meters = RelationWords.Meters(World, Texts, city);
         var deals = RelationWords.Deals(World, Texts, city);
+        var running = DealWords.Rows(World, Texts, city);
         var summary = RelationWords.Summary(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
-            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append(_obstacle).Concat(RelationWords.Character(World, Texts, city)));
+            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append($"{running.Count},{(running.Count > 0 ? running[^1].Until : "")}").Append(_obstacle).Concat(RelationWords.Character(World, Texts, city)));
         if (shape != _shape)
         {
             _shape = shape;
             Style.Clear(this);
-            AddChild(Page(city, summary, meters, deals));
+            AddChild(Page(city, summary, meters, deals, running));
         }
         ResetSize();
         var screen = GetViewportRect().Size;
@@ -87,7 +88,7 @@ internal sealed partial class RelationPage : MarblePlate
         Position = new(Side, Mathf.Max(top, (screen.Y - size.Y) * 0.36f));
     }
 
-    private VBoxContainer Page(int city, string summary, IReadOnlyList<RelationMeter> meters, IReadOnlyList<Deal> deals)
+    private VBoxContainer Page(int city, string summary, IReadOnlyList<RelationMeter> meters, IReadOnlyList<TradeLine> deals, IReadOnlyList<DealLine> running)
     {
         var level = RelationWords.LevelOf(World, city);
         var (stance, isClosed) = RelationWords.StanceOf(World, Texts, city);
@@ -114,7 +115,7 @@ internal sealed partial class RelationPage : MarblePlate
             page.AddChild(Row(meter, sign));
         }
         page.AddChild(Style.Quiet(new HSeparator()));
-        page.AddChild(Style.Row(24, Trade(deals), Gifts(city)));
+        page.AddChild(Style.Row(24, Trade(deals, running), Gifts(city)));
         return page;
     }
 
@@ -172,10 +173,13 @@ internal sealed partial class RelationPage : MarblePlate
         return line;
     }
 
-    private VBoxContainer Trade(IReadOnlyList<Deal> deals)
+    private VBoxContainer Trade(IReadOnlyList<TradeLine> deals, IReadOnlyList<DealLine> running)
     {
         var list = Style.Column(5, Style.Text(Texts["page.deals"], 17, Style.Ink, true));
         list.CustomMinimumSize = new(SideWide, 0);
+        var go = Words("page.make-deal", Sign.Pennant, _play.OpenDeals, "DealsButton");
+        list.AddChild(running.Count == 0 ? Style.Row(0, go)
+            : Style.Row(8, Style.Paragraph(Texts["page.make-deal.running", running.Count, running[^1].Until], SideWide - 130, 14), go));
         foreach (var (deal, number) in deals.Select((deal, number) => (deal, number)))
         {
             var words = Style.Column(0, Style.Paragraph(deal.Text, SideWide - 100, 14), Style.Paragraph(deal.State, SideWide - 100, 13, deal.IsWaiting ? Style.Care : Style.SoftInk));

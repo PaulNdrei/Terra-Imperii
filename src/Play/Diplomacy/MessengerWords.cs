@@ -4,6 +4,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Orders;
 
@@ -73,6 +74,8 @@ public static class MessengerWords
         {
             Purpose.OfferTrade when world.TryGet<Agreement>(new(journey.Subject), out var offer) =>
                 texts[journey.Key, name, Units(texts, offer.Brings), Units(texts, offer.Takes)],
+            Purpose.Propose when world.TryGet<Deal>(new(journey.Subject), out var deal) =>
+                texts[journey.Key, name, DealWords.List(world, texts, deal.Gives, deal.From), DealWords.List(world, texts, deal.Gets, deal.To), CityWords.Date(texts, deal.LastDay)],
             _ when Grievances.IsSolved(world, journey) => texts["message.solved"],
             Purpose.Complain or Purpose.Warn when Building(world, journey) is { } building =>
                 texts[journey.Key, name, BuildingWords.NameInside(world, texts, building), Units(texts, journey.Price)],
@@ -87,8 +90,11 @@ public static class MessengerWords
     public static string Doing(Texts texts, Journey journey) => texts[journey switch
     {
         { Stage: Stage.Wait, Answer: Choice.None } => "journey.waits",
-        { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift } => "journey.home",
+        { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift or Purpose.Teach } => "journey.home",
         { Stage: Stage.Wait or Stage.Return or Stage.Collect, Choices.Count: > 0 } => "journey.answer",
+        { Purpose: Purpose.Teach } => "journey.teach",
+        { Purpose: Purpose.Settle } => "journey.settle",
+        { Purpose: Purpose.Propose } => "journey.deal",
         { Purpose: Purpose.Trade } => "journey.trade",
         { Purpose: Purpose.BringGift } => "journey.gift",
         _ => "journey.message",
@@ -144,6 +150,7 @@ public static class MessengerWords
 
     private static string? Obstacle(World world, Texts texts, Journey journey, Choice choice) =>
         choice is Choice.GiveGift or Choice.Pay && CityGoods.Count(world)[(int)journey.Gets.Good].Stored < journey.Price.Amount
+            || (choice == Choice.Accept && world.TryGet<Deal>(new(journey.Subject), out var deal) && DealTalks.Check(world, Ownership.FirstCity, deal.From, deal.Gets) != Refusal.None)
             ? texts["choice.not-enough"]
             : null;
 

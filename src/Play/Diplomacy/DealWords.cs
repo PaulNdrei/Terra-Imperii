@@ -1,0 +1,149 @@
+using Terra.Play.Cities;
+using Terra.Play.Knowledge;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Deals;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
+
+namespace Terra.Play.Diplomacy;
+
+/// <summary>A deal that goes on, as one row of the page.</summary>
+/// <param name="Id">The number of the deal.</param>
+/// <param name="Gives">What we give, one line for each part, with what is left of it.</param>
+/// <param name="Gets">What we get.</param>
+/// <param name="Until">The end of the last promise.</param>
+public sealed record DealLine(int Id, IReadOnlyList<string> Gives, IReadOnlyList<string> Gets, string Until);
+
+/// <summary>One thing that the player can put into a deal.</summary>
+/// <param name="Part">The part. A good has one load.</param>
+/// <param name="Name">What the button says.</param>
+/// <param name="Text">What the part means, for the tip.</param>
+/// <param name="Id">The name of the button for the robot.</param>
+/// <param name="Trade">The exchange of each day, or null.</param>
+public sealed record DealOption(DealPart Part, string Name, string Text, string Id, Agreement? Trade = null)
+{
+    public bool IsGoods => Part.Kind == DealKind.Goods;
+}
+
+/// <summary>The deals in words: what we give, what we get, and until when.</summary>
+public static class DealWords
+{
+    private const int MostLessons = 3;
+    private const int MostPlaces = 2;
+
+    /// <summary>The deals that both cities agreed on.</summary>
+    public static IReadOnlyList<DealLine> Rows(World world, Texts texts, int city) =>
+    [
+        .. DealRules.Between(world, city, Ownership.FirstCity).Where(item => item.Deal.State == DealState.Agreed).Select(item =>
+        {
+            var promises = DealRules.PromisesOf(world, item.Entity).Select(promise => promise.Promise).ToArray();
+            IReadOnlyList<string> Of(int giver) => [.. promises.Where(promise => promise.Giver == giver).Select(promise => Left(world, texts, promise))];
+            return new DealLine(item.Entity.Id, Of(Ownership.FirstCity), Of(city), CityWords.Date(texts, promises.Max(End)));
+        }),
+    ];
+
+    /// <summary>All parts of one side in one sentence, such as "6 logs and peace".</summary>
+    public static string List(World world, Texts texts, DealParts parts, int giver) => parts.Items.Count == 0 ? texts["deal.part.nothing"]
+        : parts.Items.Select(part => Name(world, texts, part, giver)).ToArray() is var all && all.Length == 1 ? all[0]
+        : $"{string.Join(", ", all[..^1])}{texts["and"]}{all[^1]}";
+
+    /// <summary>What the player can put on one side now.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="texts">The words.</param>
+    /// <param name="city">The neighbor.</param>
+    /// <param name="isGift">We give it.</param>
+    public static IReadOnlyList<DealOption> Options(World world, Texts texts, int city, bool isGift)
+    {
+        var (giver, taker) = isGift ? (Ownership.FirstCity, city) : (city, Ownership.FirstCity);
+        List<DealOption> all =
+        [
+            .. DealRules.Goods.Select(good => DealPart.Goods(good, 1)).Where(part => DealRules.CanGive(world, giver, taker, part))
+                .Select(part => Option(part, $"{part.Load.Good}")),
+        ];
+        if (!DealRules.HavePeace(world, city, Ownership.FirstCity))
+        {
+            all.Add(Option(DealPart.Peace, "Peace"));
+        }
+        if (!isGift && DealRules.FairTrade(world, city, Ownership.FirstCity) is { } trade)
+        {
+            all.Add(Option(DealPart.Trade(trade.Brings), "Trade") with { Name = texts["deal.option.Trade", Units(texts, trade.Brings), Units(texts, trade.Takes)], Trade = trade });
+        }
+
+        // First our own houses on their land, because they are the reason of most quarrels.
+        var guests = DealRules.Guests(world, Ownership.FirstCity, city).Concat(DealRules.Guests(world, city, Ownership.FirstCity)).Take(MostPlaces);
+        all.AddRange(guests.Select((guest, i) => Option(DealPart.Land(guest.Id), $"Land{i}")));
+        all.AddRange(DealRules.Lessons(world, giver, taker).OrderBy(piece => Books.Opens(Culture.Of(world, taker), PieceKinds.Of(piece)) is null).ThenBy(piece => piece).Take(MostLessons).Select((piece, i) => Option(DealPart.Teach(piece), $"Teach{i}")));
+        all.AddRange(((DealPart[])[DealPart.Family, DealPart.View]).Where(part => DealRules.CanGive(world, giver, taker, part)).Select(part => Option(part, $"{part.Kind}")));
+        return all;
+
+        DealOption Option(DealPart part, string id) =>
+            new(part, TopCase(Name(world, texts, part, giver)), Help(world, texts, part, giver), (isGift ? "Give" : "Get") + id);
+    }
+
+    /// <summary>What the neighbor said to our last deal, or null.</summary>
+    public static string? Reply(World world, Texts texts, int city) => DealTalks.LastReply(world, city, Ownership.FirstCity) is not { Why: not Objection.None } reply ? null
+        : reply.IsCounter ? texts["deal.reply.price", RelationWords.Name(world, city), List(world, texts, reply.Gives, Ownership.FirstCity), List(world, texts, reply.Gets, city)]
+        : texts[$"deal.reply.{reply.Why}", RelationWords.Name(world, city)];
+
+    /// <summary>What they will probably say.</summary>
+    public static string Hint(World world, Texts texts, DealDraft draft) => draft.IsEmpty ? texts["deal.hint.empty"] : texts[$"deal.hint.{draft.Opinion(world)}"];
+
+    /// <summary>Why no messenger can go with the deal now, or null.</summary>
+    public static string? Obstacle(World world, Texts texts, DealDraft draft) =>
+        DealTalks.Open(world, Ownership.FirstCity, draft.City) != null ? texts["refusal.MessengerOnTheWay"]
+            : Rows(world, texts, draft.City).Count >= DealRules.Most ? texts["refusal.EnoughDeals"]
+            : draft.IsEmpty ? texts["deal.hint.empty"]
+            : DealTalks.Check(world, Ownership.FirstCity, draft.City, draft.Gives) != Refusal.None ? texts["choice.not-enough"]
+            : Envoys.CanGo(world, Ownership.FirstCity) ? null : texts["page.gifts.nobody"];
+
+    /// <summary>The last demand that somebody said no to, or null.</summary>
+    public static Deal? Threat(World world, int city) =>
+        DealRules.Between(world, city, Ownership.FirstCity).Select(item => item.Deal).FirstOrDefault(deal => deal.State == DealState.Refused);
+
+    /// <summary>When a war begins, and what stops it.</summary>
+    public static string Warning(World world, Texts texts, int city, Deal threat) =>
+        texts["summary.war-near", RelationWords.Name(world, city), CityWords.Date(texts, threat.LastDay), List(world, texts, threat.GivenBy(Ownership.FirstCity), Ownership.FirstCity)];
+
+    private static string Units(Texts texts, Load load) => MessengerWords.Units(texts, load);
+
+    private static string Name(World world, Texts texts, DealPart part, int giver) => part.Kind switch
+    {
+        DealKind.Goods => All(texts, part),
+        DealKind.Tribute => texts["deal.part.Tribute", All(texts, part)],
+        DealKind.Trade => texts["deal.part.Trade", Units(texts, part.Load)],
+        DealKind.Land when world.TryGet<Building>(new(part.Place), out var building) =>
+            texts[$"deal.part.Land.{(Ownership.Of(world, new(part.Place)) == giver ? "leaves" : "stays")}", BuildingWords.NameInside(world, texts, building)],
+        DealKind.Land => texts["deal.part.Land.gone"],
+        DealKind.Knowledge => texts["deal.part.Knowledge", KnowledgeWords.Name(texts, part.Piece)],
+        _ => texts[$"deal.part.{part.Kind}"],
+    };
+
+    private static string Help(World world, Texts texts, DealPart part, int giver) => part.Kind switch
+    {
+        DealKind.Goods => texts[giver == Ownership.FirstCity ? "deal.help.Goods.ours" : "deal.help.Goods.theirs"],
+        DealKind.Land => texts[Ownership.Of(world, new(part.Place)) == giver ? "deal.help.Land.leaves" : "deal.help.Land.stays"],
+        DealKind.Knowledge when giver != Ownership.FirstCity => $"{KnowledgeWords.Gives(world, texts, PieceKinds.Of(part.Piece))}. {texts["deal.help.Knowledge"]}",
+        _ => texts[$"deal.help.{part.Kind}"],
+    };
+
+    // What is still missing says more than what the deal said.
+    private static string Left(World world, Texts texts, Promise promise)
+    {
+        var name = TopCase(Name(world, texts, promise.Part, promise.Giver));
+        return promise.Left > 0 ? $"{name} ({texts["deal.loads", promise.Left]})" : name;
+    }
+
+    // A tribute goes on after its next payment.
+    private static long End(Promise promise) => promise.Part.Kind == DealKind.Tribute
+        ? Math.Max(promise.Due, promise.Next + ((promise.Left - 1) / promise.Part.Loads * (long)Calendar.TicksPerDay))
+        : promise.Due;
+
+    private static string All(Texts texts, DealPart part) => Units(texts, part.Load with { Amount = part.Load.Amount * part.Loads });
+
+    private static string TopCase(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+}

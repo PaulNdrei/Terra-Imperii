@@ -82,6 +82,9 @@ internal static class Session
     public static void Remember(GameSetup setup) =>
         Settings.Set(LastGame, write => setup.Choices.ToList().ForEach(choice => write(choice.Key, setup[choice.Key])));
 
+    /// <summary>The rules of the game. `--knowledge=1` turns on the knowledge before the player gets it.</summary>
+    internal static IReadOnlyList<Sim.Core.ISystem> Rules() => Sim.GameRules.Systems(Sim.Knowledge.KnowledgeRules.IsOn || Arguments.Value("knowledge") == "1");
+
     /// <summary>A new city. Nothing else begins a game: the page, the options of a picture and a shared city all make these choices.</summary>
     public static Start New(GameChoices choices) =>
         new(NewGame.Create(choices, []), new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });

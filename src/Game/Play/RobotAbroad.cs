@@ -6,7 +6,9 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 
@@ -16,7 +18,8 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     // `messenger:Greet` (somebody waits with it), `coming:30` (a messenger walks, and is so many metres from our store), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
-    // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `trades:2` and `relation:1` (the page is open).
+    // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `promises:1` (deals that go on), `peace`,
+    // `answered:TooLittle` (what they said to our last deal), `knows:Roads`, `trades:2` and `relation:1` (the page is open).
     private bool? Neighbor(string[] parts, int number)
     {
         var world = play.World;
@@ -34,6 +37,10 @@ internal sealed partial class Robot
             "gift" => RelationWords.GiftObstacle(world, play.Texts) is null,
             "closed" => Relations.Of(world, city, Ownership.FirstCity).Stance == Stance.Closed == (number != 0),
             "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
+            "promises" => DealWords.Rows(world, play.Texts, city).Count == number,
+            "peace" => DealRules.HavePeace(world, city, Ownership.FirstCity) == (number != 0),
+            "answered" => DealTalks.LastReply(world, city, Ownership.FirstCity) is { } reply && $"{reply.Why}" == parts[1],
+            "knows" => KnowledgeRules.Knows(world, Enum.Parse<Piece>(parts[1])) == (number != 0),
             "trades" => world.All<Agreement>().Sum(item => item.Component.Done) >= number,
             // The selected person is so many metres from the middle of their city.
             "beside" => play.Selection.Items is [var only] && world.Get<Sim.Core.Position>(new(only)) is var at

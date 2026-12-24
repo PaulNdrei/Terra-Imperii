@@ -51,6 +51,15 @@ public static class DealJudge
             }
         }
         var relation = Relations.Of(world, judge, other);
+        // The own offer has the right price already.
+        if (gives.Find(DealKind.Trade) is { } daily && DealRules.FairTrade(world, judge, other) is { } fair && fair.Brings == daily.Load && gets.Find(DealKind.Trade)?.Load == fair.Takes)
+        {
+            (gives, gets) = (new(gives.Items.Where(part => part != daily)), new(gets.Items.Where(part => part.Kind != DealKind.Trade)));
+            if (gives.Items.Count == 0)
+            {
+                return new(Objection.None);
+            }
+        }
         // A friend pays less, and somebody who broke a word pays more. In a danger, peace is worth more than goods.
         var cost = gives.Items.Sum(part => Cost(world, judge, other, part, gets)) * (100 - (Math.Clamp(relation.Trust, -60, 40) / 2)) / 100;
         var missing = cost - gets.Items.Sum(part => Worth(world, judge, other, part)) - (isUltimatum ? relation.Fear * 10 : 0);

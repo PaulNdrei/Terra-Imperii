@@ -162,7 +162,7 @@ public sealed class DamageTests
             where T : struct, Enum => random.GetItems(Enum.GetValues<T>(), 1)[0];
         CellList Cells() => new(Enumerable.Range(0, random.Next(6)).Select(_ => new Cell(Number(), Number())));
         DealParts Parts() => new(Enumerable.Range(0, random.Next(4)).Select(_ => random.Next(2) == 0
-            ? DealPart.Goods(Kind<Good>(), random.Next(4))
+            ? DealPart.Goods(random.Next(2) == 0 ? Good.Wood : Good.Water, random.Next(4))
             : new DealPart(Kind<DealKind>(), Load.None, 0, random.Next(3_000), Kind<Piece>())));
         for (var i = 0; i < 3_000; i++)
         {

@@ -23,6 +23,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly PointerWords _words;
     private readonly HandPrompt _hand;
     private readonly RelationPage _relation;
+    private readonly DealPage _deals;
     private readonly LifePanel _life;
     private int _visitor;
     private bool _wasPageOpen;
@@ -41,6 +42,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _words = new PointerWords(play, controls, placer, height);
         _hand = new HandPrompt(play, direct);
         _relation = new RelationPage(play, _studio);
+        _deals = new DealPage(play, _studio);
         _life = new LifePanel(play);
     }
 
@@ -53,7 +55,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         Visible = Arguments.HasPanels;
         AddChild(_studio);
-        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life])
+        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _deals, _life])
         {
             AddChild(part);
         }
@@ -89,8 +91,9 @@ internal sealed partial class PlayInterface : CanvasLayer
         _top.FitIn(width);
         _selection.Refresh();
         _relation.Refresh();
+        _deals.Refresh();
         _life.Refresh();
-        MarblePlate? page = _relation.Visible ? _relation : _life.Visible ? _life : null;
+        MarblePlate? page = _relation.Visible ? _relation : _deals.Visible ? _deals : _life.Visible ? _life : null;
         _commands.Room = width - (page is not null ? page.Position.X + (page.Size.X * page.Scale.X) : _selection.Visible ? _selection.Position.X + _selection.Size.X : 0);
         _commands.Refresh();
         _notes.Refresh();

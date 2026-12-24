@@ -41,9 +41,20 @@ public static class DealRules
         _ => true,
     };
 
-    /// <summary>The pieces that one city can teach the other one today.</summary>
+    /// <summary>The pieces that one city can teach the other one today, and that nobody promised yet.</summary>
     public static IEnumerable<Piece> Lessons(World world, int giver, int taker) => KnowledgeRules.Of(world, giver) is not { } known ? []
-        : known.Pieces.Items.Where(item => item.IsKnown && CanTeach(world, giver, taker, item.Piece)).Select(item => item.Piece);
+        : known.Pieces.Items.Where(item => item.IsKnown && CanTeach(world, giver, taker, item.Piece)
+            && !world.All<Promise>().Any(promise => promise.Component.Taker == taker && promise.Component.Part.Piece == item.Piece)).Select(item => item.Piece);
+
+    /// <summary>The goods that a deal can name.</summary>
+    public static IReadOnlyList<Good> Goods => Market.Goods;
+
+    /// <summary>The exchange of each day that the neighbor would offer today, or null.</summary>
+    public static Agreement? FairTrade(World world, int city, int other)
+    {
+        var trust = Relations.Of(world, city, other).Trust;
+        return trust > Character.Of(world, city).LeastTrust ? Market.Offer(world, city, other, trust) : null;
+    }
 
     /// <summary>The buildings of the owner that stand on the land of the host.</summary>
     public static IEnumerable<Entity> Guests(World world, int owner, int host)

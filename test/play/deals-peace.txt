@@ -1,0 +1,36 @@
+# options: --size=1280x720 --quality=low
+# A house of ours stands on their land, and they want it away. A deal gives the land back and buys the peace.
+wait 1.5
+look theirs:0,6
+wait 1
+key B
+key Q
+click their-place:Hut:8,8
+expect answer:order.placed
+speed 40
+until messenger:Complain 120
+speed 1
+key N
+click part:TalkButton
+wait 1
+click part:AnswerRefuse
+speed 40
+until wrongs 90
+until gift 90
+speed 1
+key N
+click part:DealsButton
+wait 0.5
+click part:GiveLand0
+click part:GetPeace
+click part:GiveStone
+wait 0.5
+shot deals-peace.png
+click part:SendDeal
+key Esc
+key Esc
+speed 40
+until peace 200
+expect closed:0
+until down:Hut 60
+until down:Hut:0 100

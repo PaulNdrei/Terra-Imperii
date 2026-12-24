@@ -1,4 +1,5 @@
 using System.Globalization;
+using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Sim;
@@ -63,7 +64,7 @@ internal static class Demo
     public static void Prepare(SimWorld world, string? scene, int people, double seconds)
     {
         AddPeople(world, people, Ownership.FirstCity);
-        var rules = world.Copy(GameRules.Systems());
+        var rules = world.Copy(Session.Rules());
         if (scene is "village" or "town")
         {
             Order(rules, Village);
@@ -166,7 +167,7 @@ internal static class Demo
     // The buildings that a neighbor of this size would have.
     private static void AddTown(SimWorld world, int city)
     {
-        var rules = world.Copy(GameRules.Systems());
+        var rules = world.Copy(Session.Rules());
         var (start, middle) = (Cell.Of(world.All<SimLand>()[0].Component.Start), Cell.Of(Ownership.Middle(world, city)));
         for (var i = 0; i < 16; i++)
         {

@@ -238,7 +238,10 @@ public sealed class NoticeSystem(Ways ways) : ISystem
             {
                 // After these, silence closes the doors.
                 Purpose.Warn or Purpose.WarnOfTrees => Severity.Danger,
-                Purpose.Complain or Purpose.ComplainOfTrees or Purpose.ComplainOfViolence => Severity.Warning,
+
+                // After the last word of a neighbor, a war can begin.
+                Purpose.Propose when journey.IsClosed => Severity.Danger,
+                Purpose.Complain or Purpose.ComplainOfTrees or Purpose.ComplainOfViolence or Purpose.ComplainOfDeal => Severity.Warning,
                 _ => Severity.Info,
             };
             add(NoticeKind.MessengerWaits, severity, world.Get<Position>(person), waiting.Length, person.Id);

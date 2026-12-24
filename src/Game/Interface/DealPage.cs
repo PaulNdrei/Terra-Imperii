@@ -1,0 +1,237 @@
+using Godot;
+using Terra.Game.Play;
+using Terra.Play.Diplomacy;
+using Terra.Play.Keys;
+using Terra.Play.Words;
+using Terra.Sim.Deals;
+using Terra.Sim.Orders;
+
+namespace Terra.Game.Interface;
+
+/// <summary>
+/// The page of the deals: what goes on and until when, and a new deal with the two lists "we give" and "we get". It takes
+/// the place of the page of the neighbor.
+/// </summary>
+internal sealed partial class DealPage : MarblePlate
+{
+    private const float LeastTop = 62;
+    private const float Side = 14;
+    private const float ListWide = 370;
+    private const float Gap = 26;
+    private const int TicksBetweenLooks = 40;
+
+    private readonly PlayState _play;
+    private readonly IconStudio _studio;
+    private (DealParts, DealParts, bool) _seen;
+    private long _seenAt = long.MinValue;
+    private string _shape = "";
+
+    public DealPage(PlayState play, IconStudio studio)
+        : base(true, 14, 7)
+    {
+        (_play, _studio) = (play, studio);
+        Visible = false;
+    }
+
+    public DealPage()
+        : this(null!, null!)
+    {
+    }
+
+    private Texts Texts => _play.Texts;
+
+    private Sim.Core.World World => _play.World;
+
+    /// <summary>Builds the page again only when a word changed. The rules answer some times in a second, and after each click.</summary>
+    public void Refresh()
+    {
+        Visible = _play.IsDealsOpen;
+        if (!Visible)
+        {
+            _seenAt = long.MinValue;
+            return;
+        }
+        var draft = _play.Draft;
+        var now = (draft.Gives, draft.Gets, draft.IsEachSeason);
+        if (now != _seen || _seenAt == long.MinValue || Math.Abs(World.Now - _seenAt) > TicksBetweenLooks)
+        {
+            (_seen, _seenAt) = (now, World.Now);
+            Look(draft);
+        }
+        ResetSize();
+        var screen = GetViewportRect().Size;
+        var top = Mathf.Max(LeastTop, TopBar.End + 6);
+        Scale = Vector2.One * Mathf.Min(1, Mathf.Min((screen.X - (2 * Side)) / Size.X, (screen.Y - top - 6) / Size.Y));
+        Position = new(Side, Mathf.Max(top, (screen.Y - (Size.Y * Scale.Y)) * 0.36f));
+    }
+
+    private void Look(DealDraft draft)
+    {
+        var city = draft.City;
+        var rows = DealWords.Rows(World, Texts, city);
+        var (ours, theirs) = (DealWords.Options(World, Texts, city, true), DealWords.Options(World, Texts, city, false));
+        var (reply, hint, obstacle) = (DealWords.Reply(World, Texts, city), DealWords.Hint(World, Texts, draft), DealWords.Obstacle(World, Texts, draft));
+        var threat = DealWords.Threat(World, city);
+        var shape = string.Join('|', rows.Select(row => $"{row.Id},{string.Join(',', row.Gives)},{string.Join(',', row.Gets)},{row.Until}")
+            .Concat(ours.Concat(theirs).Select(option => $"{option.Id},{option.Name}"))
+            .Append($"{draft.Gives};{draft.Gets};{draft.IsEachSeason};{reply};{hint};{obstacle};{threat?.LastDay}"));
+        if (shape == _shape)
+        {
+            return;
+        }
+        _shape = shape;
+        Style.Clear(this);
+        var page = Style.Column(9, Head(city));
+        if (threat is not null)
+        {
+            var give = Words("deal.give-in", Sign.Danger, () => draft.Take(threat.GivenBy(Sim.Cities.Ownership.FirstCity), threat.GivenBy(city)), "GiveIn");
+            page.AddChild(Style.Row(10, Style.Paragraph(DealWords.Warning(World, Texts, city, threat), (2 * ListWide) - 190, 15, Style.Bad), give));
+        }
+        page.AddChild(Title("deal.running"));
+        foreach (var (row, number) in rows.Select((row, number) => (row, number)))
+        {
+            page.AddChild(Running(row, number));
+        }
+        if (rows.Count == 0)
+        {
+            page.AddChild(Style.Text(Texts["deal.running.none"], 13, Style.SoftInk));
+        }
+        page.AddChild(Style.Quiet(new HSeparator()));
+        page.AddChild(Style.Row(12, Title("deal.new"), Rhythm(draft)));
+        if (reply is not null)
+        {
+            page.AddChild(Answer(draft, city, reply));
+        }
+        page.AddChild(Style.Row((int)Gap, List(draft, ours, true), List(draft, theirs, false)));
+        page.AddChild(Style.Quiet(new HSeparator()));
+        page.AddChild(End(draft, city, hint, obstacle));
+        AddChild(page);
+    }
+
+    private HBoxContainer Head(int city)
+    {
+        var title = Style.Text(Texts["deal.title", RelationWords.Name(World, city)], 25, Style.TerracottaDark, true);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var close = new SlotButton(28, "", _play.ToggleRelation, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)) };
+        return Style.Row(12, new Glyph(Sign.Pennant, 34), title, Words("deal.back", Sign.Pennant, _play.CloseDeals, "DealBack"), close);
+    }
+
+    // What we give is always on the left, as in the new deal below.
+    private HBoxContainer Running(DealLine row, int number)
+    {
+        VBoxContainer Of(string title, IReadOnlyList<string> parts, float width)
+        {
+            var list = Style.Column(0, Style.Text(Texts[title], 13, Style.SoftInk));
+            list.CustomMinimumSize = new(width, 0);
+            foreach (var part in parts.DefaultIfEmpty(Texts["deal.part.nothing"]))
+            {
+                list.AddChild(Style.Paragraph(part, width, 15));
+            }
+            return list;
+        }
+        var stop = Words("deal.stop", Sign.Close, () => _play.Give([new EndDeal(row.Id)]), $"StopDeal{number}");
+        return Style.Row(14, Of("deal.we-give", row.Gives, 235), Of("deal.we-get", row.Gets, 235), Of("deal.until", [row.Until], 130), stop);
+    }
+
+    private WordButton Rhythm(DealDraft draft)
+    {
+        var key = draft.IsEachSeason ? "deal.season" : "deal.once";
+        return Words(key, Sign.ChangeEffort, draft.ChangeRhythm, "DealRhythm");
+    }
+
+    private HBoxContainer Answer(DealDraft draft, int city, string words)
+    {
+        var line = Style.Row(10, new Glyph(Sign.Person, 22), Style.Paragraph(words, (2 * ListWide) - 190, 15, Style.Care));
+        if (DealTalks.LastReply(World, city, Sim.Cities.Ownership.FirstCity) is { IsCounter: true } reply)
+        {
+            line.AddChild(Words("deal.take-price", Sign.Done, () => draft.Take(reply.Gives, reply.Gets), "TakePrice"));
+        }
+        return line;
+    }
+
+    private VBoxContainer List(DealDraft draft, IReadOnlyList<DealOption> options, bool isGift)
+    {
+        var list = Style.Column(5, Title(isGift ? "deal.we-give" : "deal.we-get"));
+        list.CustomMinimumSize = new(ListWide, 0);
+        var goods = Style.Row(7);
+        foreach (var option in options.Where(option => option.IsGoods))
+        {
+            goods.AddChild(Goods(draft, option, isGift));
+        }
+        if (goods.GetChildCount() > 0)
+        {
+            list.AddChild(goods);
+        }
+        else
+        {
+            goods.QueueFree();
+        }
+        foreach (var option in options.Where(option => !option.IsGoods))
+        {
+            list.AddChild(Promise(draft, option, isGift));
+        }
+        return list;
+    }
+
+    // One click on the picture is one load more, and the small sign below it takes one away.
+    private VBoxContainer Goods(DealDraft draft, DealOption option, bool isGift)
+    {
+        var amount = draft.Chosen(isGift, option.Part) is { } part ? part.Load.Amount * part.Loads : 0;
+        var more = TipLayer.For(
+            new WordButton(
+                Style.Row(5, TopBar.Picture(_studio.Of(option.Part.Load.Good), 28), Style.Text(amount == 0 ? "+" : $"{amount}", 16, amount == 0 ? Style.SoftInk : Style.Good)),
+                () => draft.Change(isGift, option.Part, 1))
+            { Name = option.Id },
+            () => new(option.Name, option.Text));
+        var less = new WordButton(Style.Text("−", 14), () => draft.Change(isGift, option.Part, -1)) { Name = $"Less{option.Id}", IsPlain = amount == 0 };
+        less.Modulate = amount == 0 ? Colors.Transparent : Colors.White;
+        return Style.Column(3, more, less);
+    }
+
+    private static WordButton Promise(DealDraft draft, DealOption option, bool isGift)
+    {
+        var isIn = draft.Chosen(isGift, option.Part) is not null;
+        var button = new WordButton(
+            Style.Row(7, new Glyph(isIn ? Sign.Done : Sign.None, 16, Style.Good), Style.Paragraph(option.Name, ListWide - 60, 14, isIn ? Style.Good : Style.Ink)),
+            () =>
+            {
+                if (option.Trade is { } trade)
+                {
+                    draft.Toggle(trade);
+                }
+                else
+                {
+                    draft.Toggle(isGift, option.Part);
+                }
+            })
+        { Name = option.Id };
+        return TipLayer.For(button, () => new(option.Name, option.Text));
+    }
+
+    private VBoxContainer End(DealDraft draft, int city, string hint, string? obstacle)
+    {
+        var send = new WordButton(Style.Row(6, new Glyph(Sign.Person, 17), Style.Text(Texts["deal.send"], 15)), () => Send(draft, city), obstacle is not null) { Name = "SendDeal" };
+        TipLayer.For(send, () => new(Texts["deal.send"], obstacle ?? Texts["deal.send.help"]));
+        var isGood = obstacle is null && draft.Opinion(World) == Objection.None;
+        var words = Style.Paragraph(obstacle ?? hint, (2 * ListWide) - 190, 15, draft.IsEmpty ? Style.SoftInk : isGood ? Style.Good : Style.Care);
+        return Style.Column(
+            4,
+            Style.Paragraph($"{Texts["deal.we-give"]}: {DealWords.List(World, Texts, draft.Gives, Sim.Cities.Ownership.FirstCity)}. {Texts["deal.we-get"]}: {DealWords.List(World, Texts, draft.Gets, city)}.", (2 * ListWide) + Gap, 14),
+            Style.Row(12, words, send));
+    }
+
+    private void Send(DealDraft draft, int city)
+    {
+        _play.Give([draft.Order]);
+        _play.Say(Texts["deal.sent", RelationWords.Name(World, city)]);
+        draft.Clear();
+    }
+
+    private Label Title(string key) => Style.Text(Texts[key], 17, Style.Ink, true);
+
+    private WordButton Words(string key, Sign sign, Action press, string name)
+    {
+        var button = new WordButton(Style.Row(6, new Glyph(sign, 17), Style.Text(Texts[key], 14)), press) { Name = name, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        return TipLayer.For(button, () => new(Texts[key], Texts[$"{key}.help"]));
+    }
+}

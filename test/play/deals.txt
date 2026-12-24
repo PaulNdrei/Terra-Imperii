@@ -1,0 +1,42 @@
+# options: --knowledge=1 --size=1280x720 --quality=low
+# The neighbor teaches how to build a market, for the price that it names. `deals-peace.txt` buys a peace.
+wait 1.5
+speed 40
+until messenger:Greet 90
+speed 1
+key N
+click part:TalkButton
+wait 1
+click part:AnswerWelcome
+speed 40
+until trust:4 60
+until gift 120
+speed 1
+key N
+click part:DealsButton
+wait 0.5
+expect knows:Weights:0
+click part:GetTeach0
+click part:SendDeal
+speed 40
+until answered:TooLittle 120
+until gift 120
+speed 1
+wait 0.5
+shot deals-price.png
+click part:TakePrice
+wait 0.5
+click part:SendDeal
+speed 40
+until promises:1 120
+speed 1
+wait 0.5
+shot deals-running.png
+key Esc
+expect relation:1
+key Esc
+expect relation:0
+speed 40
+until knows:Weights 300
+until promises:0 200
+speed 1

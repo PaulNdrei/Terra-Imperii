@@ -147,6 +147,32 @@ public sealed class GraveTests
         Assert.Equal(Refusal.GraveInTheWay, Placement.Check(river.World, bridge, Ownership.FirstCity));
     }
 
+    // A tree on steep ground needs an open cell beside it, or nobody can cut it.
+    [Fact]
+    public void A_grave_never_takes_the_only_place_beside_a_tree_on_a_cliff()
+    {
+        var usual = First(new());
+        // The cliff goes along the north of the yard, so a tree on it stands behind a grave.
+        var town = new SmallTown(height: (_, r) => r == usual.R ? 5_000 : r == usual.R - 1 ? 9_000 : 5_000);
+        var place = First(town);
+        var tree = new Cell(place.C, place.R - 1);
+        var goal = Reach.Goal(town.World, town.Tree(tree.C, tree.R));
+        Assert.NotEqual(place, goal);
+    }
+
+    // Else somebody on a new grave could step into the water, and out of it on the other side.
+    [Fact]
+    public void A_grave_never_lies_beside_closed_ground()
+    {
+        var usual = First(new());
+        var town = new SmallTown(ground: (_, r) => r == usual.R - 1 ? Ground.River : Ground.Grass);
+        var place = First(town);
+        for (var i = 0; i < 9; i++)
+        {
+            Assert.Equal(Refusal.None, Placement.Ground(Placement.TheLand(town.World), new(place.C + (i % 3) - 1, place.R + (i / 3) - 1)));
+        }
+    }
+
     private static int Apart(SmallTown town, Entity person, Position place)
     {
         var at = town.World.Get<Position>(person);

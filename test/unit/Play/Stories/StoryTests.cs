@@ -153,6 +153,21 @@ public sealed class StoryTests
         Assert.EndsWith("died of cold after 14 years of life", Assert.Single(Notices(StoryNews.Key)), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void News_of_a_marked_dead_person_goes_to_the_place_of_the_death()
+    {
+        var person = _town.Settler(22, 20, 40);
+        World.Set(person, new Followed());
+        var at = World.Get<Position>(person);
+        Deaths.Die(World, person, DeathCause.Cold);
+        Deaths.Die(World, _town.Settler(30, 30, 40), DeathCause.Cold);
+        Position? Place() => CityWords.AllNotices(World, English).Single(notice => notice.Key == StoryNews.Key).At;
+        Assert.Equal(at, Place());
+        _town.Run(10);
+        Assert.True(World.Has<Position>(World.All<Grave>()[0].Entity));
+        Assert.Equal(at, Place());
+    }
+
     private (Entity Bride, Entity Groom) Wedding(int c)
     {
         var (bride, groom) = _town.Couple(c, 20, 20);

@@ -49,6 +49,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
     private RoadView _roads = null!;
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
+    private Waders _waders = null!;
     private PlayState _play = null!;
     private DirectControl _direct = null!;
     private Pointer _pointer = null!;
@@ -93,6 +94,8 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         var sounds = new PeopleSounds(_clock, land);
         _people.Worked += sounds.Work;
         crowd.Stepped += sounds.Step;
+        AddChild(_waders = new Waders(land));
+        crowd.Stepped += (_, place) => _waders.Step(place);
         _people.Struck += (blow, place) =>
         {
             chips.Fly(blow, place.Y);
@@ -186,6 +189,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _people.Show(delta);
         _direct.Look(delta);
         land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
+        _waders.Show(_people.Figures, _clock.IsPaused ? 0 : (float)delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {
             _play.Hints.CameraMoved();

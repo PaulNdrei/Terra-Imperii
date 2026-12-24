@@ -48,7 +48,7 @@ public sealed partial class LandView : Node3D
     public float HeightAt(float x, float z) => _relief.HeightAt(x, z);
 
     /// <summary>The height of the ground, or of the water over it.</summary>
-    public float SurfaceAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.DepthAt(x, z), 0);
+    public float SurfaceAt(float x, float z) => _relief.HeightAt(x, z) + Mathf.Max(_relief.WaterAt(x, z), 0);
 
     /// <summary>The ground below a foot: also the bed of a canal, or the bridge over it.</summary>
     public float FloorAt(float x, float z) => _ditches.FloorAt(x, z, _relief.HeightAt(x, z));
@@ -146,7 +146,7 @@ public sealed partial class LandView : Node3D
             material.SetShaderParameter("is_low", true);
             return material;
         }
-        AddChild(_trails = new TrailView(_world, _relief.Land.Columns));
+        AddChild(_trails = new TrailView(_world, _relief.Land.Columns, _relief.Fords));
         _ditches.Begin(TerrainMesh.Build(this, _relief, ground), ground, dug);
         AddChild(Wet = new WetGround(_world, _relief, [ground, dug, grass]));
         AddChild(new WarmUp(new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = dug }));
@@ -168,5 +168,6 @@ public sealed partial class LandView : Node3D
         AddChild(new Regrowth(_world, forest, watch, foliage));
         AddChild(_outcrops = new Outcrops(_world, _relief, stone));
         AddChild(new GrassCarpet(_relief, grass));
+        AddChild(new FordStones(_relief, stone));
     }
 }

@@ -43,8 +43,7 @@ internal sealed partial class Robot
         };
     }
 
-    // `life:Food` (the page of our own city is open there) and `life:0`.
-    // `life:Work`, `life:0` when no page is open, or `effort:WoodCamp:More`.
+    // `life:Food` (the page of our own city is open there), `life:0`, or `effort:WoodCamp:More`.
     private bool? Life(string[] parts, int number) => parts[0] == "effort"
         ? $"{play.EffortOf(Enum.Parse<Sim.Buildings.BuildingType>(parts[1]))}" == parts[2]
         : parts[0] != "life" ? null : number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];

@@ -1408,7 +1408,7 @@
   "effort.More": "More",
   "effort.Less.help": "One person stays in each place. The others do something else.",
   "effort.Normal.help": "People come when the city needs this work.",
-  "effort.More.help": "People come here first. Only hunger goes before it.",
+  "effort.More.help": "Each place keeps one person. The next people come here first, and only hunger goes before it.",
   "effort.Less.stock": "The city keeps half as much {0}.",
   "effort.More.stock": "The city keeps twice as much {0}.",
   "effort.everywhere": "It counts for all places of this type.",

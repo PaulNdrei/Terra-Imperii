@@ -1408,7 +1408,7 @@
   "effort.More": "Más",
   "effort.Less.help": "Se queda una persona en cada lugar. Las demás hacen otra cosa.",
   "effort.Normal.help": "La gente viene cuando la ciudad necesita este trabajo.",
-  "effort.More.help": "La gente viene aquí primero. Solo el hambre va antes.",
+  "effort.More.help": "Cada lugar conserva una persona. Las siguientes vienen aquí primero, y solo el hambre va antes.",
   "effort.Less.stock": "La ciudad guarda la mitad de {0}.",
   "effort.More.stock": "La ciudad guarda el doble de {0}.",
   "effort.everywhere": "Vale para todos los lugares de este tipo.",

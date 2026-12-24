@@ -168,7 +168,7 @@ public sealed class Veil
         // Else the ground and the notices would tell that others dig there.
         if (type == typeof(Deposit))
         {
-            var ours = whole.Ours<Building>().Select(item => Digging.Under(whole, item.Component)?.Entity.Id).ToHashSet();
+            var ours = Ownership.All<Building>(whole, Us).Select(item => Digging.Under(whole, item.Component)?.Entity.Id).ToHashSet();
             return id => _isFirst || ours.Contains(id) || !whole.TryGet<Deposit>(new(id), out var zone) || Sights.Of(whole, Us, zone.Heart) == View.Seen
                 ? Taking.Follow : Taking.Keep;
         }

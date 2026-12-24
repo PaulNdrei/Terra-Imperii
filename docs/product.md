@@ -256,6 +256,8 @@ The rules exist, but no screen offers them yet. [A]
 
 ## Look
 
+- The menus look like a museum: one calm ivory sheet, one fine line, much free space, a large picture and choices without boxes. The person chose this from three directions. [P]
+- The titles use Cormorant Garamond and the texts Alegreya Sans. Both come with the game. [A]
 - Polished low poly with a soft, drawn cartoon look. Strong light, sunsets and night lamps. Detailed textures are not a goal. [P]
 - Agents make the models with code. The person reviews the result and asks for changes. [P]
 - People, and animals of one kind, share a skeleton and its animations. A free (CC0) animation library is the start. [P]

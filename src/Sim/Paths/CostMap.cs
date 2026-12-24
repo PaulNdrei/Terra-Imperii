@@ -20,6 +20,10 @@ internal sealed class CostMap
     private const byte AlongX = 64;
     private const byte AlongZ = 128;
 
+    // Each search for a way takes many steps, so a map with no floor asks nothing about them. It stays true for ever: people
+    // can still remember a floor that went away in this tick.
+    private bool _hasFloors;
+
     // A closed ring around the map, so that no step needs to look for the edge.
     private const int Ring = 1;
 
@@ -189,6 +193,7 @@ internal sealed class CostMap
         {
             return;
         }
+        _hasFloors = true;
         var side = building.Turn % 2 == 0 ? AlongZ : AlongX;
         foreach (var cell in building.Cells())
         {
@@ -199,6 +204,9 @@ internal sealed class CostMap
     // A floor over the ground is open only at its ends. Beside it, there is only the same floor.
     private bool Joins(int one, int other, int from, int to) => (one | other) <= CostBits || one >> 6 == other >> 6
         || ((one | other) & ~CostBits) == (Math.Abs(from - to) == 1 ? AlongX : Math.Abs(from - to) == Width ? AlongZ : 0);
+
+    // A diagonal step stays on the ground, or on one wide floor.
+    private static bool AreAlike(int a, int b, int c, int d) => a >> 6 == b >> 6 && b >> 6 == c >> 6 && c >> 6 == d >> 6;
 
     /// <summary>The cost of a straight way over flat grass.</summary>
     public int Straight(int from, int to)
@@ -214,21 +222,24 @@ internal sealed class CostMap
     public int Neighbor(int cell, int direction, long before)
     {
         var next = cell + _steps[direction];
-        var (here, there) = (Whole(cell, before), Whole(next, before));
+        var there = Whole(next, before);
         if (there == 0)
         {
             return -1;
         }
         if (direction < 4)
         {
-            return Joins(here, there, cell, next) ? next : -1;
+            return !_hasFloors || Joins(Whole(cell, before), there, cell, next) ? next : -1;
         }
         // The two straight steps that make this diagonal one.
         var down = direction < 6 ? Width : -Width;
-        var (one, other) = (Whole(cell + down, before), Whole(next - down, before));
-        return one == 0 || other == 0 || ((here | there | one | other) > CostBits && !(here >> 6 == there >> 6 && one >> 6 == other >> 6 && here >> 6 == one >> 6))
-            ? -1
-            : next;
+        var one = Whole(cell + down, before);
+        if (one == 0)
+        {
+            return -1;
+        }
+        var other = Whole(next - down, before);
+        return other == 0 || (_hasFloors && !AreAlike(Whole(cell, before), there, one, other)) ? -1 : next;
     }
 
     /// <summary>The cell in one of 8 directions, open or not. The start must not be in the ring.</summary>

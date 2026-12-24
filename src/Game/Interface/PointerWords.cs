@@ -24,6 +24,8 @@ internal sealed partial class PointerWords : Control
     private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 8, 6));
     private readonly Label _title = Style.Text("", 16, Style.TerracottaDark, true);
     private readonly Label _state = Style.Text("", 14);
+    private readonly Label _ground = Style.Text("", 14);
+    private readonly Label _left = Style.Text("", 13, Style.SoftInk);
     private readonly Label _price = Style.Text("", 13, Style.SoftInk);
     private readonly Label _help = Style.Text("", 12, Style.SoftInk);
     private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
@@ -36,7 +38,7 @@ internal sealed partial class PointerWords : Control
         (_play, _controls, _placer, _height) = (play, controls, placer, height);
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _plate.AddChild(Style.Column(1, _title, _state, _price, _help));
+        _plate.AddChild(Style.Column(1, _title, _state, _ground, _left, _price, _help));
         AddChild(_plate);
         play.Answered += Rise;
     }
@@ -72,6 +74,7 @@ internal sealed partial class PointerWords : Control
 
     private bool Fill()
     {
+        (_ground.Text, _left.Text) = ("", "");
         switch (_play.Mode)
         {
             case Mode.GivingWork:
@@ -84,7 +87,10 @@ internal sealed partial class PointerWords : Control
             default:
                 return false;
         }
-        _price.Visible = _price.Text.Length > 0;
+        foreach (var line in (Label[])[_price, _ground, _left])
+        {
+            line.Visible = line.Text.Length > 0;
+        }
         return true;
     }
 
@@ -108,6 +114,8 @@ internal sealed partial class PointerWords : Control
         var missing = BuildMenu.Missing(_play.World, type, Math.Max(1, draft.Copies));
         _price.Text = missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : Texts["price", BuildingWords.Price(Texts, all)];
         _price.AddThemeColorOverride("font_color", missing.Total > 0 ? Style.Terracotta : Style.SoftInk);
+        _ground.Text = draft.Fits ? DigWords.Ground(_play.World, Texts, draft.Building) ?? "" : "";
+        _left.Text = draft.Fits ? DigWords.Left(_play.World, Texts, draft.Building) ?? "" : "";
         _help.Text = Texts[Placer.HasDrag(type) ? "place.help-drag" : "place.help"];
     }
 

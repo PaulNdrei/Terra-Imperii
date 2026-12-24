@@ -280,7 +280,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "ripe":
                 return Ripe();
             case "quarry":
-                return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
+                return play.Ground.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
             case "place":
                 // The nearest place where a building fits, such as `place:WoodCamp:-20,14`.
                 var wish = Pair(parts[2]);

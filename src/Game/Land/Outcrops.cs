@@ -12,9 +12,14 @@ internal sealed partial class Outcrops : Node3D
 {
     // The sides of a rock are cut, so it is a little smaller than its size.
     private const float Side = 0.8f;
+    private const float BreakSeconds = 6;
 
     private readonly List<(MultiMesh Many, int Number, int Entity, Vector2 Place, float Radius)> _rocks = [];
     private readonly HashSet<int> _gone = [];
+
+    // The large rocks of each zone, in the order in which people break them.
+    private readonly Dictionary<int, List<int>> _zones = [];
+    private readonly List<(MultiMesh Many, int Number, Transform3D Whole, float Age)> _broken = [];
 
     public Outcrops(SimWorld world, Relief relief, Material stone)
     {
@@ -26,6 +31,9 @@ internal sealed partial class Outcrops : Node3D
         foreach (var (entity, outcrop) in world.All<StoneOutcrop>())
         {
             var place = world.Get<Terra.Sim.Core.Position>(entity);
+            var zone = relief.Land.ZoneAt(place.X, place.Z);
+            _zones.TryAdd(zone, []);
+            _zones[zone].Add(entity.Id);
             var (x, z, size) = (place.X / 1000f, place.Z / 1000f, outcrop.SizePermille / 1000f);
             for (var i = 0; i < 6; i++)
             {
@@ -54,8 +62,43 @@ internal sealed partial class Outcrops : Node3D
     /// <summary>The place and the radius of each rock that is there.</summary>
     public IEnumerable<(Vector2, float)> Rocks => _rocks.Select(rock => (rock.Place, rock.Radius));
 
-    /// <summary>The builders took the large rock of this entity away.</summary>
+    /// <summary>The builders or the people of a quarry took the large rock of this entity away.</summary>
     public bool IsGone(int entity) => _gone.Contains(entity);
+
+    /// <summary>The people of a quarry break the rocks of its zone one after another. The last one goes with the last stone.</summary>
+    /// <param name="used">The part of a zone that people took, in percent.</param>
+    /// <param name="atOnce">In a game that begins, they are gone already.</param>
+    public void Dig(Func<int, int> used, bool atOnce)
+    {
+        foreach (var (zone, rocks) in _zones)
+        {
+            foreach (var entity in rocks.Take(rocks.Count * used(zone) / 100).Where(_gone.Add))
+            {
+                foreach (var rock in _rocks.Where(rock => rock.Entity == entity))
+                {
+                    _broken.Add((rock.Many, rock.Number, rock.Many.GetInstanceTransform(rock.Number), atOnce ? BreakSeconds : 0));
+                }
+                _rocks.RemoveAll(rock => rock.Entity == entity);
+            }
+        }
+    }
+
+    // A rock sinks slowly, because nothing may go away in one picture.
+    public override void _Process(double delta)
+    {
+        for (var i = _broken.Count - 1; i >= 0; i--)
+        {
+            var (many, number, whole, age) = _broken[i];
+            age += (float)delta;
+            var rest = 1 - Mathf.SmoothStep(0, BreakSeconds, age);
+            many.SetInstanceTransform(number, new(whole.Basis.Scaled(Vector3.One * rest), whole.Origin));
+            _broken[i] = (many, number, whole, age);
+            if (rest <= 0)
+            {
+                _broken.RemoveAt(i);
+            }
+        }
+    }
 
     /// <summary>Takes each rock away that touches an outline, in metres.</summary>
     public void Clear(Vector2[] outline)

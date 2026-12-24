@@ -16,6 +16,8 @@ internal sealed partial class LandMap : PanelContainer
     private const int Letters = 17;
     private const int Outline = 3;
 
+    private static readonly Color Stone = new("e9e2d2");
+
     // A player who types a number does not want a land for each digit.
     private const double Patience = 0.3;
 
@@ -145,7 +147,7 @@ internal sealed partial class LandMap : PanelContainer
             GD.PushWarning($"The land {key} was not painted: {error}");
             if (IsInstanceValid(this) && IsInsideTree())
             {
-                _painted[key] = new(new(0, [], default, null), new ImageTexture());
+                _painted[key] = new(new(0, [], default, null, []), new ImageTexture());
             }
         }
         finally
@@ -159,6 +161,10 @@ internal sealed partial class LandMap : PanelContainer
         if (Now is not { Land.Pixels.Count: > 0 } now)
         {
             return;
+        }
+        foreach (var zone in now.Land.Zones)
+        {
+            DrawZone(new Vector2((float)zone.Spot.East, (float)zone.Spot.South) * _flags.Size, 0.8f + (0.4f * Mathf.Clamp(zone.Units / 4_000f, 0, 1)));
         }
         List<(Spot Spot, Color Color, string Name)> cities = [(now.Land.Mine, Mine, _texts["setup.people"])];
         if (_wish().Neighbor is not null && now.Land.Neighbor is { } other)
@@ -180,6 +186,18 @@ internal sealed partial class LandMap : PanelContainer
             var at = new Vector2((float)name.Left + Outline, (float)name.Bottom - 5);
             _flags.DrawStringOutline(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, 2 * Outline, Style.Marble);
             _flags.DrawString(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, Style.Ink);
+        }
+    }
+
+    // Three rocks, as on an old map. A large zone has larger ones.
+    private void DrawZone(Vector2 at, float size)
+    {
+        foreach (var (left, width, height) in ((float, float, float)[])[(-9, 10, 9), (0, 10, 7), (-5, 11, 13)])
+        {
+            Vector2[] rock = [new(left, 5), new(left + (width * 0.3f), 5 - height), new(left + (width * 0.7f), 7 - height), new(left + width, 5)];
+            Vector2[] shape = [.. rock.Select(corner => at + (corner * size))];
+            _flags.DrawColoredPolygon(shape, Stone);
+            _flags.DrawPolyline([.. shape, shape[0]], Style.BronzeDark, 1.4f, true);
         }
     }
 

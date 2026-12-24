@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
@@ -54,6 +55,10 @@ public static class BuildingWords
         if (world.TryGet<Field>(entity, out var field))
         {
             return Farm(world, texts, field);
+        }
+        if (!Digging.HasLeft(world, building))
+        {
+            return texts["state.dug-out"];
         }
         if (EffortWords.Enough(world, building.Type) is { } enough)
         {

@@ -1,6 +1,7 @@
 using Terra.Play.Setup;
 using Terra.Play.Words;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Deposits;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -30,6 +31,9 @@ public sealed class GameSetupTests
         Assert.Equal(GameChoices.At("latium") with { People = Egypt }, setup.Choose(12, 3));
         setup[GameSetup.Neighbor] = "Egypt";
         Assert.Equal(Egypt, setup.Choose(12, 3).Neighbor);
+        Assert.Equal(Materials.Plenty, setup.Choose(12, 3).Materials);
+        setup[GameSetup.Amount] = "scarce";
+        Assert.Equal(Materials.Scarce, setup.Choose(12, 3).Materials);
         Assert.Throws<ArgumentException>(() => setup[GameSetup.People] = "Atlantis");
     }
 
@@ -51,8 +55,8 @@ public sealed class GameSetupTests
     [Fact]
     public void It_begins_with_the_last_game_and_a_strange_memory_gives_the_first_option()
     {
-        var last = new Dictionary<string, string> { [GameSetup.Place] = "naples", [GameSetup.People] = "Atlantis", [GameSetup.Neighbor] = "none" };
-        Assert.Equal(GameChoices.At("naples"), new GameSetup([Rome], key => last[key]).Choose(1, 1));
+        var last = new Dictionary<string, string> { [GameSetup.Place] = "naples", [GameSetup.People] = "Atlantis", [GameSetup.Neighbor] = "none", [GameSetup.Amount] = "endless" };
+        Assert.Equal(GameChoices.At("naples") with { Materials = Materials.Endless }, new GameSetup([Rome], key => last[key]).Choose(1, 1));
     }
 
     [Fact]
@@ -97,5 +101,9 @@ public sealed class GameSetupTests
         var (mine, other) = (land.Start, world.All<Terra.Sim.Cities.City>().Single().Component.Middle);
         Assert.Equal(mine.X, preview.Mine.East * land.Columns * Land.CellSize, 1.0);
         Assert.Equal(other.Z, preview.Neighbor!.Value.South * land.Rows * Land.CellSize, 1.0);
+
+        // The hand that chooses the land sees each zone, on the ground that has the stone.
+        Assert.Equal(world.All<Deposit>().Count, preview.Zones.Count);
+        Assert.All(preview.Zones, zone => Assert.NotEqual(0, land.ZoneAt((int)(zone.Spot.East * land.Columns * Land.CellSize), (int)(zone.Spot.South * land.Rows * Land.CellSize))));
     }
 }

@@ -72,7 +72,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         {
             (BuildingType.Road, { } first) => Draft.Road(world, Cell.Of(Millimetres(first)), cell),
             (BuildingType.Farm, { } first) when start != cell => Draft.Farm(world, Millimetres(first), Millimetres(_at)),
-            (BuildingType.Quarry, _) => play.Stone.Snap(Millimetres(_at), Turn),
+            _ when play.Digs => play.Ground.Snap(Millimetres(_at), Turn),
             _ => Draft.At(world, play.Type, Millimetres(_at), Turn),
         };
         Draft = Draft.Among(Waiting.Drafts(play.World, waiting));

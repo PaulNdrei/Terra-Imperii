@@ -10,13 +10,15 @@ using Terra.Sim.Terrain;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The help for a player who holds a quarry: the stone ground gets a color, and a small plate shows the direction and
-/// the distance of the nearest place. A click on the plate, or its key, moves the camera there.
+/// The help for a player who holds a quarry: the zones get a color, green where they are rich, and a small plate shows
+/// the direction and the distance of the nearest place. A click on the plate, or its key, moves the camera there.
 /// </summary>
 internal sealed partial class StoneGuide : Node3D
 {
     // The words of a pause come first.
     private const float UnderWords = 32;
+
+    private static readonly (int Least, string Color, float Weight)[] Bands = [(70, "3f9a1e", 1.6f), (45, "8fae1c", 1.3f), (0, "c9a92c", 1)];
 
     private readonly PlayState _play;
     private readonly LandView _land;
@@ -24,7 +26,8 @@ internal sealed partial class StoneGuide : Node3D
     private readonly WayArrow _arrow = new();
     private readonly Label _words = Style.Text("", 15);
     private readonly SlotButton _go;
-    private MeshInstance3D? _ground;
+    private Node3D? _ground;
+    private bool _wasOn;
 
     public StoneGuide(PlayState play, LandView land)
     {
@@ -43,7 +46,7 @@ internal sealed partial class StoneGuide : Node3D
 
     public override void _Process(double delta)
     {
-        var isOn = _play is { Mode: Mode.Placing, Type: BuildingType.Quarry };
+        var isOn = _play is { Mode: Mode.Placing, Digs: true };
         _plate.Visible = isOn;
         if (_ground is not null)
         {
@@ -51,16 +54,19 @@ internal sealed partial class StoneGuide : Node3D
         }
         if (!isOn)
         {
+            _wasOn = false;
             return;
         }
-        if (_ground is null)
+        // The last look can be old: people dug since then, and the city saw more land.
+        if (!_wasOn)
         {
             Tint();
         }
+        _wasOn = true;
         _go.KeyName = _play.Texts.KeyOf(KeyActions.GoToStone);
-        var place = _play.Stone.Nearest;
+        var place = _play.Ground.Nearest;
         _arrow.Visible = place is not null;
-        _words.Text = _play.Texts[_play.Stone.IsLooking ? "stone.looking" : "stone.none"];
+        _words.Text = _play.Texts[_play.Ground.IsLooking ? "stone.looking" : "stone.none"];
         if (place is not null)
         {
             var way = new Vector2(place.Middle.X / 1000f, place.Middle.Z / 1000f) - _play.Camera.Target;
@@ -73,14 +79,27 @@ internal sealed partial class StoneGuide : Node3D
         _plate.Position = new((_plate.GetViewportRect().Size.X - _plate.Size.X) / 2, Mathf.Max(62, TopBar.End + 8) + UnderWords);
     }
 
+    // Rich ground is green and strong, and poor ground is yellow and weak.
     private void Tint()
     {
-        var paint = new ShaderMaterial { Shader = GD.Load<Shader>("res://Play/area.gdshader") };
-        paint.SetShaderParameter("tint", new Color("4f9a1e"));
-        paint.SetShaderParameter("weight", 1.7f);
-        Cell[] cells = [.. Enumerable.Range(0, 4).SelectMany(_play.Stone.Places).SelectMany(place => place.Cells()).Distinct()];
-        _ground = new MeshInstance3D { Mesh = Patch.Over(_land, cells, 2, 1.12f, 0.2f), MaterialOverride = paint };
+        _ground?.QueueFree();
+        _ground = new Node3D();
         AddChild(_ground);
+        var cells = _play.Ground.Shining();
+        for (var i = 0; i < Bands.Length; i++)
+        {
+            var (least, color, weight) = Bands[i];
+            var most = i == 0 ? int.MaxValue : Bands[i - 1].Least;
+            Cell[] band = [.. cells.Where(cell => cell.Richness >= least && cell.Richness < most).Select(cell => cell.Cell)];
+            if (band.Length == 0)
+            {
+                continue;
+            }
+            var paint = new ShaderMaterial { Shader = GD.Load<Shader>("res://Play/area.gdshader") };
+            paint.SetShaderParameter("tint", new Color(color));
+            paint.SetShaderParameter("weight", weight);
+            _ground.AddChild(new MeshInstance3D { Mesh = Patch.Over(_land, band, 2, 1.12f, 0.2f), MaterialOverride = paint });
+        }
     }
 }
 

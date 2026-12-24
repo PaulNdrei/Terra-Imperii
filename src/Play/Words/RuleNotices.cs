@@ -7,8 +7,10 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
+using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
@@ -40,6 +42,9 @@ internal static class RuleNotices
         (notice.Kind == NoticeKind.KnowledgeFades && Memory.AtRisk(world).Count == 0) ||
         (notice.Kind == NoticeKind.NoFamilies && !Relations.IsShunned(world, Ownership.FirstCity)) ||
         (notice.Kind == NoticeKind.NoTrees && !EffortWords.NeedsCamp(world)) ||
+        // The end of a zone is years away, so the city hears of it once in a year. An empty quarry is a short word each day.
+        (notice.Kind == NoticeKind.LittleLeftToDig && (world.Now - notice.Since) % Calendar.TicksPerYear >= GoodNews) ||
+        (notice.Kind == NoticeKind.NothingLeftToDig && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews) ||
         (notice.Kind == NoticeKind.HomesFull && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews);
 
     /// <summary>What happened a short time ago.</summary>
@@ -72,6 +77,9 @@ internal static class RuleNotices
             NoticeKind.MessengerWaits when notice.Count == 1 => texts["notice.messenger-waits", world.CityName(notice.Place)],
             NoticeKind.DoorsClosed or NoticeKind.NoFamilies when RelationWords.Neighbor(world) is { } city =>
                 $"{texts[notice.Key]}. {RelationWords.WayOut(world, texts, city)}",
+            NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig when world.TryGet<Building>(new(notice.Place), out var place)
+                && Digging.Under(world, place) is (_, var deposit) =>
+                $"{texts[notice.Key, notice.Kind == NoticeKind.LittleLeftToDig ? texts[$"units.{deposit.Good}", notice.Count] : notice.Count]}. {DigWords.Next(world, texts, deposit)}",
             NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => KnowledgeWords.Say(world, texts, notice),
             _ => texts[notice.Key, notice.Count],
         };
@@ -113,6 +121,8 @@ internal static class RuleNotices
         {
             NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(type => HomeKinds.Of(type) is not null) ? null : BuildingType.Hut,
             NoticeKind.NoTrees => IsPlanned(type => type == BuildingType.WoodCamp) ? null : BuildingType.WoodCamp,
+            NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => DigRights.HasPlace(world, Ownership.FirstCity, Good.Stone)
+                || world.All<Deposit>().All(item => item.Component.IsLow) ? null : BuildingType.Quarry,
             NoticeKind.WaterFar => IsPlanned(type => type == BuildingType.Well) ? null : BuildingType.Well,
             _ => null,
         };

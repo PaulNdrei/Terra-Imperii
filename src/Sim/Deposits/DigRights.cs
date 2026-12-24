@@ -22,13 +22,13 @@ internal readonly record struct ZoneClaim(Entity Entity, Deposit Deposit, int? R
     public bool IsOpen => Rival == null || IsOwn;
 }
 
-internal static class DigRights
+public static class DigRights
 {
     /// <summary>In metres. A walk of a quarter of a day is the most that a stone is worth.</summary>
     private const int Farthest = 280;
 
     /// <summary>The zones in reach of the city that are not at their end.</summary>
-    public static IReadOnlyList<ZoneClaim> Around(World world, int city, Good good, Territory territory)
+    internal static IReadOnlyList<ZoneClaim> Around(World world, int city, Good good, Territory territory)
     {
         var middle = Ownership.Middle(world, city);
         var places = world.All<Building>().Where(item => item.Component.Kind.Digs == good)

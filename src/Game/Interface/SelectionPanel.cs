@@ -115,6 +115,11 @@ internal sealed partial class SelectionPanel : MarblePlate
             {
                 parts.Add(Style.Text(recipe, 14, Style.SoftInk));
             }
+            if (DigWords.Ground(World, Texts, World.Get<Building>(entity)) is { } ground)
+            {
+                parts.Add(Style.Text(ground, 14, Style.SoftInk));
+                parts.Add(Live(Style.Paragraph("", Wide, 14), () => World.TryGet<Building>(entity, out var place) ? DigWords.Left(World, Texts, place) ?? "" : ""));
+            }
             if (World.Get<Building>(entity).Kind.Jobs is var jobs and > 0)
             {
                 parts.Add(Workers(entity, jobs));

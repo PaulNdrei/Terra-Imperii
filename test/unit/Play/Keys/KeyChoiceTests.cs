@@ -50,7 +50,7 @@ public sealed class KeyChoiceTests
         // The pause works always. When it gets R, all that had R must leave R.
         var swap = KeyChoice.Default.Swap(GiveWork, "Space");
         Assert.Equal([KeyActions.Pause], swap.Go);
-        Assert.Equal([GiveWork, ShowWorkers, KeyActions.Rotate, KeyActions.Of(BuildingType.Road)], swap.Come);
+        Assert.Equal([GiveWork, ShowWorkers, KeyActions.Rotate, KeyActions.Of(BuildingType.Road)!], swap.Come);
         AssertNoneCollide(KeyChoice.Default.With(GiveWork, "Space"));
     }
 

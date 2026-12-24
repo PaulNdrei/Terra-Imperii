@@ -68,6 +68,12 @@ internal static class Outcomes
         {
             return; // The player already knows, and decides what to feel.
         }
+        StoreNews.Tell(world, person);
+        Incidents.Tell(world, person);
+        if (journey.Purpose == Purpose.Look)
+        {
+            return; // The own eyes saw it, and nobody spoke.
+        }
         var host = journey.Host;
         var character = Character.Of(world, city);
         void Trust(RelationCause cause, int points) =>
@@ -117,7 +123,7 @@ internal static class Outcomes
             case (Purpose.AskForFood or Purpose.AskForWood, Choice.Refuse):
                 Relations.Change(world, city, host, relation => relation with { NextAsk = world.Now + HelpPause });
                 // The messenger saw the store. Nobody can give what is not there.
-                if (JourneySteps.InStores(world, host, journey.Gets.Good) >= 2 * journey.Price.Amount)
+                if (Outlook.Stores(world, city, host)?.Held[journey.Gets.Good] >= 2 * journey.Price.Amount)
                 {
                     Trust(RelationCause.RefusedHelp, -10);
                 }
@@ -127,6 +133,9 @@ internal static class Outcomes
                 break;
             case (Purpose.OfferTrade, _):
                 Offer(world, city, journey);
+                break;
+            case (Purpose.OfferView, _):
+                View(world, city, person, journey);
                 break;
             case (Purpose.OfferPeace, Choice.Accept):
                 Relations.Change(world, city, host, relation => relation with { Stance = Stance.Open, Since = world.Now, NextOffer = 0 });
@@ -154,6 +163,7 @@ internal static class Outcomes
                 }
             }
         }
+        SharedViews.EndAll(world, city, host);
         Relations.Change(world, city, host, relation => relation with { Stance = Stance.Closed, Since = world.Now });
         News.Report(world, NoticeKind.DoorsClosed, Severity.Warning, Ownership.Middle(world, city), 0, 1, host);
     }
@@ -161,7 +171,11 @@ internal static class Outcomes
     private static void Land(World world, int city, Entity person, Journey journey, Action<RelationCause, int> trust)
     {
         var entity = new Entity(journey.Subject);
-        if (!world.TryGet<Grievance>(entity, out var wrong) || Grievances.IsSolved(world, journey))
+        if (journey.Answer == Choice.Accept)
+        {
+            Outlook.HearWhatIsGone(world, city, journey.Host); // The messenger was there and saw the free land.
+        }
+        if (!world.TryGet<Grievance>(entity, out var wrong) || Grievances.IsSolved(world, journey, true))
         {
             return; // The building is already gone, so no answer matters.
         }
@@ -225,14 +239,27 @@ internal static class Outcomes
                 world.Destroy(entity);
             }
         }
+        Rest(world, city, journey, Choice.Accept);
+    }
+
+    private static void View(World world, int city, Entity person, Journey journey)
+    {
+        if (journey.Answer == Choice.Pay && world.Get<Hands>(person).Amount > 0)
+        {
+            SharedViews.Begin(world, city, journey.Host);
+        }
+        Rest(world, city, journey, Choice.Pay);
+    }
+
+    // After an offer, the city waits for some time before the next one.
+    private static void Rest(World world, int city, Journey journey, Choice yes) =>
         Relations.Change(world, city, journey.Host, relation =>
         {
             // Nobody walks each day to a city that does not answer.
             var unanswered = journey.Answer == Choice.None ? relation.Unanswered + 1 : 0;
-            var pause = journey.Answer == Choice.Accept ? Calendar.TicksPerDay : OfferPause << Math.Clamp(unanswered - 1, 0, 3);
+            var pause = journey.Answer == yes ? Calendar.TicksPerDay : OfferPause << Math.Clamp(unanswered - 1, 0, 3);
             return relation with { NextOffer = world.Now + pause, Unanswered = unanswered };
         });
-    }
 
     private static void Exchange(World world, int city, Journey journey, Action<RelationCause, int> trust)
     {

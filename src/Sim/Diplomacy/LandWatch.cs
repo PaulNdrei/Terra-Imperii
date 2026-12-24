@@ -2,6 +2,7 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Diplomacy;
@@ -12,7 +13,7 @@ internal sealed class LandWatch
     private const int Day = Calendar.TicksPerDay;
     private const int PromiseTime = 4 * Day;
 
-    private readonly Territory _territory = new();
+    private readonly KnownBorders _borders = new();
 
     public void Look(World world, int city, int other, bool isNewDay)
     {
@@ -22,11 +23,11 @@ internal sealed class LandWatch
             Update(world, entity, wrong, isNewDay);
         }
         var known = Grievances.Of(world, city, other).Select(item => item.Grievance.Place).ToHashSet();
-        foreach (var (building, place) in Ownership.All<Building>(world, other))
+        foreach (var building in Outlook.Buildings(world, city, other))
         {
-            if (_territory.Host(world, building) == city && !known.Contains(building.Id)
-                && !known.Contains(Territory.Age(world, building)))
+            if (IsGuest(world, city, building) && !known.Contains(building.Id) && !known.Contains(building.First))
             {
+                var place = building.Building;
                 world.Set(world.Create(), new Grievance(
                     city, other, GrievanceCause.Building, Grievances.ZoneOf(world, city, place.Middle), building.Id, place.Middle,
                     Grievances.Weight(place.Type), Talks.None, world.Now));
@@ -36,22 +37,19 @@ internal sealed class LandWatch
 
     private void Update(World world, Entity entity, Grievance wrong, bool isNewDay)
     {
-        var building = new Entity(wrong.Place);
-        if (wrong.Place != 0 && _territory.Host(world, building) == wrong.Victim)
+        if (wrong.Place != 0 && Outlook.Building(world, wrong.Victim, wrong.Offender, wrong.Place) is { } building && IsGuest(world, wrong.Victim, building))
         {
-            var isReady = !world.Has<Site>(building);
-            if (isReady && !wrong.IsBuilt)
+            if (building.IsReady && !wrong.IsBuilt)
             {
                 world.Set(entity, wrong with { IsBuilt = true });
             }
             // A promise without work is not kept, and a new building in the same place is no answer.
-            else if (wrong.Talks == Talks.Promised
-                && (!world.TryGet<Demolition>(building, out var demolition) || demolition.Next != null || world.Now - wrong.Since > PromiseTime))
+            else if (wrong.Talks == Talks.Promised && IsBroken(world, wrong, building))
             {
                 Relations.Remember(world, wrong.Victim, wrong.Offender, RelationPart.Trust, RelationCause.BrokenPromise, -20, 60);
                 world.Set(entity, wrong with { Talks = Talks.Refused, Since = world.Now - (2 * Day) });
             }
-            else if (isNewDay && wrong.Talks != Talks.Settled && wrong.Points < Grievances.Weight(world.Get<Building>(building).Type) + 20)
+            else if (isNewDay && wrong.Talks != Talks.Settled && wrong.Points < Grievances.Weight(building.Building.Type) + 20)
             {
                 world.Set(entity, wrong with { Points = wrong.Points + 1 });
             }
@@ -96,6 +94,19 @@ internal sealed class LandWatch
         }
     }
 
+    // A road disturbs nobody.
+    private bool IsGuest(World world, int city, KnownBuilding building) =>
+        !building.Building.Kind.Open && _borders.For(world, city).At(world, Cell.Of(building.Building.Middle)) == city;
+
+    // Somebody must look: from far, nobody knows if the work goes on.
+    private static bool IsBroken(World world, Grievance wrong, KnownBuilding building)
+    {
+        var isLate = world.Now - wrong.Since > PromiseTime;
+        return Outlook.IsLeaving(world, wrong.Victim, building) is { } isLeaving
+            ? isLate || !isLeaving
+            : isLate && Outlook.Age(world, wrong.Victim, wrong.At) < world.Now - wrong.Since - PromiseTime;
+    }
+
     // The payment was for the building. Nobody fetches the rest of it when the building is gone.
     private static void Forgive(World world, Entity wrong)
     {
@@ -111,9 +122,9 @@ internal sealed class LandWatch
     // The same wrong goes on in another building.
     private int? Successor(World world, Grievance wrong)
     {
-        foreach (var (building, place) in Ownership.All<Building>(world, wrong.Offender))
+        foreach (var building in Outlook.Buildings(world, wrong.Victim, wrong.Offender))
         {
-            if (place.Covers(Cell.Of(wrong.At)) && _territory.Host(world, building) == wrong.Victim)
+            if (building.Building.Covers(Cell.Of(wrong.At)) && IsGuest(world, wrong.Victim, building))
             {
                 return building.Id;
             }

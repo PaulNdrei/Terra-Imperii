@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Diplomacy;
@@ -75,7 +76,10 @@ public static class Grievances
     public static IReadOnlyList<(Entity Entity, Grievance Grievance)> Of(World world, int victim, int offender) =>
         [.. world.All<Grievance>().Where(item => item.Component.Victim == victim && item.Component.Offender == offender)];
 
-    /// <summary>The building that is the wrong now, also when it replaced the first one, or null when the land is free.</summary>
+    /// <summary>
+    /// The building that is the wrong now, also when it replaced the first one, or null when the land is free. It is the
+    /// truth, as the city of the building tells it.
+    /// </summary>
     public static Entity? BuildingOf(World world, Grievance wrong)
     {
         if (wrong.Place == 0)
@@ -92,20 +96,31 @@ public static class Grievances
         return null;
     }
 
-    /// <summary>The city still wants something for it. This is true at this moment, and does not wait for the next look at the land.</summary>
+    /// <summary>The building still stands, for all that the victim knows. With fog, it can be wrong.</summary>
+    private static bool Believes(World world, Grievance wrong) => wrong.Place != 0
+        && Outlook.Buildings(world, wrong.Victim, wrong.Offender)
+            .Any(item => item.Id == wrong.Place || (!item.Building.Kind.Open && item.Building.Covers(Cell.Of(wrong.At))));
+
+    /// <summary>
+    /// The victim still wants something for it. This is what it knows at this moment, and it does not wait for the next look
+    /// at the land.
+    /// </summary>
     public static bool IsOpen(World world, Grievance wrong) => wrong.Talks != Talks.Settled
-        && (wrong.Cause == GrievanceCause.Building ? BuildingOf(world, wrong) != null : wrong.Points > FewTrees);
+        && (wrong.Cause == GrievanceCause.Building ? Believes(world, wrong) : wrong.Points > FewTrees);
 
     /// <summary>
     /// Nothing is left of what the messenger came for: the land is free, or somebody paid already. A messenger with
     /// another purpose never has a solved matter.
     /// </summary>
-    public static bool IsSolved(World world, Journey journey) => Journey.IsAboutLand(journey.Purpose)
-        && !(world.TryGet<Grievance>(new(journey.Subject), out var wrong) && IsStanding(world, wrong));
+    /// <param name="world">The world.</param>
+    /// <param name="journey">The messenger.</param>
+    /// <param name="isAtHome">Ask what the city of the messenger knows. At our door, the messenger sees and hears the truth.</param>
+    public static bool IsSolved(World world, Journey journey, bool isAtHome = false) => Journey.IsAboutLand(journey.Purpose)
+        && !(world.TryGet<Grievance>(new(journey.Subject), out var wrong) && IsStanding(world, wrong, isAtHome));
 
     // Old anger about trees fades while the messenger walks. That does not end the matter in the middle of the talk.
-    private static bool IsStanding(World world, Grievance wrong) =>
-        wrong.Talks != Talks.Settled && (wrong.Cause != GrievanceCause.Building || BuildingOf(world, wrong) != null);
+    private static bool IsStanding(World world, Grievance wrong, bool isAtHome) => wrong.Talks != Talks.Settled
+        && (wrong.Cause != GrievanceCause.Building || (isAtHome ? Believes(world, wrong) : BuildingOf(world, wrong) != null));
 
     /// <summary>From 0 to 100, for the whole land or for one zone.</summary>
     public static int Total(World world, int victim, int offender, Zone? zone = null) =>
@@ -146,9 +161,13 @@ public static class Grievances
         _ => 20,
     };
 
-    /// <summary>Somebody of the other city felled a tree on the land.</summary>
+    /// <summary>Somebody of the other city felled a tree on the land. When nobody of the victim sees it, nobody complains.</summary>
     internal static void CutTree(World world, int victim, int offender, Position at)
     {
+        if (Sights.Of(world, victim, at) != View.Seen)
+        {
+            return;
+        }
         var zone = ZoneOf(world, victim, at);
         var (entity, known) = Of(world, victim, offender)
             .FirstOrDefault(item => item.Grievance.Cause == GrievanceCause.Trees && item.Grievance.Zone == zone);

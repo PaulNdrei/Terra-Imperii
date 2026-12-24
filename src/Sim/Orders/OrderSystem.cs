@@ -136,6 +136,15 @@ public sealed class OrderSystem : ISystem
 
     private static Refusal End(World world, Entity entity, int city)
     {
+        if (world.TryGet<SharedView>(entity, out var view) && view.IsOf(city))
+        {
+            world.Destroy(entity);
+            if (view.From != city)
+            {
+                Relations.Remember(world, view.From, city, RelationPart.Trust, RelationCause.EndedAgreement, -2);
+            }
+            return Refusal.None;
+        }
         if (!world.TryGet<Agreement>(entity, out var agreement) || (agreement.Carrier != city && agreement.Partner != city))
         {
             return Refusal.Gone;

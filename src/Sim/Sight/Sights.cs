@@ -1,3 +1,4 @@
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -64,6 +65,59 @@ public static class Sights
     public static IReadOnlyList<KnownBuilding> Remembered(World world, int viewer) =>
         Vision.Of(world).HasFog && MapOf(world, viewer) is { } map ? map.Buildings : [];
 
+    /// <summary>
+    /// The buildings of others that a computer city can think about: the true ones when it sees them always, or else the
+    /// remembered ones.
+    /// </summary>
+    public static IReadOnlyList<KnownBuilding> Buildings(World world, int viewer)
+    {
+        var vision = Vision.Of(world);
+        var map = vision.IsAbsolute ? null : MapOf(world, viewer);
+        if (vision.HasFog)
+        {
+            return map?.Buildings ?? [];
+        }
+        List<KnownBuilding> all = [];
+        foreach (var (entity, building) in world.All<Building>())
+        {
+            if (Ownership.Of(world, entity) is var owner && owner != viewer && Of(world, viewer, building.Middle) == View.Seen)
+            {
+                all.Add(Look(world, entity, owner, building, map?.Find(entity.Id)?.Told ?? Teller.Eyes));
+            }
+        }
+        return all;
+    }
+
+    /// <summary>It is another object when <see cref="Buildings"/> can give another answer for the same buildings of the world.</summary>
+    internal static object? News(World world, int viewer)
+    {
+        var vision = Vision.Of(world);
+        return vision.IsAbsolute ? null : vision.HasFog ? MapOf(world, viewer)?.Buildings : MapOf(world, viewer);
+    }
+
+    /// <summary>The building as somebody sees it now.</summary>
+    internal static KnownBuilding Look(World world, Entity entity, int owner, Building building, Teller teller) =>
+        new(entity.Id, owner, building, !world.Has<Site>(entity), Territory.Age(world, entity), teller);
+
+    /// <summary>Somebody told the city that this building is gone.</summary>
+    internal static void Forget(World world, int city, int building)
+    {
+        if (MapOf(world, city) is { } map && map.Without(building) is var next && next != map)
+        {
+            world.Set(Holder(world, city), next);
+        }
+    }
+
+    /// <summary>One city tells another one everything that it knows.</summary>
+    internal static void Tell(World world, int from, int to, Teller teller)
+    {
+        if (MapOf(world, from) is { } story)
+        {
+            var map = MapOf(world, to) ?? SightMap.Of(Placement.TheLand(world));
+            world.Set(Holder(world, to), map.Hear(story, world.Now, to, teller));
+        }
+    }
+
     /// <summary>The viewer knows where the other city lives.</summary>
     public static bool Knows(World world, int viewer, int city)
     {
@@ -102,5 +156,5 @@ public static class Sights
         world.TryGet<SightMap>(Holder(world, viewer), out var map) ? map : null;
 
     private static KnownBuilding? Find(World world, int viewer, Entity thing) =>
-        Remembered(world, viewer).FirstOrDefault(item => item.Id == thing.Id);
+        Vision.Of(world).HasFog ? MapOf(world, viewer)?.Find(thing.Id) : null;
 }

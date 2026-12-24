@@ -1,4 +1,3 @@
-using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -12,7 +11,7 @@ namespace Terra.Sim.Diplomacy;
 internal static class Topics
 {
     private const int GoodHarvest = 500;
-    private const int EnoughFuel = 150;
+    internal const int EnoughFuel = 150;
     private const int StartPeople = 14;
 
     /// <summary>In cells. Nearer than this, the next building can stand on their land.</summary>
@@ -21,7 +20,7 @@ internal static class Topics
     public static Topic Choose(World world, int city, int other, Relation relation)
     {
         // What helps the listener comes first, but not two times in a row.
-        if (relation.Topic != Topic.Winter && Clock.SeasonOf(world.Now) == Season.Autumn && Pantry.FuelDays(world, other) < EnoughFuel)
+        if (relation.Topic != Topic.Winter && Clock.SeasonOf(world.Now) == Season.Autumn && Outlook.Stores(world, city, other)?.FuelDays < EnoughFuel)
         {
             return Topic.Winter;
         }
@@ -43,8 +42,8 @@ internal static class Topics
             all.Add(Topic.Friends);
         }
         var middle = Cell.Of(Ownership.Middle(world, city));
-        if (Grievances.Of(world, city, other).Count == 0 && Ownership.All<Building>(world, other).Any(item =>
-            Math.Max(Math.Abs(item.Component.Column - middle.C), Math.Abs(item.Component.Row - middle.R)) < Near))
+        if (Grievances.Of(world, city, other).Count == 0 && Outlook.Buildings(world, city, other).Any(item =>
+            Math.Max(Math.Abs(item.Building.Column - middle.C), Math.Abs(item.Building.Row - middle.R)) < Near))
         {
             all.Add(Topic.Border);
         }

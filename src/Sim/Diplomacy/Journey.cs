@@ -31,6 +31,14 @@ public enum Purpose : byte
 
     /// <summary>Somebody of the host struck their people without a war.</summary>
     ComplainOfViolence,
+
+    /// <summary>A friend offers a <see cref="SharedView"/>, for some goods.</summary>
+    OfferView,
+
+    // With nothing.
+
+    /// <summary>The person only looks, for the own city. See <see cref="Lookout"/>.</summary>
+    Look,
 }
 
 /// <summary>What a visitor talks about. Each one is true when the messenger leaves.</summary>
@@ -114,7 +122,7 @@ public sealed record Load(Good Good, int Amount)
 }
 
 /// <summary>A person on the way for the own city. It is a component of that person, who does nothing else.</summary>
-/// <param name="Host">The city that the person visits.</param>
+/// <param name="Host">The city that the person visits. It is the own city for a person who only looks.</param>
 /// <param name="Purpose">Why.</param>
 /// <param name="Subject">The grievance of a complaint or a warning, the agreement of a trade, or 0.</param>
 /// <param name="Stage">How far the person is.</param>
@@ -157,6 +165,7 @@ public sealed record Journey(
         Purpose.WarnOfTrees => [Choice.Pay, Choice.Refuse],
         Purpose.OfferTrade or Purpose.OfferPeace => [Choice.Accept, Choice.Refuse],
         Purpose.AskForFood or Purpose.AskForWood => [Choice.GiveGift, Choice.Refuse],
+        Purpose.OfferView => [Choice.Pay, Choice.Refuse],
         _ => [],
     };
 

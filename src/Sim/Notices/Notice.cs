@@ -91,6 +91,12 @@ public enum NoticeKind : byte
 
     /// <summary>It lasts like a problem: people will have no warm clothes in the next winter. The count is their number.</summary>
     FewClothes,
+
+    /// <summary>A neighbor and our city see now what the other one sees.</summary>
+    ViewShared,
+
+    /// <summary>That is over.</summary>
+    ViewEnded,
 }
 
 public enum Severity : byte

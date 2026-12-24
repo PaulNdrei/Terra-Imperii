@@ -1,10 +1,10 @@
-using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
-using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
+using Terra.Sim.Paths;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Diplomacy;
@@ -13,7 +13,7 @@ namespace Terra.Sim.Diplomacy;
 /// The mind of each neighbor. It looks at the land, feels, and sends people. It has no other power over the first city:
 /// everything that it does is a person with words or goods.
 /// </summary>
-public sealed class DiplomacySystem : ISystem
+public sealed class DiplomacySystem(Ways ways) : ISystem
 {
     private const int Interval = 200;
     private const int Day = Calendar.TicksPerDay;
@@ -30,6 +30,7 @@ public sealed class DiplomacySystem : ISystem
 
     public void Tick(World world)
     {
+        SharedViews.EndOld(world);
         foreach (var (entity, _) in world.All<City>())
         {
             if ((world.Now + (entity.Id * 13L)) % Interval == 0 && Ownership.All<Needs>(world, entity.Id).Count > 0)
@@ -65,6 +66,11 @@ public sealed class DiplomacySystem : ISystem
             }
             return;
         }
+        Scouts.Send(world, ways, city, other);
+        if (!Outlook.Knows(world, city, other))
+        {
+            return;
+        }
         SendCarriers(world, city, other);
         var isOnTheWay = Ownership.All<Journey>(world, city).Any(item => item.Component.Choices.Count > 0);
         var relation = Relations.Of(world, city, other);
@@ -84,12 +90,15 @@ public sealed class DiplomacySystem : ISystem
         }
     }
 
+    /// <summary>The building makes the city afraid, because it stands so near.</summary>
+    internal static bool IsClose(KnownBuilding item, Cell middle) => !item.Building.Kind.Open
+        && Math.Max(Math.Abs(item.Building.Column - middle.C), Math.Abs(item.Building.Row - middle.R)) < Close;
+
     private static void Feel(World world, int city, int other, bool isNewDay)
     {
-        var (own, theirs) = (Ownership.All<Needs>(world, city).Count, Ownership.All<Needs>(world, other).Count);
+        var (own, theirs) = (Ownership.All<Needs>(world, city).Count, Outlook.People(world, city, other));
         var middle = Cell.Of(Ownership.Middle(world, city));
-        var near = Ownership.All<Building>(world, other).Count(item => !item.Component.Kind.Open
-            && Math.Max(Math.Abs(item.Component.Column - middle.C), Math.Abs(item.Component.Row - middle.R)) < Close);
+        var near = Outlook.Buildings(world, city, other).Count(item => IsClose(item, middle));
         var agreements = world.All<Agreement>().Count(item => item.Component is { IsAgreed: true, Owed: 0 } && item.Component.Carrier == city && item.Component.Partner == other);
         RelationReason[] facts =
         [
@@ -125,7 +134,7 @@ public sealed class DiplomacySystem : ISystem
                 world.Set(entity, agreement with { Next = world.Now + Day - LastStart, Carriers = sent, Pause = Pause.None });
             }
             // Hungry people need another trade now.
-            else if (world.Now - agreement.Next > Idle || (Market.IsFood(agreement.Takes.Good) && Market.IsHungry(world, other)))
+            else if (world.Now - agreement.Next > Idle || (Market.IsFood(agreement.Takes.Good) && Outlook.IsHungry(world, city, other)))
             {
                 // They have nothing more to bring. It is nobody's fault.
                 world.Destroy(entity);
@@ -138,6 +147,11 @@ public sealed class DiplomacySystem : ISystem
                 {
                     world.Set(entity, agreement with { Pause = pause });
                     News.Report(world, NoticeKind.TradeWaits, Severity.Info, Ownership.Middle(world, city), 0, 1, other);
+                }
+                // The other city can have goods again, and only somebody who goes there knows it.
+                if (pause == Pause.WeNeedOurs && Market.IsOld(world, city, other) && world.All<Journey>().All(item => item.Component.Subject != entity.Id))
+                {
+                    Envoys.Send(world, city, new(other, Purpose.Trade, entity.Id, Stage.Load, world.Now, agreement.Brings, agreement.Takes));
                 }
             }
         }

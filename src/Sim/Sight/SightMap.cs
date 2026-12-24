@@ -10,7 +10,27 @@ namespace Terra.Sim.Sight;
 /// <param name="City">The city that owned it.</param>
 /// <param name="Building">Its type, its place and its look.</param>
 /// <param name="IsReady">It was not a site any more.</param>
-public sealed record KnownBuilding(int Id, int City, Building Building, bool IsReady);
+/// <param name="First">The number of the first building in this place. It decides the age of the claim to the land.</param>
+/// <param name="Told">Who told the city about it first.</param>
+public sealed record KnownBuilding(int Id, int City, Building Building, bool IsReady, int First, Teller Told = Teller.Eyes);
+
+/// <summary>How a city heard of something.</summary>
+public enum Teller : byte
+{
+    /// <summary>The people and the buildings of the city saw it.</summary>
+    Eyes,
+    Messenger,
+    Trader,
+
+    /// <summary>Somebody whom the city sent only to look.</summary>
+    Scout,
+
+    /// <summary>Somebody of the other city, who came with words or goods.</summary>
+    Guest,
+
+    /// <summary>A city that shares its view.</summary>
+    Friend,
+}
 
 /// <summary>
 /// The looks at 8 x 8 squares, row after row: 0 for never, -1 for now, or the second after the game's start in which the
@@ -88,11 +108,15 @@ public sealed record SightMap
         var second = Second(now);
         return With(
             (square, look) => view[square] ? InView : look == InView ? second : look,
-            _buildings.Where(item => !view[Square(item.Building.Middle)]).Concat(buildings));
+            _buildings.Where(item => !view[Square(item.Building.Middle)]).Concat(buildings.Select(AsToldFirst)));
     }
 
     /// <summary>The map after somebody told what they saw. For each square, the later look is the true one.</summary>
-    internal SightMap Hear(SightMap other, long now)
+    /// <param name="other">What they saw.</param>
+    /// <param name="now">The tick.</param>
+    /// <param name="city">The city that hears it. It needs no news about its own buildings.</param>
+    /// <param name="teller">Who tells it, or null when the story knows that already.</param>
+    internal SightMap Hear(SightMap other, long now, int city, Teller? teller = null)
     {
         var second = Second(now);
         int Told(int square) => other.Look(square) is not InView and var look ? look : second;
@@ -100,8 +124,33 @@ public sealed record SightMap
         return With(
             (square, look) => IsNews(square) ? Told(square) : look,
             _buildings.Where(item => !IsNews(Square(item.Building.Middle)))
-                .Concat(other._buildings.Where(item => IsNews(Square(item.Building.Middle)))));
+                .Concat(other._buildings.Where(item => item.City != city && IsNews(Square(item.Building.Middle)))
+                    .Select(item => AsToldFirst(teller is { } told ? item with { Told = told } : item))));
     }
+
+    /// <summary>The map after somebody told that the building is gone.</summary>
+    internal SightMap Without(int building) =>
+        Find(building) == null ? this : new(Columns, Rows, _parts, [.. _buildings.Where(item => item.Id != building)]);
+
+    /// <summary>What the viewer knows about the building, or null.</summary>
+    public KnownBuilding? Find(int building)
+    {
+        var (low, high) = (0, _buildings.Length - 1);
+        while (low <= high)
+        {
+            var middle = (low + high) / 2;
+            if (_buildings[middle].Id == building)
+            {
+                return _buildings[middle];
+            }
+            (low, high) = _buildings[middle].Id < building ? (middle + 1, high) : (low, middle - 1);
+        }
+        return null;
+    }
+
+    // Later looks do not change who told of the building first.
+    private KnownBuilding AsToldFirst(KnownBuilding item) =>
+        Find(item.Id) is { } known && known.Told != item.Told ? item with { Told = known.Told } : item;
 
     /// <summary>A short text for the state hash.</summary>
     public override string ToString()

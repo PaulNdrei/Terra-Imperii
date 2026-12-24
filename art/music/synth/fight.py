@@ -4,7 +4,7 @@ import numpy as np
 
 from .dsp import fade, low_pass, seconds, shape_spectrum
 from .percussion import burst, join
-from .work import _struck
+from .work import _later, _struck
 
 
 def swing(rng) -> np.ndarray:
@@ -17,10 +17,12 @@ def swing(rng) -> np.ndarray:
 
 
 def blow(rng) -> np.ndarray:
-    """A blow on cloth and leather: dull and short."""
-    body = _struck(rng, [84, 131, 205], [1, 0.6, 0.25], [38, 48, 62], 0.3)
-    cloth = low_pass(burst(rng, 0.12, 0.018, 480, 0.9), 1500)
-    return fade(join(body, 0.55 * cloth), 0.0015, 0.05)
+    """A blow on cloth and leather: dull and short. An arm, a leg and a chest are not equally large."""
+    size = rng.uniform(0.8, 1.25)
+    body = _struck(rng, [84 * size, 131 * size, 205 * size], [1, 0.6, 0.25], [38, 48, 62], 0.3)
+    cloth = shape_spectrum(burst(rng, 0.12, 0.018, 480, 0.9), lambda f: low_pass(f, 1500))
+    # The cloth gives way for a moment before the body takes the blow.
+    return fade(join(_later(fade(body, 0.003, 0.05), rng.uniform(0.003, 0.016)), 0.55 * cloth), 0.004, 0.05)
 
 
 def shield_blow(rng) -> np.ndarray:

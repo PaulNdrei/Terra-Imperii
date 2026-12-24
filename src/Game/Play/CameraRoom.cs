@@ -31,6 +31,7 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
     private readonly List<(Vector2 Place, float Radius)> _trunks = [];
     private readonly List<(Transform3D ToSite, Aabb Walls)> _houses = [];
     private readonly List<(Transform3D ToSite, Faces Rock)> _rock = [];
+    private readonly List<Faces> _spare = [];
     private readonly List<Transform3D> _boulders = [];
     private readonly List<(Transform3D ToStack, Aabb Room)> _stacks = [];
     private Vector3 _eyes;
@@ -43,6 +44,10 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
         _eyes = eyes;
         _trunks.Clear();
         _houses.Clear();
+        foreach (var (_, rock) in _rock)
+        {
+            _spare.Add(rock);
+        }
         _rock.Clear();
         _boulders.Clear();
         _stacks.Clear();
@@ -67,7 +72,10 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
             var site = view.Transform.AffineInverse();
             if (view.Building.Type is BuildingType.Quarry or BuildingType.Well)
             {
-                _rock.Add((site, view.Model.Walls.Near(site * eyes, Reach)));
+                var near = _spare.Count > 0 ? _spare[^1] : new Faces([]);
+                _spare.Remove(near);
+                near.Take(view.Model.Walls, site * eyes, Reach);
+                _rock.Add((site, near));
             }
             if (view.IsReady && id != open && WallsOf(view) is { } walls && !walls.HasPoint(site * eyes))
             {

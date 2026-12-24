@@ -51,7 +51,21 @@ public sealed class FaceTests
     public void Only_the_near_triangles_stay()
     {
         var from = new Vector3(-1, 0.6f, 0);
-        Assert.Equal(Rock.FarTo(from, Vector3.Forward), Rock.Near(from, 4).FarTo(from, Vector3.Forward));
-        Assert.Null(Rock.Near(from + (Vector3.Back * 40), 4).FarTo(from, Vector3.Forward));
+        var near = new Faces([]);
+        near.Take(Rock, from, 4);
+        Assert.Equal(Rock.FarTo(from, Vector3.Forward), near.FarTo(from, Vector3.Forward));
+        near.Take(Rock, from + (Vector3.Back * 40), 4);
+        Assert.Null(near.FarTo(from, Vector3.Forward));
+    }
+
+    [Fact]
+    public void A_camera_that_follows_takes_no_new_memory_for_the_triangles()
+    {
+        // This happens in each picture.
+        var near = new Faces([]);
+        near.Take(Rock, Vector3.Zero, 6);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        near.Take(Rock, new(0.5f, 0, 0), 6);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 }

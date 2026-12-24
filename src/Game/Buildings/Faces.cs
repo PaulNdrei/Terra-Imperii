@@ -10,6 +10,9 @@ internal sealed class Faces(Vector3[] corners)
     // into the eyes at once.
     private const float MostShare = 0.8f;
 
+    private Vector3[] _corners = corners;
+    private int _count = corners.Length;
+
     /// <summary>How far the nearest triangle is, or null.</summary>
     /// <param name="from">The start of the line.</param>
     /// <param name="way">The direction, 1 long.</param>
@@ -26,7 +29,7 @@ internal sealed class Faces(Vector3[] corners)
     {
         // The triangles of one body have corners at the same places.
         var ids = new Dictionary<Vector3I, int>();
-        var corner = corners.Select(place => ids.TryAdd((Vector3I)(place * 2000).Round(), ids.Count) ? ids.Count - 1 : ids[(Vector3I)(place * 2000).Round()]).ToArray();
+        var corner = _corners.Take(_count).Select(place => ids.TryAdd((Vector3I)(place * 2000).Round(), ids.Count) ? ids.Count - 1 : ids[(Vector3I)(place * 2000).Round()]).ToArray();
         var parent = Enumerable.Range(0, ids.Count).ToArray();
         int Body(int i)
         {
@@ -40,61 +43,61 @@ internal sealed class Faces(Vector3[] corners)
         {
             parent[Body(corner[i])] = parent[Body(corner[i + 2])] = Body(corner[i + 1]);
         }
-        var bodies = Enumerable.Range(0, corners.Length / 3).GroupBy(i => Body(corner[i * 3])).Where(body => Thickness([.. body]) >= least);
-        return new([.. bodies.SelectMany(body => body).SelectMany(i => corners.AsSpan(i * 3, 3).ToArray())]);
+        var bodies = Enumerable.Range(0, _count / 3).GroupBy(i => Body(corner[i * 3])).Where(body => Thickness([.. body]) >= least);
+        return new([.. bodies.SelectMany(body => body).SelectMany(i => _corners.AsSpan(i * 3, 3).ToArray())]);
     }
 
-    /// <summary>Only the triangles around a place.</summary>
-    public Faces Near(Vector3 place, float reach)
+    /// <summary>
+    /// Takes only the triangles around a place from another part, and forgets the ones of before. A camera asks for them in
+    /// each picture, so this uses the same memory again.
+    /// </summary>
+    public void Take(Faces all, Vector3 place, float reach)
     {
-        var (low, high) = (place - (Vector3.One * reach), place + (Vector3.One * reach));
-        return Where((a, b, c) =>
+        if (_corners.Length < all._count)
         {
+            _corners = new Vector3[all._count];
+        }
+        _count = 0;
+        var (low, high) = (place - (Vector3.One * reach), place + (Vector3.One * reach));
+        for (var i = 0; i < all._count; i += 3)
+        {
+            var (a, b, c) = (all._corners[i], all._corners[i + 1], all._corners[i + 2]);
             var (least, most) = (a.Min(b).Min(c), a.Max(b).Max(c));
-            return least.X < high.X && least.Y < high.Y && least.Z < high.Z && most.X > low.X && most.Y > low.Y && most.Z > low.Z;
-        });
+            if (least.X < high.X && least.Y < high.Y && least.Z < high.Z && most.X > low.X && most.Y > low.Y && most.Z > low.Z)
+            {
+                (_corners[_count], _corners[_count + 1], _corners[_count + 2]) = (a, b, c);
+                _count += 3;
+            }
+        }
     }
 
     // For a long bar, this is the length of a side.
     private float Thickness(int[] body)
     {
-        var middle = body.Aggregate(Vector3.Zero, (sum, i) => sum + corners[i * 3] + corners[(i * 3) + 1] + corners[(i * 3) + 2]) / (body.Length * 3);
+        var middle = body.Aggregate(Vector3.Zero, (sum, i) => sum + _corners[i * 3] + _corners[(i * 3) + 1] + _corners[(i * 3) + 2]) / (body.Length * 3);
         var (room, skin) = (0f, 0f);
         foreach (var i in body)
         {
-            var (a, b, c) = (corners[i * 3] - middle, corners[(i * 3) + 1] - middle, corners[(i * 3) + 2] - middle);
+            var (a, b, c) = (_corners[i * 3] - middle, _corners[(i * 3) + 1] - middle, _corners[(i * 3) + 2] - middle);
             room += a.Dot(b.Cross(c)) / 6;
             skin += (b - a).Cross(c - a).Length() / 2;
         }
         return 4 * Mathf.Abs(room) / Mathf.Max(skin, 1e-6f);
     }
 
-    private Faces Where(Func<Vector3, Vector3, Vector3, bool> isWanted)
-    {
-        var chosen = new List<Vector3>();
-        for (var i = 0; i < corners.Length; i += 3)
-        {
-            if (isWanted(corners[i], corners[i + 1], corners[i + 2]))
-            {
-                chosen.AddRange(corners.AsSpan(i, 3));
-            }
-        }
-        return new([.. chosen]);
-    }
-
     private float? Nearest(Vector3 from, Vector3 way, float room)
     {
         float? nearest = null;
-        for (var i = 0; i < corners.Length; i += 3)
+        for (var i = 0; i < _count; i += 3)
         {
-            var (one, two) = (corners[i + 1] - corners[i], corners[i + 2] - corners[i]);
+            var (one, two) = (_corners[i + 1] - _corners[i], _corners[i + 2] - _corners[i]);
             var across = way.Cross(two);
             var size = one.Dot(across);
             if (Mathf.Abs(size) < 1e-7f || (room > 0 && size > 0))
             {
                 continue;
             }
-            var to = from - corners[i];
+            var to = from - _corners[i];
             var (u, turned) = (to.Dot(across) / size, to.Cross(one));
             var (v, far) = (way.Dot(turned) / size, two.Dot(turned) / size);
             if (u < 0 || v < 0 || u + v > 1 || far <= 0)

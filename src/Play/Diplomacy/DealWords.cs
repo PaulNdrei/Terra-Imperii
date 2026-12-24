@@ -15,13 +15,11 @@ namespace Terra.Play.Diplomacy;
 
 /// <summary>A deal that goes on, as one row of the page.</summary>
 /// <param name="Id">The number of the deal.</param>
-/// <param name="Gives">What we give, one line for each part, with what is left of it.</param>
+/// <param name="Gives">What we give, one line for each part, with what is left of it and its own last day.</param>
 /// <param name="Gets">What we get.</param>
-/// <param name="Until">The end of the last promise.</param>
-/// <param name="End">The same as a tick.</param>
 /// <param name="IsBreach">To end it now is to break our word.</param>
 /// <param name="Cost">What it costs to end it now.</param>
-public sealed record DealLine(int Id, IReadOnlyList<string> Gives, IReadOnlyList<string> Gets, string Until, long End, bool IsBreach, string Cost);
+public sealed record DealLine(int Id, IReadOnlyList<string> Gives, IReadOnlyList<string> Gets, bool IsBreach, string Cost);
 
 /// <summary>One thing that the player can put into a deal.</summary>
 /// <param name="Part">The part. A good has one load.</param>
@@ -48,15 +46,11 @@ public static class DealWords
             var promises = DealRules.PromisesOf(world, item.Entity).Select(promise => promise.Promise).ToArray();
             IReadOnlyList<string> Of(int giver) => [.. promises.Where(promise => promise.Giver == giver).Select(promise => Left(world, texts, promise))];
             var isBreach = DealRules.IsBreach(world, item.Entity, Ownership.FirstCity);
-            var end = promises.Max(End);
             return new DealLine(
-                item.Entity.Id, Of(Ownership.FirstCity), Of(city), CityWords.Date(texts, end), end,
-                isBreach, isBreach ? Cost(world, texts, item.Deal.Has(DealKind.Peace)) : texts["deal.let-go.help"]);
+                item.Entity.Id, Of(Ownership.FirstCity), Of(city), isBreach,
+                isBreach ? Cost(world, texts, item.Deal.Has(DealKind.Peace)) : texts["deal.let-go.help"]);
         }),
     ];
-
-    /// <summary>When the last deal is over.</summary>
-    public static string LastEnd(IReadOnlyList<DealLine> rows) => rows.MaxBy(row => row.End)?.Until ?? "";
 
     /// <summary>What happens to a city that breaks its word.</summary>
     public static string Cost(World world, Texts texts, bool hasPeace) => string.Join(' ', ((string[])
@@ -118,7 +112,9 @@ public static class DealWords
     {
         if (draft.Limit is { } limit)
         {
-            return texts[$"deal.limit.{limit}", limit == "loads" ? draft.IsEachSeason ? DealPart.MostEachSeason : DealPart.MostLoads : DealParts.Most];
+            return limit == "parts" ? texts["deal.limit.parts", DealParts.Most]
+                : draft.IsEachSeason ? texts["deal.limit.season", DealPart.MostEachSeason]
+                : texts["deal.limit.loads", DealPart.MostLoads];
         }
         if (draft.IsEmpty || IsSecret(world))
         {
@@ -148,6 +144,10 @@ public static class DealWords
     public static string Warning(World world, Texts texts, int city, Deal threat) =>
         texts["summary.war-near", RelationWords.Name(world, city), CityWords.Date(texts, threat.LastDay), List(world, texts, threat.GivenBy(Ownership.FirstCity), Ownership.FirstCity)];
 
+    /// <summary>What it would cost to break the new deal, or null when we promise nothing in it. A trade can end at any time.</summary>
+    public static string? Cost(World world, Texts texts, DealDraft draft) =>
+        draft.Has(DealKind.Peace) || draft.Gives.Items.Any(part => part.Kind != DealKind.Trade) ? Cost(world, texts, draft.Has(DealKind.Peace)) : null;
+
     // The neighbor speaks of its own part, or of ours.
     private static int GiverOf(Objection why, int city) => why is Objection.WeCannot or Objection.Distrust ? city : Ownership.FirstCity;
 
@@ -173,6 +173,7 @@ public static class DealWords
         DealKind.Goods => texts[giver == Ownership.FirstCity ? "deal.help.Goods.ours" : "deal.help.Goods.theirs"],
         DealKind.Land => texts[Ownership.Of(world, new(part.Place)) == giver ? "deal.help.Land.leaves" : "deal.help.Land.stays"],
         DealKind.Knowledge when giver != Ownership.FirstCity => $"{KnowledgeWords.Gives(world, texts, PieceKinds.Of(part.Piece))}. {texts["deal.help.Knowledge"]}",
+        DealKind.View => texts[giver == Ownership.FirstCity ? "deal.help.View.ours" : "deal.help.View.theirs"],
         _ => texts[$"deal.help.{part.Kind}"],
     };
 
@@ -180,7 +181,10 @@ public static class DealWords
     private static string Left(World world, Texts texts, Promise promise)
     {
         var name = TopCase(Name(world, texts, promise.Part, promise.Giver));
-        return promise.Left > 0 ? $"{name} ({texts["deal.loads", promise.Left]})" : name;
+        // The giver keeps its word for a year, but the place is for ever.
+        return promise.Land != 0 ? name
+            : promise.Left > 0 && promise.Part.Load.Amount > 0 ? texts["deal.row.trips", name, promise.Left, CityWords.Date(texts, End(promise))]
+            : texts["deal.row", name, CityWords.Date(texts, End(promise))];
     }
 
     // A tribute goes on after its next payment.

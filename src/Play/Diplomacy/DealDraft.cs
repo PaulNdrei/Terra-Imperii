@@ -95,6 +95,20 @@ public sealed class DealDraft(int city)
 
     public Order Order => new ProposeDeal(City, Gives, Gets);
 
+    /// <summary>
+    /// A messenger of ours carries this deal now, so the draft is empty again. Until then the rules can still refuse it, and
+    /// the player must not put it together again.
+    /// </summary>
+    public bool IsOnTheWay(World world)
+    {
+        var isIt = !IsEmpty && DealTalks.Open(world, Sim.Cities.Ownership.FirstCity, City) is { From: Sim.Cities.Ownership.FirstCity } deal && deal.Gives.Equals(Gives) && deal.Gets.Equals(Gets);
+        if (isIt)
+        {
+            Clear();
+        }
+        return isIt;
+    }
+
     private DealKind Rhythm => IsEachSeason ? DealKind.Tribute : DealKind.Goods;
 
     private void Put(bool isGift, DealPart part)

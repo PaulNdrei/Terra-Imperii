@@ -75,7 +75,7 @@ internal sealed partial class RelationPage : MarblePlate
         var running = DealWords.Rows(World, Texts, city);
         var summary = NeighborNews.Summary(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
-            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append($"{running.Count},{DealWords.LastEnd(running)}").Append(_obstacle).Append($"{isMet}{place is null}{age}{MessengerWords.Waiting(World)}").Concat(RelationWords.Character(World, Texts, city)));
+            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append($"{running.Count}").Append(_obstacle).Append($"{isMet}{place is null}{age}{MessengerWords.Waiting(World)}").Concat(RelationWords.Character(World, Texts, city)));
 
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (shape != _shape && !Input.IsMouseButtonPressed(MouseButton.Left))
@@ -217,7 +217,7 @@ internal sealed partial class RelationPage : MarblePlate
         list.CustomMinimumSize = new(SideWide, 0);
         var go = Words("page.make-deal", Sign.Pennant, _play.OpenDeals, "DealsButton");
         list.AddChild(running.Count == 0 ? Style.Row(0, go)
-            : Style.Row(8, Style.Paragraph(Texts["page.make-deal.running", running.Count, DealWords.LastEnd(running)], SideWide - 130, Style.Body), go));
+            : Style.Row(8, Style.Paragraph(Texts["page.make-deal.running", running.Count], SideWide - 130, Style.Body), go));
         foreach (var (deal, number) in deals.Select((deal, number) => (deal, number)))
         {
             var words = Style.Column(0, Style.Paragraph(deal.Text, SideWide - 100, Style.Body), Style.Paragraph(deal.State, SideWide - 100, Style.Small, deal.IsWaiting ? Style.Care : Style.SoftInk));

@@ -26,6 +26,7 @@ internal sealed partial class DealPage : MarblePlate
     private (DealParts, DealParts, bool, string?, int, string?) _seen;
     private long _seenAt = long.MinValue;
     private int _asked;
+    private DealDraft? _sent;
     private string _shape = "";
 
     public DealPage(PlayState play, IconStudio studio)
@@ -47,6 +48,11 @@ internal sealed partial class DealPage : MarblePlate
     /// <summary>Builds the page again only when a word changed. The rules answer some times in a second, and after each click.</summary>
     public void Refresh()
     {
+        if (_sent?.IsOnTheWay(World) == true)
+        {
+            _play.Say(Texts["deal.sent", RelationWords.Name(World, _sent.City)]);
+            _sent = null;
+        }
         IsOpen = _play.IsDealsOpen;
         if (!IsOpen)
         {
@@ -79,7 +85,7 @@ internal sealed partial class DealPage : MarblePlate
         var (ours, theirs) = (DealWords.Options(World, Texts, city, true, draft), DealWords.Options(World, Texts, city, false, draft));
         var (reply, hint) = (DealWords.Reply(World, Texts, city), DealWords.Hint(World, Texts, draft));
         var threat = DealWords.Threat(World, city);
-        var shape = string.Join('|', rows.Select(row => $"{row.Id},{string.Join(',', row.Gives)},{string.Join(',', row.Gets)},{row.Until},{row.Cost}")
+        var shape = string.Join('|', rows.Select(row => $"{row.Id},{string.Join(',', row.Gives)},{string.Join(',', row.Gets)},{row.Cost}")
             .Concat(trades).Concat(ours.Concat(theirs).Select(option => $"{option.Id},{option.Name}"))
             .Append($"{draft.Gives};{draft.Gets};{draft.IsEachSeason};{reply};{hint};{obstacle};{threat?.LastDay};{_asked}"));
         if (shape == _shape)
@@ -146,7 +152,7 @@ internal sealed partial class DealPage : MarblePlate
 
         // The question has more words, and the page must not grow with it.
         stop.CustomMinimumSize = new(StopWide, 0);
-        var line = Style.Row(14, Of("deal.we-give", row.Gives, 205), Of("deal.we-get", row.Gets, 205), Of("deal.until", [row.Until], 130), stop);
+        var line = Style.Row(14, Of("deal.we-give", row.Gives, 279), Of("deal.we-get", row.Gets, 279), stop);
 
         // The cost is always there: a line that comes with the question would move the button away from the finger.
         return Style.Column(2, line, Style.Paragraph(row.Cost, (2 * ListWide) + Gap, Style.Small, isSure ? Style.Bad : Style.SoftInk));
@@ -240,23 +246,25 @@ internal sealed partial class DealPage : MarblePlate
 
     private VBoxContainer End(DealDraft draft, int city, string hint, string? obstacle)
     {
-        var send = new WordButton(Style.Row(6, new Glyph(Sign.Person, 17), Style.Text(Texts["deal.send"], Style.Body)), () => Send(draft, city), obstacle is not null) { Name = "SendDeal" };
+        var send = new WordButton(Style.Row(6, new Glyph(Sign.Person, 17), Style.Text(Texts["deal.send"], Style.Body)), () => Send(draft), obstacle is not null) { Name = "SendDeal" };
         TipLayer.For(send, () => new(Texts["deal.send"], obstacle ?? Texts["deal.send.help"]));
         var isLikely = DealWords.IsLikely(World, draft);
         var shown = draft.Limit is null ? obstacle ?? hint : hint;
         var words = Style.Paragraph(shown, (2 * ListWide) - 190, Style.Body, draft.IsEmpty || (obstacle is null && isLikely is null) ? Style.SoftInk : obstacle is null && isLikely == true ? Style.Good : Style.Care);
-        return Style.Column(
-            4,
-            Style.Paragraph($"{Texts["deal.we-give"]}: {DealWords.List(World, Texts, draft.Gives, Sim.Cities.Ownership.FirstCity)}. {Texts["deal.we-get"]}: {DealWords.List(World, Texts, draft.Gets, city)}.", (2 * ListWide) + Gap, Style.Body),
-            Style.Paragraph(DealWords.Cost(World, Texts, draft.Has(DealKind.Peace)), (2 * ListWide) + Gap, Style.Small, Style.SoftInk),
-            Style.Row(12, words, send));
+        var end = Style.Column(4, Style.Paragraph($"{Texts["deal.we-give"]}: {DealWords.List(World, Texts, draft.Gives, Sim.Cities.Ownership.FirstCity)}. {Texts["deal.we-get"]}: {DealWords.List(World, Texts, draft.Gets, city)}.", (2 * ListWide) + Gap, Style.Body));
+        if (DealWords.Cost(World, Texts, draft) is { } cost)
+        {
+            end.AddChild(Style.Paragraph(cost, (2 * ListWide) + Gap, Style.Small, Style.SoftInk));
+        }
+        end.AddChild(Style.Row(12, words, send));
+        return end;
     }
 
-    private void Send(DealDraft draft, int city)
+    // The rules answer a moment later. The draft stays until a messenger has it.
+    private void Send(DealDraft draft)
     {
         _play.Give([draft.Order]);
-        _play.Say(Texts["deal.sent", RelationWords.Name(World, city)]);
-        draft.Clear();
+        _sent = draft;
     }
 
     private Label Title(string key) => Style.Text(Texts[key], Style.Name, Style.Ink, true);

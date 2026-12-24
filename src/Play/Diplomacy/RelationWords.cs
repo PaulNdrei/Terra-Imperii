@@ -47,7 +47,7 @@ public static class RelationWords
 
     private static readonly Good[] Presents = [.. GoodKinds.Traded.OrderBy(good => GoodKinds.Foods.IndexOf(good) is >= 0 and var at ? at : GoodKinds.Count)];
 
-    private static readonly string[] AboutDeals = ["notice.DealAgreed", "notice.DealDone", "notice.DealRefused", "notice.DealLapsed", "notice.WeBrokeADeal", "notice.TheyBrokeADeal", "notice.WarNear"];
+    private static readonly string[] AboutDeals = ["notice.DealAgreed", "notice.DealDone", "notice.DealRefused", "notice.DealLapsed", "notice.PartLapsed", "notice.WeBrokeADeal", "notice.TheyBrokeADeal", "notice.WarNear"];
 
     // A place on the map does not answer these. The page does.
     private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded",

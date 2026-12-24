@@ -25,7 +25,7 @@ internal sealed partial class GrowthSigns : HBoxContainer
         foreach (var (part, sign, line) in _signs)
         {
             var isMet = needs.First(need => need.Part == part).IsMet;
-            var color = isMet ? Style.Accent : Style.Care;
+            var color = isMet ? new Color(Style.Bronze, 0.6f) : Style.Care;
             if (sign.Color != color)
             {
                 sign.Color = color;

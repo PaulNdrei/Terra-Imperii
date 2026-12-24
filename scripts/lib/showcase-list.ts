@@ -94,7 +94,7 @@ export const showcase: readonly Item[] = [
     name: "family",
     // The night of the first winter.
     options: ["--play-for=2195"],
-    steps: ["until together:5 100", "view family 6.2 120 50", "wait 9"],
+    steps: ["until together:5 100", "view family 6.2 120 50", "wait 13"],
     video: { seconds: 7, rate: 800, mostKilobytes: 900 },
   },
   {
@@ -129,7 +129,8 @@ export const showcase: readonly Item[] = [
   {
     ...loop,
     name: "day",
-    options: ["--scene=village", "--citizens=14", "--play-for=300", "--time=5", "--day-length=16"],
+    // All works are ready by now, so no ring of light takes the eye away from the day.
+    options: ["--scene=village", "--citizens=14", "--play-for=900", "--time=5", "--day-length=16"],
     steps: ["view ground:-2,2 40 35 24", "wait 12"],
     video: { seconds: 12, rate: 900, mostKilobytes: 1450 },
   },

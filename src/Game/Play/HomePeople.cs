@@ -55,9 +55,10 @@ internal sealed class HomePeople(GameClock clock, CityView city)
     /// The place at home of a person who sleeps, eats, gets warm or rests there, and the motion for it. It is null for all
     /// others. When the family has more people than seats, the last ones already lie in bed.
     /// </summary>
-    public (Transform3D Spot, People.Move Motion)? Place(Entity person, Deed deed, Vector2 at)
+    public (Transform3D Spot, People.Move Motion)? Place(Entity person, Act? act, Vector2 at)
     {
-        if (deed is not (Deed.Eat or Deed.Sleep or Deed.Wait or Deed.Rest) || Around(person, deed, at) is not { } home)
+        var deed = act?.Deed ?? Deed.Wait;
+        if (deed is not (Deed.Eat or Deed.Sleep or Deed.Wait or Deed.Rest) || Around(person, act, at) is not { } home)
         {
             return null;
         }
@@ -69,12 +70,13 @@ internal sealed class HomePeople(GameClock clock, CityView city)
     }
 
     // The home around the person. A meal has no target, so the place says it.
-    private BuildingView? Around(Entity person, Deed deed, Vector2 at)
+    private BuildingView? Around(Entity person, Act? act, Vector2 at)
     {
+        var deed = act?.Deed ?? Deed.Wait;
         var world = clock.Shown;
         var id = FamilyWords.HomeOf(world, person.Id);
         var isHere = id != 0 && (deed != Deed.Wait || (world.TryGet<Errand>(person, out var errand) && errand.Kind == ErrandKind.Warm))
-            && (deed != Deed.Sleep || world.Get<Doing>(person).Act.Target == id);
+            && (deed != Deed.Sleep || act?.Target == id);
         return isHere && city.Views.TryGetValue(id, out var view) && view.IsReady && view.Building.Covers(new Cell((int)(at.X / 2), (int)(at.Y / 2)))
             ? view
             : null;

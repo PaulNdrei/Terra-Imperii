@@ -126,7 +126,7 @@ internal sealed partial class DuelScene(GameClock clock, LandView land) : Node
         // Two who fight go around, and the camera follows softly.
         _middle = isFight && _middle is { } last ? last.Lerp(middle, 1 - Mathf.Exp(-2 * (float)delta)) : middle;
         middle = _middle.Value;
-        var feet = new Vector3(middle.X, land.HeightAt(middle.X, middle.Y), middle.Y);
+        var feet = new Vector3(middle.X, land.FloorAt(middle.X, middle.Y), middle.Y);
         _lens.LookAtFromPosition(feet + new Vector3(0, 1.35f, aside), feet + (Vector3.Up * 0.95f));
         _lens.MakeCurrent();
     }

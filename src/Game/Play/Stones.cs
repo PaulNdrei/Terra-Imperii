@@ -44,7 +44,7 @@ internal sealed partial class Stones(GameClock clock, LandView land) : MultiMesh
             var before = clock.Before.TryGet<Position>(stone, out var old) ? old : now;
             var place = new Vector2(before.X, before.Z).Lerp(new(now.X, now.Z), clock.Blend) / 1000;
             var high = Mathf.Lerp(To, From, Mathf.Clamp(shot.Left / Way, 0, 1));
-            Multimesh.SetInstanceTransform(count++, new(Basis.Identity, new(place.X, land.HeightAt(place.X, place.Y) + high, place.Y)));
+            Multimesh.SetInstanceTransform(count++, new(Basis.Identity, new(place.X, land.FloorAt(place.X, place.Y) + high, place.Y)));
         }
         Multimesh.VisibleInstanceCount = count;
     }
